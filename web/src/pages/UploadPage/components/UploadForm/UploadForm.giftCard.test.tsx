@@ -64,6 +64,7 @@ function jsonResponse(body: unknown, status = 200): Response {
 }
 
 const sent: FormData[] = [];
+const usage = { cardsUsed: 0 };
 
 function renderForm(
   options: {
@@ -93,6 +94,7 @@ beforeEach(() => {
   resetLastDeckStoreForTests();
   resetLastDeckMoveForTests();
   sent.length = 0;
+  usage.cardsUsed = 0;
   vi.stubGlobal(
     'fetch',
     vi.fn((url: string, init?: RequestInit) => {
@@ -101,7 +103,11 @@ beforeEach(() => {
       }
       if (url === '/api/users/usage') {
         return Promise.resolve(
-          jsonResponse({ cards_used: 0, cards_limit: 100, unlimited: false })
+          jsonResponse({
+            cards_used: usage.cardsUsed,
+            cards_limit: 100,
+            unlimited: false,
+          })
         );
       }
       if (url === '/api/upload/file') {
@@ -296,5 +302,59 @@ describe('UploadForm and the upload card', () => {
     await waitFor(() => expect(sent).toHaveLength(1));
     expect(sent[0].get('ai-choice-at')).toBeNull();
     expect(sent[0].get('ai-gift-switch')).toBeNull();
+  });
+});
+
+describe('a hand-off from the upload card while the form shows the monthly limit wall', () => {
+  async function handOffAtLimit(claude: boolean | null) {
+    usage.cardsUsed = 100;
+    let navigate: NavigateFunction | null = null;
+    function NavigateProbe() {
+      navigate = useNavigate();
+      return null;
+    }
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    const view = render(
+      <MemoryRouter initialEntries={['/upload']}>
+        <QueryClientProvider client={queryClient}>
+          <NavigateProbe />
+          <UploadForm setErrorMessage={vi.fn()} />
+        </QueryClientProvider>
+      </MemoryRouter>
+    );
+    await waitFor(() =>
+      expect(view.container.textContent).toContain(
+        "You've used all 100 cards this month"
+      )
+    );
+    expect(sent).toHaveLength(0);
+    const notes = new File(['Some notes about cells'], 'notes.txt', {
+      type: 'text/plain',
+    });
+    act(() => {
+      navigate?.('/upload', {
+        state: giftHandoffState({ files: [notes], claude }),
+      });
+    });
+    return notes;
+  }
+
+  it('sends the Claude upload the card handed over, which credits pay for, past the wall', async () => {
+    const notes = await handOffAtLimit(true);
+
+    await waitFor(() => expect(sent).toHaveLength(1));
+    expect(sent[0].get('claude-ai-flashcards')).toBe('true');
+    expect(sent[0].get('ai-gift-switch')).toBe('true');
+    expect((sent[0].get('pakker') as File).name).toBe(notes.name);
+  });
+
+  it('sends a kept file handed back with no Claude choice, as on main, leaving the limit to the server', async () => {
+    await handOffAtLimit(null);
+
+    await waitFor(() => expect(sent).toHaveLength(1));
+    expect(sent[0].get('ai-gift-switch')).toBeNull();
+    expect(sent[0].get('ai-choice-at')).toBeNull();
   });
 });
