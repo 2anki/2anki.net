@@ -55,7 +55,5 @@
     "fromFirstUse_one": "Crédits IA gratuits, valables {{count}} jour après ton premier paquet IA et au plus tard jusqu’au {{date}}",
     "fromFirstUse_other": "Crédits IA gratuits, valables {{count}} jours après ton premier paquet IA et au plus tard jusqu’au {{date}}"
   },
-  "inUseNow": "Une conversion utilise tes crédits IA offerts en ce moment.",
-  "fewCardsLeft_one": "Il te reste {{count}} carte ce mois-ci, trop peu pour un paquet Claude. Ton prochain fichier aura des cartes tirées de sa structure.",
-  "fewCardsLeft_other": "Il te reste {{count}} cartes ce mois-ci, trop peu pour un paquet Claude. Ton prochain fichier aura des cartes tirées de sa structure."
+  "inUseNow": "Une conversion utilise tes crédits IA offerts en ce moment."
 }

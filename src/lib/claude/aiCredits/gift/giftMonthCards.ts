@@ -19,8 +19,8 @@ function cardsNotMadeByClaude(file: GiftJobFile): number {
     .reduce((sum, p) => sum + (p.cardCount ?? 0), 0);
 }
 
-// The gift paid for the Claude cards of this job, so they are delivered even
-// past the month's free cards and must not be lost to the cards Claude did not
+// The gift paid for the Claude cards of this job, so they are delivered and not
+// counted toward the month, and must not be lost to the cards Claude did not
 // make. Those still meet the month: files are taken in upload order, and a file
 // with no Claude cards that does not fit what is left is left out instead of
 // refusing the whole job. A job with no Claude cards keeps the plain limit.

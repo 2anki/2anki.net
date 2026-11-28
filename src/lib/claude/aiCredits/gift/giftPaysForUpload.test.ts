@@ -17,7 +17,6 @@ function deps(
   overrides: {
     grant?: AiGiftGrant | null;
     spendUsd?: number;
-    cardsLeft?: number;
   } = {}
 ) {
   return {
@@ -31,7 +30,6 @@ function deps(
       planSpent: vi.fn(async () => false),
       startGrant: vi.fn(async () => null),
     }),
-    remainingMonthlyCards: vi.fn(async () => overrides.cardsLeft ?? 80),
   };
 }
 
@@ -40,7 +38,7 @@ beforeEach(() => {
 });
 
 describe('giftWouldPayForUpload', () => {
-  it('is true for an unexpired gift with credits, room in the month and no gift conversion running', async () => {
+  it('is true for an unexpired gift with credits and no gift conversion running, whatever the card count this month', async () => {
     expect(await giftWouldPayForUpload(9, deps())).toBe(true);
   });
 
@@ -57,17 +55,14 @@ describe('giftWouldPayForUpload', () => {
       }),
     ],
     ['a used-up gift', deps({ spendUsd: 100 })],
-    ['fewer than 20 cards left this month', deps({ cardsLeft: 19 })],
   ])('is false with %s', async (_case, readers) => {
     expect(await giftWouldPayForUpload(9, readers)).toBe(false);
   });
 
   it('is false while another gift conversion holds the account', async () => {
     takeGiftMarker(9);
-    const readers = deps();
 
-    expect(await giftWouldPayForUpload(9, readers)).toBe(false);
-    expect(readers.remainingMonthlyCards).not.toHaveBeenCalled();
+    expect(await giftWouldPayForUpload(9, deps())).toBe(false);
   });
 
   describe('reading the running conversion by the readers clock', () => {

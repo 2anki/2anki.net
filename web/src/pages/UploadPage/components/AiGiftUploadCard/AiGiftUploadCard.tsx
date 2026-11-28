@@ -88,11 +88,8 @@ function ReturnedFileStep({
 
 function SignedInFootnote({ offer }: Readonly<{ offer: GiftOffer }>) {
   const { t } = useTranslation('aiGift');
-  if (offer.usableNow) {
-    return <>{t('card.footnoteSignedIn', { count: offer.credits })}</>;
-  }
-  if (offer.inUse) return <>{t('inUseNow')}</>;
-  return <>{t('fewCardsLeft', { count: offer.monthlyCardsLeft ?? 0 })}</>;
+  if (offer.inUse && !offer.usableNow) return <>{t('inUseNow')}</>;
+  return <>{t('card.footnoteSignedIn', { count: offer.credits })}</>;
 }
 
 export function AiGiftUploadCard({
@@ -109,6 +106,7 @@ export function AiGiftUploadCard({
   const offer = activeOffer(giftOfferOf(status), session, passHolder);
   const active = offer != null;
   const usable = offer?.usableNow === true;
+  const atCardLimit = zone === 'locked';
   const [mode, setMode] = useState<UploadMode>('notion');
   const [held, setHeld] = useState<Held | null>(null);
   const [returned, setReturned] = useState<File[] | null>(null);
@@ -141,6 +139,8 @@ export function AiGiftUploadCard({
       keepForSignup(files);
     } else if (usable && readByClaudeCards(files)) {
       setHeld({ files, kept: true });
+    } else if (atCardLimit) {
+      setMode('notion');
     } else {
       handOff(files, null);
     }
@@ -213,12 +213,22 @@ export function AiGiftUploadCard({
         surface: 'convert_step',
       });
     }
+    if (!claude && atCardLimit) {
+      setHeld(null);
+      setMode('notion');
+      return;
+    }
     handOff(held.files, claude);
   };
 
   const holding = active && held != null;
-  const formShown = !holding && (mode === 'notion' || zone === 'busy');
-  const dropzoneShown = active && !holding && mode === 'ai' && zone !== 'busy';
+  // At the monthly limit only the AI mode, while the gift can pay, steps past
+  // the form's limit wall; Notion export mode shows the wall as before.
+  const pastWall = !atCardLimit || usable;
+  const formShown =
+    !holding && (mode === 'notion' || zone === 'busy' || !pastWall);
+  const dropzoneShown =
+    active && !holding && mode === 'ai' && zone !== 'busy' && pastWall;
 
   // The form keeps one place in the tree whether or not the offer shows, so
   // the offer arriving after the gift status loads never remounts it.

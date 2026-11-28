@@ -36,7 +36,10 @@ import {
 } from './uploadResponse';
 import { LastDeckOffer } from './LastDeckOffer';
 import { keepLastDeck } from '../../../../lib/upload/lastDeck';
-import { reportUploadZoneActivity } from '../../../../lib/upload/uploadZoneActivity';
+import {
+  reportUploadZoneActivity,
+  zoneActivityOf,
+} from '../../../../lib/upload/uploadZoneActivity';
 import {
   GIFT_SWITCH_FIELD,
   readGiftHandoff,
@@ -2582,9 +2585,10 @@ function UploadForm({
     source === 'local' &&
     dropboxError == null &&
     driveError == null;
+  const zoneLocked = isUploadLocked && zoneState === 'idle';
   useEffect(() => {
-    reportUploadZoneActivity(zoneIdle ? 'idle' : 'busy');
-  }, [zoneIdle]);
+    reportUploadZoneActivity(zoneActivityOf(zoneIdle, zoneLocked));
+  }, [zoneIdle, zoneLocked]);
   useEffect(() => () => reportUploadZoneActivity('absent'), []);
   const resumeCheckedRef = useRef(false);
   const resumedUploadRef = useRef(false);

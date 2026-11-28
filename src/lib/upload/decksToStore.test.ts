@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { cardsIn, decksToStore } from './decksToStore';
+import { cardsIn, cardsNotMadeByClaude, decksToStore } from './decksToStore';
 
 describe('decksToStore', () => {
   let root: string;
@@ -135,5 +135,41 @@ describe('decksToStore', () => {
       { apkgPath: other, cardCount: 7 },
     ]);
     expect(cardsIn(decks)).toBe(37);
+  });
+
+  it('keeps the engine that made each stored deck, the later package winning a shared file', async () => {
+    const shared = deck('alpha.apkg');
+    const other = deck('beta.apkg');
+
+    const decks = await decksToStore('job', workspace, [
+      { apkgPath: shared, cardCount: 20, engine: 'parser' },
+      { apkgPath: other, cardCount: 7, engine: 'claude' },
+      { apkgPath: shared, cardCount: 30, engine: 'claude' },
+    ]);
+
+    expect(decks).toEqual([
+      { apkgPath: shared, cardCount: 30, engine: 'claude' },
+      { apkgPath: other, cardCount: 7, engine: 'claude' },
+    ]);
+  });
+});
+
+describe('cardsNotMadeByClaude', () => {
+  it('counts the cards of every stored deck Claude did not make, a deck with no engine included', () => {
+    expect(
+      cardsNotMadeByClaude([
+        { apkgPath: 'a.apkg', cardCount: 150, engine: 'claude' },
+        { apkgPath: 'b.apkg', cardCount: 12, engine: 'parser' },
+        { apkgPath: 'c.apkg', cardCount: 5000 },
+      ])
+    ).toBe(5012);
+  });
+
+  it('is zero for decks Claude made alone', () => {
+    expect(
+      cardsNotMadeByClaude([
+        { apkgPath: 'a.apkg', cardCount: 40, engine: 'claude' },
+      ])
+    ).toBe(0);
   });
 });

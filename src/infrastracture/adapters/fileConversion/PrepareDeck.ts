@@ -94,10 +94,6 @@ import { track } from '../../../services/events/track';
 import { withDeckStyle } from '../../../lib/parser/buildDeckStyle';
 import { withUserNoteTypes } from '../../../lib/claude/withUserNoteTypes';
 import { AI_FILE_CONCURRENCY } from '../../../lib/claude/aiFileConcurrency';
-import {
-  giftCardAllowanceSpent,
-  keepWithinGiftCardLimit,
-} from '../../../lib/claude/aiCredits/gift/giftCardAllowance';
 
 const HTML_GENERATION_CONCURRENCY = AI_FILE_CONCURRENCY;
 
@@ -1111,13 +1107,6 @@ async function buildClaudeDeck(
   const htmlFiles = allFiles.filter(
     (f) => isClaudeTextInput(f.name) && f.contents
   );
-  if (htmlFiles.length > 0 && giftCardAllowanceSpent(input)) {
-    console.info(
-      '[PrepareDeck] Claude branch: gift card allowance used up, no Claude call'
-    );
-    return undefined;
-  }
-
   // Figure images extracted per source file (PDF text-layer, DOCX) travel
   // to their own HTML via pdfFigureNamesByHtml below; keeping them out of
   // the shared pool stops the unclaimed-media fallback from offering one
@@ -1254,11 +1243,10 @@ async function buildClaudeDeck(
 
   // Applied to the merged decks, so cards salvaged after a credit trip get the
   // user's note types too.
-  const { decks: deckInfo, heldBack: giftCardsHeldBack } =
-    keepWithinGiftCardLimit(
-      withUserNoteTypes(aiDecks, input.settings) as unknown as Deck[],
-      input
-    );
+  const deckInfo = withUserNoteTypes(
+    aiDecks,
+    input.settings
+  ) as unknown as Deck[];
   // Counted per file against the media that file was actually offered, so an
   // image handed to one file but skipped there is not masked by another file
   // using a different image.
@@ -1299,15 +1287,6 @@ async function buildClaudeDeck(
       );
       return undefined;
     }
-    // Earlier files of the gift-paid job used its whole card allowance. The
-    // parser must not make this file's cards instead, or they would pass the
-    // allowance by another route.
-    if (giftCardsHeldBack > 0) {
-      console.info('[PrepareDeck] Claude branch: gift card allowance used up', {
-        heldBack: giftCardsHeldBack,
-      });
-      return undefined;
-    }
     // A single-file upload whose only chunk tripped mid-run (or an AI pass that
     // produced nothing) falls back to the standard parser and carries the
     // credits warning, so the upload degrades gracefully instead of crashing.
@@ -1338,7 +1317,6 @@ async function buildClaudeDeck(
     apkgPath: exporter.savedApkgPath ?? undefined,
     deck: [],
     cardCount: claudeCardCount,
-    ...(giftCardsHeldBack > 0 ? { cardsHeldBack: giftCardsHeldBack } : {}),
     warning: creditsWarning,
     failedFileWarnings,
     // The Claude branch returns deck: [], so a caller that scores from `deck`

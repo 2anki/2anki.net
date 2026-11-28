@@ -38,7 +38,6 @@ const TERMS = {
   validDays: 7,
   endsAt: '2026-12-04T22:00:00.000Z',
   feedbackDue: false,
-  minMonthlyCards: 20,
 };
 const OPEN_SIGNED_OUT: AiGiftStatus = {
   state: 'open',
@@ -50,7 +49,6 @@ const OPEN_SIGNED_IN: AiGiftStatus = {
   hasCredits: true,
   nextUploadUsesCredits: true,
   switchOnByDefault: true,
-  monthlyCardsLeft: 90,
   ...TERMS,
 };
 const CLOSED: AiGiftStatus = { state: 'closed', feedbackDue: false };
@@ -615,20 +613,18 @@ describe('the convert step for an account with gift credits', () => {
     ).toBeInTheDocument();
   });
 
-  it('shows the honest line and no switch when the month has too few cards for the gift', async () => {
+  it('says how many free credits are left, with no word on the month, when the next upload cannot be read', async () => {
     vi.mocked(getAiGift).mockResolvedValue({
       ...OPEN_SIGNED_IN,
-      nextUploadUsesCredits: false,
-      switchOnByDefault: false,
-      monthlyCardsLeft: 12,
+      nextUploadUsesCredits: null,
+      switchOnByDefault: null,
     });
     renderCard(true);
 
     expect(
-      await screen.findByText(
-        'You have 12 cards left this month, too few for a Claude deck. Your next file gets cards from its structure.'
-      )
+      await screen.findByText('100 free credits left')
     ).toBeInTheDocument();
+    expect(screen.queryByText(/this month/)).toBeNull();
     expect(hold?.([file('notes.txt')])).toBe(false);
   });
 
@@ -642,7 +638,6 @@ describe('the convert step for an account with gift credits', () => {
       inUse: true,
       nextUploadUsesCredits: false,
       switchOnByDefault: false,
-      monthlyCardsLeft: 90,
     });
     renderCard(true);
 
@@ -662,6 +657,134 @@ describe('the convert step for an account with gift credits', () => {
 
     expect(screen.getByTestId('upload-form')).toBeVisible();
     expect(screen.queryByTestId('ai-notes-dropzone')).toBeNull();
+  });
+});
+
+describe('the upload card at the monthly card limit', () => {
+  const CLAIMED_WITH_CREDITS: AiGiftStatus = {
+    state: 'claimed',
+    ...TERMS,
+    credits: 64,
+    hasCredits: true,
+    expiresAt: '2026-12-02T12:00:00.000Z',
+    firstUsed: true,
+    inUse: false,
+    nextUploadUsesCredits: true,
+    switchOnByDefault: true,
+  };
+
+  beforeEach(() => {
+    reportUploadZoneActivity('locked');
+  });
+
+  async function renderAtLimit(status: AiGiftStatus) {
+    vi.mocked(getAiGift).mockResolvedValue(status);
+    renderCard(true);
+    await waitFor(() => expect(getAiGift).toHaveBeenCalled());
+  }
+
+  it.each<[string, AiGiftStatus]>([
+    ['a free account with no grant while the gift is open', OPEN_SIGNED_IN],
+    ['a gift holder with credits', CLAIMED_WITH_CREDITS],
+  ])('shows %s the limit wall in Notion export mode', async (_case, status) => {
+    await renderAtLimit(status);
+    await screen.findByRole('group');
+
+    expect(screen.getByTestId('upload-form')).toBeVisible();
+    expect(screen.queryByTestId('ai-notes-dropzone')).toBeNull();
+  });
+
+  it.each<[string, AiGiftStatus]>([
+    ['a free account with no grant while the gift is open', OPEN_SIGNED_IN],
+    ['a gift holder with credits', CLAIMED_WITH_CREDITS],
+  ])(
+    'lets %s choose a file for Claude in AI mode, and shows the wall again back in Notion export mode',
+    async (_case, status) => {
+      await renderAtLimit(status);
+      await screen.findByRole('group');
+
+      chooseAi();
+      expect(screen.getByTestId('ai-notes-dropzone')).toBeInTheDocument();
+      expect(screen.getByTestId('upload-form')).not.toBeVisible();
+
+      chooseNotion();
+      expect(screen.getByTestId('upload-form')).toBeVisible();
+      expect(screen.queryByTestId('ai-notes-dropzone')).toBeNull();
+    }
+  );
+
+  it('keeps the wall in AI mode when the gift cannot pay the next upload', async () => {
+    await renderAtLimit({ ...OPEN_SIGNED_IN, nextUploadUsesCredits: false });
+    await screen.findByRole('group');
+
+    chooseAi();
+
+    expect(screen.getByTestId('upload-form')).toBeVisible();
+    expect(screen.queryByTestId('ai-notes-dropzone')).toBeNull();
+  });
+
+  it.each<[string, AiGiftStatus]>([
+    ['the gift is off or the grant expired', CLOSED],
+    [
+      'the grant is used up',
+      {
+        ...CLAIMED_WITH_CREDITS,
+        credits: 0,
+        hasCredits: false,
+        nextUploadUsesCredits: false,
+      },
+    ],
+    ['the gift total is full', { state: 'full', feedbackDue: false }],
+  ])('shows the wall with no AI mode when %s', async (_case, status) => {
+    await renderAtLimit(status);
+
+    expect(screen.getByTestId('upload-form')).toBeVisible();
+    expect(screen.queryByRole('group')).toBeNull();
+    expect(screen.queryByTestId('ai-notes-dropzone')).toBeNull();
+  });
+
+  it('shows the wall instead of uploading when the Claude switch is turned off at the convert step', async () => {
+    await renderAtLimit(CLAIMED_WITH_CREDITS);
+    await screen.findByRole('group');
+    chooseAi();
+    dropOn(screen.getByTestId('ai-notes-dropzone'), [file('notes.txt')]);
+    fireEvent.click(await screen.findByRole('switch'));
+
+    fireEvent.click(screen.getByRole('button', { name: 'Make my deck' }));
+
+    expect(screen.getByTestId('upload-form')).toBeVisible();
+    expect(screen.queryByRole('switch')).toBeNull();
+    expect(readGiftHandoff(handedOff)).toBeNull();
+  });
+
+  it('hands a file to Claude with the switch on at the limit', async () => {
+    const notes = file('notes.txt');
+    await renderAtLimit(CLAIMED_WITH_CREDITS);
+    await screen.findByRole('group');
+    chooseAi();
+    dropOn(screen.getByTestId('ai-notes-dropzone'), [notes]);
+
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Make my deck' })
+    );
+
+    await waitFor(() =>
+      expect(readGiftHandoff(handedOff)).toEqual({
+        files: [notes],
+        claude: true,
+      })
+    );
+  });
+
+  it('shows the wall for a file Claude does not read, such as a photo', async () => {
+    await renderAtLimit(CLAIMED_WITH_CREDITS);
+    await screen.findByRole('group');
+    chooseAi();
+
+    dropOn(screen.getByTestId('ai-notes-dropzone'), [file('board.jpg')]);
+
+    expect(screen.getByTestId('upload-form')).toBeVisible();
+    expect(readGiftHandoff(handedOff)).toBeNull();
   });
 });
 

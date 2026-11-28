@@ -284,7 +284,6 @@ describe('GET /api/ai/gift for each kind of account', () => {
         hasCredits: false,
         validDays: 7,
         endsAt: '2026-12-04T22:00:00.000Z',
-        minMonthlyCards: 20,
         feedbackDue: false,
       },
     });
@@ -297,7 +296,6 @@ describe('GET /api/ai/gift for each kind of account', () => {
       hasCredits: true,
       validDays: 7,
       endsAt: '2026-12-04T22:00:00.000Z',
-      minMonthlyCards: 20,
       feedbackDue: false,
       claudeDefaultForPdf: false,
       aiBudgetAvailable: true,
@@ -308,14 +306,14 @@ describe('GET /api/ai/gift for each kind of account', () => {
     });
   });
 
-  it('says the next upload cannot use the credits, and the switch starts off, when the month is short of the card minimum', async () => {
-    h.claudeDefault.cardsLeft = 12;
+  it('says the next upload can use the credits, the switch starting on, with no cards left this month, and still sends the count', async () => {
+    h.claudeDefault.cardsLeft = 0;
 
     expect((await getGift(h, 6)).body).toMatchObject({
       hasCredits: true,
-      nextUploadUsesCredits: false,
-      switchOnByDefault: false,
-      monthlyCardsLeft: 12,
+      nextUploadUsesCredits: true,
+      switchOnByDefault: true,
+      monthlyCardsLeft: 0,
     });
   });
 
@@ -376,16 +374,6 @@ describe('GET /api/ai/gift for each kind of account', () => {
       state: 'claimed',
       hasCredits: true,
       switchOnByDefault: true,
-    });
-  });
-
-  it('starts the switch off, whatever was saved, when the month is short of the card minimum', async () => {
-    h.claudeDefault.stored = { 'claude-ai-flashcards': 'false' };
-    h.claudeDefault.cardsLeft = 12;
-
-    expect((await getGift(h, 6)).body).toMatchObject({
-      nextUploadUsesCredits: false,
-      switchOnByDefault: false,
     });
   });
 
@@ -691,6 +679,15 @@ describe('what the next upload would get, answered by the upload rule', () => {
     });
   });
 
+  it('turns Claude on for a PDF with no cards left this month while the gift pays', async () => {
+    h.claudeDefault.cardsLeft = 0;
+
+    expect(await next()).toMatchObject({
+      claudeDefaultForPdf: true,
+      monthlyCardsLeft: 0,
+    });
+  });
+
   it('keeps the default for a paying account with plan credits left', async () => {
     h.claudeDefault.planCredits = 120;
 
@@ -735,15 +732,6 @@ describe('what the next upload would get, answered by the upload rule', () => {
     h.claudeDefault.latestToggle = 'upload_ai_turned_off';
 
     expect((await next()).claudeDefaultForPdf).toBe(false);
-  });
-
-  it('is off, with the count, when the month has too few cards left', async () => {
-    h.claudeDefault.cardsLeft = 12;
-
-    expect(await next()).toMatchObject({
-      claudeDefaultForPdf: false,
-      monthlyCardsLeft: 12,
-    });
   });
 
   it('is off while a gift conversion runs', async () => {
@@ -798,7 +786,6 @@ describe('the one question after a gift-funded conversion', () => {
       endsAt: '2026-12-04T22:00:00.000Z',
       feedbackDue: true,
       inUse: false,
-      minMonthlyCards: 20,
       claudeDefaultForPdf: true,
       aiBudgetAvailable: true,
       storedPdfSkipsClaude: false,

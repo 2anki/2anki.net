@@ -52,7 +52,6 @@ function statusBody(result: AiGiftStatus) {
         hasCredits: result.hasCredits,
         validDays: result.validDays,
         endsAt: result.endsAt.toISOString(),
-        minMonthlyCards: result.minMonthlyCards,
         feedbackDue: false,
         ...nextUploadBody(result),
       };
@@ -67,7 +66,6 @@ function statusBody(result: AiGiftStatus) {
         endsAt: result.endsAt.toISOString(),
         feedbackDue: result.feedbackDue,
         inUse: result.inUse,
-        minMonthlyCards: result.minMonthlyCards,
         ...nextUploadBody(result),
       };
     case 'full':

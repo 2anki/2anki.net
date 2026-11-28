@@ -58,6 +58,7 @@ vi.mock('./events/eventsSinkInstance', () => ({
 }));
 
 import UploadService from './UploadService';
+import { giftNetworkHash } from '../lib/claude/aiCredits/gift/giftNetworkHash';
 import type JobRepository from '../data_layer/JobRepository';
 import type UsersRepository from '../data_layer/UsersRepository';
 import type { IUploadRepository } from '../data_layer/UploadRespository';
@@ -79,6 +80,7 @@ import { InMemoryAiCreditGiftsRepository } from '../data_layer/AiCreditGiftsRepo
 import {
   AI_GIFT_CREDITS_EXPIRE_BY,
   AI_GIFT_CREDITS_PER_CLAIM,
+  AI_GIFT_MAX_CLAIMS_PER_IP,
 } from '../lib/claude/aiCredits/gift/giftTerms';
 
 const OWNER = 42;
@@ -442,8 +444,9 @@ describe('an account with no plan whose free AI gift pays uploads on the web', (
   // The readers the upload uses, over the same grant store the guard and the
   // status read, so a test sees the grant the upload made.
   const storeReaders =
-    (gifts: InMemoryAiCreditGiftsRepository) => (): UploadGiftModeDeps => ({
-      isEnabled: async () => true,
+    (gifts: InMemoryAiCreditGiftsRepository, enabled = true) =>
+    (): UploadGiftModeDeps => ({
+      isEnabled: async () => enabled,
       findGrant: (userId) => gifts.findGrant(userId),
       giftCostSince: (giftId, userId, since) =>
         gifts.giftCostSince(giftId, userId, since),
@@ -480,6 +483,22 @@ describe('an account with no plan whose free AI gift pays uploads on the web', (
 
   it('makes Claude cards from a PDF on the gift when the account never chose a setting', async () => {
     const { status, jobType } = await send(GIFTED, { name: 'lecture.pdf' });
+
+    expect(status).toBe(202);
+    expect(jobType).toBe('claude');
+    expect(defaultAppliedEvents()).toEqual([
+      expect.objectContaining({
+        user_id: OWNER,
+        props: { format: 'pdf', reason: 'gift' },
+      }),
+    ]);
+  }, 20_000);
+
+  it('makes Claude cards from a PDF on the gift with 100 of 100 cards used this month', async () => {
+    const { status, jobType } = await send(
+      { ...GIFTED, cardsUsed: 100 },
+      { name: 'lecture.pdf' }
+    );
 
     expect(status).toBe(202);
     expect(jobType).toBe('claude');
@@ -533,30 +552,103 @@ describe('an account with no plan whose free AI gift pays uploads on the web', (
     expect(defaultAppliedEvents()).toEqual([]);
   }, 20_000);
 
-  it("makes a free account's grant at its first upload the gift pays for, and runs it on the gift", async () => {
+  it.each([
+    ['with no cards used this month', 0],
+    ['with 100 of 100 cards used this month', 100],
+  ])(
+    "makes a free account's grant at its first upload the gift pays for, %s, and runs it on the gift",
+    async (_month, cardsUsed) => {
+      const gifts = new InMemoryAiCreditGiftsRepository();
+
+      const { jobType, locals } = await send(
+        { ...GIFTED, gift: storeReaders(gifts), cardsUsed },
+        { name: 'lecture.pdf', body: FROM_SWITCH_ON }
+      );
+
+      expect(jobType).toBe('claude');
+      expect(locals.aiGift).toBe('only');
+      expect(gifts.gifts).toEqual([
+        expect.objectContaining({
+          userId: OWNER,
+          credits: 100,
+          firstUsedAt: null,
+          expiresAt: AI_GIFT_CREDITS_EXPIRE_BY,
+        }),
+      ]);
+      expect(
+        recordedEvents.filter((e) => e.name === 'ai_gift_claimed')
+      ).toEqual([
+        expect.objectContaining({
+          user_id: OWNER,
+          props: expect.objectContaining({ trigger: 'upload', gift_id: 1 }),
+        }),
+      ]);
+    },
+    20_000
+  );
+
+  async function fullNetwork(gifts: InMemoryAiCreditGiftsRepository) {
+    const ipHash = giftNetworkHash({ headers: {} } as express.Request);
+    for (let i = 0; i < AI_GIFT_MAX_CLAIMS_PER_IP; i += 1) {
+      await gifts.startGrant({
+        userId: 2000 + i,
+        credits: 100,
+        startedAt: new Date('2026-11-25T11:00:00.000Z'),
+        expiresAt: AI_GIFT_CREDITS_EXPIRE_BY,
+        ipHash,
+      });
+    }
+  }
+
+  async function fullTotal(gifts: InMemoryAiCreditGiftsRepository) {
+    for (let i = 0; i < 80; i += 1) {
+      await gifts.startGrant({
+        userId: 1000 + i,
+        credits: 100,
+        startedAt: new Date('2026-11-25T11:00:00.000Z'),
+        expiresAt: AI_GIFT_CREDITS_EXPIRE_BY,
+        ipHash: null,
+      });
+    }
+  }
+
+  it.each<
+    [string, (gifts: InMemoryAiCreditGiftsRepository) => Promise<void>, boolean]
+  >([
+    ['its network used its grants', fullNetwork, true],
+    ['the gift total is full', fullTotal, true],
+    ['the gift is switched off', async () => undefined, false],
+  ])(
+    'makes no grant on a first upload with 100 of 100 cards used when %s, and keeps the parser as on main',
+    async (_case, fill, enabled) => {
+      const gifts = new InMemoryAiCreditGiftsRepository();
+      await fill(gifts);
+      const before = gifts.gifts.length;
+
+      const { jobType, locals } = await send(
+        { ...GIFTED, gift: storeReaders(gifts, enabled), cardsUsed: 100 },
+        { name: 'lecture.pdf', body: FROM_SWITCH_ON }
+      );
+
+      expect(jobType).toBeNull();
+      expect(locals.aiGift ?? null).toBeNull();
+      expect(gifts.gifts).toHaveLength(before);
+      expect(gifts.gifts.some((g) => g.userId === OWNER)).toBe(false);
+    },
+    20_000
+  );
+
+  it('makes no grant for a paying account with 100 of 100 cards used, which runs on its plan as on main', async () => {
     const gifts = new InMemoryAiCreditGiftsRepository();
 
     const { jobType, locals } = await send(
-      { ...GIFTED, gift: storeReaders(gifts) },
+      { ...PAYING, gift: storeReaders(gifts), cardsUsed: 100 },
       { name: 'lecture.pdf', body: FROM_SWITCH_ON }
     );
 
     expect(jobType).toBe('claude');
-    expect(locals.aiGift).toBe('only');
-    expect(gifts.gifts).toEqual([
-      expect.objectContaining({
-        userId: OWNER,
-        credits: 100,
-        firstUsedAt: null,
-        expiresAt: AI_GIFT_CREDITS_EXPIRE_BY,
-      }),
-    ]);
-    expect(recordedEvents.filter((e) => e.name === 'ai_gift_claimed')).toEqual([
-      expect.objectContaining({
-        user_id: OWNER,
-        props: expect.objectContaining({ trigger: 'upload', gift_id: 1 }),
-      }),
-    ]);
+    expect(locals.aiGift ?? null).toBeNull();
+    expect(gifts.gifts).toEqual([]);
   }, 20_000);
 
   it('makes one grant when two first uploads of one account arrive together', async () => {
@@ -712,7 +804,6 @@ describe('an account with no plan whose free AI gift pays uploads on the web', (
       'the gift is used up',
       { ...GIFTED, gift: giftReaders({ spendUsd: 100 }) },
     ],
-    ['the month has fewer than 20 cards left', { ...GIFTED, cardsUsed: 81 }],
     [
       'there is no gift, even while the gift could make one',
       { ...GIFTED, gift: giftReaders({ grant: null }) },

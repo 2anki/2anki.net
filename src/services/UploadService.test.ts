@@ -11017,7 +11017,6 @@ describe('walkMediaFiles', () => {
   });
 });
 
-import { AI_GIFT_MIN_MONTHLY_CARDS } from '../lib/claude/aiCredits/gift/giftTerms';
 import {
   releaseGiftMarker,
   resetGiftMarkers,
@@ -11137,7 +11136,7 @@ describe('UploadService.handleUpload — the free AI credits gift', () => {
     expect(context).toMatchObject({ aiGift: 'only', cardLimit: 100 });
   });
 
-  it('keeps a free account with fewer than 20 cards left this month on the free path, so the gift is not spent on cards that would be cut', async () => {
+  it('sends a free account with gift credits and no cards left this month to the Claude job, the month capping only cards Claude does not make', async () => {
     const jobs = jobRepository();
     const { res, capturedStatus } = signedIn(false);
     const service = new UploadService(
@@ -11145,7 +11144,7 @@ describe('UploadService.handleUpload — the free AI credits gift', () => {
       jobs,
       buildUsersRepo({
         getCardUsage: vi.fn().mockResolvedValue({
-          cards_used: MONTHLY_CARD_LIMIT - AI_GIFT_MIN_MONTHLY_CARDS + 1,
+          cards_used: MONTHLY_CARD_LIMIT,
           month_started_at: new Date(),
         }),
       }),
@@ -11156,8 +11155,15 @@ describe('UploadService.handleUpload — the free AI credits gift', () => {
 
     await service.handleUpload(aiRequest(), res);
 
-    expect(capturedStatus()).not.toBe(202);
-    expect(jobs.create).not.toHaveBeenCalled();
+    expect(capturedStatus()).toBe(202);
+    expect(jobs.create).toHaveBeenCalledWith(
+      'gift-ws-id',
+      '42',
+      expect.any(String),
+      'claude'
+    );
+    const [, , , , , , context] = execute.mock.calls[0];
+    expect(context).toMatchObject({ aiGift: 'only', cardLimit: 0 });
   });
 
   function sendsCards() {
