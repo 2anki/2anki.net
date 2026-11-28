@@ -1027,9 +1027,16 @@ function UploadForm({
   const showAnonCapHint =
     showSignInPrompt || (userLocalsLoading && !hasSessionHint());
   const cardUsage = useCardUsage(isAuthenticated);
+  const giftCanPay = isAuthenticated && !isPaying;
+  const gift = useAiGiftFromHeader(isAuthenticated);
+  const giftUsable = giftCanPay && giftOfferOf(gift)?.usableNow === true;
+  // Cards made with free AI credits do not count toward the month, so the
+  // wall stands down while the gift can pay; a file Claude does not convert
+  // still meets the limit on the server.
   const isUploadLocked =
     isAuthenticated &&
     userLocals?.user?.patreon !== true &&
+    !giftUsable &&
     cardUsage != null &&
     !cardUsage.unlimited &&
     !cardUsage.loading &&
@@ -1710,9 +1717,6 @@ function UploadForm({
     );
   };
 
-  const giftCanPay = isAuthenticated && !isPaying;
-  const gift = useAiGiftFromHeader(isAuthenticated);
-  const giftUsable = giftCanPay && giftOfferOf(gift)?.usableNow === true;
   const giftRedoSlot =
     zoneState === 'success' &&
     giftCanPay &&

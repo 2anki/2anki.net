@@ -491,6 +491,22 @@ describe('an account with no plan whose free AI gift pays uploads on the web', (
     ]);
   }, 20_000);
 
+  it('makes Claude cards from a PDF on the gift with 100 of 100 cards used this month', async () => {
+    const { status, jobType } = await send(
+      { ...GIFTED, cardsUsed: 100 },
+      { name: 'lecture.pdf' }
+    );
+
+    expect(status).toBe(202);
+    expect(jobType).toBe('claude');
+    expect(defaultAppliedEvents()).toEqual([
+      expect.objectContaining({
+        user_id: OWNER,
+        props: { format: 'pdf', reason: 'gift' },
+      }),
+    ]);
+  }, 20_000);
+
   it('checks the gift alone, never a bought or plan balance, before applying it', async () => {
     await send(GIFTED, { name: 'lecture.pdf' });
 
@@ -712,7 +728,6 @@ describe('an account with no plan whose free AI gift pays uploads on the web', (
       'the gift is used up',
       { ...GIFTED, gift: giftReaders({ spendUsd: 100 }) },
     ],
-    ['the month has fewer than 20 cards left', { ...GIFTED, cardsUsed: 81 }],
     [
       'there is no gift, even while the gift could make one',
       { ...GIFTED, gift: giftReaders({ grant: null }) },

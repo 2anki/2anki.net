@@ -6,7 +6,6 @@ import {
   AI_GIFT_CREDITS_EXPIRE_BY,
   AI_GIFT_CREDITS_PER_CLAIM,
   AI_GIFT_MAX_CLAIMS_PER_IP,
-  AI_GIFT_MIN_MONTHLY_CARDS,
   AI_GIFT_VALID_DAYS,
   giftBudgetHasRoom,
   giftClaimsOpen,
@@ -25,15 +24,14 @@ import type { AiGiftDeps } from './aiGiftDeps';
 interface GiftTermsStatus {
   validDays: number;
   endsAt: Date;
-  minMonthlyCards: number;
 }
 
 // hasCredits: this account holds gift credits or can get them (an account
 // with no grant has the whole amount until its first gift-paid upload makes
 // one). A paying account never has it: its plan pays first and it is not
 // offered a grant; one it already holds still shows as claimed credits.
-// nextUploadUsesCredits: the next upload can run on them now (the month has
-// the card minimum and no gift conversion is running). switchOnByDefault:
+// nextUploadUsesCredits: the next upload can run on them now (no gift
+// conversion is running; the month's cards play no part). switchOnByDefault:
 // where the upload card's switch starts, from that and the account's own
 // recorded Claude choice.
 export type AiGiftStatus =
@@ -60,7 +58,6 @@ export type AiGiftStatus =
 const TERMS: GiftTermsStatus = {
   validDays: AI_GIFT_VALID_DAYS,
   endsAt: AI_GIFT_CREDITS_EXPIRE_BY,
-  minMonthlyCards: AI_GIFT_MIN_MONTHLY_CARDS,
 };
 
 const CLOSED: AiGiftStatus = { state: 'closed', feedbackDue: false };
@@ -69,7 +66,6 @@ interface NextUploadAnswers {
   claudeDefaultForPdf: boolean | null;
   aiBudgetAvailable: boolean | null;
   storedPdfSkipsClaude: boolean | null;
-  monthlyCardsLeft: number | null;
   nextUploadUsesCredits: boolean | null;
   switchOnByDefault: boolean | null;
 }
@@ -78,7 +74,6 @@ const UNKNOWN_NEXT_UPLOAD: NextUploadAnswers = {
   claudeDefaultForPdf: null,
   aiBudgetAvailable: null,
   storedPdfSkipsClaude: null,
-  monthlyCardsLeft: null,
   nextUploadUsesCredits: null,
   switchOnByDefault: null,
 };
@@ -123,7 +118,6 @@ export class GetAiGiftStatusUseCase {
     const readers = this.deps.claudeDefault;
     if (readers == null) return UNKNOWN_NEXT_UPLOAD;
     try {
-      const monthlyCardsLeft = await readers.remainingMonthlyCards(userId);
       const stored = await readers.storedCardOptions(userId);
       const claudeDefaultForPdf = await claudeCardsByDefault(
         {
@@ -134,10 +128,7 @@ export class GetAiGiftStatusUseCase {
           options: storedOptionsRecord(stored),
           storedOptions: stored,
           giftPays: () =>
-            giftWouldPayForUpload(userId, {
-              gift: readers.giftReaders,
-              remainingMonthlyCards: async () => monthlyCardsLeft,
-            }),
+            giftWouldPayForUpload(userId, { gift: readers.giftReaders }),
         },
         readers
       );
@@ -150,10 +141,7 @@ export class GetAiGiftStatusUseCase {
                 readers.budgetDeps
               )
             ).exhausted;
-      const nextUploadUsesCredits =
-        hasCredits &&
-        monthlyCardsLeft >= AI_GIFT_MIN_MONTHLY_CARDS &&
-        !giftMarkerHeld(userId);
+      const nextUploadUsesCredits = hasCredits && !giftMarkerHeld(userId);
       const switchOnByDefault =
         nextUploadUsesCredits &&
         (await accountChoiceAllowsClaude(userId, stored, readers));
@@ -165,7 +153,6 @@ export class GetAiGiftStatusUseCase {
         storedPdfSkipsClaude: storedOptionsSkipClaude(
           storedOptionsRecord(stored)
         ),
-        monthlyCardsLeft,
       };
     } catch (error) {
       console.warn('[ai-gift] next upload read failed', error);

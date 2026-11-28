@@ -12,7 +12,6 @@ import {
   conversionInvokesAi,
   assembleParserFiles,
 } from './PrepareDeck';
-import { keepWithinGiftCardLimit } from '../../../lib/claude/aiCredits/gift/giftCardAllowance';
 import CardOption from '../../../lib/parser/Settings/CardOption';
 import type Workspace from '../../../lib/parser/WorkSpace';
 import { mcpOptionsToCardSettings } from '../../../services/mcp/mcpOptionsToCardSettings';
@@ -495,31 +494,6 @@ describe('PrepareDeck — Claude AI flashcards branch', () => {
       userId: 9,
       aiGift: 'only',
     });
-  });
-
-  it("keeps a gift-only deck within what is left of the job's card allowance", () => {
-    const card = (name: string) => ({ name, back: 'b' });
-    const decks = [
-      { name: 'One', cards: [card('a'), card('b')] },
-      { name: 'Two', cards: [card('c'), card('d')] },
-    ];
-
-    const kept = keepWithinGiftCardLimit(decks, {
-      aiGift: 'only',
-      giftCardAllowance: { remaining: 3 },
-    });
-
-    expect(kept.heldBack).toBe(1);
-    expect(kept.decks.map((d) => d.cards.map((c) => c.name))).toEqual([
-      ['a', 'b'],
-      ['c'],
-    ]);
-    expect(
-      keepWithinGiftCardLimit(decks, {
-        aiGift: 'fallback',
-        giftCardAllowance: { remaining: 1 },
-      }).heldBack
-    ).toBe(0);
   });
 
   it('builds with the standard parser once the gift is spent, carrying the credits warning', async () => {

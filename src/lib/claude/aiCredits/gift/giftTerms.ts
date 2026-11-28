@@ -23,10 +23,6 @@ export const AI_GIFT_MAX_CLAIMS_PER_IP = 3;
 // and can overshoot by little more than one call.
 export const AI_GIFT_RESERVED_CREDITS_PER_CALL = 50;
 
-// A gift-only upload starts Claude only while the month has at least this
-// many cards left, so the gift is not spent on cards the monthly limit cuts.
-export const AI_GIFT_MIN_MONTHLY_CARDS = 20;
-
 // How long one account's gift marker holds before a new conversion may take
 // it over. Conversions have no overall time limit, so this is a ceiling on how
 // long a conversion that never reports back can keep the account marked.

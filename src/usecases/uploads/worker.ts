@@ -1,9 +1,5 @@
 import { getEventsSink } from '../../services/events/eventsSinkInstance';
 import type { AiGiftMode } from '../../lib/claude/aiCredits/gift/giftBalance';
-import {
-  createGiftCardAllowance,
-  type GiftCardAllowance,
-} from '../../lib/claude/aiCredits/gift/giftCardAllowance';
 import { filesLeftOutOfGiftJob } from '../../lib/claude/aiCredits/gift/giftMonthCards';
 import {
   mergeRescueCandidates,
@@ -210,8 +206,7 @@ async function processFile(
   uploadIdentity?: UploadIdentityContext,
   cardLimit?: number,
   anonymousPassId?: number | null,
-  aiGift?: AiGiftMode | null,
-  giftCardAllowance?: GiftCardAllowance
+  aiGift?: AiGiftMode | null
 ): Promise<FileResult> {
   const packages: Package[] = [];
   const warnings: string[] = [];
@@ -316,7 +311,6 @@ async function processFile(
       uploadIdentity,
       crossFileDedup,
       cardLimit,
-      giftCardAllowance,
     });
 
     if (d) {
@@ -377,7 +371,6 @@ async function processFile(
         cardLimit,
         anonymousPassId,
         aiGift,
-        giftCardAllowance,
       }
     );
     packages.push(...result.packages);
@@ -607,9 +600,11 @@ async function doGenerationWork(
     shouldDedupeAcrossFiles(paying, settings, files) || dedupeAcrossDecks
       ? createCrossFileDedupState(existingCardFingerprints ?? [])
       : undefined;
-  const giftCardAllowance =
-    aiGift === 'only' ? createGiftCardAllowance() : undefined;
-
+  // A gift-paid job may start with no cards left this month. Cut to zero, a
+  // file's deck would be empty, which the deck writer refuses, failing the job
+  // after Claude spent the credits; built whole, it is left out of the job or
+  // refused by the month's check instead.
+  const parserCardLimit = cardLimit === 0 ? undefined : cardLimit;
   // One file Claude could not make cards from does not sink the others: it is
   // named in a warning instead. An outage or a credit stop still fails the
   // upload, and so does every file failing, with the first file's reason.
@@ -648,10 +643,9 @@ async function doGenerationWork(
       crossFileDedup,
       requestId,
       uploadIdentity,
-      cardLimit,
+      parserCardLimit,
       anonymousPassId,
-      aiGift,
-      giftCardAllowance
+      aiGift
     );
   };
   const concurrency =

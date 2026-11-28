@@ -40,26 +40,34 @@ vi.mock('../lib/conversionPool', async (importActual) => {
   };
 });
 
-vi.mock('../lib/anki/CardGenerator', () => ({
-  __esModule: true,
-  default: class FakePythonCardGenerator {
-    constructor(private readonly currentDirectory: string) {}
-    async run(): Promise<string> {
-      const deckInfo = JSON.parse(
-        fs.readFileSync(
-          path.join(this.currentDirectory, 'deck_info.json'),
-          'utf8'
-        )
-      ) as { name?: string; cards: unknown[] }[];
-      const cards = deckInfo.reduce((sum, deck) => sum + deck.cards.length, 0);
-      builtCardCounts.push(cards);
-      const deckName = (deckInfo[0]?.name ?? 'deck').replace(/[^\w-]/g, '_');
-      const apkgPath = path.join(this.currentDirectory, `${deckName}.apkg`);
-      fs.writeFileSync(apkgPath, `cards:${cards}`);
-      return fs.realpathSync(apkgPath);
-    }
-  },
-}));
+vi.mock('../lib/anki/CardGenerator', async () => {
+  const { PythonZeroCardsError } =
+    await import('../lib/anki/PythonZeroCardsError');
+  return {
+    __esModule: true,
+    default: class FakePythonCardGenerator {
+      constructor(private readonly currentDirectory: string) {}
+      async run(): Promise<string> {
+        const deckInfo = JSON.parse(
+          fs.readFileSync(
+            path.join(this.currentDirectory, 'deck_info.json'),
+            'utf8'
+          )
+        ) as { name?: string; cards: unknown[] }[];
+        const cards = deckInfo.reduce(
+          (sum, deck) => sum + deck.cards.length,
+          0
+        );
+        if (cards === 0) throw new PythonZeroCardsError('no cards to write');
+        builtCardCounts.push(cards);
+        const deckName = (deckInfo[0]?.name ?? 'deck').replace(/[^\w-]/g, '_');
+        const apkgPath = path.join(this.currentDirectory, `${deckName}.apkg`);
+        fs.writeFileSync(apkgPath, `cards:${cards}`);
+        return fs.realpathSync(apkgPath);
+      }
+    },
+  };
+});
 
 const CLAUDE_CARDS_PER_FILE = vi.hoisted(() => 20);
 const giftCalls = vi.hoisted(() => ({
@@ -178,8 +186,6 @@ import {
 } from '../lib/claude/aiSpendGuard';
 import { jobFailureReasonFromError } from '../usecases/jobs/jobFailureReason';
 import { generateDeckInfo } from '../lib/claude/ClaudeService';
-import { AI_GIFT_MIN_MONTHLY_CARDS } from '../lib/claude/aiCredits/gift/giftTerms';
-import { AI_GIFT_CLAUDE_CARDS_PER_JOB } from '../lib/claude/aiCredits/gift/giftCardAllowance';
 import { runUploadGenerationInWorker } from '../usecases/uploads/worker';
 import Workspace from '../lib/parser/WorkSpace';
 import CardOption from '../lib/parser/Settings/CardOption';
@@ -267,14 +273,19 @@ function settlingJobs() {
 }
 
 function usersWith(cardsUsed: number) {
+  const month = { used: cardsUsed };
   return {
     getCardOptions: vi.fn().mockResolvedValue(null),
     latestAiToggleEventName: vi.fn().mockResolvedValue(null),
-    getCardUsage: vi.fn().mockResolvedValue({
-      cards_used: cardsUsed,
+    getCardUsage: vi.fn(async () => ({
+      cards_used: month.used,
       month_started_at: new Date('2026-11-01T00:00:00Z'),
+    })),
+    incrementCardUsage: vi.fn(async (_owner: unknown, cards: number) => {
+      month.used += Math.max(0, cards);
+      return 1;
     }),
-    incrementCardUsage: vi.fn().mockResolvedValue(1),
+    cardsUsed: () => month.used,
   };
 }
 
@@ -476,8 +487,9 @@ async function upload(options: {
   readers?: () => UploadGiftModeDeps;
   body?: Record<string, string>;
   uploads?: IUploadRepository;
+  users?: ReturnType<typeof usersWith>;
 }) {
-  const users = usersWith(options.cardsUsed);
+  const users = options.users ?? usersWith(options.cardsUsed);
   const { jobs, settled } = settlingJobs();
   const uploads = options.uploads ?? recordingUploads();
   const service = new UploadService(
@@ -511,7 +523,7 @@ function sortedStoredBodies(): string[] {
   return [...storedBodies].sort((a, b) => a.localeCompare(b));
 }
 
-describe('a Claude deck the free AI credits gift paid for, past the monthly card limit', () => {
+describe('a Claude deck the free AI credits gift paid for, whatever the month', () => {
   it.each([
     ['on the web', FREE, claudeOn],
     ['from an MCP client', MCP_FREE, claudeOn],
@@ -523,27 +535,36 @@ describe('a Claude deck the free AI credits gift paid for, past the monthly card
       { ...claudeOn, source: 'google_drive' },
     ],
   ])(
-    'is stored in My decks %s instead of failing, and all its cards count toward the month',
+    'is stored in My decks %s with 100 of 100 cards used, adding none of its cards to the month',
     async (_entry, locals, body) => {
       const { status, settled, users } = await upload({
         files: TWO_CLAUDE_FILES,
-        cardsUsed: CARDS_USED_LEAVING_25,
+        cardsUsed: MONTHLY_CARD_LIMIT,
         locals,
         body,
       });
 
       expect(status()).toBe(202);
       expect(await settled).toBe('delivered');
-      expect(storedKeys).toHaveLength(2);
-      expect(users.incrementCardUsage).toHaveBeenCalledWith(
-        OWNER,
-        TWO_CLAUDE_CARDS
-      );
+      expect(cardsInStoredDecks()).toBe(TWO_CLAUDE_CARDS);
+      expect(users.cardsUsed()).toBe(MONTHLY_CARD_LIMIT);
     },
     20_000
   );
 
-  it('logs the cards it delivered past the limit', async () => {
+  it('delivers a Claude deck of more than 100 cards whole with no cards left this month', async () => {
+    const { settled, users } = await upload({
+      files: [htmlFile('alpha', 'HUGE-DECK')],
+      cardsUsed: MONTHLY_CARD_LIMIT,
+      locals: FREE,
+    });
+
+    expect(await settled).toBe('delivered');
+    expect(storedBodies).toEqual(['cards:150']);
+    expect(users.cardsUsed()).toBe(MONTHLY_CARD_LIMIT);
+  }, 20_000);
+
+  it('logs the cards made with credits that the month did not count', async () => {
     const info = vi.spyOn(console, 'info');
 
     const { settled } = await upload({
@@ -554,13 +575,43 @@ describe('a Claude deck the free AI credits gift paid for, past the monthly card
     await settled;
 
     expect(info).toHaveBeenCalledWith(
-      '[ai-gift] gift-paid deck delivered past the monthly card limit',
-      { jobId: expect.any(String), cardsOverLimit: TWO_CLAUDE_CARDS - 25 }
+      '[ai-gift] cards made with gift credits left out of the monthly count',
+      { jobId: expect.any(String), claudeCards: TWO_CLAUDE_CARDS }
     );
     info.mockRestore();
   }, 20_000);
 
-  it('is delivered when the gift ran out after Claude made one file and the parser made the other within what is left', async () => {
+  it('leaves a later ordinary upload the same cards left as before the gift job', async () => {
+    const users = usersWith(CARDS_USED_LEAVING_25);
+    const gift = await upload({
+      files: TWO_CLAUDE_FILES,
+      cardsUsed: CARDS_USED_LEAVING_25,
+      locals: FREE,
+      users,
+    });
+    expect(await gift.settled).toBe('delivered');
+
+    const fits = await upload({
+      files: [csvFile(25)],
+      cardsUsed: CARDS_USED_LEAVING_25,
+      locals: FREE,
+      body: { 'claude-ai-flashcards': 'false' },
+      users,
+    });
+    expect(fits.status()).toBe(200);
+    expect(users.cardsUsed()).toBe(MONTHLY_CARD_LIMIT);
+
+    const over = await upload({
+      files: [csvFile(1)],
+      cardsUsed: MONTHLY_CARD_LIMIT,
+      locals: FREE,
+      body: { 'claude-ai-flashcards': 'false' },
+      users,
+    });
+    expect(over.redirectedTo()).toEqual(cardLimitWall);
+  }, 30_000);
+
+  it('counts only the parser file when the gift ran out after Claude made one file and the parser made the other within what is left', async () => {
     const { settled, users } = await upload({
       files: [htmlFile('alpha'), htmlFile('beta', 'GIFT-RAN-OUT')],
       cardsUsed: CARDS_USED_LEAVING_25,
@@ -568,29 +619,33 @@ describe('a Claude deck the free AI credits gift paid for, past the monthly card
     });
 
     expect(await settled).toBe('delivered');
-    expect(users.incrementCardUsage).toHaveBeenCalledWith(
-      OWNER,
-      TWO_CLAUDE_CARDS
+    expect(cardsInStoredDecks()).toBe(TWO_CLAUDE_CARDS);
+    expect(users.cardsUsed()).toBe(
+      CARDS_USED_LEAVING_25 + CLAUDE_CARDS_PER_FILE
     );
   }, 20_000);
 
-  it('leaves out a 5000-card file its own converter made beside a small Claude file, delivering and counting only the Claude cards', async () => {
-    const { settled, users } = await upload({
-      files: [htmlFile('alpha'), ankiAppXmlFile(5000)],
-      cardsUsed: CARDS_USED_LEAVING_25,
-      locals: FREE,
-    });
+  it.each([
+    ['with 25 cards left', CARDS_USED_LEAVING_25],
+    ['with 100 of 100 cards used', MONTHLY_CARD_LIMIT],
+  ])(
+    'leaves out a 5000-card file its own converter made beside a small Claude file %s, delivering the Claude cards and counting none',
+    async (_month, cardsUsed) => {
+      const { settled, users } = await upload({
+        files: [htmlFile('alpha'), ankiAppXmlFile(5000)],
+        cardsUsed,
+        locals: FREE,
+      });
 
-    expect(await settled).toBe('delivered');
-    expect(users.incrementCardUsage).toHaveBeenCalledWith(
-      OWNER,
-      CLAUDE_CARDS_PER_FILE
-    );
-    expect(apkgsInWorkspaces()).toEqual(['alpha.apkg']);
-    expect(storedBodies).toEqual([`cards:${CLAUDE_CARDS_PER_FILE}`]);
-  }, 30_000);
+      expect(await settled).toBe('delivered');
+      expect(users.cardsUsed()).toBe(cardsUsed);
+      expect(apkgsInWorkspaces()).toEqual(['alpha.apkg']);
+      expect(storedBodies).toEqual([`cards:${CLAUDE_CARDS_PER_FILE}`]);
+    },
+    30_000
+  );
 
-  it('is delivered when the cards Claude did not make fill exactly what is left of the month', async () => {
+  it('keeps and counts a file whose cards Claude did not make when they fill exactly what is left of the month', async () => {
     const { settled, users } = await upload({
       files: [htmlFile('alpha'), ankiAppXmlFile(25)],
       cardsUsed: CARDS_USED_LEAVING_25,
@@ -598,13 +653,11 @@ describe('a Claude deck the free AI credits gift paid for, past the monthly card
     });
 
     expect(await settled).toBe('delivered');
-    expect(users.incrementCardUsage).toHaveBeenCalledWith(
-      OWNER,
-      CLAUDE_CARDS_PER_FILE + 25
-    );
+    expect(cardsInStoredDecks()).toBe(CLAUDE_CARDS_PER_FILE + 25);
+    expect(users.cardsUsed()).toBe(MONTHLY_CARD_LIMIT);
   }, 20_000);
 
-  it('holds a parser-read CSV back to the cards left in the month instead of refusing the job', async () => {
+  it('holds a parser-read CSV back to the cards left in the month, counting only those', async () => {
     const { settled, users } = await upload({
       files: [htmlFile('alpha'), csvFile(30)],
       cardsUsed: CARDS_USED_LEAVING_25,
@@ -612,10 +665,20 @@ describe('a Claude deck the free AI credits gift paid for, past the monthly card
     });
 
     expect(await settled).toBe('delivered');
-    expect(users.incrementCardUsage).toHaveBeenCalledWith(
-      OWNER,
-      CLAUDE_CARDS_PER_FILE + 25
-    );
+    expect(cardsInStoredDecks()).toBe(CLAUDE_CARDS_PER_FILE + 25);
+    expect(users.cardsUsed()).toBe(MONTHLY_CARD_LIMIT);
+  }, 20_000);
+
+  it('leaves out a parser-read CSV with 100 of 100 cards used instead of writing an empty deck, delivering the Claude cards alone', async () => {
+    const { settled, users } = await upload({
+      files: [htmlFile('alpha'), csvFile(30)],
+      cardsUsed: MONTHLY_CARD_LIMIT,
+      locals: FREE,
+    });
+
+    expect(await settled).toBe('delivered');
+    expect(storedBodies).toEqual([`cards:${CLAUDE_CARDS_PER_FILE}`]);
+    expect(users.cardsUsed()).toBe(MONTHLY_CARD_LIMIT);
   }, 20_000);
 
   it('leaves out a file whose cards Claude did not make pass what is left by one, delivering the Claude cards', async () => {
@@ -626,10 +689,7 @@ describe('a Claude deck the free AI credits gift paid for, past the monthly card
     });
 
     expect(await settled).toBe('delivered');
-    expect(users.incrementCardUsage).toHaveBeenCalledWith(
-      OWNER,
-      CLAUDE_CARDS_PER_FILE
-    );
+    expect(users.cardsUsed()).toBe(CARDS_USED_LEAVING_25);
     expect(apkgsInWorkspaces()).toEqual(['alpha.apkg']);
   }, 20_000);
 
@@ -641,14 +701,11 @@ describe('a Claude deck the free AI credits gift paid for, past the monthly card
     });
 
     expect(await settled).toBe('delivered');
-    expect(users.incrementCardUsage).toHaveBeenCalledWith(
-      OWNER,
-      CLAUDE_CARDS_PER_FILE + 10
-    );
+    expect(users.cardsUsed()).toBe(CARDS_USED_LEAVING_25 + 10);
     expect(apkgsInWorkspaces()).not.toContain('Bulk.apkg');
   }, 20_000);
 
-  it('is delivered and counted under the limit, as before', async () => {
+  it('is delivered under the limit without counting its Claude cards', async () => {
     const { settled, users } = await upload({
       files: [htmlFile('alpha')],
       cardsUsed: 0,
@@ -656,47 +713,27 @@ describe('a Claude deck the free AI credits gift paid for, past the monthly card
     });
 
     expect(await settled).toBe('delivered');
-    expect(users.incrementCardUsage).toHaveBeenCalledWith(
-      OWNER,
-      CLAUDE_CARDS_PER_FILE
-    );
+    expect(cardsInStoredDecks()).toBe(CLAUDE_CARDS_PER_FILE);
+    expect(users.cardsUsed()).toBe(0);
   }, 20_000);
 });
 
-describe('the Claude card allowance of one gift-paid job', () => {
-  it('caps 21 Claude files with 20 cards left at the allowance of 100 cards in total', async () => {
+describe('every Claude card of one gift-paid job', () => {
+  it('delivers 21 Claude files totalling far more than 100 cards, a Claude call for each', async () => {
     vi.mocked(generateDeckInfo).mockClear();
     const { settled, users } = await upload({
       files: manyClaudeFiles(21, (i) => `topic${i}`),
-      cardsUsed: MONTHLY_CARD_LIMIT - 20,
+      cardsUsed: MONTHLY_CARD_LIMIT,
       locals: FREE,
     });
 
     expect(await settled).toBe('delivered');
-    expect(users.incrementCardUsage).toHaveBeenCalledWith(
-      OWNER,
-      AI_GIFT_CLAUDE_CARDS_PER_JOB
-    );
-    expect(vi.mocked(generateDeckInfo).mock.calls.length).toBeLessThan(21);
+    expect(generateDeckInfo).toHaveBeenCalledTimes(21);
+    expect(cardsInStoredDecks()).toBe(21 * CLAUDE_CARDS_PER_FILE);
+    expect(users.cardsUsed()).toBe(MONTHLY_CARD_LIMIT);
   }, 30_000);
 
-  it('caps 21 copies of the same content at the allowance too', async () => {
-    const { settled, users } = await upload({
-      files: manyClaudeFiles(21, () => 'alpha'),
-      cardsUsed: MONTHLY_CARD_LIMIT - 20,
-      locals: FREE,
-    });
-
-    expect(await settled).toBe('delivered');
-    expect(users.incrementCardUsage).toHaveBeenCalledWith(
-      OWNER,
-      AI_GIFT_CLAUDE_CARDS_PER_JOB
-    );
-  }, 30_000);
-});
-
-describe('a gift-paid job whose allowance is used up', () => {
-  it('makes no Claude call for a later file, so it spends no gift credits', async () => {
+  it('makes a Claude call for a file after a 100-card file and delivers both', async () => {
     vi.mocked(generateDeckInfo).mockClear();
     const { settled, users } = await upload({
       files: [
@@ -708,16 +745,12 @@ describe('a gift-paid job whose allowance is used up', () => {
     });
 
     expect(await settled).toBe('delivered');
-    expect(generateDeckInfo).toHaveBeenCalledTimes(1);
-    expect(users.incrementCardUsage).toHaveBeenCalledWith(
-      OWNER,
-      AI_GIFT_CLAUDE_CARDS_PER_JOB
-    );
+    expect(generateDeckInfo).toHaveBeenCalledTimes(2);
+    expect(cardsInStoredDecks()).toBe(100 + CLAUDE_CARDS_PER_FILE);
+    expect(users.cardsUsed()).toBe(CARDS_USED_LEAVING_25);
   }, 20_000);
-});
 
-describe('a gift-paid job whose allowance is used up, then a file Claude never reads', () => {
-  it('still builds that file with the parser and delivers its cards', async () => {
+  it('builds a file Claude never reads after a 100-card file with the parser, counting only its cards', async () => {
     const { settled, users } = await upload({
       files: [
         zipFile('big.zip', { 'big.html': notionPage('big', 'BIG-DECK') }),
@@ -728,10 +761,8 @@ describe('a gift-paid job whose allowance is used up, then a file Claude never r
     });
 
     expect(await settled).toBe('delivered');
-    expect(users.incrementCardUsage).toHaveBeenCalledWith(
-      OWNER,
-      AI_GIFT_CLAUDE_CARDS_PER_JOB + 10
-    );
+    expect(cardsInStoredDecks()).toBe(100 + 10);
+    expect(users.cardsUsed()).toBe(CARDS_USED_LEAVING_25 + 10);
   }, 20_000);
 });
 
@@ -742,25 +773,23 @@ describe('an uploaded Notion export zip the gift pays for', () => {
       'beta.html': notionPage('beta'),
     });
 
-  it('is delivered past the limit and counted, Claude making its cards', async () => {
+  it('is delivered with no cards left, Claude making its cards and none counted', async () => {
     vi.mocked(generateDeckInfo).mockClear();
 
     const { status, settled, users } = await upload({
       files: [twoPageExport()],
-      cardsUsed: CARDS_USED_LEAVING_25,
+      cardsUsed: MONTHLY_CARD_LIMIT,
       locals: FREE,
     });
 
     expect(status()).toBe(202);
     expect(await settled).toBe('delivered');
     expect(generateDeckInfo).toHaveBeenCalledTimes(2);
-    expect(users.incrementCardUsage).toHaveBeenCalledWith(
-      OWNER,
-      TWO_CLAUDE_CARDS
-    );
+    expect(cardsInStoredDecks()).toBe(TWO_CLAUDE_CARDS);
+    expect(users.cardsUsed()).toBe(MONTHLY_CARD_LIMIT);
   }, 20_000);
 
-  it('is delivered under the limit and counted', async () => {
+  it('is delivered under the limit without counting its cards', async () => {
     const { settled, users } = await upload({
       files: [twoPageExport()],
       cardsUsed: 0,
@@ -768,10 +797,7 @@ describe('an uploaded Notion export zip the gift pays for', () => {
     });
 
     expect(await settled).toBe('delivered');
-    expect(users.incrementCardUsage).toHaveBeenCalledWith(
-      OWNER,
-      TWO_CLAUDE_CARDS
-    );
+    expect(users.cardsUsed()).toBe(0);
   }, 20_000);
 
   it('leaves out a large non-Claude file beside it and delivers the Claude cards', async () => {
@@ -782,10 +808,7 @@ describe('an uploaded Notion export zip the gift pays for', () => {
     });
 
     expect(await settled).toBe('delivered');
-    expect(users.incrementCardUsage).toHaveBeenCalledWith(
-      OWNER,
-      TWO_CLAUDE_CARDS
-    );
+    expect(users.cardsUsed()).toBe(CARDS_USED_LEAVING_25);
     expect(apkgsInWorkspaces()).not.toContain('Bulk.apkg');
   }, 30_000);
 });
@@ -822,6 +845,21 @@ describe('a deck the gift did not pay for keeps the monthly card limit', () => {
         .filter((event) => event.name === 'conversion_failed')
         .map((event) => event.props.reason)
     ).toEqual(['monthly_limit']);
+  }, 20_000);
+
+  it('fails at the limit when the gift ran out before Claude made any card with 100 of 100 cards used', async () => {
+    const { settled, users } = await upload({
+      files: [
+        htmlFile('alpha', 'GIFT-RAN-OUT'),
+        htmlFile('beta', 'GIFT-RAN-OUT'),
+      ],
+      cardsUsed: MONTHLY_CARD_LIMIT,
+      locals: FREE,
+    });
+
+    expect(await settled).toMatch(/^failed: \{"code":"monthly_limit"/);
+    expect(storedKeys).toEqual([]);
+    expect(users.cardsUsed()).toBe(MONTHLY_CARD_LIMIT);
   }, 20_000);
 
   it.each([
@@ -945,52 +983,37 @@ describe('a restarted Claude job past the monthly card limit', () => {
     return { status: response.status(), users, jobs, settled };
   }
 
-  it('is delivered when the gift pays for the restart, and its cards count', async () => {
-    const { status, settled, users } = await restart(giftReaders(), {
-      cardsUsed: MONTHLY_CARD_LIMIT - AI_GIFT_MIN_MONTHLY_CARDS,
-      pages: 2,
-    });
+  it.each([
+    ['with no cards left', MONTHLY_CARD_LIMIT],
+    ['in a month far past the limit', 4 * MONTHLY_CARD_LIMIT],
+    ['under the limit', 0],
+  ])(
+    'is delivered when the gift pays for the restart %s, adding none of its cards to the month',
+    async (_month, cardsUsed) => {
+      const { status, settled, users } = await restart(giftReaders(), {
+        cardsUsed,
+        pages: 2,
+      });
 
-    expect(status).toBe(202);
-    expect(await settled).toBe('delivered');
-    expect(users.incrementCardUsage).toHaveBeenCalledWith(
-      OWNER,
-      TWO_CLAUDE_CARDS
-    );
-  }, 20_000);
+      expect(status).toBe(202);
+      expect(await settled).toBe('delivered');
+      expect(cardsInStoredDecks()).toBe(TWO_CLAUDE_CARDS);
+      expect(users.cardsUsed()).toBe(cardsUsed);
+    },
+    20_000
+  );
 
-  it('delivers an interrupted gift job restarted with the minimum cards left within the job allowance', async () => {
+  it('delivers every card of an interrupted six-page gift job restarted with no cards left', async () => {
+    vi.mocked(generateDeckInfo).mockClear();
     const { settled, users } = await restart(giftReaders(), {
-      cardsUsed: MONTHLY_CARD_LIMIT - AI_GIFT_MIN_MONTHLY_CARDS,
+      cardsUsed: MONTHLY_CARD_LIMIT,
       pages: 6,
     });
 
     expect(await settled).toBe('delivered');
-    expect(users.incrementCardUsage).toHaveBeenCalledWith(
-      OWNER,
-      AI_GIFT_CLAUDE_CARDS_PER_JOB
-    );
-  }, 20_000);
-
-  it('refuses a gift restart in a month far past the limit before any Claude call', async () => {
-    vi.mocked(generateDeckInfo).mockClear();
-
-    const { settled, users } = await restart(giftReaders(), {
-      cardsUsed: 4 * MONTHLY_CARD_LIMIT,
-    });
-
-    expect(await settled).toMatch(/^failed: \{"code":"monthly_limit"/);
-    expect(generateDeckInfo).not.toHaveBeenCalled();
-    expect(users.incrementCardUsage).not.toHaveBeenCalled();
-  }, 20_000);
-
-  it('refuses a gift restart with one card fewer than the minimum left', async () => {
-    const { settled, users } = await restart(giftReaders(), {
-      cardsUsed: MONTHLY_CARD_LIMIT - AI_GIFT_MIN_MONTHLY_CARDS + 1,
-    });
-
-    expect(await settled).toMatch(/^failed: \{"code":"monthly_limit"/);
-    expect(users.incrementCardUsage).not.toHaveBeenCalled();
+    expect(generateDeckInfo).toHaveBeenCalledTimes(6);
+    expect(cardsInStoredDecks()).toBe(6 * CLAUDE_CARDS_PER_FILE);
+    expect(users.cardsUsed()).toBe(MONTHLY_CARD_LIMIT);
   }, 20_000);
 
   it('still fails at the limit while the gift is off', async () => {
@@ -1243,10 +1266,7 @@ describe('a gift-paid job whose files the gift could not pay for pass the month 
     });
 
     expect(await settled).toBe('delivered');
-    expect(users.incrementCardUsage).toHaveBeenCalledWith(
-      OWNER,
-      CLAUDE_CARDS_PER_FILE + PARSER_CARDS_PER_FILE
-    );
+    expect(users.cardsUsed()).toBe(PARSER_CARDS_PER_FILE);
     expect(apkgsInWorkspaces()).toEqual(['alpha.apkg', 'beta.apkg']);
   }, 30_000);
 
@@ -1269,10 +1289,7 @@ describe('a gift-paid job whose files the gift could not pay for pass the month 
 
     expect(await settled).toBe('delivered');
     expect(giftCalls.made).toBe(2);
-    expect(users.incrementCardUsage).toHaveBeenCalledWith(
-      OWNER,
-      TWO_CLAUDE_CARDS + PARSER_CARDS_PER_FILE
-    );
+    expect(users.cardsUsed()).toBe(PARSER_CARDS_PER_FILE);
     expect(apkgsInWorkspaces()).not.toContain('delta.apkg');
   }, 30_000);
 });
@@ -1328,16 +1345,13 @@ describe('a gift-paid job in sequence whose decks share a name', () => {
 
       expect(await settled).toBe('delivered');
       expect(storedBodies).toEqual([`cards:${CLAUDE_CARDS_PER_FILE}`]);
-      expect(users.incrementCardUsage).toHaveBeenCalledWith(
-        OWNER,
-        CLAUDE_CARDS_PER_FILE
-      );
+      expect(users.cardsUsed()).toBe(CARDS_USED_LEAVING_25);
       expect(apkgsInWorkspaces()).toHaveLength(1);
     },
     30_000
   );
 
-  it('keeps, stores and counts both decks of the same name when both fit, under distinct names', async () => {
+  it('keeps and stores both decks of the same name when both fit, under distinct names, counting the non-Claude one', async () => {
     const { settled, users } = await upload({
       files: [claudeZip(), ankiAppXmlFile(30, 'alpha')],
       cardsUsed: 0,
@@ -1345,10 +1359,7 @@ describe('a gift-paid job in sequence whose decks share a name', () => {
     });
 
     expect(await settled).toBe('delivered');
-    expect(users.incrementCardUsage).toHaveBeenCalledWith(
-      OWNER,
-      CLAUDE_CARDS_PER_FILE + 30
-    );
+    expect(users.cardsUsed()).toBe(30);
     expect(apkgsInWorkspaces()).toEqual(['alpha (2).apkg', 'alpha.apkg']);
     expect(sortedStoredBodies()).toEqual([
       `cards:${CLAUDE_CARDS_PER_FILE}`,
@@ -1380,13 +1391,13 @@ describe('a job in sequence the gift does not pay for', () => {
 
 describe('an async job of several Claude files', () => {
   it.each([
-    ['a paying account', PAYING, 0],
-    ['a pass holder', PASS_HOLDER, 0],
-    ['a gift holder', FREE, 0],
-    ['a gift holder past the monthly limit', FREE, CARDS_USED_LEAVING_25],
+    ['a paying account', PAYING, 0, TWO_CLAUDE_CARDS],
+    ['a pass holder', PASS_HOLDER, 0, TWO_CLAUDE_CARDS],
+    ['a gift holder', FREE, 0, 0],
+    ['a gift holder past the monthly limit', FREE, CARDS_USED_LEAVING_25, 0],
   ])(
-    'stores every deck of two files for %s and counts exactly their cards',
-    async (_label, locals, cardsUsed) => {
+    'stores every deck of two files for %s and counts exactly the cards its month takes',
+    async (_label, locals, cardsUsed, counted) => {
       const { settled, users, uploads } = await upload({
         files: TWO_CLAUDE_FILES,
         cardsUsed,
@@ -1403,10 +1414,8 @@ describe('an async job of several Claude files', () => {
         vi.mocked(uploads.update).mock.calls.map((call) => call[1])
       ).toEqual(['alpha.apkg', 'beta.apkg']);
       expect(users.incrementCardUsage).toHaveBeenCalledTimes(1);
-      expect(users.incrementCardUsage).toHaveBeenCalledWith(
-        OWNER,
-        cardsInStoredDecks()
-      );
+      expect(cardsInStoredDecks()).toBe(TWO_CLAUDE_CARDS);
+      expect(users.cardsUsed()).toBe(cardsUsed + counted);
     },
     20_000
   );
@@ -1496,10 +1505,7 @@ describe('an async job of several Claude files', () => {
       'cards:10',
       `cards:${CLAUDE_CARDS_PER_FILE}`,
     ]);
-    expect(users.incrementCardUsage).toHaveBeenCalledWith(
-      OWNER,
-      cardsInStoredDecks()
-    );
+    expect(users.cardsUsed()).toBe(CARDS_USED_LEAVING_25 + 10);
   }, 30_000);
 });
 
@@ -1512,11 +1518,11 @@ describe('an async job stores only the decks its own conversions wrote', () => {
     });
 
   it.each([
-    ['a paying account', PAYING, 0],
-    ['a gift account past the month', FREE, CARDS_USED_LEAVING_25],
+    ['a paying account', PAYING, 0, CLAUDE_CARDS_PER_FILE],
+    ['a gift account past the month', FREE, CARDS_USED_LEAVING_25, 0],
   ])(
     'leaves a deck-named file from the zip out of My decks for %s',
-    async (_label, locals, cardsUsed) => {
+    async (_label, locals, cardsUsed, counted) => {
       const { settled, users, uploads } = await upload({
         files: [notesWithSmuggledDeck()],
         cardsUsed,
@@ -1528,10 +1534,7 @@ describe('an async job stores only the decks its own conversions wrote', () => {
       expect(
         vi.mocked(uploads.update).mock.calls.map((call) => call[1])
       ).toEqual(['alpha.apkg']);
-      expect(users.incrementCardUsage).toHaveBeenCalledWith(
-        OWNER,
-        CLAUDE_CARDS_PER_FILE
-      );
+      expect(users.cardsUsed()).toBe(cardsUsed + counted);
     },
     20_000
   );

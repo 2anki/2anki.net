@@ -55,7 +55,5 @@
     "fromFirstUse_one": "Free AI credits, valid {{count}} day from your first AI deck and until {{date}} at the latest",
     "fromFirstUse_other": "Free AI credits, valid {{count}} days from your first AI deck and until {{date}} at the latest"
   },
-  "inUseNow": "A conversion is using your free AI credits right now.",
-  "fewCardsLeft_one": "You have {{count}} card left this month, too few for a Claude deck. Your next file gets cards from its structure.",
-  "fewCardsLeft_other": "You have {{count}} cards left this month, too few for a Claude deck. Your next file gets cards from its structure."
+  "inUseNow": "A conversion is using your free AI credits right now."
 }

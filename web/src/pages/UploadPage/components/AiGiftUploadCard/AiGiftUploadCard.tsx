@@ -88,11 +88,8 @@ function ReturnedFileStep({
 
 function SignedInFootnote({ offer }: Readonly<{ offer: GiftOffer }>) {
   const { t } = useTranslation('aiGift');
-  if (offer.usableNow) {
-    return <>{t('card.footnoteSignedIn', { count: offer.credits })}</>;
-  }
-  if (offer.inUse) return <>{t('inUseNow')}</>;
-  return <>{t('fewCardsLeft', { count: offer.monthlyCardsLeft ?? 0 })}</>;
+  if (offer.inUse && !offer.usableNow) return <>{t('inUseNow')}</>;
+  return <>{t('card.footnoteSignedIn', { count: offer.credits })}</>;
 }
 
 export function AiGiftUploadCard({

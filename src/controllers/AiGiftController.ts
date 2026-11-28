@@ -28,7 +28,6 @@ function nextUploadBody(result: {
   claudeDefaultForPdf?: boolean | null;
   aiBudgetAvailable?: boolean | null;
   storedPdfSkipsClaude?: boolean | null;
-  monthlyCardsLeft?: number | null;
   nextUploadUsesCredits?: boolean | null;
   switchOnByDefault?: boolean | null;
 }) {
@@ -37,7 +36,6 @@ function nextUploadBody(result: {
     claudeDefaultForPdf: result.claudeDefaultForPdf,
     aiBudgetAvailable: result.aiBudgetAvailable ?? null,
     storedPdfSkipsClaude: result.storedPdfSkipsClaude ?? null,
-    monthlyCardsLeft: result.monthlyCardsLeft ?? null,
     nextUploadUsesCredits: result.nextUploadUsesCredits ?? null,
     switchOnByDefault: result.switchOnByDefault ?? null,
   };
@@ -52,7 +50,6 @@ function statusBody(result: AiGiftStatus) {
         hasCredits: result.hasCredits,
         validDays: result.validDays,
         endsAt: result.endsAt.toISOString(),
-        minMonthlyCards: result.minMonthlyCards,
         feedbackDue: false,
         ...nextUploadBody(result),
       };
@@ -67,7 +64,6 @@ function statusBody(result: AiGiftStatus) {
         endsAt: result.endsAt.toISOString(),
         feedbackDue: result.feedbackDue,
         inUse: result.inUse,
-        minMonthlyCards: result.minMonthlyCards,
         ...nextUploadBody(result),
       };
     case 'full':

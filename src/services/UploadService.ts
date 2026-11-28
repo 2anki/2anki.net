@@ -48,6 +48,7 @@ import {
 } from '../lib/upload/apkgOversizeWarning';
 import {
   cardsIn,
+  cardsNotMadeByClaude,
   decksToStore,
   type DeckToStore,
 } from '../lib/upload/decksToStore';
@@ -123,12 +124,6 @@ import {
   type RestartGift,
   type UploadGiftModeDeps,
 } from '../lib/claude/aiCredits/gift/uploadGiftMode';
-import { AI_GIFT_MIN_MONTHLY_CARDS } from '../lib/claude/aiCredits/gift/giftTerms';
-import {
-  createGiftCardAllowance,
-  keepWithinGiftCardLimit,
-  type GiftCardLimits,
-} from '../lib/claude/aiCredits/gift/giftCardAllowance';
 import { giftWouldPayForUpload } from '../lib/claude/aiCredits/gift/giftPaysForUpload';
 import {
   releaseGiftMarker,
@@ -807,8 +802,8 @@ function aiGiftOf(res: express.Response): AiGiftMode | null {
   return value === 'fallback' || value === 'only' ? value : null;
 }
 
-// A gift-only upload is a free account's, so it reaches Claude only while the
-// month still has cards left, and its deck is kept within them.
+// A gift-only upload is a free account's: what is left of the month caps the
+// cards Claude did not make, while the cards made with credits go uncounted.
 function giftCardLimitOf(res: express.Response): number | null {
   const value: unknown = res.locals.aiGiftCardLimit;
   return typeof value === 'number' ? value : null;
@@ -868,23 +863,29 @@ function positiveId(owner: unknown): number | null {
   return owner != null && Number.isFinite(id) && id > 0 ? id : null;
 }
 
-// The person already spent gift credits on the cards Claude made while the gift
-// alone could pay, so those cards are delivered even past the month's free
-// cards. Cards the parser or a file's own converter made still meet the limit,
-// so a small Claude file cannot carry a large non-Claude one past it.
-function giftPaidForDeck(
+// Cards made with gift credits are paid for by the credits, not by the free
+// monthly cards, so a job admitted on the gift alone counts only the stored
+// cards Claude did not make. Those still meet the limit, so a small Claude
+// file cannot carry a large non-Claude one past it.
+function cardsCountedTowardMonth(
   admittedOnGiftAlone: boolean,
-  packages: { engine?: ConversionEngine }[]
-): boolean {
-  return admittedOnGiftAlone && packages.some((p) => p.engine === 'claude');
+  decks: readonly DeckToStore[]
+): number {
+  return admittedOnGiftAlone ? cardsNotMadeByClaude(decks) : cardsIn(decks);
 }
 
-function cardsNotMadeByClaude(
-  packages: { engine?: ConversionEngine; cardCount?: number }[]
-): number {
-  return packages
-    .filter((p) => p.engine !== 'claude')
-    .reduce((sum, p) => sum + (p.cardCount ?? 0), 0);
+function noteCardsLeftUncounted(
+  jobId: string,
+  decks: readonly DeckToStore[],
+  counted: number
+): void {
+  const claudeCards = cardsIn(decks) - counted;
+  if (claudeCards > 0) {
+    console.info(
+      '[ai-gift] cards made with gift credits left out of the monthly count',
+      { jobId, claudeCards }
+    );
+  }
 }
 
 function giftContextOf(res: express.Response): {
@@ -1068,10 +1069,10 @@ class UploadService {
   // What an upload that asked for Claude cards may do with the gift. Any
   // conversion that may draw on the gift takes the account's gift marker
   // first, with no await between the check and the take. A gift-only upload
-  // converts on the gift when the month has at least AI_GIFT_MIN_MONTHLY_CARDS
-  // cards left and it holds the marker; otherwise it takes the standard free
-  // path, with the out-of-credits notice when the gift is spent and the busy
-  // notice when another conversion holds the marker. A paying account whose
+  // converts on the gift whatever the month's card count, once it holds the
+  // marker; otherwise it takes the standard free path, with the out-of-credits
+  // notice when the gift is spent and the busy notice when another conversion
+  // holds the marker. A paying account whose
   // plan is spent draws on the gift only while it holds the marker; without
   // it the upload behaves as it does with no credits left. An account with no
   // plan and no grant yet makes its grant here, once it holds the marker, and
@@ -1106,7 +1107,6 @@ class UploadService {
         : { ...none, aiGift: 'fallback', aiGiftMarker: marker };
     }
     const remaining = await this.remainingMonthlyCards(String(userId));
-    if (remaining < AI_GIFT_MIN_MONTHLY_CARDS) return none;
     const marker = takeGiftMarker(userId);
     if (marker == null) return { ...none, aiGiftStop: 'busy' };
     if (
@@ -1405,32 +1405,11 @@ class UploadService {
     });
   }
 
-  // A gift restart follows the first run's rule: the gift pays only while the
-  // month has the minimum cards left, and the job's Claude cards stay within
-  // its allowance.
-  private async giftRestartCardLimits(owner: string): Promise<GiftCardLimits> {
-    await this.checkMonthlyCardLimit(owner, AI_GIFT_MIN_MONTHLY_CARDS, false);
-    return { aiGift: 'only', giftCardAllowance: createGiftCardAllowance() };
-  }
-
-  private async noteGiftDeckOverLimit(
-    jobId: string,
-    owner: string,
-    totalCards: number
-  ): Promise<void> {
-    const remaining = await this.remainingMonthlyCards(owner);
-    if (totalCards > remaining) {
-      console.info(
-        '[ai-gift] gift-paid deck delivered past the monthly card limit',
-        { jobId, cardsOverLimit: totalCards - remaining }
-      );
-    }
-  }
-
   private async promoteClaudeJobToUpload(
     objectId: string,
     owner: string,
     decks: readonly DeckToStore[],
+    cardsCounted: number,
     source: UploadSource | null = null,
     skippedAiFiles: AiFileFailure[] = []
   ): Promise<void> {
@@ -1478,10 +1457,7 @@ class UploadService {
         decks: decks.length,
       });
     }
-    await this.usersRepository.incrementCardUsage(
-      Number(owner),
-      cardsIn(decks)
-    );
+    await this.usersRepository.incrementCardUsage(Number(owner), cardsCounted);
     const job = await this.jobRepository.findJobById(objectId, owner);
     if (job) {
       await this.jobRepository.deleteJob(String(job.id), owner);
@@ -1543,8 +1519,6 @@ class UploadService {
     // balance so it stops cleanly at zero; if a later file trips the always-on
     // per-call guard, stop issuing calls and ship the files already produced
     // rather than failing the whole job.
-    const giftLimits =
-      restartGift === 'only' ? await this.giftRestartCardLimits(owner) : null;
     const preCheck = await getAiBudgetStatus({ userId, aiGift });
     if (preCheck.exhausted) {
       throw new AiCreditsExhaustedError();
@@ -1570,14 +1544,8 @@ class UploadService {
         onProgress
       );
 
-    const keptPerFile =
-      giftLimits == null
-        ? deckInfoArrays
-        : deckInfoArrays.map(
-            (decks) => keepWithinGiftCardLimit(decks, giftLimits).decks
-          );
     const deckInfo = withUserNoteTypes(
-      keptPerFile.flat().filter((d) => d.cards.length > 0),
+      deckInfoArrays.flat().filter((d) => d.cards.length > 0),
       settings ?? new CardOption({})
     );
     if (deckInfo.length === 0) {
@@ -1594,19 +1562,18 @@ class UploadService {
       {
         apkgPath: exporter.savedApkgPath ?? undefined,
         cardCount: deckInfo.reduce((sum, d) => sum + d.cards.length, 0),
+        engine: 'claude',
       },
     ]);
-    const totalCards = cardsIn(decks);
+    const counted = cardsCountedTowardMonth(restartGift === 'only', decks);
 
-    if (giftLimits != null) {
-      await this.noteGiftDeckOverLimit(objectId, owner, totalCards);
-    } else {
-      await this.checkMonthlyCardLimit(owner, totalCards, paying);
-    }
+    await this.checkMonthlyCardLimit(owner, counted, paying);
+    noteCardsLeftUncounted(objectId, decks, counted);
     await this.promoteClaudeJobToUpload(
       objectId,
       owner,
       decks,
+      counted,
       null,
       skippedFiles
     );
@@ -2184,23 +2151,18 @@ class UploadService {
             packages.map((p) => ({
               apkgPath: p.apkgPath,
               cardCount: p.cardCount ?? 0,
+              engine: p.engine,
             }))
           );
           const deliveredCards = cardsIn(decks);
-          if (giftPaidForDeck(admittedOnGiftAlone, packages)) {
-            await this.checkMonthlyCardLimit(
-              owner,
-              cardsNotMadeByClaude(packages),
-              paying
-            );
-            await this.noteGiftDeckOverLimit(ws.id, owner, deliveredCards);
-          } else {
-            await this.checkMonthlyCardLimit(owner, deliveredCards, paying);
-          }
+          const counted = cardsCountedTowardMonth(admittedOnGiftAlone, decks);
+          await this.checkMonthlyCardLimit(owner, counted, paying);
+          noteCardsLeftUncounted(ws.id, decks, counted);
           await this.promoteClaudeJobToUpload(
             ws.id,
             owner,
             decks,
+            counted,
             source,
             skippedAiFiles
           );
@@ -2387,11 +2349,7 @@ class UploadService {
           ownerId == null
             ? undefined
             : () =>
-                giftWouldPayForUpload(ownerId, {
-                  gift: this.aiGiftReaders,
-                  remainingMonthlyCards: (userId) =>
-                    this.remainingMonthlyCards(String(userId)),
-                }),
+                giftWouldPayForUpload(ownerId, { gift: this.aiGiftReaders }),
       },
       this.usersRepository
     );

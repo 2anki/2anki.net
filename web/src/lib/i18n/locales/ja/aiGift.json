@@ -45,6 +45,5 @@
     "until": "無料 AI クレジット、{{date}} まで有効",
     "fromFirstUse_other": "無料 AI クレジット、最初の AI デッキから {{count}} 日間有効、最長で {{date}} まで"
   },
-  "inUseNow": "現在、別の変換が無料のAIクレジットを使用中です。",
-  "fewCardsLeft_other": "今月の残りカードは{{count}}枚で、Claudeのデッキには足りません。次のファイルは構造からカードを作ります。"
+  "inUseNow": "現在、別の変換が無料のAIクレジットを使用中です。"
 }

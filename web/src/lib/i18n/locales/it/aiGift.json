@@ -55,7 +55,5 @@
     "fromFirstUse_one": "Crediti IA gratuiti, validi {{count}} giorno dal tuo primo mazzo con IA e al massimo fino al {{date}}",
     "fromFirstUse_other": "Crediti IA gratuiti, validi {{count}} giorni dal tuo primo mazzo con IA e al massimo fino al {{date}}"
   },
-  "inUseNow": "Una conversione sta usando i tuoi crediti IA gratuiti in questo momento.",
-  "fewCardsLeft_one": "Ti resta {{count}} carta questo mese, troppo poche per un mazzo di Claude. Il tuo prossimo file avrà carte basate sulla sua struttura.",
-  "fewCardsLeft_other": "Ti restano {{count}} carte questo mese, troppo poche per un mazzo di Claude. Il tuo prossimo file avrà carte basate sulla sua struttura."
+  "inUseNow": "Una conversione sta usando i tuoi crediti IA gratuiti in questo momento."
 }

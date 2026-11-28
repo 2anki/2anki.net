@@ -38,7 +38,6 @@ const TERMS = {
   validDays: 7,
   endsAt: '2026-12-04T22:00:00.000Z',
   feedbackDue: false,
-  minMonthlyCards: 20,
 };
 const OPEN_SIGNED_OUT: AiGiftStatus = {
   state: 'open',
@@ -50,7 +49,6 @@ const OPEN_SIGNED_IN: AiGiftStatus = {
   hasCredits: true,
   nextUploadUsesCredits: true,
   switchOnByDefault: true,
-  monthlyCardsLeft: 90,
   ...TERMS,
 };
 const CLOSED: AiGiftStatus = { state: 'closed', feedbackDue: false };
@@ -615,20 +613,18 @@ describe('the convert step for an account with gift credits', () => {
     ).toBeInTheDocument();
   });
 
-  it('shows the honest line and no switch when the month has too few cards for the gift', async () => {
+  it('says how many free credits are left, with no word on the month, when the next upload cannot be read', async () => {
     vi.mocked(getAiGift).mockResolvedValue({
       ...OPEN_SIGNED_IN,
-      nextUploadUsesCredits: false,
-      switchOnByDefault: false,
-      monthlyCardsLeft: 12,
+      nextUploadUsesCredits: null,
+      switchOnByDefault: null,
     });
     renderCard(true);
 
     expect(
-      await screen.findByText(
-        'You have 12 cards left this month, too few for a Claude deck. Your next file gets cards from its structure.'
-      )
+      await screen.findByText('100 free credits left')
     ).toBeInTheDocument();
+    expect(screen.queryByText(/this month/)).toBeNull();
     expect(hold?.([file('notes.txt')])).toBe(false);
   });
 
@@ -642,7 +638,6 @@ describe('the convert step for an account with gift credits', () => {
       inUse: true,
       nextUploadUsesCredits: false,
       switchOnByDefault: false,
-      monthlyCardsLeft: 90,
     });
     renderCard(true);
 

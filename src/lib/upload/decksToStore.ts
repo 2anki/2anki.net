@@ -1,14 +1,17 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import type { ConversionEngine } from '../parser/conversionEngine';
 
 export interface BuiltDeck {
   apkgPath?: string;
   cardCount: number;
+  engine?: ConversionEngine;
 }
 
 export interface DeckToStore {
   apkgPath: string;
   cardCount: number;
+  engine?: ConversionEngine;
 }
 
 async function realPathOrNull(candidate: string): Promise<string | null> {
@@ -71,11 +74,19 @@ export async function decksToStore(
       });
       continue;
     }
-    byPath.set(real, { apkgPath: real, cardCount: built.cardCount });
+    byPath.set(real, {
+      apkgPath: real,
+      cardCount: built.cardCount,
+      ...(built.engine == null ? {} : { engine: built.engine }),
+    });
   }
   return [...byPath.values()];
 }
 
 export function cardsIn(decks: readonly DeckToStore[]): number {
   return decks.reduce((sum, deck) => sum + deck.cardCount, 0);
+}
+
+export function cardsNotMadeByClaude(decks: readonly DeckToStore[]): number {
+  return cardsIn(decks.filter((deck) => deck.engine !== 'claude'));
 }

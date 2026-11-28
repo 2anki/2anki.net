@@ -1094,7 +1094,6 @@ describe('CardOptionsForm AI checkbox analytics', () => {
       feedbackDue: false,
       claudeDefaultForPdf: true,
       aiBudgetAvailable: true,
-      monthlyCardsLeft: 80,
     });
     render(
       <QueryClientProvider client={client}>

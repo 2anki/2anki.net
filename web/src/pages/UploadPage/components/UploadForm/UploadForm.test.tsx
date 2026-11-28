@@ -1830,10 +1830,8 @@ describe('UploadForm Google Drive picker interaction', () => {
       expiresAt: '2099-11-27T12:00:00.000Z',
       feedbackDue: false,
       inUse: false,
-      minMonthlyCards: 20,
       claudeDefaultForPdf: true,
       aiBudgetAvailable: true,
-      monthlyCardsLeft: 80,
     });
     try {
       const { container } = render(
@@ -12682,10 +12680,8 @@ describe('UploadForm deck result and resends of kept files', () => {
       endsAt: '2099-12-04T22:00:00.000Z',
       feedbackDue: false,
       inUse: false,
-      minMonthlyCards: 20,
       claudeDefaultForPdf: true,
       aiBudgetAvailable: true,
-      monthlyCardsLeft: 80,
       nextUploadUsesCredits: true,
       switchOnByDefault: true,
     };
@@ -12727,6 +12723,28 @@ describe('UploadForm deck result and resends of kept files', () => {
     beforeEach(() => {
       setUserLocals(freeSignedIn);
       mockUseCardUsage.mockReturnValue(cardsLeft(90));
+    });
+
+    it('keeps the upload zone open with 100 of 100 cards used while the gift can pay', () => {
+      mockUseCardUsage.mockReturnValue(cardsLeft(0));
+      const { container } = renderWithHeaderGift(activeGift);
+
+      expect(
+        screen.queryByText("You've used all 100 cards this month")
+      ).toBeNull();
+      expect(
+        (container.querySelector('#pakker') as HTMLInputElement | null)
+          ?.disabled
+      ).toBe(false);
+    });
+
+    it('keeps the limit wall with 100 of 100 cards used when the gift cannot pay the next upload', () => {
+      mockUseCardUsage.mockReturnValue(cardsLeft(0));
+      renderWithHeaderGift({ ...activeGift, nextUploadUsesCredits: false });
+
+      expect(
+        screen.getByText("You've used all 100 cards this month")
+      ).toBeInTheDocument();
     });
 
     it('offers a free account holding unused gift credits one action that sends the same file with Claude on', async () => {
@@ -12915,7 +12933,6 @@ describe('UploadForm deck result and resends of kept files', () => {
         ...activeGift,
         claudeDefaultForPdf: null,
         aiBudgetAvailable: null,
-        monthlyCardsLeft: null,
         nextUploadUsesCredits: null,
       });
       await submitFiles(container, ['notes.pdf']);
@@ -12962,13 +12979,12 @@ describe('UploadForm deck result and resends of kept files', () => {
       expect(screen.queryByText(REDO_LINE)).toBeNull();
     });
 
-    it('offers nothing when the month has too few cards left for Claude to run on the gift', async () => {
+    it('offers nothing when the next upload cannot run on the gift', async () => {
       stubServer([eligibleDeck(64)]);
       const { container } = renderWithHeaderGift({
         ...activeGift,
         claudeDefaultForPdf: false,
         aiBudgetAvailable: true,
-        monthlyCardsLeft: 19,
         nextUploadUsesCredits: false,
       });
       await submitFiles(container, ['notes.pdf']);

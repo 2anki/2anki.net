@@ -4,7 +4,6 @@ interface GiftNextUpload {
   claudeDefaultForPdf?: boolean | null;
   aiBudgetAvailable?: boolean | null;
   storedPdfSkipsClaude?: boolean | null;
-  monthlyCardsLeft?: number | null;
   nextUploadUsesCredits?: boolean | null;
   switchOnByDefault?: boolean | null;
 }
@@ -21,7 +20,6 @@ export type AiGiftStatus =
       validDays: number;
       endsAt: string;
       feedbackDue: boolean;
-      minMonthlyCards?: number;
     })
   | { state: 'full'; feedbackDue: boolean }
   | (GiftNextUpload & {
@@ -34,18 +32,11 @@ export type AiGiftStatus =
       endsAt?: string;
       feedbackDue: boolean;
       inUse?: boolean;
-      minMonthlyCards?: number;
     });
 
 export type AiGiftFeedbackAnswer = 'yes' | 'no' | 'dismissed';
 
 const CLOSED: AiGiftStatus = { state: 'closed', feedbackDue: false };
-
-function optionalCount(value: unknown): number | undefined {
-  return typeof value === 'number' && Number.isFinite(value)
-    ? value
-    : undefined;
-}
 
 function optionalBoolean(value: unknown): boolean | null {
   return typeof value === 'boolean' ? value : null;
@@ -60,7 +51,6 @@ function nextUploadOf(data: Record<string, unknown>): GiftNextUpload {
     claudeDefaultForPdf: optionalBoolean(data.claudeDefaultForPdf),
     aiBudgetAvailable: optionalBoolean(data.aiBudgetAvailable),
     storedPdfSkipsClaude: optionalBoolean(data.storedPdfSkipsClaude),
-    monthlyCardsLeft: optionalCount(data.monthlyCardsLeft) ?? null,
     nextUploadUsesCredits: optionalBoolean(data.nextUploadUsesCredits),
     switchOnByDefault: optionalBoolean(data.switchOnByDefault),
   };
@@ -85,7 +75,6 @@ export function parseAiGiftStatus(data: unknown): AiGiftStatus {
       validDays: data.validDays as number,
       endsAt: data.endsAt as string,
       feedbackDue,
-      minMonthlyCards: optionalCount(data.minMonthlyCards),
       ...nextUploadOf(data),
     };
   }
@@ -107,7 +96,6 @@ export function parseAiGiftStatus(data: unknown): AiGiftStatus {
       endsAt: data.endsAt as string,
       feedbackDue,
       inUse: data.inUse === true,
-      minMonthlyCards: optionalCount(data.minMonthlyCards),
       ...nextUploadOf(data),
     };
   }
@@ -122,22 +110,16 @@ export interface GiftOffer {
   hasCredits: boolean;
   usableNow: boolean;
   switchOnByDefault: boolean;
-  monthlyCardsLeft: number | null;
-  minMonthlyCards: number | null;
   inUse: boolean;
   validDays: number;
   endsAt: string;
   expiresAt: string | null;
 }
 
-function nextUploadOffer(
-  status: GiftNextUpload & { minMonthlyCards?: number }
-) {
+function nextUploadOffer(status: GiftNextUpload) {
   return {
     usableNow: status.nextUploadUsesCredits === true,
     switchOnByDefault: status.switchOnByDefault === true,
-    monthlyCardsLeft: status.monthlyCardsLeft ?? null,
-    minMonthlyCards: status.minMonthlyCards ?? null,
   };
 }
 
