@@ -36,7 +36,10 @@ import {
 } from './uploadResponse';
 import { LastDeckOffer } from './LastDeckOffer';
 import { keepLastDeck } from '../../../../lib/upload/lastDeck';
-import { reportUploadZoneActivity } from '../../../../lib/upload/uploadZoneActivity';
+import {
+  reportUploadZoneActivity,
+  zoneActivityOf,
+} from '../../../../lib/upload/uploadZoneActivity';
 import {
   GIFT_SWITCH_FIELD,
   readGiftHandoff,
@@ -1027,16 +1030,9 @@ function UploadForm({
   const showAnonCapHint =
     showSignInPrompt || (userLocalsLoading && !hasSessionHint());
   const cardUsage = useCardUsage(isAuthenticated);
-  const giftCanPay = isAuthenticated && !isPaying;
-  const gift = useAiGiftFromHeader(isAuthenticated);
-  const giftUsable = giftCanPay && giftOfferOf(gift)?.usableNow === true;
-  // Cards made with free AI credits do not count toward the month, so the
-  // wall stands down while the gift can pay; a file Claude does not convert
-  // still meets the limit on the server.
   const isUploadLocked =
     isAuthenticated &&
     userLocals?.user?.patreon !== true &&
-    !giftUsable &&
     cardUsage != null &&
     !cardUsage.unlimited &&
     !cardUsage.loading &&
@@ -1717,6 +1713,9 @@ function UploadForm({
     );
   };
 
+  const giftCanPay = isAuthenticated && !isPaying;
+  const gift = useAiGiftFromHeader(isAuthenticated);
+  const giftUsable = giftCanPay && giftOfferOf(gift)?.usableNow === true;
   const giftRedoSlot =
     zoneState === 'success' &&
     giftCanPay &&
@@ -2586,9 +2585,10 @@ function UploadForm({
     source === 'local' &&
     dropboxError == null &&
     driveError == null;
+  const zoneLocked = isUploadLocked && zoneState === 'idle';
   useEffect(() => {
-    reportUploadZoneActivity(zoneIdle ? 'idle' : 'busy');
-  }, [zoneIdle]);
+    reportUploadZoneActivity(zoneActivityOf(zoneIdle, zoneLocked));
+  }, [zoneIdle, zoneLocked]);
   useEffect(() => () => reportUploadZoneActivity('absent'), []);
   const resumeCheckedRef = useRef(false);
   const resumedUploadRef = useRef(false);

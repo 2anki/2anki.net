@@ -5600,7 +5600,7 @@ describe('limit state', () => {
     expect(screen.queryByText('Choose files')).not.toBeInTheDocument();
   });
 
-  it('tells the page the zone is busy while the monthly limit wall is up', () => {
+  it('tells the page the zone is locked while the monthly limit wall is up', () => {
     setUserLocals(loggedInData);
     mockUseCardUsage.mockReturnValue({
       cards_used: 100,
@@ -5614,7 +5614,7 @@ describe('limit state', () => {
     expect(
       screen.getByText("You've used all 100 cards this month")
     ).toBeInTheDocument();
-    expect(readUploadZoneActivity()).toBe('busy');
+    expect(readUploadZoneActivity()).toBe('locked');
   });
 
   describe('zone activity while the session and counts load', () => {
@@ -5682,7 +5682,7 @@ describe('limit state', () => {
         screen.getByText("You've used all 100 cards this month")
       ).toBeInTheDocument();
       expect(reported).not.toContain('idle');
-      expect(readUploadZoneActivity()).toBe('busy');
+      expect(readUploadZoneActivity()).toBe('locked');
     });
 
     it('reports idle once the counts arrive for a signed-in account under its limit', () => {
@@ -12725,27 +12725,65 @@ describe('UploadForm deck result and resends of kept files', () => {
       mockUseCardUsage.mockReturnValue(cardsLeft(90));
     });
 
-    it('keeps the upload zone open with 100 of 100 cards used while the gift can pay', () => {
-      mockUseCardUsage.mockReturnValue(cardsLeft(0));
-      const { container } = renderWithHeaderGift(activeGift);
+    const openGift = {
+      state: 'open',
+      credits: 100,
+      hasCredits: true,
+      validDays: 7,
+      endsAt: '2099-12-04T22:00:00.000Z',
+      feedbackDue: false,
+      claudeDefaultForPdf: true,
+      aiBudgetAvailable: true,
+      nextUploadUsesCredits: true,
+      switchOnByDefault: true,
+    };
 
-      expect(
-        screen.queryByText("You've used all 100 cards this month")
-      ).toBeNull();
-      expect(
-        (container.querySelector('#pakker') as HTMLInputElement | null)
-          ?.disabled
-      ).toBe(false);
-    });
+    it.each([
+      ['a free account with no grant while the gift is open', openGift, false],
+      [
+        'a free account with no grant while the gift is open, pass-first arm',
+        openGift,
+        true,
+      ],
+      ['a gift holder with credits', activeGift, false],
+      ['a gift holder with credits, pass-first arm', activeGift, true],
+      [
+        'a gift holder whose next upload the gift cannot pay',
+        { ...activeGift, nextUploadUsesCredits: false },
+        false,
+      ],
+      [
+        'a free account with no gift offer',
+        { state: 'closed', feedbackDue: false },
+        false,
+      ],
+    ])(
+      'keeps the limit wall for %s at 100 of 100, tracking the preemptive view and telling the page the zone is locked',
+      (_case, gift, passFirst) => {
+        vi.mocked(track).mockClear();
+        setUserLocals({
+          ...freeSignedIn,
+          features: { limitWallPassFirst: passFirst },
+        } as unknown as ReturnType<typeof useUserLocals>['data']);
+        mockUseCardUsage.mockReturnValue(cardsLeft(0));
+        const { container } = renderWithHeaderGift(gift);
 
-    it('keeps the limit wall with 100 of 100 cards used when the gift cannot pay the next upload', () => {
-      mockUseCardUsage.mockReturnValue(cardsLeft(0));
-      renderWithHeaderGift({ ...activeGift, nextUploadUsesCredits: false });
-
-      expect(
-        screen.getByText("You've used all 100 cards this month")
-      ).toBeInTheDocument();
-    });
+        expect(
+          screen.getByText("You've used all 100 cards this month")
+        ).toBeInTheDocument();
+        expect(
+          (container.querySelector('#pakker') as HTMLInputElement | null)
+            ?.disabled
+        ).toBe(true);
+        expect(eventsNamed('paywall_shown')).toEqual([
+          [
+            'paywall_shown',
+            { surface: 'upload_limit_wall', variant: 'preemptive' },
+          ],
+        ]);
+        expect(readUploadZoneActivity()).toBe('locked');
+      }
+    );
 
     it('offers a free account holding unused gift credits one action that sends the same file with Claude on', async () => {
       stubLeavingPage();

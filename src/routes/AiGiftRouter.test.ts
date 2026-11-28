@@ -36,6 +36,7 @@ const GRANTS_THAT_FIT =
   AI_GIFT_TOTAL_BUDGET_CREDITS / AI_GIFT_CREDITS_PER_CLAIM;
 
 interface ClaudeDefaultFixture {
+  cardsLeft: number;
   stored: Record<string, string> | null;
   latestToggle: string | null;
   planCredits: number | null;
@@ -79,6 +80,7 @@ async function startHarness(): Promise<Harness> {
     () => cacheClock
   );
   const claudeDefault: ClaudeDefaultFixture = {
+    cardsLeft: 90,
     stored: null,
     latestToggle: null,
     planCredits: null,
@@ -101,10 +103,11 @@ async function startHarness(): Promise<Harness> {
     networkGrantCount: networkCounts,
     now: () => now,
     claudeDefault: {
-      storedCardOptions: async () => {
+      remainingMonthlyCards: async () => {
         if (claudeDefault.fails) throw new Error('db down');
-        return claudeDefault.stored;
+        return claudeDefault.cardsLeft;
       },
+      storedCardOptions: async () => claudeDefault.stored,
       latestAiToggleEventName: async () => claudeDefault.latestToggle,
       giftReaders,
       budgetDeps: {
@@ -297,8 +300,20 @@ describe('GET /api/ai/gift for each kind of account', () => {
       claudeDefaultForPdf: false,
       aiBudgetAvailable: true,
       storedPdfSkipsClaude: false,
+      monthlyCardsLeft: 90,
       nextUploadUsesCredits: true,
       switchOnByDefault: true,
+    });
+  });
+
+  it('says the next upload can use the credits, the switch starting on, with no cards left this month, and still sends the count', async () => {
+    h.claudeDefault.cardsLeft = 0;
+
+    expect((await getGift(h, 6)).body).toMatchObject({
+      hasCredits: true,
+      nextUploadUsesCredits: true,
+      switchOnByDefault: true,
+      monthlyCardsLeft: 0,
     });
   });
 
@@ -660,6 +675,16 @@ describe('what the next upload would get, answered by the upload rule', () => {
       claudeDefaultForPdf: true,
       aiBudgetAvailable: true,
       storedPdfSkipsClaude: false,
+      monthlyCardsLeft: 90,
+    });
+  });
+
+  it('turns Claude on for a PDF with no cards left this month while the gift pays', async () => {
+    h.claudeDefault.cardsLeft = 0;
+
+    expect(await next()).toMatchObject({
+      claudeDefaultForPdf: true,
+      monthlyCardsLeft: 0,
     });
   });
 
@@ -734,6 +759,7 @@ describe('what the next upload would get, answered by the upload rule', () => {
     expect(await next()).toMatchObject({
       claudeDefaultForPdf: null,
       aiBudgetAvailable: null,
+      monthlyCardsLeft: null,
     });
   });
 });
@@ -763,6 +789,7 @@ describe('the one question after a gift-funded conversion', () => {
       claudeDefaultForPdf: true,
       aiBudgetAvailable: true,
       storedPdfSkipsClaude: false,
+      monthlyCardsLeft: 90,
       nextUploadUsesCredits: true,
       switchOnByDefault: true,
     });

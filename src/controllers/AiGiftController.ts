@@ -28,6 +28,7 @@ function nextUploadBody(result: {
   claudeDefaultForPdf?: boolean | null;
   aiBudgetAvailable?: boolean | null;
   storedPdfSkipsClaude?: boolean | null;
+  monthlyCardsLeft?: number | null;
   nextUploadUsesCredits?: boolean | null;
   switchOnByDefault?: boolean | null;
 }) {
@@ -36,6 +37,7 @@ function nextUploadBody(result: {
     claudeDefaultForPdf: result.claudeDefaultForPdf,
     aiBudgetAvailable: result.aiBudgetAvailable ?? null,
     storedPdfSkipsClaude: result.storedPdfSkipsClaude ?? null,
+    monthlyCardsLeft: result.monthlyCardsLeft ?? null,
     nextUploadUsesCredits: result.nextUploadUsesCredits ?? null,
     switchOnByDefault: result.switchOnByDefault ?? null,
   };

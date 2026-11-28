@@ -66,6 +66,7 @@ interface NextUploadAnswers {
   claudeDefaultForPdf: boolean | null;
   aiBudgetAvailable: boolean | null;
   storedPdfSkipsClaude: boolean | null;
+  monthlyCardsLeft: number | null;
   nextUploadUsesCredits: boolean | null;
   switchOnByDefault: boolean | null;
 }
@@ -74,6 +75,7 @@ const UNKNOWN_NEXT_UPLOAD: NextUploadAnswers = {
   claudeDefaultForPdf: null,
   aiBudgetAvailable: null,
   storedPdfSkipsClaude: null,
+  monthlyCardsLeft: null,
   nextUploadUsesCredits: null,
   switchOnByDefault: null,
 };
@@ -118,6 +120,7 @@ export class GetAiGiftStatusUseCase {
     const readers = this.deps.claudeDefault;
     if (readers == null) return UNKNOWN_NEXT_UPLOAD;
     try {
+      const monthlyCardsLeft = await readers.remainingMonthlyCards(userId);
       const stored = await readers.storedCardOptions(userId);
       const claudeDefaultForPdf = await claudeCardsByDefault(
         {
@@ -153,6 +156,7 @@ export class GetAiGiftStatusUseCase {
         storedPdfSkipsClaude: storedOptionsSkipClaude(
           storedOptionsRecord(stored)
         ),
+        monthlyCardsLeft,
       };
     } catch (error) {
       console.warn('[ai-gift] next upload read failed', error);

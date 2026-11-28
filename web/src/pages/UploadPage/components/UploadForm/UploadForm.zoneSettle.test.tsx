@@ -228,7 +228,7 @@ describe('UploadForm zone activity with the real session and counts', () => {
     await waitFor(() => expect(pendingUsage).toHaveLength(1));
     await act(async () => answerUsage(atLimit));
     expect(await screen.findByText(limitWallTitle)).toBeInTheDocument();
-    expect(readUploadZoneActivity()).toBe('busy');
+    expect(readUploadZoneActivity()).toBe('locked');
 
     listen();
     await refetchSession(queryClient, signedInAs(2));
@@ -240,6 +240,6 @@ describe('UploadForm zone activity with the real session and counts', () => {
     await act(async () => answerUsage(underLimit));
     await waitFor(() => expect(readUploadZoneActivity()).toBe('idle'));
     expect(screen.queryByText(limitWallTitle)).not.toBeInTheDocument();
-    expect(reported).toEqual(['idle']);
+    expect(reported).toEqual(['busy', 'idle']);
   });
 });
