@@ -718,6 +718,60 @@ describe('a Claude deck the free AI credits gift paid for, whatever the month', 
   }, 20_000);
 });
 
+describe('a first gift upload that makes its grant at the monthly limit', () => {
+  const originalSecret = process.env.THE_HASHING_SECRET;
+
+  beforeEach(() => {
+    process.env.THE_HASHING_SECRET = 'gift-over-limit-secret';
+  });
+
+  afterEach(() => {
+    process.env.THE_HASHING_SECRET = originalSecret;
+  });
+
+  function firstGrantReaders() {
+    let held: AiGiftGrant | null = null;
+    const startGrant = vi.fn(async () => {
+      held = { ...activeGrant, firstUsedAt: null };
+      return { grant: held, created: true };
+    });
+    const readers = (): UploadGiftModeDeps => ({
+      isEnabled: async () => true,
+      findGrant: async () => held,
+      giftCostSince: async () => 0,
+      now: () => NOW,
+      planSpent: async () => true,
+      startGrant,
+    });
+    return { readers, startGrant };
+  }
+
+  it.each([
+    ['100 of 100', MONTHLY_CARD_LIMIT],
+    ['more than 100', MONTHLY_CARD_LIMIT + 40],
+  ])(
+    'stores every Claude card with %s cards used, makes one grant and leaves the month unchanged',
+    async (_month, cardsUsed) => {
+      const { readers, startGrant } = firstGrantReaders();
+
+      const { status, settled, users } = await upload({
+        files: TWO_CLAUDE_FILES,
+        cardsUsed,
+        locals: FREE,
+        readers,
+        body: { ...claudeOn, 'ai-gift-switch': 'true' },
+      });
+
+      expect(status()).toBe(202);
+      expect(await settled).toBe('delivered');
+      expect(startGrant).toHaveBeenCalledTimes(1);
+      expect(cardsInStoredDecks()).toBe(TWO_CLAUDE_CARDS);
+      expect(users.cardsUsed()).toBe(cardsUsed);
+    },
+    20_000
+  );
+});
+
 describe('every Claude card of one gift-paid job', () => {
   it('delivers 21 Claude files totalling far more than 100 cards, a Claude call for each', async () => {
     vi.mocked(generateDeckInfo).mockClear();
