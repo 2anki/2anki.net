@@ -76,7 +76,7 @@ describe('CreateAccountNotice', () => {
   it('links to registration and tracks the click', () => {
     render(<CreateAccountNotice />, { wrapper: MemoryRouter });
 
-    const cta = screen.getByRole('link', { name: 'Save your decks — free' });
+    const cta = screen.getByRole('link', { name: 'Save your decks, free' });
     expect(cta).toHaveAttribute('href', '/register?redirect=/upload');
 
     expect(fireEvent.click(cta)).toBe(false);

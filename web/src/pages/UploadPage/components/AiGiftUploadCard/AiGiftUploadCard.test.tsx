@@ -262,6 +262,35 @@ describe('the upload card when the page asks a signed-out visitor about Claude',
     expect(eventsNamed('ai_mode_selected')).toEqual([]);
   });
 
+  it('drops the file kept for sign-up and shows the form again when Claude is unticked', async () => {
+    const { rerenderChosen } = renderCard(false, true);
+    dropOn(await screen.findByTestId('ai-notes-dropzone'), [
+      file('lecture.pdf'),
+    ]);
+    await screen.findByText(
+      'Create a free account and Claude makes this deck. Your file stays right here.'
+    );
+    await act(async () => {});
+    const eventsBefore = vi.mocked(track).mock.calls.length;
+
+    rerenderChosen(false);
+
+    expect(
+      screen.queryByText(
+        'Create a free account and Claude makes this deck. Your file stays right here.'
+      )
+    ).toBeNull();
+    expect(screen.queryByText('lecture.pdf')).toBeNull();
+    expect(screen.getByTestId('upload-form')).toBeVisible();
+    expect(vi.mocked(track).mock.calls).toHaveLength(eventsBefore);
+
+    rerenderChosen(true);
+    expect(screen.getByTestId('ai-notes-dropzone')).toBeInTheDocument();
+    expect(screen.queryByText('lecture.pdf')).toBeNull();
+    await act(async () => {});
+    expect(await heldFiles.take()).toBeNull();
+  });
+
   it('takes a file the gift reads from the page, and leaves one it does not read to the upload form', async () => {
     renderCard(false, true);
     await screen.findByTestId('ai-notes-dropzone');

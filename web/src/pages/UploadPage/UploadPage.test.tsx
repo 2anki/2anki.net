@@ -1203,7 +1203,7 @@ describe('UploadPage AI off badge for a paying account', () => {
     },
     {
       state: 'signed-out',
-      label: 'Claude がカードを作成できます —',
+      label: 'Claude がカードを作成できます：',
       user: null,
       locals: undefined,
       ai: 'false',
@@ -1241,7 +1241,7 @@ describe('UploadPage AI off badge for a paying account', () => {
       .getByText('AI is on')
       .closest('[role="status"]') as HTMLElement;
     expect(badge.textContent).toBe(
-      'AI is on Claude writes your cards — tell it what to focus on: high-yield topics, more multiple choice, one cloze per list. Manage in Settings.1347 AI credits left.'
+      'AI is on Claude writes your cards. Tell it what to focus on: high-yield topics, more multiple choice, one cloze per list. Manage in Settings.1347 AI credits left.'
     );
   });
 

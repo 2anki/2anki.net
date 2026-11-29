@@ -14,5 +14,6 @@ export function formatGiftDay(iso: string, language: string): string {
   return new Date(iso).toLocaleDateString(dateLocale(language), {
     day: 'numeric',
     month: 'long',
+    timeZone: 'UTC',
   });
 }

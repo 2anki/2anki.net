@@ -4,6 +4,10 @@ const modules = import.meta.glob('./locales/*/common.json', {
   eager: true,
 }) as Record<string, { default: Record<string, unknown> }>;
 
+const namespaces = import.meta.glob('./locales/*/{common,account}.json', {
+  eager: true,
+}) as Record<string, { default: Record<string, unknown> }>;
+
 const LANGS = ['en', 'de', 'es', 'fr', 'it', 'ja', 'nl', 'pl', 'pt', 'ru'];
 
 const PLURAL_FORMS: Record<string, string[]> = {
@@ -60,6 +64,14 @@ const PLAIN_KEYS = [
   'chatPanelAriaNoFile',
   'chatPrompt',
   'chatPromptNoFile',
+  'apkgRejectBody',
+  'folderTooBig',
+  'folderEmpty',
+  'folderFailed',
+  'networkErrorLargeBody',
+  'driveHint',
+  'emptyMarkdownLossy',
+  'lockedHint',
 ];
 
 const PLURAL_KEYS = [
@@ -86,6 +98,30 @@ function viewStrings(lang: string): Array<[string, string]> {
     ])
   );
   return [...plain, ...plural].map(([key, value]) => [key, String(value)]);
+}
+
+const OTHER_UPLOAD_PAGE_STRINGS: Array<[string, string]> = [
+  ['account', 'createAccount.cta'],
+  ['account', 'createAccount.body'],
+  ['account', 'createAccount.bodyNoName'],
+  ['common', 'upload.page.aiOnBody'],
+  ['common', 'upload.page.aiAnonIntro'],
+  ['common', 'upload.explore.photoBody'],
+  ['common', 'upload.validation.markdown.body'],
+  ['common', 'upload.validation.markdownZip.body'],
+];
+
+function otherUploadPageStrings(lang: string): Array<[string, string]> {
+  return OTHER_UPLOAD_PAGE_STRINGS.map(([namespace, path]) => {
+    const root = namespaces[`./locales/${lang}/${namespace}.json`].default;
+    const value = path
+      .split('.')
+      .reduce<unknown>(
+        (node, part) => (node as Record<string, unknown>)[part],
+        root
+      );
+    return [path, String(value)];
+  });
 }
 
 describe('upload converting, success and error copy', () => {
@@ -137,6 +173,16 @@ describe('upload converting, success and error copy', () => {
   it('titles the error view with what failed', () => {
     expect(uploadForm('en').errorTitle).toBe("We couldn't make this deck");
   });
+
+  it.each(LANGS)(
+    '%s uses no dash or ellipsis in the guest card and the rest of the upload page',
+    (lang) => {
+      const offending = otherUploadPageStrings(lang).filter(([, value]) =>
+        DASH_OR_ELLIPSIS.test(value)
+      );
+      expect(offending).toEqual([]);
+    }
+  );
 
   it('says in English that big exports take longer', () => {
     expect(uploadForm('en').makingDeckSlow).toBe(

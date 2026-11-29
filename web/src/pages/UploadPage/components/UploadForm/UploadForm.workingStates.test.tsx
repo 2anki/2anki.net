@@ -22,8 +22,13 @@ import i18n from '../../../../lib/i18n';
 import UploadForm from './UploadForm';
 import { useUserLocals } from '../../../../lib/hooks/useUserLocals';
 import { clearPassToken } from '../../../../lib/anonymousPass';
-import { resetPendingUploadStoreForTests } from '../../../../lib/upload/pendingUpload';
+import {
+  getPendingUploadStore,
+  resetPendingUploadStoreForTests,
+} from '../../../../lib/upload/pendingUpload';
 import { resetLastDeckStoreForTests } from '../../../../lib/upload/lastDeck';
+import { giftHandoffState } from '../../../../lib/aiGift/giftHandoff';
+import { UPLOAD_FILE_FREE_MAX_BYTES } from '../../../../lib/upload/uploadSizeLimits';
 
 vi.mock('../../../../lib/analytics/track', () => ({
   track: vi.fn(),
@@ -102,12 +107,14 @@ function refusal() {
   );
 }
 
-function renderForm() {
+function renderForm(
+  initialEntries?: Parameters<typeof MemoryRouter>[0]['initialEntries']
+) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
   const view = render(
-    <MemoryRouter>
+    <MemoryRouter initialEntries={initialEntries}>
       <QueryClientProvider client={queryClient}>
         <UploadForm setErrorMessage={vi.fn()} aiOn={false} />
       </QueryClientProvider>
@@ -128,6 +135,34 @@ function renderForm() {
 function fileOfSize(name: string, bytes: number): File {
   return new File([new Uint8Array(bytes)], name, {
     type: 'application/pdf',
+  });
+}
+
+function fileClaimingSize(name: string, bytes: number): File {
+  const file = new File(['x'], name, { type: 'application/pdf' });
+  Object.defineProperty(file, 'size', { value: bytes });
+  return file;
+}
+
+function signedInFreeWithAccountRead(refetch: Mock) {
+  vi.mocked(useUserLocals).mockReturnValue({
+    data: signedInFree,
+    isLoading: false,
+    error: null,
+    isError: false,
+    refetch,
+  } as unknown as ReturnType<typeof useUserLocals>);
+}
+
+async function saveUnfinishedUpload(file: File) {
+  await getPendingUploadStore().save({
+    files: [file],
+    filename: file.name,
+    sizeBytes: file.size,
+    submittedAt: Date.now(),
+    recoveryToken: null,
+    ownerId: 1,
+    aiFlag: null,
   });
 }
 
@@ -195,6 +230,57 @@ describe('UploadForm while converting', () => {
     expect(fileLine(container)?.textContent).toBe('3 files · 3.5 MB');
   });
 
+  it.each([1, 200, 511])(
+    'shows a %i byte file as 1 KB, not 0 KB',
+    async (bytes) => {
+      const { container } = await startConverting([
+        fileOfSize('notes.txt', bytes),
+      ]);
+
+      expect(fileLine(container)?.textContent).toBe('notes.txt · 1 KB');
+    }
+  );
+
+  it('names a file resumed after sign-in, which never went through the file input', async () => {
+    const server = holdUploads();
+    await saveUnfinishedUpload(fileOfSize('biochem.pdf', 2.5 * MB));
+    const { container } = renderForm();
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Continue' }));
+    await waitFor(() => expect(uploadsSent(server.fetchMock)).toHaveLength(1));
+
+    expect(fileLine(container)?.textContent).toBe('biochem.pdf · 2.5 MB');
+  });
+
+  it('names the files the gift card hands over, which never went through the file input', async () => {
+    const server = holdUploads();
+    const { container } = renderForm([
+      {
+        pathname: '/upload',
+        state: giftHandoffState({
+          files: [fileOfSize('lecture.pdf', 300 * 1024)],
+          claude: true,
+        }),
+      },
+    ]);
+
+    await waitFor(() => expect(uploadsSent(server.fetchMock)).toHaveLength(1));
+
+    expect(fileLine(container)?.textContent).toBe('lecture.pdf · 300 KB');
+  });
+
+  it('names a file over the free size while the account is read again', async () => {
+    signedInFreeWithAccountRead(vi.fn(() => new Promise(() => {})));
+    holdUploads();
+    const { container } = renderForm();
+
+    await dropFiles([
+      fileClaimingSize('scans.pdf', UPLOAD_FILE_FREE_MAX_BYTES + 5 * MB),
+    ]);
+
+    expect(fileLine(container)?.textContent).toBe('scans.pdf · 105.0 MB');
+  });
+
   it('counts several files in the page language', async () => {
     await i18n.changeLanguage('de');
     const { container } = await startConverting([
@@ -237,6 +323,24 @@ describe('UploadForm while converting', () => {
     observer.disconnect();
     expect(announced.filter((text) => text === SLOW_LINE)).toHaveLength(1);
     expect(screen.getAllByText(SLOW_LINE)).toHaveLength(2);
+  });
+
+  it('starts the next converting screen without the slow line after a slow run that failed', async () => {
+    signedInFreeWithAccountRead(vi.fn(() => new Promise(() => {})));
+    const { container, server } = await startConverting([
+      fileOfSize('export.pdf', 1 * MB),
+    ]);
+    await screen.findByText(SLOW_LINE, { selector: 'p' }, { timeout: 3000 });
+    await server.answer(refusal());
+    await screen.findByText("We couldn't make this deck");
+
+    await dropFiles([
+      fileClaimingSize('scans.pdf', UPLOAD_FILE_FREE_MAX_BYTES + 5 * MB),
+    ]);
+
+    expect(fileLine(container)?.textContent).toBe('scans.pdf · 105.0 MB');
+    expect(screen.queryByText(SLOW_LINE)).toBeNull();
+    expect(liveRegion(container)?.textContent).toBe('Converting your file.');
   });
 });
 

@@ -889,6 +889,8 @@ function UploadForm({
     setProgressWidth,
     progressSlow,
     setProgressSlow,
+    uploadingFiles,
+    setUploadingFiles,
     showFallback,
     setShowFallback,
     dropboxFilename,
@@ -1713,7 +1715,6 @@ function UploadForm({
         setLocalError(null);
         setZoneState('converting');
         setProgressWidth(10);
-        setProgressSlow(false);
         setShowFallback(false);
         return { formData, files, isRetry: false };
       },
@@ -1925,7 +1926,6 @@ function UploadForm({
     setZoneState('converting');
     fireAnalyticsEvent('upload_started');
     setProgressWidth(10);
-    setProgressSlow(false);
     setShowFallback(false);
     try {
       const formData = new FormData();
@@ -1983,7 +1983,6 @@ function UploadForm({
     setZoneState('converting');
     fireAnalyticsEvent('upload_started');
     setProgressWidth(10);
-    setProgressSlow(false);
     setShowFallback(false);
     try {
       const formData = new FormData();
@@ -2391,6 +2390,7 @@ function UploadForm({
     isRetry: boolean,
     trigger: UploadTrigger
   ): Promise<boolean> => {
+    setUploadingFiles(uploadedFiles);
     if (await refuseOversizedUpload(uploadedFiles)) return false;
     // A PDF with no readable text is the one thing the server will not guess
     // about: it asks which cards to make, unless this device already said.
@@ -2434,7 +2434,6 @@ function UploadForm({
     fireAnalyticsEvent('upload_started');
     track('upload_submitted', uploadSubmittedProps(uploadedFiles, trigger));
     setProgressWidth(10);
-    setProgressSlow(false);
     setShowFallback(false);
     try {
       const body = await snapshotUploadBody(formData, uploadedFiles);
@@ -2668,6 +2667,7 @@ function UploadForm({
     offered: PendingUpload,
     recordSend?: () => void
   ) => {
+    setUploadingFiles(offered.files);
     setZoneState('converting');
     setProgressWidth(10);
     // Re-read the store: a logout in another tab empties it, another tab can
@@ -2875,10 +2875,10 @@ function UploadForm({
   const handleTrySample = async () => {
     if (zoneStateRef.current === 'converting') return;
     setSampleRun(true);
+    setUploadingFiles([]);
     setZoneState('converting');
     track('sample_conversion_started');
     setProgressWidth(10);
-    setProgressSlow(false);
     setShowFallback(false);
     try {
       const request = await globalThis.fetch('/api/upload/sample', {
@@ -2918,7 +2918,6 @@ function UploadForm({
         setLocalError(null);
         setZoneState('converting');
         setProgressWidth(10);
-        setProgressSlow(false);
         setShowFallback(false);
         return { formData, files, isRetry: false };
       },
@@ -2947,7 +2946,6 @@ function UploadForm({
         setLocalError(null);
         setZoneState('converting');
         setProgressWidth(10);
-        setProgressSlow(false);
         setShowFallback(false);
         return { formData, files, isRetry: false };
       },
@@ -2975,7 +2973,6 @@ function UploadForm({
         setLocalError(null);
         setZoneState('converting');
         setProgressWidth(10);
-        setProgressSlow(false);
         setShowFallback(false);
         return { formData, files, isRetry: false };
       },
@@ -3134,7 +3131,7 @@ function UploadForm({
   };
 
   const convertingFileLine = (): { name: string; size: string | null } => {
-    const files = Array.from(fileInputRef.current?.files ?? []);
+    const files = uploadingFiles;
     if (files.length === 0) return { name: '', size: null };
     const totalBytes = files.reduce((sum, file) => sum + file.size, 0);
     return {
@@ -3142,7 +3139,9 @@ function UploadForm({
         files.length === 1
           ? files[0].name
           : t('upload.form.fileCount', { count: files.length }),
-      size: formatFileSize(totalBytes),
+      size: formatFileSize(
+        totalBytes > 0 ? Math.max(totalBytes, 1024) : totalBytes
+      ),
     };
   };
 

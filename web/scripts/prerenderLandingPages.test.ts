@@ -504,13 +504,26 @@ describe('emitMetaOnlyPages', () => {
     emitMetaOnlyPages(buildDir);
     const upload = readFileSync(join(buildDir, 'upload', 'index.html'), 'utf8');
     expect(upload).not.toContain('<div id="root"></div>');
-    expect(upload).toContain('Upload notes, get an Anki deck');
+    expect(upload).toContain('Turn your notes into Anki flashcards</h1>');
     const pricing = readFileSync(
       join(buildDir, 'pricing', 'index.html'),
       'utf8'
     );
     expect(pricing).toContain('<h1');
     expect(pricing).toContain('$7.99/mo or $64/yr');
+  });
+
+  it('names only files the upload form takes, in the meta description and the intro', () => {
+    emitMetaOnlyPages(buildDir);
+    const upload = readFileSync(join(buildDir, 'upload', 'index.html'), 'utf8');
+
+    expect(upload).not.toContain('.apkg');
+    expect(upload).toContain(
+      '<meta name="description" content="Drop a Notion export, PDF, Markdown, CSV, or HTML file. Get an Anki deck back.'
+    );
+    expect(upload).toContain(
+      'Drop a Notion export, PDF, Markdown, CSV, or HTML file and 2anki builds a deck you open in Anki.'
+    );
   });
 
   it('states the pass prices the pricing page shows, in the meta description and the intro', () => {
