@@ -65,18 +65,29 @@
   color: var(--color-text-primary);
 }
 
+.howItWorks {
+  margin: var(--space-12) 0 0;
+}
+
+.howItWorksHeading {
+  margin: 0 0 var(--space-4);
+  font-size: var(--text-lg);
+  font-weight: var(--font-semibold);
+  color: var(--color-text-primary);
+}
+
 .steps {
-  display: flex;
-  flex-direction: column;
-  gap: 1.25rem;
-  max-width: 800px;
-  margin: 1.5rem 0 0;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-6);
+  margin: 0;
 }
 
 .step {
   display: flex;
-  gap: 1rem;
+  gap: var(--space-3);
   align-items: flex-start;
+  min-width: 0;
 }
 
 .stepNumber {
@@ -91,42 +102,28 @@
   color: var(--color-text-secondary);
   font-size: var(--text-sm);
   font-weight: var(--font-semibold);
-  margin-top: 1px;
 }
 
 .stepTitle {
-  font-size: var(--text-lg);
+  font-size: var(--text-base);
   font-weight: var(--font-semibold);
+  line-height: var(--leading-normal);
   color: var(--color-text-primary);
-  margin: 0 0 0.25rem;
+  margin: 0 0 var(--space-1);
 }
 
 .stepBody {
-  font-size: var(--text-base);
+  font-size: var(--text-sm);
   color: var(--color-text-secondary);
   line-height: var(--leading-relaxed);
   margin: 0;
 }
 
-.stepBody a {
-  color: var(--color-text-link);
-  text-decoration: underline;
-}
-
-.stepBody a:hover {
-  color: var(--color-text-link-hover);
-}
-
-.howItWorks {
-  max-width: 800px;
-  margin: 2rem 0 0;
-}
-
-.howItWorksHeading {
-  margin: 0 0 0.75rem;
-  font-size: var(--text-xl);
-  font-weight: var(--font-semibold);
-  color: var(--color-text-primary);
+@media (max-width: 640px) {
+  .steps {
+    grid-template-columns: 1fr;
+    gap: var(--space-4);
+  }
 }
 
 .contactNudge {
@@ -197,6 +194,10 @@
 
 .badgeAbsent {
   display: none;
+}
+
+.column .aiStatusRow {
+  padding-inline: 0;
 }
 
 .claudeChoice {

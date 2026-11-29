@@ -374,7 +374,7 @@
       "howItWorks": "So funktioniert's",
       "filesDeleted": "Dateien werden nach 2 Stunden gelöscht.",
       "step1Title": "Datei ablegen oder auswählen",
-      "step1Body": "PDF, Word, Notion-Export, Markdown, HTML, Excel, CSV oder PowerPoint. In Word-Dokumenten werden Überschriften zu Kartenvorderseiten; jeder Aufzählungspunkt unter einer Überschrift wird zu einer eigenen Karte, und der übrige Text wird zur Rückseite. Bilder landen auf der Rückseite, und durchgestrichener Text auf einer Karte wird zu einem Anki-Tag.",
+      "step1Body": "Jedes Notion-Toggle wird zu einer Karte. In einer Word-Datei wird jede Überschrift zur Vorderseite einer Karte.",
       "comingFromNotion": "Kommst du von Notion?",
       "howToExport": "So exportierst du deine Seiten.",
       "step2Title": "Dein Stapel wird erstellt",

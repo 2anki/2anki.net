@@ -374,7 +374,7 @@
       "howItWorks": "Come funziona",
       "filesDeleted": "I file vengono eliminati dopo 2 ore.",
       "step1Title": "Trascina o scegli un file",
-      "step1Body": "PDF, Word, esportazione da Notion, Markdown, HTML, Excel, CSV o PowerPoint. Nei documenti Word, i titoli diventano il fronte delle carte; ogni punto elenco sotto un titolo diventa una carta a sé, e il resto del testo passa al retro. Le immagini finiscono sul retro, e il testo barrato su una carta diventa un'etichetta di Anki.",
+      "step1Body": "Ogni blocco a scomparsa di Notion diventa una carta. In un file Word, ogni titolo diventa il fronte di una carta.",
       "comingFromNotion": "Arrivi da Notion?",
       "howToExport": "Come esportare le tue pagine.",
       "step2Title": "Il tuo mazzo viene creato",

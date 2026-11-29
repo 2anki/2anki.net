@@ -108,9 +108,10 @@ function useSignedOutGiftHelp(
 // A signed-out visitor answers the Claude question under the upload card, so
 // the badge row above it stays out of the layout.
 function aiBadgeClassName(held: boolean, choiceBelow: boolean): string {
-  if (choiceBelow) return `${styles.aiOffBadge} ${pageStyles.badgeAbsent}`;
-  if (held) return `${styles.aiOffBadge} ${pageStyles.heldBadge}`;
-  return styles.aiOffBadge;
+  const statusRow = `${styles.aiOffBadge} ${pageStyles.aiStatusRow}`;
+  if (choiceBelow) return `${statusRow} ${pageStyles.badgeAbsent}`;
+  if (held) return `${statusRow} ${pageStyles.heldBadge}`;
+  return statusRow;
 }
 
 function isFreshSignup(
@@ -644,7 +645,6 @@ export function UploadPage({ setErrorMessage }: Readonly<Props>) {
           enabled={userLocals?.locals?.passKind === '24h'}
         />
         {isSignedIn && <RecentSources />}
-        <ExploreCard />
         <section className={pageStyles.howItWorks}>
           <h2 className={pageStyles.howItWorksHeading}>
             {t('upload.page.howItWorks')}
@@ -658,12 +658,6 @@ export function UploadPage({ setErrorMessage }: Readonly<Props>) {
                 </p>
                 <p className={pageStyles.stepBody}>
                   {t('upload.page.step1Body')}
-                </p>
-                <p className={pageStyles.stepBody}>
-                  {t('upload.page.comingFromNotion')}{' '}
-                  <a href="/documentation/start-here/upload-a-file">
-                    {t('upload.page.howToExport')}
-                  </a>
                 </p>
               </div>
             </div>
@@ -691,6 +685,7 @@ export function UploadPage({ setErrorMessage }: Readonly<Props>) {
             </div>
           </div>
         </section>
+        <ExploreCard />
         <section
           className={pageStyles.contactNudge}
           aria-label={t('upload.page.contactAria')}

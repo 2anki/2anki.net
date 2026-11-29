@@ -374,7 +374,7 @@
       "howItWorks": "Zo werkt het",
       "filesDeleted": "Bestanden worden na 2 uur verwijderd.",
       "step1Title": "Zet een bestand neer of kies er een",
-      "step1Body": "PDF, Word, Notion-export, Markdown, HTML, Excel, CSV of PowerPoint. In Word-documenten worden koppen de voorkant van kaarten; elke opsomming onder een kop wordt een eigen kaart, en de overige tekst wordt de achterkant. Afbeeldingen komen op de achterkant, en doorgehaalde tekst op een kaart wordt een Anki-tag.",
+      "step1Body": "Elke uitklaplijst in Notion wordt een kaart. In een Word-bestand wordt elke kop de voorkant van een kaart.",
       "comingFromNotion": "Kom je van Notion?",
       "howToExport": "Zo exporteer je je pagina's.",
       "step2Title": "Je deck wordt gemaakt",

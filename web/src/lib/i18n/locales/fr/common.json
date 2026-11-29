@@ -374,7 +374,7 @@
       "howItWorks": "Comment ça marche",
       "filesDeleted": "Les fichiers sont supprimés après 2 heures.",
       "step1Title": "Dépose ou choisis un fichier",
-      "step1Body": "PDF, Word, export Notion, Markdown, HTML, Excel, CSV ou PowerPoint. Dans les documents Word, les titres deviennent le recto des cartes ; chaque puce sous un titre devient sa propre carte, et le reste du texte passe au verso. Les images vont au verso, et le texte barré d'une carte devient une étiquette Anki.",
+      "step1Body": "Chaque liste à bascule Notion devient une carte. Dans un fichier Word, chaque titre devient le recto d'une carte.",
       "comingFromNotion": "Tu viens de Notion ?",
       "howToExport": "Comment exporter tes pages.",
       "step2Title": "Ton paquet est créé",

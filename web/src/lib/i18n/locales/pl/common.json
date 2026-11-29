@@ -420,7 +420,7 @@
       "howItWorks": "Jak to działa",
       "filesDeleted": "Pliki są usuwane po 2 godzinach.",
       "step1Title": "Upuść lub wybierz plik",
-      "step1Body": "PDF, Word, eksport z Notion, Markdown, HTML, Excel, CSV lub PowerPoint. W dokumentach Word nagłówki stają się przodem kart; każdy punktor pod nagłówkiem staje się osobną kartą, a pozostały tekst trafia na tył. Obrazy trafiają na tył, a przekreślony tekst na karcie staje się tagiem Anki.",
+      "step1Body": "Każda lista rozwijana z Notion staje się kartą. W pliku Word każdy nagłówek staje się przodem karty.",
       "comingFromNotion": "Zaczynasz od Notion?",
       "howToExport": "Jak wyeksportować swoje strony.",
       "step2Title": "Twoja talia jest tworzona",
