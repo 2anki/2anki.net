@@ -22,7 +22,7 @@ export function UploadModeSwitch({ mode, onChange }: Readonly<Props>) {
         aria-pressed={mode === 'notion'}
         onClick={() => onChange('notion')}
       >
-        {t('card.modeNotion')}
+        {t('card.modeAsWritten')}
       </button>
       <button
         type="button"
@@ -30,8 +30,7 @@ export function UploadModeSwitch({ mode, onChange }: Readonly<Props>) {
         aria-pressed={mode === 'ai'}
         onClick={() => onChange('ai')}
       >
-        {t('card.modeAi')}
-        <span className={styles.freePill}>{t('card.free')}</span>
+        {t('card.modeClaude')}
       </button>
     </div>
   );

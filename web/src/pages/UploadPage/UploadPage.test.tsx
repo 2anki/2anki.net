@@ -18,9 +18,15 @@ import { UploadPage } from './UploadPage';
 
 let startPassDeck: (() => void) | undefined;
 vi.mock('./components/UploadForm/UploadForm', () => ({
-  default: ({ onPassDeckStarted }: { onPassDeckStarted?: () => void }) => {
+  default: ({
+    onPassDeckStarted,
+    aiOn,
+  }: {
+    onPassDeckStarted?: () => void;
+    aiOn?: boolean;
+  }) => {
     startPassDeck = onPassDeckStarted;
-    return <div data-testid="upload-form-stub" />;
+    return <div data-testid="upload-form-stub" data-ai-on={String(aiOn)} />;
   },
 }));
 
@@ -64,9 +70,10 @@ let fakeClaudeCardsByDefault: boolean | undefined;
 const reportPurchaseConversion = vi.fn();
 const replayPendingPurchaseConversions = vi.fn();
 const storePassToken = vi.fn();
+let fakePassToken: string | null = null;
 vi.mock('../../lib/anonymousPass', () => ({
   storePassToken: (...args: unknown[]) => storePassToken(...args),
-  getStoredPassToken: () => null,
+  getStoredPassToken: () => fakePassToken,
 }));
 vi.mock('../../lib/analytics/reportPurchaseConversion', () => ({
   reportPurchaseConversion: (...args: unknown[]) =>
@@ -239,8 +246,8 @@ describe('UploadPage AI badge while user locals load', () => {
   it('shows the AI choice from the first render for a visitor with no session', () => {
     renderPage();
     expect(
-      screen.getByLabelText("Cards from your file's structure: free, no AI")
-    ).toBeChecked();
+      screen.getByLabelText('Let Claude write the cards')
+    ).not.toBeChecked();
     expect(
       screen.queryByRole('link', { name: /sign in to turn on AI/i })
     ).not.toBeInTheDocument();
@@ -249,9 +256,7 @@ describe('UploadPage AI badge while user locals load', () => {
   it('keeps the visitor saved choice while locals load', () => {
     globalThis.localStorage.setItem('claude-ai-flashcards', 'true');
     renderPage();
-    expect(
-      screen.getByLabelText('Claude writes the cards: free sample first')
-    ).toBeChecked();
+    expect(screen.getByLabelText('Let Claude write the cards')).toBeChecked();
   });
 
   it('holds the signed-in badge space hidden when the page is marked signed in', () => {
@@ -260,7 +265,7 @@ describe('UploadPage AI badge while user locals load', () => {
     const badge = container.querySelector('[role="status"]');
     expect(badge).toHaveAttribute('aria-hidden', 'true');
     expect(
-      screen.queryByLabelText('Claude writes the cards: free sample first')
+      screen.queryByLabelText('Let Claude write the cards')
     ).not.toBeInTheDocument();
     expect(
       screen.queryByRole('link', { name: /sign in to turn on AI/i })
@@ -286,19 +291,17 @@ describe('UploadPage AI toggle', () => {
     globalThis.localStorage.clear();
   });
 
-  it('shows the two-option AI choice with consent text instead of the checkbox to a signed-out visitor', () => {
+  it('shows a signed-out visitor one unticked Claude checkbox, with no radios and no consent line yet', () => {
     fakeUser = null;
     fakeFeatures = {};
     renderPage();
     expect(
-      screen.getByLabelText('Claude writes the cards: free sample first')
+      screen.getByRole('checkbox', { name: 'Let Claude write the cards' })
     ).not.toBeChecked();
+    expect(screen.queryAllByRole('radio')).toEqual([]);
     expect(
-      screen.getByLabelText("Cards from your file's structure: free, no AI")
-    ).toBeChecked();
-    expect(
-      screen.getByText(/Text from your file is sent to Claude \(Anthropic\)/)
-    ).toBeInTheDocument();
+      screen.queryByText(/reads the text in your file/)
+    ).not.toBeInTheDocument();
     expect(
       screen.queryByText('Generate flashcards with Claude AI')
     ).not.toBeInTheDocument();
@@ -309,9 +312,7 @@ describe('UploadPage AI toggle', () => {
     fakeFeatures = {};
     trackMock.mockClear();
     renderPage();
-    fireEvent.click(
-      screen.getByLabelText('Claude writes the cards: free sample first')
-    );
+    fireEvent.click(screen.getByLabelText('Let Claude write the cards'));
     expect(trackMock).toHaveBeenCalledWith('upload_ai_turned_on', {
       surface: 'upload',
     });
@@ -503,7 +504,7 @@ describe('UploadPage Claude cards on by default for PDFs and PowerPoint', () => 
     renderPage();
 
     expect(
-      await screen.findByRole('button', { name: 'Notion export' })
+      await screen.findByRole('button', { name: 'As written' })
     ).toBeInTheDocument();
     expect(
       screen.queryByRole('link', {
@@ -520,7 +521,7 @@ describe('UploadPage Claude cards on by default for PDFs and PowerPoint', () => 
     renderPage();
 
     expect(screen.getAllByRole('status').length).toBeGreaterThan(0);
-    expect(screen.queryByRole('button', { name: 'Notion export' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'As written' })).toBeNull();
     fakeGift = null;
   });
 
@@ -582,12 +583,7 @@ describe('UploadPage Claude cards on by default for PDFs and PowerPoint', () => 
     fakeLocals = undefined;
     fakeFeatures = {};
     renderPage();
-    fireEvent.click(
-      screen.getByLabelText("Cards from your file's structure: free, no AI")
-    );
-    fireEvent.click(
-      screen.getByLabelText('Claude writes the cards: free sample first')
-    );
+    fireEvent.click(screen.getByLabelText('Let Claude write the cards'));
 
     expect(globalThis.localStorage.getItem('claude-ai-flashcards')).toBe(
       'true'
@@ -1010,8 +1006,7 @@ describe('UploadPage AI off badge for a paying account', () => {
       user: null,
       locals: undefined,
       features: {},
-      badge: () =>
-        screen.getByLabelText('Claude writes the cards: free sample first'),
+      badge: () => screen.getByLabelText('Let Claude write the cards'),
     },
   ])(
     'does not claim a plan or read credits for $population',
@@ -1540,5 +1535,275 @@ describe('UploadPage Day Pass credit offer', () => {
     renderPage('/upload');
 
     expect(creditRequests).toBe(0);
+  });
+});
+
+describe('UploadPage signed-out Claude checkbox', () => {
+  const CLAUDE_BOX = 'Let Claude write the cards';
+  const SAMPLE_LINE =
+    'For notes without headings or toggles. See a free sample first.';
+  const GIFT_OPEN: AiGiftStatus = {
+    state: 'open',
+    credits: 100,
+    hasCredits: false,
+    validDays: 7,
+    endsAt: '2026-12-04T12:00:00.000Z',
+    feedbackDue: false,
+  };
+
+  const box = () => screen.getByRole('checkbox', { name: CLAUDE_BOX });
+  const form = () => screen.getByTestId('upload-form-stub');
+  const eventCalls = (name: string) =>
+    trackMock.mock.calls.filter(([event]) => event === name);
+
+  beforeEach(() => {
+    trackMock.mockClear();
+    fakeUser = null;
+    fakeLocals = undefined;
+    fakeFeatures = {};
+    fakeGift = null;
+    fakePassToken = null;
+    globalThis.localStorage.clear();
+    globalThis.sessionStorage.clear();
+  });
+
+  afterEach(() => {
+    fakeFeatures = undefined;
+    fakeGift = null;
+    fakePassToken = null;
+    globalThis.localStorage.clear();
+  });
+
+  describe('while the gift is open', () => {
+    beforeEach(() => {
+      fakeGift = GIFT_OPEN;
+    });
+
+    it('leads with the ordinary dropzone and one unticked checkbox: no radios, no mode switch, no Free pill', () => {
+      renderPage();
+
+      expect(box()).not.toBeChecked();
+      expect(screen.queryAllByRole('radio')).toEqual([]);
+      expect(screen.queryByRole('button', { name: 'As written' })).toBeNull();
+      expect(screen.queryByRole('button', { name: 'With Claude' })).toBeNull();
+      expect(screen.queryByText('Free')).toBeNull();
+      expect(screen.queryByText(/Free account needed/)).toBeNull();
+      expect(form()).toBeVisible();
+      expect(screen.queryByTestId('ai-notes-dropzone')).toBeNull();
+    });
+
+    it('puts the checkbox after the dropzone, so focus reaches the dropzone first', () => {
+      renderPage();
+
+      expect(
+        form().compareDocumentPosition(box()) & Node.DOCUMENT_POSITION_FOLLOWING
+      ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    });
+
+    it('says how many credits an account gets and until when, from the gift end date', () => {
+      renderPage();
+
+      expect(
+        screen.getByText(
+          'For notes without headings or toggles. Free with an account: 100 credits until 4 December.'
+        )
+      ).toBeInTheDocument();
+      expect(screen.queryByText(SAMPLE_LINE)).toBeNull();
+    });
+
+    it('reads the end date from the server, not a fixed day', () => {
+      fakeGift = {
+        ...GIFT_OPEN,
+        credits: 1,
+        endsAt: '2027-01-15T12:00:00.000Z',
+      };
+      renderPage();
+
+      expect(
+        screen.getByText(
+          'For notes without headings or toggles. Free with an account: 1 credit until 15 January.'
+        )
+      ).toBeInTheDocument();
+    });
+
+    it('swaps in the gift dropzone and the consent line when ticked, and records the AI mode once', () => {
+      renderPage();
+
+      fireEvent.click(box());
+      expect(screen.getByTestId('ai-notes-dropzone')).toBeInTheDocument();
+      expect(form()).not.toBeVisible();
+      expect(
+        screen.getByText(
+          /Claude \(Anthropic\) reads the text in your file to write the cards\./
+        )
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole('link', { name: 'Privacy policy' })
+      ).toHaveAttribute('href', '/documentation/reference/privacy');
+
+      fireEvent.click(box());
+      fireEvent.click(box());
+
+      expect(eventCalls('ai_mode_selected')).toEqual([
+        ['ai_mode_selected', { surface: 'upload_card', signed_in: false }],
+      ]);
+    });
+
+    it('restores the ordinary dropzone and hides the consent line when unticked', () => {
+      renderPage();
+
+      fireEvent.click(box());
+      fireEvent.click(box());
+
+      expect(screen.queryByTestId('ai-notes-dropzone')).toBeNull();
+      expect(form()).toBeVisible();
+      expect(form()).toHaveAttribute('data-ai-on', 'false');
+      expect(screen.queryByText(/reads the text in your file/)).toBeNull();
+    });
+
+    it('fires the same on and off events the radios fired', () => {
+      renderPage();
+
+      fireEvent.click(box());
+      fireEvent.click(box());
+
+      expect(
+        trackMock.mock.calls.filter(([event]) =>
+          String(event).startsWith('upload_ai_turned_')
+        )
+      ).toEqual([
+        ['upload_ai_turned_on', { surface: 'upload' }],
+        ['upload_ai_turned_off', { surface: 'upload' }],
+      ]);
+    });
+
+    it('ticks the box for a returning visitor who chose Claude, showing the gift dropzone without recording a new choice', () => {
+      globalThis.localStorage.setItem('claude-ai-flashcards', 'true');
+      renderPage();
+
+      expect(box()).toBeChecked();
+      expect(screen.getByTestId('ai-notes-dropzone')).toBeInTheDocument();
+      expect(eventCalls('ai_mode_selected')).toEqual([]);
+    });
+
+    it('describes the checkbox with its line, and with the consent line once ticked', () => {
+      renderPage();
+
+      const describedBy = () =>
+        (box().getAttribute('aria-describedby') ?? '')
+          .split(' ')
+          .map((id) => document.getElementById(id)?.textContent);
+      expect(describedBy()).toEqual([
+        'For notes without headings or toggles. Free with an account: 100 credits until 4 December.',
+      ]);
+
+      fireEvent.click(box());
+
+      expect(describedBy()).toEqual([
+        'For notes without headings or toggles. Free with an account: 100 credits until 4 December.',
+        'Claude (Anthropic) reads the text in your file to write the cards. Privacy policy',
+      ]);
+      expect(
+        screen
+          .getByText(/reads the text in your file/)
+          .closest('[aria-live="polite"]')
+      ).not.toBeNull();
+    });
+  });
+
+  it.each<[string, AiGiftStatus]>([
+    ['the gift is closed', { state: 'closed', feedbackDue: false }],
+    [
+      'the network is at its grant limit',
+      { state: 'full', feedbackDue: false },
+    ],
+  ])(
+    'shows the sample line and keeps the sample path when %s',
+    (_case, status) => {
+      fakeGift = status;
+      renderPage();
+
+      expect(screen.getByText(SAMPLE_LINE)).toBeInTheDocument();
+      fireEvent.click(box());
+
+      expect(form()).toBeVisible();
+      expect(form()).toHaveAttribute('data-ai-on', 'true');
+      expect(screen.queryByTestId('ai-notes-dropzone')).toBeNull();
+      expect(eventCalls('ai_mode_selected')).toEqual([]);
+    }
+  );
+
+  it('shows a signed-out pass holder the sample line and the form, not the gift', () => {
+    fakeGift = GIFT_OPEN;
+    fakePassToken = 'cs_pass';
+    renderPage();
+
+    expect(screen.getByText(SAMPLE_LINE)).toBeInTheDocument();
+    fireEvent.click(box());
+
+    expect(form()).toHaveAttribute('data-ai-on', 'true');
+    expect(screen.queryByTestId('ai-notes-dropzone')).toBeNull();
+  });
+
+  it('keeps the line empty and says nothing of the gift while its status loads', () => {
+    fakeGift = null;
+    renderPage();
+
+    const helpId = (box().getAttribute('aria-describedby') ?? '').split(' ')[0];
+    expect(document.getElementById(helpId)).toHaveTextContent(/^$/);
+    expect(screen.queryByText(/Free with an account/)).toBeNull();
+    expect(screen.queryByText(SAMPLE_LINE)).toBeNull();
+
+    fireEvent.click(box());
+    expect(form()).toHaveAttribute('data-ai-on', 'true');
+  });
+
+  it('keeps the line empty while the session loads, even with the gift status known', () => {
+    fakeFeatures = undefined;
+    fakeLocalsLoading = true;
+    fakeGift = GIFT_OPEN;
+    try {
+      renderPage();
+
+      expect(box()).not.toBeChecked();
+      expect(screen.queryByText(/Free with an account/)).toBeNull();
+    } finally {
+      fakeLocalsLoading = false;
+    }
+  });
+});
+
+describe('UploadPage gift switch for a signed-in free account', () => {
+  afterEach(() => {
+    fakeUser = null;
+    fakeLocals = undefined;
+    fakeGift = null;
+  });
+
+  it('names the two modes As written and With Claude, with no Free pill and no Claude checkbox', async () => {
+    fakeUser = { id: 42 };
+    fakeLocals = { patreon: false, subscriber: false };
+    fakeGift = {
+      state: 'open',
+      credits: 100,
+      hasCredits: true,
+      validDays: 7,
+      endsAt: '2026-12-04T22:00:00.000Z',
+      feedbackDue: false,
+      nextUploadUsesCredits: true,
+      switchOnByDefault: true,
+    };
+    renderPage();
+
+    expect(
+      await screen.findByRole('button', { name: 'As written' })
+    ).toHaveTextContent(/^As written$/);
+    expect(
+      screen.getByRole('button', { name: 'With Claude' })
+    ).toHaveTextContent(/^With Claude$/);
+    expect(screen.queryByText('Free')).toBeNull();
+    expect(
+      screen.queryByRole('checkbox', { name: 'Let Claude write the cards' })
+    ).toBeNull();
   });
 });

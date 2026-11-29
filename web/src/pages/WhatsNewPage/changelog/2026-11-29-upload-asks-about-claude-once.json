@@ -1,0 +1,6 @@
+{
+  "id": "2026-11-29-upload-asks-about-claude-once",
+  "date": "2026-11-29",
+  "type": "fix",
+  "title": "Upload page asks about Claude once: one checkbox under the drop zone, unticked by default"
+}

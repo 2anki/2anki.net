@@ -64,11 +64,12 @@ function LocationProbe() {
 
 let hold: HoldChosenFiles | undefined;
 
-function renderCard(signedIn: boolean | undefined) {
-  const queryClient = new QueryClient({
-    defaultOptions: { queries: { retry: false } },
-  });
-  return render(
+function cardTree(
+  queryClient: QueryClient,
+  signedIn: boolean | undefined,
+  aiChosen?: boolean
+) {
+  return (
     <QueryClientProvider client={queryClient}>
       <MemoryRouter initialEntries={['/']}>
         <Routes>
@@ -77,7 +78,11 @@ function renderCard(signedIn: boolean | undefined) {
             element={
               <>
                 <LocationProbe />
-                <AiGiftUploadCard signedIn={signedIn} heldFiles={heldFiles}>
+                <AiGiftUploadCard
+                  signedIn={signedIn}
+                  heldFiles={heldFiles}
+                  aiChosen={aiChosen}
+                >
                   {(holdChosenFiles) => {
                     hold = holdChosenFiles;
                     return <div data-testid="upload-form">the upload form</div>;
@@ -90,6 +95,18 @@ function renderCard(signedIn: boolean | undefined) {
       </MemoryRouter>
     </QueryClientProvider>
   );
+}
+
+function renderCard(signedIn: boolean | undefined, aiChosen?: boolean) {
+  const queryClient = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
+  const result = render(cardTree(queryClient, signedIn, aiChosen));
+  return {
+    ...result,
+    rerenderChosen: (next: boolean) =>
+      result.rerender(cardTree(queryClient, signedIn, next)),
+  };
 }
 
 function file(name: string, size = 400) {
@@ -105,9 +122,9 @@ function eventsNamed(name: string) {
 }
 
 const chooseAi = () =>
-  fireEvent.click(screen.getByRole('button', { name: /AI from notes/ }));
+  fireEvent.click(screen.getByRole('button', { name: 'With Claude' }));
 const chooseNotion = () =>
-  fireEvent.click(screen.getByRole('button', { name: 'Notion export' }));
+  fireEvent.click(screen.getByRole('button', { name: 'As written' }));
 
 beforeEach(() => {
   vi.mocked(track).mockClear();
@@ -164,7 +181,7 @@ describe('the upload card with the gift off or not for this account', () => {
     renderCard(false);
 
     await waitFor(() => expect(getAiGift).toHaveBeenCalled());
-    expect(screen.queryByRole('button', { name: /AI from notes/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'With Claude' })).toBeNull();
     expect(screen.queryByText('Free')).toBeNull();
     expect(screen.queryByLabelText('Email')).toBeNull();
     expect(screen.getByTestId('upload-form')).toBeVisible();
@@ -194,21 +211,99 @@ describe('the upload card for a signed-out pass holder', () => {
   });
 });
 
+describe('the upload card when the page asks a signed-out visitor about Claude', () => {
+  beforeEach(() => {
+    vi.mocked(getAiGift).mockResolvedValue(OPEN_SIGNED_OUT);
+  });
+
+  it('shows no switch and no footnote, and keeps the form while Claude is not chosen', async () => {
+    renderCard(false, false);
+
+    await waitFor(() =>
+      expect(eventsNamed('upload_card_viewed')).toEqual([
+        ['upload_card_viewed', { surface: 'upload_card', signed_in: false }],
+      ])
+    );
+    expect(screen.queryByRole('group')).toBeNull();
+    expect(screen.queryByText(/Free account needed/)).toBeNull();
+    expect(screen.getByTestId('upload-form')).toBeVisible();
+    expect(screen.queryByTestId('ai-notes-dropzone')).toBeNull();
+  });
+
+  it('follows the page into the AI dropzone and the sign-up, and back to the form', async () => {
+    const { rerenderChosen } = renderCard(false, true);
+
+    expect(await screen.findByTestId('ai-notes-dropzone')).toBeInTheDocument();
+    expect(screen.getByTestId('upload-form')).not.toBeVisible();
+
+    rerenderChosen(false);
+    expect(screen.queryByTestId('ai-notes-dropzone')).toBeNull();
+    expect(screen.getByTestId('upload-form')).toBeVisible();
+
+    rerenderChosen(true);
+    dropOn(screen.getByTestId('ai-notes-dropzone'), [file('lecture.pdf')]);
+    expect(
+      await screen.findByText(
+        'Create a free account and Claude makes this deck. Your file stays right here.'
+      )
+    ).toBeInTheDocument();
+    expect(eventsNamed('file_dropped')).toEqual([
+      [
+        'file_dropped',
+        {
+          surface: 'upload_card',
+          mode: 'ai',
+          via: 'card',
+          signed_in: false,
+          format: 'pdf',
+        },
+      ],
+    ]);
+    expect(eventsNamed('ai_mode_selected')).toEqual([]);
+  });
+
+  it('takes a file the gift reads from the page, and leaves one it does not read to the upload form', async () => {
+    renderCard(false, true);
+    await screen.findByTestId('ai-notes-dropzone');
+
+    let tookApkg: boolean | undefined;
+    act(() => {
+      tookApkg = hold?.([file('deck.apkg')]);
+    });
+    expect(tookApkg).toBe(false);
+
+    let tookPdf: boolean | undefined;
+    act(() => {
+      tookPdf = hold?.([file('lecture.pdf')]);
+    });
+    expect(tookPdf).toBe(true);
+  });
+
+  it('keeps the switch for a signed-in account, whatever the page passes', async () => {
+    vi.mocked(getAiGift).mockResolvedValue(OPEN_SIGNED_IN);
+    renderCard(true, true);
+
+    expect(
+      await screen.findByRole('button', { name: 'As written' })
+    ).toHaveAttribute('aria-pressed', 'true');
+  });
+});
+
 describe('the upload card for a signed-out visitor', () => {
   beforeEach(() => {
     vi.mocked(getAiGift).mockResolvedValue(OPEN_SIGNED_OUT);
   });
 
-  it('shows Notion export first, with the form, a Free pill on the AI segment and the footnote', async () => {
+  it('shows As written first, with the form and the footnote, and no Free pill on With Claude', async () => {
     renderCard(false);
 
-    const notion = await screen.findByRole('button', {
-      name: 'Notion export',
+    const asWritten = await screen.findByRole('button', {
+      name: 'As written',
     });
-    expect(notion).toHaveAttribute('aria-pressed', 'true');
+    expect(asWritten).toHaveAttribute('aria-pressed', 'true');
     expect(
-      screen.getByRole('button', { name: /AI from notes/ })
-    ).toHaveTextContent('Free');
+      screen.getByRole('button', { name: 'With Claude' })
+    ).toHaveTextContent(/^With Claude$/);
     expect(screen.getByTestId('upload-form')).toBeVisible();
     expect(
       screen.getByText('Free account needed · 100 credits, about 3 decks')
@@ -463,7 +558,7 @@ describe('the upload card for a signed-out visitor', () => {
     await waitFor(async () => expect(await records.get()).toBeNull());
   });
 
-  it('leaves files in Notion export mode to the upload form', async () => {
+  it('leaves files in As written mode to the upload form', async () => {
     renderCard(false);
     await screen.findByRole('group');
 
@@ -686,7 +781,7 @@ describe('the upload card at the monthly card limit', () => {
   it.each<[string, AiGiftStatus]>([
     ['a free account with no grant while the gift is open', OPEN_SIGNED_IN],
     ['a gift holder with credits', CLAIMED_WITH_CREDITS],
-  ])('shows %s the limit wall in Notion export mode', async (_case, status) => {
+  ])('shows %s the limit wall in As written mode', async (_case, status) => {
     await renderAtLimit(status);
     await screen.findByRole('group');
 
@@ -698,7 +793,7 @@ describe('the upload card at the monthly card limit', () => {
     ['a free account with no grant while the gift is open', OPEN_SIGNED_IN],
     ['a gift holder with credits', CLAIMED_WITH_CREDITS],
   ])(
-    'lets %s choose a file for Claude in AI mode, and shows the wall again back in Notion export mode',
+    'lets %s choose a file for Claude in AI mode, and shows the wall again back in As written mode',
     async (_case, status) => {
       await renderAtLimit(status);
       await screen.findByRole('group');

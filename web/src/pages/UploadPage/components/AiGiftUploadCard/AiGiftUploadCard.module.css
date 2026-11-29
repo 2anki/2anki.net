@@ -51,16 +51,6 @@
   outline-offset: 2px;
 }
 
-.freePill {
-  padding: 0 var(--space-2);
-  border-radius: var(--radius-full);
-  background: var(--color-primary-light);
-  color: var(--color-primary);
-  font-size: var(--text-xs);
-  font-weight: var(--font-medium);
-  line-height: 1.25rem;
-}
-
 .dropzone {
   display: flex;
   flex-direction: column;
@@ -217,10 +207,6 @@
     gap: var(--space-1);
     padding: var(--space-1) var(--space-2);
     font-size: var(--text-xs);
-  }
-
-  .freePill {
-    padding: 0 var(--space-1);
   }
 
   .dropzone {

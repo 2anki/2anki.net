@@ -9,3 +9,10 @@ export function formatGiftDate(iso: string, language: string): string {
     minute: '2-digit',
   });
 }
+
+export function formatGiftDay(iso: string, language: string): string {
+  return new Date(iso).toLocaleDateString(dateLocale(language), {
+    day: 'numeric',
+    month: 'long',
+  });
+}
