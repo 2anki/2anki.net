@@ -164,12 +164,12 @@
       "dropIdle": "Dépose tes fichiers ici",
       "or": "ou",
       "chooseFiles": "Choisir des fichiers",
-      "csvHint": "Nomme tes colonnes front et back (ou question et answer) pour que 2anki les associe correctement — sinon il utilise la première colonne comme recto et la deuxième comme verso.",
-      "folderHint": "Les dossiers fonctionnent aussi — si ton navigateur a décompressé un export Notion, dépose le dossier entier.",
+      "formats": "Export Notion (.zip ou le dossier décompressé), PDF, Word, PowerPoint, Excel, CSV, Markdown, HTML, EPUB, OPML ou un fichier texte",
+      "formatsCloud": "Export Notion (.zip), PDF, Word, PowerPoint, Excel, CSV, Markdown, HTML, EPUB, OPML ou un fichier texte",
       "anonCapHint": "Sans compte, tu obtiens jusqu'à {{cap}} cartes par conversion. Un compte gratuit débloque {{monthly}} cartes par mois."
     },
     "form": {
-      "makingDeck": "Création de ton paquet...",
+      "makingDeck": "Création de ton paquet",
       "pdfChoiceTitleLocked": "Ce PDF n'a pas de texte que nous puissions lire",
       "pdfChoiceTitleNoText": "Nous ne pouvons pas distinguer les questions des réponses dans ce PDF",
       "pdfChoiceTitleOverSplit": "Ce PDF donnerait trop de cartes minuscules",
@@ -351,8 +351,8 @@
       "readingOtherFiles_other": "{{n}} fichiers dans un format que nous ne pouvons pas lire"
     },
     "page": {
-      "title": "Convertis tes notes",
-      "subtitle": "Dépose un fichier et récupère un paquet que tu n'auras pas à corriger: cloze propre, cartes atomiques, les bons types de notes. Notion, PDF, Markdown, HTML, Word et CSV aussi.",
+      "title": "Transforme tes notes en cartes Anki",
+      "subtitle": "2anki crée les cartes à partir de la structure que tu as déjà écrite : listes à bascule, titres, listes et colonnes de tableau. Tu obtiens un paquet qui s'ouvre dans Anki.",
       "reattachPrefix": "Rattache",
       "reattachSuffix": "pour convertir",
       "aiOn": "L'IA est activée",

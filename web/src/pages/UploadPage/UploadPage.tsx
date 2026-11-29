@@ -638,7 +638,6 @@ export function UploadPage({ setErrorMessage }: Readonly<Props>) {
         <h2 className={pageStyles.howItWorksHeading}>
           {t('upload.page.howItWorks')}
         </h2>
-        <p className={pageStyles.footnote}>{t('upload.page.filesDeleted')}</p>
         <div className={pageStyles.steps}>
           <div className={pageStyles.step}>
             <span className={pageStyles.stepNumber}>1</span>

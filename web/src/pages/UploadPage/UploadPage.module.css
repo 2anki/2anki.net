@@ -68,13 +68,6 @@
   color: var(--color-text-link-hover);
 }
 
-.footnote {
-  max-width: 800px;
-  margin: 0.25rem 0 0;
-  font-size: var(--text-sm);
-  color: var(--color-text-tertiary);
-}
-
 .howItWorks {
   max-width: 800px;
   margin: 2rem 0 0;

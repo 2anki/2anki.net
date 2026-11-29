@@ -62,18 +62,21 @@ describe('UploadForm dropzone in German', () => {
     expect(screen.getByText('Zieh deine Dateien hierher')).toBeInTheDocument();
   });
 
-  it('translates the choose-files button and column hint', () => {
+  it('translates the choose-files button and the formats line', () => {
     renderUploadForm();
     expect(screen.getByText('Dateien auswählen')).toBeInTheDocument();
     expect(
-      screen.getByText(/damit 2anki sie richtig zuordnet/i)
-    ).toBeInTheDocument();
+      screen.getAllByText(
+        'Notion-Export (.zip oder der entpackte Ordner), PDF, Word, PowerPoint, Excel, CSV, Markdown, HTML, EPUB, OPML oder eine Textdatei'
+      ).length
+    ).toBeGreaterThan(0);
   });
 
-  it('keeps the format pills untranslated', () => {
+  it('translates the line saying files are deleted after 2 hours', () => {
     renderUploadForm();
-    expect(screen.getAllByText('.zip').length).toBeGreaterThan(0);
-    expect(screen.getAllByText('.csv').length).toBeGreaterThan(0);
+    expect(
+      screen.getByText('Dateien werden nach 2 Stunden gelöscht.')
+    ).toBeInTheDocument();
   });
 
   it('translates the Dropbox source chip prompt in German', () => {

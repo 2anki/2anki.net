@@ -164,12 +164,12 @@
       "dropIdle": "Solte seus arquivos aqui",
       "or": "ou",
       "chooseFiles": "Escolher arquivos",
-      "csvHint": "Nomeie suas colunas como front e back (ou question e answer) para que o 2anki mapeie certo — caso contrário, ele usa a primeira coluna como frente e a segunda como verso.",
-      "folderHint": "Pastas também funcionam — se o navegador descompactou uma exportação do Notion, solte a pasta inteira.",
+      "formats": "Exportação do Notion (.zip ou a pasta descompactada), PDF, Word, PowerPoint, Excel, CSV, Markdown, HTML, EPUB, OPML ou um arquivo de texto",
+      "formatsCloud": "Exportação do Notion (.zip), PDF, Word, PowerPoint, Excel, CSV, Markdown, HTML, EPUB, OPML ou um arquivo de texto",
       "anonCapHint": "Sem conta, você recebe até {{cap}} cartões por conversão. Uma conta gratuita libera {{monthly}} cartões por mês."
     },
     "form": {
-      "makingDeck": "Criando seu baralho...",
+      "makingDeck": "Criando seu baralho",
       "pdfChoiceTitleLocked": "Este PDF não tem texto que possamos ler",
       "pdfChoiceTitleNoText": "Não conseguimos distinguir perguntas de respostas neste PDF",
       "pdfChoiceTitleOverSplit": "Este PDF geraria um número excessivo de cartas minúsculas",
@@ -351,8 +351,8 @@
       "readingOtherFiles_other": "{{n}} arquivos em um formato que não conseguimos ler"
     },
     "page": {
-      "title": "Converta suas anotações",
-      "subtitle": "Solte um arquivo e receba um baralho que você não precisa consertar: cloze correto, cartões atômicos, os tipos de nota certos. Notion, PDF, Markdown, HTML, Word e CSV também.",
+      "title": "Transforme suas anotações em flashcards do Anki",
+      "subtitle": "O 2anki cria os cartões a partir da estrutura que você já escreveu: listas de alternância, títulos, listas e colunas de tabela. Você recebe um baralho que abre no Anki.",
       "reattachPrefix": "Anexe novamente",
       "reattachSuffix": "para converter",
       "aiOn": "A IA está ativada",

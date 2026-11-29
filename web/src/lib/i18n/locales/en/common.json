@@ -164,12 +164,12 @@
       "dropIdle": "Drop your files here",
       "or": "or",
       "chooseFiles": "Choose files",
-      "csvHint": "Name your columns front and back (or question and answer) so 2anki maps them right — otherwise it uses the first column as the front and the second as the back.",
-      "folderHint": "Folders work too — if your browser unzipped a Notion export, drop the whole folder.",
+      "formats": "Notion export (.zip or the unzipped folder), PDF, Word, PowerPoint, Excel, CSV, Markdown, HTML, EPUB, OPML, or a text file",
+      "formatsCloud": "Notion export (.zip), PDF, Word, PowerPoint, Excel, CSV, Markdown, HTML, EPUB, OPML, or a text file",
       "anonCapHint": "Without an account, you get up to {{cap}} cards per conversion. A free account unlocks {{monthly}} cards a month."
     },
     "form": {
-      "makingDeck": "Making your deck...",
+      "makingDeck": "Making your deck",
       "pdfChoiceTitleLocked": "This PDF has no text we can read",
       "pdfChoiceTitleNoText": "We can't tell questions from answers in this PDF",
       "pdfChoiceTitleOverSplit": "This PDF would make too many tiny cards",
@@ -351,8 +351,8 @@
       "readingOtherFiles_other": "{{n}} files in a format we can't read"
     },
     "page": {
-      "title": "Convert your notes",
-      "subtitle": "Drop a file and get a deck you don't have to fix: proper cloze, atomic cards, the right note types. Notion, PDF, Markdown, HTML, Word, and CSV too.",
+      "title": "Turn your notes into Anki flashcards",
+      "subtitle": "2anki makes the cards from the structure you already wrote: toggles, headings, lists, and table columns. You get a deck that opens in Anki.",
       "reattachPrefix": "Re-attach",
       "reattachSuffix": "to convert",
       "aiOn": "AI is on",

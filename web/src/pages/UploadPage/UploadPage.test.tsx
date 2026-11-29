@@ -153,21 +153,35 @@ describe('UploadPage header', () => {
     globalThis.sessionStorage.clear();
   });
 
-  it('renders an h1 page title that does not duplicate the navbar label', () => {
+  it('renders an h1 page title that says the notes become Anki flashcards', () => {
     renderPage();
     expect(
-      screen.getByRole('heading', { level: 1, name: /Convert your notes/i })
+      screen.getByRole('heading', {
+        level: 1,
+        name: 'Turn your notes into Anki flashcards',
+      })
     ).toBeInTheDocument();
   });
 
-  it('renders the page subtitle naming the deck quality and formats', () => {
+  it('renders the page subtitle saying the cards come from the structure already written', () => {
     renderPage();
     expect(
-      screen.getByText(/Drop a file and get a deck you don't have to fix/i)
+      screen.getByText(
+        '2anki makes the cards from the structure you already wrote: toggles, headings, lists, and table columns. You get a deck that opens in Anki.'
+      )
     ).toBeInTheDocument();
-    expect(
-      screen.getByText(/Notion, PDF, Markdown, HTML, Word, and CSV too\./i)
-    ).toBeInTheDocument();
+  });
+});
+
+describe('UploadPage how it works', () => {
+  it('leaves the file deletion line to the drop zone', () => {
+    renderPage();
+    const section = screen
+      .getByRole('heading', { level: 2, name: 'How it works' })
+      .closest('section');
+    if (section == null) throw new Error('how it works section not found');
+
+    expect(section).not.toHaveTextContent('Files are deleted after 2 hours.');
   });
 });
 
