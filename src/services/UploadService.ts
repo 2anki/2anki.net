@@ -196,7 +196,10 @@ import {
   AI_CREDITS_BUSY_WARNING_CODE,
   AI_CREDITS_BUSY_WARNING_TEXT,
   AI_CREDITS_EXHAUSTED_WARNING_CODE,
+  AI_CREDITS_PARTIAL_SLOW_WARNING_CODE,
+  AI_CREDITS_PARTIAL_SLOW_WARNING_TEXT,
   AI_CREDITS_PARTIAL_WARNING_CODE,
+  includesPartialCreditsWarning,
   AI_GIFT_BUSY_WARNING_CODE,
   AI_GIFT_BUSY_WARNING_TEXT,
   AiCreditsWarningAudience,
@@ -218,6 +221,7 @@ import {
   AiCreditsExhaustedError,
   getAiBudgetStatus,
   readAiBudgetStatus,
+  takeCreditWaitCeilingStop,
 } from '../lib/claude/aiSpendGuard';
 import {
   paidWithCredits,
@@ -352,6 +356,9 @@ function aiCreditsWarningText(
   warnings: string[],
   audience: AiCreditsWarningAudience | null
 ): string | null {
+  if (warnings.includes(AI_CREDITS_PARTIAL_SLOW_WARNING_CODE)) {
+    return AI_CREDITS_PARTIAL_SLOW_WARNING_TEXT;
+  }
   if (warnings.includes(AI_CREDITS_PARTIAL_WARNING_CODE)) {
     return aiCreditsPartialWarningText(audience);
   }
@@ -381,6 +388,9 @@ function uploadWarningCode(
   }
   if (warnings?.includes(AI_CREDITS_BUSY_WARNING_CODE)) {
     return AI_CREDITS_BUSY_WARNING_CODE;
+  }
+  if (warnings?.includes(AI_CREDITS_PARTIAL_SLOW_WARNING_CODE)) {
+    return AI_CREDITS_PARTIAL_SLOW_WARNING_CODE;
   }
   if (warnings?.includes(AI_CREDITS_PARTIAL_WARNING_CODE)) {
     return AI_CREDITS_PARTIAL_WARNING_CODE;
@@ -1708,7 +1718,14 @@ class UploadService {
     // only part, as the first run does.
     const partOfJob =
       tripped && paidWithCredits({ aiGift, boughtCredits })
-        ? [{ name: deckName, reason: 'credits_ran_out' as const }]
+        ? [
+            {
+              name: deckName,
+              reason: takeCreditWaitCeilingStop(userId)
+                ? ('took_too_long' as const)
+                : ('credits_ran_out' as const),
+            },
+          ]
         : [];
     await this.promoteClaudeJobToUpload(objectId, owner, decks, counted, null, [
       ...skippedFiles,
@@ -2251,7 +2268,12 @@ class UploadService {
         // fallback warning cannot reach My decks without a new column
         // — deferred rather than adding a second migration to this PR. Surface
         // it in the logs so a credits-driven fallback is not silent.
-        if (includesAiCreditsWarning(warnings)) {
+        if (includesPartialCreditsWarning(warnings)) {
+          console.info(
+            '[UploadService] async upload stopped part-way on AI credits, shipping the part Claude made',
+            { jobId: ws.id }
+          );
+        } else if (includesAiCreditsWarning(warnings)) {
           console.info(
             '[UploadService] async upload fell back to the parser on AI credits',
             { jobId: ws.id }

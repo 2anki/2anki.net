@@ -267,6 +267,7 @@
       "no_text": "Claude nie znalazł tekstu, z którego mógłby zrobić karty. Sprawdź, czy plik zawiera tekst.",
       "unreadable": "Nie udało się odczytać odpowiedzi Claude. Prześlij plik ponownie."
     },
-    "partial": "Kredyty AI skończyły się w trakcie, więc ta talia obejmuje tylko część tego pliku:"
+    "partial": "Zostało Ci za mało kredytów AI, żeby dokończyć, więc ta talia obejmuje tylko część tego pliku:",
+    "partialSlow": "Konwersja trwała zbyt długo, więc ta talia obejmuje tylko część tego pliku:"
   }
 }

@@ -187,6 +187,7 @@
       "no_text": "Claude hat keinen Text für Karten gefunden. Prüfe, ob die Datei Text enthält.",
       "unreadable": "Claudes Antwort konnte nicht gelesen werden. Lade die Datei erneut hoch."
     },
-    "partial": "Deine KI-Credits sind unterwegs ausgegangen, deshalb deckt dieser Stapel nur einen Teil dieser Datei ab:"
+    "partial": "Du hattest zu wenige KI-Credits übrig, um fertig zu werden, deshalb deckt dieser Stapel nur einen Teil dieser Datei ab:",
+    "partialSlow": "Die Konvertierung hat zu lange gedauert, deshalb deckt dieser Stapel nur einen Teil dieser Datei ab:"
   }
 }

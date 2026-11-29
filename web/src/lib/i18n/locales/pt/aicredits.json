@@ -23,6 +23,7 @@
   "confirmation": "250 créditos adicionados. Válidos até {{date}}.",
   "busy": "Outra conversão está usando seus créditos de IA. Este baralho foi feito sem o Claude. Tente de novo quando a outra terminar.",
   "busyRestart": "Outra conversão está usando seus créditos de IA. Tente de novo quando ela terminar.",
-  "partial": "Seus créditos de IA acabaram no meio do caminho, então este baralho cobre só uma parte do seu arquivo. Uma recarga única dá para vários outros baralhos.",
-  "tooFewForUpload": "É pouco para um envio com o Claude."
+  "partial": "Você tinha poucos créditos de IA para terminar, então este baralho cobre só uma parte do seu arquivo. Uma recarga única dá para vários outros baralhos.",
+  "tooFewForUpload": "É pouco para um envio com o Claude.",
+  "partialSlow": "Converter este arquivo demorou demais, então este baralho cobre só uma parte dele. Envie o resto como um arquivo separado."
 }

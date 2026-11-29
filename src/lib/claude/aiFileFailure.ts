@@ -62,7 +62,8 @@ const WHY: Record<AiFileFailureReason, string> = {
   no_text:
     'Claude found no text to make cards from, so check the file has text in it',
   unreadable: "Claude's answer could not be read, so upload it again",
-  credits_ran_out: 'your AI credits ran out partway through it',
+  credits_ran_out: 'too few AI credits were left to finish it',
+  took_too_long: 'converting it took too long to finish',
 };
 
 // A header line stays short however many files a zip skipped.
@@ -102,7 +103,9 @@ export function aiFileFailures(warnings: string[]): AiFileFailure[] {
 // files that made none; the credits notice tells that part.
 export function aiFileFailedWarningText(warnings: string[]): string | null {
   const failures = aiFileFailures(warnings)
-    .filter(({ reason }) => reason !== 'credits_ran_out')
+    .filter(
+      ({ reason }) => reason !== 'credits_ran_out' && reason !== 'took_too_long'
+    )
     .map(({ name, reason }) => ({
       name,
       why: WHY[reason],

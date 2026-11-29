@@ -187,6 +187,7 @@
       "no_text": "Claude found no text to make cards from. Check the file has text in it.",
       "unreadable": "Claude's answer could not be read. Upload it again."
     },
-    "partial": "Your AI credits ran out partway, so this deck covers only part of this file:"
+    "partial": "You had too few AI credits left to finish, so this deck covers only part of this file:",
+    "partialSlow": "Converting took too long to finish, so this deck covers only part of this file:"
   }
 }

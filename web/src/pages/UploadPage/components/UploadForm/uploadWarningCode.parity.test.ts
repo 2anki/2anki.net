@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
   AI_CREDITS_BUSY_WARNING_CODE,
+  AI_CREDITS_PARTIAL_SLOW_WARNING_CODE,
   AI_CREDITS_PARTIAL_WARNING_CODE,
   AI_CREDITS_WARNING_CODE,
   AI_GIFT_BUSY_WARNING_CODE,
@@ -61,6 +62,12 @@ describe('bought credits warning code parity', () => {
   it('the busy code equals the server value', () => {
     expect(AI_CREDITS_BUSY_WARNING_CODE).toBe(
       /AI_CREDITS_BUSY_WARNING_CODE = '([a-z-]+)'/.exec(source())?.[1]
+    );
+  });
+
+  it('the took-too-long code equals the server value', () => {
+    expect(AI_CREDITS_PARTIAL_SLOW_WARNING_CODE).toBe(
+      /AI_CREDITS_PARTIAL_SLOW_WARNING_CODE = '([a-z-]+)'/.exec(source())?.[1]
     );
   });
 

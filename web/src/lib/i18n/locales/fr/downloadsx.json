@@ -187,6 +187,7 @@
       "no_text": "Claude n'a trouvé aucun texte pour créer des cartes. Vérifie que le fichier contient du texte.",
       "unreadable": "La réponse de Claude n'a pas pu être lue. Importe le fichier à nouveau."
     },
-    "partial": "Tes crédits IA se sont épuisés en cours de route, donc ce paquet ne couvre qu’une partie de ce fichier :"
+    "partial": "Il te restait trop peu de crédits IA pour terminer, donc ce paquet ne couvre qu’une partie de ce fichier :",
+    "partialSlow": "La conversion a pris trop de temps, donc ce paquet ne couvre qu’une partie de ce fichier :"
   }
 }

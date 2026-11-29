@@ -187,6 +187,7 @@
       "no_text": "O Claude não encontrou texto para criar cartões. Confira se o arquivo tem texto.",
       "unreadable": "Não foi possível ler a resposta do Claude. Envie o arquivo de novo."
     },
-    "partial": "Seus créditos de IA acabaram no meio do caminho, então este baralho cobre só uma parte deste arquivo:"
+    "partial": "Você tinha poucos créditos de IA para terminar, então este baralho cobre só uma parte deste arquivo:",
+    "partialSlow": "A conversão demorou demais, então este baralho cobre só uma parte deste arquivo:"
   }
 }

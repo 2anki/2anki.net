@@ -245,51 +245,123 @@ export function resetAiSpendClaims(): void {
   alertClaims.clear();
   holdWaiters.clear();
   holdReleases.clear();
+  waitCeilingStops.clear();
 }
 
 // A call paid with credits (the gift or bought credits) that finds the
 // recorded balance covering a hold, but every hold already taken by calls
-// still running, waits for one of them to finish instead of being refused. A
-// call's hold is released in a finally block, whether it succeeds, fails or
-// times out, so a waiter always has a running call to wake it; the ceiling
-// below only bounds a call that never settles. Keyed by account, since the
-// gift and bought credits of one account wake each other's waiters.
-export const CREDIT_HOLD_WAIT_MAX_MS = 20 * 60 * 1000;
+// still running, waits in line for one of them to finish instead of being
+// refused. Each release wakes one waiter, first in first out; a woken waiter
+// that is refused wakes the next before it gives up, so the line never stalls
+// while no call runs. A call's hold is released in a finally block, whether it
+// succeeds, fails or times out. Keyed by account, since the gift and bought
+// credits of one account share the line.
+//
+// The ceiling bounds how long one call waits. A conversion holds one of the
+// pool's upload children while its calls wait, the same lane ordinary uploads
+// use, so a long document on credits stops after this long and ships what
+// finished, with a notice that says the file took too long, rather than hold
+// the child for the whole document. A hold is normally released within a
+// call's own time (2 to 30 seconds, a few minutes at most for a long answer).
+export const CREDIT_HOLD_WAIT_MAX_MS = 5 * 60 * 1000;
 
-const holdWaiters = new Map<number, Set<() => void>>();
+// 'read': read the balance again and take a hold if it covers one. 'refused':
+// a call of the same kind just found the recorded balance below a hold; spend
+// only grows while calls run, so this one would be refused too, without a read.
+type HoldWake = 'read' | 'refused';
+
+interface HoldWaiter {
+  kind: string;
+  wake: (verdict: HoldWake) => void;
+}
+
+const holdWaiters = new Map<number, HoldWaiter[]>();
 const holdReleases = new Map<number, number>();
+const waitCeilingStops = new Set<number>();
 
 function holdReleasesOf(userId: number): number {
   return holdReleases.get(userId) ?? 0;
 }
 
-function noteHoldReleased(userId: number): void {
-  holdReleases.set(userId, holdReleasesOf(userId) + 1);
-  const waiters = holdWaiters.get(userId);
-  if (waiters == null) return;
-  holdWaiters.delete(userId);
-  for (const wake of waiters) wake();
+function hasHoldWaiters(userId: number): boolean {
+  return (holdWaiters.get(userId)?.length ?? 0) > 0;
 }
 
-function waitForHoldRelease(
+function wakeNextHoldWaiter(userId: number): void {
+  const line = holdWaiters.get(userId);
+  const next = line?.shift();
+  if (line != null && line.length === 0) holdWaiters.delete(userId);
+  next?.wake('read');
+}
+
+// A refusal passes down the line: every waiter of the same kind at the front
+// is refused with it, and the first of another kind is woken to read for
+// itself, so the line never stalls and never re-reads a balance it knows.
+function refuseHoldWaiters(userId: number, kind: string): void {
+  const line = holdWaiters.get(userId);
+  while (line != null && line.length > 0) {
+    const next = line.shift()!;
+    if (next.kind === kind) {
+      next.wake('refused');
+    } else {
+      next.wake('read');
+      break;
+    }
+  }
+  if (line != null && line.length === 0) holdWaiters.delete(userId);
+}
+
+function holdWaiterKind(subject: NormalizedSubject): string {
+  return `${subject.aiGift ?? 'none'}:${subject.boughtCredits ? 'bought' : 'none'}`;
+}
+
+function noteHoldReleased(userId: number): void {
+  holdReleases.set(userId, holdReleasesOf(userId) + 1);
+  wakeNextHoldWaiter(userId);
+}
+
+function waitInLineForHold(
   userId: number,
-  timeoutMs: number
-): Promise<boolean> {
-  if (timeoutMs <= 0) return Promise.resolve(false);
+  kind: string,
+  timeoutMs: number,
+  position: 'front' | 'back'
+): Promise<HoldWake | 'timeout'> {
+  if (timeoutMs <= 0) return Promise.resolve('timeout');
   return new Promise((resolve) => {
-    const waiters = holdWaiters.get(userId) ?? new Set<() => void>();
-    holdWaiters.set(userId, waiters);
+    const line = holdWaiters.get(userId) ?? [];
+    holdWaiters.set(userId, line);
     const timer = setTimeout(() => {
-      waiters.delete(wake);
-      resolve(false);
+      const current = holdWaiters.get(userId);
+      const at = current?.indexOf(waiter) ?? -1;
+      if (current != null && at >= 0) {
+        current.splice(at, 1);
+        if (current.length === 0) holdWaiters.delete(userId);
+      }
+      resolve('timeout');
     }, timeoutMs);
     timer.unref?.();
-    function wake() {
-      clearTimeout(timer);
-      resolve(true);
-    }
-    waiters.add(wake);
+    const waiter: HoldWaiter = {
+      kind,
+      wake: (verdict) => {
+        clearTimeout(timer);
+        resolve(verdict);
+      },
+    };
+    if (position === 'front') line.unshift(waiter);
+    else line.push(waiter);
   });
+}
+
+// Whether a credit-paid call of this account stopped at the wait ceiling
+// since the last time this was asked, so the upload can say the file took too
+// long instead of that the credits ran out.
+export function takeCreditWaitCeilingStop(userId: number | null): boolean {
+  if (userId == null) return false;
+  return waitCeilingStops.delete(userId);
+}
+
+export function creditHoldWaitersFor(userId: number): number {
+  return holdWaiters.get(userId)?.length ?? 0;
 }
 
 async function settleRecordedSpend(deps: AiBudgetDeps): Promise<void> {
@@ -804,6 +876,10 @@ async function runHoldingBoughtCredits<T>(
   }
 }
 
+function currentTime(deps: AiBudgetDeps): Date {
+  return deps.now?.() ?? new Date();
+}
+
 async function runHoldingGift<T>(
   deps: AiBudgetDeps,
   subject: NormalizedSubject,
@@ -828,26 +904,65 @@ async function runHoldingGift<T>(
 async function runOnCreditsWhenHeld<T>(
   deps: AiBudgetDeps,
   subject: NormalizedSubject,
-  now: Date,
+  arrivedAt: Date,
   run: () => Promise<T>
 ): Promise<T> {
-  maybeNotifyAlertForSubject(deps, subject, now);
+  const userId = subject.userId;
+  const kind = holdWaiterKind(subject);
+  maybeNotifyAlertForSubject(deps, subject, arrivedAt);
   const deadline = Date.now() + CREDIT_HOLD_WAIT_MAX_MS;
+  const waitTurn = async (position: 'front' | 'back'): Promise<void> => {
+    const verdict = await waitInLineForHold(
+      userId,
+      kind,
+      deadline - Date.now(),
+      position
+    );
+    if (verdict === 'timeout') {
+      waitCeilingStops.add(userId);
+      throw new AiCreditsExhaustedError();
+    }
+    if (verdict === 'refused') {
+      throw new AiCreditsExhaustedError();
+    }
+  };
+  let woken = false;
+  // A call arriving behind others joins the line without reading: a call is
+  // running or a woken waiter is reading, so its turn will come.
+  if (hasHoldWaiters(userId)) {
+    await waitTurn('back');
+    woken = true;
+  }
   for (;;) {
-    const releasesBefore = holdReleasesOf(subject.userId);
-    await settleRecordedSpend(deps);
-    const reading = await readCreditPaidBalances(deps, subject, now);
-    if (holdReleasesOf(subject.userId) !== releasesBefore) {
+    const releasesBefore = holdReleasesOf(userId);
+    let reading: CreditPaidReading;
+    try {
+      await settleRecordedSpend(deps);
+      reading = await readCreditPaidBalances(deps, subject, currentTime(deps));
+    } catch (error) {
+      if (woken) wakeNextHoldWaiter(userId);
+      throw error;
+    }
+    // A hold was released while reading: the balance read may miss what that
+    // call cost, so read again (its release has woken the next waiter too).
+    if (holdReleasesOf(userId) !== releasesBefore) {
       continue;
     }
     if (reading.kind === 'refuse') {
+      refuseHoldWaiters(userId, kind);
       throw new AiCreditsExhaustedError();
     }
     if (
       reading.kind === 'gift' &&
       reading.gift.credits - reservedGiftCreditsFor(reading.gift.giftId) > 0
     ) {
-      return runHoldingGift(deps, subject, reading.gift, now, run);
+      return runHoldingGift(
+        deps,
+        subject,
+        reading.gift,
+        currentTime(deps),
+        run
+      );
     }
     if (
       reading.kind === 'bought' &&
@@ -856,9 +971,8 @@ async function runOnCreditsWhenHeld<T>(
       reserveForSubject(subject, BOUGHT_CREDITS_RESERVED_PER_CALL);
       return runHoldingBoughtCredits(subject, run);
     }
-    if (!(await waitForHoldRelease(subject.userId, deadline - Date.now()))) {
-      throw new AiCreditsExhaustedError();
-    }
+    await waitTurn(woken ? 'front' : 'back');
+    woken = true;
   }
 }
 
@@ -971,5 +1085,8 @@ export async function withAiBudget<T>(
     return await run();
   } finally {
     releaseForSubject(normalized, RESERVED_CREDITS_PER_INFLIGHT_CALL);
+    // The account's credit-paid waiters share the user ledger with this call,
+    // so its release lets the next of them read again.
+    if (normalized.kind === 'user') noteHoldReleased(normalized.userId);
   }
 }

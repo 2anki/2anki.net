@@ -18,9 +18,11 @@ import { mcpOptionsToCardSettings } from '../../../services/mcp/mcpOptionsToCard
 import {
   AiCreditsExhaustedError,
   getAiBudgetStatus as getAiBudgetStatusImport,
+  takeCreditWaitCeilingStop,
 } from '../../../lib/claude/aiSpendGuard';
 import {
   AI_CREDITS_EXHAUSTED_WARNING_CODE,
+  AI_CREDITS_PARTIAL_SLOW_WARNING_CODE,
   AI_CREDITS_PARTIAL_WARNING_CODE,
 } from '../../../lib/claude/aiCredits/uploadWarning';
 import {
@@ -69,6 +71,7 @@ vi.mock('../../../lib/claude/aiSpendGuard', async () => {
     getAiBudgetStatus: vi
       .fn()
       .mockResolvedValue({ exhausted: false, balance: null }),
+    takeCreditWaitCeilingStop: vi.fn().mockReturnValue(false),
   };
 });
 
@@ -691,6 +694,55 @@ describe('PrepareDeck — Claude AI flashcards branch', () => {
       );
     }
   );
+
+  it('says a credit-paid deck that stopped at the wait ceiling took too long, not that credits ran out', async () => {
+    vi.mocked(takeCreditWaitCeilingStop).mockReturnValueOnce(true);
+    generateDeckInfo.mockImplementation(async (html: string) => {
+      if (html.includes('two')) {
+        throw new AiCreditsExhaustedError();
+      }
+      return [
+        {
+          name: 'Covered Deck',
+          image: '',
+          style: null,
+          id: 123456789012345,
+          settings: { template: 'specialstyle' },
+          cards: [
+            {
+              name: 'Front',
+              back: 'Back',
+              tags: [],
+              cloze: false,
+              number: 0,
+              enableInput: false,
+              answer: '',
+              media: [],
+            },
+          ],
+        },
+      ];
+    });
+
+    const result = await PrepareDeck({
+      name: 'notes.zip',
+      files: [
+        { name: 'one.html', contents: '<p>one</p>' },
+        { name: 'two.html', contents: '<p>two</p>' },
+      ],
+      settings: makeSettings({ 'claude-ai-flashcards': 'true' }),
+      noLimits: false,
+      workspace: makeWorkspace(),
+      userId: 9,
+      boughtCredits: true,
+    });
+
+    expect(takeCreditWaitCeilingStop).toHaveBeenCalledWith(9);
+    expect(result?.warning).toBe(AI_CREDITS_PARTIAL_SLOW_WARNING_CODE);
+    expect(result?.failedFileWarnings).toContain(
+      'ai-file-failed:took_too_long:notes.zip'
+    );
+  });
 
   it('falls back to the parser (not a crash) when a single-file AI conversion produces no cards', async () => {
     generateDeckInfo.mockRejectedValue(new AiCreditsExhaustedError());

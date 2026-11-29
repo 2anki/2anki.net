@@ -23,6 +23,7 @@
   "confirmation": "250 credits toegevoegd. Geldig tot {{date}}.",
   "busy": "Een andere conversie gebruikt je AI-credits. Dit deck is zonder Claude gemaakt. Probeer het opnieuw als de andere klaar is.",
   "busyRestart": "Een andere conversie gebruikt je AI-credits. Probeer het opnieuw als die klaar is.",
-  "partial": "Je AI-credits raakten halverwege op, dus dit deck dekt maar een deel van je bestand. Een eenmalige aanvulling is genoeg voor meerdere decks.",
-  "tooFewForUpload": "Dat is te weinig voor een upload met Claude."
+  "partial": "Je had te weinig AI-credits over om af te maken, dus dit deck dekt maar een deel van je bestand. Een eenmalige aanvulling is genoeg voor meerdere decks.",
+  "tooFewForUpload": "Dat is te weinig voor een upload met Claude.",
+  "partialSlow": "Het omzetten van dit bestand duurde te lang, dus dit deck dekt er maar een deel van. Upload de rest als apart bestand."
 }

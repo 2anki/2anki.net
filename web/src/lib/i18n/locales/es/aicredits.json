@@ -23,6 +23,7 @@
   "confirmation": "250 créditos añadidos. Válidos hasta el {{date}}.",
   "busy": "Otra conversión está usando tus créditos de IA. Este mazo se hizo sin Claude. Vuelve a intentarlo cuando termine la otra.",
   "busyRestart": "Otra conversión está usando tus créditos de IA. Vuelve a intentarlo cuando termine.",
-  "partial": "Te quedaste sin créditos de IA a mitad de camino, así que este mazo cubre solo una parte de tu archivo. Una recarga única alcanza para varios mazos más.",
-  "tooFewForUpload": "Son muy pocos para una subida con Claude."
+  "partial": "Te quedaban muy pocos créditos de IA para terminar, así que este mazo cubre solo una parte de tu archivo. Una recarga única alcanza para varios mazos más.",
+  "tooFewForUpload": "Son muy pocos para una subida con Claude.",
+  "partialSlow": "Convertir este archivo tardó demasiado, así que este mazo cubre solo una parte. Sube el resto como un archivo aparte."
 }

@@ -603,12 +603,12 @@ describe('UploadPage AI toggle', () => {
     expect(scheduleSyncMock).toHaveBeenCalled();
   });
 
-  it('shows an upgrade link and no toggle for a signed-in non-paying user', () => {
+  it('shows an upgrade link and no toggle for a signed-in non-paying user', async () => {
     fakeUser = { id: 42 };
     fakeLocals = { patreon: false, subscriber: false };
     globalThis.localStorage.setItem('claude-ai-flashcards', 'true');
     renderPage();
-    const upgrade = screen.getByRole('link', {
+    const upgrade = await screen.findByRole('link', {
       name: /upgrade to write cards with claude/i,
     });
     expect(upgrade).toHaveAttribute('href', '/pricing');
@@ -821,7 +821,7 @@ describe('UploadPage Claude cards on by default for PDFs and PowerPoint', () => 
     fakeGift = null;
   });
 
-  it('keeps the upgrade badge for a free account whose gift is spent or closed', () => {
+  it('keeps the upgrade badge for a free account whose gift is spent or closed', async () => {
     fakeLocals = { patreon: false, subscriber: false };
     fakeGift = {
       state: 'claimed',
@@ -832,17 +832,21 @@ describe('UploadPage Claude cards on by default for PDFs and PowerPoint', () => 
     renderPage();
 
     expect(
-      screen.getByRole('link', { name: /upgrade to write cards with claude/i })
+      await screen.findByRole('link', {
+        name: /upgrade to write cards with claude/i,
+      })
     ).toBeInTheDocument();
     fakeGift = null;
   });
 
-  it('keeps the upgrade badge for a free account', () => {
+  it('keeps the upgrade badge for a free account', async () => {
     fakeLocals = { patreon: false, subscriber: false };
     renderPage();
 
     expect(
-      screen.getByRole('link', { name: /upgrade to write cards with claude/i })
+      await screen.findByRole('link', {
+        name: /upgrade to write cards with claude/i,
+      })
     ).toBeInTheDocument();
     expect(
       screen.queryByText('AI is on for PDF and PowerPoint')
@@ -886,12 +890,14 @@ describe('UploadPage AI badge settings link', () => {
     expect(settings).toHaveAttribute('href', '/card-options?returnTo=/upload');
   });
 
-  it('shows both the upgrade link and a Manage in Settings link in the free state', () => {
+  it('shows both the upgrade link and a Manage in Settings link in the free state', async () => {
     fakeUser = { id: 42 };
     fakeLocals = { patreon: false, subscriber: false };
     renderPage();
     expect(
-      screen.getByRole('link', { name: /upgrade to write cards with claude/i })
+      await screen.findByRole('link', {
+        name: /upgrade to write cards with claude/i,
+      })
     ).toHaveAttribute('href', '/pricing');
     expect(
       screen.getByRole('link', { name: /manage in settings/i })
@@ -1261,7 +1267,9 @@ describe('UploadPage AI off badge for a paying account', () => {
 
     await waitFor(() => expect(creditsRequests(fetchMock)).toHaveLength(1));
     expect(
-      screen.getByRole('link', { name: /upgrade to write cards with claude/i })
+      await screen.findByRole('link', {
+        name: /upgrade to write cards with claude/i,
+      })
     ).toBeInTheDocument();
     expect(
       screen.queryByText('Claude cards are included in your plan.')
@@ -1601,6 +1609,43 @@ describe('UploadPage for an account with no plan whose bought credits pay for up
         name: /upgrade to write cards with claude/i,
       })
     ).toBeNull();
+  });
+
+  it('shows no upgrade prompt while the credits are still loading', async () => {
+    let answer!: (response: Response) => void;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((url: string) =>
+        url === '/api/ai/credits'
+          ? new Promise<Response>((resolve) => (answer = resolve))
+          : Promise.resolve(new Response(null, { status: 204 }))
+      )
+    );
+    renderPage();
+
+    expect(
+      screen.queryByRole('link', {
+        name: /upgrade to write cards with claude/i,
+      })
+    ).toBeNull();
+    answer(
+      new Response(
+        JSON.stringify({
+          credits: 250,
+          used: 0,
+          allowance: 0,
+          usable: false,
+          boughtCreditsPayUploads: true,
+          boughtCredits: 'ready',
+          windowEnd: '2027-02-18T00:00:00.000Z',
+          resets: 'pass',
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } }
+      )
+    );
+    expect(
+      await screen.findByText('Your AI credits pay for Claude cards.')
+    ).toBeInTheDocument();
   });
 
   it('keeps the upgrade badge once the server says no bought credits are left', async () => {

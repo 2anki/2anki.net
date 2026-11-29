@@ -7,6 +7,15 @@ export const AI_CREDITS_EXHAUSTED_WARNING_CODE = 'ai-credits-exhausted';
 // the cards Claude made, so it was not "built without AI".
 export const AI_CREDITS_PARTIAL_WARNING_CODE = 'ai-credits-partial';
 
+// Credits paid for part of a file, but the rest waited for a hold longer than
+// the ceiling allows: credits remain, so the notice says the file took too
+// long rather than that they ran out.
+export const AI_CREDITS_PARTIAL_SLOW_WARNING_CODE = 'ai-credits-partial-slow';
+
+export const AI_CREDITS_PARTIAL_SLOW_WARNING_TEXT =
+  'Converting this file took too long, so this deck covers only part of it. ' +
+  'Upload the rest as its own file.';
+
 // A gift-only upload that started while another conversion of the same
 // account was drawing on the free AI credits gift: the gift still has
 // credits, so the out-of-credits wording would be wrong.
@@ -39,9 +48,11 @@ const AI_CREDITS_EXHAUSTED_WARNING_SIGNED_OUT_PASS =
   "You're out of AI credits, so this deck was built without AI. Sign in to " +
   'add a one-time top-up for several more decks.';
 
+// Up to one hold's worth of credits may remain, so the lead says too few
+// were left to finish, not that none were.
 const AI_CREDITS_PARTIAL_WARNING_LEAD =
-  'You ran out of AI credits partway, so this deck covers only part of your ' +
-  'file.';
+  'You had too few AI credits left to finish, so this deck covers only part ' +
+  'of your file.';
 
 export function aiCreditsPartialWarningText(
   audience: AiCreditsWarningAudience | null
@@ -79,7 +90,20 @@ export function includesAiCreditsWarning(
   }
   return (
     warnings.includes(AI_CREDITS_EXHAUSTED_WARNING_CODE) ||
-    warnings.includes(AI_CREDITS_PARTIAL_WARNING_CODE)
+    warnings.includes(AI_CREDITS_PARTIAL_WARNING_CODE) ||
+    warnings.includes(AI_CREDITS_PARTIAL_SLOW_WARNING_CODE)
+  );
+}
+
+// A deck that holds part of what Claude would have made, as opposed to one
+// built without AI.
+export function includesPartialCreditsWarning(
+  warnings: string[] | undefined
+): boolean {
+  return (
+    warnings != null &&
+    (warnings.includes(AI_CREDITS_PARTIAL_WARNING_CODE) ||
+      warnings.includes(AI_CREDITS_PARTIAL_SLOW_WARNING_CODE))
   );
 }
 

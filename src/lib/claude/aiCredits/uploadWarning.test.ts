@@ -12,7 +12,7 @@ describe('the notice for credits that ran out partway', () => {
   it('says the deck covers only part of the file, never that it was built without AI', () => {
     const text = aiCreditsPartialWarningText('pass');
     expect(text).toBe(
-      'You ran out of AI credits partway, so this deck covers only part of your file. A one-time top-up adds enough for several more decks.'
+      'You had too few AI credits left to finish, so this deck covers only part of your file. A one-time top-up adds enough for several more decks.'
     );
     expect(text).not.toContain('without AI');
   });

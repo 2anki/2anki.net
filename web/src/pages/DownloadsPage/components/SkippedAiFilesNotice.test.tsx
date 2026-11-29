@@ -43,11 +43,9 @@ describe('SkippedAiFilesNotice', () => {
     );
 
     expect(
-      screen.getByText(
-        /Your AI credits ran out partway, so this deck covers only part of this file:/
-      ).textContent
+      screen.getByText(/You had too few AI credits left to finish/).textContent
     ).toBe(
-      'Your AI credits ran out partway, so this deck covers only part of this file: notes.pdf'
+      'You had too few AI credits left to finish, so this deck covers only part of this file: notes.pdf'
     );
     expect(
       screen.getByText(
@@ -55,6 +53,21 @@ describe('SkippedAiFilesNotice', () => {
       )
     ).toBeInTheDocument();
     expect(screen.getAllByRole('listitem')).toHaveLength(1);
+  });
+
+  it('says a file that waited past the ceiling took too long, not that credits ran out', () => {
+    render(
+      <SkippedAiFilesNotice
+        files={[{ name: 'long.pdf', reason: 'took_too_long' }]}
+      />
+    );
+
+    expect(
+      screen.getByText(/Converting took too long to finish/).textContent
+    ).toBe(
+      'Converting took too long to finish, so this deck covers only part of this file: long.pdf'
+    );
+    expect(screen.queryByText(/credits/)).toBeNull();
   });
 
   it('leaves out a file whose reason it does not know', () => {

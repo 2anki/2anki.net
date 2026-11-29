@@ -882,6 +882,11 @@ describe('displayedUploadWarning', () => {
       'ai-credits-partial',
       'aicredits:partial',
     ],
+    [
+      'the took-too-long note',
+      'ai-credits-partial-slow',
+      'aicredits:partialSlow',
+    ],
   ])('translates %s by its code', (_label, code, key) => {
     expect(displayedUploadWarning(t, 'English note', code)).toBe(
       `${key}|English note`

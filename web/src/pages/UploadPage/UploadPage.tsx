@@ -27,7 +27,7 @@ import { formatGiftDay } from '../../components/AiGift/formatGiftDate';
 import { useAppLanguage } from '../../lib/i18n/useAppLanguage';
 import { hasSessionHint } from '../../lib/sessionHint';
 import {
-  useAiCredits,
+  useAiCreditsRead,
   AI_CREDITS_QUERY_KEY,
 } from '../../lib/hooks/useAiCredits';
 import { formatCreditPackExpiry } from '../../lib/credits/formatCreditPackExpiry';
@@ -210,14 +210,18 @@ export function UploadPage({ setErrorMessage }: Readonly<Props>) {
   // server says whether bought credits pay for the next upload's Claude cards.
   const readsBoughtCredits =
     isSignedIn && !isPaying && giftCredits == null && !userLocalsLoading;
-  const aiCredits = useAiCredits(
+  const { credits: aiCredits, settled: creditsSettled } = useAiCreditsRead(
     readsBoughtCredits || PLAN_CREDIT_STATES.includes(badgeStateWith(null))
   );
   const bought = readsBoughtCredits ? (aiCredits?.boughtCredits ?? null) : null;
   const boughtCreditsPay = boughtCreditsPayFor(bought);
   const isAiOn = isAiOnWith(boughtCreditsPay);
   const aiBadgeState = badgeStateWith(bought);
-  const holdSignedInBadge = userLocalsLoading && sessionHint;
+  // Until the credits read settles, an account with no plan may hold bought
+  // credits, so the badge keeps its place hidden instead of showing Upgrade.
+  const holdSignedInBadge =
+    (userLocalsLoading && sessionHint) ||
+    (readsBoughtCredits && !creditsSettled);
   // Japanese ends a sentence with 。 and runs straight into the next; the
   // other locales end it with a period and put a space between them.
   const japanese = i18n.resolvedLanguage === 'ja';
@@ -572,7 +576,7 @@ export function UploadPage({ setErrorMessage }: Readonly<Props>) {
                   {tCredits('left', { count: aiCredits.credits })}
                   {sentenceGap}
                   {tCredits('tooFewForUpload')}
-                </span>
+                </span>{' '}
                 <BuyCreditsButton
                   source="credits_badge"
                   variant="link"

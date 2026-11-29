@@ -23,6 +23,7 @@
   "confirmation": "250 crédits ajoutés. Valables jusqu'au {{date}}.",
   "busy": "Une autre conversion utilise tes crédits IA. Ce paquet a été créé sans Claude. Réessaie quand l’autre sera terminée.",
   "busyRestart": "Une autre conversion utilise tes crédits IA. Réessaie quand elle sera terminée.",
-  "partial": "Tes crédits IA se sont épuisés en cours de route, donc ce paquet ne couvre qu’une partie de ton fichier. Une recharge unique suffit pour plusieurs autres paquets.",
-  "tooFewForUpload": "C’est trop peu pour un import avec Claude."
+  "partial": "Il te restait trop peu de crédits IA pour terminer, donc ce paquet ne couvre qu’une partie de ton fichier. Une recharge unique suffit pour plusieurs autres paquets.",
+  "tooFewForUpload": "C’est trop peu pour un import avec Claude.",
+  "partialSlow": "La conversion de ce fichier a pris trop de temps, donc ce paquet n’en couvre qu’une partie. Importe le reste dans un fichier à part."
 }

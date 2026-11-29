@@ -27,7 +27,7 @@ export function recordClaudeUsage(options: RecordClaudeUsageOptions): void {
     anonymousPassId,
     requestId,
     durationMs,
-    billable = true,
+    billable: billableByCaller = true,
   } = options;
   if (usage == null) return;
   const input = usage.input_tokens ?? 0;
@@ -38,6 +38,10 @@ export function recordClaudeUsage(options: RecordClaudeUsageOptions): void {
   const giftId = currentGiftId();
   if (giftId != null) noteGiftCharge();
   const boughtCredits = paidWithBoughtCredits();
+  // Bought credits are charged for a call the model refused, as the gift is:
+  // the call cost real input tokens, and an uncharged refusal could be
+  // repeated without the balance ever falling.
+  const billable = billableByCaller || boughtCredits;
   const request = requestId ? ` request=${requestId}` : '';
   const biller =
     userId ?? (anonymousPassId != null ? `pass:${anonymousPassId}` : 'anon');
