@@ -285,6 +285,27 @@ describe('HomePage and the free AI credits card', () => {
   });
 });
 
+describe('the home page drop zone', () => {
+  it('names the formats in one sentence and ends with the deletion line', () => {
+    const { container } = renderHome();
+    const panel = container.querySelector<HTMLElement>('#upload-panel-local');
+    if (panel == null) throw new Error('drop zone not rendered');
+
+    expect(
+      within(panel).getByText(
+        'Notion export (.zip or the unzipped folder), PDF, Word, PowerPoint, Excel, CSV, Markdown, HTML, EPUB, OPML, or a text file'
+      )
+    ).toBeInTheDocument();
+    expect(within(panel).queryByText('.opml')).not.toBeInTheDocument();
+    expect(
+      within(panel).queryByText(/Name your columns front and back/)
+    ).not.toBeInTheDocument();
+    expect(
+      within(panel).getByText('Files are deleted after 2 hours.')
+    ).toBeInTheDocument();
+  });
+});
+
 describe('the hero copy above the upload card', () => {
   const LOCALES = ['en', 'de', 'es', 'fr', 'it', 'ja', 'nl', 'pl', 'pt', 'ru'];
 

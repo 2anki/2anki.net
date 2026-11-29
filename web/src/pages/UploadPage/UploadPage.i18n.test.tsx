@@ -61,7 +61,7 @@ describe('UploadPage in German', () => {
     expect(
       screen.getByRole('heading', {
         level: 1,
-        name: 'Konvertiere deine Notizen',
+        name: 'Mach aus deinen Notizen Anki-Karteikarten',
       })
     ).toBeInTheDocument();
   });

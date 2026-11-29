@@ -164,8 +164,7 @@
       "dropIdle": "Zieh deine Dateien hierher",
       "or": "oder",
       "chooseFiles": "Dateien auswählen",
-      "csvHint": "Benenne deine Spalten front und back (oder question und answer), damit 2anki sie richtig zuordnet — sonst wird die erste Spalte als Vorderseite und die zweite als Rückseite verwendet.",
-      "folderHint": "Ordner funktionieren auch — wenn dein Browser einen Notion-Export entpackt hat, zieh einfach den ganzen Ordner hierher.",
+      "formats": "Notion-Export (.zip oder der entpackte Ordner), PDF, Word, PowerPoint, Excel, CSV, Markdown, HTML, EPUB, OPML oder eine Textdatei",
       "anonCapHint": "Ohne Anmeldung bekommst du bis zu {{cap}} Karten pro Konvertierung. Ein kostenloses Konto schaltet {{monthly}} Karten pro Monat frei."
     },
     "form": {
@@ -351,8 +350,8 @@
       "readingOtherFiles_other": "{{n}} Dateien in einem Format, das wir nicht lesen können"
     },
     "page": {
-      "title": "Konvertiere deine Notizen",
-      "subtitle": "Wirf eine Datei rein und erhalte einen Stapel, den du nicht nachbessern musst: sauberes Cloze, atomare Karten, die richtigen Notiztypen. Auch Notion, PDF, Markdown, HTML, Word und CSV.",
+      "title": "Mach aus deinen Notizen Anki-Karteikarten",
+      "subtitle": "2anki macht die Karten aus der Struktur, die du schon geschrieben hast: Toggles, Überschriften, Listen und Tabellenspalten. Du bekommst einen Stapel, der sich in Anki öffnen lässt.",
       "reattachPrefix": "Erneut anhängen",
       "reattachSuffix": "zum Konvertieren",
       "aiOn": "KI ist an",

@@ -1,4 +1,4 @@
-import { type SyntheticEvent, useEffect, useRef, useState } from 'react';
+import { type SyntheticEvent, useEffect, useId, useRef, useState } from 'react';
 import { appendSavedCardSettings } from '../../../../lib/upload/savedCardSettings';
 import { purchaseConflictMessage } from '../../../../lib/checkout/purchaseConflictMessage';
 import { flushSync } from 'react-dom';
@@ -22,7 +22,6 @@ import {
 import type { UploadErrorBody } from '../../../../types/UploadErrorBody';
 import type UserUpload from '../../../../lib/interfaces/UserUpload';
 import getAcceptedContentTypes, {
-  ACCEPTED_FORMATS,
   ACCEPTED_EXTENSIONS,
 } from '../../helpers/getAcceptedContentTypes';
 import { extractErrorMessage } from '../../helpers/extractErrorMessage';
@@ -755,6 +754,13 @@ function UploadForm({
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
   const location = useLocation();
+  const dropzoneIdPrefix = useId();
+  const dropzoneIds = {
+    prompt: `${dropzoneIdPrefix}-prompt`,
+    or: `${dropzoneIdPrefix}-or`,
+    choose: `${dropzoneIdPrefix}-choose`,
+    formats: `${dropzoneIdPrefix}-formats`,
+  };
   const fileInputRef = useRef<HTMLInputElement>(null);
   const convertRef = useRef<HTMLButtonElement>(null);
   const downloadRef = useRef<HTMLAnchorElement>(null);
@@ -4226,32 +4232,24 @@ function UploadForm({
   const renderIdleState = () => (
     <div className={formStyles.stateContent}>
       <UploadCloudIcon className={formStyles.icon} />
-      <span className={formStyles.dropText}>
+      <span id={dropzoneIds.prompt} className={formStyles.dropText}>
         {dropHover
           ? t('upload.dropzone.dropActive')
           : t('upload.dropzone.dropIdle')}
       </span>
       {!dropHover && (
         <>
-          <span className={formStyles.dropHint}>{t('upload.dropzone.or')}</span>
-          <span className={formStyles.chooseButton}>
+          <span id={dropzoneIds.or} className={formStyles.dropHint}>
+            {t('upload.dropzone.or')}
+          </span>
+          <span id={dropzoneIds.choose} className={formStyles.chooseButton}>
             {t('upload.dropzone.chooseFiles')}
           </span>
-          <div className={formStyles.formatList}>
-            {ACCEPTED_FORMATS.map((fmt) => (
-              <span key={fmt} className={formStyles.formatPill}>
-                {fmt}
-              </span>
-            ))}
-          </div>
-          <span className={formStyles.shapeHint}>
-            {t('upload.dropzone.csvHint')}
-          </span>
-          <span className={formStyles.shapeHint}>
-            {t('upload.dropzone.folderHint')}
+          <span id={dropzoneIds.formats} className={formStyles.formatsLine}>
+            {t('upload.dropzone.formats')}
           </span>
           {showAnonCapHint && (
-            <span className={formStyles.shapeHint}>
+            <span className={formStyles.finePrint}>
               {t('upload.dropzone.anonCapHint', {
                 cap: ANONYMOUS_CARD_CAP,
                 monthly: FREE_MONTHLY_CARDS,
@@ -4276,6 +4274,9 @@ function UploadForm({
               </button>
             </div>
           )}
+          <span className={formStyles.finePrint}>
+            {t('upload.page.filesDeleted')}
+          </span>
         </>
       )}
     </div>
@@ -5004,6 +5005,12 @@ function UploadForm({
             type="file"
             name="pakker"
             accept={getAcceptedContentTypes()}
+            aria-labelledby={
+              showChips
+                ? `${dropzoneIds.prompt} ${dropzoneIds.or} ${dropzoneIds.choose}`
+                : undefined
+            }
+            aria-describedby={showChips ? dropzoneIds.formats : undefined}
             required
             multiple
             disabled={isUploadLocked || gateVisible}
@@ -5141,13 +5148,9 @@ function UploadForm({
                   ? t('upload.form.openingDropbox')
                   : t('upload.form.chooseFromDropbox')}
               </button>
-              <div className={formStyles.formatList}>
-                {ACCEPTED_FORMATS.map((fmt) => (
-                  <span key={fmt} className={formStyles.formatPill}>
-                    {fmt}
-                  </span>
-                ))}
-              </div>
+              <span className={formStyles.formatsLine}>
+                {t('upload.dropzone.formats')}
+              </span>
             </div>
           </div>
         )}
@@ -5190,13 +5193,9 @@ function UploadForm({
                   ? t('upload.form.openingDrive')
                   : t('upload.form.chooseFromDrive')}
               </button>
-              <div className={formStyles.formatList}>
-                {ACCEPTED_FORMATS.map((fmt) => (
-                  <span key={fmt} className={formStyles.formatPill}>
-                    {fmt}
-                  </span>
-                ))}
-              </div>
+              <span className={formStyles.formatsLine}>
+                {t('upload.dropzone.formats')}
+              </span>
             </div>
           </div>
         )}

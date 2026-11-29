@@ -163,12 +163,11 @@
       "dropIdle": "ここにファイルをドロップ",
       "or": "または",
       "chooseFiles": "ファイルを選択",
-      "csvHint": "列に front と back（または question と answer）という名前を付けると、2anki が正しく対応付けます — 名前がない場合は、1 列目を表、2 列目を裏として扱います。",
-      "folderHint": "フォルダのままでも大丈夫です — ブラウザがNotionのエクスポートを解凍した場合は、フォルダごとドロップしてください。",
+      "formats": "Notion のエクスポート（.zip または解凍したフォルダ）、PDF、Word、PowerPoint、Excel、CSV、Markdown、HTML、EPUB、OPML、テキストファイル",
       "anonCapHint": "ログインなしでは1回の変換で最大{{cap}}枚のカードを作成できます。無料アカウントなら月に{{monthly}}枚まで作成できます。"
     },
     "form": {
-      "makingDeck": "デッキを作成しています...",
+      "makingDeck": "デッキを作成しています",
       "pdfChoiceTitleLocked": "このPDFには読み取れるテキストがありません",
       "pdfChoiceTitleNoText": "このPDFでは質問と答えを区別できません",
       "pdfChoiceTitleOverSplit": "このPDFでは小さなカードが多くなりすぎます",
@@ -328,8 +327,8 @@
       "readingOtherFiles_other": "{{n}} 個の読み取れない形式のファイル"
     },
     "page": {
-      "title": "ノートを変換",
-      "subtitle": "ファイルをドロップすれば、直す必要のないデッキが手に入ります：正しいクローズ、要点をしぼったカード、適切なノートタイプ。Notion、PDF、Markdown、HTML、Word、CSV にも対応。",
+      "title": "ノートを Anki のフラッシュカードに",
+      "subtitle": "2anki は、あなたがすでに書いた構造からカードを作ります：トグル、見出し、リスト、表の列。Anki で開けるデッキが手に入ります。",
       "reattachPrefix": "もう一度添付",
       "reattachSuffix": "を変換",
       "aiOn": "AI はオン",

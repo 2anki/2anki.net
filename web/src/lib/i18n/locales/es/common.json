@@ -164,12 +164,11 @@
       "dropIdle": "Suelta tus archivos aquí",
       "or": "o",
       "chooseFiles": "Elegir archivos",
-      "csvHint": "Nombra tus columnas anverso y reverso (o pregunta y respuesta) para que 2anki las asigne bien — de lo contrario, usa la primera columna como anverso y la segunda como reverso.",
-      "folderHint": "Las carpetas también funcionan — si tu navegador descomprimió una exportación de Notion, suelta la carpeta completa.",
+      "formats": "Exportación de Notion (.zip o la carpeta descomprimida), PDF, Word, PowerPoint, Excel, CSV, Markdown, HTML, EPUB, OPML o un archivo de texto",
       "anonCapHint": "Sin cuenta, obtienes hasta {{cap}} tarjetas por conversión. Una cuenta gratuita te da {{monthly}} tarjetas al mes."
     },
     "form": {
-      "makingDeck": "Creando tu mazo...",
+      "makingDeck": "Creando tu mazo",
       "pdfChoiceTitleLocked": "Este PDF no tiene texto que podamos leer",
       "pdfChoiceTitleNoText": "No podemos distinguir las preguntas de las respuestas en este PDF",
       "pdfChoiceTitleOverSplit": "Este PDF daría demasiadas tarjetas diminutas",
@@ -351,8 +350,8 @@
       "readingOtherFiles_other": "{{n}} archivos en un formato que no podemos leer"
     },
     "page": {
-      "title": "Convierte tus notas",
-      "subtitle": "Suelta un archivo y obtén un mazo que no tienes que arreglar: cloze bien hechos, tarjetas atómicas, los tipos de nota correctos. También Notion, PDF, Markdown, HTML, Word y CSV.",
+      "title": "Convierte tus notas en tarjetas de Anki",
+      "subtitle": "2anki crea las tarjetas a partir de la estructura que ya escribiste: desplegables, encabezados, listas y columnas de tablas. Recibes un mazo que se abre en Anki.",
       "reattachPrefix": "Vuelve a adjuntar",
       "reattachSuffix": "para convertir",
       "aiOn": "La IA está activada",

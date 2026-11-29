@@ -164,12 +164,11 @@
       "dropIdle": "Trascina qui i tuoi file",
       "or": "oppure",
       "chooseFiles": "Scegli i file",
-      "csvHint": "Chiama le colonne fronte e retro (o domanda e risposta) così 2anki le mappa nel modo giusto — altrimenti usa la prima colonna come fronte e la seconda come retro.",
-      "folderHint": "Anche le cartelle funzionano — se il browser ha decompresso un export di Notion, trascina l'intera cartella.",
+      "formats": "Esportazione da Notion (.zip o la cartella decompressa), PDF, Word, PowerPoint, Excel, CSV, Markdown, HTML, EPUB, OPML o un file di testo",
       "anonCapHint": "Senza account ottieni fino a {{cap}} carte per conversione. Un account gratuito sblocca {{monthly}} carte al mese."
     },
     "form": {
-      "makingDeck": "Sto creando il tuo mazzo...",
+      "makingDeck": "Sto creando il tuo mazzo",
       "pdfChoiceTitleLocked": "Questo PDF non ha testo che possiamo leggere",
       "pdfChoiceTitleNoText": "Non riusciamo a distinguere le domande dalle risposte in questo PDF",
       "pdfChoiceTitleOverSplit": "Questo PDF creerebbe troppe schede minuscole",
@@ -351,8 +350,8 @@
       "readingOtherFiles_other": "{{n}} file in un formato che non possiamo leggere"
     },
     "page": {
-      "title": "Converti i tuoi appunti",
-      "subtitle": "Trascina un file e ottieni un mazzo che non devi sistemare: cloze fatte bene, carte atomiche, i tipi di nota giusti. Anche Notion, PDF, Markdown, HTML, Word e CSV.",
+      "title": "Trasforma i tuoi appunti in flashcard Anki",
+      "subtitle": "2anki crea le carte dalla struttura che hai già scritto: blocchi a scomparsa, titoli, elenchi e colonne delle tabelle. Ottieni un mazzo che si apre in Anki.",
       "reattachPrefix": "Riallega",
       "reattachSuffix": "per convertire",
       "aiOn": "L'IA è attiva",

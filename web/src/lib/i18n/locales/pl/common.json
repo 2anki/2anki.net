@@ -166,12 +166,11 @@
       "dropIdle": "Upuść pliki tutaj",
       "or": "lub",
       "chooseFiles": "Wybierz pliki",
-      "csvHint": "Nazwij kolumny front i back (albo question i answer), żeby 2anki poprawnie je zmapowało — inaczej użyje pierwszej kolumny jako przodu, a drugiej jako tyłu.",
-      "folderHint": "Foldery też działają — jeśli przeglądarka rozpakowała eksport z Notion, upuść cały folder.",
+      "formats": "Eksport z Notion (.zip lub rozpakowany folder), PDF, Word, PowerPoint, Excel, CSV, Markdown, HTML, EPUB, OPML lub plik tekstowy",
       "anonCapHint": "Bez konta otrzymujesz do {{cap}} fiszek na konwersję. Darmowe konto daje {{monthly}} fiszek miesięcznie."
     },
     "form": {
-      "makingDeck": "Tworzenie Twojej talii…",
+      "makingDeck": "Tworzenie Twojej talii",
       "pdfChoiceTitleLocked": "W tym pliku PDF nie ma tekstu, który możemy odczytać",
       "pdfChoiceTitleNoText": "W tym pliku PDF nie potrafimy odróżnić pytań od odpowiedzi",
       "pdfChoiceTitleOverSplit": "Z tego pliku PDF powstałoby za dużo drobnych fiszek",
@@ -397,8 +396,8 @@
       "readingOtherFiles_other": "{{n}} pliku w formacie, którego nie możemy odczytać"
     },
     "page": {
-      "title": "Przekształć swoje notatki",
-      "subtitle": "Upuść plik i odbierz talię, której nie musisz poprawiać: poprawne cloze, atomowe karty, właściwe typy notatek. Także Notion, PDF, Markdown, HTML, Word i CSV.",
+      "title": "Zamień swoje notatki w fiszki Anki",
+      "subtitle": "2anki tworzy karty ze struktury, która już jest w twoich notatkach: listy rozwijane, nagłówki, listy i kolumny tabel. Dostajesz talię, którą otworzysz w Anki.",
       "reattachPrefix": "Dołącz ponownie",
       "reattachSuffix": "aby przekonwertować",
       "aiOn": "AI jest włączone",
