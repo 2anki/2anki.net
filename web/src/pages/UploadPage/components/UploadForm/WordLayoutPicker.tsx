@@ -136,6 +136,9 @@ export default function WordLayoutPicker({
     );
   }
 
+  const sampleSide = (text: string) =>
+    text.trim() === '' ? t('imageStandIn') : text;
+
   const make = () => {
     if (chosen == null || busy) return;
     const remembered = remember && chosen !== 'claude';
@@ -212,10 +215,10 @@ export default function WordLayoutPicker({
               offer.layout,
               <>
                 <span className={styles.sampleFront}>
-                  {offer.sample.front || t('imageStandIn')}
+                  {sampleSide(offer.sample.front)}
                 </span>
                 <span aria-hidden="true"> → </span>
-                <span>{offer.sample.back || t('imageStandIn')}</span>
+                <span>{sampleSide(offer.sample.back)}</span>
               </>,
               true
             )
@@ -242,7 +245,8 @@ export default function WordLayoutPicker({
       <button
         type="button"
         className={`${formStyles.rescueButton} ${styles.primary}`}
-        disabled={busy || chosen == null}
+        disabled={busy}
+        aria-disabled={chosen == null ? true : undefined}
         aria-busy={busy}
         aria-describedby={chosen == null ? `${name}-choose-first` : undefined}
         onClick={make}

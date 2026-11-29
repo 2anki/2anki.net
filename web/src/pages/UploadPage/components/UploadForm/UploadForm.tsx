@@ -3411,22 +3411,24 @@ function UploadForm({
           </p>
         )
       )}
-      {wordLayoutMade != null && blankBackCount === 0 && (
+      {wordLayoutMade != null && !downloadRecovered && blankBackCount === 0 && (
         <p className={formStyles.successSecondary}>
           {t('wordLayout:madeUsing', {
             layout: t(wordLayoutLabelKey(wordLayoutMade.layout)),
           })}
         </p>
       )}
-      {wordLayoutMade?.remembered === true && blankBackCount === 0 && (
-        <p className={formStyles.successSecondary}>
-          {t('wordLayout:savedForWord')}{' '}
-          <Link to="/card-options?returnTo=/upload#word-layout">
-            {t('wordLayout:savedForWordLink')}
-          </Link>
-          .
-        </p>
-      )}
+      {wordLayoutMade?.remembered === true &&
+        !downloadRecovered &&
+        blankBackCount === 0 && (
+          <p className={formStyles.successSecondary}>
+            {t('wordLayout:savedForWord')}{' '}
+            <Link to="/card-options?returnTo=/upload#word-layout">
+              {t('wordLayout:savedForWordLink')}
+            </Link>
+            .
+          </p>
+        )}
       {isAuthenticated && cardsHeldBack > 0 && cardCount != null && (
         <MonthlyLimitPartialOffer
           delivered={cardCount}
@@ -4790,6 +4792,7 @@ function UploadForm({
   useEffect(() => {
     if (
       zoneState !== 'success' ||
+      downloadRecovered ||
       blankBackCount > 0 ||
       wordLayoutMade?.remembered !== true ||
       rememberedWordLayout.current === wordLayoutMade
@@ -4798,7 +4801,7 @@ function UploadForm({
     }
     rememberedWordLayout.current = wordLayoutMade;
     void saveWordLayoutPreference(wordLayoutMade.layout);
-  }, [zoneState, blankBackCount, wordLayoutMade]);
+  }, [zoneState, downloadRecovered, blankBackCount, wordLayoutMade]);
 
   const handleWordLayoutMake = (pick: WordLayoutPick, remember: boolean) => {
     if (pick === 'claude') {

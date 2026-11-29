@@ -111,6 +111,13 @@
   gap: 1rem;
 }
 
+.primary[aria-disabled='true'],
+.primary[aria-disabled='true']:hover {
+  background: var(--color-primary);
+  opacity: 0.6;
+  cursor: default;
+}
+
 @media (max-width: 600px) {
   .primary {
     width: 100%;

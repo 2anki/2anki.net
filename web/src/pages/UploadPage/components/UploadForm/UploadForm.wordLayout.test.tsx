@@ -53,6 +53,7 @@ vi.mock('./dropWaitPlan', () => ({ dropWaitDelays: vi.fn(() => []) }));
 
 import { useUserLocals } from '../../../../lib/hooks/useUserLocals';
 import { track } from '../../../../lib/analytics/track';
+import { get2ankiApi } from '../../../../lib/backend/get2ankiApi';
 import { resetPendingUploadStoreForTests } from '../../../../lib/upload/pendingUpload';
 import { resetLastDeckStoreForTests } from '../../../../lib/upload/lastDeck';
 
@@ -182,7 +183,9 @@ function stubServer(
     }
     if (url === '/api/upload/file') {
       const answer = pending.length > 1 ? pending.shift() : pending[0];
-      return Promise.resolve(answer);
+      return answer instanceof Error
+        ? Promise.reject(answer)
+        : Promise.resolve(answer);
     }
     return Promise.resolve(new Response(null, { status: 204 }));
   });
@@ -387,6 +390,43 @@ describe('UploadForm: how a Word file is written', () => {
       document.cookie = 'token=; expires=Thu, 01 Jan 1970 00:00:00 GMT';
     }
   );
+
+  it('does not remember the layout when the deck is only found again in My decks', async () => {
+    document.cookie = 'token=signed-in';
+    vi.mocked(get2ankiApi).mockReturnValue({
+      startPassCheckout: vi.fn().mockResolvedValue({ status: 'error' }),
+      getCheckoutPrices: vi.fn().mockResolvedValue(null),
+      getUploads: vi.fn().mockResolvedValue([
+        {
+          key: 'deck-key',
+          filename: 'notes.apkg',
+          created_at: new Date(Date.now() + 1000).toISOString(),
+        },
+      ]),
+    } as unknown as ReturnType<typeof get2ankiApi>);
+    const fetchMock = stubServer([
+      wordQuestion,
+      new TypeError('Failed to fetch'),
+    ]);
+    const { container } = renderForm();
+    await submitFiles(container, ['notes.docx']);
+    fireEvent.click(
+      await screen.findByRole('checkbox', {
+        name: 'Remember this for my Word files',
+      })
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Make my deck' }));
+    await nthUpload(fetchMock, 2);
+    await waitFor(() =>
+      expect(
+        container.querySelector('a[href="/api/download/u/deck-key"]')
+      ).not.toBeNull()
+    );
+    expect(callsTo(fetchMock, '/api/users/me/preferences')).toEqual([]);
+    expect(screen.queryByText(/Made using/)).toBeNull();
+    expect(screen.queryByText(/Saved for your Word files/)).toBeNull();
+    document.cookie = 'token=; expires=Thu, 01 Jan 1970 00:00:00 GMT';
+  });
 
   it('goes back to the drop zone for a different file', async () => {
     stubServer([wordQuestion]);

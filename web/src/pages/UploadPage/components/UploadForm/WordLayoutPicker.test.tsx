@@ -259,13 +259,17 @@ describe('WordLayoutPicker', () => {
     };
 
     it('chooses nothing and says why the button waits', () => {
-      renderPicker({ prompt: onlyNextLine });
+      const props = renderPicker({ prompt: onlyNextLine });
       expect(screen.getByRole('radio', { name: OPTION_1 })).not.toBeChecked();
       const button = screen.getByRole('button', { name: 'Make my deck' });
-      expect(button).toBeDisabled();
+      expect(button).toHaveAttribute('aria-disabled', 'true');
       expect(button).toHaveAccessibleDescription(
         'Choose how your document is written first.'
       );
+      button.focus();
+      expect(button).toHaveFocus();
+      fireEvent.click(button);
+      expect(props.onMake).not.toHaveBeenCalled();
       expect(trackMock).toHaveBeenCalledWith(
         'word_layout_choice_shown',
         expect.objectContaining({ preselected: null })
@@ -276,7 +280,7 @@ describe('WordLayoutPicker', () => {
       const props = renderPicker({ prompt: onlyNextLine });
       fireEvent.click(screen.getByRole('radio', { name: OPTION_1 }));
       const button = screen.getByRole('button', { name: 'Make my deck' });
-      expect(button).toBeEnabled();
+      expect(button).not.toHaveAttribute('aria-disabled');
       expect(
         screen.queryByText('Choose how your document is written first.')
       ).toBeNull();
@@ -292,6 +296,25 @@ describe('WordLayoutPicker', () => {
       renderPicker({ prompt: { ...twoLayouts, best: 'next-line' } });
       expect(screen.getByRole('radio', { name: OPTION_1 })).toBeChecked();
     });
+  });
+
+  it('shows Image for a side that is only whitespace around a picture', () => {
+    renderPicker({
+      prompt: {
+        ...twoLayouts,
+        layouts: [
+          {
+            ...twoLayouts.layouts[1],
+            sample: { front: ' \n ', back: 'The patella' },
+          },
+        ],
+        best: 'labels',
+      },
+    });
+    expect(
+      screen.getByRole('radio', { name: OPTION_2 }).closest('label')
+        ?.textContent
+    ).toBe(`${OPTION_2}Image → The patella`);
   });
 
   it('shows Image for a side of the sample that is only a picture', () => {
