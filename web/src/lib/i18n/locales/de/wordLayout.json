@@ -32,5 +32,7 @@
     "label": "Wie deine Word-Dokumente aufgebaut sind",
     "help": "2anki nutzt das nur, wenn es deine Fragen nicht von deinen Antworten unterscheiden kann. Dokumente mit Tabellen, Überschriften oder Aufzählungen werden weiter so konvertiert, wie sie sind.",
     "auto": "Automatisch erkennen"
-  }
+  },
+  "chooseFirst": "Wähle zuerst, wie dein Dokument aufgebaut ist.",
+  "imageStandIn": "Bild"
 }

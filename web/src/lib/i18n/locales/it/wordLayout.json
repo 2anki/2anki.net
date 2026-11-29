@@ -32,5 +32,7 @@
     "label": "Come sono scritti i tuoi documenti Word",
     "help": "2anki lo usa solo quando non riesce a distinguere le tue domande dalle tue risposte. I documenti con tabelle, titoli o elenchi puntati vengono ancora convertiti così come sono.",
     "auto": "Rileva automaticamente"
-  }
+  },
+  "chooseFirst": "Prima scegli com’è scritto il tuo documento.",
+  "imageStandIn": "Immagine"
 }

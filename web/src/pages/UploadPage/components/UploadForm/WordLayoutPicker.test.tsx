@@ -251,6 +251,68 @@ describe('WordLayoutPicker', () => {
     });
   });
 
+  describe('when only the layout that pairs any two paragraphs fits', () => {
+    const onlyNextLine: WordLayoutPrompt = {
+      ...twoLayouts,
+      layouts: [twoLayouts.layouts[0]],
+      best: 'next-line',
+    };
+
+    it('chooses nothing and says why the button waits', () => {
+      renderPicker({ prompt: onlyNextLine });
+      expect(screen.getByRole('radio', { name: OPTION_1 })).not.toBeChecked();
+      const button = screen.getByRole('button', { name: 'Make my deck' });
+      expect(button).toBeDisabled();
+      expect(button).toHaveAccessibleDescription(
+        'Choose how your document is written first.'
+      );
+      expect(trackMock).toHaveBeenCalledWith(
+        'word_layout_choice_shown',
+        expect.objectContaining({ preselected: null })
+      );
+    });
+
+    it('makes the deck once the person picks it', () => {
+      const props = renderPicker({ prompt: onlyNextLine });
+      fireEvent.click(screen.getByRole('radio', { name: OPTION_1 }));
+      const button = screen.getByRole('button', { name: 'Make my deck' });
+      expect(button).toBeEnabled();
+      expect(
+        screen.queryByText('Choose how your document is written first.')
+      ).toBeNull();
+      fireEvent.click(button);
+      expect(props.onMake).toHaveBeenCalledWith('next-line', false);
+      expect(trackMock).toHaveBeenCalledWith(
+        'word_layout_chosen',
+        expect.objectContaining({ layout: 'next-line', preselected: false })
+      );
+    });
+
+    it('still chooses it when it wins over another layout that fits', () => {
+      renderPicker({ prompt: { ...twoLayouts, best: 'next-line' } });
+      expect(screen.getByRole('radio', { name: OPTION_1 })).toBeChecked();
+    });
+  });
+
+  it('shows Image for a side of the sample that is only a picture', () => {
+    renderPicker({
+      prompt: {
+        ...twoLayouts,
+        layouts: [
+          {
+            ...twoLayouts.layouts[1],
+            sample: { front: 'Which bone is shown?', back: '' },
+          },
+        ],
+        best: 'labels',
+      },
+    });
+    expect(
+      screen.getByRole('radio', { name: OPTION_2 }).closest('label')
+        ?.textContent
+    ).toBe(`${OPTION_2}Which bone is shown? → Image`);
+  });
+
   describe('when no layout fits', () => {
     it('says so and offers a different file first', () => {
       const props = renderPicker({ prompt: noLayouts });

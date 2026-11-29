@@ -10,7 +10,9 @@ import CardOption from '../../../lib/parser/Settings/CardOption';
 import Workspace from '../../../lib/parser/WorkSpace';
 import { setupTests } from '../../../test/configure-jest';
 import {
+  INTRO_PARAGRAPH,
   QUESTION_ANSWER_PAIRS,
+  STRAY_PARAGRAPH,
   TERM_DEFINITION_PAIRS,
   wordLayouts,
   type WordLayout,
@@ -246,6 +248,77 @@ describe('PrepareDeck: Word layout picker', () => {
       });
       expect(result.blankBackCount).toBe(result.cardCount);
       expect(result.wordLayout).toBeUndefined();
+    });
+  });
+
+  describe('pairing in twos when one paragraph is left over', () => {
+    const twoPairs = () =>
+      QUESTION_ANSWER_PAIRS.slice(0, 2).map(([question, answer]) => [
+        toggle(question),
+        `<p>${answer}</p>`,
+      ]);
+
+    it('leaves an introduction on its own card when that lines the questions up', async () => {
+      const { faces } = await convert('introThenTwoQuestionPairs', {
+        'rescue-rule': 'next-line',
+      });
+      expect(faces).toEqual([[toggle(INTRO_PARAGRAPH), ''], ...twoPairs()]);
+    });
+
+    it('keeps a trailing stray paragraph on its own card', async () => {
+      const { faces } = await convert('twoQuestionPairsThenStray', {
+        'rescue-rule': 'next-line',
+      });
+      expect(faces).toEqual([...twoPairs(), [toggle(STRAY_PARAGRAPH), '']]);
+    });
+
+    it('pairs from the first paragraph when no front asks anything', async () => {
+      const { faces } = await convert('introThenTermPairs', {
+        'rescue-rule': 'next-line',
+      });
+      expect(faces).toEqual([
+        [toggle(INTRO_PARAGRAPH), `<p>${TERM_DEFINITION_PAIRS[0][0]}</p>`],
+        [
+          toggle(TERM_DEFINITION_PAIRS[0][1]),
+          `<p>${TERM_DEFINITION_PAIRS[1][0]}</p>`,
+        ],
+        [
+          toggle(TERM_DEFINITION_PAIRS[1][1]),
+          `<p>${TERM_DEFINITION_PAIRS[2][0]}</p>`,
+        ],
+        [toggle(TERM_DEFINITION_PAIRS[2][1]), ''],
+      ]);
+    });
+
+    it('offers the same alignment the forced conversion builds', async () => {
+      const choice = await askFor('introThenTwoQuestionPairs');
+      const offer = choice.offers.find((entry) => entry.layout === 'next-line');
+      const forced = await convert('introThenTwoQuestionPairs', {
+        'rescue-rule': 'next-line',
+      });
+      expect(offer?.cards).toBe(forced.cardCount);
+      expect(offer?.sample).toEqual({
+        front: QUESTION_ANSWER_PAIRS[0][0],
+        back: QUESTION_ANSWER_PAIRS[0][1],
+      });
+    });
+  });
+
+  describe('guards', () => {
+    it('never treats an unknown saved value as a layout', async () => {
+      const choice = await askFor('termLineBreakDefinition', {
+        'word-layout': 'heading',
+      });
+      expect(choice.savedLayout).toBeNull();
+    });
+
+    it('builds a picked layout without asking again, even with the question sent', async () => {
+      const result = await convert('termThenDefinitionParagraphs', {
+        'rescue-rule': 'labels',
+        'ask-word-layout': 'true',
+      });
+      expect(result.blankBackCount).toBe(result.cardCount);
+      expect(result.wordLayout).toEqual({ layout: 'labels', source: 'picked' });
     });
   });
 

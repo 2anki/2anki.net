@@ -6,6 +6,9 @@ import type express from 'express';
 import { zipSync } from 'fflate';
 
 const storedKeys = vi.hoisted(() => [] as string[]);
+const builtDecks = vi.hoisted(
+  () => [] as { cards: number; blankBacks: number }[]
+);
 
 vi.mock('@aws-sdk/client-s3', async (importActual) => {
   const actual = await importActual<typeof import('@aws-sdk/client-s3')>();
@@ -39,8 +42,14 @@ vi.mock('../lib/anki/CardGenerator', async () => ({
           path.join(this.currentDirectory, 'deck_info.json'),
           'utf8'
         )
-      ) as { cards: unknown[] }[];
+      ) as { cards: { back?: string }[] }[];
       const cards = deckInfo.reduce((sum, deck) => sum + deck.cards.length, 0);
+      builtDecks.push({
+        cards,
+        blankBacks: deckInfo
+          .flatMap((deck) => deck.cards)
+          .filter((card) => (card.back ?? '').trim() === '').length,
+      });
       const apkgPath = path.join(this.currentDirectory, 'deck.apkg');
       fs.writeFileSync(apkgPath, `cards:${cards}`);
       return fs.realpathSync(apkgPath);
@@ -73,6 +82,8 @@ import {
   __setFeatureFlagDependencies,
 } from '../lib/featureFlags/getFeatureFlag';
 import { fakeUploadServiceDeps } from '../test/fakes/uploadServiceDeps';
+import { InMemoryHeldDeckRepository } from '../data_layer/HeldDeckRepository';
+import type { UploadedFile } from '../lib/storage/types';
 import { MONTHLY_CARD_LIMIT } from '../usecases/users/CheckMonthlyCardLimitUseCase';
 import {
   lineBreakTermsDocx,
@@ -241,6 +252,7 @@ beforeEach(() => {
 afterEach(() => {
   __resetFeatureFlagModuleForTests();
   storedKeys.length = 0;
+  builtDecks.length = 0;
   recordedEvents.length = 0;
   process.env.WORKSPACE_BASE = originalWorkspaceBase;
   fs.rmSync(workspaceBase, { recursive: true, force: true });
@@ -253,6 +265,8 @@ async function upload(options: {
   cardsUsed?: number;
   cardOptions?: unknown;
   path?: string;
+  cookies?: Record<string, string>;
+  heldDeck?: InMemoryHeldDeckRepository;
 }) {
   const users = usersWith(options.cardsUsed ?? 0, options.cardOptions);
   const uploads = recordingUploads();
@@ -267,7 +281,11 @@ async function upload(options: {
       create: vi.fn().mockResolvedValue(undefined),
     } as unknown as JobRepository,
     users as unknown as UsersRepository,
-    ...fakeUploadServiceDeps({ outputStats: stats, ruleScores: stats }),
+    ...fakeUploadServiceDeps({
+      outputStats: stats,
+      ruleScores: stats,
+      ...(options.heldDeck == null ? {} : { heldDeck: options.heldDeck }),
+    }),
     undefined,
     noGift
   );
@@ -275,12 +293,13 @@ async function upload(options: {
     files: options.files,
     body: { 'claude-ai-flashcards': 'false', ...options.body },
     headers: {},
-    cookies: {},
+    cookies: options.cookies ?? {},
+    ip: '8.8.8.8',
     path: options.path ?? '/api/upload/file',
   } as unknown as express.Request;
   const response = responseWith(options.locals ?? FREE);
   await service.handleUpload(req, response.res);
-  return { ...response, users, uploads, stats };
+  return { ...response, users, uploads, stats, service };
 }
 
 function eventsNamed(name: string) {
@@ -421,6 +440,17 @@ describe('a single Word upload that is mostly blank', () => {
     });
   }, 20_000);
 
+  it('still asks when the account holds as-is, which only a request may send', async () => {
+    const { status, body } = await upload({
+      files: [lineBreakDoc()],
+      body: ASK,
+      cardOptions: { 'word-layout': 'as-is' },
+    });
+    expect(status()).toBe(409);
+    expect(body()).toMatchObject({ saved_layout: null });
+    expect(eventsNamed('conversion_succeeded')).toEqual([]);
+  }, 20_000);
+
   it('asks with the saved layout named when it does not fit', async () => {
     const { status, body } = await upload({
       files: [lineBreakDoc()],
@@ -541,5 +571,92 @@ describe('uploads that never get the question', () => {
     expect(eventsNamed('conversion_succeeded')[0]?.props).not.toHaveProperty(
       'word_layout'
     );
+  }, 20_000);
+});
+
+describe('a signed-out visitor over the 21-card cap', () => {
+  it('holds 21 complete cards of the picked layout, and the claim replays it for the rest', async () => {
+    const heldDeck = new InMemoryHeldDeckRepository();
+    const file = docx('terms.docx', lineBreakTermsDocx(30));
+    const visitor = {
+      locals: {},
+      cookies: { anon_id: 'visitor-word', cookie_consent: 'granted' },
+      heldDeck,
+    };
+
+    const asked = await upload({ ...visitor, files: [file], body: ASK });
+    expect(asked.status()).toBe(409);
+    expect(asked.body()).toMatchObject({
+      best: 'line-break',
+      layouts: expect.arrayContaining([
+        expect.objectContaining({
+          layout: 'line-break',
+          cards: 21,
+          filled: 21,
+        }),
+      ]),
+    });
+
+    await upload({
+      ...visitor,
+      files: [file],
+      body: { 'rescue-rule': 'line-break' },
+    });
+    expect(heldDeck.rows).toHaveLength(1);
+    expect(heldDeck.rows[0]).toMatchObject({
+      card_count: 21,
+      cards_held_back: 9,
+      card_options: { 'rescue-rule': 'line-break' },
+    });
+
+    builtDecks.length = 0;
+    const claim = await upload({ files: [], locals: FREE });
+    const claimed = await claim.service.convertHeldFileForOwner(
+      String(OWNER),
+      { ...file, key: 'held/word' } as unknown as UploadedFile,
+      false,
+      null,
+      'claim',
+      heldDeck.rows[0].card_options
+    );
+    expect(claimed.cardCount).toBe(30);
+    expect(builtDecks).toEqual([{ cards: 30, blankBacks: 0 }]);
+  }, 30_000);
+
+  it('keeps a signed-out hold of any other upload without card options, as before', async () => {
+    const heldDeck = new InMemoryHeldDeckRepository();
+    const toggles = Array.from(
+      { length: 30 },
+      (_unused, index) =>
+        `<details><summary>Front ${index}</summary><p>Back ${index}</p></details>`
+    ).join('');
+    const buffer = Buffer.from(`<html><body>${toggles}</body></html>`);
+    await upload({
+      locals: {},
+      cookies: { anon_id: 'visitor-html', cookie_consent: 'granted' },
+      heldDeck,
+      files: [
+        {
+          originalname: 'notes.html',
+          mimetype: 'text/html',
+          buffer,
+          size: buffer.length,
+        },
+      ],
+      body: ASK,
+    });
+    expect(heldDeck.rows).toHaveLength(1);
+    expect(heldDeck.rows[0].card_options).toBeNull();
+  }, 30_000);
+});
+
+describe('Word uploads with overlapping cloze on', () => {
+  it('never get the question, as the pairing pass never runs for them', async () => {
+    const { status } = await upload({
+      files: [lineBreakDoc()],
+      body: { ...ASK, 'overlapping-cloze': 'show-all' },
+    });
+    expect(status()).toBe(200);
+    expect(eventsNamed('word_layout_asked')).toEqual([]);
   }, 20_000);
 });

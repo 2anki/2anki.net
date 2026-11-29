@@ -33,6 +33,15 @@ export function isStructureRescueRule(
   );
 }
 
+export const SAVED_WORD_LAYOUTS = ['auto', ...WORD_LAYOUT_RULES] as const;
+
+export function isSavedWordLayout(value: unknown): boolean {
+  return (
+    typeof value === 'string' &&
+    (SAVED_WORD_LAYOUTS as readonly string[]).includes(value)
+  );
+}
+
 export function isWordLayoutRule(value: unknown): value is WordLayoutRule {
   return (
     typeof value === 'string' &&

@@ -32,5 +32,7 @@
     "label": "Hoe je Word-documenten geschreven zijn",
     "help": "2anki gebruikt dit alleen als het je vragen niet van je antwoorden kan onderscheiden. Documenten met tabellen, koppen of opsommingstekens worden nog steeds omgezet zoals ze zijn.",
     "auto": "Automatisch herkennen"
-  }
+  },
+  "chooseFirst": "Kies eerst hoe je document geschreven is.",
+  "imageStandIn": "Afbeelding"
 }

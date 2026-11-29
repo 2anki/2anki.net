@@ -422,27 +422,57 @@ function isNumberedItem(unit: Unit): boolean {
   return unit.list != null && tagOf(unit.list) === 'ol';
 }
 
+const PAIR_FRONT_END = /[?？\u037e\u061f:：]$/;
+
+interface Alignment {
+  segments: Segment[];
+  frontsThatAsk: number;
+}
+
+function alignTwos(
+  dom: CheerioAPI,
+  cardUnits: Unit[],
+  skipFirst: boolean
+): Alignment {
+  const alignment: Alignment = { segments: [], frontsThatAsk: 0 };
+  for (let index = 0; index < cardUnits.length; index += 1) {
+    const question = cardUnits[index];
+    const answer = cardUnits[index + 1];
+    const skipped = skipFirst && index === 0;
+    if (skipped || question.isNote || answer == null || answer.isNote) {
+      alignment.segments.push({ kind: 'leftover', unit: question });
+      continue;
+    }
+    if (PAIR_FRONT_END.test(question.text.trim())) {
+      alignment.frontsThatAsk += 1;
+    }
+    alignment.segments.push(
+      pairSegment(innerHtml(dom, question), [renderUnit(dom, answer)])
+    );
+    index += 1;
+  }
+  return alignment;
+}
+
+function pairsInTwos(dom: CheerioAPI, cardUnits: Unit[]): Segment[] {
+  const fromFirst = alignTwos(dom, cardUnits, false);
+  const toPair = cardUnits.filter((unit) => !unit.isNote).length;
+  if (toPair % 2 === 0) return fromFirst.segments;
+  const fromSecond = alignTwos(dom, cardUnits, true);
+  return fromSecond.frontsThatAsk > fromFirst.frontsThatAsk
+    ? fromSecond.segments
+    : fromFirst.segments;
+}
+
 function nextLineSegments(dom: CheerioAPI, units: Unit[]): Segment[] {
   const cardUnits = units.filter((unit) => unit.hasContent);
   const numbered = cardUnits.some(
     (unit) => isNumberedItem(unit) && !unit.isNote
   );
-  const segments: Segment[] = [];
   if (!numbered) {
-    for (let index = 0; index < cardUnits.length; index += 1) {
-      const question = cardUnits[index];
-      const answer = cardUnits[index + 1];
-      if (question.isNote || answer == null || answer.isNote) {
-        segments.push({ kind: 'leftover', unit: question });
-        continue;
-      }
-      segments.push(
-        pairSegment(innerHtml(dom, question), [renderUnit(dom, answer)])
-      );
-      index += 1;
-    }
-    return segments;
+    return pairsInTwos(dom, cardUnits);
   }
+  const segments: Segment[] = [];
   let index = 0;
   while (index < cardUnits.length) {
     const question = cardUnits[index];

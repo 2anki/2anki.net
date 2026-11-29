@@ -32,5 +32,7 @@
     "label": "Cómo están escritos tus documentos de Word",
     "help": "2anki solo usa esto cuando no puede distinguir tus preguntas de tus respuestas. Los documentos con tablas, títulos o viñetas se siguen convirtiendo tal cual.",
     "auto": "Detectar automáticamente"
-  }
+  },
+  "chooseFirst": "Primero elige cómo está escrito tu documento.",
+  "imageStandIn": "Imagen"
 }

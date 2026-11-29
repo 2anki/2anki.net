@@ -64,8 +64,11 @@ export default function WordLayoutPicker({
   const titleRef = useRef<HTMLParagraphElement>(null);
   const layouts = prompt.layouts;
   const fits = layouts.length > 0;
-  const preselected: WordLayoutPick | null =
-    prompt.best ?? layouts[0]?.layout ?? null;
+  const onlyPairsAnyParagraphs =
+    layouts.length === 1 && layouts[0].layout === 'next-line';
+  const preselected: WordLayoutPick | null = onlyPairsAnyParagraphs
+    ? null
+    : (prompt.best ?? layouts[0]?.layout ?? null);
   const [chosen, setChosen] = useState<WordLayoutPick | null>(
     fits ? preselected : null
   );
@@ -208,9 +211,11 @@ export default function WordLayoutPicker({
             optionRow(
               offer.layout,
               <>
-                <span className={styles.sampleFront}>{offer.sample.front}</span>
+                <span className={styles.sampleFront}>
+                  {offer.sample.front || t('imageStandIn')}
+                </span>
                 <span aria-hidden="true"> → </span>
-                <span>{offer.sample.back}</span>
+                <span>{offer.sample.back || t('imageStandIn')}</span>
               </>,
               true
             )
@@ -239,10 +244,16 @@ export default function WordLayoutPicker({
         className={`${formStyles.rescueButton} ${styles.primary}`}
         disabled={busy || chosen == null}
         aria-busy={busy}
+        aria-describedby={chosen == null ? `${name}-choose-first` : undefined}
         onClick={make}
       >
         {busy ? t('making') : t('make')}
       </button>
+      {chosen == null && (
+        <p className={formStyles.emptyBody} id={`${name}-choose-first`}>
+          {t('chooseFirst')}
+        </p>
+      )}
       <p className={formStyles.emptyBody}>{t('noAnswers')}</p>
       <div className={styles.links}>
         <button

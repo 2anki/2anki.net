@@ -18,6 +18,7 @@ import {
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
 import UploadForm from './UploadForm';
+import { AI_GIFT_QUERY_KEY } from '../../../../lib/hooks/useAiGift';
 
 vi.mock('../../../../lib/analytics/track', () => ({ track: vi.fn() }));
 
@@ -77,6 +78,38 @@ const signedOut = {
   locals: { owner: 0, patreon: false, subscriber: false },
   features: {},
 } as unknown as Locals;
+
+const passHolder = {
+  user: { id: 9, email: 'pass@example.com' },
+  locals: {
+    owner: 9,
+    patreon: false,
+    subscriber: true,
+    passKind: '120d',
+    planSource: null,
+  },
+  features: {},
+} as unknown as Locals;
+
+const signedOutPassHolder = {
+  user: null,
+  locals: { owner: 0, patreon: false, subscriber: true, passKind: '24h' },
+  features: {},
+} as unknown as Locals;
+
+const usableGift = {
+  state: 'claimed',
+  credits: 100,
+  hasCredits: true,
+  validDays: 7,
+  endsAt: '2099-12-01T00:00:00.000Z',
+  expiresAt: '2099-12-01T00:00:00.000Z',
+  firstUsed: false,
+  feedbackDue: false,
+  inUse: false,
+  nextUploadUsesCredits: true,
+  switchOnByDefault: false,
+};
 
 function setUserLocals(data: Locals) {
   const refetch = vi
@@ -169,10 +202,13 @@ async function nthUpload(fetchMock: Mock, n: number): Promise<FormData> {
   return callsTo(fetchMock, '/api/upload/file')[n - 1][1].body as FormData;
 }
 
-function renderForm() {
+function renderForm(gift: unknown = null) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
+  if (gift != null) {
+    queryClient.setQueryData([...AI_GIFT_QUERY_KEY, true], gift);
+  }
   return render(
     <MemoryRouter>
       <QueryClientProvider client={queryClient}>
@@ -320,6 +356,38 @@ describe('UploadForm: how a Word file is written', () => {
     expect(screen.queryByText(PICKER_TITLE)).toBeNull();
   });
 
+  it.each([
+    [
+      'still mostly blank',
+      () => deckResponse(3, { 'X-Blank-Back-Count': '3' }),
+    ],
+    [
+      'refused',
+      () => jsonAnswer(500, { code: 'unknown', message: 'Something broke' }),
+    ],
+  ])(
+    'does not remember the layout when the second conversion is %s',
+    async (_label, second) => {
+      document.cookie = 'token=signed-in';
+      const fetchMock = stubServer([wordQuestion, second()]);
+      const { container } = renderForm();
+      await submitFiles(container, ['notes.docx']);
+      fireEvent.click(
+        await screen.findByRole('checkbox', {
+          name: 'Remember this for my Word files',
+        })
+      );
+      fireEvent.click(screen.getByRole('button', { name: 'Make my deck' }));
+      await nthUpload(fetchMock, 2);
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 50));
+      });
+      expect(callsTo(fetchMock, '/api/users/me/preferences')).toEqual([]);
+      expect(screen.queryByText(/Saved for your Word files/)).toBeNull();
+      document.cookie = 'token=; expires=Thu, 01 Jan 1970 00:00:00 GMT';
+    }
+  );
+
   it('goes back to the drop zone for a different file', async () => {
     stubServer([wordQuestion]);
     const { container } = renderForm();
@@ -330,9 +398,23 @@ describe('UploadForm: how a Word file is written', () => {
     expect(screen.queryByText(PICKER_TITLE)).toBeNull();
   });
 
-  it.each<[string, Locals, Record<string, unknown> | null, boolean]>([
+  it.each<[string, Locals, Record<string, unknown> | null, boolean, unknown?]>([
     ['a signed-out visitor', signedOut, null, false],
+    [
+      'a signed-out pass holder, as it needs sign-in',
+      signedOutPassHolder,
+      null,
+      false,
+    ],
     ['a free account without credits', freeSignedIn, null, false],
+    [
+      'a free account holding a usable gift',
+      freeSignedIn,
+      null,
+      true,
+      usableGift,
+    ],
+    ['a signed-in pass holder', passHolder, null, true],
     [
       'a free account whose bought credits pay for uploads',
       freeSignedIn,
@@ -348,23 +430,26 @@ describe('UploadForm: how a Word file is written', () => {
       true,
     ],
     ['a paying account', paying, null, true],
-  ])('offers Claude to %s: %s', async (_label, locals, credits, offered) => {
-    setUserLocals(locals);
-    stubServer([wordQuestion], credits);
-    const { container } = renderForm();
-    await submitFiles(container, ['notes.docx']);
-    await screen.findByText(PICKER_TITLE);
-    if (offered) {
-      expect(
-        await screen.findByRole('radio', { name: CLAUDE })
-      ).toBeInTheDocument();
-    } else {
-      await act(async () => {
-        await new Promise((resolve) => setTimeout(resolve, 30));
-      });
-      expect(screen.queryByRole('radio', { name: CLAUDE })).toBeNull();
+  ])(
+    'offers Claude to %s: %s',
+    async (_label, locals, credits, offered, gift) => {
+      setUserLocals(locals);
+      stubServer([wordQuestion], credits);
+      const { container } = renderForm(gift);
+      await submitFiles(container, ['notes.docx']);
+      await screen.findByText(PICKER_TITLE);
+      if (offered) {
+        expect(
+          await screen.findByRole('radio', { name: CLAUDE })
+        ).toBeInTheDocument();
+      } else {
+        await act(async () => {
+          await new Promise((resolve) => setTimeout(resolve, 30));
+        });
+        expect(screen.queryByRole('radio', { name: CLAUDE })).toBeNull();
+      }
     }
-  });
+  );
 
   it('hides the remember box for a signed-out visitor', async () => {
     setUserLocals(signedOut);
@@ -417,7 +502,10 @@ describe('UploadForm: how a Word file is written', () => {
 describe('the blank backs notice by format', () => {
   it.each([
     ['notes.csv', 'Put each answer in the column next to its question'],
+    ['notes.xlsx', 'Put each answer in the column next to its question'],
+    ['notes.tsv', 'Put each answer in the column next to its question'],
     ['notes.md', 'Put each question in a bullet with its answer indented'],
+    ['notes.txt', 'Put each question in a bullet with its answer indented'],
   ])('fits %s', async (name, advice) => {
     stubServer([deckResponse(5, { 'X-Blank-Back-Count': '5' })]);
     const { container } = renderForm();

@@ -36,5 +36,7 @@
     "label": "Jak są napisane twoje dokumenty Word",
     "help": "2anki używa tego tylko wtedy, gdy nie potrafi odróżnić twoich pytań od odpowiedzi. Dokumenty z tabelami, nagłówkami lub punktami nadal są konwertowane bez zmian.",
     "auto": "Wykryj automatycznie"
-  }
+  },
+  "chooseFirst": "Najpierw wybierz, jak jest napisany twój dokument.",
+  "imageStandIn": "Obraz"
 }

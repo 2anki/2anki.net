@@ -1,3 +1,4 @@
+import { isSavedWordLayout } from '../types/RescueCandidate';
 import type { Knex } from 'knex';
 
 export type CardOptions = Partial<{
@@ -152,11 +153,24 @@ export function sanitizeCardOptions(raw: CardOptions): CardOptions {
   for (const key of ALLOWED_CARD_OPTION_KEYS) {
     const typedKey = key as keyof CardOptions;
     const value = raw[typedKey];
-    if (typeof value === 'string') {
-      result[typedKey] = value;
-    }
+    if (typeof value !== 'string') continue;
+    if (key === WORD_LAYOUT_KEY && !isSavedWordLayout(value)) continue;
+    result[typedKey] = value;
   }
   return result;
+}
+
+const WORD_LAYOUT_KEY = 'word-layout';
+
+function withSavedWordLayoutOnly(
+  cardOptions: CardOptions | null
+): CardOptions | null {
+  if (cardOptions == null) return null;
+  const stored = cardOptions[WORD_LAYOUT_KEY];
+  if (stored == null || isSavedWordLayout(stored)) return cardOptions;
+  const rest: CardOptions = { ...cardOptions };
+  delete rest[WORD_LAYOUT_KEY];
+  return rest;
 }
 
 export class UserPreferencesRepository implements IUserPreferencesRepository {
@@ -168,7 +182,7 @@ export class UserPreferencesRepository implements IUserPreferencesRepository {
       .where({ id: userId })
       .first();
     return {
-      cardOptions: row?.card_options ?? null,
+      cardOptions: withSavedWordLayoutOnly(row?.card_options ?? null),
       theme: row?.theme ?? null,
       language: row?.language ?? null,
       ankiWebAcknowledgedAt:

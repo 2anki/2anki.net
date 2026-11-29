@@ -32,5 +32,7 @@
     "label": "Comment tes documents Word sont rédigés",
     "help": "2anki ne s'en sert que lorsqu'il ne parvient pas à distinguer tes questions de tes réponses. Les documents avec des tableaux, des titres ou des puces sont toujours convertis tels quels.",
     "auto": "Détecter automatiquement"
-  }
+  },
+  "chooseFirst": "Choisis d'abord comment ton document est rédigé.",
+  "imageStandIn": "Image"
 }

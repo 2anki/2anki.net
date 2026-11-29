@@ -107,6 +107,19 @@ export const TRAILING_QUESTION = 'Which bone is the kneecap?';
 export const STRAY_PARAGRAPH = 'See the atlas for a drawing.';
 
 export const wordLayouts = {
+  introThenTwoQuestionPairs: () =>
+    buildDocx({
+      body: plain(INTRO_PARAGRAPH) + pairs((q, a) => plain(q) + plain(a), 2),
+    }),
+  twoQuestionPairsThenStray: () =>
+    buildDocx({
+      body: pairs((q, a) => plain(q) + plain(a), 2) + plain(STRAY_PARAGRAPH),
+    }),
+  introThenTermPairs: () =>
+    buildDocx({
+      body:
+        plain(INTRO_PARAGRAPH) + terms((term, def) => plain(term) + plain(def)),
+    }),
   termThenDefinitionParagraphs: () =>
     buildDocx({ body: terms((term, def) => plain(term) + plain(def)) }),
   numberedTermThenDefinition: () =>

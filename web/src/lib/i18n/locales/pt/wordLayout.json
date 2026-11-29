@@ -32,5 +32,7 @@
     "label": "Como seus documentos do Word estão escritos",
     "help": "O 2anki só usa isso quando não consegue separar suas perguntas das suas respostas. Documentos com tabelas, títulos ou marcadores continuam sendo convertidos como estão.",
     "auto": "Detectar automaticamente"
-  }
+  },
+  "chooseFirst": "Primeiro escolha como o seu documento está escrito.",
+  "imageStandIn": "Imagem"
 }

@@ -32,5 +32,7 @@
     "label": "How your Word documents are written",
     "help": "2anki uses this only when it can't tell your questions from your answers. Documents with tables, headings, or bullets still convert as they are.",
     "auto": "Detect automatically"
-  }
+  },
+  "chooseFirst": "Choose how your document is written first.",
+  "imageStandIn": "Image"
 }

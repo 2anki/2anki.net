@@ -2826,7 +2826,10 @@ class UploadService {
         totalCards,
         cardsHeldBack ?? 0,
         packages.length === 1 ? first.name : '',
-        leftOut
+        leftOut,
+        settings.pickedWordLayout == null
+          ? null
+          : { 'rescue-rule': settings.pickedWordLayout }
       );
     }
     if (packages.length === 1) {
@@ -3565,7 +3568,8 @@ class UploadService {
     cardCount: number,
     cardsHeldBack: number,
     singleDeckPackageName: string,
-    cardsLeftOut = 0
+    cardsLeftOut: number,
+    heldCardOptions: Record<string, string> | null
   ): Promise<express.Response> {
     const file = (req.files as UploadedFile[])[0];
     const bytes = await readUploadBytes(file);
@@ -3621,6 +3625,7 @@ class UploadService {
         cardsHeldBack,
         expiresAt: new Date(Date.now() + HELD_DECK_TTL_MS),
         passFirstArm: passFirstArm === 'off' ? null : passFirstArm,
+        ...(heldCardOptions == null ? {} : { cardOptions: heldCardOptions }),
       });
     } catch (error) {
       console.error('[UploadService] could not hold the deck for signup', {

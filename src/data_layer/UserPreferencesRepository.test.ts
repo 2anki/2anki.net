@@ -91,6 +91,22 @@ describe('sanitizeCardOptions card-option allowlist', () => {
     expect(result).toEqual({ cherry: 'true' });
   });
 
+  it.each(['auto', 'next-line', 'labels', 'line-break'])(
+    'keeps the saved Word layout %s',
+    (value) => {
+      expect(sanitizeCardOptions({ 'word-layout': value })).toEqual({
+        'word-layout': value,
+      });
+    }
+  );
+
+  it.each(['as-is', 'heading', 'toString', ''])(
+    'refuses %s as a saved Word layout',
+    (value) => {
+      expect(sanitizeCardOptions({ 'word-layout': value })).toEqual({});
+    }
+  );
+
   it('drops non-string values', () => {
     const result = sanitizeCardOptions({
       cherry: 'true',

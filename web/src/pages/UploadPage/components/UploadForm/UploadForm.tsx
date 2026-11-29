@@ -3418,7 +3418,7 @@ function UploadForm({
           })}
         </p>
       )}
-      {wordLayoutMade?.remembered === true && (
+      {wordLayoutMade?.remembered === true && blankBackCount === 0 && (
         <p className={formStyles.successSecondary}>
           {t('wordLayout:savedForWord')}{' '}
           <Link to="/card-options?returnTo=/upload#word-layout">
@@ -4786,6 +4786,20 @@ function UploadForm({
     );
   };
 
+  const rememberedWordLayout = useRef<object | null>(null);
+  useEffect(() => {
+    if (
+      zoneState !== 'success' ||
+      blankBackCount > 0 ||
+      wordLayoutMade?.remembered !== true ||
+      rememberedWordLayout.current === wordLayoutMade
+    ) {
+      return;
+    }
+    rememberedWordLayout.current = wordLayoutMade;
+    void saveWordLayoutPreference(wordLayoutMade.layout);
+  }, [zoneState, blankBackCount, wordLayoutMade]);
+
   const handleWordLayoutMake = (pick: WordLayoutPick, remember: boolean) => {
     if (pick === 'claude') {
       if (rescueFiles.length !== 1) return;
@@ -4797,10 +4811,7 @@ function UploadForm({
     wordLayoutResend(
       `wordLayout:${pick}`,
       (next) => next.set(WORD_LAYOUT_PICK_FIELD, pick),
-      () => {
-        if (remember) void saveWordLayoutPreference(pick);
-        setWordLayoutMade({ layout: pick, remembered: remember });
-      }
+      () => setWordLayoutMade({ layout: pick, remembered: remember })
     );
   };
 
