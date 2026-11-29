@@ -53,6 +53,7 @@ import {
 import type { PageImageCardMode } from '../../../lib/pdf/combineIntoHTML';
 import { convertXLSXToHTML } from './convertXLSXToHTML';
 import { convertDocxToHTML } from './convertDocxToHTML';
+import { pairWordQuestionParagraphs } from './pairWordQuestionParagraphs';
 import { refuseWordDocumentTooLong } from './wordDocumentTooLong';
 import {
   aiFileFailedWarning,
@@ -339,18 +340,25 @@ async function convertFile(
         return fileName;
       },
     };
+    const overlappingClozeOff = input.settings.overlappingCloze === 'off';
+    const html = await convertDocxToHTML(
+      file.contents as Buffer,
+      recordingSink,
+      { bulletFanOut: overlappingClozeOff }
+    );
+    const cardHtml =
+      overlappingClozeOff && !input.settings.claudeAIFlashcards
+        ? pairWordQuestionParagraphs(html)
+        : html;
     const result = {
       name: `${file.name}.html`,
-      contents: Buffer.from(
-        await convertDocxToHTML(file.contents as Buffer, recordingSink, {
-          bulletFanOut: input.settings.overlappingCloze === 'off',
-        })
-      ),
+      contents: Buffer.from(cardHtml),
       extraFiles: writtenImages.length > 0 ? writtenImages : undefined,
     };
     console.log('[PrepareDeck] convertFile docx', {
       file: file.name,
       imageCount: writtenImages.length,
+      pairedQuestionParagraphs: cardHtml !== html,
       durationMs: Date.now() - t0,
     });
     return result;

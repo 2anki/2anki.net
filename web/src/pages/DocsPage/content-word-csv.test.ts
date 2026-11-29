@@ -16,6 +16,9 @@ const LOCALES = [
     columnFallback: 'Otherwise the first column is the front',
     images: 'Images under a heading land on the back.',
     strikethrough: 'Strikethrough text on a card becomes an Anki tag.',
+    pairedQuestions:
+      'a paragraph or numbered item that ends in a question mark is the front',
+    markerLines: 'lines that start with Question: and Answer: (or Q1: and A1:)',
   },
   {
     language: 'de',
@@ -25,6 +28,10 @@ const LOCALES = [
     images: 'Bilder unter einer Überschrift landen auf der Rückseite.',
     strikethrough:
       'Durchgestrichener Text auf einer Karte wird zu einem Anki-Tag.',
+    pairedQuestions:
+      'Ein Absatz oder nummerierter Eintrag, der mit einem Fragezeichen endet, ist die Vorderseite',
+    markerLines:
+      'Zeilen, die mit Frage: und Antwort: (oder F1: und A1:) beginnen',
   },
 ];
 
@@ -54,6 +61,16 @@ describe('file formats page keeps the rules the upload page no longer lists', ()
 
       expect(row).toContain(images);
       expect(row).toContain(strikethrough);
+    }
+  );
+
+  it.each(LOCALES)(
+    '$language Word row lists the question and answer layouts without headings',
+    ({ root, pairedQuestions, markerLines }) => {
+      const row = formatRow(root, 'Word');
+
+      expect(row).toContain(pairedQuestions);
+      expect(row).toContain(markerLines);
     }
   );
 });

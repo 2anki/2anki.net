@@ -1,0 +1,6 @@
+{
+  "id": "2026-11-29-word-question-answer-paragraphs",
+  "date": "2026-11-29",
+  "type": "fix",
+  "title": "Word files with questions and answers in plain paragraphs or Question: and Answer: lines convert into answered cards"
+}
