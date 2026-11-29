@@ -37,6 +37,16 @@
   flex-shrink: 0;
 }
 
+@media (max-width: 480px) {
+  .linkRow {
+    flex-direction: column;
+  }
+
+  .linkDot {
+    display: none;
+  }
+}
+
 /* ── Re-attach banner (shown after trial-on-register redirect) ── */
 
 .reattachBanner {
