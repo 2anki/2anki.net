@@ -15,6 +15,15 @@ describe('AiCreditGrantsRepository generated SQL', () => {
     expect(sql).toContain('"credits"');
   });
 
+  it('sums packs bought on the web and in the app alike, with no source filter', () => {
+    const repo = new AiCreditGrantsRepository(pg);
+    const now = new Date('2026-05-12T00:00:00.000Z');
+    const sum = repo.buildSumActiveCreditsQuery(42, now).toString();
+    const window = repo.buildActiveGrantWindowQuery(42, now).toString();
+    expect(sum).not.toContain('"source"');
+    expect(window).not.toContain('"source"');
+  });
+
   it('spans the earliest anchor to the latest expiry of unexpired grants', () => {
     const repo = new AiCreditGrantsRepository(pg);
     const now = new Date('2026-05-12T00:00:00.000Z');

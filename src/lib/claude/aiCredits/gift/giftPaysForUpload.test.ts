@@ -1,6 +1,9 @@
 import { vi } from 'vitest';
 import { giftWouldPayForUpload } from './giftPaysForUpload';
-import { resetGiftMarkers, takeGiftMarker } from './giftConversionMarker';
+import {
+  resetCreditMarkers,
+  takeCreditMarker,
+} from '../creditPaidUpload/creditConversionMarker';
 import type { AiGiftGrant } from './giftBalance';
 
 const NOW = new Date('2026-11-25T12:00:00.000Z');
@@ -34,7 +37,7 @@ function deps(
 }
 
 beforeEach(() => {
-  resetGiftMarkers();
+  resetCreditMarkers();
 });
 
 describe('giftWouldPayForUpload', () => {
@@ -60,7 +63,7 @@ describe('giftWouldPayForUpload', () => {
   });
 
   it('is false while another gift conversion holds the account', async () => {
-    takeGiftMarker(9);
+    takeCreditMarker(9);
 
     expect(await giftWouldPayForUpload(9, deps())).toBe(false);
   });
@@ -73,13 +76,13 @@ describe('giftWouldPayForUpload', () => {
     it('is false for a conversion taken just before the readers time, whatever the wall clock says', async () => {
       vi.useFakeTimers({ toFake: ['Date'] });
       vi.setSystemTime(new Date('2027-01-01T00:00:00.000Z'));
-      takeGiftMarker(9, NOW.getTime() - 60_000);
+      takeCreditMarker(9, NOW.getTime() - 60_000);
 
       expect(await giftWouldPayForUpload(9, deps())).toBe(false);
     });
 
     it('is true once the readers clock is past the conversion marker lifetime', async () => {
-      takeGiftMarker(9, NOW.getTime() - 2 * 60 * 60 * 1000);
+      takeCreditMarker(9, NOW.getTime() - 2 * 60 * 60 * 1000);
 
       expect(await giftWouldPayForUpload(9, deps())).toBe(true);
     });

@@ -31,6 +31,7 @@ const state = (over: Partial<AiCreditsState>): AiCreditsState => ({
   used: 0,
   allowance: 300,
   usable: true,
+  boughtCreditsPayUploads: false,
   windowEnd: '2027-05-12T00:00:00.000Z',
   resets: 'period',
   ...over,
@@ -50,6 +51,27 @@ describe('AiCreditsAccountLine', () => {
     mockHook.mockReturnValue(state({ usable: false, credits: 0 }));
     const { container } = render(<AiCreditsAccountLine />);
     expect(container).toBeEmptyDOMElement();
+  });
+
+  it('shows bought credits that pay for uploads as usable, with a top-up, and no paused line', () => {
+    mockHook.mockReturnValue(
+      state({
+        usable: false,
+        allowance: 0,
+        credits: 250,
+        windowEnd: '2027-02-18T00:00:00.000Z',
+        resets: 'pass',
+        boughtCreditsPayUploads: true,
+      })
+    );
+    render(<AiCreditsAccountLine />);
+    expect(
+      screen.getByText('250 AI credits, valid through a date.')
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/paused/)).toBeNull();
+    expect(
+      screen.getByRole('button', { name: 'Buy 250 credits for $5' })
+    ).toBeInTheDocument();
   });
 
   it('shows a paused line when grant credits remain without an active plan', () => {

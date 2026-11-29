@@ -321,6 +321,54 @@ exports[`produces a stable deck for Notion fragmented numbered list 1`] = `
 ]
 `;
 
+exports[`produces a stable deck for Notion fragmented numbered list 2`] = `
+[
+  {
+    "cardCount": 5,
+    "cards": [
+      {
+        "back": "",
+        "front": "Mercury",
+        "media": [],
+        "tags": [],
+        "type": "cloze",
+      },
+      {
+        "back": "",
+        "front": "Venus",
+        "media": [],
+        "tags": [],
+        "type": "cloze",
+      },
+      {
+        "back": "",
+        "front": "Earth",
+        "media": [],
+        "tags": [],
+        "type": "cloze",
+      },
+      {
+        "back": "",
+        "front": "Mars",
+        "media": [],
+        "tags": [],
+        "type": "cloze",
+      },
+      {
+        "back": "",
+        "front": "Jupiter",
+        "media": [],
+        "tags": [],
+        "type": "cloze",
+      },
+    ],
+    "globalTags": [],
+    "name": "Planets",
+    "styleBytes": 29965,
+  },
+]
+`;
+
 exports[`produces a stable deck for Notion mixed lines 1`] = `
 [
   {
@@ -1091,6 +1139,26 @@ exports[`produces a stable deck for Notion toggle heading with toggles 1`] = `
 `;
 
 exports[`produces a stable deck for Notion toggle headings 1`] = `
+[
+  {
+    "cardCount": 1,
+    "cards": [
+      {
+        "back": "<div class="indented"><h1 id="804cde2a-ba9a-4dc2-bc95-f8a46fe88298" class="">Back with heading 1</h1></div>",
+        "front": "<div class='toggle'>Front with heading 1</div>",
+        "media": [],
+        "tags": [],
+        "type": "cloze",
+      },
+    ],
+    "globalTags": [],
+    "name": "Toggle Headings",
+    "styleBytes": 29965,
+  },
+]
+`;
+
+exports[`produces a stable deck for Notion toggle headings 2`] = `
 [
   {
     "cardCount": 1,

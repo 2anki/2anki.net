@@ -73,9 +73,9 @@ import { getAiBudgetStatus } from '../lib/claude/aiSpendGuard';
 import { fakeUploadServiceDeps } from '../test/fakes/uploadServiceDeps';
 import type { UploadGiftModeDeps } from '../lib/claude/aiCredits/gift/uploadGiftMode';
 import {
-  resetGiftMarkers,
-  takeGiftMarker,
-} from '../lib/claude/aiCredits/gift/giftConversionMarker';
+  resetCreditMarkers,
+  takeCreditMarker,
+} from '../lib/claude/aiCredits/creditPaidUpload/creditConversionMarker';
 import { InMemoryAiCreditGiftsRepository } from '../data_layer/AiCreditGiftsRepository';
 import {
   AI_GIFT_CREDITS_EXPIRE_BY,
@@ -468,7 +468,7 @@ describe('an account with no plan whose free AI gift pays uploads on the web', (
   const GIFTED: Account = { locals: { owner: OWNER }, gift: giftReaders() };
 
   beforeEach(() => {
-    resetGiftMarkers();
+    resetCreditMarkers();
     process.env.THE_HASHING_SECRET = 'test-hashing-secret';
     warn.mockImplementation(() => undefined);
     error.mockImplementation(() => undefined);
@@ -478,7 +478,7 @@ describe('an account with no plan whose free AI gift pays uploads on the web', (
   afterEach(() => {
     __resetFeatureFlagModuleForTests();
     recordedEvents.length = 0;
-    resetGiftMarkers();
+    resetCreditMarkers();
   });
 
   it('makes Claude cards from a PDF on the gift when the account never chose a setting', async () => {
@@ -866,7 +866,7 @@ describe('an account with no plan whose free AI gift pays uploads on the web', (
   }, 20_000);
 
   it('keeps the parser and records no default while another gift conversion runs', async () => {
-    takeGiftMarker(OWNER);
+    takeCreditMarker(OWNER);
 
     const { jobType } = await send(GIFTED, { name: 'lecture.pdf' });
 

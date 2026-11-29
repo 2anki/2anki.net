@@ -32,6 +32,11 @@ import {
 } from './aiCredits/gift/giftBalance';
 import { runOnGiftCredits } from './aiCredits/gift/giftFunding';
 import {
+  BOUGHT_CREDITS_RESERVED_PER_CALL,
+  boughtCreditsCover,
+} from './aiCredits/creditPaidUpload/boughtCredits';
+import { runOnBoughtCredits } from './aiCredits/creditPaidUpload/boughtCreditsFunding';
+import {
   AI_GIFT_RESERVED_CREDITS_PER_CALL,
   giftExpiresAfterFirstUse,
 } from './aiCredits/gift/giftTerms';
@@ -74,39 +79,54 @@ export type AiSpendSubject =
       userId?: number | null;
       anonymousPassId?: number | null;
       aiGift?: AiGiftMode | null;
+      boughtCredits?: boolean;
     };
 
+// boughtCredits: an upload conversion of an account with no plan whose Claude
+// calls are paid from credits it bought (after the gift, when both are
+// present). It fails closed, holds the larger per-call reservation and needs
+// a whole hold of credits left, since a fixed-price pack has no account
+// revenue behind any overshoot.
 interface NormalizedSubject {
   kind: 'user' | 'pass' | 'none';
   userId: number;
   anonymousPassId: number;
   aiGift: AiGiftMode | null;
+  boughtCredits: boolean;
 }
+
+const NO_SUBJECT: NormalizedSubject = {
+  kind: 'none',
+  userId: 0,
+  anonymousPassId: 0,
+  aiGift: null,
+  boughtCredits: false,
+};
 
 function normalizeSubject(subject: AiSpendSubject): NormalizedSubject {
   if (subject == null) {
-    return { kind: 'none', userId: 0, anonymousPassId: 0, aiGift: null };
+    return NO_SUBJECT;
   }
   if (typeof subject === 'number') {
-    return { kind: 'user', userId: subject, anonymousPassId: 0, aiGift: null };
+    return { ...NO_SUBJECT, kind: 'user', userId: subject };
   }
   if (subject.userId != null) {
     return {
+      ...NO_SUBJECT,
       kind: 'user',
       userId: subject.userId,
-      anonymousPassId: 0,
       aiGift: subject.aiGift ?? null,
+      boughtCredits: subject.boughtCredits === true,
     };
   }
   if (subject.anonymousPassId != null) {
     return {
+      ...NO_SUBJECT,
       kind: 'pass',
-      userId: 0,
       anonymousPassId: subject.anonymousPassId,
-      aiGift: null,
     };
   }
-  return { kind: 'none', userId: 0, anonymousPassId: 0, aiGift: null };
+  return NO_SUBJECT;
 }
 
 export interface AiBudgetDeps {
@@ -300,7 +320,11 @@ async function budgetStatusFor(
   deps: AiBudgetDeps
 ): Promise<AiBudgetStatus> {
   const status = await readBudgetStatusFor(subject, deps);
-  if (status.exhausted && status.balance != null) {
+  if (
+    status.exhausted &&
+    status.balance != null &&
+    status.balance.credits <= 0
+  ) {
     fireExhaustedOnce(deps, subject, status.balance.windowStart);
   }
   return status;
@@ -318,13 +342,16 @@ async function readBudgetStatusFor(
   // pass holder fails CLOSED: with no account to fall back on, an unresolvable
   // balance (unknown, expired, non-metered, or allowance-less pass) or a reader
   // error must not hand out unmetered AI — it stops and the conversion uses the
-  // standard parser.
-  const exhaustedOnNoBalance = subject.kind === 'pass';
+  // standard parser. Bought credits fail closed the same way.
+  const exhaustedOnNoBalance = subject.kind === 'pass' || subject.boughtCredits;
   try {
     const now = deps.now?.() ?? new Date();
     const balance = await balanceForSubject(deps, subject, now);
     if (balance == null) {
       return { exhausted: exhaustedOnNoBalance, balance: null };
+    }
+    if (subject.boughtCredits && !boughtCreditsCover(balance)) {
+      return { exhausted: true, balance };
     }
     // Boundary matches the number the user sees: the rounded `credits`, not
     // `rawCredits`, so "0 AI credits left" and "out of credits" always agree.
@@ -385,7 +412,10 @@ async function budgetStatusOf(
   const now = resolved.now?.() ?? new Date();
   if (normalized.aiGift === 'only') {
     const gift = await giftBalanceFor(resolved, normalized, now);
-    return { exhausted: gift == null || gift.credits <= 0, balance: null };
+    const giftPays = gift != null && gift.credits > 0;
+    if (giftPays || !normalized.boughtCredits) {
+      return { exhausted: !giftPays, balance: null };
+    }
   }
   const status = await statusFor(normalized, resolved);
   if (status.exhausted && normalized.aiGift === 'fallback') {
@@ -398,7 +428,21 @@ async function budgetStatusOf(
 }
 
 function failsClosed(subject: NormalizedSubject): boolean {
-  return subject.kind === 'pass' || subject.aiGift === 'only';
+  return (
+    subject.kind === 'pass' ||
+    subject.aiGift === 'only' ||
+    subject.boughtCredits
+  );
+}
+
+// Bought credits are drawn only once the gift's recorded balance is spent,
+// never while gift credits are merely held by calls still running, so the free
+// credits always go first.
+function spillsToBoughtCredits(
+  subject: NormalizedSubject,
+  gift: AiGiftBalance | null
+): boolean {
+  return subject.boughtCredits && (gift == null || gift.credits <= 0);
 }
 
 // The gift is read only for a call that asked for it. A read error means no
@@ -624,6 +668,9 @@ function isBudgetSpent(
   status: AiBudgetStatus,
   subject: NormalizedSubject
 ): boolean {
+  if (subject.boughtCredits) {
+    return !boughtCreditsCover(status.balance, reservedForSubject(subject));
+  }
   if (status.balance == null) {
     return status.exhausted;
   }
@@ -660,15 +707,21 @@ export async function assertAiBudget(
     return;
   }
   const now = resolved.now?.() ?? new Date();
-  if (normalized.aiGift === 'only') {
+  const giftFirst = normalized.aiGift === 'only';
+  if (giftFirst) {
     maybeNotifyAlertForSubject(resolved, normalized, now);
-    if (!giftHasHeadroom(await giftBalanceFor(resolved, normalized, now))) {
+    const gift = await giftBalanceFor(resolved, normalized, now);
+    if (giftHasHeadroom(gift)) {
+      return;
+    }
+    if (!spillsToBoughtCredits(normalized, gift)) {
       throw new AiCreditsExhaustedError();
     }
-    return;
   }
   const status = await budgetStatusFor(normalized, resolved);
-  maybeNotifyAlertForSubject(resolved, normalized, now);
+  if (!giftFirst) {
+    maybeNotifyAlertForSubject(resolved, normalized, now);
+  }
   if (isBudgetSpent(status, normalized)) {
     if (
       normalized.aiGift === 'fallback' &&
@@ -711,16 +764,21 @@ export async function withAiBudget<T>(
     return run();
   }
   const now = resolved.now?.() ?? new Date();
-  if (normalized.aiGift === 'only') {
+  const giftFirst = normalized.aiGift === 'only';
+  if (giftFirst) {
     maybeNotifyAlertForSubject(resolved, normalized, now);
     const gift = await giftBalanceFor(resolved, normalized, now);
-    if (!giftHasHeadroom(gift)) {
+    if (giftHasHeadroom(gift)) {
+      return runOnGift(resolved, normalized, gift, now, run);
+    }
+    if (!spillsToBoughtCredits(normalized, gift)) {
       throw new AiCreditsExhaustedError();
     }
-    return runOnGift(resolved, normalized, gift, now, run);
   }
   const status = await budgetStatusFor(normalized, resolved);
-  maybeNotifyAlertForSubject(resolved, normalized, now);
+  if (!giftFirst) {
+    maybeNotifyAlertForSubject(resolved, normalized, now);
+  }
   if (isBudgetSpent(status, normalized)) {
     // The gift is drawn only once the plan's recorded balance is spent, not
     // while plan credits are merely reserved by calls still running.
@@ -737,6 +795,14 @@ export async function withAiBudget<T>(
       fireExhaustedOnce(resolved, normalized, status.balance.windowStart);
     }
     throw new AiCreditsExhaustedError();
+  }
+  if (normalized.boughtCredits) {
+    reserveForSubject(normalized, BOUGHT_CREDITS_RESERVED_PER_CALL);
+    try {
+      return await runOnBoughtCredits(run);
+    } finally {
+      releaseForSubject(normalized, BOUGHT_CREDITS_RESERVED_PER_CALL);
+    }
   }
   reserveForSubject(normalized, RESERVED_CREDITS_PER_INFLIGHT_CALL);
   try {

@@ -11018,10 +11018,10 @@ describe('walkMediaFiles', () => {
 });
 
 import {
-  releaseGiftMarker,
-  resetGiftMarkers,
-  takeGiftMarker,
-} from '../lib/claude/aiCredits/gift/giftConversionMarker';
+  releaseCreditMarker,
+  resetCreditMarkers,
+  takeCreditMarker,
+} from '../lib/claude/aiCredits/creditPaidUpload/creditConversionMarker';
 
 describe('UploadService.handleUpload — the free AI credits gift', () => {
   let tmpDir: string;
@@ -11099,7 +11099,7 @@ describe('UploadService.handleUpload — the free AI credits gift', () => {
   let execute: Mock;
 
   beforeEach(() => {
-    resetGiftMarkers();
+    resetCreditMarkers();
     tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gift-ws-'));
     mockWorkspaceLocation = tmpDir;
     mockWorkspaceId = 'gift-ws-id';
@@ -11275,7 +11275,7 @@ describe('UploadService.handleUpload — the free AI credits gift', () => {
     const [paying, , , , , , context] = execute.mock.calls[0];
     expect(paying).toBe(true);
     expect(context).not.toHaveProperty('aiGift');
-    expect(takeGiftMarker(42)).not.toBeNull();
+    expect(takeCreditMarker(42)).not.toBeNull();
   });
 
   it('lets a paying account whose plan is spent draw on the gift while it holds the marker', async () => {
@@ -11293,7 +11293,7 @@ describe('UploadService.handleUpload — the free AI credits gift', () => {
   });
 
   it('runs a spent-plan paying upload as it does with no credits when another gift conversion holds the marker', async () => {
-    const held = takeGiftMarker(42);
+    const held = takeCreditMarker(42);
     const jobs = jobRepository();
     const { res, capturedStatus } = signedIn(true);
 
@@ -11305,7 +11305,7 @@ describe('UploadService.handleUpload — the free AI credits gift', () => {
     expect(capturedStatus()).toBe(202);
     const [, , , , , , context] = execute.mock.calls[0];
     expect(context).not.toHaveProperty('aiGift');
-    releaseGiftMarker(held);
+    releaseCreditMarker(held);
   });
 
   it('starts exactly one gift-funded job when two uploads arrive together', async () => {
@@ -11402,9 +11402,9 @@ describe('UploadService.handleUpload — the free AI credits gift', () => {
     async (name) => {
       let markerFree: boolean | null = null;
       execute.mockImplementation(async () => {
-        const marker = takeGiftMarker(42);
+        const marker = takeCreditMarker(42);
         markerFree = marker != null;
-        releaseGiftMarker(marker);
+        releaseCreditMarker(marker);
         return { packages: [], warnings: [] };
       });
       const { res } = signedIn(false);
@@ -11422,9 +11422,9 @@ describe('UploadService.handleUpload — the free AI credits gift', () => {
   it('still takes the gift marker for a zip, whose contents are only known after extraction', async () => {
     let markerFree: boolean | null = null;
     execute.mockImplementation(async () => {
-      const marker = takeGiftMarker(42);
+      const marker = takeCreditMarker(42);
       markerFree = marker != null;
-      releaseGiftMarker(marker);
+      releaseCreditMarker(marker);
       return { packages: [], warnings: [] };
     });
     const { res, capturedStatus } = signedIn(false);
@@ -11447,7 +11447,7 @@ describe('UploadService.handleUpload — the free AI credits gift', () => {
       .handleUpload(aiRequest(), res)
       .catch(() => undefined);
 
-    expect(takeGiftMarker(42)).not.toBeNull();
+    expect(takeCreditMarker(42)).not.toBeNull();
   });
 
   it('releases the marker when the same file is already converting', async () => {
@@ -11456,7 +11456,7 @@ describe('UploadService.handleUpload — the free AI credits gift', () => {
     const service = serviceWith(jobs, giftReaders({ planSpent: true }));
     const first = signedIn(true);
     await service.handleUpload(aiRequest(), first.res);
-    const firstMarkerHeld = takeGiftMarker(42) == null;
+    const firstMarkerHeld = takeCreditMarker(42) == null;
 
     const second = signedIn(true);
     await service.handleUpload(aiRequest(), second.res);
@@ -11471,7 +11471,7 @@ describe('UploadService.restartClaudeJob — the free AI credits gift', () => {
   let base: string;
 
   beforeEach(() => {
-    resetGiftMarkers();
+    resetCreditMarkers();
     base = fs.mkdtempSync(path.join(os.tmpdir(), 'gift-restart-'));
     process.env.WORKSPACE_BASE = base;
     fs.mkdirSync(path.join(base, 'job-ws'));
@@ -11525,7 +11525,7 @@ describe('UploadService.restartClaudeJob — the free AI credits gift', () => {
   ])(
     'refuses a restart for %s while another conversion holds the gift',
     async (_label, subscriber) => {
-      const held = takeGiftMarker(42);
+      const held = takeCreditMarker(42);
       const jobs = restartJobs();
       const { res, capturedStatus, capturedJson } = restartResponse(subscriber);
 
@@ -11545,7 +11545,7 @@ describe('UploadService.restartClaudeJob — the free AI credits gift', () => {
         code: 'ai-gift-busy',
       });
       expect(jobs.restartJob).not.toHaveBeenCalled();
-      releaseGiftMarker(held);
+      releaseCreditMarker(held);
     }
   );
 
@@ -11574,11 +11574,11 @@ describe('UploadService.restartClaudeJob — the free AI credits gift', () => {
     expect(capturedStatus()).toBe(202);
     await settled;
     await new Promise((resolve) => setImmediate(resolve));
-    expect(takeGiftMarker(42)).not.toBeNull();
+    expect(takeCreditMarker(42)).not.toBeNull();
   });
 
   it('does not refuse a gift-only restart for gift-busy while the switch is off, and makes no gift-paid call', async () => {
-    const held = takeGiftMarker(42);
+    const held = takeCreditMarker(42);
     fs.writeFileSync(
       path.join(base, 'job-ws', 'page.html'),
       '<html><body><p>Notes</p></body></html>'
@@ -11612,12 +11612,12 @@ describe('UploadService.restartClaudeJob — the free AI credits gift', () => {
       jobFailureReasonFromError(new AiCreditsExhaustedError(), 'job-ws')
     );
     expect(mockGenerateDeckInfo).not.toHaveBeenCalled();
-    expect(takeGiftMarker(42)).toBeNull();
-    releaseGiftMarker(held);
+    expect(takeCreditMarker(42)).toBeNull();
+    releaseCreditMarker(held);
   });
 
   it('leaves a paying restart whose plan has credits off the marker', async () => {
-    const held = takeGiftMarker(42);
+    const held = takeCreditMarker(42);
     const { res, capturedStatus } = restartResponse(true);
 
     await new UploadService(
@@ -11630,6 +11630,6 @@ describe('UploadService.restartClaudeJob — the free AI credits gift', () => {
     ).restartClaudeJob(restartRequest(), res);
 
     expect(capturedStatus()).toBe(202);
-    releaseGiftMarker(held);
+    releaseCreditMarker(held);
   });
 });

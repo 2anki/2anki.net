@@ -10,7 +10,7 @@ import {
   giftBudgetHasRoom,
   giftClaimsOpen,
 } from '../../../lib/claude/aiCredits/gift/giftTerms';
-import { giftMarkerHeld } from '../../../lib/claude/aiCredits/gift/giftConversionMarker';
+import { creditMarkerHeld } from '../../../lib/claude/aiCredits/creditPaidUpload/creditConversionMarker';
 import {
   accountChoiceAllowsClaude,
   claudeCardsByDefault,
@@ -144,7 +144,7 @@ export class GetAiGiftStatusUseCase {
                 readers.budgetDeps
               )
             ).exhausted;
-      const nextUploadUsesCredits = hasCredits && !giftMarkerHeld(userId);
+      const nextUploadUsesCredits = hasCredits && !creditMarkerHeld(userId);
       const switchOnByDefault =
         nextUploadUsesCredits &&
         (await accountChoiceAllowsClaude(userId, stored, readers));
@@ -197,7 +197,7 @@ export class GetAiGiftStatusUseCase {
         const feedbackDue = spendUsd > 0 && grant.feedbackAnsweredAt == null;
         if (giftIsActive(grant, now)) {
           const credits = buildGiftBalance(grant, spendUsd).credits;
-          const inUse = giftMarkerHeld(userId, now.getTime());
+          const inUse = creditMarkerHeld(userId, now.getTime());
           return {
             ...TERMS,
             state: 'claimed',

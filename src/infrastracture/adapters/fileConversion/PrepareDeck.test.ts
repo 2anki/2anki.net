@@ -513,6 +513,68 @@ describe('PrepareDeck — Claude AI flashcards branch', () => {
     expect(result?.warning).toBe(AI_CREDITS_EXHAUSTED_WARNING_CODE);
   });
 
+  it('sends a non-paying account on bought credits to Claude, pre-checking those credits', async () => {
+    generateDeckInfo.mockResolvedValueOnce([
+      {
+        name: 'Pack Deck',
+        image: '',
+        style: null,
+        id: 123456789012347,
+        settings: { template: 'specialstyle' },
+        cards: [
+          {
+            name: 'Front',
+            back: 'Back',
+            tags: [],
+            cloze: false,
+            number: 0,
+            enableInput: false,
+            answer: '',
+            media: [],
+          },
+        ],
+      },
+    ]);
+
+    await PrepareDeck({
+      name: 'test.html',
+      files: [{ name: 'test.html', contents: '<p>Front</p>' }],
+      settings: makeSettings({ 'claude-ai-flashcards': 'true' }),
+      noLimits: false,
+      workspace: makeWorkspace(),
+      userId: 9,
+      boughtCredits: true,
+    });
+
+    expect(getAiBudgetStatus).toHaveBeenCalledWith({
+      userId: 9,
+      anonymousPassId: null,
+      boughtCredits: true,
+    });
+    expect(generateDeckInfo.mock.calls[0][7]).toMatchObject({
+      isPaying: false,
+      userId: 9,
+      boughtCredits: true,
+    });
+  });
+
+  it('builds with the standard parser when bought credits cannot pay, carrying the credits warning', async () => {
+    getAiBudgetStatus.mockResolvedValueOnce({ exhausted: true, balance: null });
+
+    const result = await PrepareDeck({
+      name: 'test.html',
+      files: [{ name: 'test.html', contents: '<p>Front</p>' }],
+      settings: makeSettings({ 'claude-ai-flashcards': 'true' }),
+      noLimits: false,
+      workspace: makeWorkspace(),
+      userId: 9,
+      boughtCredits: true,
+    });
+
+    expect(generateDeckInfo).not.toHaveBeenCalled();
+    expect(result?.warning).toBe(AI_CREDITS_EXHAUSTED_WARNING_CODE);
+  });
+
   it('keeps a free account without a gift off Claude, exactly as before', async () => {
     const result = await PrepareDeck({
       name: 'test.html',

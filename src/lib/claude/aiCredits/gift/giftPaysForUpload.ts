@@ -1,4 +1,4 @@
-import { giftMarkerHeld } from './giftConversionMarker';
+import { creditMarkerHeld } from '../creditPaidUpload/creditConversionMarker';
 import { uploadAiGiftMode, type UploadGiftModeDeps } from './uploadGiftMode';
 
 export interface GiftPaysForUploadDeps {
@@ -14,6 +14,6 @@ export async function giftWouldPayForUpload(
   userId: number,
   deps: GiftPaysForUploadDeps
 ): Promise<boolean> {
-  if (giftMarkerHeld(userId, deps.gift().now().getTime())) return false;
+  if (creditMarkerHeld(userId, deps.gift().now().getTime())) return false;
   return (await uploadAiGiftMode(userId, false, deps.gift)) === 'only';
 }

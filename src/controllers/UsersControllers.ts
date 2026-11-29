@@ -798,7 +798,9 @@ class UsersController {
     }
     try {
       const useCase = new GetAiCreditsUseCase(createAiCreditReaders(this.db));
-      const result = await useCase.execute(ownerId);
+      const result = await useCase.execute(ownerId, new Date(), {
+        paying: isPaying(res.locals),
+      });
       return res.status(200).json(result);
     } catch (error) {
       console.info('Get AI credits failed');

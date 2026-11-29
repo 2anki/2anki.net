@@ -27,9 +27,26 @@ describe('getAiCredits', () => {
       used: 88,
       allowance: 300,
       usable: true,
+      boughtCreditsPayUploads: false,
       windowEnd: '2026-06-01T00:00:00.000Z',
       resets: 'period',
     });
+  });
+
+  it('carries whether bought credits pay for the next upload', async () => {
+    vi.mocked(get).mockResolvedValue({
+      credits: 250,
+      used: 0,
+      allowance: 0,
+      usable: false,
+      boughtCreditsPayUploads: true,
+      windowEnd: '2027-02-18T00:00:00.000Z',
+      resets: 'pass',
+    });
+
+    const result = await getAiCredits();
+
+    expect(result?.boughtCreditsPayUploads).toBe(true);
   });
 
   it('coerces a missing usable flag to false', async () => {
@@ -44,6 +61,7 @@ describe('getAiCredits', () => {
     const result = await getAiCredits();
 
     expect(result?.usable).toBe(false);
+    expect(result?.boughtCreditsPayUploads).toBe(false);
   });
 
   it('returns null when the body is missing the numeric fields', async () => {

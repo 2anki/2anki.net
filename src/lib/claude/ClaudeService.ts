@@ -1346,6 +1346,7 @@ export interface GenerateDeckInfoOptions {
   userId?: number | null;
   anonymousPassId?: number | null;
   aiGift?: AiGiftMode | null;
+  boughtCredits?: boolean;
   requestId?: string;
   comprehensive?: boolean;
   pdfImageFallback?: PdfImageFallbackContext;
@@ -1359,6 +1360,7 @@ export interface SpendAttribution {
   userId?: number | null;
   anonymousPassId?: number | null;
   aiGift?: AiGiftMode | null;
+  boughtCredits?: boolean;
   requestId?: string;
 }
 
@@ -1369,6 +1371,7 @@ function spendAttributionOf(
     userId: options?.userId,
     anonymousPassId: options?.anonymousPassId,
     aiGift: options?.aiGift,
+    boughtCredits: options?.boughtCredits,
     requestId: options?.requestId,
   };
 }
@@ -1382,17 +1385,20 @@ function aiSubjectOf(
         userId?: number | null;
         anonymousPassId?: number | null;
         aiGift?: AiGiftMode | null;
+        boughtCredits?: boolean;
       }
     | undefined
 ): {
   userId: number | null;
   anonymousPassId: number | null;
   aiGift?: AiGiftMode;
+  boughtCredits?: true;
 } {
   return {
     userId: source?.userId ?? null,
     anonymousPassId: source?.anonymousPassId ?? null,
     ...(source?.aiGift == null ? {} : { aiGift: source.aiGift }),
+    ...(source?.boughtCredits === true ? { boughtCredits: true } : {}),
   };
 }
 
@@ -1909,7 +1915,8 @@ async function generateDeckInfoUncached(
       options.userId,
       options.requestId,
       options.anonymousPassId,
-      options.aiGift
+      options.aiGift,
+      options.boughtCredits
     );
   }
 

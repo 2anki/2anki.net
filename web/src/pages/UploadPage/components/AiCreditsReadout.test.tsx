@@ -11,6 +11,7 @@ const state = (over: Partial<AiCreditsState>): AiCreditsState => ({
   used: 0,
   allowance: 300,
   usable: true,
+  boughtCreditsPayUploads: false,
   windowEnd: null,
   resets: 'period',
   ...over,
@@ -29,6 +30,30 @@ describe('AiCreditsReadout', () => {
   it('renders nothing for a user with no allowance', () => {
     const { container } = render(
       <AiCreditsReadout credits={state({ allowance: 0, credits: 0 })} />
+    );
+    expect(container).toBeEmptyDOMElement();
+  });
+
+  it('shows the bought credits left for an account with no plan whose credits pay for uploads', () => {
+    render(
+      <AiCreditsReadout
+        credits={state({
+          allowance: 0,
+          usable: false,
+          credits: 250,
+          resets: 'pass',
+          boughtCreditsPayUploads: true,
+        })}
+      />
+    );
+    expect(screen.getByText('250 AI credits left.')).toBeInTheDocument();
+  });
+
+  it('renders nothing for bought credits that no longer pay for uploads', () => {
+    const { container } = render(
+      <AiCreditsReadout
+        credits={state({ allowance: 0, usable: false, credits: 30 })}
+      />
     );
     expect(container).toBeEmptyDOMElement();
   });

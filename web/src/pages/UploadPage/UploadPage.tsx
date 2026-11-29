@@ -69,18 +69,21 @@ function deriveAiBadgeState(
   isAiOn: boolean,
   localsLoaded: boolean,
   claudeOnForPdfs: boolean,
-  hasGiftCredits: boolean
+  hasGiftCredits: boolean,
+  boughtCreditsPay: boolean
 ): AiBadgeState {
   if (!isSignedIn) return localsLoaded ? 'anonPreview' : 'anon';
   if (!isPaying && hasGiftCredits) {
     if (isAiOn) return 'on';
     return claudeOnForPdfs ? 'onForPdfsGift' : 'giftOff';
   }
-  if (!isPaying) return 'free';
+  if (!isPaying && !boughtCreditsPay) return 'free';
   if (isAiOn) return 'on';
-  if (claudeOnForPdfs) return 'onForPdfs';
+  if (isPaying && claudeOnForPdfs) return 'onForPdfs';
   return 'off';
 }
+
+const PLAN_CREDIT_STATES: readonly AiBadgeState[] = ['on', 'onForPdfs', 'off'];
 
 // Before user locals load, lay the badge out for the page the visitor is about
 // to see, so it does not change height and push the drop zone down on arrival.
@@ -168,9 +171,10 @@ export function UploadPage({ setErrorMessage }: Readonly<Props>) {
   }, [isSignedIn]);
 
   const localsLoaded = userLocals != null;
-  const isAiOn = isSignedIn
-    ? (isPaying || giftCredits != null) && aiFlag
-    : localsLoaded && aiFlag;
+  const isAiOnWith = (boughtCreditsPay: boolean) =>
+    isSignedIn
+      ? (isPaying || giftCredits != null || boughtCreditsPay) && aiFlag
+      : localsLoaded && aiFlag;
   const sessionHint = hasSessionHint();
   const claudeOnByDefault = isPaying
     ? userLocals?.claudeCardsByDefault === true
@@ -180,21 +184,29 @@ export function UploadPage({ setErrorMessage }: Readonly<Props>) {
     !aiChoiceRecorded &&
     claudeOnByDefault &&
     globalThis.localStorage?.getItem('pdf-page-pairs') !== 'true';
-  const aiBadgeState = userLocalsLoading
-    ? pendingAiBadgeState(sessionHint)
-    : deriveAiBadgeState(
-        isSignedIn,
-        isPaying,
-        isAiOn,
-        localsLoaded,
-        claudeOnForPdfs,
-        giftCredits != null
-      );
+  const badgeStateWith = (boughtCreditsPay: boolean) =>
+    userLocalsLoading
+      ? pendingAiBadgeState(sessionHint)
+      : deriveAiBadgeState(
+          isSignedIn,
+          isPaying,
+          isAiOnWith(boughtCreditsPay),
+          localsLoaded,
+          claudeOnForPdfs,
+          giftCredits != null,
+          boughtCreditsPay
+        );
+  // A signed-in account with no plan and no gift reads its credits too: the
+  // server says whether bought credits pay for the next upload's Claude cards.
+  const readsBoughtCredits =
+    isSignedIn && !isPaying && giftCredits == null && !userLocalsLoading;
   const aiCredits = useAiCredits(
-    aiBadgeState === 'on' ||
-      aiBadgeState === 'onForPdfs' ||
-      aiBadgeState === 'off'
+    readsBoughtCredits || PLAN_CREDIT_STATES.includes(badgeStateWith(false))
   );
+  const boughtCreditsPay =
+    readsBoughtCredits && aiCredits?.boughtCreditsPayUploads === true;
+  const isAiOn = isAiOnWith(boughtCreditsPay);
+  const aiBadgeState = badgeStateWith(boughtCreditsPay);
   const holdSignedInBadge = userLocalsLoading && sessionHint;
   // Japanese ends a sentence with 。 and runs straight into the next; the
   // other locales end it with a period and put a space between them.
@@ -504,7 +516,11 @@ export function UploadPage({ setErrorMessage }: Readonly<Props>) {
                   {sentenceGap}
                 </span>
                 <span>
-                  {t('upload.page.aiOffIncluded')}
+                  {t(
+                    boughtCreditsPay
+                      ? 'upload.page.aiOffBoughtCredits'
+                      : 'upload.page.aiOffIncluded'
+                  )}
                   {sentenceGap}
                 </span>
                 {!outOfCredits && (

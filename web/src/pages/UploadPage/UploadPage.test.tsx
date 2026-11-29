@@ -1254,17 +1254,21 @@ describe('UploadPage AI off badge for a paying account', () => {
     expect(creditsRequests(fetchMock)).toHaveLength(1);
   });
 
+  it('reads the credits once for a signed-in free account and keeps the upgrade badge when no bought credits pay', async () => {
+    fakeLocals = { patreon: false, subscriber: false };
+    const fetchMock = stubCredits(1347);
+    renderPage();
+
+    await waitFor(() => expect(creditsRequests(fetchMock)).toHaveLength(1));
+    expect(
+      screen.getByRole('link', { name: /upgrade to write cards with claude/i })
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText('Claude cards are included in your plan.')
+    ).toBeNull();
+  });
+
   it.each([
-    {
-      population: 'a signed-in free account',
-      user: { id: 42 },
-      locals: { patreon: false, subscriber: false },
-      features: undefined,
-      badge: () =>
-        screen.getByRole('link', {
-          name: /upgrade to write cards with claude/i,
-        }),
-    },
     {
       population: 'a signed-out visitor',
       user: null,
@@ -1481,6 +1485,103 @@ const collectUnwrappedTextNodes = (root: HTMLElement): string[] => {
   }
   return offenders;
 };
+
+describe('UploadPage for an account with no plan whose bought credits pay for uploads', () => {
+  function stubBoughtCredits(payUploads: boolean) {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((url: string) =>
+        Promise.resolve(
+          url === '/api/ai/credits'
+            ? new Response(
+                JSON.stringify({
+                  credits: 250,
+                  used: 0,
+                  allowance: 0,
+                  usable: false,
+                  boughtCreditsPayUploads: payUploads,
+                  windowEnd: '2027-02-18T00:00:00.000Z',
+                  resets: 'pass',
+                }),
+                {
+                  status: 200,
+                  headers: { 'Content-Type': 'application/json' },
+                }
+              )
+            : new Response(null, { status: 204 })
+        )
+      )
+    );
+  }
+
+  beforeEach(() => {
+    fakeUser = { id: 42 };
+    fakeLocals = { patreon: false, subscriber: false };
+    fakeFeatures = undefined;
+    fakeGift = null;
+    globalThis.localStorage.clear();
+    globalThis.sessionStorage.clear();
+  });
+
+  afterEach(() => {
+    fakeUser = null;
+    fakeLocals = undefined;
+    globalThis.localStorage.clear();
+    vi.unstubAllGlobals();
+  });
+
+  it('offers Claude with the credits left and no upgrade badge', async () => {
+    stubBoughtCredits(true);
+    renderPage();
+
+    expect(
+      await screen.findByText('Your AI credits pay for Claude cards.')
+    ).toBeInTheDocument();
+    expect(screen.getByText('250 AI credits left.')).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Turn on Claude cards' })
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole('link', {
+        name: /upgrade to write cards with claude/i,
+      })
+    ).toBeNull();
+  });
+
+  it('turns Claude on for the upload from the badge', async () => {
+    stubBoughtCredits(true);
+    renderPage();
+
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Turn on Claude cards' })
+    );
+
+    expect(await screen.findByText('AI is on')).toBeInTheDocument();
+    expect(screen.getByTestId('upload-form-stub')).toHaveAttribute(
+      'data-ai-on',
+      'true'
+    );
+    expect(globalThis.localStorage.getItem('claude-ai-flashcards')).toBe(
+      'true'
+    );
+  });
+
+  it('keeps the upgrade badge once the server says the credits no longer pay', async () => {
+    stubBoughtCredits(false);
+    globalThis.localStorage.setItem('claude-ai-flashcards', 'true');
+    renderPage();
+
+    expect(
+      await screen.findByRole('link', {
+        name: /upgrade to write cards with claude/i,
+      })
+    ).toBeInTheDocument();
+    expect(screen.getByTestId('upload-form-stub')).toHaveAttribute(
+      'data-ai-on',
+      'false'
+    );
+  });
+});
 
 describe('UploadPage AI badge survives browser translation', () => {
   beforeEach(() => {

@@ -85,6 +85,7 @@ export interface GenerationContext {
   cardLimit?: number;
   anonymousPassId?: number | null;
   aiGift?: AiGiftMode | null;
+  boughtCredits?: boolean;
 }
 
 class GeneratePackagesUseCase {
@@ -105,6 +106,7 @@ class GeneratePackagesUseCase {
       cardLimit,
       anonymousPassId,
       aiGift,
+      boughtCredits,
     } = context;
     ensureUploadBytes(files);
     const unavailable = findUnavailableUpload(files);
@@ -122,6 +124,7 @@ class GeneratePackagesUseCase {
         userId,
         anonymousPassId,
         aiGift,
+        boughtCredits,
         knownGuids,
         uploadIdentity,
         existingCardFingerprints,

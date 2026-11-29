@@ -18,6 +18,7 @@ export interface UploadGenerationTask {
   userId: number | null;
   anonymousPassId?: number | null;
   aiGift?: AiGiftMode | null;
+  boughtCredits?: boolean;
   knownGuids?: KnownGuids;
   uploadIdentity?: UploadIdentityContext;
   existingCardFingerprints?: string[];

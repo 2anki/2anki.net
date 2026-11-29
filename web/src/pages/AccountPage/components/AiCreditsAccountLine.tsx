@@ -24,7 +24,7 @@ function usePlanLine(credits: AiCreditsState | null): PlanLine | null {
     return null;
   }
 
-  if (!credits.usable) {
+  if (!credits.usable && !credits.boughtCreditsPayUploads) {
     if (credits.credits > 0 && credits.windowEnd != null) {
       const pausedThrough = formatLongDate(
         new Date(credits.windowEnd),

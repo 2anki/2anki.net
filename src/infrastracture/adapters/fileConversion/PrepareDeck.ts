@@ -95,6 +95,7 @@ import { track } from '../../../services/events/track';
 import { withDeckStyle } from '../../../lib/parser/buildDeckStyle';
 import { withUserNoteTypes } from '../../../lib/claude/withUserNoteTypes';
 import { AI_FILE_CONCURRENCY } from '../../../lib/claude/aiFileConcurrency';
+import { paidWithCredits } from '../../../lib/claude/aiCredits/creditPaidUpload/creditPaidUpload';
 
 const HTML_GENERATION_CONCURRENCY = AI_FILE_CONCURRENCY;
 
@@ -1193,6 +1194,7 @@ async function buildClaudeDeck(
     userId: input.userId ?? null,
     anonymousPassId: input.anonymousPassId ?? null,
     aiGift: input.aiGift ?? null,
+    boughtCredits: input.boughtCredits === true,
     requestId: input.requestId,
     comprehensive: input.settings.aiComprehensive,
     conversionResultCache: getConversionResultCache(),
@@ -1401,11 +1403,11 @@ interface ResolvedAiGate {
 }
 
 // Claude cards run for a paying upload, or for an account with no plan whose
-// upload reached Claude on the free AI credits gift. The gift opens nothing
-// else: card limits, page caps, image quizzes and comprehensive mode still
-// read noLimits alone.
+// upload reached Claude on credits (the free gift or bought credits). Credits
+// open nothing else: card limits, page caps, image quizzes and comprehensive
+// mode still read noLimits alone.
 function claudeCardsAllowed(input: DeckParserInput): boolean {
-  return input.noLimits || input.aiGift === 'only';
+  return input.noLimits || paidWithCredits(input);
 }
 
 // The start-of-conversion pre-check is one question: is the balance already at
@@ -1424,6 +1426,7 @@ async function resolveAiConversionGate(
       userId: input.userId ?? null,
       anonymousPassId: input.anonymousPassId ?? null,
       ...(input.aiGift == null ? {} : { aiGift: input.aiGift }),
+      ...(input.boughtCredits === true ? { boughtCredits: true } : {}),
     });
     if (status.exhausted) {
       return { exhausted: true, warning: AI_CREDITS_EXHAUSTED_WARNING_CODE };
