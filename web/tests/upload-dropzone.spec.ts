@@ -8,7 +8,7 @@ import { test, expect } from '@playwright/test';
  * did) always gets intercepted by whatever paints at its nominal box,
  * regardless of position. That's a limitation of testing the hidden input
  * directly, not a real defect: clicking any VISIBLE content inside the
- * wrapping <label for="pakker"> (the format pills included) still opens
+ * wrapping <label for="pakker"> (the formats line included) still opens
  * the native file chooser via the browser's label click-forwarding, which
  * doesn't depend on the input's own hit box. This test locks in that real
  * path at the 375px width the original report used.
@@ -34,17 +34,17 @@ async function mockBackend(page: import('@playwright/test').Page) {
 }
 
 test.describe('Upload dropzone @golden', () => {
-  test('clicking a format pill opens the file chooser at 375px', async ({
+  test('clicking the formats line opens the file chooser at 375px', async ({
     page,
   }) => {
     await mockBackend(page);
     await page.goto('/upload');
 
-    const pill = page
+    const formatsLine = page
       .locator('#upload-panel-local')
-      .getByText('.pdf', { exact: true });
+      .getByText(/^Notion export \(\.zip or the unzipped folder\)/);
     const fileChooserPromise = page.waitForEvent('filechooser');
-    await pill.click();
+    await formatsLine.click();
     await expect(fileChooserPromise).resolves.toBeTruthy();
   });
 });
