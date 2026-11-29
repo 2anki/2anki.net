@@ -419,6 +419,7 @@
       "aiOff": "AI jest wyłączone",
       "aiOffBody": "Otrzymasz karty tworzone według reguł na podstawie struktury Twojego pliku.",
       "aiOffIncluded": "Karty Claude są wliczone w Twój plan.",
+      "aiOffBoughtCredits": "Twoje kredyty AI opłacają karty Claude.",
       "aiOnForPdfs": "AI jest włączone dla PDF i PowerPoint",
       "aiOnForPdfsBody": "Twój plan obejmuje karty Claude, więc Claude tworzy je, gdy przesyłasz tylko pliki PDF lub PowerPoint. W pozostałych przypadkach karty powstają na podstawie struktury plików.",
       "aiOnForPdfsGiftBody": "Twoje darmowe kredyty AI opłacają karty Claude, więc Claude tworzy je, gdy przesyłasz tylko pliki PDF lub PowerPoint. W pozostałych przypadkach karty powstają na podstawie struktury plików.",

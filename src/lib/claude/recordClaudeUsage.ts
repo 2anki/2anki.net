@@ -1,6 +1,7 @@
 import { track } from '../../services/events/track';
 import { ClaudeUsage, computeUsageCostUsd } from './pricing';
 import { currentGiftId, noteGiftCharge } from './aiCredits/gift/giftFunding';
+import { paidWithBoughtCredits } from './aiCredits/creditPaidUpload/boughtCreditsFunding';
 
 export type { ClaudeUsage } from './pricing';
 
@@ -26,7 +27,7 @@ export function recordClaudeUsage(options: RecordClaudeUsageOptions): void {
     anonymousPassId,
     requestId,
     durationMs,
-    billable = true,
+    billable: billableByCaller = true,
   } = options;
   if (usage == null) return;
   const input = usage.input_tokens ?? 0;
@@ -36,11 +37,16 @@ export function recordClaudeUsage(options: RecordClaudeUsageOptions): void {
   const costUsd = computeUsageCostUsd(model, usage);
   const giftId = currentGiftId();
   if (giftId != null) noteGiftCharge();
+  const boughtCredits = paidWithBoughtCredits();
+  // Bought credits are charged for a call the model refused, as the gift is:
+  // the call cost real input tokens, and an uncharged refusal could be
+  // repeated without the balance ever falling.
+  const billable = billableByCaller || boughtCredits;
   const request = requestId ? ` request=${requestId}` : '';
   const biller =
     userId ?? (anonymousPassId != null ? `pass:${anonymousPassId}` : 'anon');
   console.info(
-    `[claude-usage] surface=${surface} model=${model ?? 'unknown'} user=${biller}${request} input=${input} output=${output} cache_create=${cacheCreate} cache_read=${cacheRead} cost_usd=${costUsd}${billable ? '' : ' billable=false'}${giftId == null ? '' : ` gift=${giftId}`}`
+    `[claude-usage] surface=${surface} model=${model ?? 'unknown'} user=${biller}${request} input=${input} output=${output} cache_create=${cacheCreate} cache_read=${cacheRead} cost_usd=${costUsd}${billable ? '' : ' billable=false'}${giftId == null ? '' : ` gift=${giftId}`}${boughtCredits ? ' paid_with=bought_credits' : ''}`
   );
   try {
     track('ai_usage_recorded', {
@@ -54,6 +60,7 @@ export function recordClaudeUsage(options: RecordClaudeUsageOptions): void {
         ...(durationMs != null ? { duration_ms: durationMs } : {}),
         ...(billable ? {} : { billable: false }),
         ...(giftId == null ? {} : { gift_id: giftId }),
+        ...(boughtCredits ? { paid_with: 'bought_credits' } : {}),
         usage: {
           input_tokens: input,
           output_tokens: output,

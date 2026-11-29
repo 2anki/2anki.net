@@ -24,7 +24,22 @@ function usePlanLine(credits: AiCreditsState | null): PlanLine | null {
     return null;
   }
 
-  if (!credits.usable) {
+  // Bought credits with no plan pay for uploads ('ready'), or will once the
+  // account's own running conversion ends ('converting'), so they read as
+  // usable; fewer than one Claude call holds says so and offers a top-up.
+  if (credits.boughtCredits === 'tooFew') {
+    return {
+      line: (
+        <p className={styles.planMeta}>
+          {t('left', { count: credits.credits })} {t('tooFewForUpload')}
+        </p>
+      ),
+      buy: true,
+    };
+  }
+  const boughtCreditsUsable =
+    credits.boughtCredits === 'ready' || credits.boughtCredits === 'converting';
+  if (!credits.usable && !boughtCreditsUsable) {
     if (credits.credits > 0 && credits.windowEnd != null) {
       const pausedThrough = formatLongDate(
         new Date(credits.windowEnd),
@@ -112,7 +127,9 @@ export function AiCreditsAccountLine() {
       {plan?.line}
       {giftLine != null && <p className={styles.planMeta}>{giftLine}</p>}
       {plan?.buy === true && (
-        <BuyCreditsButton source="credits_account" variant="secondary" />
+        <span className={styles.creditsBuy}>
+          <BuyCreditsButton source="credits_account" variant="secondary" />
+        </span>
       )}
     </>
   );

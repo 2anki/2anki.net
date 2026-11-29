@@ -1,6 +1,11 @@
 import { getEventsSink } from '../../services/events/eventsSinkInstance';
+import { takeCreditPaidStop } from '../../lib/claude/aiSpendGuard';
 import type { AiGiftMode } from '../../lib/claude/aiCredits/gift/giftBalance';
-import { filesLeftOutOfGiftJob } from '../../lib/claude/aiCredits/gift/giftMonthCards';
+import { filesLeftOutOfCreditPaidJob } from '../../lib/claude/aiCredits/creditPaidUpload/creditPaidMonthCards';
+import {
+  paidWithCredits,
+  type UploadCreditFunding,
+} from '../../lib/claude/aiCredits/creditPaidUpload/creditPaidUpload';
 import {
   mergeRescueCandidates,
   type RescueCandidate,
@@ -206,7 +211,8 @@ async function processFile(
   uploadIdentity?: UploadIdentityContext,
   cardLimit?: number,
   anonymousPassId?: number | null,
-  aiGift?: AiGiftMode | null
+  aiGift?: AiGiftMode | null,
+  boughtCredits?: boolean
 ): Promise<FileResult> {
   const packages: Package[] = [];
   const warnings: string[] = [];
@@ -306,6 +312,7 @@ async function processFile(
       userId,
       anonymousPassId,
       aiGift,
+      ...(boughtCredits === true ? { boughtCredits: true } : {}),
       requestId,
       knownGuids,
       uploadIdentity,
@@ -371,6 +378,7 @@ async function processFile(
         cardLimit,
         anonymousPassId,
         aiGift,
+        ...(boughtCredits === true ? { boughtCredits: true } : {}),
       }
     );
     packages.push(...result.packages);
@@ -417,7 +425,7 @@ async function convertInSequence(
   return results;
 }
 
-// A gift-paid job may take one file's decks back out, so each file builds in
+// A credit-paid job may take one file's decks back out, so each file builds in
 // its own workspace and is lifted up the way the parallel path does: a deck
 // named like an earlier one gets a suffix instead of replacing it, and every
 // file knows exactly which decks are its own.
@@ -486,22 +494,22 @@ async function convertInParallel(
   return converted;
 }
 
-// Only a gift-paid job, admitted on the gift alone with the month's cards left
-// as its limit, leaves files out.
-function giftJobMonthCardsLeft(
-  aiGift: AiGiftMode | null | undefined,
+// Only a job admitted on credits with no plan (the gift, bought credits or
+// both), with the month's cards left as its limit, leaves files out.
+function creditPaidJobMonthCardsLeft(
+  funding: UploadCreditFunding,
   cardLimit: number | undefined
 ): number | null {
-  return aiGift === 'only' && cardLimit != null ? cardLimit : null;
+  return paidWithCredits(funding) && cardLimit != null ? cardLimit : null;
 }
 
 // The left-out files' decks are removed so they cannot be delivered.
-async function keepGiftJobWithinMonth(
+async function keepCreditPaidJobWithinMonth(
   results: ConvertedUpload[],
   workspace: Workspace,
   monthCardsLeft: number
 ): Promise<FileResult[]> {
-  const leftOut = filesLeftOutOfGiftJob(results, monthCardsLeft);
+  const leftOut = filesLeftOutOfCreditPaidJob(results, monthCardsLeft);
   if (leftOut.length === 0) return results;
   for (const result of leftOut) {
     for (const apkg of result.apkgFiles) {
@@ -511,7 +519,7 @@ async function keepGiftJobWithinMonth(
     }
   }
   console.info(
-    '[ai-gift] left out files whose cards Claude did not make past the monthly limit',
+    '[ai-credits] left out files whose cards Claude did not make past the monthly limit',
     {
       leftOutFiles: leftOut.length,
       leftOutCards: leftOut.reduce(
@@ -530,7 +538,7 @@ async function convertFiles(
   workspace: Workspace,
   convert: (file: UploadedFile, ws: Workspace) => Promise<FileResult>,
   concurrency: number,
-  giftMonthCardsLeft: number | null
+  monthCardsLeft: number | null
 ): Promise<FileResult[]> {
   if (canConvertInParallel(files)) {
     const converted = await convertInParallel(
@@ -539,17 +547,17 @@ async function convertFiles(
       convert,
       concurrency
     );
-    return giftMonthCardsLeft == null
+    return monthCardsLeft == null
       ? converted
-      : keepGiftJobWithinMonth(converted, workspace, giftMonthCardsLeft);
+      : keepCreditPaidJobWithinMonth(converted, workspace, monthCardsLeft);
   }
-  if (giftMonthCardsLeft == null) {
+  if (monthCardsLeft == null) {
     return convertInSequence(files, workspace, convert);
   }
-  return keepGiftJobWithinMonth(
+  return keepCreditPaidJobWithinMonth(
     await convertInSequenceTrackingDecks(files, workspace, convert),
     workspace,
-    giftMonthCardsLeft
+    monthCardsLeft
   );
 }
 
@@ -573,6 +581,7 @@ async function doGenerationWork(
     userId,
     anonymousPassId,
     aiGift,
+    boughtCredits,
     knownGuids,
     uploadIdentity,
     existingCardFingerprints,
@@ -600,7 +609,7 @@ async function doGenerationWork(
     shouldDedupeAcrossFiles(paying, settings, files) || dedupeAcrossDecks
       ? createCrossFileDedupState(existingCardFingerprints ?? [])
       : undefined;
-  // A gift-paid job may start with no cards left this month. Cut to zero, a
+  // A credit-paid job may start with no cards left this month. Cut to zero, a
   // file's deck would be empty, which the deck writer refuses, failing the job
   // after Claude spent the credits; built whole, it is left out of the job or
   // refused by the month's check instead.
@@ -645,7 +654,8 @@ async function doGenerationWork(
       uploadIdentity,
       parserCardLimit,
       anonymousPassId,
-      aiGift
+      aiGift,
+      boughtCredits
     );
   };
   const concurrency =
@@ -655,7 +665,7 @@ async function doGenerationWork(
     workspace,
     convert,
     concurrency,
-    giftJobMonthCardsLeft(aiGift, cardLimit)
+    creditPaidJobMonthCardsLeft({ aiGift, boughtCredits }, cardLimit)
   );
 
   for (const result of results) {
@@ -789,6 +799,9 @@ export async function runUploadGenerationInWorker(
       },
     };
   } finally {
+    // A credit-paid stop this job did not report must not reach the next job
+    // of the account in this child.
+    takeCreditPaidStop(task.userId);
     // A job that made billable Claude calls and then failed still recorded
     // ai_usage_recorded rows; drain them on both the success and error paths
     // before the child is reused or torn down so that spend is never lost.

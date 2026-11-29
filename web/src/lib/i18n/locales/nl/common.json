@@ -371,6 +371,7 @@
       "aiOff": "AI staat uit",
       "aiOffBody": "Je krijgt op regels gebaseerde kaarten uit de structuur van je bestand.",
       "aiOffIncluded": "Claude-kaarten zijn inbegrepen in je plan.",
+      "aiOffBoughtCredits": "Je AI-credits betalen Claude-kaarten.",
       "aiOnForPdfs": "AI staat aan voor PDF en PowerPoint",
       "aiOnForPdfsBody": "Je plan bevat Claude-kaarten, dus Claude schrijft ze als je alleen PDF- of PowerPoint-bestanden uploadt. Andere uploads krijgen kaarten op basis van hun structuur.",
       "aiOnForPdfsGiftBody": "Je gratis AI-credits betalen Claude-kaarten, dus Claude schrijft ze als je alleen PDF- of PowerPoint-bestanden uploadt. Andere uploads krijgen kaarten op basis van hun structuur.",

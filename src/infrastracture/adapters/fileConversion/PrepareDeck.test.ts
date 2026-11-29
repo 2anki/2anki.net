@@ -18,8 +18,14 @@ import { mcpOptionsToCardSettings } from '../../../services/mcp/mcpOptionsToCard
 import {
   AiCreditsExhaustedError,
   getAiBudgetStatus as getAiBudgetStatusImport,
+  takeCreditPaidStop,
 } from '../../../lib/claude/aiSpendGuard';
-import { AI_CREDITS_EXHAUSTED_WARNING_CODE } from '../../../lib/claude/aiCredits/uploadWarning';
+import {
+  AI_CREDITS_EXHAUSTED_WARNING_CODE,
+  AI_CREDITS_PARTIAL_SLOW_WARNING_CODE,
+  AI_CREDITS_PARTIAL_STOPPED_WARNING_CODE,
+  AI_CREDITS_PARTIAL_WARNING_CODE,
+} from '../../../lib/claude/aiCredits/uploadWarning';
 import {
   AiCreditsTrippedWithSalvage,
   ClaudeRefusalError,
@@ -66,6 +72,7 @@ vi.mock('../../../lib/claude/aiSpendGuard', async () => {
     getAiBudgetStatus: vi
       .fn()
       .mockResolvedValue({ exhausted: false, balance: null }),
+    takeCreditPaidStop: vi.fn().mockReturnValue(null),
   };
 });
 
@@ -513,6 +520,68 @@ describe('PrepareDeck — Claude AI flashcards branch', () => {
     expect(result?.warning).toBe(AI_CREDITS_EXHAUSTED_WARNING_CODE);
   });
 
+  it('sends a non-paying account on bought credits to Claude, pre-checking those credits', async () => {
+    generateDeckInfo.mockResolvedValueOnce([
+      {
+        name: 'Pack Deck',
+        image: '',
+        style: null,
+        id: 123456789012347,
+        settings: { template: 'specialstyle' },
+        cards: [
+          {
+            name: 'Front',
+            back: 'Back',
+            tags: [],
+            cloze: false,
+            number: 0,
+            enableInput: false,
+            answer: '',
+            media: [],
+          },
+        ],
+      },
+    ]);
+
+    await PrepareDeck({
+      name: 'test.html',
+      files: [{ name: 'test.html', contents: '<p>Front</p>' }],
+      settings: makeSettings({ 'claude-ai-flashcards': 'true' }),
+      noLimits: false,
+      workspace: makeWorkspace(),
+      userId: 9,
+      boughtCredits: true,
+    });
+
+    expect(getAiBudgetStatus).toHaveBeenCalledWith({
+      userId: 9,
+      anonymousPassId: null,
+      boughtCredits: true,
+    });
+    expect(generateDeckInfo.mock.calls[0][7]).toMatchObject({
+      isPaying: false,
+      userId: 9,
+      boughtCredits: true,
+    });
+  });
+
+  it('builds with the standard parser when bought credits cannot pay, carrying the credits warning', async () => {
+    getAiBudgetStatus.mockResolvedValueOnce({ exhausted: true, balance: null });
+
+    const result = await PrepareDeck({
+      name: 'test.html',
+      files: [{ name: 'test.html', contents: '<p>Front</p>' }],
+      settings: makeSettings({ 'claude-ai-flashcards': 'true' }),
+      noLimits: false,
+      workspace: makeWorkspace(),
+      userId: 9,
+      boughtCredits: true,
+    });
+
+    expect(generateDeckInfo).not.toHaveBeenCalled();
+    expect(result?.warning).toBe(AI_CREDITS_EXHAUSTED_WARNING_CODE);
+  });
+
   it('keeps a free account without a gift off Claude, exactly as before', async () => {
     const result = await PrepareDeck({
       name: 'test.html',
@@ -573,6 +642,122 @@ describe('PrepareDeck — Claude AI flashcards branch', () => {
     expect(result?.warning).toBe(AI_CREDITS_EXHAUSTED_WARNING_CODE);
     expect(result?.cardCount).toBeGreaterThanOrEqual(1);
   });
+
+  it.each([
+    ['bought credits', { boughtCredits: true }],
+    ['the free gift', { aiGift: 'only' as const }],
+  ])(
+    'says a deck paid with %s covers only part of the file when the credits ran out part-way',
+    async (_paidWith, funding) => {
+      generateDeckInfo.mockImplementation(async (html: string) => {
+        if (html.includes('two')) {
+          throw new AiCreditsExhaustedError();
+        }
+        return [
+          {
+            name: 'Covered Deck',
+            image: '',
+            style: null,
+            id: 123456789012345,
+            settings: { template: 'specialstyle' },
+            cards: [
+              {
+                name: 'Front',
+                back: 'Back',
+                tags: [],
+                cloze: false,
+                number: 0,
+                enableInput: false,
+                answer: '',
+                media: [],
+              },
+            ],
+          },
+        ];
+      });
+
+      const result = await PrepareDeck({
+        name: 'notes.zip',
+        files: [
+          { name: 'one.html', contents: '<p>one</p>' },
+          { name: 'two.html', contents: '<p>two</p>' },
+        ],
+        settings: makeSettings({ 'claude-ai-flashcards': 'true' }),
+        noLimits: false,
+        workspace: makeWorkspace(),
+        userId: 9,
+        ...funding,
+      });
+
+      expect(result?.warning).toBe(AI_CREDITS_PARTIAL_WARNING_CODE);
+      expect(result?.failedFileWarnings).toContain(
+        'ai-file-failed:credits_ran_out:notes.zip'
+      );
+    }
+  );
+
+  it.each([
+    [
+      'took_too_long' as const,
+      AI_CREDITS_PARTIAL_SLOW_WARNING_CODE,
+      'took_too_long',
+    ],
+    [
+      'stopped' as const,
+      AI_CREDITS_PARTIAL_STOPPED_WARNING_CODE,
+      'stopped_early',
+    ],
+  ])(
+    'says a credit-paid deck stopped for %s covers only its first part, not that credits ran out',
+    async (stop, code, reason) => {
+      vi.mocked(takeCreditPaidStop).mockReturnValueOnce(stop);
+      generateDeckInfo.mockImplementation(async (html: string) => {
+        if (html.includes('two')) {
+          throw new AiCreditsExhaustedError();
+        }
+        return [
+          {
+            name: 'Covered Deck',
+            image: '',
+            style: null,
+            id: 123456789012345,
+            settings: { template: 'specialstyle' },
+            cards: [
+              {
+                name: 'Front',
+                back: 'Back',
+                tags: [],
+                cloze: false,
+                number: 0,
+                enableInput: false,
+                answer: '',
+                media: [],
+              },
+            ],
+          },
+        ];
+      });
+
+      const result = await PrepareDeck({
+        name: 'notes.zip',
+        files: [
+          { name: 'one.html', contents: '<p>one</p>' },
+          { name: 'two.html', contents: '<p>two</p>' },
+        ],
+        settings: makeSettings({ 'claude-ai-flashcards': 'true' }),
+        noLimits: false,
+        workspace: makeWorkspace(),
+        userId: 9,
+        boughtCredits: true,
+      });
+
+      expect(takeCreditPaidStop).toHaveBeenCalledWith(9);
+      expect(result?.warning).toBe(code);
+      expect(result?.failedFileWarnings).toContain(
+        `ai-file-failed:${reason}:notes.zip`
+      );
+    }
+  );
 
   it('falls back to the parser (not a crash) when a single-file AI conversion produces no cards', async () => {
     generateDeckInfo.mockRejectedValue(new AiCreditsExhaustedError());

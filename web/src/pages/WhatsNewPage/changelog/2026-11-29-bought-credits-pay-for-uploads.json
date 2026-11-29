@@ -1,0 +1,6 @@
+{
+  "id": "2026-11-29-bought-credits-pay-for-uploads",
+  "date": "2026-11-29",
+  "type": "fix",
+  "title": "Bought AI credits pay for Claude cards on uploads without a plan, and those cards skip the monthly card limit"
+}

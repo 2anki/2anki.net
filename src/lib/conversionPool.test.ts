@@ -4,11 +4,13 @@ import {
   shutdownConversionPool,
   resetConversionPoolForTesting,
   runConversion,
+  runUploadGeneration,
   POOL_CLOSE_TIMEOUT_MS,
   MAX_OLD_GENERATION_SIZE_MB,
   type ConversionWorkerRequest,
 } from './conversionPool';
 import { ConversionProcessPool } from './conversionProcessPool';
+import type { UploadGenerationTask } from '../usecases/uploads/uploadGenerationTypes';
 import { WORKER_TERMINATION_MESSAGE } from './workerTermination';
 
 describe('resolveConversionWorkers', () => {
@@ -73,6 +75,31 @@ describe('conversion pool public API', () => {
         undefined,
         { kind: 'background', owner: '42' }
       );
+    } finally {
+      vi.restoreAllMocks();
+    }
+  });
+
+  // Credit-paid upload jobs wait for holds inside their child, and they run
+  // in the upload lane, which has no cap of its own; the guard's wait ceiling
+  // (CREDIT_HOLD_WAIT_MAX_MS) is what bounds how long one holds a child.
+  it('runs a credit-paid upload job in the upload lane, like every upload', async () => {
+    vi.spyOn(ConversionProcessPool.prototype, 'start').mockImplementation(
+      () => undefined
+    );
+    const runTask = vi
+      .spyOn(ConversionProcessPool.prototype, 'runTask')
+      .mockResolvedValue({ ok: true, packages: [], warnings: [] });
+    try {
+      await runUploadGeneration({
+        paying: false,
+        files: [],
+        boughtCredits: true,
+        userId: 42,
+        enqueuedAt: 0,
+      } as unknown as UploadGenerationTask);
+      expect(runTask).toHaveBeenCalledTimes(1);
+      expect(runTask.mock.calls[0][2]).toBeUndefined();
     } finally {
       vi.restoreAllMocks();
     }

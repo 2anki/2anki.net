@@ -21,7 +21,10 @@ export function AiCreditsReadout({ credits, gift = null }: Props) {
   const giftBalance = useActiveGiftBalance(gift);
   const giftLine = useGiftBalanceText(giftBalance, true);
 
-  if (credits == null || credits.allowance === 0) {
+  const boughtCreditsPay =
+    credits?.boughtCredits === 'ready' ||
+    credits?.boughtCredits === 'converting';
+  if (credits == null || (credits.allowance === 0 && !boughtCreditsPay)) {
     return null;
   }
 

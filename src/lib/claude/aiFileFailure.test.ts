@@ -43,6 +43,23 @@ describe('aiFileFailureReason', () => {
   });
 });
 
+describe('a file the credits covered only in part', () => {
+  it('is kept for My decks but left out of the files that made no cards', () => {
+    const warnings = [
+      aiFileFailedWarning('notes.pdf', 'credits_ran_out'),
+      aiFileFailedWarning('b.md', 'no_text'),
+    ];
+
+    expect(aiFileFailures(warnings)).toEqual([
+      { name: 'notes.pdf', reason: 'credits_ran_out' },
+      { name: 'b.md', reason: 'no_text' },
+    ]);
+    expect(aiFileFailedWarningText(warnings)).toBe(
+      'No cards from b.md: Claude found no text to make cards from, so check the file has text in it. The other files are in your deck.'
+    );
+  });
+});
+
 describe('aiFileFailedWarningText', () => {
   it('names one failed file and why', () => {
     expect(

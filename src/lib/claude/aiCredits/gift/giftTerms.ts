@@ -23,10 +23,6 @@ export const AI_GIFT_MAX_CLAIMS_PER_IP = 3;
 // and can overshoot by little more than one call.
 export const AI_GIFT_RESERVED_CREDITS_PER_CALL = 50;
 
-// How long one account's gift marker holds before a new conversion may take
-// it over. Conversions have no overall time limit, so this is a ceiling on how
-// long a conversion that never reports back can keep the account marked.
-export const AI_GIFT_MARKER_MAX_AGE_MS = 60 * 60 * 1000;
 export const AI_GIFT_IP_WINDOW_MS = 24 * 60 * 60 * 1000;
 
 export function giftClaimsOpen(now: Date): boolean {

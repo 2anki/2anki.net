@@ -176,7 +176,7 @@ import {
   __setFeatureFlagDependencies,
 } from '../lib/featureFlags/getFeatureFlag';
 import { fakeUploadServiceDeps } from '../test/fakes/uploadServiceDeps';
-import { resetGiftMarkers } from '../lib/claude/aiCredits/gift/giftConversionMarker';
+import { resetCreditMarkers } from '../lib/claude/aiCredits/creditPaidUpload/creditConversionMarker';
 import type { AiGiftGrant } from '../lib/claude/aiCredits/gift/giftBalance';
 import type { UploadGiftModeDeps } from '../lib/claude/aiCredits/gift/uploadGiftMode';
 import { MONTHLY_CARD_LIMIT } from '../usecases/users/CheckMonthlyCardLimitUseCase';
@@ -461,7 +461,7 @@ beforeAll(() => applyEnv(ENV));
 afterAll(() => applyEnv(originalEnv));
 
 beforeEach(() => {
-  resetGiftMarkers();
+  resetCreditMarkers();
   workspaceBase = fs.mkdtempSync(path.join(os.tmpdir(), 'gift-over-limit-'));
   process.env.WORKSPACE_BASE = workspaceBase;
   __setFeatureFlagDependencies({ repository: noFlagsSet() });

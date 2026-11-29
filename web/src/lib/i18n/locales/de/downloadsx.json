@@ -186,6 +186,9 @@
       "too_large": "Ein Abschnitt war zu groß. Teile ihn auf und lade die Datei erneut hoch.",
       "no_text": "Claude hat keinen Text für Karten gefunden. Prüfe, ob die Datei Text enthält.",
       "unreadable": "Claudes Antwort konnte nicht gelesen werden. Lade die Datei erneut hoch."
-    }
+    },
+    "partial": "Du hattest zu wenige KI-Credits übrig, um fertig zu werden, deshalb deckt dieser Stapel nur einen Teil dieser Datei ab:",
+    "partialSlow": "Die Konvertierung hat zu lange gedauert, deshalb deckt dieser Stapel nur den ersten Teil dieser Datei ab:",
+    "partialStopped": "Die Konvertierung hat mittendrin aufgehört, deshalb deckt dieser Stapel nur den ersten Teil dieser Datei ab:"
   }
 }

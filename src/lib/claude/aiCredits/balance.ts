@@ -20,6 +20,7 @@ export interface GrantWindow {
 export interface AiCreditBalanceReaders {
   getPlanInputs(userId: number, now: Date): Promise<PlanInputs | null>;
   sumActiveCredits(userId: number, now: Date): Promise<number>;
+  sumActivePurchasedCredits?(userId: number, now: Date): Promise<number>;
   activeGrantWindow(userId: number, now: Date): Promise<GrantWindow | null>;
   userCostSince(userId: number, since: Date): Promise<number>;
 }
@@ -72,6 +73,20 @@ async function computeGrantOnlyBalance(
     window.windowEnd,
     'pass'
   );
+}
+
+// The same readers with only purchased grants (`pack`, `apple`) counted, for
+// the balance bought credits pay from: a grant from any other source never
+// lets an upload spend as if it had been bought. A reader without the
+// purchased sum counts none.
+export function purchasedCreditsOnly(
+  readers: AiCreditBalanceReaders
+): AiCreditBalanceReaders {
+  return {
+    ...readers,
+    sumActiveCredits: (userId, now) =>
+      readers.sumActivePurchasedCredits?.(userId, now) ?? Promise.resolve(0),
+  };
 }
 
 export async function computeAiCreditBalance(

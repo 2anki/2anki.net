@@ -186,6 +186,9 @@
       "too_large": "Een sectie was te groot. Splits die en upload het bestand opnieuw.",
       "no_text": "Claude vond geen tekst om kaarten van te maken. Controleer of het bestand tekst bevat.",
       "unreadable": "Het antwoord van Claude kon niet worden gelezen. Upload het bestand opnieuw."
-    }
+    },
+    "partial": "Je had te weinig AI-credits over om af te maken, dus dit deck dekt maar een deel van dit bestand:",
+    "partialSlow": "Het omzetten duurde te lang, dus dit deck dekt alleen het eerste deel van dit bestand:",
+    "partialStopped": "Het omzetten stopte halverwege, dus dit deck dekt alleen het eerste deel van dit bestand:"
   }
 }

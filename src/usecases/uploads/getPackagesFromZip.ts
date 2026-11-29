@@ -1,5 +1,6 @@
 import path from 'node:path';
 import type { AiGiftMode } from '../../lib/claude/aiCredits/gift/giftBalance';
+import { paidWithCredits } from '../../lib/claude/aiCredits/creditPaidUpload/creditPaidUpload';
 import pLimit from 'p-limit';
 import { collectIssuedGuids } from '../../lib/anki/collectIssuedGuids';
 import type { KnownGuids } from '../../lib/anki/guidLedgerTypes';
@@ -417,6 +418,7 @@ async function buildClaudeFlashcardDeck(
     userId: number | null;
     anonymousPassId?: number | null;
     aiGift?: AiGiftMode | null;
+    boughtCredits?: boolean;
     requestId?: string;
     crossFileDedup?: CrossFileDedupState;
   }
@@ -431,6 +433,7 @@ async function buildClaudeFlashcardDeck(
     userId: ctx.userId,
     anonymousPassId: ctx.anonymousPassId,
     aiGift: ctx.aiGift,
+    ...(ctx.boughtCredits === true ? { boughtCredits: true } : {}),
     requestId: ctx.requestId,
     crossFileDedup: ctx.crossFileDedup,
   });
@@ -637,6 +640,7 @@ export interface GetPackagesFromZipOptions {
   cardLimit?: number;
   anonymousPassId?: number | null;
   aiGift?: AiGiftMode | null;
+  boughtCredits?: boolean;
 }
 
 export const getPackagesFromZip = async (
@@ -656,6 +660,7 @@ export const getPackagesFromZip = async (
     cardLimit,
     anonymousPassId,
     aiGift,
+    boughtCredits,
   } = options;
   if (!fileContents) {
     return { packages: [] };
@@ -689,7 +694,8 @@ export const getPackagesFromZip = async (
     settings
   );
 
-  const claudeCardsAllowed = paying || aiGift === 'only';
+  const claudeCardsAllowed =
+    paying || paidWithCredits({ aiGift, boughtCredits });
   if (
     effectiveSettings.claudeAIFlashcards &&
     claudeCardsAllowed &&
@@ -704,7 +710,14 @@ export const getPackagesFromZip = async (
         paying,
         workspace,
         onProgress,
-        { userId, requestId, crossFileDedup, anonymousPassId, aiGift }
+        {
+          userId,
+          requestId,
+          crossFileDedup,
+          anonymousPassId,
+          aiGift,
+          boughtCredits,
+        }
       )
     );
   }

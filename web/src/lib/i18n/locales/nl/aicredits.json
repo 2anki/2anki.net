@@ -20,5 +20,11 @@
   "buyShort": "Bijvullen — $ 5",
   "buyPending": "Afrekenen starten",
   "buyError": "Kon het afrekenen niet starten. Probeer het opnieuw.",
-  "confirmation": "250 credits toegevoegd. Geldig tot {{date}}."
+  "confirmation": "250 credits toegevoegd. Geldig tot {{date}}.",
+  "busy": "Een andere conversie gebruikt je AI-credits. Dit deck is zonder Claude gemaakt. Probeer het opnieuw als de andere klaar is.",
+  "busyRestart": "Een andere conversie gebruikt je AI-credits. Probeer het opnieuw als die klaar is.",
+  "partial": "Je had te weinig AI-credits over om af te maken, dus dit deck dekt maar een deel van je bestand. Een eenmalige aanvulling is genoeg voor meerdere decks.",
+  "tooFewForUpload": "Dat is te weinig voor een upload met Claude.",
+  "partialSlow": "Het omzetten van dit bestand duurde te lang, dus dit deck dekt alleen het eerste deel. Probeer het opnieuw, of upload het latere deel als apart bestand.",
+  "partialStopped": "Het omzetten stopte halverwege, dus dit deck dekt alleen het eerste deel van je bestand. Probeer het opnieuw, of upload het latere deel als apart bestand."
 }

@@ -295,7 +295,8 @@ async function runPagesWithConcurrency(
   userId?: number | null,
   requestId?: string,
   anonymousPassId?: number | null,
-  aiGift?: AiGiftMode | null
+  aiGift?: AiGiftMode | null,
+  boughtCredits?: boolean
 ): Promise<PageVisionResult> {
   const compactDecks: CompactDeck[] = [];
   const failures: unknown[] = [];
@@ -313,7 +314,7 @@ async function runPagesWithConcurrency(
       onProgress?.(`claude:vision:page:${index + 1}:${images.length}`);
       try {
         const decks = await withAiBudget(
-          { userId, anonymousPassId, aiGift },
+          { userId, anonymousPassId, aiGift, boughtCredits },
           () =>
             visionCardsForPage(
               images[index],
@@ -377,10 +378,11 @@ export async function generateDeckInfoFromPdfImages(
   userId?: number | null,
   requestId?: string,
   anonymousPassId?: number | null,
-  aiGift?: AiGiftMode | null
+  aiGift?: AiGiftMode | null,
+  boughtCredits?: boolean
 ): Promise<DeckInfo[]> {
   const t0 = Date.now();
-  await assertAiBudget({ userId, anonymousPassId, aiGift });
+  await assertAiBudget({ userId, anonymousPassId, aiGift, boughtCredits });
   const images = resolvePageImages(htmlContent, context.mediaBaseDir);
 
   if (images.length === 0) {
@@ -404,7 +406,8 @@ export async function generateDeckInfoFromPdfImages(
     userId,
     requestId,
     anonymousPassId,
-    aiGift
+    aiGift,
+    boughtCredits
   );
   const deckInfo = mergeDeckInfoArrays(
     expandCompactDeckInfo(

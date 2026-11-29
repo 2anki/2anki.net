@@ -96,6 +96,7 @@ import {
 import {
   AI_CREDITS_QUERY_KEY,
   type AiCreditsRead,
+  useAiCredits,
   useAiCreditsRead,
 } from '../../../../lib/hooks/useAiCredits';
 import {
@@ -1040,13 +1041,23 @@ function UploadForm({
   const showAnonCapHint =
     showSignInPrompt || (userLocalsLoading && !hasSessionHint());
   const cardUsage = useCardUsage(isAuthenticated);
-  const isUploadLocked =
+  const atMonthlyLimit =
     isAuthenticated &&
     userLocals?.user?.patreon !== true &&
     cardUsage != null &&
     !cardUsage.unlimited &&
     !cardUsage.loading &&
     cardUsage.cards_used >= cardUsage.cards_limit;
+  // Claude cards bought credits pay for are not counted toward the month, so
+  // the wall steps aside in the Claude mode while the server says those
+  // credits pay for the next upload. The preemptive paywall_shown event and
+  // the zone activity still follow the limit itself, as for a gift holder.
+  // Read only at the wall in the Claude mode; the upload page has usually
+  // filled the same cache already.
+  const boughtCredits = useAiCredits(aiOn && atMonthlyLimit && !isPaying);
+  const boughtCreditsLiftWall =
+    aiOn && !isPaying && boughtCredits?.boughtCreditsPayUploads === true;
+  const isUploadLocked = atMonthlyLimit && !boughtCreditsLiftWall;
   const { openChooser, isConfigured: isDropboxConfigured } =
     useDropboxChooser(ACCEPTED_EXTENSIONS);
   const { openPicker, isConfigured: isGoogleDriveConfigured } =
@@ -1324,13 +1335,13 @@ function UploadForm({
   };
 
   useEffect(() => {
-    if (isUploadLocked) {
+    if (atMonthlyLimit) {
       track('paywall_shown', {
         surface: 'upload_limit_wall',
         variant: 'preemptive',
       });
     }
-  }, [isUploadLocked]);
+  }, [atMonthlyLimit]);
 
   const guardrailVisible =
     validation != null && zoneState === 'idle' && !isUploadLocked;
@@ -2592,7 +2603,7 @@ function UploadForm({
     source === 'local' &&
     dropboxError == null &&
     driveError == null;
-  const zoneLocked = isUploadLocked && zoneState === 'idle';
+  const zoneLocked = atMonthlyLimit && zoneState === 'idle';
   useEffect(() => {
     reportUploadZoneActivity(zoneActivityOf(zoneIdle, zoneLocked));
   }, [zoneIdle, zoneLocked]);

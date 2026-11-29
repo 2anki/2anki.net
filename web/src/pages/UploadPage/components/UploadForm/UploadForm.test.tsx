@@ -23,6 +23,7 @@ import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { StrictMode } from 'react';
 import UploadForm from './UploadForm';
 import { AI_GIFT_QUERY_KEY } from '../../../../lib/hooks/useAiGift';
+import { AI_CREDITS_QUERY_KEY } from '../../../../lib/hooks/useAiCredits';
 import {
   readUploadZoneActivity,
   subscribeUploadZoneActivity,
@@ -13029,6 +13030,77 @@ describe('UploadForm deck result and resends of kept files', () => {
       await screen.findAllByText('Your deck is ready: 64 cards.');
       await settle();
       expect(screen.queryByText(REDO_LINE)).toBeNull();
+    });
+  });
+
+  describe('the monthly limit wall for an account with no plan and bought credits', () => {
+    const boughtCredits = (payUploads: boolean) => ({
+      credits: 250,
+      used: 0,
+      allowance: 0,
+      usable: false,
+      boughtCreditsPayUploads: payUploads,
+      windowEnd: '2099-02-18T00:00:00.000Z',
+      resets: 'pass',
+    });
+
+    function renderWithCredits(credits: unknown, aiOn: boolean) {
+      const queryClient = new QueryClient({
+        defaultOptions: { queries: { retry: false } },
+      });
+      queryClient.setQueryData([...AI_CREDITS_QUERY_KEY, 8], credits);
+      return render(
+        <MemoryRouter>
+          <QueryClientProvider client={queryClient}>
+            <UploadForm setErrorMessage={vi.fn()} aiOn={aiOn} />
+          </QueryClientProvider>
+        </MemoryRouter>
+      );
+    }
+
+    beforeEach(() => {
+      vi.mocked(track).mockClear();
+      setUserLocals(freeSignedIn);
+      mockUseCardUsage.mockReturnValue({
+        cards_used: 100,
+        cards_limit: 100,
+        unlimited: false,
+        loading: false,
+      });
+    });
+
+    it('steps aside in the Claude mode while the credits pay, still recording the preemptive view', () => {
+      const { container } = renderWithCredits(boughtCredits(true), true);
+
+      expect(
+        screen.queryByText("You've used all 100 cards this month")
+      ).toBeNull();
+      expect(
+        (container.querySelector('#pakker') as HTMLInputElement | null)
+          ?.disabled
+      ).toBe(false);
+      expect(eventsNamed('paywall_shown')).toEqual([
+        [
+          'paywall_shown',
+          { surface: 'upload_limit_wall', variant: 'preemptive' },
+        ],
+      ]);
+    });
+
+    it.each([
+      ['with Claude off', boughtCredits(true), false],
+      ['once the credits no longer pay', boughtCredits(false), true],
+    ])('keeps the wall %s, as for any free account', (_case, credits, aiOn) => {
+      const { container } = renderWithCredits(credits, aiOn);
+
+      expect(
+        screen.getByText("You've used all 100 cards this month")
+      ).toBeInTheDocument();
+      expect(
+        (container.querySelector('#pakker') as HTMLInputElement | null)
+          ?.disabled
+      ).toBe(true);
+      expect(eventsNamed('paywall_shown')).toHaveLength(1);
     });
   });
 });

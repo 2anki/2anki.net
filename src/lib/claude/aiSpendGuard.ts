@@ -11,7 +11,12 @@ import { createAiCreditReaders } from '../../data_layer/createAiCreditReaders';
 import { createAnonymousPassCreditReaders } from '../../data_layer/createAnonymousPassCreditReaders';
 import { getDefaultEmailService } from '../../services/EmailService/EmailService';
 import { SUPPORT_CC_ADDRESS } from '../constants';
-import { computeAiCreditBalance, AiCreditBalance } from './aiCredits/balance';
+import {
+  computeAiCreditBalance,
+  purchasedCreditsOnly,
+  AiCreditBalance,
+} from './aiCredits/balance';
+import { getEventsSink } from '../../services/events/eventsSinkInstance';
 import { computeAnonymousPassBalance } from './aiCredits/anonymousPassBalance';
 import {
   RESERVED_CREDITS_PER_INFLIGHT_CALL,
@@ -31,6 +36,11 @@ import {
   type AiGiftMode,
 } from './aiCredits/gift/giftBalance';
 import { runOnGiftCredits } from './aiCredits/gift/giftFunding';
+import {
+  BOUGHT_CREDITS_RESERVED_PER_CALL,
+  boughtCreditsCover,
+} from './aiCredits/creditPaidUpload/boughtCredits';
+import { runOnBoughtCredits } from './aiCredits/creditPaidUpload/boughtCreditsFunding';
 import {
   AI_GIFT_RESERVED_CREDITS_PER_CALL,
   giftExpiresAfterFirstUse,
@@ -74,39 +84,54 @@ export type AiSpendSubject =
       userId?: number | null;
       anonymousPassId?: number | null;
       aiGift?: AiGiftMode | null;
+      boughtCredits?: boolean;
     };
 
+// boughtCredits: an upload conversion of an account with no plan whose Claude
+// calls are paid from credits it bought (after the gift, when both are
+// present). It fails closed, holds the larger per-call reservation and needs
+// a whole hold of credits left, since a fixed-price pack has no account
+// revenue behind any overshoot.
 interface NormalizedSubject {
   kind: 'user' | 'pass' | 'none';
   userId: number;
   anonymousPassId: number;
   aiGift: AiGiftMode | null;
+  boughtCredits: boolean;
 }
+
+const NO_SUBJECT: NormalizedSubject = {
+  kind: 'none',
+  userId: 0,
+  anonymousPassId: 0,
+  aiGift: null,
+  boughtCredits: false,
+};
 
 function normalizeSubject(subject: AiSpendSubject): NormalizedSubject {
   if (subject == null) {
-    return { kind: 'none', userId: 0, anonymousPassId: 0, aiGift: null };
+    return NO_SUBJECT;
   }
   if (typeof subject === 'number') {
-    return { kind: 'user', userId: subject, anonymousPassId: 0, aiGift: null };
+    return { ...NO_SUBJECT, kind: 'user', userId: subject };
   }
   if (subject.userId != null) {
     return {
+      ...NO_SUBJECT,
       kind: 'user',
       userId: subject.userId,
-      anonymousPassId: 0,
       aiGift: subject.aiGift ?? null,
+      boughtCredits: subject.boughtCredits === true,
     };
   }
   if (subject.anonymousPassId != null) {
     return {
+      ...NO_SUBJECT,
       kind: 'pass',
-      userId: 0,
       anonymousPassId: subject.anonymousPassId,
-      aiGift: null,
     };
   }
-  return { kind: 'none', userId: 0, anonymousPassId: 0, aiGift: null };
+  return NO_SUBJECT;
 }
 
 export interface AiBudgetDeps {
@@ -122,6 +147,15 @@ export interface AiBudgetDeps {
     userId: number,
     now: Date
   ) => Promise<AiGiftBalance | null>;
+  // The balance bought credits pay from: the same pooled reading, with only
+  // grants that are purchases (`pack`, `apple`) counted.
+  computeBoughtBalance?: (
+    userId: number,
+    now: Date
+  ) => Promise<AiCreditBalance | null>;
+  // Waits for usage rows still being written, so a balance read after a call
+  // finished includes what it cost.
+  settleRecordedSpend?: () => Promise<void>;
   markGiftFirstUse?: (
     giftId: number,
     at: Date,
@@ -149,6 +183,9 @@ function defaultDeps(): AiBudgetDeps {
       computeAiCreditBalance(userId, now, readers),
     computeGiftBalance: (userId: number, now: Date) =>
       computeAiGiftBalance(userId, now, gifts),
+    computeBoughtBalance: (userId: number, now: Date) =>
+      computeAiCreditBalance(userId, now, purchasedCreditsOnly(readers)),
+    settleRecordedSpend: () => getEventsSink().flushDurable(),
     markGiftFirstUse: (giftId: number, at: Date, expiresAt: Date) =>
       markAiGiftFirstUse(database, giftId, at, expiresAt),
     computeAnonymousPassBalance: (anonymousPassId: number, now: Date) =>
@@ -206,6 +243,205 @@ export function resetAiSpendClaims(): void {
   claimedExhaustedWindows.clear();
   claimedExhaustedPassWindows.clear();
   alertClaims.clear();
+  creditLines.clear();
+  creditPaidStops.clear();
+}
+
+// A call paid with credits (the gift or bought credits) that finds the
+// recorded balance covering a hold, but every hold already taken by calls
+// still running, waits in line for one of them to finish instead of being
+// refused. One call per account reads the balance at a time: a call arriving
+// while a read is in flight, or while others wait, joins the line, and the
+// reader wakes the next waiter once it has taken its hold. A release wakes the
+// next waiter only when no read is in flight (a reader sees the release and
+// reads again), so balance reads stay about one per call however fast calls
+// finish or fail. A waiter that finds the recorded balance below a hold
+// refuses itself and the waiters of its kind behind it, so the line never
+// stalls. Keyed by account, since the gift and bought credits of one account
+// share the line.
+//
+// The ceiling catches a stuck call, not a long document: a waiter stops only
+// when no hold of its account has been released for this long. A conversion
+// holds one of the pool's upload-lane children while its calls run and wait,
+// so a call that never settles cannot hold the child for longer than this
+// after the last progress. A conversion call typically takes about a minute
+// and a half, several minutes at the slow end.
+export const CREDIT_HOLD_WAIT_MAX_MS = 5 * 60 * 1000;
+
+// 'read': read the balance and take a hold if it covers one. 'refused': a
+// call of the same kind just found the recorded balance below a hold (spend
+// only grows while calls run) or the reads kept failing, so this one stops
+// too, without a read.
+type HoldWake = 'read' | 'refused';
+
+interface HoldWaiter {
+  kind: string;
+  wake: (verdict: HoldWake) => void;
+}
+
+interface CreditLine {
+  waiters: HoldWaiter[];
+  reading: boolean;
+  releases: number;
+  lastProgressAt: number;
+  members: number;
+  failedReads: number;
+  running: number;
+  attemptsSinceSuccess: number;
+  stopped: boolean;
+}
+
+// Why a credit-paid job stopped although credits remained: 'took_too_long'
+// when no hold was released for the whole ceiling, 'stopped' when balance
+// reads or the calls themselves kept failing.
+export type CreditPaidStop = 'took_too_long' | 'stopped';
+
+// A plan account in an outage tries one wave of calls, the holds its
+// allowance covers at once (300 credits at 10 a call: 30), and its other
+// chunks are refused. A credit-paid line waits instead of refusing, so it
+// stops on the same count: after 30 calls in a row have run without one
+// succeeding, it admits no more and refuses the rest of the line.
+export const CREDIT_LINE_MAX_ATTEMPTS_WITHOUT_SUCCESS = 30;
+
+// Only accounts with a credit-paid call in flight are tracked; the entry goes
+// when the last one ends, so a long-lived process keeps nothing per account.
+const creditLines = new Map<number, CreditLine>();
+const creditPaidStops = new Map<number, CreditPaidStop>();
+
+function joinCreditLine(userId: number): CreditLine {
+  const existing = creditLines.get(userId);
+  const line = existing ?? {
+    waiters: [],
+    reading: false,
+    releases: 0,
+    lastProgressAt: Date.now(),
+    members: 0,
+    failedReads: 0,
+    running: 0,
+    attemptsSinceSuccess: 0,
+    stopped: false,
+  };
+  line.members += 1;
+  creditLines.set(userId, line);
+  return line;
+}
+
+function leaveCreditLine(userId: number, line: CreditLine): void {
+  line.members -= 1;
+  if (
+    line.members <= 0 &&
+    line.waiters.length === 0 &&
+    !line.reading &&
+    line.running === 0
+  ) {
+    if (creditLines.get(userId) === line) creditLines.delete(userId);
+  }
+}
+
+function wakeNextHoldWaiter(line: CreditLine): void {
+  line.waiters.shift()?.wake('read');
+}
+
+// A refusal passes down the line: every waiter of the same kind at the front
+// is refused with it, and the first of another kind is woken to read for
+// itself, so the line never stalls and never re-reads a balance it knows.
+function refuseHoldWaiters(line: CreditLine, kind: string): void {
+  while (line.waiters.length > 0) {
+    const next = line.waiters.shift()!;
+    if (next.kind === kind) {
+      next.wake('refused');
+    } else {
+      next.wake('read');
+      return;
+    }
+  }
+}
+
+function holdWaiterKind(subject: NormalizedSubject): string {
+  return `${subject.aiGift ?? 'none'}:${subject.boughtCredits ? 'bought' : 'none'}`;
+}
+
+function noteHoldReleased(userId: number): void {
+  const line = creditLines.get(userId);
+  if (line == null) return;
+  line.releases += 1;
+  line.lastProgressAt = Date.now();
+  if (!line.reading) wakeNextHoldWaiter(line);
+}
+
+// Resolves when the waiter is woken, or with 'timeout' once no hold of the
+// account has been released for the whole ceiling; progress pushes it back.
+function waitInLineForHold(
+  line: CreditLine,
+  kind: string,
+  position: 'front' | 'back'
+): Promise<HoldWake | 'timeout'> {
+  return new Promise((resolve) => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const waiter: HoldWaiter = {
+      kind,
+      wake: (verdict) => {
+        if (timer != null) clearTimeout(timer);
+        resolve(verdict);
+      },
+    };
+    const arm = () => {
+      const left = line.lastProgressAt + CREDIT_HOLD_WAIT_MAX_MS - Date.now();
+      if (left > 0) {
+        timer = setTimeout(arm, left);
+        timer.unref?.();
+        return;
+      }
+      const at = line.waiters.indexOf(waiter);
+      if (at >= 0) line.waiters.splice(at, 1);
+      resolve('timeout');
+    };
+    if (position === 'front') line.waiters.unshift(waiter);
+    else line.waiters.push(waiter);
+    arm();
+  });
+}
+
+// Why a credit-paid call of this account stopped although credits remained,
+// since the last time this was asked, so the upload's notice is true; null
+// when nothing stopped it but its credits.
+export function takeCreditPaidStop(
+  userId: number | null
+): CreditPaidStop | null {
+  if (userId == null) return null;
+  const stop = creditPaidStops.get(userId) ?? null;
+  creditPaidStops.delete(userId);
+  return stop;
+}
+
+function noteCreditPaidStop(userId: number, stop: CreditPaidStop): void {
+  if (!creditPaidStops.has(userId)) creditPaidStops.set(userId, stop);
+}
+
+// Stops the line for good: the waiters of every kind are refused, and so is
+// every later arrival, until the account's line ends.
+function stopCreditLine(line: CreditLine, userId: number): void {
+  line.stopped = true;
+  noteCreditPaidStop(userId, 'stopped');
+  while (line.waiters.length > 0) {
+    line.waiters.shift()!.wake('refused');
+  }
+}
+
+export function creditHoldWaitersFor(userId: number): number {
+  return creditLines.get(userId)?.waiters.length ?? 0;
+}
+
+export function creditLinesTracked(): number {
+  return creditLines.size;
+}
+
+async function settleRecordedSpend(deps: AiBudgetDeps): Promise<void> {
+  try {
+    await deps.settleRecordedSpend?.();
+  } catch (error) {
+    console.error('[ai-credits] waiting for usage writes failed', error);
+  }
 }
 
 const windowClaimKey = (windowStart: Date): number =>
@@ -283,6 +519,11 @@ function balanceForSubject(
   subject: NormalizedSubject,
   now: Date
 ): Promise<AiCreditBalance | null> {
+  if (subject.kind === 'user' && subject.boughtCredits) {
+    return (
+      deps.computeBoughtBalance?.(subject.userId, now) ?? Promise.resolve(null)
+    );
+  }
   if (subject.kind === 'user') {
     return deps.computeBalance(subject.userId, now);
   }
@@ -300,7 +541,11 @@ async function budgetStatusFor(
   deps: AiBudgetDeps
 ): Promise<AiBudgetStatus> {
   const status = await readBudgetStatusFor(subject, deps);
-  if (status.exhausted && status.balance != null) {
+  if (
+    status.exhausted &&
+    status.balance != null &&
+    status.balance.credits <= 0
+  ) {
     fireExhaustedOnce(deps, subject, status.balance.windowStart);
   }
   return status;
@@ -318,13 +563,16 @@ async function readBudgetStatusFor(
   // pass holder fails CLOSED: with no account to fall back on, an unresolvable
   // balance (unknown, expired, non-metered, or allowance-less pass) or a reader
   // error must not hand out unmetered AI — it stops and the conversion uses the
-  // standard parser.
-  const exhaustedOnNoBalance = subject.kind === 'pass';
+  // standard parser. Bought credits fail closed the same way.
+  const exhaustedOnNoBalance = subject.kind === 'pass' || subject.boughtCredits;
   try {
     const now = deps.now?.() ?? new Date();
     const balance = await balanceForSubject(deps, subject, now);
     if (balance == null) {
       return { exhausted: exhaustedOnNoBalance, balance: null };
+    }
+    if (subject.boughtCredits && !boughtCreditsCover(balance)) {
+      return { exhausted: true, balance };
     }
     // Boundary matches the number the user sees: the rounded `credits`, not
     // `rawCredits`, so "0 AI credits left" and "out of credits" always agree.
@@ -385,7 +633,10 @@ async function budgetStatusOf(
   const now = resolved.now?.() ?? new Date();
   if (normalized.aiGift === 'only') {
     const gift = await giftBalanceFor(resolved, normalized, now);
-    return { exhausted: gift == null || gift.credits <= 0, balance: null };
+    const giftPays = gift != null && gift.credits > 0;
+    if (giftPays || !normalized.boughtCredits) {
+      return { exhausted: !giftPays, balance: null };
+    }
   }
   const status = await statusFor(normalized, resolved);
   if (status.exhausted && normalized.aiGift === 'fallback') {
@@ -398,7 +649,21 @@ async function budgetStatusOf(
 }
 
 function failsClosed(subject: NormalizedSubject): boolean {
-  return subject.kind === 'pass' || subject.aiGift === 'only';
+  return (
+    subject.kind === 'pass' ||
+    subject.aiGift === 'only' ||
+    subject.boughtCredits
+  );
+}
+
+// Bought credits are drawn only once the gift's recorded balance is spent,
+// never while gift credits are merely held by calls still running, so the free
+// credits always go first.
+function spillsToBoughtCredits(
+  subject: NormalizedSubject,
+  gift: AiGiftBalance | null
+): boolean {
+  return subject.boughtCredits && (gift == null || gift.credits <= 0);
 }
 
 // The gift is read only for a call that asked for it. A read error means no
@@ -630,6 +895,261 @@ function isBudgetSpent(
   return status.balance.credits - reservedForSubject(subject) <= 0;
 }
 
+// An account with no plan whose upload is paid with credits: the gift alone,
+// bought credits alone, or the gift first and bought credits after it.
+function paidWithCreditsAlone(subject: NormalizedSubject): boolean {
+  return (
+    subject.kind === 'user' &&
+    (subject.aiGift === 'only' || subject.boughtCredits)
+  );
+}
+
+type CreditPaidReading =
+  | { kind: 'gift'; gift: AiGiftBalance }
+  | { kind: 'bought'; balance: AiCreditBalance }
+  | { kind: 'refuse' }
+  | { kind: 'unreadable' };
+
+// What the recorded balances say, before any hold is counted: the gift while
+// it has recorded credits, bought credits once the gift's recorded balance is
+// spent (never while gift credits are only held), and a refusal when neither
+// covers a call. Holds are compared afterwards, synchronously, by the caller.
+async function readCreditPaidBalances(
+  deps: AiBudgetDeps,
+  subject: NormalizedSubject,
+  now: Date
+): Promise<CreditPaidReading> {
+  if (subject.aiGift === 'only') {
+    let gift: AiGiftBalance | null;
+    try {
+      gift = (await deps.computeGiftBalance?.(subject.userId, now)) ?? null;
+    } catch (error) {
+      console.error('[ai-credits] gift balance read failed', error);
+      return { kind: 'unreadable' };
+    }
+    if (gift != null && gift.credits > 0) {
+      return { kind: 'gift', gift };
+    }
+    if (!spillsToBoughtCredits(subject, gift)) {
+      return { kind: 'refuse' };
+    }
+  }
+  let balance: AiCreditBalance | null;
+  try {
+    balance = await balanceForSubject(deps, subject, now);
+  } catch (error) {
+    console.error('[ai-credits] bought credits read failed', error);
+    return { kind: 'unreadable' };
+  }
+  if (balance == null || !boughtCreditsCover(balance)) {
+    if (balance != null && balance.credits <= 0) {
+      fireExhaustedOnce(deps, subject, balance.windowStart);
+    }
+    return { kind: 'refuse' };
+  }
+  return { kind: 'bought', balance };
+}
+
+// A running credit-paid call: counted in the line while it runs, and its
+// outcome noted before its hold is released, so the waiter that release wakes
+// already sees it.
+async function runCountedInLine<T>(
+  userId: number,
+  run: () => Promise<T>
+): Promise<T> {
+  const line = creditLines.get(userId);
+  if (line != null) {
+    line.running += 1;
+    line.attemptsSinceSuccess += 1;
+  }
+  try {
+    const result = await run();
+    if (line != null) line.attemptsSinceSuccess = 0;
+    return result;
+  } finally {
+    if (line != null) line.running -= 1;
+  }
+}
+
+async function runHoldingBoughtCredits<T>(
+  subject: NormalizedSubject,
+  run: () => Promise<T>
+): Promise<T> {
+  try {
+    return await runCountedInLine(subject.userId, () =>
+      runOnBoughtCredits(run)
+    );
+  } finally {
+    releaseForSubject(subject, BOUGHT_CREDITS_RESERVED_PER_CALL);
+    noteHoldReleased(subject.userId);
+  }
+}
+
+function currentTime(deps: AiBudgetDeps): Date {
+  return deps.now?.() ?? new Date();
+}
+
+async function runHoldingGift<T>(
+  deps: AiBudgetDeps,
+  subject: NormalizedSubject,
+  gift: AiGiftBalance,
+  now: Date,
+  run: () => Promise<T>
+): Promise<T> {
+  try {
+    return await runCountedInLine(subject.userId, () =>
+      runOnGift(deps, subject, gift, now, run)
+    );
+  } finally {
+    noteHoldReleased(subject.userId);
+  }
+}
+
+// A call paid with credits runs once the recorded balance covers it beside
+// the holds of calls already running; while it covers a hold but the holds
+// are all taken, it waits in line and reads again when its turn comes (after
+// the finished call's usage is written), so a long document converts as far
+// as the credits truly go. Calls in flight never exceed the holds the balance
+// covers, so the overshoot bound is the same as refusing would give. It is
+// refused when the recorded balance no longer covers a hold. A read that fails
+// refuses only its own call; the next waiter reads again, and only a second
+// failure in a row stops the rest.
+async function runOnCreditsWhenHeld<T>(
+  deps: AiBudgetDeps,
+  subject: NormalizedSubject,
+  arrivedAt: Date,
+  run: () => Promise<T>
+): Promise<T> {
+  maybeNotifyAlertForSubject(deps, subject, arrivedAt);
+  const line = joinCreditLine(subject.userId);
+  try {
+    return await takeTurnAndRun(deps, subject, line, run);
+  } finally {
+    leaveCreditLine(subject.userId, line);
+  }
+}
+
+// The line's single reader: reads until no hold was released during the
+// read, so the reading includes every finished call's cost. It leaves
+// `line.reading` set; the caller checks again after resuming, then decides and
+// clears it in the same synchronous step.
+async function readOnce(
+  deps: AiBudgetDeps,
+  subject: NormalizedSubject,
+  line: CreditLine
+): Promise<{ reading: CreditPaidReading; releasesBefore: number }> {
+  line.reading = true;
+  for (;;) {
+    const releasesBefore = line.releases;
+    let reading: CreditPaidReading;
+    try {
+      await settleRecordedSpend(deps);
+      reading = await readCreditPaidBalances(deps, subject, currentTime(deps));
+    } catch (error) {
+      console.error('[ai-credits] credit-paid balance read failed', error);
+      reading = { kind: 'unreadable' };
+    }
+    if (line.releases === releasesBefore) return { reading, releasesBefore };
+  }
+}
+
+async function takeTurnAndRun<T>(
+  deps: AiBudgetDeps,
+  subject: NormalizedSubject,
+  line: CreditLine,
+  run: () => Promise<T>
+): Promise<T> {
+  const userId = subject.userId;
+  const kind = holdWaiterKind(subject);
+  let position: 'front' | 'back' | null =
+    line.reading || line.waiters.length > 0 ? 'back' : null;
+  for (;;) {
+    if (line.stopped) throw new AiCreditsExhaustedError();
+    if (position != null) {
+      const verdict = await waitInLineForHold(line, kind, position);
+      if (verdict === 'timeout') {
+        noteCreditPaidStop(userId, 'took_too_long');
+        throw new AiCreditsExhaustedError();
+      }
+      if (verdict === 'refused') throw new AiCreditsExhaustedError();
+    }
+    let read = await readOnce(deps, subject, line);
+    // Checked here, after the await, so a release that landed while this
+    // call resumed is read again too. From here to the next await the
+    // decision is synchronous, so a later release wakes the line.
+    while (line.releases !== read.releasesBefore) {
+      read = await readOnce(deps, subject, line);
+    }
+    const reading = read.reading;
+    // One failed read is read again in place, so this call keeps its turn and
+    // a partial deck stays the start of the document; a second failure in a
+    // row stops this call and the line behind it.
+    if (reading.kind === 'unreadable') {
+      line.failedReads += 1;
+      if (line.failedReads < 2) {
+        position = null;
+        continue;
+      }
+      line.reading = false;
+      line.failedReads = 0;
+      stopCreditLine(line, userId);
+      throw new AiCreditsExhaustedError();
+    }
+    line.failedReads = 0;
+    if (line.stopped) {
+      line.reading = false;
+      throw new AiCreditsExhaustedError();
+    }
+    // Calls kept failing (an outage, a revoked key): admit no more once the
+    // plan's one-wave count has run without a success. While some of them
+    // still run, wait for their outcome; a success resets the count.
+    if (line.attemptsSinceSuccess >= CREDIT_LINE_MAX_ATTEMPTS_WITHOUT_SUCCESS) {
+      if (line.running === 0) {
+        line.reading = false;
+        stopCreditLine(line, userId);
+        throw new AiCreditsExhaustedError();
+      }
+      line.reading = false;
+      position = 'front';
+      continue;
+    }
+    if (reading.kind === 'refuse') {
+      line.reading = false;
+      refuseHoldWaiters(line, kind);
+      throw new AiCreditsExhaustedError();
+    }
+    if (
+      reading.kind === 'gift' &&
+      reading.gift.credits - reservedGiftCreditsFor(reading.gift.giftId) > 0
+    ) {
+      const running = runHoldingGift(
+        deps,
+        subject,
+        reading.gift,
+        currentTime(deps),
+        run
+      );
+      line.reading = false;
+      wakeNextHoldWaiter(line);
+      return running;
+    }
+    if (
+      reading.kind === 'bought' &&
+      boughtCreditsCover(reading.balance, reservedForSubject(subject))
+    ) {
+      reserveForSubject(subject, BOUGHT_CREDITS_RESERVED_PER_CALL);
+      const running = runHoldingBoughtCredits(subject, run);
+      line.reading = false;
+      wakeNextHoldWaiter(line);
+      return running;
+    }
+    // Every hold is taken by a running call, whose release wakes this one;
+    // the next loop joins the front of the line before anything else runs.
+    line.reading = false;
+    position = 'front';
+  }
+}
+
 // Pre-call guard for every metered Claude surface. Throws
 // AiCreditsExhaustedError once the caller's allowance is spent; the interactive
 // surfaces render that as a calm stop, and the upload path catches it to ship
@@ -660,9 +1180,10 @@ export async function assertAiBudget(
     return;
   }
   const now = resolved.now?.() ?? new Date();
-  if (normalized.aiGift === 'only') {
+  if (paidWithCreditsAlone(normalized)) {
     maybeNotifyAlertForSubject(resolved, normalized, now);
-    if (!giftHasHeadroom(await giftBalanceFor(resolved, normalized, now))) {
+    const reading = await readCreditPaidBalances(resolved, normalized, now);
+    if (reading.kind === 'refuse') {
       throw new AiCreditsExhaustedError();
     }
     return;
@@ -711,13 +1232,8 @@ export async function withAiBudget<T>(
     return run();
   }
   const now = resolved.now?.() ?? new Date();
-  if (normalized.aiGift === 'only') {
-    maybeNotifyAlertForSubject(resolved, normalized, now);
-    const gift = await giftBalanceFor(resolved, normalized, now);
-    if (!giftHasHeadroom(gift)) {
-      throw new AiCreditsExhaustedError();
-    }
-    return runOnGift(resolved, normalized, gift, now, run);
+  if (paidWithCreditsAlone(normalized)) {
+    return runOnCreditsWhenHeld(resolved, normalized, now, run);
   }
   const status = await budgetStatusFor(normalized, resolved);
   maybeNotifyAlertForSubject(resolved, normalized, now);
@@ -743,5 +1259,8 @@ export async function withAiBudget<T>(
     return await run();
   } finally {
     releaseForSubject(normalized, RESERVED_CREDITS_PER_INFLIGHT_CALL);
+    // The account's credit-paid waiters share the user ledger with this call,
+    // so its release lets the next of them read again.
+    if (normalized.kind === 'user') noteHoldReleased(normalized.userId);
   }
 }

@@ -27,12 +27,14 @@ import { formatGiftDay } from '../../components/AiGift/formatGiftDate';
 import { useAppLanguage } from '../../lib/i18n/useAppLanguage';
 import { hasSessionHint } from '../../lib/sessionHint';
 import {
-  useAiCredits,
+  useAiCreditsRead,
   AI_CREDITS_QUERY_KEY,
 } from '../../lib/hooks/useAiCredits';
 import { formatCreditPackExpiry } from '../../lib/credits/formatCreditPackExpiry';
 import styles from '../../styles/shared.module.css';
 import { AiCreditsReadout } from './components/AiCreditsReadout';
+import { BuyCreditsButton } from '../../components/BuyCreditsButton/BuyCreditsButton';
+import type { BoughtCreditsState } from '../../lib/backend/getAiCredits';
 import { DayPassCreditOffer } from '../../components/DayPassCreditOffer/DayPassCreditOffer';
 import { ExploreCard } from './components/ExploreCard/ExploreCard';
 import { RecentSources } from './components/RecentSources/RecentSources';
@@ -57,7 +59,8 @@ type AiBadgeState =
   | 'onForPdfs'
   | 'onForPdfsGift'
   | 'off'
-  | 'giftOff';
+  | 'giftOff'
+  | 'boughtTooFew';
 
 interface Props {
   setErrorMessage: ErrorHandlerType;
@@ -69,17 +72,27 @@ function deriveAiBadgeState(
   isAiOn: boolean,
   localsLoaded: boolean,
   claudeOnForPdfs: boolean,
-  hasGiftCredits: boolean
+  hasGiftCredits: boolean,
+  bought: BoughtCreditsState | null
 ): AiBadgeState {
   if (!isSignedIn) return localsLoaded ? 'anonPreview' : 'anon';
   if (!isPaying && hasGiftCredits) {
     if (isAiOn) return 'on';
     return claudeOnForPdfs ? 'onForPdfsGift' : 'giftOff';
   }
-  if (!isPaying) return 'free';
+  if (!isPaying && bought === 'tooFew') return 'boughtTooFew';
+  if (!isPaying && !boughtCreditsPayFor(bought)) return 'free';
   if (isAiOn) return 'on';
-  if (claudeOnForPdfs) return 'onForPdfs';
+  if (isPaying && claudeOnForPdfs) return 'onForPdfs';
   return 'off';
+}
+
+const PLAN_CREDIT_STATES: readonly AiBadgeState[] = ['on', 'onForPdfs', 'off'];
+
+// A running conversion of the account's own holds its credits for a moment;
+// they still pay for Claude cards, so the page offers Claude as usual.
+function boughtCreditsPayFor(bought: BoughtCreditsState | null): boolean {
+  return bought === 'ready' || bought === 'converting';
 }
 
 // Before user locals load, lay the badge out for the page the visitor is about
@@ -168,9 +181,10 @@ export function UploadPage({ setErrorMessage }: Readonly<Props>) {
   }, [isSignedIn]);
 
   const localsLoaded = userLocals != null;
-  const isAiOn = isSignedIn
-    ? (isPaying || giftCredits != null) && aiFlag
-    : localsLoaded && aiFlag;
+  const isAiOnWith = (boughtCreditsPay: boolean) =>
+    isSignedIn
+      ? (isPaying || giftCredits != null || boughtCreditsPay) && aiFlag
+      : localsLoaded && aiFlag;
   const sessionHint = hasSessionHint();
   const claudeOnByDefault = isPaying
     ? userLocals?.claudeCardsByDefault === true
@@ -180,22 +194,34 @@ export function UploadPage({ setErrorMessage }: Readonly<Props>) {
     !aiChoiceRecorded &&
     claudeOnByDefault &&
     globalThis.localStorage?.getItem('pdf-page-pairs') !== 'true';
-  const aiBadgeState = userLocalsLoading
-    ? pendingAiBadgeState(sessionHint)
-    : deriveAiBadgeState(
-        isSignedIn,
-        isPaying,
-        isAiOn,
-        localsLoaded,
-        claudeOnForPdfs,
-        giftCredits != null
-      );
-  const aiCredits = useAiCredits(
-    aiBadgeState === 'on' ||
-      aiBadgeState === 'onForPdfs' ||
-      aiBadgeState === 'off'
+  const badgeStateWith = (bought: BoughtCreditsState | null) =>
+    userLocalsLoading
+      ? pendingAiBadgeState(sessionHint)
+      : deriveAiBadgeState(
+          isSignedIn,
+          isPaying,
+          isAiOnWith(boughtCreditsPayFor(bought)),
+          localsLoaded,
+          claudeOnForPdfs,
+          giftCredits != null,
+          bought
+        );
+  // A signed-in account with no plan and no gift reads its credits too: the
+  // server says whether bought credits pay for the next upload's Claude cards.
+  const readsBoughtCredits =
+    isSignedIn && !isPaying && giftCredits == null && !userLocalsLoading;
+  const { credits: aiCredits, settled: creditsSettled } = useAiCreditsRead(
+    readsBoughtCredits || PLAN_CREDIT_STATES.includes(badgeStateWith(null))
   );
-  const holdSignedInBadge = userLocalsLoading && sessionHint;
+  const bought = readsBoughtCredits ? (aiCredits?.boughtCredits ?? null) : null;
+  const boughtCreditsPay = boughtCreditsPayFor(bought);
+  const isAiOn = isAiOnWith(boughtCreditsPay);
+  const aiBadgeState = badgeStateWith(bought);
+  // Until the credits read settles, an account with no plan may hold bought
+  // credits, so the badge keeps its place hidden instead of showing Upgrade.
+  const holdSignedInBadge =
+    (userLocalsLoading && sessionHint) ||
+    (readsBoughtCredits && !creditsSettled);
   // Japanese ends a sentence with 。 and runs straight into the next; the
   // other locales end it with a period and put a space between them.
   const japanese = i18n.resolvedLanguage === 'ja';
@@ -504,7 +530,11 @@ export function UploadPage({ setErrorMessage }: Readonly<Props>) {
                   {sentenceGap}
                 </span>
                 <span>
-                  {t('upload.page.aiOffIncluded')}
+                  {t(
+                    boughtCreditsPay
+                      ? 'upload.page.aiOffBoughtCredits'
+                      : 'upload.page.aiOffIncluded'
+                  )}
                   {sentenceGap}
                 </span>
                 {!outOfCredits && (
@@ -528,6 +558,31 @@ export function UploadPage({ setErrorMessage }: Readonly<Props>) {
                 <span>{sentenceEnd}</span>
               </span>
               <AiCreditsReadout credits={aiCredits} gift={giftAfterPlan} />
+            </>
+          )}
+          {aiBadgeState === 'boughtTooFew' && aiCredits != null && (
+            <>
+              <span className={styles.badgeWarning}>
+                {t('upload.page.aiOff')}
+              </span>
+              <span className={styles.aiOffBadgeBody}>
+                <span> {t('upload.page.aiOffBody')}</span>
+              </span>
+              <span
+                className={pageStyles.aiCreditsLine}
+                data-testid="ai-credits"
+              >
+                <span className={pageStyles.aiCreditsWarning}>
+                  {tCredits('left', { count: aiCredits.credits })}
+                  {sentenceGap}
+                  {tCredits('tooFewForUpload')}
+                </span>{' '}
+                <BuyCreditsButton
+                  source="credits_badge"
+                  variant="link"
+                  compact
+                />
+              </span>
             </>
           )}
           {aiBadgeState === 'free' && (

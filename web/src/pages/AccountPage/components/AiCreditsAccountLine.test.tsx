@@ -31,6 +31,7 @@ const state = (over: Partial<AiCreditsState>): AiCreditsState => ({
   used: 0,
   allowance: 300,
   usable: true,
+  boughtCreditsPayUploads: false,
   windowEnd: '2027-05-12T00:00:00.000Z',
   resets: 'period',
   ...over,
@@ -50,6 +51,69 @@ describe('AiCreditsAccountLine', () => {
     mockHook.mockReturnValue(state({ usable: false, credits: 0 }));
     const { container } = render(<AiCreditsAccountLine />);
     expect(container).toBeEmptyDOMElement();
+  });
+
+  it('shows bought credits that pay for uploads as usable, with a top-up, and no paused line', () => {
+    mockHook.mockReturnValue(
+      state({
+        usable: false,
+        allowance: 0,
+        credits: 250,
+        windowEnd: '2027-02-18T00:00:00.000Z',
+        resets: 'pass',
+        boughtCreditsPayUploads: true,
+        boughtCredits: 'ready',
+      })
+    );
+    render(<AiCreditsAccountLine />);
+    expect(
+      screen.getByText('250 AI credits, valid through a date.')
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/paused/)).toBeNull();
+    expect(
+      screen.getByRole('button', { name: 'Buy 250 credits for $5' })
+    ).toBeInTheDocument();
+  });
+
+  it('keeps bought credits usable, not paused, while the account converts another upload', () => {
+    mockHook.mockReturnValue(
+      state({
+        usable: false,
+        allowance: 0,
+        credits: 180,
+        windowEnd: '2027-02-18T00:00:00.000Z',
+        resets: 'pass',
+        boughtCredits: 'converting',
+      })
+    );
+    render(<AiCreditsAccountLine />);
+    expect(
+      screen.getByText('180 AI credits, valid through a date.')
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/paused/)).toBeNull();
+  });
+
+  it('says bought credits under one hold are too few for an upload, with a top-up', () => {
+    mockHook.mockReturnValue(
+      state({
+        usable: false,
+        allowance: 0,
+        credits: 30,
+        windowEnd: '2027-02-18T00:00:00.000Z',
+        resets: 'pass',
+        boughtCredits: 'tooFew',
+      })
+    );
+    render(<AiCreditsAccountLine />);
+    expect(
+      screen.getByText(
+        '30 AI credits left. That is too few for an upload with Claude.'
+      )
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/paused|Resubscribe/)).toBeNull();
+    expect(
+      screen.getByRole('button', { name: 'Buy 250 credits for $5' })
+    ).toBeInTheDocument();
   });
 
   it('shows a paused line when grant credits remain without an active plan', () => {

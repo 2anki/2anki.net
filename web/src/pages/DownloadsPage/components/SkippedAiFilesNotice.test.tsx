@@ -32,6 +32,54 @@ describe('SkippedAiFilesNotice', () => {
     ]);
   });
 
+  it('says the deck covers only part of a file the credits ran out on, apart from the files that made no cards', () => {
+    render(
+      <SkippedAiFilesNotice
+        files={[
+          { name: 'notes.pdf', reason: 'credits_ran_out' },
+          { name: 'week 3.pdf', reason: 'declined' },
+        ]}
+      />
+    );
+
+    expect(
+      screen.getByText(/You had too few AI credits left to finish/).textContent
+    ).toBe(
+      'You had too few AI credits left to finish, so this deck covers only part of this file: notes.pdf'
+    );
+    expect(
+      screen.getByText(
+        'No cards came from 1 file. The other files are in this deck.'
+      )
+    ).toBeInTheDocument();
+    expect(screen.getAllByRole('listitem')).toHaveLength(1);
+  });
+
+  it('says a file that waited past the ceiling took too long, not that credits ran out', () => {
+    render(
+      <SkippedAiFilesNotice
+        files={[{ name: 'long.pdf', reason: 'took_too_long' }]}
+      />
+    );
+
+    expect(screen.getByText(/Converting took too long/).textContent).toBe(
+      'Converting took too long, so this deck covers only the first part of this file: long.pdf'
+    );
+    expect(screen.queryByText(/credits/)).toBeNull();
+  });
+
+  it('says a file whose conversion stopped partway covers only its first part', () => {
+    render(
+      <SkippedAiFilesNotice
+        files={[{ name: 'long.pdf', reason: 'stopped_early' }]}
+      />
+    );
+
+    expect(screen.getByText(/Converting stopped partway/).textContent).toBe(
+      'Converting stopped partway, so this deck covers only the first part of this file: long.pdf'
+    );
+  });
+
   it('leaves out a file whose reason it does not know', () => {
     render(
       <SkippedAiFilesNotice

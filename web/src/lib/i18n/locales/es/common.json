@@ -371,6 +371,7 @@
       "aiOff": "La IA está desactivada",
       "aiOffBody": "Obtendrás tarjetas basadas en reglas a partir de la estructura de tu archivo.",
       "aiOffIncluded": "Las tarjetas de Claude están incluidas en tu plan.",
+      "aiOffBoughtCredits": "Tus créditos de IA pagan las tarjetas de Claude.",
       "aiOnForPdfs": "La IA está activada para PDF y PowerPoint",
       "aiOnForPdfsBody": "Tu plan incluye las tarjetas de Claude, así que Claude las escribe cuando subes solo archivos PDF o PowerPoint. Las demás subidas reciben tarjetas según su estructura.",
       "aiOnForPdfsGiftBody": "Tus créditos de IA gratis pagan las tarjetas de Claude, así que Claude las escribe cuando subes solo archivos PDF o PowerPoint. Las demás subidas reciben tarjetas según su estructura.",

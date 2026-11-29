@@ -154,6 +154,7 @@ export interface DeckParserInput {
   userId?: number | null;
   anonymousPassId?: number | null;
   aiGift?: AiGiftMode | null;
+  boughtCredits?: boolean;
   requestId?: string;
   knownGuids?: KnownGuids;
   uploadIdentity?: UploadIdentityContext;

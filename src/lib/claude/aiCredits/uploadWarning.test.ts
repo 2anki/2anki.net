@@ -1,10 +1,28 @@
 import {
   AI_CREDITS_EXHAUSTED_WARNING_CODE,
+  AI_CREDITS_PARTIAL_WARNING_CODE,
   aiCreditsExhaustedWarningText,
+  aiCreditsPartialWarningText,
   aiCreditsWarningAudience,
   builtWithoutAiOnSpentCredits,
   includesAiCreditsWarning,
 } from './uploadWarning';
+
+describe('the notice for credits that ran out partway', () => {
+  it('says the deck covers only part of the file, never that it was built without AI', () => {
+    const text = aiCreditsPartialWarningText('pass');
+    expect(text).toBe(
+      'You had too few AI credits left to finish, so this deck covers only part of your file. A one-time top-up adds enough for several more decks.'
+    );
+    expect(text).not.toContain('without AI');
+  });
+
+  it('counts as a credits warning', () => {
+    expect(includesAiCreditsWarning([AI_CREDITS_PARTIAL_WARNING_CODE])).toBe(
+      true
+    );
+  });
+});
 
 describe('uploadWarning', () => {
   it('detects the exhausted credit warning in a list', () => {

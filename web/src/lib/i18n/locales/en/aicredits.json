@@ -20,5 +20,11 @@
   "buyShort": "Top up — $5",
   "buyPending": "Starting checkout",
   "buyError": "Couldn't start checkout. Try again.",
-  "confirmation": "250 credits added. Valid through {{date}}."
+  "confirmation": "250 credits added. Valid through {{date}}.",
+  "busy": "Another conversion is using your AI credits. This deck was made without Claude. Try again when the other one finishes.",
+  "busyRestart": "Another conversion is using your AI credits. Try again when it finishes.",
+  "partial": "You had too few AI credits left to finish, so this deck covers only part of your file. A one-time top-up adds enough for several more decks.",
+  "tooFewForUpload": "That is too few for an upload with Claude.",
+  "partialSlow": "Converting this file took too long, so this deck covers only its first part. Try again, or upload the later part as its own file.",
+  "partialStopped": "Converting stopped partway, so this deck covers only the first part of your file. Try again, or upload the later part as its own file."
 }

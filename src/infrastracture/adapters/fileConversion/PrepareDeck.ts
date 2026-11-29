@@ -42,7 +42,16 @@ import {
   AiCreditsExhaustedError,
   getAiBudgetStatus,
 } from '../../../lib/claude/aiSpendGuard';
-import { AI_CREDITS_EXHAUSTED_WARNING_CODE } from '../../../lib/claude/aiCredits/uploadWarning';
+import {
+  AI_CREDITS_EXHAUSTED_WARNING_CODE,
+  AI_CREDITS_PARTIAL_SLOW_WARNING_CODE,
+  AI_CREDITS_PARTIAL_STOPPED_WARNING_CODE,
+  AI_CREDITS_PARTIAL_WARNING_CODE,
+} from '../../../lib/claude/aiCredits/uploadWarning';
+import {
+  takeCreditPaidStop,
+  type CreditPaidStop,
+} from '../../../lib/claude/aiSpendGuard';
 import { buildPdfPasswordSentinel } from '../../../lib/pdf/pdfPasswordSentinel';
 import { popplerTruncatesPassword } from '../../../lib/pdf/convertPage';
 import {
@@ -95,6 +104,7 @@ import { track } from '../../../services/events/track';
 import { withDeckStyle } from '../../../lib/parser/buildDeckStyle';
 import { withUserNoteTypes } from '../../../lib/claude/withUserNoteTypes';
 import { AI_FILE_CONCURRENCY } from '../../../lib/claude/aiFileConcurrency';
+import { paidWithCredits } from '../../../lib/claude/aiCredits/creditPaidUpload/creditPaidUpload';
 
 const HTML_GENERATION_CONCURRENCY = AI_FILE_CONCURRENCY;
 
@@ -1193,6 +1203,7 @@ async function buildClaudeDeck(
     userId: input.userId ?? null,
     anonymousPassId: input.anonymousPassId ?? null,
     aiGift: input.aiGift ?? null,
+    boughtCredits: input.boughtCredits === true,
     requestId: input.requestId,
     comprehensive: input.settings.aiComprehensive,
     conversionResultCache: getConversionResultCache(),
@@ -1323,6 +1334,9 @@ async function buildClaudeDeck(
     console.info('[PrepareDeck] Claude branch: no AI cards, parser fallback', {
       tripped,
     });
+    // Nothing of this file came from Claude, so a wait-ceiling stop is not
+    // told as "part of the file"; clear it so a later file is not told either.
+    if (tripped) takeCreditPaidStop(input.userId ?? null);
     return buildParserResult(input, allFiles, convertedFiles, creditsWarning);
   }
 
@@ -1341,14 +1355,24 @@ async function buildClaudeDeck(
   console.log('[PrepareDeck] done (Claude path)', {
     totalMs: Date.now() - tTotal,
   });
+  // Credits with no plan ran out part-way through this file: the deck holds
+  // the part Claude made, so the notice says so instead of "built without AI",
+  // and My decks names the file.
+  const partOfFile = tripped && paidWithCredits(input);
+  const stop = partOfFile ? takeCreditPaidStop(input.userId ?? null) : null;
   return {
     name: getDeckFilename(deckName),
     apkg,
     apkgPath: exporter.savedApkgPath ?? undefined,
     deck: [],
     cardCount: claudeCardCount,
-    warning: creditsWarning,
-    failedFileWarnings,
+    warning: partialCreditsWarning(partOfFile, stop) ?? creditsWarning,
+    failedFileWarnings: partOfFile
+      ? [
+          ...failedFileWarnings,
+          aiFileFailedWarning(input.name ?? deckName, partialFileReason(stop)),
+        ]
+      : failedFileWarnings,
     // The Claude branch returns deck: [], so a caller that scores from `deck`
     // measures nothing on every AI conversion. Scored here, where the cards
     // still exist.
@@ -1370,6 +1394,24 @@ async function buildClaudeDeck(
     emptyBackCount: 0,
     pdfPageCount: sumPdfPageCount(convertedFiles),
   };
+}
+
+function partialCreditsWarning(
+  partOfFile: boolean,
+  stop: CreditPaidStop | null
+): string | undefined {
+  if (!partOfFile) return undefined;
+  if (stop === 'took_too_long') return AI_CREDITS_PARTIAL_SLOW_WARNING_CODE;
+  if (stop === 'stopped') return AI_CREDITS_PARTIAL_STOPPED_WARNING_CODE;
+  return AI_CREDITS_PARTIAL_WARNING_CODE;
+}
+
+function partialFileReason(
+  stop: CreditPaidStop | null
+): 'took_too_long' | 'stopped_early' | 'credits_ran_out' {
+  if (stop === 'took_too_long') return 'took_too_long';
+  if (stop === 'stopped') return 'stopped_early';
+  return 'credits_ran_out';
 }
 
 // Whether this upload's actual files will reach Claude, not merely whether an
@@ -1401,11 +1443,11 @@ interface ResolvedAiGate {
 }
 
 // Claude cards run for a paying upload, or for an account with no plan whose
-// upload reached Claude on the free AI credits gift. The gift opens nothing
-// else: card limits, page caps, image quizzes and comprehensive mode still
-// read noLimits alone.
+// upload reached Claude on credits (the free gift or bought credits). Credits
+// open nothing else: card limits, page caps, image quizzes and comprehensive
+// mode still read noLimits alone.
 function claudeCardsAllowed(input: DeckParserInput): boolean {
-  return input.noLimits || input.aiGift === 'only';
+  return input.noLimits || paidWithCredits(input);
 }
 
 // The start-of-conversion pre-check is one question: is the balance already at
@@ -1424,6 +1466,7 @@ async function resolveAiConversionGate(
       userId: input.userId ?? null,
       anonymousPassId: input.anonymousPassId ?? null,
       ...(input.aiGift == null ? {} : { aiGift: input.aiGift }),
+      ...(input.boughtCredits === true ? { boughtCredits: true } : {}),
     });
     if (status.exhausted) {
       return { exhausted: true, warning: AI_CREDITS_EXHAUSTED_WARNING_CODE };

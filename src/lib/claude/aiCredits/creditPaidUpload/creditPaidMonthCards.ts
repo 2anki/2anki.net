@@ -5,26 +5,27 @@ interface JobPackage {
   cardCount?: number;
 }
 
-export interface GiftJobFile {
+export interface CreditPaidJobFile {
   packages: JobPackage[];
 }
 
-function madeByClaude(file: GiftJobFile): boolean {
+function madeByClaude(file: CreditPaidJobFile): boolean {
   return file.packages.some((p) => p.engine === 'claude');
 }
 
-function cardsNotMadeByClaude(file: GiftJobFile): number {
+function cardsNotMadeByClaude(file: CreditPaidJobFile): number {
   return file.packages
     .filter((p) => p.engine !== 'claude')
     .reduce((sum, p) => sum + (p.cardCount ?? 0), 0);
 }
 
-// The gift paid for the Claude cards of this job, so they are delivered and not
+// Credits (the free gift or bought credits) paid for the Claude cards of this
+// job when the account has no plan, so they are delivered and not
 // counted toward the month, and must not be lost to the cards Claude did not
 // make. Those still meet the month: files are taken in upload order, and a file
 // with no Claude cards that does not fit what is left is left out instead of
 // refusing the whole job. A job with no Claude cards keeps the plain limit.
-export function filesLeftOutOfGiftJob<F extends GiftJobFile>(
+export function filesLeftOutOfCreditPaidJob<F extends CreditPaidJobFile>(
   files: F[],
   monthCardsLeft: number
 ): F[] {

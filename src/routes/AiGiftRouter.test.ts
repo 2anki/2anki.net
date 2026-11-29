@@ -25,10 +25,10 @@ import { track } from '../services/events/track';
 import { computeAiGiftBalance } from '../lib/claude/aiCredits/gift/giftBalance';
 import type { AiCreditBalance } from '../lib/claude/aiCredits/balance';
 import {
-  releaseGiftMarker,
-  resetGiftMarkers,
-  takeGiftMarker,
-} from '../lib/claude/aiCredits/gift/giftConversionMarker';
+  releaseCreditMarker,
+  resetCreditMarkers,
+  takeCreditMarker,
+} from '../lib/claude/aiCredits/creditPaidUpload/creditConversionMarker';
 
 const trackMock = track as Mock;
 const OPENING = new Date('2026-11-25T12:00:00.000Z');
@@ -245,7 +245,7 @@ beforeAll(() => {
 
 beforeEach(async () => {
   trackMock.mockClear();
-  resetGiftMarkers();
+  resetCreditMarkers();
   h = await startHarness();
 });
 
@@ -379,7 +379,7 @@ describe('GET /api/ai/gift for each kind of account', () => {
 
   it('starts the switch off, whatever was saved, while a gift conversion runs', async () => {
     h.claudeDefault.stored = { 'claude-ai-flashcards': 'false' };
-    takeGiftMarker(6);
+    takeCreditMarker(6);
 
     expect((await getGift(h, 6)).body).toMatchObject({
       nextUploadUsesCredits: false,
@@ -663,10 +663,10 @@ describe('what the next upload would get, answered by the upload rule', () => {
   const next = async (paying = false) => (await getGift(h, 5, { paying })).body;
 
   it('says the gift is in use while a conversion holds the account marker', async () => {
-    const marker = takeGiftMarker(5);
+    const marker = takeCreditMarker(5);
 
     expect((await next()).inUse).toBe(true);
-    releaseGiftMarker(marker);
+    releaseCreditMarker(marker);
     expect((await next()).inUse).toBe(false);
   });
 
@@ -735,7 +735,7 @@ describe('what the next upload would get, answered by the upload rule', () => {
   });
 
   it('is off while a gift conversion runs', async () => {
-    takeGiftMarker(5);
+    takeCreditMarker(5);
 
     expect(await next()).toMatchObject({
       claudeDefaultForPdf: false,
