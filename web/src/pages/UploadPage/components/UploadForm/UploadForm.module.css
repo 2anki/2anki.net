@@ -239,6 +239,29 @@
   white-space: nowrap;
 }
 
+.fileLine {
+  display: flex;
+  max-width: min(400px, 100%);
+  font-size: var(--text-sm);
+  font-weight: var(--font-medium);
+  color: var(--color-text-primary);
+}
+
+.fileLineName {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fileLineSize {
+  flex-shrink: 0;
+  white-space: pre;
+  font-weight: var(--font-normal);
+  color: var(--color-text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
 .progressTrack {
   width: 100%;
   max-width: 320px;
@@ -279,6 +302,12 @@
 }
 
 .statusText {
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+}
+
+.slowNote {
+  margin-top: 0;
   font-size: var(--text-sm);
   color: var(--color-text-secondary);
 }

@@ -405,7 +405,7 @@ test.describe('golden path @golden', () => {
     await page.goto('/upload?pass_session=cs_test_held');
 
     await expect(page.locator('output[aria-live="polite"]').first()).toHaveText(
-      'Your deck is ready — 150 cards.',
+      'Your deck is ready: 150 cards.',
       { timeout: 10_000 }
     );
     expect(claimTokens).toEqual(['cs_test_held']);

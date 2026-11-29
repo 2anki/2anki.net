@@ -1,0 +1,6 @@
+{
+  "id": "2026-11-29-upload-converting-and-error-states",
+  "date": "2026-11-29",
+  "type": "fix",
+  "title": "Upload page shows your file's size while converting, says when a big export takes longer, and names a failed deck"
+}

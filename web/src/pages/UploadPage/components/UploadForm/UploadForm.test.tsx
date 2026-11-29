@@ -309,7 +309,7 @@ describe('UploadForm', () => {
     try {
       renderUploadForm(<UploadForm setErrorMessage={vi.fn()} />);
       expect(
-        await screen.findByText('Your deck is ready — 58 cards.')
+        await screen.findByText('Your deck is ready: 58 cards.')
       ).toBeInTheDocument();
       expect(claimHeldDeckWithPass).toHaveBeenCalledTimes(1);
       expect(resumeAiPreview).toHaveBeenCalledWith('cs_preview');
@@ -329,7 +329,7 @@ describe('UploadForm', () => {
     try {
       renderUploadForm(<UploadForm setErrorMessage={vi.fn()} />);
       expect(
-        await screen.findByText('Your deck is ready — 58 cards.')
+        await screen.findByText('Your deck is ready: 58 cards.')
       ).toBeInTheDocument();
       expect(resumeAiPreview).toHaveBeenCalledTimes(1);
     } finally {
@@ -355,7 +355,7 @@ describe('UploadForm', () => {
         />
       );
       expect(
-        await screen.findByText('Your deck is ready — 58 cards.')
+        await screen.findByText('Your deck is ready: 58 cards.')
       ).toBeInTheDocument();
       expect(claimHeldDeckWithPass).toHaveBeenCalledTimes(1);
       const [token, cardOptions] = claimHeldDeckWithPass.mock.calls[0];
@@ -393,7 +393,7 @@ describe('UploadForm', () => {
         finish(apkgResumeResponse());
       });
       expect(
-        await screen.findByText('Your deck is ready — 58 cards.')
+        await screen.findByText('Your deck is ready: 58 cards.')
       ).toBeInTheDocument();
     } finally {
       restore();
@@ -421,7 +421,7 @@ describe('UploadForm', () => {
         </StrictMode>
       );
       expect(
-        await screen.findByText('Your deck is ready — 58 cards.')
+        await screen.findByText('Your deck is ready: 58 cards.')
       ).toBeInTheDocument();
       expect(claimHeldDeckWithPass).toHaveBeenCalledTimes(1);
     } finally {
@@ -445,7 +445,7 @@ describe('UploadForm', () => {
         await vi.advanceTimersByTimeAsync(4000);
       });
       expect(
-        await screen.findByText('Your deck is ready — 58 cards.')
+        await screen.findByText('Your deck is ready: 58 cards.')
       ).toBeInTheDocument();
       expect(claimHeldDeckWithPass).toHaveBeenCalledTimes(2);
       expect(resumeAiPreview).not.toHaveBeenCalled();
@@ -486,7 +486,7 @@ describe('UploadForm', () => {
         finish(apkgResumeResponse());
       });
       expect(
-        await screen.findByText('Your deck is ready — 58 cards.')
+        await screen.findByText('Your deck is ready: 58 cards.')
       ).toBeInTheDocument();
     } finally {
       vi.useRealTimers();
@@ -638,7 +638,7 @@ describe('UploadForm', () => {
       try {
         renderUploadForm(<UploadForm setErrorMessage={vi.fn()} />);
         expect(
-          await screen.findByText('Your deck is ready — 58 cards.')
+          await screen.findByText('Your deck is ready: 58 cards.')
         ).toBeInTheDocument();
         expect(resumeAiPreview).toHaveBeenCalledWith('cs_preview_held_down');
       } finally {
@@ -740,7 +740,7 @@ describe('UploadForm', () => {
         finish(apkgResumeResponse());
       });
       expect(
-        await screen.findByText('Your deck is ready — 58 cards.')
+        await screen.findByText('Your deck is ready: 58 cards.')
       ).toBeInTheDocument();
       expect(aiPreviewCheckoutMarked()).toBe(false);
     } finally {
@@ -1855,7 +1855,7 @@ describe('UploadForm Google Drive picker interaction', () => {
         ).toBe(true)
       );
       expect(
-        (await screen.findAllByText('Your deck is ready — 64 cards.')).length
+        (await screen.findAllByText('Your deck is ready: 64 cards.')).length
       ).toBeGreaterThan(0);
       expect(
         screen.queryByText(
@@ -1937,7 +1937,7 @@ describe('UploadForm Google Drive picker interaction', () => {
     await waitFor(() =>
       expect(
         container.querySelector('output[aria-live="polite"]')?.textContent
-      ).toBe('Your deck is ready — 3 cards.')
+      ).toBe('Your deck is ready: 3 cards.')
     );
     expect(folderDrop.defaultPrevented).toBe(true);
     expect(vi.mocked(track)).not.toHaveBeenCalledWith('folder_upload_packaged');
@@ -5052,7 +5052,7 @@ describe('UploadForm analytics events', () => {
 
     expect(
       await screen.findByText(
-        "Your download didn't finish — the deck is saved to My decks."
+        "Your download didn't finish. The deck is saved to My decks."
       )
     ).toBeInTheDocument();
     const download = screen.getByRole('link', { name: 'Download deck' });
@@ -8224,7 +8224,7 @@ describe('UploadForm anonymous deck recovery', () => {
     expect(getAnonymousRecoveredDeck).toHaveBeenCalledWith(token);
     expect(
       screen.getByText(
-        "Your download didn't finish — your deck is ready. Download it now; we only keep it for a day."
+        "Your download didn't finish. Your deck is ready. Download it now; we only keep it for a day."
       )
     ).toBeInTheDocument();
     expect(
@@ -9273,7 +9273,7 @@ describe('UploadForm deck result and resends of kept files', () => {
 
   async function expectNormalDeckResult(fetchMock: Mock) {
     expect(
-      (await screen.findAllByText('Your deck is ready — 64 cards.')).length
+      (await screen.findAllByText('Your deck is ready: 64 cards.')).length
     ).toBeGreaterThan(0);
     expect(
       screen.getByRole('button', { name: 'Make another deck' })
@@ -11200,7 +11200,7 @@ describe('UploadForm deck result and resends of kept files', () => {
     expect(
       await screen.findByText(OTHER_ACCOUNT_LINE, { selector: 'p' })
     ).toBeInTheDocument();
-    expect(screen.queryByText('Something went wrong')).toBeNull();
+    expect(screen.queryByText("We couldn't make this deck")).toBeNull();
     expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
     expect(screen.queryByText('Talk it through instead')).toBeNull();
   });
@@ -11234,7 +11234,7 @@ describe('UploadForm deck result and resends of kept files', () => {
     expect(
       await screen.findByText(SIGNED_IN_LINE, { selector: 'p' })
     ).toBeInTheDocument();
-    expect(screen.queryByText('Something went wrong')).toBeNull();
+    expect(screen.queryByText("We couldn't make this deck")).toBeNull();
   });
 
   it('says the session signed out, from the server answer alone, when it refuses a password unlock', async () => {
@@ -11302,7 +11302,7 @@ describe('UploadForm deck result and resends of kept files', () => {
         await screen.findByText(line, { selector: 'p' })
       ).toBeInTheDocument();
       expect(container.querySelector('output')?.textContent).toBe(line);
-      expect(screen.queryByText('Something went wrong')).toBeNull();
+      expect(screen.queryByText("We couldn't make this deck")).toBeNull();
     }
   );
 
@@ -12023,7 +12023,7 @@ describe('UploadForm deck result and resends of kept files', () => {
     [
       'the deck-ready screen, in place of the thin-deck offer',
       OTHER_ACCOUNT_LINE,
-      'Your deck is ready — 2 cards.',
+      'Your deck is ready: 2 cards.',
       async () => {
         setUserLocals(passHolderWithThinDeckOffer);
         withThinDeckPreview();
@@ -12162,7 +12162,7 @@ describe('UploadForm deck result and resends of kept files', () => {
       'a thin deck with the thin-deck offer',
       deckResponse(2, sentBy('9')),
       ['notes.pdf'],
-      'Your deck is ready — 2 cards.',
+      'Your deck is ready: 2 cards.',
     ],
     [
       'no cards',
@@ -12501,7 +12501,7 @@ describe('UploadForm deck result and resends of kept files', () => {
         await screen.findByText(OTHER_ACCOUNT_LINE, { selector: 'p' })
       ).toBeVisible();
       expect(liveRegion(container)).toBe(
-        `Your deck is ready — 2 cards. ${OTHER_ACCOUNT_LINE}`
+        `Your deck is ready: 2 cards. ${OTHER_ACCOUNT_LINE}`
       );
     }
   );
@@ -12849,7 +12849,7 @@ describe('UploadForm deck result and resends of kept files', () => {
       await submitFiles(container, ['notes.pdf']);
 
       expect(
-        (await screen.findAllByText('Your deck is ready — 64 cards.')).length
+        (await screen.findAllByText('Your deck is ready: 64 cards.')).length
       ).toBeGreaterThan(0);
       await settle();
       expect(callsTo(fetchMock, '/api/ai/gift')).toEqual([]);
@@ -12863,7 +12863,7 @@ describe('UploadForm deck result and resends of kept files', () => {
       const { container } = renderWithHeaderGift(activeGift);
       await submitFiles(container, ['notes.pdf']);
 
-      await screen.findAllByText('Your deck is ready — 64 cards.');
+      await screen.findAllByText('Your deck is ready: 64 cards.');
       await settle();
       expect(screen.queryByText(REDO_LINE)).toBeNull();
     });
@@ -12935,7 +12935,7 @@ describe('UploadForm deck result and resends of kept files', () => {
         await waitFor(() =>
           expect(callsTo(fetchMock, '/api/upload/dropbox')).toHaveLength(1)
         );
-        await screen.findAllByText('Your deck is ready — 64 cards.');
+        await screen.findAllByText('Your deck is ready: 64 cards.');
         await settle();
         expect(screen.queryByText(REDO_LINE)).toBeNull();
       } finally {
@@ -12974,7 +12974,7 @@ describe('UploadForm deck result and resends of kept files', () => {
       });
       await submitFiles(container, ['notes.pdf']);
 
-      await screen.findAllByText('Your deck is ready — 64 cards.');
+      await screen.findAllByText('Your deck is ready: 64 cards.');
       await settle();
       expect(screen.queryByText(REDO_LINE)).toBeNull();
       expect(eventsNamed('ai_gift_redo_shown')).toEqual([]);
@@ -13011,7 +13011,7 @@ describe('UploadForm deck result and resends of kept files', () => {
       const { container } = renderWithHeaderGift(activeGift);
       await submitFiles(container, ['export.xml']);
 
-      await screen.findAllByText('Your deck is ready — 64 cards.');
+      await screen.findAllByText('Your deck is ready: 64 cards.');
       await settle();
       expect(screen.queryByText(REDO_LINE)).toBeNull();
     });
@@ -13026,7 +13026,7 @@ describe('UploadForm deck result and resends of kept files', () => {
       });
       await submitFiles(container, ['notes.pdf']);
 
-      await screen.findAllByText('Your deck is ready — 64 cards.');
+      await screen.findAllByText('Your deck is ready: 64 cards.');
       await settle();
       expect(screen.queryByText(REDO_LINE)).toBeNull();
     });
@@ -14376,7 +14376,7 @@ describe('UploadForm PDF with no readable text', () => {
       );
       await waitFor(() =>
         expect(container.querySelector('output')?.textContent).toBe(
-          'Your deck is ready — 7 cards.'
+          'Your deck is ready: 7 cards.'
         )
       );
 
