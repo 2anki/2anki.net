@@ -2,7 +2,12 @@ import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { trackNoticeOncePerLoad } from '../../../lib/analytics/trackNoticeOncePerLoad';
 
-export type EmptyBackSource = 'upload' | 'notion' | 'blank' | 'leftOut';
+export type EmptyBackSource =
+  | 'upload'
+  | 'notion'
+  | 'blank'
+  | 'blankSheet'
+  | 'leftOut';
 
 interface EmptyBackNoticeProps {
   count: number;
@@ -26,7 +31,9 @@ export function EmptyBackNotice({
     trackNoticeOncePerLoad('empty_back_notice_shown', kindKey, {
       empty_back_count: count,
       ...(surface != null ? { surface } : {}),
-      ...(source === 'blank' ? { kind: 'blank_back' } : {}),
+      ...(source === 'blank' || source === 'blankSheet'
+        ? { kind: 'blank_back' }
+        : {}),
       ...(source === 'leftOut' ? { kind: 'left_out_at_limit' } : {}),
     });
   }, [count, surface, source, noticeKey]);
@@ -39,6 +46,7 @@ export function EmptyBackNotice({
     upload: uploadKey,
     notion: notionKey,
     blank: 'emptyBack.blankBacks',
+    blankSheet: 'emptyBack.blankBacksSheet',
     leftOut: 'emptyBack.leftOutAtLimit',
   };
   const key = keyBySource[source];

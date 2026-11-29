@@ -128,6 +128,20 @@ import {
   type PdfFallbackReason,
 } from '../../../../lib/upload/pdfFallback';
 import {
+  ASK_WORD_LAYOUT_FIELD,
+  asksWordLayout,
+  isSpreadsheetName,
+  readWordLayoutPrompt,
+  WORD_LAYOUT_AS_IS,
+  WORD_LAYOUT_OPTION,
+  WORD_LAYOUT_PICK_FIELD,
+  type WordLayoutPick,
+  type WordLayoutPrompt,
+  type WordLayoutRule,
+} from '../../../../lib/upload/wordLayout';
+import { saveWordLayoutPreference } from '../../../../lib/data_layer/userPreferencesSync';
+import WordLayoutPicker, { wordLayoutLabelKey } from './WordLayoutPicker';
+import {
   HANDOFF_PHOTOS_STATE_KEY,
   HANDOFF_SKIPPED_STATE_KEY,
   isHeicPhoto,
@@ -774,6 +788,11 @@ function UploadForm({
   // so no button is offered for them. A PDF unlocked with its password clears
   // them too: sent back without the password, it fails.
   const [keptFiles, setKeptFiles] = useState<KeptFiles>(NO_KEPT_FILES);
+  const [wordChoice, setWordChoice] = useState<WordLayoutPrompt | null>(null);
+  const [wordLayoutMade, setWordLayoutMade] = useState<{
+    layout: WordLayoutRule;
+    remembered: boolean;
+  } | null>(null);
   const rescueFiles = keptFiles.files;
   const rescueFilesOwner = keptFiles.owner;
   const forgetKeptFiles = () => {
@@ -942,10 +961,15 @@ function UploadForm({
   const currentFilename = (): string =>
     driveFilename ?? dropboxFilename ?? displayFilename(fileInputRef.current);
 
+  const blankBackSource = (): 'blank' | 'blankSheet' =>
+    isSpreadsheetName(currentFilename()) ? 'blankSheet' : 'blank';
+
   // Choosing to start over gives up on the pending file too, so the next
   // visit does not offer it again.
   const startOver = () => {
     clearPendingUpload();
+    setWordChoice(null);
+    setWordLayoutMade(null);
     resetForm();
   };
 
@@ -1552,6 +1576,8 @@ function UploadForm({
     sender: number | null | undefined = pageSender()
   ) => {
     moveScreenOn();
+    setWordChoice(null);
+    setWordLayoutMade(null);
     setKeptFiles({ files, owner: sender });
   };
 
@@ -1838,6 +1864,7 @@ function UploadForm({
       case 'emptyDeck':
         return emptySignInChanged;
       case 'choosePdfMode':
+      case 'chooseWordLayout':
         return keptFilesBelongElsewhere;
       case 'aiPreviewGate':
         return keptFilesBelongElsewhere && aiPreviewCards != null;
@@ -2113,6 +2140,12 @@ function UploadForm({
           return false;
         }
         showLockedPdfState(lockedPdf);
+        return false;
+      }
+      const wordPrompt = readWordLayoutPrompt(body);
+      if (wordPrompt != null) {
+        setWordChoice(wordPrompt);
+        setZoneState('chooseWordLayout');
         return false;
       }
       const prompt = readPdfChoicePrompt(body);
@@ -2410,6 +2443,9 @@ function UploadForm({
       mayNeedPdfQuestion(uploadedFiles)
     ) {
       formData.set(PDF_FALLBACK_OPTION, 'ask');
+    }
+    if (asksWordLayout(formData, uploadedFiles)) {
+      formData.set(ASK_WORD_LAYOUT_FIELD, 'true');
     }
     lastFormDataRef.current = formData;
     // The server has no HEIC reader, so an iPhone photo would come back as an
@@ -3375,6 +3411,24 @@ function UploadForm({
           </p>
         )
       )}
+      {wordLayoutMade != null && !downloadRecovered && blankBackCount === 0 && (
+        <p className={formStyles.successSecondary}>
+          {t('wordLayout:madeUsing', {
+            layout: t(wordLayoutLabelKey(wordLayoutMade.layout)),
+          })}
+        </p>
+      )}
+      {wordLayoutMade?.remembered === true &&
+        !downloadRecovered &&
+        blankBackCount === 0 && (
+          <p className={formStyles.successSecondary}>
+            {t('wordLayout:savedForWord')}{' '}
+            <Link to="/card-options?returnTo=/upload#word-layout">
+              {t('wordLayout:savedForWordLink')}
+            </Link>
+            .
+          </p>
+        )}
       {isAuthenticated && cardsHeldBack > 0 && cardCount != null && (
         <MonthlyLimitPartialOffer
           delivered={cardCount}
@@ -3411,7 +3465,7 @@ function UploadForm({
       )}
       {blankBackCount > 0 && (
         <div className={formStyles.warningInline}>
-          <EmptyBackNotice count={blankBackCount} source="blank" />
+          <EmptyBackNotice count={blankBackCount} source={blankBackSource()} />
         </div>
       )}
       {cardsLeftOut > 0 && (
@@ -3614,7 +3668,10 @@ function UploadForm({
         )}
         {blankBackCount > 0 && (
           <div className={formStyles.warningInline}>
-            <EmptyBackNotice count={blankBackCount} source="blank" />
+            <EmptyBackNotice
+              count={blankBackCount}
+              source={blankBackSource()}
+            />
           </div>
         )}
         {coloredTextPageCount > 0 && (
@@ -4700,6 +4757,147 @@ function UploadForm({
 
   const [rememberPdfChoice, setRememberPdfChoice] = useState(false);
 
+  const wordLayoutResend = (
+    tapped: string,
+    answer: (next: FormData) => void,
+    afterSend: () => void
+  ) => {
+    const source = lastFormDataRef.current;
+    if (rescueFiles.length !== 1 || source == null) return;
+    const files = rescueFiles;
+    void resendKeptFiles(
+      tapped,
+      () => {
+        const next = new FormData();
+        for (const [key, value] of source.entries()) next.append(key, value);
+        if (
+          !next
+            .getAll('pakker')
+            .some((entry) => entry instanceof File && entry.name !== '')
+        ) {
+          next.delete('pakker');
+          for (const file of files) next.append('pakker', file, file.name);
+        }
+        next.delete(ASK_WORD_LAYOUT_FIELD);
+        answer(next);
+        afterSend();
+        setWordChoice(null);
+        return { formData: next, files, isRetry: false };
+      },
+      'send'
+    );
+  };
+
+  const rememberedWordLayout = useRef<object | null>(null);
+  useEffect(() => {
+    if (
+      zoneState !== 'success' ||
+      downloadRecovered ||
+      blankBackCount > 0 ||
+      wordLayoutMade?.remembered !== true ||
+      rememberedWordLayout.current === wordLayoutMade
+    ) {
+      return;
+    }
+    rememberedWordLayout.current = wordLayoutMade;
+    void saveWordLayoutPreference(wordLayoutMade.layout);
+  }, [zoneState, downloadRecovered, blankBackCount, wordLayoutMade]);
+
+  const handleWordLayoutMake = (pick: WordLayoutPick, remember: boolean) => {
+    if (pick === 'claude') {
+      if (rescueFiles.length !== 1) return;
+      setWordChoice(null);
+      setWordLayoutMade(null);
+      rerunWithAi(rescueFiles, 'wordLayout:claude');
+      return;
+    }
+    wordLayoutResend(
+      `wordLayout:${pick}`,
+      (next) => next.set(WORD_LAYOUT_PICK_FIELD, pick),
+      () => setWordLayoutMade({ layout: pick, remembered: remember })
+    );
+  };
+
+  const handleWordLayoutAsIs = () => {
+    wordLayoutResend(
+      'wordLayout:asIs',
+      (next) => next.set(WORD_LAYOUT_OPTION, WORD_LAYOUT_AS_IS),
+      () => setWordLayoutMade(null)
+    );
+  };
+
+  const wordLayoutCredits = useAiCredits(
+    zoneState === 'chooseWordLayout' && isAuthenticated && !isPaying
+  );
+  const wordLayoutClaudeOffered =
+    isAuthenticated &&
+    rescueFiles.length === 1 &&
+    (isPaying ||
+      wordLayoutCredits?.boughtCreditsPayUploads === true ||
+      giftUsable);
+  const wordLayoutPlan = (): 'anon' | 'free' | 'paying' => {
+    if (!isAuthenticated) return 'anon';
+    return isPaying ? 'paying' : 'free';
+  };
+
+  const renderWordLayoutNoFitOffer = () => {
+    if (wordLayoutClaudeOffered) {
+      return (
+        <div className={formStyles.aiRescueActions}>
+          <p className={formStyles.rescueLead}>
+            {t('upload.form.aiRescueLead')}
+          </p>
+          <button
+            type="button"
+            className={formStyles.aiRescueButton}
+            disabled={resendPending}
+            onClick={() => handleWordLayoutMake('claude', false)}
+          >
+            {t(wordLayoutLabelKey('claude'))}
+          </button>
+        </div>
+      );
+    }
+    return (
+      <div className={formStyles.aiRescueActions}>
+        <p className={formStyles.rescueLead}>{t('upload.form.aiRescueLead')}</p>
+        <Link
+          to="/pricing"
+          className={formStyles.aiRescueButton}
+          onClick={() =>
+            track('upload_ai_rescue_clicked', { state: wordLayoutPlan() })
+          }
+        >
+          {t('upload.form.aiRescueUpgrade')}
+        </Link>
+      </div>
+    );
+  };
+
+  const renderWordLayoutState = () => {
+    if (wordChoice == null) return null;
+    if (switchLineShown) {
+      return (
+        <div className={formStyles.stateContent}>{renderSignInChanged()}</div>
+      );
+    }
+    return (
+      <WordLayoutPicker
+        icon={<WarningIcon className={formStyles.iconWarning} />}
+        filename={rescueFiles[0]?.name ?? currentFilename()}
+        prompt={wordChoice}
+        plan={wordLayoutPlan()}
+        claudeOffered={wordLayoutClaudeOffered}
+        canRemember={isAuthenticated}
+        busy={resendPending}
+        onMake={handleWordLayoutMake}
+        onKeepAsIs={handleWordLayoutAsIs}
+        onDifferentFile={startOver}
+        noFitOffer={renderWordLayoutNoFitOffer()}
+      />
+    );
+  };
+
   const pdfChoiceCopy =
     PDF_CHOICE_COPY.get(pdfChoice?.reason ?? 'no_text') ??
     NO_TEXT_PDF_CHOICE_COPY;
@@ -4847,6 +5045,7 @@ function UploadForm({
     if (validation && zoneState === 'idle') return renderValidationState();
     if (zoneState === 'converting') return renderConvertingState();
     if (zoneState === 'choosePdfMode') return renderPdfChoiceState();
+    if (zoneState === 'chooseWordLayout') return renderWordLayoutState();
     if (zoneState === 'success') return renderSuccessState();
     if (zoneState === 'multiDeck') return renderMultiDeckState();
     if (zoneState === 'emptyDeck') return renderEmptyDeckState();
@@ -4891,6 +5090,10 @@ function UploadForm({
     emptyDeck: 'upload.form.liveEmptyDeck',
     imageOnly: 'upload.form.liveImageOnly',
     choosePdfMode: pdfChoiceCopy.title,
+    chooseWordLayout:
+      wordChoice != null && wordChoice.layouts.length === 0
+        ? 'wordLayout:noFitTitle'
+        : 'wordLayout:liveStatus',
     error: 'upload.form.liveError',
     lockedPdf: 'upload.form.liveLockedPdf',
     claimingHeld: 'anonymousPartial:preparing',

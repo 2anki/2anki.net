@@ -15,6 +15,11 @@ import { runUploadGeneration } from '../../lib/conversionPool';
 import { UploadGenerationFailure } from './uploadGenerationTypes';
 import { PythonExitError } from '../../lib/anki/buildPythonExitError';
 import { ensureUploadBytes } from './ensureUploadBytes';
+import {
+  isWordLayoutChoice,
+  WORD_LAYOUT_CHOICE_ERROR_NAME,
+  WordLayoutChoiceError,
+} from '../../lib/upload/wordLayoutChoice';
 import { UploadFileUnavailableError } from './UploadFileUnavailableError';
 
 function findUnavailableUpload(
@@ -45,6 +50,12 @@ function buildWorkerError(failure: UploadGenerationFailure): Error {
       failure.reason,
       (failure.rescueCandidates ?? []).filter(isRescueCandidate)
     );
+  }
+  if (
+    failure.name === WORD_LAYOUT_CHOICE_ERROR_NAME &&
+    isWordLayoutChoice(failure.wordLayoutChoice)
+  ) {
+    return new WordLayoutChoiceError(failure.wordLayoutChoice);
   }
   if (failure.message != null && failure.message.trim() !== '') {
     const e =

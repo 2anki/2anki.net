@@ -1,3 +1,5 @@
+import { isSavedWordLayout } from '../../types/RescueCandidate';
+
 /**
  * Card options a support switch may pin on the account. A stored value for
  * one of these wins over whatever the browser sent, so an ops-set recovery
@@ -22,7 +24,9 @@ function stringEntries(stored: unknown): Record<string, string> {
   return Object.fromEntries(
     Object.entries(stored).filter(
       (entry): entry is [string, string] =>
-        typeof entry[1] === 'string' && !NEVER_FROM_STORED.has(entry[0])
+        typeof entry[1] === 'string' &&
+        !NEVER_FROM_STORED.has(entry[0]) &&
+        (entry[0] !== 'word-layout' || isSavedWordLayout(entry[1]))
     )
   );
 }

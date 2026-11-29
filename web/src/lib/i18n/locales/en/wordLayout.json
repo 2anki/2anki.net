@@ -1,0 +1,38 @@
+{
+  "title": "We couldn't tell the questions from the answers",
+  "savedMissed": "Your saved choice, {{layout}}, didn't fit this document.",
+  "freeLimit": "Only the deck you make counts toward your monthly limit.",
+  "legend": "How is your document written?",
+  "claudeHint": "Uses AI credits. Claude reads the text of your document.",
+  "remember": "Remember this for my Word files",
+  "rememberInstead": "Remember this instead",
+  "rememberHint": "Change it any time in Card options.",
+  "make": "Make my deck",
+  "making": "Making your deck",
+  "noAnswers": "If the answers aren't in this document, add them under each question and upload it again.",
+  "keepAsIs": "Download it as it is",
+  "differentFile": "Try a different file",
+  "liveStatus": "We couldn't tell the questions from the answers. Choose how your document is written.",
+  "madeUsing": "Made using: {{layout}}.",
+  "savedForWord": "Saved for your Word files.",
+  "savedForWordLink": "Change it in Card options",
+  "noFitTitle": "We couldn't find the answers in this document",
+  "noFitPrimary": "Try a different file",
+  "body_one": "{{filename}} would make {{count}} card with nothing on the back. Pick how it's written and 2anki makes the deck again. You don't need to upload it again.",
+  "body_other": "{{filename}} would make {{count}} cards with nothing on the back. Pick how it's written and 2anki makes the deck again. You don't need to upload it again.",
+  "noFitBody_one": "{{filename}} would make {{count}} card with nothing on the back, and none of the usual layouts fit it. If the answers are in another file, add them under each question in this one, then upload it again.",
+  "noFitBody_other": "{{filename}} would make {{count}} cards with nothing on the back, and none of the usual layouts fit it. If the answers are in another file, add them under each question in this one, then upload it again.",
+  "options": {
+    "next-line": "Each question, then its answer below it",
+    "labels": "Labels such as Question: and Answer:",
+    "line-break": "Question and answer in one paragraph, on separate lines",
+    "claude": "Let Claude write the cards"
+  },
+  "cardOptions": {
+    "label": "How your Word documents are written",
+    "help": "2anki uses this only when it can't tell your questions from your answers. Documents with tables, headings, or bullets still convert as they are.",
+    "auto": "Detect automatically"
+  },
+  "chooseFirst": "Choose how your document is written first.",
+  "imageStandIn": "Image"
+}

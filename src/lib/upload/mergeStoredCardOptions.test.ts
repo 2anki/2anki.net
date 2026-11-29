@@ -76,4 +76,25 @@ describe('mergeStoredCardOptions', () => {
       mergeStoredCardOptions({ 'pdf-fallback': 'single', cloze: 'true' }, {})
     ).toEqual({ cloze: 'true' });
   });
+
+  it('never reads as-is or an unknown Word layout from the account', () => {
+    expect(
+      mergeStoredCardOptions({ 'word-layout': 'as-is', cloze: 'false' }, {})
+    ).toEqual({ cloze: 'false' });
+    expect(mergeStoredCardOptions({ 'word-layout': 'heading' }, {})).toEqual(
+      {}
+    );
+  });
+
+  it('reads a saved Word layout from the account and as-is from the request', () => {
+    expect(mergeStoredCardOptions({ 'word-layout': 'labels' }, {})).toEqual({
+      'word-layout': 'labels',
+    });
+    expect(
+      mergeStoredCardOptions(
+        { 'word-layout': 'labels' },
+        { 'word-layout': 'as-is' }
+      )
+    ).toEqual({ 'word-layout': 'as-is' });
+  });
 });

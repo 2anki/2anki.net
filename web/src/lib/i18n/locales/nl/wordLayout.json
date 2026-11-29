@@ -1,0 +1,38 @@
+{
+  "title": "We konden de vragen niet van de antwoorden onderscheiden",
+  "savedMissed": "Je opgeslagen keuze, {{layout}}, past niet bij dit document.",
+  "freeLimit": "Alleen het deck dat je maakt telt mee voor je maandlimiet.",
+  "legend": "Hoe is je document geschreven?",
+  "claudeHint": "Gebruikt AI-tegoed. Claude leest de tekst van je document.",
+  "remember": "Onthouden voor mijn Word-bestanden",
+  "rememberInstead": "Dit in plaats daarvan onthouden",
+  "rememberHint": "Je kunt dit altijd wijzigen in Kaartopties.",
+  "make": "Mijn deck maken",
+  "making": "Je deck wordt gemaakt",
+  "noAnswers": "Staan de antwoorden niet in dit document, zet ze dan onder elke vraag en upload het opnieuw.",
+  "keepAsIs": "Download het zoals het is",
+  "differentFile": "Probeer een ander bestand",
+  "liveStatus": "We konden de vragen niet van de antwoorden onderscheiden. Kies hoe je document geschreven is.",
+  "madeUsing": "Gemaakt met: {{layout}}.",
+  "savedForWord": "Opgeslagen voor je Word-bestanden.",
+  "savedForWordLink": "Wijzig het in Kaartopties",
+  "noFitTitle": "We hebben de antwoorden in dit document niet gevonden",
+  "noFitPrimary": "Probeer een ander bestand",
+  "body_one": "{{filename}} zou {{count}} kaart zonder achterkant opleveren. Kies hoe het geschreven is en 2anki maakt het deck opnieuw. Je hoeft het niet opnieuw te uploaden.",
+  "body_other": "{{filename}} zou {{count}} kaarten zonder achterkant opleveren. Kies hoe het geschreven is en 2anki maakt het deck opnieuw. Je hoeft het niet opnieuw te uploaden.",
+  "noFitBody_one": "{{filename}} zou {{count}} kaart zonder achterkant opleveren, en geen van de gebruikelijke indelingen past. Staan de antwoorden in een ander bestand, zet ze dan in dit bestand onder elke vraag en upload het opnieuw.",
+  "noFitBody_other": "{{filename}} zou {{count}} kaarten zonder achterkant opleveren, en geen van de gebruikelijke indelingen past. Staan de antwoorden in een ander bestand, zet ze dan in dit bestand onder elke vraag en upload het opnieuw.",
+  "options": {
+    "next-line": "Elke vraag, met het antwoord eronder",
+    "labels": "Labels zoals Vraag: en Antwoord:",
+    "line-break": "Vraag en antwoord in één alinea, op aparte regels",
+    "claude": "Laat Claude de kaarten schrijven"
+  },
+  "cardOptions": {
+    "label": "Hoe je Word-documenten geschreven zijn",
+    "help": "2anki gebruikt dit alleen als het je vragen niet van je antwoorden kan onderscheiden. Documenten met tabellen, koppen of opsommingstekens worden nog steeds omgezet zoals ze zijn.",
+    "auto": "Automatisch herkennen"
+  },
+  "chooseFirst": "Kies eerst hoe je document geschreven is.",
+  "imageStandIn": "Afbeelding"
+}

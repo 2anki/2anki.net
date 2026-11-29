@@ -120,8 +120,10 @@
     "uploadMultiDeck_other": "{{count}} carte non avevano una risposta e sono state saltate, quindi non sono nei tuoi mazzi. Aggiungi un retro a ciascuna nel tuo file e converti di nuovo.",
     "notion_one": "{{count}} toggle non aveva una risposta ed è stato saltato, quindi non è in questo mazzo. Aggiungi una risposta in Notion e converti di nuovo.",
     "notion_other": "{{count}} toggle non avevano una risposta e sono stati saltati, quindi non sono in questo mazzo. Aggiungi una risposta a ciascuno in Notion e converti di nuovo.",
-    "blankBacks_one": "{{count}} carta non ha una risposta, quindi il retro è vuoto. Un file senza formato domanda e risposta trasforma ogni riga in una carta. Metti ogni domanda in un elenco puntato con la risposta rientrata sotto, oppure in un foglio di calcolo metti la risposta nella colonna successiva, e converti di nuovo.",
-    "blankBacks_other": "{{count}} carte non hanno una risposta, quindi il retro è vuoto. Un file senza formato domanda e risposta trasforma ogni riga in una carta. Metti ogni domanda in un elenco puntato con la risposta rientrata sotto, oppure in un foglio di calcolo metti la risposta nella colonna successiva, e converti di nuovo.",
+    "blankBacks_one": "{{count}} carta non ha una risposta, quindi il retro è vuoto. 2anki non è riuscito a distinguere le tue domande dalle tue risposte, quindi ogni riga è diventata una carta. Metti ogni domanda in un elenco puntato con la risposta rientrata sotto e converti di nuovo.",
+    "blankBacks_other": "{{count}} carte non hanno una risposta, quindi il retro è vuoto. 2anki non è riuscito a distinguere le tue domande dalle tue risposte, quindi ogni riga è diventata una carta. Metti ogni domanda in un elenco puntato con la risposta rientrata sotto e converti di nuovo.",
+    "blankBacksSheet_one": "{{count}} carta non ha una risposta, quindi il retro è vuoto. Metti ogni risposta nella colonna accanto alla sua domanda e converti di nuovo.",
+    "blankBacksSheet_other": "{{count}} carte non hanno una risposta, quindi il retro è vuoto. Metti ogni risposta nella colonna accanto alla sua domanda e converti di nuovo.",
     "leftOutAtLimit_one": "{{count}} riga in più superava il limite gratuito e non aveva una risposta, quindi non è stata conservata. Dai una risposta a ogni domanda nel tuo file e converti di nuovo.",
     "leftOutAtLimit_other": "{{count}} righe in più superavano il limite gratuito e non avevano una risposta, quindi non sono state conservate. Dai una risposta a ogni domanda nel tuo file e converti di nuovo."
   },

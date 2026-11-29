@@ -25,7 +25,8 @@ export type ZoneState =
   | 'heldReady'
   | 'heldExpired'
   | 'aiPreviewGate'
-  | 'choosePdfMode';
+  | 'choosePdfMode'
+  | 'chooseWordLayout';
 
 export type PassFirstArm = 'control' | 'pass_first';
 

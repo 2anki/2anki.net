@@ -1,7 +1,7 @@
 // The structural shapes a zero-card conversion can be re-derived from, offered
 // back to the user as a choice when none of them cleared the quality floor on
 // its own. Shared with the web app, so the vocabulary and the guard live here.
-export const RESCUE_RULES = [
+export const STRUCTURE_RESCUE_RULES = [
   'columns',
   'heading',
   'quote',
@@ -11,7 +11,43 @@ export const RESCUE_RULES = [
   'paragraphs',
 ] as const;
 
+export const WORD_LAYOUT_RULES = ['next-line', 'labels', 'line-break'] as const;
+
+export const RESCUE_RULES = [
+  ...STRUCTURE_RESCUE_RULES,
+  ...WORD_LAYOUT_RULES,
+] as const;
+
 export type RescueRule = (typeof RESCUE_RULES)[number];
+
+export type StructureRescueRule = (typeof STRUCTURE_RESCUE_RULES)[number];
+
+export type WordLayoutRule = (typeof WORD_LAYOUT_RULES)[number];
+
+export function isStructureRescueRule(
+  value: unknown
+): value is StructureRescueRule {
+  return (
+    typeof value === 'string' &&
+    (STRUCTURE_RESCUE_RULES as readonly string[]).includes(value)
+  );
+}
+
+export const SAVED_WORD_LAYOUTS = ['auto', ...WORD_LAYOUT_RULES] as const;
+
+export function isSavedWordLayout(value: unknown): boolean {
+  return (
+    typeof value === 'string' &&
+    (SAVED_WORD_LAYOUTS as readonly string[]).includes(value)
+  );
+}
+
+export function isWordLayoutRule(value: unknown): value is WordLayoutRule {
+  return (
+    typeof value === 'string' &&
+    (WORD_LAYOUT_RULES as readonly string[]).includes(value)
+  );
+}
 
 export interface RescueSampleCard {
   front: string;
@@ -19,7 +55,7 @@ export interface RescueSampleCard {
 }
 
 export interface RescueCandidate {
-  rule: RescueRule;
+  rule: StructureRescueRule;
   cards: number;
   // The first few cards this rule would make, as plain text, so the empty
   // deck screen can show what the choice produces before the person picks it.
@@ -69,7 +105,7 @@ export function isRescueCandidate(value: unknown): value is RescueCandidate {
   if (value == null || typeof value !== 'object') return false;
   const record = value as Record<string, unknown>;
   return (
-    isRescueRule(record.rule) &&
+    isStructureRescueRule(record.rule) &&
     typeof record.cards === 'number' &&
     Number.isInteger(record.cards) &&
     record.cards > 0 &&
@@ -82,8 +118,8 @@ export function isRescueCandidate(value: unknown): value is RescueCandidate {
 export function mergeRescueCandidates(
   lists: readonly (readonly RescueCandidate[])[]
 ): RescueCandidate[] {
-  const totals = new Map<RescueRule, number>();
-  const samples = new Map<RescueRule, RescueSampleCard[]>();
+  const totals = new Map<StructureRescueRule, number>();
+  const samples = new Map<StructureRescueRule, RescueSampleCard[]>();
   for (const list of lists) {
     for (const candidate of list) {
       totals.set(
@@ -101,12 +137,12 @@ export function mergeRescueCandidates(
       }
     }
   }
-  return RESCUE_RULES.filter((rule) => (totals.get(rule) ?? 0) > 0).map(
-    (rule) => {
-      const sample = samples.get(rule);
-      return sample != null && sample.length > 0
-        ? { rule, cards: totals.get(rule) as number, sample }
-        : { rule, cards: totals.get(rule) as number };
-    }
-  );
+  return STRUCTURE_RESCUE_RULES.filter(
+    (rule) => (totals.get(rule) ?? 0) > 0
+  ).map((rule) => {
+    const sample = samples.get(rule);
+    return sample != null && sample.length > 0
+      ? { rule, cards: totals.get(rule) as number, sample }
+      : { rule, cards: totals.get(rule) as number };
+  });
 }

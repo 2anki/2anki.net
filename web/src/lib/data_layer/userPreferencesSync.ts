@@ -62,6 +62,7 @@ export const CARD_OPTION_KEYS = [
 ] as const;
 
 const PREFERENCES_URL = '/api/users/me/preferences';
+export const WORD_LAYOUT_PREFERENCE_KEY = 'word-layout';
 const MIGRATE_URL = '/api/users/me/preferences/migrate';
 export const ANKI_WEB_ACK_KEY = 'ankify_anki_web_acknowledged';
 
@@ -166,7 +167,7 @@ export async function hydrateFromServer(): Promise<void> {
       await res.json();
     if (cardOptions != null && typeof cardOptions === 'object') {
       for (const [key, value] of Object.entries(cardOptions)) {
-        if (typeof value === 'string') {
+        if (typeof value === 'string' && key !== WORD_LAYOUT_PREFERENCE_KEY) {
           localStorage.setItem(key, value);
         }
       }
@@ -219,4 +220,26 @@ export async function migrateToServer(): Promise<void> {
   } catch {
     // silent
   }
+}
+
+export async function saveWordLayoutPreference(value: string): Promise<void> {
+  if (!isAuthed()) return;
+  try {
+    await fetch(PREFERENCES_URL, {
+      method: 'PATCH',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        cardOptions: { [WORD_LAYOUT_PREFERENCE_KEY]: value },
+      }),
+    });
+  } catch {
+    // silent, the next save retries
+  }
+}
+
+export async function fetchWordLayoutPreference(): Promise<string | null> {
+  const preferences = await fetchUserPreferences();
+  const value = preferences?.cardOptions?.[WORD_LAYOUT_PREFERENCE_KEY];
+  return typeof value === 'string' ? value : null;
 }

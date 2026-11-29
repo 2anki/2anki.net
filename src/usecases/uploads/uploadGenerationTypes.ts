@@ -1,3 +1,4 @@
+import type { WordLayoutChoice } from '../../lib/upload/wordLayoutChoice';
 import type { KnownGuids } from '../../lib/anki/guidLedgerTypes';
 import type { PythonCrashKind } from '../../lib/anki/buildPythonExitError';
 import type { RescueCandidate } from '../../types/RescueCandidate';
@@ -35,6 +36,7 @@ export interface UploadGenerationFailure {
   sourceFormat?: 'markdown';
   reason?: EmptyDeckReason;
   rescueCandidates?: RescueCandidate[];
+  wordLayoutChoice?: WordLayoutChoice;
 }
 
 export type UploadGenerationResult =

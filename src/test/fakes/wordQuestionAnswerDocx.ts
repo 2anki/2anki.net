@@ -68,11 +68,80 @@ export const LABELLED_ANSWER_PAIRS: readonly (readonly [string, string])[] = [
   ['What carries a reflex?', 'R1: the reflex arc'],
 ];
 
+export const TERM_DEFINITION_PAIRS: readonly (readonly [string, string])[] = [
+  ['Frontal bone', 'Forms the forehead'],
+  ['Biceps brachii', 'Flexes the elbow'],
+  ['Phrenic nerve', 'Supplies the diaphragm'],
+];
+
+function terms(
+  render: (term: string, definition: string, index: number) => string
+): string {
+  return TERM_DEFINITION_PAIRS.map(([term, definition], index) =>
+    render(term, definition, index + 1)
+  ).join('');
+}
+
+export function longTermDefinitionDocx(pairCount: number): Buffer {
+  const body = Array.from({ length: pairCount }, (_unused, index) => {
+    const [term, definition] =
+      TERM_DEFINITION_PAIRS[index % TERM_DEFINITION_PAIRS.length];
+    return plain(`${term} ${index + 1}`) + plain(`${definition} ${index + 1}`);
+  }).join('');
+  return buildDocx({ body });
+}
+
+export function lineBreakTermsDocx(pairCount: number): Buffer {
+  const body = Array.from({ length: pairCount }, (_unused, index) =>
+    docxParagraph(
+      docxRun(`Term ${index + 1}`) +
+        docxLineBreak() +
+        docxRun(`Definition ${index + 1}`)
+    )
+  ).join('');
+  return buildDocx({ body });
+}
+
 export const INTRO_PARAGRAPH = 'These are my anatomy notes for the first term.';
 export const TRAILING_QUESTION = 'Which bone is the kneecap?';
 export const STRAY_PARAGRAPH = 'See the atlas for a drawing.';
 
 export const wordLayouts = {
+  introThenTwoQuestionPairs: () =>
+    buildDocx({
+      body: plain(INTRO_PARAGRAPH) + pairs((q, a) => plain(q) + plain(a), 2),
+    }),
+  twoQuestionPairsThenStray: () =>
+    buildDocx({
+      body: pairs((q, a) => plain(q) + plain(a), 2) + plain(STRAY_PARAGRAPH),
+    }),
+  introThenTermPairs: () =>
+    buildDocx({
+      body:
+        plain(INTRO_PARAGRAPH) + terms((term, def) => plain(term) + plain(def)),
+    }),
+  termThenDefinitionParagraphs: () =>
+    buildDocx({ body: terms((term, def) => plain(term) + plain(def)) }),
+  numberedTermThenDefinition: () =>
+    buildDocx({
+      body: terms((term, def) => numbered(docxRun(term)) + plain(def)),
+    }),
+  customLabelLines: () =>
+    buildDocx({
+      body: terms(
+        (term, def) => plain(`Term: ${term}`) + plain(`Meaning: ${def}`)
+      ),
+    }),
+  customLabelInOneParagraph: () =>
+    buildDocx({
+      body: terms((term, def) => plain(`Term: ${term} Meaning: ${def}`)),
+    }),
+  termLineBreakDefinition: () =>
+    buildDocx({
+      body: terms((term, def) =>
+        docxParagraph(docxRun(term) + docxLineBreak() + docxRun(def))
+      ),
+    }),
   questionThenAnswerParagraphs: () =>
     buildDocx({ body: pairs((q, a) => plain(q) + plain(a)) }),
   introAndTrailingUnpairedQuestion: () =>

@@ -1,0 +1,38 @@
+{
+  "title": "No pudimos distinguir las preguntas de las respuestas",
+  "savedMissed": "Tu elección guardada, {{layout}}, no encaja con este documento.",
+  "freeLimit": "Solo el mazo que crees cuenta para tu límite mensual.",
+  "legend": "¿Cómo está escrito tu documento?",
+  "claudeHint": "Usa créditos de IA. Claude lee el texto de tu documento.",
+  "remember": "Recordar esto para mis archivos de Word",
+  "rememberInstead": "Recordar esto en su lugar",
+  "rememberHint": "Puedes cambiarlo cuando quieras en Opciones de tarjeta.",
+  "make": "Crear mi mazo",
+  "making": "Creando tu mazo",
+  "noAnswers": "Si las respuestas no están en este documento, añádelas debajo de cada pregunta y vuelve a subirlo.",
+  "keepAsIs": "Descargarlo tal cual",
+  "differentFile": "Prueba con otro archivo",
+  "liveStatus": "No pudimos distinguir las preguntas de las respuestas. Elige cómo está escrito tu documento.",
+  "madeUsing": "Creado con: {{layout}}.",
+  "savedForWord": "Guardado para tus archivos de Word.",
+  "savedForWordLink": "Cámbialo en Opciones de tarjeta",
+  "noFitTitle": "No encontramos las respuestas en este documento",
+  "noFitPrimary": "Prueba con otro archivo",
+  "body_one": "{{filename}} daría {{count}} tarjeta sin nada en el reverso. Elige cómo está escrito y 2anki vuelve a crear el mazo. No hace falta que lo subas de nuevo.",
+  "body_other": "{{filename}} daría {{count}} tarjetas sin nada en el reverso. Elige cómo está escrito y 2anki vuelve a crear el mazo. No hace falta que lo subas de nuevo.",
+  "noFitBody_one": "{{filename}} daría {{count}} tarjeta sin nada en el reverso, y ninguno de los formatos habituales encaja. Si las respuestas están en otro archivo, añádelas debajo de cada pregunta en este y vuelve a subirlo.",
+  "noFitBody_other": "{{filename}} daría {{count}} tarjetas sin nada en el reverso, y ninguno de los formatos habituales encaja. Si las respuestas están en otro archivo, añádelas debajo de cada pregunta en este y vuelve a subirlo.",
+  "options": {
+    "next-line": "Cada pregunta y su respuesta debajo",
+    "labels": "Etiquetas como Pregunta: y Respuesta:",
+    "line-break": "Pregunta y respuesta en un párrafo, en líneas separadas",
+    "claude": "Dejar que Claude escriba las tarjetas"
+  },
+  "cardOptions": {
+    "label": "Cómo están escritos tus documentos de Word",
+    "help": "2anki solo usa esto cuando no puede distinguir tus preguntas de tus respuestas. Los documentos con tablas, títulos o viñetas se siguen convirtiendo tal cual.",
+    "auto": "Detectar automáticamente"
+  },
+  "chooseFirst": "Primero elige cómo está escrito tu documento.",
+  "imageStandIn": "Imagen"
+}

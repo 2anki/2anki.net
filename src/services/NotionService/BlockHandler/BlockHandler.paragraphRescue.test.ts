@@ -6,7 +6,7 @@ import ParserRules from '../../../lib/parser/ParserRules';
 import Workspace from '../../../lib/parser/WorkSpace';
 import NotionAPIWrapper from '../NotionAPIWrapper';
 import { setupTests } from '../../../test/configure-jest';
-import type { RescueRule } from '../../../types/RescueCandidate';
+import type { StructureRescueRule } from '../../../types/RescueCandidate';
 
 beforeEach(() => setupTests());
 
@@ -128,7 +128,7 @@ function makeHandler(api: NotionAPIWrapper, settings = new CardOption({})) {
   );
 }
 
-function convertPage(handler: BlockHandler, rescueRule?: RescueRule) {
+function convertPage(handler: BlockHandler, rescueRule?: StructureRescueRule) {
   return handler.findFlashcards({
     parentType: 'page',
     topLevelId: 'page-1',
@@ -483,7 +483,10 @@ describe('Notion picked rescue rule across nested pages and sub-decks', () => {
     });
   }
 
-  function convertChapters(handler: BlockHandler, rescueRule?: RescueRule) {
+  function convertChapters(
+    handler: BlockHandler,
+    rescueRule?: StructureRescueRule
+  ) {
     return handler.findFlashcards({
       parentType: 'page',
       topLevelId: 'page-1',

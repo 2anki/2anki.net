@@ -1,0 +1,535 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`PrepareDeck: inputs that never ask how a Word file is written > builds CSV exactly as the snapshot recorded on main 1`] = `
+{
+  "blankBackCount": 0,
+  "cardCount": 3,
+  "cardsHeldBack": 0,
+  "decks": [
+    {
+      "cards": [
+        [
+          "Frontal bone",
+          "Forms the forehead",
+          false,
+        ],
+        [
+          "Biceps",
+          "Flexes the elbow",
+          false,
+        ],
+        [
+          "Lonely line",
+          "",
+          false,
+        ],
+      ],
+      "name": "notes",
+    },
+  ],
+  "emptyBackCount": 0,
+  "mcqCount": 0,
+  "name": "notes.apkg",
+  "warning": undefined,
+}
+`;
+
+exports[`PrepareDeck: inputs that never ask how a Word file is written > builds Markdown exactly as the snapshot recorded on main 1`] = `
+{
+  "blankBackCount": 0,
+  "cardCount": 4,
+  "cardsHeldBack": 0,
+  "decks": [
+    {
+      "cards": [
+        [
+          "<ul>
+<li>What is the capital of Kenya?</li>
+</ul>
+",
+          "<p>Nairobi</p>
+",
+          true,
+        ],
+        [
+          "<ul>
+<li>What is the capital of Norway</li>
+</ul>
+",
+          "<p>Oslo</p>
+",
+          true,
+        ],
+        [
+          "<ul>
+<li>What is the capital of Sweden</li>
+</ul>
+",
+          "<p>Stockholm</p>
+",
+          true,
+        ],
+        [
+          "<ul>
+<li>What is the capital of Finland</li>
+</ul>
+",
+          "<p><strong>Helsinki</strong></p>
+",
+          true,
+        ],
+      ],
+      "name": "Simple Deck",
+    },
+  ],
+  "emptyBackCount": 0,
+  "mcqCount": 0,
+  "name": "Simple Deck.apkg",
+  "warning": undefined,
+}
+`;
+
+exports[`PrepareDeck: inputs that never ask how a Word file is written > builds Markdown with nested bullets exactly as the snapshot recorded on main 1`] = `
+{
+  "blankBackCount": 0,
+  "cardCount": 2,
+  "cardsHeldBack": 0,
+  "decks": [
+    {
+      "cards": [
+        [
+          "<ul>
+<li>What is the capital city of Norway?</li>
+</ul>
+",
+          "<ul>
+<li>Oslo is the capital and most populous city</li>
+<li>It sits at the head of the Oslofjord</li>
+</ul>
+",
+          true,
+        ],
+        [
+          "<ul>
+<li>What are the official languages of Norway?</li>
+</ul>
+",
+          "<ul>
+<li>Norwegian Bokmål</li>
+<li>Norwegian Nynorsk</li>
+</ul>
+",
+          true,
+        ],
+      ],
+      "name": "Norway",
+    },
+  ],
+  "emptyBackCount": 0,
+  "mcqCount": 0,
+  "name": "Norway.apkg",
+  "warning": undefined,
+}
+`;
+
+exports[`PrepareDeck: inputs that never ask how a Word file is written > builds a Notion HTML export exactly as the snapshot recorded on main 1`] = `
+{
+  "blankBackCount": 0,
+  "cardCount": 0,
+  "cardsHeldBack": 0,
+  "decks": [
+    {
+      "cards": [],
+      "name": "🗺️ Capitals in Europe",
+    },
+  ],
+  "emptyBackCount": 1,
+  "mcqCount": 0,
+  "name": "🗺️ Capitals in Europe.apkg",
+  "warning": undefined,
+}
+`;
+
+exports[`PrepareDeck: inputs that never ask how a Word file is written > builds a Notion export with cloze exactly as the snapshot recorded on main 1`] = `
+{
+  "blankBackCount": 0,
+  "cardCount": 4,
+  "cardsHeldBack": 0,
+  "decks": [
+    {
+      "cards": [
+        [
+          "<div class='toggle'>{{c2::Canberra}} was founded in {{c1::1913}}.</div>",
+          "",
+          true,
+        ],
+        [
+          "<div class='toggle'>{{c1::Canberra::city}} was founded in {{c2::1913::year}}</div>",
+          "",
+          true,
+        ],
+        [
+          "<div class='toggle'>{{c1::Canberra::city}} was founded in {{c2::1913}}</div>",
+          "",
+          true,
+        ],
+        [
+          "<div class='toggle'>{{c1::This}} is a {{c2::cloze deletion}}</div>",
+          "",
+          true,
+        ],
+      ],
+      "name": "Some Cloze Deletions",
+    },
+  ],
+  "emptyBackCount": 0,
+  "mcqCount": 0,
+  "name": "Some Cloze Deletions.apkg",
+  "warning": undefined,
+}
+`;
+
+exports[`PrepareDeck: inputs that never ask how a Word file is written > builds a PowerPoint with slide text exactly as the snapshot recorded on main 1`] = `
+{
+  "blankBackCount": 0,
+  "cardCount": 2,
+  "cardsHeldBack": 0,
+  "decks": [
+    {
+      "cards": [
+        [
+          "<div class='toggle'>Mitosis</div>",
+          "<html><head></head><body><ul><li>Prophase</li></ul><img src="18145e8e9649e7dba7560caa003bd04e456cdc077e67256f82b38e31e4b4c688b16776b36d216ec9e5c7360b2b71bd1bf00d.png"></body></html>",
+          true,
+        ],
+        [
+          "<div class='toggle'>Meiosis</div>",
+          "<html><head></head><body><ul><li>Gametes</li></ul><img src="18145e8e9649e7dba7560caa003bd04e456cdc077e67256f82b38e31e4b4c688b16776b36d216ec9e5c7360b2b71bd1bf00d.png"></body></html>",
+          true,
+        ],
+      ],
+      "name": "lecture.pdf",
+    },
+  ],
+  "emptyBackCount": 0,
+  "mcqCount": 0,
+  "name": "lecture.pdf.apkg",
+  "warning": undefined,
+}
+`;
+
+exports[`PrepareDeck: inputs that never ask how a Word file is written > builds a TSV exactly as the snapshot recorded on main 1`] = `
+{
+  "blankBackCount": 0,
+  "cardCount": 2,
+  "cardsHeldBack": 0,
+  "decks": [
+    {
+      "cards": [
+        [
+          "Frontal bone",
+          "Forms the forehead",
+          false,
+        ],
+        [
+          "Biceps",
+          "Flexes the elbow",
+          false,
+        ],
+      ],
+      "name": "notes",
+    },
+  ],
+  "emptyBackCount": 0,
+  "mcqCount": 0,
+  "name": "notes.apkg",
+  "warning": undefined,
+}
+`;
+
+exports[`PrepareDeck: inputs that never ask how a Word file is written > builds a Word file the automatic pass pairs exactly as the snapshot recorded on main 1`] = `
+{
+  "blankBackCount": 0,
+  "cardCount": 3,
+  "cardsHeldBack": 0,
+  "decks": [
+    {
+      "cards": [
+        [
+          "<div class='toggle'>Which bone forms the forehead?</div>",
+          "<p>The frontal bone</p>",
+          true,
+        ],
+        [
+          "<div class='toggle'>Which muscle flexes the elbow?</div>",
+          "<p>The biceps brachii</p>",
+          true,
+        ],
+        [
+          "<div class='toggle'>Which nerve supplies the diaphragm?</div>",
+          "<p>The phrenic nerve</p>",
+          true,
+        ],
+      ],
+      "name": "pairs.docx.html",
+    },
+  ],
+  "emptyBackCount": 0,
+  "mcqCount": 0,
+  "name": "pairs.docx.html.apkg",
+  "warning": undefined,
+}
+`;
+
+exports[`PrepareDeck: inputs that never ask how a Word file is written > builds a Word file with lettered options exactly as the snapshot recorded on main 1`] = `
+{
+  "blankBackCount": 12,
+  "cardCount": 12,
+  "cardsHeldBack": 0,
+  "decks": [
+    {
+      "cards": [
+        [
+          "Which bone forms the forehead?",
+          "",
+          true,
+        ],
+        [
+          "A: Occipital",
+          "",
+          true,
+        ],
+        [
+          "B: Frontal",
+          "",
+          true,
+        ],
+        [
+          "C: Parietal",
+          "",
+          true,
+        ],
+        [
+          "Which muscle flexes the elbow?",
+          "",
+          true,
+        ],
+        [
+          "A: Occipital",
+          "",
+          true,
+        ],
+        [
+          "B: Frontal",
+          "",
+          true,
+        ],
+        [
+          "C: Parietal",
+          "",
+          true,
+        ],
+        [
+          "Which nerve supplies the diaphragm?",
+          "",
+          true,
+        ],
+        [
+          "A: Occipital",
+          "",
+          true,
+        ],
+        [
+          "B: Frontal",
+          "",
+          true,
+        ],
+        [
+          "C: Parietal",
+          "",
+          true,
+        ],
+      ],
+      "name": "options.docx.html",
+    },
+  ],
+  "emptyBackCount": 0,
+  "mcqCount": 0,
+  "name": "options.docx.html.apkg",
+  "warning": undefined,
+}
+`;
+
+exports[`PrepareDeck: inputs that never ask how a Word file is written > builds a text PDF exactly as the snapshot recorded on main 1`] = `
+{
+  "blankBackCount": 0,
+  "cardCount": 2,
+  "cardsHeldBack": 0,
+  "decks": [
+    {
+      "cards": [
+        [
+          "<div class='toggle'>Mitochondria</div>",
+          "
+      
+      <p>The organelle that produces most of a cell energy supply.<br>Page one body line 1 written in ordinary black text for the card back.<br>Page one body line 2 written in ordinary black text for the card back.<br>Page one body line 3 written in ordinary black text for the card back.<br>Page one body line 4 written in ordinary black text for the card back.<br>Page one body line 5 written in ordinary black text for the card back.<br>Page one body line 6 written in ordinary black text for the card back.<br>Page one body line 7 written in ordinary black text for the card back.<br>Page one body line 8 written in ordinary black text for the card back.<br>Page one body line 9 written in ordinary black text for the card back.<br>Page one body line 10 written in ordinary black text for the card back.<br>Page one body line 11 written in ordinary black text for the card back.<br>Page one body line 12 written in ordinary black text for the card back.<br>Page one body line 13 written in ordinary black text for the card back.<br>Page one body line 14 written in ordinary black text for the card back.<br>Page one body line 15 written in ordinary black text for the card back.<br>Page one body line 16 written in ordinary black text for the card back.<br>Page one body line 17 written in ordinary black text for the card back.<br>Page one body line 18 written in ordinary black text for the card back.<br>Page one body line 19 written in ordinary black text for the card back.<br>Page one body line 20 written in ordinary black text for the card back.<br>Page one body line 21 written in ordinary black text for the card back.<br>Page one body line 22 written in ordinary black text for the card back.<br>Page one body line 23 written in ordinary black text for the card back.<br>Page one body line 24 written in ordinary black text for the card back.<br>Page one body line 25 written in ordinary black text for the card back.<br>Page one body line 26 written in ordinary black text for the card back.<br>Page one body line 27 written in ordinary black text for the card back.<br>Page one body line 28 written in ordinary black text for the card back.<br>Page one body line 29 written in ordinary black text for the card back.<br>Page one body line 30 written in ordinary black text for the card back.<br>Page one body line 31 written in ordinary black text for the card back.<br>Page one body line 32 written in ordinary black text for the card back.<br>Page one body line 33 written in ordinary black text for the card back.<br>Page one body line 34 written in ordinary black text for the card back.<br>Page one body line 35 written in ordinary black text for the card back.<br>Page one body line 36 written in ordinary black text for the card back.<br>Page one body line 37 written in ordinary black text for the card back.<br>Page one body line 38 written in ordinary black text for the card back.<br>Page one body line 39 written in ordinary black text for the card back.<br>Page one body line 40 written in ordinary black text for the card back.</p>
+    ",
+          true,
+        ],
+        [
+          "<div class='toggle'>Ribosomes</div>",
+          "
+      
+      <p>The cell machinery that assembles proteins from amino acids.<br>Page two body line 1 written in ordinary black text for the card back.<br>Page two body line 2 written in ordinary black text for the card back.<br>Page two body line 3 written in ordinary black text for the card back.<br>Page two body line 4 written in ordinary black text for the card back.<br>Page two body line 5 written in ordinary black text for the card back.<br>Page two body line 6 written in ordinary black text for the card back.<br>Page two body line 7 written in ordinary black text for the card back.<br>Page two body line 8 written in ordinary black text for the card back.<br>Page two body line 9 written in ordinary black text for the card back.<br>Page two body line 10 written in ordinary black text for the card back.<br>Page two body line 11 written in ordinary black text for the card back.<br>Page two body line 12 written in ordinary black text for the card back.<br>Page two body line 13 written in ordinary black text for the card back.<br>Page two body line 14 written in ordinary black text for the card back.<br>Page two body line 15 written in ordinary black text for the card back.<br>Page two body line 16 written in ordinary black text for the card back.<br>Page two body line 17 written in ordinary black text for the card back.<br>Page two body line 18 written in ordinary black text for the card back.<br>Page two body line 19 written in ordinary black text for the card back.<br>Page two body line 20 written in ordinary black text for the card back.<br>Page two body line 21 written in ordinary black text for the card back.<br>Page two body line 22 written in ordinary black text for the card back.<br>Page two body line 23 written in ordinary black text for the card back.<br>Page two body line 24 written in ordinary black text for the card back.<br>Page two body line 25 written in ordinary black text for the card back.<br>Page two body line 26 written in ordinary black text for the card back.<br>Page two body line 27 written in ordinary black text for the card back.<br>Page two body line 28 written in ordinary black text for the card back.<br>Page two body line 29 written in ordinary black text for the card back.<br>Page two body line 30 written in ordinary black text for the card back.<br>Page two body line 31 written in ordinary black text for the card back.<br>Page two body line 32 written in ordinary black text for the card back.<br>Page two body line 33 written in ordinary black text for the card back.<br>Page two body line 34 written in ordinary black text for the card back.<br>Page two body line 35 written in ordinary black text for the card back.<br>Page two body line 36 written in ordinary black text for the card back.<br>Page two body line 37 written in ordinary black text for the card back.<br>Page two body line 38 written in ordinary black text for the card back.<br>Page two body line 39 written in ordinary black text for the card back.<br>Page two body line 40 written in ordinary black text for the card back.</p>
+    ",
+          true,
+        ],
+      ],
+      "name": "pdf-plain-text",
+    },
+  ],
+  "emptyBackCount": 0,
+  "mcqCount": 0,
+  "name": "pdf-plain-text.apkg",
+  "warning": undefined,
+}
+`;
+
+exports[`PrepareDeck: inputs that never ask how a Word file is written > builds a zip of several files exactly as the snapshot recorded on main 1`] = `
+{
+  "packages": [
+    {
+      "blankBackCount": 0,
+      "cardCount": 0,
+      "emptyBackCount": 1,
+      "name": "🗺️ Capitals in Europe.apkg",
+    },
+    {
+      "blankBackCount": 0,
+      "cardCount": 4,
+      "emptyBackCount": 0,
+      "name": "Simple Deck.apkg",
+    },
+    {
+      "blankBackCount": 0,
+      "cardCount": 2,
+      "emptyBackCount": 0,
+      "name": "terms.apkg",
+    },
+  ],
+}
+`;
+
+exports[`PrepareDeck: inputs that never ask how a Word file is written > builds an xlsx spreadsheet exactly as the snapshot recorded on main 1`] = `
+{
+  "blankBackCount": 0,
+  "cardCount": 4,
+  "cardsHeldBack": 0,
+  "decks": [
+    {
+      "cards": [
+        [
+          "<div class='toggle'>Country</div>",
+          "
+        
+        <p>Capital</p>
+      ",
+          true,
+        ],
+        [
+          "<div class='toggle'>Albania</div>",
+          "
+        
+        <p>Tirana</p>
+      ",
+          true,
+        ],
+        [
+          "<div class='toggle'>Sweden</div>",
+          "
+        
+        <p>Stockholm</p>
+      ",
+          true,
+        ],
+        [
+          "<div class='toggle'>Finland</div>",
+          "
+        
+        <p>Helsinki</p>
+      ",
+          true,
+        ],
+      ],
+      "name": "sim.xlsx",
+    },
+  ],
+  "emptyBackCount": 0,
+  "mcqCount": 0,
+  "name": "sim.xlsx.apkg",
+  "warning": undefined,
+}
+`;
+
+exports[`PrepareDeck: inputs that never ask how a Word file is written > builds plain HTML lines exactly as the snapshot recorded on main 1`] = `
+{
+  "blankBackCount": 2,
+  "cardCount": 2,
+  "cardsHeldBack": 0,
+  "decks": [
+    {
+      "cards": [
+        [
+          "Frontal bone forms the forehead",
+          "",
+          true,
+        ],
+        [
+          "Biceps flexes the elbow",
+          "",
+          true,
+        ],
+      ],
+      "name": "notes.html",
+    },
+  ],
+  "emptyBackCount": 0,
+  "mcqCount": 0,
+  "name": "notes.html.apkg",
+  "warning": undefined,
+}
+`;
+
+exports[`PrepareDeck: inputs that never ask how a Word file is written > builds plain text exactly as the snapshot recorded on main 1`] = `
+{
+  "blankBackCount": 0,
+  "cardCount": 3,
+  "cardsHeldBack": 0,
+  "decks": [
+    {
+      "cards": [
+        [
+          "Frontal bone",
+          "forms the forehead",
+          false,
+        ],
+        [
+          "Biceps",
+          "flexes the elbow",
+          false,
+        ],
+        [
+          "Phrenic nerve",
+          "supplies the diaphragm",
+          false,
+        ],
+      ],
+      "name": "notes",
+    },
+  ],
+  "emptyBackCount": 0,
+  "mcqCount": 0,
+  "name": "notes.apkg",
+  "warning": undefined,
+}
+`;

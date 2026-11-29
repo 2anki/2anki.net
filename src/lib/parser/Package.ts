@@ -1,3 +1,4 @@
+import type { AppliedWordLayout } from '../upload/wordLayoutChoice';
 import type { IssuedCardGuid } from '../anki/guidLedgerTypes';
 import type { UploadIdentityStats } from './DeckParser';
 import type { ConversionEngine } from './conversionEngine';
@@ -34,6 +35,8 @@ class Package {
   notionEmptyBackCount = 0;
 
   blankBackCount = 0;
+
+  wordLayout?: AppliedWordLayout;
 
   cardsLeftOut = 0;
 

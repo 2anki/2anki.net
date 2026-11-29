@@ -1,0 +1,38 @@
+{
+  "title": "Non siamo riusciti a distinguere le domande dalle risposte",
+  "savedMissed": "La tua scelta salvata, {{layout}}, non va bene per questo documento.",
+  "freeLimit": "Solo il mazzo che crei conta per il tuo limite mensile.",
+  "legend": "Com’è scritto il tuo documento?",
+  "claudeHint": "Usa crediti IA. Claude legge il testo del tuo documento.",
+  "remember": "Ricorda per i miei file Word",
+  "rememberInstead": "Ricorda invece questa scelta",
+  "rememberHint": "Puoi cambiarla quando vuoi in Opzioni carta.",
+  "make": "Crea il mio mazzo",
+  "making": "Creazione del tuo mazzo",
+  "noAnswers": "Se le risposte non sono in questo documento, aggiungile sotto ogni domanda e caricalo di nuovo.",
+  "keepAsIs": "Scaricalo così com’è",
+  "differentFile": "Prova un altro file",
+  "liveStatus": "Non siamo riusciti a distinguere le domande dalle risposte. Scegli com’è scritto il tuo documento.",
+  "madeUsing": "Creato con: {{layout}}.",
+  "savedForWord": "Salvato per i tuoi file Word.",
+  "savedForWordLink": "Cambialo in Opzioni carta",
+  "noFitTitle": "Non abbiamo trovato le risposte in questo documento",
+  "noFitPrimary": "Prova un altro file",
+  "body_one": "{{filename}} produrrebbe {{count}} carta senza niente sul retro. Scegli com’è scritto e 2anki ricrea il mazzo. Non serve caricarlo di nuovo.",
+  "body_other": "{{filename}} produrrebbe {{count}} carte senza niente sul retro. Scegli com’è scritto e 2anki ricrea il mazzo. Non serve caricarlo di nuovo.",
+  "noFitBody_one": "{{filename}} produrrebbe {{count}} carta senza niente sul retro, e nessuno dei formati consueti va bene. Se le risposte sono in un altro file, aggiungile sotto ogni domanda in questo e caricalo di nuovo.",
+  "noFitBody_other": "{{filename}} produrrebbe {{count}} carte senza niente sul retro, e nessuno dei formati consueti va bene. Se le risposte sono in un altro file, aggiungile sotto ogni domanda in questo e caricalo di nuovo.",
+  "options": {
+    "next-line": "Ogni domanda, con la risposta sotto",
+    "labels": "Etichette come Domanda: e Risposta:",
+    "line-break": "Domanda e risposta in un paragrafo, su righe separate",
+    "claude": "Lascia che Claude scriva le carte"
+  },
+  "cardOptions": {
+    "label": "Come sono scritti i tuoi documenti Word",
+    "help": "2anki lo usa solo quando non riesce a distinguere le tue domande dalle tue risposte. I documenti con tabelle, titoli o elenchi puntati vengono ancora convertiti così come sono.",
+    "auto": "Rileva automaticamente"
+  },
+  "chooseFirst": "Prima scegli com’è scritto il tuo documento.",
+  "imageStandIn": "Immagine"
+}

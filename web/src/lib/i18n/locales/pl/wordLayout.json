@@ -1,0 +1,42 @@
+{
+  "title": "Nie udało się odróżnić pytań od odpowiedzi",
+  "savedMissed": "Twój zapisany wybór, {{layout}}, nie pasuje do tego dokumentu.",
+  "freeLimit": "Do miesięcznego limitu liczy się tylko talia, którą utworzysz.",
+  "legend": "Jak jest napisany twój dokument?",
+  "claudeHint": "Zużywa kredyty AI. Claude czyta tekst twojego dokumentu.",
+  "remember": "Zapamiętaj to dla moich plików Word",
+  "rememberInstead": "Zapamiętaj zamiast tego to",
+  "rememberHint": "Możesz to zmienić w każdej chwili w Opcjach kart.",
+  "make": "Utwórz moją talię",
+  "making": "Tworzenie talii",
+  "noAnswers": "Jeśli odpowiedzi nie ma w tym dokumencie, dodaj je pod każdym pytaniem i prześlij go ponownie.",
+  "keepAsIs": "Pobierz bez zmian",
+  "differentFile": "Wypróbuj inny plik",
+  "liveStatus": "Nie udało się odróżnić pytań od odpowiedzi. Wybierz, jak jest napisany twój dokument.",
+  "madeUsing": "Utworzono z użyciem: {{layout}}.",
+  "savedForWord": "Zapisano dla twoich plików Word.",
+  "savedForWordLink": "Zmień to w Opcjach kart",
+  "noFitTitle": "Nie znaleźliśmy odpowiedzi w tym dokumencie",
+  "noFitPrimary": "Wypróbuj inny plik",
+  "body_one": "{{filename}} dałby {{count}} kartę bez niczego na odwrocie. Wybierz, jak jest napisany, a 2anki utworzy talię od nowa. Nie musisz przesyłać go ponownie.",
+  "body_few": "{{filename}} dałby {{count}} karty bez niczego na odwrocie. Wybierz, jak jest napisany, a 2anki utworzy talię od nowa. Nie musisz przesyłać go ponownie.",
+  "body_many": "{{filename}} dałby {{count}} kart bez niczego na odwrocie. Wybierz, jak jest napisany, a 2anki utworzy talię od nowa. Nie musisz przesyłać go ponownie.",
+  "body_other": "{{filename}} dałby {{count}} karty bez niczego na odwrocie. Wybierz, jak jest napisany, a 2anki utworzy talię od nowa. Nie musisz przesyłać go ponownie.",
+  "noFitBody_one": "{{filename}} dałby {{count}} kartę bez niczego na odwrocie i żaden ze zwykłych układów nie pasuje. Jeśli odpowiedzi są w innym pliku, dodaj je pod każdym pytaniem w tym pliku i prześlij go ponownie.",
+  "noFitBody_few": "{{filename}} dałby {{count}} karty bez niczego na odwrocie i żaden ze zwykłych układów nie pasuje. Jeśli odpowiedzi są w innym pliku, dodaj je pod każdym pytaniem w tym pliku i prześlij go ponownie.",
+  "noFitBody_many": "{{filename}} dałby {{count}} kart bez niczego na odwrocie i żaden ze zwykłych układów nie pasuje. Jeśli odpowiedzi są w innym pliku, dodaj je pod każdym pytaniem w tym pliku i prześlij go ponownie.",
+  "noFitBody_other": "{{filename}} dałby {{count}} karty bez niczego na odwrocie i żaden ze zwykłych układów nie pasuje. Jeśli odpowiedzi są w innym pliku, dodaj je pod każdym pytaniem w tym pliku i prześlij go ponownie.",
+  "options": {
+    "next-line": "Każde pytanie, a pod nim odpowiedź",
+    "labels": "Etykiety takie jak Pytanie: i Odpowiedź:",
+    "line-break": "Pytanie i odpowiedź w jednym akapicie, w osobnych wierszach",
+    "claude": "Niech Claude napisze karty"
+  },
+  "cardOptions": {
+    "label": "Jak są napisane twoje dokumenty Word",
+    "help": "2anki używa tego tylko wtedy, gdy nie potrafi odróżnić twoich pytań od odpowiedzi. Dokumenty z tabelami, nagłówkami lub punktami nadal są konwertowane bez zmian.",
+    "auto": "Wykryj automatycznie"
+  },
+  "chooseFirst": "Najpierw wybierz, jak jest napisany twój dokument.",
+  "imageStandIn": "Obraz"
+}

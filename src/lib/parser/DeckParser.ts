@@ -196,6 +196,12 @@ function blankBacksWhenMostlyBlank(decks: readonly Deck[]): number {
   return blank > 0 && blank * 2 >= cards.length ? blank : 0;
 }
 
+export function answeredCards(decks: readonly Deck[]): Note[] {
+  return decks
+    .flatMap((deck) => deck.cards)
+    .filter((card) => hasVisibleContent(card.name) && hasAnswer(card));
+}
+
 function hasNestedBullets(content: string | undefined): boolean {
   if (content == null || content === '') return false;
   return /^[ \t]+[-*+][ \t]/m.test(content);
@@ -2074,6 +2080,10 @@ export class DeckParser {
         ? collectRekeyedGuids(location, this.payload, this.knownGuids)
         : collectIssuedGuids(location, this.payload, this.knownGuids);
     return [...notionEntries, ...this.uploadIdentityEntries];
+  }
+
+  async processCardsWithoutPackaging(ws: Workspace): Promise<void> {
+    await this.processPayload(ws);
   }
 
   async writeDeckInfo(ws: Workspace): Promise<string> {

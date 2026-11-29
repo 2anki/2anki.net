@@ -1,0 +1,38 @@
+{
+  "title": "Nous n'avons pas pu distinguer les questions des réponses",
+  "savedMissed": "Ton choix enregistré, {{layout}}, ne convient pas à ce document.",
+  "freeLimit": "Seul le paquet que tu crées compte dans ta limite mensuelle.",
+  "legend": "Comment ton document est-il rédigé ?",
+  "claudeHint": "Utilise des crédits d'IA. Claude lit le texte de ton document.",
+  "remember": "Retenir pour mes fichiers Word",
+  "rememberInstead": "Retenir plutôt ce choix",
+  "rememberHint": "Modifiable à tout moment dans Options de carte.",
+  "make": "Créer mon paquet",
+  "making": "Création de ton paquet",
+  "noAnswers": "Si les réponses ne sont pas dans ce document, ajoute-les sous chaque question et téléverse-le à nouveau.",
+  "keepAsIs": "Le télécharger tel quel",
+  "differentFile": "Essayer un autre fichier",
+  "liveStatus": "Nous n'avons pas pu distinguer les questions des réponses. Choisis comment ton document est rédigé.",
+  "madeUsing": "Créé avec : {{layout}}.",
+  "savedForWord": "Enregistré pour tes fichiers Word.",
+  "savedForWordLink": "Modifie-le dans Options de carte",
+  "noFitTitle": "Nous n'avons pas trouvé les réponses dans ce document",
+  "noFitPrimary": "Essayer un autre fichier",
+  "body_one": "{{filename}} donnerait {{count}} carte sans rien au verso. Choisis comment il est rédigé et 2anki refait le paquet. Inutile de le téléverser à nouveau.",
+  "body_other": "{{filename}} donnerait {{count}} cartes sans rien au verso. Choisis comment il est rédigé et 2anki refait le paquet. Inutile de le téléverser à nouveau.",
+  "noFitBody_one": "{{filename}} donnerait {{count}} carte sans rien au verso, et aucune des mises en page habituelles ne convient. Si les réponses sont dans un autre fichier, ajoute-les sous chaque question dans celui-ci, puis téléverse-le à nouveau.",
+  "noFitBody_other": "{{filename}} donnerait {{count}} cartes sans rien au verso, et aucune des mises en page habituelles ne convient. Si les réponses sont dans un autre fichier, ajoute-les sous chaque question dans celui-ci, puis téléverse-le à nouveau.",
+  "options": {
+    "next-line": "Chaque question, puis sa réponse en dessous",
+    "labels": "Des étiquettes comme Question : et Réponse :",
+    "line-break": "Question et réponse dans un paragraphe, sur des lignes séparées",
+    "claude": "Laisser Claude écrire les cartes"
+  },
+  "cardOptions": {
+    "label": "Comment tes documents Word sont rédigés",
+    "help": "2anki ne s'en sert que lorsqu'il ne parvient pas à distinguer tes questions de tes réponses. Les documents avec des tableaux, des titres ou des puces sont toujours convertis tels quels.",
+    "auto": "Détecter automatiquement"
+  },
+  "chooseFirst": "Choisis d'abord comment ton document est rédigé.",
+  "imageStandIn": "Image"
+}

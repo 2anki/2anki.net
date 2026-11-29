@@ -614,7 +614,14 @@ describe('NotionController', () => {
       );
     });
 
-    it.each([['toString'], ['ai'], [42]])(
+    it.each([
+      ['toString'],
+      ['ai'],
+      [42],
+      ['next-line'],
+      ['labels'],
+      ['line-break'],
+    ])(
       'drops a rescue rule outside the vocabulary (%s)',
       async (rescueRule) => {
         setupConvertMocks();
