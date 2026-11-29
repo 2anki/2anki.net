@@ -4,8 +4,11 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from '@testing-library/react';
 import '@testing-library/jest-dom';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { vi, describe, it, expect, beforeEach, afterEach } from 'vitest';
 import type { AiGiftStatus } from '../../lib/backend/aiGift';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -15,6 +18,8 @@ import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import i18n from '../../lib/i18n';
 import { formatGiftDate } from '../../components/AiGift/formatGiftDate';
 import { UploadPage } from './UploadPage';
+import pageStyles from './UploadPage.module.css';
+import sharedStyles from '../../styles/shared.module.css';
 
 let startPassDeck: (() => void) | undefined;
 vi.mock('./components/UploadForm/UploadForm', () => ({
@@ -170,6 +175,157 @@ describe('UploadPage header', () => {
         '2anki makes the cards from the structure you already wrote: toggles, headings, lists, and table columns. You get a deck that opens in Anki.'
       )
     ).toBeInTheDocument();
+  });
+});
+
+describe('UploadPage one centred column', () => {
+  const NOTION_HELP = '/documentation/start-here/upload-a-file';
+
+  const column = (container: HTMLElement) => {
+    const found = container.querySelector<HTMLElement>(
+      `.${CSS.escape(pageStyles.column)}`
+    );
+    if (found == null) throw new Error('page column not rendered');
+    return found;
+  };
+  const linkRow = () => {
+    const found = screen
+      .getByText('Coming from Notion?', { selector: 'span' })
+      .closest<HTMLElement>(`.${CSS.escape(pageStyles.linkRow)}`);
+    if (found == null) throw new Error('link row not rendered');
+    return found;
+  };
+  const follows = (first: Element, second: Element) =>
+    first.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING;
+
+  beforeEach(() => {
+    globalThis.sessionStorage.clear();
+    globalThis.localStorage.clear();
+    fakeUser = null;
+    fakeLocals = undefined;
+    fakeFeatures = {};
+    fakeGift = null;
+  });
+
+  afterEach(() => {
+    fakeFeatures = undefined;
+    fakeUser = null;
+    fakeLocals = undefined;
+  });
+
+  it('puts the header, the upload form, the Claude checkbox, the links, the explore card, how it works and the support line in the column', () => {
+    const { container } = renderPage();
+    const inColumn = within(column(container));
+
+    expect(inColumn.getByRole('heading', { level: 1 })).toBeInTheDocument();
+    expect(inColumn.getByTestId('upload-form-stub')).toBeInTheDocument();
+    expect(
+      inColumn.getByRole('checkbox', { name: 'Let Claude write the cards' })
+    ).toBeInTheDocument();
+    expect(
+      inColumn.getByText('Coming from Notion?', { selector: 'span' })
+    ).toBeInTheDocument();
+    expect(inColumn.getByTestId('explore-card-stub')).toBeInTheDocument();
+    expect(
+      inColumn.getByRole('heading', { level: 2, name: 'How it works' })
+    ).toBeInTheDocument();
+    expect(
+      inColumn.getByRole('region', { name: 'Contact us' })
+    ).toBeInTheDocument();
+  });
+
+  it('centres the header and keeps the subtitle to about 60 characters a line', () => {
+    renderPage();
+    const header = screen.getByRole('heading', { level: 1 }).closest('header');
+    const subtitle = screen.getByText(
+      /2anki makes the cards from the structure/
+    );
+    const pageCss = readFileSync(
+      join(__dirname, 'UploadPage.module.css'),
+      'utf8'
+    );
+    const subtitleRule = /\.subtitle\s*\{([^}]*)\}/.exec(pageCss)?.[1];
+
+    expect(header).toHaveClass(sharedStyles.pageHeaderCenter);
+    expect(subtitle).toHaveClass(pageStyles.subtitle);
+    expect(subtitleRule).toMatch(/max-width:\s*60ch/);
+    expect(subtitleRule).toMatch(/margin-inline:\s*auto/);
+  });
+
+  it('keeps the column at 800px', () => {
+    const pageCss = readFileSync(
+      join(__dirname, 'UploadPage.module.css'),
+      'utf8'
+    );
+
+    expect(/\.column\s*\{([^}]*)\}/.exec(pageCss)?.[1]).toMatch(
+      /max-width:\s*800px/
+    );
+  });
+
+  it('shows one quiet link row under the Claude checkbox with the Notion export help and card options', () => {
+    renderPage();
+    const row = within(linkRow());
+
+    expect(
+      row.getByRole('link', { name: 'How to export your pages.' })
+    ).toHaveAttribute('href', NOTION_HELP);
+    expect(row.getByRole('link', { name: 'Card options' })).toHaveAttribute(
+      'href',
+      '/card-options'
+    );
+    expect(
+      follows(
+        screen.getByRole('checkbox', { name: 'Let Claude write the cards' }),
+        linkRow()
+      )
+    ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  });
+
+  it('keeps the signed-in sections in their order inside the column', async () => {
+    fakeUser = { id: 42, email: 'reader@example.com' };
+    fakeLocals = { patreon: false, subscriber: false };
+    const originalFetch = globalThis.fetch;
+    globalThis.fetch = vi.fn(async () => ({
+      ok: true,
+      status: 200,
+      json: async () => ({
+        sources: [
+          {
+            id: 'a1',
+            title: 'A recent Notion page',
+            type: 'notion',
+            updatedAt: '2026-11-28T10:00:00.000Z',
+            convertUrl: '/upload?source=a1',
+          },
+        ],
+      }),
+    })) as unknown as typeof fetch;
+    try {
+      const { container } = renderPage();
+      const inColumn = within(column(container));
+      const recent = await inColumn.findByRole('region', { name: 'Recent' });
+      const order = [
+        inColumn.getByRole('heading', { level: 1 }),
+        inColumn.getByText('AI is off'),
+        inColumn.getByTestId('upload-form-stub'),
+        linkRow(),
+        recent,
+        inColumn.getByTestId('explore-card-stub'),
+        inColumn.getByRole('heading', { level: 2, name: 'How it works' }),
+      ];
+
+      for (let i = 1; i < order.length; i++) {
+        expect(follows(order[i - 1], order[i])).toBe(
+          Node.DOCUMENT_POSITION_FOLLOWING
+        );
+      }
+      expect(
+        screen.queryByRole('checkbox', { name: 'Let Claude write the cards' })
+      ).not.toBeInTheDocument();
+    } finally {
+      globalThis.fetch = originalFetch;
+    }
   });
 });
 

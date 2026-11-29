@@ -362,335 +362,347 @@ export function UploadPage({ setErrorMessage }: Readonly<Props>) {
       <Helmet>
         <title>{t('upload.page.metaTitle')}</title>
       </Helmet>
-      <header className={styles.pageHeader}>
-        <h1 className={styles.title}>{t('upload.page.title')}</h1>
-        <p className={styles.subtitle}>{t('upload.page.subtitle')}</p>
-      </header>
-      {creditsConfirmation != null && (
+      <div className={pageStyles.column}>
+        <header className={styles.pageHeaderCenter}>
+          <h1 className={styles.title}>{t('upload.page.title')}</h1>
+          <p className={pageStyles.subtitle}>{t('upload.page.subtitle')}</p>
+        </header>
+        {creditsConfirmation != null && (
+          <div
+            className={pageStyles.reattachBanner}
+            role="status"
+            aria-live="polite"
+          >
+            <span>{creditsConfirmation}</span>
+          </div>
+        )}
+        {passConfirmation != null && !passDeckStarted && (
+          <div
+            className={pageStyles.reattachBanner}
+            role="status"
+            aria-live="polite"
+          >
+            <span>{passConfirmation}</span>
+          </div>
+        )}
         <div
-          className={pageStyles.reattachBanner}
+          className={aiBadgeClassName(
+            holdSignedInBadge,
+            aiBadgeState === 'anonPreview'
+          )}
           role="status"
-          aria-live="polite"
+          aria-hidden={holdSignedInBadge ? true : undefined}
+          hidden={giftCardShown}
         >
-          <span>{creditsConfirmation}</span>
-        </div>
-      )}
-      {passConfirmation != null && !passDeckStarted && (
-        <div
-          className={pageStyles.reattachBanner}
-          role="status"
-          aria-live="polite"
-        >
-          <span>{passConfirmation}</span>
-        </div>
-      )}
-      <div
-        className={aiBadgeClassName(
-          holdSignedInBadge,
-          aiBadgeState === 'anonPreview'
-        )}
-        role="status"
-        aria-hidden={holdSignedInBadge ? true : undefined}
-        hidden={giftCardShown}
-      >
-        {aiBadgeState === 'on' && (
-          <>
-            <button
-              type="button"
-              className={styles.aiToggle}
-              aria-pressed="true"
-              aria-label={t('upload.page.turnAiOff')}
-              onClick={toggleAi}
-            >
-              <span className={styles.badgeSuccess}>
-                {t('upload.page.aiOn')}
-              </span>
-            </button>
-            <span className={styles.aiOffBadgeBody}>
-              <span>
-                {' '}
-                {t('upload.page.aiOnBody')}
-                {sentenceGap}
-              </span>
-              <Link
-                to="/card-options?returnTo=/upload#pdf-ai"
-                onClick={() => track('upload_ai_settings_link_clicked')}
-              >
-                {t('upload.page.manageInSettings')}
-              </Link>
-              <span>{sentenceEnd}</span>
-            </span>
-            <AiCreditsReadout credits={aiCredits} gift={giftAfterPlan} />
-          </>
-        )}
-        {aiBadgeState === 'onForPdfs' && (
-          <>
-            <button
-              type="button"
-              className={styles.aiToggle}
-              aria-pressed="true"
-              aria-label={t('upload.page.turnAiOff')}
-              onClick={() => setAi(false)}
-            >
-              <span className={styles.badgeSuccess}>
-                {t('upload.page.aiOnForPdfs')}
-              </span>
-            </button>
-            <span className={styles.aiOffBadgeBody}>
-              <span>
-                {' '}
-                {t('upload.page.aiOnForPdfsBody')}
-                {sentenceGap}
-              </span>
-              <Link
-                to="/card-options?returnTo=/upload#pdf-ai"
-                onClick={() => track('upload_ai_settings_link_clicked')}
-              >
-                {t('upload.page.manageInSettings')}
-              </Link>
-              <span>{sentenceEnd}</span>
-            </span>
-            <AiCreditsReadout credits={aiCredits} gift={giftAfterPlan} />
-          </>
-        )}
-        {aiBadgeState === 'onForPdfsGift' && (
-          <>
-            <button
-              type="button"
-              className={styles.aiToggle}
-              aria-pressed="true"
-              aria-label={t('upload.page.turnAiOff')}
-              onClick={() => setAi(false)}
-            >
-              <span className={styles.badgeSuccess}>
-                {t('upload.page.aiOnForPdfs')}
-              </span>
-            </button>
-            <span className={styles.aiOffBadgeBody}>
-              <span>
-                {' '}
-                {t('upload.page.aiOnForPdfsGiftBody')}
-                {sentenceGap}
-              </span>
-              <Link
-                to="/card-options?returnTo=/upload#pdf-ai"
-                onClick={() => track('upload_ai_settings_link_clicked')}
-              >
-                {t('upload.page.manageInSettings')}
-              </Link>
-              <span>{sentenceEnd}</span>
-            </span>
-          </>
-        )}
-        {aiBadgeState === 'off' && (
-          <>
-            <button
-              type="button"
-              className={styles.aiToggle}
-              aria-pressed="false"
-              aria-label={t('upload.page.turnAiOn')}
-              onClick={toggleAi}
-            >
-              <span className={styles.badgeWarning}>
-                {t('upload.page.aiOff')}
-              </span>
-            </button>
-            <span className={styles.aiOffBadgeBody}>
-              <span>
-                {' '}
-                {t('upload.page.aiOffBody')}
-                {sentenceGap}
-              </span>
-              <span>
-                {t('upload.page.aiOffIncluded')}
-                {sentenceGap}
-              </span>
-              {!outOfCredits && (
-                <>
-                  <button
-                    type="button"
-                    className={styles.aiInlineLink}
-                    onClick={toggleAi}
-                  >
-                    {t('upload.page.turnOnClaudeCards')}
-                  </button>
-                  <span>
-                    {sentenceEnd}
-                    {sentenceGap}
-                  </span>
-                </>
-              )}
-              <Link to="/card-options?returnTo=/upload">
-                {t('upload.page.manageInSettings')}
-              </Link>
-              <span>{sentenceEnd}</span>
-            </span>
-            <AiCreditsReadout credits={aiCredits} gift={giftAfterPlan} />
-          </>
-        )}
-        {aiBadgeState === 'free' && (
-          <>
-            <span className={styles.badgeWarning}>
-              {t('upload.page.aiOff')}
-            </span>
-            <span className={styles.aiOffBadgeBody}>
-              <span>
-                {' '}
-                {t('upload.page.aiOffBody')}
-                {sentenceGap}
-              </span>
-              <Link
-                to="/pricing"
-                onClick={() => track('upload_ai_free_badge_clicked')}
-              >
-                {t('upload.page.upgradeClaude')}
-              </Link>
-              <span>
-                {sentenceEnd}
-                {sentenceGap}
-              </span>
-              <Link to="/card-options?returnTo=/upload">
-                {t('upload.page.manageInSettings')}
-              </Link>
-              <span>{sentenceEnd}</span>
-            </span>
-          </>
-        )}
-        {aiBadgeState === 'anon' && (
-          <span className={styles.aiOffBadgeBody}>
-            <span>{t('upload.page.aiAnonIntro')} </span>
-            <Link
-              to="/login?redirect=/card-options"
-              onClick={() => track('upload_ai_anon_badge_clicked')}
-            >
-              {t('upload.page.signInToTurnOn')}
-            </Link>
-            <span>{sentenceEnd}</span>
-          </span>
-        )}
-        {aiBadgeState === 'giftOff' && giftCredits != null && (
-          <>
-            <button
-              type="button"
-              className={styles.aiToggle}
-              aria-pressed="false"
-              aria-label={t('upload.page.turnAiOn')}
-              onClick={toggleAi}
-            >
-              <span className={styles.badgeWarning}>
-                {t('upload.page.aiOff')}
-              </span>
-            </button>
-            <span className={styles.aiOffBadgeBody}>
-              <span>
-                {' '}
-                {tGift('claimed', { count: giftCredits })}
-                {sentenceGap}
-              </span>
+          {aiBadgeState === 'on' && (
+            <>
               <button
                 type="button"
-                className={styles.aiInlineLink}
+                className={styles.aiToggle}
+                aria-pressed="true"
+                aria-label={t('upload.page.turnAiOff')}
                 onClick={toggleAi}
               >
-                {t('upload.page.turnOnClaudeCards')}
+                <span className={styles.badgeSuccess}>
+                  {t('upload.page.aiOn')}
+                </span>
               </button>
+              <span className={styles.aiOffBadgeBody}>
+                <span>
+                  {' '}
+                  {t('upload.page.aiOnBody')}
+                  {sentenceGap}
+                </span>
+                <Link
+                  to="/card-options?returnTo=/upload#pdf-ai"
+                  onClick={() => track('upload_ai_settings_link_clicked')}
+                >
+                  {t('upload.page.manageInSettings')}
+                </Link>
+                <span>{sentenceEnd}</span>
+              </span>
+              <AiCreditsReadout credits={aiCredits} gift={giftAfterPlan} />
+            </>
+          )}
+          {aiBadgeState === 'onForPdfs' && (
+            <>
+              <button
+                type="button"
+                className={styles.aiToggle}
+                aria-pressed="true"
+                aria-label={t('upload.page.turnAiOff')}
+                onClick={() => setAi(false)}
+              >
+                <span className={styles.badgeSuccess}>
+                  {t('upload.page.aiOnForPdfs')}
+                </span>
+              </button>
+              <span className={styles.aiOffBadgeBody}>
+                <span>
+                  {' '}
+                  {t('upload.page.aiOnForPdfsBody')}
+                  {sentenceGap}
+                </span>
+                <Link
+                  to="/card-options?returnTo=/upload#pdf-ai"
+                  onClick={() => track('upload_ai_settings_link_clicked')}
+                >
+                  {t('upload.page.manageInSettings')}
+                </Link>
+                <span>{sentenceEnd}</span>
+              </span>
+              <AiCreditsReadout credits={aiCredits} gift={giftAfterPlan} />
+            </>
+          )}
+          {aiBadgeState === 'onForPdfsGift' && (
+            <>
+              <button
+                type="button"
+                className={styles.aiToggle}
+                aria-pressed="true"
+                aria-label={t('upload.page.turnAiOff')}
+                onClick={() => setAi(false)}
+              >
+                <span className={styles.badgeSuccess}>
+                  {t('upload.page.aiOnForPdfs')}
+                </span>
+              </button>
+              <span className={styles.aiOffBadgeBody}>
+                <span>
+                  {' '}
+                  {t('upload.page.aiOnForPdfsGiftBody')}
+                  {sentenceGap}
+                </span>
+                <Link
+                  to="/card-options?returnTo=/upload#pdf-ai"
+                  onClick={() => track('upload_ai_settings_link_clicked')}
+                >
+                  {t('upload.page.manageInSettings')}
+                </Link>
+                <span>{sentenceEnd}</span>
+              </span>
+            </>
+          )}
+          {aiBadgeState === 'off' && (
+            <>
+              <button
+                type="button"
+                className={styles.aiToggle}
+                aria-pressed="false"
+                aria-label={t('upload.page.turnAiOn')}
+                onClick={toggleAi}
+              >
+                <span className={styles.badgeWarning}>
+                  {t('upload.page.aiOff')}
+                </span>
+              </button>
+              <span className={styles.aiOffBadgeBody}>
+                <span>
+                  {' '}
+                  {t('upload.page.aiOffBody')}
+                  {sentenceGap}
+                </span>
+                <span>
+                  {t('upload.page.aiOffIncluded')}
+                  {sentenceGap}
+                </span>
+                {!outOfCredits && (
+                  <>
+                    <button
+                      type="button"
+                      className={styles.aiInlineLink}
+                      onClick={toggleAi}
+                    >
+                      {t('upload.page.turnOnClaudeCards')}
+                    </button>
+                    <span>
+                      {sentenceEnd}
+                      {sentenceGap}
+                    </span>
+                  </>
+                )}
+                <Link to="/card-options?returnTo=/upload">
+                  {t('upload.page.manageInSettings')}
+                </Link>
+                <span>{sentenceEnd}</span>
+              </span>
+              <AiCreditsReadout credits={aiCredits} gift={giftAfterPlan} />
+            </>
+          )}
+          {aiBadgeState === 'free' && (
+            <>
+              <span className={styles.badgeWarning}>
+                {t('upload.page.aiOff')}
+              </span>
+              <span className={styles.aiOffBadgeBody}>
+                <span>
+                  {' '}
+                  {t('upload.page.aiOffBody')}
+                  {sentenceGap}
+                </span>
+                <Link
+                  to="/pricing"
+                  onClick={() => track('upload_ai_free_badge_clicked')}
+                >
+                  {t('upload.page.upgradeClaude')}
+                </Link>
+                <span>
+                  {sentenceEnd}
+                  {sentenceGap}
+                </span>
+                <Link to="/card-options?returnTo=/upload">
+                  {t('upload.page.manageInSettings')}
+                </Link>
+                <span>{sentenceEnd}</span>
+              </span>
+            </>
+          )}
+          {aiBadgeState === 'anon' && (
+            <span className={styles.aiOffBadgeBody}>
+              <span>{t('upload.page.aiAnonIntro')} </span>
+              <Link
+                to="/login?redirect=/card-options"
+                onClick={() => track('upload_ai_anon_badge_clicked')}
+              >
+                {t('upload.page.signInToTurnOn')}
+              </Link>
               <span>{sentenceEnd}</span>
             </span>
-          </>
-        )}
-        {(aiBadgeState === 'on' || aiBadgeState === 'onForPdfsGift') &&
-          giftCredits != null &&
-          !isPaying && (
-            <span className={styles.aiOffBadgeBody}>
-              {tGift('claimed', { count: giftCredits })}
-            </span>
           )}
-      </div>
-      <AiGiftUploadCard
-        signedIn={localsLoaded ? isSignedIn : undefined}
-        aiChosen={isSignedIn ? undefined : isAiOn}
-      >
-        {(holdChosenFiles) => (
-          <UploadForm
-            setErrorMessage={setErrorMessage}
-            aiOn={isAiOn}
-            onPassDeckStarted={() => setPassDeckStarted(true)}
-            holdChosenFiles={holdChosenFiles}
-          />
+          {aiBadgeState === 'giftOff' && giftCredits != null && (
+            <>
+              <button
+                type="button"
+                className={styles.aiToggle}
+                aria-pressed="false"
+                aria-label={t('upload.page.turnAiOn')}
+                onClick={toggleAi}
+              >
+                <span className={styles.badgeWarning}>
+                  {t('upload.page.aiOff')}
+                </span>
+              </button>
+              <span className={styles.aiOffBadgeBody}>
+                <span>
+                  {' '}
+                  {tGift('claimed', { count: giftCredits })}
+                  {sentenceGap}
+                </span>
+                <button
+                  type="button"
+                  className={styles.aiInlineLink}
+                  onClick={toggleAi}
+                >
+                  {t('upload.page.turnOnClaudeCards')}
+                </button>
+                <span>{sentenceEnd}</span>
+              </span>
+            </>
+          )}
+          {(aiBadgeState === 'on' || aiBadgeState === 'onForPdfsGift') &&
+            giftCredits != null &&
+            !isPaying && (
+              <span className={styles.aiOffBadgeBody}>
+                {tGift('claimed', { count: giftCredits })}
+              </span>
+            )}
+        </div>
+        <AiGiftUploadCard
+          signedIn={localsLoaded ? isSignedIn : undefined}
+          aiChosen={isSignedIn ? undefined : isAiOn}
+        >
+          {(holdChosenFiles) => (
+            <UploadForm
+              setErrorMessage={setErrorMessage}
+              aiOn={isAiOn}
+              onPassDeckStarted={() => setPassDeckStarted(true)}
+              holdChosenFiles={holdChosenFiles}
+            />
+          )}
+        </AiGiftUploadCard>
+        {aiBadgeState === 'anonPreview' && (
+          <div className={pageStyles.claudeChoice}>
+            <AiChoice
+              aiOn={aiChoiceOn}
+              onChange={setAi}
+              giftHelp={signedOutGiftHelp}
+            />
+          </div>
         )}
-      </AiGiftUploadCard>
-      {aiBadgeState === 'anonPreview' && (
-        <div className={pageStyles.claudeChoice}>
-          <AiChoice
-            aiOn={aiChoiceOn}
-            onChange={setAi}
-            giftHelp={signedOutGiftHelp}
-          />
-        </div>
-      )}
-      <DayPassCreditOffer
-        placement="upload"
-        enabled={userLocals?.locals?.passKind === '24h'}
-      />
-      {isSignedIn && <RecentSources />}
-      <ExploreCard />
-      <section className={pageStyles.howItWorks}>
-        <h2 className={pageStyles.howItWorksHeading}>
-          {t('upload.page.howItWorks')}
-        </h2>
-        <div className={pageStyles.steps}>
-          <div className={pageStyles.step}>
-            <span className={pageStyles.stepNumber}>1</span>
-            <div>
-              <p className={pageStyles.stepTitle}>
-                {t('upload.page.step1Title')}
-              </p>
-              <p className={pageStyles.stepBody}>
-                {t('upload.page.step1Body')}
-              </p>
-              <p className={pageStyles.stepBody}>
-                {t('upload.page.comingFromNotion')}{' '}
-                <a href="/documentation/start-here/upload-a-file">
-                  {t('upload.page.howToExport')}
-                </a>
-              </p>
-            </div>
-          </div>
-          <div className={pageStyles.step}>
-            <span className={pageStyles.stepNumber}>2</span>
-            <div>
-              <p className={pageStyles.stepTitle}>
-                {t('upload.page.step2Title')}
-              </p>
-              <p className={pageStyles.stepBody}>
-                {t('upload.page.step2Body')}
-              </p>
-            </div>
-          </div>
-          <div className={pageStyles.step}>
-            <span className={pageStyles.stepNumber}>3</span>
-            <div>
-              <p className={pageStyles.stepTitle}>
-                {t('upload.page.step3Title')}
-              </p>
-              <p className={pageStyles.stepBody}>
-                {t('upload.page.step3Body')}
-              </p>
-            </div>
-          </div>
-        </div>
-      </section>
-      <section
-        className={pageStyles.contactNudge}
-        aria-label={t('upload.page.contactAria')}
-      >
-        <p>
-          {t('upload.page.contactPrefix')}{' '}
-          <Link to="/contact">{t('upload.page.tellUs')}</Link>{' '}
-          {t('upload.page.orEmail')}{' '}
-          <a href="mailto:support@2anki.net">support@2anki.net</a>.
+        <p className={pageStyles.linkRow}>
+          <span>
+            <span>{t('upload.page.comingFromNotion')}</span>{' '}
+            <a href="/documentation/start-here/upload-a-file">
+              {t('upload.page.howToExport')}
+            </a>
+          </span>
+          <span className={pageStyles.linkDot} aria-hidden="true" />
+          <Link to="/card-options">{t('home.hero.cardOptions')}</Link>
         </p>
-      </section>
+        <DayPassCreditOffer
+          placement="upload"
+          enabled={userLocals?.locals?.passKind === '24h'}
+        />
+        {isSignedIn && <RecentSources />}
+        <ExploreCard />
+        <section className={pageStyles.howItWorks}>
+          <h2 className={pageStyles.howItWorksHeading}>
+            {t('upload.page.howItWorks')}
+          </h2>
+          <div className={pageStyles.steps}>
+            <div className={pageStyles.step}>
+              <span className={pageStyles.stepNumber}>1</span>
+              <div>
+                <p className={pageStyles.stepTitle}>
+                  {t('upload.page.step1Title')}
+                </p>
+                <p className={pageStyles.stepBody}>
+                  {t('upload.page.step1Body')}
+                </p>
+                <p className={pageStyles.stepBody}>
+                  {t('upload.page.comingFromNotion')}{' '}
+                  <a href="/documentation/start-here/upload-a-file">
+                    {t('upload.page.howToExport')}
+                  </a>
+                </p>
+              </div>
+            </div>
+            <div className={pageStyles.step}>
+              <span className={pageStyles.stepNumber}>2</span>
+              <div>
+                <p className={pageStyles.stepTitle}>
+                  {t('upload.page.step2Title')}
+                </p>
+                <p className={pageStyles.stepBody}>
+                  {t('upload.page.step2Body')}
+                </p>
+              </div>
+            </div>
+            <div className={pageStyles.step}>
+              <span className={pageStyles.stepNumber}>3</span>
+              <div>
+                <p className={pageStyles.stepTitle}>
+                  {t('upload.page.step3Title')}
+                </p>
+                <p className={pageStyles.stepBody}>
+                  {t('upload.page.step3Body')}
+                </p>
+              </div>
+            </div>
+          </div>
+        </section>
+        <section
+          className={pageStyles.contactNudge}
+          aria-label={t('upload.page.contactAria')}
+        >
+          <p>
+            {t('upload.page.contactPrefix')}{' '}
+            <Link to="/contact">{t('upload.page.tellUs')}</Link>{' '}
+            {t('upload.page.orEmail')}{' '}
+            <a href="mailto:support@2anki.net">support@2anki.net</a>.
+          </p>
+        </section>
+      </div>
     </div>
   );
 }

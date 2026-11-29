@@ -1,3 +1,42 @@
+.column {
+  max-width: 800px;
+  margin: 0 auto;
+}
+
+.subtitle {
+  composes: subtitle from '../../styles/shared.module.css';
+  max-width: 60ch;
+  margin-inline: auto;
+}
+
+.linkRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2) var(--space-3);
+  margin: var(--space-6) 0 var(--space-12);
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+  text-align: center;
+}
+
+.linkRow a {
+  color: var(--color-text-link);
+}
+
+.linkRow a:hover {
+  color: var(--color-text-link-hover);
+}
+
+.linkDot {
+  width: 3px;
+  height: 3px;
+  border-radius: var(--radius-full);
+  background: var(--color-text-tertiary);
+  flex-shrink: 0;
+}
+
 /* ── Re-attach banner (shown after trial-on-register redirect) ── */
 
 .reattachBanner {
@@ -151,6 +190,5 @@
 }
 
 .claudeChoice {
-  max-width: 800px;
-  margin: 0 auto;
+  margin-top: var(--space-6);
 }
