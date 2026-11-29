@@ -306,6 +306,48 @@ describe('the home page drop zone', () => {
   });
 });
 
+describe('the home hero beside the one-column upload page', () => {
+  it('keeps the shared drop zone in its idle box with the sample row and the deletion line', () => {
+    const { container } = renderHome();
+    const panel = container.querySelector<HTMLElement>('#upload-panel-local');
+    if (panel == null) throw new Error('drop zone not rendered');
+
+    expect(panel.className).toMatch(/dropZoneIdle/);
+    expect(
+      within(panel).getByRole('button', { name: 'Try a sample' })
+    ).toBeInTheDocument();
+    expect(
+      within(panel).getByText('Files are deleted after 2 hours.')
+    ).toBeInTheDocument();
+  });
+
+  it('keeps its own card options link under the upload card and none of the upload page link row', () => {
+    const { container } = renderHome();
+    const hero = container.querySelector('section');
+    const cardOptions = screen.getByRole('link', { name: 'Card options' });
+    const dropZone = container.querySelector('#upload-panel-local');
+    if (hero == null || dropZone == null) throw new Error('hero not rendered');
+
+    expect(hero).toContainElement(cardOptions);
+    expect(
+      dropZone.compareDocumentPosition(cardOptions) &
+        Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(screen.queryByText('Coming from Notion?')).not.toBeInTheDocument();
+  });
+
+  it('shows no "or" divider and no greyed-out cloud buttons in the hero', () => {
+    const { container } = renderHome();
+
+    expect(container.querySelector('[class*="divider"]')).toBeNull();
+    expect(
+      screen
+        .queryAllByRole('button', { name: /^(Dropbox|Google Drive)$/ })
+        .filter((button) => button.hasAttribute('disabled'))
+    ).toEqual([]);
+  });
+});
+
 describe('the hero copy above the upload card', () => {
   const LOCALES = ['en', 'de', 'es', 'fr', 'it', 'ja', 'nl', 'pl', 'pt', 'ru'];
 

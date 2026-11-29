@@ -870,6 +870,39 @@
   }
 }
 
+.dropZoneIdle {
+  min-height: 320px;
+}
+
+.submitTrigger {
+  position: absolute;
+}
+
+@media (max-width: 600px) {
+  .dropZoneIdle {
+    min-height: auto;
+  }
+}
+
+@media (hover: none) and (pointer: coarse) {
+  .pointerOnly {
+    display: none;
+  }
+
+  .idleContent {
+    align-self: stretch;
+  }
+
+  .touchChoose {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 44px;
+  }
+}
+
 /* ── Locked PDF state ── */
 
 .dropZoneLocked {
@@ -1051,7 +1084,7 @@
 
 .chipsRow {
   max-width: 800px;
-  margin: 0.75rem auto 0;
+  margin: var(--space-4) auto 0;
 }
 
 .changeSourceLink {

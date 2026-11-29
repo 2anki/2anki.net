@@ -73,36 +73,35 @@ export function UploadSourceChips({
   const { t } = useTranslation();
   return (
     <div className={styles.wrapper}>
-      <div className={styles.divider} aria-hidden="true">
-        <span className={styles.dividerText}>{t('upload.dropzone.or')}</span>
-      </div>
       <div
         className={styles.chips}
         role="group"
         aria-label={t('upload.chips.groupAria')}
       >
-        <button
-          type="button"
-          aria-pressed={active === 'dropbox'}
-          disabled={!dropboxAvailable}
-          className={`${styles.chip} ${active === 'dropbox' ? styles.chipActive : ''}`}
-          onClick={() => onChange(active === 'dropbox' ? 'local' : 'dropbox')}
-        >
-          <DropboxIcon />
-          <span>Dropbox</span>
-        </button>
-        <button
-          type="button"
-          aria-pressed={active === 'google_drive'}
-          disabled={!googleDriveAvailable}
-          className={`${styles.chip} ${active === 'google_drive' ? styles.chipActive : ''}`}
-          onClick={() =>
-            onChange(active === 'google_drive' ? 'local' : 'google_drive')
-          }
-        >
-          <GoogleDriveIcon />
-          <span>Google Drive</span>
-        </button>
+        {dropboxAvailable && (
+          <button
+            type="button"
+            aria-pressed={active === 'dropbox'}
+            className={`${styles.chip} ${active === 'dropbox' ? styles.chipActive : ''}`}
+            onClick={() => onChange(active === 'dropbox' ? 'local' : 'dropbox')}
+          >
+            <DropboxIcon />
+            <span>Dropbox</span>
+          </button>
+        )}
+        {googleDriveAvailable && (
+          <button
+            type="button"
+            aria-pressed={active === 'google_drive'}
+            className={`${styles.chip} ${active === 'google_drive' ? styles.chipActive : ''}`}
+            onClick={() =>
+              onChange(active === 'google_drive' ? 'local' : 'google_drive')
+            }
+          >
+            <GoogleDriveIcon />
+            <span>Google Drive</span>
+          </button>
+        )}
       </div>
     </div>
   );

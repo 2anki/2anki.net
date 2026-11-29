@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { UploadSourceChips, type UploadSource } from './UploadSourceChips';
 
 describe('UploadSourceChips', () => {
-  it('renders an "or" divider above the source chips', () => {
+  it('renders the source chips with no "or" divider above them', () => {
     const { container } = render(
       <UploadSourceChips
         active="local"
@@ -16,7 +16,7 @@ describe('UploadSourceChips', () => {
       '[role="group"][aria-label="Other upload sources"]'
     );
     expect(group).not.toBeNull();
-    expect(container.textContent).toContain('or');
+    expect(container.textContent).toBe('DropboxGoogle Drive');
   });
 
   it('renders the Dropbox chip when available', () => {
@@ -34,19 +34,23 @@ describe('UploadSourceChips', () => {
     expect(dropboxBtn.hasAttribute('disabled')).toBe(false);
   });
 
-  it('renders Dropbox chip disabled when not available', () => {
+  it('leaves the Dropbox chip out when Dropbox is not available', () => {
     const { container } = render(
       <UploadSourceChips
         active="local"
         onChange={vi.fn()}
         dropboxAvailable={false}
-        googleDriveAvailable={false}
+        googleDriveAvailable={true}
       />
     );
-    const dropboxBtn = within(container).getByRole('button', {
-      name: 'Dropbox',
-    });
-    expect(dropboxBtn.hasAttribute('disabled')).toBe(true);
+    expect(
+      within(container).queryByRole('button', { name: 'Dropbox' })
+    ).toBeNull();
+    expect(
+      within(container)
+        .getAllByRole('button')
+        .map((b) => b.textContent)
+    ).toEqual(['Google Drive']);
   });
 
   it('renders the Google Drive chip when available', () => {
@@ -64,19 +68,23 @@ describe('UploadSourceChips', () => {
     expect(driveBtn.hasAttribute('disabled')).toBe(false);
   });
 
-  it('renders Google Drive chip disabled when not available', () => {
+  it('leaves the Google Drive chip out when Drive is not available', () => {
     const { container } = render(
       <UploadSourceChips
         active="local"
         onChange={vi.fn()}
-        dropboxAvailable={false}
+        dropboxAvailable={true}
         googleDriveAvailable={false}
       />
     );
-    const driveBtn = within(container).getByRole('button', {
-      name: 'Google Drive',
-    });
-    expect(driveBtn.hasAttribute('disabled')).toBe(true);
+    expect(
+      within(container).queryByRole('button', { name: 'Google Drive' })
+    ).toBeNull();
+    expect(
+      within(container)
+        .getAllByRole('button')
+        .map((b) => b.textContent)
+    ).toEqual(['Dropbox']);
   });
 
   it('calls onChange with "dropbox" when the Dropbox chip is clicked and local is active', async () => {

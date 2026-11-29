@@ -1578,7 +1578,7 @@ describe('UploadForm', () => {
     }
   });
 
-  test('renders the Google Drive chip disabled when env vars are missing', () => {
+  test('leaves the Google Drive chip out when env vars are missing', () => {
     const previousClient = process.env.REACT_APP_GOOGLE_CLIENT_ID;
     const previousKey = process.env.REACT_APP_GOOGLE_API_KEY;
     process.env.REACT_APP_GOOGLE_CLIENT_ID = '';
@@ -1587,10 +1587,9 @@ describe('UploadForm', () => {
       const { container } = renderUploadForm(
         <UploadForm setErrorMessage={vi.fn()} />
       );
-      const chip = within(container).getByRole('button', {
-        name: 'Google Drive',
-      });
-      expect(chip?.hasAttribute('disabled')).toBe(true);
+      expect(
+        within(container).queryByRole('button', { name: 'Google Drive' })
+      ).toBeNull();
     } finally {
       process.env.REACT_APP_GOOGLE_CLIENT_ID = previousClient;
       process.env.REACT_APP_GOOGLE_API_KEY = previousKey;

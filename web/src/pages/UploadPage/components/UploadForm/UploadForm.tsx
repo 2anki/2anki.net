@@ -3029,8 +3029,11 @@ function UploadForm({
     }
   }, [isExistingApkgReject]);
 
+  const idleDropZoneShown =
+    zoneState === 'idle' && !validation && !isUploadLocked;
   const zoneClassName = [
     formStyles.dropZone,
+    idleDropZoneShown ? formStyles.dropZoneIdle : '',
     dropHover && zoneState === 'idle' ? formStyles.dropZoneActive : '',
     zoneState === 'converting' ? formStyles.dropZoneConverting : '',
     zoneState === 'success' ||
@@ -4230,19 +4233,28 @@ function UploadForm({
   };
 
   const renderIdleState = () => (
-    <div className={formStyles.stateContent}>
+    <div className={`${formStyles.stateContent} ${formStyles.idleContent}`}>
       <UploadCloudIcon className={formStyles.icon} />
-      <span id={dropzoneIds.prompt} className={formStyles.dropText}>
+      <span
+        id={dropzoneIds.prompt}
+        className={`${formStyles.dropText} ${formStyles.pointerOnly}`}
+      >
         {dropHover
           ? t('upload.dropzone.dropActive')
           : t('upload.dropzone.dropIdle')}
       </span>
       {!dropHover && (
         <>
-          <span id={dropzoneIds.or} className={formStyles.dropHint}>
+          <span
+            id={dropzoneIds.or}
+            className={`${formStyles.dropHint} ${formStyles.pointerOnly}`}
+          >
             {t('upload.dropzone.or')}
           </span>
-          <span id={dropzoneIds.choose} className={formStyles.chooseButton}>
+          <span
+            id={dropzoneIds.choose}
+            className={`${formStyles.chooseButton} ${formStyles.touchChoose}`}
+          >
             {t('upload.dropzone.chooseFiles')}
           </span>
           <span id={dropzoneIds.formats} className={formStyles.formatsLine}>
@@ -4819,7 +4831,8 @@ function UploadForm({
     return renderIdleState();
   };
 
-  const showChips = zoneState === 'idle' && !validation && !isUploadLocked;
+  const showChips = idleDropZoneShown;
+  const cloudSourceShown = isDropboxConfigured || isGoogleDriveConfigured;
   const aiPreviewVisible =
     zoneState === 'aiPreviewGate' && aiPreviewCards != null;
   const gateVisible =
@@ -5204,7 +5217,7 @@ function UploadForm({
             {driveError}
           </p>
         )}
-        {showChips && (
+        {showChips && cloudSourceShown && (
           <div className={formStyles.chipsRow}>
             <UploadSourceChips
               active={source}
@@ -5229,7 +5242,7 @@ function UploadForm({
         )}
         <button
           aria-label={t('upload.form.uploadFileAria')}
-          className={sharedStyles.hidden}
+          className={`${sharedStyles.hidden} ${formStyles.submitTrigger}`}
           ref={convertRef}
           type="submit"
         />
