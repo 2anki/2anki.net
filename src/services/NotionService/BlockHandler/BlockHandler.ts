@@ -76,7 +76,7 @@ import {
   mergeRescueCandidates,
   toRescueSample,
   type RescueCandidate,
-  type RescueRule,
+  type StructureRescueRule,
 } from '../../../types/RescueCandidate';
 import {
   scoreCandidateDeck,
@@ -112,7 +112,7 @@ import RenderNotionLink from './RenderNotionLink';
 import { ISettingsRepository } from '../../../data_layer/SettingsRepository';
 
 interface ChosenRescue {
-  rule: RescueRule;
+  rule: StructureRescueRule;
   original: Note[];
   cards: Note[];
   score: DeckScore;
@@ -135,7 +135,7 @@ interface Finder {
   parentName: string;
   frontField?: string;
   backField?: string;
-  rescueRule?: RescueRule;
+  rescueRule?: StructureRescueRule;
 }
 
 const PAGE_LIKE_DECK_TYPES = new Set([
@@ -427,7 +427,7 @@ class BlockHandler implements IBlockRenderer {
   // A structure the person picked from that offer. Each empty deck builds it
   // aside, and the cards land only if the whole conversion made none on its
   // own, so a pick can never change a page next to one that has toggles.
-  private chosenRescueRule?: RescueRule;
+  private chosenRescueRule?: StructureRescueRule;
 
   private deferredChosen: DeferredChosenRescue[] = [];
 

@@ -40,6 +40,7 @@ import { useSettingsCardsOptions } from '../modals/SettingsModal/useSettingsCard
 import TemplateName from '../TemplateName';
 import TemplateSelect from '../TemplateSelect';
 import fieldStyles from './CardOptionsForm.module.css';
+import WordLayoutField from './WordLayoutField';
 import { NoteTypePicker } from './NoteTypePicker';
 import { useAvailableNoteTypes } from './useAvailableNoteTypes';
 import { FieldMappingPanel } from './FieldMappingPanel';
@@ -1345,6 +1346,9 @@ export const CardOptionsForm = forwardRef<CardOptionsFormHandle, Props>(
                       </div>
                     )}
                   {isPdfAiGroup && userInstructionsDisclosure}
+                  {isPdfAiGroup &&
+                    pageId == null &&
+                    userLocals?.user?.id != null && <WordLayoutField />}
                 </div>
               </div>
               {isFilteringGroup && sectionTagsOption && (

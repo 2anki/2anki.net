@@ -170,7 +170,7 @@ import {
 } from '../lib/claude/ClaudeService';
 import CustomExporter from '../lib/parser/exporters/CustomExporter';
 import Deck from '../lib/parser/Deck';
-import { isHTMLFile, isMarkdownFile } from '../lib/storage/checks';
+import { isDocxFile, isHTMLFile, isMarkdownFile } from '../lib/storage/checks';
 import { isConnectorPlanHoldEligible } from '../lib/upload/isConnectorPlanHoldEligible';
 import { BytesToMegaBytes, FileSizeInMegaBytes } from '../lib/misc/file';
 import {
@@ -192,6 +192,12 @@ import {
   parsePdfPasswordSentinel,
 } from '../lib/pdf/pdfPasswordSentinel';
 import { parsePdfFallbackChoiceSentinel } from '../lib/pdf/pdfFallbackChoice';
+import {
+  blankShareBucket,
+  toWordLayoutChoiceResponse,
+  withoutWordLayoutFields,
+  WordLayoutChoiceError,
+} from '../lib/upload/wordLayoutChoice';
 import {
   AI_CREDITS_BUSY_WARNING_CODE,
   AI_CREDITS_BUSY_WARNING_TEXT,
@@ -1876,6 +1882,9 @@ class UploadService {
         storedCardOptions,
         UploadService.mergedCardOptionInput(owner, storedCardOptions, req.body)
       );
+      if (!this.wordLayoutCanAsk(req, res)) {
+        req.body = withoutWordLayoutFields(req.body);
+      }
       const settings = new CardOption(req.body);
       const ws = new Workspace(true, 'fs');
       const paying = isPaying(res.locals);
@@ -1992,6 +2001,18 @@ class UploadService {
           res.set('X-Cards-Over-Limit', err.candidate.toString());
         }
         return res.redirect(monthlyLimitWallPath(err));
+      } else if (err instanceof WordLayoutChoiceError) {
+        const owner = getOwner(res);
+        track('word_layout_asked', {
+          userId: owner != null ? Number(owner) : null,
+          anonymousId: this.trackedAnonId(req),
+          props: {
+            blank_share_bucket: blankShareBucket(err.choice),
+            offered_count: err.choice.offers.length,
+            saved_missed: err.choice.savedLayout != null,
+          },
+        });
+        return res.status(409).json(toWordLayoutChoiceResponse(err.choice));
       } else if (err instanceof AnonymousCardCapError) {
         const owner = getOwner(res);
         const userId = owner != null ? Number(owner) : null;
@@ -2193,7 +2214,7 @@ class UploadService {
     const started = await this.startAsyncConversion(
       req,
       res,
-      settings,
+      UploadService.withoutWordLayoutQuestion(req, settings),
       ws,
       owner,
       paying,
@@ -2498,6 +2519,36 @@ class UploadService {
     return mergeStoredCardOptions(stored, requestOptions);
   }
 
+  // Only the upload page asks how a Word file is written, and only for one
+  // file it still holds: a cloud import, a zip, several files, MCP and the
+  // app convert exactly as before.
+  private wordLayoutCanAsk(req: express.Request, res: express.Response) {
+    const files = (req.files as UploadedFile[] | undefined) ?? [];
+    const source = this.resolveUploadSource(req);
+    return (
+      this.uploadEntry(req, res) === 'web' &&
+      (source === 'upload' || source === 'web') &&
+      files.length === 1 &&
+      isDocxFile(files[0].originalname)
+    );
+  }
+
+  private static withoutWordLayoutQuestion(
+    req: express.Request,
+    settings: CardOption
+  ): CardOption {
+    if (!settings.askWordLayout) return settings;
+    const copy = new CardOption({
+      ...((req.body ?? {}) as Record<string, string>),
+      'pdf-fallback': settings.pdfFallback,
+      'ask-word-layout': 'false',
+    });
+    copy.n2aBasic = settings.n2aBasic;
+    copy.n2aCloze = settings.n2aCloze;
+    copy.n2aInput = settings.n2aInput;
+    return copy;
+  }
+
   private uploadEntry(
     req: express.Request,
     res: express.Response
@@ -2586,10 +2637,11 @@ class UploadService {
   private async handleSyncUpload(
     req: express.Request,
     res: express.Response,
-    settings: CardOption,
+    requestedSettings: CardOption,
     ws: Workspace,
     paying: boolean
   ) {
+    let settings = requestedSettings;
     const owner = getOwner(res);
     const conversionStart = new Date();
     track('conversion_started', {
@@ -2633,6 +2685,8 @@ class UploadService {
       if (remaining > 0) {
         cardLimit = remaining;
         signedInMonthlyPartial = true;
+      } else {
+        settings = UploadService.withoutWordLayoutQuestion(req, settings);
       }
     }
 
@@ -2992,6 +3046,7 @@ class UploadService {
       const bucket = toCardCountBucket(
         heldBack > 0 ? totalCards + heldBack : totalCards
       );
+      const wordLayout = first.wordLayout;
       track('conversion_succeeded', {
         userId: owner != null ? Number(owner) : null,
         anonymousId: this.trackedAnonId(req),
@@ -2999,6 +3054,13 @@ class UploadService {
           ...this.baseFunnelProps(req, res),
           card_count_bucket: bucket,
           ...this.pdfPageCountProps(packages),
+          ...(wordLayout == null
+            ? {}
+            : {
+                word_layout: wordLayout.layout,
+                word_layout_source: wordLayout.source,
+                blank_backs_after: totalBlankBackCount > 0,
+              }),
           ...(heldBack > 0 || leftOut > 0
             ? {
                 card_limit_partial: true,

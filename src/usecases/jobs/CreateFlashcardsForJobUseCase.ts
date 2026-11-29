@@ -3,7 +3,7 @@ import ParserRules from '../../lib/parser/ParserRules';
 import CardOption from '../../lib/parser/Settings';
 import JobRepository from '../../data_layer/JobRepository';
 import Deck from '../../lib/parser/Deck';
-import type { RescueRule } from '../../types/RescueCandidate';
+import type { StructureRescueRule } from '../../types/RescueCandidate';
 
 interface CreateFlashcardsForJobUseCaseInput {
   bl: BlockHandler;
@@ -14,7 +14,7 @@ interface CreateFlashcardsForJobUseCaseInput {
   type?: string;
   frontField?: string;
   backField?: string;
-  rescueRule?: RescueRule;
+  rescueRule?: StructureRescueRule;
 }
 
 export class CreateFlashcardsForJobUseCase {

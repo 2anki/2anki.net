@@ -1,4 +1,5 @@
 import { getEventsSink } from '../../services/events/eventsSinkInstance';
+import { WordLayoutChoiceError } from '../../lib/upload/wordLayoutChoice';
 import { takeCreditPaidStop } from '../../lib/claude/aiSpendGuard';
 import type { AiGiftMode } from '../../lib/claude/aiCredits/gift/giftBalance';
 import { filesLeftOutOfCreditPaidJob } from '../../lib/claude/aiCredits/creditPaidUpload/creditPaidMonthCards';
@@ -354,6 +355,7 @@ async function processFile(
       singleFilePackage.foldedToggleCount = d.foldedToggleCount ?? 0;
       singleFilePackage.notionEmptyBackCount = d.notionEmptyBackCount ?? 0;
       singleFilePackage.blankBackCount = d.blankBackCount ?? 0;
+      singleFilePackage.wordLayout = d.wordLayout;
       singleFilePackage.cardsLeftOut = d.cardsLeftOut ?? 0;
       singleFilePackage.apkgPath = d.apkgPath;
       packages.push(singleFilePackage);
@@ -796,6 +798,8 @@ export async function runUploadGenerationInWorker(
         reason: err instanceof EmptyDeckError ? err.reason : undefined,
         rescueCandidates:
           err instanceof EmptyDeckError ? err.rescueCandidates : undefined,
+        wordLayoutChoice:
+          err instanceof WordLayoutChoiceError ? err.choice : undefined,
       },
     };
   } finally {

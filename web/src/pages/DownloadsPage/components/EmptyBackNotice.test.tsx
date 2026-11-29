@@ -37,10 +37,24 @@ describe('EmptyBackNotice', () => {
     render(<EmptyBackNotice count={6} source="blank" />);
     expect(
       screen.getByText(
-        /6 cards have no answer, so their backs are blank\. .*in a spreadsheet put the answer in the next column/
+        /6 cards have no answer, so their backs are blank\. 2anki couldn't tell your questions from your answers.*Put each question in a bullet/
       )
     ).toBeInTheDocument();
+    expect(screen.queryByText(/spreadsheet/)).not.toBeInTheDocument();
     expect(screen.queryByText(/skipped/)).not.toBeInTheDocument();
+  });
+
+  it('gives a spreadsheet the column advice', () => {
+    render(<EmptyBackNotice count={1} source="blankSheet" />);
+    expect(
+      screen.getByText(
+        '1 card has no answer, so its back is blank. Put each answer in the column next to its question, then convert again.'
+      )
+    ).toBeInTheDocument();
+    expect(track).toHaveBeenCalledWith('empty_back_notice_shown', {
+      empty_back_count: 1,
+      kind: 'blank_back',
+    });
   });
 
   it('tags the event so blank backs stay apart from skipped cards', () => {

@@ -1,4 +1,9 @@
-import { isRescueRule, type RescueRule } from '../../../types/RescueCandidate';
+import {
+  isStructureRescueRule,
+  isWordLayoutRule,
+  type StructureRescueRule,
+  type WordLayoutRule,
+} from '../../../types/RescueCandidate';
 import { validateCardStylePicker } from '../../claude/getCardStylePromptFragment';
 import { parseTemplate } from './helpers/parseTemplate';
 import { normalizeUserInstructions } from './helpers/normalizeUserInstructions';
@@ -113,7 +118,15 @@ class CardOption {
 
   // A structure the user chose on the empty-deck state after no candidate
   // cleared the quality floor on its own. Only read on the zero-card branch.
-  readonly rescueRule: RescueRule | undefined;
+  readonly rescueRule: StructureRescueRule | undefined;
+
+  readonly pickedWordLayout: WordLayoutRule | undefined;
+
+  readonly savedWordLayout: WordLayoutRule | undefined;
+
+  readonly askWordLayout: boolean;
+
+  readonly keptWordLayoutAsIs: boolean;
 
   readonly aiComprehensive: boolean;
 
@@ -202,9 +215,17 @@ class CardOption {
     this.pdfFallback = validatePdfFallback(input['pdf-fallback']);
     this.downloadPdfs = input['download-pdfs'] === 'true';
     this.claudeAIFlashcards = input['claude-ai-flashcards'] === 'true';
-    this.rescueRule = isRescueRule(input['rescue-rule'])
+    this.rescueRule = isStructureRescueRule(input['rescue-rule'])
       ? input['rescue-rule']
       : undefined;
+    this.pickedWordLayout = isWordLayoutRule(input['rescue-rule'])
+      ? input['rescue-rule']
+      : undefined;
+    this.savedWordLayout = isWordLayoutRule(input['word-layout'])
+      ? input['word-layout']
+      : undefined;
+    this.askWordLayout = input['ask-word-layout'] === 'true';
+    this.keptWordLayoutAsIs = input['word-layout'] === 'as-is';
     this.aiComprehensive = input['ai-comprehensive'] === 'true';
     this.shareFilesForDebugging = input['share-files-for-debugging'] === 'true';
     /* Is this really needed? */

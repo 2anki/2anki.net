@@ -1,0 +1,427 @@
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+  type Mock,
+} from 'vitest';
+import '@testing-library/jest-dom';
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { MemoryRouter } from 'react-router-dom';
+import UploadForm from './UploadForm';
+
+vi.mock('../../../../lib/analytics/track', () => ({ track: vi.fn() }));
+
+vi.mock('../../../../lib/hooks/useUserLocals', () => ({
+  useUserLocals: vi.fn(() => ({
+    data: undefined,
+    isLoading: false,
+    error: null,
+    isError: false,
+    refetch: vi.fn(),
+  })),
+}));
+
+vi.mock('../../../../lib/backend/get2ankiApi', () => ({
+  get2ankiApi: vi.fn(() => ({
+    startPassCheckout: vi.fn().mockResolvedValue({ status: 'error' }),
+    getUploads: vi.fn().mockResolvedValue([]),
+    getCheckoutPrices: vi.fn().mockResolvedValue(null),
+  })),
+}));
+
+vi.mock('../../../../lib/hooks/useCardUsage', () => ({
+  useCardUsage: vi.fn(() => null),
+  CARD_USAGE_QUERY_KEY: ['cardUsage'],
+}));
+
+vi.mock('../../../../lib/hooks/usePassPrices', () => ({
+  usePassPrices: () => ({ '24h': '$6', '7d': '$12', '120d': '$29' }),
+}));
+
+vi.mock('./dropWaitPlan', () => ({ dropWaitDelays: vi.fn(() => []) }));
+
+import { useUserLocals } from '../../../../lib/hooks/useUserLocals';
+import { track } from '../../../../lib/analytics/track';
+import { resetPendingUploadStoreForTests } from '../../../../lib/upload/pendingUpload';
+import { resetLastDeckStoreForTests } from '../../../../lib/upload/lastDeck';
+
+type Locals = ReturnType<typeof useUserLocals>['data'];
+
+const mockUseUserLocals = vi.mocked(useUserLocals);
+const trackMock = vi.mocked(track);
+
+const freeSignedIn = {
+  user: { id: 8, email: 'free@example.com' },
+  locals: { owner: 8, patreon: false, subscriber: false },
+  features: {},
+} as unknown as Locals;
+
+const paying = {
+  user: { id: 7, email: 'paying@example.com' },
+  locals: { owner: 7, patreon: false, subscriber: true, planSource: null },
+  features: {},
+} as unknown as Locals;
+
+const signedOut = {
+  user: null,
+  locals: { owner: 0, patreon: false, subscriber: false },
+  features: {},
+} as unknown as Locals;
+
+function setUserLocals(data: Locals) {
+  const refetch = vi
+    .fn()
+    .mockResolvedValue({ data, status: 'success', isError: false });
+  mockUseUserLocals.mockReturnValue({
+    data,
+    isLoading: false,
+    error: null,
+    isError: false,
+    refetch,
+  } as unknown as ReturnType<typeof useUserLocals>);
+}
+
+function jsonAnswer(status: number, body: unknown) {
+  return {
+    redirected: false,
+    status,
+    clone: () => ({ json: () => Promise.resolve(body) }),
+    json: () => Promise.resolve(body),
+    text: () => Promise.resolve(JSON.stringify(body)),
+    headers: new Headers({ 'Content-Type': 'application/json' }),
+  };
+}
+
+function deckResponse(cards: number, headers: Record<string, string> = {}) {
+  return {
+    redirected: false,
+    status: 200,
+    headers: new Headers({
+      'Content-Type': 'application/octet-stream',
+      'File-Name': encodeURIComponent('notes.apkg'),
+      'X-Card-Count': String(cards),
+      ...headers,
+    }),
+    blob: () => Promise.resolve(new Blob(['apkg'])),
+  };
+}
+
+const wordQuestion = jsonAnswer(409, {
+  code: 'choose_word_layout',
+  card_count: 6,
+  blank_count: 6,
+  layouts: [
+    {
+      layout: 'line-break',
+      cards: 3,
+      filled: 3,
+      sample: { front: 'Frontal bone', back: 'Forms the forehead' },
+    },
+  ],
+  best: 'line-break',
+  saved_layout: null,
+  saved_missed: false,
+});
+
+function stubServer(
+  answers: unknown[],
+  credits: Record<string, unknown> | null = null
+): Mock {
+  const pending = [...answers];
+  const fetchMock = vi.fn((url: string) => {
+    if (url === '/api/ai/credits') {
+      return Promise.resolve(
+        new Response(JSON.stringify(credits ?? {}), {
+          status: credits == null ? 404 : 200,
+          headers: { 'Content-Type': 'application/json' },
+        })
+      );
+    }
+    if (url === '/api/upload/file') {
+      const answer = pending.length > 1 ? pending.shift() : pending[0];
+      return Promise.resolve(answer);
+    }
+    return Promise.resolve(new Response(null, { status: 204 }));
+  });
+  vi.stubGlobal('fetch', fetchMock);
+  return fetchMock;
+}
+
+const callsTo = (fetchMock: Mock, url: string) =>
+  fetchMock.mock.calls.filter(([calledUrl]) => calledUrl === url);
+
+async function nthUpload(fetchMock: Mock, n: number): Promise<FormData> {
+  await waitFor(() =>
+    expect(
+      callsTo(fetchMock, '/api/upload/file').length
+    ).toBeGreaterThanOrEqual(n)
+  );
+  return callsTo(fetchMock, '/api/upload/file')[n - 1][1].body as FormData;
+}
+
+function renderForm() {
+  const queryClient = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
+  return render(
+    <MemoryRouter>
+      <QueryClientProvider client={queryClient}>
+        <UploadForm setErrorMessage={vi.fn()} aiOn={false} />
+      </QueryClientProvider>
+    </MemoryRouter>
+  );
+}
+
+async function submitFiles(container: HTMLElement, names: string[]) {
+  const input = container.querySelector(
+    'input[type="file"]'
+  ) as HTMLInputElement;
+  Object.defineProperty(input, 'files', {
+    value: names.map((name) => new File(['x'], name)),
+    configurable: true,
+  });
+  input.removeAttribute('required');
+  await act(async () => {
+    container
+      .querySelector('form')!
+      .dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+  });
+}
+
+const PICKER_TITLE = "We couldn't tell the questions from the answers";
+const CLAUDE = 'Let Claude write the cards';
+
+beforeEach(() => {
+  resetPendingUploadStoreForTests();
+  resetLastDeckStoreForTests();
+  localStorage.clear();
+  trackMock.mockClear();
+  setUserLocals(freeSignedIn);
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+describe('UploadForm: how a Word file is written', () => {
+  it('asks the server to check a single Word file, and only that', async () => {
+    const fetchMock = stubServer([deckResponse(3), deckResponse(3)]);
+    const { container, unmount } = renderForm();
+    await submitFiles(container, ['notes.docx']);
+    expect((await nthUpload(fetchMock, 1)).get('ask-word-layout')).toBe('true');
+    unmount();
+
+    const others = stubServer([deckResponse(3)]);
+    const second = renderForm();
+    await submitFiles(second.container, ['notes.docx', 'more.docx']);
+    expect((await nthUpload(others, 1)).has('ask-word-layout')).toBe(false);
+    second.unmount();
+
+    const pdf = stubServer([deckResponse(3)]);
+    const third = renderForm();
+    await submitFiles(third.container, ['notes.pdf']);
+    expect((await nthUpload(pdf, 1)).has('ask-word-layout')).toBe(false);
+  });
+
+  it('shows the question inside the drop zone and announces it', async () => {
+    stubServer([wordQuestion]);
+    const { container } = renderForm();
+    await submitFiles(container, ['notes.docx']);
+    expect(await screen.findByText(PICKER_TITLE)).toHaveFocus();
+    expect(
+      screen.getByRole('radio', {
+        name: 'Question and answer in one paragraph, on separate lines',
+      })
+    ).toBeChecked();
+    expect(screen.getByText('notes.docx')).toBeInTheDocument();
+    await waitFor(() =>
+      expect(
+        screen.getByText(
+          "We couldn't tell the questions from the answers. Choose how your document is written."
+        )
+      ).toBeInTheDocument()
+    );
+  });
+
+  it('sends the same file again with the picked layout, without asking, and says how it was made', async () => {
+    document.cookie = 'token=signed-in';
+    const fetchMock = stubServer([wordQuestion, deckResponse(3)]);
+    const { container } = renderForm();
+    await submitFiles(container, ['notes.docx']);
+    fireEvent.click(
+      await screen.findByRole('checkbox', {
+        name: 'Remember this for my Word files',
+      })
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Make my deck' }));
+
+    const resend = await nthUpload(fetchMock, 2);
+    expect(resend.get('rescue-rule')).toBe('line-break');
+    expect(resend.has('ask-word-layout')).toBe(false);
+    expect((resend.get('pakker') as File).name).toBe('notes.docx');
+    expect(
+      await screen.findByText(
+        'Made using: Question and answer in one paragraph, on separate lines.'
+      )
+    ).toBeInTheDocument();
+    expect(screen.getByText(/Saved for your Word files\./)).toBeInTheDocument();
+    const preferenceSave = callsTo(fetchMock, '/api/users/me/preferences');
+    expect(
+      preferenceSave.map(([, init]) => JSON.parse(String(init.body)))
+    ).toContainEqual({ cardOptions: { 'word-layout': 'line-break' } });
+    expect(localStorage.getItem('word-layout')).toBeNull();
+    document.cookie = 'token=; expires=Thu, 01 Jan 1970 00:00:00 GMT';
+  });
+
+  it('downloads the deck as it is with today’s notice', async () => {
+    const fetchMock = stubServer([
+      wordQuestion,
+      deckResponse(6, { 'X-Blank-Back-Count': '6' }),
+    ]);
+    const { container } = renderForm();
+    await submitFiles(container, ['notes.docx']);
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Download it as it is' })
+    );
+    const resend = await nthUpload(fetchMock, 2);
+    expect(resend.get('word-layout')).toBe('as-is');
+    expect(resend.has('ask-word-layout')).toBe(false);
+    expect(
+      await screen.findByText(
+        /6 cards have no answer, so their backs are blank/
+      )
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/Made using/)).toBeNull();
+  });
+
+  it('shows today’s notice and no extra line when the picked layout is still mostly blank', async () => {
+    stubServer([wordQuestion, deckResponse(3, { 'X-Blank-Back-Count': '3' })]);
+    const { container } = renderForm();
+    await submitFiles(container, ['notes.docx']);
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Make my deck' })
+    );
+    expect(
+      await screen.findByText(
+        /3 cards have no answer, so their backs are blank/
+      )
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/Made using/)).toBeNull();
+    expect(screen.queryByText(PICKER_TITLE)).toBeNull();
+  });
+
+  it('goes back to the drop zone for a different file', async () => {
+    stubServer([wordQuestion]);
+    const { container } = renderForm();
+    await submitFiles(container, ['notes.docx']);
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Try a different file' })
+    );
+    expect(screen.queryByText(PICKER_TITLE)).toBeNull();
+  });
+
+  it.each<[string, Locals, Record<string, unknown> | null, boolean]>([
+    ['a signed-out visitor', signedOut, null, false],
+    ['a free account without credits', freeSignedIn, null, false],
+    [
+      'a free account whose bought credits pay for uploads',
+      freeSignedIn,
+      {
+        credits: 500,
+        used: 0,
+        allowance: 500,
+        usable: true,
+        boughtCreditsPayUploads: true,
+        windowEnd: null,
+        resets: 'month',
+      },
+      true,
+    ],
+    ['a paying account', paying, null, true],
+  ])('offers Claude to %s: %s', async (_label, locals, credits, offered) => {
+    setUserLocals(locals);
+    stubServer([wordQuestion], credits);
+    const { container } = renderForm();
+    await submitFiles(container, ['notes.docx']);
+    await screen.findByText(PICKER_TITLE);
+    if (offered) {
+      expect(
+        await screen.findByRole('radio', { name: CLAUDE })
+      ).toBeInTheDocument();
+    } else {
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 30));
+      });
+      expect(screen.queryByRole('radio', { name: CLAUDE })).toBeNull();
+    }
+  });
+
+  it('hides the remember box for a signed-out visitor', async () => {
+    setUserLocals(signedOut);
+    stubServer([wordQuestion]);
+    const { container } = renderForm();
+    await submitFiles(container, ['notes.docx']);
+    await screen.findByText(PICKER_TITLE);
+    expect(screen.queryByRole('checkbox')).toBeNull();
+  });
+
+  it('sends Claude the file when Claude is picked', async () => {
+    setUserLocals(paying);
+    const fetchMock = stubServer([wordQuestion, deckResponse(9)]);
+    const { container } = renderForm();
+    await submitFiles(container, ['notes.docx']);
+    fireEvent.click(await screen.findByRole('radio', { name: CLAUDE }));
+    fireEvent.click(screen.getByRole('button', { name: 'Make my deck' }));
+    const resend = await nthUpload(fetchMock, 2);
+    expect(resend.get('claude-ai-flashcards')).toBe('true');
+    expect(resend.has('ask-word-layout')).toBe(false);
+    expect(resend.has('rescue-rule')).toBe(false);
+  });
+
+  it('shows the no-fit state with the AI block for a free account', async () => {
+    stubServer([
+      jsonAnswer(409, {
+        code: 'choose_word_layout',
+        card_count: 4,
+        blank_count: 4,
+        layouts: [],
+        best: null,
+        saved_layout: null,
+        saved_missed: false,
+      }),
+    ]);
+    const { container } = renderForm();
+    await submitFiles(container, ['notes.docx']);
+    expect(
+      await screen.findAllByText(
+        "We couldn't find the answers in this document"
+      )
+    ).not.toHaveLength(0);
+    expect(screen.queryByRole('radio')).toBeNull();
+    expect(
+      screen.getByRole('link', { name: 'Get AI cards with a paid plan' })
+    ).toBeInTheDocument();
+  });
+});
+
+describe('the blank backs notice by format', () => {
+  it.each([
+    ['notes.csv', 'Put each answer in the column next to its question'],
+    ['notes.md', 'Put each question in a bullet with its answer indented'],
+  ])('fits %s', async (name, advice) => {
+    stubServer([deckResponse(5, { 'X-Blank-Back-Count': '5' })]);
+    const { container } = renderForm();
+    await submitFiles(container, [name]);
+    expect(await screen.findByText(new RegExp(advice))).toBeInTheDocument();
+  });
+});

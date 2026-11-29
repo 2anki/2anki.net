@@ -1,0 +1,36 @@
+{
+  "title": "Wir konnten die Fragen nicht von den Antworten unterscheiden",
+  "savedMissed": "Deine gespeicherte Wahl, {{layout}}, passt nicht zu diesem Dokument.",
+  "freeLimit": "Nur der Stapel, den du erstellst, zählt für dein Monatslimit.",
+  "legend": "Wie ist dein Dokument aufgebaut?",
+  "claudeHint": "Verbraucht KI-Guthaben. Claude liest den Text deines Dokuments.",
+  "remember": "Für meine Word-Dateien merken",
+  "rememberInstead": "Stattdessen dies merken",
+  "rememberHint": "Du kannst das jederzeit in den Kartenoptionen ändern.",
+  "make": "Meinen Stapel erstellen",
+  "making": "Dein Stapel wird erstellt",
+  "noAnswers": "Wenn die Antworten nicht in diesem Dokument stehen, füge sie unter jeder Frage ein und lade es erneut hoch.",
+  "keepAsIs": "So herunterladen, wie es ist",
+  "differentFile": "Eine andere Datei versuchen",
+  "liveStatus": "Wir konnten die Fragen nicht von den Antworten unterscheiden. Wähle, wie dein Dokument aufgebaut ist.",
+  "madeUsing": "Erstellt mit: {{layout}}.",
+  "savedForWord": "Für deine Word-Dateien gespeichert.",
+  "savedForWordLink": "In den Kartenoptionen ändern",
+  "noFitTitle": "Wir haben in diesem Dokument keine Antworten gefunden",
+  "noFitPrimary": "Eine andere Datei versuchen",
+  "body_one": "{{filename}} würde {{count}} Karte ohne Rückseite ergeben. Wähle, wie das Dokument aufgebaut ist, und 2anki erstellt den Stapel neu. Du musst es nicht erneut hochladen.",
+  "body_other": "{{filename}} würde {{count}} Karten ohne Rückseite ergeben. Wähle, wie das Dokument aufgebaut ist, und 2anki erstellt den Stapel neu. Du musst es nicht erneut hochladen.",
+  "noFitBody_one": "{{filename}} würde {{count}} Karte ohne Rückseite ergeben, und keiner der üblichen Aufbauten passt. Wenn die Antworten in einer anderen Datei stehen, füge sie in dieser unter jeder Frage ein und lade sie erneut hoch.",
+  "noFitBody_other": "{{filename}} würde {{count}} Karten ohne Rückseite ergeben, und keiner der üblichen Aufbauten passt. Wenn die Antworten in einer anderen Datei stehen, füge sie in dieser unter jeder Frage ein und lade sie erneut hoch.",
+  "options": {
+    "next-line": "Jede Frage, darunter ihre Antwort",
+    "labels": "Beschriftungen wie Frage: und Antwort:",
+    "line-break": "Frage und Antwort in einem Absatz, in getrennten Zeilen",
+    "claude": "Claude die Karten schreiben lassen"
+  },
+  "cardOptions": {
+    "label": "Wie deine Word-Dokumente aufgebaut sind",
+    "help": "2anki nutzt das nur, wenn es deine Fragen nicht von deinen Antworten unterscheiden kann. Dokumente mit Tabellen, Überschriften oder Aufzählungen werden weiter so konvertiert, wie sie sind.",
+    "auto": "Automatisch erkennen"
+  }
+}

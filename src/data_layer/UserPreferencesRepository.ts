@@ -58,6 +58,7 @@ export type CardOptions = Partial<{
   'ai-comprehensive': string;
   'share-files-for-debugging': string;
   'block-id-identity': string;
+  'word-layout': string;
 }>;
 
 export interface UserPreferences {
@@ -143,6 +144,7 @@ export const ALLOWED_CARD_OPTION_KEYS = new Set([
   'ai-choice-at',
   'ai-comprehensive',
   'share-files-for-debugging',
+  'word-layout',
 ]);
 
 export function sanitizeCardOptions(raw: CardOptions): CardOptions {

@@ -1,0 +1,268 @@
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
+import { track } from '../../../../lib/analytics/track';
+import type {
+  WordLayoutPick,
+  WordLayoutPrompt,
+} from '../../../../lib/upload/wordLayout';
+import formStyles from './UploadForm.module.css';
+import styles from './WordLayoutPicker.module.css';
+
+export type WordLayoutPlan = 'anon' | 'free' | 'paying';
+
+const NAME_SLOT = '⁣filename⁣';
+
+interface Props {
+  icon: ReactNode;
+  filename: string;
+  prompt: WordLayoutPrompt;
+  plan: WordLayoutPlan;
+  claudeOffered: boolean;
+  canRemember: boolean;
+  busy: boolean;
+  onMake: (pick: WordLayoutPick, remember: boolean) => void;
+  onKeepAsIs: () => void;
+  onDifferentFile: () => void;
+  noFitOffer?: ReactNode;
+}
+
+function WithFilename({
+  text,
+  filename,
+}: Readonly<{ text: string; filename: string }>) {
+  const [before, after = ''] = text.split(NAME_SLOT);
+  return (
+    <>
+      {before}
+      <span className={styles.filename} data-hj-suppress>
+        {filename}
+      </span>
+      {after}
+    </>
+  );
+}
+
+export function wordLayoutLabelKey(layout: WordLayoutPick): string {
+  return `wordLayout:options.${layout}`;
+}
+
+export default function WordLayoutPicker({
+  icon,
+  filename,
+  prompt,
+  plan,
+  claudeOffered,
+  canRemember,
+  busy,
+  onMake,
+  onKeepAsIs,
+  onDifferentFile,
+  noFitOffer,
+}: Readonly<Props>) {
+  const { t } = useTranslation('wordLayout');
+  const name = useId();
+  const titleRef = useRef<HTMLParagraphElement>(null);
+  const layouts = prompt.layouts;
+  const fits = layouts.length > 0;
+  const preselected: WordLayoutPick | null =
+    prompt.best ?? layouts[0]?.layout ?? null;
+  const [chosen, setChosen] = useState<WordLayoutPick | null>(
+    fits ? preselected : null
+  );
+  const [remember, setRemember] = useState(false);
+
+  useEffect(() => {
+    titleRef.current?.focus();
+  }, [fits]);
+
+  const shownFor = useRef<WordLayoutPrompt | null>(null);
+  useEffect(() => {
+    if (shownFor.current === prompt) return;
+    shownFor.current = prompt;
+    track('word_layout_choice_shown', {
+      offered: layouts.map((offer) => offer.layout),
+      preselected: fits ? preselected : null,
+      claude_offered: claudeOffered,
+      plan,
+    });
+  }, [prompt, layouts, fits, preselected, claudeOffered, plan]);
+
+  const differentFile = () => {
+    track('word_layout_different_file', { plan });
+    onDifferentFile();
+  };
+
+  const nameText = (key: string) =>
+    t(key, {
+      count: prompt.blankCount,
+      filename: NAME_SLOT,
+      interpolation: { escapeValue: false },
+    });
+
+  if (!fits) {
+    return (
+      <div className={formStyles.stateContent}>
+        {icon}
+        <p className={formStyles.emptyTitle} ref={titleRef} tabIndex={-1}>
+          {t('noFitTitle')}
+        </p>
+        <p className={formStyles.emptyBody}>
+          <WithFilename text={nameText('noFitBody')} filename={filename} />
+        </p>
+        {noFitOffer}
+        <button
+          type="button"
+          className={`${formStyles.rescueButton} ${styles.primary}`}
+          onClick={differentFile}
+        >
+          {t('noFitPrimary')}
+        </button>
+        <div className={styles.links}>
+          <button
+            type="button"
+            className={formStyles.resetLink}
+            onClick={() => {
+              track('word_layout_kept_as_is', { plan });
+              onKeepAsIs();
+            }}
+          >
+            {t('keepAsIs')}
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  const make = () => {
+    if (chosen == null || busy) return;
+    const remembered = remember && chosen !== 'claude';
+    track('word_layout_chosen', {
+      layout: chosen,
+      preselected: chosen === preselected,
+      remembered,
+      plan,
+    });
+    onMake(chosen, remembered);
+  };
+
+  const optionRow = (
+    pick: WordLayoutPick,
+    hint: ReactNode,
+    fromTheFile: boolean
+  ) => {
+    const labelId = `${name}-${pick}-label`;
+    const hintId = `${name}-${pick}-hint`;
+    return (
+      <label
+        key={pick}
+        className={`${styles.option} ${chosen === pick ? styles.optionSelected : ''}`}
+      >
+        <input
+          type="radio"
+          name={name}
+          value={pick}
+          checked={chosen === pick}
+          onChange={() => setChosen(pick)}
+          aria-labelledby={labelId}
+          aria-describedby={hintId}
+        />
+        <span className={styles.optionText}>
+          <span className={styles.optionLabel} id={labelId}>
+            {t(`options.${pick}`)}
+          </span>
+          <span
+            className={styles.sample}
+            id={hintId}
+            data-hj-suppress={fromTheFile ? true : undefined}
+          >
+            {hint}
+          </span>
+        </span>
+      </label>
+    );
+  };
+
+  return (
+    <div className={formStyles.stateContent}>
+      {icon}
+      <p className={formStyles.emptyTitle} ref={titleRef} tabIndex={-1}>
+        {t('title')}
+      </p>
+      <p className={formStyles.emptyBody}>
+        <WithFilename text={nameText('body')} filename={filename} />
+      </p>
+      {prompt.savedLayout != null && (
+        <p className={formStyles.emptyBody}>
+          {t('savedMissed', {
+            layout: t(`options.${prompt.savedLayout}`),
+          })}
+        </p>
+      )}
+      {plan === 'free' && (
+        <p className={formStyles.emptyBody}>{t('freeLimit')}</p>
+      )}
+      <fieldset className={styles.picker}>
+        <legend className={styles.legend}>{t('legend')}</legend>
+        <div className={styles.options}>
+          {layouts.map((offer) =>
+            optionRow(
+              offer.layout,
+              <>
+                <span className={styles.sampleFront}>{offer.sample.front}</span>
+                <span aria-hidden="true"> → </span>
+                <span>{offer.sample.back}</span>
+              </>,
+              true
+            )
+          )}
+          {claudeOffered && optionRow('claude', t('claudeHint'), false)}
+        </div>
+        {canRemember && (
+          <div className={styles.remember}>
+            <label className={styles.rememberLabel}>
+              <input
+                type="checkbox"
+                checked={remember && chosen !== 'claude'}
+                disabled={chosen === 'claude'}
+                onChange={(event) => setRemember(event.target.checked)}
+              />
+              {prompt.savedLayout == null
+                ? t('remember')
+                : t('rememberInstead')}
+            </label>
+            <p className={styles.rememberHint}>{t('rememberHint')}</p>
+          </div>
+        )}
+      </fieldset>
+      <button
+        type="button"
+        className={`${formStyles.rescueButton} ${styles.primary}`}
+        disabled={busy || chosen == null}
+        aria-busy={busy}
+        onClick={make}
+      >
+        {busy ? t('making') : t('make')}
+      </button>
+      <p className={formStyles.emptyBody}>{t('noAnswers')}</p>
+      <div className={styles.links}>
+        <button
+          type="button"
+          className={formStyles.resetLink}
+          onClick={() => {
+            track('word_layout_kept_as_is', { plan });
+            onKeepAsIs();
+          }}
+        >
+          {t('keepAsIs')}
+        </button>
+        <button
+          type="button"
+          className={formStyles.resetLink}
+          onClick={differentFile}
+        >
+          {t('differentFile')}
+        </button>
+      </div>
+    </div>
+  );
+}

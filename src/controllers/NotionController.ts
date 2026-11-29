@@ -72,7 +72,7 @@ import { track } from '../services/events/track';
 import { analyticsAnonId } from '../lib/http/consentRegion';
 import { parseFirstTouch } from './helpers/parseFirstTouch';
 import { classifyDevice } from '../lib/analytics/classifyDevice';
-import { isRescueRule } from '../types/RescueCandidate';
+import { isStructureRescueRule } from '../types/RescueCandidate';
 
 const DEFAULT_PREVIEW_PAGE_SIZE = 15;
 const MAX_PREVIEW_PAGE_SIZE = 50;
@@ -433,7 +433,7 @@ class NotionController {
         jobDbId: job.id,
         frontField: safeString(frontField),
         backField: safeString(backField),
-        rescueRule: isRescueRule(rescueRule) ? rescueRule : undefined,
+        rescueRule: isStructureRescueRule(rescueRule) ? rescueRule : undefined,
         anonId: safeString(anonId),
         signupOrigin: parseFirstTouch(cookies?.first_touch).signupOrigin,
         requestId: safeString(res.locals.requestId),

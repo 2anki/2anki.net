@@ -63,6 +63,16 @@ import type { PageImageCardMode } from '../../../lib/pdf/combineIntoHTML';
 import { convertXLSXToHTML } from './convertXLSXToHTML';
 import { convertDocxToHTML } from './convertDocxToHTML';
 import { pairWordQuestionParagraphs } from './pairWordQuestionParagraphs';
+import {
+  fillsTheBacks,
+  forcedWordHtml,
+  wordLayoutDryRun,
+} from './resolveWordLayout';
+import {
+  WordLayoutChoiceError,
+  type AppliedWordLayout,
+} from '../../../lib/upload/wordLayoutChoice';
+import type { WordLayoutRule } from '../../../types/RescueCandidate';
 import { refuseWordDocumentTooLong } from './wordDocumentTooLong';
 import {
   aiFileFailedWarning,
@@ -219,6 +229,7 @@ interface PrepareDeckResult {
   pdfFallbackMode?: 'pairs' | 'single';
   emptyReason?: EmptyDeckReason;
   rescueCandidates?: RescueCandidate[];
+  wordLayout?: AppliedWordLayout;
 }
 
 function pdfFallbackModeOf(
@@ -363,6 +374,7 @@ async function convertFile(
       name: `${file.name}.html`,
       contents: Buffer.from(html),
       parserContents: pairedHtml === html ? undefined : Buffer.from(pairedHtml),
+      wordHtml: overlappingClozeOff ? html : undefined,
       extraFiles: writtenImages.length > 0 ? writtenImages : undefined,
     };
     console.log('[PrepareDeck] convertFile docx', {
@@ -540,6 +552,7 @@ interface ConvertedFile {
   name: string;
   contents: Buffer | string;
   parserContents?: Buffer;
+  wordHtml?: string;
   size?: number;
   imageFallback?: boolean;
   droppedImageCount?: number;
@@ -1022,17 +1035,17 @@ async function buildParserResult(
   convertedFiles: ConvertedFile[],
   aiWarning: string | undefined
 ): Promise<PrepareDeckResult> {
-  const parser = newDeckParser(
+  const autoParser = newDeckParser(
     input,
     withParserContents(allFiles, convertedFiles)
   );
   const coloredTextPageCount = sumColoredTextPages(convertedFiles);
 
-  if (parser.totalCardCount() === 0) {
+  if (autoParser.totalCardCount() === 0) {
     if (convertedFiles.length > 0) {
-      const htmlFile = convertedFiles.find((file) => isHTMLFile(file.name));
-      parser.processFirstFile(htmlFile?.name ?? input.name);
+      parseConvertedHtml(autoParser, input, convertedFiles);
     } else {
+      const parser = autoParser;
       const apkg = await parser.tryExperimental();
       return {
         name: getDeckFilename(parser.name ?? input.name),
@@ -1076,20 +1089,26 @@ async function buildParserResult(
     }
   }
 
-  const mcqCount = parser.payload.reduce((sum, d) => sum + d.mcqCount, 0);
-  const mcqSkippedCount = parser.payload.reduce(
-    (sum, d) => sum + d.mcqSkippedCount,
-    0
-  );
-  const cherrySkippedCount = parser.payload.reduce(
-    (sum, d) => sum + d.cherrySkippedCount,
-    0
-  );
-  const foldedToggleCount = parser.payload.reduce(
-    (sum, d) => sum + d.foldedToggleCount,
-    0
-  );
-  const apkg = await parser.build(input.workspace);
+  const word = wordLayoutContext(input, allFiles, convertedFiles);
+  let parser =
+    word?.pickedHtml == null
+      ? autoParser
+      : word.parse(word.pickedHtml, input.workspace);
+  let wordLayout = word?.applied;
+  let built = await buildCounted(parser, input.workspace);
+  if (word?.asks === true && parser.blankBackCount > 0) {
+    const answered = await answerWordLayout(word, parser, input.workspace);
+    parser = answered.parser;
+    built = answered.built;
+    wordLayout = answered.applied;
+  }
+  const {
+    apkg,
+    mcqCount,
+    mcqSkippedCount,
+    cherrySkippedCount,
+    foldedToggleCount,
+  } = built;
   return {
     name: getDeckFilename(parser.name),
     apkg,
@@ -1129,7 +1148,138 @@ async function buildParserResult(
       parser.totalCardCount() === 0 ? parser.emptyDeckReason() : undefined,
     rescueCandidates:
       parser.totalCardCount() === 0 ? parser.rescueCandidates : undefined,
+    ...(wordLayout == null ? {} : { wordLayout }),
   };
+}
+
+interface CountedBuild {
+  apkg: Buffer;
+  mcqCount: number;
+  mcqSkippedCount: number;
+  cherrySkippedCount: number;
+  foldedToggleCount: number;
+}
+
+async function buildCounted(
+  parser: DeckParser,
+  workspace: Workspace
+): Promise<CountedBuild> {
+  const sum = (count: (deck: Deck) => number) =>
+    parser.payload.reduce((total, deck) => total + count(deck), 0);
+  const mcqCount = sum((deck) => deck.mcqCount);
+  const mcqSkippedCount = sum((deck) => deck.mcqSkippedCount);
+  const cherrySkippedCount = sum((deck) => deck.cherrySkippedCount);
+  const foldedToggleCount = sum((deck) => deck.foldedToggleCount);
+  const apkg = await parser.build(workspace);
+  return {
+    apkg,
+    mcqCount,
+    mcqSkippedCount,
+    cherrySkippedCount,
+    foldedToggleCount,
+  };
+}
+
+interface WordLayoutContext {
+  wordHtml: string;
+  pickedHtml: string | null;
+  applied?: AppliedWordLayout;
+  asks: boolean;
+  savedLayout: WordLayoutRule | null;
+  parse: (html: string, workspace: Workspace) => DeckParser;
+}
+
+function wordLayoutContext(
+  input: DeckParserInput,
+  allFiles: DeckParserInput['files'],
+  convertedFiles: ConvertedFile[]
+): WordLayoutContext | null {
+  const wordFile = convertedFiles.find((file) => file.wordHtml != null);
+  const wordHtml = wordFile?.wordHtml;
+  if (wordFile == null || wordHtml == null) return null;
+  const { settings } = input;
+  const picked = settings.pickedWordLayout;
+  const parse = (html: string, workspace: Workspace): DeckParser => {
+    const forced = newDeckParser(
+      { ...input, workspace },
+      allFiles.map((file) =>
+        file === wordFile ? { ...file, contents: Buffer.from(html) } : file
+      )
+    );
+    if (forced.totalCardCount() === 0) {
+      parseConvertedHtml(forced, input, convertedFiles);
+    }
+    return forced;
+  };
+  let applied: AppliedWordLayout | undefined;
+  if (picked != null) {
+    applied = { layout: picked, source: 'picked' };
+  } else if (settings.keptWordLayoutAsIs) {
+    applied = { layout: 'as-is', source: 'picked' };
+  }
+  return {
+    wordHtml,
+    pickedHtml: picked == null ? null : forcedWordHtml(wordHtml, picked),
+    applied,
+    asks: applied == null && settings.askWordLayout,
+    savedLayout: settings.savedWordLayout ?? null,
+    parse,
+  };
+}
+
+async function measureWordLayout(
+  word: WordLayoutContext,
+  html: string,
+  workspace: Workspace
+): Promise<DeckParser | null> {
+  const scratch = new Workspace(true, 'fs');
+  try {
+    const parser = word.parse(html, scratch);
+    if (parser.totalCardCount() === 0) return null;
+    await parser.processCardsWithoutPackaging(workspace);
+    return parser;
+  } finally {
+    await fs.promises.rm(scratch.location, { recursive: true, force: true });
+  }
+}
+
+async function answerWordLayout(
+  word: WordLayoutContext,
+  delivered: DeckParser,
+  workspace: Workspace
+): Promise<{
+  parser: DeckParser;
+  built: CountedBuild;
+  applied: AppliedWordLayout;
+}> {
+  const saved = word.savedLayout;
+  const savedHtml = saved == null ? null : forcedWordHtml(word.wordHtml, saved);
+  if (saved != null && savedHtml != null) {
+    const builtPath = delivered.customExporter.savedApkgPath;
+    if (builtPath != null) await fs.promises.rm(builtPath, { force: true });
+    const parser = word.parse(savedHtml, workspace);
+    const built = await buildCounted(parser, workspace);
+    if (fillsTheBacks(parser)) {
+      return { parser, built, applied: { layout: saved, source: 'saved' } };
+    }
+  }
+  throw new WordLayoutChoiceError(
+    await wordLayoutDryRun({
+      wordHtml: word.wordHtml,
+      delivered,
+      savedLayout: saved,
+      measure: (html) => measureWordLayout(word, html, workspace),
+    })
+  );
+}
+
+function parseConvertedHtml(
+  parser: DeckParser,
+  input: DeckParserInput,
+  convertedFiles: ConvertedFile[]
+): void {
+  const htmlFile = convertedFiles.find((file) => isHTMLFile(file.name));
+  parser.processFirstFile(htmlFile?.name ?? input.name);
 }
 
 function isClaudeTextInput(name: string): boolean {

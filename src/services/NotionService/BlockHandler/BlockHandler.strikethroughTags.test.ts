@@ -6,7 +6,7 @@ import ParserRules from '../../../lib/parser/ParserRules';
 import Workspace from '../../../lib/parser/WorkSpace';
 import NotionAPIWrapper from '../NotionAPIWrapper';
 import { setupTests } from '../../../test/configure-jest';
-import type { RescueRule } from '../../../types/RescueCandidate';
+import type { StructureRescueRule } from '../../../types/RescueCandidate';
 import { BlockObjectResponse } from '@notionhq/client/build/src/api-endpoints';
 import { blockToStaticMarkup } from '../helpers/blockToStaticMarkup';
 
@@ -96,7 +96,7 @@ async function convert(
   childrenById: Record<string, unknown[]> = page,
   options: {
     rules?: ParserRules;
-    rescueRule?: RescueRule;
+    rescueRule?: StructureRescueRule;
     topLevelTags?: string[];
   } = {}
 ) {

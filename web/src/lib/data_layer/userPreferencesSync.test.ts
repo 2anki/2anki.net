@@ -275,4 +275,22 @@ describe('userPreferencesSync — hydrate (authenticated)', () => {
 
     await vi.waitFor(() => expect(document.documentElement.lang).toBe('ru'));
   });
+  it('keeps the Word layout choice on the account, out of this browser', async () => {
+    fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          cardOptions: { 'word-layout': 'labels', cloze: 'false' },
+          theme: null,
+          language: null,
+          ankiWebAcknowledgedAt: null,
+        }),
+        { status: 200 }
+      )
+    );
+
+    await hydrateFromServer();
+
+    expect(localStorage.getItem('cloze')).toBe('false');
+    expect(localStorage.getItem('word-layout')).toBeNull();
+  });
 });
