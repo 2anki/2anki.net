@@ -9,7 +9,7 @@ import {
   sliceElementHtml,
 } from '../../../lib/parser/induction/induceCardsFromDom';
 import {
-  answerMarkerLength,
+  answerWholeWordMarkerLength,
   answerWordMarkerLength,
   findInlineAnswerWordMarker,
   questionWordMarkerLength,
@@ -20,14 +20,15 @@ export const MIN_QUESTION_SHARE = 0.25;
 export const MIN_PAIRED_SHARE = 0.75;
 
 const RECOGNISED_STRUCTURE =
-  'details,summary,h1,h2,h3,h4,h5,h6,table,blockquote';
+  'details,summary,h1,h2,h3,h4,h5,h6,table,blockquote,code';
+const CLOZE_DELETION = /\{\{c\d+::/;
 const STRUCTURE_RULES: readonly InducedRule[] = [
   'bullets',
   'numbered',
   'guess',
 ];
-const QUESTION_END = /[?？]$/;
-const ANSWER_OPTION = /^\*?[A-Za-z][.)]\s/;
+const QUESTION_END = /[?？\u037e\u061f]$/;
+const LETTER_LABEL = /^\*?\p{L}\s*(?:[:：]|[.)]\s)/u;
 const BLANK_ANSWER_LINE = /^[\s_.…]+$/;
 const MEDIA = 'img,svg,video,audio,object,embed,iframe';
 const NOTE_ITEM_ID = /^(?:footnote|endnote)-/;
@@ -55,7 +56,7 @@ interface Rendered {
 
 type Segment =
   | { kind: 'pair'; front: string; back: Rendered[] }
-  | { kind: 'leftover'; part: Rendered };
+  | { kind: 'leftover'; unit: Unit };
 
 function tagOf(node: AnyNode): string {
   return node.type === 'tag' ? (node as Element).name.toLowerCase() : '';
@@ -99,6 +100,7 @@ function readUnits(dom: CheerioAPI): Unit[] | null {
 
 function hasRecognisedStructure(dom: CheerioAPI, units: Unit[]): boolean {
   if (dom(RECOGNISED_STRUCTURE).length > 0) return true;
+  if (CLOZE_DELETION.test(dom('body').text())) return true;
   if (STRUCTURE_RULES.some((rule) => induceCardsFromDom(dom, rule).length > 0))
     return true;
   const firstWithContent = units.findIndex((unit) => unit.hasContent);
@@ -176,6 +178,7 @@ function classifyLineBreak(
   );
   if (answerLines.length === 0 && !hasMedia) return null;
   if (answerLines.some(isOptionOrBlankLine)) return null;
+  const answerMarker = answerMarkerFor(markerLength > 0);
   const front = sliceElementHtml(
     dom,
     fragmentElement(dom, questionNodes),
@@ -189,12 +192,7 @@ function classifyLineBreak(
     kind: 'inline',
     front,
     back: trimBreaks(
-      sliceElementHtml(
-        dom,
-        answer,
-        leadingAnswerMarkerLength(answerText),
-        answerText.length
-      )
+      sliceElementHtml(dom, answer, answerMarker(answerText), answerText.length)
     ),
   };
 }
@@ -202,6 +200,9 @@ function classifyLineBreak(
 function classify(dom: CheerioAPI, unit: Unit): Classified {
   if (!unit.hasContent || unit.isNote) return { kind: 'other' };
   const markerLength = questionWordMarkerLength(unit.text);
+  if (markerLength === 0 && LETTER_LABEL.test(unit.text.trim())) {
+    return { kind: 'other' };
+  }
   if (markerLength > 0) {
     const inline = classifyInlineMarkers(dom, unit, markerLength);
     if (inline != null) return inline;
@@ -230,8 +231,10 @@ function classify(dom: CheerioAPI, unit: Unit): Classified {
   return { kind: 'other' };
 }
 
-function leadingAnswerMarkerLength(text: string): number {
-  return answerWordMarkerLength(text) || answerMarkerLength(text);
+function answerMarkerFor(questionHasMarker: boolean): (text: string) => number {
+  return questionHasMarker
+    ? answerWordMarkerLength
+    : answerWholeWordMarkerLength;
 }
 
 function renderUnit(dom: CheerioAPI, unit: Unit): Rendered {
@@ -241,8 +244,8 @@ function renderUnit(dom: CheerioAPI, unit: Unit): Rendered {
 function isOptionOrBlankLine(line: string): boolean {
   const text = line.trim();
   return (
-    ANSWER_OPTION.test(text) ||
-    BLANK_ANSWER_LINE.test(text.slice(leadingAnswerMarkerLength(text)))
+    LETTER_LABEL.test(text) ||
+    BLANK_ANSWER_LINE.test(text.slice(answerWordMarkerLength(text)))
   );
 }
 
@@ -253,7 +256,7 @@ function renderAnswer(
 ): Rendered[] | null {
   if (answers.some((unit) => isOptionOrBlankLine(unit.text))) return null;
   const [first, ...rest] = answers;
-  const markerLength = leadingAnswerMarkerLength(first.text);
+  const markerLength = answerMarkerFor(needsAnswerMarker)(first.text);
   if (needsAnswerMarker && markerLength === 0) return null;
   if (markerLength === 0) {
     return answers.map((unit) => renderUnit(dom, unit));
@@ -341,10 +344,7 @@ function pairUnits(dom: CheerioAPI, units: Unit[]): Pairing {
         continue;
       }
     }
-    pairing.segments.push({
-      kind: 'leftover',
-      part: renderUnit(dom, units[index]),
-    });
+    pairing.segments.push({ kind: 'leftover', unit: units[index] });
     index += 1;
   }
   return pairing;
@@ -358,19 +358,15 @@ function clearsThreshold(pairing: Pairing, unitsWithContent: number): boolean {
   );
 }
 
-function renderSegments(segments: Segment[]): string {
-  let html = '';
-  let leftovers: Rendered[] = [];
-  for (const segment of segments) {
-    if (segment.kind === 'leftover') {
-      leftovers.push(segment.part);
-      continue;
-    }
-    html += joinRendered(leftovers);
-    leftovers = [];
-    html += `<details><summary>${segment.front}</summary>${joinRendered(segment.back)}</details>`;
+function renderSegment(dom: CheerioAPI, segment: Segment): string {
+  if (segment.kind === 'pair') {
+    return `<details><summary>${segment.front}</summary>${joinRendered(segment.back)}</details>`;
   }
-  return html + joinRendered(leftovers);
+  if (!segment.unit.hasContent) {
+    return '';
+  }
+  const front = (dom(segment.unit.element).html() ?? '').trim();
+  return `<details><summary>${front}</summary></details>`;
 }
 
 export function pairWordQuestionParagraphs(html: string): string {
@@ -389,5 +385,7 @@ export function pairWordQuestionParagraphs(html: string): string {
   if (!clearsThreshold(pairing, unitsWithContent)) {
     return html;
   }
-  return renderSegments(pairing.segments);
+  return pairing.segments
+    .map((segment) => renderSegment(dom, segment))
+    .join('');
 }

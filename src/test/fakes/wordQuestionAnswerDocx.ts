@@ -59,9 +59,78 @@ function withImages(body: string): Buffer {
   });
 }
 
+export const LABELLED_ANSWER_PAIRS: readonly (readonly [string, string])[] = [
+  ['What size is a sheet of paper in the A series?', 'A4: 210 by 297 mm'],
+  [
+    'Where does the oxygen in photosynthesis come from?',
+    'O2: made in the light reactions',
+  ],
+  ['What carries a reflex?', 'R1: the reflex arc'],
+];
+
+export const INTRO_PARAGRAPH = 'These are my anatomy notes for the first term.';
+export const TRAILING_QUESTION = 'Which bone is the kneecap?';
+export const STRAY_PARAGRAPH = 'See the atlas for a drawing.';
+
 export const wordLayouts = {
   questionThenAnswerParagraphs: () =>
     buildDocx({ body: pairs((q, a) => plain(q) + plain(a)) }),
+  introAndTrailingUnpairedQuestion: () =>
+    buildDocx({
+      body:
+        plain(INTRO_PARAGRAPH) +
+        pairs((q, a) => plain(q) + plain(a)) +
+        plain(TRAILING_QUESTION),
+    }),
+  strayParagraphBetweenPairs: () =>
+    buildDocx({
+      body: pairs(
+        (q, a, i) =>
+          plain(q) + plain(a) + (i === 1 ? plain(STRAY_PARAGRAPH) : '')
+      ),
+    }),
+  clozeAnswers: () =>
+    buildDocx({
+      body: pairs((q, a) => plain(q) + plain(`{{c1::${a}}} is right`)),
+    }),
+  letteredOptions: () =>
+    buildDocx({
+      body: pairs(
+        (q) =>
+          plain(q) +
+          plain('A: Occipital') +
+          plain('B: Frontal') +
+          plain('C: Parietal')
+      ),
+    }),
+  letteredOptionsWithAnswerLine: () =>
+    buildDocx({
+      body: pairs(
+        (q) =>
+          plain(q) +
+          plain('A: Occipital') +
+          plain('B: Frontal') +
+          plain('C: Parietal') +
+          plain('Answer: B')
+      ),
+    }),
+  letterAndDigitAnswers: () =>
+    buildDocx({
+      body: LABELLED_ANSWER_PAIRS.map(([q, a]) => plain(q) + plain(a)).join(''),
+    }),
+  speakerDialogue: () =>
+    buildDocx({
+      body: [
+        'A: How was the anatomy exam?',
+        'B: Hard, the skull questions were long.',
+        'A: Did you study the frontal bone?',
+        'B: Only the night before.',
+        'A: Will you retake it?',
+        'B: In the spring.',
+      ]
+        .map(plain)
+        .join(''),
+    }),
   titleThenQuestionAnswerParagraphs: () =>
     buildDocx({
       body: bold('Anatomy review') + pairs((q, a) => plain(q) + plain(a)),

@@ -10,7 +10,11 @@ import CardOption from '../../../lib/parser/Settings/CardOption';
 import Workspace from '../../../lib/parser/WorkSpace';
 import { setupTests } from '../../../test/configure-jest';
 import {
+  INTRO_PARAGRAPH,
+  LABELLED_ANSWER_PAIRS,
   QUESTION_ANSWER_PAIRS,
+  STRAY_PARAGRAPH,
+  TRAILING_QUESTION,
   wordLayouts,
   type WordLayout,
 } from '../../../test/fakes/wordQuestionAnswerDocx';
@@ -60,7 +64,8 @@ describe('PrepareDeck: Word question and answer paragraphs', () => {
 
   async function convert(
     layout: WordLayout,
-    options: Record<string, string> = {}
+    options: Record<string, string> = {},
+    cardLimit?: number
   ) {
     const workspace = new Workspace(true, 'fs');
     workspaces.push(workspace);
@@ -71,7 +76,8 @@ describe('PrepareDeck: Word question and answer paragraphs', () => {
         ...CardOption.LoadDefaultOptions(),
         ...options,
       }),
-      noLimits: true,
+      noLimits: cardLimit == null,
+      cardLimit,
       workspace,
     });
     const cards = result?.deck.flatMap((deck) => deck.cards) ?? [];
@@ -79,7 +85,13 @@ describe('PrepareDeck: Word question and answer paragraphs', () => {
       faces: cards.map((card) => [card.name, card.back]),
       cards,
       blankBackCount: result?.blankBackCount ?? 0,
+      cardCount: result?.cardCount ?? 0,
+      cardsHeldBack: result?.cardsHeldBack ?? 0,
     };
+  }
+
+  function frontOnly(lines: readonly string[]): string[][] {
+    return lines.map((line) => [line, '']);
   }
 
   describe('layouts that used to give every card an empty back', () => {
@@ -133,9 +145,35 @@ describe('PrepareDeck: Word question and answer paragraphs', () => {
       expect(faces).toEqual(expectedToggleCards());
     });
 
-    it('keeps a title paragraph off the cards', async () => {
+    it('keeps a title paragraph as its own card', async () => {
       const { faces } = await convert('titleThenQuestionAnswerParagraphs');
-      expect(faces).toEqual(expectedToggleCards());
+      expect(faces).toEqual([
+        [toggle('<strong>Anatomy review</strong>'), ''],
+        ...expectedToggleCards(),
+      ]);
+    });
+
+    it('keeps the backs of answers labelled with a letter and a digit as written', async () => {
+      const { faces } = await convert('letterAndDigitAnswers');
+      expect(faces).toEqual(
+        LABELLED_ANSWER_PAIRS.map(([question, answer]) => [
+          toggle(question),
+          `<p>${answer}</p>`,
+        ])
+      );
+    });
+
+    it('counts the paired cards against a free card limit', async () => {
+      const { faces, cardCount, cardsHeldBack } = await convert(
+        'questionThenAnswerParagraphs',
+        {},
+        2
+      );
+      expect({ faces, cardCount, cardsHeldBack }).toEqual({
+        faces: expectedToggleCards().slice(0, 2),
+        cardCount: 2,
+        cardsHeldBack: 1,
+      });
     });
 
     it('never turns an answer into a cloze deletion', async () => {
@@ -168,7 +206,90 @@ describe('PrepareDeck: Word question and answer paragraphs', () => {
     });
   });
 
+  describe('paragraphs the pairing leaves unpaired', () => {
+    it('keeps an introduction and a trailing question as their own cards, in order', async () => {
+      const { faces } = await convert('introAndTrailingUnpairedQuestion');
+      expect(faces).toEqual([
+        [toggle(INTRO_PARAGRAPH), ''],
+        ...expectedToggleCards(),
+        [toggle(TRAILING_QUESTION), ''],
+      ]);
+    });
+
+    it('gives the unpaired paragraphs the faces main gave them, in the toggle wrapper', async () => {
+      const mainFaces = frontOnly([
+        INTRO_PARAGRAPH,
+        ...QUESTION_ANSWER_PAIRS.flat(),
+        TRAILING_QUESTION,
+      ]);
+      const { faces } = await convert('introAndTrailingUnpairedQuestion');
+      const unpaired = faces.filter(([, back]) => back === '');
+      expect(unpaired).toEqual(
+        [mainFaces[0], mainFaces[mainFaces.length - 1]].map(([front, back]) => [
+          toggle(front),
+          back,
+        ])
+      );
+    });
+
+    it('keeps a paragraph between pairs on the back of the answer above it', async () => {
+      const { faces } = await convert('strayParagraphBetweenPairs');
+      const [first, ...rest] = expectedToggleCards();
+      expect(faces).toEqual([
+        [first[0], `${first[1]}<p>${STRAY_PARAGRAPH}</p>`],
+        ...rest,
+      ]);
+    });
+  });
+
   describe('documents the pairing leaves as they were', () => {
+    it('leaves cloze answers to the cloze cards main makes', async () => {
+      const { faces, blankBackCount } = await convert('clozeAnswers');
+      expect({ faces, blankBackCount }).toEqual({
+        faces: frontOnly(
+          QUESTION_ANSWER_PAIRS.flatMap(([question, answer]) => [
+            question,
+            `{{c1::${answer}}} is right`,
+          ])
+        ),
+        blankBackCount: 3,
+      });
+    });
+
+    it.each<WordLayout>(['letteredOptions', 'letteredOptionsWithAnswerLine'])(
+      'leaves %s as one card per line',
+      async (layout) => {
+        const answerLine =
+          layout === 'letteredOptionsWithAnswerLine' ? ['Answer: B'] : [];
+        const { faces } = await convert(layout);
+        expect(faces).toEqual(
+          frontOnly(
+            QUESTION_ANSWER_PAIRS.flatMap(([question]) => [
+              question,
+              'A: Occipital',
+              'B: Frontal',
+              'C: Parietal',
+              ...answerLine,
+            ])
+          )
+        );
+      }
+    );
+
+    it('leaves a dialogue with speaker labels as one card per line', async () => {
+      const { faces } = await convert('speakerDialogue');
+      expect(faces).toEqual(
+        frontOnly([
+          'A: How was the anatomy exam?',
+          'B: Hard, the skull questions were long.',
+          'A: Did you study the frontal bone?',
+          'B: Only the night before.',
+          'A: Will you retake it?',
+          'B: In the spring.',
+        ])
+      );
+    });
+
     it('leaves a document with a heading section to the heading rule', async () => {
       const { faces } = await convert(
         'questionAnswerParagraphsThenHeadingSection'

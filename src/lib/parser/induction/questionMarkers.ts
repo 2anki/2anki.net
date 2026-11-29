@@ -121,6 +121,10 @@ const ANSWER_WORD_MARKER_PATTERN = new RegExp(
   `^\\s*${ANSWER_WORD_MARKER}`,
   'iu'
 );
+const ANSWER_WHOLE_WORD_MARKER_PATTERN = new RegExp(
+  `^\\s*(?:${ANSWER_WORD_MARKERS.join('|')})\\s*(?:${MARKER_NUMBER}\\s*)?${MARKER_SEPARATOR}\\s*`,
+  'iu'
+);
 const INLINE_ANSWER_WORD_MARKER_PATTERN = new RegExp(
   `(?<![\\p{L}\\p{N}])${ANSWER_WORD_MARKER}`,
   'iu'
@@ -132,6 +136,10 @@ export function questionWordMarkerLength(text: string): number {
 
 export function answerWordMarkerLength(text: string): number {
   return ANSWER_WORD_MARKER_PATTERN.exec(text)?.[0].length ?? 0;
+}
+
+export function answerWholeWordMarkerLength(text: string): number {
+  return ANSWER_WHOLE_WORD_MARKER_PATTERN.exec(text)?.[0].length ?? 0;
 }
 
 export interface MarkerSpan {

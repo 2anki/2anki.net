@@ -2,5 +2,5 @@
   "id": "2026-11-29-word-question-answer-paragraphs",
   "date": "2026-11-29",
   "type": "fix",
-  "title": "Word files with questions and answers in plain paragraphs or Question: and Answer: lines convert into answered cards"
+  "title": "Word questions and answers in plain paragraphs become answered cards; cards from an earlier import stay in Anki beside them"
 }

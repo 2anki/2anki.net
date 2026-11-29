@@ -1,5 +1,6 @@
 import {
   answerMarkerLength,
+  answerWholeWordMarkerLength,
   answerWordMarkerLength,
   findInlineAnswerWordMarker,
   findTermDefinitionSeparator,
@@ -152,5 +153,17 @@ describe('whole-word and numbered question/answer markers', () => {
     expect(
       findInlineAnswerWordMarker('Question: vitamin A: no', 10)
     ).toBeNull();
+  });
+
+  it.each([
+    ['Answer: Water.', 8],
+    ['Answer 2: Water.', 10],
+    ['Antwort: Wasser.', 9],
+    ['A1: Water.', 0],
+    ['A4: 210 by 297 mm', 0],
+    ['O2: made in the light reactions', 0],
+    ['A: Occipital', 0],
+  ])('reads %j as a whole-word answer marker of length %i', (text, length) => {
+    expect(answerWholeWordMarkerLength(text)).toBe(length);
   });
 });

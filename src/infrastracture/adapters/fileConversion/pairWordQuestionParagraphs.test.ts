@@ -15,6 +15,10 @@ function paragraphs(lines: string[]): string {
   return lines.map((line) => `<p>${line}</p>`).join('');
 }
 
+function unpaired(front: string): string {
+  return `<details><summary>${front}</summary></details>`;
+}
+
 function toggles(pairs: [string, string][] = PAIRS): string {
   return pairs
     .map(
@@ -78,19 +82,70 @@ describe('pairWordQuestionParagraphs', () => {
     );
   });
 
-  it('leaves a title before the first question where it was', () => {
+  it('keeps a title before the first question as its own toggle', () => {
     expect(
       pairWordQuestionParagraphs(
         '<p><strong>Anatomy review</strong></p>' + QUESTION_THEN_ANSWER
       )
-    ).toBe('<p><strong>Anatomy review</strong></p>' + toggles());
+    ).toBe(unpaired('<strong>Anatomy review</strong>') + toggles());
   });
 
-  it('leaves the footnotes out of the last answer', () => {
-    const notes =
+  it('keeps an intro, an unanswered question and the footnotes as their own toggles, in order', () => {
+    const html =
+      '<p>Intro to the notes.</p>' +
+      QUESTION_THEN_ANSWER +
+      '<p>Which bone is the kneecap?</p>' +
       '<ol><li id="footnote-1"><p>Mostly <a href="#footnote-ref-1">↑</a></p></li></ol>';
-    expect(pairWordQuestionParagraphs(QUESTION_THEN_ANSWER + notes)).toBe(
-      toggles() + notes
+    expect(pairWordQuestionParagraphs(html)).toBe(
+      unpaired('Intro to the notes.') +
+        toggles() +
+        unpaired('Which bone is the kneecap?') +
+        unpaired('<p>Mostly <a href="#footnote-ref-1">↑</a></p>')
+    );
+  });
+
+  it('drops only paragraphs with nothing in them', () => {
+    const html = '<p></p>' + QUESTION_THEN_ANSWER + '<p> </p>';
+    expect(pairWordQuestionParagraphs(html)).toBe(toggles());
+  });
+
+  it.each([
+    ['the Greek question mark', '\u037e'],
+    ['the Arabic question mark', '\u061f'],
+    ['the full-width question mark', '？'],
+  ])('reads %s as the end of a question', (_label, mark) => {
+    const pairs: [string, string][] = PAIRS.map(([q, a]) => [
+      q.replace('?', mark),
+      a,
+    ]);
+    expect(pairWordQuestionParagraphs(paragraphs(pairs.flat()))).toBe(
+      toggles(pairs)
+    );
+  });
+
+  it('keeps answers that start with a letter and a digit as written', () => {
+    const pairs: [string, string][] = [
+      ['What size is a sheet in the A series?', 'A4: 210 by 297 mm'],
+      ['Where does the oxygen come from?', 'O2: made in the light reactions'],
+      ['What carries a reflex?', 'R1: the reflex arc'],
+    ];
+    expect(pairWordQuestionParagraphs(paragraphs(pairs.flat()))).toBe(
+      toggles(pairs)
+    );
+  });
+
+  it.each(['Answer 1: ', 'Antwort: ', 'Ответ 2: ', '解答：'])(
+    'strips the whole-word marker %j after a question without one',
+    (marker) => {
+      const html = paragraphs(PAIRS.flatMap(([q, a]) => [q, `${marker}${a}`]));
+      expect(pairWordQuestionParagraphs(html)).toBe(toggles());
+    }
+  );
+
+  it('keeps a letter and digit after a question without a marker, even A1', () => {
+    const pairs: [string, string][] = PAIRS.map(([q, a]) => [q, `A1: ${a}`]);
+    expect(pairWordQuestionParagraphs(paragraphs(pairs.flat()))).toBe(
+      toggles(pairs)
     );
   });
 
@@ -192,6 +247,39 @@ describe('pairWordQuestionParagraphs', () => {
     expect(pairWordQuestionParagraphs(html)).not.toMatch(/[‐-―−-]/);
   });
 
+  it('pairs six paragraphs of prose with three rhetorical questions, a known limit', () => {
+    const prose: [string, string][] = [
+      ['Why do we sleep?', 'Nobody fully knows.'],
+      ['Why do we dream?', 'That is debated too.'],
+      ['Why does it matter?', 'Sleep shapes memory.'],
+    ];
+    expect(pairWordQuestionParagraphs(paragraphs(prose.flat()))).toBe(
+      toggles(prose)
+    );
+  });
+
+  describe('at the thresholds', () => {
+    it('pairs when questions are exactly a quarter of the paragraphs', () => {
+      const html = paragraphs(
+        PAIRS.flatMap(([q, a]) => [q, a, 'More detail.', 'Even more.'])
+      );
+      expect(pairWordQuestionParagraphs(html)).toBe(
+        PAIRS.map(
+          ([q, a]) =>
+            `<details><summary>${q}</summary><p>${a}</p><p>More detail.</p><p>Even more.</p></details>`
+        ).join('')
+      );
+    });
+
+    it('pairs when the pairs cover exactly three quarters of the paragraphs', () => {
+      const html =
+        paragraphs(['Intro one.', 'Intro two.']) + QUESTION_THEN_ANSWER;
+      expect(pairWordQuestionParagraphs(html)).toBe(
+        unpaired('Intro one.') + unpaired('Intro two.') + toggles()
+      );
+    });
+  });
+
   describe('returns the document unchanged', () => {
     it.each([
       [
@@ -284,35 +372,80 @@ describe('pairWordQuestionParagraphs', () => {
           )
         ),
       ],
+      [
+        'cloze deletions in the answers',
+        paragraphs(PAIRS.flatMap(([q, a]) => [q, `{{c1::${a}}} is right`])),
+      ],
+      [
+        'inline code, which cloze mode reads as a deletion',
+        paragraphs(PAIRS.flatMap(([q, a]) => [q, `<code>${a}</code>`])),
+      ],
+      [
+        'lettered options with a colon',
+        paragraphs(
+          PAIRS.flatMap(([q]) => [
+            q,
+            'A: Occipital',
+            'B: Frontal',
+            'C: Parietal',
+          ])
+        ),
+      ],
+      [
+        'lettered options and an Answer line',
+        paragraphs(
+          PAIRS.flatMap(([q]) => [
+            q,
+            'A: Occipital',
+            'B: Frontal',
+            'C: Parietal',
+            'Answer: B',
+          ])
+        ),
+      ],
+      [
+        'a single-letter answer label after a question without a marker',
+        paragraphs(PAIRS.flatMap(([q, a]) => [q, `A: ${a}`])),
+      ],
+      [
+        'a dialogue with speaker labels',
+        paragraphs([
+          'A: How was the exam?',
+          'B: Hard, the skull questions were long.',
+          'A: Did you study the frontal bone?',
+          'B: Only the night before.',
+          'A: Will you retake it?',
+          'B: In the spring.',
+        ]),
+      ],
+      [
+        'lettered options after a line break',
+        paragraphs(
+          PAIRS.map(([q]) => `${q}<br />A: Occipital<br />B: Frontal`)
+        ),
+      ],
       ['loose text at the top level', `Loose text${QUESTION_THEN_ANSWER}`],
     ])('with %s', (_label, html) => {
       expect(pairWordQuestionParagraphs(html)).toBe(html);
     });
 
-    it('when questions are under a quarter of the paragraphs', () => {
+    it('when questions are just under a quarter of the paragraphs', () => {
       const html = paragraphs(
-        PAIRS.flatMap(([q, a]) => [
+        PAIRS.flatMap(([q, a], index) => [
           q,
           a,
           'More detail.',
           'Even more.',
-          'Last of all.',
+          ...(index === 0 ? ['One more.'] : []),
         ])
       );
       expect(pairWordQuestionParagraphs(html)).toBe(html);
     });
 
-    it('when the pairs cover under three quarters of the paragraphs', () => {
+    it('when the pairs cover just under three quarters of the paragraphs', () => {
       const html =
-        paragraphs([
-          'Intro one.',
-          'Intro two.',
-          'Intro three.',
-          'Intro four.',
-          'Intro five.',
-          'Intro six.',
-          'Intro seven.',
-        ]) + QUESTION_THEN_ANSWER;
+        paragraphs(['Intro one.', 'Intro two.', 'Intro three.']) +
+        QUESTION_THEN_ANSWER;
       expect(pairWordQuestionParagraphs(html)).toBe(html);
     });
   });
