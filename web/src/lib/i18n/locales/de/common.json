@@ -165,6 +165,7 @@
       "or": "oder",
       "chooseFiles": "Dateien auswählen",
       "formats": "Notion-Export (.zip oder der entpackte Ordner), PDF, Word, PowerPoint, Excel, CSV, Markdown, HTML, EPUB, OPML oder eine Textdatei",
+      "formatsCloud": "Notion-Export (.zip), PDF, Word, PowerPoint, Excel, CSV, Markdown, HTML, EPUB, OPML oder eine Textdatei",
       "anonCapHint": "Ohne Anmeldung bekommst du bis zu {{cap}} Karten pro Konvertierung. Ein kostenloses Konto schaltet {{monthly}} Karten pro Monat frei."
     },
     "form": {

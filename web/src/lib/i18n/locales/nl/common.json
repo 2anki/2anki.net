@@ -165,6 +165,7 @@
       "or": "of",
       "chooseFiles": "Kies bestanden",
       "formats": "Notion-export (.zip of de uitgepakte map), PDF, Word, PowerPoint, Excel, CSV, Markdown, HTML, EPUB, OPML of een tekstbestand",
+      "formatsCloud": "Notion-export (.zip), PDF, Word, PowerPoint, Excel, CSV, Markdown, HTML, EPUB, OPML of een tekstbestand",
       "anonCapHint": "Zonder account krijg je tot {{cap}} kaarten per conversie. Een gratis account geeft je {{monthly}} kaarten per maand."
     },
     "form": {

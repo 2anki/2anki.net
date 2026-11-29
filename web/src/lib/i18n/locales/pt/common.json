@@ -165,6 +165,7 @@
       "or": "ou",
       "chooseFiles": "Escolher arquivos",
       "formats": "Exportação do Notion (.zip ou a pasta descompactada), PDF, Word, PowerPoint, Excel, CSV, Markdown, HTML, EPUB, OPML ou um arquivo de texto",
+      "formatsCloud": "Exportação do Notion (.zip), PDF, Word, PowerPoint, Excel, CSV, Markdown, HTML, EPUB, OPML ou um arquivo de texto",
       "anonCapHint": "Sem conta, você recebe até {{cap}} cartões por conversão. Uma conta gratuita libera {{monthly}} cartões por mês."
     },
     "form": {

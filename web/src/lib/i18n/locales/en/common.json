@@ -165,6 +165,7 @@
       "or": "or",
       "chooseFiles": "Choose files",
       "formats": "Notion export (.zip or the unzipped folder), PDF, Word, PowerPoint, Excel, CSV, Markdown, HTML, EPUB, OPML, or a text file",
+      "formatsCloud": "Notion export (.zip), PDF, Word, PowerPoint, Excel, CSV, Markdown, HTML, EPUB, OPML, or a text file",
       "anonCapHint": "Without an account, you get up to {{cap}} cards per conversion. A free account unlocks {{monthly}} cards a month."
     },
     "form": {

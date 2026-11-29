@@ -167,6 +167,7 @@
       "or": "или",
       "chooseFiles": "Выбрать файлы",
       "formats": "Экспорт из Notion (.zip или распакованная папка), PDF, Word, PowerPoint, Excel, CSV, Markdown, HTML, EPUB, OPML или текстовый файл",
+      "formatsCloud": "Экспорт из Notion (.zip), PDF, Word, PowerPoint, Excel, CSV, Markdown, HTML, EPUB, OPML или текстовый файл",
       "anonCapHint": "Без аккаунта ты получаешь до {{cap}} карточки за конвертацию. Бесплатный аккаунт даёт {{monthly}} карточек в месяц."
     },
     "form": {

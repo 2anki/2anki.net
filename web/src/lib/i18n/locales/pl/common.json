@@ -167,10 +167,11 @@
       "or": "lub",
       "chooseFiles": "Wybierz pliki",
       "formats": "Eksport z Notion (.zip lub rozpakowany folder), PDF, Word, PowerPoint, Excel, CSV, Markdown, HTML, EPUB, OPML lub plik tekstowy",
+      "formatsCloud": "Eksport z Notion (.zip), PDF, Word, PowerPoint, Excel, CSV, Markdown, HTML, EPUB, OPML lub plik tekstowy",
       "anonCapHint": "Bez konta otrzymujesz do {{cap}} fiszek na konwersję. Darmowe konto daje {{monthly}} fiszek miesięcznie."
     },
     "form": {
-      "makingDeck": "Tworzenie Twojej talii",
+      "makingDeck": "Tworzenie twojej talii",
       "pdfChoiceTitleLocked": "W tym pliku PDF nie ma tekstu, który możemy odczytać",
       "pdfChoiceTitleNoText": "W tym pliku PDF nie potrafimy odróżnić pytań od odpowiedzi",
       "pdfChoiceTitleOverSplit": "Z tego pliku PDF powstałoby za dużo drobnych fiszek",

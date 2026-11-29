@@ -5149,7 +5149,7 @@ function UploadForm({
                   : t('upload.form.chooseFromDropbox')}
               </button>
               <span className={formStyles.formatsLine}>
-                {t('upload.dropzone.formats')}
+                {t('upload.dropzone.formatsCloud')}
               </span>
             </div>
           </div>
@@ -5194,7 +5194,7 @@ function UploadForm({
                   : t('upload.form.chooseFromDrive')}
               </button>
               <span className={formStyles.formatsLine}>
-                {t('upload.dropzone.formats')}
+                {t('upload.dropzone.formatsCloud')}
               </span>
             </div>
           </div>

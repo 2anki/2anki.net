@@ -165,6 +165,7 @@
       "or": "ou",
       "chooseFiles": "Choisir des fichiers",
       "formats": "Export Notion (.zip ou le dossier décompressé), PDF, Word, PowerPoint, Excel, CSV, Markdown, HTML, EPUB, OPML ou un fichier texte",
+      "formatsCloud": "Export Notion (.zip), PDF, Word, PowerPoint, Excel, CSV, Markdown, HTML, EPUB, OPML ou un fichier texte",
       "anonCapHint": "Sans compte, tu obtiens jusqu'à {{cap}} cartes par conversion. Un compte gratuit débloque {{monthly}} cartes par mois."
     },
     "form": {

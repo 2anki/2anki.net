@@ -164,6 +164,7 @@
       "or": "または",
       "chooseFiles": "ファイルを選択",
       "formats": "Notion のエクスポート（.zip または解凍したフォルダ）、PDF、Word、PowerPoint、Excel、CSV、Markdown、HTML、EPUB、OPML、テキストファイル",
+      "formatsCloud": "Notion のエクスポート（.zip）、PDF、Word、PowerPoint、Excel、CSV、Markdown、HTML、EPUB、OPML、テキストファイル",
       "anonCapHint": "ログインなしでは1回の変換で最大{{cap}}枚のカードを作成できます。無料アカウントなら月に{{monthly}}枚まで作成できます。"
     },
     "form": {

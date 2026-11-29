@@ -38,6 +38,8 @@ vi.mock('../../../../lib/hooks/useCardUsage', () => ({
 
 const FORMATS =
   'Notion export (.zip or the unzipped folder), PDF, Word, PowerPoint, Excel, CSV, Markdown, HTML, EPUB, OPML, or a text file';
+const CLOUD_FORMATS =
+  'Notion export (.zip), PDF, Word, PowerPoint, Excel, CSV, Markdown, HTML, EPUB, OPML, or a text file';
 const FILES_DELETED = 'Files are deleted after 2 hours.';
 const ALLOWANCE =
   'Without an account, you get up to 21 cards per conversion. A free account unlocks 100 cards a month.';
@@ -159,7 +161,10 @@ describe('the idle drop zone', () => {
     const panel = container.querySelector<HTMLElement>('#upload-panel-dropbox');
     if (panel == null) throw new Error('Dropbox panel not rendered');
 
-    expect(within(panel).getByText(FORMATS)).toBeInTheDocument();
+    expect(within(panel).getByText(CLOUD_FORMATS)).toBeInTheDocument();
+    expect(
+      within(panel).queryByText(/unzipped folder/)
+    ).not.toBeInTheDocument();
     expect(within(panel).queryByText('.csv')).not.toBeInTheDocument();
   });
 
@@ -175,7 +180,10 @@ describe('the idle drop zone', () => {
       );
       if (panel == null) throw new Error('Drive panel not rendered');
 
-      expect(within(panel).getByText(FORMATS)).toBeInTheDocument();
+      expect(within(panel).getByText(CLOUD_FORMATS)).toBeInTheDocument();
+      expect(
+        within(panel).queryByText(/unzipped folder/)
+      ).not.toBeInTheDocument();
       expect(within(panel).queryByText('.csv')).not.toBeInTheDocument();
     } finally {
       process.env.REACT_APP_GOOGLE_CLIENT_ID = previousClient;
@@ -191,6 +199,21 @@ describe('the idle drop zone', () => {
     expect(panel.getByText(FILES_DELETED).className).toMatch(/finePrint/);
     expect(panel.getByText(ALLOWANCE).className).toMatch(/finePrint/);
   });
+
+  it.each(['formatsLine', 'finePrint'])(
+    'draws the %s text in the secondary colour audited at AA on the drop zone',
+    (className) => {
+      const css = readFileSync(
+        join(__dirname, 'UploadForm.module.css'),
+        'utf8'
+      );
+      const rule = new RegExp(String.raw`\.${className}\s*\{([^}]*)\}`).exec(
+        css
+      );
+
+      expect(rule?.[1]).toMatch(/color:\s*var\(--color-text-secondary\)/);
+    }
+  );
 });
 
 describe('the drop zone strings in every locale', () => {
@@ -218,6 +241,7 @@ describe('the drop zone strings in every locale', () => {
         strings.page.title,
         strings.page.subtitle,
         strings.dropzone.formats,
+        strings.dropzone.formatsCloud,
         strings.form.makingDeck,
       ];
 
