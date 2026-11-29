@@ -213,26 +213,43 @@ describe('UploadPage one centred column', () => {
     fakeLocals = undefined;
   });
 
-  it('puts the header, the upload form, the Claude checkbox, the links, the explore card, how it works and the support line in the column', () => {
-    const { container } = renderPage();
-    const inColumn = within(column(container));
+  it.each([
+    ['closed', null],
+    [
+      'open',
+      {
+        state: 'open',
+        credits: 100,
+        hasCredits: false,
+        validDays: 7,
+        endsAt: '2026-12-04T12:00:00.000Z',
+        feedbackDue: false,
+      } satisfies AiGiftStatus,
+    ],
+  ])(
+    'puts the header, the upload form, the Claude checkbox, the links, the explore card, how it works and the support line in the column with the gift %s',
+    (_state, gift) => {
+      fakeGift = gift;
+      const { container } = renderPage();
+      const inColumn = within(column(container));
 
-    expect(inColumn.getByRole('heading', { level: 1 })).toBeInTheDocument();
-    expect(inColumn.getByTestId('upload-form-stub')).toBeInTheDocument();
-    expect(
-      inColumn.getByRole('checkbox', { name: 'Let Claude write the cards' })
-    ).toBeInTheDocument();
-    expect(
-      inColumn.getByText('Coming from Notion?', { selector: 'span' })
-    ).toBeInTheDocument();
-    expect(inColumn.getByTestId('explore-card-stub')).toBeInTheDocument();
-    expect(
-      inColumn.getByRole('heading', { level: 2, name: 'How it works' })
-    ).toBeInTheDocument();
-    expect(
-      inColumn.getByRole('region', { name: 'Contact us' })
-    ).toBeInTheDocument();
-  });
+      expect(inColumn.getByRole('heading', { level: 1 })).toBeInTheDocument();
+      expect(inColumn.getByTestId('upload-form-stub')).toBeInTheDocument();
+      expect(
+        inColumn.getByRole('checkbox', { name: 'Let Claude write the cards' })
+      ).toBeInTheDocument();
+      expect(
+        inColumn.getByText('Coming from Notion?', { selector: 'span' })
+      ).toBeInTheDocument();
+      expect(inColumn.getByTestId('explore-card-stub')).toBeInTheDocument();
+      expect(
+        inColumn.getByRole('heading', { level: 2, name: 'How it works' })
+      ).toBeInTheDocument();
+      expect(
+        inColumn.getByRole('region', { name: 'Contact us' })
+      ).toBeInTheDocument();
+    }
+  );
 
   it('centres the header and keeps the subtitle to about 60 characters a line', () => {
     renderPage();
