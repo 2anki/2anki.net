@@ -284,6 +284,8 @@ function formatFileSize(bytes: number): string {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
+const PROGRESS_SLOW_AFTER_MS = 2000;
+
 function isNetworkThrownError(error: unknown): boolean {
   return (
     error instanceof TypeError ||
@@ -1459,7 +1461,7 @@ function UploadForm({
     const timer = setTimeout(() => {
       setProgressSlow(true);
       setProgressWidth(90);
-    }, 2000);
+    }, PROGRESS_SLOW_AFTER_MS);
     return () => clearTimeout(timer);
   }, [zoneState]);
 
@@ -3131,13 +3133,40 @@ function UploadForm({
     return null;
   };
 
+  const convertingFileLine = (): { name: string; size: string | null } => {
+    const files = Array.from(fileInputRef.current?.files ?? []);
+    if (files.length === 0) return { name: '', size: null };
+    const totalBytes = files.reduce((sum, file) => sum + file.size, 0);
+    return {
+      name:
+        files.length === 1
+          ? files[0].name
+          : t('upload.form.fileCount', { count: files.length }),
+      size: formatFileSize(totalBytes),
+    };
+  };
+
   const renderConvertingState = () => {
     const remoteFilename = driveFilename ?? dropboxFilename;
     const remoteSource = remoteSourceLabel();
+    const fileLine =
+      remoteFilename == null
+        ? convertingFileLine()
+        : { name: remoteFilename, size: null };
     return (
       <div className={formStyles.stateContent}>
-        <p className={formStyles.filename} data-hj-suppress>
-          {remoteFilename ?? displayFilename(fileInputRef.current)}
+        <p
+          className={formStyles.fileLine}
+          data-hj-suppress
+          data-testid="converting-file-line"
+        >
+          <span className={formStyles.fileLineName}>{fileLine.name}</span>
+          {fileLine.size != null && (
+            <span className={formStyles.fileLineSize}>
+              {' · '}
+              {fileLine.size}
+            </span>
+          )}
         </p>
         <div className={formStyles.progressTrack}>
           <div
@@ -3153,6 +3182,11 @@ function UploadForm({
               })
             : t('upload.form.makingDeck')}
         </p>
+        {progressSlow && !waitingForDeck && (
+          <p className={formStyles.slowNote}>
+            {t('upload.form.makingDeckSlow')}
+          </p>
+        )}
         {waitingForDeck && (
           <>
             <p className={formStyles.statusText} role="status">
@@ -4858,6 +4892,9 @@ function UploadForm({
       : t('upload.form.liveDeckReadyCount', { count: cardCount });
 
   const screenLiveStatus = (): string => {
+    if (zoneState === 'converting' && progressSlow) {
+      return t('upload.form.makingDeckSlow');
+    }
     const staticKey = staticLiveStatusKeys[zoneState];
     if (staticKey != null) return t(staticKey);
     if (zoneState === 'limitReached' && limitInfo) {
@@ -4912,6 +4949,8 @@ function UploadForm({
   const passReturnLine = resumingPreview
     ? resumeStatusLine(resumePhase, aiPreviewPending, t)
     : (passResumeNotice ?? '');
+
+  const errorChatFilename = currentFilename();
 
   const renderLiveStatus = (): string => {
     if (resumingPreview) return '';
@@ -5105,26 +5144,51 @@ function UploadForm({
               >
                 ›
               </i>
-              {showErrorInlineChat ? 'Hide chat' : 'Talk it through instead'}
+              {showErrorInlineChat
+                ? t('upload.form.hideChat')
+                : t('upload.form.talkItThrough')}
             </button>
             {showErrorInlineChat && (
               <section
                 id="error-state-chat-panel"
                 className={formStyles.inlineChatBody}
-                aria-label={`Talk to Claude about ${currentFilename() || 'this file'}`}
+                aria-label={
+                  errorChatFilename
+                    ? t('upload.form.chatPanelAria', {
+                        filename: errorChatFilename,
+                      })
+                    : t('upload.form.chatPanelAriaNoFile')
+                }
               >
                 <p className={formStyles.inlineChatContext}>
-                  About{' '}
-                  <span
-                    className={formStyles.inlineChatFilename}
-                    title={currentFilename() || 'your file'}
-                  >
-                    {currentFilename() || 'your file'}
-                  </span>
+                  <Trans
+                    t={t}
+                    i18nKey="upload.form.chatAbout"
+                    components={{
+                      file: (
+                        <span
+                          className={formStyles.inlineChatFilename}
+                          title={
+                            errorChatFilename ||
+                            t('upload.form.chatFileFallback')
+                          }
+                        >
+                          {errorChatFilename ||
+                            t('upload.form.chatFileFallback')}
+                        </span>
+                      ),
+                    }}
+                  />
                 </p>
                 <ChatPanel
-                  key={`error-${currentFilename()}`}
-                  initialPrompt={`I tried to convert ${currentFilename() || 'a file'} and got stuck. What can I do?`}
+                  key={`error-${errorChatFilename}`}
+                  initialPrompt={
+                    errorChatFilename
+                      ? t('upload.form.chatPrompt', {
+                          filename: errorChatFilename,
+                        })
+                      : t('upload.form.chatPromptNoFile')
+                  }
                   cameFromUpload
                 />
               </section>

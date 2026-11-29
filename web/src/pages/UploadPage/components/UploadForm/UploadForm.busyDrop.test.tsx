@@ -226,7 +226,7 @@ describe('UploadForm ignores a drop while an upload is under way', () => {
     });
 
     await waitFor(() =>
-      expect(liveRegion(container)).toBe('Your deck is ready — 5 cards.')
+      expect(liveRegion(container)).toBe('Your deck is ready: 5 cards.')
     );
     await settle();
     expect(uploadsSent(server.fetchMock)).toHaveLength(1);
@@ -255,7 +255,7 @@ describe('UploadForm ignores a drop while an upload is under way', () => {
         server.answer(0, deckResponse(3));
       });
       await waitFor(() =>
-        expect(liveRegion(container)).toBe('Your deck is ready — 3 cards.')
+        expect(liveRegion(container)).toBe('Your deck is ready: 3 cards.')
       );
       await settle();
 
@@ -279,7 +279,7 @@ describe('UploadForm ignores a drop while an upload is under way', () => {
     });
 
     await waitFor(() =>
-      expect(liveRegion(container)).toBe('Your deck is ready — 2 cards.')
+      expect(liveRegion(container)).toBe('Your deck is ready: 2 cards.')
     );
     expect(vi.mocked(track)).toHaveBeenCalledWith('folder_upload_packaged');
     expect(submittedFormats()).toEqual(['zip']);
