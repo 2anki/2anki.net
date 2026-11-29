@@ -63,7 +63,8 @@ const WHY: Record<AiFileFailureReason, string> = {
     'Claude found no text to make cards from, so check the file has text in it',
   unreadable: "Claude's answer could not be read, so upload it again",
   credits_ran_out: 'too few AI credits were left to finish it',
-  took_too_long: 'converting it took too long to finish',
+  took_too_long:
+    'converting it took too long, so only its first part is in the deck',
 };
 
 // A header line stays short however many files a zip skipped.

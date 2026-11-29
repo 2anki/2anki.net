@@ -25,5 +25,5 @@
   "busyRestart": "Another conversion is using your AI credits. Try again when it finishes.",
   "partial": "You had too few AI credits left to finish, so this deck covers only part of your file. A one-time top-up adds enough for several more decks.",
   "tooFewForUpload": "That is too few for an upload with Claude.",
-  "partialSlow": "Converting this file took too long, so this deck covers only part of it. Upload the rest as its own file."
+  "partialSlow": "Converting this file took too long, so this deck covers only its first part. Try again, or upload the later part as its own file."
 }

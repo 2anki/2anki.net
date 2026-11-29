@@ -25,5 +25,5 @@
   "busyRestart": "Eine andere Konvertierung nutzt gerade deine KI-Credits. Versuch es noch einmal, wenn sie fertig ist.",
   "partial": "Du hattest zu wenige KI-Credits übrig, um fertig zu werden, deshalb deckt dieser Stapel nur einen Teil deiner Datei ab. Eine einmalige Aufstockung reicht für mehrere weitere Stapel.",
   "tooFewForUpload": "Das ist zu wenig für einen Upload mit Claude.",
-  "partialSlow": "Die Konvertierung dieser Datei hat zu lange gedauert, deshalb deckt dieser Stapel nur einen Teil davon ab. Lade den Rest als eigene Datei hoch."
+  "partialSlow": "Die Konvertierung dieser Datei hat zu lange gedauert, deshalb deckt dieser Stapel nur ihren ersten Teil ab. Versuch es noch einmal oder lade den späteren Teil als eigene Datei hoch."
 }

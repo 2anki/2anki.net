@@ -182,6 +182,15 @@ vi.mock('../data_layer/createAiCreditReaders', async (importActual) => {
   };
 });
 
+vi.mock('../lib/claude/aiSpendGuard', async (importActual) => {
+  const actual =
+    await importActual<typeof import('../lib/claude/aiSpendGuard')>();
+  return {
+    ...actual,
+    takeCreditWaitCeilingStop: vi.fn(actual.takeCreditWaitCeilingStop),
+  };
+});
+
 vi.mock('../data_layer/AiUsageMetricsRepository', async (importActual) => {
   const actual =
     await importActual<
@@ -249,6 +258,7 @@ import { MONTHLY_CARD_LIMIT } from '../usecases/users/CheckMonthlyCardLimitUseCa
 import {
   readAiBudgetStatus,
   resetAiSpendClaims,
+  takeCreditWaitCeilingStop,
 } from '../lib/claude/aiSpendGuard';
 import { resetInflightReservations } from '../lib/claude/aiCredits/inflightReservations';
 import { jobFailureReasonFromError } from '../usecases/jobs/jobFailureReason';
@@ -977,13 +987,15 @@ describe('a paying account with a pack', () => {
 describe('a restarted Claude job of a non-paying account with bought credits', () => {
   async function restart(
     cardsUsed: number,
-    credits: () => AiCreditBalanceReaders = packReaders()
+    credits: () => AiCreditBalanceReaders = packReaders(),
+    marker = '',
+    uploads: IUploadRepository = recordingUploads()
   ) {
     creditReaders.current = credits;
     const users = usersWith(cardsUsed);
     const { jobs, settled } = settlingJobs();
     const service = new UploadService(
-      recordingUploads(),
+      uploads,
       jobs as unknown as JobRepository,
       users as unknown as UsersRepository,
       ...fakeUploadServiceDeps(),
@@ -995,7 +1007,7 @@ describe('a restarted Claude job of a non-paying account with bought credits', (
     for (let page = 0; page < 2; page++) {
       fs.writeFileSync(
         path.join(workspaceDir, `page-${page}.html`),
-        notionPage(`gamma${page}`)
+        notionPage(`gamma${page}`, marker)
       );
     }
     const response = responseWith(FREE);
@@ -1005,6 +1017,39 @@ describe('a restarted Claude job of a non-paying account with bought credits', (
     );
     return { status: response.status(), body: response.body(), users, settled };
   }
+
+  it('tells My decks a restart that stopped at the wait ceiling took too long', async () => {
+    vi.mocked(takeCreditWaitCeilingStop).mockReturnValueOnce(true);
+    const uploads = recordingUploads();
+    const { settled } = await restart(
+      0,
+      packReaders(),
+      'PART-THEN-OUT',
+      uploads
+    );
+
+    expect(await settled).toBe('delivered');
+    expect(uploads.update).toHaveBeenCalledWith(
+      OWNER,
+      expect.any(String),
+      expect.any(String),
+      expect.any(Number),
+      null,
+      {
+        skippedAiFiles: [{ name: 'partial', reason: 'took_too_long' }],
+      }
+    );
+  }, 20_000);
+
+  it('clears the stop flag when a restart builds nothing, so the next restart is not told it took too long', async () => {
+    vi.mocked(takeCreditWaitCeilingStop).mockClear();
+    const { settled } = await restart(0, packReaders(), 'CREDITS-RAN-OUT');
+
+    expect(await settled).toMatch(/^failed:/);
+    await vi.waitFor(() =>
+      expect(vi.mocked(takeCreditWaitCeilingStop)).toHaveBeenCalledWith(OWNER)
+    );
+  }, 20_000);
 
   it('is delivered past the monthly limit on the pack, adding none of its cards', async () => {
     const { status, settled, users } = await restart(MONTHLY_CARD_LIMIT);

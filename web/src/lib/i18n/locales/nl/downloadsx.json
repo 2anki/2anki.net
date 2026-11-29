@@ -188,6 +188,6 @@
       "unreadable": "Het antwoord van Claude kon niet worden gelezen. Upload het bestand opnieuw."
     },
     "partial": "Je had te weinig AI-credits over om af te maken, dus dit deck dekt maar een deel van dit bestand:",
-    "partialSlow": "Het omzetten duurde te lang, dus dit deck dekt maar een deel van dit bestand:"
+    "partialSlow": "Het omzetten duurde te lang, dus dit deck dekt alleen het eerste deel van dit bestand:"
   }
 }

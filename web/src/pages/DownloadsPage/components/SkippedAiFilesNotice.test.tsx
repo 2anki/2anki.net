@@ -62,10 +62,8 @@ describe('SkippedAiFilesNotice', () => {
       />
     );
 
-    expect(
-      screen.getByText(/Converting took too long to finish/).textContent
-    ).toBe(
-      'Converting took too long to finish, so this deck covers only part of this file: long.pdf'
+    expect(screen.getByText(/Converting took too long/).textContent).toBe(
+      'Converting took too long, so this deck covers only the first part of this file: long.pdf'
     );
     expect(screen.queryByText(/credits/)).toBeNull();
   });

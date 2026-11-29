@@ -4,6 +4,7 @@ import {
   AiCreditsExhaustedError,
   CREDIT_HOLD_WAIT_MAX_MS,
   creditHoldWaitersFor,
+  creditLinesTracked,
   resetAiSpendClaims,
   takeCreditWaitCeilingStop,
   withAiBudget,
@@ -59,7 +60,14 @@ function gift(credits: number, expiresAt: Date): AiGiftBalance {
 function ledger(options: {
   pack: number;
   gift?: { credits: number; expiresAt: Date };
+  readMs?: number;
+  callMs?: number;
+  failingReads?: number[];
 }) {
+  const readLatency = () =>
+    options.readMs == null
+      ? Promise.resolve()
+      : new Promise((resolve) => setTimeout(resolve, options.readMs));
   const state = {
     pendingPack: 0,
     recordedPack: 0,
@@ -74,6 +82,11 @@ function ledger(options: {
     computeBalance: async () => pack(options.pack - state.recordedPack),
     computeBoughtBalance: async () => {
       state.reads += 1;
+      const read = state.reads;
+      await readLatency();
+      if (options.failingReads?.includes(read)) {
+        throw new Error('the balance read failed');
+      }
       return pack(options.pack - state.recordedPack);
     },
     computeGiftBalance: async (_userId, now) => {
@@ -105,7 +118,7 @@ function ledger(options: {
       state.ran += 1;
       state.started.push(label);
       const onGift = currentGiftId() != null;
-      await new Promise((resolve) => setTimeout(resolve, 1));
+      await new Promise((resolve) => setTimeout(resolve, options.callMs ?? 1));
       state.running -= 1;
       if (onGift) state.pendingGift += cost;
       else state.pendingPack += cost;
@@ -115,6 +128,30 @@ function ledger(options: {
 }
 
 const flush = () => new Promise((resolve) => setImmediate(resolve));
+
+// Attaches the handler at once, so a call refused while the test is awaiting
+// something else is never an unhandled rejection.
+function settledOf<T>(promise: Promise<T>): Promise<PromiseSettledResult<T>> {
+  return promise.then(
+    (value) => ({ status: 'fulfilled', value }) as const,
+    (reason: unknown) => ({ status: 'rejected', reason }) as const
+  );
+}
+
+async function runAllWithFakeTimers(
+  calls: Promise<PromiseSettledResult<unknown>>[],
+  stepMs: number
+): Promise<PromiseSettledResult<unknown>[]> {
+  let done = false;
+  const all = Promise.all(calls).then((results) => {
+    done = true;
+    return results;
+  });
+  while (!done) {
+    await vi.advanceTimersByTimeAsync(stepMs);
+  }
+  return all;
+}
 
 beforeEach(() => {
   resetAiSpendClaims();
@@ -143,6 +180,39 @@ describe('the line of credit-paid calls waiting for a hold', () => {
     expect(creditHoldWaitersFor(USER)).toBe(0);
   });
 
+  it.each([256, 1024])(
+    'reads the balance about twice per chunk for %i chunks when reads are slow and every call fails fast',
+    async (chunks) => {
+      vi.useFakeTimers();
+      const book = ledger({ pack: 250, readMs: 9, callMs: 30 });
+
+      const results = await runAllWithFakeTimers(
+        Array.from({ length: chunks }, () =>
+          settledOf(withAiBudget(BOUGHT, book.call(0, 'c', 'fail'), book.deps))
+        ),
+        10
+      );
+
+      expect(results).toHaveLength(chunks);
+      expect(book.state.reads).toBeLessThanOrEqual(3 * chunks);
+      expect(creditLinesTracked()).toBe(0);
+    },
+    30_000
+  );
+
+  it('keeps nothing per account once a job ends, and nothing for plain calls', async () => {
+    const book = ledger({ pack: 250 });
+
+    await Promise.allSettled(
+      Array.from({ length: 12 }, () =>
+        withAiBudget(BOUGHT, book.call(10), book.deps)
+      )
+    );
+    await withAiBudget(USER, async () => undefined, book.deps);
+
+    expect(creditLinesTracked()).toBe(0);
+  });
+
   it('serves waiters first in, first out', async () => {
     const book = ledger({ pack: 60 });
     const runs: Promise<unknown>[] = [];
@@ -158,13 +228,19 @@ describe('the line of credit-paid calls waiting for a hold', () => {
 
   it('passes the wake down the line when a woken waiter is refused', async () => {
     const book = ledger({ pack: 60 });
-    const first = withAiBudget(BOUGHT, book.call(30, 'a'), book.deps);
+    const first = settledOf(
+      withAiBudget(BOUGHT, book.call(30, 'a'), book.deps)
+    );
     await flush();
-    const second = withAiBudget(BOUGHT, book.call(30, 'b'), book.deps);
+    const second = settledOf(
+      withAiBudget(BOUGHT, book.call(30, 'b'), book.deps)
+    );
     await flush();
-    const third = withAiBudget(BOUGHT, book.call(30, 'c'), book.deps);
+    const third = settledOf(
+      withAiBudget(BOUGHT, book.call(30, 'c'), book.deps)
+    );
 
-    const results = await Promise.allSettled([first, second, third]);
+    const results = await Promise.all([first, second, third]);
 
     expect(results.map((r) => r.status)).toEqual([
       'fulfilled',
@@ -209,16 +285,16 @@ describe('the line of credit-paid calls waiting for a hold', () => {
       pack: 0,
       gift: { credits: 40, expiresAt: new Date('2099-01-01T00:00:00.000Z') },
     });
-    const failing = withAiBudget(
-      GIFT_ONLY,
-      book.call(0, 'a', 'fail'),
-      book.deps
+    const failing = settledOf(
+      withAiBudget(GIFT_ONLY, book.call(0, 'a', 'fail'), book.deps)
     );
     await flush();
-    const waiting = withAiBudget(GIFT_ONLY, book.call(10, 'b'), book.deps);
+    const waiting = settledOf(
+      withAiBudget(GIFT_ONLY, book.call(10, 'b'), book.deps)
+    );
 
-    await expect(failing).rejects.toThrow('the call failed');
-    await expect(waiting).resolves.toBeUndefined();
+    expect((await failing).status).toBe('rejected');
+    expect((await waiting).status).toBe('fulfilled');
     expect(book.state.started).toEqual(['a', 'b']);
   }, 2_000);
 });
@@ -261,14 +337,18 @@ describe('what the line reads before admitting a call', () => {
     );
     await flush();
     const secondRun = vi.fn();
-    const second = withAiBudget(BOUGHT, secondRun, book.deps);
+    const second = settledOf(withAiBudget(BOUGHT, secondRun, book.deps));
     await flush();
 
     finishFirst();
     await first;
     releaseRead();
 
-    await expect(second).rejects.toBeInstanceOf(AiCreditsExhaustedError);
+    const outcome = await second;
+    expect(outcome.status).toBe('rejected');
+    expect(outcome.status === 'rejected' && outcome.reason).toBeInstanceOf(
+      AiCreditsExhaustedError
+    );
     expect(secondRun).not.toHaveBeenCalled();
   });
 
@@ -284,15 +364,117 @@ describe('what the line reads before admitting a call', () => {
     const first = withAiBudget(GIFT_ONLY, () => firstGate, book.deps);
     await flush();
     const secondRun = vi.fn();
-    const second = withAiBudget(GIFT_ONLY, secondRun, book.deps);
+    const second = settledOf(withAiBudget(GIFT_ONLY, secondRun, book.deps));
     await flush();
 
     vi.setSystemTime(new Date('2026-12-04T22:01:00.000Z'));
     finishFirst();
     await first;
 
-    await expect(second).rejects.toBeInstanceOf(AiCreditsExhaustedError);
+    const outcome = await second;
+    expect(outcome.status === 'rejected' && outcome.reason).toBeInstanceOf(
+      AiCreditsExhaustedError
+    );
     expect(secondRun).not.toHaveBeenCalled();
+  });
+});
+
+describe('a balance read that fails', () => {
+  it('refuses only its own call when the next read is healthy, so the rest of the document converts', async () => {
+    const book = ledger({ pack: 250, failingReads: [3] });
+
+    const results = await Promise.all(
+      Array.from({ length: 10 }, () =>
+        settledOf(withAiBudget(BOUGHT, book.call(10), book.deps))
+      )
+    );
+
+    expect(results.filter((r) => r.status === 'rejected')).toHaveLength(1);
+    expect(book.state.ran).toBe(9);
+    expect(takeCreditWaitCeilingStop(USER)).toBe(true);
+  });
+
+  it('stops the rest when reads keep failing, saying it took too long rather than that credits ran short', async () => {
+    const book = ledger({ pack: 250, failingReads: [6, 7] });
+
+    const results = await Promise.all(
+      Array.from({ length: 10 }, () =>
+        settledOf(withAiBudget(BOUGHT, book.call(10), book.deps))
+      )
+    );
+
+    expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(5);
+    expect(takeCreditWaitCeilingStop(USER)).toBe(true);
+    expect(creditLinesTracked()).toBe(0);
+  });
+});
+
+describe('a long document at real call times', () => {
+  const MINUTE = 60 * 1000;
+
+  it.each([
+    ['93 seconds', 93_000, 'pack'],
+    ['216 seconds', 216_000, 'pack'],
+    ['93 seconds', 93_000, 'gift'],
+    ['216 seconds', 216_000, 'gift'],
+  ])(
+    'converts 17 chunks at %s a call on the %s as far as the credits allow, never stopping at the ceiling',
+    async (_label, callMs, wallet) => {
+      vi.useFakeTimers();
+      const book =
+        wallet === 'pack'
+          ? ledger({ pack: 250, callMs })
+          : ledger({
+              pack: 0,
+              callMs,
+              gift: {
+                credits: 100,
+                expiresAt: new Date('2099-01-01T00:00:00.000Z'),
+              },
+            });
+      const subject = wallet === 'pack' ? BOUGHT : GIFT_ONLY;
+
+      const results = await runAllWithFakeTimers(
+        Array.from({ length: 17 }, () =>
+          settledOf(withAiBudget(subject, book.call(15.3), book.deps))
+        ),
+        MINUTE
+      );
+
+      const ran = results.filter((r) => r.status === 'fulfilled').length;
+      expect(takeCreditWaitCeilingStop(USER)).toBe(false);
+      expect(ran).toBe(wallet === 'pack' ? 14 : 7);
+    },
+    30_000
+  );
+
+  it('stops waiters 5 minutes after the last released hold, not 5 minutes after they arrived', async () => {
+    vi.useFakeTimers();
+    const book = ledger({ pack: 250 });
+    const stuck = new Promise<void>(() => undefined);
+    let finishFirst!: () => void;
+    const firstGate = new Promise<void>((resolve) => (finishFirst = resolve));
+    void settledOf(withAiBudget(BOUGHT, () => firstGate, book.deps));
+    for (let i = 0; i < 4; i += 1) {
+      void settledOf(withAiBudget(BOUGHT, () => stuck, book.deps));
+    }
+    await vi.advanceTimersByTimeAsync(0);
+    const waiters = Array.from({ length: 3 }, () =>
+      settledOf(withAiBudget(BOUGHT, () => stuck, book.deps))
+    );
+    await vi.advanceTimersByTimeAsync(4 * MINUTE);
+    finishFirst();
+    await vi.advanceTimersByTimeAsync(4 * MINUTE);
+
+    expect(takeCreditWaitCeilingStop(USER)).toBe(false);
+    expect(creditHoldWaitersFor(USER)).toBe(2);
+
+    await vi.advanceTimersByTimeAsync(2 * MINUTE);
+
+    const outcomes = await Promise.all(waiters.slice(1));
+    expect(outcomes.filter((o) => o.status === 'rejected')).toHaveLength(2);
+    expect(takeCreditWaitCeilingStop(USER)).toBe(true);
+    expect(creditHoldWaitersFor(USER)).toBe(0);
   });
 });
 
@@ -302,12 +484,13 @@ describe('the wait ceiling', () => {
     const book = ledger({ pack: 250 });
     const stuck = new Promise<void>(() => undefined);
     const holders = Array.from({ length: 5 }, () =>
-      withAiBudget(BOUGHT, () => stuck, book.deps)
+      settledOf(withAiBudget(BOUGHT, () => stuck, book.deps))
     );
     await vi.advanceTimersByTimeAsync(0);
     const waiterRun = vi.fn();
-    const waiter = withAiBudget(BOUGHT, waiterRun, book.deps);
-    const settled = waiter.catch((error: unknown) => error);
+    const settled = withAiBudget(BOUGHT, waiterRun, book.deps).catch(
+      (error: unknown) => error
+    );
     await vi.advanceTimersByTimeAsync(CREDIT_HOLD_WAIT_MAX_MS - 1_000);
     expect(waiterRun).not.toHaveBeenCalled();
     expect(takeCreditWaitCeilingStop(USER)).toBe(false);

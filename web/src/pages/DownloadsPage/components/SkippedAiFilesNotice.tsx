@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import type { SkippedAiFile } from '../../../lib/interfaces/UserUpload';
+import styles from '../DownloadsPage.module.css';
 
 // A Map so a reason off the wire can never reach an Object.prototype key.
 const WHY_KEYS = new Map<string, string>([
@@ -17,7 +18,7 @@ function PartialFilesLine({
 }: Readonly<{ lead: string; files: SkippedAiFile[] }>) {
   if (files.length === 0) return null;
   return (
-    <p>
+    <p className={styles.emptyToggleText}>
       {lead}{' '}
       {files.slice(0, LISTED_FILES).map((file, index) => (
         <span key={`${index}-${file.name}`}>
@@ -54,12 +55,17 @@ export function SkippedAiFilesNotice({
   const unlisted = named.length - LISTED_FILES;
 
   return (
-    <div style={{ overflowWrap: 'anywhere' }}>
+    <div
+      className={styles.emptyToggleNotice}
+      style={{ overflowWrap: 'anywhere' }}
+    >
       <PartialFilesLine lead={t('skippedAiFiles.partial')} files={partial} />
       <PartialFilesLine lead={t('skippedAiFiles.partialSlow')} files={slow} />
       {named.length > 0 && (
         <>
-          <p>{t('skippedAiFiles.lead', { count: named.length })}</p>
+          <p className={styles.emptyToggleText}>
+            {t('skippedAiFiles.lead', { count: named.length })}
+          </p>
           <ul>
             {named.slice(0, LISTED_FILES).map(({ name, why }, index) => (
               <li key={`${index}-${name}`}>
@@ -71,7 +77,9 @@ export function SkippedAiFilesNotice({
             ))}
           </ul>
           {unlisted > 0 && (
-            <p>{t('skippedAiFiles.more', { count: unlisted })}</p>
+            <p className={styles.emptyToggleText}>
+              {t('skippedAiFiles.more', { count: unlisted })}
+            </p>
           )}
         </>
       )}

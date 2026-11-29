@@ -188,6 +188,6 @@
       "unreadable": "Não foi possível ler a resposta do Claude. Envie o arquivo de novo."
     },
     "partial": "Você tinha poucos créditos de IA para terminar, então este baralho cobre só uma parte deste arquivo:",
-    "partialSlow": "A conversão demorou demais, então este baralho cobre só uma parte deste arquivo:"
+    "partialSlow": "A conversão demorou demais, então este baralho cobre só a primeira parte deste arquivo:"
   }
 }

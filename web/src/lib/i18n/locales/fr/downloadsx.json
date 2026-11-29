@@ -188,6 +188,6 @@
       "unreadable": "La réponse de Claude n'a pas pu être lue. Importe le fichier à nouveau."
     },
     "partial": "Il te restait trop peu de crédits IA pour terminer, donc ce paquet ne couvre qu’une partie de ce fichier :",
-    "partialSlow": "La conversion a pris trop de temps, donc ce paquet ne couvre qu’une partie de ce fichier :"
+    "partialSlow": "La conversion a pris trop de temps, donc ce paquet ne couvre que la première partie de ce fichier :"
   }
 }

@@ -1505,7 +1505,12 @@ class UploadService {
           resolveAsyncFailureReason(err, job.object_id)
         );
       })
-      .finally(() => releaseCreditMarker(creditMarker));
+      .finally(() => {
+        releaseCreditMarker(creditMarker);
+        // A restart that stopped without reading the flag (nothing built, an
+        // error) must not tell the account's next restart it took too long.
+        takeCreditWaitCeilingStop(restartUserId);
+      });
 
     res.status(202).json({ jobId: job.object_id });
   }

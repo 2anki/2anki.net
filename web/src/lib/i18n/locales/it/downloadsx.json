@@ -188,6 +188,6 @@
       "unreadable": "Non è stato possibile leggere la risposta di Claude. Carica di nuovo il file."
     },
     "partial": "Ti restavano troppo pochi crediti IA per finire, quindi questo mazzo copre solo una parte di questo file:",
-    "partialSlow": "La conversione ha richiesto troppo tempo, quindi questo mazzo copre solo una parte di questo file:"
+    "partialSlow": "La conversione ha richiesto troppo tempo, quindi questo mazzo copre solo la prima parte di questo file:"
   }
 }

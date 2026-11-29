@@ -13,8 +13,8 @@ export const AI_CREDITS_PARTIAL_WARNING_CODE = 'ai-credits-partial';
 export const AI_CREDITS_PARTIAL_SLOW_WARNING_CODE = 'ai-credits-partial-slow';
 
 export const AI_CREDITS_PARTIAL_SLOW_WARNING_TEXT =
-  'Converting this file took too long, so this deck covers only part of it. ' +
-  'Upload the rest as its own file.';
+  'Converting this file took too long, so this deck covers only its first ' +
+  'part. Try again, or upload the later part as its own file.';
 
 // A gift-only upload that started while another conversion of the same
 // account was drawing on the free AI credits gift: the gift still has

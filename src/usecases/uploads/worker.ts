@@ -1,4 +1,5 @@
 import { getEventsSink } from '../../services/events/eventsSinkInstance';
+import { takeCreditWaitCeilingStop } from '../../lib/claude/aiSpendGuard';
 import type { AiGiftMode } from '../../lib/claude/aiCredits/gift/giftBalance';
 import { filesLeftOutOfCreditPaidJob } from '../../lib/claude/aiCredits/creditPaidUpload/creditPaidMonthCards';
 import {
@@ -798,6 +799,9 @@ export async function runUploadGenerationInWorker(
       },
     };
   } finally {
+    // A credit-paid stop this job did not report must not reach the next job
+    // of the account in this child.
+    takeCreditWaitCeilingStop(task.userId);
     // A job that made billable Claude calls and then failed still recorded
     // ai_usage_recorded rows; drain them on both the success and error paths
     // before the child is reused or torn down so that spend is never lost.

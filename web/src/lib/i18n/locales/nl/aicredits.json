@@ -25,5 +25,5 @@
   "busyRestart": "Een andere conversie gebruikt je AI-credits. Probeer het opnieuw als die klaar is.",
   "partial": "Je had te weinig AI-credits over om af te maken, dus dit deck dekt maar een deel van je bestand. Een eenmalige aanvulling is genoeg voor meerdere decks.",
   "tooFewForUpload": "Dat is te weinig voor een upload met Claude.",
-  "partialSlow": "Het omzetten van dit bestand duurde te lang, dus dit deck dekt er maar een deel van. Upload de rest als apart bestand."
+  "partialSlow": "Het omzetten van dit bestand duurde te lang, dus dit deck dekt alleen het eerste deel. Probeer het opnieuw, of upload het latere deel als apart bestand."
 }
