@@ -5,6 +5,10 @@ import {
   STUDY_NOTES_HTML,
   studyNotes,
 } from '../../../test/fakes/studyNotesDocx';
+import {
+  QUESTION_ANSWER_PAIRS,
+  wordLayouts,
+} from '../../../test/fakes/wordQuestionAnswerDocx';
 
 const figureSink: DocxImageMediaSink = { write: () => 'figure.png' };
 
@@ -19,5 +23,15 @@ describe('convertDocxToHTML output', () => {
     expect(
       await convertDocxToHTML(studyNotes(), figureSink, { bulletFanOut: true })
     ).toBe(STUDY_NOTES_FAN_OUT_HTML);
+  });
+
+  it('leaves question and answer paragraphs as paragraphs for chat and the census', async () => {
+    expect(
+      await convertDocxToHTML(wordLayouts.questionThenAnswerParagraphs())
+    ).toBe(
+      QUESTION_ANSWER_PAIRS.flat()
+        .map((line) => `<p>${line}</p>`)
+        .join('')
+    );
   });
 });

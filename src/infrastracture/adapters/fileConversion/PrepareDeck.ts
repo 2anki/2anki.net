@@ -53,6 +53,7 @@ import {
 import type { PageImageCardMode } from '../../../lib/pdf/combineIntoHTML';
 import { convertXLSXToHTML } from './convertXLSXToHTML';
 import { convertDocxToHTML } from './convertDocxToHTML';
+import { pairWordQuestionParagraphs } from './pairWordQuestionParagraphs';
 import { refuseWordDocumentTooLong } from './wordDocumentTooLong';
 import {
   aiFileFailedWarning,
@@ -339,18 +340,25 @@ async function convertFile(
         return fileName;
       },
     };
-    const result = {
+    const overlappingClozeOff = input.settings.overlappingCloze === 'off';
+    const html = await convertDocxToHTML(
+      file.contents as Buffer,
+      recordingSink,
+      { bulletFanOut: overlappingClozeOff }
+    );
+    const pairedHtml = overlappingClozeOff
+      ? pairWordQuestionParagraphs(html)
+      : html;
+    const result: ConvertedFile = {
       name: `${file.name}.html`,
-      contents: Buffer.from(
-        await convertDocxToHTML(file.contents as Buffer, recordingSink, {
-          bulletFanOut: input.settings.overlappingCloze === 'off',
-        })
-      ),
+      contents: Buffer.from(html),
+      parserContents: pairedHtml === html ? undefined : Buffer.from(pairedHtml),
       extraFiles: writtenImages.length > 0 ? writtenImages : undefined,
     };
     console.log('[PrepareDeck] convertFile docx', {
       file: file.name,
       imageCount: writtenImages.length,
+      pairedQuestionParagraphs: pairedHtml !== html,
       durationMs: Date.now() - t0,
     });
     return result;
@@ -521,6 +529,7 @@ async function convertSlidesToTextCards(
 interface ConvertedFile {
   name: string;
   contents: Buffer | string;
+  parserContents?: Buffer;
   size?: number;
   imageFallback?: boolean;
   droppedImageCount?: number;
@@ -740,6 +749,24 @@ export function assembleParserFiles(
 ): DeckParserInput['files'] {
   const extractedImages = convertedFiles.flatMap((f) => f.extraFiles ?? []);
   return [...files, ...convertedFiles, ...extractedImages];
+}
+
+// Claude reads a Word file as it converted; only a parser build reads the
+// question and answer pairs, so a Claude run that makes no cards (or never
+// starts) still gets them from the parser.
+function withParserContents(
+  allFiles: DeckParserInput['files'],
+  convertedFiles: ConvertedFile[]
+): DeckParserInput['files'] {
+  const paired = new Map<unknown, Buffer>();
+  for (const file of convertedFiles) {
+    if (file.parserContents != null) paired.set(file, file.parserContents);
+  }
+  if (paired.size === 0) return allFiles;
+  return allFiles.map((file) => {
+    const contents = paired.get(file);
+    return contents == null ? file : { ...file, contents };
+  });
 }
 
 function deckPrefixFromFilePath(htmlFileName: string): string {
@@ -985,7 +1012,10 @@ async function buildParserResult(
   convertedFiles: ConvertedFile[],
   aiWarning: string | undefined
 ): Promise<PrepareDeckResult> {
-  const parser = newDeckParser(input, allFiles);
+  const parser = newDeckParser(
+    input,
+    withParserContents(allFiles, convertedFiles)
+  );
   const coloredTextPageCount = sumColoredTextPages(convertedFiles);
 
   if (parser.totalCardCount() === 0) {
@@ -1537,7 +1567,10 @@ export async function prepareDeckInfoOnly(
     aiGate.warning ??
     (ai.tripped ? AI_CREDITS_EXHAUSTED_WARNING_CODE : undefined);
 
-  const parser = newDeckParser(input, allFiles);
+  const parser = newDeckParser(
+    input,
+    withParserContents(allFiles, convertedFiles)
+  );
   const coloredTextPageCount = sumColoredTextPages(convertedFiles);
 
   if (parser.totalCardCount() === 0) {

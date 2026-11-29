@@ -40,7 +40,10 @@ function tagName(element: Element): string {
 // the prose beneath it becomes the card back. A paragraph with any text outside
 // the bold run (e.g. "<strong>Note:</strong> some text") is ordinary content and
 // is left alone.
-function isBoldOnlyParagraph(dom: CheerioAPI, element: Element): boolean {
+export function isBoldOnlyParagraph(
+  dom: CheerioAPI,
+  element: Element
+): boolean {
   if (tagName(element) !== 'p') {
     return false;
   }
@@ -224,7 +227,7 @@ function removeEmptyInlineWrappers(
 // tag, so a marker or separator that sits inside a <strong> is stripped without
 // mangling the markup — the reason boundaries are found on plain text but cards
 // are rendered from the rich source.
-function sliceElementHtml(
+export function sliceElementHtml(
   dom: CheerioAPI,
   element: Element,
   from: number,

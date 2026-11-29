@@ -49,12 +49,115 @@ export function findTermDefinitionSeparator(text: string): number {
   return -1;
 }
 
+const MARKER_SEPARATOR = '[:：]';
+
 function markerPattern(markers: readonly string[]): RegExp {
-  return new RegExp(`^\\s*(?:${markers.join('|')})\\s*[:：]\\s*`, 'i');
+  return new RegExp(
+    `^\\s*(?:${markers.join('|')})\\s*${MARKER_SEPARATOR}\\s*`,
+    'i'
+  );
 }
 
 export const QUESTION_MARKER_PATTERN = markerPattern(QUESTION_MARKERS);
 export const ANSWER_MARKER_PATTERN = markerPattern(ANSWER_MARKERS);
+
+// Read only by the Word converter (pairWordQuestionParagraphs). Same ten
+// languages and separator as the single letters; a letter needs a number here.
+//
+//   en Question/Answer · de Frage/Antwort · es Pregunta/Respuesta
+//   pt Pergunta/Resposta · fr Question/Réponse · it Domanda/Risposta
+//   nl Vraag/Antwoord · pl Pytanie/Odpowiedź · ru Вопрос/Ответ · ja 問題/解答
+export const QUESTION_WORD_MARKERS = [
+  'Question',
+  'Frage',
+  'Pregunta',
+  'Pergunta',
+  'Domanda',
+  'Vraag',
+  'Pytanie',
+  'Вопрос',
+  '問題',
+] as const;
+
+export const ANSWER_WORD_MARKERS = [
+  'Answer',
+  'Antwort',
+  'Respuesta',
+  'Resposta',
+  'Réponse',
+  'Risposta',
+  'Antwoord',
+  'Odpowiedź',
+  'Ответ',
+  '解答',
+] as const;
+
+const MARKER_NUMBER = '[0-9０-９]+';
+
+function wordOrNumberedMarker(
+  words: readonly string[],
+  letters: readonly string[]
+): string {
+  return (
+    `(?:(?:${words.join('|')})\\s*(?:${MARKER_NUMBER}\\s*)?` +
+    `|(?:${letters.join('|')})\\s*${MARKER_NUMBER}\\s*)${MARKER_SEPARATOR}\\s*`
+  );
+}
+
+const QUESTION_WORD_MARKER = wordOrNumberedMarker(
+  QUESTION_WORD_MARKERS,
+  QUESTION_MARKERS
+);
+const ANSWER_WORD_MARKER = wordOrNumberedMarker(
+  ANSWER_WORD_MARKERS,
+  ANSWER_MARKERS
+);
+
+const QUESTION_WORD_MARKER_PATTERN = new RegExp(
+  `^\\s*${QUESTION_WORD_MARKER}`,
+  'iu'
+);
+const ANSWER_WORD_MARKER_PATTERN = new RegExp(
+  `^\\s*${ANSWER_WORD_MARKER}`,
+  'iu'
+);
+const ANSWER_WHOLE_WORD_MARKER_PATTERN = new RegExp(
+  `^\\s*(?:${ANSWER_WORD_MARKERS.join('|')})\\s*(?:${MARKER_NUMBER}\\s*)?${MARKER_SEPARATOR}\\s*`,
+  'iu'
+);
+const INLINE_ANSWER_WORD_MARKER_PATTERN = new RegExp(
+  `(?<![\\p{L}\\p{N}])${ANSWER_WORD_MARKER}`,
+  'iu'
+);
+
+export function questionWordMarkerLength(text: string): number {
+  return QUESTION_WORD_MARKER_PATTERN.exec(text)?.[0].length ?? 0;
+}
+
+export function answerWordMarkerLength(text: string): number {
+  return ANSWER_WORD_MARKER_PATTERN.exec(text)?.[0].length ?? 0;
+}
+
+export function answerWholeWordMarkerLength(text: string): number {
+  return ANSWER_WHOLE_WORD_MARKER_PATTERN.exec(text)?.[0].length ?? 0;
+}
+
+export interface MarkerSpan {
+  start: number;
+  end: number;
+}
+
+export function findInlineAnswerWordMarker(
+  text: string,
+  from: number
+): MarkerSpan | null {
+  const match = INLINE_ANSWER_WORD_MARKER_PATTERN.exec(text.slice(from));
+  if (match == null) {
+    return null;
+  }
+  const start = from + match.index;
+  return { start, end: start + match[0].length };
+}
 
 export function startsWithQuestionMarker(text: string): boolean {
   return QUESTION_MARKER_PATTERN.test(text);

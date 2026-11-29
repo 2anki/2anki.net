@@ -2080,6 +2080,26 @@ describe('PrepareDeck — AI media matching (#3946)', () => {
     expect(mediaArg).not.toContain('notes.docx');
   });
 
+  it('hands Claude the Word question and answer paragraphs as they were', async () => {
+    const paragraphs =
+      '<p>Which bone forms the forehead?</p><p>The frontal bone</p>' +
+      '<p>Which muscle flexes the elbow?</p><p>The biceps brachii</p>' +
+      '<p>Which nerve supplies the diaphragm?</p><p>The phrenic nerve</p>';
+    generateDeckInfo.mockResolvedValueOnce([]);
+    convertDocxToHTML.mockResolvedValueOnce(paragraphs);
+
+    await PrepareDeck({
+      name: 'notes.docx',
+      files: [{ name: 'notes.docx', contents: Buffer.from('PK-docx') }],
+      settings: makeSettings({ 'claude-ai-flashcards': 'true' }),
+      noLimits: true,
+      workspace: makeWorkspace(),
+    }).catch(() => {});
+
+    expect(generateDeckInfo).toHaveBeenCalledTimes(1);
+    expect(generateDeckInfo.mock.calls[0][0]).toBe(paragraphs);
+  });
+
   it('carries DOCX images written by the media sink into the AI conversion', async () => {
     generateDeckInfo.mockResolvedValueOnce([]);
     convertDocxToHTML.mockImplementationOnce(
