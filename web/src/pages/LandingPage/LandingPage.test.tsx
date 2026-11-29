@@ -399,21 +399,31 @@ describe('LandingPage funnel instrumentation', () => {
 });
 
 describe('LandingPage anonymous AI choice', () => {
-  const CLAUDE_OPTION = 'Claude writes the cards: free sample first';
-  const STRUCTURE_OPTION = "Cards from your file's structure: free, no AI";
+  const CLAUDE_OPTION = 'Let Claude write the cards';
 
   afterEach(() => {
     mockUserLocals = undefined;
     globalThis.localStorage.clear();
   });
 
-  it('shows the two options and the consent text on a format page', () => {
+  it('shows one unticked Claude checkbox with the sample line on a format page, and the consent line once ticked', () => {
     mockUserLocals = { features: {} };
     renderLandingPage(<LandingPage copy={pdfCopy} setErrorMessage={vi.fn()} />);
-    expect(screen.getByLabelText(STRUCTURE_OPTION)).toBeChecked();
     expect(screen.getByLabelText(CLAUDE_OPTION)).not.toBeChecked();
+    expect(screen.queryAllByRole('radio')).toEqual([]);
     expect(
-      screen.getByText(/Text from your file is sent to Claude \(Anthropic\)/)
+      screen.getByText(
+        'For notes without headings or toggles. See a free sample first.'
+      )
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/reads the text in your file/)).toBeNull();
+
+    fireEvent.click(screen.getByLabelText(CLAUDE_OPTION));
+
+    expect(
+      screen.getByText(
+        /Claude \(Anthropic\) reads the text in your file to write the cards\./
+      )
     ).toBeInTheDocument();
   });
 
@@ -435,14 +445,15 @@ describe('LandingPage anonymous AI choice', () => {
     });
   });
 
-  it('shows the two options, and no separate AI checkbox, on the AI page', () => {
+  it('shows the one Claude checkbox, and no second AI checkbox, on the AI page', () => {
     mockUserLocals = { features: {} };
     renderLandingPage(
       <LandingPage copy={aiFlashcardGeneratorCopy} setErrorMessage={vi.fn()} />
     );
-    expect(screen.getByLabelText(STRUCTURE_OPTION)).toBeChecked();
+    expect(screen.getAllByRole('checkbox')).toEqual([
+      screen.getByLabelText(CLAUDE_OPTION),
+    ]);
     expect(screen.getByLabelText(CLAUDE_OPTION)).not.toBeChecked();
-    expect(screen.queryByRole('checkbox')).toBeNull();
   });
 
   it('is hidden for a signed-in visitor', () => {
@@ -456,7 +467,7 @@ describe('LandingPage anonymous AI choice', () => {
 });
 
 describe('LandingPage AI choice while user locals load', () => {
-  const CLAUDE_OPTION = 'Claude writes the cards: free sample first';
+  const CLAUDE_OPTION = 'Let Claude write the cards';
 
   beforeEach(() => {
     mockUserLocals = undefined;

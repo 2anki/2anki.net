@@ -13,7 +13,7 @@ import {
   reportPurchaseConversion,
 } from '../../lib/analytics/reportPurchaseConversion';
 import { markOnboarded } from '../../lib/backend/markOnboarded';
-import { storePassToken } from '../../lib/anonymousPass';
+import { getStoredPassToken, storePassToken } from '../../lib/anonymousPass';
 import { saveValueInLocalStorage } from '../../lib/data_layer/saveValueInLocalStorage';
 import {
   hasRecordedAiChoice,
@@ -23,6 +23,8 @@ import useQuery from '../../lib/hooks/useQuery';
 import { useUserLocals } from '../../lib/hooks/useUserLocals';
 import { useAiGift, AI_GIFT_QUERY_KEY } from '../../lib/hooks/useAiGift';
 import { activeGiftBalance } from '../../components/AiGift/useAiGiftBalanceLine';
+import { formatGiftDay } from '../../components/AiGift/formatGiftDate';
+import { useAppLanguage } from '../../lib/i18n/useAppLanguage';
 import { hasSessionHint } from '../../lib/sessionHint';
 import {
   useAiCredits,
@@ -36,7 +38,7 @@ import { ExploreCard } from './components/ExploreCard/ExploreCard';
 import { RecentSources } from './components/RecentSources/RecentSources';
 import UploadForm from './components/UploadForm/UploadForm';
 import { AiGiftUploadCard } from './components/AiGiftUploadCard/AiGiftUploadCard';
-import { giftOfferOf } from '../../lib/backend/aiGift';
+import { giftOfferOf, type AiGiftStatus } from '../../lib/backend/aiGift';
 import {
   forgetGiftSignupOrigin,
   takeGiftSignupOrigin,
@@ -86,6 +88,31 @@ function pendingAiBadgeState(sessionHint: boolean): AiBadgeState {
   return sessionHint ? 'free' : 'anonPreview';
 }
 
+// The free AI credits gift's line under the signed-out Claude checkbox: null
+// until both the session and the gift status are known, so the gift wording
+// never shows before the server says the offer is open for this visitor.
+function useSignedOutGiftHelp(
+  gift: AiGiftStatus | null,
+  localsLoaded: boolean
+): string | null | undefined {
+  const { t } = useTranslation('aiGift');
+  const language = useAppLanguage();
+  if (!localsLoaded || gift == null) return null;
+  if (gift.state !== 'open' || getStoredPassToken() != null) return undefined;
+  return t('uploadChoiceHelp', {
+    count: gift.credits,
+    date: formatGiftDay(gift.endsAt, language),
+  });
+}
+
+// A signed-out visitor answers the Claude question under the upload card, so
+// the badge row above it stays out of the layout.
+function aiBadgeClassName(held: boolean, choiceBelow: boolean): string {
+  if (choiceBelow) return `${styles.aiOffBadge} ${pageStyles.badgeAbsent}`;
+  if (held) return `${styles.aiOffBadge} ${pageStyles.heldBadge}`;
+  return styles.aiOffBadge;
+}
+
 function isFreshSignup(
   createdAt: string | null | undefined,
   onboardedAt: string | null | undefined
@@ -115,6 +142,7 @@ export function UploadPage({ setErrorMessage }: Readonly<Props>) {
   const { data: userLocals, isLoading: userLocalsLoading } = useUserLocals();
   const pageViewTracked = useRef(false);
   const signupTracked = useRef(false);
+  const giftModeTracked = useRef(false);
 
   const isSignedIn = userLocals?.user?.id != null;
   const isPaying = isPayingUser(userLocals?.locals);
@@ -181,6 +209,11 @@ export function UploadPage({ setErrorMessage }: Readonly<Props>) {
     activeGiftBalance(giftAfterPlan, Date.now()) == null;
 
   const aiChoiceOn = userLocalsLoading ? aiFlag : isAiOn;
+  const signedOutGiftHelp = useSignedOutGiftHelp(
+    isSignedIn ? null : gift,
+    localsLoaded
+  );
+  const signedOutGiftOpen = typeof signedOutGiftHelp === 'string';
 
   const setAi = (next: boolean) => {
     saveValueInLocalStorage(AI_FLAG_KEY, String(next), null);
@@ -192,6 +225,10 @@ export function UploadPage({ setErrorMessage }: Readonly<Props>) {
     track(next ? 'upload_ai_turned_on' : 'upload_ai_turned_off', {
       surface: 'upload',
     });
+    if (next && signedOutGiftOpen && !giftModeTracked.current) {
+      giftModeTracked.current = true;
+      track('ai_mode_selected', { surface: 'upload_card', signed_in: false });
+    }
   };
   const toggleAi = () => setAi(!isAiOn);
 
@@ -348,11 +385,10 @@ export function UploadPage({ setErrorMessage }: Readonly<Props>) {
         </div>
       )}
       <div
-        className={
-          holdSignedInBadge
-            ? `${styles.aiOffBadge} ${pageStyles.heldBadge}`
-            : styles.aiOffBadge
-        }
+        className={aiBadgeClassName(
+          holdSignedInBadge,
+          aiBadgeState === 'anonPreview'
+        )}
         role="status"
         aria-hidden={holdSignedInBadge ? true : undefined}
         hidden={giftCardShown}
@@ -569,11 +605,11 @@ export function UploadPage({ setErrorMessage }: Readonly<Props>) {
               {tGift('claimed', { count: giftCredits })}
             </span>
           )}
-        {aiBadgeState === 'anonPreview' && (
-          <AiChoice aiOn={aiChoiceOn} onChange={setAi} />
-        )}
       </div>
-      <AiGiftUploadCard signedIn={localsLoaded ? isSignedIn : undefined}>
+      <AiGiftUploadCard
+        signedIn={localsLoaded ? isSignedIn : undefined}
+        aiChosen={isSignedIn ? undefined : isAiOn}
+      >
         {(holdChosenFiles) => (
           <UploadForm
             setErrorMessage={setErrorMessage}
@@ -583,6 +619,15 @@ export function UploadPage({ setErrorMessage }: Readonly<Props>) {
           />
         )}
       </AiGiftUploadCard>
+      {aiBadgeState === 'anonPreview' && (
+        <div className={pageStyles.claudeChoice}>
+          <AiChoice
+            aiOn={aiChoiceOn}
+            onChange={setAi}
+            giftHelp={signedOutGiftHelp}
+          />
+        </div>
+      )}
       <DayPassCreditOffer
         placement="upload"
         enabled={userLocals?.locals?.passKind === '24h'}

@@ -6,41 +6,45 @@ import styles from './AiChoice.module.css';
 interface AiChoiceProps {
   aiOn: boolean;
   onChange: (next: boolean) => void;
+  // The free AI credits gift's line, shown in place of the sample line while
+  // the gift is open; null keeps the line's place empty until the gift status
+  // loads. Leave it out where the gift is not offered.
+  giftHelp?: string | null;
 }
 
-export function AiChoice({ aiOn, onChange }: Readonly<AiChoiceProps>) {
+export function AiChoice({
+  aiOn,
+  onChange,
+  giftHelp,
+}: Readonly<AiChoiceProps>) {
   const { t } = useTranslation('aiPreview');
-  const groupName = useId();
+  const helpId = useId();
   const consentId = useId();
+  const help = giftHelp === undefined ? t('choiceSampleHelp') : giftHelp;
+  const describedBy = aiOn ? `${helpId} ${consentId}` : helpId;
 
   return (
-    <fieldset className={styles.choice}>
-      <legend className={styles.legend}>{t('choiceLegend')}</legend>
-      <div className={styles.options}>
-        <label className={styles.option}>
-          <input
-            type="radio"
-            name={groupName}
-            checked={!aiOn}
-            onChange={() => onChange(false)}
-          />
-          <span>{t('choiceStructure')}</span>
-        </label>
-        <label className={styles.option}>
-          <input
-            type="radio"
-            name={groupName}
-            checked={aiOn}
-            aria-describedby={consentId}
-            onChange={() => onChange(true)}
-          />
-          <span>{t('choiceClaude')}</span>
-        </label>
-      </div>
-      <p id={consentId} className={styles.consent}>
-        {t('choiceConsent')}{' '}
-        <a href="/documentation/reference/privacy">{t('choicePrivacy')}</a>
+    <div className={styles.choice}>
+      <label className={styles.option}>
+        <input
+          type="checkbox"
+          checked={aiOn}
+          aria-describedby={describedBy}
+          onChange={(event) => onChange(event.target.checked)}
+        />
+        <span>{t('choiceLabel')}</span>
+      </label>
+      <p id={helpId} className={styles.help}>
+        {help ?? ''}
       </p>
-    </fieldset>
+      <div aria-live="polite">
+        {aiOn && (
+          <p id={consentId} className={styles.consent}>
+            {t('choiceConsent')}{' '}
+            <a href="/documentation/reference/privacy">{t('choicePrivacy')}</a>
+          </p>
+        )}
+      </div>
+    </div>
   );
 }

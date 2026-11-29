@@ -39,6 +39,9 @@ interface Props {
   signedIn: boolean | undefined;
   children: (holdChosenFiles: HoldChosenFiles | undefined) => ReactNode;
   heldFiles?: HeldGiftFileStore;
+  // Set by a page that asks signed-out visitors about Claude with its own
+  // control: the card follows it and shows no switch or footnote of its own.
+  aiChosen?: boolean;
 }
 
 interface Held {
@@ -86,6 +89,10 @@ function ReturnedFileStep({
   );
 }
 
+function modeOf(aiChosen: boolean): UploadMode {
+  return aiChosen ? 'ai' : 'notion';
+}
+
 function SignedInFootnote({ offer }: Readonly<{ offer: GiftOffer }>) {
   const { t } = useTranslation('aiGift');
   if (offer.inUse && !offer.usableNow) return <>{t('inUseNow')}</>;
@@ -96,6 +103,7 @@ export function AiGiftUploadCard({
   signedIn: session,
   children,
   heldFiles = getHeldGiftFileStore(),
+  aiChosen,
 }: Readonly<Props>) {
   const signedIn = session === true;
   const { t } = useTranslation('aiGift');
@@ -107,7 +115,9 @@ export function AiGiftUploadCard({
   const active = offer != null;
   const usable = offer?.usableNow === true;
   const atCardLimit = zone === 'locked';
-  const [mode, setMode] = useState<UploadMode>('notion');
+  const [switchMode, setMode] = useState<UploadMode>('notion');
+  const pageChooses = aiChosen != null && !signedIn;
+  const mode = pageChooses ? modeOf(aiChosen) : switchMode;
   const [held, setHeld] = useState<Held | null>(null);
   const [returned, setReturned] = useState<File[] | null>(null);
   const shownRef = useRef(false);
@@ -238,7 +248,9 @@ export function AiGiftUploadCard({
         className={active ? styles.card : styles.passThrough}
         data-testid="upload-card"
       >
-        {active && <UploadModeSwitch mode={mode} onChange={chooseMode} />}
+        {active && !pageChooses && (
+          <UploadModeSwitch mode={mode} onChange={chooseMode} />
+        )}
         {offer != null && held != null && signedIn && (
           <GiftConvertStep
             files={held.files}
@@ -275,7 +287,7 @@ export function AiGiftUploadCard({
           {children(active ? holdChosenFiles : undefined)}
         </div>
       </div>
-      {offer != null && (
+      {offer != null && !pageChooses && (
         <p className={styles.footnote}>
           {signedIn ? (
             <SignedInFootnote offer={offer} />

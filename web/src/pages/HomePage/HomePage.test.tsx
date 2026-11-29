@@ -260,7 +260,7 @@ describe('HomePage and the free AI credits card', () => {
     expect(
       await screen.findByText(/drop your files here/i)
     ).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Notion export' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'As written' })).toBeNull();
     expect(screen.queryByText(/Free account needed/)).toBeNull();
   });
 
@@ -276,7 +276,7 @@ describe('HomePage and the free AI credits card', () => {
     renderHome();
 
     expect(
-      await screen.findByRole('button', { name: 'Notion export' })
+      await screen.findByRole('button', { name: 'As written' })
     ).toHaveAttribute('aria-pressed', 'true');
     expect(screen.getByText(/drop your files here/i)).toBeVisible();
     expect(
