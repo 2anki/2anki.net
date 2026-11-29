@@ -49,7 +49,13 @@ export function SkippedAiFilesNotice({
   // from", worded by why the rest was left.
   const partial = files.filter((file) => file.reason === 'credits_ran_out');
   const slow = files.filter((file) => file.reason === 'took_too_long');
-  if (named.length === 0 && partial.length === 0 && slow.length === 0) {
+  const stopped = files.filter((file) => file.reason === 'stopped_early');
+  if (
+    named.length === 0 &&
+    partial.length === 0 &&
+    slow.length === 0 &&
+    stopped.length === 0
+  ) {
     return null;
   }
   const unlisted = named.length - LISTED_FILES;
@@ -61,6 +67,10 @@ export function SkippedAiFilesNotice({
     >
       <PartialFilesLine lead={t('skippedAiFiles.partial')} files={partial} />
       <PartialFilesLine lead={t('skippedAiFiles.partialSlow')} files={slow} />
+      <PartialFilesLine
+        lead={t('skippedAiFiles.partialStopped')}
+        files={stopped}
+      />
       {named.length > 0 && (
         <>
           <p className={styles.emptyToggleText}>

@@ -244,7 +244,7 @@ export function resetAiSpendClaims(): void {
   claimedExhaustedPassWindows.clear();
   alertClaims.clear();
   creditLines.clear();
-  waitCeilingStops.clear();
+  creditPaidStops.clear();
 }
 
 // A call paid with credits (the gift or bought credits) that finds the
@@ -286,12 +286,27 @@ interface CreditLine {
   lastProgressAt: number;
   members: number;
   failedReads: number;
+  running: number;
+  attemptsSinceSuccess: number;
+  stopped: boolean;
 }
+
+// Why a credit-paid job stopped although credits remained: 'took_too_long'
+// when no hold was released for the whole ceiling, 'stopped' when balance
+// reads or the calls themselves kept failing.
+export type CreditPaidStop = 'took_too_long' | 'stopped';
+
+// A plan account in an outage tries one wave of calls, the holds its
+// allowance covers at once (300 credits at 10 a call: 30), and its other
+// chunks are refused. A credit-paid line waits instead of refusing, so it
+// stops on the same count: after 30 calls in a row have run without one
+// succeeding, it admits no more and refuses the rest of the line.
+export const CREDIT_LINE_MAX_ATTEMPTS_WITHOUT_SUCCESS = 30;
 
 // Only accounts with a credit-paid call in flight are tracked; the entry goes
 // when the last one ends, so a long-lived process keeps nothing per account.
 const creditLines = new Map<number, CreditLine>();
-const waitCeilingStops = new Set<number>();
+const creditPaidStops = new Map<number, CreditPaidStop>();
 
 function joinCreditLine(userId: number): CreditLine {
   const existing = creditLines.get(userId);
@@ -302,6 +317,9 @@ function joinCreditLine(userId: number): CreditLine {
     lastProgressAt: Date.now(),
     members: 0,
     failedReads: 0,
+    running: 0,
+    attemptsSinceSuccess: 0,
+    stopped: false,
   };
   line.members += 1;
   creditLines.set(userId, line);
@@ -310,7 +328,12 @@ function joinCreditLine(userId: number): CreditLine {
 
 function leaveCreditLine(userId: number, line: CreditLine): void {
   line.members -= 1;
-  if (line.members <= 0 && line.waiters.length === 0 && !line.reading) {
+  if (
+    line.members <= 0 &&
+    line.waiters.length === 0 &&
+    !line.reading &&
+    line.running === 0
+  ) {
     if (creditLines.get(userId) === line) creditLines.delete(userId);
   }
 }
@@ -379,13 +402,30 @@ function waitInLineForHold(
   });
 }
 
-// Whether a credit-paid call of this account stopped for a reason other than
-// its credits (the wait ceiling, or balance reads that kept failing) since the
-// last time this was asked, so the upload says the file took too long instead
-// of that too few credits were left.
-export function takeCreditWaitCeilingStop(userId: number | null): boolean {
-  if (userId == null) return false;
-  return waitCeilingStops.delete(userId);
+// Why a credit-paid call of this account stopped although credits remained,
+// since the last time this was asked, so the upload's notice is true; null
+// when nothing stopped it but its credits.
+export function takeCreditPaidStop(
+  userId: number | null
+): CreditPaidStop | null {
+  if (userId == null) return null;
+  const stop = creditPaidStops.get(userId) ?? null;
+  creditPaidStops.delete(userId);
+  return stop;
+}
+
+function noteCreditPaidStop(userId: number, stop: CreditPaidStop): void {
+  if (!creditPaidStops.has(userId)) creditPaidStops.set(userId, stop);
+}
+
+// Stops the line for good: the waiters of every kind are refused, and so is
+// every later arrival, until the account's line ends.
+function stopCreditLine(line: CreditLine, userId: number): void {
+  line.stopped = true;
+  noteCreditPaidStop(userId, 'stopped');
+  while (line.waiters.length > 0) {
+    line.waiters.shift()!.wake('refused');
+  }
 }
 
 export function creditHoldWaitersFor(userId: number): number {
@@ -910,12 +950,35 @@ async function readCreditPaidBalances(
   return { kind: 'bought', balance };
 }
 
+// A running credit-paid call: counted in the line while it runs, and its
+// outcome noted before its hold is released, so the waiter that release wakes
+// already sees it.
+async function runCountedInLine<T>(
+  userId: number,
+  run: () => Promise<T>
+): Promise<T> {
+  const line = creditLines.get(userId);
+  if (line != null) {
+    line.running += 1;
+    line.attemptsSinceSuccess += 1;
+  }
+  try {
+    const result = await run();
+    if (line != null) line.attemptsSinceSuccess = 0;
+    return result;
+  } finally {
+    if (line != null) line.running -= 1;
+  }
+}
+
 async function runHoldingBoughtCredits<T>(
   subject: NormalizedSubject,
   run: () => Promise<T>
 ): Promise<T> {
   try {
-    return await runOnBoughtCredits(run);
+    return await runCountedInLine(subject.userId, () =>
+      runOnBoughtCredits(run)
+    );
   } finally {
     releaseForSubject(subject, BOUGHT_CREDITS_RESERVED_PER_CALL);
     noteHoldReleased(subject.userId);
@@ -934,7 +997,9 @@ async function runHoldingGift<T>(
   run: () => Promise<T>
 ): Promise<T> {
   try {
-    return await runOnGift(deps, subject, gift, now, run);
+    return await runCountedInLine(subject.userId, () =>
+      runOnGift(deps, subject, gift, now, run)
+    );
   } finally {
     noteHoldReleased(subject.userId);
   }
@@ -999,10 +1064,11 @@ async function takeTurnAndRun<T>(
   let position: 'front' | 'back' | null =
     line.reading || line.waiters.length > 0 ? 'back' : null;
   for (;;) {
+    if (line.stopped) throw new AiCreditsExhaustedError();
     if (position != null) {
       const verdict = await waitInLineForHold(line, kind, position);
       if (verdict === 'timeout') {
-        waitCeilingStops.add(userId);
+        noteCreditPaidStop(userId, 'took_too_long');
         throw new AiCreditsExhaustedError();
       }
       if (verdict === 'refused') throw new AiCreditsExhaustedError();
@@ -1015,15 +1081,38 @@ async function takeTurnAndRun<T>(
       read = await readOnce(deps, subject, line);
     }
     const reading = read.reading;
+    // One failed read is read again in place, so this call keeps its turn and
+    // a partial deck stays the start of the document; a second failure in a
+    // row stops this call and the line behind it.
     if (reading.kind === 'unreadable') {
-      line.reading = false;
       line.failedReads += 1;
-      waitCeilingStops.add(userId);
-      if (line.failedReads >= 2) refuseHoldWaiters(line, kind);
-      else wakeNextHoldWaiter(line);
+      if (line.failedReads < 2) {
+        position = null;
+        continue;
+      }
+      line.reading = false;
+      line.failedReads = 0;
+      stopCreditLine(line, userId);
       throw new AiCreditsExhaustedError();
     }
     line.failedReads = 0;
+    if (line.stopped) {
+      line.reading = false;
+      throw new AiCreditsExhaustedError();
+    }
+    // Calls kept failing (an outage, a revoked key): admit no more once the
+    // plan's one-wave count has run without a success. While some of them
+    // still run, wait for their outcome; a success resets the count.
+    if (line.attemptsSinceSuccess >= CREDIT_LINE_MAX_ATTEMPTS_WITHOUT_SUCCESS) {
+      if (line.running === 0) {
+        line.reading = false;
+        stopCreditLine(line, userId);
+        throw new AiCreditsExhaustedError();
+      }
+      line.reading = false;
+      position = 'front';
+      continue;
+    }
     if (reading.kind === 'refuse') {
       line.reading = false;
       refuseHoldWaiters(line, kind);

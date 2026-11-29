@@ -187,7 +187,7 @@ vi.mock('../lib/claude/aiSpendGuard', async (importActual) => {
     await importActual<typeof import('../lib/claude/aiSpendGuard')>();
   return {
     ...actual,
-    takeCreditWaitCeilingStop: vi.fn(actual.takeCreditWaitCeilingStop),
+    takeCreditPaidStop: vi.fn(actual.takeCreditPaidStop),
   };
 });
 
@@ -258,7 +258,7 @@ import { MONTHLY_CARD_LIMIT } from '../usecases/users/CheckMonthlyCardLimitUseCa
 import {
   readAiBudgetStatus,
   resetAiSpendClaims,
-  takeCreditWaitCeilingStop,
+  takeCreditPaidStop,
 } from '../lib/claude/aiSpendGuard';
 import { resetInflightReservations } from '../lib/claude/aiCredits/inflightReservations';
 import { jobFailureReasonFromError } from '../usecases/jobs/jobFailureReason';
@@ -785,6 +785,19 @@ describe('a non-paying account with bought credits and Claude on', () => {
     );
   }, 20_000);
 
+  it('clears any credit-paid stop when the conversion job ends, so the next job is not told it stopped', async () => {
+    vi.mocked(takeCreditPaidStop).mockClear();
+
+    const { settled } = await upload({
+      files: [htmlFile('alpha')],
+      cardsUsed: 0,
+      locals: FREE,
+    });
+
+    expect(await settled).toBe('delivered');
+    expect(vi.mocked(takeCreditPaidStop)).toHaveBeenCalledWith(OWNER);
+  }, 20_000);
+
   it('logs the Claude cards bought credits paid for that the month did not count', async () => {
     const info = vi.spyOn(console, 'info');
 
@@ -1019,7 +1032,7 @@ describe('a restarted Claude job of a non-paying account with bought credits', (
   }
 
   it('tells My decks a restart that stopped at the wait ceiling took too long', async () => {
-    vi.mocked(takeCreditWaitCeilingStop).mockReturnValueOnce(true);
+    vi.mocked(takeCreditPaidStop).mockReturnValueOnce('took_too_long');
     const uploads = recordingUploads();
     const { settled } = await restart(
       0,
@@ -1042,12 +1055,12 @@ describe('a restarted Claude job of a non-paying account with bought credits', (
   }, 20_000);
 
   it('clears the stop flag when a restart builds nothing, so the next restart is not told it took too long', async () => {
-    vi.mocked(takeCreditWaitCeilingStop).mockClear();
+    vi.mocked(takeCreditPaidStop).mockClear();
     const { settled } = await restart(0, packReaders(), 'CREDITS-RAN-OUT');
 
     expect(await settled).toMatch(/^failed:/);
     await vi.waitFor(() =>
-      expect(vi.mocked(takeCreditWaitCeilingStop)).toHaveBeenCalledWith(OWNER)
+      expect(vi.mocked(takeCreditPaidStop)).toHaveBeenCalledWith(OWNER)
     );
   }, 20_000);
 

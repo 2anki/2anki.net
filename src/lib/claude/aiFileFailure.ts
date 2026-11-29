@@ -65,6 +65,8 @@ const WHY: Record<AiFileFailureReason, string> = {
   credits_ran_out: 'too few AI credits were left to finish it',
   took_too_long:
     'converting it took too long, so only its first part is in the deck',
+  stopped_early:
+    'converting stopped partway, so only its first part is in the deck',
 };
 
 // A header line stays short however many files a zip skipped.
@@ -105,7 +107,10 @@ export function aiFileFailures(warnings: string[]): AiFileFailure[] {
 export function aiFileFailedWarningText(warnings: string[]): string | null {
   const failures = aiFileFailures(warnings)
     .filter(
-      ({ reason }) => reason !== 'credits_ran_out' && reason !== 'took_too_long'
+      ({ reason }) =>
+        reason !== 'credits_ran_out' &&
+        reason !== 'took_too_long' &&
+        reason !== 'stopped_early'
     )
     .map(({ name, reason }) => ({
       name,

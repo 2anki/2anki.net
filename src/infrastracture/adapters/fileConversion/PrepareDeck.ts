@@ -45,9 +45,13 @@ import {
 import {
   AI_CREDITS_EXHAUSTED_WARNING_CODE,
   AI_CREDITS_PARTIAL_SLOW_WARNING_CODE,
+  AI_CREDITS_PARTIAL_STOPPED_WARNING_CODE,
   AI_CREDITS_PARTIAL_WARNING_CODE,
 } from '../../../lib/claude/aiCredits/uploadWarning';
-import { takeCreditWaitCeilingStop } from '../../../lib/claude/aiSpendGuard';
+import {
+  takeCreditPaidStop,
+  type CreditPaidStop,
+} from '../../../lib/claude/aiSpendGuard';
 import { buildPdfPasswordSentinel } from '../../../lib/pdf/pdfPasswordSentinel';
 import { popplerTruncatesPassword } from '../../../lib/pdf/convertPage';
 import {
@@ -1332,7 +1336,7 @@ async function buildClaudeDeck(
     });
     // Nothing of this file came from Claude, so a wait-ceiling stop is not
     // told as "part of the file"; clear it so a later file is not told either.
-    if (tripped) takeCreditWaitCeilingStop(input.userId ?? null);
+    if (tripped) takeCreditPaidStop(input.userId ?? null);
     return buildParserResult(input, allFiles, convertedFiles, creditsWarning);
   }
 
@@ -1355,22 +1359,18 @@ async function buildClaudeDeck(
   // the part Claude made, so the notice says so instead of "built without AI",
   // and My decks names the file.
   const partOfFile = tripped && paidWithCredits(input);
-  const tookTooLong =
-    partOfFile && takeCreditWaitCeilingStop(input.userId ?? null);
+  const stop = partOfFile ? takeCreditPaidStop(input.userId ?? null) : null;
   return {
     name: getDeckFilename(deckName),
     apkg,
     apkgPath: exporter.savedApkgPath ?? undefined,
     deck: [],
     cardCount: claudeCardCount,
-    warning: partialCreditsWarning(partOfFile, tookTooLong) ?? creditsWarning,
+    warning: partialCreditsWarning(partOfFile, stop) ?? creditsWarning,
     failedFileWarnings: partOfFile
       ? [
           ...failedFileWarnings,
-          aiFileFailedWarning(
-            input.name ?? deckName,
-            tookTooLong ? 'took_too_long' : 'credits_ran_out'
-          ),
+          aiFileFailedWarning(input.name ?? deckName, partialFileReason(stop)),
         ]
       : failedFileWarnings,
     // The Claude branch returns deck: [], so a caller that scores from `deck`
@@ -1398,12 +1398,20 @@ async function buildClaudeDeck(
 
 function partialCreditsWarning(
   partOfFile: boolean,
-  tookTooLong: boolean
+  stop: CreditPaidStop | null
 ): string | undefined {
   if (!partOfFile) return undefined;
-  return tookTooLong
-    ? AI_CREDITS_PARTIAL_SLOW_WARNING_CODE
-    : AI_CREDITS_PARTIAL_WARNING_CODE;
+  if (stop === 'took_too_long') return AI_CREDITS_PARTIAL_SLOW_WARNING_CODE;
+  if (stop === 'stopped') return AI_CREDITS_PARTIAL_STOPPED_WARNING_CODE;
+  return AI_CREDITS_PARTIAL_WARNING_CODE;
+}
+
+function partialFileReason(
+  stop: CreditPaidStop | null
+): 'took_too_long' | 'stopped_early' | 'credits_ran_out' {
+  if (stop === 'took_too_long') return 'took_too_long';
+  if (stop === 'stopped') return 'stopped_early';
+  return 'credits_ran_out';
 }
 
 // Whether this upload's actual files will reach Claude, not merely whether an

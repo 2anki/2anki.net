@@ -3,10 +3,11 @@ import {
   AiBudgetDeps,
   AiCreditsExhaustedError,
   CREDIT_HOLD_WAIT_MAX_MS,
+  CREDIT_LINE_MAX_ATTEMPTS_WITHOUT_SUCCESS,
   creditHoldWaitersFor,
   creditLinesTracked,
   resetAiSpendClaims,
-  takeCreditWaitCeilingStop,
+  takeCreditPaidStop,
   withAiBudget,
 } from './aiSpendGuard';
 import {
@@ -180,17 +181,26 @@ describe('the line of credit-paid calls waiting for a hold', () => {
     expect(creditHoldWaitersFor(USER)).toBe(0);
   });
 
-  it.each([256, 1024])(
-    'reads the balance about twice per chunk for %i chunks when reads are slow and every call fails fast',
-    async (chunks) => {
+  it.each([
+    [256, 9, 30],
+    [1024, 9, 30],
+    [1024, 0, 1],
+  ])(
+    'reads the balance at most three times per chunk for %i chunks with reads taking %i ms and failing calls taking %i ms',
+    async (chunks, readMs, callMs) => {
       vi.useFakeTimers();
-      const book = ledger({ pack: 250, readMs: 9, callMs: 30 });
+      const book = ledger({ pack: 250, readMs, callMs });
+      let attempt = 0;
+      const mostlyFailing = () => {
+        attempt += 1;
+        return book.call(0, 'c', attempt % 10 === 0 ? 'ok' : 'fail')();
+      };
 
       const results = await runAllWithFakeTimers(
         Array.from({ length: chunks }, () =>
-          settledOf(withAiBudget(BOUGHT, book.call(0, 'c', 'fail'), book.deps))
+          settledOf(withAiBudget(BOUGHT, mostlyFailing, book.deps))
         ),
-        10
+        1
       );
 
       expect(results).toHaveLength(chunks);
@@ -352,6 +362,43 @@ describe('what the line reads before admitting a call', () => {
     expect(secondRun).not.toHaveBeenCalled();
   });
 
+  it.each(Array.from({ length: 24 }, (_, hops) => hops))(
+    'admits nothing on a stale balance when a hold is released %i microtasks after the read returns',
+    async (hops) => {
+      const book = ledger({ pack: 60 });
+      let finishFirst!: () => void;
+      const firstGate = new Promise<void>((resolve) => (finishFirst = resolve));
+      const first = settledOf(
+        withAiBudget(
+          BOUGHT,
+          async () => {
+            await firstGate;
+            book.state.pendingPack += 60;
+          },
+          book.deps
+        )
+      );
+      await flush();
+      const plainRead = book.deps.computeBoughtBalance!;
+      book.deps.computeBoughtBalance = async (userId, now) => {
+        const value = await plainRead(userId, now);
+        void (async () => {
+          for (let i = 0; i < hops; i += 1) await Promise.resolve();
+          finishFirst();
+        })();
+        return value;
+      };
+      const secondRun = vi.fn();
+      const second = settledOf(withAiBudget(BOUGHT, secondRun, book.deps));
+
+      await first;
+      const outcome = await second;
+
+      expect(outcome.status).toBe('rejected');
+      expect(secondRun).not.toHaveBeenCalled();
+    }
+  );
+
   it('reads the gift at the current time, so a gift that expired while a call waited does not pay', async () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date('2026-12-04T21:55:00.000Z'));
@@ -380,32 +427,111 @@ describe('what the line reads before admitting a call', () => {
 });
 
 describe('a balance read that fails', () => {
-  it('refuses only its own call when the next read is healthy, so the rest of the document converts', async () => {
+  it('reads again in place after one failed read, so every call runs and nothing is flagged', async () => {
     const book = ledger({ pack: 250, failingReads: [3] });
 
     const results = await Promise.all(
-      Array.from({ length: 10 }, () =>
-        settledOf(withAiBudget(BOUGHT, book.call(10), book.deps))
+      Array.from({ length: 10 }, (_, i) =>
+        settledOf(withAiBudget(BOUGHT, book.call(10, `c${i}`), book.deps))
       )
     );
 
-    expect(results.filter((r) => r.status === 'rejected')).toHaveLength(1);
-    expect(book.state.ran).toBe(9);
-    expect(takeCreditWaitCeilingStop(USER)).toBe(true);
+    expect(results.every((r) => r.status === 'fulfilled')).toBe(true);
+    expect(book.state.started).toEqual(
+      Array.from({ length: 10 }, (_, i) => `c${i}`)
+    );
+    expect(takeCreditPaidStop(USER)).toBeNull();
   });
 
-  it('stops the rest when reads keep failing, saying it took too long rather than that credits ran short', async () => {
-    const book = ledger({ pack: 250, failingReads: [6, 7] });
+  it('stops at a second failed read in a row, keeping what ran a prefix of the document and saying it stopped', async () => {
+    const book = ledger({ pack: 250, failingReads: [3, 4] });
 
     const results = await Promise.all(
-      Array.from({ length: 10 }, () =>
-        settledOf(withAiBudget(BOUGHT, book.call(10), book.deps))
+      Array.from({ length: 10 }, (_, i) =>
+        settledOf(withAiBudget(BOUGHT, book.call(10, `c${i}`), book.deps))
       )
     );
 
-    expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(5);
-    expect(takeCreditWaitCeilingStop(USER)).toBe(true);
+    const ran = results.filter((r) => r.status === 'fulfilled').length;
+    expect(ran).toBe(2);
+    expect(book.state.started).toEqual(['c0', 'c1']);
+    expect(takeCreditPaidStop(USER)).toBe('stopped');
     expect(creditLinesTracked()).toBe(0);
+  });
+});
+
+describe('a provider outage, every call failing', () => {
+  it.each([
+    ['a pack', BOUGHT, { pack: 250 }],
+    [
+      'the gift',
+      GIFT_ONLY,
+      {
+        pack: 0,
+        gift: { credits: 100, expiresAt: new Date('2099-01-01T00:00:00.000Z') },
+      },
+    ],
+  ])(
+    'tries 30 calls on %s for 1 024 chunks, as many as a plan tries, then stops',
+    async (_wallet, subject, options) => {
+      vi.useFakeTimers();
+      const book = ledger({ ...options, callMs: 30 });
+
+      const results = await runAllWithFakeTimers(
+        Array.from({ length: 1024 }, () =>
+          settledOf(withAiBudget(subject, book.call(0, 'c', 'fail'), book.deps))
+        ),
+        10
+      );
+
+      expect(results).toHaveLength(1024);
+      expect(book.state.ran).toBe(CREDIT_LINE_MAX_ATTEMPTS_WITHOUT_SUCCESS);
+      expect(takeCreditPaidStop(USER)).toBe('stopped');
+      expect(creditLinesTracked()).toBe(0);
+    },
+    30_000
+  );
+
+  it('matches a plan account, which tries one wave of 30 calls on a 300-credit allowance and refuses the rest', async () => {
+    vi.useFakeTimers();
+    const book = ledger({ pack: 0, callMs: 30 });
+    book.deps.computeBalance = async () =>
+      buildBalance(
+        300,
+        0,
+        0,
+        new Date('2026-11-01T00:00:00.000Z'),
+        new Date('2026-12-01T00:00:00.000Z'),
+        'month'
+      );
+
+    const results = await runAllWithFakeTimers(
+      Array.from({ length: 1024 }, () =>
+        settledOf(withAiBudget(USER, book.call(0, 'c', 'fail'), book.deps))
+      ),
+      10
+    );
+
+    expect(results).toHaveLength(1024);
+    expect(book.state.ran).toBe(CREDIT_LINE_MAX_ATTEMPTS_WITHOUT_SUCCESS);
+  }, 30_000);
+
+  it('keeps going while some calls succeed', async () => {
+    const book = ledger({ pack: 250 });
+    let attempt = 0;
+    const flaky = () => {
+      attempt += 1;
+      return book.call(0, 'c', attempt % 10 === 0 ? 'ok' : 'fail')();
+    };
+
+    await Promise.all(
+      Array.from({ length: 120 }, () =>
+        settledOf(withAiBudget(BOUGHT, flaky, book.deps))
+      )
+    );
+
+    expect(book.state.ran).toBe(120);
+    expect(takeCreditPaidStop(USER)).toBeNull();
   });
 });
 
@@ -442,7 +568,7 @@ describe('a long document at real call times', () => {
       );
 
       const ran = results.filter((r) => r.status === 'fulfilled').length;
-      expect(takeCreditWaitCeilingStop(USER)).toBe(false);
+      expect(takeCreditPaidStop(USER)).toBeNull();
       expect(ran).toBe(wallet === 'pack' ? 14 : 7);
     },
     30_000
@@ -466,14 +592,14 @@ describe('a long document at real call times', () => {
     finishFirst();
     await vi.advanceTimersByTimeAsync(4 * MINUTE);
 
-    expect(takeCreditWaitCeilingStop(USER)).toBe(false);
+    expect(takeCreditPaidStop(USER)).toBeNull();
     expect(creditHoldWaitersFor(USER)).toBe(2);
 
     await vi.advanceTimersByTimeAsync(2 * MINUTE);
 
     const outcomes = await Promise.all(waiters.slice(1));
     expect(outcomes.filter((o) => o.status === 'rejected')).toHaveLength(2);
-    expect(takeCreditWaitCeilingStop(USER)).toBe(true);
+    expect(takeCreditPaidStop(USER)).toBe('took_too_long');
     expect(creditHoldWaitersFor(USER)).toBe(0);
   });
 });
@@ -493,14 +619,14 @@ describe('the wait ceiling', () => {
     );
     await vi.advanceTimersByTimeAsync(CREDIT_HOLD_WAIT_MAX_MS - 1_000);
     expect(waiterRun).not.toHaveBeenCalled();
-    expect(takeCreditWaitCeilingStop(USER)).toBe(false);
+    expect(takeCreditPaidStop(USER)).toBeNull();
 
     await vi.advanceTimersByTimeAsync(2_000);
 
     expect(await settled).toBeInstanceOf(AiCreditsExhaustedError);
     expect(waiterRun).not.toHaveBeenCalled();
-    expect(takeCreditWaitCeilingStop(USER)).toBe(true);
-    expect(takeCreditWaitCeilingStop(USER)).toBe(false);
+    expect(takeCreditPaidStop(USER)).toBe('took_too_long');
+    expect(takeCreditPaidStop(USER)).toBeNull();
     expect(creditHoldWaitersFor(USER)).toBe(0);
     void holders;
   });

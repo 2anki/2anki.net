@@ -188,6 +188,7 @@
       "unreadable": "Claude's answer could not be read. Upload it again."
     },
     "partial": "You had too few AI credits left to finish, so this deck covers only part of this file:",
-    "partialSlow": "Converting took too long, so this deck covers only the first part of this file:"
+    "partialSlow": "Converting took too long, so this deck covers only the first part of this file:",
+    "partialStopped": "Converting stopped partway, so this deck covers only the first part of this file:"
   }
 }

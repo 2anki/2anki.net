@@ -25,5 +25,6 @@
   "busyRestart": "Une autre conversion utilise tes crédits IA. Réessaie quand elle sera terminée.",
   "partial": "Il te restait trop peu de crédits IA pour terminer, donc ce paquet ne couvre qu’une partie de ton fichier. Une recharge unique suffit pour plusieurs autres paquets.",
   "tooFewForUpload": "C’est trop peu pour un import avec Claude.",
-  "partialSlow": "La conversion de ce fichier a pris trop de temps, donc ce paquet n’en couvre que la première partie. Réessaie, ou importe la suite dans un fichier à part."
+  "partialSlow": "La conversion de ce fichier a pris trop de temps, donc ce paquet n’en couvre que la première partie. Réessaie, ou importe la suite dans un fichier à part.",
+  "partialStopped": "La conversion s’est arrêtée en cours de route, donc ce paquet ne couvre que la première partie de ton fichier. Réessaie, ou importe la suite dans un fichier à part."
 }

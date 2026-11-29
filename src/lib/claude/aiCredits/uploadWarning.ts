@@ -12,6 +12,14 @@ export const AI_CREDITS_PARTIAL_WARNING_CODE = 'ai-credits-partial';
 // long rather than that they ran out.
 export const AI_CREDITS_PARTIAL_SLOW_WARNING_CODE = 'ai-credits-partial-slow';
 
+// The same, when balance reads or the calls themselves kept failing.
+export const AI_CREDITS_PARTIAL_STOPPED_WARNING_CODE =
+  'ai-credits-partial-stopped';
+
+export const AI_CREDITS_PARTIAL_STOPPED_WARNING_TEXT =
+  'Converting stopped partway, so this deck covers only the first part of ' +
+  'your file. Try again, or upload the later part as its own file.';
+
 export const AI_CREDITS_PARTIAL_SLOW_WARNING_TEXT =
   'Converting this file took too long, so this deck covers only its first ' +
   'part. Try again, or upload the later part as its own file.';
@@ -91,7 +99,8 @@ export function includesAiCreditsWarning(
   return (
     warnings.includes(AI_CREDITS_EXHAUSTED_WARNING_CODE) ||
     warnings.includes(AI_CREDITS_PARTIAL_WARNING_CODE) ||
-    warnings.includes(AI_CREDITS_PARTIAL_SLOW_WARNING_CODE)
+    warnings.includes(AI_CREDITS_PARTIAL_SLOW_WARNING_CODE) ||
+    warnings.includes(AI_CREDITS_PARTIAL_STOPPED_WARNING_CODE)
   );
 }
 
@@ -103,7 +112,8 @@ export function includesPartialCreditsWarning(
   return (
     warnings != null &&
     (warnings.includes(AI_CREDITS_PARTIAL_WARNING_CODE) ||
-      warnings.includes(AI_CREDITS_PARTIAL_SLOW_WARNING_CODE))
+      warnings.includes(AI_CREDITS_PARTIAL_SLOW_WARNING_CODE) ||
+      warnings.includes(AI_CREDITS_PARTIAL_STOPPED_WARNING_CODE))
   );
 }
 

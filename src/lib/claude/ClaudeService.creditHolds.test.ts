@@ -14,6 +14,8 @@ const edge = vi.hoisted(() => {
     running: 0,
     mostAtOnce: 0,
     outputTokens: 10_000,
+    boughtReads: 0,
+    failingBoughtReads: [] as number[],
   };
   const charged = (filter: (props: Record<string, unknown>) => boolean) =>
     events
@@ -30,7 +32,10 @@ vi.mock('@anthropic-ai/sdk', async () => {
       '@anthropic-ai/sdk'
     );
   let call = 0;
-  const stream = () => {
+  const stream = (params: unknown) => {
+    const marker = /SECTION-(\d+)-(\d+)/.exec(JSON.stringify(params));
+    const section =
+      marker == null ? null : Number(marker[1]) * 1000 + Number(marker[2]);
     edge.state.running += 1;
     edge.state.mostAtOnce = Math.max(edge.state.mostAtOnce, edge.state.running);
     const index = call++;
@@ -45,7 +50,15 @@ vi.mock('@anthropic-ai/sdk', async () => {
               text: JSON.stringify([
                 {
                   deck: 'D',
-                  cards: [{ q: `Front ${index}`, a: `Back ${index}` }],
+                  cards: [
+                    {
+                      q:
+                        section == null
+                          ? `Front ${index}`
+                          : `Section ${section}`,
+                      a: `Back ${index}`,
+                    },
+                  ],
                 },
               ]),
             },
@@ -77,7 +90,13 @@ vi.mock('../../data_layer/createAiCreditReaders', () => ({
       ankifyAccess: false,
     }),
     sumActiveCredits: async () => edge.state.purchasedCredits,
-    sumActivePurchasedCredits: async () => edge.state.purchasedCredits,
+    sumActivePurchasedCredits: async () => {
+      edge.state.boughtReads += 1;
+      if (edge.state.failingBoughtReads.includes(edge.state.boughtReads)) {
+        throw new Error('the balance read failed');
+      }
+      return edge.state.purchasedCredits;
+    },
     activeGrantWindow: async () => ({
       windowStart: new Date('2026-11-20T00:00:00.000Z'),
       windowEnd: new Date('2027-02-18T00:00:00.000Z'),
@@ -138,7 +157,7 @@ import {
   chunkHtmlByDetails,
   generateDeckInfo,
 } from './ClaudeService';
-import { resetAiSpendClaims } from './aiSpendGuard';
+import { resetAiSpendClaims, takeCreditPaidStop } from './aiSpendGuard';
 import { resetInflightReservations } from './aiCredits/inflightReservations';
 
 const USER = 41;
@@ -174,6 +193,8 @@ beforeEach(() => {
   edge.state.purchasedCredits = 250;
   edge.state.gift = null;
   edge.state.outputTokens = 10_000;
+  edge.state.boughtReads = 0;
+  edge.state.failingBoughtReads = [];
   vi.spyOn(console, 'info').mockImplementation(() => undefined);
   vi.spyOn(console, 'log').mockImplementation(() => undefined);
   vi.spyOn(console, 'warn').mockImplementation(() => undefined);
@@ -236,5 +257,69 @@ describe('a long document on credits with no plan', () => {
     expect(usage.some((e) => e.props.paid_with === 'bought_credits')).toBe(
       true
     );
+  });
+
+  describe('a balance read that fails part-way through a 17-chunk document', () => {
+    // Each chunk opens with its own marker, so the deck shows which chunks
+    // were converted.
+    function markedDocument(chunks: number): string {
+      const units = Array.from({ length: chunks }, (_, i) =>
+        Array.from(
+          { length: 85 },
+          (__, j) =>
+            `<details><summary>SECTION-${i}-${j}</summary>${'x'.repeat(180)}</details>`
+        ).join('')
+      );
+      return units.join('');
+    }
+
+    function convertedSections(
+      decks: { cards: { name: string }[] }[]
+    ): number[] {
+      return decks
+        .flatMap((deck) => deck.cards.map((card) => card.name))
+        .map((name) => Number(/Section (\d+)/.exec(name)?.[1]))
+        .sort((a, b) => a - b);
+    }
+
+    const sectionOf = (match: RegExpExecArray | null) =>
+      match == null ? NaN : Number(match[1]) * 1000 + Number(match[2]);
+
+    const firstSections = (html: string) =>
+      chunkHtmlByDetails(html).map((chunk) =>
+        sectionOf(/SECTION-(\d+)-(\d+)/.exec(chunk))
+      );
+
+    it('converts as far as the credits go when one read fails, keeping the start of the document', async () => {
+      edge.state.failingBoughtReads = [4];
+      const html = markedDocument(17);
+      const chunks = firstSections(html);
+      expect(chunks).toHaveLength(17);
+
+      const error = await convert(html, { boughtCredits: true }).catch(
+        (caught: unknown) => caught
+      );
+
+      const decks = (error as AiCreditsTrippedWithSalvage).salvagedDecks;
+      expect(convertedSections(decks)).toEqual(chunks.slice(0, 14));
+      expect(takeCreditPaidStop(USER)).toBeNull();
+    });
+
+    it('stops at a second failed read in a row, the deck holding a prefix of the document', async () => {
+      edge.state.failingBoughtReads = [4, 5];
+      const html = markedDocument(17);
+      const chunks = firstSections(html);
+
+      const error = await convert(html, { boughtCredits: true }).catch(
+        (caught: unknown) => caught
+      );
+
+      const sections = convertedSections(
+        (error as AiCreditsTrippedWithSalvage).salvagedDecks
+      );
+      expect(sections.length).toBeGreaterThan(0);
+      expect(sections).toEqual(chunks.slice(0, sections.length));
+      expect(takeCreditPaidStop(USER)).toBe('stopped');
+    });
   });
 });

@@ -68,6 +68,18 @@ describe('SkippedAiFilesNotice', () => {
     expect(screen.queryByText(/credits/)).toBeNull();
   });
 
+  it('says a file whose conversion stopped partway covers only its first part', () => {
+    render(
+      <SkippedAiFilesNotice
+        files={[{ name: 'long.pdf', reason: 'stopped_early' }]}
+      />
+    );
+
+    expect(screen.getByText(/Converting stopped partway/).textContent).toBe(
+      'Converting stopped partway, so this deck covers only the first part of this file: long.pdf'
+    );
+  });
+
   it('leaves out a file whose reason it does not know', () => {
     render(
       <SkippedAiFilesNotice

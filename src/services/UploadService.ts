@@ -198,6 +198,8 @@ import {
   AI_CREDITS_EXHAUSTED_WARNING_CODE,
   AI_CREDITS_PARTIAL_SLOW_WARNING_CODE,
   AI_CREDITS_PARTIAL_SLOW_WARNING_TEXT,
+  AI_CREDITS_PARTIAL_STOPPED_WARNING_CODE,
+  AI_CREDITS_PARTIAL_STOPPED_WARNING_TEXT,
   AI_CREDITS_PARTIAL_WARNING_CODE,
   includesPartialCreditsWarning,
   AI_GIFT_BUSY_WARNING_CODE,
@@ -221,7 +223,7 @@ import {
   AiCreditsExhaustedError,
   getAiBudgetStatus,
   readAiBudgetStatus,
-  takeCreditWaitCeilingStop,
+  takeCreditPaidStop,
 } from '../lib/claude/aiSpendGuard';
 import {
   paidWithCredits,
@@ -359,6 +361,9 @@ function aiCreditsWarningText(
   if (warnings.includes(AI_CREDITS_PARTIAL_SLOW_WARNING_CODE)) {
     return AI_CREDITS_PARTIAL_SLOW_WARNING_TEXT;
   }
+  if (warnings.includes(AI_CREDITS_PARTIAL_STOPPED_WARNING_CODE)) {
+    return AI_CREDITS_PARTIAL_STOPPED_WARNING_TEXT;
+  }
   if (warnings.includes(AI_CREDITS_PARTIAL_WARNING_CODE)) {
     return aiCreditsPartialWarningText(audience);
   }
@@ -391,6 +396,9 @@ function uploadWarningCode(
   }
   if (warnings?.includes(AI_CREDITS_PARTIAL_SLOW_WARNING_CODE)) {
     return AI_CREDITS_PARTIAL_SLOW_WARNING_CODE;
+  }
+  if (warnings?.includes(AI_CREDITS_PARTIAL_STOPPED_WARNING_CODE)) {
+    return AI_CREDITS_PARTIAL_STOPPED_WARNING_CODE;
   }
   if (warnings?.includes(AI_CREDITS_PARTIAL_WARNING_CODE)) {
     return AI_CREDITS_PARTIAL_WARNING_CODE;
@@ -940,6 +948,14 @@ function noteCardsLeftUncounted(
     '[ai-gift] cards made with gift credits left out of the monthly count',
     { jobId, claudeCards }
   );
+}
+
+function partialJobReason(
+  stop: 'took_too_long' | 'stopped' | null
+): 'took_too_long' | 'stopped_early' | 'credits_ran_out' {
+  if (stop === 'took_too_long') return 'took_too_long';
+  if (stop === 'stopped') return 'stopped_early';
+  return 'credits_ran_out';
 }
 
 function creditContextOf(res: express.Response): {
@@ -1509,7 +1525,7 @@ class UploadService {
         releaseCreditMarker(creditMarker);
         // A restart that stopped without reading the flag (nothing built, an
         // error) must not tell the account's next restart it took too long.
-        takeCreditWaitCeilingStop(restartUserId);
+        takeCreditPaidStop(restartUserId);
       });
 
     res.status(202).json({ jobId: job.object_id });
@@ -1726,9 +1742,7 @@ class UploadService {
         ? [
             {
               name: deckName,
-              reason: takeCreditWaitCeilingStop(userId)
-                ? ('took_too_long' as const)
-                : ('credits_ran_out' as const),
+              reason: partialJobReason(takeCreditPaidStop(userId)),
             },
           ]
         : [];

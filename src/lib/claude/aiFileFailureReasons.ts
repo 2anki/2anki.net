@@ -9,7 +9,8 @@ export type AiFileFailureReason =
   | 'no_text'
   | 'unreadable'
   | 'credits_ran_out'
-  | 'took_too_long';
+  | 'took_too_long'
+  | 'stopped_early';
 
 export const AI_FILE_FAILURE_REASONS: ReadonlySet<string> = new Set([
   'declined',
@@ -18,6 +19,7 @@ export const AI_FILE_FAILURE_REASONS: ReadonlySet<string> = new Set([
   'unreadable',
   'credits_ran_out',
   'took_too_long',
+  'stopped_early',
 ]);
 
 export interface AiFileFailure {

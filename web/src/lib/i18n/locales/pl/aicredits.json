@@ -39,5 +39,6 @@
   "busyRestart": "Inna konwersja korzysta z Twoich kredytów AI. Spróbuj ponownie, gdy się zakończy.",
   "partial": "Zostało Ci za mało kredytów AI, żeby dokończyć, więc ta talia obejmuje tylko część Twojego pliku. Jednorazowe doładowanie wystarczy na kilka kolejnych talii.",
   "tooFewForUpload": "To za mało na przesłanie z Claude.",
-  "partialSlow": "Konwersja tego pliku trwała zbyt długo, więc ta talia obejmuje tylko jego pierwszą część. Spróbuj ponownie albo prześlij dalszą część jako osobny plik."
+  "partialSlow": "Konwersja tego pliku trwała zbyt długo, więc ta talia obejmuje tylko jego pierwszą część. Spróbuj ponownie albo prześlij dalszą część jako osobny plik.",
+  "partialStopped": "Konwersja zatrzymała się w trakcie, więc ta talia obejmuje tylko pierwszą część Twojego pliku. Spróbuj ponownie albo prześlij dalszą część jako osobny plik."
 }

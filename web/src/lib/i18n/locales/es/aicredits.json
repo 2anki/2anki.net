@@ -25,5 +25,6 @@
   "busyRestart": "Otra conversión está usando tus créditos de IA. Vuelve a intentarlo cuando termine.",
   "partial": "Te quedaban muy pocos créditos de IA para terminar, así que este mazo cubre solo una parte de tu archivo. Una recarga única alcanza para varios mazos más.",
   "tooFewForUpload": "Son muy pocos para una subida con Claude.",
-  "partialSlow": "Convertir este archivo tardó demasiado, así que este mazo cubre solo su primera parte. Vuelve a intentarlo o sube la parte posterior como un archivo aparte."
+  "partialSlow": "Convertir este archivo tardó demasiado, así que este mazo cubre solo su primera parte. Vuelve a intentarlo o sube la parte posterior como un archivo aparte.",
+  "partialStopped": "La conversión se detuvo a mitad de camino, así que este mazo cubre solo la primera parte de tu archivo. Vuelve a intentarlo o sube la parte posterior como un archivo aparte."
 }
