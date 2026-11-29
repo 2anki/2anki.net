@@ -351,7 +351,7 @@
       "howItWorks": "使い方",
       "filesDeleted": "ファイルは 2 時間後に削除されます。",
       "step1Title": "ファイルをドロップまたは選択",
-      "step1Body": "PDF、Word、Notion のエクスポート、Markdown、HTML、Excel、CSV、PowerPoint に対応。Word 文書では見出しがカードの表になり、見出しの下の各箇条書きがそれぞれのカードになり、その他のテキストが裏になります。画像は裏に配置され、カード上の取り消し線付きテキストは Anki のタグになります。",
+      "step1Body": "Notion の各トグルが 1 枚のカードになります。Word ファイルでは、各見出しがカードの表になります。",
       "comingFromNotion": "Notion から始めますか？",
       "howToExport": "ページのエクスポート方法。",
       "step2Title": "デッキが作成されます",

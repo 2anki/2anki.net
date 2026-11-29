@@ -374,7 +374,7 @@
       "howItWorks": "How it works",
       "filesDeleted": "Files are deleted after 2 hours.",
       "step1Title": "Drop or choose a file",
-      "step1Body": "PDF, Word, Notion export, Markdown, HTML, Excel, CSV, or PowerPoint. In Word docs, headings become card fronts; each bullet under a heading becomes its own card, and other text becomes the back. Images land on the back, and strikethrough text on a card becomes an Anki tag.",
+      "step1Body": "Each Notion toggle becomes a card. In a Word file, each heading becomes a card front.",
       "comingFromNotion": "Coming from Notion?",
       "howToExport": "How to export your pages.",
       "step2Title": "Your deck is built",

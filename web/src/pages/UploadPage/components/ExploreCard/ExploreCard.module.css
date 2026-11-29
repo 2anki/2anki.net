@@ -1,11 +1,10 @@
 .wrapper {
   max-width: 800px;
-  margin: 1.5rem auto 0;
+  margin: var(--space-12) auto 0;
 }
 
 .header {
   margin: 0 0 0.75rem;
-  padding: 0 0.25rem;
 }
 
 .heading {

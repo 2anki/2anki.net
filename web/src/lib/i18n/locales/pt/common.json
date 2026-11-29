@@ -374,7 +374,7 @@
       "howItWorks": "Como funciona",
       "filesDeleted": "Os arquivos são excluídos após 2 horas.",
       "step1Title": "Solte ou escolha um arquivo",
-      "step1Body": "PDF, Word, exportação do Notion, Markdown, HTML, Excel, CSV ou PowerPoint. Em documentos do Word, os títulos viram a frente dos cartões; cada item sob um título vira seu próprio cartão, e o restante do texto vai para o verso. As imagens ficam no verso, e o texto riscado em um cartão vira uma tag do Anki.",
+      "step1Body": "Cada lista de alternância do Notion vira um cartão. Em um arquivo do Word, cada título vira a frente de um cartão.",
       "comingFromNotion": "Vindo do Notion?",
       "howToExport": "Como exportar suas páginas.",
       "step2Title": "Seu baralho é criado",

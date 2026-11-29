@@ -374,7 +374,7 @@
       "howItWorks": "Cómo funciona",
       "filesDeleted": "Los archivos se eliminan después de 2 horas.",
       "step1Title": "Suelta o elige un archivo",
-      "step1Body": "PDF, Word, exportación de Notion, Markdown, HTML, Excel, CSV o PowerPoint. En los documentos de Word, los títulos se convierten en el anverso de las tarjetas; cada viñeta bajo un título se convierte en su propia tarjeta, y el resto del texto pasa al reverso. Las imágenes van al reverso, y el texto tachado de una tarjeta se convierte en una etiqueta de Anki.",
+      "step1Body": "Cada desplegable de Notion se convierte en una tarjeta. En un archivo de Word, cada título se convierte en el anverso de una tarjeta.",
       "comingFromNotion": "¿Vienes de Notion?",
       "howToExport": "Cómo exportar tus páginas.",
       "step2Title": "Se crea tu mazo",

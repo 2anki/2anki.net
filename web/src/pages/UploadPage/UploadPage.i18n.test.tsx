@@ -79,11 +79,11 @@ describe('UploadPage in German', () => {
     expect(screen.getByText('Bessere Stapel erstellen')).toBeInTheDocument();
   });
 
-  it('keeps protected format names untranslated in step one', () => {
+  it('translates the short step one body and keeps Notion and Word', () => {
     renderPage();
     expect(
       screen.getByText(
-        /durchgestrichener Text auf einer Karte wird zu einem Anki-Tag/i
+        'Jedes Notion-Toggle wird zu einer Karte. In einer Word-Datei wird jede Überschrift zur Vorderseite einer Karte.'
       )
     ).toBeInTheDocument();
   });

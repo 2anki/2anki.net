@@ -227,7 +227,7 @@ describe('UploadPage one centred column', () => {
       } satisfies AiGiftStatus,
     ],
   ])(
-    'puts the header, the upload form, the Claude checkbox, the links, the explore card, how it works and the support line in the column with the gift %s',
+    'puts the header, the upload form, the Claude checkbox, the links, how it works, the explore card and the support line in the column with the gift %s',
     (_state, gift) => {
       fakeGift = gift;
       const { container } = renderPage();
@@ -328,8 +328,8 @@ describe('UploadPage one centred column', () => {
         inColumn.getByTestId('upload-form-stub'),
         linkRow(),
         recent,
-        inColumn.getByTestId('explore-card-stub'),
         inColumn.getByRole('heading', { level: 2, name: 'How it works' }),
+        inColumn.getByTestId('explore-card-stub'),
       ];
 
       for (let i = 1; i < order.length; i++) {
@@ -347,14 +347,69 @@ describe('UploadPage one centred column', () => {
 });
 
 describe('UploadPage how it works', () => {
-  it('leaves the file deletion line to the drop zone', () => {
-    renderPage();
+  const howItWorks = () => {
     const section = screen
       .getByRole('heading', { level: 2, name: 'How it works' })
       .closest('section');
     if (section == null) throw new Error('how it works section not found');
+    return section;
+  };
 
-    expect(section).not.toHaveTextContent('Files are deleted after 2 hours.');
+  beforeEach(() => {
+    globalThis.sessionStorage.clear();
+  });
+
+  it('leaves the file deletion line to the drop zone', () => {
+    renderPage();
+
+    expect(howItWorks()).not.toHaveTextContent(
+      'Files are deleted after 2 hours.'
+    );
+  });
+
+  it('shows the three steps with the short step 1 body', () => {
+    renderPage();
+    const section = within(howItWorks());
+
+    expect(section.getByText('Drop or choose a file')).toBeInTheDocument();
+    expect(
+      section.getByText(
+        'Each Notion toggle becomes a card. In a Word file, each heading becomes a card front.'
+      )
+    ).toBeInTheDocument();
+    expect(section.getByText('Your deck is built')).toBeInTheDocument();
+    expect(section.getByText('Open in Anki')).toBeInTheDocument();
+  });
+
+  it('leaves the Notion export link to the link row', () => {
+    renderPage();
+
+    expect(within(howItWorks()).queryByRole('link')).not.toBeInTheDocument();
+    expect(
+      screen.getAllByRole('link', { name: 'How to export your pages.' })
+    ).toHaveLength(1);
+  });
+
+  it('lays the steps out in three columns that stack below 640px', () => {
+    renderPage();
+    const pageCss = readFileSync(
+      join(__dirname, 'UploadPage.module.css'),
+      'utf8'
+    );
+    const stepsRules = [...pageCss.matchAll(/\.steps\s*\{([^}]*)\}/g)].map(
+      (match) => match[1]
+    );
+    const narrow =
+      /@media \(max-width: 640px\)\s*\{\s*\.steps\s*\{([^}]*)\}/.exec(
+        pageCss
+      )?.[1];
+
+    expect(
+      howItWorks().querySelector(`.${CSS.escape(pageStyles.steps)}`)
+    ).not.toBeNull();
+    expect(stepsRules[0]).toMatch(/grid-template-columns:\s*repeat\(3, 1fr\)/);
+    expect(stepsRules[0]).toMatch(/gap:\s*var\(--space-6\)/);
+    expect(narrow).toMatch(/grid-template-columns:\s*1fr/);
   });
 });
 
@@ -363,29 +418,58 @@ describe('UploadPage explore card', () => {
     globalThis.sessionStorage.clear();
   });
 
-  it('renders the ExploreCard below the upload form', () => {
+  it('renders the ExploreCard after how it works', () => {
     renderPage();
-    expect(screen.getByTestId('explore-card-stub')).toBeInTheDocument();
+    const heading = screen.getByRole('heading', {
+      level: 2,
+      name: 'How it works',
+    });
+
+    expect(
+      heading.compareDocumentPosition(screen.getByTestId('explore-card-stub')) &
+        Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
   });
 });
 
-describe('UploadPage doc/docx hint', () => {
-  it('renders the Word heading rule hint inside step 1', () => {
-    renderPage();
-    expect(
-      screen.getByText(
-        /In Word docs, headings become card fronts; each bullet under a heading becomes its own card/i
-      )
-    ).toBeInTheDocument();
+describe('UploadPage AI status row on the column edge', () => {
+  beforeEach(() => {
+    globalThis.sessionStorage.clear();
+    fakeUser = { id: 42, email: 'reader@example.com' };
+    fakeLocals = { patreon: false, subscriber: false };
   });
 
-  it('states the docx image limit and strikethrough-tag rule in the same place', () => {
+  afterEach(() => {
+    fakeUser = null;
+    fakeLocals = undefined;
+  });
+
+  it('drops the row side inset only inside the upload page column', () => {
     renderPage();
+    const row = screen.getByText('AI is off').closest('[role="status"]');
+    const pageCss = readFileSync(
+      join(__dirname, 'UploadPage.module.css'),
+      'utf8'
+    );
+
+    expect(row).toHaveClass(sharedStyles.aiOffBadge);
+    expect(row).toHaveClass(pageStyles.aiStatusRow);
+    expect(/\.column \.aiStatusRow\s*\{([^}]*)\}/.exec(pageCss)?.[1]).toMatch(
+      /padding-inline:\s*0/
+    );
+  });
+});
+
+describe('UploadPage leaves the Word rules to the docs', () => {
+  it('does not list the Word parsing rules in step 1', () => {
+    renderPage();
+
     expect(
-      screen.getByText(
-        /Images land on the back, and strikethrough text on a card becomes an Anki tag\./i
-      )
-    ).toBeInTheDocument();
+      screen.queryByText(/strikethrough text on a card becomes an Anki tag/i)
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByText(/each bullet under a heading becomes its own card/i)
+    ).not.toBeInTheDocument();
   });
 });
 
