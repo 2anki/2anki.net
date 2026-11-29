@@ -20,5 +20,9 @@
   "buyShort": "Ricarica — 5 $",
   "buyPending": "Avvio del pagamento",
   "buyError": "Impossibile avviare il pagamento. Riprova.",
-  "confirmation": "250 crediti aggiunti. Validi fino al {{date}}."
+  "confirmation": "250 crediti aggiunti. Validi fino al {{date}}.",
+  "busy": "Un’altra conversione sta usando i tuoi crediti IA. Questo mazzo è stato creato senza Claude. Riprova quando l’altra è finita.",
+  "busyRestart": "Un’altra conversione sta usando i tuoi crediti IA. Riprova quando è finita.",
+  "partial": "I tuoi crediti IA sono finiti a metà, quindi questo mazzo copre solo una parte del tuo file. Una ricarica una tantum basta per diversi altri mazzi.",
+  "tooFewForUpload": "Sono troppo pochi per un caricamento con Claude."
 }

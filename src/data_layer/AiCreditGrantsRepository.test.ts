@@ -1,4 +1,4 @@
-import knex from 'knex';
+import knex, { type Knex } from 'knex';
 import { AiCreditGrantsRepository } from './AiCreditGrantsRepository';
 
 const pg = knex({ client: 'pg' });
@@ -15,13 +15,15 @@ describe('AiCreditGrantsRepository generated SQL', () => {
     expect(sql).toContain('"credits"');
   });
 
-  it('sums packs bought on the web and in the app alike, with no source filter', () => {
+  it('pools every grant source, and sums only purchases for bought credits', () => {
     const repo = new AiCreditGrantsRepository(pg);
     const now = new Date('2026-05-12T00:00:00.000Z');
     const sum = repo.buildSumActiveCreditsQuery(42, now).toString();
-    const window = repo.buildActiveGrantWindowQuery(42, now).toString();
+    const purchased = repo
+      .buildSumActivePurchasedCreditsQuery(42, now)
+      .toString();
     expect(sum).not.toContain('"source"');
-    expect(window).not.toContain('"source"');
+    expect(purchased).toContain(`"source" in ('pack', 'apple')`);
   });
 
   it('spans the earliest anchor to the latest expiry of unexpired grants', () => {
@@ -69,5 +71,65 @@ describe('AiCreditGrantsRepository generated SQL', () => {
     expect(sql).toContain("'apple:txn-9'");
     expect(sql).toContain('250');
     expect(sql).toContain('on conflict ("stripe_session_id") do nothing');
+  });
+});
+
+describe('AiCreditGrantsRepository grants by source', () => {
+  let db: Knex;
+  const now = new Date('2026-11-29T12:00:00.000Z');
+  const later = new Date('2027-02-27T12:00:00.000Z');
+
+  beforeEach(async () => {
+    db = knex({
+      client: 'better-sqlite3',
+      connection: { filename: ':memory:' },
+      useNullAsDefault: true,
+    });
+    await db.schema.createTable('ai_credit_grants', (t) => {
+      t.increments('id');
+      t.integer('user_id');
+      t.string('source', 16);
+      t.integer('amount_credits');
+      t.timestamp('expires_at');
+      t.string('stripe_session_id').unique();
+      t.timestamp('created_at').defaultTo(db.fn.now());
+    });
+  });
+
+  afterEach(async () => {
+    await db.destroy();
+  });
+
+  it('counts a pack bought on the web and one bought in the app as purchases', async () => {
+    const repo = new AiCreditGrantsRepository(db);
+    await repo.insertPackGrant({
+      userId: 7,
+      amountCredits: 250,
+      expiresAt: later,
+      stripeSessionId: 'cs_pack',
+    });
+    await repo.insertAppleGrant({
+      userId: 7,
+      amountCredits: 250,
+      expiresAt: later,
+      appleTransactionId: 'txn-1',
+    });
+
+    expect(await repo.sumActivePurchasedCredits(7, now)).toBe(500);
+    expect(await repo.sumActiveCredits(7, now)).toBe(500);
+  });
+
+  it('leaves a grant from any other source out of purchases, while the pool still counts it', async () => {
+    const repo = new AiCreditGrantsRepository(db);
+    await db('ai_credit_grants').insert({
+      user_id: 7,
+      source: 'comp',
+      amount_credits: 250,
+      expires_at: later,
+      stripe_session_id: 'comp-1',
+    });
+
+    expect(await repo.sumActivePurchasedCredits(7, now)).toBe(0);
+    expect(await repo.sumActiveCredits(7, now)).toBe(250);
   });
 });

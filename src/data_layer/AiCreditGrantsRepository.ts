@@ -5,8 +5,13 @@ export interface AiCreditGrantWindow {
   windowEnd: Date;
 }
 
+// The grant sources that are purchases: a 250-credit pack bought on the web
+// or in the app.
+export const PURCHASED_GRANT_SOURCES = ['pack', 'apple'] as const;
+
 export interface IAiCreditGrantsReader {
   sumActiveCredits(userId: number, now: Date): Promise<number>;
+  sumActivePurchasedCredits(userId: number, now: Date): Promise<number>;
   activeGrantWindow(
     userId: number,
     now: Date
@@ -57,6 +62,23 @@ export class AiCreditGrantsRepository
     const row = (await this.buildSumActiveCreditsQuery(userId, now).first()) as
       | { credits: number | string | null }
       | undefined;
+    return Number(row?.credits ?? 0);
+  }
+
+  buildSumActivePurchasedCreditsQuery(
+    userId: number,
+    now: Date
+  ): Knex.QueryBuilder {
+    return this.buildSumActiveCreditsQuery(userId, now).whereIn('source', [
+      ...PURCHASED_GRANT_SOURCES,
+    ]);
+  }
+
+  async sumActivePurchasedCredits(userId: number, now: Date): Promise<number> {
+    const row = (await this.buildSumActivePurchasedCreditsQuery(
+      userId,
+      now
+    ).first()) as { credits: number | string | null } | undefined;
     return Number(row?.credits ?? 0);
   }
 

@@ -227,7 +227,7 @@ describe('withAiBudget and the gift', () => {
     expect(deps.computeGiftBalance).not.toHaveBeenCalled();
   });
 
-  it('holds 50 credits per gift-paid call, so a full gift runs two calls at once', async () => {
+  it('holds 50 credits per gift-paid call, so a full gift runs two calls at once and a third waits for one to finish', async () => {
     const deps = makeDeps({ gift: giftBalance(100) });
     let release: () => void = () => undefined;
     const held = new Promise<void>((resolve) => {
@@ -250,12 +250,18 @@ describe('withAiBudget and the gift', () => {
       2 * AI_GIFT_RESERVED_CREDITS_PER_CALL
     );
 
-    await expect(
-      withAiBudget({ userId: USER, aiGift: 'only' }, vi.fn(), deps)
-    ).rejects.toBeInstanceOf(AiCreditsExhaustedError);
+    const thirdRun = vi.fn().mockResolvedValue('third');
+    const third = withAiBudget(
+      { userId: USER, aiGift: 'only' },
+      thirdRun,
+      deps
+    );
+    await flushAsync();
+    expect(thirdRun).not.toHaveBeenCalled();
 
     release();
     await Promise.all([first, second]);
+    await expect(third).resolves.toBe('third');
     expect(reservedGiftCreditsFor(GIFT_ID)).toBe(0);
   });
 

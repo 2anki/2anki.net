@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
+  AI_CREDITS_BUSY_WARNING_CODE,
+  AI_CREDITS_PARTIAL_WARNING_CODE,
   AI_CREDITS_WARNING_CODE,
   AI_GIFT_BUSY_WARNING_CODE,
   ZIP_PARTLY_RECOVERED_WARNING_CODE,
@@ -42,6 +44,30 @@ describe('partly recovered zip warning code parity', () => {
 describe('AI credits warning code parity', () => {
   it('the web warning code the X-Warning-Code header is matched against equals the server value', () => {
     expect(AI_CREDITS_WARNING_CODE).toBe(readServerAiCreditsWarningCode());
+  });
+});
+
+describe('bought credits warning code parity', () => {
+  const source = () =>
+    readFileSync(
+      join(
+        __dirname,
+        '../../../../../../',
+        'src/lib/claude/aiCredits/uploadWarning.ts'
+      ),
+      'utf8'
+    );
+
+  it('the busy code equals the server value', () => {
+    expect(AI_CREDITS_BUSY_WARNING_CODE).toBe(
+      /AI_CREDITS_BUSY_WARNING_CODE = '([a-z-]+)'/.exec(source())?.[1]
+    );
+  });
+
+  it('the partial code equals the server value', () => {
+    expect(AI_CREDITS_PARTIAL_WARNING_CODE).toBe(
+      /AI_CREDITS_PARTIAL_WARNING_CODE = '([a-z-]+)'/.exec(source())?.[1]
+    );
   });
 });
 

@@ -1,0 +1,240 @@
+import { vi } from 'vitest';
+
+// The real conversion path, chunk fan-out and spend guard included, with the
+// Anthropic SDK, the database readers and the events sink faked at the edge.
+const edge = vi.hoisted(() => {
+  const events: {
+    name: string;
+    user_id: number | null;
+    props: Record<string, unknown>;
+  }[] = [];
+  const state = {
+    purchasedCredits: 250,
+    gift: null as null | { id: number; credits: number },
+    running: 0,
+    mostAtOnce: 0,
+    outputTokens: 10_000,
+  };
+  const charged = (filter: (props: Record<string, unknown>) => boolean) =>
+    events
+      .filter((event) => event.name === 'ai_usage_recorded')
+      .map((event) => event.props)
+      .filter(filter)
+      .reduce((sum, props) => sum + Number(props.cost_usd), 0);
+  return { events, state, charged };
+});
+
+vi.mock('@anthropic-ai/sdk', async () => {
+  const actual =
+    await vi.importActual<typeof import('@anthropic-ai/sdk')>(
+      '@anthropic-ai/sdk'
+    );
+  let call = 0;
+  const stream = () => {
+    edge.state.running += 1;
+    edge.state.mostAtOnce = Math.max(edge.state.mostAtOnce, edge.state.running);
+    const index = call++;
+    const message = new Promise((resolve) => setTimeout(resolve, 3)).then(
+      () => {
+        edge.state.running -= 1;
+        return {
+          id: `msg_${index}`,
+          content: [
+            {
+              type: 'text',
+              text: JSON.stringify([
+                {
+                  deck: 'D',
+                  cards: [{ q: `Front ${index}`, a: `Back ${index}` }],
+                },
+              ]),
+            },
+          ],
+          stop_reason: 'end_turn',
+          usage: { input_tokens: 1000, output_tokens: edge.state.outputTokens },
+        };
+      }
+    );
+    return { on: () => undefined, finalMessage: () => message };
+  };
+  return {
+    ...actual,
+    __esModule: true,
+    default: vi.fn().mockImplementation(function () {
+      return { messages: { stream, create: vi.fn() } };
+    }),
+  };
+});
+
+vi.mock('../../data_layer', () => ({ getDatabase: () => ({}) }));
+
+vi.mock('../../data_layer/createAiCreditReaders', () => ({
+  createAiCreditReaders: () => ({
+    getPlanInputs: async () => ({
+      passes: [],
+      subscriptions: [],
+      patreon: false,
+      ankifyAccess: false,
+    }),
+    sumActiveCredits: async () => edge.state.purchasedCredits,
+    sumActivePurchasedCredits: async () => edge.state.purchasedCredits,
+    activeGrantWindow: async () => ({
+      windowStart: new Date('2026-11-20T00:00:00.000Z'),
+      windowEnd: new Date('2027-02-18T00:00:00.000Z'),
+    }),
+    userCostSince: async () =>
+      edge.charged((p) => p.billable !== false && p.gift_id == null),
+  }),
+}));
+
+vi.mock('../../data_layer/createAiGiftReaders', () => ({
+  createAiGiftReaders: () => ({
+    isEnabled: async () => true,
+    findGrant: async () =>
+      edge.state.gift == null
+        ? null
+        : {
+            id: edge.state.gift.id,
+            userId: 41,
+            credits: edge.state.gift.credits,
+            claimedAt: new Date('2026-11-28T10:00:00.000Z'),
+            expiresAt: new Date('2099-12-04T22:00:00.000Z'),
+            firstUsedAt: new Date('2026-11-28T10:30:00.000Z'),
+          },
+    giftCostSince: async (giftId: number) =>
+      edge.charged((p) => p.gift_id === giftId),
+  }),
+  markAiGiftFirstUse: async () => false,
+}));
+
+vi.mock('../../data_layer/AiUsageMetricsRepository', async (importActual) => {
+  const actual =
+    await importActual<
+      typeof import('../../data_layer/AiUsageMetricsRepository')
+    >();
+  class QuietUsageReader {
+    userRecordedCostSince = async () => 0;
+    eventCountSince = async () => 0;
+    anonymousPassRecordedCostSince = async () => 0;
+    anonymousPassEventCountSince = async () => 0;
+  }
+  return { ...actual, AiUsageMetricsRepository: QuietUsageReader };
+});
+
+vi.mock('../../services/events/eventsSinkInstance', () => ({
+  getEventsSink: () => ({
+    record: (event: {
+      name: string;
+      user_id: number | null;
+      props: Record<string, unknown>;
+    }) => edge.events.push(event),
+    flushDurable: () => Promise.resolve(),
+  }),
+  resetEventsSinkForTesting: () => undefined,
+}));
+
+import {
+  AiCreditsTrippedWithSalvage,
+  chunkHtmlByDetails,
+  generateDeckInfo,
+} from './ClaudeService';
+import { resetAiSpendClaims } from './aiSpendGuard';
+import { resetInflightReservations } from './aiCredits/inflightReservations';
+
+const USER = 41;
+
+function documentOfLength(target: number): string {
+  const unit = `<details><summary>Q</summary>${'x'.repeat(180)}</details>`;
+  return unit.repeat(Math.ceil(target / unit.length));
+}
+
+const EIGHT_CHUNKS = documentOfLength(290_000);
+const SIXTEEN_CHUNKS = documentOfLength(310_000);
+const SIX_CHUNKS = documentOfLength(230_000);
+
+function convert(html: string, options: Record<string, unknown>) {
+  return generateDeckInfo(
+    html,
+    [],
+    undefined,
+    undefined,
+    undefined,
+    undefined,
+    undefined,
+    { isPaying: false, userId: USER, ...options }
+  );
+}
+
+beforeEach(() => {
+  resetAiSpendClaims();
+  resetInflightReservations();
+  edge.events.length = 0;
+  edge.state.running = 0;
+  edge.state.mostAtOnce = 0;
+  edge.state.purchasedCredits = 250;
+  edge.state.gift = null;
+  edge.state.outputTokens = 10_000;
+  vi.spyOn(console, 'info').mockImplementation(() => undefined);
+  vi.spyOn(console, 'log').mockImplementation(() => undefined);
+  vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+});
+
+afterEach(() => vi.restoreAllMocks());
+
+function chunkCalls(): number {
+  return edge.events.filter((event) => event.name === 'ai_usage_recorded')
+    .length;
+}
+
+describe('a long document on credits with no plan', () => {
+  it('converts every chunk of an 8-chunk document on a 250-credit pack, at most 5 calls at once', async () => {
+    expect(chunkHtmlByDetails(EIGHT_CHUNKS)).toHaveLength(8);
+    const decks = await convert(EIGHT_CHUNKS, {
+      boughtCredits: true,
+    });
+
+    const cards = decks.reduce((sum, deck) => sum + deck.cards.length, 0);
+    expect(chunkCalls()).toBe(8);
+    expect(cards).toBe(8);
+    expect(edge.state.mostAtOnce).toBe(5);
+  });
+
+  it('converts a 16-chunk document on 100 gift credits two calls at a time, as far as the credits truly go', async () => {
+    edge.state.purchasedCredits = 0;
+    edge.state.gift = { id: 9, credits: 100 };
+
+    expect(chunkHtmlByDetails(SIXTEEN_CHUNKS)).toHaveLength(16);
+    const error = await convert(SIXTEEN_CHUNKS, {
+      aiGift: 'only',
+    }).catch((caught: unknown) => caught);
+
+    const giftSpentCredits = edge.charged((p) => p.gift_id === 9) / 0.01;
+    expect(error).toBeInstanceOf(AiCreditsTrippedWithSalvage);
+    expect(edge.state.mostAtOnce).toBe(2);
+    expect(giftSpentCredits).toBeGreaterThanOrEqual(100);
+    expect(chunkCalls()).toBeGreaterThanOrEqual(7);
+    expect(
+      (error as AiCreditsTrippedWithSalvage).salvagedDecks.reduce(
+        (sum, deck) => sum + deck.cards.length,
+        0
+      )
+    ).toBe(chunkCalls());
+  });
+
+  it('converts all 6 chunks on 30 gift credits and a full pack, the gift first', async () => {
+    edge.state.gift = { id: 9, credits: 30 };
+
+    expect(chunkHtmlByDetails(SIX_CHUNKS)).toHaveLength(6);
+    const decks = await convert(SIX_CHUNKS, {
+      aiGift: 'only',
+      boughtCredits: true,
+    });
+
+    const usage = edge.events.filter((e) => e.name === 'ai_usage_recorded');
+    expect(decks.reduce((sum, deck) => sum + deck.cards.length, 0)).toBe(6);
+    expect(usage[0].props).toMatchObject({ gift_id: 9 });
+    expect(usage.some((e) => e.props.paid_with === 'bought_credits')).toBe(
+      true
+    );
+  });
+});

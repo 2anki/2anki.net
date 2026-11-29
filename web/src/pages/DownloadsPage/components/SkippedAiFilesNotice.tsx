@@ -23,23 +23,45 @@ export function SkippedAiFilesNotice({
     const whyKey = WHY_KEYS.get(file.reason);
     return whyKey == null ? [] : [{ name: file.name, why: t(whyKey) }];
   });
-  if (named.length === 0) return null;
+  // Credits with no plan ran out part-way: those files made cards, just not
+  // all of them, so they get their own line instead of "no cards came from".
+  const partial = files.filter((file) => file.reason === 'credits_ran_out');
+  if (named.length === 0 && partial.length === 0) return null;
   const unlisted = named.length - LISTED_FILES;
 
   return (
     <div style={{ overflowWrap: 'anywhere' }}>
-      <p>{t('skippedAiFiles.lead', { count: named.length })}</p>
-      <ul>
-        {named.slice(0, LISTED_FILES).map(({ name, why }, index) => (
-          <li key={`${index}-${name}`}>
-            <span data-hj-suppress style={{ fontWeight: 500 }}>
-              {name}
+      {partial.length > 0 && (
+        <p>
+          {t('skippedAiFiles.partial')}{' '}
+          {partial.slice(0, LISTED_FILES).map((file, index) => (
+            <span key={`${index}-${file.name}`}>
+              {index > 0 && ', '}
+              <span data-hj-suppress style={{ fontWeight: 500 }}>
+                {file.name}
+              </span>
             </span>
-            : {why}
-          </li>
-        ))}
-      </ul>
-      {unlisted > 0 && <p>{t('skippedAiFiles.more', { count: unlisted })}</p>}
+          ))}
+        </p>
+      )}
+      {named.length > 0 && (
+        <>
+          <p>{t('skippedAiFiles.lead', { count: named.length })}</p>
+          <ul>
+            {named.slice(0, LISTED_FILES).map(({ name, why }, index) => (
+              <li key={`${index}-${name}`}>
+                <span data-hj-suppress style={{ fontWeight: 500 }}>
+                  {name}
+                </span>
+                : {why}
+              </li>
+            ))}
+          </ul>
+          {unlisted > 0 && (
+            <p>{t('skippedAiFiles.more', { count: unlisted })}</p>
+          )}
+        </>
+      )}
     </div>
   );
 }

@@ -40,6 +40,24 @@ vi.mock('../lib/misc/hashToken', () => ({
 
 vi.mock('../services/events/track', () => ({ track: vi.fn() }));
 
+vi.mock('../data_layer/createAiCreditReaders', () => ({
+  createAiCreditReaders: () => ({
+    getPlanInputs: async () => ({
+      passes: [],
+      subscriptions: [],
+      patreon: false,
+      ankifyAccess: false,
+    }),
+    sumActiveCredits: async () => 250,
+    sumActivePurchasedCredits: async () => 250,
+    activeGrantWindow: async () => ({
+      windowStart: new Date('2026-11-20T00:00:00.000Z'),
+      windowEnd: new Date('2027-02-18T00:00:00.000Z'),
+    }),
+    userCostSince: async () => 0,
+  }),
+}));
+
 vi.mock('../lib/featureFlags/getFeatureFlag', () => ({
   getFeatureFlag: vi.fn().mockResolvedValue(false),
 }));
@@ -4188,6 +4206,31 @@ describe('UsersController.newPassword', () => {
 });
 
 describe('UsersController.getAiCredits', () => {
+  it.each([
+    ['a free account', { owner: 7 }, true],
+    ['a subscriber', { owner: 7, subscriber: true }, false],
+    ['a lifetime account', { owner: 7, patreon: true }, false],
+  ])(
+    'tells %s holding a 250-credit pack whether bought credits pay for its uploads',
+    async (_who, locals, pays) => {
+      const { controller } = buildController();
+      const res = buildRes();
+      (res as unknown as { locals: Record<string, unknown> }).locals = locals;
+
+      await controller.getAiCredits({} as express.Request, res);
+
+      expect(res.status).toHaveBeenCalledWith(200);
+      const json = res.status.mock.results[0].value.json as Mock;
+      expect(json).toHaveBeenCalledWith(
+        expect.objectContaining({
+          credits: 250,
+          boughtCreditsPayUploads: pays,
+          boughtCredits: pays ? 'ready' : null,
+        })
+      );
+    }
+  );
+
   it('returns 401 without an authenticated owner', async () => {
     const { controller } = buildController();
     const res = buildRes();

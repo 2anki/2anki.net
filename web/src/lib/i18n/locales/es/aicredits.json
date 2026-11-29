@@ -20,5 +20,9 @@
   "buyShort": "Recargar — 5 $",
   "buyPending": "Iniciando el pago",
   "buyError": "No se pudo iniciar el pago. Inténtalo de nuevo.",
-  "confirmation": "250 créditos añadidos. Válidos hasta el {{date}}."
+  "confirmation": "250 créditos añadidos. Válidos hasta el {{date}}.",
+  "busy": "Otra conversión está usando tus créditos de IA. Este mazo se hizo sin Claude. Vuelve a intentarlo cuando termine la otra.",
+  "busyRestart": "Otra conversión está usando tus créditos de IA. Vuelve a intentarlo cuando termine.",
+  "partial": "Te quedaste sin créditos de IA a mitad de camino, así que este mazo cubre solo una parte de tu archivo. Una recarga única alcanza para varios mazos más.",
+  "tooFewForUpload": "Son muy pocos para una subida con Claude."
 }

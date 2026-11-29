@@ -1,16 +1,20 @@
 // Why Claude made no cards from one file of several. Only failures that belong
-// to that file: an outage or a credit stop is about the whole upload.
+// to that file: an outage or a credit stop is about the whole upload. The one
+// exception is 'credits_ran_out': credits with no plan paid for part of the
+// file and ran out before the rest, so the deck holds only that part.
 export type AiFileFailureReason =
   | 'declined'
   | 'too_large'
   | 'no_text'
-  | 'unreadable';
+  | 'unreadable'
+  | 'credits_ran_out';
 
 export const AI_FILE_FAILURE_REASONS: ReadonlySet<string> = new Set([
   'declined',
   'too_large',
   'no_text',
   'unreadable',
+  'credits_ran_out',
 ]);
 
 export interface AiFileFailure {

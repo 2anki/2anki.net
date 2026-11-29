@@ -84,11 +84,53 @@ vi.mock('../lib/claude/ClaudeService', async (importActual) => {
   const actual =
     await importActual<typeof import('../lib/claude/ClaudeService')>();
   const guard = await import('../lib/claude/aiSpendGuard');
+  const usage = await import('../lib/claude/recordClaudeUsage');
+  const deckOf = (topic: string, cards: number) => ({
+    name: topic,
+    image: '',
+    style: null,
+    id: topic.length * 1000 + 7,
+    settings: { template: 'specialstyle' },
+    cards: Array.from({ length: cards }, (_, i) => ({
+      name: `${topic} question ${i}`,
+      back: `${topic} answer ${i}`,
+      tags: [],
+      cloze: false,
+      number: i,
+      enableInput: false,
+      answer: '',
+      media: [],
+    })),
+  });
   return {
     ...actual,
-    generateDeckInfo: vi.fn(async (html: string) => {
+    generateDeckInfo: vi.fn(async (html: string, ...rest: unknown[]) => {
       if (html.includes('CREDITS-RAN-OUT')) {
         throw new guard.AiCreditsExhaustedError();
+      }
+      if (html.includes('PART-THEN-OUT')) {
+        throw new actual.AiCreditsTrippedWithSalvage([deckOf('partial', 5)]);
+      }
+      if (html.includes('RECORDS-USAGE')) {
+        const options = (rest[6] ?? {}) as {
+          userId?: number | null;
+          aiGift?: 'only' | 'fallback' | null;
+          boughtCredits?: boolean;
+        };
+        await guard.withAiBudget(
+          {
+            userId: options.userId,
+            aiGift: options.aiGift,
+            boughtCredits: options.boughtCredits,
+          },
+          async () =>
+            usage.recordClaudeUsage({
+              surface: 'conversion',
+              model: 'claude-sonnet-4-5',
+              usage: { input_tokens: 10_000, output_tokens: 5_000 },
+              userId: options.userId,
+            })
+        );
       }
       if (giftCalls.allowed != null && giftCalls.made >= giftCalls.allowed) {
         throw new guard.AiCreditsExhaustedError();
@@ -205,8 +247,8 @@ import type { AiCreditBalanceReaders } from '../lib/claude/aiCredits/balance';
 import type { PlanInputs } from '../lib/claude/aiCredits/allowance';
 import { MONTHLY_CARD_LIMIT } from '../usecases/users/CheckMonthlyCardLimitUseCase';
 import {
+  readAiBudgetStatus,
   resetAiSpendClaims,
-  AiCreditsExhaustedError,
 } from '../lib/claude/aiSpendGuard';
 import { resetInflightReservations } from '../lib/claude/aiCredits/inflightReservations';
 import { jobFailureReasonFromError } from '../usecases/jobs/jobFailureReason';
@@ -247,6 +289,7 @@ function packReaders(
     plan?: PlanInputs;
     window?: typeof PACK_WINDOW | null;
     failing?: boolean;
+    purchasedCredits?: number;
   } = {}
 ): () => AiCreditBalanceReaders {
   return () => ({
@@ -255,13 +298,25 @@ function packReaders(
       return options.plan ?? NO_PLAN;
     },
     sumActiveCredits: async () => options.grantCredits ?? 250,
+    sumActivePurchasedCredits: async () =>
+      options.purchasedCredits ?? options.grantCredits ?? 250,
     activeGrantWindow: async () =>
       options.window === undefined ? PACK_WINDOW : options.window,
-    userCostSince: async () => options.spendUsd ?? 0,
+    userCostSince: async () => (options.spendUsd ?? 0) + chargedUsd(),
   });
 }
 
 const NO_PACK = packReaders({ grantCredits: 0, window: null });
+
+// What the charged-spend query sums from the usage events this test recorded:
+// rows not marked unbillable and not stamped with a gift.
+function chargedUsd(): number {
+  return recordedEvents
+    .filter((event) => event.name === 'ai_usage_recorded')
+    .map((event) => event.props)
+    .filter((props) => props.billable !== false && props.gift_id == null)
+    .reduce((sum, props) => sum + Number(props.cost_usd), 0);
+}
 
 function giftReaders(
   options: {
@@ -665,6 +720,61 @@ describe('a non-paying account with bought credits and Claude on', () => {
     expect(users.cardsUsed()).toBe(MONTHLY_CARD_LIMIT);
   }, 20_000);
 
+  it('records the Claude call as billable bought-credit spend, which lowers the balance read afterwards', async () => {
+    const before = await readAiBudgetStatus({
+      userId: OWNER,
+      boughtCredits: true,
+    });
+
+    const { settled } = await upload({
+      files: [htmlFile('alpha', 'RECORDS-USAGE')],
+      cardsUsed: 0,
+      locals: FREE,
+    });
+    expect(await settled).toBe('delivered');
+
+    const usageEvents = recordedEvents.filter(
+      (event) => event.name === 'ai_usage_recorded'
+    );
+    expect(usageEvents).toHaveLength(1);
+    expect(usageEvents[0].props).toMatchObject({
+      paid_with: 'bought_credits',
+    });
+    expect(usageEvents[0].props).not.toHaveProperty('billable');
+    expect(usageEvents[0].props).not.toHaveProperty('gift_id');
+    const after = await readAiBudgetStatus({
+      userId: OWNER,
+      boughtCredits: true,
+    });
+    expect(before.balance?.rawCredits).toBe(250);
+    expect(after.balance?.rawCredits).toBeCloseTo(
+      250 - Number(usageEvents[0].props.cost_usd) / 0.01,
+      6
+    );
+  }, 20_000);
+
+  it('tells My decks the deck covers only part of a file when the credits ran out part-way', async () => {
+    const uploads = recordingUploads();
+    const { settled } = await upload({
+      files: [htmlFile('alpha', 'PART-THEN-OUT')],
+      cardsUsed: 0,
+      locals: FREE,
+      uploads,
+    });
+
+    expect(await settled).toBe('delivered');
+    expect(uploads.update).toHaveBeenCalledWith(
+      OWNER,
+      expect.any(String),
+      expect.any(String),
+      expect.any(Number),
+      null,
+      {
+        skippedAiFiles: [{ name: 'alpha.html', reason: 'credits_ran_out' }],
+      }
+    );
+  }, 20_000);
+
   it('logs the Claude cards bought credits paid for that the month did not count', async () => {
     const info = vi.spyOn(console, 'info');
 
@@ -749,6 +859,7 @@ describe('bought credits that cannot pay fall back as a free upload', () => {
     ['fewer credits left than one hold', packReaders({ spendUsd: 2.01 })],
     ['an expired pack', NO_PACK],
     ['a balance that cannot be read', packReaders({ failing: true })],
+    ['a grant that is not a purchase', packReaders({ purchasedCredits: 0 })],
     [
       'an Ankify comp with a pack and no subscription',
       packReaders({ plan: { ...NO_PLAN, ankifyAccess: true } }),

@@ -32,6 +32,31 @@ describe('SkippedAiFilesNotice', () => {
     ]);
   });
 
+  it('says the deck covers only part of a file the credits ran out on, apart from the files that made no cards', () => {
+    render(
+      <SkippedAiFilesNotice
+        files={[
+          { name: 'notes.pdf', reason: 'credits_ran_out' },
+          { name: 'week 3.pdf', reason: 'declined' },
+        ]}
+      />
+    );
+
+    expect(
+      screen.getByText(
+        /Your AI credits ran out partway, so this deck covers only part of this file:/
+      ).textContent
+    ).toBe(
+      'Your AI credits ran out partway, so this deck covers only part of this file: notes.pdf'
+    );
+    expect(
+      screen.getByText(
+        'No cards came from 1 file. The other files are in this deck.'
+      )
+    ).toBeInTheDocument();
+    expect(screen.getAllByRole('listitem')).toHaveLength(1);
+  });
+
   it('leaves out a file whose reason it does not know', () => {
     render(
       <SkippedAiFilesNotice

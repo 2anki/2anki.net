@@ -25,11 +25,13 @@ function readers(
   inputs: PlanInputs | null,
   spendUsd = 0,
   grantCredits = 0,
-  grantWindow: { windowStart: Date; windowEnd: Date } | null = null
+  grantWindow: { windowStart: Date; windowEnd: Date } | null = null,
+  purchasedCredits: number = grantCredits
 ): AiCreditBalanceReaders {
   return {
     getPlanInputs: async () => inputs,
     sumActiveCredits: async () => grantCredits,
+    sumActivePurchasedCredits: async () => purchasedCredits,
     activeGrantWindow: async () => grantWindow,
     userCostSince: async () => spendUsd,
   };
@@ -44,6 +46,7 @@ describe('GetAiCreditsUseCase', () => {
       used: 120,
       allowance: 300,
       usable: true,
+      boughtCredits: null,
       boughtCreditsPayUploads: false,
       windowEnd: '2026-06-01T00:00:00.000Z',
       resets: 'period',
@@ -77,6 +80,7 @@ describe('GetAiCreditsUseCase', () => {
       used: 0,
       allowance: 0,
       usable: false,
+      boughtCredits: null,
       boughtCreditsPayUploads: false,
       windowEnd: null,
       resets: 'month',
@@ -107,6 +111,7 @@ describe('GetAiCreditsUseCase', () => {
         used: 100,
         allowance: 0,
         usable: false,
+        boughtCredits: 'ready',
         boughtCreditsPayUploads: true,
         windowEnd: '2026-07-19T00:00:00.000Z',
         resets: 'pass',
@@ -119,6 +124,7 @@ describe('GetAiCreditsUseCase', () => {
       );
       const result = await useCase.execute(42, NOW);
       expect(result.credits).toBe(49);
+      expect(result.boughtCredits).toBe('tooFew');
       expect(result.boughtCreditsPayUploads).toBe(false);
     });
 
@@ -128,6 +134,17 @@ describe('GetAiCreditsUseCase', () => {
         readers(lapsedInputs, 0, 250, grantWindow)
       );
       const result = await useCase.execute(42, NOW);
+      expect(result.boughtCredits).toBe('converting');
+      expect(result.boughtCreditsPayUploads).toBe(false);
+    });
+
+    it('counts only purchased grants, so a grant from any other source does not pay for uploads', async () => {
+      const useCase = new GetAiCreditsUseCase(
+        readers(lapsedInputs, 0, 250, grantWindow, 0)
+      );
+      const result = await useCase.execute(42, NOW);
+      expect(result.credits).toBe(250);
+      expect(result.boughtCredits).toBeNull();
       expect(result.boughtCreditsPayUploads).toBe(false);
     });
 
@@ -136,6 +153,7 @@ describe('GetAiCreditsUseCase', () => {
         readers(lapsedInputs, 0, 250, grantWindow)
       );
       const result = await useCase.execute(42, NOW, { paying: true });
+      expect(result.boughtCredits).toBeNull();
       expect(result.boughtCreditsPayUploads).toBe(false);
     });
   });

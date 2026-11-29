@@ -42,7 +42,10 @@ import {
   AiCreditsExhaustedError,
   getAiBudgetStatus,
 } from '../../../lib/claude/aiSpendGuard';
-import { AI_CREDITS_EXHAUSTED_WARNING_CODE } from '../../../lib/claude/aiCredits/uploadWarning';
+import {
+  AI_CREDITS_EXHAUSTED_WARNING_CODE,
+  AI_CREDITS_PARTIAL_WARNING_CODE,
+} from '../../../lib/claude/aiCredits/uploadWarning';
 import { buildPdfPasswordSentinel } from '../../../lib/pdf/pdfPasswordSentinel';
 import { popplerTruncatesPassword } from '../../../lib/pdf/convertPage';
 import {
@@ -1343,14 +1346,23 @@ async function buildClaudeDeck(
   console.log('[PrepareDeck] done (Claude path)', {
     totalMs: Date.now() - tTotal,
   });
+  // Credits with no plan ran out part-way through this file: the deck holds
+  // the part Claude made, so the notice says so instead of "built without AI",
+  // and My decks names the file.
+  const partOfFile = tripped && paidWithCredits(input);
   return {
     name: getDeckFilename(deckName),
     apkg,
     apkgPath: exporter.savedApkgPath ?? undefined,
     deck: [],
     cardCount: claudeCardCount,
-    warning: creditsWarning,
-    failedFileWarnings,
+    warning: partOfFile ? AI_CREDITS_PARTIAL_WARNING_CODE : creditsWarning,
+    failedFileWarnings: partOfFile
+      ? [
+          ...failedFileWarnings,
+          aiFileFailedWarning(input.name ?? deckName, 'credits_ran_out'),
+        ]
+      : failedFileWarnings,
     // The Claude branch returns deck: [], so a caller that scores from `deck`
     // measures nothing on every AI conversion. Scored here, where the cards
     // still exist.

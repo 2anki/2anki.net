@@ -266,6 +266,7 @@
       "too_large": "Jedna sekcja była za duża. Podziel ją i prześlij plik ponownie.",
       "no_text": "Claude nie znalazł tekstu, z którego mógłby zrobić karty. Sprawdź, czy plik zawiera tekst.",
       "unreadable": "Nie udało się odczytać odpowiedzi Claude. Prześlij plik ponownie."
-    }
+    },
+    "partial": "Kredyty AI skończyły się w trakcie, więc ta talia obejmuje tylko część tego pliku:"
   }
 }

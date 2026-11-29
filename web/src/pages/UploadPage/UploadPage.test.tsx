@@ -1487,7 +1487,10 @@ const collectUnwrappedTextNodes = (root: HTMLElement): string[] => {
 };
 
 describe('UploadPage for an account with no plan whose bought credits pay for uploads', () => {
-  function stubBoughtCredits(payUploads: boolean) {
+  function stubBoughtCredits(
+    state: 'ready' | 'converting' | 'tooFew' | null,
+    credits = 250
+  ) {
     vi.stubGlobal(
       'fetch',
       vi.fn((url: string) =>
@@ -1495,11 +1498,12 @@ describe('UploadPage for an account with no plan whose bought credits pay for up
           url === '/api/ai/credits'
             ? new Response(
                 JSON.stringify({
-                  credits: 250,
-                  used: 0,
+                  credits,
+                  used: 250 - credits,
                   allowance: 0,
                   usable: false,
-                  boughtCreditsPayUploads: payUploads,
+                  boughtCreditsPayUploads: state === 'ready',
+                  boughtCredits: state,
                   windowEnd: '2027-02-18T00:00:00.000Z',
                   resets: 'pass',
                 }),
@@ -1531,7 +1535,7 @@ describe('UploadPage for an account with no plan whose bought credits pay for up
   });
 
   it('offers Claude with the credits left and no upgrade badge', async () => {
-    stubBoughtCredits(true);
+    stubBoughtCredits('ready');
     renderPage();
 
     expect(
@@ -1549,7 +1553,7 @@ describe('UploadPage for an account with no plan whose bought credits pay for up
   });
 
   it('turns Claude on for the upload from the badge', async () => {
-    stubBoughtCredits(true);
+    stubBoughtCredits('ready');
     renderPage();
 
     fireEvent.click(
@@ -1566,8 +1570,41 @@ describe('UploadPage for an account with no plan whose bought credits pay for up
     );
   });
 
-  it('keeps the upgrade badge once the server says the credits no longer pay', async () => {
-    stubBoughtCredits(false);
+  it('keeps offering Claude while the account converts another upload', async () => {
+    stubBoughtCredits('converting');
+    renderPage();
+
+    expect(
+      await screen.findByText('Your AI credits pay for Claude cards.')
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole('link', {
+        name: /upgrade to write cards with claude/i,
+      })
+    ).toBeNull();
+  });
+
+  it('says credits under one hold are too few for an upload and offers a top-up, not an upgrade', async () => {
+    stubBoughtCredits('tooFew', 30);
+    renderPage();
+
+    expect(
+      await screen.findByText(
+        '30 AI credits left. That is too few for an upload with Claude.'
+      )
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Top up — $5' })
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole('link', {
+        name: /upgrade to write cards with claude/i,
+      })
+    ).toBeNull();
+  });
+
+  it('keeps the upgrade badge once the server says no bought credits are left', async () => {
+    stubBoughtCredits(null);
     globalThis.localStorage.setItem('claude-ai-flashcards', 'true');
     renderPage();
 

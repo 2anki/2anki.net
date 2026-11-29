@@ -196,10 +196,12 @@ import {
   AI_CREDITS_BUSY_WARNING_CODE,
   AI_CREDITS_BUSY_WARNING_TEXT,
   AI_CREDITS_EXHAUSTED_WARNING_CODE,
+  AI_CREDITS_PARTIAL_WARNING_CODE,
   AI_GIFT_BUSY_WARNING_CODE,
   AI_GIFT_BUSY_WARNING_TEXT,
   AiCreditsWarningAudience,
   aiCreditsExhaustedWarningText,
+  aiCreditsPartialWarningText,
   aiCreditsWarningAudience,
   builtWithoutAiOnSpentCredits,
   includesAiCreditsWarning,
@@ -350,6 +352,9 @@ function aiCreditsWarningText(
   warnings: string[],
   audience: AiCreditsWarningAudience | null
 ): string | null {
+  if (warnings.includes(AI_CREDITS_PARTIAL_WARNING_CODE)) {
+    return aiCreditsPartialWarningText(audience);
+  }
   if (warnings.includes(AI_CREDITS_EXHAUSTED_WARNING_CODE)) {
     return aiCreditsExhaustedWarningText(audience);
   }
@@ -376,6 +381,9 @@ function uploadWarningCode(
   }
   if (warnings?.includes(AI_CREDITS_BUSY_WARNING_CODE)) {
     return AI_CREDITS_BUSY_WARNING_CODE;
+  }
+  if (warnings?.includes(AI_CREDITS_PARTIAL_WARNING_CODE)) {
+    return AI_CREDITS_PARTIAL_WARNING_CODE;
   }
   if (includesAiCreditsWarning(warnings)) {
     return AI_CREDITS_EXHAUSTED_WARNING_CODE;
@@ -839,31 +847,31 @@ function creditsCanConvert(res: express.Response): boolean {
 
 // 'bought-busy': an account paying with bought credits whose other conversion
 // holds the marker; its credits are not spent, so it gets its own notice.
-type GiftStop = 'spent' | 'busy' | 'bought-busy';
+type CreditStop = 'spent' | 'busy' | 'bought-busy';
 
-function giftStopOf(res: express.Response): GiftStop | null {
-  const value: unknown = res.locals.aiGiftStop;
+function creditStopOf(res: express.Response): CreditStop | null {
+  const value: unknown = res.locals.creditStop;
   return value === 'spent' || value === 'busy' || value === 'bought-busy'
     ? value
     : null;
 }
 
-function giftStopWarning(stop: GiftStop): string {
+function creditStopWarning(stop: CreditStop): string {
   if (stop === 'busy') return AI_GIFT_BUSY_WARNING_CODE;
   if (stop === 'bought-busy') return AI_CREDITS_BUSY_WARNING_CODE;
   return AI_CREDITS_EXHAUSTED_WARNING_CODE;
 }
 
-function giftMarkerOf(res: express.Response): CreditMarker | null {
-  const value = res.locals.aiGiftMarker as CreditMarker | null | undefined;
+function creditMarkerOf(res: express.Response): CreditMarker | null {
+  const value = res.locals.creditMarker as CreditMarker | null | undefined;
   return value ?? null;
 }
 
 // The async job takes over releasing the marker once it starts; until then
 // handleUpload releases it on every way out, early returns and errors alike.
-function handOffGiftMarker(res: express.Response): CreditMarker | null {
-  const marker = giftMarkerOf(res);
-  res.locals.aiGiftMarker = null;
+function handOffCreditMarker(res: express.Response): CreditMarker | null {
+  const marker = creditMarkerOf(res);
+  res.locals.creditMarker = null;
   return marker;
 }
 
@@ -1127,29 +1135,29 @@ class UploadService {
   ): Promise<{
     aiGift: AiGiftMode | null;
     creditPaidCardLimit: number | null;
-    aiGiftStop: GiftStop | null;
-    aiGiftMarker: CreditMarker | null;
+    creditStop: CreditStop | null;
+    creditMarker: CreditMarker | null;
   }> {
     const none = {
       aiGift: null,
       creditPaidCardLimit: null,
-      aiGiftStop: null,
-      aiGiftMarker: null,
+      creditStop: null,
+      creditMarker: null,
     };
     const userId = positiveId(owner);
     const gift = await uploadAiGiftMode(userId, paying, this.aiGiftReaders);
     if (gift == null || userId == null) return none;
-    if (gift === 'spent') return { ...none, aiGiftStop: 'spent' };
+    if (gift === 'spent') return { ...none, creditStop: 'spent' };
     if (gift === 'start' && networkHash == null) return none;
     if (gift === 'fallback') {
       const marker = takeCreditMarker(userId);
       return marker == null
         ? none
-        : { ...none, aiGift: 'fallback', aiGiftMarker: marker };
+        : { ...none, aiGift: 'fallback', creditMarker: marker };
     }
     const remaining = await this.remainingMonthlyCards(String(userId));
     const marker = takeCreditMarker(userId);
-    if (marker == null) return { ...none, aiGiftStop: 'busy' };
+    if (marker == null) return { ...none, creditStop: 'busy' };
     if (
       gift === 'start' &&
       networkHash != null &&
@@ -1161,8 +1169,8 @@ class UploadService {
     return {
       aiGift: 'only',
       creditPaidCardLimit: remaining,
-      aiGiftStop: null,
-      aiGiftMarker: marker,
+      creditStop: null,
+      creditMarker: marker,
     };
   }
 
@@ -1185,7 +1193,7 @@ class UploadService {
     }
   > {
     const gift = await this.giftForUpload(owner, paying, networkHash);
-    if (paying || gift.aiGiftStop === 'busy') {
+    if (paying || gift.creditStop === 'busy') {
       return { ...gift, boughtCredits: false };
     }
     const userId = positiveId(owner);
@@ -1201,13 +1209,13 @@ class UploadService {
     const remaining = await this.remainingMonthlyCards(String(userId));
     const marker = takeCreditMarker(userId);
     if (marker == null) {
-      return { ...gift, aiGiftStop: 'bought-busy', boughtCredits: false };
+      return { ...gift, creditStop: 'bought-busy', boughtCredits: false };
     }
     return {
       aiGift: null,
       creditPaidCardLimit: remaining,
-      aiGiftStop: null,
-      aiGiftMarker: marker,
+      creditStop: null,
+      creditMarker: marker,
       boughtCredits: true,
     };
   }
@@ -1421,11 +1429,11 @@ class UploadService {
     );
     const mayDrawOnGift = restartGift != null && restartGift !== 'off';
     const mayDrawOnCredits = mayDrawOnGift || restartBought;
-    const giftMarker =
+    const creditMarker =
       mayDrawOnCredits && restartUserId != null
         ? takeCreditMarker(restartUserId)
         : null;
-    if (mayDrawOnCredits && giftMarker == null) {
+    if (mayDrawOnCredits && creditMarker == null) {
       res.status(409).json(
         mayDrawOnGift
           ? {
@@ -1444,11 +1452,11 @@ class UploadService {
     try {
       claimed = await this.jobRepository.restartJob(job.object_id, owner);
     } catch (error) {
-      releaseCreditMarker(giftMarker);
+      releaseCreditMarker(creditMarker);
       throw error;
     }
     if (claimed == null) {
-      releaseCreditMarker(giftMarker);
+      releaseCreditMarker(creditMarker);
       res.status(409).json({
         error: 'This job is already running',
         code: 'already_running',
@@ -1487,7 +1495,7 @@ class UploadService {
           resolveAsyncFailureReason(err, job.object_id)
         );
       })
-      .finally(() => releaseCreditMarker(giftMarker));
+      .finally(() => releaseCreditMarker(creditMarker));
 
     res.status(202).json({ jobId: job.object_id });
   }
@@ -1696,14 +1704,16 @@ class UploadService {
 
     await this.checkMonthlyCardLimit(owner, counted, paying);
     noteCardsLeftUncounted(objectId, decks, counted, funding);
-    await this.promoteClaudeJobToUpload(
-      objectId,
-      owner,
-      decks,
-      counted,
-      null,
-      skippedFiles
-    );
+    // Credits with no plan ran out part-way: My decks says the deck covers
+    // only part, as the first run does.
+    const partOfJob =
+      tripped && paidWithCredits({ aiGift, boughtCredits })
+        ? [{ name: deckName, reason: 'credits_ran_out' as const }]
+        : [];
+    await this.promoteClaudeJobToUpload(objectId, owner, decks, counted, null, [
+      ...skippedFiles,
+      ...partOfJob,
+    ]);
   }
 
   /**
@@ -1802,7 +1812,7 @@ class UploadService {
     try {
       return await this.convertUpload(req, res);
     } finally {
-      releaseCreditMarker(handOffGiftMarker(res));
+      releaseCreditMarker(handOffCreditMarker(res));
     }
   }
 
@@ -2212,7 +2222,7 @@ class UploadService {
     );
     const funding = creditFundingOf(res);
     const admittedOnCredits = paidWithCredits(funding);
-    const giftMarker = handOffGiftMarker(res);
+    const creditMarker = handOffCreditMarker(res);
     useCase
       .execute(
         paying,
@@ -2388,7 +2398,7 @@ class UploadService {
         );
       })
       .finally(() => {
-        releaseCreditMarker(giftMarker);
+        releaseCreditMarker(creditMarker);
         if (!retriedWithAi) {
           this.inFlightConversions.delete(fingerprint);
         }
@@ -2610,11 +2620,11 @@ class UploadService {
     );
     // A gift that is spent, or busy with another conversion of this account,
     // built this deck with the standard parser: say which.
-    const giftStop = giftStopOf(res);
+    const giftStop = creditStopOf(res);
     const warnings =
       giftStop == null
         ? generatedWarnings
-        : [...(generatedWarnings ?? []), giftStopWarning(giftStop)];
+        : [...(generatedWarnings ?? []), creditStopWarning(giftStop)];
     this.recordIssuedGuids(packages, syncOwnerId, settings);
     this.recordUploadIdentityMetric(packages, syncOwnerId);
     this.recordCardFingerprints(syncOwnerId, cardFingerprints);

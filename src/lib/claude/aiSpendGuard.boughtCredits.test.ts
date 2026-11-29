@@ -8,7 +8,11 @@ import {
   resetAiSpendClaims,
   withAiBudget,
 } from './aiSpendGuard';
-import { AiCreditBalance } from './aiCredits/balance';
+import {
+  AiCreditBalance,
+  buildBalance,
+  CREDIT_UNIT_USD,
+} from './aiCredits/balance';
 import { AiGiftBalance } from './aiCredits/gift/giftBalance';
 import { currentGiftId } from './aiCredits/gift/giftFunding';
 import { BOUGHT_CREDITS_RESERVED_PER_CALL } from './aiCredits/creditPaidUpload/boughtCredits';
@@ -27,17 +31,19 @@ const NOW = new Date('2026-11-29T12:00:00.000Z');
 const USER = 41;
 const GIFT_ID = 9;
 const BOUGHT = { userId: USER, boughtCredits: true };
+const GIFT_THEN_BOUGHT = { ...BOUGHT, aiGift: 'only' as const };
+const PACK_WINDOW_START = new Date('2026-11-20T00:00:00.000Z');
+const PACK_WINDOW_END = new Date('2027-02-18T00:00:00.000Z');
 
 function packBalance(credits: number): AiCreditBalance {
-  return {
-    rawCredits: credits,
-    credits,
-    spent: 250 - credits,
-    allowance: 0,
-    windowStart: new Date('2026-11-20T00:00:00.000Z'),
-    windowEnd: new Date('2027-02-18T00:00:00.000Z'),
-    resets: 'pass',
-  };
+  return buildBalance(
+    0,
+    250,
+    (250 - credits) * CREDIT_UNIT_USD,
+    PACK_WINDOW_START,
+    PACK_WINDOW_END,
+    'pass'
+  );
 }
 
 function allowanceBalance(credits: number): AiCreditBalance {
@@ -53,9 +59,9 @@ function allowanceBalance(credits: number): AiCreditBalance {
 function giftBalance(credits: number): AiGiftBalance {
   return {
     giftId: GIFT_ID,
-    credits,
+    credits: Math.max(0, Math.round(credits)),
     rawCredits: credits,
-    spent: 100 - credits,
+    spent: Math.max(0, Math.round(100 - credits)),
     claimedAt: new Date('2026-11-28T10:00:00.000Z'),
     expiresAt: new Date('2026-12-04T22:00:00.000Z'),
     firstUsedAt: new Date('2026-11-28T10:30:00.000Z'),
@@ -64,15 +70,19 @@ function giftBalance(credits: number): AiGiftBalance {
 
 function makeDeps(overrides: {
   balance?: AiCreditBalance | null;
+  pooled?: AiCreditBalance | null;
   balanceError?: Error;
   gift?: AiGiftBalance | null;
-}): AiBudgetDeps & { computeBalance: Mock } {
-  const computeBalance =
+}): AiBudgetDeps & { computeBalance: Mock; computeBoughtBalance: Mock } {
+  const computeBoughtBalance =
     overrides.balanceError == null
       ? vi.fn().mockResolvedValue(overrides.balance ?? null)
       : vi.fn().mockRejectedValue(overrides.balanceError);
   return {
-    computeBalance,
+    computeBalance: vi
+      .fn()
+      .mockResolvedValue(overrides.pooled ?? overrides.balance ?? null),
+    computeBoughtBalance,
     computeGiftBalance: vi.fn().mockResolvedValue(overrides.gift ?? null),
     reader: {
       userRecordedCostSince: vi.fn().mockResolvedValue(0),
@@ -81,6 +91,44 @@ function makeDeps(overrides: {
     sendAlert: vi.fn().mockResolvedValue(undefined),
     now: () => NOW,
   };
+}
+
+// A ledger the way the usage table keeps it: calls finish, their cost is
+// recorded, and the next balance read sees it.
+function spendingLedger(options: { pack: number; gift?: number }) {
+  const spent = { pack: 0, gift: 0 };
+  let running = 0;
+  let mostAtOnce = 0;
+  const deps: AiBudgetDeps = {
+    computeBalance: async () => packBalance(options.pack - spent.pack),
+    computeBoughtBalance: async () =>
+      options.pack - spent.pack > 0
+        ? packBalance(options.pack - spent.pack)
+        : packBalance(0),
+    computeGiftBalance: async () =>
+      options.gift == null ? null : giftBalance(options.gift - spent.gift),
+    settleRecordedSpend: async () => undefined,
+    reader: {
+      userRecordedCostSince: vi.fn().mockResolvedValue(0),
+      eventCountSince: vi.fn().mockResolvedValue(0),
+    },
+    sendAlert: vi.fn().mockResolvedValue(undefined),
+    now: () => NOW,
+  };
+  const call =
+    (cost: number, outcome: 'ok' | 'fail' = 'ok') =>
+    async (): Promise<{ gift: number | null; bought: boolean }> => {
+      running += 1;
+      mostAtOnce = Math.max(mostAtOnce, running);
+      const paidBy = { gift: currentGiftId(), bought: paidWithBoughtCredits() };
+      await new Promise((resolve) => setTimeout(resolve, 2));
+      running -= 1;
+      if (outcome === 'fail') throw new Error('the call failed');
+      if (paidBy.gift != null) spent.gift += cost;
+      else spent.pack += cost;
+      return paidBy;
+    };
+  return { deps, call, spent, mostAtOnce: () => mostAtOnce };
 }
 
 beforeEach(() => {
@@ -130,6 +178,10 @@ describe('withAiBudget on bought credits', () => {
       'a balance carrying a plan allowance',
       makeDeps({ balance: allowanceBalance(250) }),
     ],
+    [
+      'a pooled balance whose only grant is not a purchase',
+      makeDeps({ balance: null, pooled: packBalance(250) }),
+    ],
   ])('refuses the call on %s, never running it', async (_case, deps) => {
     const run = vi.fn();
 
@@ -157,30 +209,6 @@ describe('withAiBudget on bought credits', () => {
     vi.resetModules();
   });
 
-  it('lets only as many calls run at once as the balance covers whole holds', async () => {
-    const deps = makeDeps({ balance: packBalance(120) });
-    const releases: (() => void)[] = [];
-    const runs = Array.from({ length: 4 }, () =>
-      withAiBudget(
-        BOUGHT,
-        () => new Promise<void>((resolve) => releases.push(resolve)),
-        deps
-      )
-    );
-    const allSettled = Promise.allSettled(runs);
-    await new Promise((resolve) => setImmediate(resolve));
-
-    expect(releases).toHaveLength(2);
-    releases.forEach((release) => release());
-    const settled = await allSettled;
-    expect(settled.map((s) => s.status)).toEqual([
-      'fulfilled',
-      'fulfilled',
-      'rejected',
-      'rejected',
-    ]);
-  });
-
   it('keeps a plain signed-in caller failing open on an unreadable balance', async () => {
     const run = vi.fn().mockResolvedValue('ran');
 
@@ -194,46 +222,151 @@ describe('withAiBudget on bought credits', () => {
   });
 });
 
-describe('the gift first, then bought credits', () => {
-  it('pays from the gift while it has credits, leaving the pack unread', async () => {
-    const deps = makeDeps({ balance: packBalance(250), gift: giftBalance(60) });
+describe('calls that find every hold taken wait instead of being refused', () => {
+  it('runs all 8 calls on a 250 pack, at most 5 at once', async () => {
+    const ledger = spendingLedger({ pack: 250 });
 
-    const fundedBy = await withAiBudget(
-      { ...BOUGHT, aiGift: 'only' },
-      async () => ({ gift: currentGiftId(), bought: paidWithBoughtCredits() }),
-      deps
+    const results = await Promise.allSettled(
+      Array.from({ length: 8 }, () =>
+        withAiBudget(BOUGHT, ledger.call(15), ledger.deps)
+      )
     );
 
-    expect(fundedBy).toEqual({ gift: GIFT_ID, bought: false });
-    expect(deps.computeBalance).not.toHaveBeenCalled();
+    expect(results.map((r) => r.status)).toEqual(Array(8).fill('fulfilled'));
+    expect(ledger.mostAtOnce()).toBe(5);
+    expect(ledger.spent.pack).toBe(120);
   });
 
-  it('pays from the pack once the gift is spent', async () => {
-    const fundedBy = await withAiBudget(
-      { ...BOUGHT, aiGift: 'only' },
-      async () => ({ gift: currentGiftId(), bought: paidWithBoughtCredits() }),
-      makeDeps({ balance: packBalance(250), gift: giftBalance(0) })
+  it('runs 16 calls on 100 gift credits two at a time until the gift is truly spent, then refuses', async () => {
+    const ledger = spendingLedger({ pack: 0, gift: 100 });
+    let giftSpentAtFirstRefusal: number | null = null;
+
+    const results = await Promise.allSettled(
+      Array.from({ length: 16 }, () =>
+        withAiBudget(
+          { userId: USER, aiGift: 'only' },
+          ledger.call(15),
+          ledger.deps
+        ).catch((error: unknown) => {
+          giftSpentAtFirstRefusal ??= ledger.spent.gift;
+          throw error;
+        })
+      )
     );
 
-    expect(fundedBy).toEqual({ gift: null, bought: true });
+    const refused = results.filter((r) => r.status === 'rejected');
+    expect(ledger.mostAtOnce()).toBe(2);
+    expect(giftSpentAtFirstRefusal).toBeGreaterThanOrEqual(100);
+    expect(
+      refused.every(
+        (r) =>
+          r.status === 'rejected' && r.reason instanceof AiCreditsExhaustedError
+      )
+    ).toBe(true);
+    expect(results.length - refused.length).toBeGreaterThanOrEqual(7);
   });
 
-  it('does not reach the pack while gift credits are only held by calls still running', async () => {
-    const deps = makeDeps({ balance: packBalance(250), gift: giftBalance(40) });
+  it('completes 6 calls on 30 gift credits and a full pack, the gift first', async () => {
+    const ledger = spendingLedger({ pack: 250, gift: 30 });
+
+    const results = await Promise.all(
+      Array.from({ length: 6 }, () =>
+        withAiBudget(GIFT_THEN_BOUGHT, ledger.call(15), ledger.deps)
+      )
+    );
+
+    expect(results).toHaveLength(6);
+    expect(ledger.spent.gift).toBeGreaterThanOrEqual(30);
+    expect(results.filter((paid) => paid.bought)).not.toHaveLength(0);
+    expect(results.every((paid) => paid.gift != null || paid.bought)).toBe(
+      true
+    );
+  });
+
+  it('lets a waiting call run when the running one fails', async () => {
+    const ledger = spendingLedger({ pack: 60 });
+
+    const [first, second] = await Promise.allSettled([
+      withAiBudget(BOUGHT, ledger.call(15, 'fail'), ledger.deps),
+      withAiBudget(BOUGHT, ledger.call(15), ledger.deps),
+    ]);
+
+    expect(first.status).toBe('rejected');
+    expect(second).toEqual({
+      status: 'fulfilled',
+      value: { gift: null, bought: true },
+    });
+    expect(ledger.mostAtOnce()).toBe(1);
+  });
+
+  it('settles every call when every running call fails', async () => {
+    const ledger = spendingLedger({ pack: 60 });
+
+    const results = await Promise.allSettled(
+      Array.from({ length: 4 }, () =>
+        withAiBudget(BOUGHT, ledger.call(15, 'fail'), ledger.deps)
+      )
+    );
+
+    expect(
+      results.map((r) => r.status === 'rejected' && String(r.reason))
+    ).toEqual(Array(4).fill('Error: the call failed'));
+    expect(reservedCreditsFor(USER)).toBe(0);
+  });
+
+  it('refuses the waiters once the finished calls leave less than a hold', async () => {
+    const ledger = spendingLedger({ pack: 120 });
+
+    const results = await Promise.allSettled(
+      Array.from({ length: 5 }, () =>
+        withAiBudget(BOUGHT, ledger.call(40), ledger.deps)
+      )
+    );
+
+    expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(2);
+    expect(ledger.spent.pack).toBe(80);
+  });
+
+  it('keeps a plan account refusing a call once its holds are taken, as before', async () => {
+    const deps = makeDeps({ balance: allowanceBalance(8) });
     let release!: () => void;
     const first = withAiBudget(
-      { ...BOUGHT, aiGift: 'only' },
+      USER,
       () => new Promise<void>((resolve) => (release = resolve)),
       deps
     );
     await new Promise((resolve) => setImmediate(resolve));
 
-    await expect(
-      withAiBudget({ ...BOUGHT, aiGift: 'only' }, vi.fn(), deps)
-    ).rejects.toBeInstanceOf(AiCreditsExhaustedError);
-    expect(deps.computeBalance).not.toHaveBeenCalled();
+    await expect(withAiBudget(USER, vi.fn(), deps)).rejects.toBeInstanceOf(
+      AiCreditsExhaustedError
+    );
     release();
     await first;
+  });
+});
+
+describe('the gift first, then bought credits', () => {
+  it('pays from the gift while it has credits, leaving the pack unread', async () => {
+    const deps = makeDeps({ balance: packBalance(250), gift: giftBalance(60) });
+
+    const fundedBy = await withAiBudget(
+      GIFT_THEN_BOUGHT,
+      async () => ({ gift: currentGiftId(), bought: paidWithBoughtCredits() }),
+      deps
+    );
+
+    expect(fundedBy).toEqual({ gift: GIFT_ID, bought: false });
+    expect(deps.computeBoughtBalance).not.toHaveBeenCalled();
+  });
+
+  it('pays from the pack once the gift is spent', async () => {
+    const fundedBy = await withAiBudget(
+      GIFT_THEN_BOUGHT,
+      async () => ({ gift: currentGiftId(), bought: paidWithBoughtCredits() }),
+      makeDeps({ balance: packBalance(250), gift: giftBalance(0) })
+    );
+
+    expect(fundedBy).toEqual({ gift: null, bought: true });
   });
 
   it('keeps a gift-only call stopped on a spent gift when it carries no bought credits', async () => {
@@ -242,7 +375,7 @@ describe('the gift first, then bought credits', () => {
     await expect(
       withAiBudget({ userId: USER, aiGift: 'only' }, vi.fn(), deps)
     ).rejects.toBeInstanceOf(AiCreditsExhaustedError);
-    expect(deps.computeBalance).not.toHaveBeenCalled();
+    expect(deps.computeBoughtBalance).not.toHaveBeenCalled();
   });
 });
 
@@ -274,13 +407,10 @@ describe('assertAiBudget and the budget status on bought credits', () => {
   it('says a gift with credits pays before the pack is read', async () => {
     const deps = makeDeps({ balance: null, gift: giftBalance(30) });
 
-    const status = await readAiBudgetStatus(
-      { ...BOUGHT, aiGift: 'only' },
-      deps
-    );
+    const status = await readAiBudgetStatus(GIFT_THEN_BOUGHT, deps);
 
     expect(status.exhausted).toBe(false);
-    expect(deps.computeBalance).not.toHaveBeenCalled();
+    expect(deps.computeBoughtBalance).not.toHaveBeenCalled();
   });
 
   it('records no exhausted event for a pack with credits below the hold', async () => {
@@ -295,25 +425,77 @@ describe('assertAiBudget and the budget status on bought credits', () => {
 });
 
 describe('the usage event for a call paid with bought credits', () => {
-  it('carries paid_with so bought-credit spend reads apart from plan and gift spend', async () => {
+  const usage = { input_tokens: 10_000, output_tokens: 5_000 };
+
+  function usageProps(): Record<string, unknown> {
+    return trackMock.mock.calls.find(
+      ([name]) => name === 'ai_usage_recorded'
+    )?.[1]?.props as Record<string, unknown>;
+  }
+
+  // What the charged-spend query sums: cost of rows not marked unbillable and
+  // not stamped with a gift (`chargedCost` in AiUsageMetricsRepository).
+  function chargedUsd(): number {
+    return trackMock.mock.calls
+      .filter(([name]) => name === 'ai_usage_recorded')
+      .map(([, event]) => (event as { props: Record<string, unknown> }).props)
+      .filter((props) => props.billable !== false && props.gift_id == null)
+      .reduce((sum, props) => sum + Number(props.cost_usd), 0);
+  }
+
+  it('carries paid_with, is billable and carries no gift, so charged spend counts it', async () => {
     await withAiBudget(
       BOUGHT,
       async () =>
         recordClaudeUsage({
           surface: 'conversion',
           model: 'claude-sonnet-4-5',
-          usage: { input_tokens: 1000, output_tokens: 500 },
+          usage,
           userId: USER,
         }),
       makeDeps({ balance: packBalance(250) })
     );
 
-    expect(trackMock).toHaveBeenCalledWith(
-      'ai_usage_recorded',
-      expect.objectContaining({
-        userId: USER,
-        props: expect.objectContaining({ paid_with: 'bought_credits' }),
-      })
+    const props = usageProps();
+    expect(props).toMatchObject({ paid_with: 'bought_credits' });
+    expect(props).not.toHaveProperty('billable');
+    expect(props).not.toHaveProperty('gift_id');
+  });
+
+  it('lowers the bought balance read afterwards by the call cost', async () => {
+    const ledgerDeps: AiBudgetDeps = {
+      ...makeDeps({}),
+      computeBoughtBalance: async () =>
+        buildBalance(
+          0,
+          250,
+          chargedUsd(),
+          PACK_WINDOW_START,
+          PACK_WINDOW_END,
+          'pass'
+        ),
+    };
+    const before = await readAiBudgetStatus(BOUGHT, ledgerDeps);
+
+    await withAiBudget(
+      BOUGHT,
+      async () =>
+        recordClaudeUsage({
+          surface: 'conversion',
+          model: 'claude-sonnet-4-5',
+          usage,
+          userId: USER,
+        }),
+      ledgerDeps
+    );
+    const after = await readAiBudgetStatus(BOUGHT, ledgerDeps);
+
+    const cost = Number(usageProps().cost_usd);
+    expect(cost).toBeGreaterThan(0);
+    expect(before.balance?.rawCredits).toBe(250);
+    expect(after.balance?.rawCredits).toBeCloseTo(
+      250 - cost / CREDIT_UNIT_USD,
+      6
     );
   });
 
@@ -324,15 +506,12 @@ describe('the usage event for a call paid with bought credits', () => {
         recordClaudeUsage({
           surface: 'conversion',
           model: 'claude-sonnet-4-5',
-          usage: { input_tokens: 1000, output_tokens: 500 },
+          usage,
           userId: USER,
         }),
       makeDeps({ balance: allowanceBalance(250) })
     );
 
-    const props = trackMock.mock.calls.find(
-      ([name]) => name === 'ai_usage_recorded'
-    )?.[1]?.props as Record<string, unknown>;
-    expect(props).not.toHaveProperty('paid_with');
+    expect(usageProps()).not.toHaveProperty('paid_with');
   });
 });

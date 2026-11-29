@@ -52,6 +52,8 @@ export function parseNonNegativeIntHeader(
 export const AI_CREDITS_WARNING_CODE = 'ai-credits-exhausted';
 export const ZIP_PARTLY_RECOVERED_WARNING_CODE = 'zip-partly-recovered';
 export const AI_GIFT_BUSY_WARNING_CODE = 'ai-gift-busy';
+export const AI_CREDITS_BUSY_WARNING_CODE = 'ai-credits-busy';
+export const AI_CREDITS_PARTIAL_WARNING_CODE = 'ai-credits-partial';
 
 export function displayedUploadWarning(
   t: (key: string, options: { defaultValue: string }) => string,
@@ -65,6 +67,12 @@ export function displayedUploadWarning(
   }
   if (warning && warningCode === AI_GIFT_BUSY_WARNING_CODE) {
     return t('aiGift:busy', { defaultValue: warning });
+  }
+  if (warning && warningCode === AI_CREDITS_BUSY_WARNING_CODE) {
+    return t('aicredits:busy', { defaultValue: warning });
+  }
+  if (warning && warningCode === AI_CREDITS_PARTIAL_WARNING_CODE) {
+    return t('aicredits:partial', { defaultValue: warning });
   }
   return warning;
 }

@@ -5,7 +5,10 @@ import { ErrorHandlerType } from '../../../components/errors/helpers/getErrorMes
 import Backend from '../../../lib/backend';
 import { UserNotice } from '../../../lib/errors/UserNotice';
 import { track } from '../../../lib/analytics/track';
-import { AI_GIFT_BUSY_WARNING_CODE } from '../../UploadPage/components/UploadForm/uploadResponse';
+import {
+  AI_CREDITS_BUSY_WARNING_CODE,
+  AI_GIFT_BUSY_WARNING_CODE,
+} from '../../UploadPage/components/UploadForm/uploadResponse';
 import type { JobsId } from '@server/data_layer/public/Jobs';
 import type JobResponse from '@server/types/JobResponse';
 
@@ -160,6 +163,11 @@ export default function useJobs(
         codeOf(error) === AI_GIFT_BUSY_WARNING_CODE
       ) {
         setError(new UserNotice(t('aiGift:busyRestart')));
+      } else if (
+        statusOf(error) === 409 &&
+        codeOf(error) === AI_CREDITS_BUSY_WARNING_CODE
+      ) {
+        setError(new UserNotice(t('aicredits:busyRestart')));
       } else {
         setError(error);
       }

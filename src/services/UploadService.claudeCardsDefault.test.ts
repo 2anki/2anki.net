@@ -740,7 +740,7 @@ describe('an account with no plan whose free AI gift pays uploads on the web', (
 
     expect(gifts.gifts).toEqual([]);
     expect(withSwitch.locals.aiGift ?? null).toBeNull();
-    expect(withSwitch.locals.aiGiftMarker ?? null).toBeNull();
+    expect(withSwitch.locals.creditMarker ?? null).toBeNull();
     expect({ status: withSwitch.status, jobType: withSwitch.jobType }).toEqual({
       status: withoutSwitch.status,
       jobType: withoutSwitch.jobType,

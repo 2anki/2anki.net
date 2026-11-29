@@ -186,6 +186,7 @@
       "too_large": "Ein Abschnitt war zu groß. Teile ihn auf und lade die Datei erneut hoch.",
       "no_text": "Claude hat keinen Text für Karten gefunden. Prüfe, ob die Datei Text enthält.",
       "unreadable": "Claudes Antwort konnte nicht gelesen werden. Lade die Datei erneut hoch."
-    }
+    },
+    "partial": "Deine KI-Credits sind unterwegs ausgegangen, deshalb deckt dieser Stapel nur einen Teil dieser Datei ab:"
   }
 }

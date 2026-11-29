@@ -186,6 +186,7 @@
       "too_large": "Una sezione era troppo grande. Dividila e carica di nuovo il file.",
       "no_text": "Claude non ha trovato testo per creare carte. Controlla che il file contenga del testo.",
       "unreadable": "Non è stato possibile leggere la risposta di Claude. Carica di nuovo il file."
-    }
+    },
+    "partial": "I tuoi crediti IA sono finiti a metà, quindi questo mazzo copre solo una parte di questo file:"
   }
 }

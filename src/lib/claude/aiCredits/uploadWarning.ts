@@ -3,6 +3,10 @@ import { CreditWindowReset } from './allowance';
 
 export const AI_CREDITS_EXHAUSTED_WARNING_CODE = 'ai-credits-exhausted';
 
+// Credits paid for part of a file and ran out before the rest: the deck holds
+// the cards Claude made, so it was not "built without AI".
+export const AI_CREDITS_PARTIAL_WARNING_CODE = 'ai-credits-partial';
+
 // A gift-only upload that started while another conversion of the same
 // account was drawing on the free AI credits gift: the gift still has
 // credits, so the out-of-credits wording would be wrong.
@@ -35,6 +39,26 @@ const AI_CREDITS_EXHAUSTED_WARNING_SIGNED_OUT_PASS =
   "You're out of AI credits, so this deck was built without AI. Sign in to " +
   'add a one-time top-up for several more decks.';
 
+const AI_CREDITS_PARTIAL_WARNING_LEAD =
+  'You ran out of AI credits partway, so this deck covers only part of your ' +
+  'file.';
+
+export function aiCreditsPartialWarningText(
+  audience: AiCreditsWarningAudience | null
+): string {
+  if (audience === 'period' || audience === 'month') {
+    return (
+      `${AI_CREDITS_PARTIAL_WARNING_LEAD} A one-time top-up adds enough for ` +
+      "several more decks and stays good for 90 days. Or wait for your plan's " +
+      'credits to reset.'
+    );
+  }
+  if (audience === 'signed-out-pass') {
+    return `${AI_CREDITS_PARTIAL_WARNING_LEAD} Sign in to add a one-time top-up for several more decks.`;
+  }
+  return `${AI_CREDITS_PARTIAL_WARNING_LEAD} A one-time top-up adds enough for several more decks.`;
+}
+
 export function aiCreditsExhaustedWarningText(
   audience: AiCreditsWarningAudience | null
 ): string {
@@ -53,7 +77,10 @@ export function includesAiCreditsWarning(
   if (warnings == null) {
     return false;
   }
-  return warnings.includes(AI_CREDITS_EXHAUSTED_WARNING_CODE);
+  return (
+    warnings.includes(AI_CREDITS_EXHAUSTED_WARNING_CODE) ||
+    warnings.includes(AI_CREDITS_PARTIAL_WARNING_CODE)
+  );
 }
 
 // With no account, only a Day Pass reaches AI, and that pass cannot hold a

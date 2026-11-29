@@ -1,6 +1,7 @@
 import { vi } from 'vitest';
 import {
   computeAiCreditBalance,
+  purchasedCreditsOnly,
   AiCreditBalanceReaders,
   GrantWindow,
 } from './balance';
@@ -34,6 +35,50 @@ const subscriberInputs: PlanInputs = {
   patreon: false,
   ankifyAccess: false,
 };
+
+describe('purchasedCreditsOnly', () => {
+  const noPlan: PlanInputs = {
+    passes: [],
+    subscriptions: [],
+    patreon: false,
+    ankifyAccess: false,
+  };
+  const window: GrantWindow = {
+    windowStart: new Date('2026-05-01T00:00:00.000Z'),
+    windowEnd: new Date('2026-08-01T00:00:00.000Z'),
+  };
+
+  it('counts only purchased grants, leaving the pooled balance alone', async () => {
+    const readers: AiCreditBalanceReaders = {
+      ...readersFor(noPlan, 0, 300, window),
+      sumActivePurchasedCredits: async () => 250,
+    };
+
+    const pooled = await computeAiCreditBalance(1, NOW, readers);
+    const purchased = await computeAiCreditBalance(
+      1,
+      NOW,
+      purchasedCreditsOnly(readers)
+    );
+
+    expect(pooled?.credits).toBe(300);
+    expect(purchased?.credits).toBe(250);
+  });
+
+  it.each([
+    ['a grant from a source that is not a purchase', async () => 0],
+    ['a reader with no purchased sum', undefined],
+  ])('reads no bought balance for %s', async (_case, purchased) => {
+    const readers: AiCreditBalanceReaders = {
+      ...readersFor(noPlan, 0, 250, window),
+      ...(purchased == null ? {} : { sumActivePurchasedCredits: purchased }),
+    };
+
+    expect(
+      await computeAiCreditBalance(1, NOW, purchasedCreditsOnly(readers))
+    ).toBeNull();
+  });
+});
 
 describe('computeAiCreditBalance', () => {
   it('returns null when the user has no allowance', async () => {

@@ -241,6 +241,12 @@
   background: transparent;
 }
 
+/* The top-up sits inline before "See plans" on the free plan card. */
+.creditsBuy {
+  display: inline-block;
+  margin-inline-end: var(--space-2);
+}
+
 .buttonRow {
   display: flex;
   gap: 0.5rem;

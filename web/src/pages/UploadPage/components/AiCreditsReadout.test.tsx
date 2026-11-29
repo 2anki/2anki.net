@@ -43,10 +43,26 @@ describe('AiCreditsReadout', () => {
           credits: 250,
           resets: 'pass',
           boughtCreditsPayUploads: true,
+          boughtCredits: 'ready',
         })}
       />
     );
     expect(screen.getByText('250 AI credits left.')).toBeInTheDocument();
+  });
+
+  it('keeps showing bought credits while the account converts another upload', () => {
+    render(
+      <AiCreditsReadout
+        credits={state({
+          allowance: 0,
+          usable: false,
+          credits: 180,
+          resets: 'pass',
+          boughtCredits: 'converting',
+        })}
+      />
+    );
+    expect(screen.getByText('180 AI credits left.')).toBeInTheDocument();
   });
 
   it('renders nothing for bought credits that no longer pay for uploads', () => {

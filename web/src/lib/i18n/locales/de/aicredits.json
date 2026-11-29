@@ -20,5 +20,9 @@
   "buyShort": "Aufladen — 5 $",
   "buyPending": "Bezahlung wird gestartet",
   "buyError": "Bezahlung konnte nicht gestartet werden. Bitte erneut versuchen.",
-  "confirmation": "250 Credits hinzugefügt. Gültig bis {{date}}."
+  "confirmation": "250 Credits hinzugefügt. Gültig bis {{date}}.",
+  "busy": "Eine andere Konvertierung nutzt gerade deine KI-Credits. Dieser Stapel wurde ohne Claude erstellt. Versuch es noch einmal, wenn die andere fertig ist.",
+  "busyRestart": "Eine andere Konvertierung nutzt gerade deine KI-Credits. Versuch es noch einmal, wenn sie fertig ist.",
+  "partial": "Deine KI-Credits sind unterwegs ausgegangen, deshalb deckt dieser Stapel nur einen Teil deiner Datei ab. Eine einmalige Aufstockung reicht für mehrere weitere Stapel.",
+  "tooFewForUpload": "Das ist zu wenig für einen Upload mit Claude."
 }

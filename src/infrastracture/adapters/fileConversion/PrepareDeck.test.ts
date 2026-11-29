@@ -19,7 +19,10 @@ import {
   AiCreditsExhaustedError,
   getAiBudgetStatus as getAiBudgetStatusImport,
 } from '../../../lib/claude/aiSpendGuard';
-import { AI_CREDITS_EXHAUSTED_WARNING_CODE } from '../../../lib/claude/aiCredits/uploadWarning';
+import {
+  AI_CREDITS_EXHAUSTED_WARNING_CODE,
+  AI_CREDITS_PARTIAL_WARNING_CODE,
+} from '../../../lib/claude/aiCredits/uploadWarning';
 import {
   AiCreditsTrippedWithSalvage,
   ClaudeRefusalError,
@@ -635,6 +638,59 @@ describe('PrepareDeck — Claude AI flashcards branch', () => {
     expect(result?.warning).toBe(AI_CREDITS_EXHAUSTED_WARNING_CODE);
     expect(result?.cardCount).toBeGreaterThanOrEqual(1);
   });
+
+  it.each([
+    ['bought credits', { boughtCredits: true }],
+    ['the free gift', { aiGift: 'only' as const }],
+  ])(
+    'says a deck paid with %s covers only part of the file when the credits ran out part-way',
+    async (_paidWith, funding) => {
+      generateDeckInfo.mockImplementation(async (html: string) => {
+        if (html.includes('two')) {
+          throw new AiCreditsExhaustedError();
+        }
+        return [
+          {
+            name: 'Covered Deck',
+            image: '',
+            style: null,
+            id: 123456789012345,
+            settings: { template: 'specialstyle' },
+            cards: [
+              {
+                name: 'Front',
+                back: 'Back',
+                tags: [],
+                cloze: false,
+                number: 0,
+                enableInput: false,
+                answer: '',
+                media: [],
+              },
+            ],
+          },
+        ];
+      });
+
+      const result = await PrepareDeck({
+        name: 'notes.zip',
+        files: [
+          { name: 'one.html', contents: '<p>one</p>' },
+          { name: 'two.html', contents: '<p>two</p>' },
+        ],
+        settings: makeSettings({ 'claude-ai-flashcards': 'true' }),
+        noLimits: false,
+        workspace: makeWorkspace(),
+        userId: 9,
+        ...funding,
+      });
+
+      expect(result?.warning).toBe(AI_CREDITS_PARTIAL_WARNING_CODE);
+      expect(result?.failedFileWarnings).toContain(
+        'ai-file-failed:credits_ran_out:notes.zip'
+      );
+    }
+  );
 
   it('falls back to the parser (not a crash) when a single-file AI conversion produces no cards', async () => {
     generateDeckInfo.mockRejectedValue(new AiCreditsExhaustedError());

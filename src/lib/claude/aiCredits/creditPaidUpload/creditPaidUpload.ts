@@ -1,9 +1,8 @@
-import type { AiGiftMode } from '../gift/giftBalance';
-
 // What pays for an upload's Claude calls when the account has no plan: the
-// free gift ('only'), bought credits, or both, the gift first.
+// free gift ('only'), bought credits, or both, the gift first. The gift's mode
+// is read as a plain string so this folder never depends on the gift's.
 export interface UploadCreditFunding {
-  aiGift?: AiGiftMode | null;
+  aiGift?: string | null;
   boughtCredits?: boolean;
 }
 

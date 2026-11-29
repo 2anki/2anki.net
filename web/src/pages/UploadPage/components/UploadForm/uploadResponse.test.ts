@@ -875,6 +875,19 @@ describe('displayedUploadWarning', () => {
     ).toBe('errors:upload.zip_partly_recovered.title|English note');
   });
 
+  it.each([
+    ['the bought-credits busy note', 'ai-credits-busy', 'aicredits:busy'],
+    [
+      'the credits-ran-out-partway note',
+      'ai-credits-partial',
+      'aicredits:partial',
+    ],
+  ])('translates %s by its code', (_label, code, key) => {
+    expect(displayedUploadWarning(t, 'English note', code)).toBe(
+      `${key}|English note`
+    );
+  });
+
   it('translates the busy gift note by its code', () => {
     expect(displayedUploadWarning(t, 'English note', 'ai-gift-busy')).toBe(
       'aiGift:busy|English note'

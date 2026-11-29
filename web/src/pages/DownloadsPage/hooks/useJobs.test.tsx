@@ -271,6 +271,46 @@ describe('useJobs restart guard', () => {
     );
   });
 
+  const aiCreditsLocales = import.meta.glob<{
+    default: { busyRestart: string };
+  }>('../../../lib/i18n/locales/*/aicredits.json', { eager: true });
+
+  describe('a restart refused because another conversion uses bought credits', () => {
+    afterEach(async () => {
+      await i18n.changeLanguage('en');
+    });
+
+    it.each(SUPPORTED_LANGUAGES)(
+      'shows the translated credits-busy notice in %s',
+      async (language) => {
+        await i18n.changeLanguage(language);
+        await i18n.loadNamespaces('aicredits');
+        const backend = makeMockBackend();
+        (
+          backend.restartClaudeJob as ReturnType<typeof vi.fn>
+        ).mockRejectedValueOnce(taggedError(409, 'ai-credits-busy'));
+        const setError = vi.fn();
+        const { result } = renderHook(() => useJobs(backend, setError));
+        await act(async () => {
+          await Promise.resolve();
+        });
+
+        await act(async () => {
+          await result.current.restartJob(failedClaudeJob('boom'));
+        });
+
+        const notice = setError.mock.calls[0][0] as UserNotice;
+        const expected =
+          aiCreditsLocales[
+            `../../../lib/i18n/locales/${language}/aicredits.json`
+          ]?.default.busyRestart;
+        expect(notice).toBeInstanceOf(UserNotice);
+        expect(expected).toEqual(expect.any(String));
+        expect(notice.message).toBe(expected);
+      }
+    );
+  });
+
   it('sends only one restart when the button is hammered before the first resolves', async () => {
     const backend = makeMockBackend();
     let release: () => void = () => {};

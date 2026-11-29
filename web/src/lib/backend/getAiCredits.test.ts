@@ -28,6 +28,7 @@ describe('getAiCredits', () => {
       allowance: 300,
       usable: true,
       boughtCreditsPayUploads: false,
+      boughtCredits: null,
       windowEnd: '2026-06-01T00:00:00.000Z',
       resets: 'period',
     });
