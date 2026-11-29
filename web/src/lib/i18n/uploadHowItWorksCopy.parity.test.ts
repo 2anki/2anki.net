@@ -47,6 +47,16 @@ describe('upload page How it works copy', () => {
     }
   );
 
+  it.each(['es', 'it', 'nl', 'pt'])(
+    '%s step 1 calls a Notion toggle what the rest of its upload strings call it',
+    (lang) => {
+      const upload = common[`./locales/${lang}/common.json`].default
+        .upload as Record<string, Record<string, string>>;
+      expect(upload.form.readingNextToggles).toMatch(/\btoggle\b/);
+      expect(uploadPage(lang).step1Body).toMatch(/\btoggle\b/);
+    }
+  );
+
   it.each(LANGS)('%s step copy carries no dash or ellipsis', (lang) => {
     const page = uploadPage(lang);
     for (const key of STEP_KEYS) {

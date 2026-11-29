@@ -407,10 +407,10 @@ const META_ONLY_PAGES: MetaOnlyPageMeta[] = [
     pathname: '/upload',
     title: 'Upload notes and get an Anki deck — 2anki',
     description:
-      'Drop a Notion export, PDF, Markdown, CSV, HTML, or .apkg file. Get an Anki deck back. Free for the first 100 cards a month, no add-on required.',
-    h1: 'Upload notes, get an Anki deck',
+      'Drop a Notion export, PDF, Markdown, CSV, or HTML file. Get an Anki deck back. Free for the first 100 cards a month, no add-on required.',
+    h1: 'Turn your notes into Anki flashcards',
     intro:
-      'Drop a Notion export, PDF, Markdown, CSV, HTML, or .apkg file and 2anki builds a deck you open in Anki. Free for the first 100 cards a month — no add-on, no software to install.',
+      'Drop a Notion export, PDF, Markdown, CSV, or HTML file and 2anki builds a deck you open in Anki. Free for the first 100 cards a month — no add-on, no software to install.',
   },
   {
     pathname: '/pricing',

@@ -1,0 +1,6 @@
+{
+  "id": "2026-11-29-upload-page-resumed-file-line",
+  "date": "2026-11-29",
+  "type": "fix",
+  "title": "Resumed uploads show their file name and size, and the free Claude offer ends on the same date in every time zone"
+}

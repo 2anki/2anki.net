@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import type { UploadErrorBody } from '../../../../../types/UploadErrorBody';
 import type {
   PdfChoicePrompt,
@@ -80,7 +80,7 @@ export interface LimitInfo {
 }
 
 export function useUploadFormState(onReset: () => void) {
-  const [zoneState, setZoneState] = useState<ZoneState>('idle');
+  const [zoneState, setShownZoneState] = useState<ZoneState>('idle');
   const [batchResult, setBatchResult] = useState<BatchResult | null>(null);
   const [downloadLink, setDownloadLink] = useState<string | null>(null);
   const [downloadRecovered, setDownloadRecovered] = useState(false);
@@ -123,6 +123,11 @@ export function useUploadFormState(onReset: () => void) {
   const [localError, setLocalError] = useState<UploadErrorBody | null>(null);
   const [progressWidth, setProgressWidth] = useState(10);
   const [progressSlow, setProgressSlow] = useState(false);
+  const [uploadingFiles, setUploadingFiles] = useState<File[]>([]);
+  const setZoneState = useCallback((next: ZoneState) => {
+    if (next === 'converting') setProgressSlow(false);
+    setShownZoneState(next);
+  }, []);
   const [showFallback, setShowFallback] = useState(false);
   const [dropboxFilename, setDropboxFilename] = useState<string | null>(null);
   const [dropboxPending, setDropboxPending] = useState(false);
@@ -183,6 +188,7 @@ export function useUploadFormState(onReset: () => void) {
     setLocalError(null);
     setProgressWidth(10);
     setProgressSlow(false);
+    setUploadingFiles([]);
     setShowFallback(false);
     setDropboxFilename(null);
     setDropboxError(null);
@@ -276,6 +282,8 @@ export function useUploadFormState(onReset: () => void) {
     setProgressWidth,
     progressSlow,
     setProgressSlow,
+    uploadingFiles,
+    setUploadingFiles,
     showFallback,
     setShowFallback,
     dropboxFilename,

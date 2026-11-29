@@ -231,7 +231,16 @@ export function AiGiftUploadCard({
     handOff(held.files, claude);
   };
 
-  const holding = active && held != null;
+  const keptPastChoice = pageChooses && mode !== 'ai' && held != null;
+  useEffect(() => {
+    if (!keptPastChoice) return;
+    setHeld(null);
+    void heldFiles.discard();
+    forgetGiftSignupOrigin();
+  }, [keptPastChoice, heldFiles]);
+  const shownHeld = keptPastChoice ? null : held;
+
+  const holding = active && shownHeld != null;
   // At the monthly limit only the AI mode, while the gift can pay, steps past
   // the form's limit wall; Notion export mode shows the wall as before.
   const pastWall = !atCardLimit || usable;
@@ -260,10 +269,10 @@ export function AiGiftUploadCard({
             onRemove={() => setHeld(null)}
           />
         )}
-        {offer != null && held != null && !signedIn && (
+        {offer != null && shownHeld != null && !signedIn && (
           <GiftSignupStep
-            files={held.files}
-            kept={held.kept}
+            files={shownHeld.files}
+            kept={shownHeld.kept}
             onRemove={discardHeld}
           />
         )}
