@@ -97,6 +97,16 @@ export interface SemesterRenewalStrings {
   signoff: string;
 }
 
+export interface AiGiftReminderStrings {
+  subject: string;
+  title: string;
+  intro: string;
+  whatFor: string;
+  cta: string;
+  replyLine: string;
+  signoff: string;
+}
+
 export interface SubscriptionResumingSoonStrings {
   subject: string;
   heading: string;
@@ -125,6 +135,7 @@ export interface EmailStrings {
   passEnding: PassEndingStrings;
   semesterPassEnding: PassEndingStrings;
   semesterRenewal: SemesterRenewalStrings;
+  aiGiftReminder: AiGiftReminderStrings;
   subscriptionResumingSoon: SubscriptionResumingSoonStrings;
   commercialShared: CommercialSharedStrings;
 }

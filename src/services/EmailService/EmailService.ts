@@ -5,6 +5,7 @@ import * as path from 'path';
 
 import {
   ABANDONED_CHECKOUT_RECOVERY_TEMPLATE,
+  AI_GIFT_REMINDER_TEMPLATE,
   CONVERT_LINK_TEMPLATE,
   CONVERT_TEMPLATE,
   DEFAULT_SENDER,
@@ -261,6 +262,84 @@ function formatPassEndInUtc(date: Date, language: string | null): string {
   return `${dateAndTime} UTC`;
 }
 
+function formatDayInUtc(date: Date, language: string | null): string {
+  return new Intl.DateTimeFormat(language === 'de' ? 'de-DE' : 'en-GB', {
+    day: 'numeric',
+    month: 'long',
+    timeZone: 'UTC',
+  }).format(date);
+}
+
+export interface RenderedEmail {
+  subject: string;
+  text: string;
+  html: string;
+}
+
+export interface AiGiftReminderInput {
+  language: string | null;
+  token: string;
+  credits: number;
+  endsAt: Date;
+}
+
+export interface AiGiftReminderMailer {
+  previewAiGiftReminderEmail(
+    to: string,
+    credits: number,
+    endsAt: Date
+  ): Promise<RenderedEmail>;
+  sendAiGiftReminderEmail(
+    to: string,
+    token: string,
+    credits: number,
+    endsAt: Date
+  ): Promise<void>;
+}
+
+export function renderAiGiftReminderEmail(
+  input: AiGiftReminderInput
+): RenderedEmail {
+  const strings = getEmailStrings(input.language);
+  const copy = strings.aiGiftReminder;
+  const endDay = formatDayInUtc(input.endsAt, input.language);
+  const endDate = formatPassEndInUtc(input.endsAt, input.language);
+  const fill = (line: string) =>
+    line
+      .replaceAll('{{credits}}', String(input.credits))
+      .replaceAll('{{endDay}}', endDay)
+      .replaceAll('{{endDate}}', endDate);
+  const domain = process.env.DOMAIN ?? 'https://2anki.net';
+  const token = encodeURIComponent(input.token);
+  const ctaUrl = `${domain}/r/email?t=${token}&c=ai_gift_reminder&to=/upload`;
+  const unsubscribeUrl = `${domain}/unsubscribe?uid=${token}`;
+  const html = AI_GIFT_REMINDER_TEMPLATE.replace(
+    '{{lang}}',
+    input.language === 'de' ? 'de' : 'en'
+  )
+    .replace('{{title}}', escapeHtml(fill(copy.title)))
+    .replace('{{intro}}', escapeHtml(fill(copy.intro)))
+    .replace('{{whatFor}}', escapeHtml(copy.whatFor))
+    .replace('{{cta}}', escapeHtml(copy.cta))
+    .replace('{{replyLine}}', escapeHtml(copy.replyLine))
+    .replace('{{signoff}}', escapeHtml(copy.signoff))
+    .replace(
+      '{{unsubscribe}}',
+      escapeHtml(strings.commercialShared.unsubscribe)
+    )
+    .replace('{{ctaUrl}}', ctaUrl)
+    .replace('{{unsubscribeUrl}}', unsubscribeUrl);
+  const text = [
+    fill(copy.intro),
+    copy.whatFor,
+    `${copy.cta}: ${ctaUrl}`,
+    copy.replyLine,
+    copy.signoff,
+    `${strings.commercialShared.unsubscribe}: ${unsubscribeUrl}`,
+  ].join('\n\n');
+  return { subject: fill(copy.subject), text, html };
+}
+
 function firstRecipient(to: SgMessage['to']): string | null {
   if (typeof to === 'string') {
     return to;
@@ -272,7 +351,7 @@ function firstRecipient(to: SgMessage['to']): string | null {
   return to?.email ?? null;
 }
 
-export class EmailService implements IEmailService {
+export class EmailService implements IEmailService, AiGiftReminderMailer {
   constructor(
     apiKey: string,
     readonly defaultSender: string,
@@ -717,6 +796,50 @@ export class EmailService implements IEmailService {
     } catch (error) {
       console.error(
         `Failed to send pass ending email to ${emailHash(to)}:`,
+        error
+      );
+      throw error;
+    }
+  }
+
+  async previewAiGiftReminderEmail(
+    to: string,
+    credits: number,
+    endsAt: Date
+  ): Promise<RenderedEmail> {
+    return renderAiGiftReminderEmail({
+      language: await this.resolveLanguage(to),
+      token: 'preview',
+      credits,
+      endsAt,
+    });
+  }
+
+  async sendAiGiftReminderEmail(
+    to: string,
+    token: string,
+    credits: number,
+    endsAt: Date
+  ): Promise<void> {
+    const rendered = renderAiGiftReminderEmail({
+      language: await this.resolveLanguage(to),
+      token,
+      credits,
+      endsAt,
+    });
+    try {
+      await sendMail({
+        to,
+        from: this.defaultSender,
+        subject: rendered.subject,
+        text: rendered.text,
+        html: rendered.html,
+        replyTo: 'support@2anki.net',
+        categories: [EMAIL_CATEGORIES.aiGiftReminder],
+      });
+    } catch (error) {
+      console.error(
+        `Failed to send AI gift reminder to ${emailHash(to)}:`,
         error
       );
       throw error;
@@ -1364,7 +1487,9 @@ export class EmailService implements IEmailService {
   }
 }
 
-export class UnimplementedEmailService implements IEmailService {
+export class UnimplementedEmailService
+  implements IEmailService, AiGiftReminderMailer
+{
   async sendResetEmail(_email: string, _token: string): Promise<void> {
     // Deliberately logs neither argument: the address is PII and the token is a
     // live password-reset credential, so printing them put an account-takeover
@@ -1528,6 +1653,28 @@ export class UnimplementedEmailService implements IEmailService {
 
   async sendParserCanaryAlert(to: string, summary: string): Promise<void> {
     console.info('sendParserCanaryAlert not handled', to, summary);
+  }
+
+  async previewAiGiftReminderEmail(
+    _to: string,
+    credits: number,
+    endsAt: Date
+  ): Promise<RenderedEmail> {
+    return renderAiGiftReminderEmail({
+      language: null,
+      token: 'preview',
+      credits,
+      endsAt,
+    });
+  }
+
+  async sendAiGiftReminderEmail(
+    _to: string,
+    _token: string,
+    credits: number,
+    _endsAt: Date
+  ): Promise<void> {
+    console.info('sendAiGiftReminderEmail not handled', credits);
   }
 
   async sendNotionReconnectEmail(email: string): Promise<void> {

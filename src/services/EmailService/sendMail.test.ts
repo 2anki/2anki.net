@@ -7,7 +7,12 @@ vi.mock('@sendgrid/mail', () => {
   return { ...sgMailMock, default: sgMailMock };
 });
 
-import { EmailSendError, sendMail, toEmailSendError } from './sendMail';
+import {
+  EmailSendError,
+  providerRefusedBeforeAccepting,
+  sendMail,
+  toEmailSendError,
+} from './sendMail';
 import { sendWithRetry } from './sendWithRetry';
 
 const MSG = {
@@ -80,5 +85,39 @@ describe('sendMail', () => {
       message: 'email send failed',
       code: undefined,
     });
+  });
+});
+
+describe('providerRefusedBeforeAccepting', () => {
+  beforeEach(() => {
+    send.mockReset();
+  });
+
+  it.each([400, 403, 413])(
+    'treats a %s from SendGrid as a send that did not happen',
+    async (code) => {
+      send.mockRejectedValue(rejection(code, ['refused']));
+
+      const error = await sendMail(MSG).catch((caught: unknown) => caught);
+
+      expect(providerRefusedBeforeAccepting(error)).toBe(true);
+    }
+  );
+
+  it.each([
+    ['a 500', rejection(500, [])],
+    ['a 503', rejection(503, [])],
+    ['a timeout', Object.assign(new Error('timeout'), { code: 'ETIMEDOUT' })],
+    [
+      'a dropped connection',
+      Object.assign(new Error('socket hang up'), { code: 'ECONNRESET' }),
+    ],
+    ['an error with no code', new Error('unknown')],
+  ])('cannot tell whether %s went out', async (_label, failure) => {
+    send.mockRejectedValue(failure);
+
+    const error = await sendMail(MSG).catch((caught: unknown) => caught);
+
+    expect(providerRefusedBeforeAccepting(error)).toBe(false);
   });
 });

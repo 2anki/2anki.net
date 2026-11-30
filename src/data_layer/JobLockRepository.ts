@@ -13,6 +13,7 @@ export const JOB_LOCK_KEYS = {
   metricTripwire: 21006,
   confirmEmailNotices: 21007,
   aiGiftClaims: 21009,
+  aiGiftReminder: 21010,
 } as const;
 
 /**

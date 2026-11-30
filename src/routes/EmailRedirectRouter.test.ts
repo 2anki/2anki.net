@@ -198,6 +198,33 @@ describe('EmailRedirectRouter', () => {
       );
     });
 
+    it('resolves an ai_gift_reminder token and sends the click to the upload page', async () => {
+      mockPassWinbackRepo.findByToken.mockResolvedValueOnce({
+        id: 14,
+        userId: 79,
+      });
+      const res = await fetch(
+        `${url}/r/email?t=gift-token&c=ai_gift_reminder&to=/upload`,
+        { redirect: 'manual' }
+      );
+      expect(res.status).toBe(302);
+      expect(res.headers.get('location')).toBe('https://2anki.net/upload');
+      expect(mockPassWinbackRepo.findByToken).toHaveBeenCalledWith(
+        'gift-token'
+      );
+      expect(mockSink.record).toHaveBeenCalledWith(
+        expect.objectContaining({
+          name: 'email_clicked',
+          user_id: 79,
+          props: expect.objectContaining({
+            campaign: 'ai_gift_reminder',
+            email_id: 14,
+            destination: '/upload',
+          }),
+        })
+      );
+    });
+
     it('records email_clicked with user_id when inactivity token resolves', async () => {
       mockInactivityRepo.findByToken.mockResolvedValueOnce({
         id: 5,

@@ -148,6 +148,17 @@ export const de: DeepPartial<EmailStrings> = {
     replyLine: 'Fragen zu deinem Pass? Antworte auf diese E-Mail.',
     signoff: 'Das 2anki-Team',
   },
+  aiGiftReminder: {
+    subject: 'Deine {{credits}} kostenlosen KI-Credits enden am {{endDay}}',
+    title: 'Deine {{credits}} kostenlosen KI-Credits enden am {{endDay}}',
+    intro:
+      'Du hast noch {{credits}} kostenlose KI-Credits bei 2anki. Sie enden am {{endDate}}.',
+    whatFor:
+      'Lade Notizen, eine PDF oder Folien hoch, und Claude schreibt die Karteikarten.',
+    cta: 'Datei hochladen',
+    replyLine: 'Fragen? Antworte auf diese E-Mail.',
+    signoff: 'Das 2anki-Team',
+  },
   subscriptionResumingSoon: {
     subject: 'Dein 2anki-Abo läuft ab dem {{resumeDate}} weiter',
     heading: 'Dein Abo läuft ab dem {{resumeDate}} weiter',

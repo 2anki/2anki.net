@@ -260,6 +260,29 @@ describe('ReEngagementRepository.findByToken — abandoned checkout path', () =>
     expect(result).toEqual({ id: expect.any(Number), userId: 61 });
   });
 
+  it('resolves an AI gift reminder token to its userId, so its unsubscribe link works', async () => {
+    await database('pass_winback_notifications').insert({
+      user_id: 63,
+      campaign: 'ai_gift_reminder',
+      token: 'gift-reminder-tok',
+    });
+
+    const result = await repo.findByToken('gift-reminder-tok');
+
+    expect(result).toEqual({ id: expect.any(Number), userId: 63 });
+  });
+
+  it('never answers another email token with an AI gift reminder row', async () => {
+    await database('pass_winback_notifications').insert([
+      { user_id: 63, campaign: 'ai_gift_reminder', token: 'gift-reminder-tok' },
+      { user_id: 61, campaign: 'pass_ending:7', token: 'pass-ending-tok' },
+    ]);
+
+    const result = await repo.findByToken('pass-ending-tok');
+
+    expect(result).toEqual({ id: expect.any(Number), userId: 61 });
+  });
+
   it('resolves a price lock-in token to its userId', async () => {
     await database('price_lock_in_emails').insert({
       user_id: 99,

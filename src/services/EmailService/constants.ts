@@ -75,6 +75,11 @@ export const SEMESTER_RENEWAL_TEMPLATE = fs.readFileSync(
   'utf8'
 );
 
+export const AI_GIFT_REMINDER_TEMPLATE = fs.readFileSync(
+  path.join(EMAIL_TEMPLATES_DIRECTORY, 'ai-gift-reminder.html'),
+  'utf8'
+);
+
 export const NOTION_RECONNECT_TEMPLATE = fs.readFileSync(
   path.join(EMAIL_TEMPLATES_DIRECTORY, 'notion-reconnect.html'),
   'utf8'
@@ -128,6 +133,7 @@ export const EMAIL_CATEGORIES = {
   passWinback: 'pass-winback',
   passEnding: 'pass-ending',
   semesterRenewal: 'semester-renewal',
+  aiGiftReminder: 'ai-gift-reminder',
   subscriptionClaim: 'subscription-claim',
   contactConfirmation: 'contact-confirmation',
   passClaim: 'pass-claim',

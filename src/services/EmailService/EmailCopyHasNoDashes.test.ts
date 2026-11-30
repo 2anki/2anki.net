@@ -24,6 +24,7 @@ import { de } from './i18n/de';
 import { en } from './i18n/en';
 
 const EM_OR_EN_DASH = /[–—]/;
+const ELLIPSIS = /\u2026|\.\.\./;
 const DASH_TELLS = /[–—]| - |&(?:m|n)dash;|&#821[12];|&#x201[34];/i;
 const FOOTER = [
   '<a href="https://2anki.net" style="color: #9ca3af; text-decoration: none;">2anki.net</a><br />',
@@ -110,6 +111,10 @@ const sends: Array<[string, (service: EmailService) => Promise<unknown>]> = [
   [
     'semester renewal',
     (s) => s.sendSemesterRenewalEmail('a@example.com', 'tok', expiresAt),
+  ],
+  [
+    'AI gift reminder',
+    (s) => s.sendAiGiftReminderEmail('a@example.com', 'tok', 100, expiresAt),
   ],
   [
     'subscription claim',
@@ -248,4 +253,44 @@ describe('email copy uses no dashes', () => {
       }
     );
   });
+});
+
+describe('AI gift reminder copy uses no ellipsis', () => {
+  it.each([
+    ...stringsIn(en.aiGiftReminder, 'en.aiGiftReminder'),
+    ...stringsIn(de.aiGiftReminder, 'de.aiGiftReminder'),
+  ])('%s has no ellipsis character or three dots', (_key, value) => {
+    expect(value).not.toMatch(ELLIPSIS);
+  });
+
+  it('ai-gift-reminder.html has no ellipsis in its copy', () => {
+    const html = fs.readFileSync(
+      path.join(TEMPLATES_DIR, 'ai-gift-reminder.html'),
+      'utf8'
+    );
+    expect(visibleCopy(html)).not.toMatch(ELLIPSIS);
+  });
+
+  it.each(['en', 'de'])(
+    'the reminder rendered in %s has no ellipsis in subject, text or html',
+    async (language) => {
+      send.mockClear();
+      const service = new EmailService(
+        'test-key',
+        DEFAULT_SENDER,
+        undefined,
+        async () => language
+      );
+      await service.sendAiGiftReminderEmail(
+        'a@example.com',
+        'tok',
+        100,
+        expiresAt
+      );
+      const msg = send.mock.calls[0][0] as SentMessage;
+      expect(msg.subject).not.toMatch(ELLIPSIS);
+      expect(msg.text).not.toMatch(ELLIPSIS);
+      expect(visibleCopy(msg.html)).not.toMatch(ELLIPSIS);
+    }
+  );
 });

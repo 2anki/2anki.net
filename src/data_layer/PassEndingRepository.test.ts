@@ -39,6 +39,23 @@ describe('PassEndingRepository generated SQL (postgres dialect)', () => {
     expect(sql).toContain('limit 200');
   });
 
+  it('never counts an ai_gift_reminder row as a pass email: it matches the campaign plus the pass id exactly', () => {
+    const repo = new PassEndingRepository(pg);
+    const ending = repo.buildPassesEndingSoonQuery(24, 200).toString();
+    const renewal = repo.buildSemesterPassesUpForRenewalQuery(200).toString();
+
+    expect(ending).toContain(
+      `pass_winback_notifications.campaign = 'pass_ending:' || user_passes.id::text`
+    );
+    expect(renewal).toContain(
+      `pass_winback_notifications.campaign = 'pass_renewal:' || user_passes.id::text`
+    );
+    for (const sql of [ending, renewal]) {
+      expect(sql).not.toMatch(/ like /i);
+      expect(sql).not.toContain('ai_gift_reminder');
+    }
+  });
+
   it('leaves Day Passes out of the audience', () => {
     const repo = new PassEndingRepository(pg);
     const sql = repo.buildPassesEndingSoonQuery(24, 200).toString();

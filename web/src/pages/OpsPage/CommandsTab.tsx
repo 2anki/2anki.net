@@ -2,6 +2,7 @@ import { useState } from 'react';
 
 import sharedStyles from '../../styles/shared.module.css';
 import styles from './OpsPage.module.css';
+import AiGiftReminderCommand from './AiGiftReminderCommand';
 import { syncStripeSubscriptions } from './syncStripeSubscriptions';
 import { pruneDeadUploads } from './pruneDeadUploads';
 import {
@@ -300,6 +301,8 @@ export default function CommandsTab() {
           {confirmMessage}
         </div>
       )}
+
+      <AiGiftReminderCommand />
 
       <section className={`${sharedStyles.surface} ${styles.card}`}>
         <h3 className={styles.cardTitle}>Inactivity warnings</h3>

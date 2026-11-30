@@ -43,6 +43,18 @@ export function toEmailSendError(error: unknown): EmailSendError {
   );
 }
 
+// SendGrid answers 202 when it accepts a message and a 4xx when it refuses
+// one, so a 4xx is a send that certainly did not happen. A 5xx, a timeout or a
+// dropped connection says nothing about whether the message went out.
+export function providerRefusedBeforeAccepting(error: unknown): boolean {
+  return (
+    error instanceof EmailSendError &&
+    typeof error.code === 'number' &&
+    error.code >= 400 &&
+    error.code < 500
+  );
+}
+
 export async function sendMail(
   msg: Parameters<typeof sgMail.send>[0]
 ): ReturnType<typeof sgMail.send> {
