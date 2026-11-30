@@ -867,6 +867,82 @@ describe('settling a burst with injected failures', () => {
   );
 });
 
+describe('a stamp counts against its grant whatever the row time', () => {
+  const planStart = Date.UTC(2026, 5, 1);
+  const segments: Segment[] = [
+    {
+      kind: 'subscription',
+      start: planStart,
+      end: Date.UTC(2026, 7, 1),
+      anchor: planStart,
+      periodMonths: 1,
+      legacy: false,
+    },
+  ];
+  const recordedAt = Date.UTC(2026, 5, 20, 12, 0, 0);
+  const packBoughtAt = recordedAt + 3000;
+
+  function ledgerWithPack(): Ledger {
+    return {
+      grants: [
+        {
+          id: 1,
+          amount: 250,
+          createdAt: packBoughtAt,
+          expiresAt: packBoughtAt + PACK_LIFE,
+        },
+      ],
+      events: [usageRow(3, planStart + DAY)],
+      planAt: (t) => planInputsAt(segments, t),
+    };
+  }
+
+  it('keeps a pack bought while the call ran charged after two failed splits', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const ledger = ledgerWithPack();
+    const readers = ledgerReaders(ledger);
+    const store = ledgerStore(ledger, readers, async () => {
+      throw new Error('lock timeout');
+    });
+
+    await writeAiUsageRow(
+      usageRow(0.6, recordedAt),
+      store,
+      () => new Date(packBoughtAt + 1000)
+    );
+
+    expect(at(ledger.events[1])).toBe(recordedAt);
+    expect(ledger.events[1].props.bought_credit_grants).toEqual({ '1': 60 });
+    const afterReset = await computeAiCreditBalance(
+      USER_ID,
+      new Date(Date.UTC(2026, 6, 2)),
+      readers
+    );
+    expect(afterReset?.rawCredits).toBeCloseTo(300 + 250 - 60, 6);
+    vi.restoreAllMocks();
+  });
+
+  it('counts a row stamped seconds before its grant was bought', async () => {
+    const ledger = ledgerWithPack();
+    ledger.events.push({
+      ...usageRow(0.6, packBoughtAt - 5000),
+      props: {
+        ...usageRow(0.6, packBoughtAt - 5000).props,
+        bought_credits: 60,
+        bought_credit_grants: { '1': 60 },
+      },
+    });
+
+    const afterReset = await computeAiCreditBalance(
+      USER_ID,
+      new Date(Date.UTC(2026, 6, 2)),
+      ledgerReaders(ledger)
+    );
+
+    expect(afterReset?.rawCredits).toBeCloseTo(300 + 250 - 60, 6);
+  });
+});
+
 describe('the spend guard on the ledger', () => {
   const day = (n: number) => T0 + n * DAY;
   const segments: Segment[] = [

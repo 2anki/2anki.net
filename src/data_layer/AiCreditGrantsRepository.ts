@@ -92,8 +92,10 @@ export class AiCreditGrantsRepository
 
   // Each unexpired grant with its credits less what usage events charged to
   // it (`bought_credit_grants` on ai_usage_recorded), soonest to expire first.
-  // Only events from the grant's own life can name it, so the read stays on
-  // the user's events since it was created.
+  // A stamp counts against the grant it names whatever the row's timestamp: a
+  // row keeps the time its call was recorded, which can be before the grant
+  // was bought (a pack bought while the call ran) or skewed from the
+  // database clock.
   buildActiveGrantsLeftQuery(
     userId: number,
     now: Date,
@@ -104,7 +106,7 @@ export class AiCreditGrantsRepository
         'g.id',
         'g.expires_at',
         this.database.raw(
-          `g.amount_credits - coalesce((select sum((e.props->'bought_credit_grants'->>(g.id::text))::numeric) from events e where e.name = ? and e.user_id = g.user_id and e.created_at >= g.created_at and e.props->'bought_credit_grants'->>(g.id::text) is not null), 0) as credits_left`,
+          `g.amount_credits - coalesce((select sum((e.props->'bought_credit_grants'->>(g.id::text))::numeric) from events e where e.name = ? and e.user_id = g.user_id and e.props->'bought_credit_grants'->>(g.id::text) is not null), 0) as credits_left`,
           [AI_USAGE_EVENT_NAME]
         )
       )

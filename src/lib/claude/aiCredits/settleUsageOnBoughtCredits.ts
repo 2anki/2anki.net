@@ -87,27 +87,41 @@ async function settleSplit(
 }
 
 // When a split fails twice, the row is charged in full to the plan (no
-// `bought_credits`, so the window counts all of it) and in full to the grant
-// that expires last (`bought_credit_grants`). That charges more than the true
-// split, never less: the plan part is at least the plan's true share, the
-// grant part at least the packs' true share, and the grant that expires last
-// outlives every grant the true split could have charged. A failure only ever
-// costs the account credits, never hands them out.
-function chargedToPlanAndLastGrant(
+// `bought_credits`, so the window counts all of it) and, from the last grants
+// read successfully (the unlocked read before the lock), a pack share of
+// min(cost, credits those grants had left), placed on the grants that expire
+// last first. That charges one extra share at most, and never less than the
+// true split: the plan part covers the plan's true share, and the pack share
+// is at least the true one, because it treats the plan as spent and an
+// unlocked read can only overstate what grants have left (concurrent
+// settlements spend them), sitting on grants that live at least as long as
+// the ones the true split would have charged. A share counted plan-first
+// from the same read would undercount whenever a concurrent settlement had
+// spent plan credits after the read.
+function chargedToPlanWithPackShare(
   row: EventRow,
   charged: ChargedUsage,
   grants: GrantCreditsLeft[]
 ): EventRow {
-  const last = [...grants].sort(
+  let owed = charged.costUsd / CREDIT_UNIT_USD;
+  const byGrant: Record<string, number> = {};
+  const lastFirst = [...grants].sort(
     (a, b) => b.expiresAt.getTime() - a.expiresAt.getTime() || b.id - a.id
-  )[0];
+  );
+  for (const grant of lastFirst) {
+    const take = Math.min(owed, Math.max(0, grant.creditsLeft));
+    if (take > 0) {
+      byGrant[String(grant.id)] = take;
+      owed -= take;
+    }
+  }
   return {
     ...row,
     props: {
       ...row.props,
-      bought_credit_grants: {
-        [String(last.id)]: charged.costUsd / CREDIT_UNIT_USD,
-      },
+      ...(Object.keys(byGrant).length > 0
+        ? { bought_credit_grants: byGrant }
+        : {}),
       bought_credits_split_failed: true,
     },
   };
@@ -118,9 +132,9 @@ function chargedToPlanAndLastGrant(
 // grants that expire soonest, and the row carries the bought part
 // (`bought_credits`) and which grant paid it (`bought_credit_grants`). That is
 // what lets a grant stay spent across plan resets and lapses without reading
-// any earlier period. Every other row is written as before. A failed split is
-// tried once more; a second failure charges the plan and the last grant in
-// full (above). When the grants could not be read at all, the error reaches
+// any earlier period. Every other row is written as before. A failed split
+// (including a lock or statement timeout) is tried once more; a second
+// failure charges the plan in full plus a pack share (above). When the grants could not be read at all, the error reaches
 // the events sink, whose own retry and drop are what main does for any usage
 // row the database refuses.
 export async function writeAiUsageRow(
@@ -153,9 +167,9 @@ export async function writeAiUsageRow(
       throw error;
     }
     console.error(
-      '[ai-credits] split failed twice; charged the plan and the last grant in full',
+      '[ai-credits] split failed twice; charged the plan in full and a pack share',
       error instanceof Error ? error.name : 'Error'
     );
-    await store.insert(chargedToPlanAndLastGrant(row, charged, grants));
+    await store.insert(chargedToPlanWithPackShare(row, charged, grants));
   }
 }
