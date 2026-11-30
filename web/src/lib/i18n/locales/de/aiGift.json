@@ -30,8 +30,6 @@
     "rejected": "Claude-Karten lesen PDFs, Fotos, Notizen und Notion-ZIP-Dateien. Probier eine davon.",
     "removeFile": "Entfernen",
     "signupLead": "Erstelle ein kostenloses Konto und Claude macht dieses Deck. Deine Datei bleibt hier.",
-    "footnoteSignedOut_one": "Kostenloses Konto nötig · {{count}} Credit, etwa 3 Decks",
-    "footnoteSignedOut_other": "Kostenloses Konto nötig · {{count}} Credits, etwa 3 Decks",
     "notKept": "Dieser Browser kann deine Datei während der Anmeldung nicht behalten. Erstelle dein Konto und leg die Datei dann noch einmal ab.",
     "footnoteSignedIn_one": "Noch {{count}} kostenloses Credit",
     "footnoteSignedIn_other": "Noch {{count}} kostenlose Credits",

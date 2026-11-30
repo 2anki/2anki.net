@@ -57,8 +57,7 @@
     "hero": {
       "headline": "Flashcards die werken in Anki",
       "subtitle": "Zet er een Notion-pagina in en krijg een deck dat je niet hoeft bij te werken: nette cloze, atomische kaarten, de juiste notitietypen. Ook PDF, Quizlet, Markdown, HTML en CSV.",
-      "aiBadgeIntro": "Nette kaarten, klaar om te leren: nette cloze, atomische voor- en achterkant, geen lege achterkanten. Liever AI-concepten?",
-      "createAccount": "Maak een account",
+      "aiBadgeIntro": "Nette kaarten, klaar om te leren: nette cloze, atomische voor- en achterkant, geen lege achterkanten.",
       "cardOptions": "Kaartopties",
       "nativeApps": "Ook op iPhone, iPad en Mac →",
       "sampleLead": "Nog geen bestand?",

@@ -30,8 +30,6 @@
     "rejected": "Les cartes Claude lisent les PDF, les photos, les notes et les fichiers zip Notion. Essaie l’un de ceux-là.",
     "removeFile": "Retirer",
     "signupLead": "Crée un compte gratuit et Claude fera ce paquet. Ton fichier reste ici.",
-    "footnoteSignedOut_one": "Compte gratuit requis · {{count}} crédit, environ 3 paquets",
-    "footnoteSignedOut_other": "Compte gratuit requis · {{count}} crédits, environ 3 paquets",
     "notKept": "Ce navigateur ne peut pas garder ton fichier pendant l’inscription. Crée ton compte, puis dépose à nouveau le fichier.",
     "footnoteSignedIn_one": "Il te reste {{count}} crédit gratuit",
     "footnoteSignedIn_other": "Il te reste {{count}} crédits gratuits",

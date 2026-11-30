@@ -30,8 +30,6 @@
     "rejected": "Claude cards read PDFs, photos, notes and Notion zip files. Try one of those.",
     "removeFile": "Remove",
     "signupLead": "Create a free account and Claude makes this deck. Your file stays right here.",
-    "footnoteSignedOut_one": "Free account needed · {{count}} credit, about 3 decks",
-    "footnoteSignedOut_other": "Free account needed · {{count}} credits, about 3 decks",
     "notKept": "This browser can't keep your file while you sign up. Create your account, then drop the file again.",
     "footnoteSignedIn_one": "{{count}} free credit left",
     "footnoteSignedIn_other": "{{count}} free credits left",

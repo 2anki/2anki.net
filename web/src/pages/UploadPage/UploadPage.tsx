@@ -13,7 +13,7 @@ import {
   reportPurchaseConversion,
 } from '../../lib/analytics/reportPurchaseConversion';
 import { markOnboarded } from '../../lib/backend/markOnboarded';
-import { getStoredPassToken, storePassToken } from '../../lib/anonymousPass';
+import { storePassToken } from '../../lib/anonymousPass';
 import { saveValueInLocalStorage } from '../../lib/data_layer/saveValueInLocalStorage';
 import {
   hasRecordedAiChoice,
@@ -23,8 +23,7 @@ import useQuery from '../../lib/hooks/useQuery';
 import { useUserLocals } from '../../lib/hooks/useUserLocals';
 import { useAiGift, AI_GIFT_QUERY_KEY } from '../../lib/hooks/useAiGift';
 import { activeGiftBalance } from '../../components/AiGift/useAiGiftBalanceLine';
-import { formatGiftDay } from '../../components/AiGift/formatGiftDate';
-import { useAppLanguage } from '../../lib/i18n/useAppLanguage';
+import { useSignedOutGiftHelp } from '../../components/AiChoice/useSignedOutGiftHelp';
 import { hasSessionHint } from '../../lib/sessionHint';
 import {
   useAiCreditsRead,
@@ -40,7 +39,7 @@ import { ExploreCard } from './components/ExploreCard/ExploreCard';
 import { RecentSources } from './components/RecentSources/RecentSources';
 import UploadForm from './components/UploadForm/UploadForm';
 import { AiGiftUploadCard } from './components/AiGiftUploadCard/AiGiftUploadCard';
-import { giftOfferOf, type AiGiftStatus } from '../../lib/backend/aiGift';
+import { giftOfferOf } from '../../lib/backend/aiGift';
 import {
   forgetGiftSignupOrigin,
   takeGiftSignupOrigin,
@@ -99,23 +98,6 @@ function boughtCreditsPayFor(bought: BoughtCreditsState | null): boolean {
 // to see, so it does not change height and push the drop zone down on arrival.
 function pendingAiBadgeState(sessionHint: boolean): AiBadgeState {
   return sessionHint ? 'free' : 'anonPreview';
-}
-
-// The free AI credits gift's line under the signed-out Claude checkbox: null
-// until both the session and the gift status are known, so the gift wording
-// never shows before the server says the offer is open for this visitor.
-function useSignedOutGiftHelp(
-  gift: AiGiftStatus | null,
-  localsLoaded: boolean
-): string | null | undefined {
-  const { t } = useTranslation('aiGift');
-  const language = useAppLanguage();
-  if (!localsLoaded || gift == null) return null;
-  if (gift.state !== 'open' || getStoredPassToken() != null) return undefined;
-  return t('uploadChoiceHelp', {
-    count: gift.credits,
-    date: formatGiftDay(gift.endsAt, language),
-  });
 }
 
 // A signed-out visitor answers the Claude question under the upload card, so

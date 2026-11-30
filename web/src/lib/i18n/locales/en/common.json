@@ -57,8 +57,7 @@
     "hero": {
       "headline": "Flashcards that work in Anki",
       "subtitle": "Drop a Notion page and get a deck you don't have to fix: proper cloze, atomic cards, the right note types. PDF, Quizlet, Markdown, HTML, and CSV too.",
-      "aiBadgeIntro": "Clean cards, ready to study: proper cloze, atomic front and back, no empty backs. Prefer AI drafts?",
-      "createAccount": "Create an account",
+      "aiBadgeIntro": "Clean cards, ready to study: proper cloze, atomic front and back, no empty backs.",
       "cardOptions": "Card options",
       "nativeApps": "Also on iPhone, iPad & Mac →",
       "sampleLead": "No file yet?",
