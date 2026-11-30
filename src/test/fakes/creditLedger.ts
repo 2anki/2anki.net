@@ -37,6 +37,7 @@ export const noLock: AccountLock = (_userId, run) => run();
 export class CreditLedger {
   readonly grants = new InMemoryAiCreditGrantsRepository();
   readonly events: EventRow[] = [];
+  readonly statementLimits: number[] = [];
   private readonly boughtAt: number[] = [];
 
   constructor(
@@ -183,13 +184,22 @@ export class CreditLedger {
         await delay();
         return grants.findPackGrantById(grantId);
       },
+      hasUnlinkedActivePack: grants.hasUnlinkedActivePack.bind(grants),
       linkPaymentIntent: grants.linkPaymentIntent.bind(grants),
       applyPackRefund: grants.applyPackRefund.bind(grants),
     };
     return {
       grants,
       withAccountLock: (userId, run) =>
-        lock(userId, () => run({ grants: lockedGrants, readers })),
+        lock(userId, () =>
+          run({
+            grants: lockedGrants,
+            readers,
+            limitStatementsTo: async (ms) => {
+              this.statementLimits.push(ms);
+            },
+          })
+        ),
     };
   }
 }

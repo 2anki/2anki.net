@@ -13,6 +13,9 @@ import {
 export interface PackRefundScope {
   grants: IPackRefundGrants;
   readers: AiCreditBalanceReaders;
+  // Caps every later statement of this transaction at the time left, so the
+  // removal is written before the caller's deadline or not at all.
+  limitStatementsTo(ms: number): Promise<void>;
 }
 
 export interface PackRefundStore {
@@ -21,6 +24,11 @@ export interface PackRefundStore {
     userId: number,
     run: (scope: PackRefundScope) => Promise<T>
   ): Promise<T>;
+}
+
+export function buildStatementLimit(database: Knex, ms: number): Knex.Raw {
+  const bounded = Math.max(1, Math.floor(ms));
+  return database.raw(`set local statement_timeout = ${bounded}`);
 }
 
 // The same per-account lock and timeouts as usage settlement, so a removal
@@ -42,6 +50,9 @@ export function createPackRefundStore(
         return run({
           grants: new AiCreditGrantsRepository(trx),
           readers: readersFor(trx),
+          limitStatementsTo: async (ms) => {
+            await buildStatementLimit(trx, ms);
+          },
         });
       }),
   };

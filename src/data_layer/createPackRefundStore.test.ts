@@ -1,6 +1,10 @@
 import type { Knex } from 'knex';
 import type { AiCreditBalanceReaders } from '../lib/claude/aiCredits/balance';
-import { createPackRefundStore } from './createPackRefundStore';
+import knex from 'knex';
+import {
+  buildStatementLimit,
+  createPackRefundStore,
+} from './createPackRefundStore';
 
 function fakeDatabase() {
   const steps: string[] = [];
@@ -35,6 +39,16 @@ function fakeDatabase() {
 }
 
 describe('createPackRefundStore', () => {
+  it('caps the statements left at whole milliseconds, never below one', () => {
+    const pg = knex({ client: 'pg' });
+    expect(buildStatementLimit(pg, 2345.9).toString()).toBe(
+      'set local statement_timeout = 2345'
+    );
+    expect(buildStatementLimit(pg, -5).toString()).toBe(
+      'set local statement_timeout = 1'
+    );
+  });
+
   it('bounds the transaction and takes the account lock before running', async () => {
     const fake = fakeDatabase();
     const store = createPackRefundStore(

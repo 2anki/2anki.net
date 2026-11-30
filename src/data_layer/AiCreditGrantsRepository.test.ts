@@ -141,6 +141,22 @@ describe('AiCreditGrantsRepository generated SQL', () => {
     );
   });
 
+  it('finds a running pack that stores no payment intent on one account', () => {
+    const repo = new AiCreditGrantsRepository(pg);
+    const { sql, bindings } = repo
+      .buildUnlinkedActivePackQuery(42, new Date('2026-06-10T00:00:00.000Z'))
+      .toSQL();
+    expect(sql).toBe(
+      'select "id" from "ai_credit_grants" where "user_id" = ? and "source" = ? and "payment_intent_id" is null and "expires_at" > ? limit ?'
+    );
+    expect(bindings).toEqual([
+      42,
+      'pack',
+      new Date('2026-06-10T00:00:00.000Z'),
+      1,
+    ]);
+  });
+
   it('reads a pack, never an Apple grant, by its id', () => {
     const repo = new AiCreditGrantsRepository(pg);
     const sql = repo.buildFindPackGrantByIdQuery(9).toString();

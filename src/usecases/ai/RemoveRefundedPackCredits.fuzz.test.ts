@@ -21,6 +21,10 @@ const HORIZON = 150 * DAY_MS;
 const PACK_LIFE = 90 * DAY_MS;
 const PRICE_CENTS = 500;
 const HISTORIES = 400;
+// Where the ledger's stamps, kept to six decimals, leave a pack a hair above
+// the reference's exact figure and the removal rounds down to one credit
+// fewer. Named so that a new one is a decision, not noise.
+const ROUNDING_UNDER_REMOVALS: string[] = [];
 
 // ---- The reference: plan first, then the packs that expire soonest; a
 // refund removes from one pack the share it returns of what that pack has
@@ -125,9 +129,26 @@ class Reference {
       ? 1
       : Math.min(1, (to - pack.refundedCents) / stillPaid);
     const isLive = pack.createdAt <= t && t < pack.expiresAt;
+    const heldByLater = this.hasPlan
+      ? 0
+      : this.live(t)
+          .filter(
+            (other) =>
+              other.id !== pack.id &&
+              (other.expiresAt > pack.expiresAt ||
+                (other.expiresAt === pack.expiresAt && other.id > pack.id))
+          )
+          .reduce(
+            (sum, other) => sum + Math.max(0, other.credits - other.paid),
+            0
+          );
     const unspent = Math.max(
       0,
-      Math.min(isLive ? pack.credits - pack.paid : 0, this.raw(t), pack.credits)
+      Math.min(
+        isLive ? pack.credits - pack.paid : 0,
+        this.raw(t) - heldByLater,
+        pack.credits
+      )
     );
     pack.credits -= Math.floor(unspent * share);
     pack.refundedCents = to;
@@ -204,6 +225,7 @@ function history(seed: number) {
         full,
         amountCents: PRICE_CENTS,
         reversedCents,
+        payer: { customerId: 'cus_1', email: null, metadata: null },
       },
     };
     sent.push(step);
@@ -212,7 +234,9 @@ function history(seed: number) {
   return { hasPlan, deployAt, steps };
 }
 
-async function replay(seed: number): Promise<string[]> {
+async function replay(
+  seed: number
+): Promise<{ problems: string[]; roundingUnderRemovals: string[] }> {
   const { hasPlan, deployAt, steps } = history(seed);
   const ledger = new CreditLedger(hasPlan ? monthlyPlan(START) : () => NO_PLAN);
   const lock = serialisingLock();
@@ -221,10 +245,26 @@ async function replay(seed: number): Promise<string[]> {
     { checkout: { sessions: { list: vi.fn() } } } as unknown as Pick<
       StripeTypes,
       'checkout'
-    >
+    >,
+    async () => LEDGER_USER_ID
   );
   const reference = new Reference(hasPlan);
   const problems: string[] = [];
+  const roundingUnderRemovals: string[] = [];
+  const comparePacks = (label: string) => {
+    for (const pack of reference.packs) {
+      const actual = 250 - ledger.grantCredits(pack.id);
+      const expected = 250 - pack.credits;
+      if (actual === expected) continue;
+      if (actual === expected - 1) {
+        roundingUnderRemovals.push(`${label} pack ${pack.id}`);
+        continue;
+      }
+      problems.push(
+        `${label}: pack ${pack.id} lost ${actual}, the reference ${expected}`
+      );
+    }
+  };
   const rawAt = async (t: number) =>
     (
       await computeAiCreditBalance(
@@ -278,6 +318,7 @@ async function replay(seed: number): Promise<string[]> {
         const before = await rawAt(step.at);
         await useCase.execute(step.charge, new Date(step.at));
         reference.reverse(step.at, step.pack, step.charge);
+        comparePacks(`seed ${seed} day ${(step.at - START) / DAY_MS}`);
         const after = await rawAt(step.at);
         if (after < Math.min(0, before) - 1e-6) {
           problems.push(
@@ -298,20 +339,24 @@ async function replay(seed: number): Promise<string[]> {
   for (const later of [last + 31 * DAY_MS, last + 91 * DAY_MS]) {
     await check(later, `seed ${seed} later`);
   }
-  return problems;
+  return { problems, roundingUnderRemovals };
 }
 
 describe('refunds on the ledger, against a reference', () => {
   it(`never leaves more credits than the reference, nor a negative balance, over ${HISTORIES} histories`, async () => {
     const problems: string[] = [];
+    const rounding: string[] = [];
     let reversals = 0;
     for (let seed = 1; seed <= HISTORIES; seed += 1) {
       reversals += history(seed).steps.filter(
         (s) => s.kind === 'reverse'
       ).length;
-      problems.push(...(await replay(seed)).slice(0, 1));
+      const result = await replay(seed);
+      problems.push(...result.problems.slice(0, 1));
+      rounding.push(...result.roundingUnderRemovals);
     }
     expect(problems.slice(0, 5)).toEqual([]);
     expect(reversals).toBeGreaterThan(HISTORIES);
+    expect(rounding).toEqual(ROUNDING_UNDER_REMOVALS);
   });
 });

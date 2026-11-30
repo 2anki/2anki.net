@@ -910,6 +910,16 @@ const WebhooksRouter = () => {
                 full: isFullRefund(refundedCharge),
                 amountCents: refundedCharge.amount,
                 reversedCents: refundedCharge.amountRefunded,
+                payer: {
+                  customerId:
+                    typeof charge.customer === 'string'
+                      ? charge.customer
+                      : (charge.customer?.id ?? null),
+                  email: normalizeEmail(
+                    charge.billing_details?.email ?? charge.receipt_email
+                  ),
+                  metadata: charge.metadata ?? null,
+                },
               });
             }
           } catch (refundError) {
@@ -938,6 +948,7 @@ const WebhooksRouter = () => {
               full: true,
               amountCents: dispute.amount,
               reversedCents: dispute.amount,
+              payer: null,
             });
           } catch (disputeError) {
             console.error('credits.dispute.failed', errorName(disputeError));

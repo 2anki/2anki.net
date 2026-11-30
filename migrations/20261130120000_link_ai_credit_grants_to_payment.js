@@ -13,6 +13,10 @@ exports.up = async (knex) => {
   });
 };
 
+// Rolling back deletes the record of applied refunds (refunded_cents,
+// reversed_at, payment_intent_id). Before migrating up again, check which
+// refunds were already applied (the credits_refunded events), or a
+// redelivered refund or dispute event removes credits a second time.
 exports.down = async (knex) => {
   await knex.schema.alterTable('ai_credit_grants', (t) => {
     t.dropIndex(

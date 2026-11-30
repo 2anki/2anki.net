@@ -60,6 +60,7 @@ export interface IPackRefundGrants {
     stripeSessionId: string
   ): Promise<RefundablePackGrant | null>;
   findPackGrantById(grantId: number): Promise<RefundablePackGrant | null>;
+  hasUnlinkedActivePack(userId: number, now: Date): Promise<boolean>;
   linkPaymentIntent(grantId: number, paymentIntentId: string): Promise<void>;
   applyPackRefund(update: PackRefundUpdate): Promise<boolean>;
 }
@@ -323,6 +324,22 @@ export class AiCreditGrantsRepository
     await this.buildLinkPaymentIntentQuery(grantId, paymentIntentId);
   }
 
+  // A pack granted before packs stored their payment intent, still running:
+  // the only kind a refund with no linked pack could be for.
+  buildUnlinkedActivePackQuery(userId: number, now: Date): Knex.QueryBuilder {
+    return this.database(this.table)
+      .select('id')
+      .where('user_id', userId)
+      .where('source', 'pack')
+      .whereNull('payment_intent_id')
+      .where('expires_at', '>', now)
+      .first();
+  }
+
+  async hasUnlinkedActivePack(userId: number, now: Date): Promise<boolean> {
+    return (await this.buildUnlinkedActivePackQuery(userId, now)) != null;
+  }
+
   buildFindPackGrantByIdQuery(grantId: number): Knex.QueryBuilder {
     return this.database(this.table)
       .select(REFUNDABLE_PACK_COLUMNS)
@@ -437,6 +454,16 @@ export class InMemoryAiCreditGrantsRepository
     grantId: number
   ): Promise<RefundablePackGrant | null> {
     return this.findPack((_grant, index) => index + 1 === grantId);
+  }
+
+  async hasUnlinkedActivePack(userId: number, now: Date): Promise<boolean> {
+    return this.grants.some(
+      (grant) =>
+        grant.userId === userId &&
+        grant.source === 'pack' &&
+        grant.paymentIntentId == null &&
+        grant.expiresAt.getTime() > now.getTime()
+    );
   }
 
   async applyPackRefund(update: PackRefundUpdate): Promise<boolean> {

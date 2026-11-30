@@ -31,6 +31,7 @@ const {
   mockCustomersRetrieve,
   mockSessionsRetrieve,
   mockSessionsList,
+  mockResolveAccountForStripePayer,
   mockUpdateStoreSubscription,
   mockResolveAccountForSubscription,
   mockDeactivateSubscriptionRow,
@@ -39,6 +40,7 @@ const {
   mockCustomersRetrieve: vi.fn(),
   mockSessionsRetrieve: vi.fn(),
   mockSessionsList: vi.fn().mockResolvedValue({ data: [] }),
+  mockResolveAccountForStripePayer: vi.fn().mockResolvedValue(null),
   mockUpdateStoreSubscription: vi
     .fn()
     .mockResolvedValue({ status: 'linked', resolvedUserId: 1 }),
@@ -65,6 +67,7 @@ vi.mock('../lib/integrations/stripe', () => ({
     e == null ? null : e.toLowerCase().trim(),
   updateStoreSubscription: mockUpdateStoreSubscription,
   resolveAccountForSubscription: mockResolveAccountForSubscription,
+  resolveAccountForStripePayer: mockResolveAccountForStripePayer,
   deactivateSubscriptionRow: mockDeactivateSubscriptionRow,
   latestSubscriptionState: mockLatestSubscriptionState,
 }));
@@ -275,8 +278,14 @@ vi.mock('../data_layer/createPackRefundStore', () => {
         run: (scope: {
           grants: typeof inMemoryGrants;
           readers: typeof readers;
+          limitStatementsTo: (ms: number) => Promise<void>;
         }) => Promise<T>
-      ) => run({ grants: inMemoryGrants, readers }),
+      ) =>
+        run({
+          grants: inMemoryGrants,
+          readers,
+          limitStatementsTo: async () => undefined,
+        }),
     }),
   };
 });
@@ -3070,6 +3079,7 @@ describe('WebhookRouter — credit pack refunds and disputes', () => {
     inMemoryGrants.grants.length = 0;
     packSpendUsd.value = 0;
     mockSessionsList.mockResolvedValue({ data: [] });
+    mockResolveAccountForStripePayer.mockResolvedValue(null);
     vi.spyOn(console, 'info').mockImplementation(() => {});
     await inMemoryGrants.insertPackGrant({
       userId: 42,
@@ -3184,8 +3194,16 @@ describe('WebhookRouter — credit pack refunds and disputes', () => {
     expect(packCredits()).toBe(0);
   });
 
-  it('leaves the pack alone when a dispute is won', async () => {
-    mockWebhookEvent = disputeClosed('won');
+  it.each([
+    'won',
+    'warning_closed',
+    'warning_needs_response',
+    'warning_under_review',
+    'needs_response',
+    'under_review',
+    'prevented',
+  ])('leaves the pack alone when a dispute closes %s', async (status) => {
+    mockWebhookEvent = disputeClosed(status);
 
     const res = await postWebhook();
 
@@ -3194,7 +3212,9 @@ describe('WebhookRouter — credit pack refunds and disputes', () => {
     expect(mockSessionsList).not.toHaveBeenCalled();
   });
 
-  it('does not look for a pack behind a refunded pass', async () => {
+  it('ends a refunded pass as main does, without asking Stripe, while Stripe is down', async () => {
+    mockSessionsList.mockRejectedValue(new Error('stripe down'));
+    mockResolveAccountForStripePayer.mockResolvedValue({ id: 42, email: null });
     inMemoryRepo.seed({
       user_id: 42,
       kind: '7d',
@@ -3203,23 +3223,57 @@ describe('WebhookRouter — credit pack refunds and disputes', () => {
     });
     mockWebhookEvent = chargeRefunded({ payment_intent: 'pi_pass' });
 
-    await postWebhook();
-
-    expect(mockSessionsList).not.toHaveBeenCalled();
-    expect(packCredits()).toBe(250);
-  });
-
-  it('leaves packs alone for a refund of something else', async () => {
-    mockWebhookEvent = chargeRefunded({ payment_intent: 'pi_invoice' });
-
     const res = await postWebhook();
 
     expect(res.status).toBe(200);
-    expect(mockSessionsList).toHaveBeenCalledWith(
-      { payment_intent: 'pi_invoice', limit: 1 },
-      { timeout: 4000, maxNetworkRetries: 0 }
-    );
+    expect(await inMemoryRepo.findActive(42, new Date())).toBeNull();
+    expect(mockSessionsList).not.toHaveBeenCalled();
+    expect(mockResolveAccountForStripePayer).not.toHaveBeenCalled();
     expect(packCredits()).toBe(250);
+  });
+
+  it.each([
+    ['maps to no account', null],
+    [
+      'maps to an account whose packs all store their payment',
+      { id: 42, email: null },
+    ],
+  ])(
+    'answers a subscription refund whose payer %s as main does, without asking Stripe, while Stripe is down',
+    async (_case, account) => {
+      mockSessionsList.mockRejectedValue(new Error('stripe down'));
+      mockResolveAccountForStripePayer.mockResolvedValue(account);
+      mockWebhookEvent = chargeRefunded({
+        payment_intent: 'pi_invoice',
+        customer: 'cus_abc',
+      });
+
+      const res = await postWebhook();
+
+      expect(res.status).toBe(200);
+      expect(mockSessionsList).not.toHaveBeenCalled();
+      expect(packCredits()).toBe(250);
+      expect(mockSinkRecord).not.toHaveBeenCalled();
+      expect(mockUpdateStoreSubscription).not.toHaveBeenCalled();
+    }
+  );
+
+  it('maps the charge payer the way subscription events do', async () => {
+    mockWebhookEvent = chargeRefunded({
+      payment_intent: 'pi_invoice',
+      customer: 'cus_abc',
+      billing_details: { email: ' Payer@Example.com ' },
+      metadata: { user_id: '42' },
+    });
+
+    await postWebhook();
+
+    expect(mockResolveAccountForStripePayer).toHaveBeenCalledWith(
+      undefined,
+      { user_id: '42' },
+      'cus_abc',
+      'payer@example.com'
+    );
   });
 
   it('logs the outcome with a hashed payment intent only', async () => {
@@ -3237,14 +3291,27 @@ describe('WebhookRouter — credit pack refunds and disputes', () => {
     });
   });
 
-  it('returns 500 so Stripe retries when the pack lookup fails', async () => {
+  it('returns 500 with nothing removed when Stripe is down for a pack bought before packs stored their payment', async () => {
     const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
-    mockSessionsList.mockRejectedValueOnce(new Error('stripe down'));
-    mockWebhookEvent = chargeRefunded({ payment_intent: 'pi_invoice' });
+    await inMemoryGrants.insertPackGrant({
+      userId: 42,
+      amountCredits: 250,
+      expiresAt: new Date(Date.now() + 80 * DAY_MS),
+      stripeSessionId: 'cs_old',
+      paymentIntentId: null,
+    });
+    mockResolveAccountForStripePayer.mockResolvedValue({ id: 42, email: null });
+    mockSessionsList.mockRejectedValue(new Error('stripe down'));
+    mockWebhookEvent = chargeRefunded({
+      payment_intent: 'pi_old',
+      customer: 'cus_abc',
+    });
 
     const res = await postWebhook();
 
     expect(res.status).toBe(500);
+    expect(inMemoryGrants.grants[1].amountCredits).toBe(250);
+    expect(inMemoryGrants.grants[1].paymentIntentId).toBeNull();
     expect(errorSpy).toHaveBeenCalledWith('pass.refund.failed', 'Error');
   });
 });
