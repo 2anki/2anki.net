@@ -95,9 +95,10 @@ export class CreditLedger {
           a.grant.expiresAt.getTime() - b.grant.expiresAt.getTime() ||
           a.id - b.id
       )
-      .map(({ grant, id }) => ({
+      .map(({ grant, id, boughtAt }) => ({
         id,
         expiresAt: grant.expiresAt,
+        createdAt: new Date(boughtAt),
         creditsLeft: grant.amountCredits - this.stampedAgainst(id),
       }));
   }
@@ -148,12 +149,29 @@ export class CreditLedger {
       userCostSplitSince: async (_userId, since) => {
         await this.delay();
         const rows = this.charged(since.getTime());
+        const unsplit = rows.filter(
+          (row) =>
+            row.props.bought_credits == null &&
+            row.props.bought_credits_split_failed == null
+        );
         return {
           costUsd: rows.reduce((t, row) => t + Number(row.props.cost_usd), 0),
           boughtCredits: rows.reduce(
             (t, row) => t + Number(row.props.bought_credits ?? 0),
             0
           ),
+          unsplitCostUsd: unsplit.reduce(
+            (t, row) => t + Number(row.props.cost_usd),
+            0
+          ),
+          lastUnsplitAt:
+            unsplit.length === 0
+              ? null
+              : new Date(
+                  Math.max(
+                    ...unsplit.map((row) => (row.created_at as Date).getTime())
+                  )
+                ),
         };
       },
     };

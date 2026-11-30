@@ -16,6 +16,7 @@ import {
   RemoveRefundedPackCreditsUseCase,
   ReversedCharge,
   refundedShareOf,
+  unspentCreditsOf,
 } from './RemoveRefundedPackCreditsUseCase';
 
 const JUNE = Date.UTC(2026, 5, 1);
@@ -257,6 +258,22 @@ describe('RemoveRefundedPackCreditsUseCase', () => {
     expect(outcome).toMatchObject({ creditsRemoved: 210 });
     expect(t.ledger.grantCredits(2)).toBe(250);
     expect(await t.raw()).toBeCloseTo(250, 6);
+  });
+
+  it('takes from a pack only what it holds after spend before the ledger overran the plan in the period the pack was bought', async () => {
+    const t = setup(monthlyPlan(JUNE));
+    await t.ledger.buyPack(JUNE, 'pi_a');
+    t.ledger.events.push(usageRow(4, JUNE + DAY_MS));
+    await t.ledger.buyPack(JUNE + 2 * DAY_MS, 'pi_b');
+    await t.settle(2, JUNE + 3 * DAY_MS);
+    const JULY_2 = new Date(Date.UTC(2026, 6, 2));
+    expect(await t.raw(JULY_2)).toBeCloseTo(600, 6);
+
+    const outcome = await t.useCase.execute(fullRefund('pi_b'), JULY_2);
+
+    expect(outcome).toMatchObject({ creditsRemoved: 200 });
+    expect(t.ledger.grantCredits(1)).toBe(250);
+    expect(await t.raw(JULY_2)).toBeCloseTo(400, 6);
   });
 
   it('records the refund only after the removal is committed', async () => {
@@ -608,4 +625,21 @@ describe('refundedShareOf', () => {
       expect(refundedShareOf(unspent, returned, stillPaid)).toBe(expected);
     }
   );
+});
+
+describe('unspentCreditsOf', () => {
+  const pack = (id: number, creditsLeft: number, expiresDay: number) => ({
+    id,
+    creditsLeft,
+    expiresAt: new Date(JUNE + expiresDay * DAY_MS),
+  });
+
+  it("keeps the plan's own credits out when an earlier pack was charged past its credits", () => {
+    const earlierOvercharged = pack(1, -40, 50);
+    const refunded = pack(2, 250, 80);
+
+    expect(
+      unspentCreditsOf(refunded, [earlierOvercharged, refunded], 310, 250)
+    ).toBe(210);
+  });
 });

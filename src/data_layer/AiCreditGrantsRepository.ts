@@ -16,6 +16,7 @@ export interface GrantCreditsLeft {
   id: number;
   expiresAt: Date;
   creditsLeft: number;
+  createdAt: Date;
 }
 
 export interface IAiCreditGrantsReader {
@@ -168,6 +169,7 @@ export class AiCreditGrantsRepository
       .select(
         'g.id',
         'g.expires_at',
+        'g.created_at',
         this.database.raw(
           `g.amount_credits - coalesce((select sum((e.props->'bought_credit_grants'->>(g.id::text))::numeric) from events e where e.name = ? and e.user_id = g.user_id and e.props->'bought_credit_grants'->>(g.id::text) is not null), 0) as credits_left`,
           [AI_USAGE_EVENT_NAME]
@@ -188,11 +190,13 @@ export class AiCreditGrantsRepository
     const rows = (await query) as {
       id: number | string;
       expires_at: Date | string;
+      created_at: Date | string;
       credits_left: number | string;
     }[];
     return rows.map((row) => ({
       id: Number(row.id),
       expiresAt: new Date(row.expires_at),
+      createdAt: new Date(row.created_at),
       creditsLeft: Number(row.credits_left),
     }));
   }
