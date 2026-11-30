@@ -9,6 +9,14 @@ export interface AiCreditGrantWindow {
 // or in the app.
 export const PURCHASED_GRANT_SOURCES = ['pack', 'apple'] as const;
 
+const AI_USAGE_EVENT_NAME = 'ai_usage_recorded';
+
+export interface GrantCreditsLeft {
+  id: number;
+  expiresAt: Date;
+  creditsLeft: number;
+}
+
 export interface IAiCreditGrantsReader {
   sumActiveCredits(userId: number, now: Date): Promise<number>;
   sumActivePurchasedCredits(userId: number, now: Date): Promise<number>;
@@ -80,6 +88,65 @@ export class AiCreditGrantsRepository
       now
     ).first()) as { credits: number | string | null } | undefined;
     return Number(row?.credits ?? 0);
+  }
+
+  // Each unexpired grant with its credits less what usage events charged to
+  // it (`bought_credit_grants` on ai_usage_recorded), soonest to expire first.
+  // A stamp counts against the grant it names whatever the row's timestamp: a
+  // row keeps the time its call was recorded, which can be before the grant
+  // was bought (a pack bought while the call ran) or skewed from the
+  // database clock.
+  buildActiveGrantsLeftQuery(
+    userId: number,
+    now: Date,
+    sources: readonly string[] | null
+  ): Knex.QueryBuilder {
+    const query = this.database({ g: this.table })
+      .select(
+        'g.id',
+        'g.expires_at',
+        this.database.raw(
+          `g.amount_credits - coalesce((select sum((e.props->'bought_credit_grants'->>(g.id::text))::numeric) from events e where e.name = ? and e.user_id = g.user_id and e.props->'bought_credit_grants'->>(g.id::text) is not null), 0) as credits_left`,
+          [AI_USAGE_EVENT_NAME]
+        )
+      )
+      .where('g.user_id', userId)
+      .where('g.expires_at', '>', now)
+      .orderBy([
+        { column: 'g.expires_at', order: 'asc' },
+        { column: 'g.id', order: 'asc' },
+      ]);
+    return sources == null ? query : query.whereIn('g.source', [...sources]);
+  }
+
+  private async readGrantsLeft(
+    query: Knex.QueryBuilder
+  ): Promise<GrantCreditsLeft[]> {
+    const rows = (await query) as {
+      id: number | string;
+      expires_at: Date | string;
+      credits_left: number | string;
+    }[];
+    return rows.map((row) => ({
+      id: Number(row.id),
+      expiresAt: new Date(row.expires_at),
+      creditsLeft: Number(row.credits_left),
+    }));
+  }
+
+  activeGrantsLeft(userId: number, now: Date): Promise<GrantCreditsLeft[]> {
+    return this.readGrantsLeft(
+      this.buildActiveGrantsLeftQuery(userId, now, null)
+    );
+  }
+
+  activePurchasedGrantsLeft(
+    userId: number,
+    now: Date
+  ): Promise<GrantCreditsLeft[]> {
+    return this.readGrantsLeft(
+      this.buildActiveGrantsLeftQuery(userId, now, PURCHASED_GRANT_SOURCES)
+    );
   }
 
   buildActiveGrantWindowQuery(userId: number, now: Date): Knex.QueryBuilder {

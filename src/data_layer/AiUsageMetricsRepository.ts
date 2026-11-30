@@ -121,6 +121,14 @@ export class AiUsageMetricsRepository
     );
   }
 
+  // The part of the charged cost that bought credits paid, in credits. Only
+  // calls split when they settled carry it.
+  private boughtCredits(): Knex.Raw {
+    return this.database.raw(
+      "coalesce(sum((props->>'bought_credits')::numeric) filter (where props->>'billable' is distinct from 'false' and props->>'gift_id' is null), 0) as bought_credits"
+    );
+  }
+
   private recordedCost(): Knex.Raw {
     return this.database.raw(
       "coalesce(sum((props->>'cost_usd')::numeric), 0) as cost_usd"
@@ -181,6 +189,17 @@ export class AiUsageMetricsRepository
   ): Knex.QueryBuilder {
     return this.userScoped(userId, since, claimedPassIds).select(
       this.chargedCost()
+    );
+  }
+
+  buildUserCostSplitQuery(
+    userId: number,
+    since: Date,
+    claimedPassIds: number[] = []
+  ): Knex.QueryBuilder {
+    return this.userScoped(userId, since, claimedPassIds).select(
+      this.chargedCost(),
+      this.boughtCredits()
     );
   }
 
@@ -304,6 +323,23 @@ export class AiUsageMetricsRepository
       await this.claimedPassIds(userId)
     ).first()) as { cost_usd: number | string } | undefined;
     return Number(row?.cost_usd ?? 0);
+  }
+
+  async userCostSplitSince(
+    userId: number,
+    since: Date
+  ): Promise<{ costUsd: number; boughtCredits: number }> {
+    const row = (await this.buildUserCostSplitQuery(
+      userId,
+      since,
+      await this.claimedPassIds(userId)
+    ).first()) as
+      | { cost_usd: number | string; bought_credits: number | string }
+      | undefined;
+    return {
+      costUsd: Number(row?.cost_usd ?? 0),
+      boughtCredits: Number(row?.bought_credits ?? 0),
+    };
   }
 
   async userRecordedCostSince(userId: number, since: Date): Promise<number> {

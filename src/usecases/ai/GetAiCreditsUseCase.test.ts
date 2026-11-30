@@ -21,6 +21,12 @@ const subscriberInputs: PlanInputs = {
   ankifyAccess: false,
 };
 
+function unspentGrant(credits: number) {
+  return credits > 0
+    ? [{ id: 1, expiresAt: new Date('2099-01-01'), creditsLeft: credits }]
+    : [];
+}
+
 function readers(
   inputs: PlanInputs | null,
   spendUsd = 0,
@@ -32,8 +38,11 @@ function readers(
     getPlanInputs: async () => inputs,
     sumActiveCredits: async () => grantCredits,
     sumActivePurchasedCredits: async () => purchasedCredits,
+    activeGrantsLeft: async () => unspentGrant(grantCredits),
+    activePurchasedGrantsLeft: async () => unspentGrant(purchasedCredits),
     activeGrantWindow: async () => grantWindow,
     userCostSince: async () => spendUsd,
+    userCostSplitSince: async () => ({ costUsd: spendUsd, boughtCredits: 0 }),
   };
 }
 

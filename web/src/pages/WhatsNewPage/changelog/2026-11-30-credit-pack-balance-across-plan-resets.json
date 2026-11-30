@@ -1,0 +1,6 @@
+{
+  "id": "2026-11-30-credit-pack-balance-across-plan-resets",
+  "date": "2026-11-30",
+  "type": "fix",
+  "title": "AI credits used from a credit pack stay used when your plan's monthly credits reset, and plan credits are spent first"
+}

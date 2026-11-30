@@ -13,7 +13,12 @@ export function createAiCreditReaders(db: Knex): AiCreditBalanceReaders {
     sumActiveCredits: (userId, now) => grants.sumActiveCredits(userId, now),
     sumActivePurchasedCredits: (userId, now) =>
       grants.sumActivePurchasedCredits(userId, now),
+    activeGrantsLeft: (userId, now) => grants.activeGrantsLeft(userId, now),
+    activePurchasedGrantsLeft: (userId, now) =>
+      grants.activePurchasedGrantsLeft(userId, now),
     activeGrantWindow: (userId, now) => grants.activeGrantWindow(userId, now),
     userCostSince: (userId, since) => usage.userCostSince(userId, since),
+    userCostSplitSince: (userId, since) =>
+      usage.userCostSplitSince(userId, since),
   };
 }

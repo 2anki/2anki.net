@@ -39,6 +39,29 @@ describe('AiCreditGrantsRepository generated SQL', () => {
     expect(sql).toContain('"window_end"');
   });
 
+  it('reads each unexpired grant less what usage events charged to it', () => {
+    const repo = new AiCreditGrantsRepository(pg);
+    const now = new Date('2026-05-12T00:00:00.000Z');
+    const { sql, bindings } = repo
+      .buildActiveGrantsLeftQuery(42, now, null)
+      .toSQL();
+    expect(sql).toBe(
+      `select "g"."id", "g"."expires_at", g.amount_credits - coalesce((select sum((e.props->'bought_credit_grants'->>(g.id::text))::numeric) from events e where e.name = ? and e.user_id = g.user_id and e.props->'bought_credit_grants'->>(g.id::text) is not null), 0) as credits_left from "ai_credit_grants" as "g" where "g"."user_id" = ? and "g"."expires_at" > ? order by "g"."expires_at" asc, "g"."id" asc`
+    );
+    expect(bindings).toEqual(['ai_usage_recorded', 42, now]);
+  });
+
+  it('reads only purchased grants for the bought balance', () => {
+    const repo = new AiCreditGrantsRepository(pg);
+    const sql = repo
+      .buildActiveGrantsLeftQuery(42, new Date('2026-05-12T00:00:00.000Z'), [
+        'pack',
+        'apple',
+      ])
+      .toString();
+    expect(sql).toContain(`"g"."source" in ('pack', 'apple')`);
+  });
+
   it('inserts a pack grant that ignores a duplicate stripe session id', () => {
     const repo = new AiCreditGrantsRepository(pg);
     const sql = repo

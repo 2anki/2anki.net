@@ -24,6 +24,7 @@ export const JOB_LOCK_KEYS = {
  */
 export const ADVISORY_LOCK_NAMESPACES = {
   userPassGrants: 21008,
+  aiUsageSettlement: 21011,
 } as const;
 
 export interface IJobLockRepository {

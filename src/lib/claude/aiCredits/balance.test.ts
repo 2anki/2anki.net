@@ -18,8 +18,19 @@ function readersFor(
   return {
     getPlanInputs: async () => inputs,
     sumActiveCredits: async () => grantCredits,
+    activeGrantsLeft: async () =>
+      grantCredits > 0
+        ? [
+            {
+              id: 1,
+              expiresAt: new Date('2099-01-01'),
+              creditsLeft: grantCredits,
+            },
+          ]
+        : [],
     activeGrantWindow: async () => grantWindow,
     userCostSince: async () => spendUsd,
+    userCostSplitSince: async () => ({ costUsd: spendUsd, boughtCredits: 0 }),
   };
 }
 
@@ -195,8 +206,10 @@ describe('computeAiCreditBalance with no active plan', () => {
     const readers: AiCreditBalanceReaders = {
       getPlanInputs: async () => lapsedInputs,
       sumActiveCredits: async () => 250,
+      activeGrantsLeft: async () => [],
       activeGrantWindow: async () => grantWindow,
       userCostSince,
+      userCostSplitSince: async () => ({ costUsd: 0, boughtCredits: 0 }),
     };
     await computeAiCreditBalance(7, NOW, readers);
     expect(userCostSince).toHaveBeenCalledWith(7, grantWindow.windowStart);

@@ -101,8 +101,19 @@ vi.mock('../../data_layer/createAiCreditReaders', () => ({
       windowStart: new Date('2026-11-20T00:00:00.000Z'),
       windowEnd: new Date('2027-02-18T00:00:00.000Z'),
     }),
+    activeGrantsLeft: async () => [
+      {
+        id: 1,
+        expiresAt: new Date('2027-02-18T00:00:00.000Z'),
+        creditsLeft: edge.state.purchasedCredits,
+      },
+    ],
     userCostSince: async () =>
       edge.charged((p) => p.billable !== false && p.gift_id == null),
+    userCostSplitSince: async () => ({
+      costUsd: edge.charged((p) => p.billable !== false && p.gift_id == null),
+      boughtCredits: 0,
+    }),
   }),
 }));
 

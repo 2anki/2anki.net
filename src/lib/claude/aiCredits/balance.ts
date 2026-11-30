@@ -17,12 +17,42 @@ export interface GrantWindow {
   windowEnd: Date;
 }
 
+// An unexpired grant with what is left of it: its credits less the bought
+// credits charged to it on usage events (`bought_credit_grants`). It is not
+// floored at zero: a grant charged past its credits (only a twice-failed
+// split does that) takes the excess out of the other grants rather than
+// letting it vanish.
+export interface GrantCreditsLeft {
+  id: number;
+  expiresAt: Date;
+  creditsLeft: number;
+}
+
+// What an account was charged since an instant: every charged call's cost,
+// and the part of it paid from bought credits (`bought_credits`, in credits).
+// A call recorded before bought credits were split out carries no part, so it
+// reads as paid by the plan, as it always did.
+export interface UsageCostSplit {
+  costUsd: number;
+  boughtCredits: number;
+}
+
 export interface AiCreditBalanceReaders {
   getPlanInputs(userId: number, now: Date): Promise<PlanInputs | null>;
   sumActiveCredits(userId: number, now: Date): Promise<number>;
   sumActivePurchasedCredits?(userId: number, now: Date): Promise<number>;
+  activeGrantsLeft(userId: number, now: Date): Promise<GrantCreditsLeft[]>;
+  activePurchasedGrantsLeft?(
+    userId: number,
+    now: Date
+  ): Promise<GrantCreditsLeft[]>;
   activeGrantWindow(userId: number, now: Date): Promise<GrantWindow | null>;
   userCostSince(userId: number, since: Date): Promise<number>;
+  userCostSplitSince(userId: number, since: Date): Promise<UsageCostSplit>;
+}
+
+export function sumCreditsLeft(grants: GrantCreditsLeft[]): number {
+  return grants.reduce((sum, grant) => sum + grant.creditsLeft, 0);
 }
 
 export function buildBalance(
@@ -86,6 +116,8 @@ export function purchasedCreditsOnly(
     ...readers,
     sumActiveCredits: (userId, now) =>
       readers.sumActivePurchasedCredits?.(userId, now) ?? Promise.resolve(0),
+    activeGrantsLeft: (userId, now) =>
+      readers.activePurchasedGrantsLeft?.(userId, now) ?? Promise.resolve([]),
   };
 }
 
@@ -100,14 +132,19 @@ export async function computeAiCreditBalance(
   }
   const allowance = resolveAllowance(inputs, now);
   if (allowance != null) {
-    const [grantCredits, spendUsd] = await Promise.all([
-      readers.sumActiveCredits(userId, now),
-      readers.userCostSince(userId, allowance.windowStart),
+    // The plan's allowance pays only for this window's spend that was not
+    // charged to bought credits; each grant keeps what was not charged to it
+    // over its whole life, so a plan reset restores the plan alone. Adding
+    // this window's bought part back to the grants is that same sum written
+    // as allowance + grants − spend.
+    const [grants, spend] = await Promise.all([
+      readers.activeGrantsLeft(userId, now),
+      readers.userCostSplitSince(userId, allowance.windowStart),
     ]);
     return buildBalance(
       allowance.credits,
-      grantCredits,
-      spendUsd,
+      sumCreditsLeft(grants) + spend.boughtCredits,
+      spend.costUsd,
       allowance.windowStart,
       allowance.windowEnd,
       allowance.resets

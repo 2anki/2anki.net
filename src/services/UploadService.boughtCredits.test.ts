@@ -292,6 +292,12 @@ const PACK_WINDOW = {
 
 // A 250-credit pack bought on the web or in the app: the balance reads the
 // same unexpired ai_credit_grants rows either way.
+function unspentGrant(credits: number) {
+  return credits > 0
+    ? [{ id: 1, expiresAt: new Date('2099-01-01'), creditsLeft: credits }]
+    : [];
+}
+
 function packReaders(
   options: {
     grantCredits?: number;
@@ -310,9 +316,16 @@ function packReaders(
     sumActiveCredits: async () => options.grantCredits ?? 250,
     sumActivePurchasedCredits: async () =>
       options.purchasedCredits ?? options.grantCredits ?? 250,
+    activeGrantsLeft: async () => unspentGrant(options.grantCredits ?? 250),
+    activePurchasedGrantsLeft: async () =>
+      unspentGrant(options.purchasedCredits ?? options.grantCredits ?? 250),
     activeGrantWindow: async () =>
       options.window === undefined ? PACK_WINDOW : options.window,
     userCostSince: async () => (options.spendUsd ?? 0) + chargedUsd(),
+    userCostSplitSince: async () => ({
+      costUsd: (options.spendUsd ?? 0) + chargedUsd(),
+      boughtCredits: 0,
+    }),
   });
 }
 
