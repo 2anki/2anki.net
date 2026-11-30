@@ -5,6 +5,7 @@ import { AddressInfo } from 'node:net';
 import { InMemoryUserPassRepository } from '../data_layer/UserPassRepository';
 import { InMemoryAnonymousPassRepository } from '../data_layer/AnonymousPassRepository';
 import { InMemoryRefundedPaymentIntentsRepository } from '../data_layer/RefundedPaymentIntentsRepository';
+import { InMemoryAiCreditGrantsRepository } from '../data_layer/AiCreditGrantsRepository';
 import { emailHash } from '../lib/emailHash';
 import * as stripeIntegrationMock from '../lib/integrations/stripe';
 
@@ -29,6 +30,7 @@ const inMemoryAnonRepo = new InMemoryAnonymousPassRepository(
 const {
   mockCustomersRetrieve,
   mockSessionsRetrieve,
+  mockSessionsList,
   mockUpdateStoreSubscription,
   mockResolveAccountForSubscription,
   mockDeactivateSubscriptionRow,
@@ -36,6 +38,7 @@ const {
 } = vi.hoisted(() => ({
   mockCustomersRetrieve: vi.fn(),
   mockSessionsRetrieve: vi.fn(),
+  mockSessionsList: vi.fn().mockResolvedValue({ data: [] }),
   mockUpdateStoreSubscription: vi
     .fn()
     .mockResolvedValue({ status: 'linked', resolvedUserId: 1 }),
@@ -52,7 +55,9 @@ vi.mock('../lib/integrations/stripe', () => ({
       constructEvent: vi.fn((_body: Buffer, _sig: string) => mockWebhookEvent),
     },
     customers: { retrieve: mockCustomersRetrieve },
-    checkout: { sessions: { retrieve: mockSessionsRetrieve } },
+    checkout: {
+      sessions: { retrieve: mockSessionsRetrieve, list: mockSessionsList },
+    },
   }),
   getCustomerId: vi.fn().mockReturnValue('cus_abc'),
   extractProductId: vi.fn().mockReturnValue('prod_test'),
@@ -200,12 +205,60 @@ vi.mock('../data_layer/UsersRepository', () => ({
 }));
 
 const mockInsertPackGrant = vi.fn();
-vi.mock('../data_layer/AiCreditGrantsRepository', () => ({
-  AiCreditGrantsRepository: vi.fn().mockImplementation(function () {
+const inMemoryGrants = new InMemoryAiCreditGrantsRepository();
+vi.mock('../data_layer/AiCreditGrantsRepository', async () => {
+  const actual = await vi.importActual<
+    typeof import('../data_layer/AiCreditGrantsRepository')
+  >('../data_layer/AiCreditGrantsRepository');
+  return {
+    ...actual,
+    AiCreditGrantsRepository: vi.fn().mockImplementation(function () {
+      return {
+        insertPackGrant: mockInsertPackGrant,
+        findPackGrantByPaymentIntent: (paymentIntentId: string) =>
+          inMemoryGrants.findPackGrantByPaymentIntent(paymentIntentId),
+        findPackGrantBySessionId: (sessionId: string) =>
+          inMemoryGrants.findPackGrantBySessionId(sessionId),
+        linkPaymentIntent: (grantId: number, paymentIntentId: string) =>
+          inMemoryGrants.linkPaymentIntent(grantId, paymentIntentId),
+        listActivePurchasedGrants: (userId: number, now: Date) =>
+          inMemoryGrants.listActivePurchasedGrants(userId, now),
+        applyPackRefund: (
+          update: Parameters<typeof inMemoryGrants.applyPackRefund>[0]
+        ) => inMemoryGrants.applyPackRefund(update),
+      };
+    }),
+  };
+});
+
+const packSpendUsd = { value: 0 };
+vi.mock('../data_layer/createAiCreditReaders', () => ({
+  createAiCreditReaders: () => {
+    const active = (now: Date) =>
+      inMemoryGrants.grants.filter(
+        (grant) => grant.expiresAt.getTime() > now.getTime()
+      );
+    const sum = async (_userId: number, now: Date) =>
+      active(now).reduce((total, grant) => total + grant.amountCredits, 0);
     return {
-      insertPackGrant: mockInsertPackGrant,
+      getPlanInputs: async () => ({
+        passes: [],
+        subscriptions: [],
+        patreon: false,
+        ankifyAccess: false,
+      }),
+      sumActiveCredits: sum,
+      sumActivePurchasedCredits: sum,
+      activeGrantWindow: async (_userId: number, now: Date) =>
+        active(now).length === 0
+          ? null
+          : {
+              windowStart: new Date(now.getTime() - 24 * 60 * 60 * 1000),
+              windowEnd: new Date(now.getTime() + 89 * 24 * 60 * 60 * 1000),
+            },
+      userCostSince: async () => packSpendUsd.value,
     };
-  }),
+  },
 }));
 
 vi.mock('../lib/misc/hashToken', () => ({
@@ -1289,6 +1342,7 @@ describe('WebhookRouter — credit pack grant', () => {
         userId: 42,
         amountCredits: 250,
         stripeSessionId: 'cs_pack_1',
+        paymentIntentId: 'pi_pack_1',
       })
     );
     const { expiresAt } = mockInsertPackGrant.mock.calls[0][0] as {
@@ -2836,10 +2890,7 @@ describe('WebhookRouter — charge.refunded', () => {
     const res = await postWebhook();
 
     expect(res.status).toBe(500);
-    expect(errorSpy).toHaveBeenCalledWith(
-      'pass.refund.failed',
-      expect.any(Error)
-    );
+    expect(errorSpy).toHaveBeenCalledWith('pass.refund.failed', 'Error');
   });
 
   it('ends the pass once a partial refund is followed by one covering the rest', async () => {
@@ -2977,5 +3028,203 @@ describe('WebhookRouter — charge.refunded', () => {
 
       expect(res.status).toBe(500);
     });
+  });
+});
+
+describe('WebhookRouter — credit pack refunds and disputes', () => {
+  let server: http.Server;
+  let url: string;
+  const DAY_MS = 24 * 60 * 60 * 1000;
+
+  beforeAll(async () => {
+    ({ server, url } = await buildServer());
+  });
+
+  afterAll(() => server.close());
+
+  beforeEach(async () => {
+    vi.clearAllMocks();
+    inMemoryRepo.clear();
+    inMemoryAnonRepo.clear();
+    inMemoryRefundedRepo.clear();
+    inMemoryGrants.grants.length = 0;
+    packSpendUsd.value = 0;
+    mockSessionsList.mockResolvedValue({ data: [] });
+    vi.spyOn(console, 'info').mockImplementation(() => {});
+    await inMemoryGrants.insertPackGrant({
+      userId: 42,
+      amountCredits: 250,
+      expiresAt: new Date(Date.now() + 89 * DAY_MS),
+      stripeSessionId: 'cs_pack_1',
+      paymentIntentId: 'pi_pack_1',
+    });
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  function chargeRefunded(overrides: Record<string, unknown> = {}) {
+    return {
+      type: 'charge.refunded',
+      data: {
+        object: {
+          id: 'ch_pack',
+          object: 'charge',
+          amount: 500,
+          amount_refunded: 500,
+          refunded: true,
+          payment_intent: 'pi_pack_1',
+          ...overrides,
+        },
+      },
+    };
+  }
+
+  function disputeClosed(status: string) {
+    return {
+      type: 'charge.dispute.closed',
+      data: {
+        object: {
+          id: 'dp_pack',
+          object: 'dispute',
+          amount: 500,
+          status,
+          payment_intent: 'pi_pack_1',
+        },
+      },
+    };
+  }
+
+  function postWebhook() {
+    return fetch(`${url}/webhook`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'stripe-signature': 'sig_test',
+      },
+      body: JSON.stringify({}),
+    });
+  }
+
+  const packCredits = () => inMemoryGrants.grants[0].amountCredits;
+
+  it('takes back the unspent credits of a fully refunded pack', async () => {
+    packSpendUsd.value = 1;
+    mockWebhookEvent = chargeRefunded();
+
+    const res = await postWebhook();
+
+    expect(res.status).toBe(200);
+    expect(packCredits()).toBe(100);
+    expect(mockSinkRecord).toHaveBeenCalledWith(
+      expect.objectContaining({
+        name: 'credits_refunded',
+        user_id: 42,
+        props: { reason: 'refund', full: true, credits_removed: 150 },
+      })
+    );
+  });
+
+  it('takes back the refunded share on a partial refund', async () => {
+    mockWebhookEvent = chargeRefunded({
+      refunded: false,
+      amount_refunded: 250,
+    });
+
+    await postWebhook();
+
+    expect(packCredits()).toBe(125);
+  });
+
+  it('changes nothing when Stripe delivers the same refund twice', async () => {
+    mockWebhookEvent = chargeRefunded({
+      refunded: false,
+      amount_refunded: 250,
+    });
+
+    await postWebhook();
+    const res = await postWebhook();
+
+    expect(res.status).toBe(200);
+    expect(packCredits()).toBe(125);
+    expect(
+      mockSinkRecord.mock.calls.filter(
+        ([row]) => (row as { name: string }).name === 'credits_refunded'
+      )
+    ).toHaveLength(1);
+  });
+
+  it('takes back the unspent credits when a dispute is lost', async () => {
+    mockWebhookEvent = disputeClosed('lost');
+
+    const res = await postWebhook();
+
+    expect(res.status).toBe(200);
+    expect(packCredits()).toBe(0);
+  });
+
+  it('leaves the pack alone when a dispute is won', async () => {
+    mockWebhookEvent = disputeClosed('won');
+
+    const res = await postWebhook();
+
+    expect(res.status).toBe(200);
+    expect(packCredits()).toBe(250);
+    expect(mockSessionsList).not.toHaveBeenCalled();
+  });
+
+  it('does not look for a pack behind a refunded pass', async () => {
+    inMemoryRepo.seed({
+      user_id: 42,
+      kind: '7d',
+      expires_at: new Date(Date.now() + 7 * DAY_MS),
+      stripe_payment_intent_id: 'pi_pass',
+    });
+    mockWebhookEvent = chargeRefunded({ payment_intent: 'pi_pass' });
+
+    await postWebhook();
+
+    expect(mockSessionsList).not.toHaveBeenCalled();
+    expect(packCredits()).toBe(250);
+  });
+
+  it('leaves packs alone for a refund of something else', async () => {
+    mockWebhookEvent = chargeRefunded({ payment_intent: 'pi_invoice' });
+
+    const res = await postWebhook();
+
+    expect(res.status).toBe(200);
+    expect(mockSessionsList).toHaveBeenCalledWith({
+      payment_intent: 'pi_invoice',
+      limit: 1,
+    });
+    expect(packCredits()).toBe(250);
+  });
+
+  it('logs the outcome with a hashed payment intent only', async () => {
+    const infoSpy = vi.spyOn(console, 'info').mockImplementation(() => {});
+    mockWebhookEvent = chargeRefunded();
+
+    await postWebhook();
+
+    expect(infoSpy).toHaveBeenCalledWith('credits.reversal', {
+      status: 'removed',
+      creditsRemoved: 250,
+      full: true,
+      reason: 'refund',
+      payment_intent_id_hash: 'hashed:pi_pack_1',
+    });
+  });
+
+  it('returns 500 so Stripe retries when the pack lookup fails', async () => {
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    mockSessionsList.mockRejectedValueOnce(new Error('stripe down'));
+    mockWebhookEvent = chargeRefunded({ payment_intent: 'pi_invoice' });
+
+    const res = await postWebhook();
+
+    expect(res.status).toBe(500);
+    expect(errorSpy).toHaveBeenCalledWith('pass.refund.failed', 'Error');
   });
 });

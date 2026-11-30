@@ -32,7 +32,14 @@ import PassClaimTokensRepository from '../data_layer/PassClaimTokensRepository';
 import RefundedPaymentIntentsRepository from '../data_layer/RefundedPaymentIntentsRepository';
 import { SendAnonymousPassClaimEmailUseCase } from '../usecases/passes/SendAnonymousPassClaimEmailUseCase';
 import { GrantUnclaimedPassUseCase } from '../usecases/passes/GrantUnclaimedPassUseCase';
-import { EndRefundedPassUseCase } from '../usecases/passes/EndRefundedPassUseCase';
+import {
+  EndRefundedPassUseCase,
+  isFullRefund,
+} from '../usecases/passes/EndRefundedPassUseCase';
+import {
+  createRemoveRefundedPackCreditsUseCase,
+  type ReversedCharge,
+} from '../usecases/ai/RemoveRefundedPackCreditsUseCase';
 import {
   PASS_CLAIM_WINDOW_MS,
   PASS_DURATION_MS,
@@ -109,6 +116,22 @@ const WebhooksRouter = () => {
     new RefundedPaymentIntentsRepository(database),
     getEventsSink()
   );
+  const removeRefundedPackCreditsUseCase =
+    createRemoveRefundedPackCreditsUseCase(database, stripe, getEventsSink());
+
+  const removeReversedPackCredits = async (
+    charge: ReversedCharge
+  ): Promise<void> => {
+    const outcome = await removeRefundedPackCreditsUseCase.execute(charge);
+    console.info('credits.reversal', {
+      ...outcome,
+      reason: charge.reason,
+      payment_intent_id_hash:
+        charge.paymentIntentId == null
+          ? null
+          : hashToken(charge.paymentIntentId),
+    });
+  };
 
   /**
    * @swagger
@@ -141,6 +164,7 @@ const WebhooksRouter = () => {
    *       - checkout.session.completed
    *       - checkout.session.expired
    *       - charge.refunded
+   *       - charge.dispute.closed
    */
   router.post(
     '/webhook',
@@ -690,6 +714,10 @@ const WebhooksRouter = () => {
                 amountCredits: CREDIT_PACK_CREDITS,
                 expiresAt,
                 stripeSessionId: session.id,
+                paymentIntentId:
+                  typeof session.payment_intent === 'string'
+                    ? session.payment_intent
+                    : (session.payment_intent?.id ?? null),
               });
               console.info('credits.granted', {
                 user_id: creditUserId,
@@ -861,22 +889,58 @@ const WebhooksRouter = () => {
             typeof charge.payment_intent === 'string'
               ? charge.payment_intent
               : (charge.payment_intent?.id ?? null);
+          const refundedCharge = {
+            paymentIntentId,
+            refunded: charge.refunded === true,
+            amount: charge.amount ?? 0,
+            amountRefunded: charge.amount_refunded ?? 0,
+          };
           try {
-            const outcome = await endRefundedPassUseCase.execute({
-              paymentIntentId,
-              refunded: charge.refunded === true,
-              amount: charge.amount ?? 0,
-              amountRefunded: charge.amount_refunded ?? 0,
-            });
+            const outcome =
+              await endRefundedPassUseCase.execute(refundedCharge);
             console.info('pass.refund', {
               ...outcome,
               payment_intent_id_hash:
                 paymentIntentId == null ? null : hashToken(paymentIntentId),
             });
+            if (outcome.status === 'no_pass') {
+              await removeReversedPackCredits({
+                paymentIntentId,
+                reason: 'refund',
+                full: isFullRefund(refundedCharge),
+                amountCents: refundedCharge.amount,
+                reversedCents: refundedCharge.amountRefunded,
+              });
+            }
           } catch (refundError) {
-            // Ending the pass is idempotent, so a 500 here is safe: Stripe
-            // retries the delivery and the retry finishes the job.
-            console.error('pass.refund.failed', refundError);
+            // Ending the pass and taking back pack credits are both
+            // idempotent, so a 500 here is safe: Stripe retries the delivery
+            // and the retry finishes the job.
+            console.error('pass.refund.failed', errorName(refundError));
+            response.status(500).send();
+            return;
+          }
+          break;
+        }
+        case 'charge.dispute.closed': {
+          const dispute = event.data.object as StripeTypes.Dispute;
+          if (dispute.status !== 'lost') {
+            break;
+          }
+          const disputedPaymentIntentId =
+            typeof dispute.payment_intent === 'string'
+              ? dispute.payment_intent
+              : (dispute.payment_intent?.id ?? null);
+          try {
+            await removeReversedPackCredits({
+              paymentIntentId: disputedPaymentIntentId,
+              reason: 'dispute',
+              full: true,
+              amountCents: dispute.amount,
+              reversedCents: dispute.amount,
+            });
+          } catch (disputeError) {
+            console.error('credits.dispute.failed', errorName(disputeError));
             response.status(500).send();
             return;
           }

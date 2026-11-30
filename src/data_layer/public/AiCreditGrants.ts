@@ -21,6 +21,12 @@ export default interface AiCreditGrants {
   stripe_session_id: string | null;
 
   created_at: Date;
+
+  payment_intent_id: string | null;
+
+  refunded_cents: number;
+
+  reversed_at: Date | null;
 }
 
 /** Represents the initializer for the table public.ai_credit_grants */
@@ -40,6 +46,13 @@ export interface AiCreditGrantsInitializer {
 
   /** Default value: CURRENT_TIMESTAMP */
   created_at?: Date;
+
+  payment_intent_id?: string | null;
+
+  /** Default value: 0 */
+  refunded_cents?: number;
+
+  reversed_at?: Date | null;
 }
 
 /** Represents the mutator for the table public.ai_credit_grants */
@@ -57,4 +70,10 @@ export interface AiCreditGrantsMutator {
   stripe_session_id?: string | null;
 
   created_at?: Date;
+
+  payment_intent_id?: string | null;
+
+  refunded_cents?: number;
+
+  reversed_at?: Date | null;
 }
