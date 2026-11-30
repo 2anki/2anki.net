@@ -30,8 +30,6 @@
     "rejected": "Las tarjetas de Claude leen PDF, fotos, apuntes y archivos zip de Notion. Prueba con uno de esos.",
     "removeFile": "Quitar",
     "signupLead": "Crea una cuenta gratis y Claude hará este mazo. Tu archivo se queda aquí.",
-    "footnoteSignedOut_one": "Necesitas una cuenta gratis · {{count}} crédito, unos 3 mazos",
-    "footnoteSignedOut_other": "Necesitas una cuenta gratis · {{count}} créditos, unos 3 mazos",
     "notKept": "Este navegador no puede guardar tu archivo mientras te registras. Crea tu cuenta y vuelve a soltar el archivo.",
     "footnoteSignedIn_one": "Te queda {{count}} crédito gratis",
     "footnoteSignedIn_other": "Te quedan {{count}} créditos gratis",

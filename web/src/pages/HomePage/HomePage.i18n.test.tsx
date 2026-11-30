@@ -43,14 +43,16 @@ describe('HomePage in German', () => {
     ).toBeInTheDocument();
   });
 
-  it('translates the AI badge and its create-account link', () => {
+  it('translates the hero line, with no create-account link after it', () => {
     renderHome();
     expect(
-      screen.getByText(/Saubere Karten, bereit zum Lernen/i)
+      screen.getByText(
+        'Saubere Karten, bereit zum Lernen: sauberes Cloze, atomare Vorder- und Rückseite, keine leeren Rückseiten.'
+      )
     ).toBeInTheDocument();
     expect(
-      screen.getByRole('link', { name: 'Konto erstellen' })
-    ).toBeInTheDocument();
+      screen.queryByRole('link', { name: 'Konto erstellen' })
+    ).not.toBeInTheDocument();
   });
 
   it('translates the card-options footer link', () => {

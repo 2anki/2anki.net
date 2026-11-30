@@ -57,8 +57,7 @@
     "hero": {
       "headline": "Des cartes qui fonctionnent dans Anki",
       "subtitle": "Dépose une page Notion et récupère un paquet que tu n'auras pas à corriger: cloze propre, cartes atomiques, les bons types de notes. PDF, Quizlet, Markdown, HTML et CSV aussi.",
-      "aiBadgeIntro": "Des cartes propres, prêtes à étudier: cloze propre, recto et verso atomiques, pas de verso vide. Tu préfères des brouillons par IA ?",
-      "createAccount": "Créer un compte",
+      "aiBadgeIntro": "Des cartes propres, prêtes à étudier: cloze propre, recto et verso atomiques, pas de verso vide.",
       "cardOptions": "Options de carte",
       "nativeApps": "Aussi sur iPhone, iPad et Mac →",
       "sampleLead": "Pas encore de fichier ?",

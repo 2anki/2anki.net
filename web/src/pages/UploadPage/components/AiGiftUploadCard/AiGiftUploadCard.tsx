@@ -39,8 +39,8 @@ interface Props {
   signedIn: boolean | undefined;
   children: (holdChosenFiles: HoldChosenFiles | undefined) => ReactNode;
   heldFiles?: HeldGiftFileStore;
-  // Set by a page that asks signed-out visitors about Claude with its own
-  // control: the card follows it and shows no switch or footnote of its own.
+  // The page's own Claude choice for a signed-out visitor: the card follows
+  // it, and keeps its switch and footnote for signed-in accounts only.
   aiChosen?: boolean;
 }
 
@@ -106,7 +106,6 @@ export function AiGiftUploadCard({
   aiChosen,
 }: Readonly<Props>) {
   const signedIn = session === true;
-  const { t } = useTranslation('aiGift');
   const navigate = useNavigate();
   const zone = useUploadZoneActivity();
   const status = useAiGift(signedIn);
@@ -116,8 +115,7 @@ export function AiGiftUploadCard({
   const usable = offer?.usableNow === true;
   const atCardLimit = zone === 'locked';
   const [switchMode, setMode] = useState<UploadMode>('notion');
-  const pageChooses = aiChosen != null && !signedIn;
-  const mode = pageChooses ? modeOf(aiChosen) : switchMode;
+  const mode = signedIn ? switchMode : modeOf(aiChosen === true);
   const [held, setHeld] = useState<Held | null>(null);
   const [returned, setReturned] = useState<File[] | null>(null);
   const shownRef = useRef(false);
@@ -231,7 +229,7 @@ export function AiGiftUploadCard({
     handOff(held.files, claude);
   };
 
-  const keptPastChoice = pageChooses && mode !== 'ai' && held != null;
+  const keptPastChoice = !signedIn && mode !== 'ai' && held != null;
   useEffect(() => {
     if (!keptPastChoice) return;
     setHeld(null);
@@ -257,7 +255,7 @@ export function AiGiftUploadCard({
         className={active ? styles.card : styles.passThrough}
         data-testid="upload-card"
       >
-        {active && !pageChooses && (
+        {active && signedIn && (
           <UploadModeSwitch mode={mode} onChange={chooseMode} />
         )}
         {offer != null && held != null && signedIn && (
@@ -296,13 +294,9 @@ export function AiGiftUploadCard({
           {children(active ? holdChosenFiles : undefined)}
         </div>
       </div>
-      {offer != null && !pageChooses && (
+      {offer != null && signedIn && (
         <p className={styles.footnote}>
-          {signedIn ? (
-            <SignedInFootnote offer={offer} />
-          ) : (
-            t('card.footnoteSignedOut', { count: offer.credits })
-          )}
+          <SignedInFootnote offer={offer} />
         </p>
       )}
     </>

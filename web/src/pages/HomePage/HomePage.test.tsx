@@ -189,21 +189,20 @@ describe('HomePage (anonymous)', () => {
     expect(screen.queryByText(/open source/i)).toBeNull();
   });
 
-  it('leads the hero badge with clean-card output and keeps AI as a quiet opt-in', () => {
-    renderHome();
-    expect(
-      screen.getByText(/Clean cards, ready to study/i)
-    ).toBeInTheDocument();
-    const link = screen.getByRole('link', {
-      name: /create an account/i,
-    });
-    expect(link).toHaveAttribute('href', '/register?redirect=/card-options');
-  });
+  it('says only that the cards are clean in the hero line, with no AI drafts sign-up link above the checkbox', () => {
+    const { container } = renderHome();
+    const hero = container.querySelector('section');
+    if (hero == null) throw new Error('hero not rendered');
 
-  it('routes to /register in the app from the hero badge', () => {
-    renderHome();
-    const link = screen.getByRole('link', { name: /create an account/i });
-    expect(fireEvent.click(link)).toBe(false);
+    expect(
+      screen.getByText(
+        'Clean cards, ready to study: proper cloze, atomic front and back, no empty backs.'
+      )
+    ).toBeInTheDocument();
+    expect(within(hero).queryByText(/Prefer AI drafts/)).toBeNull();
+    expect(
+      within(hero).queryByRole('link', { name: /create an account/i })
+    ).toBeNull();
   });
 
   it('links to card options above the upload form so anon visitors can configure first', () => {

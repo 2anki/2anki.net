@@ -318,35 +318,18 @@ describe('the upload card when the page asks a signed-out visitor about Claude',
   });
 });
 
-describe('the upload card for a signed-out visitor', () => {
+describe('the upload card for a signed-out visitor who chose Claude on the page', () => {
+  const openAiDropzone = async () => {
+    renderCard(false, true);
+    return screen.findByTestId('ai-notes-dropzone');
+  };
+
   beforeEach(() => {
     vi.mocked(getAiGift).mockResolvedValue(OPEN_SIGNED_OUT);
   });
 
-  it('shows As written first, with the form and the footnote, and no Free pill on With Claude', async () => {
-    renderCard(false);
-
-    const asWritten = await screen.findByRole('button', {
-      name: 'As written',
-    });
-    expect(asWritten).toHaveAttribute('aria-pressed', 'true');
-    expect(
-      screen.getByRole('button', { name: 'With Claude' })
-    ).toHaveTextContent(/^With Claude$/);
-    expect(screen.getByTestId('upload-form')).toBeVisible();
-    expect(
-      screen.getByText('Free account needed · 100 credits, about 3 decks')
-    ).toBeInTheDocument();
-    expect(eventsNamed('upload_card_viewed')).toEqual([
-      ['upload_card_viewed', { surface: 'upload_card', signed_in: false }],
-    ]);
-  });
-
-  it('swaps in the AI dropzone with its one Choose file button', async () => {
-    renderCard(false);
-    await screen.findByRole('group');
-
-    chooseAi();
+  it('shows the AI dropzone with its one Choose file button, and no switch or footnote', async () => {
+    await openAiDropzone();
 
     expect(screen.getByText('Drop a PDF, photo or notes')).toBeInTheDocument();
     expect(screen.getByText('Claude writes the cards')).toBeInTheDocument();
@@ -354,26 +337,13 @@ describe('the upload card for a signed-out visitor', () => {
       1
     );
     expect(screen.getByTestId('upload-form')).not.toBeVisible();
-  });
-
-  it('records choosing the AI mode once per page view, however often it is chosen', async () => {
-    renderCard(false);
-    await screen.findByRole('group');
-
-    chooseAi();
-    chooseNotion();
-    chooseAi();
-
-    expect(eventsNamed('ai_mode_selected')).toEqual([
-      ['ai_mode_selected', { surface: 'upload_card', signed_in: false }],
-    ]);
+    expect(screen.queryByRole('group')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'With Claude' })).toBeNull();
+    expect(screen.queryByText(/Free account needed/)).toBeNull();
   });
 
   it('marks the dropzone while a file is dragged over it, and clears it on leave', async () => {
-    renderCard(false);
-    await screen.findByRole('group');
-    chooseAi();
-    const zone = screen.getByTestId('ai-notes-dropzone');
+    const zone = await openAiDropzone();
 
     fireEvent.dragEnter(zone);
     expect(zone).toHaveClass(styles.dropzoneOver);
@@ -385,9 +355,7 @@ describe('the upload card for a signed-out visitor', () => {
   it.each(['lecture.pdf', 'board.jpg', 'notes.txt', 'notes.md', 'export.zip'])(
     'keeps %s as a row and puts the sign-up in the same card',
     async (name) => {
-      renderCard(false);
-      await screen.findByRole('group');
-      chooseAi();
+      await openAiDropzone();
 
       dropOn(screen.getByTestId('ai-notes-dropzone'), [file(name, 2048)]);
 
@@ -406,9 +374,7 @@ describe('the upload card for a signed-out visitor', () => {
 
   it('says the file cannot be kept, and never that it stays, when the browser cannot store it', async () => {
     heldFiles = createHeldGiftFileStore(memoryRecords(false));
-    renderCard(false);
-    await screen.findByRole('group');
-    chooseAi();
+    await openAiDropzone();
 
     dropOn(screen.getByTestId('ai-notes-dropzone'), [file('lecture.pdf')]);
 
@@ -423,9 +389,7 @@ describe('the upload card for a signed-out visitor', () => {
   it.each(['deck.apkg', 'cards.xml', 'book.epub'])(
     'refuses %s with a plain line and keeps the dropzone',
     async (name) => {
-      renderCard(false);
-      await screen.findByRole('group');
-      chooseAi();
+      await openAiDropzone();
 
       dropOn(screen.getByTestId('ai-notes-dropzone'), [file(name)]);
 
@@ -440,9 +404,7 @@ describe('the upload card for a signed-out visitor', () => {
   );
 
   it('records the drop with its mode and type, never the file name', async () => {
-    renderCard(false);
-    await screen.findByRole('group');
-    chooseAi();
+    await openAiDropzone();
 
     dropOn(screen.getByTestId('ai-notes-dropzone'), [file('Week 3 notes.pdf')]);
 
@@ -464,9 +426,7 @@ describe('the upload card for a signed-out visitor', () => {
   it.each(['Google', 'Notion', 'Microsoft', 'Apple'])(
     'tags a %s sign-up started from the card with its origin, for the funnel',
     async (provider) => {
-      renderCard(false);
-      await screen.findByRole('group');
-      chooseAi();
+      await openAiDropzone();
       dropOn(screen.getByTestId('ai-notes-dropzone'), [file('lecture.pdf')]);
 
       fireEvent.click(
@@ -487,9 +447,7 @@ describe('the upload card for a signed-out visitor', () => {
   );
 
   it('tags an email sign-up started from the card with its origin', async () => {
-    renderCard(false);
-    await screen.findByRole('group');
-    chooseAi();
+    await openAiDropzone();
     dropOn(screen.getByTestId('ai-notes-dropzone'), [file('lecture.pdf')]);
 
     fireEvent.focus(await screen.findByLabelText('Email'));
@@ -500,9 +458,8 @@ describe('the upload card for a signed-out visitor', () => {
   });
 
   it('hands the file back after sign-up, so the person never picks it again', async () => {
-    const first = renderCard(false);
-    await screen.findByRole('group');
-    chooseAi();
+    const first = renderCard(false, true);
+    await screen.findByTestId('ai-notes-dropzone');
     dropOn(screen.getByTestId('ai-notes-dropzone'), [
       file('lecture.txt', 4096),
     ]);
@@ -528,9 +485,8 @@ describe('the upload card for a signed-out visitor', () => {
     'shows the kept file with why the credits do not apply, and converts it only on a click, after sign-in to %s',
     async (_case, status) => {
       const kept = file('lecture.pdf');
-      const first = renderCard(false);
-      await screen.findByRole('group');
-      chooseAi();
+      const first = renderCard(false, true);
+      await screen.findByTestId('ai-notes-dropzone');
       dropOn(screen.getByTestId('ai-notes-dropzone'), [kept]);
       await screen.findByText(/Your file stays right here/);
       first.unmount();
@@ -558,9 +514,8 @@ describe('the upload card for a signed-out visitor', () => {
   );
 
   it('forgets a removed file, so it does not come back after sign-up, and forgets the card origin', async () => {
-    const first = renderCard(false);
-    await screen.findByRole('group');
-    chooseAi();
+    const first = renderCard(false, true);
+    await screen.findByTestId('ai-notes-dropzone');
     dropOn(screen.getByTestId('ai-notes-dropzone'), [file('lecture.pdf')]);
     await screen.findByText(/Your file stays right here/);
 
@@ -582,14 +537,14 @@ describe('the upload card for a signed-out visitor', () => {
     await heldFiles.save([file('lecture.pdf')]);
     now = 61 * 60 * 1000;
 
-    renderCard(false);
+    renderCard(false, false);
 
     await waitFor(async () => expect(await records.get()).toBeNull());
   });
 
-  it('leaves files in As written mode to the upload form', async () => {
-    renderCard(false);
-    await screen.findByRole('group');
+  it('leaves files to the upload form while Claude is not chosen', async () => {
+    renderCard(false, false);
+    await waitFor(() => expect(hold).toBeDefined());
 
     expect(hold?.([file('export.zip')])).toBe(false);
   });

@@ -30,8 +30,6 @@
     "rejected": "Claude-kaarten lezen pdf’s, foto’s, notities en Notion-zipbestanden. Probeer er een van.",
     "removeFile": "Verwijderen",
     "signupLead": "Maak een gratis account en Claude maakt dit deck. Je bestand blijft hier.",
-    "footnoteSignedOut_one": "Gratis account nodig · {{count}} credit, ongeveer 3 decks",
-    "footnoteSignedOut_other": "Gratis account nodig · {{count}} credits, ongeveer 3 decks",
     "notKept": "Deze browser kan je bestand niet bewaren terwijl je je aanmeldt. Maak je account en sleep het bestand daarna opnieuw hierheen.",
     "footnoteSignedIn_one": "Nog {{count}} gratis credit",
     "footnoteSignedIn_other": "Nog {{count}} gratis credits",

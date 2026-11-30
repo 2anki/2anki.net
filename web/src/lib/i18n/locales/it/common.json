@@ -57,8 +57,7 @@
     "hero": {
       "headline": "Flashcard che funzionano in Anki",
       "subtitle": "Trascina una pagina di Notion e ottieni un mazzo che non devi sistemare: cloze fatte bene, carte atomiche, i tipi di nota giusti. Anche PDF, Quizlet, Markdown, HTML e CSV.",
-      "aiBadgeIntro": "Carte pulite, pronte da studiare: cloze fatte bene, fronte e retro atomici, nessun retro vuoto. Preferisci le bozze con l'IA?",
-      "createAccount": "Crea un account",
+      "aiBadgeIntro": "Carte pulite, pronte da studiare: cloze fatte bene, fronte e retro atomici, nessun retro vuoto.",
       "cardOptions": "Opzioni carta",
       "nativeApps": "Anche su iPhone, iPad e Mac →",
       "sampleLead": "Non hai ancora un file?",
