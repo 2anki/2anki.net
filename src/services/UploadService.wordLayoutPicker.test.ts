@@ -483,6 +483,23 @@ describe('a single Word upload that is mostly blank', () => {
       saved_missed: true,
     });
   }, 20_000);
+
+  it('asks about a labels document although a term and definition layout is saved', async () => {
+    const { status, body, users, uploads } = await upload({
+      files: [docx('notes.docx', wordLayouts.customLabelLines())],
+      body: ASK,
+      cardOptions: { 'word-layout': 'term-definition' },
+    });
+    expect(status()).toBe(409);
+    expect(body()).toMatchObject({
+      saved_layout: 'term-definition',
+      saved_missed: true,
+      best: 'labels',
+    });
+    expect(storedKeys).toEqual([]);
+    expect(uploads.update).not.toHaveBeenCalled();
+    expect(users.incrementCardUsage).not.toHaveBeenCalled();
+  }, 20_000);
 });
 
 describe('caps on the forced conversion', () => {
