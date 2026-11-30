@@ -1,4 +1,9 @@
-import { resolveAllowance, PlanInputs, CreditWindowReset } from './allowance';
+import {
+  resolveAllowance,
+  resolveEarlierAllowance,
+  PlanInputs,
+  CreditWindowReset,
+} from './allowance';
 
 export const CREDIT_UNIT_USD = 0.01;
 
@@ -89,6 +94,117 @@ export function purchasedCreditsOnly(
   };
 }
 
+// Pack credits last 90 days and plan windows are a month or longer, so a pack
+// spans a handful of earlier windows; the cap only stops a malformed plan from
+// looping.
+const MAX_EARLIER_WINDOWS = 12;
+
+interface EarlierPlanWindow {
+  planStart: Date;
+  end: Date;
+  credits: number;
+}
+
+// The plan windows between the earliest active pack's purchase and the start
+// of the current window, newest first. A span the plan did not cover carries
+// no credits, so all of its spend came from packs.
+function earlierPlanWindows(
+  inputs: PlanInputs,
+  packStart: Date,
+  currentWindowStart: Date
+): EarlierPlanWindow[] {
+  const windows: EarlierPlanWindow[] = [];
+  let cursor = currentWindowStart.getTime();
+  while (cursor > packStart.getTime()) {
+    const allowance =
+      windows.length < MAX_EARLIER_WINDOWS
+        ? resolveEarlierAllowance(inputs, new Date(cursor - 1))
+        : null;
+    if (allowance == null || allowance.windowStart.getTime() >= cursor) {
+      windows.push({ planStart: packStart, end: new Date(cursor), credits: 0 });
+      return windows;
+    }
+    windows.push({
+      planStart: allowance.windowStart,
+      end: new Date(cursor),
+      credits: allowance.credits,
+    });
+    cursor = allowance.windowStart.getTime();
+  }
+  return windows;
+}
+
+// What packs paid for in one earlier window: spend past that window's plan
+// allowance (the plan pays first), and never more than was spent after the
+// pack was bought.
+function packSpendInWindow(
+  window: EarlierPlanWindow,
+  packStart: Date,
+  costSince: (since: Date) => number
+): number {
+  const spendFrom =
+    window.planStart.getTime() > packStart.getTime()
+      ? window.planStart
+      : packStart;
+  const windowSpend =
+    (costSince(window.planStart) - costSince(window.end)) / CREDIT_UNIT_USD;
+  const spendSincePack =
+    (costSince(spendFrom) - costSince(window.end)) / CREDIT_UNIT_USD;
+  return Math.min(Math.max(0, windowSpend - window.credits), spendSincePack);
+}
+
+// The pack credits still unspent when the current plan window opened. Spend in
+// earlier windows past their plan allowance came out of the packs and stays
+// spent, so a plan reset restores only the plan's own credits. Spend from
+// before the earliest active pack was bought is not counted, the same start
+// the pack-only balance uses. With no pack, or a pack bought inside the
+// current window, nothing extra is read.
+async function packCreditsLeftAtWindowStart(
+  userId: number,
+  now: Date,
+  inputs: PlanInputs,
+  windowStart: Date,
+  grantCredits: number,
+  windowSpendUsd: number,
+  readers: AiCreditBalanceReaders
+): Promise<number> {
+  if (grantCredits <= 0) {
+    return grantCredits;
+  }
+  const grantWindow = await readers.activeGrantWindow(userId, now);
+  if (
+    grantWindow == null ||
+    grantWindow.windowStart.getTime() >= windowStart.getTime()
+  ) {
+    return grantCredits;
+  }
+  const packStart = grantWindow.windowStart;
+  const windows = earlierPlanWindows(inputs, packStart, windowStart);
+  const boundaries = new Set<number>();
+  for (const window of windows) {
+    boundaries.add(window.planStart.getTime());
+    boundaries.add(window.end.getTime());
+    boundaries.add(Math.max(window.planStart.getTime(), packStart.getTime()));
+  }
+  boundaries.delete(windowStart.getTime());
+  const instants = [...boundaries];
+  const costs = await Promise.all(
+    instants.map((instant) => readers.userCostSince(userId, new Date(instant)))
+  );
+  const costByInstant = new Map<number, number>([
+    [windowStart.getTime(), windowSpendUsd],
+  ]);
+  instants.forEach((instant, index) => {
+    costByInstant.set(instant, costs[index]);
+  });
+  const costSince = (since: Date) => costByInstant.get(since.getTime()) ?? 0;
+  const packSpent = windows.reduce(
+    (sum, window) => sum + packSpendInWindow(window, packStart, costSince),
+    0
+  );
+  return Math.max(0, grantCredits - packSpent);
+}
+
 export async function computeAiCreditBalance(
   userId: number,
   now: Date,
@@ -104,9 +220,18 @@ export async function computeAiCreditBalance(
       readers.sumActiveCredits(userId, now),
       readers.userCostSince(userId, allowance.windowStart),
     ]);
+    const packCreditsLeft = await packCreditsLeftAtWindowStart(
+      userId,
+      now,
+      inputs,
+      allowance.windowStart,
+      grantCredits,
+      spendUsd,
+      readers
+    );
     return buildBalance(
       allowance.credits,
-      grantCredits,
+      packCreditsLeft,
       spendUsd,
       allowance.windowStart,
       allowance.windowEnd,

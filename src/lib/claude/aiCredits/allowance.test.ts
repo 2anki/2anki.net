@@ -1,4 +1,8 @@
-import { resolveAllowance, PlanInputs } from './allowance';
+import {
+  resolveAllowance,
+  resolveEarlierAllowance,
+  PlanInputs,
+} from './allowance';
 
 const NOW = new Date('2026-05-12T12:00:00.000Z');
 
@@ -385,5 +389,67 @@ describe('resolveAllowance', () => {
     );
     expect(result?.credits).toBe(100);
     expect(result?.resets).toBe('period');
+  });
+});
+
+describe('resolveEarlierAllowance', () => {
+  const monthly = (periodStart: string, periodEnd: string): PlanInputs => ({
+    ...emptyInputs,
+    subscriptions: [
+      {
+        periodStart: new Date(periodStart),
+        periodEnd: new Date(periodEnd),
+        unitAmount: 799,
+      },
+    ],
+  });
+
+  it('reads the previous period of a monthly plan', () => {
+    const result = resolveEarlierAllowance(
+      monthly('2026-06-01T00:00:00.000Z', '2026-07-01T00:00:00.000Z'),
+      new Date('2026-05-31T23:59:59.999Z')
+    );
+
+    expect(result).toEqual({
+      credits: 300,
+      windowStart: new Date('2026-05-01T00:00:00.000Z'),
+      windowEnd: new Date('2026-06-01T00:00:00.000Z'),
+      resets: 'period',
+    });
+  });
+
+  it('keeps a day-31 billing anchor when walking back', () => {
+    const result = resolveEarlierAllowance(
+      monthly('2026-03-31T00:00:00.000Z', '2026-04-30T00:00:00.000Z'),
+      new Date('2026-02-10T00:00:00.000Z')
+    );
+
+    expect(result?.windowStart).toEqual(new Date('2026-01-31T00:00:00.000Z'));
+    expect(result?.windowEnd).toEqual(new Date('2026-02-28T00:00:00.000Z'));
+  });
+
+  it('gives no allowance before a pass started when nothing else applies', () => {
+    const result = resolveEarlierAllowance(
+      {
+        ...emptyInputs,
+        passes: [
+          { kind: '7d', expiresAt: new Date('2026-05-15T00:00:00.000Z') },
+        ],
+      },
+      new Date('2026-05-07T00:00:00.000Z')
+    );
+
+    expect(result).toBeNull();
+  });
+
+  it('matches resolveAllowance inside the current period', () => {
+    const inputs = monthly(
+      '2026-05-01T00:00:00.000Z',
+      '2026-06-01T00:00:00.000Z'
+    );
+
+    expect(resolveEarlierAllowance(inputs, NOW)).toEqual(
+      resolveAllowance(inputs, NOW)
+    );
   });
 });
