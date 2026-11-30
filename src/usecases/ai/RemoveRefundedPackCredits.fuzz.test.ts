@@ -20,31 +20,40 @@ const START = Date.UTC(2026, 5, 1);
 const HORIZON = 150 * DAY_MS;
 const PACK_LIFE = 90 * DAY_MS;
 const PRICE_CENTS = 500;
-const HISTORIES = 400;
-// Where the ledger's stamps, kept to six decimals, leave a pack a hair above
-// the reference's exact figure and the removal rounds down to one credit
-// fewer. Named so that a new one is a decision, not noise.
-const ROUNDING_UNDER_REMOVALS: string[] = [];
+const HISTORIES = 1000;
+// A plan account must match the reference on every pack. An account with no
+// plan keeps main's pooled balance, which reads lower than the simulation
+// once an older pack that paid has expired beside a running one (it charges
+// that spend to the packs still running); the cap follows that lower figure,
+// so such a pack can lose less than the simulation, never more, and the
+// account then reads at most those credits above it. Named so a change is a
+// decision.
+const KNOWN_UNDER_REMOVALS = { accounts: 4, credits: 61 };
 
-// ---- The reference: plan first, then the packs that expire soonest; a
-// refund removes from one pack the share it returns of what that pack has
-// unspent, never more than the account's balance, rounded down; a pack whose
-// purchase was fully reversed takes nothing more.
+// ---- The reference, a plain simulation written without the code under
+// test: every charge goes to the plan first, then to the packs live at that
+// moment, soonest to expire first, each up to what it has left; packs
+// expire; the plan resets each calendar month. A refund removes from that
+// pack, and nothing else, the share it returns of what the pack has left,
+// rounded down from whole credits, so a fraction stays with the person.
+// Charges recorded before the ledger existed follow main's
+// reading: on a plan account what they took from packs counts only inside
+// the plan window it fell in (main refilled packs at each reset).
 
 interface RefPack {
   id: number;
   credits: number;
   createdAt: number;
   expiresAt: number;
-  paid: number;
+  paidOnLedger: number;
+  paidBeforeLedger: { at: number; credits: number }[];
   refundedCents: number;
   reversed: boolean;
 }
 
 class Reference {
   readonly packs: RefPack[] = [];
-  private readonly planCharges: { at: number; credits: number }[] = [];
-  private readonly spend: { at: number; credits: number }[] = [];
+  private readonly planParts: { at: number; credits: number }[] = [];
 
   constructor(private readonly hasPlan: boolean) {}
 
@@ -59,32 +68,29 @@ class Reference {
       .sort((a, b) => a.expiresAt - b.expiresAt || a.id - b.id);
   }
 
+  private left(pack: RefPack, t: number): number {
+    const since = this.hasPlan ? this.windowStart(t) : -Infinity;
+    const before = pack.paidBeforeLedger
+      .filter((paid) => paid.at >= since)
+      .reduce((sum, paid) => sum + paid.credits, 0);
+    return pack.credits - pack.paidOnLedger - before;
+  }
+
   private planLeft(t: number): number {
     if (!this.hasPlan) return 0;
     const since = this.windowStart(t);
     return (
       300 -
-      this.planCharges
-        .filter((c) => c.at >= since && c.at <= t)
-        .reduce((sum, c) => sum + c.credits, 0)
+      this.planParts
+        .filter((part) => part.at >= since && part.at <= t)
+        .reduce((sum, part) => sum + part.credits, 0)
     );
   }
 
   raw(t: number): number {
-    const live = this.live(t);
-    if (this.hasPlan) {
-      return (
-        this.planLeft(t) + live.reduce((sum, p) => sum + p.credits - p.paid, 0)
-      );
-    }
-    const pool = live.reduce((sum, p) => sum + p.credits, 0);
-    if (pool <= 0) return 0;
-    const since = Math.min(...live.map((p) => p.createdAt));
     return (
-      pool -
-      this.spend
-        .filter((s) => s.at >= since && s.at <= t)
-        .reduce((sum, s) => sum + s.credits, 0)
+      this.planLeft(t) +
+      this.live(t).reduce((sum, p) => sum + Math.max(0, this.left(p, t)), 0)
     );
   }
 
@@ -94,27 +100,35 @@ class Reference {
       credits: 250,
       createdAt: t,
       expiresAt: t + PACK_LIFE,
-      paid: 0,
+      paidOnLedger: 0,
+      paidBeforeLedger: [],
       refundedCents: 0,
       reversed: false,
     });
   }
 
-  settleUnsplit(t: number, credits: number) {
-    this.planCharges.push({ at: t, credits });
-    this.spend.push({ at: t, credits });
-  }
-
-  settleSplit(t: number, credits: number) {
+  private charge(t: number, credits: number, beforeLedger: boolean) {
     const planPays = Math.min(credits, Math.max(0, this.planLeft(t)));
     let owed = credits - planPays;
     for (const pack of this.live(t)) {
-      const take = Math.min(owed, Math.max(0, pack.credits - pack.paid));
-      pack.paid += take;
+      const take = Math.min(owed, Math.max(0, this.left(pack, t)));
+      if (take <= 0) continue;
+      if (beforeLedger) {
+        pack.paidBeforeLedger.push({ at: t, credits: take });
+      } else {
+        pack.paidOnLedger += take;
+      }
       owed -= take;
     }
-    this.planCharges.push({ at: t, credits: planPays + owed });
-    this.spend.push({ at: t, credits });
+    this.planParts.push({ at: t, credits: planPays + owed });
+  }
+
+  settleUnsplit(t: number, credits: number) {
+    this.charge(t, credits, true);
+  }
+
+  settleSplit(t: number, credits: number) {
+    this.charge(t, credits, false);
   }
 
   reverse(t: number, id: number, charge: ReversedCharge) {
@@ -125,32 +139,15 @@ class Reference {
       : charge.reversedCents;
     const stillPaid = charge.amountCents - pack.refundedCents;
     if (!charge.full && (to <= pack.refundedCents || stillPaid <= 0)) return;
-    const share = charge.full
-      ? 1
-      : Math.min(1, (to - pack.refundedCents) / stillPaid);
     const isLive = pack.createdAt <= t && t < pack.expiresAt;
-    const heldByLater = this.hasPlan
-      ? 0
-      : this.live(t)
-          .filter(
-            (other) =>
-              other.id !== pack.id &&
-              (other.expiresAt > pack.expiresAt ||
-                (other.expiresAt === pack.expiresAt && other.id > pack.id))
-          )
-          .reduce(
-            (sum, other) => sum + Math.max(0, other.credits - other.paid),
-            0
-          );
-    const unspent = Math.max(
-      0,
-      Math.min(
-        isLive ? pack.credits - pack.paid : 0,
-        this.raw(t) - heldByLater,
-        pack.credits
-      )
-    );
-    pack.credits -= Math.floor(unspent * share);
+    const left = isLive ? Math.max(0, this.left(pack, t)) : 0;
+    const whole = Math.floor(left);
+    const removed = charge.full
+      ? whole
+      : Math.floor(
+          (whole * Math.min(stillPaid, to - pack.refundedCents)) / stillPaid
+        );
+    pack.credits -= removed;
     pack.refundedCents = to;
     pack.reversed = charge.full;
   }
@@ -236,7 +233,7 @@ function history(seed: number) {
 
 async function replay(
   seed: number
-): Promise<{ problems: string[]; roundingUnderRemovals: string[] }> {
+): Promise<{ problems: string[]; underRemoved: number }> {
   const { hasPlan, deployAt, steps } = history(seed);
   const ledger = new CreditLedger(hasPlan ? monthlyPlan(START) : () => NO_PLAN);
   const lock = serialisingLock();
@@ -250,19 +247,25 @@ async function replay(
   );
   const reference = new Reference(hasPlan);
   const problems: string[] = [];
-  const roundingUnderRemovals: string[] = [];
+  const underRemoved = new Map<number, number>();
+  const pooledSlack = () =>
+    [...underRemoved.values()].reduce((sum, credits) => sum + credits, 0);
   const comparePacks = (label: string) => {
     for (const pack of reference.packs) {
       const actual = 250 - ledger.grantCredits(pack.id);
       const expected = 250 - pack.credits;
       if (actual === expected) continue;
-      if (actual === expected - 1) {
-        roundingUnderRemovals.push(`${label} pack ${pack.id}`);
-        continue;
+      if (actual > expected) {
+        problems.push(
+          `${label}: pack ${pack.id} lost ${actual}, more than the reference ${expected}`
+        );
+      } else if (!hasPlan) {
+        underRemoved.set(pack.id, expected - actual);
+      } else {
+        problems.push(
+          `${label}: pack ${pack.id} lost ${actual}, the reference ${expected}`
+        );
       }
-      problems.push(
-        `${label}: pack ${pack.id} lost ${actual}, the reference ${expected}`
-      );
     }
   };
   const rawAt = async (t: number) =>
@@ -280,7 +283,7 @@ async function replay(
   const check = async (t: number, label: string) => {
     const actual = await rawAt(t);
     const expected = reference.raw(t);
-    if (actual > expected + 1e-6) {
+    if (actual > expected + pooledSlack() + 1e-6) {
       problems.push(`${label}: ${actual} above the reference ${expected}`);
     }
     if (hasPlan && actual < -1e-6) {
@@ -339,13 +342,14 @@ async function replay(
   for (const later of [last + 31 * DAY_MS, last + 91 * DAY_MS]) {
     await check(later, `seed ${seed} later`);
   }
-  return { problems, roundingUnderRemovals };
+  return { problems, underRemoved: pooledSlack() };
 }
 
 describe('refunds on the ledger, against a reference', () => {
-  it(`never leaves more credits than the reference, nor a negative balance, over ${HISTORIES} histories`, async () => {
+  it(`never removes more than the reference from any pack, nor leaves more credits, over ${HISTORIES} histories`, async () => {
     const problems: string[] = [];
-    const rounding: string[] = [];
+    let underRemovedAccounts = 0;
+    let underRemovedCredits = 0;
     let reversals = 0;
     for (let seed = 1; seed <= HISTORIES; seed += 1) {
       reversals += history(seed).steps.filter(
@@ -353,10 +357,16 @@ describe('refunds on the ledger, against a reference', () => {
       ).length;
       const result = await replay(seed);
       problems.push(...result.problems.slice(0, 1));
-      rounding.push(...result.roundingUnderRemovals);
+      if (result.underRemoved > 0) {
+        underRemovedAccounts += 1;
+        underRemovedCredits += result.underRemoved;
+      }
     }
     expect(problems.slice(0, 5)).toEqual([]);
     expect(reversals).toBeGreaterThan(HISTORIES);
-    expect(rounding).toEqual(ROUNDING_UNDER_REMOVALS);
+    expect({
+      accounts: underRemovedAccounts,
+      credits: underRemovedCredits,
+    }).toEqual(KNOWN_UNDER_REMOVALS);
   });
 });

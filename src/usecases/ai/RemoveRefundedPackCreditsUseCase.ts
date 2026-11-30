@@ -10,6 +10,7 @@ import type { EventsSink } from '../../services/events/EventsSink';
 import {
   computeAiCreditBalance,
   purchasedCreditsOnly,
+  type GrantCreditsLeft,
 } from '../../lib/claude/aiCredits/balance';
 import { withStripeRetry } from '../../lib/storage/jobs/helpers/withStripeRetry';
 import { resolveAccountForStripePayer } from '../../lib/integrations/stripe';
@@ -40,6 +41,58 @@ export type RemoveRefundedPackCreditsOutcome =
   | { status: 'not_a_pack' }
   | { status: 'already_applied' }
   | { status: 'removed'; creditsRemoved: number; full: boolean };
+
+type LockedOutcome =
+  | Exclude<RemoveRefundedPackCreditsOutcome, { status: 'removed' }>
+  | {
+      status: 'removed';
+      creditsRemoved: number;
+      full: boolean;
+      userId: number;
+    };
+
+// What a pack has unspent, in whole credits (rounded down, so the person
+// keeps any fraction). The ledger's figure for the pack, capped so that
+// neither the plan's own credits nor the credits of packs expiring after it
+// can be taken: the account's bought balance, less what the plan still holds
+// beyond the packs (raw − Σ credits left, when positive), less what later
+// packs hold. Spend from before the ledger has no stamp and reads as plan
+// spend, which leaves the plan short and the pack looking full; this cap is
+// what charges that spend to the pack it fell on, as packs are spent soonest
+// to expire first, instead of to a pack the person kept.
+export function unspentCreditsOf(
+  self: GrantCreditsLeft,
+  grantsLeft: GrantCreditsLeft[],
+  balanceRawCredits: number,
+  grantCredits: number
+): number {
+  const allLeft = grantsLeft.reduce((sum, left) => sum + left.creditsLeft, 0);
+  const planHolds = Math.max(0, balanceRawCredits - allLeft);
+  const heldByLaterPacks = grantsLeft
+    .filter(
+      (left) =>
+        left.id !== self.id &&
+        (left.expiresAt.getTime() > self.expiresAt.getTime() ||
+          (left.expiresAt.getTime() === self.expiresAt.getTime() &&
+            left.id > self.id))
+    )
+    .reduce((sum, left) => sum + Math.max(0, left.creditsLeft), 0);
+  const cap = balanceRawCredits - planHolds - heldByLaterPacks;
+  return Math.floor(Math.max(0, Math.min(self.creditsLeft, cap, grantCredits)));
+}
+
+// The share a partial refund returns, of whole unspent credits, in integers:
+// credits × refunded cents ÷ cents still paid, rounded down. Integer
+// arithmetic keeps a floating-point product from landing a hair above a
+// whole number and taking one credit too many.
+export function refundedShareOf(
+  unspentCredits: number,
+  returnedCents: number,
+  stillPaidCents: number
+): number {
+  const product = BigInt(unspentCredits) * BigInt(returnedCents);
+  return Number(product / BigInt(stillPaidCents));
+}
 
 export type PayerAccountResolver = (
   payer: ChargePayer
@@ -101,14 +154,9 @@ function withDeadline<T>(work: Promise<T>, ms: number): Promise<T> {
  * down. The removal lowers the grant's credits, which every ledger read
  * already starts from.
  *
- * Unspent means what the ledger has left on that grant (its credits less the
- * bought credits stamped against it), capped by the account's bought balance
- * less what the packs expiring after it still hold. Spend recorded before
- * the ledger carries no stamp, and packs are spent soonest-to-expire first,
- * so for an account with no plan that unstamped spend belongs to the older
- * packs: the cap keeps a refund of one pack from taking credits that belong
- * to a later pack the person did not refund, and never takes the balance
- * below zero. A plan account's cap is its balance, as the plan pays first.
+ * Unspent means what the ledger has left on that grant, capped so that a
+ * refund takes neither the plan's own credits nor those of a pack the person
+ * kept, and never takes the balance below zero (`unspentCreditsOf`).
  *
  * Whether a refund concerns a pack at all is decided from the database
  * first: a grant linked to this payment intent, or, for packs bought before
@@ -148,9 +196,27 @@ export class RemoveRefundedPackCreditsUseCase {
     if (grant == null) {
       return { status: 'not_a_pack' };
     }
-    return this.store.withAccountLock(grant.userId, (scope) =>
+    const outcome = await this.store.withAccountLock(grant.userId, (scope) =>
       this.removeUnderLock(scope, grant.id, charge, now, timeLeft)
     );
+    if (outcome.status !== 'removed') {
+      return outcome;
+    }
+    this.eventsSink?.record({
+      name: 'credits_refunded',
+      user_id: outcome.userId,
+      props: {
+        reason: charge.reason,
+        full: charge.full,
+        credits_removed: outcome.creditsRemoved,
+      },
+      created_at: now,
+    });
+    return {
+      status: 'removed',
+      creditsRemoved: outcome.creditsRemoved,
+      full: outcome.full,
+    };
   }
 
   private async removeUnderLock(
@@ -159,7 +225,7 @@ export class RemoveRefundedPackCreditsUseCase {
     charge: ReversedCharge,
     now: Date,
     timeLeft: () => number
-  ): Promise<RemoveRefundedPackCreditsOutcome> {
+  ): Promise<LockedOutcome> {
     const grant = await scope.grants.findPackGrantById(grantId);
     if (grant == null) {
       return { status: 'not_a_pack' };
@@ -177,9 +243,10 @@ export class RemoveRefundedPackCreditsUseCase {
     ) {
       return { status: 'already_applied' };
     }
-    const share = charge.full
-      ? 1
-      : Math.min(1, (toRefundedCents - grant.refundedCents) / stillPaidCents);
+    const returnedCents = Math.min(
+      stillPaidCents,
+      toRefundedCents - grant.refundedCents
+    );
 
     const bought = purchasedCreditsOnly(scope.readers);
     const [grantsLeft, balance] = await Promise.all([
@@ -187,27 +254,18 @@ export class RemoveRefundedPackCreditsUseCase {
       computeAiCreditBalance(grant.userId, now, bought),
     ]);
     const self = grantsLeft.find((left) => left.id === grant.id);
-    const heldByLaterPacks =
-      self == null || balance == null || balance.allowance > 0
+    const unspent =
+      self == null
         ? 0
-        : grantsLeft
-            .filter(
-              (left) =>
-                left.id !== grant.id &&
-                (left.expiresAt.getTime() > self.expiresAt.getTime() ||
-                  (left.expiresAt.getTime() === self.expiresAt.getTime() &&
-                    left.id > grant.id))
-            )
-            .reduce((sum, left) => sum + Math.max(0, left.creditsLeft), 0);
-    const unspent = Math.max(
-      0,
-      Math.min(
-        self?.creditsLeft ?? 0,
-        (balance?.rawCredits ?? 0) - heldByLaterPacks,
-        grant.amountCredits
-      )
-    );
-    const creditsRemoved = Math.floor(unspent * share);
+        : unspentCreditsOf(
+            self,
+            grantsLeft,
+            balance?.rawCredits ?? 0,
+            grant.amountCredits
+          );
+    const creditsRemoved = charge.full
+      ? unspent
+      : refundedShareOf(unspent, returnedCents, stillPaidCents);
     const left = timeLeft();
     if (left <= 0) {
       throw new PackReversalDeadlineError();
@@ -223,17 +281,12 @@ export class RemoveRefundedPackCreditsUseCase {
     if (!applied) {
       return { status: 'already_applied' };
     }
-    this.eventsSink?.record({
-      name: 'credits_refunded',
-      user_id: grant.userId,
-      props: {
-        reason: charge.reason,
-        full: charge.full,
-        credits_removed: creditsRemoved,
-      },
-      created_at: now,
-    });
-    return { status: 'removed', creditsRemoved, full: charge.full };
+    return {
+      status: 'removed',
+      creditsRemoved,
+      full: charge.full,
+      userId: grant.userId,
+    };
   }
 
   private async findPack(

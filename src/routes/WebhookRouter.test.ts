@@ -3291,6 +3291,61 @@ describe('WebhookRouter — credit pack refunds and disputes', () => {
     });
   });
 
+  describe('a subscriber who still holds a pack bought before packs stored their payment', () => {
+    beforeEach(async () => {
+      await inMemoryGrants.insertPackGrant({
+        userId: 42,
+        amountCredits: 250,
+        expiresAt: new Date(Date.now() + 80 * DAY_MS),
+        stripeSessionId: 'cs_old',
+        paymentIntentId: null,
+      });
+      mockResolveAccountForStripePayer.mockResolvedValue({
+        id: 42,
+        email: null,
+      });
+      mockWebhookEvent = chargeRefunded({
+        payment_intent: 'pi_invoice',
+        customer: 'cus_abc',
+      });
+    });
+
+    it('answers a subscription refund 500 with nothing removed while Stripe is down', async () => {
+      vi.spyOn(console, 'error').mockImplementation(() => {});
+      mockSessionsList.mockRejectedValue(new Error('stripe down'));
+
+      const res = await postWebhook();
+
+      expect(res.status).toBe(500);
+      expect(inMemoryGrants.grants.map((g) => g.amountCredits)).toEqual([
+        250, 250,
+      ]);
+      expect(inMemoryGrants.grants[1].paymentIntentId).toBeNull();
+    });
+
+    it('answers a subscription refund as main does once Stripe says the payment was not a pack', async () => {
+      mockSessionsList.mockResolvedValue({
+        data: [
+          {
+            id: 'cs_sub',
+            payment_intent: 'pi_invoice',
+            metadata: {},
+          },
+        ],
+      });
+
+      const res = await postWebhook();
+
+      expect(res.status).toBe(200);
+      expect(inMemoryGrants.grants.map((g) => g.amountCredits)).toEqual([
+        250, 250,
+      ]);
+      expect(inMemoryGrants.grants[1].paymentIntentId).toBeNull();
+      expect(mockSinkRecord).not.toHaveBeenCalled();
+      expect(mockUpdateStoreSubscription).not.toHaveBeenCalled();
+    });
+  });
+
   it('returns 500 with nothing removed when Stripe is down for a pack bought before packs stored their payment', async () => {
     const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
     await inMemoryGrants.insertPackGrant({

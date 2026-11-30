@@ -15,6 +15,7 @@ import {
 import {
   RemoveRefundedPackCreditsUseCase,
   ReversedCharge,
+  refundedShareOf,
 } from './RemoveRefundedPackCreditsUseCase';
 
 const JUNE = Date.UTC(2026, 5, 1);
@@ -242,6 +243,51 @@ describe('RemoveRefundedPackCreditsUseCase', () => {
     expect(outcome).toMatchObject({ creditsRemoved: 220 });
     expect(t.ledger.grantCredits(2)).toBe(250);
     expect(await t.raw()).toBeCloseTo(250, 6);
+  });
+
+  it("takes from a subscriber's refunded pack only what spend before the ledger left it, not a later pack", async () => {
+    const t = setup(monthlyPlan(JUNE));
+    await t.ledger.buyPack(JUNE, 'pi_a');
+    t.ledger.events.push(usageRow(3.4, JUNE + DAY_MS));
+    await t.ledger.buyPack(JUNE + 2 * DAY_MS, 'pi_b');
+    expect(await t.raw()).toBeCloseTo(460, 6);
+
+    const outcome = await t.useCase.execute(fullRefund('pi_a'), NOW);
+
+    expect(outcome).toMatchObject({ creditsRemoved: 210 });
+    expect(t.ledger.grantCredits(2)).toBe(250);
+    expect(await t.raw()).toBeCloseTo(250, 6);
+  });
+
+  it('records the refund only after the removal is committed', async () => {
+    const steps: string[] = [];
+    const t = setup();
+    await t.ledger.buyPack(JUNE, 'pi_1');
+    const store = t.ledger.refundStore(serialisingLock());
+    const committing = {
+      ...store,
+      withAccountLock: async <T>(
+        userId: number,
+        run: Parameters<typeof store.withAccountLock<T>>[1]
+      ) => {
+        const result = await store.withAccountLock(userId, run);
+        steps.push('committed');
+        return result;
+      },
+    };
+    const useCase = new RemoveRefundedPackCreditsUseCase(
+      committing,
+      { checkout: { sessions: { list: vi.fn() } } } as unknown as Pick<
+        StripeTypes,
+        'checkout'
+      >,
+      async () => LEDGER_USER_ID,
+      { record: () => steps.push('recorded') }
+    );
+
+    await useCase.execute(fullRefund('pi_1'), NOW);
+
+    expect(steps).toEqual(['committed', 'recorded']);
   });
 
   describe('a refund that is not for a pack', () => {
@@ -532,4 +578,34 @@ describe('the time a refund may take', () => {
     expect(t.ledger.statementLimits[0]).toBeGreaterThan(0);
     expect(t.ledger.statementLimits[0]).toBeLessThanOrEqual(8000);
   });
+});
+
+describe('refundedShareOf', () => {
+  it('never rounds a share up, over 10 000 random amounts', () => {
+    let seed = 7;
+    const random = () => {
+      seed = (seed * 1103515245 + 12345) % 2147483648;
+      return seed / 2147483648;
+    };
+    for (let i = 0; i < 10_000; i += 1) {
+      const unspent = Math.floor(random() * 2001);
+      const stillPaid = 1 + Math.floor(random() * 100_000);
+      const returned = 1 + Math.floor(random() * stillPaid);
+      const removed = refundedShareOf(unspent, returned, stillPaid);
+      const exact = BigInt(unspent) * BigInt(returned);
+      expect(BigInt(removed) * BigInt(stillPaid) <= exact).toBe(true);
+      expect(BigInt(removed + 1) * BigInt(stillPaid) > exact).toBe(true);
+    }
+  });
+
+  it.each([
+    [90, 7, 10, 63],
+    [55, 3, 11, 15],
+    [55, 6, 11, 30],
+  ])(
+    'gives %i × %i ÷ %i exactly as %i, where a floating-point share drifts',
+    (unspent, returned, stillPaid, expected) => {
+      expect(refundedShareOf(unspent, returned, stillPaid)).toBe(expected);
+    }
+  );
 });
