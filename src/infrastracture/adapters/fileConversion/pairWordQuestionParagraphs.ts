@@ -672,6 +672,119 @@ function lineBreakSegments(dom: CheerioAPI, units: Unit[]): Segment[] {
     .map((unit) => lineBreakSegment(dom, unit));
 }
 
+const TERM_SEPARATORS: readonly RegExp[] = [/\t/g, / [-–—] /g, /: |： ?/g];
+
+const MEDIA_TAGS = new Set(MEDIA.split(','));
+
+interface TermSplit {
+  start: number;
+  end: number;
+  backText: string;
+}
+
+function mediaOffsets(dom: CheerioAPI, element: Element): Map<Element, number> {
+  const offsets = new Map<Element, number>();
+  let offset = 0;
+  const walk = (node: AnyNode) => {
+    if (node.type === 'text') {
+      offset += plainText(dom, node).length;
+      return;
+    }
+    if (node.type !== 'tag') return;
+    const child = node as Element;
+    if (MEDIA_TAGS.has(tagOf(child))) offsets.set(child, offset);
+    for (const grandchild of child.children) walk(grandchild);
+  };
+  for (const child of element.children) walk(child);
+  return offsets;
+}
+
+function sliceSide(
+  dom: CheerioAPI,
+  element: Element,
+  span: { from: number; to: number },
+  keepMedia: (offset: number) => boolean
+): string {
+  const copy = dom(element).clone().get(0) as Element;
+  for (const [media, offset] of mediaOffsets(dom, copy)) {
+    if (!keepMedia(offset)) dom(media).remove();
+  }
+  return trimBreaks(sliceElementHtml(dom, copy, span.from, span.to));
+}
+
+function splitTerm(
+  dom: CheerioAPI,
+  unit: Unit,
+  separator: RegExp
+): TermSplit | null {
+  const media = [...mediaOffsets(dom, unit.element).values()];
+  const firstMedia = media.reduce((least, at) => Math.min(least, at), Infinity);
+  const lastMedia = media.reduce((most, at) => Math.max(most, at), -1);
+  const firstText = unit.text.search(/\S/);
+  const lastText = unit.text.trimEnd().length - 1;
+  for (const match of unit.text.matchAll(separator)) {
+    const start = match.index;
+    const end = start + match[0].length;
+    const frontHasContent =
+      (firstText !== -1 && firstText < start) || firstMedia <= start;
+    if (!frontHasContent) continue;
+    if (lastText < end && lastMedia < end) return null;
+    return { start, end, backText: unit.text.slice(end).trim() };
+  }
+  return null;
+}
+
+function termSegment(dom: CheerioAPI, unit: Unit, split: TermSplit): Segment {
+  const front = sliceSide(
+    dom,
+    unit.element,
+    { from: 0, to: split.start },
+    (offset) => offset <= split.start
+  );
+  const back = sliceSide(
+    dom,
+    unit.element,
+    { from: split.end, to: unit.text.length },
+    (offset) => offset >= split.end
+  );
+  return pairSegment(front, [{ html: `<p>${back}</p>`, list: null }]);
+}
+
+function documentSeparator(dom: CheerioAPI, cardUnits: Unit[]): RegExp | null {
+  let chosen: RegExp | null = null;
+  let most = 0;
+  for (const separator of TERM_SEPARATORS) {
+    const split = cardUnits.filter(
+      (unit) => splitTerm(dom, unit, separator) != null
+    ).length;
+    if (split > most) {
+      chosen = separator;
+      most = split;
+    }
+  }
+  return chosen;
+}
+
+function termDefinitionSegments(dom: CheerioAPI, units: Unit[]): Segment[] {
+  const cardUnits = units.filter((unit) => unit.hasContent);
+  const separator = documentSeparator(
+    dom,
+    cardUnits.filter((unit) => !unit.isNote)
+  );
+  if (separator == null) return [];
+  const segments: Segment[] = [];
+  for (const unit of cardUnits) {
+    const split = unit.isNote ? null : splitTerm(dom, unit, separator);
+    if (split == null) {
+      segments.push({ kind: 'leftover', unit });
+      continue;
+    }
+    if (BLANK_ANSWER_LINE.test(split.backText)) return [];
+    segments.push(termSegment(dom, unit, split));
+  }
+  return segments;
+}
+
 const LAYOUT_SEGMENTS = new Map<
   WordLayoutRule,
   (dom: CheerioAPI, units: Unit[]) => Segment[]
@@ -679,6 +792,7 @@ const LAYOUT_SEGMENTS = new Map<
   ['next-line', nextLineSegments],
   ['labels', labelSegments],
   ['line-break', lineBreakSegments],
+  ['term-definition', termDefinitionSegments],
 ]);
 
 export function forceWordLayout(html: string, layout: WordLayoutRule): string {

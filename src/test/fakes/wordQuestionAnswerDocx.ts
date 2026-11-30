@@ -4,6 +4,7 @@ import {
   docxLineBreak,
   docxParagraph,
   docxRun,
+  docxTab,
   docxTable,
 } from './buildDocx';
 
@@ -102,6 +103,39 @@ export function lineBreakTermsDocx(pairCount: number): Buffer {
   return buildDocx({ body });
 }
 
+export function dashTermsDocx(pairCount: number): Buffer {
+  const body = Array.from({ length: pairCount }, (_unused, index) =>
+    plain(`Term ${index + 1} - Definition ${index + 1}`)
+  ).join('');
+  return buildDocx({ body });
+}
+
+export const TERM_DEFINITION_SEPARATORS = {
+  hyphen: ' - ',
+  enDash: ' – ',
+  emDash: ' — ',
+  colon: ': ',
+  fullWidthColon: '： ',
+  fullWidthColonNoSpace: '：',
+} as const;
+
+export type TermDefinitionSeparator = keyof typeof TERM_DEFINITION_SEPARATORS;
+
+export function termDefinitionLinesDocx(
+  separator: TermDefinitionSeparator | 'tab'
+): Buffer {
+  return buildDocx({
+    body: terms((term, def) =>
+      separator === 'tab'
+        ? docxParagraph(docxRun(term) + docxTab() + docxRun(def))
+        : plain(`${term}${TERM_DEFINITION_SEPARATORS[separator]}${def}`)
+    ),
+  });
+}
+
+export const GLOSSARY_NOTE = 'Reading: chapter 4';
+export const LINK_AND_TIME = 'https://example.org/notes at 10:30';
+
 export const INTRO_PARAGRAPH = 'These are my anatomy notes for the first term.';
 export const TRAILING_QUESTION = 'Which bone is the kneecap?';
 export const STRAY_PARAGRAPH = 'See the atlas for a drawing.';
@@ -142,6 +176,37 @@ export const wordLayouts = {
         docxParagraph(docxRun(term) + docxLineBreak() + docxRun(def))
       ),
     }),
+  termDashDefinition: () => termDefinitionLinesDocx('hyphen'),
+  termDashesWithOneColonLine: () =>
+    buildDocx({
+      body:
+        terms((term, def) => plain(`${term} - ${def}`)) +
+        plain(GLOSSARY_NOTE) +
+        plain('Femur - The thigh bone: the longest'),
+    }),
+  termColonWithLinkAndTime: () =>
+    buildDocx({
+      body: [
+        'Lab opens: 10:30 on Mondays',
+        'Atlas: https://example.org/atlas',
+        'Frontal bone: Forms the forehead',
+      ]
+        .map(plain)
+        .concat(plain(LINK_AND_TIME))
+        .join(''),
+    }),
+  termDashWithFormattingAndImages: () =>
+    withImages(
+      docxParagraph(
+        docxRun('Frontal bone', { bold: true }) +
+          docxRun(' - Forms the ') +
+          docxRun('forehead', { bold: true })
+      ) +
+        docxParagraph(
+          docxRun('Biceps brachii - Flexes the elbow ') + docxImageRun('img1')
+        ) +
+        docxParagraph(docxImageRun('img2') + docxRun(' - Phrenic nerve'))
+    ),
   questionThenAnswerParagraphs: () =>
     buildDocx({ body: pairs((q, a) => plain(q) + plain(a)) }),
   introAndTrailingUnpairedQuestion: () =>

@@ -86,6 +86,7 @@ import { InMemoryHeldDeckRepository } from '../data_layer/HeldDeckRepository';
 import type { UploadedFile } from '../lib/storage/types';
 import { MONTHLY_CARD_LIMIT } from '../usecases/users/CheckMonthlyCardLimitUseCase';
 import {
+  dashTermsDocx,
   lineBreakTermsDocx,
   wordLayouts,
 } from '../test/fakes/wordQuestionAnswerDocx';
@@ -440,6 +441,22 @@ describe('a single Word upload that is mostly blank', () => {
     });
   }, 20_000);
 
+  it('ships a glossary with a saved term and definition layout, with no question', async () => {
+    const { status, header } = await upload({
+      files: [docx('glossary.docx', wordLayouts.termDashDefinition())],
+      body: ASK,
+      cardOptions: { 'word-layout': 'term-definition' },
+    });
+    expect(status()).toBe(200);
+    expect(header('X-Card-Count')).toBe('3');
+    expect(header('X-Blank-Back-Count')).toBeUndefined();
+    expect(eventsNamed('conversion_succeeded')[0]?.props).toMatchObject({
+      word_layout: 'term-definition',
+      word_layout_source: 'saved',
+      blank_backs_after: false,
+    });
+  }, 20_000);
+
   it('still asks when the account holds as-is, which only a request may send', async () => {
     const { status, body } = await upload({
       files: [lineBreakDoc()],
@@ -465,6 +482,23 @@ describe('a single Word upload that is mostly blank', () => {
     expect(eventsNamed('word_layout_asked')[0]?.props).toMatchObject({
       saved_missed: true,
     });
+  }, 20_000);
+
+  it('asks about a labels document although a term and definition layout is saved', async () => {
+    const { status, body, users, uploads } = await upload({
+      files: [docx('notes.docx', wordLayouts.customLabelLines())],
+      body: ASK,
+      cardOptions: { 'word-layout': 'term-definition' },
+    });
+    expect(status()).toBe(409);
+    expect(body()).toMatchObject({
+      saved_layout: 'term-definition',
+      saved_missed: true,
+      best: 'labels',
+    });
+    expect(storedKeys).toEqual([]);
+    expect(uploads.update).not.toHaveBeenCalled();
+    expect(users.incrementCardUsage).not.toHaveBeenCalled();
   }, 20_000);
 });
 
@@ -614,6 +648,54 @@ describe('a signed-out visitor over the 21-card cap', () => {
     const claimed = await claim.service.convertHeldFileForOwner(
       String(OWNER),
       { ...file, key: 'held/word' } as unknown as UploadedFile,
+      false,
+      null,
+      'claim',
+      heldDeck.rows[0].card_options
+    );
+    expect(claimed.cardCount).toBe(30);
+    expect(builtDecks).toEqual([{ cards: 30, blankBacks: 0 }]);
+  }, 30_000);
+
+  it('holds a picked term and definition layout, and the claim replays it for the rest', async () => {
+    const heldDeck = new InMemoryHeldDeckRepository();
+    const file = docx('glossary.docx', dashTermsDocx(30));
+    const visitor = {
+      locals: {},
+      cookies: { anon_id: 'visitor-glossary', cookie_consent: 'granted' },
+      heldDeck,
+    };
+
+    const asked = await upload({ ...visitor, files: [file], body: ASK });
+    expect(asked.body()).toMatchObject({
+      best: 'term-definition',
+      layouts: [
+        expect.objectContaining({ layout: 'next-line' }),
+        {
+          layout: 'term-definition',
+          cards: 21,
+          filled: 21,
+          sample: { front: 'Term 1', back: 'Definition 1' },
+        },
+      ],
+    });
+
+    await upload({
+      ...visitor,
+      files: [file],
+      body: { 'rescue-rule': 'term-definition' },
+    });
+    expect(heldDeck.rows[0]).toMatchObject({
+      card_count: 21,
+      cards_held_back: 9,
+      card_options: { 'rescue-rule': 'term-definition' },
+    });
+
+    builtDecks.length = 0;
+    const claim = await upload({ files: [], locals: FREE });
+    const claimed = await claim.service.convertHeldFileForOwner(
+      String(OWNER),
+      { ...file, key: 'held/glossary' } as unknown as UploadedFile,
       false,
       null,
       'claim',

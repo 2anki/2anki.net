@@ -97,4 +97,13 @@ describe('mergeStoredCardOptions', () => {
       )
     ).toEqual({ 'word-layout': 'as-is' });
   });
+
+  it.each(['term-definition', 'line-break'])(
+    'reads the saved Word layout %s from the account',
+    (layout) => {
+      expect(mergeStoredCardOptions({ 'word-layout': layout }, {})).toEqual({
+        'word-layout': layout,
+      });
+    }
+  );
 });

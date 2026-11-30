@@ -24,6 +24,7 @@
     "next-line": "各質問の下に解答がある",
     "labels": "「問題：」と「解答：」のようなラベル",
     "line-break": "1つの段落に質問と解答が別々の行で書かれている",
+    "term-definition": "用語と定義が1行に書かれている",
     "claude": "Claude にカードを書いてもらう"
   },
   "cardOptions": {

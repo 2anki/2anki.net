@@ -91,7 +91,7 @@ describe('sanitizeCardOptions card-option allowlist', () => {
     expect(result).toEqual({ cherry: 'true' });
   });
 
-  it.each(['auto', 'next-line', 'labels', 'line-break'])(
+  it.each(['auto', 'next-line', 'labels', 'line-break', 'term-definition'])(
     'keeps the saved Word layout %s',
     (value) => {
       expect(sanitizeCardOptions({ 'word-layout': value })).toEqual({
@@ -100,7 +100,7 @@ describe('sanitizeCardOptions card-option allowlist', () => {
     }
   );
 
-  it.each(['as-is', 'heading', 'toString', ''])(
+  it.each(['as-is', 'heading', 'toString', '', 'term-definitions'])(
     'refuses %s as a saved Word layout',
     (value) => {
       expect(sanitizeCardOptions({ 'word-layout': value })).toEqual({});

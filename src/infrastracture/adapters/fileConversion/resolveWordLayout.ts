@@ -14,6 +14,7 @@ import { forceWordLayout } from './pairWordQuestionParagraphs';
 const BEST_LAYOUT_TIE_ORDER: readonly WordLayoutRule[] = [
   'labels',
   'line-break',
+  'term-definition',
   'next-line',
 ];
 
@@ -58,6 +59,25 @@ function bestOffer(offers: WordLayoutOffer[]): WordLayoutRule | null {
   );
 }
 
+export async function yieldsToLabels(
+  wordHtml: string,
+  layout: WordLayoutRule,
+  measure: (html: string) => Promise<DeckParser | null>
+): Promise<boolean> {
+  if (layout !== 'term-definition') return false;
+  return (await offerFor(wordHtml, 'labels', measure)) != null;
+}
+
+function hiddenBy(
+  layout: WordLayoutRule,
+  offers: readonly WordLayoutOffer[]
+): boolean {
+  return (
+    layout === 'term-definition' &&
+    offers.some((offer) => offer.layout === 'labels')
+  );
+}
+
 export async function wordLayoutDryRun(input: {
   wordHtml: string;
   delivered: DeckParser;
@@ -66,6 +86,7 @@ export async function wordLayoutDryRun(input: {
 }): Promise<WordLayoutChoice> {
   const offers: WordLayoutOffer[] = [];
   for (const layout of WORD_LAYOUT_RULES) {
+    if (hiddenBy(layout, offers)) continue;
     const offer = await offerFor(input.wordHtml, layout, input.measure);
     if (offer != null) offers.push(offer);
   }

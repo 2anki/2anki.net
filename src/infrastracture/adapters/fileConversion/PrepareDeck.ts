@@ -67,6 +67,7 @@ import {
   fillsTheBacks,
   forcedWordHtml,
   wordLayoutDryRun,
+  yieldsToLabels,
 } from './resolveWordLayout';
 import {
   WordLayoutChoiceError,
@@ -1253,7 +1254,10 @@ async function answerWordLayout(
   applied: AppliedWordLayout;
 }> {
   const saved = word.savedLayout;
-  const savedHtml = saved == null ? null : forcedWordHtml(word.wordHtml, saved);
+  const measure = (html: string) => measureWordLayout(word, html, workspace);
+  const savedFits =
+    saved != null && !(await yieldsToLabels(word.wordHtml, saved, measure));
+  const savedHtml = savedFits ? forcedWordHtml(word.wordHtml, saved) : null;
   if (saved != null && savedHtml != null) {
     const builtPath = delivered.customExporter.savedApkgPath;
     if (builtPath != null) await fs.promises.rm(builtPath, { force: true });
@@ -1268,7 +1272,7 @@ async function answerWordLayout(
       wordHtml: word.wordHtml,
       delivered,
       savedLayout: saved,
-      measure: (html) => measureWordLayout(word, html, workspace),
+      measure,
     })
   );
 }

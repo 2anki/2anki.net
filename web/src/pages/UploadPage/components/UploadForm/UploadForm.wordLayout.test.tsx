@@ -322,6 +322,51 @@ describe('UploadForm: how a Word file is written', () => {
     document.cookie = 'token=; expires=Thu, 01 Jan 1970 00:00:00 GMT';
   });
 
+  it('makes a glossary with term and definition on one line and says so', async () => {
+    const glossaryQuestion = jsonAnswer(409, {
+      code: 'choose_word_layout',
+      card_count: 4,
+      blank_count: 4,
+      layouts: [
+        {
+          layout: 'next-line',
+          cards: 2,
+          filled: 2,
+          sample: {
+            front: 'Frontal bone - Forms the forehead',
+            back: 'Biceps brachii - Flexes the elbow',
+          },
+        },
+        {
+          layout: 'term-definition',
+          cards: 4,
+          filled: 4,
+          sample: { front: 'Frontal bone', back: 'Forms the forehead' },
+        },
+      ],
+      best: 'term-definition',
+      saved_layout: null,
+      saved_missed: false,
+    });
+    const fetchMock = stubServer([glossaryQuestion, deckResponse(4)]);
+    const { container } = renderForm();
+    await submitFiles(container, ['notes.docx']);
+    const option = await screen.findByRole('radio', {
+      name: 'Term and definition on one line',
+    });
+    expect(option).toBeChecked();
+    expect(
+      option.closest('label')?.querySelector('[id$="-hint"]')?.textContent
+    ).toBe('Frontal bone → Forms the forehead');
+    fireEvent.click(screen.getByRole('button', { name: 'Make my deck' }));
+
+    const resend = await nthUpload(fetchMock, 2);
+    expect(resend.get('rescue-rule')).toBe('term-definition');
+    expect(
+      await screen.findByText('Made using: Term and definition on one line.')
+    ).toBeInTheDocument();
+  });
+
   it('downloads the deck as it is with today’s notice', async () => {
     const fetchMock = stubServer([
       wordQuestion,

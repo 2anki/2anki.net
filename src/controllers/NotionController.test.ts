@@ -621,6 +621,7 @@ describe('NotionController', () => {
       ['next-line'],
       ['labels'],
       ['line-break'],
+      ['term-definition'],
     ])(
       'drops a rescue rule outside the vocabulary (%s)',
       async (rescueRule) => {

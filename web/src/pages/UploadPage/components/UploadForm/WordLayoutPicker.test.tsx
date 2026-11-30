@@ -60,6 +60,7 @@ function renderPicker(
 
 const OPTION_1 = 'Each question, then its answer below it';
 const OPTION_2 = 'Labels such as Question: and Answer:';
+const TERM_DEFINITION = 'Term and definition on one line';
 const CLAUDE = 'Let Claude write the cards';
 const REMEMBER = 'Remember this for my Word files';
 
@@ -131,6 +132,66 @@ describe('WordLayoutPicker', () => {
         (radio) => radio.closest('label')?.querySelector('span')?.textContent
       );
     expect(names.at(-1)).toContain(CLAUDE);
+  });
+
+  it('offers term and definition after line breaks and before Claude, with a sample from the file', () => {
+    const onMake = vi.fn();
+    renderPicker({
+      claudeOffered: true,
+      onMake,
+      prompt: {
+        ...twoLayouts,
+        layouts: [
+          twoLayouts.layouts[0],
+          {
+            layout: 'line-break',
+            cards: 6,
+            filled: 4,
+            sample: { front: 'Mitosis - cell division', back: 'Meiosis' },
+          },
+          {
+            layout: 'term-definition',
+            cards: 12,
+            filled: 12,
+            sample: { front: 'Mitosis', back: 'cell division' },
+          },
+        ],
+        best: 'term-definition',
+      },
+    });
+    expect(
+      screen
+        .getAllByRole('radio')
+        .map((radio) => radio.closest('label')?.textContent)
+    ).toEqual([
+      `${OPTION_1}Term: Mitosis → Meaning: cell division`,
+      'Question and answer in one paragraph, on separate linesMitosis - cell division → Meiosis',
+      `${TERM_DEFINITION}Mitosis → cell division`,
+      `${CLAUDE}Uses AI credits. Claude reads the text of your document.`,
+    ]);
+    const option = screen.getByRole('radio', { name: TERM_DEFINITION });
+    expect(option).toBeChecked();
+    expect(option).toHaveAccessibleDescription(/^Mitosis.*cell division$/);
+    fireEvent.click(screen.getByRole('button', { name: 'Make my deck' }));
+    expect(onMake).toHaveBeenCalledWith('term-definition', false);
+    expect(trackMock).toHaveBeenCalledWith(
+      'word_layout_chosen',
+      expect.objectContaining({ layout: 'term-definition', preselected: true })
+    );
+  });
+
+  it('names a saved term and definition layout that did not fit', () => {
+    renderPicker({
+      prompt: { ...twoLayouts, savedLayout: 'term-definition' },
+    });
+    expect(
+      screen.getByText(
+        "Your saved choice, Term and definition on one line, didn't fit this document."
+      )
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('checkbox', { name: 'Remember this instead' })
+    ).toBeInTheDocument();
   });
 
   it('hides Claude for an account that cannot use it', () => {
