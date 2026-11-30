@@ -1,15 +1,12 @@
 import * as cheerio from 'cheerio';
-import type { Cheerio, CheerioAPI } from 'cheerio';
-import type { AnyNode, Element } from 'domhandler';
+import type { CheerioAPI } from 'cheerio';
+import type { AnyNode, Element, Text } from 'domhandler';
 
 import { DeckParser } from '../DeckParser';
 import CardOption from '../Settings';
 import Workspace from '../WorkSpace';
 import { setupTests } from '../../../test/configure-jest';
-import {
-  removeEmptyInlineWrappers,
-  sliceElementHtml,
-} from './induceCardsFromDom';
+import { sliceElementHtml } from './induceCardsFromDom';
 
 beforeEach(() => setupTests());
 
@@ -17,41 +14,56 @@ const EMPTY_STRIPPABLE_INLINE =
   'strong,em,b,i,span,mark,code,u,del,ins,small,sub,sup,a';
 const VOID_CONTENT = 'img,br,hr,embed,audio,video,iframe,svg,picture';
 
-function removeOneAtATime(dom: CheerioAPI, clone: Cheerio<Element>): void {
-  clone.find(EMPTY_STRIPPABLE_INLINE).each((_index, element) => {
-    const node = dom(element);
+function sliceAsMainDid(
+  dom: CheerioAPI,
+  element: Element,
+  from: number,
+  to: number
+): string {
+  const clone = dom(element).clone();
+  let offset = 0;
+  const walk = (node: AnyNode) => {
+    if (node.type === 'text') {
+      const textNode = node as Text;
+      const data = textNode.data ?? '';
+      const start = offset;
+      offset += data.length;
+      const overlapFrom = Math.max(from, start);
+      const overlapTo = Math.min(to, offset);
+      textNode.data =
+        overlapFrom < overlapTo
+          ? data.slice(overlapFrom - start, overlapTo - start)
+          : '';
+      return;
+    }
+    for (const child of (node as Element).children ?? []) walk(child);
+  };
+  for (const child of clone.get(0)?.children ?? []) walk(child);
+  clone.find(EMPTY_STRIPPABLE_INLINE).each((_index, wrapper) => {
+    const node = dom(wrapper);
     if (node.text().trim() === '' && node.find(VOID_CONTENT).length === 0) {
       node.remove();
     }
   });
+  return (clone.html() ?? '').trim();
 }
 
-function linkedShape(node: AnyNode): string {
-  if (node.type === 'text') return node.data;
-  if (!('children' in node)) return `#${node.type}`;
-  let inner = '';
-  let child = node.firstChild;
-  while (child != null) {
-    expect(child.parent).toBe(node);
-    inner += linkedShape(child);
-    child = child.next;
+function spans(dom: CheerioAPI, element: Element): [number, number][] {
+  const length = dom(element).text().length;
+  return [
+    [0, length],
+    [0, Math.floor(length / 2)],
+    [Math.min(1, length), length],
+  ];
+}
+
+function expectSlicesAsMain(dom: CheerioAPI, element: Element): void {
+  for (const [from, to] of spans(dom, element)) {
+    expect(sliceElementHtml(dom, element, from, to)).toBe(
+      sliceAsMainDid(dom, element, from, to)
+    );
   }
-  const name = 'name' in node ? node.name : node.type;
-  return `<${name}>${inner}</${name}>`;
 }
-
-function cleaned(
-  fragment: string,
-  clean: (dom: CheerioAPI, clone: Cheerio<Element>) => void
-): { html: string; links: string } {
-  const dom = cheerio.load(`<div id="root">${fragment}</div>`);
-  const clone = dom('#root').clone() as Cheerio<Element>;
-  clean(dom, clone);
-  return { html: clone.html() ?? '', links: linkedShape(clone.get(0)!) };
-}
-
-const removeAllAtOnce = (_dom: CheerioAPI, clone: Cheerio<Element>) =>
-  removeEmptyInlineWrappers(clone);
 
 const FRAGMENTS = [
   '<strong></strong>',
@@ -119,32 +131,34 @@ const FRAGMENTS = [
 const PAGE =
   '<html><head><template><b></b></template><style></style></head><body><p>a<b></b><template><i></i></template><em> </em></p></body></html>';
 
-describe('removeEmptyInlineWrappers', () => {
+describe('sliceElementHtml cleaning emptied wrappers', () => {
   it('covers at least 30 fragments', () => {
     expect(FRAGMENTS.length).toBeGreaterThanOrEqual(30);
   });
 
   it.each(FRAGMENTS)(
-    'cleans %j exactly as one removal at a time did',
+    'slices %j exactly as main did, one removal at a time',
     (fragment) => {
-      expect(cleaned(fragment, removeAllAtOnce)).toEqual(
-        cleaned(fragment, removeOneAtATime)
-      );
+      const dom = cheerio.load(`<div id="root">${fragment}</div>`);
+      expectSlicesAsMain(dom, dom('#root').get(0) as Element);
     }
   );
 
-  it.each(['html', 'body', 'p'])(
-    'cleans a whole page from its %s element as one removal at a time did',
+  it.each(FRAGMENTS)(
+    'slices a template holding %j exactly as main did',
+    (fragment) => {
+      const dom = cheerio.load(
+        `<div><template id="root">${fragment}<sup></sup></template></div>`
+      );
+      expectSlicesAsMain(dom, dom('#root').get(0) as Element);
+    }
+  );
+
+  it.each(['html', 'body', 'p', 'template'])(
+    'slices a whole page from its %s element exactly as main did',
     (context) => {
-      const clean = (
-        apply: (dom: CheerioAPI, clone: Cheerio<Element>) => void
-      ) => {
-        const dom = cheerio.load(PAGE);
-        const clone = dom(context).clone() as Cheerio<Element>;
-        apply(dom, clone);
-        return { html: clone.html() ?? '', links: linkedShape(clone.get(0)!) };
-      };
-      expect(clean(removeAllAtOnce)).toEqual(clean(removeOneAtATime));
+      const dom = cheerio.load(PAGE);
+      expectSlicesAsMain(dom, dom(context).get(0) as Element);
     }
   );
 

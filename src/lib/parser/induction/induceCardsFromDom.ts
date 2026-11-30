@@ -288,9 +288,9 @@ function scanForEmptyWrappers(
 // content (an image, a line break) inside the wrapper keeps it. Template
 // content counts as text but not as void content, and its own wrappers are
 // cleaned too, as cheerio's find did on the detached slice.
-export function removeEmptyInlineWrappers(clone: Cheerio<Element>): void {
+function removeEmptyInlineWrappers(clone: Cheerio<Element>): void {
   const root = clone.get(0);
-  if (root == null) {
+  if (root == null || root.name === 'template') {
     return;
   }
   const emptied: Element[] = [];

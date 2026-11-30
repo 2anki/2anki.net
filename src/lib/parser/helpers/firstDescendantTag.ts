@@ -13,7 +13,7 @@ export function firstDescendantTag(
   names: ReadonlySet<string>
 ): Element | null {
   const intoTemplateContent = !hasElementParent(root);
-  const lists: ChildNode[][] = [root.children];
+  const lists: ChildNode[][] = [root.children.filter(isElementNode)];
   const positions: number[] = [0];
   while (lists.length > 0) {
     const depth = lists.length - 1;

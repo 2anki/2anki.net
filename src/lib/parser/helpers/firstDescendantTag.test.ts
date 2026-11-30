@@ -131,6 +131,24 @@ describe('firstDescendantTag', () => {
     }
   );
 
+  it.each(FRAGMENTS)(
+    'finds from a template root holding %j what find found there',
+    (fragment) => {
+      const dom = cheerio.load(
+        `<div><template id="root">${fragment}</template></div>`
+      );
+      const attached = dom('#root');
+      const detached = attached.clone();
+      for (const root of [attached, detached]) {
+        for (const { selector, names } of SELECTORS) {
+          expect(firstDescendantTag(root.get(0) as Element, names)).toBe(
+            root.find(selector).first().get(0) ?? null
+          );
+        }
+      }
+    }
+  );
+
   it('sees template content only from a root without an element parent, as find does', () => {
     const dom = cheerio.load(
       '<div id="root"><template><b>x</b></template></div>'
