@@ -10,7 +10,12 @@ import {
   AiCreditBalanceReaders,
   GrantCreditsLeft,
   computeAiCreditBalance,
+  purchasedCreditsOnly,
 } from './balance';
+import {
+  computeAiCreditBalance as mainComputeAiCreditBalance,
+  purchasedCreditsOnly as mainPurchasedCreditsOnly,
+} from '../../../test/fixtures/mainAiCreditBalance';
 import {
   UsageSettlementStore,
   writeAiUsageRow,
@@ -56,7 +61,7 @@ function grantsLeft(ledger: Ledger, now: number): GrantCreditsLeft[] {
       return {
         id: grant.id,
         expiresAt: new Date(grant.expiresAt),
-        creditsLeft: Math.max(0, grant.amount - spent),
+        creditsLeft: grant.amount - spent,
       };
     });
 }
@@ -656,6 +661,57 @@ describe('bought credits as a ledger, against a reference', () => {
   });
 });
 
+describe('rows recorded before splits existed', () => {
+  it(`read exactly as main's balance.ts over ${HISTORIES} seeded histories`, async () => {
+    const differences: string[] = [];
+    const covered = new Set<string>();
+    for (let seed = 1; seed <= HISTORIES; seed += 1) {
+      const history = generate(seed);
+      covered.add(history.scenario);
+      const ledger: Ledger = {
+        grants: history.grants,
+        events: [],
+        planAt: (t) => planInputsAt(history.segments, t),
+      };
+      const readers = ledgerReaders(ledger);
+      for (const event of history.events) {
+        const row = usageRow(event.costUsd, event.at, event.billable);
+        const paidWithPack =
+          referencePlanAt(history.segments, event.at) == null &&
+          history.grants.some(
+            (g) => g.createdAt <= event.at && event.at < g.expiresAt
+          );
+        ledger.events.push(
+          paidWithPack
+            ? { ...row, props: { ...row.props, paid_with: 'bought_credits' } }
+            : row
+        );
+        const when = new Date(event.at);
+        const [head, main, headBought, mainBought] = await Promise.all([
+          computeAiCreditBalance(USER_ID, when, readers),
+          mainComputeAiCreditBalance(USER_ID, when, readers),
+          computeAiCreditBalance(USER_ID, when, purchasedCreditsOnly(readers)),
+          mainComputeAiCreditBalance(
+            USER_ID,
+            when,
+            mainPurchasedCreditsOnly(readers)
+          ),
+        ]);
+        if (
+          JSON.stringify(head) !== JSON.stringify(main) ||
+          JSON.stringify(headBought) !== JSON.stringify(mainBought)
+        ) {
+          differences.push(
+            `seed ${seed} ${history.scenario} day ${(event.at - T0) / DAY}: head ${head?.rawCredits}, main ${main?.rawCredits}`
+          );
+        }
+      }
+    }
+    expect(differences.slice(0, 5)).toEqual([]);
+    expect([...covered].sort()).toEqual([...SCENARIOS].sort());
+  });
+});
+
 describe('settling charges at the same time', () => {
   const planStart = Date.UTC(2026, 5, 1);
   const now = Date.UTC(2026, 5, 10);
@@ -724,6 +780,91 @@ describe('settling charges at the same time', () => {
     );
     expect(afterReset?.rawCredits).toBeCloseTo(300 + 250 - fromPacks, 3);
   });
+});
+
+describe('settling a burst with injected failures', () => {
+  const planStart = Date.UTC(2026, 5, 1);
+  const now = Date.UTC(2026, 5, 10);
+  const segments: Segment[] = [
+    {
+      kind: 'subscription',
+      start: planStart,
+      end: Date.UTC(2026, 7, 1),
+      anchor: planStart,
+      periodMonths: 1,
+      legacy: false,
+    },
+  ];
+
+  it.each([1, 2, 3, 4, 5])(
+    'never leaves more credits than the reference (seed %i)',
+    async (seed) => {
+      const random = mulberry32(seed);
+      const consoleError = vi
+        .spyOn(console, 'error')
+        .mockImplementation(() => undefined);
+      const ledger: Ledger = {
+        grants: [
+          {
+            id: 1,
+            amount: 250,
+            createdAt: planStart,
+            expiresAt: now + 30 * DAY,
+          },
+          {
+            id: 2,
+            amount: 250,
+            createdAt: planStart,
+            expiresAt: now + 80 * DAY,
+          },
+        ],
+        events: [usageRow(1, planStart + DAY)],
+        planAt: (t) => planInputsAt(segments, t),
+      };
+      const readers = ledgerReaders(ledger);
+      const lock = serialisingLock();
+      const store = ledgerStore(ledger, readers, async (userId, run) => {
+        if (random() < 0.4) throw new Error('lock timeout');
+        await lock(userId, async () => {
+          await new Promise((resolve) => setTimeout(resolve, random() * 2));
+          await run();
+        });
+      });
+      const costs = Array.from(
+        { length: 40 },
+        () => Math.round((random() * 0.3 + 0.05) * 10000) / 10000
+      );
+
+      await Promise.all(
+        costs.map((cost) =>
+          writeAiUsageRow(usageRow(cost, now), store, () => new Date(now))
+        )
+      );
+
+      const reference = new Reference(segments, ledger.grants);
+      reference.chargeUnsplit(planStart + DAY, 100);
+      for (const cost of costs) reference.chargeSplit(now, cost * 100);
+      for (const when of [
+        now,
+        Date.UTC(2026, 6, 2),
+        now + 31 * DAY,
+        now + 81 * DAY,
+      ]) {
+        const actual = await computeAiCreditBalance(
+          USER_ID,
+          new Date(when),
+          readers
+        );
+        expect(actual?.rawCredits ?? 0).toBeLessThanOrEqual(
+          (reference.balanceAt(when) ?? 0) + 1e-6
+        );
+      }
+      expect(
+        ledger.events.some((row) => row.props.bought_credits_split_failed)
+      ).toBe(true);
+      consoleError.mockRestore();
+    }
+  );
 });
 
 describe('the spend guard on the ledger', () => {

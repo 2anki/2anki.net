@@ -46,7 +46,7 @@ describe('AiCreditGrantsRepository generated SQL', () => {
       .buildActiveGrantsLeftQuery(42, now, null)
       .toSQL();
     expect(sql).toBe(
-      `select "g"."id", "g"."expires_at", greatest(g.amount_credits - coalesce((select sum((e.props->'bought_credit_grants'->>(g.id::text))::numeric) from events e where e.name = ? and e.user_id = g.user_id and e.created_at >= g.created_at and e.props->'bought_credit_grants'->>(g.id::text) is not null), 0), 0) as credits_left from "ai_credit_grants" as "g" where "g"."user_id" = ? and "g"."expires_at" > ? order by "g"."expires_at" asc, "g"."id" asc`
+      `select "g"."id", "g"."expires_at", g.amount_credits - coalesce((select sum((e.props->'bought_credit_grants'->>(g.id::text))::numeric) from events e where e.name = ? and e.user_id = g.user_id and e.created_at >= g.created_at and e.props->'bought_credit_grants'->>(g.id::text) is not null), 0) as credits_left from "ai_credit_grants" as "g" where "g"."user_id" = ? and "g"."expires_at" > ? order by "g"."expires_at" asc, "g"."id" asc`
     );
     expect(bindings).toEqual(['ai_usage_recorded', 42, now]);
   });

@@ -18,7 +18,10 @@ export interface GrantWindow {
 }
 
 // An unexpired grant with what is left of it: its credits less the bought
-// credits charged to it on usage events (`bought_credit_grants`).
+// credits charged to it on usage events (`bought_credit_grants`). It is not
+// floored at zero: a grant charged past its credits (only a twice-failed
+// split does that) takes the excess out of the other grants rather than
+// letting it vanish.
 export interface GrantCreditsLeft {
   id: number;
   expiresAt: Date;
@@ -49,7 +52,7 @@ export interface AiCreditBalanceReaders {
 }
 
 export function sumCreditsLeft(grants: GrantCreditsLeft[]): number {
-  return grants.reduce((sum, grant) => sum + Math.max(0, grant.creditsLeft), 0);
+  return grants.reduce((sum, grant) => sum + grant.creditsLeft, 0);
 }
 
 export function buildBalance(

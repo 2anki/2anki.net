@@ -35,19 +35,31 @@ function usage(props: Record<string, unknown>, userId: number | null = 7) {
 function storeWith(options: {
   grants: GrantCreditsLeft[];
   planSpentUsd?: number;
-  failLocked?: boolean;
+  lockFailures?: number;
+  grantReadFailures?: number;
 }) {
+  let lockFailuresLeft = options.lockFailures ?? 0;
+  let grantReadFailuresLeft = options.grantReadFailures ?? 0;
   const plain: EventRow[] = [];
   const locked: EventRow[] = [];
   const lockedFor: number[] = [];
   const store: UsageSettlementStore = {
-    activeGrantsLeft: async () => options.grants,
+    activeGrantsLeft: async () => {
+      if (grantReadFailuresLeft > 0) {
+        grantReadFailuresLeft -= 1;
+        throw new Error('db down');
+      }
+      return options.grants;
+    },
     insert: async (row) => {
       plain.push(row);
     },
     withAccountLock: async (userId, settle) => {
       lockedFor.push(userId);
-      if (options.failLocked === true) throw new Error('lock timeout');
+      if (lockFailuresLeft > 0) {
+        lockFailuresLeft -= 1;
+        throw new Error('lock timeout');
+      }
       await settle({
         readers: {
           getPlanInputs: async () => subscriber,
@@ -145,14 +157,61 @@ describe('writeAiUsageRow', () => {
     });
   });
 
-  it('writes the row without a split when splitting fails', async () => {
-    vi.spyOn(console, 'error').mockImplementation(() => undefined);
-    const t = storeWith({ grants: [pack(1, '2026-08-01')], failLocked: true });
+  describe('when the split fails', () => {
+    beforeEach(() => {
+      vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    });
+    afterEach(() => vi.restoreAllMocks());
 
-    await writeAiUsageRow(usage({}), t.store, () => SETTLED_AT);
+    it('tries once more and writes the split when that works', async () => {
+      const t = storeWith({
+        grants: [pack(1, '2026-08-01')],
+        planSpentUsd: 3,
+        lockFailures: 1,
+      });
 
-    expect(t.plain).toEqual([usage({})]);
-    expect(t.locked).toEqual([]);
-    vi.restoreAllMocks();
+      await writeAiUsageRow(usage({}), t.store, () => SETTLED_AT);
+
+      expect(t.plain).toEqual([]);
+      expect(t.locked).toHaveLength(1);
+      expect(t.locked[0].props).toMatchObject({
+        bought_credits: 60,
+        bought_credit_grants: { '1': 60 },
+      });
+    });
+
+    it('charges the plan and the grant that expires last in full after a second failure', async () => {
+      const t = storeWith({
+        grants: [pack(1, '2026-08-01'), pack(2, '2026-09-01')],
+        lockFailures: 2,
+      });
+
+      await writeAiUsageRow(usage({}), t.store, () => SETTLED_AT);
+
+      expect(t.locked).toEqual([]);
+      expect(t.plain).toEqual([
+        {
+          ...usage({}),
+          props: {
+            ...usage({}).props,
+            bought_credit_grants: { '2': 60 },
+            bought_credits_split_failed: true,
+          },
+        },
+      ]);
+    });
+
+    it('leaves a row whose grants cannot be read to the sink retry, as main does', async () => {
+      const t = storeWith({
+        grants: [pack(1, '2026-08-01')],
+        grantReadFailures: 2,
+      });
+
+      await expect(
+        writeAiUsageRow(usage({}), t.store, () => SETTLED_AT)
+      ).rejects.toThrow('db down');
+      expect(t.plain).toEqual([]);
+      expect(t.locked).toEqual([]);
+    });
   });
 });

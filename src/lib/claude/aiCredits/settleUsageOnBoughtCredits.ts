@@ -45,14 +45,84 @@ function chargedUsageOf(
   return { userId: row.user_id, costUsd };
 }
 
+interface ChargedUsage {
+  userId: number;
+  costUsd: number;
+}
+
+async function settleSplit(
+  row: EventRow,
+  charged: ChargedUsage,
+  grants: GrantCreditsLeft[],
+  store: UsageSettlementStore,
+  clock: () => Date
+): Promise<void> {
+  if (grants.length === 0) {
+    await store.insert(row);
+    return;
+  }
+  await store.withAccountLock(charged.userId, async (account) => {
+    const settledAt = clock();
+    const state = await readSettlementState(
+      charged.userId,
+      settledAt,
+      account.readers
+    );
+    const split = splitChargeOnBoughtCredits(
+      charged.costUsd / CREDIT_UNIT_USD,
+      state
+    );
+    await account.insert({
+      ...row,
+      created_at: settledAt,
+      props: {
+        ...row.props,
+        bought_credits: split.boughtCredits,
+        ...(split.boughtCredits > 0
+          ? { bought_credit_grants: split.byGrant }
+          : {}),
+      },
+    });
+  });
+}
+
+// When a split fails twice, the row is charged in full to the plan (no
+// `bought_credits`, so the window counts all of it) and in full to the grant
+// that expires last (`bought_credit_grants`). That charges more than the true
+// split, never less: the plan part is at least the plan's true share, the
+// grant part at least the packs' true share, and the grant that expires last
+// outlives every grant the true split could have charged. A failure only ever
+// costs the account credits, never hands them out.
+function chargedToPlanAndLastGrant(
+  row: EventRow,
+  charged: ChargedUsage,
+  grants: GrantCreditsLeft[]
+): EventRow {
+  const last = [...grants].sort(
+    (a, b) => b.expiresAt.getTime() - a.expiresAt.getTime() || b.id - a.id
+  )[0];
+  return {
+    ...row,
+    props: {
+      ...row.props,
+      bought_credit_grants: {
+        [String(last.id)]: charged.costUsd / CREDIT_UNIT_USD,
+      },
+      bought_credits_split_failed: true,
+    },
+  };
+}
+
 // Writes an ai_usage_recorded row. A charged call of an account holding
 // unexpired grants is split when it settles: the plan pays first, then the
 // grants that expire soonest, and the row carries the bought part
 // (`bought_credits`) and which grant paid it (`bought_credit_grants`). That is
 // what lets a grant stay spent across plan resets and lapses without reading
-// any earlier period. Every other row is written as before. A failure while
-// splitting writes the row without a split, which the balance reads exactly
-// as it did before splits existed.
+// any earlier period. Every other row is written as before. A failed split is
+// tried once more; a second failure charges the plan and the last grant in
+// full (above). When the grants could not be read at all, the error reaches
+// the events sink, whose own retry and drop are what main does for any usage
+// row the database refuses.
 export async function writeAiUsageRow(
   row: EventRow,
   store: UsageSettlementStore,
@@ -63,40 +133,29 @@ export async function writeAiUsageRow(
     await store.insert(row);
     return;
   }
-  try {
+  const lastRead: { grants: GrantCreditsLeft[] | null } = { grants: null };
+  const attempt = async () => {
     const grants = await store.activeGrantsLeft(charged.userId, clock());
-    if (grants.length === 0) {
-      await store.insert(row);
-      return;
-    }
-    await store.withAccountLock(charged.userId, async (account) => {
-      const settledAt = clock();
-      const state = await readSettlementState(
-        charged.userId,
-        settledAt,
-        account.readers
-      );
-      const split = splitChargeOnBoughtCredits(
-        charged.costUsd / CREDIT_UNIT_USD,
-        state
-      );
-      await account.insert({
-        ...row,
-        created_at: settledAt,
-        props: {
-          ...row.props,
-          bought_credits: split.boughtCredits,
-          ...(split.boughtCredits > 0
-            ? { bought_credit_grants: split.byGrant }
-            : {}),
-        },
-      });
-    });
+    lastRead.grants = grants;
+    await settleSplit(row, charged, grants, store, clock);
+  };
+  try {
+    await attempt();
+    return;
+  } catch {
+    console.error('[ai-credits] split failed; trying once more');
+  }
+  try {
+    await attempt();
   } catch (error) {
+    const grants = lastRead.grants;
+    if (grants == null || grants.length === 0) {
+      throw error;
+    }
     console.error(
-      '[ai-credits] could not split a charge onto bought credits',
+      '[ai-credits] split failed twice; charged the plan and the last grant in full',
       error instanceof Error ? error.name : 'Error'
     );
-    await store.insert(row);
+    await store.insert(chargedToPlanAndLastGrant(row, charged, grants));
   }
 }

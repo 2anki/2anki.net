@@ -104,7 +104,7 @@ export class AiCreditGrantsRepository
         'g.id',
         'g.expires_at',
         this.database.raw(
-          `greatest(g.amount_credits - coalesce((select sum((e.props->'bought_credit_grants'->>(g.id::text))::numeric) from events e where e.name = ? and e.user_id = g.user_id and e.created_at >= g.created_at and e.props->'bought_credit_grants'->>(g.id::text) is not null), 0), 0) as credits_left`,
+          `g.amount_credits - coalesce((select sum((e.props->'bought_credit_grants'->>(g.id::text))::numeric) from events e where e.name = ? and e.user_id = g.user_id and e.created_at >= g.created_at and e.props->'bought_credit_grants'->>(g.id::text) is not null), 0) as credits_left`,
           [AI_USAGE_EVENT_NAME]
         )
       )
