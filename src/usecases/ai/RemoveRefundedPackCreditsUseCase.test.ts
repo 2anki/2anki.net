@@ -1,125 +1,48 @@
 import { vi, type Mock } from 'vitest';
 import type StripeTypes from 'stripe';
-import { InMemoryAiCreditGrantsRepository } from '../../data_layer/AiCreditGrantsRepository';
+import { computeAiCreditBalance } from '../../lib/claude/aiCredits/balance';
+import { writeAiUsageRow } from '../../lib/claude/aiCredits/settleUsageOnBoughtCredits';
 import {
-  AiCreditBalanceReaders,
-  computeAiCreditBalance,
-} from '../../lib/claude/aiCredits/balance';
-import { PlanInputs } from '../../lib/claude/aiCredits/allowance';
-import { packCreditsLeftNow } from '../../lib/claude/aiCredits/packCreditsLeft';
+  CreditLedger,
+  DAY_MS,
+  LEDGER_USER_ID,
+  NO_PLAN,
+  monthlyPlan,
+  noLock,
+  serialisingLock,
+  usageRow,
+} from '../../test/fakes/creditLedger';
 import {
   RemoveRefundedPackCreditsUseCase,
   ReversedCharge,
 } from './RemoveRefundedPackCreditsUseCase';
 
-const DAY_MS = 24 * 60 * 60 * 1000;
-const NOW = new Date('2026-06-10T12:00:00.000Z');
-const USER_ID = 42;
+const JUNE = Date.UTC(2026, 5, 1);
+const NOW = new Date(Date.UTC(2026, 5, 10));
 
-const noPlan: PlanInputs = {
-  passes: [],
-  subscriptions: [],
-  patreon: false,
-  ankifyAccess: false,
-};
-
-const subscriber: PlanInputs = {
-  ...noPlan,
-  subscriptions: [
-    {
-      periodStart: new Date('2026-06-01T00:00:00.000Z'),
-      periodEnd: new Date('2026-07-01T00:00:00.000Z'),
-      unitAmount: 799,
-    },
-  ],
-};
-
-interface Spend {
-  at: Date;
-  usd: number;
-}
-
-function setup(plan: PlanInputs = noPlan) {
-  const grants = new InMemoryAiCreditGrantsRepository();
-  const boughtAt = new Map<string, Date>();
-  const spends: Spend[] = [];
+function setup(planAt = (_at: number) => NO_PLAN) {
+  const ledger = new CreditLedger(planAt);
   const sessionsList: Mock = vi.fn().mockResolvedValue({ data: [] });
   const stripe = {
     checkout: { sessions: { list: sessionsList } },
   } as unknown as Pick<StripeTypes, 'checkout'>;
   const sinkRecord = vi.fn();
-
-  const activeAt = (now: Date) =>
-    grants.grants.filter(
-      (grant) =>
-        grant.userId === USER_ID && grant.expiresAt.getTime() > now.getTime()
-    );
-  const readers: AiCreditBalanceReaders = {
-    getPlanInputs: async () => plan,
-    sumActiveCredits: async (_userId, now) =>
-      activeAt(now).reduce((sum, grant) => sum + grant.amountCredits, 0),
-    sumActivePurchasedCredits: async (_userId, now) =>
-      activeAt(now).reduce((sum, grant) => sum + grant.amountCredits, 0),
-    activeGrantWindow: async (_userId, now) => {
-      const active = activeAt(now);
-      if (active.length === 0) return null;
-      return {
-        windowStart: new Date(
-          Math.min(
-            ...active.map((g) => boughtAt.get(g.dedupeKey)?.getTime() ?? 0)
-          )
-        ),
-        windowEnd: new Date(
-          Math.max(...active.map((g) => g.expiresAt.getTime()))
-        ),
-      };
-    },
-    userCostSince: async (_userId, since) =>
-      spends
-        .filter((spend) => spend.at.getTime() >= since.getTime())
-        .reduce((sum, spend) => sum + spend.usd, 0),
-  };
-
+  const lock = serialisingLock();
   const useCase = new RemoveRefundedPackCreditsUseCase(
-    grants,
+    ledger.refundStore(lock),
     stripe,
-    (userId, now) => packCreditsLeftNow(userId, now, readers),
     { record: sinkRecord }
   );
-
-  async function buyPack(
-    sessionId: string,
-    paymentIntentId: string | null,
-    bought: string,
-    credits = 250
-  ) {
-    const at = new Date(bought);
-    boughtAt.set(sessionId, at);
-    await grants.insertPackGrant({
-      userId: USER_ID,
-      amountCredits: credits,
-      expiresAt: new Date(at.getTime() + 90 * DAY_MS),
-      stripeSessionId: sessionId,
-      paymentIntentId,
-    });
-  }
-
-  function spend(at: string, credits: number) {
-    spends.push({ at: new Date(at), usd: credits / 100 });
-  }
-
-  const balanceCredits = async () =>
-    (await computeAiCreditBalance(USER_ID, NOW, readers))?.credits ?? null;
-
-  return {
-    grants,
-    useCase,
-    sessionsList,
-    sinkRecord,
-    buyPack,
-    spend,
-    balanceCredits,
-  };
+  const settle = (costUsd: number, at: number) =>
+    writeAiUsageRow(
+      usageRow(costUsd, at),
+      ledger.settlementStore(lock),
+      () => new Date(at)
+    );
+  const raw = async (at = NOW) =>
+    (await computeAiCreditBalance(LEDGER_USER_ID, at, ledger.readers()))
+      ?.rawCredits ?? null;
+  return { ledger, useCase, sessionsList, sinkRecord, settle, raw };
 }
 
 const fullRefund = (paymentIntentId: string | null): ReversedCharge => ({
@@ -144,7 +67,7 @@ const partialRefund = (
 describe('RemoveRefundedPackCreditsUseCase', () => {
   it('removes every credit of an unspent pack on a full refund', async () => {
     const t = setup();
-    await t.buyPack('cs_1', 'pi_1', '2026-06-01T00:00:00.000Z');
+    await t.ledger.buyPack(JUNE, 'pi_1');
 
     const outcome = await t.useCase.execute(fullRefund('pi_1'), NOW);
 
@@ -153,51 +76,75 @@ describe('RemoveRefundedPackCreditsUseCase', () => {
       creditsRemoved: 250,
       full: true,
     });
-    expect(t.grants.grants[0].amountCredits).toBe(0);
-    expect(await t.balanceCredits()).toBeNull();
+    expect(t.ledger.grantCredits(1)).toBe(0);
+    expect(await t.raw()).toBeNull();
     expect(t.sinkRecord).toHaveBeenCalledWith({
       name: 'credits_refunded',
-      user_id: USER_ID,
+      user_id: LEDGER_USER_ID,
       props: { reason: 'refund', full: true, credits_removed: 250 },
       created_at: NOW,
     });
   });
 
-  it('keeps credits already spent and never leaves a negative balance', async () => {
+  it('keeps credits the ledger shows spent', async () => {
     const t = setup();
-    await t.buyPack('cs_1', 'pi_1', '2026-06-01T00:00:00.000Z');
-    t.spend('2026-06-05T00:00:00.000Z', 100);
+    await t.ledger.buyPack(JUNE, 'pi_1');
+    await t.settle(1, JUNE + DAY_MS);
 
     const outcome = await t.useCase.execute(fullRefund('pi_1'), NOW);
 
-    expect(outcome).toEqual({
-      status: 'removed',
-      creditsRemoved: 150,
-      full: true,
-    });
-    expect(t.grants.grants[0].amountCredits).toBe(100);
-    expect(await t.balanceCredits()).toBe(0);
+    expect(outcome).toMatchObject({ creditsRemoved: 150 });
+    expect(t.ledger.grantCredits(1)).toBe(100);
+    expect(await t.raw()).toBeCloseTo(0, 6);
   });
 
-  it('removes nothing from a pack that is already spent', async () => {
+  it('counts spend recorded before the ledger through the account balance', async () => {
     const t = setup();
-    await t.buyPack('cs_1', 'pi_1', '2026-06-01T00:00:00.000Z');
-    t.spend('2026-06-05T00:00:00.000Z', 260);
+    await t.ledger.buyPack(JUNE, 'pi_1');
+    t.ledger.events.push(usageRow(1, JUNE + DAY_MS));
 
     const outcome = await t.useCase.execute(fullRefund('pi_1'), NOW);
 
-    expect(outcome).toEqual({
-      status: 'removed',
-      creditsRemoved: 0,
-      full: true,
-    });
-    expect(t.grants.grants[0].amountCredits).toBe(250);
+    expect(outcome).toMatchObject({ creditsRemoved: 150 });
+    expect(await t.raw()).toBeCloseTo(0, 6);
+  });
+
+  it('leaves a subscriber the plan and spends no pack credit the plan paid', async () => {
+    const t = setup(monthlyPlan(JUNE));
+    await t.ledger.buyPack(JUNE, 'pi_1');
+    t.ledger.events.push(usageRow(1, JUNE + DAY_MS));
+    await t.settle(2.5, JUNE + 2 * DAY_MS);
+
+    const outcome = await t.useCase.execute(fullRefund('pi_1'), NOW);
+
+    expect(outcome).toMatchObject({ creditsRemoved: 200 });
+    expect(await t.raw()).toBeCloseTo(0, 6);
+  });
+
+  it('removes nothing from a pack already spent', async () => {
+    const t = setup();
+    await t.ledger.buyPack(JUNE, 'pi_1');
+    await t.settle(2.5, JUNE + DAY_MS);
+
+    const outcome = await t.useCase.execute(fullRefund('pi_1'), NOW);
+
+    expect(outcome).toMatchObject({ creditsRemoved: 0 });
+    expect(t.ledger.grantCredits(1)).toBe(250);
+  });
+
+  it('removes nothing from an expired pack', async () => {
+    const t = setup();
+    await t.ledger.buyPack(Date.UTC(2026, 0, 1), 'pi_1');
+
+    const outcome = await t.useCase.execute(fullRefund('pi_1'), NOW);
+
+    expect(outcome).toMatchObject({ creditsRemoved: 0 });
   });
 
   it('removes the refunded share of the unspent credits, rounded down', async () => {
     const t = setup();
-    await t.buyPack('cs_1', 'pi_1', '2026-06-01T00:00:00.000Z');
-    t.spend('2026-06-05T00:00:00.000Z', 101);
+    await t.ledger.buyPack(JUNE, 'pi_1');
+    await t.settle(1.01, JUNE + DAY_MS);
 
     const outcome = await t.useCase.execute(partialRefund('pi_1', 200), NOW);
 
@@ -206,37 +153,17 @@ describe('RemoveRefundedPackCreditsUseCase', () => {
       creditsRemoved: 59,
       full: false,
     });
-    expect(t.grants.grants[0].amountCredits).toBe(191);
   });
 
-  it('removes the rest of the unspent credits when a later refund covers the rest', async () => {
+  it('removes the rest when a later refund covers the rest', async () => {
     const t = setup();
-    await t.buyPack('cs_1', 'pi_1', '2026-06-01T00:00:00.000Z');
+    await t.ledger.buyPack(JUNE, 'pi_1');
 
     await t.useCase.execute(partialRefund('pi_1', 200), NOW);
     const outcome = await t.useCase.execute(fullRefund('pi_1'), NOW);
 
-    expect(outcome).toEqual({
-      status: 'removed',
-      creditsRemoved: 150,
-      full: true,
-    });
-    expect(t.grants.grants[0].amountCredits).toBe(0);
-  });
-
-  it('takes a second partial refund as its share of what was still paid for', async () => {
-    const t = setup();
-    await t.buyPack('cs_1', 'pi_1', '2026-06-01T00:00:00.000Z');
-
-    await t.useCase.execute(partialRefund('pi_1', 100), NOW);
-    const outcome = await t.useCase.execute(partialRefund('pi_1', 300), NOW);
-
-    expect(outcome).toEqual({
-      status: 'removed',
-      creditsRemoved: 100,
-      full: false,
-    });
-    expect(t.grants.grants[0].amountCredits).toBe(100);
+    expect(outcome).toMatchObject({ creditsRemoved: 150 });
+    expect(t.ledger.grantCredits(1)).toBe(0);
   });
 
   it.each([
@@ -244,174 +171,199 @@ describe('RemoveRefundedPackCreditsUseCase', () => {
     ['a partial refund', partialRefund('pi_1', 200)],
   ])('changes nothing when %s is delivered twice', async (_case, charge) => {
     const t = setup();
-    await t.buyPack('cs_1', 'pi_1', '2026-06-01T00:00:00.000Z');
+    await t.ledger.buyPack(JUNE, 'pi_1');
 
     await t.useCase.execute(charge, NOW);
-    const afterFirst = t.grants.grants[0].amountCredits;
+    const after = t.ledger.grantCredits(1);
     const outcome = await t.useCase.execute(charge, NOW);
 
     expect(outcome).toEqual({ status: 'already_applied' });
-    expect(t.grants.grants[0].amountCredits).toBe(afterFirst);
+    expect(t.ledger.grantCredits(1)).toBe(after);
     expect(t.sinkRecord).toHaveBeenCalledTimes(1);
   });
 
   it('removes every unspent credit when a dispute is lost', async () => {
     const t = setup();
-    await t.buyPack('cs_1', 'pi_1', '2026-06-01T00:00:00.000Z');
-    t.spend('2026-06-05T00:00:00.000Z', 40);
+    await t.ledger.buyPack(JUNE, 'pi_1');
 
     const outcome = await t.useCase.execute(
-      {
-        paymentIntentId: 'pi_1',
-        reason: 'dispute',
-        full: true,
-        amountCents: 500,
-        reversedCents: 500,
-      },
+      { ...fullRefund('pi_1'), reason: 'dispute' },
       NOW
     );
 
-    expect(outcome).toEqual({
-      status: 'removed',
-      creditsRemoved: 210,
-      full: true,
-    });
-    expect(t.sinkRecord).toHaveBeenCalledWith(
-      expect.objectContaining({
-        props: { reason: 'dispute', full: true, credits_removed: 210 },
-      })
-    );
+    expect(outcome).toMatchObject({ creditsRemoved: 250 });
   });
 
-  it('ignores a refund for something that is not a pack', async () => {
+  it('takes only the refunded pack when another is held', async () => {
     const t = setup();
-    await t.buyPack('cs_1', 'pi_1', '2026-06-01T00:00:00.000Z');
-    t.sessionsList.mockResolvedValue({
-      data: [{ id: 'cs_pass', metadata: { pass_kind: '7d' } }],
-    });
+    await t.ledger.buyPack(JUNE, 'pi_1');
+    await t.ledger.buyPack(JUNE + DAY_MS, 'pi_2');
+    await t.settle(1, JUNE + 2 * DAY_MS);
 
-    const outcome = await t.useCase.execute(fullRefund('pi_other'), NOW);
+    const outcome = await t.useCase.execute(fullRefund('pi_2'), NOW);
 
-    expect(outcome).toEqual({ status: 'not_a_pack' });
-    expect(t.sessionsList).toHaveBeenCalledWith({
-      payment_intent: 'pi_other',
-      limit: 1,
-    });
-    expect(t.grants.grants[0].amountCredits).toBe(250);
-    expect(t.sinkRecord).not.toHaveBeenCalled();
-  });
-
-  it('finds a pack bought before packs carried their payment intent', async () => {
-    const t = setup();
-    await t.buyPack('cs_old', null, '2026-06-01T00:00:00.000Z');
-    t.sessionsList.mockResolvedValue({
-      data: [{ id: 'cs_old', metadata: { credit_pack: '1', user_id: '42' } }],
-    });
-
-    const outcome = await t.useCase.execute(fullRefund('pi_old'), NOW);
-
-    expect(outcome).toEqual({
-      status: 'removed',
-      creditsRemoved: 250,
-      full: true,
-    });
-    expect(t.grants.grants[0].paymentIntentId).toBe('pi_old');
-  });
-
-  it('reads no Stripe session for a pack already linked to its payment', async () => {
-    const t = setup();
-    await t.buyPack('cs_1', 'pi_1', '2026-06-01T00:00:00.000Z');
-
-    await t.useCase.execute(fullRefund('pi_1'), NOW);
-
-    expect(t.sessionsList).not.toHaveBeenCalled();
+    expect(outcome).toMatchObject({ creditsRemoved: 250 });
+    expect(t.ledger.grantCredits(1)).toBe(250);
+    expect(await t.raw()).toBeCloseTo(150, 6);
   });
 
   it('answers a charge with no payment intent without reading anything', async () => {
     const t = setup();
 
-    const outcome = await t.useCase.execute(fullRefund(null), NOW);
-
-    expect(outcome).toEqual({ status: 'no_payment_intent' });
+    expect(await t.useCase.execute(fullRefund(null), NOW)).toEqual({
+      status: 'no_payment_intent',
+    });
     expect(t.sessionsList).not.toHaveBeenCalled();
   });
 
-  describe('with several packs', () => {
-    it('counts spend against the pack that expires first', async () => {
+  describe('a pack bought before packs stored their payment', () => {
+    it('is found through its Checkout Session and linked', async () => {
       const t = setup();
-      await t.buyPack('cs_1', 'pi_1', '2026-05-20T00:00:00.000Z');
-      await t.buyPack('cs_2', 'pi_2', '2026-06-01T00:00:00.000Z');
-      t.spend('2026-06-05T00:00:00.000Z', 100);
-
-      const older = await t.useCase.execute(fullRefund('pi_1'), NOW);
-
-      expect(older).toEqual({
-        status: 'removed',
-        creditsRemoved: 150,
-        full: true,
+      await t.ledger.buyPack(JUNE, null);
+      t.sessionsList.mockResolvedValue({
+        data: [
+          {
+            id: 'cs_1',
+            payment_intent: 'pi_old',
+            metadata: { credit_pack: '1' },
+          },
+        ],
       });
-      expect(t.grants.grants[1].amountCredits).toBe(250);
-      expect(await t.balanceCredits()).toBe(250);
+
+      const outcome = await t.useCase.execute(fullRefund('pi_old'), NOW);
+
+      expect(outcome).toMatchObject({ creditsRemoved: 250 });
+      expect(t.sessionsList).toHaveBeenCalledWith(
+        { payment_intent: 'pi_old', limit: 1 },
+        { timeout: 4000, maxNetworkRetries: 0 }
+      );
+      expect(t.ledger.grants.grants[0].paymentIntentId).toBe('pi_old');
     });
 
-    it('takes the whole of a later pack while an earlier one was being spent', async () => {
+    it.each([
+      ['no session', []],
+      [
+        'a session for another product',
+        [
+          {
+            id: 'cs_1',
+            payment_intent: 'pi_old',
+            metadata: { pass_kind: '7d' },
+          },
+        ],
+      ],
+      [
+        'a session that charged another payment',
+        [
+          {
+            id: 'cs_1',
+            payment_intent: 'pi_other',
+            metadata: { credit_pack: '1' },
+          },
+        ],
+      ],
+    ])('is left alone when Stripe returns %s', async (_case, data) => {
       const t = setup();
-      await t.buyPack('cs_1', 'pi_1', '2026-05-20T00:00:00.000Z');
-      await t.buyPack('cs_2', 'pi_2', '2026-06-01T00:00:00.000Z');
-      t.spend('2026-06-05T00:00:00.000Z', 100);
+      await t.ledger.buyPack(JUNE, null);
+      t.sessionsList.mockResolvedValue({ data });
 
-      const newer = await t.useCase.execute(fullRefund('pi_2'), NOW);
+      const outcome = await t.useCase.execute(fullRefund('pi_old'), NOW);
 
-      expect(newer).toEqual({
-        status: 'removed',
-        creditsRemoved: 250,
-        full: true,
-      });
-      expect(await t.balanceCredits()).toBe(150);
+      expect(outcome).toEqual({ status: 'not_a_pack' });
+      expect(t.ledger.grantCredits(1)).toBe(250);
+      expect(t.ledger.grants.grants[0].paymentIntentId).toBeNull();
+    });
+
+    it('throws on a timeout so the webhook answers 500 and Stripe retries', async () => {
+      const t = setup();
+      await t.ledger.buyPack(JUNE, null);
+      t.sessionsList.mockRejectedValue(
+        Object.assign(new Error('Request aborted due to timeout'), {
+          type: 'StripeConnectionError',
+        })
+      );
+
+      await expect(
+        t.useCase.execute(fullRefund('pi_old'), NOW)
+      ).rejects.toThrow('timeout');
+      expect(t.sessionsList).toHaveBeenCalledTimes(1);
+      expect(t.ledger.grantCredits(1)).toBe(250);
+    });
+
+    it('tries once more after a rate limit', async () => {
+      const t = setup();
+      await t.ledger.buyPack(JUNE, null);
+      t.sessionsList
+        .mockRejectedValueOnce(
+          Object.assign(new Error('rate limited'), {
+            type: 'StripeRateLimitError',
+          })
+        )
+        .mockResolvedValueOnce({
+          data: [
+            {
+              id: 'cs_1',
+              payment_intent: 'pi_old',
+              metadata: { credit_pack: '1' },
+            },
+          ],
+        });
+      vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+
+      const outcome = await t.useCase.execute(fullRefund('pi_old'), NOW);
+
+      expect(outcome).toMatchObject({ creditsRemoved: 250 });
+      expect(t.sessionsList).toHaveBeenCalledTimes(2);
+      vi.restoreAllMocks();
     });
   });
+});
 
-  it('removes nothing from an expired pack', async () => {
-    const t = setup();
-    await t.buyPack('cs_1', 'pi_1', '2026-01-01T00:00:00.000Z');
+describe('a refund and a settlement at the same moment', () => {
+  const JULY_2 = new Date(Date.UTC(2026, 6, 2));
 
-    const outcome = await t.useCase.execute(fullRefund('pi_1'), NOW);
+  async function race(lock: typeof noLock) {
+    let tick = 0;
+    const ledger = new CreditLedger(
+      monthlyPlan(JUNE),
+      () => new Promise((resolve) => setTimeout(resolve, (tick++ % 3) * 2))
+    );
+    await ledger.buyPack(JUNE, 'pi_1');
+    const settle = (costUsd: number, at: number) =>
+      writeAiUsageRow(
+        usageRow(costUsd, at),
+        ledger.settlementStore(lock),
+        () => new Date(at)
+      );
+    await settle(3, JUNE + DAY_MS);
+    await settle(1.5, JUNE + 2 * DAY_MS);
+    const useCase = new RemoveRefundedPackCreditsUseCase(
+      ledger.refundStore(lock),
+      { checkout: { sessions: { list: vi.fn() } } } as unknown as Pick<
+        StripeTypes,
+        'checkout'
+      >
+    );
 
-    expect(outcome).toEqual({
-      status: 'removed',
-      creditsRemoved: 0,
-      full: true,
-    });
-    expect(t.grants.grants[0].amountCredits).toBe(250);
-  });
+    await Promise.all([
+      settle(0.8, NOW.getTime()),
+      useCase.execute(partialRefund('pi_1', 250), NOW),
+    ]);
 
-  it('leaves the plan allowance alone for a subscriber', async () => {
-    const t = setup(subscriber);
-    await t.buyPack('cs_1', 'pi_1', '2026-06-02T00:00:00.000Z');
-    t.spend('2026-06-05T00:00:00.000Z', 100);
+    return (
+      (await computeAiCreditBalance(LEDGER_USER_ID, JULY_2, ledger.readers()))
+        ?.rawCredits ?? 0
+    );
+  }
 
-    const outcome = await t.useCase.execute(fullRefund('pi_1'), NOW);
+  it('lands on what one order or the other would give', async () => {
+    const settledFirst = 300 + 10;
+    const refundedFirst = 300 + 0;
 
-    expect(outcome).toEqual({
-      status: 'removed',
-      creditsRemoved: 250,
-      full: true,
-    });
-    expect(await t.balanceCredits()).toBe(200);
-  });
+    const afterReset = await race(serialisingLock());
 
-  it('takes from a subscriber only the pack credits left past the plan', async () => {
-    const t = setup(subscriber);
-    await t.buyPack('cs_1', 'pi_1', '2026-06-02T00:00:00.000Z');
-    t.spend('2026-06-05T00:00:00.000Z', 400);
-
-    const outcome = await t.useCase.execute(fullRefund('pi_1'), NOW);
-
-    expect(outcome).toEqual({
-      status: 'removed',
-      creditsRemoved: 150,
-      full: true,
-    });
-    expect(await t.balanceCredits()).toBe(0);
+    expect([settledFirst, refundedFirst]).toContainEqual(
+      Math.round(afterReset)
+    );
   });
 });

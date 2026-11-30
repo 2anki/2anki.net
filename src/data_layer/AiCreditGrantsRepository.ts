@@ -44,12 +44,6 @@ export interface RefundablePackGrant {
   reversed: boolean;
 }
 
-export interface ActivePurchasedGrant {
-  id: number;
-  amountCredits: number;
-  expiresAt: Date;
-}
-
 export interface PackRefundUpdate {
   grantId: number;
   fromRefundedCents: number;
@@ -65,11 +59,8 @@ export interface IPackRefundGrants {
   findPackGrantBySessionId(
     stripeSessionId: string
   ): Promise<RefundablePackGrant | null>;
+  findPackGrantById(grantId: number): Promise<RefundablePackGrant | null>;
   linkPaymentIntent(grantId: number, paymentIntentId: string): Promise<void>;
-  listActivePurchasedGrants(
-    userId: number,
-    now: Date
-  ): Promise<ActivePurchasedGrant[]>;
   applyPackRefund(update: PackRefundUpdate): Promise<boolean>;
 }
 
@@ -332,38 +323,21 @@ export class AiCreditGrantsRepository
     await this.buildLinkPaymentIntentQuery(grantId, paymentIntentId);
   }
 
-  buildListActivePurchasedGrantsQuery(
-    userId: number,
-    now: Date
-  ): Knex.QueryBuilder {
+  buildFindPackGrantByIdQuery(grantId: number): Knex.QueryBuilder {
     return this.database(this.table)
-      .select('id', 'amount_credits', 'expires_at')
-      .where('user_id', userId)
-      .where('expires_at', '>', now)
-      .whereIn('source', [...PURCHASED_GRANT_SOURCES])
-      .orderBy([
-        { column: 'expires_at', order: 'asc' },
-        { column: 'id', order: 'asc' },
-      ]);
+      .select(REFUNDABLE_PACK_COLUMNS)
+      .where('source', 'pack')
+      .where('id', grantId)
+      .first();
   }
 
-  async listActivePurchasedGrants(
-    userId: number,
-    now: Date
-  ): Promise<ActivePurchasedGrant[]> {
-    const rows = (await this.buildListActivePurchasedGrantsQuery(
-      userId,
-      now
-    )) as {
-      id: number | string;
-      amount_credits: number | string;
-      expires_at: Date | string;
-    }[];
-    return rows.map((row) => ({
-      id: Number(row.id),
-      amountCredits: Number(row.amount_credits),
-      expiresAt: new Date(row.expires_at),
-    }));
+  async findPackGrantById(
+    grantId: number
+  ): Promise<RefundablePackGrant | null> {
+    const row = (await this.buildFindPackGrantByIdQuery(grantId)) as
+      | RefundablePackGrantRow
+      | undefined;
+    return row == null ? null : toRefundablePackGrant(row);
   }
 
   // Matches only while the pack still carries the refund state the caller
@@ -459,26 +433,10 @@ export class InMemoryAiCreditGrantsRepository
     }
   }
 
-  async listActivePurchasedGrants(
-    userId: number,
-    now: Date
-  ): Promise<ActivePurchasedGrant[]> {
-    return this.grants
-      .map((grant, index) => ({ grant, id: index + 1 }))
-      .filter(
-        ({ grant }) =>
-          grant.userId === userId && grant.expiresAt.getTime() > now.getTime()
-      )
-      .sort(
-        (a, b) =>
-          a.grant.expiresAt.getTime() - b.grant.expiresAt.getTime() ||
-          a.id - b.id
-      )
-      .map(({ grant, id }) => ({
-        id,
-        amountCredits: grant.amountCredits,
-        expiresAt: grant.expiresAt,
-      }));
+  async findPackGrantById(
+    grantId: number
+  ): Promise<RefundablePackGrant | null> {
+    return this.findPack((_grant, index) => index + 1 === grantId);
   }
 
   async applyPackRefund(update: PackRefundUpdate): Promise<boolean> {
@@ -498,10 +456,10 @@ export class InMemoryAiCreditGrantsRepository
   }
 
   private findPack(
-    matches: (grant: InMemoryAiCreditGrant) => boolean
+    matches: (grant: InMemoryAiCreditGrant, index: number) => boolean
   ): RefundablePackGrant | null {
     const index = this.grants.findIndex(
-      (grant) => grant.source === 'pack' && matches(grant)
+      (grant, at) => grant.source === 'pack' && matches(grant, at)
     );
     if (index < 0) {
       return null;

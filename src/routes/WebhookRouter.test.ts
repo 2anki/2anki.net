@@ -221,8 +221,6 @@ vi.mock('../data_layer/AiCreditGrantsRepository', async () => {
           inMemoryGrants.findPackGrantBySessionId(sessionId),
         linkPaymentIntent: (grantId: number, paymentIntentId: string) =>
           inMemoryGrants.linkPaymentIntent(grantId, paymentIntentId),
-        listActivePurchasedGrants: (userId: number, now: Date) =>
-          inMemoryGrants.listActivePurchasedGrants(userId, now),
         applyPackRefund: (
           update: Parameters<typeof inMemoryGrants.applyPackRefund>[0]
         ) => inMemoryGrants.applyPackRefund(update),
@@ -232,34 +230,56 @@ vi.mock('../data_layer/AiCreditGrantsRepository', async () => {
 });
 
 const packSpendUsd = { value: 0 };
-vi.mock('../data_layer/createAiCreditReaders', () => ({
-  createAiCreditReaders: () => {
-    const active = (now: Date) =>
-      inMemoryGrants.grants.filter(
-        (grant) => grant.expiresAt.getTime() > now.getTime()
-      );
-    const sum = async (_userId: number, now: Date) =>
-      active(now).reduce((total, grant) => total + grant.amountCredits, 0);
-    return {
-      getPlanInputs: async () => ({
-        passes: [],
-        subscriptions: [],
-        patreon: false,
-        ankifyAccess: false,
-      }),
-      sumActiveCredits: sum,
-      sumActivePurchasedCredits: sum,
-      activeGrantWindow: async (_userId: number, now: Date) =>
-        active(now).length === 0
-          ? null
-          : {
-              windowStart: new Date(now.getTime() - 24 * 60 * 60 * 1000),
-              windowEnd: new Date(now.getTime() + 89 * 24 * 60 * 60 * 1000),
-            },
-      userCostSince: async () => packSpendUsd.value,
-    };
-  },
-}));
+vi.mock('../data_layer/createPackRefundStore', () => {
+  const active = (now: Date) =>
+    inMemoryGrants.grants
+      .map((grant, index) => ({ grant, id: index + 1 }))
+      .filter(({ grant }) => grant.expiresAt.getTime() > now.getTime());
+  const sum = async (_userId: number, now: Date) =>
+    active(now).reduce((total, { grant }) => total + grant.amountCredits, 0);
+  const left = async (_userId: number, now: Date) =>
+    active(now).map(({ grant, id }) => ({
+      id,
+      expiresAt: grant.expiresAt,
+      creditsLeft: grant.amountCredits,
+    }));
+  const readers = {
+    getPlanInputs: async () => ({
+      passes: [],
+      subscriptions: [],
+      patreon: false,
+      ankifyAccess: false,
+    }),
+    sumActiveCredits: sum,
+    sumActivePurchasedCredits: sum,
+    activeGrantsLeft: left,
+    activePurchasedGrantsLeft: left,
+    activeGrantWindow: async (_userId: number, now: Date) =>
+      active(now).length === 0
+        ? null
+        : {
+            windowStart: new Date(now.getTime() - 24 * 60 * 60 * 1000),
+            windowEnd: new Date(now.getTime() + 89 * 24 * 60 * 60 * 1000),
+          },
+    userCostSince: async () => packSpendUsd.value,
+    userCostSplitSince: async () => ({
+      costUsd: packSpendUsd.value,
+      boughtCredits: 0,
+    }),
+  };
+  return {
+    createPackRefundStore: () => ({
+      grants: inMemoryGrants,
+      withAccountLock: <T>(
+        _userId: number,
+        run: (scope: {
+          grants: typeof inMemoryGrants;
+          readers: typeof readers;
+        }) => Promise<T>
+      ) => run({ grants: inMemoryGrants, readers }),
+    }),
+  };
+});
 
 vi.mock('../lib/misc/hashToken', () => ({
   __esModule: true,
@@ -3195,10 +3215,10 @@ describe('WebhookRouter — credit pack refunds and disputes', () => {
     const res = await postWebhook();
 
     expect(res.status).toBe(200);
-    expect(mockSessionsList).toHaveBeenCalledWith({
-      payment_intent: 'pi_invoice',
-      limit: 1,
-    });
+    expect(mockSessionsList).toHaveBeenCalledWith(
+      { payment_intent: 'pi_invoice', limit: 1 },
+      { timeout: 4000, maxNetworkRetries: 0 }
+    );
     expect(packCredits()).toBe(250);
   });
 

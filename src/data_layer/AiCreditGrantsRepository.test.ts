@@ -141,17 +141,12 @@ describe('AiCreditGrantsRepository generated SQL', () => {
     );
   });
 
-  it('lists active purchased grants soonest to expire first', () => {
+  it('reads a pack, never an Apple grant, by its id', () => {
     const repo = new AiCreditGrantsRepository(pg);
-    const sql = repo
-      .buildListActivePurchasedGrantsQuery(
-        42,
-        new Date('2026-06-10T00:00:00.000Z')
-      )
-      .toString();
-    expect(sql).toContain(`"source" in ('pack', 'apple')`);
-    expect(sql).toContain('"user_id" = 42');
-    expect(sql).toContain('order by "expires_at" asc, "id" asc');
+    const sql = repo.buildFindPackGrantByIdQuery(9).toString();
+    expect(sql).toBe(
+      `select "id", "user_id", "amount_credits", "expires_at", "refunded_cents", "reversed_at" from "ai_credit_grants" where "source" = 'pack' and "id" = 9 limit 1`
+    );
   });
 });
 
