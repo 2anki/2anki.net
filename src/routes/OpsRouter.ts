@@ -31,6 +31,8 @@ import { DeleteAccountByEmailUseCase } from '../usecases/ops/DeleteAccountByEmai
 import OpsDeleteAccountController from '../controllers/OpsDeleteAccountController';
 import OpsConfirmEmailNoticesController from '../controllers/OpsConfirmEmailNoticesController';
 import { SendConfirmEmailNoticesUseCase } from '../usecases/ops/SendConfirmEmailNoticesUseCase';
+import OpsAiGiftReminderController from '../controllers/OpsAiGiftReminderController';
+import { createSendAiGiftReminderUseCase } from '../usecases/ops/createSendAiGiftReminderUseCase';
 import { UnprovenPlanAccountsRepository } from '../data_layer/UnprovenPlanAccountsRepository';
 import { isLockedOutOfPlan } from '../lib/subscriptions/payerAddressProof';
 import { JobLockRepository } from '../data_layer/JobLockRepository';
@@ -442,6 +444,41 @@ const OpsRouter = () => {
     '/api/ops/send-confirm-email-notices',
     RequireOpsAccess,
     (req, res) => confirmEmailNoticesController.send(req, res)
+  );
+
+  const aiGiftReminderController = new OpsAiGiftReminderController(
+    createSendAiGiftReminderUseCase(database, emailService)
+  );
+
+  /**
+   * @swagger
+   * /api/ops/send-ai-gift-reminder:
+   *   post:
+   *     summary: Remind gift holders that their free AI credits end soon
+   *     description: |
+   *       One email per account, once ever, to accounts whose free AI credits
+   *       gift is still running and holds at least 50 credits. Leaves out
+   *       opted out, suppressed and deleted accounts. Run by hand only.
+   *       Omit dryRun or pass ?dryRun=true to count recipients and get a
+   *       preview rendered for the signed-in ops account; pass ?dryRun=false
+   *       to send. A send is refused after the gift has ended or while its
+   *       switch is off.
+   *     tags: [Ops]
+   *     parameters:
+   *       - in: query
+   *         name: dryRun
+   *         schema:
+   *           type: string
+   *           enum: ['true', 'false']
+   *         description: Defaults to true. Pass false to actually send emails.
+   *     responses:
+   *       200:
+   *         description: Recipient count, preview on a dry run, refusal reason if any
+   *       404:
+   *         description: Not the ops owner
+   */
+  router.post('/api/ops/send-ai-gift-reminder', RequireOpsAccess, (req, res) =>
+    aiGiftReminderController.send(req, res)
   );
 
   /**

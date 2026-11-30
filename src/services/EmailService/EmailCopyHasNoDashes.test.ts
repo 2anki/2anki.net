@@ -112,6 +112,10 @@ const sends: Array<[string, (service: EmailService) => Promise<unknown>]> = [
     (s) => s.sendSemesterRenewalEmail('a@example.com', 'tok', expiresAt),
   ],
   [
+    'AI gift reminder',
+    (s) => s.sendAiGiftReminderEmail('a@example.com', 'tok', 100, expiresAt),
+  ],
+  [
     'subscription claim',
     (s) =>
       s.sendSubscriptionClaimConfirmation(

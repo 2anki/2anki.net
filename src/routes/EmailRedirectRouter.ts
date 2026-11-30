@@ -57,7 +57,7 @@ const EmailRedirectRouter = () => {
    *         name: c
    *         schema:
    *           type: string
-   *           enum: [inactivity, reengagement, price_lock_in, pass_winback, pass_ending, pass_renewal]
+   *           enum: [inactivity, reengagement, price_lock_in, pass_winback, pass_ending, pass_renewal, ai_gift_reminder]
    *         description: Campaign — disambiguates which table to resolve the token against
    *       - in: query
    *         name: to
@@ -112,7 +112,8 @@ const EmailRedirectRouter = () => {
       } else if (
         campaign === 'pass_winback' ||
         campaign === 'pass_ending' ||
-        campaign === 'pass_renewal'
+        campaign === 'pass_renewal' ||
+        campaign === 'ai_gift_reminder'
       ) {
         const result = await new PassWinbackRepository(database)
           .findByToken(token)

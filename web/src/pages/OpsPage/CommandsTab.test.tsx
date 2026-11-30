@@ -127,6 +127,7 @@ describe('CommandsTab — layout', () => {
 
   test.each([
     'Confirm email notice',
+    'AI gift reminder',
     'Inactivity warnings',
     'Stripe subscriptions',
     'Delete inactive accounts',
