@@ -290,7 +290,7 @@ function scanForEmptyWrappers(
 // cleaned too, as cheerio's find did on the detached slice.
 function removeEmptyInlineWrappers(clone: Cheerio<Element>): void {
   const root = clone.get(0);
-  if (root == null || root.name === 'template') {
+  if (root == null || root.children.some((child) => child.type === 'root')) {
     return;
   }
   const emptied: Element[] = [];

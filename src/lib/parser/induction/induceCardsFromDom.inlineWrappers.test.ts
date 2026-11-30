@@ -6,7 +6,7 @@ import { DeckParser } from '../DeckParser';
 import CardOption from '../Settings';
 import Workspace from '../WorkSpace';
 import { setupTests } from '../../../test/configure-jest';
-import { sliceElementHtml } from './induceCardsFromDom';
+import { induceCardsFromDom, sliceElementHtml } from './induceCardsFromDom';
 
 beforeEach(() => setupTests());
 
@@ -124,6 +124,9 @@ const FRAGMENTS = [
   '<span><b><template><img src="t.png"></template></b><template></template></span>',
   '<template><b><i></i></b><b><img src="t.png"></b></template>',
   '<i><template><template><img src="t.png"></template></template></i>',
+  '<svg><template><a></a>x<a> </a></template></svg>',
+  '<math><template><a></a><mi>x</mi></template></math>',
+  '<b><svg><template><a></a></template></svg></b><i></i>',
   '',
   'plain text only',
 ];
@@ -153,6 +156,24 @@ describe('sliceElementHtml cleaning emptied wrappers', () => {
       expectSlicesAsMain(dom, dom('#root').get(0) as Element);
     }
   );
+
+  it.each(['svg', 'math'])(
+    'slices a template inside %s, which has no content fragment, as main did',
+    (foreign) => {
+      const dom = cheerio.load(
+        `<div><${foreign}><template id="root">Q: x<a></a><a> </a>y</template></${foreign}></div>`
+      );
+      expectSlicesAsMain(dom, dom('#root').get(0) as Element);
+    }
+  );
+
+  it('cleans the wrappers of a guessed card held in svg templates as main did', () => {
+    const dom = cheerio.load(
+      '<html><body><svg class="page-body"><template>Q: Which bone?<a></a></template><template>A: Femur<a></a></template></svg></body></html>'
+    );
+    const [card] = induceCardsFromDom(dom, 'guess');
+    expect([card.name, card.back]).toEqual(['Which bone?', 'Femur']);
+  });
 
   it.each(['html', 'body', 'p', 'template'])(
     'slices a whole page from its %s element exactly as main did',

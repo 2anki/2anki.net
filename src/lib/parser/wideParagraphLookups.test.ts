@@ -24,11 +24,15 @@ function runPairs(pairs: number): string {
   ).join('');
 }
 
+const RUNS_PER_SAMPLE = 4;
+
 function bestOfThree(run: () => void): number {
   let best = Number.POSITIVE_INFINITY;
   for (let attempt = 0; attempt < 3; attempt += 1) {
     const started = performance.now();
-    run();
+    for (let repeat = 0; repeat < RUNS_PER_SAMPLE; repeat += 1) {
+      run();
+    }
     best = Math.min(best, performance.now() - started);
   }
   return best;

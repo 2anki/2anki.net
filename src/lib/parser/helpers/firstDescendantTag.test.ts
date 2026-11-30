@@ -48,6 +48,8 @@ const FRAGMENTS = [
   'text <object data="a.pdf"></object>',
   '<span><embed src="a.swf"></span><iframe src="x"></iframe>',
   '<template><iframe src="x"></iframe></template><object></object>',
+  '<svg><template><mark>m</mark><video></video></template></svg>',
+  '<math><template><mark>m</mark></template></math><b>after</b>',
 ];
 
 const SPECIAL_ELEMENTS = [
@@ -140,6 +142,23 @@ describe('firstDescendantTag', () => {
       const attached = dom('#root');
       const detached = attached.clone();
       for (const root of [attached, detached]) {
+        for (const { selector, names } of SELECTORS) {
+          expect(firstDescendantTag(root.get(0) as Element, names)).toBe(
+            root.find(selector).first().get(0) ?? null
+          );
+        }
+      }
+    }
+  );
+
+  it.each(['svg', 'math'])(
+    'finds from a template inside %s, which has no content fragment, what find found',
+    (foreign) => {
+      const dom = cheerio.load(
+        `<div><${foreign}><template id="root"><mark>m</mark><video></video><b>b</b></template></${foreign}></div>`
+      );
+      const attached = dom('#root');
+      for (const root of [attached, attached.clone()]) {
         for (const { selector, names } of SELECTORS) {
           expect(firstDescendantTag(root.get(0) as Element, names)).toBe(
             root.find(selector).first().get(0) ?? null
