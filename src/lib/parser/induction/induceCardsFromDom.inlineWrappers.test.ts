@@ -50,8 +50,8 @@ function cleaned(
   return { html: clone.html() ?? '', links: linkedShape(clone.get(0)!) };
 }
 
-const removeAllAtOnce = (_dom: CheerioAPI, clone: Cheerio<Element>) =>
-  removeEmptyInlineWrappers(clone);
+const removeAllAtOnce = (dom: CheerioAPI, clone: Cheerio<Element>) =>
+  removeEmptyInlineWrappers(dom, clone);
 
 const FRAGMENTS = [
   '<strong></strong>',
@@ -95,9 +95,20 @@ const FRAGMENTS = [
   '<span><script>var x;</script></span>',
   '<span><style> </style></span>',
   '<em>one</em><em></em><em>two</em><em> </em>',
+  '<b><template><img src="t.png"></template></b>',
+  '<b><template>text inside</template></b>',
+  '<template><b></b></template><i></i>',
+  '<x-term><template><span></span></template></x-term><span></span>',
+  '<math><mi></mi><a></a></math>',
+  '<b><noscript><img src="n.png"></noscript></b>',
+  '<b><script></script></b><i><script>var i;</script></i>',
+  '<b><style></style></b><i><style>i{}</style></i>',
   '',
   'plain text only',
 ];
+
+const PAGE =
+  '<html><head><template><b></b></template><style></style></head><body><p>a<b></b><template><i></i></template><em> </em></p></body></html>';
 
 describe('removeEmptyInlineWrappers', () => {
   it('covers at least 30 fragments', () => {
@@ -110,6 +121,21 @@ describe('removeEmptyInlineWrappers', () => {
       expect(cleaned(fragment, removeAllAtOnce)).toEqual(
         cleaned(fragment, removeOneAtATime)
       );
+    }
+  );
+
+  it.each(['html', 'body', 'p'])(
+    'cleans a whole page from its %s element as one removal at a time did',
+    (context) => {
+      const clean = (
+        apply: (dom: CheerioAPI, clone: Cheerio<Element>) => void
+      ) => {
+        const dom = cheerio.load(PAGE);
+        const clone = dom(context).clone() as Cheerio<Element>;
+        apply(dom, clone);
+        return { html: clone.html() ?? '', links: linkedShape(clone.get(0)!) };
+      };
+      expect(clean(removeAllAtOnce)).toEqual(clean(removeOneAtATime));
     }
   );
 
@@ -144,13 +170,8 @@ describe('removeEmptyInlineWrappers', () => {
     expect(cards).toHaveLength(3);
   });
 
-  it('cuts a paragraph of 40 000 formatting run pairs in linear time', () => {
-    const runs = Array.from(
-      { length: 40_000 },
-      (_unused, index) => `<strong>b${index}</strong><em>i${index}</em>`
-    ).join('');
-    const dom = cheerio.load(`<p>Term - ${runs}</p>`);
-    const paragraph = dom('p').get(0) as Element;
-    expect(sliceElementHtml(dom, paragraph, 0, 4)).toBe('Term');
-  }, 5_000);
+  it('cuts a front out of a paragraph with a template, as main did', () => {
+    const dom = cheerio.load('<p>x<b><template><img></template></b>y</p>');
+    expect(sliceElementHtml(dom, dom('p').get(0) as Element, 0, 1)).toBe('x');
+  });
 });

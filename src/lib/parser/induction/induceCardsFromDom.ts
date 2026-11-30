@@ -1,7 +1,10 @@
 import type { CheerioAPI, Cheerio } from 'cheerio';
 import type { AnyNode, ChildNode, Element, ParentNode, Text } from 'domhandler';
 import Note from '../Note';
-import { firstDescendantTag } from '../helpers/firstDescendantTag';
+import {
+  firstDescendantTag,
+  isElementNode,
+} from '../helpers/firstDescendantTag';
 import { escapeHtml } from '../../notion-render/escape';
 import { InducedRule } from './candidateRules';
 import {
@@ -232,36 +235,74 @@ const VOID_TAGS = new Set([
   'picture',
 ]);
 
-// Removes inline formatting wrappers left empty after a slice, so a front cut at
-// a boundary reads `Osmosis` rather than `Osmosis<strong></strong>`. Void
-// content (an image, a line break) inside the wrapper keeps it.
-function collectEmptyWrappers(node: ParentNode, emptied: Element[]): boolean {
-  let blank = true;
+interface WrapperScan {
+  blank: boolean;
+  templateMet: boolean;
+}
+
+function scanForEmptyWrappers(
+  node: ParentNode,
+  emptied: Element[]
+): WrapperScan {
+  const scan: WrapperScan = { blank: true, templateMet: false };
   for (const child of node.children) {
     if (child.type === 'text') {
-      blank &&= child.data.trim() === '';
+      scan.blank &&= child.data.trim() === '';
       continue;
     }
     if (!('children' in child)) {
       continue;
     }
-    const childBlank = collectEmptyWrappers(child, emptied);
-    const name = 'name' in child ? child.name : '';
-    if (childBlank && child.type === 'tag' && STRIPPABLE_TAGS.has(name)) {
+    if (!isElementNode(child) || child.name === 'template') {
+      return { blank: false, templateMet: true };
+    }
+    const inner = scanForEmptyWrappers(child, emptied);
+    if (inner.templateMet) {
+      return inner;
+    }
+    if (
+      inner.blank &&
+      child.type === 'tag' &&
+      STRIPPABLE_TAGS.has(child.name)
+    ) {
       emptied.push(child);
     }
-    blank &&= childBlank && !VOID_TAGS.has(name);
+    scan.blank &&= inner.blank && !VOID_TAGS.has(child.name);
   }
-  return blank;
+  return scan;
 }
 
-export function removeEmptyInlineWrappers(clone: Cheerio<Element>): void {
+function removeEmptyWrappersOneAtATime(
+  dom: CheerioAPI,
+  clone: Cheerio<Element>
+): void {
+  clone.find([...STRIPPABLE_TAGS].join(',')).each((_index, element) => {
+    const node = dom(element);
+    if (
+      node.text().trim() === '' &&
+      node.find([...VOID_TAGS].join(',')).length === 0
+    ) {
+      node.remove();
+    }
+  });
+}
+
+// Removes inline formatting wrappers left empty after a slice, so a front cut at
+// a boundary reads `Osmosis` rather than `Osmosis<strong></strong>`. Void
+// content (an image, a line break) inside the wrapper keeps it.
+export function removeEmptyInlineWrappers(
+  dom: CheerioAPI,
+  clone: Cheerio<Element>
+): void {
   const root = clone.get(0);
   if (root == null) {
     return;
   }
   const emptied: Element[] = [];
-  collectEmptyWrappers(root, emptied);
+  if (scanForEmptyWrappers(root, emptied).templateMet) {
+    removeEmptyWrappersOneAtATime(dom, clone);
+    return;
+  }
   if (emptied.length === 0) {
     return;
   }
@@ -326,7 +367,7 @@ export function sliceElementHtml(
   for (const child of root.children ?? []) {
     walk(child);
   }
-  removeEmptyInlineWrappers(clone);
+  removeEmptyInlineWrappers(dom, clone);
   return (clone.html() ?? '').trim();
 }
 
@@ -469,7 +510,7 @@ interface ParagraphFront {
 
 function paragraphFront(dom: CheerioAPI, paragraph: Element): ParagraphFront {
   const text = textOf(dom, paragraph);
-  const emphasis = firstDescendantTag(paragraph, EMPHASIS_TAGS);
+  const emphasis = firstDescendantTag(dom, paragraph, EMPHASIS_TAGS);
   const emphasised = emphasis == null ? '' : dom(emphasis).text().trim();
   if (emphasis != null && isParagraphEmphasisFront(emphasised, text)) {
     return { html: (dom(emphasis).html() ?? '').trim(), escaped: false };

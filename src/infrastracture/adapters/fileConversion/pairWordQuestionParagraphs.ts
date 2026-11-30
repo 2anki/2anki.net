@@ -3,6 +3,7 @@ import type { CheerioAPI } from 'cheerio';
 import type { AnyNode, Element } from 'domhandler';
 
 import type { WordLayoutRule } from '../../../types/RescueCandidate';
+import { firstDescendantTag } from '../../../lib/parser/helpers/firstDescendantTag';
 import type { InducedRule } from '../../../lib/parser/induction/candidateRules';
 import {
   induceCardsFromDom,
@@ -32,6 +33,7 @@ const QUESTION_END = /[?？\u037e\u061f]$/;
 const LETTER_LABEL = /^\*?\p{L}\s*(?:[:：]|[.)]\s)/u;
 const BLANK_ANSWER_LINE = /^[\s_.…]+$/;
 const MEDIA = 'img,svg,video,audio,object,embed,iframe';
+const MEDIA_TAGS: ReadonlySet<string> = new Set(MEDIA.split(','));
 const NOTE_ITEM_ID = /^(?:footnote|endnote)-/;
 const LIST_TAGS = new Set(['ol', 'ul']);
 const LEADING_BREAKS = /^(?:\s*<br\s*\/?>)+/i;
@@ -67,13 +69,17 @@ function plainText(dom: CheerioAPI, node: AnyNode): string {
   return dom(node).text().replaceAll(' ', ' ');
 }
 
+function hasMedia(dom: CheerioAPI, element: Element): boolean {
+  return firstDescendantTag(dom, element, MEDIA_TAGS) != null;
+}
+
 function toUnit(dom: CheerioAPI, element: Element, list: Element | null): Unit {
   const text = plainText(dom, element);
   return {
     element,
     list,
     text,
-    hasContent: text.trim().length > 0 || dom(element).find(MEDIA).length > 0,
+    hasContent: text.trim().length > 0 || hasMedia(dom, element),
     isNote: list != null && NOTE_ITEM_ID.test(dom(element).attr('id') ?? ''),
   };
 }
@@ -142,7 +148,7 @@ function classifyInlineMarkers(
   unit: Unit,
   markerLength: number
 ): Classified | null {
-  if (dom(unit.element).find(MEDIA).length > 0) return null;
+  if (hasMedia(dom, unit.element)) return null;
   const answer = findInlineAnswerWordMarker(unit.text, markerLength);
   if (answer == null) return null;
   if (unit.text.slice(markerLength, answer.start).trim().length === 0)
@@ -174,10 +180,10 @@ function classifyLineBreak(
     .join('');
   if (!QUESTION_END.test(questionText.trim())) return null;
   const answerLines = lineTexts(dom, answerNodes);
-  const hasMedia = answerNodes.some(
+  const answerHasMedia = answerNodes.some(
     (node) => tagOf(node) === 'img' || dom(node).find(MEDIA).length > 0
   );
-  if (answerLines.length === 0 && !hasMedia) return null;
+  if (answerLines.length === 0 && !answerHasMedia) return null;
   if (answerLines.some(isOptionOrBlankLine)) return null;
   const answerMarker = answerMarkerFor(markerLength > 0);
   const front = sliceElementHtml(
@@ -673,8 +679,6 @@ function lineBreakSegments(dom: CheerioAPI, units: Unit[]): Segment[] {
 }
 
 const TERM_SEPARATORS: readonly RegExp[] = [/\t/g, / [-–—] /g, /: |： ?/g];
-
-const MEDIA_TAGS = new Set(MEDIA.split(','));
 
 interface TermSplit {
   start: number;

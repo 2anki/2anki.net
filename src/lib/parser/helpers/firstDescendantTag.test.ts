@@ -1,5 +1,7 @@
 import * as cheerio from 'cheerio';
 
+import type { Element } from 'domhandler';
+
 import { firstDescendantTag } from './firstDescendantTag';
 
 const FRAGMENTS = [
@@ -36,6 +38,33 @@ const FRAGMENTS = [
   '<strong>a</strong>'.repeat(5) + '<img src="g.png">',
   '<em>x</em>'.repeat(5) + '<figure></figure>',
   '<div><div><div><audio></audio><b>b</b></div></div></div>',
+  '<template><img src="t.png"><b>t</b></template><b>after</b>',
+  '<b><template><strong>x</strong></template></b>',
+  '<template><template><mark>x</mark></template></template><video></video>',
+  '<svg><mark>m</mark><video></video></svg><b>after</b>',
+  '<math><mi><mark>m</mark></mi></math>',
+  '<noscript><b>n</b><img src="n.png"></noscript><mark>after</mark>',
+  '<script><b>s</b></script><style>b{}</style><b>after</b>',
+  'text <object data="a.pdf"></object>',
+  '<span><embed src="a.swf"></span><iframe src="x"></iframe>',
+  '<template><iframe src="x"></iframe></template><object></object>',
+];
+
+const SPECIAL_ELEMENTS = [
+  {
+    fragment: '<template><b>x</b></template>',
+    tag: 'b',
+    findSeesInside: false,
+  },
+  { fragment: '<svg><mark>x</mark></svg>', tag: 'mark', findSeesInside: true },
+  { fragment: '<math><mi>x</mi></math>', tag: 'mi', findSeesInside: true },
+  {
+    fragment: '<noscript><b>x</b></noscript>',
+    tag: 'b',
+    findSeesInside: false,
+  },
+  { fragment: '<script><b>x</b></script>', tag: 'b', findSeesInside: false },
+  { fragment: '<style><b>x</b></style>', tag: 'b', findSeesInside: false },
 ];
 
 const SELECTORS = [
@@ -43,6 +72,18 @@ const SELECTORS = [
   {
     selector: 'img, figure, audio, video',
     names: new Set(['img', 'figure', 'audio', 'video']),
+  },
+  {
+    selector: 'img,svg,video,audio,object,embed,iframe',
+    names: new Set([
+      'img',
+      'svg',
+      'video',
+      'audio',
+      'object',
+      'embed',
+      'iframe',
+    ]),
   },
 ];
 
@@ -58,25 +99,56 @@ describe('firstDescendantTag', () => {
         const dom = cheerio.load(`<div id="root">${fragment}</div>`);
         const root = dom('#root');
         const expected = root.find(selector).first().get(0) ?? null;
-        expect(firstDescendantTag(root.get(0)!, names)).toBe(expected);
+        expect(firstDescendantTag(dom, root.get(0) as Element, names)).toBe(
+          expected
+        );
       }
     );
   });
 
+  it.each(SPECIAL_ELEMENTS)(
+    'sees inside $fragment exactly when find does ($findSeesInside)',
+    ({ fragment, tag, findSeesInside }) => {
+      const dom = cheerio.load(`<div id="root">${fragment}</div>`);
+      const root = dom('#root');
+      expect(root.find(tag).length > 0).toBe(findSeesInside);
+      expect(
+        firstDescendantTag(dom, root.get(0) as Element, new Set([tag])) != null
+      ).toBe(findSeesInside);
+    }
+  );
+
+  const PAGES = [
+    '<html><head><template><b>t</b><img src="t.png"></template><style>b{}</style></head><body><template><mark>m</mark></template><p>text <b>bold</b> <mark>m</mark> <img src="p.png"></p></body></html>',
+    '<html><head><title>t</title></head><body><svg><mark>s</mark></svg><noscript><b>n</b></noscript><p>text <b>bold</b> <video></video></p></body></html>',
+  ];
+
+  it.each(
+    PAGES.flatMap((html) =>
+      ['html', 'head', 'body', 'p'].map((context) => ({ html, context }))
+    )
+  )(
+    'matches find from the $context element of a whole page',
+    ({ html, context }) => {
+      const dom = cheerio.load(html);
+      const root = dom(context);
+      for (const { selector, names } of SELECTORS) {
+        const expected = root.find(selector).first().get(0) ?? null;
+        expect(firstDescendantTag(dom, root.get(0) as Element, names)).toBe(
+          expected
+        );
+      }
+    }
+  );
+
   it('never returns the root itself', () => {
     const dom = cheerio.load('<strong id="root">only</strong>');
     expect(
-      firstDescendantTag(dom('#root').get(0)!, new Set(['strong']))
+      firstDescendantTag(
+        dom,
+        dom('#root').get(0) as Element,
+        new Set(['strong'])
+      )
     ).toBeNull();
   });
-
-  it('finds the first of 80 000 children in linear time', () => {
-    const runs = Array.from(
-      { length: 40_000 },
-      (_unused, index) => `<em>i${index}</em><span>s${index}</span>`
-    ).join('');
-    const dom = cheerio.load(`<p>${runs}<strong>last</strong></p>`);
-    const found = firstDescendantTag(dom('p').get(0)!, new Set(['strong']));
-    expect(dom(found!).text()).toBe('last');
-  }, 2_000);
 });

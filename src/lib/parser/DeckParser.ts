@@ -2525,7 +2525,7 @@ export class DeckParser {
         const summaryElement = summary.get(0);
         const summaryHasMedia =
           summaryElement != null &&
-          firstDescendantTag(summaryElement, SUMMARY_MEDIA_TAGS) != null;
+          firstDescendantTag(dom, summaryElement, SUMMARY_MEDIA_TAGS) != null;
         if (summary && (summary.text() || summaryHasMedia)) {
           const validSummary = (() =>
             preserveNewlinesIfApplicable(

@@ -1,24 +1,59 @@
-import type { ChildNode, Element, ParentNode } from 'domhandler';
+import type { CheerioAPI } from 'cheerio';
+import type { ChildNode, Element } from 'domhandler';
 
-function isElement(node: ChildNode): node is Element {
+export function isElementNode(node: ChildNode): node is Element {
   return node.type === 'tag' || node.type === 'script' || node.type === 'style';
 }
 
-export function firstDescendantTag(
-  root: ParentNode,
+const TEMPLATE_MET = Symbol('template');
+
+function walkForFirst(
+  root: Element,
   names: ReadonlySet<string>
-): Element | null {
-  const pending: ChildNode[] = [...root.children].reverse();
-  while (pending.length > 0) {
-    const node = pending.pop() as ChildNode;
-    if (isElement(node) && names.has(node.name)) {
+): Element | null | typeof TEMPLATE_MET {
+  const lists: ChildNode[][] = [root.children];
+  const positions: number[] = [0];
+  while (lists.length > 0) {
+    const depth = lists.length - 1;
+    const list = lists[depth];
+    const position = positions[depth];
+    if (position >= list.length) {
+      lists.pop();
+      positions.pop();
+      continue;
+    }
+    positions[depth] = position + 1;
+    const node = list[position];
+    if (!isElementNode(node)) {
+      continue;
+    }
+    if (names.has(node.name)) {
       return node;
     }
-    if ('children' in node) {
-      for (let index = node.children.length - 1; index >= 0; index -= 1) {
-        pending.push(node.children[index]);
-      }
+    if (node.name === 'template') {
+      return TEMPLATE_MET;
+    }
+    if (node.children.length > 0) {
+      lists.push(node.children);
+      positions.push(0);
     }
   }
   return null;
+}
+
+export function firstDescendantTag(
+  dom: CheerioAPI,
+  root: Element,
+  names: ReadonlySet<string>
+): Element | null {
+  const found = walkForFirst(root, names);
+  if (found !== TEMPLATE_MET) {
+    return found;
+  }
+  return (
+    dom(root)
+      .find([...names].join(','))
+      .first()
+      .get(0) ?? null
+  );
 }
