@@ -308,6 +308,20 @@ describe('the upload card when the page asks a signed-out visitor about Claude',
     expect(tookPdf).toBe(true);
   });
 
+  it('records a signed-in account choosing the AI mode once per page view, however often it is chosen', async () => {
+    vi.mocked(getAiGift).mockResolvedValue(OPEN_SIGNED_IN);
+    renderCard(true);
+    await screen.findByRole('group');
+
+    chooseAi();
+    chooseNotion();
+    chooseAi();
+
+    expect(eventsNamed('ai_mode_selected')).toEqual([
+      ['ai_mode_selected', { surface: 'upload_card', signed_in: true }],
+    ]);
+  });
+
   it('keeps the switch for a signed-in account, whatever the page passes', async () => {
     vi.mocked(getAiGift).mockResolvedValue(OPEN_SIGNED_IN);
     renderCard(true, true);

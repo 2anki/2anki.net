@@ -1,4 +1,11 @@
-import { act, render, screen, fireEvent, within } from '@testing-library/react';
+import {
+  act,
+  render,
+  screen,
+  fireEvent,
+  waitFor,
+  within,
+} from '@testing-library/react';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
@@ -8,6 +15,20 @@ import { vi, type Mock } from 'vitest';
 
 import { HomePage } from './HomePage';
 import { getAiGift, type AiGiftStatus } from '../../lib/backend/aiGift';
+import { getUserLocals } from '../../lib/backend/getUserLocals';
+
+const { SIGNED_OUT_LOCALS } = vi.hoisted(() => ({
+  SIGNED_OUT_LOCALS: {
+    locals: {
+      owner: 0,
+      patreon: false,
+      subscriber: false,
+      subscriptionInfo: { active: false, email: '', linked_email: '' },
+    },
+    linked_email: '',
+    features: { kiUI: false },
+  },
+}));
 
 vi.mock('../../lib/backend/aiGift', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../../lib/backend/aiGift')>()),
@@ -16,16 +37,7 @@ vi.mock('../../lib/backend/aiGift', async (importOriginal) => ({
 
 vi.mock('../../lib/backend/getUserLocals', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../../lib/backend/getUserLocals')>()),
-  getUserLocals: vi.fn(async () => ({
-    locals: {
-      owner: 0,
-      patreon: false,
-      subscriber: false,
-      subscriptionInfo: { active: false, email: '', linked_email: '' },
-    },
-    linked_email: '',
-    features: {},
-  })),
+  getUserLocals: vi.fn(async () => SIGNED_OUT_LOCALS),
 }));
 
 const trackMock = vi.fn();
@@ -474,6 +486,52 @@ describe('HomePage signed-out Claude checkbox', () => {
       expect(await submittedAiFlag(container)).toBe('true');
       expect(eventCalls('ai_mode_selected')).toEqual([]);
     });
+  });
+
+  it('sends a ticked upload past the signed-out cap to the pass-first limit wall, as the upload page does', async () => {
+    vi.mocked(getUserLocals).mockResolvedValue({
+      ...SIGNED_OUT_LOCALS,
+      features: { kiUI: false, limitWallPassFirst: true },
+    });
+    try {
+      const { container } = renderHome();
+      fireEvent.click(await findBox());
+      await waitFor(() =>
+        expect(screen.getByText(/drop your files here/i)).toBeVisible()
+      );
+      const locationStub = {
+        href: '',
+        origin: 'http://localhost',
+      } as Location;
+      vi.stubGlobal('location', locationStub);
+      const fetchMock: Mock = vi.fn().mockResolvedValue({
+        redirected: true,
+        url: 'http://localhost/limit?kind=anonymous&cards=184',
+        status: 200,
+        headers: new Headers({}),
+        blob: () => Promise.resolve(new Blob([])),
+      });
+      vi.stubGlobal('fetch', fetchMock);
+      const form = container.querySelector('form');
+      if (form == null) throw new Error('upload form not rendered');
+
+      await act(async () => {
+        form.dispatchEvent(
+          new Event('submit', { bubbles: true, cancelable: true })
+        );
+      });
+
+      await waitFor(() =>
+        expect(locationStub.href).toBe('/limit?kind=anonymous&cards=184')
+      );
+      const call = fetchMock.mock.calls.find(
+        ([url]) => url === '/api/upload/file'
+      );
+      const body = call?.[1]?.body as FormData | undefined;
+      expect(body?.get('claude-ai-flashcards')).toBe('true');
+    } finally {
+      vi.mocked(getUserLocals).mockResolvedValue(SIGNED_OUT_LOCALS);
+    }
   });
 
   it('sends a signed-in visitor to the upload page, with no checkbox on the home page', async () => {
