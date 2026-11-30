@@ -405,6 +405,30 @@ describe('PrepareDeck: Word layout picker', () => {
       }
     );
 
+    it('treats a saved term and definition layout as a miss when labels fit', async () => {
+      const choice = await askFor('customLabelLines', {
+        'word-layout': 'term-definition',
+      });
+      expect(choice.savedLayout).toBe('term-definition');
+      expect(choice.offers.map((offer) => offer.layout)).toEqual([
+        'next-line',
+        'labels',
+      ]);
+      expect(choice.best).toBe('labels');
+    });
+
+    it('still builds a picked term and definition layout when labels fit', async () => {
+      const { faces, wordLayout } = await convert('customLabelLines', {
+        ...picked,
+        'ask-word-layout': 'true',
+      });
+      expect(faces[0]).toEqual([toggle('Term'), '<p>Frontal bone</p>']);
+      expect(wordLayout).toEqual({
+        layout: 'term-definition',
+        source: 'picked',
+      });
+    });
+
     it('is not offered when exactly half the lines split', async () => {
       const halfSplit = buildDocx({
         body: [

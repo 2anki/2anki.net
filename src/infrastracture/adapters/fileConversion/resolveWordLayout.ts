@@ -59,6 +59,15 @@ function bestOffer(offers: WordLayoutOffer[]): WordLayoutRule | null {
   );
 }
 
+export async function yieldsToLabels(
+  wordHtml: string,
+  layout: WordLayoutRule,
+  measure: (html: string) => Promise<DeckParser | null>
+): Promise<boolean> {
+  if (layout !== 'term-definition') return false;
+  return (await offerFor(wordHtml, 'labels', measure)) != null;
+}
+
 function hiddenBy(
   layout: WordLayoutRule,
   offers: readonly WordLayoutOffer[]
