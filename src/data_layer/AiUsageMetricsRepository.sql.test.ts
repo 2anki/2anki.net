@@ -74,6 +74,17 @@ describe('AiUsageMetricsRepository generated SQL', () => {
     expect(bindings).toEqual(['ai_usage_recorded', since, 42]);
   });
 
+  it('reads the charged cost and the part bought credits paid in one query', () => {
+    const { sql, bindings } = repository
+      .buildUserCostSplitQuery(42, since, [7])
+      .toSQL();
+
+    expect(sql).toBe(
+      `select coalesce(sum((props->>'cost_usd')::numeric) filter (where props->>'billable' is distinct from 'false' and props->>'gift_id' is null), 0) as cost_usd, coalesce(sum((props->>'bought_credits')::numeric) filter (where props->>'billable' is distinct from 'false' and props->>'gift_id' is null), 0) as bought_credits from "events" where "name" = ? and "created_at" >= ? and ("user_id" = ? or "anonymous_pass_id" in (?))`
+    );
+    expect(bindings).toEqual(['ai_usage_recorded', since, 42, 7]);
+  });
+
   it('charges a pass for every call except refusals that wrote nothing', () => {
     const { sql, bindings } = repository
       .buildAnonymousPassCostQuery(7, since)

@@ -41,6 +41,9 @@ export class EventsSink {
       flushThreshold?: number;
       flushIntervalMs?: number;
       signupOriginResolver?: SignupOriginResolver;
+      // Writes a durable row in place of a plain insert: the usage ledger
+      // splits a charge onto bought credits as it settles.
+      durableWriter?: (row: EventRow) => Promise<void>;
     } = {}
   ) {}
 
@@ -72,12 +75,18 @@ export class EventsSink {
     this.maybeFlush();
   }
 
+  private writeDurable(row: EventRow): Promise<void> {
+    return this.options.durableWriter == null
+      ? this.repository.insertEvents([row])
+      : this.options.durableWriter(row);
+  }
+
   private async recordDurable(row: EventRow): Promise<void> {
     try {
-      await this.repository.insertEvents([row]);
+      await this.writeDurable(row);
     } catch {
       try {
-        await this.repository.insertEvents([row]);
+        await this.writeDurable(row);
       } catch (retryError) {
         console.error(
           `[events] durable insert of "${row.name}" failed after retry:`,

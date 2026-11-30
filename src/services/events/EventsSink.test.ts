@@ -176,6 +176,37 @@ describe('EventsSink', () => {
     expect(repo.insertEvents).toHaveBeenCalledTimes(2);
   });
 
+  it('hands durable rows to the durable writer, which the drain waits for', async () => {
+    const { repo, inserted } = makeFakeRepository();
+    const written: EventRow[] = [];
+    const sink = new EventsSink(repo, {
+      flushThreshold: 100,
+      durableWriter: async (row) => {
+        await Promise.resolve();
+        written.push(row);
+      },
+    });
+    sink.record({ ...baseRow, name: 'ai_usage_recorded' });
+    sink.record(baseRow);
+    await sink.drain();
+    expect(written.map((row) => row.name)).toEqual(['ai_usage_recorded']);
+    expect(inserted.flat().map((row) => row.name)).toEqual([
+      'conversion_succeeded',
+    ]);
+  });
+
+  it('retries a failed durable write once through the durable writer', async () => {
+    const { repo } = makeFakeRepository();
+    const durableWriter = vi
+      .fn()
+      .mockRejectedValueOnce(new Error('boom'))
+      .mockResolvedValueOnce(undefined);
+    const sink = new EventsSink(repo, { flushThreshold: 100, durableWriter });
+    sink.record({ ...baseRow, name: 'ai_usage_recorded' });
+    await sink.drain();
+    expect(durableWriter).toHaveBeenCalledTimes(2);
+  });
+
   it('drains buffered funnel events on shutdown', async () => {
     const { repo, inserted } = makeFakeRepository();
     const sink = new EventsSink(repo, { flushThreshold: 100 });

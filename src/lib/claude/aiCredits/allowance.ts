@@ -199,17 +199,14 @@ function calendarMonthWindow(
   return { credits, windowStart: monthStart, windowEnd, resets };
 }
 
-function subscriptionCredits(sub: SubscriptionPlanInputs): number {
-  return sub.unitAmount != null && sub.unitAmount <= LEGACY_UNIT_AMOUNT_CEILING
-    ? LEGACY_SUBSCRIPTION_CREDITS
-    : SUBSCRIPTION_CREDITS;
-}
-
 function subscriptionAllowance(
   sub: SubscriptionPlanInputs,
   now: Date
 ): AiCreditAllowance {
-  const credits = subscriptionCredits(sub);
+  const credits =
+    sub.unitAmount != null && sub.unitAmount <= LEGACY_UNIT_AMOUNT_CEILING
+      ? LEGACY_SUBSCRIPTION_CREDITS
+      : SUBSCRIPTION_CREDITS;
   if (periodIsCurrent(sub.periodStart, sub.periodEnd, now)) {
     return subscriptionMonthlyWindow(
       credits,
@@ -219,29 +216,6 @@ function subscriptionAllowance(
     );
   }
   return rollingAllowance(credits, now);
-}
-
-// The window a subscription had at an earlier instant, assuming the plan held
-// now also held then: the billing-day cadence runs back from periodStart, so a
-// monthly plan's previous window is the previous period.
-function earlierSubscriptionAllowance(
-  sub: SubscriptionPlanInputs,
-  at: Date
-): AiCreditAllowance {
-  const credits = subscriptionCredits(sub);
-  if (
-    sub.periodStart != null &&
-    sub.periodEnd != null &&
-    at.getTime() < sub.periodEnd.getTime()
-  ) {
-    return subscriptionMonthlyWindow(
-      credits,
-      sub.periodStart,
-      sub.periodEnd,
-      at
-    );
-  }
-  return rollingAllowance(credits, at);
 }
 
 function passAllowanceOf(
@@ -272,18 +246,12 @@ function betterAllowance(
 
 // Evaluates every active subscription row and keeps the one granting the most
 // credits, so a stale legacy row never hides the real plan's allowance.
-type SubscriptionAllowanceAt = (
-  sub: SubscriptionPlanInputs,
-  now: Date
-) => AiCreditAllowance;
-
 function bestSubscriptionAllowance(
   subscriptions: SubscriptionPlanInputs[],
-  now: Date,
-  allowanceOf: SubscriptionAllowanceAt
+  now: Date
 ): AiCreditAllowance | null {
   return subscriptions.reduce<AiCreditAllowance | null>(
-    (best, sub) => betterAllowance(best, allowanceOf(sub, now)),
+    (best, sub) => betterAllowance(best, subscriptionAllowance(sub, now)),
     null
   );
 }
@@ -296,31 +264,7 @@ export function resolveAllowance(
   inputs: PlanInputs,
   now: Date
 ): AiCreditAllowance | null {
-  return allowanceFrom(inputs, now, subscriptionAllowance);
-}
-
-// The allowance window that held at an earlier instant, read from the plan the
-// account holds now: subscriptions run their cadence back past the current
-// period, passes count only from their own start, and lifetime and comp
-// accounts keep calendar months. Used to tell which earlier spend the plan
-// paid for and which a bought pack did.
-export function resolveEarlierAllowance(
-  inputs: PlanInputs,
-  at: Date
-): AiCreditAllowance | null {
-  return allowanceFrom(inputs, at, earlierSubscriptionAllowance);
-}
-
-function allowanceFrom(
-  inputs: PlanInputs,
-  now: Date,
-  subscriptionAllowanceAt: SubscriptionAllowanceAt
-): AiCreditAllowance | null {
-  const subscription = bestSubscriptionAllowance(
-    inputs.subscriptions,
-    now,
-    subscriptionAllowanceAt
-  );
+  const subscription = bestSubscriptionAllowance(inputs.subscriptions, now);
   const pass = passAllowanceOf(inputs.passes, now);
   const paid = betterAllowance(subscription, pass);
   if (paid != null) {
