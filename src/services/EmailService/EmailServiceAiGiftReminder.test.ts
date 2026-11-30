@@ -48,8 +48,8 @@ describe('AI gift reminder email', () => {
     process.env = { ...originalEnv };
   });
 
-  it('names the balance and the gift end in the subject and the text', async () => {
-    await serviceFor(null).sendAiGiftReminderEmail(
+  it('writes to an English account in English, naming the balance and the gift end', async () => {
+    await serviceFor('en').sendAiGiftReminderEmail(
       'learner@example.com',
       'tok-gift',
       100,
@@ -59,8 +59,16 @@ describe('AI gift reminder email', () => {
     const msg = lastMessage();
     expect(msg.subject).toBe('Your 100 free AI credits end on 4 December');
     expect(msg.text).toBe(
-      "You still have 100 free AI credits on 2anki. They end on 4 December 2026 at 22:00 UTC. Upload notes, a PDF, or slides, and Claude writes the flashcards. Upload a file Questions? Reply to this email. The 2anki Team 2anki.net Turn what you study into Anki flashcards. Don't want emails like this? Unsubscribe"
+      [
+        'You still have 100 free AI credits on 2anki. They end on 4 December 2026 at 22:00 UTC.',
+        'Upload notes, a PDF, or slides, and Claude writes the flashcards.',
+        'Upload a file: https://2anki.net/r/email?t=tok-gift&c=ai_gift_reminder&to=/upload',
+        'Questions? Reply to this email.',
+        'The 2anki Team',
+        "Don't want emails like this? Unsubscribe: https://2anki.net/unsubscribe?uid=tok-gift",
+      ].join('\n\n')
     );
+    expect(msg.html).toContain('<html lang="en">');
     expect(msg.categories).toEqual([EMAIL_CATEGORIES.aiGiftReminder]);
   });
 
@@ -111,6 +119,12 @@ describe('AI gift reminder email', () => {
     );
     expect(msg.text).toContain(
       'Du hast noch 100 kostenlose KI-Credits bei 2anki. Sie enden am 4. Dezember 2026 um 22:00 UTC.'
+    );
+    expect(msg.text).toContain(
+      'Datei hochladen: https://2anki.net/r/email?t=tok-gift&c=ai_gift_reminder&to=/upload'
+    );
+    expect(msg.text).toContain(
+      'Keine E-Mails wie diese? Abmelden: https://2anki.net/unsubscribe?uid=tok-gift'
     );
     expect(msg.html).toContain('<html lang="de">');
   });

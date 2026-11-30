@@ -9,6 +9,7 @@ import { AI_CREDITS_GIFT_FLAG } from '../../lib/featureFlags/aiCreditsGift';
 import type { AiGiftReminderMailer } from '../../services/EmailService/EmailService';
 import { getEventsSink } from '../../services/events/eventsSinkInstance';
 import { SendAiGiftReminderUseCase } from './SendAiGiftReminderUseCase';
+import { createPayingAccountCheck } from './createPayingAccountCheck';
 
 export function createSendAiGiftReminderUseCase(
   database: Knex,
@@ -19,6 +20,7 @@ export function createSendAiGiftReminderUseCase(
     reminders: new AiGiftReminderRepository(database),
     mailer,
     isEmailSuppressed: (email) => suppressions.isSuppressed(emailHash(email)),
+    isPayingAccount: createPayingAccountCheck(database),
     giftSwitchOn: () => getFeatureFlag(AI_CREDITS_GIFT_FLAG, false),
     lock: new JobLockRepository(database),
     events: getEventsSink(),

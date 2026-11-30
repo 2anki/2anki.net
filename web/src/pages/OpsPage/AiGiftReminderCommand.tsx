@@ -25,7 +25,7 @@ function refusalReason(result: AiGiftReminderResponse): string | null {
 }
 
 function describePreview(result: AiGiftReminderResponse): string {
-  const line = `${accounts(result.count)} would get the reminder. ${result.suppressed} suppressed.`;
+  const line = `${accounts(result.count)} would get the reminder. ${result.paying ?? 0} paying and ${result.suppressed} suppressed left out.`;
   const refusal = refusalReason(result);
   return refusal == null ? line : `${line} ${refusal}`;
 }
@@ -36,7 +36,11 @@ function describeSend(result: AiGiftReminderResponse): string {
   if (result.alreadyRunning) {
     return 'Another run is sending. Nothing was sent from this one.';
   }
-  return `Reminder sent to ${accounts(result.count)}. ${result.failed} failed, ${result.suppressed} suppressed.`;
+  const sent = `Reminder sent to ${accounts(result.count)}. ${result.failed} refused by the provider, ${result.unconfirmed ?? 0} unconfirmed and kept as sent, ${result.suppressed} suppressed.`;
+  const notAttempted = result.notAttempted ?? 0;
+  return notAttempted === 0
+    ? sent
+    : `${sent} Stopped after 3 failures in a row: ${accounts(notAttempted)} not attempted.`;
 }
 
 // Preview first: the send unlocks only after a preview in this session finds
@@ -90,10 +94,11 @@ export default function AiGiftReminderCommand() {
       <section className={`${sharedStyles.surface} ${styles.card}`}>
         <h3 className={styles.cardTitle}>AI gift reminder</h3>
         <p className={styles.panelSubtitle}>
-          Emails each account whose free AI credits gift is still running and
-          holds at least 50 credits, once. Opted out, bounced and deleted
-          accounts are left out. Preview first. The send unlocks after a preview
-          finds recipients, and asks before anything goes out.
+          Emails each account with no plan whose free AI credits gift is still
+          running and holds at least 50 credits, once. Paying, opted out,
+          bounced and deleted accounts are left out. Preview first. The send
+          unlocks after a preview finds recipients, and asks before anything
+          goes out.
         </p>
         <div className={styles.controls}>
           <button

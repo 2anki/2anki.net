@@ -15,7 +15,7 @@ describe('AiGiftReminderRepository generated SQL', () => {
     const { sql, bindings } = repo.buildCandidatesQuery(NOW).toSQL().toNative();
 
     expect(sql).toBe(
-      'select "ai_credit_gifts"."id" as "gift_id", "ai_credit_gifts"."user_id", "users"."email", "ai_credit_gifts"."credits", "ai_credit_gifts"."claimed_at", "ai_credit_gifts"."expires_at", "ai_credit_gifts"."first_used_at", ' +
+      'select "ai_credit_gifts"."id" as "gift_id", "ai_credit_gifts"."user_id", "users"."email", "users"."patreon", "ai_credit_gifts"."credits", "ai_credit_gifts"."claimed_at", "ai_credit_gifts"."expires_at", "ai_credit_gifts"."first_used_at", ' +
         `(select coalesce(sum((events.props->>'cost_usd')::numeric), 0) from "events" where "events"."name" = $1 and events.user_id = ai_credit_gifts.user_id and events.created_at >= ai_credit_gifts.claimed_at and events.props->>'gift_id' = ai_credit_gifts.id::text) as "spend_usd" ` +
         'from "ai_credit_gifts" inner join "users" on "users"."id" = "ai_credit_gifts"."user_id" ' +
         'where "ai_credit_gifts"."claimed_at" <= $2 and "ai_credit_gifts"."expires_at" > $3 ' +

@@ -329,12 +329,15 @@ export function renderAiGiftReminderEmail(
     )
     .replace('{{ctaUrl}}', ctaUrl)
     .replace('{{unsubscribeUrl}}', unsubscribeUrl);
-  const $ = cheerio.load(html);
-  return {
-    subject: fill(copy.subject),
-    text: $('body').text().replace(/\s+/g, ' ').trim(),
-    html,
-  };
+  const text = [
+    fill(copy.intro),
+    copy.whatFor,
+    `${copy.cta}: ${ctaUrl}`,
+    copy.replyLine,
+    copy.signoff,
+    `${strings.commercialShared.unsubscribe}: ${unsubscribeUrl}`,
+  ].join('\n\n');
+  return { subject: fill(copy.subject), text, html };
 }
 
 function firstRecipient(to: SgMessage['to']): string | null {

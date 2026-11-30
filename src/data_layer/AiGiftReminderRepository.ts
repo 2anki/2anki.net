@@ -8,6 +8,7 @@ const AI_USAGE_EVENT = 'ai_usage_recorded';
 
 export interface AiGiftReminderCandidate {
   email: string;
+  patreon: boolean;
   grant: AiGiftGrant;
   spendUsd: number;
 }
@@ -22,6 +23,7 @@ interface CandidateRow {
   gift_id: number | string;
   user_id: number | string;
   email: string;
+  patreon: boolean | number | null;
   credits: number | string;
   claimed_at: Date | string;
   expires_at: Date | string;
@@ -32,6 +34,7 @@ interface CandidateRow {
 function toCandidate(row: CandidateRow): AiGiftReminderCandidate {
   return {
     email: row.email,
+    patreon: row.patreon === true || row.patreon === 1,
     grant: {
       id: Number(row.gift_id),
       userId: Number(row.user_id),
@@ -70,6 +73,7 @@ export class AiGiftReminderRepository implements IAiGiftReminderRepository {
         'ai_credit_gifts.id as gift_id',
         'ai_credit_gifts.user_id',
         'users.email',
+        'users.patreon',
         'ai_credit_gifts.credits',
         'ai_credit_gifts.claimed_at',
         'ai_credit_gifts.expires_at',
@@ -119,6 +123,7 @@ export class AiGiftReminderRepository implements IAiGiftReminderRepository {
 
 export interface InMemoryReminderAccount {
   email: string;
+  patreon?: boolean;
   grant: AiGiftGrant;
   spendUsd: number;
   optedOut?: boolean;
@@ -142,6 +147,7 @@ export class InMemoryAiGiftReminderRepository implements IAiGiftReminderReposito
       )
       .map((account) => ({
         email: account.email,
+        patreon: account.patreon === true,
         grant: { ...account.grant },
         spendUsd: account.spendUsd,
       }));

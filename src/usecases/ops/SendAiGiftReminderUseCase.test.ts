@@ -1,4 +1,5 @@
 import { vi } from 'vitest';
+import knex, { type Knex } from 'knex';
 const send = vi.hoisted(() =>
   vi.fn().mockResolvedValue([{ statusCode: 202 }, {}])
 );
@@ -19,6 +20,7 @@ import {
 import { EmailService } from '../../services/EmailService/EmailService';
 import { DEFAULT_SENDER } from '../../services/EmailService/constants';
 import { AI_GIFT_CREDITS_EXPIRE_BY } from '../../lib/claude/aiCredits/gift/giftTerms';
+import { createPayingAccountCheck } from './createPayingAccountCheck';
 
 const SEND_DAY = new Date('2026-12-03T09:00:00.000Z');
 const CLAIMED = new Date('2026-11-28T10:00:00.000Z');
@@ -51,6 +53,33 @@ function account(
   };
 }
 
+let accountsDb: Knex;
+
+async function createAccountTables(db: Knex): Promise<void> {
+  await db.schema.createTable('users', (t) => {
+    t.increments('id').primary();
+    t.text('email').notNullable();
+    t.boolean('patreon');
+    t.boolean('email_verified').notNullable().defaultTo(true);
+    t.timestamp('created_at');
+  });
+  await db.schema.createTable('subscriptions', (t) => {
+    t.increments('id').primary();
+    t.text('email');
+    t.text('linked_email');
+    t.boolean('active').notNullable().defaultTo(false);
+    t.timestamp('created_at');
+    t.text('payload');
+  });
+  await db.schema.createTable('user_passes', (t) => {
+    t.increments('id').primary();
+    t.integer('user_id').notNullable();
+    t.text('kind').notNullable();
+    t.timestamp('expires_at').notNullable();
+    t.text('stripe_payment_intent_id');
+  });
+}
+
 function build(
   options: {
     now?: Date;
@@ -66,6 +95,7 @@ function build(
     mailer: new EmailService('test-key', DEFAULT_SENDER),
     isEmailSuppressed: async (email) =>
       (options.suppressed ?? []).includes(email),
+    isPayingAccount: createPayingAccountCheck(accountsDb),
     giftSwitchOn: async () => options.switchOn ?? true,
     lock: {
       runExclusively: async (_key, fn) => {
@@ -86,8 +116,22 @@ function sentTo(): string[] {
 
 const SEND = { dryRun: false, previewTo: null };
 
+function refusedBySendGrid(code: number) {
+  return Object.assign(new Error('Bad Request'), { code });
+}
+
 describe('SendAiGiftReminderUseCase', () => {
-  beforeEach(() => {
+  afterEach(async () => {
+    await accountsDb.destroy();
+  });
+
+  beforeEach(async () => {
+    accountsDb = knex({
+      client: 'better-sqlite3',
+      connection: { filename: ':memory:' },
+      useNullAsDefault: true,
+    });
+    await createAccountTables(accountsDb);
     vi.clearAllMocks();
     send.mockResolvedValue([{ statusCode: 202 }, {}]);
     process.env.DOMAIN = 'https://2anki.net';
@@ -212,19 +256,63 @@ describe('SendAiGiftReminderUseCase', () => {
       expect(result.count).toBe(0);
     });
 
-    it('gives the claim back when the send fails, so a rerun can reach the account', async () => {
+    it('gives the claim back when SendGrid refuses the message, so a rerun can reach the account', async () => {
       const { useCase, reminders } = build();
       const unlucky = account();
       reminders.accounts.push(unlucky);
-      send.mockRejectedValueOnce(new Error('provider down'));
+      send.mockRejectedValueOnce(refusedBySendGrid(400));
 
       const first = await useCase.execute(SEND);
       const second = await useCase.execute(SEND);
 
-      expect(first).toMatchObject({ count: 0, failed: 1 });
+      expect(first).toMatchObject({ count: 0, failed: 1, unconfirmed: 0 });
       expect(second).toMatchObject({ count: 1, failed: 0 });
       expect(sentTo()).toEqual([unlucky.email, unlucky.email]);
       expect(reminders.claims).toHaveLength(1);
+    });
+
+    it.each([
+      ['a timeout', Object.assign(new Error('timeout'), { code: 'ETIMEDOUT' })],
+      ['a SendGrid 500', refusedBySendGrid(500)],
+      ['an error with no code', new Error('unknown')],
+    ])(
+      'keeps the claim after %s, counts it unconfirmed and never sends twice',
+      async (_label, failure) => {
+        const { useCase, reminders } = build();
+        const maybeSent = account();
+        reminders.accounts.push(maybeSent);
+        send.mockRejectedValueOnce(failure);
+
+        const first = await useCase.execute(SEND);
+        const second = await useCase.execute(SEND);
+
+        expect(first).toMatchObject({ count: 0, failed: 0, unconfirmed: 1 });
+        expect(second).toMatchObject({ count: 0, unconfirmed: 0 });
+        expect(sentTo()).toEqual([maybeSent.email]);
+        expect(reminders.claims).toHaveLength(1);
+      }
+    );
+
+    it('stops after three failures in a row and says how many were not attempted', async () => {
+      const { useCase, reminders } = build();
+      reminders.accounts.push(
+        account(),
+        account(),
+        account(),
+        account(),
+        account()
+      );
+      send.mockRejectedValue(refusedBySendGrid(403));
+
+      const result = await useCase.execute(SEND);
+
+      expect(result).toMatchObject({
+        count: 0,
+        failed: 3,
+        notAttempted: 2,
+      });
+      expect(send).toHaveBeenCalledTimes(3);
+      expect(reminders.claims).toHaveLength(0);
     });
 
     it('sends nothing while another run holds the lock', async () => {
@@ -251,6 +339,108 @@ describe('SendAiGiftReminderUseCase', () => {
           count: 1,
         }),
       });
+    });
+  });
+
+  describe('paying accounts', () => {
+    async function insertUser(
+      grantHolder: InMemoryReminderAccount,
+      patreon = false
+    ): Promise<void> {
+      await accountsDb('users').insert({
+        id: grantHolder.grant.userId,
+        email: grantHolder.email,
+        patreon,
+        created_at: new Date('2026-01-01T00:00:00.000Z'),
+      });
+    }
+
+    it('leaves out a subscriber who holds a gift, and counts it', async () => {
+      const { useCase, reminders } = build();
+      const subscriber = account();
+      reminders.accounts.push(subscriber);
+      await insertUser(subscriber);
+      await accountsDb('subscriptions').insert({
+        email: subscriber.email,
+        active: true,
+      });
+
+      const result = await useCase.execute(SEND);
+
+      expect(result).toMatchObject({ count: 0, paying: 1 });
+      expect(send).not.toHaveBeenCalled();
+    });
+
+    it('leaves out an account whose subscription was paid from another address and linked to it', async () => {
+      const { useCase, reminders } = build();
+      const linked = account();
+      reminders.accounts.push(linked);
+      await insertUser(linked);
+      await accountsDb('subscriptions').insert({
+        email: 'payer@example.com',
+        linked_email: linked.email,
+        active: true,
+      });
+
+      const result = await useCase.execute(SEND);
+
+      expect(result).toMatchObject({ count: 0, paying: 1 });
+    });
+
+    it('leaves out a pass holder', async () => {
+      const { useCase, reminders } = build();
+      const passHolder = account();
+      reminders.accounts.push(passHolder);
+      await insertUser(passHolder);
+      await accountsDb('user_passes').insert({
+        user_id: passHolder.grant.userId,
+        kind: '7d',
+        expires_at: new Date('2026-12-08T00:00:00.000Z'),
+      });
+
+      const result = await useCase.execute(SEND);
+
+      expect(result).toMatchObject({ count: 0, paying: 1 });
+      expect(send).not.toHaveBeenCalled();
+    });
+
+    it('leaves out a lifetime account', async () => {
+      const { useCase, reminders } = build();
+      reminders.accounts.push(account({ patreon: true }));
+
+      const result = await useCase.execute(SEND);
+
+      expect(result).toMatchObject({ count: 0, paying: 1 });
+    });
+
+    it('emails a lapsed subscriber whose pass has also run out', async () => {
+      const { useCase, reminders } = build();
+      const lapsed = account();
+      reminders.accounts.push(lapsed);
+      await insertUser(lapsed);
+      await accountsDb('subscriptions').insert({
+        email: lapsed.email,
+        active: false,
+      });
+      await accountsDb('user_passes').insert({
+        user_id: lapsed.grant.userId,
+        kind: '24h',
+        expires_at: new Date('2026-11-20T00:00:00.000Z'),
+      });
+
+      const result = await useCase.execute(SEND);
+
+      expect(result).toMatchObject({ count: 1, paying: 0 });
+      expect(sentTo()).toEqual([lapsed.email]);
+    });
+
+    it('counts paying accounts on a dry run as well', async () => {
+      const { useCase, reminders } = build();
+      reminders.accounts.push(account(), account({ patreon: true }));
+
+      const result = await useCase.execute({ dryRun: true, previewTo: null });
+
+      expect(result).toMatchObject({ count: 1, paying: 1 });
     });
   });
 

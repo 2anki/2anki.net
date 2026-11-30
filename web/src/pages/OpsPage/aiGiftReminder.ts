@@ -10,7 +10,10 @@ export interface AiGiftReminderResponse {
   dryRun: boolean;
   count: number;
   failed: number;
+  unconfirmed?: number;
+  notAttempted?: number;
   suppressed: number;
+  paying?: number;
   alreadyRunning: boolean;
   refused?: AiGiftReminderRefusal | null;
   preview?: AiGiftReminderPreview | null;

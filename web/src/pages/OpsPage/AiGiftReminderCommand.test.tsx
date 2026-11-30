@@ -13,7 +13,10 @@ const PREVIEW = {
 const RESULT = {
   count: 12,
   failed: 0,
+  unconfirmed: 0,
+  notAttempted: 0,
   suppressed: 1,
+  paying: 2,
   alreadyRunning: false,
   refused: null,
   preview: null,
@@ -60,7 +63,7 @@ describe('AiGiftReminderCommand', () => {
 
     expect(
       await screen.findByText(
-        '12 accounts would get the reminder. 1 suppressed.'
+        '12 accounts would get the reminder. 2 paying and 1 suppressed left out.'
       )
     ).toBeInTheDocument();
     expect(screen.getByText(PREVIEW.subject)).toBeInTheDocument();
@@ -89,7 +92,7 @@ describe('AiGiftReminderCommand', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Preview reminder' }));
     await screen.findByText(
-      '12 accounts would get the reminder. 1 suppressed.'
+      '12 accounts would get the reminder. 2 paying and 1 suppressed left out.'
     );
     fireEvent.click(screen.getByRole('button', { name: 'Send reminder' }));
 
@@ -98,7 +101,7 @@ describe('AiGiftReminderCommand', () => {
     );
     expect(
       await screen.findByText(
-        'Reminder sent to 12 accounts. 0 failed, 1 suppressed.'
+        'Reminder sent to 12 accounts. 0 refused by the provider, 0 unconfirmed and kept as sent, 1 suppressed.'
       )
     ).toBeInTheDocument();
     expect(globalThis.fetch).toHaveBeenLastCalledWith(
@@ -117,7 +120,7 @@ describe('AiGiftReminderCommand', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Preview reminder' }));
     await screen.findByText(
-      '12 accounts would get the reminder. 1 suppressed.'
+      '12 accounts would get the reminder. 2 paying and 1 suppressed left out.'
     );
     fireEvent.click(screen.getByRole('button', { name: 'Send reminder' }));
 
@@ -138,12 +141,41 @@ describe('AiGiftReminderCommand', () => {
 
     expect(
       await screen.findByText(
-        '0 accounts would get the reminder. 0 suppressed. The gift has ended, so nothing can be sent.'
+        '0 accounts would get the reminder. 2 paying and 0 suppressed left out. The gift has ended, so nothing can be sent.'
       )
     ).toBeInTheDocument();
     expect(
       screen.getByRole('button', { name: 'Send reminder' })
     ).toBeDisabled();
+  });
+
+  test('says how many were not attempted when the send stopped after three failures', async () => {
+    vi.spyOn(globalThis, 'confirm').mockImplementation(() => true);
+    mockFetch((url) =>
+      url.includes('dryRun=true')
+        ? { ...RESULT, dryRun: true }
+        : {
+            ...RESULT,
+            dryRun: false,
+            count: 4,
+            failed: 2,
+            unconfirmed: 1,
+            notAttempted: 5,
+          }
+    );
+    render(<AiGiftReminderCommand />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Preview reminder' }));
+    await screen.findByText(
+      '12 accounts would get the reminder. 2 paying and 1 suppressed left out.'
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Send reminder' }));
+
+    expect(
+      await screen.findByText(
+        'Reminder sent to 4 accounts. 2 refused by the provider, 1 unconfirmed and kept as sent, 1 suppressed. Stopped after 3 failures in a row: 5 accounts not attempted.'
+      )
+    ).toBeInTheDocument();
   });
 
   test('shows the server message when the job fails', async () => {

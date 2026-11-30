@@ -456,9 +456,10 @@ const OpsRouter = () => {
    *   post:
    *     summary: Remind gift holders that their free AI credits end soon
    *     description: |
-   *       One email per account, once ever, to accounts whose free AI credits
-   *       gift is still running and holds at least 50 credits. Leaves out
-   *       opted out, suppressed and deleted accounts. Run by hand only.
+   *       One email per account, once ever, to accounts with no plan whose
+   *       free AI credits gift is still running and holds at least 50
+   *       credits. Leaves out paying, opted out, suppressed and deleted
+   *       accounts. Run by hand only.
    *       Omit dryRun or pass ?dryRun=true to count recipients and get a
    *       preview rendered for the signed-in ops account; pass ?dryRun=false
    *       to send. A send is refused after the gift has ended or while its
