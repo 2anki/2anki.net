@@ -659,6 +659,10 @@ describe('refundedShareOf', () => {
     }
   });
 
+  it("computes the share at millionth precision, the ledger's", () => {
+    expect(refundedShareOf(2.9, 10, 29)).toBe(1);
+  });
+
   it('never removes more over several partial refunds than one full refund would', () => {
     let seed = 3;
     const random = () => {
