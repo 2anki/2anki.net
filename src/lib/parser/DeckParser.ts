@@ -116,7 +116,15 @@ import {
   UPLOAD_CANDIDATE_RULES,
 } from './induction/induceCardsFromDom';
 import { hasVisibleContent } from './hasVisibleContent';
+import { firstDescendantTag } from './helpers/firstDescendantTag';
 import type { AiGiftMode } from '../claude/aiCredits/gift/giftBalance';
+
+const SUMMARY_MEDIA_TAGS: ReadonlySet<string> = new Set([
+  'img',
+  'figure',
+  'audio',
+  'video',
+]);
 
 type SectionTagLookup = (element: Element) => string[];
 
@@ -2514,8 +2522,10 @@ export class DeckParser {
           toggle = parentUL.find('.indented');
         }
 
+        const summaryElement = summary.get(0);
         const summaryHasMedia =
-          summary.find('img, figure, audio, video').length > 0;
+          summaryElement != null &&
+          firstDescendantTag(summaryElement, SUMMARY_MEDIA_TAGS) != null;
         if (summary && (summary.text() || summaryHasMedia)) {
           const validSummary = (() =>
             preserveNewlinesIfApplicable(

@@ -1,6 +1,7 @@
 import type { CheerioAPI, Cheerio } from 'cheerio';
 import type { AnyNode, ChildNode, Element, ParentNode, Text } from 'domhandler';
 import Note from '../Note';
+import { firstDescendantTag } from '../helpers/firstDescendantTag';
 import { escapeHtml } from '../../notion-render/escape';
 import { InducedRule } from './candidateRules';
 import {
@@ -425,7 +426,7 @@ export const PARAGRAPH_MIN_CHARS = 40;
 const EMPHASIS_MIN_CHARS = 3;
 const EMPHASIS_MAX_CHARS = 120;
 const FIRST_SENTENCE_MAX_CHARS = 120;
-const EMPHASIS_SELECTOR = 'strong,b,mark';
+const EMPHASIS_TAGS: ReadonlySet<string> = new Set(['strong', 'b', 'mark']);
 const SENTENCE_END = /^(.{8,}?[.!?])(\s|$)/s;
 
 // The paragraphs rule's prompt is the emphasised term when one stands apart
@@ -468,9 +469,10 @@ interface ParagraphFront {
 
 function paragraphFront(dom: CheerioAPI, paragraph: Element): ParagraphFront {
   const text = textOf(dom, paragraph);
-  const emphasis = dom(paragraph).find(EMPHASIS_SELECTOR).first();
-  if (isParagraphEmphasisFront(emphasis.text().trim(), text)) {
-    return { html: (emphasis.html() ?? '').trim(), escaped: false };
+  const emphasis = firstDescendantTag(paragraph, EMPHASIS_TAGS);
+  const emphasised = emphasis == null ? '' : dom(emphasis).text().trim();
+  if (emphasis != null && isParagraphEmphasisFront(emphasised, text)) {
+    return { html: (dom(emphasis).html() ?? '').trim(), escaped: false };
   }
   const { end, truncated } = paragraphFirstSentenceSpan(text);
   const sentence = `${text.slice(0, end)}${truncated ? '…' : ''}`;
