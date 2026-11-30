@@ -26,6 +26,7 @@ export interface GrantCreditsLeft {
   id: number;
   expiresAt: Date;
   creditsLeft: number;
+  createdAt?: Date;
 }
 
 // What an account was charged since an instant: every charged call's cost,
@@ -35,6 +36,11 @@ export interface GrantCreditsLeft {
 export interface UsageCostSplit {
   costUsd: number;
   boughtCredits: number;
+  // The charged cost of rows with no split at all (spend recorded before
+  // the ledger, or by an account that held no grant then), and when the
+  // last of them was recorded.
+  unsplitCostUsd?: number;
+  lastUnsplitAt?: Date | null;
 }
 
 export interface AiCreditBalanceReaders {

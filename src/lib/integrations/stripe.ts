@@ -62,13 +62,16 @@ export const normalizeEmail = (
   return normalized.length > 0 ? normalized : null;
 };
 
-export const resolveAccountForSubscription = async (
+// Which account a Stripe payer is: the user_id we put in metadata, then the
+// stored Stripe customer, then a proven or linked email. Subscriptions and
+// one-time charges share it.
+export const resolveAccountForStripePayer = async (
   db: Knex,
-  subscription: StripeTypes.Subscription,
+  metadata: StripeTypes.Metadata | null | undefined,
   customerId: string | null,
   stripeEmail: string | null
 ): Promise<ResolvedAccount | null> => {
-  const metaUserId = subscription.metadata?.user_id;
+  const metaUserId = metadata?.user_id;
   if (metaUserId != null && metaUserId.trim().length > 0) {
     const parsed = Number.parseInt(metaUserId, 10);
     if (!Number.isNaN(parsed) && parsed > 0) {
@@ -120,6 +123,19 @@ export const resolveAccountForSubscription = async (
 
   return null;
 };
+
+export const resolveAccountForSubscription = (
+  db: Knex,
+  subscription: StripeTypes.Subscription,
+  customerId: string | null,
+  stripeEmail: string | null
+): Promise<ResolvedAccount | null> =>
+  resolveAccountForStripePayer(
+    db,
+    subscription.metadata,
+    customerId,
+    stripeEmail
+  );
 
 // developer_tiers is the source of truth for which Stripe products are API
 // tiers; hardcoding the product ids here would drift the moment a tier is added

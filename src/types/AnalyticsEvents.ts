@@ -205,6 +205,7 @@ export const KNOWN_EVENTS = new Set([
   'credits_buy_shown',
   'credits_buy_clicked',
   'credits_purchase_completed',
+  'credits_refunded',
   'credits_sidebar_link_clicked',
   'upload_card_viewed',
   'ai_mode_selected',

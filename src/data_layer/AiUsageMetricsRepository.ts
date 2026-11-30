@@ -129,6 +129,22 @@ export class AiUsageMetricsRepository
     );
   }
 
+  // Charged rows with no split at all, and when the last of them was
+  // recorded. A row whose split failed twice carries its own pack share, so
+  // it is not one of them.
+  private unsplitCost(): Knex.Raw[] {
+    const unsplit =
+      "props->>'billable' is distinct from 'false' and props->>'gift_id' is null and props->>'bought_credits' is null and props->>'bought_credits_split_failed' is null";
+    return [
+      this.database.raw(
+        `coalesce(sum((props->>'cost_usd')::numeric) filter (where ${unsplit}), 0) as unsplit_cost_usd`
+      ),
+      this.database.raw(
+        `max(created_at) filter (where ${unsplit}) as last_unsplit_at`
+      ),
+    ];
+  }
+
   private recordedCost(): Knex.Raw {
     return this.database.raw(
       "coalesce(sum((props->>'cost_usd')::numeric), 0) as cost_usd"
@@ -199,7 +215,8 @@ export class AiUsageMetricsRepository
   ): Knex.QueryBuilder {
     return this.userScoped(userId, since, claimedPassIds).select(
       this.chargedCost(),
-      this.boughtCredits()
+      this.boughtCredits(),
+      ...this.unsplitCost()
     );
   }
 
@@ -328,17 +345,30 @@ export class AiUsageMetricsRepository
   async userCostSplitSince(
     userId: number,
     since: Date
-  ): Promise<{ costUsd: number; boughtCredits: number }> {
+  ): Promise<{
+    costUsd: number;
+    boughtCredits: number;
+    unsplitCostUsd: number;
+    lastUnsplitAt: Date | null;
+  }> {
     const row = (await this.buildUserCostSplitQuery(
       userId,
       since,
       await this.claimedPassIds(userId)
     ).first()) as
-      | { cost_usd: number | string; bought_credits: number | string }
+      | {
+          cost_usd: number | string;
+          bought_credits: number | string;
+          unsplit_cost_usd: number | string;
+          last_unsplit_at: Date | string | null;
+        }
       | undefined;
     return {
       costUsd: Number(row?.cost_usd ?? 0),
       boughtCredits: Number(row?.bought_credits ?? 0),
+      unsplitCostUsd: Number(row?.unsplit_cost_usd ?? 0),
+      lastUnsplitAt:
+        row?.last_unsplit_at == null ? null : new Date(row.last_unsplit_at),
     };
   }
 
