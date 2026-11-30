@@ -50,6 +50,11 @@
   text-align: center;
 }
 
+.claudeChoice {
+  margin-top: var(--space-6);
+  text-align: left;
+}
+
 .cardOptionsLink {
   flex-shrink: 0;
   font-size: var(--text-sm);

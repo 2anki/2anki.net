@@ -1,0 +1,6 @@
+{
+  "id": "2026-11-30-home-page-claude-checkbox",
+  "date": "2026-11-30",
+  "type": "fix",
+  "title": "Home page asks about Claude the way the upload page does: one checkbox under the drop zone, unticked by default"
+}

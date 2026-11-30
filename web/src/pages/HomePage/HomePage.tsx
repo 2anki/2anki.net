@@ -18,6 +18,12 @@ import ShareIcon from '../../components/icons/ShareIcon';
 import SwatchIcon from '../../components/icons/SwatchIcon';
 import { track } from '../../lib/analytics/track';
 import { landingViewProps } from '../../lib/adClick';
+import { useUserLocals } from '../../lib/hooks/useUserLocals';
+import { useAiGift } from '../../lib/hooks/useAiGift';
+import { hasSessionHint } from '../../lib/sessionHint';
+import { saveValueInLocalStorage } from '../../lib/data_layer/saveValueInLocalStorage';
+import { AiChoice } from '../../components/AiChoice/AiChoice';
+import { useSignedOutGiftHelp } from '../../components/AiChoice/useSignedOutGiftHelp';
 import { TrustNote } from '../../components/TrustNote/TrustNote';
 import { ShowcaseSection } from './ShowcaseSection';
 import sharedStyles from '../../styles/shared.module.css';
@@ -28,6 +34,9 @@ const FEATURED_WALKTHROUGH_IDS = new Set([
   'roQ3awaVa2E',
   'UnTo_fN1jpc',
 ]);
+
+const AI_FLAG_KEY = 'claude-ai-flashcards';
+const AI_CHOICE_SURFACE = '/';
 
 const MASCOTS = [
   '/mascot/Notion 1.png',
@@ -176,6 +185,29 @@ export function HomePage({
   }, []);
   const [showAll, setShowAll] = useState(false);
   const landingViewedRef = useRef(false);
+  const giftModeTracked = useRef(false);
+  const { data: userLocals, isLoading: userLocalsLoading } = useUserLocals();
+  const localsLoaded = userLocals != null;
+  const gift = useAiGift(false);
+  const [aiFlag, setAiFlag] = useState(
+    () => globalThis.localStorage?.getItem(AI_FLAG_KEY) === 'true'
+  );
+  const aiOn = localsLoaded && aiFlag;
+  const aiChoiceOn = userLocalsLoading ? aiFlag : aiOn;
+  const aiChoiceShown = userLocalsLoading ? !hasSessionHint() : localsLoaded;
+  const giftHelp = useSignedOutGiftHelp(gift, localsLoaded);
+
+  const setAi = (next: boolean) => {
+    saveValueInLocalStorage(AI_FLAG_KEY, String(next), null);
+    setAiFlag(next);
+    track(next ? 'upload_ai_turned_on' : 'upload_ai_turned_off', {
+      surface: AI_CHOICE_SURFACE,
+    });
+    if (next && typeof giftHelp === 'string' && !giftModeTracked.current) {
+      giftModeTracked.current = true;
+      track('ai_mode_selected', { surface: 'upload_card', signed_in: false });
+    }
+  };
 
   useEffect(() => {
     if (isLoggedIn || landingViewedRef.current) return;
@@ -205,15 +237,21 @@ export function HomePage({
             .
           </p>
         </div>
-        <AiGiftUploadCard signedIn={false}>
+        <AiGiftUploadCard signedIn={false} aiChosen={aiOn}>
           {(holdChosenFiles) => (
             <UploadForm
               setErrorMessage={setErrorMessage}
+              aiOn={aiOn}
               sample
               holdChosenFiles={holdChosenFiles}
             />
           )}
         </AiGiftUploadCard>
+        {aiChoiceShown && (
+          <div className={styles.claudeChoice}>
+            <AiChoice aiOn={aiChoiceOn} onChange={setAi} giftHelp={giftHelp} />
+          </div>
+        )}
         <div className={styles.heroFooter}>
           <Link
             to="/card-options"

@@ -1,17 +1,31 @@
-import { render, screen, fireEvent, within } from '@testing-library/react';
+import { act, render, screen, fireEvent, within } from '@testing-library/react';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import '@testing-library/jest-dom';
-import { vi } from 'vitest';
+import { vi, type Mock } from 'vitest';
 
 import { HomePage } from './HomePage';
-import { getAiGift } from '../../lib/backend/aiGift';
+import { getAiGift, type AiGiftStatus } from '../../lib/backend/aiGift';
 
 vi.mock('../../lib/backend/aiGift', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../../lib/backend/aiGift')>()),
   getAiGift: vi.fn(async () => ({ state: 'closed', feedbackDue: false })),
+}));
+
+vi.mock('../../lib/backend/getUserLocals', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../lib/backend/getUserLocals')>()),
+  getUserLocals: vi.fn(async () => ({
+    locals: {
+      owner: 0,
+      patreon: false,
+      subscriber: false,
+      subscriptionInfo: { active: false, email: '', linked_email: '' },
+    },
+    linked_email: '',
+    features: {},
+  })),
 }));
 
 const trackMock = vi.fn();
@@ -26,7 +40,15 @@ function renderHome(isLoggedIn = false) {
   return render(
     <QueryClientProvider client={queryClient}>
       <MemoryRouter>
-        <HomePage setErrorMessage={vi.fn()} isLoggedIn={isLoggedIn} />
+        <Routes>
+          <Route
+            path="/"
+            element={
+              <HomePage setErrorMessage={vi.fn()} isLoggedIn={isLoggedIn} />
+            }
+          />
+          <Route path="/upload" element={<p>upload page</p>} />
+        </Routes>
       </MemoryRouter>
     </QueryClientProvider>
   );
@@ -263,25 +285,203 @@ describe('HomePage and the free AI credits card', () => {
     expect(screen.queryByRole('button', { name: 'As written' })).toBeNull();
     expect(screen.queryByText(/Free account needed/)).toBeNull();
   });
+});
 
-  it('puts the upload form in the card under Notion export while the gift is open', async () => {
-    vi.mocked(getAiGift).mockResolvedValueOnce({
-      state: 'open',
-      credits: 100,
-      hasCredits: false,
-      validDays: 7,
-      endsAt: '2026-12-04T22:00:00.000Z',
-      feedbackDue: false,
+describe('HomePage signed-out Claude checkbox', () => {
+  const CLAUDE_BOX = 'Let Claude write the cards';
+  const SAMPLE_LINE =
+    'For notes without headings or toggles. See a free sample first.';
+  const GIFT_LINE =
+    'For notes without headings or toggles. Free with an account: 100 credits until 4 December.';
+  const GIFT_OPEN: AiGiftStatus = {
+    state: 'open',
+    credits: 100,
+    hasCredits: false,
+    validDays: 7,
+    endsAt: '2026-12-04T12:00:00.000Z',
+    feedbackDue: false,
+  };
+
+  const findBox = () => screen.findByRole('checkbox', { name: CLAUDE_BOX });
+  const eventCalls = (name: string) =>
+    trackMock.mock.calls.filter(([event]) => event === name);
+
+  async function submittedAiFlag(container: HTMLElement): Promise<unknown> {
+    const fetchMock: Mock = vi.fn().mockResolvedValue({
+      redirected: false,
+      status: 200,
+      headers: new Headers({
+        'Content-Type': 'application/octet-stream',
+        'Content-Disposition': 'attachment; filename="deck.apkg"',
+        'X-Card-Count': '5',
+      }),
+      blob: () => Promise.resolve(new Blob(['fake'])),
     });
-    renderHome();
+    vi.stubGlobal('fetch', fetchMock);
+    globalThis.URL.createObjectURL = vi.fn(() => 'blob:x');
+    const form = container.querySelector('form');
+    if (form == null) throw new Error('upload form not rendered');
+    await act(async () => {
+      form.dispatchEvent(
+        new Event('submit', { bubbles: true, cancelable: true })
+      );
+    });
+    const call = fetchMock.mock.calls.find(
+      ([url]) => url === '/api/upload/file'
+    );
+    const body = call?.[1]?.body as FormData | undefined;
+    return body?.get('claude-ai-flashcards');
+  }
 
-    expect(
-      await screen.findByRole('button', { name: 'As written' })
-    ).toHaveAttribute('aria-pressed', 'true');
-    expect(screen.getByText(/drop your files here/i)).toBeVisible();
-    expect(
-      screen.getByText('Free account needed · 100 credits, about 3 decks')
-    ).toBeInTheDocument();
+  beforeEach(() => {
+    trackMock.mockClear();
+    globalThis.localStorage.clear();
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    globalThis.localStorage.clear();
+  });
+
+  describe('while the gift is open', () => {
+    beforeEach(() => {
+      vi.mocked(getAiGift).mockResolvedValue(GIFT_OPEN);
+    });
+
+    afterEach(() => {
+      vi.mocked(getAiGift).mockResolvedValue({
+        state: 'closed',
+        feedbackDue: false,
+      });
+    });
+
+    it('shows one unticked checkbox with the gift line, and no As written or With Claude tabs', async () => {
+      renderHome();
+
+      expect(await findBox()).not.toBeChecked();
+      expect(await screen.findByText(GIFT_LINE)).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'As written' })).toBeNull();
+      expect(screen.queryByRole('button', { name: 'With Claude' })).toBeNull();
+      expect(screen.queryByText(/Free account needed/)).toBeNull();
+      expect(screen.getByText(/drop your files here/i)).toBeVisible();
+      expect(screen.queryByTestId('ai-notes-dropzone')).toBeNull();
+    });
+
+    it('puts the checkbox after the drop zone and before the card options link', async () => {
+      const { container } = renderHome();
+      const box = await findBox();
+      const dropZone = container.querySelector('#upload-panel-local');
+      if (dropZone == null) throw new Error('drop zone not rendered');
+
+      expect(
+        dropZone.compareDocumentPosition(box) & Node.DOCUMENT_POSITION_FOLLOWING
+      ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+      expect(
+        box.compareDocumentPosition(
+          screen.getByRole('link', { name: 'Card options' })
+        ) & Node.DOCUMENT_POSITION_FOLLOWING
+      ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    });
+
+    it('swaps in the gift drop zone and the consent line when ticked, and records the AI mode once', async () => {
+      renderHome();
+      const box = await findBox();
+      await screen.findByText(GIFT_LINE);
+
+      fireEvent.click(box);
+      expect(screen.getByTestId('ai-notes-dropzone')).toBeInTheDocument();
+      expect(
+        screen.getByText(
+          /Claude \(Anthropic\) reads the text in your file to write the cards\./
+        )
+      ).toBeInTheDocument();
+
+      fireEvent.click(box);
+      fireEvent.click(box);
+
+      expect(eventCalls('ai_mode_selected')).toEqual([
+        ['ai_mode_selected', { surface: 'upload_card', signed_in: false }],
+      ]);
+    });
+
+    it('stores the choice the upload page reads and names the home page as the surface', async () => {
+      renderHome();
+      const box = await findBox();
+
+      fireEvent.click(box);
+      expect(globalThis.localStorage.getItem('claude-ai-flashcards')).toBe(
+        'true'
+      );
+      fireEvent.click(box);
+
+      expect(globalThis.localStorage.getItem('claude-ai-flashcards')).toBe(
+        'false'
+      );
+      expect(
+        trackMock.mock.calls.filter(([event]) =>
+          String(event).startsWith('upload_ai_turned_')
+        )
+      ).toEqual([
+        ['upload_ai_turned_on', { surface: '/' }],
+        ['upload_ai_turned_off', { surface: '/' }],
+      ]);
+    });
+
+    it('ticks the box for a returning visitor who chose Claude, without recording a new choice', async () => {
+      globalThis.localStorage.setItem('claude-ai-flashcards', 'true');
+      renderHome();
+
+      expect(await findBox()).toBeChecked();
+      expect(
+        await screen.findByTestId('ai-notes-dropzone')
+      ).toBeInTheDocument();
+      expect(eventCalls('ai_mode_selected')).toEqual([]);
+      expect(eventCalls('upload_ai_turned_on')).toEqual([]);
+    });
+
+    it('shows a signed-out pass holder the sample line and the form, not the gift', async () => {
+      globalThis.localStorage.setItem('2anki_pass_token', 'cs_pass');
+      renderHome();
+      const box = await findBox();
+
+      expect(await screen.findByText(SAMPLE_LINE)).toBeInTheDocument();
+      fireEvent.click(box);
+
+      expect(screen.queryByTestId('ai-notes-dropzone')).toBeNull();
+      expect(screen.getByText(/drop your files here/i)).toBeVisible();
+    });
+  });
+
+  describe('while the gift is closed', () => {
+    it('shows the sample line under an unticked box', async () => {
+      renderHome();
+
+      expect(await findBox()).not.toBeChecked();
+      expect(await screen.findByText(SAMPLE_LINE)).toBeInTheDocument();
+    });
+
+    it('sends Claude off by default, as the upload page does', async () => {
+      const { container } = renderHome();
+      await findBox();
+
+      expect(await submittedAiFlag(container)).toBe('false');
+    });
+
+    it('sends Claude on from the form once ticked, with no gift mode recorded', async () => {
+      const { container } = renderHome();
+      fireEvent.click(await findBox());
+
+      expect(screen.getByText(/drop your files here/i)).toBeVisible();
+      expect(await submittedAiFlag(container)).toBe('true');
+      expect(eventCalls('ai_mode_selected')).toEqual([]);
+    });
+  });
+
+  it('sends a signed-in visitor to the upload page, with no checkbox on the home page', async () => {
+    renderHome(true);
+
+    expect(await screen.findByText('upload page')).toBeInTheDocument();
+    expect(screen.queryByRole('checkbox', { name: CLAUDE_BOX })).toBeNull();
   });
 });
 
