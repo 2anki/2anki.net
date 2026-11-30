@@ -1,5 +1,5 @@
 import type { CheerioAPI, Cheerio } from 'cheerio';
-import type { AnyNode, Element, Text } from 'domhandler';
+import type { AnyNode, ChildNode, Element, ParentNode, Text } from 'domhandler';
 import Note from '../Note';
 import { escapeHtml } from '../../notion-render/escape';
 import { InducedRule } from './candidateRules';
@@ -203,23 +203,87 @@ function induceColumnCards(dom: CheerioAPI): Note[] {
   return notes;
 }
 
-const EMPTY_STRIPPABLE_INLINE =
-  'strong,em,b,i,span,mark,code,u,del,ins,small,sub,sup,a';
-const VOID_CONTENT = 'img,br,hr,embed,audio,video,iframe,svg,picture';
+const STRIPPABLE_TAGS = new Set([
+  'strong',
+  'em',
+  'b',
+  'i',
+  'span',
+  'mark',
+  'code',
+  'u',
+  'del',
+  'ins',
+  'small',
+  'sub',
+  'sup',
+  'a',
+]);
+const VOID_TAGS = new Set([
+  'img',
+  'br',
+  'hr',
+  'embed',
+  'audio',
+  'video',
+  'iframe',
+  'svg',
+  'picture',
+]);
 
 // Removes inline formatting wrappers left empty after a slice, so a front cut at
 // a boundary reads `Osmosis` rather than `Osmosis<strong></strong>`. Void
 // content (an image, a line break) inside the wrapper keeps it.
-function removeEmptyInlineWrappers(
-  dom: CheerioAPI,
-  clone: Cheerio<Element>
-): void {
-  clone.find(EMPTY_STRIPPABLE_INLINE).each((_index, element) => {
-    const node = dom(element);
-    if (node.text().trim() === '' && node.find(VOID_CONTENT).length === 0) {
-      node.remove();
+function collectEmptyWrappers(node: ParentNode, emptied: Element[]): boolean {
+  let blank = true;
+  for (const child of node.children) {
+    if (child.type === 'text') {
+      blank &&= child.data.trim() === '';
+      continue;
     }
-  });
+    if (!('children' in child)) {
+      continue;
+    }
+    const childBlank = collectEmptyWrappers(child, emptied);
+    const name = 'name' in child ? child.name : '';
+    if (childBlank && child.type === 'tag' && STRIPPABLE_TAGS.has(name)) {
+      emptied.push(child);
+    }
+    blank &&= childBlank && !VOID_TAGS.has(name);
+  }
+  return blank;
+}
+
+export function removeEmptyInlineWrappers(clone: Cheerio<Element>): void {
+  const root = clone.get(0);
+  if (root == null) {
+    return;
+  }
+  const emptied: Element[] = [];
+  collectEmptyWrappers(root, emptied);
+  if (emptied.length === 0) {
+    return;
+  }
+  const removed = new Set<ChildNode>(emptied);
+  const parents = new Set<ParentNode>();
+  for (const element of emptied) {
+    if (element.parent != null) {
+      parents.add(element.parent);
+    }
+  }
+  for (const parent of parents) {
+    const kept = parent.children.filter((child) => !removed.has(child));
+    kept.forEach((child, index) => {
+      child.prev = kept[index - 1] ?? null;
+      child.next = kept[index + 1] ?? null;
+    });
+    parent.children = kept;
+  }
+  for (const element of emptied) {
+    element.parent = null;
+    element.prev = null;
+    element.next = null;
+  }
 }
 
 // Returns the element's inner HTML restricted to the visible-text range
@@ -261,7 +325,7 @@ export function sliceElementHtml(
   for (const child of root.children ?? []) {
     walk(child);
   }
-  removeEmptyInlineWrappers(dom, clone);
+  removeEmptyInlineWrappers(clone);
   return (clone.html() ?? '').trim();
 }
 
