@@ -236,73 +236,65 @@ const VOID_TAGS = new Set([
 ]);
 
 interface WrapperScan {
-  blank: boolean;
-  templateMet: boolean;
+  textBlank: boolean;
+  voidThroughElements: boolean;
+  voidAnywhere: boolean;
 }
 
 function scanForEmptyWrappers(
   node: ParentNode,
   emptied: Element[]
 ): WrapperScan {
-  const scan: WrapperScan = { blank: true, templateMet: false };
+  const scan: WrapperScan = {
+    textBlank: true,
+    voidThroughElements: false,
+    voidAnywhere: false,
+  };
+  const underElement = isElementNode(node as ChildNode);
   for (const child of node.children) {
     if (child.type === 'text') {
-      scan.blank &&= child.data.trim() === '';
+      scan.textBlank &&= child.data.trim() === '';
       continue;
     }
     if (!('children' in child)) {
       continue;
     }
-    if (!isElementNode(child) || child.name === 'template') {
-      return { blank: false, templateMet: true };
-    }
     const inner = scanForEmptyWrappers(child, emptied);
-    if (inner.templateMet) {
-      return inner;
+    scan.textBlank &&= inner.textBlank;
+    if (!isElementNode(child)) {
+      scan.voidAnywhere ||= inner.voidAnywhere;
+      continue;
     }
+    const isVoid = VOID_TAGS.has(child.name);
+    const voidSeen = underElement
+      ? inner.voidThroughElements
+      : inner.voidAnywhere;
     if (
-      inner.blank &&
+      inner.textBlank &&
+      !voidSeen &&
       child.type === 'tag' &&
       STRIPPABLE_TAGS.has(child.name)
     ) {
       emptied.push(child);
     }
-    scan.blank &&= inner.blank && !VOID_TAGS.has(child.name);
+    scan.voidThroughElements ||= inner.voidThroughElements || isVoid;
+    scan.voidAnywhere ||= inner.voidAnywhere || isVoid;
   }
   return scan;
 }
 
-function removeEmptyWrappersOneAtATime(
-  dom: CheerioAPI,
-  clone: Cheerio<Element>
-): void {
-  clone.find([...STRIPPABLE_TAGS].join(',')).each((_index, element) => {
-    const node = dom(element);
-    if (
-      node.text().trim() === '' &&
-      node.find([...VOID_TAGS].join(',')).length === 0
-    ) {
-      node.remove();
-    }
-  });
-}
-
 // Removes inline formatting wrappers left empty after a slice, so a front cut at
 // a boundary reads `Osmosis` rather than `Osmosis<strong></strong>`. Void
-// content (an image, a line break) inside the wrapper keeps it.
-export function removeEmptyInlineWrappers(
-  dom: CheerioAPI,
-  clone: Cheerio<Element>
-): void {
+// content (an image, a line break) inside the wrapper keeps it. Template
+// content counts as text but not as void content, and its own wrappers are
+// cleaned too, as cheerio's find did on the detached slice.
+export function removeEmptyInlineWrappers(clone: Cheerio<Element>): void {
   const root = clone.get(0);
   if (root == null) {
     return;
   }
   const emptied: Element[] = [];
-  if (scanForEmptyWrappers(root, emptied).templateMet) {
-    removeEmptyWrappersOneAtATime(dom, clone);
-    return;
-  }
+  scanForEmptyWrappers(root, emptied);
   if (emptied.length === 0) {
     return;
   }
@@ -367,7 +359,7 @@ export function sliceElementHtml(
   for (const child of root.children ?? []) {
     walk(child);
   }
-  removeEmptyInlineWrappers(dom, clone);
+  removeEmptyInlineWrappers(clone);
   return (clone.html() ?? '').trim();
 }
 
@@ -510,7 +502,7 @@ interface ParagraphFront {
 
 function paragraphFront(dom: CheerioAPI, paragraph: Element): ParagraphFront {
   const text = textOf(dom, paragraph);
-  const emphasis = firstDescendantTag(dom, paragraph, EMPHASIS_TAGS);
+  const emphasis = firstDescendantTag(paragraph, EMPHASIS_TAGS);
   const emphasised = emphasis == null ? '' : dom(emphasis).text().trim();
   if (emphasis != null && isParagraphEmphasisFront(emphasised, text)) {
     return { html: (dom(emphasis).html() ?? '').trim(), escaped: false };

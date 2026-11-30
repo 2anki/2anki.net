@@ -69,8 +69,8 @@ function plainText(dom: CheerioAPI, node: AnyNode): string {
   return dom(node).text().replaceAll(' ', ' ');
 }
 
-function hasMedia(dom: CheerioAPI, element: Element): boolean {
-  return firstDescendantTag(dom, element, MEDIA_TAGS) != null;
+function hasMedia(element: Element): boolean {
+  return firstDescendantTag(element, MEDIA_TAGS) != null;
 }
 
 function toUnit(dom: CheerioAPI, element: Element, list: Element | null): Unit {
@@ -79,7 +79,7 @@ function toUnit(dom: CheerioAPI, element: Element, list: Element | null): Unit {
     element,
     list,
     text,
-    hasContent: text.trim().length > 0 || hasMedia(dom, element),
+    hasContent: text.trim().length > 0 || hasMedia(element),
     isNote: list != null && NOTE_ITEM_ID.test(dom(element).attr('id') ?? ''),
   };
 }
@@ -148,7 +148,7 @@ function classifyInlineMarkers(
   unit: Unit,
   markerLength: number
 ): Classified | null {
-  if (hasMedia(dom, unit.element)) return null;
+  if (hasMedia(unit.element)) return null;
   const answer = findInlineAnswerWordMarker(unit.text, markerLength);
   if (answer == null) return null;
   if (unit.text.slice(markerLength, answer.start).trim().length === 0)

@@ -99,7 +99,7 @@ describe('firstDescendantTag', () => {
         const dom = cheerio.load(`<div id="root">${fragment}</div>`);
         const root = dom('#root');
         const expected = root.find(selector).first().get(0) ?? null;
-        expect(firstDescendantTag(dom, root.get(0) as Element, names)).toBe(
+        expect(firstDescendantTag(root.get(0) as Element, names)).toBe(
           expected
         );
       }
@@ -113,10 +113,38 @@ describe('firstDescendantTag', () => {
       const root = dom('#root');
       expect(root.find(tag).length > 0).toBe(findSeesInside);
       expect(
-        firstDescendantTag(dom, root.get(0) as Element, new Set([tag])) != null
+        firstDescendantTag(root.get(0) as Element, new Set([tag])) != null
       ).toBe(findSeesInside);
     }
   );
+
+  it.each(FRAGMENTS)(
+    'finds in %j from a detached copy what find found there',
+    (fragment) => {
+      const dom = cheerio.load(`<div id="root">${fragment}</div>`);
+      const detached = dom('#root').clone();
+      for (const { selector, names } of SELECTORS) {
+        expect(firstDescendantTag(detached.get(0) as Element, names)).toBe(
+          detached.find(selector).first().get(0) ?? null
+        );
+      }
+    }
+  );
+
+  it('sees template content only from a root without an element parent, as find does', () => {
+    const dom = cheerio.load(
+      '<div id="root"><template><b>x</b></template></div>'
+    );
+    const attached = dom('#root');
+    const detached = attached.clone();
+    const bold = new Set(['b']);
+    expect(attached.find('b').length).toBe(0);
+    expect(firstDescendantTag(attached.get(0) as Element, bold)).toBeNull();
+    expect(detached.find('b').length).toBe(1);
+    expect(firstDescendantTag(detached.get(0) as Element, bold)).toBe(
+      detached.find('b').get(0)
+    );
+  });
 
   const PAGES = [
     '<html><head><template><b>t</b><img src="t.png"></template><style>b{}</style></head><body><template><mark>m</mark></template><p>text <b>bold</b> <mark>m</mark> <img src="p.png"></p></body></html>',
@@ -134,7 +162,7 @@ describe('firstDescendantTag', () => {
       const root = dom(context);
       for (const { selector, names } of SELECTORS) {
         const expected = root.find(selector).first().get(0) ?? null;
-        expect(firstDescendantTag(dom, root.get(0) as Element, names)).toBe(
+        expect(firstDescendantTag(root.get(0) as Element, names)).toBe(
           expected
         );
       }
@@ -144,11 +172,7 @@ describe('firstDescendantTag', () => {
   it('never returns the root itself', () => {
     const dom = cheerio.load('<strong id="root">only</strong>');
     expect(
-      firstDescendantTag(
-        dom,
-        dom('#root').get(0) as Element,
-        new Set(['strong'])
-      )
+      firstDescendantTag(dom('#root').get(0) as Element, new Set(['strong']))
     ).toBeNull();
   });
 });

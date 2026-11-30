@@ -66,6 +66,19 @@ describe('lookups inside one wide paragraph', () => {
     expect(ratio).toBeLessThan(MAX_RATIO);
   }, 30_000);
 
+  it('slices a front out of it in linear time when it holds a template', () => {
+    const ratio = growth((pairs) => {
+      const dom = cheerio.load(
+        `<p>Term - <template><b>t</b></template>${runPairs(pairs)}</p>`
+      );
+      const paragraph = dom('p').get(0) as Element;
+      return () => {
+        sliceElementHtml(dom, paragraph, 0, 4);
+      };
+    });
+    expect(ratio).toBeLessThan(MAX_RATIO);
+  }, 30_000);
+
   it('finds the emphasised front for the paragraphs rule in linear time', () => {
     const ratio = growth((pairs) => {
       const dom = cheerio.load(

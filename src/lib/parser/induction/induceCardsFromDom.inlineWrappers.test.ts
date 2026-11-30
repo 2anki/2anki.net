@@ -50,8 +50,8 @@ function cleaned(
   return { html: clone.html() ?? '', links: linkedShape(clone.get(0)!) };
 }
 
-const removeAllAtOnce = (dom: CheerioAPI, clone: Cheerio<Element>) =>
-  removeEmptyInlineWrappers(dom, clone);
+const removeAllAtOnce = (_dom: CheerioAPI, clone: Cheerio<Element>) =>
+  removeEmptyInlineWrappers(clone);
 
 const FRAGMENTS = [
   '<strong></strong>',
@@ -103,6 +103,15 @@ const FRAGMENTS = [
   '<b><noscript><img src="n.png"></noscript></b>',
   '<b><script></script></b><i><script>var i;</script></i>',
   '<b><style></style></b><i><style>i{}</style></i>',
+  '<b><template></template></b>',
+  '<b><template> </template></b><i><template><br></template> </i>',
+  '<template><strong><template><br></template></strong><a></a></template>',
+  '<template><em> </em><em><template><svg></svg></template></em></template>',
+  '<strong></strong><template><b>kept</b></template><em></em>',
+  '<template><template><span></span></template><i>x</i></template>',
+  '<span><b><template><img src="t.png"></template></b><template></template></span>',
+  '<template><b><i></i></b><b><img src="t.png"></b></template>',
+  '<i><template><template><img src="t.png"></template></template></i>',
   '',
   'plain text only',
 ];
