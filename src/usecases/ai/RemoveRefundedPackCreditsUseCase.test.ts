@@ -310,6 +310,16 @@ describe('RemoveRefundedPackCreditsUseCase', () => {
     });
   });
 
+  it('rounds a partial refund down once, from the exact credits the ledger shows', async () => {
+    const t = setup(monthlyPlan(JUNE));
+    await t.ledger.buyPack(JUNE, 'pi_a');
+    await t.settle(3.491, JUNE + DAY_MS);
+
+    const outcome = await t.useCase.execute(partialRefund('pi_a', 499), NOW);
+
+    expect(outcome).toMatchObject({ creditsRemoved: 200 });
+  });
+
   it('records the refund only after the removal is committed', async () => {
     const steps: string[] = [];
     const t = setup();
@@ -646,6 +656,31 @@ describe('refundedShareOf', () => {
       const exact = BigInt(unspent) * BigInt(returned);
       expect(BigInt(removed) * BigInt(stillPaid) <= exact).toBe(true);
       expect(BigInt(removed + 1) * BigInt(stillPaid) > exact).toBe(true);
+    }
+  });
+
+  it('never removes more over several partial refunds than one full refund would', () => {
+    let seed = 3;
+    const random = () => {
+      seed = (seed * 1103515245 + 12345) % 2147483648;
+      return seed / 2147483648;
+    };
+    for (let i = 0; i < 10_000; i += 1) {
+      const unspent = Math.round(random() * 250_000_000) / 1e6;
+      let left = unspent;
+      let refunded = 0;
+      let removed = 0;
+      while (refunded < 500) {
+        const to = Math.min(500, refunded + 1 + Math.floor(random() * 200));
+        const take =
+          to === 500
+            ? Math.floor(left)
+            : refundedShareOf(left, to - refunded, 500 - refunded);
+        removed += take;
+        left -= take;
+        refunded = to;
+      }
+      expect(removed).toBeLessThanOrEqual(Math.floor(unspent));
     }
   });
 

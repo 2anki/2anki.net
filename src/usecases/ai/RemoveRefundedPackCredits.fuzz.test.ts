@@ -28,14 +28,15 @@ const HISTORIES = 1000;
 // so such a pack can lose less than the simulation, never more, and the
 // account then reads at most those credits above it. Named so a change is a
 // decision.
-const KNOWN_UNDER_REMOVALS = { accounts: 4, credits: 61 };
+const KNOWN_UNDER_REMOVALS = { accounts: 4, credits: 60 };
 
 // ---- The reference, a plain simulation written without the code under
 // test: every charge goes to the plan first, then to the packs live at that
 // moment, soonest to expire first, each up to what it has left; packs
 // expire; the plan resets each calendar month. A refund removes from that
 // pack, and nothing else, the share it returns of what the pack has left,
-// rounded down from whole credits, so a fraction stays with the person.
+// rounded down once (to the ledger's millionth), so a fraction stays with
+// the person.
 // Charges recorded before the ledger existed follow main's
 // reading: on a plan account what they took from packs counts only inside
 // the plan window it fell in (main refilled packs at each reset).
@@ -141,12 +142,11 @@ class Reference {
     if (!charge.full && (to <= pack.refundedCents || stillPaid <= 0)) return;
     const isLive = pack.createdAt <= t && t < pack.expiresAt;
     const left = isLive ? Math.max(0, this.left(pack, t)) : 0;
-    const whole = Math.floor(left);
+    const returned = Math.min(stillPaid, to - pack.refundedCents);
+    const micro = Math.floor(left * 1e6);
     const removed = charge.full
-      ? whole
-      : Math.floor(
-          (whole * Math.min(stillPaid, to - pack.refundedCents)) / stillPaid
-        );
+      ? Math.floor(left)
+      : Math.floor((micro * returned) / (stillPaid * 1e6));
     pack.credits -= removed;
     pack.refundedCents = to;
     pack.reversed = charge.full;

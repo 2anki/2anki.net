@@ -51,8 +51,8 @@ type LockedOutcome =
       userId: number;
     };
 
-// What a pack has unspent, in whole credits (rounded down, so the person
-// keeps any fraction). The ledger's figure for the pack, capped so that
+// What a pack has unspent, before rounding (the removal rounds down once, so
+// the person keeps any fraction). The ledger's figure for the pack, capped so that
 // neither the plan's own credits nor the credits of packs expiring after it
 // can be taken: the account's bought balance, less what the plan still holds
 // beyond the packs (raw − Σ credits left, when positive), less what later
@@ -78,20 +78,23 @@ export function unspentCreditsOf(
     )
     .reduce((sum, left) => sum + Math.max(0, left.creditsLeft), 0);
   const cap = balanceRawCredits - planHolds - heldByLaterPacks;
-  return Math.floor(Math.max(0, Math.min(self.creditsLeft, cap, grantCredits)));
+  return Math.max(0, Math.min(self.creditsLeft, cap, grantCredits));
 }
 
-// The share a partial refund returns, of whole unspent credits, in integers:
-// credits × refunded cents ÷ cents still paid, rounded down. Integer
-// arithmetic keeps a floating-point product from landing a hair above a
-// whole number and taking one credit too many.
+// The share a partial refund returns of the unspent credits, rounded down
+// once: credits (to a millionth, the ledger's precision) × refunded cents ÷
+// cents still paid. Integer arithmetic keeps a floating-point product from
+// landing a hair above a whole number and taking one credit too many.
+const MICRO = BigInt(1_000_000);
+
 export function refundedShareOf(
   unspentCredits: number,
   returnedCents: number,
   stillPaidCents: number
 ): number {
-  const product = BigInt(unspentCredits) * BigInt(returnedCents);
-  return Number(product / BigInt(stillPaidCents));
+  const product =
+    BigInt(Math.floor(unspentCredits * 1e6)) * BigInt(returnedCents);
+  return Number(product / (BigInt(stillPaidCents) * MICRO));
 }
 
 export type PayerAccountResolver = (
@@ -264,7 +267,7 @@ export class RemoveRefundedPackCreditsUseCase {
             grant.amountCredits
           );
     const creditsRemoved = charge.full
-      ? unspent
+      ? Math.floor(unspent)
       : refundedShareOf(unspent, returnedCents, stillPaidCents);
     const left = timeLeft();
     if (left <= 0) {
