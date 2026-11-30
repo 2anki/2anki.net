@@ -1,6 +1,10 @@
 import type { CheerioAPI, Cheerio } from 'cheerio';
-import type { AnyNode, Element, Text } from 'domhandler';
+import type { AnyNode, ChildNode, Element, ParentNode, Text } from 'domhandler';
 import Note from '../Note';
+import {
+  firstDescendantTag,
+  isElementNode,
+} from '../helpers/firstDescendantTag';
 import { escapeHtml } from '../../notion-render/escape';
 import { InducedRule } from './candidateRules';
 import {
@@ -203,23 +207,117 @@ function induceColumnCards(dom: CheerioAPI): Note[] {
   return notes;
 }
 
-const EMPTY_STRIPPABLE_INLINE =
-  'strong,em,b,i,span,mark,code,u,del,ins,small,sub,sup,a';
-const VOID_CONTENT = 'img,br,hr,embed,audio,video,iframe,svg,picture';
+const STRIPPABLE_TAGS = new Set([
+  'strong',
+  'em',
+  'b',
+  'i',
+  'span',
+  'mark',
+  'code',
+  'u',
+  'del',
+  'ins',
+  'small',
+  'sub',
+  'sup',
+  'a',
+]);
+const VOID_TAGS = new Set([
+  'img',
+  'br',
+  'hr',
+  'embed',
+  'audio',
+  'video',
+  'iframe',
+  'svg',
+  'picture',
+]);
+
+interface WrapperScan {
+  textBlank: boolean;
+  voidThroughElements: boolean;
+  voidAnywhere: boolean;
+}
+
+function scanForEmptyWrappers(
+  node: ParentNode,
+  emptied: Element[]
+): WrapperScan {
+  const scan: WrapperScan = {
+    textBlank: true,
+    voidThroughElements: false,
+    voidAnywhere: false,
+  };
+  const underElement = isElementNode(node as ChildNode);
+  for (const child of node.children) {
+    if (child.type === 'text') {
+      scan.textBlank &&= child.data.trim() === '';
+      continue;
+    }
+    if (!('children' in child)) {
+      continue;
+    }
+    const inner = scanForEmptyWrappers(child, emptied);
+    scan.textBlank &&= inner.textBlank;
+    if (!isElementNode(child)) {
+      scan.voidAnywhere ||= inner.voidAnywhere;
+      continue;
+    }
+    const isVoid = VOID_TAGS.has(child.name);
+    const voidSeen = underElement
+      ? inner.voidThroughElements
+      : inner.voidAnywhere;
+    if (
+      inner.textBlank &&
+      !voidSeen &&
+      child.type === 'tag' &&
+      STRIPPABLE_TAGS.has(child.name)
+    ) {
+      emptied.push(child);
+    }
+    scan.voidThroughElements ||= inner.voidThroughElements || isVoid;
+    scan.voidAnywhere ||= inner.voidAnywhere || isVoid;
+  }
+  return scan;
+}
 
 // Removes inline formatting wrappers left empty after a slice, so a front cut at
 // a boundary reads `Osmosis` rather than `Osmosis<strong></strong>`. Void
-// content (an image, a line break) inside the wrapper keeps it.
-function removeEmptyInlineWrappers(
-  dom: CheerioAPI,
-  clone: Cheerio<Element>
-): void {
-  clone.find(EMPTY_STRIPPABLE_INLINE).each((_index, element) => {
-    const node = dom(element);
-    if (node.text().trim() === '' && node.find(VOID_CONTENT).length === 0) {
-      node.remove();
+// content (an image, a line break) inside the wrapper keeps it. Template
+// content counts as text but not as void content, and its own wrappers are
+// cleaned too, as cheerio's find did on the detached slice.
+function removeEmptyInlineWrappers(clone: Cheerio<Element>): void {
+  const root = clone.get(0);
+  if (root == null || root.children.some((child) => child.type === 'root')) {
+    return;
+  }
+  const emptied: Element[] = [];
+  scanForEmptyWrappers(root, emptied);
+  if (emptied.length === 0) {
+    return;
+  }
+  const removed = new Set<ChildNode>(emptied);
+  const parents = new Set<ParentNode>();
+  for (const element of emptied) {
+    if (element.parent != null) {
+      parents.add(element.parent);
     }
-  });
+  }
+  for (const parent of parents) {
+    const kept = parent.children.filter((child) => !removed.has(child));
+    kept.forEach((child, index) => {
+      child.prev = kept[index - 1] ?? null;
+      child.next = kept[index + 1] ?? null;
+    });
+    parent.children = kept;
+  }
+  for (const element of emptied) {
+    element.parent = null;
+    element.prev = null;
+    element.next = null;
+  }
 }
 
 // Returns the element's inner HTML restricted to the visible-text range
@@ -261,7 +359,7 @@ export function sliceElementHtml(
   for (const child of root.children ?? []) {
     walk(child);
   }
-  removeEmptyInlineWrappers(dom, clone);
+  removeEmptyInlineWrappers(clone);
   return (clone.html() ?? '').trim();
 }
 
@@ -361,7 +459,7 @@ export const PARAGRAPH_MIN_CHARS = 40;
 const EMPHASIS_MIN_CHARS = 3;
 const EMPHASIS_MAX_CHARS = 120;
 const FIRST_SENTENCE_MAX_CHARS = 120;
-const EMPHASIS_SELECTOR = 'strong,b,mark';
+const EMPHASIS_TAGS: ReadonlySet<string> = new Set(['strong', 'b', 'mark']);
 const SENTENCE_END = /^(.{8,}?[.!?])(\s|$)/s;
 
 // The paragraphs rule's prompt is the emphasised term when one stands apart
@@ -404,9 +502,10 @@ interface ParagraphFront {
 
 function paragraphFront(dom: CheerioAPI, paragraph: Element): ParagraphFront {
   const text = textOf(dom, paragraph);
-  const emphasis = dom(paragraph).find(EMPHASIS_SELECTOR).first();
-  if (isParagraphEmphasisFront(emphasis.text().trim(), text)) {
-    return { html: (emphasis.html() ?? '').trim(), escaped: false };
+  const emphasis = firstDescendantTag(paragraph, EMPHASIS_TAGS);
+  const emphasised = emphasis == null ? '' : dom(emphasis).text().trim();
+  if (emphasis != null && isParagraphEmphasisFront(emphasised, text)) {
+    return { html: (dom(emphasis).html() ?? '').trim(), escaped: false };
   }
   const { end, truncated } = paragraphFirstSentenceSpan(text);
   const sentence = `${text.slice(0, end)}${truncated ? '…' : ''}`;

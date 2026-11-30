@@ -2,8 +2,20 @@ import {
   MIN_PAIRED_SHARE,
   MIN_QUESTION_ANSWER_PAIRS,
   MIN_QUESTION_SHARE,
+  forceWordLayout,
   pairWordQuestionParagraphs,
 } from './pairWordQuestionParagraphs';
+
+describe('forceWordLayout on a template', () => {
+  it('keeps the wrappers inside a template root as main did', () => {
+    expect(
+      forceWordLayout(
+        '<p>a</p><template>Term: def<sup></sup></template>',
+        'term-definition'
+      )
+    ).toContain('<summary>Term<sup></sup></summary><p>def<sup></sup></p>');
+  });
+});
 
 const PAIRS: [string, string][] = [
   ['Which bone forms the forehead?', 'The frontal bone'],
