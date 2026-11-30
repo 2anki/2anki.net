@@ -30,6 +30,7 @@
     "next-line": "Każde pytanie, a pod nim odpowiedź",
     "labels": "Etykiety takie jak Pytanie: i Odpowiedź:",
     "line-break": "Pytanie i odpowiedź w jednym akapicie, w osobnych wierszach",
+    "term-definition": "Pojęcie i definicja w jednym wierszu",
     "claude": "Niech Claude napisze karty"
   },
   "cardOptions": {

@@ -26,6 +26,7 @@
     "next-line": "Jede Frage, darunter ihre Antwort",
     "labels": "Beschriftungen wie Frage: und Antwort:",
     "line-break": "Frage und Antwort in einem Absatz, in getrennten Zeilen",
+    "term-definition": "Begriff und Definition in einer Zeile",
     "claude": "Claude die Karten schreiben lassen"
   },
   "cardOptions": {

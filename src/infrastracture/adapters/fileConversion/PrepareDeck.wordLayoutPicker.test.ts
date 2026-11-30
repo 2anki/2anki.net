@@ -10,11 +10,20 @@ import CardOption from '../../../lib/parser/Settings/CardOption';
 import Workspace from '../../../lib/parser/WorkSpace';
 import { setupTests } from '../../../test/configure-jest';
 import {
+  buildDocx,
+  docxParagraph,
+  docxRun,
+} from '../../../test/fakes/buildDocx';
+import {
+  GLOSSARY_NOTE,
   INTRO_PARAGRAPH,
+  LINK_AND_TIME,
   QUESTION_ANSWER_PAIRS,
   STRAY_PARAGRAPH,
   TERM_DEFINITION_PAIRS,
+  termDefinitionLinesDocx,
   wordLayouts,
+  type TermDefinitionSeparator,
   type WordLayout,
 } from '../../../test/fakes/wordQuestionAnswerDocx';
 import {
@@ -58,15 +67,17 @@ describe('PrepareDeck: Word layout picker', () => {
   });
 
   async function convert(
-    layout: WordLayout,
+    layout: WordLayout | Buffer,
     options: Record<string, string> = {},
     cardLimit?: number
   ) {
     const workspace = new Workspace(true, 'fs');
     workspaces.push(workspace);
+    const name = Buffer.isBuffer(layout) ? 'notes.docx' : `${layout}.docx`;
+    const contents = Buffer.isBuffer(layout) ? layout : wordLayouts[layout]();
     const result = await PrepareDeck({
-      name: `${layout}.docx`,
-      files: [{ name: `${layout}.docx`, contents: wordLayouts[layout]() }],
+      name,
+      files: [{ name, contents }],
       settings: new CardOption({
         ...CardOption.LoadDefaultOptions(),
         ...options,
@@ -85,7 +96,7 @@ describe('PrepareDeck: Word layout picker', () => {
   }
 
   async function askFor(
-    layout: WordLayout,
+    layout: WordLayout | Buffer,
     options: Record<string, string> = {},
     cardLimit?: number
   ): Promise<WordLayoutChoice> {
@@ -172,6 +183,7 @@ describe('PrepareDeck: Word layout picker', () => {
       expect(choice.offers.map((offer) => offer.layout)).toEqual([
         'next-line',
         'labels',
+        'term-definition',
       ]);
       expect(choice.best).toBe('labels');
       expect(choice.offers[1].sample).toEqual({
@@ -304,6 +316,134 @@ describe('PrepareDeck: Word layout picker', () => {
     });
   });
 
+  describe('term and definition on one line', () => {
+    const picked = { 'rescue-rule': 'term-definition' };
+
+    it.each<TermDefinitionSeparator | 'tab'>([
+      'hyphen',
+      'enDash',
+      'emDash',
+      'colon',
+      'fullWidthColon',
+      'tab',
+    ])(
+      'offers a glossary split by %s and builds what it offered',
+      async (separator) => {
+        const glossary = termDefinitionLinesDocx(separator);
+        const today = await convert(glossary);
+        expect(today.blankBackCount).toBe(today.cardCount);
+
+        const choice = await askFor(glossary);
+        const offer = choice.offers.find(
+          (entry) => entry.layout === 'term-definition'
+        );
+        expect(offer).toEqual({
+          layout: 'term-definition',
+          cards: 3,
+          filled: 3,
+          sample: { front: 'Frontal bone', back: 'Forms the forehead' },
+        });
+        expect(choice.best).toBe('term-definition');
+
+        const forced = await convert(glossary, picked);
+        expect(forced.cardCount).toBe(offer?.cards);
+        expect(forced.faces[0]).toEqual(termCards()[0]);
+        expect(forced.faces).toEqual(termCards());
+        expect(forced.wordLayout).toEqual({
+          layout: 'term-definition',
+          source: 'picked',
+        });
+      }
+    );
+
+    it('uses the separator most lines share and keeps a line without it', async () => {
+      const { faces, blankBackCount } = await convert(
+        'termDashesWithOneColonLine',
+        picked
+      );
+      expect(faces).toEqual([
+        ...termCards(),
+        [toggle(GLOSSARY_NOTE), ''],
+        [toggle('Femur'), '<p>The thigh bone: the longest</p>'],
+      ]);
+      expect(blankBackCount).toBe(0);
+    });
+
+    it('never splits a link or a time', async () => {
+      const { faces } = await convert('termColonWithLinkAndTime', picked);
+      expect(faces).toEqual([
+        [toggle('Lab opens'), '<p>10:30 on Mondays</p>'],
+        [toggle('Atlas'), '<p>https://example.org/atlas</p>'],
+        [toggle('Frontal bone'), '<p>Forms the forehead</p>'],
+        [toggle(LINK_AND_TIME), ''],
+      ]);
+    });
+
+    it('keeps formatting and images on the side they were written', async () => {
+      const { faces } = await convert(
+        'termDashWithFormattingAndImages',
+        picked
+      );
+      expect(faces[0]).toEqual([
+        toggle('<strong>Frontal bone</strong>'),
+        '<p>Forms the <strong>forehead</strong></p>',
+      ]);
+      expect(faces[1][0]).toBe(toggle('Biceps brachii'));
+      expect(faces[1][1]).toMatch(/<p>Flexes the elbow <img [^>]+><\/p>/);
+      expect(faces[2][0]).toMatch(/<div class="toggle"><img [^>]+><\/div>/);
+      expect(faces[2][1]).toBe('<p>Phrenic nerve</p>');
+    });
+
+    it('keeps labels ahead of it on lines such as Term: and Meaning:', async () => {
+      const choice = await askFor('customLabelInOneParagraph');
+      expect(choice.offers.map((offer) => offer.layout)).toEqual([
+        'labels',
+        'term-definition',
+      ]);
+      expect(choice.best).toBe('labels');
+    });
+
+    it('is not offered to a document without a separator', async () => {
+      const choice = await askFor('termLineBreakDefinition');
+      expect(choice.offers.map((offer) => offer.layout)).toEqual([
+        'line-break',
+      ]);
+    });
+
+    it.each<[string, Buffer]>([
+      [
+        'a heading',
+        buildDocx({
+          body:
+            docxParagraph(docxRun('Bones'), { style: 'Heading1' }) +
+            TERM_DEFINITION_PAIRS.map(([term, def]) =>
+              docxParagraph(docxRun(`${term} - ${def}`))
+            ).join(''),
+        }),
+      ],
+      [
+        'a cloze deletion',
+        buildDocx({
+          body: TERM_DEFINITION_PAIRS.map(([term, def]) =>
+            docxParagraph(docxRun(`${term} - {{c1::${def}}}`))
+          ).join(''),
+        }),
+      ],
+      [
+        'a blank fill-in line',
+        buildDocx({
+          body: TERM_DEFINITION_PAIRS.map(([term]) =>
+            docxParagraph(docxRun(`${term} - ______`))
+          ).join(''),
+        }),
+      ],
+    ])('leaves a document with %s as it is', async (_label, document) => {
+      const today = await convert(document);
+      const forced = await convert(document, picked);
+      expect(forced.faces).toEqual(today.faces);
+    });
+  });
+
   describe('guards', () => {
     it('never treats an unknown saved value as a layout', async () => {
       const choice = await askFor('termLineBreakDefinition', {
@@ -352,7 +492,12 @@ describe('PrepareDeck: Word layout picker', () => {
       'clozeAnswers',
     ])('%s is unchanged by every forced layout', async (layout) => {
       const today = await convert(layout);
-      for (const rule of ['next-line', 'labels', 'line-break']) {
+      for (const rule of [
+        'next-line',
+        'labels',
+        'line-break',
+        'term-definition',
+      ]) {
         const forced = await convert(layout, { 'rescue-rule': rule });
         expect(forced.faces).toEqual(today.faces);
       }

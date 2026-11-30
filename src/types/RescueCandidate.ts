@@ -11,7 +11,12 @@ export const STRUCTURE_RESCUE_RULES = [
   'paragraphs',
 ] as const;
 
-export const WORD_LAYOUT_RULES = ['next-line', 'labels', 'line-break'] as const;
+export const WORD_LAYOUT_RULES = [
+  'next-line',
+  'labels',
+  'line-break',
+  'term-definition',
+] as const;
 
 export const RESCUE_RULES = [
   ...STRUCTURE_RESCUE_RULES,

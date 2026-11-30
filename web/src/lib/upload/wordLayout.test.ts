@@ -33,6 +33,7 @@ describe('readWordLayoutPrompt', () => {
     const prompt = readWordLayoutPrompt({
       code: 'choose_word_layout',
       layouts: [
+        offer('term-definition'),
         offer('line-break'),
         offer('toString'),
         offer('next-line'),
@@ -44,6 +45,7 @@ describe('readWordLayoutPrompt', () => {
     expect(prompt?.layouts.map((entry) => entry.layout)).toEqual([
       'next-line',
       'line-break',
+      'term-definition',
     ]);
     expect(prompt?.layouts[0].cards).toBe(3);
     expect(prompt?.best).toBeNull();

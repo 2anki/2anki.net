@@ -26,6 +26,7 @@
     "next-line": "Elke vraag, met het antwoord eronder",
     "labels": "Labels zoals Vraag: en Antwoord:",
     "line-break": "Vraag en antwoord in één alinea, op aparte regels",
+    "term-definition": "Term en definitie op één regel",
     "claude": "Laat Claude de kaarten schrijven"
   },
   "cardOptions": {

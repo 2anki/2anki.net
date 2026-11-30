@@ -6,6 +6,7 @@ export const WORD_LAYOUT_RULES = [
   'next-line',
   'labels',
   'line-break',
+  'term-definition',
 ] as const satisfies readonly WordLayoutRule[];
 
 export const ASK_WORD_LAYOUT_FIELD = 'ask-word-layout';

@@ -82,6 +82,10 @@ export function docxLineBreak(): string {
   return '<w:r><w:br/></w:r>';
 }
 
+export function docxTab(): string {
+  return '<w:r><w:tab/></w:r>';
+}
+
 export function docxEndnoteReference(id: string): string {
   return `<w:r><w:endnoteReference w:id="${id}"/></w:r>`;
 }

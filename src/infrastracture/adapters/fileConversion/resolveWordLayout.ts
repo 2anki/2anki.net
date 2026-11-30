@@ -14,6 +14,7 @@ import { forceWordLayout } from './pairWordQuestionParagraphs';
 const BEST_LAYOUT_TIE_ORDER: readonly WordLayoutRule[] = [
   'labels',
   'line-break',
+  'term-definition',
   'next-line',
 ];
 
@@ -49,11 +50,21 @@ async function offerFor(
   };
 }
 
+function bestContenders(offers: WordLayoutOffer[]): WordLayoutOffer[] {
+  const labelsFit = offers.some((offer) => offer.layout === 'labels');
+  return labelsFit
+    ? offers.filter((offer) => offer.layout !== 'term-definition')
+    : offers;
+}
+
 function bestOffer(offers: WordLayoutOffer[]): WordLayoutRule | null {
-  const most = Math.max(0, ...offers.map((offer) => offer.filled));
+  const contenders = bestContenders(offers);
+  const most = Math.max(0, ...contenders.map((offer) => offer.filled));
   return (
     BEST_LAYOUT_TIE_ORDER.find((layout) =>
-      offers.some((offer) => offer.layout === layout && offer.filled === most)
+      contenders.some(
+        (offer) => offer.layout === layout && offer.filled === most
+      )
     ) ?? null
   );
 }

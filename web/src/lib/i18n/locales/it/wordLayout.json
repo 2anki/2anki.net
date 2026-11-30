@@ -26,6 +26,7 @@
     "next-line": "Ogni domanda, con la risposta sotto",
     "labels": "Etichette come Domanda: e Risposta:",
     "line-break": "Domanda e risposta in un paragrafo, su righe separate",
+    "term-definition": "Termine e definizione su una riga",
     "claude": "Lascia che Claude scriva le carte"
   },
   "cardOptions": {

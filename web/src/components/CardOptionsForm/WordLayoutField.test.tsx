@@ -57,22 +57,35 @@ describe('WordLayoutField', () => {
       'Each question, then its answer below it',
       'Labels such as Question: and Answer:',
       'Question and answer in one paragraph, on separate lines',
+      'Term and definition on one line',
     ]);
   });
 
-  it('saves a change to the account and not to this browser', async () => {
-    const fetchMock = preferencesServer(null);
+  it.each(['line-break', 'term-definition'])(
+    'saves %s to the account and not to this browser',
+    async (layout) => {
+      const fetchMock = preferencesServer(null);
+      render(<WordLayoutField />);
+      const select = screen.getByLabelText(
+        'How your Word documents are written'
+      );
+      await waitFor(() => expect(select).toBeEnabled());
+      fireEvent.change(select, { target: { value: layout } });
+      await waitFor(() =>
+        expect(
+          fetchMock.mock.calls
+            .filter(([, init]) => init?.method === 'PATCH')
+            .map(([, init]) => JSON.parse(String(init?.body)))
+        ).toEqual([{ cardOptions: { 'word-layout': layout } }])
+      );
+      expect(localStorage.getItem('word-layout')).toBeNull();
+    }
+  );
+
+  it('shows a saved term and definition layout', async () => {
+    preferencesServer({ 'word-layout': 'term-definition' });
     render(<WordLayoutField />);
     const select = screen.getByLabelText('How your Word documents are written');
-    await waitFor(() => expect(select).toBeEnabled());
-    fireEvent.change(select, { target: { value: 'line-break' } });
-    await waitFor(() =>
-      expect(
-        fetchMock.mock.calls
-          .filter(([, init]) => init?.method === 'PATCH')
-          .map(([, init]) => JSON.parse(String(init?.body)))
-      ).toEqual([{ cardOptions: { 'word-layout': 'line-break' } }])
-    );
-    expect(localStorage.getItem('word-layout')).toBeNull();
+    await waitFor(() => expect(select).toHaveValue('term-definition'));
   });
 });
