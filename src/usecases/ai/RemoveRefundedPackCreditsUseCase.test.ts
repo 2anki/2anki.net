@@ -276,6 +276,40 @@ describe('RemoveRefundedPackCreditsUseCase', () => {
     expect(await t.raw(JULY_2)).toBeCloseTo(400, 6);
   });
 
+  describe('spend recorded before the ledger, after a plan reset', () => {
+    const JULY_2 = new Date(Date.UTC(2026, 6, 2));
+
+    it('removes a pack in full once a reset forgot what that spend drew from it, leaving the plan alone', async () => {
+      const t = setup(monthlyPlan(JUNE));
+      await t.ledger.buyPack(JUNE, 'pi_a');
+      t.ledger.events.push(usageRow(4, JUNE + DAY_MS));
+
+      const outcome = await t.useCase.execute(fullRefund('pi_a'), JULY_2);
+
+      expect(outcome).toMatchObject({ creditsRemoved: 250 });
+      expect(await t.raw(JULY_2)).toBeCloseTo(300, 6);
+    });
+
+    it('stamps the next period on the older pack and refunds the newer pack in full, because spend before the ledger is forgotten at a reset', async () => {
+      const t = setup(monthlyPlan(JUNE));
+      await t.ledger.buyPack(JUNE, 'pi_a');
+      t.ledger.events.push(usageRow(4, JUNE + DAY_MS));
+      await t.ledger.buyPack(Date.UTC(2026, 6, 2), 'pi_b');
+      const AUGUST_2 = Date.UTC(2026, 7, 2);
+      await t.settle(5, AUGUST_2);
+
+      expect(t.ledger.events[1].props).toMatchObject({
+        bought_credits: 200,
+        bought_credit_grants: { '1': 200 },
+      });
+      const AUGUST_3 = new Date(Date.UTC(2026, 7, 3));
+      const outcome = await t.useCase.execute(fullRefund('pi_b'), AUGUST_3);
+
+      expect(outcome).toMatchObject({ creditsRemoved: 250 });
+      expect(await t.raw(AUGUST_3)).toBeCloseTo(50, 6);
+    });
+  });
+
   it('records the refund only after the removal is committed', async () => {
     const steps: string[] = [];
     const t = setup();
