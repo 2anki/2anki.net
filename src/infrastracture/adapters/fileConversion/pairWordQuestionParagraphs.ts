@@ -672,7 +672,7 @@ function lineBreakSegments(dom: CheerioAPI, units: Unit[]): Segment[] {
     .map((unit) => lineBreakSegment(dom, unit));
 }
 
-const TERM_SEPARATORS: readonly RegExp[] = [/\t/g, / [-–—] /g, /[:：] /g];
+const TERM_SEPARATORS: readonly RegExp[] = [/\t/g, / [-–—] /g, /: |： ?/g];
 
 const MEDIA_TAGS = new Set(MEDIA.split(','));
 
@@ -718,18 +718,18 @@ function splitTerm(
   separator: RegExp
 ): TermSplit | null {
   const media = [...mediaOffsets(dom, unit.element).values()];
+  const firstMedia = media.reduce((least, at) => Math.min(least, at), Infinity);
+  const lastMedia = media.reduce((most, at) => Math.max(most, at), -1);
+  const firstText = unit.text.search(/\S/);
+  const lastText = unit.text.trimEnd().length - 1;
   for (const match of unit.text.matchAll(separator)) {
     const start = match.index;
     const end = start + match[0].length;
     const frontHasContent =
-      unit.text.slice(0, start).trim().length > 0 ||
-      media.some((offset) => offset <= start);
+      (firstText !== -1 && firstText < start) || firstMedia <= start;
     if (!frontHasContent) continue;
-    const backText = unit.text.slice(end).trim();
-    const backHasContent =
-      backText.length > 0 || media.some((offset) => offset >= end);
-    if (!backHasContent) return null;
-    return { start, end, backText };
+    if (lastText < end && lastMedia < end) return null;
+    return { start, end, backText: unit.text.slice(end).trim() };
   }
   return null;
 }

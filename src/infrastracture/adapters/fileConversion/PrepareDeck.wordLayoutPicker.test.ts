@@ -183,7 +183,6 @@ describe('PrepareDeck: Word layout picker', () => {
       expect(choice.offers.map((offer) => offer.layout)).toEqual([
         'next-line',
         'labels',
-        'term-definition',
       ]);
       expect(choice.best).toBe('labels');
       expect(choice.offers[1].sample).toEqual({
@@ -325,6 +324,7 @@ describe('PrepareDeck: Word layout picker', () => {
       'emDash',
       'colon',
       'fullWidthColon',
+      'fullWidthColonNoSpace',
       'tab',
     ])(
       'offers a glossary split by %s and builds what it offered',
@@ -394,14 +394,65 @@ describe('PrepareDeck: Word layout picker', () => {
       expect(faces[2][1]).toBe('<p>Phrenic nerve</p>');
     });
 
-    it('keeps labels ahead of it on lines such as Term: and Meaning:', async () => {
-      const choice = await askFor('customLabelInOneParagraph');
-      expect(choice.offers.map((offer) => offer.layout)).toEqual([
-        'labels',
-        'term-definition',
-      ]);
-      expect(choice.best).toBe('labels');
+    it.each<WordLayout>(['customLabelInOneParagraph', 'customLabelLines'])(
+      'is not offered when labels fit %s',
+      async (layout) => {
+        const choice = await askFor(layout);
+        expect(choice.offers.map((offer) => offer.layout)).not.toContain(
+          'term-definition'
+        );
+        expect(choice.best).toBe('labels');
+      }
+    );
+
+    it('is not offered when exactly half the lines split', async () => {
+      const halfSplit = buildDocx({
+        body: [
+          'Frontal bone - Forms the forehead',
+          'Biceps brachii',
+          'Phrenic nerve - Supplies the diaphragm',
+          'Femur',
+        ]
+          .map((line) => docxParagraph(docxRun(line)))
+          .join(''),
+      });
+      const forced = await convert(halfSplit, picked);
+      expect(forced.blankBackCount).toBe(2);
+      const choice = await askFor(halfSplit);
+      expect(choice.offers.map((offer) => offer.layout)).not.toContain(
+        'term-definition'
+      );
     });
+
+    it('asks with a saved term and definition layout named when it does not fit', async () => {
+      const choice = await askFor('termLineBreakDefinition', {
+        'word-layout': 'term-definition',
+      });
+      expect(choice.savedLayout).toBe('term-definition');
+      expect(choice.offers.map((offer) => offer.layout)).toEqual([
+        'line-break',
+      ]);
+    });
+
+    it.each<[string, string]>([
+      [
+        '200 000 tabs before a letter',
+        `<w:r>${'<w:tab/>'.repeat(200_000)}</w:r>${docxRun('A')}`,
+      ],
+      ['200 000 spaced hyphens', docxRun(' - '.repeat(200_000))],
+      ['200 000 colons and spaces', docxRun(': '.repeat(200_000))],
+      ['200 000 full-width colons', docxRun('：'.repeat(200_000))],
+    ])(
+      'measures a paragraph of %s in linear time',
+      async (_label, runs) => {
+        const document = buildDocx({
+          body: docxParagraph(runs) + docxParagraph(docxRun('Frontal bone')),
+        });
+        const choice = await askFor(document);
+        expect(choice.cardCount).toBe(2);
+      },
+      5_000
+    );
 
     it('is not offered to a document without a separator', async () => {
       const choice = await askFor('termLineBreakDefinition');

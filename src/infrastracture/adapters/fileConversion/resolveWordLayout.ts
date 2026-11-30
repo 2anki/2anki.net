@@ -50,22 +50,22 @@ async function offerFor(
   };
 }
 
-function bestContenders(offers: WordLayoutOffer[]): WordLayoutOffer[] {
-  const labelsFit = offers.some((offer) => offer.layout === 'labels');
-  return labelsFit
-    ? offers.filter((offer) => offer.layout !== 'term-definition')
-    : offers;
-}
-
 function bestOffer(offers: WordLayoutOffer[]): WordLayoutRule | null {
-  const contenders = bestContenders(offers);
-  const most = Math.max(0, ...contenders.map((offer) => offer.filled));
+  const most = Math.max(0, ...offers.map((offer) => offer.filled));
   return (
     BEST_LAYOUT_TIE_ORDER.find((layout) =>
-      contenders.some(
-        (offer) => offer.layout === layout && offer.filled === most
-      )
+      offers.some((offer) => offer.layout === layout && offer.filled === most)
     ) ?? null
+  );
+}
+
+function hiddenBy(
+  layout: WordLayoutRule,
+  offers: readonly WordLayoutOffer[]
+): boolean {
+  return (
+    layout === 'term-definition' &&
+    offers.some((offer) => offer.layout === 'labels')
   );
 }
 
@@ -77,6 +77,7 @@ export async function wordLayoutDryRun(input: {
 }): Promise<WordLayoutChoice> {
   const offers: WordLayoutOffer[] = [];
   for (const layout of WORD_LAYOUT_RULES) {
+    if (hiddenBy(layout, offers)) continue;
     const offer = await offerFor(input.wordHtml, layout, input.measure);
     if (offer != null) offers.push(offer);
   }

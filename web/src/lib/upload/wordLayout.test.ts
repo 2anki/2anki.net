@@ -51,6 +51,25 @@ describe('readWordLayoutPrompt', () => {
     expect(prompt?.best).toBeNull();
   });
 
+  it('drops a layout it does not know and its pre-selection, leaving no offer when it was the only one', () => {
+    expect(
+      readWordLayoutPrompt({
+        code: 'choose_word_layout',
+        card_count: 4,
+        blank_count: 4,
+        layouts: [offer('term-and-picture')],
+        best: 'term-and-picture',
+        saved_layout: 'term-and-picture',
+      })
+    ).toEqual({
+      cardCount: 4,
+      blankCount: 4,
+      layouts: [],
+      best: null,
+      savedLayout: null,
+    });
+  });
+
   it('ignores any other answer', () => {
     expect(readWordLayoutPrompt({ code: 'choose_pdf_mode' })).toBeNull();
     expect(readWordLayoutPrompt(null)).toBeNull();

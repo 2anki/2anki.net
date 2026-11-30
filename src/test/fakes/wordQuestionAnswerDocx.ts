@@ -116,6 +116,7 @@ export const TERM_DEFINITION_SEPARATORS = {
   emDash: ' — ',
   colon: ': ',
   fullWidthColon: '： ',
+  fullWidthColonNoSpace: '：',
 } as const;
 
 export type TermDefinitionSeparator = keyof typeof TERM_DEFINITION_SEPARATORS;

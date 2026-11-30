@@ -169,13 +169,29 @@ describe('WordLayoutPicker', () => {
       `${TERM_DEFINITION}Mitosis → cell division`,
       `${CLAUDE}Uses AI credits. Claude reads the text of your document.`,
     ]);
-    expect(screen.getByRole('radio', { name: TERM_DEFINITION })).toBeChecked();
+    const option = screen.getByRole('radio', { name: TERM_DEFINITION });
+    expect(option).toBeChecked();
+    expect(option).toHaveAccessibleDescription(/^Mitosis.*cell division$/);
     fireEvent.click(screen.getByRole('button', { name: 'Make my deck' }));
     expect(onMake).toHaveBeenCalledWith('term-definition', false);
     expect(trackMock).toHaveBeenCalledWith(
       'word_layout_chosen',
       expect.objectContaining({ layout: 'term-definition', preselected: true })
     );
+  });
+
+  it('names a saved term and definition layout that did not fit', () => {
+    renderPicker({
+      prompt: { ...twoLayouts, savedLayout: 'term-definition' },
+    });
+    expect(
+      screen.getByText(
+        "Your saved choice, Term and definition on one line, didn't fit this document."
+      )
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('checkbox', { name: 'Remember this instead' })
+    ).toBeInTheDocument();
   });
 
   it('hides Claude for an account that cannot use it', () => {
