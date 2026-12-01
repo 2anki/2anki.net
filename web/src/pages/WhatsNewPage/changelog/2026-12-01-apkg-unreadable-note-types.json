@@ -1,0 +1,6 @@
+{
+  "id": "2026-12-01-apkg-unreadable-note-types",
+  "date": "2026-12-01",
+  "type": "fix",
+  "title": "Anki decks with broken note types get a clear message on CSV export and Auto Sync instead of a server error"
+}

@@ -1,6 +1,51 @@
 import { buildLegacyCollection } from '../../test/fixtures/apkg/buildLegacyCollection';
 import { buildModernCollection } from '../../test/fixtures/apkg/buildModernCollection';
-import { parseCollection } from './parseCollection';
+import { InvalidApkgError } from './extractApkg';
+import { NoteLimitExceededError, parseCollection } from './parseCollection';
+
+describe('parseCollection — note limit', () => {
+  it('refuses a collection with more notes than the limit, naming the count', () => {
+    expect(() => parseCollection(buildLegacyCollection(), 0)).toThrow(
+      expect.objectContaining({
+        name: 'NoteLimitExceededError',
+        noteCount: 1,
+        noteLimit: 0,
+      })
+    );
+  });
+
+  it('refuses before reading the note rows', () => {
+    const collection = buildLegacyCollection(undefined, { fields: null });
+
+    expect(() => parseCollection(collection, 0)).toThrow(
+      NoteLimitExceededError
+    );
+  });
+
+  it('loads a collection at the limit', () => {
+    expect(parseCollection(buildLegacyCollection(), 1).notes.size).toBe(1);
+  });
+});
+
+describe('parseCollection — malformed legacy note types', () => {
+  it.each([
+    ['fields that are not a list', { '1': { id: 1, flds: 'Front' } }],
+    ['templates that are not a list', { '1': { id: 1, tmpls: {} } }],
+    ['a note type that is not an object', { '1': 'Basic' }],
+  ])('refuses %s as an unreadable deck', (_case, models) => {
+    expect(() => parseCollection(buildLegacyCollection(models))).toThrow(
+      InvalidApkgError
+    );
+  });
+
+  it('refuses note types that are not JSON as an unreadable deck', () => {
+    const collection = buildLegacyCollection(undefined, {
+      rawModels: '{not json',
+    });
+
+    expect(() => parseCollection(collection)).toThrow(InvalidApkgError);
+  });
+});
 
 describe('parseCollection — legacy schema', () => {
   it('loads note types, notes, and cards from a legacy col row', () => {

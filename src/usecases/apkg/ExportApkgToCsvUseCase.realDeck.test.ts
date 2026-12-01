@@ -18,6 +18,16 @@ describe('ExportApkgToCsvUseCase on a real deck file', () => {
     );
   });
 
+  it('refuses a deck over the note limit with its note count', async () => {
+    await expect(
+      new ExportApkgToCsvUseCase().execute(buildLegacyApkg(), 0)
+    ).rejects.toMatchObject({
+      name: 'CardLimitExceededError',
+      noteCount: 1,
+      noteLimit: 0,
+    });
+  });
+
   it('exports a legacy deck with named fields under those names', async () => {
     const result = await new ExportApkgToCsvUseCase().execute(
       buildLegacyApkg(),

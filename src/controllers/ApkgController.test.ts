@@ -994,6 +994,20 @@ describe('ApkgController.exportCsv', () => {
     expect(executeMock).not.toHaveBeenCalled();
   });
 
+  it('answers 400 for a deck whose note types cannot be read', async () => {
+    executeMock.mockRejectedValueOnce(
+      new InvalidApkgError('The deck lists its note types in a broken form.')
+    );
+    const res = makeCsvRes();
+
+    await makeController().exportCsv(makeReq() as Request, res);
+
+    expect(res.status).toHaveBeenCalledWith(400);
+    expect(res.json).toHaveBeenCalledWith({
+      message: "Couldn't read this file as an .apkg deck.",
+    });
+  });
+
   it('sends a file that is not a deck to deck making instead of refusing it', async () => {
     const controller = makeController();
     const req = makeReq({

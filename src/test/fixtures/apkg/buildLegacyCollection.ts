@@ -22,8 +22,14 @@ const BASIC_MODELS = {
   },
 };
 
+export interface LegacyCollectionOptions {
+  fields?: string | null;
+  rawModels?: string;
+}
+
 export function buildLegacyCollection(
-  models: Record<string, unknown> = BASIC_MODELS
+  models: Record<string, unknown> = BASIC_MODELS,
+  options: LegacyCollectionOptions = {}
 ): Buffer {
   const db = new Database(':memory:');
   db.exec(`
@@ -81,12 +87,12 @@ export function buildLegacyCollection(
     '2': { id: 2, name: 'Demo' },
   };
   db.prepare('INSERT INTO col (id, models, decks) VALUES (1, ?, ?)').run(
-    JSON.stringify(models),
+    options.rawModels ?? JSON.stringify(models),
     JSON.stringify(decks)
   );
   db.prepare(
-    "INSERT INTO notes (id, guid, mid, tags, flds, sfld) VALUES (10, 'g', 1, ' ', 'hello\x1fworld', 'hello')"
-  ).run();
+    "INSERT INTO notes (id, guid, mid, tags, flds, sfld) VALUES (10, 'g', 1, ' ', ?, 'hello')"
+  ).run(options.fields === undefined ? 'hello\x1fworld' : options.fields);
   db.prepare(
     'INSERT INTO cards (id, nid, did, ord) VALUES (100, 10, 2, 0)'
   ).run();

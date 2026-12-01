@@ -203,9 +203,21 @@ describe('AnkifyRouter sending an upload to Ankify', () => {
 
     expect(res.status).toBe(200);
     expect(await res.json()).toMatchObject({ created: 1 });
-    const sentNote = JSON.stringify(addNote.mock.calls[0][0]);
-    expect(sentNote).toContain('hello');
-    expect(sentNote).toContain('world');
+    expect(addNote.mock.calls[0][0]).toMatchObject({
+      fields: { Front: 'hello', Back: 'world' },
+    });
+  });
+
+  it('refuses a deck whose note types cannot be read without sending it', async () => {
+    storageReports(MIB, buildLegacyApkg({ '1': { id: 1, flds: 'Front' } }));
+
+    const res = await dispatch();
+
+    expect(res.status).toBe(400);
+    expect(await res.json()).toEqual({
+      message: "Couldn't read this file as an .apkg deck.",
+    });
+    expect(addNote).not.toHaveBeenCalled();
   });
 
   it('sends an upload at the size limit after checking its size', async () => {

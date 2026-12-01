@@ -100,10 +100,11 @@ function buildNote(
 }
 
 export async function parseApkgNotes(
-  bytes: Buffer
+  bytes: Buffer,
+  noteLimit: number | null = null
 ): Promise<ParseApkgNotesResult> {
   const archive = await extractApkg(bytes);
-  const collection = parseCollection(archive.collectionBuffer);
+  const collection = parseCollection(archive.collectionBuffer, noteLimit);
   const unknown = new Set<string>();
   const notes: ParsedNote[] = [];
   const indicesByModel = new Map<number, TemplateFieldIndices>();

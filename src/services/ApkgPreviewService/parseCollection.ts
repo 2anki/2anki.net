@@ -4,6 +4,7 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 
+import { InvalidApkgError } from './extractApkg';
 import { readString, readVarint } from './protobuf';
 import { Card, Deck, NormalizedCollection, Note, NoteType } from './types';
 
@@ -25,6 +26,16 @@ interface LegacyModelJson {
 interface LegacyDeckJson {
   id: number | string;
   name: string;
+}
+
+export class NoteLimitExceededError extends Error {
+  constructor(
+    public readonly noteCount: number,
+    public readonly noteLimit: number
+  ) {
+    super(`${noteCount} notes exceeds the ${noteLimit} note limit.`);
+    this.name = 'NoteLimitExceededError';
+  }
 }
 
 function patchUnicaseCollation(buffer: Buffer): Buffer {
@@ -82,9 +93,8 @@ function loadLegacyNoteTypes(db: Database.Database): Map<number, NoteType> {
     | { models: string }
     | undefined;
   if (!row) return new Map();
-  const parsed = JSON.parse(row.models) as Record<string, LegacyModelJson>;
   const map = new Map<number, NoteType>();
-  for (const value of Object.values(parsed)) {
+  for (const value of readLegacyModels(row.models)) {
     const id = Number(value.id);
     map.set(id, {
       id,
@@ -104,6 +114,43 @@ function loadLegacyNoteTypes(db: Database.Database): Map<number, NoteType> {
     });
   }
   return map;
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value != null && !Array.isArray(value);
+}
+
+function isOptionalList(value: unknown): boolean {
+  return value === undefined || Array.isArray(value);
+}
+
+function isLegacyModel(value: unknown): value is LegacyModelJson {
+  return (
+    isRecord(value) && isOptionalList(value.flds) && isOptionalList(value.tmpls)
+  );
+}
+
+function readLegacyModels(text: string): LegacyModelJson[] {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(text);
+  } catch {
+    throw new InvalidApkgError(
+      'The deck lists its note types in a broken form.'
+    );
+  }
+  if (!isRecord(parsed)) {
+    throw new InvalidApkgError(
+      'The deck lists its note types in a broken form.'
+    );
+  }
+  const models = Object.values(parsed);
+  if (!models.every(isLegacyModel)) {
+    throw new InvalidApkgError(
+      'The deck lists its note types in a broken form.'
+    );
+  }
+  return models;
 }
 
 function loadLegacyDecks(db: Database.Database): Map<number, Deck> {
@@ -257,9 +304,29 @@ function loadCards(db: Database.Database): Card[] {
   }));
 }
 
-export function parseCollection(buffer: Buffer): NormalizedCollection {
+function countNotes(db: Database.Database): number {
+  const row = db.prepare('SELECT count(*) AS count FROM notes').get() as {
+    count: number;
+  };
+  return row.count;
+}
+
+/**
+ * @param noteLimit refuse a collection with more notes than this before
+ * reading the notes; null reads every note.
+ */
+export function parseCollection(
+  buffer: Buffer,
+  noteLimit: number | null = null
+): NormalizedCollection {
   const { db, cleanup } = openCollection(buffer);
   try {
+    if (noteLimit != null) {
+      const noteCount = countNotes(db);
+      if (noteCount > noteLimit) {
+        throw new NoteLimitExceededError(noteCount, noteLimit);
+      }
+    }
     const modernSchema = hasTable(db, 'notetypes');
     const noteTypes = modernSchema
       ? loadModernNoteTypes(db)
