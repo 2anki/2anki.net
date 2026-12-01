@@ -27,6 +27,16 @@ interface LegacyDeckJson {
   name: string;
 }
 
+export class NoteLimitExceededError extends Error {
+  constructor(
+    public readonly noteCount: number,
+    public readonly noteLimit: number
+  ) {
+    super(`${noteCount} notes exceeds the ${noteLimit} note limit.`);
+    this.name = 'NoteLimitExceededError';
+  }
+}
+
 function patchUnicaseCollation(buffer: Buffer): Buffer {
   const UNICASE = Buffer.from('COLLATE unicase');
   const REPLACE = Buffer.from('COLLATE BINARY ');
@@ -216,7 +226,10 @@ function loadModernDecks(db: Database.Database): Map<number, Deck> {
   return map;
 }
 
-function loadNotes(db: Database.Database): Map<number, Note> {
+function loadNotes(
+  db: Database.Database,
+  keepNoteType: (mid: number) => boolean
+): Map<number, Note> {
   const hasGuidColumn = db
     .prepare(
       "SELECT 1 FROM pragma_table_info('notes') WHERE name = 'guid' LIMIT 1"
@@ -225,7 +238,9 @@ function loadNotes(db: Database.Database): Map<number, Note> {
   const columns = hasGuidColumn
     ? 'id, mid, tags, flds, guid'
     : 'id, mid, tags, flds';
-  const rows = db.prepare(`SELECT ${columns} FROM notes`).all() as Array<{
+  const rows = db
+    .prepare(`SELECT ${columns} FROM notes`)
+    .iterate() as Iterable<{
     id: number;
     mid: number;
     tags: string;
@@ -234,6 +249,7 @@ function loadNotes(db: Database.Database): Map<number, Note> {
   }>;
   const map = new Map<number, Note>();
   for (const row of rows) {
+    if (!keepNoteType(row.mid)) continue;
     map.set(row.id, {
       id: row.id,
       mid: row.mid,
@@ -257,15 +273,46 @@ function loadCards(db: Database.Database): Card[] {
   }));
 }
 
-export function parseCollection(buffer: Buffer): NormalizedCollection {
+// Notes whose note type is missing are dropped when the notes are built, so
+// they are left out of the count too.
+function countNotesWithNoteType(
+  db: Database.Database,
+  noteTypes: Map<number, NoteType>
+): number {
+  const rows = db
+    .prepare('SELECT mid, count(*) AS count FROM notes GROUP BY mid')
+    .all() as Array<{ mid: number; count: number }>;
+  return rows
+    .filter((row) => noteTypes.has(row.mid))
+    .reduce((total, row) => total + row.count, 0);
+}
+
+/**
+ * @param noteLimit refuse a collection with more notes than this before
+ * reading the notes; null reads every note.
+ */
+export function parseCollection(
+  buffer: Buffer,
+  noteLimit: number | null = null
+): NormalizedCollection {
   const { db, cleanup } = openCollection(buffer);
   try {
     const modernSchema = hasTable(db, 'notetypes');
     const noteTypes = modernSchema
       ? loadModernNoteTypes(db)
       : loadLegacyNoteTypes(db);
+    let keepNoteType: (mid: number) => boolean = () => true;
+    if (noteLimit != null) {
+      const noteCount = countNotesWithNoteType(db, noteTypes);
+      if (noteCount > noteLimit) {
+        throw new NoteLimitExceededError(noteCount, noteLimit);
+      }
+      // The count skipped them, so keeping them would let a deck stuffed with
+      // such notes past the limit's bound on what is held in memory.
+      keepNoteType = (mid) => noteTypes.has(mid);
+    }
     const decks = modernSchema ? loadModernDecks(db) : loadLegacyDecks(db);
-    const notes = loadNotes(db);
+    const notes = loadNotes(db, keepNoteType);
     const cards = loadCards(db);
     return { noteTypes, notes, decks, cards };
   } finally {

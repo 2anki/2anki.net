@@ -18,6 +18,39 @@ describe('ExportApkgToCsvUseCase on a real deck file', () => {
     );
   });
 
+  it('refuses a deck over the note limit before reading its notes', async () => {
+    const unreadableNotes = buildLegacyApkg(undefined, { fields: null });
+
+    await expect(
+      new ExportApkgToCsvUseCase().execute(unreadableNotes, 0)
+    ).rejects.toMatchObject({
+      name: 'CardLimitExceededError',
+      noteCount: 1,
+      noteLimit: 0,
+    });
+  });
+
+  it('exports a deck at the note limit', async () => {
+    const result = await new ExportApkgToCsvUseCase().execute(
+      buildLegacyApkg(),
+      1
+    );
+
+    expect(csvText(result.csv)).toBe(
+      'Model,Front,Back,Tags\r\nBasic,hello,world,\r\n'
+    );
+  });
+
+  it('exports a deck at the note limit whose extra notes have no note type', async () => {
+    const apkg = buildLegacyApkg(undefined, { notesWithoutNoteType: 2 });
+
+    const result = await new ExportApkgToCsvUseCase().execute(apkg, 1);
+
+    expect(csvText(result.csv)).toBe(
+      'Model,Front,Back,Tags\r\nBasic,hello,world,\r\n'
+    );
+  });
+
   it('exports a legacy deck with named fields under those names', async () => {
     const result = await new ExportApkgToCsvUseCase().execute(
       buildLegacyApkg(),
@@ -55,5 +88,45 @@ describe('ExportApkgToCsvUseCase on a real deck file', () => {
     expect(csvText(result.csv)).toBe(
       'Model,Field 1,Field 2,Tags\r\nBasic,hello,world,\r\n'
     );
+  });
+
+  function modernApkg(): Buffer {
+    const collection = buildModernCollection({
+      noteType: {
+        id: 1,
+        name: 'Basic',
+        kind: 0,
+        css: '',
+        fields: [],
+        templates: [{ name: 'Card 1', qfmt: '', afmt: '' }],
+      },
+      deck: { id: 2, name: 'Demo' },
+      note: { id: 10, fields: ['hello', 'world'] },
+      cards: [{ id: 100, ord: 0 }],
+    });
+    return Buffer.from(
+      zipSync({
+        'collection.anki21': new Uint8Array(collection),
+        media: strToU8('{}'),
+      })
+    );
+  }
+
+  it('exports a new-format deck at the note limit', async () => {
+    const result = await new ExportApkgToCsvUseCase().execute(modernApkg(), 1);
+
+    expect(csvText(result.csv)).toBe(
+      'Model,Field 1,Field 2,Tags\r\nBasic,hello,world,\r\n'
+    );
+  });
+
+  it('refuses a new-format deck over the note limit', async () => {
+    await expect(
+      new ExportApkgToCsvUseCase().execute(modernApkg(), 0)
+    ).rejects.toMatchObject({
+      name: 'CardLimitExceededError',
+      noteCount: 1,
+      noteLimit: 0,
+    });
   });
 });

@@ -203,9 +203,9 @@ describe('AnkifyRouter sending an upload to Ankify', () => {
 
     expect(res.status).toBe(200);
     expect(await res.json()).toMatchObject({ created: 1 });
-    const sentNote = JSON.stringify(addNote.mock.calls[0][0]);
-    expect(sentNote).toContain('hello');
-    expect(sentNote).toContain('world');
+    expect(addNote.mock.calls[0][0]).toMatchObject({
+      fields: { Front: 'hello', Back: 'world' },
+    });
   });
 
   it('sends an upload at the size limit after checking its size', async () => {

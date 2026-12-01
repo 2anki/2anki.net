@@ -1,4 +1,5 @@
 import { parseApkgNotes } from '../../services/ApkgPreviewService/parseApkgNotes';
+import { NoteLimitExceededError } from '../../services/ApkgPreviewService/parseCollection';
 import { buildCsvFromApkgNotes } from '../../lib/csv/buildCsvFromApkgNotes';
 
 export const CSV_FREE_NOTE_LIMIT = 100;
@@ -37,6 +38,17 @@ export interface ExportApkgToCsvResult {
   noteCount: number;
 }
 
+async function parseNotesWithin(fileBuffer: Buffer, noteLimit: number | null) {
+  try {
+    return await parseApkgNotes(fileBuffer, noteLimit);
+  } catch (error) {
+    if (error instanceof NoteLimitExceededError) {
+      throw new CardLimitExceededError(error.noteCount, error.noteLimit);
+    }
+    throw error;
+  }
+}
+
 export default class ExportApkgToCsvUseCase {
   /**
    * @param noteLimit the caller's applicable cap, or null for unlimited. A
@@ -47,7 +59,7 @@ export default class ExportApkgToCsvUseCase {
     fileBuffer: Buffer,
     noteLimit: number | null
   ): Promise<ExportApkgToCsvResult> {
-    const parsed = await parseApkgNotes(fileBuffer);
+    const parsed = await parseNotesWithin(fileBuffer, noteLimit);
     if (parsed.notes.length === 0) {
       throw new EmptyDeckError();
     }

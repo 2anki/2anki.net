@@ -22,8 +22,14 @@ const BASIC_MODELS = {
   },
 };
 
+export interface LegacyCollectionOptions {
+  fields?: string | null;
+  notesWithoutNoteType?: number;
+}
+
 export function buildLegacyCollection(
-  models: Record<string, unknown> = BASIC_MODELS
+  models: Record<string, unknown> = BASIC_MODELS,
+  options: LegacyCollectionOptions = {}
 ): Buffer {
   const db = new Database(':memory:');
   db.exec(`
@@ -85,8 +91,13 @@ export function buildLegacyCollection(
     JSON.stringify(decks)
   );
   db.prepare(
-    "INSERT INTO notes (id, guid, mid, tags, flds, sfld) VALUES (10, 'g', 1, ' ', 'hello\x1fworld', 'hello')"
-  ).run();
+    "INSERT INTO notes (id, guid, mid, tags, flds, sfld) VALUES (10, 'g', 1, ' ', ?, 'hello')"
+  ).run(options.fields === undefined ? 'hello\x1fworld' : options.fields);
+  for (let index = 0; index < (options.notesWithoutNoteType ?? 0); index += 1) {
+    db.prepare(
+      "INSERT INTO notes (id, guid, mid, tags, flds, sfld) VALUES (?, ?, 999, ' ', 'orphan\x1fnote', 'orphan')"
+    ).run(20 + index, `orphan-${index}`);
+  }
   db.prepare(
     'INSERT INTO cards (id, nid, did, ord) VALUES (100, 10, 2, 0)'
   ).run();
@@ -97,11 +108,14 @@ export function buildLegacyCollection(
 }
 
 export function buildLegacyApkg(
-  models: Record<string, unknown> = BASIC_MODELS
+  models: Record<string, unknown> = BASIC_MODELS,
+  options: LegacyCollectionOptions = {}
 ): Buffer {
   return Buffer.from(
     zipSync({
-      'collection.anki2': new Uint8Array(buildLegacyCollection(models)),
+      'collection.anki2': new Uint8Array(
+        buildLegacyCollection(models, options)
+      ),
       media: strToU8('{}'),
     })
   );
