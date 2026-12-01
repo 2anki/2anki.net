@@ -1,3 +1,5 @@
+import type { RunningTask } from '../../conversionProcessPool';
+
 // A conversion child whose subprocess hangs stays busy, the pool grows around
 // it, and nothing queues, so the stall watch never fires. On 2026-11-14 two
 // children sat like that for 18 hours and were found only because two reads of
@@ -30,11 +32,6 @@ export const ALERT_RETRY_BASE_MS = 60 * 1000;
 
 export const ALERT_RETRY_MAX_MS = 60 * 60 * 1000;
 
-interface RunningTask {
-  pid: number | null;
-  runMs: number;
-}
-
 interface LongTaskSample {
   uploadRuns: RunningTask[];
   backgroundRuns: RunningTask[];
@@ -62,13 +59,16 @@ interface LaneState {
   hint: string;
   thresholdMs: number;
   read: (sample: LongTaskSample) => RunningTask[];
-  alertedCount: number;
+  alertedTasks: ReadonlySet<number>;
   lastAlertAt: number | null;
   failedSends: number;
   retryAt: number;
   // Goes up on every tick that finds the lane quiet. An answer to a send from an earlier
   // run of long tasks must not be written into the next one.
   episode: number;
+  // Goes up with every send recorded as delivered, so a late answer can tell
+  // whether a newer send was recorded after it started, whatever the clock did.
+  deliveries: number;
 }
 
 const toMinutes = (ms: number) => Math.round(ms / 60_000);
@@ -92,7 +92,7 @@ const NOTION_HINT =
 function listCommand(long: RunningTask[]): string {
   const pids = long.flatMap((task) => (task.pid == null ? [] : [task.pid]));
   const target = pids.length === 0 ? '<worker pid>' : pids.join(',');
-  const whose = long.length === 1 ? 'its' : 'their';
+  const whose = pids.length > 1 ? 'their' : 'its';
   return `To list ${whose} subprocesses on the server: ps --ppid ${target} -o pid,etime,cmd`;
 }
 
@@ -181,11 +181,12 @@ export function createConversionLongTaskWatch(
       hint: TOOL_HINT,
       thresholdMs: LONG_UPLOAD_TASK_THRESHOLD_MS,
       read: (sample) => sample.uploadRuns,
-      alertedCount: 0,
+      alertedTasks: new Set(),
       lastAlertAt: null,
       failedSends: 0,
       retryAt: 0,
       episode: 0,
+      deliveries: 0,
     },
     {
       lane: 'background',
@@ -195,11 +196,12 @@ export function createConversionLongTaskWatch(
       hint: NOTION_HINT,
       thresholdMs: LONG_BACKGROUND_TASK_THRESHOLD_MS,
       read: (sample) => sample.backgroundRuns,
-      alertedCount: 0,
+      alertedTasks: new Set(),
       lastAlertAt: null,
       failedSends: 0,
       retryAt: 0,
       episode: 0,
+      deliveries: 0,
     },
   ];
 
@@ -214,16 +216,15 @@ export function createConversionLongTaskWatch(
         log(`[conversion-pool] long-task cleared lane=${state.lane}`);
       }
       state.lastAlertAt = null;
-      state.alertedCount = 0;
+      state.alertedTasks = new Set();
       state.failedSends = 0;
       state.retryAt = 0;
       state.episode += 1;
       return;
     }
-    // One more long task than last reported is news at once; the same ones
-    // still running are only a reminder.
-    state.alertedCount = Math.min(state.alertedCount, long.length);
-    const isNewTask = long.length > state.alertedCount;
+    // A long task not in the last email is news at once, even when another
+    // ended in the same minute; the same ones still running are only a reminder.
+    const isNewTask = long.some((task) => !state.alertedTasks.has(task.taskId));
     const reminderDue =
       state.lastAlertAt != null &&
       at - state.lastAlertAt >= LONG_TASK_ALERT_COOLDOWN_MS;
@@ -237,27 +238,34 @@ export function createConversionLongTaskWatch(
       ? firstAlertSubject(state, long.length)
       : reminderSubject(state, long.length);
     const episode = state.episode;
+    const deliveries = state.deliveries;
     // An answer that comes after the time limit can arrive once the lane has
     // gone quiet, or once a later send has been recorded. Either way it is old
-    // news. An answer in time is never stale, whatever the clock does.
+    // news. An answer in time is never stale.
     const isStale = () =>
-      state.episode !== episode ||
-      (state.lastAlertAt != null && state.lastAlertAt > at);
+      state.episode !== episode || state.deliveries !== deliveries;
     const delivered = () => {
-      state.alertedCount = long.length;
+      state.alertedTasks = new Set(long.map((task) => task.taskId));
       state.lastAlertAt = at;
       state.failedSends = 0;
       state.retryAt = 0;
+      state.deliveries += 1;
     };
     try {
       await withTimeout(
         deps.sendAlert(subject, alertBody(state, long, processName)),
         ALERT_SEND_TIMEOUT_MS,
         () => {
-          log(
-            `[conversion-pool] long-task alert email arrived late lane=${state.lane}`
-          );
-          if (!isStale()) delivered();
+          if (isStale()) {
+            log(
+              `[conversion-pool] long-task alert email arrived late, ignored lane=${state.lane}`
+            );
+          } else {
+            log(
+              `[conversion-pool] long-task alert email arrived late lane=${state.lane}`
+            );
+            delivered();
+          }
         }
       );
       delivered();

@@ -82,7 +82,20 @@ class StallReadTest(unittest.TestCase):
         long_cleared = f"{stamp(1, 8)}: [conversion-pool] long-task cleared lane=upload"
         send_failed = f"{stamp(1, 7)}: [conversion-pool] long-task alert email failed, next try in 1 min: Error: down"
         watch_failed = f"{stamp(1, 7)}: [conversion-pool] long-task watch failed: Error: pool gone"
-        err_lines = [stall(stamp(1, 5)), cleared, long_task, long_cleared, send_failed, watch_failed]
+        arrived_late = f"{stamp(1, 7)}: [conversion-pool] long-task alert email arrived late lane=upload"
+        late_ignored = f"{stamp(1, 7)}: [conversion-pool] long-task alert email arrived late, ignored lane=upload"
+        stall_watch_failed = f"{stamp(1, 7)}: [conversion-pool] stall watch failed: Error: pool gone"
+        err_lines = [
+            stall(stamp(1, 5)),
+            cleared,
+            long_task,
+            long_cleared,
+            send_failed,
+            watch_failed,
+            arrived_late,
+            late_ignored,
+            stall_watch_failed,
+        ]
         out = run(out_lines, err_lines)
 
         self.assertEqual(out.returncode, 0, out.stderr)

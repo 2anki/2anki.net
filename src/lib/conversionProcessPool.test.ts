@@ -444,11 +444,11 @@ describe('ConversionProcessPool scheduling', () => {
 
     const snapshot = pool.describe();
     expect([...snapshot.uploadRuns].sort((a, b) => a.runMs - b.runMs)).toEqual([
-      { pid: created[2].pid, runMs: 20_000 },
-      { pid: created[0].pid, runMs: 30_000 },
+      { taskId: 3, pid: created[2].pid, runMs: 20_000 },
+      { taskId: 1, pid: created[0].pid, runMs: 30_000 },
     ]);
     expect(snapshot.backgroundRuns).toEqual([
-      { pid: created[1].pid, runMs: 30_000 },
+      { taskId: 2, pid: created[1].pid, runMs: 30_000 },
     ]);
   });
 
@@ -464,7 +464,7 @@ describe('ConversionProcessPool scheduling', () => {
     clock = 58_000;
 
     expect(pool.describe().uploadRuns).toEqual([
-      { pid: created[0].pid, runMs: 8_000 },
+      { taskId: 2, pid: created[0].pid, runMs: 8_000 },
     ]);
   });
 
@@ -611,6 +611,92 @@ describe('ConversionProcessPool scheduling', () => {
     expect(taskLines(logs)).toEqual([
       '[conversion-pool] task lane=upload outcome=terminated run_ms=0 wait_ms=0',
     ]);
+  });
+
+  it('logs a task that finished once, when its child crashes afterwards', async () => {
+    const { pool, created, logs } = makePool({
+      maxChildren: 1,
+      now: () => 1_000,
+    });
+    pool.start();
+    const task = pool.runTask('upload-1');
+    created[0].ready();
+    created[0].result(1, 'done');
+    await task;
+    created[0].crash(1);
+
+    expect(taskLines(logs)).toEqual([
+      '[conversion-pool] task lane=upload outcome=ok run_ms=0 wait_ms=0',
+    ]);
+  });
+
+  it('logs a task whose child emits an error event as crashed', async () => {
+    let clock = 1_000;
+    const { pool, created, logs } = makePool({
+      maxChildren: 1,
+      now: () => clock,
+    });
+    pool.start();
+    const task = pool.runTask('upload-1');
+    created[0].ready();
+    clock = 4_000;
+    created[0].emit('error', new Error('channel closed'));
+    await expect(task).rejects.toBeInstanceOf(ConversionChildCrashedError);
+
+    expect(taskLines(logs)).toEqual([
+      '[conversion-pool] task lane=upload outcome=crashed run_ms=3000 wait_ms=0',
+    ]);
+  });
+
+  it('times a task handed out during a drain from that hand-out, not from when it queued', async () => {
+    let clock = 1_000;
+    const { pool, created, logs } = makePool({
+      maxChildren: 1,
+      now: () => clock,
+    });
+    pool.start();
+    const first = pool.runTask('upload-1');
+    const second = pool.runTask('upload-2');
+    created[0].ready();
+    const done = pool.shutdown();
+    clock = 5_000;
+    created[0].result(1, 'r1');
+    await first;
+    clock = 7_000;
+
+    expect(pool.describe().uploadRuns).toEqual([
+      { taskId: 2, pid: created[0].pid, runMs: 2_000 },
+    ]);
+
+    clock = 12_000;
+    created[0].result(2, 'r2');
+    await second;
+    await done;
+
+    expect(taskLines(logs)).toEqual([
+      '[conversion-pool] task lane=upload outcome=ok run_ms=4000 wait_ms=0',
+      '[conversion-pool] task lane=upload outcome=ok run_ms=7000 wait_ms=4000',
+    ]);
+  });
+
+  it('lists no running tasks once the drain deadline has cut them off', async () => {
+    const { pool, created, timers } = makePool({ maxChildren: 1 });
+    pool.start();
+    const notion = pool.runTask('notion-a', undefined, {
+      kind: 'background',
+      owner: 'a',
+    });
+    created[0].ready();
+    expect(pool.describe().backgroundRuns).toHaveLength(1);
+    const done = pool.shutdown(1_000);
+    timers.fireTimeouts();
+    await expect(notion).rejects.toThrow('Terminating worker thread');
+    await done;
+
+    expect(pool.describe()).toMatchObject({
+      uploadRuns: [],
+      backgroundRuns: [],
+    });
   });
 
   it('describe reports no wait when no upload is queued', () => {

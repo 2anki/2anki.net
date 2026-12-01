@@ -10,11 +10,7 @@ import {
   formatRunTime,
   scheduleConversionLongTaskWatch,
 } from './conversionLongTaskWatch';
-
-interface RunningTask {
-  pid: number | null;
-  runMs: number;
-}
+import type { RunningTask } from '../../conversionProcessPool';
 
 interface Sample {
   uploadRuns: RunningTask[];
@@ -49,7 +45,12 @@ function setup(initial: Sample | null, underPm2 = true) {
 const MINUTE = 60_000;
 const HUNG = LONG_UPLOAD_TASK_THRESHOLD_MS + MINUTE;
 
-const run = (pid: number | null, runMs: number): RunningTask => ({
+const run = (
+  pid: number | null,
+  runMs: number,
+  taskId: number = pid ?? 0
+): RunningTask => ({
+  taskId,
   pid,
   runMs,
 });
@@ -237,10 +238,61 @@ describe('conversion long task watch', () => {
     expect(ctx.logs).toHaveLength(1);
 
     ctx.advance(MINUTE);
-    ctx.setSample(twoHungUploads);
+    ctx.setSample({
+      uploadRuns: [run(102, HUNG + 2 * MINUTE), run(103, HUNG, 104)],
+      backgroundRuns: [],
+    });
     await ctx.watch.tick();
 
     expect(ctx.sendAlert).toHaveBeenCalledTimes(2);
+  });
+
+  it('alerts at once when one long task ends in the same minute another crosses the threshold', async () => {
+    const ctx = setup(twoHungUploads);
+    await ctx.watch.tick();
+    ctx.advance(MINUTE);
+    ctx.setSample({
+      uploadRuns: [run(102, HUNG + MINUTE), run(103, HUNG, 104)],
+      backgroundRuns: [],
+    });
+    await ctx.watch.tick();
+
+    expect(ctx.sendAlert).toHaveBeenCalledTimes(2);
+    expect(ctx.sendAlert.mock.calls[1][0]).toBe(
+      '[2anki] 2 upload conversions have run past 30 minutes'
+    );
+  });
+
+  it('times the reminder from the latest email, not the first', async () => {
+    const ctx = setup(oneHungUpload);
+    await ctx.watch.tick();
+    ctx.advance(3 * MINUTE);
+    ctx.setSample(twoHungUploads);
+    await ctx.watch.tick();
+    expect(ctx.sendAlert).toHaveBeenCalledTimes(2);
+
+    ctx.advance(LONG_TASK_ALERT_COOLDOWN_MS - 3 * MINUTE);
+    await ctx.watch.tick();
+    expect(ctx.sendAlert).toHaveBeenCalledTimes(2);
+
+    ctx.advance(3 * MINUTE);
+    await ctx.watch.tick();
+    expect(ctx.sendAlert).toHaveBeenCalledTimes(3);
+    expect(ctx.sendAlert.mock.calls[2][0]).toBe(
+      '[2anki] 2 upload conversions are still running past 30 minutes'
+    );
+  });
+
+  it('lists only the known pid, in the singular, when another worker pid is not known', async () => {
+    const ctx = setup({
+      uploadRuns: [run(102, HUNG), run(null, HUNG, 7)],
+      backgroundRuns: [],
+    });
+    await ctx.watch.tick();
+
+    expect(ctx.sendAlert.mock.calls[0][1]).toMatch(
+      / To list its subprocesses on the server: ps --ppid 102 -o pid,etime,cmd$/
+    );
   });
 
   it('logs once when the last long task ends, and alerts afresh for the next one', async () => {
@@ -415,6 +467,70 @@ describe('conversion long task watch', () => {
         '[2anki] An upload conversion has run past 30 minutes'
       );
       expect(ctx.logs.filter((line) => line.includes('cleared'))).toEqual([]);
+      expect(ctx.logs.filter((line) => line.includes('arrived late'))).toEqual([
+        '[conversion-pool] long-task alert email arrived late, ignored lane=upload',
+      ]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('records a late answer when an earlier delivery carries a later clock reading', async () => {
+    vi.useFakeTimers();
+    try {
+      const ctx = setup(oneHungUpload);
+      ctx.advance(20 * MINUTE);
+      await ctx.watch.tick();
+
+      let finish: () => void = () => undefined;
+      ctx.sendAlert.mockReturnValueOnce(
+        new Promise<void>((resolve) => {
+          finish = resolve;
+        })
+      );
+      ctx.advance(-5 * MINUTE);
+      ctx.setSample(twoHungUploads);
+      const second = ctx.watch.tick();
+      await vi.advanceTimersByTimeAsync(ALERT_SEND_TIMEOUT_MS);
+      await second;
+      finish();
+      await vi.advanceTimersByTimeAsync(0);
+
+      ctx.advance(ALERT_RETRY_BASE_MS);
+      await ctx.watch.tick();
+
+      expect(ctx.sendAlert).toHaveBeenCalledTimes(2);
+      expect(ctx.logs).toContain(
+        '[conversion-pool] long-task alert email arrived late lane=upload'
+      );
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('starts the retry wait over after a late answer, so a later failure waits one minute', async () => {
+    vi.useFakeTimers();
+    try {
+      const ctx = setup(oneHungUpload);
+      let finish: () => void = () => undefined;
+      ctx.sendAlert.mockReturnValueOnce(
+        new Promise<void>((resolve) => {
+          finish = resolve;
+        })
+      );
+      const first = ctx.watch.tick();
+      await vi.advanceTimersByTimeAsync(ALERT_SEND_TIMEOUT_MS);
+      await first;
+      finish();
+      await vi.advanceTimersByTimeAsync(0);
+
+      ctx.advance(LONG_TASK_ALERT_COOLDOWN_MS);
+      ctx.sendAlert.mockRejectedValueOnce(new Error('sendgrid down'));
+      await ctx.watch.tick();
+
+      expect(ctx.logs[ctx.logs.length - 1]).toBe(
+        '[conversion-pool] long-task alert email failed, next try in 1 min: Error: sendgrid down'
+      );
     } finally {
       vi.useRealTimers();
     }
@@ -446,7 +562,7 @@ describe('conversion long task watch', () => {
 
       expect(ctx.sendAlert).toHaveBeenCalledTimes(2);
       expect(ctx.logs).toContain(
-        '[conversion-pool] long-task alert email arrived late lane=upload'
+        '[conversion-pool] long-task alert email arrived late, ignored lane=upload'
       );
     } finally {
       vi.useRealTimers();

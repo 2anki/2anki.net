@@ -1,4 +1,7 @@
+import { vi } from 'vitest';
+import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import {
   extractPdfImages,
@@ -6,7 +9,19 @@ import {
   MAX_PDF_IMAGES,
   PdfImagesRunner,
   runImageTool,
+  runPdfImages,
 } from './extractPdfImages';
+
+const hasPdfimages = ['/opt/homebrew/bin', '/usr/local/bin', '/usr/bin'].some(
+  (dir) => fs.existsSync(path.join(dir, 'pdfimages'))
+);
+
+const itIfPdfimages = hasPdfimages ? it : it.skip;
+
+const PDF_WITH_ONE_IMAGE = path.join(
+  __dirname,
+  '../../test/fixtures/pdf-landscape-image.pdf'
+);
 
 function fakeRunner(files: Record<string, number | Buffer>): PdfImagesRunner {
   return async (_pdfPath, outputRoot) => {
@@ -93,6 +108,61 @@ describe('extractPdfImages', () => {
       .filter((d) => d.startsWith('pdf-images-')).length;
     expect(after).toBeLessThanOrEqual(before);
   });
+
+  it('logs how long pdfimages ran, so its time limit can be read from production', async () => {
+    const info = vi.spyOn(console, 'info').mockImplementation(() => {});
+    try {
+      await extractPdfImages(
+        Buffer.from('%PDF-fake'),
+        fakeRunner({ '-001-000.png': MIN_PDF_IMAGE_BYTES })
+      );
+
+      expect(info.mock.calls).toEqual([
+        [expect.stringMatching(/^\[pdf\] pdfimages outcome=ok run_ms=\d+$/)],
+      ]);
+    } finally {
+      info.mockRestore();
+    }
+  });
+
+  it('logs the run time of a pdfimages run that failed', async () => {
+    const info = vi.spyOn(console, 'info').mockImplementation(() => {});
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    try {
+      await extractPdfImages(Buffer.from('%PDF-fake'), () =>
+        Promise.reject(new Error('pdfimages timed out'))
+      );
+
+      expect(info.mock.calls).toEqual([
+        [
+          expect.stringMatching(
+            /^\[pdf\] pdfimages outcome=failed run_ms=\d+$/
+          ),
+        ],
+      ]);
+    } finally {
+      info.mockRestore();
+      warn.mockRestore();
+    }
+  });
+});
+
+describe('runPdfImages', () => {
+  itIfPdfimages(
+    'runs the real pdfimages with arguments that name files the way extraction reads them',
+    async () => {
+      const dir = await fs.promises.mkdtemp(
+        path.join(os.tmpdir(), 'pdf-images-args-')
+      );
+      try {
+        await runPdfImages(PDF_WITH_ONE_IMAGE, path.join(dir, 'img'));
+
+        expect(await fs.promises.readdir(dir)).toEqual(['img-001-000.png']);
+      } finally {
+        await fs.promises.rm(dir, { recursive: true, force: true });
+      }
+    }
+  );
 });
 
 describe('runImageTool', () => {
@@ -105,12 +175,23 @@ describe('runImageTool', () => {
     ).resolves.toBeUndefined();
   });
 
-  // The rejection comes from the killed tool closing: left alive, sleep
-  // would exit cleanly and this would resolve instead.
   it('kills a tool that overruns the timeout', async () => {
-    await expect(runImageTool('/bin/sleep', ['5'], 50)).rejects.toThrow(
-      'sleep timed out'
-    );
+    const dir = await fs.promises.mkdtemp(path.join(os.tmpdir(), 'pdf-tool-'));
+    const pidFile = path.join(dir, 'pid');
+    try {
+      await expect(
+        runImageTool(
+          '/bin/sh',
+          ['-c', `echo $$ > ${pidFile}; exec /bin/sleep 30`],
+          200
+        )
+      ).rejects.toThrow('sh timed out');
+
+      const pid = Number(await fs.promises.readFile(pidFile, 'utf8'));
+      expect(spawnSync('kill', ['-0', String(pid)]).status).not.toBe(0);
+    } finally {
+      await fs.promises.rm(dir, { recursive: true, force: true });
+    }
   });
 
   it('rejects when the tool exits with a failure code', async () => {
