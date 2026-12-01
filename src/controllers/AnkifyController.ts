@@ -76,10 +76,7 @@ import {
 } from '../usecases/ankify/OpenDeckInAnkiUseCase';
 import { GetDeckMaturityUseCase } from '../usecases/ankify/GetDeckMaturityUseCase';
 import { track } from '../services/events/track';
-import {
-  ApkgTooLargeError,
-  InvalidApkgError,
-} from '../services/ApkgPreviewService/extractApkg';
+import { ApkgTooLargeError } from '../services/ApkgPreviewService/extractApkg';
 import { ListLeechesUseCase } from '../usecases/ankify/ListLeechesUseCase';
 import { EditLeechNoteUseCase } from '../usecases/ankify/EditLeechNoteUseCase';
 import { DeleteLeechNoteUseCase } from '../usecases/ankify/DeleteLeechNoteUseCase';
@@ -753,13 +750,6 @@ class AnkifyController {
       if (error instanceof ApkgTooLargeError) {
         console.info('[ankify] upload refused: too large');
         res.status(413).json({ message: error.message });
-        return;
-      }
-      if (error instanceof InvalidApkgError) {
-        res.status(400).json({
-          message:
-            "Couldn't read this file as an .apkg deck. Export it again from Anki and upload the new file.",
-        });
         return;
       }
       if (error instanceof NoActiveAnkifyClientError) {

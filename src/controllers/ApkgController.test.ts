@@ -994,21 +994,6 @@ describe('ApkgController.exportCsv', () => {
     expect(executeMock).not.toHaveBeenCalled();
   });
 
-  it('answers 400 with a next step when the use case finds the deck unreadable', async () => {
-    executeMock.mockRejectedValueOnce(
-      new InvalidApkgError('The deck lists its note types in a broken form.')
-    );
-    const res = makeCsvRes();
-
-    await makeController().exportCsv(makeReq() as Request, res);
-
-    expect(res.status).toHaveBeenCalledWith(400);
-    expect(res.json).toHaveBeenCalledWith({
-      message:
-        "Couldn't read this file as an .apkg deck. Export it again from Anki and upload the new file.",
-    });
-  });
-
   it('sends a file that is not a deck to deck making instead of refusing it', async () => {
     const controller = makeController();
     const req = makeReq({

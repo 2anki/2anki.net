@@ -1,7 +1,6 @@
 import { vi } from 'vitest';
 import { Request, Response } from 'express';
 import ShareController from './ShareController';
-import { InvalidApkgError } from '../services/ApkgPreviewService/extractApkg';
 
 function mockResponse(locals: Record<string, unknown> = {}): Response {
   const headers: Record<string, string> = {};
@@ -177,29 +176,6 @@ describe('ShareController - GET /api/shares/:token/meta', () => {
 
     expect(res.json).toHaveBeenCalledWith({ totalCards: 5, decks: [] });
     expect(shareService.recordView).toHaveBeenCalledTimes(1);
-  });
-
-  it('answers 500 for a shared deck whose note types cannot be read', async () => {
-    const controller = buildController({
-      previewService: makePreviewService({
-        load: vi
-          .fn()
-          .mockRejectedValue(new InvalidApkgError('broken note types')),
-      }),
-    });
-    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
-    const res = mockResponse();
-
-    await controller.getMeta(
-      { params: { token: 'abc-token' } } as unknown as Request,
-      res
-    );
-    errorSpy.mockRestore();
-
-    expect(res.status).toHaveBeenCalledWith(500);
-    expect(res.json).toHaveBeenCalledWith({
-      message: 'Failed to load deck metadata.',
-    });
   });
 });
 

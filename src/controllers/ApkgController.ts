@@ -859,8 +859,7 @@ function sendCsvExportError(
   }
   if (isInvalidApkgError(error)) {
     res.status(400).json({
-      message:
-        "Couldn't read this file as an .apkg deck. Export it again from Anki and upload the new file.",
+      message: "Couldn't read this file as an .apkg deck.",
     });
     return;
   }

@@ -4,7 +4,6 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 
-import { InvalidApkgError } from './extractApkg';
 import { readString, readVarint } from './protobuf';
 import { Card, Deck, NormalizedCollection, Note, NoteType } from './types';
 
@@ -19,13 +18,8 @@ interface LegacyModelJson {
   name?: string;
   type?: number;
   css?: string;
-  flds?: Array<{ name: string; ord: number }> | null;
-  tmpls?: Array<{
-    name: string;
-    ord: number;
-    qfmt: string;
-    afmt: string;
-  }> | null;
+  flds?: Array<{ name: string; ord: number }>;
+  tmpls?: Array<{ name: string; ord: number; qfmt: string; afmt: string }>;
 }
 
 interface LegacyDeckJson {
@@ -98,8 +92,9 @@ function loadLegacyNoteTypes(db: Database.Database): Map<number, NoteType> {
     | { models: string }
     | undefined;
   if (!row) return new Map();
+  const parsed = JSON.parse(row.models) as Record<string, LegacyModelJson>;
   const map = new Map<number, NoteType>();
-  for (const value of readLegacyModels(row.models)) {
+  for (const value of Object.values(parsed)) {
     const id = Number(value.id);
     map.set(id, {
       id,
@@ -121,51 +116,14 @@ function loadLegacyNoteTypes(db: Database.Database): Map<number, NoteType> {
   return map;
 }
 
-const BROKEN_COLLECTION =
-  'The deck lists its note types or decks in a form Anki does not write.';
-
-// Only the shapes the loaders below cannot read are refused; a missing or
-// null list reads as empty.
-function readEntries(text: string): unknown[] {
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(text);
-  } catch {
-    throw new InvalidApkgError(BROKEN_COLLECTION);
-  }
-  if (parsed == null) {
-    throw new InvalidApkgError(BROKEN_COLLECTION);
-  }
-  const entries = Object.values(parsed as object);
-  if (entries.some((entry) => entry == null)) {
-    throw new InvalidApkgError(BROKEN_COLLECTION);
-  }
-  return entries;
-}
-
-function isReadableList(value: unknown): boolean {
-  if (value == null) return true;
-  return Array.isArray(value) && value.every((item) => item != null);
-}
-
-function readLegacyModels(text: string): LegacyModelJson[] {
-  const models = readEntries(text) as LegacyModelJson[];
-  const readable = models.every(
-    (model) => isReadableList(model.flds) && isReadableList(model.tmpls)
-  );
-  if (!readable) {
-    throw new InvalidApkgError(BROKEN_COLLECTION);
-  }
-  return models;
-}
-
 function loadLegacyDecks(db: Database.Database): Map<number, Deck> {
   const row = db.prepare('SELECT decks FROM col LIMIT 1').get() as
     | { decks: string }
     | undefined;
   const map = new Map<number, Deck>();
   if (!row) return map;
-  for (const value of readEntries(row.decks) as LegacyDeckJson[]) {
+  const parsed = JSON.parse(row.decks) as Record<string, LegacyDeckJson>;
+  for (const value of Object.values(parsed)) {
     const id = Number(value.id);
     map.set(id, { id, name: value.name });
   }
@@ -309,11 +267,18 @@ function loadCards(db: Database.Database): Card[] {
   }));
 }
 
-function countNotes(db: Database.Database): number {
-  const row = db.prepare('SELECT count(*) AS count FROM notes').get() as {
-    count: number;
-  };
-  return row.count;
+// Notes whose note type is missing are dropped when the notes are built, so
+// they are left out of the count too.
+function countNotesWithNoteType(
+  db: Database.Database,
+  noteTypes: Map<number, NoteType>
+): number {
+  const rows = db
+    .prepare('SELECT mid, count(*) AS count FROM notes GROUP BY mid')
+    .all() as Array<{ mid: number; count: number }>;
+  return rows
+    .filter((row) => noteTypes.has(row.mid))
+    .reduce((total, row) => total + row.count, 0);
 }
 
 /**
@@ -326,16 +291,16 @@ export function parseCollection(
 ): NormalizedCollection {
   const { db, cleanup } = openCollection(buffer);
   try {
-    if (noteLimit != null) {
-      const noteCount = countNotes(db);
-      if (noteCount > noteLimit) {
-        throw new NoteLimitExceededError(noteCount, noteLimit);
-      }
-    }
     const modernSchema = hasTable(db, 'notetypes');
     const noteTypes = modernSchema
       ? loadModernNoteTypes(db)
       : loadLegacyNoteTypes(db);
+    if (noteLimit != null) {
+      const noteCount = countNotesWithNoteType(db, noteTypes);
+      if (noteCount > noteLimit) {
+        throw new NoteLimitExceededError(noteCount, noteLimit);
+      }
+    }
     const decks = modernSchema ? loadModernDecks(db) : loadLegacyDecks(db);
     const notes = loadNotes(db);
     const cards = loadCards(db);

@@ -208,19 +208,6 @@ describe('AnkifyRouter sending an upload to Ankify', () => {
     });
   });
 
-  it('refuses a deck whose note types cannot be read without sending it', async () => {
-    storageReports(MIB, buildLegacyApkg({ '1': { id: 1, flds: 'Front' } }));
-
-    const res = await dispatch();
-
-    expect(res.status).toBe(400);
-    expect(await res.json()).toEqual({
-      message:
-        "Couldn't read this file as an .apkg deck. Export it again from Anki and upload the new file.",
-    });
-    expect(addNote).not.toHaveBeenCalled();
-  });
-
   it('sends an upload at the size limit after checking its size', async () => {
     storageReports(PREVIEW_MAX_STORED_BYTES);
 

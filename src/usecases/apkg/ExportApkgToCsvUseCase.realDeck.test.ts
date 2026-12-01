@@ -1,7 +1,6 @@
 import { strToU8, zipSync } from 'fflate';
 import { buildLegacyApkg } from '../../test/fixtures/apkg/buildLegacyCollection';
 import { buildModernCollection } from '../../test/fixtures/apkg/buildModernCollection';
-import { InvalidApkgError } from '../../services/ApkgPreviewService/extractApkg';
 import ExportApkgToCsvUseCase from './ExportApkgToCsvUseCase';
 
 function csvText(csv: Buffer): string {
@@ -31,7 +30,7 @@ describe('ExportApkgToCsvUseCase on a real deck file', () => {
     });
   });
 
-  it('exports a deck at the note limit of a free account', async () => {
+  it('exports a deck at the note limit', async () => {
     const result = await new ExportApkgToCsvUseCase().execute(
       buildLegacyApkg(),
       1
@@ -42,12 +41,14 @@ describe('ExportApkgToCsvUseCase on a real deck file', () => {
     );
   });
 
-  it('refuses a deck whose note types cannot be read', async () => {
-    const apkg = buildLegacyApkg({ '1': { id: 1, flds: 'Front' } });
+  it('exports a deck at the note limit whose extra notes have no note type', async () => {
+    const apkg = buildLegacyApkg(undefined, { notesWithoutNoteType: 2 });
 
-    await expect(
-      new ExportApkgToCsvUseCase().execute(apkg, null)
-    ).rejects.toBeInstanceOf(InvalidApkgError);
+    const result = await new ExportApkgToCsvUseCase().execute(apkg, 1);
+
+    expect(csvText(result.csv)).toBe(
+      'Model,Front,Back,Tags\r\nBasic,hello,world,\r\n'
+    );
   });
 
   it('exports a legacy deck with named fields under those names', async () => {

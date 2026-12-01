@@ -1,6 +1,5 @@
 import { buildLegacyCollection } from '../../test/fixtures/apkg/buildLegacyCollection';
 import { buildModernCollection } from '../../test/fixtures/apkg/buildModernCollection';
-import { InvalidApkgError } from './extractApkg';
 import { NoteLimitExceededError, parseCollection } from './parseCollection';
 
 describe('parseCollection — note limit', () => {
@@ -25,55 +24,13 @@ describe('parseCollection — note limit', () => {
   it('loads a collection at the limit', () => {
     expect(parseCollection(buildLegacyCollection(), 1).notes.size).toBe(1);
   });
-});
 
-describe('parseCollection — malformed legacy note types and decks', () => {
-  it.each([
-    ['fields that are not a list', { '1': { id: 1, flds: 'Front' } }],
-    ['templates that are not a list', { '1': { id: 1, tmpls: {} } }],
-    ['a field that is null', { '1': { id: 1, flds: [null] } }],
-    ['a note type that is null', { '1': null }],
-  ])('refuses %s as an unreadable deck', (_case, models) => {
-    expect(() => parseCollection(buildLegacyCollection(models))).toThrow(
-      InvalidApkgError
-    );
-  });
-
-  it.each([
-    ['note types that are not JSON', { rawModels: '{not json' }],
-    ['note types that are null', { rawModels: 'null' }],
-    ['decks that are not JSON', { rawDecks: '{not json' }],
-  ])('refuses %s as an unreadable deck', (_case, options) => {
-    const collection = buildLegacyCollection(undefined, options);
-
-    expect(() => parseCollection(collection)).toThrow(InvalidApkgError);
-  });
-
-  it('reads null field and template lists as empty', () => {
-    const result = parseCollection(
-      buildLegacyCollection({ '1': { id: 1, flds: null, tmpls: null } })
-    );
-
-    expect(result.noteTypes.get(1)).toMatchObject({
-      fields: [],
-      templates: [],
+  it('leaves notes whose note type is missing out of the count', () => {
+    const collection = buildLegacyCollection(undefined, {
+      notesWithoutNoteType: 2,
     });
-  });
 
-  it('still reads a collection whose note type entry is a plain string', () => {
-    const result = parseCollection(buildLegacyCollection({ '1': 'Basic' }));
-
-    expect(result.notes.size).toBe(1);
-  });
-
-  it('reads note types listed as a JSON array', () => {
-    const result = parseCollection(
-      buildLegacyCollection(undefined, {
-        rawModels: JSON.stringify([{ id: 1, name: 'Basic' }]),
-      })
-    );
-
-    expect(result.noteTypes.get(1)?.name).toBe('Basic');
+    expect(parseCollection(collection, 1).notes.size).toBe(3);
   });
 });
 
