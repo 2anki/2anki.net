@@ -60,6 +60,12 @@ describe('parseCollection — malformed legacy note types and decks', () => {
     });
   });
 
+  it('still reads a collection whose note type entry is a plain string', () => {
+    const result = parseCollection(buildLegacyCollection({ '1': 'Basic' }));
+
+    expect(result.notes.size).toBe(1);
+  });
+
   it('reads note types listed as a JSON array', () => {
     const result = parseCollection(
       buildLegacyCollection(undefined, {

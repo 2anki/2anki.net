@@ -125,7 +125,7 @@ const BROKEN_COLLECTION =
   'The deck lists its note types or decks in a form Anki does not write.';
 
 // Only the shapes the loaders below cannot read are refused; a missing or
-// null list still reads as empty, as it did before this check.
+// null list reads as empty.
 function readEntries(text: string): unknown[] {
   let parsed: unknown;
   try {

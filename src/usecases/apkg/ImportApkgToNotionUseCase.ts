@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import path from 'path';
 import ApkgPreviewService from '../../services/ApkgPreviewService/ApkgPreviewService';
+import { InvalidApkgError } from '../../services/ApkgPreviewService/extractApkg';
 import ApkgToNotionBlocksService, {
   DeckPage,
   buildTruncationNoticeBlocks,
@@ -80,6 +81,9 @@ function resolveFailureMessage(error: unknown): string {
   if (error instanceof APIResponseError) {
     const notionMessage = resolveNotionFailureMessage(error);
     if (notionMessage != null) return notionMessage;
+  }
+  if (error instanceof InvalidApkgError) {
+    return "Couldn't read this .apkg file. Export it again from Anki.";
   }
   const errorCode = (error as { code?: string })?.code;
   if (typeof errorCode === 'string' && SQLITE_ERROR_CODES.has(errorCode)) {

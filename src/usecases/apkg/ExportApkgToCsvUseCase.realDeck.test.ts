@@ -31,6 +31,17 @@ describe('ExportApkgToCsvUseCase on a real deck file', () => {
     });
   });
 
+  it('exports a deck at the note limit of a free account', async () => {
+    const result = await new ExportApkgToCsvUseCase().execute(
+      buildLegacyApkg(),
+      1
+    );
+
+    expect(csvText(result.csv)).toBe(
+      'Model,Front,Back,Tags\r\nBasic,hello,world,\r\n'
+    );
+  });
+
   it('refuses a deck whose note types cannot be read', async () => {
     const apkg = buildLegacyApkg({ '1': { id: 1, flds: 'Front' } });
 

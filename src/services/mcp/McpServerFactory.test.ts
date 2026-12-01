@@ -5,7 +5,10 @@ import {
   type McpRequestContext,
 } from './McpServerFactory';
 import type { McpToolsService } from './McpToolsService';
-import { ApkgTooLargeError } from '../ApkgPreviewService/extractApkg';
+import {
+  ApkgTooLargeError,
+  InvalidApkgError,
+} from '../ApkgPreviewService/extractApkg';
 
 const buildContext = (
   overrides: Partial<McpRequestContext> = {}
@@ -313,6 +316,30 @@ describe('get_deck_preview handler', () => {
     expect(result.isError).toBe(true);
     expect(result.content[0].text).toContain(
       'This Anki package is too large to process.'
+    );
+  });
+
+  it('answers an uploaded deck whose note types cannot be read with that reason as a tool error', async () => {
+    const getDeckPreview = vi.fn(async () => {
+      throw new InvalidApkgError(
+        'The deck lists its note types or decks in a form Anki does not write.'
+      );
+    });
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const handler = getHandler(
+      buildContext({
+        owner: 'user-1',
+        toolsService: { getDeckPreview } as unknown as McpToolsService,
+      }),
+      'get_deck_preview'
+    );
+
+    const result = await handler({ key: 'deck.apkg' });
+    errorSpy.mockRestore();
+
+    expect(result.isError).toBe(true);
+    expect(result.content[0].text).toBe(
+      'The deck lists its note types or decks in a form Anki does not write.'
     );
   });
 
