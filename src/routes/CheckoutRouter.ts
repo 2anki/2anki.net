@@ -9,6 +9,7 @@ import { resolveStripeCustomer } from './middleware/ResolveStripeCustomer';
 import PassCheckoutController from '../controllers/PassCheckoutController';
 import CheckoutReceiptController from '../controllers/CheckoutReceiptController';
 import { ipRateLimit } from './middleware/ipRateLimit';
+import { ownerRateLimit } from './middleware/ownerRateLimit';
 import { GetCheckoutReceiptUseCase } from '../usecases/checkout/GetCheckoutReceiptUseCase';
 import ResumeCheckoutController from '../controllers/ResumeCheckoutController';
 import UnlimitedCheckoutController from '../controllers/UnlimitedCheckoutController';
@@ -297,18 +298,23 @@ const CheckoutRouter = () => {
    *         description: Checkout URL
    *       409:
    *         description: Not eligible, credit already used, or a checkout is already being opened
+   *       429:
+   *         description: More than 20 offer requests from this account in a minute
    *       503:
-   *         description: The live prices cannot be read
+   *         description: The live prices or the open checkout cannot be read
    */
+  const dayPassCreditRateLimit = ownerRateLimit(20);
   router.get(
     '/api/checkout/pass/120d/day-pass-credit',
     RequireAuthentication,
+    dayPassCreditRateLimit,
     (req, res) => dayPassCreditController().getOffer(req, res)
   );
 
   router.post(
     '/api/checkout/pass/120d/day-pass-credit',
     RequireAuthentication,
+    dayPassCreditRateLimit,
     express.json(),
     async (req, res) => {
       await resolveStripeCustomer(res);

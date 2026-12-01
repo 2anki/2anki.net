@@ -1,9 +1,8 @@
 import express from 'express';
 import RequireAuthentication from './middleware/RequireAuthentication';
 import PitchDismissalsRepository from '../data_layer/PitchDismissalsRepository';
-import JobRepository from '../data_layer/JobRepository';
 import { DismissPitchUseCase } from '../usecases/pitches/DismissPitchUseCase';
-import { ShouldShowAutoSyncPitchUseCase } from '../usecases/pitches/ShouldShowAutoSyncPitchUseCase';
+import { ShouldShowProducerPromptUseCase } from '../usecases/pitches/ShouldShowProducerPromptUseCase';
 import { PitchController } from '../controllers/PitchController';
 import { getDatabase } from '../data_layer';
 
@@ -11,13 +10,8 @@ const PitchRouter = () => {
   const router = express.Router();
   const database = getDatabase();
   const dismissalRepo = new PitchDismissalsRepository(database);
-  const jobRepo = new JobRepository(database);
   const dismissUseCase = new DismissPitchUseCase(dismissalRepo);
-  const shouldShowUseCase = new ShouldShowAutoSyncPitchUseCase(
-    jobRepo,
-    dismissalRepo,
-    process.env.AUTO_SYNC_PRODUCT_ID ?? ''
-  );
+  const shouldShowUseCase = new ShouldShowProducerPromptUseCase(dismissalRepo);
   const controller = new PitchController(dismissUseCase, shouldShowUseCase);
 
   /**
@@ -55,38 +49,25 @@ const PitchRouter = () => {
    * @swagger
    * /api/pitches/auto-sync:
    *   get:
-   *     summary: Check Auto Sync pitch eligibility for a user
+   *     summary: Whether to show the caller the producer prompt
    *     tags: [Pitches]
    *     security:
    *       - cookieAuth: []
-   *     parameters:
-   *       - in: query
-   *         name: objectId
-   *         schema:
-   *           type: string
-   *         description: Notion object ID for re-upload detection
-   *       - in: query
-   *         name: jobType
-   *         schema:
-   *           type: string
-   *         description: Job type (page or database for Notion)
    *     responses:
    *       200:
-   *         description: Pitch eligibility result
+   *         description: Producer prompt eligibility
    *         content:
    *           application/json:
    *             schema:
    *               type: object
    *               properties:
-   *                 convertSuccess:
-   *                   type: boolean
-   *                 accountBanner:
+   *                 producerPrompt:
    *                   type: boolean
    *       401:
    *         description: Not authenticated
    */
   router.get('/api/pitches/auto-sync', RequireAuthentication, (req, res) =>
-    controller.autoSyncEligibility(req, res)
+    controller.producerPromptEligibility(req, res)
   );
 
   return router;

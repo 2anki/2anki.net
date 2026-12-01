@@ -10,6 +10,8 @@ import type {
   PricingService,
   ResolvedPassPrice,
 } from '../../services/PricingService';
+import { HttpCodedError } from '../../lib/errors/HttpCodedError';
+import { isStripeAccessError } from '../../lib/misc/isStripeAccessError';
 import { PASS_DURATION_MS } from '../passes/passDurations';
 import { HeldEntitlements, resolvePurchaseBlock } from './resolvePurchaseBlock';
 
@@ -57,10 +59,13 @@ export interface DayPassCreditEligibilityDeps {
   now: () => Date;
 }
 
-export class CheckoutSessionReadError extends Error {
+export class CheckoutSessionReadError extends HttpCodedError {
   constructor(readonly stripeError: unknown) {
-    super('day_pass_credit.checkout_session_read_failed');
-    this.name = 'CheckoutSessionReadError';
+    super(
+      "Checkout can't be opened right now. Try again in a minute.",
+      503,
+      'day_pass_credit_checkout_unreadable'
+    );
   }
 }
 
@@ -87,7 +92,7 @@ const holdsBlockingPlan = (held: HeldEntitlements): boolean => {
 // A signed-in Day Pass starts when it is paid for and runs no later than a day
 // from now, so its purchase time is its end minus one day. Claimed signed-out
 // passes, Apple passes and passes stacked behind another one are filtered out
-// by the repository window and by refusing any other running pass.
+// by the repository, and any other running pass is refused.
 const creditEndsAt = (dayPass: RecentDayPass): Date =>
   new Date(
     dayPass.expiresAt.getTime() -
@@ -221,6 +226,9 @@ export class DayPassCreditEligibility {
     } catch (error) {
       if (isMissingSession(error)) {
         return { status: 'none' };
+      }
+      if (isStripeAccessError(error)) {
+        throw error;
       }
       throw new CheckoutSessionReadError(error);
     }

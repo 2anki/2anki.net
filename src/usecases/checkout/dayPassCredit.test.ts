@@ -190,6 +190,45 @@ describe('DayPassCreditEligibility', () => {
     );
   });
 
+  it.each(['StripeAuthenticationError', 'StripePermissionError'])(
+    'rethrows a %s reading the attached checkout unwrapped, so the Stripe access alert sees it',
+    async (type) => {
+      const { eligibility, credits, sessions } = setup();
+      const credit = await credits.claim(42, 'pi_day');
+      await credits.attachSession(credit.id, null, 'cs_open');
+      const accessError = Object.assign(new Error('key rejected'), { type });
+      sessions.retrieve.mockRejectedValue(accessError);
+
+      await expect(eligibility.decide(42)).rejects.toBe(accessError);
+    }
+  );
+
+  it('answers a failed checkout read with 503, since the fault is upstream', () => {
+    const error = new CheckoutSessionReadError(new Error('api down'));
+
+    expect(error).toMatchObject({
+      status: 503,
+      code: 'day_pass_credit_checkout_unreadable',
+    });
+  });
+
+  it('keeps the offer window of the first Day Pass after it ends, not the one stacked behind it', async () => {
+    const { eligibility, credits } = setup({ dayPassBoughtHoursAgo: null });
+    const firstEndedAt = new Date(NOW.getTime() - 1 * HOUR);
+    credits.seedDayPass(42, 'pi_first', firstEndedAt);
+    credits.seedDayPass(
+      42,
+      'pi_stacked',
+      new Date(firstEndedAt.getTime() + 24 * HOUR)
+    );
+
+    expect(await eligibility.decide(42)).toMatchObject({
+      eligible: true,
+      dayPassPaymentIntentId: 'pi_first',
+      endsAt: new Date(firstEndedAt.getTime() + 24 * HOUR),
+    });
+  });
+
   it('reads nothing else for an account with no recent Day Pass', async () => {
     const { eligibility, heldEntitlements, stripe } = setup({
       dayPassBoughtHoursAgo: null,

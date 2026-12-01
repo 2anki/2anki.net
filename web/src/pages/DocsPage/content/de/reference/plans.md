@@ -53,7 +53,7 @@ Nutze das, wenn du ein ganzes Semester lang lernst und keine wiederkehrende Bela
 | [Auto Sync](/documentation/sync/how-it-works)         | —         | —          | —          | —             | —                            |
 | Wiederkehrende Belastung                              | —         | —          | —          | —             | monatlich oder jährlich      |
 
-Auto Sync ist gerade nicht erhältlich und wird auch nicht auf Anfrage freigeschaltet. Konten, die es schon haben, behalten es.
+Auto Sync ist gerade nicht erhältlich und wird auch nicht auf Anfrage freigeschaltet. Lifetime-Konten behalten es, ebenso Konten, denen wir Zugang gegeben haben. Mit einem Auto-Sync-Abo bleibt es nur, solange das Abo aktiv ist.
 
 ## Pausierte Abos
 

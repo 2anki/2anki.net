@@ -39,6 +39,19 @@ describe('DayPassCreditRepository generated SQL', () => {
     expect(sql).toContain('limit 1');
   });
 
+  it('skips a Day Pass stacked behind another pass, whose purchase time its expiry does not tell', () => {
+    const sql = repo
+      .buildFindRecentDayPassQuery(42, {
+        expiresAfter: new Date('2026-11-11T12:00:00.000Z'),
+        expiresBy: new Date('2026-11-13T12:00:00.000Z'),
+      })
+      .toString();
+
+    expect(sql).toContain(
+      'not exists (select 1 from "user_passes" as "earlier" where "earlier"."user_id" = "user_passes"."user_id" and "earlier"."id" <> "user_passes"."id" and "earlier"."expires_at" >= "user_passes"."expires_at" - interval \'24 hours\' and "earlier"."expires_at" < "user_passes"."expires_at")'
+    );
+  });
+
   it('claims a credit once per Day Pass payment intent', () => {
     const sql = repo.buildClaimQuery(42, 'pi_day').toString();
     expect(sql).toContain('insert into "day_pass_credits"');

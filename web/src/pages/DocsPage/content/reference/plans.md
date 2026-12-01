@@ -53,7 +53,7 @@ Use this when you study through a whole term and don't want a recurring charge.
 | [Auto Sync](/documentation/sync/how-it-works)       | —       | —         | —         | —             | —                      |
 | Recurring charge                                    | —       | —         | —         | —             | monthly or yearly      |
 
-Auto Sync isn't on sale right now, and it can't be switched on by request. Accounts that already have it keep it.
+Auto Sync isn't on sale right now, and it can't be switched on by request. Lifetime accounts keep it, and so do accounts we gave access to. An Auto Sync subscription keeps it only while the subscription stays active.
 
 ## Paused subscriptions
 

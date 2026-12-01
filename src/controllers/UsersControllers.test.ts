@@ -3285,6 +3285,63 @@ describe('UsersController.getLocals', () => {
     expect(payload.user.email_verified).toBe(true);
   });
 
+  it('sends no hosted Anki request flag, which no client reads since Auto Sync left sale', async () => {
+    const mockUser = {
+      id: 1,
+      email: 'al@example.com',
+      email_verified: true,
+      patreon: false,
+      ankify_welcome_seen: false,
+      hosted_anki_requested_at: new Date('2026-10-01T00:00:00.000Z'),
+      owner: 1,
+    };
+    const controller = new UsersController(
+      {
+        getSubscriptionLinkedEmail: vi.fn().mockResolvedValue(null),
+      } as unknown as UsersService,
+      {
+        getUserFrom: vi.fn().mockResolvedValue(mockUser),
+      } as unknown as AuthenticationService,
+      {} as ReturnType<typeof import('../data_layer').getDatabase>
+    );
+    const res = {
+      locals: {},
+      json: vi.fn(),
+    } as unknown as express.Response & { json: Mock };
+
+    await controller.getLocals(
+      { cookies: { token: 'valid' } } as unknown as express.Request,
+      res
+    );
+
+    expect(res.json.mock.calls[0][0]).not.toHaveProperty('hostedAnkiRequested');
+  });
+
+  it('sends no hosted Anki request flag to a signed-out visitor either', async () => {
+    const controller = new UsersController(
+      {
+        getSubscriptionLinkedEmail: vi.fn().mockResolvedValue(null),
+      } as unknown as UsersService,
+      {
+        getUserFrom: vi.fn().mockResolvedValue(null),
+      } as unknown as AuthenticationService,
+      {} as ReturnType<typeof import('../data_layer').getDatabase>
+    );
+    const res = {
+      locals: {},
+      json: vi.fn(),
+    } as unknown as express.Response & { json: Mock };
+
+    await controller.getLocals(
+      { cookies: {} } as unknown as express.Request,
+      res
+    );
+
+    const payload = res.json.mock.calls[0][0];
+    expect(payload.user.id).toBeUndefined();
+    expect(payload).not.toHaveProperty('hostedAnkiRequested');
+  });
+
   it('marks autoSyncActive true for a patreon lifetime user with no Auto Sync subscription', async () => {
     (
       SubscriptionService.getUserActiveSubscriptions as Mock

@@ -508,7 +508,6 @@ class UsersController {
       entitlement: mapEntitlement(locals),
       linked_email: linkedEmail,
       features: featureFlags,
-      hostedAnkiRequested: user?.hosted_anki_requested_at != null,
       autoSyncActive,
       freePrintAvailable,
       pending_email_change: pendingEmailChange,

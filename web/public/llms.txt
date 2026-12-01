@@ -45,8 +45,9 @@ Strikethrough text in the page body becomes a tag on every card in the deck.
 ## Auto Sync (Notion → Anki, automatic)
 
 Auto Sync connects a Notion workspace and keeps Anki decks up to date every 5
-minutes. No exports, no manual steps. It is not on sale right now; Lifetime
-members and accounts that already have it keep it.
+minutes. No exports, no manual steps. It is not on sale right now. Lifetime
+members keep it, and so do accounts we gave access to. An Auto Sync
+subscription keeps it only while the subscription stays active.
 
 ## Pricing
 

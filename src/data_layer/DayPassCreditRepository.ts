@@ -44,6 +44,7 @@ interface DayPassCreditRow {
 
 const TABLE = 'day_pass_credits';
 const PASSES = 'user_passes';
+const DAY_MS = 24 * 60 * 60 * 1000;
 
 const toDate = (value: Date | string): Date =>
   value instanceof Date ? value : new Date(value);
@@ -75,6 +76,17 @@ export class DayPassCreditRepository implements IDayPassCreditRepository {
             'payment_intent_id',
             `${PASSES}.stripe_payment_intent_id`,
           ]);
+      })
+      .whereNotExists(function stackedBehindAnotherPass() {
+        this.select(1)
+          .from({ earlier: PASSES })
+          .whereRaw('?? = ??', ['earlier.user_id', `${PASSES}.user_id`])
+          .whereRaw('?? <> ??', ['earlier.id', `${PASSES}.id`])
+          .whereRaw("?? >= ?? - interval '24 hours'", [
+            'earlier.expires_at',
+            `${PASSES}.expires_at`,
+          ])
+          .whereRaw('?? < ??', ['earlier.expires_at', `${PASSES}.expires_at`]);
       });
     return whereNotRefunded(query, `${PASSES}.stripe_payment_intent_id`)
       .orderBy(`${PASSES}.expires_at`, 'desc')
@@ -184,12 +196,20 @@ export class InMemoryDayPassCreditRepository implements IDayPassCreditRepository
     userId: number,
     window: DayPassExpiryWindow
   ): Promise<RecentDayPass | null> {
-    const latest = this.dayPasses
+    const owned = this.dayPasses.filter((pass) => pass.userId === userId);
+    const stackedBehindAnother = (pass: RecentDayPass) =>
+      owned.some(
+        (earlier) =>
+          earlier !== pass &&
+          earlier.expiresAt.getTime() >= pass.expiresAt.getTime() - DAY_MS &&
+          earlier.expiresAt < pass.expiresAt
+      );
+    const latest = owned
       .filter(
         (pass) =>
-          pass.userId === userId &&
           pass.expiresAt > window.expiresAfter &&
-          pass.expiresAt <= window.expiresBy
+          pass.expiresAt <= window.expiresBy &&
+          !stackedBehindAnother(pass)
       )
       .sort((a, b) => b.expiresAt.getTime() - a.expiresAt.getTime())[0];
     return latest == null

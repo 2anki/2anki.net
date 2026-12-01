@@ -38,8 +38,6 @@ beforeEach(() => {
   mockGetPitchEligibility.mockReset();
   mockDismissPitch.mockReset();
   mockGetPitchEligibility.mockResolvedValue({
-    convertSuccess: false,
-    accountBanner: false,
     producerPrompt: true,
   });
   mockDismissPitch.mockResolvedValue(undefined);
@@ -63,8 +61,6 @@ describe('ProducerPrompt', () => {
 
   it('renders nothing when the prompt was already dismissed server-side', async () => {
     mockGetPitchEligibility.mockResolvedValue({
-      convertSuccess: false,
-      accountBanner: false,
       producerPrompt: false,
     });
     render(<ProducerPrompt uploads={makeUploads(21)} />);
@@ -93,8 +89,6 @@ describe('ProducerPrompt', () => {
 
   it('does not fire producer_entry_viewed for an ineligible user', async () => {
     mockGetPitchEligibility.mockResolvedValue({
-      convertSuccess: false,
-      accountBanner: false,
       producerPrompt: false,
     });
     const { track } = await import('../../../lib/analytics/track');
