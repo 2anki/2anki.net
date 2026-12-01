@@ -41,8 +41,9 @@ export class GetDayPassCreditOfferUseCase {
     };
   }
 
-  // Showing the offer is optional; a Stripe hiccup reading the attached
-  // checkout should hide it, not fail the account or upload page request.
+  // Showing the offer is optional, so a failed read of the attached checkout
+  // hides it. A rejected Stripe key still fails the request, so the Stripe
+  // access alert fires; the page hides the offer on any failed answer.
   private async decideQuietly(
     userId: number
   ): Promise<DayPassCreditDecision | null> {

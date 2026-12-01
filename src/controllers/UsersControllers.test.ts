@@ -3317,6 +3317,31 @@ describe('UsersController.getLocals', () => {
     expect(res.json.mock.calls[0][0]).not.toHaveProperty('hostedAnkiRequested');
   });
 
+  it('sends no hosted Anki request flag to a signed-out visitor either', async () => {
+    const controller = new UsersController(
+      {
+        getSubscriptionLinkedEmail: vi.fn().mockResolvedValue(null),
+      } as unknown as UsersService,
+      {
+        getUserFrom: vi.fn().mockResolvedValue(null),
+      } as unknown as AuthenticationService,
+      {} as ReturnType<typeof import('../data_layer').getDatabase>
+    );
+    const res = {
+      locals: {},
+      json: vi.fn(),
+    } as unknown as express.Response & { json: Mock };
+
+    await controller.getLocals(
+      { cookies: {} } as unknown as express.Request,
+      res
+    );
+
+    const payload = res.json.mock.calls[0][0];
+    expect(payload.user.id).toBeUndefined();
+    expect(payload).not.toHaveProperty('hostedAnkiRequested');
+  });
+
   it('marks autoSyncActive true for a patreon lifetime user with no Auto Sync subscription', async () => {
     (
       SubscriptionService.getUserActiveSubscriptions as Mock
