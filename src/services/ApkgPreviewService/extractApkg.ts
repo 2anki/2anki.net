@@ -40,7 +40,8 @@ export class ApkgTooLargeError extends Error {
 }
 
 // The upload is not something Anki exported: not a zip at all, a zip yauzl
-// cannot open, or a zip with no collection file. Callers answer 400 on this
+// cannot open, a zip with no collection file, or a collection whose note type
+// or deck lists cannot be read. Callers answer 400 on this
 // class instead of matching yauzl's message text.
 export class InvalidApkgError extends Error {
   constructor(message: string) {

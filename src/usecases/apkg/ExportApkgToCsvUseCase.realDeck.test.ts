@@ -1,6 +1,7 @@
 import { strToU8, zipSync } from 'fflate';
 import { buildLegacyApkg } from '../../test/fixtures/apkg/buildLegacyCollection';
 import { buildModernCollection } from '../../test/fixtures/apkg/buildModernCollection';
+import { InvalidApkgError } from '../../services/ApkgPreviewService/extractApkg';
 import ExportApkgToCsvUseCase from './ExportApkgToCsvUseCase';
 
 function csvText(csv: Buffer): string {
@@ -18,14 +19,24 @@ describe('ExportApkgToCsvUseCase on a real deck file', () => {
     );
   });
 
-  it('refuses a deck over the note limit with its note count', async () => {
+  it('refuses a deck over the note limit before reading its notes', async () => {
+    const unreadableNotes = buildLegacyApkg(undefined, { fields: null });
+
     await expect(
-      new ExportApkgToCsvUseCase().execute(buildLegacyApkg(), 0)
+      new ExportApkgToCsvUseCase().execute(unreadableNotes, 0)
     ).rejects.toMatchObject({
       name: 'CardLimitExceededError',
       noteCount: 1,
       noteLimit: 0,
     });
+  });
+
+  it('refuses a deck whose note types cannot be read', async () => {
+    const apkg = buildLegacyApkg({ '1': { id: 1, flds: 'Front' } });
+
+    await expect(
+      new ExportApkgToCsvUseCase().execute(apkg, null)
+    ).rejects.toBeInstanceOf(InvalidApkgError);
   });
 
   it('exports a legacy deck with named fields under those names', async () => {

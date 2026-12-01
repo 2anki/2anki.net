@@ -19,8 +19,13 @@ interface LegacyModelJson {
   name?: string;
   type?: number;
   css?: string;
-  flds?: Array<{ name: string; ord: number }>;
-  tmpls?: Array<{ name: string; ord: number; qfmt: string; afmt: string }>;
+  flds?: Array<{ name: string; ord: number }> | null;
+  tmpls?: Array<{
+    name: string;
+    ord: number;
+    qfmt: string;
+    afmt: string;
+  }> | null;
 }
 
 interface LegacyDeckJson {
@@ -116,39 +121,40 @@ function loadLegacyNoteTypes(db: Database.Database): Map<number, NoteType> {
   return map;
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value != null && !Array.isArray(value);
-}
+const BROKEN_COLLECTION =
+  'The deck lists its note types or decks in a form Anki does not write.';
 
-function isOptionalList(value: unknown): boolean {
-  return value === undefined || Array.isArray(value);
-}
-
-function isLegacyModel(value: unknown): value is LegacyModelJson {
-  return (
-    isRecord(value) && isOptionalList(value.flds) && isOptionalList(value.tmpls)
-  );
-}
-
-function readLegacyModels(text: string): LegacyModelJson[] {
+// Only the shapes the loaders below cannot read are refused; a missing or
+// null list still reads as empty, as it did before this check.
+function readEntries(text: string): unknown[] {
   let parsed: unknown;
   try {
     parsed = JSON.parse(text);
   } catch {
-    throw new InvalidApkgError(
-      'The deck lists its note types in a broken form.'
-    );
+    throw new InvalidApkgError(BROKEN_COLLECTION);
   }
-  if (!isRecord(parsed)) {
-    throw new InvalidApkgError(
-      'The deck lists its note types in a broken form.'
-    );
+  if (parsed == null) {
+    throw new InvalidApkgError(BROKEN_COLLECTION);
   }
-  const models = Object.values(parsed);
-  if (!models.every(isLegacyModel)) {
-    throw new InvalidApkgError(
-      'The deck lists its note types in a broken form.'
-    );
+  const entries = Object.values(parsed as object);
+  if (entries.some((entry) => entry == null)) {
+    throw new InvalidApkgError(BROKEN_COLLECTION);
+  }
+  return entries;
+}
+
+function isReadableList(value: unknown): boolean {
+  if (value == null) return true;
+  return Array.isArray(value) && value.every((item) => item != null);
+}
+
+function readLegacyModels(text: string): LegacyModelJson[] {
+  const models = readEntries(text) as LegacyModelJson[];
+  const readable = models.every(
+    (model) => isReadableList(model.flds) && isReadableList(model.tmpls)
+  );
+  if (!readable) {
+    throw new InvalidApkgError(BROKEN_COLLECTION);
   }
   return models;
 }
@@ -159,8 +165,7 @@ function loadLegacyDecks(db: Database.Database): Map<number, Deck> {
     | undefined;
   const map = new Map<number, Deck>();
   if (!row) return map;
-  const parsed = JSON.parse(row.decks) as Record<string, LegacyDeckJson>;
-  for (const value of Object.values(parsed)) {
+  for (const value of readEntries(row.decks) as LegacyDeckJson[]) {
     const id = Number(value.id);
     map.set(id, { id, name: value.name });
   }

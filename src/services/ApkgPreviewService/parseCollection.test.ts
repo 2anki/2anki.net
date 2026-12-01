@@ -27,23 +27,47 @@ describe('parseCollection — note limit', () => {
   });
 });
 
-describe('parseCollection — malformed legacy note types', () => {
+describe('parseCollection — malformed legacy note types and decks', () => {
   it.each([
     ['fields that are not a list', { '1': { id: 1, flds: 'Front' } }],
     ['templates that are not a list', { '1': { id: 1, tmpls: {} } }],
-    ['a note type that is not an object', { '1': 'Basic' }],
+    ['a field that is null', { '1': { id: 1, flds: [null] } }],
+    ['a note type that is null', { '1': null }],
   ])('refuses %s as an unreadable deck', (_case, models) => {
     expect(() => parseCollection(buildLegacyCollection(models))).toThrow(
       InvalidApkgError
     );
   });
 
-  it('refuses note types that are not JSON as an unreadable deck', () => {
-    const collection = buildLegacyCollection(undefined, {
-      rawModels: '{not json',
-    });
+  it.each([
+    ['note types that are not JSON', { rawModels: '{not json' }],
+    ['note types that are null', { rawModels: 'null' }],
+    ['decks that are not JSON', { rawDecks: '{not json' }],
+  ])('refuses %s as an unreadable deck', (_case, options) => {
+    const collection = buildLegacyCollection(undefined, options);
 
     expect(() => parseCollection(collection)).toThrow(InvalidApkgError);
+  });
+
+  it('reads null field and template lists as empty', () => {
+    const result = parseCollection(
+      buildLegacyCollection({ '1': { id: 1, flds: null, tmpls: null } })
+    );
+
+    expect(result.noteTypes.get(1)).toMatchObject({
+      fields: [],
+      templates: [],
+    });
+  });
+
+  it('reads note types listed as a JSON array', () => {
+    const result = parseCollection(
+      buildLegacyCollection(undefined, {
+        rawModels: JSON.stringify([{ id: 1, name: 'Basic' }]),
+      })
+    );
+
+    expect(result.noteTypes.get(1)?.name).toBe('Basic');
   });
 });
 

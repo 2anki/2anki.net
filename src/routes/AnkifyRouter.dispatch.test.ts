@@ -215,7 +215,8 @@ describe('AnkifyRouter sending an upload to Ankify', () => {
 
     expect(res.status).toBe(400);
     expect(await res.json()).toEqual({
-      message: "Couldn't read this file as an .apkg deck.",
+      message:
+        "Couldn't read this file as an .apkg deck. Export it again from Anki and upload the new file.",
     });
     expect(addNote).not.toHaveBeenCalled();
   });

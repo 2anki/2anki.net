@@ -994,7 +994,7 @@ describe('ApkgController.exportCsv', () => {
     expect(executeMock).not.toHaveBeenCalled();
   });
 
-  it('answers 400 for a deck whose note types cannot be read', async () => {
+  it('answers 400 with a next step when the use case finds the deck unreadable', async () => {
     executeMock.mockRejectedValueOnce(
       new InvalidApkgError('The deck lists its note types in a broken form.')
     );
@@ -1004,7 +1004,8 @@ describe('ApkgController.exportCsv', () => {
 
     expect(res.status).toHaveBeenCalledWith(400);
     expect(res.json).toHaveBeenCalledWith({
-      message: "Couldn't read this file as an .apkg deck.",
+      message:
+        "Couldn't read this file as an .apkg deck. Export it again from Anki and upload the new file.",
     });
   });
 

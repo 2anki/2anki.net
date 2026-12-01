@@ -25,6 +25,7 @@ const BASIC_MODELS = {
 export interface LegacyCollectionOptions {
   fields?: string | null;
   rawModels?: string;
+  rawDecks?: string;
 }
 
 export function buildLegacyCollection(
@@ -88,7 +89,7 @@ export function buildLegacyCollection(
   };
   db.prepare('INSERT INTO col (id, models, decks) VALUES (1, ?, ?)').run(
     options.rawModels ?? JSON.stringify(models),
-    JSON.stringify(decks)
+    options.rawDecks ?? JSON.stringify(decks)
   );
   db.prepare(
     "INSERT INTO notes (id, guid, mid, tags, flds, sfld) VALUES (10, 'g', 1, ' ', ?, 'hello')"
@@ -103,11 +104,14 @@ export function buildLegacyCollection(
 }
 
 export function buildLegacyApkg(
-  models: Record<string, unknown> = BASIC_MODELS
+  models: Record<string, unknown> = BASIC_MODELS,
+  options: LegacyCollectionOptions = {}
 ): Buffer {
   return Buffer.from(
     zipSync({
-      'collection.anki2': new Uint8Array(buildLegacyCollection(models)),
+      'collection.anki2': new Uint8Array(
+        buildLegacyCollection(models, options)
+      ),
       media: strToU8('{}'),
     })
   );

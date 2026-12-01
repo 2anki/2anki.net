@@ -756,9 +756,10 @@ class AnkifyController {
         return;
       }
       if (error instanceof InvalidApkgError) {
-        res
-          .status(400)
-          .json({ message: "Couldn't read this file as an .apkg deck." });
+        res.status(400).json({
+          message:
+            "Couldn't read this file as an .apkg deck. Export it again from Anki and upload the new file.",
+        });
         return;
       }
       if (error instanceof NoActiveAnkifyClientError) {

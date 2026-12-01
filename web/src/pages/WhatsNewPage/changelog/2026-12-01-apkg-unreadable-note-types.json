@@ -2,5 +2,5 @@
   "id": "2026-12-01-apkg-unreadable-note-types",
   "date": "2026-12-01",
   "type": "fix",
-  "title": "Anki decks with broken note types get a clear message on CSV export and Auto Sync instead of a server error"
+  "title": "CSV export and Auto Sync say when an .apkg deck cannot be read and how to fix it, instead of failing with a server error"
 }
