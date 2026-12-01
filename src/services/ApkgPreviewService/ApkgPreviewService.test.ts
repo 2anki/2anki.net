@@ -429,8 +429,8 @@ describe('ApkgPreviewService — note type without templates', () => {
       'http://example.com'
     );
 
-    expect(result).toEqual({ cards: [], nextCursor: null, total: 1 });
     warnSpy.mockRestore();
+    expect(result).toEqual({ cards: [], nextCursor: null, total: 1 });
   });
 });
 

@@ -1,5 +1,5 @@
 import { vi, type Mock } from 'vitest';
-import { parseApkgNotes } from './parseApkgNotes';
+import { MAX_POSITIONAL_FIELD_NAMES, parseApkgNotes } from './parseApkgNotes';
 import { NormalizedCollection, Note, NoteType, Deck, Card } from './types';
 import { parseCollection as parseCollectionActual } from './parseCollection';
 import {
@@ -124,6 +124,50 @@ describe('parseApkgNotes', () => {
     const result = await parseApkgNotes(Buffer.alloc(0));
 
     expect(result.notes[0].fieldNames).toEqual(['Word', 'Field 2', 'Field 3']);
+  });
+
+  it('keeps every field name of the note type when the note has fewer values', async () => {
+    stubCollection(
+      buildCollection({
+        noteTypes: [
+          noteType({
+            fields: [
+              { name: 'Front', ord: 0 },
+              { name: 'Back', ord: 1 },
+              { name: 'Extra', ord: 2 },
+            ],
+          }),
+        ],
+        notes: [note({ fields: ['Q', 'A'] })],
+      })
+    );
+
+    const result = await parseApkgNotes(Buffer.alloc(0));
+
+    expect(result.notes[0].fieldNames).toEqual(['Front', 'Back', 'Extra']);
+  });
+
+  it('stops naming values by position at the cap', async () => {
+    stubCollection(
+      buildCollection({
+        noteTypes: [noteType()],
+        notes: [
+          note({
+            fields: Array.from(
+              { length: MAX_POSITIONAL_FIELD_NAMES + 50 },
+              () => 'v'
+            ),
+          }),
+        ],
+      })
+    );
+
+    const result = await parseApkgNotes(Buffer.alloc(0));
+
+    expect(result.notes[0].fieldNames).toHaveLength(MAX_POSITIONAL_FIELD_NAMES);
+    expect(result.notes[0].fieldNames[MAX_POSITIONAL_FIELD_NAMES - 1]).toBe(
+      `Field ${MAX_POSITIONAL_FIELD_NAMES}`
+    );
   });
 
   it('classifies a note as cloze when the model type flag is 1', async () => {

@@ -8,6 +8,8 @@ import {
   Deck,
   Card,
 } from './ApkgPreviewService/types';
+import { parseCollection } from './ApkgPreviewService/parseCollection';
+import { buildLegacyCollection } from '../test/fixtures/apkg/buildLegacyCollection';
 
 function buildCollection(overrides?: {
   noteTypes?: Map<number, NoteType>;
@@ -733,5 +735,24 @@ describe('buildTruncationNoticeBlocks', () => {
     );
     expect(headline).not.toContain('pricing');
     expect(blocks[blocks.length - 1].type).toBe('divider');
+  });
+});
+
+describe('ApkgToNotionBlocksService with a note type that lists no name, fields or templates', () => {
+  it('keeps both values of the note in the deck page', () => {
+    const collection = parseCollection(
+      buildLegacyCollection({ '1': { id: 1, type: 0 } })
+    );
+
+    const result = new ApkgToNotionBlocksService().transform(
+      collection,
+      new Map(),
+      100
+    );
+
+    expect(result).toMatchObject({ totalNotes: 1, importedNotes: 1 });
+    const page = JSON.stringify(result.deckPages);
+    expect(page).toContain('hello');
+    expect(page).toContain('world');
   });
 });

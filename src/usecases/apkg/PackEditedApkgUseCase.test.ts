@@ -9,6 +9,7 @@ import {
   parseMediaManifest,
 } from '../../services/ApkgPreviewService/extractApkg';
 import { parseCollection } from '../../services/ApkgPreviewService/parseCollection';
+import { buildLegacyApkg } from '../../test/fixtures/apkg/buildLegacyCollection';
 import { buildModernCollection } from '../../test/fixtures/apkg/buildModernCollection';
 
 function buildCollectionBuffer(
@@ -1553,3 +1554,31 @@ describe.each([
     });
   }
 );
+
+describe('PackEditedApkgUseCase with a note type that lists no name, fields or templates', () => {
+  const strippedDeck = () => buildLegacyApkg({ '1': { id: 1, type: 0 } });
+
+  it('leaves the note as it was when an edit names one of its values', async () => {
+    const result = await useCase.execute({
+      sourceBytes: strippedDeck(),
+      filename: 'deck.apkg',
+      edits: [{ cardId: 100, fields: [{ index: 0, value: 'edited' }] }],
+    });
+
+    const archive = await extractApkg(result.buffer);
+    const col = parseCollection(archive.collectionBuffer);
+    expect(col.notes.get(10)?.fields).toEqual(['hello', 'world']);
+  });
+
+  it('still removes a deleted card', async () => {
+    const result = await useCase.execute({
+      sourceBytes: strippedDeck(),
+      filename: 'deck.apkg',
+      edits: [{ cardId: 100, deleted: true }],
+    });
+
+    const archive = await extractApkg(result.buffer);
+    const col = parseCollection(archive.collectionBuffer);
+    expect(col.cards).toEqual([]);
+  });
+});

@@ -1,101 +1,6 @@
-import Database from 'better-sqlite3';
+import { buildLegacyCollection } from '../../test/fixtures/apkg/buildLegacyCollection';
 import { buildModernCollection } from '../../test/fixtures/apkg/buildModernCollection';
 import { parseCollection } from './parseCollection';
-
-const BASIC_MODELS = {
-  '1': {
-    id: 1,
-    name: 'Basic',
-    type: 0,
-    css: '.card { font-family: arial; }',
-    flds: [
-      { name: 'Front', ord: 0 },
-      { name: 'Back', ord: 1 },
-    ],
-    tmpls: [
-      {
-        name: 'Card 1',
-        ord: 0,
-        qfmt: '{{Front}}',
-        afmt: '{{FrontSide}}<hr>{{Back}}',
-      },
-    ],
-  },
-};
-
-function buildLegacyCollection(
-  models: Record<string, unknown> = BASIC_MODELS
-): Buffer {
-  const db = new Database(':memory:');
-  db.exec(`
-    CREATE TABLE col (
-      id INTEGER PRIMARY KEY,
-      crt INTEGER DEFAULT 0,
-      mod INTEGER DEFAULT 0,
-      scm INTEGER DEFAULT 0,
-      ver INTEGER DEFAULT 0,
-      dty INTEGER DEFAULT 0,
-      usn INTEGER DEFAULT 0,
-      ls INTEGER DEFAULT 0,
-      conf TEXT DEFAULT '{}',
-      models TEXT,
-      decks TEXT,
-      dconf TEXT DEFAULT '{}',
-      tags TEXT DEFAULT '{}'
-    );
-    CREATE TABLE notes (
-      id INTEGER PRIMARY KEY,
-      guid TEXT,
-      mid INTEGER,
-      mod INTEGER,
-      usn INTEGER,
-      tags TEXT,
-      flds TEXT,
-      sfld TEXT,
-      csum INTEGER,
-      flags INTEGER,
-      data TEXT
-    );
-    CREATE TABLE cards (
-      id INTEGER PRIMARY KEY,
-      nid INTEGER,
-      did INTEGER,
-      ord INTEGER,
-      mod INTEGER,
-      usn INTEGER,
-      type INTEGER,
-      queue INTEGER,
-      due INTEGER,
-      ivl INTEGER,
-      factor INTEGER,
-      reps INTEGER,
-      lapses INTEGER,
-      left INTEGER,
-      odue INTEGER,
-      odid INTEGER,
-      flags INTEGER,
-      data TEXT
-    );
-  `);
-
-  const decks = {
-    '2': { id: 2, name: 'Demo' },
-  };
-  db.prepare('INSERT INTO col (id, models, decks) VALUES (1, ?, ?)').run(
-    JSON.stringify(models),
-    JSON.stringify(decks)
-  );
-  db.prepare(
-    "INSERT INTO notes (id, guid, mid, tags, flds, sfld) VALUES (10, 'g', 1, ' ', 'hello\x1fworld', 'hello')"
-  ).run();
-  db.prepare(
-    'INSERT INTO cards (id, nid, did, ord) VALUES (100, 10, 2, 0)'
-  ).run();
-
-  const buf = db.serialize();
-  db.close();
-  return Buffer.from(buf);
-}
 
 describe('parseCollection — legacy schema', () => {
   it('loads note types, notes, and cards from a legacy col row', () => {
@@ -117,14 +22,14 @@ describe('parseCollection — legacy schema', () => {
     expect(result.cards[0]).toMatchObject({ id: 100, nid: 10, did: 2, ord: 0 });
   });
 
-  it('loads a note type that lists no fields and no templates', () => {
+  it('loads a note type that lists no name, fields or templates', () => {
     const result = parseCollection(
-      buildLegacyCollection({ '1': { id: 1, name: 'Basic', type: 0 } })
+      buildLegacyCollection({ '1': { id: 1, type: 0 } })
     );
 
     expect(result.noteTypes.get(1)).toEqual({
       id: 1,
-      name: 'Basic',
+      name: '',
       type: 0,
       css: '',
       fields: [],
