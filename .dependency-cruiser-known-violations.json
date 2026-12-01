@@ -3174,20 +3174,6 @@
   {
     "type": "dependency",
     "from": "src/routes/PitchRouter.ts",
-    "to": "src/data_layer/JobRepository.ts",
-    "unresolvedTo": "../data_layer/JobRepository",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "warn",
-      "name": "no-layer-skip-to-data-layer"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/routes/PitchRouter.ts",
     "to": "src/data_layer/PitchDismissalsRepository.ts",
     "unresolvedTo": "../data_layer/PitchDismissalsRepository",
     "dependencyTypes": [

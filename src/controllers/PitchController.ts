@@ -1,7 +1,6 @@
 import express from 'express';
 import { DismissPitchUseCase } from '../usecases/pitches/DismissPitchUseCase';
-import { ShouldShowAutoSyncPitchUseCase } from '../usecases/pitches/ShouldShowAutoSyncPitchUseCase';
-import SubscriptionService from '../services/SubscriptionService';
+import { ShouldShowProducerPromptUseCase } from '../usecases/pitches/ShouldShowProducerPromptUseCase';
 import {
   PITCH_PLACEMENTS,
   type PitchPlacement,
@@ -10,7 +9,7 @@ import {
 export class PitchController {
   constructor(
     private readonly dismissPitchUseCase: DismissPitchUseCase,
-    private readonly shouldShowUseCase: ShouldShowAutoSyncPitchUseCase
+    private readonly shouldShowUseCase: ShouldShowProducerPromptUseCase
   ) {}
 
   async dismiss(req: express.Request, res: express.Response): Promise<void> {
@@ -29,31 +28,12 @@ export class PitchController {
     res.status(204).end();
   }
 
-  async autoSyncEligibility(
-    req: express.Request,
+  async producerPromptEligibility(
+    _req: express.Request,
     res: express.Response
   ): Promise<void> {
     const userId: string = res.locals.owner;
-    const email: string | undefined = res.locals.email;
-    const { objectId, jobType } = req.query as {
-      objectId?: string;
-      jobType?: string;
-    };
-
-    const subscriptions = email
-      ? await SubscriptionService.getUserActiveSubscriptions(email)
-      : [];
-
-    const result = await this.shouldShowUseCase.execute({
-      user: {
-        patreon: (res.locals.patreon as boolean | null | undefined) ?? null,
-      },
-      subscriptions,
-      userId,
-      objectId: objectId ?? '',
-      jobType: jobType ?? null,
-    });
-
+    const result = await this.shouldShowUseCase.execute(userId);
     res.json(result);
   }
 }

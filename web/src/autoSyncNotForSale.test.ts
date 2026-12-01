@@ -110,6 +110,15 @@ describe('docs wording while Auto Sync is not on sale', () => {
     }
   );
 
+  it.each([
+    ['src/pages/DocsPage/content/help/limits.md', /isn't on sale/g],
+    ['src/pages/DocsPage/content/de/help/limits.md', /nicht erhältlich/g],
+  ])('%s says it is not on sale once', (path, notOnSale) => {
+    const source = readFileSync(join(WEB_ROOT, path), 'utf-8');
+
+    expect(source.match(notOnSale)).toHaveLength(1);
+  });
+
   it.each(NOT_ON_SALE_DOCS)(
     '%s offers no way to have it switched on',
     (path) => {
