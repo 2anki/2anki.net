@@ -9,6 +9,7 @@ import { DayPassCreditEligibility } from '../usecases/checkout/dayPassCredit';
 import { CreateDayPassCreditCheckoutUseCase } from '../usecases/checkout/CreateDayPassCreditCheckoutUseCase';
 import { GetDayPassCreditOfferUseCase } from '../usecases/checkout/GetDayPassCreditOfferUseCase';
 import DayPassCreditController from './DayPassCreditController';
+import { sendErrorResponse } from '../routes/middleware/ErrorHandler';
 
 const HOUR = 60 * 60 * 1000;
 const NOW = new Date('2026-11-12T12:00:00.000Z');
@@ -132,5 +133,27 @@ describe('DayPassCreditController', () => {
     await controller.createSession(request(), res);
 
     expect(res.status).toHaveBeenCalledWith(503);
+  });
+
+  it('answers 503, not 400, when Stripe cannot read the open upgrade checkout', async () => {
+    const { controller, stripe } = setup();
+    const opened = makeRes();
+    await controller.createSession(request(), opened);
+    stripe.checkout.sessions.retrieve.mockRejectedValue(
+      Object.assign(new Error('api down'), { type: 'StripeAPIError' })
+    );
+    const res = Object.assign(makeRes(), { headersSent: false });
+
+    const error = await controller.createSession(request(), res).then(
+      () => null,
+      (thrown: Error) => thrown
+    );
+    sendErrorResponse(res, error!);
+
+    expect(res.status).toHaveBeenCalledWith(503);
+    expect(res.json).toHaveBeenCalledWith({
+      code: 'day_pass_credit_checkout_unreadable',
+      message: "Checkout can't be opened right now. Try again in a minute.",
+    });
   });
 });

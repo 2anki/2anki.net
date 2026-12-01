@@ -102,4 +102,18 @@ describe('GetDayPassCreditOfferUseCase', () => {
 
     expect(await useCase.execute(42)).toEqual({ eligible: false });
   });
+
+  it('lets a rejected Stripe key surface, so the access alert fires', async () => {
+    const { useCase, credits, sessions } = useCaseFor(
+      new Date(NOW.getTime() + 20 * HOUR)
+    );
+    const credit = await credits.claim(42, 'pi_day');
+    await credits.attachSession(credit.id, null, 'cs_open');
+    const accessError = Object.assign(new Error('key rejected'), {
+      type: 'StripePermissionError',
+    });
+    sessions.retrieve.mockRejectedValue(accessError);
+
+    await expect(useCase.execute(42)).rejects.toBe(accessError);
+  });
 });

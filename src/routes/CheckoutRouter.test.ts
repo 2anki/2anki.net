@@ -92,6 +92,14 @@ vi.mock('../data_layer/UserPassRepository', () => ({
   },
 }));
 
+const mockFindRecentDayPass = vi.fn().mockResolvedValue(null);
+vi.mock('../data_layer/DayPassCreditRepository', () => ({
+  __esModule: true,
+  default: class {
+    findRecentDayPass = mockFindRecentDayPass;
+  },
+}));
+
 vi.mock('../services/AuthenticationService', () => ({
   __esModule: true,
   default: class {
@@ -521,6 +529,32 @@ describe('CheckoutRouter — Auto Sync is not sold', () => {
       expect(mockPriceRetrieve).not.toHaveBeenCalled();
     }
   );
+});
+
+describe('CheckoutRouter — Day Pass credit offer rate limit', () => {
+  let server: http.Server;
+  let url: string;
+
+  beforeAll(async () => {
+    ({ server, url } = await buildServer());
+  });
+
+  afterAll(() => {
+    server.close();
+  });
+
+  it('answers 429 once an account asks for the offer more than 20 times in a minute, before any lookup', async () => {
+    mockFindRecentDayPass.mockClear();
+    const statuses: number[] = [];
+    for (let attempt = 0; attempt < 21; attempt++) {
+      const res = await fetch(`${url}/api/checkout/pass/120d/day-pass-credit`);
+      statuses.push(res.status);
+    }
+
+    expect(statuses.slice(0, 20)).toEqual(Array(20).fill(200));
+    expect(statuses[20]).toBe(429);
+    expect(mockFindRecentDayPass).toHaveBeenCalledTimes(20);
+  });
 });
 
 describe('CheckoutRouter — GET /api/checkout/receipt', () => {

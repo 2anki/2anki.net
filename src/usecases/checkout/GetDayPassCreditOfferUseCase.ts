@@ -23,7 +23,7 @@ export class GetDayPassCreditOfferUseCase {
 
   async execute(userId: number): Promise<DayPassCreditOfferView> {
     const decision = await this.decideQuietly(userId);
-    if (!decision.eligible) {
+    if (decision == null || !decision.eligible) {
       return { eligible: false };
     }
     return {
@@ -43,7 +43,9 @@ export class GetDayPassCreditOfferUseCase {
 
   // Showing the offer is optional; a Stripe hiccup reading the attached
   // checkout should hide it, not fail the account or upload page request.
-  private async decideQuietly(userId: number): Promise<DayPassCreditDecision> {
+  private async decideQuietly(
+    userId: number
+  ): Promise<DayPassCreditDecision | null> {
     try {
       return await this.eligibility.decide(userId);
     } catch (error) {
@@ -51,7 +53,7 @@ export class GetDayPassCreditOfferUseCase {
         console.warn('checkout.day_pass_credit.session_read_failed', {
           user_id: userId,
         });
-        return { eligible: false, reason: 'credit_used' };
+        return null;
       }
       throw error;
     }
