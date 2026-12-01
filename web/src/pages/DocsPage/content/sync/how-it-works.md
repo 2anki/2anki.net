@@ -32,6 +32,6 @@ A background job polls your subscribed pages, diffs them against what's already 
 
 ## Getting Auto Sync access
 
-Auto Sync isn't on sale right now, and it can't be switched on by request. Accounts that already have it keep it. Connect Notion, download deck, and file uploads stay free.
+Auto Sync isn't on sale right now, and it can't be switched on by request. Lifetime accounts keep it, and so do accounts we gave access to. An Auto Sync subscription keeps it only while the subscription stays active. Connect Notion, download deck, and file uploads stay free.
 
 See the [pricing page](/pricing) for current plans, and [When sync gets stuck](/documentation/sync/troubleshooting) if a sync isn't running.

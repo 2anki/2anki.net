@@ -86,6 +86,6 @@ Free deckt die Konvertierungswege ab, die die meisten Leute brauchen: eine Datei
 | Langzeit-Deckspeicherung                       | 24 h            | aktives Abo  | unbegrenzt |
 | Auto Sync (Notion → Anki)                      | —               | —            | ✓          |
 
-Auto Sync ist gerade nicht erhältlich und wird auch nicht auf Anfrage freigeschaltet. Konten, die es schon haben, behalten es. Siehe die [Preisseite](/pricing) für die aktuelle Planliste. Datenschutzdetails — was wir lesen, was nicht — findest du in der [Datenschutzerklärung](/documentation/reference/privacy).
+Auto Sync ist gerade nicht erhältlich und wird auch nicht auf Anfrage freigeschaltet. Lifetime-Konten behalten es, ebenso Konten, denen wir Zugang gegeben haben. Mit einem Auto-Sync-Abo bleibt es nur, solange das Abo aktiv ist. Siehe die [Preisseite](/pricing) für die aktuelle Planliste. Datenschutzdetails — was wir lesen, was nicht — findest du in der [Datenschutzerklärung](/documentation/reference/privacy).
 
 Wenn etwas falsch aussieht, [kontaktiere uns](/documentation/help/contact).

@@ -84,9 +84,9 @@ const SHIPPED_SOURCES = [
 ];
 
 const NOT_ON_SALE_EN =
-  "Auto Sync isn't on sale right now, and it can't be switched on by request. Accounts that already have it keep it.";
+  "Auto Sync isn't on sale right now, and it can't be switched on by request. Lifetime accounts keep it, and so do accounts we gave access to. An Auto Sync subscription keeps it only while the subscription stays active.";
 const NOT_ON_SALE_DE =
-  'Auto Sync ist gerade nicht erhältlich und wird auch nicht auf Anfrage freigeschaltet. Konten, die es schon haben, behalten es.';
+  'Auto Sync ist gerade nicht erhältlich und wird auch nicht auf Anfrage freigeschaltet. Lifetime-Konten behalten es, ebenso Konten, denen wir Zugang gegeben haben. Mit einem Auto-Sync-Abo bleibt es nur, solange das Abo aktiv ist.';
 
 const NOT_ON_SALE_DOCS: Array<[string, string]> = [
   ['src/pages/DocsPage/content/reference/plans.md', NOT_ON_SALE_EN],
@@ -107,6 +107,17 @@ describe('docs wording while Auto Sync is not on sale', () => {
       const source = readFileSync(join(WEB_ROOT, path), 'utf-8');
 
       expect(source).toContain(sentence);
+    }
+  );
+
+  it.each(['public/llms.txt', ...NOT_ON_SALE_DOCS.map(([path]) => path)])(
+    '%s does not promise every current holder keeps it, since a subscription keeps it only while active',
+    (path) => {
+      const source = readFileSync(join(WEB_ROOT, path), 'utf-8');
+
+      expect(source).not.toMatch(
+        /already have it keep it|schon haben, behalten es/
+      );
     }
   );
 

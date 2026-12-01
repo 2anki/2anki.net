@@ -108,6 +108,6 @@ Free covers the conversion paths most people need: drag in a file, get a deck ba
 | Long-term deck storage                           | 24 h               | active sub   | indefinite |
 | Auto Sync (Notion → Anki)                        | —                  | —            | ✓          |
 
-Auto Sync isn't on sale right now, and it can't be switched on by request. Accounts that already have it keep it. See the [pricing page](/pricing) for the current plan list. Privacy details — what we read, what we don't — are on the [privacy policy](/documentation/reference/privacy).
+Auto Sync isn't on sale right now, and it can't be switched on by request. Lifetime accounts keep it, and so do accounts we gave access to. An Auto Sync subscription keeps it only while the subscription stays active. See the [pricing page](/pricing) for the current plan list. Privacy details — what we read, what we don't — are on the [privacy policy](/documentation/reference/privacy).
 
 If something looks wrong, [contact us](/documentation/help/contact).
