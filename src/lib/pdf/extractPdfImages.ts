@@ -31,9 +31,9 @@ export type PdfImagesRunner = (
 ) => Promise<void>;
 
 // Nothing else bounds this tool: the conversion pool has no per-job deadline.
-// Extraction time is not measured, so the limit is set wide: it exists to
-// free a worker from a run that will never end, not to cut a slow large PDF
-// short. Past it the deck is built without embedded images.
+// The limit is set wide: it exists to free a worker from a run that will never
+// end, not to cut a slow large PDF short. Past it the deck is built without
+// embedded images. Each run logs its time as `[pdf] pdfimages ... run_ms=`.
 const PDF_IMAGES_TIMEOUT_MS = 5 * 60_000;
 
 // The tool's output is discarded, never piped. A damaged PDF makes pdfimages
@@ -68,8 +68,25 @@ export function runImageTool(
   });
 }
 
-const runPdfImages: PdfImagesRunner = (pdfPath, outputRoot) =>
+export const runPdfImages: PdfImagesRunner = (pdfPath, outputRoot) =>
   runImageTool(resolveBinary(), ['-png', '-p', pdfPath, outputRoot]);
+
+async function runTimed(
+  runner: PdfImagesRunner,
+  pdfPath: string,
+  outputRoot: string
+): Promise<void> {
+  const startedAt = Date.now();
+  let outcome = 'failed';
+  try {
+    await runner(pdfPath, outputRoot);
+    outcome = 'ok';
+  } finally {
+    console.info(
+      `[pdf] pdfimages outcome=${outcome} run_ms=${Date.now() - startedAt}`
+    );
+  }
+}
 
 // `pdfimages -p` names files `<root>-<page>-<imageNumber>.png` with 1-based
 // page numbers; pageIndex converts to the 0-based index PdfPage arrays use.
@@ -83,7 +100,7 @@ export async function extractPdfImages(
   try {
     const pdfPath = path.join(dir, 'input.pdf');
     await fs.promises.writeFile(pdfPath, pdf);
-    await runner(pdfPath, path.join(dir, 'img'));
+    await runTimed(runner, pdfPath, path.join(dir, 'img'));
 
     const entries = (await fs.promises.readdir(dir)).sort((a, b) =>
       a.localeCompare(b)

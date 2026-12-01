@@ -145,4 +145,28 @@ describe('scheduleConversionStallWatch', () => {
     );
     expect(unref).toHaveBeenCalledTimes(1);
   });
+
+  it('logs a tick that throws instead of letting it reach the process', async () => {
+    const logs: string[] = [];
+    const setIntervalFn = vi.fn((_tick: () => void, _ms: number) => ({
+      unref: vi.fn(),
+    }));
+    scheduleConversionStallWatch({
+      samplePool: () => {
+        throw new Error('pool gone');
+      },
+      sendAlert: vi.fn(),
+      recordAlert: vi.fn(),
+      log: (line) => logs.push(line),
+      setIntervalFn,
+    });
+
+    setIntervalFn.mock.calls[0][0]();
+    await Promise.resolve();
+    await Promise.resolve();
+
+    expect(logs).toEqual([
+      '[conversion-pool] stall watch failed: Error: pool gone',
+    ]);
+  });
 });

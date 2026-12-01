@@ -102,6 +102,7 @@ interface ChildRecord {
 }
 
 export interface RunningTask {
+  taskId: number;
   pid: number | null;
   runMs: number;
 }
@@ -264,7 +265,13 @@ export class ConversionProcessPool {
       const task = record.current;
       if (record.status !== 'busy' || task?.startedAt == null) return [];
       if (!inLane(task)) return [];
-      return [{ pid: record.pid ?? null, runMs: at - task.startedAt }];
+      return [
+        {
+          taskId: task.taskId,
+          pid: record.pid ?? null,
+          runMs: at - task.startedAt,
+        },
+      ];
     });
   }
 

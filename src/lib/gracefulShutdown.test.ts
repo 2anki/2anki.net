@@ -11,7 +11,7 @@ vi.mock('./conversionPool', async () => {
       queueSize: 2,
       threads: 3,
       utilization: 0.5,
-      uploadRuns: [{ pid: 4242, runMs: 90_000 }],
+      uploadRuns: [{ taskId: 7, pid: 4242, runMs: 90_000 }],
       backgroundRuns: [],
     })),
     POOL_CLOSE_TIMEOUT_MS: actual.POOL_CLOSE_TIMEOUT_MS,
@@ -337,7 +337,7 @@ describe('gracefulShutdown', () => {
         queueSize: 2,
         threads: 3,
         utilization: 0.5,
-        uploadRuns: '[{"pid":4242,"runMs":90000}]',
+        uploadRuns: '[{"taskId":7,"pid":4242,"runMs":90000}]',
         backgroundRuns: '[]',
       },
     });

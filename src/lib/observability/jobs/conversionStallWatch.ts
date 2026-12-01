@@ -83,8 +83,13 @@ export function scheduleConversionStallWatch<H extends IntervalHandle>(
   }
 ): H {
   const watch = createConversionStallWatch(deps);
+  const log = deps.log ?? ((line: string) => console.warn(line));
   const handle = deps.setIntervalFn(() => {
-    void watch.tick();
+    // The server exits on an unhandled rejection, and a watch must never be
+    // the reason it does.
+    watch.tick().catch((error) => {
+      log(`[conversion-pool] stall watch failed: ${String(error)}`);
+    });
   }, CONVERSION_STALL_WATCH_INTERVAL_MS);
   handle.unref();
   return handle;

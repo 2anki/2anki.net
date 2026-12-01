@@ -11,7 +11,7 @@ import { TOOL_TIMEOUT_MS } from '../../../lib/subprocess/killOnTimeout';
 vi.mock('child_process', async () => ({
   ...(await vi.importActual<typeof import('child_process')>('child_process')),
   spawn: vi.fn(),
-  spawnSync: vi.fn(),
+  spawnSync: vi.fn(() => ({ status: 0, signal: null })),
 }));
 
 vi.mock('fs/promises', async () => {
@@ -123,7 +123,7 @@ describe('convertPPTToPDF', () => {
       expect(isWorkerTerminationError(err)).toBe(false);
       expect((err as Error).message).toContain('Conversion failed');
       expect(childProcess.spawnSync).toHaveBeenCalledWith(
-        'pkill',
+        '/usr/bin/pkill',
         ['-KILL', '-P', '99999998'],
         expect.anything()
       );

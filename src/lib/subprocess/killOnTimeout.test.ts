@@ -1,4 +1,6 @@
 import { vi } from 'vitest';
+import { EventEmitter } from 'node:events';
+import { PassThrough } from 'node:stream';
 import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
 import { killOnTimeout, killTreeOnTimeout } from './killOnTimeout';
 
@@ -21,16 +23,39 @@ function isAlive(pid: number): boolean {
 const LAUNCHER_THAT_WAITS = '/bin/sleep 20 & echo $!; wait';
 const LAUNCHER_THAT_EXITS = '/bin/sleep 20 & echo $!; exit 0';
 
-function firstLine(child: ChildProcess): Promise<number> {
-  return new Promise((resolve) => {
-    child.stdout?.once('data', (chunk: Buffer) =>
-      resolve(Number(chunk.toString().trim()))
-    );
-  });
+interface ExitedTool {
+  child: ChildProcess;
+  kill: ReturnType<typeof vi.fn>;
+  stdout: PassThrough;
+}
+
+function toolThatHasExited(pid: number): ExitedTool {
+  const kill = vi.fn(() => true);
+  const stdout = new PassThrough();
+  const child = Object.assign(new EventEmitter(), {
+    pid,
+    exitCode: 0,
+    signalCode: null,
+    kill,
+    stdout,
+    stderr: new PassThrough(),
+  }) as unknown as ChildProcess;
+  return { child, kill, stdout };
 }
 
 describe('tool timeouts', () => {
   let warn: ReturnType<typeof vi.spyOn>;
+  const started: number[] = [];
+
+  function firstLine(child: ChildProcess): Promise<number> {
+    return new Promise((resolve) => {
+      child.stdout?.once('data', (chunk: Buffer) => {
+        const pid = Number(chunk.toString().trim());
+        started.push(pid);
+        resolve(pid);
+      });
+    });
+  }
 
   beforeEach(() => {
     warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
@@ -38,6 +63,10 @@ describe('tool timeouts', () => {
 
   afterEach(() => {
     warn.mockRestore();
+    vi.useRealTimers();
+    for (const pid of started.splice(0)) {
+      if (isAlive(pid)) process.kill(pid, 'SIGKILL');
+    }
   });
 
   it('kills a tool that runs past the limit and names it in the log', async () => {
@@ -61,7 +90,32 @@ describe('tool timeouts', () => {
     expect(warn).not.toHaveBeenCalled();
   });
 
-  it('kills the process a launcher started, not only the launcher', async () => {
+  it('sends no signal to a tool that has already exited, since its pid may belong to another process now', () => {
+    vi.useFakeTimers();
+    const tool = toolThatHasExited(4242);
+    killTreeOnTimeout(tool.child, 'soffice', 1000);
+
+    vi.advanceTimersByTime(1000);
+
+    expect(tool.kill).not.toHaveBeenCalled();
+    expect(tool.stdout.destroyed).toBe(true);
+  });
+
+  it('says in the log that a tool which had already exited only had its pipes closed', () => {
+    vi.useFakeTimers();
+    const tool = toolThatHasExited(4242);
+    killOnTimeout(tool.child, 'pdftoppm', 1000);
+
+    vi.advanceTimersByTime(1000);
+
+    expect(warn.mock.calls).toEqual([
+      [
+        '[subprocess] pdftoppm pid=4242 timed out after 1s; it had already exited, so only its output pipes were closed',
+      ],
+    ]);
+  });
+
+  it('kills the process a launcher started, not only the launcher, and logs what pkill returned', async () => {
     const launcher = spawn('/bin/sh', ['-c', LAUNCHER_THAT_WAITS]);
     const sleepPid = await firstLine(launcher);
     killTreeOnTimeout(launcher, 'launcher', 300);
@@ -69,17 +123,18 @@ describe('tool timeouts', () => {
     await closed(launcher);
 
     expect(isAlive(sleepPid)).toBe(false);
+    expect(warn).toHaveBeenCalledWith(
+      `[subprocess] launcher pid=${launcher.pid} pkill of its children exited 0`
+    );
   });
 
   // The sleep outlives the launcher and holds its output pipe, so without the
   // pipes being closed the close event would wait the full 20 seconds.
   it('lets close arrive when the tool has exited but a process it started holds the pipes', async () => {
     const launcher = spawn('/bin/sh', ['-c', LAUNCHER_THAT_EXITS]);
-    const sleepPid = await firstLine(launcher);
+    await firstLine(launcher);
     killTreeOnTimeout(launcher, 'launcher', 300);
 
     await expect(closed(launcher)).resolves.toEqual({ code: 0, signal: null });
-
-    process.kill(sleepPid, 'SIGKILL');
   });
 });

@@ -8,6 +8,8 @@ import { spawnSync, type ChildProcess } from 'node:child_process';
 // nearly three times the slowest healthy upload.
 export const TOOL_TIMEOUT_MS = 10 * 60 * 1000;
 
+const PKILL = '/usr/bin/pkill';
+
 const PKILL_TIMEOUT_MS = 5000;
 
 function stillRunning(child: ChildProcess): boolean {
@@ -21,15 +23,18 @@ function arm(
   killChildren: (pid: number) => void
 ): void {
   const timer = setTimeout(() => {
-    console.warn(
-      `[subprocess] ${label} pid=${child.pid ?? 'unknown'} timed out after ${Math.round(timeoutMs / 1000)}s, killing it`
-    );
-    // Node clears these two fields when it reaps the tool, so while both are
-    // null the pid still belongs to it. Past that the pid may already be
+    const tool = `[subprocess] ${label} pid=${child.pid ?? 'unknown'} timed out after ${Math.round(timeoutMs / 1000)}s`;
+    // Node sets one of these two fields when it reaps the tool, so while both
+    // are null the pid still belongs to it. Past that the pid may already be
     // another process's, and nothing is sent to it.
     if (child.pid != null && stillRunning(child)) {
+      console.warn(`${tool}, killing it`);
       killChildren(child.pid);
       child.kill('SIGKILL');
+    } else {
+      console.warn(
+        `${tool}; it had already exited, so only its output pipes were closed`
+      );
     }
     // The close event waits for the output pipes, and a process the tool
     // started can outlive it holding them. Closing our ends lets the caller's
@@ -61,9 +66,13 @@ export function killTreeOnTimeout(
   timeoutMs: number = TOOL_TIMEOUT_MS
 ): void {
   arm(child, label, timeoutMs, (pid) => {
-    spawnSync('pkill', ['-KILL', '-P', String(pid)], {
+    const result = spawnSync(PKILL, ['-KILL', '-P', String(pid)], {
       stdio: 'ignore',
       timeout: PKILL_TIMEOUT_MS,
     });
+    const outcome = result.error?.message ?? result.signal ?? result.status;
+    console.warn(
+      `[subprocess] ${label} pid=${pid} pkill of its children exited ${outcome}`
+    );
   });
 }
