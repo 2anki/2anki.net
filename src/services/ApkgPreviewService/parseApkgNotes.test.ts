@@ -147,6 +147,19 @@ describe('parseApkgNotes', () => {
     expect(result.notes[0].fieldNames).toEqual(['Front', 'Back', 'Extra']);
   });
 
+  it('gives a positional name that the note type already uses a suffix', async () => {
+    stubCollection(
+      buildCollection({
+        noteTypes: [noteType({ fields: [{ name: 'Field 2', ord: 0 }] })],
+        notes: [note({ fields: ['first', 'second'] })],
+      })
+    );
+
+    const result = await parseApkgNotes(Buffer.alloc(0));
+
+    expect(result.notes[0].fieldNames).toEqual(['Field 2', 'Field 2 (2)']);
+  });
+
   it('stops naming values by position at the cap', async () => {
     stubCollection(
       buildCollection({

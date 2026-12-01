@@ -422,15 +422,18 @@ describe('ApkgPreviewService — note type without templates', () => {
       cards: [{ id: 100, nid: 10, did: 2, ord: 0 }],
     });
 
-    const result = new ApkgPreviewService().getCardsPage(
-      parsed,
-      0,
-      10,
-      'http://example.com'
-    );
+    try {
+      const result = new ApkgPreviewService().getCardsPage(
+        parsed,
+        0,
+        10,
+        'http://example.com'
+      );
 
-    warnSpy.mockRestore();
-    expect(result).toEqual({ cards: [], nextCursor: null, total: 1 });
+      expect(result).toEqual({ cards: [], nextCursor: null, total: 1 });
+    } finally {
+      warnSpy.mockRestore();
+    }
   });
 });
 

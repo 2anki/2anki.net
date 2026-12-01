@@ -72,8 +72,12 @@ function buildNote(
     .sort((a, b) => a.ord - b.ord)
     .map((f) => f.name);
   const namedValueCount = Math.min(fields.length, MAX_POSITIONAL_FIELD_NAMES);
+  const takenNames = new Set(fieldNames);
   for (let index = fieldNames.length; index < namedValueCount; index += 1) {
-    fieldNames.push(`Field ${index + 1}`);
+    let name = `Field ${index + 1}`;
+    while (takenNames.has(name)) name = `${name} (2)`;
+    takenNames.add(name);
+    fieldNames.push(name);
   }
   let indices = indicesByModel.get(model.id);
   if (!indices) {
