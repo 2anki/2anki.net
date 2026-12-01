@@ -25,12 +25,20 @@ describe('parseCollection — note limit', () => {
     expect(parseCollection(buildLegacyCollection(), 1).notes.size).toBe(1);
   });
 
-  it('leaves notes whose note type is missing out of the count', () => {
+  it('leaves notes whose note type is missing out of the count and the load', () => {
     const collection = buildLegacyCollection(undefined, {
       notesWithoutNoteType: 2,
     });
 
-    expect(parseCollection(collection, 1).notes.size).toBe(3);
+    expect([...parseCollection(collection, 1).notes.keys()]).toEqual([10]);
+  });
+
+  it('keeps notes whose note type is missing when no limit is given', () => {
+    const collection = buildLegacyCollection(undefined, {
+      notesWithoutNoteType: 2,
+    });
+
+    expect(parseCollection(collection).notes.size).toBe(3);
   });
 });
 

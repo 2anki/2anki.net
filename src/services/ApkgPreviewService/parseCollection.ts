@@ -226,7 +226,10 @@ function loadModernDecks(db: Database.Database): Map<number, Deck> {
   return map;
 }
 
-function loadNotes(db: Database.Database): Map<number, Note> {
+function loadNotes(
+  db: Database.Database,
+  keepNoteType: (mid: number) => boolean
+): Map<number, Note> {
   const hasGuidColumn = db
     .prepare(
       "SELECT 1 FROM pragma_table_info('notes') WHERE name = 'guid' LIMIT 1"
@@ -235,7 +238,9 @@ function loadNotes(db: Database.Database): Map<number, Note> {
   const columns = hasGuidColumn
     ? 'id, mid, tags, flds, guid'
     : 'id, mid, tags, flds';
-  const rows = db.prepare(`SELECT ${columns} FROM notes`).all() as Array<{
+  const rows = db
+    .prepare(`SELECT ${columns} FROM notes`)
+    .iterate() as Iterable<{
     id: number;
     mid: number;
     tags: string;
@@ -244,6 +249,7 @@ function loadNotes(db: Database.Database): Map<number, Note> {
   }>;
   const map = new Map<number, Note>();
   for (const row of rows) {
+    if (!keepNoteType(row.mid)) continue;
     map.set(row.id, {
       id: row.id,
       mid: row.mid,
@@ -295,14 +301,18 @@ export function parseCollection(
     const noteTypes = modernSchema
       ? loadModernNoteTypes(db)
       : loadLegacyNoteTypes(db);
+    let keepNoteType = (_mid: number) => true;
     if (noteLimit != null) {
       const noteCount = countNotesWithNoteType(db, noteTypes);
       if (noteCount > noteLimit) {
         throw new NoteLimitExceededError(noteCount, noteLimit);
       }
+      // The count skipped them, so keeping them would let a deck stuffed with
+      // such notes past the limit's bound on what is held in memory.
+      keepNoteType = (mid) => noteTypes.has(mid);
     }
     const decks = modernSchema ? loadModernDecks(db) : loadLegacyDecks(db);
-    const notes = loadNotes(db);
+    const notes = loadNotes(db, keepNoteType);
     const cards = loadCards(db);
     return { noteTypes, notes, decks, cards };
   } finally {
