@@ -149,15 +149,6 @@ interface UnboundCallbackRefusal {
   signInAgain: string;
 }
 
-// A tab loaded before these features stopped being flagged hides each one
-// unless its boolean is true. The current web app no longer reads them.
-const KEPT_FEATURES_FOR_OLDER_TABS = {
-  anonymousDayPassCard: true,
-  anonymousAiPreview: true,
-  anonymousAiChoice: true,
-  limitWallProPrice: true,
-} as const;
-
 class UsersController {
   constructor(
     private readonly userService: UsersService,
@@ -466,7 +457,6 @@ class UsersController {
     const featureFlags = {
       kiUI: false,
       ops: user?.email?.toLowerCase() === OPS_OWNER_EMAIL,
-      ...KEPT_FEATURES_FOR_OLDER_TABS,
       thinDeckAiOffer: await getFeatureFlag(
         THIN_DECK_AI_OFFER_FLAG,
         false

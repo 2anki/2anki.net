@@ -3182,7 +3182,7 @@ describe('UsersController cookie options — 30-day persistent session', () => {
 });
 
 describe('UsersController.getLocals', () => {
-  it('tells a tab loaded before they were unconditional that the Day Pass card, the AI preview and choice and the wall Pro price are on', async () => {
+  it('sends no feature booleans for the retired Day Pass card, AI preview and choice and wall Pro price flags', async () => {
     vi.mocked(getFeatureFlag).mockResolvedValue(false);
     const userService = {
       getSubscriptionLinkedEmail: vi.fn().mockResolvedValue(null),
@@ -3204,12 +3204,10 @@ describe('UsersController.getLocals', () => {
     await controller.getLocals(req, res);
 
     const { features } = res.json.mock.calls[0][0];
-    expect(features).toMatchObject({
-      anonymousDayPassCard: true,
-      anonymousAiPreview: true,
-      anonymousAiChoice: true,
-      limitWallProPrice: true,
-    });
+    expect(features).not.toHaveProperty('anonymousAiPreview');
+    expect(features).not.toHaveProperty('anonymousAiChoice');
+    expect(features).not.toHaveProperty('limitWallProPrice');
+    expect(features).not.toHaveProperty('anonymousDayPassCard');
     const flagsRead = vi.mocked(getFeatureFlag).mock.calls.map(([key]) => key);
     expect(flagsRead).not.toContain('anonymous_day_pass_card');
     expect(flagsRead).not.toContain('anonymous_ai_preview');
