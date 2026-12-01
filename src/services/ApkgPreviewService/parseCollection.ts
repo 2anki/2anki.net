@@ -301,7 +301,7 @@ export function parseCollection(
     const noteTypes = modernSchema
       ? loadModernNoteTypes(db)
       : loadLegacyNoteTypes(db);
-    let keepNoteType = (_mid: number) => true;
+    let keepNoteType: (mid: number) => boolean = () => true;
     if (noteLimit != null) {
       const noteCount = countNotesWithNoteType(db, noteTypes);
       if (noteCount > noteLimit) {
