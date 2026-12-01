@@ -4,6 +4,7 @@ import http from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { GetObjectCommand, HeadObjectCommand } from '@aws-sdk/client-s3';
 
+import { buildLegacyApkg } from '../test/fixtures/apkg/buildLegacyCollection';
 import { buildTinyApkg } from '../test/fixtures/apkg/buildTinyApkg';
 
 const send = vi.hoisted(() => vi.fn());
@@ -117,8 +118,10 @@ import {
 
 const MIB = 1024 * 1024;
 
-function storageReports(size: number | undefined) {
-  const bytes = buildTinyApkg();
+function storageReports(
+  size: number | undefined,
+  bytes: Buffer = buildTinyApkg()
+) {
   send.mockImplementation(async (command: unknown) => {
     if (command instanceof HeadObjectCommand) {
       return { ContentLength: size };
@@ -191,6 +194,18 @@ describe('AnkifyRouter sending an upload to Ankify', () => {
     expect(res.status).toBe(200);
     expect(await res.json()).toMatchObject({ created: 1 });
     expect(bodyRequests()).toBe(1);
+  });
+
+  it('sends the values of a note whose note type lists no name, fields or templates', async () => {
+    storageReports(MIB, buildLegacyApkg({ '1': { id: 1, type: 0 } }));
+
+    const res = await dispatch();
+
+    expect(res.status).toBe(200);
+    expect(await res.json()).toMatchObject({ created: 1 });
+    const sentNote = JSON.stringify(addNote.mock.calls[0][0]);
+    expect(sentNote).toContain('hello');
+    expect(sentNote).toContain('world');
   });
 
   it('sends an upload at the size limit after checking its size', async () => {

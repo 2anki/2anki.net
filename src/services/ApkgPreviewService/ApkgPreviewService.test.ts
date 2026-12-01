@@ -407,6 +407,36 @@ describe('ApkgPreviewService.getCardsPage', () => {
   });
 });
 
+describe('ApkgPreviewService — note type without templates', () => {
+  it('leaves the card out of the page', () => {
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const parsed = makeParsed({
+      noteTypes: new Map([
+        [
+          1,
+          { id: 1, name: 'Basic', type: 0, css: '', fields: [], templates: [] },
+        ],
+      ]),
+      notes: new Map([[10, { id: 10, mid: 1, tags: '', fields: ['Q', 'A'] }]]),
+      decks: new Map([[2, { id: 2, name: 'Demo' }]]),
+      cards: [{ id: 100, nid: 10, did: 2, ord: 0 }],
+    });
+
+    try {
+      const result = new ApkgPreviewService().getCardsPage(
+        parsed,
+        0,
+        10,
+        'http://example.com'
+      );
+
+      expect(result).toEqual({ cards: [], nextCursor: null, total: 1 });
+    } finally {
+      warnSpy.mockRestore();
+    }
+  });
+});
+
 describe('ApkgPreviewService — modern-schema cloze export', () => {
   const service = new ApkgPreviewService();
 

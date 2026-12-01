@@ -21,6 +21,10 @@ export interface ParseApkgNotesResult {
   sourceMedia: SourceMediaFile[];
 }
 
+// A note's value count comes from the uploaded file, so the names made up for
+// values the note type does not name are bounded.
+export const MAX_POSITIONAL_FIELD_NAMES = 100;
+
 function classifyModel(typeFlag: 0 | 1, name: string): SourceModelKind | null {
   if (typeFlag === 1) return 'cloze';
   const lower = name.toLowerCase();
@@ -67,6 +71,14 @@ function buildNote(
   const fieldNames = [...model.fields]
     .sort((a, b) => a.ord - b.ord)
     .map((f) => f.name);
+  const namedValueCount = Math.min(fields.length, MAX_POSITIONAL_FIELD_NAMES);
+  const takenNames = new Set(fieldNames);
+  for (let index = fieldNames.length; index < namedValueCount; index += 1) {
+    let name = `Field ${index + 1}`;
+    while (takenNames.has(name)) name = `${name} (2)`;
+    takenNames.add(name);
+    fieldNames.push(name);
+  }
   let indices = indicesByModel.get(model.id);
   if (!indices) {
     indices = resolveTemplateFieldIndices(model);

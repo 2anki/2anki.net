@@ -15,11 +15,11 @@ const NOTETYPE_KIND_CLOZE = 1;
 
 interface LegacyModelJson {
   id: number | string;
-  name: string;
+  name?: string;
   type?: number;
   css?: string;
-  flds: Array<{ name: string; ord: number }>;
-  tmpls: Array<{ name: string; ord: number; qfmt: string; afmt: string }>;
+  flds?: Array<{ name: string; ord: number }>;
+  tmpls?: Array<{ name: string; ord: number; qfmt: string; afmt: string }>;
 }
 
 interface LegacyDeckJson {
@@ -88,14 +88,14 @@ function loadLegacyNoteTypes(db: Database.Database): Map<number, NoteType> {
     const id = Number(value.id);
     map.set(id, {
       id,
-      name: value.name,
+      name: value.name ?? '',
       type: value.type === 1 ? 1 : 0,
       css: value.css ?? '',
-      fields: value.flds.map((field) => ({
+      fields: (value.flds ?? []).map((field) => ({
         name: field.name,
         ord: field.ord,
       })),
-      templates: value.tmpls.map((tmpl) => ({
+      templates: (value.tmpls ?? []).map((tmpl) => ({
         name: tmpl.name,
         ord: tmpl.ord,
         qfmt: tmpl.qfmt,
