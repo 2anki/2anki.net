@@ -103,7 +103,7 @@ describe('parseApkgNotes', () => {
         modelKind: 'basic',
         modelName: 'Basic',
         fields: ['Q', 'A'],
-        fieldNames: [],
+        fieldNames: ['Field 1', 'Field 2'],
         frontFieldIndex: 0,
         backFieldIndex: 1,
         tags: ['alpha', 'beta'],
@@ -111,6 +111,19 @@ describe('parseApkgNotes', () => {
     ]);
     expect(result.deckName).toBe('Deck A');
     expect(result.unknownModelNames).toEqual([]);
+  });
+
+  it('names by position the values the note type has no field name for', async () => {
+    stubCollection(
+      buildCollection({
+        noteTypes: [noteType({ fields: [{ name: 'Word', ord: 0 }] })],
+        notes: [note({ fields: ['hola', 'hello', 'greeting'] })],
+      })
+    );
+
+    const result = await parseApkgNotes(Buffer.alloc(0));
+
+    expect(result.notes[0].fieldNames).toEqual(['Word', 'Field 2', 'Field 3']);
   });
 
   it('classifies a note as cloze when the model type flag is 1', async () => {

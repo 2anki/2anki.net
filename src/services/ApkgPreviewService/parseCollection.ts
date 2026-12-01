@@ -18,8 +18,8 @@ interface LegacyModelJson {
   name: string;
   type?: number;
   css?: string;
-  flds: Array<{ name: string; ord: number }>;
-  tmpls: Array<{ name: string; ord: number; qfmt: string; afmt: string }>;
+  flds?: Array<{ name: string; ord: number }>;
+  tmpls?: Array<{ name: string; ord: number; qfmt: string; afmt: string }>;
 }
 
 interface LegacyDeckJson {
@@ -91,11 +91,11 @@ function loadLegacyNoteTypes(db: Database.Database): Map<number, NoteType> {
       name: value.name,
       type: value.type === 1 ? 1 : 0,
       css: value.css ?? '',
-      fields: value.flds.map((field) => ({
+      fields: (value.flds ?? []).map((field) => ({
         name: field.name,
         ord: field.ord,
       })),
-      templates: value.tmpls.map((tmpl) => ({
+      templates: (value.tmpls ?? []).map((tmpl) => ({
         name: tmpl.name,
         ord: tmpl.ord,
         qfmt: tmpl.qfmt,

@@ -2,7 +2,30 @@ import Database from 'better-sqlite3';
 import { buildModernCollection } from '../../test/fixtures/apkg/buildModernCollection';
 import { parseCollection } from './parseCollection';
 
-function buildLegacyCollection(): Buffer {
+const BASIC_MODELS = {
+  '1': {
+    id: 1,
+    name: 'Basic',
+    type: 0,
+    css: '.card { font-family: arial; }',
+    flds: [
+      { name: 'Front', ord: 0 },
+      { name: 'Back', ord: 1 },
+    ],
+    tmpls: [
+      {
+        name: 'Card 1',
+        ord: 0,
+        qfmt: '{{Front}}',
+        afmt: '{{FrontSide}}<hr>{{Back}}',
+      },
+    ],
+  },
+};
+
+function buildLegacyCollection(
+  models: Record<string, unknown> = BASIC_MODELS
+): Buffer {
   const db = new Database(':memory:');
   db.exec(`
     CREATE TABLE col (
@@ -55,26 +78,6 @@ function buildLegacyCollection(): Buffer {
     );
   `);
 
-  const models = {
-    '1': {
-      id: 1,
-      name: 'Basic',
-      type: 0,
-      css: '.card { font-family: arial; }',
-      flds: [
-        { name: 'Front', ord: 0 },
-        { name: 'Back', ord: 1 },
-      ],
-      tmpls: [
-        {
-          name: 'Card 1',
-          ord: 0,
-          qfmt: '{{Front}}',
-          afmt: '{{FrontSide}}<hr>{{Back}}',
-        },
-      ],
-    },
-  };
   const decks = {
     '2': { id: 2, name: 'Demo' },
   };
@@ -112,6 +115,22 @@ describe('parseCollection — legacy schema', () => {
 
     expect(result.cards).toHaveLength(1);
     expect(result.cards[0]).toMatchObject({ id: 100, nid: 10, did: 2, ord: 0 });
+  });
+
+  it('loads a note type that lists no fields and no templates', () => {
+    const result = parseCollection(
+      buildLegacyCollection({ '1': { id: 1, name: 'Basic', type: 0 } })
+    );
+
+    expect(result.noteTypes.get(1)).toEqual({
+      id: 1,
+      name: 'Basic',
+      type: 0,
+      css: '',
+      fields: [],
+      templates: [],
+    });
+    expect(result.notes.get(10)?.fields).toEqual(['hello', 'world']);
   });
 });
 

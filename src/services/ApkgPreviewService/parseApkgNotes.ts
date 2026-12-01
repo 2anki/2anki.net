@@ -64,9 +64,12 @@ function buildNote(
   }
   const fields = note.fields;
   if (fields.length === 0) return null;
-  const fieldNames = [...model.fields]
+  const modelFieldNames = [...model.fields]
     .sort((a, b) => a.ord - b.ord)
     .map((f) => f.name);
+  const fieldNames = fields.map(
+    (_, index) => modelFieldNames[index] ?? `Field ${index + 1}`
+  );
   let indices = indicesByModel.get(model.id);
   if (!indices) {
     indices = resolveTemplateFieldIndices(model);

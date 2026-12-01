@@ -1,0 +1,6 @@
+{
+  "id": "2026-12-01-apkg-csv-unnamed-fields",
+  "date": "2026-12-01",
+  "type": "fix",
+  "title": "Anki decks whose note types list no field names convert to CSV, with those columns titled Field 1, Field 2"
+}
