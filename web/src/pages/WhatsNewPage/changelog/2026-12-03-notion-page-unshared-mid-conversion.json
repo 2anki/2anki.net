@@ -1,0 +1,6 @@
+{
+  "id": "2026-12-03-notion-page-unshared-mid-conversion",
+  "date": "2026-12-03",
+  "type": "fix",
+  "title": "A Notion page that stops being shared while it converts asks you to share it again"
+}
