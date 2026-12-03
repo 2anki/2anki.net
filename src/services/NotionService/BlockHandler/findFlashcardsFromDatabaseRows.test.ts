@@ -113,6 +113,8 @@ function makeRowPageApi(opts: {
   dbName?: string;
   blocksByPage: Record<string, unknown[]>;
   titlesByPage?: Record<string, string>;
+  missingBlockIds?: string[];
+  linkedAsPage?: boolean;
 }): NotionAPIWrapper {
   // Mirror NotionAPIWrapper's API-layer request counter: every fetch the walk
   // makes bumps it, so the fetch-budget check behaves as it does in production.
@@ -134,6 +136,13 @@ function makeRowPageApi(opts: {
     getDatabaseTitle: vi.fn().mockResolvedValue(opts.dbName ?? 'Lectures'),
     getPage: vi.fn(async (id: string) => {
       notionRequestCount += 1;
+      if (opts.linkedAsPage && id === 'db-1') {
+        throw {
+          code: 'validation_error',
+          message:
+            ' db-1 is a database, not a page. Use the Retrieve a database endpoint.',
+        };
+      }
       return { id, object: 'page', created_time: '', last_edited_time: '' };
     }),
     getPageTitle: vi.fn(
@@ -145,6 +154,9 @@ function makeRowPageApi(opts: {
     }),
     getBlocks: vi.fn(async ({ id }: { id: string }) => {
       notionRequestCount += 1;
+      if (opts.missingBlockIds?.includes(id)) {
+        throw makeAPIResponseError(APIErrorCode.ObjectNotFound);
+      }
       return {
         object: 'list',
         results: opts.blocksByPage[id] ?? [],
@@ -397,6 +409,45 @@ describe('BlockHandler.findFlashcardsFromDatabaseRows', () => {
       rowPagesErrored: 0,
     });
   });
+
+  it.each([
+    ['a database conversion', 'notion-database', false],
+    ['a page link that turns out to be a database', 'page', true],
+  ])(
+    'keeps the readable rows of %s when one row-page back side is not found, without asking for the database as a page',
+    async (_label, parentType, linkedAsPage) => {
+      const api = makeRowPageApi({
+        dbName: 'Lectures',
+        rows: [
+          { id: 'row-1', properties: { Name: titleProp('Lecture 1') } },
+          { id: 'row-2', properties: { Name: titleProp('Lecture 2') } },
+        ],
+        titlesByPage: { 'row-1': 'Lecture 1', 'row-2': 'Lecture 2' },
+        blocksByPage: {
+          'row-1': [toggleBlock('t-1', 'What is a neuron?')],
+          'row-2': [toggleBlock('t-2', 'What is a synapse?')],
+          't-1': [paragraphBlock('p-1', 'A nerve cell.')],
+        },
+        missingBlockIds: ['t-2'],
+        linkedAsPage,
+      });
+      const bl = makeHandler(api);
+
+      const decks = await bl.findFlashcards({
+        parentType,
+        topLevelId: 'db-1',
+        rules: new ParserRules(),
+        decks: [],
+        parentName: '',
+      });
+
+      expect(decks[0].cards[0].back).toContain('A nerve cell.');
+      const databaseReadsAsPage = (
+        api.getPage as unknown as { mock: { calls: string[][] } }
+      ).mock.calls.filter(([id]) => id === 'db-1');
+      expect(databaseReadsAsPage).toHaveLength(linkedAsPage ? 1 : 0);
+    }
+  );
 
   it('leaves out a row-page toggle whose answer is only an empty line', async () => {
     const api = makeRowPageApi({

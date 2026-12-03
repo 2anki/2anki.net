@@ -104,6 +104,10 @@ import isColumnList from '../helpers/isColumnList';
 import isTesting from '../helpers/isTesting';
 import perserveNewlinesIfApplicable from '../helpers/preserveNewlinesIfApplicable';
 import { renderBack, renderBackResilient } from '../helpers/renderBack';
+import {
+  isPageAccessLost,
+  markPageAccessLost,
+} from '../helpers/pageAccessLost';
 import renderTextChildren from '../helpers/renderTextChildren';
 import { toText } from './helpers/deckNameToText';
 import getSubDeckName from './helpers/getSubDeckName';
@@ -789,6 +793,7 @@ class BlockHandler implements IBlockRenderer {
       await this.api.getPage(this.rootPageId);
     } catch (pageError: unknown) {
       if (isNotionAccessError(pageError)) {
+        markPageAccessLost(pageError);
         throw pageError;
       }
     }
@@ -824,7 +829,10 @@ class BlockHandler implements IBlockRenderer {
         handleChildren
       );
       return { html, emptyInNotion };
-    } catch {
+    } catch (renderError: unknown) {
+      if (isPageAccessLost(renderError)) {
+        throw renderError;
+      }
       console.info(
         `Back side render failed for block ${block.id}, retrying with fresh block content`
       );
@@ -838,6 +846,9 @@ class BlockHandler implements IBlockRenderer {
         );
         return { html, emptyInNotion: false };
       } catch (retryError: unknown) {
+        if (isPageAccessLost(retryError)) {
+          throw retryError;
+        }
         console.warn(
           `Back side media unrecoverable for block ${block.id}; delivering recoverable content with a placeholder`,
           retryError
@@ -1233,6 +1244,7 @@ class BlockHandler implements IBlockRenderer {
         return await this.findFlashcardsFromPage(locator);
       } catch (error) {
         if (isNotionDatabaseNotPageError(error)) {
+          this.rootPageId = null;
           return this.findFlashcardsFromDatabaseRows(locator, true);
         }
         throw error;

@@ -14,8 +14,9 @@ import BlockHandler from './BlockHandler';
 import NotionAPIWrapper from '../NotionAPIWrapper';
 
 beforeEach(() => setupTests());
+afterEach(() => vi.restoreAllMocks());
 
-const ROOT_ID = 'root-page';
+const ROOT_ID = '0f3c2b1a9d8e4f7a8b6c5d4e3f2a1b0c';
 
 function notionError(code: APIErrorCode, status: number): APIResponseError {
   return new APIResponseError({
@@ -99,26 +100,29 @@ const rootPage = {
   properties: {},
 };
 
+const twoToggles = {
+  [ROOT_ID]: [
+    toggle('toggle-readable', 'What is recall?'),
+    toggle('toggle-gone', 'What is spacing?'),
+  ],
+  'toggle-readable': [paragraph('answer-1', 'Retrieving from memory')],
+};
+
 function buildApi({
   getPage,
-  readableToggle,
-  failingToggleError,
+  blocks,
+  failure,
 }: {
   getPage: ReturnType<typeof vi.fn>;
-  readableToggle: boolean;
-  failingToggleError: Error;
+  blocks: Record<string, BlockObjectResponse[]>;
+  failure: Error;
 }): NotionAPIWrapper {
   const getBlocks = vi.fn(async ({ id }: { id: string }) => {
-    if (id === ROOT_ID) {
-      return list([
-        toggle('toggle-readable', 'What is recall?'),
-        toggle('toggle-gone', 'What is spacing?'),
-      ]);
+    const children = blocks[id];
+    if (children == null) {
+      throw failure;
     }
-    if (id === 'toggle-readable' && readableToggle) {
-      return list([paragraph('answer-1', 'Retrieving from memory')]);
-    }
-    throw failingToggleError;
+    return list(children);
   });
   return {
     getPage,
@@ -128,7 +132,13 @@ function buildApi({
   } as unknown as NotionAPIWrapper;
 }
 
-function convert(api: NotionAPIWrapper): Promise<unknown> {
+function pageLostAfterFirstRead(error: APIResponseError) {
+  return vi.fn().mockResolvedValueOnce(rootPage).mockRejectedValue(error);
+}
+
+function convert(
+  api: NotionAPIWrapper
+): Promise<{ cards: { back: string }[] }[]> {
   const exporter = new CustomExporter('', new Workspace(true, 'fs').location);
   const handler = new BlockHandler(exporter, api, new CardOption({}));
   return handler.findFlashcards({
@@ -140,101 +150,97 @@ function convert(api: NotionAPIWrapper): Promise<unknown> {
   });
 }
 
+function backs(decks: { cards: { back: string }[] }[]): string[] {
+  return decks.flatMap((deck) => deck.cards).map((card) => card.back);
+}
+
 describe('BlockHandler when Notion stops answering for a page mid-conversion', () => {
-  it('fails the conversion with Notion not-found when the page itself is gone', async () => {
-    const notFound = notionError(APIErrorCode.ObjectNotFound, 404);
-    const getPage = vi
-      .fn()
-      .mockResolvedValueOnce(rootPage)
-      .mockRejectedValue(notFound);
+  it.each([
+    ['not found, when the page is unshared', APIErrorCode.ObjectNotFound, 404],
+    [
+      'unauthorized, when the connection is revoked',
+      APIErrorCode.Unauthorized,
+      401,
+    ],
+  ])('fails the conversion as %s', async (_label, code, status) => {
+    const error = notionError(code, status);
     const api = buildApi({
-      getPage,
-      readableToggle: false,
-      failingToggleError: notFound,
+      getPage: pageLostAfterFirstRead(error),
+      blocks: { [ROOT_ID]: twoToggles[ROOT_ID] },
+      failure: error,
     });
 
-    await expect(convert(api)).rejects.toMatchObject({
-      code: APIErrorCode.ObjectNotFound,
-    });
+    await expect(convert(api)).rejects.toBe(error);
   });
 
-  it('fails the conversion as unauthorized when the connection is revoked', async () => {
-    const unauthorized = notionError(APIErrorCode.Unauthorized, 401);
-    const getPage = vi
-      .fn()
-      .mockResolvedValueOnce(rootPage)
-      .mockRejectedValue(unauthorized);
+  it('fails the conversion when the page is lost under a toggle nested inside a card', async () => {
+    const notFound = notionError(APIErrorCode.ObjectNotFound, 404);
     const api = buildApi({
-      getPage,
-      readableToggle: false,
-      failingToggleError: unauthorized,
+      getPage: pageLostAfterFirstRead(notFound),
+      blocks: {
+        [ROOT_ID]: [toggle('chapter', 'Chapter 1')],
+        chapter: [toggle('nested', 'What is recall?')],
+      },
+      failure: notFound,
     });
 
-    await expect(convert(api)).rejects.toMatchObject({
-      code: APIErrorCode.Unauthorized,
-    });
+    await expect(convert(api)).rejects.toBe(notFound);
   });
 
   it('keeps the other cards when one toggle is gone but the page is still shared', async () => {
     const getPage = vi.fn().mockResolvedValue(rootPage);
     const api = buildApi({
       getPage,
-      readableToggle: true,
-      failingToggleError: notionError(APIErrorCode.ObjectNotFound, 404),
+      blocks: twoToggles,
+      failure: notionError(APIErrorCode.ObjectNotFound, 404),
     });
 
-    const decks = (await convert(api)) as {
-      cards: { name: string; back: string }[];
-    }[];
+    const decks = await convert(api);
 
-    const cards = decks.flatMap((deck) => deck.cards);
-    expect(cards.map((card) => card.back)).toContainEqual(
+    expect(backs(decks)).toContainEqual(
       expect.stringContaining('Retrieving from memory')
     );
     expect(getPage.mock.calls).toEqual([[ROOT_ID], [ROOT_ID]]);
   });
 
   it('keeps the other cards when the page check answers something other than lost access', async () => {
-    const getPage = vi
-      .fn()
-      .mockResolvedValueOnce(rootPage)
-      .mockRejectedValue(notionError(APIErrorCode.ValidationError, 400));
     const api = buildApi({
-      getPage,
-      readableToggle: true,
-      failingToggleError: notionError(APIErrorCode.ObjectNotFound, 404),
+      getPage: pageLostAfterFirstRead(
+        notionError(APIErrorCode.ValidationError, 400)
+      ),
+      blocks: twoToggles,
+      failure: notionError(APIErrorCode.ObjectNotFound, 404),
     });
 
-    const decks = (await convert(api)) as { cards: { back: string }[] }[];
+    const decks = await convert(api);
 
-    expect(
-      decks.flatMap((deck) => deck.cards).map((card) => card.back)
-    ).toContainEqual(expect.stringContaining('Retrieving from memory'));
+    expect(backs(decks)).toContainEqual(
+      expect.stringContaining('Retrieving from memory')
+    );
   });
 
-  it('does not check the page when a back side fails for a reason other than Notion access', async () => {
+  it('does not check the page when a back side fails for a reason other than Notion access, and logs the full error', async () => {
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const socketError = new Error('socket hang up');
     const getPage = vi.fn().mockResolvedValue(rootPage);
-    const api = buildApi({
-      getPage,
-      readableToggle: true,
-      failingToggleError: new Error('socket hang up'),
-    });
+    const api = buildApi({ getPage, blocks: twoToggles, failure: socketError });
 
-    const decks = (await convert(api)) as { cards: { back: string }[] }[];
+    const decks = await convert(api);
 
-    expect(
-      decks.flatMap((deck) => deck.cards).map((card) => card.back)
-    ).toContainEqual(expect.stringContaining('Retrieving from memory'));
+    expect(backs(decks)).toContainEqual(
+      expect.stringContaining('Retrieving from memory')
+    );
     expect(getPage.mock.calls).toEqual([[ROOT_ID]]);
+    expect(errorSpy).toHaveBeenCalledWith(socketError);
   });
 
-  it('logs a failed back side as one line with the Notion code', async () => {
+  it('logs a failed Notion back side as one line with the Notion code', async () => {
     const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
     const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const api = buildApi({
       getPage: vi.fn().mockResolvedValue(rootPage),
-      readableToggle: true,
-      failingToggleError: notionError(APIErrorCode.ObjectNotFound, 404),
+      blocks: twoToggles,
+      failure: notionError(APIErrorCode.ObjectNotFound, 404),
     });
 
     await convert(api);
@@ -244,7 +250,5 @@ describe('BlockHandler when Notion stops answering for a page mid-conversion', (
       blockId: 'toggle-gone',
       code: APIErrorCode.ObjectNotFound,
     });
-    errorSpy.mockRestore();
-    warnSpy.mockRestore();
   });
 });

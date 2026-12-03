@@ -6,6 +6,7 @@ import {
 } from '@notionhq/client/build/src/api-endpoints';
 import type { IBlockRenderer } from '../BlockHandler/types';
 import { blockToStaticMarkup } from './blockToStaticMarkup';
+import { isPageAccessLost } from './pageAccessLost';
 
 export const MISSING_MEDIA_PLACEHOLDER =
   '<aside class="notion-media-unavailable">This embedded media couldn\'t be loaded.</aside>';
@@ -97,6 +98,9 @@ export const renderBackResilient = async (
         groupedListItems
       );
     } catch (error) {
+      if (isPageAccessLost(error)) {
+        throw error;
+      }
       console.warn(
         `Skipping unrenderable Notion block ${c.id} on the card back`,
         error
