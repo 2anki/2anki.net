@@ -154,6 +154,32 @@ function backs(decks: { cards: { back: string }[] }[]): string[] {
   return decks.flatMap((deck) => deck.cards).map((card) => card.back);
 }
 
+describe('BlockHandler back-side preview outside a conversion', () => {
+  it('returns no back without a page check when Notion says the block is not found', async () => {
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const getPage = vi.fn();
+    const api = buildApi({
+      getPage,
+      blocks: {},
+      failure: notionError(APIErrorCode.ObjectNotFound, 404),
+    });
+    const exporter = new CustomExporter('', new Workspace(true, 'fs').location);
+    const handler = new BlockHandler(exporter, api, new CardOption({}));
+
+    const back = await handler.getBackSide(
+      toggle('preview', 'Question'),
+      false
+    );
+
+    expect(back).toBeNull();
+    expect(getPage).not.toHaveBeenCalled();
+    expect(warnSpy).toHaveBeenCalledWith('[notion] back side fetch failed', {
+      blockId: 'preview',
+      code: APIErrorCode.ObjectNotFound,
+    });
+  });
+});
+
 describe('BlockHandler when Notion stops answering for a page mid-conversion', () => {
   it.each([
     ['not found, when the page is unshared', APIErrorCode.ObjectNotFound, 404],
