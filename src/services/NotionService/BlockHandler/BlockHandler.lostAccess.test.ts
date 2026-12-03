@@ -106,7 +106,7 @@ function buildApi({
 }: {
   getPage: ReturnType<typeof vi.fn>;
   readableToggle: boolean;
-  failingToggleError: APIResponseError;
+  failingToggleError: Error;
 }): NotionAPIWrapper {
   const getBlocks = vi.fn(async ({ id }: { id: string }) => {
     if (id === ROOT_ID) {
@@ -192,6 +192,40 @@ describe('BlockHandler when Notion stops answering for a page mid-conversion', (
       expect.stringContaining('Retrieving from memory')
     );
     expect(getPage.mock.calls).toEqual([[ROOT_ID], [ROOT_ID]]);
+  });
+
+  it('keeps the other cards when the page check answers something other than lost access', async () => {
+    const getPage = vi
+      .fn()
+      .mockResolvedValueOnce(rootPage)
+      .mockRejectedValue(notionError(APIErrorCode.ValidationError, 400));
+    const api = buildApi({
+      getPage,
+      readableToggle: true,
+      failingToggleError: notionError(APIErrorCode.ObjectNotFound, 404),
+    });
+
+    const decks = (await convert(api)) as { cards: { back: string }[] }[];
+
+    expect(
+      decks.flatMap((deck) => deck.cards).map((card) => card.back)
+    ).toContainEqual(expect.stringContaining('Retrieving from memory'));
+  });
+
+  it('does not check the page when a back side fails for a reason other than Notion access', async () => {
+    const getPage = vi.fn().mockResolvedValue(rootPage);
+    const api = buildApi({
+      getPage,
+      readableToggle: true,
+      failingToggleError: new Error('socket hang up'),
+    });
+
+    const decks = (await convert(api)) as { cards: { back: string }[] }[];
+
+    expect(
+      decks.flatMap((deck) => deck.cards).map((card) => card.back)
+    ).toContainEqual(expect.stringContaining('Retrieving from memory'));
+    expect(getPage.mock.calls).toEqual([[ROOT_ID]]);
   });
 
   it('logs a failed back side as one line with the Notion code', async () => {
