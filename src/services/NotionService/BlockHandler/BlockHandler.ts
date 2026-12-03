@@ -194,6 +194,14 @@ function isSkippableRowError(error: unknown): boolean {
   );
 }
 
+function isNotionAccessError(error: unknown): error is APIResponseError {
+  return (
+    error instanceof APIResponseError &&
+    (error.code === APIErrorCode.ObjectNotFound ||
+      error.code === APIErrorCode.Unauthorized)
+  );
+}
+
 // Container blocks that Notion lets a user nest a toggle inside but which the
 // top-level walk never recurses into, so a toggle wrapped in one was dropped
 // from the deck (#4827). The upload path cards every toggle not nested inside
@@ -507,6 +515,8 @@ class BlockHandler implements IBlockRenderer {
 
   private headingTags = false;
 
+  private rootPageId: string | null = null;
+
   constructor(
     exporter: CustomExporter,
     api: NotionAPIWrapper,
@@ -766,6 +776,24 @@ class BlockHandler implements IBlockRenderer {
     return (await this.renderBackSide(block, handleChildren)).html;
   }
 
+  // A back side that Notion calls missing, or a token it no longer accepts, can
+  // mean the page stopped being shared while the conversion ran: one job lost
+  // access 24 minutes in and delivered a deck without most of its backs. Ask
+  // for the page itself; when that fails the same way, the conversion fails
+  // with Notion's error instead of finishing as a partial deck.
+  private async throwIfPageAccessLost(fetchError: unknown): Promise<void> {
+    if (this.rootPageId == null || !isNotionAccessError(fetchError)) {
+      return;
+    }
+    try {
+      await this.api.getPage(this.rootPageId);
+    } catch (pageError: unknown) {
+      if (isNotionAccessError(pageError)) {
+        throw pageError;
+      }
+    }
+  }
+
   private async renderBackSide(
     block: BlockObjectResponse,
     handleChildren?: boolean
@@ -774,8 +802,16 @@ class BlockHandler implements IBlockRenderer {
     try {
       children = await this.fetchBackSideChildren(block);
     } catch (fetchError: unknown) {
-      console.info('Get back side failed');
-      console.error(fetchError);
+      await this.throwIfPageAccessLost(fetchError);
+      if (fetchError instanceof APIResponseError) {
+        console.warn('[notion] back side fetch failed', {
+          blockId: block.id,
+          code: fetchError.code,
+        });
+      } else {
+        console.info('Get back side failed');
+        console.error(fetchError);
+      }
       return { html: null, emptyInNotion: false };
     }
     const emptyInNotion = isEmptyInNotion(block, children.response);
@@ -1155,6 +1191,7 @@ class BlockHandler implements IBlockRenderer {
   }
 
   async findFlashcards(locator: Finder): Promise<Deck[]> {
+    this.rootPageId = locator.parentType === 'page' ? locator.topLevelId : null;
     this.headingTags = locator.rules.TAGS === 'heading';
     this.chosenRescueRule = locator.rescueRule;
     this.deferredChosen = [];
