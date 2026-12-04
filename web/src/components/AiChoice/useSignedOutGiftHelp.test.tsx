@@ -24,7 +24,7 @@ describe('useSignedOutGiftHelp', () => {
 
   it('names the credits and the end date while the gift is open', () => {
     expect(helpFor(GIFT_OPEN, true)).toBe(
-      'For notes without headings or toggles. Free with an account: 100 credits until 4 December.'
+      'For notes without headings or toggles. Holiday special, free with an account: 100 credits until 4 December.'
     );
   });
 

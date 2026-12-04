@@ -18,8 +18,8 @@
   "busyRestart": "Une autre conversion utilise tes crédits IA offerts. Réessaie quand elle sera terminée.",
   "redo": "Claude peut écrire ce paquet à partir du même fichier, gratuitement avec tes crédits offerts.",
   "redoAction": "Le faire avec Claude",
-  "uploadChoiceHelp_one": "Pour des notes sans titres ni toggles. Gratuit avec un compte : {{count}} crédit jusqu’au {{date}}.",
-  "uploadChoiceHelp_other": "Pour des notes sans titres ni toggles. Gratuit avec un compte : {{count}} crédits jusqu’au {{date}}.",
+  "uploadChoiceHelp_one": "Pour des notes sans titres ni toggles. Offre des fêtes, gratuit avec un compte : {{count}} crédit jusqu’au {{date}}.",
+  "uploadChoiceHelp_other": "Pour des notes sans titres ni toggles. Offre des fêtes, gratuit avec un compte : {{count}} crédits jusqu’au {{date}}.",
   "card": {
     "modeLabel": "Comment créer ton paquet",
     "modeAsWritten": "Tel quel",
@@ -29,10 +29,10 @@
     "chooseFile": "Choisir un fichier",
     "rejected": "Les cartes Claude lisent les PDF, les photos, les notes et les fichiers zip Notion. Essaie l’un de ceux-là.",
     "removeFile": "Retirer",
-    "signupLead": "Crée un compte gratuit et Claude fera ce paquet. Ton fichier reste ici.",
+    "signupLead": "Offre des fêtes: crée un compte gratuit et Claude fera ce paquet. Ton fichier reste ici.",
     "notKept": "Ce navigateur ne peut pas garder ton fichier pendant l’inscription. Crée ton compte, puis dépose à nouveau le fichier.",
-    "footnoteSignedIn_one": "Il te reste {{count}} crédit gratuit",
-    "footnoteSignedIn_other": "Il te reste {{count}} crédits gratuits",
+    "footnoteSignedIn_one": "Offre des fêtes: il te reste {{count}} crédit gratuit",
+    "footnoteSignedIn_other": "Offre des fêtes: il te reste {{count}} crédits gratuits",
     "returnedLine": "Les crédits IA gratuits ne sont pas disponibles pour cet envoi, il sera donc converti comme d’habitude.",
     "returnedConvert": "Convertir"
   },
@@ -50,9 +50,9 @@
   "pill": {
     "credits_one": "{{count}} crédit",
     "credits_other": "{{count}} crédits",
-    "until": "Crédits IA gratuits, valables jusqu’au {{date}}",
-    "fromFirstUse_one": "Crédits IA gratuits, valables {{count}} jour après ton premier paquet IA et au plus tard jusqu’au {{date}}",
-    "fromFirstUse_other": "Crédits IA gratuits, valables {{count}} jours après ton premier paquet IA et au plus tard jusqu’au {{date}}"
+    "until": "Offre des fêtes: crédits IA gratuits, valables jusqu’au {{date}}",
+    "fromFirstUse_one": "Offre des fêtes: crédits IA gratuits, valables {{count}} jour après ton premier paquet IA et au plus tard jusqu’au {{date}}",
+    "fromFirstUse_other": "Offre des fêtes: crédits IA gratuits, valables {{count}} jours après ton premier paquet IA et au plus tard jusqu’au {{date}}"
   },
   "inUseNow": "Une conversion utilise tes crédits IA offerts en ce moment."
 }

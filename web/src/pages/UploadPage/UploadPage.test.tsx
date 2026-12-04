@@ -782,7 +782,9 @@ describe('UploadPage Claude cards on by default for PDFs and PowerPoint', () => 
         name: /upgrade to write cards with claude/i,
       })
     ).toBeNull();
-    expect(screen.getByText('100 free credits left')).toBeInTheDocument();
+    expect(
+      screen.getByText('Holiday special: 100 free credits left')
+    ).toBeInTheDocument();
     fakeGift = null;
   });
 
@@ -813,7 +815,9 @@ describe('UploadPage Claude cards on by default for PDFs and PowerPoint', () => 
     };
     renderPage();
 
-    expect(await screen.findByText('80 free credits left')).toBeInTheDocument();
+    expect(
+      await screen.findByText('Holiday special: 80 free credits left')
+    ).toBeInTheDocument();
     expect(
       screen.queryByRole('button', { name: /turn ai (on|off)/i })
     ).toBeNull();
@@ -1073,7 +1077,7 @@ describe('UploadPage AI off badge for a paying account', () => {
       renderPage();
 
       expect(
-        await screen.findByText('100 free credits left')
+        await screen.findByText('Holiday special: 100 free credits left')
       ).toBeInTheDocument();
       expect(screen.queryByText(/^Plus /)).not.toBeInTheDocument();
     });
@@ -2059,7 +2063,7 @@ describe('UploadPage signed-out Claude checkbox', () => {
 
       expect(
         screen.getByText(
-          'For notes without headings or toggles. Free with an account: 100 credits until 4 December.'
+          'For notes without headings or toggles. Holiday special, free with an account: 100 credits until 4 December.'
         )
       ).toBeInTheDocument();
       expect(screen.queryByText(SAMPLE_LINE)).toBeNull();
@@ -2075,7 +2079,7 @@ describe('UploadPage signed-out Claude checkbox', () => {
 
       expect(
         screen.getByText(
-          'For notes without headings or toggles. Free with an account: 1 credit until 15 January.'
+          'For notes without headings or toggles. Holiday special, free with an account: 1 credit until 15 January.'
         )
       ).toBeInTheDocument();
     });
@@ -2148,13 +2152,13 @@ describe('UploadPage signed-out Claude checkbox', () => {
           .split(' ')
           .map((id) => document.getElementById(id)?.textContent);
       expect(describedBy()).toEqual([
-        'For notes without headings or toggles. Free with an account: 100 credits until 4 December.',
+        'For notes without headings or toggles. Holiday special, free with an account: 100 credits until 4 December.',
       ]);
 
       fireEvent.click(box());
 
       expect(describedBy()).toEqual([
-        'For notes without headings or toggles. Free with an account: 100 credits until 4 December.',
+        'For notes without headings or toggles. Holiday special, free with an account: 100 credits until 4 December.',
         'Claude (Anthropic) reads the text in your file to write the cards. Privacy policy',
       ]);
       expect(
@@ -2205,7 +2209,7 @@ describe('UploadPage signed-out Claude checkbox', () => {
 
     const helpId = (box().getAttribute('aria-describedby') ?? '').split(' ')[0];
     expect(document.getElementById(helpId)).toHaveTextContent(/^$/);
-    expect(screen.queryByText(/Free with an account/)).toBeNull();
+    expect(screen.queryByText(/free with an account/i)).toBeNull();
     expect(screen.queryByText(SAMPLE_LINE)).toBeNull();
 
     fireEvent.click(box());
@@ -2220,7 +2224,7 @@ describe('UploadPage signed-out Claude checkbox', () => {
       renderPage();
 
       expect(box()).not.toBeChecked();
-      expect(screen.queryByText(/Free with an account/)).toBeNull();
+      expect(screen.queryByText(/free with an account/i)).toBeNull();
     } finally {
       fakeLocalsLoading = false;
     }
