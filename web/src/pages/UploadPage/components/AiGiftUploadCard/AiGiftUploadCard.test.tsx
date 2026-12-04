@@ -244,7 +244,7 @@ describe('the upload card when the page asks a signed-out visitor about Claude',
     dropOn(screen.getByTestId('ai-notes-dropzone'), [file('lecture.pdf')]);
     expect(
       await screen.findByText(
-        'Create a free account and Claude makes this deck. Your file stays right here.'
+        'Holiday special: create a free account and Claude makes this deck. Your file stays right here.'
       )
     ).toBeInTheDocument();
     expect(eventsNamed('file_dropped')).toEqual([
@@ -268,7 +268,7 @@ describe('the upload card when the page asks a signed-out visitor about Claude',
       file('lecture.pdf'),
     ]);
     await screen.findByText(
-      'Create a free account and Claude makes this deck. Your file stays right here.'
+      'Holiday special: create a free account and Claude makes this deck. Your file stays right here.'
     );
     await act(async () => {});
     const eventsBefore = vi.mocked(track).mock.calls.length;
@@ -277,7 +277,7 @@ describe('the upload card when the page asks a signed-out visitor about Claude',
 
     expect(
       screen.queryByText(
-        'Create a free account and Claude makes this deck. Your file stays right here.'
+        'Holiday special: create a free account and Claude makes this deck. Your file stays right here.'
       )
     ).toBeNull();
     expect(screen.queryByText('lecture.pdf')).toBeNull();
@@ -377,7 +377,7 @@ describe('the upload card for a signed-out visitor who chose Claude on the page'
       expect(screen.getByText('2 KB')).toBeInTheDocument();
       expect(
         await screen.findByText(
-          'Create a free account and Claude makes this deck. Your file stays right here.'
+          'Holiday special: create a free account and Claude makes this deck. Your file stays right here.'
         )
       ).toBeInTheDocument();
       expect(screen.getByLabelText('Email')).toBeInTheDocument();
@@ -702,7 +702,7 @@ describe('the convert step for an account with gift credits', () => {
     renderCard(true);
 
     expect(
-      await screen.findByText('100 free credits left')
+      await screen.findByText('Holiday special: 100 free credits left')
     ).toBeInTheDocument();
   });
 
@@ -715,7 +715,7 @@ describe('the convert step for an account with gift credits', () => {
     renderCard(true);
 
     expect(
-      await screen.findByText('100 free credits left')
+      await screen.findByText('Holiday special: 100 free credits left')
     ).toBeInTheDocument();
     expect(screen.queryByText(/this month/)).toBeNull();
     expect(hold?.([file('notes.txt')])).toBe(false);
