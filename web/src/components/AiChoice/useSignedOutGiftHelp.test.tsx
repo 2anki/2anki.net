@@ -29,6 +29,16 @@ describe('useSignedOutGiftHelp', () => {
     );
   });
 
+  it('falls back to the credits end from a server that sends no claim date', () => {
+    const { claimsCloseAt: _omitted, ...fromOlderServer } = GIFT_OPEN as {
+      claimsCloseAt?: string;
+    } & AiGiftStatus;
+
+    expect(helpFor(fromOlderServer as AiGiftStatus, true)).toBe(
+      'For notes without headings or toggles. Holiday special until 2 January, free with an account: 100 credits.'
+    );
+  });
+
   it.each<[string, AiGiftStatus]>([
     ['closed', { state: 'closed', feedbackDue: false }],
     ['full', { state: 'full', feedbackDue: false }],

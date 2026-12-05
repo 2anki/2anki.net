@@ -520,7 +520,10 @@ describe('GET /api/ai/gift for each kind of account', () => {
     const holidayRound = new Date('2026-12-05T10:00:00.000Z');
     h.setNow(holidayRound);
 
-    expect((await getGift(h, 5)).body).toMatchObject({ state: 'closed' });
+    expect((await getGift(h, 5)).body).toEqual({
+      state: 'closed',
+      feedbackDue: true,
+    });
     expect((await getGift(h, 6)).body.state).toBe('open');
     expect(await firstUpload(h, 5)).toMatchObject({ created: false });
     expect(h.gifts.gifts).toHaveLength(1);

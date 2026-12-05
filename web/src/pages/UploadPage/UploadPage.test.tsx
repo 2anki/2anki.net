@@ -222,7 +222,8 @@ describe('UploadPage one centred column', () => {
         credits: 100,
         hasCredits: false,
         validDays: 7,
-        endsAt: '2026-12-04T12:00:00.000Z',
+        endsAt: '2027-01-02T12:00:00.000Z',
+        claimsCloseAt: '2026-12-31T12:00:00.000Z',
         feedbackDue: false,
       } satisfies AiGiftStatus,
     ],
@@ -2005,7 +2006,8 @@ describe('UploadPage signed-out Claude checkbox', () => {
     credits: 100,
     hasCredits: false,
     validDays: 7,
-    endsAt: '2026-12-04T12:00:00.000Z',
+    endsAt: '2027-01-02T12:00:00.000Z',
+    claimsCloseAt: '2026-12-31T12:00:00.000Z',
     feedbackDue: false,
   };
 
@@ -2058,22 +2060,22 @@ describe('UploadPage signed-out Claude checkbox', () => {
       ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
     });
 
-    it('says how many credits an account gets and until when, from the gift end date', () => {
+    it('says how many credits an account gets and until when, from the day new grants stop', () => {
       renderPage();
 
       expect(
         screen.getByText(
-          'For notes without headings or toggles. Holiday special until 4 December, free with an account: 100 credits.'
+          'For notes without headings or toggles. Holiday special until 31 December, free with an account: 100 credits.'
         )
       ).toBeInTheDocument();
       expect(screen.queryByText(SAMPLE_LINE)).toBeNull();
     });
 
-    it('reads the end date from the server, not a fixed day', () => {
+    it('reads the day new grants stop from the server, not a fixed day', () => {
       fakeGift = {
         ...GIFT_OPEN,
         credits: 1,
-        endsAt: '2027-01-15T12:00:00.000Z',
+        claimsCloseAt: '2027-01-15T12:00:00.000Z',
       };
       renderPage();
 
@@ -2152,13 +2154,13 @@ describe('UploadPage signed-out Claude checkbox', () => {
           .split(' ')
           .map((id) => document.getElementById(id)?.textContent);
       expect(describedBy()).toEqual([
-        'For notes without headings or toggles. Holiday special until 4 December, free with an account: 100 credits.',
+        'For notes without headings or toggles. Holiday special until 31 December, free with an account: 100 credits.',
       ]);
 
       fireEvent.click(box());
 
       expect(describedBy()).toEqual([
-        'For notes without headings or toggles. Holiday special until 4 December, free with an account: 100 credits.',
+        'For notes without headings or toggles. Holiday special until 31 December, free with an account: 100 credits.',
         'Claude (Anthropic) reads the text in your file to write the cards. Privacy policy',
       ]);
       expect(
