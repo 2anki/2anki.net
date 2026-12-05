@@ -2,7 +2,11 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { useAiGift } from '../../../../lib/hooks/useAiGift';
-import { giftOfferOf, type GiftOffer } from '../../../../lib/backend/aiGift';
+import {
+  giftAlreadyHad,
+  giftOfferOf,
+  type GiftOffer,
+} from '../../../../lib/backend/aiGift';
 import { track } from '../../../../lib/analytics/track';
 import { useUploadZoneActivity } from '../../../../lib/upload/uploadZoneActivity';
 import { giftHandoffState } from '../../../../lib/aiGift/giftHandoff';
@@ -66,10 +70,12 @@ function activeOffer(
 // for the person's own click, with the reason, before it converts.
 function ReturnedFileStep({
   files,
+  hadGift,
   onConvert,
   onRemove,
 }: Readonly<{
   files: readonly File[];
+  hadGift: boolean;
   onConvert: () => void;
   onRemove: () => void;
 }>) {
@@ -77,7 +83,9 @@ function ReturnedFileStep({
   return (
     <div className={styles.step} data-testid="returned-file">
       <HeldFileRows files={files} onRemove={onRemove} />
-      <p className={styles.signupLead}>{t('card.returnedLine')}</p>
+      <p className={styles.signupLead}>
+        {hadGift ? t('card.usedLine') : t('card.returnedLine')}
+      </p>
       <button
         type="button"
         className={`${sharedStyles.btnPrimary} ${styles.chooseButton}`}
@@ -280,6 +288,7 @@ export function AiGiftUploadCard({
         {returned != null && (
           <ReturnedFileStep
             files={returned}
+            hadGift={giftAlreadyHad(status)}
             onConvert={() => {
               setReturned(null);
               handOff(returned, null);

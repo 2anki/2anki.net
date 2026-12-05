@@ -57,6 +57,12 @@ describe('parseAiGiftStatus', () => {
     ).toMatchObject({ state: 'claimed', credits: 70, firstUsed: true });
   });
 
+  it('reads a closed gift for an account that already had its grant', () => {
+    expect(
+      parseAiGiftStatus({ state: 'closed', feedbackDue: false, hadGift: true })
+    ).toEqual({ state: 'closed', feedbackDue: false, hadGift: true });
+  });
+
   it('treats anything it cannot read as closed', () => {
     expect(parseAiGiftStatus({ state: 'open', credits: 100 })).toEqual({
       state: 'closed',

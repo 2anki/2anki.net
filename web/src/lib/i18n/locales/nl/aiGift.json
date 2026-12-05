@@ -18,8 +18,8 @@
   "busyRestart": "Een andere conversie gebruikt je gratis AI-credits. Probeer het opnieuw als die klaar is.",
   "redo": "Claude kan dit deck uit hetzelfde bestand schrijven, gratis met je cadeaucredits.",
   "redoAction": "Maak het met Claude",
-  "uploadChoiceHelp_one": "Voor notities zonder koppen of toggles. Feestdagenactie tot {{date}}, gratis met een account: {{count}} credit.",
-  "uploadChoiceHelp_other": "Voor notities zonder koppen of toggles. Feestdagenactie tot {{date}}, gratis met een account: {{count}} credits.",
+  "uploadChoiceHelp_one": "Voor notities zonder koppen of toggles. Feestdagenactie tot {{date}}, gratis met een account: {{count}} credit, één cadeau per account.",
+  "uploadChoiceHelp_other": "Voor notities zonder koppen of toggles. Feestdagenactie tot {{date}}, gratis met een account: {{count}} credits, één cadeau per account.",
   "card": {
     "modeLabel": "Zo maak je je deck",
     "modeAsWritten": "Zoals geschreven",
@@ -29,11 +29,12 @@
     "chooseFile": "Bestand kiezen",
     "rejected": "Claude-kaarten lezen pdf’s, foto’s, notities en Notion-zipbestanden. Probeer er een van.",
     "removeFile": "Verwijderen",
-    "signupLead": "Feestdagenactie: maak een gratis account en Claude maakt dit deck. Je bestand blijft hier.",
+    "signupLead": "Feestdagenactie: maak een gratis account en Claude maakt dit deck. Eén cadeau per account. Je bestand blijft hier.",
     "notKept": "Deze browser kan je bestand niet bewaren terwijl je je aanmeldt. Maak je account en sleep het bestand daarna opnieuw hierheen.",
     "footnoteSignedIn_one": "Feestdagenactie: nog {{count}} gratis credit",
     "footnoteSignedIn_other": "Feestdagenactie: nog {{count}} gratis credits",
     "returnedLine": "Gratis AI-credits zijn niet beschikbaar voor deze upload, dus hij wordt op de gewone manier omgezet.",
+    "usedLine": "Dit account heeft zijn gratis AI-credits al gehad (één cadeau per account), dus deze upload wordt op de gewone manier omgezet.",
     "returnedConvert": "Omzetten"
   },
   "convert": {

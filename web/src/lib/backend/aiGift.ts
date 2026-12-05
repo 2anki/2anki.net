@@ -11,8 +11,9 @@ interface GiftNextUpload {
 // hasCredits is the server's answer to whether this account's next upload
 // runs on gift credits; the page shows the offer from it and never works it
 // out on its own.
+// hadGift: this account's own grant has ended; there is one per account.
 export type AiGiftStatus =
-  | { state: 'closed'; feedbackDue: boolean }
+  | { state: 'closed'; feedbackDue: boolean; hadGift?: boolean }
   | (GiftNextUpload & {
       state: 'open';
       credits: number;
@@ -103,7 +104,19 @@ export function parseAiGiftStatus(data: unknown): AiGiftStatus {
       ...nextUploadOf(data),
     };
   }
-  return { state: 'closed', feedbackDue };
+  return {
+    state: 'closed',
+    feedbackDue,
+    ...(data.hadGift === true ? { hadGift: true } : {}),
+  };
+}
+
+// Whether this account already had its one gift: a grant that has ended or
+// is spent. A signed-out visitor sees the offer before the server knows the
+// account, so the page says this when the account turns out to have had it.
+export function giftAlreadyHad(status: AiGiftStatus | null): boolean {
+  if (status?.state === 'closed') return status.hadGift === true;
+  return status?.state === 'claimed' && status.credits <= 0;
 }
 
 // The gift as the upload card offers it, every answer the server's: whether

@@ -303,7 +303,7 @@ describe('HomePage signed-out Claude checkbox', () => {
   const SAMPLE_LINE =
     'For notes without headings or toggles. See a free sample first.';
   const GIFT_LINE =
-    'For notes without headings or toggles. Holiday special until 31 December, free with an account: 100 credits.';
+    'For notes without headings or toggles. Holiday special until 31 December, free with an account: 100 credits, one gift per account.';
   const GIFT_OPEN: AiGiftStatus = {
     state: 'open',
     credits: 100,

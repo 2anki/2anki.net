@@ -18,8 +18,8 @@
   "busyRestart": "Outra conversão está usando seus créditos de IA grátis. Tente de novo quando ela terminar.",
   "redo": "O Claude pode escrever este baralho com o mesmo arquivo, grátis com seus créditos de presente.",
   "redoAction": "Fazer com o Claude",
-  "uploadChoiceHelp_one": "Para notas sem títulos nem toggles. Especial de fim de ano até {{date}}, grátis com uma conta: {{count}} crédito.",
-  "uploadChoiceHelp_other": "Para notas sem títulos nem toggles. Especial de fim de ano até {{date}}, grátis com uma conta: {{count}} créditos.",
+  "uploadChoiceHelp_one": "Para notas sem títulos nem toggles. Especial de fim de ano até {{date}}, grátis com uma conta: {{count}} crédito, um presente por conta.",
+  "uploadChoiceHelp_other": "Para notas sem títulos nem toggles. Especial de fim de ano até {{date}}, grátis com uma conta: {{count}} créditos, um presente por conta.",
   "card": {
     "modeLabel": "Como criar seu baralho",
     "modeAsWritten": "Como está",
@@ -29,11 +29,12 @@
     "chooseFile": "Escolher arquivo",
     "rejected": "Os cartões do Claude leem PDFs, fotos, notas e arquivos zip do Notion. Tente um desses.",
     "removeFile": "Remover",
-    "signupLead": "Especial de fim de ano: crie uma conta grátis e o Claude faz este baralho. Seu arquivo fica aqui.",
+    "signupLead": "Especial de fim de ano: crie uma conta grátis e o Claude faz este baralho. Um presente por conta. Seu arquivo fica aqui.",
     "notKept": "Este navegador não consegue guardar seu arquivo enquanto você se cadastra. Crie sua conta e solte o arquivo de novo.",
     "footnoteSignedIn_one": "Especial de fim de ano: resta {{count}} crédito grátis",
     "footnoteSignedIn_other": "Especial de fim de ano: restam {{count}} créditos grátis",
     "returnedLine": "Os créditos de IA grátis não estão disponíveis para este envio, então ele será convertido do jeito de sempre.",
+    "usedLine": "Esta conta já recebeu seus créditos de IA grátis (um presente por conta), então este envio será convertido do jeito de sempre.",
     "returnedConvert": "Converter"
   },
   "convert": {

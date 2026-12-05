@@ -492,6 +492,7 @@ describe('GET /api/ai/gift for each kind of account', () => {
     expect((await getGift(h, 5)).body).toEqual({
       state: 'closed',
       feedbackDue: false,
+      hadGift: true,
     });
   });
 
@@ -502,7 +503,7 @@ describe('GET /api/ai/gift for each kind of account', () => {
     expect((await getGift(h, 5)).body.state).toBe('closed');
   });
 
-  it('keeps a first-round grant closed while the holiday round is open, makes it no second one, and counts it at its cost', async () => {
+  it('keeps a first-round grant closed while the holiday round is open, says the account had its gift, makes it no second one, and counts it at its cost', async () => {
     const firstRoundEnd = new Date('2026-12-04T22:00:00.000Z');
     await h.gifts.startGrant({
       userId: 5,
@@ -523,6 +524,7 @@ describe('GET /api/ai/gift for each kind of account', () => {
     expect((await getGift(h, 5)).body).toEqual({
       state: 'closed',
       feedbackDue: true,
+      hadGift: true,
     });
     expect((await getGift(h, 6)).body.state).toBe('open');
     expect(await firstUpload(h, 5)).toMatchObject({ created: false });
