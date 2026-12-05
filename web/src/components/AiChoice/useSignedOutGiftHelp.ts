@@ -6,7 +6,9 @@ import { formatGiftDay } from '../AiGift/formatGiftDate';
 
 // The free AI credits gift's line under the signed-out Claude checkbox: null
 // until both the session and the gift status are known, so the gift wording
-// never shows before the server says the offer is open for this visitor.
+// never shows before the server says the offer is open for this visitor. The
+// date is when new grants stop; a grant itself runs validDays from its first
+// AI deck, so the credits' outer end would overstate how long they last.
 export function useSignedOutGiftHelp(
   gift: AiGiftStatus | null,
   localsLoaded: boolean
@@ -17,6 +19,6 @@ export function useSignedOutGiftHelp(
   if (gift.state !== 'open' || getStoredPassToken() != null) return undefined;
   return t('uploadChoiceHelp', {
     count: gift.credits,
-    date: formatGiftDay(gift.endsAt, language),
+    date: formatGiftDay(gift.claimsCloseAt ?? gift.endsAt, language),
   });
 }

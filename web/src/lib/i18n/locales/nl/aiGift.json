@@ -18,8 +18,8 @@
   "busyRestart": "Een andere conversie gebruikt je gratis AI-credits. Probeer het opnieuw als die klaar is.",
   "redo": "Claude kan dit deck uit hetzelfde bestand schrijven, gratis met je cadeaucredits.",
   "redoAction": "Maak het met Claude",
-  "uploadChoiceHelp_one": "Voor notities zonder koppen of toggles. Feestdagenactie, gratis met een account: {{count}} credit tot {{date}}.",
-  "uploadChoiceHelp_other": "Voor notities zonder koppen of toggles. Feestdagenactie, gratis met een account: {{count}} credits tot {{date}}.",
+  "uploadChoiceHelp_one": "Voor notities zonder koppen of toggles. Feestdagenactie tot {{date}}, gratis met een account: {{count}} credit.",
+  "uploadChoiceHelp_other": "Voor notities zonder koppen of toggles. Feestdagenactie tot {{date}}, gratis met een account: {{count}} credits.",
   "card": {
     "modeLabel": "Zo maak je je deck",
     "modeAsWritten": "Zoals geschreven",

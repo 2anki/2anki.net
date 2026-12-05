@@ -2063,7 +2063,7 @@ describe('UploadPage signed-out Claude checkbox', () => {
 
       expect(
         screen.getByText(
-          'For notes without headings or toggles. Holiday special, free with an account: 100 credits until 4 December.'
+          'For notes without headings or toggles. Holiday special until 4 December, free with an account: 100 credits.'
         )
       ).toBeInTheDocument();
       expect(screen.queryByText(SAMPLE_LINE)).toBeNull();
@@ -2079,7 +2079,7 @@ describe('UploadPage signed-out Claude checkbox', () => {
 
       expect(
         screen.getByText(
-          'For notes without headings or toggles. Holiday special, free with an account: 1 credit until 15 January.'
+          'For notes without headings or toggles. Holiday special until 15 January, free with an account: 1 credit.'
         )
       ).toBeInTheDocument();
     });
@@ -2152,13 +2152,13 @@ describe('UploadPage signed-out Claude checkbox', () => {
           .split(' ')
           .map((id) => document.getElementById(id)?.textContent);
       expect(describedBy()).toEqual([
-        'For notes without headings or toggles. Holiday special, free with an account: 100 credits until 4 December.',
+        'For notes without headings or toggles. Holiday special until 4 December, free with an account: 100 credits.',
       ]);
 
       fireEvent.click(box());
 
       expect(describedBy()).toEqual([
-        'For notes without headings or toggles. Holiday special, free with an account: 100 credits until 4 December.',
+        'For notes without headings or toggles. Holiday special until 4 December, free with an account: 100 credits.',
         'Claude (Anthropic) reads the text in your file to write the cards. Privacy policy',
       ]);
       expect(

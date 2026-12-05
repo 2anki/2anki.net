@@ -18,8 +18,8 @@
   "busyRestart": "Un’altra conversione sta usando i tuoi crediti IA gratis. Riprova quando è finita.",
   "redo": "Claude può scrivere questo mazzo dallo stesso file, gratis con i tuoi crediti regalo.",
   "redoAction": "Fallo con Claude",
-  "uploadChoiceHelp_one": "Per appunti senza titoli né toggle. Speciale feste, gratis con un account: {{count}} credito fino al {{date}}.",
-  "uploadChoiceHelp_other": "Per appunti senza titoli né toggle. Speciale feste, gratis con un account: {{count}} crediti fino al {{date}}.",
+  "uploadChoiceHelp_one": "Per appunti senza titoli né toggle. Speciale feste fino al {{date}}, gratis con un account: {{count}} credito.",
+  "uploadChoiceHelp_other": "Per appunti senza titoli né toggle. Speciale feste fino al {{date}}, gratis con un account: {{count}} crediti.",
   "card": {
     "modeLabel": "Come creare il tuo mazzo",
     "modeAsWritten": "Così com'è",

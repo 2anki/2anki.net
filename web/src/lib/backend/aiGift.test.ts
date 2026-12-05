@@ -24,6 +24,26 @@ describe('parseAiGiftStatus', () => {
     });
   });
 
+  it.each([
+    [
+      'the day new grants stop',
+      '2026-12-31T12:00:00.000Z',
+      '2026-12-31T12:00:00.000Z',
+    ],
+    ['nothing when the server sends no date', 42, undefined],
+  ])('reads %s from an open gift', (_label, sent, read) => {
+    const status = parseAiGiftStatus({
+      state: 'open',
+      hasCredits: false,
+      claimsCloseAt: sent,
+      ...TERMS,
+    });
+
+    expect(status.state === 'open' ? status.claimsCloseAt : 'not open').toBe(
+      read
+    );
+  });
+
   it('reads a grant with its clock', () => {
     expect(
       parseAiGiftStatus({

@@ -52,6 +52,7 @@ function statusBody(result: AiGiftStatus) {
         hasCredits: result.hasCredits,
         validDays: result.validDays,
         endsAt: result.endsAt.toISOString(),
+        claimsCloseAt: result.claimsCloseAt.toISOString(),
         feedbackDue: false,
         ...nextUploadBody(result),
       };

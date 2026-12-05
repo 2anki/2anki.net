@@ -402,6 +402,26 @@ exports[`produces a stable deck for Notion nested toggle 1`] = `
 ]
 `;
 
+exports[`produces a stable deck for Notion nested toggle 2`] = `
+[
+  {
+    "cardCount": 1,
+    "cards": [
+      {
+        "back": "<p id="3077ab29-a11e-80de-ae12-c5cee44892a3" class="">XD: answer</p><ul id="3077ab29-a11e-80a6-ab18-edc1cc3a87cb" class="toggle"><li><details class="toggle"><summary class="toggle">XD: 2</summary><p id="3077ab29-a11e-808a-bea2-ef083b04a8a0" class="">XD: answer</p></details></li></ul>",
+        "front": "<div class='toggle'>XD: 1</div>",
+        "media": [],
+        "tags": [],
+        "type": "cloze",
+      },
+    ],
+    "globalTags": [],
+    "name": "Nested Toggle Test",
+    "styleBytes": 29965,
+  },
+]
+`;
+
 exports[`produces a stable deck for Notion nested toggles 1`] = `
 [
   {

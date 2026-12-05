@@ -285,6 +285,7 @@ describe('GET /api/ai/gift for each kind of account', () => {
         hasCredits: false,
         validDays: 7,
         endsAt: AI_GIFT_CREDITS_EXPIRE_BY.toISOString(),
+        claimsCloseAt: AI_GIFT_CLAIMS_CLOSE_AT.toISOString(),
         feedbackDue: false,
       },
     });
@@ -297,6 +298,7 @@ describe('GET /api/ai/gift for each kind of account', () => {
       hasCredits: true,
       validDays: 7,
       endsAt: AI_GIFT_CREDITS_EXPIRE_BY.toISOString(),
+      claimsCloseAt: AI_GIFT_CLAIMS_CLOSE_AT.toISOString(),
       feedbackDue: false,
       claudeDefaultForPdf: false,
       aiBudgetAvailable: true,

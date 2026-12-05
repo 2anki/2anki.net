@@ -18,8 +18,8 @@
   "busyRestart": "Otra conversión está usando tus créditos de IA gratis. Vuelve a intentarlo cuando termine.",
   "redo": "Claude puede escribir este mazo con el mismo archivo, gratis con tus créditos de regalo.",
   "redoAction": "Hacerlo con Claude",
-  "uploadChoiceHelp_one": "Para apuntes sin encabezados ni toggles. Especial de fiestas, gratis con una cuenta: {{count}} crédito hasta el {{date}}.",
-  "uploadChoiceHelp_other": "Para apuntes sin encabezados ni toggles. Especial de fiestas, gratis con una cuenta: {{count}} créditos hasta el {{date}}.",
+  "uploadChoiceHelp_one": "Para apuntes sin encabezados ni toggles. Especial de fiestas hasta el {{date}}, gratis con una cuenta: {{count}} crédito.",
+  "uploadChoiceHelp_other": "Para apuntes sin encabezados ni toggles. Especial de fiestas hasta el {{date}}, gratis con una cuenta: {{count}} créditos.",
   "card": {
     "modeLabel": "Cómo crear tu mazo",
     "modeAsWritten": "Tal como está",

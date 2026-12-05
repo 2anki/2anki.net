@@ -8,7 +8,8 @@ const GIFT_OPEN: AiGiftStatus = {
   credits: 100,
   hasCredits: false,
   validDays: 7,
-  endsAt: '2026-12-04T12:00:00.000Z',
+  endsAt: '2027-01-02T12:00:00.000Z',
+  claimsCloseAt: '2026-12-31T12:00:00.000Z',
   feedbackDue: false,
 };
 
@@ -22,9 +23,9 @@ describe('useSignedOutGiftHelp', () => {
     globalThis.localStorage.clear();
   });
 
-  it('names the credits and the end date while the gift is open', () => {
+  it('names the credits and the day new grants stop while the gift is open', () => {
     expect(helpFor(GIFT_OPEN, true)).toBe(
-      'For notes without headings or toggles. Holiday special, free with an account: 100 credits until 4 December.'
+      'For notes without headings or toggles. Holiday special until 31 December, free with an account: 100 credits.'
     );
   });
 

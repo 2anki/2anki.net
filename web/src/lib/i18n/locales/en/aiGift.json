@@ -18,8 +18,8 @@
   "busyRestart": "Another conversion is using your free AI credits. Try again when it finishes.",
   "redo": "Claude can write this deck from the same file, free with your gift credits.",
   "redoAction": "Make it with Claude",
-  "uploadChoiceHelp_one": "For notes without headings or toggles. Holiday special, free with an account: {{count}} credit until {{date}}.",
-  "uploadChoiceHelp_other": "For notes without headings or toggles. Holiday special, free with an account: {{count}} credits until {{date}}.",
+  "uploadChoiceHelp_one": "For notes without headings or toggles. Holiday special until {{date}}, free with an account: {{count}} credit.",
+  "uploadChoiceHelp_other": "For notes without headings or toggles. Holiday special until {{date}}, free with an account: {{count}} credits.",
   "card": {
     "modeLabel": "How to make your deck",
     "modeAsWritten": "As written",
