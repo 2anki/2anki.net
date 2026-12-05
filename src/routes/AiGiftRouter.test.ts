@@ -502,6 +502,29 @@ describe('GET /api/ai/gift for each kind of account', () => {
     expect((await getGift(h, 5)).body.state).toBe('closed');
   });
 
+  it('keeps a first-round grant closed while the holiday round is open, makes it no second one, and counts it at its cost', async () => {
+    const firstRoundEnd = new Date('2026-12-04T22:00:00.000Z');
+    await h.gifts.startGrant({
+      userId: 5,
+      credits: AI_GIFT_CREDITS_PER_CLAIM,
+      startedAt: new Date('2026-11-30T10:00:00.000Z'),
+      expiresAt: firstRoundEnd,
+      ipHash: null,
+    });
+    h.gifts.spend.push({ giftId: 1, userId: 5, costUsd: 0.4, at: OPENING });
+    const holidayRound = new Date('2026-12-05T10:00:00.000Z');
+    h.setNow(holidayRound);
+
+    expect((await getGift(h, 5)).body).toEqual({
+      state: 'closed',
+      feedbackDue: false,
+    });
+    expect((await getGift(h, 6)).body.state).toBe('open');
+    expect(await firstUpload(h, 5)).toMatchObject({ created: false });
+    expect(h.gifts.gifts).toHaveLength(1);
+    expect(await h.gifts.exposureCredits(holidayRound)).toBeCloseTo(40, 5);
+  });
+
   it('shows a used-up grant as having no credits', async () => {
     await firstUpload(h, 5);
     h.gifts.spend.push({ giftId: 1, userId: 5, costUsd: 5, at: OPENING });
