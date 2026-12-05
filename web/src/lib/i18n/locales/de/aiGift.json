@@ -18,8 +18,8 @@
   "busyRestart": "Eine andere Konvertierung nutzt gerade deine Gratis-KI-Credits. Versuch es noch einmal, wenn sie fertig ist.",
   "redo": "Claude kann diesen Stapel aus derselben Datei schreiben, gratis mit deinen Geschenk-Credits.",
   "redoAction": "Mit Claude erstellen",
-  "uploadChoiceHelp_one": "Für Notizen ohne Überschriften oder Toggles. Kostenlos mit Konto: {{count}} Credit bis zum {{date}}.",
-  "uploadChoiceHelp_other": "Für Notizen ohne Überschriften oder Toggles. Kostenlos mit Konto: {{count}} Credits bis zum {{date}}.",
+  "uploadChoiceHelp_one": "Für Notizen ohne Überschriften oder Toggles. Feiertagsaktion bis zum {{date}}, kostenlos mit Konto: {{count}} Credit.",
+  "uploadChoiceHelp_other": "Für Notizen ohne Überschriften oder Toggles. Feiertagsaktion bis zum {{date}}, kostenlos mit Konto: {{count}} Credits.",
   "card": {
     "modeLabel": "So entsteht dein Deck",
     "modeAsWritten": "Wie geschrieben",
@@ -29,10 +29,10 @@
     "chooseFile": "Datei wählen",
     "rejected": "Claude-Karten lesen PDFs, Fotos, Notizen und Notion-ZIP-Dateien. Probier eine davon.",
     "removeFile": "Entfernen",
-    "signupLead": "Erstelle ein kostenloses Konto und Claude macht dieses Deck. Deine Datei bleibt hier.",
+    "signupLead": "Feiertagsaktion: Erstelle ein kostenloses Konto und Claude macht dieses Deck. Deine Datei bleibt hier.",
     "notKept": "Dieser Browser kann deine Datei während der Anmeldung nicht behalten. Erstelle dein Konto und leg die Datei dann noch einmal ab.",
-    "footnoteSignedIn_one": "Noch {{count}} kostenloses Credit",
-    "footnoteSignedIn_other": "Noch {{count}} kostenlose Credits",
+    "footnoteSignedIn_one": "Feiertagsaktion: noch {{count}} kostenloses Credit",
+    "footnoteSignedIn_other": "Feiertagsaktion: noch {{count}} kostenlose Credits",
     "returnedLine": "Kostenlose KI-Credits sind für diesen Upload nicht verfügbar, deshalb wird er wie gewohnt umgewandelt.",
     "returnedConvert": "Umwandeln"
   },
@@ -50,9 +50,9 @@
   "pill": {
     "credits_one": "{{count}} Credit",
     "credits_other": "{{count}} Credits",
-    "until": "Kostenlose KI-Credits, gültig bis {{date}}",
-    "fromFirstUse_one": "Kostenlose KI-Credits, gültig {{count}} Tag ab deinem ersten KI-Deck und höchstens bis {{date}}",
-    "fromFirstUse_other": "Kostenlose KI-Credits, gültig {{count}} Tage ab deinem ersten KI-Deck und höchstens bis {{date}}"
+    "until": "Feiertagsaktion: kostenlose KI-Credits, gültig bis {{date}}",
+    "fromFirstUse_one": "Feiertagsaktion: kostenlose KI-Credits, gültig {{count}} Tag ab deinem ersten KI-Deck und höchstens bis {{date}}",
+    "fromFirstUse_other": "Feiertagsaktion: kostenlose KI-Credits, gültig {{count}} Tage ab deinem ersten KI-Deck und höchstens bis {{date}}"
   },
   "inUseNow": "Gerade nutzt eine Konvertierung deine Gratis-KI-Credits."
 }

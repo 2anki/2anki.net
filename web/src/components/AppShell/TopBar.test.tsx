@@ -135,7 +135,7 @@ describe('TopBar free AI credits pill', () => {
     expiresAt: '2026-12-02T12:00:00.000Z',
     firstUsed: true,
     validDays: 7,
-    endsAt: '2026-12-04T22:00:00.000Z',
+    endsAt: '2027-01-02T12:00:00.000Z',
     feedbackDue: false,
   };
 
@@ -146,7 +146,7 @@ describe('TopBar free AI credits pill', () => {
     expect(await screen.findByText('70 credits')).toBeInTheDocument();
     expect(
       screen.getByText(
-        `Free AI credits, valid until ${formatGiftDate(claimed.expiresAt, 'en')}`
+        `Holiday special: free AI credits, valid until ${formatGiftDate(claimed.expiresAt, 'en')}`
       )
     ).toBeInTheDocument();
   });
@@ -157,7 +157,7 @@ describe('TopBar free AI credits pill', () => {
       credits: 100,
       hasCredits: true,
       validDays: 7,
-      endsAt: '2026-12-04T22:00:00.000Z',
+      endsAt: '2027-01-02T12:00:00.000Z',
       feedbackDue: false,
     });
     renderTopBar();
@@ -165,7 +165,7 @@ describe('TopBar free AI credits pill', () => {
     expect(await screen.findByText('100 credits')).toBeInTheDocument();
     expect(
       screen.getByText(
-        `Free AI credits, valid 7 days from your first AI deck and until ${formatGiftDate('2026-12-04T22:00:00.000Z', 'en')} at the latest`
+        `Holiday special: free AI credits, valid 7 days from your first AI deck and until ${formatGiftDate('2027-01-02T12:00:00.000Z', 'en')} at the latest`
       )
     ).toBeInTheDocument();
   });

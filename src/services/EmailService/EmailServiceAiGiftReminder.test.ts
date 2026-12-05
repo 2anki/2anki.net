@@ -57,10 +57,10 @@ describe('AI gift reminder email', () => {
     );
 
     const msg = lastMessage();
-    expect(msg.subject).toBe('Your 100 free AI credits end on 4 December');
+    expect(msg.subject).toBe('Your 100 free AI credits end on 2 January');
     expect(msg.text).toBe(
       [
-        'You still have 100 free AI credits on 2anki. They end on 4 December 2026 at 22:00 UTC.',
+        'You still have 100 free AI credits on 2anki. They end on 2 January 2027 at 12:00 UTC.',
         'Upload notes, a PDF, or slides, and Claude writes the flashcards.',
         'Upload a file: https://2anki.net/r/email?t=tok-gift&c=ai_gift_reminder&to=/upload',
         'Questions? Reply to this email.',
@@ -115,10 +115,10 @@ describe('AI gift reminder email', () => {
 
     const msg = lastMessage();
     expect(msg.subject).toBe(
-      'Deine 100 kostenlosen KI-Credits enden am 4. Dezember'
+      'Deine 100 kostenlosen KI-Credits enden am 2. Januar'
     );
     expect(msg.text).toContain(
-      'Du hast noch 100 kostenlose KI-Credits bei 2anki. Sie enden am 4. Dezember 2026 um 22:00 UTC.'
+      'Du hast noch 100 kostenlose KI-Credits bei 2anki. Sie enden am 2. Januar 2027 um 12:00 UTC.'
     );
     expect(msg.text).toContain(
       'Datei hochladen: https://2anki.net/r/email?t=tok-gift&c=ai_gift_reminder&to=/upload'
@@ -153,7 +153,7 @@ describe('AI gift reminder email', () => {
     );
 
     expect(preview.subject).toBe(
-      'Deine 100 kostenlosen KI-Credits enden am 4. Dezember'
+      'Deine 100 kostenlosen KI-Credits enden am 2. Januar'
     );
     expect(send).not.toHaveBeenCalled();
   });

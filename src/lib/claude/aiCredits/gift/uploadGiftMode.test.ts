@@ -1,6 +1,7 @@
 import { vi } from 'vitest';
 import { restartAiGiftMode, uploadAiGiftMode } from './uploadGiftMode';
 import type { AiGiftGrant } from './giftBalance';
+import { AI_GIFT_CLAIMS_CLOSE_AT } from './giftTerms';
 
 const NOW = new Date('2026-11-25T12:00:00.000Z');
 
@@ -81,7 +82,7 @@ describe('uploadAiGiftMode', () => {
 
   it('leaves a free account without a grant on the standard free path once claims have closed', async () => {
     const deps = readers({ grant: null });
-    deps.now = () => new Date('2026-12-04T20:00:00.000Z');
+    deps.now = () => AI_GIFT_CLAIMS_CLOSE_AT;
 
     expect(await uploadAiGiftMode(9, false, () => deps)).toBeNull();
   });

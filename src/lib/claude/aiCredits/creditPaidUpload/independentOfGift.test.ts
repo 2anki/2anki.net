@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-// The free AI credits gift is removed after 4 December 2026; bought credits
+// The free AI credits gift is removed after 2 January 2027; bought credits
 // keep using this folder, so nothing in it may import from the gift's.
 describe('the credit-paid upload rule', () => {
   const dir = __dirname;

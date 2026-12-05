@@ -15,7 +15,7 @@
   "busyRestart": "別の変換が無料のAIクレジットを使用中です。終わってから、もう一度お試しください。",
   "redo": "同じファイルからClaudeがこのデッキを書けます。プレゼントのクレジットで無料です。",
   "redoAction": "Claudeで作る",
-  "uploadChoiceHelp_other": "見出しやトグルのないノート向けです。アカウントがあれば無料：{{date}}まで{{count}}クレジット。",
+  "uploadChoiceHelp_other": "見出しやトグルのないノート向けです。ホリデー特典（{{date}}まで）：アカウントがあれば{{count}}クレジット無料。",
   "card": {
     "modeLabel": "デッキの作り方",
     "modeAsWritten": "書いたとおり",
@@ -25,9 +25,9 @@
     "chooseFile": "ファイルを選択",
     "rejected": "Claude のカードが読めるのは PDF、写真、ノート、Notion の zip ファイルです。いずれかをお試しください。",
     "removeFile": "削除",
-    "signupLead": "無料アカウントを作成すると、Claude がこのデッキを作ります。ファイルはここに残ります。",
+    "signupLead": "ホリデー特典：無料アカウントを作成すると、Claude がこのデッキを作ります。ファイルはここに残ります。",
     "notKept": "このブラウザでは、登録中にファイルを保持できません。アカウントを作成してから、もう一度ファイルをドロップしてください。",
-    "footnoteSignedIn_other": "無料クレジット残り {{count}}",
+    "footnoteSignedIn_other": "ホリデー特典：無料クレジット残り {{count}}",
     "returnedLine": "このアップロードには無料 AI クレジットを使えないため、通常の方法で変換されます。",
     "returnedConvert": "変換"
   },
@@ -41,8 +41,8 @@
   },
   "pill": {
     "credits_other": "{{count}} クレジット",
-    "until": "無料 AI クレジット、{{date}} まで有効",
-    "fromFirstUse_other": "無料 AI クレジット、最初の AI デッキから {{count}} 日間有効、最長で {{date}} まで"
+    "until": "ホリデー特典：無料 AI クレジット、{{date}} まで有効",
+    "fromFirstUse_other": "ホリデー特典：無料 AI クレジット、最初の AI デッキから {{count}} 日間有効、最長で {{date}} まで"
   },
   "inUseNow": "現在、別の変換が無料のAIクレジットを使用中です。"
 }

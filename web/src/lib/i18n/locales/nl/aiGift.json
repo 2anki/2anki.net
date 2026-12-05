@@ -18,8 +18,8 @@
   "busyRestart": "Een andere conversie gebruikt je gratis AI-credits. Probeer het opnieuw als die klaar is.",
   "redo": "Claude kan dit deck uit hetzelfde bestand schrijven, gratis met je cadeaucredits.",
   "redoAction": "Maak het met Claude",
-  "uploadChoiceHelp_one": "Voor notities zonder koppen of toggles. Gratis met een account: {{count}} credit tot {{date}}.",
-  "uploadChoiceHelp_other": "Voor notities zonder koppen of toggles. Gratis met een account: {{count}} credits tot {{date}}.",
+  "uploadChoiceHelp_one": "Voor notities zonder koppen of toggles. Feestdagenactie tot {{date}}, gratis met een account: {{count}} credit.",
+  "uploadChoiceHelp_other": "Voor notities zonder koppen of toggles. Feestdagenactie tot {{date}}, gratis met een account: {{count}} credits.",
   "card": {
     "modeLabel": "Zo maak je je deck",
     "modeAsWritten": "Zoals geschreven",
@@ -29,10 +29,10 @@
     "chooseFile": "Bestand kiezen",
     "rejected": "Claude-kaarten lezen pdf’s, foto’s, notities en Notion-zipbestanden. Probeer er een van.",
     "removeFile": "Verwijderen",
-    "signupLead": "Maak een gratis account en Claude maakt dit deck. Je bestand blijft hier.",
+    "signupLead": "Feestdagenactie: maak een gratis account en Claude maakt dit deck. Je bestand blijft hier.",
     "notKept": "Deze browser kan je bestand niet bewaren terwijl je je aanmeldt. Maak je account en sleep het bestand daarna opnieuw hierheen.",
-    "footnoteSignedIn_one": "Nog {{count}} gratis credit",
-    "footnoteSignedIn_other": "Nog {{count}} gratis credits",
+    "footnoteSignedIn_one": "Feestdagenactie: nog {{count}} gratis credit",
+    "footnoteSignedIn_other": "Feestdagenactie: nog {{count}} gratis credits",
     "returnedLine": "Gratis AI-credits zijn niet beschikbaar voor deze upload, dus hij wordt op de gewone manier omgezet.",
     "returnedConvert": "Omzetten"
   },
@@ -50,9 +50,9 @@
   "pill": {
     "credits_one": "{{count}} credit",
     "credits_other": "{{count}} credits",
-    "until": "Gratis AI-credits, geldig tot {{date}}",
-    "fromFirstUse_one": "Gratis AI-credits, geldig {{count}} dag vanaf je eerste AI-deck en uiterlijk tot {{date}}",
-    "fromFirstUse_other": "Gratis AI-credits, geldig {{count}} dagen vanaf je eerste AI-deck en uiterlijk tot {{date}}"
+    "until": "Feestdagenactie: gratis AI-credits, geldig tot {{date}}",
+    "fromFirstUse_one": "Feestdagenactie: gratis AI-credits, geldig {{count}} dag vanaf je eerste AI-deck en uiterlijk tot {{date}}",
+    "fromFirstUse_other": "Feestdagenactie: gratis AI-credits, geldig {{count}} dagen vanaf je eerste AI-deck en uiterlijk tot {{date}}"
   },
   "inUseNow": "Er gebruikt nu een conversie je gratis AI-credits."
 }

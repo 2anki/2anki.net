@@ -3,6 +3,7 @@ import {
   giftIsActive,
 } from '../../../lib/claude/aiCredits/gift/giftBalance';
 import {
+  AI_GIFT_CLAIMS_CLOSE_AT,
   AI_GIFT_CREDITS_EXPIRE_BY,
   AI_GIFT_CREDITS_PER_CLAIM,
   AI_GIFT_MAX_CLAIMS_PER_IP,
@@ -41,6 +42,7 @@ export type AiGiftStatus =
         state: 'open';
         credits: number;
         hasCredits: boolean;
+        claimsCloseAt: Date;
         feedbackDue: false;
       })
   | { state: 'full'; feedbackDue: false }
@@ -239,6 +241,7 @@ export class GetAiGiftStatusUseCase {
       ...TERMS,
       state: 'open' as const,
       credits: AI_GIFT_CREDITS_PER_CLAIM,
+      claimsCloseAt: AI_GIFT_CLAIMS_CLOSE_AT,
       feedbackDue: false as const,
     };
     if (userId == null) {

@@ -81,7 +81,11 @@ import {
   AI_GIFT_CREDITS_EXPIRE_BY,
   AI_GIFT_CREDITS_PER_CLAIM,
   AI_GIFT_MAX_CLAIMS_PER_IP,
+  AI_GIFT_TOTAL_BUDGET_CREDITS,
 } from '../lib/claude/aiCredits/gift/giftTerms';
+
+const GRANTS_THAT_FIT =
+  AI_GIFT_TOTAL_BUDGET_CREDITS / AI_GIFT_CREDITS_PER_CLAIM;
 
 const OWNER = 42;
 const PPTX_MIMETYPE =
@@ -601,10 +605,10 @@ describe('an account with no plan whose free AI gift pays uploads on the web', (
   }
 
   async function fullTotal(gifts: InMemoryAiCreditGiftsRepository) {
-    for (let i = 0; i < 80; i += 1) {
+    for (let i = 0; i < GRANTS_THAT_FIT; i += 1) {
       await gifts.startGrant({
         userId: 1000 + i,
-        credits: 100,
+        credits: AI_GIFT_CREDITS_PER_CLAIM,
         startedAt: new Date('2026-11-25T11:00:00.000Z'),
         expiresAt: AI_GIFT_CREDITS_EXPIRE_BY,
         ipHash: null,
@@ -666,15 +670,7 @@ describe('an account with no plan whose free AI gift pays uploads on the web', (
 
   it('makes no grant and keeps the parser once the gift total is full', async () => {
     const gifts = new InMemoryAiCreditGiftsRepository();
-    for (let i = 0; i < 80; i += 1) {
-      await gifts.startGrant({
-        userId: 1000 + i,
-        credits: 100,
-        startedAt: new Date('2026-11-25T11:00:00.000Z'),
-        expiresAt: AI_GIFT_CREDITS_EXPIRE_BY,
-        ipHash: null,
-      });
-    }
+    await fullTotal(gifts);
 
     const { jobType } = await send(
       { ...GIFTED, gift: storeReaders(gifts) },
@@ -682,7 +678,7 @@ describe('an account with no plan whose free AI gift pays uploads on the web', (
     );
 
     expect(jobType).toBeNull();
-    expect(gifts.gifts).toHaveLength(80);
+    expect(gifts.gifts).toHaveLength(GRANTS_THAT_FIT);
   }, 20_000);
 
   it.each<[string, Account, Sent]>([

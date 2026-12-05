@@ -19,6 +19,7 @@ export type AiGiftStatus =
       hasCredits: boolean;
       validDays: number;
       endsAt: string;
+      claimsCloseAt?: string;
       feedbackDue: boolean;
     })
   | { state: 'full'; feedbackDue: boolean }
@@ -74,6 +75,9 @@ export function parseAiGiftStatus(data: unknown): AiGiftStatus {
       hasCredits: data.hasCredits === true,
       validDays: data.validDays as number,
       endsAt: data.endsAt as string,
+      ...(typeof data.claimsCloseAt === 'string'
+        ? { claimsCloseAt: data.claimsCloseAt }
+        : {}),
       feedbackDue,
       ...nextUploadOf(data),
     };

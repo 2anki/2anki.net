@@ -18,8 +18,8 @@
   "busyRestart": "Otra conversión está usando tus créditos de IA gratis. Vuelve a intentarlo cuando termine.",
   "redo": "Claude puede escribir este mazo con el mismo archivo, gratis con tus créditos de regalo.",
   "redoAction": "Hacerlo con Claude",
-  "uploadChoiceHelp_one": "Para apuntes sin encabezados ni toggles. Gratis con una cuenta: {{count}} crédito hasta el {{date}}.",
-  "uploadChoiceHelp_other": "Para apuntes sin encabezados ni toggles. Gratis con una cuenta: {{count}} créditos hasta el {{date}}.",
+  "uploadChoiceHelp_one": "Para apuntes sin encabezados ni toggles. Especial de fiestas hasta el {{date}}, gratis con una cuenta: {{count}} crédito.",
+  "uploadChoiceHelp_other": "Para apuntes sin encabezados ni toggles. Especial de fiestas hasta el {{date}}, gratis con una cuenta: {{count}} créditos.",
   "card": {
     "modeLabel": "Cómo crear tu mazo",
     "modeAsWritten": "Tal como está",
@@ -29,10 +29,10 @@
     "chooseFile": "Elegir archivo",
     "rejected": "Las tarjetas de Claude leen PDF, fotos, apuntes y archivos zip de Notion. Prueba con uno de esos.",
     "removeFile": "Quitar",
-    "signupLead": "Crea una cuenta gratis y Claude hará este mazo. Tu archivo se queda aquí.",
+    "signupLead": "Especial de fiestas: crea una cuenta gratis y Claude hará este mazo. Tu archivo se queda aquí.",
     "notKept": "Este navegador no puede guardar tu archivo mientras te registras. Crea tu cuenta y vuelve a soltar el archivo.",
-    "footnoteSignedIn_one": "Te queda {{count}} crédito gratis",
-    "footnoteSignedIn_other": "Te quedan {{count}} créditos gratis",
+    "footnoteSignedIn_one": "Especial de fiestas: te queda {{count}} crédito gratis",
+    "footnoteSignedIn_other": "Especial de fiestas: te quedan {{count}} créditos gratis",
     "returnedLine": "Los créditos de IA gratis no están disponibles para esta subida, así que se convertirá de la forma habitual.",
     "returnedConvert": "Convertir"
   },
@@ -50,9 +50,9 @@
   "pill": {
     "credits_one": "{{count}} crédito",
     "credits_other": "{{count}} créditos",
-    "until": "Créditos de IA gratis, válidos hasta el {{date}}",
-    "fromFirstUse_one": "Créditos de IA gratis, válidos {{count}} día desde tu primer mazo con IA y como mucho hasta el {{date}}",
-    "fromFirstUse_other": "Créditos de IA gratis, válidos {{count}} días desde tu primer mazo con IA y como mucho hasta el {{date}}"
+    "until": "Especial de fiestas: créditos de IA gratis, válidos hasta el {{date}}",
+    "fromFirstUse_one": "Especial de fiestas: créditos de IA gratis, válidos {{count}} día desde tu primer mazo con IA y como mucho hasta el {{date}}",
+    "fromFirstUse_other": "Especial de fiestas: créditos de IA gratis, válidos {{count}} días desde tu primer mazo con IA y como mucho hasta el {{date}}"
   },
   "inUseNow": "Una conversión está usando tus créditos de IA gratis ahora mismo."
 }

@@ -4,6 +4,7 @@ import {
   AI_GIFT_CREDITS_PER_CLAIM,
   AI_GIFT_TOTAL_BUDGET_CREDITS,
   giftBudgetHasRoom,
+  giftClaimsOpen,
   giftExpiresAfterFirstUse,
   AI_GIFT_CREDITS_EXPIRE_BY,
 } from './giftTerms';
@@ -71,13 +72,25 @@ describe('gift terms', () => {
     ).toEqual(new Date('2026-12-02T10:00:00.000Z'));
   });
 
-  it('never lasts past the end of the gift, 2026-12-04 22:00 UTC', () => {
+  it('never lasts past the end of the gift, 2027-01-02 12:00 UTC', () => {
     expect(
-      giftExpiresAfterFirstUse(new Date('2026-11-30T10:00:00.000Z'))
+      giftExpiresAfterFirstUse(new Date('2026-12-30T10:00:00.000Z'))
     ).toEqual(AI_GIFT_CREDITS_EXPIRE_BY);
     expect(AI_GIFT_CREDITS_EXPIRE_BY).toEqual(
-      new Date('2026-12-04T22:00:00.000Z')
+      new Date('2027-01-02T12:00:00.000Z')
     );
+  });
+
+  it.each([
+    ['open after the first round ended', '2026-12-05T10:00:00.000Z', true],
+    ['open on the last morning', '2026-12-31T11:59:59.000Z', true],
+    ['closed from 2026-12-31 12:00 UTC', '2026-12-31T12:00:00.000Z', false],
+  ])('takes claims: %s', (_label, at, open) => {
+    expect(giftClaimsOpen(new Date(at))).toBe(open);
+  });
+
+  it('caps the gift at 10,000 credits in all', () => {
+    expect(AI_GIFT_TOTAL_BUDGET_CREDITS).toBe(10000);
   });
 
   it('has room only while exposure plus one claim stays within the budget', () => {

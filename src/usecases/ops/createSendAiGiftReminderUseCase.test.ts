@@ -3,6 +3,7 @@ import knex from 'knex';
 
 import { createSendAiGiftReminderUseCase } from './createSendAiGiftReminderUseCase';
 import { SendAiGiftReminderUseCase } from './SendAiGiftReminderUseCase';
+import { AI_GIFT_CREDITS_EXPIRE_BY } from '../../lib/claude/aiCredits/gift/giftTerms';
 
 vi.mock('../../services/events/eventsSinkInstance', () => ({
   getEventsSink: () => ({ record: vi.fn() }),
@@ -26,7 +27,7 @@ describe('createSendAiGiftReminderUseCase', () => {
 
   it('builds the use case on the real clock, so a send after the gift ends is refused before any read', async () => {
     vi.useFakeTimers();
-    vi.setSystemTime(new Date('2026-12-05T08:00:00.000Z'));
+    vi.setSystemTime(AI_GIFT_CREDITS_EXPIRE_BY);
 
     const useCase = createSendAiGiftReminderUseCase(db, mailer);
     const result = await useCase.execute({ dryRun: false, previewTo: null });

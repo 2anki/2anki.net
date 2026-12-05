@@ -18,8 +18,8 @@
   "busyRestart": "Outra conversão está usando seus créditos de IA grátis. Tente de novo quando ela terminar.",
   "redo": "O Claude pode escrever este baralho com o mesmo arquivo, grátis com seus créditos de presente.",
   "redoAction": "Fazer com o Claude",
-  "uploadChoiceHelp_one": "Para notas sem títulos nem toggles. Grátis com uma conta: {{count}} crédito até {{date}}.",
-  "uploadChoiceHelp_other": "Para notas sem títulos nem toggles. Grátis com uma conta: {{count}} créditos até {{date}}.",
+  "uploadChoiceHelp_one": "Para notas sem títulos nem toggles. Especial de fim de ano até {{date}}, grátis com uma conta: {{count}} crédito.",
+  "uploadChoiceHelp_other": "Para notas sem títulos nem toggles. Especial de fim de ano até {{date}}, grátis com uma conta: {{count}} créditos.",
   "card": {
     "modeLabel": "Como criar seu baralho",
     "modeAsWritten": "Como está",
@@ -29,10 +29,10 @@
     "chooseFile": "Escolher arquivo",
     "rejected": "Os cartões do Claude leem PDFs, fotos, notas e arquivos zip do Notion. Tente um desses.",
     "removeFile": "Remover",
-    "signupLead": "Crie uma conta grátis e o Claude faz este baralho. Seu arquivo fica aqui.",
+    "signupLead": "Especial de fim de ano: crie uma conta grátis e o Claude faz este baralho. Seu arquivo fica aqui.",
     "notKept": "Este navegador não consegue guardar seu arquivo enquanto você se cadastra. Crie sua conta e solte o arquivo de novo.",
-    "footnoteSignedIn_one": "Resta {{count}} crédito grátis",
-    "footnoteSignedIn_other": "Restam {{count}} créditos grátis",
+    "footnoteSignedIn_one": "Especial de fim de ano: resta {{count}} crédito grátis",
+    "footnoteSignedIn_other": "Especial de fim de ano: restam {{count}} créditos grátis",
     "returnedLine": "Os créditos de IA grátis não estão disponíveis para este envio, então ele será convertido do jeito de sempre.",
     "returnedConvert": "Converter"
   },
@@ -50,9 +50,9 @@
   "pill": {
     "credits_one": "{{count}} crédito",
     "credits_other": "{{count}} créditos",
-    "until": "Créditos de IA grátis, válidos até {{date}}",
-    "fromFirstUse_one": "Créditos de IA grátis, válidos por {{count}} dia a partir do seu primeiro baralho com IA e no máximo até {{date}}",
-    "fromFirstUse_other": "Créditos de IA grátis, válidos por {{count}} dias a partir do seu primeiro baralho com IA e no máximo até {{date}}"
+    "until": "Especial de fim de ano: créditos de IA grátis, válidos até {{date}}",
+    "fromFirstUse_one": "Especial de fim de ano: créditos de IA grátis, válidos por {{count}} dia a partir do seu primeiro baralho com IA e no máximo até {{date}}",
+    "fromFirstUse_other": "Especial de fim de ano: créditos de IA grátis, válidos por {{count}} dias a partir do seu primeiro baralho com IA e no máximo até {{date}}"
   },
   "inUseNow": "Uma conversão está usando seus créditos de IA grátis agora."
 }

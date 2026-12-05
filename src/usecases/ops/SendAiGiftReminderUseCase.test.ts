@@ -148,7 +148,7 @@ describe('SendAiGiftReminderUseCase', () => {
       expect(result).toMatchObject({ count: 1, failed: 0, refused: null });
       expect(sentTo()).toEqual([unused.email]);
       expect((send.mock.calls[0][0] as SentMessage).subject).toBe(
-        'Your 100 free AI credits end on 4 December'
+        'Your 100 free AI credits end on 2 January'
       );
     });
 
@@ -163,7 +163,7 @@ describe('SendAiGiftReminderUseCase', () => {
 
       expect(sentTo()).toEqual([atMinimum.email]);
       expect((send.mock.calls[0][0] as SentMessage).subject).toBe(
-        `Your ${AI_GIFT_REMINDER_MIN_CREDITS} free AI credits end on 4 December`
+        `Your ${AI_GIFT_REMINDER_MIN_CREDITS} free AI credits end on 2 January`
       );
     });
 
@@ -456,10 +456,10 @@ describe('SendAiGiftReminderUseCase', () => {
 
       expect(result).toMatchObject({ dryRun: true, count: 1, refused: null });
       expect(result.preview?.subject).toBe(
-        'Your 100 free AI credits end on 4 December'
+        'Your 100 free AI credits end on 2 January'
       );
       expect(result.preview?.text).toContain(
-        'They end on 4 December 2026 at 22:00 UTC.'
+        'They end on 2 January 2027 at 12:00 UTC.'
       );
       expect(send).not.toHaveBeenCalled();
       expect(reminders.claims).toHaveLength(0);
@@ -478,7 +478,7 @@ describe('SendAiGiftReminderUseCase', () => {
   describe('refusing to send', () => {
     it('sends nothing after the gift has ended', async () => {
       const { useCase, reminders } = build({
-        now: new Date('2026-12-04T22:00:00.000Z'),
+        now: AI_GIFT_CREDITS_EXPIRE_BY,
       });
       reminders.accounts.push(
         account({
@@ -487,7 +487,7 @@ describe('SendAiGiftReminderUseCase', () => {
             userId: 902,
             credits: 100,
             claimedAt: CLAIMED,
-            expiresAt: new Date('2026-12-05T00:00:00.000Z'),
+            expiresAt: new Date('2027-01-03T00:00:00.000Z'),
           },
         })
       );

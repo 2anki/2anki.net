@@ -15,6 +15,7 @@ import {
   type AiGiftDeps,
 } from '../usecases/ai/aiGift/aiGiftDeps';
 import {
+  AI_GIFT_CLAIMS_CLOSE_AT,
   AI_GIFT_CREDITS_EXPIRE_BY,
   AI_GIFT_CREDITS_PER_CLAIM,
   AI_GIFT_TOTAL_BUDGET_CREDITS,
@@ -283,7 +284,8 @@ describe('GET /api/ai/gift for each kind of account', () => {
         credits: 100,
         hasCredits: false,
         validDays: 7,
-        endsAt: '2026-12-04T22:00:00.000Z',
+        endsAt: AI_GIFT_CREDITS_EXPIRE_BY.toISOString(),
+        claimsCloseAt: AI_GIFT_CLAIMS_CLOSE_AT.toISOString(),
         feedbackDue: false,
       },
     });
@@ -295,7 +297,8 @@ describe('GET /api/ai/gift for each kind of account', () => {
       credits: 100,
       hasCredits: true,
       validDays: 7,
-      endsAt: '2026-12-04T22:00:00.000Z',
+      endsAt: AI_GIFT_CREDITS_EXPIRE_BY.toISOString(),
+      claimsCloseAt: AI_GIFT_CLAIMS_CLOSE_AT.toISOString(),
       feedbackDue: false,
       claudeDefaultForPdf: false,
       aiBudgetAvailable: true,
@@ -454,7 +457,7 @@ describe('GET /api/ai/gift for each kind of account', () => {
       credits: 100,
       hasCredits: true,
       firstUsed: false,
-      expiresAt: '2026-12-04T22:00:00.000Z',
+      expiresAt: AI_GIFT_CREDITS_EXPIRE_BY.toISOString(),
       validDays: 7,
     });
   });
@@ -494,9 +497,37 @@ describe('GET /api/ai/gift for each kind of account', () => {
 
   it('closes every grant at the end of the gift, used or not', async () => {
     await firstUpload(h, 5);
-    h.setNow(new Date('2026-12-04T22:00:00.000Z'));
+    h.setNow(AI_GIFT_CREDITS_EXPIRE_BY);
 
     expect((await getGift(h, 5)).body.state).toBe('closed');
+  });
+
+  it('keeps a first-round grant closed while the holiday round is open, makes it no second one, and counts it at its cost', async () => {
+    const firstRoundEnd = new Date('2026-12-04T22:00:00.000Z');
+    await h.gifts.startGrant({
+      userId: 5,
+      credits: AI_GIFT_CREDITS_PER_CLAIM,
+      startedAt: new Date('2026-11-30T10:00:00.000Z'),
+      expiresAt: firstRoundEnd,
+      ipHash: null,
+    });
+    h.gifts.spend.push({
+      giftId: 1,
+      userId: 5,
+      costUsd: 0.4,
+      at: new Date('2026-12-01T10:00:00.000Z'),
+    });
+    const holidayRound = new Date('2026-12-05T10:00:00.000Z');
+    h.setNow(holidayRound);
+
+    expect((await getGift(h, 5)).body).toEqual({
+      state: 'closed',
+      feedbackDue: true,
+    });
+    expect((await getGift(h, 6)).body.state).toBe('open');
+    expect(await firstUpload(h, 5)).toMatchObject({ created: false });
+    expect(h.gifts.gifts).toHaveLength(1);
+    expect(await h.gifts.exposureCredits(holidayRound)).toBeCloseTo(40, 5);
   });
 
   it('shows a used-up grant as having no credits', async () => {
@@ -528,7 +559,7 @@ describe('GET /api/ai/gift for each kind of account', () => {
   });
 
   it('closes for everyone without a grant once new grants stop', async () => {
-    h.setNow(new Date('2026-12-04T20:00:00.000Z'));
+    h.setNow(AI_GIFT_CLAIMS_CLOSE_AT);
 
     expect((await getGift(h, null)).body.state).toBe('closed');
     expect((await getGift(h, 8)).body.state).toBe('closed');
@@ -603,7 +634,10 @@ describe('the gift total and the per-network limit', () => {
     h.gifts.spend.push({ giftId: 1, userId: 3000, costUsd: 0.6, at: OPENING });
     h.setNow(weekLater);
 
-    expect(await h.gifts.exposureCredits(weekLater)).toBeCloseTo(7860, 5);
+    expect(await h.gifts.exposureCredits(weekLater)).toBeCloseTo(
+      AI_GIFT_TOTAL_BUDGET_CREDITS - 200 + 60,
+      5
+    );
     expect(await firstUpload(h, 4000, '10.9.9.9')).not.toBeNull();
   });
 
@@ -780,10 +814,10 @@ describe('the one question after a gift-funded conversion', () => {
       state: 'claimed',
       credits: 63,
       hasCredits: true,
-      expiresAt: '2026-12-04T22:00:00.000Z',
+      expiresAt: AI_GIFT_CREDITS_EXPIRE_BY.toISOString(),
       firstUsed: false,
       validDays: 7,
-      endsAt: '2026-12-04T22:00:00.000Z',
+      endsAt: AI_GIFT_CREDITS_EXPIRE_BY.toISOString(),
       feedbackDue: true,
       inUse: false,
       claudeDefaultForPdf: true,
