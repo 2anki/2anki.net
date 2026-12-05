@@ -18,8 +18,8 @@
   "busyRestart": "Another conversion is using your free AI credits. Try again when it finishes.",
   "redo": "Claude can write this deck from the same file, free with your gift credits.",
   "redoAction": "Make it with Claude",
-  "uploadChoiceHelp_one": "For notes without headings or toggles. Holiday special until {{date}}, free with an account: {{count}} credit.",
-  "uploadChoiceHelp_other": "For notes without headings or toggles. Holiday special until {{date}}, free with an account: {{count}} credits.",
+  "uploadChoiceHelp_one": "For notes without headings or toggles. Holiday special until {{date}}, free with an account: {{count}} credit, one gift per account.",
+  "uploadChoiceHelp_other": "For notes without headings or toggles. Holiday special until {{date}}, free with an account: {{count}} credits, one gift per account.",
   "card": {
     "modeLabel": "How to make your deck",
     "modeAsWritten": "As written",
@@ -29,11 +29,12 @@
     "chooseFile": "Choose file",
     "rejected": "Claude cards read PDFs, photos, notes and Notion zip files. Try one of those.",
     "removeFile": "Remove",
-    "signupLead": "Holiday special: create a free account and Claude makes this deck. Your file stays right here.",
+    "signupLead": "Holiday special: create a free account and Claude makes this deck. One gift per account. Your file stays right here.",
     "notKept": "This browser can't keep your file while you sign up. Create your account, then drop the file again.",
     "footnoteSignedIn_one": "Holiday special: {{count}} free credit left",
     "footnoteSignedIn_other": "Holiday special: {{count}} free credits left",
     "returnedLine": "Free AI credits are not available for this upload, so it will be converted the usual way.",
+    "usedLine": "This account already had its free AI credits (one gift per account), so this upload will be converted the usual way.",
     "returnedConvert": "Convert"
   },
   "convert": {

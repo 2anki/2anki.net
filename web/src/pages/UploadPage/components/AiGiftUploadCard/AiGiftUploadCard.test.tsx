@@ -244,7 +244,7 @@ describe('the upload card when the page asks a signed-out visitor about Claude',
     dropOn(screen.getByTestId('ai-notes-dropzone'), [file('lecture.pdf')]);
     expect(
       await screen.findByText(
-        'Holiday special: create a free account and Claude makes this deck. Your file stays right here.'
+        'Holiday special: create a free account and Claude makes this deck. One gift per account. Your file stays right here.'
       )
     ).toBeInTheDocument();
     expect(eventsNamed('file_dropped')).toEqual([
@@ -268,7 +268,7 @@ describe('the upload card when the page asks a signed-out visitor about Claude',
       file('lecture.pdf'),
     ]);
     await screen.findByText(
-      'Holiday special: create a free account and Claude makes this deck. Your file stays right here.'
+      'Holiday special: create a free account and Claude makes this deck. One gift per account. Your file stays right here.'
     );
     await act(async () => {});
     const eventsBefore = vi.mocked(track).mock.calls.length;
@@ -277,7 +277,7 @@ describe('the upload card when the page asks a signed-out visitor about Claude',
 
     expect(
       screen.queryByText(
-        'Holiday special: create a free account and Claude makes this deck. Your file stays right here.'
+        'Holiday special: create a free account and Claude makes this deck. One gift per account. Your file stays right here.'
       )
     ).toBeNull();
     expect(screen.queryByText('lecture.pdf')).toBeNull();
@@ -377,7 +377,7 @@ describe('the upload card for a signed-out visitor who chose Claude on the page'
       expect(screen.getByText('2 KB')).toBeInTheDocument();
       expect(
         await screen.findByText(
-          'Holiday special: create a free account and Claude makes this deck. Your file stays right here.'
+          'Holiday special: create a free account and Claude makes this deck. One gift per account. Your file stays right here.'
         )
       ).toBeInTheDocument();
       expect(screen.getByLabelText('Email')).toBeInTheDocument();
@@ -493,7 +493,7 @@ describe('the upload card for a signed-out visitor who chose Claude on the page'
   });
 
   it.each<[string, AiGiftStatus]>([
-    ['a paying or expired account', CLOSED],
+    ['a paying account with no grant, or the gift switched off', CLOSED],
     ['a full gift total or network', { state: 'full', feedbackDue: false }],
   ])(
     'shows the kept file with why the credits do not apply, and converts it only on a click, after sign-in to %s',
@@ -514,6 +514,54 @@ describe('the upload card for a signed-out visitor who chose Claude on the page'
         )
       ).toBeInTheDocument();
       expect(screen.getByText('lecture.pdf')).toBeInTheDocument();
+      expect(readGiftHandoff(handedOff)).toBeNull();
+
+      fireEvent.click(screen.getByRole('button', { name: 'Convert' }));
+
+      await waitFor(() =>
+        expect(readGiftHandoff(handedOff)).toEqual({
+          files: [kept],
+          claude: null,
+        })
+      );
+    }
+  );
+
+  it.each<[string, AiGiftStatus]>([
+    [
+      'whose grant has ended, free or paying',
+      { state: 'closed', feedbackDue: false, hadGift: true },
+    ],
+    [
+      'whose grant is spent, free or paying (the server sends both the same body)',
+      {
+        state: 'claimed',
+        credits: 0,
+        hasCredits: false,
+        expiresAt: '2026-12-08T12:00:00.000Z',
+        validDays: 7,
+        endsAt: '2027-01-02T12:00:00.000Z',
+        feedbackDue: false,
+      },
+    ],
+  ])(
+    'tells an account %s that it already had its one gift when its kept file comes back',
+    async (_case, status) => {
+      const kept = file('lecture.pdf');
+      const first = renderCard(false, true);
+      await screen.findByTestId('ai-notes-dropzone');
+      dropOn(screen.getByTestId('ai-notes-dropzone'), [kept]);
+      await screen.findByText(/Your file stays right here/);
+      first.unmount();
+
+      vi.mocked(getAiGift).mockResolvedValue(status);
+      renderCard(true);
+
+      expect(
+        await screen.findByText(
+          'This account already had its free AI credits (one gift per account), so this upload will be converted the usual way.'
+        )
+      ).toBeInTheDocument();
       expect(readGiftHandoff(handedOff)).toBeNull();
 
       fireEvent.click(screen.getByRole('button', { name: 'Convert' }));
@@ -775,6 +823,29 @@ describe('the upload card at the monthly card limit', () => {
     renderCard(true);
     await waitFor(() => expect(getAiGift).toHaveBeenCalled());
   }
+
+  it('tells an account at the limit whose grant has ended that it had its gift, and converts its kept file only on a click', async () => {
+    const kept = file('lecture.pdf');
+    await heldFiles.save([kept]);
+
+    await renderAtLimit({ state: 'closed', feedbackDue: false, hadGift: true });
+
+    expect(
+      await screen.findByText(
+        'This account already had its free AI credits (one gift per account), so this upload will be converted the usual way.'
+      )
+    ).toBeInTheDocument();
+    expect(readGiftHandoff(handedOff)).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Convert' }));
+
+    await waitFor(() =>
+      expect(readGiftHandoff(handedOff)).toEqual({
+        files: [kept],
+        claude: null,
+      })
+    );
+  });
 
   it.each<[string, AiGiftStatus]>([
     ['a free account with no grant while the gift is open', OPEN_SIGNED_IN],

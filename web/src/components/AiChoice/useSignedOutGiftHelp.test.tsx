@@ -25,7 +25,7 @@ describe('useSignedOutGiftHelp', () => {
 
   it('names the credits and the day new grants stop while the gift is open', () => {
     expect(helpFor(GIFT_OPEN, true)).toBe(
-      'For notes without headings or toggles. Holiday special until 31 December, free with an account: 100 credits.'
+      'For notes without headings or toggles. Holiday special until 31 December, free with an account: 100 credits, one gift per account.'
     );
   });
 
@@ -35,7 +35,7 @@ describe('useSignedOutGiftHelp', () => {
     } & AiGiftStatus;
 
     expect(helpFor(fromOlderServer as AiGiftStatus, true)).toBe(
-      'For notes without headings or toggles. Holiday special until 2 January, free with an account: 100 credits.'
+      'For notes without headings or toggles. Holiday special until 2 January, free with an account: 100 credits, one gift per account.'
     );
   });
 

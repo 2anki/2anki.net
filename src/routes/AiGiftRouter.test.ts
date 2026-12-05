@@ -268,10 +268,13 @@ describe('the gift switched off', () => {
     });
   });
 
-  it('is closed for an account that already holds a grant', async () => {
+  it('is closed for an account that already holds a grant, without saying it had one', async () => {
     await firstUpload(h, 5);
 
-    expect((await getGift(h, 5)).body.state).toBe('closed');
+    expect((await getGift(h, 5)).body).toEqual({
+      state: 'closed',
+      feedbackDue: false,
+    });
   });
 });
 
@@ -492,6 +495,7 @@ describe('GET /api/ai/gift for each kind of account', () => {
     expect((await getGift(h, 5)).body).toEqual({
       state: 'closed',
       feedbackDue: false,
+      hadGift: true,
     });
   });
 
@@ -499,10 +503,36 @@ describe('GET /api/ai/gift for each kind of account', () => {
     await firstUpload(h, 5);
     h.setNow(AI_GIFT_CREDITS_EXPIRE_BY);
 
-    expect((await getGift(h, 5)).body.state).toBe('closed');
+    expect((await getGift(h, 5)).body).toEqual({
+      state: 'closed',
+      feedbackDue: false,
+      hadGift: true,
+    });
   });
 
-  it('keeps a first-round grant closed while the holiday round is open, makes it no second one, and counts it at its cost', async () => {
+  it('tells a paying account whose grant has ended that it had its gift', async () => {
+    await firstUpload(h, 5);
+    h.setNow(AI_GIFT_CREDITS_EXPIRE_BY);
+
+    expect((await getGift(h, 5, { paying: true })).body).toEqual({
+      state: 'closed',
+      feedbackDue: false,
+      hadGift: true,
+    });
+  });
+
+  it('shows a paying account with a spent grant the same no-credits grant as a free one', async () => {
+    await firstUpload(h, 5);
+    h.gifts.spend.push({ giftId: 1, userId: 5, costUsd: 5, at: OPENING });
+
+    expect((await getGift(h, 5, { paying: true })).body).toMatchObject({
+      state: 'claimed',
+      credits: 0,
+      hasCredits: false,
+    });
+  });
+
+  it('keeps a first-round grant closed while the holiday round is open, says the account had its gift, makes it no second one, and counts it at its cost', async () => {
     const firstRoundEnd = new Date('2026-12-04T22:00:00.000Z');
     await h.gifts.startGrant({
       userId: 5,
@@ -523,6 +553,7 @@ describe('GET /api/ai/gift for each kind of account', () => {
     expect((await getGift(h, 5)).body).toEqual({
       state: 'closed',
       feedbackDue: true,
+      hadGift: true,
     });
     expect((await getGift(h, 6)).body.state).toBe('open');
     expect(await firstUpload(h, 5)).toMatchObject({ created: false });
@@ -561,8 +592,14 @@ describe('GET /api/ai/gift for each kind of account', () => {
   it('closes for everyone without a grant once new grants stop', async () => {
     h.setNow(AI_GIFT_CLAIMS_CLOSE_AT);
 
-    expect((await getGift(h, null)).body.state).toBe('closed');
-    expect((await getGift(h, 8)).body.state).toBe('closed');
+    expect((await getGift(h, null)).body).toEqual({
+      state: 'closed',
+      feedbackDue: false,
+    });
+    expect((await getGift(h, 8)).body).toEqual({
+      state: 'closed',
+      feedbackDue: false,
+    });
   });
 });
 
@@ -572,6 +609,19 @@ describe('POST /api/ai/gift/claim, kept for pages opened before the claim step w
 
     expect(res.status).toBe(401);
     expect(h.gifts.gifts).toEqual([]);
+  });
+
+  it('answers an account whose grant has ended with the same closed status as GET', async () => {
+    await firstUpload(h, 5);
+    h.setNow(AI_GIFT_CREDITS_EXPIRE_BY);
+
+    const res = await claim(h, 5);
+
+    expect(res.body).toEqual({
+      state: 'closed',
+      feedbackDue: false,
+      hadGift: true,
+    });
   });
 
   it('answers with the account status and makes no grant', async () => {

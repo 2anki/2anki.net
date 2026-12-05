@@ -18,8 +18,8 @@
   "busyRestart": "Otra conversión está usando tus créditos de IA gratis. Vuelve a intentarlo cuando termine.",
   "redo": "Claude puede escribir este mazo con el mismo archivo, gratis con tus créditos de regalo.",
   "redoAction": "Hacerlo con Claude",
-  "uploadChoiceHelp_one": "Para apuntes sin encabezados ni toggles. Especial de fiestas hasta el {{date}}, gratis con una cuenta: {{count}} crédito.",
-  "uploadChoiceHelp_other": "Para apuntes sin encabezados ni toggles. Especial de fiestas hasta el {{date}}, gratis con una cuenta: {{count}} créditos.",
+  "uploadChoiceHelp_one": "Para apuntes sin encabezados ni toggles. Especial de fiestas hasta el {{date}}, gratis con una cuenta: {{count}} crédito, un regalo por cuenta.",
+  "uploadChoiceHelp_other": "Para apuntes sin encabezados ni toggles. Especial de fiestas hasta el {{date}}, gratis con una cuenta: {{count}} créditos, un regalo por cuenta.",
   "card": {
     "modeLabel": "Cómo crear tu mazo",
     "modeAsWritten": "Tal como está",
@@ -29,11 +29,12 @@
     "chooseFile": "Elegir archivo",
     "rejected": "Las tarjetas de Claude leen PDF, fotos, apuntes y archivos zip de Notion. Prueba con uno de esos.",
     "removeFile": "Quitar",
-    "signupLead": "Especial de fiestas: crea una cuenta gratis y Claude hará este mazo. Tu archivo se queda aquí.",
+    "signupLead": "Especial de fiestas: crea una cuenta gratis y Claude hará este mazo. Un regalo por cuenta. Tu archivo se queda aquí.",
     "notKept": "Este navegador no puede guardar tu archivo mientras te registras. Crea tu cuenta y vuelve a soltar el archivo.",
     "footnoteSignedIn_one": "Especial de fiestas: te queda {{count}} crédito gratis",
     "footnoteSignedIn_other": "Especial de fiestas: te quedan {{count}} créditos gratis",
     "returnedLine": "Los créditos de IA gratis no están disponibles para esta subida, así que se convertirá de la forma habitual.",
+    "usedLine": "Esta cuenta ya tuvo sus créditos de IA gratis (un regalo por cuenta), así que esta subida se convertirá de la forma habitual.",
     "returnedConvert": "Convertir"
   },
   "convert": {

@@ -35,8 +35,10 @@ interface GiftTermsStatus {
 // conversion is running; the month's cards play no part). switchOnByDefault:
 // where the upload card's switch starts, from that and the account's own
 // recorded Claude choice.
+// hadGift (closed only): this account's own grant has ended. There is one
+// grant per account, so the page can say why no new one is coming.
 export type AiGiftStatus =
-  | { state: 'closed'; feedbackDue: boolean }
+  | { state: 'closed'; feedbackDue: boolean; hadGift?: true }
   | (GiftTermsStatus &
       Partial<NextUploadAnswers> & {
         state: 'open';
@@ -217,7 +219,7 @@ export class GetAiGiftStatusUseCase {
             )),
           };
         }
-        return { state: 'closed', feedbackDue };
+        return { state: 'closed', feedbackDue, hadGift: true };
       }
     }
     // A paying account, a signed-out pass holder included, pays for its AI

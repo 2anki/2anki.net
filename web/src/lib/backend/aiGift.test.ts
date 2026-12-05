@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { giftOfferOf, parseAiGiftStatus } from './aiGift';
+import {
+  giftAlreadyHad,
+  giftOfferOf,
+  parseAiGiftStatus,
+  type AiGiftStatus,
+} from './aiGift';
 
 const TERMS = {
   credits: 100,
@@ -57,6 +62,12 @@ describe('parseAiGiftStatus', () => {
     ).toMatchObject({ state: 'claimed', credits: 70, firstUsed: true });
   });
 
+  it('reads a closed gift for an account that already had its grant', () => {
+    expect(
+      parseAiGiftStatus({ state: 'closed', feedbackDue: false, hadGift: true })
+    ).toEqual({ state: 'closed', feedbackDue: false, hadGift: true });
+  });
+
   it('treats anything it cannot read as closed', () => {
     expect(parseAiGiftStatus({ state: 'open', credits: 100 })).toEqual({
       state: 'closed',
@@ -107,5 +118,45 @@ describe('giftOfferOf', () => {
     },
   ])('offers nothing for %j', (raw) => {
     expect(giftOfferOf(parseAiGiftStatus(raw))).toBeNull();
+  });
+});
+
+describe('giftAlreadyHad', () => {
+  const claimed = (credits: number, hasCredits: boolean): AiGiftStatus => ({
+    state: 'claimed',
+    ...TERMS,
+    credits,
+    hasCredits,
+    expiresAt: '2026-12-08T12:00:00.000Z',
+  });
+
+  it.each<[string, AiGiftStatus | null, boolean]>([
+    [
+      'a grant that has ended',
+      { state: 'closed', feedbackDue: false, hadGift: true },
+      true,
+    ],
+    ['a spent grant', claimed(0, false), true],
+    ['an unknown status', null, false],
+    [
+      'a closed gift with no grant',
+      { state: 'closed', feedbackDue: false },
+      false,
+    ],
+    ['a full gift', { state: 'full', feedbackDue: false }, false],
+    [
+      'an open gift',
+      {
+        state: 'open',
+        hasCredits: true,
+        claimsCloseAt: '2026-12-31T12:00:00.000Z',
+        ...TERMS,
+      },
+      false,
+    ],
+    ['a grant with credits left', claimed(70, true), false],
+    ['a paying account still holding credits', claimed(70, false), false],
+  ])('answers for %s', (_case, status, had) => {
+    expect(giftAlreadyHad(status)).toBe(had);
   });
 });

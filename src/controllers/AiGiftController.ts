@@ -72,7 +72,11 @@ function statusBody(result: AiGiftStatus) {
     case 'full':
       return { state: 'full', feedbackDue: false };
     default:
-      return { state: 'closed', feedbackDue: result.feedbackDue };
+      return {
+        state: 'closed',
+        feedbackDue: result.feedbackDue,
+        ...(result.hadGift ? { hadGift: true } : {}),
+      };
   }
 }
 
