@@ -592,8 +592,14 @@ describe('GET /api/ai/gift for each kind of account', () => {
   it('closes for everyone without a grant once new grants stop', async () => {
     h.setNow(AI_GIFT_CLAIMS_CLOSE_AT);
 
-    expect((await getGift(h, null)).body.state).toBe('closed');
-    expect((await getGift(h, 8)).body.state).toBe('closed');
+    expect((await getGift(h, null)).body).toEqual({
+      state: 'closed',
+      feedbackDue: false,
+    });
+    expect((await getGift(h, 8)).body).toEqual({
+      state: 'closed',
+      feedbackDue: false,
+    });
   });
 });
 

@@ -824,6 +824,29 @@ describe('the upload card at the monthly card limit', () => {
     await waitFor(() => expect(getAiGift).toHaveBeenCalled());
   }
 
+  it('tells an account at the limit whose grant has ended that it had its gift, and converts its kept file only on a click', async () => {
+    const kept = file('lecture.pdf');
+    await heldFiles.save([kept]);
+
+    await renderAtLimit({ state: 'closed', feedbackDue: false, hadGift: true });
+
+    expect(
+      await screen.findByText(
+        'This account already had its free AI credits (one gift per account), so this upload will be converted the usual way.'
+      )
+    ).toBeInTheDocument();
+    expect(readGiftHandoff(handedOff)).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Convert' }));
+
+    await waitFor(() =>
+      expect(readGiftHandoff(handedOff)).toEqual({
+        files: [kept],
+        claude: null,
+      })
+    );
+  });
+
   it.each<[string, AiGiftStatus]>([
     ['a free account with no grant while the gift is open', OPEN_SIGNED_IN],
     ['a gift holder with credits', CLAIMED_WITH_CREDITS],
