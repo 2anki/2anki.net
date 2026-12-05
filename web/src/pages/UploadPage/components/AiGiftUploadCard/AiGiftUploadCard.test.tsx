@@ -493,7 +493,7 @@ describe('the upload card for a signed-out visitor who chose Claude on the page'
   });
 
   it.each<[string, AiGiftStatus]>([
-    ['a paying or expired account', CLOSED],
+    ['a paying account with no grant, or the gift switched off', CLOSED],
     ['a full gift total or network', { state: 'full', feedbackDue: false }],
   ])(
     'shows the kept file with why the credits do not apply, and converts it only on a click, after sign-in to %s',
@@ -529,11 +529,11 @@ describe('the upload card for a signed-out visitor who chose Claude on the page'
 
   it.each<[string, AiGiftStatus]>([
     [
-      'whose grant has ended',
+      'whose grant has ended, free or paying',
       { state: 'closed', feedbackDue: false, hadGift: true },
     ],
     [
-      'whose grant is spent',
+      'whose grant is spent, free or paying (the server sends both the same body)',
       {
         state: 'claimed',
         credits: 0,
@@ -547,9 +547,10 @@ describe('the upload card for a signed-out visitor who chose Claude on the page'
   ])(
     'tells an account %s that it already had its one gift when its kept file comes back',
     async (_case, status) => {
+      const kept = file('lecture.pdf');
       const first = renderCard(false, true);
       await screen.findByTestId('ai-notes-dropzone');
-      dropOn(screen.getByTestId('ai-notes-dropzone'), [file('lecture.pdf')]);
+      dropOn(screen.getByTestId('ai-notes-dropzone'), [kept]);
       await screen.findByText(/Your file stays right here/);
       first.unmount();
 
@@ -561,7 +562,16 @@ describe('the upload card for a signed-out visitor who chose Claude on the page'
           'This account already had its free AI credits (one gift per account), so this upload will be converted the usual way.'
         )
       ).toBeInTheDocument();
-      expect(screen.getByRole('button', { name: 'Convert' })).toBeVisible();
+      expect(readGiftHandoff(handedOff)).toBeNull();
+
+      fireEvent.click(screen.getByRole('button', { name: 'Convert' }));
+
+      await waitFor(() =>
+        expect(readGiftHandoff(handedOff)).toEqual({
+          files: [kept],
+          claude: null,
+        })
+      );
     }
   );
 
