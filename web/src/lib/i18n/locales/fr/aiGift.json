@@ -18,8 +18,8 @@
   "busyRestart": "Une autre conversion utilise tes crédits IA offerts. Réessaie quand elle sera terminée.",
   "redo": "Claude peut écrire ce paquet à partir du même fichier, gratuitement avec tes crédits offerts.",
   "redoAction": "Le faire avec Claude",
-  "uploadChoiceHelp_one": "Pour des notes sans titres ni toggles. Offre des fêtes jusqu’au {{date}}, gratuit avec un compte : {{count}} crédit.",
-  "uploadChoiceHelp_other": "Pour des notes sans titres ni toggles. Offre des fêtes jusqu’au {{date}}, gratuit avec un compte : {{count}} crédits.",
+  "uploadChoiceHelp_one": "Pour des notes sans titres ni toggles. Offre des fêtes jusqu’au {{date}} : {{count}} crédit offert avec un compte.",
+  "uploadChoiceHelp_other": "Pour des notes sans titres ni toggles. Offre des fêtes jusqu’au {{date}} : {{count}} crédits offerts avec un compte.",
   "card": {
     "modeLabel": "Comment créer ton paquet",
     "modeAsWritten": "Tel quel",
