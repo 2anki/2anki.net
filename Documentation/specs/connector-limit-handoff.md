@@ -71,8 +71,8 @@ As a learner who asked my chat for a deck and got part of it, I want to be told 
 - Decided: saved cards stay as they are (kept 7 days, then deleted). Releasing them at the reset is revisited after this test has a result, so the test measures one thing.
 - Decided: stage 1a ships now. The message test (this PR) starts only after the pending checkout read.
 - Decided: the connector keeps holding cards past the free limit for the length of the test.
-- [NEEDS CLARIFICATION: does changing the server instruction wording require a directory re-review? Default: treat the existing rule as binding and keep the change minimal.]
-- [NEEDS CLARIFICATION: is the 30-day test window long enough at current connector volume, or should the read wait for a fixed number of users per arm?]
+- Decided: the instruction wording change is deployed without a resubmission and kept minimal (one clause, test arm only). Basis, read 2026-12-06: Claude's connector docs say a listed server's tools change by deploying, with no resubmission, and the directory policy asks for notice of material changes to functionality, tool descriptions, data practices or endpoints, none of which this is; OpenAI's submission docs say server changes are picked up by its automated scans and only package metadata needs a new upload. The existing rule on connector links stays binding.
+- Decided by the owner (2026-12-06): the test window is 30 days.
 
 ### Out of scope (next iteration)
 - Stage 2, only if stage 1b moves the click rate and the `signed_in` share shows the next drop: a `/connector` page behind normal sign-in (heading with the count, one primary action, a four-row readout of delivered, saved, kept until and free reset, the free alternative, a quiet "See all plans"), a summary endpoint, a sign-in return entry, a usage event and a 30-day keep-or-remove review.
