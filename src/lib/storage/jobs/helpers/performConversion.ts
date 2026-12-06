@@ -38,6 +38,10 @@ import {
 import { scoreCandidateDeck } from '../../../parser/scoreCandidateDeck';
 import type { InducedRescue } from '../../../parser/induction/candidateRules';
 import { track } from '../../../../services/events/track';
+import {
+  signedInWallArmProps,
+  type SignedInWallArm,
+} from '../../../upload/signedInWallArm';
 import NotionRepository from '../../../../data_layer/NotionRespository';
 import { getDefaultEmailService } from '../../../../services/EmailService/EmailService';
 import { MarkNotionTokenInvalidUseCase } from '../../../../usecases/notion/MarkNotionTokenInvalidUseCase';
@@ -224,7 +228,8 @@ export function trackConversionFailed(
 function trackCardLimitPaywall(
   owner: string,
   anonId: string | undefined,
-  type: string | undefined
+  type: string | undefined,
+  wallSplitArm: SignedInWallArm
 ): void {
   track('paywall_shown', {
     userId: Number.isFinite(Number(owner)) ? Number(owner) : null,
@@ -232,6 +237,26 @@ function trackCardLimitPaywall(
     props: {
       source: toConversionSource(type),
       kind: 'card_count',
+      ...signedInWallArmProps(wallSplitArm),
+    },
+  });
+}
+
+function trackWallSplitExposure(
+  owner: string,
+  type: string | undefined,
+  arm: SignedInWallArm,
+  outcome: 'partial' | 'wall'
+): void {
+  if (arm === 'off') {
+    return;
+  }
+  track('signed_in_wall_split_exposed', {
+    userId: Number(owner),
+    props: {
+      wall_split_arm: arm,
+      outcome,
+      source: toConversionSource(type),
     },
   });
 }
@@ -252,8 +277,10 @@ export default async function performConversion(
     anonId,
     signupOrigin,
     requestId,
+    wallSplitArm: queuedWallSplitArm,
   }: ConversionRequest
 ) {
+  const wallSplitArm: SignedInWallArm = queuedWallSplitArm ?? 'off';
   const logPrefix = conversionLogPrefix({ jobDbId, requestId });
   const startedAt = Date.now();
   console.info(`${logPrefix} started`, { pageId: id });
@@ -351,7 +378,18 @@ export default async function performConversion(
         throw error;
       }
       const remaining = Math.max(0, error.limit - error.cards_used);
-      if (remaining === 0) {
+      // While the signed-in wall split runs, the wall arm is refused with
+      // cards still left, the way everyone is once none are left.
+      const refuseForSplit = remaining > 0 && wallSplitArm === 'wall';
+      if (remaining > 0) {
+        trackWallSplitExposure(
+          owner,
+          type,
+          wallSplitArm,
+          refuseForSplit ? 'wall' : 'partial'
+        );
+      }
+      if (remaining === 0 || refuseForSplit) {
         const setJobFailed = new SetJobFailedUseCase(jobRepository);
         const payload = JSON.stringify({
           code: 'monthly_limit',
@@ -365,6 +403,9 @@ export default async function performConversion(
           cards_used: error.cards_used,
           limit: error.limit,
         });
+        if (refuseForSplit) {
+          trackCardLimitPaywall(owner, anonId, type, wallSplitArm);
+        }
         return;
       }
       const { delivered, heldBack } = truncateDecksToCardLimit(
@@ -459,7 +500,7 @@ export default async function performConversion(
     );
 
     if (cardLimitPartial) {
-      trackCardLimitPaywall(owner, anonId, type);
+      trackCardLimitPaywall(owner, anonId, type, wallSplitArm);
     }
 
     const userId = Number.isFinite(Number(owner)) ? Number(owner) : null;

@@ -176,6 +176,8 @@ import {
   __setFeatureFlagDependencies,
 } from '../lib/featureFlags/getFeatureFlag';
 import { fakeUploadServiceDeps } from '../test/fakes/uploadServiceDeps';
+import { SIGNED_IN_WALL_SPLIT_FLAG } from '../lib/featureFlags/signedInWallSplit';
+import { resolveSignedInWallArm } from '../lib/upload/signedInWallArm';
 import { resetCreditMarkers } from '../lib/claude/aiCredits/creditPaidUpload/creditConversionMarker';
 import type { AiGiftGrant } from '../lib/claude/aiCredits/gift/giftBalance';
 import type { UploadGiftModeDeps } from '../lib/claude/aiCredits/gift/uploadGiftMode';
@@ -562,6 +564,33 @@ describe('a Claude deck the free AI credits gift paid for, whatever the month', 
     expect(await settled).toBe('delivered');
     expect(storedBodies).toEqual(['cards:150']);
     expect(users.cardsUsed()).toBe(MONTHLY_CARD_LIMIT);
+  }, 20_000);
+
+  it('delivers a single-file Claude deck whole to an account in the wall arm of the signed-in wall split', async () => {
+    expect(resolveSignedInWallArm(OWNER, true)).toBe('wall');
+    __setFeatureFlagDependencies({
+      repository: {
+        ...noFlagsSet(),
+        get: (key: string) =>
+          Promise.resolve(key === SIGNED_IN_WALL_SPLIT_FLAG ? true : null),
+      },
+    });
+
+    const { status, settled, users } = await upload({
+      files: [htmlFile('alpha', 'HUGE-DECK')],
+      cardsUsed: MONTHLY_CARD_LIMIT - 10,
+      locals: FREE,
+    });
+
+    expect(status()).toBe(202);
+    expect(await settled).toBe('delivered');
+    expect(storedBodies).toEqual(['cards:150']);
+    expect(users.cardsUsed()).toBe(MONTHLY_CARD_LIMIT - 10);
+    expect(
+      recordedEvents.filter(
+        (event) => event.name === 'signed_in_wall_split_exposed'
+      )
+    ).toEqual([]);
   }, 20_000);
 
   it('logs the cards made with credits that the month did not count', async () => {

@@ -6,6 +6,11 @@ import { EventsSink } from '../services/events/EventsSink';
 import { IEventsRepository } from '../data_layer/EventsRepository';
 import * as path from 'path';
 import * as fs from 'fs';
+import {
+  __resetFeatureFlagModuleForTests,
+  __setFeatureFlagDependencies,
+} from '../lib/featureFlags/getFeatureFlag';
+import { SIGNED_IN_WALL_SPLIT_FLAG } from '../lib/featureFlags/signedInWallSplit';
 
 function makeFakeRepository(): IEventsRepository {
   return {
@@ -450,6 +455,75 @@ describe('EventsController', () => {
         name: 'columns_guessed_notice_shown',
         unknown: false,
       })
+    );
+  });
+});
+
+describe('EventsController — the signed-in wall split arm on the partial offer', () => {
+  function splitFlag(on: boolean) {
+    __setFeatureFlagDependencies({
+      repository: {
+        getAll: () => Promise.resolve([]),
+        get: (key: string) =>
+          Promise.resolve(key === SIGNED_IN_WALL_SPLIT_FLAG ? on : null),
+        set: () => Promise.resolve(null),
+      },
+    });
+  }
+
+  async function recordedProps(
+    name: string,
+    userId: number | null
+  ): Promise<unknown> {
+    const { controller, req, res, executeSpy } = buildMocks({ userId });
+    req.body = { name, props: { cards_held_back: 5, saved: true } };
+    controller.track(req, res);
+    expect(res.status).toHaveBeenCalledWith(202);
+    await vi.waitFor(() => expect(executeSpy).toHaveBeenCalledTimes(1));
+    return executeSpy.mock.calls[0][0].props;
+  }
+
+  afterEach(() => __resetFeatureFlagModuleForTests());
+
+  it.each([
+    [42, 'wall'],
+    [43, 'control'],
+  ])(
+    'adds the arm of account %s (%s) while the flag is on',
+    async (id, arm) => {
+      splitFlag(true);
+
+      await expect(
+        recordedProps('monthly_partial_offer_shown', id)
+      ).resolves.toEqual({
+        cards_held_back: 5,
+        saved: true,
+        wall_split_arm: arm,
+      });
+    }
+  );
+
+  it('records the event unchanged while the flag is off', async () => {
+    splitFlag(false);
+
+    await expect(
+      recordedProps('monthly_partial_offer_shown', 42)
+    ).resolves.toEqual({ cards_held_back: 5, saved: true });
+  });
+
+  it('records the event unchanged for a signed-out visitor', async () => {
+    splitFlag(true);
+
+    await expect(
+      recordedProps('monthly_partial_offer_shown', null)
+    ).resolves.toEqual({ cards_held_back: 5, saved: true });
+  });
+
+  it('adds no arm to any other browser event', async () => {
+    splitFlag(true);
+
+    await expect(recordedProps('paywall_upgrade_clicked', 42)).resolves.toEqual(
+      { cards_held_back: 5, saved: true }
     );
   });
 });

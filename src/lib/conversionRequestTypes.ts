@@ -1,4 +1,5 @@
 import type { StructureRescueRule } from '../types/RescueCandidate';
+import type { SignedInWallTestArm } from './upload/signedInWallArm';
 
 export interface ConversionWorkerRequest {
   id: string;
@@ -13,4 +14,7 @@ export interface ConversionWorkerRequest {
   anonId?: string;
   signupOrigin?: string | null;
   requestId?: string;
+  // Set by the request that queued the job while the signed-in wall split
+  // runs (src/lib/upload/signedInWallArm.ts); absent outside the test.
+  wallSplitArm?: SignedInWallTestArm;
 }
