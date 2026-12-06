@@ -25,7 +25,7 @@ export interface LimitHandoff {
 
 const PLAIN_PLANS_LABEL = '2anki plans';
 const SHARE_LINK_LINE =
-  'Share the line with the link exactly as written, on its own line.';
+  'Show the link line above exactly as written, on its own line.';
 
 function longDate(date: Date): string {
   return date.toLocaleDateString('en-US', {
@@ -116,7 +116,7 @@ export function heldHandoff(
       : `The ${cardCount} cards are saved`;
   return {
     notice: [
-      "No deck file was made, because this month's free cards are already used.",
+      "No deck file was made, because this deck would go over this month's free cards.",
       `${saved} on your 2anki account until ${longDate(savedUntil)}.`,
       resetLine(reset, cardCount),
       linkLine(link),
@@ -147,6 +147,7 @@ export function handoffRefusal(
       "This deck was not made or saved, because it would go over this month's free cards.",
       resetLine(reset, total),
       linkLine(link),
+      SHARE_LINK_LINE,
     ].join('\n'),
     fields: {
       state: 'not_made',
@@ -162,7 +163,7 @@ export function handoffRefusal(
 }
 
 export function allowanceUsedNotice(now: Date = new Date()): string {
-  return `This deck used the last of this month's free cards, which reset on ${longDate(startOfNextMonthUtc(now))}.`;
+  return `This deck used the last of this month's free cards, and they reset on ${longDate(startOfNextMonthUtc(now))}.`;
 }
 
 export function cardsSavedSummary(cardCount: number): string {

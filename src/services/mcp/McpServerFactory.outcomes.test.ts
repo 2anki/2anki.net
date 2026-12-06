@@ -143,6 +143,7 @@ function testArmRefusal(plansUrl: string, cards?: number) {
       "This deck was not made or saved, because it would go over this month's free cards.",
       `Free cards reset on November 1.${fits}`,
       `2anki plans: ${plansUrl}`,
+      'Show the link line above exactly as written, on its own line.',
     ].join('\n'),
     next_step: {
       state: 'not_made',

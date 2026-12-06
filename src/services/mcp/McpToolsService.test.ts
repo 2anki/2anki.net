@@ -2445,7 +2445,7 @@ describe('McpToolsService at the monthly card limit', () => {
   describe('for the test arm, an even user id', () => {
     const TEST_ARM_OWNER = '42';
     const SHARE_LINE =
-      'Share the line with the link exactly as written, on its own line.';
+      'Show the link line above exactly as written, on its own line.';
     const held = () => vi.fn(async () => new Date('2026-11-09T12:00:00Z'));
 
     it('says what was delivered, what is saved and until when, and labels the link', async () => {
@@ -2599,7 +2599,7 @@ describe('McpToolsService at the monthly card limit', () => {
         },
         summary: 'Deck saved. 15 cards.',
         plan_notice: [
-          "No deck file was made, because this month's free cards are already used.",
+          "No deck file was made, because this deck would go over this month's free cards.",
           'The 15 cards are saved on your 2anki account until November 9.',
           'Free cards reset on December 1. Ask your chat again after that and the full deck fits.',
           `See the 15 saved cards: ${url}`,
@@ -2633,6 +2633,7 @@ describe('McpToolsService at the monthly card limit', () => {
           "This deck was not made or saved, because it would go over this month's free cards.",
           'Free cards reset on December 1. Ask your chat again after that and the full deck fits.',
           `2anki plans: ${url}`,
+          SHARE_LINE,
         ].join('\n'),
         next_step: {
           state: 'not_made',
@@ -2665,6 +2666,7 @@ describe('McpToolsService at the monthly card limit', () => {
           "This deck was not made or saved, because it would go over this month's free cards.",
           'Free cards reset on December 1.',
           `2anki plans: ${url}`,
+          SHARE_LINE,
         ].join('\n')
       );
       expect(result.next_step).not.toHaveProperty('fits_free_after_reset');
@@ -2720,7 +2722,7 @@ describe('McpToolsService at the monthly card limit', () => {
           cardCount: 10,
           summary: '10 cards. Ready to download.',
           plan_notice:
-            "This deck used the last of this month's free cards, which reset on December 1.",
+            "This deck used the last of this month's free cards, and they reset on December 1.",
         });
         expect(result).not.toHaveProperty('next_step');
         expect(JSON.stringify(result)).not.toContain('2anki.net/pricing');
@@ -2756,7 +2758,7 @@ describe('McpToolsService at the monthly card limit', () => {
         expect(result).toMatchObject({
           kind: 'deck',
           plan_notice:
-            "This deck used the last of this month's free cards, which reset on December 1.",
+            "This deck used the last of this month's free cards, and they reset on December 1.",
         });
       });
 
