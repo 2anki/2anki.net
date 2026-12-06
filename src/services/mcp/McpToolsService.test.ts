@@ -2314,19 +2314,36 @@ describe('McpToolsService at the monthly card limit', () => {
       }
     );
 
-    it('gives both arms the same plan notice apart from the link', async () => {
-      const notices = await Promise.all(
-        ['42', '41'].map(async (owner) => {
-          const { service } = makeService({
-            uploadEntry: partialUpload(10, 5, '2026-11-09'),
-          });
-          const result = await service.convertToDeck({ text: 'x' }, owner, {});
-          return (result as { plan_notice: string }).plan_notice;
-        })
-      );
+    it.each([
+      ['a partial delivery', partialUpload(10, 5, '2026-11-09')],
+      ['a partial delivery not saved', partialUpload(10, 5, null)],
+      ['a deck saved for a plan', overLimitRedirect(15)],
+      ['a refusal', overLimitRedirect(null)],
+    ])(
+      'gives an odd user id the control result for %s, unchanged',
+      async (_label, uploadEntry) => {
+        const [odd, control] = await Promise.all(
+          ['41', 'owner-9'].map(async (owner) => {
+            const result = (await makeService({
+              uploadEntry,
+              holdForPlan: vi.fn(async () => new Date('2026-11-09T12:00:00Z')),
+              getCardUsage: vi.fn(async () => ({ cards_used: 100 })),
+            }).service.convertToDeck({ text: 'x' }, owner, {})) as Record<
+              string,
+              unknown
+            >;
+            const {
+              jobId: _jobId,
+              downloadUrl: _downloadUrl,
+              ...copy
+            } = result;
+            return copy;
+          })
+        );
 
-      expect(notices[0].replace('&a=b&', '&a=a&')).toBe(notices[1]);
-    });
+        expect(odd).toEqual(control);
+      }
+    );
 
     it('puts no user id or deck reference in the link', async () => {
       const { service } = makeService({
@@ -2424,4 +2441,471 @@ describe('McpToolsService at the monthly card limit', () => {
       expect(notice).not.toMatch(/[‒-―]| - /);
     }
   );
+
+  describe('for the test arm, an even user id', () => {
+    const TEST_ARM_OWNER = '42';
+    const SHARE_LINE =
+      'Share the line with the link exactly as written, on its own line.';
+    const held = () => vi.fn(async () => new Date('2026-11-09T12:00:00Z'));
+
+    it('says what was delivered, what is saved and until when, and labels the link', async () => {
+      const { service } = makeService({
+        uploadEntry: partialUpload(10, 5, '2026-11-09'),
+      });
+
+      const result = await service.convertToDeck(
+        { text: 'x' },
+        TEST_ARM_OWNER,
+        {}
+      );
+
+      const url = `${PLANS}&k=partial&a=b&held_until=2026-11-09`;
+      expect((result as { plan_notice: string }).plan_notice).toBe(
+        [
+          "This deck has 10 of its 15 cards, which is what was left of this month's free cards.",
+          'The other 5 cards are saved on your 2anki account until November 9.',
+          'Free cards reset on December 1. Ask your chat again after that and the full deck fits.',
+          `See the 5 saved cards: ${url}`,
+          SHARE_LINE,
+        ].join('\n')
+      );
+      expect((result as { next_step: McpNextStep }).next_step).toEqual({
+        state: 'part_delivered',
+        cards_delivered: 10,
+        cards_saved: 5,
+        saved_until: '2026-11-09',
+        free_resets_on: '2026-12-01',
+        fits_free_after_reset: true,
+        link: { label: 'See the 5 saved cards', url },
+        plans_url: url,
+        upgrade_url: url,
+        cards_held_back: 5,
+        held_until: '2026-11-09',
+      });
+      expect(result).toMatchObject({
+        kind: 'deck',
+        summary: 'Deck ready: Biology. 10 of 15 cards.',
+        cards_held_back: 5,
+        cards_delivered: 10,
+      });
+    });
+
+    it('says a deck over the monthly limit will not fit after the reset', async () => {
+      const { service } = makeService({
+        uploadEntry: partialUpload(40, 110, '2026-11-09'),
+      });
+
+      const result = await service.convertToDeck(
+        { text: 'x' },
+        TEST_ARM_OWNER,
+        {}
+      );
+
+      const notice = (result as { plan_notice: string }).plan_notice;
+      expect(notice).toContain(
+        'Free cards reset on December 1. A deck this size is over the free monthly limit of 100 cards.'
+      );
+      expect(notice).not.toContain('the full deck fits');
+      expect(result).toMatchObject({
+        next_step: { fits_free_after_reset: false },
+      });
+    });
+
+    it('uses the singular when one card is delivered and one is saved', async () => {
+      const { service } = makeService({
+        uploadEntry: partialUpload(1, 1, '2026-11-09'),
+      });
+
+      const result = await service.convertToDeck(
+        { text: 'x' },
+        TEST_ARM_OWNER,
+        {}
+      );
+
+      const notice = (result as { plan_notice: string }).plan_notice;
+      expect(notice).toContain('This deck has 1 of its 2 cards, which is');
+      expect(notice).toContain(
+        'The other card is saved on your 2anki account until November 9.'
+      );
+      expect(notice).toContain('\nSee the 1 saved card: https://');
+    });
+
+    it('offers a plain plans line when the cards over the limit could not be saved', async () => {
+      const { service } = makeService({
+        uploadEntry: partialUpload(10, 5, null),
+      });
+
+      const result = await service.convertToDeck(
+        { text: 'x' },
+        TEST_ARM_OWNER,
+        {}
+      );
+
+      const url = `${PLANS}&k=partial&a=b`;
+      expect((result as { plan_notice: string }).plan_notice).toBe(
+        [
+          "This deck has 10 of its 15 cards, which is what was left of this month's free cards.",
+          'The other 5 cards could not be saved this time.',
+          'Free cards reset on December 1. Ask your chat again after that and the full deck fits.',
+          `2anki plans: ${url}`,
+          SHARE_LINE,
+        ].join('\n')
+      );
+      expect((result as { next_step: McpNextStep }).next_step).toEqual({
+        state: 'part_delivered',
+        cards_delivered: 10,
+        cards_saved: 0,
+        free_resets_on: '2026-12-01',
+        fits_free_after_reset: true,
+        link: { label: '2anki plans', url },
+        plans_url: url,
+        upgrade_url: url,
+        cards_held_back: 5,
+      });
+    });
+
+    it('opens with why no file was made when the whole deck is saved', async () => {
+      const { service } = makeService({
+        uploadEntry: overLimitRedirect(15),
+        holdForPlan: held(),
+      });
+
+      const result = await service.convertToDeck(
+        { text: 'x', options: { deckName: 'Biochemistry' } },
+        TEST_ARM_OWNER,
+        {}
+      );
+
+      const url = `${PLANS}&k=held&a=b&held_until=2026-11-09`;
+      expect(result).toEqual({
+        kind: 'held',
+        code: 'held_for_plan',
+        deckName: 'Biochemistry',
+        cardCount: 15,
+        cards_held_back: 15,
+        cards_delivered: 0,
+        next_step: {
+          state: 'saved',
+          cards_delivered: 0,
+          cards_saved: 15,
+          saved_until: '2026-11-09',
+          free_resets_on: '2026-12-01',
+          fits_free_after_reset: true,
+          link: { label: 'See the 15 saved cards', url },
+          plans_url: url,
+          upgrade_url: url,
+          cards_held_back: 15,
+          held_until: '2026-11-09',
+        },
+        summary: 'Deck saved. 15 cards.',
+        plan_notice: [
+          "No deck file was made, because this month's free cards are already used.",
+          'The 15 cards are saved on your 2anki account until November 9.',
+          'Free cards reset on December 1. Ask your chat again after that and the full deck fits.',
+          `See the 15 saved cards: ${url}`,
+          SHARE_LINE,
+        ].join('\n'),
+      });
+    });
+
+    it('says a refused deck was not made or saved and puts the plans line on its own line', async () => {
+      const { service } = makeService({
+        uploadEntry: overLimitRedirect(15),
+        holdForPlan: vi.fn(async () => null),
+      });
+
+      const result = await service.createDeck(
+        Array.from({ length: 15 }, (_, index) => ({
+          front: `Q${index}`,
+          back: 'A',
+        })),
+        'Biochemistry',
+        undefined,
+        TEST_ARM_OWNER,
+        {}
+      );
+
+      const url = `${PLANS}&k=limit&a=b`;
+      expect(result).toEqual({
+        kind: 'error',
+        code: 'monthly_limit',
+        message: [
+          "This deck was not made or saved, because it would go over this month's free cards.",
+          'Free cards reset on December 1. Ask your chat again after that and the full deck fits.',
+          `2anki plans: ${url}`,
+        ].join('\n'),
+        next_step: {
+          state: 'not_made',
+          cards_delivered: 0,
+          cards_saved: 0,
+          free_resets_on: '2026-12-01',
+          fits_free_after_reset: true,
+          link: { label: '2anki plans', url },
+          plans_url: url,
+          upgrade_url: url,
+          cards_held_back: 15,
+        },
+      });
+    });
+
+    it('leaves out whether the deck fits later when the refusal has no card count', async () => {
+      const { service } = makeService({
+        uploadEntry: overLimitRedirect(null),
+      });
+
+      const result = (await service.convertToDeck(
+        { text: 'x' },
+        TEST_ARM_OWNER,
+        {}
+      )) as { message: string; next_step: McpNextStep };
+
+      const url = `${PLANS}&k=limit&a=b`;
+      expect(result.message).toBe(
+        [
+          "This deck was not made or saved, because it would go over this month's free cards.",
+          'Free cards reset on December 1.',
+          `2anki plans: ${url}`,
+        ].join('\n')
+      );
+      expect(result.next_step).not.toHaveProperty('fits_free_after_reset');
+      expect(result.next_step).not.toHaveProperty('cards_held_back');
+    });
+
+    it('still records the limit once per result with the arm', async () => {
+      const { service } = makeService({
+        uploadEntry: overLimitRedirect(15),
+        holdForPlan: held(),
+      });
+
+      await service.convertToDeck({ text: 'x' }, TEST_ARM_OWNER, {});
+
+      expect(trackMock).toHaveBeenCalledTimes(1);
+      expect(trackMock).toHaveBeenCalledWith('paywall_shown', {
+        userId: 42,
+        props: {
+          source: 'mcp',
+          surface: 'mcp',
+          kind: 'card_count',
+          limit_kind: 'held',
+          arm: 'b',
+          cards_held_back: 15,
+          held_for_plan: true,
+          cards_delivered: 0,
+        },
+      });
+    });
+
+    describe('a deck delivered in full', () => {
+      const fullDelivery: UploadEntrypoint = (_req, res) => {
+        res.set('X-Card-Count', '10');
+        res.set('File-Name', 'Biology.apkg');
+        res.status(200).send(Buffer.from('APKG-BYTES'));
+      };
+      const usedUp = () => vi.fn(async () => ({ cards_used: 100 }));
+
+      it('adds one sentence with the reset date and no link when the free cards are now used up', async () => {
+        const { service } = makeService({
+          uploadEntry: fullDelivery,
+          getCardUsage: usedUp(),
+        });
+
+        const result = await service.convertToDeck(
+          { text: 'x' },
+          TEST_ARM_OWNER,
+          {}
+        );
+
+        expect(result).toMatchObject({
+          kind: 'deck',
+          cardCount: 10,
+          summary: '10 cards. Ready to download.',
+          plan_notice:
+            "This deck used the last of this month's free cards, which reset on December 1.",
+        });
+        expect(result).not.toHaveProperty('next_step');
+        expect(JSON.stringify(result)).not.toContain('2anki.net/pricing');
+        expect(trackMock).not.toHaveBeenCalledWith(
+          'paywall_shown',
+          expect.anything()
+        );
+      });
+
+      it('adds the same sentence to a create_deck with subdecks', async () => {
+        const getCardUsage = vi
+          .fn()
+          .mockResolvedValueOnce({ cards_used: 98 })
+          .mockResolvedValue({ cards_used: 100 });
+        const save = vi
+          .spyOn(CustomExporter.prototype, 'save')
+          .mockResolvedValue(Buffer.from('APKG-BYTES'));
+        const { service } = makeService({ getCardUsage });
+
+        const result = await service
+          .createDeck(
+            [
+              { front: 'a', back: 'b', deck: 'One' },
+              { front: 'c', back: 'd', deck: 'Two' },
+            ],
+            'Parent',
+            undefined,
+            TEST_ARM_OWNER,
+            {}
+          )
+          .finally(() => save.mockRestore());
+
+        expect(result).toMatchObject({
+          kind: 'deck',
+          plan_notice:
+            "This deck used the last of this month's free cards, which reset on December 1.",
+        });
+      });
+
+      it.each([
+        ['free cards are left', TEST_ARM_OWNER, {}, 60],
+        ['the user is on a plan', TEST_ARM_OWNER, { subscriber: true }, 100],
+        ['the user is in the control arm', '41', {}, 100],
+      ])('adds nothing when %s', async (_label, owner, locals, cardsUsed) => {
+        const { service } = makeService({
+          uploadEntry: fullDelivery,
+          getCardUsage: vi.fn(async () => ({ cards_used: cardsUsed })),
+        });
+
+        const result = await service.convertToDeck(
+          { text: 'x' },
+          owner,
+          locals
+        );
+
+        expect(result).toMatchObject({ kind: 'deck' });
+        expect(result).not.toHaveProperty('plan_notice');
+      });
+
+      it('leaves a queued conversion alone and reads no usage for it', async () => {
+        const getCardUsage = usedUp();
+        const { service } = makeService({
+          uploadEntry: (_req, res) => {
+            res.status(202).json({ jobId: 'job-async' });
+          },
+          getCardUsage,
+        });
+
+        const result = await service.convertToDeck(
+          { text: 'x' },
+          TEST_ARM_OWNER,
+          {}
+        );
+
+        expect(result).toEqual({
+          kind: 'processing',
+          jobId: 'job-async',
+          summary:
+            'Your deck is generating. Check list_my_decks for the result.',
+        });
+        expect(getCardUsage).not.toHaveBeenCalled();
+      });
+
+      it('still delivers the deck when the usage read fails', async () => {
+        const { service } = makeService({
+          uploadEntry: fullDelivery,
+          getCardUsage: vi.fn(async () => {
+            throw new Error('db down');
+          }),
+        });
+
+        const result = await service.convertToDeck(
+          { text: 'x' },
+          TEST_ARM_OWNER,
+          {}
+        );
+
+        expect(result).toMatchObject({ kind: 'deck', cardCount: 10 });
+        expect(result).not.toHaveProperty('plan_notice');
+      });
+    });
+
+    describe('copy rules', () => {
+      const states = [
+        ['part delivered, rest saved', partialUpload(10, 5, '2026-11-09'), 0],
+        ['part delivered, over the limit', partialUpload(40, 110, null), 0],
+        ['nothing delivered, deck saved', overLimitRedirect(15), 0],
+        ['refused and not saved', overLimitRedirect(null), 0],
+        [
+          'delivered in full, allowance used',
+          ((_req, res) => {
+            res.set('X-Card-Count', '10');
+            res.set('File-Name', 'Biology.apkg');
+            res.status(200).send(Buffer.from('APKG-BYTES'));
+          }) as UploadEntrypoint,
+          100,
+        ],
+      ] as const;
+
+      async function textFor(
+        uploadEntry: UploadEntrypoint,
+        cardsUsed: number
+      ): Promise<{ text: string; nextStep?: McpNextStep }> {
+        const { service } = makeService({
+          uploadEntry,
+          holdForPlan: held(),
+          getCardUsage: vi.fn(async () => ({ cards_used: cardsUsed })),
+        });
+        const result = (await service.convertToDeck(
+          { text: 'x', options: { deckName: 'Planted <b>title</b>' } },
+          TEST_ARM_OWNER,
+          {}
+        )) as {
+          message?: string;
+          plan_notice?: string;
+          next_step?: McpNextStep;
+        };
+        return {
+          text: result.message ?? result.plan_notice ?? '',
+          nextStep: result.next_step,
+        };
+      }
+
+      it.each(states)(
+        'keeps the %s copy free of sales words, urgency, dashes and promises',
+        async (_label, uploadEntry, cardsUsed) => {
+          const { text } = await textFor(uploadEntry, cardsUsed);
+          const prose = proseWithoutLinks(text);
+
+          expect(prose.length).toBeGreaterThan(0);
+          expect(prose).not.toMatch(/upgrade|pricing|checkout/i);
+          expect(prose).not.toMatch(/[‒-―]| - /);
+          expect(prose).not.toMatch(
+            /\b(now|today|hurry|soon|only|before|expire|lose|deleted|don't miss|last chance|limited)\b/i
+          );
+          expect(prose).not.toMatch(
+            /\b(recommend|suggest|encourage|persuade|unlock|buy|pay|price|trial)\b|[$€£]/i
+          );
+          expect(prose).not.toMatch(/arrive|automatic|will be (sent|added)/i);
+          expect(prose).not.toContain('Planted');
+        }
+      );
+
+      it.each(states.slice(0, 4))(
+        'puts the one link for %s on its own line, with only the kind, the arm and the saved-until date',
+        async (_label, uploadEntry, cardsUsed) => {
+          const { text, nextStep } = await textFor(uploadEntry, cardsUsed);
+          const link = nextStep?.link as { label: string; url: string };
+
+          expect(text.split('\n')).toContain(`${link.label}: ${link.url}`);
+          expect(text.match(/https?:\/\//g)).toHaveLength(1);
+          const url = new URL(link.url);
+          expect(`${url.origin}${url.pathname}`).toBe(
+            'https://2anki.net/pricing/'
+          );
+          expect(
+            [...url.searchParams.keys()].filter(
+              (key) => !['ref', 'k', 'a', 'held_until'].includes(key)
+            )
+          ).toEqual([]);
+          expect(url.searchParams.get('ref')).toBe('mcp');
+          expect(url.searchParams.get('a')).toBe('b');
+          expect(link.url).toBe(nextStep?.plans_url);
+        }
+      );
+    });
+  });
 });

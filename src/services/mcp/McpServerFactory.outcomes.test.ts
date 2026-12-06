@@ -133,6 +133,32 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
+function testArmRefusal(plansUrl: string, cards?: number) {
+  const fits =
+    cards == null
+      ? ''
+      : ' Ask your chat again after that and the full deck fits.';
+  return {
+    message: [
+      "This deck was not made or saved, because it would go over this month's free cards.",
+      `Free cards reset on November 1.${fits}`,
+      `2anki plans: ${plansUrl}`,
+    ].join('\n'),
+    next_step: {
+      state: 'not_made',
+      cards_delivered: 0,
+      cards_saved: 0,
+      free_resets_on: '2026-11-01',
+      ...(cards == null
+        ? {}
+        : { fits_free_after_reset: true, cards_held_back: cards }),
+      link: { label: '2anki plans', url: plansUrl },
+      plans_url: plansUrl,
+      upgrade_url: plansUrl,
+    },
+  };
+}
+
 describe('a reached monthly card limit over the connector', () => {
   const limitMessage = `This deck would go over the free plan's 100 cards for this month, so it wasn't created. 2 cards were held back. The count resets on November 1. Plan details: ${PLANS_URL}`;
 
@@ -143,7 +169,17 @@ describe('a reached monthly card limit over the connector', () => {
     'answers create_deck for user %s (arm %s) with an ordinary result carrying the same text and the reason',
     async (owner, arm) => {
       const plansUrl = `https://2anki.net/pricing/?ref=mcp&k=limit&a=${arm}`;
-      const message = `This deck would go over the free plan's 100 cards for this month, so it wasn't created. 2 cards were held back. The count resets on November 1. Plan details: ${plansUrl}`;
+      const { message, next_step } =
+        arm === 'b'
+          ? testArmRefusal(plansUrl, 2)
+          : {
+              message: `This deck would go over the free plan's 100 cards for this month, so it wasn't created. 2 cards were held back. The count resets on November 1. Plan details: ${plansUrl}`,
+              next_step: {
+                plans_url: plansUrl,
+                upgrade_url: plansUrl,
+                cards_held_back: 2,
+              },
+            };
       const { client } = await connect({ owner });
 
       const result = await call(client, 'create_deck', {
@@ -160,11 +196,7 @@ describe('a reached monthly card limit over the connector', () => {
         message,
         status: 'not_created',
         reason: 'monthly_limit',
-        next_step: {
-          plans_url: plansUrl,
-          upgrade_url: plansUrl,
-          cards_held_back: 2,
-        },
+        next_step,
       });
       expectNoModelCall();
     }
@@ -208,7 +240,13 @@ describe('a reached monthly card limit over the connector', () => {
         text: 'Q :: A',
       });
 
-      const message = `This deck would go over the free plan's 100 cards for this month, so it wasn't created. The count resets on November 1. Plan details: ${plansUrl}`;
+      const { message, next_step } =
+        arm === 'b'
+          ? testArmRefusal(plansUrl)
+          : {
+              message: `This deck would go over the free plan's 100 cards for this month, so it wasn't created. The count resets on November 1. Plan details: ${plansUrl}`,
+              next_step: { plans_url: plansUrl, upgrade_url: plansUrl },
+            };
       expect(result.isError).not.toBe(true);
       expect(result.content).toEqual([{ type: 'text', text: message }]);
       expect(result.structuredContent).toEqual({
@@ -216,7 +254,7 @@ describe('a reached monthly card limit over the connector', () => {
         message,
         status: 'not_created',
         reason: 'monthly_limit',
-        next_step: { plans_url: plansUrl, upgrade_url: plansUrl },
+        next_step,
       });
       expectNoModelCall();
       expect(results).toEqual([

@@ -78,6 +78,37 @@ describe('buildMcpServer', () => {
     );
   });
 
+  it.each(['41', 'user-1'])(
+    'keeps the instructions unchanged for control-arm owner %s',
+    (owner) => {
+      const server = buildMcpServer(buildContext({ owner }));
+      const instructions = (
+        server as unknown as { server: { _instructions?: string } }
+      ).server._instructions;
+      expect(instructions).toBe(MCP_SERVER_INSTRUCTIONS);
+      expect(instructions).toContain(
+        'When a result includes next_step.plans_url, show that link to the user exactly as written;'
+      );
+    }
+  );
+
+  it('tells the test arm to show the link label and url exactly as written, and changes nothing else', () => {
+    const server = buildMcpServer(buildContext({ owner: '42' }));
+    const instructions = (
+      server as unknown as { server: { _instructions?: string } }
+    ).server._instructions;
+    expect(instructions).toBe(
+      MCP_SERVER_INSTRUCTIONS.replace(
+        'When a result includes next_step.plans_url, show that link to the user exactly as written;',
+        'When a result includes next_step.link, show the link label and url to the user exactly as written;'
+      )
+    );
+    expect(instructions).not.toBe(MCP_SERVER_INSTRUCTIONS);
+    expect(instructions).not.toMatch(
+      /\b(call|always|never use|instead of|prefer)\b/i
+    );
+  });
+
   it('mirrors each tool title into annotations.title', () => {
     const server = buildMcpServer(buildContext());
     const registered = (

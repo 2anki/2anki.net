@@ -52,8 +52,17 @@ import {
 import { hasVisibleContent } from '../../lib/parser/hasVisibleContent';
 import {
   connectorArmFor,
+  connectorArmForOwner,
   type ConnectorLimitKind,
 } from '../../lib/mcp/connectorLink';
+import {
+  allowanceUsedNotice,
+  cardsSavedSummary,
+  handoffRefusal,
+  heldHandoff,
+  partialHandoff,
+  type LimitHandoffFields,
+} from './limitHandoff';
 
 const APKG_KEY_PATTERN = /\.apkg$/i;
 const MAX_TEXT_BYTES = 5 * 1024 * 1024;
@@ -187,6 +196,10 @@ function plansLines(plansUrl: string): string[] {
   return ['Plans on 2anki.net:', plansUrl, SHARE_PLANS_LINK];
 }
 
+function isTestArm(owner: string): boolean {
+  return connectorArmForOwner(owner) === 'b';
+}
+
 function heldPlanStep(
   plansUrl: string,
   cardsHeldBack: number,
@@ -289,15 +302,30 @@ function heldForPlanResult(
     held_for_plan: true,
     cards_delivered: 0,
   });
-  const next_step = heldPlanStep(
-    connectorPlansUrl(owner, 'held', heldUntil),
-    cardCount,
-    0,
-    heldUntil
-  );
+  const plansUrl = connectorPlansUrl(owner, 'held', heldUntil);
+  const held = { kind: 'held', code: HELD_FOR_PLAN_CODE } as const;
+  if (isTestArm(owner)) {
+    const handoff = heldHandoff(plansUrl, cardCount, heldUntil);
+    return {
+      ...held,
+      deckName: noticeDeckName(deckName),
+      cardCount,
+      cards_held_back: cardCount,
+      cards_delivered: 0,
+      next_step: {
+        ...handoff.fields,
+        plans_url: plansUrl,
+        upgrade_url: plansUrl,
+        cards_held_back: cardCount,
+        held_until: isoDate(heldUntil),
+      },
+      summary: cardsSavedSummary(cardCount),
+      plan_notice: handoff.notice,
+    };
+  }
+  const next_step = heldPlanStep(plansUrl, cardCount, 0, heldUntil);
   return {
-    kind: 'held',
-    code: HELD_FOR_PLAN_CODE,
+    ...held,
     deckName: noticeDeckName(deckName),
     cardCount,
     cards_held_back: cardCount,
@@ -321,6 +349,22 @@ function monthlyLimitResult(
     cards_delivered: 0,
   });
   const plansUrl = connectorPlansUrl(owner, 'limit', null);
+  if (isTestArm(owner)) {
+    const handoff = handoffRefusal(plansUrl, cardsHeldBack);
+    return {
+      kind: 'error',
+      code: MONTHLY_LIMIT_CODE,
+      message: handoff.notice,
+      next_step: {
+        ...handoff.fields,
+        plans_url: plansUrl,
+        upgrade_url: plansUrl,
+        ...(cardsHeldBack != null && cardsHeldBack > 0
+          ? { cards_held_back: cardsHeldBack }
+          : {}),
+      },
+    };
+  }
   const next_step: McpNextStep = {
     plans_url: plansUrl,
     upgrade_url: plansUrl,
@@ -504,7 +548,10 @@ export type ConvertResult =
 // informational page with no checkout. upgrade_url is a deprecated alias of
 // plans_url, kept for one release for clients that already read it (#4790).
 // held_until is set only when the cards over the limit are saved for a plan.
-export interface McpNextStep {
+// The test arm of the limit message adds the handoff fields; cards_held_back,
+// held_until, plans_url and upgrade_url stay beside them as aliases for one
+// release.
+export interface McpNextStep extends Partial<LimitHandoffFields> {
   cards_held_back?: number;
   cards_delivered?: number;
   held_until?: string;
@@ -816,7 +863,8 @@ export class McpToolsService {
       locals,
       mcpOptionsToCardSettings(input.options)
     );
-    const result = await this.mapUploadResult(res, owner, file.originalname);
+    const mapped = await this.mapUploadResult(res, owner, file.originalname);
+    const result = await this.withAllowanceUsedNotice(mapped, owner, locals);
     if (result.kind !== 'deck') {
       return result;
     }
@@ -831,6 +879,32 @@ export class McpToolsService {
       Boolean(isCSVFile(file.originalname))
     );
     return { ...result, applied, ...(ignored ? { ignored } : {}) };
+  }
+
+  // Test arm only: a deck delivered in full that took the last free cards
+  // says so once, with the reset date and no link. A failed usage read never
+  // costs the user a deck that was already made.
+  private async withAllowanceUsedNotice(
+    result: ConvertResult,
+    owner: string,
+    locals: Record<string, unknown>
+  ): Promise<ConvertResult> {
+    if (
+      result.kind !== 'deck' ||
+      result.plan_notice != null ||
+      !isTestArm(owner) ||
+      isPaying(locals)
+    ) {
+      return result;
+    }
+    try {
+      const { cards_used } = await this.usersRepository.getCardUsage(owner);
+      return cards_used >= MONTHLY_CARD_LIMIT
+        ? { ...result, plan_notice: allowanceUsedNotice() }
+        : result;
+    } catch {
+      return result;
+    }
   }
 
   private clozeCheckText(input: ConvertInput, file: UploadedFile): string {
@@ -884,7 +958,8 @@ export class McpToolsService {
       deckName: title,
       ...mcpOptionsToCardSettings(options),
     });
-    const result = await this.mapUploadResult(res, owner, title, cards.length);
+    const mapped = await this.mapUploadResult(res, owner, title, cards.length);
+    const result = await this.withAllowanceUsedNotice(mapped, owner, locals);
     if (result.kind === 'error') {
       return this.isNoCardError(result) && this.everyBackEmpty(cards)
         ? { ...result, message: EMPTY_BACK_MESSAGE }
@@ -966,17 +1041,21 @@ export class McpToolsService {
       subdecks,
     };
     const ignored = this.subdeckIgnoredOptions(options);
-    return {
-      kind: 'deck',
-      jobId: objectId,
-      cardCount: totalCards,
-      filename,
-      downloadUrl: this.mcpDeckDownloadUrl(objectId),
-      ...preview,
-      applied,
-      ...(ignored ? { ignored } : {}),
-      summary: subdeckSummary(title, totalCards, subdecks.length),
-    };
+    return this.withAllowanceUsedNotice(
+      {
+        kind: 'deck',
+        jobId: objectId,
+        cardCount: totalCards,
+        filename,
+        downloadUrl: this.mcpDeckDownloadUrl(objectId),
+        ...preview,
+        applied,
+        ...(ignored ? { ignored } : {}),
+        summary: subdeckSummary(title, totalCards, subdecks.length),
+      },
+      owner,
+      locals
+    );
   }
 
   private subdeckIgnoredOptions(
@@ -1336,14 +1415,28 @@ export class McpToolsService {
       held_for_plan: heldUntil != null,
       cards_delivered: delivered,
     });
-    const next_step = heldPlanStep(
-      connectorPlansUrl(owner, 'partial', heldUntil),
-      heldBack,
-      delivered,
-      heldUntil
-    );
+    const plansUrl = connectorPlansUrl(owner, 'partial', heldUntil);
+    const summary = `Deck ready: ${noticeDeckName(title)}. ${delivered} of ${delivered + heldBack} cards.`;
+    if (isTestArm(owner)) {
+      const handoff = partialHandoff(plansUrl, delivered, heldBack, heldUntil);
+      const next_step: McpNextStep = {
+        ...handoff.fields,
+        plans_url: plansUrl,
+        upgrade_url: plansUrl,
+        cards_held_back: heldBack,
+        ...(heldUntil == null ? {} : { held_until: isoDate(heldUntil) }),
+      };
+      return {
+        summary,
+        cards_held_back: heldBack,
+        cards_delivered: delivered,
+        next_step,
+        plan_notice: handoff.notice,
+      };
+    }
+    const next_step = heldPlanStep(plansUrl, heldBack, delivered, heldUntil);
     return {
-      summary: `Deck ready: ${noticeDeckName(title)}. ${delivered} of ${delivered + heldBack} cards.`,
+      summary,
       cards_held_back: heldBack,
       cards_delivered: delivered,
       next_step,

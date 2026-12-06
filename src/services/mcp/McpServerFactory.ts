@@ -23,6 +23,7 @@ import type {
   PhotoMode,
 } from '../../usecases/imageOcclusion/PhotoToFlashcardsUseCase';
 import { sanitizeForLog } from '../../lib/log/sanitizeForLog';
+import { connectorArmForOwner } from '../../lib/mcp/connectorLink';
 import {
   deckViewerToolMeta,
   registerDeckViewerResource,
@@ -368,10 +369,21 @@ function convertInputProps(input: {
   };
 }
 
+const PLANS_URL_INSTRUCTION =
+  'When a result includes next_step.plans_url, show that link to the user exactly as written;';
+const LINK_INSTRUCTION =
+  'When a result includes next_step.link, show the link label and url to the user exactly as written;';
+
+function instructionsFor(owner: string): string {
+  return connectorArmForOwner(owner) === 'b'
+    ? MCP_SERVER_INSTRUCTIONS.replace(PLANS_URL_INSTRUCTION, LINK_INSTRUCTION)
+    : MCP_SERVER_INSTRUCTIONS;
+}
+
 export function buildMcpServer(context: McpRequestContext): McpServer {
   const server = new McpServer(
     { name: MCP_SERVER_NAME, version: MCP_SERVER_VERSION },
-    { instructions: MCP_SERVER_INSTRUCTIONS }
+    { instructions: instructionsFor(context.owner) }
   );
 
   registerDeckViewerResource(server);
