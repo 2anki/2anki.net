@@ -1,0 +1,24 @@
+# mcp — the connector for Claude and ChatGPT
+
+The MCP server behind the 2anki connector: tool registration (`McpServerFactory.ts`), the tool logic (`McpToolsService.ts`), and the copy for the monthly-limit results (`limitHandoff.ts` for the test arm; the control arm's copy lives in `McpToolsService.ts`).
+
+## Behavior
+
+### Monthly-limit message test (started with the connector limit handoff spec, #5423)
+
+The limit message is split by user id parity (`connectorArmFor` in `src/lib/mcp/connectorLink.ts`): odd ids and owners without a numeric id are the control arm `a`, even ids are the test arm `b`. No flag and no setting. The test runs 30 days and is read on the share of users shown the limit who arrive from the link within 24 hours, arm against arm.
+
+- The control arm is unchanged — an odd user id gets the same limit text, `next_step` fields and server instructions as before the test.
+- Part delivered, rest saved (test arm) — the message says how many of the deck's cards were delivered, that the others are saved on the account until a date, when free cards reset, and whether the full deck fits the free allowance after the reset; then `See the N saved cards: <url>` on its own line.
+- Nothing delivered, deck saved (test arm) — the same order, opening with why no file was made.
+- Refused and not saved (test arm) — the message says the deck was not made or saved and when free cards reset, then a plain plans line on its own line. Whether the deck fits later is said only when the card count is known.
+- Delivered in full with the allowance now used up (test arm) — one sentence with the reset date, no link and no `next_step`. A failed usage read never costs the user the deck.
+- The copy never promises the saved cards — they are kept 7 days and then deleted, so the message says "saved until" and "ask your chat again after the reset", never that they arrive at the reset. It has no urgency, no prices or plan names, does not tell the model to recommend anything, and never contains the words upgrade, pricing or checkout.
+- The deck title stays out of the message — it appears only in structured fields and inside the untrusted-data wrapper.
+- One link, to the plans page only — `https://2anki.net/pricing/?ref=mcp&k=<kind>&a=<arm>` plus `held_until` when cards are saved. No sign-in or session link, no link that starts a purchase, nothing that identifies a user or a limit. Dropping or mangling a parameter still lands on a working page, and old links without `k` and `a` keep working.
+- `next_step` says the same in fields (test arm) — `state`, `cards_delivered`, `cards_saved`, `saved_until`, `free_resets_on`, `fits_free_after_reset` and `link` (label and url). `plans_url`, `upgrade_url`, `cards_held_back` and `held_until` stay as aliases for one release.
+- The server instruction follows the arm — the test arm is told to show the link label and url exactly as written; the control arm keeps the `next_step.plans_url` wording.
+- A request for the plans page with `ref=mcp` records one server-side arrival — `connector_link_arrived` with the kind, the arm and `signed_in`. Repeats are removed when the numbers are read.
+- Signing in from that page returns to it — `held_until`, `k` and the arm are kept, any other parameter is dropped, and the return is marked so it is not counted as a new arrival.
+- A purchase started from a connector arrival keeps its labels — the plans page sends the kind, the arm and the saved-until date; the server checks each against its fixed set, records `limit_kind` and `arm` on `checkout_started` and `checkout_completed`, and returns a cancelled purchase to the same connector page, marked as a return. Every other purchase sends no labels and cancels to the bare plans page.
+- The photo-limit message is outside the test — both arms get the same text.
