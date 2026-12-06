@@ -522,4 +522,39 @@ describe('UnlimitedCheckoutUseCase with a lapsed plan on the customer', () => {
     expect(gateway.find).not.toHaveBeenCalled();
     expect(mockStripeCreateSession).toHaveBeenCalledTimes(1);
   });
+
+  it('returns a cancelled connector checkout to the connector plans page and labels the session', async () => {
+    mockStripeCreateSession.mockResolvedValue({ url: 'https://s' });
+
+    await new UnlimitedCheckoutUseCase(makeStripe(), makeResolver()).execute({
+      userEmail: 'user@example.com',
+      userId: 42,
+      interval: 'month',
+      variant: 'mcp-day-first',
+      connector: { kind: 'partial', arm: 'a', heldUntil: null },
+    });
+
+    const params = mockStripeCreateSession.mock.calls[0][0];
+    expect(params.cancel_url).toMatch(/\/pricing\?ref=mcp&k=partial&a=a&r=1$/);
+    expect(params.metadata).toMatchObject({
+      pricing_variant: 'mcp-day-first',
+      connector_kind: 'partial',
+      connector_arm: 'a',
+    });
+  });
+
+  it('keeps the bare plans page as the cancel URL for every other checkout', async () => {
+    mockStripeCreateSession.mockResolvedValue({ url: 'https://s' });
+
+    await new UnlimitedCheckoutUseCase(makeStripe(), makeResolver()).execute({
+      userEmail: 'user@example.com',
+      userId: 42,
+      interval: 'month',
+    });
+
+    const params = mockStripeCreateSession.mock.calls[0][0];
+    expect(params.cancel_url).toMatch(/\/pricing$/);
+    expect(params.metadata).not.toHaveProperty('connector_kind');
+    expect(params.metadata).not.toHaveProperty('connector_arm');
+  });
 });

@@ -255,6 +255,63 @@ describe('PassCheckoutController', () => {
     );
   });
 
+  it('carries the connector limit kind and arm onto checkout_started and into the session', async () => {
+    const execute = resolving();
+    const { controller, record } = makeController(execute);
+    const req = {
+      body: {
+        surface: 'pricing_page',
+        variant: 'mcp-day-first',
+        connector: { k: 'held', a: 'b', held_until: '2026-11-09' },
+      },
+    } as never;
+
+    await controller.createSession(req, makeRes());
+
+    expect(execute).toHaveBeenCalledWith(
+      expect.objectContaining({
+        connector: { kind: 'held', arm: 'b', heldUntil: '2026-11-09' },
+      })
+    );
+    expect(recordedProps(record)).toMatchObject({
+      variant: 'mcp-day-first',
+      limit_kind: 'held',
+      arm: 'b',
+    });
+  });
+
+  it('keeps made-up connector labels off checkout_started', async () => {
+    const execute = resolving();
+    const { controller, record } = makeController(execute);
+    const req = {
+      body: { connector: { k: 'evil', a: 'z', held_until: 'soon' } },
+    } as never;
+
+    await controller.createSession(req, makeRes());
+
+    expect(execute).toHaveBeenCalledWith(
+      expect.objectContaining({
+        connector: { kind: null, arm: null, heldUntil: null },
+      })
+    );
+    expect(recordedProps(record)).not.toHaveProperty('limit_kind');
+    expect(recordedProps(record)).not.toHaveProperty('arm');
+  });
+
+  it('adds no connector labels to a checkout that did not start from a connector arrival', async () => {
+    const execute = resolving();
+    const { controller, record } = makeController(execute);
+
+    await controller.createSession(
+      { body: { surface: 'pricing_page', variant: 'semester-first' } } as never,
+      makeRes()
+    );
+
+    expect(execute.mock.calls[0][0].connector).toBeUndefined();
+    expect(recordedProps(record)).not.toHaveProperty('limit_kind');
+    expect(recordedProps(record)).not.toHaveProperty('arm');
+  });
+
   it('records nothing when checkout could not be created', async () => {
     const execute = vi.fn().mockRejectedValue(new Error('stripe down'));
     const { controller, record } = makeController(execute);

@@ -61,6 +61,10 @@ import { UserVisibleErrorsRepository } from '../data_layer/UserVisibleErrorsRepo
 import { RecordUserVisibleErrorUseCase } from '../usecases/observability/RecordUserVisibleErrorUseCase';
 import { recordStripeWebhook } from '../services/stripeWebhookTimestamp';
 import { isPassFirstTestArm } from '../lib/upload/passFirstArm';
+import {
+  connectorOriginEventProps,
+  readConnectorOriginMetadata,
+} from '../lib/mcp/connectorLink';
 import { AiCreditGrantsRepository } from '../data_layer/AiCreditGrantsRepository';
 import {
   CREDIT_PACK_CREDITS,
@@ -455,6 +459,9 @@ const WebhooksRouter = () => {
               ...(isPassFirstTestArm(sessionMeta.pass_first_arm)
                 ? { pass_first_arm: sessionMeta.pass_first_arm }
                 : {}),
+              ...connectorOriginEventProps(
+                readConnectorOriginMetadata(sessionMeta)
+              ),
               ...(billingInterval != null && billingInterval !== ''
                 ? { interval: billingInterval }
                 : {}),

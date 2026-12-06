@@ -1132,6 +1132,65 @@ describe('WebhookRouter — checkout_completed funnel join', () => {
     );
   });
 
+  it('carries the connector limit kind and arm from session metadata onto checkout_completed', async () => {
+    mockWebhookEvent = {
+      type: 'checkout.session.completed',
+      data: {
+        object: {
+          id: 'cs_connector_labels',
+          mode: 'payment',
+          metadata: {
+            user_id: '12',
+            pass_kind: '24h',
+            pricing_variant: 'mcp-day-first',
+            connector_kind: 'held',
+            connector_arm: 'b',
+          },
+        },
+      },
+    };
+
+    const res = await postWebhook();
+    expect(res.status).toBe(200);
+    expect(mockTrack).toHaveBeenCalledWith(
+      'checkout_completed',
+      expect.objectContaining({
+        userId: 12,
+        props: expect.objectContaining({
+          variant: 'mcp-day-first',
+          limit_kind: 'held',
+          arm: 'b',
+        }),
+      })
+    );
+  });
+
+  it('keeps made-up connector labels and other checkouts free of limit kind and arm', async () => {
+    mockWebhookEvent = {
+      type: 'checkout.session.completed',
+      data: {
+        object: {
+          id: 'cs_connector_junk',
+          mode: 'payment',
+          metadata: {
+            user_id: '12',
+            pass_kind: '24h',
+            connector_kind: 'evil',
+            connector_arm: 'z',
+          },
+        },
+      },
+    };
+
+    const res = await postWebhook();
+    expect(res.status).toBe(200);
+    const completed = mockTrack.mock.calls.find(
+      ([name]) => name === 'checkout_completed'
+    );
+    expect(completed?.[1].props).not.toHaveProperty('limit_kind');
+    expect(completed?.[1].props).not.toHaveProperty('arm');
+  });
+
   it('carries the connector pricing variant from session metadata onto checkout_completed', async () => {
     mockWebhookEvent = {
       type: 'checkout.session.completed',

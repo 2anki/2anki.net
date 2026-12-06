@@ -56,4 +56,33 @@ describe('checkout requests carry the landing campaign tags', () => {
 
     expect(sentBody().campaign).toBeUndefined();
   });
+
+  it.each([
+    [
+      'pass',
+      (b: Backend, labels?: { k: string; a: string }) =>
+        b.startPassCheckout('24h', 'mcp-day-first', 'pricing_page', labels),
+    ],
+    [
+      'unlimited',
+      (b: Backend, labels?: { k: string; a: string }) =>
+        b.startUnlimitedCheckout(
+          'month',
+          'mcp-day-first',
+          'pricing_page',
+          false,
+          labels
+        ),
+    ],
+  ])(
+    'sends the connector labels with a %s checkout only when given',
+    async (_label, start) => {
+      await start(new Backend(), { k: 'held', a: 'b' });
+      expect(sentBody().connector).toEqual({ k: 'held', a: 'b' });
+
+      vi.mocked(api.post).mockClear();
+      await start(new Backend());
+      expect(sentBody()).not.toHaveProperty('connector');
+    }
+  );
 });

@@ -3,6 +3,11 @@ import type { PassKind } from '../../data_layer/UserPassRepository';
 import { anonIdConsentMetadata, optionalMetadata } from './checkoutMetadata';
 import type { AdClickAttribution } from '../../lib/attribution/adClick';
 import { createCheckoutSession } from './createCheckoutSession';
+import {
+  connectorOriginMetadata,
+  connectorPricingReturnPath,
+  type ConnectorCheckoutOrigin,
+} from '../../lib/mcp/connectorLink';
 import type { PassFirstTestArm } from '../../lib/upload/passFirstArm';
 import {
   CheckoutCustomerRefresher,
@@ -33,6 +38,7 @@ export class CreatePassCheckoutUseCase {
     gaSessionId?: string;
     adClick?: AdClickAttribution;
     passFirstArm?: PassFirstTestArm;
+    connector?: ConnectorCheckoutOrigin;
   }): Promise<CreatePassCheckoutResult> {
     const appUrl = process.env.APP_URL ?? 'https://2anki.net';
     const isAnonymous = input.userId == null;
@@ -56,6 +62,7 @@ export class CreatePassCheckoutUseCase {
         ga_client_id: input.gaClientId,
         ga_session_id: input.gaSessionId,
         pass_first_arm: input.passFirstArm,
+        ...connectorOriginMetadata(input.connector),
         ...input.adClick,
       }),
       anonIdConsentMetadata(input.anonIdTrackingAllowed === true)
@@ -66,7 +73,7 @@ export class CreatePassCheckoutUseCase {
       invoice_creation: { enabled: true },
       line_items: [{ price: this.priceId, quantity: 1 }],
       success_url: successUrl,
-      cancel_url: `${appUrl}/pricing`,
+      cancel_url: `${appUrl}${connectorPricingReturnPath(input.connector)}`,
       after_expiration: { recovery: { enabled: true } },
       metadata,
     };
