@@ -44,7 +44,9 @@ function cardsOf(count: number): string {
 }
 
 function savedCardsLabel(count: number): string {
-  return count === 1 ? 'See the 1 saved card' : `See the ${count} saved cards`;
+  return count === 1
+    ? 'Plans for the 1 saved card'
+    : `Plans for the ${count} saved cards`;
 }
 
 function linkLine(link: LimitHandoffLink): string {
