@@ -117,6 +117,9 @@ export class EventsController {
   private resolveProps(raw: unknown): Record<string, unknown> | null {
     if (raw == null) return {};
     if (typeof raw !== 'object' || Array.isArray(raw)) return null;
-    return raw as Record<string, unknown>;
+    // The wall split arm is added here from the account, never by the page.
+    return Object.fromEntries(
+      Object.entries(raw).filter(([key]) => key !== 'wall_split_arm')
+    );
   }
 }

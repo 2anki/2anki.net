@@ -2853,6 +2853,7 @@ class UploadService {
     );
     logEmptyBackAttribution(packages, this.resolveUploadSource(req));
 
+    const leftOut = packages.reduce((sum, p) => sum + (p.cardsLeftOut ?? 0), 0);
     if (owner != null) {
       try {
         await new CheckMonthlyCardLimitUseCase(this.usersRepository).execute({
@@ -2866,7 +2867,9 @@ class UploadService {
         }
         throw error;
       }
-      if (signedInMonthlyPartial && (cardsHeldBack ?? 0) > 0) {
+      // The wall arm counts the answerless lines too, so a deck cut only by
+      // those is an exposure in both arms.
+      if (signedInMonthlyPartial && (cardsHeldBack ?? 0) + leftOut > 0) {
         this.trackWallSplitExposure(req, owner, wallSplitArm, 'partial');
       }
     } else if (owner == null && !paying && totalCards > ANONYMOUS_CARD_CAP) {
@@ -2878,7 +2881,6 @@ class UploadService {
       0
     );
 
-    const leftOut = packages.reduce((sum, p) => sum + (p.cardsLeftOut ?? 0), 0);
     const first = packages[0];
     if (holdAnonId != null && owner == null && (cardsHeldBack ?? 0) > 0) {
       return await this.holdDeckForSignup(

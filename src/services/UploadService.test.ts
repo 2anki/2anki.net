@@ -11081,6 +11081,85 @@ describe('UploadService.handleSyncUpload — signed-in monthly partial delivery'
       expect(tracked('paywall_shown')).toEqual([]);
     });
 
+    it.each([
+      {
+        arm: 'control',
+        owner: CONTROL_ARM_OWNER,
+        deck: { name: 'deck', cardCount: 10, cardsLeftOut: 6 },
+        outcome: 'partial',
+      },
+      {
+        arm: 'wall',
+        owner: WALL_ARM_OWNER,
+        deck: { name: 'deck', cardCount: 16 },
+        outcome: 'wall',
+      },
+    ])(
+      'records the $arm arm when only answerless lines pass the limit',
+      async ({ arm, owner, deck, outcome }) => {
+        splitOn();
+        const usersRepo = usersRepoAt(MONTHLY_CARD_LIMIT - 10);
+        mockPartial([deck], 0);
+        const { res } = responseWithRedirect();
+        (res.locals as Record<string, unknown>).owner = owner;
+
+        await serviceUnderTest(usersRepo).handleUpload(
+          singleFileRequest('study-notes.html'),
+          res
+        );
+
+        expect(trackedProps('signed_in_wall_split_exposed')).toEqual([
+          { wall_split_arm: arm, outcome, source: 'upload' },
+        ]);
+      }
+    );
+
+    it.each(['dropbox', 'google_drive'])(
+      'gives the wall arm the limit wall for a file from %s',
+      async (source) => {
+        splitOn();
+        const usersRepo = usersRepoAt(MONTHLY_CARD_LIMIT - 10);
+        const execute = mockPartial([{ name: 'deck', cardCount: 15 }]);
+        const req = buildRequest({
+          ...singleFileRequest('study-notes.html'),
+          path: `/api/upload/${source}`,
+        } as unknown as Partial<express.Request>);
+        const { res, redirectedTo } = responseWithRedirect();
+        (res.locals as Record<string, unknown>).owner = WALL_ARM_OWNER;
+
+        await serviceUnderTest(usersRepo).handleUpload(req, res);
+
+        expect(execute.mock.calls[0][6]).not.toHaveProperty('cardLimit');
+        expect(redirectedTo()).toEqual(cardLimitWall(90));
+        expect(trackedProps('signed_in_wall_split_exposed')).toEqual([
+          { wall_split_arm: 'wall', outcome: 'wall', source },
+        ]);
+      }
+    );
+
+    it.each(['dropbox', 'google_drive'])(
+      'keeps the control arm on the cards that fit for a file from %s',
+      async (source) => {
+        splitOn();
+        const usersRepo = usersRepoAt(MONTHLY_CARD_LIMIT - 10);
+        const execute = mockPartial([{ name: 'deck', cardCount: 10 }], 5);
+        const req = buildRequest({
+          ...singleFileRequest('study-notes.html'),
+          path: `/api/upload/${source}`,
+        } as unknown as Partial<express.Request>);
+        const { res, capturedStatus } = buildResponse();
+        (res.locals as Record<string, unknown>).owner = CONTROL_ARM_OWNER;
+
+        await serviceUnderTest(usersRepo).handleUpload(req, res);
+
+        expect(execute.mock.calls[0][6]).toMatchObject({ cardLimit: 10 });
+        expect(capturedStatus()).toBe(200);
+        expect(trackedProps('signed_in_wall_split_exposed')).toEqual([
+          { wall_split_arm: 'control', outcome: 'partial', source },
+        ]);
+      }
+    );
+
     it('records the control arm once when its zip was not cut and hits the wall', async () => {
       splitOn();
       const usersRepo = usersRepoAt(MONTHLY_CARD_LIMIT - 10);
@@ -11240,13 +11319,16 @@ describe('UploadService.handleSyncUpload — signed-in monthly partial delivery'
       expect(tracked('signed_in_wall_split_exposed')).toEqual([]);
     });
 
-    it('never walls a paying account in the wall arm', async () => {
+    it.each([
+      ['a subscriber or pass holder', 'subscriber'],
+      ['a lifetime account', 'patreon'],
+    ])('never walls %s in the wall arm', async (_account, paidBy) => {
       splitOn();
       const usersRepo = usersRepoAt(MONTHLY_CARD_LIMIT * 2);
       const execute = mockPartial([{ name: 'deck', cardCount: 30 }]);
       const { res, capturedStatus } = buildResponse();
       (res.locals as Record<string, unknown>).owner = WALL_ARM_OWNER;
-      (res.locals as Record<string, unknown>).subscriber = true;
+      (res.locals as Record<string, unknown>)[paidBy] = true;
 
       await serviceUnderTest(usersRepo).handleUpload(
         singleFileRequest('study-notes.html'),

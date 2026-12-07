@@ -473,10 +473,18 @@ describe('EventsController — the signed-in wall split arm on the partial offer
 
   async function recordedProps(
     name: string,
-    userId: number | null
+    userId: number | null,
+    sentArm?: string
   ): Promise<unknown> {
     const { controller, req, res, executeSpy } = buildMocks({ userId });
-    req.body = { name, props: { cards_held_back: 5, saved: true } };
+    req.body = {
+      name,
+      props: {
+        cards_held_back: 5,
+        saved: true,
+        ...(sentArm == null ? {} : { wall_split_arm: sentArm }),
+      },
+    };
     controller.track(req, res);
     expect(res.status).toHaveBeenCalledWith(202);
     await vi.waitFor(() => expect(executeSpy).toHaveBeenCalledTimes(1));
@@ -518,6 +526,23 @@ describe('EventsController — the signed-in wall split arm on the partial offer
       recordedProps('monthly_partial_offer_shown', null)
     ).resolves.toEqual({ cards_held_back: 5, saved: true });
   });
+
+  it.each([
+    ['monthly_partial_offer_shown', true, { wall_split_arm: 'wall' }],
+    ['monthly_partial_offer_shown', false, {}],
+    ['paywall_shown', true, {}],
+  ])(
+    'never takes the arm of %s from the browser (flag on: %s)',
+    async (name, flagOn, armProps) => {
+      splitFlag(flagOn);
+
+      await expect(recordedProps(name, 42, 'control')).resolves.toEqual({
+        cards_held_back: 5,
+        saved: true,
+        ...armProps,
+      });
+    }
+  );
 
   it('adds no arm to any other browser event', async () => {
     splitFlag(true);
