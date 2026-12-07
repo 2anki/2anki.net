@@ -2465,7 +2465,7 @@ describe('McpToolsService at the monthly card limit', () => {
           "This deck has 10 of its 15 cards, which is what was left of this month's free cards.",
           'The other 5 cards are saved on your 2anki account until November 9.',
           'Free cards reset on December 1. Ask your chat again after that and the full deck fits.',
-          `See the 5 saved cards: ${url}`,
+          `Plans for the 5 saved cards: ${url}`,
           SHARE_LINE,
         ].join('\n')
       );
@@ -2476,7 +2476,7 @@ describe('McpToolsService at the monthly card limit', () => {
         saved_until: '2026-11-09',
         free_resets_on: '2026-12-01',
         fits_free_after_reset: true,
-        link: { label: 'See the 5 saved cards', url },
+        link: { label: 'Plans for the 5 saved cards', url },
         plans_url: url,
         upgrade_url: url,
         cards_held_back: 5,
@@ -2564,7 +2564,7 @@ describe('McpToolsService at the monthly card limit', () => {
       expect(notice).toContain(
         'The other card is saved on your 2anki account until November 9.'
       );
-      expect(notice).toContain('\nSee the 1 saved card: https://');
+      expect(notice).toContain('\nPlans for the 1 saved card: https://');
     });
 
     it('offers a plain plans line when the cards over the limit could not be saved', async () => {
@@ -2628,7 +2628,7 @@ describe('McpToolsService at the monthly card limit', () => {
           saved_until: '2026-11-09',
           free_resets_on: '2026-12-01',
           fits_free_after_reset: true,
-          link: { label: 'See the 15 saved cards', url },
+          link: { label: 'Plans for the 15 saved cards', url },
           plans_url: url,
           upgrade_url: url,
           cards_held_back: 15,
@@ -2639,7 +2639,7 @@ describe('McpToolsService at the monthly card limit', () => {
           "No deck file was made, because this deck would go over this month's free cards.",
           'The 15 cards are saved on your 2anki account until November 9.',
           'Free cards reset on December 1. Ask your chat again after that and the full deck fits.',
-          `See the 15 saved cards: ${url}`,
+          `Plans for the 15 saved cards: ${url}`,
           SHARE_LINE,
         ].join('\n'),
       });
