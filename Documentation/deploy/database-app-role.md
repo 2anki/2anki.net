@@ -21,9 +21,9 @@ Everything else the code calls is open to any role: `gen_random_uuid()` is
 built in, the advisory locks (`pg_advisory_xact_lock`) take no privilege, and
 `lock_timeout` and `statement_timeout` are ordinary settings. No migration
 creates an extension, and nothing calls `COPY ... PROGRAM`,
-`pg_terminate_backend` or a server file function. The nightly
-`scripts/backup-postgres.sh` reads `DATABASE_URL` too; `pg_dump` works as the
-owner of the tables.
+`pg_terminate_backend` or a server file function. The nightly backup
+(`scripts/backup-postgres.sh`, [database-backup.md](database-backup.md)) reads
+`DATABASE_URL` too; `pg_dump` works as the owner of the tables.
 
 One thing changes for later work: a migration that needs `CREATE EXTENSION`
 will fail at boot as this role. An admin creates the extension first, and the
@@ -47,16 +47,19 @@ It sets no password.
 ## Before you start
 
 - Pick a quiet hour. Each ownership change takes an exclusive lock on its table
-  for an instant. Behind a long-running query that lock would queue and hold up
-  every request on that table, so the script gives up after 5 seconds, changes
-  nothing, and can be run again.
+  and keeps it until the script ends. Behind a long-running query the lock has
+  to wait, and requests on the tables already changed wait with it, so the
+  script gives up after 5 seconds on one table, changes nothing, and can be run
+  again.
 - Do not start during a deploy, and do not merge to `main` until the last step
   is done: a migration that runs as the old role in between creates tables the
   new role does not own. If that happens, run the script again; it picks them
   up.
-- Check the nightly backup is not running (`pgrep -f backup-postgres`).
-- Have a fresh backup. The script changes owners and grants only, never rows,
-  but take the backup anyway.
+- Stay away from 02:30 UTC, when the nightly backup runs, and check that none is
+  running (`pgrep -f backup-postgres`).
+- Take a fresh backup: `systemctl start 2anki-backup.service` on the backup
+  machine ([database-backup.md](database-backup.md)). The script changes owners
+  and grants only, never rows, but take the backup anyway.
 - A role that is not a superuser cannot use the connections PostgreSQL reserves
   for superusers. Compare `show max_connections` and
   `show superuser_reserved_connections` with the pool sizes
@@ -68,7 +71,9 @@ It sets no password.
 Run these on the box. `<database>` is the app's database and `<new role>` is
 the name you choose for the new role, for example `app_runtime`. The commands
 use `sudo -u postgres psql` for the superuser session; use whatever superuser
-sign-in the box has.
+sign-in the box has. If `postgres` cannot read the checkout (`Permission
+denied`), copy `scripts/prod-app-role.sql` and `scripts/prod-readonly-grants.sql`
+into one directory it can read and run them from there.
 
 1. **Rehearse.** A dry run does everything and rolls it back:
 
@@ -81,7 +86,8 @@ sign-in the box has.
    It must end with `dry run: rolled back, nothing changed` and show the new
    role owning every table, `superuser` false and `memberships` 0.
 
-2. **Run it.** The same command without `-v dry_run=1`. It ends with `COMMIT`.
+2. **Run it.** The same command without `-v dry_run=1`. The last line starts with
+   `done.`.
    The app keeps running as the old role throughout.
 
 3. **Set the password.** `\password` prompts for it and sends only the hash, so
@@ -94,20 +100,23 @@ sign-in the box has.
    Do the same for `readonly_checks` only if this run created it.
 
 4. **Check the role** (queries under [Verification](#verification)), and check
-   that it can sign in the way the app will. Copy the `DATABASE_URL` line from
-   the app's `.env`, change the user and password in the copy, and connect with
-   it:
+   that it can sign in the way the app will. Use the host, port and database
+   from the `DATABASE_URL` line of the app's `.env`, and type the password when
+   `psql` asks for it, never on the command line:
 
    ```bash
-   psql -X "<the new connection string>" -c 'select current_user, count(*) from knex_migrations'
+   psql -X -W -h <host> -p <port> -U <new role> -d <database> -c 'select current_user, count(*) from knex_migrations'
    ```
 
    If this is refused, `pg_hba.conf` does not allow the new role yet. Fix that
    before going on; the app is still on the old role and nothing is broken.
 
-5. **Switch the app.** Keep a copy of the old line, then change the user and
-   password in the `DATABASE_URL` line of the app's `.env`. Start the other
-   color with the build that is already on disk:
+5. **Switch the app.** In an editor, change the user and password in the
+   `DATABASE_URL` line of the app's `.env`. A password with characters such as
+   `/`, `@` or `%` has to be percent-encoded there. Keep the old line for the
+   rollback in a password manager, or in a file only you can read (mode 600)
+   that you delete when the old role is closed: it holds a superuser's password.
+   Start the other color with the build that is already on disk:
 
    ```bash
    cd ~/src/github.com/2anki/2anki.net
@@ -120,14 +129,16 @@ sign-in the box has.
    before Apache routes to it. If it fails, the old color never stopped serving
    ([blue-green.md](blue-green.md)).
 
-6. **Verify** with the queries below, then run `/deploy-status`.
+6. **Verify** with the queries below, then run `/deploy-status`. Start the backup
+   once more on the backup machine, to prove the dump works as the new role.
 
 7. **Leave `READONLY_DATABASE_URL` alone.** `scripts/prod-sql.sh` refuses to run
    when it names the same user as `DATABASE_URL`, so the two stay different.
 
 After a week without a rollback, close the old door: `ALTER ROLE <old role>
-NOLOGIN;`. It is undone with `LOGIN`. Dropping the old role or its superuser
-attribute is a later, separate decision.
+NOLOGIN;`. First make sure you can sign in as another superuser (`sudo -u
+postgres psql`), or nobody can undo it. It is undone with `LOGIN`. Dropping the
+old role or its superuser attribute is a later, separate decision.
 
 ## Verification
 
@@ -169,6 +180,7 @@ migration, run this as the new role; it leaves nothing behind:
 
 ```sql
 begin;
+set local lock_timeout = '2s';
 create table public.app_role_check (id serial primary key);
 alter table public.users add column app_role_check int;
 rollback;
@@ -180,12 +192,11 @@ file, and read the window since the switch with `scripts/prod-errors.sh`: no
 `permission denied` and no `must be owner` lines.
 
 The read-only role still passes its own check. `scripts/prod-sql.sh` runs that
-check on every call, so one read proves it:
+check on every call, so one read from your own machine proves it:
 
 ```bash
-scripts/prod-sql.sh /dev/stdin <<'EOF'
-select count(*) from knex_migrations;
-EOF
+echo 'select count(*) from knex_migrations;' > /tmp/role-check.sql
+scripts/prod-sql.sh /tmp/role-check.sql
 ```
 
 ## Rollback
