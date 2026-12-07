@@ -6,6 +6,7 @@ so both ends of the transfer are the real scripts. The database, encryption and
 mail tools are stubbed.
 """
 import hashlib
+import os
 import pathlib
 import stat
 import subprocess
@@ -71,6 +72,12 @@ class BackupTest(unittest.TestCase):
             **extra,
         }
         return subprocess.run(['bash', str(script), *args], env=env, capture_output=True)
+
+    def leave_a_killed_run(self):
+        leftover = self.work / 'run.killed'
+        leftover.mkdir(parents=True)
+        (leftover / 'dump').write_text('plain rows')
+        return leftover
 
     def pull(self, **extra):
         return self.run_script(PULL, **extra)
@@ -230,6 +237,46 @@ class ServerTest(BackupTest):
         self.assertTrue(running.exists())
         self.assertNotIn('pg_dump', self.calls_text())
 
+    def test_removes_the_plain_dump_of_a_killed_run(self):
+        leftover = self.leave_a_killed_run()
+        self.server('send')
+        self.assertFalse(leftover.exists())
+
+    def test_cleans_up_and_alerts_when_the_connection_is_lost(self):
+        read_end, write_end = os.pipe()
+        os.close(read_end)
+        env = {
+            'PATH': f'{self.bin}:/usr/bin:/bin:/sbin',
+            'HOME': str(self.root),
+            'BACKUP_ENV_FILE': str(self.env_file),
+            'BACKUP_PUBLIC_KEY': str(self.key),
+            'BACKUP_WORK_ROOT': str(self.work),
+            'BACKUP_STATE_DIR': str(self.state),
+            'SSH_ORIGINAL_COMMAND': 'send',
+        }
+        result = subprocess.run(['bash', str(SERVER), 'ssh'], env=env, stdout=write_end, stderr=write_end)
+        os.close(write_end)
+        self.assertNotEqual(result.returncode, 0)
+        self.assert_alerted('sending the dump')
+        self.assertEqual(list(self.work.glob('run.*')), [])
+
+    def test_uses_the_last_value_when_a_setting_is_repeated(self):
+        with self.env_file.open('a') as handle:
+            handle.write('DATABASE_URL=postgres://u:newer@localhost:5432/2anki\n')
+        self.server('send')
+        self.assertIn('|newer|', self.pg_env.read_text())
+
+    def test_alerts_without_a_database_url(self):
+        self.env_file.write_text('BACKUP_ALERT_EMAIL=ops@example.test\n')
+        self.assertNotEqual(self.server('send').returncode, 0)
+        self.assert_alerted('reading configuration')
+        self.assertNotIn('pg_dump', self.calls_text())
+
+    def test_prints_no_password(self):
+        self.stub('gpg', 'exit 2')
+        result = self.server('send')
+        self.assertNotIn(DB_PASSWORD.encode(), result.stdout + result.stderr)
+
     def test_refuses_to_run_without_an_alert_address(self):
         self.env_file.write_text(self.env_file.read_text().replace('BACKUP_ALERT_EMAIL', 'OTHER'))
         self.assertNotEqual(self.server('send').returncode, 0)
@@ -263,6 +310,18 @@ class CheckTest(BackupTest):
     def test_emails_when_no_dump_was_ever_stored(self):
         self.assertNotEqual(self.check().returncode, 0)
         self.assert_alerted('last 36 hours')
+
+    def test_removes_the_plain_dump_of_a_killed_run(self):
+        self.stored_hours_ago(1)
+        leftover = self.leave_a_killed_run()
+        self.check()
+        self.assertFalse(leftover.exists())
+
+    def test_leaves_a_running_backup_alone(self):
+        self.stored_hours_ago(1)
+        running = self.leave_a_killed_run()
+        self.assertEqual(self.run_script(SERVER, 'check', FAKE_LOCKED='1').returncode, 0)
+        self.assertTrue(running.exists())
 
     def test_a_sent_dump_that_was_never_stored_still_emails(self):
         self.server('send')

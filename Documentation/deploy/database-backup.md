@@ -1,6 +1,8 @@
 # Database backup
 
-A machine outside production fetches an encrypted dump of the database every night. Production cannot reach that machine, so a break-in on production cannot delete the dumps. The machine cannot read them either: production encrypts each dump with a public key, and only the owner has the private key.
+A machine outside production fetches an encrypted dump of the database every night. Production cannot reach that machine, so a break-in on production cannot delete the dumps at once. The machine cannot read them either: production encrypts each dump with a public key, and only the owner has the private key.
+
+What this does not cover: someone who controls production unnoticed can send useless dumps, which replace the daily ones within a week and the monthly ones within three months. After a break-in, stop the timer on the backup machine first.
 
 | Where | What |
 | --- | --- |
@@ -16,10 +18,10 @@ The owner makes the key on their own computer and picks the passphrase:
 ```bash
 gpg --quick-generate-key "2anki database backup" default default never
 gpg --armor --export "2anki database backup" > public.asc
-gpg --armor --export-secret-keys "2anki database backup" > private.asc
+gpg --armor --export-secret-keys "2anki database backup" | pbcopy
 ```
 
-`private.asc` goes in a password manager, then off the disk. Without it and the passphrase no dump can be opened.
+The last command puts the private key on the clipboard (macOS). It goes in a password manager with the passphrase, and the clipboard is cleared after. The key also stays in the owner's own keyring. Without the key and the passphrase no dump can be opened.
 
 ## Production
 
@@ -36,7 +38,7 @@ gpg --armor --export-secret-keys "2anki database backup" > private.asc
 
 ## Backup machine
 
-Debian, with a user `dbbackup` that has no password, its own SSH key, and production's host key in `known_hosts` (compare the fingerprint first). Put `backup-pull.sh` at `/usr/local/bin/2anki-backup-pull`; it is a copy, so install it again when the script changes.
+Debian, with a user `dbbackup` that cannot sign in with a password, its own SSH key, and production's host key in `known_hosts` (compare the fingerprint first). Put `backup-pull.sh` at `/usr/local/bin/2anki-backup-pull`; it is a copy, so install it again when the script changes.
 
 `/etc/systemd/system/2anki-backup.service`:
 
@@ -68,15 +70,29 @@ Persistent=true
 WantedBy=timers.target
 ```
 
+Then run `systemctl daemon-reload`, `systemctl start 2anki-backup.service` for the first dump, and `systemctl enable --now 2anki-backup.timer`.
+
 ## Restore
 
-On a computer with the private key and PostgreSQL 14 or newer:
+Restore into a throwaway database server first, as a role with no special rights. A dump runs SQL as it is restored, and as a superuser that SQL could run commands on the computer. On a computer with the private key (on a new one, `gpg --import` it first) and PostgreSQL 14 or newer, list the dumps and pick the newest good one:
 
 ```bash
-scp root@<backup machine>:/home/dbbackup/dumps/daily-Mon.dump.gpg .
-gpg --output dump --decrypt daily-Mon.dump.gpg
-createdb 2anki_restored
-pg_restore --no-owner --dbname 2anki_restored dump
+ssh root@<backup machine> ls -lt /home/dbbackup/dumps
+scp root@<backup machine>:/home/dbbackup/dumps/<file>.dump.gpg .
+
+initdb --pgdata /tmp/2anki-restore --username admin --auth trust
+pg_ctl --pgdata /tmp/2anki-restore --wait --log /tmp/2anki-restore/log --options "-k /tmp/2anki-restore -c listen_addresses=" start
+createuser --host /tmp/2anki-restore --username admin restore
+createdb --host /tmp/2anki-restore --username admin --owner restore restored
+gpg --decrypt <file>.dump.gpg | pg_restore --host /tmp/2anki-restore --username restore --no-owner --dbname restored
+psql --host /tmp/2anki-restore --username restore restored --command 'select count(*), max(created_at) from users'
 ```
 
-Try a restore after setup and again after any change to the scripts. Delete the restored database and the plain `dump` file afterwards: they hold everyone's data unencrypted.
+The plain dump file is never written to disk, but the restored database holds everyone's data unencrypted. Delete it when you are done:
+
+```bash
+pg_ctl --pgdata /tmp/2anki-restore --mode immediate stop
+rm -rf /tmp/2anki-restore
+```
+
+For a real recovery, check the restored data this way before you load the same file into the production database. Try a restore after setup and after any change to the scripts.

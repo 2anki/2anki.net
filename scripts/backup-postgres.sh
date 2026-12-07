@@ -10,7 +10,8 @@
 #          "send" (one line "<sha256> <bytes>", then the encrypted dump) and
 #          "confirm <sha256>" once that dump is stored and checked.
 #   check  run daily from cron here. Emails when no dump has been confirmed for
-#          MAX_AGE_HOURS, which also covers the other machine being off.
+#          MAX_AGE_HOURS, which also covers the other machine being off, and
+#          removes the plain dump a killed run left behind.
 #
 # Needs BACKUP_ALERT_EMAIL (in the environment or the .env) and the public key
 # at BACKUP_PUBLIC_KEY.
@@ -25,13 +26,19 @@ MAX_AGE_HOURS=36
 # Cron's PATH is only /usr/bin:/bin; sendmail lives elsewhere.
 export PATH="$PATH:/usr/sbin"
 
+# A lost connection must reach finish as a failed write, not kill the script
+# before it can clean up and send the email.
+trap '' PIPE
+trap 'exit 1' HUP INT TERM
+
 stage="starting"
+problem=""
 work_dir=""
 
 alert() {
   [ -n "$ALERT_TO" ] || return 0
-  printf 'To: %s\nSubject: 2anki database backup failed\n\nThe database backup stopped at: %s\nHost: %s\n' \
-    "$ALERT_TO" "$stage" "$(hostname)" | sendmail -t ||
+  printf 'To: %s\nSubject: 2anki database backup failed\n\n%s\nHost: %s\n' \
+    "$ALERT_TO" "${problem:-The database backup stopped while $stage.}" "$(hostname)" | sendmail -t ||
     echo "could not send the failure email" >&2
 }
 
@@ -39,8 +46,8 @@ finish() {
   local status=$?
   [ -z "$work_dir" ] || rm -rf "$work_dir" || true
   if [ "$status" -ne 0 ]; then
-    echo "backup failed at: $stage" >&2
     alert
+    echo "${problem:-the backup stopped while $stage}" >&2 || true
   fi
   exit "$status"
 }
@@ -73,6 +80,18 @@ print(url.path.lstrip("/"))
 '
 }
 
+lock_work_root() {
+  mkdir -p "$WORK_ROOT"
+  exec 9>"$WORK_ROOT/lock"
+  flock --nonblock 9
+}
+
+# A run killed outright leaves its plain dump behind; never let one linger.
+# Only call this while holding the lock.
+remove_leftovers() {
+  rm -rf "$WORK_ROOT"/run.*
+}
+
 send_dump() {
   stage="reading configuration"
   [ -f "$PUBLIC_KEY" ] || { echo "no public key at $PUBLIC_KEY" >&2; exit 1; }
@@ -86,13 +105,9 @@ send_dump() {
   [ -n "$PGDATABASE" ] || { echo "no database name in DATABASE_URL" >&2; exit 1; }
   export PGUSER PGPASSWORD PGHOST PGPORT PGDATABASE
 
-  stage="waiting for another backup to end"
-  mkdir -p "$WORK_ROOT"
-  exec 9>"$WORK_ROOT/lock"
-  flock --nonblock 9
-
-  # A run killed outright leaves its plain dump behind; never let one linger.
-  rm -rf "$WORK_ROOT"/run.*
+  stage="starting, because another backup is already running"
+  lock_work_root
+  remove_leftovers
   work_dir="$(mktemp -d "$WORK_ROOT/run.XXXXXX")"
   local dump="$work_dir/dump" encrypted="$work_dir/dump.gpg" sum size
 
@@ -125,11 +140,12 @@ confirm_stored() {
 }
 
 check_age() {
-  stage="reading when a dump was last stored"
+  stage="checking for a recent backup"
   local stored now
+  if lock_work_root; then remove_leftovers; fi
   stored="$(cat "$STATE_DIR/last-stored" 2>/dev/null || echo 0)"
   now="$(date -u +%s)"
-  stage="checking for a stored dump from the last $MAX_AGE_HOURS hours; none was confirmed"
+  problem="No database backup has been stored in the last $MAX_AGE_HOURS hours. Check that the backup machine is on."
   [ $((now - stored)) -le $((MAX_AGE_HOURS * 3600)) ]
 }
 

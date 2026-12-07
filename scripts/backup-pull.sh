@@ -10,6 +10,8 @@
 # A failure needs no mail from here: production emails the owner when no dump
 # has been confirmed in time.
 set -euo pipefail
+# Weekday names are part of the file names.
+export LC_ALL=C
 
 REMOTE="${BACKUP_REMOTE:?set BACKUP_REMOTE to user@host}"
 SSH_KEY="${BACKUP_SSH_KEY:-$HOME/.ssh/id_ed25519}"
@@ -30,7 +32,7 @@ header="$STORE/.header"
 trap 'rm -f "$incoming" "$header"' EXIT
 
 remote send | {
-  IFS= read -r line
+  IFS= read -r -n 100 line
   printf '%s\n' "$line" >"$header"
   cat >"$incoming"
 }
