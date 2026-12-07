@@ -6,7 +6,7 @@ The MCP server behind the 2anki connector: tool registration (`McpServerFactory.
 
 ### Monthly-limit message test (started with the connector limit handoff spec, #5423)
 
-The limit message is split by user id parity (`connectorArmFor` in `src/lib/mcp/connectorLink.ts`): odd ids and owners without a numeric id are the control arm `a`, even ids are the test arm `b`. No flag and no setting. The test runs 30 days and is read on the share of users shown the limit who arrive from the link within 24 hours, arm against arm.
+The limit message is split by user id parity (`connectorArmFor` in `src/lib/mcp/connectorLink.ts`): odd ids and owners without a numeric id are the control arm `a`, even ids are the test arm `b`. No flag and no setting. The test runs 30 days from the deploy of #5522, which changed the test arm's link label on the test's first day, and is read on the share of users shown the limit who arrive from the link within 24 hours, arm against arm.
 
 - The control arm is unchanged — an odd user id gets the same limit text, `next_step` fields and server instructions as before the test.
 - Part delivered, rest saved (test arm) — the message says how many of the deck's cards were delivered, that the others are saved on the account until a date, when free cards reset, and whether the full deck fits the free allowance after the reset; then `Plans for the N saved cards: <url>` on its own line.
