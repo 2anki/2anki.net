@@ -66,7 +66,7 @@ env_value() {
 }
 
 # Passed through the environment and split up, so the password never appears
-# in a process listing.
+# in a process listing. Python's errors can quote part of it, so they are dropped.
 read_connection() {
   DATABASE_URL="$1" python3 -c '
 import os
@@ -77,7 +77,7 @@ print(parse.unquote(url.password or ""))
 print(url.hostname or "")
 print(url.port or 5432)
 print(url.path.lstrip("/"))
-'
+' 2>/dev/null
 }
 
 lock_work_root() {

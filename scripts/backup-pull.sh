@@ -63,5 +63,6 @@ for file in "$STORE"/monthly-*.dump.gpg; do
   fi
 done
 
+sync "$STORE"
 remote "confirm $sum"
 echo "stored $(basename "$daily"), $size bytes"

@@ -272,6 +272,13 @@ class ServerTest(BackupTest):
         self.assert_alerted('reading configuration')
         self.assertNotIn('pg_dump', self.calls_text())
 
+    def test_prints_no_part_of_a_password_it_cannot_parse(self):
+        self.env_file.write_text(self.env_file.read_text().replace(DB_PASSWORD, 'topsecret/rest'))
+        result = self.server('send')
+        self.assertNotEqual(result.returncode, 0)
+        self.assertNotIn(b'topsecret', result.stdout + result.stderr)
+        self.assert_alerted('reading configuration')
+
     def test_prints_no_password(self):
         self.stub('gpg', 'exit 2')
         result = self.server('send')
