@@ -11,6 +11,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { AiGiftUploadCard, type HoldChosenFiles } from './AiGiftUploadCard';
 import { getAiGift, type AiGiftStatus } from '../../../../lib/backend/aiGift';
+import { useAiGift } from '../../../../lib/hooks/useAiGift';
+import { AiGiftCreditsPill } from '../../../../components/AiGift/AiGiftCreditsPill';
 import { track } from '../../../../lib/analytics/track';
 import {
   createHeldGiftFileStore,
@@ -63,6 +65,10 @@ function LocationProbe() {
 }
 
 let hold: HoldChosenFiles | undefined;
+
+function StatusProbe() {
+  return <p>status {useAiGift(true)?.state ?? 'loading'}</p>;
+}
 
 function cardTree(
   queryClient: QueryClient,
@@ -787,6 +793,258 @@ describe('the convert step for an account with gift credits', () => {
         'A conversion is using your free AI credits right now.'
       )
     ).toBeInTheDocument();
+  });
+
+  describe('when the last status read says a conversion is using the credits', () => {
+    const IN_USE: AiGiftStatus = {
+      state: 'claimed',
+      ...TERMS,
+      hasCredits: true,
+      expiresAt: '2026-12-02T12:00:00.000Z',
+      firstUsed: true,
+      inUse: true,
+      nextUploadUsesCredits: false,
+      switchOnByDefault: false,
+    };
+    const DONE: AiGiftStatus = {
+      ...IN_USE,
+      inUse: false,
+      nextUploadUsesCredits: true,
+      switchOnByDefault: true,
+    };
+
+    async function renderInUse() {
+      vi.mocked(getAiGift).mockResolvedValueOnce(IN_USE);
+      renderCard(true);
+      await screen.findByText(
+        'A conversion is using your free AI credits right now.'
+      );
+    }
+
+    function chooseThroughForm(files: File[]) {
+      let taken = false;
+      act(() => {
+        taken = hold?.(files) ?? false;
+      });
+      return taken;
+    }
+
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it('asks again when a file is chosen, and offers Claude once that conversion is done', async () => {
+      await renderInUse();
+      vi.mocked(getAiGift).mockResolvedValue(DONE);
+
+      expect(chooseThroughForm([file('second.txt')])).toBe(true);
+
+      expect(await screen.findByRole('switch')).toBeChecked();
+      expect(screen.getByText('second.txt')).toBeInTheDocument();
+      expect(readGiftHandoff(handedOff)).toBeNull();
+    });
+
+    it('asks again for a file dropped in the Claude mode', async () => {
+      await renderInUse();
+      vi.mocked(getAiGift).mockResolvedValue(DONE);
+      chooseAi();
+
+      dropOn(screen.getByTestId('ai-notes-dropzone'), [file('second.txt')]);
+
+      expect(await screen.findByRole('switch')).toBeChecked();
+    });
+
+    it('converts the file the usual way while that conversion still runs', async () => {
+      await renderInUse();
+      vi.mocked(getAiGift).mockResolvedValue(IN_USE);
+      const second = file('second.txt');
+
+      expect(chooseThroughForm([second])).toBe(true);
+
+      await waitFor(() =>
+        expect(readGiftHandoff(handedOff)).toEqual({
+          files: [second],
+          claude: null,
+        })
+      );
+      expect(screen.queryByRole('switch')).toBeNull();
+    });
+
+    it('converts nothing when the file is removed before the answer comes', async () => {
+      await renderInUse();
+      let answer: (status: AiGiftStatus) => void = () => {};
+      vi.mocked(getAiGift).mockReturnValue(
+        new Promise((resolve) => {
+          answer = resolve;
+        })
+      );
+      chooseThroughForm([file('second.txt')]);
+
+      fireEvent.click(screen.getByRole('button', { name: /remove/i }));
+      await act(async () => answer(IN_USE));
+
+      expect(readGiftHandoff(handedOff)).toBeNull();
+      expect(screen.queryByText('second.txt')).toBeNull();
+    });
+
+    it('offers Claude at the monthly limit once that conversion is done', async () => {
+      await renderInUse();
+      act(() => reportUploadZoneActivity('locked'));
+      vi.mocked(getAiGift).mockResolvedValue(DONE);
+
+      chooseThroughForm([file('second.txt')]);
+
+      expect(await screen.findByRole('switch')).toBeChecked();
+    });
+
+    it('uploads nothing at the monthly limit while that conversion still runs', async () => {
+      await renderInUse();
+      act(() => reportUploadZoneActivity('locked'));
+      vi.mocked(getAiGift).mockResolvedValue(IN_USE);
+
+      expect(chooseThroughForm([file('second.txt')])).toBe(true);
+      expect(screen.getByText('second.txt')).toBeInTheDocument();
+
+      await waitFor(() => expect(screen.queryByText('second.txt')).toBeNull());
+      expect(readGiftHandoff(handedOff)).toBeNull();
+      expect(screen.getByTestId('upload-form')).toBeVisible();
+    });
+
+    it('leaves an Anki deck to the form without asking again', async () => {
+      await renderInUse();
+
+      expect(chooseThroughForm([file('deck.apkg')])).toBe(false);
+      expect(getAiGift).toHaveBeenCalledTimes(1);
+    });
+
+    it('converts the file the usual way when the new answer does not come in time', async () => {
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+      await renderInUse();
+      vi.mocked(getAiGift).mockReturnValue(new Promise(() => {}));
+      const second = file('second.txt');
+      chooseThroughForm([second]);
+
+      await act(() => vi.advanceTimersByTimeAsync(3_000));
+
+      expect(readGiftHandoff(handedOff)).toEqual({
+        files: [second],
+        claude: null,
+      });
+    });
+
+    it('converts the file the usual way and keeps the card when the new read fails', async () => {
+      await renderInUse();
+      vi.mocked(getAiGift).mockResolvedValue(CLOSED);
+      const second = file('second.txt');
+
+      chooseThroughForm([second]);
+
+      await waitFor(() =>
+        expect(readGiftHandoff(handedOff)?.files).toEqual([second])
+      );
+      expect(screen.getByRole('group')).toBeInTheDocument();
+    });
+
+    it('asks again when the server could not read the next upload either', async () => {
+      const unread: AiGiftStatus = {
+        ...IN_USE,
+        nextUploadUsesCredits: null,
+        switchOnByDefault: null,
+      };
+      vi.mocked(getAiGift).mockResolvedValue(unread);
+      renderCard(true);
+      await screen.findByText(
+        'A conversion is using your free AI credits right now.'
+      );
+      const second = file('second.txt');
+
+      expect(chooseThroughForm([second])).toBe(true);
+
+      await waitFor(() =>
+        expect(readGiftHandoff(handedOff)).toEqual({
+          files: [second],
+          claude: null,
+        })
+      );
+    });
+
+    it('keeps only the newest file when another is chosen while the first waits', async () => {
+      await renderInUse();
+      const answers: ((status: AiGiftStatus) => void)[] = [];
+      vi.mocked(getAiGift).mockImplementation(
+        () => new Promise((resolve) => answers.push(resolve))
+      );
+      chooseThroughForm([file('second.txt')]);
+      chooseThroughForm([file('third.txt')]);
+
+      await act(async () => answers.forEach((answer) => answer(DONE)));
+
+      expect(await screen.findByRole('switch')).toBeChecked();
+      expect(screen.getByText('third.txt')).toBeInTheDocument();
+      expect(screen.queryByText('second.txt')).toBeNull();
+      expect(readGiftHandoff(handedOff)).toBeNull();
+    });
+
+    it('leaves the form alone for an account whose plan or bought credits pay', async () => {
+      vi.mocked(getAiGift).mockResolvedValue({ ...IN_USE, hasCredits: false });
+      const queryClient = new QueryClient();
+      render(cardTree(queryClient, true));
+      render(
+        <QueryClientProvider client={queryClient}>
+          <StatusProbe />
+        </QueryClientProvider>
+      );
+      await screen.findByText('status claimed');
+
+      expect(getAiGift).toHaveBeenCalledTimes(1);
+      expect(hold).toBeUndefined();
+      expect(screen.queryByRole('group')).toBeNull();
+      expect(screen.getByTestId('upload-form')).toBeVisible();
+    });
+
+    it('shows the new answer in the header credits too', async () => {
+      vi.mocked(getAiGift).mockResolvedValueOnce(IN_USE);
+      const queryClient = new QueryClient();
+      render(cardTree(queryClient, true));
+      render(
+        <QueryClientProvider client={queryClient}>
+          <AiGiftCreditsPill signedIn />
+        </QueryClientProvider>
+      );
+      expect(await screen.findByText('100 credits')).toBeInTheDocument();
+      vi.mocked(getAiGift).mockResolvedValue({ ...DONE, credits: 64 });
+
+      chooseThroughForm([file('second.txt')]);
+
+      expect(await screen.findByText('64 credits')).toBeInTheDocument();
+      expect(getAiGift).toHaveBeenCalledTimes(2);
+    });
+
+    it('keeps the new answer when an older read ends after it', async () => {
+      vi.mocked(getAiGift).mockResolvedValueOnce(IN_USE);
+      const queryClient = new QueryClient();
+      render(cardTree(queryClient, true));
+      await screen.findByText(
+        'A conversion is using your free AI credits right now.'
+      );
+      let endOlderRead: (status: AiGiftStatus) => void = () => {};
+      vi.mocked(getAiGift).mockReturnValueOnce(
+        new Promise((resolve) => {
+          endOlderRead = resolve;
+        })
+      );
+      void queryClient.invalidateQueries({ queryKey: ['aiGift'] });
+      vi.mocked(getAiGift).mockResolvedValue(DONE);
+      chooseThroughForm([file('second.txt')]);
+      expect(await screen.findByRole('switch')).toBeChecked();
+
+      await act(async () => {
+        endOlderRead(IN_USE);
+        await new Promise((resolve) => setTimeout(resolve, 20));
+      });
+
+      expect(screen.getByRole('switch')).toBeChecked();
+    });
   });
 
   it('shows the form, not the dropzone, while it has a result or a conversion to show', async () => {
