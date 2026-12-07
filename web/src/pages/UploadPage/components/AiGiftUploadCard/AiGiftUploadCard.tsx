@@ -162,6 +162,7 @@ export function AiGiftUploadCard({
   };
 
   const askAgain = async (files: File[]) => {
+    setHeld(null);
     check(files);
     const fresh = giftOfferOf(await readAiGiftNow(queryClient));
     if (checkingRef.current !== files) return;
@@ -304,7 +305,7 @@ export function AiGiftUploadCard({
           <UploadModeSwitch mode={mode} onChange={chooseMode} />
         )}
         {active && checking != null && (
-          <div className={styles.step}>
+          <div className={styles.step} aria-busy="true">
             <HeldFileRows files={checking} onRemove={() => check(null)} />
           </div>
         )}
