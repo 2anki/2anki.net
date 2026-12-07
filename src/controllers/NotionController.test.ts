@@ -22,6 +22,11 @@ import {
   WORKER_INTERRUPTED_REASON,
 } from '../lib/workerTermination';
 import { CONVERSION_PROCESS_CRASHED_REASON } from '../usecases/jobs/jobFailureReason';
+import {
+  __resetFeatureFlagModuleForTests,
+  __setFeatureFlagDependencies,
+} from '../lib/featureFlags/getFeatureFlag';
+import { SIGNED_IN_WALL_SPLIT_FLAG } from '../lib/featureFlags/signedInWallSplit';
 
 vi.mock('../lib/conversionPool', () => ({
   __esModule: true,
@@ -648,6 +653,80 @@ describe('NotionController', () => {
       expect(runConversion).toHaveBeenCalledWith(
         expect.objectContaining({ requestId: 'req-abc-123' })
       );
+    });
+
+    describe('while the signed-in wall split runs', () => {
+      const BROWSER =
+        'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15';
+      const NATIVE_APP = '2anki/42 CFNetwork/1568.200.51 Darwin/24.1.0';
+
+      function splitFlag(on: boolean) {
+        __setFeatureFlagDependencies({
+          repository: {
+            getAll: () => Promise.resolve([]),
+            get: (key: string) =>
+              Promise.resolve(key === SIGNED_IN_WALL_SPLIT_FLAG ? on : null),
+            set: () => Promise.resolve(null),
+          },
+        });
+      }
+
+      async function queuedRequest(
+        owner: string,
+        userAgent: string,
+        locals: Record<string, unknown> = {}
+      ): Promise<Record<string, unknown>> {
+        setupConvertMocks();
+        req.headers = { 'user-agent': userAgent };
+        res.locals = { owner, ...locals };
+        await controller.convert(
+          req as express.Request,
+          res as express.Response
+        );
+        return (runConversion as Mock).mock.calls[0][0];
+      }
+
+      afterEach(() => __resetFeatureFlagModuleForTests());
+
+      it.each([
+        ['42', 'wall'],
+        ['43', 'control'],
+      ])(
+        'queues the job of free account %s from a browser in the %s arm',
+        async (owner, arm) => {
+          splitFlag(true);
+
+          const queued = await queuedRequest(owner, BROWSER);
+
+          expect(queued.wallSplitArm).toBe(arm);
+        }
+      );
+
+      it('queues the job with no arm while the flag is off', async () => {
+        splitFlag(false);
+
+        const queued = await queuedRequest('42', BROWSER);
+
+        expect(queued).not.toHaveProperty('wallSplitArm');
+      });
+
+      it('queues a native app job with no arm', async () => {
+        splitFlag(true);
+
+        const queued = await queuedRequest('42', NATIVE_APP);
+
+        expect(queued).not.toHaveProperty('wallSplitArm');
+      });
+
+      it('queues a paying account with no arm', async () => {
+        splitFlag(true);
+
+        const queued = await queuedRequest('42', BROWSER, {
+          subscriber: true,
+        });
+
+        expect(queued).not.toHaveProperty('wallSplitArm');
+      });
     });
 
     it('emits upload_started so the Notion path enters the upload→download funnel', async () => {

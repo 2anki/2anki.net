@@ -4,8 +4,14 @@ import { trackingAllowedFor } from '../lib/http/consentRegion';
 import { KNOWN_EVENTS } from '../types/AnalyticsEvents';
 import { TrackEventUseCase } from '../usecases/events/TrackEventUseCase';
 import { parseFirstTouch } from './helpers/parseFirstTouch';
+import {
+  signedInWallArmFor,
+  signedInWallArmProps,
+  type SignedInWallArm,
+} from '../lib/upload/signedInWallArm';
 
 const PROPS_MAX_BYTES = 1024;
+const WALL_SPLIT_STAMPED_EVENT = 'monthly_partial_offer_shown';
 const EVENT_NAME_MAX_LENGTH = 64;
 
 export class EventsController {
@@ -43,17 +49,43 @@ export class EventsController {
       ? ((req.cookies?.anon_id as string | undefined) ?? null)
       : null;
 
-    this.trackEventUseCase.execute({
-      name,
-      unknown: !KNOWN_EVENTS.has(
-        name as Parameters<typeof KNOWN_EVENTS.has>[0]
-      ),
-      userId,
-      anonymousId,
-      props: this.withDevice(name, this.withSignupOrigin(safeProps, req), req),
-    });
+    const record = (wallSplitArm: SignedInWallArm) =>
+      this.trackEventUseCase.execute({
+        name,
+        unknown: !KNOWN_EVENTS.has(
+          name as Parameters<typeof KNOWN_EVENTS.has>[0]
+        ),
+        userId,
+        anonymousId,
+        props: {
+          ...this.withDevice(name, this.withSignupOrigin(safeProps, req), req),
+          ...signedInWallArmProps(wallSplitArm),
+        },
+      });
+
+    if (name === WALL_SPLIT_STAMPED_EVENT && userId != null) {
+      void this.recordWithWallSplitArm(userId, record);
+    } else {
+      record('off');
+    }
 
     res.status(202).end();
+  }
+
+  // The browser reports the partial offer; the arm is the account's own, so it
+  // is added here and the page never has to carry it. It names the account, not
+  // the deck: either arm can see the offer for a deck outside the test (a Word
+  // file uploaded on the page, a deck cut before the test, one claimed after
+  // sign-up). Count exposures from signed_in_wall_split_exposed, never from here.
+  private async recordWithWallSplitArm(
+    userId: number,
+    record: (arm: SignedInWallArm) => void
+  ): Promise<void> {
+    try {
+      record(await signedInWallArmFor(userId));
+    } catch (error) {
+      console.error('[events] could not record the partial offer event', error);
+    }
   }
 
   // upload_submitted is compared against the server's upload_started, which
@@ -86,6 +118,9 @@ export class EventsController {
   private resolveProps(raw: unknown): Record<string, unknown> | null {
     if (raw == null) return {};
     if (typeof raw !== 'object' || Array.isArray(raw)) return null;
-    return raw as Record<string, unknown>;
+    // The wall split arm is added here from the account, never by the page.
+    return Object.fromEntries(
+      Object.entries(raw).filter(([key]) => key !== 'wall_split_arm')
+    );
   }
 }

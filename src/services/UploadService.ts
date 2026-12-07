@@ -142,6 +142,11 @@ import { isWordDocumentTooLongError } from '../infrastracture/adapters/fileConve
 import { formatDeckName } from '../lib/formatDeckName';
 import { monthlyLimitWallPath } from '../lib/User/monthlyLimitRefusal';
 import {
+  signedInWallArmFor,
+  signedInWallArmProps,
+  type SignedInWallArm,
+} from '../lib/upload/signedInWallArm';
+import {
   CheckMonthlyCardLimitUseCase,
   MonthlyLimitError,
   AnonymousCardCapError,
@@ -1991,7 +1996,11 @@ class UploadService {
         track('paywall_shown', {
           userId,
           anonymousId,
-          props: { source, kind: 'card_count' },
+          props: {
+            source,
+            kind: 'card_count',
+            ...signedInWallArmProps(await this.signedInWallArm(req, res)),
+          },
         });
         if (
           res.locals.mcp_auth === true &&
@@ -2557,6 +2566,45 @@ class UploadService {
     return this.resolvePersistedSource(req) === 'app' ? 'app' : 'web';
   }
 
+  // The signed-in wall split covers free accounts uploading on the web. The
+  // connector and the native app keep their own limit behaviour. A Word file
+  // that can be asked about its layout stays out too: the question is decided
+  // on the cards that fit in one arm and on the whole deck in the other.
+  private async signedInWallArm(
+    req: express.Request,
+    res: express.Response
+  ): Promise<SignedInWallArm> {
+    const owner = getOwner(res);
+    if (
+      owner == null ||
+      isPaying(res.locals) ||
+      this.uploadEntry(req, res) !== 'web' ||
+      this.wordLayoutCanAsk(req, res)
+    ) {
+      return 'off';
+    }
+    return signedInWallArmFor(owner);
+  }
+
+  private trackWallSplitExposure(
+    req: express.Request,
+    owner: string | number,
+    arm: SignedInWallArm,
+    outcome: 'partial' | 'wall'
+  ): void {
+    if (arm === 'off') {
+      return;
+    }
+    track('signed_in_wall_split_exposed', {
+      userId: Number(owner),
+      props: {
+        wall_split_arm: arm,
+        outcome,
+        source: this.resolveUploadSource(req),
+      },
+    });
+  }
+
   private async withClaudeCardsByDefault(
     req: express.Request,
     res: express.Response,
@@ -2673,7 +2721,11 @@ class UploadService {
     // isPartialDeliveryEligible keeps the cumulative monthly math correct — one
     // deck truncated to remaining. Every other shape falls through to the
     // post-generation check below and refuses exactly as before.
+    // While the signed-in wall split runs, the wall arm skips the truncation, so
+    // its deck meets the post-generation check and is refused like any other
+    // upload over the limit. An arm is only set where the two arms part.
     let signedInMonthlyPartial = false;
+    let wallSplitArm: SignedInWallArm = 'off';
     if (
       owner != null &&
       !paying &&
@@ -2683,8 +2735,11 @@ class UploadService {
       const { cards_used } = await this.usersRepository.getCardUsage(owner);
       const remaining = Math.max(0, MONTHLY_CARD_LIMIT - cards_used);
       if (remaining > 0) {
-        cardLimit = remaining;
-        signedInMonthlyPartial = true;
+        wallSplitArm = await this.signedInWallArm(req, res);
+        if (wallSplitArm !== 'wall') {
+          cardLimit = remaining;
+          signedInMonthlyPartial = true;
+        }
       } else {
         settings = UploadService.withoutWordLayoutQuestion(req, settings);
       }
@@ -2801,12 +2856,25 @@ class UploadService {
     );
     logEmptyBackAttribution(packages, this.resolveUploadSource(req));
 
+    const leftOut = packages.reduce((sum, p) => sum + (p.cardsLeftOut ?? 0), 0);
     if (owner != null) {
-      await new CheckMonthlyCardLimitUseCase(this.usersRepository).execute({
-        userId: owner,
-        candidateCardCount: totalCards,
-        isPaying: paying,
-      });
+      try {
+        await new CheckMonthlyCardLimitUseCase(this.usersRepository).execute({
+          userId: owner,
+          candidateCardCount: totalCards,
+          isPaying: paying,
+        });
+      } catch (error) {
+        if (error instanceof MonthlyLimitError) {
+          this.trackWallSplitExposure(req, owner, wallSplitArm, 'wall');
+        }
+        throw error;
+      }
+      // The wall arm counts the answerless lines too, so a deck cut only by
+      // those is an exposure in both arms.
+      if (signedInMonthlyPartial && (cardsHeldBack ?? 0) + leftOut > 0) {
+        this.trackWallSplitExposure(req, owner, wallSplitArm, 'partial');
+      }
     } else if (owner == null && !paying && totalCards > ANONYMOUS_CARD_CAP) {
       throw new AnonymousCardCapError(totalCards, ANONYMOUS_CARD_CAP);
     }
@@ -2816,7 +2884,6 @@ class UploadService {
       0
     );
 
-    const leftOut = packages.reduce((sum, p) => sum + (p.cardsLeftOut ?? 0), 0);
     const first = packages[0];
     if (holdAnonId != null && owner == null && (cardsHeldBack ?? 0) > 0) {
       return await this.holdDeckForSignup(

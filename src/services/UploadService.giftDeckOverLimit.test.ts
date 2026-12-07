@@ -176,6 +176,8 @@ import {
   __setFeatureFlagDependencies,
 } from '../lib/featureFlags/getFeatureFlag';
 import { fakeUploadServiceDeps } from '../test/fakes/uploadServiceDeps';
+import { SIGNED_IN_WALL_SPLIT_FLAG } from '../lib/featureFlags/signedInWallSplit';
+import { resolveSignedInWallArm } from '../lib/upload/signedInWallArm';
 import { resetCreditMarkers } from '../lib/claude/aiCredits/creditPaidUpload/creditConversionMarker';
 import type { AiGiftGrant } from '../lib/claude/aiCredits/gift/giftBalance';
 import type { UploadGiftModeDeps } from '../lib/claude/aiCredits/gift/uploadGiftMode';
@@ -523,6 +525,17 @@ function sortedStoredBodies(): string[] {
   return [...storedBodies].sort((a, b) => a.localeCompare(b));
 }
 
+function wallSplitOn() {
+  expect(resolveSignedInWallArm(OWNER, true)).toBe('wall');
+  __setFeatureFlagDependencies({
+    repository: {
+      ...noFlagsSet(),
+      get: (key: string) =>
+        Promise.resolve(key === SIGNED_IN_WALL_SPLIT_FLAG ? true : null),
+    },
+  });
+}
+
 describe('a Claude deck the free AI credits gift paid for, whatever the month', () => {
   it.each([
     ['on the web', FREE, claudeOn],
@@ -562,6 +575,26 @@ describe('a Claude deck the free AI credits gift paid for, whatever the month', 
     expect(await settled).toBe('delivered');
     expect(storedBodies).toEqual(['cards:150']);
     expect(users.cardsUsed()).toBe(MONTHLY_CARD_LIMIT);
+  }, 20_000);
+
+  it('delivers a single-file Claude deck whole to an account in the wall arm of the signed-in wall split', async () => {
+    wallSplitOn();
+
+    const { status, settled, users } = await upload({
+      files: [htmlFile('alpha', 'HUGE-DECK')],
+      cardsUsed: MONTHLY_CARD_LIMIT - 10,
+      locals: FREE,
+    });
+
+    expect(status()).toBe(202);
+    expect(await settled).toBe('delivered');
+    expect(storedBodies).toEqual(['cards:150']);
+    expect(users.cardsUsed()).toBe(MONTHLY_CARD_LIMIT - 10);
+    expect(
+      recordedEvents.filter(
+        (event) => event.name === 'signed_in_wall_split_exposed'
+      )
+    ).toEqual([]);
   }, 20_000);
 
   it('logs the cards made with credits that the month did not count', async () => {
@@ -868,6 +901,48 @@ describe('an uploaded Notion export zip the gift pays for', () => {
 });
 
 describe('a deck the gift did not pay for keeps the monthly card limit', () => {
+  it.each([
+    [
+      'the gift is used up',
+      giftReaders({ spendUsd: SPENT_GIFT_USD }),
+      claudeOn,
+    ],
+    ['the gift expired', giftReaders({ grant: expiredGrant }), claudeOn],
+    [
+      'Claude is off',
+      giftReaders(),
+      { ...claudeOn, 'claude-ai-flashcards': 'false' },
+    ],
+  ])(
+    'walls a single file in the wall arm of the signed-in wall split when %s',
+    async (_case, readers, body) => {
+      wallSplitOn();
+
+      const { redirectedTo, users } = await upload({
+        files: [htmlFile('alpha')],
+        cardsUsed: MONTHLY_CARD_LIMIT - 5,
+        locals: FREE,
+        readers,
+        body,
+      });
+
+      expect(redirectedTo()).toEqual(cardLimitWall);
+      expect(users.cardsUsed()).toBe(MONTHLY_CARD_LIMIT - 5);
+      expect(
+        recordedEvents
+          .filter((event) => event.name === 'signed_in_wall_split_exposed')
+          .map((event) => event.props)
+      ).toEqual([
+        expect.objectContaining({
+          wall_split_arm: 'wall',
+          outcome: 'wall',
+          source: 'upload',
+        }),
+      ]);
+    },
+    20_000
+  );
+
   it('fails at the limit when the gift ran out before Claude made any card and the parser made them all', async () => {
     const { status, settled, users } = await upload({
       files: [

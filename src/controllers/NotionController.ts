@@ -73,6 +73,8 @@ import { analyticsAnonId } from '../lib/http/consentRegion';
 import { parseFirstTouch } from './helpers/parseFirstTouch';
 import { classifyDevice } from '../lib/analytics/classifyDevice';
 import { isStructureRescueRule } from '../types/RescueCandidate';
+import { userAgentClass } from '../lib/http/userAgentClass';
+import { signedInWallArmFor } from '../lib/upload/signedInWallArm';
 
 const DEFAULT_PREVIEW_PAGE_SIZE = 15;
 const MAX_PREVIEW_PAGE_SIZE = 50;
@@ -424,6 +426,14 @@ class NotionController {
         owner,
       };
 
+      // The native app queues its Notion conversions through this route too
+      // and stays outside the signed-in wall split, so only a browser's job
+      // takes an arm.
+      const wallSplitArm =
+        paying || userAgentClass(req.headers?.['user-agent']) !== 'browser'
+          ? 'off'
+          : await signedInWallArmFor(owner);
+
       runConversion({
         id,
         type,
@@ -437,6 +447,7 @@ class NotionController {
         anonId: safeString(anonId),
         signupOrigin: parseFirstTouch(cookies?.first_touch).signupOrigin,
         requestId: safeString(res.locals.requestId),
+        ...(wallSplitArm === 'off' ? {} : { wallSplitArm }),
       }).catch(async (err: unknown) => {
         if (isWorkerTerminationError(err)) {
           console.info('[notion/convert] worker interrupted by pool drain', {

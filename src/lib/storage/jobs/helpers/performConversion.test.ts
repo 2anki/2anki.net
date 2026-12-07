@@ -81,6 +81,7 @@ import { BuildDeckForJobUseCase } from '../../../../usecases/jobs/BuildDeckForJo
 import { NotifyUserUseCase } from '../../../../usecases/jobs/NotifyUserUseCase';
 import { PythonExitError } from '../../../anki/buildPythonExitError';
 import { track } from '../../../../services/events/track';
+import { resolveSignedInWallArm } from '../../../upload/signedInWallArm';
 
 function makeUnauthorizedError(): APIResponseError {
   const err = Object.create(APIResponseError.prototype) as APIResponseError;
@@ -966,6 +967,241 @@ describe('performConversion — heavy pipeline', () => {
       });
     }
   );
+});
+
+describe('performConversion — signed-in wall split', () => {
+  const WALL_ARM_OWNER = '42';
+  const CONTROL_ARM_OWNER = '43';
+  const RESET_ON = '2026-07-01T00:00:00.000Z';
+
+  let setJobFailedExecute: Mock;
+  let buildDeckExecute: Mock;
+  let completeJobExecute: Mock;
+
+  function limitCheck(outcome: () => Promise<void>) {
+    (CheckMonthlyCardLimitUseCase as Mock).mockImplementation(function () {
+      return { execute: vi.fn().mockImplementation(outcome) };
+    });
+  }
+
+  function overTheLimitWith(cardsUsed: number) {
+    limitCheck(() =>
+      Promise.reject(new MonthlyLimitError(cardsUsed, 100, 3, RESET_ON))
+    );
+  }
+
+  function tracked(name: string): Array<Record<string, unknown>> {
+    return vi
+      .mocked(track)
+      .mock.calls.filter(([event]) => event === name)
+      .map(([, payload]) => payload as Record<string, unknown>);
+  }
+
+  function trackedProps(name: string): Array<Record<string, unknown>> {
+    return tracked(name).map(
+      (payload) => payload.props as Record<string, unknown>
+    );
+  }
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.spyOn(console, 'error').mockImplementation(function () {
+      return undefined;
+    });
+    vi.spyOn(console, 'info').mockImplementation(function () {
+      return undefined;
+    });
+    (CreateJobWorkSpaceUseCase as Mock).mockImplementation(function () {
+      return {
+        execute: vi.fn().mockResolvedValue({
+          ws: {},
+          exporter: {},
+          settings: {},
+          bl: {},
+          rules: {},
+        }),
+      };
+    });
+    (CreateFlashcardsForJobUseCase as Mock).mockImplementation(function () {
+      return { execute: vi.fn().mockResolvedValue([{ cards: [1, 2, 3] }]) };
+    });
+    setJobFailedExecute = vi.fn().mockResolvedValue(undefined);
+    (SetJobFailedUseCase as Mock).mockImplementation(function () {
+      return { execute: setJobFailedExecute };
+    });
+    buildDeckExecute = vi
+      .fn()
+      .mockResolvedValue({ size: 1, key: 'k', apkg: Buffer.from('') });
+    (BuildDeckForJobUseCase as Mock).mockImplementation(function () {
+      return { execute: buildDeckExecute };
+    });
+    (NotifyUserUseCase as Mock).mockImplementation(function () {
+      return { execute: vi.fn().mockResolvedValue(undefined) };
+    });
+    completeJobExecute = vi.fn().mockResolvedValue(undefined);
+    (CompleteJobUseCase as Mock).mockImplementation(function () {
+      return { execute: completeJobExecute };
+    });
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('sits in the arms the tests below rely on', () => {
+    expect(resolveSignedInWallArm(WALL_ARM_OWNER, true)).toBe('wall');
+    expect(resolveSignedInWallArm(CONTROL_ARM_OWNER, true)).toBe('control');
+  });
+
+  it('builds the cards that fit for a job queued outside the test', async () => {
+    overTheLimitWith(99);
+
+    await performConversion(mockDatabase, {
+      ...baseRequest,
+      owner: WALL_ARM_OWNER,
+    });
+
+    expect(setJobFailedExecute).not.toHaveBeenCalled();
+    expect(completeJobExecute.mock.calls[0][6]).toEqual({
+      cardsDelivered: 1,
+      cardsHeldBack: 2,
+      limit: 100,
+      resetOn: RESET_ON,
+    });
+    expect(trackedProps('paywall_shown')).toEqual([
+      { source: 'notion', kind: 'card_count' },
+    ]);
+    expect(tracked('signed_in_wall_split_exposed')).toEqual([]);
+  });
+
+  it('fails the job with the monthly limit for the wall arm, with no partial deck', async () => {
+    overTheLimitWith(99);
+
+    await performConversion(mockDatabase, {
+      ...baseRequest,
+      owner: WALL_ARM_OWNER,
+      wallSplitArm: 'wall',
+    });
+
+    expect(JSON.parse(setJobFailedExecute.mock.calls[0][2] as string)).toEqual({
+      code: 'monthly_limit',
+      cards_used: 99,
+      limit: 100,
+      reset_on: RESET_ON,
+    });
+    expect(setJobFailedExecute).toHaveBeenCalledTimes(1);
+    expect(buildDeckExecute).not.toHaveBeenCalled();
+    expect(completeJobExecute).not.toHaveBeenCalled();
+    expect(tracked('signed_in_wall_split_exposed')).toEqual([
+      {
+        userId: 42,
+        props: { wall_split_arm: 'wall', outcome: 'wall', source: 'notion' },
+      },
+    ]);
+    expect(trackedProps('paywall_shown')).toEqual([
+      { source: 'notion', kind: 'card_count', wall_split_arm: 'wall' },
+    ]);
+    expect(trackedProps('conversion_failed')).toEqual([
+      expect.objectContaining({
+        reason: 'monthly_limit',
+        cards_used: 99,
+        limit: 100,
+      }),
+    ]);
+    expect(tracked('conversion_succeeded')).toEqual([]);
+  });
+
+  it.each([
+    ['wall', WALL_ARM_OWNER, 'wall'],
+    ['control', CONTROL_ARM_OWNER, 'partial'],
+  ] as const)(
+    'records a Notion database in the %s arm as Notion, not as an upload',
+    async (wallSplitArm, owner, outcome) => {
+      overTheLimitWith(99);
+
+      await performConversion(mockDatabase, {
+        ...baseRequest,
+        type: 'database',
+        owner,
+        wallSplitArm,
+      });
+
+      expect(trackedProps('signed_in_wall_split_exposed')).toEqual([
+        { wall_split_arm: wallSplitArm, outcome, source: 'notion' },
+      ]);
+      expect(completeJobExecute).toHaveBeenCalledTimes(
+        outcome === 'wall' ? 0 : 1
+      );
+    }
+  );
+
+  it('keeps the control arm on the cards that fit', async () => {
+    overTheLimitWith(99);
+
+    await performConversion(mockDatabase, {
+      ...baseRequest,
+      owner: CONTROL_ARM_OWNER,
+      wallSplitArm: 'control',
+    });
+
+    expect(setJobFailedExecute).not.toHaveBeenCalled();
+    expect(completeJobExecute.mock.calls[0][6]).toEqual({
+      cardsDelivered: 1,
+      cardsHeldBack: 2,
+      limit: 100,
+      resetOn: RESET_ON,
+    });
+    expect(tracked('signed_in_wall_split_exposed')).toEqual([
+      {
+        userId: 43,
+        props: {
+          wall_split_arm: 'control',
+          outcome: 'partial',
+          source: 'notion',
+        },
+      },
+    ]);
+    expect(trackedProps('paywall_shown')).toEqual([
+      { source: 'notion', kind: 'card_count', wall_split_arm: 'control' },
+    ]);
+    expect(trackedProps('conversion_succeeded')).toEqual([
+      expect.objectContaining({ card_limit_partial: true, cards_held_back: 2 }),
+    ]);
+  });
+
+  it.each([
+    ['wall', WALL_ARM_OWNER],
+    ['control', CONTROL_ARM_OWNER],
+  ] as const)(
+    'records no exposure for the %s arm when no cards are left, where both arms fail alike',
+    async (wallSplitArm, owner) => {
+      overTheLimitWith(100);
+
+      await performConversion(mockDatabase, {
+        ...baseRequest,
+        owner,
+        wallSplitArm,
+      });
+
+      expect(setJobFailedExecute).toHaveBeenCalledTimes(1);
+      expect(tracked('signed_in_wall_split_exposed')).toEqual([]);
+      expect(tracked('paywall_shown')).toEqual([]);
+    }
+  );
+
+  it('builds the whole deck for the wall arm when it fits', async () => {
+    limitCheck(() => Promise.resolve());
+
+    await performConversion(mockDatabase, {
+      ...baseRequest,
+      owner: WALL_ARM_OWNER,
+      wallSplitArm: 'wall',
+    });
+
+    expect(setJobFailedExecute).not.toHaveBeenCalled();
+    expect(completeJobExecute.mock.calls[0][2]).toBe(3);
+    expect(tracked('signed_in_wall_split_exposed')).toEqual([]);
+  });
 });
 
 describe('performConversion — signup_origin attribution', () => {

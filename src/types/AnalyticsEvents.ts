@@ -224,6 +224,7 @@ export const KNOWN_EVENTS = new Set([
   'anonymous_pass_held_claimed',
   'recovery_deck_claimed',
   'monthly_partial_offer_shown',
+  'signed_in_wall_split_exposed',
   'semester_renewal_banner_shown',
   'semester_renewal_clicked',
   'monthly_partial_claimed',

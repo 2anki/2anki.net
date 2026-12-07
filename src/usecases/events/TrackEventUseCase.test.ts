@@ -143,6 +143,7 @@ describe('TrackEventUseCase', () => {
     'mcp_tool_called',
     'mcp_tool_result',
     'connector_link_arrived',
+    'signed_in_wall_split_exposed',
   ])(
     'drops a client-submitted %s so it cannot stand in for a server record',
     async (name) => {

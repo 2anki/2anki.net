@@ -69,6 +69,14 @@ function everyFlagOnButThePassFirstTest() {
   );
 }
 
+// Owner 42 is in the wall arm of the signed-in wall split, which passes no
+// cardLimit, so a test of today's cut to the allowance keeps the split off.
+function everyFlagOnButTheSignedInWallSplit() {
+  mockGetFeatureFlag.mockImplementation((key: unknown) =>
+    Promise.resolve(key !== SIGNED_IN_WALL_SPLIT_FLAG)
+  );
+}
+
 // A blank location resolves to the working directory, so a conversion that
 // writes into its workspace would drop files into the repo root.
 let mockWorkspaceLocation = fs.mkdtempSync(
@@ -166,6 +174,9 @@ import UploadService, {
 } from './UploadService';
 import { anonRecoveryKey } from '../lib/upload/anonymousRecovery';
 import { LIMIT_WALL_PASS_FIRST_FLAG } from '../lib/featureFlags/limitWallPassFirst';
+import { SIGNED_IN_WALL_SPLIT_FLAG } from '../lib/featureFlags/signedInWallSplit';
+import type { UploadedFile } from '../lib/storage/types';
+import { resolveSignedInWallArm } from '../lib/upload/signedInWallArm';
 import { resolvePassFirstArm } from '../lib/upload/passFirstArm';
 import { previewHoldKey } from '../lib/upload/anonymousAiPreview';
 import { AiPreviewRateLimiter } from '../lib/upload/aiPreviewRateLimiter';
@@ -10028,7 +10039,7 @@ describe('UploadService.handleSyncUpload — anonymous partial delivery', () => 
   ])(
     'never signup-holds an upload from %s on a request that minted an id',
     async (_label, locals, expectedCardLimit) => {
-      mockGetFeatureFlag.mockResolvedValue(true);
+      everyFlagOnButTheSignedInWallSplit();
       const execute = mockPartial([{ name: 'deck', cardCount: 30 }]);
       const heldDeck = new InMemoryHeldDeckRepository();
       const req = buildEligibleRequest();
@@ -10923,6 +10934,470 @@ describe('UploadService.handleSyncUpload — signed-in monthly partial delivery'
     expect(execute.mock.calls[0][6]).not.toHaveProperty('cardLimit');
     expect(capturedStatus()).toBe(200);
     expect(usersRepo.incrementCardUsage).toHaveBeenCalledWith(42, 30);
+  });
+  describe('while the signed-in wall split runs', () => {
+    const WALL_ARM_OWNER = 42;
+    const CONTROL_ARM_OWNER = 43;
+
+    function splitOn() {
+      mockGetFeatureFlag.mockImplementation((key: unknown) =>
+        Promise.resolve(key === SIGNED_IN_WALL_SPLIT_FLAG)
+      );
+    }
+
+    function tracked(name: string): Array<Record<string, unknown>> {
+      return trackMock.mock.calls
+        .filter(([event]) => event === name)
+        .map(([, payload]) => payload as Record<string, unknown>);
+    }
+
+    function trackedProps(name: string): Array<Record<string, unknown>> {
+      return tracked(name).map(
+        (payload) => payload.props as Record<string, unknown>
+      );
+    }
+
+    function multiFileRequest(): express.Request {
+      return buildRequest({
+        files: ['week-one.html', 'week-two.html'].map((originalname) => ({
+          originalname,
+          mimetype: 'text/html',
+          size: 1024,
+          path: `/tmp/${originalname}`,
+        })),
+      } as unknown as Partial<express.Request>);
+    }
+
+    it('sits in the arms the tests below rely on', () => {
+      expect(resolveSignedInWallArm(WALL_ARM_OWNER, true)).toBe('wall');
+      expect(resolveSignedInWallArm(CONTROL_ARM_OWNER, true)).toBe('control');
+    });
+
+    it('records no exposure and no arm while the flag is off', async () => {
+      const usersRepo = usersRepoAt(MONTHLY_CARD_LIMIT - 10);
+      const execute = mockPartial([{ name: 'deck', cardCount: 10 }], 5);
+      const { res, capturedStatus } = buildResponse();
+      (res.locals as Record<string, unknown>).owner = WALL_ARM_OWNER;
+
+      await serviceUnderTest(usersRepo).handleUpload(
+        singleFileRequest('study-notes.html'),
+        res
+      );
+
+      expect(execute.mock.calls[0][6]).toMatchObject({ cardLimit: 10 });
+      expect(capturedStatus()).toBe(200);
+      expect(headerValue(res, 'X-Cards-Held-Back')).toBe('5');
+      expect(tracked('signed_in_wall_split_exposed')).toEqual([]);
+      expect(conversionSucceededProps()).not.toHaveProperty('wall_split_arm');
+    });
+
+    it('leaves the arm off the wall while the flag is off', async () => {
+      const usersRepo = usersRepoAt(MONTHLY_CARD_LIMIT);
+      mockPartial([{ name: 'deck', cardCount: 30 }]);
+      const { res, redirectedTo } = responseWithRedirect();
+      (res.locals as Record<string, unknown>).owner = WALL_ARM_OWNER;
+
+      await serviceUnderTest(usersRepo).handleUpload(
+        singleFileRequest('study-notes.html'),
+        res
+      );
+
+      expect(redirectedTo()).toEqual(cardLimitWall(100));
+      expect(trackedProps('paywall_shown')).toEqual([
+        { source: 'upload', kind: 'card_count' },
+      ]);
+      expect(tracked('signed_in_wall_split_exposed')).toEqual([]);
+    });
+
+    it('gives the wall arm the limit wall instead of the cards that fit', async () => {
+      splitOn();
+      mockStorageUploadFile.mockClear();
+      const usersRepo = usersRepoAt(MONTHLY_CARD_LIMIT - 10);
+      const execute = mockPartial([{ name: 'deck', cardCount: 15 }]);
+      const heldDeck = new InMemoryHeldDeckRepository();
+      const { res, capturedSend, redirectedTo } = responseWithRedirect();
+      (res.locals as Record<string, unknown>).owner = WALL_ARM_OWNER;
+
+      await serviceUnderTest(usersRepo, heldDeck).handleUpload(
+        partialRequestWithBytes(),
+        res
+      );
+
+      expect(execute.mock.calls[0][6]).not.toHaveProperty('cardLimit');
+      expect(redirectedTo()).toEqual(cardLimitWall(90));
+      expect(capturedSend()).toBeNull();
+      expect(usersRepo.incrementCardUsage).not.toHaveBeenCalled();
+      expect(heldUploads()).toHaveLength(0);
+      expect(heldDeck.rows).toHaveLength(0);
+      expect(tracked('signed_in_wall_split_exposed')).toEqual([
+        {
+          userId: WALL_ARM_OWNER,
+          props: { wall_split_arm: 'wall', outcome: 'wall', source: 'upload' },
+        },
+      ]);
+      expect(trackedProps('paywall_shown')).toEqual([
+        { source: 'upload', kind: 'card_count', wall_split_arm: 'wall' },
+      ]);
+      expect(trackedProps('conversion_failed')).toEqual([
+        expect.objectContaining({ reason: 'monthly_limit' }),
+      ]);
+      expect(tracked('conversion_succeeded')).toEqual([]);
+    });
+
+    it('keeps the control arm on the cards that fit and the held file', async () => {
+      splitOn();
+      mockStorageUploadFile.mockClear();
+      const usersRepo = usersRepoAt(MONTHLY_CARD_LIMIT - 10);
+      const execute = mockPartial([{ name: 'deck', cardCount: 10 }], 5);
+      const heldDeck = new InMemoryHeldDeckRepository();
+      const { res, capturedStatus, capturedSend } = buildResponse();
+      (res.locals as Record<string, unknown>).owner = CONTROL_ARM_OWNER;
+
+      await serviceUnderTest(usersRepo, heldDeck).handleUpload(
+        partialRequestWithBytes(),
+        res
+      );
+
+      expect(execute.mock.calls[0][6]).toMatchObject({ cardLimit: 10 });
+      expect(capturedStatus()).toBe(200);
+      expect(capturedSend()).toEqual(Buffer.from('fake-apkg'));
+      expect(headerValue(res, 'X-Cards-Held-Back')).toBe('5');
+      expect(headerValue(res, 'X-Held-For-Plan')).toBe('1');
+      expect(heldDeck.rows).toHaveLength(1);
+      expect(usersRepo.incrementCardUsage).toHaveBeenCalledWith(
+        CONTROL_ARM_OWNER,
+        10
+      );
+      expect(tracked('signed_in_wall_split_exposed')).toEqual([
+        {
+          userId: CONTROL_ARM_OWNER,
+          props: {
+            wall_split_arm: 'control',
+            outcome: 'partial',
+            source: 'upload',
+          },
+        },
+      ]);
+      expect(tracked('paywall_shown')).toEqual([]);
+    });
+
+    it.each([
+      {
+        arm: 'control',
+        owner: CONTROL_ARM_OWNER,
+        deck: { name: 'deck', cardCount: 10, cardsLeftOut: 6 },
+        outcome: 'partial',
+      },
+      {
+        arm: 'wall',
+        owner: WALL_ARM_OWNER,
+        deck: { name: 'deck', cardCount: 16 },
+        outcome: 'wall',
+      },
+    ])(
+      'records the $arm arm when only answerless lines pass the limit',
+      async ({ arm, owner, deck, outcome }) => {
+        splitOn();
+        const usersRepo = usersRepoAt(MONTHLY_CARD_LIMIT - 10);
+        mockPartial([deck], 0);
+        const { res } = responseWithRedirect();
+        (res.locals as Record<string, unknown>).owner = owner;
+
+        await serviceUnderTest(usersRepo).handleUpload(
+          singleFileRequest('study-notes.html'),
+          res
+        );
+
+        expect(trackedProps('signed_in_wall_split_exposed')).toEqual([
+          { wall_split_arm: arm, outcome, source: 'upload' },
+        ]);
+      }
+    );
+
+    it.each(['dropbox', 'google_drive'])(
+      'gives the wall arm the limit wall for a file from %s',
+      async (source) => {
+        splitOn();
+        const usersRepo = usersRepoAt(MONTHLY_CARD_LIMIT - 10);
+        const execute = mockPartial([{ name: 'deck', cardCount: 15 }]);
+        const req = buildRequest({
+          ...singleFileRequest('study-notes.html'),
+          path: `/api/upload/${source}`,
+        } as unknown as Partial<express.Request>);
+        const { res, redirectedTo } = responseWithRedirect();
+        (res.locals as Record<string, unknown>).owner = WALL_ARM_OWNER;
+
+        await serviceUnderTest(usersRepo).handleUpload(req, res);
+
+        expect(execute.mock.calls[0][6]).not.toHaveProperty('cardLimit');
+        expect(redirectedTo()).toEqual(cardLimitWall(90));
+        expect(trackedProps('signed_in_wall_split_exposed')).toEqual([
+          { wall_split_arm: 'wall', outcome: 'wall', source },
+        ]);
+      }
+    );
+
+    it.each(['dropbox', 'google_drive'])(
+      'keeps the control arm on the cards that fit for a file from %s',
+      async (source) => {
+        splitOn();
+        const usersRepo = usersRepoAt(MONTHLY_CARD_LIMIT - 10);
+        const execute = mockPartial([{ name: 'deck', cardCount: 10 }], 5);
+        const req = buildRequest({
+          ...singleFileRequest('study-notes.html'),
+          path: `/api/upload/${source}`,
+        } as unknown as Partial<express.Request>);
+        const { res, capturedStatus } = buildResponse();
+        (res.locals as Record<string, unknown>).owner = CONTROL_ARM_OWNER;
+
+        await serviceUnderTest(usersRepo).handleUpload(req, res);
+
+        expect(execute.mock.calls[0][6]).toMatchObject({ cardLimit: 10 });
+        expect(capturedStatus()).toBe(200);
+        expect(trackedProps('signed_in_wall_split_exposed')).toEqual([
+          { wall_split_arm: 'control', outcome: 'partial', source },
+        ]);
+      }
+    );
+
+    it('records the control arm once when its zip was not cut and hits the wall', async () => {
+      splitOn();
+      const usersRepo = usersRepoAt(MONTHLY_CARD_LIMIT - 10);
+      mockPartial([{ name: 'deck', cardCount: 30 }], 0);
+      const { res, redirectedTo } = responseWithRedirect();
+      (res.locals as Record<string, unknown>).owner = CONTROL_ARM_OWNER;
+
+      await serviceUnderTest(usersRepo).handleUpload(buildRequest(), res);
+
+      expect(redirectedTo()).toEqual(cardLimitWall(90));
+      expect(trackedProps('signed_in_wall_split_exposed')).toEqual([
+        { wall_split_arm: 'control', outcome: 'wall', source: 'upload' },
+      ]);
+      expect(trackedProps('paywall_shown')).toEqual([
+        { source: 'upload', kind: 'card_count', wall_split_arm: 'control' },
+      ]);
+    });
+
+    it.each([
+      ['wall', WALL_ARM_OWNER],
+      ['control', CONTROL_ARM_OWNER],
+    ])(
+      'delivers a deck that fits whole in the %s arm with no exposure',
+      async (_arm, owner) => {
+        splitOn();
+        const usersRepo = usersRepoAt(MONTHLY_CARD_LIMIT - 10);
+        mockPartial([{ name: 'deck', cardCount: 10 }], 0);
+        const { res, capturedStatus, capturedSend } = buildResponse();
+        (res.locals as Record<string, unknown>).owner = owner;
+
+        await serviceUnderTest(usersRepo).handleUpload(
+          singleFileRequest('study-notes.html'),
+          res
+        );
+
+        expect(capturedStatus()).toBe(200);
+        expect(capturedSend()).toEqual(Buffer.from('fake-apkg'));
+        expect(usersRepo.incrementCardUsage).toHaveBeenCalledWith(owner, 10);
+        expect(tracked('signed_in_wall_split_exposed')).toEqual([]);
+        expect(tracked('paywall_shown')).toEqual([]);
+      }
+    );
+
+    it.each([
+      ['wall', WALL_ARM_OWNER],
+      ['control', CONTROL_ARM_OWNER],
+    ])(
+      'names the %s arm on the wall both arms get with no cards left, with no exposure',
+      async (arm, owner) => {
+        splitOn();
+        const usersRepo = usersRepoAt(MONTHLY_CARD_LIMIT);
+        mockPartial([{ name: 'deck', cardCount: 30 }]);
+        const { res, redirectedTo } = responseWithRedirect();
+        (res.locals as Record<string, unknown>).owner = owner;
+
+        await serviceUnderTest(usersRepo).handleUpload(
+          singleFileRequest('study-notes.html'),
+          res
+        );
+
+        expect(redirectedTo()).toEqual(cardLimitWall(100));
+        expect(trackedProps('paywall_shown')).toEqual([
+          { source: 'upload', kind: 'card_count', wall_split_arm: arm },
+        ]);
+        expect(tracked('signed_in_wall_split_exposed')).toEqual([]);
+      }
+    );
+
+    it('names the arm on the wall a multi-file upload always gets, with no exposure', async () => {
+      splitOn();
+      const usersRepo = usersRepoAt(MONTHLY_CARD_LIMIT - 10);
+      mockPartial([{ name: 'deck', cardCount: 30 }]);
+      const { res, redirectedTo } = responseWithRedirect();
+      (res.locals as Record<string, unknown>).owner = WALL_ARM_OWNER;
+
+      await serviceUnderTest(usersRepo).handleUpload(multiFileRequest(), res);
+
+      expect(redirectedTo()).toEqual(cardLimitWall(90));
+      expect(trackedProps('paywall_shown')).toEqual([
+        { source: 'upload', kind: 'card_count', wall_split_arm: 'wall' },
+      ]);
+      expect(tracked('signed_in_wall_split_exposed')).toEqual([]);
+    });
+
+    it('keeps a connector call in the wall arm on the cards that fit', async () => {
+      splitOn();
+      const usersRepo = usersRepoAt(MONTHLY_CARD_LIMIT - 10);
+      const execute = mockPartial([{ name: 'deck', cardCount: 10 }], 5);
+      const { res, capturedStatus } = buildResponse();
+      (res.locals as Record<string, unknown>).owner = WALL_ARM_OWNER;
+      (res.locals as Record<string, unknown>).mcp_auth = true;
+
+      await serviceUnderTest(usersRepo).handleUpload(
+        partialRequestWithBytes(),
+        res
+      );
+
+      expect(execute.mock.calls[0][6]).toMatchObject({ cardLimit: 10 });
+      expect(capturedStatus()).toBe(200);
+      expect(headerValue(res, 'X-Cards-Held-Back')).toBe('5');
+      expect(tracked('signed_in_wall_split_exposed')).toEqual([]);
+    });
+
+    it('leaves the arm off a connector call that hits the wall', async () => {
+      splitOn();
+      const usersRepo = usersRepoAt(MONTHLY_CARD_LIMIT);
+      mockPartial([{ name: 'deck', cardCount: 30 }]);
+      const { res, redirectedTo } = responseWithRedirect();
+      (res.locals as Record<string, unknown>).owner = WALL_ARM_OWNER;
+      (res.locals as Record<string, unknown>).mcp_auth = true;
+
+      await serviceUnderTest(usersRepo).handleUpload(
+        singleFileRequest('study-notes.html'),
+        res
+      );
+
+      expect(redirectedTo()).toEqual(cardLimitWall(100));
+      expect(trackedProps('paywall_shown')).toEqual([
+        { source: 'upload', kind: 'card_count' },
+      ]);
+    });
+
+    it('keeps a native app upload in the wall arm on the cards that fit', async () => {
+      splitOn();
+      const usersRepo = usersRepoAt(MONTHLY_CARD_LIMIT - 10);
+      const execute = mockPartial([{ name: 'deck', cardCount: 10 }], 5);
+      const req = singleFileRequest('study-notes.html');
+      req.body = { source: 'app' };
+      const { res, capturedStatus } = buildResponse();
+      (res.locals as Record<string, unknown>).owner = WALL_ARM_OWNER;
+
+      await serviceUnderTest(usersRepo).handleUpload(req, res);
+
+      expect(execute.mock.calls[0][6]).toMatchObject({ cardLimit: 10 });
+      expect(capturedStatus()).toBe(200);
+      expect(headerValue(res, 'X-Cards-Held-Back')).toBe('5');
+      expect(tracked('signed_in_wall_split_exposed')).toEqual([]);
+    });
+
+    it('keeps a Word file uploaded on the page on the cards that fit in the wall arm', async () => {
+      splitOn();
+      const usersRepo = usersRepoAt(MONTHLY_CARD_LIMIT - 10);
+      const execute = mockPartial([{ name: 'deck', cardCount: 10 }], 5);
+      const { res, capturedStatus } = buildResponse();
+      (res.locals as Record<string, unknown>).owner = WALL_ARM_OWNER;
+
+      await serviceUnderTest(usersRepo).handleUpload(
+        singleFileRequest('study-notes.docx'),
+        res
+      );
+
+      expect(execute.mock.calls[0][6]).toMatchObject({ cardLimit: 10 });
+      expect(capturedStatus()).toBe(200);
+      expect(headerValue(res, 'X-Cards-Held-Back')).toBe('5');
+      expect(tracked('signed_in_wall_split_exposed')).toEqual([]);
+    });
+
+    it('leaves the arm off the wall for a Word file uploaded on the page', async () => {
+      splitOn();
+      const usersRepo = usersRepoAt(MONTHLY_CARD_LIMIT);
+      mockPartial([{ name: 'deck', cardCount: 30 }]);
+      const { res, redirectedTo } = responseWithRedirect();
+      (res.locals as Record<string, unknown>).owner = WALL_ARM_OWNER;
+
+      await serviceUnderTest(usersRepo).handleUpload(
+        singleFileRequest('study-notes.docx'),
+        res
+      );
+
+      expect(redirectedTo()).toEqual(cardLimitWall(100));
+      expect(trackedProps('paywall_shown')).toEqual([
+        { source: 'upload', kind: 'card_count' },
+      ]);
+    });
+
+    it('gives the wall arm the limit wall for a Word file from Dropbox', async () => {
+      splitOn();
+      const usersRepo = usersRepoAt(MONTHLY_CARD_LIMIT - 10);
+      mockPartial([{ name: 'deck', cardCount: 15 }]);
+      const req = buildRequest({
+        ...singleFileRequest('study-notes.docx'),
+        path: '/api/upload/dropbox',
+      } as unknown as Partial<express.Request>);
+      const { res, redirectedTo } = responseWithRedirect();
+      (res.locals as Record<string, unknown>).owner = WALL_ARM_OWNER;
+
+      await serviceUnderTest(usersRepo).handleUpload(req, res);
+
+      expect(redirectedTo()).toEqual(cardLimitWall(90));
+      expect(trackedProps('signed_in_wall_split_exposed')).toEqual([
+        { wall_split_arm: 'wall', outcome: 'wall', source: 'dropbox' },
+      ]);
+    });
+
+    it('still cuts a held deck claimed by an account in the wall arm to the cards that fit', async () => {
+      splitOn();
+      const usersRepo = usersRepoAt(MONTHLY_CARD_LIMIT - 10);
+      const execute = mockPartial([{ name: 'deck', cardCount: 10 }], 5);
+      const [file] = partialRequestWithBytes().files as UploadedFile[];
+
+      const claimed = await serviceUnderTest(usersRepo).convertHeldFileForOwner(
+        String(WALL_ARM_OWNER),
+        file,
+        false,
+        null,
+        'request-1',
+        null
+      );
+
+      expect(execute.mock.calls[0][6]).toMatchObject({ cardLimit: 10 });
+      expect(claimed).toMatchObject({ cardCount: 10, cardsHeldBack: 5 });
+      expect(tracked('signed_in_wall_split_exposed')).toEqual([]);
+    });
+
+    it.each([
+      ['a subscriber or pass holder', 'subscriber'],
+      ['a lifetime account', 'patreon'],
+    ])('never walls %s in the wall arm', async (_account, paidBy) => {
+      splitOn();
+      const usersRepo = usersRepoAt(MONTHLY_CARD_LIMIT * 2);
+      const execute = mockPartial([{ name: 'deck', cardCount: 30 }]);
+      const { res, capturedStatus } = buildResponse();
+      (res.locals as Record<string, unknown>).owner = WALL_ARM_OWNER;
+      (res.locals as Record<string, unknown>)[paidBy] = true;
+
+      await serviceUnderTest(usersRepo).handleUpload(
+        singleFileRequest('study-notes.html'),
+        res
+      );
+
+      expect(execute.mock.calls[0][6]).not.toHaveProperty('cardLimit');
+      expect(capturedStatus()).toBe(200);
+      expect(usersRepo.incrementCardUsage).toHaveBeenCalledWith(
+        WALL_ARM_OWNER,
+        30
+      );
+      expect(tracked('signed_in_wall_split_exposed')).toEqual([]);
+    });
   });
 });
 
