@@ -1111,6 +1111,30 @@ describe('performConversion — signed-in wall split', () => {
     expect(tracked('conversion_succeeded')).toEqual([]);
   });
 
+  it.each([
+    ['wall', WALL_ARM_OWNER, 'wall'],
+    ['control', CONTROL_ARM_OWNER, 'partial'],
+  ] as const)(
+    'records a Notion database in the %s arm as Notion, not as an upload',
+    async (wallSplitArm, owner, outcome) => {
+      overTheLimitWith(99);
+
+      await performConversion(mockDatabase, {
+        ...baseRequest,
+        type: 'database',
+        owner,
+        wallSplitArm,
+      });
+
+      expect(trackedProps('signed_in_wall_split_exposed')).toEqual([
+        { wall_split_arm: wallSplitArm, outcome, source: 'notion' },
+      ]);
+      expect(completeJobExecute).toHaveBeenCalledTimes(
+        outcome === 'wall' ? 0 : 1
+      );
+    }
+  );
+
   it('keeps the control arm on the cards that fit', async () => {
     overTheLimitWith(99);
 

@@ -256,7 +256,7 @@ function trackWallSplitExposure(
     props: {
       wall_split_arm: arm,
       outcome,
-      source: toConversionSource(type),
+      source: toScoreSource(type),
     },
   });
 }
