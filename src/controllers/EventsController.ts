@@ -73,9 +73,10 @@ export class EventsController {
   }
 
   // The browser reports the partial offer; the arm is the account's own, so it
-  // is added here and the page never has to carry it. An account in the wall
-  // arm can still see the offer for a deck cut before the test or claimed
-  // after sign-up.
+  // is added here and the page never has to carry it. It names the account, not
+  // the deck: either arm can see the offer for a deck outside the test (a Word
+  // file uploaded on the page, a deck cut before the test, one claimed after
+  // sign-up). Count exposures from signed_in_wall_split_exposed, never from here.
   private async recordWithWallSplitArm(
     userId: number,
     record: (arm: SignedInWallArm) => void
