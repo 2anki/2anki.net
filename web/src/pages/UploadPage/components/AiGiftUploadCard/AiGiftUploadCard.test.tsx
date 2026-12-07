@@ -11,6 +11,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { AiGiftUploadCard, type HoldChosenFiles } from './AiGiftUploadCard';
 import { getAiGift, type AiGiftStatus } from '../../../../lib/backend/aiGift';
+import { useAiGift } from '../../../../lib/hooks/useAiGift';
+import { AiGiftCreditsPill } from '../../../../components/AiGift/AiGiftCreditsPill';
 import { track } from '../../../../lib/analytics/track';
 import {
   createHeldGiftFileStore,
@@ -63,6 +65,10 @@ function LocationProbe() {
 }
 
 let hold: HoldChosenFiles | undefined;
+
+function StatusProbe() {
+  return <p>status {useAiGift(true)?.state ?? 'loading'}</p>;
+}
 
 function cardTree(
   queryClient: QueryClient,
@@ -981,13 +987,63 @@ describe('the convert step for an account with gift credits', () => {
 
     it('leaves the form alone for an account whose plan or bought credits pay', async () => {
       vi.mocked(getAiGift).mockResolvedValue({ ...IN_USE, hasCredits: false });
-      renderCard(true);
-      await act(async () => {});
+      const queryClient = new QueryClient();
+      render(cardTree(queryClient, true));
+      render(
+        <QueryClientProvider client={queryClient}>
+          <StatusProbe />
+        </QueryClientProvider>
+      );
+      await screen.findByText('status claimed');
 
       expect(getAiGift).toHaveBeenCalledTimes(1);
       expect(hold).toBeUndefined();
       expect(screen.queryByRole('group')).toBeNull();
       expect(screen.getByTestId('upload-form')).toBeVisible();
+    });
+
+    it('shows the new answer in the header credits too', async () => {
+      vi.mocked(getAiGift).mockResolvedValueOnce(IN_USE);
+      const queryClient = new QueryClient();
+      render(cardTree(queryClient, true));
+      render(
+        <QueryClientProvider client={queryClient}>
+          <AiGiftCreditsPill signedIn />
+        </QueryClientProvider>
+      );
+      expect(await screen.findByText('100 credits')).toBeInTheDocument();
+      vi.mocked(getAiGift).mockResolvedValue({ ...DONE, credits: 64 });
+
+      chooseThroughForm([file('second.txt')]);
+
+      expect(await screen.findByText('64 credits')).toBeInTheDocument();
+      expect(getAiGift).toHaveBeenCalledTimes(2);
+    });
+
+    it('keeps the new answer when an older read ends after it', async () => {
+      vi.mocked(getAiGift).mockResolvedValueOnce(IN_USE);
+      const queryClient = new QueryClient();
+      render(cardTree(queryClient, true));
+      await screen.findByText(
+        'A conversion is using your free AI credits right now.'
+      );
+      let endOlderRead: (status: AiGiftStatus) => void = () => {};
+      vi.mocked(getAiGift).mockReturnValueOnce(
+        new Promise((resolve) => {
+          endOlderRead = resolve;
+        })
+      );
+      void queryClient.invalidateQueries({ queryKey: ['aiGift'] });
+      vi.mocked(getAiGift).mockResolvedValue(DONE);
+      chooseThroughForm([file('second.txt')]);
+      expect(await screen.findByRole('switch')).toBeChecked();
+
+      await act(async () => {
+        endOlderRead(IN_USE);
+        await new Promise((resolve) => setTimeout(resolve, 20));
+      });
+
+      expect(screen.getByRole('switch')).toBeChecked();
     });
   });
 

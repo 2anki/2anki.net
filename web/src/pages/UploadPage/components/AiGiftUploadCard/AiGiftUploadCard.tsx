@@ -2,7 +2,11 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
-import { readAiGiftNow, useAiGift } from '../../../../lib/hooks/useAiGift';
+import {
+  keepAiGift,
+  readAiGiftNow,
+  useAiGift,
+} from '../../../../lib/hooks/useAiGift';
 import {
   giftAlreadyHad,
   giftOfferOf,
@@ -164,10 +168,12 @@ export function AiGiftUploadCard({
   const askAgain = async (files: File[]) => {
     setHeld(null);
     check(files);
-    const fresh = giftOfferOf(await readAiGiftNow(queryClient));
+    const fresh = await readAiGiftNow();
+    if (checkingRef.current !== files) return;
+    await keepAiGift(queryClient, fresh);
     if (checkingRef.current !== files) return;
     check(null);
-    if (fresh?.usableNow === true) {
+    if (giftOfferOf(fresh)?.usableNow === true) {
       setHeld({ files, kept: true });
     } else {
       convertAsUsual(files);

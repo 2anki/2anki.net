@@ -22,10 +22,8 @@ const FRESH_READ_CAP_MS = 3_000;
 // A signed-in account's status as it is now, for a file that waits on it: a
 // cached "in use" outlives the conversion it was about, and would send the
 // file without Claude. Null when there is no answer in time, so the file never
-// waits longer. A failed read answers closed, which leaves the cache alone.
-export async function readAiGiftNow(
-  queryClient: QueryClient
-): Promise<AiGiftStatus | null> {
+// waits longer.
+export async function readAiGiftNow(): Promise<AiGiftStatus | null> {
   let cap: ReturnType<typeof setTimeout> | undefined;
   const status = await Promise.race([
     getAiGift(),
@@ -34,10 +32,20 @@ export async function readAiGiftNow(
     }),
   ]);
   clearTimeout(cap);
-  if (status != null && status.state !== 'closed') {
-    queryClient.setQueryData([...AI_GIFT_QUERY_KEY, true], status);
-  }
   return status;
+}
+
+// Shares that answer with every reader of a signed-in account's status. A read
+// already under way started earlier, so it is dropped rather than left to put
+// its older answer back. A failed read answers closed, so closed is not kept.
+export async function keepAiGift(
+  queryClient: QueryClient,
+  status: AiGiftStatus | null
+): Promise<void> {
+  if (status == null || status.state === 'closed') return;
+  const queryKey = [...AI_GIFT_QUERY_KEY, true];
+  await queryClient.cancelQueries({ queryKey });
+  queryClient.setQueryData(queryKey, status);
 }
 
 // The header's credits pill keeps this query fetched for a signed-in account
