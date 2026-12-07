@@ -789,6 +789,142 @@ describe('the convert step for an account with gift credits', () => {
     ).toBeInTheDocument();
   });
 
+  describe('when the last status read says a conversion is using the credits', () => {
+    const IN_USE: AiGiftStatus = {
+      state: 'claimed',
+      ...TERMS,
+      hasCredits: true,
+      expiresAt: '2026-12-02T12:00:00.000Z',
+      firstUsed: true,
+      inUse: true,
+      nextUploadUsesCredits: false,
+      switchOnByDefault: false,
+    };
+    const DONE: AiGiftStatus = {
+      ...IN_USE,
+      inUse: false,
+      nextUploadUsesCredits: true,
+      switchOnByDefault: true,
+    };
+
+    async function renderInUse() {
+      vi.mocked(getAiGift).mockResolvedValueOnce(IN_USE);
+      renderCard(true);
+      await screen.findByText(
+        'A conversion is using your free AI credits right now.'
+      );
+    }
+
+    function chooseThroughForm(files: File[]) {
+      let taken = false;
+      act(() => {
+        taken = hold?.(files) ?? false;
+      });
+      return taken;
+    }
+
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it('asks again when a file is chosen, and offers Claude once that conversion is done', async () => {
+      await renderInUse();
+      vi.mocked(getAiGift).mockResolvedValue(DONE);
+
+      expect(chooseThroughForm([file('second.txt')])).toBe(true);
+
+      expect(await screen.findByRole('switch')).toBeChecked();
+      expect(screen.getByText('second.txt')).toBeInTheDocument();
+      expect(readGiftHandoff(handedOff)).toBeNull();
+    });
+
+    it('asks again for a file dropped in the Claude mode', async () => {
+      await renderInUse();
+      vi.mocked(getAiGift).mockResolvedValue(DONE);
+      chooseAi();
+
+      dropOn(screen.getByTestId('ai-notes-dropzone'), [file('second.txt')]);
+
+      expect(await screen.findByRole('switch')).toBeChecked();
+    });
+
+    it('converts the file the usual way while that conversion still runs', async () => {
+      await renderInUse();
+      vi.mocked(getAiGift).mockResolvedValue(IN_USE);
+      const second = file('second.txt');
+
+      expect(chooseThroughForm([second])).toBe(true);
+
+      await waitFor(() =>
+        expect(readGiftHandoff(handedOff)).toEqual({
+          files: [second],
+          claude: null,
+        })
+      );
+      expect(screen.queryByRole('switch')).toBeNull();
+    });
+
+    it('converts nothing when the file is removed before the answer comes', async () => {
+      await renderInUse();
+      let answer: (status: AiGiftStatus) => void = () => {};
+      vi.mocked(getAiGift).mockReturnValue(
+        new Promise((resolve) => {
+          answer = resolve;
+        })
+      );
+      chooseThroughForm([file('second.txt')]);
+
+      fireEvent.click(screen.getByRole('button', { name: /remove/i }));
+      await act(async () => answer(IN_USE));
+
+      expect(readGiftHandoff(handedOff)).toBeNull();
+      expect(screen.queryByText('second.txt')).toBeNull();
+    });
+
+    it('offers Claude at the monthly limit once that conversion is done', async () => {
+      await renderInUse();
+      act(() => reportUploadZoneActivity('locked'));
+      vi.mocked(getAiGift).mockResolvedValue(DONE);
+
+      chooseThroughForm([file('second.txt')]);
+
+      expect(await screen.findByRole('switch')).toBeChecked();
+    });
+
+    it('uploads nothing at the monthly limit while that conversion still runs', async () => {
+      await renderInUse();
+      act(() => reportUploadZoneActivity('locked'));
+      vi.mocked(getAiGift).mockResolvedValue(IN_USE);
+
+      chooseThroughForm([file('second.txt')]);
+
+      await waitFor(() => expect(screen.queryByText('second.txt')).toBeNull());
+      expect(readGiftHandoff(handedOff)).toBeNull();
+      expect(screen.getByTestId('upload-form')).toBeVisible();
+    });
+
+    it('leaves an Anki deck to the form without asking again', async () => {
+      await renderInUse();
+
+      expect(chooseThroughForm([file('deck.apkg')])).toBe(false);
+      expect(getAiGift).toHaveBeenCalledTimes(1);
+    });
+
+    it('reads the status again by itself until the conversion is done, then stops', async () => {
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+      await renderInUse();
+      vi.mocked(getAiGift).mockResolvedValue(DONE);
+
+      await act(() => vi.advanceTimersByTimeAsync(5_000));
+
+      expect(
+        await screen.findByText('Holiday special: 100 free credits left')
+      ).toBeInTheDocument();
+      await act(() => vi.advanceTimersByTimeAsync(30_000));
+      expect(getAiGift).toHaveBeenCalledTimes(2);
+    });
+  });
+
   it('shows the form, not the dropzone, while it has a result or a conversion to show', async () => {
     renderCard(true);
     await screen.findByRole('group');

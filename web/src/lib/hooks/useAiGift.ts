@@ -1,7 +1,13 @@
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, type QueryClient } from '@tanstack/react-query';
 import { getAiGift, type AiGiftStatus } from '../backend/aiGift';
 
 export const AI_GIFT_QUERY_KEY = ['aiGift'] as const;
+
+const IN_USE_REREAD_MS = 5_000;
+
+function conversionRuns(status: AiGiftStatus | undefined): boolean {
+  return status?.state === 'claimed' && status.inUse === true;
+}
 
 // Keyed by whether the caller is signed in, and deliberately not subscribed to
 // the user locals query: the header mounts this as soon as the session is
@@ -13,8 +19,21 @@ export function useAiGift(signedIn: boolean): AiGiftStatus | null {
     queryFn: getAiGift,
     staleTime: 60_000,
     refetchOnWindowFocus: false,
+    refetchInterval: ({ state }) =>
+      conversionRuns(state.data) ? IN_USE_REREAD_MS : false,
   });
   return data ?? null;
+}
+
+// A signed-in account's status as it is now. A cached "in use" outlives the
+// conversion it was about, and would send the next file without Claude.
+export function readAiGiftNow(queryClient: QueryClient): Promise<AiGiftStatus> {
+  return queryClient.fetchQuery({
+    queryKey: [...AI_GIFT_QUERY_KEY, true],
+    queryFn: getAiGift,
+    staleTime: 0,
+    networkMode: 'always',
+  });
 }
 
 // The header's credits pill keeps this query fetched for a signed-in account

@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
-import { useAiGift } from '../../../../lib/hooks/useAiGift';
+import { useQueryClient } from '@tanstack/react-query';
+import { readAiGiftNow, useAiGift } from '../../../../lib/hooks/useAiGift';
 import {
   giftAlreadyHad,
   giftOfferOf,
@@ -115,17 +116,21 @@ export function AiGiftUploadCard({
 }: Readonly<Props>) {
   const signedIn = session === true;
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const zone = useUploadZoneActivity();
   const status = useAiGift(signedIn);
   const passHolder = !signedIn && getStoredPassToken() != null;
   const offer = activeOffer(giftOfferOf(status), session, passHolder);
   const active = offer != null;
   const usable = offer?.usableNow === true;
+  const inUse = offer?.inUse === true;
   const atCardLimit = zone === 'locked';
   const [switchMode, setMode] = useState<UploadMode>('notion');
   const mode = signedIn ? switchMode : modeOf(aiChosen === true);
   const [held, setHeld] = useState<Held | null>(null);
   const [returned, setReturned] = useState<File[] | null>(null);
+  const [checking, setChecking] = useState<File[] | null>(null);
+  const checkingRef = useRef<File[] | null>(null);
   const shownRef = useRef(false);
   const modeTrackedRef = useRef(false);
 
@@ -143,6 +148,38 @@ export function AiGiftUploadCard({
     });
   };
 
+  const convertAsUsual = (files: File[]) => {
+    if (atCardLimit) {
+      setMode('notion');
+    } else {
+      handOff(files, null);
+    }
+  };
+
+  const check = (files: File[] | null) => {
+    checkingRef.current = files;
+    setChecking(files);
+  };
+
+  const askAgain = async (files: File[]) => {
+    check(files);
+    const fresh = giftOfferOf(await readAiGiftNow(queryClient));
+    if (checkingRef.current !== files) return;
+    check(null);
+    if (fresh?.usableNow === true) {
+      setHeld({ files, kept: true });
+    } else {
+      convertAsUsual(files);
+    }
+  };
+
+  useEffect(
+    () => () => {
+      checkingRef.current = null;
+    },
+    []
+  );
+
   const take = (files: File[], via: 'card' | 'page') => {
     track('file_dropped', {
       surface: SURFACE,
@@ -155,10 +192,10 @@ export function AiGiftUploadCard({
       keepForSignup(files);
     } else if (usable && readByClaudeCards(files)) {
       setHeld({ files, kept: true });
-    } else if (atCardLimit) {
-      setMode('notion');
+    } else if (inUse && readByClaudeCards(files)) {
+      void askAgain(files);
     } else {
-      handOff(files, null);
+      convertAsUsual(files);
     }
   };
 
@@ -203,7 +240,7 @@ export function AiGiftUploadCard({
 
   const holdChosenFiles: HoldChosenFiles = (files) => {
     if (signedIn) {
-      if (!usable || !readByClaudeCards(files)) return false;
+      if (!(usable || inUse) || !readByClaudeCards(files)) return false;
     } else if (mode !== 'ai' || !acceptedByGift(files)) {
       return false;
     }
@@ -246,7 +283,7 @@ export function AiGiftUploadCard({
   }, [keptPastChoice, heldFiles]);
   const shownHeld = keptPastChoice ? null : held;
 
-  const holding = active && shownHeld != null;
+  const holding = active && (shownHeld != null || checking != null);
   // At the monthly limit only the AI mode, while the gift can pay, steps past
   // the form's limit wall; Notion export mode shows the wall as before.
   const pastWall = !atCardLimit || usable;
@@ -265,6 +302,11 @@ export function AiGiftUploadCard({
       >
         {active && signedIn && (
           <UploadModeSwitch mode={mode} onChange={chooseMode} />
+        )}
+        {active && checking != null && (
+          <div className={styles.step}>
+            <HeldFileRows files={checking} onRemove={() => check(null)} />
+          </div>
         )}
         {offer != null && held != null && signedIn && (
           <GiftConvertStep
