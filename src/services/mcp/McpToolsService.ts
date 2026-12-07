@@ -339,9 +339,13 @@ function heldForPlanResult(
   };
 }
 
+// cardsHeldBack is the number of cards asked for, which the control arm and the
+// event report. cardsCounted is what the limit counted: two-way cards count
+// twice, so the test arm uses it to say whether the deck fits later.
 function monthlyLimitResult(
   owner: string,
-  cardsHeldBack?: number
+  cardsHeldBack?: number,
+  cardsCounted: number | undefined = cardsHeldBack
 ): ConvertResult {
   trackPlanPaywall(owner, 'limit', {
     cards_held_back: cardsHeldBack ?? 0,
@@ -350,7 +354,7 @@ function monthlyLimitResult(
   });
   const plansUrl = connectorPlansUrl(owner, 'limit', null);
   if (isTestArm(owner)) {
-    const handoff = handoffRefusal(plansUrl, cardsHeldBack);
+    const handoff = handoffRefusal(plansUrl, cardsCounted);
     return {
       kind: 'error',
       code: MONTHLY_LIMIT_CODE,
@@ -359,8 +363,8 @@ function monthlyLimitResult(
         ...handoff.fields,
         plans_url: plansUrl,
         upgrade_url: plansUrl,
-        ...(cardsHeldBack != null && cardsHeldBack > 0
-          ? { cards_held_back: cardsHeldBack }
+        ...(cardsCounted != null && cardsCounted > 0
+          ? { cards_held_back: cardsCounted }
           : {}),
       },
     };
@@ -881,9 +885,10 @@ export class McpToolsService {
     return { ...result, applied, ...(ignored ? { ignored } : {}) };
   }
 
-  // Test arm only: a deck delivered in full that took the last free cards
-  // says so once, with the reset date and no link. A failed usage read never
-  // costs the user a deck that was already made.
+  // Test arm only: a deck delivered in full when no free cards are left says
+  // so once, with the reset date and no link. A picture counts as a photo and
+  // not as cards, so the copy never says this deck used them up. A failed usage
+  // read never costs the user a deck that was already made.
   private async withAllowanceUsedNotice(
     result: ConvertResult,
     owner: string,
@@ -1287,7 +1292,11 @@ export class McpToolsService {
     if (res.redirectedTo?.startsWith(CARD_LIMIT_REDIRECT_PREFIX)) {
       return (
         (await this.holdOverLimitDeck(res, owner, fallbackTitle)) ??
-        monthlyLimitResult(owner, candidateCards)
+        monthlyLimitResult(
+          owner,
+          candidateCards,
+          this.cardsOverLimit(res) ?? candidateCards
+        )
       );
     }
     const photoQuota = this.photoQuotaFromBody(res);
@@ -1310,14 +1319,19 @@ export class McpToolsService {
     };
   }
 
+  private cardsOverLimit(res: CapturingResponse): number | null {
+    const overLimit = Number(res.get('X-Cards-Over-Limit'));
+    return Number.isInteger(overLimit) && overLimit > 0 ? overLimit : null;
+  }
+
   private async holdOverLimitDeck(
     res: CapturingResponse,
     owner: string,
     fallbackTitle: string
   ): Promise<ConvertResult | null> {
-    const overLimit = Number(res.get('X-Cards-Over-Limit'));
+    const overLimit = this.cardsOverLimit(res);
     const file = (res.req.files as unknown as UploadedFile[] | undefined)?.[0];
-    if (!Number.isInteger(overLimit) || overLimit <= 0 || file == null) {
+    if (overLimit == null || file == null) {
       return null;
     }
     const body = (res.req.body ?? {}) as Record<string, unknown>;
@@ -1365,7 +1379,8 @@ export class McpToolsService {
         owner,
         title,
         cardCount,
-        heldBack
+        heldBack,
+        leftOutFields?.cards_left_out ?? 0
       );
       return {
         kind: 'deck',
@@ -1406,7 +1421,8 @@ export class McpToolsService {
     owner: string,
     title: string,
     delivered: number,
-    heldBack: number
+    heldBack: number,
+    leftOut: number
   ) {
     const heldUntil = heldUntilFromHeaders(res);
     trackPlanPaywall(owner, 'partial', {
@@ -1418,7 +1434,13 @@ export class McpToolsService {
     const plansUrl = connectorPlansUrl(owner, 'partial', heldUntil);
     const summary = `Deck ready: ${noticeDeckName(title)}. ${delivered} of ${delivered + heldBack} cards.`;
     if (isTestArm(owner)) {
-      const handoff = partialHandoff(plansUrl, delivered, heldBack, heldUntil);
+      const handoff = partialHandoff(
+        plansUrl,
+        delivered,
+        heldBack,
+        leftOut,
+        heldUntil
+      );
       const next_step: McpNextStep = {
         ...handoff.fields,
         plans_url: plansUrl,

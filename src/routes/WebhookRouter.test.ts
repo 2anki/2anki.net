@@ -1165,19 +1165,26 @@ describe('WebhookRouter — checkout_completed funnel join', () => {
     );
   });
 
-  it('keeps made-up connector labels and other checkouts free of limit kind and arm', async () => {
+  it.each([
+    [
+      'a pass session with made-up connector labels',
+      'payment',
+      { pass_kind: '24h', connector_kind: 'evil', connector_arm: 'z' },
+    ],
+    [
+      'a pass session with no connector labels',
+      'payment',
+      { pass_kind: '24h' },
+    ],
+    ['a subscription session with no connector labels', 'subscription', {}],
+  ])('records no limit kind or arm for %s', async (_label, mode, metadata) => {
     mockWebhookEvent = {
       type: 'checkout.session.completed',
       data: {
         object: {
-          id: 'cs_connector_junk',
-          mode: 'payment',
-          metadata: {
-            user_id: '12',
-            pass_kind: '24h',
-            connector_kind: 'evil',
-            connector_arm: 'z',
-          },
+          id: 'cs_no_connector_labels',
+          mode,
+          metadata: { user_id: '12', ...metadata },
         },
       },
     };
@@ -1187,6 +1194,7 @@ describe('WebhookRouter — checkout_completed funnel join', () => {
     const completed = mockTrack.mock.calls.find(
       ([name]) => name === 'checkout_completed'
     );
+    expect(completed?.[1]).toMatchObject({ userId: 12 });
     expect(completed?.[1].props).not.toHaveProperty('limit_kind');
     expect(completed?.[1].props).not.toHaveProperty('arm');
   });

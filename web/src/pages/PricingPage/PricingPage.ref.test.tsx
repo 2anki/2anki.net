@@ -413,6 +413,18 @@ describe('PricingPage without a connector ref', () => {
     }
   );
 
+  it('starts a signed-out pass checkout with no connector labels', async () => {
+    renderAt('/pricing?k=limit&a=b');
+
+    fireEvent.click(screen.getByRole('button', { name: /^Get Day Pass · / }));
+
+    await waitFor(() =>
+      expect(mockStartPassCheckout.mock.calls).toEqual([
+        ['24h', 'semester-first', 'pricing_page'],
+      ])
+    );
+  });
+
   it('redirects a signed-out Pro click back to plain /pricing', () => {
     renderAt('/pricing?source=paywall-cancel');
 
@@ -657,6 +669,24 @@ describe('PricingPage for a connector link that names its limit and arm', () => 
       )
     );
   });
+
+  it.each(['limit', 'partial'])(
+    'sends a %s link with nothing saved with a signed-out pass checkout',
+    async (kind) => {
+      renderAt(`/pricing/?ref=mcp&k=${kind}&a=b`);
+
+      fireEvent.click(screen.getByRole('button', { name: /^Get Day Pass · / }));
+
+      await waitFor(() =>
+        expect(mockStartPassCheckout).toHaveBeenCalledWith(
+          '24h',
+          'mcp-day-first',
+          'pricing_page',
+          { k: kind, a: 'b' }
+        )
+      );
+    }
+  );
 
   it('sends them with a Pro checkout', async () => {
     mockStartUnlimitedCheckout.mockResolvedValue({

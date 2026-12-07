@@ -2511,6 +2511,43 @@ describe('McpToolsService at the monthly card limit', () => {
       });
     });
 
+    it.each([
+      [
+        'says it fits when the left-out lines fit too',
+        35,
+        'Free cards reset on December 1. Ask your chat again after that and the full deck fits.',
+        { fits_free_after_reset: true },
+      ],
+      [
+        'does not say whether it fits when only the left-out lines go over',
+        36,
+        'Free cards reset on December 1.',
+        {},
+      ],
+    ])(
+      'counts lines left out for having no answer: %s',
+      async (_label, leftOut, resetLine, fits) => {
+        const { service } = makeService({
+          uploadEntry: (req, res) => {
+            res.set('X-Cards-Left-Out', String(leftOut));
+            return partialUpload(10, 55, '2026-11-09')(req, res);
+          },
+        });
+
+        const result = (await service.convertToDeck(
+          { text: 'x' },
+          TEST_ARM_OWNER,
+          {}
+        )) as { plan_notice: string; next_step: McpNextStep };
+
+        expect(result.plan_notice.split('\n')[2]).toBe(resetLine);
+        const { fits_free_after_reset } = result.next_step;
+        expect(
+          fits_free_after_reset == null ? {} : { fits_free_after_reset }
+        ).toEqual(fits);
+      }
+    );
+
     it('uses the singular when one card is delivered and one is saved', async () => {
       const { service } = makeService({
         uploadEntry: partialUpload(1, 1, '2026-11-09'),
@@ -2649,6 +2686,32 @@ describe('McpToolsService at the monthly card limit', () => {
       });
     });
 
+    it('counts both directions of two-way cards when it says whether a refused deck fits later', async () => {
+      const { service } = makeService({
+        uploadEntry: overLimitRedirect(120),
+        holdForPlan: vi.fn(async () => null),
+      });
+
+      const result = (await service.createDeck(
+        Array.from({ length: 60 }, (_, index) => ({
+          front: `Q${index}`,
+          back: 'A',
+        })),
+        'Biochemistry',
+        { noteType: 'basic-reversed' },
+        TEST_ARM_OWNER,
+        {}
+      )) as { message: string; next_step: McpNextStep };
+
+      expect(result.message).toContain(
+        'Free cards reset on December 1. A deck this size is over the free monthly limit of 100 cards.'
+      );
+      expect(result.next_step).toMatchObject({
+        fits_free_after_reset: false,
+        cards_held_back: 120,
+      });
+    });
+
     it('leaves out whether the deck fits later when the refusal has no card count', async () => {
       const { service } = makeService({
         uploadEntry: overLimitRedirect(null),
@@ -2705,7 +2768,7 @@ describe('McpToolsService at the monthly card limit', () => {
       };
       const usedUp = () => vi.fn(async () => ({ cards_used: 100 }));
 
-      it('adds one sentence with the reset date and no link when the free cards are now used up', async () => {
+      it('adds one sentence with the reset date and no link when no free cards are left, without saying this deck used them', async () => {
         const { service } = makeService({
           uploadEntry: fullDelivery,
           getCardUsage: usedUp(),
@@ -2722,7 +2785,7 @@ describe('McpToolsService at the monthly card limit', () => {
           cardCount: 10,
           summary: '10 cards. Ready to download.',
           plan_notice:
-            "This deck used the last of this month's free cards, and they reset on December 1.",
+            "This month's free cards are used up, and they reset on December 1.",
         });
         expect(result).not.toHaveProperty('next_step');
         expect(JSON.stringify(result)).not.toContain('2anki.net/pricing');
@@ -2758,7 +2821,7 @@ describe('McpToolsService at the monthly card limit', () => {
         expect(result).toMatchObject({
           kind: 'deck',
           plan_notice:
-            "This deck used the last of this month's free cards, and they reset on December 1.",
+            "This month's free cards are used up, and they reset on December 1.",
         });
       });
 
