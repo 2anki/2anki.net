@@ -12,6 +12,11 @@ import {
 import { PricingResolutionError } from './PricingResolutionError';
 import { createCheckoutSession } from './createCheckoutSession';
 import {
+  connectorOriginMetadata,
+  connectorPricingReturnPath,
+  type ConnectorCheckoutOrigin,
+} from '../../lib/mcp/connectorLink';
+import {
   CheckoutCustomerRefresher,
   recoverWith,
 } from './StaleCheckoutCustomerRefresher';
@@ -98,6 +103,7 @@ export class UnlimitedCheckoutUseCase {
     gaSessionId?: string;
     adClick?: AdClickAttribution;
     replaceLapsed?: boolean;
+    connector?: ConnectorCheckoutOrigin;
   }): Promise<UnlimitedCheckoutResult> {
     const cohort = PRICING_COHORT;
 
@@ -119,7 +125,7 @@ export class UnlimitedCheckoutUseCase {
       mode: 'subscription',
       line_items: [{ price: priceId, quantity: 1 }],
       success_url: `${appUrl}/upload?checkout=success&session_id={CHECKOUT_SESSION_ID}`,
-      cancel_url: `${appUrl}/pricing`,
+      cancel_url: `${appUrl}${connectorPricingReturnPath(input.connector)}`,
       customer_email:
         input.stripeCustomerId == null ? input.userEmail : undefined,
       customer: input.stripeCustomerId ?? undefined,
@@ -135,6 +141,7 @@ export class UnlimitedCheckoutUseCase {
           surface: input.surface,
           ga_client_id: input.gaClientId,
           ga_session_id: input.gaSessionId,
+          ...connectorOriginMetadata(input.connector),
           ...input.adClick,
         }),
         ...anonIdConsentMetadata(input.anonIdTrackingAllowed === true),

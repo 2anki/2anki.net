@@ -55,6 +55,7 @@ import {
   readCheckoutConflict,
 } from '../checkout/checkoutConflict';
 import type { ConversionReport } from '../interfaces/ConversionReport';
+import type { ConnectorCheckoutLabels } from '../interfaces/ConnectorCheckoutLabels';
 
 export interface EmojiFeedbackReceipt {
   id: number;
@@ -894,7 +895,8 @@ export class Backend {
     interval: 'month' | 'year',
     variant?: string,
     surface?: string,
-    replaceLapsed = false
+    replaceLapsed = false,
+    connector?: ConnectorCheckoutLabels
   ): Promise<
     { url: string } | { status: 'unavailable' | 'error' } | CheckoutConflict
   > {
@@ -905,6 +907,7 @@ export class Backend {
         surface,
         campaign: landingCampaignParams(),
         ...(replaceLapsed === true ? { replaceLapsed: true } : {}),
+        ...(connector == null ? {} : { connector }),
       });
       if (response.status === 503) {
         return { status: 'unavailable' };
@@ -971,7 +974,8 @@ export class Backend {
   async startPassCheckout(
     kind: '24h' | '7d' | '120d',
     variant?: string,
-    surface?: string
+    surface?: string,
+    connector?: ConnectorCheckoutLabels
   ): Promise<
     { url: string } | { status: 'unavailable' | 'error' } | CheckoutConflict
   > {
@@ -984,6 +988,7 @@ export class Backend {
         variant,
         surface,
         campaign: landingCampaignParams(),
+        ...(connector == null ? {} : { connector }),
       });
       if (response.status === 503) {
         return { status: 'unavailable' };

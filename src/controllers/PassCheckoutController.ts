@@ -7,6 +7,10 @@ import { readCheckoutAttribution } from '../lib/attribution/adClick';
 import { checkoutRequestProps } from '../lib/analytics/checkoutRequestProps';
 import { trackingAllowedFor } from '../lib/http/consentRegion';
 import { passFirstArmProps } from '../lib/upload/passFirstArm';
+import {
+  connectorOriginEventProps,
+  readConnectorCheckoutOrigin,
+} from '../lib/mcp/connectorLink';
 import type { ResolveCheckoutPassFirstArmUseCase } from '../usecases/checkout/ResolveCheckoutPassFirstArmUseCase';
 import type { PassKind } from '../data_layer/UserPassRepository';
 import type { EventsSink } from '../services/events/EventsSink';
@@ -29,6 +33,7 @@ class PassCheckoutController {
     const variant = parsePricingVariant(req.body?.variant);
     const anonId = (req.cookies?.anon_id as string | undefined) ?? undefined;
     const surface = parseCheckoutSurface(req.body?.surface);
+    const connector = readConnectorCheckoutOrigin(req.body?.connector);
     const { gaClientId, gaSessionId } = readGaMeasurement(req);
     const adClick = readCheckoutAttribution(req);
     const anonIdTrackingAllowed = trackingAllowedFor(req);
@@ -49,6 +54,7 @@ class PassCheckoutController {
       gaSessionId,
       adClick,
       ...(passFirstArm === 'off' ? {} : { passFirstArm }),
+      ...(connector == null ? {} : { connector }),
     });
 
     // `plan` carries the pass kind so this joins to checkout_completed, which
@@ -65,6 +71,7 @@ class PassCheckoutController {
         ...(surface == null ? {} : { surface }),
         ...(variant == null ? {} : { variant }),
         ...passFirstArmProps(passFirstArm),
+        ...connectorOriginEventProps(connector),
         ...checkoutRequestProps(req),
       },
     });

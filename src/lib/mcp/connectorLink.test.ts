@@ -1,10 +1,36 @@
 import {
   connectorArmFor,
+  connectorArmForOwner,
+  connectorOriginEventProps,
+  connectorOriginMetadata,
+  connectorPricingReturnPath,
+  readConnectorCheckoutOrigin,
+  readConnectorOriginMetadata,
   parseConnectorArm,
   parseConnectorLimitKind,
   parseIsoDate,
   readConnectorLinkParams,
 } from './connectorLink';
+
+describe('connectorArmForOwner', () => {
+  it.each([
+    ['42', 'b'],
+    ['41', 'a'],
+    ['owner-9', 'a'],
+    ['', 'a'],
+    ['0', 'a'],
+    ['-2', 'a'],
+    ['4.0', 'b'],
+    ['4.5', 'a'],
+  ])('puts connector owner %j in arm %s', (owner, arm) => {
+    expect(connectorArmForOwner(owner)).toBe(arm);
+  });
+
+  it('gives the same owner the same arm on every call', () => {
+    const arms = Array.from({ length: 5 }, () => connectorArmForOwner('1234'));
+    expect(new Set(arms)).toEqual(new Set(['b']));
+  });
+});
 
 describe('connectorArmFor', () => {
   it.each([
@@ -113,4 +139,122 @@ describe('readConnectorLinkParams', () => {
       ).toBe(false);
     }
   );
+});
+
+describe('readConnectorCheckoutOrigin', () => {
+  it('reads the kind, the arm and the saved-until date a checkout was started with', () => {
+    expect(
+      readConnectorCheckoutOrigin({
+        k: 'held',
+        a: 'b',
+        held_until: '2026-11-09',
+      })
+    ).toEqual({ kind: 'held', arm: 'b', heldUntil: '2026-11-09' });
+  });
+
+  it('keeps a connector arrival whose labels were dropped or mangled', () => {
+    expect(
+      readConnectorCheckoutOrigin({
+        k: 'evil',
+        a: 'c',
+        held_until: '2026-13-40',
+        user: 42,
+      })
+    ).toEqual({ kind: null, arm: null, heldUntil: null });
+    expect(readConnectorCheckoutOrigin({})).toEqual({
+      kind: null,
+      arm: null,
+      heldUntil: null,
+    });
+  });
+
+  it.each([undefined, null, 'mcp', 1, true, ['held', 'b']])(
+    'reads %j as no connector arrival',
+    (value) => {
+      expect(readConnectorCheckoutOrigin(value)).toBeUndefined();
+    }
+  );
+
+  it('ignores values that are not strings', () => {
+    expect(
+      readConnectorCheckoutOrigin({ k: ['held'], a: { b: 1 }, held_until: 1 })
+    ).toEqual({ kind: null, arm: null, heldUntil: null });
+  });
+});
+
+describe('connectorPricingReturnPath', () => {
+  it('is the bare plans page when the checkout did not start from a connector arrival', () => {
+    expect(connectorPricingReturnPath(undefined)).toBe('/pricing');
+  });
+
+  it('keeps ref, kind, arm and the saved-until date, and marks the visit as a return', () => {
+    expect(
+      connectorPricingReturnPath({
+        kind: 'partial',
+        arm: 'b',
+        heldUntil: '2026-11-09',
+      })
+    ).toBe('/pricing?ref=mcp&k=partial&a=b&held_until=2026-11-09&r=1');
+  });
+
+  it('keeps ref alone when the labels were dropped', () => {
+    expect(
+      connectorPricingReturnPath({ kind: null, arm: null, heldUntil: null })
+    ).toBe('/pricing?ref=mcp&r=1');
+  });
+
+  it('is read back as a return, so a cancelled checkout is not counted as a new arrival', () => {
+    const path = connectorPricingReturnPath({
+      kind: 'held',
+      arm: 'a',
+      heldUntil: null,
+    });
+    expect(
+      readConnectorLinkParams(new URLSearchParams(path.split('?')[1]))
+    ).toEqual({ kind: 'held', arm: 'a', heldUntil: null, returned: true });
+  });
+});
+
+describe('connector origin labels', () => {
+  it('names the kind and arm for Stripe metadata and for events', () => {
+    const origin = { kind: 'limit', arm: 'b', heldUntil: null } as const;
+    expect(connectorOriginMetadata(origin)).toEqual({
+      connector_kind: 'limit',
+      connector_arm: 'b',
+    });
+    expect(connectorOriginEventProps(origin)).toEqual({
+      limit_kind: 'limit',
+      arm: 'b',
+    });
+  });
+
+  it('adds nothing without a connector arrival or without labels', () => {
+    expect(connectorOriginMetadata(undefined)).toEqual({});
+    expect(connectorOriginEventProps(undefined)).toEqual({});
+    expect(
+      connectorOriginEventProps({ kind: null, arm: null, heldUntil: null })
+    ).toEqual({});
+  });
+
+  it('reads the labels back from Stripe metadata and drops anything else', () => {
+    expect(
+      connectorOriginEventProps(
+        readConnectorOriginMetadata({
+          connector_kind: 'held',
+          connector_arm: 'a',
+        })
+      )
+    ).toEqual({ limit_kind: 'held', arm: 'a' });
+    expect(
+      connectorOriginEventProps(
+        readConnectorOriginMetadata({
+          connector_kind: 'evil',
+          connector_arm: '',
+        })
+      )
+    ).toEqual({});
+    expect(connectorOriginEventProps(readConnectorOriginMetadata({}))).toEqual(
+      {}
+    );
+  });
 });

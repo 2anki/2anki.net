@@ -40,7 +40,10 @@ import {
   type PricingEntitlement,
 } from './components/OwnedPlanNotice';
 import { connectorHeldUntil, formatHeldUntil } from './connectorHeldUntil';
-import { connectorLinkLabels } from './connectorLinkLabels';
+import {
+  connectorCheckoutLabels,
+  connectorLinkLabels,
+} from './connectorLinkLabels';
 
 interface PricingPageProps {
   isLoggedIn: boolean;
@@ -217,6 +220,10 @@ export default function PricingPage({
     return params;
   };
 
+  const connectorCheckoutArgs = connectorFirst
+    ? ([connectorCheckoutLabels(connectorLabels, heldUntil)] as const)
+    : ([] as const);
+
   const pricingPath = (params: URLSearchParams) => {
     const query = params.toString();
     return query === '' ? '/pricing' : `/pricing?${query}`;
@@ -249,7 +256,8 @@ export default function PricingPage({
     const result = await get2ankiApi().startPassCheckout(
       kind,
       pricingOrder,
-      'pricing_page'
+      'pricing_page',
+      ...connectorCheckoutArgs
     );
     if ('url' in result) {
       globalThis.location.href = result.url;
@@ -284,7 +292,8 @@ export default function PricingPage({
       billingCycle,
       pricingOrder,
       'pricing_page',
-      replaceLapsed
+      replaceLapsed,
+      ...connectorCheckoutArgs
     );
     if ('url' in result) {
       globalThis.location.href = result.url;

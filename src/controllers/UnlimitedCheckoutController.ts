@@ -9,6 +9,10 @@ import { readGaMeasurement } from '../usecases/checkout/gaClientId';
 import { readCheckoutAttribution } from '../lib/attribution/adClick';
 import { checkoutRequestProps } from '../lib/analytics/checkoutRequestProps';
 import { trackingAllowedFor } from '../lib/http/consentRegion';
+import {
+  connectorOriginEventProps,
+  readConnectorCheckoutOrigin,
+} from '../lib/mcp/connectorLink';
 import { PricingResolutionError } from '../usecases/checkout/PricingResolutionError';
 import { LapsedSubscriptionError } from '../usecases/checkout/LapsedSubscriptions';
 import { isCurrencyConflictError } from '../usecases/checkout/createCheckoutSession';
@@ -37,6 +41,7 @@ class UnlimitedCheckoutController {
     const adClick = readCheckoutAttribution(req);
     const surface = parseCheckoutSurface(req.body?.surface);
     const variant = parsePricingVariant(req.body?.variant);
+    const connector = readConnectorCheckoutOrigin(req.body?.connector);
 
     let result;
     try {
@@ -53,6 +58,7 @@ class UnlimitedCheckoutController {
         gaSessionId,
         adClick,
         replaceLapsed: req.body?.replaceLapsed === true,
+        ...(connector == null ? {} : { connector }),
       });
     } catch (error) {
       if (error instanceof PricingResolutionError) {
@@ -100,6 +106,7 @@ class UnlimitedCheckoutController {
         cohort: result.cohort,
         ...(surface == null ? {} : { surface }),
         ...(variant == null ? {} : { variant }),
+        ...connectorOriginEventProps(connector),
         ...checkoutRequestProps(req),
       },
     });

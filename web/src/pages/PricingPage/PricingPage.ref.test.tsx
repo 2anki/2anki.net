@@ -188,7 +188,8 @@ describe('PricingPage for a connector visitor (ref=mcp)', () => {
       expect(mockStartPassCheckout).toHaveBeenCalledWith(
         '24h',
         'mcp-day-first',
-        'pricing_page'
+        'pricing_page',
+        {}
       )
     );
   });
@@ -243,7 +244,8 @@ describe('PricingPage for a connector visitor (ref=mcp)', () => {
         'month',
         'mcp-day-first',
         'pricing_page',
-        false
+        false,
+        {}
       )
     );
   });
@@ -278,7 +280,8 @@ describe('PricingPage for a signed-in free connector visitor', () => {
       expect(mockStartPassCheckout).toHaveBeenCalledWith(
         '24h',
         'mcp-day-first',
-        'pricing_page'
+        'pricing_page',
+        {}
       )
     );
   });
@@ -302,7 +305,8 @@ describe('PricingPage longer passes for a signed-in connector visitor', () => {
         expect(mockStartPassCheckout).toHaveBeenCalledWith(
           kind,
           'mcp-day-first',
-          'pricing_page'
+          'pricing_page',
+          {}
         )
       );
     }
@@ -375,6 +379,50 @@ describe('PricingPage without a connector ref', () => {
       surface: 'pricing_page',
       variant: 'semester-first',
     });
+  });
+
+  it.each(['/pricing', '/pricing?k=partial&a=b&held_until=2026-11-09'])(
+    'starts a checkout from %s with no connector labels',
+    async (path) => {
+      mockStartPassCheckout.mockResolvedValue({ status: 'error' });
+      mockStartUnlimitedCheckout.mockResolvedValue({ status: 'error' });
+      renderAt(path, true, { subscriber: false });
+
+      fireEvent.click(
+        screen.getByRole('button', { name: /^Get Semester Pass · / })
+      );
+      fireEvent.click(
+        screen.getByRole('button', { name: 'Get Pro — billed monthly' })
+      );
+
+      await waitFor(() =>
+        expect(mockStartPassCheckout).toHaveBeenCalledWith(
+          '120d',
+          'semester-first',
+          'pricing_page'
+        )
+      );
+      await waitFor(() =>
+        expect(mockStartUnlimitedCheckout).toHaveBeenCalledWith(
+          'month',
+          'semester-first',
+          'pricing_page',
+          false
+        )
+      );
+    }
+  );
+
+  it('starts a signed-out pass checkout with no connector labels', async () => {
+    renderAt('/pricing?k=limit&a=b');
+
+    fireEvent.click(screen.getByRole('button', { name: /^Get Day Pass · / }));
+
+    await waitFor(() =>
+      expect(mockStartPassCheckout.mock.calls).toEqual([
+        ['24h', 'semester-first', 'pricing_page'],
+      ])
+    );
   });
 
   it('redirects a signed-out Pro click back to plain /pricing', () => {
@@ -510,7 +558,8 @@ describe('PricingPage for a connector visitor whose deck is saved', () => {
       expect(mockStartPassCheckout).toHaveBeenCalledWith(
         '24h',
         'mcp-day-first',
-        'pricing_page'
+        'pricing_page',
+        { held_until: '2026-11-09' }
       )
     );
   });
@@ -604,6 +653,77 @@ describe('PricingPage for a connector link that names its limit and arm', () => 
       `/login?redirect=${encodeURIComponent('/pricing?ref=mcp&k=partial&a=b')}`
     );
     expect(landingProps()[0]).not.toHaveProperty('r');
+  });
+
+  it('sends the limit kind, the arm and the saved-until date with a pass checkout', async () => {
+    renderAt(LINK, true, { subscriber: false });
+
+    fireEvent.click(screen.getByRole('button', { name: /^Get Day Pass · / }));
+
+    await waitFor(() =>
+      expect(mockStartPassCheckout).toHaveBeenCalledWith(
+        '24h',
+        'mcp-day-first',
+        'pricing_page',
+        { k: 'partial', a: 'b', held_until: '2026-11-09' }
+      )
+    );
+  });
+
+  it.each(['limit', 'partial'])(
+    'sends a %s link with nothing saved with a signed-out pass checkout',
+    async (kind) => {
+      renderAt(`/pricing/?ref=mcp&k=${kind}&a=b`);
+
+      fireEvent.click(screen.getByRole('button', { name: /^Get Day Pass · / }));
+
+      await waitFor(() =>
+        expect(mockStartPassCheckout).toHaveBeenCalledWith(
+          '24h',
+          'mcp-day-first',
+          'pricing_page',
+          { k: kind, a: 'b' }
+        )
+      );
+    }
+  );
+
+  it('sends them with a Pro checkout', async () => {
+    mockStartUnlimitedCheckout.mockResolvedValue({
+      url: 'https://checkout.stripe.test/pro',
+    });
+    renderAt(LINK, true, { subscriber: false });
+
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Get Pro — billed monthly' })
+    );
+
+    await waitFor(() =>
+      expect(mockStartUnlimitedCheckout).toHaveBeenCalledWith(
+        'month',
+        'mcp-day-first',
+        'pricing_page',
+        false,
+        { k: 'partial', a: 'b', held_until: '2026-11-09' }
+      )
+    );
+  });
+
+  it('sends no label a link carried outside the fixed sets', async () => {
+    renderAt('/pricing/?ref=mcp&k=upgrade&a=c&held_until=soon', true, {
+      subscriber: false,
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: /^Get Day Pass · / }));
+
+    await waitFor(() =>
+      expect(mockStartPassCheckout).toHaveBeenCalledWith(
+        '24h',
+        'mcp-day-first',
+        'pricing_page',
+        {}
+      )
+    );
   });
 
   it('drops values outside the fixed sets from the sign-in redirect', () => {

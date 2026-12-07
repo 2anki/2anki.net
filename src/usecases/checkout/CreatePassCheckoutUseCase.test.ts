@@ -386,6 +386,33 @@ describe('CreatePassCheckoutUseCase', () => {
       );
     });
 
+    it('labels a connector checkout and returns a cancel to the connector plans page', async () => {
+      mockStripeCreateSession.mockResolvedValue({
+        url: 'https://checkout.stripe.com/test',
+      });
+
+      const uc = new CreatePassCheckoutUseCase(
+        makeStripe(),
+        'price_24h',
+        '24h'
+      );
+      await uc.execute({
+        connector: { kind: 'limit', arm: 'b', heldUntil: null },
+      });
+
+      expect(mockStripeCreateSession).toHaveBeenCalledWith(
+        expect.objectContaining({
+          cancel_url: 'https://2anki.net/pricing?ref=mcp&k=limit&a=b&r=1',
+          metadata: {
+            pass_kind: '24h',
+            pass_anonymous: '1',
+            connector_kind: 'limit',
+            connector_arm: 'b',
+          },
+        })
+      );
+    });
+
     it('omits customer_email in anonymous mode so Stripe collects it', async () => {
       mockStripeCreateSession.mockResolvedValue({
         url: 'https://checkout.stripe.com/anon',
@@ -484,5 +511,52 @@ describe('CreatePassCheckoutUseCase ad-click attribution', () => {
         }),
       })
     );
+  });
+
+  it('returns a cancelled connector checkout to the connector plans page and labels the session', async () => {
+    process.env.APP_URL = 'https://staging.2anki.net';
+    mockStripeCreateSession.mockResolvedValue({
+      url: 'https://checkout.stripe.com/test',
+    });
+
+    const uc = new CreatePassCheckoutUseCase(makeStripe(), 'price_24h', '24h');
+    await uc.execute({
+      userEmail: 'user@example.com',
+      userId: 42,
+      variant: 'mcp-day-first',
+      connector: { kind: 'held', arm: 'b', heldUntil: '2026-11-09' },
+    });
+
+    expect(mockStripeCreateSession).toHaveBeenCalledWith(
+      expect.objectContaining({
+        cancel_url:
+          'https://staging.2anki.net/pricing?ref=mcp&k=held&a=b&held_until=2026-11-09&r=1',
+        metadata: {
+          user_id: '42',
+          pass_kind: '24h',
+          pricing_variant: 'mcp-day-first',
+          connector_kind: 'held',
+          connector_arm: 'b',
+        },
+      })
+    );
+  });
+
+  it('keeps the bare plans page as the cancel URL for every other checkout', async () => {
+    mockStripeCreateSession.mockResolvedValue({
+      url: 'https://checkout.stripe.com/test',
+    });
+
+    const uc = new CreatePassCheckoutUseCase(makeStripe(), 'price_24h', '24h');
+    await uc.execute({
+      userEmail: 'user@example.com',
+      userId: 42,
+      variant: 'semester-first',
+    });
+
+    const params = mockStripeCreateSession.mock.calls[0][0];
+    expect(params.cancel_url).toBe('https://2anki.net/pricing');
+    expect(params.metadata).not.toHaveProperty('connector_kind');
+    expect(params.metadata).not.toHaveProperty('connector_arm');
   });
 });

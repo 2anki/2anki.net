@@ -183,6 +183,51 @@ describe('UnlimitedCheckoutController', () => {
     });
   });
 
+  it('carries the connector limit kind and arm onto checkout_started and into the session', async () => {
+    const req = {
+      body: {
+        interval: 'month',
+        surface: 'pricing_page',
+        variant: 'mcp-day-first',
+        connector: { k: 'partial', a: 'a', held_until: '2026-11-09' },
+      },
+    } as Request;
+    const useCase = makeUseCase();
+    const sink = makeSink();
+    const controller = new UnlimitedCheckoutController(useCase, sink);
+
+    await controller.createSession(req, makeResponse() as unknown as Response);
+
+    expect(useCase.execute).toHaveBeenCalledWith(
+      expect.objectContaining({
+        connector: { kind: 'partial', arm: 'a', heldUntil: '2026-11-09' },
+      })
+    );
+    expect((sink.record as Mock).mock.calls[0][0].props).toMatchObject({
+      variant: 'mcp-day-first',
+      limit_kind: 'partial',
+      arm: 'a',
+    });
+  });
+
+  it('adds no connector labels to a checkout that did not start from a connector arrival', async () => {
+    const req = {
+      body: { interval: 'month', connector: 'mcp' },
+    } as Request;
+    const useCase = makeUseCase();
+    const sink = makeSink();
+    const controller = new UnlimitedCheckoutController(useCase, sink);
+
+    await controller.createSession(req, makeResponse() as unknown as Response);
+
+    expect(
+      (useCase.execute as Mock).mock.calls[0][0].connector
+    ).toBeUndefined();
+    const props = (sink.record as Mock).mock.calls[0][0].props;
+    expect(props).not.toHaveProperty('limit_kind');
+    expect(props).not.toHaveProperty('arm');
+  });
+
   it('keeps an unknown variant off checkout_started', async () => {
     const req = {
       body: { interval: 'month', variant: 'made-up' },
