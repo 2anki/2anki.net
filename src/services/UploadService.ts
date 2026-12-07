@@ -2567,7 +2567,9 @@ class UploadService {
   }
 
   // The signed-in wall split covers free accounts uploading on the web. The
-  // connector and the native app keep their own limit behaviour.
+  // connector and the native app keep their own limit behaviour. A Word file
+  // that can be asked about its layout stays out too: the question is decided
+  // on the cards that fit in one arm and on the whole deck in the other.
   private async signedInWallArm(
     req: express.Request,
     res: express.Response
@@ -2576,7 +2578,8 @@ class UploadService {
     if (
       owner == null ||
       isPaying(res.locals) ||
-      this.uploadEntry(req, res) !== 'web'
+      this.uploadEntry(req, res) !== 'web' ||
+      this.wordLayoutCanAsk(req, res)
     ) {
       return 'off';
     }

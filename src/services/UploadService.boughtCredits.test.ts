@@ -248,6 +248,8 @@ import {
   __resetFeatureFlagModuleForTests,
   __setFeatureFlagDependencies,
 } from '../lib/featureFlags/getFeatureFlag';
+import { SIGNED_IN_WALL_SPLIT_FLAG } from '../lib/featureFlags/signedInWallSplit';
+import { resolveSignedInWallArm } from '../lib/upload/signedInWallArm';
 import { fakeUploadServiceDeps } from '../test/fakes/uploadServiceDeps';
 import { resetCreditMarkers } from '../lib/claude/aiCredits/creditPaidUpload/creditConversionMarker';
 import type { AiGiftGrant } from '../lib/claude/aiCredits/gift/giftBalance';
@@ -946,6 +948,72 @@ describe('bought credits that cannot pay fall back as a free upload', () => {
     expect(generateDeckInfo).not.toHaveBeenCalled();
     expect(redirectedTo()).toEqual(cardLimitWall);
   }, 20_000);
+});
+
+describe('bought credits in the wall arm of the signed-in wall split', () => {
+  function exposures() {
+    return recordedEvents
+      .filter((event) => event.name === 'signed_in_wall_split_exposed')
+      .map((event) => event.props);
+  }
+
+  beforeEach(() => {
+    expect(resolveSignedInWallArm(OWNER, true)).toBe('wall');
+    __setFeatureFlagDependencies({
+      repository: {
+        ...noFlagsSet(),
+        get: (key: string) =>
+          Promise.resolve(key === SIGNED_IN_WALL_SPLIT_FLAG ? true : null),
+      },
+    });
+  });
+
+  it('delivers a single Claude file whole when the credits pay for it', async () => {
+    const { status, settled, users } = await upload({
+      files: [htmlFile('alpha', 'HUGE-DECK')],
+      cardsUsed: MONTHLY_CARD_LIMIT - 10,
+      locals: FREE,
+    });
+
+    expect(status()).toBe(202);
+    expect(await settled).toBe('delivered');
+    expect(storedBodies).toEqual(['cards:150']);
+    expect(users.cardsUsed()).toBe(MONTHLY_CARD_LIMIT - 10);
+    expect(exposures()).toEqual([]);
+  }, 20_000);
+
+  it.each([
+    ['Claude off', { 'claude-ai-flashcards': 'false' }, packReaders()],
+    ['a spent pack', claudeOn, packReaders({ spendUsd: 2.5 })],
+    [
+      'an Auto Sync comp with no subscription',
+      claudeOn,
+      packReaders({ plan: { ...NO_PLAN, ankifyAccess: true } }),
+    ],
+  ])(
+    'splits a single file like any free upload with %s',
+    async (_case, body, credits) => {
+      const { redirectedTo, users } = await upload({
+        files: [htmlFile('alpha')],
+        cardsUsed: MONTHLY_CARD_LIMIT - 5,
+        locals: FREE,
+        body,
+        credits,
+      });
+
+      expect(generateDeckInfo).not.toHaveBeenCalled();
+      expect(redirectedTo()).toEqual(cardLimitWall);
+      expect(users.incrementCardUsage).not.toHaveBeenCalled();
+      expect(exposures()).toEqual([
+        expect.objectContaining({
+          wall_split_arm: 'wall',
+          outcome: 'wall',
+          source: 'upload',
+        }),
+      ]);
+    },
+    20_000
+  );
 });
 
 describe('a pack beside the free AI credits gift', () => {

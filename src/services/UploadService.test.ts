@@ -11299,6 +11299,61 @@ describe('UploadService.handleSyncUpload — signed-in monthly partial delivery'
       expect(tracked('signed_in_wall_split_exposed')).toEqual([]);
     });
 
+    it('keeps a Word file uploaded on the page on the cards that fit in the wall arm', async () => {
+      splitOn();
+      const usersRepo = usersRepoAt(MONTHLY_CARD_LIMIT - 10);
+      const execute = mockPartial([{ name: 'deck', cardCount: 10 }], 5);
+      const { res, capturedStatus } = buildResponse();
+      (res.locals as Record<string, unknown>).owner = WALL_ARM_OWNER;
+
+      await serviceUnderTest(usersRepo).handleUpload(
+        singleFileRequest('study-notes.docx'),
+        res
+      );
+
+      expect(execute.mock.calls[0][6]).toMatchObject({ cardLimit: 10 });
+      expect(capturedStatus()).toBe(200);
+      expect(headerValue(res, 'X-Cards-Held-Back')).toBe('5');
+      expect(tracked('signed_in_wall_split_exposed')).toEqual([]);
+    });
+
+    it('leaves the arm off the wall for a Word file uploaded on the page', async () => {
+      splitOn();
+      const usersRepo = usersRepoAt(MONTHLY_CARD_LIMIT);
+      mockPartial([{ name: 'deck', cardCount: 30 }]);
+      const { res, redirectedTo } = responseWithRedirect();
+      (res.locals as Record<string, unknown>).owner = WALL_ARM_OWNER;
+
+      await serviceUnderTest(usersRepo).handleUpload(
+        singleFileRequest('study-notes.docx'),
+        res
+      );
+
+      expect(redirectedTo()).toEqual(cardLimitWall(100));
+      expect(trackedProps('paywall_shown')).toEqual([
+        { source: 'upload', kind: 'card_count' },
+      ]);
+    });
+
+    it('gives the wall arm the limit wall for a Word file from Dropbox', async () => {
+      splitOn();
+      const usersRepo = usersRepoAt(MONTHLY_CARD_LIMIT - 10);
+      mockPartial([{ name: 'deck', cardCount: 15 }]);
+      const req = buildRequest({
+        ...singleFileRequest('study-notes.docx'),
+        path: '/api/upload/dropbox',
+      } as unknown as Partial<express.Request>);
+      const { res, redirectedTo } = responseWithRedirect();
+      (res.locals as Record<string, unknown>).owner = WALL_ARM_OWNER;
+
+      await serviceUnderTest(usersRepo).handleUpload(req, res);
+
+      expect(redirectedTo()).toEqual(cardLimitWall(90));
+      expect(trackedProps('signed_in_wall_split_exposed')).toEqual([
+        { wall_split_arm: 'wall', outcome: 'wall', source: 'dropbox' },
+      ]);
+    });
+
     it('still cuts a held deck claimed by an account in the wall arm to the cards that fit', async () => {
       splitOn();
       const usersRepo = usersRepoAt(MONTHLY_CARD_LIMIT - 10);
