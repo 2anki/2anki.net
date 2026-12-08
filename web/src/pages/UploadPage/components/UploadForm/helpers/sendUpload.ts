@@ -89,7 +89,11 @@ export function sendUpload(
         reject(new TypeError('Failed to fetch'));
         return;
       }
-      resolve(toResponse(xhr, url));
+      try {
+        resolve(toResponse(xhr, url));
+      } catch {
+        reject(new TypeError('Failed to fetch'));
+      }
     };
     xhr.onerror = () => {
       settle();

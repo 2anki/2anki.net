@@ -7,10 +7,17 @@ export interface UploadRun {
   startedAtMs: number;
   totalBytes: number;
   samples: UploadSample[];
+  // What the screen has already told the user about this upload, so a later
+  // view does not take it back: see rememberUploadView.
+  firstShownPercent: number | null;
+  judgedTooSlow: boolean;
 }
 
 export interface UploadProgressView {
   percent: number;
+  // The share a screen reader is told: the real share when the progress first
+  // appears, then each quarter as it is passed.
+  announcedPercent: number;
   sentBytes: number;
   totalBytes: number;
   secondsLeft: number | null;
@@ -19,7 +26,9 @@ export interface UploadProgressView {
 }
 
 // The server ends a request that has not finished arriving after this long
-// (REQUEST_TIMEOUT_MS in src/lib/httpServerTimeouts.ts).
+// (REQUEST_TIMEOUT_MS in src/lib/httpServerTimeouts.ts). The Russian and
+// Polish uploadTooSlow strings spell the noun for 15 minutes, so a new value
+// needs those two strings checked.
 export const UPLOAD_TIME_LIMIT_SECONDS = 900;
 
 export const SHOW_UPLOAD_PROGRESS_AFTER_MS = 1500;
@@ -27,6 +36,20 @@ const SPEED_WINDOW_MS = 10_000;
 const MIN_SPEED_WINDOW_MS = 3000;
 const STALLED_AFTER_MS = 10_000;
 const JUDGE_TOO_SLOW_AFTER_MS = 15_000;
+const ANNOUNCE_EVERY_PERCENT = 25;
+
+export function startUploadRun(
+  startedAtMs: number,
+  totalBytes: number
+): UploadRun {
+  return {
+    startedAtMs,
+    totalBytes,
+    samples: [],
+    firstShownPercent: null,
+    judgedTooSlow: false,
+  };
+}
 
 export function addUploadSample(run: UploadRun, sample: UploadSample): void {
   const last = run.samples.at(-1);
@@ -68,16 +91,47 @@ export function viewUploadProgress(
   const speed = stalled ? null : bytesPerSecond(run, nowMs);
   const secondsLeft =
     speed == null ? null : Math.ceil((run.totalBytes - sentBytes) / speed);
-  const tooSlowToFinish =
+  const tooSlowNow =
     secondsLeft != null &&
     elapsedMs >= JUDGE_TOO_SLOW_AFTER_MS &&
     elapsedMs / 1000 + secondsLeft > UPLOAD_TIME_LIMIT_SECONDS;
+  const percent = Math.min(99, Math.floor((sentBytes * 100) / run.totalBytes));
+  const quarter =
+    Math.floor(percent / ANNOUNCE_EVERY_PERCENT) * ANNOUNCE_EVERY_PERCENT;
   return {
-    percent: Math.min(99, Math.floor((sentBytes * 100) / run.totalBytes)),
+    percent,
+    announcedPercent: Math.max(run.firstShownPercent ?? percent, quarter),
     sentBytes,
     totalBytes: run.totalBytes,
     secondsLeft,
     stalled,
-    tooSlowToFinish,
+    tooSlowToFinish: (run.judgedTooSlow || tooSlowNow) && !stalled,
   };
+}
+
+// Call with each view that is put on screen. Once an upload has been called
+// too slow it stays so, since the estimate would otherwise flicker around the
+// limit; and the first share shown is the first one announced.
+export function rememberUploadView(
+  run: UploadRun,
+  view: UploadProgressView
+): void {
+  run.firstShownPercent ??= view.percent;
+  if (view.tooSlowToFinish) run.judgedTooSlow = true;
+}
+
+export function sameUploadView(
+  a: UploadProgressView | null,
+  b: UploadProgressView | null
+): boolean {
+  if (a == null || b == null) return a === b;
+  return (
+    a.percent === b.percent &&
+    a.announcedPercent === b.announcedPercent &&
+    a.sentBytes === b.sentBytes &&
+    a.totalBytes === b.totalBytes &&
+    a.secondsLeft === b.secondsLeft &&
+    a.stalled === b.stalled &&
+    a.tooSlowToFinish === b.tooSlowToFinish
+  );
 }

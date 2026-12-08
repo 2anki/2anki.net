@@ -3,6 +3,9 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { UploadByteProgress } from '../helpers/sendUpload';
 import {
   addUploadSample,
+  rememberUploadView,
+  sameUploadView,
+  startUploadRun,
   viewUploadProgress,
   type UploadProgressView,
   type UploadRun,
@@ -33,17 +36,17 @@ export function useUploadProgress(): UploadProgressTracker {
   }, []);
 
   const refresh = useCallback(() => {
-    const next = current();
-    setView(next);
-    if (next != null) setWasShown(true);
-  }, [current]);
+    const run = runRef.current;
+    const next = run == null ? null : viewUploadProgress(run, Date.now());
+    if (run != null && next != null) {
+      rememberUploadView(run, next);
+      setWasShown(true);
+    }
+    setView((shown) => (sameUploadView(shown, next) ? shown : next));
+  }, []);
 
   const begin = useCallback((expectedBytes: number) => {
-    runRef.current = {
-      startedAtMs: Date.now(),
-      totalBytes: expectedBytes,
-      samples: [],
-    };
+    runRef.current = startUploadRun(Date.now(), expectedBytes);
     setView(null);
     setWasShown(false);
     setRunning(true);

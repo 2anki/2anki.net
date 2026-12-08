@@ -828,6 +828,7 @@ function UploadForm({
   const stopWaitingRef = useRef<(() => void) | null>(null);
   const uploadProgress = useUploadProgress();
   const uploadAbortRef = useRef<AbortController | null>(null);
+  const [uploadCancelled, setUploadCancelled] = useState(false);
   useScreenAwake(uploadProgress.view != null);
   const currentUploadProgress = uploadProgress.current;
   const unmountedRef = useRef(false);
@@ -2509,6 +2510,7 @@ function UploadForm({
       }
       const abort = new AbortController();
       uploadAbortRef.current = abort;
+      setUploadCancelled(false);
       uploadProgress.begin(
         uploadedFiles.reduce((sum, file) => sum + file.size, 0)
       );
@@ -2570,12 +2572,15 @@ function UploadForm({
 
   const cancelUpload = () => {
     const sending = uploadProgress.current();
+    if (sending == null) return;
     track('upload_cancelled', {
       stage: 'uploading',
       by: 'button',
-      percent_sent: sending?.percent ?? null,
+      percent_sent: sending.percent,
     });
+    setUploadCancelled(true);
     uploadAbortRef.current?.abort();
+    fileInputRef.current?.focus();
   };
 
   const savePendingUpload = (
@@ -3262,10 +3267,11 @@ function UploadForm({
         <div
           className={formStyles.progressTrack}
           role="progressbar"
-          aria-label={t('upload.form.uploading', { percent: sending.percent })}
+          aria-label={t('upload.form.uploadProgressLabel')}
           aria-valuemin={0}
           aria-valuemax={100}
           aria-valuenow={sending.percent}
+          aria-valuetext={timeLeft == null ? amount : `${amount} · ${timeLeft}`}
         >
           <div
             className={formStyles.progressFillSending}
@@ -3300,6 +3306,21 @@ function UploadForm({
     );
   };
 
+  const makingDeckLine = (
+    remoteFilename: string | null,
+    remoteSource: string | null,
+    uploaded: boolean
+  ): string => {
+    if (remoteFilename && remoteSource) {
+      return t('upload.form.fetching', {
+        filename: remoteFilename,
+        source: remoteSource,
+      });
+    }
+    if (uploaded) return t('upload.form.uploadedMakingDeck');
+    return t('upload.form.makingDeck');
+  };
+
   const renderMakingDeckProgress = (
     remoteFilename: string | null,
     remoteSource: string | null
@@ -3318,16 +3339,7 @@ function UploadForm({
           )}
         </div>
         <p className={formStyles.statusText}>
-          {remoteFilename && remoteSource
-            ? t('upload.form.fetching', {
-                filename: remoteFilename,
-                source: remoteSource,
-              })
-            : t(
-                uploaded
-                  ? 'upload.form.uploadedMakingDeck'
-                  : 'upload.form.makingDeck'
-              )}
+          {makingDeckLine(remoteFilename, remoteSource, uploaded)}
         </p>
         {progressSlow && !waitingForDeck && (
           <p className={formStyles.slowNote}>
@@ -5241,14 +5253,15 @@ function UploadForm({
         minutes: UPLOAD_TIME_LIMIT_SECONDS / 60,
       });
     }
-    return t('upload.form.uploading', {
-      percent: Math.floor(sending.percent / 25) * 25,
-    });
+    return t('upload.form.uploading', { percent: sending.announcedPercent });
   };
 
   const screenLiveStatus = (): string => {
     if (zoneState === 'converting' && uploadProgress.view != null) {
       return uploadLiveStatus(uploadProgress.view);
+    }
+    if (zoneState === 'idle' && uploadCancelled) {
+      return t('upload.form.uploadCancelled');
     }
     if (zoneState === 'converting' && progressSlow) {
       return t('upload.form.makingDeckSlow');

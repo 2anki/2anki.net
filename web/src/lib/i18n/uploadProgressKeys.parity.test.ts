@@ -28,6 +28,8 @@ const PLACEHOLDERS: Record<string, string[]> = {
   uploadTooSlow: ['{{minutes}}'],
   cancelUpload: [],
   uploadedMakingDeck: [],
+  uploadProgressLabel: [],
+  uploadCancelled: [],
 };
 
 function uploadForm(lang: string): Record<string, unknown> {

@@ -58,6 +58,23 @@ describe('useUploadProgress', () => {
     expect(result.current.wasShown).toBe(true);
   });
 
+  it('keeps the same view while nothing it shows has changed', () => {
+    const { result } = renderHook(() => useUploadProgress());
+    act(() => result.current.begin(10 * MB));
+    sendFor(result, 3, MB, 10 * MB);
+    act(() => {
+      vi.advanceTimersByTime(10_500);
+    });
+    const shown = result.current.view;
+    expect(shown).toMatchObject({ percent: 30, stalled: true });
+
+    act(() => {
+      vi.advanceTimersByTime(500);
+    });
+
+    expect(result.current.view).toBe(shown);
+  });
+
   it('uses the size the browser reports over the size of the files', () => {
     const { result } = renderHook(() => useUploadProgress());
     act(() => result.current.begin(10 * MB));

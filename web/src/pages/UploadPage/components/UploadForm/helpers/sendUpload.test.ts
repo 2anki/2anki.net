@@ -174,9 +174,31 @@ describe('sendUpload', () => {
       body: formWithFile(),
     });
 
-    FakeXhr.last.answer(204, null);
+    FakeXhr.last.answer(204, '');
 
     expect((await sent).status).toBe(204);
+  });
+
+  it('rejects like a dropped connection when the answer has no usable status', async () => {
+    const sent = sendUpload('/api/upload/file', {
+      headers: {},
+      body: formWithFile(),
+    });
+
+    FakeXhr.last.answer(0, null);
+
+    await expect(sent).rejects.toBeInstanceOf(TypeError);
+  });
+
+  it('rejects, not hangs, when the answer cannot be read', async () => {
+    const sent = sendUpload('/api/upload/file', {
+      headers: {},
+      body: formWithFile(),
+    });
+
+    FakeXhr.last.answer(200, 'deck', '', 'http://[not a url');
+
+    await expect(sent).rejects.toBeInstanceOf(TypeError);
   });
 
   it('rejects a dropped connection the way fetch does', async () => {

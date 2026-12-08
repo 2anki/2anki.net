@@ -9,9 +9,11 @@ export function useScreenAwake(active: boolean): void {
     const wakeLock = globalThis.navigator?.wakeLock;
     if (wakeLock == null) return;
     let sentinel: WakeLockSentinel | null = null;
+    let asking = false;
     let stopped = false;
     const acquire = async () => {
-      if (stopped || document.visibilityState !== 'visible') return;
+      if (stopped || asking || document.visibilityState !== 'visible') return;
+      asking = true;
       try {
         const held = await wakeLock.request('screen');
         if (stopped) {
@@ -21,6 +23,8 @@ export function useScreenAwake(active: boolean): void {
         sentinel = held;
       } catch {
         sentinel = null;
+      } finally {
+        asking = false;
       }
     };
     const reacquireWhenVisible = () => {

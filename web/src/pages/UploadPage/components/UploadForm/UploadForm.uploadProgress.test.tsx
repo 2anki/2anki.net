@@ -94,14 +94,14 @@ function passTime(ms: number) {
   clockAheadMs += ms;
 }
 
-function renderForm() {
+function renderForm(sample = false) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
   const view = render(
     <MemoryRouter>
       <QueryClientProvider client={queryClient}>
-        <UploadForm setErrorMessage={vi.fn()} aiOn={false} />
+        <UploadForm setErrorMessage={vi.fn()} aiOn={false} sample={sample} />
       </QueryClientProvider>
     </MemoryRouter>
   );
@@ -130,8 +130,8 @@ async function dropFile(name: string) {
   });
 }
 
-async function startUpload() {
-  const view = renderForm();
+async function startUpload(sample = false) {
+  const view = renderForm(sample);
   await dropFile('lecture.pdf');
   await waitFor(() => expect(held.sends).toHaveLength(1));
   return { ...view, send: held.sends[0] };
@@ -149,7 +149,7 @@ async function sendSlowly(send: HeldSend) {
   reportSent(send, MB);
   passTime(4000);
   reportSent(send, 2 * MB);
-  await screen.findByText('Uploading 20%');
+  await screen.findByText('Uploading 20%', { selector: 'p' });
 }
 
 const progressLine = () => screen.getByTestId('upload-progress').textContent;
@@ -204,7 +204,7 @@ describe('UploadForm while a slow upload is being sent', () => {
     expect(progressLine()).toBe('2.0 MB of 10.0 MB · less than a minute left');
     expect(screen.queryByText('Making your deck')).toBeNull();
     expect(
-      screen.getByText('Keep this page open until the upload finishes.')
+      screen.getByText('Keep this tab open until your deck is ready.')
     ).toBeInTheDocument();
   });
 
@@ -215,7 +215,9 @@ describe('UploadForm while a slow upload is being sent', () => {
     passTime(10_000);
     reportSent(send, 1.5 * MB);
 
-    expect(await screen.findByText('Uploading 15%')).toBeVisible();
+    expect(
+      await screen.findByText('Uploading 15%', { selector: 'p' })
+    ).toBeVisible();
     expect(progressLine()).toBe('1.5 MB of 10.0 MB · about 3 minutes left');
   });
 
@@ -224,17 +226,25 @@ describe('UploadForm while a slow upload is being sent', () => {
 
     await sendSlowly(send);
 
-    const bar = screen.getByRole('progressbar', { name: 'Uploading 20%' });
+    const bar = screen.getByRole('progressbar', { name: 'Upload progress' });
     expect(bar).toHaveAttribute('aria-valuenow', '20');
+    expect(bar).toHaveAttribute(
+      'aria-valuetext',
+      '2.0 MB of 10.0 MB · less than a minute left'
+    );
     expect(bar).toHaveAttribute('aria-valuemin', '0');
     expect(bar).toHaveAttribute('aria-valuemax', '100');
   });
 
-  it('announces the upload in quarter steps, not every percent', async () => {
+  it('announces the share first shown, then each quarter, not every percent', async () => {
     const { container, send } = await startUpload();
 
     await sendSlowly(send);
-    expect(liveRegion(container)?.textContent).toBe('Uploading 0%');
+    expect(liveRegion(container)?.textContent).toBe('Uploading 20%');
+
+    reportSent(send, 2.4 * MB);
+    await screen.findByText('Uploading 24%', { selector: 'p' });
+    expect(liveRegion(container)?.textContent).toBe('Uploading 20%');
 
     reportSent(send, 5.6 * MB);
 
@@ -277,7 +287,7 @@ describe('UploadForm while a slow upload is being sent', () => {
 
     expect(
       await screen.findByText(
-        "At this speed the upload won't finish. Uploads stop after 15 minutes, so try a faster connection or a smaller file.",
+        "At this speed the upload won't finish. Uploads stop after 15 minutes, so cancel and try a faster connection or a smaller file.",
         { selector: 'p' }
       )
     ).toBeVisible();
@@ -305,6 +315,64 @@ describe('UploadForm while a slow upload is being sent', () => {
     expect(vi.mocked(track).mock.calls.map(([name]) => name)).not.toContain(
       'upload_failed'
     );
+  });
+
+  it('says the upload was cancelled and puts focus on the file input', async () => {
+    const { container, send } = await startUpload();
+    await sendSlowly(send);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel upload' }));
+
+    await waitFor(() =>
+      expect(liveRegion(container)?.textContent).toBe('Upload cancelled.')
+    );
+    expect(container.querySelector('input[type="file"]')).toHaveFocus();
+  });
+
+  it('labels the next upload as making the deck, not as uploaded', async () => {
+    const { send } = await startUpload();
+    await sendSlowly(send);
+    reportSent(send, TOTAL);
+    expect(screen.getByText('Uploaded. Making your deck')).toBeInTheDocument();
+    await act(async () => {
+      send.answer(
+        new Response(JSON.stringify({ code: 'unknown', message: 'No text.' }), {
+          status: 400,
+          headers: { 'Content-Type': 'application/json' },
+        })
+      );
+    });
+    await screen.findByText("We couldn't make this deck");
+
+    await dropFile('second.pdf');
+    await waitFor(() => expect(held.sends).toHaveLength(2));
+
+    expect(screen.getByText('Making your deck')).toBeInTheDocument();
+    expect(screen.queryByText('Uploaded. Making your deck')).toBeNull();
+  });
+
+  it('labels a sample deck run after a slow upload as making the deck', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((url: string) =>
+        url === '/api/upload/sample'
+          ? new Promise(() => {})
+          : Promise.resolve(new Response(null, { status: 204 }))
+      )
+    );
+    const { send } = await startUpload(true);
+    await sendSlowly(send);
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel upload' }));
+    const sample = await screen.findByRole('button', { name: 'Try a sample' });
+
+    await act(async () => {
+      fireEvent.click(sample);
+    });
+
+    expect(screen.getByText('Making your deck')).toBeInTheDocument();
+    expect(screen.queryByText('Uploaded. Making your deck')).toBeNull();
+    expect(screen.queryByTestId('upload-progress')).toBeNull();
+    vi.unstubAllGlobals();
   });
 
   it('does not offer to resume an upload that was cancelled', async () => {
@@ -356,7 +424,9 @@ describe('UploadForm while a slow upload is being sent', () => {
     passTime(4000);
     reportSent(send, 2 * MB);
 
-    expect(await screen.findByText('Upload läuft: 20 %')).toBeVisible();
+    expect(
+      await screen.findByText('Upload läuft: 20 %', { selector: 'p' })
+    ).toBeVisible();
     expect(progressLine()).toBe(
       '2.0 MB von 10.0 MB · noch weniger als eine Minute'
     );

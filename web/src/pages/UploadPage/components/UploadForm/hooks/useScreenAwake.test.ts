@@ -67,6 +67,19 @@ describe('useScreenAwake', () => {
     await waitFor(() => expect(request).toHaveBeenCalledTimes(2));
   });
 
+  it('does not ask twice while the first request is still pending', async () => {
+    const request = vi.fn(() => new Promise<never>(() => {}));
+    stubWakeLock(request);
+    renderHook(() => useScreenAwake(true));
+
+    setVisibility('hidden');
+    setVisibility('visible');
+    setVisibility('hidden');
+    setVisibility('visible');
+
+    expect(request).toHaveBeenCalledTimes(1);
+  });
+
   it('lets go of a lock that arrives after the upload has ended', async () => {
     const release = vi.fn().mockResolvedValue(undefined);
     let grant: (sentinel: { release: typeof release }) => void = () => {};

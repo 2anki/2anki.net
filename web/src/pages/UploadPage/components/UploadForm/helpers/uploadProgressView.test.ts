@@ -4,6 +4,9 @@ import { describe, expect, it } from 'vitest';
 
 import {
   addUploadSample,
+  rememberUploadView,
+  sameUploadView,
+  startUploadRun,
   UPLOAD_TIME_LIMIT_SECONDS,
   viewUploadProgress,
   type UploadRun,
@@ -12,7 +15,7 @@ import {
 const MB = 1024 * 1024;
 
 function runOf(totalBytes: number): UploadRun {
-  return { startedAtMs: 0, totalBytes, samples: [] };
+  return startUploadRun(0, totalBytes);
 }
 
 function runAtSteadySpeed(
@@ -54,6 +57,7 @@ describe('viewUploadProgress', () => {
 
     expect(viewUploadProgress(run, 5000)).toEqual({
       percent: 25,
+      announcedPercent: 25,
       sentBytes: 2.5 * MB,
       totalBytes: 10 * MB,
       secondsLeft: 15,
@@ -143,6 +147,100 @@ describe('viewUploadProgress', () => {
       secondsLeft: 890,
       tooSlowToFinish: true,
     });
+  });
+});
+
+describe('what a screen reader is told', () => {
+  it('starts with the real share, not a rounded-down zero', () => {
+    const run = runOf(100 * MB);
+    addUploadSample(run, { atMs: 2000, sentBytes: 20 * MB });
+
+    expect(viewUploadProgress(run, 2000)).toMatchObject({
+      percent: 20,
+      announcedPercent: 20,
+    });
+  });
+
+  it('then moves only when a quarter is passed, not with every percent', () => {
+    const run = runOf(100 * MB);
+    addUploadSample(run, { atMs: 2000, sentBytes: 20 * MB });
+    const first = viewUploadProgress(run, 2000);
+    rememberUploadView(run, first!);
+
+    addUploadSample(run, { atMs: 3000, sentBytes: 49 * MB });
+    expect(viewUploadProgress(run, 3000)).toMatchObject({
+      percent: 49,
+      announcedPercent: 25,
+    });
+    addUploadSample(run, { atMs: 3500, sentBytes: 49.5 * MB });
+    expect(viewUploadProgress(run, 3500)).toMatchObject({
+      percent: 49,
+      announcedPercent: 25,
+    });
+    addUploadSample(run, { atMs: 4000, sentBytes: 56 * MB });
+    expect(viewUploadProgress(run, 4000)).toMatchObject({
+      percent: 56,
+      announcedPercent: 50,
+    });
+  });
+});
+
+describe('an upload once called too slow', () => {
+  it('stays too slow when the estimate dips back under the limit', () => {
+    const run = runOf(100 * MB);
+    for (let second = 1; second <= 20; second += 1) {
+      addUploadSample(run, {
+        atMs: second * 1000,
+        sentBytes: second * (MB / 20),
+      });
+    }
+    const slow = viewUploadProgress(run, 20_000);
+    expect(slow).toMatchObject({ tooSlowToFinish: true });
+    rememberUploadView(run, slow!);
+
+    for (let second = 21; second <= 32; second += 1) {
+      addUploadSample(run, {
+        atMs: second * 1000,
+        sentBytes: MB + (second - 20) * MB,
+      });
+    }
+
+    expect(viewUploadProgress(run, 32_000)).toMatchObject({
+      secondsLeft: 87,
+      tooSlowToFinish: true,
+    });
+  });
+
+  it('is not called too slow by a view that was never shown', () => {
+    const run = runOf(100 * MB);
+    for (let second = 1; second <= 20; second += 1) {
+      addUploadSample(run, {
+        atMs: second * 1000,
+        sentBytes: second * (MB / 20),
+      });
+    }
+    for (let second = 21; second <= 32; second += 1) {
+      addUploadSample(run, {
+        atMs: second * 1000,
+        sentBytes: MB + (second - 20) * MB,
+      });
+    }
+
+    expect(viewUploadProgress(run, 32_000)).toMatchObject({
+      tooSlowToFinish: false,
+    });
+  });
+});
+
+describe('sameUploadView', () => {
+  it('tells an unchanged view from one that moved', () => {
+    const run = runAtSteadySpeed(10 * MB, MB / 2, 5);
+    const view = viewUploadProgress(run, 5000);
+
+    expect(sameUploadView(view, viewUploadProgress(run, 5000))).toBe(true);
+    expect(sameUploadView(view, viewUploadProgress(run, 6000))).toBe(false);
+    expect(sameUploadView(view, null)).toBe(false);
+    expect(sameUploadView(null, null)).toBe(true);
   });
 });
 
