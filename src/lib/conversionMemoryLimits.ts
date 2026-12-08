@@ -22,8 +22,12 @@ export const CONVERSION_CHILD_RETIRE_RSS_MB = 1536;
 // Hard per-child ceiling the parent watches via /proc/<pid>/status every 5s.
 // pm2's max_memory_restart only sees the main pid, so a child that balloons
 // mid-task on native malloc (which the V8 cap cannot bound) would otherwise be
-// invisible until the box OOMs. CONVERSION_WORKERS children at this ceiling plus
-// the ~450MB main process stay well under the box's 32G alongside Postgres.
+// invisible until the box OOMs. Six children (the CONVERSION_WORKERS default) at
+// this ceiling are about 18G, and with twelve Python builds near 240MB each and
+// the main process about 22G of the box's 32G alongside Postgres. Two colors
+// both at the ceiling during a deploy would not fit; children are spawned on
+// demand and a child retires above CONVERSION_CHILD_RETIRE_RSS_MB, so that
+// needs every child of both colors to balloon inside one task at once.
 // Ships log-only first: the parent logs a crossing; a follow-up flips it to a
 // process-group kill once the log confirms the ceiling is right.
 export const CONVERSION_CHILD_GUARD_RSS_MB = 3072;
