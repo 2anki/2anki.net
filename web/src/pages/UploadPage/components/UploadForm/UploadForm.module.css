@@ -40,6 +40,13 @@
   cursor: default;
 }
 
+/* The zone ignores clicks while it works so a click cannot open the file
+   picker; its own buttons still have to take one. */
+.dropZoneConverting button {
+  pointer-events: auto;
+  cursor: pointer;
+}
+
 .dropZoneSuccess {
   border-color: var(--color-success);
   border-style: solid;
@@ -280,6 +287,42 @@
 
 .progressFillSlow {
   transition: width 8s linear;
+}
+
+.progressFillSending {
+  height: 100%;
+  background: var(--color-primary);
+  border-radius: var(--radius-full);
+  transition: width 0.5s linear;
+}
+
+.uploadFigures {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.125rem;
+}
+
+.uploadPercent {
+  margin: 0;
+  font-size: var(--text-sm);
+  font-weight: var(--font-semibold);
+  color: var(--color-text-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.uploadAmount {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.uploadWarning {
+  margin-top: 0;
+  max-width: 360px;
+  font-size: var(--text-sm);
+  color: var(--color-warning-text);
 }
 
 /* Folder packaging has no real percentage to report, so the bar sweeps

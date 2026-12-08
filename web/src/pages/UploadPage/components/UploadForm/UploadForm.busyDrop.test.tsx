@@ -19,6 +19,7 @@ import { clearPassToken } from '../../../../lib/anonymousPass';
 import { resetPendingUploadStoreForTests } from '../../../../lib/upload/pendingUpload';
 import { resetLastDeckStoreForTests } from '../../../../lib/upload/lastDeck';
 
+vi.mock('./helpers/sendUpload');
 vi.mock('../../../../lib/analytics/track', () => ({
   track: vi.fn(),
 }));

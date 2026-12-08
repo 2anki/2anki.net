@@ -30,6 +30,7 @@ const { SIGNED_OUT_LOCALS } = vi.hoisted(() => ({
   },
 }));
 
+vi.mock('../UploadPage/components/UploadForm/helpers/sendUpload');
 vi.mock('../../lib/backend/aiGift', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../../lib/backend/aiGift')>()),
   getAiGift: vi.fn(async () => ({ state: 'closed', feedbackDue: false })),

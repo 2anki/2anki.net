@@ -14,6 +14,7 @@ import { resetLastDeckStoreForTests } from '../../../../lib/upload/lastDeck';
 import { resetLastDeckMoveForTests } from '../../../../lib/backend/getUserLocals';
 import { giftHandoffState } from '../../../../lib/aiGift/giftHandoff';
 
+vi.mock('./helpers/sendUpload');
 vi.mock('../../../../lib/analytics/track', () => ({
   track: vi.fn(),
 }));

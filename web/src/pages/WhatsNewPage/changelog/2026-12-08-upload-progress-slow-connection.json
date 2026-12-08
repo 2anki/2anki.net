@@ -1,0 +1,6 @@
+{
+  "id": "2026-12-08-upload-progress-slow-connection",
+  "date": "2026-12-08",
+  "type": "feature",
+  "title": "Uploads on a slow connection show how much has been sent and the time left, and can be cancelled"
+}

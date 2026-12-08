@@ -17,6 +17,7 @@ import { useCardUsage } from '../../../../lib/hooks/useCardUsage';
 import UploadForm from './UploadForm';
 import formStyles from './UploadForm.module.css';
 
+vi.mock('./helpers/sendUpload');
 vi.mock('../../../../lib/analytics/track', () => ({
   track: vi.fn(),
 }));

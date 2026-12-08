@@ -30,6 +30,7 @@ import {
   UPLOAD_FILE_PAYING_MAX_BYTES,
 } from '../../../../lib/upload/uploadSizeLimits';
 
+vi.mock('./helpers/sendUpload');
 vi.mock('../../../../lib/analytics/track', () => ({
   track: vi.fn(),
 }));
