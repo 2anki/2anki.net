@@ -165,6 +165,7 @@ vi.mock('../../services/events/eventsSinkInstance', () => ({
 
 import {
   AiCreditsTrippedWithSalvage,
+  CHUNK_SIZE,
   chunkHtmlByDetails,
   generateDeckInfo,
 } from './ClaudeService';
@@ -178,9 +179,9 @@ function documentOfLength(target: number): string {
   return unit.repeat(Math.ceil(target / unit.length));
 }
 
-const EIGHT_CHUNKS = documentOfLength(290_000);
-const SIXTEEN_CHUNKS = documentOfLength(310_000);
-const SIX_CHUNKS = documentOfLength(230_000);
+const EIGHT_CHUNKS = documentOfLength(CHUNK_SIZE * 7.25);
+const SIXTEEN_CHUNKS = documentOfLength(CHUNK_SIZE * 15.5);
+const SIX_CHUNKS = documentOfLength(CHUNK_SIZE * 5.75);
 
 function convert(html: string, options: Record<string, unknown>) {
   return generateDeckInfo(
@@ -276,7 +277,7 @@ describe('a long document on credits with no plan', () => {
     function markedDocument(chunks: number): string {
       const units = Array.from({ length: chunks }, (_, i) =>
         Array.from(
-          { length: 85 },
+          { length: Math.floor(CHUNK_SIZE / 235) },
           (__, j) =>
             `<details><summary>SECTION-${i}-${j}</summary>${'x'.repeat(180)}</details>`
         ).join('')

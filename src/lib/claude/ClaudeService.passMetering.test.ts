@@ -37,7 +37,7 @@ vi.mock('./aiSpendGuard', async () => {
   };
 });
 
-import { generateDeckInfo } from './ClaudeService';
+import { CHUNK_SIZE, generateDeckInfo } from './ClaudeService';
 
 const PASS_SUBJECT = { userId: null, anonymousPassId: 7 };
 
@@ -54,7 +54,7 @@ function deckResponse(cardCount: number, frontPrefix: string) {
 }
 
 describe('generateDeckInfo — anonymous pass metering (floor v1 top-up)', () => {
-  const sixChunkHtml = '<p>' + 'x'.repeat(40_000 * 5 + 100) + '</p>';
+  const sixChunkHtml = '<p>' + 'x'.repeat(CHUNK_SIZE * 5 + 100) + '</p>';
 
   beforeEach(() => {
     vi.clearAllMocks();

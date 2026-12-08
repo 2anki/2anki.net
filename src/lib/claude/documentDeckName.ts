@@ -320,6 +320,24 @@ export function createDocumentDeckRooting(): DocumentDeckRooting {
   };
 }
 
+// A document with no name of its own sent as several chunks would come back
+// as one top-level deck per chunk, each named by its chunk alone. The first
+// chunk's choice names the whole document, as one request would have.
+export function createUnnamedDocumentRooting(): DocumentDeckRooting {
+  return {
+    root: (decks) => decks,
+    finish(decks) {
+      const root = decks
+        .map((deck) => deckNameParts(deck.name)[0])
+        .find(
+          (top) =>
+            top != null && !GENERIC_DECK_NAMES.has(top.toLocaleLowerCase())
+        );
+      return rootUnderDocumentDeck(decks, root);
+    },
+  };
+}
+
 export function buildDocumentDeckInstruction(documentDeckName: string): string {
   return `Deck: put every card in the deck ${JSON.stringify(documentDeckName)}; a sub-deck name must start with ${JSON.stringify(`${documentDeckName}${DECK_SEPARATOR}`)}.`;
 }

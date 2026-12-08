@@ -1,7 +1,7 @@
 import Anthropic from '@anthropic-ai/sdk';
 import type { Message } from '@anthropic-ai/sdk/resources/messages';
 import * as cheerio from 'cheerio';
-import { createHash } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { jsonrepair } from 'jsonrepair';
 import { detect } from '../cardStyle/headingDriven/detect';
 import { splitByHeadings } from '../cardStyle/headingDriven/splitByHeadings';
@@ -27,6 +27,7 @@ import {
   buildDocumentDeckInstruction,
   chooseDocumentDeckName,
   createDocumentDeckRooting,
+  createUnnamedDocumentRooting,
   readDocumentTitles,
   sectionDeckName,
   type DocumentDeckRooting,
@@ -543,40 +544,85 @@ export function getAnthropicClient(): Anthropic {
   return _anthropicClient as Anthropic;
 }
 
-export const CHUNK_SIZE = 40_000;
-// A giant document fills any output cap: on 2026-08-17 one large conversion
-// pegged 17 calls at exactly CHUNK_MAX_TOKENS and re-billed each through the
-// halving retry ($33.72 that day vs a <$15 target). Past this input size the
-// chunks start at half size so answers land comfortably under the cap instead
-// of round-tripping through the retry. Normal documents are untouched.
-export const GIANT_INPUT_THRESHOLD = 300_000;
-export const GIANT_INPUT_CHUNK_SIZE = 20_000;
+// Claude writes about 130 tokens a second, so the time one call takes follows
+// the size of its answer. Chunks this size are answered in about a third of the
+// time a 40,000-character chunk took, and the calls of one document run side by
+// side. An answer this short also stays far under CHUNK_MAX_TOKENS, which is
+// what the half-size tier for giant documents (#4152) was there to ensure.
+export const CHUNK_SIZE = 15_000;
+
+const TOGGLE_END = '</details>';
+const BLOCK_ENDS = [
+  '</p>',
+  '</li>',
+  '</tr>',
+  '</table>',
+  '</ul>',
+  '</ol>',
+  '</blockquote>',
+  '</pre>',
+  '</div>',
+];
+const HEADING_START = /<h[1-6][\s>]/gi;
+
+function lastEndIn(window: string, start: number, marker: string): number {
+  const at = window.lastIndexOf(marker);
+  return at >= 0 ? start + at + marker.length : -1;
+}
+
+function lastHeadingIn(window: string, start: number): number {
+  let found = -1;
+  for (const match of window.matchAll(HEADING_START)) {
+    found = start + match.index;
+  }
+  return found;
+}
+
+function outsideAnyTag(window: string, start: number): number {
+  const open = window.lastIndexOf('<');
+  const close = window.lastIndexOf('>');
+  return open > close ? start + open : start + window.length;
+}
+
+// Where to end a chunk that starts at `offset` and may run to `limit`. A toggle
+// is one card, so the end of a toggle comes first; then the start of a heading,
+// so a section stays with its heading; then the end of a paragraph, list item
+// or row; then a line or sentence end. A cut inside the second half of the
+// chunk is preferred, so that no chunk comes out tiny. Every search stays inside
+// the chunk's own window, so a long document is still cut in linear time.
+function chunkEnd(html: string, offset: number, limit: number): number {
+  const half = offset + Math.floor((limit - offset) / 2);
+  const whole = html.slice(offset, limit);
+  const secondHalf = html.slice(half, limit);
+  const toggle = lastEndIn(secondHalf, half, TOGGLE_END);
+  if (toggle > half) return toggle;
+  const heading = lastHeadingIn(secondHalf, half);
+  if (heading > offset) return heading;
+  const block = Math.max(
+    ...BLOCK_ENDS.map((marker) => lastEndIn(secondHalf, half, marker))
+  );
+  if (block > half) return block;
+  const earlyToggle = lastEndIn(whole, offset, TOGGLE_END);
+  if (earlyToggle > offset) return earlyToggle;
+  const line = lastEndIn(secondHalf, half, '\n');
+  if (line > half) return line;
+  const sentence = lastEndIn(secondHalf, half, '. ');
+  if (sentence > half) return sentence;
+  const cut = outsideAnyTag(whole, offset);
+  return cut > offset ? cut : limit;
+}
 
 export function chunkHtmlByDetails(html: string): string[] {
-  const chunkSize =
-    html.length > GIANT_INPUT_THRESHOLD ? GIANT_INPUT_CHUNK_SIZE : CHUNK_SIZE;
-  if (html.length <= chunkSize) return [html];
-
   const chunks: string[] = [];
   let offset = 0;
-
-  while (offset < html.length) {
-    if (offset + chunkSize >= html.length) {
-      chunks.push(html.slice(offset));
-      break;
-    }
-
-    let splitAt = html.lastIndexOf('</details>', offset + chunkSize);
-    if (splitAt <= offset) {
-      splitAt = offset + chunkSize;
-    } else {
-      splitAt += '</details>'.length;
-    }
-
-    chunks.push(html.slice(offset, splitAt));
-    offset = splitAt;
+  while (html.length - offset > CHUNK_SIZE) {
+    const remaining = html.length - offset;
+    const evenShare = Math.ceil(remaining / Math.ceil(remaining / CHUNK_SIZE));
+    const end = chunkEnd(html, offset, offset + evenShare);
+    chunks.push(html.slice(offset, end));
+    offset = end;
   }
-
+  chunks.push(html.slice(offset));
   return chunks;
 }
 
@@ -1158,6 +1204,7 @@ async function generateDeckInfoFromChunk(
   const userId = attribution?.userId;
   const anonymousPassId = attribution?.anonymousPassId;
   const requestId = attribution?.requestId;
+  const documentId = attribution?.documentId;
   const client = getAnthropicClient();
 
   const cardStyleFragment = getCardStylePromptFragment(cardStyle);
@@ -1292,6 +1339,7 @@ async function generateDeckInfoFromChunk(
     userId,
     anonymousPassId,
     requestId,
+    documentId,
     durationMs: apiMs,
     billable: !(response.stop_reason === 'refusal' && salvagedCards === 0),
   });
@@ -1405,6 +1453,7 @@ export interface SpendAttribution {
   aiGift?: AiGiftMode | null;
   boughtCredits?: boolean;
   requestId?: string;
+  documentId?: string;
 }
 
 function spendAttributionOf(
@@ -2092,7 +2141,10 @@ export async function generateDeckInfo(
       : chosenDeckName?.name;
   const naming: DocumentDeckNaming = {
     names: { chunk: documentDeckName, halves: halvesDeckName },
-    rooting: createDocumentDeckRooting(),
+    rooting:
+      chunked && plan.kind === 'default' && documentDeckName == null
+        ? createUnnamedDocumentRooting()
+        : createDocumentDeckRooting(),
   };
 
   let missingSections = false;
@@ -2182,6 +2234,10 @@ async function generateDeckInfoUncached(
 
   const floorV1Active =
     options?.comprehensive === true && options?.isPaying === true;
+  const attribution: SpendAttribution = {
+    ...spendAttributionOf(options),
+    documentId: randomUUID(),
+  };
 
   const callChunk =
     (i: number, total: number, section: string): ChunkCall =>
@@ -2199,7 +2255,7 @@ async function generateDeckInfoUncached(
             cardSize,
             fieldMapping,
             undefined,
-            spendAttributionOf(options),
+            attribution,
             deckName == null ? undefined : sectionDeckName(deckName, section)
           )
         ),
@@ -2226,6 +2282,7 @@ async function generateDeckInfoUncached(
     );
     const deckInfo = mergeDeckInfoArrays(naming.rooting.finish(chunkResults));
     console.log('[Claude] All heading-driven chunks done', {
+      documentId: attribution.documentId,
       totalDecks: deckInfo.length,
       totalCards: deckInfo.reduce((sum, d) => sum + d.cards.length, 0),
       totalMs: Date.now() - t0,
@@ -2255,7 +2312,7 @@ async function generateDeckInfoUncached(
       cardStyle,
       cardSize,
       fieldMapping,
-      spendAttributionOf(options),
+      attribution,
       naming,
       onPartial
     );
@@ -2264,6 +2321,7 @@ async function generateDeckInfoUncached(
     const cardCount = totalCardCount(deckInfo);
     const costUsd = computeCostUsd(result.usages);
     console.log('[Claude] All chunks done (floor v1)', {
+      documentId: attribution.documentId,
       totalDecks: deckInfo.length,
       totalCards: cardCount,
       topUpRounds: result.topUpRounds,
@@ -2302,6 +2360,7 @@ async function generateDeckInfoUncached(
 
   const deckInfo = mergeDeckInfoArrays(naming.rooting.finish(chunkResults));
   console.log('[Claude] All chunks done', {
+    documentId: attribution.documentId,
     totalDecks: deckInfo.length,
     totalCards: deckInfo.reduce((sum, d) => sum + d.cards.length, 0),
     totalMs: Date.now() - t0,

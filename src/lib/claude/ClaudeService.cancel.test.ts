@@ -124,6 +124,7 @@ vi.mock('../../services/events/eventsSinkInstance', () => ({
 
 import {
   AiCreditsTrippedWithSalvage,
+  CHUNK_SIZE,
   chunkHtmlByDetails,
   generateDeckInfo,
 } from './ClaudeService';
@@ -138,7 +139,7 @@ function documentOfLength(target: number): string {
   return unit.repeat(Math.ceil(target / unit.length));
 }
 
-const EIGHT_CHUNKS = documentOfLength(290_000);
+const EIGHT_CHUNKS = documentOfLength(CHUNK_SIZE * 7.25);
 
 function convert(options: Record<string, unknown>) {
   return generateDeckInfo(
