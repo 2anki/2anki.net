@@ -186,7 +186,8 @@ class TestDetection(unittest.TestCase):
             "import sys; sys.path.insert(0, sys.argv[1]); import merge_command as mc; "
             "B = chr(92); "
             "[mc.is_gh_pr_merge(c) for c in (B + 'x' + '|' * 200000, B + 'x' + '|a' * 100000, "
-            "'pr -a ' * 34000, 'gh ' * 60000, chr(36) + ' pr' * 60000)]"
+            "'pr -a ' * 34000, 'gh ' * 60000, chr(36) + ' pr' * 60000, "
+            "'gh pr view $x;' * 12000, ';' + ' ' * 200000 + '$', 'do ' * 60000 + '$', 'gh' + ' ' * 200000 + '$')]"
         )
         result = subprocess.run([sys.executable, "-c", script, HOOKS_DIR], timeout=20, capture_output=True)
         self.assertEqual(result.returncode, 0, result.stderr)
@@ -211,13 +212,13 @@ class TestDetection(unittest.TestCase):
             "sed -E 's/(a)/\\1/' f; echo ok",
             "cd api && ls $(pwd)",
             "X=$(date); cat pr.md",
-            "echo $PWD; gh pr list",
             "grep -rn enablePullRequestAutoMerge src/",
             "grep -rn mergeBranch src",
             "ls docs/merges",
             "grep -v '^main$' branches.txt",
-            'B=$(git branch --show-current); gh pr view "$B"',
-            'gh pr view "$N" --json headRefOid --jq .headRefOid',
+            "gh api repos/a/b/issues/$N",
+            "timeout 60 gh pr view $N",
+            "cd /Users/a/src/github.com/2anki/server && X=$(gh pr view 5 --json state)",
             'gh pr create --repo 2anki/server --base main --head x --body "$(cat f.md)"',
             "gh pr review 5 --comment --body \"see `x`\"",
             "cd /Users/a/src/github.com/2anki/server && echo $(date)",
@@ -252,6 +253,120 @@ class TestDetection(unittest.TestCase):
         ):
             self.assertFalse(mc.is_gh_pr_merge(cmd), cmd)
 
+    def test_a_command_whose_every_gh_call_only_reads_may_use_variables(self):
+        for cmd in (
+            "for n in 1 2; do gh pr view $n --repo 2anki/server --json state; done",
+            "for n in 1 2; do echo \"== $n\"; gh issue view \"$n\" --json body; gh pr checks $n; done",
+            "cd /Users/a/src/github.com/2anki/server && for r in 1 2; do gh run view $r --log-failed | head; done",
+            "for v in v1 v2\ndo\n  gh release view $v --repo a/b\ndone",
+            "gh pr checks 5 --repo 2anki/server 2>&1 | awk '{print $2}' | sort | uniq -c",
+            "until gh pr checks 5 | grep -qv pending; do sleep 20; done; gh pr checks 5 | awk '{print $1}'",
+            "if ! gh run watch 5 --exit-status; then echo $?; fi",
+            "gh run list --limit 5; echo $?",
+            'B=$(git branch --show-current); gh pr view "$B"',
+            'S=$(gh pr view 5 --json headRefOid --jq .headRefOid); echo "$S"',
+            'gh pr view "$N" --json headRefOid --jq .headRefOid',
+            "gh pr diff 5 > $S/diff.txt",
+            "gh pr view 5 --json body --jq .body > $S/body.md && python3 -I $S/check.py",
+            "(gh issue list --limit 5 | awk '{print $1}')",
+            "gh pr vi\\\new $N",
+            "echo $PWD; gh pr list",
+            "if gh pr view $n; then gh pr checks $n; else gh pr diff $n; fi",
+            "while gh run view $r; do sleep 5; done",
+            "cd x && gh pr view $n",
+            "echo $n | gh pr view 5",
+        ):
+            self.assertFalse(mc.is_gh_pr_merge(cmd), cmd)
+
+    def test_every_listed_read_may_use_variables_and_no_other_subcommand(self):
+        for group, verb in (
+            ("pr", "view"), ("pr", "list"), ("pr", "checks"), ("pr", "diff"),
+            ("issue", "view"), ("issue", "list"),
+            ("run", "view"), ("run", "list"), ("run", "watch"),
+            ("release", "view"), ("release", "list"),
+        ):
+            self.assertFalse(mc.is_gh_pr_merge(f"gh {group} {verb} $X"), (group, verb))
+        for command in (
+            "pr edit", "pr review", "pr comment", "pr close", "pr ready", "pr create", "pr checkout", "pr update-branch",
+            "issue edit", "issue close", "issue create", "run rerun", "run cancel", "run delete", "workflow run",
+            "release create", "release delete", "release edit", "api", "alias set", "extension install", "secret list",
+            "project item-edit", "repo view", "pr", "view", "run", "release diff", "issue checks",
+        ):
+            self.assertTrue(mc.is_gh_pr_merge(f"gh {command} $X"), command)
+
+    def test_a_read_next_to_any_other_gh_call_keeps_the_rules(self):
+        for cmd in (
+            "gh pr view $N; gh pr edit 5 --title x",
+            "gh pr view $N; gh issue close 5",
+            "gh issue close 5; gh pr view $N",
+            "gh pr view 5 && gh pr me$x 5",
+            "gh pr view 5; \"g\"h pr me$x 5",
+            "gh pr view 5; g\\h pr me$x 5",
+            "gh pr view 5; /opt/homebrew/bin/gh pr me$x 5",
+            "gh pr view 5; $G pr me$x 5",
+            "gh pr view 5; g$x pr me$y 5",
+            "gh pr view 5; $G api repos/a/b/issues/1",
+            "gh pr view $(gh pr me$x 5)",
+            "gh pr view 5; curl -X PUT https://140.82.121.6/repos/2anki/2anki.net/pulls/5/${WORD}",
+            "gh pr view 5; curl -X PUT https://api.github.com/repos/a/b/$(cat f)",
+            "gh pr view 5; G=gh; $G p$x m$y 5",
+        ):
+            self.assertTrue(mc.is_gh_pr_merge(cmd), cmd)
+
+    def test_another_pr_or_api_word_after_a_variable_still_counts_next_to_a_read(self):
+        for cmd in (
+            "gh pr view $N > pr.md",
+            "for n in 1 2; do gh pr view $n --json body > pr-$n.json; done",
+            "gh pr diff $N | grep -n api",
+        ):
+            self.assertTrue(mc.is_gh_pr_merge(cmd), cmd)
+
+    def test_a_read_that_is_not_a_literal_command_keeps_the_rules(self):
+        for cmd in (
+            "gh pr view$x 5",
+            "gh pr view${x} 5",
+            'gh pr view"$x" 5',
+            "gh pr view-$x 5",
+            "gh pr -R $R view 5",
+            "gh -R $R pr view 5",
+            "gh $P view 5",
+            "gh pr $V 5",
+            "xgh pr view 5; gh $P",
+            "echo gh pr view $x",
+            'V="gh pr view"; $V 5',
+            "A=(gh pr view); A[2]=me$x; $A 5",
+            "`gh pr view 5`",
+        ):
+            self.assertTrue(mc.is_gh_pr_merge(cmd), cmd)
+
+    def test_a_read_whose_text_is_run_again_keeps_the_rules(self):
+        for cmd in (
+            "gh pr view $N | sh",
+            "gh pr view $N | /bin/bash",
+            "gh pr view $N | xargs rm",
+            "eval \"x\"; gh pr view $N",
+            "source f; gh pr view $N",
+            "bash <<EOF\ngh pr view $N\nEOF",
+            "gh pr view $N | b\"as\"h",
+            "zsh -c x; gh pr view $N",
+            "gh pr view $N | dash",
+            "gh pr view $N | ksh",
+        ):
+            self.assertTrue(mc.is_gh_pr_merge(cmd), cmd)
+
+    def test_the_merge_and_escape_rules_read_the_whole_command_next_to_a_read(self):
+        for cmd in (
+            "gh pr view 5; git merge x",
+            "gh pr view 5; gh pr merge 5",
+            "for n in 1 2; do gh pr view $n; done; git merge x",
+            "gh pr view $N --jq .merge",
+            "gh pr view 5; grep mergePullRequest $F",
+            "gh pr view 5; echo $'x'",
+            "gh pr view 5; printf '\\x67h'; echo $x",
+            "gh pr view 5; curl https://140.82.121.6/repos/a/b/merges",
+        ):
+            self.assertTrue(mc.is_gh_pr_merge(cmd), cmd)
+
     def test_non_strings_are_not_merge_attempts(self):
         for cmd in (None, 42):
             self.assertFalse(mc.is_gh_pr_merge(cmd), cmd)
@@ -264,7 +379,7 @@ FENCE = re.compile(r"^[ \t]*```([\w-]*)[^\n]*\n(.*?)^[ \t]*```", re.S | re.M)
 COMMAND_FENCE_LABELS = frozenset({"bash", "sh", ""})
 DOCUMENTED_DENIED_EXAMPLES = frozenset({
     ("autonomous-shipping.md", 'gh pr create --body "$(cat f.md)"'),
-    ("autonomous-shipping.md", 'gh pr view "$B"'),
+    ("autonomous-shipping.md", 'gh pr edit "$B"'),
 })
 DOCS_THIS_PR_CHANGES = (
     "CLAUDE.md",
@@ -319,6 +434,13 @@ class TestTheFourHooksEndToEnd(unittest.TestCase):
         for script in MERGE_HOOKS:
             result, called_gh = self.run_hook(script, 'gh pr edit 5 --title "docs: merge notes"')
             self.assertEqual(json.loads(result.stdout)["hookSpecificOutput"]["permissionDecision"], "deny", script)
+            self.assertFalse(called_gh, script)
+
+    def test_a_loop_of_reads_passes_every_merge_hook_without_calling_gh(self):
+        for script in MERGE_HOOKS + ("check-ship-review-ledger.py",):
+            result, called_gh = self.run_hook(script, "for n in 1 2; do gh pr view $n --json state; done")
+            self.assertEqual(result.returncode, 0, (script, result.stderr))
+            self.assertNotIn("permissionDecision", result.stdout, script)
             self.assertFalse(called_gh, script)
 
 
