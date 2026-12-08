@@ -69,10 +69,16 @@ export interface ProcessPoolDeps extends Partial<TimerApi> {
 
 // Background work (a Notion conversion nobody is waiting on in the browser) may
 // hold every child but one, so a sync upload never queues behind it. Within that
-// lane, an owner already running a task yields to an owner who is not, so one
-// account's batch of large pages cannot fill the lane (2026-10-11: eleven long
+// lane, an owner already running a task yields to an owner who is not, and no
+// owner runs more than BACKGROUND_TASKS_PER_OWNER at once, so one account's
+// batch of large pages cannot fill the lane (2026-10-11: eleven long
 // Notion jobs from one account held all four children for 80 minutes while
 // every upload on the site hung).
+// One owner runs at most this many background tasks at once, however many
+// children are free: its conversions share one Notion token and its rate limit,
+// and the remaining background children stay open for other owners.
+export const BACKGROUND_TASKS_PER_OWNER = 3;
+
 export interface BackgroundLane {
   kind: 'background';
   owner: string;
@@ -338,8 +344,11 @@ export class ConversionProcessPool {
     const busyOwners = this.busyBackgroundOwners();
     const backgroundCap = Math.max(1, this.deps.maxChildren - 1);
     const backgroundHasRoom = busyOwners.length < backgroundCap;
+    const ownerHasRoom = (owner: string) =>
+      busyOwners.filter((busy) => busy === owner).length <
+      BACKGROUND_TASKS_PER_OWNER;
     const isRunnable = (task: QueuedTask) =>
-      task.lane == null || backgroundHasRoom;
+      task.lane == null || (backgroundHasRoom && ownerHasRoom(task.lane.owner));
     let index = this.queue.findIndex(
       (task) =>
         isRunnable(task) &&

@@ -52,6 +52,18 @@ describe('resolvePerWorkerPythonCap', () => {
     expect(resolvePerWorkerPythonCap()).toBe(1);
   });
 
+  it('drops to one Python process per conversion when only the old budget of 8 is set', () => {
+    process.env.MAX_PYTHON_WORKERS = '8';
+    delete process.env.CONVERSION_WORKERS;
+    expect(resolvePerWorkerPythonCap()).toBe(1);
+  });
+
+  it('allows three Python processes per conversion when only the old pool of 4 is set', () => {
+    delete process.env.MAX_PYTHON_WORKERS;
+    process.env.CONVERSION_WORKERS = '4';
+    expect(resolvePerWorkerPythonCap()).toBe(3);
+  });
+
   it('scales the per-worker cap up when the pool shrinks', () => {
     process.env.MAX_PYTHON_WORKERS = '8';
     process.env.CONVERSION_WORKERS = '2';

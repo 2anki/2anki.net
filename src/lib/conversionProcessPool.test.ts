@@ -378,6 +378,37 @@ describe('ConversionProcessPool scheduling', () => {
       expect(created.flatMap(taskIdsFor).sort()).toEqual([1, 2, 3]);
     });
 
+    it('holds one owner to three background tasks on a larger pool', () => {
+      const { pool, created } = makePool({ maxChildren: 6 });
+      pool.start();
+      for (let i = 0; i < 6; i += 1) {
+        pool.runTask(`notion-a-${i}`, undefined, background('a'));
+      }
+      created.forEach((child) => child.ready());
+
+      expect(created.flatMap(taskIdsFor).sort()).toEqual([1, 2, 3]);
+      expect(pool.describe()).toMatchObject({
+        queueSize: 3,
+        busyBackground: 3,
+      });
+    });
+
+    it('starts another owner at once while one owner has a batch queued', () => {
+      const { pool, created } = makePool({ maxChildren: 6 });
+      pool.start();
+      for (let i = 0; i < 6; i += 1) {
+        pool.runTask(`notion-a-${i}`, undefined, background('a'));
+      }
+      created.forEach((child) => child.ready());
+      pool.runTask('notion-b', undefined, background('b'));
+      pool.runTask('notion-c', undefined, background('c'));
+      created.forEach((child) => child.ready());
+
+      const dispatched = created.flatMap(taskIdsFor).sort();
+      expect(dispatched).toEqual([1, 2, 3, 7, 8]);
+      expect(pool.describe()).toMatchObject({ busyBackground: 5 });
+    });
+
     it('still runs background work on a single-child pool', () => {
       const { pool, created } = makePool({ maxChildren: 1 });
       pool.start();
