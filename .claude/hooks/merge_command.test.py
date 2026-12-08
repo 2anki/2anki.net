@@ -271,6 +271,10 @@ class TestDetection(unittest.TestCase):
             "(gh issue list --limit 5 | awk '{print $1}')",
             "gh pr vi\\\new $N",
             "echo $PWD; gh pr list",
+            "if gh pr view $n; then gh pr checks $n; else gh pr diff $n; fi",
+            "while gh run view $r; do sleep 5; done",
+            "cd x && gh pr view $n",
+            "echo $n | gh pr view 5",
         ):
             self.assertFalse(mc.is_gh_pr_merge(cmd), cmd)
 
@@ -309,6 +313,14 @@ class TestDetection(unittest.TestCase):
         ):
             self.assertTrue(mc.is_gh_pr_merge(cmd), cmd)
 
+    def test_another_pr_or_api_word_after_a_variable_still_counts_next_to_a_read(self):
+        for cmd in (
+            "gh pr view $N > pr.md",
+            "for n in 1 2; do gh pr view $n --json body > pr-$n.json; done",
+            "gh pr diff $N | grep -n api",
+        ):
+            self.assertTrue(mc.is_gh_pr_merge(cmd), cmd)
+
     def test_a_read_that_is_not_a_literal_command_keeps_the_rules(self):
         for cmd in (
             "gh pr view$x 5",
@@ -337,11 +349,14 @@ class TestDetection(unittest.TestCase):
             "bash <<EOF\ngh pr view $N\nEOF",
             "gh pr view $N | b\"as\"h",
             "zsh -c x; gh pr view $N",
+            "gh pr view $N | dash",
+            "gh pr view $N | ksh",
         ):
             self.assertTrue(mc.is_gh_pr_merge(cmd), cmd)
 
     def test_the_merge_and_escape_rules_read_the_whole_command_next_to_a_read(self):
         for cmd in (
+            "gh pr view 5; git merge x",
             "gh pr view 5; gh pr merge 5",
             "for n in 1 2; do gh pr view $n; done; git merge x",
             "gh pr view $N --jq .merge",

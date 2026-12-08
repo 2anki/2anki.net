@@ -35,7 +35,7 @@ quotes removed, since stripping backslashes would erase the escape:
   `graphql` with the word `merge`, so an API merge sent without `gh` stays
   caught.
 - Any `$` or backtick with the word `merge`.
-- Any `$` or backtick after a `gh` word (`gh pr view "$B"` is denied; write
+- Any `$` or backtick after a `gh` word (`gh pr edit "$B"` is denied; write
   the value literally), and the word `pr` or `api` (not in a URL path) after
   any `$` or backtick, so a program name in a variable (`$G pr view 1`)
   counts.
@@ -48,9 +48,12 @@ quotes removed, since stripping backslashes would erase the escape:
   written out literally where a command starts, those words are blanked
   before those rules read the text, so `for n in 1 2; do gh pr view $n;
   done` passes. A variable cannot change a subcommand that is already written
-  out. One other `gh` anywhere (`gh api` included), or anything that runs text
-  again (`eval`, `source`, `xargs`, a shell), and nothing is blanked. Every
-  other rule still reads the whole command.
+  out. One other `gh` anywhere (`gh api` included), or one of the words `eval`,
+  `source`, `xargs`, `sh`, `bash`, `zsh`, `dash` or `ksh`, and nothing is
+  blanked. Only the read's own words are blanked: a later `pr` or `api` word
+  (`gh pr view $N > pr.md`) still counts. Every other rule still reads the
+  whole command. Where a command starts is judged by the text before it, so a
+  line of a heredoc or of a multi-line array counts too.
 - Any `$'` at all, since an ANSI-C quote can encode either word; `$'` almost
   never appears in gh or git work (write `grep -vx main`, not `'^main$'`).
 - A character escape (`\\x`, `\\u`, `\\U`, `\\c`, `\\0`-`\\7`) with `echo`,
