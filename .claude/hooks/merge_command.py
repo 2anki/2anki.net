@@ -42,6 +42,15 @@ quotes removed, since stripping backslashes would erase the escape:
 - `$(`, `${` or a backtick with `github`, an `api` word (not a URL path
   segment such as `/api/version`) or `pulls/`. A bare `$VAR` there does not
   count, so `echo $HOME` under `github.com` passes.
+- The two bullets above, on a `$`, `$(`, `${` or a backtick next to `gh`,
+  `pr`, `api`, `github` or `pulls/`, skip plain reads (2026-12-08, at
+  Alexander's ask): when every `gh` in the command is one of `READ_ONLY_GH`
+  written out literally where a command starts, those words are blanked
+  before those rules read the text, so `for n in 1 2; do gh pr view $n;
+  done` passes. A variable cannot change a subcommand that is already written
+  out. One other `gh` anywhere (`gh api` included), or anything that runs text
+  again (`eval`, `source`, `xargs`, a shell), and nothing is blanked. Every
+  other rule still reads the whole command.
 - Any `$'` at all, since an ANSI-C quote can encode either word; `$'` almost
   never appears in gh or git work (write `grep -vx main`, not `'^main$'`).
 - A character escape (`\\x`, `\\u`, `\\U`, `\\c`, `\\0`-`\\7`) with `echo`,
@@ -95,6 +104,17 @@ MERGE_MUTATIONS = ("mergepullrequest", "enablepullrequestautomerge", "enqueuepul
 API_WORD = re.compile(r"(?<![/.\w-])api\b", re.I)
 SUBCOMMAND_WORD = re.compile(r"(?<![/.\w-])(?:pr|api)\b", re.I)
 FIRST_DOLLAR_OR_BACKTICK = re.compile(r"[$`]")
+READ_ONLY_GH = (
+    "pr view", "pr list", "pr checks", "pr diff",
+    "issue view", "issue list",
+    "run view", "run list", "run watch",
+    "release view", "release list",
+)
+READ_CALL = re.compile(
+    r"(^|[\n;&|]|(?<!=)\(|(?<![^\s;])(?:do|then|else|if|while|until|!)(?=[ \t]))[ \t]*"
+    r"gh (?:" + "|".join(READ_ONLY_GH) + r")(?=[\s;&|)]|\Z)"
+)
+RUNS_TEXT_AGAIN = re.compile(r"\b(?:eval|source|xargs)\b|(?<![.\w-])(?:sh|bash|zsh|dash|ksh)\b", re.I)
 CANONICAL_REPO = "2anki/2anki.net"
 # `gh pr view --json author` reports the bot as `app/dependabot`; the GitHub UI
 # and the REST API spell it `dependabot[bot]` (#4555, #5200).
@@ -223,7 +243,9 @@ MERGE_RULES = (
     (
         builds_text_after_gh,
         "it has a `$` or a backtick after `gh`",
-        "write values literally and pass a PR body with `--body-file`",
+        "write values literally and pass a PR body with `--body-file`; only plain reads such as "
+        "`gh pr view` may take a variable, with no other `gh` call, shell, `eval`, `source` or "
+        "`xargs` in the command",
     ),
     (
         builds_the_program_at_run_time,
@@ -233,12 +255,28 @@ MERGE_RULES = (
 )
 
 
+VARIABLE_RULES = frozenset({is_built_at_run_time, builds_text_after_gh, builds_the_program_at_run_time})
+
+
+def without_reads(cmd, normalized):
+    """The command with its literal gh reads blanked, or unchanged when it does more than read."""
+    if either(RUNS_TEXT_AGAIN, cmd, normalized):
+        return cmd, normalized
+    blanked = READ_CALL.sub(r"\1 read", cmd)
+    blanked_normalized = OBFUSCATION.sub("", blanked)
+    if either(GH_WORD, blanked, blanked_normalized):
+        return cmd, normalized
+    return blanked, blanked_normalized
+
+
 def fired_rule(cmd):
     cmd = cmd.replace(LINE_CONTINUATION, "")
     normalized = OBFUSCATION.sub("", cmd)
+    blanked = without_reads(cmd, normalized)
     for rule in MERGE_RULES:
         detects, _, _ = rule
-        if detects(cmd, normalized):
+        texts = blanked if detects in VARIABLE_RULES else (cmd, normalized)
+        if detects(*texts):
             return rule
     return None
 
