@@ -22,6 +22,15 @@ describe('useDrag', () => {
     expect(getByTestId('zone')).toHaveTextContent('idle');
   });
 
+  it('ends the hover when the file is dropped', () => {
+    const { getByTestId } = render(<Harness onDrop={vi.fn()} />);
+
+    fireEvent.dragEnter(document.body);
+    fireEvent.drop(document.body);
+
+    expect(getByTestId('zone')).toHaveTextContent('idle');
+  });
+
   it('hands a body drop to the latest onDrop after a rerender', () => {
     const first = vi.fn();
     const second = vi.fn();

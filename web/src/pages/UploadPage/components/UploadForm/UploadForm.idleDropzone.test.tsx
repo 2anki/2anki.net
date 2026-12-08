@@ -1,4 +1,4 @@
-import { render, within } from '@testing-library/react';
+import { fireEvent, render, within } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -198,6 +198,31 @@ describe('the idle drop zone', () => {
     expect(panel.getByText(FORMATS).className).toMatch(/formatsLine/);
     expect(panel.getByText(FILES_DELETED).className).toMatch(/finePrint/);
     expect(panel.getByText(ALLOWANCE).className).toMatch(/finePrint/);
+  });
+
+  it('keeps the lines under the drop prompt in place, out of sight, while a file is dragged over the page', () => {
+    const { container } = renderUploadForm();
+    const panel = within(localPanel(container));
+
+    fireEvent.dragEnter(document.body);
+
+    expect(panel.getByText('Drop it right here')).toBeVisible();
+    for (const line of [FORMATS, ALLOWANCE, FILES_DELETED, 'Choose files']) {
+      expect(panel.getByText(line)).not.toBeVisible();
+    }
+  });
+
+  it('shows the lines under the drop prompt again once the drag leaves', () => {
+    const { container } = renderUploadForm();
+    const panel = within(localPanel(container));
+
+    fireEvent.dragEnter(document.body);
+    fireEvent.dragLeave(document.body);
+
+    expect(panel.getByText('Drop your files here')).toBeVisible();
+    for (const line of [FORMATS, ALLOWANCE, FILES_DELETED, 'Choose files']) {
+      expect(panel.getByText(line)).toBeVisible();
+    }
   });
 
   it.each(['formatsLine', 'finePrint'])(
