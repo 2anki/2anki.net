@@ -125,6 +125,7 @@ describe('useUploadProgress', () => {
     });
 
     expect(result.current.view).toBeNull();
+    expect(result.current.wasShown).toBe(false);
     expect(result.current.current()).toBeNull();
     expect(vi.getTimerCount()).toBe(0);
   });

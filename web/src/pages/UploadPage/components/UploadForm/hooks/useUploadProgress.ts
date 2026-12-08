@@ -12,8 +12,8 @@ const REFRESH_EVERY_MS = 500;
 
 export interface UploadProgressTracker {
   view: UploadProgressView | null;
-  // True from the first time this upload's progress was shown until the next
-  // upload begins, so the wait that follows can say the upload is done.
+  // True from the first time this upload's progress was shown until the
+  // upload ends, so the wait for the answer can say the upload is done.
   wasShown: boolean;
   begin: (expectedBytes: number) => void;
   report: (progress: UploadByteProgress) => void;
@@ -66,6 +66,7 @@ export function useUploadProgress(): UploadProgressTracker {
   const end = useCallback(() => {
     runRef.current = null;
     setView(null);
+    setWasShown(false);
     setRunning(false);
   }, []);
 
