@@ -20,6 +20,7 @@ import { MemoryRouter } from 'react-router-dom';
 import UploadForm from './UploadForm';
 import { AI_GIFT_QUERY_KEY } from '../../../../lib/hooks/useAiGift';
 
+vi.mock('./helpers/sendUpload');
 vi.mock('../../../../lib/analytics/track', () => ({ track: vi.fn() }));
 
 vi.mock('../../../../lib/hooks/useUserLocals', () => ({

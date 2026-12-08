@@ -36,6 +36,7 @@ import {
 } from '../../../../components/AiPreviewGate/aiPreviewCheckout';
 import i18n from '../../../../lib/i18n';
 
+vi.mock('./helpers/sendUpload');
 vi.mock('../../../../lib/analytics/track', () => ({
   track: vi.fn(),
 }));

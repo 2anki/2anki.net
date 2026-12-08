@@ -75,7 +75,14 @@ import {
 import type { RescueRule } from '../../../../lib/upload/isRescueCandidate';
 import { useDrag } from '../../../../lib/hooks/useDrag';
 import { usePassPrices } from '../../../../lib/hooks/usePassPrices';
+import { useScreenAwake } from './hooks/useScreenAwake';
 import { useUploadFormState } from './hooks/useUploadFormState';
+import { useUploadProgress } from './hooks/useUploadProgress';
+import { isUploadCancelled, sendUpload } from './helpers/sendUpload';
+import {
+  UPLOAD_TIME_LIMIT_SECONDS,
+  type UploadProgressView,
+} from './helpers/uploadProgressView';
 import {
   useFileValidation,
   trackValidationShown,
@@ -819,6 +826,11 @@ function UploadForm({
   const lastFormDataRef = useRef<FormData | null>(null);
   const [waitingForDeck, setWaitingForDeck] = useState(false);
   const stopWaitingRef = useRef<(() => void) | null>(null);
+  const uploadProgress = useUploadProgress();
+  const uploadAbortRef = useRef<AbortController | null>(null);
+  const [uploadCancelled, setUploadCancelled] = useState(false);
+  useScreenAwake(uploadProgress.view != null);
+  const currentUploadProgress = uploadProgress.current;
   const unmountedRef = useRef(false);
   useEffect(() => {
     unmountedRef.current = false;
@@ -1890,6 +1902,12 @@ function UploadForm({
     }
   }, [zoneState]);
 
+  // The cancel is announced on the empty zone it returns to, and only there:
+  // any screen after it ends the announcement.
+  useEffect(() => {
+    if (zoneState !== 'idle') setUploadCancelled(false);
+  }, [zoneState]);
+
   const uploadCancelledFiredRef = useRef(false);
   useEffect(() => {
     if (zoneState !== 'converting' || sampleRun) return;
@@ -1898,7 +1916,13 @@ function UploadForm({
       if (leavingRef.current) return;
       if (uploadCancelledFiredRef.current) return;
       uploadCancelledFiredRef.current = true;
-      track('upload_cancelled', { stage: 'converting' });
+      const sending = currentUploadProgress();
+      track(
+        'upload_cancelled',
+        sending == null
+          ? { stage: 'converting' }
+          : { stage: 'uploading', percent_sent: sending.percent }
+      );
     };
     const warnBeforeLeaving = (event: BeforeUnloadEvent) => {
       if (leavingRef.current) return;
@@ -1911,7 +1935,7 @@ function UploadForm({
       globalThis.removeEventListener('pagehide', fireUploadCancelled);
       globalThis.removeEventListener('beforeunload', warnBeforeLeaving);
     };
-  }, [zoneState, sampleRun]);
+  }, [zoneState, sampleRun, currentUploadProgress]);
 
   // Dropbox and Google Drive post the same multipart shape to their own
   // endpoints and handle the reply identically; only the picker's field name
@@ -2490,10 +2514,16 @@ function UploadForm({
       if (recoveryToken != null) {
         uploadHeaders['X-Recovery-Token'] = recoveryToken;
       }
-      const request = await globalThis.fetch('/api/upload/file', {
-        method: 'post',
+      const abort = new AbortController();
+      uploadAbortRef.current = abort;
+      uploadProgress.begin(
+        uploadedFiles.reduce((sum, file) => sum + file.size, 0)
+      );
+      const request = await sendUpload('/api/upload/file', {
         headers: uploadHeaders,
         body,
+        signal: abort.signal,
+        onProgress: uploadProgress.report,
       });
       clearPendingUpload();
       if (!isResend) recordSender(uploadedFiles, request);
@@ -2519,8 +2549,13 @@ function UploadForm({
       }
       await applyConversionSuccess(request, conversionSuccessHandlers);
     } catch (error) {
+      uploadProgress.end();
       keptForAccountRef.current = false;
       setDeckKeptForAccount(keptThisRun);
+      if (isUploadCancelled(error)) {
+        if (!unmountedRef.current) startOver();
+        return false;
+      }
       if (
         await waitForDroppedDeck(
           error,
@@ -2533,8 +2568,24 @@ function UploadForm({
       }
       if (unmountedRef.current) return false;
       return handleUploadError(error, uploadedFiles, isRetry, submittedAt);
+    } finally {
+      uploadAbortRef.current = null;
+      uploadProgress.end();
     }
     return true;
+  };
+
+  const cancelUpload = () => {
+    const sending = uploadProgress.current();
+    if (sending == null) return;
+    track('upload_cancelled', {
+      stage: 'uploading',
+      by: 'button',
+      percent_sent: sending.percent,
+    });
+    setUploadCancelled(true);
+    uploadAbortRef.current?.abort();
+    fileInputRef.current?.focus({ preventScroll: true });
   };
 
   const savePendingUpload = (
@@ -3192,6 +3243,119 @@ function UploadForm({
     };
   };
 
+  const uploadTimeLeft = (sending: UploadProgressView): string | null => {
+    if (sending.secondsLeft == null) return null;
+    if (sending.secondsLeft < 60) return t('upload.form.uploadUnderAMinute');
+    return t('upload.form.uploadMinutesLeft', {
+      count: Math.round(sending.secondsLeft / 60),
+    });
+  };
+
+  const uploadNote = (sending: UploadProgressView): string => {
+    if (sending.stalled) return t('upload.form.uploadStalled');
+    if (sending.tooSlowToFinish) {
+      return t('upload.form.uploadTooSlow', {
+        minutes: UPLOAD_TIME_LIMIT_SECONDS / 60,
+      });
+    }
+    return t('upload.form.uploadKeepOpen');
+  };
+
+  const renderSendingProgress = (sending: UploadProgressView) => {
+    const timeLeft = uploadTimeLeft(sending);
+    const amount = t('upload.form.uploadAmount', {
+      sent: formatFileSize(sending.sentBytes),
+      total: formatFileSize(sending.totalBytes),
+    });
+    const figures = timeLeft == null ? amount : `${amount} · ${timeLeft}`;
+    return (
+      <>
+        <div
+          className={formStyles.progressTrack}
+          role="progressbar"
+          aria-label={t('upload.form.uploadProgressLabel')}
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={sending.percent}
+          aria-valuetext={figures}
+        >
+          <div
+            className={formStyles.progressFillSending}
+            style={{ width: `${sending.percent}%` }}
+          />
+        </div>
+        <div className={formStyles.uploadFigures}>
+          <p className={formStyles.uploadPercent}>
+            {t('upload.form.uploading', { percent: sending.percent })}
+          </p>
+          <p className={formStyles.uploadAmount} data-testid="upload-progress">
+            {figures}
+          </p>
+        </div>
+        <p
+          className={
+            sending.stalled || sending.tooSlowToFinish
+              ? formStyles.uploadWarning
+              : formStyles.slowNote
+          }
+        >
+          {uploadNote(sending)}
+        </p>
+        <button
+          type="button"
+          className={formStyles.resetLink}
+          onClick={cancelUpload}
+        >
+          {t('upload.form.cancelUpload')}
+        </button>
+      </>
+    );
+  };
+
+  const makingDeckLine = (
+    remoteFilename: string | null,
+    remoteSource: string | null,
+    uploaded: boolean
+  ): string => {
+    if (remoteFilename && remoteSource) {
+      return t('upload.form.fetching', {
+        filename: remoteFilename,
+        source: remoteSource,
+      });
+    }
+    if (uploaded) return t('upload.form.uploadedMakingDeck');
+    return t('upload.form.makingDeck');
+  };
+
+  const renderMakingDeckProgress = (
+    remoteFilename: string | null,
+    remoteSource: string | null
+  ) => {
+    const uploaded = uploadProgress.wasShown && !waitingForDeck;
+    return (
+      <>
+        <div className={formStyles.progressTrack}>
+          {uploaded ? (
+            <div className={formStyles.progressFillIndeterminate} />
+          ) : (
+            <div
+              className={`${formStyles.progressFill} ${progressSlow ? formStyles.progressFillSlow : ''}`}
+              style={{ width: `${progressWidth}%` }}
+            />
+          )}
+        </div>
+        <p className={formStyles.statusText}>
+          {makingDeckLine(remoteFilename, remoteSource, uploaded)}
+        </p>
+        {progressSlow && !waitingForDeck && (
+          <p className={formStyles.slowNote}>
+            {t('upload.form.makingDeckSlow')}
+          </p>
+        )}
+      </>
+    );
+  };
+
   const renderConvertingState = () => {
     const remoteFilename = driveFilename ?? dropboxFilename;
     const remoteSource = remoteSourceLabel();
@@ -3214,25 +3378,9 @@ function UploadForm({
             </span>
           )}
         </p>
-        <div className={formStyles.progressTrack}>
-          <div
-            className={`${formStyles.progressFill} ${progressSlow ? formStyles.progressFillSlow : ''}`}
-            style={{ width: `${progressWidth}%` }}
-          />
-        </div>
-        <p className={formStyles.statusText}>
-          {remoteFilename && remoteSource
-            ? t('upload.form.fetching', {
-                filename: remoteFilename,
-                source: remoteSource,
-              })
-            : t('upload.form.makingDeck')}
-        </p>
-        {progressSlow && !waitingForDeck && (
-          <p className={formStyles.slowNote}>
-            {t('upload.form.makingDeckSlow')}
-          </p>
-        )}
+        {uploadProgress.view == null
+          ? renderMakingDeckProgress(remoteFilename, remoteSource)
+          : renderSendingProgress(uploadProgress.view)}
         {waitingForDeck && (
           <>
             <p className={formStyles.statusText} role="status">
@@ -5104,7 +5252,23 @@ function UploadForm({
       ? t('upload.form.liveDeckReady')
       : t('upload.form.liveDeckReadyCount', { count: cardCount });
 
+  const uploadLiveStatus = (sending: UploadProgressView): string => {
+    if (sending.stalled) return t('upload.form.uploadStalled');
+    if (sending.tooSlowToFinish) {
+      return t('upload.form.uploadTooSlow', {
+        minutes: UPLOAD_TIME_LIMIT_SECONDS / 60,
+      });
+    }
+    return t('upload.form.uploading', { percent: sending.announcedPercent });
+  };
+
   const screenLiveStatus = (): string => {
+    if (zoneState === 'converting' && uploadProgress.view != null) {
+      return uploadLiveStatus(uploadProgress.view);
+    }
+    if (zoneState === 'idle' && uploadCancelled) {
+      return t('upload.form.uploadCancelled');
+    }
     if (zoneState === 'converting' && progressSlow) {
       return t('upload.form.makingDeckSlow');
     }
