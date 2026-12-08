@@ -176,6 +176,7 @@ beforeEach(() => {
 });
 
 afterEach(async () => {
+  vi.unstubAllGlobals();
   vi.restoreAllMocks();
   clearPassToken();
   await i18n.changeLanguage('en');
@@ -372,7 +373,40 @@ describe('UploadForm while a slow upload is being sent', () => {
     expect(screen.getByText('Making your deck')).toBeInTheDocument();
     expect(screen.queryByText('Uploaded. Making your deck')).toBeNull();
     expect(screen.queryByTestId('upload-progress')).toBeNull();
-    vi.unstubAllGlobals();
+  });
+
+  it('does not say cancelled again when a later sample run returns to the empty zone', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((url: string) =>
+        Promise.resolve(
+          url === '/api/upload/sample'
+            ? new Response('fake', {
+                status: 200,
+                headers: {
+                  'Content-Type': 'application/apkg',
+                  'Content-Disposition': 'attachment; filename="Sample.apkg"',
+                  'X-Card-Count': '8',
+                },
+              })
+            : new Response(null, { status: 204 })
+        )
+      )
+    );
+    const { container, send } = await startUpload(true);
+    await sendSlowly(send);
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel upload' }));
+    await waitFor(() =>
+      expect(liveRegion(container)?.textContent).toBe('Upload cancelled.')
+    );
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Try a sample' }));
+    });
+
+    fireEvent.click(await screen.findByText('Convert your own file'));
+
+    await screen.findByText('Drop your files here');
+    expect(liveRegion(container)?.textContent).not.toBe('Upload cancelled.');
   });
 
   it('does not offer to resume an upload that was cancelled', async () => {

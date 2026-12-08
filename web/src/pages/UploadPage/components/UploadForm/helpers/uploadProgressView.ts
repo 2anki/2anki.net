@@ -38,6 +38,10 @@ const STALLED_AFTER_MS = 10_000;
 const JUDGE_TOO_SLOW_AFTER_MS = 15_000;
 const ANNOUNCE_EVERY_PERCENT = 25;
 
+// An upload called too slow is let off once it would finish in this share of
+// the limit.
+const BACK_IN_TIME_SHARE = 0.8;
+
 export function startUploadRun(
   startedAtMs: number,
   totalBytes: number
@@ -91,10 +95,16 @@ export function viewUploadProgress(
   const speed = stalled ? null : bytesPerSecond(run, nowMs);
   const secondsLeft =
     speed == null ? null : Math.ceil((run.totalBytes - sentBytes) / speed);
+  const secondsInAll =
+    secondsLeft == null ? null : elapsedMs / 1000 + secondsLeft;
   const tooSlowNow =
-    secondsLeft != null &&
+    secondsInAll != null &&
     elapsedMs >= JUDGE_TOO_SLOW_AFTER_MS &&
-    elapsedMs / 1000 + secondsLeft > UPLOAD_TIME_LIMIT_SECONDS;
+    secondsInAll > UPLOAD_TIME_LIMIT_SECONDS;
+  const stillTooSlow =
+    run.judgedTooSlow &&
+    (secondsInAll == null ||
+      secondsInAll > UPLOAD_TIME_LIMIT_SECONDS * BACK_IN_TIME_SHARE);
   const percent = Math.min(99, Math.floor((sentBytes * 100) / run.totalBytes));
   const quarter =
     Math.floor(percent / ANNOUNCE_EVERY_PERCENT) * ANNOUNCE_EVERY_PERCENT;
@@ -105,19 +115,20 @@ export function viewUploadProgress(
     totalBytes: run.totalBytes,
     secondsLeft,
     stalled,
-    tooSlowToFinish: (run.judgedTooSlow || tooSlowNow) && !stalled,
+    tooSlowToFinish: (tooSlowNow || stillTooSlow) && !stalled,
   };
 }
 
-// Call with each view that is put on screen. Once an upload has been called
-// too slow it stays so, since the estimate would otherwise flicker around the
-// limit; and the first share shown is the first one announced.
+// Call with each view that is put on screen. An upload called too slow stays
+// so while its estimate hovers around the limit, which would otherwise make
+// the warning flicker, and is let off only once it is clearly back in time;
+// and the first share shown is the first one announced.
 export function rememberUploadView(
   run: UploadRun,
   view: UploadProgressView
 ): void {
   run.firstShownPercent ??= view.percent;
-  if (view.tooSlowToFinish) run.judgedTooSlow = true;
+  if (!view.stalled) run.judgedTooSlow = view.tooSlowToFinish;
 }
 
 export function sameUploadView(

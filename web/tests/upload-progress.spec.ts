@@ -215,7 +215,9 @@ test('Stop waiting takes a real click while the page waits for a dropped deck at
     buffer: Buffer.from('some notes'),
   });
   await expect(
-    page.getByText("Your connection dropped, but we're still building your deck.")
+    page.getByText(
+      "Your connection dropped, but we're still building your deck."
+    )
   ).toBeVisible({ timeout: 10_000 });
 
   await page.getByRole('button', { name: 'Stop waiting', exact: true }).click();
@@ -224,4 +226,31 @@ test('Stop waiting takes a real click while the page waits for a dropped deck at
     page.getByRole('button', { name: 'Try again', exact: true })
   ).toBeVisible({ timeout: 10_000 });
   expect(fileChoosers()).toBe(0);
+});
+
+test('an upload redirected to the card limit shows the limit screen in place at 375px', async ({
+  page,
+}) => {
+  const errors = collectConsoleErrors(page);
+  await mockBackend(page);
+  await page.route('**/api/upload/file', (route) =>
+    route.fulfill({
+      status: 302,
+      headers: { Location: '/limit?kind=card_count' },
+      body: '',
+    })
+  );
+  await openUploadPage(page);
+
+  await page.setInputFiles('#pakker', {
+    name: 'notes.txt',
+    mimeType: 'text/plain',
+    buffer: Buffer.from('some notes'),
+  });
+
+  await expect(page.getByRole('button', { name: /Get Day Pass/ })).toBeVisible({
+    timeout: 15_000,
+  });
+  expect(new URL(page.url()).pathname).toBe('/upload');
+  expect(realErrors(errors)).toEqual([]);
 });

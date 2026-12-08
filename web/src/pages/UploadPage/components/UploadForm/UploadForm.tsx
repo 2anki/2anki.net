@@ -1902,6 +1902,12 @@ function UploadForm({
     }
   }, [zoneState]);
 
+  // The cancel is announced on the empty zone it returns to, and only there:
+  // any screen after it ends the announcement.
+  useEffect(() => {
+    if (zoneState !== 'idle') setUploadCancelled(false);
+  }, [zoneState]);
+
   const uploadCancelledFiredRef = useRef(false);
   useEffect(() => {
     if (zoneState !== 'converting' || sampleRun) return;
@@ -2510,7 +2516,6 @@ function UploadForm({
       }
       const abort = new AbortController();
       uploadAbortRef.current = abort;
-      setUploadCancelled(false);
       uploadProgress.begin(
         uploadedFiles.reduce((sum, file) => sum + file.size, 0)
       );
@@ -2580,7 +2585,7 @@ function UploadForm({
     });
     setUploadCancelled(true);
     uploadAbortRef.current?.abort();
-    fileInputRef.current?.focus();
+    fileInputRef.current?.focus({ preventScroll: true });
   };
 
   const savePendingUpload = (
@@ -3262,6 +3267,7 @@ function UploadForm({
       sent: formatFileSize(sending.sentBytes),
       total: formatFileSize(sending.totalBytes),
     });
+    const figures = timeLeft == null ? amount : `${amount} · ${timeLeft}`;
     return (
       <>
         <div
@@ -3271,7 +3277,7 @@ function UploadForm({
           aria-valuemin={0}
           aria-valuemax={100}
           aria-valuenow={sending.percent}
-          aria-valuetext={timeLeft == null ? amount : `${amount} · ${timeLeft}`}
+          aria-valuetext={figures}
         >
           <div
             className={formStyles.progressFillSending}
@@ -3283,7 +3289,7 @@ function UploadForm({
             {t('upload.form.uploading', { percent: sending.percent })}
           </p>
           <p className={formStyles.uploadAmount} data-testid="upload-progress">
-            {timeLeft == null ? amount : `${amount} · ${timeLeft}`}
+            {figures}
           </p>
         </div>
         <p

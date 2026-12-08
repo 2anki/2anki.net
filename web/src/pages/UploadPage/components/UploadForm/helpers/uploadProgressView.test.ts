@@ -186,7 +186,30 @@ describe('what a screen reader is told', () => {
 });
 
 describe('an upload once called too slow', () => {
-  it('stays too slow when the estimate dips back under the limit', () => {
+  it('stays too slow while the estimate is only just under the limit', () => {
+    const run = runOf(100 * MB);
+    for (let second = 1; second <= 20; second += 1) {
+      addUploadSample(run, {
+        atMs: second * 1000,
+        sentBytes: second * (MB / 20),
+      });
+    }
+    const slow = viewUploadProgress(run, 20_000);
+    rememberUploadView(run, slow!);
+
+    for (let second = 21; second <= 32; second += 1) {
+      addUploadSample(run, {
+        atMs: second * 1000,
+        sentBytes: MB + (second - 20) * (MB / 8),
+      });
+    }
+
+    const view = viewUploadProgress(run, 32_000);
+    expect(view!.secondsLeft! + 32).toBeLessThan(UPLOAD_TIME_LIMIT_SECONDS);
+    expect(view).toMatchObject({ tooSlowToFinish: true });
+  });
+
+  it('is let off once the upload is clearly back in time', () => {
     const run = runOf(100 * MB);
     for (let second = 1; second <= 20; second += 1) {
       addUploadSample(run, {
@@ -207,7 +230,7 @@ describe('an upload once called too slow', () => {
 
     expect(viewUploadProgress(run, 32_000)).toMatchObject({
       secondsLeft: 87,
-      tooSlowToFinish: true,
+      tooSlowToFinish: false,
     });
   });
 
