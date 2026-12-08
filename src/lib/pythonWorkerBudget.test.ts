@@ -21,9 +21,9 @@ afterEach(() => {
 });
 
 describe('resolveMaxPythonWorkers', () => {
-  it('defaults to 8 when env is unset', () => {
+  it('defaults to 12 when env is unset', () => {
     delete process.env.MAX_PYTHON_WORKERS;
-    expect(resolveMaxPythonWorkers()).toBe(8);
+    expect(resolveMaxPythonWorkers()).toBe(12);
   });
 
   it('respects a valid MAX_PYTHON_WORKERS override', () => {
@@ -31,11 +31,11 @@ describe('resolveMaxPythonWorkers', () => {
     expect(resolveMaxPythonWorkers()).toBe(6);
   });
 
-  it('falls back to 8 when env is non-numeric or below 1', () => {
+  it('falls back to 12 when env is non-numeric or below 1', () => {
     process.env.MAX_PYTHON_WORKERS = '0';
-    expect(resolveMaxPythonWorkers()).toBe(8);
+    expect(resolveMaxPythonWorkers()).toBe(12);
     process.env.MAX_PYTHON_WORKERS = 'banana';
-    expect(resolveMaxPythonWorkers()).toBe(8);
+    expect(resolveMaxPythonWorkers()).toBe(12);
   });
 });
 

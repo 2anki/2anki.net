@@ -24,9 +24,9 @@ describe('resolveConversionWorkers', () => {
     }
   });
 
-  it('defaults to 4 when env is unset', () => {
+  it('defaults to 6 when env is unset', () => {
     delete process.env.CONVERSION_WORKERS;
-    expect(resolveConversionWorkers()).toBe(4);
+    expect(resolveConversionWorkers()).toBe(6);
   });
 
   it('respects a valid CONVERSION_WORKERS override', () => {
@@ -34,11 +34,11 @@ describe('resolveConversionWorkers', () => {
     expect(resolveConversionWorkers()).toBe(2);
   });
 
-  it('falls back to 4 when env is non-numeric or below 1', () => {
+  it('falls back to 6 when env is non-numeric or below 1', () => {
     process.env.CONVERSION_WORKERS = '0';
-    expect(resolveConversionWorkers()).toBe(4);
+    expect(resolveConversionWorkers()).toBe(6);
     process.env.CONVERSION_WORKERS = 'banana';
-    expect(resolveConversionWorkers()).toBe(4);
+    expect(resolveConversionWorkers()).toBe(6);
   });
 });
 

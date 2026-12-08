@@ -1,11 +1,11 @@
 export function resolveConversionWorkers(): number {
   const raw = Number.parseInt(process.env.CONVERSION_WORKERS ?? '', 10);
-  return Number.isFinite(raw) && raw >= 1 ? raw : 4;
+  return Number.isFinite(raw) && raw >= 1 ? raw : 6;
 }
 
 export function resolveMaxPythonWorkers(): number {
   const raw = Number.parseInt(process.env.MAX_PYTHON_WORKERS ?? '', 10);
-  return Number.isFinite(raw) && raw >= 1 ? raw : 8;
+  return Number.isFinite(raw) && raw >= 1 ? raw : 12;
 }
 
 export function resolvePerWorkerPythonCap(): number {
