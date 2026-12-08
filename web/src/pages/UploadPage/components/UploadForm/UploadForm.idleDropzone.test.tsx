@@ -212,6 +212,19 @@ describe('the idle drop zone', () => {
     }
   });
 
+  it('keeps the lines in place for a signed-in account while a file is dragged over the page', () => {
+    setLocals({ id: 7 });
+    const { container } = renderUploadForm();
+    const panel = within(localPanel(container));
+
+    fireEvent.dragEnter(document.body);
+
+    expect(panel.getByText('Drop it right here')).toBeVisible();
+    for (const line of [FORMATS, FILES_DELETED, 'Choose files']) {
+      expect(panel.getByText(line)).not.toBeVisible();
+    }
+  });
+
   it('shows the lines under the drop prompt again once the drag leaves', () => {
     const { container } = renderUploadForm();
     const panel = within(localPanel(container));
