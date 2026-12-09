@@ -57,7 +57,6 @@
     "hero": {
       "headline": "Flashcard che funzionano in Anki",
       "subtitle": "Trascina una pagina di Notion e ottieni un mazzo che non devi sistemare: cloze fatte bene, carte atomiche, i tipi di nota giusti. Anche PDF, Quizlet, Markdown, HTML e CSV.",
-      "aiBadgeIntro": "Carte pulite, pronte da studiare: cloze fatte bene, fronte e retro atomici, nessun retro vuoto.",
       "cardOptions": "Opzioni carta",
       "nativeApps": "Anche su iPhone, iPad e Mac →",
       "sampleLead": "Non hai ancora un file?",
@@ -72,7 +71,7 @@
         },
         "convert": {
           "title": "Converti",
-          "body": "2anki crea il tuo mazzo in pochi secondi — cloze fatte bene, carte atomiche, nessun retro vuoto. Anche immagini, audio e blocchi di codice vengono conservati."
+          "body": "Ogni toggle di Notion diventa una carta e, in un file Word, ogni titolo diventa il fronte di una carta. Anche immagini, audio e blocchi di codice vengono conservati."
         },
         "study": {
           "title": "Studia",
@@ -687,8 +686,8 @@
   },
   "downloads": {
     "title": "I miei mazzi",
-    "subtitle": "Mazzi puliti — cloze fatte bene, carte atomiche, nessun retro vuoto. Scarica direttamente in Anki.",
-    "emailVerified": "Email verificata. È tutto a posto.",
+    "subtitle": "I tuoi mazzi, compresi quelli ancora in creazione. Scarica un mazzo pronto e apri il file .apkg in Anki.",
+    "emailVerified": "Email verificata.",
     "building": "Stiamo creando il tuo mazzo. Puoi lasciare questa pagina, comparirà in I miei mazzi quando sarà pronto.",
     "makeAnotherDeck": "Crea un altro mazzo",
     "noMatch": "Nessun mazzo corrisponde a questo filtro.",

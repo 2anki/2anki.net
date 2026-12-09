@@ -114,7 +114,7 @@
       "subhead": "Drop a PDF or your notes. Any paid plan, from a Day Pass up, lets Claude read the file and write the cards. Free accounts get a deck built from the file's structure, up to 100 cards a month."
     },
     "anki-to-notion": {
-      "h1": "Import Anki decks into Notion in one click.",
+      "h1": "Import Anki decks into Notion",
       "subhead": "Upload an .apkg file. Get every card as a toggle in a Notion page you can study, search, and edit."
     },
     "goodnotes-to-anki": {
@@ -131,7 +131,7 @@
     },
     "mcat-anki": {
       "h1": "Turn your MCAT content review into Anki cards you control",
-      "subhead": "Drop a PDF or Notion export of your content-review notes — amino acids, orgo reactions, psych and soc terms. 2anki builds clean cards from your material, not from a guess."
+      "subhead": "Drop a PDF or Notion export of your content-review notes — amino acids, orgo reactions, psych and soc terms. Each Notion toggle becomes a card, and the text of a PDF becomes question-and-answer cards, so every card comes from your notes."
     },
     "anki-from-medical-lecture-slides": {
       "h1": "Turn lecture slides into Anki cards",
@@ -139,7 +139,7 @@
     },
     "nclex-anki": {
       "h1": "Turn your NCLEX review notes into Anki cards you control",
-      "subhead": "Drop a PDF or Notion export of your Saunders, UWorld, or ATI notes — lab values, med suffixes, priority and delegation. 2anki builds clean cards from your material, not from a guess."
+      "subhead": "Drop a PDF or Notion export of your Saunders, UWorld, or ATI notes — lab values, med suffixes, priority and delegation. Each Notion toggle becomes a card, and a Notion table of lab values becomes one card per row."
     },
     "notion-to-anki": {
       "h1": "Notion to Anki — turn pages, toggles, and tables into cards",
@@ -163,11 +163,11 @@
     },
     "step1-anki": {
       "h1": "Turn your First Aid annotations and lecture notes into Step 1 cards you control",
-      "subhead": "Anki is the backbone of Step 1 prep. Upload your annotated First Aid pages, Pathoma outlines, or lecture PDFs and get clean, high-yield cards — built from your material, never invented."
+      "subhead": "Upload your annotated First Aid pages, Pathoma outlines, or lecture PDFs. 2anki makes each card from the text in your file, and in a text slide PDF the slide title goes on the front with its bullets on the back."
     },
     "usmle-anki": {
       "h1": "USMLE Step 1 and Step 2 decks from your own notes",
-      "subhead": "Upload lecture slides, First Aid exports, or any PDF. High-yield cards, spaced repetition-ready."
+      "subhead": "Upload lecture slides, First Aid exports, or any PDF. In a text slide PDF, each slide becomes a card, with the slide title on the front and its bullets on the back."
     },
     "convert-notion-to-anki": {
       "h1": "Notion to Anki — turn your notes into flashcards",

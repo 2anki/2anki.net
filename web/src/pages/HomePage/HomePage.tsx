@@ -27,7 +27,6 @@ import { useSignedOutGiftHelp } from '../../components/AiChoice/useSignedOutGift
 import { TrustNote } from '../../components/TrustNote/TrustNote';
 import { IosAppLink } from '../../components/IosAppLink/IosAppLink';
 import { ShowcaseSection } from './ShowcaseSection';
-import sharedStyles from '../../styles/shared.module.css';
 import styles from './HomePage.module.css';
 
 const FEATURED_WALKTHROUGH_IDS = new Set([
@@ -226,11 +225,6 @@ export function HomePage({
         <img src={mascotSrc} alt="" className={styles.mascot} />
         <h1 className={styles.heroTitle}>{t('home.hero.headline')}</h1>
         <p className={styles.heroSubtitle}>{t('home.hero.subtitle')}</p>
-        <div className={styles.heroControls}>
-          <p className={`${sharedStyles.aiOffBadgeBody} ${styles.heroAiBadge}`}>
-            {t('home.hero.aiBadgeIntro')}
-          </p>
-        </div>
         <AiGiftUploadCard signedIn={false} aiChosen={aiOn}>
           {(holdChosenFiles) => (
             <UploadForm

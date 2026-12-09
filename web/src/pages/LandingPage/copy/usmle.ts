@@ -23,7 +23,7 @@ const usmleCopy: LandingCopy = {
     'Upload lecture slides, First Aid exports, or any PDF. Get a spaced repetition-ready Anki deck for USMLE Step 1 and Step 2. | 2anki',
   h1: 'USMLE Step 1 and Step 2 decks from your own notes',
   subhead:
-    'Upload lecture slides, First Aid exports, or any PDF. High-yield cards, spaced repetition-ready.',
+    'Upload lecture slides, First Aid exports, or any PDF. In a text slide PDF, each slide becomes a card, with the slide title on the front and its bullets on the back.',
   whatComesAcross: [
     {
       title: 'Diagrams',

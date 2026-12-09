@@ -375,14 +375,15 @@ describe('DownloadsPage source labels', () => {
     expect(screen.getByText('Written with Claude')).toBeInTheDocument();
   });
 
-  it('leads the page subtitle with clean-deck output', () => {
+  it('says what the page holds and what to do with a finished deck', () => {
     mockJobs = [];
     renderAt('/downloads');
     expect(
       screen.getByText(
-        /Clean decks — proper cloze, atomic cards, no empty backs/i
+        "Decks you've made, including ones still building. Download a finished deck and open the .apkg in Anki."
       )
     ).toBeInTheDocument();
+    expect(screen.queryByText(/atomic cards/i)).toBeNull();
   });
 
   it('shows "Notion" source label for notion jobs', () => {

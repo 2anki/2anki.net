@@ -14,7 +14,7 @@ const ankiToNotionCopy: LandingCopy = {
   title: 'Anki to Notion — free import, no add-on | 2anki',
   description:
     'Import any Anki deck into Notion. Upload your .apkg file and get every card as a Notion toggle. Free — up to 1 000 cards per import, no add-on required.',
-  h1: 'Import Anki decks into Notion in one click.',
+  h1: 'Import Anki decks into Notion',
   subhead:
     'Upload an .apkg file. Get every card as a toggle in a Notion page you can study, search, and edit.',
   ctaLabel: 'Start free import',

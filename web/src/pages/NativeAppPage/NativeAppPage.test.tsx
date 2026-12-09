@@ -156,6 +156,30 @@ describe('NativeAppPage', () => {
     ]);
   });
 
+  it('shows the availability pill once the App Store links resolve', async () => {
+    getAppStoreLinksMock.mockResolvedValue(links);
+    renderPage();
+
+    expect(
+      await screen.findByText('Now on iPhone, iPad & Mac')
+    ).toBeInTheDocument();
+  });
+
+  it('hides the availability pill while the app is coming soon', async () => {
+    getAppStoreLinksMock.mockResolvedValue({ available: false });
+    renderPage();
+
+    await screen.findByText('Coming soon to the App Store');
+    expect(screen.queryByText('Now on iPhone, iPad & Mac')).toBeNull();
+  });
+
+  it('hides the availability pill before the App Store links load', () => {
+    getAppStoreLinksMock.mockReturnValue(new Promise(() => {}));
+    renderPage();
+
+    expect(screen.queryByText('Now on iPhone, iPad & Mac')).toBeNull();
+  });
+
   it('shows the coming-soon notice card with a web CTA when unavailable', async () => {
     getAppStoreLinksMock.mockResolvedValue({ available: false });
     renderPage();

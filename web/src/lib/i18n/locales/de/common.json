@@ -57,7 +57,6 @@
     "hero": {
       "headline": "Karteikarten, die in Anki funktionieren",
       "subtitle": "Wirf eine Notion-Seite rein und erhalte einen Stapel, den du nicht nachbessern musst: sauberes Cloze, atomare Karten, die richtigen Notiztypen. PDF, Quizlet, Markdown, HTML und CSV ebenfalls.",
-      "aiBadgeIntro": "Saubere Karten, bereit zum Lernen: sauberes Cloze, atomare Vorder- und Rückseite, keine leeren Rückseiten.",
       "cardOptions": "Kartenoptionen",
       "nativeApps": "Auch auf iPhone, iPad & Mac →",
       "sampleLead": "Noch keine Datei?",
@@ -72,7 +71,7 @@
         },
         "convert": {
           "title": "Umwandeln",
-          "body": "2anki erstellt deinen Stapel in Sekunden — sauberes Cloze, atomare Karten, keine leeren Rückseiten. Bilder, Audio und Codeblöcke kommen mit."
+          "body": "Jedes Notion-Toggle wird zu einer Karte, und in einer Word-Datei wird jede Überschrift zur Vorderseite einer Karte. Bilder, Audio und Codeblöcke kommen mit."
         },
         "study": {
           "title": "Lernen",
@@ -687,8 +686,8 @@
   },
   "downloads": {
     "title": "Meine Stapel",
-    "subtitle": "Saubere Stapel — sauberes Cloze, atomare Karten, keine leeren Rückseiten. Lade sie direkt in Anki.",
-    "emailVerified": "E-Mail bestätigt. Alles bereit.",
+    "subtitle": "Deine Stapel, auch die, die noch erstellt werden. Lade einen fertigen Stapel herunter und öffne die .apkg in Anki.",
+    "emailVerified": "E-Mail bestätigt.",
     "building": "Dein Deck wird erstellt. Du kannst diese Seite verlassen, es erscheint unter Meine Stapel, sobald es fertig ist.",
     "makeAnotherDeck": "Noch einen Stapel erstellen",
     "noMatch": "Kein Stapel passt zu diesem Filter.",

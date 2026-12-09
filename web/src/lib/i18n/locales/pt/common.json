@@ -57,7 +57,6 @@
     "hero": {
       "headline": "Flashcards que funcionam no Anki",
       "subtitle": "Solte uma página do Notion e receba um baralho que você não precisa consertar: cloze correto, cartões atômicos, os tipos de nota certos. PDF, Quizlet, Markdown, HTML e CSV também.",
-      "aiBadgeIntro": "Cartões limpos, prontos para estudar: cloze correto, frente e verso atômicos, sem versos vazios.",
       "cardOptions": "Opções de cartão",
       "nativeApps": "Também no iPhone, iPad e Mac →",
       "sampleLead": "Ainda não tem um arquivo?",
@@ -72,7 +71,7 @@
         },
         "convert": {
           "title": "Converta",
-          "body": "O 2anki monta seu baralho em segundos — cloze correto, cartões atômicos, sem versos vazios. Imagens, áudio e blocos de código também são preservados."
+          "body": "Cada toggle do Notion vira um cartão e, em um arquivo do Word, cada título vira a frente de um cartão. Imagens, áudio e blocos de código também são preservados."
         },
         "study": {
           "title": "Estude",
@@ -687,8 +686,8 @@
   },
   "downloads": {
     "title": "Meus baralhos",
-    "subtitle": "Baralhos limpos — cloze correto, cartões atômicos, sem versos vazios. Baixe direto no Anki.",
-    "emailVerified": "E-mail verificado. Tudo certo.",
+    "subtitle": "Seus baralhos, inclusive os que ainda estão sendo criados. Baixe um baralho pronto e abra o .apkg no Anki.",
+    "emailVerified": "E-mail verificado.",
     "building": "Estamos criando seu baralho. Você pode sair desta página, ele aparecerá em Meus baralhos quando terminar.",
     "makeAnotherDeck": "Criar outro baralho",
     "noMatch": "Nenhum baralho corresponde a este filtro.",

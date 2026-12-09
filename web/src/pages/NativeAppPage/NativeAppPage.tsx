@@ -148,7 +148,9 @@ export default function NativeAppPage() {
 
       <section className={styles.hero}>
         <div className={styles.heroCopy}>
-          <span className={styles.pill}>{t('nativeApp.pill')}</span>
+          {links?.available && (
+            <span className={styles.pill}>{t('nativeApp.pill')}</span>
+          )}
           <h1 className={styles.title}>{metaTitle}</h1>
           <p className={styles.body}>{t('nativeApp.heroBody')}</p>
           {downloadCta('hero')}

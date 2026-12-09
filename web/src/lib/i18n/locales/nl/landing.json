@@ -114,7 +114,7 @@
       "subhead": "Upload een pdf of je aantekeningen. Met elk betaald plan, al vanaf een Day Pass, leest Claude het bestand en schrijft de kaarten. Gratis accounts krijgen een deck opgebouwd uit de structuur van het bestand, tot 100 kaarten per maand."
     },
     "anki-to-notion": {
-      "h1": "Importeer Anki-decks met één klik in Notion.",
+      "h1": "Importeer Anki-decks in Notion",
       "subhead": "Upload een .apkg-bestand. Krijg elke kaart als toggle in een Notion-pagina die je kunt leren, doorzoeken en bewerken."
     },
     "goodnotes-to-anki": {
@@ -131,7 +131,7 @@
     },
     "mcat-anki": {
       "h1": "Zet je MCAT-stof om in Anki-kaarten die je zelf beheert",
-      "subhead": "Sleep een PDF of Notion-export van je stofnotities hierheen — aminozuren, orgo-reacties, psych- en soc-termen. 2anki bouwt nette kaarten van jouw materiaal, niet van een gok."
+      "subhead": "Sleep een PDF of Notion-export van je stofnotities hierheen — aminozuren, orgo-reacties, psych- en soc-termen. Elke toggle in Notion wordt een kaart en de tekst van een PDF wordt vraag-en-antwoordkaarten, dus elke kaart komt uit jouw notities."
     },
     "anki-from-medical-lecture-slides": {
       "h1": "Zet collegeslides om in Anki-kaarten",
@@ -139,7 +139,7 @@
     },
     "nclex-anki": {
       "h1": "Zet je NCLEX-notities om in Anki-kaarten die je zelf beheert",
-      "subhead": "Sleep een PDF of Notion-export van je Saunders-, UWorld- of ATI-notities hierheen — labwaarden, med-suffixen, prioriteit en delegatie. 2anki bouwt nette kaarten van jouw materiaal, niet van een gok."
+      "subhead": "Sleep een PDF of Notion-export van je Saunders-, UWorld- of ATI-notities hierheen — labwaarden, med-suffixen, prioriteit en delegatie. Elke toggle in Notion wordt een kaart, en een Notion-tabel met labwaarden wordt één kaart per rij."
     },
     "notion-to-anki": {
       "h1": "Notion naar Anki — pagina's, toggles en tabellen worden kaarten",
@@ -163,11 +163,11 @@
     },
     "step1-anki": {
       "h1": "Zet je First Aid-aantekeningen en collegeaantekeningen om in Step 1-kaarten die je zelf beheert",
-      "subhead": "Anki is de ruggengraat van Step 1-voorbereiding. Upload je geannoteerde First Aid-pagina's, Pathoma-schema's of college-PDF's en krijg nette, high-yield kaarten — gebouwd van jouw materiaal, nooit verzonnen."
+      "subhead": "Upload je geannoteerde First Aid-pagina's, Pathoma-schema's of college-PDF's. 2anki maakt elke kaart van de tekst in je bestand, en in een PDF met tekstslides komt de titel op de voorkant en de bullets op de achterkant."
     },
     "usmle-anki": {
       "h1": "USMLE Step 1- en Step 2-decks van je eigen notities",
-      "subhead": "Upload collegeslides, First Aid-exports of elke PDF. High-yield kaarten, klaar voor spaced repetition."
+      "subhead": "Upload collegeslides, First Aid-exports of elke PDF. In een PDF met tekstslides wordt elke slide een kaart, met de titel op de voorkant en de bullets op de achterkant."
     },
     "convert-notion-to-anki": {
       "h1": "Notion naar Anki — zet je notities om in flashcards",
