@@ -22,6 +22,7 @@ vi.mock('../services/events/track', () => ({ track: vi.fn() }));
 
 import DownloadRouter from './DownloadRouter';
 import { downloadIdentityMiddleware } from './middleware/optionalAuthMiddleware';
+import ErrorHandler from './middleware/ErrorHandler';
 import * as storageModule from '../lib/storage/StorageHandler';
 import { anonRecoveryKey } from '../lib/upload/anonymousRecovery';
 
@@ -56,19 +57,50 @@ describe('DownloadRouter', () => {
     expect(handlersFor('/download/:id')).toHaveLength(1);
   });
 
-  it('hands the recovery lookup back to Express so a rejection reaches the error handler', async () => {
-    const [recover] = handlersFor('/api/download/recover/:token') as ((
+  it.each([
+    ['/api/download/recover/:token', { token: 'not-a-uuid' }],
+    ['/api/download/u/:key', { key: '' }],
+    ['/download/:id', { id: 'not a workspace' }],
+    ['/download/:id/bulk', { id: 'not a workspace' }],
+  ])(
+    'returns the rejection from %s to Express instead of dropping it',
+    async (routePath, params) => {
+      const handlers = handlersFor(routePath) as ((
+        req: unknown,
+        res: unknown
+      ) => unknown)[];
+      const handler = handlers[handlers.length - 1];
+      const failure = new Error('response failed');
+      const res = {
+        locals: {},
+        status: vi.fn(() => {
+          throw failure;
+        }),
+      };
+
+      const returned = handler({ params }, res);
+
+      expect(returned).toBeInstanceOf(Promise);
+      await expect(returned).rejects.toBe(failure);
+    }
+  );
+
+  it('throws from the single-file download synchronously, which Express catches itself', () => {
+    const handlers = handlersFor('/download/:id/:filename') as ((
       req: unknown,
       res: unknown
     ) => unknown)[];
-    const send = vi.fn();
-    const res = { status: vi.fn(() => ({ send })) };
+    const handler = handlers[handlers.length - 1];
+    const failure = new Error('response failed');
+    const res = {
+      status: vi.fn(() => {
+        throw failure;
+      }),
+    };
 
-    const pending = recover({ params: { token: 'not-a-uuid' } }, res);
-
-    expect(pending).toBeInstanceOf(Promise);
-    await pending;
-    expect(res.status).toHaveBeenCalledWith(400);
+    expect(() =>
+      handler({ params: { id: 'not a workspace', filename: 'a.apkg' } }, res)
+    ).toThrow(failure);
   });
 });
 
@@ -117,5 +149,100 @@ describe('DownloadRouter anonymous recovery over HTTP', () => {
 
     expect(res.status).toBe(404);
     expect(getFileStream).not.toHaveBeenCalled();
+  });
+});
+
+describe('DownloadRouter failures over HTTP', () => {
+  const WORKSPACE_ID = 'workspace-1';
+  let workspaceBase: string;
+  let workspace: string;
+  let server: http.Server;
+  let url: string;
+
+  const diskFault = () =>
+    Object.assign(new Error('ENOENT: no such file or directory'), {
+      code: 'ENOENT',
+      errno: -2,
+    });
+
+  beforeEach(async () => {
+    workspaceBase = fs.mkdtempSync(path.join(os.tmpdir(), 'dl-router-ws-'));
+    workspace = path.join(workspaceBase, WORKSPACE_ID);
+    fs.mkdirSync(workspace);
+    fs.writeFileSync(path.join(workspace, 'deck.apkg'), 'deck');
+    process.env.WORKSPACE_BASE = workspaceBase;
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    vi.spyOn(console, 'info').mockImplementation(() => undefined);
+    const app = express();
+    app.use(cookieParser());
+    app.use(DownloadRouter());
+    app.use(
+      (
+        err: Error,
+        req: express.Request,
+        res: express.Response,
+        next: express.NextFunction
+      ) => {
+        if (err) {
+          void ErrorHandler(res, req, err);
+          return;
+        }
+        next();
+      }
+    );
+    server = http.createServer(app);
+    await new Promise<void>((resolve) => server.listen(0, resolve));
+    url = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+  });
+
+  afterEach(async () => {
+    vi.restoreAllMocks();
+    await new Promise<void>((resolve) => server.close(() => resolve()));
+    fs.rmSync(workspaceBase, { recursive: true, force: true });
+  });
+
+  function failStatOfWorkspace() {
+    const realStatSync = fs.statSync;
+    vi.spyOn(fs, 'statSync').mockImplementation(((
+      target: fs.PathLike,
+      options?: fs.StatSyncOptions
+    ) => {
+      if (target === workspace) {
+        throw diskFault();
+      }
+      return realStatSync(target, options);
+    }) as typeof fs.statSync);
+  }
+
+  it.each([`/download/${WORKSPACE_ID}`, `/download/${WORKSPACE_ID}/bulk`])(
+    'answers %s with the generic error when the workspace vanishes mid-request',
+    async (routePath) => {
+      failStatOfWorkspace();
+
+      const res = await fetch(`${url}${routePath}`);
+
+      expect(res.status).toBe(500);
+      expect(await res.json()).toEqual({
+        code: 'unknown',
+        message:
+          'Something broke on our end. Try again — if it keeps failing, email support@2anki.net.',
+      });
+    }
+  );
+
+  it('answers a single-file download with the generic error when the disk check fails', async () => {
+    const deckPath = path.join(workspace, 'deck.apkg');
+    const realExistsSync = fs.existsSync;
+    vi.spyOn(fs, 'existsSync').mockImplementation((target: fs.PathLike) => {
+      if (target === deckPath) {
+        throw diskFault();
+      }
+      return realExistsSync(target);
+    });
+
+    const res = await fetch(`${url}/download/${WORKSPACE_ID}/deck.apkg`);
+
+    expect(res.status).toBe(500);
+    expect(await res.json()).toMatchObject({ code: 'unknown' });
   });
 });
