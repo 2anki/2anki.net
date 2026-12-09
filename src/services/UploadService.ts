@@ -701,6 +701,7 @@ async function runClaudeRestartFiles(
   let tripped = false;
   for (const htmlFile of htmlFiles) {
     const content = await fs.promises.readFile(htmlFile, 'utf8');
+    const sourceFileName = path.relative(workspaceDir, htmlFile);
     const options = matchesPdfImageFallback(
       htmlFile,
       workspaceDir,
@@ -713,7 +714,7 @@ async function runClaudeRestartFiles(
             attachPageImages: settings?.embedImages ?? true,
           },
         }
-      : generateOptions;
+      : { ...generateOptions, sourceFileName };
     try {
       deckInfoArrays.push(
         await generateDeckInfo(

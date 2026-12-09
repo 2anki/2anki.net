@@ -11,6 +11,7 @@ export interface ConversionCacheKeyInput {
   isPaying?: boolean;
   model: string;
   promptVersion: string;
+  documentDeckName?: string;
 }
 
 export interface ConversionResultCacheSave<T> {
@@ -48,6 +49,9 @@ export function buildConversionCacheKey(
     isPaying: input.isPaying === true,
     model: input.model,
     promptVersion: input.promptVersion,
+    // Dropped from the JSON when undefined, so a document sent as one chunk
+    // keeps the key it had before chunked documents were given one deck name.
+    documentDeckName: input.documentDeckName,
   });
   return createHash('sha256').update(canonical).digest('hex');
 }

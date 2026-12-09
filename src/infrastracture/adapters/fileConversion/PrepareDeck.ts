@@ -1371,7 +1371,7 @@ async function buildClaudeDeck(
             attachPageImages: input.settings.embedImages,
           },
         }
-      : baseGenerateDeckInfoOptions;
+      : { ...baseGenerateDeckInfoOptions, sourceFileName: f.name };
   const generateForFile = (
     f: (typeof htmlFiles)[number],
     instructions?: string

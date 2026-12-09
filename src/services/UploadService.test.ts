@@ -5890,6 +5890,14 @@ describe('UploadService.restartClaudeJob — replays original conversion setting
     });
   });
 
+  it('names the restarted file to Claude by its path in the workspace', async () => {
+    await insertDoneJob();
+
+    const args = await restartAndWaitForGenerate();
+
+    expect(args[7]).toMatchObject({ sourceFileName: 'page.html' });
+  });
+
   it("rebuilds the restarted AI deck with the user's template and note types", async () => {
     await insertDoneJob();
     fs.writeFileSync(

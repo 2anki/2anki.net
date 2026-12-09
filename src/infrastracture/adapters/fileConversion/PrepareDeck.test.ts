@@ -273,6 +273,25 @@ describe('PrepareDeck — Claude AI flashcards branch', () => {
     }
   );
 
+  it("passes each file's name in the upload to Claude as its source file name", async () => {
+    generateDeckInfo.mockResolvedValueOnce([]).mockResolvedValueOnce([]);
+
+    await PrepareDeck({
+      name: 'notes.zip',
+      files: [
+        { name: 'Export/Week 1.html', contents: '<p>one</p>' },
+        { name: 'Export/Week 2.md', contents: 'two' },
+      ],
+      settings: makeSettings({ 'claude-ai-flashcards': 'true' }),
+      noLimits: true,
+      workspace: makeWorkspace(),
+    }).catch(() => undefined);
+
+    expect(
+      generateDeckInfo.mock.calls.map((call) => call[7].sourceFileName).sort()
+    ).toEqual(['Export/Week 1.html', 'Export/Week 2.md']);
+  });
+
   it.each([
     ['a signed-in subscriber', undefined],
     ['a pass holder without an account', 7],
