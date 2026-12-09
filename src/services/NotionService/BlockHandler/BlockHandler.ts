@@ -220,6 +220,12 @@ function errorClassAndStatus(error: unknown): {
 
 const PASSED_PAGE_ACCESS_CHECK_REUSE_MS = 30_000;
 
+interface PageAccessState {
+  inFlightCheck: Promise<void> | null;
+  passedAt: number | null;
+  failureSkippedOnPassedCheck: boolean;
+}
+
 // Container blocks that Notion lets a user nest a toggle inside but which the
 // top-level walk never recurses into, so a toggle wrapped in one was dropped
 // from the deck (#4827). The upload path cards every toggle not nested inside
@@ -535,9 +541,11 @@ class BlockHandler implements IBlockRenderer {
 
   private rootPageId: string | null = null;
 
-  private pageAccessCheck: Promise<void> | null = null;
-
-  private pageAccessCheckPassedAt: number | null = null;
+  private readonly pageAccess: PageAccessState = {
+    inFlightCheck: null,
+    passedAt: null,
+    failureSkippedOnPassedCheck: false,
+  };
 
   constructor(
     exporter: CustomExporter,
@@ -804,37 +812,51 @@ class BlockHandler implements IBlockRenderer {
   // for the page itself; when that fails the same way, the conversion fails
   // with Notion's error instead of finishing as a partial deck.
   private async throwIfPageAccessLost(fetchError: unknown): Promise<void> {
+    if (this.rootPageId == null || !isNotionAccessError(fetchError)) {
+      return;
+    }
+    if (this.pageAccessRecentlyConfirmed()) {
+      this.pageAccess.failureSkippedOnPassedCheck = true;
+      return;
+    }
+    await this.sharedPageAccessCheck(this.rootPageId);
+  }
+
+  private async recheckPageAccessIfAFailureWasSkipped(): Promise<void> {
     if (
       this.rootPageId == null ||
-      !isNotionAccessError(fetchError) ||
-      this.pageAccessRecentlyConfirmed()
+      !this.pageAccess.failureSkippedOnPassedCheck
     ) {
       return;
     }
-    const check = (this.pageAccessCheck ??= this.checkPageAccess(
-      this.rootPageId
-    ));
-    try {
-      await check;
-    } finally {
-      if (this.pageAccessCheck === check) {
-        this.pageAccessCheck = null;
-      }
-    }
+    this.pageAccess.failureSkippedOnPassedCheck = false;
+    await this.sharedPageAccessCheck(this.rootPageId);
   }
 
   private pageAccessRecentlyConfirmed(): boolean {
+    const { passedAt } = this.pageAccess;
     return (
-      this.pageAccessCheckPassedAt != null &&
-      Date.now() - this.pageAccessCheckPassedAt <
-        PASSED_PAGE_ACCESS_CHECK_REUSE_MS
+      passedAt != null &&
+      Date.now() - passedAt < PASSED_PAGE_ACCESS_CHECK_REUSE_MS
     );
+  }
+
+  private async sharedPageAccessCheck(rootPageId: string): Promise<void> {
+    const check = (this.pageAccess.inFlightCheck ??=
+      this.checkPageAccess(rootPageId));
+    try {
+      await check;
+    } finally {
+      if (this.pageAccess.inFlightCheck === check) {
+        this.pageAccess.inFlightCheck = null;
+      }
+    }
   }
 
   private async checkPageAccess(rootPageId: string): Promise<void> {
     try {
       await this.api.getPage(rootPageId);
-      this.pageAccessCheckPassedAt = Date.now();
+      this.pageAccess.passedAt = Date.now();
     } catch (pageError: unknown) {
       if (isNotionAccessError(pageError)) {
         markPageAccessLost(pageError);
@@ -1255,12 +1277,14 @@ class BlockHandler implements IBlockRenderer {
 
   async findFlashcards(locator: Finder): Promise<Deck[]> {
     this.rootPageId = locator.parentType === 'page' ? locator.topLevelId : null;
-    this.pageAccessCheckPassedAt = null;
+    this.pageAccess.passedAt = null;
+    this.pageAccess.failureSkippedOnPassedCheck = false;
     this.headingTags = locator.rules.TAGS === 'heading';
     this.chosenRescueRule = locator.rescueRule;
     this.deferredChosen = [];
     try {
       const decks = await this.findDecks(locator);
+      await this.recheckPageAccessIfAFailureWasSkipped();
       this.applyChosenRescue(decks);
       return decks;
     } finally {

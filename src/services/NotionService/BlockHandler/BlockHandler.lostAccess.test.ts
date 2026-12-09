@@ -123,6 +123,23 @@ function childPage(id: string, title: string): BlockObjectResponse {
   } as unknown as BlockObjectResponse;
 }
 
+function callout(id: string, text: string): BlockObjectResponse {
+  return {
+    object: 'block',
+    id,
+    parent: { type: 'block_id', block_id: 'toggle' },
+    created_time: '',
+    last_edited_time: '',
+    created_by: { object: 'user', id: 'u' },
+    last_edited_by: { object: 'user', id: 'u' },
+    has_children: true,
+    archived: false,
+    in_trash: false,
+    type: 'callout',
+    callout: { rich_text: richText(text), color: 'default', icon: null },
+  } as unknown as BlockObjectResponse;
+}
+
 function list(results: BlockObjectResponse[]): ListBlockChildrenResponse {
   return {
     object: 'list',
@@ -181,9 +198,12 @@ function pageLostAfterFirstRead(error: APIResponseError) {
   return vi.fn().mockResolvedValueOnce(rootPage).mockRejectedValue(error);
 }
 
-function newHandler(api: NotionAPIWrapper): BlockHandler {
+function newHandler(
+  api: NotionAPIWrapper,
+  options: Record<string, string> = {}
+): BlockHandler {
   const exporter = new CustomExporter('', new Workspace(true, 'fs').location);
-  return new BlockHandler(exporter, api, new CardOption({}));
+  return new BlockHandler(exporter, api, new CardOption(options));
 }
 
 function convert(
@@ -468,12 +488,84 @@ describe('BlockHandler page access check within one conversion', () => {
     'toggle-readable': [paragraph('answer-1', 'Retrieving from memory')],
   };
 
-  it('checks the page once when many back sides fail on a page that is still shared', async () => {
+  it('checks the page once during the walk and once at the end when many back sides fail on a page that is still shared', async () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {});
     const getPage = vi.fn().mockResolvedValue(rootPage);
     const api = buildApi({
       getPage,
       blocks: manyGone,
+      failure: notionError(APIErrorCode.ObjectNotFound, 404),
+    });
+
+    const decks = await convert(api);
+
+    expect(backs(decks)).toContainEqual(
+      expect.stringContaining('Retrieving from memory')
+    );
+    expect(getPage.mock.calls).toEqual([[ROOT_ID], [ROOT_ID], [ROOT_ID]]);
+  });
+
+  it('fails the conversion when access is lost after a passed check and a later back side fails inside the 30 seconds', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-09T10:00:00Z'));
+    const pageError = notionError(APIErrorCode.ObjectNotFound, 404);
+    const getPage = vi
+      .fn()
+      .mockResolvedValueOnce(rootPage)
+      .mockResolvedValueOnce(rootPage)
+      .mockRejectedValue(pageError);
+    const api = buildApi({
+      getPage,
+      blocks: {
+        [ROOT_ID]: [
+          toggle('toggle-readable', 'What is recall?'),
+          toggle('deleted-toggle', 'Deleted'),
+          toggle('lost-toggle', 'Lost'),
+        ],
+        'toggle-readable': twoToggles['toggle-readable'],
+      },
+      failure: notionError(APIErrorCode.ObjectNotFound, 404),
+    });
+
+    await expect(convert(api)).rejects.toBe(pageError);
+    expect(getPage).toHaveBeenCalledTimes(3);
+  });
+
+  it('fails the conversion when the failure remembered on a passed check happens inside a plain-text callout', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const pageError = notionError(APIErrorCode.ObjectNotFound, 404);
+    const getPage = vi
+      .fn()
+      .mockResolvedValueOnce(rootPage)
+      .mockResolvedValueOnce(rootPage)
+      .mockRejectedValue(pageError);
+    const api = buildApi({
+      getPage,
+      blocks: {
+        [ROOT_ID]: [
+          toggle('toggle-readable', 'What is recall?'),
+          toggle('deleted-toggle', 'Deleted'),
+          toggle('question', 'What is spacing?'),
+        ],
+        'toggle-readable': twoToggles['toggle-readable'],
+        question: [callout('lost-callout', 'Remember')],
+      },
+      failure: notionError(APIErrorCode.ObjectNotFound, 404),
+    });
+
+    await expect(
+      convert(api, newHandler(api, { paragraph: 'true' }))
+    ).rejects.toBe(pageError);
+    expect(getPage).toHaveBeenCalledTimes(3);
+  });
+
+  it('does not check the page again at the end when no failure was skipped on a passed check', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const getPage = vi.fn().mockResolvedValue(rootPage);
+    const api = buildApi({
+      getPage,
+      blocks: twoToggles,
       failure: notionError(APIErrorCode.ObjectNotFound, 404),
     });
 
