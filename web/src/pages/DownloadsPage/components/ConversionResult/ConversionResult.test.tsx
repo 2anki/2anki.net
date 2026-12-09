@@ -672,6 +672,7 @@ describe('ConversionResult — failed variant', () => {
     'points an iPhone visitor at the app when a %s job failed with: %s',
     (source, failureReason) => {
       const restoreDevice = mockDevice('iphone');
+      mockTrack.mockClear();
       try {
         render(
           <MemoryRouter>
