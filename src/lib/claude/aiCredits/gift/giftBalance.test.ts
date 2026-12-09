@@ -89,8 +89,8 @@ describe('gift terms', () => {
     expect(giftClaimsOpen(new Date(at))).toBe(open);
   });
 
-  it('caps the gift at 15,000 credits in all', () => {
-    expect(AI_GIFT_TOTAL_BUDGET_CREDITS).toBe(15000);
+  it('caps the gift at 30,000 credits in all', () => {
+    expect(AI_GIFT_TOTAL_BUDGET_CREDITS).toBe(30000);
   });
 
   it('has room only while exposure plus one claim stays within the budget', () => {

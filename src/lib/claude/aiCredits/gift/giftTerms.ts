@@ -2,15 +2,16 @@
 // promotional Anthropic credit that lapses on 2027-01-02 15:43 UTC, so the
 // window closes before then and the total is capped: spend past the promotion
 // is billed. The cap counts every grant since the gift began, the first round
-// (which ended 2026-12-04) included; that credit also pays for every other
-// Claude call on the site, so the cap leaves room for those.
+// (which ended 2026-12-04) included. That credit also pays for every other
+// Claude call on the site, and since 2026-12-09 the cap is no longer sized to
+// fit inside it: the owner accepted that the gift may spend past the promotion.
 
 export const AI_GIFT_CREDITS_PER_CLAIM = 100;
 
 // Exposure (credits already spent from gift grants plus unspent credits of
 // grants that have not expired) may never pass this. A new grant needs room
 // for a whole AI_GIFT_CREDITS_PER_CLAIM.
-export const AI_GIFT_TOTAL_BUDGET_CREDITS = 15000;
+export const AI_GIFT_TOTAL_BUDGET_CREDITS = 30000;
 
 // A grant's clock starts at its first AI call, not when it is made.
 export const AI_GIFT_VALID_DAYS = 7;
