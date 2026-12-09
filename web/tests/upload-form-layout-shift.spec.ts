@@ -85,11 +85,23 @@ async function idleContentBox(page: Page): Promise<Box> {
   });
 }
 
+// Inter arrives from Google Fonts whenever the network allows and swaps in;
+// held back, the page keeps its metric-matched fallback for the whole test.
+async function holdBackGoogleFonts(page: Page): Promise<void> {
+  await page.route(/^https:\/\/fonts\.(googleapis|gstatic)\.com\//, (route) =>
+    route.fulfill({ status: 200, contentType: 'text/css', body: '' })
+  );
+}
+
 async function openSignedOut(page: Page, path: string): Promise<void> {
+  await holdBackGoogleFonts(page);
   await mockSignedOutBackend(page);
   await recordLayoutShifts(page);
   await page.goto(path);
   await expect(page.locator(IDLE_CONTENT)).toBeVisible();
+  await page.evaluate(async () => {
+    await document.fonts.ready;
+  });
 }
 
 for (const viewport of VIEWPORTS) {
