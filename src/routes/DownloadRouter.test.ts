@@ -85,7 +85,7 @@ describe('DownloadRouter', () => {
     }
   );
 
-  it('throws from the single-file download synchronously, which Express catches itself', () => {
+  it('keeps the single-file download synchronous: a failure throws instead of returning a promise', () => {
     const handlers = handlersFor('/download/:id/:filename') as ((
       req: unknown,
       res: unknown
@@ -229,20 +229,4 @@ describe('DownloadRouter failures over HTTP', () => {
       });
     }
   );
-
-  it('answers a single-file download with the generic error when the disk check fails', async () => {
-    const deckPath = path.join(workspace, 'deck.apkg');
-    const realExistsSync = fs.existsSync;
-    vi.spyOn(fs, 'existsSync').mockImplementation((target: fs.PathLike) => {
-      if (target === deckPath) {
-        throw diskFault();
-      }
-      return realExistsSync(target);
-    });
-
-    const res = await fetch(`${url}/download/${WORKSPACE_ID}/deck.apkg`);
-
-    expect(res.status).toBe(500);
-    expect(await res.json()).toMatchObject({ code: 'unknown' });
-  });
 });

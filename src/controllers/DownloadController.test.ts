@@ -5,9 +5,18 @@ import { Readable, Writable } from 'stream';
 import path from 'path';
 import os from 'os';
 import fs from 'fs';
+import type { EventEmitter } from 'node:events';
+import type DownloadService from '../services/DownloadService';
 import { track } from '../services/events/track';
+import { createZipArchive } from '../lib/archiver/createZipArchive';
 
 vi.mock('../services/events/track', () => ({ track: vi.fn() }));
+
+vi.mock('../lib/archiver/createZipArchive', async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import('../lib/archiver/createZipArchive')>();
+  return { createZipArchive: vi.fn(actual.createZipArchive) };
+});
 
 const trackMock = track as Mock;
 
@@ -455,6 +464,104 @@ describe('DownloadController.getBulkDownload', () => {
     await controller.getBulkDownload(req, res);
 
     expect(trackMock).not.toHaveBeenCalled();
+  });
+
+  describe('when the zip module fails', () => {
+    const zipFailure = new Error('zip module failed');
+
+    async function failZipModule(when: 'before-bytes' | 'after-first-bytes') {
+      const { createZipArchive: realCreateZipArchive } = await vi.importActual<
+        typeof import('../lib/archiver/createZipArchive')
+      >('../lib/archiver/createZipArchive');
+      vi.mocked(createZipArchive).mockImplementationOnce((options) => {
+        const archive = realCreateZipArchive(options);
+        const zipModule = (
+          archive as unknown as { _module: { engine: EventEmitter } }
+        )._module.engine;
+        const realFinalize = archive.finalize.bind(archive);
+        archive.finalize = () => {
+          const settled = realFinalize();
+          if (when === 'before-bytes') {
+            zipModule.emit('error', zipFailure);
+          } else {
+            archive.once('data', () => zipModule.emit('error', zipFailure));
+          }
+          return settled;
+        };
+        return archive;
+      });
+    }
+
+    function trackedResponse() {
+      const chunks: Buffer[] = [];
+      const sink = new Writable({
+        write(chunk, _enc, cb) {
+          chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
+          cb();
+        },
+      });
+      const send = vi.fn();
+      const res = Object.assign(sink, {
+        setHeader: vi.fn(),
+        status: vi.fn().mockReturnThis(),
+        send,
+        destroy: vi.fn(),
+      });
+      Object.defineProperty(res, 'headersSent', {
+        get: () => chunks.length > 0 || send.mock.calls.length > 0,
+      });
+      return res as unknown as Response & { destroy: Mock; send: Mock };
+    }
+
+    function workspaceWithDeck(id: string) {
+      const workspace = path.join(workspaceBase, id);
+      fs.mkdirSync(workspace);
+      fs.writeFileSync(path.join(workspace, 'one.apkg'), 'a');
+    }
+
+    beforeEach(() => {
+      vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    });
+
+    afterEach(() => {
+      vi.mocked(console.error).mockRestore();
+    });
+
+    it('cuts the connection and settles the request when the zip breaks mid-stream', async () => {
+      workspaceWithDeck('bulk-mid-stream-failure');
+      await failZipModule('after-first-bytes');
+      const controller = new DownloadController(
+        makeService() as unknown as DownloadService
+      );
+      const req = {
+        params: { id: 'bulk-mid-stream-failure' },
+      } as unknown as Request;
+      const res = trackedResponse();
+
+      await controller.getBulkDownload(req, res);
+
+      expect(res.destroy).toHaveBeenCalledWith(zipFailure);
+      expect(res.status).not.toHaveBeenCalled();
+    });
+
+    it('answers one 500 when the zip breaks before any bytes go out', async () => {
+      workspaceWithDeck('bulk-early-failure');
+      await failZipModule('before-bytes');
+      const controller = new DownloadController(
+        makeService() as unknown as DownloadService
+      );
+      const req = {
+        params: { id: 'bulk-early-failure' },
+      } as unknown as Request;
+      const res = trackedResponse();
+
+      await controller.getBulkDownload(req, res);
+
+      expect(res.status).toHaveBeenCalledTimes(1);
+      expect(res.status).toHaveBeenCalledWith(500);
+      expect(res.send).toHaveBeenCalledTimes(1);
+      expect(res.send).toHaveBeenCalledWith('Error creating bulk download');
+    });
   });
 });
 
