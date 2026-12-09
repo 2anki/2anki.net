@@ -15,11 +15,12 @@ Real work (a bug, a feature, a code change a read decided on) still gets a GitHu
 
 ## Fields
 
-Every item sets Status, Area, Owner and, when there is a date, Due:
+Every item sets Status, Area, Owner, Priority and, when there is a date, Due:
 
 | Field | Value |
 | --- | --- |
-| Status | `Todo`; `Done` once the read is taken and its verdict acted on, or the owner step is done |
+| Status | `Todo` for a read or a step that is waiting for its date; `Needs you` when Alexander has to act or decide now; `Done` once the read is taken and its verdict acted on, or the owner step is done. `Backlog`, `Ready for Claude` and `In Progress` are his to set when he hands work to an agent |
+| Priority | `High` when production is broken or money is being lost, `Medium` by default, `Low` for a nice-to-have |
 | Area | the surface it is about: `2anki web`, `2anki app`, `Google Ads`, `Distribution`, `Other apps`, `TubeHabit`, `Company` |
 | Owner | `Claude` for a read an agent can run; `Alexander` for an owner step or a read only he can open (a Google Ads or Search Console dashboard); `Other agent` for work handed to an agent in another repo or session |
 | Due | the read date or the external deadline |
@@ -35,12 +36,14 @@ gh project item-create 4 --owner Laer-Smart --title "<title>" --body "<body>" --
 gh project item-edit --project-id PVT_kwDOC1YeNs4Bo_mp --id <item-id> --field-id PVTSSF_lADOC1YeNs4Bo_mpzhndKnE --single-select-option-id <status-option-id>
 gh project item-edit --project-id PVT_kwDOC1YeNs4Bo_mp --id <item-id> --field-id PVTSSF_lADOC1YeNs4Bo_mpzhndKqU --single-select-option-id <area-option-id>
 gh project item-edit --project-id PVT_kwDOC1YeNs4Bo_mp --id <item-id> --field-id PVTSSF_lADOC1YeNs4Bo_mpzhndKqk --single-select-option-id <owner-option-id>
+gh project item-edit --project-id PVT_kwDOC1YeNs4Bo_mp --id <item-id> --field-id PVTSSF_lADOC1YeNs4Bo_mpzhnomi4 --single-select-option-id <priority-option-id>
 gh project item-edit --project-id PVT_kwDOC1YeNs4Bo_mp --id <item-id> --field-id PVTF_lADOC1YeNs4Bo_mpzhndKqo --date <YYYY-MM-DD>
 ```
 
 | Field | Option IDs |
 | --- | --- |
-| Status | `Todo` `f75ad846`, `In Progress` `47fc9ee4`, `Done` `98236657` |
+| Status | `Backlog` `f698fcc2`, `Todo` `f75ad846`, `Ready for Claude` `142ddccb`, `In Progress` `47fc9ee4`, `Needs you` `738aa961`, `Done` `98236657` |
+| Priority (field `PVTSSF_lADOC1YeNs4Bo_mpzhnomi4`) | `High` `6839a30f`, `Medium` `2df780e4`, `Low` `20905bff` |
 | Area | `2anki web` `16001be3`, `2anki app` `75390195`, `Google Ads` `00b69850`, `Distribution` `fb0de01b`, `Other apps` `e91364de`, `TubeHabit` `fdc7f46c`, `Company` `ac903c5f` |
 | Owner | `Alexander` `b8f8f72c`, `Claude` `f01b09b7`, `Other agent` `ccb60974` |
 
