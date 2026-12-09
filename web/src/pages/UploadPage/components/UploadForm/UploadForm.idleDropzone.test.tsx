@@ -113,9 +113,10 @@ describe('the idle drop zone', () => {
     const { container } = renderUploadForm();
     const panel = localPanel(container);
     const deletion = within(panel).getByText(FILES_DELETED);
-    const content = deletion.parentElement;
+    const content = panel.querySelector('[class*="stateContent"]');
+    const elements = Array.from(content?.querySelectorAll('*') ?? []);
 
-    expect(content?.lastElementChild).toBe(deletion);
+    expect(elements.at(-1)).toBe(deletion);
   });
 
   it('names the file input after the drop prompt and the button only', () => {
