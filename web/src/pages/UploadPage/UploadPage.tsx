@@ -44,6 +44,7 @@ import {
   forgetGiftSignupOrigin,
   takeGiftSignupOrigin,
 } from '../../lib/aiGift/giftSignupOrigin';
+import { IosAppLink } from '../../components/IosAppLink/IosAppLink';
 import pageStyles from './UploadPage.module.css';
 
 const SIGNUP_FLAG_KEY = 'signup_completed_tracked';
@@ -718,6 +719,7 @@ export function UploadPage({ setErrorMessage }: Readonly<Props>) {
                 <p className={pageStyles.stepBody}>
                   {t('upload.page.step3Body')}
                 </p>
+                <IosAppLink placement="upload_study_step" copy="study" />
               </div>
             </div>
           </div>

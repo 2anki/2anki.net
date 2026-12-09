@@ -12,6 +12,10 @@ import {
   classifyNotionTooLarge,
   classifyUploadError,
 } from '../../../../components/errors/helpers/getErrorMessage';
+import {
+  IosAppLink,
+  isTooLargeUploadCode,
+} from '../../../../components/IosAppLink/IosAppLink';
 import { parseAmbiguousColumnsPayload } from '../../../../lib/fieldMapping/types';
 import { usePassPrices } from '../../../../lib/hooks/usePassPrices';
 import { get2ankiApi } from '../../../../lib/backend/get2ankiApi';
@@ -448,6 +452,9 @@ function FailedVariant({
           ? `${friendly.title} ${friendly.detail}`
           : friendly.title}
       </p>
+      {isTooLargeUploadCode(errorBody.code) && (
+        <IosAppLink placement="downloads_too_large" copy="tooLarge" />
+      )}
       <p>
         {t('conversionResult.checkStatusPrefix')}
         <Link to="/status">{t('conversionResult.checkStatus')}</Link>

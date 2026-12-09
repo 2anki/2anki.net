@@ -25,6 +25,7 @@ import { saveValueInLocalStorage } from '../../lib/data_layer/saveValueInLocalSt
 import { AiChoice } from '../../components/AiChoice/AiChoice';
 import { useSignedOutGiftHelp } from '../../components/AiChoice/useSignedOutGiftHelp';
 import { TrustNote } from '../../components/TrustNote/TrustNote';
+import { IosAppLink } from '../../components/IosAppLink/IosAppLink';
 import { ShowcaseSection } from './ShowcaseSection';
 import sharedStyles from '../../styles/shared.module.css';
 import styles from './HomePage.module.css';
@@ -257,7 +258,9 @@ export function HomePage({
           <Link
             to="/app/"
             className={styles.cardOptionsLink}
-            onClick={() => track('home_native_app_link_clicked')}
+            onClick={() =>
+              track('home_native_app_link_clicked', { placement: 'hero' })
+            }
           >
             {t('home.hero.nativeApps')}
           </Link>
@@ -277,6 +280,9 @@ export function HomePage({
                 </span>
                 <p className={styles.stepTitle}>{t(step.titleKey)}</p>
                 <p className={styles.stepBody}>{t(step.bodyKey)}</p>
+                {step.id === 'study' && (
+                  <IosAppLink placement="home_study_step" copy="study" />
+                )}
               </div>
             ))}
           </div>

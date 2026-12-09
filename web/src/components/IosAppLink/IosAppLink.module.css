@@ -1,0 +1,14 @@
+.line {
+  margin: 0.5rem 0 0;
+  font-size: var(--text-sm);
+}
+
+.link {
+  color: var(--color-text-link);
+  font-weight: var(--font-medium);
+  text-decoration: none;
+}
+
+.link:hover {
+  text-decoration: underline;
+}

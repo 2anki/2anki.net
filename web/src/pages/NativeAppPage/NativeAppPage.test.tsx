@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { HelmetProvider } from 'react-helmet-async';
@@ -94,7 +94,7 @@ describe('NativeAppPage', () => {
     });
     expect(badges[0]).toHaveAttribute('href', links.iosUrl);
     expect(badges[0]).toHaveAttribute('target', '_blank');
-    expect(badges[0]).toHaveAttribute('rel', 'noopener noreferrer');
+    expect(badges[0]).toHaveAttribute('rel', 'noopener');
     expect(
       screen.getByText('On the App Store for iPhone, iPad, and Mac.')
     ).toBeInTheDocument();
@@ -108,7 +108,16 @@ describe('NativeAppPage', () => {
       name: 'Also on the Mac App Store',
     });
     expect(macLinks[0]).toHaveAttribute('href', links.macUrl);
-    expect(macLinks[0]).toHaveAttribute('rel', 'noopener noreferrer');
+    expect(macLinks[0]).toHaveAttribute('rel', 'noopener');
+  });
+
+  it('carries the App Store smart banner tag in the page head', async () => {
+    renderPage();
+    await waitFor(() =>
+      expect(
+        document.head.querySelector('meta[name="apple-itunes-app"]')
+      ).toHaveAttribute('content', 'app-id=6775249373')
+    );
   });
 
   it('fires native_app_store_clicked with placement on a badge click', async () => {
