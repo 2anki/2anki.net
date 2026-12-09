@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -89,6 +89,29 @@ describe('UploadPage how it works before Make better decks', () => {
       restoreDevice();
     }
   });
+
+  it.each([
+    ['a signed-in free account', { patreon: false, subscriber: false }],
+    ['a paying account', { patreon: false, subscriber: true }],
+    ['a lifetime account', { patreon: true, subscriber: false }],
+  ])(
+    'points an iPhone visitor on %s at the app under the Open in Anki step',
+    (_label, locals) => {
+      const restoreDevice = mockDevice('iphone');
+      try {
+        fakeData = { user: { id: 1, email: 'a@example.com' }, locals };
+        renderPage();
+        const step = screen.getByText('Open in Anki').parentElement!;
+        expect(
+          within(step).getByRole('link', {
+            name: 'On iPhone or iPad? Build decks on your device with the 2anki app →',
+          })
+        ).toHaveAttribute('href', '/app/');
+      } finally {
+        restoreDevice();
+      }
+    }
+  );
 
   it('shows no app line under the Open in Anki step on a Mac', () => {
     const restoreDevice = mockDevice('mac');

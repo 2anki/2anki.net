@@ -18,13 +18,15 @@ const renderLink = (copy: 'study' | 'tooLarge' = 'study') =>
   );
 
 describe('IosAppLink', () => {
+  let restoreDevice = () => {};
+
   afterEach(() => {
-    vi.restoreAllMocks();
+    restoreDevice();
     trackMock.mockClear();
   });
 
   it('links an iPhone visitor to the app page', () => {
-    mockDevice('iphone');
+    restoreDevice = mockDevice('iphone');
     renderLink();
     expect(
       screen.getByRole('link', {
@@ -34,7 +36,7 @@ describe('IosAppLink', () => {
   });
 
   it('links an iPad that reports itself as a Mac', () => {
-    mockDevice('ipad');
+    restoreDevice = mockDevice('ipad');
     renderLink('tooLarge');
     expect(
       screen.getByRole('link', {
@@ -44,13 +46,13 @@ describe('IosAppLink', () => {
   });
 
   it('shows nothing on a Mac', () => {
-    mockDevice('mac');
+    restoreDevice = mockDevice('mac');
     const { container } = renderLink();
     expect(container).toBeEmptyDOMElement();
   });
 
   it('records the click with its placement', () => {
-    mockDevice('iphone');
+    restoreDevice = mockDevice('iphone');
     renderLink();
     fireEvent.click(screen.getByRole('link'));
     expect(trackMock).toHaveBeenCalledWith('home_native_app_link_clicked', {

@@ -146,6 +146,24 @@ function stubServer(): Mock {
   return fetchMock;
 }
 
+function stubTooLargeServer(): Mock {
+  const fetchMock = vi.fn((url: string) =>
+    url === '/api/upload/file'
+      ? Promise.resolve(
+          new Response(
+            JSON.stringify({ code: 'too_large', message: 'Upload failed.' }),
+            { status: 413, headers: { 'Content-Type': 'application/json' } }
+          )
+        )
+      : Promise.resolve(new Response(null, { status: 204 }))
+  );
+  vi.stubGlobal('fetch', fetchMock);
+  return fetchMock;
+}
+
+const TOO_LARGE_APP_LINE =
+  'On iPhone or iPad? The 2anki app converts files on your device, with nothing to upload →';
+
 const uploadsSent = (fetchMock: Mock) =>
   fetchMock.mock.calls.filter(([url]) => url === '/api/upload/file');
 
@@ -404,7 +422,7 @@ describe('UploadForm refuses a file over the upload limit before sending it', ()
       ]);
 
       const link = await screen.findByRole('link', {
-        name: 'On iPhone or iPad? The 2anki app converts files on your device, with nothing to upload →',
+        name: TOO_LARGE_APP_LINE,
       });
       expect(link).toHaveAttribute('href', '/app/');
       fireEvent.click(link);
@@ -443,6 +461,85 @@ describe('UploadForm refuses a file over the upload limit before sending it', ()
       }
     }
   );
+
+  it.each([
+    ['a signed-in free account', signedInFree],
+    ['a signed-out visitor', signedOut],
+  ])(
+    'points an iPhone visitor at the app for a file over the paid limit from %s',
+    async (_label, locals) => {
+      const restoreDevice = mockDevice('iphone');
+      try {
+        setLocals(locals);
+        const fetchMock = stubServer();
+        const { container } = renderForm();
+
+        await pickAndSubmit(container, [
+          fileOfSize('archive.zip', UPLOAD_FILE_PAYING_MAX_BYTES + 1),
+        ]);
+
+        expect(
+          await screen.findByRole('link', { name: TOO_LARGE_APP_LINE })
+        ).toHaveAttribute('href', '/app/');
+        await settle();
+        expect(uploadsSent(fetchMock)).toEqual([]);
+      } finally {
+        restoreDevice();
+      }
+    }
+  );
+
+  it.each([
+    ['a signed-out visitor', signedOut],
+    ['a signed-in free account', signedInFree],
+    ['a paying account', paying],
+  ])(
+    'points an iPhone visitor at the app when the server says the file is too large for %s',
+    async (_label, locals) => {
+      const restoreDevice = mockDevice('iphone');
+      try {
+        setLocals(locals);
+        const fetchMock = stubTooLargeServer();
+        const { container } = renderForm();
+
+        await pickAndSubmit(container, [fileOfSize('notes.pdf', 1024)]);
+
+        expect(
+          await screen.findByRole('link', { name: TOO_LARGE_APP_LINE })
+        ).toHaveAttribute('href', '/app/');
+        expect(uploadsSent(fetchMock)).toHaveLength(1);
+        await settle();
+      } finally {
+        restoreDevice();
+      }
+    }
+  );
+
+  it('points an iPhone visitor at the app when a free file over the limit is sent after a failed account read and the server refuses it', async () => {
+    const restoreDevice = mockDevice('iphone');
+    try {
+      setLocals(signedInFree, {
+        refetch: vi
+          .fn()
+          .mockResolvedValue({ status: 'error', data: undefined }),
+      });
+      const fetchMock = stubTooLargeServer();
+      const { container } = renderForm();
+
+      await pickAndSubmit(container, [
+        fileOfSize('lecture.pdf', UPLOAD_FILE_FREE_MAX_BYTES + 1),
+      ]);
+
+      expect(
+        await screen.findByRole('link', { name: TOO_LARGE_APP_LINE })
+      ).toHaveAttribute('href', '/app/');
+      expect(uploadsSent(fetchMock)).toHaveLength(1);
+      expect(screen.queryByText(OVER_FREE_TITLE)).toBeNull();
+      await settle();
+    } finally {
+      restoreDevice();
+    }
+  });
 
   it('shows no app line beside the too-large copy on a Mac', async () => {
     const restoreDevice = mockDevice('mac');
@@ -801,6 +898,27 @@ describe('UploadForm unlock of a locked PDF', () => {
     expect(screen.queryByLabelText('PDF password')).toBeNull();
     await settle();
     expect(unlocksSent(fetchMock)).toEqual([]);
+  });
+
+  it('points an iPhone visitor at the app for a locked PDF over the unlock limit', async () => {
+    const restoreDevice = mockDevice('iphone');
+    try {
+      setLocals(paying);
+      stubLockedPdfServer();
+      const { container } = renderForm();
+
+      await pickAndSubmit(container, [
+        fileOfSize('locked.pdf', PDF_UNLOCK_MAX_BYTES + 1),
+      ]);
+      await unlock();
+
+      expect(
+        await screen.findByRole('link', { name: TOO_LARGE_APP_LINE })
+      ).toHaveAttribute('href', '/app/');
+      await settle();
+    } finally {
+      restoreDevice();
+    }
   });
 
   it('sends a locked PDF exactly at the unlock limit with its password', async () => {

@@ -669,7 +669,7 @@ describe('ConversionResult — failed variant', () => {
       'This upload is too large to process. Split it into smaller uploads and try again.',
     ],
   ] as const)(
-    'points an iPhone visitor at the app when a %s job was too large',
+    'points an iPhone visitor at the app when a %s job failed with: %s',
     (source, failureReason) => {
       const restoreDevice = mockDevice('iphone');
       try {
