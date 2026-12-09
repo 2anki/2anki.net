@@ -108,7 +108,6 @@ describe('findOrphanTokens', () => {
     '--color-gold-text-darker',
     '--color-gold-shadow',
     '--color-indigo',
-    '--color-indigo-dark',
   ];
 
   it('introduces no orphaned color tokens beyond the known baseline', () => {
