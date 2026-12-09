@@ -1,4 +1,9 @@
+import { vi } from 'vitest';
 import * as cheerio from 'cheerio';
+import * as XLSX from 'xlsx';
+import { convertXLSXToHTML } from '../../infrastracture/adapters/fileConversion/convertXLSXToHTML';
+import { combineSlidesIntoHTML } from '../pdf/combineSlidesIntoHTML';
+import type { SlideUnit } from '../parser/sourceUnits/extractPptxSourceUnits';
 import { buildUserContentBlocks, type DeckInfo } from './ClaudeService';
 import { deterministicId } from './deterministicId';
 import {
@@ -250,6 +255,225 @@ describe('deckNameFromFileName', () => {
   });
 });
 
+describe('chooseDocumentDeckName — names no one chose', () => {
+  it.each([
+    'deck.md',
+    'deck.html',
+    'Untitled.html',
+    'upload.txt',
+    'index.html',
+    'Default.pdf',
+    'document.md',
+    'file.html',
+    'page.html',
+  ])('does not name a document after the placeholder file name %j', (name) => {
+    expect(
+      deriveDocumentDeckName('<p>Some pasted text</p>', name)
+    ).toBeUndefined();
+  });
+
+  it('still names a document after a real file name', () => {
+    expect(
+      deriveDocumentDeckName('<p>Some pasted text</p>', 'deck of cells.md')
+    ).toBe('deck of cells');
+  });
+});
+
+describe('chooseDocumentDeckName — titles converters write from the file name', () => {
+  function workbook(): Buffer {
+    const book = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(
+      book,
+      XLSX.utils.aoa_to_sheet([
+        ['Front', 'Back'],
+        ['Mitosis', 'Cell division'],
+      ]),
+      'Sheet1'
+    );
+    return XLSX.write(book, { type: 'buffer', bookType: 'xlsx' });
+  }
+
+  function slide(id: string, title: string): SlideUnit {
+    return {
+      id,
+      visibleText: title,
+      speakerNotes: '',
+      role: 'title',
+      title,
+      paragraphs: ['An answer'],
+      chromeParagraphs: [],
+      textWithChrome: [],
+      hasPicture: false,
+    };
+  }
+
+  it('drops the extension from a spreadsheet title', () => {
+    const html = convertXLSXToHTML(workbook(), 'grades.xlsx');
+
+    expect(deriveDocumentDeckName(html, undefined)).toBe('grades');
+  });
+
+  it.each(['slides.pdf', 'slides.pptx'])(
+    'drops the extension from a slide deck title %j',
+    (title) => {
+      const html = combineSlidesIntoHTML(
+        [slide('1', 'First'), slide('2', 'Second')],
+        [],
+        title
+      );
+
+      expect(deriveDocumentDeckName(html, undefined)).toBe('slides');
+    }
+  );
+
+  it('keeps a title that only looks like it has an extension', () => {
+    expect(
+      deriveDocumentDeckName('<title>Version 2.0 notes</title>', undefined)
+    ).toBe('Version 2.0 notes');
+  });
+});
+
+describe('buildDocumentDeckInstruction', () => {
+  it('is one labelled line naming the deck and how sub-decks start', () => {
+    expect(buildDocumentDeckInstruction('Photosynthesis::Light')).toBe(
+      'Deck: put every card in the deck "Photosynthesis::Light"; a sub-deck name must start with "Photosynthesis::Light::".'
+    );
+  });
+});
+
+describe('chooseDocumentDeckName — titles that are the file name', () => {
+  it('marks a PDF text title that repeats the file name as file-derived', () => {
+    expect(
+      chooseDocumentDeckName(
+        readDocumentTitles(cheerio.load('<title>lecture</title><p>x</p>')),
+        'lecture.pdf.html'
+      )
+    ).toEqual({ name: 'lecture', fromFileName: true });
+  });
+
+  it('marks a title with a source extension as file-derived', () => {
+    expect(
+      chooseDocumentDeckName(
+        readDocumentTitles(cheerio.load('<title>grades.xlsx</title>')),
+        undefined
+      )
+    ).toEqual({ name: 'grades', fromFileName: true });
+  });
+
+  it('keeps a real title as content beside an unrelated file name', () => {
+    expect(
+      chooseDocumentDeckName(
+        readDocumentTitles(cheerio.load('<title>Cell biology</title>')),
+        'lecture.pdf.html'
+      )
+    ).toEqual({ name: 'Cell biology', fromFileName: false });
+  });
+
+  it('skips a placeholder file name written as the title', () => {
+    expect(
+      chooseDocumentDeckName(
+        readDocumentTitles(cheerio.load('<title>Default.pdf</title>')),
+        undefined
+      )
+    ).toBeUndefined();
+  });
+
+  it('collapses C1 control characters like other control characters', () => {
+    expect(
+      deriveDocumentDeckName('<h1>Cell\u0090biology\u009F</h1>', undefined)
+    ).toBe('Cell biology');
+  });
+});
+
+describe('rootUnderDocumentDeck — model answers that spell the root', () => {
+  it('roots an answer that is the raw h1 as the document deck', () => {
+    expect(
+      rootUnderDocumentDeck([deck('Biology::Cells')], 'Biology: Cells').map(
+        (d) => d.name
+      )
+    ).toEqual(['Biology: Cells']);
+  });
+
+  it('puts an answer that is the raw h1 under its section', () => {
+    expect(
+      rootUnderDocumentDeck(
+        [deck('Biology::Cells')],
+        'Biology: Cells',
+        'Mitosis'
+      ).map((d) => d.name)
+    ).toEqual(['Biology: Cells::Mitosis']);
+  });
+
+  it('keeps the document name when every answer spells the raw h1', () => {
+    const rooting = createDocumentDeckRooting();
+    const first = rooting.root(
+      [deck('Biology::Cells::Mitosis')],
+      'Biology: Cells'
+    );
+    const second = rooting.root(
+      [deck('Biology::Cells::Meiosis')],
+      'Biology: Cells'
+    );
+
+    expect(rooting.finish([...first, ...second]).map((d) => d.name)).toEqual([
+      'Biology: Cells::Mitosis',
+      'Biology: Cells::Meiosis',
+    ]);
+  });
+
+  it('keeps a section sub-topic under its own section', () => {
+    const rooting = createDocumentDeckRooting();
+    const first = rooting.root(
+      [deck('Chapter 1::Enzymes')],
+      'Doc',
+      'Chapter 1'
+    );
+    const second = rooting.root(
+      [deck('Chapter 2::Enzymes')],
+      'Doc',
+      'Chapter 2'
+    );
+
+    expect(rooting.finish([...first, ...second]).map((d) => d.name)).toEqual([
+      'Doc::Chapter 1::Enzymes',
+      'Doc::Chapter 2::Enzymes',
+    ]);
+  });
+
+  it('does not rename the document after a section every answer started with', () => {
+    const rooting = createDocumentDeckRooting();
+    const first = rooting.root(
+      [deck('Chapter 1::Enzymes')],
+      'Doc',
+      'Chapter 1'
+    );
+    const second = rooting.root(
+      [deck('Chapter 1::Lipids')],
+      'Doc',
+      'Chapter 1'
+    );
+
+    expect(rooting.finish([...first, ...second]).map((d) => d.name)).toEqual([
+      'Doc::Chapter 1::Enzymes',
+      'Doc::Chapter 1::Lipids',
+    ]);
+  });
+});
+
+describe('rootUnderDocumentDeck — long model answers', () => {
+  it('does bounded work on an answer of 20,000 parts', () => {
+    const answer = Array.from({ length: 20_000 }, () => 'a').join('::');
+    const replace = vi.spyOn(String.prototype, 'replace');
+
+    const [rooted] = rootUnderDocumentDeck([deck(answer)], 'Doc');
+    const calls = replace.mock.calls.length;
+    replace.mockRestore();
+
+    expect(calls).toBeLessThan(500);
+    expect(rooted.name.startsWith('Doc::a::a')).toBe(true);
+  });
+});
+
 describe('chooseDocumentDeckName — hostile input', () => {
   it('names a document whose title is millions of colons after its page title', () => {
     const html = `<html><head><title>${':'.repeat(4_000_000)}</title></head><body><h1 class="page-title">Good name</h1></body></html>`;
@@ -446,13 +670,13 @@ describe('buildUserContentBlocks — document deck name', () => {
     );
 
     expect(blocks).toHaveLength(2);
-    expect(blocks[0].text).not.toContain('Put every card in the deck');
+    expect(blocks[0].text).not.toContain('Deck: put every card in the deck');
     expect(blocks[1]).toEqual({
       type: 'text',
       text: `\n\n${buildDocumentDeckInstruction('Doc "quoted"')}`,
     });
     expect(blocks[1].text).toContain(
-      'Put every card in the deck "Doc \\"quoted\\""'
+      'Deck: put every card in the deck "Doc \\"quoted\\""'
     );
   });
 });

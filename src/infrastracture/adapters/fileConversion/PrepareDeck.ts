@@ -1366,7 +1366,6 @@ async function buildClaudeDeck(
     pdfImageFallbackNames.has(f.name)
       ? {
           ...baseGenerateDeckInfoOptions,
-          sourceFileName: f.name,
           pdfImageFallback: {
             mediaBaseDir: input.workspace.location,
             attachPageImages: input.settings.embedImages,

@@ -709,7 +709,6 @@ async function runClaudeRestartFiles(
     )
       ? {
           ...generateOptions,
-          sourceFileName,
           pdfImageFallback: {
             mediaBaseDir: workspaceDir,
             attachPageImages: settings?.embedImages ?? true,

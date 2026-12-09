@@ -35,7 +35,7 @@ import {
   LARGE_SECTION_USER_MESSAGE,
   ImageOnlyContentError,
   IMAGE_ONLY_USER_MESSAGE,
-  isImageOnlyContent,
+  prepareDocument,
   resolveFloorV1Bounds,
   thinDecksToCeiling,
   allocateCeilingKeepCounts,
@@ -758,31 +758,31 @@ describe('LARGE_SECTION_USER_MESSAGE', () => {
   });
 });
 
-describe('isImageOnlyContent', () => {
+describe('prepareDocument image-only check', () => {
   it('detects HTML whose only content is images', () => {
     const html = '<div><img src="a.png"><img src="b.png"></div>';
-    expect(isImageOnlyContent(html)).toBe(true);
+    expect(prepareDocument(html).imageOnly).toBe(true);
   });
 
   it('detects images wrapped in figures with empty captions', () => {
     const html =
       '<figure><img src="screenshot.png"><figcaption>   </figcaption></figure>';
-    expect(isImageOnlyContent(html)).toBe(true);
+    expect(prepareDocument(html).imageOnly).toBe(true);
   });
 
   it('returns false when meaningful text accompanies the images', () => {
     const html =
       '<h1>Photosynthesis</h1><p>Plants convert light into energy.</p><img src="diagram.png">';
-    expect(isImageOnlyContent(html)).toBe(false);
+    expect(prepareDocument(html).imageOnly).toBe(false);
   });
 
   it('returns false for text-only HTML with no images', () => {
     const html = '<p>Just some notes with no pictures at all.</p>';
-    expect(isImageOnlyContent(html)).toBe(false);
+    expect(prepareDocument(html).imageOnly).toBe(false);
   });
 
   it('returns false for empty HTML with no images', () => {
-    expect(isImageOnlyContent('<div></div>')).toBe(false);
+    expect(prepareDocument('<div></div>').imageOnly).toBe(false);
   });
 });
 

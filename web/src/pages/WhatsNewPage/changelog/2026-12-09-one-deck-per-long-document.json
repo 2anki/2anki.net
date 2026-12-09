@@ -2,5 +2,5 @@
   "id": "2026-12-09-one-deck-per-long-document",
   "date": "2026-12-09",
   "type": "fix",
-  "title": "Long documents converted with AI come back as one deck instead of several separate decks"
+  "title": "Documents converted with AI in several parts come back as one deck instead of several separate decks"
 }

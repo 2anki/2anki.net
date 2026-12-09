@@ -10,7 +10,7 @@ import {
   SYSTEM_PROMPT,
   buildUserContentBlocks,
   generateDeckInfo,
-  stripHtmlBoilerplate,
+  prepareDocument,
   type DeckInfo,
   type GenerateDeckInfoOptions,
 } from './ClaudeService';
@@ -55,7 +55,7 @@ function streamOf(response: unknown) {
   };
 }
 
-const DECK_LINE = 'Put every card in the deck "Photosynthesis"';
+const DECK_LINE = 'Deck: put every card in the deck "Photosynthesis"';
 
 function answerWith(decks: ChunkAnswer) {
   return {
@@ -197,9 +197,11 @@ describe('generateDeckInfo — one deck per chunked document', () => {
     expect(requests).toHaveLength(3);
     for (const request of requests) {
       expect(userText(request)).toContain(
-        'Put every card in the deck "Photosynthesis"'
+        'Deck: put every card in the deck "Photosynthesis"'
       );
-      expect(userText(request)).toContain('"Photosynthesis::<section>"');
+      expect(userText(request)).toContain(
+        'must start with "Photosynthesis::".'
+      );
     }
   });
 
@@ -322,7 +324,7 @@ describe('generateDeckInfo — one deck per chunked document', () => {
 
     for (const request of sentRequests()) {
       expect(userText(request)).toContain(
-        'Put every card in the deck "Biology: Cells"'
+        'Deck: put every card in the deck "Biology: Cells"'
       );
     }
     expect(new Set(decks.map((d) => d.name.split('::')[0]))).toEqual(
@@ -341,7 +343,7 @@ describe('generateDeckInfo — one deck per chunked document', () => {
     const decks = await run(threeChunkDocument('', '<h1>Biology:</h1>'));
 
     for (const request of sentRequests()) {
-      expect(userText(request)).toContain('"Biology::<section>"');
+      expect(userText(request)).toContain('must start with "Biology::".');
       expect(userText(request)).not.toContain(':::');
     }
     expect(decks.map((d) => d.name)).toEqual(['Biology::Cells']);
@@ -370,7 +372,9 @@ describe('generateDeckInfo — one deck per chunked document', () => {
 
     expect(decks.map((d) => d.name).sort()).toEqual(['One', 'Two']);
     for (const request of sentRequests()) {
-      expect(userText(request)).not.toContain('Put every card in the deck');
+      expect(userText(request)).not.toContain(
+        'Deck: put every card in the deck'
+      );
     }
   });
 
@@ -480,7 +484,7 @@ describe('generateDeckInfo — a single-chunk document is unchanged', () => {
 
     const [first, ...halves] = sentRequests();
     expect(first.messages[0].content).toEqual(
-      buildUserContentBlocks(stripHtmlBoilerplate(html), [], undefined, '')
+      buildUserContentBlocks(prepareDocument(html).stripped, [], undefined, '')
     );
     expect(halves).toHaveLength(2);
     for (const request of halves) {
@@ -577,6 +581,18 @@ describe('generateDeckInfo — the cache never keeps a name its key lacks', () =
     });
   }
 
+  it('never names the halves of a single chunk after a title that is the file name', async () => {
+    const html = `<html><head><title>grades.xlsx</title></head><body>${half('FIRSTHALF')}${half('SECONDHALF')}</body></html>`;
+    truncateWholeAnswerHalves();
+
+    const decks = await run(html, { sourceFileName: 'grades.xlsx.html' });
+
+    expect(decks.map((d) => d.name).sort()).toEqual(['Dark', 'Light']);
+    for (const request of sentRequests()) {
+      expect(userText(request)).not.toContain('put every card in the deck');
+    }
+  });
+
   it('never names the halves of a single chunk after the file, so the result caches once', async () => {
     const html = `<html><body>${half('FIRSTHALF')}${half('SECONDHALF')}</body></html>`;
     truncateWholeAnswerHalves();
@@ -594,7 +610,9 @@ describe('generateDeckInfo — the cache never keeps a name its key lacks', () =
     expect(first.map((d) => d.name).sort()).toEqual(['Dark', 'Light']);
     expect(second.map((d) => d.name).sort()).toEqual(['Dark', 'Light']);
     for (const request of sentRequests()) {
-      expect(userText(request)).not.toContain('Put every card in the deck');
+      expect(userText(request)).not.toContain(
+        'Deck: put every card in the deck'
+      );
     }
     expect(store.save).toHaveBeenCalledTimes(1);
   });
@@ -753,18 +771,22 @@ describe('generateDeckInfo — heading-driven sections keep their sub-deck', () 
 
     await runSections(SECTIONS);
 
-    const lines = sentRequests().map((request) =>
-      userText(request).includes(
-        'Put every card in the deck "Photosynthesis::First section"'
-      )
-        ? 'first'
-        : userText(request).includes(
-              'Put every card in the deck "Photosynthesis::Second section"'
-            )
-          ? 'second'
-          : 'none'
-    );
-    expect(lines.sort()).toEqual(['first', 'second']);
+    const sectionLines = new Map([
+      [
+        'first',
+        'Deck: put every card in the deck "Photosynthesis::First section"',
+      ],
+      [
+        'second',
+        'Deck: put every card in the deck "Photosynthesis::Second section"',
+      ],
+    ]);
+    const sectionTold = (request: StreamParams) =>
+      [...sectionLines].find(([, line]) =>
+        userText(request).includes(line)
+      )?.[0];
+
+    expect(sentRequests().map(sectionTold).sort()).toEqual(['first', 'second']);
   });
 
   it('keeps answers that use the section sub-deck', async () => {
@@ -830,6 +852,17 @@ describe('generateDeckInfo — heading-driven sections keep their sub-deck', () 
 describe('generateDeckInfo — single chunk on the other paths', () => {
   const ONE_CHUNK =
     '<html><body><h1>Photosynthesis</h1><p>Chlorophyll absorbs light.</p></body></html>';
+  const HEADING_EXPECTED_CONTENT = [
+    {
+      type: 'text',
+      text: 'Convert this HTML content into the compact deck JSON:\n\n<h1>Light</h1>\nChlorophyll absorbs light.',
+      cache_control: { type: 'ephemeral' },
+    },
+    {
+      type: 'text',
+      text: "\n\nCard style: For each chunk, produce 2–6 cards. Each card's front references this chunk's heading; each card's back holds one fact.",
+    },
+  ];
   const EXPECTED_CONTENT = [
     {
       type: 'text',
@@ -846,20 +879,45 @@ describe('generateDeckInfo — single chunk on the other paths', () => {
     expect(sentRequests()[0].messages[0].content).toEqual(EXPECTED_CONTENT);
   });
 
-  it('sends a heading-driven single section with no deck line', async () => {
+  it('sends a heading-driven single section with no deck line, though it has a title and a file name', async () => {
     answerChunksByMarker({ Chlorophyll: [{ deck: 'Cells', q: 'Q1' }] });
 
     await generateDeckInfo(
-      '<html><body><h2>Light</h2><p>Chlorophyll absorbs light.</p></body></html>',
+      '<html><head><title>Light notes</title></head><body><h2>Light</h2><p>Chlorophyll absorbs light.</p></body></html>',
       [],
       undefined,
       undefined,
-      'heading-driven'
+      'heading-driven',
+      undefined,
+      undefined,
+      { sourceFileName: 'light notes.html' }
     );
 
     expect(mockStreamFn).toHaveBeenCalledTimes(1);
-    expect(userText(sentRequests()[0])).not.toContain(
-      'Put every card in the deck'
+    expect(sentRequests()[0].messages[0].content).toEqual(
+      HEADING_EXPECTED_CONTENT
     );
+  });
+});
+
+describe('generateDeckInfo — connector text with a placeholder file name', () => {
+  it('sends no deck line when the only name is the placeholder deck.md', async () => {
+    answerChunksByMarker({
+      MARKONE: [{ deck: 'Cells', q: 'Q1' }],
+      MARKTWO: [{ deck: 'Genes', q: 'Q2' }],
+      MARKTHREE: [{ deck: 'Cells', q: 'Q3' }],
+    });
+
+    const decks = await run(threeChunkDocument('', ''), {
+      sourceFileName: 'deck.md',
+    });
+
+    expect(mockStreamFn).toHaveBeenCalledTimes(3);
+    for (const request of sentRequests()) {
+      expect(userText(request)).not.toContain(
+        'Deck: put every card in the deck'
+      );
+    }
+    expect(decks.map((d) => d.name).sort()).toEqual(['Cells', 'Genes']);
   });
 });

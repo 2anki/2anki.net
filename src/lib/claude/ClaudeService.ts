@@ -138,12 +138,6 @@ function strippedAfterBoilerplate($: cheerio.CheerioAPI): string {
   return body.length ? (body.html() ?? '') : $.html();
 }
 
-export function isImageOnlyContent(html: string): boolean {
-  const $ = cheerio.load(html);
-  removeBoilerplate($);
-  return imageOnlyAfterBoilerplate($);
-}
-
 const EMPTY_CONTENT_SIGNALS = [
   'no actual',
   'no extractable',
@@ -221,13 +215,7 @@ export function isTransientChunkError(error: unknown): boolean {
   return false;
 }
 
-export function stripHtmlBoilerplate(html: string): string {
-  const $ = cheerio.load(html);
-  removeBoilerplate($);
-  return strippedAfterBoilerplate($);
-}
-
-interface PreparedDocument {
+export interface PreparedDocument {
   stripped: string;
   imageOnly: boolean;
   titles: DocumentTitles;
@@ -235,9 +223,9 @@ interface PreparedDocument {
 }
 
 // One parse serves the image-only check, the stripped body and the names the
-// deck can take, so the chunk count needed for the cache key costs no more
-// parsing than a conversion did before.
-function prepareDocument(html: string): PreparedDocument {
+// deck can take. The chunk count the cache key needs means a cache hit now
+// pays for this parse; a miss parses once where it used to parse twice.
+export function prepareDocument(html: string): PreparedDocument {
   const t0 = Date.now();
   const $ = cheerio.load(html);
   const titles = readDocumentTitles($);
@@ -1741,8 +1729,9 @@ function salvagePartial(
 }
 
 // The deck name each request is given: a chunk of a document sent as several
-// chunks gets the document's name; a truncated chunk's halves always do, since
-// the second half cannot see the heading even when the document was one chunk.
+// chunks gets the document's name. A truncated chunk's halves get it too, and
+// so do the halves of a single chunk when the name came from its content,
+// since the second half cannot see the heading.
 interface ChunkDeckNames {
   chunk: string | undefined;
   halves: string | undefined;

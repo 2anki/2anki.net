@@ -8,6 +8,20 @@ const TEXT_EXTENSION = /\.(html?|md|markdown|txt)$/i;
 const CONVERTED_SOURCE_EXTENSION =
   /\.(pdf|docx?|pptx?|xlsx?|csv|png|jpe?g|gif|webp|heic|heif|bmp|tiff?)$/i;
 
+const SOURCE_FILE_EXTENSION =
+  /\.(html?|md|markdown|txt|pdf|docx?|pptx?|xlsx?|csv|png|jpe?g|gif|webp|heic|heif|bmp|tiff?)$/i;
+const PLACEHOLDER_FILE_NAMES = new Set([
+  'deck',
+  'default',
+  'document',
+  'file',
+  'index',
+  'page',
+  'untitled',
+  'upload',
+]);
+const MAX_ROOT_PREFIX_PARTS = 16;
+
 const MAX_DECK_NAME_LENGTH = 120;
 const MAX_RAW_CANDIDATE_LENGTH = 512;
 const MIN_CUT_NAME_LENGTH = 3;
@@ -16,7 +30,7 @@ const INVISIBLE_CHARS = new RegExp(
   'g'
 );
 const LONE_SURROGATES = /[\uD800-\uDFFF]/gu;
-const SPACES_AND_CONTROL_CHARS = /[\s\u0000-\u001f\u007f\u0085]+/g;
+const SPACES_AND_CONTROL_CHARS = /[\s\p{Cc}]+/gu;
 const COLON_RUN = /\s*[:\uFF1A](?:\s*[:\uFF1A])+\s*/g;
 const EDGE_COLONS_AND_SPACES = /^[\s:\uFF1A]+|[\s:\uFF1A]+$/g;
 const GENERIC_DECK_NAMES = new Set(['untitled deck', 'deck name']);
@@ -65,7 +79,7 @@ function cappedAtWord(name: string): string {
   return Array.from(cut).length < MIN_CUT_NAME_LENGTH ? '' : cut;
 }
 
-export function cleanDeckName(text: string): string {
+function cleanDeckName(text: string): string {
   return cappedAtWord(
     withoutEdgeColons(
       cleanText(text.slice(0, MAX_RAW_CANDIDATE_LENGTH)).replace(
@@ -87,21 +101,48 @@ export function deckNameFromFileName(fileName: string): string {
   );
 }
 
+function fileDeckName(name: string): DocumentDeckName | undefined {
+  return name.length > 0 && !PLACEHOLDER_FILE_NAMES.has(name.toLowerCase())
+    ? { name, fromFileName: true }
+    : undefined;
+}
+
+// Spreadsheet, slide and PDF-text converters write the upload's file name
+// into <title>, so a title with a source extension, or one that repeats the
+// file name, is named like the file it came from.
+function titleDeckName(
+  title: string,
+  sourceDeckName: string | undefined
+): DocumentDeckName | undefined {
+  const cleaned = cleanDeckName(title);
+  const withoutExtension = cleanDeckName(
+    cleaned.replace(SOURCE_FILE_EXTENSION, '')
+  );
+  const repeatsFileName =
+    withoutExtension !== cleaned ||
+    (sourceDeckName != null && sameName(withoutExtension, sourceDeckName));
+  if (repeatsFileName) return fileDeckName(withoutExtension);
+  return withoutExtension.length > 0
+    ? { name: withoutExtension, fromFileName: false }
+    : undefined;
+}
+
 export function chooseDocumentDeckName(
   titles: DocumentTitles,
   sourceFileName: string | undefined
 ): DocumentDeckName | undefined {
-  for (const candidate of [
-    titles.pageTitle,
-    titles.soleHeading,
-    titles.title,
-  ]) {
-    const name = cleanDeckName(candidate);
+  for (const heading of [titles.pageTitle, titles.soleHeading]) {
+    const name = cleanDeckName(heading);
     if (name.length > 0) return { name, fromFileName: false };
   }
-  if (sourceFileName == null) return undefined;
-  const name = cleanDeckName(deckNameFromFileName(sourceFileName));
-  return name.length > 0 ? { name, fromFileName: true } : undefined;
+  const sourceDeckName =
+    sourceFileName == null
+      ? undefined
+      : cleanDeckName(deckNameFromFileName(sourceFileName));
+  return (
+    titleDeckName(titles.title, sourceDeckName) ??
+    fileDeckName(sourceDeckName ?? '')
+  );
 }
 
 export function sectionDeckName(root: string, section: string): string {
@@ -122,28 +163,50 @@ function deckNameParts(name: string): string[] {
     .filter((part) => part.length > 0);
 }
 
-function rootPrefixLength(parts: string[], root: string): number {
-  for (let length = 2; length < parts.length; length += 1) {
-    const prefix = cleanDeckName(parts.slice(0, length).join(DECK_SEPARATOR));
-    if (sameName(prefix, root)) return length;
+function rootRunLength(parts: string[], root: string): number {
+  const lastLength = Math.min(parts.length, MAX_ROOT_PREFIX_PARTS);
+  let prefix = '';
+  for (let length = 1; length <= lastLength; length += 1) {
+    prefix =
+      length === 1
+        ? parts[0]
+        : `${prefix}${DECK_SEPARATOR}${parts[length - 1]}`;
+    if (prefix.length > MAX_RAW_CANDIDATE_LENGTH) return 0;
+    if (sameName(cleanDeckName(prefix), root)) return length;
   }
   return 0;
 }
 
-function rootedName(name: string, root: string, section: string): string {
-  const parts = deckNameParts(name);
-  const prefixLength = rootPrefixLength(parts, root);
-  if (prefixLength > 0) {
-    return [root, ...parts.slice(prefixLength)].join(DECK_SEPARATOR);
-  }
+function partsAfterRoot(
+  parts: string[],
+  root: string,
+  section: string
+): string[] {
+  const runLength = rootRunLength(parts, root);
+  if (runLength > 0) return parts.slice(runLength);
   const rootAt = parts.findIndex((part) => sameName(part, root));
-  if (rootAt >= 0 && rootAt < parts.length - 1) {
-    return [root, ...parts.slice(rootAt + 1)].join(DECK_SEPARATOR);
+  if (rootAt >= 0) return parts.slice(rootAt + 1);
+  if (startsWithSection(parts, section)) return parts;
+  return parts.slice(1);
+}
+
+function startsWithSection(parts: string[], section: string): boolean {
+  const cleanSection = cleanDeckName(section);
+  return (
+    cleanSection.length > 0 &&
+    parts.length > 0 &&
+    sameName(cleanDeckName(parts[0]), cleanSection)
+  );
+}
+
+function rootedName(name: string, root: string, section: string): string {
+  const rest = partsAfterRoot(deckNameParts(name), root, section);
+  const sectionDeck = sectionDeckName(root, section);
+  if (rest.length === 0) return sectionDeck;
+  if (sectionDeck !== root && startsWithSection(rest, section)) {
+    return [sectionDeck, ...rest.slice(1)].join(DECK_SEPARATOR);
   }
-  if (rootAt < 0 && parts.length > 1) {
-    return [root, ...parts.slice(1)].join(DECK_SEPARATOR);
-  }
-  return sectionDeckName(root, section);
+  return [root, ...rest].join(DECK_SEPARATOR);
 }
 
 function renamed(deck: DeckInfo, name: string): DeckInfo {
@@ -172,12 +235,19 @@ export interface DocumentDeckRooting {
   finish(decks: DeckInfo[]): DeckInfo[];
 }
 
-// A bare answer to a section request names the section, not a deck the
-// model chose, and a generic placeholder is no choice at all; neither may
-// rename the document deck.
-function chosenTopLevelName(name: string, section: string): string | undefined {
+// A bare answer to a section request names the section, an answer that
+// starts with the section names it too, and a generic placeholder is no
+// choice at all; none of them may rename the document deck. An answer that
+// spells the root, raw or cleaned, chose the root.
+function chosenTopLevelName(
+  name: string,
+  root: string,
+  section: string
+): string | undefined {
   const parts = deckNameParts(name);
+  if (rootRunLength(parts, root) > 0) return root;
   if (section !== '' && parts.length <= 1) return undefined;
+  if (startsWithSection(parts, section)) return undefined;
   const top = parts[0];
   if (top == null || GENERIC_DECK_NAMES.has(top.toLocaleLowerCase())) {
     return undefined;
@@ -194,7 +264,7 @@ export function createDocumentDeckRooting(): DocumentDeckRooting {
       if (deckName == null) return decks;
       rootName = deckName;
       for (const deck of decks) {
-        const chosen = chosenTopLevelName(deck.name, section);
+        const chosen = chosenTopLevelName(deck.name, deckName, section);
         if (chosen == null) answersWithoutChoice += 1;
         else chosenTopLevelNames.add(chosen);
       }
@@ -221,5 +291,5 @@ export function createDocumentDeckRooting(): DocumentDeckRooting {
 }
 
 export function buildDocumentDeckInstruction(documentDeckName: string): string {
-  return `This content is one part of a longer document. Put every card in the deck ${JSON.stringify(documentDeckName)}. A sub-deck is allowed only as ${JSON.stringify(`${documentDeckName}${DECK_SEPARATOR}<section>`)}.`;
+  return `Deck: put every card in the deck ${JSON.stringify(documentDeckName)}; a sub-deck name must start with ${JSON.stringify(`${documentDeckName}${DECK_SEPARATOR}`)}.`;
 }
