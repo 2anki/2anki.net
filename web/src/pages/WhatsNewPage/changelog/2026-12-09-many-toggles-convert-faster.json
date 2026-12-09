@@ -2,5 +2,5 @@
   "id": "2026-12-09-many-toggles-convert-faster",
   "date": "2026-12-09",
   "type": "fix",
-  "title": "Pages with thousands of toggles convert in about a second instead of up to half a minute"
+  "title": "Pages with thousands of toggles convert much faster"
 }
