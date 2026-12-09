@@ -474,6 +474,14 @@ describe('a line-break answer that is only media', () => {
       '<span><iframe src="https://example.com/e"></iframe></span>',
     ],
     ['an image as a direct child', '<img src="f.png">'],
+    [
+      'a linked image inside a span',
+      '<span><a href="x"><img src="f.png"></a></span>',
+    ],
+    [
+      'an embed inside a span inside a link',
+      '<a href="x"><span><embed src="e.swf"></span></a>',
+    ],
   ];
   const PAIRERS: [string, (html: string) => string][] = [
     ['the automatic pass', pairWordQuestionParagraphs],

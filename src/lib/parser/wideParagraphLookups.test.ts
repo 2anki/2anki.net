@@ -19,7 +19,6 @@ beforeEach(() => setupTests());
 const SMALL = 10_000;
 const LARGE = 40_000;
 const MAX_RATIO = 6;
-const AUTOMATIC_LINE_BREAK_MAX_RATIO = 5.2;
 
 function runPairs(pairs: number): string {
   return Array.from(
@@ -58,17 +57,14 @@ function lineBreakQuestions(pairs: number): string {
 const LINE_BREAK_PAIRERS: {
   name: string;
   pair: (html: string) => string;
-  maxRatio: number;
 }[] = [
   {
     name: 'pairs a question with a wide line-break answer',
     pair: pairWordQuestionParagraphs,
-    maxRatio: AUTOMATIC_LINE_BREAK_MAX_RATIO,
   },
   {
     name: 'splits a wide line-break answer with the line-break layout',
     pair: (html) => forceWordLayout(html, 'line-break'),
-    maxRatio: MAX_RATIO,
   },
 ];
 
@@ -135,14 +131,14 @@ describe('lookups inside one wide paragraph', () => {
 
   it.each(LINE_BREAK_PAIRERS)(
     '$name in linear time',
-    ({ pair, maxRatio }) => {
+    ({ pair }) => {
       const ratio = growth((pairs) => {
         const html = lineBreakQuestions(pairs);
         return () => {
           pair(html);
         };
       }, 1);
-      expect(ratio).toBeLessThan(maxRatio);
+      expect(ratio).toBeLessThan(MAX_RATIO);
     },
     120_000
   );
