@@ -6,6 +6,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ConversionResult } from './ConversionResult';
 import { parseMonthlyLimitPayload } from './parseMonthlyLimitPayload';
 import type { RescueStatus } from '../../helpers/rescueStatus';
+import { mockDevice } from '../../../../test/mockDevice';
 
 const mockTrack = vi.fn();
 vi.mock('../../../../lib/analytics/track', () => ({
@@ -658,6 +659,83 @@ describe('ConversionResult — failed variant', () => {
       )
     ).toBeInTheDocument();
     expect(screen.queryByText(/subpage/i)).toBeNull();
+  });
+
+  it.each([
+    ['upload', 'This page is too large for us to convert in one go.'],
+    ['notion', 'This page is too large for us to convert in one go.'],
+    [
+      'upload',
+      'This upload is too large to process. Split it into smaller uploads and try again.',
+    ],
+  ] as const)(
+    'points an iPhone visitor at the app when a %s job was too large',
+    (source, failureReason) => {
+      const restoreDevice = mockDevice('iphone');
+      try {
+        render(
+          <MemoryRouter>
+            <ConversionResult
+              variant="failed"
+              title="Big lecture PDF"
+              failureReason={failureReason}
+              source={source}
+              onMapColumns={vi.fn()}
+            />
+          </MemoryRouter>
+        );
+        const link = screen.getByRole('link', {
+          name: 'On iPhone or iPad? The 2anki app converts files on your device, with nothing to upload →',
+        });
+        expect(link).toHaveAttribute('href', '/app/');
+        fireEvent.click(link);
+        expect(mockTrack).toHaveBeenCalledWith('home_native_app_link_clicked', {
+          placement: 'downloads_too_large',
+        });
+      } finally {
+        restoreDevice();
+      }
+    }
+  );
+
+  it('shows no app line for a too-large job on a Mac', () => {
+    const restoreDevice = mockDevice('mac');
+    try {
+      render(
+        <MemoryRouter>
+          <ConversionResult
+            variant="failed"
+            title="Big lecture PDF"
+            failureReason="This page is too large for us to convert in one go."
+            source="upload"
+            onMapColumns={vi.fn()}
+          />
+        </MemoryRouter>
+      );
+      expect(screen.queryByText(/On iPhone or iPad\?/)).toBeNull();
+    } finally {
+      restoreDevice();
+    }
+  });
+
+  it('shows no app line on an iPhone for a failure that is not about size', () => {
+    const restoreDevice = mockDevice('iphone');
+    try {
+      render(
+        <MemoryRouter>
+          <ConversionResult
+            variant="failed"
+            title="Notes export"
+            failureReason="Part of this zip file is damaged"
+            source="upload"
+            onMapColumns={vi.fn()}
+          />
+        </MemoryRouter>
+      );
+      expect(screen.queryByText(/On iPhone or iPad\?/)).toBeNull();
+    } finally {
+      restoreDevice();
+    }
   });
 
   it.each([

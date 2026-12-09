@@ -21,6 +21,7 @@ import { MemoryRouter } from 'react-router-dom';
 import UploadForm from './UploadForm';
 import { track } from '../../../../lib/analytics/track';
 import { useUserLocals } from '../../../../lib/hooks/useUserLocals';
+import { mockDevice } from '../../../../test/mockDevice';
 import { clearPassToken, storePassToken } from '../../../../lib/anonymousPass';
 import { resetPendingUploadStoreForTests } from '../../../../lib/upload/pendingUpload';
 import { resetLastDeckStoreForTests } from '../../../../lib/upload/lastDeck';
@@ -389,6 +390,79 @@ describe('UploadForm refuses a file over the upload limit before sending it', ()
     ).toBeInTheDocument();
     await settle();
     expect(uploadsSent(fetchMock)).toEqual([]);
+  });
+
+  it('points an iPhone visitor at the app beside the too-large copy', async () => {
+    const restoreDevice = mockDevice('iphone');
+    try {
+      setLocals(paying);
+      stubServer();
+      const { container } = renderForm();
+
+      await pickAndSubmit(container, [
+        fileOfSize('archive.zip', UPLOAD_FILE_PAYING_MAX_BYTES + 1),
+      ]);
+
+      const link = await screen.findByRole('link', {
+        name: 'On iPhone or iPad? The 2anki app converts files on your device, with nothing to upload →',
+      });
+      expect(link).toHaveAttribute('href', '/app/');
+      fireEvent.click(link);
+      expect(track).toHaveBeenCalledWith('home_native_app_link_clicked', {
+        placement: 'upload_too_large',
+      });
+      await settle();
+    } finally {
+      restoreDevice();
+    }
+  });
+
+  it.each([
+    ['a signed-in free account', signedInFree],
+    ['a signed-out visitor', signedOut],
+  ])(
+    'keeps the app line off the free limit wall on an iPhone for %s',
+    async (_label, locals) => {
+      const restoreDevice = mockDevice('iphone');
+      try {
+        setLocals(locals);
+        stubServer();
+        const { container } = renderForm();
+
+        await pickAndSubmit(container, [
+          fileOfSize('lecture.pdf', UPLOAD_FILE_FREE_MAX_BYTES + 1),
+        ]);
+
+        expect(
+          await screen.findByText(OVER_FREE_TITLE, { selector: 'p' })
+        ).toBeInTheDocument();
+        expect(screen.queryByText(/On iPhone or iPad\?/)).toBeNull();
+        await settle();
+      } finally {
+        restoreDevice();
+      }
+    }
+  );
+
+  it('shows no app line beside the too-large copy on a Mac', async () => {
+    const restoreDevice = mockDevice('mac');
+    try {
+      setLocals(paying);
+      stubServer();
+      const { container } = renderForm();
+
+      await pickAndSubmit(container, [
+        fileOfSize('archive.zip', UPLOAD_FILE_PAYING_MAX_BYTES + 1),
+      ]);
+
+      expect(
+        await screen.findByText(/This file is too large to convert in one go\./)
+      ).toBeInTheDocument();
+      expect(screen.queryByText(/On iPhone or iPad\?/)).toBeNull();
+      await settle();
+    } finally {
+      restoreDevice();
+    }
   });
 });
 

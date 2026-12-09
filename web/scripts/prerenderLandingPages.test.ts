@@ -500,6 +500,17 @@ describe('emitMetaOnlyPages', () => {
     expect(html).toContain('<meta property="og:title"');
   });
 
+  it('puts the App Store smart banner tag on /app and on no other page', () => {
+    emitMetaOnlyPages(buildDir);
+    const tag = '<meta name="apple-itunes-app" content="app-id=6775249373">';
+    const app = readFileSync(join(buildDir, 'app', 'index.html'), 'utf8');
+    expect(app).toContain(tag);
+    for (const page of ['pricing', 'about', 'upload']) {
+      const html = readFileSync(join(buildDir, page, 'index.html'), 'utf8');
+      expect(html).not.toContain('apple-itunes-app');
+    }
+  });
+
   it('prerenders an h1 and intro so crawlers without JS see real content', () => {
     emitMetaOnlyPages(buildDir);
     const upload = readFileSync(join(buildDir, 'upload', 'index.html'), 'utf8');

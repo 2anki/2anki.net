@@ -400,6 +400,7 @@ export interface MetaOnlyPageMeta {
   description: string;
   h1: string;
   intro: string;
+  smartBannerAppId?: string;
 }
 
 const META_ONLY_PAGES: MetaOnlyPageMeta[] = [
@@ -436,6 +437,7 @@ const META_ONLY_PAGES: MetaOnlyPageMeta[] = [
     h1: '2anki for iPhone, iPad, and Mac',
     intro:
       'Convert notes and files into Anki decks on your device. Markdown, PDF, Notion, CSV, OPML, and Kindle highlights — parsed locally, free on the App Store.',
+    smartBannerAppId: '6775249373',
   },
   {
     pathname: '/print',
@@ -496,6 +498,11 @@ export function emitMetaOnlyPages(buildDir: string): string[] {
       '<meta property="og:type" content="website">',
       `<meta name="twitter:title" content="${escapeHtml(meta.title)}">`,
       `<meta name="twitter:description" content="${escapeHtml(meta.description)}">`,
+      ...(meta.smartBannerAppId == null
+        ? []
+        : [
+            `<meta name="apple-itunes-app" content="app-id=${escapeHtml(meta.smartBannerAppId)}">`,
+          ]),
     ].join('\n  ');
 
     let html = source.replace(/<title>[\s\S]*?<\/title>/, titleTag);

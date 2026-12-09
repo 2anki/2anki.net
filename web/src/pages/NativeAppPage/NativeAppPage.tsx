@@ -9,6 +9,7 @@ import styles from './NativeAppPage.module.css';
 import sharedStyles from '../../styles/shared.module.css';
 
 const CANONICAL = 'https://2anki.net/app';
+const SMART_BANNER = 'app-id=6775249373';
 
 const FORMATS = ['Markdown', 'PDF', 'Notion', 'CSV', 'OPML', 'Kindle', '.apkg'];
 
@@ -100,7 +101,7 @@ export default function NativeAppPage() {
           aria-label={t('nativeApp.downloadAria')}
           href={links.iosUrl}
           target="_blank"
-          rel="noopener noreferrer"
+          rel="noopener"
           onClick={() =>
             track('native_app_store_clicked', { store: 'ios', placement })
           }
@@ -121,7 +122,7 @@ export default function NativeAppPage() {
             className={styles.macLink}
             href={links.macUrl}
             target="_blank"
-            rel="noopener noreferrer"
+            rel="noopener"
             onClick={() =>
               track('native_app_store_clicked', { store: 'mac', placement })
             }
@@ -142,6 +143,7 @@ export default function NativeAppPage() {
         <meta property="og:description" content={metaDescription} />
         <meta property="og:url" content={CANONICAL} />
         <meta property="og:type" content="website" />
+        <meta name="apple-itunes-app" content={SMART_BANNER} />
       </Helmet>
 
       <section className={styles.hero}>

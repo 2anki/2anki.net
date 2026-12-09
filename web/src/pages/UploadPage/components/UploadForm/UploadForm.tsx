@@ -9,6 +9,10 @@ import {
   classifyUploadError,
   ErrorHandlerType,
 } from '../../../../components/errors/helpers/getErrorMessage';
+import {
+  IosAppLink,
+  isTooLargeUploadCode,
+} from '../../../../components/IosAppLink/IosAppLink';
 import handleRedirect from '../../../../lib/handleRedirect';
 import {
   getStoredPassToken,
@@ -4466,6 +4470,9 @@ function UploadForm({
         <WarningIcon className={formStyles.iconError} />
         <p className={formStyles.errorTitle}>{t('upload.form.errorTitle')}</p>
         <p className={formStyles.errorBody}>{errorText}</p>
+        {isTooLargeUploadCode(localError?.code) && (
+          <IosAppLink placement="upload_too_large" copy="tooLarge" />
+        )}
         <p className={formStyles.statusLink}>
           {t('conversionResult.checkStatusPrefix')}
           <Link to="/status">{t('conversionResult.checkStatus')}</Link>

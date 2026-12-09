@@ -6,6 +6,7 @@ import { HelmetProvider } from 'react-helmet-async';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 
 import { UploadPage } from './UploadPage';
+import { mockDevice } from '../../test/mockDevice';
 
 vi.mock('./components/UploadForm/UploadForm', () => ({
   default: () => <div data-testid="upload-form-stub" />,
@@ -70,6 +71,34 @@ describe('UploadPage how it works before Make better decks', () => {
     globalThis.localStorage.clear();
     trackMock.mockClear();
     fakeData = undefined;
+  });
+
+  it('points an iPhone visitor at the app under the Open in Anki step', () => {
+    const restoreDevice = mockDevice('iphone');
+    try {
+      renderPage();
+      const link = screen.getByRole('link', {
+        name: 'On iPhone or iPad? Build decks on your device with the 2anki app →',
+      });
+      expect(link).toHaveAttribute('href', '/app/');
+      fireEvent.click(link);
+      expect(trackMock).toHaveBeenCalledWith('home_native_app_link_clicked', {
+        placement: 'upload_study_step',
+      });
+    } finally {
+      restoreDevice();
+    }
+  });
+
+  it('shows no app line under the Open in Anki step on a Mac', () => {
+    const restoreDevice = mockDevice('mac');
+    try {
+      renderPage();
+      expect(screen.getByText('Open in Anki')).toBeInTheDocument();
+      expect(screen.queryByText(/On iPhone or iPad\?/)).toBeNull();
+    } finally {
+      restoreDevice();
+    }
   });
 
   it('puts How it works above Make better decks', () => {

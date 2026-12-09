@@ -16,6 +16,7 @@ import { vi, type Mock } from 'vitest';
 import { HomePage } from './HomePage';
 import { getAiGift, type AiGiftStatus } from '../../lib/backend/aiGift';
 import { getUserLocals } from '../../lib/backend/getUserLocals';
+import { mockDevice } from '../../test/mockDevice';
 
 const { SIGNED_OUT_LOCALS } = vi.hoisted(() => ({
   SIGNED_OUT_LOCALS: {
@@ -253,6 +254,44 @@ describe('HomePage (anonymous)', () => {
     expect(screen.getByText('Study')).toBeInTheDocument();
     const svgs = document.querySelectorAll('svg[viewBox="0 0 24 24"]');
     expect(svgs.length).toBeGreaterThanOrEqual(3);
+  });
+
+  it('points an iPhone visitor at the app under the Study step', () => {
+    const restoreDevice = mockDevice('iphone');
+    try {
+      renderHome();
+      const link = screen.getByRole('link', {
+        name: 'On iPhone or iPad? Build decks on your device with the 2anki app →',
+      });
+      expect(link).toHaveAttribute('href', '/app/');
+      fireEvent.click(link);
+      expect(trackMock).toHaveBeenCalledWith('home_native_app_link_clicked', {
+        placement: 'home_study_step',
+      });
+    } finally {
+      restoreDevice();
+    }
+  });
+
+  it('shows no app line under the Study step on a Mac', () => {
+    const restoreDevice = mockDevice('mac');
+    try {
+      renderHome();
+      expect(screen.getByText('Study')).toBeInTheDocument();
+      expect(screen.queryByText(/On iPhone or iPad\?/)).toBeNull();
+    } finally {
+      restoreDevice();
+    }
+  });
+
+  it('records the hero app link click with its own placement', () => {
+    renderHome();
+    fireEvent.click(
+      screen.getByRole('link', { name: 'Also on iPhone, iPad & Mac →' })
+    );
+    expect(trackMock).toHaveBeenCalledWith('home_native_app_link_clicked', {
+      placement: 'hero',
+    });
   });
 
   it('renders 3 walkthrough play buttons by default', () => {
