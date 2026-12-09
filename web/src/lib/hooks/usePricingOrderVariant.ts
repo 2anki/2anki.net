@@ -5,6 +5,7 @@ export type PricingOrder =
   | 'unlimited-first'
   | 'minimal'
   | 'semester-first'
+  | 'sellers-first'
   | 'mcp-day-first';
 
 export const VARIANTS: PricingOrder[] = [
@@ -12,6 +13,7 @@ export const VARIANTS: PricingOrder[] = [
   'unlimited-first',
   'minimal',
   'semester-first',
+  'sellers-first',
   'mcp-day-first',
 ];
 
@@ -19,5 +21,5 @@ export function usePricingOrderVariant(): PricingOrder {
   const [searchParams] = useSearchParams();
   return searchParams.get('ref')?.toLowerCase() === 'mcp'
     ? 'mcp-day-first'
-    : 'semester-first';
+    : 'sellers-first';
 }

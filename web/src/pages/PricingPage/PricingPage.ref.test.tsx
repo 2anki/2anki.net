@@ -367,9 +367,12 @@ describe('PricingPage without a connector ref', () => {
         screen.queryByText(SIGNED_OUT_CONNECTOR_INTRO)
       ).not.toBeInTheDocument();
       expect(screen.queryByText('Longer passes')).not.toBeInTheDocument();
+      const plans = screen.getByTestId('unlimited-card').parentElement;
       expect(
-        screen.getByText('Pay once — no subscription')
-      ).toBeInTheDocument();
+        Array.from(plans?.children ?? []).map(
+          (card) => card.querySelector('h3')?.textContent
+        )
+      ).toEqual(['Semester Pass', 'Pro', 'Day Pass', 'Week Pass']);
     }
   );
 
@@ -377,7 +380,7 @@ describe('PricingPage without a connector ref', () => {
     renderAt('/pricing');
     expect(track).toHaveBeenCalledWith('paywall_shown', {
       surface: 'pricing_page',
-      variant: 'semester-first',
+      variant: 'sellers-first',
     });
   });
 
@@ -398,20 +401,39 @@ describe('PricingPage without a connector ref', () => {
       await waitFor(() =>
         expect(mockStartPassCheckout).toHaveBeenCalledWith(
           '120d',
-          'semester-first',
+          'sellers-first',
           'pricing_page'
         )
       );
       await waitFor(() =>
         expect(mockStartUnlimitedCheckout).toHaveBeenCalledWith(
           'month',
-          'semester-first',
+          'sellers-first',
           'pricing_page',
           false
         )
       );
     }
   );
+
+  it.each([
+    ['Week', '7d'],
+    ['Day', '24h'],
+    ['Semester', '120d'],
+  ])('sends the %s Pass button to the %s checkout', async (title, kind) => {
+    mockStartPassCheckout.mockResolvedValue({ status: 'error' });
+    renderAt('/pricing', true, { subscriber: false });
+
+    fireEvent.click(
+      screen.getByRole('button', { name: new RegExp(`^Get ${title} Pass · `) })
+    );
+
+    await waitFor(() =>
+      expect(mockStartPassCheckout.mock.calls).toEqual([
+        [kind, 'sellers-first', 'pricing_page'],
+      ])
+    );
+  });
 
   it('starts a signed-out pass checkout with no connector labels', async () => {
     renderAt('/pricing?k=limit&a=b');
@@ -420,7 +442,7 @@ describe('PricingPage without a connector ref', () => {
 
     await waitFor(() =>
       expect(mockStartPassCheckout.mock.calls).toEqual([
-        ['24h', 'semester-first', 'pricing_page'],
+        ['24h', 'sellers-first', 'pricing_page'],
       ])
     );
   });
