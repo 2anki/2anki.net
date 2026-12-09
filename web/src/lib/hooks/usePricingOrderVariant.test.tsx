@@ -13,15 +13,15 @@ const renderAt = (path: string) =>
   });
 
 describe('usePricingOrderVariant', () => {
-  it('puts the Semester Pass first for a visitor without a connector ref', () => {
+  it('puts the three best sellers in the top row for a visitor without a connector ref', () => {
     const { result } = renderAt('/pricing');
-    expect(result.current).toBe('semester-first');
+    expect(result.current).toBe('sellers-first');
   });
 
   it('ignores a stored bucket from the concluded test', () => {
     localStorage.setItem('pricing_order_variant', 'minimal');
     const { result } = renderAt('/pricing');
-    expect(result.current).toBe('semester-first');
+    expect(result.current).toBe('sellers-first');
     localStorage.clear();
   });
 
@@ -35,6 +35,6 @@ describe('usePricingOrderVariant', () => {
 
   it('keeps the default order for any other ref', () => {
     const { result } = renderAt('/pricing?ref=other');
-    expect(result.current).toBe('semester-first');
+    expect(result.current).toBe('sellers-first');
   });
 });

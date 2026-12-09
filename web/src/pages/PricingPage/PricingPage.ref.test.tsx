@@ -368,8 +368,11 @@ describe('PricingPage without a connector ref', () => {
       ).not.toBeInTheDocument();
       expect(screen.queryByText('Longer passes')).not.toBeInTheDocument();
       expect(
-        screen.getByText('Pay once — no subscription')
-      ).toBeInTheDocument();
+        screen
+          .getAllByRole('heading', { level: 3 })
+          .map((heading) => heading.textContent)
+          .slice(0, 4)
+      ).toEqual(['Semester Pass', 'Pro', 'Day Pass', 'Week Pass']);
     }
   );
 
@@ -377,7 +380,7 @@ describe('PricingPage without a connector ref', () => {
     renderAt('/pricing');
     expect(track).toHaveBeenCalledWith('paywall_shown', {
       surface: 'pricing_page',
-      variant: 'semester-first',
+      variant: 'sellers-first',
     });
   });
 
@@ -398,14 +401,14 @@ describe('PricingPage without a connector ref', () => {
       await waitFor(() =>
         expect(mockStartPassCheckout).toHaveBeenCalledWith(
           '120d',
-          'semester-first',
+          'sellers-first',
           'pricing_page'
         )
       );
       await waitFor(() =>
         expect(mockStartUnlimitedCheckout).toHaveBeenCalledWith(
           'month',
-          'semester-first',
+          'sellers-first',
           'pricing_page',
           false
         )
@@ -420,7 +423,7 @@ describe('PricingPage without a connector ref', () => {
 
     await waitFor(() =>
       expect(mockStartPassCheckout.mock.calls).toEqual([
-        ['24h', 'semester-first', 'pricing_page'],
+        ['24h', 'sellers-first', 'pricing_page'],
       ])
     );
   });

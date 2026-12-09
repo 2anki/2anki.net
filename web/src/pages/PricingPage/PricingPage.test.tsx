@@ -49,6 +49,7 @@ const { mockPricingVariant } = vi.hoisted(() => ({
       | 'minimal'
       | 'unlimited-first'
       | 'semester-first'
+      | 'sellers-first'
       | 'mcp-day-first',
   },
 }));
@@ -236,6 +237,40 @@ describe('PricingPage layout', () => {
       passLabel.compareDocumentPosition(monthlyLabel) &
         Node.DOCUMENT_POSITION_FOLLOWING
     ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  });
+
+  it('puts the Semester Pass, Pro and the Day Pass in one top row in the sellers-first variant', () => {
+    mockPricingVariant.current = 'sellers-first';
+    renderAt('/pricing');
+    const topRow = screen.getByTestId('unlimited-card').parentElement;
+    expect(
+      Array.from(topRow?.children ?? []).map(
+        (card) => card.querySelector('h3')?.textContent
+      )
+    ).toEqual(['Semester Pass', 'Pro', 'Day Pass']);
+    expect(topRow?.children[0].className).toContain('cardPro');
+    expect(screen.getByTestId('unlimited-card').className).not.toContain(
+      'cardPro'
+    );
+  });
+
+  it('keeps the Week Pass for sale below the top row in the sellers-first variant', () => {
+    mockPricingVariant.current = 'sellers-first';
+    renderAt('/pricing');
+    const topRow = screen.getByTestId('unlimited-card').parentElement;
+    const dayPass = screen.getByRole('button', { name: /^Get Day Pass · / });
+    const weekPass = screen.getByRole('button', { name: /^Get Week Pass · / });
+    expect(topRow?.contains(weekPass)).toBe(false);
+    expect(
+      dayPass.compareDocumentPosition(weekPass) &
+        Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(
+      screen.queryByText('Pay once — no subscription')
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByText('Prefer a subscription?')
+    ).not.toBeInTheDocument();
   });
 
   it('shows the risk-reversal reassurance strip', () => {
@@ -1079,6 +1114,7 @@ describe('PricingPage without Auto Sync for sale', () => {
     'minimal',
     'unlimited-first',
     'semester-first',
+    'sellers-first',
     'mcp-day-first',
   ] as const)('offers no Auto Sync plan on the %s arm', async (arm) => {
     mockPricingVariant.current = arm;

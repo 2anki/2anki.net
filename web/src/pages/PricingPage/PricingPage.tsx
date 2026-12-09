@@ -328,8 +328,12 @@ export default function PricingPage({
 
   const unlimitedFirst = pricingOrder === 'unlimited-first';
   const semesterFirst = pricingOrder === 'semester-first';
+  const sellersFirst = pricingOrder === 'sellers-first';
   const minimalHeader =
-    pricingOrder === 'minimal' || semesterFirst || connectorFirst;
+    pricingOrder === 'minimal' ||
+    semesterFirst ||
+    sellersFirst ||
+    connectorFirst;
   const showConnectorIntro =
     connectorFirst &&
     !ownsOngoingAccess(entitlement) &&
@@ -427,9 +431,40 @@ export default function PricingPage({
     </>
   );
 
+  const sellersSections = (
+    <>
+      <h2 className={sharedStyles.srOnly}>{t('pricing.kicker')}</h2>
+      <div className={styles.passGrid}>
+        <SemesterPassCard
+          onSelect={() => handlePassCheckout('120d')}
+          pending={semesterPassState === 'pending'}
+          price={passPrices['120d']}
+          benefits={passBenefits}
+          featured
+        />
+        {unlimitedCard(false)}
+        <DayPassCard
+          onSelect={() => handlePassCheckout('24h')}
+          pending={dayPassState === 'pending'}
+          price={passPrices['24h']}
+          benefits={passBenefits}
+        />
+      </div>
+      <div className={styles.grid}>
+        <WeekPassCard
+          onSelect={() => handlePassCheckout('7d')}
+          pending={weekPassState === 'pending'}
+          price={passPrices['7d']}
+          benefits={passBenefits}
+        />
+      </div>
+    </>
+  );
+
   const planSections = () => {
     if (ownsOngoingAccess(entitlement)) return null;
     if (connectorFirst) return connectorSections;
+    if (sellersFirst) return sellersSections;
     if (unlimitedFirst) {
       return (
         <>
