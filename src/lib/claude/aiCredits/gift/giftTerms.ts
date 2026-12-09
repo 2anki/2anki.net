@@ -10,7 +10,7 @@ export const AI_GIFT_CREDITS_PER_CLAIM = 100;
 // Exposure (credits already spent from gift grants plus unspent credits of
 // grants that have not expired) may never pass this. A new grant needs room
 // for a whole AI_GIFT_CREDITS_PER_CLAIM.
-export const AI_GIFT_TOTAL_BUDGET_CREDITS = 10000;
+export const AI_GIFT_TOTAL_BUDGET_CREDITS = 15000;
 
 // A grant's clock starts at its first AI call, not when it is made.
 export const AI_GIFT_VALID_DAYS = 7;
