@@ -385,6 +385,44 @@ describe('EventsController', () => {
     );
   });
 
+  // Native import funnel: the steps between opening the app and a deck
+  // existing, and the sign-in gate (Laer-Smart/2anki.app).
+  it.each([
+    'native_import_attempted',
+    'native_import_failed',
+    'native_signin_gate_shown',
+  ])('accepts native import event %s as known, not unknown', (eventName) => {
+    const { controller, req, res, executeSpy } = buildMocks({ userId: 1 });
+    req.body = { name: eventName };
+    controller.track(req, res);
+    expect(res.status).toHaveBeenCalledWith(202);
+    expect(executeSpy).toHaveBeenCalledWith(
+      expect.objectContaining({ name: eventName, unknown: false })
+    );
+  });
+
+  // The app sends device_class on every native event. It is not named device,
+  // which the server sets from the user agent on upload_submitted.
+  it('passes the native device_class prop through unchanged', () => {
+    const { controller, req, res, executeSpy } = buildMocks({ userId: 1 });
+    req.body = {
+      name: 'native_import_attempted',
+      props: { entry: 'file_picker', format: 'markdown', device_class: 'ipad' },
+    };
+    controller.track(req, res);
+    expect(res.status).toHaveBeenCalledWith(202);
+    expect(executeSpy).toHaveBeenCalledWith(
+      expect.objectContaining({
+        name: 'native_import_attempted',
+        props: {
+          entry: 'file_picker',
+          format: 'markdown',
+          device_class: 'ipad',
+        },
+      })
+    );
+  });
+
   // native_app_opened fires at launch and native_limit_hit can fire with no
   // account, so a signed-out device's events must land under its anon id.
   it.each(['native_app_opened', 'native_limit_hit'])(

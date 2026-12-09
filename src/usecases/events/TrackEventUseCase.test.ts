@@ -67,6 +67,30 @@ describe('TrackEventUseCase', () => {
     expect(call[0][0].props).toEqual({ source: 'notion' });
   });
 
+  it.each([
+    ['native_import_attempted', { entry: 'drop', format: 'pdf' }],
+    ['native_import_failed', { format: 'apkg', reason: 'unreadable' }],
+    ['native_signin_gate_shown', { surface: 'chat' }],
+  ])(
+    'keeps the %s props and device_class through ingestion',
+    async (name, eventProps) => {
+      const { repo } = makeFakeRepository();
+      const sink = new EventsSink(repo, { flushThreshold: 1 });
+      const useCase = new TrackEventUseCase(sink);
+      const props = { ...eventProps, device_class: 'iphone' };
+      useCase.execute({
+        name,
+        unknown: false,
+        userId: null,
+        anonymousId: 'native-anon-3',
+        props,
+      });
+      await sink.flush();
+      const [call] = (repo.insertEvents as Mock).mock.calls;
+      expect(call[0][0].props).toEqual(props);
+    }
+  );
+
   it('keeps producer_intent_captured prop keys through ingestion', async () => {
     const { repo } = makeFakeRepository();
     const sink = new EventsSink(repo, { flushThreshold: 1 });
