@@ -73,7 +73,11 @@ export function takeLoginReturn(
 }
 
 function sectionOf(path: string): string {
-  return path.slice(1).split(/[/?#]/, 1)[0];
+  return path
+    .slice(1)
+    .split(/[/?#]/, 1)[0]
+    .replaceAll(/[^\w.~-]/g, '')
+    .slice(0, 64);
 }
 
 export type LoginReturnMethod =

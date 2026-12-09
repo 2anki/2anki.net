@@ -1138,7 +1138,7 @@ function UploadForm({
     if (!isAuthenticated || claimAttemptedRef.current) return;
     claimAttemptedRef.current = true;
     let cancelled = false;
-    (async () => {
+    void (async () => {
       try {
         let hold = await get2ankiApi().getHeldDeck();
         // The pass or plan is written by Stripe's webhook, which can land a
@@ -1247,7 +1247,7 @@ function UploadForm({
     let cancelled = false;
     const progress: { phase: PassDeckPhase } = { phase: 'held' };
     onPassDeckStarted?.();
-    (async () => {
+    void (async () => {
       setResumingPreview(true);
       setPassResumeNotice(null);
       setZoneState('converting');

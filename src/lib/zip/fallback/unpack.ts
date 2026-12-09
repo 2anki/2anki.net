@@ -112,16 +112,19 @@ export function unpack(
       decompressProcess.kill('SIGKILL');
     };
 
+    const abortIfTooLarge = async () => {
+      try {
+        const bytes = await extractedBytes(workspace, filePath);
+        if (bytes > limits.maxBytes) abort();
+      } finally {
+        checking = false;
+      }
+    };
+
     const sizeCheck = setInterval(() => {
       if (checking) return;
       checking = true;
-      extractedBytes(workspace, filePath)
-        .then((bytes) => {
-          if (bytes > limits.maxBytes) abort();
-        })
-        .finally(() => {
-          checking = false;
-        });
+      void abortIfTooLarge();
     }, limits.checkIntervalMs);
 
     const deadline = setTimeout(abort, limits.timeoutMs);
@@ -131,8 +134,8 @@ export function unpack(
       settled = true;
       clearInterval(sizeCheck);
       clearTimeout(deadline);
-      Promise.all([closeLog(stdoutStream), closeLog(stderrStream)]).then(() =>
-        reject(error)
+      void Promise.all([closeLog(stdoutStream), closeLog(stderrStream)]).then(
+        () => reject(error)
       );
     });
 

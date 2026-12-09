@@ -21,6 +21,12 @@ export interface UploadPhotos {
   skipped: number;
 }
 
+function byCodeUnit(a: string, b: string): number {
+  if (a < b) return -1;
+  if (a > b) return 1;
+  return 0;
+}
+
 function photoType(name: string): string | undefined {
   const dot = name.lastIndexOf('.');
   if (dot < 0) return undefined;
@@ -67,7 +73,7 @@ export async function photosFromUpload(files: File[]): Promise<UploadPhotos> {
       found.push(file);
     } else if (/\.zip$/i.test(file.name)) {
       const entries = await unzipFile(file);
-      for (const name of Object.keys(entries).sort()) {
+      for (const name of Object.keys(entries).sort(byCodeUnit)) {
         const base = name.slice(name.lastIndexOf('/') + 1);
         found.push(new File([entries[name]], base, { type: photoType(name) }));
       }
