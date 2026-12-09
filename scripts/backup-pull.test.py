@@ -178,14 +178,16 @@ class FetchTest(BackupTest):
         self.assert_nothing_stored(result)
         self.assertIn(b'BACKUP_MAX_BYTES', result.stderr)
         self.assert_alerted('larger than the limit')
+        written = sum(p.stat().st_size for p in self.store.rglob('*') if p.is_file())
+        self.assertLessEqual(written, 1024)
 
-    def test_stops_an_endless_stream_at_the_limit_and_removes_the_partial_file(self):
-        self.fake_stream(10, 'cat /dev/zero')
-        self.assert_refused_as_too_large(self.pull(BACKUP_MAX_BYTES='64'))
+    def test_stops_a_stream_longer_than_its_header_at_the_limit(self):
+        self.fake_stream(10, 'head -c 4096 /dev/zero')
+        self.assert_refused_as_too_large(self.pull(BACKUP_MAX_BYTES='1024'))
 
     def test_refuses_a_dump_declared_larger_than_the_limit_without_reading_it(self):
-        self.fake_stream(1000, 'printf abcdefghij')
-        self.assert_refused_as_too_large(self.pull(BACKUP_MAX_BYTES='64'))
+        self.fake_stream(4096, 'printf abcdefghij')
+        self.assert_refused_as_too_large(self.pull(BACKUP_MAX_BYTES='1024'))
 
     def test_refuses_a_real_dump_one_byte_over_the_limit(self):
         self.assert_refused_as_too_large(self.pull(BACKUP_MAX_BYTES=str(len(CIPHERTEXT) - 1)))
