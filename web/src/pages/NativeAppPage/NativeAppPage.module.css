@@ -29,7 +29,6 @@
 .pill {
   display: inline-flex;
   align-items: center;
-  box-sizing: border-box;
   min-height: calc(1.5em + 0.6rem);
   padding: 0.3rem 0.75rem;
   font-size: var(--text-xs);
