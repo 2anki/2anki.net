@@ -91,3 +91,10 @@ grep -aoE 'dwellMs: [0-9]+' "$WINDOW" | awk '{ if ($2 > m) m = $2 } END { print 
 
 echo "== PDF 500s (/api/apkg/pdf 5xx)"
 grep -acE 'POST /api/apkg/pdf HTTP/1.1" 5' "$WINDOW" || true
+
+# A watch whose tick throws logs one of these and reports nothing else, so a
+# non-zero count means the stall and long-task counts above can read as quiet
+# while the watch was blind.
+echo "== watch failures (non-zero: the stall read cannot be trusted for this window)"
+echo "long-task $(grep -ac '\[conversion-pool\] long-task watch failed:' "$WINDOW")"
+echo "stall $(grep -ac '\[conversion-pool\] stall watch failed:' "$WINDOW")"

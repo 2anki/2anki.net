@@ -25,6 +25,8 @@ The argument is the window: whole hours (`24`), or a UTC start such as `2026-11-
 
 Trust the read only when it prints the `== window:` header with non-zero lines and memory samples, prints nothing on stderr, and exits 0. Prod logs are stamped `+00:00`; the window assumes they stay UTC. Anything else means the read did not run, and that is not "Stalls: none": run it once more, and if it fails again report **Stalls: read failed** with the error. A failed read is never "Stalls: none", and the verdict says it: "deploy healthy, stall read failed", never a bare "deploy healthy". The exception is when the previous round was "watching" because of a stall signal. A failed read cannot show that stall cleared, so the verdict stays "watching" until a read succeeds.
 
+A non-zero count under `== watch failures` means the long-task or stall watch itself failed in the window, so the stall read cannot be trusted for that window: report **Stalls: watch failed** with the counts, never "Stalls: none".
+
 The read lives in `scripts/stall-read.sh` (tests: `python3 scripts/stall-read.test.py`) and is fed to the box over stdin from `origin/main`, so it runs the same from any branch, worktree or subdirectory of the repo. It reads the out and error logs together, because the stall watch writes its lines with `console.warn`. Do not inline it back into this file: the command loader rewrites dollar-digit references, and the remote shell expanded the rest inside double quotes, so the old inline read printed awk syntax errors next to an innocent-looking `0` for every count.
 
 Thresholds. Any one of these makes the verdict **"watching: uploads queued"**, whatever the error count says:
