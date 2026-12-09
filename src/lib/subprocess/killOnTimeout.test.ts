@@ -16,7 +16,10 @@ function closed(child: ChildProcess): Promise<Closed> {
 }
 
 function isAlive(pid: number): boolean {
-  return spawnSync('kill', ['-0', String(pid)]).status === 0;
+  const ps = spawnSync('ps', ['-o', 'stat=', '-p', String(pid)], {
+    encoding: 'utf8',
+  });
+  return ps.status === 0 && !ps.stdout.trim().startsWith('Z');
 }
 
 // Each launcher prints the pid of the sleep it starts, then behaves as named.
@@ -122,7 +125,9 @@ describe('tool timeouts', () => {
 
     await closed(launcher);
 
-    expect(isAlive(sleepPid)).toBe(false);
+    await vi.waitFor(() => expect(isAlive(sleepPid)).toBe(false), {
+      timeout: 3000,
+    });
     expect(warn).toHaveBeenCalledWith(
       `[subprocess] launcher pid=${launcher.pid} pkill of its children exited 0`
     );

@@ -20,6 +20,7 @@ import {
   resetPendingUploadStoreForTests,
 } from '../../../../lib/upload/pendingUpload';
 import { resetLastDeckStoreForTests } from '../../../../lib/upload/lastDeck';
+import { readUploadZoneActivity } from '../../../../lib/upload/uploadZoneActivity';
 import type { SendUploadInit } from './helpers/sendUpload';
 
 interface HeldSend {
@@ -365,6 +366,7 @@ describe('UploadForm while a slow upload is being sent', () => {
     await sendSlowly(send);
     fireEvent.click(screen.getByRole('button', { name: 'Cancel upload' }));
     const sample = await screen.findByRole('button', { name: 'Try a sample' });
+    await waitFor(() => expect(readUploadZoneActivity()).toBe('idle'));
 
     await act(async () => {
       fireEvent.click(sample);

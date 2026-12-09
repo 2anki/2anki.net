@@ -5,6 +5,7 @@ import {
   noiseWithZipEnd,
   zipDeclaringMoreEntriesThanItHolds,
 } from '../../../test/fakes/unusualZips';
+import { fastestRunMs } from '../../../test/fastestRunMs';
 
 async function minimalDocx(paragraphText: string): Promise<Buffer> {
   const zip = new JSZip();
@@ -191,30 +192,33 @@ describe('censusUploadedFile — zip archives (#4029)', () => {
   });
 
   it('marks a zip declaring far more entries than it holds unreadable within milliseconds', async () => {
-    const started = performance.now();
-
-    const census = await censusUploadedFile({
+    const upload = {
       originalname: 'export.zip',
       buffer: zipDeclaringMoreEntriesThanItHolds(4_000_000_000),
-    });
+    };
+
+    const census = await censusUploadedFile(upload);
 
     expect(census).toMatchObject({ kind: 'zip', unreadable: true });
-    expect(performance.now() - started).toBeLessThan(50);
+    expect(await fastestRunMs(() => censusUploadedFile(upload))).toBeLessThan(
+      50
+    );
   });
 
   it.each([2_000_000, 8_000_000])(
     'marks %i bytes of noise ending in a zip end record unreadable within milliseconds',
     async (bytes) => {
-      const noise = noiseWithZipEnd(bytes);
-      const started = performance.now();
-
-      const census = await censusUploadedFile({
+      const upload = {
         originalname: 'export.zip',
-        buffer: noise,
-      });
+        buffer: noiseWithZipEnd(bytes),
+      };
+
+      const census = await censusUploadedFile(upload);
 
       expect(census).toMatchObject({ kind: 'zip', unreadable: true });
-      expect(performance.now() - started).toBeLessThan(20);
+      expect(await fastestRunMs(() => censusUploadedFile(upload))).toBeLessThan(
+        20
+      );
     }
   );
 

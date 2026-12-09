@@ -165,6 +165,14 @@ describe('runPdfImages', () => {
   );
 });
 
+async function toolPid(pidFile: string): Promise<number> {
+  for (;;) {
+    const pid = await fs.promises.readFile(pidFile, 'utf8').catch(() => '');
+    if (pid !== '') return Number(pid);
+    await new Promise((resolve) => setImmediate(resolve));
+  }
+}
+
 describe('runImageTool', () => {
   const NOISY_THEN_EXIT =
     "process.stderr.write('x'.repeat(4 * 1024 * 1024), () => process.exit(0))";
@@ -176,20 +184,28 @@ describe('runImageTool', () => {
   });
 
   it('kills a tool that overruns the timeout', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
     const dir = await fs.promises.mkdtemp(path.join(os.tmpdir(), 'pdf-tool-'));
+    const written = path.join(dir, 'written');
     const pidFile = path.join(dir, 'pid');
     try {
-      await expect(
-        runImageTool(
-          '/bin/sh',
-          ['-c', `echo $$ > ${pidFile}; exec /bin/sleep 30`],
-          200
-        )
-      ).rejects.toThrow('sh timed out');
+      const run = runImageTool(
+        '/bin/sh',
+        [
+          '-c',
+          `echo $$ > ${written}; mv ${written} ${pidFile}; exec /bin/sleep 30`,
+        ],
+        200
+      );
+      const outcome = expect(run).rejects.toThrow('sh timed out');
+      const pid = await toolPid(pidFile);
 
-      const pid = Number(await fs.promises.readFile(pidFile, 'utf8'));
+      vi.advanceTimersByTime(200);
+
+      await outcome;
       expect(spawnSync('kill', ['-0', String(pid)]).status).not.toBe(0);
     } finally {
+      vi.useRealTimers();
       await fs.promises.rm(dir, { recursive: true, force: true });
     }
   });
