@@ -832,7 +832,7 @@ describe('PricingPage quota_remaining in paywall_shown', () => {
     });
   });
 
-  it('includes quota_remaining on the sellers-first order for a free visitor near the limit', async () => {
+  it('includes quota_remaining on the sellers-first order for a free visitor at the limit', async () => {
     mockPricingVariant.current = 'sellers-first';
     mockUseCardUsage.mockReturnValue({
       cards_used: 100,

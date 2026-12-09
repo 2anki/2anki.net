@@ -416,6 +416,25 @@ describe('PricingPage without a connector ref', () => {
     }
   );
 
+  it.each([
+    ['Week', '7d'],
+    ['Day', '24h'],
+    ['Semester', '120d'],
+  ])('sends the %s Pass button to the %s checkout', async (title, kind) => {
+    mockStartPassCheckout.mockResolvedValue({ status: 'error' });
+    renderAt('/pricing', true, { subscriber: false });
+
+    fireEvent.click(
+      screen.getByRole('button', { name: new RegExp(`^Get ${title} Pass · `) })
+    );
+
+    await waitFor(() =>
+      expect(mockStartPassCheckout.mock.calls).toEqual([
+        [kind, 'sellers-first', 'pricing_page'],
+      ])
+    );
+  });
+
   it('starts a signed-out pass checkout with no connector labels', async () => {
     renderAt('/pricing?k=limit&a=b');
 

@@ -274,6 +274,10 @@
   animation-delay: 240ms;
 }
 
+.card:nth-child(4) {
+  animation-delay: 320ms;
+}
+
 @keyframes cardFadeIn {
   from {
     opacity: 0;
