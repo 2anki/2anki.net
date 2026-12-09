@@ -7,8 +7,29 @@ const NOTION_PAGE_ID = / [0-9a-f]{32}$/i;
 const TEXT_EXTENSION = /\.(html?|md|markdown|txt)$/i;
 const CONVERTED_SOURCE_EXTENSION = /\.(pdf|docx?|pptx?|xlsx?|csv)$/i;
 
+const MAX_DECK_NAME_LENGTH = 120;
+const SPACES_AND_CONTROL_CHARS = /[\s\u0000-\u001f\u007f]+/g;
+const SUB_DECK_SEPARATOR_IN_TEXT = /\s*:{2,}\s*/g;
+const TRAILING_COLONS = /[\s:]+$/;
+
 function cleanText(text: string): string {
-  return text.replace(/\s+/g, ' ').trim();
+  return text.replace(SPACES_AND_CONTROL_CHARS, ' ').trim();
+}
+
+function cappedAtWord(name: string): string {
+  if (name.length <= MAX_DECK_NAME_LENGTH) return name;
+  const lastSpace = name.lastIndexOf(' ', MAX_DECK_NAME_LENGTH);
+  const cut =
+    lastSpace > 0
+      ? name.slice(0, lastSpace)
+      : name.slice(0, MAX_DECK_NAME_LENGTH);
+  return cut.replace(TRAILING_COLONS, '');
+}
+
+function deckNameFromText(text: string): string {
+  return cappedAtWord(
+    cleanText(text).replace(SUB_DECK_SEPARATOR_IN_TEXT, ': ')
+  ).trim();
 }
 
 export function deckNameFromFileName(fileName: string): string {
@@ -28,9 +49,11 @@ export function deriveDocumentDeckName(
 ): string | undefined {
   const $ = cheerio.load(html);
   const candidates = [
-    cleanText($('h1').first().text()),
-    cleanText($('title').first().text()),
-    sourceFileName == null ? '' : deckNameFromFileName(sourceFileName),
+    deckNameFromText($('h1').first().text()),
+    deckNameFromText($('title').first().text()),
+    sourceFileName == null
+      ? ''
+      : deckNameFromText(deckNameFromFileName(sourceFileName)),
   ];
   return candidates.find((name) => name.length > 0);
 }

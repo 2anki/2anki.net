@@ -41,6 +41,63 @@ describe('deriveDocumentDeckName', () => {
   it('is undefined when nothing names the document', () => {
     expect(deriveDocumentDeckName('<p>text</p>', undefined)).toBeUndefined();
   });
+
+  it('cuts an oversized h1 at the last word boundary within 120 characters', () => {
+    const name = deriveDocumentDeckName(
+      `<h1>${'word '.repeat(6_000)}</h1>`,
+      undefined
+    );
+
+    expect(name).toBe(Array.from({ length: 24 }, () => 'word').join(' '));
+    expect(name!.length).toBeLessThanOrEqual(120);
+  });
+
+  it('cuts an unclosed h1 that swallows the document body', () => {
+    const name = deriveDocumentDeckName(
+      `<body><h1>Photosynthesis<p>${'Light reactions happen in the thylakoid. '.repeat(1_000)}</p></body>`,
+      undefined
+    );
+
+    expect(name!.length).toBeLessThanOrEqual(120);
+    expect(name!.startsWith('Photosynthesis')).toBe(true);
+    expect(name!.endsWith(' ')).toBe(false);
+  });
+
+  it('cuts a single word longer than 120 characters at 120', () => {
+    expect(
+      deriveDocumentDeckName(`<h1>${'x'.repeat(30_000)}</h1>`, undefined)
+    ).toBe('x'.repeat(120));
+  });
+
+  it('collapses line breaks, tabs and control characters to single spaces', () => {
+    expect(
+      deriveDocumentDeckName(
+        '<h1>Cell\n\nbiology\r\n\tand\u0007 \u001bgenetics\u007f</h1>',
+        undefined
+      )
+    ).toBe('Cell biology and genetics');
+  });
+
+  it('keeps a :: in the h1 from adding a sub-deck level', () => {
+    expect(
+      deriveDocumentDeckName('<h1>Biology::Cells :: Mitosis</h1>', undefined)
+    ).toBe('Biology: Cells: Mitosis');
+  });
+
+  it('does not end a cut name on a colon', () => {
+    const name = deriveDocumentDeckName(
+      `<h1>${'a'.repeat(115)} b:: ${'c'.repeat(200)}</h1>`,
+      undefined
+    );
+
+    expect(name).toBe(`${'a'.repeat(115)} b`);
+  });
+
+  it('cleans a file-name fallback the same way', () => {
+    expect(
+      deriveDocumentDeckName('<p>text</p>', `A::B\n${'y'.repeat(300)}.html`)
+    ).toBe('A: B');
+  });
 });
 
 describe('deckNameFromFileName', () => {

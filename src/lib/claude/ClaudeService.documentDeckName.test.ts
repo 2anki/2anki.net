@@ -231,6 +231,61 @@ describe('generateDeckInfo — one deck per chunked document', () => {
     }
   );
 
+  it('caps an oversized h1 so each chunk message grows by a bounded amount', async () => {
+    answerChunksByMarker({
+      MARKTWO: [{ deck: 'Two', q: 'Q2' }],
+      MARKTHREE: [{ deck: 'Three', q: 'Q3' }],
+    });
+
+    const decks = await run(
+      threeChunkDocument('', `<h1>${'long '.repeat(6_000)}</h1>`)
+    );
+
+    const requests = sentRequests();
+    expect(requests.length).toBeGreaterThan(1);
+    for (const request of requests) {
+      expect(request.messages[0].content).toHaveLength(2);
+      expect(request.messages[0].content[1].text.length).toBeLessThan(400);
+    }
+    for (const deck of decks) {
+      expect(deck.name.length).toBeLessThanOrEqual(120);
+    }
+  });
+
+  it('roots every deck under an h1 holding :: as one top-level deck', async () => {
+    answerChunksByMarker({
+      MARKONE: [{ deck: 'Biology::Cells::Mitosis', q: 'Q1' }],
+      MARKTWO: [{ deck: 'Biology: Cells::Meiosis', q: 'Q2' }],
+      MARKTHREE: [{ deck: 'Biology', q: 'Q3' }],
+    });
+
+    const decks = await run(threeChunkDocument('', '<h1>Biology::Cells</h1>'));
+
+    for (const request of sentRequests()) {
+      expect(userText(request)).toContain(
+        'Put every card in the deck "Biology: Cells"'
+      );
+    }
+    expect(new Set(decks.map((d) => d.name.split('::')[0]))).toEqual(
+      new Set(['Biology: Cells'])
+    );
+    expect(decks.map((d) => d.name).sort()).toEqual([
+      'Biology: Cells',
+      'Biology: Cells::Cells::Mitosis',
+      'Biology: Cells::Meiosis',
+    ]);
+  });
+
+  it('collapses line breaks in the h1 before it names the deck', async () => {
+    answerChunksByMarker({ MARKONE: [{ deck: 'Other', q: 'Q1' }] });
+
+    const decks = await run(
+      threeChunkDocument('', '<h1>Cell\n\n  biology</h1>')
+    );
+
+    expect(decks.map((d) => d.name)).toEqual(['Cell biology']);
+  });
+
   it('keeps the chunk names as they are when no name can be found', async () => {
     answerChunksByMarker({
       MARKONE: [{ deck: 'One', q: 'Q1' }],
