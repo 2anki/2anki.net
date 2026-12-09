@@ -240,6 +240,29 @@ describe('chooseDocumentDeckName', () => {
   });
 });
 
+describe('chooseDocumentDeckName — joiners that spell words', () => {
+  it.each([
+    ['Persian plural', 'درس‌ها'],
+    ['Sinhala conjunct', 'ශ්‍රී ලංකාව'],
+  ])('keeps the joiner inside a %s', (_script, word) => {
+    expect(deriveDocumentDeckName(`<h1>${word}</h1>`, undefined)).toBe(word);
+  });
+
+  it('gives no name to a heading made only of joiners', () => {
+    expect(deriveDocumentDeckName('<h1>‌‍ ‍</h1>', undefined)).toBeUndefined();
+  });
+
+  it('drops a joiner that would hide a deck separator', () => {
+    expect(
+      deriveDocumentDeckName('<h1>Cells:\u200D:\u200C Mitosis</h1>', undefined)
+    ).toBe('Cells: Mitosis');
+  });
+
+  it('drops joiners from the edges of a name', () => {
+    expect(deriveDocumentDeckName('<h1>‍Cells‌</h1>', undefined)).toBe('Cells');
+  });
+});
+
 describe('deckNameFromFileName', () => {
   it.each([
     ['photo.png.html', 'photo'],
@@ -330,6 +353,40 @@ describe('chooseDocumentDeckName — titles converters write from the file name'
       expect(deriveDocumentDeckName(html, undefined)).toBe('slides');
     }
   );
+
+  const DEEP_FOLDERS =
+    'Biology 101 - Autumn semester 2026/Week 07 - Cellular respiration and photosynthesis/Practice material for the exam';
+
+  it('drops the folders from a spreadsheet title longer than the name cap', () => {
+    const html = convertXLSXToHTML(workbook(), `${DEEP_FOLDERS}/grades.xlsx`);
+
+    expect(
+      chooseDocumentDeckName(readDocumentTitles(cheerio.load(html)), undefined)
+    ).toEqual({ name: 'grades', fromFileName: true });
+  });
+
+  it('drops the folders from a slide deck title longer than the name cap', () => {
+    const html = combineSlidesIntoHTML(
+      [slide('1', 'First'), slide('2', 'Second')],
+      [],
+      `${DEEP_FOLDERS}/slides.pptx`
+    );
+
+    expect(
+      chooseDocumentDeckName(readDocumentTitles(cheerio.load(html)), undefined)
+    ).toEqual({ name: 'slides', fromFileName: true });
+  });
+
+  it('reads a file name title with whitespace around it as the file name', () => {
+    expect(
+      chooseDocumentDeckName(
+        readDocumentTitles(
+          cheerio.load('<title>\n Export/grades.xlsx \n</title>')
+        ),
+        undefined
+      )
+    ).toEqual({ name: 'grades', fromFileName: true });
+  });
 
   it('keeps a title that only looks like it has an extension', () => {
     expect(

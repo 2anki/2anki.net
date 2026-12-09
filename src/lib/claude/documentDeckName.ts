@@ -27,7 +27,9 @@ const MAX_ROOT_PREFIX_PARTS = 16;
 const MAX_DECK_NAME_LENGTH = 120;
 const MAX_RAW_CANDIDATE_LENGTH = 512;
 const MIN_CUT_NAME_LENGTH = 3;
-const INVISIBLE_CHARS = /[\p{Cf}\p{Default_Ignorable_Code_Point}]/gu;
+const INVISIBLE_CHARS = /(?![‌‍])[\p{Cf}\p{Default_Ignorable_Code_Point}]/gu;
+const EDGE_JOINERS_AND_SPACES = /^[\s‌‍]+|[\s‌‍]+$/g;
+const JOINERS_BESIDE_A_COLON = /[‌‍]+(?=[:：])|(?<=[:：])[‌‍]+/g;
 const LONE_SURROGATES = /[\uD800-\uDFFF]/gu;
 const SPACES_AND_CONTROL_CHARS = /[\s\p{Cc}]+/gu;
 const COLON_RUN = /\s*[:\uFF1A](?:\s*[:\uFF1A])+\s*/g;
@@ -58,8 +60,9 @@ function cleanText(text: string): string {
   return text
     .replace(INVISIBLE_CHARS, '')
     .replace(LONE_SURROGATES, '')
+    .replace(JOINERS_BESIDE_A_COLON, '')
     .replace(SPACES_AND_CONTROL_CHARS, ' ')
-    .trim();
+    .replace(EDGE_JOINERS_AND_SPACES, '');
 }
 
 function withoutEdgeColons(text: string): string {
@@ -118,14 +121,11 @@ function titleDeckName(
   title: string,
   sourceDeckName: string | undefined
 ): DocumentDeckName | undefined {
-  const cleaned = cleanDeckName(title);
-  if (SOURCE_FILE_EXTENSION.test(cleaned)) {
-    return fileDeckName(
-      cleanDeckName(
-        deckNameFromFileName(title.slice(0, MAX_RAW_CANDIDATE_LENGTH))
-      )
-    );
+  const uncut = cleanText(title.slice(0, MAX_RAW_CANDIDATE_LENGTH));
+  if (SOURCE_FILE_EXTENSION.test(uncut)) {
+    return fileDeckName(cleanDeckName(deckNameFromFileName(uncut)));
   }
+  const cleaned = cleanDeckName(title);
   if (sourceDeckName != null && sameName(cleaned, sourceDeckName)) {
     return fileDeckName(cleaned);
   }
