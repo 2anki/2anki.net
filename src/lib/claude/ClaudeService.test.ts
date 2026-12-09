@@ -1865,10 +1865,9 @@ describe('dedupeIdenticalCards', () => {
         { name: 'What is a cell?', back: 'Basic unit of life' },
       ]);
       dedupeIdenticalCards([deck]);
-      expect(warnSpy).toHaveBeenCalledWith(
-        '[Claude] dedupeIdenticalCards',
-        expect.objectContaining({ deckName: 'Bio', removed: 1 })
-      );
+      expect(warnSpy).toHaveBeenCalledWith('[Claude] dedupeIdenticalCards', {
+        removed: 1,
+      });
     } finally {
       warnSpy.mockRestore();
     }

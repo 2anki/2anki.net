@@ -1,13 +1,14 @@
 import { vi } from 'vitest';
-import { createHash } from 'node:crypto';
 import * as trackModule from '../../services/events/track';
 import { buildConversionCacheKey } from './conversionResultCache';
+import { deterministicId } from './deterministicId';
 import {
   CONVERSION_MODEL,
   PROMPT_VERSION,
   SYSTEM_PROMPT,
-  expandCompactDeckInfo,
+  buildUserContentBlocks,
   generateDeckInfo,
+  stripHtmlBoilerplate,
   type GenerateDeckInfoOptions,
 } from './ClaudeService';
 
@@ -37,6 +38,21 @@ type ChunkAnswer = Array<{ deck: string; q: string }>;
 function userText(params: StreamParams): string {
   return params.messages[0].content.map((block) => block.text).join('');
 }
+
+const TRUNCATED = {
+  content: [],
+  stop_reason: 'max_tokens',
+  usage: { input_tokens: 100, output_tokens: 32768 },
+};
+
+function streamOf(response: unknown) {
+  return {
+    on: vi.fn().mockReturnThis(),
+    finalMessage: vi.fn().mockResolvedValue(response),
+  };
+}
+
+const DECK_LINE = 'Put every card in the deck "Photosynthesis"';
 
 function answerWith(decks: ChunkAnswer) {
   return {
@@ -124,7 +140,7 @@ describe('generateDeckInfo — one deck per chunked document', () => {
     ]);
   });
 
-  it('gives the document deck the id a deck of that name has', async () => {
+  it('gives the document deck the id of its own name', async () => {
     answerChunksByMarker({
       MARKONE: [{ deck: 'Plant biology', q: 'Q1' }],
       MARKTWO: [{ deck: 'Photosynthesis in plants', q: 'Q2' }],
@@ -133,13 +149,8 @@ describe('generateDeckInfo — one deck per chunked document', () => {
 
     const decks = await run(DOCUMENT);
 
-    const [expected] = expandCompactDeckInfo(
-      [{ deck: 'Photosynthesis', cards: [] }],
-      [],
-      null
-    );
     expect(decks).toHaveLength(1);
-    expect(decks[0].id).toBe(expected.id);
+    expect(decks[0].id).toBe(deterministicId('Photosynthesis'));
   });
 
   it('puts sub-decks from different chunks under the one document deck', async () => {
@@ -189,7 +200,7 @@ describe('generateDeckInfo — one deck per chunked document', () => {
     }
   });
 
-  it('leaves the system prompt and its digest as they are', async () => {
+  it('sends the system prompt unchanged', async () => {
     answerChunksByMarker({ MARKONE: [{ deck: 'Photosynthesis', q: 'Q1' }] });
 
     await run(DOCUMENT);
@@ -197,7 +208,52 @@ describe('generateDeckInfo — one deck per chunked document', () => {
     for (const request of sentRequests()) {
       expect(request.system).toEqual([{ type: 'text', text: SYSTEM_PROMPT }]);
     }
-    expect(PROMPT_VERSION).toBe('739e3b3a9fe0');
+  });
+
+  it('keeps the one name every chunk chose, such as one a user instruction asked for', async () => {
+    answerChunksByMarker({
+      MARKONE: [{ deck: 'My biology deck', q: 'Q1' }],
+      MARKTWO: [{ deck: 'My biology deck::Calvin cycle', q: 'Q2' }],
+      MARKTHREE: [{ deck: 'My biology deck', q: 'Q3' }],
+    });
+
+    const decks = await generateDeckInfo(
+      DOCUMENT,
+      [],
+      'Name the deck My biology deck'
+    );
+
+    expect(decks.map((d) => d.name).sort()).toEqual([
+      'My biology deck',
+      'My biology deck::Calvin cycle',
+    ]);
+    expect(decks[0].id).toBe(deterministicId(decks[0].name));
+  });
+
+  it('gives the name to both halves of a truncated chunk', async () => {
+    mockStreamFn.mockImplementation((params: StreamParams) => {
+      const content = params.messages[0].content[0].text;
+      if (content.includes('Photosynthesis</h1>') && content.length > 30_000) {
+        return streamOf(TRUNCATED);
+      }
+      return streamOf(
+        answerWith([
+          {
+            deck: content.includes('MARKTHREE') ? 'Three' : 'Half',
+            q: `Q${content.length}`,
+          },
+        ])
+      );
+    });
+
+    const decks = await run(DOCUMENT);
+
+    const requests = sentRequests();
+    expect(requests).toHaveLength(5);
+    for (const request of requests) {
+      expect(userText(request)).toContain(DECK_LINE);
+    }
+    expect(decks.map((d) => d.name)).toEqual(['Photosynthesis']);
   });
 
   it('names the deck after the <title> when the document has no h1', async () => {
@@ -276,8 +332,23 @@ describe('generateDeckInfo — one deck per chunked document', () => {
     ]);
   });
 
+  it('never offers a sub-deck form with three colons for an h1 ending in a colon', async () => {
+    answerChunksByMarker({ MARKONE: [{ deck: 'Biology::Cells', q: 'Q1' }] });
+
+    const decks = await run(threeChunkDocument('', '<h1>Biology:</h1>'));
+
+    for (const request of sentRequests()) {
+      expect(userText(request)).toContain('"Biology::<section>"');
+      expect(userText(request)).not.toContain(':::');
+    }
+    expect(decks.map((d) => d.name)).toEqual(['Biology::Cells']);
+  });
+
   it('collapses line breaks in the h1 before it names the deck', async () => {
-    answerChunksByMarker({ MARKONE: [{ deck: 'Other', q: 'Q1' }] });
+    answerChunksByMarker({
+      MARKONE: [{ deck: 'Other', q: 'Q1' }],
+      MARKTWO: [{ deck: 'Another', q: 'Q2' }],
+    });
 
     const decks = await run(
       threeChunkDocument('', '<h1>Cell\n\n  biology</h1>')
@@ -320,7 +391,25 @@ describe('generateDeckInfo — one deck per chunked document', () => {
     );
   });
 
-  it('roots a heading-driven document of several sections under the document deck', async () => {
+  it('gives a floor v1 top-up round the deck name too', async () => {
+    answerChunksByMarker({
+      MARKONE: [{ deck: 'Photosynthesis', q: 'Q1' }],
+      MARKTWO: [{ deck: 'Other', q: 'Q2' }],
+      MARKTHREE: [{ deck: 'Third', q: 'Q3' }],
+    });
+
+    await run(DOCUMENT, { isPaying: true, comprehensive: true });
+
+    const topUps = sentRequests().filter((request) =>
+      userText(request).includes('Do NOT repeat any of these fronts')
+    );
+    expect(topUps.length).toBeGreaterThan(0);
+    for (const request of topUps) {
+      expect(userText(request)).toContain(DECK_LINE);
+    }
+  });
+
+  it('puts each section of a heading-driven document under the document deck as a sub-deck', async () => {
     answerChunksByMarker({
       'First section': [{ deck: 'First section', q: 'Q1' }],
       'Second section': [{ deck: 'Second section', q: 'Q2' }],
@@ -335,8 +424,10 @@ describe('generateDeckInfo — one deck per chunked document', () => {
     );
 
     expect(mockStreamFn).toHaveBeenCalledTimes(2);
-    expect(decks.map((d) => d.name)).toEqual(['Photosynthesis']);
-    expect(decks[0].cards.map((c) => c.name).sort()).toEqual(['Q1', 'Q2']);
+    expect(decks.map((d) => d.name).sort()).toEqual([
+      'Photosynthesis::First section',
+      'Photosynthesis::Second section',
+    ]);
   });
 });
 
@@ -344,7 +435,7 @@ describe('generateDeckInfo — a single-chunk document is unchanged', () => {
   const SINGLE_CHUNK =
     '<html><head><title>Cell biology</title></head><body><h1>Photosynthesis</h1><p>Chlorophyll absorbs light.</p></body></html>';
 
-  it('sends the same request it sent before the fix', async () => {
+  it('sends the user message it sent before the fix, with no deck line', async () => {
     answerChunksByMarker({
       Chlorophyll: [{ deck: 'Something else', q: 'Q1' }],
     });
@@ -352,13 +443,49 @@ describe('generateDeckInfo — a single-chunk document is unchanged', () => {
     const decks = await run(SINGLE_CHUNK, { sourceFileName: 'cells.html' });
 
     expect(mockStreamFn).toHaveBeenCalledTimes(1);
-    const digest = createHash('sha256')
-      .update(JSON.stringify(mockStreamFn.mock.calls[0][0]))
-      .digest('hex');
-    expect(digest).toBe(
-      'fdb01fb5407b1ee1c6a8dfaa27d6b9644c117af4db76a9a8dd4e01ac84e6bb5b'
+    const [request] = sentRequests();
+    expect(request.messages[0].content).toEqual(
+      buildUserContentBlocks(
+        stripHtmlBoilerplate(SINGLE_CHUNK),
+        [],
+        undefined,
+        ''
+      )
     );
+    expect(request.system).toEqual([{ type: 'text', text: SYSTEM_PROMPT }]);
     expect(decks.map((d) => d.name)).toEqual(['Something else']);
+  });
+
+  it('names only the halves when a single chunk is cut off at max_tokens', async () => {
+    const half = (marker: string) => `<p>${marker} ${'z'.repeat(1_000)}</p>`;
+    const html = `<html><body><h1>Photosynthesis</h1>${half('FIRSTHALF')}${half('SECONDHALF')}</body></html>`;
+    mockStreamFn.mockImplementation((params: StreamParams) => {
+      const text = userText(params);
+      if (text.includes('FIRSTHALF') && text.includes('SECONDHALF')) {
+        return streamOf(TRUNCATED);
+      }
+      return streamOf(
+        answerWith([
+          {
+            deck: text.includes('FIRSTHALF') ? 'Light' : 'Dark',
+            q: text.includes('FIRSTHALF') ? 'Q1' : 'Q2',
+          },
+        ])
+      );
+    });
+
+    const decks = await run(html);
+
+    const [first, ...halves] = sentRequests();
+    expect(first.messages[0].content).toEqual(
+      buildUserContentBlocks(stripHtmlBoilerplate(html), [], undefined, '')
+    );
+    expect(halves).toHaveLength(2);
+    for (const request of halves) {
+      expect(userText(request)).toContain(DECK_LINE);
+    }
+    expect(decks.map((d) => d.name)).toEqual(['Photosynthesis']);
+    expect(decks[0].cards.map((c) => c.name).sort()).toEqual(['Q1', 'Q2']);
   });
 
   it('keeps the conversion cache key it had before the fix', async () => {

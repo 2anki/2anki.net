@@ -1,8 +1,12 @@
+import * as cheerio from 'cheerio';
 import { buildUserContentBlocks, type DeckInfo } from './ClaudeService';
+import { deterministicId } from './deterministicId';
 import {
   buildDocumentDeckInstruction,
+  chooseDocumentDeckName,
+  createDocumentDeckRooting,
   deckNameFromFileName,
-  deriveDocumentDeckName,
+  readDocumentTitles,
   rootUnderDocumentDeck,
 } from './documentDeckName';
 
@@ -10,15 +14,71 @@ function deck(name: string): DeckInfo {
   return { name, image: '', style: null, id: 1, settings: {}, cards: [] };
 }
 
-describe('deriveDocumentDeckName', () => {
-  it('prefers the first h1 over the title and the file name', () => {
+function deriveDocumentDeckName(
+  html: string,
+  sourceFileName: string | undefined
+): string | undefined {
+  return chooseDocumentDeckName(
+    readDocumentTitles(cheerio.load(html)),
+    sourceFileName
+  );
+}
+
+describe('chooseDocumentDeckName', () => {
+  it('prefers a Notion page title over other h1s and the title', () => {
     expect(
       deriveDocumentDeckName(
-        '<html><head><title>Title</title></head><body><h1> First\n heading </h1><h1>Second</h1></body></html>',
+        '<html><head><title>Title</title></head><body><h1>Chapter 1</h1><header><h1 class="page-title"> Page\n title </h1></header><h1>Chapter 2</h1></body></html>',
         'file.html'
       )
-    ).toBe('First heading');
+    ).toBe('Page title');
   });
+
+  it('uses an h1 when it is the only one', () => {
+    expect(
+      deriveDocumentDeckName(
+        '<html><head><title>Title</title></head><body><h1>Only heading</h1></body></html>',
+        'file.html'
+      )
+    ).toBe('Only heading');
+  });
+
+  it('does not name the document after its first chapter when there are several h1s', () => {
+    expect(
+      deriveDocumentDeckName(
+        '<html><head><title>Title</title></head><body><h1>Chapter 1</h1><h1>Chapter 2</h1></body></html>',
+        'file.html'
+      )
+    ).toBe('Title');
+  });
+
+  it('falls to the file name when several h1s and no title name the document', () => {
+    expect(
+      deriveDocumentDeckName(
+        '<body><h1>Chapter 1</h1><h1>Chapter 2</h1></body>',
+        'Lecture notes.docx.html'
+      )
+    ).toBe('Lecture notes');
+  });
+
+  it('falls to the next name when a cut leaves a stub under three characters', () => {
+    expect(
+      deriveDocumentDeckName(
+        `<html><head><title>Title</title></head><body><h1>a ${'x'.repeat(500)}</h1></body></html>`,
+        undefined
+      )
+    ).toBe('Title');
+  });
+
+  it.each(['Key terms:', 'Chapter 3:', 'Biology::', ': Intro :'])(
+    'strips colons at the edges of %j',
+    (heading) => {
+      const name = deriveDocumentDeckName(`<h1>${heading}</h1>`, undefined)!;
+
+      expect(name).toBe(heading.replace(/^[\s:]+|[\s:]+$/g, ''));
+      expect(buildDocumentDeckInstruction(name)).not.toContain(':::');
+    }
+  );
 
   it('uses the title when there is no h1', () => {
     expect(
@@ -93,6 +153,81 @@ describe('deriveDocumentDeckName', () => {
     expect(name).toBe(`${'a'.repeat(115)} b`);
   });
 
+  const LONE_SURROGATE = /[\uD800-\uDFFF]/u;
+
+  function expectWellFormed(name: string | undefined) {
+    expect(name).toBeDefined();
+    expect(LONE_SURROGATE.test(name!)).toBe(false);
+    expect(() => encodeURIComponent(name!)).not.toThrow();
+  }
+
+  it('cuts by character, so an emoji at the cap is kept whole', () => {
+    const name = deriveDocumentDeckName(
+      `<h1>${'x'.repeat(119)}${'😀'.repeat(10)}</h1>`,
+      undefined
+    );
+
+    expectWellFormed(name);
+    expect(name).toBe(`${'x'.repeat(119)}😀`);
+  });
+
+  it.each([
+    ['common CJK', '光合作用'.repeat(100)],
+    ['supplementary CJK', '𠀀'.repeat(200)],
+  ])(
+    'cuts a long %s heading with no spaces at 120 characters',
+    (_kind, heading) => {
+      const name = deriveDocumentDeckName(`<h1>${heading}</h1>`, undefined);
+
+      expectWellFormed(name);
+      expect(Array.from(name!)).toHaveLength(120);
+    }
+  );
+
+  it('drops a lone surrogate already in the heading', () => {
+    const name = deriveDocumentDeckName('<h1>A\uD800B</h1>', undefined);
+
+    expectWellFormed(name);
+    expect(name).toBe('AB');
+  });
+
+  it.each([
+    ['a: ::b', 'a: b'],
+    ['Biology:', 'Biology'],
+    ['Biology :: ', 'Biology'],
+    ['a:\u200B:b', 'a: b'],
+    ['a : : b', 'a: b'],
+    ['a::::b:', 'a: b'],
+    ['10:30 lecture', '10:30 lecture'],
+  ])(
+    'never leaves :: in, or a colon at the end of, the h1 %j',
+    (heading, expected) => {
+      const name = deriveDocumentDeckName(`<h1>${heading}</h1>`, undefined);
+
+      expect(name).toBe(expected);
+      expect(name!.includes('::')).toBe(false);
+      expect(name!.endsWith(':')).toBe(false);
+    }
+  );
+
+  it('skips an h1 that is only colons', () => {
+    expect(
+      deriveDocumentDeckName(
+        '<head><title>Title</title></head><h1>:::</h1>',
+        undefined
+      )
+    ).toBe('Title');
+  });
+
+  it('strips zero-width and bidirectional control characters', () => {
+    expect(
+      deriveDocumentDeckName(
+        '<h1>\uFEFFCell\u200Bbio\u202Elogy\u2066\u2069 and\u0085genetics\u200F</h1>',
+        undefined
+      )
+    ).toBe('Cellbiology and genetics');
+  });
+
   it('cleans a file-name fallback the same way', () => {
     expect(
       deriveDocumentDeckName('<p>text</p>', `A::B\n${'y'.repeat(300)}.html`)
@@ -136,29 +271,77 @@ describe('rootUnderDocumentDeck', () => {
     ]);
   });
 
-  it('keeps a document name that itself holds a sub-deck separator', () => {
+  it.each([
+    ['Plants :: Light', 'Doc::Light'],
+    [' Doc :: Part ', 'Doc::Part'],
+    ['Other::', 'Doc'],
+    ['Other:: ::Light', 'Doc::Light'],
+    ['::', 'Doc'],
+    ['Biology::Doc::Light', 'Doc::Light'],
+    ['Biology::Doc', 'Doc'],
+  ])('roots %j as %j', (name, expected) => {
+    expect(rootUnderDocumentDeck([deck(name)], 'Doc')[0].name).toBe(expected);
+  });
+
+  it('puts a bare section deck under the root as that section', () => {
     const rooted = rootUnderDocumentDeck(
-      [deck('A::B::C'), deck('X::C')],
-      'A::B'
+      [deck('First section'), deck('Doc'), deck('Other::Part')],
+      'Doc',
+      'First:: section\n'
     );
 
-    expect(rooted.map((d) => d.name)).toEqual(['A::B::C', 'A::B::C']);
+    expect(rooted.map((d) => d.name)).toEqual([
+      'Doc::First: section',
+      'Doc',
+      'Doc::Part',
+    ]);
   });
 
   it('gives a moved deck the id of its new name and leaves the others alone', () => {
     const [kept, moved, alreadyThere] = rootUnderDocumentDeck(
-      [deck('Doc'), deck('Other'), deck('Doc')],
+      [deck('Doc'), deck('Other::Part'), deck('Doc')],
       'Doc'
     );
 
     expect(kept.id).toBe(1);
-    expect(moved.id).not.toBe(1);
+    expect(moved.id).toBe(deterministicId('Doc::Part'));
     expect(alreadyThere.id).toBe(1);
   });
 
   it('returns the decks as they are without a document name', () => {
     const decks = [deck('One'), deck('Two')];
     expect(rootUnderDocumentDeck(decks, undefined)).toBe(decks);
+  });
+});
+
+describe('createDocumentDeckRooting', () => {
+  it('keeps the one top-level name every named answer chose', () => {
+    const rooting = createDocumentDeckRooting();
+    const first = rooting.root([deck('My deck')], 'Doc');
+    const second = rooting.root([deck('My deck::Part')], 'Doc');
+
+    const finished = rooting.finish([...first, ...second]);
+
+    expect(finished.map((d) => d.name)).toEqual(['My deck', 'My deck::Part']);
+    expect(finished[0].id).toBe(deterministicId('My deck'));
+  });
+
+  it('keeps the document name when the answers disagree', () => {
+    const rooting = createDocumentDeckRooting();
+    const first = rooting.root([deck('One')], 'Doc');
+    const second = rooting.root([deck('Two::Part')], 'Doc');
+
+    expect(rooting.finish([...first, ...second]).map((d) => d.name)).toEqual([
+      'Doc',
+      'Doc::Part',
+    ]);
+  });
+
+  it('leaves answers to unnamed requests alone', () => {
+    const rooting = createDocumentDeckRooting();
+    const decks = [deck('One'), deck('Two')];
+
+    expect(rooting.finish(rooting.root(decks, undefined))).toBe(decks);
   });
 });
 

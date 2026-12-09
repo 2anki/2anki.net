@@ -273,7 +273,7 @@ describe('PrepareDeck — Claude AI flashcards branch', () => {
     }
   );
 
-  it('names each file to Claude so a long document without a heading still gets one deck name', async () => {
+  it("passes each file's name in the upload to Claude as its source file name", async () => {
     generateDeckInfo.mockResolvedValueOnce([]).mockResolvedValueOnce([]);
 
     await PrepareDeck({
