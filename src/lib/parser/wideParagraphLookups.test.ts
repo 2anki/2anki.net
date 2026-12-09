@@ -19,6 +19,7 @@ beforeEach(() => setupTests());
 const SMALL = 10_000;
 const LARGE = 40_000;
 const MAX_RATIO = 6;
+const AUTOMATIC_LINE_BREAK_MAX_RATIO = 5.2;
 
 function runPairs(pairs: number): string {
   return Array.from(
@@ -53,6 +54,23 @@ function growth(
 function lineBreakQuestions(pairs: number): string {
   return `<p>Which organelle makes energy?<br>${runPairs(pairs)}</p><p>Which bone forms the forehead?<br>The frontal bone</p><p>Which nerve supplies the diaphragm?<br>The phrenic nerve</p>`;
 }
+
+const LINE_BREAK_PAIRERS: {
+  name: string;
+  pair: (html: string) => string;
+  maxRatio: number;
+}[] = [
+  {
+    name: 'pairs a question with a wide line-break answer',
+    pair: pairWordQuestionParagraphs,
+    maxRatio: AUTOMATIC_LINE_BREAK_MAX_RATIO,
+  },
+  {
+    name: 'splits a wide line-break answer with the line-break layout',
+    pair: (html) => forceWordLayout(html, 'line-break'),
+    maxRatio: MAX_RATIO,
+  },
+];
 
 function page(body: string): string {
   return `<!DOCTYPE html><html><head><title>t</title></head><body><article class="page sans"><div class="page-body">${body}</div></article></body></html>`;
@@ -115,25 +133,19 @@ describe('lookups inside one wide paragraph', () => {
     expect(ratio).toBeLessThan(MAX_RATIO);
   }, 120_000);
 
-  it('pairs a question with a wide line-break answer in linear time', () => {
-    const ratio = growth((pairs) => {
-      const html = lineBreakQuestions(pairs);
-      return () => {
-        pairWordQuestionParagraphs(html);
-      };
-    }, 1);
-    expect(ratio).toBeLessThan(MAX_RATIO);
-  }, 120_000);
-
-  it('splits a wide line-break answer with the line-break layout in linear time', () => {
-    const ratio = growth((pairs) => {
-      const html = lineBreakQuestions(pairs);
-      return () => {
-        forceWordLayout(html, 'line-break');
-      };
-    }, 1);
-    expect(ratio).toBeLessThan(MAX_RATIO);
-  }, 120_000);
+  it.each(LINE_BREAK_PAIRERS)(
+    '$name in linear time',
+    ({ pair, maxRatio }) => {
+      const ratio = growth((pairs) => {
+        const html = lineBreakQuestions(pairs);
+        return () => {
+          pair(html);
+        };
+      }, 1);
+      expect(ratio).toBeLessThan(maxRatio);
+    },
+    120_000
+  );
 
   it('checks a toggle header for media in linear time', () => {
     const settings = new CardOption({ cherry: 'false' });
@@ -150,16 +162,8 @@ describe('lookups inside one wide paragraph', () => {
 });
 
 describe('a question with a wide line-break answer', () => {
-  it('becomes one card with the whole answer on the back', () => {
-    const output = pairWordQuestionParagraphs(lineBreakQuestions(3));
-    expect(output).toContain(
-      '<details><summary>Which organelle makes energy?</summary><p><strong>b0</strong><em>i0</em><strong>b1</strong><em>i1</em><strong>b2</strong><em>i2</em></p></details>'
-    );
-  });
-
-  it('becomes one card with the line-break layout', () => {
-    const output = forceWordLayout(lineBreakQuestions(3), 'line-break');
-    expect(output).toContain(
+  it.each(LINE_BREAK_PAIRERS)('$name into one card', ({ pair }) => {
+    expect(pair(lineBreakQuestions(3))).toContain(
       '<details><summary>Which organelle makes energy?</summary><p><strong>b0</strong><em>i0</em><strong>b1</strong><em>i1</em><strong>b2</strong><em>i2</em></p></details>'
     );
   });

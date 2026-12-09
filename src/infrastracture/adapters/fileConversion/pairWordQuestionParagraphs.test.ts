@@ -462,3 +462,37 @@ describe('pairWordQuestionParagraphs', () => {
     });
   });
 });
+
+describe('a line-break answer that is only media', () => {
+  const ANSWERS: [string, string][] = [
+    ['an image inside a link', '<a href="x"><img src="f.png"></a>'],
+    ['an svg inside a span', '<span><svg></svg></span>'],
+    ['a video inside a span', '<span><video src="v.mp4"></video></span>'],
+    ['an audio clip inside a span', '<span><audio src="a.mp3"></audio></span>'],
+    [
+      'an iframe inside a span',
+      '<span><iframe src="https://example.com/e"></iframe></span>',
+    ],
+    ['an image as a direct child', '<img src="f.png">'],
+  ];
+  const PAIRERS: [string, (html: string) => string][] = [
+    ['the automatic pass', pairWordQuestionParagraphs],
+    ['the line-break layout', (html) => forceWordLayout(html, 'line-break')],
+  ];
+  const CASES = ANSWERS.flatMap(([label, answer]) =>
+    PAIRERS.map(([pairer, pair]) => [label, pairer, answer, pair] as const)
+  );
+  const OTHER_PAIRS = PAIRS.slice(0, 2);
+
+  it.each(CASES)(
+    'keeps %s as the back with %s',
+    (_label, _pairer, answer, pair) => {
+      const html = `<p>Which organelle makes energy?<br>${answer}</p>${paragraphs(
+        OTHER_PAIRS.map(([question, back]) => `${question}<br>${back}`)
+      )}`;
+      expect(pair(html)).toBe(
+        `<details><summary>Which organelle makes energy?</summary><p>${answer}</p></details>${toggles(OTHER_PAIRS)}`
+      );
+    }
+  );
+});
