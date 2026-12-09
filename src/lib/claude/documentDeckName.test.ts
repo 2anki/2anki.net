@@ -241,25 +241,63 @@ describe('chooseDocumentDeckName', () => {
 });
 
 describe('chooseDocumentDeckName — joiners that spell words', () => {
+  const ZWNJ = String.fromCodePoint(0x200c);
+  const ZWJ = String.fromCodePoint(0x200d);
+  const PERSIAN_LESSONS = `${String.fromCodePoint(0x62f, 0x631, 0x633)}${ZWNJ}${String.fromCodePoint(0x647, 0x627)}`;
+  const SINHALA_SRI = `${String.fromCodePoint(0xdc1, 0xdca)}${ZWJ}${String.fromCodePoint(0xdbb, 0xdd3)}`;
+
   it.each([
-    ['Persian plural', 'درس‌ها'],
-    ['Sinhala conjunct', 'ශ්‍රී ලංකාව'],
+    ['Persian plural', PERSIAN_LESSONS],
+    ['Sinhala conjunct', SINHALA_SRI],
   ])('keeps the joiner inside a %s', (_script, word) => {
     expect(deriveDocumentDeckName(`<h1>${word}</h1>`, undefined)).toBe(word);
   });
 
   it('gives no name to a heading made only of joiners', () => {
-    expect(deriveDocumentDeckName('<h1>‌‍ ‍</h1>', undefined)).toBeUndefined();
-  });
-
-  it('drops a joiner that would hide a deck separator', () => {
     expect(
-      deriveDocumentDeckName('<h1>Cells:\u200D:\u200C Mitosis</h1>', undefined)
-    ).toBe('Cells: Mitosis');
+      deriveDocumentDeckName(`<h1>${ZWNJ}${ZWJ} ${ZWJ}</h1>`, undefined)
+    ).toBeUndefined();
   });
 
-  it('drops joiners from the edges of a name', () => {
-    expect(deriveDocumentDeckName('<h1>‍Cells‌</h1>', undefined)).toBe('Cells');
+  it.each([
+    ['between two colons', `Cells:${ZWJ}:${ZWNJ} Mitosis`, 'Cells: Mitosis'],
+    ['before a colon', `Cells${ZWJ}: Mitosis`, 'Cells: Mitosis'],
+    ['before a colon run', `Cells${ZWNJ} :: Mitosis`, 'Cells: Mitosis'],
+    ['after a leading colon', `: ${ZWJ}Cells`, 'Cells'],
+    ['at both ends', `${ZWJ}Cells${ZWNJ}`, 'Cells'],
+    ['beside a space', `Cells ${ZWJ} Mitosis`, 'Cells Mitosis'],
+  ])('drops a joiner %s', (_where, heading, expected) => {
+    expect(deriveDocumentDeckName(`<h1>${heading}</h1>`, undefined)).toBe(
+      expected
+    );
+  });
+
+  it('leaves no joiner at the end of a name cut at the cap', () => {
+    const cutInsideAWord = `${'x'.repeat(117)}ab${ZWNJ}cd`;
+
+    expect(
+      deriveDocumentDeckName(`<h1>${cutInsideAWord}</h1>`, undefined)
+    ).toBe(`${'x'.repeat(117)}ab`);
+  });
+
+  it('cleans at most 512 characters of a file name of 60,000 joiners', () => {
+    const replace = vi.spyOn(String.prototype, 'replace');
+
+    const name = deriveDocumentDeckName(
+      '<p>no title</p>',
+      `${ZWNJ.repeat(60_000)}x.html`
+    );
+    const joinerPassLengths = replace.mock.calls
+      .map(([, replacement], call) =>
+        typeof replacement === 'function'
+          ? String(replace.mock.contexts[call]).length
+          : 0
+      )
+      .filter((length) => length > 0);
+    replace.mockRestore();
+
+    expect(name).toBeUndefined();
+    expect(Math.max(...joinerPassLengths)).toBeLessThanOrEqual(512);
   });
 });
 

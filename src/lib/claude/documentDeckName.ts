@@ -27,9 +27,14 @@ const MAX_ROOT_PREFIX_PARTS = 16;
 const MAX_DECK_NAME_LENGTH = 120;
 const MAX_RAW_CANDIDATE_LENGTH = 512;
 const MIN_CUT_NAME_LENGTH = 3;
-const INVISIBLE_CHARS = /(?![‌‍])[\p{Cf}\p{Default_Ignorable_Code_Point}]/gu;
-const EDGE_JOINERS_AND_SPACES = /^[\s‌‍]+|[\s‌‍]+$/g;
-const JOINERS_BESIDE_A_COLON = /[‌‍]+(?=[:：])|(?<=[:：])[‌‍]+/g;
+const WORD_JOINERS = String.fromCodePoint(0x200c, 0x200d);
+const FULLWIDTH_COLON = String.fromCodePoint(0xff1a);
+const INVISIBLE_CHARS = new RegExp(
+  `(?![${WORD_JOINERS}])[\\p{Cf}\\p{Default_Ignorable_Code_Point}]`,
+  'gu'
+);
+const WORD_JOINER_RUN = new RegExp(`[${WORD_JOINERS}]+`, 'g');
+const WHITESPACE = /\s/;
 const LONE_SURROGATES = /[\uD800-\uDFFF]/gu;
 const SPACES_AND_CONTROL_CHARS = /[\s\p{Cc}]+/gu;
 const COLON_RUN = /\s*[:\uFF1A](?:\s*[:\uFF1A])+\s*/g;
@@ -56,13 +61,32 @@ export function readDocumentTitles($: CheerioAPI): DocumentTitles {
   };
 }
 
+function endsAWord(character: string | undefined): boolean {
+  return (
+    character === undefined ||
+    character === ':' ||
+    character === FULLWIDTH_COLON ||
+    WHITESPACE.test(character)
+  );
+}
+
+function withoutStrayJoiners(text: string): string {
+  return text.replace(WORD_JOINER_RUN, (run: string, offset: number) =>
+    endsAWord(text[offset - 1]) || endsAWord(text[offset + run.length])
+      ? ''
+      : run
+  );
+}
+
 function cleanText(text: string): string {
-  return text
-    .replace(INVISIBLE_CHARS, '')
-    .replace(LONE_SURROGATES, '')
-    .replace(JOINERS_BESIDE_A_COLON, '')
+  return withoutStrayJoiners(
+    text
+      .replace(INVISIBLE_CHARS, '')
+      .replace(LONE_SURROGATES, '')
+      .replace(SPACES_AND_CONTROL_CHARS, ' ')
+  )
     .replace(SPACES_AND_CONTROL_CHARS, ' ')
-    .replace(EDGE_JOINERS_AND_SPACES, '');
+    .trim();
 }
 
 function withoutEdgeColons(text: string): string {
@@ -78,7 +102,8 @@ function cappedAtWord(name: string): string {
       .slice(0, lastSpace > 0 ? lastSpace : MAX_DECK_NAME_LENGTH)
       .join('')
   );
-  return Array.from(cut).length < MIN_CUT_NAME_LENGTH ? '' : cut;
+  const tidy = withoutStrayJoiners(cut);
+  return Array.from(tidy).length < MIN_CUT_NAME_LENGTH ? '' : tidy;
 }
 
 function cleanDeckName(text: string): string {
@@ -100,6 +125,7 @@ export function deckNameFromFileName(fileName: string): string {
       .replace(TEXT_EXTENSION, '')
       .replace(CONVERTED_SOURCE_EXTENSION, '')
       .replace(NOTION_PAGE_ID, '')
+      .slice(0, MAX_RAW_CANDIDATE_LENGTH)
   );
 }
 
