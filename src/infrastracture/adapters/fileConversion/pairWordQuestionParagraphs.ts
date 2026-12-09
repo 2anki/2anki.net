@@ -73,6 +73,12 @@ function hasMedia(element: Element): boolean {
   return firstDescendantTag(element, MEDIA_TAGS) != null;
 }
 
+function nodeHoldsMedia(node: AnyNode): boolean {
+  return (
+    tagOf(node) === 'img' || (node.type === 'tag' && hasMedia(node as Element))
+  );
+}
+
 function toUnit(dom: CheerioAPI, element: Element, list: Element | null): Unit {
   const text = plainText(dom, element);
   return {
@@ -123,7 +129,11 @@ function wrapLike(element: Element, inner: string): string {
 
 function fragmentElement(dom: CheerioAPI, nodes: AnyNode[]): Element {
   const holder = dom('<p></p>');
-  holder.append(dom(nodes).clone());
+  const clones = dom(nodes).clone();
+  for (const clone of clones.toArray()) {
+    clone.parent = null;
+  }
+  holder.append(clones);
   return holder.get(0) as Element;
 }
 
@@ -180,9 +190,7 @@ function classifyLineBreak(
     .join('');
   if (!QUESTION_END.test(questionText.trim())) return null;
   const answerLines = lineTexts(dom, answerNodes);
-  const answerHasMedia = answerNodes.some(
-    (node) => tagOf(node) === 'img' || dom(node).find(MEDIA).length > 0
-  );
+  const answerHasMedia = answerNodes.some(nodeHoldsMedia);
   if (answerLines.length === 0 && !answerHasMedia) return null;
   if (answerLines.some(isOptionOrBlankLine)) return null;
   const answerMarker = answerMarkerFor(markerLength > 0);
@@ -662,10 +670,7 @@ function lineBreakSegment(dom: CheerioAPI, unit: Unit): Segment {
   );
   const back = trimBreaks(dom(fragmentElement(dom, answerNodes)).html() ?? '');
   const answerHasContent =
-    lineTexts(dom, answerNodes).length > 0 ||
-    answerNodes.some(
-      (node) => tagOf(node) === 'img' || dom(node).find(MEDIA).length > 0
-    );
+    lineTexts(dom, answerNodes).length > 0 || answerNodes.some(nodeHoldsMedia);
   if (front.length === 0 || !answerHasContent) {
     return { kind: 'leftover', unit };
   }
