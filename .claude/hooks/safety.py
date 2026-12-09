@@ -5,8 +5,12 @@ PreToolUse safety hook: blocks foot-gun shell commands.
 Currently blocks:
   * git push to main or master (force or not)
   * bare `git push` with no remote+branch — forces explicit branch name
-  * git push with a `$` or a backtick in its arguments (`git push origin $B`),
-    since a branch in a variable could be main
+  * any command with a git push and a `$` or a backtick anywhere in it
+    (`git push origin $B`, `git push origin a; git push origin $B`), since a
+    branch in a variable could be main
+  Every git push in the command is checked, each up to its own `;`, `&`, `|`
+  or newline, as written and with quotes and backslashes removed, with git
+  options such as `-C <dir>` allowed before `push`.
   * git reset --hard when there are uncommitted changes
   * rm -rf against /, ~, $HOME, or parent directories
 
@@ -40,39 +44,45 @@ def deny(reason):
 
 
 PROTECTED_BRANCH = re.compile(r"\b(main|master)\b")
-GIT_PUSH = re.compile(r"\bgit\s+push\b")
+GIT_PUSH = re.compile(
+    r"\bgit(?:\s+(?:-C|-c|--git-dir|--work-tree|--namespace)\s+\S+|\s+-{1,2}[\w-]+(?:=\S+)?)*\s+push\b"
+)
+PROGRAM_BUILT_AT_RUN_TIME_PUSH = re.compile(r"[$`]\S*\s+push\b")
 BUILT_AT_RUN_TIME = re.compile(r"[$`]")
+PUSH_END = re.compile(r"[;&|\n]")
+QUOTES_AND_ESCAPES = re.compile(r"[\"'\\]")
 LINE_CONTINUATION = "\\\n"
 
 
-def push_args(cmd):
-    if not GIT_PUSH.search(cmd):
-        return None
-    after = GIT_PUSH.split(cmd, 1)[1]
-    after = re.split(r"[;&|]", after, 1)[0]
-    return after
+def readings(cmd):
+    joined = cmd.replace(LINE_CONTINUATION, "")
+    return (cmd, joined, QUOTES_AND_ESCAPES.sub("", joined))
+
+
+def every_push_args(cmd):
+    found = []
+    for text in readings(cmd):
+        for match in GIT_PUSH.finditer(text):
+            found.append(PUSH_END.split(text[match.end():], 1)[0])
+    return found
 
 
 def is_push_to_protected(cmd):
-    after = push_args(cmd)
-    if after is None:
-        return False
-    return bool(PROTECTED_BRANCH.search(after))
+    return any(PROTECTED_BRANCH.search(after) for after in every_push_args(cmd))
 
 
 def is_push_built_at_run_time(cmd):
-    after = push_args(cmd.replace(LINE_CONTINUATION, ""))
-    if after is None:
+    if not BUILT_AT_RUN_TIME.search(cmd):
         return False
-    return bool(BUILT_AT_RUN_TIME.search(after.split("\n", 1)[0]))
+    return any(GIT_PUSH.search(text) or PROGRAM_BUILT_AT_RUN_TIME_PUSH.search(text) for text in readings(cmd))
 
 
 def is_bare_push(cmd):
-    after = push_args(cmd)
-    if after is None:
-        return False
-    non_flags = [t for t in after.split() if not t.startswith("-")]
-    return len(non_flags) < 2
+    for after in every_push_args(cmd):
+        non_flags = [t for t in after.split() if not t.startswith("-")]
+        if len(non_flags) < 2:
+            return True
+    return False
 
 
 def has_uncommitted_changes():
@@ -128,9 +138,10 @@ def main():
 
     if is_push_built_at_run_time(cmd):
         deny(
-            "Refusing `git push` with a `$` or a backtick in its remote or branch — this hook cannot\n"
-            "see a push to main through a variable. Write the branch name literally\n"
-            "(e.g. `git push -u origin <branch-name>`); read it in one call and type it into the next."
+            "Refusing a command with `git push` and a `$` or a backtick anywhere in it — this hook\n"
+            "cannot see a push to main through a variable. Write the branch name literally\n"
+            "(e.g. `git push -u origin <branch-name>`), alone with no `$` or backtick in the call;\n"
+            "read the branch in one call and type it into the next."
         )
 
     if is_bare_push(cmd):

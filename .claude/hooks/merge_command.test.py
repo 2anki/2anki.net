@@ -327,6 +327,28 @@ class TestDetection(unittest.TestCase):
         ):
             self.assertTrue(mc.is_gh_pr_merge(cmd), cmd)
 
+    def test_a_heredoc_or_read_builtin_turns_reads_off(self):
+        for cmd in (
+            "cat <<EOF > run.sh\ngh pr view $N\nEOF\nsed s/view/edit/ run.sh | sh",
+            "read a b c <<< 'gh pr view'; $a $b edit 5",
+            'read a b c <<< "x; gh pr view"; $b $c edit 5',
+            "read -r a b c <<EOF\ngh pr view\nEOF\n$a $b edit 5 --title x",
+            "while read -r n; do gh pr view $n; done < prs.txt",
+            "r\"ea\"d a b c <<< 'gh pr view'; $a $b edit 5",
+            "builtin read a b <<< 'gh pr'; $a $b edit 5",
+            "gh pr view $N <<< x",
+            "gh pr view $N; cat <<'EOF'\ntext\nEOF",
+            "gh pr view $N --json body --jq .body | while IFS= read -r line; do echo $line; done",
+        ):
+            self.assertTrue(mc.is_gh_pr_merge(cmd), cmd)
+
+    def test_a_read_with_no_heredoc_or_read_builtin_still_passes(self):
+        for cmd in (
+            "for n in 101 102; do gh pr view $n; done",
+            "gh pr view 5 --json headRefOid --jq .headRefOid | diff -q - ship-sha-5.txt || { echo \"head moved\"; exit 1; }",
+        ):
+            self.assertFalse(mc.is_gh_pr_merge(cmd), cmd)
+
     def test_a_keyword_that_does_not_start_a_command_does_not_start_a_read(self):
         for cmd in (
             'set -- do gh pr view; "$2" "$3" edit 5',

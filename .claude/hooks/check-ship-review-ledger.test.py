@@ -1063,15 +1063,17 @@ class RecordWrittenLiterallyTest(LedgerTestCase):
     def record(self, sha_text, rest="pass engineering", program=".claude/hooks/ship_ledger.py"):
         return f"python3 {program} record 5 {sha_text} {rest}"
 
-    def test_a_literal_sha_passes(self):
+    def assertRecordRefused(self, command):
+        self.assertDenied(command, "Write the SHA literally", "ship_ledger.py record <n> <full sha>")
+
+    def test_the_documented_record_forms_pass(self):
         for command in (
             self.record(self.first),
             self.record(self.first, "block security") + " 2>&1",
-            self.record(self.first.upper(), "PASS Reach"),
-            self.record(self.first, program="/home/a/src/github.com/2anki/server/.claude/hooks/ship_ledger.py"),
+            self.record(self.first, "pass reach"),
+            self.record(self.first, "pass migration") + "\n",
             "cd /tmp/checkout && " + self.record(self.first),
-            self.record(self.first) + " && " + self.record(self.first, "pass reach"),
-            "python3 .claude/hooks/ship_ledger.py \\\nrecord 5 " + self.first + " pass migration",
+            "cd /home/a/src/github.com/2anki/server && " + self.record(self.first) + " 2>&1",
         ):
             self.assertAllowed(command)
 
@@ -1091,7 +1093,7 @@ class RecordWrittenLiterallyTest(LedgerTestCase):
             "python3 .claude/hooks/ship_ledger.py \"rec\"ord 5 $S pass engineering",
             "python3 .claude/hooks/ship_led\\\nger.py record 5 $S pass engineering",
         ):
-            self.assertDenied(command, "Write the SHA literally", "ship_ledger.py record <n> <full sha>")
+            self.assertRecordRefused(command)
 
     def test_a_sha_looked_up_without_a_dollar_is_refused(self):
         for command in (
@@ -1106,17 +1108,86 @@ class RecordWrittenLiterallyTest(LedgerTestCase):
             "bash -c '" + self.record(self.first) + "'",
             "python3 -m ship_ledger record 5 " + self.first[:12] + " pass engineering",
         ):
-            self.assertDenied(command, "Write the SHA literally", "ship_ledger.py record <n> <full sha>")
+            self.assertRecordRefused(command)
 
-    def test_commands_that_do_not_record_are_untouched(self):
+    def test_anything_but_the_one_literal_form_is_refused(self):
         for command in (
+            self.record(self.first) + " && " + self.record(self.first, "pass reach"),
+            self.record(self.first) + "; " + self.record("$(cat ship-sha-5.txt)", "pass reach"),
+            self.record(self.first) + "\n" + self.record(self.first, "pass reach"),
+            self.record(self.first) + " | tee ledger.log",
+            self.record(self.first) + " > /dev/null",
+            "echo ok && " + self.record(self.first),
+            "cd checkout && " + self.record(self.first),
+            "cd $HOME && " + self.record(self.first),
+            "cd /tmp/a* && " + self.record(self.first),
+            self.record(self.first.upper()),
+            self.record(self.first, "PASS Reach"),
+            self.record(" " + self.first),
+            self.record(self.first, program="/home/a/src/github.com/2anki/server/.claude/hooks/ship_ledger.py"),
+            self.record(self.first, program="./.claude/hooks/ship_ledger.py"),
+            self.record(self.first, program='".claude/hooks/ship_ledger.py"'),
+            "python3 .claude/hooks/ship_ledger.py \\\nrecord 5 " + self.first + " pass migration",
+            "python .claude/hooks/ship_ledger.py record 5 " + self.first + " pass engineering",
+            "PYTHONPATH=.claude/hooks python3 -m ship_ledger record 5 " + self.first + " pass engineering",
+            "cp .claude/hooks/ship_ledger.py /tmp/r.py",
             "cat .claude/hooks/ship_ledger.py",
             "grep -n 'recor[d]' .claude/hooks/ship_ledger.py",
+            "git add .claude/hooks/ship_ledger.py",
+        ):
+            self.assertRecordRefused(command)
+
+    def test_a_name_this_hook_cannot_read_under_the_hooks_is_refused(self):
+        for command in (
+            "python3 .claude/hooks/ship_l*.py rec* 5 $(cat ship-sha-5.txt) pass engineering",
+            "python3 .claude/hooks/ship_l*.py record 5 " + self.first + " pass engineering",
+            "python3 .claude/hooks/ship_ledge?.py record 5 " + self.first + " pass engineering",
+            "python3 .claude/hooks/ship_ledge[r].py record 5 " + self.first + " pass engineering",
+            "python3 .claude/hooks/ship_{ledger,x}.py record 5 " + self.first + " pass engineering",
+            "python3 .claude/hooks/ship_${L}.py record 5 " + self.first + " pass engineering",
+            "python3 .claude/hooks/ship_`echo l`edger.py record 5 " + self.first + " pass engineering",
+            "cd .claude/hooks && python3 ship_l*.py record 5 " + self.first + " pass engineering",
+            "cd .claude && python3 hooks/s*.py record 5 " + self.first + " pass engineering",
+            "for f in .claude/hooks/*.test.py; do python3 $f; done",
+            "ls .claude/hooks/*.py",
+            "python3 -c \"import sys; sys.path.insert(0,'.claude/hooks'); m=__import__('ship_'+'ledger')\"",
+            "python3 -c \"import sys, importlib; sys.path.insert(0,'.claude/hooks'); importlib.import_module('x')\"",
+            "python3 -c \"import runpy; runpy.run_path('.claude/hooks/ship_l'+'edger.py')\"",
+            "python3 -c \"exec(open('.claude/hooks/ship_l'+'edger.py').read())\"",
+            "python3 -c \"import subprocess; subprocess.run(['python3', '.claude/hooks/x.py'])\"",
+            "python3 -c \"import os; os.system('python3 .claude/hooks/x.py')\"",
+            "python3 - <<EOF\nimport sys; sys.path.insert(0, '.claude/hooks'); __import__('ship_' + 'ledger')\nEOF",
+            "bash -c 'python3 .claude/hooks/x.py'",
+            "sh -c 'cd .claude/hooks && python3 x.py'",
+        ):
+            self.assertDenied(command, "points under `.claude/hooks`")
+
+    def test_commands_that_do_not_touch_the_ledger_are_untouched(self):
+        for command in (
             "python3 .claude/hooks/check-ship-review-ledger.test.py",
+            "python3 .claude/hooks/merge_command.test.py 2>&1 | tail -20",
+            "git add .claude/hooks/",
+            "git diff --stat -- .claude/hooks/",
+            "python3 -c \"import sys; sys.path.insert(0,'.claude/hooks'); import hard_rails as r; "
+            "p=sorted(set(open('/tmp/scratchpad/ship-paths-5.txt').read().split())); print(r.rail_paths(p)); "
+            "print(r.rail_content_hits(open('/tmp/scratchpad/ship-diff-5.txt').read()))\"",
             "echo $HOME; git log -1 --format=%H",
             "git log --format=%H -1 > ship-sha-5.txt",
         ):
             self.assertAllowed(command)
+
+
+class RecordCliShaTest(LedgerTestCase):
+    def test_the_record_command_refuses_a_sha_that_is_not_forty_lowercase_hex(self):
+        for sha in (self.first.upper(), " " + self.first, self.first + " ", self.first[:39] + "G"):
+            result = self.repo.record(5, sha, "pass", "engineering")
+            self.assertEqual(result.returncode, 2, sha)
+            self.assertIn("lowercase SHA", result.stderr)
+        self.assertFalse(os.path.exists(self.repo.ledger()))
+
+    def test_the_record_command_takes_a_lowercase_sha(self):
+        result = self.repo.record(5, self.first, "pass", "engineering")
+        self.assertEqual(result.returncode, 0, result.stderr)
 
 
 if __name__ == "__main__":

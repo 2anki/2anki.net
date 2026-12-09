@@ -64,10 +64,37 @@ class PushTargetWrittenLiterallyTest(unittest.TestCase):
             "git push --force-with-lease origin $B",
             "git push -u origin \\\n$B",
             "cd /tmp/x && git push -u origin $B 2>&1 | tail -3",
+            "git push origin a; git push origin $B",
+            "git push origin a && git push origin $B",
+            "git push origin a || git push origin $B",
+            "git push origin a\ngit push origin $B",
+            "git push origin 'a;b' ; git push origin $B",
+            'git push origin "a|b" && git push origin `cat branch.txt`',
+            "git -C . push origin $B",
+            "git -c push.default=current push origin $B",
+            "git --no-pager push origin $B",
+            'g"it" push origin $B',
+            "g\\it push origin $B",
+            "G=git; $G push origin feat/x",
+            "B=main\ngit push origin feat/x:$B",
+            "git push -u origin feat/x; echo $?",
+            "git push -u origin feat/x && echo $HOME",
+            "git push -u origin feat/x\necho $?",
         ):
             output = run_hook(command)
             self.assertEqual(decision(output), "deny", command)
             self.assertIn("Write the branch name literally", output["hookSpecificOutput"]["permissionDecisionReason"])
+
+    def test_every_push_in_the_command_is_checked_for_main(self):
+        for command in (
+            "git push origin feat/x; git push origin main",
+            "git push origin feat/x && git push origin HEAD:main",
+            "git push origin feat/x\ngit push origin master",
+            "git -C /tmp/other push origin main",
+            'git push origin ma""in',
+            "git push origin feat/x; git push",
+        ):
+            self.assertEqual(decision(run_hook(command)), "deny", command)
 
     def test_the_documented_push_forms_pass(self):
         for command in (
@@ -77,9 +104,7 @@ class PushTargetWrittenLiterallyTest(unittest.TestCase):
             "git push origin -u feat/spec-slug",
             "git push -u origin revert/slug",
             "git push -u origin feat/x 2>&1 | tail -3",
-            "git push -u origin feat/x; echo $?",
-            "git push -u origin feat/x && echo $HOME",
-            "git push -u origin feat/x\necho $?",
+            "cd /home/a/checkout && git push -u origin feat/x 2>&1 | tail -5",
         ):
             self.assertEqual(run_hook(command), {"continue": True}, command)
 

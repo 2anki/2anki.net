@@ -8,8 +8,9 @@ Record a verdict (run from the checkout root, one call per reviewer):
 
     python3 .claude/hooks/ship_ledger.py record <pr> <full sha> <pass|block> <scope>
 
-The scope is one of `engineering`, `security`, `migration`, `reach` (trimmed
-and lowercased); any other label is refused. `check-ship-review-ledger.py`
+The SHA is the 40 lowercase hex characters git prints, taken as given: no
+trimming or case folding. The scope is one of `engineering`, `security`,
+`migration`, `reach` (trimmed and lowercased); any other label is refused. `check-ship-review-ledger.py`
 reads the ledger before the pass marker is posted (.claude/commands/ship.md
 step 2). The ledger is append-only; the orchestrator writes it, so a false
 line is still possible. The point is that skipping a second review after a
@@ -500,7 +501,7 @@ def validation_error(pr, sha, verdict, scope):
     if not PR_NUMBER.fullmatch(pr):
         return f"PR number {pr!r} is not a number"
     if not FULL_SHA.fullmatch(sha):
-        return f"SHA {sha!r} is not a full 40-character SHA"
+        return f"SHA {sha!r} is not a full 40-character lowercase SHA, written exactly as git prints it"
     if verdict not in VERDICTS:
         return f"verdict {verdict!r} is not pass or block"
     if scope not in SCOPES:
@@ -509,7 +510,7 @@ def validation_error(pr, sha, verdict, scope):
 
 
 def record(pr, sha, verdict, scope, cwd, now):
-    pr, sha, verdict, scope = pr.strip(), sha.strip().lower(), verdict.strip().lower(), normalise_scope(scope)
+    pr, verdict, scope = pr.strip(), verdict.strip().lower(), normalise_scope(scope)
     error = validation_error(pr, sha, verdict, scope)
     if error:
         raise ValueError(error)
