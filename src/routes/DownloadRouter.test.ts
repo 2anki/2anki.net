@@ -55,6 +55,21 @@ describe('DownloadRouter', () => {
   it('keeps the download page open without a session lookup', () => {
     expect(handlersFor('/download/:id')).toHaveLength(1);
   });
+
+  it('hands the recovery lookup back to Express so a rejection reaches the error handler', async () => {
+    const [recover] = handlersFor('/api/download/recover/:token') as ((
+      req: unknown,
+      res: unknown
+    ) => unknown)[];
+    const send = vi.fn();
+    const res = { status: vi.fn(() => ({ send })) };
+
+    const pending = recover({ params: { token: 'not-a-uuid' } }, res);
+
+    expect(pending).toBeInstanceOf(Promise);
+    await pending;
+    expect(res.status).toHaveBeenCalledWith(400);
+  });
 });
 
 describe('DownloadRouter anonymous recovery over HTTP', () => {

@@ -456,7 +456,7 @@ export default function PrintForm() {
     onDrop: (event) => {
       const { dataTransfer } = event;
       if (dataTransfer && dataTransfer.files.length > 0) {
-        handleFile(dataTransfer.files[0]);
+        void handleFile(dataTransfer.files[0]);
       }
     },
   });
