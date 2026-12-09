@@ -239,32 +239,31 @@ describe('PricingPage layout', () => {
     ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
   });
 
-  it('puts the Semester Pass, Pro and the Day Pass in one top row in the sellers-first variant', () => {
+  it('orders the plans Semester Pass, Pro, Day Pass, Week Pass in the sellers-first variant', () => {
     mockPricingVariant.current = 'sellers-first';
     renderAt('/pricing');
-    const topRow = screen.getByTestId('unlimited-card').parentElement;
+    const plans = screen.getByTestId('unlimited-card').parentElement;
     expect(
-      Array.from(topRow?.children ?? []).map(
+      Array.from(plans?.children ?? []).map(
         (card) => card.querySelector('h3')?.textContent
       )
-    ).toEqual(['Semester Pass', 'Pro', 'Day Pass']);
-    expect(topRow?.children[0].className).toContain('cardPro');
-    expect(screen.getByTestId('unlimited-card').className).not.toContain(
-      'cardPro'
-    );
+    ).toEqual(['Semester Pass', 'Pro', 'Day Pass', 'Week Pass']);
   });
 
-  it('keeps the Week Pass for sale below the top row in the sellers-first variant', () => {
+  it('highlights only the Semester Pass in the sellers-first variant', () => {
     mockPricingVariant.current = 'sellers-first';
     renderAt('/pricing');
-    const topRow = screen.getByTestId('unlimited-card').parentElement;
-    const dayPass = screen.getByRole('button', { name: /^Get Day Pass · / });
-    const weekPass = screen.getByRole('button', { name: /^Get Week Pass · / });
-    expect(topRow?.contains(weekPass)).toBe(false);
+    const plans = screen.getByTestId('unlimited-card').parentElement;
     expect(
-      dayPass.compareDocumentPosition(weekPass) &
-        Node.DOCUMENT_POSITION_FOLLOWING
-    ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+      Array.from(plans?.children ?? []).map((card) =>
+        card.className.includes('cardPro')
+      )
+    ).toEqual([true, false, false, false]);
+  });
+
+  it('drops the pay-once and subscription section labels in the sellers-first variant', () => {
+    mockPricingVariant.current = 'sellers-first';
+    renderAt('/pricing');
     expect(
       screen.queryByText('Pay once — no subscription')
     ).not.toBeInTheDocument();
@@ -833,6 +832,30 @@ describe('PricingPage quota_remaining in paywall_shown', () => {
     });
   });
 
+  it('includes quota_remaining on the sellers-first order for a free visitor near the limit', async () => {
+    mockPricingVariant.current = 'sellers-first';
+    mockUseCardUsage.mockReturnValue({
+      cards_used: 100,
+      cards_limit: 100,
+      unlimited: false,
+      loading: false,
+    });
+    const { track } = await import('../../lib/analytics/track');
+    const trackMock = vi.mocked(track);
+    trackMock.mockClear();
+
+    renderAt('/pricing', { isLoggedIn: true });
+
+    expect(trackMock).toHaveBeenCalledWith('paywall_shown', {
+      surface: 'pricing_page',
+      quota_remaining: 0,
+      variant: 'sellers-first',
+    });
+    expect(
+      screen.getByRole('button', { name: /^Get Semester Pass · / })
+    ).toBeInTheDocument();
+  });
+
   it('omits quota_remaining when card usage is not loaded', async () => {
     mockUseCardUsage.mockReturnValue(null);
     const { track } = await import('../../lib/analytics/track');
@@ -991,6 +1014,22 @@ describe('PricingPage entitlement awareness', () => {
 
     expect(screen.getAllByText(/Semester Pass/).length).toBeGreaterThan(0);
     expect(buyButtons().length).toBeGreaterThan(0);
+  });
+
+  it('shows a pass holder all four plans on the sellers-first order', () => {
+    mockPricingVariant.current = 'sellers-first';
+    renderPricing({
+      subscriber: true,
+      passKind: '24h',
+      passExpiresAt: new Date(Date.now() + 8.64e7).toISOString(),
+    });
+
+    const plans = screen.getByTestId('unlimited-card').parentElement;
+    expect(
+      Array.from(plans?.children ?? []).map(
+        (card) => card.querySelector('h3')?.textContent
+      )
+    ).toEqual(['Semester Pass', 'Pro', 'Day Pass', 'Week Pass']);
   });
 
   it('shows the full menu to someone with no entitlement', () => {
@@ -1160,7 +1199,7 @@ describe('PricingPage after a failed renewal', () => {
     plan: null,
   });
 
-  it.each(['semester-first', 'mcp-day-first'] as const)(
+  it.each(['semester-first', 'sellers-first', 'mcp-day-first'] as const)(
     'sends the person to fix the payment above the plans on the %s arm',
     async (arm) => {
       mockPricingVariant.current = arm;

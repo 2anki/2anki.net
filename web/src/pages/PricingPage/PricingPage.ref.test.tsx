@@ -367,11 +367,11 @@ describe('PricingPage without a connector ref', () => {
         screen.queryByText(SIGNED_OUT_CONNECTOR_INTRO)
       ).not.toBeInTheDocument();
       expect(screen.queryByText('Longer passes')).not.toBeInTheDocument();
+      const plans = screen.getByTestId('unlimited-card').parentElement;
       expect(
-        screen
-          .getAllByRole('heading', { level: 3 })
-          .map((heading) => heading.textContent)
-          .slice(0, 4)
+        Array.from(plans?.children ?? []).map(
+          (card) => card.querySelector('h3')?.textContent
+        )
       ).toEqual(['Semester Pass', 'Pro', 'Day Pass', 'Week Pass']);
     }
   );

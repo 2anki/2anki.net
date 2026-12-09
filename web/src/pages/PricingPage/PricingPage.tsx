@@ -434,7 +434,7 @@ export default function PricingPage({
   const sellersSections = (
     <>
       <h2 className={sharedStyles.srOnly}>{t('pricing.kicker')}</h2>
-      <div className={styles.passGrid}>
+      <div className={styles.sellersGrid}>
         <SemesterPassCard
           onSelect={() => handlePassCheckout('120d')}
           pending={semesterPassState === 'pending'}
@@ -449,8 +449,6 @@ export default function PricingPage({
           price={passPrices['24h']}
           benefits={passBenefits}
         />
-      </div>
-      <div className={styles.grid}>
         <WeekPassCard
           onSelect={() => handlePassCheckout('7d')}
           pending={weekPassState === 'pending'}
