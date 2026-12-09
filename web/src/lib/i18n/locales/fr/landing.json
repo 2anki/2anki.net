@@ -131,7 +131,7 @@
     },
     "mcat-anki": {
       "h1": "Transforme ta révision de contenu MCAT en cartes Anki que tu contrôles",
-      "subhead": "Dépose un PDF ou un export Notion de tes notes de révision — acides aminés, réactions de chimie organique, termes de psycho et socio. Chaque liste à bascule Notion devient une carte et le texte d'un PDF devient des cartes question-réponse, donc chaque carte vient de tes notes."
+      "subhead": "Dépose un PDF ou un export Notion de tes notes de révision — acides aminés, réactions de chimie organique, termes de psycho et socio. Chaque liste à bascule Notion devient une carte, et dans un PDF texte, chaque titre va au recto et le texte en dessous au verso."
     },
     "anki-from-medical-lecture-slides": {
       "h1": "Transforme des diapos de cours en cartes Anki",
@@ -139,7 +139,7 @@
     },
     "nclex-anki": {
       "h1": "Transforme tes notes de révision NCLEX en cartes Anki que tu contrôles",
-      "subhead": "Dépose un PDF ou un export Notion de tes notes Saunders, UWorld ou ATI — valeurs de labo, suffixes de médicaments, priorité et délégation. Chaque liste à bascule Notion devient une carte, et un tableau Notion de valeurs de labo devient une carte par ligne."
+      "subhead": "Dépose un PDF ou un export Notion de tes notes Saunders, UWorld ou ATI — valeurs de labo, suffixes de médicaments, priorité et délégation. Chaque liste à bascule Notion devient une carte, et une page Notion qui est un tableau à deux colonnes de valeurs de labo donne une carte pour chaque ligne."
     },
     "notion-to-anki": {
       "h1": "Notion vers Anki — pages, toggles et tableaux deviennent des cartes",

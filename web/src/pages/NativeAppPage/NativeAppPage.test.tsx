@@ -180,6 +180,28 @@ describe('NativeAppPage', () => {
     expect(screen.queryByText('Now on iPhone, iPad & Mac')).toBeNull();
   });
 
+  it('keeps the pill slot above the title while the links load, so the title does not move', () => {
+    getAppStoreLinksMock.mockReturnValue(new Promise(() => {}));
+    renderPage();
+
+    const slot = screen.getByRole('heading', {
+      level: 1,
+    }).previousElementSibling;
+    expect(slot).toHaveAttribute('aria-hidden', 'true');
+    expect(slot).not.toBeVisible();
+  });
+
+  it('fills the same pill slot above the title once the app is available', async () => {
+    getAppStoreLinksMock.mockResolvedValue(links);
+    renderPage();
+
+    const pill = await screen.findByText('Now on iPhone, iPad & Mac');
+    expect(
+      screen.getByRole('heading', { level: 1 }).previousElementSibling
+    ).toBe(pill);
+    expect(pill).not.toHaveAttribute('aria-hidden');
+  });
+
   it('shows the coming-soon notice card with a web CTA when unavailable', async () => {
     getAppStoreLinksMock.mockResolvedValue({ available: false });
     renderPage();

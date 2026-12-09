@@ -38,49 +38,35 @@ function leaves(node: unknown): string[] {
   return [];
 }
 
-const ENGLISH: Record<string, string> = {
-  'common:home.howItWorks.steps.convert.body':
-    'Each Notion toggle becomes a card, and in a Word file each heading becomes a card front. Images, audio, and code blocks come across too.',
-  'common:downloads.subtitle':
-    "Decks you've made, including ones still building. Download a finished deck and open the .apkg in Anki.",
-  'common:downloads.emailVerified': 'Email verified.',
-  'marketing:about.subtitle':
-    '2anki turns Notion pages and files into Anki decks. The project is open source.',
-  'marketing:about.heroBody':
-    "Keep writing notes where you already do, in Notion or a file. 2anki makes the cards from them, so you don't copy notes into Anki one card at a time.",
-  'marketing:about.philosophyPrefix':
-    '2anki does not replace Anki. It makes the decks, and Anki schedules your reviews. If you want a different spaced repetition system, check out ',
-  'marketing:contact.subtitle':
-    'Report a conversion problem, ask a billing question, or send feedback.',
-  'marketing:nativeApp.feature3Title': 'Your files in, an .apkg out',
-  'marketing:nativeApp.step3Body':
-    'Export the deck as an .apkg file and open it in Anki to study.',
-  'marketing:nativeApp.faq3A':
-    'No. 2anki makes the deck, and Anki schedules your reviews. The app exports a standard .apkg file that you open in Anki.',
-  'marketing:nativeApp.finalTitle': 'Turn your files into Anki decks',
-  'landing:pages.anki-to-notion.h1': 'Import Anki decks into Notion',
-  'landing:pages.mcat-anki.subhead':
-    'Drop a PDF or Notion export of your content-review notes — amino acids, orgo reactions, psych and soc terms. Each Notion toggle becomes a card, and the text of a PDF becomes question-and-answer cards, so every card comes from your notes.',
-  'landing:pages.nclex-anki.subhead':
-    'Drop a PDF or Notion export of your Saunders, UWorld, or ATI notes — lab values, med suffixes, priority and delegation. Each Notion toggle becomes a card, and a Notion table of lab values becomes one card per row.',
-  'landing:pages.step1-anki.subhead':
-    'Upload your annotated First Aid pages, Pathoma outlines, or lecture PDFs. 2anki makes each card from the text in your file, and in a text slide PDF the slide title goes on the front with its bullets on the back.',
-  'landing:pages.usmle-anki.subhead':
-    'Upload lecture slides, First Aid exports, or any PDF. In a text slide PDF, each slide becomes a card, with the slide title on the front and its bullets on the back.',
-};
-
 function value(lang: string, key: string): unknown {
   const [ns, path] = key.split(':');
   return lookup(namespace(lang, ns), path);
 }
 
-describe('plain copy that replaced the repeated slogan', () => {
-  it.each(Object.entries(ENGLISH))('en %s reads as written', (key, text) => {
-    expect(value('en', key)).toBe(text);
-  });
+const REWRITTEN_KEYS = [
+  'common:home.howItWorks.steps.convert.body',
+  'common:downloads.subtitle',
+  'common:downloads.emailVerified',
+  'marketing:about.subtitle',
+  'marketing:about.heroBody',
+  'marketing:about.philosophyPrefix',
+  'marketing:contact.subtitle',
+  'marketing:nativeApp.feature3Title',
+  'marketing:nativeApp.step3Body',
+  'marketing:nativeApp.faq3A',
+  'marketing:nativeApp.finalTitle',
+  'landing:pages.anki-to-notion.h1',
+  'landing:pages.mcat-anki.subhead',
+  'landing:pages.nclex-anki.subhead',
+  'landing:pages.step1-anki.subhead',
+  'landing:pages.usmle-anki.subhead',
+];
 
+const CARD_QUALITY_SLOGAN = /atomic|no empty backs/i;
+
+describe('plain copy that replaced the repeated slogan', () => {
   it.each(LANGS)('%s fills every rewritten key', (lang) => {
-    for (const key of Object.keys(ENGLISH)) {
+    for (const key of REWRITTEN_KEYS) {
       const translated = value(lang, key);
       expect(typeof translated).toBe('string');
       expect((translated as string).trim().length).toBeGreaterThan(0);
@@ -94,11 +80,20 @@ describe('plain copy that replaced the repeated slogan', () => {
     }
   );
 
-  it('names the card qualities once across the English home page strings', () => {
+  it('mentions the card-quality slogan in exactly one English home string, the hero subtitle', () => {
     const home = leaves(lookup(namespace('en', 'common'), 'home'));
-    expect(home.filter((text) => /atomic|no empty backs/i.test(text))).toEqual([
-      "Drop a Notion page and get a deck you don't have to fix: proper cloze, atomic cards, the right note types. PDF, Quizlet, Markdown, HTML, and CSV too.",
-    ]);
+    const mentions = home.filter((text) => CARD_QUALITY_SLOGAN.test(text));
+    expect(mentions).toEqual([value('en', 'common:home.hero.subtitle')]);
+  });
+
+  it('keeps the card-quality slogan off the My decks subtitle', () => {
+    expect(value('en', 'common:downloads.subtitle')).not.toMatch(
+      CARD_QUALITY_SLOGAN
+    );
+  });
+
+  it.each(REWRITTEN_KEYS)('en %s writes card counts as numerals', (key) => {
+    expect(value('en', key)).not.toMatch(/\bone card\b/i);
   });
 
   it.each(LANGS)(

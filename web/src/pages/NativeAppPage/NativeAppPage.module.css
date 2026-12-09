@@ -37,6 +37,10 @@
   border-radius: var(--radius-full);
 }
 
+.pillReserved {
+  visibility: hidden;
+}
+
 .title {
   font-size: var(--text-5xl);
   font-weight: var(--font-bold);

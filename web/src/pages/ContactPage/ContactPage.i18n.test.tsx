@@ -25,6 +25,15 @@ describe('ContactPage in German', () => {
     ).toBeInTheDocument();
   });
 
+  it('says what to write in about under the title', () => {
+    render(<ContactPage />);
+    expect(
+      screen.getByText(
+        'Melde ein Problem mit einer Konvertierung, stell eine Frage zur Abrechnung oder schick uns Feedback.'
+      )
+    ).toBeInTheDocument();
+  });
+
   it('translates the submit button', () => {
     render(<ContactPage />);
     expect(

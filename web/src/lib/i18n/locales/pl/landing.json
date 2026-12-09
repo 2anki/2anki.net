@@ -131,7 +131,7 @@
     },
     "mcat-anki": {
       "h1": "Zamień powtórkę materiału do MCAT w karty Anki, które kontrolujesz",
-      "subhead": "Upuść PDF lub eksport Notion z notatkami powtórkowymi — aminokwasy, reakcje organiczne, terminy z psychologii i socjologii. Każda lista rozwijana z Notion staje się kartą, a tekst z PDF zamienia się w karty z pytaniem i odpowiedzią, więc każda karta pochodzi z Twoich notatek."
+      "subhead": "Upuść PDF lub eksport Notion z notatkami powtórkowymi — aminokwasy, reakcje organiczne, terminy z psychologii i socjologii. Każda lista rozwijana z Notion staje się kartą, a w tekstowym PDF każdy nagłówek trafia na przód, a tekst pod nim na tył."
     },
     "anki-from-medical-lecture-slides": {
       "h1": "Zamień slajdy z wykładów w karty Anki",
@@ -139,7 +139,7 @@
     },
     "nclex-anki": {
       "h1": "Zamień notatki powtórkowe do NCLEX w karty Anki, które kontrolujesz",
-      "subhead": "Upuść PDF lub eksport Notion z notatkami z Saunders, UWorld lub ATI — wartości laboratoryjne, końcówki nazw leków, priorytety i delegowanie. Każda lista rozwijana z Notion staje się kartą, a tabela Notion z wartościami laboratoryjnymi daje jedną kartę na wiersz."
+      "subhead": "Upuść PDF lub eksport Notion z notatkami z Saunders, UWorld lub ATI — wartości laboratoryjne, końcówki nazw leków, priorytety i delegowanie. Każda lista rozwijana z Notion staje się kartą, a strona Notion będąca dwukolumnową tabelą wartości laboratoryjnych daje kartę dla każdego wiersza."
     },
     "notion-to-anki": {
       "h1": "Notion do Anki — strony, toggle i tabele zmieniają się w karty",

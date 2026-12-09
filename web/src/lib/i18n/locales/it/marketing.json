@@ -2,7 +2,7 @@
   "about": {
     "title": "Chi è 2anki",
     "subtitle": "2anki trasforma pagine di Notion e file in mazzi Anki. Il progetto è open source.",
-    "heroBody": "Continua a scrivere gli appunti dove lo fai già, in Notion o in un file. 2anki ne ricava le carte, così non devi copiarli in Anki una carta alla volta.",
+    "heroBody": "Continua a scrivere gli appunti dove lo fai già, in Notion o in un file. 2anki ne ricava le carte, così non devi copiarli in Anki carta per carta.",
     "convertFile": "Converti un file",
     "howItWorks": "Come funziona",
     "step1Title": "Crea elenchi toggle in Notion",

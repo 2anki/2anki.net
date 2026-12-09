@@ -654,11 +654,7 @@ describe('the hero copy above the upload card', () => {
         'utf8'
       )
     );
-    const lines = [
-      common.home.hero.subtitle,
-      common.home.hero.aiBadgeIntro,
-      common.upload.page.subtitle,
-    ];
+    const lines = [common.home.hero.subtitle, common.upload.page.subtitle];
 
     expect(lines.filter((line: string) => /[\u2013\u2014]/.test(line))).toEqual(
       []

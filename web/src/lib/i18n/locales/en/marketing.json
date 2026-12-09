@@ -2,7 +2,7 @@
   "about": {
     "title": "About 2anki",
     "subtitle": "2anki turns Notion pages and files into Anki decks. The project is open source.",
-    "heroBody": "Keep writing notes where you already do, in Notion or a file. 2anki makes the cards from them, so you don't copy notes into Anki one card at a time.",
+    "heroBody": "Keep writing notes where you already do, in Notion or a file. 2anki makes the cards from them, so you don't copy notes into Anki card by card.",
     "convertFile": "Convert a file",
     "howItWorks": "How it works",
     "step1Title": "Create toggle lists in Notion",

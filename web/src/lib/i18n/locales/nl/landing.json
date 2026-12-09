@@ -131,7 +131,7 @@
     },
     "mcat-anki": {
       "h1": "Zet je MCAT-stof om in Anki-kaarten die je zelf beheert",
-      "subhead": "Sleep een PDF of Notion-export van je stofnotities hierheen — aminozuren, orgo-reacties, psych- en soc-termen. Elke toggle in Notion wordt een kaart en de tekst van een PDF wordt vraag-en-antwoordkaarten, dus elke kaart komt uit jouw notities."
+      "subhead": "Sleep een PDF of Notion-export van je stofnotities hierheen — aminozuren, orgo-reacties, psych- en soc-termen. Elke toggle in Notion wordt een kaart, en in een tekst-PDF komt elke kop op de voorkant en de tekst eronder op de achterkant."
     },
     "anki-from-medical-lecture-slides": {
       "h1": "Zet collegeslides om in Anki-kaarten",
@@ -139,7 +139,7 @@
     },
     "nclex-anki": {
       "h1": "Zet je NCLEX-notities om in Anki-kaarten die je zelf beheert",
-      "subhead": "Sleep een PDF of Notion-export van je Saunders-, UWorld- of ATI-notities hierheen — labwaarden, med-suffixen, prioriteit en delegatie. Elke toggle in Notion wordt een kaart, en een Notion-tabel met labwaarden wordt één kaart per rij."
+      "subhead": "Sleep een PDF of Notion-export van je Saunders-, UWorld- of ATI-notities hierheen — labwaarden, med-suffixen, prioriteit en delegatie. Elke toggle in Notion wordt een kaart, en een Notion-pagina die een tabel met twee kolommen labwaarden is, wordt een kaart voor elke rij."
     },
     "notion-to-anki": {
       "h1": "Notion naar Anki — pagina's, toggles en tabellen worden kaarten",

@@ -131,7 +131,7 @@
     },
     "mcat-anki": {
       "h1": "Trasforma il tuo ripasso di contenuti MCAT in carte Anki che controlli tu",
-      "subhead": "Trascina un PDF o un export di Notion dei tuoi appunti di ripasso — amminoacidi, reazioni di chimica organica, termini di psicologia e sociologia. Ogni toggle di Notion diventa una carta e il testo di un PDF diventa carte domanda-risposta, quindi ogni carta viene dai tuoi appunti."
+      "subhead": "Trascina un PDF o un export di Notion dei tuoi appunti di ripasso — amminoacidi, reazioni di chimica organica, termini di psicologia e sociologia. Ogni toggle di Notion diventa una carta e, in un PDF di testo, ogni titolo va sul fronte e il testo sottostante sul retro."
     },
     "anki-from-medical-lecture-slides": {
       "h1": "Trasforma le slide delle lezioni in carte Anki",
@@ -139,7 +139,7 @@
     },
     "nclex-anki": {
       "h1": "Trasforma i tuoi appunti di ripasso NCLEX in carte Anki che controlli tu",
-      "subhead": "Trascina un PDF o un export di Notion dei tuoi appunti Saunders, UWorld o ATI — valori di laboratorio, suffissi dei farmaci, priorità e delega. Ogni toggle di Notion diventa una carta e una tabella Notion di valori di laboratorio diventa una carta per riga."
+      "subhead": "Trascina un PDF o un export di Notion dei tuoi appunti Saunders, UWorld o ATI — valori di laboratorio, suffissi dei farmaci, priorità e delega. Ogni toggle di Notion diventa una carta, e una pagina Notion che è una tabella a due colonne di valori di laboratorio diventa una carta per ogni riga."
     },
     "notion-to-anki": {
       "h1": "Da Notion ad Anki — pagine, toggle e tabelle diventano carte",

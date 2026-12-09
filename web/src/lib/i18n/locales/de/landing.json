@@ -131,7 +131,7 @@
     },
     "mcat-anki": {
       "h1": "Verwandle deine MCAT-Inhaltswiederholung in Anki-Karten, die du steuerst",
-      "subhead": "Leg ein PDF oder einen Notion-Export deiner Wiederholungsnotizen ab — Aminosäuren, Orgo-Reaktionen, Psych- und Soc-Begriffe. Jedes Notion-Toggle wird zu einer Karte, und aus dem Text eines PDFs werden Frage-Antwort-Karten, also stammt jede Karte aus deinen Notizen."
+      "subhead": "Leg ein PDF oder einen Notion-Export deiner Wiederholungsnotizen ab — Aminosäuren, Orgo-Reaktionen, Psych- und Soc-Begriffe. Jedes Notion-Toggle wird zu einer Karte, und in einem Text-PDF kommt jede Überschrift auf die Vorderseite und der Text darunter auf die Rückseite."
     },
     "anki-from-medical-lecture-slides": {
       "h1": "Verwandle Vorlesungsfolien in Anki-Karten",
@@ -139,7 +139,7 @@
     },
     "nclex-anki": {
       "h1": "Verwandle deine NCLEX-Wiederholungsnotizen in Anki-Karten, die du steuerst",
-      "subhead": "Leg ein PDF oder einen Notion-Export deiner Saunders-, UWorld- oder ATI-Notizen ab — Laborwerte, Medikamenten-Endungen, Priorisierung und Delegation. Jedes Notion-Toggle wird zu einer Karte, und eine Notion-Tabelle mit Laborwerten wird zu einer Karte pro Zeile."
+      "subhead": "Leg ein PDF oder einen Notion-Export deiner Saunders-, UWorld- oder ATI-Notizen ab — Laborwerte, Medikamenten-Endungen, Priorisierung und Delegation. Jedes Notion-Toggle wird zu einer Karte, und aus einer Notion-Seite, die eine zweispaltige Tabelle mit Laborwerten ist, wird für jede Zeile eine Karte."
     },
     "notion-to-anki": {
       "h1": "Notion zu Anki — Seiten, Toggles und Tabellen werden zu Karten",

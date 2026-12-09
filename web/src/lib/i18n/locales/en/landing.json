@@ -131,7 +131,7 @@
     },
     "mcat-anki": {
       "h1": "Turn your MCAT content review into Anki cards you control",
-      "subhead": "Drop a PDF or Notion export of your content-review notes — amino acids, orgo reactions, psych and soc terms. Each Notion toggle becomes a card, and the text of a PDF becomes question-and-answer cards, so every card comes from your notes."
+      "subhead": "Drop a PDF or Notion export of your content-review notes — amino acids, orgo reactions, psych and soc terms. Each Notion toggle becomes a card, and in a text PDF each heading goes on the front with the text under it on the back."
     },
     "anki-from-medical-lecture-slides": {
       "h1": "Turn lecture slides into Anki cards",
@@ -139,7 +139,7 @@
     },
     "nclex-anki": {
       "h1": "Turn your NCLEX review notes into Anki cards you control",
-      "subhead": "Drop a PDF or Notion export of your Saunders, UWorld, or ATI notes — lab values, med suffixes, priority and delegation. Each Notion toggle becomes a card, and a Notion table of lab values becomes one card per row."
+      "subhead": "Drop a PDF or Notion export of your Saunders, UWorld, or ATI notes — lab values, med suffixes, priority and delegation. Each Notion toggle becomes a card, and a Notion page that is a two-column table of lab values becomes a card for each row."
     },
     "notion-to-anki": {
       "h1": "Notion to Anki — turn pages, toggles, and tables into cards",

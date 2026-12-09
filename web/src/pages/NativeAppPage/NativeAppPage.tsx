@@ -148,8 +148,15 @@ export default function NativeAppPage() {
 
       <section className={styles.hero}>
         <div className={styles.heroCopy}>
-          {links?.available && (
+          {links?.available ? (
             <span className={styles.pill}>{t('nativeApp.pill')}</span>
+          ) : (
+            <span
+              className={`${styles.pill} ${styles.pillReserved}`}
+              aria-hidden="true"
+            >
+              {' '}
+            </span>
           )}
           <h1 className={styles.title}>{metaTitle}</h1>
           <p className={styles.body}>{t('nativeApp.heroBody')}</p>
