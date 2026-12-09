@@ -108,6 +108,54 @@ class StallReadTest(unittest.TestCase):
         self.assertEqual(section(out.stdout, "long-task alerts"), ["1"])
         self.assertEqual(section(out.stdout, "max tempfile dwell"), ["125000"])
         self.assertEqual(section(out.stdout, "PDF 500s"), ["1"])
+        self.assertEqual(section(out.stdout, "watch failures"), ["long-task 1", "stall 1"])
+
+    def test_counts_failed_watch_lines_in_the_window(self):
+        errors = [
+            f"{stamp(1, 1)}: [conversion-pool] long-task watch failed: Error: pool gone",
+            f"{stamp(1, 2)}: [conversion-pool] long-task watch failed: Error: pool gone",
+            f"{stamp(1, 3)}: [conversion-pool] stall watch failed: Error: pool gone",
+            f"{stamp(30, 1)}: [conversion-pool] stall watch failed: Error: before the window",
+            f"{stamp(1, 4)}: [conversion-pool] long-task lane=upload tasks=1 longest_min=31",
+            stall(stamp(1, 5)),
+        ]
+        out = run([memory(stamp(1), 0)], errors)
+
+        self.assertEqual(out.returncode, 0, out.stderr)
+        self.assertEqual(section(out.stdout, "watch failures"), ["long-task 2", "stall 1"])
+        self.assertEqual(section(out.stdout, "stall lines"), ["1"])
+        self.assertEqual(section(out.stdout, "long-task alerts"), ["1"])
+
+    def test_counts_failed_watch_lines_from_the_out_logs_too(self):
+        out_lines = [memory(stamp(1), 0), f"{stamp(1, 1)}: [conversion-pool] stall watch failed: Error: pool gone"]
+        out = run(out_lines)
+
+        self.assertEqual(section(out.stdout, "watch failures"), ["long-task 0", "stall 1"])
+
+    def test_reports_zero_watch_failures_when_the_watches_ran_clean(self):
+        out = run([memory(stamp(1), 0)], [stall(stamp(1, 5))])
+
+        self.assertEqual(out.returncode, 0, out.stderr)
+        self.assertEqual(section(out.stdout, "watch failures"), ["long-task 0", "stall 0"])
+
+    def test_keeps_the_existing_sections_in_order_ahead_of_watch_failures(self):
+        out = run([memory(stamp(1), 0)])
+
+        headers = [line.split(" (")[0] for line in out.stdout.splitlines() if line.startswith("== ")]
+        self.assertEqual(
+            headers,
+            [
+                "== window: last 24h",
+                "== max pool_queue per hour",
+                "== longest pool_queue_interactive >= 1 streak per color",
+                "== no-response requests per hour",
+                "== stall lines",
+                "== long-task alerts",
+                "== max tempfile dwell",
+                "== PDF 500s",
+                "== watch failures",
+            ],
+        )
 
     def test_pool_queue_prints_hours_peaking_at_three_or_more(self):
         out_lines = [
