@@ -18,17 +18,16 @@ const PLACEHOLDER_FILE_NAMES = new Set([
   'index',
   'page',
   'untitled',
+  'untitled document',
   'upload',
 ]);
+const NUMBERED_UNTITLED = /^untitled-\d+$/;
 const MAX_ROOT_PREFIX_PARTS = 16;
 
 const MAX_DECK_NAME_LENGTH = 120;
 const MAX_RAW_CANDIDATE_LENGTH = 512;
 const MIN_CUT_NAME_LENGTH = 3;
-const INVISIBLE_CHARS = new RegExp(
-  '[\\u00AD\\u180E\\u200B-\\u200F\\u202A-\\u202E\\u2060\\u2066-\\u2069\\uFEFF]',
-  'g'
-);
+const INVISIBLE_CHARS = /[\p{Cf}\p{Default_Ignorable_Code_Point}]/gu;
 const LONE_SURROGATES = /[\uD800-\uDFFF]/gu;
 const SPACES_AND_CONTROL_CHARS = /[\s\p{Cc}]+/gu;
 const COLON_RUN = /\s*[:\uFF1A](?:\s*[:\uFF1A])+\s*/g;
@@ -101,8 +100,13 @@ export function deckNameFromFileName(fileName: string): string {
   );
 }
 
+function isPlaceholderName(name: string): boolean {
+  const lower = name.toLowerCase();
+  return PLACEHOLDER_FILE_NAMES.has(lower) || NUMBERED_UNTITLED.test(lower);
+}
+
 function fileDeckName(name: string): DocumentDeckName | undefined {
-  return name.length > 0 && !PLACEHOLDER_FILE_NAMES.has(name.toLowerCase())
+  return name.length > 0 && !isPlaceholderName(name)
     ? { name, fromFileName: true }
     : undefined;
 }
@@ -115,15 +119,18 @@ function titleDeckName(
   sourceDeckName: string | undefined
 ): DocumentDeckName | undefined {
   const cleaned = cleanDeckName(title);
-  const withoutExtension = cleanDeckName(
-    cleaned.replace(SOURCE_FILE_EXTENSION, '')
-  );
-  const repeatsFileName =
-    withoutExtension !== cleaned ||
-    (sourceDeckName != null && sameName(withoutExtension, sourceDeckName));
-  if (repeatsFileName) return fileDeckName(withoutExtension);
-  return withoutExtension.length > 0
-    ? { name: withoutExtension, fromFileName: false }
+  if (SOURCE_FILE_EXTENSION.test(cleaned)) {
+    return fileDeckName(
+      cleanDeckName(
+        deckNameFromFileName(title.slice(0, MAX_RAW_CANDIDATE_LENGTH))
+      )
+    );
+  }
+  if (sourceDeckName != null && sameName(cleaned, sourceDeckName)) {
+    return fileDeckName(cleaned);
+  }
+  return cleaned.length > 0
+    ? { name: cleaned, fromFileName: false }
     : undefined;
 }
 
@@ -163,6 +170,11 @@ function deckNameParts(name: string): string[] {
     .filter((part) => part.length > 0);
 }
 
+function sectionRunLength(parts: string[], section: string): number {
+  const cleanSection = cleanDeckName(section);
+  return cleanSection.length > 0 ? rootRunLength(parts, cleanSection) : 0;
+}
+
 function rootRunLength(parts: string[], root: string): number {
   const lastLength = Math.min(parts.length, MAX_ROOT_PREFIX_PARTS);
   let prefix = '';
@@ -186,25 +198,17 @@ function partsAfterRoot(
   if (runLength > 0) return parts.slice(runLength);
   const rootAt = parts.findIndex((part) => sameName(part, root));
   if (rootAt >= 0) return parts.slice(rootAt + 1);
-  if (startsWithSection(parts, section)) return parts;
+  if (sectionRunLength(parts, section) > 0) return parts;
   return parts.slice(1);
-}
-
-function startsWithSection(parts: string[], section: string): boolean {
-  const cleanSection = cleanDeckName(section);
-  return (
-    cleanSection.length > 0 &&
-    parts.length > 0 &&
-    sameName(cleanDeckName(parts[0]), cleanSection)
-  );
 }
 
 function rootedName(name: string, root: string, section: string): string {
   const rest = partsAfterRoot(deckNameParts(name), root, section);
   const sectionDeck = sectionDeckName(root, section);
   if (rest.length === 0) return sectionDeck;
-  if (sectionDeck !== root && startsWithSection(rest, section)) {
-    return [sectionDeck, ...rest.slice(1)].join(DECK_SEPARATOR);
+  const sectionRun = sectionDeck === root ? 0 : sectionRunLength(rest, section);
+  if (sectionRun > 0) {
+    return [sectionDeck, ...rest.slice(sectionRun)].join(DECK_SEPARATOR);
   }
   return [root, ...rest].join(DECK_SEPARATOR);
 }
@@ -247,7 +251,7 @@ function chosenTopLevelName(
   const parts = deckNameParts(name);
   if (rootRunLength(parts, root) > 0) return root;
   if (section !== '' && parts.length <= 1) return undefined;
-  if (startsWithSection(parts, section)) return undefined;
+  if (sectionRunLength(parts, section) > 0) return undefined;
   const top = parts[0];
   if (top == null || GENERIC_DECK_NAMES.has(top.toLocaleLowerCase())) {
     return undefined;

@@ -260,6 +260,8 @@ describe('chooseDocumentDeckName — names no one chose', () => {
     'deck.md',
     'deck.html',
     'Untitled.html',
+    'Untitled document.docx.html',
+    'Untitled-3.md',
     'upload.txt',
     'index.html',
     'Default.pdf',
@@ -307,13 +309,16 @@ describe('chooseDocumentDeckName — titles converters write from the file name'
     };
   }
 
-  it('drops the extension from a spreadsheet title', () => {
-    const html = convertXLSXToHTML(workbook(), 'grades.xlsx');
+  it.each(['grades.xlsx', 'Export/grades.xlsx'])(
+    'drops the extension and folder from a spreadsheet title %j',
+    (title) => {
+      const html = convertXLSXToHTML(workbook(), title);
 
-    expect(deriveDocumentDeckName(html, undefined)).toBe('grades');
-  });
+      expect(deriveDocumentDeckName(html, undefined)).toBe('grades');
+    }
+  );
 
-  it.each(['slides.pdf', 'slides.pptx'])(
+  it.each(['slides.pdf', 'slides.pptx', 'Export/slides.pptx'])(
     'drops the extension from a slide deck title %j',
     (title) => {
       const html = combineSlidesIntoHTML(
@@ -440,6 +445,50 @@ describe('rootUnderDocumentDeck — model answers that spell the root', () => {
     ]);
   });
 
+  it('keeps two sections whose headings hold :: apart', () => {
+    const rooting = createDocumentDeckRooting();
+    const first = rooting.root(
+      [deck('std::vector')],
+      'C++ Notes',
+      'std::vector'
+    );
+    const second = rooting.root(
+      [deck('boost::vector')],
+      'C++ Notes',
+      'boost::vector'
+    );
+
+    expect(rooting.finish([...first, ...second]).map((d) => d.name)).toEqual([
+      'C++ Notes::std: vector',
+      'C++ Notes::boost: vector',
+    ]);
+  });
+
+  it('does not rename the document after sections whose headings share a :: prefix', () => {
+    const rooting = createDocumentDeckRooting();
+    const first = rooting.root(
+      [deck('std::vector')],
+      'C++ Notes',
+      'std::vector'
+    );
+    const second = rooting.root([deck('std::map')], 'C++ Notes', 'std::map');
+
+    expect(rooting.finish([...first, ...second]).map((d) => d.name)).toEqual([
+      'C++ Notes::std: vector',
+      'C++ Notes::std: map',
+    ]);
+  });
+
+  it('keeps a sub-topic under a section whose heading holds ::', () => {
+    expect(
+      rootUnderDocumentDeck(
+        [deck('std::vector::Methods')],
+        'C++ Notes',
+        'std::vector'
+      ).map((d) => d.name)
+    ).toEqual(['C++ Notes::std: vector::Methods']);
+  });
+
   it('does not rename the document after a section every answer started with', () => {
     const rooting = createDocumentDeckRooting();
     const first = rooting.root(
@@ -494,6 +543,21 @@ describe('chooseDocumentDeckName — hostile input', () => {
 
     expect(name.startsWith('Photosynthesis notes')).toBe(true);
     expect(Array.from(name).length).toBeLessThanOrEqual(120);
+  });
+
+  it.each([
+    '\u061C',
+    '\u2061',
+    '\u2064',
+    '\uFE0F',
+    '\u034F',
+    '\u3164',
+    '\u{E0001}',
+    '\u{E0062}',
+  ])('strips the format or ignorable character %j', (character) => {
+    expect(
+      deriveDocumentDeckName(`<h1>Cell${character}biology</h1>`, undefined)
+    ).toBe('Cellbiology');
   });
 
   it('strips word joiners, soft hyphens and the Mongolian vowel separator', () => {
