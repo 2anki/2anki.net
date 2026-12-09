@@ -42,7 +42,7 @@ export function createMcpDeckDownloadRouter(
       res.status(404).send();
       return;
     }
-    void controller.download(req, res);
+    return controller.download(req, res);
   });
   return router;
 }
