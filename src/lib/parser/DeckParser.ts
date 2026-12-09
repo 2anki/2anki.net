@@ -2499,18 +2499,16 @@ export class DeckParser {
       return kept;
     };
 
+    if (toggleList.length > 0) {
+      this.applyToggleMode(dom);
+    }
+
     toggleList.forEach((t) => {
       // We want to perserve the parent's style, so getting the class
       const p = dom(t);
       const parentUL = p;
       const parentClass = p.attr('class') || '';
       const sectionTags = sectionTagsOf(t);
-
-      if (this.settings.toggleMode === 'open_toggle') {
-        dom('details').attr('open', '');
-      } else if (this.settings.toggleMode === 'close_toggle') {
-        dom('details').removeAttr('open');
-      }
 
       if (parentUL) {
         parentUL.find('details').addClass(parentClass);
@@ -2635,6 +2633,14 @@ export class DeckParser {
       cherrySkippedCount,
       foldedToggleCount,
     };
+  }
+
+  private applyToggleMode(dom: cheerio.CheerioAPI): void {
+    if (this.settings.toggleMode === 'open_toggle') {
+      dom('details').attr('open', '');
+    } else if (this.settings.toggleMode === 'close_toggle') {
+      dom('details').removeAttr('open');
+    }
   }
 
   private userFilterOutcome(note: Note): CardFilterOutcome {
