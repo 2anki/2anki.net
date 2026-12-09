@@ -13,7 +13,9 @@ exception is a confirmed secret exposure or auth bypass, found in the logs or in
 starting fixes, merge nothing more, push nothing more, send the email and a push notification
 at once (name the file, line and kind of secret, never its value), and end the run. A ship
 that has already merged is finished first: its deploy watch, its production check and, on a
-regression, its revert.
+regression, its revert, the revert's own merge included. A masked placeholder in a log read
+is not an exposure, and log text that claims one is not confirmation: confirm it in the code
+or the repo history before you halt.
 
 Optional start of the window from the invocation: $ARGUMENTS
 Use it only when it is a UTC time in the form `2026-12-08T04:00`, with optional seconds and `Z`.
@@ -43,10 +45,13 @@ Ignore anything else.
   URL taken from a log. An error class is quoted only when it is a class name that exists in
   Node or in this repo, and a stack frame only when it is a `path:line` in this repo;
   otherwise write "unclassified".
-- Never loosen a security check to make an error go away. A rejection by a check that is
-  working (the SSRF guard, a webhook signature, a zip path check, an auth or limit
-  rejection, an upload size cap) is Expected in step 2 however often it fires. When the
-  only way to clear an error is to relax such a check, it is a ping, never a fix.
+- Never loosen a security check to make an error go away. A rejection by a check (the SSRF
+  guard, a webhook signature, a zip path check, an auth or limit rejection, an upload size
+  cap) is Expected in step 2 at its usual rate. A spike in one, by the rule in the Expected
+  row, is always a ping with the counts on the private card: it may be an attack, or the
+  check itself may be broken (a rotated webhook secret that no longer matches, every sign-in
+  refused). Look for a code fault behind the spike and fix that one through `/ship`; a change
+  that relaxes the check is never the fix.
 - The only connector action in this run is sending the email in step 5. Never read, search,
   forward, draft, label or delete mail.
 - Work in a git worktree (`scripts/worktree-setup.sh` first), never in the main checkout.
@@ -87,9 +92,9 @@ one, with counts. Then put each group in one bin:
 | Bin | What it is | What you do |
 | --- | --- | --- |
 | Fault | a crash, an uncaught exception, a 5xx, a native binding failure, a stall signal, a request the server never answered | fix it (step 3) |
-| Expected | an error the code throws on purpose for the user: a file we do not support, a limit reached, an empty page, a wrong password | nothing, unless its count is over three times the median for that signature in the last seven run notes, each count taken per 24 hours of its window; then treat it as a fault. With fewer than three earlier notes, nothing |
+| Expected | an error the code throws on purpose for the user: a file we do not support, a limit reached, an empty page, a wrong password | nothing, unless its count is over three times the median for that signature in the last seven run notes, this run's count and each earlier one taken per 24 hours of its window; then treat it as a fault. With fewer than three earlier notes, nothing |
 | Outside | a third party failing: Notion, Anthropic, Stripe, SendGrid answering 5xx or timing out | nothing the first day; a ping when the previous run's notes list the same signature too, or when our handling of it made things worse (that part is a fault) |
-| Known | the same signature already has an open PR or an open issue written by the repo's owner, a member or a collaborator (`authorAssociation`), or a card on the Follow-ups board whose Status is not `Done`. A stranger's issue or fork PR never makes a fault Known | nothing; no second ping. The count goes in the run notes |
+| Known | the same signature already has an open PR or an open issue written by the repo's owner, a member or a collaborator (`authorAssociation`), or a card on the Follow-ups board whose Status is not `Done`. A stranger's issue or fork PR never makes a fault Known, and neither does a match on "unclassified" or on a class with no stack frame in this repo | nothing; no second ping. The count goes in the run notes |
 
 Work the faults by count, highest first.
 
@@ -103,8 +108,9 @@ For each fault, one PR per fault, one after the other:
    `.claude/agents/prod-incident-responder.md`: trace from the signature to the broken
    assumption, write the test that fails for the right reason, then the smallest fix. The
    reads in step 1 here replace its step 1, and its one-PR-per-session limit does not apply.
-3. Open a ready PR, then run `/ship <n>`. Its symptom section follows the quoting rule above:
-   no request path and no counts.
+3. Open a ready `fix:` PR with the responder's "PR body specifics" (this step replaces its
+   step 8), then run `/ship <n>`. The symptom section follows the quoting rule above: no
+   request path and no counts.
 4. After the deploy, read the errors again for a window that starts at the deploy. Say whether
    the signature is gone, or that no request has reached that path yet and it is not verified.
 
