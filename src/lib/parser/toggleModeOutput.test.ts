@@ -49,6 +49,21 @@ const DISPLAY_CONTENTS_EXPORT = page(
   )
 );
 
+const CHERRY_EXPORT = page(
+  toggle(
+    `<details open=""><summary>Cherry parent 🍒</summary><p>Parent body</p>${toggle(
+      `<details><summary>Cherry child 🍒</summary><p>Child body</p>${toggle(
+        '<details open=""><summary>Cherry grandchild</summary><p>Grandchild body</p></details>'
+      )}</details>`
+    )}</details>`
+  ) +
+    toggle(
+      '<details><summary>Plain sibling</summary><p>Sibling body</p></details>'
+    )
+);
+
+const NESTED_EXPORTS = [LEGACY_EXPORT, DISPLAY_CONTENTS_EXPORT];
+
 function summaryOf($: cheerio.CheerioAPI, details: Element): string {
   return $(details).children('summary').first().text().trim();
 }
@@ -90,39 +105,61 @@ function parse(html: string, settings: Record<string, string>): DeckParser {
   });
 }
 
-const OPTIONS: [string, Record<string, string>][] = [
-  ['default settings', {}],
-  ['promote-nested-toggles', { 'promote-nested-toggles': 'true' }],
-  ['promote-nested-cloze', { 'promote-nested-cloze': 'true' }],
-  ['multiple choice', { 'mcq-enabled': 'true' }],
-  ['one toggle per card', { 'max-one-toggle-per-card': 'true' }],
+const OPTIONS: [string, Record<string, string>, string[]][] = [
+  ['default settings', {}, NESTED_EXPORTS],
+  [
+    'promote-nested-toggles',
+    { 'promote-nested-toggles': 'true' },
+    NESTED_EXPORTS,
+  ],
+  ['promote-nested-cloze', { 'promote-nested-cloze': 'true' }, NESTED_EXPORTS],
+  ['multiple choice', { 'mcq-enabled': 'true' }, NESTED_EXPORTS],
+  [
+    'one toggle per card',
+    { 'max-one-toggle-per-card': 'true' },
+    NESTED_EXPORTS,
+  ],
+  ['cherry-pick', { cherry: 'true' }, [CHERRY_EXPORT]],
+  ['all toggles', { all: 'true' }, [...NESTED_EXPORTS, CHERRY_EXPORT]],
 ];
 
-const MODES: [string, (source: boolean) => boolean][] = [
-  ['open_toggle', () => true],
-  ['close_toggle', () => false],
-  ['keep_as_written', (source) => source],
+const MODES: [string, string, (source: boolean) => boolean][] = [
+  ['open_toggle', 'open_toggle', () => true],
+  ['close_toggle', 'close_toggle', () => false],
+  [
+    'an unrecognised toggle-mode value',
+    'not_a_toggle_mode',
+    (source) => source,
+  ],
 ];
 
-const CASES = MODES.flatMap(([mode, expectedOpen]) =>
+const CASES = MODES.flatMap(([modeName, mode, expectedOpen]) =>
   OPTIONS.map(
-    ([optionName, options]) =>
-      [mode, optionName, options, expectedOpen] as const
+    ([optionName, options, pages]) =>
+      [modeName, optionName, mode, options, pages, expectedOpen] as const
   )
 );
+
+function sourceOpen(source: Map<string, boolean>, summary: string): boolean {
+  const open = source.get(summary);
+  if (open === undefined) {
+    throw new Error(`no toggle titled "${summary}" in the source page`);
+  }
+  return open;
+}
 
 describe('toggle mode on nested toggles in card output', () => {
   it.each(CASES)(
     'applies %s to every nested toggle with %s',
-    (mode, _optionName, options, expectedOpen) => {
+    (_modeName, _optionName, mode, options, pages, expectedOpen) => {
       const settings = { ...options, 'toggle-mode': mode };
-      const found = [LEGACY_EXPORT, DISPLAY_CONTENTS_EXPORT].flatMap((html) => {
+      const found = pages.flatMap((html) => {
         const source = openBySummary(html);
         return detailsInCards(parse(html, settings)).map(
           ({ summary, open }) => ({
             summary,
             open,
-            expected: expectedOpen(source.get(summary) ?? false),
+            expected: expectedOpen(sourceOpen(source, summary)),
           })
         );
       });
