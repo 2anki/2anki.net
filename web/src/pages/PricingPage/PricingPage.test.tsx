@@ -194,6 +194,14 @@ describe('PricingPage layout', () => {
     expect(screen.getByText('Most popular')).toBeInTheDocument();
   });
 
+  it('shows no Plans eyebrow above the heading in the full-header variant', () => {
+    mockPricingVariant.current = 'unlimited-first';
+    renderAt('/pricing');
+    expect(screen.getByRole('heading', { level: 1 })).toBeInTheDocument();
+    expect(screen.getByText(/no account needed to start/)).toBeInTheDocument();
+    expect(screen.queryByText('Plans')).not.toBeInTheDocument();
+  });
+
   it('drops the kicker, intro, and social proof in the minimal variant', () => {
     mockPricingVariant.current = 'minimal';
     renderAt('/pricing');

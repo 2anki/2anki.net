@@ -88,6 +88,12 @@ export const CONTRAST_PAIRS: ContrastPair[] = [
     minRatio: NORMAL_TEXT_AA,
   },
   {
+    label: 'page bg text on primary (buttons, plan badge)',
+    foreground: '--color-bg-primary',
+    background: '--color-primary',
+    minRatio: NORMAL_TEXT_AA,
+  },
+  {
     label: 'danger text on danger-light bg',
     foreground: '--color-danger-text',
     background: '--color-danger-light',

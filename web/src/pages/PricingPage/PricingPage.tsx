@@ -485,12 +485,6 @@ export default function PricingPage({
         <script type="application/ld+json">{pricingFaqJsonLd}</script>
       </Helmet>
       <div className={styles.header}>
-        {!minimalHeader && (
-          <p className={styles.kicker}>
-            <span className={styles.kickerDot} aria-hidden="true" />
-            <span>{t('pricing.kicker')}</span>
-          </p>
-        )}
         <h1 className={styles.title}>{t('pricing.title')}</h1>
         <TopMessage />
         {showContextBanner && (
