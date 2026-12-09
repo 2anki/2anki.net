@@ -64,25 +64,6 @@
   min-width: 0;
 }
 
-.sectionEyebrow {
-  font-size: var(--text-xs);
-  font-weight: var(--font-semibold);
-  letter-spacing: var(--tracking-wider);
-  text-transform: uppercase;
-  color: var(--color-text-secondary);
-  margin: 0;
-}
-
-.sectionEyebrowAccent {
-  composes: sectionEyebrow;
-  color: var(--color-primary);
-}
-
-.sectionEyebrowWarning {
-  composes: sectionEyebrow;
-  color: var(--color-warning);
-}
-
 .sectionTitle {
   font-size: var(--text-xl);
   font-weight: var(--font-semibold);

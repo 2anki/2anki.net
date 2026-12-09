@@ -91,6 +91,26 @@ describe('CanvasToolbar', () => {
     expect(props.onDuplicate).toHaveBeenCalled();
   });
 
+  it.each([
+    [false, 'Hide masks'],
+    [true, 'Show masks'],
+  ])(
+    'draws the mask toggle as an icon with no emoji text (masksHidden=%s)',
+    (masksHidden, title) => {
+      render(<CanvasToolbar {...defaultProps()} masksHidden={masksHidden} />);
+      const button = screen.getByRole('button', { name: title });
+      expect(button.querySelector('svg')).not.toBeNull();
+      expect(button.textContent).toBe('');
+    }
+  );
+
+  it('draws the delete button as an icon with no emoji text', () => {
+    render(<CanvasToolbar {...defaultProps()} />);
+    const button = screen.getByRole('button', { name: 'Delete selected' });
+    expect(button.querySelector('svg')).not.toBeNull();
+    expect(button.textContent).toBe('');
+  });
+
   it('calls onToggleMasks when eye button is clicked', () => {
     const props = defaultProps();
     render(<CanvasToolbar {...props} />);

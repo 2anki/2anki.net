@@ -226,6 +226,19 @@ describe('PreviewPage empty state', () => {
     });
     expect(cta).toHaveAttribute('href', '/documentation/cards/notion-blocks');
   });
+
+  it('shows an icon, not an emoji, above the empty-state title', () => {
+    mockUsePreviewStream.mockReturnValue(makeStreamReturn([]));
+
+    renderPreview();
+
+    const emptyState = screen.getByText(
+      'Nothing to turn into cards yet'
+    ).parentElement;
+    const icon = emptyState?.querySelector('[aria-hidden="true"]');
+    expect(icon?.querySelector('svg')).not.toBeNull();
+    expect(icon?.textContent).toBe('');
+  });
 });
 
 describe('PreviewPage Convert to Anki CTA', () => {

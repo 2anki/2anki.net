@@ -96,9 +96,6 @@
   "columnsGuessed": {
     "text": "No pudimos saber qué columnas son la pregunta y la respuesta, así que este mazo usa <front>{{frontField}}</front> como anverso y <back>{{backField}}</back> como reverso. Convierte la base de datos de nuevo para elegir otras columnas."
   },
-  "delete": {
-    "ariaLabel": "eliminar"
-  },
   "jobs": {
     "deleteInProgress": "Este trabajo aún está en curso. Espera a que termine."
   },

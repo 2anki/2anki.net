@@ -7,6 +7,7 @@ import ArrowLeftIcon from '../icons/ArrowLeftIcon';
 import ArrowRightIcon from '../icons/ArrowRightIcon';
 import ArrowUpTrayIcon from '../icons/ArrowUpTrayIcon';
 import ChatBubbleIcon from '../icons/ChatBubbleIcon';
+import CloudArrowUpIcon from '../icons/CloudArrowUpIcon';
 import CameraIcon from '../icons/CameraIcon';
 import RectangleGroupIcon from '../icons/RectangleGroupIcon';
 import SwatchIcon from '../icons/SwatchIcon';
@@ -14,7 +15,6 @@ import LayersIcon from '../icons/LayersIcon';
 import ChevronRightIcon from '../icons/ChevronRightIcon';
 import CommandLineIcon from '../icons/CommandLineIcon';
 import PrinterIcon from '../icons/PrinterIcon';
-import SparklesIcon from '../icons/SparklesIcon';
 import StarIcon from '../icons/StarIcon';
 import WrenchIcon from '../icons/WrenchIcon';
 import ShareIcon from '../icons/ShareIcon';
@@ -385,7 +385,7 @@ export function Sidebar({
                 href="/ankify"
                 pathname={pathname}
                 onClick={handleNavClick()}
-                icon={SparklesIcon}
+                icon={CloudArrowUpIcon}
               >
                 {t('nav.autoSync')}
               </SidebarRow>

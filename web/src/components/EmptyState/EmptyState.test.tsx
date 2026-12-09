@@ -18,9 +18,13 @@ describe('EmptyState', () => {
     expect(screen.getByText('Nothing here')).toBeInTheDocument();
   });
 
-  it('renders icon when provided', () => {
-    renderEmptyState({ icon: '📄', title: 'Empty' });
-    expect(screen.getByText('📄')).toBeInTheDocument();
+  it('renders the icon node as decoration hidden from screen readers', () => {
+    renderEmptyState({
+      icon: <svg data-testid="empty-icon" />,
+      title: 'Empty',
+    });
+    const icon = screen.getByTestId('empty-icon');
+    expect(icon.parentElement).toHaveAttribute('aria-hidden', 'true');
   });
 
   it('does not render icon when omitted', () => {

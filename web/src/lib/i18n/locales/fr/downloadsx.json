@@ -96,9 +96,6 @@
   "columnsGuessed": {
     "text": "Nous n'avons pas pu déterminer quelles colonnes sont la question et la réponse, donc ce paquet utilise <front>{{frontField}}</front> comme recto et <back>{{backField}}</back> comme verso. Convertissez à nouveau la base de données pour choisir d'autres colonnes."
   },
-  "delete": {
-    "ariaLabel": "supprimer"
-  },
   "jobs": {
     "deleteInProgress": "Cette tâche est toujours en cours. Attendez qu'elle se termine."
   },

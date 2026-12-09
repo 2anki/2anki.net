@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import EyeIcon from '../../../components/icons/EyeIcon';
+import TrashIcon from '../../../components/icons/TrashIcon';
 import styles from './CanvasToolbar.module.css';
 
 export type ActiveTool = 'rect' | 'ellipse' | 'polygon';
@@ -107,7 +109,7 @@ export function CanvasToolbar({
         }
         onClick={onToggleMasks}
       >
-        {masksHidden ? '\u{1F441}' : '\u{1F576}'}
+        <EyeIcon width={16} height={16} />
       </button>
 
       <div className={styles.divider} />
@@ -153,7 +155,7 @@ export function CanvasToolbar({
         onClick={onDelete}
         disabled={!hasSelection}
       >
-        &#x1F5D1;
+        <TrashIcon width={16} height={16} />
       </button>
 
       <div className={styles.divider} />

@@ -96,9 +96,6 @@
   "columnsGuessed": {
     "text": "Non siamo riusciti a capire quali colonne siano la domanda e la risposta, quindi questo mazzo usa <front>{{frontField}}</front> come fronte e <back>{{backField}}</back> come retro. Converti di nuovo il database per scegliere colonne diverse."
   },
-  "delete": {
-    "ariaLabel": "elimina"
-  },
   "jobs": {
     "deleteInProgress": "Questo lavoro è ancora in corso. Attendi che finisca."
   },

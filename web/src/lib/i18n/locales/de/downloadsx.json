@@ -96,9 +96,6 @@
   "columnsGuessed": {
     "text": "Wir konnten nicht erkennen, welche Spalten Frage und Antwort sind, daher verwendet dieser Stapel <front>{{frontField}}</front> als Vorderseite und <back>{{backField}}</back> als Rückseite. Konvertiere die Datenbank erneut, um andere Spalten zu wählen."
   },
-  "delete": {
-    "ariaLabel": "löschen"
-  },
   "jobs": {
     "deleteInProgress": "Dieser Auftrag läuft noch. Warte, bis er fertig ist."
   },

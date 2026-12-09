@@ -83,9 +83,6 @@
   "columnsGuessed": {
     "text": "どの列が問題と解答かを判別できなかったため、このデッキは <front>{{frontField}}</front> を表、<back>{{backField}}</back> を裏として使用します。データベースを再度変換して別の列を選んでください。"
   },
-  "delete": {
-    "ariaLabel": "削除"
-  },
   "jobs": {
     "deleteInProgress": "このジョブはまだ実行中です。完了するまでお待ちください。"
   },

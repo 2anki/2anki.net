@@ -12,6 +12,7 @@ import styles from './PreviewPage.module.css';
 import { usePreviewStream } from './usePreviewStream';
 import { BlockNode } from './BlockNode';
 import InfoIcon from '../../components/icons/InfoIcon';
+import LayersIcon from '../../components/icons/LayersIcon';
 import ExternalLinkIcon from '../../components/icons/ExternalLinkIcon';
 import SettingsIcon from '../../components/icons/SettingsIcon';
 
@@ -260,7 +261,7 @@ export default function PreviewPage({ setError }: Readonly<PreviewPageProps>) {
             )}
             {blocks.length === 0 && (
               <EmptyState
-                icon="📄"
+                icon={<LayersIcon width={36} height={36} />}
                 title={t('page.emptyTitle')}
                 description={t('page.emptyDescription')}
                 actionLabel={t('page.emptyAction')}

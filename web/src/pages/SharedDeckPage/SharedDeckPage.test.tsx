@@ -177,6 +177,25 @@ describe('SharedDeckPage', () => {
     expect(mockTrack).toHaveBeenCalledWith('shared_deck_convert_clicked');
   });
 
+  it('shows an icon, not an emoji, when the shared deck has no cards', async () => {
+    vi.mocked(sharedDeckLib.getSharedDeckMeta).mockResolvedValue({
+      totalCards: 0,
+      decks: [],
+    });
+    vi.mocked(sharedDeckLib.getSharedDeckBatch).mockResolvedValue({
+      cards: [],
+      nextCursor: null,
+      total: 0,
+    });
+
+    renderPage('empty-token');
+
+    const title = await screen.findByText('Empty deck');
+    const icon = title.parentElement?.querySelector('[aria-hidden="true"]');
+    expect(icon?.querySelector('svg')).not.toBeNull();
+    expect(icon?.textContent).toBe('');
+  });
+
   it('caps the preview at 8 cards and shows the count without fetching more', async () => {
     const cards = Array.from({ length: 20 }, (_, i) => ({
       id: i + 1,
