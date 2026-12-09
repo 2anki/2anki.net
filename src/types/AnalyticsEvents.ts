@@ -133,6 +133,14 @@ export const KNOWN_EVENTS = new Set([
   'native_signin_completed',
   'native_purchase_result',
   'native_limit_hit',
+  // Native import funnel, the steps between opening the app and a deck
+  // existing (Laer-Smart/2anki.app). Props are bounded labels only:
+  // native_import_attempted { entry, format }, native_import_failed
+  // { format, reason }, and native_signin_gate_shown { surface }. Every native
+  // event also carries device_class (mac, iphone, ipad or ios_other).
+  'native_import_attempted',
+  'native_import_failed',
+  'native_signin_gate_shown',
   'checkout_started',
   'plan_interval_selected',
   'ankify_stats_viewed',
