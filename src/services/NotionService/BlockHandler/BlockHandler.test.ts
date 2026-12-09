@@ -78,6 +78,7 @@ test('Highlighted text is rendered with background', async () => {
     '<span style="background-color:rgb(251, 243, 219)">highlighted </span>'
   );
 });
+import type { AxiosResponse } from 'axios';
 import * as dotenv from 'dotenv';
 import CustomExporter from '../../../lib/parser/exporters/CustomExporter';
 import Note from '../../../lib/parser/Note';
@@ -268,6 +269,70 @@ beforeEach(() => setupTests());
 vi.mock('get-notion-object-title', () => ({
   getNotionObjectTitle: vi.fn(),
 }));
+
+const recordedPageMedia = vi.hoisted(() => ({
+  expiredNotionFileHost: 'prod-files-secure.s3.us-west-2.amazonaws.com',
+  imageHosts: new Set(['images.unsplash.com', 'wallpapercave.com']),
+  missingImages: new Set([
+    'https://images.unsplash.com/photo-1498174979972-c9de7e6a93d6',
+  ]),
+  refusedBookmarkPages: new Set([
+    'https://en.wikipedia.org/wiki/Kenenisa_Bekele',
+  ]),
+  onePixelPng: Buffer.from(
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+    'base64'
+  ),
+}));
+
+vi.mock('axios', async () => {
+  const actual = await vi.importActual<typeof import('axios')>('axios');
+  const failWith = (status: number) =>
+    Promise.reject(
+      new actual.AxiosError(
+        `Request failed with status code ${status}`,
+        actual.AxiosError.ERR_BAD_REQUEST,
+        undefined,
+        undefined,
+        { status, statusText: '', headers: {}, data: '' } as AxiosResponse
+      )
+    );
+  const get = async (url: string) => {
+    const parsed = new URL(url);
+    const page = `${parsed.origin}${parsed.pathname}`;
+    if (parsed.hostname === recordedPageMedia.expiredNotionFileHost) {
+      return failWith(403);
+    }
+    if (recordedPageMedia.refusedBookmarkPages.has(page)) {
+      return failWith(403);
+    }
+    if (recordedPageMedia.missingImages.has(page)) {
+      return failWith(404);
+    }
+    if (recordedPageMedia.imageHosts.has(parsed.hostname)) {
+      return {
+        status: 200,
+        headers: { 'content-type': 'image/png' },
+        data: recordedPageMedia.onePixelPng,
+      };
+    }
+    throw new Error(`BlockHandler.test has no offline response for ${url}`);
+  };
+  return {
+    __esModule: true,
+    default: { get, isAxiosError: actual.isAxiosError },
+    AxiosError: actual.AxiosError,
+  };
+});
+
+vi.mock('dns', () => {
+  const lookup = async () => [{ address: '13.224.0.1', family: 4 }];
+  return {
+    __esModule: true,
+    default: { promises: { lookup } },
+    promises: { lookup },
+  };
+});
 
 describe('BlockHandler', () => {
   test('Get Blocks', async () => {
