@@ -158,6 +158,17 @@ describe('logLoginReturnUsed', () => {
     expect(JSON.stringify(info.mock.calls)).not.toContain('secret-key');
     info.mockRestore();
   });
+
+  it('keeps a line break in the path out of the log line', () => {
+    const info = vi.spyOn(console, 'info').mockImplementation(() => {});
+
+    logLoginReturnUsed('/upload\n[login-return] used via=forged', 'password');
+
+    expect(info).toHaveBeenCalledWith(
+      '[login-return] used via=password section=uploadlogin-returnusedviaforged'
+    );
+    info.mockRestore();
+  });
 });
 
 describe('takeLoginReturn', () => {

@@ -32,7 +32,7 @@ export function useClaimHeldDeckAfterCheckout(
     let cancelled = false;
     let retryTimer: ReturnType<typeof setTimeout> | undefined;
     const claimer = apiRef.current;
-    (async () => {
+    void (async () => {
       try {
         let hold = await claimer.getHeldDeck();
         for (

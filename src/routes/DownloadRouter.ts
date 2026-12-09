@@ -98,7 +98,7 @@ const DownloadRouter = () => {
    */
   router.get('/api/download/recover/:token', (req, res) => {
     const storage = new StorageHandler();
-    controller.getAnonymousRecovery(req, res, storage);
+    return controller.getAnonymousRecovery(req, res, storage);
   });
 
   /**

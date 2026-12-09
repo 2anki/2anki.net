@@ -238,7 +238,7 @@ export function ConversionReportModal({
 
   useEffect(() => {
     let cancelled = false;
-    get2ankiApi()
+    void get2ankiApi()
       .getJobReport(job.object_id)
       .catch(() => null)
       .then((fetched) => {

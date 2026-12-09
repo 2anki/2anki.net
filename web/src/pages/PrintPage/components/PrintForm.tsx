@@ -456,7 +456,7 @@ export default function PrintForm() {
     onDrop: (event) => {
       const { dataTransfer } = event;
       if (dataTransfer && dataTransfer.files.length > 0) {
-        handleFile(dataTransfer.files[0]);
+        void handleFile(dataTransfer.files[0]);
       }
     },
   });
@@ -573,7 +573,7 @@ export default function PrintForm() {
               accept={DECK_UPLOAD_ACCEPT}
               onChange={(e) => {
                 const file = e.target.files?.[0];
-                if (file) handleFile(file);
+                if (file) void handleFile(file);
               }}
             />
           </label>

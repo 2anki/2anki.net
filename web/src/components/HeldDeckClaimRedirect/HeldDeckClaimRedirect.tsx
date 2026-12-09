@@ -39,7 +39,7 @@ export function HeldDeckClaimRedirect({ isLoggedIn }: Props) {
     if (globalThis.sessionStorage?.getItem(SESSION_KEY) === '1') return;
     checkedRef.current = true;
     let cancelled = false;
-    (async () => {
+    void (async () => {
       try {
         const hold = await get2ankiApi().getHeldDeck();
         if (cancelled) return;

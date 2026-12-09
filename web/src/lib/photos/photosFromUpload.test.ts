@@ -44,6 +44,24 @@ describe('photosFromUpload', () => {
     expect(skipped).toBe(0);
   });
 
+  it('keeps capital letters ahead of small ones and 10 ahead of 2 in zip order', async () => {
+    const upload = zipFile('scans.zip', {
+      'b.png': 'b',
+      'B.png': 'B',
+      'page2.png': 'two',
+      'page10.png': 'ten',
+    });
+
+    const { photos } = await photosFromUpload([upload]);
+
+    expect(photos.map((p) => p.name)).toEqual([
+      'B.png',
+      'b.png',
+      'page10.png',
+      'page2.png',
+    ]);
+  });
+
   it('loads at most the handoff cap and counts the rest', async () => {
     const entries: Record<string, string> = {};
     for (let i = 0; i < MAX_HANDOFF_PHOTOS + 3; i += 1) {
