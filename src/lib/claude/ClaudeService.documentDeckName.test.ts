@@ -9,6 +9,7 @@ import {
   buildUserContentBlocks,
   generateDeckInfo,
   stripHtmlBoilerplate,
+  type DeckInfo,
   type GenerateDeckInfoOptions,
 } from './ClaudeService';
 
@@ -537,5 +538,156 @@ describe('generateDeckInfo — cache key of a chunked document', () => {
       })
     );
     expect(store.get).not.toHaveBeenCalledWith(keyBeforeTheFix);
+  });
+});
+
+function memoryCache() {
+  const entries = new Map<string, DeckInfo[]>();
+  return {
+    entries,
+    get: vi.fn(async (key: string) => entries.get(key)),
+    save: vi.fn(async (entry: { key: string; result: DeckInfo[] }) => {
+      entries.set(entry.key, entry.result);
+    }),
+  };
+}
+
+function withStopReason(stopReason: string, decks: ChunkAnswer) {
+  return { ...answerWith(decks), stop_reason: stopReason };
+}
+
+describe('generateDeckInfo — the cache never keeps a name its key lacks', () => {
+  const half = (marker: string) => `<p>${marker} ${'z'.repeat(1_000)}</p>`;
+
+  function truncateWholeAnswerHalves() {
+    mockStreamFn.mockImplementation((params: StreamParams) => {
+      const text = userText(params);
+      if (text.includes('FIRSTHALF') && text.includes('SECONDHALF')) {
+        return streamOf(TRUNCATED);
+      }
+      return streamOf(
+        answerWith([
+          {
+            deck: text.includes('FIRSTHALF') ? 'Light' : 'Dark',
+            q: text.includes('FIRSTHALF') ? 'Q1' : 'Q2',
+          },
+        ])
+      );
+    });
+  }
+
+  it('does not serve a single chunk named after one upload to another file name', async () => {
+    const html = `<html><body>${half('FIRSTHALF')}${half('SECONDHALF')}</body></html>`;
+    truncateWholeAnswerHalves();
+    const store = memoryCache();
+
+    const first = await run(html, {
+      sourceFileName: 'alpha notes.html',
+      conversionResultCache: store,
+    });
+    const second = await run(html, {
+      sourceFileName: 'beta notes.html',
+      conversionResultCache: store,
+    });
+
+    expect(first.map((d) => d.name)).toEqual(['alpha notes']);
+    expect(second.map((d) => d.name)).toEqual(['beta notes']);
+    expect(store.save).not.toHaveBeenCalled();
+  });
+
+  it('still caches a truncated single chunk named by its own heading', async () => {
+    const html = `<html><body><h1>Photosynthesis</h1>${half('FIRSTHALF')}${half('SECONDHALF')}</body></html>`;
+    truncateWholeAnswerHalves();
+    const store = memoryCache();
+
+    await run(html, {
+      sourceFileName: 'alpha notes.html',
+      conversionResultCache: store,
+    });
+
+    expect(store.save).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('generateDeckInfo — partial chunks stay partial after rooting', () => {
+  it('does not cache a chunked document when one chunk was declined partway', async () => {
+    mockStreamFn.mockImplementation((params: StreamParams) => {
+      const text = userText(params);
+      if (text.includes('MARKTWO')) {
+        return streamOf(
+          withStopReason('refusal', [{ deck: 'Declined', q: 'Q2' }])
+        );
+      }
+      return streamOf(
+        answerWith([
+          {
+            deck: text.includes('MARKONE') ? 'Photosynthesis' : 'Other',
+            q: text.includes('MARKONE') ? 'Q1' : 'Q3',
+          },
+        ])
+      );
+    });
+    const store = memoryCache();
+
+    const decks = await run(DOCUMENT, { conversionResultCache: store });
+
+    expect(decks.map((d) => d.name)).toEqual(['Photosynthesis']);
+    expect(store.save).not.toHaveBeenCalled();
+  });
+
+  it('does not cache a comprehensive run when one chunk was declined partway', async () => {
+    mockStreamFn.mockImplementation((params: StreamParams) => {
+      const text = userText(params);
+      if (text.includes('MARKTWO')) {
+        return streamOf(
+          withStopReason('refusal', [{ deck: 'Declined', q: 'Q2' }])
+        );
+      }
+      return streamOf(answerWith([{ deck: 'Other', q: `Q${text.length}` }]));
+    });
+    const store = memoryCache();
+
+    await run(DOCUMENT, {
+      isPaying: true,
+      comprehensive: true,
+      conversionResultCache: store,
+    });
+
+    expect(store.save).not.toHaveBeenCalled();
+  });
+
+  it('roots the cards salvaged from a truncated chunk whose halves failed', async () => {
+    mockStreamFn.mockImplementation((params: StreamParams) => {
+      const text = userText(params);
+      const content = params.messages[0].content[0].text;
+      if (text.includes('MARKTWO') && content.length > 30_000) {
+        return streamOf(
+          withStopReason('max_tokens', [{ deck: 'Salvaged', q: 'Q2' }])
+        );
+      }
+      if (!text.includes('MARKONE') && !text.includes('MARKTHREE')) {
+        return {
+          on: vi.fn().mockReturnThis(),
+          finalMessage: vi.fn().mockRejectedValue(new Error('half failed')),
+        };
+      }
+      return streamOf(
+        answerWith([
+          {
+            deck: text.includes('MARKONE') ? 'Photosynthesis' : 'Other',
+            q: text.includes('MARKONE') ? 'Q1' : 'Q3',
+          },
+        ])
+      );
+    });
+
+    const decks = await run(DOCUMENT);
+
+    expect(decks.map((d) => d.name)).toEqual(['Photosynthesis']);
+    expect(decks[0].cards.map((c) => c.name).sort()).toEqual([
+      'Q1',
+      'Q2',
+      'Q3',
+    ]);
   });
 });

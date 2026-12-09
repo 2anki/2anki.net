@@ -127,6 +127,7 @@ export interface DocumentDeckRooting {
     section?: string
   ): DeckInfo[];
   finish(decks: DeckInfo[]): DeckInfo[];
+  nameUsed(): string | undefined;
 }
 
 export function createDocumentDeckRooting(): DocumentDeckRooting {
@@ -140,6 +141,9 @@ export function createDocumentDeckRooting(): DocumentDeckRooting {
         chosenTopLevelNames.add(deckNameParts(deck.name)[0] ?? '');
       }
       return rootUnderDocumentDeck(decks, deckName, section);
+    },
+    nameUsed() {
+      return rootName;
     },
     finish(decks) {
       const [agreed] = chosenTopLevelNames;

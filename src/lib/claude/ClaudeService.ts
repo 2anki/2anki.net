@@ -1695,6 +1695,27 @@ interface ChunkWatch {
 // but part of its section is missing.
 const declinedPartway = new WeakSet<DeckInfo[]>();
 
+// Rooting renames an answer's decks into a new array. The partway mark is
+// keyed on the array and the truncated answer carries its salvaged cards on
+// the error, so both have to follow the renamed decks.
+function rootedAnswer(
+  answer: Promise<DeckInfo[]>,
+  root: (decks: DeckInfo[]) => DeckInfo[]
+): Promise<DeckInfo[]> {
+  return answer.then(
+    (decks) => {
+      const rooted = root(decks);
+      if (declinedPartway.has(decks)) declinedPartway.add(rooted);
+      return rooted;
+    },
+    (err: unknown) => {
+      throw err instanceof ClaudeTruncatedError
+        ? new ClaudeTruncatedError(err.chunkContent, root(err.salvagedDecks))
+        : err;
+    }
+  );
+}
+
 function watchedResult(decks: DeckInfo[], watch: ChunkWatch): DeckInfo[] {
   if (declinedPartway.has(decks)) watch.onPartial();
   return decks;
@@ -2009,6 +2030,15 @@ export async function generateDeckInfo(
     rooting: createDocumentDeckRooting(),
   };
 
+  // The cache key holds the name only for a chunked document. A single chunk
+  // cut at max_tokens names its halves anyway; when that name came from the
+  // file name rather than the content, the result is not the key's to keep,
+  // or the same content uploaded under another name would get this one.
+  const nameComesFromFile =
+    derivedDeckName !== chooseDocumentDeckName(document.titles, undefined);
+  const resultMatchesKey = () =>
+    !nameComesFromFile || naming.rooting.nameUsed() === documentDeckName;
+
   let missingSections = false;
   const compute = () =>
     generateDeckInfoUncached(
@@ -2049,7 +2079,7 @@ export async function generateDeckInfo(
       documentDeckName,
     },
     compute,
-    () => !missingSections
+    () => !missingSections && resultMatchesKey()
   );
 }
 
@@ -2100,22 +2130,25 @@ async function generateDeckInfoUncached(
   const callChunk =
     (i: number, total: number, section: string): ChunkCall =>
     (content, deckName) =>
-      withAiBudget(aiSubjectOf(options), () =>
-        generateDeckInfoFromChunk(
-          content,
-          availableMediaFiles,
-          userInstructions,
-          i,
-          total,
-          onProgress,
-          cardStyle,
-          cardSize,
-          fieldMapping,
-          undefined,
-          spendAttributionOf(options),
-          deckName
-        )
-      ).then((decks) => naming.rooting.root(decks, deckName, section));
+      rootedAnswer(
+        withAiBudget(aiSubjectOf(options), () =>
+          generateDeckInfoFromChunk(
+            content,
+            availableMediaFiles,
+            userInstructions,
+            i,
+            total,
+            onProgress,
+            cardStyle,
+            cardSize,
+            fieldMapping,
+            undefined,
+            spendAttributionOf(options),
+            deckName
+          )
+        ),
+        (decks) => naming.rooting.root(decks, deckName, section)
+      );
 
   if (plan.kind === 'heading-driven') {
     const chunks = plan.chunks;
@@ -2254,22 +2287,25 @@ async function runFloorV1(
         runChunkWithTruncationRetry(
           chunk,
           (content, deckName) =>
-            withAiBudget(aiSubjectOf(attribution), () =>
-              generateDeckInfoFromChunk(
-                content,
-                availableMediaFiles,
-                userInstructions,
-                i,
-                chunks.length,
-                onProgress,
-                cardStyle,
-                cardSize,
-                fieldMapping,
-                collect,
-                attribution,
-                deckName
-              )
-            ).then((decks) => naming.rooting.root(decks, deckName)),
+            rootedAnswer(
+              withAiBudget(aiSubjectOf(attribution), () =>
+                generateDeckInfoFromChunk(
+                  content,
+                  availableMediaFiles,
+                  userInstructions,
+                  i,
+                  chunks.length,
+                  onProgress,
+                  cardStyle,
+                  cardSize,
+                  fieldMapping,
+                  collect,
+                  attribution,
+                  deckName
+                )
+              ),
+              (decks) => naming.rooting.root(decks, deckName)
+            ),
           { onPartial, onHalfRefused: () => refusedChunks.add(i) },
           naming.names
         ).then((decks) => stampChunkIndex(decks, i))
@@ -2322,22 +2358,25 @@ async function runFloorV1(
           runChunkWithTruncationRetry(
             chunks[idx],
             (content, deckName) =>
-              withAiBudget(aiSubjectOf(attribution), () =>
-                generateDeckInfoFromChunk(
-                  content,
-                  availableMediaFiles,
-                  combinedInstructions,
-                  idx,
-                  chunks.length,
-                  onProgress,
-                  cardStyle,
-                  cardSize,
-                  fieldMapping,
-                  collect,
-                  attribution,
-                  deckName
-                )
-              ).then((decks) => naming.rooting.root(decks, deckName)),
+              rootedAnswer(
+                withAiBudget(aiSubjectOf(attribution), () =>
+                  generateDeckInfoFromChunk(
+                    content,
+                    availableMediaFiles,
+                    combinedInstructions,
+                    idx,
+                    chunks.length,
+                    onProgress,
+                    cardStyle,
+                    cardSize,
+                    fieldMapping,
+                    collect,
+                    attribution,
+                    deckName
+                  )
+                ),
+                (decks) => naming.rooting.root(decks, deckName)
+              ),
             {
               onPartial: () => {},
               onHalfRefused: () => refusedChunks.add(idx),
