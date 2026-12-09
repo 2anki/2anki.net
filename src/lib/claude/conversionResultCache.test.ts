@@ -47,6 +47,45 @@ function baseKeyInput(): ConversionCacheKeyInput {
   };
 }
 
+describe('buildConversionCacheKey — pinned against main', () => {
+  it('builds the key main built for a single-chunk document', () => {
+    expect(
+      buildConversionCacheKey({
+        content:
+          '<html><body><h1>Photosynthesis</h1><p>Chlorophyll absorbs light.</p></body></html>',
+        mediaFiles: ['diagram.png'],
+        userInstructions: 'Keep cards short',
+        cardStyle: 'cloze',
+        cardSize: 'short',
+        comprehensive: false,
+        isPaying: true,
+        model: 'claude-sonnet-5',
+        promptVersion: '739e3b3a9fe0',
+      })
+    ).toBe('00bcf735a61000dfc0de7287f0051a6117d68a24581fed7b1ad9394d47a9b7d4');
+  });
+
+  it('builds a different key once a chunked document adds its deck name', () => {
+    expect(
+      buildConversionCacheKey({
+        content:
+          '<html><body><h1>Photosynthesis</h1><p>Chlorophyll absorbs light.</p></body></html>',
+        mediaFiles: ['diagram.png'],
+        userInstructions: 'Keep cards short',
+        cardStyle: 'cloze',
+        cardSize: 'short',
+        comprehensive: false,
+        isPaying: true,
+        model: 'claude-sonnet-5',
+        promptVersion: '739e3b3a9fe0',
+        documentDeckName: 'Photosynthesis',
+      })
+    ).not.toBe(
+      '00bcf735a61000dfc0de7287f0051a6117d68a24581fed7b1ad9394d47a9b7d4'
+    );
+  });
+});
+
 describe('buildConversionCacheKey', () => {
   it('returns a 64-character hex SHA-256 digest', () => {
     const key = buildConversionCacheKey(baseKeyInput());

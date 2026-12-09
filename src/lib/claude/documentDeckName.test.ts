@@ -21,7 +21,7 @@ function deriveDocumentDeckName(
   return chooseDocumentDeckName(
     readDocumentTitles(cheerio.load(html)),
     sourceFileName
-  );
+  )?.name;
 }
 
 describe('chooseDocumentDeckName', () => {
@@ -237,6 +237,9 @@ describe('chooseDocumentDeckName', () => {
 
 describe('deckNameFromFileName', () => {
   it.each([
+    ['photo.png.html', 'photo'],
+    ['scan.JPEG.html', 'scan'],
+    ['board.webp.html', 'board'],
     ['Page 0123456789abcdef0123456789abcdef.html', 'Page'],
     ['folder\\sub/Notes.md', 'Notes'],
     ['slides.pptx.html', 'slides'],
@@ -244,6 +247,64 @@ describe('deckNameFromFileName', () => {
     ['.html', ''],
   ])('%s becomes %s', (fileName, expected) => {
     expect(deckNameFromFileName(fileName)).toBe(expected);
+  });
+});
+
+describe('chooseDocumentDeckName — hostile input', () => {
+  it('names a document whose title is millions of colons after its page title', () => {
+    const html = `<html><head><title>${':'.repeat(4_000_000)}</title></head><body><h1 class="page-title">Good name</h1></body></html>`;
+
+    expect(deriveDocumentDeckName(html, undefined)).toBe('Good name');
+  });
+
+  it('never hands the cleaner more than the start of a candidate', () => {
+    const html = `<h1>${'x'.repeat(600)}${':'.repeat(4_000_000)}</h1>`;
+
+    expect(deriveDocumentDeckName(html, undefined)).toBe('x'.repeat(120));
+  });
+
+  it('names a 5 MB unclosed h1 from its start', () => {
+    const html = `<body><h1>Photosynthesis notes<p>${'light '.repeat(900_000)}</p></body>`;
+
+    const name = deriveDocumentDeckName(html, undefined)!;
+
+    expect(name.startsWith('Photosynthesis notes')).toBe(true);
+    expect(Array.from(name).length).toBeLessThanOrEqual(120);
+  });
+
+  it('strips word joiners, soft hyphens and the Mongolian vowel separator', () => {
+    expect(
+      deriveDocumentDeckName(
+        '<h1>Cell\u2060bio\u00ADlogy\u180E</h1>',
+        undefined
+      )
+    ).toBe('Cellbiology');
+  });
+
+  it.each([
+    ['Biology\uFF1A', 'Biology'],
+    ['Biology\uFF1A\uFF1ACells', 'Biology: Cells'],
+    ['Biology:\uFF1ACells', 'Biology: Cells'],
+    ['\u6A19\u984C\uFF1A\u526F', '\u6A19\u984C\uFF1A\u526F'],
+  ])('treats the fullwidth colon in %j like a colon', (heading, expected) => {
+    expect(deriveDocumentDeckName(`<h1>${heading}</h1>`, undefined)).toBe(
+      expected
+    );
+  });
+
+  it('says whether the name came from the file name', () => {
+    const titles = readDocumentTitles(cheerio.load('<p>text</p>'));
+
+    expect(chooseDocumentDeckName(titles, 'notes.html')).toEqual({
+      name: 'notes',
+      fromFileName: true,
+    });
+    expect(
+      chooseDocumentDeckName(
+        readDocumentTitles(cheerio.load('<h1>Heading</h1>')),
+        'notes.html'
+      )
+    ).toEqual({ name: 'Heading', fromFileName: false });
   });
 });
 
@@ -279,6 +340,8 @@ describe('rootUnderDocumentDeck', () => {
     ['::', 'Doc'],
     ['Biology::Doc::Light', 'Doc::Light'],
     ['Biology::Doc', 'Doc'],
+    ['Biology::doc::Light', 'Doc::Light'],
+    ['DOC :: Part', 'Doc::Part'],
   ])('roots %j as %j', (name, expected) => {
     expect(rootUnderDocumentDeck([deck(name)], 'Doc')[0].name).toBe(expected);
   });
@@ -292,7 +355,7 @@ describe('rootUnderDocumentDeck', () => {
 
     expect(rooted.map((d) => d.name)).toEqual([
       'Doc::First: section',
-      'Doc',
+      'Doc::First: section',
       'Doc::Part',
     ]);
   });
@@ -334,6 +397,31 @@ describe('createDocumentDeckRooting', () => {
     expect(rooting.finish([...first, ...second]).map((d) => d.name)).toEqual([
       'Doc',
       'Doc::Part',
+    ]);
+  });
+
+  it.each(['Untitled deck', 'Deck Name'])(
+    'does not keep the generic name %j even when every answer chose it',
+    (generic) => {
+      const rooting = createDocumentDeckRooting();
+      const first = rooting.root([deck(generic)], 'Doc');
+      const second = rooting.root([deck(`${generic}::Part`)], 'Doc');
+
+      expect(rooting.finish([...first, ...second]).map((d) => d.name)).toEqual([
+        'Doc',
+        'Doc::Part',
+      ]);
+    }
+  );
+
+  it('does not count a bare answer to a section as a chosen name', () => {
+    const rooting = createDocumentDeckRooting();
+    const first = rooting.root([deck('Section A')], 'Doc', 'Section A');
+    const second = rooting.root([deck('Section A')], 'Doc', 'Section A');
+
+    expect(rooting.finish([...first, ...second]).map((d) => d.name)).toEqual([
+      'Doc::Section A',
+      'Doc::Section A',
     ]);
   });
 

@@ -2,7 +2,9 @@ import { vi } from 'vitest';
 import * as trackModule from '../../services/events/track';
 import { buildConversionCacheKey } from './conversionResultCache';
 import { deterministicId } from './deterministicId';
+import { AiCreditsExhaustedError } from './aiSpendGuard';
 import {
+  AiCreditsTrippedWithSalvage,
   CONVERSION_MODEL,
   PROMPT_VERSION,
   SYSTEM_PROMPT,
@@ -328,8 +330,8 @@ describe('generateDeckInfo — one deck per chunked document', () => {
     );
     expect(decks.map((d) => d.name).sort()).toEqual([
       'Biology: Cells',
-      'Biology: Cells::Cells::Mitosis',
       'Biology: Cells::Meiosis',
+      'Biology: Cells::Mitosis',
     ]);
   });
 
@@ -445,14 +447,13 @@ describe('generateDeckInfo — a single-chunk document is unchanged', () => {
 
     expect(mockStreamFn).toHaveBeenCalledTimes(1);
     const [request] = sentRequests();
-    expect(request.messages[0].content).toEqual(
-      buildUserContentBlocks(
-        stripHtmlBoilerplate(SINGLE_CHUNK),
-        [],
-        undefined,
-        ''
-      )
-    );
+    expect(request.messages[0].content).toEqual([
+      {
+        type: 'text',
+        text: 'Convert this HTML content into the compact deck JSON:\n\n<h1>Photosynthesis</h1><p>Chlorophyll absorbs light.</p>',
+        cache_control: { type: 'ephemeral' },
+      },
+    ]);
     expect(request.system).toEqual([{ type: 'text', text: SYSTEM_PROMPT }]);
     expect(decks.map((d) => d.name)).toEqual(['Something else']);
   });
@@ -576,7 +577,7 @@ describe('generateDeckInfo — the cache never keeps a name its key lacks', () =
     });
   }
 
-  it('does not serve a single chunk named after one upload to another file name', async () => {
+  it('never names the halves of a single chunk after the file, so the result caches once', async () => {
     const html = `<html><body>${half('FIRSTHALF')}${half('SECONDHALF')}</body></html>`;
     truncateWholeAnswerHalves();
     const store = memoryCache();
@@ -590,9 +591,12 @@ describe('generateDeckInfo — the cache never keeps a name its key lacks', () =
       conversionResultCache: store,
     });
 
-    expect(first.map((d) => d.name)).toEqual(['alpha notes']);
-    expect(second.map((d) => d.name)).toEqual(['beta notes']);
-    expect(store.save).not.toHaveBeenCalled();
+    expect(first.map((d) => d.name).sort()).toEqual(['Dark', 'Light']);
+    expect(second.map((d) => d.name).sort()).toEqual(['Dark', 'Light']);
+    for (const request of sentRequests()) {
+      expect(userText(request)).not.toContain('Put every card in the deck');
+    }
+    expect(store.save).toHaveBeenCalledTimes(1);
   });
 
   it('still caches a truncated single chunk named by its own heading', async () => {
@@ -689,5 +693,173 @@ describe('generateDeckInfo — partial chunks stay partial after rooting', () =>
       'Q2',
       'Q3',
     ]);
+  });
+});
+
+describe('generateDeckInfo — credit trip mid-document', () => {
+  it('roots the decks it salvages under the document deck', async () => {
+    mockStreamFn.mockImplementation((params: StreamParams) => {
+      const text = userText(params);
+      if (text.includes('MARKTHREE')) {
+        return {
+          on: vi.fn().mockReturnThis(),
+          finalMessage: vi
+            .fn()
+            .mockRejectedValue(new AiCreditsExhaustedError()),
+        };
+      }
+      return streamOf(
+        answerWith([
+          {
+            deck: text.includes('MARKONE') ? 'Plant biology' : 'Light::Calvin',
+            q: text.includes('MARKONE') ? 'Q1' : 'Q2',
+          },
+        ])
+      );
+    });
+
+    const caught = await run(DOCUMENT).catch((err: unknown) => err);
+
+    expect(caught).toBeInstanceOf(AiCreditsTrippedWithSalvage);
+    expect(
+      (caught as AiCreditsTrippedWithSalvage).salvagedDecks
+        .map((d) => d.name)
+        .sort()
+    ).toEqual(['Photosynthesis', 'Photosynthesis::Calvin']);
+  });
+});
+
+describe('generateDeckInfo — heading-driven sections keep their sub-deck', () => {
+  const SECTIONS =
+    '<html><body><h1>Photosynthesis</h1><h2>First section</h2><p>One fact.</p><h2>Second section</h2><p>Another fact.</p></body></html>';
+
+  const runSections = (html: string) =>
+    generateDeckInfo(html, [], undefined, undefined, 'heading-driven');
+
+  function answerEverySection(deckFor: (section: string) => string) {
+    mockStreamFn.mockImplementation((params: StreamParams) => {
+      const text = userText(params);
+      const section = text.includes('First section')
+        ? 'First section'
+        : 'Second section';
+      return streamOf(
+        answerWith([{ deck: deckFor(section), q: `Q ${section}` }])
+      );
+    });
+  }
+
+  it("tells each chunk its section's sub-deck", async () => {
+    answerEverySection((section) => `Photosynthesis::${section}`);
+
+    await runSections(SECTIONS);
+
+    const lines = sentRequests().map((request) =>
+      userText(request).includes(
+        'Put every card in the deck "Photosynthesis::First section"'
+      )
+        ? 'first'
+        : userText(request).includes(
+              'Put every card in the deck "Photosynthesis::Second section"'
+            )
+          ? 'second'
+          : 'none'
+    );
+    expect(lines.sort()).toEqual(['first', 'second']);
+  });
+
+  it('keeps answers that use the section sub-deck', async () => {
+    answerEverySection((section) => `Photosynthesis::${section}`);
+
+    const decks = await runSections(SECTIONS);
+
+    expect(decks.map((d) => d.name).sort()).toEqual([
+      'Photosynthesis::First section',
+      'Photosynthesis::Second section',
+    ]);
+  });
+
+  it('puts a bare document-deck answer under its section', async () => {
+    answerEverySection(() => 'Photosynthesis');
+
+    const decks = await runSections(SECTIONS);
+
+    expect(decks.map((d) => d.name).sort()).toEqual([
+      'Photosynthesis::First section',
+      'Photosynthesis::Second section',
+    ]);
+  });
+
+  it('does not double a section that was split into two chunks, root from the file name', async () => {
+    mockStreamFn.mockImplementation((params: StreamParams) =>
+      streamOf(
+        answerWith([{ deck: 'Anchor', q: `Q${userText(params).length}` }])
+      )
+    );
+    const html = `<html><body><h2>Anchor</h2><p>${'w '.repeat(25_000)}</p><p>${'v '.repeat(25_000)}</p></body></html>`;
+
+    const decks = await generateDeckInfo(
+      html,
+      [],
+      undefined,
+      undefined,
+      'heading-driven',
+      undefined,
+      undefined,
+      { sourceFileName: 'Root.html' }
+    );
+
+    expect(mockStreamFn.mock.calls.length).toBeGreaterThan(1);
+    expect(decks.map((d) => d.name)).toEqual(['Root::Anchor']);
+  });
+
+  it('does not double a section that was split into two chunks', async () => {
+    mockStreamFn.mockImplementation((params: StreamParams) =>
+      streamOf(
+        answerWith([{ deck: 'Anchor', q: `Q${userText(params).length}` }])
+      )
+    );
+    const html = `<html><head><title>Root</title></head><body><h2>Anchor</h2><p>${'w '.repeat(25_000)}</p><p>${'v '.repeat(25_000)}</p></body></html>`;
+
+    const decks = await runSections(html);
+
+    expect(mockStreamFn.mock.calls.length).toBeGreaterThan(1);
+    expect(decks.map((d) => d.name)).toEqual(['Root::Anchor']);
+  });
+});
+
+describe('generateDeckInfo — single chunk on the other paths', () => {
+  const ONE_CHUNK =
+    '<html><body><h1>Photosynthesis</h1><p>Chlorophyll absorbs light.</p></body></html>';
+  const EXPECTED_CONTENT = [
+    {
+      type: 'text',
+      text: 'Convert this HTML content into the compact deck JSON:\n\n<h1>Photosynthesis</h1><p>Chlorophyll absorbs light.</p>',
+      cache_control: { type: 'ephemeral' },
+    },
+  ];
+
+  it('sends a comprehensive (floor v1) single chunk with no deck line', async () => {
+    answerChunksByMarker({ Chlorophyll: [{ deck: 'Cells', q: 'Q1' }] });
+
+    await run(ONE_CHUNK, { isPaying: true, comprehensive: true });
+
+    expect(sentRequests()[0].messages[0].content).toEqual(EXPECTED_CONTENT);
+  });
+
+  it('sends a heading-driven single section with no deck line', async () => {
+    answerChunksByMarker({ Chlorophyll: [{ deck: 'Cells', q: 'Q1' }] });
+
+    await generateDeckInfo(
+      '<html><body><h2>Light</h2><p>Chlorophyll absorbs light.</p></body></html>',
+      [],
+      undefined,
+      undefined,
+      'heading-driven'
+    );
+
+    expect(mockStreamFn).toHaveBeenCalledTimes(1);
+    expect(userText(sentRequests()[0])).not.toContain(
+      'Put every card in the deck'
+    );
   });
 });

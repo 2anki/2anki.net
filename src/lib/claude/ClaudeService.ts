@@ -28,6 +28,7 @@ import {
   chooseDocumentDeckName,
   createDocumentDeckRooting,
   readDocumentTitles,
+  sectionDeckName,
   type DocumentDeckRooting,
   type DocumentTitles,
 } from './documentDeckName';
@@ -2020,24 +2021,22 @@ export async function generateDeckInfo(
 
   const document = prepareDocument(htmlContent);
   const plan = planChunks(document.stripped, cardStyle);
-  const derivedDeckName = chooseDocumentDeckName(
+  const chosenDeckName = chooseDocumentDeckName(
     document.titles,
     options?.sourceFileName
   );
-  const documentDeckName = plan.chunks.length > 1 ? derivedDeckName : undefined;
+  const chunked = plan.chunks.length > 1;
+  const documentDeckName = chunked ? chosenDeckName?.name : undefined;
+  // A single chunk's cache key holds no name, so the halves of its max_tokens
+  // split are only named from the content, never from the file name.
+  const halvesDeckName =
+    chunked || chosenDeckName?.fromFileName === true
+      ? documentDeckName
+      : chosenDeckName?.name;
   const naming: DocumentDeckNaming = {
-    names: { chunk: documentDeckName, halves: derivedDeckName },
+    names: { chunk: documentDeckName, halves: halvesDeckName },
     rooting: createDocumentDeckRooting(),
   };
-
-  // The cache key holds the name only for a chunked document. A single chunk
-  // cut at max_tokens names its halves anyway; when that name came from the
-  // file name rather than the content, the result is not the key's to keep,
-  // or the same content uploaded under another name would get this one.
-  const nameComesFromFile =
-    derivedDeckName !== chooseDocumentDeckName(document.titles, undefined);
-  const resultMatchesKey = () =>
-    !nameComesFromFile || naming.rooting.nameUsed() === documentDeckName;
 
   let missingSections = false;
   const compute = () =>
@@ -2079,7 +2078,7 @@ export async function generateDeckInfo(
       documentDeckName,
     },
     compute,
-    () => !missingSections && resultMatchesKey()
+    () => !missingSections
   );
 }
 
@@ -2121,7 +2120,7 @@ async function generateDeckInfoUncached(
             100
           ).toFixed(1) + '%'
         : 'N/A',
-    durationMs: document.durationMs,
+    prepareMs: document.durationMs,
   });
 
   const floorV1Active =
@@ -2144,7 +2143,7 @@ async function generateDeckInfoUncached(
             fieldMapping,
             undefined,
             spendAttributionOf(options),
-            deckName
+            deckName == null ? undefined : sectionDeckName(deckName, section)
           )
         ),
         (decks) => naming.rooting.root(decks, deckName, section)
