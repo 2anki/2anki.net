@@ -92,13 +92,15 @@ describe('CanvasToolbar', () => {
   });
 
   it.each([
-    [false, 'Hide masks'],
-    [true, 'Show masks'],
+    [false, 'Hide masks', 'false'],
+    [true, 'Show masks', 'true'],
   ])(
-    'draws the mask toggle as an icon with no emoji text (masksHidden=%s)',
-    (masksHidden, title) => {
+    'draws the mask toggle as a pressed-state icon button (masksHidden=%s)',
+    (masksHidden, title, pressed) => {
       render(<CanvasToolbar {...defaultProps()} masksHidden={masksHidden} />);
-      const button = screen.getByRole('button', { name: title });
+      const button = screen.getByRole('button', { name: 'Hide masks' });
+      expect(button).toHaveAttribute('aria-pressed', pressed);
+      expect(button).toHaveAttribute('title', title);
       expect(button.querySelector('svg')).not.toBeNull();
       expect(button.textContent).toBe('');
     }

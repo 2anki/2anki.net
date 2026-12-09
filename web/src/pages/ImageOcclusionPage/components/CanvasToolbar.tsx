@@ -104,9 +104,8 @@ export function CanvasToolbar({
         title={
           masksHidden ? t('occlusion.showMasks') : t('occlusion.hideMasks')
         }
-        aria-label={
-          masksHidden ? t('occlusion.showMasks') : t('occlusion.hideMasks')
-        }
+        aria-label={t('occlusion.hideMasks')}
+        aria-pressed={masksHidden}
         onClick={onToggleMasks}
       >
         <EyeIcon width={16} height={16} />
