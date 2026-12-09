@@ -180,7 +180,7 @@ describe('NativeAppPage', () => {
     expect(screen.queryByText('Now on iPhone, iPad & Mac')).toBeNull();
   });
 
-  it('keeps the pill slot above the title while the links load, so the title does not move', () => {
+  it('keeps a hidden pill slot above the title while the links load', () => {
     getAppStoreLinksMock.mockReturnValue(new Promise(() => {}));
     renderPage();
 
