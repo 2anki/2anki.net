@@ -23,6 +23,11 @@ import {
 } from './conversionResultCache';
 import { track } from '../../services/events/track';
 import { isImageFile } from '../storage/checks';
+import {
+  buildDocumentDeckInstruction,
+  deriveDocumentDeckName,
+  rootUnderDocumentDeck,
+} from './documentDeckName';
 
 export interface FieldMappingEntry {
   name: string;
@@ -628,12 +633,18 @@ export function buildUserMessage(
   userInstructions: string | undefined,
   cardStyleFragment: string,
   cardSize?: string,
-  fieldMapping?: FieldMapping
+  fieldMapping?: FieldMapping,
+  documentDeckName?: string
 ): string {
   const mediaFilesList =
     availableMediaFiles.length > 0
       ? `\n\nAvailable local media files:\n${availableMediaFiles.map((f) => `- ${f}`).join('\n')}`
       : '';
+
+  const documentDeckSection =
+    documentDeckName == null
+      ? ''
+      : `\n\n${buildDocumentDeckInstruction(documentDeckName)}`;
 
   const instructionsSection = userInstructions?.trim()
     ? `\n\nAdditional instructions:\n${userInstructions.trim()}`
@@ -651,7 +662,7 @@ export function buildUserMessage(
   const sizeSuffix = getCardSizePromptSuffix(cardSize);
   const sizeSection = sizeSuffix.length > 0 ? `\n\n${sizeSuffix}` : '';
 
-  return `Convert this HTML content into the compact deck JSON:\n\n${strippedContent}${mediaFilesList}${instructionsSection}${fieldMappingSection}${styleSection}${sizeSection}`;
+  return `Convert this HTML content into the compact deck JSON:\n\n${strippedContent}${mediaFilesList}${documentDeckSection}${instructionsSection}${fieldMappingSection}${styleSection}${sizeSection}`;
 }
 
 // The chunk request as two text blocks instead of one string, byte-identical
@@ -670,7 +681,8 @@ export function buildUserContentBlocks(
   userInstructions: string | undefined,
   cardStyleFragment: string,
   cardSize?: string,
-  fieldMapping?: FieldMapping
+  fieldMapping?: FieldMapping,
+  documentDeckName?: string
 ): Array<{
   type: 'text';
   text: string;
@@ -682,7 +694,8 @@ export function buildUserContentBlocks(
     userInstructions,
     cardStyleFragment,
     cardSize,
-    fieldMapping
+    fieldMapping,
+    documentDeckName
   );
   const stablePrefix = buildUserMessage(
     strippedContent,
@@ -1112,7 +1125,8 @@ async function generateDeckInfoFromChunk(
   cardSize?: string,
   fieldMapping?: FieldMapping,
   usageCollector?: (usage: ChunkUsage) => void,
-  attribution?: SpendAttribution
+  attribution?: SpendAttribution,
+  documentDeckName?: string
 ): Promise<DeckInfo[]> {
   const tChunk0 = Date.now();
   const userId = attribution?.userId;
@@ -1127,7 +1141,8 @@ async function generateDeckInfoFromChunk(
     userInstructions,
     cardStyleFragment,
     cardSize,
-    fieldMapping
+    fieldMapping,
+    documentDeckName
   );
   const promptBytes = userContent.reduce((sum, b) => sum + b.text.length, 0);
 
@@ -1351,6 +1366,7 @@ export interface GenerateDeckInfoOptions {
   comprehensive?: boolean;
   pdfImageFallback?: PdfImageFallbackContext;
   conversionResultCache?: ConversionResultCacheStore<DeckInfo[]>;
+  sourceFileName?: string;
 }
 
 // Who to bill and which request started it: the pair every [Claude] and
@@ -1834,6 +1850,49 @@ function shownFailure(settled: PromiseSettledResult<unknown>[]): Error {
     : error;
 }
 
+// splitByHeadings is content-driven and unbounded — a document whose whole
+// body sits under one heading arrives as a single chunk of hundreds of KB,
+// which can only ever truncate and cascade through the halves retry (the
+// 2026-08-16 spend spike's worst offender). Oversized section bodies are
+// re-split to the same budget the default path uses.
+function headingDrivenChunks(
+  headings: ReturnType<typeof detect>
+): Array<{ anchor: string; bodyChunk: string }> {
+  return splitByHeadings(headings).flatMap((chunk) =>
+    chunkHtmlByDetails(chunk.bodyChunk).map((bodyChunk) => ({
+      anchor: chunk.anchor,
+      bodyChunk,
+    }))
+  );
+}
+
+function sendsSeveralChunks(
+  strippedContent: string,
+  cardStyle: string | undefined
+): boolean {
+  if (cardStyle === 'heading-driven') {
+    const headings = detect('html', strippedContent);
+    if (headings.length > 0) return headingDrivenChunks(headings).length > 1;
+  }
+  return chunkHtmlByDetails(strippedContent).length > 1;
+}
+
+// Chunks are sent in parallel and each names its deck without seeing the
+// others, so one document came back as several top-level decks split by chunk
+// position. A document sent as several chunks gets one name, chosen here and
+// given to every chunk; a single chunk keeps today's request unchanged.
+function chunkedDocumentDeckName(
+  htmlContent: string,
+  cardStyle: string | undefined,
+  options: GenerateDeckInfoOptions | undefined
+): string | undefined {
+  if (options?.pdfImageFallback != null) return undefined;
+  if (!sendsSeveralChunks(stripHtmlBoilerplate(htmlContent), cardStyle)) {
+    return undefined;
+  }
+  return deriveDocumentDeckName(htmlContent, options?.sourceFileName);
+}
+
 // The vision path reads image bytes off disk that the cache key does not
 // capture, so it is never cached — only the text path, whose entire input is
 // the HTML plus the settings folded into the key, is safe to serve from cache.
@@ -1848,6 +1907,11 @@ export async function generateDeckInfo(
   options?: GenerateDeckInfoOptions
 ): Promise<DeckInfo[]> {
   let missingSections = false;
+  const documentDeckName = chunkedDocumentDeckName(
+    htmlContent,
+    cardStyle,
+    options
+  );
   const compute = () =>
     generateDeckInfoUncached(
       htmlContent,
@@ -1858,6 +1922,7 @@ export async function generateDeckInfo(
       cardSize,
       fieldMapping,
       options,
+      documentDeckName,
       () => {
         missingSections = true;
       }
@@ -1881,6 +1946,7 @@ export async function generateDeckInfo(
       isPaying: options?.isPaying,
       model: CONVERSION_MODEL,
       promptVersion: PROMPT_VERSION,
+      documentDeckName,
     },
     compute,
     () => !missingSections
@@ -1896,6 +1962,7 @@ async function generateDeckInfoUncached(
   cardSize: string | undefined,
   fieldMapping: FieldMapping | undefined,
   options: GenerateDeckInfoOptions | undefined,
+  documentDeckName: string | undefined,
   onPartial: () => void
 ): Promise<DeckInfo[]> {
   const t0 = Date.now();
@@ -1952,17 +2019,7 @@ async function generateDeckInfoUncached(
   if (cardStyle === 'heading-driven') {
     const headings = detect('html', strippedContent);
     if (headings.length > 0) {
-      // splitByHeadings is content-driven and unbounded — a document whose
-      // whole body sits under one heading arrives as a single chunk of
-      // hundreds of KB, which can only ever truncate and cascade through the
-      // halves retry (the 2026-08-16 spend spike's worst offender). Re-split
-      // oversized section bodies to the same budget the default path uses.
-      const chunks = splitByHeadings(headings).flatMap((chunk) =>
-        chunkHtmlByDetails(chunk.bodyChunk).map((bodyChunk) => ({
-          anchor: chunk.anchor,
-          bodyChunk,
-        }))
-      );
+      const chunks = headingDrivenChunks(headings);
       console.log('[Claude] heading-driven chunks', {
         headingCount: headings.length,
         chunkCount: chunks.length,
@@ -1985,11 +2042,12 @@ async function generateDeckInfoUncached(
                     cardSize,
                     fieldMapping,
                     undefined,
-                    spendAttributionOf(options)
+                    spendAttributionOf(options),
+                    documentDeckName
                   )
                 ),
               { onPartial }
-            )
+            ).then((decks) => rootUnderDocumentDeck(decks, documentDeckName))
         ),
         onPartial
       );
@@ -2023,6 +2081,7 @@ async function generateDeckInfoUncached(
       cardSize,
       fieldMapping,
       spendAttributionOf(options),
+      documentDeckName,
       onPartial
     );
     const deckInfo = result.deckInfo;
@@ -2071,11 +2130,12 @@ async function generateDeckInfoUncached(
                 cardSize,
                 fieldMapping,
                 undefined,
-                spendAttributionOf(options)
+                spendAttributionOf(options),
+                documentDeckName
               )
             ),
           { onPartial }
-        )
+        ).then((decks) => rootUnderDocumentDeck(decks, documentDeckName))
     ),
     onPartial
   );
@@ -2106,6 +2166,7 @@ async function runFloorV1(
   cardSize: string | undefined,
   fieldMapping: FieldMapping | undefined,
   attribution: SpendAttribution | undefined,
+  documentDeckName: string | undefined,
   onPartial: () => void
 ): Promise<FloorV1Result> {
   const tStart = Date.now();
@@ -2134,11 +2195,14 @@ async function runFloorV1(
                 cardSize,
                 fieldMapping,
                 collect,
-                attribution
+                attribution,
+                documentDeckName
               )
             ),
           { onPartial, onHalfRefused: () => refusedChunks.add(i) }
-        ).then((decks) => stampChunkIndex(decks, i))
+        ).then((decks) =>
+          stampChunkIndex(rootUnderDocumentDeck(decks, documentDeckName), i)
+        )
     ),
     FLOOR_V1_MAX_PARALLEL
   );
@@ -2200,14 +2264,17 @@ async function runFloorV1(
                   cardSize,
                   fieldMapping,
                   collect,
-                  attribution
+                  attribution,
+                  documentDeckName
                 )
               ),
             {
               onPartial: () => {},
               onHalfRefused: () => refusedChunks.add(idx),
             }
-          ).then((decks) => stampChunkIndex(decks, idx))
+          ).then((decks) =>
+            stampChunkIndex(rootUnderDocumentDeck(decks, documentDeckName), idx)
+          )
       ),
       FLOOR_V1_MAX_PARALLEL
     );

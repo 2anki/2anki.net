@@ -1366,12 +1366,13 @@ async function buildClaudeDeck(
     pdfImageFallbackNames.has(f.name)
       ? {
           ...baseGenerateDeckInfoOptions,
+          sourceFileName: f.name,
           pdfImageFallback: {
             mediaBaseDir: input.workspace.location,
             attachPageImages: input.settings.embedImages,
           },
         }
-      : baseGenerateDeckInfoOptions;
+      : { ...baseGenerateDeckInfoOptions, sourceFileName: f.name };
   const generateForFile = (
     f: (typeof htmlFiles)[number],
     instructions?: string
