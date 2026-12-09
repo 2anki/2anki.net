@@ -146,9 +146,9 @@ function stubServer(): Mock {
   return fetchMock;
 }
 
-function stubTooLargeServer(): Mock {
+function stubTooLargeServer(uploadUrl = '/api/upload/file'): Mock {
   const fetchMock = vi.fn((url: string) =>
-    url === '/api/upload/file'
+    url === uploadUrl
       ? Promise.resolve(
           new Response(
             JSON.stringify({ code: 'too_large', message: 'Upload failed.' }),
@@ -537,6 +537,53 @@ describe('UploadForm refuses a file over the upload limit before sending it', ()
       expect(screen.queryByText(OVER_FREE_TITLE)).toBeNull();
       await settle();
     } finally {
+      restoreDevice();
+    }
+  });
+
+  it('points an iPhone visitor at the app when the server says a Dropbox import is too large', async () => {
+    const restoreDevice = mockDevice('iphone');
+    const previousKey = process.env.REACT_APP_DROPBOX_APP_KEY;
+    process.env.REACT_APP_DROPBOX_APP_KEY = 'test-key';
+    const dropboxWindow = window as unknown as { Dropbox?: unknown };
+    dropboxWindow.Dropbox = {
+      choose: ({ success }: { success: (files: unknown[]) => void }) => {
+        success([
+          {
+            id: 'id:1',
+            name: 'pharm.pdf',
+            bytes: 200,
+            icon: 'page_white_acrobat',
+            isDir: false,
+            link: 'https://dl.dropboxusercontent.com/x/pharm.pdf',
+            linkType: 'direct',
+          },
+        ]);
+      },
+    };
+    try {
+      setLocals(signedInFree);
+      const fetchMock = stubTooLargeServer('/api/upload/dropbox');
+      const { container } = renderForm();
+
+      await act(async () => {
+        (
+          container.querySelector(
+            'button[aria-label="Choose from Dropbox"]'
+          ) as HTMLButtonElement
+        ).click();
+      });
+
+      expect(
+        await screen.findByRole('link', { name: TOO_LARGE_APP_LINE })
+      ).toHaveAttribute('href', '/app/');
+      expect(
+        fetchMock.mock.calls.filter(([url]) => url === '/api/upload/dropbox')
+      ).toHaveLength(1);
+      await settle();
+    } finally {
+      delete dropboxWindow.Dropbox;
+      process.env.REACT_APP_DROPBOX_APP_KEY = previousKey;
       restoreDevice();
     }
   });
