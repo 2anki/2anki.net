@@ -1,0 +1,6 @@
+{
+  "id": "2026-12-09-upload-zone-steady-drag",
+  "date": "2026-12-09",
+  "type": "fix",
+  "title": "The upload page holds still while you drag a file over it"
+}

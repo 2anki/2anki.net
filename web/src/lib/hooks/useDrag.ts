@@ -23,7 +23,10 @@ export const useDrag = ({ onDrop }: UseDragInput) => {
       setDropHover(true);
     };
     const leave = () => setDropHover(false);
-    const drop = (event: DragEvent) => onDropRef.current(event);
+    const drop = (event: DragEvent) => {
+      setDropHover(false);
+      onDropRef.current(event);
+    };
 
     body.addEventListener('dragover', hover);
     body.addEventListener('dragenter', hover);

@@ -4492,54 +4492,54 @@ function UploadForm({
           ? t('upload.dropzone.dropActive')
           : t('upload.dropzone.dropIdle')}
       </span>
-      {!dropHover && (
-        <>
-          <span
-            id={dropzoneIds.or}
-            className={`${formStyles.dropHint} ${formStyles.pointerOnly}`}
-          >
-            {t('upload.dropzone.or')}
-          </span>
-          <span
-            id={dropzoneIds.choose}
-            className={`${formStyles.chooseButton} ${formStyles.touchChoose}`}
-          >
-            {t('upload.dropzone.chooseFiles')}
-          </span>
-          <span id={dropzoneIds.formats} className={formStyles.formatsLine}>
-            {t('upload.dropzone.formats')}
-          </span>
-          {showAnonCapHint && (
-            <span className={formStyles.finePrint}>
-              {t('upload.dropzone.anonCapHint', {
-                cap: ANONYMOUS_CARD_CAP,
-                monthly: FREE_MONTHLY_CARDS,
-              })}
-            </span>
-          )}
-          {sample && (
-            <div className={formStyles.sampleRow}>
-              <span className={formStyles.sampleLead}>
-                {t('home.hero.sampleLead')}
-              </span>
-              <button
-                type="button"
-                className={formStyles.sampleButton}
-                onClick={(e) => {
-                  e.preventDefault();
-                  e.stopPropagation();
-                  void handleTrySample();
-                }}
-              >
-                {t('home.hero.sampleButton')}
-              </button>
-            </div>
-          )}
+      <div
+        className={`${formStyles.idleDetails} ${dropHover ? formStyles.idleDetailsDragging : ''}`}
+      >
+        <span
+          id={dropzoneIds.or}
+          className={`${formStyles.dropHint} ${formStyles.pointerOnly}`}
+        >
+          {t('upload.dropzone.or')}
+        </span>
+        <span
+          id={dropzoneIds.choose}
+          className={`${formStyles.chooseButton} ${formStyles.touchChoose}`}
+        >
+          {t('upload.dropzone.chooseFiles')}
+        </span>
+        <span id={dropzoneIds.formats} className={formStyles.formatsLine}>
+          {t('upload.dropzone.formats')}
+        </span>
+        {showAnonCapHint && (
           <span className={formStyles.finePrint}>
-            {t('upload.page.filesDeleted')}
+            {t('upload.dropzone.anonCapHint', {
+              cap: ANONYMOUS_CARD_CAP,
+              monthly: FREE_MONTHLY_CARDS,
+            })}
           </span>
-        </>
-      )}
+        )}
+        {sample && (
+          <div className={formStyles.sampleRow}>
+            <span className={formStyles.sampleLead}>
+              {t('home.hero.sampleLead')}
+            </span>
+            <button
+              type="button"
+              className={formStyles.sampleButton}
+              onClick={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                void handleTrySample();
+              }}
+            >
+              {t('home.hero.sampleButton')}
+            </button>
+          </div>
+        )}
+        <span className={formStyles.finePrint}>
+          {t('upload.page.filesDeleted')}
+        </span>
+      </div>
     </div>
   );
 

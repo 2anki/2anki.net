@@ -140,6 +140,14 @@
   animation: fadeIn 200ms ease;
 }
 
+.idleDetails {
+  display: contents;
+}
+
+.idleDetailsDragging {
+  visibility: hidden;
+}
+
 .dropText {
   font-size: var(--text-base);
   font-weight: var(--font-medium);
