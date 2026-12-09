@@ -1059,5 +1059,65 @@ class RecordCommandTest(LedgerTestCase):
         self.assertEqual(self.repo.run_hook(command), {"continue": True})
 
 
+class RecordWrittenLiterallyTest(LedgerTestCase):
+    def record(self, sha_text, rest="pass engineering", program=".claude/hooks/ship_ledger.py"):
+        return f"python3 {program} record 5 {sha_text} {rest}"
+
+    def test_a_literal_sha_passes(self):
+        for command in (
+            self.record(self.first),
+            self.record(self.first, "block security") + " 2>&1",
+            self.record(self.first.upper(), "PASS Reach"),
+            self.record(self.first, program="/home/a/src/github.com/2anki/server/.claude/hooks/ship_ledger.py"),
+            "cd /tmp/checkout && " + self.record(self.first),
+            self.record(self.first) + " && " + self.record(self.first, "pass reach"),
+            "python3 .claude/hooks/ship_ledger.py \\\nrecord 5 " + self.first + " pass migration",
+        ):
+            self.assertAllowed(command)
+
+    def test_a_variable_or_substitution_is_refused_with_the_literal_form(self):
+        for command in (
+            "S=" + self.first + "; " + self.record("$S"),
+            self.record('"$SHA"'),
+            self.record("${SHA}"),
+            self.record('"${SHA}"'),
+            self.record("$(cat ship-sha-5.txt)"),
+            self.record("$(gh pr view 5 --json headRefOid --jq .headRefOid)"),
+            self.record("`cat ship-sha-5.txt`"),
+            self.record("$'" + self.first + "'"),
+            self.record(self.first, "$VERDICT engineering"),
+            self.record(self.first, program="$CLAUDE_PROJECT_DIR/.claude/hooks/ship_ledger.py"),
+            "S=$(cat ship-sha-5.txt)\n" + self.record(self.first),
+            "python3 .claude/hooks/ship_ledger.py \"rec\"ord 5 $S pass engineering",
+            "python3 .claude/hooks/ship_led\\\nger.py record 5 $S pass engineering",
+        ):
+            self.assertDenied(command, "Write the SHA literally", "ship_ledger.py record <n> <full sha>")
+
+    def test_a_sha_looked_up_without_a_dollar_is_refused(self):
+        for command in (
+            "cat ship-sha-5.txt | xargs python3 .claude/hooks/ship_ledger.py record 5",
+            "xargs -a ship-sha-5.txt -I{} " + self.record("{}"),
+            self.record("ship-sha-5.txt"),
+            self.record(self.first[:7]),
+            self.record("*"),
+            self.record("<(cat ship-sha-5.txt)"),
+            self.record(self.first, "pass"),
+            self.record(self.first, "pass ux-voice"),
+            "bash -c '" + self.record(self.first) + "'",
+            "python3 -m ship_ledger record 5 " + self.first[:12] + " pass engineering",
+        ):
+            self.assertDenied(command, "Write the SHA literally", "ship_ledger.py record <n> <full sha>")
+
+    def test_commands_that_do_not_record_are_untouched(self):
+        for command in (
+            "cat .claude/hooks/ship_ledger.py",
+            "grep -n 'recor[d]' .claude/hooks/ship_ledger.py",
+            "python3 .claude/hooks/check-ship-review-ledger.test.py",
+            "echo $HOME; git log -1 --format=%H",
+            "git log --format=%H -1 > ship-sha-5.txt",
+        ):
+            self.assertAllowed(command)
+
+
 if __name__ == "__main__":
     unittest.main()

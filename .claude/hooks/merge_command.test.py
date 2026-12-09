@@ -313,6 +313,42 @@ class TestDetection(unittest.TestCase):
         ):
             self.assertTrue(mc.is_gh_pr_merge(cmd), cmd)
 
+    def test_a_read_written_into_an_array_keeps_the_rules(self):
+        for cmd in (
+            'A=(do gh pr view); "${A[@]:1}" 5',
+            'A=(do gh pr view); "${A[@]:1:2}" edit 5 --title x',
+            'A=( do gh pr view); "${A[@]:1:2}" edit 5 --title x',
+            'A+=( do gh pr view); "${A[@]:1:2}" edit 5',
+            'declare -a A=( then gh pr view); "${A[@]:1:2}" edit 5',
+            'A=(\ngh pr view\n); "${A[@]:0:2}" edit 5 --title x',
+            'A=(x\ngh pr view); "${A[@]:1:2}" edit 5',
+            'read -ra A <<EOF\ngh pr view\nEOF\n"${A[@]:0:2}" edit 5',
+            'mapfile -t A <<EOF\ngh pr view\nEOF\n${A[0]} 5',
+        ):
+            self.assertTrue(mc.is_gh_pr_merge(cmd), cmd)
+
+    def test_a_keyword_that_does_not_start_a_command_does_not_start_a_read(self):
+        for cmd in (
+            'set -- do gh pr view; "$2" "$3" edit 5',
+            "for w in then gh pr view; do echo $w; done",
+            "echo do gh pr view $N",
+        ):
+            self.assertTrue(mc.is_gh_pr_merge(cmd), cmd)
+
+    def test_a_read_followed_by_a_quote_split_write_keeps_the_rules(self):
+        for cmd in (
+            'gh pr view $N; "g"h issue close 7',
+            "gh pr view $N; g''h issue close 7",
+            'gh pr view $N; g"h" issue close 7',
+            'gh pr view 5; "g""h" issue close $M',
+            "gh pr view $N; g\\h issue close 7",
+        ):
+            self.assertTrue(mc.is_gh_pr_merge(cmd), cmd)
+        self.assertFalse(mc.is_gh_pr_merge('gh pr view 5; "g"h issue close 7'))
+
+    def test_awk_splitting_on_an_equals_sign_next_to_a_read_passes(self):
+        self.assertFalse(mc.is_gh_pr_merge("gh pr view 5 --json headRefOid | awk -F= '{print $1}'"))
+
     def test_another_pr_or_api_word_after_a_variable_still_counts_next_to_a_read(self):
         for cmd in (
             "gh pr view $N > pr.md",

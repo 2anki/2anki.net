@@ -49,5 +49,44 @@ class RefusalTextTest(unittest.TestCase):
             self.assertNotIn("bypass", refusal.lower())
 
 
+class PushTargetWrittenLiterallyTest(unittest.TestCase):
+    def test_a_variable_or_substitution_in_the_push_target_is_refused(self):
+        for command in (
+            "B=main; git push origin $B",
+            'git push origin "$BRANCH"',
+            "git push -u origin ${BRANCH}",
+            'git push -u origin "${BRANCH}"',
+            "git push origin $(git branch --show-current)",
+            "git push origin `git branch --show-current`",
+            "git push origin HEAD:$B",
+            "git push origin feat/x:$B",
+            "git push $REMOTE feat/x",
+            "git push --force-with-lease origin $B",
+            "git push -u origin \\\n$B",
+            "cd /tmp/x && git push -u origin $B 2>&1 | tail -3",
+        ):
+            output = run_hook(command)
+            self.assertEqual(decision(output), "deny", command)
+            self.assertIn("Write the branch name literally", output["hookSpecificOutput"]["permissionDecisionReason"])
+
+    def test_the_documented_push_forms_pass(self):
+        for command in (
+            "git push -u origin feat/x",
+            "git push -u origin chore/tighten-ledger-and-push-hooks --no-verify",
+            "git push --force-with-lease origin fix/merge-hooks-full-file-list",
+            "git push origin -u feat/spec-slug",
+            "git push -u origin revert/slug",
+            "git push -u origin feat/x 2>&1 | tail -3",
+            "git push -u origin feat/x; echo $?",
+            "git push -u origin feat/x && echo $HOME",
+            "git push -u origin feat/x\necho $?",
+        ):
+            self.assertEqual(run_hook(command), {"continue": True}, command)
+
+    def test_a_variable_outside_a_push_is_untouched(self):
+        for command in ("echo $HOME", "git log -1 --format=%H $B", "git checkout -b $B"):
+            self.assertEqual(run_hook(command), {"continue": True}, command)
+
+
 if __name__ == "__main__":
     unittest.main()

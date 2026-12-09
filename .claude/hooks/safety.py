@@ -5,6 +5,8 @@ PreToolUse safety hook: blocks foot-gun shell commands.
 Currently blocks:
   * git push to main or master (force or not)
   * bare `git push` with no remote+branch — forces explicit branch name
+  * git push with a `$` or a backtick in its arguments (`git push origin $B`),
+    since a branch in a variable could be main
   * git reset --hard when there are uncommitted changes
   * rm -rf against /, ~, $HOME, or parent directories
 
@@ -39,6 +41,8 @@ def deny(reason):
 
 PROTECTED_BRANCH = re.compile(r"\b(main|master)\b")
 GIT_PUSH = re.compile(r"\bgit\s+push\b")
+BUILT_AT_RUN_TIME = re.compile(r"[$`]")
+LINE_CONTINUATION = "\\\n"
 
 
 def push_args(cmd):
@@ -54,6 +58,13 @@ def is_push_to_protected(cmd):
     if after is None:
         return False
     return bool(PROTECTED_BRANCH.search(after))
+
+
+def is_push_built_at_run_time(cmd):
+    after = push_args(cmd.replace(LINE_CONTINUATION, ""))
+    if after is None:
+        return False
+    return bool(BUILT_AT_RUN_TIME.search(after.split("\n", 1)[0]))
 
 
 def is_bare_push(cmd):
@@ -113,6 +124,13 @@ def main():
     if is_push_to_protected(cmd):
         deny(
             "Refusing to push to main/master — push to a feature branch and open a PR."
+        )
+
+    if is_push_built_at_run_time(cmd):
+        deny(
+            "Refusing `git push` with a `$` or a backtick in its remote or branch — this hook cannot\n"
+            "see a push to main through a variable. Write the branch name literally\n"
+            "(e.g. `git push -u origin <branch-name>`); read it in one call and type it into the next."
         )
 
     if is_bare_push(cmd):

@@ -28,6 +28,13 @@ and `ship_ledger.head_violation` must pass for PR <n> at every SHA it names
 (required scopes, no unanswered block, verbatim patch-id carry-over, the
 exact-revert rule, a ledger that parses).
 
+Record rule. A command that names `ship_ledger` and the word `record` (read
+with quotes and backslashes removed) must write every value literally: no `$`
+and no backtick anywhere in it, and each `ship_ledger.py record` it runs must
+be followed by a PR number, a 40-character hex SHA, `pass` or `block`, and a
+scope, all written out. A SHA looked up in the same command (`$(...)`, a
+variable, `xargs`, a glob) could record a pass for a head nobody reviewed.
+
 Untouched: a review or comment with an inline body and no marker, a marker in
 a `gh pr create`/`edit` body (the merge gate never reads the PR body), and
 every command without `gh`. A short fake SHA
@@ -64,6 +71,17 @@ STDERR_SUFFIX = " 2>&1"
 DEVICE_ROOTS = ("/dev/", "/proc/")
 MAX_BODY_BYTES = 1_000_000
 RECORD_COMMAND = "python3 .claude/hooks/ship_ledger.py record <n> <full sha> <pass|block> <scope>"
+LINE_CONTINUATION = "\\\n"
+LEDGER_WORD = re.compile(r"ship_ledger", re.I)
+RECORD_WORD = re.compile(r"\brecord\b", re.I)
+LEDGER_PROGRAM = re.compile(r"(?:.*/)?ship_ledger(?:\.py)?")
+BUILT_AT_RUN_TIME = re.compile(r"[$`]")
+LITERAL_RECORD_ARGUMENTS = (
+    re.compile(r"[1-9][0-9]{0,8}"),
+    re.compile(r"[0-9a-fA-F]{40}"),
+    re.compile(r"pass|block", re.I),
+    re.compile(r"engineering|security|migration|reach", re.I),
+)
 
 
 def allow():
@@ -196,6 +214,48 @@ def alias_violation():
     )
 
 
+def names_a_record(cmd):
+    text = UNQUOTE.sub("", cmd.replace(LINE_CONTINUATION, ""))
+    return bool(LEDGER_WORD.search(text) and RECORD_WORD.search(text))
+
+
+def record_arguments_are_literal(parts):
+    starts = [
+        index for index, part in enumerate(parts[:-1])
+        if LEDGER_PROGRAM.fullmatch(part) and parts[index + 1].lower() == "record"
+    ]
+    if not starts:
+        return False
+    for start in starts:
+        arguments = parts[start + 2:start + 2 + len(LITERAL_RECORD_ARGUMENTS)]
+        if len(arguments) != len(LITERAL_RECORD_ARGUMENTS):
+            return False
+        for pattern, argument in zip(LITERAL_RECORD_ARGUMENTS, arguments):
+            if not pattern.fullmatch(argument.strip()):
+                return False
+    return True
+
+
+def record_violation(cmd):
+    if not names_a_record(cmd):
+        return None
+    if BUILT_AT_RUN_TIME.search(cmd):
+        return (
+            "Refusing this ledger record: it has a `$` or a backtick, so a value in it is looked up when "
+            "the command runs, and a pass could land on a head nobody reviewed. Write the SHA literally: "
+            "read it in one call (step 1 saved it in `<scratchpad>/ship-sha-<n>.txt`), then type it into "
+            f"`{RECORD_COMMAND}`, alone in its Bash call (.claude/commands/ship.md step 2)."
+        )
+    if not record_arguments_are_literal(tokens(cmd.replace(LINE_CONTINUATION, ""))):
+        return (
+            "Refusing this ledger record: it names `ship_ledger` and `record` but does not run "
+            f"`{RECORD_COMMAND}` with every value written literally (a PR number, the full 40-character "
+            "SHA, pass or block, and a scope). Write the SHA literally and run the command alone in its "
+            "Bash call. To search for the command in a file, use a pattern such as `recor[d]`."
+        )
+    return None
+
+
 def is_gh_program(part):
     return part == "gh" or part.endswith("/gh")
 
@@ -224,6 +284,9 @@ def check_ledger(pr, shas, cwd):
 
 
 def gate(cmd, cwd):
+    problem = record_violation(cmd)
+    if problem:
+        deny(problem)
     if not GH_WORD.search(cmd):
         allow()
     parts = tokens(cmd)
