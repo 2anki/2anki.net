@@ -212,6 +212,37 @@ describe('the drop zone after a file is dragged in and dropped', () => {
     expect(panel.className).not.toMatch(/dropZoneActive/);
   });
 
+  it.each([
+    ['Dropbox', '#upload-panel-dropbox'],
+    ['Google Drive', '#upload-panel-google-drive'],
+  ])(
+    'leaves the %s panel without the drag highlight after a drop with no files',
+    async (source, panelSelector) => {
+      const previous = {
+        dropbox: process.env.REACT_APP_DROPBOX_APP_KEY,
+        googleClient: process.env.REACT_APP_GOOGLE_CLIENT_ID,
+        googleKey: process.env.REACT_APP_GOOGLE_API_KEY,
+      };
+      process.env.REACT_APP_DROPBOX_APP_KEY = 'test-key';
+      process.env.REACT_APP_GOOGLE_CLIENT_ID = 'test-client';
+      process.env.REACT_APP_GOOGLE_API_KEY = 'AIza' + 'fake-key';
+      try {
+        const { container } = renderForm();
+        fireEvent.click(screen.getByRole('button', { name: source }));
+        const panel = container.querySelector<HTMLElement>(panelSelector);
+        expect(panel).toHaveAttribute('aria-hidden', 'false');
+
+        await dragThenDrop([]);
+
+        expect(panel?.className).not.toMatch(/dropZoneActive/);
+      } finally {
+        process.env.REACT_APP_DROPBOX_APP_KEY = previous.dropbox;
+        process.env.REACT_APP_GOOGLE_CLIENT_ID = previous.googleClient;
+        process.env.REACT_APP_GOOGLE_API_KEY = previous.googleKey;
+      }
+    }
+  );
+
   it('keeps the touch-sized Choose files mounted and out of sight while a file is dragged over the page', () => {
     const { container } = renderForm();
     const choose = within(localPanel(container)).getByText('Choose files');
