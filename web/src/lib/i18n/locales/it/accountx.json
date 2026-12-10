@@ -108,6 +108,7 @@
     "subheading": "Il tuo limite mensile: {{limit}} carte. Prendi un pass per continuare a convertire adesso.",
     "disposableEmail_one": "Con un indirizzo email usa e getta, puoi convertire fino a {{count}} carta in una volta. <email>Cambia la tua email</email> per convertirne di più, o <plans>guarda i piani</plans>.",
     "disposableEmail_other": "Con un indirizzo email usa e getta, puoi convertire fino a {{count}} carte in una volta. <email>Cambia la tua email</email> per convertirne di più, o <plans>guarda i piani</plans>.",
+    "disposableEmailPhoto": "Con un indirizzo email usa e getta, le foto gratuite non sono disponibili. <email>Cambia la tua email</email> per averle, o <plans>guarda i piani</plans>.",
     "deckCapSubheading": "Prendi un pass per convertire tutto adesso.",
     "payOnce": "Paga una volta — nessun abbonamento",
     "passIncludes": "Ogni pass include",

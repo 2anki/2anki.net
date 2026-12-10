@@ -108,6 +108,7 @@
     "subheading": "Ta limite mensuelle : {{limit}} cartes. Prends un pass pour continuer à convertir maintenant.",
     "disposableEmail_one": "Avec une adresse e-mail jetable, tu peux convertir jusqu'à {{count}} carte en une fois. <email>Change ton adresse e-mail</email> pour en convertir plus, ou <plans>consulte les offres</plans>.",
     "disposableEmail_other": "Avec une adresse e-mail jetable, tu peux convertir jusqu'à {{count}} cartes en une fois. <email>Change ton adresse e-mail</email> pour en convertir plus, ou <plans>consulte les offres</plans>.",
+    "disposableEmailPhoto": "Avec une adresse e-mail jetable, les photos gratuites ne sont pas disponibles. <email>Change ton adresse e-mail</email> pour les obtenir, ou <plans>consulte les offres</plans>.",
     "deckCapSubheading": "Prends un pass pour tout convertir maintenant.",
     "payOnce": "Paie une fois — sans abonnement",
     "passIncludes": "Chaque pass inclut",

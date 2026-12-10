@@ -181,6 +181,7 @@ export class PhotoToFlashcardsController {
       if (e.status === 429) {
         res.status(429).json({
           message: e.message,
+          code: e.code,
           used: e.used,
           limit: e.limit,
         });

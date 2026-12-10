@@ -73,7 +73,10 @@ const McpRouter = () => {
     new ConversionRuleScoresRepository(database),
     new CardGuidLedgerRepository(database),
     new AiCardFingerprintRepository(database),
-    new PhotoToFlashcardsUseCase(new EventsRepository(database)),
+    new PhotoToFlashcardsUseCase(
+      new EventsRepository(database),
+      usersRepository
+    ),
     new AiUsageMetricsRepository(database),
     new HeldDeckRepository(database)
   );
@@ -89,7 +92,10 @@ const McpRouter = () => {
       new UploadRepository(database),
       storage
     ),
-    new PhotoToFlashcardsUseCase(new EventsRepository(database)),
+    new PhotoToFlashcardsUseCase(
+      new EventsRepository(database),
+      usersRepository
+    ),
     usersRepository,
     {
       holdForPlan: (owner, file, cardCount, cardOptions, requestId) =>

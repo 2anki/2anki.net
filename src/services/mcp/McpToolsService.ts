@@ -47,6 +47,7 @@ import { errorName } from '../../lib/log/errorName';
 import type { VisionMediaType } from '../../lib/claude/countVisionTokens';
 import {
   PhotoToFlashcardsUseCase,
+  THROWAWAY_EMAIL_PHOTO_CODE,
   type GeneratedFlashcard,
   type PhotoDensity,
   type PhotoMode,
@@ -186,6 +187,22 @@ export class PhotoLimitReachedError extends Error {
       `You've used all ${limit} free photos for this month. The count resets on ${nextMonthlyReset()}. Plan details: ${connectorPlansUrl(owner, 'photo', null)}`
     );
     this.name = 'PhotoLimitReachedError';
+  }
+}
+
+function isThrowawayEmailPhotoError(error: unknown): error is Error {
+  return (
+    error instanceof Error &&
+    (error as { code?: unknown }).code === THROWAWAY_EMAIL_PHOTO_CODE
+  );
+}
+
+export class ThrowawayEmailPhotoError extends Error {
+  readonly status = 429;
+
+  constructor(owner: string, reason: string) {
+    super(`${reason} Plan details: ${connectorPlansUrl(owner, 'photo', null)}`);
+    this.name = 'ThrowawayEmailPhotoError';
   }
 }
 
@@ -788,6 +805,9 @@ export class McpToolsService {
     } catch (error) {
       if (isFreePhotoQuotaError(error)) {
         throw new PhotoLimitReachedError(input.owner, error.used, error.limit);
+      }
+      if (isThrowawayEmailPhotoError(error)) {
+        throw new ThrowawayEmailPhotoError(input.owner, error.message);
       }
       throw error;
     }

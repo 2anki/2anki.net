@@ -11,7 +11,10 @@ import {
 } from '../../lib/claude/ClaudeService';
 import { PythonExitError } from '../../lib/anki/buildPythonExitError';
 import { ANKI_MATH_FRAGMENT } from '../../lib/claude/ankiMathFragment';
-import { withAiBudget } from '../../lib/claude/aiSpendGuard';
+import {
+  readAiBudgetStatus,
+  withAiBudget,
+} from '../../lib/claude/aiSpendGuard';
 import {
   countVisionTokens,
   VISION_TOKEN_CEILING,
@@ -26,6 +29,7 @@ import { track } from '../../services/events/track';
 import { recordClaudeUsage } from '../../lib/claude/recordClaudeUsage';
 import { computeUsageCostUsd } from '../../lib/claude/pricing';
 import type { IEventsRepository } from '../../data_layer/EventsRepository';
+import type UsersRepository from '../../data_layer/UsersRepository';
 import { buildDeckStyle } from '../../lib/parser/buildDeckStyle';
 import CardOption from '../../lib/parser/Settings/CardOption';
 import {
@@ -41,6 +45,9 @@ const MCQ_PROMPT_RULES = `- If the page shows a multiple-choice question with fo
 
 export const FREE_PHOTO_QUOTA_PER_MONTH = 5;
 const VISION_PHOTO_EVENT = 'vision_photo_converted';
+export const THROWAWAY_EMAIL_PHOTO_CODE = 'disposable_email';
+
+export type PhotoTermsReader = Pick<UsersRepository, 'getCardUsage'>;
 
 export type PhotoDensity = 'sparse' | 'balanced' | 'dense';
 export type PhotoMode = 'generative' | 'verbatim';
@@ -329,6 +336,18 @@ export function makeFreeQuotaReachedError(
   return err;
 }
 
+export function makeThrowawayEmailPhotoError(): Error & {
+  status: number;
+  code: string;
+} {
+  const err = new Error(
+    "Free photos aren't available on a throwaway email address. Change your email address to get them, or see the plans."
+  ) as Error & { status: number; code: string };
+  err.status = 429;
+  err.code = THROWAWAY_EMAIL_PHOTO_CODE;
+  return err;
+}
+
 type CompactCard = VerbatimCard;
 
 interface CompactDeck {
@@ -610,12 +629,37 @@ function buildDeckInfo(
 }
 
 export class PhotoToFlashcardsUseCase {
-  constructor(private readonly events?: IEventsRepository) {}
+  constructor(
+    private readonly events?: IEventsRepository,
+    private readonly accounts?: PhotoTermsReader
+  ) {}
+
+  private async losesFreePhotos(userId: number | null): Promise<boolean> {
+    if (this.accounts == null || userId == null) return false;
+    const terms = await this.accounts.getCardUsage(userId);
+    if (terms.disposable_email !== true) return false;
+    const boughtCredits = await readAiBudgetStatus({
+      userId,
+      boughtCredits: true,
+    });
+    return boughtCredits.exhausted;
+  }
 
   async generateCards(
     input: PhotoToFlashcardsInput
   ): Promise<PhotoVisionCards> {
     const userId = ownerToUserId(input.owner);
+
+    if (!input.isPaying && (await this.losesFreePhotos(userId))) {
+      console.info(
+        JSON.stringify({
+          event: 'photo_free_terms_refused',
+          reason: THROWAWAY_EMAIL_PHOTO_CODE,
+          surface: input.usageSurface ?? 'photo_to_deck',
+        })
+      );
+      throw makeThrowawayEmailPhotoError();
+    }
 
     if (!input.isPaying && this.events != null) {
       const used = await this.events.countByNameForUser(

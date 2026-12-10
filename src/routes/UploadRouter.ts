@@ -83,7 +83,10 @@ const UploadRouter = () => {
     new ConversionRuleScoresRepository(database),
     new CardGuidLedgerRepository(database),
     new AiCardFingerprintRepository(database),
-    new PhotoToFlashcardsUseCase(new EventsRepository(database)),
+    new PhotoToFlashcardsUseCase(
+      new EventsRepository(database),
+      new UsersRepository(database)
+    ),
     new AiUsageMetricsRepository(database),
     new HeldDeckRepository(database)
   );

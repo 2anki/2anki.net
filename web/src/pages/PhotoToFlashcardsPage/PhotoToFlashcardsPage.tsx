@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
-import { useTranslation } from 'react-i18next';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { Trans, useTranslation } from 'react-i18next';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 
@@ -38,6 +38,20 @@ interface SelectedPhoto {
 }
 
 const MIN_CARDS = 1;
+
+const THROWAWAY_EMAIL_CODE = 'disposable_email';
+
+function ThrowawayEmailPhotoNotice() {
+  return (
+    <Trans
+      i18nKey="accountx:limit.disposableEmailPhoto"
+      components={{
+        email: <Link to="/account" />,
+        plans: <Link to="/pricing?from=photo-disposable-email" />,
+      }}
+    />
+  );
+}
 const MAX_CARDS = 20;
 const DEFAULT_CARDS = 10;
 
@@ -109,7 +123,7 @@ export function PhotoToFlashcardsPage() {
   const [photos, setPhotos] = useState<SelectedPhoto[]>([]);
   const [status, setStatus] = useState<Status>('idle');
   const [cardCount, setCardCount] = useState(0);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<ReactNode>(null);
   const [uploadSource, setUploadSource] = useState<UploadSource>('library');
   const [includeSourceImage, setIncludeSourceImage] = useState(true);
   const [targetCardCount, setTargetCardCount] =
@@ -248,7 +262,7 @@ export function PhotoToFlashcardsPage() {
 
   type ConvertOutcome =
     | { cardCount: number }
-    | { error: string }
+    | { error: ReactNode }
     | { noQuestions: true };
 
   const convertOnePhoto = async (
@@ -299,9 +313,18 @@ export function PhotoToFlashcardsPage() {
     }
     if (res.status === 429) {
       const body = (await res.json().catch(() => ({}))) as {
+        code?: string;
         used?: number;
         limit?: number;
       };
+      if (body.code === THROWAWAY_EMAIL_CODE) {
+        track('photo_quota_reached', {
+          used: 0,
+          limit: 0,
+          disposable_address: true,
+        });
+        return { error: <ThrowawayEmailPhotoNotice /> };
+      }
       const limit = body.limit ?? 5;
       const used = body.used ?? limit;
       track('photo_quota_reached', { used, limit });

@@ -105,6 +105,7 @@
     "signIn": "サインイン",
     "subheading": "今月の上限: {{limit}}枚。パスを購入すれば今すぐ変換を続けられます。",
     "disposableEmail_other": "使い捨てメールアドレスでは、一度に変換できるカードは最大{{count}}枚です。もっと変換するには<email>メールアドレスを変更する</email>か、<plans>プランを確認してください</plans>。",
+    "disposableEmailPhoto": "使い捨てメールアドレスでは無料の写真は使えません。使うには<email>メールアドレスを変更する</email>か、<plans>プランを確認してください</plans>。",
     "deckCapSubheading": "パスを購入すれば、今すぐすべて変換できます。",
     "payOnce": "一度の支払い — サブスクリプションなし",
     "passIncludes": "すべてのパスに含まれるもの",

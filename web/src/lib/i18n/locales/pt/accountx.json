@@ -108,6 +108,7 @@
     "subheading": "Seu limite mensal: {{limit}} cartões. Compre um passe para continuar convertendo agora.",
     "disposableEmail_one": "Com um e-mail descartável, você pode converter até {{count}} cartão de uma vez. <email>Altere seu e-mail</email> para converter mais ou <plans>veja os planos</plans>.",
     "disposableEmail_other": "Com um e-mail descartável, você pode converter até {{count}} cartões de uma vez. <email>Altere seu e-mail</email> para converter mais ou <plans>veja os planos</plans>.",
+    "disposableEmailPhoto": "Com um e-mail descartável, as fotos grátis não estão disponíveis. <email>Altere seu e-mail</email> para tê-las ou <plans>veja os planos</plans>.",
     "deckCapSubheading": "Compre um passe para converter tudo agora.",
     "payOnce": "Pague uma vez — sem assinatura",
     "passIncludes": "Todo passe inclui",
