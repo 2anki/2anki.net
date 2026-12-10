@@ -1,5 +1,5 @@
 // Accounts whose address is on a throwaway mail service get at most 21 cards
-// per deck within the free 100 a month, and no AI credits gift (#5568). A
+// per conversion within the free 100 a month, and no AI credits gift (#5568). A
 // constant default is a catalog change on Postgres 11 and later, so the column
 // is added without a rewrite.
 exports.up = async (knex) => {

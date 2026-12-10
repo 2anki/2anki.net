@@ -1,6 +1,6 @@
 {
   "aria": "Wegen des Monatslimits zurückgehaltene Karten",
-  "ariaDeckCap": "Wegen des Limits pro Stapel zurückgehaltene Karten",
+  "ariaDeckCap": "Wegen des Limits für Wegwerf-E-Mail-Adressen zurückgehaltene Karten",
   "headline": "Dieser Stapel enthält {{delivered}} von {{total}} Karten",
   "bodySaved_one": "Du hast die {{monthly}} kostenlosen Karten dieses Monats aufgebraucht. {{count}} weitere Karte bleibt 7 Tage gespeichert: Hol dir einen Pass, und der ganze Stapel landet in Meine Stapel, ohne erneuten Upload.",
   "bodySaved_other": "Du hast die {{monthly}} kostenlosen Karten dieses Monats aufgebraucht. Die übrigen {{count}} bleiben 7 Tage gespeichert: Hol dir einen Pass, und der ganze Stapel landet in Meine Stapel, ohne erneuten Upload.",

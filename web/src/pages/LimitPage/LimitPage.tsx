@@ -23,6 +23,7 @@ import { useUnlimitedMonthlyPrice } from './useUnlimitedMonthlyPrice';
 import {
   monthlyLimitCopy,
   monthlyLimitRefusalFromSearch,
+  type MonthlyLimitRefusal,
 } from '../../lib/limits/monthlyLimitRefusal';
 import styles from './LimitPage.module.css';
 
@@ -112,6 +113,19 @@ function FreeAccountCard({
       )}
     </div>
   );
+}
+
+function monthlyTermsOnly(
+  refusal: MonthlyLimitRefusal | null
+): MonthlyLimitRefusal | null {
+  if (refusal == null) {
+    return null;
+  }
+  return {
+    cardsUsed: refusal.cardsUsed,
+    limit: refusal.limit,
+    resetOn: refusal.resetOn,
+  };
 }
 
 function DisposableEmailNotice({ plansHref }: Readonly<{ plansHref: string }>) {
@@ -409,7 +423,9 @@ export function LimitPage() {
     ? `/pricing?source=${REF}`
     : `/login?redirect=/pricing&ref=${REF}`;
 
-  const monthlyLimit = monthlyLimitRefusalFromSearch(searchParams);
+  const onThrowawayTerms = userLocals?.user?.disposable_email === true;
+  const refusal = monthlyLimitRefusalFromSearch(searchParams);
+  const monthlyLimit = onThrowawayTerms ? refusal : monthlyTermsOnly(refusal);
   const monthlyLimitText =
     monthlyLimit == null
       ? null
@@ -447,10 +463,9 @@ export function LimitPage() {
       notice={
         isLoggedIn ? (
           <>
-            {userLocals?.user?.disposable_email === true &&
-              !stoppedAtDeckCap && (
-                <DisposableEmailNotice plansHref={unlimitedLink} />
-              )}
+            {onThrowawayTerms && !stoppedAtDeckCap && (
+              <DisposableEmailNotice plansHref={unlimitedLink} />
+            )}
             <PastDueNotice
               surface={REF}
               enabled={mayHaveLapsedPayment(userLocals?.locals)}

@@ -3424,6 +3424,43 @@ describe('UsersController.getLocals', () => {
     expect(res.json.mock.calls[0][0].user.disposable_email).toBe(sent);
   });
 
+  it.each<[string, Record<string, unknown>]>([
+    ['a monthly plan', { subscriber: true }],
+    ['an Auto Sync subscription', { subscriber: true, planSource: 'stripe' }],
+    ['a pass', { subscriber: true, passKind: 'semester' }],
+    ['lifetime access', { patreon: true }],
+  ])(
+    'sends disposable_email false to a throwaway-email account on %s',
+    async (_label, payingLocals) => {
+      const controller = new UsersController(
+        {
+          getSubscriptionLinkedEmail: vi.fn().mockResolvedValue(null),
+        } as unknown as UsersService,
+        {
+          getUserFrom: vi.fn().mockResolvedValue({
+            id: 1,
+            email: 'learner@yopmail.com',
+            patreon: payingLocals.patreon === true,
+            owner: 1,
+            disposable_email: true,
+          }),
+        } as unknown as AuthenticationService,
+        {} as ReturnType<typeof import('../data_layer').getDatabase>
+      );
+      const res = {
+        locals: { ...payingLocals },
+        json: vi.fn(),
+      } as unknown as express.Response & { json: Mock };
+
+      await controller.getLocals(
+        { cookies: { token: 'valid' } } as unknown as express.Request,
+        res
+      );
+
+      expect(res.json.mock.calls[0][0].user.disposable_email).toBe(false);
+    }
+  );
+
   it('sends no hosted Anki request flag to a signed-out visitor either', async () => {
     const controller = new UsersController(
       {

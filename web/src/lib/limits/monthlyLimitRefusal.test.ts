@@ -354,9 +354,9 @@ describe('a refusal at the per-deck cap of a throwaway-email account', () => {
 
     expect(copy).toEqual({
       title:
-        'This deck is too big for an account on a throwaway email address.',
+        'That is more cards than a throwaway email address can convert at once.',
       usage:
-        'On a throwaway email address, a deck can have up to 21 cards. Change your email address to make bigger decks.',
+        'On a throwaway email address, you can convert up to 21 cards at once. Change your email address to convert more.',
       plan: 'A plan lets you convert more now.',
     });
   });

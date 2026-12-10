@@ -345,7 +345,7 @@ describe('ChatPanel — per-turn deck download and naming', () => {
     });
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      'This deck is too big for an account on a throwaway email address. On a throwaway email address, a deck can have up to 21 cards. Change your email address to make bigger decks. A plan lets you convert more now.'
+      'That is more cards than a throwaway email address can convert at once. On a throwaway email address, you can convert up to 21 cards at once. Change your email address to convert more. A plan lets you convert more now.'
     );
   });
 

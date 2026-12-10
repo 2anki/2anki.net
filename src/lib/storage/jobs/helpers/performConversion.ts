@@ -503,7 +503,9 @@ export default async function performConversion(
     );
 
     if (cardLimitPartial) {
-      trackCardLimitPaywall(owner, anonId, type, wallSplitArm);
+      const paywallArm =
+        cardLimitPartial.deckCap == null ? wallSplitArm : 'off';
+      trackCardLimitPaywall(owner, anonId, type, paywallArm);
     }
 
     const userId = Number.isFinite(Number(owner)) ? Number(owner) : null;

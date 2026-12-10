@@ -1,6 +1,6 @@
 {
   "aria": "Kaarten tegengehouden door de maandlimiet",
-  "ariaDeckCap": "Kaarten tegengehouden door de limiet per deck",
+  "ariaDeckCap": "Kaarten tegengehouden door de limiet voor wegwerp-e-mailadressen",
   "headline": "Dit deck heeft {{delivered}} van {{total}} kaarten",
   "bodySaved_one": "Je hebt de {{monthly}} gratis kaarten van deze maand gebruikt. Nog {{count}} kaart blijft 7 dagen bewaard: neem een pass en het volledige deck komt in Mijn decks, zonder opnieuw te uploaden.",
   "bodySaved_other": "Je hebt de {{monthly}} gratis kaarten van deze maand gebruikt. De andere {{count}} blijven 7 dagen bewaard: neem een pass en het volledige deck komt in Mijn decks, zonder opnieuw te uploaden.",

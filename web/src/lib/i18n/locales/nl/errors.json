@@ -46,9 +46,9 @@
       "overTitle_other": "Dit deck gaat deze maand boven je {{count}} gratis kaarten uit.",
       "usage": "Je hebt er {{used}} van de {{limit}} gemaakt. De limiet wordt op {{date}} gereset.",
       "plan": "Met een abonnement kun je nu meer converteren.",
-      "deckCapTitle": "Dit deck is te groot voor een account met een wegwerp-e-mailadres.",
-      "deckCapUsage_one": "Met een wegwerp-e-mailadres kan een deck tot {{count}} kaart hebben. Wijzig je e-mailadres om grotere decks te maken.",
-      "deckCapUsage_other": "Met een wegwerp-e-mailadres kan een deck tot {{count}} kaarten hebben. Wijzig je e-mailadres om grotere decks te maken."
+      "deckCapTitle": "Dat zijn meer kaarten dan een account met een wegwerp-e-mailadres in één keer kan converteren.",
+      "deckCapUsage_one": "Met een wegwerp-e-mailadres kun je tot {{count}} kaart in één keer converteren. Wijzig je e-mailadres om meer te converteren.",
+      "deckCapUsage_other": "Met een wegwerp-e-mailadres kun je tot {{count}} kaarten in één keer converteren. Wijzig je e-mailadres om meer te converteren."
     },
     "fallback": {
       "title": "Er is iets misgegaan.",

@@ -2003,7 +2003,9 @@ class UploadService {
           props: {
             source,
             kind: 'card_count',
-            ...signedInWallArmProps(await this.signedInWallArm(req, res)),
+            ...(err.deck_cap == null
+              ? signedInWallArmProps(await this.signedInWallArm(req, res))
+              : {}),
           },
         });
         if (

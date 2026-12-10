@@ -106,12 +106,12 @@ describe('ConversionResult — paywalled variant', () => {
 
     expect(
       screen.getByText(
-        'This deck is too big for an account on a throwaway email address.'
+        'That is more cards than a throwaway email address can convert at once.'
       )
     ).toBeInTheDocument();
     expect(
       screen.getByText(
-        'On a throwaway email address, a deck can have up to 21 cards. Change your email address to make bigger decks.'
+        'On a throwaway email address, you can convert up to 21 cards at once. Change your email address to convert more.'
       )
     ).toBeInTheDocument();
     expect(screen.queryByText(/free cards this month/)).toBeNull();

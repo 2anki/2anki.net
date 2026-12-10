@@ -1,6 +1,6 @@
 {
   "aria": "Cartões retidos pelo limite mensal",
-  "ariaDeckCap": "Cartões retidos pelo limite por baralho",
+  "ariaDeckCap": "Cartões retidos pelo limite para e-mails descartáveis",
   "headline": "Este baralho tem {{delivered}} de {{total}} cartões",
   "bodySaved_one": "Você usou os {{monthly}} cartões grátis deste mês. Mais {{count}} cartão fica salvo por 7 dias: pegue um passe e o baralho completo aparece em Meus baralhos, sem reenviar.",
   "bodySaved_other": "Você usou os {{monthly}} cartões grátis deste mês. Os outros {{count}} ficam salvos por 7 dias: pegue um passe e o baralho completo aparece em Meus baralhos, sem reenviar.",

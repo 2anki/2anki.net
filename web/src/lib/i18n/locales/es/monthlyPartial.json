@@ -1,6 +1,6 @@
 {
   "aria": "Tarjetas retenidas por el límite mensual",
-  "ariaDeckCap": "Tarjetas retenidas por el límite por mazo",
+  "ariaDeckCap": "Tarjetas retenidas por el límite para correos desechables",
   "headline": "Este mazo tiene {{delivered}} de {{total}} tarjetas",
   "bodySaved_one": "Ya usaste las {{monthly}} tarjetas gratis de este mes. {{count}} tarjeta más queda guardada 7 días: consigue un pase y el mazo completo aparecerá en Mis mazos, sin volver a subirlo.",
   "bodySaved_other": "Ya usaste las {{monthly}} tarjetas gratis de este mes. Las otras {{count}} quedan guardadas 7 días: consigue un pase y el mazo completo aparecerá en Mis mazos, sin volver a subirlo.",

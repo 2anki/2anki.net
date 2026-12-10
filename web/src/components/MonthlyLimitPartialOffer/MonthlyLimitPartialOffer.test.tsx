@@ -80,13 +80,13 @@ describe('MonthlyLimitPartialOffer', () => {
 
     expect(
       screen.getByRole('region', {
-        name: 'Cards held back by the per-deck limit',
+        name: 'Cards held back by the limit for throwaway email addresses',
       })
     ).toBeInTheDocument();
     expect(
-      screen.getByText(/a deck can have up to 21 cards/)
+      screen.getByText(/convert up to 21 cards at once/)
     ).toHaveTextContent(
-      'On a throwaway email address, a deck can have up to 21 cards. Change your email to make bigger decks, or see the plans.'
+      'On a throwaway email address, you can convert up to 21 cards at once. Change your email to convert more, or see the plans.'
     );
     expect(
       screen.getByRole('link', { name: 'Change your email' })

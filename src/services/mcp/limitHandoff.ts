@@ -80,11 +80,11 @@ function resetLine(reset: Date, fits: boolean | null): string {
 }
 
 export function deckCapReason(deckCap: number): string {
-  return `an account with a throwaway email address gets at most ${deckCap} cards per deck`;
+  return `an account with a throwaway email address can convert at most ${deckCap} cards at once`;
 }
 
 export const DECK_CAP_WAY_OUT =
-  'Change the account to a permanent email address on 2anki.net to make bigger decks, or pick a plan.';
+  'Change the account to a permanent email address on 2anki.net to convert more at once, or pick a plan.';
 
 export function partialHandoff(
   url: string,

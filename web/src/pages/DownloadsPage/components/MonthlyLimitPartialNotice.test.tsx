@@ -47,7 +47,7 @@ describe('MonthlyLimitPartialNotice', () => {
       )
     ).toBeInTheDocument();
     expect(
-      screen.getByText(/a deck can have up to 21 cards/)
+      screen.getByText(/convert up to 21 cards at once/)
     ).toBeInTheDocument();
     expect(
       screen.getByRole('link', { name: 'Change your email' })

@@ -1883,7 +1883,7 @@ describe('McpToolsService.createDeck with subdecks', () => {
     expect(result).toMatchObject({ kind: 'error', code: 'monthly_limit' });
     const message = (result as { message: string }).message;
     expect(message).toContain(
-      'an account with a throwaway email address gets at most 21 cards per deck'
+      'an account with a throwaway email address can convert at most 21 cards at once'
     );
     expect(message).toContain('permanent email address');
     expect(message).not.toContain('100 cards for this month');
@@ -2535,9 +2535,9 @@ describe('McpToolsService at the monthly card limit', () => {
 
   describe('for a throwaway-email account cut at the per-deck cap', () => {
     const DECK_CAP_REASON =
-      'an account with a throwaway email address gets at most 21 cards per deck';
+      'an account with a throwaway email address can convert at most 21 cards at once';
     const WAY_OUT =
-      'Change the account to a permanent email address on 2anki.net to make bigger decks, or pick a plan.';
+      'Change the account to a permanent email address on 2anki.net to convert more at once, or pick a plan.';
 
     function withDeckCap(entry: UploadEntrypoint): UploadEntrypoint {
       return (req, res) => {

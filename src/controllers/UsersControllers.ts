@@ -503,7 +503,7 @@ class UsersController {
         chat_consent_at: user?.chat_consent_at ?? null,
         created_at: user?.created_at ?? null,
         onboarded_at: user?.onboarded_at ?? null,
-        disposable_email: user?.disposable_email === true,
+        disposable_email: user?.disposable_email === true && !isPaying(locals),
       },
       locals,
       entitlement: mapEntitlement(locals),
