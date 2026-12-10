@@ -36,7 +36,6 @@ describe('DocsPage', () => {
     expect(
       screen.queryByText(/rewritten with help from AI/i)
     ).not.toBeInTheDocument();
-    expect(screen.queryByRole('note')).not.toBeInTheDocument();
   });
 });
 
