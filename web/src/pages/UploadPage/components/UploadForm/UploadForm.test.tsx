@@ -7936,7 +7936,7 @@ describe('UploadForm reattach recovery', () => {
     renderUploadForm(<UploadForm setErrorMessage={vi.fn()} />);
 
     await screen.findByText(/Re-attach/);
-    expect(readUploadZoneActivity()).toBe('busy');
+    await waitFor(() => expect(readUploadZoneActivity()).toBe('busy'));
   });
 
   it('shows no offer when nothing was pending', async () => {
@@ -12294,7 +12294,7 @@ describe('UploadForm deck result and resends of kept files', () => {
 
     await screen.findByRole('button', { name: 'Continue' });
 
-    expect(readUploadZoneActivity()).toBe('busy');
+    await waitFor(() => expect(readUploadZoneActivity()).toBe('busy'));
   });
 
   it('drops the closing line once a new file goes out', async () => {

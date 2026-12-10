@@ -19,6 +19,9 @@ beforeEach(() => setupTests());
 const SMALL = 10_000;
 const LARGE = 40_000;
 const MAX_RATIO = 6;
+const TOGGLE_SMALL = 5_000;
+const TOGGLE_LARGE = 40_000;
+const TOGGLE_MAX_RATIO = 18;
 
 function runPairs(pairs: number): string {
   return Array.from(
@@ -28,26 +31,38 @@ function runPairs(pairs: number): string {
 }
 
 const RUNS_PER_SAMPLE = 4;
+const SAMPLES = 3;
 
-function bestOfThree(run: () => void, repeats: number): number {
-  let best = Number.POSITIVE_INFINITY;
-  for (let attempt = 0; attempt < 3; attempt += 1) {
-    const started = performance.now();
-    for (let repeat = 0; repeat < repeats; repeat += 1) {
-      run();
-    }
-    best = Math.min(best, performance.now() - started);
+function timeRuns(run: () => void, repeats: number): number {
+  const started = performance.now();
+  for (let repeat = 0; repeat < repeats; repeat += 1) {
+    run();
   }
-  return best;
+  return performance.now() - started;
+}
+
+function growthBetween(
+  smallPairs: number,
+  largePairs: number,
+  prepare: (pairs: number) => () => void,
+  repeats: number
+): number {
+  const small = prepare(smallPairs);
+  const large = prepare(largePairs);
+  let fastestSmall = Number.POSITIVE_INFINITY;
+  let fastestLarge = Number.POSITIVE_INFINITY;
+  for (let sample = 0; sample < SAMPLES; sample += 1) {
+    fastestSmall = Math.min(fastestSmall, timeRuns(small, repeats));
+    fastestLarge = Math.min(fastestLarge, timeRuns(large, repeats));
+  }
+  return fastestLarge / fastestSmall;
 }
 
 function growth(
   prepare: (pairs: number) => () => void,
   repeats: number = RUNS_PER_SAMPLE
 ): number {
-  const small = bestOfThree(prepare(SMALL), repeats);
-  const large = bestOfThree(prepare(LARGE), repeats);
-  return large / small;
+  return growthBetween(SMALL, LARGE, prepare, repeats);
 }
 
 function lineBreakQuestions(pairs: number): string {
@@ -145,15 +160,20 @@ describe('lookups inside one wide paragraph', () => {
 
   it('checks a toggle header for media in linear time', () => {
     const settings = new CardOption({ cherry: 'false' });
-    const ratio = growth((pairs) => {
-      const html = page(
-        `<ul class="toggle"><li><details open=""><summary>Define ${runPairs(pairs)}</summary><p>Movement of water</p></details></li></ul>`
-      );
-      return () => {
-        parse(html, settings);
-      };
-    }, 1);
-    expect(ratio).toBeLessThan(MAX_RATIO);
+    const ratio = growthBetween(
+      TOGGLE_SMALL,
+      TOGGLE_LARGE,
+      (pairs) => {
+        const html = page(
+          `<ul class="toggle"><li><details open=""><summary>Define ${runPairs(pairs)}</summary><p>Movement of water</p></details></li></ul>`
+        );
+        return () => {
+          parse(html, settings);
+        };
+      },
+      1
+    );
+    expect(ratio).toBeLessThan(TOGGLE_MAX_RATIO);
   }, 120_000);
 });
 

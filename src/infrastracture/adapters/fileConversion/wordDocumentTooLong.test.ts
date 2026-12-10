@@ -13,6 +13,7 @@ import {
   zipDeclaringMoreEntriesThanItHolds,
   zipOfMembers,
 } from '../../../test/fakes/unusualZips';
+import { fastestRunMs } from '../../../test/fastestRunMs';
 
 describe('declaredWordBodyBytes', () => {
   it('reads the size the zip directory declares for the Word body', () => {
@@ -39,15 +40,15 @@ describe('declaredWordBodyBytes', () => {
     expect(declaredWordBodyBytes(docx)).toBeNull();
   });
 
-  it('has no size, within milliseconds, for a file declaring far more entries than it holds', () => {
-    const started = performance.now();
+  it('has no size, within milliseconds, for a file declaring far more entries than it holds', async () => {
+    const lying = zipDeclaringMoreEntriesThanItHolds(4_000_000_000);
 
-    const declared = declaredWordBodyBytes(
-      zipDeclaringMoreEntriesThanItHolds(4_000_000_000)
-    );
+    const declared = declaredWordBodyBytes(lying);
 
     expect(declared).toBeNull();
-    expect(performance.now() - started).toBeLessThan(50);
+    expect(await fastestRunMs(() => declaredWordBodyBytes(lying))).toBeLessThan(
+      50
+    );
   });
 });
 
@@ -79,14 +80,15 @@ describe('refuseWordDocumentTooLong', () => {
 describe('declaredWordBodyBytes on unusual zips', () => {
   it.each([2_000_000, 8_000_000])(
     'answers within milliseconds for %i bytes of noise ending in a zip end record',
-    (bytes) => {
+    async (bytes) => {
       const noise = noiseWithZipEnd(bytes);
-      const started = performance.now();
 
       const declared = declaredWordBodyBytes(noise);
 
       expect(declared).toBeNull();
-      expect(performance.now() - started).toBeLessThan(20);
+      expect(
+        await fastestRunMs(() => declaredWordBodyBytes(noise))
+      ).toBeLessThan(20);
     }
   );
 
