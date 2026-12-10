@@ -310,8 +310,13 @@
   <!-- Global site tag (gtag.js) - Google Analytics + Google Ads (deferred until after load) -->
   <!-- Note: SRI not used for gtag.js as Google frequently updates this script,
        which would break the integrity hash. Using secure loading with error handling instead. -->
-  <script>
+  <!-- Only people on 2anki.net are counted: see scripts/googleAnalyticsLoader.test.ts. -->
+  <script id="google-analytics-loader">
     globalThis.addEventListener('load', function () {
+      var botUserAgent = /googlebot|adsbot-google|google-inspectiontool|bingbot|yandexbot|duckduckbot|baiduspider|applebot|slurp|ahrefsbot|semrushbot|mj12bot|dotbot|petalbot|bytespider|gptbot|claudebot|ccbot|perplexitybot|facebookexternalhit|headlesschrome|phantomjs|lighthouse/i;
+      if (location.hostname !== '2anki.net') return;
+      if (navigator.webdriver === true) return;
+      if (botUserAgent.test(navigator.userAgent)) return;
       const script = document.createElement('script');
       script.async = true;
       script.src = 'https://www.googletagmanager.com/gtag/js?id=G-X6K69TY3EX';
