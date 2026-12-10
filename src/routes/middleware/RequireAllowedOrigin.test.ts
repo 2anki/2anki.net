@@ -26,6 +26,8 @@ vi.mock('../../services/AppleStoreKitService', async (importActual) => ({
 }));
 
 import IapRouter from '../IapRouter';
+import ApkgRouter from '../ApkgRouter';
+import UploadRouter from '../UploadRouter';
 import { getDatabase } from '../../data_layer';
 
 const KEPT_ORIGINS = [
@@ -88,11 +90,15 @@ async function seedSession() {
 beforeAll(async () => {
   vi.stubEnv('SECRET', SESSION_SECRET);
   vi.stubEnv('STRIPE_KEY', '');
+  vi.stubEnv('SPACES_ENDPOINT', 'https://allowed-origin-storage.invalid');
+  vi.stubEnv('SPACES_DEFAULT_BUCKET_NAME', 'allowed-origin-bucket');
   await seedSession();
   const app = express();
   app.use(express.json());
   app.use(cookieParser());
   app.use(IapRouter());
+  app.use(ApkgRouter());
+  app.use(UploadRouter());
   server = http.createServer(app);
   await new Promise<void>((resolve) => server.listen(0, resolve));
   baseUrl = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
@@ -193,3 +199,32 @@ describe('RequireAllowedOrigin on POST /api/iap/redeem', () => {
     });
   });
 });
+
+describe.each(['/api/apkg/import', '/api/upload/dropbox'])(
+  'RequireAllowedOrigin on POST %s',
+  (path) => {
+    const post = (origin: string) =>
+      fetch(`${baseUrl}${path}`, { method: 'POST', headers: { origin } });
+
+    it.each(KEPT_ORIGINS)(
+      'lets a signed-out request from %s through with its CORS header',
+      async (origin) => {
+        const result = await describeResponse(await post(origin));
+
+        expect({
+          status: result.status,
+          allowOrigin: result.allowOrigin,
+        }).toEqual({ status: 401, allowOrigin: origin });
+      }
+    );
+
+    it.each([...REMOVED_ORIGINS, UNKNOWN_ORIGIN])(
+      'refuses %s with 403 and no CORS header',
+      async (origin) => {
+        const result = await describeResponse(await post(origin));
+
+        expect(result).toEqual({ status: 403, allowOrigin: null, body: '' });
+      }
+    );
+  }
+);
