@@ -1,0 +1,107 @@
+{
+  "hero": {
+    "headlineNotes": "Dentro i tuoi appunti.",
+    "headlineDeck": "Fuori un mazzo Anki."
+  },
+  "example": {
+    "label": "Un toggle di Notion che diventa una carta Anki",
+    "notesStep": "I tuoi appunti in Notion",
+    "pageTitle": "Arto superiore: nervi",
+    "firstQuestion": "Quale nervo innerva il deltoide?",
+    "firstAnswer": "Nervo ascellare, radici C5 e C6. A rischio in una frattura del collo chirurgico dell'omero.",
+    "secondQuestion": "Quale nervo è a rischio in una frattura della diafisi omerale?",
+    "thirdQuestion": "Cosa innerva il nervo muscolocutaneo?",
+    "readStep": "2anki legge ogni toggle: il titolo è il fronte, il contenuto è il retro.",
+    "cardStep": "La carta in Anki",
+    "deckName": "Anatomia::Arto superiore",
+    "answer": "Nervo ascellare",
+    "answerDetail": "Radici C5 e C6. A rischio in una frattura del collo chirurgico dell'omero.",
+    "fileName": "Nervi dell'arto superiore",
+    "fileLine_one": "{{name}}.apkg · {{count}} carta",
+    "fileLine_other": "{{name}}.apkg · {{count}} carte"
+  },
+  "formats": {
+    "heading": "Cosa puoi caricare",
+    "intro": "Carica un file, o un intero export di Notion in .zip. I file fino a {{free}} sono gratis, e un piano a pagamento accetta caricamenti fino a circa {{paid}}.",
+    "notionDetail": "Esporta la pagina in HTML e trascina il .zip o la cartella estratta.",
+    "documents": "Documenti",
+    "slides": "Slide",
+    "spreadsheets": "Fogli di calcolo",
+    "outlines": "Schemi",
+    "photos": "Foto di appunti",
+    "photosDetail": "<page>Foto in mazzo</page> le legge con l'IA.",
+    "deck": "Già un mazzo",
+    "deckDetail": "Un .apkg è già un mazzo, quindi non c'è niente da convertire. Aprilo in Anki, oppure <page>stampalo come PDF</page>."
+  },
+  "steps": {
+    "heading": "Come una pagina diventa un mazzo",
+    "drop": {
+      "title": "Carica i tuoi appunti",
+      "body": "Un file dal computer o dal telefono. Toggle, titoli e coppie domanda e risposta dicono a 2anki dove inizia ogni carta."
+    },
+    "build": {
+      "title": "2anki crea le carte",
+      "body": "Il titolo di un toggle diventa il fronte e il contenuto il retro. Immagini, audio e blocchi di codice vengono inclusi, e funzionano anche cloze, risposte digitate e scelta multipla."
+    },
+    "open": {
+      "title": "Apri il mazzo in Anki",
+      "body": "Scarica il .apkg e aprilo in Anki, AnkiDroid o qualsiasi client Anki. Le carte sono pronte per il ripasso."
+    }
+  },
+  "plans": {
+    "heading": "Cosa è gratis e cosa aggiunge pagare",
+    "intro": "Convertire è gratis. Pagare toglie il limite di carte per un giorno, una settimana, un semestre o ogni mese.",
+    "seePlans": "Vedi piani e prezzi",
+    "noAccount": "Senza account",
+    "freeAccount": "Account gratuito",
+    "passes": "Day, Week o Semester Pass",
+    "passPrices": "{{day}} · {{week}} · {{semester}}, una volta",
+    "proMonthly": "{{monthly}} al mese",
+    "proMonthlyOrYearly": "{{monthly}} al mese o {{annual}} all'anno",
+    "cards": "Carte",
+    "perConversion": "{{cards}} per conversione",
+    "perMonth": "{{cards}} al mese",
+    "whilePassLasts": "Illimitate finché dura il pass",
+    "uploadSize": "Dimensione caricamento",
+    "aboutSize": "Circa {{size}}",
+    "aiCredits": "Crediti IA",
+    "howYouPay": "Come paghi",
+    "payNothing": "Niente",
+    "payOnce": "Una volta, nessun abbonamento",
+    "paySubscription": "Un abbonamento che puoi annullare quando vuoi",
+    "currencyNote": "Prezzi in USD. Il pagamento può essere addebitato nella tua valuta locale."
+  },
+  "elsewhere": {
+    "heading": "Sul telefono, o dentro la tua chat IA",
+    "appTitle": "Su iPhone, iPad e Mac",
+    "appLink": "Scarica l'app",
+    "connectorTitle": "In Claude o ChatGPT",
+    "connectorBody": "Aggiungi 2anki come connettore, poi chiedi flashcard in qualsiasi conversazione. La risposta contiene un link per scaricare il .apkg. Serve un account 2anki, e gli account gratuiti mantengono il loro limite mensile di carte.",
+    "connectorUrl": "URL del connettore",
+    "copy": "Copia",
+    "copied": "Copiato",
+    "copyFailed": "Copia non riuscita. Seleziona l'indirizzo e copialo tu.",
+    "connectorLink": "Configuralo in Claude o ChatGPT"
+  },
+  "faq": {
+    "heading": "Le prime cose che ci chiedono",
+    "accountQuestion": "Mi serve un account?",
+    "accountAnonymous_one": "No. Carica un file e scarica il mazzo, con fino a {{count}} carta per conversione.",
+    "accountAnonymous_other": "No. Carica un file e scarica il mazzo, con fino a {{count}} carte per conversione.",
+    "accountFree_one": "Un account gratuito ti dà {{count}} carta al mese.",
+    "accountFree_other": "Un account gratuito ti dà {{count}} carte al mese.",
+    "notesQuestion": "Come scrivo gli appunti perché diventino carte?",
+    "notesAnswer": "In Notion, metti la domanda nel titolo di un toggle e la risposta dentro il toggle. Negli altri file, scrivi coppie domanda e risposta, o usa titoli con la risposta sotto.",
+    "claudeQuestion": "I miei appunti non hanno toggle né titoli. Funzionerà?",
+    "claudeAnswer": "Spunta «{{choice}}». Claude (Anthropic) legge il testo del file e scrive le carte, e prima puoi vedere un'anteprima gratuita. Usa crediti IA, inclusi in ogni pass e in Pro.",
+    "typesQuestion": "Può creare carte cloze e a scelta multipla?",
+    "typesAnswer": "Sì. 2anki crea carte base, cloze, a risposta digitata e a scelta multipla, e nelle <page>opzioni carta</page> scegli come appaiono fronte e retro.",
+    "cancelAnswer": "Sì, con un clic dal tuo account. I pass sono un pagamento unico, quindi non c'è niente da annullare."
+  },
+  "final": {
+    "heading": "Crea un mazzo dalla tua prossima lezione",
+    "body_one": "Senza account, fino a {{count}} carta per conversione.",
+    "body_other": "Senza account, fino a {{count}} carte per conversione.",
+    "cta": "Converti un file"
+  }
+}

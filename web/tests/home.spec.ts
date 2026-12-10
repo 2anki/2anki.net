@@ -20,6 +20,6 @@ test('homepage has correct title and hero text', async ({ page }) => {
   // Check that the hero heading is present
   const heroHeading = page.locator('h1');
   await expect(heroHeading).toBeVisible();
-  await expect(heroHeading).toContainText('Flashcards');
-  await expect(heroHeading).toContainText('Anki');
+  await expect(heroHeading).toContainText('Your notes in.');
+  await expect(heroHeading).toContainText('An Anki deck out.');
 });

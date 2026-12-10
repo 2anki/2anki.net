@@ -40,11 +40,6 @@ function uploadForm(lang: string): Record<string, unknown> {
   return record(record(common.upload).form);
 }
 
-function walkthroughs(lang: string): Record<string, unknown> {
-  const common = modules[`./locales/${lang}/common.json`].default;
-  return record(record(common.home).walkthroughs);
-}
-
 describe('a11y upload/home i18n key parity', () => {
   it.each(LANGS)('%s defines every non-plural upload.form key', (lang) => {
     const form = uploadForm(lang);
@@ -63,15 +58,6 @@ describe('a11y upload/home i18n key parity', () => {
         expect(typeof value).toBe('string');
         expect(value).toContain('{{count}}');
       }
-    }
-  );
-
-  it.each(LANGS)(
-    '%s defines home.walkthroughs.playVideo with {{title}}',
-    (lang) => {
-      const value = walkthroughs(lang).playVideo;
-      expect(typeof value).toBe('string');
-      expect(value).toContain('{{title}}');
     }
   );
 });

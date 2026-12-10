@@ -1,0 +1,107 @@
+{
+  "hero": {
+    "headlineNotes": "Je aantekeningen erin.",
+    "headlineDeck": "Een Anki-deck eruit."
+  },
+  "example": {
+    "label": "Een Notion-toggle die een Anki-kaart wordt",
+    "notesStep": "Je aantekeningen in Notion",
+    "pageTitle": "Bovenste extremiteit: zenuwen",
+    "firstQuestion": "Welke zenuw innerveert de deltaspier?",
+    "firstAnswer": "Nervus axillaris, wortels C5 en C6. Kwetsbaar bij een fractuur van het collum chirurgicum van de humerus.",
+    "secondQuestion": "Welke zenuw is kwetsbaar bij een humerusschachtfractuur?",
+    "thirdQuestion": "Wat innerveert de nervus musculocutaneus?",
+    "readStep": "2anki leest elke toggle: de titel is de voorkant, de inhoud de achterkant.",
+    "cardStep": "De kaart in Anki",
+    "deckName": "Anatomie::Bovenste extremiteit",
+    "answer": "Nervus axillaris",
+    "answerDetail": "Wortels C5 en C6. Kwetsbaar bij een fractuur van het collum chirurgicum van de humerus.",
+    "fileName": "Zenuwen bovenste extremiteit",
+    "fileLine_one": "{{name}}.apkg · {{count}} kaart",
+    "fileLine_other": "{{name}}.apkg · {{count}} kaarten"
+  },
+  "formats": {
+    "heading": "Wat je kunt uploaden",
+    "intro": "Upload één bestand, of een hele Notion-export als .zip. Bestanden tot {{free}} zijn gratis, en een betaald abonnement neemt uploads tot ongeveer {{paid}}.",
+    "notionDetail": "Exporteer de pagina als HTML en sleep de .zip of de uitgepakte map hierheen.",
+    "documents": "Documenten",
+    "slides": "Dia's",
+    "spreadsheets": "Spreadsheets",
+    "outlines": "Overzichten",
+    "photos": "Foto's van aantekeningen",
+    "photosDetail": "<page>Foto naar deck</page> leest ze met AI.",
+    "deck": "Al een deck",
+    "deckDetail": "Een .apkg is al een deck, dus er is niets om te converteren. Open het in Anki, of <page>druk het af als PDF</page>."
+  },
+  "steps": {
+    "heading": "Hoe een pagina een deck wordt",
+    "drop": {
+      "title": "Upload je aantekeningen",
+      "body": "Een bestand van je computer of telefoon. Toggles, koppen en vraag-en-antwoordparen laten 2anki zien waar elke kaart begint."
+    },
+    "build": {
+      "title": "2anki maakt de kaarten",
+      "body": "De titel van een toggle wordt de voorkant en de inhoud de achterkant. Afbeeldingen, audio en codeblokken gaan mee, en cloze, getypte antwoorden en meerkeuze werken ook."
+    },
+    "open": {
+      "title": "Open het deck in Anki",
+      "body": "Download de .apkg en open hem in Anki, AnkiDroid of een andere Anki-client. De kaarten zijn klaar om te leren."
+    }
+  },
+  "plans": {
+    "heading": "Wat gratis is, en wat betalen toevoegt",
+    "intro": "Converteren is gratis. Betalen heft de kaartlimiet op voor een dag, een week, een semester of per maand.",
+    "seePlans": "Bekijk abonnementen en prijzen",
+    "noAccount": "Zonder account",
+    "freeAccount": "Gratis account",
+    "passes": "Day, Week of Semester Pass",
+    "passPrices": "{{day}} · {{week}} · {{semester}}, eenmalig",
+    "proMonthly": "{{monthly}} per maand",
+    "proMonthlyOrYearly": "{{monthly}} per maand of {{annual}} per jaar",
+    "cards": "Kaarten",
+    "perConversion": "{{cards}} per conversie",
+    "perMonth": "{{cards}} per maand",
+    "whilePassLasts": "Onbeperkt zolang de pass loopt",
+    "uploadSize": "Uploadgrootte",
+    "aboutSize": "Ongeveer {{size}}",
+    "aiCredits": "AI-credits",
+    "howYouPay": "Hoe je betaalt",
+    "payNothing": "Niets",
+    "payOnce": "Eenmalig, geen abonnement",
+    "paySubscription": "Een abonnement dat je altijd kunt opzeggen",
+    "currencyNote": "Prijzen in USD. Bij het afrekenen kan in je lokale valuta worden betaald."
+  },
+  "elsewhere": {
+    "heading": "Op je telefoon, of in je AI-chat",
+    "appTitle": "Op iPhone, iPad en Mac",
+    "appLink": "Download de app",
+    "connectorTitle": "In Claude of ChatGPT",
+    "connectorBody": "Voeg 2anki toe als connector en vraag in elk gesprek om flashcards. Het antwoord bevat een downloadlink voor de .apkg. Je hebt een 2anki-account nodig, en gratis accounts houden hun maandelijkse kaartlimiet.",
+    "connectorUrl": "Connector-URL",
+    "copy": "Kopiëren",
+    "copied": "Gekopieerd",
+    "copyFailed": "Kopiëren lukte niet. Selecteer het adres en kopieer het zelf.",
+    "connectorLink": "Stel het in voor Claude of ChatGPT"
+  },
+  "faq": {
+    "heading": "Wat mensen eerst vragen",
+    "accountQuestion": "Heb ik een account nodig?",
+    "accountAnonymous_one": "Nee. Upload een bestand en download het deck, met tot {{count}} kaart per conversie.",
+    "accountAnonymous_other": "Nee. Upload een bestand en download het deck, met tot {{count}} kaarten per conversie.",
+    "accountFree_one": "Met een gratis account krijg je {{count}} kaart per maand.",
+    "accountFree_other": "Met een gratis account krijg je {{count}} kaarten per maand.",
+    "notesQuestion": "Hoe schrijf ik mijn aantekeningen zodat ze kaarten worden?",
+    "notesAnswer": "Zet in Notion de vraag in de titel van een toggle en het antwoord in de toggle. Schrijf in andere bestanden vraag-en-antwoordparen, of gebruik koppen met het antwoord eronder.",
+    "claudeQuestion": "Mijn aantekeningen hebben geen toggles of koppen. Werkt het toch?",
+    "claudeAnswer": "Vink ‘{{choice}}’ aan. Claude (Anthropic) leest de tekst in je bestand en schrijft de kaarten, en je ziet eerst een gratis voorbeeld. Het werkt op AI-credits, die bij elke pass en bij Pro zitten.",
+    "typesQuestion": "Kan het cloze- en meerkeuzekaarten maken?",
+    "typesAnswer": "Ja. 2anki maakt basis-, cloze-, typ-het-antwoord- en meerkeuzekaarten, en in de <page>kaartopties</page> kies je hoe de voor- en achterkant eruitzien.",
+    "cancelAnswer": "Ja, met één klik vanuit je account. Passes zijn een eenmalige betaling, dus er valt niets op te zeggen."
+  },
+  "final": {
+    "heading": "Maak een deck van je volgende college",
+    "body_one": "Zonder account tot {{count}} kaart per conversie.",
+    "body_other": "Zonder account tot {{count}} kaarten per conversie.",
+    "cta": "Bestand converteren"
+  }
+}

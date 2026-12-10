@@ -55,79 +55,10 @@
   },
   "home": {
     "hero": {
-      "headline": "Flashcard che funzionano in Anki",
       "subtitle": "Trascina una pagina di Notion e ottieni un mazzo che non devi sistemare: cloze fatte bene, carte atomiche, i tipi di nota giusti. Anche PDF, Quizlet, Markdown, HTML e CSV.",
       "cardOptions": "Opzioni carta",
-      "nativeApps": "Anche su iPhone, iPad e Mac →",
       "sampleLead": "Non hai ancora un file?",
       "sampleButton": "Prova un esempio"
-    },
-    "howItWorks": {
-      "heading": "Come funziona",
-      "steps": {
-        "upload": {
-          "title": "Carica",
-          "body": "Trascina un'esportazione di Notion o un file PDF, Markdown, HTML, CSV, Word o Excel."
-        },
-        "convert": {
-          "title": "Converti",
-          "body": "Ogni toggle di Notion diventa una carta e, in un file Word, ogni titolo diventa il fronte di una carta. Anche immagini, audio e blocchi di codice vengono conservati."
-        },
-        "study": {
-          "title": "Studia",
-          "body": "Apri il file .apkg in Anki o AnkiDroid. Le tue carte sono pronte per il ripasso."
-        }
-      }
-    },
-    "features": {
-      "heading": "Altri modi per usare 2anki",
-      "notionToAnki": {
-        "label": "Da Notion ad Anki",
-        "body": "Converti una pagina di Notion in un mazzo — i toggle diventano carte."
-      },
-      "ankiToNotion": {
-        "label": "Da Anki a Notion",
-        "body": "Riconverti un .apkg in una pagina di Notion che puoi continuare a modificare."
-      },
-      "imageOcclusion": {
-        "label": "Occlusione immagine",
-        "body": "Nascondi le etichette sui diagrammi per creare carte."
-      },
-      "photoToDeck": {
-        "label": "Foto in mazzo",
-        "body": "Scatta una foto a una pagina e ottieni un mazzo."
-      },
-      "mindMaps": {
-        "label": "Mappe mentali",
-        "body": "Trasforma una mappa mentale in carte strutturate."
-      },
-      "noteTypes": {
-        "label": "Tipi di nota",
-        "body": "Scegli come appaiono il fronte e il retro delle tue carte."
-      },
-      "chat": {
-        "label": "Chat",
-        "body": "Trasforma i tuoi appunti in carte con l'IA."
-      },
-      "print": {
-        "label": "Stampa",
-        "body": "Stampa il tuo mazzo su carta per studiare offline."
-      }
-    },
-    "showcase": {
-      "heading": "Guardalo in azione",
-      "previousCard": "Carta precedente",
-      "nextCard": "Carta successiva",
-      "clozeEmptyNote": "Questa è una cloze — la risposta è nel titolo del toggle qui sopra."
-    },
-    "walkthroughs": {
-      "heading": "Guide",
-      "ctaBody": "Hai fatto un video su 2anki? Contattaci e lo mostreremo qui gratis.",
-      "cardTitle": "Invia il tuo video",
-      "showFewer": "▴ Mostra meno",
-      "showAll_one": "▾ Mostra {{count}} video",
-      "showAll_other": "▾ Mostra tutti i {{count}} video",
-      "playVideo": "Riproduci: {{title}}"
     },
     "studyLinks": {
       "heading": "Fatto per ciò che studi",

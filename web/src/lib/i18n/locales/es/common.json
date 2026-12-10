@@ -55,79 +55,10 @@
   },
   "home": {
     "hero": {
-      "headline": "Tarjetas que funcionan en Anki",
       "subtitle": "Suelta una página de Notion y obtén un mazo que no tienes que arreglar: cloze bien hechos, tarjetas atómicas, los tipos de nota correctos. También PDF, Quizlet, Markdown, HTML y CSV.",
       "cardOptions": "Opciones de tarjeta",
-      "nativeApps": "También en iPhone, iPad y Mac →",
       "sampleLead": "¿Aún no tienes un archivo?",
       "sampleButton": "Probar un ejemplo"
-    },
-    "howItWorks": {
-      "heading": "Cómo funciona",
-      "steps": {
-        "upload": {
-          "title": "Sube",
-          "body": "Arrastra una exportación de Notion o un archivo PDF, Markdown, HTML, CSV, Word o Excel."
-        },
-        "convert": {
-          "title": "Convierte",
-          "body": "Cada toggle de Notion se convierte en una tarjeta, y en un archivo de Word cada título pasa a ser el anverso de una tarjeta. Las imágenes, el audio y los bloques de código también se conservan."
-        },
-        "study": {
-          "title": "Estudia",
-          "body": "Abre el archivo .apkg en Anki o AnkiDroid. Tus tarjetas están listas para repasar."
-        }
-      }
-    },
-    "features": {
-      "heading": "Otras formas de usar 2anki",
-      "notionToAnki": {
-        "label": "Notion a Anki",
-        "body": "Convierte una página de Notion en un mazo — los toggles se vuelven tarjetas."
-      },
-      "ankiToNotion": {
-        "label": "Anki a Notion",
-        "body": "Convierte un .apkg de nuevo en una página de Notion que puedes seguir editando."
-      },
-      "imageOcclusion": {
-        "label": "Oclusión de imagen",
-        "body": "Oculta etiquetas en diagramas para crear tarjetas."
-      },
-      "photoToDeck": {
-        "label": "Foto a mazo",
-        "body": "Haz una foto de una página y obtén un mazo."
-      },
-      "mindMaps": {
-        "label": "Mapas mentales",
-        "body": "Convierte un mapa mental en tarjetas estructuradas."
-      },
-      "noteTypes": {
-        "label": "Tipos de nota",
-        "body": "Elige cómo se ven el anverso y el reverso de tus tarjetas."
-      },
-      "chat": {
-        "label": "Chat",
-        "body": "Convierte tus propias notas en tarjetas con IA."
-      },
-      "print": {
-        "label": "Imprimir",
-        "body": "Imprime tu mazo en papel para estudiar sin conexión."
-      }
-    },
-    "showcase": {
-      "heading": "Míralo en acción",
-      "previousCard": "Tarjeta anterior",
-      "nextCard": "Tarjeta siguiente",
-      "clozeEmptyNote": "Esto es un cloze — la respuesta está en el título del toggle de arriba."
-    },
-    "walkthroughs": {
-      "heading": "Tutoriales",
-      "ctaBody": "¿Hiciste un vídeo sobre 2anki? Contáctanos y lo mostraremos aquí gratis.",
-      "cardTitle": "Envía tu vídeo",
-      "showFewer": "▴ Mostrar menos",
-      "showAll_one": "▾ Mostrar {{count}} vídeo",
-      "showAll_other": "▾ Mostrar los {{count}} vídeos",
-      "playVideo": "Reproducir: {{title}}"
     },
     "studyLinks": {
       "heading": "Hecho para lo que estudias",

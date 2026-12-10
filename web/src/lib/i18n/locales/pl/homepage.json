@@ -1,0 +1,115 @@
+{
+  "hero": {
+    "headlineNotes": "Wrzucasz notatki.",
+    "headlineDeck": "Dostajesz talię Anki."
+  },
+  "example": {
+    "label": "Toggle z Notion zamieniony w fiszkę Anki",
+    "notesStep": "Twoje notatki w Notion",
+    "pageTitle": "Kończyna górna: nerwy",
+    "firstQuestion": "Który nerw unerwia mięsień naramienny?",
+    "firstAnswer": "Nerw pachowy, korzenie C5 i C6. Zagrożony przy złamaniu szyjki chirurgicznej kości ramiennej.",
+    "secondQuestion": "Który nerw jest zagrożony przy złamaniu trzonu kości ramiennej?",
+    "thirdQuestion": "Co unerwia nerw mięśniowo-skórny?",
+    "readStep": "2anki czyta każdy toggle: tytuł to przód, a zawartość to tył.",
+    "cardStep": "Fiszka w Anki",
+    "deckName": "Anatomia::Kończyna górna",
+    "answer": "Nerw pachowy",
+    "answerDetail": "Korzenie C5 i C6. Zagrożony przy złamaniu szyjki chirurgicznej kości ramiennej.",
+    "fileName": "Nerwy kończyny górnej",
+    "fileLine_one": "{{name}}.apkg · {{count}} fiszka",
+    "fileLine_few": "{{name}}.apkg · {{count}} fiszki",
+    "fileLine_many": "{{name}}.apkg · {{count}} fiszek",
+    "fileLine_other": "{{name}}.apkg · {{count}} fiszki"
+  },
+  "formats": {
+    "heading": "Co możesz wgrać",
+    "intro": "Wgraj jeden plik albo cały eksport z Notion jako .zip. Pliki do {{free}} są darmowe, a płatny plan przyjmuje pliki do około {{paid}}.",
+    "notionDetail": "Wyeksportuj stronę jako HTML i upuść plik .zip lub rozpakowany folder.",
+    "documents": "Dokumenty",
+    "slides": "Slajdy",
+    "spreadsheets": "Arkusze kalkulacyjne",
+    "outlines": "Konspekty",
+    "photos": "Zdjęcia notatek",
+    "photosDetail": "<page>Zdjęcie w talię</page> odczytuje je za pomocą AI.",
+    "deck": "To już talia",
+    "deckDetail": "Plik .apkg to już talia, więc nie ma czego konwertować. Otwórz go w Anki albo <page>wydrukuj jako PDF</page>."
+  },
+  "steps": {
+    "heading": "Jak strona staje się talią",
+    "drop": {
+      "title": "Wgraj notatki",
+      "body": "Plik z komputera lub telefonu. Toggle, nagłówki oraz pary pytanie i odpowiedź pokazują 2anki, gdzie zaczyna się każda fiszka."
+    },
+    "build": {
+      "title": "2anki tworzy fiszki",
+      "body": "Tytuł toggle staje się przodem, a jego zawartość tyłem. Obrazy, dźwięk i bloki kodu przechodzą razem z nimi, a luki, wpisywane odpowiedzi i pytania wielokrotnego wyboru też działają."
+    },
+    "open": {
+      "title": "Otwórz talię w Anki",
+      "body": "Pobierz plik .apkg i otwórz go w Anki, AnkiDroid lub dowolnym kliencie Anki. Fiszki są gotowe do powtórek."
+    }
+  },
+  "plans": {
+    "heading": "Co jest darmowe, a co daje płatny plan",
+    "intro": "Konwersja jest darmowa. Płatność znosi limit fiszek na dzień, tydzień, semestr lub co miesiąc.",
+    "seePlans": "Zobacz plany i ceny",
+    "noAccount": "Bez konta",
+    "freeAccount": "Darmowe konto",
+    "passes": "Day, Week lub Semester Pass",
+    "passPrices": "{{day}} · {{week}} · {{semester}}, jednorazowo",
+    "proMonthly": "{{monthly}} miesięcznie",
+    "proMonthlyOrYearly": "{{monthly}} miesięcznie lub {{annual}} rocznie",
+    "cards": "Fiszki",
+    "perConversion": "{{cards}} na konwersję",
+    "perMonth": "{{cards}} miesięcznie",
+    "whilePassLasts": "Bez limitu, dopóki trwa pass",
+    "uploadSize": "Rozmiar pliku",
+    "aboutSize": "Około {{size}}",
+    "aiCredits": "Kredyty AI",
+    "howYouPay": "Jak płacisz",
+    "payNothing": "Nic",
+    "payOnce": "Raz, bez subskrypcji",
+    "paySubscription": "Subskrypcja, którą anulujesz w każdej chwili",
+    "currencyNote": "Ceny w USD. Płatność może zostać pobrana w twojej lokalnej walucie."
+  },
+  "elsewhere": {
+    "heading": "Na telefonie albo w czacie z AI",
+    "appTitle": "Na iPhonie, iPadzie i Macu",
+    "appLink": "Pobierz aplikację",
+    "connectorTitle": "W Claude lub ChatGPT",
+    "connectorBody": "Dodaj 2anki jako konektor i proś o fiszki w dowolnej rozmowie. Odpowiedź zawiera link do pobrania pliku .apkg. Potrzebujesz konta 2anki, a darmowe konta zachowują swój miesięczny limit fiszek.",
+    "connectorUrl": "URL konektora",
+    "copy": "Kopiuj",
+    "copied": "Skopiowano",
+    "copyFailed": "Nie udało się skopiować. Zaznacz adres i skopiuj go samodzielnie.",
+    "connectorLink": "Skonfiguruj w Claude lub ChatGPT"
+  },
+  "faq": {
+    "heading": "O co ludzie pytają najpierw",
+    "accountQuestion": "Czy potrzebuję konta?",
+    "accountAnonymous_one": "Nie. Wgraj plik i pobierz talię, do {{count}} fiszki na konwersję.",
+    "accountAnonymous_few": "Nie. Wgraj plik i pobierz talię, do {{count}} fiszek na konwersję.",
+    "accountAnonymous_many": "Nie. Wgraj plik i pobierz talię, do {{count}} fiszek na konwersję.",
+    "accountAnonymous_other": "Nie. Wgraj plik i pobierz talię, do {{count}} fiszki na konwersję.",
+    "accountFree_one": "Darmowe konto daje {{count}} fiszkę miesięcznie.",
+    "accountFree_few": "Darmowe konto daje {{count}} fiszki miesięcznie.",
+    "accountFree_many": "Darmowe konto daje {{count}} fiszek miesięcznie.",
+    "accountFree_other": "Darmowe konto daje {{count}} fiszki miesięcznie.",
+    "notesQuestion": "Jak pisać notatki, żeby powstały z nich fiszki?",
+    "notesAnswer": "W Notion wpisz pytanie w tytuł toggle, a odpowiedź do jego środka. W innych plikach pisz pary pytanie i odpowiedź albo używaj nagłówków z odpowiedzią pod spodem.",
+    "claudeQuestion": "Moje notatki nie mają toggle ani nagłówków. Czy to zadziała?",
+    "claudeAnswer": "Zaznacz „{{choice}}”. Claude (Anthropic) czyta tekst z twojego pliku i pisze fiszki, a najpierw zobaczysz darmową próbkę. Działa to na kredytach AI, które są w każdym passie i w Pro.",
+    "typesQuestion": "Czy tworzy fiszki z lukami i pytania wielokrotnego wyboru?",
+    "typesAnswer": "Tak. 2anki tworzy fiszki podstawowe, z lukami, z wpisywaną odpowiedzią i wielokrotnego wyboru, a w <page>opcjach kart</page> wybierasz wygląd przodu i tyłu.",
+    "cancelAnswer": "Tak, jednym kliknięciem na koncie. Passy to jednorazowa płatność, więc nie ma czego anulować."
+  },
+  "final": {
+    "heading": "Zrób talię z następnego wykładu",
+    "body_one": "Bez konta do {{count}} fiszki na konwersję.",
+    "body_few": "Bez konta do {{count}} fiszek na konwersję.",
+    "body_many": "Bez konta do {{count}} fiszek na konwersję.",
+    "body_other": "Bez konta do {{count}} fiszki na konwersję.",
+    "cta": "Konwertuj plik"
+  }
+}

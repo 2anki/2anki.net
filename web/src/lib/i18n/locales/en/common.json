@@ -55,79 +55,10 @@
   },
   "home": {
     "hero": {
-      "headline": "Flashcards that work in Anki",
       "subtitle": "Drop a Notion page and get a deck you don't have to fix: proper cloze, atomic cards, the right note types. PDF, Quizlet, Markdown, HTML, and CSV too.",
       "cardOptions": "Card options",
-      "nativeApps": "Also on iPhone, iPad & Mac →",
       "sampleLead": "No file yet?",
       "sampleButton": "Try a sample"
-    },
-    "howItWorks": {
-      "heading": "How it works",
-      "steps": {
-        "upload": {
-          "title": "Upload",
-          "body": "Drop a Notion export, PDF, Markdown, HTML, CSV, Word, or Excel file."
-        },
-        "convert": {
-          "title": "Convert",
-          "body": "Each Notion toggle becomes a card, and in a Word file each heading becomes a card front. Images, audio, and code blocks come across too."
-        },
-        "study": {
-          "title": "Study",
-          "body": "Open the .apkg file in Anki or AnkiDroid. Your cards are ready to review."
-        }
-      }
-    },
-    "features": {
-      "heading": "Other ways to use 2anki",
-      "notionToAnki": {
-        "label": "Notion to Anki",
-        "body": "Convert a Notion page into a deck — toggles become cards."
-      },
-      "ankiToNotion": {
-        "label": "Anki to Notion",
-        "body": "Turn an .apkg back into a Notion page you can keep editing."
-      },
-      "imageOcclusion": {
-        "label": "Image occlusion",
-        "body": "Mask labels on diagrams to make cards."
-      },
-      "photoToDeck": {
-        "label": "Photo to deck",
-        "body": "Snap a page, get a deck."
-      },
-      "mindMaps": {
-        "label": "Mind maps",
-        "body": "Turn a mind map into structured cards."
-      },
-      "noteTypes": {
-        "label": "Note types",
-        "body": "Pick how the front and back of your cards look."
-      },
-      "chat": {
-        "label": "Chat",
-        "body": "Turn your own notes into cards with AI."
-      },
-      "print": {
-        "label": "Print",
-        "body": "Print your deck on paper for offline study."
-      }
-    },
-    "showcase": {
-      "heading": "See it in action",
-      "previousCard": "Previous card",
-      "nextCard": "Next card",
-      "clozeEmptyNote": "This is a cloze deletion — the answer is in the toggle title above."
-    },
-    "walkthroughs": {
-      "heading": "Walkthroughs",
-      "ctaBody": "Made a video about 2anki? Contact us and we will feature it here for free.",
-      "cardTitle": "Submit your video",
-      "showFewer": "▴ Show fewer",
-      "showAll_one": "▾ Show {{count}} video",
-      "showAll_other": "▾ Show all {{count}} videos",
-      "playVideo": "Play: {{title}}"
     },
     "studyLinks": {
       "heading": "Made for what you study",
