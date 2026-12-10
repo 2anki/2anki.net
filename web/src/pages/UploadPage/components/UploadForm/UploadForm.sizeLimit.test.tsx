@@ -162,7 +162,7 @@ function stubTooLargeServer(uploadUrl = '/api/upload/file'): Mock {
 }
 
 const TOO_LARGE_APP_LINE =
-  'On iPhone or iPad? The 2anki app converts files on your device, with nothing to upload →';
+  'On iPhone or iPad? The 2anki app converts Markdown, PDF, and Notion exports on your device, with nothing to upload →';
 
 const uploadsSent = (fetchMock: Mock) =>
   fetchMock.mock.calls.filter(([url]) => url === '/api/upload/file');

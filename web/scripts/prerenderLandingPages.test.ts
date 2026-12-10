@@ -532,6 +532,9 @@ describe('emitMetaOnlyPages', () => {
     expect(app).toContain(
       'Free to download on the App Store, with in-app purchases.'
     );
+    expect(app).toContain(
+      'Markdown files, PDFs, Notion exports, CSV, OPML, and Kindle highlights are parsed locally.'
+    );
   });
 
   it('names only files the upload form takes, in the meta description and the intro', () => {

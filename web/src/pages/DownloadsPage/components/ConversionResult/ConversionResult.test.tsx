@@ -686,7 +686,7 @@ describe('ConversionResult — failed variant', () => {
           </MemoryRouter>
         );
         const link = screen.getByRole('link', {
-          name: 'On iPhone or iPad? The 2anki app converts files on your device, with nothing to upload →',
+          name: 'On iPhone or iPad? The 2anki app converts Markdown, PDF, and Notion exports on your device, with nothing to upload →',
         });
         expect(link).toHaveAttribute('href', '/app/');
         fireEvent.click(link);

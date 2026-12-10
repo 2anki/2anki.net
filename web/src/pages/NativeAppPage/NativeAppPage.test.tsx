@@ -66,8 +66,8 @@ describe('NativeAppPage', () => {
   });
 
   it.each([
-    'Markdown, PDF, Notion, CSV, OPML, and Kindle files are turned into cards on your Mac, iPhone, or iPad. They never leave the device.',
-    'The app is free to download and has in-app purchases. Converting files on the device is free. AI deck generation is an optional paid upgrade, and paid plans lift the free limits.',
+    'Markdown files, PDFs, Notion exports, CSV, OPML, and Kindle highlights are turned into cards on your Mac, iPhone, or iPad. They never leave the device.',
+    'The app is free to download. In-app purchases are the Day Pass, Week Pass, Semester Pass, a monthly Pro subscription, and AI credits. Free use has monthly limits, which the passes and the subscription lift.',
     'No account is needed to convert your own files locally. You sign in only for AI chat, Photo to Deck, live Notion sync, and Anki → Notion.',
     'One app and one purchase cover iPhone, iPad, and Mac. On a Mac, install it from the Mac App Store.',
   ])('states what the app does: %s', (claim) => {
