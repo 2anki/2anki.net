@@ -67,9 +67,9 @@ describe('NativeAppPage', () => {
 
   it.each([
     'Markdown files, PDFs, Notion exports, CSV, OPML, and Kindle highlights are turned into cards on your Mac, iPhone, or iPad. They never leave the device.',
-    'The app is free to download. In-app purchases are the Day Pass, Week Pass, Semester Pass, a monthly Pro subscription, and AI credits. Free use has monthly limits, which the passes and the subscription lift.',
-    'No account is needed to convert your own files locally. You sign in only for AI chat, Photo to Deck, live Notion sync, and Anki → Notion.',
-    'One app and one purchase cover iPhone, iPad, and Mac. On a Mac, install it from the Mac App Store.',
+    'The app is free to download. In-app purchases are the Day Pass, Week Pass, Semester Pass, a monthly Pro subscription, and AI credits. Free use has monthly limits: the passes and the subscription lift the card limit and raise the AI allowance.',
+    'No account is needed to convert your own files locally. Sign in for the features tied to your account: AI chat, Photo to Deck, live Notion sync, Anki → Notion, your own templates, and sync across devices.',
+    'One app covers iPhone, iPad, and Mac. On a Mac, install it from the Mac App Store. A Pro subscription follows your Apple Account to each device.',
   ])('states what the app does: %s', (claim) => {
     renderPage();
     expect(screen.getByText(claim)).toBeInTheDocument();

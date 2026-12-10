@@ -46,6 +46,7 @@ vi.mock('../../lib/hooks/useCardUsage', () => ({
 const { mockPricingVariant } = vi.hoisted(() => ({
   mockPricingVariant: {
     current: 'minimal' as
+      | 'passes-first'
       | 'minimal'
       | 'unlimited-first'
       | 'semester-first'
@@ -94,6 +95,39 @@ describe('PricingPage try-free CTA', () => {
     expect(
       screen.queryByRole('link', { name: 'Convert a deck free' })
     ).not.toBeInTheDocument();
+  });
+});
+
+describe('PricingPage app answer', () => {
+  const APP_ANSWER =
+    'Yes. The 2anki app for iPhone, iPad, and Mac is free to download from the App Store, alongside the web app. It converts Markdown files, PDFs, Notion exports, CSV, OPML, and Kindle highlights on the device. The same plans apply: Day Pass, Week Pass, Semester Pass, and Pro are available as in-app purchases.';
+
+  beforeEach(() => {
+    mockUseCardUsage.mockReturnValue(null);
+  });
+
+  it.each([
+    'sellers-first',
+    'mcp-day-first',
+    'passes-first',
+    'minimal',
+    'unlimited-first',
+    'semester-first',
+  ] as const)('shows the app answer on the %s arm', (arm) => {
+    mockPricingVariant.current = arm;
+    renderAt('/pricing');
+    expect(screen.getByText(APP_ANSWER)).toBeInTheDocument();
+  });
+
+  it('puts the app answer in the FAQ structured data', () => {
+    mockPricingVariant.current = 'sellers-first';
+    renderAt('/pricing');
+    const faqData = Array.from(
+      document.querySelectorAll('script[type="application/ld+json"]')
+    )
+      .map((script) => script.textContent ?? '')
+      .find((json) => json.includes('FAQPage'));
+    expect(faqData).toContain(APP_ANSWER);
   });
 });
 

@@ -26,6 +26,18 @@ const ON_DEVICE_FORMATS = [
   'Kindle',
 ];
 const IN_APP_PURCHASES = ['Day Pass', 'Week Pass', 'Semester Pass', 'Pro'];
+const FREE_TO_DOWNLOAD_AND_AI_CREDITS: Record<string, [string, string]> = {
+  en: ['free to download', 'AI credits'],
+  de: ['kostenlos herunterzuladen', 'KI-Credits'],
+  es: ['se descarga gratis', 'créditos de IA'],
+  fr: ['se télécharge gratuitement', 'crédits IA'],
+  it: ['si scarica gratis', 'crediti IA'],
+  ja: ['無料でダウンロード', 'AI クレジット'],
+  nl: ['gratis te downloaden', 'AI-credits'],
+  pl: ['pobierasz za darmo', 'kredyty AI'],
+  pt: ['grátis para baixar', 'créditos de IA'],
+  ru: ['скачать бесплатно', 'ИИ-кредиты'],
+};
 const CHANGED_NATIVE_APP_KEYS = [
   'feature1Body',
   'faq1A',
@@ -62,10 +74,29 @@ describe('the app page claims in every locale', () => {
     }
   );
 
+  it.each(Object.entries(FREE_TO_DOWNLOAD_AND_AI_CREDITS))(
+    '%s says the app is free to download and sells AI credits',
+    (lang, phrases) => {
+      const answer = nativeApp(lang).faq1A;
+      for (const phrase of phrases) {
+        expect(answer).toContain(phrase);
+      }
+    }
+  );
+
   it.each(LANGS)(
     '%s says the Mac version comes from the Mac App Store',
     (lang) => {
       expect(nativeApp(lang).faq5A).toContain('Mac App Store');
+    }
+  );
+
+  it.each(LANGS)(
+    '%s says the Pro subscription follows the Apple account',
+    (lang) => {
+      const answer = nativeApp(lang).faq5A;
+      expect(answer).toContain('Pro');
+      expect(answer).toContain('Apple');
     }
   );
 
