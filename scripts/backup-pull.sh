@@ -8,7 +8,10 @@
 # so a deleted account's data is gone from every dump within that many months.
 #
 # A failure needs no mail from here: production emails the owner when no dump
-# has been confirmed in time.
+# has been confirmed in time, and at once when a dump is refused as too large.
+#
+# BACKUP_MAX_BYTES caps what is read from production (default 10 GiB), so a
+# broken or hostile production cannot fill this disk.
 set -euo pipefail
 # Weekday names are part of the file names.
 export LC_ALL=C
@@ -16,7 +19,13 @@ export LC_ALL=C
 REMOTE="${BACKUP_REMOTE:?set BACKUP_REMOTE to user@host}"
 SSH_KEY="${BACKUP_SSH_KEY:-$HOME/.ssh/id_ed25519}"
 STORE="${BACKUP_STORE:-$HOME/dumps}"
+MAX_BYTES="${BACKUP_MAX_BYTES:-10737418240}"
 KEEP_MONTHS=3
+TOO_LARGE=3
+
+[[ "$MAX_BYTES" =~ ^[0-9]{1,18}$ ]] ||
+  { echo "BACKUP_MAX_BYTES must be a number of bytes" >&2; exit 1; }
+MAX_BYTES=$((10#$MAX_BYTES))
 
 remote() {
   ssh -i "$SSH_KEY" -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
@@ -31,14 +40,27 @@ incoming="$STORE/.incoming"
 header="$STORE/.header"
 trap 'rm -f "$incoming" "$header"' EXIT
 
+fetch_status=0
 remote send | {
   IFS= read -r -n 100 line
   printf '%s\n' "$line" >"$header"
-  cat >"$incoming"
-}
+  if [[ "$line" =~ \ ([0-9]{1,18})$ ]] && [ "$((10#${BASH_REMATCH[1]}))" -gt "$MAX_BYTES" ]; then
+    exit "$TOO_LARGE"
+  fi
+  head -c "$((MAX_BYTES + 1))" >"$incoming" || exit 1
+  [ "$(wc -c <"$incoming")" -le "$MAX_BYTES" ] || exit "$TOO_LARGE"
+} || fetch_status=$?
+
+if [ "$fetch_status" -eq "$TOO_LARGE" ]; then
+  rm -f "$incoming"
+  echo "the dump is larger than BACKUP_MAX_BYTES ($MAX_BYTES bytes); raise it in the service's Environment= if the dump really grew" >&2
+  remote too-large || true
+  exit 1
+fi
+[ "$fetch_status" -eq 0 ] || exit "$fetch_status"
 
 line="$(cat "$header")"
-[[ "$line" =~ ^([0-9a-f]{64})\ ([0-9]+)$ ]] || { echo "unexpected answer from production" >&2; exit 1; }
+[[ "$line" =~ ^([0-9a-f]{64})\ ([0-9]{1,18})$ ]] || { echo "unexpected answer from production" >&2; exit 1; }
 sum="${BASH_REMATCH[1]}"
 size="${BASH_REMATCH[2]}"
 [ "$(wc -c <"$incoming" | tr -d ' ')" = "$size" ] || { echo "the dump arrived cut short" >&2; exit 1; }

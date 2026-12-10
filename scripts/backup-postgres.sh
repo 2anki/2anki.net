@@ -7,8 +7,10 @@
 #
 # Modes:
 #   ssh    the forced command of the fetching machine's key. Accepts only
-#          "send" (one line "<sha256> <bytes>", then the encrypted dump) and
-#          "confirm <sha256>" once that dump is stored and checked.
+#          "send" (one line "<sha256> <bytes>", then the encrypted dump),
+#          "confirm <sha256>" once that dump is stored and checked, and
+#          "too-large" when that machine refused a dump over its size limit,
+#          which emails the owner.
 #   check  run daily from cron here. Emails when no dump has been confirmed for
 #          MAX_AGE_HOURS, which also covers the other machine being off, and
 #          removes the plain dump a killed run left behind.
@@ -80,10 +82,56 @@ print(url.path.lstrip("/"))
 ' 2>/dev/null
 }
 
+LOCK_HELD=75
+
+# Returns LOCK_HELD only when another run holds the lock. Any other failure
+# leaves the tool's own error text in lock_error.
 lock_work_root() {
-  mkdir -p "$WORK_ROOT"
-  exec 9>"$WORK_ROOT/lock"
-  flock --nonblock 9
+  lock_error="$(mkdir -p "$WORK_ROOT" 2>&1 && touch "$WORK_ROOT/lock" 2>&1)" || return 1
+  exec 9>>"$WORK_ROOT/lock"
+  lock_error="$(flock --nonblock --conflict-exit-code "$LOCK_HELD" 9 2>&1)"
+}
+
+# The alert email may quote a tool's error, so connection details and the
+# password are taken out first.
+redact() {
+  local text="$1"
+  [ -z "${PGPASSWORD:-}" ] || text="${text//"$PGPASSWORD"/[hidden]}"
+  printf '%s\n' "$text" | sed -E \
+    -e 's#[[:alpha:]][[:alnum:]+.-]*://[^[:space:]]*#[hidden]#g' \
+    -e 's#(server at|socket|host) "[^"]*"( \([^)]*\))?#\1 [hidden]#g' \
+    -e 's#(password|passfile|user|host|hostaddr|port|dbname|service)=[^[:space:]]*#\1=[hidden]#g' \
+    -e '/^[[:space:]]*$/d' | tail -n 3 | cut -c 1-300
+}
+
+fail_with() {
+  local details
+  details="$(redact "$1")"
+  case "$1" in
+    *"No space left on device"* | *"Disk quota exceeded"*)
+      problem="The disk is full, so the backup stopped while $stage." ;;
+    *"Permission denied"* | *"Operation not permitted"* | *"Read-only file system"*)
+      problem="Permission was denied, so the backup stopped while $stage." ;;
+    *)
+      problem="The backup stopped while $stage." ;;
+  esac
+  [ -z "$details" ] || printf -v problem '%s\n\n%s' "$problem" "$details"
+  exit 1
+}
+
+run() {
+  local errors
+  if errors="$("$@" 2>&1 >/dev/null)"; then
+    [ -z "$errors" ] || redact "$errors" >&2
+    return 0
+  fi
+  fail_with "$errors"
+}
+
+# awk reads to the end: grep -q would exit at the match and kill pg_restore
+# with SIGPIPE, which pipefail reports as a failed backup.
+lists_the_users_table() {
+  pg_restore --list "$1" | awk '/TABLE DATA public users/{found=1} END{exit !found}'
 }
 
 # A run killed outright leaves its plain dump behind; never let one linger.
@@ -105,22 +153,27 @@ send_dump() {
   [ -n "$PGDATABASE" ] || { echo "no database name in DATABASE_URL" >&2; exit 1; }
   export PGUSER PGPASSWORD PGHOST PGPORT PGDATABASE
 
-  stage="starting, because another backup is already running"
-  lock_work_root
+  stage="preparing the working directory"
+  local lock_status=0 created errors
+  lock_work_root || lock_status=$?
+  if [ "$lock_status" -eq "$LOCK_HELD" ]; then
+    problem="Another backup is already running, so this one did not start."
+    exit 1
+  fi
+  [ "$lock_status" -eq 0 ] || fail_with "$lock_error"
   remove_leftovers
-  work_dir="$(mktemp -d "$WORK_ROOT/run.XXXXXX")"
+  created="$(mktemp -d "$WORK_ROOT/run.XXXXXX" 2>&1)" || fail_with "$created"
+  work_dir="$created"
   local dump="$work_dir/dump" encrypted="$work_dir/dump.gpg" sum size
 
   stage="dumping the database"
-  nice pg_dump --format=custom --no-owner --file="$dump"
+  run nice pg_dump --format=custom --no-owner --file="$dump"
 
   stage="checking the dump can be read"
-  # awk reads to the end: grep -q would exit at the match and kill pg_restore
-  # with SIGPIPE, which pipefail reports as a failed backup.
-  pg_restore --list "$dump" | awk '/TABLE DATA public users/{found=1} END{exit !found}'
+  run lists_the_users_table "$dump"
 
   stage="encrypting the dump"
-  gpg --batch --yes --no-tty --trust-model always \
+  run gpg --batch --yes --no-tty --trust-model always \
     --recipient-file "$PUBLIC_KEY" --output "$encrypted" --encrypt "$dump"
   rm -f "$dump"
 
@@ -129,7 +182,13 @@ send_dump() {
   size="$(wc -c <"$encrypted" | tr -d ' ')"
   printf '%s\n' "$sum" >"$STATE_DIR/last-sent"
   printf '%s %s\n' "$sum" "$size"
-  cat "$encrypted"
+  { errors="$(cat "$encrypted" 2>&1 >&3)"; } 3>&1 || fail_with "$errors"
+}
+
+report_too_large() {
+  stage="fetching the dump"
+  problem="The backup machine refused the dump because it is larger than the limit set there (BACKUP_MAX_BYTES). Check why the dump grew, then raise the limit on the backup machine (Documentation/deploy/database-backup.md)."
+  exit 1
 }
 
 confirm_stored() {
@@ -163,8 +222,10 @@ elif [ "$request" = send ]; then
   send_dump
 elif [[ "$request" =~ ^confirm\ ([0-9a-f]{64})$ ]]; then
   confirm_stored "${BASH_REMATCH[1]}"
+elif [ "$request" = too-large ]; then
+  report_too_large
 else
   trap - EXIT
-  echo "refused: only send and confirm are accepted" >&2
+  echo "refused: only send, confirm and too-large are accepted" >&2
   exit 2
 fi

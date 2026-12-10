@@ -46,7 +46,7 @@ class BackupTest(unittest.TestCase):
         self.stub('pg_restore', 'echo "1; 0 0 TABLE DATA public users owner"')
         self.stub('gpg', f'while [ $# -gt 0 ]; do if [ "$1" = --output ]; then o="$2"; fi; shift; done; cat {self.cipher} > "$o"')
         self.stub('sendmail', f'cat >> {self.mail}')
-        self.stub('flock', 'exit "${FAKE_LOCKED:-0}"')
+        self.stub('flock', 'if [ -n "${FAKE_LOCKED:-}" ]; then while [ $# -gt 0 ]; do case "$1" in -E|--conflict-exit-code) exit "$2";; esac; shift; done; exit 1; fi')
         self.stub('sync', ':')
         self.stub('date', 'case "$*" in *%s*) exec /bin/date -u +%s;; *%a*) echo "${FAKE_WEEKDAY:-Mon}";; *%Y-%m*) echo "${FAKE_MONTH:-2026-12}";; esac')
         self.stub('ssh', f'for last in "$@"; do :; done; SSH_ORIGINAL_COMMAND="$last" bash {SERVER} ssh')
@@ -71,7 +71,7 @@ class BackupTest(unittest.TestCase):
             'BACKUP_STORE': str(self.store),
             **extra,
         }
-        return subprocess.run(['bash', str(script), *args], env=env, capture_output=True)
+        return subprocess.run(['bash', str(script), *args], env=env, capture_output=True, timeout=60)
 
     def leave_a_killed_run(self):
         leftover = self.work / 'run.killed'
@@ -171,6 +171,38 @@ class FetchTest(BackupTest):
         self.pull()
         self.assertEqual(self.stored(), ['monthly-2020-01.dump.gpg'])
 
+    def fake_stream(self, declared_size, body_command):
+        self.stub('ssh', f'for last in "$@"; do :; done; if [ "$last" != send ]; then SSH_ORIGINAL_COMMAND="$last" exec bash {SERVER} ssh; fi; printf "%s %s\\n" {"a" * 64} {declared_size}; {body_command}')
+
+    def assert_refused_as_too_large(self, result):
+        self.assert_nothing_stored(result)
+        self.assertIn(b'BACKUP_MAX_BYTES', result.stderr)
+        self.assert_alerted('larger than the limit')
+        written = sum(p.stat().st_size for p in self.store.rglob('*') if p.is_file())
+        self.assertLessEqual(written, 1024)
+
+    def test_stops_a_stream_longer_than_its_header_at_the_limit(self):
+        self.fake_stream(10, 'head -c 4096 /dev/zero')
+        self.assert_refused_as_too_large(self.pull(BACKUP_MAX_BYTES='1024'))
+
+    def test_refuses_a_dump_declared_larger_than_the_limit_without_reading_it(self):
+        self.fake_stream(4096, 'printf abcdefghij')
+        self.assert_refused_as_too_large(self.pull(BACKUP_MAX_BYTES='1024'))
+
+    def test_refuses_a_real_dump_one_byte_over_the_limit(self):
+        self.assert_refused_as_too_large(self.pull(BACKUP_MAX_BYTES=str(len(CIPHERTEXT) - 1)))
+
+    def test_stores_a_dump_exactly_at_the_limit(self):
+        result = self.pull(BACKUP_MAX_BYTES=str(len(CIPHERTEXT)))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual((self.store / 'daily-Mon.dump.gpg').read_bytes(), CIPHERTEXT)
+
+    def test_refuses_to_run_with_a_limit_that_is_not_a_number(self):
+        result = self.pull(BACKUP_MAX_BYTES='10G')
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn(b'BACKUP_MAX_BYTES', result.stderr)
+        self.assertNotIn('ssh', self.calls_text())
+
     def test_checks_the_host_key_and_never_asks(self):
         self.pull()
         call = next(l for l in self.calls_text().splitlines() if l.startswith('ssh '))
@@ -186,7 +218,7 @@ class ServerTest(BackupTest):
         self.assertEqual(body, CIPHERTEXT)
 
     def test_refuses_every_other_command_without_touching_the_database(self):
-        for request in ('', 'bash', 'send; id', 'send\nid', 'check', 'confirm', 'confirm ../../x', f'confirm {"a" * 64} x', '$(id)'):
+        for request in ('', 'bash', 'send; id', 'send\nid', 'check', 'confirm', 'confirm ../../x', f'confirm {"a" * 64} x', '$(id)', 'too-large x', 'too-large\nid'):
             with self.subTest(request=request):
                 result = self.server(request)
                 self.assertEqual(result.returncode, 2)
@@ -235,6 +267,59 @@ class ServerTest(BackupTest):
         running.mkdir(parents=True)
         self.assertNotEqual(self.server('send', FAKE_LOCKED='1').returncode, 0)
         self.assertTrue(running.exists())
+        self.assertNotIn('pg_dump', self.calls_text())
+        self.assert_alerted('Another backup is already running')
+
+    def assert_failure_named(self, result, words, stage):
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(result.stdout, b'')
+        self.assert_alerted(stage)
+        mail = self.mail.read_text()
+        self.assertIn(words, mail)
+        self.assertNotIn('already running', mail)
+
+    @unittest.skipIf(os.geteuid() == 0, 'root is not stopped by file permissions')
+    def test_names_a_permission_error_instead_of_a_running_backup(self):
+        self.work.mkdir()
+        self.work.chmod(0o500)
+        try:
+            result = self.server('send')
+        finally:
+            self.work.chmod(0o700)
+        self.assert_failure_named(result, 'Permission was denied', 'preparing the working directory')
+        self.assertNotIn('pg_dump', self.calls_text())
+
+    def test_names_a_full_disk_instead_of_a_running_backup(self):
+        self.stub('mktemp', "echo \"mktemp: failed to create directory via template '$2': No space left on device\" >&2; exit 1")
+        result = self.server('send')
+        self.assert_failure_named(result, 'The disk is full', 'preparing the working directory')
+        self.assertNotIn('pg_dump', self.calls_text())
+
+    def test_names_a_full_disk_during_the_dump(self):
+        self.stub('pg_dump', 'echo "pg_dump: error: could not write to output file: No space left on device" >&2; exit 1')
+        result = self.server('send')
+        self.assert_failure_named(result, 'The disk is full', 'dumping the database')
+        self.assertEqual(list(self.work.glob('run.*')), [])
+
+    def test_quotes_the_tools_error_without_connection_details(self):
+        self.stub('pg_dump', (
+            'echo "pg_dump: error: connection to server at \\"db.internal.test\\" (10.1.2.3), port 5432 failed: '
+            'FATAL:  password authentication failed for user \\"u\\"" >&2; '
+            'echo "tried postgres://u:$PGPASSWORD@db.internal.test/2anki host=db.internal.test password=$PGPASSWORD" >&2; '
+            'echo "the password was $PGPASSWORD" >&2; exit 1'
+        ))
+        result = self.server('send')
+        self.assert_failure_named(result, 'password authentication failed', 'dumping the database')
+        mail = self.mail.read_text()
+        for detail in ('db.internal.test', '10.1.2.3', 'postgres://'):
+            self.assertNotIn(detail, mail)
+        self.assertNotIn(DB_PASSWORD.encode(), result.stderr)
+
+    def test_an_oversized_dump_reported_by_the_backup_machine_alerts(self):
+        result = self.server('too-large')
+        self.assertNotEqual(result.returncode, 0)
+        self.assert_alerted('larger than the limit')
+        self.assertIn('BACKUP_MAX_BYTES', self.mail.read_text())
         self.assertNotIn('pg_dump', self.calls_text())
 
     def test_removes_the_plain_dump_of_a_killed_run(self):
