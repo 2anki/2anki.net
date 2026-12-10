@@ -360,6 +360,20 @@ describe('a .txt main makes cards from converts exactly as before', () => {
 describe('a .txt main makes no cards from', () => {
   it.each([
     [
+      'lettered options spread over blank lines',
+      lines(
+        'Q: Capital of Zorbland?',
+        '',
+        'A: Flimtown',
+        '',
+        'B: Gaxville',
+        '',
+        'C: Nimburg',
+        '',
+        'Answer: B'
+      ),
+    ],
+    [
       'numbered questions with the answer below',
       lines(
         '1. What is osmosis?',

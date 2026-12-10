@@ -21,17 +21,19 @@ class PairReader {
 
   private stage: Stage = 'outside';
 
-  read(line: string, nextLine: string): void {
+  read(line: string, nextNonBlankLine: string): void {
     if (line.length === 0) {
       this.readBlank();
     } else if (MARKDOWN_HEADING.test(line)) {
       this.close();
     } else if (QUESTION_LABEL.test(line)) {
       this.startQuestion(labelText(line));
-    } else if (ANSWER_LABEL.test(line) && !SECOND_OPTION_LABEL.test(nextLine)) {
-      this.readAnswerLabel(labelText(line));
-    } else {
+    } else if (!ANSWER_LABEL.test(line)) {
       this.readText(line);
+    } else if (SECOND_OPTION_LABEL.test(nextNonBlankLine)) {
+      this.readFirstOption(line);
+    } else {
+      this.readAnswerLabel(labelText(line));
     }
   }
 
@@ -60,6 +62,14 @@ class PairReader {
       if (text.length > 0) {
         this.open?.answer.push(text);
       }
+    } else {
+      this.close();
+    }
+  }
+
+  private readFirstOption(line: string): void {
+    if (this.stage === 'question') {
+      this.open?.question.push(line);
     } else {
       this.close();
     }
@@ -102,6 +112,14 @@ export function findPlainTextQuestionPairs(
     .replace(/^\uFEFF/, '')
     .split(/\r?\n/)
     .map((line) => line.trim());
-  lines.forEach((line, index) => reader.read(line, lines[index + 1] ?? ''));
+  const nextNonBlank = new Array<string>(lines.length);
+  let following = '';
+  for (let index = lines.length - 1; index >= 0; index -= 1) {
+    nextNonBlank[index] = following;
+    if (lines[index].length > 0) {
+      following = lines[index];
+    }
+  }
+  lines.forEach((line, index) => reader.read(line, nextNonBlank[index]));
   return reader.finish();
 }

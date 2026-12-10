@@ -1121,7 +1121,7 @@ const txtToAnki: LandingCopy = {
     },
     {
       q: 'What names the deck?',
-      a: "The filename. 'Spanish Verbs.txt' becomes a deck called Spanish Verbs. In a file of ' - ' or ' = ' lines or Q: and A: pairs, a Markdown heading names the deck instead.",
+      a: "The filename. 'Spanish Verbs.txt' becomes a deck called Spanish Verbs. In a file of ' - ' or ' = ' lines, a Markdown heading names the deck instead, or the second heading if there are more. In a file of Q: and A: pairs, the first heading does.",
     },
     {
       q: 'Is .md any different from .txt?',
