@@ -1,10 +1,9 @@
 import { test, expect, type Locator, type Page } from '@playwright/test';
 
 /**
- * Pass and plan cards at desktop width. Narrow pass cards (desktop /limit, beside
- * the sidebar) push the title below the badge, and every card pins its button
- * row to the bottom, so a card with no benefit list leaves no gap and buttons in
- * one row line up. The 375px golden path never reaches these widths.
+ * Pass and plan cards at desktop width. Badges sit above the title, and on
+ * desktop /limit the passes stack in the offer column with their buttons in one
+ * column. The 375px golden path never reaches these widths.
  */
 
 test.use({ viewport: { width: 1280, height: 900 } });
@@ -97,7 +96,7 @@ async function waitForCards(page: Page) {
   await page.waitForTimeout(800);
 }
 
-test('signed-in /limit keeps pass badges clear of titles and lines up the buttons', async ({
+test('signed-in /limit keeps pass badges clear of titles and stacks the buttons in one column', async ({
   page,
 }) => {
   const errors = collectConsoleErrors(page);
@@ -108,13 +107,16 @@ test('signed-in /limit keeps pass badges clear of titles and lines up the button
 
   await expectBadgeClearOfTitle(page, 'Day Pass', 'Most popular');
   await expectBadgeClearOfTitle(page, 'Semester Pass', 'Best value');
-  const tops = await Promise.all(
+  const boxes = await Promise.all(
     [/^Get Day Pass · /, /^Get Week Pass · /, /^Get Semester Pass · /].map(
-      async (name) =>
-        (await page.getByRole('button', { name }).boundingBox())?.y ?? -1
+      async (name) => page.getByRole('button', { name }).boundingBox()
     )
   );
-  expect(Math.max(...tops) - Math.min(...tops)).toBeLessThanOrEqual(24);
+  const lefts = boxes.map((box) => box?.x ?? -1);
+  const widths = boxes.map((box) => box?.width ?? -1);
+  expect(Math.max(...lefts) - Math.min(...lefts)).toBeLessThanOrEqual(1);
+  expect(Math.max(...widths) - Math.min(...widths)).toBeLessThanOrEqual(1);
+  expect(Math.min(...widths)).toBeGreaterThan(200);
   expect(realErrors(errors)).toEqual([]);
 });
 
