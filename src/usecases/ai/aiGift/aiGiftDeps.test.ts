@@ -42,11 +42,19 @@ describe('createClaudeDefaultStatusReaders.remainingMonthlyCards', () => {
     ).resolves.toBe(70);
   });
 
-  it('answers the signed-out cap for a throwaway-email account', async () => {
-    const id = await insertUser(90, true);
+  it('answers the per-deck cap for a throwaway-email account while the month has room', async () => {
+    const id = await insertUser(30, true);
 
     await expect(
       createClaudeDefaultStatusReaders(db).remainingMonthlyCards(id)
     ).resolves.toBe(21);
+  });
+
+  it('answers what is left of the month for a throwaway-email account once that is less', async () => {
+    const id = await insertUser(90, true);
+
+    await expect(
+      createClaudeDefaultStatusReaders(db).remainingMonthlyCards(id)
+    ).resolves.toBe(10);
   });
 });

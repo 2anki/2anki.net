@@ -103,6 +103,7 @@ export function useUploadFormState(onReset: () => void) {
   const [foldedToggleCount, setFoldedToggleCount] = useState<number>(0);
   const [cardsHeldBack, setCardsHeldBack] = useState<number>(0);
   const [heldForPlan, setHeldForPlan] = useState(false);
+  const [deckCardCap, setDeckCardCap] = useState<number | null>(null);
   const [heldDeck, setHeldDeck] = useState<HeldDeckState | null>(null);
   const [aiPreviewCards, setAiPreviewCards] = useState<AiPreviewCard[] | null>(
     null
@@ -171,6 +172,7 @@ export function useUploadFormState(onReset: () => void) {
     setCherrySkippedCount(0);
     setFoldedToggleCount(0);
     setCardsHeldBack(0);
+    setDeckCardCap(null);
     setHeldForPlan(false);
     setHeldDeck(null);
     setAiPreviewCards(null);
@@ -249,6 +251,8 @@ export function useUploadFormState(onReset: () => void) {
     setCardsHeldBack,
     heldForPlan,
     setHeldForPlan,
+    deckCardCap,
+    setDeckCardCap,
     heldDeck,
     setHeldDeck,
     aiPreviewCards,

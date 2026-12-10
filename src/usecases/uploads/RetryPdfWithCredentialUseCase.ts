@@ -204,6 +204,7 @@ export class RetryPdfWithCredentialUseCase {
           cards_used: allowance.used,
           limit: allowance.limit,
           reset_on: startOfNextMonthUtc(new Date()).toISOString(),
+          deck_cap: allowance.deckCap,
         },
       };
     }

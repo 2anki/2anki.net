@@ -28,12 +28,9 @@ export { MINDMAP_IMAGE_MAX_BYTES } from '../usecases/mindmaps/UploadMindmapImage
 // enforced in CheckMonthlyCardLimitUseCase; also read by NotionController,
 // UsersControllers, and UploadService. Note: the apkg->CSV export page keeps
 // its own CSV_ANONYMOUS_NOTE_LIMIT (also 21) deliberately separate.
-// monthlyCardLimitFor and cardAllowanceFor give a throwaway-email account the
-// signed-out cap per deck; every per-account read goes through them.
 export {
   MONTHLY_CARD_LIMIT,
   ANONYMOUS_CARD_CAP,
-  monthlyCardLimitFor,
   cardAllowanceFor,
 } from '../usecases/users/CheckMonthlyCardLimitUseCase';
 

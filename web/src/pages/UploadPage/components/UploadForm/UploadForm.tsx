@@ -938,6 +938,8 @@ function UploadForm({
     setCardsHeldBack,
     heldForPlan,
     setHeldForPlan,
+    deckCardCap,
+    setDeckCardCap,
     heldDeck,
     setHeldDeck,
     aiPreviewCards,
@@ -1066,6 +1068,7 @@ function UploadForm({
     setCherrySkippedCount,
     setFoldedToggleCount,
     setCardsHeldBack,
+    setDeckCardCap,
     setHeldForPlan,
     setOverSplit,
     setCreditsUsed,
@@ -1164,6 +1167,7 @@ function UploadForm({
     heldBack: number;
     saved: boolean;
     cutAt: 'preview' | 'month';
+    deckCardCap: number | null;
   } | null>(null);
   const [returnedFromCheckout] = useState(() => {
     const params = new URLSearchParams(globalThis.location?.search ?? '');
@@ -1233,6 +1237,7 @@ function UploadForm({
                   heldBack: claimHeldBack + (leftOutSaved ? claimLeftOut : 0),
                   saved: claimSaved,
                   cutAt: result.cutAt === 'month' ? 'month' : 'preview',
+                  deckCardCap: result.deckCardCap ?? null,
                 }
               : null
           );
@@ -3715,6 +3720,7 @@ function UploadForm({
           delivered={cardCount}
           heldBack={cardsHeldBack}
           saved={heldForPlan}
+          deckCardCap={deckCardCap}
         />
       )}
       {creditsUsed > 0 && (
@@ -4909,6 +4915,7 @@ function UploadForm({
           delivered={cardCount}
           heldBack={claimPreview.heldBack}
           saved={claimPreview.saved}
+          deckCardCap={claimPreview.deckCardCap}
         />
       )}
       {claimPreview?.cutAt === 'preview' && cardCount != null && (

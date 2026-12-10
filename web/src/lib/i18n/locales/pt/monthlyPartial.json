@@ -1,9 +1,13 @@
 {
   "aria": "Cartões retidos pelo limite mensal",
+  "ariaDeckCap": "Cartões retidos pelo limite por baralho",
   "headline": "Este baralho tem {{delivered}} de {{total}} cartões",
   "bodySaved_one": "Você usou os {{monthly}} cartões grátis deste mês. Mais {{count}} cartão fica salvo por 7 dias: pegue um passe e o baralho completo aparece em Meus baralhos, sem reenviar.",
   "bodySaved_other": "Você usou os {{monthly}} cartões grátis deste mês. Os outros {{count}} ficam salvos por 7 dias: pegue um passe e o baralho completo aparece em Meus baralhos, sem reenviar.",
   "bodyNotSaved": "Você usou os {{monthly}} cartões grátis deste mês. Pegue um passe e envie o arquivo de novo para ter todos os {{total}} cartões.",
+  "bodyDeckCapSaved_one": "Mais {{count}} cartão fica salvo por 7 dias: pegue um passe e o baralho completo aparece em Meus baralhos, sem reenviar.",
+  "bodyDeckCapSaved_other": "Os outros {{count}} ficam salvos por 7 dias: pegue um passe e o baralho completo aparece em Meus baralhos, sem reenviar.",
+  "bodyDeckCapNotSaved": "Pegue um passe e envie o arquivo de novo para ter todos os {{total}} cartões.",
   "dayPass": "Obter Day Pass · {{price}}",
   "semesterPass": "Obter Semester Pass · {{price}}",
   "pro": "Fazer upgrade para o Pro",

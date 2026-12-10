@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { useTranslation } from 'react-i18next';
+import { Trans, useTranslation } from 'react-i18next';
+import { Link } from 'react-router-dom';
 
 import { track } from '../../lib/analytics/track';
 import { get2ankiApi } from '../../lib/backend/get2ankiApi';
@@ -23,12 +24,14 @@ interface MonthlyLimitPartialOfferProps {
   readonly delivered: number;
   readonly heldBack: number;
   readonly saved: boolean;
+  readonly deckCardCap?: number | null;
 }
 
 export function MonthlyLimitPartialOffer({
   delivered,
   heldBack,
   saved,
+  deckCardCap = null,
 }: MonthlyLimitPartialOfferProps) {
   const { t, i18n } = useTranslation('monthlyPartial');
   const prices = usePassPrices();
@@ -89,13 +92,36 @@ export function MonthlyLimitPartialOffer({
   };
 
   return (
-    <section className={styles.card} aria-label={t('aria')}>
+    <section
+      className={styles.card}
+      aria-label={deckCardCap == null ? t('aria') : t('ariaDeckCap')}
+    >
       <p className={styles.headline}>{t('headline', { delivered, total })}</p>
-      <p className={styles.body}>
-        {saved
-          ? t('bodySaved', { count: heldBack, monthly: FREE_MONTHLY_CARDS })
-          : t('bodyNotSaved', { total, monthly: FREE_MONTHLY_CARDS })}
-      </p>
+      {deckCardCap == null ? (
+        <p className={styles.body}>
+          {saved
+            ? t('bodySaved', { count: heldBack, monthly: FREE_MONTHLY_CARDS })
+            : t('bodyNotSaved', { total, monthly: FREE_MONTHLY_CARDS })}
+        </p>
+      ) : (
+        <>
+          <p className={styles.body}>
+            <Trans
+              i18nKey="accountx:limit.disposableEmail"
+              count={deckCardCap}
+              components={{
+                email: <Link to="/account" />,
+                plans: <Link to={`/pricing?source=${SURFACE}`} />,
+              }}
+            />
+          </p>
+          <p className={styles.body}>
+            {saved
+              ? t('bodyDeckCapSaved', { count: heldBack })
+              : t('bodyDeckCapNotSaved', { total })}
+          </p>
+        </>
+      )}
       {error && (
         <p className={styles.error} role="alert">
           {error}

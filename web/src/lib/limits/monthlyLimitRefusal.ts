@@ -5,6 +5,7 @@ export interface MonthlyLimitRefusal {
   cardsUsed: number;
   limit: number;
   resetOn: string;
+  deckCap?: number;
 }
 
 export interface MonthlyLimitCopy {
@@ -55,12 +56,15 @@ function toRefusal(
   cardsUsed: unknown,
   limit: unknown,
   resetOn: unknown,
+  deckCap: unknown,
   now: Date
 ): MonthlyLimitRefusal | null {
   if (!isWholeNumberIn(limit, 1, MAX_LIMIT)) return null;
   if (!isWholeNumberIn(cardsUsed, 0, limit * MAX_USED_PER_LIMIT)) return null;
   if (!isNearTermResetDate(resetOn, now)) return null;
-  return { cardsUsed, limit, resetOn };
+  return isWholeNumberIn(deckCap, 1, limit)
+    ? { cardsUsed, limit, resetOn, deckCap }
+    : { cardsUsed, limit, resetOn };
 }
 
 export function monthlyLimitRefusalFromBody(
@@ -68,9 +72,12 @@ export function monthlyLimitRefusalFromBody(
   now: Date = new Date()
 ): MonthlyLimitRefusal | null {
   if (body == null || typeof body !== 'object') return null;
-  const { code, cards_used, limit, reset_on } = body as Record<string, unknown>;
+  const { code, cards_used, limit, reset_on, deck_cap } = body as Record<
+    string,
+    unknown
+  >;
   if (code !== 'monthly_limit') return null;
-  return toRefusal(cards_used, limit, reset_on, now);
+  return toRefusal(cards_used, limit, reset_on, deck_cap, now);
 }
 
 export function monthlyLimitRefusalFromSearch(
@@ -82,6 +89,7 @@ export function monthlyLimitRefusalFromSearch(
     countFromParam(params.get('used')),
     countFromParam(params.get('limit')),
     params.get('reset_on'),
+    countFromParam(params.get('deck_cap')),
     now
   );
 }
@@ -93,6 +101,9 @@ export function monthlyLimitWallPath(refusal: MonthlyLimitRefusal): string {
     limit: String(refusal.limit),
     reset_on: refusal.resetOn,
   });
+  if (refusal.deckCap != null) {
+    query.set('deck_cap', String(refusal.deckCap));
+  }
   return `/limit?${query.toString()}`;
 }
 
@@ -105,6 +116,15 @@ export function monthlyLimitCopy(
   language: string,
   refusal: MonthlyLimitRefusal
 ): MonthlyLimitCopy {
+  if (refusal.deckCap != null) {
+    return {
+      title: t('errors:messages.monthlyLimit.deckCapTitle'),
+      usage: t('errors:messages.monthlyLimit.deckCapUsage', {
+        count: refusal.deckCap,
+      }),
+      plan: t('errors:messages.monthlyLimit.plan'),
+    };
+  }
   const titleKey =
     refusal.cardsUsed >= refusal.limit ? 'usedTitle' : 'overTitle';
   return {

@@ -14,22 +14,19 @@ export interface CardAllowance {
   used: number;
   limit: number;
   remaining: number;
-}
-
-// A throwaway-email account gets what a signed-out visitor gets: the signed-out
-// cap on each deck, with nothing counted across the month (#5568).
-export function monthlyCardLimitFor(account: {
-  disposable_email?: boolean;
-}): number {
-  return account.disposable_email === true
-    ? ANONYMOUS_CARD_CAP
-    : MONTHLY_CARD_LIMIT;
+  deckCap: number | null;
 }
 
 export function cardAllowanceFor(usage: CardTermsReading): CardAllowance {
-  const limit = monthlyCardLimitFor(usage);
-  const used = usage.disposable_email === true ? 0 : usage.cards_used;
-  return { used, limit, remaining: Math.max(0, limit - used) };
+  const monthLeft = Math.max(0, MONTHLY_CARD_LIMIT - usage.cards_used);
+  const deckCapBinds =
+    usage.disposable_email === true && ANONYMOUS_CARD_CAP <= monthLeft;
+  return {
+    used: usage.cards_used,
+    limit: MONTHLY_CARD_LIMIT,
+    remaining: deckCapBinds ? ANONYMOUS_CARD_CAP : monthLeft,
+    deckCap: deckCapBinds ? ANONYMOUS_CARD_CAP : null,
+  };
 }
 
 export class AnonymousCardCapError extends Error {
@@ -47,12 +44,17 @@ export class MonthlyLimitError extends Error {
     public readonly cards_used: number,
     public readonly limit: number,
     public readonly candidate: number,
-    public readonly reset_on: string
+    public readonly reset_on: string,
+    public readonly deck_cap: number | null = null
   ) {
     super(
       `Monthly card limit reached (${cards_used}/${limit}); job would add ${candidate}`
     );
     this.name = 'MonthlyLimitError';
+  }
+
+  get remaining(): number {
+    return this.deck_cap ?? Math.max(0, this.limit - this.cards_used);
   }
 }
 
@@ -83,7 +85,8 @@ export class CheckMonthlyCardLimitUseCase {
         allowance.used,
         allowance.limit,
         candidateCardCount,
-        startOfNextMonthUtc(now).toISOString()
+        startOfNextMonthUtc(now).toISOString(),
+        allowance.deckCap
       );
     }
   }

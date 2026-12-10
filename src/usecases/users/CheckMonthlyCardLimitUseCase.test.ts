@@ -7,7 +7,6 @@ import {
   CheckMonthlyCardLimitUseCase,
   MONTHLY_CARD_LIMIT,
   MonthlyLimitError,
-  monthlyCardLimitFor,
 } from './CheckMonthlyCardLimitUseCase';
 import UsersRepository from '../../data_layer/UsersRepository';
 
@@ -87,30 +86,56 @@ describe('CheckMonthlyCardLimitUseCase', () => {
   });
 });
 
-describe('monthlyCardLimitFor and cardAllowanceFor', () => {
-  it('gives an ordinary account the monthly limit', () => {
-    expect(monthlyCardLimitFor({ disposable_email: false })).toBe(
-      MONTHLY_CARD_LIMIT
-    );
+describe('cardAllowanceFor', () => {
+  it('gives an ordinary account what is left of the monthly limit', () => {
     expect(
       cardAllowanceFor({ cards_used: 30, disposable_email: false })
     ).toEqual({
       used: 30,
       limit: MONTHLY_CARD_LIMIT,
       remaining: MONTHLY_CARD_LIMIT - 30,
+      deckCap: null,
     });
   });
 
-  it('gives a throwaway account the signed-out cap per deck, not counted over the month', () => {
-    expect(monthlyCardLimitFor({ disposable_email: true })).toBe(
-      ANONYMOUS_CARD_CAP
-    );
+  it('caps a throwaway account at the signed-out cap per deck while the month has room', () => {
     expect(
-      cardAllowanceFor({ cards_used: 80, disposable_email: true })
+      cardAllowanceFor({ cards_used: 30, disposable_email: true })
     ).toEqual({
-      used: 0,
-      limit: ANONYMOUS_CARD_CAP,
+      used: 30,
+      limit: MONTHLY_CARD_LIMIT,
       remaining: ANONYMOUS_CARD_CAP,
+      deckCap: ANONYMOUS_CARD_CAP,
+    });
+  });
+
+  it.each([
+    [MONTHLY_CARD_LIMIT - 10, 10],
+    [MONTHLY_CARD_LIMIT, 0],
+    [MONTHLY_CARD_LIMIT + 40, 0],
+  ])(
+    'gives a throwaway account with %i cards used this month only the %i the month has left',
+    (cardsUsed, remaining) => {
+      expect(
+        cardAllowanceFor({ cards_used: cardsUsed, disposable_email: true })
+      ).toEqual({
+        used: cardsUsed,
+        limit: MONTHLY_CARD_LIMIT,
+        remaining,
+        deckCap: null,
+      });
+    }
+  );
+
+  it('names the per-deck cap when the month has exactly that many left', () => {
+    expect(
+      cardAllowanceFor({
+        cards_used: MONTHLY_CARD_LIMIT - ANONYMOUS_CARD_CAP,
+        disposable_email: true,
+      })
+    ).toMatchObject({
+      remaining: ANONYMOUS_CARD_CAP,
+      deckCap: ANONYMOUS_CARD_CAP,
     });
   });
 
@@ -119,6 +144,7 @@ describe('monthlyCardLimitFor and cardAllowanceFor', () => {
       used: 120,
       limit: MONTHLY_CARD_LIMIT,
       remaining: 0,
+      deckCap: null,
     });
   });
 });
@@ -134,8 +160,8 @@ describe('CheckMonthlyCardLimitUseCase for a throwaway-email account', () => {
     } as unknown as UsersRepository;
   }
 
-  it('refuses a deck over the signed-out cap', async () => {
-    const useCase = new CheckMonthlyCardLimitUseCase(flaggedRepo(0));
+  it('refuses a deck over the per-deck cap and names that cap', async () => {
+    const useCase = new CheckMonthlyCardLimitUseCase(flaggedRepo(30));
 
     await expect(
       useCase.execute({
@@ -145,13 +171,15 @@ describe('CheckMonthlyCardLimitUseCase for a throwaway-email account', () => {
       })
     ).rejects.toMatchObject({
       name: 'MonthlyLimitError',
-      cards_used: 0,
-      limit: ANONYMOUS_CARD_CAP,
+      cards_used: 30,
+      limit: MONTHLY_CARD_LIMIT,
+      deck_cap: ANONYMOUS_CARD_CAP,
+      remaining: ANONYMOUS_CARD_CAP,
     });
   });
 
-  it('lets a deck within the cap through whatever was made earlier this month', async () => {
-    const useCase = new CheckMonthlyCardLimitUseCase(flaggedRepo(90));
+  it('lets a deck within the per-deck cap through while the month has room', async () => {
+    const useCase = new CheckMonthlyCardLimitUseCase(flaggedRepo(60));
 
     await expect(
       useCase.execute({
@@ -162,8 +190,60 @@ describe('CheckMonthlyCardLimitUseCase for a throwaway-email account', () => {
     ).resolves.toBeUndefined();
   });
 
+  it('refuses once the month is used, like every free account, and names the monthly limit', async () => {
+    const useCase = new CheckMonthlyCardLimitUseCase(
+      flaggedRepo(MONTHLY_CARD_LIMIT)
+    );
+
+    await expect(
+      useCase.execute({ userId: '1', candidateCardCount: 1, isPaying: false })
+    ).rejects.toMatchObject({
+      cards_used: MONTHLY_CARD_LIMIT,
+      limit: MONTHLY_CARD_LIMIT,
+      deck_cap: null,
+      remaining: 0,
+    });
+  });
+
+  it('refuses a small deck that is over what the month has left', async () => {
+    const useCase = new CheckMonthlyCardLimitUseCase(flaggedRepo(90));
+
+    await expect(
+      useCase.execute({ userId: '1', candidateCardCount: 15, isPaying: false })
+    ).rejects.toMatchObject({ deck_cap: null, remaining: 10 });
+  });
+
+  it('never allows a throwaway account more over a month than an ordinary one', async () => {
+    const usage = { cards_used: 0 };
+    const repo = {
+      getCardUsage: vi.fn(async () => ({
+        cards_used: usage.cards_used,
+        month_started_at: new Date(),
+        disposable_email: true,
+      })),
+    } as unknown as UsersRepository;
+    const useCase = new CheckMonthlyCardLimitUseCase(repo);
+    for (;;) {
+      const { remaining } = cardAllowanceFor({
+        cards_used: usage.cards_used,
+        disposable_email: true,
+      });
+      if (remaining === 0) break;
+      await useCase.execute({
+        userId: '1',
+        candidateCardCount: remaining,
+        isPaying: false,
+      });
+      usage.cards_used += remaining;
+    }
+    expect(usage.cards_used).toBe(MONTHLY_CARD_LIMIT);
+    await expect(
+      useCase.execute({ userId: '1', candidateCardCount: 1, isPaying: false })
+    ).rejects.toBeInstanceOf(MonthlyLimitError);
+  });
+
   it('skips the check for a flagged account that pays', async () => {
-    const repo = flaggedRepo(0);
+    const repo = flaggedRepo(MONTHLY_CARD_LIMIT);
     const useCase = new CheckMonthlyCardLimitUseCase(repo);
 
     await expect(
@@ -189,6 +269,7 @@ describe('CheckMonthlyCardLimitUseCase with a real repository (sqlite)', () => {
       t.string('email');
       t.integer('cards_used_this_month').notNullable().defaultTo(0);
       t.timestamp('cards_month_started_at');
+      t.boolean('disposable_email').notNullable().defaultTo(false);
     });
     repo = new UsersRepository(db);
     useCase = new CheckMonthlyCardLimitUseCase(repo);
@@ -220,9 +301,6 @@ describe('CheckMonthlyCardLimitUseCase with a real repository (sqlite)', () => {
   });
 
   it('reads the throwaway flag from the account row', async () => {
-    await db.schema.alterTable('users', (t) => {
-      t.boolean('disposable_email').notNullable().defaultTo(false);
-    });
     const [userId] = await db('users').insert({
       email: 'flagged@example.com',
       cards_used_this_month: 0,

@@ -1189,6 +1189,34 @@ describe('performConversion — signed-in wall split', () => {
     }
   );
 
+  it.each([
+    ['wall', WALL_ARM_OWNER],
+    ['control', CONTROL_ARM_OWNER],
+  ] as const)(
+    'delivers a throwaway-email deck cut at the per-deck cap in the %s arm and names the cap',
+    async (wallSplitArm, owner) => {
+      limitCheck(() =>
+        Promise.reject(new MonthlyLimitError(30, 100, 3, RESET_ON, 2))
+      );
+
+      await performConversion(mockDatabase, {
+        ...baseRequest,
+        owner,
+        wallSplitArm,
+      });
+
+      expect(setJobFailedExecute).not.toHaveBeenCalled();
+      expect(completeJobExecute.mock.calls[0][6]).toEqual({
+        cardsDelivered: 2,
+        cardsHeldBack: 1,
+        limit: 100,
+        resetOn: RESET_ON,
+        deckCap: 2,
+      });
+      expect(tracked('signed_in_wall_split_exposed')).toEqual([]);
+    }
+  );
+
   it('builds the whole deck for the wall arm when it fits', async () => {
     limitCheck(() => Promise.resolve());
 

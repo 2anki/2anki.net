@@ -1864,10 +1864,10 @@ describe('McpToolsService.createDeck with subdecks', () => {
     expect(incrementCardUsage).not.toHaveBeenCalled();
   });
 
-  it('holds a throwaway-email account to the signed-out cap and names it in the message', async () => {
+  it('refuses a throwaway-email deck over the per-deck cap and names that cap', async () => {
     const persist = vi.fn(async () => 'k');
     const getCardUsage = vi.fn(async () => ({
-      cards_used: 0,
+      cards_used: 30,
       disposable_email: true,
     }));
     const { service } = makeService({ persist, getCardUsage });
@@ -1881,13 +1881,34 @@ describe('McpToolsService.createDeck with subdecks', () => {
     );
 
     expect(result).toMatchObject({ kind: 'error', code: 'monthly_limit' });
-    expect((result as { message: string }).message).toContain(
-      "the free plan's 21 cards"
+    const message = (result as { message: string }).message;
+    expect(message).toContain(
+      'an account with a throwaway email address gets at most 21 cards per deck'
     );
+    expect(message).toContain('permanent email address');
+    expect(message).not.toContain('100 cards for this month');
     expect(persist).not.toHaveBeenCalled();
   });
 
-  it('lets a throwaway-email account make a deck within the cap whatever it made this month', async () => {
+  it('makes a throwaway-email deck within the per-deck cap while the month has room', async () => {
+    const getCardUsage = vi.fn(async () => ({
+      cards_used: 60,
+      disposable_email: true,
+    }));
+    const { service } = makeService({ getCardUsage });
+
+    const result = await service.createDeck(
+      subdeckCards(),
+      'JLPT N5',
+      undefined,
+      'owner-9',
+      {}
+    );
+
+    expect(result).toMatchObject({ kind: 'deck', cardCount: 3 });
+  });
+
+  it('refuses a throwaway-email account at the monthly limit like any free account', async () => {
     const getCardUsage = vi.fn(async () => ({
       cards_used: 99,
       disposable_email: true,
@@ -1902,7 +1923,10 @@ describe('McpToolsService.createDeck with subdecks', () => {
       {}
     );
 
-    expect(result).toMatchObject({ kind: 'deck', cardCount: 3 });
+    expect(result).toMatchObject({ kind: 'error', code: 'monthly_limit' });
+    expect((result as { message: string }).message).toContain(
+      "the free plan's 100 cards for this month"
+    );
   });
 
   it('exempts a throwaway-email account that pays from the cap', async () => {
@@ -2508,6 +2532,92 @@ describe('McpToolsService at the monthly card limit', () => {
       expect(notice).not.toMatch(/[‒-―]| - /);
     }
   );
+
+  describe('for a throwaway-email account cut at the per-deck cap', () => {
+    const DECK_CAP_REASON =
+      'an account with a throwaway email address gets at most 21 cards per deck';
+    const WAY_OUT =
+      'Change the account to a permanent email address on 2anki.net to make bigger decks, or pick a plan.';
+
+    function withDeckCap(entry: UploadEntrypoint): UploadEntrypoint {
+      return (req, res) => {
+        res.set('X-Deck-Card-Cap', '21');
+        return entry(req, res);
+      };
+    }
+
+    it.each([
+      ['the control arm', 'owner-9'],
+      ['the test arm', '42'],
+    ])(
+      'names the cap, not the month, on a partial delivery in %s',
+      async (_arm, owner) => {
+        const { service } = makeService({
+          uploadEntry: withDeckCap(partialUpload(21, 9, '2026-11-09')),
+        });
+
+        const result = await service.convertToDeck({ text: 'x' }, owner, {});
+
+        const notice = (result as { plan_notice: string }).plan_notice;
+        expect(notice).toContain(DECK_CAP_REASON);
+        expect(notice).toContain(WAY_OUT);
+        expect(notice).not.toMatch(/left of this month|resets? on/);
+      }
+    );
+
+    it.each([
+      ['the control arm', 'owner-9'],
+      ['the test arm', '42'],
+    ])(
+      'names the cap, not the month, on a deck saved for a plan in %s',
+      async (_arm, owner) => {
+        const { service } = makeService({
+          uploadEntry: withDeckCap(overLimitRedirect(30)),
+          holdForPlan: vi.fn(async () => new Date('2026-11-09T12:00:00Z')),
+        });
+
+        const result = await service.convertToDeck({ text: 'x' }, owner, {});
+
+        expect(result).toMatchObject({ kind: 'held' });
+        const notice = (result as { plan_notice: string }).plan_notice;
+        expect(notice).toContain(DECK_CAP_REASON);
+        expect(notice).not.toMatch(/already used|resets? on/);
+      }
+    );
+
+    it.each([
+      ['the control arm', 'owner-9'],
+      ['the test arm', '42'],
+    ])(
+      'names the cap, not the month, on a refused deck in %s',
+      async (_arm, owner) => {
+        const { service } = makeService({
+          uploadEntry: withDeckCap(overLimitRedirect(30)),
+          holdForPlan: vi.fn(async () => null),
+        });
+
+        const result = await service.convertToDeck({ text: 'x' }, owner, {});
+
+        expect(result).toMatchObject({ kind: 'error', code: 'monthly_limit' });
+        const message = (result as { message: string }).message;
+        expect(message).toContain(DECK_CAP_REASON);
+        expect(message).not.toMatch(/over this month|resets? on/);
+      }
+    );
+
+    it('tells the test arm the deck will not fit after the reset', async () => {
+      const { service } = makeService({
+        uploadEntry: withDeckCap(partialUpload(21, 9, '2026-11-09')),
+      });
+
+      const result = await service.convertToDeck({ text: 'x' }, '42', {});
+
+      expect((result as { next_step: McpNextStep }).next_step).toMatchObject({
+        state: 'part_delivered',
+        fits_free_after_reset: false,
+      });
+    });
+  });
 
   describe('for the test arm, an even user id', () => {
     const TEST_ARM_OWNER = '42';

@@ -10113,17 +10113,59 @@ describe('UploadService.handleSyncUpload — anonymous partial delivery', () => 
       );
     }
 
-    it('cuts a signed-in free upload to the signed-out cap, whatever was made earlier this month', async () => {
+    it('cuts a signed-in free upload at the per-deck cap and names it', async () => {
       everyFlagOnButTheSignedInWallSplit();
       const execute = mockPartial([{ name: 'deck', cardCount: 21 }], 9);
       const req = buildEligibleRequest();
       const { res } = buildResponse();
       res.locals.owner = 42;
 
-      await flaggedService(90).handleUpload(req, res);
+      await flaggedService(30).handleUpload(req, res);
 
       expect(execute.mock.calls[0][6].cardLimit).toBe(ANONYMOUS_CARD_CAP);
+      expect(headerValue(res, 'X-Deck-Card-Cap')).toBe(
+        String(ANONYMOUS_CARD_CAP)
+      );
+      expect(exposedHeaders(res)).toContain('X-Deck-Card-Cap');
     });
+
+    it('cuts a signed-in free upload to what the month has left once that is less than the cap', async () => {
+      everyFlagOnButTheSignedInWallSplit();
+      const execute = mockPartial([{ name: 'deck', cardCount: 10 }], 20);
+      const req = buildEligibleRequest();
+      const { res } = buildResponse();
+      res.locals.owner = 42;
+
+      await flaggedService(90).handleUpload(req, res);
+
+      expect(execute.mock.calls[0][6].cardLimit).toBe(10);
+      expect(headerValue(res, 'X-Cards-Held-Back')).toBe('20');
+      expect(headerValue(res, 'X-Deck-Card-Cap')).toBeUndefined();
+    });
+
+    it.each([
+      ['wall', 42],
+      ['control', 43],
+    ] as const)(
+      'delivers the per-deck cut in the %s arm of the signed-in wall split, with no exposure',
+      async (arm, owner) => {
+        mockGetFeatureFlag.mockResolvedValue(true);
+        expect(resolveSignedInWallArm(String(owner), true)).toBe(arm);
+        const execute = mockPartial([{ name: 'deck', cardCount: 21 }], 9);
+        const req = buildEligibleRequest();
+        const { res } = buildResponse();
+        res.locals.owner = owner;
+
+        await flaggedService(30).handleUpload(req, res);
+
+        expect(execute.mock.calls[0][6].cardLimit).toBe(ANONYMOUS_CARD_CAP);
+        expect(
+          trackMock.mock.calls.filter(
+            ([event]) => event === 'signed_in_wall_split_exposed'
+          )
+        ).toEqual([]);
+      }
+    );
 
     it('builds every card when the account pays', async () => {
       everyFlagOnButTheSignedInWallSplit();
@@ -10138,9 +10180,9 @@ describe('UploadService.handleSyncUpload — anonymous partial delivery', () => 
       expect(capturedStatus()).toBe(200);
     });
 
-    it('converts a held file to the signed-out cap', async () => {
+    it('converts a held file to what the month has left once that is less than the cap', async () => {
       mockGetFeatureFlag.mockResolvedValue(true);
-      const execute = mockPartial([{ name: 'deck', cardCount: 21 }], 30);
+      const execute = mockPartial([{ name: 'deck', cardCount: 10 }], 30);
 
       await flaggedService(90).convertHeldFileForOwner(
         '4242',
@@ -10152,7 +10194,29 @@ describe('UploadService.handleSyncUpload — anonymous partial delivery', () => 
       );
 
       expect(execute.mock.calls[0][6]).toMatchObject({
+        cardLimit: 10,
+      });
+    });
+
+    it('converts a held file to the per-deck cap and names it', async () => {
+      mockGetFeatureFlag.mockResolvedValue(true);
+      const execute = mockPartial([{ name: 'deck', cardCount: 21 }], 9);
+
+      const result = await flaggedService(30).convertHeldFileForOwner(
+        '4242',
+        heldSourceFile(),
+        false,
+        null,
+        'req-1',
+        null
+      );
+
+      expect(execute.mock.calls[0][6]).toMatchObject({
         cardLimit: ANONYMOUS_CARD_CAP,
+      });
+      expect(result).toMatchObject({
+        cardsHeldBack: 9,
+        deckCardCap: ANONYMOUS_CARD_CAP,
       });
     });
 

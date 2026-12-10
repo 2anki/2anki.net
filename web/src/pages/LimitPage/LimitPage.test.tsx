@@ -114,19 +114,23 @@ describe('LimitPage', () => {
     vi.useRealTimers();
   });
 
-  it('tells a throwaway-email account the free cards need a permanent address, with the way out', () => {
+  function asThrowawayAccount() {
     mockedUseUserLocals.mockReturnValue({
       data: {
         user: { id: 1, email: 'learner@example.com', disposable_email: true },
       },
       isLoading: false,
     } as ReturnType<typeof useUserLocals>);
+  }
+
+  it('tells a throwaway-email account at the monthly limit about the per-deck cap, with the way out', () => {
+    asThrowawayAccount();
 
     renderPage();
 
-    const notice = screen.getByText(/need a permanent email address/);
+    const notice = screen.getByText(/a deck can have up to 21 cards/);
     expect(notice).toHaveTextContent(
-      'The 100 free cards a month need a permanent email address. Change your email or see the plans.'
+      'On a throwaway email address, a deck can have up to 21 cards. Change your email to make bigger decks, or see the plans.'
     );
     expect(
       within(notice).getByRole('link', { name: 'Change your email' })
@@ -134,6 +138,34 @@ describe('LimitPage', () => {
     expect(
       within(notice).getByRole('link', { name: 'see the plans' })
     ).toHaveAttribute('href', '/pricing?source=limit-wall');
+    expect(
+      screen.getByText("You've reached your monthly limit")
+    ).toBeInTheDocument();
+  });
+
+  it('names the per-deck cap, not the month, when that is what stopped the deck', () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-11-20T09:00:00.000Z'));
+    asThrowawayAccount();
+
+    renderPage([
+      '/limit?kind=card_count&used=30&limit=100&reset_on=2026-12-01T00:00:00.000Z&deck_cap=21',
+    ]);
+
+    expect(
+      screen.getByRole('heading', {
+        name: 'This deck is too big for an account on a throwaway email address',
+      })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        /On a throwaway email address, a deck can have up to 21 cards\. Change your email address to make bigger decks\./
+      )
+    ).toHaveTextContent('Get a pass to convert the whole deck now.');
+    expect(screen.queryByText(/monthly limit/)).not.toBeInTheDocument();
+    expect(
+      screen.queryAllByText(/a deck can have up to 21 cards/)
+    ).toHaveLength(1);
   });
 
   it('says nothing about the email address to an ordinary account', () => {

@@ -68,7 +68,9 @@
   },
   "cardLimitPartial": {
     "heldBack_one": "Seu baralho tem {{delivered}} das suas {{limit}} cartas mensais. Mais {{count}} carta está pronta — <pricingLink>ver passes e Pro</pricingLink>.",
-    "heldBack_other": "Seu baralho tem {{delivered}} das suas {{limit}} cartas mensais. Mais {{count}} cartas estão prontas — <pricingLink>ver passes e Pro</pricingLink>."
+    "heldBack_other": "Seu baralho tem {{delivered}} das suas {{limit}} cartas mensais. Mais {{count}} cartas estão prontas — <pricingLink>ver passes e Pro</pricingLink>.",
+    "heldBackDeckCap_one": "Seu baralho tem as primeiras {{delivered}} cartas. Mais {{count}} carta está pronta.",
+    "heldBackDeckCap_other": "Seu baralho tem as primeiras {{delivered}} cartas. Mais {{count}} cartas estão prontas."
   },
   "truncation": {
     "converted": "Os primeiros {{count}} blocos foram convertidos. O plano gratuito para por aí — <pricingLink>faça upgrade para converter a página inteira</pricingLink>.",

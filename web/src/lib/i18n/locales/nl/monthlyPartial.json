@@ -1,9 +1,13 @@
 {
   "aria": "Kaarten tegengehouden door de maandlimiet",
+  "ariaDeckCap": "Kaarten tegengehouden door de limiet per deck",
   "headline": "Dit deck heeft {{delivered}} van {{total}} kaarten",
   "bodySaved_one": "Je hebt de {{monthly}} gratis kaarten van deze maand gebruikt. Nog {{count}} kaart blijft 7 dagen bewaard: neem een pass en het volledige deck komt in Mijn decks, zonder opnieuw te uploaden.",
   "bodySaved_other": "Je hebt de {{monthly}} gratis kaarten van deze maand gebruikt. De andere {{count}} blijven 7 dagen bewaard: neem een pass en het volledige deck komt in Mijn decks, zonder opnieuw te uploaden.",
   "bodyNotSaved": "Je hebt de {{monthly}} gratis kaarten van deze maand gebruikt. Neem een pass en upload het bestand opnieuw voor alle {{total}} kaarten.",
+  "bodyDeckCapSaved_one": "Nog {{count}} kaart blijft 7 dagen bewaard: neem een pass en het volledige deck komt in Mijn decks, zonder opnieuw te uploaden.",
+  "bodyDeckCapSaved_other": "De andere {{count}} blijven 7 dagen bewaard: neem een pass en het volledige deck komt in Mijn decks, zonder opnieuw te uploaden.",
+  "bodyDeckCapNotSaved": "Neem een pass en upload het bestand opnieuw voor alle {{total}} kaarten.",
   "dayPass": "Day Pass kopen · {{price}}",
   "semesterPass": "Semester Pass kopen · {{price}}",
   "pro": "Upgraden naar Pro",

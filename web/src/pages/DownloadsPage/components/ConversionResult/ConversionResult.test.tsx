@@ -66,7 +66,12 @@ describe('ConversionResult — paywalled variant', () => {
   });
 
   const renderPaywall = (
-    props: Partial<{ cardsUsed: number; limit: number; resetOn?: string }> = {}
+    props: Partial<{
+      cardsUsed: number;
+      limit: number;
+      resetOn?: string;
+      deckCap?: number;
+    }> = {}
   ) => {
     const queryClient = new QueryClient({
       defaultOptions: { queries: { retry: false } },
@@ -82,6 +87,7 @@ describe('ConversionResult — paywalled variant', () => {
             resetOn={
               'resetOn' in props ? props.resetOn : '2026-07-01T00:00:00.000Z'
             }
+            deckCap={props.deckCap}
           />
         </MemoryRouter>
       </QueryClientProvider>
@@ -93,6 +99,22 @@ describe('ConversionResult — paywalled variant', () => {
     expect(
       screen.getByText("You've used 56 of your 100 free cards this month")
     ).toBeInTheDocument();
+  });
+
+  it('names the per-deck cap of a throwaway-email account, not the month', () => {
+    renderPaywall({ cardsUsed: 30, limit: 100, deckCap: 21 });
+
+    expect(
+      screen.getByText(
+        'This deck is too big for an account on a throwaway email address.'
+      )
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        'On a throwaway email address, a deck can have up to 21 cards. Change your email address to make bigger decks.'
+      )
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/free cards this month/)).toBeNull();
   });
 
   it('shows the reached headline when cards_used is at or above the limit', () => {

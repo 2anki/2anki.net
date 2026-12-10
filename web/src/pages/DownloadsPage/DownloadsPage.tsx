@@ -324,6 +324,7 @@ function renderFailurePanelContent(
         limit={monthlyLimit.limit}
         cardsUsed={monthlyLimit.cards_used}
         resetOn={monthlyLimit.reset_on}
+        deckCap={monthlyLimit.deck_cap ?? null}
       />
     );
   }

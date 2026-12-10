@@ -125,3 +125,23 @@ describe('isDisposableEmail', () => {
     expect(lookup).not.toHaveBeenCalled();
   });
 });
+
+describe('mainstream mail providers', () => {
+  it.each([
+    'gmail.com',
+    'googlemail.com',
+    'outlook.com',
+    'hotmail.com',
+    'live.com',
+    'yahoo.com',
+    'icloud.com',
+    'aol.com',
+    'gmx.de',
+    'web.de',
+    'yandex.ru',
+    'qq.com',
+    '163.com',
+  ])('never flags %s, whatever the vendored list says', (domain) => {
+    expect(isDisposableEmailDomain(`someone@${domain}`)).toBe(false);
+  });
+});

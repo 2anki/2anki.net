@@ -4,6 +4,7 @@ import {
   type ChatDeckCard,
 } from '../usecases/chat/ChatDeckUseCase';
 import { MonthlyLimitError } from '../usecases/users/CheckMonthlyCardLimitUseCase';
+import { monthlyLimitRefusalBody } from '../lib/User/monthlyLimitRefusal';
 import { buildContentDisposition } from '../lib/buildContentDisposition';
 import { getOwner } from '../lib/User/getOwner';
 import { isPaying } from '../lib/isPaying';
@@ -141,12 +142,7 @@ class ChatDeckController {
       });
     } catch (error) {
       if (error instanceof MonthlyLimitError) {
-        res.status(402).json({
-          code: 'monthly_limit',
-          cards_used: error.cards_used,
-          limit: error.limit,
-          reset_on: error.reset_on,
-        });
+        res.status(402).json(monthlyLimitRefusalBody(error));
         return;
       }
       throw error;

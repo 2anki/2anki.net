@@ -210,8 +210,6 @@ class UsersService {
     return inserted;
   }
 
-  // Sign-up is never refused: a throwaway address gets an account on the
-  // signed-out card terms, and a failed write leaves it unflagged.
   private async flagDisposableEmail(
     userId: number,
     email: string,

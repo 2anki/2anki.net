@@ -256,7 +256,10 @@ import type { AiGiftGrant } from '../lib/claude/aiCredits/gift/giftBalance';
 import type { UploadGiftModeDeps } from '../lib/claude/aiCredits/gift/uploadGiftMode';
 import type { AiCreditBalanceReaders } from '../lib/claude/aiCredits/balance';
 import type { PlanInputs } from '../lib/claude/aiCredits/allowance';
-import { MONTHLY_CARD_LIMIT } from '../usecases/users/CheckMonthlyCardLimitUseCase';
+import {
+  ANONYMOUS_CARD_CAP,
+  MONTHLY_CARD_LIMIT,
+} from '../usecases/users/CheckMonthlyCardLimitUseCase';
 import {
   readAiBudgetStatus,
   resetAiSpendClaims,
@@ -406,7 +409,7 @@ function settlingJobs() {
   return { jobs, settled };
 }
 
-function usersWith(cardsUsed: number) {
+function usersWith(cardsUsed: number, disposableEmail = false) {
   const month = { used: cardsUsed };
   return {
     getCardOptions: vi.fn().mockResolvedValue(null),
@@ -414,6 +417,7 @@ function usersWith(cardsUsed: number) {
     getCardUsage: vi.fn(async () => ({
       cards_used: month.used,
       month_started_at: new Date('2026-11-01T00:00:00Z'),
+      disposable_email: disposableEmail,
     })),
     incrementCardUsage: vi.fn(async (_owner: unknown, cards: number) => {
       month.used += Math.max(0, cards);
@@ -855,6 +859,34 @@ describe('a non-paying account with bought credits and Claude on', () => {
 
     expect(await settled).toBe('delivered');
     expect(users.cardsUsed()).toBe(CARDS_USED_LEAVING_25);
+    expect(apkgsInWorkspaces()).toEqual(['alpha.apkg']);
+  }, 20_000);
+
+  it('keeps an ordinary file within the per-deck cap of a throwaway-email account beside the Claude cards', async () => {
+    const { settled, users } = await upload({
+      files: [htmlFile('alpha'), ankiAppXmlFile(ANONYMOUS_CARD_CAP)],
+      cardsUsed: 30,
+      locals: FREE,
+      users: usersWith(30, true),
+    });
+
+    expect(await settled).toBe('delivered');
+    expect(cardsInStoredDecks()).toBe(
+      CLAUDE_CARDS_PER_FILE + ANONYMOUS_CARD_CAP
+    );
+    expect(users.cardsUsed()).toBe(30 + ANONYMOUS_CARD_CAP);
+  }, 20_000);
+
+  it('leaves out an ordinary file over the per-deck cap of a throwaway-email account, delivering the Claude cards', async () => {
+    const { settled, users } = await upload({
+      files: [htmlFile('alpha'), ankiAppXmlFile(ANONYMOUS_CARD_CAP + 1)],
+      cardsUsed: 30,
+      locals: FREE,
+      users: usersWith(30, true),
+    });
+
+    expect(await settled).toBe('delivered');
+    expect(users.cardsUsed()).toBe(30);
     expect(apkgsInWorkspaces()).toEqual(['alpha.apkg']);
   }, 20_000);
 

@@ -68,7 +68,9 @@
   },
   "cardLimitPartial": {
     "heldBack_one": "Dein Deck enthält {{delivered}} von deinen {{limit}} monatlichen Karten. Noch {{count}} Karte ist fertig — <pricingLink>Pässe und Pro ansehen</pricingLink>.",
-    "heldBack_other": "Dein Deck enthält {{delivered}} von deinen {{limit}} monatlichen Karten. Noch {{count}} Karten sind fertig — <pricingLink>Pässe und Pro ansehen</pricingLink>."
+    "heldBack_other": "Dein Deck enthält {{delivered}} von deinen {{limit}} monatlichen Karten. Noch {{count}} Karten sind fertig — <pricingLink>Pässe und Pro ansehen</pricingLink>.",
+    "heldBackDeckCap_one": "Dein Deck enthält die ersten {{delivered}} Karten. Noch {{count}} Karte ist fertig.",
+    "heldBackDeckCap_other": "Dein Deck enthält die ersten {{delivered}} Karten. Noch {{count}} Karten sind fertig."
   },
   "truncation": {
     "converted": "Die ersten {{count}} Blöcke konvertiert. Der kostenlose Tarif endet dort — <pricingLink>upgrade, um die ganze Seite zu konvertieren</pricingLink>.",

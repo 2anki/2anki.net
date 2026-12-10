@@ -45,7 +45,10 @@
       "overTitle_one": "Dieser Stapel würde diesen Monat über deine {{count}} kostenlose Karte gehen.",
       "overTitle_other": "Dieser Stapel würde diesen Monat über deine {{count}} kostenlosen Karten gehen.",
       "usage": "Du hast {{used}} von {{limit}} erstellt. Das Limit wird am {{date}} zurückgesetzt.",
-      "plan": "Mit einem Tarif kannst du jetzt mehr konvertieren."
+      "plan": "Mit einem Tarif kannst du jetzt mehr konvertieren.",
+      "deckCapTitle": "Dieser Stapel ist zu groß für ein Konto mit einer Wegwerf-E-Mail-Adresse.",
+      "deckCapUsage_one": "Mit einer Wegwerf-E-Mail-Adresse kann ein Stapel bis zu {{count}} Karte haben. Ändere deine E-Mail-Adresse, um größere Stapel zu machen.",
+      "deckCapUsage_other": "Mit einer Wegwerf-E-Mail-Adresse kann ein Stapel bis zu {{count}} Karten haben. Ändere deine E-Mail-Adresse, um größere Stapel zu machen."
     },
     "fallback": {
       "title": "Etwas ist schiefgelaufen.",

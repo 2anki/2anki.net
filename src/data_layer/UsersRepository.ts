@@ -404,14 +404,21 @@ class UsersRepository {
 
   changeEmailAndRelinkSubscriptions(
     currentEmail: string,
-    newEmail: string
+    newEmail: string,
+    disposableEmail?: boolean
   ): Promise<void> {
     const current = currentEmail.trim();
     const next = newEmail.trim().toLowerCase();
     return this.database.transaction(async (trx) => {
       const updated: Array<{ id: number }> = await trx(this.table)
         .whereRaw('LOWER(TRIM(email)) = LOWER(?)', [current])
-        .update({ email: next, ...CLEARED_RESET_TOKEN })
+        .update({
+          email: next,
+          ...CLEARED_RESET_TOKEN,
+          ...(disposableEmail == null
+            ? {}
+            : { disposable_email: disposableEmail }),
+        })
         .returning('id');
       const ownerIds = updated.map((row) => row.id);
       await this.spendUnusedMagicTokensQuery(trx, ownerIds);
@@ -660,7 +667,14 @@ class UsersRepository {
     month_started_at: Date | null;
     disposable_email: boolean;
   }> {
-    const row = await this.database.table(this.table).where({ id }).first();
+    const row = await this.database
+      .table(this.table)
+      .where({ id })
+      .first(
+        'cards_used_this_month',
+        'cards_month_started_at',
+        'disposable_email'
+      );
     if (!row) {
       return { cards_used: 0, month_started_at: null, disposable_email: false };
     }

@@ -30,6 +30,7 @@ function buildHandlers(): ConversionSuccessHandlers {
     setCherrySkippedCount: vi.fn(),
     setFoldedToggleCount: vi.fn(),
     setCardsHeldBack: vi.fn(),
+    setDeckCardCap: vi.fn(),
     setHeldForPlan: vi.fn(),
     setOverSplit: vi.fn(),
     setCreditsUsed: vi.fn(),
@@ -450,6 +451,21 @@ describe('applyConversionSuccess', () => {
       expect(handlers.setHeldForPlan).toHaveBeenCalledWith(expected);
     }
   );
+
+  it.each([
+    ['21', 21],
+    [null, null],
+    ['0', null],
+  ])('reads the per-deck cap header %s as %s', async (header, expected) => {
+    const handlers = buildHandlers();
+
+    await applyConversionSuccess(
+      singleDeckResponse(header == null ? {} : { 'X-Deck-Card-Cap': header }),
+      handlers
+    );
+
+    expect(handlers.setDeckCardCap).toHaveBeenCalledWith(expected);
+  });
 
   it('sets the held-back count to 0 when the X-Cards-Held-Back header is absent', async () => {
     const handlers = buildHandlers();

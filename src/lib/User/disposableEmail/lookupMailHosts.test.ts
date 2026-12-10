@@ -41,4 +41,16 @@ describe('lookupMailHosts', () => {
 
     await expect(pending).resolves.toEqual([]);
   });
+
+  it('returns no hosts and leaves no timer when the resolver throws at once', async () => {
+    vi.useFakeTimers();
+    const resolveMx = vi.fn(() => {
+      throw new Error('resolver unavailable');
+    });
+
+    await expect(lookupMailHosts('broken.example', resolveMx)).resolves.toEqual(
+      []
+    );
+    expect(vi.getTimerCount()).toBe(0);
+  });
 });

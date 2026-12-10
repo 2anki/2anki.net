@@ -3,7 +3,7 @@ import { lookupMailHosts } from './lookupMailHosts';
 
 export type MailHostLookup = (domain: string) => Promise<string[]>;
 
-const ALLOWED_PRIVACY_DOMAINS = new Set([
+const ALLOWED_DOMAINS = new Set([
   'privaterelay.appleid.com',
   'duck.com',
   'mozmail.com',
@@ -55,7 +55,7 @@ function isThrowawayMailHost(exchange: string): boolean {
 
 function screenableDomain(email: string): string | null {
   const domain = emailDomain(email);
-  if (domain == null || matchesAny(domain, ALLOWED_PRIVACY_DOMAINS)) {
+  if (domain == null || matchesAny(domain, ALLOWED_DOMAINS)) {
     return null;
   }
   return domain;

@@ -92,7 +92,11 @@
     "heldBack_one": "Twoja talia ma {{delivered}} z {{limit}} miesięcznych kart. Gotowa jest jeszcze {{count}} karta — <pricingLink>zobacz karnety i Pro</pricingLink>.",
     "heldBack_few": "Twoja talia ma {{delivered}} z {{limit}} miesięcznych kart. Gotowe są jeszcze {{count}} karty — <pricingLink>zobacz karnety i Pro</pricingLink>.",
     "heldBack_many": "Twoja talia ma {{delivered}} z {{limit}} miesięcznych kart. Gotowych jest jeszcze {{count}} kart — <pricingLink>zobacz karnety i Pro</pricingLink>.",
-    "heldBack_other": "Twoja talia ma {{delivered}} z {{limit}} miesięcznych kart. Gotowych jest jeszcze {{count}} karty — <pricingLink>zobacz karnety i Pro</pricingLink>."
+    "heldBack_other": "Twoja talia ma {{delivered}} z {{limit}} miesięcznych kart. Gotowych jest jeszcze {{count}} karty — <pricingLink>zobacz karnety i Pro</pricingLink>.",
+    "heldBackDeckCap_one": "Twoja talia ma pierwsze karty: {{delivered}}. Gotowa jest jeszcze {{count}} karta.",
+    "heldBackDeckCap_few": "Twoja talia ma pierwsze karty: {{delivered}}. Gotowe są jeszcze {{count}} karty.",
+    "heldBackDeckCap_many": "Twoja talia ma pierwsze karty: {{delivered}}. Gotowych jest jeszcze {{count}} kart.",
+    "heldBackDeckCap_other": "Twoja talia ma pierwsze karty: {{delivered}}. Gotowych jest jeszcze {{count}} karty."
   },
   "truncation": {
     "converted": "Przekonwertowano pierwsze {{count}} bloków. Darmowy plan kończy się tutaj — <pricingLink>przejdź na wyższy plan, aby przekonwertować całą stronę</pricingLink>.",

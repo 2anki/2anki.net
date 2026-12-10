@@ -45,7 +45,10 @@
       "overTitle_one": "Este baralho passaria do seu {{count}} cartão grátis deste mês.",
       "overTitle_other": "Este baralho passaria dos seus {{count}} cartões grátis deste mês.",
       "usage": "Você criou {{used}} de {{limit}}. O limite reinicia em {{date}}.",
-      "plan": "Com um plano você converte mais agora."
+      "plan": "Com um plano você converte mais agora.",
+      "deckCapTitle": "Este baralho é grande demais para uma conta com um e-mail descartável.",
+      "deckCapUsage_one": "Com um e-mail descartável, um baralho pode ter até {{count}} cartão. Altere seu e-mail para fazer baralhos maiores.",
+      "deckCapUsage_other": "Com um e-mail descartável, um baralho pode ter até {{count}} cartões. Altere seu e-mail para fazer baralhos maiores."
     },
     "fallback": {
       "title": "Algo deu errado.",

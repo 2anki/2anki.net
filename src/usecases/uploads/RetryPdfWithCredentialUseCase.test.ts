@@ -230,22 +230,34 @@ describe('RetryPdfWithCredentialUseCase', () => {
       );
     }
 
-    it('reaches the limit past the signed-out cap', async () => {
-      const result = await retry(flaggedUsage(0), 22, false);
+    it('reaches the limit past the per-deck cap and names it', async () => {
+      const result = await retry(flaggedUsage(30), 22, false);
 
       expect(result).toMatchObject({
         limitReached: 'card_count',
-        monthlyUsage: { cards_used: 0, limit: 21 },
+        monthlyUsage: { cards_used: 30, limit: 100, deck_cap: 21 },
       });
     });
 
-    it('keeps a deck within the cap whatever was made this month', async () => {
-      const cardUsage = flaggedUsage(95);
+    it('keeps a deck within the per-deck cap while the month has room', async () => {
+      const cardUsage = flaggedUsage(60);
 
       const result = await retry(cardUsage, 21, false);
 
       expect(result).toMatchObject({ cardCount: 21, name: 'lecture.apkg' });
       expect(cardUsage.incrementCardUsage).toHaveBeenCalledWith(42, 21);
+    });
+
+    it('reaches the monthly limit once the month is used and names that limit', async () => {
+      const cardUsage = flaggedUsage(95);
+
+      const result = await retry(cardUsage, 10, false);
+
+      expect(result).toMatchObject({
+        limitReached: 'card_count',
+        monthlyUsage: { cards_used: 95, limit: 100, deck_cap: null },
+      });
+      expect(cardUsage.incrementCardUsage).not.toHaveBeenCalled();
     });
 
     it('skips the check when the account pays', async () => {

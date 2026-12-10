@@ -510,3 +510,80 @@ describe('ChatDeckUseCase.execute monthly card limit', () => {
     expect(repo.incrementCardUsage).toHaveBeenCalledWith(42, 2);
   });
 });
+
+describe('ChatDeckUseCase.execute for a throwaway-email account', () => {
+  function flaggedRepo(cardsUsed: number): UsersRepository {
+    return {
+      getCardUsage: vi.fn().mockResolvedValue({
+        cards_used: cardsUsed,
+        month_started_at: new Date(),
+        disposable_email: true,
+      }),
+      incrementCardUsage: vi.fn().mockResolvedValue(0),
+    } as unknown as UsersRepository;
+  }
+
+  function cards(count: number): ChatDeckCard[] {
+    return Array.from({ length: count }, (_, i) => ({
+      front: `Question ${i + 1}`,
+      back: `Answer ${i + 1}`,
+    }));
+  }
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    (CustomExporter as unknown as Mock).mockImplementation(function () {
+      return {
+        configure: vi.fn(),
+        save: vi.fn().mockResolvedValue(Buffer.from('apkg')),
+      };
+    });
+  });
+
+  it('refuses a deck over the per-deck cap and names the cap', async () => {
+    await expect(
+      buildDeckUseCase(flaggedRepo(30)).execute({
+        userId: 42,
+        isPaying: false,
+        deckName: 'Big',
+        cards: cards(22),
+      })
+    ).rejects.toMatchObject({ deck_cap: 21, limit: 100, cards_used: 30 });
+  });
+
+  it('makes a deck within the per-deck cap while the month has room', async () => {
+    await expect(
+      buildDeckUseCase(flaggedRepo(30)).execute({
+        userId: 42,
+        isPaying: false,
+        deckName: 'Small',
+        cards: cards(21),
+      })
+    ).resolves.toEqual(Buffer.from('apkg'));
+  });
+
+  it('refuses at the monthly limit once the month is used', async () => {
+    await expect(
+      buildDeckUseCase(flaggedRepo(100)).execute({
+        userId: 42,
+        isPaying: false,
+        deckName: 'Small',
+        cards: cards(5),
+      })
+    ).rejects.toMatchObject({ deck_cap: null, limit: 100, cards_used: 100 });
+  });
+
+  it('makes any size of deck for a flagged account that pays', async () => {
+    const repo = flaggedRepo(100);
+
+    await expect(
+      buildDeckUseCase(repo).execute({
+        userId: 42,
+        isPaying: true,
+        deckName: 'Big',
+        cards: cards(60),
+      })
+    ).resolves.toEqual(Buffer.from('apkg'));
+    expect(repo.getCardUsage).not.toHaveBeenCalled();
+  });
+});

@@ -114,14 +114,12 @@ function FreeAccountCard({
   );
 }
 
-// An account on a throwaway mail service gets the signed-out card terms, so
-// the wall says why and how out: a permanent address or a plan.
 function DisposableEmailNotice({ plansHref }: Readonly<{ plansHref: string }>) {
   return (
     <p className={styles.disposableEmailNotice} role="status">
       <Trans
         i18nKey="accountx:limit.disposableEmail"
-        values={{ monthly: FREE_MONTHLY_CARDS }}
+        count={ANONYMOUS_CARD_CAP}
         components={{
           email: <Link to="/account" />,
           plans: <Link to={plansHref} />,
@@ -416,8 +414,10 @@ export function LimitPage() {
     monthlyLimit == null
       ? null
       : monthlyLimitCopy(t, i18n.language, monthlyLimit);
+  const stoppedAtDeckCap = monthlyLimit?.deckCap != null;
   const deckWouldGoPastLimit =
-    monthlyLimit != null && monthlyLimit.cardsUsed < monthlyLimit.limit;
+    monthlyLimit != null &&
+    (stoppedAtDeckCap || monthlyLimit.cardsUsed < monthlyLimit.limit);
   const heading = deckWouldGoPastLimit
     ? (monthlyLimitText?.title.replace(/[.。]$/, '') ?? null)
     : null;
@@ -442,13 +442,15 @@ export function LimitPage() {
       passPrices={passPrices}
       usageLine={monthlyLimitText?.usage ?? null}
       heading={heading}
+      subheading={stoppedAtDeckCap ? t('limit.deckCapSubheading') : null}
       onUnlimitedClick={handleUnlimitedClick}
       notice={
         isLoggedIn ? (
           <>
-            {userLocals?.user?.disposable_email === true && (
-              <DisposableEmailNotice plansHref={unlimitedLink} />
-            )}
+            {userLocals?.user?.disposable_email === true &&
+              !stoppedAtDeckCap && (
+                <DisposableEmailNotice plansHref={unlimitedLink} />
+              )}
             <PastDueNotice
               surface={REF}
               enabled={mayHaveLapsedPayment(userLocals?.locals)}

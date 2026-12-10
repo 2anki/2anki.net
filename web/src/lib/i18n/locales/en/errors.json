@@ -45,7 +45,10 @@
       "overTitle_one": "This deck would go past your {{count}} free card this month.",
       "overTitle_other": "This deck would go past your {{count}} free cards this month.",
       "usage": "You've made {{used}} of {{limit}}. The limit resets on {{date}}.",
-      "plan": "A plan lets you convert more now."
+      "plan": "A plan lets you convert more now.",
+      "deckCapTitle": "This deck is too big for an account on a throwaway email address.",
+      "deckCapUsage_one": "On a throwaway email address, a deck can have up to {{count}} card. Change your email address to make bigger decks.",
+      "deckCapUsage_other": "On a throwaway email address, a deck can have up to {{count}} cards. Change your email address to make bigger decks."
     },
     "fallback": {
       "title": "Something went wrong.",

@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import '@testing-library/jest-dom';
+import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { MonthlyLimitPartialOffer } from './MonthlyLimitPartialOffer';
@@ -63,6 +64,55 @@ describe('MonthlyLimitPartialOffer', () => {
       screen.getByText(/drop the file again for all 342 cards/)
     ).toBeInTheDocument();
     expect(screen.queryByText(/saved for 7 days/)).not.toBeInTheDocument();
+  });
+
+  it('names the per-deck cap of a throwaway-email account, not the month, with the way out', () => {
+    render(
+      <MemoryRouter>
+        <MonthlyLimitPartialOffer
+          delivered={21}
+          heldBack={9}
+          saved
+          deckCardCap={21}
+        />
+      </MemoryRouter>
+    );
+
+    expect(
+      screen.getByRole('region', {
+        name: 'Cards held back by the per-deck limit',
+      })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/a deck can have up to 21 cards/)
+    ).toHaveTextContent(
+      'On a throwaway email address, a deck can have up to 21 cards. Change your email to make bigger decks, or see the plans.'
+    );
+    expect(
+      screen.getByRole('link', { name: 'Change your email' })
+    ).toHaveAttribute('href', '/account');
+    expect(
+      screen.getByText(/The other 9 are saved for 7 days/)
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/this month's/)).not.toBeInTheDocument();
+  });
+
+  it('asks a throwaway-email account for the file again when it could not be saved', () => {
+    render(
+      <MemoryRouter>
+        <MonthlyLimitPartialOffer
+          delivered={21}
+          heldBack={9}
+          saved={false}
+          deckCardCap={21}
+        />
+      </MemoryRouter>
+    );
+
+    expect(
+      screen.getByText('Get a pass, then drop the file again for all 30 cards.')
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/100 free cards/)).not.toBeInTheDocument();
   });
 
   it('shows the Day Pass, Semester Pass and Pro offers with live prices', () => {

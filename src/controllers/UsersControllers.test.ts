@@ -3204,7 +3204,7 @@ describe('UsersController.getCardUsage', () => {
     } as unknown as express.Response & { json: Mock };
   }
 
-  it('shows a throwaway-email account the signed-out cap for its next deck', async () => {
+  it('shows a throwaway-email account the same monthly usage as any free account', async () => {
     const controller = controllerWithUsage({
       cards_used: 80,
       month_started_at: new Date(),
@@ -3215,8 +3215,8 @@ describe('UsersController.getCardUsage', () => {
     await controller.getCardUsage({} as express.Request, res);
 
     expect(res.json).toHaveBeenCalledWith({
-      cards_used: 0,
-      cards_limit: 21,
+      cards_used: 80,
+      cards_limit: 100,
       unlimited: false,
     });
   });

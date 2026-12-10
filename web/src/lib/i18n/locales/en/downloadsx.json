@@ -68,7 +68,9 @@
   },
   "cardLimitPartial": {
     "heldBack_one": "Your deck has {{delivered}} of your {{limit}} monthly cards. {{count}} more card is ready — <pricingLink>see passes and Pro</pricingLink>.",
-    "heldBack_other": "Your deck has {{delivered}} of your {{limit}} monthly cards. {{count}} more cards are ready — <pricingLink>see passes and Pro</pricingLink>."
+    "heldBack_other": "Your deck has {{delivered}} of your {{limit}} monthly cards. {{count}} more cards are ready — <pricingLink>see passes and Pro</pricingLink>.",
+    "heldBackDeckCap_one": "Your deck has the first {{delivered}} cards. {{count}} more card is ready.",
+    "heldBackDeckCap_other": "Your deck has the first {{delivered}} cards. {{count}} more cards are ready."
   },
   "truncation": {
     "converted": "Converted the first {{count}} blocks. The free plan stops there — <pricingLink>upgrade to convert the whole page</pricingLink>.",

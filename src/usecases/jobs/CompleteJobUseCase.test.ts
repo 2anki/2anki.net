@@ -293,6 +293,42 @@ describe('CompleteJobUseCase', () => {
     });
   });
 
+  it('names the per-deck cap in the partial payload of a throwaway-email deck', async () => {
+    const jobRepository = {
+      findJobById: vi.fn().mockResolvedValue({
+        id: 1,
+        object_id: 'page-1',
+        owner: 'user-a',
+        status: 'started',
+      }),
+      updateJobStatus: vi.fn().mockResolvedValue({ status: 'done' }),
+    } as unknown as JobRepository;
+
+    await new CompleteJobUseCase(jobRepository).execute(
+      'page-1',
+      'user-a',
+      21,
+      undefined,
+      0,
+      undefined,
+      {
+        cardsDelivered: 21,
+        cardsHeldBack: 9,
+        limit: 100,
+        resetOn: '2026-08-01T00:00:00.000Z',
+        deckCap: 21,
+      }
+    );
+
+    const payload = (jobRepository.updateJobStatus as Mock).mock.calls[0][3];
+    expect(JSON.parse(payload)).toMatchObject({
+      code: 'monthly_limit_partial',
+      cards_delivered: 21,
+      cards_held_back: 9,
+      deck_cap: 21,
+    });
+  });
+
   it('persists a resolved-database-path signal payload when no other signal fires', async () => {
     const jobRepository = {
       findJobById: vi.fn().mockResolvedValue({

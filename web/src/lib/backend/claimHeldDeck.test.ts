@@ -40,6 +40,26 @@ describe('Backend.claimHeldDeck', () => {
     });
   });
 
+  it('reads the per-deck cap a throwaway-email claim was cut at', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(
+        jsonResponse(200, {
+          ...PLAN_CLAIM,
+          cardsHeldBack: 9,
+          cutAt: 'month',
+          deckCardCap: 21,
+        })
+      )
+    );
+
+    await expect(new Backend().claimHeldDeck()).resolves.toMatchObject({
+      cardsHeldBack: 9,
+      cutAt: 'month',
+      deckCardCap: 21,
+    });
+  });
+
   it('reads the answerless lines the claim left out', async () => {
     vi.stubGlobal(
       'fetch',

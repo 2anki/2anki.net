@@ -14,14 +14,16 @@ export async function lookupMailHosts(
   resolveMx: ResolveMx = resolveWithSystemResolver
 ): Promise<string[]> {
   let timer: NodeJS.Timeout | undefined;
-  const timedOut = new Promise<string[]>((resolve) => {
-    timer = setTimeout(() => resolve([]), MX_LOOKUP_TIMEOUT_MS);
-  });
-  const resolved = resolveMx(domain).then(
-    (records) => records.map((record) => record.exchange),
-    () => []
-  );
   try {
+    const timedOut = new Promise<string[]>((resolve) => {
+      timer = setTimeout(() => resolve([]), MX_LOOKUP_TIMEOUT_MS);
+    });
+    const resolved = Promise.resolve()
+      .then(() => resolveMx(domain))
+      .then(
+        (records) => records.map((record) => record.exchange),
+        () => []
+      );
     return await Promise.race([resolved, timedOut]);
   } finally {
     clearTimeout(timer);

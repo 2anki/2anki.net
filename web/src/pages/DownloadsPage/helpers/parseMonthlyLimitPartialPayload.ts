@@ -6,6 +6,11 @@ export interface MonthlyLimitPartialPayload {
   cardsHeldBack: number;
   limit: number;
   resetOn?: string;
+  deckCap?: number;
+}
+
+function isPositiveWholeNumber(value: unknown): value is number {
+  return typeof value === 'number' && Number.isInteger(value) && value > 0;
 }
 
 const NOTION_PAGE_JOB_TYPES = new Set(['page', 'database']);
@@ -31,6 +36,7 @@ export function parseMonthlyLimitPartialPayload(
     cards_held_back?: unknown;
     limit?: unknown;
     reset_on?: unknown;
+    deck_cap?: unknown;
   };
   if (payload.code !== MONTHLY_LIMIT_PARTIAL_CODE) return null;
   const cardsDelivered = Number(payload.cards_delivered);
@@ -45,5 +51,8 @@ export function parseMonthlyLimitPartialPayload(
     limit,
     resetOn:
       typeof payload.reset_on === 'string' ? payload.reset_on : undefined,
+    ...(isPositiveWholeNumber(payload.deck_cap)
+      ? { deckCap: payload.deck_cap }
+      : {}),
   };
 }

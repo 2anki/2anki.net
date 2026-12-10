@@ -45,7 +45,10 @@
       "overTitle_one": "Este mazo superaría tu {{count}} tarjeta gratis de este mes.",
       "overTitle_other": "Este mazo superaría tus {{count}} tarjetas gratis de este mes.",
       "usage": "Llevas {{used}} de {{limit}}. El límite se reinicia el {{date}}.",
-      "plan": "Con un plan puedes convertir más ahora."
+      "plan": "Con un plan puedes convertir más ahora.",
+      "deckCapTitle": "Este mazo es demasiado grande para una cuenta con un correo desechable.",
+      "deckCapUsage_one": "Con un correo desechable, un mazo puede tener hasta {{count}} tarjeta. Cambia tu correo para hacer mazos más grandes.",
+      "deckCapUsage_other": "Con un correo desechable, un mazo puede tener hasta {{count}} tarjetas. Cambia tu correo para hacer mazos más grandes."
     },
     "fallback": {
       "title": "Algo salió mal.",

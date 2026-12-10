@@ -227,8 +227,6 @@ export class GetAiGiftStatusUseCase {
     if (paying) {
       return CLOSED;
     }
-    // A throwaway-email account gets what a signed-out visitor gets, and a
-    // signed-out visitor holds no credits; the grant itself refuses it too.
     if (
       userId != null &&
       (await this.deps.gifts.accountHasDisposableEmail(userId))
