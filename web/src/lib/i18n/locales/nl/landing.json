@@ -26,7 +26,8 @@
   "hero": {
     "freeQuota": "Gratis · tot 1 000 kaarten per import",
     "orPrefix": "of ",
-    "signUpFree": "meld je gratis aan"
+    "signUpFree": "meld je gratis aan",
+    "getDayPass": "koop een Day Pass voor {{price}}"
   },
   "limits": {
     "heading": "Limieten bij gratis gebruik",
@@ -40,8 +41,7 @@
     "cardsFreeAccount": "{{monthly}} per maand",
     "cardsPaid": "Geen limiet",
     "sizeFree": "100 MB",
-    "sizePaid": "Ongeveer 10 GB",
-    "getDayPass": "Koop een Day Pass"
+    "sizePaid": "Ongeveer 10 GB"
   },
   "passPrices": {
     "heading": "Meer nodig dan de gratis limiet?",

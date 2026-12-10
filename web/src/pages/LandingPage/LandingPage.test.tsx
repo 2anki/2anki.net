@@ -1,4 +1,10 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
 import '@testing-library/jest-dom';
 import { vi } from 'vitest';
 import { HelmetProvider } from 'react-helmet-async';
@@ -18,6 +24,7 @@ import { ankiFidelityProof } from './copy/ankiFidelityProof';
 import powerpointCopy from './copy/powerpoint';
 import goodnotesCopy from './copy/goodnotes';
 import aiFlashcardGeneratorCopy from './copy/ai-flashcard-generator';
+import { FALLBACK_PASS_PRICES } from '../PricingPage/payment.links';
 import { CONVERT_LANDING_PAGES } from '../ConvertLandingPage/convertLandingConfig';
 import {
   getLastDeckStore,
@@ -99,7 +106,7 @@ describe('LandingPage', () => {
     expect(table).not.toHaveTextContent('1 000');
   });
 
-  it('keeps the live pass prices below the hero', () => {
+  it('shows the priced Day Pass link and the pass prices in the hero', () => {
     const queryClient = new QueryClient({
       defaultOptions: { queries: { retry: false } },
     });
@@ -119,14 +126,42 @@ describe('LandingPage', () => {
       </MemoryRouter>
     );
     const hero = container.querySelector('#upload') as HTMLElement;
-    expect(hero).not.toHaveTextContent('$5');
-    expect(hero).not.toHaveTextContent('Day Pass');
-    const limits = screen.getByRole('region', { name: 'Limits for free use' });
-    expect(limits).toHaveTextContent('$5');
-    expect(limits).toHaveTextContent('$29');
     expect(
-      screen.getByRole('link', { name: /get a Day Pass/i })
+      within(hero).getByRole('link', { name: 'get a Day Pass for $5' })
     ).toHaveAttribute('href', '/pricing');
+    expect(
+      within(hero).getByRole('complementary', {
+        name: 'Need more than the free limit?',
+      })
+    ).toHaveTextContent('$29');
+    const limits = screen.getByRole('region', { name: 'Limits for free use' });
+    expect(limits).not.toHaveTextContent('$5');
+  });
+
+  it('keeps the fallback Day Pass price in the hero link when the live price read fails', async () => {
+    const fetchSpy = vi
+      .spyOn(globalThis, 'fetch')
+      .mockRejectedValue(new TypeError('network down'));
+    const { container } = renderLandingPage(
+      <LandingPage copy={pdfCopy} setErrorMessage={vi.fn()} />
+    );
+    const hero = container.querySelector('#upload') as HTMLElement;
+    await waitFor(() =>
+      expect(
+        within(hero).queryByTestId('landing-pass-prices-reserved')
+      ).toBeNull()
+    );
+    expect(
+      within(hero).getByRole('link', {
+        name: 'get a Day Pass for ' + FALLBACK_PASS_PRICES['24h'],
+      })
+    ).toHaveAttribute('href', '/pricing');
+    expect(
+      within(hero).queryByRole('complementary', {
+        name: 'Need more than the free limit?',
+      })
+    ).toBeNull();
+    fetchSpy.mockRestore();
   });
 
   it('keeps the import cap on the deck-to-Notion page and shows no conversion limits table', () => {

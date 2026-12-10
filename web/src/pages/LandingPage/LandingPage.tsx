@@ -11,6 +11,7 @@ import { landingViewProps } from '../../lib/adClick';
 import { persistSignupOrigin } from '../../lib/signupOrigin';
 import { canonicalUrl } from '../../lib/seo/canonicalUrl';
 import { useAppLanguage } from '../../lib/i18n/useAppLanguage';
+import { usePassPrices } from '../../lib/hooks/usePassPrices';
 import { TrustNote } from '../../components/TrustNote/TrustNote';
 import { LandingPassPrices } from '../../components/LandingPassPrices/LandingPassPrices';
 import { AiChoice } from '../../components/AiChoice/AiChoice';
@@ -59,6 +60,7 @@ interface HeroActionProps {
   copyLanguage: string;
   setErrorMessage: ErrorHandlerType;
   registerHref: string;
+  dayPassPrice: string;
   sample: boolean;
   showAiChoice: boolean;
   aiOn: boolean;
@@ -73,6 +75,7 @@ function HeroAction({
   copyLanguage,
   setErrorMessage,
   registerHref,
+  dayPassPrice,
   sample,
   showAiChoice,
   aiOn,
@@ -111,7 +114,7 @@ function HeroAction({
           aiOn={uploadAiOn}
         />
       </div>
-      <FreeLimitsLine registerHref={registerHref} />
+      <FreeLimitsLine registerHref={registerHref} dayPassPrice={dayPassPrice} />
     </>
   );
 }
@@ -164,6 +167,7 @@ function LandingPage({
   const pageKey = pageKeyFromPathname(copy.pathname);
 
   const faqJsonLd = buildFaqJsonLd(copy.faqs);
+  const passPrices = usePassPrices();
 
   const isUploadHero = heroSlot == null && copy.ctaHref == null;
 
@@ -224,6 +228,7 @@ function LandingPage({
               copyLanguage={copyLanguage}
               setErrorMessage={setErrorMessage}
               registerHref={registerHref}
+              dayPassPrice={passPrices['24h']}
               sample={copy.homeHero === true}
               showAiChoice={showAiChoice}
               aiOn={aiOn}
@@ -231,6 +236,7 @@ function LandingPage({
               onChooseAi={chooseAi}
             />
             {copy.homeHero === true && <TrustNote />}
+            <LandingPassPrices centered={copy.homeHero === true} />
           </div>
           <div className={styles.heroExample}>
             <ExampleCard />
@@ -310,15 +316,7 @@ function LandingPage({
         </section>
       )}
 
-      {isUploadHero ? (
-        <FreeLimitsSection />
-      ) : (
-        <section className={styles.section}>
-          <div className={styles.container}>
-            <LandingPassPrices />
-          </div>
-        </section>
-      )}
+      {isUploadHero && <FreeLimitsSection />}
 
       <section className={styles.section}>
         <div className={styles.container}>

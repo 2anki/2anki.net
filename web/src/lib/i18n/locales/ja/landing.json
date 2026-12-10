@@ -26,7 +26,8 @@
   "hero": {
     "freeQuota": "無料 · 1 回のインポートで最大 1 000 枚",
     "orPrefix": "または ",
-    "signUpFree": "無料で登録"
+    "signUpFree": "無料で登録",
+    "getDayPass": "{{price}} の Day Pass を購入"
   },
   "limits": {
     "heading": "無料で使える範囲",
@@ -40,8 +41,7 @@
     "cardsFreeAccount": "月 {{monthly}} 枚",
     "cardsPaid": "上限なし",
     "sizeFree": "100 MB",
-    "sizePaid": "約 10 GB",
-    "getDayPass": "Day Pass を購入"
+    "sizePaid": "約 10 GB"
   },
   "passPrices": {
     "heading": "無料の上限では足りませんか？",

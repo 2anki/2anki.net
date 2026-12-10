@@ -26,7 +26,8 @@
   "hero": {
     "freeQuota": "Kostenlos · bis zu 1 000 Karten pro Import",
     "orPrefix": "oder ",
-    "signUpFree": "kostenlos registrieren"
+    "signUpFree": "kostenlos registrieren",
+    "getDayPass": "hol dir einen Day Pass für {{price}}"
   },
   "limits": {
     "heading": "Limits bei kostenloser Nutzung",
@@ -40,8 +41,7 @@
     "cardsFreeAccount": "{{monthly}} im Monat",
     "cardsPaid": "Kein Limit",
     "sizeFree": "100 MB",
-    "sizePaid": "Etwa 10 GB",
-    "getDayPass": "Day Pass holen"
+    "sizePaid": "Etwa 10 GB"
   },
   "passPrices": {
     "heading": "Mehr als das kostenlose Limit nötig?",

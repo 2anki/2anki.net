@@ -26,7 +26,8 @@
   "hero": {
     "freeQuota": "Бесплатно · до 1 000 карт за один импорт",
     "orPrefix": "или ",
-    "signUpFree": "зарегистрируйся бесплатно"
+    "signUpFree": "зарегистрируйся бесплатно",
+    "getDayPass": "купи Day Pass за {{price}}"
   },
   "limits": {
     "heading": "Лимиты бесплатного использования",
@@ -40,8 +41,7 @@
     "cardsFreeAccount": "{{monthly}} в месяц",
     "cardsPaid": "Без лимита",
     "sizeFree": "100 МБ",
-    "sizePaid": "Около 10 ГБ",
-    "getDayPass": "Купить Day Pass"
+    "sizePaid": "Около 10 ГБ"
   },
   "passPrices": {
     "heading": "Нужно больше, чем бесплатный лимит?",
