@@ -1,0 +1,108 @@
+{
+  "hero": {
+    "headlineNotes": "Tes notes en entrée.",
+    "headlineDeck": "Un paquet Anki en sortie.",
+    "subtitle": "Dépose un export Notion, un PDF, un fichier Word, des diapositives ou un tableur. Les toggles, les titres et les paires question et réponse deviennent des cartes, et tu télécharges un .apkg qui s'ouvre dans Anki."
+  },
+  "example": {
+    "label": "Un toggle Notion qui devient une carte Anki",
+    "notesStep": "Tes notes dans Notion",
+    "pageTitle": "Membre supérieur : nerfs",
+    "firstQuestion": "Quel nerf innerve le deltoïde ?",
+    "firstAnswer": "Nerf axillaire, racines C5 et C6. Menacé en cas de fracture du col chirurgical de l'humérus.",
+    "secondQuestion": "Quel nerf est menacé en cas de fracture de la diaphyse humérale ?",
+    "thirdQuestion": "Qu'innerve le nerf musculo-cutané ?",
+    "readStep": "2anki lit chaque toggle : le titre est le recto, le contenu est le verso.",
+    "cardStep": "La carte dans Anki",
+    "deckName": "Anatomie::Membre supérieur",
+    "answer": "Nerf axillaire",
+    "answerDetail": "Racines C5 et C6. Menacé en cas de fracture du col chirurgical de l'humérus.",
+    "fileName": "Nerfs du membre supérieur",
+    "fileLine_one": "{{name}}.apkg · {{count}} carte",
+    "fileLine_other": "{{name}}.apkg · {{count}} cartes"
+  },
+  "formats": {
+    "heading": "Ce que tu peux déposer",
+    "intro": "Dépose un fichier, ou tout un export Notion en .zip. Les fichiers jusqu'à {{free}} sont gratuits, et une offre payante accepte des envois jusqu'à environ {{paid}}.",
+    "notionDetail": "Exporte la page en HTML et dépose le .zip ou le dossier décompressé.",
+    "documents": "Documents",
+    "slides": "Diapositives",
+    "spreadsheets": "Tableurs",
+    "outlines": "Plans",
+    "photos": "Photos de notes",
+    "photosDetail": "<page>Photo vers paquet</page> les lit avec l'IA.",
+    "deck": "Déjà un paquet",
+    "deckDetail": "Un .apkg est déjà un paquet, il n'y a donc rien à convertir. Ouvre-le dans Anki, ou <page>imprime-le en PDF</page>."
+  },
+  "steps": {
+    "heading": "Comment une page devient un paquet",
+    "drop": {
+      "title": "Dépose tes notes",
+      "body": "Un fichier de ton ordinateur ou de ton téléphone. Les toggles, les titres et les paires question et réponse indiquent à 2anki où commence chaque carte."
+    },
+    "build": {
+      "title": "2anki crée les cartes",
+      "body": "Le titre d'un toggle devient le recto et son contenu le verso. Les images, l'audio et les blocs de code suivent, et les cartes à trous, à réponse tapée et à choix multiple fonctionnent aussi."
+    },
+    "open": {
+      "title": "Ouvre le paquet dans Anki",
+      "body": "Télécharge le .apkg et ouvre-le dans Anki, AnkiDroid ou n'importe quel client Anki. Les cartes sont prêtes à réviser."
+    }
+  },
+  "plans": {
+    "heading": "Ce qui est gratuit, et ce que payer ajoute",
+    "intro": "Convertir est gratuit. Payer lève la limite de cartes pour un jour, une semaine, un semestre ou au mois.",
+    "seePlans": "Voir les offres et les prix",
+    "noAccount": "Sans compte",
+    "freeAccount": "Compte gratuit",
+    "passes": "Day, Week ou Semester Pass",
+    "passPrices": "{{day}} · {{week}} · {{semester}}, en une fois",
+    "proMonthly": "{{monthly}} par mois",
+    "proMonthlyOrYearly": "{{monthly}} par mois ou {{annual}} par an",
+    "cards": "Cartes",
+    "perConversion": "{{cards}} par conversion",
+    "perMonth": "{{cards}} par mois",
+    "whilePassLasts": "Illimitées tant que le pass dure",
+    "uploadSize": "Taille d'envoi",
+    "aboutSize": "Environ {{size}}",
+    "aiCredits": "Crédits IA",
+    "howYouPay": "Comment tu paies",
+    "payNothing": "Rien",
+    "payOnce": "Une fois, sans abonnement",
+    "paySubscription": "Un abonnement résiliable à tout moment",
+    "currencyNote": "Prix en USD. Le paiement peut être débité dans ta devise locale."
+  },
+  "elsewhere": {
+    "heading": "Sur ton téléphone, ou dans ton chat IA",
+    "appTitle": "Sur iPhone, iPad et Mac",
+    "appBody": "L'app 2anki convertit tes fichiers sur l'appareil, donc rien n'est envoyé. Elle est gratuite sur l'App Store, et Day Pass, Week Pass, Semester Pass et Pro sont des achats intégrés.",
+    "appLink": "Obtenir l'app",
+    "connectorTitle": "Dans Claude ou ChatGPT",
+    "connectorBody": "Ajoute 2anki comme connecteur, puis demande des cartes dans n'importe quelle conversation. La réponse contient un lien de téléchargement du .apkg. Il faut un compte 2anki, et les comptes gratuits gardent leur limite mensuelle de cartes.",
+    "connectorUrl": "URL du connecteur",
+    "copy": "Copier",
+    "copied": "Copié",
+    "connectorLink": "Le configurer dans Claude ou ChatGPT"
+  },
+  "faq": {
+    "heading": "Les premières questions qu'on nous pose",
+    "accountQuestion": "Ai-je besoin d'un compte ?",
+    "accountAnonymous_one": "Non. Dépose un fichier et télécharge le paquet, avec jusqu'à {{count}} carte par conversion.",
+    "accountAnonymous_other": "Non. Dépose un fichier et télécharge le paquet, avec jusqu'à {{count}} cartes par conversion.",
+    "accountFree_one": "Un compte gratuit te donne {{count}} carte par mois.",
+    "accountFree_other": "Un compte gratuit te donne {{count}} cartes par mois.",
+    "notesQuestion": "Comment écrire mes notes pour qu'elles deviennent des cartes ?",
+    "notesAnswer": "Dans Notion, mets la question dans le titre d'un toggle et la réponse à l'intérieur. Dans les autres fichiers, écris des paires question et réponse, ou utilise des titres avec la réponse en dessous.",
+    "claudeQuestion": "Mes notes n'ont ni toggles ni titres. Est-ce que ça marchera ?",
+    "claudeAnswer": "Coche {{choice}}. Claude (Anthropic) lit le texte de ton fichier et écrit les cartes, et tu peux voir un échantillon gratuit avant. Cela utilise des crédits IA, inclus dans chaque pass et dans Pro.",
+    "typesQuestion": "Peut-il créer des cartes à trous et à choix multiple ?",
+    "typesAnswer": "Oui. 2anki crée des cartes simples, à trous, à réponse tapée et à choix multiple, et tu choisis l'apparence du recto et du verso dans les <page>options de carte</page>.",
+    "cancelAnswer": "Oui, en un clic depuis ton compte. Les pass sont un paiement unique, il n'y a donc rien à résilier."
+  },
+  "final": {
+    "heading": "Fais un paquet de ton prochain cours",
+    "body_one": "Sans compte, jusqu'à {{count}} carte par conversion.",
+    "body_other": "Sans compte, jusqu'à {{count}} cartes par conversion.",
+    "cta": "Convertir un fichier"
+  }
+}

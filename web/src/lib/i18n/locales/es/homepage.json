@@ -1,0 +1,108 @@
+{
+  "hero": {
+    "headlineNotes": "Entran tus apuntes.",
+    "headlineDeck": "Sale un mazo de Anki.",
+    "subtitle": "Suelta una exportación de Notion, un PDF, un archivo de Word, diapositivas o una hoja de cálculo. Los toggles, los encabezados y los pares de pregunta y respuesta se convierten en tarjetas, y descargas un .apkg que se abre en Anki."
+  },
+  "example": {
+    "label": "Un toggle de Notion que se convierte en una tarjeta de Anki",
+    "notesStep": "Tus apuntes en Notion",
+    "pageTitle": "Miembro superior: nervios",
+    "firstQuestion": "¿Qué nervio inerva el deltoides?",
+    "firstAnswer": "Nervio axilar, raíces C5 y C6. En riesgo en una fractura del cuello quirúrgico del húmero.",
+    "secondQuestion": "¿Qué nervio está en riesgo en una fractura de la diáfisis humeral?",
+    "thirdQuestion": "¿Qué inerva el nervio musculocutáneo?",
+    "readStep": "2anki lee cada toggle: el título es el anverso y lo que hay dentro es el reverso.",
+    "cardStep": "La tarjeta en Anki",
+    "deckName": "Anatomía::Miembro superior",
+    "answer": "Nervio axilar",
+    "answerDetail": "Raíces C5 y C6. En riesgo en una fractura del cuello quirúrgico del húmero.",
+    "fileName": "Nervios del miembro superior",
+    "fileLine_one": "{{name}}.apkg · {{count}} tarjeta",
+    "fileLine_other": "{{name}}.apkg · {{count}} tarjetas"
+  },
+  "formats": {
+    "heading": "Lo que puedes subir",
+    "intro": "Sube un archivo o una exportación completa de Notion en .zip. Los archivos de hasta {{free}} son gratis, y un plan de pago acepta subidas de hasta unos {{paid}}.",
+    "notionDetail": "Exporta la página como HTML y suelta el .zip o la carpeta descomprimida.",
+    "documents": "Documentos",
+    "slides": "Diapositivas",
+    "spreadsheets": "Hojas de cálculo",
+    "outlines": "Esquemas",
+    "photos": "Fotos de apuntes",
+    "photosDetail": "<page>Foto a mazo</page> las lee con IA.",
+    "deck": "Ya es un mazo",
+    "deckDetail": "Un .apkg ya es un mazo, así que no hay nada que convertir. Ábrelo en Anki o <page>imprímelo como PDF</page>."
+  },
+  "steps": {
+    "heading": "Cómo una página se convierte en un mazo",
+    "drop": {
+      "title": "Sube tus apuntes",
+      "body": "Un archivo de tu ordenador o tu móvil. Los toggles, los encabezados y los pares de pregunta y respuesta le indican a 2anki dónde empieza cada tarjeta."
+    },
+    "build": {
+      "title": "2anki crea las tarjetas",
+      "body": "El título de un toggle se convierte en el anverso y lo de dentro en el reverso. Las imágenes, el audio y los bloques de código se conservan, y también funcionan cloze, respuestas escritas y opción múltiple."
+    },
+    "open": {
+      "title": "Abre el mazo en Anki",
+      "body": "Descarga el .apkg y ábrelo en Anki, AnkiDroid o cualquier cliente de Anki. Las tarjetas están listas para repasar."
+    }
+  },
+  "plans": {
+    "heading": "Qué es gratis y qué añade pagar",
+    "intro": "Convertir es gratis. Pagar quita el límite de tarjetas por un día, una semana, un semestre o cada mes.",
+    "seePlans": "Ver planes y precios",
+    "noAccount": "Sin cuenta",
+    "freeAccount": "Cuenta gratuita",
+    "passes": "Day, Week o Semester Pass",
+    "passPrices": "{{day}} · {{week}} · {{semester}}, un solo pago",
+    "proMonthly": "{{monthly}} al mes",
+    "proMonthlyOrYearly": "{{monthly}} al mes o {{annual}} al año",
+    "cards": "Tarjetas",
+    "perConversion": "{{cards}} por conversión",
+    "perMonth": "{{cards}} al mes",
+    "whilePassLasts": "Ilimitadas mientras dure el pase",
+    "uploadSize": "Tamaño de subida",
+    "aboutSize": "Unos {{size}}",
+    "aiCredits": "Créditos de IA",
+    "howYouPay": "Cómo pagas",
+    "payNothing": "Nada",
+    "payOnce": "Una vez, sin suscripción",
+    "paySubscription": "Una suscripción que puedes cancelar cuando quieras",
+    "currencyNote": "Precios en USD. El pago puede cobrarse en tu moneda local."
+  },
+  "elsewhere": {
+    "heading": "En tu móvil o dentro de tu chat de IA",
+    "appTitle": "En iPhone, iPad y Mac",
+    "appBody": "La app de 2anki convierte tus archivos en el dispositivo, así que no se sube nada. Es gratis en la App Store, y Day Pass, Week Pass, Semester Pass y Pro son compras dentro de la app.",
+    "appLink": "Consigue la app",
+    "connectorTitle": "En Claude o ChatGPT",
+    "connectorBody": "Añade 2anki como conector y pide tarjetas en cualquier conversación. La respuesta trae un enlace de descarga del .apkg. Necesitas una cuenta de 2anki, y las cuentas gratuitas mantienen su límite mensual de tarjetas.",
+    "connectorUrl": "URL del conector",
+    "copy": "Copiar",
+    "copied": "Copiado",
+    "connectorLink": "Configúralo en Claude o ChatGPT"
+  },
+  "faq": {
+    "heading": "Lo primero que pregunta la gente",
+    "accountQuestion": "¿Necesito una cuenta?",
+    "accountAnonymous_one": "No. Sube un archivo y descarga el mazo, con hasta {{count}} tarjeta por conversión.",
+    "accountAnonymous_other": "No. Sube un archivo y descarga el mazo, con hasta {{count}} tarjetas por conversión.",
+    "accountFree_one": "Una cuenta gratuita te da {{count}} tarjeta al mes.",
+    "accountFree_other": "Una cuenta gratuita te da {{count}} tarjetas al mes.",
+    "notesQuestion": "¿Cómo escribo mis apuntes para que se conviertan en tarjetas?",
+    "notesAnswer": "En Notion, pon la pregunta en el título de un toggle y la respuesta dentro. En otros archivos, escribe pares de pregunta y respuesta, o usa encabezados con la respuesta debajo.",
+    "claudeQuestion": "Mis apuntes no tienen toggles ni encabezados. ¿Funcionará?",
+    "claudeAnswer": "Marca {{choice}}. Claude (Anthropic) lee el texto de tu archivo y escribe las tarjetas, y antes puedes ver una muestra gratis. Funciona con créditos de IA, que vienen con cada pase y con Pro.",
+    "typesQuestion": "¿Puede crear tarjetas cloze y de opción múltiple?",
+    "typesAnswer": "Sí. 2anki crea tarjetas básicas, cloze, de respuesta escrita y de opción múltiple, y en las <page>opciones de tarjeta</page> eliges cómo se ven el anverso y el reverso.",
+    "cancelAnswer": "Sí, con un clic desde tu cuenta. Los pases son un solo pago, así que no hay nada que cancelar."
+  },
+  "final": {
+    "heading": "Haz un mazo con tu próxima clase",
+    "body_one": "Sin cuenta, hasta {{count}} tarjeta por conversión.",
+    "body_other": "Sin cuenta, hasta {{count}} tarjetas por conversión.",
+    "cta": "Convertir un archivo"
+  }
+}

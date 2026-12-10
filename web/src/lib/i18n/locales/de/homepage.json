@@ -1,0 +1,108 @@
+{
+  "hero": {
+    "headlineNotes": "Deine Notizen rein.",
+    "headlineDeck": "Ein Anki-Stapel raus.",
+    "subtitle": "Zieh einen Notion-Export, ein PDF, eine Word-Datei, Folien oder eine Tabelle hierher. Toggles, Überschriften und Frage-Antwort-Paare werden zu Karten, und du lädst eine .apkg herunter, die sich in Anki öffnet."
+  },
+  "example": {
+    "label": "Ein Notion-Toggle wird zu einer Anki-Karte",
+    "notesStep": "Deine Notizen in Notion",
+    "pageTitle": "Obere Extremität: Nerven",
+    "firstQuestion": "Welcher Nerv versorgt den M. deltoideus?",
+    "firstAnswer": "N. axillaris, Wurzeln C5 und C6. Gefährdet bei einer Fraktur des Collum chirurgicum des Humerus.",
+    "secondQuestion": "Welcher Nerv ist bei einer Humerusschaftfraktur gefährdet?",
+    "thirdQuestion": "Was versorgt der N. musculocutaneus?",
+    "readStep": "2anki liest jedes Toggle: Der Titel ist die Vorderseite, der Inhalt die Rückseite.",
+    "cardStep": "Die Karte in Anki",
+    "deckName": "Anatomie::Obere Extremität",
+    "answer": "N. axillaris",
+    "answerDetail": "Wurzeln C5 und C6. Gefährdet bei einer Fraktur des Collum chirurgicum des Humerus.",
+    "fileName": "Nerven obere Extremität",
+    "fileLine_one": "{{name}}.apkg · {{count}} Karte",
+    "fileLine_other": "{{name}}.apkg · {{count}} Karten"
+  },
+  "formats": {
+    "heading": "Was du hochladen kannst",
+    "intro": "Lade eine Datei hoch oder einen ganzen Notion-Export als .zip. Dateien bis {{free}} sind kostenlos, und ein bezahlter Plan nimmt Uploads bis etwa {{paid}}.",
+    "notionDetail": "Exportiere die Seite als HTML und zieh die .zip oder den entpackten Ordner hierher.",
+    "documents": "Dokumente",
+    "slides": "Folien",
+    "spreadsheets": "Tabellen",
+    "outlines": "Gliederungen",
+    "photos": "Fotos von Notizen",
+    "photosDetail": "<page>Foto zu Stapel</page> liest sie mit KI.",
+    "deck": "Schon ein Stapel",
+    "deckDetail": "Eine .apkg ist schon ein Stapel, es gibt also nichts umzuwandeln. Öffne sie in Anki oder <page>druck sie als PDF</page>."
+  },
+  "steps": {
+    "heading": "Wie aus einer Seite ein Stapel wird",
+    "drop": {
+      "title": "Notizen hochladen",
+      "body": "Eine Datei von deinem Computer oder Handy. Toggles, Überschriften und Frage-Antwort-Paare zeigen 2anki, wo jede Karte beginnt."
+    },
+    "build": {
+      "title": "2anki baut die Karten",
+      "body": "Der Titel eines Toggles wird zur Vorderseite, der Inhalt zur Rückseite. Bilder, Audio und Codeblöcke kommen mit, und Lückentext, Eingabekarten und Multiple Choice funktionieren auch."
+    },
+    "open": {
+      "title": "Stapel in Anki öffnen",
+      "body": "Lade die .apkg herunter und öffne sie in Anki, AnkiDroid oder einem anderen Anki-Client. Die Karten sind bereit zum Lernen."
+    }
+  },
+  "plans": {
+    "heading": "Was kostenlos ist und was Bezahlen dazugibt",
+    "intro": "Umwandeln ist kostenlos. Bezahlen hebt das Kartenlimit auf, für einen Tag, eine Woche, ein Semester oder monatlich.",
+    "seePlans": "Pläne und Preise ansehen",
+    "noAccount": "Ohne Konto",
+    "freeAccount": "Kostenloses Konto",
+    "passes": "Day, Week oder Semester Pass",
+    "passPrices": "{{day}} · {{week}} · {{semester}}, einmalig",
+    "proMonthly": "{{monthly}} im Monat",
+    "proMonthlyOrYearly": "{{monthly}} im Monat oder {{annual}} im Jahr",
+    "cards": "Karten",
+    "perConversion": "{{cards}} pro Umwandlung",
+    "perMonth": "{{cards}} im Monat",
+    "whilePassLasts": "Unbegrenzt, solange der Pass läuft",
+    "uploadSize": "Upload-Größe",
+    "aboutSize": "Etwa {{size}}",
+    "aiCredits": "KI-Credits",
+    "howYouPay": "Wie du zahlst",
+    "payNothing": "Gar nicht",
+    "payOnce": "Einmal, kein Abo",
+    "paySubscription": "Ein Abo, jederzeit kündbar",
+    "currencyNote": "Preise in USD. Beim Bezahlen kann in deiner Landeswährung abgerechnet werden."
+  },
+  "elsewhere": {
+    "heading": "Auf dem Handy oder in deinem KI-Chat",
+    "appTitle": "Auf iPhone, iPad und Mac",
+    "appBody": "Die 2anki-App wandelt deine Dateien auf dem Gerät um, es wird also nichts hochgeladen. Sie ist kostenlos im App Store, und Day Pass, Week Pass, Semester Pass und Pro sind In-App-Käufe.",
+    "appLink": "App holen",
+    "connectorTitle": "In Claude oder ChatGPT",
+    "connectorBody": "Füge 2anki als Connector hinzu und bitte in jedem Gespräch um Karteikarten. Die Antwort enthält einen Download-Link für die .apkg. Du brauchst ein 2anki-Konto, und kostenlose Konten behalten ihr monatliches Kartenlimit.",
+    "connectorUrl": "Connector-URL",
+    "copy": "Kopieren",
+    "copied": "Kopiert",
+    "connectorLink": "In Claude oder ChatGPT einrichten"
+  },
+  "faq": {
+    "heading": "Was Leute zuerst fragen",
+    "accountQuestion": "Brauche ich ein Konto?",
+    "accountAnonymous_one": "Nein. Lade eine Datei hoch und den Stapel herunter, mit bis zu {{count}} Karte pro Umwandlung.",
+    "accountAnonymous_other": "Nein. Lade eine Datei hoch und den Stapel herunter, mit bis zu {{count}} Karten pro Umwandlung.",
+    "accountFree_one": "Ein kostenloses Konto gibt dir {{count}} Karte im Monat.",
+    "accountFree_other": "Ein kostenloses Konto gibt dir {{count}} Karten im Monat.",
+    "notesQuestion": "Wie schreibe ich meine Notizen, damit Karten daraus werden?",
+    "notesAnswer": "Schreib in Notion die Frage in den Titel eines Toggles und die Antwort in das Toggle. In anderen Dateien schreibst du Frage-Antwort-Paare oder nutzt Überschriften mit der Antwort darunter.",
+    "claudeQuestion": "Meine Notizen haben keine Toggles oder Überschriften. Klappt das trotzdem?",
+    "claudeAnswer": "Hak {{choice}} an. Claude (Anthropic) liest den Text in deiner Datei und schreibt die Karten, und du siehst vorher eine kostenlose Probe. Das läuft über KI-Credits, die bei jedem Pass und bei Pro dabei sind.",
+    "typesQuestion": "Kann es Lückentext- und Multiple-Choice-Karten machen?",
+    "typesAnswer": "Ja. 2anki macht Basis-, Lückentext-, Eingabe- und Multiple-Choice-Karten, und in den <page>Kartenoptionen</page> legst du fest, wie Vorder- und Rückseite aussehen.",
+    "cancelAnswer": "Ja, mit einem Klick in deinem Konto. Pässe sind eine einmalige Zahlung, da gibt es nichts zu kündigen."
+  },
+  "final": {
+    "heading": "Mach einen Stapel aus deiner nächsten Vorlesung",
+    "body_one": "Ohne Konto bis zu {{count}} Karte pro Umwandlung.",
+    "body_other": "Ohne Konto bis zu {{count}} Karten pro Umwandlung.",
+    "cta": "Datei umwandeln"
+  }
+}

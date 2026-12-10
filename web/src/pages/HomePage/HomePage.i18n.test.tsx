@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import '@testing-library/jest-dom';
@@ -10,6 +10,14 @@ import { HomePage } from './HomePage';
 vi.mock('../../lib/analytics/track', () => ({
   track: vi.fn(),
 }));
+
+function openQuestion(question: string) {
+  const details = screen.getByText(question).closest('details');
+  if (details == null) throw new Error('question not rendered');
+  act(() => {
+    details.open = true;
+  });
+}
 
 function renderHome() {
   const queryClient = new QueryClient({
@@ -38,17 +46,16 @@ describe('HomePage in German', () => {
     expect(
       screen.getByRole('heading', {
         level: 1,
-        name: 'Karteikarten, die in Anki funktionieren',
+        name: 'Deine Notizen rein. Ein Anki-Stapel raus.',
       })
     ).toBeInTheDocument();
   });
 
-  it('translates the hero line once, with no create-account link after it', () => {
+  it('translates the hero line, with no create-account link after it', () => {
     renderHome();
-    expect(screen.getAllByText(/atomare/)).toHaveLength(1);
     expect(
       screen.getByText(
-        /sauberes Cloze, atomare Karten, die richtigen Notiztypen/
+        'Zieh einen Notion-Export, ein PDF, eine Word-Datei, Folien oder eine Tabelle hierher. Toggles, Überschriften und Frage-Antwort-Paare werden zu Karten, und du lädst eine .apkg herunter, die sich in Anki öffnet.'
       )
     ).toBeInTheDocument();
     expect(
@@ -56,40 +63,36 @@ describe('HomePage in German', () => {
     ).not.toBeInTheDocument();
   });
 
-  it('translates the card-options footer link', () => {
+  it('translates the card options link in the FAQ', () => {
     renderHome();
+    openQuestion('Kann es Lückentext- und Multiple-Choice-Karten machen?');
     expect(
       screen.getByRole('link', { name: 'Kartenoptionen' })
     ).toBeInTheDocument();
   });
 
-  it('translates the lower-half features heading', () => {
+  it('translates every section heading', () => {
     renderHome();
     expect(
-      screen.getByRole('heading', {
-        level: 2,
-        name: 'Weitere Möglichkeiten, 2anki zu nutzen',
-      })
-    ).toBeInTheDocument();
+      screen
+        .getAllByRole('heading', { level: 2 })
+        .map((heading) => heading.textContent)
+    ).toEqual([
+      'Was du hochladen kannst',
+      'Wie aus einer Seite ein Stapel wird',
+      'Was kostenlos ist und was Bezahlen dazugibt',
+      'Auf dem Handy oder in deinem KI-Chat',
+      'Was Leute zuerst fragen',
+      'Mach einen Stapel aus deiner nächsten Vorlesung',
+      'Beliebte Konvertierungen',
+      'Für dein Studium gemacht',
+    ]);
   });
 
-  it('translates the walkthroughs heading and show-all toggle', () => {
+  it('translates the plural file line in the drawn example', () => {
     renderHome();
     expect(
-      screen.getByRole('heading', { level: 2, name: 'Anleitungen' })
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole('button', { name: '▾ Alle 10 Videos anzeigen' })
-    ).toBeInTheDocument();
-  });
-
-  it('translates a feature card label and body', () => {
-    renderHome();
-    expect(screen.getByText('Notion zu Anki')).toBeInTheDocument();
-    expect(
-      screen.getByText(
-        'Wandle eine Notion-Seite in einen Stapel um — Toggles werden zu Karten.'
-      )
+      screen.getByText('Nerven obere Extremität.apkg · 3 Karten')
     ).toBeInTheDocument();
   });
 });

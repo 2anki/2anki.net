@@ -1,0 +1,104 @@
+{
+  "hero": {
+    "headlineNotes": "ノートを入れると、",
+    "headlineDeck": "Anki デッキが出てきます。",
+    "subtitle": "Notion のエクスポート、PDF、Word ファイル、スライド、スプレッドシートをドロップしてください。トグル、見出し、質問と答えのペアがカードになり、Anki で開ける .apkg をダウンロードできます。"
+  },
+  "example": {
+    "label": "Notion のトグルが Anki のカードになる例",
+    "notesStep": "Notion のノート",
+    "pageTitle": "上肢：神経",
+    "firstQuestion": "三角筋を支配する神経は？",
+    "firstAnswer": "腋窩神経、C5 と C6 の神経根。上腕骨外科頸骨折で損傷のおそれがあります。",
+    "secondQuestion": "上腕骨骨幹部骨折で損傷のおそれがある神経は？",
+    "thirdQuestion": "筋皮神経が支配するのは？",
+    "readStep": "2anki は各トグルを読み取ります。タイトルが表面、中身が裏面です。",
+    "cardStep": "Anki のカード",
+    "deckName": "解剖学::上肢",
+    "answer": "腋窩神経",
+    "answerDetail": "C5 と C6 の神経根。上腕骨外科頸骨折で損傷のおそれがあります。",
+    "fileName": "上肢の神経",
+    "fileLine_other": "{{name}}.apkg · {{count}} 枚のカード"
+  },
+  "formats": {
+    "heading": "アップロードできるもの",
+    "intro": "ファイルを 1 つ、または Notion のエクスポート全体を .zip でアップロードできます。{{free}} までのファイルは無料で、有料プランでは約 {{paid}} までアップロードできます。",
+    "notionDetail": "ページを HTML でエクスポートし、.zip か展開したフォルダーをドロップしてください。",
+    "documents": "文書",
+    "slides": "スライド",
+    "spreadsheets": "スプレッドシート",
+    "outlines": "アウトライン",
+    "photos": "ノートの写真",
+    "photosDetail": "<page>写真からデッキ</page>が AI で読み取ります。",
+    "deck": "すでにデッキのもの",
+    "deckDetail": ".apkg はすでにデッキなので、変換するものはありません。Anki で開くか、<page>PDF として印刷</page>してください。"
+  },
+  "steps": {
+    "heading": "ページがデッキになるまで",
+    "drop": {
+      "title": "ノートをアップロード",
+      "body": "パソコンやスマートフォンのファイルを使えます。トグル、見出し、質問と答えのペアが、各カードの始まりを 2anki に伝えます。"
+    },
+    "build": {
+      "title": "2anki がカードを作成",
+      "body": "トグルのタイトルが表面に、中身が裏面になります。画像、音声、コードブロックもそのまま入り、穴埋め、入力式、多肢選択にも対応しています。"
+    },
+    "open": {
+      "title": "Anki でデッキを開く",
+      "body": ".apkg をダウンロードして、Anki、AnkiDroid、または任意の Anki クライアントで開いてください。すぐに復習を始められます。"
+    }
+  },
+  "plans": {
+    "heading": "無料でできること、有料で増えること",
+    "intro": "変換は無料です。有料にすると、1 日、1 週間、1 学期、または毎月の単位でカードの上限がなくなります。",
+    "seePlans": "プランと料金を見る",
+    "noAccount": "アカウントなし",
+    "freeAccount": "無料アカウント",
+    "passes": "Day、Week、Semester Pass",
+    "passPrices": "{{day}} · {{week}} · {{semester}}、買い切り",
+    "proMonthly": "月 {{monthly}}",
+    "proMonthlyOrYearly": "月 {{monthly}} または年 {{annual}}",
+    "cards": "カード",
+    "perConversion": "1 回の変換につき {{cards}} 枚",
+    "perMonth": "月 {{cards}} 枚",
+    "whilePassLasts": "パスの期間中は無制限",
+    "uploadSize": "アップロードサイズ",
+    "aboutSize": "約 {{size}}",
+    "aiCredits": "AI クレジット",
+    "howYouPay": "支払い方法",
+    "payNothing": "なし",
+    "payOnce": "1 回のみ、サブスクリプションなし",
+    "paySubscription": "いつでも解約できるサブスクリプション",
+    "currencyNote": "価格は USD です。決済では現地通貨で請求される場合があります。"
+  },
+  "elsewhere": {
+    "heading": "スマートフォンで、または AI チャットの中で",
+    "appTitle": "iPhone、iPad、Mac で",
+    "appBody": "2anki アプリはファイルを端末上で変換するので、何もアップロードされません。App Store で無料で、Day Pass、Week Pass、Semester Pass、Pro はアプリ内課金です。",
+    "appLink": "アプリを入手",
+    "connectorTitle": "Claude や ChatGPT で",
+    "connectorBody": "2anki をコネクターとして追加すると、どの会話でもフラッシュカードを頼めます。返信に .apkg のダウンロードリンクが付きます。2anki アカウントが必要で、無料アカウントは月ごとのカード上限が適用されます。",
+    "connectorUrl": "コネクター URL",
+    "copy": "コピー",
+    "copied": "コピーしました",
+    "connectorLink": "Claude や ChatGPT で設定する"
+  },
+  "faq": {
+    "heading": "よくある質問",
+    "accountQuestion": "アカウントは必要ですか？",
+    "accountAnonymous_other": "いいえ。ファイルをアップロードしてデッキをダウンロードできます。1 回の変換につき {{count}} 枚までです。",
+    "accountFree_other": "無料アカウントでは月 {{count}} 枚まで作れます。",
+    "notesQuestion": "カードになるようにノートを書くには？",
+    "notesAnswer": "Notion では、質問をトグルのタイトルに、答えをトグルの中に書きます。ほかのファイルでは、質問と答えのペアを書くか、見出しの下に答えを書きます。",
+    "claudeQuestion": "ノートにトグルも見出しもありません。使えますか？",
+    "claudeAnswer": "「{{choice}}」にチェックを入れてください。Claude (Anthropic) がファイルのテキストを読んでカードを書き、先に無料のサンプルを見られます。AI クレジットを使い、クレジットは各パスと Pro に含まれます。",
+    "typesQuestion": "穴埋めや多肢選択のカードも作れますか？",
+    "typesAnswer": "はい。2anki は基本、穴埋め、入力式、多肢選択のカードを作れます。表面と裏面の見た目は<page>カードのオプション</page>で選べます。",
+    "cancelAnswer": "はい、アカウントからワンクリックで解約できます。パスは 1 回払いなので、解約するものはありません。"
+  },
+  "final": {
+    "heading": "次の講義からデッキを作りましょう",
+    "body_other": "アカウントなしでも、1 回の変換につき {{count}} 枚まで作れます。",
+    "cta": "ファイルを変換"
+  }
+}

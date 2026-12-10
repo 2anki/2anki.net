@@ -55,79 +55,9 @@
   },
   "home": {
     "hero": {
-      "headline": "Des cartes qui fonctionnent dans Anki",
-      "subtitle": "Dépose une page Notion et récupère un paquet que tu n'auras pas à corriger: cloze propre, cartes atomiques, les bons types de notes. PDF, Quizlet, Markdown, HTML et CSV aussi.",
       "cardOptions": "Options de carte",
-      "nativeApps": "Aussi sur iPhone, iPad et Mac →",
       "sampleLead": "Pas encore de fichier ?",
       "sampleButton": "Essayer un exemple"
-    },
-    "howItWorks": {
-      "heading": "Comment ça marche",
-      "steps": {
-        "upload": {
-          "title": "Importe",
-          "body": "Dépose un export Notion ou un fichier PDF, Markdown, HTML, CSV, Word ou Excel."
-        },
-        "convert": {
-          "title": "Convertis",
-          "body": "Chaque liste à bascule Notion devient une carte, et dans un fichier Word chaque titre devient le recto d'une carte. Les images, l'audio et les blocs de code sont conservés aussi."
-        },
-        "study": {
-          "title": "Révise",
-          "body": "Ouvre le fichier .apkg dans Anki ou AnkiDroid. Tes cartes sont prêtes à réviser."
-        }
-      }
-    },
-    "features": {
-      "heading": "Autres façons d'utiliser 2anki",
-      "notionToAnki": {
-        "label": "Notion vers Anki",
-        "body": "Convertis une page Notion en paquet — les toggles deviennent des cartes."
-      },
-      "ankiToNotion": {
-        "label": "Anki vers Notion",
-        "body": "Reconvertis un .apkg en une page Notion que tu peux continuer à modifier."
-      },
-      "imageOcclusion": {
-        "label": "Occlusion d'image",
-        "body": "Masque les étiquettes des schémas pour créer des cartes."
-      },
-      "photoToDeck": {
-        "label": "Photo vers paquet",
-        "body": "Photographie une page, obtiens un paquet."
-      },
-      "mindMaps": {
-        "label": "Cartes mentales",
-        "body": "Transforme une carte mentale en cartes structurées."
-      },
-      "noteTypes": {
-        "label": "Types de note",
-        "body": "Choisis l'apparence du recto et du verso de tes cartes."
-      },
-      "chat": {
-        "label": "Chat",
-        "body": "Transforme tes propres notes en cartes avec l'IA."
-      },
-      "print": {
-        "label": "Imprimer",
-        "body": "Imprime ton paquet sur papier pour réviser hors ligne."
-      }
-    },
-    "showcase": {
-      "heading": "Regarde-le en action",
-      "previousCard": "Carte précédente",
-      "nextCard": "Carte suivante",
-      "clozeEmptyNote": "C'est un cloze — la réponse est dans le titre du toggle au-dessus."
-    },
-    "walkthroughs": {
-      "heading": "Tutoriels",
-      "ctaBody": "Tu as fait une vidéo sur 2anki ? Contacte-nous et nous la présenterons ici gratuitement.",
-      "cardTitle": "Propose ta vidéo",
-      "showFewer": "▴ Afficher moins",
-      "showAll_one": "▾ Afficher {{count}} vidéo",
-      "showAll_other": "▾ Afficher les {{count}} vidéos",
-      "playVideo": "Lire : {{title}}"
     },
     "studyLinks": {
       "heading": "Fait pour ce que tu étudies",

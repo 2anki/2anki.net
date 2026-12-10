@@ -146,8 +146,8 @@ test.describe('Application with Mock API', () => {
     // Check that the hero heading is present
     const heroHeading = page.locator('h1');
     await expect(heroHeading).toBeVisible();
-    await expect(heroHeading).toContainText('Flashcards');
-    await expect(heroHeading).toContainText('Anki');
+    await expect(heroHeading).toContainText('Your notes in.');
+    await expect(heroHeading).toContainText('An Anki deck out.');
 
     // Wait a bit to ensure all API calls have been made and handled
     await page.waitForTimeout(2000);

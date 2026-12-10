@@ -1,0 +1,108 @@
+{
+  "hero": {
+    "headlineNotes": "Entram suas anotações.",
+    "headlineDeck": "Sai um baralho do Anki.",
+    "subtitle": "Solte uma exportação do Notion, um PDF, um arquivo do Word, slides ou uma planilha. Toggles, títulos e pares de pergunta e resposta viram cartões, e você baixa um .apkg que abre no Anki."
+  },
+  "example": {
+    "label": "Um toggle do Notion virando um cartão do Anki",
+    "notesStep": "Suas anotações no Notion",
+    "pageTitle": "Membro superior: nervos",
+    "firstQuestion": "Qual nervo inerva o deltoide?",
+    "firstAnswer": "Nervo axilar, raízes C5 e C6. Em risco numa fratura do colo cirúrgico do úmero.",
+    "secondQuestion": "Qual nervo está em risco numa fratura da diáfise do úmero?",
+    "thirdQuestion": "O que o nervo musculocutâneo inerva?",
+    "readStep": "O 2anki lê cada toggle: o título é a frente e o conteúdo é o verso.",
+    "cardStep": "O cartão no Anki",
+    "deckName": "Anatomia::Membro superior",
+    "answer": "Nervo axilar",
+    "answerDetail": "Raízes C5 e C6. Em risco numa fratura do colo cirúrgico do úmero.",
+    "fileName": "Nervos do membro superior",
+    "fileLine_one": "{{name}}.apkg · {{count}} cartão",
+    "fileLine_other": "{{name}}.apkg · {{count}} cartões"
+  },
+  "formats": {
+    "heading": "O que você pode enviar",
+    "intro": "Envie um arquivo, ou uma exportação inteira do Notion em .zip. Arquivos de até {{free}} são grátis, e um plano pago aceita envios de até cerca de {{paid}}.",
+    "notionDetail": "Exporte a página como HTML e solte o .zip ou a pasta descompactada.",
+    "documents": "Documentos",
+    "slides": "Slides",
+    "spreadsheets": "Planilhas",
+    "outlines": "Estruturas de tópicos",
+    "photos": "Fotos de anotações",
+    "photosDetail": "<page>Foto para baralho</page> as lê com IA.",
+    "deck": "Já é um baralho",
+    "deckDetail": "Um .apkg já é um baralho, então não há nada para converter. Abra no Anki, ou <page>imprima como PDF</page>."
+  },
+  "steps": {
+    "heading": "Como uma página vira um baralho",
+    "drop": {
+      "title": "Envie suas anotações",
+      "body": "Um arquivo do seu computador ou celular. Toggles, títulos e pares de pergunta e resposta mostram ao 2anki onde cada cartão começa."
+    },
+    "build": {
+      "title": "O 2anki cria os cartões",
+      "body": "O título de um toggle vira a frente e o conteúdo vira o verso. Imagens, áudio e blocos de código vêm junto, e cloze, respostas digitadas e múltipla escolha também funcionam."
+    },
+    "open": {
+      "title": "Abra o baralho no Anki",
+      "body": "Baixe o .apkg e abra no Anki, AnkiDroid ou qualquer cliente do Anki. Os cartões estão prontos para revisar."
+    }
+  },
+  "plans": {
+    "heading": "O que é grátis e o que pagar acrescenta",
+    "intro": "Converter é grátis. Pagar tira o limite de cartões por um dia, uma semana, um semestre ou por mês.",
+    "seePlans": "Ver planos e preços",
+    "noAccount": "Sem conta",
+    "freeAccount": "Conta gratuita",
+    "passes": "Day, Week ou Semester Pass",
+    "passPrices": "{{day}} · {{week}} · {{semester}}, pagamento único",
+    "proMonthly": "{{monthly}} por mês",
+    "proMonthlyOrYearly": "{{monthly}} por mês ou {{annual}} por ano",
+    "cards": "Cartões",
+    "perConversion": "{{cards}} por conversão",
+    "perMonth": "{{cards}} por mês",
+    "whilePassLasts": "Ilimitados enquanto o passe durar",
+    "uploadSize": "Tamanho do envio",
+    "aboutSize": "Cerca de {{size}}",
+    "aiCredits": "Créditos de IA",
+    "howYouPay": "Como você paga",
+    "payNothing": "Nada",
+    "payOnce": "Uma vez, sem assinatura",
+    "paySubscription": "Uma assinatura que você cancela quando quiser",
+    "currencyNote": "Preços em USD. O pagamento pode ser cobrado na sua moeda local."
+  },
+  "elsewhere": {
+    "heading": "No celular, ou dentro do seu chat de IA",
+    "appTitle": "No iPhone, iPad e Mac",
+    "appBody": "O app do 2anki converte seus arquivos no próprio aparelho, então nada é enviado. Ele é grátis na App Store, e Day Pass, Week Pass, Semester Pass e Pro são compras no app.",
+    "appLink": "Baixar o app",
+    "connectorTitle": "No Claude ou no ChatGPT",
+    "connectorBody": "Adicione o 2anki como conector e peça flashcards em qualquer conversa. A resposta traz um link para baixar o .apkg. Você precisa de uma conta 2anki, e contas gratuitas mantêm o limite mensal de cartões.",
+    "connectorUrl": "URL do conector",
+    "copy": "Copiar",
+    "copied": "Copiado",
+    "connectorLink": "Configurar no Claude ou no ChatGPT"
+  },
+  "faq": {
+    "heading": "O que as pessoas perguntam primeiro",
+    "accountQuestion": "Preciso de uma conta?",
+    "accountAnonymous_one": "Não. Envie um arquivo e baixe o baralho, com até {{count}} cartão por conversão.",
+    "accountAnonymous_other": "Não. Envie um arquivo e baixe o baralho, com até {{count}} cartões por conversão.",
+    "accountFree_one": "Uma conta gratuita dá {{count}} cartão por mês.",
+    "accountFree_other": "Uma conta gratuita dá {{count}} cartões por mês.",
+    "notesQuestion": "Como escrevo minhas anotações para que virem cartões?",
+    "notesAnswer": "No Notion, coloque a pergunta no título de um toggle e a resposta dentro dele. Em outros arquivos, escreva pares de pergunta e resposta, ou use títulos com a resposta embaixo.",
+    "claudeQuestion": "Minhas anotações não têm toggles nem títulos. Vai funcionar?",
+    "claudeAnswer": "Marque {{choice}}. O Claude (Anthropic) lê o texto do seu arquivo e escreve os cartões, e você vê uma amostra grátis antes. Isso usa créditos de IA, que vêm com cada passe e com o Pro.",
+    "typesQuestion": "Ele cria cartões cloze e de múltipla escolha?",
+    "typesAnswer": "Sim. O 2anki cria cartões básicos, cloze, de resposta digitada e de múltipla escolha, e você escolhe a aparência da frente e do verso nas <page>opções de cartão</page>.",
+    "cancelAnswer": "Sim, com um clique na sua conta. Os passes são um pagamento único, então não há nada para cancelar."
+  },
+  "final": {
+    "heading": "Faça um baralho da sua próxima aula",
+    "body_one": "Sem conta, até {{count}} cartão por conversão.",
+    "body_other": "Sem conta, até {{count}} cartões por conversão.",
+    "cta": "Converter um arquivo"
+  }
+}

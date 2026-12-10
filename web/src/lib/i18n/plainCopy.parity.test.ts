@@ -10,9 +10,12 @@ type Tree = Record<string, unknown>;
 
 const LANGS = ['en', 'de', 'es', 'fr', 'it', 'ja', 'nl', 'pl', 'pt', 'ru'];
 
-const files = import.meta.glob('./locales/*/{common,marketing,landing}.json', {
-  eager: true,
-}) as Record<string, { default: Tree }>;
+const files = import.meta.glob(
+  './locales/*/{common,marketing,landing,homepage}.json',
+  {
+    eager: true,
+  }
+) as Record<string, { default: Tree }>;
 
 function namespace(lang: string, ns: string): Tree {
   return files[`./locales/${lang}/${ns}.json`].default;
@@ -44,7 +47,6 @@ function value(lang: string, key: string): unknown {
 }
 
 const REWRITTEN_KEYS = [
-  'common:home.howItWorks.steps.convert.body',
   'common:downloads.subtitle',
   'common:downloads.emailVerified',
   'marketing:about.subtitle',
@@ -80,10 +82,12 @@ describe('plain copy that replaced the repeated slogan', () => {
     }
   );
 
-  it('mentions the card-quality slogan in exactly one English home string, the hero subtitle', () => {
-    const home = leaves(lookup(namespace('en', 'common'), 'home'));
-    const mentions = home.filter((text) => CARD_QUALITY_SLOGAN.test(text));
-    expect(mentions).toEqual([value('en', 'common:home.hero.subtitle')]);
+  it('keeps the card-quality slogan off every English home page string', () => {
+    const home = [
+      ...leaves(lookup(namespace('en', 'common'), 'home')),
+      ...leaves(namespace('en', 'homepage')),
+    ];
+    expect(home.filter((text) => CARD_QUALITY_SLOGAN.test(text))).toEqual([]);
   });
 
   it('keeps the card-quality slogan off the My decks subtitle', () => {

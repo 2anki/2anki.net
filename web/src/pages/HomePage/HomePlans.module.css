@@ -1,0 +1,152 @@
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-4) var(--space-10);
+  margin-bottom: var(--space-8);
+}
+
+.headText {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  max-width: 640px;
+}
+
+.tableWrap {
+  overflow-x: auto;
+  background: var(--color-bg-primary);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+}
+
+.table {
+  width: 100%;
+  min-width: 760px;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 0.9375rem;
+  line-height: var(--leading-normal);
+  text-align: left;
+}
+
+.table th,
+.table td {
+  padding: var(--space-4) var(--space-5);
+  border-bottom: 1px solid var(--color-border);
+  vertical-align: top;
+  color: var(--color-text-secondary);
+}
+
+.table tbody tr:last-child th,
+.table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.table tbody th {
+  width: 20%;
+  font-weight: var(--font-medium);
+  color: var(--color-text-primary);
+}
+
+.table thead th,
+.table thead td {
+  vertical-align: bottom;
+}
+
+.corner {
+  width: 20%;
+}
+
+.planHead {
+  width: 20%;
+}
+
+.planName {
+  display: block;
+  font-weight: var(--font-semibold);
+  color: var(--color-text-primary);
+}
+
+.planPrice {
+  display: block;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 0.8125rem;
+  font-weight: var(--font-normal);
+  color: var(--color-text-secondary);
+}
+
+.figure {
+  font-family: var(--font-mono);
+  font-size: 0.875em;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-primary);
+}
+
+.note {
+  margin: var(--space-4) 0 0;
+  font-size: var(--text-sm);
+  color: var(--color-text-tertiary-accessible);
+}
+
+@media (max-width: 640px) {
+  .table {
+    min-width: 0;
+  }
+
+  .table thead,
+  .table tbody {
+    display: block;
+  }
+
+  .table thead tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-3) var(--space-4);
+  }
+
+  .table thead .corner {
+    display: none;
+  }
+
+  .planHead,
+  .corner {
+    width: auto;
+  }
+
+  .table tr {
+    display: block;
+    padding: var(--space-3) var(--space-4);
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  .table tbody tr:last-child {
+    border-bottom: none;
+  }
+
+  .table th,
+  .table td {
+    display: block;
+    padding: var(--space-1) 0;
+    border-bottom: none;
+  }
+
+  .table tbody th {
+    width: auto;
+    padding-bottom: var(--space-2);
+  }
+
+  .table td {
+    display: grid;
+    grid-template-columns: minmax(0, 9rem) minmax(0, 1fr);
+    gap: var(--space-3);
+  }
+
+  .table td::before {
+    content: attr(data-plan);
+    font-weight: var(--font-medium);
+    color: var(--color-text-primary);
+  }
+}

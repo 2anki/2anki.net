@@ -55,79 +55,9 @@
   },
   "home": {
     "hero": {
-      "headline": "Karteikarten, die in Anki funktionieren",
-      "subtitle": "Wirf eine Notion-Seite rein und erhalte einen Stapel, den du nicht nachbessern musst: sauberes Cloze, atomare Karten, die richtigen Notiztypen. PDF, Quizlet, Markdown, HTML und CSV ebenfalls.",
       "cardOptions": "Kartenoptionen",
-      "nativeApps": "Auch auf iPhone, iPad & Mac →",
       "sampleLead": "Noch keine Datei?",
       "sampleButton": "Beispiel ausprobieren"
-    },
-    "howItWorks": {
-      "heading": "So funktioniert's",
-      "steps": {
-        "upload": {
-          "title": "Hochladen",
-          "body": "Zieh einen Notion-Export oder eine PDF-, Markdown-, HTML-, CSV-, Word- oder Excel-Datei hinein."
-        },
-        "convert": {
-          "title": "Umwandeln",
-          "body": "Jedes Notion-Toggle wird zu einer Karte, und in einer Word-Datei wird jede Überschrift zur Vorderseite einer Karte. Bilder, Audio und Codeblöcke kommen mit."
-        },
-        "study": {
-          "title": "Lernen",
-          "body": "Öffne die .apkg-Datei in Anki oder AnkiDroid. Deine Karten sind bereit zum Lernen."
-        }
-      }
-    },
-    "features": {
-      "heading": "Weitere Möglichkeiten, 2anki zu nutzen",
-      "notionToAnki": {
-        "label": "Notion zu Anki",
-        "body": "Wandle eine Notion-Seite in einen Stapel um — Toggles werden zu Karten."
-      },
-      "ankiToNotion": {
-        "label": "Anki zu Notion",
-        "body": "Verwandle eine .apkg zurück in eine Notion-Seite, die du weiter bearbeiten kannst."
-      },
-      "imageOcclusion": {
-        "label": "Bildausblendung",
-        "body": "Blende Beschriftungen auf Diagrammen aus, um Karten zu erstellen."
-      },
-      "photoToDeck": {
-        "label": "Foto zu Stapel",
-        "body": "Fotografiere eine Seite, erhalte einen Stapel."
-      },
-      "mindMaps": {
-        "label": "Mindmaps",
-        "body": "Verwandle eine Mindmap in strukturierte Karten."
-      },
-      "noteTypes": {
-        "label": "Notiztypen",
-        "body": "Wähle, wie Vorder- und Rückseite deiner Karten aussehen."
-      },
-      "chat": {
-        "label": "Chat",
-        "body": "Verwandle deine eigenen Notizen mit KI in Karten."
-      },
-      "print": {
-        "label": "Drucken",
-        "body": "Drucke deinen Stapel auf Papier zum Lernen offline."
-      }
-    },
-    "showcase": {
-      "heading": "So sieht es aus",
-      "previousCard": "Vorherige Karte",
-      "nextCard": "Nächste Karte",
-      "clozeEmptyNote": "Das ist eine Cloze-Lücke — die Antwort steht im Toggle-Titel darüber."
-    },
-    "walkthroughs": {
-      "heading": "Anleitungen",
-      "ctaBody": "Ein Video über 2anki gemacht? Kontaktiere uns und wir zeigen es hier kostenlos.",
-      "cardTitle": "Video einreichen",
-      "showFewer": "▴ Weniger anzeigen",
-      "showAll_one": "▾ {{count}} Video anzeigen",
-      "showAll_other": "▾ Alle {{count}} Videos anzeigen",
-      "playVideo": "Abspielen: {{title}}"
     },
     "studyLinks": {
       "heading": "Für dein Studium gemacht",
