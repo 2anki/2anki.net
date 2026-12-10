@@ -72,7 +72,8 @@ export const makeServerErrorRecorder = (
           message_hash: messageHash,
           message,
           stack,
-          url: req.originalUrl ?? null,
+          url:
+            req.originalUrl == null ? null : redactStripeIds(req.originalUrl),
           release,
           ip_hash: ipHash,
           user_id: userId,

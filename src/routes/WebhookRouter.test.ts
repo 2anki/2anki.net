@@ -7,6 +7,7 @@ import { InMemoryAnonymousPassRepository } from '../data_layer/AnonymousPassRepo
 import { InMemoryRefundedPaymentIntentsRepository } from '../data_layer/RefundedPaymentIntentsRepository';
 import { InMemoryAiCreditGrantsRepository } from '../data_layer/AiCreditGrantsRepository';
 import { emailHash } from '../lib/emailHash';
+import { purchaseTransactionId } from '../lib/analytics/purchaseTransactionId';
 import * as stripeIntegrationMock from '../lib/integrations/stripe';
 
 process.env.THE_HASHING_SECRET = 'test-secret-for-jest';
@@ -1804,6 +1805,26 @@ describe('WebhookRouter — lifetime product-ID allowlist', () => {
         code: 'unmatched_high_value_payment',
       })
     );
+  });
+
+  it('logs an unmatched high-value checkout under the session hash, never the session id', async () => {
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    mockSessionsRetrieve.mockResolvedValue({
+      id: 'cs_lifetime_test',
+      line_items: {
+        data: [{ price: { id: 'price_other', product: 'prod_other' } }],
+      },
+    });
+    mockWebhookEvent = makeLifetimeEvent('prod_other');
+
+    const res = await postWebhookLifetime();
+
+    expect(res.status).toBe(200);
+    const logged = JSON.stringify(errorSpy.mock.calls);
+    expect(logged).toContain('matched no entry in LIFETIME_PRICE_IDS');
+    expect(logged).toContain(purchaseTransactionId('cs_lifetime_test'));
+    expect(logged).not.toContain('cs_lifetime_test');
+    errorSpy.mockRestore();
   });
 
   it('reports an unmatched high-value checkout even when the allowlist is unset', async () => {

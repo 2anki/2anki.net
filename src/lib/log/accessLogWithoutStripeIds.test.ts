@@ -1,0 +1,59 @@
+import type { AddressInfo } from 'node:net';
+import express from 'express';
+import morgan from 'morgan';
+
+import { accessLogWithoutStripeIds } from './accessLogWithoutStripeIds';
+
+async function logRequest(path: string, referer: string): Promise<string> {
+  const lines: string[] = [];
+  const app = express();
+  app.use(
+    morgan(accessLogWithoutStripeIds, {
+      stream: { write: (line: string) => lines.push(line) },
+    })
+  );
+  app.get('/api/checkout/receipt', (_req, res) => {
+    res.json({ ok: true });
+  });
+  const server = app.listen(0);
+  await new Promise<void>((resolve) => server.once('listening', resolve));
+  try {
+    const { port } = server.address() as AddressInfo;
+    const response = await fetch(`http://127.0.0.1:${port}${path}`, {
+      headers: { referer },
+    });
+    await response.text();
+    await vi.waitFor(() => expect(lines).toHaveLength(1));
+  } finally {
+    await new Promise<void>((resolve) => server.close(() => resolve()));
+  }
+  return lines.join('');
+}
+
+describe('accessLogWithoutStripeIds', () => {
+  it('writes the request line and referrer without the Checkout Session id', async () => {
+    const line = await logRequest(
+      '/api/checkout/receipt?session_id=cs_live_a1B2c3D4e5F6g7',
+      'https://2anki.net/upload?pass_session=cs_live_h8I9j0K1l2M3n4'
+    );
+
+    expect(line).toContain(
+      '"GET /api/checkout/receipt?session_id=<stripe_id> HTTP/1.1" 200'
+    );
+    expect(line).toContain(
+      '"https://2anki.net/upload?pass_session=<stripe_id>"'
+    );
+    expect(line).not.toContain('cs_live_');
+  });
+
+  it('writes a request without Stripe ids in the combined format', async () => {
+    const line = await logRequest(
+      '/api/checkout/receipt?ref=mcp',
+      'https://2anki.net/pricing'
+    );
+
+    expect(line).toMatch(
+      /^\S+ - - \[[^\]]+\] "GET \/api\/checkout\/receipt\?ref=mcp HTTP\/1\.1" 200 \d+ "https:\/\/2anki\.net\/pricing" "[^"]*"\n$/
+    );
+  });
+});
