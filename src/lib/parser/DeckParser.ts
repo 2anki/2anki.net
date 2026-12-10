@@ -210,6 +210,12 @@ export function answeredCards(decks: readonly Deck[]): Note[] {
     .filter((card) => hasVisibleContent(card.name) && hasAnswer(card));
 }
 
+function plainTextReaderFindsCards(file: File, settings: CardOption): boolean {
+  return new FallbackParser([file])
+    .run(settings)
+    .some((deck) => deck.cards.length > 0);
+}
+
 function hasNestedBullets(content: string | undefined): boolean {
   if (content == null || content === '') return false;
   return /^[ \t]+[-*+][ \t]/m.test(content);
@@ -364,40 +370,66 @@ export class DeckParser {
         this.meaningfulTextSeen = true;
       }
       if (this.settings.nestedBulletPoints || hasNestedBullets(contentsStr)) {
-        this.payload = handleNestedBulletPointsInMarkdown({
-          name,
-          contents: contentsStr,
-          deckName: this.settings.deckName,
-          decks: [],
-          settings: this.settings,
-          exporter: this.customExporter,
-          workspace: this.workspace,
-          files: this.files,
-        });
+        this.payload = this.markdownNestedBulletDecks(name, contentsStr);
       }
-      if (this.payload.every((d) => d.cards.length === 0)) {
-        const heuristic = guessMarkdownCards(contentsStr ?? '');
-        if (heuristic) {
-          this.applyHeuristic(heuristic, contentsStr, name);
-        }
-      }
+      this.applyMarkdownHeuristicWhenEmpty(name, contentsStr);
     } else if (isHTMLFile(name)) {
       const contents = getFileContents(firstFile, true);
       this.payload = contents
         ? this.handleHTMLInParts(name, contents.toString())
         : [];
     } else {
-      // A plain-text file carries real content even when the fallback parser
-      // finds no question/answer structure in it, so record the text here.
-      // Otherwise an empty .txt deck reports no_content (nothing to read) when
-      // the honest reason is no_toggles (text, but no card shape).
-      if (!this.meaningfulTextSeen && isPlainText(name)) {
-        const contents = getFileContents(firstFile, false);
-        if ((contents?.toString().trim().length ?? 0) > 0) {
+      this.payload = [];
+      if (isPlainText(name)) {
+        const contentsStr = getFileContents(firstFile, false)?.toString();
+        const hasText = (contentsStr?.trim().length ?? 0) > 0;
+        // A plain-text file carries real content even when the fallback parser
+        // finds no question/answer structure in it, so record the text here.
+        // Otherwise an empty .txt deck reports no_content (nothing to read) when
+        // the honest reason is no_toggles (text, but no card shape).
+        if (hasText) {
           this.meaningfulTextSeen = true;
         }
+        if (
+          hasText &&
+          firstFile != null &&
+          !plainTextReaderFindsCards(firstFile, this.settings)
+        ) {
+          this.payload = this.markdownNestedBulletDecks(name, contentsStr);
+          this.applyMarkdownHeuristicWhenEmpty(name, contentsStr);
+          for (const deck of this.payload) {
+            deck.cards = deck.cards.filter(noteHasAnswerSide);
+          }
+        }
       }
-      this.payload = [];
+    }
+  }
+
+  private markdownNestedBulletDecks(
+    name: string,
+    contentsStr: string | undefined
+  ): Deck[] {
+    return handleNestedBulletPointsInMarkdown({
+      name,
+      contents: contentsStr,
+      deckName: this.settings.deckName,
+      decks: [],
+      settings: this.settings,
+      exporter: this.customExporter,
+      workspace: this.workspace,
+      files: this.files,
+    });
+  }
+
+  private applyMarkdownHeuristicWhenEmpty(
+    name: string,
+    contentsStr: string | undefined
+  ) {
+    if (this.payload.every((d) => d.cards.length === 0)) {
+      const heuristic = guessMarkdownCards(contentsStr ?? '');
+      if (heuristic) {
+        this.applyHeuristic(heuristic, contentsStr, name);
+      }
     }
   }
 
