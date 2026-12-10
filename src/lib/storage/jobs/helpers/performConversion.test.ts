@@ -1253,6 +1253,9 @@ describe('performConversion — signed-in wall split', () => {
     expect(trackedProps('signed_in_wall_split_exposed')).toEqual([
       { wall_split_arm: 'wall', outcome: 'wall', source: 'notion' },
     ]);
+    expect(trackedProps('paywall_shown')).toEqual([
+      { source: 'notion', kind: 'card_count', wall_split_arm: 'wall' },
+    ]);
   });
 
   it('keeps a throwaway-email job cut by the month on the cards that fit in the control arm', async () => {
@@ -1273,6 +1276,9 @@ describe('performConversion — signed-in wall split', () => {
     expect(completeJobExecute.mock.calls[0][6]).not.toHaveProperty('deckCap');
     expect(trackedProps('signed_in_wall_split_exposed')).toEqual([
       { wall_split_arm: 'control', outcome: 'partial', source: 'notion' },
+    ]);
+    expect(trackedProps('paywall_shown')).toEqual([
+      { source: 'notion', kind: 'card_count', wall_split_arm: 'control' },
     ]);
   });
 

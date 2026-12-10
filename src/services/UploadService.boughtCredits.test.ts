@@ -953,6 +953,32 @@ describe('bought credits that cannot pay fall back as a free upload', () => {
     20_000
   );
 
+  it.each([
+    [true, '&deck_cap=21'],
+    [false, ''],
+  ])(
+    'gives an account on an Ankify comp with no plan, throwaway address %s, the free terms for a 30-card deck',
+    async (disposableEmail, capQuery) => {
+      const { redirectedTo, users } = await upload({
+        files: [ankiAppXmlFile(ANONYMOUS_CARD_CAP + 9)],
+        cardsUsed: disposableEmail ? 0 : MONTHLY_CARD_LIMIT - 5,
+        locals: FREE,
+        body: { 'claude-ai-flashcards': 'false' },
+        credits: packReaders({ plan: { ...NO_PLAN, ankifyAccess: true } }),
+        users: usersWith(
+          disposableEmail ? 0 : MONTHLY_CARD_LIMIT - 5,
+          disposableEmail
+        ),
+      });
+
+      expect(redirectedTo()).toMatch(
+        new RegExp(`^/limit\\?kind=card_count&.*reset_on=[^&]+${capQuery}$`)
+      );
+      expect(users.incrementCardUsage).not.toHaveBeenCalled();
+    },
+    20_000
+  );
+
   it('builds and counts the parser deck under the limit when the pack is spent', async () => {
     const { status, users } = await upload({
       files: [htmlFile('alpha')],

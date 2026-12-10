@@ -11570,6 +11570,11 @@ describe('UploadService.handleSyncUpload — signed-in monthly partial delivery'
             source: 'upload',
           },
         ]);
+        expect(trackedProps('paywall_shown')).toEqual(
+          arm === 'wall'
+            ? [{ source: 'upload', kind: 'card_count', wall_split_arm: 'wall' }]
+            : []
+        );
       }
     );
 

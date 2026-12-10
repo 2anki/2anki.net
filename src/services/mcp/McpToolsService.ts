@@ -62,8 +62,12 @@ import {
   cardsSavedSummary,
   DECK_CAP_WAY_OUT,
   deckCapReason,
+  freeCardTerms,
+  type FreeCardTerms,
   handoffRefusal,
   heldHandoff,
+  onThrowawayTerms,
+  ORDINARY_FREE_TERMS,
   partialHandoff,
   type LimitHandoffFields,
 } from './limitHandoff';
@@ -112,15 +116,21 @@ function nextMonthlyReset(now: Date = new Date()): string {
 // A deck is refused when it would take the month past the limit, which can
 // happen with free cards still left, so the message never claims they are all
 // used up.
+function throwawayResetTail(terms: FreeCardTerms): string {
+  return onThrowawayTerms(terms)
+    ? `, but ${deckCapReason(terms.afterResetCap)}`
+    : '';
+}
+
 function monthlyLimitMessage(
   heldBack: string,
   plansUrl: string,
-  deckCap: number | null
+  terms: FreeCardTerms
 ): string {
-  if (deckCap != null) {
-    return `This deck wasn't created, because ${deckCapReason(deckCap)}.${heldBack} ${DECK_CAP_WAY_OUT} Plan details: ${plansUrl}`;
+  if (terms.deckCap != null) {
+    return `This deck wasn't created, because ${deckCapReason(terms.deckCap)}.${heldBack} ${DECK_CAP_WAY_OUT} Plan details: ${plansUrl}`;
   }
-  return `This deck would go over the free plan's ${MONTHLY_CARD_LIMIT} cards for this month, so it wasn't created.${heldBack} The count resets on ${nextMonthlyReset()}. Plan details: ${plansUrl}`;
+  return `This deck would go over the free plan's ${MONTHLY_CARD_LIMIT} cards for this month, so it wasn't created.${heldBack} The count resets on ${nextMonthlyReset()}${throwawayResetTail(terms)}. Plan details: ${plansUrl}`;
 }
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -253,8 +263,9 @@ function partialDeliveryLines(
   delivered: number,
   heldBack: number,
   heldUntil: Date | null,
-  deckCap: number | null
+  terms: FreeCardTerms
 ): string[] {
+  const { deckCap } = terms;
   const total = delivered + heldBack;
   const reason =
     deckCap == null
@@ -272,7 +283,7 @@ function partialDeliveryLines(
       ? `${others} could not be saved this time. With any plan, convert this again for the full ${total}-card deck.`
       : savedOthersLine(others, heldBack, total, heldUntil),
     deckCap == null
-      ? `The free count resets on ${nextMonthlyReset()}.`
+      ? `The free count resets on ${nextMonthlyReset()}${throwawayResetTail(terms)}.`
       : DECK_CAP_WAY_OUT,
   ];
 }
@@ -291,8 +302,9 @@ function savedOthersLine(
 function heldForPlanLines(
   cardCount: number,
   heldUntil: Date,
-  deckCap: number | null
+  terms: FreeCardTerms
 ): string[] {
+  const { deckCap } = terms;
   const cards = cardCount === 1 ? '1 card' : `${cardCount} cards`;
   const saved = `Your deck has ${cards} and is saved on your 2anki account until ${longDate(heldUntil)}.`;
   const plan =
@@ -307,7 +319,7 @@ function heldForPlanLines(
   return [
     `${saved} No deck file was made yet, because this month's ${MONTHLY_CARD_LIMIT} free cards are already used.`,
     plan,
-    `The free count resets on ${nextMonthlyReset()}, when you can make up to ${MONTHLY_CARD_LIMIT} cards again.`,
+    `The free count resets on ${nextMonthlyReset()}, when you can make up to ${MONTHLY_CARD_LIMIT} cards again${throwawayResetTail(terms)}.`,
   ];
 }
 
@@ -335,7 +347,7 @@ function heldForPlanResult(
   deckName: string,
   cardCount: number,
   heldUntil: Date,
-  deckCap: number | null
+  terms: FreeCardTerms
 ): ConvertResult {
   trackPlanPaywall(owner, 'held', {
     cards_held_back: cardCount,
@@ -345,7 +357,7 @@ function heldForPlanResult(
   const plansUrl = connectorPlansUrl(owner, 'held', heldUntil);
   const held = { kind: 'held', code: HELD_FOR_PLAN_CODE } as const;
   if (isTestArm(owner)) {
-    const handoff = heldHandoff(plansUrl, cardCount, heldUntil, deckCap);
+    const handoff = heldHandoff(plansUrl, cardCount, heldUntil, terms);
     return {
       ...held,
       deckName: noticeDeckName(deckName),
@@ -373,7 +385,7 @@ function heldForPlanResult(
     next_step,
     summary: `Deck saved for a plan. ${cardCount === 1 ? '1 card' : `${cardCount} cards`}.`,
     plan_notice: [
-      ...heldForPlanLines(cardCount, heldUntil, deckCap),
+      ...heldForPlanLines(cardCount, heldUntil, terms),
       ...plansLines(next_step.plans_url),
     ].join('\n'),
   };
@@ -384,7 +396,7 @@ function heldForPlanResult(
 // twice, so the test arm uses it to say whether the deck fits later.
 function monthlyLimitResult(
   owner: string,
-  deckCap: number | null,
+  terms: FreeCardTerms,
   cardsHeldBack?: number,
   cardsCounted: number | undefined = cardsHeldBack
 ): ConvertResult {
@@ -395,7 +407,7 @@ function monthlyLimitResult(
   });
   const plansUrl = connectorPlansUrl(owner, 'limit', null);
   if (isTestArm(owner)) {
-    const handoff = handoffRefusal(plansUrl, cardsCounted, deckCap);
+    const handoff = handoffRefusal(plansUrl, cardsCounted, terms);
     return {
       kind: 'error',
       code: MONTHLY_LIMIT_CODE,
@@ -419,7 +431,7 @@ function monthlyLimitResult(
     next_step.cards_held_back = cardsHeldBack;
     heldBack = heldBackSentence(cardsHeldBack);
   }
-  const message = monthlyLimitMessage(heldBack, plansUrl, deckCap);
+  const message = monthlyLimitMessage(heldBack, plansUrl, terms);
   return { kind: 'error', code: MONTHLY_LIMIT_CODE, message, next_step };
 }
 const OVER_SIZE_MESSAGE =
@@ -1062,7 +1074,11 @@ export class McpToolsService {
       });
     } catch (error) {
       if (error instanceof MonthlyLimitError) {
-        return monthlyLimitResult(owner, error.deck_cap, totalCards);
+        return monthlyLimitResult(
+          owner,
+          await this.freeTermsFor(owner, error.deck_cap),
+          totalCards
+        );
       }
       throw error;
     }
@@ -1333,14 +1349,15 @@ export class McpToolsService {
       return this.persistDeckResult(res.bodyBuffer, res, owner, fallbackTitle);
     }
     if (res.redirectedTo?.startsWith(CARD_LIMIT_REDIRECT_PREFIX)) {
-      return (
-        (await this.holdOverLimitDeck(res, owner, fallbackTitle)) ??
-        monthlyLimitResult(
-          owner,
-          deckCardCapOf(res),
-          candidateCards,
-          this.cardsOverLimit(res) ?? candidateCards
-        )
+      const held = await this.holdOverLimitDeck(res, owner, fallbackTitle);
+      if (held != null) {
+        return held;
+      }
+      return monthlyLimitResult(
+        owner,
+        await this.freeTermsFor(owner, deckCardCapOf(res)),
+        candidateCards,
+        this.cardsOverLimit(res) ?? candidateCards
       );
     }
     const photoQuota = this.photoQuotaFromBody(res);
@@ -1361,6 +1378,22 @@ export class McpToolsService {
       message: this.errorMessage(res.body, code),
       ...(code != null ? { code } : {}),
     };
+  }
+
+  private async freeTermsFor(
+    owner: string,
+    deckCap: number | null
+  ): Promise<FreeCardTerms> {
+    if (deckCap != null) {
+      return freeCardTerms(deckCap, true);
+    }
+    try {
+      const usage = await this.usersRepository.getCardUsage(owner);
+      return freeCardTerms(null, usage.disposable_email === true);
+    } catch (error) {
+      console.warn('[mcp] card terms read failed', error);
+      return ORDINARY_FREE_TERMS;
+    }
   }
 
   private cardsOverLimit(res: CapturingResponse): number | null {
@@ -1399,7 +1432,7 @@ export class McpToolsService {
       deckName,
       overLimit,
       heldUntil,
-      deckCardCapOf(res)
+      await this.freeTermsFor(owner, deckCardCapOf(res))
     );
   }
 
@@ -1431,7 +1464,7 @@ export class McpToolsService {
         cardCount,
         heldBack,
         leftOutFields?.cards_left_out ?? 0,
-        deckCardCapOf(res)
+        await this.freeTermsFor(owner, deckCardCapOf(res))
       );
       return {
         kind: 'deck',
@@ -1474,7 +1507,7 @@ export class McpToolsService {
     delivered: number,
     heldBack: number,
     leftOut: number,
-    deckCap: number | null
+    terms: FreeCardTerms
   ) {
     const heldUntil = heldUntilFromHeaders(res);
     trackPlanPaywall(owner, 'partial', {
@@ -1492,7 +1525,7 @@ export class McpToolsService {
         heldBack,
         leftOut,
         heldUntil,
-        deckCap
+        terms
       );
       const next_step: McpNextStep = {
         ...handoff.fields,
@@ -1516,7 +1549,7 @@ export class McpToolsService {
       cards_delivered: delivered,
       next_step,
       plan_notice: [
-        ...partialDeliveryLines(delivered, heldBack, heldUntil, deckCap),
+        ...partialDeliveryLines(delivered, heldBack, heldUntil, terms),
         ...plansLines(next_step.plans_url),
       ].join('\n'),
     };

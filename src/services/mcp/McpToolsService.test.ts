@@ -1929,6 +1929,34 @@ describe('McpToolsService.createDeck with subdecks', () => {
     );
   });
 
+  it.each([
+    [30, false],
+    [21, true],
+  ])(
+    'tells the test arm whether a %i-card deck refused at the month fits a throwaway-email account after the reset',
+    async (cardCount, fits) => {
+      const getCardUsage = vi.fn(async () => ({
+        cards_used: 90,
+        disposable_email: true,
+      }));
+      const { service } = makeService({ getCardUsage });
+
+      const result = await service.createDeck(
+        vocabularyCards(cardCount),
+        'JLPT N5',
+        undefined,
+        '42',
+        {}
+      );
+
+      expect(result).toMatchObject({
+        kind: 'error',
+        code: 'monthly_limit',
+        next_step: { fits_free_after_reset: fits },
+      });
+    }
+  );
+
   it('exempts a throwaway-email account that pays from the cap', async () => {
     const getCardUsage = vi.fn(async () => ({
       cards_used: 0,
@@ -2617,6 +2645,133 @@ describe('McpToolsService at the monthly card limit', () => {
         fits_free_after_reset: false,
       });
     });
+  });
+
+  describe('for a throwaway-email account cut by the month', () => {
+    const AT_ONCE =
+      'an account with a throwaway email address can convert at most 21 cards at once';
+    const flaggedAt90 = () =>
+      vi.fn(async () => ({ cards_used: 90, disposable_email: true }));
+
+    function noticeOf(result: unknown): string {
+      const { plan_notice, message } = result as {
+        plan_notice?: string;
+        message?: string;
+      };
+      return plan_notice ?? message ?? '';
+    }
+
+    function fitsOf(result: unknown): boolean | undefined {
+      return (result as { next_step: McpNextStep }).next_step
+        .fits_free_after_reset;
+    }
+
+    it.each([
+      ['a partial delivery', () => partialUpload(10, 20, '2026-11-09'), null],
+      [
+        'a deck saved for a plan',
+        () => overLimitRedirect(30),
+        new Date('2026-11-09T12:00:00Z'),
+      ],
+      ['a refused deck', () => overLimitRedirect(30), null],
+    ])(
+      'tells the test arm a 30-card deck still will not fit after the reset on %s',
+      async (_case, entry, heldUntil) => {
+        const { service } = makeService({
+          uploadEntry: entry(),
+          getCardUsage: flaggedAt90(),
+          holdForPlan: vi.fn(async () => heldUntil),
+        });
+
+        const result = await service.convertToDeck({ text: 'x' }, '42', {});
+
+        expect(fitsOf(result)).toBe(false);
+        expect(noticeOf(result)).toContain(
+          `Free cards reset on December 1. A deck this size still won't fit after that, because ${AT_ONCE}.`
+        );
+        expect(noticeOf(result)).not.toContain('the full deck fits');
+      }
+    );
+
+    it.each([
+      ['a partial delivery', () => partialUpload(10, 11, '2026-11-09'), null],
+      [
+        'a deck saved for a plan',
+        () => overLimitRedirect(21),
+        new Date('2026-11-09T12:00:00Z'),
+      ],
+      ['a refused deck', () => overLimitRedirect(21), null],
+    ])(
+      'tells the test arm a 21-card deck fits after the reset on %s',
+      async (_case, entry, heldUntil) => {
+        const { service } = makeService({
+          uploadEntry: entry(),
+          getCardUsage: flaggedAt90(),
+          holdForPlan: vi.fn(async () => heldUntil),
+        });
+
+        const result = await service.convertToDeck({ text: 'x' }, '42', {});
+
+        expect(fitsOf(result)).toBe(true);
+        expect(noticeOf(result)).toContain('the full deck fits');
+      }
+    );
+
+    it.each([
+      ['a partial delivery', () => partialUpload(10, 20, '2026-11-09'), null],
+      [
+        'a deck saved for a plan',
+        () => overLimitRedirect(30),
+        new Date('2026-11-09T12:00:00Z'),
+      ],
+      ['a refused deck', () => overLimitRedirect(30), null],
+    ])(
+      'tells the control arm the reset still keeps the 21-card cap on %s',
+      async (_case, entry, heldUntil) => {
+        const { service } = makeService({
+          uploadEntry: entry(),
+          getCardUsage: flaggedAt90(),
+          holdForPlan: vi.fn(async () => heldUntil),
+        });
+
+        const result = await service.convertToDeck(
+          { text: 'x' },
+          'owner-9',
+          {}
+        );
+
+        expect(noticeOf(result)).toMatch(
+          new RegExp(
+            `resets on December 1(, when you can make up to 100 cards again)?, but ${AT_ONCE}\\.`
+          )
+        );
+      }
+    );
+
+    it.each([
+      ['the test arm', '42'],
+      ['the control arm', 'owner-9'],
+    ])(
+      'keeps the ordinary reset wording in %s for an account not on throwaway terms',
+      async (_arm, owner) => {
+        const { service } = makeService({
+          uploadEntry: overLimitRedirect(30),
+          getCardUsage: vi.fn(async () => ({ cards_used: 90 })),
+          holdForPlan: vi.fn(async () => new Date('2026-11-09T12:00:00Z')),
+        });
+
+        const result = await service.convertToDeck({ text: 'x' }, owner, {});
+
+        expect(noticeOf(result)).not.toContain('throwaway');
+        if (owner === '42') {
+          expect(fitsOf(result)).toBe(true);
+        } else {
+          expect(noticeOf(result)).toContain(
+            'when you can make up to 100 cards again.'
+          );
+        }
+      }
+    );
   });
 
   describe('for the test arm, an even user id', () => {

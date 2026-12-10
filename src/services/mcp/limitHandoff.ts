@@ -1,7 +1,34 @@
-import { MONTHLY_CARD_LIMIT } from '../../usecases/users/CheckMonthlyCardLimitUseCase';
+import {
+  cardAllowanceFor,
+  MONTHLY_CARD_LIMIT,
+} from '../../usecases/users/CheckMonthlyCardLimitUseCase';
 import { startOfNextMonthUtc } from '../../lib/User/startOfMonthUtc';
 
 export type LimitHandoffState = 'part_delivered' | 'saved' | 'not_made';
+
+export interface FreeCardTerms {
+  deckCap: number | null;
+  afterResetCap: number;
+}
+
+export function freeCardTerms(
+  deckCap: number | null,
+  disposableEmail: boolean
+): FreeCardTerms {
+  return {
+    deckCap,
+    afterResetCap: cardAllowanceFor({
+      cards_used: 0,
+      disposable_email: disposableEmail,
+    }).remaining,
+  };
+}
+
+export const ORDINARY_FREE_TERMS = freeCardTerms(null, false);
+
+export function onThrowawayTerms(terms: FreeCardTerms): boolean {
+  return terms.afterResetCap < MONTHLY_CARD_LIMIT;
+}
 
 export interface LimitHandoffLink {
   label: string;
@@ -58,25 +85,16 @@ function linkLine(link: LimitHandoffLink): string {
 // neither "fits" nor "over the limit" is true of the cards the user can see.
 function fitsFreeAfterReset(
   totalCards: number | null,
+  afterResetCap: number,
   leftOut = 0
 ): boolean | null {
   if (totalCards == null) {
     return null;
   }
-  if (totalCards > MONTHLY_CARD_LIMIT) {
+  if (totalCards > afterResetCap) {
     return false;
   }
-  return totalCards + leftOut <= MONTHLY_CARD_LIMIT ? true : null;
-}
-
-function resetLine(reset: Date, fits: boolean | null): string {
-  const resets = `Free cards reset on ${longDate(reset)}.`;
-  if (fits == null) {
-    return resets;
-  }
-  return fits
-    ? `${resets} Ask your chat again after that and the full deck fits.`
-    : `${resets} A deck this size is over the free monthly limit of ${MONTHLY_CARD_LIMIT} cards.`;
+  return totalCards + leftOut <= afterResetCap ? true : null;
 }
 
 export function deckCapReason(deckCap: number): string {
@@ -86,17 +104,41 @@ export function deckCapReason(deckCap: number): string {
 export const DECK_CAP_WAY_OUT =
   'Change the account to a permanent email address on 2anki.net to convert more at once, or pick a plan.';
 
+function tooBigAfterReset(terms: FreeCardTerms): string {
+  return onThrowawayTerms(terms)
+    ? `A deck this size still won't fit after that, because ${deckCapReason(terms.afterResetCap)}. ${DECK_CAP_WAY_OUT}`
+    : `A deck this size is over the free monthly limit of ${MONTHLY_CARD_LIMIT} cards.`;
+}
+
+function resetLine(
+  reset: Date,
+  fits: boolean | null,
+  terms: FreeCardTerms
+): string {
+  const resets = `Free cards reset on ${longDate(reset)}.`;
+  if (fits == null) {
+    return resets;
+  }
+  return fits
+    ? `${resets} Ask your chat again after that and the full deck fits.`
+    : `${resets} ${tooBigAfterReset(terms)}`;
+}
+
 export function partialHandoff(
   url: string,
   delivered: number,
   heldBack: number,
   leftOut: number,
   savedUntil: Date | null,
-  deckCap: number | null,
+  terms: FreeCardTerms,
   now: Date = new Date()
 ): LimitHandoff {
+  const { deckCap } = terms;
   const total = delivered + heldBack;
-  const fits = deckCap == null ? fitsFreeAfterReset(total, leftOut) : false;
+  const fits =
+    deckCap == null
+      ? fitsFreeAfterReset(total, terms.afterResetCap, leftOut)
+      : false;
   const reset = startOfNextMonthUtc(now);
   const others =
     heldBack === 1 ? 'The other card' : `The other ${heldBack} cards`;
@@ -112,7 +154,7 @@ export function partialHandoff(
       savedUntil == null
         ? `${others} could not be saved this time.`
         : `${others} ${heldBack === 1 ? 'is' : 'are'} saved on your 2anki account until ${longDate(savedUntil)}.`,
-      deckCap == null ? resetLine(reset, fits) : DECK_CAP_WAY_OUT,
+      deckCap == null ? resetLine(reset, fits, terms) : DECK_CAP_WAY_OUT,
       linkLine(link),
       SHARE_LINK_LINE,
     ].join('\n'),
@@ -132,11 +174,12 @@ export function heldHandoff(
   url: string,
   cardCount: number,
   savedUntil: Date,
-  deckCap: number | null,
+  terms: FreeCardTerms,
   now: Date = new Date()
 ): LimitHandoff {
+  const { deckCap } = terms;
   const reset = startOfNextMonthUtc(now);
-  const fits = deckCap == null && cardCount <= MONTHLY_CARD_LIMIT;
+  const fits = deckCap == null && cardCount <= terms.afterResetCap;
   const link: LimitHandoffLink = { label: savedCardsLabel(cardCount), url };
   const saved =
     cardCount === 1
@@ -148,7 +191,7 @@ export function heldHandoff(
         ? "No deck file was made, because this deck would go over this month's free cards."
         : `No deck file was made, because ${deckCapReason(deckCap)}.`,
       `${saved} on your 2anki account until ${longDate(savedUntil)}.`,
-      deckCap == null ? resetLine(reset, fits) : DECK_CAP_WAY_OUT,
+      deckCap == null ? resetLine(reset, fits, terms) : DECK_CAP_WAY_OUT,
       linkLine(link),
       SHARE_LINK_LINE,
     ].join('\n'),
@@ -167,14 +210,16 @@ export function heldHandoff(
 export function handoffRefusal(
   url: string,
   cardCount: number | undefined,
-  deckCap: number | null,
+  terms: FreeCardTerms,
   now: Date = new Date()
 ): LimitHandoff {
+  const { deckCap } = terms;
   const reset = startOfNextMonthUtc(now);
   const fits =
     deckCap == null
       ? fitsFreeAfterReset(
-          cardCount != null && cardCount > 0 ? cardCount : null
+          cardCount != null && cardCount > 0 ? cardCount : null,
+          terms.afterResetCap
         )
       : false;
   const link: LimitHandoffLink = { label: PLAIN_PLANS_LABEL, url };
@@ -183,7 +228,7 @@ export function handoffRefusal(
       deckCap == null
         ? "This deck was not made or saved, because it would go over this month's free cards."
         : `This deck was not made or saved, because ${deckCapReason(deckCap)}.`,
-      deckCap == null ? resetLine(reset, fits) : DECK_CAP_WAY_OUT,
+      deckCap == null ? resetLine(reset, fits, terms) : DECK_CAP_WAY_OUT,
       linkLine(link),
       SHARE_LINK_LINE,
     ].join('\n'),

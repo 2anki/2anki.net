@@ -192,6 +192,16 @@ describe('LimitPage', () => {
     ).not.toBeInTheDocument();
   });
 
+  it('says nothing about a throwaway address to a signed-out visitor holding a cap link', () => {
+    asAnonymous();
+
+    renderPage([
+      '/limit?kind=card_count&used=30&limit=100&reset_on=2026-12-01T00:00:00.000Z&deck_cap=21',
+    ]);
+
+    expect(screen.queryByText(/throwaway/)).not.toBeInTheDocument();
+  });
+
   it('shows the monthly limit message', () => {
     renderPage();
     expect(screen.getByText("You've reached your monthly limit")).toBeTruthy();
