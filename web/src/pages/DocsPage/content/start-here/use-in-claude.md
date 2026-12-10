@@ -9,15 +9,17 @@ description: Connect the 2anki MCP server and build Anki decks straight from a c
 
 ## Connect to Claude
 
+2anki is listed in Claude's connector directory, so there is no server address to copy.
+
 <ol class="steps">
 <li>
 
-**Open connector settings.** In Claude (web or desktop), go to **Settings → Connectors** and choose **Add custom connector**.
+**Find 2anki.** Open [2anki in Claude's connector directory](https://claude.ai/directory/ea082a6a-58ae-49d8-a8f2-c3d72fa8af35), or search the directory for "Anki".
 
 </li>
 <li>
 
-**Add the 2anki server.** Enter `https://2anki.net/mcp` as the URL and confirm.
+**Connect.** Connect 2anki from its listing.
 
 </li>
 <li>
@@ -31,6 +33,8 @@ description: Connect the 2anki MCP server and build Anki decks straight from a c
 
 </li>
 </ol>
+
+**Using an MCP client other than Claude's own apps?** Add `https://2anki.net/mcp` as a custom connector or remote MCP server; it signs in with OAuth. The [MCP connector reference](/documentation/reference/mcp) lists the tools and limits.
 
 ## Connect to ChatGPT
 

@@ -811,18 +811,18 @@ const claudeToAnki: AnswerConfig = {
   slug: 'claude-to-anki',
   title: 'How to make Anki flashcards in Claude or ChatGPT | 2anki',
   description:
-    'Add the 2anki MCP connector in Claude or ChatGPT, ask for flashcards, and get a download link for a ready .apkg deck. Text, notes, and photos become cards.',
+    "Connect 2anki from Claude's connector directory, ask for flashcards, and get a download link for a ready .apkg deck. Text, notes, and photos become cards.",
   h1: 'Turn Claude conversations into Anki flashcards',
   intro:
-    '2anki runs a hosted MCP connector. Add https://2anki.net/mcp in Claude or ChatGPT, ask for flashcards on any topic or paste in your notes, and the assistant hands back a download link for a ready .apkg deck you open in Anki.',
+    "2anki is in Claude's connector directory. Connect it once, ask for flashcards on any topic or paste in your notes, and Claude hands back a download link for a ready .apkg deck you open in Anki. In ChatGPT, add https://2anki.net/mcp as a connector instead.",
   sections: [
     {
       heading: 'What the MCP connector is',
-      body: '2anki runs a hosted MCP connector at https://2anki.net/mcp and you add it once: in Claude under Settings → Connectors, or in ChatGPT with developer mode turned on. From then on you ask the assistant for flashcards the same way you ask it anything else, and it builds the deck through 2anki and returns a download link. Nothing runs on your machine; the connector talks to 2anki directly.',
+      body: '2anki runs a hosted MCP connector and you connect it once: in Claude from the connector directory, or in ChatGPT by turning on developer mode and adding https://2anki.net/mcp as a connector. From then on you ask the assistant for flashcards the same way you ask it anything else, and it builds the deck through 2anki and returns a download link. Nothing runs on your machine; the connector talks to 2anki directly.',
     },
     {
       heading: 'Add the connector and ask for cards',
-      body: 'In Claude, open Settings → Connectors, add a custom connector, and paste https://2anki.net/mcp as the URL. In ChatGPT, turn on developer mode and add the same URL. Sign in when prompted so the deck lands in your account. Then type a normal request — "make 20 cards on the Krebs cycle" or "turn these notes into cloze cards" — and download the .apkg the assistant links back. The full walkthrough, with screenshots, is in the docs guide.',
+      body: 'In Claude, open the 2anki listing at https://claude.ai/directory/ea082a6a-58ae-49d8-a8f2-c3d72fa8af35 or search the connector directory for Anki, and connect it. There is no server address to copy. In ChatGPT, turn on developer mode and add https://2anki.net/mcp as the URL. Other MCP clients can add https://2anki.net/mcp as a custom connector. Sign in when prompted so the deck lands in your account. Then type a normal request — "make 20 cards on the Krebs cycle" or "turn these notes into cloze cards" — and download the .apkg the assistant links back. The full walkthrough is in the docs guide.',
     },
     {
       heading: 'What you can ask for',
@@ -840,7 +840,7 @@ const claudeToAnki: AnswerConfig = {
   faqs: [
     {
       q: 'Which assistants work with the connector?',
-      a: 'Claude and ChatGPT. In Claude, add it under Settings → Connectors. In ChatGPT, turn on developer mode and add the same https://2anki.net/mcp URL. Ask for flashcards the way you would ask anything else.',
+      a: 'Claude and ChatGPT. In Claude, connect 2anki from the connector directory; search it for Anki. In ChatGPT, turn on developer mode and add https://2anki.net/mcp as the URL. Ask for flashcards the way you would ask anything else.',
     },
     {
       q: 'Can it read a photo of my notes?',

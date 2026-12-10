@@ -9,15 +9,17 @@ description: Den 2anki-MCP-Server verbinden und Anki-Decks direkt aus einem Gesp
 
 ## Mit Claude verbinden
 
+2anki steht im Connector-Verzeichnis von Claude, du musst also keine Serveradresse kopieren.
+
 <ol class="steps">
 <li>
 
-**Connector-Einstellungen öffnen.** Geh in Claude (Web oder Desktop) zu **Settings → Connectors** und wähle **Add custom connector**.
+**2anki finden.** Öffne [2anki im Connector-Verzeichnis von Claude](https://claude.ai/directory/ea082a6a-58ae-49d8-a8f2-c3d72fa8af35) oder such im Verzeichnis nach „Anki".
 
 </li>
 <li>
 
-**Den 2anki-Server hinzufügen.** Gib `https://2anki.net/mcp` als URL ein und bestätige.
+**Verbinden.** Verbinde 2anki über seinen Eintrag im Verzeichnis.
 
 </li>
 <li>
@@ -31,6 +33,8 @@ description: Den 2anki-MCP-Server verbinden und Anki-Decks direkt aus einem Gesp
 
 </li>
 </ol>
+
+**Du nutzt einen anderen MCP-Client als die Apps von Claude?** Füge `https://2anki.net/mcp` als Custom Connector oder Remote-MCP-Server hinzu; die Anmeldung läuft über OAuth. Die [MCP-Connector-Referenz](/documentation/reference/mcp) listet Tools und Limits auf.
 
 ## Mit ChatGPT verbinden
 
