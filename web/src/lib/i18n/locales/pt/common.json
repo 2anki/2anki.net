@@ -300,7 +300,8 @@
       "readingImageFiles_one": "{{n}} arquivo de imagem",
       "readingImageFiles_other": "{{n}} arquivos de imagem",
       "readingOtherFiles_one": "{{n}} arquivo em um formato que não conseguimos ler",
-      "readingOtherFiles_other": "{{n}} arquivos em um formato que não conseguimos ler"
+      "readingOtherFiles_other": "{{n}} arquivos em um formato que não conseguimos ler",
+      "freeCardsLeft": "Restam <count>{{left}} de {{limit}}</count> cartões grátis este mês."
     },
     "page": {
       "title": "Transforme suas anotações em flashcards do Anki",
@@ -337,7 +338,7 @@
       "contactPrefix": "Algo não está funcionando?",
       "tellUs": "Conte para nós",
       "orEmail": "ou envie um e-mail para",
-      "metaTitle": "Enviar — 2anki"
+      "metaTitle": "Enviar | 2anki"
     },
     "explore": {
       "heading": "Crie baralhos melhores",

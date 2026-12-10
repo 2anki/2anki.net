@@ -348,7 +348,8 @@
       "readingOtherFiles_one": "{{n}} plik w formacie, którego nie możemy odczytać",
       "readingOtherFiles_few": "{{n}} pliki w formacie, którego nie możemy odczytać",
       "readingOtherFiles_many": "{{n}} plików w formacie, którego nie możemy odczytać",
-      "readingOtherFiles_other": "{{n}} pliku w formacie, którego nie możemy odczytać"
+      "readingOtherFiles_other": "{{n}} pliku w formacie, którego nie możemy odczytać",
+      "freeCardsLeft": "W tym miesiącu zostało ci <count>{{left}} z {{limit}}</count> darmowych fiszek."
     },
     "page": {
       "title": "Zamień swoje notatki w fiszki Anki",
@@ -385,7 +386,7 @@
       "contactPrefix": "Coś nie działa?",
       "tellUs": "Daj nam znać",
       "orEmail": "lub napisz na",
-      "metaTitle": "Prześlij — 2anki"
+      "metaTitle": "Prześlij | 2anki"
     },
     "explore": {
       "heading": "Twórz lepsze talie",

@@ -276,7 +276,8 @@
       "readingPages_other": "{{n}} 個の読み取れるファイル",
       "readingArchives_other": "{{n}} 個の zip ファイル",
       "readingImageFiles_other": "{{n}} 個の画像ファイル",
-      "readingOtherFiles_other": "{{n}} 個の読み取れない形式のファイル"
+      "readingOtherFiles_other": "{{n}} 個の読み取れない形式のファイル",
+      "freeCardsLeft": "今月の無料カードは残り<count>{{left}} / {{limit}}</count>枚です。"
     },
     "page": {
       "title": "ノートを Anki のフラッシュカードに",
@@ -313,7 +314,7 @@
       "contactPrefix": "うまくいきませんか？",
       "tellUs": "お知らせください",
       "orEmail": "またはメールで",
-      "metaTitle": "アップロード — 2anki"
+      "metaTitle": "アップロード | 2anki"
     },
     "explore": {
       "heading": "もっと良いデッキを作る",

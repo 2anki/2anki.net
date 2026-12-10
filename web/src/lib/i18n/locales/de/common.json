@@ -300,7 +300,8 @@
       "readingImageFiles_one": "{{n}} Bilddatei",
       "readingImageFiles_other": "{{n}} Bilddateien",
       "readingOtherFiles_one": "{{n}} Datei in einem Format, das wir nicht lesen können",
-      "readingOtherFiles_other": "{{n}} Dateien in einem Format, das wir nicht lesen können"
+      "readingOtherFiles_other": "{{n}} Dateien in einem Format, das wir nicht lesen können",
+      "freeCardsLeft": "Diesen Monat hast du noch <count>{{left}} von {{limit}}</count> kostenlosen Karten."
     },
     "page": {
       "title": "Mach aus deinen Notizen Anki-Karteikarten",
@@ -337,7 +338,7 @@
       "contactPrefix": "Etwas funktioniert nicht?",
       "tellUs": "Sag uns Bescheid",
       "orEmail": "oder schreib an",
-      "metaTitle": "Hochladen — 2anki"
+      "metaTitle": "Hochladen | 2anki"
     },
     "explore": {
       "heading": "Bessere Stapel erstellen",

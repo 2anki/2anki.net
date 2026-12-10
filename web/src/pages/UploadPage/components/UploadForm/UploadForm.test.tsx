@@ -4983,7 +4983,7 @@ describe('UploadForm analytics events', () => {
     const button = await screen.findByRole('button', {
       name: 'Make another deck',
     });
-    expect(button.className).toMatch(/btnSecondary/);
+    expect(button.className).toMatch(/secondaryButton/);
 
     trackMock.mockClear();
     await act(async () => {

@@ -692,7 +692,9 @@ describe('UploadForm reads the account again before refusing a file over the fre
 
     await pickAndSubmit(container, [fileOver()]);
 
-    expect(container.querySelector('[class*="progressTrack"]')).not.toBeNull();
+    expect(
+      container.querySelector('[data-testid="converting-file-line"]')
+    ).not.toBeNull();
     expect(screen.queryByText(OVER_FREE_TITLE)).toBeNull();
   });
 
@@ -761,7 +763,7 @@ describe('UploadForm reads the account again before refusing a file over the fre
 
   describe('when something happens while the account is read', () => {
     const progressBar = (container: HTMLElement) =>
-      container.querySelector('[class*="progressTrack"]');
+      container.querySelector('[data-testid="converting-file-line"]');
 
     it.each([
       ['a file it would take', () => fileOfSize('notes.pdf', 1024)],

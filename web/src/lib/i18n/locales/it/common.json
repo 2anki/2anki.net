@@ -300,7 +300,8 @@
       "readingImageFiles_one": "{{n}} file immagine",
       "readingImageFiles_other": "{{n}} file immagine",
       "readingOtherFiles_one": "{{n}} file in un formato che non possiamo leggere",
-      "readingOtherFiles_other": "{{n}} file in un formato che non possiamo leggere"
+      "readingOtherFiles_other": "{{n}} file in un formato che non possiamo leggere",
+      "freeCardsLeft": "Questo mese ti restano <count>{{left}} di {{limit}}</count> carte gratuite."
     },
     "page": {
       "title": "Trasforma i tuoi appunti in flashcard Anki",
@@ -337,7 +338,7 @@
       "contactPrefix": "Qualcosa non funziona?",
       "tellUs": "Faccelo sapere",
       "orEmail": "o scrivi a",
-      "metaTitle": "Carica — 2anki"
+      "metaTitle": "Carica | 2anki"
     },
     "explore": {
       "heading": "Crea mazzi migliori",

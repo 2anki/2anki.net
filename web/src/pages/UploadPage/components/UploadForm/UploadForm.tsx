@@ -1,4 +1,11 @@
-import { type SyntheticEvent, useEffect, useId, useRef, useState } from 'react';
+import {
+  type ReactNode,
+  type SyntheticEvent,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+} from 'react';
 import { appendSavedCardSettings } from '../../../../lib/upload/savedCardSettings';
 import { purchaseConflictMessage } from '../../../../lib/checkout/purchaseConflictMessage';
 import { flushSync } from 'react-dom';
@@ -599,6 +606,10 @@ async function deliverPassDeck(
   }
 }
 
+function deckTitle(name: string | null | undefined): string {
+  return (name ?? '').replace(/\.apkg$/i, '').trim();
+}
+
 function displayFilename(fileInput: HTMLInputElement | null): string {
   const files = fileInput?.files;
   if (!files || files.length === 0) return '';
@@ -689,41 +700,82 @@ interface KeptResend {
   isRetry: boolean;
 }
 
-function UploadCloudIcon({ className }: Readonly<{ className?: string }>) {
+function StrokeIcon({
+  className,
+  children,
+}: Readonly<{ className?: string; children: ReactNode }>) {
   return (
     <svg
       className={className}
-      viewBox="0 0 48 48"
+      width="20"
+      height="20"
+      viewBox="0 0 20 20"
       fill="none"
       stroke="currentColor"
-      strokeWidth="2"
+      strokeWidth="1.5"
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden="true"
     >
-      <path d="M16 32L24 24L32 32" />
-      <path d="M24 24V42" />
-      <path d="M40.78 35.61A8 8 0 0038 20H35.28A12.8 12.8 0 1010 28.67" />
-      <path d="M16 32L24 24L32 32" />
+      {children}
     </svg>
+  );
+}
+
+function UploadCloudIcon({ className }: Readonly<{ className?: string }>) {
+  return (
+    <StrokeIcon className={className}>
+      <path d="M10 13V3.5" />
+      <path d="M6 7.5l4-4 4 4" />
+      <path d="M3.5 12.5v2.5a1.5 1.5 0 0 0 1.5 1.5h10a1.5 1.5 0 0 0 1.5-1.5v-2.5" />
+    </StrokeIcon>
   );
 }
 
 function CheckCircleIcon({ className }: Readonly<{ className?: string }>) {
   return (
-    <svg
-      className={className}
-      viewBox="0 0 48 48"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2.5"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <circle cx="24" cy="24" r="20" />
-      <path d="M16 24L22 30L34 18" />
-    </svg>
+    <StrokeIcon className={className}>
+      <circle cx="10" cy="10" r="7.25" />
+      <path d="M7 10.25l2 2 4-4.5" />
+    </StrokeIcon>
+  );
+}
+
+function FileIcon({ className }: Readonly<{ className?: string }>) {
+  return (
+    <StrokeIcon className={className}>
+      <path d="M11.5 2.5H5.5a1.5 1.5 0 0 0-1.5 1.5v12a1.5 1.5 0 0 0 1.5 1.5h9a1.5 1.5 0 0 0 1.5-1.5V7z" />
+      <path d="M11.5 2.5V7H16" />
+    </StrokeIcon>
+  );
+}
+
+function CloseIcon({ className }: Readonly<{ className?: string }>) {
+  return (
+    <StrokeIcon className={className}>
+      <path d="M5.5 5.5l9 9" />
+      <path d="M14.5 5.5l-9 9" />
+    </StrokeIcon>
+  );
+}
+
+function DownloadIcon({ className }: Readonly<{ className?: string }>) {
+  return (
+    <StrokeIcon className={className}>
+      <path d="M10 3.5V13" />
+      <path d="M6 9l4 4 4-4" />
+      <path d="M3.5 12.5v2.5a1.5 1.5 0 0 0 1.5 1.5h10a1.5 1.5 0 0 0 1.5-1.5v-2.5" />
+    </StrokeIcon>
+  );
+}
+
+function InfoIcon({ className }: Readonly<{ className?: string }>) {
+  return (
+    <StrokeIcon className={className}>
+      <circle cx="10" cy="10" r="7.25" />
+      <path d="M10 9v4.5" />
+      <path d="M10 6.5v.01" />
+    </StrokeIcon>
   );
 }
 
@@ -755,20 +807,11 @@ function GoogleDriveIcon({ className }: Readonly<{ className?: string }>) {
 
 function WarningIcon({ className }: Readonly<{ className?: string }>) {
   return (
-    <svg
-      className={className}
-      viewBox="0 0 48 48"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2.5"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <path d="M21.07 6.73L3.51 38a3.2 3.2 0 002.93 4.8h35.12a3.2 3.2 0 002.93-4.8L26.93 6.73a3.2 3.2 0 00-5.86 0z" />
-      <line x1="24" y1="18" x2="24" y2="28" />
-      <circle cx="24" cy="34" r="0.5" fill="currentColor" />
-    </svg>
+    <StrokeIcon className={className}>
+      <path d="M8.8 3.6L2.4 14.6a1.4 1.4 0 0 0 1.2 2.1h12.8a1.4 1.4 0 0 0 1.2-2.1L11.2 3.6a1.4 1.4 0 0 0-2.4 0z" />
+      <path d="M10 8v3.5" />
+      <path d="M10 14v.01" />
+    </StrokeIcon>
   );
 }
 
@@ -921,7 +964,6 @@ function UploadForm({
     setLimitInfo,
     localError,
     setLocalError,
-    progressWidth,
     setProgressWidth,
     progressSlow,
     setProgressSlow,
@@ -3169,9 +3211,11 @@ function UploadForm({
       validation?.status === 'error' || validation?.status === 'warning';
     return (
       <div className={formStyles.stateContent}>
-        <span className={formStyles.validationIcon} aria-hidden="true">
-          {isAlert ? '⚠' : 'ℹ'}
-        </span>
+        {isAlert ? (
+          <WarningIcon className={formStyles.iconWarning} />
+        ) : (
+          <InfoIcon className={formStyles.icon} />
+        )}
         <p className={formStyles.validationTitle}>{validation?.title}</p>
         <p className={formStyles.validationBody}>{validation?.body}</p>
         <div className={formStyles.validationActions}>
@@ -3274,44 +3318,47 @@ function UploadForm({
     const figures = timeLeft == null ? amount : `${amount} · ${timeLeft}`;
     return (
       <>
-        <div
-          className={formStyles.progressTrack}
-          role="progressbar"
-          aria-label={t('upload.form.uploadProgressLabel')}
-          aria-valuemin={0}
-          aria-valuemax={100}
-          aria-valuenow={sending.percent}
-          aria-valuetext={figures}
-        >
-          <div
-            className={formStyles.progressFillSending}
-            style={{ width: `${sending.percent}%` }}
-          />
-        </div>
-        <div className={formStyles.uploadFigures}>
+        <div className={formStyles.progressBlock}>
           <p className={formStyles.uploadPercent}>
             {t('upload.form.uploading', { percent: sending.percent })}
           </p>
+          <div
+            className={formStyles.progressTrack}
+            role="progressbar"
+            aria-label={t('upload.form.uploadProgressLabel')}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={sending.percent}
+            aria-valuetext={figures}
+          >
+            <div
+              className={formStyles.progressFillSending}
+              style={{ width: `${sending.percent}%` }}
+            />
+          </div>
           <p className={formStyles.uploadAmount} data-testid="upload-progress">
             {figures}
           </p>
         </div>
-        <p
-          className={
-            sending.stalled || sending.tooSlowToFinish
-              ? formStyles.uploadWarning
-              : formStyles.slowNote
-          }
-        >
-          {uploadNote(sending)}
-        </p>
-        <button
-          type="button"
-          className={formStyles.resetLink}
-          onClick={cancelUpload}
-        >
-          {t('upload.form.cancelUpload')}
-        </button>
+        <div className={formStyles.progressActions}>
+          <button
+            type="button"
+            className={formStyles.secondaryButton}
+            onClick={cancelUpload}
+          >
+            <CloseIcon className={formStyles.buttonIcon} />
+            {t('upload.form.cancelUpload')}
+          </button>
+          <p
+            className={
+              sending.stalled || sending.tooSlowToFinish
+                ? formStyles.uploadWarning
+                : formStyles.slowNote
+            }
+          >
+            {uploadNote(sending)}
+          </p>
+        </div>
       </>
     );
   };
@@ -3336,25 +3383,18 @@ function UploadForm({
     remoteSource: string | null
   ) => {
     const uploaded = uploadProgress.wasShown && !waitingForDeck;
+    const slowShown = progressSlow && !waitingForDeck;
     return (
       <>
-        <div className={formStyles.progressTrack}>
-          {uploaded ? (
-            <div className={formStyles.progressFillIndeterminate} />
-          ) : (
-            <div
-              className={`${formStyles.progressFill} ${progressSlow ? formStyles.progressFillSlow : ''}`}
-              style={{ width: `${progressWidth}%` }}
-            />
-          )}
-        </div>
-        <p className={formStyles.statusText}>
+        <p className={formStyles.statusHeading}>
           {makingDeckLine(remoteFilename, remoteSource, uploaded)}
         </p>
-        {progressSlow && !waitingForDeck && (
+        {slowShown ? (
           <p className={formStyles.slowNote}>
             {t('upload.form.makingDeckSlow')}
           </p>
+        ) : (
+          <p className={formStyles.slowNote}>{t('upload.page.step2Body')}</p>
         )}
       </>
     );
@@ -3369,19 +3409,24 @@ function UploadForm({
         : { name: remoteFilename, size: null };
     return (
       <div className={formStyles.stateContent}>
-        <p
-          className={formStyles.fileLine}
-          data-hj-suppress
-          data-testid="converting-file-line"
-        >
-          <span className={formStyles.fileLineName}>{fileLine.name}</span>
-          {fileLine.size != null && (
-            <span className={formStyles.fileLineSize}>
-              {' · '}
-              {fileLine.size}
-            </span>
-          )}
-        </p>
+        <div className={formStyles.fileRow}>
+          <span className={formStyles.fileTile} aria-hidden="true">
+            <FileIcon />
+          </span>
+          <p
+            className={formStyles.fileLine}
+            data-hj-suppress
+            data-testid="converting-file-line"
+          >
+            <span className={formStyles.fileLineName}>{fileLine.name}</span>
+            {fileLine.size != null && (
+              <span className={formStyles.fileLineSize}>
+                {' · '}
+                {fileLine.size}
+              </span>
+            )}
+          </p>
+        </div>
         {uploadProgress.view == null
           ? renderMakingDeckProgress(remoteFilename, remoteSource)
           : renderSendingProgress(uploadProgress.view)}
@@ -3493,14 +3538,48 @@ function UploadForm({
   const renderSignInChanged = () =>
     renderChooseFileAgain(signInChangedKey(), !sessionSignedIn);
 
+  const freeCardsLeft = (): { left: number; limit: number } | null => {
+    if (!isAuthenticated || isPaying || sampleRun || cardsHeldBack > 0) {
+      return null;
+    }
+    if (userLocals?.user?.patreon === true) return null;
+    if (userLocals?.locals?.passKind != null) return null;
+    if (cardUsage == null || cardUsage.unlimited || cardUsage.loading) {
+      return null;
+    }
+    return {
+      left: Math.max(0, cardUsage.cards_limit - cardUsage.cards_used),
+      limit: cardUsage.cards_limit,
+    };
+  };
+
+  const renderFreeCardsLeft = () => {
+    const allowance = freeCardsLeft();
+    if (allowance == null) return null;
+    return (
+      <p className={formStyles.allowanceLine} data-testid="free-cards-left">
+        <Trans
+          t={t}
+          i18nKey="upload.form.freeCardsLeft"
+          values={allowance}
+          components={{ count: <span className={formStyles.mono} /> }}
+        />
+      </p>
+    );
+  };
+
   const renderSuccessState = () => (
-    <div className={formStyles.stateContent}>
-      <CheckCircleIcon className={formStyles.iconSuccess} />
-      {cardCount == null ? (
-        <p className={formStyles.successPrimary}>
-          {t('upload.form.deckReady')}
-        </p>
-      ) : (
+    <div className={`${formStyles.stateContent} ${formStyles.resultContent}`}>
+      <p className={formStyles.readyStatus}>
+        <CheckCircleIcon className={formStyles.readyIcon} />
+        {t('upload.form.deckReady')}
+      </p>
+      {deckTitle(deckName) !== '' && (
+        <h2 className={formStyles.deckTitle} data-hj-suppress>
+          {deckTitle(deckName)}
+        </h2>
+      )}
+      {cardCount != null && (
         <ConversionResult variant="success" count={cardCount} />
       )}
       {sampleRun && (
@@ -3545,7 +3624,7 @@ function UploadForm({
           <a
             href={downloadLink}
             download={getDownloadFileName(deckName || 'Untitled')}
-            className={`${sharedStyles.btnPrimary} ${sharedStyles.btnInline}`}
+            className={formStyles.downloadButton}
             onClick={() => {
               fireAnalyticsEvent('deck_downloaded');
               track('deck_downloaded', {
@@ -3553,16 +3632,62 @@ function UploadForm({
               });
             }}
           >
+            <DownloadIcon className={formStyles.buttonIcon} />
             {t('upload.form.downloadDeck')}
           </a>
         </>
       ) : (
-        successOffer !== 'anon_signup' && (
-          <p className={formStyles.successSecondary} data-hj-suppress>
-            {t('upload.form.savedToDownloads', { deckName })}
-          </p>
-        )
+        <>
+          {downloadLink && cardCount !== 0 && (
+            <button
+              type="button"
+              className={
+                sampleRun
+                  ? formStyles.secondaryButton
+                  : formStyles.downloadButton
+              }
+              onClick={() => downloadRef.current?.click()}
+            >
+              <DownloadIcon className={formStyles.buttonIcon} />
+              {t('upload.form.downloadDeck')}
+            </button>
+          )}
+          {successOffer !== 'anon_signup' && (
+            <p className={formStyles.successSecondary} data-hj-suppress>
+              {t('upload.form.savedToDownloads', { deckName })}
+            </p>
+          )}
+        </>
       )}
+      {showFallback && (
+        <button
+          type="button"
+          className={formStyles.fallbackLink}
+          onClick={() => downloadRef.current?.click()}
+        >
+          {t('upload.form.fallbackDownload')}
+        </button>
+      )}
+      <div className={formStyles.resultActions}>
+        <button
+          type="button"
+          className={
+            sampleRun ? formStyles.primaryButton : formStyles.secondaryButton
+          }
+          onClick={() => {
+            fireAnalyticsEvent('make_another_deck_clicked');
+            track(
+              'make_another_deck_clicked',
+              sampleRun ? { source: 'sample' } : undefined
+            );
+            resetForm();
+          }}
+        >
+          {sampleRun
+            ? t('upload.form.convertYourOwn')
+            : t('upload.form.makeAnother')}
+        </button>
+      </div>
       {wordLayoutMade != null && !downloadRecovered && blankBackCount === 0 && (
         <p className={formStyles.successSecondary}>
           {t('wordLayout:madeUsing', {
@@ -3581,6 +3706,7 @@ function UploadForm({
             .
           </p>
         )}
+      {renderFreeCardsLeft()}
       {isAuthenticated && cardsHeldBack > 0 && cardCount != null && (
         <MonthlyLimitPartialOffer
           delivered={cardCount}
@@ -3593,78 +3719,108 @@ function UploadForm({
           {t('upload.form.creditsUsed', { count: creditsUsed })}
         </p>
       )}
-      {warningMessage && (
-        <p className={formStyles.warningInline}>
-          {displayedUploadWarning(t, warningMessage, warningCode)}
-          {warningCode === AI_CREDITS_WARNING_CODE && (
-            <BuyCreditsButton source="credits_conversion" variant="secondary" />
-          )}
-        </p>
-      )}
-      {droppedImageCount > 0 && (
-        <div className={formStyles.warningInline}>
-          <ImageDropNotice
-            count={droppedImageCount}
-            source={imageDropSource()}
-            expiredCount={expiredNotionImageCount}
-          />
-        </div>
-      )}
-      {emptyBackCount > 0 && (
-        <div className={formStyles.warningInline}>
-          <EmptyBackNotice count={emptyBackCount} source={emptyBackSource} />
-        </div>
-      )}
-      {blankBackCount > 0 && (
-        <div className={formStyles.warningInline}>
-          <EmptyBackNotice count={blankBackCount} source={blankBackSource()} />
-        </div>
-      )}
-      {cardsLeftOut > 0 && (
-        <div className={formStyles.warningInline}>
-          <EmptyBackNotice count={cardsLeftOut} source="leftOut" />
-        </div>
-      )}
-      {cherrySkippedCount > 0 && (
-        <div className={formStyles.warningInline}>
-          <CherrySkippedNotice count={cherrySkippedCount} returnTo="/upload" />
-        </div>
-      )}
-      {coloredTextPageCount > 0 && (
-        <div className={formStyles.warningInline}>
-          <ColorFlattenedNotice count={coloredTextPageCount} />
-        </div>
-      )}
-      {overSplit && (
-        <div className={formStyles.warningInline}>
-          <OverSplitNotice cardCount={cardCount} />
-        </div>
-      )}
-      {structureRescuedRule != null && (
-        <div className={formStyles.warningInline}>
-          <StructureRescuedNotice rule={structureRescuedRule} source="upload" />
-        </div>
-      )}
-      {pdfFallbackMode != null && (
-        <div className={formStyles.warningInline}>
-          <p>
-            {t(
-              pdfFallbackMode === 'single'
-                ? 'upload.form.pdfFallbackSingleNote'
-                : 'upload.form.pdfFallbackPairsNote'
+      <div className={formStyles.noticeList}>
+        {warningMessage && (
+          <p className={formStyles.warningInline}>
+            {displayedUploadWarning(t, warningMessage, warningCode)}
+            {warningCode === AI_CREDITS_WARNING_CODE && (
+              <BuyCreditsButton
+                source="credits_conversion"
+                variant="secondary"
+              />
             )}
           </p>
-          {readRememberedPdfFallback() != null && (
-            <button
-              type="button"
-              className={formStyles.resetLink}
-              onClick={handleForgetPdfFallback}
-            >
-              {t('upload.form.pdfFallbackAskAgain')}
-            </button>
-          )}
-        </div>
-      )}
+        )}
+        {droppedImageCount > 0 && (
+          <div className={formStyles.warningInline}>
+            <ImageDropNotice
+              count={droppedImageCount}
+              source={imageDropSource()}
+              expiredCount={expiredNotionImageCount}
+            />
+          </div>
+        )}
+        {emptyBackCount > 0 && (
+          <div className={formStyles.warningInline}>
+            <EmptyBackNotice count={emptyBackCount} source={emptyBackSource} />
+          </div>
+        )}
+        {blankBackCount > 0 && (
+          <div className={formStyles.warningInline}>
+            <EmptyBackNotice
+              count={blankBackCount}
+              source={blankBackSource()}
+            />
+          </div>
+        )}
+        {cardsLeftOut > 0 && (
+          <div className={formStyles.warningInline}>
+            <EmptyBackNotice count={cardsLeftOut} source="leftOut" />
+          </div>
+        )}
+        {cherrySkippedCount > 0 && (
+          <div className={formStyles.warningInline}>
+            <CherrySkippedNotice
+              count={cherrySkippedCount}
+              returnTo="/upload"
+            />
+          </div>
+        )}
+        {coloredTextPageCount > 0 && (
+          <div className={formStyles.warningInline}>
+            <ColorFlattenedNotice count={coloredTextPageCount} />
+          </div>
+        )}
+        {overSplit && (
+          <div className={formStyles.warningInline}>
+            <OverSplitNotice cardCount={cardCount} />
+          </div>
+        )}
+        {structureRescuedRule != null && (
+          <div className={formStyles.warningInline}>
+            <StructureRescuedNotice
+              rule={structureRescuedRule}
+              source="upload"
+            />
+          </div>
+        )}
+        {pdfFallbackMode != null && (
+          <div className={formStyles.warningInline}>
+            <p>
+              {t(
+                pdfFallbackMode === 'single'
+                  ? 'upload.form.pdfFallbackSingleNote'
+                  : 'upload.form.pdfFallbackPairsNote'
+              )}
+            </p>
+            {readRememberedPdfFallback() != null && (
+              <button
+                type="button"
+                className={formStyles.resetLink}
+                onClick={handleForgetPdfFallback}
+              >
+                {t('upload.form.pdfFallbackAskAgain')}
+              </button>
+            )}
+          </div>
+        )}
+        {thinNoticeDeck && !switchLineShown && thinNoticeReason != null && (
+          <div className={formStyles.warningInline}>
+            <ThinDeckNotice
+              reason={thinNoticeReason}
+              cards={cardCount}
+              skipped={0}
+              surface="upload"
+            />
+            {thinNoticeReason === 'fewCardsNoCredits' && (
+              <BuyCreditsButton
+                source="credits_conversion"
+                variant="secondary"
+              />
+            )}
+          </div>
+        )}
+      </div>
       {foldedToggleCount > 0 &&
         cardsHeldBack === 0 &&
         !downloadRecovered &&
@@ -3701,19 +3857,6 @@ function UploadForm({
           onBeforeCheckout={saveThinDeckForCheckout}
         />
       )}
-      {thinNoticeDeck && !switchLineShown && thinNoticeReason != null && (
-        <div className={formStyles.warningInline}>
-          <ThinDeckNotice
-            reason={thinNoticeReason}
-            cards={cardCount}
-            skipped={0}
-            surface="upload"
-          />
-          {thinNoticeReason === 'fewCardsNoCredits' && (
-            <BuyCreditsButton source="credits_conversion" variant="secondary" />
-          )}
-        </div>
-      )}
       {giftRedoOffered && !switchLineShown && (
         <div className={formStyles.aiRescueActions}>
           <p className={formStyles.rescueLead}>{t('aiGift:redo')}</p>
@@ -3734,15 +3877,6 @@ function UploadForm({
       )}
       {renderClaudeResendHeld()}
       {switchLineShown && renderSignInChanged()}
-      {showFallback && (
-        <button
-          type="button"
-          className={formStyles.fallbackLink}
-          onClick={() => downloadRef.current?.click()}
-        >
-          {t('upload.form.fallbackDownload')}
-        </button>
-      )}
       {successOffer === 'anon_signup' && cardsHeldBack === 0 && !sampleRun && (
         <CreateAccountNotice
           deckName={deckName}
@@ -3750,24 +3884,6 @@ function UploadForm({
           keptForAccount={deckKeptForAccount}
         />
       )}
-      <button
-        type="button"
-        className={
-          sampleRun ? sharedStyles.btnPrimary : sharedStyles.btnSecondary
-        }
-        onClick={() => {
-          fireAnalyticsEvent('make_another_deck_clicked');
-          track(
-            'make_another_deck_clicked',
-            sampleRun ? { source: 'sample' } : undefined
-          );
-          resetForm();
-        }}
-      >
-        {sampleRun
-          ? t('upload.form.convertYourOwn')
-          : t('upload.form.makeAnother')}
-      </button>
       {cardsHeldBack === 0 && (
         <div className={formStyles.feedbackPrompt}>
           <p className={formStyles.feedbackLabel}>
@@ -3787,9 +3903,9 @@ function UploadForm({
       track('deck_downloaded');
     };
     return (
-      <div className={formStyles.stateContent}>
-        <CheckCircleIcon className={formStyles.iconSuccess} />
-        <p className={formStyles.successPrimary}>
+      <div className={`${formStyles.stateContent} ${formStyles.resultContent}`}>
+        <p className={formStyles.readyStatus}>
+          <CheckCircleIcon className={formStyles.readyIcon} />
           {t('upload.form.decksReady', { count: deckCount })}
         </p>
         {warning && (
@@ -4280,10 +4396,9 @@ function UploadForm({
       <p className={formStyles.filename} data-hj-suppress>
         {folderName}
       </p>
-      <div className={formStyles.progressTrack}>
-        <div className={formStyles.progressFillIndeterminate} />
-      </div>
-      <p className={formStyles.statusText}>{t('upload.form.packingFolder')}</p>
+      <p className={formStyles.statusHeading}>
+        {t('upload.form.packingFolder')}
+      </p>
     </div>
   );
 
@@ -4490,7 +4605,9 @@ function UploadForm({
 
   const renderIdleState = () => (
     <div className={`${formStyles.stateContent} ${formStyles.idleContent}`}>
-      <UploadCloudIcon className={formStyles.icon} />
+      <span className={formStyles.iconTile} aria-hidden="true">
+        <UploadCloudIcon className={formStyles.icon} />
+      </span>
       <span
         id={dropzoneIds.prompt}
         className={`${formStyles.dropText} ${formStyles.pointerOnly}`}
@@ -4724,13 +4841,17 @@ function UploadForm({
   );
 
   const renderHeldReadyState = () => (
-    <div className={formStyles.stateContent}>
-      <CheckCircleIcon className={formStyles.iconSuccess} />
-      {cardCount == null ? (
-        <p className={formStyles.successPrimary}>
-          {t('upload.form.deckReady')}
-        </p>
-      ) : (
+    <div className={`${formStyles.stateContent} ${formStyles.resultContent}`}>
+      <p className={formStyles.readyStatus}>
+        <CheckCircleIcon className={formStyles.readyIcon} />
+        {t('upload.form.deckReady')}
+      </p>
+      {deckTitle(deckName) !== '' && (
+        <h2 className={formStyles.deckTitle} data-hj-suppress>
+          {deckTitle(deckName)}
+        </h2>
+      )}
+      {cardCount != null && (
         <ConversionResult variant="success" count={cardCount} />
       )}
       <p className={formStyles.successSecondary}>
@@ -4752,12 +4873,13 @@ function UploadForm({
         <a
           href={downloadLink}
           download={getDownloadFileName(deckName || 'Untitled')}
-          className={`${sharedStyles.btnPrimary} ${sharedStyles.btnInline}`}
+          className={formStyles.downloadButton}
           onClick={() => {
             fireAnalyticsEvent('deck_downloaded');
             track('deck_downloaded', { source: 'held_claim' });
           }}
         >
+          <DownloadIcon className={formStyles.buttonIcon} />
           {t('upload.form.downloadDeck')}
         </a>
       )}
