@@ -41,16 +41,182 @@ function json(body: unknown, status = 200): Response {
   });
 }
 
+type Locals = Record<string, unknown>;
+
+interface Session {
+  user: Record<string, unknown>;
+  locals: Locals;
+  entitlement: {
+    passKind: string | null;
+    passExpiresAt: string | null;
+    planSource: string | null;
+  };
+  linked_email: string | null;
+  features: { kiUI: boolean; ops: boolean; thinDeckAiOffer: boolean };
+  autoSyncActive: boolean;
+  freePrintAvailable: boolean | null;
+  pending_email_change: null;
+  claudeCardsByDefault: boolean;
+}
+
+const FEATURES = { kiUI: false, ops: false, thinDeckAiOffer: false };
+const PASS_EXPIRES_AT = '2099-01-01T00:00:00.000Z';
+const NO_PASS = {
+  passExpiresAt: null,
+  passKind: null,
+  semesterRenewalOpen: false,
+  semesterRenewalNeedsConfirmedEmail: false,
+};
+const NO_SUBSCRIPTION = {
+  active: false,
+  email: undefined,
+  linked_email: undefined,
+};
+
+function signedOutUser() {
+  return {
+    email_verified: false,
+    ankify_welcome_seen: false,
+    signup_country: null,
+    chat_consent_at: null,
+    created_at: null,
+    onboarded_at: null,
+  };
+}
+
+function signedOutSession(locals: Locals = {}): Session {
+  return {
+    user: signedOutUser(),
+    locals,
+    entitlement: {
+      passKind: (locals.passKind as string | undefined) ?? null,
+      passExpiresAt: (locals.passExpiresAt as string | undefined) ?? null,
+      planSource: null,
+    },
+    linked_email: null,
+    features: FEATURES,
+    autoSyncActive: false,
+    freePrintAvailable: null,
+    pending_email_change: null,
+    claudeCardsByDefault: false,
+  };
+}
+
+interface Account {
+  id: number;
+  patreon?: boolean;
+  plan: Locals;
+  entitlement: Session['entitlement'];
+  autoSyncActive?: boolean;
+}
+
+function signedInSession({
+  id,
+  patreon = false,
+  plan,
+  entitlement,
+  autoSyncActive = false,
+}: Account): Session {
+  const email = `user${id}@example.com`;
+  return {
+    user: {
+      ...signedOutUser(),
+      id,
+      name: null,
+      patreon,
+      email,
+      email_verified: true,
+      created_at: '2026-01-01T00:00:00.000Z',
+    },
+    locals: {
+      owner: id,
+      email,
+      patreon,
+      chat_consent_at: null,
+      ...plan,
+      subscriptionInfo: NO_SUBSCRIPTION,
+    },
+    entitlement,
+    linked_email: null,
+    features: FEATURES,
+    autoSyncActive,
+    freePrintAvailable: true,
+    pending_email_change: null,
+    claudeCardsByDefault: false,
+  };
+}
+
+const freeAccount = signedInSession({
+  id: 3,
+  plan: { subscriber: false, ...NO_PASS, planSource: null },
+  entitlement: { passKind: null, passExpiresAt: null, planSource: null },
+});
+
+const stripeSubscriber = (id: number, autoSyncActive: boolean) =>
+  signedInSession({
+    id,
+    plan: { subscriber: true, planSource: 'stripe' },
+    entitlement: {
+      passKind: 'unlimited',
+      passExpiresAt: null,
+      planSource: 'stripe',
+    },
+    autoSyncActive,
+  });
+
+const passHolder = signedInSession({
+  id: 5,
+  plan: {
+    subscriber: true,
+    passExpiresAt: PASS_EXPIRES_AT,
+    passKind: '7d',
+    semesterRenewalOpen: false,
+    semesterRenewalNeedsConfirmedEmail: false,
+    planSource: null,
+  },
+  entitlement: {
+    passKind: '7d',
+    passExpiresAt: PASS_EXPIRES_AT,
+    planSource: null,
+  },
+});
+
+const lifetimeMember = signedInSession({
+  id: 6,
+  patreon: true,
+  plan: { subscriber: false, ...NO_PASS, planSource: 'lifetime' },
+  entitlement: { passKind: null, passExpiresAt: null, planSource: 'lifetime' },
+  autoSyncActive: true,
+});
+
+const anonymousPassHolder = signedOutSession({
+  subscriber: true,
+  passKind: '24h',
+  passExpiresAt: PASS_EXPIRES_AT,
+  anonymousPassId: 'anon-pass-1',
+});
+
 const FREE_USAGE = { cards_used: 30, cards_limit: 100, unlimited: false };
 const UNLIMITED_USAGE = { cards_used: 0, cards_limit: 100, unlimited: true };
 
-function answerWith(session: () => Response, usage: unknown = FREE_USAGE) {
+function usageAnswer(session: Session | null, usage: unknown): Response {
+  if (session?.user.id == null) {
+    return json({ message: 'Authentication required' }, 401);
+  }
+  return json(usage);
+}
+
+function answerWith(session: Session | null, usage: unknown = FREE_USAGE) {
   vi.stubGlobal(
     'fetch',
     vi.fn((url: string) => {
-      if (url === '/api/users/debug/locals') return Promise.resolve(session());
+      if (url === '/api/users/debug/locals') {
+        return Promise.resolve(
+          session == null ? json({ message: 'down' }, 500) : json(session)
+        );
+      }
       if (url === '/api/users/usage') {
-        return Promise.resolve(json(usage));
+        return Promise.resolve(usageAnswer(session, usage));
       }
       return Promise.resolve(json(null));
     })
@@ -89,13 +255,7 @@ afterEach(() => {
 
 describe('PricingPage paywall_shown quota', () => {
   it('sends the real cards left for a signed-in visitor', async () => {
-    answerWith(() =>
-      json({
-        locals: { owner: 3, patreon: false, subscriber: false },
-        linked_email: '',
-        user: { id: 3 },
-      })
-    );
+    answerWith(freeAccount);
 
     renderPricing(true);
 
@@ -108,13 +268,7 @@ describe('PricingPage paywall_shown quota', () => {
   });
 
   it('asks for the card usage once for a signed-in visitor', async () => {
-    answerWith(() =>
-      json({
-        locals: { owner: 3, patreon: false, subscriber: false },
-        linked_email: '',
-        user: { id: 3 },
-      })
-    );
+    answerWith(freeAccount);
 
     renderPricing(true);
 
@@ -123,45 +277,14 @@ describe('PricingPage paywall_shown quota', () => {
   });
 
   it.each([
-    [
-      'a paying subscriber',
-      {
-        locals: { owner: 4, patreon: false, subscriber: true },
-        user: { id: 4, patreon: false },
-      },
-    ],
-    [
-      'a pass holder',
-      {
-        locals: {
-          owner: 5,
-          patreon: false,
-          subscriber: false,
-          passKind: '7d',
-          passExpiresAt: '2099-01-01T00:00:00.000Z',
-        },
-        user: { id: 5, patreon: false },
-      },
-    ],
-    [
-      'a lifetime member',
-      {
-        locals: { owner: 6, patreon: true, subscriber: false },
-        user: { id: 6, patreon: true },
-      },
-    ],
-    [
-      'an Auto Sync subscriber',
-      {
-        locals: { owner: 7, patreon: false, subscriber: true },
-        user: { id: 7, patreon: false },
-        autoSyncActive: true,
-      },
-    ],
+    ['a paying subscriber', stripeSubscriber(4, false)],
+    ['a pass holder', passHolder],
+    ['a lifetime member', lifetimeMember],
+    ['an Auto Sync subscriber', stripeSubscriber(7, true)],
   ])(
     'asks for the card usage once for %s and sends the unlimited quota',
     async (_who, session) => {
-      answerWith(() => json({ ...session, linked_email: '' }), UNLIMITED_USAGE);
+      answerWith(session, UNLIMITED_USAGE);
 
       renderPricing(true);
 
@@ -175,28 +298,28 @@ describe('PricingPage paywall_shown quota', () => {
     }
   );
 
-  it('makes no card usage request for a signed-out visitor and sends the free quota', async () => {
-    answerWith(() =>
-      json({
-        user: { email_verified: false, signup_country: null },
-        locals: {},
-        linked_email: null,
-      })
-    );
+  it.each([
+    ['a signed-out visitor', signedOutSession()],
+    ['an anonymous pass holder', anonymousPassHolder],
+  ])(
+    'makes no card usage request for %s and sends the free quota',
+    async (_who, session) => {
+      answerWith(session);
 
-    renderPricing(false);
+      renderPricing(false);
 
-    await waitFor(() => expect(paywallShownCalls()).toHaveLength(1));
-    expect(usageRequests()).toBe(0);
-    expect(paywallShownCalls()[0][1]).toEqual({
-      surface: 'pricing_page',
-      quota_remaining: 100,
-      variant: 'minimal',
-    });
-  });
+      await waitFor(() => expect(paywallShownCalls()).toHaveLength(1));
+      expect(paywallShownCalls()[0][1]).toEqual({
+        surface: 'pricing_page',
+        quota_remaining: 100,
+        variant: 'minimal',
+      });
+      expect(usageRequests()).toBe(0);
+    }
+  );
 
   it('leaves the quota out when the session read fails and the counts are unknown', async () => {
-    answerWith(() => json({ message: 'down' }, 500));
+    answerWith(null);
 
     renderPricing(false);
 
