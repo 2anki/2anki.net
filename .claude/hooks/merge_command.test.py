@@ -313,6 +313,38 @@ class TestDetection(unittest.TestCase):
         ):
             self.assertTrue(mc.is_gh_pr_merge(cmd), cmd)
 
+    def test_a_keyword_glued_to_an_operator_does_not_start_a_read(self):
+        for cmd in (
+            "false|if gh pr view $N; then :; fi",
+            "true&do gh pr view $N",
+            "(do gh pr view $N)",
+            "x &if gh pr edit $N --title t; then :; fi",
+        ):
+            self.assertTrue(mc.is_gh_pr_merge(cmd), cmd)
+
+    def test_a_keyword_after_a_space_or_semicolon_still_starts_a_read(self):
+        for cmd in (
+            "for n in 101 102; do gh pr view $n; done",
+            "if gh pr view $N; then echo ok; fi",
+            "while true;do gh run view $ID; done",
+            "x && if ! gh pr checks $N; then echo red; fi",
+        ):
+            self.assertFalse(mc.is_gh_pr_merge(cmd), cmd)
+
+    def test_a_read_followed_by_a_quote_split_write_keeps_the_rules(self):
+        for cmd in (
+            'gh pr view $N; "g"h issue close 7',
+            "gh pr view $N; g''h issue close 7",
+            'gh pr view $N; g"h" issue close 7',
+            'gh pr view 5; "g""h" issue close $M',
+            "gh pr view $N; g\\h issue close 7",
+        ):
+            self.assertTrue(mc.is_gh_pr_merge(cmd), cmd)
+        self.assertFalse(mc.is_gh_pr_merge('gh pr view 5; "g"h issue close 7'))
+
+    def test_awk_splitting_on_an_equals_sign_next_to_a_read_passes(self):
+        self.assertFalse(mc.is_gh_pr_merge("gh pr view 5 --json headRefOid | awk -F= '{print $1}'"))
+
     def test_another_pr_or_api_word_after_a_variable_still_counts_next_to_a_read(self):
         for cmd in (
             "gh pr view $N > pr.md",
