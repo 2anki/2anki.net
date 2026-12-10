@@ -142,7 +142,7 @@
     "noQuestionsFound": "No se encontraron preguntas listas en esta foto.",
     "switchToGenerate": "Prueba Generar tarjetas",
     "switchSuffix": " para crear tarjetas con este contenido.",
-    "noCardsGenerated": "Foto leída, pero no hay nada que estos ajustes puedan convertir en tarjetas. Prueba «Copiar preguntas existentes» o una foto con más contenido para estudiar.",
+    "noCardsGenerated": "Foto leída, pero no hay nada en ella que convertir en tarjetas. Prueba con una foto con más contenido para estudiar.",
     "clear": "Borrar"
   },
   "occlusion": {

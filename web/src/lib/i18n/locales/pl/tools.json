@@ -150,7 +150,7 @@
     "noQuestionsFound": "Nie znaleziono gotowych pytań na tym zdjęciu.",
     "switchToGenerate": "Wypróbuj Generuj karty",
     "switchSuffix": ", aby utworzyć karty z tej treści.",
-    "noCardsGenerated": "Zdjęcie odczytane, ale nie ma na nim nic, z czego te ustawienia mogłyby zrobić karty. Wypróbuj opcję „Kopiuj istniejące pytania” albo zdjęcie z większą ilością materiału do nauki.",
+    "noCardsGenerated": "Zdjęcie odczytane, ale nie ma na nim nic, z czego dałoby się zrobić karty. Spróbuj zdjęcia z większą ilością materiału do nauki.",
     "clear": "Wyczyść"
   },
   "occlusion": {

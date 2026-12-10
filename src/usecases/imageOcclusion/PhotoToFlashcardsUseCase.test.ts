@@ -1363,7 +1363,7 @@ describe('PhotoToFlashcardsUseCase', () => {
           status: 422,
           code: 'no_cards_generated',
           message:
-            'Read the photo, but found nothing these settings could turn into cards. Try another card style or mode, or a photo with more to study.',
+            'Read the photo, but found nothing in it to turn into cards. Try a photo with more to study.',
         });
       }
     );
@@ -1388,6 +1388,8 @@ describe('PhotoToFlashcardsUseCase', () => {
       ['unparseable JSON', '[{"deck":"X","cards":[{"q":'],
       ['prose instead of JSON', 'I cannot see any study material here.'],
       ['an object instead of an array', '{"deck":"X"}'],
+      ['an array with no usable deck in it', '[1,2]'],
+      ['an array of decks with no cards list', '[{"deck":"X"}]'],
     ])(
       'keeps the unreadable 422 for %s in generative mode',
       async (_label, text) => {
@@ -1430,6 +1432,7 @@ describe('PhotoToFlashcardsUseCase', () => {
       ],
       ['not_array', '{"deck":"PRIVATE-DECK"}', 'generative', true],
       ['empty', '[{"deck":"PRIVATE-DECK","cards":[]}]', 'generative', true],
+      ['no_usable_decks', '[{"deck":"PRIVATE-DECK"}]', 'generative', true],
       [
         'no_questions',
         '[{"deck":"PRIVATE-DECK","cards":[]}]',

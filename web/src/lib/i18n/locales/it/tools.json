@@ -142,7 +142,7 @@
     "noQuestionsFound": "Nessuna domanda già pronta trovata in questa foto.",
     "switchToGenerate": "Prova Genera le carte",
     "switchSuffix": " per creare carte da questo contenuto.",
-    "noCardsGenerated": "Foto letta, ma non c'è niente che queste impostazioni possano trasformare in carte. Prova «Copia le domande esistenti» o una foto con più contenuto da studiare.",
+    "noCardsGenerated": "Foto letta, ma non c'è niente da trasformare in carte. Prova con una foto con più contenuto da studiare.",
     "clear": "Cancella"
   },
   "occlusion": {

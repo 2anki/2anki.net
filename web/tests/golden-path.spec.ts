@@ -928,6 +928,55 @@ test.describe('golden path @golden', () => {
     expect(realErrors(errors)).toEqual([]);
   });
 
+  test('a photo with nothing to study says it was read, not unclear, at 375px', async ({
+    page,
+  }) => {
+    const errors = collectConsoleErrors(page);
+    await mockBackend(page);
+    await page.route('**/api/users/debug/locals**', (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify(AUTHED_LOCALS),
+      })
+    );
+    await page.route('**/api/upload/file', (route) =>
+      route.fulfill({
+        status: 422,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          code: 'no_cards_generated',
+          message: 'English server text',
+        }),
+      })
+    );
+
+    await page.goto('/upload');
+    await expect(
+      page.getByRole('button', { name: /Account menu/ })
+    ).toBeVisible({ timeout: 10_000 });
+    await page.setInputFiles('#pakker', {
+      name: 'screenshot.png',
+      mimeType: 'image/png',
+      buffer: Buffer.from(
+        'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAAC0lEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+        'base64'
+      ),
+    });
+
+    await expect(
+      page.getByText(
+        'Read the photo, but found nothing in it to turn into cards.'
+      )
+    ).toBeVisible({ timeout: 10_000 });
+    await expect(
+      page.getByText('Try a photo with more to study.')
+    ).toBeVisible();
+    await expect(page.getByText('English server text')).toHaveCount(0);
+    await expect(page.getByText(/clearer/)).toHaveCount(0);
+    expect(realErrors(errors)).toEqual([]);
+  });
+
   test('the signed-in limit wall leads with the passes at 375px', async ({
     page,
   }) => {

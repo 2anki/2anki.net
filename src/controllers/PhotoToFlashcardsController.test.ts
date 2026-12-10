@@ -252,7 +252,7 @@ describe('PhotoToFlashcardsController unreadable Vision response', () => {
 
   it('forwards the no_cards_generated code so a readable photo is not called unreadable', async () => {
     const message =
-      'Read the photo, but found nothing these settings could turn into cards. Try another card style or mode, or a photo with more to study.';
+      'Read the photo, but found nothing in it to turn into cards. Try a photo with more to study.';
     const execute = vi.fn().mockRejectedValue(
       Object.assign(new Error(message), {
         status: 422,

@@ -326,6 +326,17 @@ describe('classifyUploadError', () => {
     expect(result.detail).not.toMatch(/add credits/i);
   });
 
+  it('no_cards_generated says the photo was read and asks for one with more to study', () => {
+    const body: UploadErrorBody = {
+      code: 'no_cards_generated',
+      message: 'raw server text',
+    };
+    expect(classifyUploadError(body)).toEqual({
+      title: 'Read the photo, but found nothing in it to turn into cards.',
+      detail: 'Try a photo with more to study.',
+    });
+  });
+
   it('malformed_notion names the unsupported database view and the two ways out', () => {
     const body: UploadErrorBody = {
       code: 'malformed_notion',

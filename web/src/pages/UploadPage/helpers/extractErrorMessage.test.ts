@@ -133,6 +133,19 @@ describe('extractErrorMessage', () => {
     expect(result.code).toBe('ai_credits_exhausted');
   });
 
+  test('passes the no_cards_generated code from an image drop through so its copy is reachable', async () => {
+    const response = jsonResponse(
+      {
+        code: 'no_cards_generated',
+        message:
+          'Read the photo, but found nothing in it to turn into cards. Try a photo with more to study.',
+      },
+      422
+    );
+    const result = await extractErrorMessage(response);
+    expect(result.code).toBe('no_cards_generated');
+  });
+
   test('strips HTML tags from plain-text error response', async () => {
     const response = textResponse(
       '<p>Could not create a deck using your file</p>'

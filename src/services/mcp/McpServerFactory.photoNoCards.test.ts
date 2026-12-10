@@ -7,7 +7,10 @@ import type ApkgPreviewService from '../ApkgPreviewService/ApkgPreviewService';
 import type DownloadService from '../DownloadService';
 import type StorageHandler from '../../lib/storage/StorageHandler';
 import type { IEventsRepository } from '../../data_layer/EventsRepository';
-import { PhotoToFlashcardsUseCase } from '../../usecases/imageOcclusion/PhotoToFlashcardsUseCase';
+import {
+  makeNoCardsGeneratedError,
+  PhotoToFlashcardsUseCase,
+} from '../../usecases/imageOcclusion/PhotoToFlashcardsUseCase';
 import type { DeckPersistence } from './McpDeckPersistence';
 import { buildMcpServer } from './McpServerFactory';
 import { McpToolsService, type UploadEntrypoint } from './McpToolsService';
@@ -38,10 +41,11 @@ function photoUseCaseUnderQuota(): PhotoToFlashcardsUseCase {
   return new PhotoToFlashcardsUseCase(events);
 }
 
-function realToolsService(): McpToolsService {
-  const uploadEntry: UploadEntrypoint = (_req, res) => {
-    res.status(200);
-  };
+const answerOk: UploadEntrypoint = (_req, res) => {
+  res.status(200);
+};
+
+function realToolsService(uploadEntry: UploadEntrypoint): McpToolsService {
   return new McpToolsService(
     { getJobsByOwner: async () => [] },
     {} as DownloadService,
@@ -56,12 +60,12 @@ function realToolsService(): McpToolsService {
   );
 }
 
-async function connect() {
+async function connect(uploadEntry: UploadEntrypoint = answerOk) {
   const results: RecordedResult[] = [];
   const server = buildMcpServer({
     owner: '7',
     locals: {},
-    toolsService: realToolsService(),
+    toolsService: realToolsService(uploadEntry),
     recordToolCall: () => {},
     recordToolResult: (tool, success, errorCode, props) =>
       results.push({ tool, success, errorCode, props }),
@@ -105,7 +109,7 @@ describe('photo_to_deck when the model makes no cards from a readable photo', ()
 
       expect(result.isError).toBe(true);
       expect(result.content[0].text).toBe(
-        'Read the photo, but found nothing these settings could turn into cards. Try another card style or mode, or a photo with more to study.'
+        'Read the photo, but found nothing in it to turn into cards. Try a photo with more to study.'
       );
       expect(results).toEqual([
         {
@@ -138,5 +142,35 @@ describe('photo_to_deck when the model makes no cards from a readable photo', ()
     expect(result.content[0].text).toBe(
       "Couldn't read the cards from this photo. Try a clearer or less dense image."
     );
+  });
+});
+
+describe('convert_to_deck when an image drop yields no cards', () => {
+  it('passes the no_cards_generated code and message through as a tool error', async () => {
+    const noCards = makeNoCardsGeneratedError();
+    const { client, results } = await connect((_req, res) => {
+      res.status(noCards.status).json({
+        code: noCards.code,
+        message: noCards.message,
+      });
+    });
+
+    const result = (await client.callTool({
+      name: 'convert_to_deck',
+      arguments: { text: 'not really a png', filename: 'screenshot.png' },
+    })) as CallResult & { structuredContent?: Record<string, unknown> };
+
+    expect(result.isError).toBe(true);
+    expect(result.content[0].text).toBe(
+      'Read the photo, but found nothing in it to turn into cards. Try a photo with more to study.'
+    );
+    expect(result.structuredContent).toMatchObject({
+      code: 'no_cards_generated',
+    });
+    expect(results[0]).toMatchObject({
+      tool: 'convert_to_deck',
+      success: false,
+      errorCode: 'no_cards_generated',
+    });
   });
 });

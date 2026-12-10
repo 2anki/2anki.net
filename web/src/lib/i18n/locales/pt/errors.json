@@ -147,6 +147,10 @@
       "title": "O Claude se recusou a criar cartões com este arquivo.",
       "detail": "Se você adicionou instruções para a conversão de PDF, remova-as em PDF e IA nas Configurações e tente de novo. Se continuar acontecendo, escreva para support@2anki.net."
     },
+    "no_cards_generated": {
+      "title": "Foto lida, mas não há nada nela para transformar em cartões.",
+      "detail": "Tente uma foto com mais conteúdo para estudar."
+    },
     "setting_too_long": {
       "user_instructions": {
         "title": "Suas instruções para a conversão de PDF estão longas demais.",

@@ -803,7 +803,7 @@ describe('PhotoToFlashcardsPage', () => {
         new Response(
           JSON.stringify({
             message:
-              'Read the photo, but found nothing these settings could turn into cards. Try another card style or mode, or a photo with more to study.',
+              'Read the photo, but found nothing in it to turn into cards. Try a photo with more to study.',
             code: 'no_cards_generated',
           }),
           { status: 422, headers: { 'Content-Type': 'application/json' } }
@@ -820,7 +820,7 @@ describe('PhotoToFlashcardsPage', () => {
 
       expect(
         await screen.findByText(
-          'Read the photo, but found nothing these settings could turn into cards. Try Copy existing questions, or a photo with more to study.'
+          'Read the photo, but found nothing in it to turn into cards. Try a photo with more to study.'
         )
       ).toBeInTheDocument();
       expect(screen.queryByText(/clearer/)).toBeNull();

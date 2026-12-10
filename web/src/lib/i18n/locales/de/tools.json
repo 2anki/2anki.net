@@ -142,7 +142,7 @@
     "noQuestionsFound": "Keine fertigen Fragen in diesem Foto gefunden.",
     "switchToGenerate": "Karten erstellen ausprobieren",
     "switchSuffix": ", um daraus Karten zu machen.",
-    "noCardsGenerated": "Foto gelesen, aber nichts gefunden, woraus diese Einstellungen Karten machen könnten. Versuch „Vorhandene Fragen übernehmen“ oder ein Foto mit mehr Lernstoff.",
+    "noCardsGenerated": "Foto gelesen, aber nichts darin gefunden, woraus sich Karten machen lassen. Versuch es mit einem Foto mit mehr Lernstoff.",
     "clear": "Leeren"
   },
   "occlusion": {
