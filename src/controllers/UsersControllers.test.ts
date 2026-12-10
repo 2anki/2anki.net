@@ -4768,6 +4768,37 @@ describe('UsersController — sign-in returns a connector to the authorize scree
     expect(res.redirect).toHaveBeenCalledWith('/upload');
   });
 
+  it.each([
+    ['https://2anki.com', 'https://2anki.com'],
+    ['https://notion.2anki.com', 'https://notion.2anki.com'],
+    ['https://staging.2anki.net', '/upload'],
+    ['https://app.2anki.net', '/upload'],
+    ['https://templates.2anki.net/', '/upload'],
+  ])(
+    'GET /login?redirect=%s for a signed-in user lands on %s',
+    async (redirect, expected) => {
+      const controller = new UsersController(
+        {} as UsersService,
+        {
+          getUserFrom: vi.fn().mockResolvedValue(existingUser),
+        } as unknown as AuthenticationService,
+        {} as ReturnType<typeof import('../data_layer').getDatabase>
+      );
+      const res = buildSigninRes();
+
+      await controller.checkUser(
+        {
+          query: { redirect },
+          body: {},
+          cookies: { token: 'session-jwt' },
+        } as unknown as express.Request,
+        res
+      );
+
+      expect(res.redirect).toHaveBeenCalledWith(expected);
+    }
+  );
+
   it('GET /login for a signed-in user sends a connector straight back to authorize', async () => {
     const controller = new UsersController(
       {} as UsersService,

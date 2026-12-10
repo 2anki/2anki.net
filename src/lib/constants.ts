@@ -3,17 +3,10 @@ import path from 'path';
 export const TEMPLATE_DIR = path.join(__dirname, '../templates');
 
 const PRODUCTION_ORIGINS = [
-  'https://dev.notion2anki.alemayhu.com',
-  'https://dev.2anki.net',
-  'https://notion.2anki.com',
   'https://2anki.net',
   'https://2anki.com',
-  'https://notion.2anki.net',
-  'https://dev.notion.2anki.net',
-  'https://notion.2anki.net/',
-  'https://staging.2anki.net',
-  'https://templates.2anki.net/',
-  'https://app.2anki.net',
+  'https://notion.2anki.com',
+  'https://dev.notion2anki.alemayhu.com',
 ];
 
 const LOCAL_DEV_ORIGINS = [
