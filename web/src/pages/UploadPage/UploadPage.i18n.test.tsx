@@ -69,7 +69,7 @@ describe('UploadPage in German', () => {
   it('translates the browser tab title', async () => {
     renderPage();
     await waitFor(() => {
-      expect(document.title).toBe('Hochladen — 2anki');
+      expect(document.title).toBe('Hochladen | 2anki');
     });
   });
 

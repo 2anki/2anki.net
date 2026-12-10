@@ -19,7 +19,6 @@ import i18n from '../../lib/i18n';
 import { formatGiftDate } from '../../components/AiGift/formatGiftDate';
 import { UploadPage } from './UploadPage';
 import pageStyles from './UploadPage.module.css';
-import sharedStyles from '../../styles/shared.module.css';
 
 let startPassDeck: (() => void) | undefined;
 vi.mock('./components/UploadForm/UploadForm', () => ({
@@ -252,9 +251,10 @@ describe('UploadPage one centred column', () => {
     }
   );
 
-  it('centres the header and keeps the subtitle to about 60 characters a line', () => {
+  it('sets the header on the left with a serif title and a subtitle under 720px', () => {
     renderPage();
-    const header = screen.getByRole('heading', { level: 1 }).closest('header');
+    const title = screen.getByRole('heading', { level: 1 });
+    const header = title.closest('header');
     const subtitle = screen.getByText(
       /2anki makes the cards from the structure/
     );
@@ -262,42 +262,62 @@ describe('UploadPage one centred column', () => {
       join(__dirname, 'UploadPage.module.css'),
       'utf8'
     );
+    const headerRule = /\.header\s*\{([^}]*)\}/.exec(pageCss)?.[1];
+    const titleRule = /\.title\s*\{([^}]*)\}/.exec(pageCss)?.[1];
     const subtitleRule = /\.subtitle\s*\{([^}]*)\}/.exec(pageCss)?.[1];
 
-    expect(header).toHaveClass(sharedStyles.pageHeaderCenter);
+    expect(header).toHaveClass(pageStyles.header);
+    expect(title).toHaveClass(pageStyles.title);
     expect(subtitle).toHaveClass(pageStyles.subtitle);
-    expect(subtitleRule).toMatch(/max-width:\s*60ch/);
-    expect(subtitleRule).toMatch(/margin-inline:\s*auto/);
+    expect(headerRule).toMatch(/text-align:\s*left/);
+    expect(titleRule).toMatch(/font-family:\s*var\(--font-display\)/);
+    expect(subtitleRule).toMatch(/max-width:\s*45rem/);
   });
 
-  it('keeps the column at 800px', () => {
+  it('keeps the column at 1120px and lets the drop zone fill it', () => {
     const pageCss = readFileSync(
       join(__dirname, 'UploadPage.module.css'),
       'utf8'
     );
+    const columnRule = /\.column\s*\{([^}]*)\}/.exec(pageCss)?.[1];
 
-    expect(/\.column\s*\{([^}]*)\}/.exec(pageCss)?.[1]).toMatch(
-      /max-width:\s*800px/
-    );
+    expect(columnRule).toMatch(/max-width:\s*1120px/);
+    expect(columnRule).toMatch(/--upload-zone-max-width:\s*none/);
   });
 
-  it('shows one quiet link row under the Claude checkbox with the Notion export help and card options', () => {
+  it('shows one quiet link row under the Claude checkbox with the Notion export help', () => {
     renderPage();
     const row = within(linkRow());
 
     expect(
       row.getByRole('link', { name: 'How to export your pages.' })
     ).toHaveAttribute('href', NOTION_HELP);
-    expect(row.getByRole('link', { name: 'Card options' })).toHaveAttribute(
-      'href',
-      '/card-options'
-    );
+    expect(row.queryByRole('link', { name: 'Card options' })).toBeNull();
     expect(
       follows(
         screen.getByRole('checkbox', { name: 'Let Claude write the cards' }),
         linkRow()
       )
     ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  });
+
+  it('ends the settings row under the drop zone with the card options link', () => {
+    renderPage();
+    const cardOptions = screen.getByRole('link', { name: 'Card options' });
+    const settingsRow = cardOptions.closest<HTMLElement>(
+      '.' + CSS.escape(pageStyles.settingsRow)
+    );
+    if (settingsRow == null) throw new Error('settings row not rendered');
+
+    expect(cardOptions).toHaveAttribute('href', '/card-options');
+    expect(
+      within(settingsRow).getByRole('checkbox', {
+        name: 'Let Claude write the cards',
+      })
+    ).toBeInTheDocument();
+    expect(follows(screen.getByTestId('upload-form-stub'), settingsRow)).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING
+    );
   });
 
   it('keeps the signed-in sections in their order inside the column', async () => {
@@ -325,8 +345,8 @@ describe('UploadPage one centred column', () => {
       const recent = await inColumn.findByRole('region', { name: 'Recent' });
       const order = [
         inColumn.getByRole('heading', { level: 1 }),
-        inColumn.getByText('AI is off'),
         inColumn.getByTestId('upload-form-stub'),
+        inColumn.getByText('AI is off'),
         linkRow(),
         recent,
         inColumn.getByRole('heading', { level: 2, name: 'How it works' }),
@@ -445,19 +465,17 @@ describe('UploadPage AI status row on the column edge', () => {
     fakeLocals = undefined;
   });
 
-  it('drops the row side inset only inside the upload page column', () => {
+  it('sets the AI status in the settings row and does not draw AI off as a warning', () => {
     renderPage();
-    const row = screen.getByText('AI is off').closest('[role="status"]');
-    const pageCss = readFileSync(
-      join(__dirname, 'UploadPage.module.css'),
-      'utf8'
-    );
+    const label = screen.getByText('AI is off');
+    const row = label.closest('[role="status"]');
 
-    expect(row).toHaveClass(sharedStyles.aiOffBadge);
     expect(row).toHaveClass(pageStyles.aiStatusRow);
-    expect(/\.column \.aiStatusRow\s*\{([^}]*)\}/.exec(pageCss)?.[1]).toMatch(
-      /padding-inline:\s*0/
-    );
+    expect(
+      row?.closest('.' + CSS.escape(pageStyles.settingsRow))
+    ).not.toBeNull();
+    expect(label).toHaveClass(pageStyles.aiStateLabel);
+    expect(label.className).not.toMatch(/badgeWarning/);
   });
 });
 
@@ -487,7 +505,7 @@ describe('UploadPage AI badge placement', () => {
     globalThis.sessionStorage.clear();
   });
 
-  it('renders the AI badge above the upload form so the mode is read before dropping a file', () => {
+  it('renders the AI status in the settings row right under the upload form', () => {
     renderPage();
     const uploadForm = screen.getByTestId('upload-form-stub');
     const badge = screen
@@ -496,8 +514,8 @@ describe('UploadPage AI badge placement', () => {
     expect(badge).toBeInTheDocument();
     expect(
       uploadForm.compareDocumentPosition(badge) &
-        Node.DOCUMENT_POSITION_PRECEDING
-    ).toBe(Node.DOCUMENT_POSITION_PRECEDING);
+        Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
   });
 });
 
@@ -1769,6 +1787,25 @@ describe('UploadPage checkout return', () => {
       expect(invalidate).toHaveBeenCalledWith({ queryKey: ['aiGift'] })
     );
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ['aiCredits'] });
+  });
+
+  it('confirms added credits in a plain hairline notice under the header', async () => {
+    fakeUser = { id: 42 };
+
+    renderPage('/upload?credits=added&session_id=cs_1');
+
+    const notice = await screen.findByText(
+      /^250 credits added\. Valid through /
+    );
+    const box = notice.closest('[role="status"]');
+    expect(box).toHaveClass(pageStyles.notice);
+    expect(box).toHaveAttribute('aria-live', 'polite');
+    expect(
+      screen
+        .getByRole('heading', { level: 1 })
+        .compareDocumentPosition(box as Element) &
+        Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
   });
 
   it('keeps the checkout params in the URL and reports nothing while user locals load', () => {

@@ -266,6 +266,24 @@ describe('UploadForm ignores a drop while an upload is under way', () => {
     }
   );
 
+  it('moves an activity track under the heading while a folder is packed', async () => {
+    holdUploads();
+    const { container } = renderForm();
+
+    const folder = notesFolder();
+    await folder.drop();
+
+    const heading = screen.getByText(PACKING, { selector: 'p' });
+    const activity = container.querySelector('[data-testid="activity-track"]');
+    expect(activity).toHaveAttribute('aria-hidden', 'true');
+    expect(
+      heading.compareDocumentPosition(activity as Element) &
+        Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(screen.queryByRole('progressbar')).toBeNull();
+    await folder.release();
+  });
+
   it('packs and sends a folder dropped on an idle form', async () => {
     const server = holdUploads();
     const { container } = renderForm();

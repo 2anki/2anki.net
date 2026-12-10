@@ -1,5 +1,5 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { act, render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { HelmetProvider } from 'react-helmet-async';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -8,6 +8,54 @@ import AnswersPage, { buildArticleJsonLd, buildFaqJsonLd } from './AnswersPage';
 import { ANSWERS_PAGES } from './answersConfig';
 
 vi.mock('../../lib/analytics/track', () => ({ track: vi.fn() }));
+vi.mock('../UploadPage/components/UploadForm/helpers/sendUpload');
+
+function stubDeckServer() {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn((url: string) =>
+      Promise.resolve(
+        url === '/api/upload/file'
+          ? {
+              redirected: false,
+              status: 200,
+              headers: new Headers({
+                'Content-Type': 'application/octet-stream',
+                'File-Name': encodeURIComponent('Cell biology.apkg'),
+                'X-Card-Count': '5',
+              }),
+              blob: () => Promise.resolve(new Blob(['deck'])),
+            }
+          : new Response('{}', {
+              status: 200,
+              headers: { 'Content-Type': 'application/json' },
+            })
+      )
+    )
+  );
+}
+
+async function dropFileOnPage(container: HTMLElement) {
+  const input = container.querySelector(
+    'input[type="file"]'
+  ) as HTMLInputElement;
+  Object.defineProperty(input, 'files', {
+    value: null,
+    writable: true,
+    configurable: true,
+  });
+  input.removeAttribute('required');
+  const event = new Event('drop', { bubbles: true, cancelable: true });
+  Object.defineProperty(event, 'dataTransfer', {
+    value: {
+      items: [],
+      files: [new File(['notes'], 'cells.txt', { type: 'text/plain' })],
+    },
+  });
+  await act(async () => {
+    document.body.dispatchEvent(event);
+  });
+}
 
 function renderAtSlug(slug: string) {
   return render(
@@ -46,6 +94,35 @@ describe('AnswersPage', () => {
       })
     ).toBeInTheDocument();
     expect(screen.getByText(/Drop your files here/)).toBeInTheDocument();
+  });
+
+  describe('a finished deck on an answers page', () => {
+    afterEach(() => {
+      vi.unstubAllGlobals();
+      vi.restoreAllMocks();
+    });
+
+    it('titles the deck one level under the upload section heading', async () => {
+      stubDeckServer();
+      globalThis.URL.createObjectURL = vi.fn(() => 'blob:deck');
+      vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(
+        () => {}
+      );
+      const { container } = renderAtSlug('chatgpt-to-anki');
+
+      await dropFileOnPage(container);
+
+      expect(
+        await screen.findByRole(
+          'heading',
+          { level: 3, name: 'Cell biology' },
+          { timeout: 5000 }
+        )
+      ).toBeInTheDocument();
+      expect(
+        screen.queryByRole('heading', { level: 2, name: 'Cell biology' })
+      ).toBeNull();
+    });
   });
 
   it('keeps pages without an upload prompt as articles', () => {

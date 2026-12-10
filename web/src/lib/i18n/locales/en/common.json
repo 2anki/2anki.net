@@ -140,7 +140,6 @@
       "creditsUsed_other": "This deck used {{count}} AI credits.",
       "downloadDeck": "Download deck",
       "makeAnother": "Make another deck",
-      "fallbackDownload": "Didn't get the file? Download it here.",
       "feedbackLabel": "How was your experience?",
       "multipleChoice": "{{count}} multiple choice",
       "decksReady_one": "{{count}} deck ready",
@@ -300,7 +299,8 @@
       "readingImageFiles_one": "{{n}} image file",
       "readingImageFiles_other": "{{n}} image files",
       "readingOtherFiles_one": "{{n}} file in a format we can't read",
-      "readingOtherFiles_other": "{{n}} files in a format we can't read"
+      "readingOtherFiles_other": "{{n}} files in a format we can't read",
+      "freeCardsLeft": "<count>{{left}} of {{limit}}</count> free cards left this month."
     },
     "page": {
       "title": "Turn your notes into Anki flashcards",
@@ -337,7 +337,7 @@
       "contactPrefix": "Something not working?",
       "tellUs": "Tell us",
       "orEmail": "or email",
-      "metaTitle": "Upload — 2anki"
+      "metaTitle": "Upload | 2anki"
     },
     "explore": {
       "heading": "Make better decks",

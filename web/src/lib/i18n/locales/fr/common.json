@@ -140,7 +140,6 @@
       "creditsUsed_other": "Ce paquet a utilisé {{count}} crédits IA.",
       "downloadDeck": "Télécharger le paquet",
       "makeAnother": "Créer un autre paquet",
-      "fallbackDownload": "Tu n'as pas reçu le fichier ? Télécharge-le ici.",
       "feedbackLabel": "Comment s'est passée ton expérience ?",
       "multipleChoice": "{{count}} à choix multiple",
       "decksReady_one": "{{count}} paquet prêt",
@@ -300,7 +299,8 @@
       "readingImageFiles_one": "{{n}} fichier image",
       "readingImageFiles_other": "{{n}} fichiers image",
       "readingOtherFiles_one": "{{n}} fichier dans un format que nous ne pouvons pas lire",
-      "readingOtherFiles_other": "{{n}} fichiers dans un format que nous ne pouvons pas lire"
+      "readingOtherFiles_other": "{{n}} fichiers dans un format que nous ne pouvons pas lire",
+      "freeCardsLeft": "Il te reste <count>{{left}} sur {{limit}}</count> cartes gratuites ce mois-ci."
     },
     "page": {
       "title": "Transforme tes notes en cartes Anki",
@@ -337,7 +337,7 @@
       "contactPrefix": "Quelque chose ne fonctionne pas ?",
       "tellUs": "Dis-le-nous",
       "orEmail": "ou écris à",
-      "metaTitle": "Importer — 2anki"
+      "metaTitle": "Importer | 2anki"
     },
     "explore": {
       "heading": "Crée de meilleurs paquets",

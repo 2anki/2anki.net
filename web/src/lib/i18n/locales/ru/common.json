@@ -146,7 +146,6 @@
       "creditsUsed_other": "Эта колода использовала {{count}} кредитов ИИ.",
       "downloadDeck": "Скачать колоду",
       "makeAnother": "Создать ещё колоду",
-      "fallbackDownload": "Файл не пришёл? Скачай его здесь.",
       "feedbackLabel": "Как впечатления?",
       "multipleChoice": "{{count}} с выбором ответа",
       "decksReady_one": "{{count}} колода готова",
@@ -348,7 +347,8 @@
       "readingOtherFiles_one": "{{n}} файл в формате, который мы не можем прочитать",
       "readingOtherFiles_few": "{{n}} файла в формате, который мы не можем прочитать",
       "readingOtherFiles_many": "{{n}} файлов в формате, который мы не можем прочитать",
-      "readingOtherFiles_other": "{{n}} файла в формате, который мы не можем прочитать"
+      "readingOtherFiles_other": "{{n}} файла в формате, который мы не можем прочитать",
+      "freeCardsLeft": "В этом месяце у тебя осталось <count>{{left}} из {{limit}}</count> бесплатных карточек."
     },
     "page": {
       "title": "Преврати свои заметки в карточки Anki",
@@ -385,7 +385,7 @@
       "contactPrefix": "Что-то не работает?",
       "tellUs": "Сообщи нам",
       "orEmail": "или напиши на",
-      "metaTitle": "Загрузить — 2anki"
+      "metaTitle": "Загрузить | 2anki"
     },
     "explore": {
       "heading": "Создавай колоды лучше",
