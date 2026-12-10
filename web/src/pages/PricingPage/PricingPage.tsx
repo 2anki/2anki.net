@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router-dom';
 import TopMessage from '../../components/TopMessage/TopMessage';
 import { firePaywallEvent } from '../../lib/analytics/firePaywallEvent';
+import { readPaywallSource } from '../../lib/analytics/paywallSource';
 import { track } from '../../lib/analytics/track';
 import { landingViewProps } from '../../lib/adClick';
 import { get2ankiApi } from '../../lib/backend/get2ankiApi';
@@ -86,7 +87,7 @@ export default function PricingPage({
   const [unlimitedPending, setUnlimitedPending] = useState(false);
   const [unlimitedError, setUnlimitedError] = useState(false);
   const [pricing, setPricing] = useState(LEGACY_UNLIMITED_PRICING);
-  const fromPaywall = searchParams.get('source') === 'paywall-cancel';
+  const paywallSource = readPaywallSource(searchParams.get('source'));
   const fromContext = searchParams.get('from');
   const showContextBanner =
     fromContext != null && !isLoggedIn ? false : fromContext != null;
@@ -193,10 +194,12 @@ export default function PricingPage({
   }, []);
 
   useEffect(() => {
-    if (fromPaywall) {
-      firePaywallEvent('paywall_pricing_viewed');
+    if (paywallSource != null) {
+      firePaywallEvent('paywall_pricing_viewed', {
+        paywall_source: paywallSource,
+      });
     }
-  }, [fromPaywall]);
+  }, [paywallSource]);
 
   const connectorFirst = pricingOrder === 'mcp-day-first';
   const heldUntil = connectorFirst

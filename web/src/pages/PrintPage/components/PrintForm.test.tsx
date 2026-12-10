@@ -989,3 +989,185 @@ describe('PrintForm sign-in panel', () => {
     );
   });
 });
+
+type GtagGlobal = { gtag?: ReturnType<typeof vi.fn> };
+
+function gtagEventNames(): unknown[] {
+  const gtag = (globalThis as GtagGlobal).gtag;
+  return (gtag?.mock.calls ?? []).map(([, name]) => name);
+}
+
+function pdfResponse(): Response {
+  return {
+    ok: true,
+    status: 200,
+    blob: async () => new Blob(['%PDF'], { type: 'application/pdf' }),
+  } as unknown as Response;
+}
+
+describe('PrintForm Google Analytics events', () => {
+  const originalFetch = globalThis.fetch;
+  const originalCreateObjectURL = globalThis.URL.createObjectURL;
+  const originalRevokeObjectURL = globalThis.URL.revokeObjectURL;
+
+  beforeEach(() => {
+    globalThis.fetch = vi.fn();
+    globalThis.URL.createObjectURL = vi.fn(() => 'blob:pdf');
+    globalThis.URL.revokeObjectURL = vi.fn();
+    (globalThis as GtagGlobal).gtag = vi.fn();
+    localsHolder.value = SIGNED_IN;
+  });
+
+  afterEach(() => {
+    globalThis.fetch = originalFetch;
+    globalThis.URL.createObjectURL = originalCreateObjectURL;
+    globalThis.URL.revokeObjectURL = originalRevokeObjectURL;
+    delete (globalThis as GtagGlobal).gtag;
+  });
+
+  test('sends print_started when a deck is picked and print_downloaded when the PDF arrives', async () => {
+    routeFetch({
+      preview: jsonResponse(200, PREVIEW_OK),
+      download: pdfResponse(),
+    });
+    renderForm();
+
+    pickApkg();
+    expect(gtagEventNames()).toEqual(['print_started']);
+
+    fireEvent.click(
+      await screen.findByRole('button', { name: /Download the full PDF/i })
+    );
+
+    await waitFor(() =>
+      expect(gtagEventNames()).toEqual(['print_started', 'print_downloaded'])
+    );
+  });
+
+  test('sends print_started for a signed-out visitor before the sign-in step', async () => {
+    localsHolder.value = SIGNED_OUT;
+    renderForm();
+
+    pickApkg();
+
+    await screen.findByRole('heading', { name: SIGN_IN_HEADING });
+    expect(gtagEventNames()).toEqual(['print_started']);
+  });
+
+  test('does not send print_downloaded when the free PDF is already used', async () => {
+    routeFetch({
+      preview: jsonResponse(200, PREVIEW_OK),
+      download: jsonResponse(402, {
+        message: 'Your free PDF for this month has been used.',
+      }),
+    });
+    renderForm();
+
+    pickApkg();
+    fireEvent.click(
+      await screen.findByRole('button', { name: /Download the full PDF/i })
+    );
+
+    await screen.findByText('Your free PDF for this month has been used.');
+    expect(gtagEventNames()).toEqual(['print_started']);
+  });
+
+  test('sends nothing when the picked file is not a deck', () => {
+    renderForm();
+
+    pickApkg('notes.txt');
+
+    expect(gtagEventNames()).toEqual([]);
+  });
+
+  test('sends print_started for a dropped deck', async () => {
+    routeFetch({ preview: jsonResponse(200, PREVIEW_OK) });
+    renderForm();
+    const zone = screen.getByText(/Drop an Anki deck/i).closest('label');
+
+    fireEvent.drop(zone!, {
+      dataTransfer: { files: [new File(['fake'], 'deck.apkg')] },
+    });
+
+    await screen.findByText(/first 3 of 42 cards/i);
+    expect(gtagEventNames()).toEqual(['print_started']);
+  });
+
+  test('sends print_started for a deck handed over from the upload page', async () => {
+    routeFetch({ preview: jsonResponse(200, PREVIEW_OK) });
+    render(
+      <MemoryRouter
+        initialEntries={[
+          {
+            pathname: '/print',
+            state: { handoffFile: new File(['deck'], 'Biology.apkg') },
+          },
+        ]}
+      >
+        <PrintForm />
+      </MemoryRouter>
+    );
+
+    await screen.findByText(/first 3 of 42 cards/i);
+    expect(gtagEventNames()).toEqual(['print_started']);
+  });
+
+  test('sends print_started and no print_downloaded when the server refuses a zip as not a deck', async () => {
+    routeFetch({ preview: jsonResponse(422, { code: 'not_a_deck' }) });
+    renderForm();
+
+    pickApkg('notes.zip');
+
+    await screen.findByRole('button', { name: 'Make a deck from it' });
+    expect(gtagEventNames()).toEqual(['print_started']);
+  });
+
+  test('sends print_started once when a zip asks which deck to print', async () => {
+    const fetchMock = globalThis.fetch as ReturnType<typeof vi.fn>;
+    fetchMock
+      .mockResolvedValueOnce(
+        jsonResponse(409, {
+          code: 'choose_deck',
+          decks: ['a/Biology.apkg', 'b/Chemistry.apkg'],
+        })
+      )
+      .mockResolvedValueOnce(jsonResponse(200, PREVIEW_OK));
+    renderForm();
+
+    pickApkg('decks.zip');
+    fireEvent.click(await screen.findByLabelText('Chemistry'));
+    fireEvent.click(screen.getByRole('button', { name: 'Print this deck' }));
+
+    await screen.findByText(/first 3 of 42 cards/i);
+    expect(gtagEventNames()).toEqual(['print_started']);
+  });
+
+  test('does not send print_started again when the preview is updated', async () => {
+    routeFetch({ preview: jsonResponse(200, PREVIEW_OK) });
+    renderForm();
+
+    pickApkg();
+    await screen.findByText(/first 3 of 42 cards/i);
+    fireEvent.change(screen.getByLabelText('Paper size'), {
+      target: { value: 'Letter' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Update preview' }));
+
+    await waitFor(() => expect(previewCalls()).toHaveLength(2));
+    expect(gtagEventNames()).toEqual(['print_started']);
+  });
+
+  test('does not send print_started again when the visitor signs in and the preview runs', async () => {
+    routeFetch({ preview: jsonResponse(200, PREVIEW_OK) });
+    localsHolder.value = SIGNED_OUT;
+    const rerender = renderRerenderableForm();
+
+    pickApkg();
+    await screen.findByRole('heading', { name: SIGN_IN_HEADING });
+    localsHolder.value = SIGNED_IN;
+    rerender();
+
+    await screen.findByText(/first 3 of 42 cards/i);
+    expect(gtagEventNames()).toEqual(['print_started']);
+  });
+});
