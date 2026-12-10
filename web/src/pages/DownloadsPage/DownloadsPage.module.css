@@ -217,6 +217,14 @@
   align-items: flex-start;
 }
 
+@media (max-width: 1023px) {
+  .limitPanel {
+    position: sticky;
+    left: 1rem;
+    max-width: calc(100vw - 4rem);
+  }
+}
+
 .emptyToggleText {
   margin: 0;
 }

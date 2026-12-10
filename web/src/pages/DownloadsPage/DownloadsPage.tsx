@@ -318,14 +318,16 @@ function renderFailurePanelContent(
   const monthlyLimit = parseMonthlyLimitPayload(reason);
   if (monthlyLimit != null) {
     return (
-      <ConversionResult
-        variant="paywalled"
-        title={null}
-        limit={monthlyLimit.limit}
-        cardsUsed={monthlyLimit.cards_used}
-        resetOn={monthlyLimit.reset_on}
-        deckCap={monthlyLimit.deck_cap ?? null}
-      />
+      <div className={styles.limitPanel}>
+        <ConversionResult
+          variant="paywalled"
+          title={null}
+          limit={monthlyLimit.limit}
+          cardsUsed={monthlyLimit.cards_used}
+          resetOn={monthlyLimit.reset_on}
+          deckCap={monthlyLimit.deck_cap ?? null}
+        />
+      </div>
     );
   }
   return (

@@ -918,6 +918,84 @@ describe('DownloadsPage monthly limit panel', () => {
     ).toBeInTheDocument();
   });
 
+  describe('paywall layout inside the scrolling table', () => {
+    const renderPaywallPanel = (): HTMLElement => {
+      renderAt('/downloads');
+      const panel = screen
+        .getByRole('button', { name: 'Get Day Pass · $6' })
+        .closest('td')?.firstElementChild;
+      expect(panel).toBeInstanceOf(HTMLElement);
+      return panel as HTMLElement;
+    };
+
+    const refusalWith = (payload: Record<string, unknown>) => {
+      mockJobs = [
+        buildJob({
+          status: 'failed',
+          title: 'Big deck',
+          last_edited_time: new Date('2026-06-10T11:30:00Z'),
+          created_at: new Date('2026-06-10T11:30:00Z'),
+          job_reason_failure: JSON.stringify({
+            code: 'monthly_limit',
+            reset_on: '2026-07-01T00:00:00.000Z',
+            ...payload,
+          }),
+        }),
+      ];
+    };
+
+    const narrowScreenRuleFor = (element: HTMLElement) =>
+      Array.from(document.styleSheets)
+        .flatMap((sheet) => Array.from(sheet.cssRules))
+        .filter(
+          (rule): rule is CSSMediaRule =>
+            rule instanceof CSSMediaRule &&
+            rule.media.mediaText === '(max-width: 1023px)'
+        )
+        .flatMap((rule) => Array.from(rule.cssRules))
+        .find(
+          (rule): rule is CSSStyleRule =>
+            rule instanceof CSSStyleRule && element.matches(rule.selectorText)
+        );
+
+    it.each([
+      ['refused with cards left', { cards_used: 56, limit: 100 }],
+      ['refused with no cards left', { cards_used: 100, limit: 100 }],
+      [
+        'refused at the throwaway-address deck cap',
+        { cards_used: 0, limit: 100, deck_cap: 21 },
+      ],
+    ])(
+      'pins the paywall to the visible table width on a phone when %s',
+      (_, payload) => {
+        refusalWith(payload);
+        const style = narrowScreenRuleFor(renderPaywallPanel())?.style;
+        expect({
+          position: style?.position,
+          left: style?.left,
+          maxWidth: style?.maxWidth,
+        }).toEqual({
+          position: 'sticky',
+          left: '1rem',
+          maxWidth: 'calc(-4rem + 100vw)',
+        });
+      }
+    );
+
+    it('leaves the paywall in normal flow in the desktop layout', () => {
+      const style = getComputedStyle(renderPaywallPanel());
+      expect({
+        position: style.position,
+        left: style.left,
+        maxWidth: style.maxWidth,
+      }).toEqual({
+        position: 'static',
+        left: 'auto',
+        maxWidth: 'none',
+      });
+    });
+  });
+
   it('stays collapsed after the user closes the panel', () => {
     renderAt('/downloads');
     fireEvent.click(
