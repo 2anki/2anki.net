@@ -219,5 +219,26 @@ class PushTargetWrittenLiterallyTest(unittest.TestCase):
             self.assertEqual(run_hook(command), {"continue": True}, command)
 
 
+class CurrentBranchPushTest(unittest.TestCase):
+    def test_a_push_of_head_without_a_destination_is_refused(self):
+        for command in (
+            "git push -u origin HEAD",
+            "git push origin HEAD",
+            "git push origin +HEAD",
+            "git push origin @",
+            "git push origin feat/x; git push -u origin HEAD",
+        ):
+            output = run_hook(command)
+            self.assertEqual(decision(output), "deny", command)
+            self.assertIn("Write the branch name", output["hookSpecificOutput"]["permissionDecisionReason"])
+
+    def test_a_head_refspec_with_a_literal_destination_passes(self):
+        for command in (
+            "git push origin HEAD:feat/x",
+            "git push -u origin feat/x && git log HEAD",
+        ):
+            self.assertEqual(run_hook(command), {"continue": True}, command)
+
+
 if __name__ == "__main__":
     unittest.main()
