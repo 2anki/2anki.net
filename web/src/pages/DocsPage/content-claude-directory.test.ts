@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { loadDoc } from './loader';
 
 const CLAUDE_DIRECTORY_LISTING =
   'https://claude.ai/directory/ea082a6a-58ae-49d8-a8f2-c3d72fa8af35';
@@ -64,6 +65,21 @@ describe('the Claude setup guide leads with the connector directory', () => {
     '%s sends a broken connection back to the directory to reconnect',
     (_path, body) => {
       expect(troubleshootingSection(body)).toContain(CLAUDE_DIRECTORY_LISTING);
+    }
+  );
+});
+
+describe('readers without a translated Claude guide', () => {
+  it.each(['fr', 'es', 'it', 'ja', 'nl', 'pl', 'pt', 'ru'])(
+    'serves %s readers the English guide with the directory listing',
+    (language) => {
+      const doc = loadDoc('start-here/use-in-claude', language);
+      expect(doc?.sourcePath).toBe(
+        'web/src/pages/DocsPage/content/start-here/use-in-claude.md'
+      );
+      expect(claudeSection(doc?.body ?? '')).toContain(
+        CLAUDE_DIRECTORY_LISTING
+      );
     }
   );
 });
