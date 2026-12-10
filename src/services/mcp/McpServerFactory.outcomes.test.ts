@@ -76,7 +76,9 @@ function realToolsService(fakes: ToolsServiceFakes): McpToolsService {
     {} as StorageHandler,
     { persist: vi.fn() } as unknown as DeckPersistence,
     fakes.photoToFlashcards ?? ({} as PhotoToFlashcardsUseCase),
-    {} as UsersRepository,
+    {
+      getCardUsage: async () => ({ cards_used: 0, disposable_email: false }),
+    } as unknown as UsersRepository,
     { holdForPlan: async () => null },
     'https://mcp.test'
   );

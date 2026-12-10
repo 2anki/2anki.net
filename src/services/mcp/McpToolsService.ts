@@ -43,6 +43,7 @@ import { detectFileMime } from '../../lib/detectFileMime';
 import { isCSVFile } from '../../lib/storage/checks';
 import { mcpBaseUrl } from './mcpBaseUrl';
 import { isPaying } from '../../lib/isPaying';
+import { errorName } from '../../lib/log/errorName';
 import type { VisionMediaType } from '../../lib/claude/countVisionTokens';
 import {
   PhotoToFlashcardsUseCase,
@@ -67,7 +68,7 @@ import {
   handoffRefusal,
   heldHandoff,
   onThrowawayTerms,
-  ORDINARY_FREE_TERMS,
+  UNKNOWN_FREE_TERMS,
   partialHandoff,
   type LimitHandoffFields,
 } from './limitHandoff';
@@ -319,7 +320,9 @@ function heldForPlanLines(
   return [
     `${saved} No deck file was made yet, because this month's ${MONTHLY_CARD_LIMIT} free cards are already used.`,
     plan,
-    `The free count resets on ${nextMonthlyReset()}, when you can make up to ${MONTHLY_CARD_LIMIT} cards again${throwawayResetTail(terms)}.`,
+    terms.afterResetCap == null
+      ? `The free count resets on ${nextMonthlyReset()}.`
+      : `The free count resets on ${nextMonthlyReset()}, when you can make up to ${MONTHLY_CARD_LIMIT} cards again${throwawayResetTail(terms)}.`,
   ];
 }
 
@@ -1391,8 +1394,8 @@ export class McpToolsService {
       const usage = await this.usersRepository.getCardUsage(owner);
       return freeCardTerms(null, usage.disposable_email === true);
     } catch (error) {
-      console.warn('[mcp] card terms read failed', error);
-      return ORDINARY_FREE_TERMS;
+      console.warn('[mcp] card terms read failed', errorName(error));
+      return UNKNOWN_FREE_TERMS;
     }
   }
 

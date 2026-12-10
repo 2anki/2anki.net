@@ -8,8 +8,10 @@ export type LimitHandoffState = 'part_delivered' | 'saved' | 'not_made';
 
 export interface FreeCardTerms {
   deckCap: number | null;
-  afterResetCap: number;
+  afterResetCap: number | null;
 }
+
+type KnownAfterResetCap = FreeCardTerms & { afterResetCap: number };
 
 export function freeCardTerms(
   deckCap: number | null,
@@ -24,10 +26,17 @@ export function freeCardTerms(
   };
 }
 
-export const ORDINARY_FREE_TERMS = freeCardTerms(null, false);
+export const UNKNOWN_FREE_TERMS: FreeCardTerms = {
+  deckCap: null,
+  afterResetCap: null,
+};
 
-export function onThrowawayTerms(terms: FreeCardTerms): boolean {
-  return terms.afterResetCap < MONTHLY_CARD_LIMIT;
+export function onThrowawayTerms(
+  terms: FreeCardTerms
+): terms is KnownAfterResetCap {
+  return (
+    terms.afterResetCap != null && terms.afterResetCap < MONTHLY_CARD_LIMIT
+  );
 }
 
 export interface LimitHandoffLink {
@@ -85,10 +94,10 @@ function linkLine(link: LimitHandoffLink): string {
 // neither "fits" nor "over the limit" is true of the cards the user can see.
 function fitsFreeAfterReset(
   totalCards: number | null,
-  afterResetCap: number,
+  afterResetCap: number | null,
   leftOut = 0
 ): boolean | null {
-  if (totalCards == null) {
+  if (totalCards == null || afterResetCap == null) {
     return null;
   }
   if (totalCards > afterResetCap) {
@@ -179,7 +188,10 @@ export function heldHandoff(
 ): LimitHandoff {
   const { deckCap } = terms;
   const reset = startOfNextMonthUtc(now);
-  const fits = deckCap == null && cardCount <= terms.afterResetCap;
+  const fits =
+    deckCap == null
+      ? fitsFreeAfterReset(cardCount, terms.afterResetCap)
+      : false;
   const link: LimitHandoffLink = { label: savedCardsLabel(cardCount), url };
   const saved =
     cardCount === 1
@@ -201,7 +213,7 @@ export function heldHandoff(
       cards_saved: cardCount,
       saved_until: isoDate(savedUntil),
       free_resets_on: isoDate(reset),
-      fits_free_after_reset: fits,
+      ...(fits == null ? {} : { fits_free_after_reset: fits }),
       link,
     },
   };

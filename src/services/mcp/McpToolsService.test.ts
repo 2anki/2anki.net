@@ -1957,6 +1957,32 @@ describe('McpToolsService.createDeck with subdecks', () => {
     }
   );
 
+  it('leaves out whether a refused deck fits after the reset when the terms read fails', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const getCardUsage = vi
+      .fn()
+      .mockResolvedValueOnce({ cards_used: 90, disposable_email: true })
+      .mockRejectedValue(new Error('database unavailable'));
+    const { service } = makeService({ getCardUsage });
+
+    const result = await service.createDeck(
+      vocabularyCards(30),
+      'JLPT N5',
+      undefined,
+      '42',
+      {}
+    );
+
+    expect(result).toMatchObject({ kind: 'error', code: 'monthly_limit' });
+    expect((result as { next_step: McpNextStep }).next_step).not.toHaveProperty(
+      'fits_free_after_reset'
+    );
+    expect((result as { message: string }).message).not.toContain(
+      'full deck fits'
+    );
+    warn.mockRestore();
+  });
+
   it('exempts a throwaway-email account that pays from the cap', async () => {
     const getCardUsage = vi.fn(async () => ({
       cards_used: 0,
@@ -2770,6 +2796,68 @@ describe('McpToolsService at the monthly card limit', () => {
             'when you can make up to 100 cards again.'
           );
         }
+      }
+    );
+  });
+
+  describe('when the account terms cannot be read', () => {
+    class UsageReadError extends Error {
+      constructor() {
+        super('select disposable_email from users where id = 42');
+        this.name = 'UsageReadError';
+      }
+    }
+
+    const failingRead = () =>
+      vi.fn(async () => {
+        throw new UsageReadError();
+      });
+
+    const cases = [
+      ['a partial delivery', () => partialUpload(10, 20, '2026-11-09'), null],
+      [
+        'a deck saved for a plan',
+        () => overLimitRedirect(30),
+        new Date('2026-11-09T12:00:00Z'),
+      ],
+      ['a refused deck', () => overLimitRedirect(30), null],
+    ] as const;
+
+    it.each(
+      cases.flatMap(([label, entry, heldUntil]) => [
+        ['the test arm', '42', label, entry, heldUntil] as const,
+        ['the control arm', 'owner-9', label, entry, heldUntil] as const,
+      ])
+    )(
+      'promises nothing about after the reset in %s on %s, logging only the error name',
+      async (_arm, owner, _label, entry, heldUntil) => {
+        const warn = vi
+          .spyOn(console, 'warn')
+          .mockImplementation(() => undefined);
+        const { service } = makeService({
+          uploadEntry: entry(),
+          getCardUsage: failingRead(),
+          holdForPlan: vi.fn(async () => heldUntil),
+        });
+
+        const result = await service.convertToDeck({ text: 'x' }, owner, {});
+
+        const { plan_notice, message, next_step } = result as {
+          plan_notice?: string;
+          message?: string;
+          next_step?: McpNextStep;
+        };
+        const notice = plan_notice ?? message ?? '';
+        expect(notice).toMatch(/resets? on December 1\./);
+        expect(notice).not.toMatch(
+          /full deck fits|won't fit|over the free monthly limit|up to 100 cards again|throwaway/
+        );
+        expect(next_step).not.toHaveProperty('fits_free_after_reset');
+        expect(warn).toHaveBeenCalledWith(
+          '[mcp] card terms read failed',
+          'UsageReadError'
+        );
+        warn.mockRestore();
       }
     );
   });
