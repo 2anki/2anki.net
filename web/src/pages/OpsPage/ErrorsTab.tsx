@@ -364,7 +364,10 @@ export default function ErrorsTab() {
                 }
                 style={
                   status === opt.value
-                    ? { background: 'var(--color-primary)', color: '#fff' }
+                    ? {
+                        background: 'var(--color-primary)',
+                        color: 'var(--color-bg-primary)',
+                      }
                     : {}
                 }
                 onClick={() => setStatus(opt.value)}
@@ -388,7 +391,10 @@ export default function ErrorsTab() {
                 }
                 style={
                   source === opt.value
-                    ? { background: 'var(--color-primary)', color: '#fff' }
+                    ? {
+                        background: 'var(--color-primary)',
+                        color: 'var(--color-bg-primary)',
+                      }
                     : {}
                 }
                 onClick={() => setSource(opt.value)}

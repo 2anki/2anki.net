@@ -878,12 +878,12 @@
 .workspaceBarIconPrimary {
   border-color: var(--color-primary);
   background: var(--color-primary);
-  color: #ffffff;
+  color: var(--color-bg-primary);
 }
 
 .workspaceBarIconPrimary:hover {
   background: var(--color-primary-hover);
-  color: #ffffff;
+  color: var(--color-bg-primary);
 }
 
 .workspaceBarMenu {

@@ -37,6 +37,14 @@ const NORMAL_TEXT_AA = 4.5;
 // Tertiary text is metadata / placeholder copy — DESIGN.md commits it to
 // the large-text / non-essential AA floor of 3:1, not 4.5:1.
 const LARGE_TEXT_AA = 3;
+const NON_TEXT_AA = 3;
+
+export const PRIMARY_BUTTON_TEXT = '--color-bg-primary';
+
+export const PRIMARY_BUTTON_BACKGROUNDS = {
+  default: '--color-primary',
+  hover: '--color-primary-hover',
+} as const;
 
 export const CONTRAST_PAIRS: ContrastPair[] = [
   {
@@ -92,6 +100,18 @@ export const CONTRAST_PAIRS: ContrastPair[] = [
     foreground: '--color-bg-primary',
     background: '--color-primary',
     minRatio: NORMAL_TEXT_AA,
+  },
+  {
+    label: 'page bg text on primary hover (buttons)',
+    foreground: '--color-bg-primary',
+    background: '--color-primary-hover',
+    minRatio: NORMAL_TEXT_AA,
+  },
+  {
+    label: 'primary focus outline on secondary bg',
+    foreground: '--color-primary',
+    background: '--color-bg-secondary',
+    minRatio: NON_TEXT_AA,
   },
   {
     label: 'danger text on danger-light bg',
@@ -239,6 +259,26 @@ export function findOrphanTokens(
   return collectColorTokenNames(css).filter(
     (name) => !combinedSource.includes(`var(${name})`)
   );
+}
+
+const DECLARATION_BLOCK = /([^{}]*)\{([^{}]*)\}/g;
+const PRIMARY_BACKGROUND =
+  /(?:^|[\s;{,])(?:background|background-color|backgroundColor)\s*:\s*['"]?var\(--color-primary(?:-hover)?\)/;
+const TEXT_COLOR = /(?:^|[\s;{,])color\s*:\s*['"]?([^;'"\n]+)/;
+
+export function findUnthemedTextOnPrimary(source: string): string[] {
+  const findings: string[] = [];
+  for (const [, selector, body] of source.matchAll(DECLARATION_BLOCK)) {
+    if (!PRIMARY_BACKGROUND.test(body)) {
+      continue;
+    }
+    const color = TEXT_COLOR.exec(body)?.[1].trim();
+    if (color != null && color !== `var(${PRIMARY_BUTTON_TEXT})`) {
+      const where = selector.trim().split('\n').pop()?.trim() ?? '';
+      findings.push([where, `{ color: ${color} }`].filter(Boolean).join(' '));
+    }
+  }
+  return findings;
 }
 
 export function formatContrastFindings(findings: ContrastFinding[]): string {

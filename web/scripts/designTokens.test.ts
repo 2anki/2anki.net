@@ -6,9 +6,12 @@ import {
   collectColorTokenNames,
   contrastRatio,
   findOrphanTokens,
+  findUnthemedTextOnPrimary,
   formatContrastFindings,
   hexToRgb,
   parseThemeTokens,
+  PRIMARY_BUTTON_BACKGROUNDS,
+  PRIMARY_BUTTON_TEXT,
 } from './designTokens';
 
 const BASE_CSS = readFileSync(
@@ -74,6 +77,91 @@ describe('base.css contrast (WCAG AA, every theme)', () => {
     expect(
       findings,
       `Sub-AA contrast pairs:\n${formatContrastFindings(findings)}`
+    ).toEqual([]);
+  });
+});
+
+function readComponentSources(dir: string): Array<[string, string]> {
+  const files: Array<[string, string]> = [];
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const full = join(dir, entry.name);
+    if (entry.isDirectory()) {
+      files.push(...readComponentSources(full));
+    } else if (
+      /\.(css|tsx)$/.test(entry.name) &&
+      !/\.test\.tsx$/.test(entry.name)
+    ) {
+      files.push([full, readFileSync(full, 'utf8')]);
+    }
+  }
+  return files;
+}
+
+describe('primary button text (WCAG AA 4.5:1, every theme)', () => {
+  const themes = parseThemeTokens(BASE_CSS);
+  const light = themes[0].tokens;
+  const cases = themes.flatMap(({ theme, tokens }) =>
+    Object.entries(PRIMARY_BUTTON_BACKGROUNDS).map(([state, background]) => ({
+      theme,
+      state,
+      text: tokens[PRIMARY_BUTTON_TEXT] ?? light[PRIMARY_BUTTON_TEXT],
+      background: tokens[background] ?? light[background],
+    }))
+  );
+
+  it('covers the default and hover state of all five themes', () => {
+    expect(cases).toHaveLength(10);
+  });
+
+  it.each(cases)(
+    '$theme $state: $text on $background clears 4.5:1',
+    ({ text, background }) => {
+      expect(contrastRatio(text, background)).toBeGreaterThanOrEqual(4.5);
+    }
+  );
+});
+
+describe('findUnthemedTextOnPrimary', () => {
+  it('flags a literal white on a primary background', () => {
+    const css =
+      '.cta {\n  background: var(--color-primary);\n  color: #fff;\n}';
+    expect(findUnthemedTextOnPrimary(css)).toEqual(['.cta { color: #fff }']);
+  });
+
+  it('flags a fallback to an undefined token on the hover background', () => {
+    const css =
+      '.cta:hover { background: var(--color-primary-hover); color: var(--color-text-on-primary, white); }';
+    expect(findUnthemedTextOnPrimary(css)).toEqual([
+      '.cta:hover { color: var(--color-text-on-primary, white) }',
+    ]);
+  });
+
+  it('flags an inline style object in a component', () => {
+    const tsx =
+      "<Link style={{ background: 'var(--color-primary)', color: '#fff' }} />";
+    expect(findUnthemedTextOnPrimary(tsx)).toEqual(['{ color: #fff }']);
+  });
+
+  it('accepts the themed button text token and ignores other backgrounds', () => {
+    const css = [
+      '.ok { background: var(--color-primary); color: var(--color-bg-primary); }',
+      '.danger { background: var(--color-text-danger); color: #ffffff; }',
+      '.track { background: var(--color-primary); }',
+      '.chip { background: var(--color-primary-light); color: var(--color-primary); }',
+    ].join('\n');
+    expect(findUnthemedTextOnPrimary(css)).toEqual([]);
+  });
+
+  it('finds no text colour on a primary background other than the themed token', () => {
+    const findings = readComponentSources(join(__dirname, '../src')).flatMap(
+      ([file, source]) =>
+        findUnthemedTextOnPrimary(source).map(
+          (finding) => `${file.split('/src/').pop()}: ${finding}`
+        )
+    );
+    expect(
+      findings,
+      `Use color: var(${PRIMARY_BUTTON_TEXT}) on a --color-primary background; white is 3.68:1 on the dark theme's blue:\n  ${findings.join('\n  ')}`
     ).toEqual([]);
   });
 });

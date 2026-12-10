@@ -53,7 +53,7 @@
   font-weight: var(--font-medium);
   cursor: pointer;
   background: var(--color-primary);
-  color: var(--color-text-on-primary, white);
+  color: var(--color-bg-primary);
   border: 1px solid var(--color-primary);
   transition:
     background var(--transition-fast),
