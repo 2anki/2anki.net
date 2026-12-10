@@ -379,6 +379,20 @@ describe('UploadForm when the deck is ready', () => {
     }
   });
 
+  it('names the multiple-choice cards and opens their preview from the ready screen', async () => {
+    const { finish } = await convert({ 'X-MCQ-Count': '3' });
+    await finish();
+
+    const badge = await screen.findByRole('button', {
+      name: '3 multiple choice',
+    });
+    expect(badge).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(badge);
+
+    expect(badge).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByText('Preview')).toBeInTheDocument();
+  });
+
   it('lists the conversion warnings under the download', async () => {
     const { finish } = await convert({ 'X-Warning': 'Two pages were empty.' });
     await finish();

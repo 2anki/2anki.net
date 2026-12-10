@@ -3012,6 +3012,61 @@ describe('UploadForm analytics events', () => {
     process.env.REACT_APP_DROPBOX_APP_KEY = previousKey;
   });
 
+  it('takes a Dropbox import to the ready screen with the deck name and Download deck', async () => {
+    const previousKey = process.env.REACT_APP_DROPBOX_APP_KEY;
+    process.env.REACT_APP_DROPBOX_APP_KEY = 'test-key';
+    (window as unknown as { Dropbox?: unknown }).Dropbox = {
+      choose: ({ success }: { success: (files: unknown[]) => void }) => {
+        success([
+          {
+            id: 'id:1',
+            name: 'pharm.pdf',
+            bytes: 200,
+            icon: 'page_white_acrobat',
+            isDir: false,
+            link: 'https://dl.dropboxusercontent.com/x/pharm.pdf',
+            linkType: 'direct',
+          },
+        ]);
+      },
+    };
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue({
+        redirected: false,
+        status: 200,
+        headers: new Headers({
+          'Content-Type': 'application/octet-stream',
+          'File-Name': encodeURIComponent('Pharmacology.apkg'),
+          'X-Card-Count': '7',
+        }),
+        blob: () => Promise.resolve(new Blob(['fake'])),
+      })
+    );
+
+    const { container } = renderUploadForm(
+      <UploadForm setErrorMessage={vi.fn()} />
+    );
+    await act(async () => {
+      (
+        container.querySelector(
+          'button[aria-label="Choose from Dropbox"]'
+        ) as HTMLButtonElement
+      ).click();
+    });
+
+    expect(await screen.findByText('Your deck is ready')).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { level: 2, name: 'Pharmacology' })
+    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Download deck' })).toHaveClass(
+      formStyles.downloadButton
+    );
+
+    delete (window as unknown as { Dropbox?: unknown }).Dropbox;
+    process.env.REACT_APP_DROPBOX_APP_KEY = previousKey;
+  });
+
   it('shows the local panel and hides the Dropbox panel by default', () => {
     const previousKey = process.env.REACT_APP_DROPBOX_APP_KEY;
     process.env.REACT_APP_DROPBOX_APP_KEY = 'test-key';
