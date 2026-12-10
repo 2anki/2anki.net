@@ -198,6 +198,18 @@ function pageLostAfterFirstRead(error: APIResponseError) {
   return vi.fn().mockResolvedValueOnce(rootPage).mockRejectedValue(error);
 }
 
+function walkCheckErrorsOnce(error: Error) {
+  return vi
+    .fn()
+    .mockResolvedValueOnce(rootPage)
+    .mockRejectedValueOnce(error)
+    .mockResolvedValue(rootPage);
+}
+
+function rateLimitedAfterRetries(): APIResponseError {
+  return notionError(APIErrorCode.RateLimited, 429);
+}
+
 function newHandler(
   api: NotionAPIWrapper,
   options: Record<string, string> = {}
@@ -334,9 +346,9 @@ describe('BlockHandler when Notion stops answering for a page mid-conversion', (
     expect(getPage.mock.calls).toEqual([[ROOT_ID], [ROOT_ID]]);
   });
 
-  it('keeps the other cards when the page check answers something other than lost access', async () => {
+  it('keeps the other cards when the page check answers something other than lost access and the end check passes', async () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {});
-    const getPage = pageLostAfterFirstRead(
+    const getPage = walkCheckErrorsOnce(
       notionError(APIErrorCode.ValidationError, 400)
     );
     const api = buildApi({
@@ -350,7 +362,48 @@ describe('BlockHandler when Notion stops answering for a page mid-conversion', (
     expect(backs(decks)).toContainEqual(
       expect.stringContaining('Retrieving from memory')
     );
-    expect(getPage.mock.calls).toEqual([[ROOT_ID], [ROOT_ID]]);
+    expect(getPage.mock.calls).toEqual([[ROOT_ID], [ROOT_ID], [ROOT_ID]]);
+  });
+
+  it.each([
+    ['is rate-limited past the retries', rateLimitedAfterRetries],
+    ['times out', () => new RequestTimeoutError()],
+  ])(
+    'fails the conversion when access is lost and the last failing card page check %s',
+    async (_label, buildWalkCheckError) => {
+      vi.spyOn(console, 'warn').mockImplementation(() => {});
+      const pageError = notionError(APIErrorCode.ObjectNotFound, 404);
+      const getPage = vi
+        .fn()
+        .mockResolvedValueOnce(rootPage)
+        .mockRejectedValueOnce(buildWalkCheckError())
+        .mockRejectedValue(pageError);
+      const api = buildApi({
+        getPage,
+        blocks: twoToggles,
+        failure: notionError(APIErrorCode.ObjectNotFound, 404),
+      });
+
+      await expect(convert(api)).rejects.toBe(pageError);
+      expect(getPage).toHaveBeenCalledTimes(3);
+    }
+  );
+
+  it('delivers the deck when the page check during the walk is rate-limited and the end check finds the page still shared', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const getPage = walkCheckErrorsOnce(rateLimitedAfterRetries());
+    const api = buildApi({
+      getPage,
+      blocks: twoToggles,
+      failure: notionError(APIErrorCode.ObjectNotFound, 404),
+    });
+
+    const decks = await convert(api);
+
+    expect(backs(decks)).toContainEqual(
+      expect.stringContaining('Retrieving from memory')
+    );
+    expect(getPage).toHaveBeenCalledTimes(3);
   });
 
   it.each([
@@ -372,7 +425,7 @@ describe('BlockHandler when Notion stops answering for a page mid-conversion', (
       const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
       const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
       const api = buildApi({
-        getPage: pageLostAfterFirstRead(pageError as APIResponseError),
+        getPage: walkCheckErrorsOnce(pageError),
         blocks: twoToggles,
         failure: notionError(APIErrorCode.ObjectNotFound, 404),
       });

@@ -860,6 +860,7 @@ class BlockHandler implements IBlockRenderer {
       if (isPageAccessLost(pageError)) {
         throw pageError;
       }
+      this.pageAccess.unconfirmedFailure = true;
     }
   }
 
