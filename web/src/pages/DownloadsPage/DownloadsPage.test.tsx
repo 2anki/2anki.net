@@ -1,6 +1,14 @@
 import { render, screen, fireEvent } from '@testing-library/react';
 import '@testing-library/jest-dom';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  onTestFinished,
+  vi,
+} from 'vitest';
 import { MemoryRouter, Routes, Route, useLocation } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
@@ -699,6 +707,31 @@ describe('DownloadsPage failure reason panel', () => {
     expect(narrowScreenRulesFor(wrapper)).toEqual(STICKY_PANEL_RULES);
   });
 
+  it('opens the column mapping dialog from Map columns inside the failure panel wrapper', () => {
+    mockJobs = [
+      buildJob({
+        status: 'failed',
+        type: 'database',
+        job_reason_failure:
+          'COLUMNS_AMBIGUOUS:{"columns":["Term","Definition","Notes"]}',
+      }),
+    ];
+    renderAt('/downloads');
+    fireEvent.click(
+      screen.getByRole('button', { name: /Show failure reason/i })
+    );
+
+    const mapColumns = screen.getByRole('button', { name: 'Map columns' });
+    expect(narrowScreenRulesFor(panelWrapperAround(mapColumns))).toEqual(
+      STICKY_PANEL_RULES
+    );
+    expect(screen.queryByText('Map your columns')).not.toBeInTheDocument();
+
+    fireEvent.click(mapColumns);
+
+    expect(screen.getByText('Map your columns')).toBeInTheDocument();
+  });
+
   it('collapses panel when clicking chevron again', () => {
     mockJobs = [
       buildJob({
@@ -796,6 +829,10 @@ describe('DownloadsPage failure reason panel', () => {
         ],
       }),
     ];
+    const fetchSpy = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValue(new Response(null, { status: 200 }));
+    onTestFinished(() => fetchSpy.mockRestore());
     renderAt('/downloads');
 
     expect(screen.getByText('Osmosis moves water.')).toBeInTheDocument();
@@ -810,6 +847,13 @@ describe('DownloadsPage failure reason panel', () => {
       undefined,
       'paragraphs'
     );
+    const trackedEvents = fetchSpy.mock.calls
+      .filter(([url]) => url === '/api/events/track')
+      .map(([, init]) => JSON.parse(String(init?.body)));
+    expect(trackedEvents).toContainEqual({
+      name: 'notion_rescue_chosen',
+      props: { rule: 'paragraphs', cards: 5 },
+    });
   });
 
   it('tells a free user over the limit why the picked deck did not start', async () => {
