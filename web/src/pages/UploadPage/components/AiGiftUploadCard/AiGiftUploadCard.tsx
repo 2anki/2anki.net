@@ -51,6 +51,7 @@ interface Props {
   // The page's own Claude choice for a signed-out visitor: the card follows
   // it, and keeps its switch and footnote for signed-in accounts only.
   aiChosen?: boolean;
+  frame?: 'card' | 'host';
 }
 
 interface Held {
@@ -117,6 +118,7 @@ export function AiGiftUploadCard({
   children,
   heldFiles = getHeldGiftFileStore(),
   aiChosen,
+  frame = 'card',
 }: Readonly<Props>) {
   const signedIn = session === true;
   const navigate = useNavigate();
@@ -301,10 +303,12 @@ export function AiGiftUploadCard({
 
   // The form keeps one place in the tree whether or not the offer shows, so
   // the offer arriving after the gift status loads never remounts it.
+  const activeClass = frame === 'host' ? styles.inPanel : styles.card;
+
   return (
     <>
       <div
-        className={active ? styles.card : styles.passThrough}
+        className={active ? activeClass : styles.passThrough}
         data-testid="upload-card"
       >
         {active && signedIn && (

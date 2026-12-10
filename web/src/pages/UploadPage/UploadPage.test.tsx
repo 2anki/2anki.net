@@ -19,6 +19,7 @@ import i18n from '../../lib/i18n';
 import { formatGiftDate } from '../../components/AiGift/formatGiftDate';
 import { UploadPage } from './UploadPage';
 import pageStyles from './UploadPage.module.css';
+import giftCardStyles from './components/AiGiftUploadCard/AiGiftUploadCard.module.css';
 
 let startPassDeck: (() => void) | undefined;
 vi.mock('./components/UploadForm/UploadForm', () => ({
@@ -2087,6 +2088,14 @@ describe('UploadPage signed-out Claude checkbox', () => {
       expect(screen.queryByText(/Free account needed/)).toBeNull();
       expect(form()).toBeVisible();
       expect(screen.queryByTestId('ai-notes-dropzone')).toBeNull();
+    });
+
+    it('keeps the gift card in its own frame on the upload page', () => {
+      renderPage();
+
+      const card = screen.getByTestId('upload-card');
+      expect(card).toHaveClass(giftCardStyles.card);
+      expect(card).not.toHaveClass(giftCardStyles.inPanel);
     });
 
     it('puts the checkbox after the dropzone, so focus reaches the dropzone first', () => {
