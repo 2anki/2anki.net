@@ -3,6 +3,8 @@ import {
   APIResponseError,
   isFullBlock,
   isFullPage,
+  isHTTPResponseError,
+  isNotionClientError,
 } from '@notionhq/client';
 import {
   AudioBlockObjectResponse,
@@ -204,6 +206,24 @@ function isNotionAccessError(error: unknown): error is APIResponseError {
     (error.code === APIErrorCode.ObjectNotFound ||
       error.code === APIErrorCode.Unauthorized)
   );
+}
+
+function errorClassAndStatus(error: unknown): {
+  error: string;
+  status: number | undefined;
+} {
+  return {
+    error: error instanceof Error ? error.name : typeof error,
+    status: isHTTPResponseError(error) ? error.status : undefined,
+  };
+}
+
+const PASSED_PAGE_ACCESS_CHECK_REUSE_MS = 30_000;
+
+interface PageAccessState {
+  inFlightCheck: Promise<void> | null;
+  passedAt: number | null;
+  unconfirmedFailure: boolean;
 }
 
 // Container blocks that Notion lets a user nest a toggle inside but which the
@@ -521,6 +541,12 @@ class BlockHandler implements IBlockRenderer {
 
   private rootPageId: string | null = null;
 
+  private readonly pageAccess: PageAccessState = {
+    inFlightCheck: null,
+    passedAt: null,
+    unconfirmedFailure: false,
+  };
+
   constructor(
     exporter: CustomExporter,
     api: NotionAPIWrapper,
@@ -789,13 +815,69 @@ class BlockHandler implements IBlockRenderer {
     if (this.rootPageId == null || !isNotionAccessError(fetchError)) {
       return;
     }
+    if (this.pageAccessRecentlyConfirmed()) {
+      this.pageAccess.unconfirmedFailure = true;
+      return;
+    }
+    if (this.pageAccess.inFlightCheck != null) {
+      this.pageAccess.unconfirmedFailure = true;
+    }
+    await this.sharedPageAccessCheck(this.rootPageId);
+  }
+
+  private async confirmPageAccessAfterUnconfirmedFailure(): Promise<void> {
+    if (this.rootPageId == null || !this.pageAccess.unconfirmedFailure) {
+      return;
+    }
+    this.pageAccess.unconfirmedFailure = false;
+    await this.confirmPageAccess(this.rootPageId);
+  }
+
+  private pageAccessRecentlyConfirmed(): boolean {
+    const { passedAt } = this.pageAccess;
+    return (
+      passedAt != null &&
+      Date.now() - passedAt < PASSED_PAGE_ACCESS_CHECK_REUSE_MS
+    );
+  }
+
+  private async sharedPageAccessCheck(rootPageId: string): Promise<void> {
+    const check = (this.pageAccess.inFlightCheck ??=
+      this.checkPageAccessOrSkip(rootPageId));
     try {
-      await this.api.getPage(this.rootPageId);
+      await check;
+    } finally {
+      if (this.pageAccess.inFlightCheck === check) {
+        this.pageAccess.inFlightCheck = null;
+      }
+    }
+  }
+
+  private async checkPageAccessOrSkip(rootPageId: string): Promise<void> {
+    try {
+      await this.confirmPageAccess(rootPageId);
+    } catch (pageError: unknown) {
+      if (isPageAccessLost(pageError)) {
+        throw pageError;
+      }
+      this.pageAccess.unconfirmedFailure = true;
+    }
+  }
+
+  private async confirmPageAccess(rootPageId: string): Promise<void> {
+    try {
+      await this.api.getPage(rootPageId);
+      this.pageAccess.passedAt = Date.now();
     } catch (pageError: unknown) {
       if (isNotionAccessError(pageError)) {
         markPageAccessLost(pageError);
-        throw pageError;
+      } else {
+        console.warn(
+          '[notion] page access check failed',
+          errorClassAndStatus(pageError)
+        );
       }
+      throw pageError;
     }
   }
 
@@ -808,10 +890,14 @@ class BlockHandler implements IBlockRenderer {
       children = await this.fetchBackSideChildren(block);
     } catch (fetchError: unknown) {
       await this.throwIfPageAccessLost(fetchError);
-      if (fetchError instanceof APIResponseError) {
+      if (isNotionClientError(fetchError)) {
         console.warn('[notion] back side fetch failed', {
           blockId: block.id,
+          error: fetchError.name,
           code: fetchError.code,
+          status: isHTTPResponseError(fetchError)
+            ? fetchError.status
+            : undefined,
         });
       } else {
         console.info('Get back side failed');
@@ -1203,12 +1289,19 @@ class BlockHandler implements IBlockRenderer {
 
   async findFlashcards(locator: Finder): Promise<Deck[]> {
     this.rootPageId = locator.parentType === 'page' ? locator.topLevelId : null;
+    this.pageAccess.passedAt = null;
+    this.pageAccess.unconfirmedFailure = false;
     this.headingTags = locator.rules.TAGS === 'heading';
     this.chosenRescueRule = locator.rescueRule;
     this.deferredChosen = [];
-    const decks = await this.findDecks(locator);
-    this.applyChosenRescue(decks);
-    return decks;
+    try {
+      const decks = await this.findDecks(locator);
+      await this.confirmPageAccessAfterUnconfirmedFailure();
+      this.applyChosenRescue(decks);
+      return decks;
+    } finally {
+      this.rootPageId = null;
+    }
   }
 
   // The picked rule replaces the empty decks only when no deck in the whole
