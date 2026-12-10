@@ -1,18 +1,41 @@
+import { vi } from 'vitest';
 import express from 'express';
 import cookieParser from 'cookie-parser';
 import http from 'node:http';
 import { AddressInfo } from 'node:net';
+import jwt from 'jsonwebtoken';
+
+vi.mock('../../data_layer', async (importActual) => {
+  const actual = await importActual<typeof import('../../data_layer')>();
+  const { default: knex } = await import('knex');
+  const database = knex({
+    client: 'better-sqlite3',
+    connection: { filename: ':memory:' },
+    useNullAsDefault: true,
+  });
+  return { ...actual, getDatabase: () => database };
+});
+
+const verifyTransaction = vi.fn();
+
+vi.mock('../../services/AppleStoreKitService', async (importActual) => ({
+  ...(await importActual<
+    typeof import('../../services/AppleStoreKitService')
+  >()),
+  createAppleStoreKitService: () => ({ verifyTransaction }),
+}));
 
 import IapRouter from '../IapRouter';
+import { getDatabase } from '../../data_layer';
 
 const KEPT_ORIGINS = [
   'https://2anki.net',
   'https://2anki.com',
   'https://notion.2anki.com',
-  'https://dev.notion2anki.alemayhu.com',
 ];
 
 const REMOVED_ORIGINS = [
+  'https://dev.notion2anki.alemayhu.com',
   'https://dev.2anki.net',
   'https://notion.2anki.net',
   'https://dev.notion.2anki.net',
@@ -22,11 +45,50 @@ const REMOVED_ORIGINS = [
 ];
 
 const UNKNOWN_ORIGIN = 'https://unknown.example';
+const SESSION_SECRET = 'allowed-origin-session-secret';
+const OWNER = 5151;
+const SESSION = jwt.sign({ userId: OWNER }, SESSION_SECRET);
 
 let server: http.Server;
 let baseUrl: string;
 
+async function seedSession() {
+  const database = getDatabase();
+  await database.schema.createTable('users', (t) => {
+    t.integer('id').primary();
+    t.text('email').notNullable();
+    t.boolean('patreon').defaultTo(false);
+    t.boolean('email_verified').defaultTo(false);
+    t.timestamp('created_at').defaultTo(database.fn.now());
+  });
+  await database.schema.createTable('access_tokens', (t) => {
+    t.integer('owner').notNullable();
+    t.text('token').notNullable();
+    t.timestamp('created_at').defaultTo(database.fn.now());
+  });
+  await database.schema.createTable('subscriptions', (t) => {
+    t.increments('id').primary();
+    t.text('email');
+    t.text('linked_email');
+    t.boolean('active').defaultTo(false);
+    t.text('payload');
+    t.timestamp('created_at').defaultTo(database.fn.now());
+  });
+  await database.schema.createTable('user_passes', (t) => {
+    t.increments('id').primary();
+    t.integer('user_id').notNullable();
+    t.text('kind').notNullable();
+    t.timestamp('expires_at').notNullable();
+    t.text('stripe_payment_intent_id');
+  });
+  await database('users').insert({ id: OWNER, email: 'ios@example.com' });
+  await database('access_tokens').insert({ owner: OWNER, token: SESSION });
+}
+
 beforeAll(async () => {
+  vi.stubEnv('SECRET', SESSION_SECRET);
+  vi.stubEnv('STRIPE_KEY', '');
+  await seedSession();
   const app = express();
   app.use(express.json());
   app.use(cookieParser());
@@ -38,13 +100,18 @@ beforeAll(async () => {
 
 afterAll(async () => {
   await new Promise<void>((resolve) => server.close(() => resolve()));
+  await getDatabase().destroy();
+  vi.unstubAllEnvs();
 });
 
-const redeem = (headers: Record<string, string>) =>
+const redeem = (
+  headers: Record<string, string>,
+  body: Record<string, string> = { jws: 'x', product_id: 'y' }
+) =>
   fetch(`${baseUrl}/api/iap/redeem`, {
     method: 'POST',
     headers: { 'content-type': 'application/json', ...headers },
-    body: JSON.stringify({ jws: 'x', product_id: 'y' }),
+    body: JSON.stringify(body),
   });
 
 const describeResponse = async (response: Response) => ({
@@ -55,7 +122,7 @@ const describeResponse = async (response: Response) => ({
 
 describe('RequireAllowedOrigin on POST /api/iap/redeem', () => {
   it.each(KEPT_ORIGINS)(
-    'lets a request from %s through with its CORS header',
+    'lets a signed-out request from %s through with its CORS header',
     async (origin) => {
       const result = await describeResponse(await redeem({ origin }));
 
@@ -64,6 +131,21 @@ describe('RequireAllowedOrigin on POST /api/iap/redeem', () => {
         allowOrigin: origin,
         body: JSON.stringify({ message: 'Authentication required' }),
       });
+    }
+  );
+
+  it.each(KEPT_ORIGINS)(
+    'lets a signed-in request from %s reach the controller with its CORS header',
+    async (origin) => {
+      const response = await redeem({ origin, cookie: `token=${SESSION}` }, {});
+      const result = await describeResponse(response);
+
+      expect({
+        status: result.status,
+        allowOrigin: result.allowOrigin,
+      }).toEqual({ status: 400, allowOrigin: origin });
+      expect(JSON.parse(result.body)).toMatchObject({ ok: false });
+      expect(verifyTransaction).not.toHaveBeenCalled();
     }
   );
 
@@ -86,6 +168,20 @@ describe('RequireAllowedOrigin on POST /api/iap/redeem', () => {
       expect(removed).toEqual(unknown);
     }
   );
+
+  it('refuses a removed origin even with a valid session', async () => {
+    const result = await describeResponse(
+      await redeem(
+        {
+          origin: 'https://dev.notion2anki.alemayhu.com',
+          cookie: `token=${SESSION}`,
+        },
+        {}
+      )
+    );
+
+    expect(result).toEqual({ status: 403, allowOrigin: null, body: '' });
+  });
 
   it('answers a request with no Origin header with 400 unknown origin', async () => {
     const result = await describeResponse(await redeem({}));

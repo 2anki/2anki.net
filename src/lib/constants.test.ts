@@ -4,7 +4,6 @@ const PRODUCTION_ORIGINS = [
   'https://2anki.net',
   'https://2anki.com',
   'https://notion.2anki.com',
-  'https://dev.notion2anki.alemayhu.com',
 ];
 
 const LOCAL_DEV_ORIGINS = [

@@ -91,7 +91,6 @@ describe('getRedirect security tests', () => {
       'https://2anki.net',
       'https://2anki.com',
       'https://notion.2anki.com',
-      'https://dev.notion2anki.alemayhu.com',
     ];
 
     legitimateUrls.forEach((url) => {
@@ -104,6 +103,7 @@ describe('getRedirect security tests', () => {
 
   describe('should refuse hosts that no longer serve the app', () => {
     it.each([
+      'https://dev.notion2anki.alemayhu.com',
       'https://dev.2anki.net',
       'https://notion.2anki.net',
       'https://notion.2anki.net/',

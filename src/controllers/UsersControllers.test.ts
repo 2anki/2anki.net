@@ -4771,6 +4771,7 @@ describe('UsersController — sign-in returns a connector to the authorize scree
   it.each([
     ['https://2anki.com', 'https://2anki.com'],
     ['https://notion.2anki.com', 'https://notion.2anki.com'],
+    ['https://dev.notion2anki.alemayhu.com', '/upload'],
     ['https://staging.2anki.net', '/upload'],
     ['https://app.2anki.net', '/upload'],
     ['https://templates.2anki.net/', '/upload'],
