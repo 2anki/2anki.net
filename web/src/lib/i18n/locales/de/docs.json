@@ -22,7 +22,6 @@
     "copied": "Kopiert",
     "copyAria": "Code in die Zwischenablage kopieren"
   },
-  "wip": "Diese Docs werden mit Hilfe von KI neu geschrieben. Wenn etwas falsch aussieht, <issue>öffne ein Issue</issue> — wir lesen jedes.",
   "sidebar": {
     "label": "Dokumentation"
   },

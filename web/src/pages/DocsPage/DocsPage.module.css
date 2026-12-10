@@ -120,32 +120,6 @@
   max-width: 760px;
 }
 
-.wipBanner {
-  max-width: 760px;
-  margin: 0 0 1.5rem;
-  padding: 0.375rem 0.875rem;
-  background: var(--color-warning-light);
-  border: 1px solid var(--color-warning-border);
-  border-radius: var(--radius-md);
-  color: var(--color-warning-text);
-  font-size: var(--text-sm);
-  line-height: var(--leading-normal);
-}
-
-.main[data-legal='true'] .wipBanner {
-  display: none;
-}
-
-.wipBanner a {
-  color: var(--color-warning-text);
-  font-weight: var(--font-medium);
-  text-decoration: underline;
-}
-
-.wipBanner a:hover {
-  color: var(--color-warning-text);
-}
-
 .articleHeader {
   margin-bottom: 2rem;
   padding-bottom: 1.25rem;

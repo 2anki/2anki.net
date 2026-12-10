@@ -52,10 +52,9 @@ describe('DocsPage document language', () => {
     expect(document.documentElement.lang).toBe('ja');
   });
 
-  it('marks the translated banner and search trigger with the app language', async () => {
+  it('marks the translated search trigger with the app language', async () => {
     await useAppLanguage('ja');
     renderAt('/documentation/start-here/upload-a-file');
-    expect(screen.getByRole('note')).toHaveAttribute('lang', 'ja');
     const sidebar = document.getElementById('docs-sidebar') as HTMLElement;
     expect(sidebar.querySelector('button')).toHaveAttribute('lang', 'ja');
   });

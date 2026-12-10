@@ -22,7 +22,6 @@
     "copied": "Copié",
     "copyAria": "Copier le code dans le presse-papiers"
   },
-  "wip": "Ces docs sont en cours de réécriture avec l'aide de l'IA. Si quelque chose semble faux, <issue>ouvre un ticket</issue> — on les lit tous.",
   "sidebar": {
     "label": "Documentation"
   },

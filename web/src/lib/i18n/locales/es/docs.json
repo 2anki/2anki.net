@@ -22,7 +22,6 @@
     "copied": "Copiado",
     "copyAria": "Copiar el código al portapapeles"
   },
-  "wip": "Estos docs se están reescribiendo con ayuda de IA. Si algo parece mal, <issue>abre un issue</issue>: los leemos todos.",
   "sidebar": {
     "label": "Documentación"
   },

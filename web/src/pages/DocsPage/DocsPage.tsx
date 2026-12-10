@@ -7,7 +7,6 @@ import { DocContent } from './DocContent';
 import { DocsHome } from './DocsHome';
 import { DocsSearchTrigger } from './DocsSearchTrigger';
 import { DocsSearch } from './DocsSearch';
-import { WipBanner } from './WipBanner';
 import { loadDoc, resolveSlug } from './loader';
 import { buildDocDescription, buildDocTitle } from './docMeta';
 import { canonicalUrl } from '../../lib/seo/canonicalUrl';
@@ -27,8 +26,6 @@ function docCanonical(slug: string, found: boolean): string | undefined {
   if (found) return canonicalUrl(`/documentation/${resolveSlug(slug)}`);
   return undefined;
 }
-
-const LEGAL_SLUGS = new Set(['reference/privacy', 'reference/terms']);
 
 function isTypingTarget(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false;
@@ -93,11 +90,7 @@ export default function DocsPage() {
 
       <DocsSearch isOpen={searchOpen} onClose={closeSearch} />
 
-      <main
-        className={styles.main}
-        data-legal={LEGAL_SLUGS.has(slug) ? 'true' : undefined}
-      >
-        <WipBanner />
+      <main className={styles.main}>
         {slug ? <DocContent slug={slug} /> : <DocsHome />}
       </main>
     </div>
