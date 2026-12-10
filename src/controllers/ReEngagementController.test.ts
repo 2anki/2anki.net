@@ -27,31 +27,19 @@ function buildMocks() {
   return { repo, prefRepo, controller, req, res };
 }
 
-describe('ReEngagementController.validateToken', () => {
-  it('returns 400 when uid is missing', async () => {
-    const { controller, req, res } = buildMocks();
-    await controller.validateToken(req, res);
-    expect(res.status).toHaveBeenCalledWith(400);
-  });
+describe('ReEngagementController.redirectSurveyLink', () => {
+  beforeEach(() => vi.stubEnv('DOMAIN', 'https://2anki.net'));
 
-  it('returns 404 when token is not found', async () => {
-    const { controller, req, res } = buildMocks();
-    (req as unknown as { query: Record<string, string> }).query = {
-      uid: 'unknown-token',
-    };
-    await controller.validateToken(req, res);
-    expect(res.status).toHaveBeenCalledWith(404);
-  });
+  afterEach(() => vi.unstubAllEnvs());
 
-  it('returns 200 with emailId when token is valid', async () => {
-    const { controller, req, res, repo } = buildMocks();
-    repo.findByToken.mockResolvedValueOnce({ id: 42, userId: 7 });
-    (req as unknown as { query: Record<string, string> }).query = {
-      uid: 'valid-token',
-    };
-    await controller.validateToken(req, res);
-    expect(res.status).toHaveBeenCalledWith(200);
-    expect(res.json).toHaveBeenCalledWith({ valid: true, emailId: 42 });
+  it('sends the click to the uploader without reading the token', () => {
+    const { controller, repo } = buildMocks();
+    const res = { redirect: vi.fn() } as unknown as Response;
+
+    controller.redirectSurveyLink(res);
+
+    expect(res.redirect).toHaveBeenCalledWith(302, 'https://2anki.net/upload');
+    expect(repo.findByToken).not.toHaveBeenCalled();
   });
 });
 

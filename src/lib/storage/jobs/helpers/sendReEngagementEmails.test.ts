@@ -1,6 +1,10 @@
+import knex, { type Knex } from 'knex';
 import { vi, type Mocked } from 'vitest';
 import { sendReEngagementEmails } from './sendReEngagementEmails';
-import { InMemoryReEngagementRepository } from '../../../../data_layer/ReEngagementRepository';
+import {
+  InMemoryReEngagementRepository,
+  ReEngagementRepository,
+} from '../../../../data_layer/ReEngagementRepository';
 import type { IEmailService } from '../../../../services/EmailService/EmailService';
 
 function buildEmailService(): Mocked<IEmailService> {
@@ -197,5 +201,160 @@ describe('sendReEngagementEmails', () => {
 
     expect(info).not.toHaveBeenCalled();
     info.mockRestore();
+  });
+});
+
+describe('sendReEngagementEmails: who gets the email', () => {
+  const now = new Date('2026-12-10T12:00:00.000Z');
+  const dayMs = 24 * 60 * 60 * 1000;
+  const daysAgo = (days: number) => new Date(now.getTime() - days * dayMs);
+  let database: Knex;
+  let emailService: Mocked<IEmailService>;
+
+  beforeEach(async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(now);
+    emailService = buildEmailService();
+    database = knex({
+      client: 'better-sqlite3',
+      connection: { filename: ':memory:' },
+      useNullAsDefault: true,
+    });
+    await database.schema.createTable('users', (t) => {
+      t.increments('id').primary();
+      t.text('name').notNullable();
+      t.text('email').notNullable();
+      t.timestamp('created_at').notNullable();
+      t.integer('cards_used_this_month').notNullable().defaultTo(0);
+    });
+    await database.schema.createTable('uploads', (t) => {
+      t.increments('id').primary();
+      t.integer('owner').notNullable();
+    });
+    await database.schema.createTable('events', (t) => {
+      t.increments('id').primary();
+      t.text('name').notNullable();
+      t.integer('user_id');
+    });
+    await database.schema.createTable('re_engagement_emails', (t) => {
+      t.increments('id').primary();
+      t.integer('user_id').notNullable();
+      t.text('token').notNullable();
+    });
+    await database.schema.createTable('email_preferences', (t) => {
+      t.integer('user_id').primary();
+      t.boolean('marketing_opt_out').notNullable().defaultTo(false);
+    });
+  });
+
+  afterEach(async () => {
+    vi.useRealTimers();
+    await database.destroy();
+  });
+
+  async function addAccount(
+    name: string,
+    account: { createdAt?: Date; cardsUsed?: number } = {}
+  ): Promise<number> {
+    const [row] = await database('users')
+      .insert({
+        name,
+        email: `${name.toLowerCase()}@example.com`,
+        created_at: account.createdAt ?? daysAgo(3.5),
+        cards_used_this_month: account.cardsUsed ?? 0,
+      })
+      .returning('id');
+    return row.id;
+  }
+
+  async function emailedNames(): Promise<string[]> {
+    await sendReEngagementEmails(
+      new ReEngagementRepository(database),
+      emailService
+    );
+    return emailService.sendReEngagementEmail.mock.calls.map(
+      ([, name]) => name
+    );
+  }
+
+  it('emails an account that signed up three days ago and has made nothing', async () => {
+    await addAccount('Nora');
+
+    expect(await emailedNames()).toEqual(['Nora']);
+  });
+
+  it.each([
+    ['converted a file or a Notion page', 'conversion_succeeded'],
+    ['claimed a deck made before signing up', 'anonymous_partial_claimed'],
+    ['downloaded a deck', 'deck_downloaded'],
+    ['used the connector in an assistant', 'mcp_tool_called'],
+    ['converted a deck in the app', 'native_deck_converted'],
+    ['exported a deck from the app', 'native_deck_exported'],
+  ])('does not email an account that %s', async (_what, eventName) => {
+    const userId = await addAccount('Omar');
+    await database('events').insert({ name: eventName, user_id: userId });
+
+    expect(await emailedNames()).toEqual([]);
+  });
+
+  it('does not email an account with cards counted this month', async () => {
+    await addAccount('Priya', { cardsUsed: 12 });
+
+    expect(await emailedNames()).toEqual([]);
+  });
+
+  it('does not email an account that still has a stored upload', async () => {
+    const userId = await addAccount('Quinn');
+    await database('uploads').insert({ owner: userId });
+
+    expect(await emailedNames()).toEqual([]);
+  });
+
+  it('emails an account whose only events are visits', async () => {
+    const userId = await addAccount('Rosa');
+    await database('events').insert([
+      { name: 'account_created', user_id: userId },
+      { name: 'upload_page_viewed', user_id: userId },
+    ]);
+
+    expect(await emailedNames()).toEqual(['Rosa']);
+  });
+
+  it('does not count a deck made by another account', async () => {
+    const maker = await addAccount('Sven', { createdAt: daysAgo(30) });
+    await addAccount('Tess');
+    await database('events').insert({
+      name: 'conversion_succeeded',
+      user_id: maker,
+    });
+
+    expect(await emailedNames()).toEqual(['Tess']);
+  });
+
+  it.each([
+    ['two and a half days ago', 2.5],
+    ['four and a half days ago', 4.5],
+  ])('does not email an account created %s', async (_when, days) => {
+    await addAccount('Uma', { createdAt: daysAgo(days) });
+
+    expect(await emailedNames()).toEqual([]);
+  });
+
+  it('does not email an account that opted out of marketing email', async () => {
+    const userId = await addAccount('Vera');
+    await database('email_preferences').insert({
+      user_id: userId,
+      marketing_opt_out: true,
+    });
+
+    expect(await emailedNames()).toEqual([]);
+  });
+
+  it('emails an account once across two runs', async () => {
+    await addAccount('Wim');
+
+    await emailedNames();
+
+    expect(await emailedNames()).toEqual(['Wim']);
   });
 });

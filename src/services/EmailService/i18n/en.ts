@@ -52,8 +52,8 @@ export const en: EmailStrings = {
       'Paste a Notion page URL or upload a file at 2anki.net to try it.',
     bodyReply:
       'Stuck on something? Reply to this email. Alexander reads every one.',
-    cta: 'Tell us what happened',
-    text: "Hi {{name}},\n\nYou signed up for 2anki a few days ago but haven't made a deck yet. Typing out flashcards is the slow part. 2anki turns a Notion page or an uploaded file into an Anki deck in under a minute.\n\nPaste a Notion page URL or upload a file at https://2anki.net to try it.\n\nStuck on something? Reply to this email. Alexander reads every one.\n\nTell us what happened: {{surveyUrl}}\n\nThe 2anki Team",
+    cta: 'Make your first deck',
+    text: "Hi {{name}},\n\nYou signed up for 2anki a few days ago but haven't made a deck yet. Typing out flashcards is the slow part. 2anki turns a Notion page or an uploaded file into an Anki deck in under a minute.\n\nPaste a Notion page URL or upload a file at https://2anki.net to try it.\n\nStuck on something? Reply to this email. Alexander reads every one.\n\nMake your first deck: {{ctaUrl}}\n\nThe 2anki Team",
   },
   inactivityWarning: {
     subjectWithConversion: 'Your decks on 2anki are still here',

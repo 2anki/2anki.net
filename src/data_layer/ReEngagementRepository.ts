@@ -26,6 +26,17 @@ interface UserRow {
   email: string;
 }
 
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+const DECK_EVENTS = [
+  'conversion_succeeded',
+  'anonymous_partial_claimed',
+  'deck_downloaded',
+  'mcp_tool_called',
+  'native_deck_converted',
+  'native_deck_exported',
+];
+
 export class ReEngagementRepository implements IReEngagementRepository {
   private readonly emailsTable = 're_engagement_emails';
   private readonly feedbackTable = 're_engagement_feedback';
@@ -114,13 +125,20 @@ export class ReEngagementRepository implements IReEngagementRepository {
     return { id: passWinbackRow.id, userId: passWinbackRow.user_id };
   }
 
-  async getUsersToEmail(): Promise<
-    Array<{ id: number; name: string; email: string }>
-  > {
-    const rows = await this.database<UserRow>('users')
+  // Free uploads are swept daily, so an empty uploads table says nothing about
+  // whether the account made a deck. The deck events and the card counter are
+  // the records that are still there on day three.
+  buildUsersToEmailQuery(now: Date) {
+    return this.database<UserRow>('users')
       .select('users.id', 'users.name', 'users.email')
-      .whereRaw(
-        "users.created_at >= now() - interval '4 days' AND users.created_at < now() - interval '3 days'"
+      .where('users.created_at', '>=', new Date(now.getTime() - 4 * DAY_MS))
+      .where('users.created_at', '<', new Date(now.getTime() - 3 * DAY_MS))
+      .where('users.cards_used_this_month', 0)
+      .whereNotExists(
+        this.database('events')
+          .whereRaw('events.user_id = users.id')
+          .whereIn('events.name', DECK_EVENTS)
+          .limit(1)
       )
       .whereNotExists(
         this.database('uploads').whereRaw('uploads.owner = users.id').limit(1)
@@ -137,6 +155,12 @@ export class ReEngagementRepository implements IReEngagementRepository {
           .limit(1)
       )
       .limit(500);
+  }
+
+  async getUsersToEmail(): Promise<
+    Array<{ id: number; name: string; email: string }>
+  > {
+    const rows = await this.buildUsersToEmailQuery(new Date());
     return rows.map((row) => ({
       id: row.id,
       name: row.name,

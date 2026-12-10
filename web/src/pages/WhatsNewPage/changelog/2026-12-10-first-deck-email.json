@@ -1,0 +1,6 @@
+{
+  "id": "2026-12-10-first-deck-email",
+  "date": "2026-12-10",
+  "type": "fix",
+  "title": "The email three days after sign-up only goes to accounts with no deck yet, and its button opens the uploader"
+}

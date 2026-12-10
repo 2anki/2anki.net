@@ -17,20 +17,9 @@ export class ReEngagementController {
     this.updatePrefsUseCase = new UpdateEmailPreferencesUseCase(prefRepo);
   }
 
-  async validateToken(req: Request, res: Response): Promise<void> {
-    const uid = req.query['uid'];
-    if (typeof uid !== 'string' || uid.trim().length === 0) {
-      res.status(400).json({ message: 'uid is required.' });
-      return;
-    }
-
-    const record = await this.repo.findByToken(uid.trim());
-    if (record == null) {
-      res.status(404).json({ message: 'Survey link not found.' });
-      return;
-    }
-
-    res.status(200).json({ valid: true, emailId: record.id });
+  redirectSurveyLink(res: Response): void {
+    const domain = process.env.DOMAIN ?? 'https://2anki.net';
+    res.redirect(302, `${domain}/upload`);
   }
 
   async submitFeedback(req: Request, res: Response): Promise<void> {
