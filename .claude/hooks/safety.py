@@ -158,6 +158,17 @@ def is_push_target_built_at_run_time(cmd):
     return any(BUILT_AT_RUN_TIME.search(after) for after in widest_push_args(all_readings(cmd), OPERATOR_OR_NEWLINE))
 
 
+CURRENT_BRANCH_REFSPEC = re.compile(r"\+?(?:HEAD|@)")
+
+
+def is_push_of_current_branch(cmd):
+    return any(
+        CURRENT_BRANCH_REFSPEC.fullmatch(word)
+        for after in widest_push_args(all_readings(cmd), OPERATOR_OR_NEWLINE)
+        for word in after.split()
+    )
+
+
 def is_bare_push(cmd):
     for after in narrowest_push_args(joined_readings(cmd), OPERATOR_OR_NEWLINE):
         non_flags = [t for t in after.split() if not t.startswith("-")]
@@ -223,6 +234,13 @@ def main():
             "hook cannot see a push to main through a variable. Write the branch name literally\n"
             "(e.g. `git push -u origin <branch-name>`); read the branch in one call and type it\n"
             "into the next. A `$` after the push's `;`, `&&` or `|` is fine."
+        )
+
+    if is_push_of_current_branch(cmd):
+        deny(
+            "Refusing a `git push` of `HEAD` or `@` without a destination — on main that is a\n"
+            "push to main, and the command doesn't say which branch it is. Write the branch name\n"
+            "literally (e.g. `git push -u origin <branch-name>` or `git push origin HEAD:<branch-name>`)."
         )
 
     if is_bare_push(cmd):
