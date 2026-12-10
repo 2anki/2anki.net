@@ -30,6 +30,10 @@ function featuredClass(featured: boolean) {
   return featured ? styles.cardPro : undefined;
 }
 
+function buttonVariant(featured: boolean) {
+  return featured ? 'primary' : 'outline';
+}
+
 interface PassCardProps {
   onSelect: () => void;
   pending: boolean;
@@ -53,6 +57,7 @@ export function DayPassCard({
       title="Day Pass"
       badge={t('pricing.pass.mostPopular')}
       className={featuredClass(featured)}
+      variant={buttonVariant(featured)}
       horizonCaption={showHorizon ? t('pricing.pass.horizonDay') : undefined}
       price={price}
       priceSuffix={t('pricing.pass.day24')}
@@ -79,6 +84,7 @@ export function WeekPassCard({
   return (
     <PricingCard
       title="Week Pass"
+      variant="outline"
       horizonCaption={showHorizon ? t('pricing.pass.horizonWeek') : undefined}
       price={price}
       priceSuffix={t('pricing.pass.week1')}
@@ -106,6 +112,7 @@ export function SemesterPassCard({
     <PricingCard
       title="Semester Pass"
       className={featuredClass(featured)}
+      variant={buttonVariant(featured)}
       badge={t('pricing.pass.bestValue')}
       badgeMuted
       horizonCaption={t('pricing.pass.horizonSemester')}

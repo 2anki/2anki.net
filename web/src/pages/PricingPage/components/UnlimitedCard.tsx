@@ -150,7 +150,7 @@ export function UnlimitedCard({
       <div className={styles.cardFooter}>
         <button
           type="button"
-          className={styles.cardButton}
+          className={featured ? styles.cardButton : styles.cardButtonOutline}
           onClick={onUpgrade}
           disabled={pending}
         >
