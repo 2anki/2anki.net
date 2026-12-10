@@ -104,6 +104,7 @@
     "browserNote": "ファイルは保存されていません。サインイン後にもう一度ドロップしてください。",
     "signIn": "サインイン",
     "subheading": "今月の上限: {{limit}}枚。パスを購入すれば今すぐ変換を続けられます。",
+    "disposableEmail": "毎月{{monthly}}枚の無料カードには、恒久的なメールアドレスが必要です。<email>メールアドレスを変更する</email>か、<plans>プランを確認してください</plans>。",
     "payOnce": "一度の支払い — サブスクリプションなし",
     "passIncludes": "すべてのパスに含まれるもの",
     "upgradeToUnlimited": "Pro にアップグレード",

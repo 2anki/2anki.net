@@ -1,5 +1,5 @@
 import { useEffect, useState, type MouseEvent, type ReactElement } from 'react';
-import { useTranslation } from 'react-i18next';
+import { Trans, useTranslation } from 'react-i18next';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
 import { track } from '../../lib/analytics/track';
@@ -111,6 +111,23 @@ function FreeAccountCard({
         <p className={styles.planNote}>{t('limit.browserNote')}</p>
       )}
     </div>
+  );
+}
+
+// An account on a throwaway mail service gets the signed-out card terms, so
+// the wall says why and how out: a permanent address or a plan.
+function DisposableEmailNotice({ plansHref }: Readonly<{ plansHref: string }>) {
+  return (
+    <p className={styles.disposableEmailNotice} role="status">
+      <Trans
+        i18nKey="accountx:limit.disposableEmail"
+        values={{ monthly: FREE_MONTHLY_CARDS }}
+        components={{
+          email: <Link to="/account" />,
+          plans: <Link to={plansHref} />,
+        }}
+      />
+    </p>
   );
 }
 
@@ -428,10 +445,15 @@ export function LimitPage() {
       onUnlimitedClick={handleUnlimitedClick}
       notice={
         isLoggedIn ? (
-          <PastDueNotice
-            surface={REF}
-            enabled={mayHaveLapsedPayment(userLocals?.locals)}
-          />
+          <>
+            {userLocals?.user?.disposable_email === true && (
+              <DisposableEmailNotice plansHref={unlimitedLink} />
+            )}
+            <PastDueNotice
+              surface={REF}
+              enabled={mayHaveLapsedPayment(userLocals?.locals)}
+            />
+          </>
         ) : null
       }
     />

@@ -110,6 +110,7 @@
     "browserNote": "Nie zachowaliśmy Twojego pliku — po zalogowaniu upuść go jeszcze raz.",
     "signIn": "Zaloguj się",
     "subheading": "Twój miesięczny limit: {{limit}} kart. Kup karnet, aby konwertować dalej już teraz.",
+    "disposableEmail": "{{monthly}} darmowych kart miesięcznie wymaga stałego adresu e-mail. <email>Zmień adres e-mail</email> albo <plans>zobacz plany</plans>.",
     "payOnce": "Zapłać raz — bez subskrypcji",
     "passIncludes": "Każdy karnet obejmuje",
     "upgradeToUnlimited": "Przejdź na Pro",

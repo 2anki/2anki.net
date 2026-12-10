@@ -1,6 +1,7 @@
 import type { IEmailChangeTokenRepository } from '../../data_layer/EmailChangeTokenRepository';
 import type UsersRepository from '../../data_layer/UsersRepository';
 import hmacToken from '../../lib/misc/hmacToken';
+import { isDisposableEmail } from '../../lib/User/disposableEmail/isDisposableEmail';
 
 export type ConfirmEmailChangeOutcome =
   | { ok: true; userId: number }
@@ -40,6 +41,7 @@ export class ConfirmEmailChangeUseCase {
       userId,
       newEmail: nextEmail,
       tokenId: Number(tokenRow.id),
+      disposableEmail: await isDisposableEmail(nextEmail),
     });
 
     if (!result.ok) {

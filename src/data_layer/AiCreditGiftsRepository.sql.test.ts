@@ -64,6 +64,18 @@ describe('AiCreditGiftsRepository generated SQL', () => {
     );
   });
 
+  it('reads whether the account is on a throwaway address', () => {
+    const { sql, bindings } = repo
+      .buildDisposableEmailQuery(12)
+      .toSQL()
+      .toNative();
+
+    expect(sql).toBe(
+      'select "disposable_email" from "users" where "id" = $1 limit $2'
+    );
+    expect(bindings).toEqual([12, 1]);
+  });
+
   it('counts claims from one hashed network over the last 24 hours', () => {
     const { sql, bindings } = repo
       .buildIpClaimCountQuery('abc', NOW)

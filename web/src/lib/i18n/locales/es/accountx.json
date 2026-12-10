@@ -106,6 +106,7 @@
     "browserNote": "Tu archivo no se guardó — vuelve a soltarlo después de iniciar sesión.",
     "signIn": "Iniciar sesión",
     "subheading": "Tu límite mensual: {{limit}} tarjetas. Consigue un pase para seguir convirtiendo ahora.",
+    "disposableEmail": "Las {{monthly}} tarjetas gratis al mes necesitan una dirección de correo permanente. <email>Cambia tu correo</email> o <plans>mira los planes</plans>.",
     "payOnce": "Paga una vez — sin suscripción",
     "passIncludes": "Todos los pases incluyen",
     "upgradeToUnlimited": "Mejora a Pro",

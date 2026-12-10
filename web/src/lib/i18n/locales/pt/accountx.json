@@ -106,6 +106,7 @@
     "browserNote": "Não salvamos seu arquivo — solte-o de novo depois de fazer login.",
     "signIn": "Fazer login",
     "subheading": "Seu limite mensal: {{limit}} cartões. Compre um passe para continuar convertendo agora.",
+    "disposableEmail": "Os {{monthly}} cartões grátis por mês exigem um endereço de e-mail permanente. <email>Altere seu e-mail</email> ou <plans>veja os planos</plans>.",
     "payOnce": "Pague uma vez — sem assinatura",
     "passIncludes": "Todo passe inclui",
     "upgradeToUnlimited": "Fazer upgrade para o Pro",

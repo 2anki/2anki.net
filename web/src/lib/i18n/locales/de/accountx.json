@@ -106,6 +106,7 @@
     "browserNote": "Wir haben deine Datei nicht behalten — lege sie nach der Anmeldung noch einmal ab.",
     "signIn": "Anmelden",
     "subheading": "Dein monatliches Limit: {{limit}} Karten. Hol dir einen Pass, um jetzt weiter zu konvertieren.",
+    "disposableEmail": "Die {{monthly}} kostenlosen Karten im Monat brauchen eine dauerhafte E-Mail-Adresse. <email>Ändere deine E-Mail-Adresse</email> oder <plans>sieh dir die Pläne an</plans>.",
     "payOnce": "Einmal zahlen — kein Abo",
     "passIncludes": "Jeder Pass enthält",
     "upgradeToUnlimited": "Auf Pro upgraden",

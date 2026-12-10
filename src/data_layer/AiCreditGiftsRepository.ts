@@ -17,7 +17,10 @@ export interface AiGiftStartInput {
   ipHash: string | null;
 }
 
-export type AiGiftStartRefusal = 'gift_ip_limit' | 'gift_budget_full';
+export type AiGiftStartRefusal =
+  | 'gift_ip_limit'
+  | 'gift_budget_full'
+  | 'gift_disposable_email';
 
 export type AiGiftStartOutcome =
   | { ok: true; grant: AiGiftGrant; created: boolean }
@@ -29,6 +32,7 @@ export interface IAiCreditGiftsRepository {
   exposureCredits(now: Date): Promise<number>;
   networkGrantCount(ipHash: string, now: Date): Promise<number>;
   startGrant(input: AiGiftStartInput): Promise<AiGiftStartOutcome>;
+  accountHasDisposableEmail(userId: number): Promise<boolean>;
   markFirstUse(giftId: number, at: Date, expiresAt: Date): Promise<boolean>;
   recordFeedbackAnswer(userId: number, at: Date): Promise<boolean>;
 }
@@ -152,6 +156,24 @@ export class AiCreditGiftsRepository implements IAiCreditGiftsRepository {
     return this.readExposure(now, this.database);
   }
 
+  buildDisposableEmailQuery(userId: number, db: Knex = this.database) {
+    return db('users').where('id', userId).first('disposable_email');
+  }
+
+  private async readDisposableEmail(
+    userId: number,
+    db: Knex
+  ): Promise<boolean> {
+    const row = (await this.buildDisposableEmailQuery(userId, db)) as
+      | { disposable_email: boolean | null }
+      | undefined;
+    return row?.disposable_email === true;
+  }
+
+  async accountHasDisposableEmail(userId: number): Promise<boolean> {
+    return this.readDisposableEmail(userId, this.database);
+  }
+
   buildIpClaimCountQuery(ipHash: string, now: Date, db: Knex = this.database) {
     return db(this.table)
       .where('ip_hash', ipHash)
@@ -190,6 +212,9 @@ export class AiCreditGiftsRepository implements IAiCreditGiftsRepository {
         | undefined;
       if (existing != null) {
         return { ok: true, grant: toGrant(existing), created: false } as const;
+      }
+      if (await this.readDisposableEmail(input.userId, trx)) {
+        return { ok: false, reason: 'gift_disposable_email' } as const;
       }
       if (
         input.ipHash != null &&
@@ -279,6 +304,7 @@ export interface InMemoryGiftSpend {
 export class InMemoryAiCreditGiftsRepository implements IAiCreditGiftsRepository {
   readonly gifts: InMemoryGift[] = [];
   readonly spend: InMemoryGiftSpend[] = [];
+  readonly disposableEmailUserIds = new Set<number>();
   private queue: Promise<unknown> = Promise.resolve();
 
   async findGrant(userId: number): Promise<AiGiftGrant | null> {
@@ -321,6 +347,10 @@ export class InMemoryAiCreditGiftsRepository implements IAiCreditGiftsRepository
     ).length;
   }
 
+  async accountHasDisposableEmail(userId: number): Promise<boolean> {
+    return this.disposableEmailUserIds.has(userId);
+  }
+
   startGrant(input: AiGiftStartInput): Promise<AiGiftStartOutcome> {
     const next = this.queue.then(() => this.startNow(input));
     this.queue = next.catch(() => undefined);
@@ -352,6 +382,9 @@ export class InMemoryAiCreditGiftsRepository implements IAiCreditGiftsRepository
     const existing = this.gifts.find((g) => g.userId === input.userId);
     if (existing != null) {
       return { ok: true, grant: { ...existing }, created: false };
+    }
+    if (this.disposableEmailUserIds.has(input.userId)) {
+      return { ok: false, reason: 'gift_disposable_email' };
     }
     if (
       input.ipHash != null &&

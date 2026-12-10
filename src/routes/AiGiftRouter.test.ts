@@ -278,6 +278,52 @@ describe('the gift switched off', () => {
   });
 });
 
+describe('a throwaway-email account', () => {
+  it('is not offered the gift', async () => {
+    h.gifts.disposableEmailUserIds.add(6);
+
+    expect((await getGift(h, 6)).body).toEqual({
+      state: 'closed',
+      feedbackDue: false,
+    });
+  });
+
+  it('is not offered the gift when it pays either', async () => {
+    h.gifts.disposableEmailUserIds.add(6);
+
+    expect((await getGift(h, 6, { paying: true })).body).toEqual({
+      state: 'closed',
+      feedbackDue: false,
+    });
+  });
+
+  it('keeps a grant it already holds until that grant ends', async () => {
+    await firstUpload(h, 6);
+    h.gifts.disposableEmailUserIds.add(6);
+
+    expect((await getGift(h, 6)).body).toMatchObject({
+      state: 'claimed',
+      hasCredits: true,
+    });
+  });
+
+  it('gets no grant at its first upload', async () => {
+    h.gifts.disposableEmailUserIds.add(6);
+
+    await expect(firstUpload(h, 6)).resolves.toBeNull();
+    expect(h.gifts.gifts).toHaveLength(0);
+  });
+
+  it('leaves the offer to a signed-out visitor unchanged', async () => {
+    h.gifts.disposableEmailUserIds.add(6);
+
+    expect((await getGift(h, null)).body).toMatchObject({
+      state: 'open',
+      hasCredits: false,
+    });
+  });
+});
+
 describe('GET /api/ai/gift for each kind of account', () => {
   it('offers the gift to a signed-out visitor, who has no credits until they sign up', async () => {
     expect(await getGift(h, null)).toEqual({

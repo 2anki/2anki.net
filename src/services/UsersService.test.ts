@@ -9,6 +9,7 @@ import type AuthenticationService from './AuthenticationService';
 import { InMemoryMagicTokenRepository } from '../data_layer/MagicTokenRepository';
 import { track as trackImport } from './events/track';
 import { sendSignUpEvent as sendSignUpEventImport } from './GA4Service';
+import { lookupMailHosts as lookupMailHostsImport } from '../lib/User/disposableEmail/lookupMailHosts';
 
 vi.mock('../lib/misc/hashToken', () => ({
   default: (s: string) => `hashed:${s}`,
@@ -19,9 +20,13 @@ vi.mock('./events/track', () => ({
 vi.mock('./GA4Service', () => ({
   sendSignUpEvent: vi.fn().mockResolvedValue(undefined),
 }));
+vi.mock('../lib/User/disposableEmail/lookupMailHosts', () => ({
+  lookupMailHosts: vi.fn().mockResolvedValue([]),
+}));
 
 const trackMock = trackImport as unknown as Mock;
 const sendSignUpEventMock = sendSignUpEventImport as unknown as Mock;
+const lookupMailHostsMock = lookupMailHostsImport as unknown as Mock;
 
 function buildEmailService(
   overrides: Partial<IEmailService> = {}
@@ -43,8 +48,10 @@ function buildEmailService(
 function buildRegisterRepository() {
   return {
     createUserAndSeedFromTombstone: vi.fn().mockResolvedValue([{ id: 1 }]),
+    setDisposableEmail: vi.fn().mockResolvedValue(1),
   } as unknown as UsersRepository & {
     createUserAndSeedFromTombstone: Mock;
+    setDisposableEmail: Mock;
   };
 }
 
@@ -132,6 +139,7 @@ describe('UsersService.register', () => {
         signup_origin: 'google',
         signup_referrer: 'https://google.com',
         method: 'google',
+        disposable_address: false,
       },
     });
   });
@@ -146,7 +154,129 @@ describe('UsersService.register', () => {
     expect(trackMock).toHaveBeenCalledWith('account_created', {
       userId: 1,
       anonymousId: null,
-      props: { method: 'unknown' },
+      props: { method: 'unknown', disposable_address: false },
+    });
+  });
+
+  describe('throwaway addresses', () => {
+    beforeEach(() => {
+      trackMock.mockReset();
+      lookupMailHostsMock.mockReset().mockResolvedValue([]);
+    });
+
+    it('flags an account on a listed domain and still creates it', async () => {
+      const repository = buildRegisterRepository();
+      const service = new UsersService(repository, buildEmailService());
+
+      await expect(
+        service.register('', 'hashed', 'learner@yopmail.com', null, {
+          method: 'password',
+        })
+      ).resolves.toEqual([{ id: 1 }]);
+
+      expect(repository.setDisposableEmail).toHaveBeenCalledWith(1, true);
+      expect(trackMock).toHaveBeenCalledWith(
+        'account_created',
+        expect.objectContaining({
+          props: expect.objectContaining({ disposable_address: true }),
+        })
+      );
+    });
+
+    it.each(['password', 'magic_link', 'notion_oauth'] as const)(
+      'flags a %s sign-up whose mail host is a throwaway service',
+      async (method) => {
+        lookupMailHostsMock.mockResolvedValue(['mx.yopmail.com']);
+        const repository = buildRegisterRepository();
+        const service = new UsersService(repository, buildEmailService());
+
+        await service.register('', 'hashed', 'learner@rotated.example', null, {
+          method,
+        });
+
+        expect(lookupMailHostsMock).toHaveBeenCalledWith('rotated.example');
+        expect(repository.setDisposableEmail).toHaveBeenCalledWith(1, true);
+      }
+    );
+
+    it.each(['google', 'apple', 'microsoft'] as const)(
+      'skips the mail host lookup for a %s sign-up',
+      async (method) => {
+        lookupMailHostsMock.mockResolvedValue(['mx.yopmail.com']);
+        const repository = buildRegisterRepository();
+        const service = new UsersService(repository, buildEmailService());
+
+        await service.register('', 'hashed', 'learner@rotated.example', null, {
+          method,
+        });
+
+        expect(lookupMailHostsMock).not.toHaveBeenCalled();
+        expect(repository.setDisposableEmail).not.toHaveBeenCalled();
+      }
+    );
+
+    it.each(['google', 'apple', 'microsoft'] as const)(
+      'still flags a listed domain on a %s sign-up',
+      async (method) => {
+        const repository = buildRegisterRepository();
+        const service = new UsersService(repository, buildEmailService());
+
+        await service.register('', 'hashed', 'learner@yopmail.com', null, {
+          method,
+        });
+
+        expect(repository.setDisposableEmail).toHaveBeenCalledWith(1, true);
+      }
+    );
+
+    it.each([
+      'relay@privaterelay.appleid.com',
+      'alias@duck.com',
+      'learner@proton.me',
+    ])(
+      'leaves the privacy relay or Proton address %s unflagged',
+      async (email) => {
+        lookupMailHostsMock.mockResolvedValue(['mx.yopmail.com']);
+        const repository = buildRegisterRepository();
+        const service = new UsersService(repository, buildEmailService());
+
+        await service.register('', 'hashed', email, null, {
+          method: 'password',
+        });
+
+        expect(repository.setDisposableEmail).not.toHaveBeenCalled();
+        expect(trackMock).toHaveBeenCalledWith(
+          'account_created',
+          expect.objectContaining({
+            props: expect.objectContaining({ disposable_address: false }),
+          })
+        );
+      }
+    );
+
+    it('creates the account when the mail host lookup fails', async () => {
+      lookupMailHostsMock.mockRejectedValue(new Error('ETIMEOUT'));
+      const repository = buildRegisterRepository();
+      const service = new UsersService(repository, buildEmailService());
+
+      await expect(
+        service.register('', 'hashed', 'learner@slow.example', null, {
+          method: 'password',
+        })
+      ).resolves.toEqual([{ id: 1 }]);
+      expect(repository.setDisposableEmail).not.toHaveBeenCalled();
+    });
+
+    it('creates the account when writing the flag fails', async () => {
+      const repository = buildRegisterRepository();
+      repository.setDisposableEmail.mockRejectedValue(new Error('db down'));
+      const service = new UsersService(repository, buildEmailService());
+
+      await expect(
+        service.register('', 'hashed', 'learner@yopmail.com', null, {
+          method: 'password',
+        })
+      ).resolves.toEqual([{ id: 1 }]);
     });
   });
 

@@ -37,6 +37,7 @@ function buildUser(overrides: Partial<UserWithOwner> = {}): UserWithOwner {
     name: 'Test',
     email: 'test@example.com',
     password: '',
+    disposable_email: false,
     created_at: null,
     updated_at: null,
     reset_token: null,

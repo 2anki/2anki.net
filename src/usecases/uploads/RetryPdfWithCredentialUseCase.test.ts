@@ -197,6 +197,67 @@ describe('RetryPdfWithCredentialUseCase', () => {
     expect(mockPrepareDeck.mock.calls[0][0].anonymousPassId).toBe(7);
   });
 
+  describe('a throwaway-email account', () => {
+    function flaggedUsage(cards_used: number) {
+      return {
+        getCardUsage: vi.fn().mockResolvedValue({
+          cards_used,
+          month_started_at: new Date(),
+          disposable_email: true,
+        }),
+        incrementCardUsage: vi.fn(),
+      };
+    }
+
+    function retry(
+      cardUsage: ReturnType<typeof flaggedUsage>,
+      cardCount: number,
+      paying: boolean
+    ) {
+      mockPrepareDeck.mockResolvedValueOnce({
+        apkg: Buffer.from('apkg'),
+        cardCount,
+        name: 'lecture.apkg',
+      } as Awaited<ReturnType<typeof PrepareDeck>>);
+      return new RetryPdfWithCredentialUseCase(cardUsage).execute(
+        Buffer.from('%PDF-1.4'),
+        'lecture.pdf',
+        'secret',
+        paying,
+        new CardOption({}),
+        { location: '/tmp/retry-test' } as Workspace,
+        42
+      );
+    }
+
+    it('reaches the limit past the signed-out cap', async () => {
+      const result = await retry(flaggedUsage(0), 22, false);
+
+      expect(result).toMatchObject({
+        limitReached: 'card_count',
+        monthlyUsage: { cards_used: 0, limit: 21 },
+      });
+    });
+
+    it('keeps a deck within the cap whatever was made this month', async () => {
+      const cardUsage = flaggedUsage(95);
+
+      const result = await retry(cardUsage, 21, false);
+
+      expect(result).toMatchObject({ cardCount: 21, name: 'lecture.apkg' });
+      expect(cardUsage.incrementCardUsage).toHaveBeenCalledWith(42, 21);
+    });
+
+    it('skips the check when the account pays', async () => {
+      const cardUsage = flaggedUsage(0);
+
+      const result = await retry(cardUsage, 50, true);
+
+      expect(result).toMatchObject({ cardCount: 50 });
+      expect(cardUsage.getCardUsage).not.toHaveBeenCalled();
+    });
+  });
+
   it.each([
     ['a signed-out visitor', false, null, null],
     ['a free user, before any limit check', false, 42, null],

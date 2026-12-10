@@ -114,6 +114,36 @@ describe('LimitPage', () => {
     vi.useRealTimers();
   });
 
+  it('tells a throwaway-email account the free cards need a permanent address, with the way out', () => {
+    mockedUseUserLocals.mockReturnValue({
+      data: {
+        user: { id: 1, email: 'learner@example.com', disposable_email: true },
+      },
+      isLoading: false,
+    } as ReturnType<typeof useUserLocals>);
+
+    renderPage();
+
+    const notice = screen.getByText(/need a permanent email address/);
+    expect(notice).toHaveTextContent(
+      'The 100 free cards a month need a permanent email address. Change your email or see the plans.'
+    );
+    expect(
+      within(notice).getByRole('link', { name: 'Change your email' })
+    ).toHaveAttribute('href', '/account');
+    expect(
+      within(notice).getByRole('link', { name: 'see the plans' })
+    ).toHaveAttribute('href', '/pricing?source=limit-wall');
+  });
+
+  it('says nothing about the email address to an ordinary account', () => {
+    renderPage();
+
+    expect(
+      screen.queryByText(/permanent email address/)
+    ).not.toBeInTheDocument();
+  });
+
   it('shows the monthly limit message', () => {
     renderPage();
     expect(screen.getByText("You've reached your monthly limit")).toBeTruthy();

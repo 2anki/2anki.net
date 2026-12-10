@@ -174,6 +174,43 @@ class UsersRepository {
       .returning(['id']);
   }
 
+  setDisposableEmail(id: string | number, disposable: boolean) {
+    return this.database(this.table)
+      .where({ id })
+      .update({ disposable_email: disposable });
+  }
+
+  buildUnflaggedAccountsPageQuery(afterId: number, limit: number) {
+    return this.database(this.table)
+      .select('id', 'email')
+      .where('id', '>', afterId)
+      .where('disposable_email', false)
+      .orderBy('id', 'asc')
+      .limit(limit);
+  }
+
+  async listUnflaggedAccounts(
+    afterId: number,
+    limit: number
+  ): Promise<Array<{ id: number; email: string }>> {
+    const rows = (await this.buildUnflaggedAccountsPageQuery(
+      afterId,
+      limit
+    )) as Array<{ id: number | string; email: string }>;
+    return rows.map((row) => ({ id: Number(row.id), email: row.email }));
+  }
+
+  buildFlagDisposableEmailQuery(ids: number[]) {
+    return this.database(this.table)
+      .whereIn('id', ids)
+      .where('disposable_email', false)
+      .update({ disposable_email: true });
+  }
+
+  async flagDisposableEmail(ids: number[]): Promise<number> {
+    return Number(await this.buildFlagDisposableEmailQuery(ids));
+  }
+
   async createUserAndSeedFromTombstone(
     name: string,
     password: string,
@@ -429,6 +466,7 @@ class UsersRepository {
     userId: number;
     newEmail: string;
     tokenId: number;
+    disposableEmail?: boolean;
     now?: Date;
   }): Promise<EmailChangeResult> {
     const now = params.now ?? new Date();
@@ -482,6 +520,9 @@ class UsersRepository {
           .update({
             email: nextEmail,
             ...CLEARED_RESET_TOKEN,
+            ...(params.disposableEmail == null
+              ? {}
+              : { disposable_email: params.disposableEmail }),
             ...(keepsCustomer ? {} : { stripe_customer_id: null }),
           });
         await this.spendUnusedMagicTokensQuery(trx, [params.userId]);
@@ -614,17 +655,16 @@ class UsersRepository {
       .update({ patreon });
   }
 
-  async getCardUsage(
-    id: string | number
-  ): Promise<{ cards_used: number; month_started_at: Date | null }> {
-    const row = await this.database
-      .table(this.table)
-      .where({ id })
-      .select('cards_used_this_month', 'cards_month_started_at')
-      .first();
+  async getCardUsage(id: string | number): Promise<{
+    cards_used: number;
+    month_started_at: Date | null;
+    disposable_email: boolean;
+  }> {
+    const row = await this.database.table(this.table).where({ id }).first();
     if (!row) {
-      return { cards_used: 0, month_started_at: null };
+      return { cards_used: 0, month_started_at: null, disposable_email: false };
     }
+    const disposable_email = Boolean(row.disposable_email);
     const startedAt = toDateOrNull(row.cards_month_started_at ?? null);
     if (startedAt && isNewMonth(startedAt, new Date())) {
       const monthStart = startOfMonthUtc(new Date());
@@ -635,11 +675,12 @@ class UsersRepository {
           cards_used_this_month: 0,
           cards_month_started_at: monthStart,
         });
-      return { cards_used: 0, month_started_at: monthStart };
+      return { cards_used: 0, month_started_at: monthStart, disposable_email };
     }
     return {
       cards_used: row.cards_used_this_month ?? 0,
       month_started_at: startedAt,
+      disposable_email,
     };
   }
 

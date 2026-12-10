@@ -151,7 +151,11 @@ import {
   MonthlyLimitError,
   AnonymousCardCapError,
 } from '../usecases/users/CheckMonthlyCardLimitUseCase';
-import { ANONYMOUS_CARD_CAP, MONTHLY_CARD_LIMIT } from '../lib/limits';
+import {
+  ANONYMOUS_CARD_CAP,
+  cardAllowanceFor,
+  MONTHLY_CARD_LIMIT,
+} from '../lib/limits';
 import { isSlowUpload } from '../lib/upload/asyncSlowUploads';
 import { isPartialDeliveryEligible } from '../usecases/uploads/isPartialDeliveryEligible';
 import {
@@ -1292,8 +1296,8 @@ class UploadService {
   }
 
   private async remainingMonthlyCards(owner: string): Promise<number> {
-    const { cards_used } = await this.usersRepository.getCardUsage(owner);
-    return Math.max(0, MONTHLY_CARD_LIMIT - cards_used);
+    return cardAllowanceFor(await this.usersRepository.getCardUsage(owner))
+      .remaining;
   }
 
   private async loadExistingCardFingerprints(
@@ -2733,8 +2737,9 @@ class UploadService {
       cardLimit == null &&
       isPartialDeliveryEligible(req.files as UploadedFile[] | undefined)
     ) {
-      const { cards_used } = await this.usersRepository.getCardUsage(owner);
-      const remaining = Math.max(0, MONTHLY_CARD_LIMIT - cards_used);
+      const { remaining } = cardAllowanceFor(
+        await this.usersRepository.getCardUsage(owner)
+      );
       if (remaining > 0) {
         wallSplitArm = await this.signedInWallArm(req, res);
         if (wallSplitArm !== 'wall') {
@@ -3919,8 +3924,9 @@ class UploadService {
 
     let cardLimit: number | undefined;
     if (!paying) {
-      const { cards_used } = await this.usersRepository.getCardUsage(owner);
-      const remaining = Math.max(0, MONTHLY_CARD_LIMIT - cards_used);
+      const { remaining } = cardAllowanceFor(
+        await this.usersRepository.getCardUsage(owner)
+      );
       if (remaining > 0) {
         cardLimit =
           options == null ? remaining : Math.min(remaining, options.previewCap);

@@ -2,9 +2,12 @@ import { vi } from 'vitest';
 import knex, { Knex } from 'knex';
 
 import {
+  ANONYMOUS_CARD_CAP,
+  cardAllowanceFor,
   CheckMonthlyCardLimitUseCase,
   MONTHLY_CARD_LIMIT,
   MonthlyLimitError,
+  monthlyCardLimitFor,
 } from './CheckMonthlyCardLimitUseCase';
 import UsersRepository from '../../data_layer/UsersRepository';
 
@@ -84,6 +87,92 @@ describe('CheckMonthlyCardLimitUseCase', () => {
   });
 });
 
+describe('monthlyCardLimitFor and cardAllowanceFor', () => {
+  it('gives an ordinary account the monthly limit', () => {
+    expect(monthlyCardLimitFor({ disposable_email: false })).toBe(
+      MONTHLY_CARD_LIMIT
+    );
+    expect(
+      cardAllowanceFor({ cards_used: 30, disposable_email: false })
+    ).toEqual({
+      used: 30,
+      limit: MONTHLY_CARD_LIMIT,
+      remaining: MONTHLY_CARD_LIMIT - 30,
+    });
+  });
+
+  it('gives a throwaway account the signed-out cap per deck, not counted over the month', () => {
+    expect(monthlyCardLimitFor({ disposable_email: true })).toBe(
+      ANONYMOUS_CARD_CAP
+    );
+    expect(
+      cardAllowanceFor({ cards_used: 80, disposable_email: true })
+    ).toEqual({
+      used: 0,
+      limit: ANONYMOUS_CARD_CAP,
+      remaining: ANONYMOUS_CARD_CAP,
+    });
+  });
+
+  it('treats a reading without the flag as an ordinary account', () => {
+    expect(cardAllowanceFor({ cards_used: 120 })).toEqual({
+      used: 120,
+      limit: MONTHLY_CARD_LIMIT,
+      remaining: 0,
+    });
+  });
+});
+
+describe('CheckMonthlyCardLimitUseCase for a throwaway-email account', () => {
+  function flaggedRepo(cards_used: number): UsersRepository {
+    return {
+      getCardUsage: vi.fn().mockResolvedValue({
+        cards_used,
+        month_started_at: new Date(),
+        disposable_email: true,
+      }),
+    } as unknown as UsersRepository;
+  }
+
+  it('refuses a deck over the signed-out cap', async () => {
+    const useCase = new CheckMonthlyCardLimitUseCase(flaggedRepo(0));
+
+    await expect(
+      useCase.execute({
+        userId: '1',
+        candidateCardCount: ANONYMOUS_CARD_CAP + 1,
+        isPaying: false,
+      })
+    ).rejects.toMatchObject({
+      name: 'MonthlyLimitError',
+      cards_used: 0,
+      limit: ANONYMOUS_CARD_CAP,
+    });
+  });
+
+  it('lets a deck within the cap through whatever was made earlier this month', async () => {
+    const useCase = new CheckMonthlyCardLimitUseCase(flaggedRepo(90));
+
+    await expect(
+      useCase.execute({
+        userId: '1',
+        candidateCardCount: ANONYMOUS_CARD_CAP,
+        isPaying: false,
+      })
+    ).resolves.toBeUndefined();
+  });
+
+  it('skips the check for a flagged account that pays', async () => {
+    const repo = flaggedRepo(0);
+    const useCase = new CheckMonthlyCardLimitUseCase(repo);
+
+    await expect(
+      useCase.execute({ userId: '1', candidateCardCount: 500, isPaying: true })
+    ).resolves.toBeUndefined();
+    expect(repo.getCardUsage).not.toHaveBeenCalled();
+  });
+});
+
 describe('CheckMonthlyCardLimitUseCase with a real repository (sqlite)', () => {
   let db: Knex;
   let repo: UsersRepository;
@@ -128,6 +217,26 @@ describe('CheckMonthlyCardLimitUseCase with a real repository (sqlite)', () => {
     await expect(
       useCase.execute({ userId, candidateCardCount: 90, isPaying: false })
     ).resolves.toBeUndefined();
+  });
+
+  it('reads the throwaway flag from the account row', async () => {
+    await db.schema.alterTable('users', (t) => {
+      t.boolean('disposable_email').notNullable().defaultTo(false);
+    });
+    const [userId] = await db('users').insert({
+      email: 'flagged@example.com',
+      cards_used_this_month: 0,
+      cards_month_started_at: new Date(),
+      disposable_email: true,
+    });
+
+    await expect(
+      useCase.execute({
+        userId,
+        candidateCardCount: ANONYMOUS_CARD_CAP + 1,
+        isPaying: false,
+      })
+    ).rejects.toBeInstanceOf(MonthlyLimitError);
   });
 
   it('blocks the same user after incrementing past the limit in the new month', async () => {

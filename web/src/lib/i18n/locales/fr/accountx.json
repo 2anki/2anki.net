@@ -106,6 +106,7 @@
     "browserNote": "Nous n'avons pas conservé votre fichier — déposez-le à nouveau après la connexion.",
     "signIn": "Se connecter",
     "subheading": "Ta limite mensuelle : {{limit}} cartes. Prends un pass pour continuer à convertir maintenant.",
+    "disposableEmail": "Les {{monthly}} cartes gratuites par mois demandent une adresse e-mail permanente. <email>Change ton adresse e-mail</email> ou <plans>consulte les offres</plans>.",
     "payOnce": "Paie une fois — sans abonnement",
     "passIncludes": "Chaque pass inclut",
     "upgradeToUnlimited": "Passer à Pro",

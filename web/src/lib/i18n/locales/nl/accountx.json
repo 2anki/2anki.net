@@ -106,6 +106,7 @@
     "browserNote": "We hebben je bestand niet bewaard — sleep het na het aanmelden opnieuw hierheen.",
     "signIn": "Aanmelden",
     "subheading": "Je maandlimiet: {{limit}} kaarten. Neem een pass om nu verder te converteren.",
+    "disposableEmail": "De {{monthly}} gratis kaarten per maand vragen om een vast e-mailadres. <email>Wijzig je e-mailadres</email> of <plans>bekijk de abonnementen</plans>.",
     "payOnce": "Betaal één keer — geen abonnement",
     "passIncludes": "Elke pass bevat",
     "upgradeToUnlimited": "Upgraden naar Pro",

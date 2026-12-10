@@ -1707,6 +1707,13 @@ describe('McpToolsService.createDeck with subdecks', () => {
     { front: 'ni', back: '2', deck: 'Vocabulary' },
   ];
 
+  const vocabularyCards = (count: number) =>
+    Array.from({ length: count }, (_, index) => ({
+      front: `word ${index}`,
+      back: `meaning ${index}`,
+      deck: 'Vocabulary',
+    }));
+
   it('builds one deck per composed subdeck name with the right per-deck card counts', async () => {
     const { service, persist } = makeService({});
     const result = await service.createDeck(
@@ -1855,6 +1862,66 @@ describe('McpToolsService.createDeck with subdecks', () => {
     );
     expect(persist).not.toHaveBeenCalled();
     expect(incrementCardUsage).not.toHaveBeenCalled();
+  });
+
+  it('holds a throwaway-email account to the signed-out cap and names it in the message', async () => {
+    const persist = vi.fn(async () => 'k');
+    const getCardUsage = vi.fn(async () => ({
+      cards_used: 0,
+      disposable_email: true,
+    }));
+    const { service } = makeService({ persist, getCardUsage });
+
+    const result = await service.createDeck(
+      vocabularyCards(22),
+      'Big deck',
+      undefined,
+      'owner-9',
+      {}
+    );
+
+    expect(result).toMatchObject({ kind: 'error', code: 'monthly_limit' });
+    expect((result as { message: string }).message).toContain(
+      "the free plan's 21 cards"
+    );
+    expect(persist).not.toHaveBeenCalled();
+  });
+
+  it('lets a throwaway-email account make a deck within the cap whatever it made this month', async () => {
+    const getCardUsage = vi.fn(async () => ({
+      cards_used: 99,
+      disposable_email: true,
+    }));
+    const { service } = makeService({ getCardUsage });
+
+    const result = await service.createDeck(
+      subdeckCards(),
+      'JLPT N5',
+      undefined,
+      'owner-9',
+      {}
+    );
+
+    expect(result).toMatchObject({ kind: 'deck', cardCount: 3 });
+  });
+
+  it('exempts a throwaway-email account that pays from the cap', async () => {
+    const getCardUsage = vi.fn(async () => ({
+      cards_used: 0,
+      disposable_email: true,
+    }));
+    const { service } = makeService({ getCardUsage });
+
+    const result = await service.createDeck(
+      vocabularyCards(30),
+      'Big deck',
+      undefined,
+      'owner-9',
+      { subscriber: true }
+    );
+
+    expect(result).toMatchObject({ kind: 'deck', cardCount: 30 });
+    expect(getCardUsage).not.toHaveBeenCalled();
   });
 
   it('exempts a paying user from the monthly card limit', async () => {

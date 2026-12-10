@@ -60,6 +60,15 @@ describe('track (server helper)', () => {
     expect(row.props).toEqual({ source: 'upload', safe_key: 'ok' });
   });
 
+  it('keeps the disposable_address flag on account_created', () => {
+    track('account_created', {
+      userId: 7,
+      props: { method: 'password', disposable_address: true },
+    });
+    const row = getRecorded()[0] as Record<string, unknown>;
+    expect(row.props).toEqual({ method: 'password', disposable_address: true });
+  });
+
   it('drops the event and does not record when props exceed 1KB', () => {
     const bigValue = 'x'.repeat(1025);
     track('conversion_succeeded', { props: { data: bigValue } });

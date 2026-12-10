@@ -10093,6 +10093,86 @@ describe('UploadService.handleSyncUpload — anonymous partial delivery', () => 
     }
   );
 
+  describe('a throwaway-email account', () => {
+    function flaggedUsersRepo(cards_used: number) {
+      return buildUsersRepo({
+        getCardUsage: vi.fn().mockResolvedValue({
+          cards_used,
+          month_started_at: new Date(),
+          disposable_email: true,
+        }),
+      });
+    }
+
+    function flaggedService(cards_used: number) {
+      return new UploadService(
+        buildRepository(),
+        {} as JobRepository,
+        flaggedUsersRepo(cards_used),
+        ...fakeUploadServiceDeps({})
+      );
+    }
+
+    it('cuts a signed-in free upload to the signed-out cap, whatever was made earlier this month', async () => {
+      everyFlagOnButTheSignedInWallSplit();
+      const execute = mockPartial([{ name: 'deck', cardCount: 21 }], 9);
+      const req = buildEligibleRequest();
+      const { res } = buildResponse();
+      res.locals.owner = 42;
+
+      await flaggedService(90).handleUpload(req, res);
+
+      expect(execute.mock.calls[0][6].cardLimit).toBe(ANONYMOUS_CARD_CAP);
+    });
+
+    it('builds every card when the account pays', async () => {
+      everyFlagOnButTheSignedInWallSplit();
+      const execute = mockPartial([{ name: 'deck', cardCount: 30 }]);
+      const req = buildEligibleRequest();
+      const { res, capturedStatus } = buildResponse();
+      Object.assign(res.locals, { owner: 42, subscriber: true });
+
+      await flaggedService(0).handleUpload(req, res);
+
+      expect(execute.mock.calls[0][6]).not.toHaveProperty('cardLimit');
+      expect(capturedStatus()).toBe(200);
+    });
+
+    it('converts a held file to the signed-out cap', async () => {
+      mockGetFeatureFlag.mockResolvedValue(true);
+      const execute = mockPartial([{ name: 'deck', cardCount: 21 }], 30);
+
+      await flaggedService(90).convertHeldFileForOwner(
+        '4242',
+        heldSourceFile(),
+        false,
+        null,
+        'req-1',
+        null
+      );
+
+      expect(execute.mock.calls[0][6]).toMatchObject({
+        cardLimit: ANONYMOUS_CARD_CAP,
+      });
+    });
+
+    it('converts a held file in full when the account pays', async () => {
+      mockGetFeatureFlag.mockResolvedValue(true);
+      const execute = mockPartial([{ name: 'deck', cardCount: 51 }]);
+
+      await flaggedService(0).convertHeldFileForOwner(
+        '4242',
+        heldSourceFile(),
+        true,
+        null,
+        'req-1',
+        null
+      );
+
+      expect(execute.mock.calls[0][6]).not.toHaveProperty('cardLimit');
+    });
+  });
+
   it('records no minted id on a signed-in conversion, as MCP and cookieless web sessions send', async () => {
     mockGetFeatureFlag.mockResolvedValue(true);
     mockPartial([{ name: 'deck', cardCount: 30 }]);
