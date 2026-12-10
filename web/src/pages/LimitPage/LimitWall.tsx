@@ -90,7 +90,7 @@ export function LimitWall({
         <title>{t('limit.pageTitle')}</title>
       </Helmet>
 
-      <div className={styles.wallStatus}>
+      <div>
         {usage != null && <UsageMeter used={usage.used} limit={usage.limit} />}
         <header className={styles.wallHeader}>
           <h1 className={styles.wallHeading}>

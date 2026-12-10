@@ -1,9 +1,10 @@
 import { test, expect, type Locator, type Page } from '@playwright/test';
 
 /**
- * Pass and plan cards at desktop width. Badges sit above the title, and on
- * desktop /limit the passes stack in the offer column with their buttons in one
- * column. The 375px golden path never reaches these widths.
+ * Pass and plan cards at desktop width. Badges sit above the title, every card
+ * pins its button row to the bottom so buttons in one row line up, and on the
+ * signed-in /limit wall every pass button and the Pro line sit above the fold on
+ * common laptop screens. The 375px golden path never reaches these widths.
  */
 
 test.use({ viewport: { width: 1280, height: 900 } });
@@ -30,7 +31,11 @@ function realErrors(errors: string[]): string[] {
   );
 }
 
-async function mockBackend(page: Page, signedIn: boolean): Promise<void> {
+async function mockBackend(
+  page: Page,
+  signedIn: boolean,
+  features: Record<string, boolean> = {}
+): Promise<void> {
   await page.route('**/api/**', (route) =>
     route.fulfill({
       status: 200,
@@ -46,7 +51,7 @@ async function mockBackend(page: Page, signedIn: boolean): Promise<void> {
           body: JSON.stringify({
             locals: { owner: 1, patreon: false, subscriber: false },
             user: { id: 1, name: 'Test User', email: 'test@example.com' },
-            features: {},
+            features,
           }),
         })
       : route.fulfill({
@@ -96,7 +101,13 @@ async function waitForCards(page: Page) {
   await page.waitForTimeout(800);
 }
 
-test('signed-in /limit keeps pass badges clear of titles and stacks the buttons in one column', async ({
+const PASS_BUTTONS = [
+  /^Get Day Pass · /,
+  /^Get Week Pass · /,
+  /^Get Semester Pass · /,
+];
+
+test('signed-in /limit keeps pass badges clear of titles and lines up the buttons', async ({
   page,
 }) => {
   const errors = collectConsoleErrors(page);
@@ -107,18 +118,46 @@ test('signed-in /limit keeps pass badges clear of titles and stacks the buttons 
 
   await expectBadgeClearOfTitle(page, 'Day Pass', 'Most popular');
   await expectBadgeClearOfTitle(page, 'Semester Pass', 'Best value');
-  const boxes = await Promise.all(
-    [/^Get Day Pass · /, /^Get Week Pass · /, /^Get Semester Pass · /].map(
-      async (name) => page.getByRole('button', { name }).boundingBox()
+  const tops = await Promise.all(
+    PASS_BUTTONS.map(
+      async (name) =>
+        (await page.getByRole('button', { name }).boundingBox())?.y ?? -1
     )
   );
-  const lefts = boxes.map((box) => box?.x ?? -1);
-  const widths = boxes.map((box) => box?.width ?? -1);
-  expect(Math.max(...lefts) - Math.min(...lefts)).toBeLessThanOrEqual(1);
-  expect(Math.max(...widths) - Math.min(...widths)).toBeLessThanOrEqual(1);
-  expect(Math.min(...widths)).toBeGreaterThan(200);
+  expect(Math.max(...tops) - Math.min(...tops)).toBeLessThanOrEqual(24);
   expect(realErrors(errors)).toEqual([]);
 });
+
+for (const viewport of [
+  { width: 1280, height: 900 },
+  { width: 1366, height: 768 },
+]) {
+  for (const limitWallPassFirst of [false, true]) {
+    test(`signed-in /limit shows every pass button and the Pro line without scrolling at ${viewport.width}x${viewport.height}, pass-first ${limitWallPassFirst ? 'on' : 'off'}`, async ({
+      page,
+    }) => {
+      await page.setViewportSize(viewport);
+      await mockBackend(page, true, { limitWallPassFirst });
+
+      await page.goto(
+        '/limit?kind=card_count&used=100&limit=100&reset_on=2027-01-01'
+      );
+      await waitForCards(page);
+
+      const targets = [
+        ...PASS_BUTTONS.map((name) => page.getByRole('button', { name })),
+        page.getByRole('link', { name: 'Upgrade to Pro' }),
+      ];
+      for (const target of targets) {
+        const box = await target.boundingBox();
+        expect(box).not.toBeNull();
+        expect((box?.y ?? 0) + (box?.height ?? 0)).toBeLessThanOrEqual(
+          viewport.height
+        );
+      }
+    });
+  }
+}
 
 test('/pricing keeps pass badges clear of titles', async ({ page }) => {
   const errors = collectConsoleErrors(page);
