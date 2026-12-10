@@ -43,11 +43,12 @@ describe('HomePage in German', () => {
     ).toBeInTheDocument();
   });
 
-  it('translates the hero line, with no create-account link after it', () => {
+  it('translates the hero line once, with no create-account link after it', () => {
     renderHome();
+    expect(screen.getAllByText(/atomare/)).toHaveLength(1);
     expect(
       screen.getByText(
-        'Saubere Karten, bereit zum Lernen: sauberes Cloze, atomare Vorder- und Rückseite, keine leeren Rückseiten.'
+        /sauberes Cloze, atomare Karten, die richtigen Notiztypen/
       )
     ).toBeInTheDocument();
     expect(

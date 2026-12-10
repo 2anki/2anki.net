@@ -18,7 +18,7 @@ const step1Copy: LandingCopy = {
     'Upload your annotated First Aid pages, Pathoma outlines, or lecture PDFs. Get clean, high-yield Step 1 Anki cards built from your notes — nothing invented. | 2anki',
   h1: 'Turn your First Aid annotations and lecture notes into Step 1 cards you control',
   subhead:
-    'Anki is the backbone of Step 1 prep. Upload your annotated First Aid pages, Pathoma outlines, or lecture PDFs and get clean, high-yield cards — built from your material, never invented.',
+    'Upload your annotated First Aid pages, Pathoma outlines, or lecture PDFs. 2anki makes each card from the text in your file, and in a text slide PDF the slide title goes on the front with its bullets on the back.',
   whatComesAcross: ankiFidelityProof,
   faqs: [
     {

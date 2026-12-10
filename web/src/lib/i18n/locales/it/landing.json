@@ -114,7 +114,7 @@
       "subhead": "Carica un PDF o i tuoi appunti. Con qualsiasi piano a pagamento, a partire da un Day Pass, Claude legge il file e scrive le carte. Gli account gratuiti ricevono un mazzo creato dalla struttura del file, fino a 100 carte al mese."
     },
     "anki-to-notion": {
-      "h1": "Importa mazzi Anki in Notion con un clic.",
+      "h1": "Importa mazzi Anki in Notion",
       "subhead": "Carica un file .apkg. Ottieni ogni carta come toggle in una pagina di Notion che puoi studiare, cercare e modificare."
     },
     "goodnotes-to-anki": {
@@ -131,7 +131,7 @@
     },
     "mcat-anki": {
       "h1": "Trasforma il tuo ripasso di contenuti MCAT in carte Anki che controlli tu",
-      "subhead": "Trascina un PDF o un export di Notion dei tuoi appunti di ripasso — amminoacidi, reazioni di chimica organica, termini di psicologia e sociologia. 2anki crea carte pulite dal tuo materiale, non da un'ipotesi."
+      "subhead": "Trascina un PDF o un export di Notion dei tuoi appunti di ripasso — amminoacidi, reazioni di chimica organica, termini di psicologia e sociologia. Ogni toggle di Notion diventa una carta e, in un PDF di testo, ogni titolo va sul fronte e il testo sottostante sul retro."
     },
     "anki-from-medical-lecture-slides": {
       "h1": "Trasforma le slide delle lezioni in carte Anki",
@@ -139,7 +139,7 @@
     },
     "nclex-anki": {
       "h1": "Trasforma i tuoi appunti di ripasso NCLEX in carte Anki che controlli tu",
-      "subhead": "Trascina un PDF o un export di Notion dei tuoi appunti Saunders, UWorld o ATI — valori di laboratorio, suffissi dei farmaci, priorità e delega. 2anki crea carte pulite dal tuo materiale, non da un'ipotesi."
+      "subhead": "Trascina un PDF o un export di Notion dei tuoi appunti Saunders, UWorld o ATI — valori di laboratorio, suffissi dei farmaci, priorità e delega. Ogni toggle di Notion diventa una carta, e una pagina Notion che è una tabella a due colonne di valori di laboratorio diventa una carta per ogni riga."
     },
     "notion-to-anki": {
       "h1": "Da Notion ad Anki — pagine, toggle e tabelle diventano carte",
@@ -163,11 +163,11 @@
     },
     "step1-anki": {
       "h1": "Trasforma le tue annotazioni di First Aid e gli appunti delle lezioni in carte per lo Step 1 che controlli tu",
-      "subhead": "Anki è la spina dorsale della preparazione allo Step 1. Carica le tue pagine annotate di First Aid, gli schemi di Pathoma o i PDF delle lezioni e ottieni carte pulite e ad alto rendimento — costruite dal tuo materiale, mai inventate."
+      "subhead": "Carica le tue pagine annotate di First Aid, gli schemi di Pathoma o i PDF delle lezioni. 2anki crea ogni carta dal testo del tuo file e, in un PDF di slide con testo, il titolo va sul fronte e i punti elenco sul retro."
     },
     "usmle-anki": {
       "h1": "Mazzi USMLE Step 1 e Step 2 dai tuoi appunti",
-      "subhead": "Carica slide di lezioni, export di First Aid o qualsiasi PDF. Carte ad alto rendimento, pronte per la ripetizione dilazionata."
+      "subhead": "Carica slide di lezioni, export di First Aid o qualsiasi PDF. In un PDF di slide con testo, ogni slide diventa una carta, con il titolo sul fronte e i punti elenco sul retro."
     },
     "convert-notion-to-anki": {
       "h1": "Da Notion ad Anki — trasforma i tuoi appunti in flashcard",

@@ -114,7 +114,7 @@
       "subhead": "Wrzuć PDF albo swoje notatki. W każdym płatnym planie, już od Day Pass, Claude czyta plik i pisze fiszki. Konta darmowe dostają talię zbudowaną na podstawie struktury pliku, do 100 fiszek miesięcznie."
     },
     "anki-to-notion": {
-      "h1": "Zaimportuj talie Anki do Notion jednym kliknięciem.",
+      "h1": "Zaimportuj talie Anki do Notion",
       "subhead": "Prześlij plik .apkg. Odbierz każdą kartę jako listę rozwijaną na stronie Notion, którą możesz powtarzać, przeszukiwać i edytować."
     },
     "goodnotes-to-anki": {
@@ -131,7 +131,7 @@
     },
     "mcat-anki": {
       "h1": "Zamień powtórkę materiału do MCAT w karty Anki, które kontrolujesz",
-      "subhead": "Upuść PDF lub eksport Notion z notatkami powtórkowymi — aminokwasy, reakcje organiczne, terminy z psychologii i socjologii. 2anki tworzy czyste karty z Twojego materiału, a nie ze zgadywania."
+      "subhead": "Upuść PDF lub eksport Notion z notatkami powtórkowymi — aminokwasy, reakcje organiczne, terminy z psychologii i socjologii. Każda lista rozwijana z Notion staje się kartą, a w tekstowym PDF każdy nagłówek trafia na przód, a tekst pod nim na tył."
     },
     "anki-from-medical-lecture-slides": {
       "h1": "Zamień slajdy z wykładów w karty Anki",
@@ -139,7 +139,7 @@
     },
     "nclex-anki": {
       "h1": "Zamień notatki powtórkowe do NCLEX w karty Anki, które kontrolujesz",
-      "subhead": "Upuść PDF lub eksport Notion z notatkami z Saunders, UWorld lub ATI — wartości laboratoryjne, końcówki nazw leków, priorytety i delegowanie. 2anki tworzy czyste karty z Twojego materiału, a nie ze zgadywania."
+      "subhead": "Upuść PDF lub eksport Notion z notatkami z Saunders, UWorld lub ATI — wartości laboratoryjne, końcówki nazw leków, priorytety i delegowanie. Każda lista rozwijana z Notion staje się kartą, a strona Notion będąca dwukolumnową tabelą wartości laboratoryjnych daje kartę dla każdego wiersza."
     },
     "notion-to-anki": {
       "h1": "Notion do Anki — strony, toggle i tabele zmieniają się w karty",
@@ -163,11 +163,11 @@
     },
     "step1-anki": {
       "h1": "Zamień adnotacje z First Aid i notatki z wykładów w karty do Step 1, które kontrolujesz",
-      "subhead": "Anki to fundament przygotowań do Step 1. Prześlij opisane strony First Aid, konspekty Pathoma lub pliki PDF z wykładów i odbierz czyste, wartościowe karty — zbudowane z Twojego materiału, nigdy wymyślone."
+      "subhead": "Prześlij opisane strony First Aid, konspekty Pathoma lub pliki PDF z wykładów. 2anki tworzy każdą kartę z tekstu Twojego pliku, a w PDF ze slajdami tekstowymi tytuł slajdu trafia na przód, a punkty na tył."
     },
     "usmle-anki": {
       "h1": "Talie do USMLE Step 1 i Step 2 z Twoich własnych notatek",
-      "subhead": "Prześlij slajdy z wykładów, eksporty First Aid lub dowolny plik PDF. Wartościowe karty, gotowe do powtórek rozłożonych w czasie."
+      "subhead": "Prześlij slajdy z wykładów, eksporty First Aid lub dowolny plik PDF. W PDF ze slajdami tekstowymi każdy slajd staje się kartą, z tytułem na przodzie i punktami na tyle."
     },
     "convert-notion-to-anki": {
       "h1": "Notion do Anki — zamień notatki w fiszki",

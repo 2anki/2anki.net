@@ -57,7 +57,6 @@
     "hero": {
       "headline": "Flashcards that work in Anki",
       "subtitle": "Drop a Notion page and get a deck you don't have to fix: proper cloze, atomic cards, the right note types. PDF, Quizlet, Markdown, HTML, and CSV too.",
-      "aiBadgeIntro": "Clean cards, ready to study: proper cloze, atomic front and back, no empty backs.",
       "cardOptions": "Card options",
       "nativeApps": "Also on iPhone, iPad & Mac →",
       "sampleLead": "No file yet?",
@@ -72,7 +71,7 @@
         },
         "convert": {
           "title": "Convert",
-          "body": "2anki builds your deck in seconds — clean cloze, atomic cards, no empty backs. Images, audio, and code blocks come across too."
+          "body": "Each Notion toggle becomes a card, and in a Word file each heading becomes a card front. Images, audio, and code blocks come across too."
         },
         "study": {
           "title": "Study",
@@ -687,8 +686,8 @@
   },
   "downloads": {
     "title": "My decks",
-    "subtitle": "Clean decks — proper cloze, atomic cards, no empty backs. Download straight into Anki.",
-    "emailVerified": "Email verified. You're all set.",
+    "subtitle": "Decks you've made, including ones still building. Download a finished deck and open the .apkg in Anki.",
+    "emailVerified": "Email verified.",
     "building": "Building your deck. You can leave this page, it will be in My decks when it is done.",
     "makeAnotherDeck": "Make another deck",
     "noMatch": "No decks match this filter.",

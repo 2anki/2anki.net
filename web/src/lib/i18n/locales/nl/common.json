@@ -57,7 +57,6 @@
     "hero": {
       "headline": "Flashcards die werken in Anki",
       "subtitle": "Zet er een Notion-pagina in en krijg een deck dat je niet hoeft bij te werken: nette cloze, atomische kaarten, de juiste notitietypen. Ook PDF, Quizlet, Markdown, HTML en CSV.",
-      "aiBadgeIntro": "Nette kaarten, klaar om te leren: nette cloze, atomische voor- en achterkant, geen lege achterkanten.",
       "cardOptions": "Kaartopties",
       "nativeApps": "Ook op iPhone, iPad en Mac →",
       "sampleLead": "Nog geen bestand?",
@@ -72,7 +71,7 @@
         },
         "convert": {
           "title": "Omzetten",
-          "body": "2anki bouwt je deck in seconden — nette cloze, atomische kaarten, geen lege achterkanten. Afbeeldingen, audio en codeblokken gaan ook mee."
+          "body": "Elke toggle in Notion wordt een kaart, en in een Word-bestand wordt elke kop de voorkant van een kaart. Afbeeldingen, audio en codeblokken gaan ook mee."
         },
         "study": {
           "title": "Studeren",
@@ -687,8 +686,8 @@
   },
   "downloads": {
     "title": "Mijn decks",
-    "subtitle": "Nette decks — nette cloze, atomische kaarten, geen lege achterkanten. Download rechtstreeks in Anki.",
-    "emailVerified": "E-mail geverifieerd. Je bent helemaal klaar.",
+    "subtitle": "Je decks, ook die nog worden gebouwd. Download een klaar deck en open de .apkg in Anki.",
+    "emailVerified": "E-mail geverifieerd.",
     "building": "Je deck wordt gemaakt. Je kunt deze pagina verlaten, het staat in Mijn decks zodra het klaar is.",
     "makeAnotherDeck": "Nog een deck maken",
     "noMatch": "Geen decks komen overeen met dit filter.",

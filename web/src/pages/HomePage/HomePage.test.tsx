@@ -203,15 +203,14 @@ describe('HomePage (anonymous)', () => {
     expect(screen.queryByText(/open source/i)).toBeNull();
   });
 
-  it('says only that the cards are clean in the hero line, with no AI drafts sign-up link above the checkbox', () => {
+  it('names the card qualities once, under the headline, with no AI drafts sign-up link above the checkbox', () => {
     const { container } = renderHome();
     const hero = container.querySelector('section');
     if (hero == null) throw new Error('hero not rendered');
 
+    expect(screen.getAllByText(/atomic|no empty backs/i)).toHaveLength(1);
     expect(
-      screen.getByText(
-        'Clean cards, ready to study: proper cloze, atomic front and back, no empty backs.'
-      )
+      screen.getByText(/proper cloze, atomic cards, the right note types/)
     ).toBeInTheDocument();
     expect(within(hero).queryByText(/Prefer AI drafts/)).toBeNull();
     expect(
@@ -655,11 +654,7 @@ describe('the hero copy above the upload card', () => {
         'utf8'
       )
     );
-    const lines = [
-      common.home.hero.subtitle,
-      common.home.hero.aiBadgeIntro,
-      common.upload.page.subtitle,
-    ];
+    const lines = [common.home.hero.subtitle, common.upload.page.subtitle];
 
     expect(lines.filter((line: string) => /[\u2013\u2014]/.test(line))).toEqual(
       []

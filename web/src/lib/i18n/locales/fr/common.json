@@ -57,7 +57,6 @@
     "hero": {
       "headline": "Des cartes qui fonctionnent dans Anki",
       "subtitle": "Dépose une page Notion et récupère un paquet que tu n'auras pas à corriger: cloze propre, cartes atomiques, les bons types de notes. PDF, Quizlet, Markdown, HTML et CSV aussi.",
-      "aiBadgeIntro": "Des cartes propres, prêtes à étudier: cloze propre, recto et verso atomiques, pas de verso vide.",
       "cardOptions": "Options de carte",
       "nativeApps": "Aussi sur iPhone, iPad et Mac →",
       "sampleLead": "Pas encore de fichier ?",
@@ -72,7 +71,7 @@
         },
         "convert": {
           "title": "Convertis",
-          "body": "2anki crée ton paquet en quelques secondes — cloze propre, cartes atomiques, pas de versos vides. Les images, l'audio et les blocs de code sont conservés aussi."
+          "body": "Chaque liste à bascule Notion devient une carte, et dans un fichier Word chaque titre devient le recto d'une carte. Les images, l'audio et les blocs de code sont conservés aussi."
         },
         "study": {
           "title": "Révise",
@@ -687,8 +686,8 @@
   },
   "downloads": {
     "title": "Mes paquets",
-    "subtitle": "Des paquets propres — cloze propre, cartes atomiques, pas de verso vide. Télécharge-les directement dans Anki.",
-    "emailVerified": "E-mail vérifié. Tout est prêt.",
+    "subtitle": "Tes paquets, y compris ceux encore en cours de création. Télécharge un paquet terminé et ouvre le .apkg dans Anki.",
+    "emailVerified": "E-mail vérifié.",
     "building": "Ton paquet est en cours de création. Tu peux quitter cette page, il apparaîtra dans Mes paquets une fois terminé.",
     "makeAnotherDeck": "Créer un autre paquet",
     "noMatch": "Aucun paquet ne correspond à ce filtre.",

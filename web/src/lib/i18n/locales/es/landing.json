@@ -114,7 +114,7 @@
       "subhead": "Sube un PDF o tus apuntes. Con cualquier plan de pago, desde un Day Pass, Claude lee el archivo y escribe las tarjetas. Las cuentas gratuitas reciben un mazo creado a partir de la estructura del archivo, hasta 100 tarjetas al mes."
     },
     "anki-to-notion": {
-      "h1": "Importa mazos de Anki a Notion con un solo clic.",
+      "h1": "Importa mazos de Anki a Notion",
       "subhead": "Sube un archivo .apkg. Consigue cada tarjeta como una alternancia en una página de Notion que puedes estudiar, buscar y editar."
     },
     "goodnotes-to-anki": {
@@ -131,7 +131,7 @@
     },
     "mcat-anki": {
       "h1": "Convierte tu repaso de contenido para el MCAT en tarjetas de Anki que tú controlas",
-      "subhead": "Suelta un PDF o una exportación de Notion de tus apuntes de repaso — aminoácidos, reacciones de química orgánica, términos de psicología y sociología. 2anki crea tarjetas limpias a partir de tu material, no de una suposición."
+      "subhead": "Suelta un PDF o una exportación de Notion de tus apuntes de repaso — aminoácidos, reacciones de química orgánica, términos de psicología y sociología. Cada toggle de Notion se convierte en una tarjeta y, en un PDF con texto, cada título va en el anverso y el texto que tiene debajo, en el reverso."
     },
     "anki-from-medical-lecture-slides": {
       "h1": "Convierte las diapositivas de clase en tarjetas de Anki",
@@ -139,7 +139,7 @@
     },
     "nclex-anki": {
       "h1": "Convierte tus apuntes de repaso del NCLEX en tarjetas de Anki que tú controlas",
-      "subhead": "Suelta un PDF o una exportación de Notion de tus apuntes de Saunders, UWorld o ATI — valores de laboratorio, sufijos de medicamentos, prioridad y delegación. 2anki crea tarjetas limpias a partir de tu material, no de una suposición."
+      "subhead": "Suelta un PDF o una exportación de Notion de tus apuntes de Saunders, UWorld o ATI — valores de laboratorio, sufijos de medicamentos, prioridad y delegación. Cada toggle de Notion se convierte en una tarjeta, y una página de Notion que es una tabla de dos columnas con valores de laboratorio da una tarjeta por cada fila."
     },
     "notion-to-anki": {
       "h1": "Notion a Anki — convierte páginas, toggles y tablas en tarjetas",
@@ -163,11 +163,11 @@
     },
     "step1-anki": {
       "h1": "Convierte tus anotaciones de First Aid y apuntes de clase en tarjetas de Step 1 que tú controlas",
-      "subhead": "Anki es la columna vertebral de la preparación para Step 1. Sube tus páginas anotadas de First Aid, esquemas de Pathoma o PDF de clase y obtén tarjetas limpias y de alto rendimiento — creadas a partir de tu material, nunca inventadas."
+      "subhead": "Sube tus páginas anotadas de First Aid, esquemas de Pathoma o PDF de clase. 2anki crea cada tarjeta con el texto de tu archivo y, en un PDF de diapositivas con texto, el título va en el anverso y las viñetas en el reverso."
     },
     "usmle-anki": {
       "h1": "Mazos de USMLE Step 1 y Step 2 a partir de tus propios apuntes",
-      "subhead": "Sube diapositivas de clase, exportaciones de First Aid o cualquier PDF. Tarjetas de alto rendimiento, listas para la repetición espaciada."
+      "subhead": "Sube diapositivas de clase, exportaciones de First Aid o cualquier PDF. En un PDF de diapositivas con texto, cada diapositiva se convierte en una tarjeta, con su título en el anverso y sus viñetas en el reverso."
     },
     "convert-notion-to-anki": {
       "h1": "Notion a Anki — convierte tus notas en tarjetas",

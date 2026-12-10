@@ -57,7 +57,6 @@
     "hero": {
       "headline": "Fiszki, które działają w Anki",
       "subtitle": "Upuść stronę Notion i odbierz talię, której nie musisz poprawiać: poprawne cloze, atomowe karty, właściwe typy notatek. Także PDF, Quizlet, Markdown, HTML i CSV.",
-      "aiBadgeIntro": "Czyste karty, gotowe do nauki: poprawne cloze, atomowy przód i tył, żadnych pustych tyłów.",
       "cardOptions": "Opcje kart",
       "nativeApps": "Także na iPhone, iPad i Mac →",
       "sampleLead": "Nie masz jeszcze pliku?",
@@ -72,7 +71,7 @@
         },
         "convert": {
           "title": "Konwertuj",
-          "body": "2anki tworzy talię w kilka sekund — poprawne cloze, atomowe karty, żadnych pustych rewersów. Obrazy, dźwięk i bloki kodu też się przenoszą."
+          "body": "Każda lista rozwijana z Notion staje się kartą, a w pliku Word każdy nagłówek staje się przodem karty. Obrazy, dźwięk i bloki kodu też się przenoszą."
         },
         "study": {
           "title": "Ucz się",
@@ -739,8 +738,8 @@
   },
   "downloads": {
     "title": "Moje talie",
-    "subtitle": "Czyste talie — poprawne cloze, atomowe karty, żadnych pustych tyłów. Pobierz prosto do Anki.",
-    "emailVerified": "E-mail zweryfikowany. Wszystko gotowe.",
+    "subtitle": "Twoje talie, także te, które wciąż się tworzą. Pobierz gotową talię i otwórz plik .apkg w Anki.",
+    "emailVerified": "E-mail zweryfikowany.",
     "building": "Tworzymy Twoją talię. Możesz opuścić tę stronę, po zakończeniu pojawi się w Moich taliach.",
     "makeAnotherDeck": "Utwórz kolejną talię",
     "noMatch": "Żadna talia nie pasuje do tego filtra.",

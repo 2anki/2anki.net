@@ -29,25 +29,11 @@
   font-size: var(--text-2xl);
   color: var(--color-text-secondary);
   line-height: var(--leading-relaxed);
-  margin: 0 auto 0.25rem;
+  margin: 0 auto 2rem;
 }
 
 .heroSubtitle a {
   color: var(--color-text-link);
-}
-
-.heroControls {
-  display: flex;
-  justify-content: center;
-  margin: 1rem auto 1.25rem;
-  max-width: 520px;
-}
-
-.heroAiBadge {
-  margin: 0;
-  font-size: var(--text-sm);
-  color: var(--color-text-secondary);
-  text-align: center;
 }
 
 .claudeChoice {

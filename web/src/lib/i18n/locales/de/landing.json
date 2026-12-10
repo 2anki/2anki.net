@@ -114,7 +114,7 @@
       "subhead": "Lade ein PDF oder deine Notizen hoch. Mit jedem bezahlten Plan, schon ab einem Day Pass, liest Claude die Datei und schreibt die Karten. Kostenlose Konten bekommen einen Stapel, der aus dem Aufbau der Datei entsteht, bis zu 100 Karten im Monat."
     },
     "anki-to-notion": {
-      "h1": "Importiere Anki-Stapel mit einem Klick in Notion.",
+      "h1": "Importiere Anki-Stapel in Notion",
       "subhead": "Lade eine .apkg-Datei hoch. Jede Karte wird zu einem Toggle auf einer Notion-Seite, die du lernen, durchsuchen und bearbeiten kannst."
     },
     "goodnotes-to-anki": {
@@ -131,7 +131,7 @@
     },
     "mcat-anki": {
       "h1": "Verwandle deine MCAT-Inhaltswiederholung in Anki-Karten, die du steuerst",
-      "subhead": "Leg ein PDF oder einen Notion-Export deiner Wiederholungsnotizen ab — Aminosäuren, Orgo-Reaktionen, Psych- und Soc-Begriffe. 2anki baut saubere Karten aus deinem Material, nicht aus Vermutungen."
+      "subhead": "Leg ein PDF oder einen Notion-Export deiner Wiederholungsnotizen ab — Aminosäuren, Orgo-Reaktionen, Psych- und Soc-Begriffe. Jedes Notion-Toggle wird zu einer Karte, und in einem Text-PDF kommt jede Überschrift auf die Vorderseite und der Text darunter auf die Rückseite."
     },
     "anki-from-medical-lecture-slides": {
       "h1": "Verwandle Vorlesungsfolien in Anki-Karten",
@@ -139,7 +139,7 @@
     },
     "nclex-anki": {
       "h1": "Verwandle deine NCLEX-Wiederholungsnotizen in Anki-Karten, die du steuerst",
-      "subhead": "Leg ein PDF oder einen Notion-Export deiner Saunders-, UWorld- oder ATI-Notizen ab — Laborwerte, Medikamenten-Endungen, Priorisierung und Delegation. 2anki baut saubere Karten aus deinem Material, nicht aus Vermutungen."
+      "subhead": "Leg ein PDF oder einen Notion-Export deiner Saunders-, UWorld- oder ATI-Notizen ab — Laborwerte, Medikamenten-Endungen, Priorisierung und Delegation. Jedes Notion-Toggle wird zu einer Karte, und aus einer Notion-Seite, die eine zweispaltige Tabelle mit Laborwerten ist, wird für jede Zeile eine Karte."
     },
     "notion-to-anki": {
       "h1": "Notion zu Anki — Seiten, Toggles und Tabellen werden zu Karten",
@@ -163,11 +163,11 @@
     },
     "step1-anki": {
       "h1": "Verwandle deine First-Aid-Anmerkungen und Vorlesungsnotizen in Step-1-Karten, die du steuerst",
-      "subhead": "Anki ist das Rückgrat der Step-1-Vorbereitung. Lade deine annotierten First-Aid-Seiten, Pathoma-Übersichten oder Vorlesungs-PDFs hoch und erhalte saubere, ertragreiche Karten — aus deinem Material gebaut, nie erfunden."
+      "subhead": "Lade deine annotierten First-Aid-Seiten, Pathoma-Übersichten oder Vorlesungs-PDFs hoch. 2anki macht jede Karte aus dem Text deiner Datei, und in einem PDF mit Textfolien kommt der Folientitel auf die Vorderseite, die Aufzählungspunkte auf die Rückseite."
     },
     "usmle-anki": {
       "h1": "USMLE-Step-1- und Step-2-Stapel aus deinen eigenen Notizen",
-      "subhead": "Lade Vorlesungsfolien, First-Aid-Exporte oder ein beliebiges PDF hoch. Ertragreiche Karten, bereit für verteiltes Lernen."
+      "subhead": "Lade Vorlesungsfolien, First-Aid-Exporte oder ein beliebiges PDF hoch. In einem PDF mit Textfolien wird jede Folie zu einer Karte, mit dem Folientitel auf der Vorderseite und den Aufzählungspunkten auf der Rückseite."
     },
     "convert-notion-to-anki": {
       "h1": "Notion zu Anki — mach aus deinen Notizen Karteikarten",

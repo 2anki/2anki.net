@@ -156,6 +156,52 @@ describe('NativeAppPage', () => {
     ]);
   });
 
+  it('shows the availability pill once the App Store links resolve', async () => {
+    getAppStoreLinksMock.mockResolvedValue(links);
+    renderPage();
+
+    expect(
+      await screen.findByText('Now on iPhone, iPad & Mac')
+    ).toBeInTheDocument();
+  });
+
+  it('hides the availability pill while the app is coming soon', async () => {
+    getAppStoreLinksMock.mockResolvedValue({ available: false });
+    renderPage();
+
+    await screen.findByText('Coming soon to the App Store');
+    expect(screen.queryByText('Now on iPhone, iPad & Mac')).toBeNull();
+  });
+
+  it('hides the availability pill before the App Store links load', () => {
+    getAppStoreLinksMock.mockReturnValue(new Promise(() => {}));
+    renderPage();
+
+    expect(screen.queryByText('Now on iPhone, iPad & Mac')).toBeNull();
+  });
+
+  it('keeps a hidden pill slot above the title while the links load', () => {
+    getAppStoreLinksMock.mockReturnValue(new Promise(() => {}));
+    renderPage();
+
+    const slot = screen.getByRole('heading', {
+      level: 1,
+    }).previousElementSibling;
+    expect(slot).toHaveAttribute('aria-hidden', 'true');
+    expect(slot).not.toBeVisible();
+  });
+
+  it('fills the same pill slot above the title once the app is available', async () => {
+    getAppStoreLinksMock.mockResolvedValue(links);
+    renderPage();
+
+    const pill = await screen.findByText('Now on iPhone, iPad & Mac');
+    expect(
+      screen.getByRole('heading', { level: 1 }).previousElementSibling
+    ).toBe(pill);
+    expect(pill).not.toHaveAttribute('aria-hidden');
+  });
+
   it('shows the coming-soon notice card with a web CTA when unavailable', async () => {
     getAppStoreLinksMock.mockResolvedValue({ available: false });
     renderPage();

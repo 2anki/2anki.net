@@ -98,7 +98,11 @@ describe('DownloadsPage in German', () => {
   it('translates the page header and subtitle', () => {
     renderPage();
     expect(screen.getByText('Meine Stapel')).toBeInTheDocument();
-    expect(screen.getByText(/Lade sie direkt in Anki/i)).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        'Deine Stapel, auch die, die noch erstellt werden. Lade einen fertigen Stapel herunter und öffne die .apkg in Anki.'
+      )
+    ).toBeInTheDocument();
   });
 
   it('translates the filter chips and table columns', () => {
