@@ -399,6 +399,45 @@ describe('ApkgCsvExportForm Google Analytics events', () => {
     ]);
   });
 
+  it('sends apkg_csv_started and no apkg_csv_downloaded when the server refuses a zip as not a deck', async () => {
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      new Response(JSON.stringify({ code: 'not_a_deck' }), {
+        status: 422,
+        headers: { 'Content-Type': 'application/json' },
+      })
+    );
+
+    submitFile(new File(['z'], 'notes.zip'));
+
+    await screen.findByRole('button', { name: 'Make a deck from it' });
+    expect(gtagEventNames()).toEqual(['apkg_csv_started']);
+  });
+
+  it('sends apkg_csv_started and apkg_csv_downloaded for a deck handed over from the upload page', async () => {
+    const fetchSpy = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValue(csvResponse());
+    render(
+      <MemoryRouter
+        initialEntries={[
+          {
+            pathname: '/convert/apkg-to-csv',
+            state: { handoffFile: makeApkgFile('Biology.apkg') },
+          },
+        ]}
+      >
+        <ApkgCsvExportForm />
+      </MemoryRouter>
+    );
+
+    await screen.findByText(/Exported 1 note/i);
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+    expect(gtagEventNames()).toEqual([
+      'apkg_csv_started',
+      'apkg_csv_downloaded',
+    ]);
+  });
+
   it('sends nothing when the file is not a deck', async () => {
     const fetchSpy = vi.spyOn(globalThis, 'fetch');
 
