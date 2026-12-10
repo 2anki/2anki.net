@@ -7,6 +7,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useUserLocals } from '../../lib/hooks/useUserLocals';
 import { useAppLanguage } from '../../lib/i18n/useAppLanguage';
 import { AI_CREDITS_QUERY_KEY } from '../../lib/hooks/useAiCredits';
+import { aiCreditsExhaustedCopyKey } from '../../components/ChatPanel/aiCreditsExhaustedCopy';
 import { isPayingUser } from '../../components/NavigationBar/helpers/getPlanLabel';
 import { track } from '../../lib/analytics/track';
 import styles from '../../styles/shared.module.css';
@@ -387,7 +388,7 @@ export function PhotoToFlashcardsPage() {
     if (res.status === 402) {
       queryClient.invalidateQueries({ queryKey: AI_CREDITS_QUERY_KEY });
       return {
-        error: t('upload.ai_credits_exhausted.title', { ns: 'errors' }),
+        error: t(aiCreditsExhaustedCopyKey(data?.locals), { ns: 'chat' }),
       };
     }
     if (!res.ok) {

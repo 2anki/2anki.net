@@ -140,6 +140,17 @@ function sentBody(fetchMock: ReturnType<typeof vi.fn>, call: number) {
   return JSON.parse(init.body as string) as SentBody;
 }
 
+function creditsExhaustedResponse(): Response {
+  return jsonResponse(
+    {
+      code: 'ai_credits_exhausted',
+      message:
+        "You're out of AI credits. They come back when your allowance resets.",
+    },
+    402
+  );
+}
+
 function stubFetch(...responses: Response[]) {
   const fetchMock = vi.fn();
   for (const response of responses) {
@@ -275,19 +286,42 @@ describe('PhotoToFlashcardsPage choices', () => {
     expect(sentBody(fetchMock, 0)).toMatchObject({ clarify: '1' });
   });
 
+  it.each([
+    [
+      'a free user',
+      { email: 'test@example.com', patreon: false },
+      "You're out of AI credits. A one-time top-up, no subscription, adds enough for several more decks and stays good for 90 days. Or wait for your free reset.",
+    ],
+    [
+      'a paying user',
+      { email: 'test@example.com', patreon: true },
+      "You're out of AI credits. A one-time top-up adds enough for several more decks and stays good for 90 days. Or wait for your plan's credits to reset.",
+    ],
+    [
+      'a pass holder',
+      { email: 'test@example.com', passKind: '7d' },
+      "Your pass's AI credits are used up. A one-time top-up adds enough for several more decks.",
+    ],
+  ])(
+    'tells %s what to do when AI credits run out on the read',
+    async (_label, locals, message) => {
+      mockUseUserLocals.mockReturnValue({ data: { locals } });
+      stubFetch(creditsExhaustedResponse());
+      renderPage();
+
+      addPhotoAndConvert();
+
+      expect(await screen.findByText(message)).toBeInTheDocument();
+    }
+  );
+
   it('says in the interface language that AI credits ran out on the read', async () => {
     await i18n.changeLanguage('de');
     try {
-      stubFetch(
-        jsonResponse(
-          {
-            code: 'ai_credits_exhausted',
-            message:
-              "You're out of AI credits. They come back when your allowance resets.",
-          },
-          402
-        )
-      );
+      mockUseUserLocals.mockReturnValue({
+        data: { locals: { email: 'test@example.com', patreon: false } },
+      });
+      stubFetch(creditsExhaustedResponse());
       renderPage();
       const input = document.getElementById(
         'photo-file-input'
@@ -304,9 +338,7 @@ describe('PhotoToFlashcardsPage choices', () => {
       );
 
       expect(
-        await screen.findByText(
-          i18n.t('upload.ai_credits_exhausted.title', { ns: 'errors' })
-        )
+        await screen.findByText(i18n.t('aiCreditsExhausted', { ns: 'chat' }))
       ).toBeInTheDocument();
       expect(screen.queryByText(/You're out of AI credits/)).toBeNull();
     } finally {

@@ -2,6 +2,10 @@ function monthKey(now: Date): string {
   return `${now.getFullYear()}-${now.getMonth()}`;
 }
 
+export interface PhotoReadReservation {
+  release(): void;
+}
+
 export class FreePhotoReadAllowance {
   private readonly reservedThisMonth = new Map<string, number>();
   private readonly locks = new Map<string, Promise<void>>();
@@ -17,20 +21,33 @@ export class FreePhotoReadAllowance {
   async tryReserve(
     subject: string,
     countPersisted: () => Promise<number>
-  ): Promise<boolean> {
+  ): Promise<PhotoReadReservation | null> {
     return this.withSubjectLock(subject, async () => {
       const persisted = await countPersisted();
       this.rollMonth();
       const reserved = this.reservedThisMonth.get(subject) ?? 0;
       if (Math.max(persisted, reserved) >= this.limit) {
-        return false;
+        return null;
       }
       this.reservedThisMonth.set(subject, reserved + 1);
-      return true;
+      return this.reservationFor(subject, this.currentMonth);
     });
   }
 
-  release(subject: string): void {
+  private reservationFor(subject: string, month: string): PhotoReadReservation {
+    let released = false;
+    return {
+      release: () => {
+        if (released) return;
+        released = true;
+        this.releaseIn(subject, month);
+      },
+    };
+  }
+
+  private releaseIn(subject: string, month: string): void {
+    this.rollMonth();
+    if (month !== this.currentMonth) return;
     const reserved = this.reservedThisMonth.get(subject) ?? 0;
     if (reserved <= 1) {
       this.reservedThisMonth.delete(subject);

@@ -46,7 +46,10 @@ import {
   type PhotoDirection,
   type PhotoNeedsChoice,
 } from './photoOptions';
-import { FreePhotoReadAllowance } from './FreePhotoReadAllowance';
+import {
+  FreePhotoReadAllowance,
+  type PhotoReadReservation,
+} from './FreePhotoReadAllowance';
 
 const MCQ_PROMPT_RULES = `- If the page shows a multiple-choice question with four options and a single correct answer, use: {"q":"question stem","options":["A","B","C","D"],"correct_index":0,"rationale":"why the correct option is right (optional)"}
 - correct_index is the 0-based position of the right option; the options array must have exactly four entries
@@ -64,6 +67,7 @@ export interface PhotoTermsReader {
 const OPTIONS_OFFERED_EVENT = 'photo_options_offered';
 const OPTIONS_READ_FAILED_EVENT = 'photo_options_read_failed';
 const OPTION_CHOSEN_EVENT = 'photo_option_chosen';
+const UNCAPPED_READ: PhotoReadReservation = { release: () => undefined };
 const processFreePhotoReads = new FreePhotoReadAllowance(
   FREE_PHOTO_READS_PER_MONTH
 );
@@ -971,11 +975,12 @@ export class PhotoToFlashcardsUseCase {
       if (!(err instanceof NoCardsFromPhotoError) || input.direction != null) {
         throw err;
       }
-      if (!(await this.reserveRead(input))) {
+      const reservation = await this.reserveRead(input);
+      if (reservation == null) {
         logPhotoRead('free_reads_used');
         throw err;
       }
-      const choices = await this.readPhotoOrReleaseSlot(input);
+      const choices = await this.readPhotoOrReleaseSlot(input, reservation);
       if (choices == null) {
         throw err;
       }
@@ -984,20 +989,23 @@ export class PhotoToFlashcardsUseCase {
   }
 
   private async readPhotoOrReleaseSlot(
-    input: PhotoToFlashcardsInput
+    input: PhotoToFlashcardsInput,
+    reservation: PhotoReadReservation
   ): Promise<PhotoNeedsChoice | null> {
     try {
       return await this.readPhoto(input);
     } catch (readError) {
-      if (readError instanceof AiCreditsExhaustedError && !input.isPaying) {
-        this.freeReads.release(input.owner);
+      if (readError instanceof AiCreditsExhaustedError) {
+        reservation.release();
       }
       throw readError;
     }
   }
 
-  private async reserveRead(input: PhotoToFlashcardsInput): Promise<boolean> {
-    if (input.isPaying) return true;
+  private async reserveRead(
+    input: PhotoToFlashcardsInput
+  ): Promise<PhotoReadReservation | null> {
+    if (input.isPaying) return UNCAPPED_READ;
     try {
       return await this.freeReads.tryReserve(input.owner, () =>
         this.countPersistedReads(input.owner)
@@ -1006,7 +1014,7 @@ export class PhotoToFlashcardsUseCase {
       console.warn('[photo-options] read allowance check failed', {
         name: countError instanceof Error ? countError.name : typeof countError,
       });
-      return false;
+      return null;
     }
   }
 
