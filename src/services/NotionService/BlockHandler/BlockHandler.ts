@@ -223,7 +223,7 @@ const PASSED_PAGE_ACCESS_CHECK_REUSE_MS = 30_000;
 interface PageAccessState {
   inFlightCheck: Promise<void> | null;
   passedAt: number | null;
-  failureSkippedOnPassedCheck: boolean;
+  unconfirmedFailure: boolean;
 }
 
 // Container blocks that Notion lets a user nest a toggle inside but which the
@@ -544,7 +544,7 @@ class BlockHandler implements IBlockRenderer {
   private readonly pageAccess: PageAccessState = {
     inFlightCheck: null,
     passedAt: null,
-    failureSkippedOnPassedCheck: false,
+    unconfirmedFailure: false,
   };
 
   constructor(
@@ -816,21 +816,21 @@ class BlockHandler implements IBlockRenderer {
       return;
     }
     if (this.pageAccessRecentlyConfirmed()) {
-      this.pageAccess.failureSkippedOnPassedCheck = true;
+      this.pageAccess.unconfirmedFailure = true;
       return;
+    }
+    if (this.pageAccess.inFlightCheck != null) {
+      this.pageAccess.unconfirmedFailure = true;
     }
     await this.sharedPageAccessCheck(this.rootPageId);
   }
 
-  private async recheckPageAccessIfAFailureWasSkipped(): Promise<void> {
-    if (
-      this.rootPageId == null ||
-      !this.pageAccess.failureSkippedOnPassedCheck
-    ) {
+  private async confirmPageAccessAfterUnconfirmedFailure(): Promise<void> {
+    if (this.rootPageId == null || !this.pageAccess.unconfirmedFailure) {
       return;
     }
-    this.pageAccess.failureSkippedOnPassedCheck = false;
-    await this.sharedPageAccessCheck(this.rootPageId);
+    this.pageAccess.unconfirmedFailure = false;
+    await this.confirmPageAccess(this.rootPageId);
   }
 
   private pageAccessRecentlyConfirmed(): boolean {
@@ -843,7 +843,7 @@ class BlockHandler implements IBlockRenderer {
 
   private async sharedPageAccessCheck(rootPageId: string): Promise<void> {
     const check = (this.pageAccess.inFlightCheck ??=
-      this.checkPageAccess(rootPageId));
+      this.checkPageAccessOrSkip(rootPageId));
     try {
       await check;
     } finally {
@@ -853,19 +853,30 @@ class BlockHandler implements IBlockRenderer {
     }
   }
 
-  private async checkPageAccess(rootPageId: string): Promise<void> {
+  private async checkPageAccessOrSkip(rootPageId: string): Promise<void> {
+    try {
+      await this.confirmPageAccess(rootPageId);
+    } catch (pageError: unknown) {
+      if (isPageAccessLost(pageError)) {
+        throw pageError;
+      }
+    }
+  }
+
+  private async confirmPageAccess(rootPageId: string): Promise<void> {
     try {
       await this.api.getPage(rootPageId);
       this.pageAccess.passedAt = Date.now();
     } catch (pageError: unknown) {
       if (isNotionAccessError(pageError)) {
         markPageAccessLost(pageError);
-        throw pageError;
+      } else {
+        console.warn(
+          '[notion] page access check failed',
+          errorClassAndStatus(pageError)
+        );
       }
-      console.warn(
-        '[notion] page access check failed',
-        errorClassAndStatus(pageError)
-      );
+      throw pageError;
     }
   }
 
@@ -1278,13 +1289,13 @@ class BlockHandler implements IBlockRenderer {
   async findFlashcards(locator: Finder): Promise<Deck[]> {
     this.rootPageId = locator.parentType === 'page' ? locator.topLevelId : null;
     this.pageAccess.passedAt = null;
-    this.pageAccess.failureSkippedOnPassedCheck = false;
+    this.pageAccess.unconfirmedFailure = false;
     this.headingTags = locator.rules.TAGS === 'heading';
     this.chosenRescueRule = locator.rescueRule;
     this.deferredChosen = [];
     try {
       const decks = await this.findDecks(locator);
-      await this.recheckPageAccessIfAFailureWasSkipped();
+      await this.confirmPageAccessAfterUnconfirmedFailure();
       this.applyChosenRescue(decks);
       return decks;
     } finally {

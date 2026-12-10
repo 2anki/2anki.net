@@ -577,14 +577,16 @@ describe('BlockHandler page access check within one conversion', () => {
     expect(getPage.mock.calls).toEqual([[ROOT_ID], [ROOT_ID]]);
   });
 
-  it('shares one page check between back sides that fail at the same time', async () => {
+  it('shares one page check between back sides that fail at the same time, and fails at the end when access is gone after that check', async () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const pageError = notionError(APIErrorCode.ObjectNotFound, 404);
     const getPage = vi
       .fn()
       .mockResolvedValueOnce(rootPage)
-      .mockImplementation(
+      .mockImplementationOnce(
         () => new Promise((resolve) => setTimeout(() => resolve(rootPage), 20))
-      );
+      )
+      .mockRejectedValue(pageError);
     const api = buildApi({
       getPage,
       blocks: {
@@ -598,9 +600,8 @@ describe('BlockHandler page access check within one conversion', () => {
       failure: notionError(APIErrorCode.ObjectNotFound, 404),
     });
 
-    await convert(api);
-
-    expect(getPage.mock.calls).toEqual([[ROOT_ID], [ROOT_ID]]);
+    await expect(convert(api)).rejects.toBe(pageError);
+    expect(getPage.mock.calls).toEqual([[ROOT_ID], [ROOT_ID], [ROOT_ID]]);
   });
 
   it('fails the conversion when the parallel page check finds access lost', async () => {
@@ -640,11 +641,13 @@ describe('BlockHandler page access check within one conversion', () => {
       .mockResolvedValueOnce(rootPage)
       .mockResolvedValueOnce(rootPage)
       .mockRejectedValue(pageError);
+    const fetched: string[] = [];
     const api = buildApi({
       getPage,
       blocks: manyGone,
       failure: notionError(APIErrorCode.ObjectNotFound, 404),
       beforeFetch: (id) => {
+        fetched.push(id);
         if (id === 'gone-3') {
           vi.setSystemTime(new Date('2026-12-09T10:00:31Z'));
         }
@@ -653,6 +656,37 @@ describe('BlockHandler page access check within one conversion', () => {
 
     await expect(convert(api)).rejects.toBe(pageError);
     expect(getPage).toHaveBeenCalledTimes(3);
+    expect(fetched).toContain('gone-3');
+    expect(fetched).not.toContain('gone-4');
+  });
+
+  it('fails the conversion when the end check after a skipped failure cannot confirm access', async () => {
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const rateLimited = notionError(APIErrorCode.RateLimited, 429);
+    const getPage = vi
+      .fn()
+      .mockResolvedValueOnce(rootPage)
+      .mockResolvedValueOnce(rootPage)
+      .mockRejectedValue(rateLimited);
+    const api = buildApi({
+      getPage,
+      blocks: {
+        [ROOT_ID]: [
+          toggle('toggle-readable', 'What is recall?'),
+          toggle('deleted-toggle', 'Deleted'),
+          toggle('lost-toggle', 'Lost'),
+        ],
+        'toggle-readable': twoToggles['toggle-readable'],
+      },
+      failure: notionError(APIErrorCode.ObjectNotFound, 404),
+    });
+
+    await expect(convert(api)).rejects.toBe(rateLimited);
+    expect(getPage).toHaveBeenCalledTimes(3);
+    expect(warnSpy).toHaveBeenCalledWith('[notion] page access check failed', {
+      error: 'APIResponseError',
+      status: 429,
+    });
   });
 
   it('does not check the page for a back side read after the conversion finished', async () => {
