@@ -360,6 +360,35 @@ describe('PhotoToFlashcardsPage choices', () => {
     }
   });
 
+  it('treats a signed-out visitor with the credits parameter as /upload does and calls no API', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    vi.setSystemTime(new Date('2026-12-10T12:00:00Z'));
+    try {
+      mockUseUserLocals.mockReturnValue({ data: undefined });
+      const queryClient = new QueryClient({
+        defaultOptions: { queries: { retry: false } },
+      });
+      const invalidateSpy = vi.spyOn(queryClient, 'invalidateQueries');
+      const fetchMock = stubFetch();
+      renderPage(undefined, '?credits=added&session_id=cs_test_1', queryClient);
+
+      expect(
+        await screen.findByText(
+          '250 credits added. Valid through March 10, 2027.'
+        )
+      ).toBeInTheDocument();
+      expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ['aiCredits'] });
+      await waitFor(() =>
+        expect(screen.getByTestId('location')).toHaveTextContent(
+          /^\/photo-to-deck$/
+        )
+      );
+      expect(fetchMock).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('shows no credits confirmation on an ordinary visit', () => {
     stubFetch();
     renderPage(undefined, '?source=nav');
