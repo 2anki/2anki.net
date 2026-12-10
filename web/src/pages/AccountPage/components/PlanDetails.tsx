@@ -39,7 +39,7 @@ export function PlanDetails({ plan, passExpiresAt }: PlanDetailsProps) {
         <p className={styles.planTier}>{t('planDetails.free')}</p>
         <p className={styles.planMeta}>{t('planDetails.freeMeta')}</p>
         <AiCreditsAccountLine />
-        <a href="/pricing" className={styles.primaryButton}>
+        <a href="/pricing/" className={styles.primaryButton}>
           {t('planDetails.seePlans')}
         </a>
       </section>

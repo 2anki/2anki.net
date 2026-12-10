@@ -7,7 +7,7 @@ description: Der gehostete 2anki-MCP-Server — Tools, Limits und Anmeldung.
 
 **Server-URL:** `https://2anki.net/mcp`
 
-Schritt-für-Schritt-Anleitungen für Claude und ChatGPT findest du unter [2anki in Claude oder ChatGPT nutzen](/documentation/start-here/use-in-claude). Der Connector steht jedem angemeldeten Konto offen — keine Freischaltung nötig.
+Schritt-für-Schritt-Anleitungen für Claude und ChatGPT findest du unter [2anki in Claude oder ChatGPT nutzen](/documentation/start-here/use-in-claude/). Der Connector steht jedem angemeldeten Konto offen — keine Freischaltung nötig.
 
 ## Tools
 

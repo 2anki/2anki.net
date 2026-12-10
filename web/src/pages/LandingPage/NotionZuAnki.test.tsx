@@ -49,7 +49,7 @@ describe('NotionZuAnki', () => {
     renderNotionZuAnki();
     expect(
       screen.getByRole('link', { name: 'Alle Konverter ansehen' })
-    ).toHaveAttribute('href', '/convert');
+    ).toHaveAttribute('href', '/convert/');
     expect(
       screen.queryByRole('link', { name: 'Automatische Synchronisierung' })
     ).not.toBeInTheDocument();

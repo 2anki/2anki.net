@@ -121,7 +121,7 @@ export function HomePage({
   }, [isLoggedIn]);
 
   if (isLoggedIn) {
-    return <Navigate to="/upload" replace />;
+    return <Navigate to="/upload/" replace />;
   }
 
   return (

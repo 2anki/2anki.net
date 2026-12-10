@@ -55,7 +55,7 @@ export function HomeFormats() {
               <Trans
                 t={t}
                 i18nKey="formats.deckDetail"
-                components={{ page: <Link to="/print" /> }}
+                components={{ page: <Link to="/print/" /> }}
               />
             </dd>
           </div>

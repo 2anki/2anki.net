@@ -21,4 +21,4 @@ Stats are read live from your hosted Anki each time the page loads. If the conta
 
 Only decks 2anki synced for you appear in the by-deck bar. Decks you created by hand in Anki aren't tracked here.
 
-If a deck or count looks wrong after a study session, see [When sync gets stuck](/documentation/sync/troubleshooting).
+If a deck or count looks wrong after a study session, see [When sync gets stuck](/documentation/sync/troubleshooting/).

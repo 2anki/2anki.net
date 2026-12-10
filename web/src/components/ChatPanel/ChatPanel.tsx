@@ -631,7 +631,7 @@ function ChatUpgradePanel({
         {showReassurance ? ` ${t('paywall.keepReading')}` : ''}
       </p>
       <Link
-        to="/pricing?source=chat-paywall"
+        to="/pricing/?source=chat-paywall"
         className={`${sharedStyles.btnPrimary} ${sharedStyles.btnInline}`}
         onClick={() => track('paywall_upgrade_clicked', { surface: 'chat' })}
       >

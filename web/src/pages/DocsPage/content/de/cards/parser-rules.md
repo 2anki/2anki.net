@@ -14,11 +14,11 @@ Standardmäßig verwandelt 2anki jedes Toggle auf oberster Ebene einer Notion-Se
 - Du willst, dass H2- oder H3-Überschriften in einer Seite zu Unterdecks statt zu Karteninhalt werden.
 - Du willst, dass durchgestrichener Text Tags markiert, oder das Gegenteil.
 
-Regeln gelten für **eine Notion-Seite**. Jede Seite hat ihre eigene Regel. Konto-weite [Kartenoptionen](/documentation/cards/card-options) verwalten Standardwerte, die alle Seiten umfassen.
+Regeln gelten für **eine Notion-Seite**. Jede Seite hat ihre eigene Regel. Konto-weite [Kartenoptionen](/documentation/cards/card-options/) verwalten Standardwerte, die alle Seiten umfassen.
 
 ## Den Regel-Editor öffnen
 
-1. Verbinde Notion, falls noch nicht geschehen — siehe [Notion verbinden](/documentation/start-here/connect-notion).
+1. Verbinde Notion, falls noch nicht geschehen — siehe [Notion verbinden](/documentation/start-here/connect-notion/).
 2. Geh zu [2anki.net/notion](https://2anki.net/notion) und finde die Seite, die du anpassen willst.
 3. Klick auf das **Settings** (Zahnrad)-Symbol neben der Seite.
 4. Die Seite öffnet sich unter `/rules/<page-id>` mit den vier unten beschriebenen Regelgruppen.
@@ -57,7 +57,7 @@ Welche Notion-Blocktypen zu einzelnen Karten werden. Standard ist nur `toggle`. 
 
 - `toggle` — der Standard. Die Überschrift ist die Vorderseite, der Inhalt die Rückseite.
 - `bulleted_list_item` / `numbered_list_item` — Aufzählungen auf oberster Ebene werden zu Karten. Der Aufzählungstext ist die Vorderseite; verschachtelte Aufzählungen sind die Rückseite.
-- `to_do` — To-do-Blöcke werden zu Karten. Nützlich für [MCQ](/documentation/cards/mcq)-Erkennung.
+- `to_do` — To-do-Blöcke werden zu Karten. Nützlich für [MCQ](/documentation/cards/mcq/)-Erkennung.
 - `paragraph` / `callout` / `quote` / `code` — verwandle diese in Karten, wenn deine Notizen keine Toggles nutzen. Der Blockinhalt ist die Vorderseite; die Rückseite bleibt leer, es sei denn, du aktivierst zusätzlich etwas.
 - `column_list` — Notions Zweispalten-Layout wird zu einer Karte. Spalte 1 ist die Vorderseite, Spalte 2 ist die Rückseite.
 - `table` — Tabellenzeilen werden zu Karten. Spalte 1 ist die Vorderseite, Spalte 2 ist die Rückseite. Spalten 3 und weiter werden auf der Rückseite als kleine Inline-Tabelle gerendert. **(Neu.)**
@@ -79,13 +79,13 @@ Du kannst diese kombinieren. Wenn du sowohl `toggle` als auch `bulleted_list_ite
 
 ### Card options
 
-Dasselbe Panel wie [Kartenoptionen](/documentation/cards/card-options), aber auf diese eine Notion-Seite beschränkt. Änderungen hier überschreiben deine Konto-Standardwerte nur für diese Seite. Nutze es, um Schriftgröße, Kartenvorlagen oder MCQ-Verhalten pro Seite anzupassen, ohne jede andere Seite zu ändern.
+Dasselbe Panel wie [Kartenoptionen](/documentation/cards/card-options/), aber auf diese eine Notion-Seite beschränkt. Änderungen hier überschreiben deine Konto-Standardwerte nur für diese Seite. Nutze es, um Schriftgröße, Kartenvorlagen oder MCQ-Verhalten pro Seite anzupassen, ohne jede andere Seite zu ändern.
 
 ## Speichern und Zurücksetzen
 
 Die Speicherleiste unten auf der Seite hat drei Aktionen:
 
-- **Save changes** — wendet die Regel nur auf diese Seite an. Der nächste [Sync](/documentation/sync/how-it-works) nutzt sie.
+- **Save changes** — wendet die Regel nur auf diese Seite an. Der nächste [Sync](/documentation/sync/how-it-works/) nutzt sie.
 - **Cancel** — verwirft alles, was du in dieser Sitzung geändert hast. Bestehende gespeicherte Regeln bleiben.
 - **Reset to defaults** — löscht die Regel und die Kartenoptionen für diese Seite, sodass sie auf deine Konto-Standardwerte zurückfällt.
 
@@ -97,6 +97,6 @@ Die Speicherleiste unten auf der Seite hat drei Aktionen:
 
 ## Verwandt
 
-- [Kartenoptionen](/documentation/cards/card-options) — Standardwerte auf Kontoebene
-- [Notion-Blöcke, die wir unterstützen](/documentation/cards/notion-blocks) — was jeder Block auf der Karte bewirkt
-- [Wie Sync funktioniert](/documentation/sync/how-it-works) — wann Regeländerungen auf einer synchronisierten Seite greifen
+- [Kartenoptionen](/documentation/cards/card-options/) — Standardwerte auf Kontoebene
+- [Notion-Blöcke, die wir unterstützen](/documentation/cards/notion-blocks/) — was jeder Block auf der Karte bewirkt
+- [Wie Sync funktioniert](/documentation/sync/how-it-works/) — wann Regeländerungen auf einer synchronisierten Seite greifen

@@ -13,11 +13,11 @@ Die Umkehrung von allem anderen, was 2anki macht. Du lädst eine bestehende `.ap
 - Du gibst ein Lernset an ein Teammitglied oder eine Mitstudierende weiter, die schon in Notion lebt.
 - Du willst ein Deck überarbeiten — Tippfehler beheben, Fragen umschreiben, Vorlagen ändern — und es dann über den normalen 2anki-Weg wieder herausgeben.
 
-Das ist eine einmalige Kopie, kein Live-Sync. Änderungen in Notion nach dem Import fließen nicht in die originale `.apkg` zurück. Für laufenden Sync siehe [Wie Sync funktioniert](/documentation/sync/how-it-works).
+Das ist eine einmalige Kopie, kein Live-Sync. Änderungen in Notion nach dem Import fließen nicht in die originale `.apkg` zurück. Für laufenden Sync siehe [Wie Sync funktioniert](/documentation/sync/how-it-works/).
 
 ## Den Import ausführen
 
-1. Öffne [2anki.net/import](https://2anki.net/import). Wenn du Notion noch nicht verbunden hast, wirst du zuerst dorthin geschickt — siehe [Notion verbinden](/documentation/start-here/connect-notion).
+1. Öffne [2anki.net/import](https://2anki.net/import). Wenn du Notion noch nicht verbunden hast, wirst du zuerst dorthin geschickt — siehe [Notion verbinden](/documentation/start-here/connect-notion/).
 2. Zieh deine `.apkg` auf den Upload-Bereich, oder klick, um eine auszuwählen. Hier funktionieren nur `.apkg`-Dateien.
 3. Wähle ein Ziel:
    - **Quick import** erstellt eine neue „2anki Imports“-Seite in deinem Workspace.
@@ -32,11 +32,11 @@ Karten werden zu Toggles — die Vorderseite ist die Toggle-Zusammenfassung, die
 ## Häufige Fehler
 
 - **Falscher Dateityp.** Die Seite akzeptiert nur `.apkg`. Wenn du eine `.colpkg` (vollständiges Collection-Backup) hast, öffne sie zuerst in Anki und exportiere das gewünschte Deck als `.apkg`.
-- **Deck über dem Notizen-Limit.** Ein großer Import schlägt nicht fehl: Er bringt die ersten 1.000 Notizen im kostenlosen Plan (10.000 bei Abo und Lifetime) und fügt oben auf der Seite einen Hinweis hinzu. Um den Rest zu importieren, teile das Deck in Anki (Rechtsklick → **Export** mit einer gefilterten Teilmenge) und importiere jeden Teil, oder [upgrade](/pricing) für das höhere Limit.
+- **Deck über dem Notizen-Limit.** Ein großer Import schlägt nicht fehl: Er bringt die ersten 1.000 Notizen im kostenlosen Plan (10.000 bei Abo und Lifetime) und fügt oben auf der Seite einen Hinweis hinzu. Um den Rest zu importieren, teile das Deck in Anki (Rechtsklick → **Export** mit einer gefilterten Teilmenge) und importiere jeden Teil, oder [upgrade](/pricing/) für das höhere Limit.
 - **Seite nicht in der Auswahl.** Die Ziel-Auswahl zeigt nur Seiten, auf die die 2anki-Integration Zugriff hat. Öffne die Seite in Notion → **Share** → **Add connections** → wähle **2anki**.
 
 ## Verwandt
 
-- [Notion verbinden](/documentation/start-here/connect-notion) — die Workspace-Verbindung, die dieser Weg nutzt
-- [Grenzen und Kontingente](/documentation/help/limits) — was jeder Plan enthält
-- [Preise](/pricing) — das Import-Limit auf 10.000 Notizen anheben
+- [Notion verbinden](/documentation/start-here/connect-notion/) — die Workspace-Verbindung, die dieser Weg nutzt
+- [Grenzen und Kontingente](/documentation/help/limits/) — was jeder Plan enthält
+- [Preise](/pricing/) — das Import-Limit auf 10.000 Notizen anheben

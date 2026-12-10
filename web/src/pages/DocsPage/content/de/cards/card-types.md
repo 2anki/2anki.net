@@ -31,7 +31,7 @@ In HTML:
 </details>
 ```
 
-Du bekommst außerdem **Basic and Reversed** als Kartenoption — das erzeugt die Vorder-/Rückseiten-Karte und eine zweite Karte mit vertauschter Vorder- und Rückseite. Nützlich für Vokabeln. Siehe [Kartenoptionen](/documentation/cards/card-options).
+Du bekommst außerdem **Basic and Reversed** als Kartenoption — das erzeugt die Vorder-/Rückseiten-Karte und eine zweite Karte mit vertauschter Vorder- und Rückseite. Nützlich für Vokabeln. Siehe [Kartenoptionen](/documentation/cards/card-options/).
 
 ### Nur einzelne Karten umkehren
 
@@ -109,7 +109,7 @@ Du kannst auch Ankis native Cloze-Syntax direkt nutzen, wenn du explizite Nummer
 {{c1::Canberra::city}} was founded in {{c2::1913::year}}
 ```
 
-Die Kartenoption **Cloze Deletion** steuert, ob Code-als-Cloze greift — sie ist standardmäßig ein. Siehe [HTML](/documentation/cards/html) und [Markdown und Obsidian](/documentation/cards/markdown) für weitere Beispiele.
+Die Kartenoption **Cloze Deletion** steuert, ob Code-als-Cloze greift — sie ist standardmäßig ein. Siehe [HTML](/documentation/cards/html/) und [Markdown und Obsidian](/documentation/cards/markdown/) für weitere Beispiele.
 
 ## Input
 
@@ -147,7 +147,7 @@ In Notions Markdown-Kürzeln:
     - [ ]  Aminoglycosides
 ```
 
-Der vollständige Leitfaden mit schrittweisen Beispielen liegt auf [Multiple-Choice-Fragen](/documentation/cards/mcq).
+Der vollständige Leitfaden mit schrittweisen Beispielen liegt auf [Multiple-Choice-Fragen](/documentation/cards/mcq/).
 
 MCQ ist opt-in. Schalte es **On** in [Kartenoptionen](/card-options) unter der Gruppe **Multiple choice**, dann lade hoch. Die Erkennung funktioniert auf Notion-HTML-Exporten und auf reinem Markdown. Toggles, die nicht zur MCQ-Form passen, fallen wie üblich auf Basic, Cloze oder Input zurück.
 
@@ -162,4 +162,4 @@ Du wählst keinen Kartentyp pro Karte. Du wählst eine Kartenoption, und 2anki w
 
 Wenn ein einzelnes Toggle sowohl Code als auch fetten Text hat, gewinnt Cloze. Wenn du eine andere Mischung willst, teile das Toggle in deiner Quelle.
 
-Die vollständige Kartenoptionsliste mit Standardwerten steht auf [Kartenoptionen](/documentation/cards/card-options). Die Kartenvorlagen, die Anki nutzt (`n2a-basic`, `n2a-cloze`, `n2a-input`, `n2a-mcq`), sind im [Glossar](/documentation/reference/glossary) aufgeführt.
+Die vollständige Kartenoptionsliste mit Standardwerten steht auf [Kartenoptionen](/documentation/cards/card-options/). Die Kartenvorlagen, die Anki nutzt (`n2a-basic`, `n2a-cloze`, `n2a-input`, `n2a-mcq`), sind im [Glossar](/documentation/reference/glossary/) aufgeführt.

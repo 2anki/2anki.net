@@ -80,7 +80,7 @@ describe('ConvertLandingPage', () => {
     const links = CONVERT_LANDING_PAGES.get('pdf-to-anki')?.relatedLinks ?? [];
     expect(links).toContainEqual({
       label: 'AI flashcard generator',
-      href: '/ai-flashcard-generator',
+      href: '/ai-flashcard-generator/',
     });
   });
 
@@ -232,16 +232,16 @@ describe('ConvertLandingPage', () => {
     const exportPage = CONVERT_LANDING_PAGES.get('notion-export-to-anki');
     const togglesHrefs = (toggles?.relatedLinks ?? []).map((l) => l.href);
     const exportHrefs = (exportPage?.relatedLinks ?? []).map((l) => l.href);
-    expect(togglesHrefs).toContain('/notion-to-anki');
-    expect(togglesHrefs).toContain('/convert/notion-export-to-anki');
-    expect(exportHrefs).toContain('/notion-to-anki');
-    expect(exportHrefs).toContain('/convert/notion-toggles-to-anki');
+    expect(togglesHrefs).toContain('/notion-to-anki/');
+    expect(togglesHrefs).toContain('/convert/notion-export-to-anki/');
+    expect(exportHrefs).toContain('/notion-to-anki/');
+    expect(exportHrefs).toContain('/convert/notion-toggles-to-anki/');
   });
 
   it('cross-links the Notion tables page to the new toggles page', () => {
     const tables = CONVERT_LANDING_PAGES.get('notion-tables-to-anki');
     const hrefs = (tables?.relatedLinks ?? []).map((l) => l.href);
-    expect(hrefs).toContain('/convert/notion-toggles-to-anki');
+    expect(hrefs).toContain('/convert/notion-toggles-to-anki/');
   });
 
   const newConvertSlugs = [

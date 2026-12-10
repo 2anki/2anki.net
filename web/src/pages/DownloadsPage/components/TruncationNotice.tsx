@@ -27,7 +27,7 @@ export function TruncationNotice({
           count={blocksConverted}
           values={{ count: blocksConverted }}
           components={{
-            pricingLink: <Link to="/pricing?source=truncated-conversion" />,
+            pricingLink: <Link to="/pricing/?source=truncated-conversion" />,
           }}
         />
       </p>

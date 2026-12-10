@@ -16,7 +16,7 @@ description: Für PDFs, Folien, Tabellen oder einen Notion-HTML-Export.
 
 Der Upload funktioniert ohne Konto. Du wirfst eine Datei hinein, 2anki baut das Deck, und du lädst eine `.apkg` herunter. Gut für einmalige Konvertierungen oder Quellen, die nicht in Notion liegen.
 
-Ohne Konto ist jede Konvertierung auf 21 Karten begrenzt. Registriere ein kostenloses Konto, um 100 Karten pro Monat über alle Konvertierungswege zu bekommen. Siehe [Grenzen und Kontingente](/documentation/help/limits).
+Ohne Konto ist jede Konvertierung auf 21 Karten begrenzt. Registriere ein kostenloses Konto, um 100 Karten pro Monat über alle Konvertierungswege zu bekommen. Siehe [Grenzen und Kontingente](/documentation/help/limits/).
 
 **Plan:** Kostenlos (anonym, keine Anmeldung nötig)
 
@@ -28,22 +28,22 @@ Lade hoch, wenn:
 - Du keinen Notion-Workspace hast oder die Seite nicht in Notion liegt.
 - Du eine schnelle Einmal-Konvertierung willst und keine künftigen Änderungen ins Deck fließen sollen.
 
-Nutze [Notion verbinden](/documentation/start-here/connect-notion), wenn die Quelle eine Notion-Seite ist und das Deck sich beim Bearbeiten aktualisieren soll.
+Nutze [Notion verbinden](/documentation/start-here/connect-notion/), wenn die Quelle eine Notion-Seite ist und das Deck sich beim Bearbeiten aktualisieren soll.
 
 ## Eine Datei hineinwerfen
 
-1. Geh zu [2anki.net/upload](https://2anki.net/upload).
+1. Geh zu [2anki.net/upload](https://2anki.net/upload/).
 2. Zieh deine Datei auf den Ablagebereich, oder klick, um eine auszuwählen.
-3. Öffne das Einstellungspanel, wenn du Kartenoptionen ändern möchtest. Die Standardwerte sind für die erste Nutzung abgestimmt — siehe [Kartenoptionen](/documentation/cards/card-options) für die Bedeutung jeder Option.
+3. Öffne das Einstellungspanel, wenn du Kartenoptionen ändern möchtest. Die Standardwerte sind für die erste Nutzung abgestimmt — siehe [Kartenoptionen](/documentation/cards/card-options/) für die Bedeutung jeder Option.
 4. Klick auf **Convert**. Wenn es fertig ist, klick auf **Download**, um die `.apkg` zu holen.
-5. Öffne die Datei in Anki — siehe [Öffne dein Deck in Anki](/documentation/start-here/open-in-anki).
+5. Öffne die Datei in Anki — siehe [Öffne dein Deck in Anki](/documentation/start-here/open-in-anki/).
 
 ## Von Dropbox oder Google Drive hochladen
 
 Wenn deine Datei in einem Cloud-Speicher liegt, musst du sie nicht erst herunterladen.
 
 - **Dropbox** — klick auf **Choose from Dropbox** im Upload-Bildschirm, melde dich einmal an, und wähle die Datei. Die Auswahl unterstützt dieselben Formate wie der reguläre Upload.
-- **Google Drive** — klick auf **Choose from Google Drive**. Du kannst jede Datei wählen, die 2anki akzeptiert, plus native Google Docs, Sheets und Slides. Native Google-Dateien werden zuerst in eine Aufzählungs-Gliederung umgewandelt — siehe [Häufige Probleme](/documentation/help/common-problems#my-google-doc-converted-to-0-cards) für die Struktur, die Karten erzeugt.
+- **Google Drive** — klick auf **Choose from Google Drive**. Du kannst jede Datei wählen, die 2anki akzeptiert, plus native Google Docs, Sheets und Slides. Native Google-Dateien werden zuerst in eine Aufzählungs-Gliederung umgewandelt — siehe [Häufige Probleme](/documentation/help/common-problems/#my-google-doc-converted-to-0-cards) für die Struktur, die Karten erzeugt.
 
 Beide Schaltflächen sind nur sichtbar, wenn die Integration für die Seite, auf der du bist, konfiguriert ist. Wenn du sie nicht siehst, zieh die Datei stattdessen von deinem Computer hinein.
 
@@ -53,7 +53,7 @@ Toggle-Listen ergeben die saubersten Karten. Wenn deine Quelle einfacher Fließt
 
 ## Unterstützte Typen
 
-Die vollständige Tabelle der Formate und Grenzen findest du unter [Dateiformate](/documentation/reference/file-formats). Kurzfassung:
+Die vollständige Tabelle der Formate und Grenzen findest du unter [Dateiformate](/documentation/reference/file-formats/). Kurzfassung:
 
 - **Notion-HTML-Export** (`.zip`) — das `.zip`, das Notion dir gibt, wenn du mit „HTML“ + „Include subpages“ exportierst.
 - **HTML** — eine einzelne `.html`-Datei oder ein Ordner davon.
@@ -72,4 +72,4 @@ Wir brauchen die Datei nur so lange, um sie zu konvertieren. Danach:
 - **Claude-KI-Uploads und Notion-Konvertierungen** werden in deinem Konto gespeichert, damit du sie unter **Meine Stapel** erneut herunterladen kannst. Kostenlose Konten: innerhalb von 24 Stunden entfernt. Abo: behalten, solange dein Abo aktiv ist. Lifetime: unbegrenzt behalten.
 - Wir lesen deine Inhalte aus keinem anderen Grund als dem Bau deines Decks. Wir trainieren keine Modelle damit.
 
-Die ganze Geschichte findest du in der [Datenschutzerklärung](/documentation/reference/privacy). Die harten Zahlen stehen unter [Grenzen und Kontingente](/documentation/help/limits).
+Die ganze Geschichte findest du in der [Datenschutzerklärung](/documentation/reference/privacy). Die harten Zahlen stehen unter [Grenzen und Kontingente](/documentation/help/limits/).

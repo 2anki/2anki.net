@@ -45,7 +45,7 @@ export function HeldDeckClaimRedirect({ isLoggedIn }: Props) {
         if (cancelled) return;
         globalThis.sessionStorage?.setItem(SESSION_KEY, '1');
         if (hold != null) {
-          navigate('/upload');
+          navigate('/upload/');
         }
       } catch {
         // A failed check is never worth interrupting the session.

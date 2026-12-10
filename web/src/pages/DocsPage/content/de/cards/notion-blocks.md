@@ -28,7 +28,7 @@ Diese Blöcke werden im exportierten Deck gerendert.
 - [x] [Embed](https://developers.notion.com/reference/block#embed-blocks)
 - [x] [Bookmark](https://developers.notion.com/reference/block#bookmark-blocks)
 - [x] [Link to page](https://developers.notion.com/reference/block#link-to-page-blocks)
-- [x] [Child page](https://developers.notion.com/reference/block#child-page-blocks) — auch als Unterdeck nutzbar über [Parser-Regeln](/documentation/cards/parser-rules).
+- [x] [Child page](https://developers.notion.com/reference/block#child-page-blocks) — auch als Unterdeck nutzbar über [Parser-Regeln](/documentation/cards/parser-rules/).
 - [x] [Column list and column](https://developers.notion.com/reference/block#column-list-and-column-blocks)
 - [x] [Table](https://developers.notion.com/reference/block#table-blocks) und [Table row](https://developers.notion.com/reference/block#table-row-blocks) — eine Zeile, eine Karte. Spalte 1 ist die Vorderseite, Spalte 2 ist die Rückseite. Schalte den **Table**-Chip in deiner Regel ein, um dich anzumelden. Hat die Tabelle eine Kopfzeile, wird die erste Zeile übersprungen. Spalten 3 und weiter erscheinen auf der Rückseite als kleine Inline-Tabelle.
 - [x] [Synced block](https://developers.notion.com/reference/block#synced-block-blocks) — der synchronisierte Inhalt wird inline gerendert
@@ -37,7 +37,7 @@ Diese Blöcke werden im exportierten Deck gerendert.
 
 ## Nur als Unterdeck
 
-Diese Blöcke werden nicht als Karten gerendert, können aber dein Deck strukturieren, wenn sie in [Parser-Regeln](/documentation/cards/parser-rules) verwendet werden:
+Diese Blöcke werden nicht als Karten gerendert, können aber dein Deck strukturieren, wenn sie in [Parser-Regeln](/documentation/cards/parser-rules/) verwendet werden:
 
 - [Child database](https://developers.notion.com/reference/block#child-database-blocks) — wähle sie als Unterdeck-Quelle. Die Zeilen der Datenbank werden dann über den Tabellenpfad konvertiert. In der Notion-Suche kannst du auch auf das Augensymbol einer Datenbankzeile klicken, um sie zuerst in der Vorschau zu sehen — sieh die Zeilenzahl, die Spalten und welche Spalten 2anki als Vorder- und Rückseite der Karte nutzt.
 

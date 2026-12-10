@@ -49,6 +49,6 @@ describe('PowerpointZuAnki', () => {
     renderPowerpointZuAnki();
     expect(
       screen.getByRole('link', { name: 'Aus einem PDF Karten machen' })
-    ).toHaveAttribute('href', '/pdf-zu-anki');
+    ).toHaveAttribute('href', '/pdf-zu-anki/');
   });
 });

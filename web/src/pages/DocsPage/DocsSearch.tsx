@@ -82,7 +82,7 @@ export function DocsSearch({ isOpen, onClose }: Readonly<DocsSearchProps>) {
   if (!isOpen) return null;
 
   const open = (result: SearchResult) => {
-    navigate(`/documentation/${result.slug}`);
+    navigate(`/documentation/${result.slug}/`);
     onClose();
   };
 
@@ -188,7 +188,7 @@ export function DocsSearch({ isOpen, onClose }: Readonly<DocsSearchProps>) {
                       type="button"
                       className={styles.searchBrowseLink}
                       onClick={() => {
-                        navigate('/documentation');
+                        navigate('/documentation/');
                         onClose();
                       }}
                     />
@@ -211,7 +211,7 @@ export function DocsSearch({ isOpen, onClose }: Readonly<DocsSearchProps>) {
                 id={`docs-search-option-${index}`}
                 role="option"
                 lang="en"
-                href={`/documentation/${result.slug}`}
+                href={`/documentation/${result.slug}/`}
                 tabIndex={-1}
                 aria-selected={index === selected}
                 className={`${styles.searchResult} ${

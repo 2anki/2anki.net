@@ -9,7 +9,7 @@ Selbst-Hosting ist für Bastler und Mitwirkende. Fast alle sind mit dem gehostet
 
 Der Code liegt in [2anki/server](https://github.com/2anki/server) — ein pnpm-Monorepo mit der Express-API und dem React-Frontend (dem `web/`-Workspace, Paketname `2anki-web`). Frei zu betreiben für private oder kommerzielle Nutzung.
 
-**Plan:** Kostenlos (selbst gehostet; die [Stufen des gehosteten Dienstes](/pricing) gelten nicht, wenn du deine eigene Instanz betreibst)
+**Plan:** Kostenlos (selbst gehostet; die [Stufen des gehosteten Dienstes](/pricing/) gelten nicht, wenn du deine eigene Instanz betreibst)
 
 ## Systemanforderungen
 

@@ -54,7 +54,7 @@ describe('DocsSearch', () => {
     fireEvent.change(input, { target: { value: 'image occlusion' } });
     fireEvent.keyDown(input, { key: 'Enter' });
     expect(navigate).toHaveBeenCalledWith(
-      '/documentation/cards/image-occlusion'
+      '/documentation/cards/image-occlusion/'
     );
   });
 

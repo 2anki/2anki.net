@@ -79,7 +79,7 @@ describe('emitDocsPages', () => {
       '<h2 id="what-if-a-page-wont-show-up">What if a page won&#x27;t show up?</h2>'
     );
     expect(html).toContain(
-      '<a href="/documentation/start-here/open-in-anki">Open your deck in Anki</a>'
+      '<a href="/documentation/start-here/open-in-anki/">Open your deck in Anki</a>'
     );
   });
 

@@ -28,7 +28,7 @@ These blocks are rendered in the exported deck.
 - [x] [Embed](https://developers.notion.com/reference/block#embed-blocks)
 - [x] [Bookmark](https://developers.notion.com/reference/block#bookmark-blocks)
 - [x] [Link to page](https://developers.notion.com/reference/block#link-to-page-blocks)
-- [x] [Child page](https://developers.notion.com/reference/block#child-page-blocks) — also usable as a sub-deck via [Parser rules](/documentation/cards/parser-rules).
+- [x] [Child page](https://developers.notion.com/reference/block#child-page-blocks) — also usable as a sub-deck via [Parser rules](/documentation/cards/parser-rules/).
 - [x] [Column list and column](https://developers.notion.com/reference/block#column-list-and-column-blocks)
 - [x] [Table](https://developers.notion.com/reference/block#table-blocks) and [Table row](https://developers.notion.com/reference/block#table-row-blocks) — one row, one card. Column 1 is the front, column 2 is the back. Turn on the **Table** chip in your rule to opt in. If the table has a header row, the first row is skipped. Columns 3 and beyond show up on the back as a small inline table.
 - [x] [Synced block](https://developers.notion.com/reference/block#synced-block-blocks) — the synced content renders inline
@@ -37,7 +37,7 @@ These blocks are rendered in the exported deck.
 
 ## Sub-deck-only
 
-These blocks don't render as cards, but they can structure your deck when used in [Parser rules](/documentation/cards/parser-rules):
+These blocks don't render as cards, but they can structure your deck when used in [Parser rules](/documentation/cards/parser-rules/):
 
 - [Child database](https://developers.notion.com/reference/block#child-database-blocks) — pick it as a sub-deck source. The database's rows then convert through the table path. On Notion search you can also click the eye icon on a database row to preview it first — see the row count, columns, and which columns 2anki will use as the card front and back.
 

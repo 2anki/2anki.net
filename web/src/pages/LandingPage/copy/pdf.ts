@@ -8,17 +8,20 @@ const pdfCopy: LandingCopy = {
     { hreflang: 'x-default', href: 'https://2anki.net/pdf-to-anki/' },
   ],
   relatedLinks: [
-    { label: 'Convert PowerPoint slides to Anki', href: '/powerpoint-to-anki' },
+    {
+      label: 'Convert PowerPoint slides to Anki',
+      href: '/powerpoint-to-anki/',
+    },
     {
       label: 'Turn medical lecture slides into Anki cards',
-      href: '/anki-from-medical-lecture-slides',
+      href: '/anki-from-medical-lecture-slides/',
     },
     {
       label: 'Convert Markdown and Obsidian notes to Anki',
-      href: '/markdown-to-anki',
+      href: '/markdown-to-anki/',
     },
-    { label: 'Convert Notion pages to Anki', href: '/notion-to-anki' },
-    { label: 'Browse every converter', href: '/convert' },
+    { label: 'Convert Notion pages to Anki', href: '/notion-to-anki/' },
+    { label: 'Browse every converter', href: '/convert/' },
   ],
   pathname: '/pdf-to-anki',
   title: 'PDF to Anki — flashcards that work in Anki | 2anki',

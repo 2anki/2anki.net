@@ -4,15 +4,15 @@ const japaneseCopy: LandingCopy = {
   relatedLinks: [
     {
       label: 'Notion → Anki for Japanese: the full guide',
-      href: '/documentation/cards/notion-to-anki-japanese',
+      href: '/documentation/cards/notion-to-anki-japanese/',
     },
-    { label: 'Move Pleco flashcards to Anki', href: '/convert/pleco-to-anki' },
+    { label: 'Move Pleco flashcards to Anki', href: '/convert/pleco-to-anki/' },
     {
       label: 'Move Language Reactor saves to Anki',
-      href: '/convert/language-reactor-to-anki',
+      href: '/convert/language-reactor-to-anki/',
     },
-    { label: 'Convert Notion pages to Anki', href: '/notion-to-anki' },
-    { label: 'Browse every converter', href: '/convert' },
+    { label: 'Convert Notion pages to Anki', href: '/notion-to-anki/' },
+    { label: 'Browse every converter', href: '/convert/' },
   ],
   pathname: '/anki-for-japanese',
   title: 'Notion to Anki for Japanese learners — 2anki',

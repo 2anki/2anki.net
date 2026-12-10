@@ -5,11 +5,11 @@ const mcatCopy: LandingCopy = {
   relatedLinks: [
     {
       label: 'Turn your First Aid notes into Step 1 cards',
-      href: '/step1-anki',
+      href: '/step1-anki/',
     },
-    { label: 'Make NCLEX Anki cards from your notes', href: '/nclex-anki' },
-    { label: 'Convert a PDF to Anki', href: '/pdf-to-anki' },
-    { label: 'Browse every converter', href: '/convert' },
+    { label: 'Make NCLEX Anki cards from your notes', href: '/nclex-anki/' },
+    { label: 'Convert a PDF to Anki', href: '/pdf-to-anki/' },
+    { label: 'Browse every converter', href: '/convert/' },
   ],
   pathname: '/mcat-anki',
   title: 'MCAT Anki cards from your content review — 2anki',

@@ -27,7 +27,7 @@ export default function ConnectNotion({
         <p className={styles.fallbackText}>{t('connect.fallbackText')}</p>
         <a
           className={`${shared.btnSecondary} ${styles.fallbackAction}`}
-          href="/upload"
+          href="/upload/"
         >
           {t('connect.uploadFile')}
         </a>

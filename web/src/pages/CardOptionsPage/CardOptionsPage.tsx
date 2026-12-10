@@ -176,7 +176,7 @@ export default function CardOptionsPage({ setErrorMessage }: Readonly<Props>) {
             <p className={sharedStyles.subtitle}>
               {t('cardOptions.subtitle')}
               {cameFromNotion && <> {t('cardOptions.subtitleNotion')}</>}{' '}
-              <Link to="/documentation">{t('cardOptions.readDocs')}</Link>{' '}
+              <Link to="/documentation/">{t('cardOptions.readDocs')}</Link>{' '}
               {t('cardOptions.readDocsSuffix')}
             </p>
           )}

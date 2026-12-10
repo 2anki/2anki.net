@@ -189,7 +189,7 @@ export function ImageQueue({
           {notice === 'count' && (
             <>{t('occlusion.freePlanCount', { count: entries.length })} </>
           )}
-          <Link to="/pricing" className={styles.upgradeLink}>
+          <Link to="/pricing/" className={styles.upgradeLink}>
             {notice === 'count'
               ? t('occlusion.upgradeToAddMoreImages')
               : t('occlusion.upgradeToAddMore')}

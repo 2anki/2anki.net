@@ -169,7 +169,7 @@ function PresetPicker({
         </div>
       </section>
 
-      <Link to="/templates" className={editorStyles.presetBack}>
+      <Link to="/templates/" className={editorStyles.presetBack}>
         {t('templates.backToNoteTypesArrow')}
       </Link>
     </div>
@@ -192,7 +192,7 @@ function AiUpgradePanel() {
         {t('templates.aiPaywallBody')}
       </p>
       <Link
-        to="/pricing?source=note-type-ai-paywall"
+        to="/pricing/?source=note-type-ai-paywall"
         className={`${sharedStyles.btnPrimary} ${sharedStyles.btnInline}`}
         onClick={() =>
           track('paywall_upgrade_clicked', { surface: 'note_type_ai' })
@@ -492,7 +492,7 @@ function EditorBody({ initialStarter, shouldFork }: Readonly<EditorBodyProps>) {
     <div className={editorStyles.layout}>
       <header className={editorStyles.header}>
         <div className={editorStyles.headerLeft}>
-          <Link to="/templates" className={editorStyles.backLink}>
+          <Link to="/templates/" className={editorStyles.backLink}>
             {t('templates.noteTypesBack')}
           </Link>
           <input
@@ -813,7 +813,7 @@ export function EditorPage({ mode }: Readonly<EditorPageProps>) {
         <p className={galleryStyles.error} role="alert">
           {loadError}
         </p>
-        <Link to="/templates" className={sharedStyles.btnSecondary}>
+        <Link to="/templates/" className={sharedStyles.btnSecondary}>
           {t('templates.backToNoteTypes')}
         </Link>
       </div>

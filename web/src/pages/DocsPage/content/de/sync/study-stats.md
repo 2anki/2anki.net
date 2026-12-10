@@ -21,4 +21,4 @@ Statistiken werden bei jedem Laden der Seite live aus deinem gehosteten Anki gel
 
 Nur Decks, die 2anki für dich synchronisiert hat, erscheinen im Balken je Deck. Decks, die du von Hand in Anki erstellt hast, werden hier nicht verfolgt.
 
-Wenn ein Deck oder Zähler nach einer Lernsitzung falsch aussieht, siehe [Wenn Sync hängen bleibt](/documentation/sync/troubleshooting).
+Wenn ein Deck oder Zähler nach einer Lernsitzung falsch aussieht, siehe [Wenn Sync hängen bleibt](/documentation/sync/troubleshooting/).

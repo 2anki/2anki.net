@@ -195,7 +195,7 @@ export default function ImportPage({ setError }: Readonly<ImportPageProps>) {
         <div className={styles.errorActions}>
           {isUpgradeError ? (
             <Link
-              to="/pricing"
+              to="/pricing/"
               className={`${sharedStyles.btnPrimary} ${sharedStyles.btnInline}`}
             >
               {t('import.viewPlans')}
@@ -247,7 +247,7 @@ export default function ImportPage({ setError }: Readonly<ImportPageProps>) {
       {!paying && (
         <div className={sharedStyles.notificationWarning}>
           {t('import.freePlanNotice')}{' '}
-          <Link to="/pricing">{t('import.upgradeUnlimitedImports')}</Link>
+          <Link to="/pricing/">{t('import.upgradeUnlimitedImports')}</Link>
         </div>
       )}
 

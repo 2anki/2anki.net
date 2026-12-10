@@ -14,7 +14,7 @@ Chat ist ein Lernassistent, gebaut auf Claude. Füge deine Notizen ein oder hän
 - Du willst ein Konzept durchdenken, bevor du Karten machst — Erklärung zuerst, Karten danach.
 - Du hängst an einem bestimmten Upload-Fehler fest und willst Hilfe, herauszufinden, warum eine Datei nicht konvertiert.
 
-Chat verarbeitet Dateien jetzt direkt — häng ein PDF, ein Bild, einen Notion-Export oder ein Dokument an, und er arbeitet aus dem Inhalt. Für Massenkonvertierung oder eine Notion-Seite, deren Toggles schon sauber auf Karten abbilden, ist der Standard-[Upload-Ablauf](/documentation/start-here/upload-a-file) weiterhin schneller und deterministisch. Greif zu Chat, wenn du die Karten interaktiv formen willst.
+Chat verarbeitet Dateien jetzt direkt — häng ein PDF, ein Bild, einen Notion-Export oder ein Dokument an, und er arbeitet aus dem Inhalt. Für Massenkonvertierung oder eine Notion-Seite, deren Toggles schon sauber auf Karten abbilden, ist der Standard-[Upload-Ablauf](/documentation/start-here/upload-a-file/) weiterhin schneller und deterministisch. Greif zu Chat, wenn du die Karten interaktiv formen willst.
 
 ## Eine Unterhaltung starten
 
@@ -54,7 +54,7 @@ Ein klarer Prompt schlägt einen langen. Drei Muster, die funktionieren:
 
 **Übergib einen festgefahrenen Upload.** Wenn die Upload-Seite dir sagte, dass 0 Karten erstellt wurden, klick im Fehler auf **Open in chat**. Die Unterhaltung füllt sich mit dem Dateinamen vor, und du kannst beschreiben, was in der Datei steht.
 
-Der gleiche Rat, der für [KI-Karteikarten](/documentation/cards/ai-flashcards) funktioniert, funktioniert hier — sei konkret, worauf du dich konzentrieren willst, was du überspringst und welchen Ton du willst.
+Der gleiche Rat, der für [KI-Karteikarten](/documentation/cards/ai-flashcards/) funktioniert, funktioniert hier — sei konkret, worauf du dich konzentrieren willst, was du überspringst und welchen Ton du willst.
 
 ## Unterhaltungsgrenzen
 
@@ -63,7 +63,7 @@ Der gleiche Rat, der für [KI-Karteikarten](/documentation/cards/ai-flashcards) 
 | Nachrichten      | — (bisherige Chats bleiben lesbar) | Nutzt KI-Credits |
 | Nachrichtenlänge | —                                  | 100 000 Zeichen  |
 
-Siehe [Grenzen und Kontingente](/documentation/help/limits) für die vollständige Plantabelle.
+Siehe [Grenzen und Kontingente](/documentation/help/limits/) für die vollständige Plantabelle.
 
 ## Was wir speichern
 
@@ -82,6 +82,6 @@ Lösche eine Unterhaltung jederzeit über das Papierkorb-Symbol in der Seitenlei
 
 ## Verwandt
 
-- [KI-Karteikarten](/documentation/cards/ai-flashcards) — automatische Claude-Erstellung als Teil des Uploads, für Dateien statt eingefügten Text
-- [Grenzen und Kontingente](/documentation/help/limits) — Nachrichtenkontingente nach Plan
+- [KI-Karteikarten](/documentation/cards/ai-flashcards/) — automatische Claude-Erstellung als Teil des Uploads, für Dateien statt eingefügten Text
+- [Grenzen und Kontingente](/documentation/help/limits/) — Nachrichtenkontingente nach Plan
 - [Datenschutzerklärung](/documentation/reference/privacy) — was wir speichern, was nicht

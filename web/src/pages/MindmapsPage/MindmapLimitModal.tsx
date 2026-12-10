@@ -28,7 +28,7 @@ export function MindmapLimitModal({
       <div style={{ display: 'flex', gap: '1rem', justifyContent: 'center' }}>
         {canUpgrade && (
           <Link
-            to="/pricing?source=mindmap-limit"
+            to="/pricing/?source=mindmap-limit"
             style={{
               display: 'inline-block',
               padding: '0.75rem 1.5rem',

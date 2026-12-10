@@ -119,13 +119,13 @@ function SearchObjectEntry(props: Readonly<Props>) {
             className={`${styles.convertStatus} ${styles.convertStatusWrap}`}
           >
             {monthlyCopy.title} {monthlyCopy.usage}{' '}
-            <Link to="/pricing">{t('entry.upgrade')}</Link>
+            <Link to="/pricing/">{t('entry.upgrade')}</Link>
           </span>
         )}
         {status === 'paywall' && monthlyCopy == null && (
           <span className={styles.convertStatus}>
             {t('entry.paywallText')}{' '}
-            <Link to="/pricing">{t('entry.upgrade')}</Link>
+            <Link to="/pricing/">{t('entry.upgrade')}</Link>
             {t('entry.paywallSuffix')}
           </span>
         )}

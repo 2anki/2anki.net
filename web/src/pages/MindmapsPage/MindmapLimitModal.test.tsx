@@ -44,7 +44,7 @@ describe('MindmapLimitModal', () => {
 
     expect(screen.getByRole('link', { name: /upgrade/i })).toHaveAttribute(
       'href',
-      '/pricing?source=mindmap-limit'
+      '/pricing/?source=mindmap-limit'
     );
   });
 

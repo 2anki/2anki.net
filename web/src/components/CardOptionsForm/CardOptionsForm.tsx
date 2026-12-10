@@ -1510,7 +1510,7 @@ export const CardOptionsForm = forwardRef<CardOptionsFormHandle, Props>(
                   <p className={fieldStyles.groupIntro}>
                     {t('cardOptions.mcq.introPrefix')}
                     <Link
-                      to="/documentation/cards/mcq"
+                      to="/documentation/cards/mcq/"
                       className={fieldStyles.groupIntroLink}
                     >
                       {t('cardOptions.mcq.introDocs')}
@@ -1877,7 +1877,7 @@ export const CardOptionsForm = forwardRef<CardOptionsFormHandle, Props>(
           </h3>
           <p className={fieldStyles.groupIntro}>
             {t('cardOptions.templates.introPrefix')}
-            <Link to="/templates" className={fieldStyles.groupIntroLink}>
+            <Link to="/templates/" className={fieldStyles.groupIntroLink}>
               {t('cardOptions.templates.introLink')}
             </Link>
             {t('cardOptions.templates.introMiddle')}

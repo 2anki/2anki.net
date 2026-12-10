@@ -73,7 +73,7 @@ export function DayPassCreditOffer({
           tabIndex={-1}
           className={styles.refusal}
         >
-          {t('unavailable')} <Link to="/pricing">{t('seePlans')}</Link>
+          {t('unavailable')} <Link to="/pricing/">{t('seePlans')}</Link>
         </p>
       </section>
     );

@@ -169,7 +169,7 @@ describe('SearchObjectEntry convert button', () => {
 
     expect(screen.getByRole('link', { name: 'Upgrade' })).toHaveAttribute(
       'href',
-      '/pricing'
+      '/pricing/'
     );
     expect(
       screen.queryByRole('link', { name: 'Auto Sync' })
@@ -209,7 +209,7 @@ describe('SearchObjectEntry convert button', () => {
       );
       expect(screen.getByRole('link', { name: 'Upgrade' })).toHaveAttribute(
         'href',
-        '/pricing'
+        '/pricing/'
       );
       expect(
         screen.queryByText(/one conversion at a time/)

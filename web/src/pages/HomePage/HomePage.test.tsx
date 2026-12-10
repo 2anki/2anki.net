@@ -281,13 +281,13 @@ describe('HomePage (anonymous)', () => {
     renderHome();
     expect(
       screen.getByRole('link', { name: 'Convert Notion to Anki' })
-    ).toHaveAttribute('href', '/notion-to-anki');
+    ).toHaveAttribute('href', '/notion-to-anki/');
     expect(
       screen.getByRole('link', { name: 'Convert a PDF to Anki' })
-    ).toHaveAttribute('href', '/pdf-to-anki');
+    ).toHaveAttribute('href', '/pdf-to-anki/');
     expect(
       screen.getByRole('link', { name: 'Browse every converter' })
-    ).toHaveAttribute('href', '/convert');
+    ).toHaveAttribute('href', '/convert/');
   });
 
   it('keeps the study link list in the page, after the FAQ', () => {
@@ -304,12 +304,12 @@ describe('HomePage (anonymous)', () => {
         .getAllByRole('link')
         .map((a) => a.getAttribute('href'))
     ).toEqual([
-      '/usmle-anki',
-      '/step1-anki',
-      '/nclex-anki',
-      '/mcat-anki',
-      '/nursing-flashcards',
-      '/anki-for-japanese',
+      '/usmle-anki/',
+      '/step1-anki/',
+      '/nclex-anki/',
+      '/mcat-anki/',
+      '/nursing-flashcards/',
+      '/anki-for-japanese/',
     ]);
     expect(
       faq.compareDocumentPosition(nav) & Node.DOCUMENT_POSITION_FOLLOWING
@@ -356,7 +356,7 @@ describe('HomePage (anonymous)', () => {
     );
     expect(
       screen.getByRole('link', { name: 'print it as a PDF' })
-    ).toHaveAttribute('href', '/print');
+    ).toHaveAttribute('href', '/print/');
   });
 
   it('renders the three how a page becomes a deck steps', () => {
@@ -592,7 +592,7 @@ describe('HomePage (anonymous)', () => {
     renderHome();
     expect(
       screen.getByRole('link', { name: 'See plans and prices' })
-    ).toHaveAttribute('href', '/pricing');
+    ).toHaveAttribute('href', '/pricing/');
   });
 
   it('answers the account question with the card limits', () => {

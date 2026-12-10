@@ -68,4 +68,4 @@ Danach, in beiden Fällen:
 
 Zukünftige Importe derselben Seite aktualisieren die behaltenen Karten an Ort und Stelle.
 
-Wenn beide Kopien Lernfortschritt haben, der dir wichtig ist, [melde dich bei uns](/documentation/help/contact), bevor du etwas löschst. Manchmal können wir sie zusammenführen.
+Wenn beide Kopien Lernfortschritt haben, der dir wichtig ist, [melde dich bei uns](/documentation/help/contact/), bevor du etwas löschst. Manchmal können wir sie zusammenführen.

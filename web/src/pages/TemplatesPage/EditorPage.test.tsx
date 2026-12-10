@@ -336,7 +336,7 @@ describe('EditorPage chat (modify path)', () => {
       ).toBeInTheDocument();
       expect(screen.getByRole('link', { name: /see plans/i })).toHaveAttribute(
         'href',
-        '/pricing?source=note-type-ai-paywall'
+        '/pricing/?source=note-type-ai-paywall'
       );
       expect(
         screen.queryByPlaceholderText(/ask claude to change something/i)

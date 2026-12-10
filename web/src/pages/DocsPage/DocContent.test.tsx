@@ -28,7 +28,7 @@ describe('DocContent markdown link rewriting', () => {
   it('keeps /pricing as a top-level app route', () => {
     renderAt('help/limits');
     const pricing = Array.from(document.querySelectorAll('a')).find(
-      (a) => a.getAttribute('href') === '/pricing'
+      (a) => a.getAttribute('href') === '/pricing/'
     );
     expect(pricing).toBeTruthy();
   });

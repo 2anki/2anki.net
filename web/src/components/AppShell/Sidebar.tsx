@@ -63,10 +63,16 @@ interface SidebarRowProps {
   children: React.ReactNode;
 }
 
+function withoutTrailingSlash(path: string): string {
+  return path.length > 1 && path.endsWith('/') ? path.slice(0, -1) : path;
+}
+
 function isActiveRoute(pathname: string, href: string, matchPrefix: boolean) {
-  if (pathname === href) return true;
+  const current = withoutTrailingSlash(pathname);
+  const target = withoutTrailingSlash(href);
+  if (current === target) return true;
   if (!matchPrefix) return false;
-  return pathname.startsWith(`${href}/`);
+  return current.startsWith(`${target}/`);
 }
 
 function SidebarCount({ count }: Readonly<{ count: number }>) {
@@ -280,7 +286,7 @@ export function Sidebar({
         <nav className={styles.sidebarNav}>
           <div className={styles.sidebarGroup}>
             <SidebarRow
-              href="/upload"
+              href="/upload/"
               pathname={pathname}
               matchPrefix={false}
               onClick={handleNavClick()}
@@ -345,7 +351,7 @@ export function Sidebar({
               {t('nav.mindMaps')}
             </SidebarRow>
             <SidebarRow
-              href="/print"
+              href="/print/"
               pathname={pathname}
               matchPrefix={false}
               onClick={handleNavClick()}
@@ -363,7 +369,7 @@ export function Sidebar({
               {t('nav.chat')}
             </SidebarRow>
             <SidebarRow
-              href="/templates"
+              href="/templates/"
               pathname={pathname}
               matchPrefix={false}
               onClick={handleNavClick()}

@@ -392,7 +392,7 @@ export default function RulesPage({ setErrorMessage }: Readonly<Props>) {
                 <p className={styles.groupHint}>{t('rules.decksIntro')}</p>
                 <p className={styles.scopeNote}>
                   {t('rules.notionOnlyNotePrefix')}
-                  <Link to="/upload">{t('rules.notionOnlyNoteLink')}</Link>
+                  <Link to="/upload/">{t('rules.notionOnlyNoteLink')}</Link>
                   {t('rules.notionOnlyNoteSuffix')}
                 </p>
 

@@ -100,7 +100,7 @@ export function HomeElsewhere() {
             <p className={styles.blockBody}>{t('elsewhere.connectorBody')}</p>
             <CopyConnectorUrl />
             <a
-              href="/documentation/start-here/use-in-claude"
+              href="/documentation/start-here/use-in-claude/"
               className={styles.textLink}
             >
               {t('elsewhere.connectorLink')}

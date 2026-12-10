@@ -3,7 +3,7 @@ title: Notiztypen und Vorlagen
 description: Durchstöbere Anki-Notiztypen zum Loslegen, sieh sie in der Vorschau, passe sie an und lade sie herunter.
 ---
 
-Ein Notiztyp ist Ankis Name für die Kartenvorlage — das Layout der Vorderseite, das Layout der Rückseite, das CSS, die Feldliste. 2anki liefert eine Handvoll Notiztypen zum Loslegen, die du unverändert in Anki einfügen oder im Browser abwandeln und bearbeiten kannst. Die Bibliothek liegt unter [2anki.net/templates](https://2anki.net/templates).
+Ein Notiztyp ist Ankis Name für die Kartenvorlage — das Layout der Vorderseite, das Layout der Rückseite, das CSS, die Feldliste. 2anki liefert eine Handvoll Notiztypen zum Loslegen, die du unverändert in Anki einfügen oder im Browser abwandeln und bearbeiten kannst. Die Bibliothek liegt unter [2anki.net/templates](https://2anki.net/templates/).
 
 **Plan:** Kostenlos zum Durchstöbern, Ansehen und Herunterladen. Das Erstellen und Speichern eigener Vorlagen braucht ein Konto.
 
@@ -17,7 +17,7 @@ Wenn du nur Karten aus deinen Notizen willst, musst du diese Seite nicht anfasse
 
 ## Die Bibliothek durchstöbern
 
-Öffne [2anki.net/templates](https://2anki.net/templates). Drei Abschnitte erscheinen, in dieser Reihenfolge:
+Öffne [2anki.net/templates](https://2anki.net/templates/). Drei Abschnitte erscheinen, in dieser Reihenfolge:
 
 - **Your note types** — alles, was du im Browser erstellt oder angepasst hast (nur angemeldet).
 - **Official 2anki templates** — handgefertigte Designs, die wir liefern und pflegen. Beispiele: Abhiyan Night Mode, Alexander Deluxe Blue, Material, Only Notion.
@@ -53,6 +53,6 @@ Um einen Notiztyp von Grund auf zu erstellen, klick oben rechts in der Bibliothe
 
 ## Verwandt
 
-- [Kartentypen](/documentation/cards/card-types) — welche Art von Karte jede Vorlage erzeugt
-- [Kartenoptionen](/documentation/cards/card-options) — die Konvertierungseinstellungen pro Upload
-- [Glossar — Notiztyp](/documentation/reference/glossary) — der Begriff, wie Anki ihn nutzt
+- [Kartentypen](/documentation/cards/card-types/) — welche Art von Karte jede Vorlage erzeugt
+- [Kartenoptionen](/documentation/cards/card-options/) — die Konvertierungseinstellungen pro Upload
+- [Glossar — Notiztyp](/documentation/reference/glossary/) — der Begriff, wie Anki ihn nutzt

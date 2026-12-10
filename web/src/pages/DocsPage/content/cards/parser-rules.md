@@ -14,11 +14,11 @@ By default, 2anki turns every top-level toggle on a Notion page into a flashcard
 - You want H2 or H3 headings inside a page to become sub-decks instead of card content.
 - You want strikethrough text to mark tags, or the opposite.
 
-Rules apply to **one Notion page**. Each page has its own rule. Account-level [card options](/documentation/cards/card-options) handle defaults that span every page.
+Rules apply to **one Notion page**. Each page has its own rule. Account-level [card options](/documentation/cards/card-options/) handle defaults that span every page.
 
 ## Open the rules editor
 
-1. Connect Notion if you haven't yet — see [Connect Notion](/documentation/start-here/connect-notion).
+1. Connect Notion if you haven't yet — see [Connect Notion](/documentation/start-here/connect-notion/).
 2. Go to [2anki.net/notion](https://2anki.net/notion) and find the page you want to customize.
 3. Click the **Settings** (gear) icon next to the page.
 4. The page opens at `/rules/<page-id>` with the four rule groups described below.
@@ -57,7 +57,7 @@ Which Notion block types become individual cards. Default is just `toggle`. Avai
 
 - `toggle` — the default. Heading is the front, contents are the back.
 - `bulleted_list_item` / `numbered_list_item` — top-level bullets become cards. The bullet text is the front; nested bullets are the back.
-- `to_do` — to-do blocks become cards. Useful for [MCQ](/documentation/cards/mcq) detection.
+- `to_do` — to-do blocks become cards. Useful for [MCQ](/documentation/cards/mcq/) detection.
 - `paragraph` / `callout` / `quote` / `code` — turn these into cards when your notes don't use toggles. The block content is the front; the back stays blank unless you also enable something else.
 - `column_list` — Notion's two-column layout becomes a card. Column 1 is the front, column 2 is the back.
 - `table` — table rows become cards. Column 1 is the front, column 2 is the back. Columns 3 and beyond render as a small inline table on the back. **(New.)**
@@ -79,13 +79,13 @@ You can combine these. If you turn on both `toggle` and `bulleted_list_item`, bo
 
 ### Card options
 
-The same panel as [Card options](/documentation/cards/card-options), but scoped to this one Notion page. Changes here override your account defaults for this page only. Use it to tweak font size, card templates, or per-page MCQ behaviour without changing every other page.
+The same panel as [Card options](/documentation/cards/card-options/), but scoped to this one Notion page. Changes here override your account defaults for this page only. Use it to tweak font size, card templates, or per-page MCQ behaviour without changing every other page.
 
 ## Save and reset
 
 The save bar at the bottom of the page has three actions:
 
-- **Save changes** — applies the rule to this page only. The next [sync](/documentation/sync/how-it-works) uses it.
+- **Save changes** — applies the rule to this page only. The next [sync](/documentation/sync/how-it-works/) uses it.
 - **Cancel** — discards anything you've changed in this session. Existing saved rules stay.
 - **Reset to defaults** — clears the rule and card options for this page so it falls back to your account defaults.
 
@@ -97,6 +97,6 @@ The save bar at the bottom of the page has three actions:
 
 ## Related
 
-- [Card options](/documentation/cards/card-options) — account-level defaults
-- [Notion blocks we support](/documentation/cards/notion-blocks) — what each block does on the card
-- [How sync works](/documentation/sync/how-it-works) — when rule changes take effect on a synced page
+- [Card options](/documentation/cards/card-options/) — account-level defaults
+- [Notion blocks we support](/documentation/cards/notion-blocks/) — what each block does on the card
+- [How sync works](/documentation/sync/how-it-works/) — when rule changes take effect on a synced page

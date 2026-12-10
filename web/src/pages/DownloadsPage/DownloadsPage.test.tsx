@@ -1548,7 +1548,7 @@ describe('DownloadsPage truncation notice', () => {
     ).toBeInTheDocument();
     expect(
       screen.getByRole('link', { name: 'upgrade to convert the whole page' })
-    ).toHaveAttribute('href', '/pricing?source=truncated-conversion');
+    ).toHaveAttribute('href', '/pricing/?source=truncated-conversion');
     expect(
       screen.queryByText(/Sub-deck rules from toggles/)
     ).not.toBeInTheDocument();

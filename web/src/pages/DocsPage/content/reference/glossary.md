@@ -5,7 +5,7 @@ description: Words 2anki and Anki use, in plain language.
 
 - **Anki** — the spaced-repetition app you're making cards for. Free on desktop and Android, paid on iPhone/iPad. Available at [apps.ankiweb.net](https://apps.ankiweb.net/).
 - **APKG** — the file extension Anki uses (`.apkg`). It's a zipped bundle of your deck. 2anki gives you one of these to download.
-- **Card options** — the toggles that change how 2anki turns your source into cards. See the [reference](/documentation/cards/card-options).
+- **Card options** — the toggles that change how 2anki turns your source into cards. See the [reference](/documentation/cards/card-options/).
 - **Cloze** — a card with a hidden chunk you have to recall. In Notion or HTML, wrap the hidden bit in `code` and 2anki makes a cloze card from it.
 - **Deck** — a named collection of cards in Anki. One upload usually makes one deck.
 - **Document** — what we call the source file you upload (HTML, Markdown, ZIP, PDF, etc.).
@@ -19,7 +19,7 @@ description: Words 2anki and Anki use, in plain language.
 - **Note type** — Anki's term for the template behind a card. 2anki ships namespaced types like `n2a-basic`, `n2a-cloze`, `n2a-input`, and `n2a-mcq`.
 - **Rules** — user-defined transformations that override the default toggle-to-card mapping. Advanced, optional.
 - **Settings** — your account-level defaults. Per-upload options override settings.
-- **Sync** — keeps a Notion page and an Anki deck in step. See [How sync works](/documentation/sync/how-it-works).
+- **Sync** — keeps a Notion page and an Anki deck in step. See [How sync works](/documentation/sync/how-it-works/).
 - **Theme** — the visual style of the app. Pick from light, dark, gold, purple, or hotpink in the top navigation. The choice is remembered per browser.
 - **Toggle** — a Notion (or HTML `<details>`) block that expands and collapses. By default 2anki turns each top-level toggle into one flashcard.
 - **Tour** — the four-step walkthrough that runs the first time you visit the upload page. Skippable. Doesn't run again.

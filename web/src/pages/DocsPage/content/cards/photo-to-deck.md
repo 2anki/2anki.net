@@ -69,4 +69,4 @@ Paid plans (Subscription or Lifetime) draw on AI credits instead of the free mon
 - **"Photo is too large"** — the image's resolution exceeds the vision model's token ceiling. Reduce resolution or take a tighter crop.
 - **"Free plan is 5 photos per month"** — you've hit the cap. Wait until the 1st, or upgrade.
 - **The cards came back wrong or sparse** — try the same photo at a higher density. If Dense still produces too few cards, the image is probably too low-contrast for the model to read confidently. Retake with better light.
-- **You'd rather draw your own card boundaries** on a diagram — use [Image occlusion](/documentation/cards/image-occlusion) instead. Photo to deck is for question-and-answer extraction; image occlusion is for spatial "what's behind the cover" cards.
+- **You'd rather draw your own card boundaries** on a diagram — use [Image occlusion](/documentation/cards/image-occlusion/) instead. Photo to deck is for question-and-answer extraction; image occlusion is for spatial "what's behind the cover" cards.

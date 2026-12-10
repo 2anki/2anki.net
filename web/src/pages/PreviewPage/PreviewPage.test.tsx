@@ -224,7 +224,7 @@ describe('PreviewPage empty state', () => {
     const cta = screen.getByRole('link', {
       name: 'See how toggles become cards',
     });
-    expect(cta).toHaveAttribute('href', '/documentation/cards/notion-blocks');
+    expect(cta).toHaveAttribute('href', '/documentation/cards/notion-blocks/');
   });
 
   it('shows an icon, not an emoji, above the empty-state title', () => {

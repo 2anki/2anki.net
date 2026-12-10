@@ -69,7 +69,7 @@ description: Connect the 2anki MCP server and build Anki decks straight from a c
 - Preview a deck's cards before you download
 - List the decks you've already created
 
-Free accounts keep their normal monthly card limit; paid plans have no monthly card limit, and photos draw on your AI credits, the same [plans and limits](/documentation/reference/plans) as the web app.
+Free accounts keep their normal monthly card limit; paid plans have no monthly card limit, and photos draw on your AI credits, the same [plans and limits](/documentation/reference/plans/) as the web app.
 
 ## If something fails
 

@@ -5,14 +5,14 @@ const nclexCopy: LandingCopy = {
   relatedLinks: [
     {
       label: 'Make nursing flashcards from lecture slides',
-      href: '/nursing-flashcards',
+      href: '/nursing-flashcards/',
     },
     {
       label: 'Turn your First Aid notes into Step 1 cards',
-      href: '/step1-anki',
+      href: '/step1-anki/',
     },
-    { label: 'Convert a PDF to Anki', href: '/pdf-to-anki' },
-    { label: 'Browse every converter', href: '/convert' },
+    { label: 'Convert a PDF to Anki', href: '/pdf-to-anki/' },
+    { label: 'Browse every converter', href: '/convert/' },
   ],
   pathname: '/nclex-anki',
   title: 'NCLEX Anki cards from your review notes — 2anki',

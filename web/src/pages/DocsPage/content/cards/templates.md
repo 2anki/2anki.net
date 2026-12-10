@@ -3,7 +3,7 @@ title: Note types and templates
 description: Browse starter Anki note types, preview them, customize, and download.
 ---
 
-A note type is Anki's name for the card template — the front layout, the back layout, the CSS, the field list. 2anki ships a handful of starter note types you can drop into Anki as-is, or fork and edit in the browser. The library lives at [2anki.net/templates](https://2anki.net/templates).
+A note type is Anki's name for the card template — the front layout, the back layout, the CSS, the field list. 2anki ships a handful of starter note types you can drop into Anki as-is, or fork and edit in the browser. The library lives at [2anki.net/templates](https://2anki.net/templates/).
 
 **Plan:** Free for browsing, previewing, and downloading. Creating and saving your own templates needs an account.
 
@@ -17,7 +17,7 @@ If you just want cards from your notes, you don't have to touch this page — 2a
 
 ## Browse the library
 
-Open [2anki.net/templates](https://2anki.net/templates). Three sections show up, in order:
+Open [2anki.net/templates](https://2anki.net/templates/). Three sections show up, in order:
 
 - **Your note types** — anything you've created or customized in the browser (logged-in only).
 - **Official 2anki templates** — handcrafted designs we ship and maintain. Examples: Abhiyan Night Mode, Alexander Deluxe Blue, Material, Only Notion.
@@ -53,6 +53,6 @@ To make a note type from scratch, click **New note type** in the top right of th
 
 ## Related
 
-- [Card types](/documentation/cards/card-types) — what kind of card each template produces
-- [Card options](/documentation/cards/card-options) — the per-upload conversion settings
-- [Glossary — Note type](/documentation/reference/glossary) — the term as Anki uses it
+- [Card types](/documentation/cards/card-types/) — what kind of card each template produces
+- [Card options](/documentation/cards/card-options/) — the per-upload conversion settings
+- [Glossary — Note type](/documentation/reference/glossary/) — the term as Anki uses it

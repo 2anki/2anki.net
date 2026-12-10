@@ -201,7 +201,7 @@ describe('PrintForm', () => {
     });
     expect(
       screen.getByRole('link', { name: /See all plans/i })
-    ).toHaveAttribute('href', '/pricing');
+    ).toHaveAttribute('href', '/pricing/');
     expect(
       screen.queryByRole('button', { name: /Download the full PDF/i })
     ).not.toBeInTheDocument();

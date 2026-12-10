@@ -61,12 +61,12 @@ const convertNotionToAnki: AnswerConfig = {
   relatedLinks: [
     {
       label: 'Auto Sync — automatic Notion to Anki sync',
-      href: '/answers/notion-to-anki-sync?ref=ai',
+      href: '/answers/notion-to-anki-sync/?ref=ai',
     },
-    { label: 'Pricing', href: '/pricing?ref=ai' },
+    { label: 'Pricing', href: '/pricing/?ref=ai' },
     {
-      label: '/convert/notion-to-anki',
-      href: '/convert/notion-to-anki?ref=ai',
+      label: '/notion-to-anki',
+      href: '/notion-to-anki/?ref=ai',
     },
   ],
 };
@@ -100,7 +100,7 @@ const notionToAnkiSync: AnswerConfig = {
   relatedLinks: [
     {
       label: 'How to convert Notion to Anki',
-      href: '/answers/convert-notion-to-anki?ref=ai',
+      href: '/answers/convert-notion-to-anki/?ref=ai',
     },
     { label: 'Auto Sync setup', href: '/ankify/setup?ref=ai' },
   ],
@@ -133,11 +133,11 @@ const pdfToAnki: AnswerConfig = {
     },
   ],
   relatedLinks: [
-    { label: 'PDF to Anki converter', href: '/convert/pdf-to-anki?ref=ai' },
-    { label: 'Pricing — Pro plan', href: '/pricing?ref=ai' },
+    { label: 'PDF to Anki converter', href: '/pdf-to-anki/?ref=ai' },
+    { label: 'Pricing — Pro plan', href: '/pricing/?ref=ai' },
     {
       label: 'How to convert Notion to Anki',
-      href: '/answers/convert-notion-to-anki?ref=ai',
+      href: '/answers/convert-notion-to-anki/?ref=ai',
     },
   ],
 };
@@ -169,12 +169,12 @@ const quizletToAnki: AnswerConfig = {
     },
   ],
   relatedLinks: [
-    { label: 'Quizlet to Anki converter', href: '/quizlet-to-anki?ref=ai' },
+    { label: 'Quizlet to Anki converter', href: '/quizlet-to-anki/?ref=ai' },
     {
       label: 'How to convert Notion to Anki',
-      href: '/answers/convert-notion-to-anki?ref=ai',
+      href: '/answers/convert-notion-to-anki/?ref=ai',
     },
-    { label: 'Pricing', href: '/pricing?ref=ai' },
+    { label: 'Pricing', href: '/pricing/?ref=ai' },
   ],
 };
 
@@ -225,10 +225,10 @@ const fsrsExplained: AnswerConfig = {
   relatedLinks: [
     {
       label: 'Convert Notion to Anki',
-      href: '/answers/convert-notion-to-anki?ref=ai',
+      href: '/answers/convert-notion-to-anki/?ref=ai',
     },
-    { label: 'Convert a PDF to Anki', href: '/answers/pdf-to-anki?ref=ai' },
-    { label: 'Pricing', href: '/pricing?ref=ai' },
+    { label: 'Convert a PDF to Anki', href: '/answers/pdf-to-anki/?ref=ai' },
+    { label: 'Pricing', href: '/pricing/?ref=ai' },
   ],
 };
 
@@ -282,20 +282,20 @@ const lectureNotesToAnki: AnswerConfig = {
     },
   ],
   relatedLinks: [
-    { label: 'Convert a PDF to Anki', href: '/answers/pdf-to-anki?ref=ai' },
+    { label: 'Convert a PDF to Anki', href: '/answers/pdf-to-anki/?ref=ai' },
     {
       label: 'Convert a Word document to Anki',
-      href: '/answers/word-to-anki?ref=ai',
+      href: '/answers/word-to-anki/?ref=ai',
     },
     {
       label: 'Make image occlusion cards',
-      href: '/answers/image-occlusion-anki?ref=ai',
+      href: '/answers/image-occlusion-anki/?ref=ai',
     },
     {
       label: 'Convert Notion to Anki',
-      href: '/answers/convert-notion-to-anki?ref=ai',
+      href: '/answers/convert-notion-to-anki/?ref=ai',
     },
-    { label: 'Pricing', href: '/pricing?ref=ai' },
+    { label: 'Pricing', href: '/pricing/?ref=ai' },
   ],
 };
 
@@ -350,10 +350,10 @@ const wordToAnki: AnswerConfig = {
   relatedLinks: [
     {
       label: 'Turn lecture notes into Anki flashcards',
-      href: '/answers/lecture-notes-to-anki?ref=ai',
+      href: '/answers/lecture-notes-to-anki/?ref=ai',
     },
-    { label: 'Convert a PDF to Anki', href: '/answers/pdf-to-anki?ref=ai' },
-    { label: 'Pricing', href: '/pricing?ref=ai' },
+    { label: 'Convert a PDF to Anki', href: '/answers/pdf-to-anki/?ref=ai' },
+    { label: 'Pricing', href: '/pricing/?ref=ai' },
   ],
 };
 
@@ -408,10 +408,10 @@ const imageOcclusionAnki: AnswerConfig = {
   relatedLinks: [
     {
       label: 'Turn lecture notes into Anki flashcards',
-      href: '/answers/lecture-notes-to-anki?ref=ai',
+      href: '/answers/lecture-notes-to-anki/?ref=ai',
     },
     { label: 'Image occlusion editor', href: '/image-occlusion?ref=ai' },
-    { label: 'Pricing', href: '/pricing?ref=ai' },
+    { label: 'Pricing', href: '/pricing/?ref=ai' },
   ],
 };
 
@@ -466,17 +466,17 @@ const googleDocsToAnki: AnswerConfig = {
   relatedLinks: [
     {
       label: 'Convert a Word document to Anki',
-      href: '/answers/word-to-anki?ref=ai',
+      href: '/answers/word-to-anki/?ref=ai',
     },
     {
       label: 'Markdown to Anki converter',
-      href: '/convert/markdown-to-anki?ref=ai',
+      href: '/markdown-to-anki/?ref=ai',
     },
     {
       label: 'Turn lecture notes into Anki flashcards',
-      href: '/answers/lecture-notes-to-anki?ref=ai',
+      href: '/answers/lecture-notes-to-anki/?ref=ai',
     },
-    { label: 'Pricing', href: '/pricing?ref=ai' },
+    { label: 'Pricing', href: '/pricing/?ref=ai' },
   ],
 };
 
@@ -532,13 +532,13 @@ const handwrittenNotesToAnki: AnswerConfig = {
     { label: 'Photo to flashcards', href: '/photo-to-deck?ref=ai' },
     {
       label: 'Make image occlusion cards',
-      href: '/answers/image-occlusion-anki?ref=ai',
+      href: '/answers/image-occlusion-anki/?ref=ai',
     },
     {
       label: 'Turn lecture notes into Anki flashcards',
-      href: '/answers/lecture-notes-to-anki?ref=ai',
+      href: '/answers/lecture-notes-to-anki/?ref=ai',
     },
-    { label: 'Pricing', href: '/pricing?ref=ai' },
+    { label: 'Pricing', href: '/pricing/?ref=ai' },
   ],
 };
 
@@ -591,16 +591,16 @@ const textbookToAnki: AnswerConfig = {
     },
   ],
   relatedLinks: [
-    { label: 'PDF to Anki converter', href: '/convert/pdf-to-anki?ref=ai' },
+    { label: 'PDF to Anki converter', href: '/pdf-to-anki/?ref=ai' },
     {
       label: 'How to convert a PDF to Anki',
-      href: '/answers/pdf-to-anki?ref=ai',
+      href: '/answers/pdf-to-anki/?ref=ai',
     },
     {
       label: 'Make image occlusion cards',
-      href: '/answers/image-occlusion-anki?ref=ai',
+      href: '/answers/image-occlusion-anki/?ref=ai',
     },
-    { label: 'Pricing — Pro plan', href: '/pricing?ref=ai' },
+    { label: 'Pricing — Pro plan', href: '/pricing/?ref=ai' },
   ],
 };
 
@@ -655,17 +655,17 @@ const kindleHighlightsToAnki: AnswerConfig = {
   relatedLinks: [
     {
       label: 'Kindle highlights to Anki converter',
-      href: '/convert/kindle-to-anki?ref=ai',
+      href: '/convert/kindle-to-anki/?ref=ai',
     },
     {
       label: 'Convert EPUB highlights to Anki',
-      href: '/convert/epub-to-anki?ref=ai',
+      href: '/convert/epub-to-anki/?ref=ai',
     },
     {
       label: 'Turn a textbook chapter into Anki flashcards',
-      href: '/answers/textbook-to-anki?ref=ai',
+      href: '/answers/textbook-to-anki/?ref=ai',
     },
-    { label: 'Pricing', href: '/pricing?ref=ai' },
+    { label: 'Pricing', href: '/pricing/?ref=ai' },
   ],
 };
 
@@ -720,21 +720,21 @@ const languageAppToAnki: AnswerConfig = {
   relatedLinks: [
     {
       label: 'Move Language Reactor saves to Anki',
-      href: '/convert/language-reactor-to-anki?ref=ai',
+      href: '/convert/language-reactor-to-anki/?ref=ai',
     },
     {
       label: 'Move Pleco flashcards to Anki',
-      href: '/convert/pleco-to-anki?ref=ai',
+      href: '/convert/pleco-to-anki/?ref=ai',
     },
     {
       label: 'Move Lingvist flashcards to Anki',
-      href: '/convert/lingvist-to-anki?ref=ai',
+      href: '/convert/lingvist-to-anki/?ref=ai',
     },
     {
       label: 'Anki for Japanese — JLPT, kanji, vocab',
-      href: '/anki-for-japanese?ref=ai',
+      href: '/anki-for-japanese/?ref=ai',
     },
-    { label: 'Browse every converter', href: '/convert?ref=ai' },
+    { label: 'Browse every converter', href: '/convert/?ref=ai' },
   ],
 };
 
@@ -789,21 +789,21 @@ const obsidianToAnki: AnswerConfig = {
   relatedLinks: [
     {
       label: 'Markdown to Anki converter',
-      href: '/convert/markdown-to-anki?ref=ai',
+      href: '/markdown-to-anki/?ref=ai',
     },
     {
       label: 'Convert Google Docs to Anki',
-      href: '/answers/google-docs-to-anki?ref=ai',
+      href: '/answers/google-docs-to-anki/?ref=ai',
     },
     {
       label: 'Convert a Word document to Anki',
-      href: '/answers/word-to-anki?ref=ai',
+      href: '/answers/word-to-anki/?ref=ai',
     },
     {
       label: 'How to convert a PDF to Anki',
-      href: '/answers/pdf-to-anki?ref=ai',
+      href: '/answers/pdf-to-anki/?ref=ai',
     },
-    { label: 'Pricing', href: '/pricing?ref=ai' },
+    { label: 'Pricing', href: '/pricing/?ref=ai' },
   ],
 };
 
@@ -854,25 +854,25 @@ const claudeToAnki: AnswerConfig = {
   relatedLinks: [
     {
       label: 'Use 2anki in Claude: full walkthrough',
-      href: '/documentation/start-here/use-in-claude?ref=ai',
+      href: '/documentation/start-here/use-in-claude/?ref=ai',
     },
     {
       label: 'MCP connector reference',
-      href: '/documentation/reference/mcp?ref=ai',
+      href: '/documentation/reference/mcp/?ref=ai',
     },
     {
       label: 'Make Anki flashcards in ChatGPT',
-      href: '/answers/chatgpt-to-anki?ref=ai',
+      href: '/answers/chatgpt-to-anki/?ref=ai',
     },
     {
       label: 'Make Anki flashcards in Gemini',
-      href: '/answers/gemini-to-anki?ref=ai',
+      href: '/answers/gemini-to-anki/?ref=ai',
     },
     {
       label: 'Turn handwritten notes into Anki flashcards',
-      href: '/answers/handwritten-notes-to-anki?ref=ai',
+      href: '/answers/handwritten-notes-to-anki/?ref=ai',
     },
-    { label: 'Pricing', href: '/pricing?ref=ai' },
+    { label: 'Pricing', href: '/pricing/?ref=ai' },
   ],
 };
 
@@ -925,21 +925,21 @@ const chatgptToAnki: AnswerConfig = {
   relatedLinks: [
     {
       label: 'Set up 2anki in ChatGPT — full walkthrough',
-      href: '/documentation/start-here/use-in-claude?ref=ai',
+      href: '/documentation/start-here/use-in-claude/?ref=ai',
     },
     {
       label: 'MCP connector reference',
-      href: '/documentation/reference/mcp?ref=ai',
+      href: '/documentation/reference/mcp/?ref=ai',
     },
     {
       label: 'Make Anki flashcards in Claude',
-      href: '/answers/claude-to-anki?ref=ai',
+      href: '/answers/claude-to-anki/?ref=ai',
     },
     {
       label: 'Make Anki flashcards in Gemini',
-      href: '/answers/gemini-to-anki?ref=ai',
+      href: '/answers/gemini-to-anki/?ref=ai',
     },
-    { label: 'Pricing', href: '/pricing?ref=ai' },
+    { label: 'Pricing', href: '/pricing/?ref=ai' },
   ],
 };
 
@@ -990,21 +990,21 @@ const geminiToAnki: AnswerConfig = {
   relatedLinks: [
     {
       label: 'MCP connector reference',
-      href: '/documentation/reference/mcp?ref=ai',
+      href: '/documentation/reference/mcp/?ref=ai',
     },
     {
       label: 'Markdown to Anki converter',
-      href: '/convert/markdown-to-anki?ref=ai',
+      href: '/markdown-to-anki/?ref=ai',
     },
     {
       label: 'Make Anki flashcards in Claude',
-      href: '/answers/claude-to-anki?ref=ai',
+      href: '/answers/claude-to-anki/?ref=ai',
     },
     {
       label: 'Make Anki flashcards in ChatGPT',
-      href: '/answers/chatgpt-to-anki?ref=ai',
+      href: '/answers/chatgpt-to-anki/?ref=ai',
     },
-    { label: 'Pricing', href: '/pricing?ref=ai' },
+    { label: 'Pricing', href: '/pricing/?ref=ai' },
   ],
 };
 

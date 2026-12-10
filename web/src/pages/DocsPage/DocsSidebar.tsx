@@ -74,7 +74,7 @@ export function DocsSidebar({
                       </a>
                     ) : (
                       <NavLink
-                        to={`/documentation/${item.slug}`}
+                        to={`/documentation/${item.slug}/`}
                         className={({ isActive }) =>
                           `${styles.sidebarLink} ${
                             isActive ? styles.sidebarLinkActive : ''

@@ -1,0 +1,6 @@
+{
+  "id": "2026-12-10-links-open-in-one-hop",
+  "date": "2026-12-10",
+  "type": "fix",
+  "title": "Links across the site open their page in one step, and the sidebar and docs menu highlight the page you opened"
+}

@@ -24,7 +24,7 @@ export default function NotADeckHandoff({ file, onCancel }: Readonly<Props>) {
           className={`${sharedStyles.btnPrimary} ${sharedStyles.btnInline}`}
           onClick={() => {
             track('apkg_upload_handoff_clicked', { to: 'upload' });
-            navigate('/upload', { state: { [HANDOFF_FILE_STATE_KEY]: file } });
+            navigate('/upload/', { state: { [HANDOFF_FILE_STATE_KEY]: file } });
           }}
         >
           {t('deckUpload.notADeckAction')}

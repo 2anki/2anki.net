@@ -446,8 +446,8 @@ describe('LandingPage home hero', () => {
 describe('Notion pillar page', () => {
   it('routes authority to the toggle and export intent pages', () => {
     const hrefs = (notionCopy.relatedLinks ?? []).map((link) => link.href);
-    expect(hrefs).toContain('/convert/notion-toggles-to-anki');
-    expect(hrefs).toContain('/convert/notion-export-to-anki');
+    expect(hrefs).toContain('/convert/notion-toggles-to-anki/');
+    expect(hrefs).toContain('/convert/notion-export-to-anki/');
   });
 
   it('answers the export, database, and cloze intents in its FAQ', () => {

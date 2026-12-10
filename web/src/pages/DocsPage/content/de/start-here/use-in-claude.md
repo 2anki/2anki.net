@@ -69,7 +69,7 @@ description: Den 2anki-MCP-Server verbinden und Anki-Decks direkt aus einem Gesp
 - Die Karten eines Decks vor dem Download anzeigen
 - Deine bereits erstellten Decks auflisten
 
-Kostenlose Konten behalten ihr normales monatliches Kartenlimit; bezahlte Pläne haben kein monatliches Kartenlimit, und Fotos nutzen KI-Credits, mit denselben [Plänen und Limits](/documentation/reference/plans) wie in der Web-App.
+Kostenlose Konten behalten ihr normales monatliches Kartenlimit; bezahlte Pläne haben kein monatliches Kartenlimit, und Fotos nutzen KI-Credits, mit denselben [Plänen und Limits](/documentation/reference/plans/) wie in der Web-App.
 
 ## Wenn etwas fehlschlägt
 

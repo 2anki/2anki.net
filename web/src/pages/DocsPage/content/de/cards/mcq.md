@@ -88,4 +88,4 @@ Wenn der Parser keine einzelne richtige Antwort bestimmen kann, erstellt er stat
 
 ## Geltungsbereich
 
-MCQ-Erkennung läuft auf Notion-HTML-Exporten (`.zip` oder `.html`) und auf reinen Markdown-Uploads — dieselbe `- Question / - [x] Option`-Form funktioniert in beiden. XLSX-, PPTX- und Google-Docs-Uploads nutzen die bestehende Basic-/Cloze-Pipeline — siehe [Kartentypen](/documentation/cards/card-types) für diese.
+MCQ-Erkennung läuft auf Notion-HTML-Exporten (`.zip` oder `.html`) und auf reinen Markdown-Uploads — dieselbe `- Question / - [x] Option`-Form funktioniert in beiden. XLSX-, PPTX- und Google-Docs-Uploads nutzen die bestehende Basic-/Cloze-Pipeline — siehe [Kartentypen](/documentation/cards/card-types/) für diese.

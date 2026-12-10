@@ -4,11 +4,11 @@ const aiFlashcardGeneratorCopy: LandingCopy = {
   relatedLinks: [
     {
       label: 'Turn a photo of your notes into cards',
-      href: '/convert/photo-to-anki',
+      href: '/convert/photo-to-anki/',
     },
-    { label: 'Convert a PDF to Anki', href: '/pdf-to-anki' },
-    { label: 'Convert Notion pages to Anki', href: '/notion-to-anki' },
-    { label: 'See plans and AI credits', href: '/pricing' },
+    { label: 'Convert a PDF to Anki', href: '/pdf-to-anki/' },
+    { label: 'Convert Notion pages to Anki', href: '/notion-to-anki/' },
+    { label: 'See plans and AI credits', href: '/pricing/' },
   ],
   pathname: '/ai-flashcard-generator',
   homeHero: true,

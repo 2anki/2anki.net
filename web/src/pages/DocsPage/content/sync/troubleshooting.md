@@ -5,7 +5,7 @@ description: Three things to try when your deck won't update.
 
 Sync runs every five minutes in the background. Most of the time you don't notice it. When it does get stuck, it's almost always one of the three things below.
 
-**Plan:** Auto Sync subscribers and Lifetime (sync is gated by the same access as [How sync works](/documentation/sync/how-it-works))
+**Plan:** Auto Sync subscribers and Lifetime (sync is gated by the same access as [How sync works](/documentation/sync/how-it-works/))
 
 ## Page didn't sync
 
@@ -22,7 +22,7 @@ If the dashboard shows runs are succeeding but the deck still isn't updating, it
 
 Anki doesn't warn you about duplicates. They just appear in the deck, so it's easy to miss them until you're reviewing. Sync remembers your cards under your account, so edits update your existing cards instead of adding copies. If a deck doubled during the July export bug, that's a one-time cleanup: clear the extra set once and it stays clear.
 
-See [Update your deck, keep your reviews](/documentation/cards/duplicate-cards) for the cleanup steps and why this happens.
+See [Update your deck, keep your reviews](/documentation/cards/duplicate-cards/) for the cleanup steps and why this happens.
 
 ## I see two copies of the same cards
 
@@ -32,9 +32,9 @@ The copies to keep are the ones carrying your review history; which set that is 
 2. Sort by the **Created** column to group the copies.
 3. Delete the copies with 0 reviews with **Notes → Delete**. Keep the ones with your real review counts.
 
-Future imports of the same page update the cards you kept, in place. Full walkthrough: [Update your deck, keep your reviews](/documentation/cards/duplicate-cards).
+Future imports of the same page update the cards you kept, in place. Full walkthrough: [Update your deck, keep your reviews](/documentation/cards/duplicate-cards/).
 
-If both copies have review history you care about, [contact us](/documentation/help/contact) before deleting either. We can sometimes merge.
+If both copies have review history you care about, [contact us](/documentation/help/contact/) before deleting either. We can sometimes merge.
 
 ## I revoked access by mistake
 
@@ -50,5 +50,5 @@ Your card history isn't lost. The dashboard remembers which Notion pages mapped 
 
 If none of the above helped:
 
-- Check [Common problems](/documentation/help/common-problems) for any error message you're seeing.
-- [Contact us](/documentation/help/contact) — include the Notion page name, the Ankify run timestamp, and the error message from the dashboard.
+- Check [Common problems](/documentation/help/common-problems/) for any error message you're seeing.
+- [Contact us](/documentation/help/contact/) — include the Notion page name, the Ankify run timestamp, and the error message from the dashboard.

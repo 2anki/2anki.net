@@ -40,4 +40,4 @@ Eine **Deck-Grenze** startet ein brandneues Deck auf oberster Ebene. Ein **Unter
 
 Wenn du willst, dass eine Notion-Unterseite zu einem _Unterdeck_ statt zu einem separaten Deck auf oberster Ebene wird, lass `page` als Deck-Grenze ausgewählt und füge `child_page` (oder welchen Block auch immer) unten zu **Sub-decks** hinzu.
 
-Siehe [Parser-Regeln](/documentation/cards/parser-rules) für die vollständige Aufschlüsselung jeder Regelgruppe und [Notion-Blöcke, die wir unterstützen](/documentation/cards/notion-blocks) für das, was jeder Block auf der Karte selbst bewirkt.
+Siehe [Parser-Regeln](/documentation/cards/parser-rules/) für die vollständige Aufschlüsselung jeder Regelgruppe und [Notion-Blöcke, die wir unterstützen](/documentation/cards/notion-blocks/) für das, was jeder Block auf der Karte selbst bewirkt.

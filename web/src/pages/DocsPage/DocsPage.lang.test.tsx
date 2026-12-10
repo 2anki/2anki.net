@@ -63,12 +63,11 @@ describe('DocsPage document language', () => {
     await useAppLanguage('de');
     renderAt('/documentation/start-here/upload-a-file');
     const sidebar = document.getElementById('docs-sidebar') as HTMLElement;
-    expect(sidebar.querySelector('a[href$="reference/terms"]')).toHaveAttribute(
-      'lang',
-      'en'
-    );
     expect(
-      sidebar.querySelector('a[href$="start-here/upload-a-file"]')
+      sidebar.querySelector('a[href$="reference/terms/"]')
+    ).toHaveAttribute('lang', 'en');
+    expect(
+      sidebar.querySelector('a[href$="start-here/upload-a-file/"]')
     ).toHaveAttribute('lang', 'de');
   });
 

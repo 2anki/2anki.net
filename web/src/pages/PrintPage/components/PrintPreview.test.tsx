@@ -68,7 +68,7 @@ describe('PrintPreview', () => {
     expect(onPass).toHaveBeenCalledTimes(1);
     expect(
       screen.getByRole('link', { name: /See all plans/i })
-    ).toHaveAttribute('href', '/pricing');
+    ).toHaveAttribute('href', '/pricing/');
     expect(screen.queryByText(/Uses your 1 free PDF/i)).not.toBeInTheDocument();
   });
 

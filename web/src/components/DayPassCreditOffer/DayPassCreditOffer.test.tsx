@@ -283,7 +283,7 @@ describe('DayPassCreditOffer', () => {
     ).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'See all plans' })).toHaveAttribute(
       'href',
-      '/pricing'
+      '/pricing/'
     );
     expect(
       screen.queryByText('Move up to the Semester Pass for $23')
