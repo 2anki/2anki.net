@@ -74,7 +74,7 @@ function AnswersPage({ setErrorMessage }: Readonly<Props>) {
           <h2 className={styles.sectionHeading} lang="en">
             {config.uploadPrompt}
           </h2>
-          <UploadForm setErrorMessage={setErrorMessage} />
+          <UploadForm setErrorMessage={setErrorMessage} deckHeadingLevel={3} />
         </section>
       )}
 

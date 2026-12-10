@@ -6,6 +6,8 @@ import {
   waitFor,
 } from '@testing-library/react';
 import '@testing-library/jest-dom';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
@@ -14,7 +16,6 @@ import UploadForm from './UploadForm';
 import formStyles from './UploadForm.module.css';
 import { track } from '../../../../lib/analytics/track';
 import { useUserLocals } from '../../../../lib/hooks/useUserLocals';
-import { useCardUsage } from '../../../../lib/hooks/useCardUsage';
 import { clearPassToken } from '../../../../lib/anonymousPass';
 import { resetPendingUploadStoreForTests } from '../../../../lib/upload/pendingUpload';
 import { resetLastDeckStoreForTests } from '../../../../lib/upload/lastDeck';
@@ -44,11 +45,6 @@ vi.mock('../../../../lib/reportClientError', async (importOriginal) => ({
   reportClientError: vi.fn(),
 }));
 
-vi.mock('../../../../lib/hooks/useCardUsage', () => ({
-  useCardUsage: vi.fn(() => null),
-  CARD_USAGE_QUERY_KEY: ['cardUsage'],
-}));
-
 vi.mock('../../../../lib/hooks/usePassPrices', () => ({
   usePassPrices: () => ({ '24h': '$6', '7d': '$12', '120d': '$29' }),
 }));
@@ -60,25 +56,25 @@ vi.mock('./dropWaitPlan', () => ({
 type Locals = ReturnType<typeof useUserLocals>['data'];
 
 const signedInFree = {
-  user: { id: 1 },
+  user: { id: 1, email: 'free@example.com' },
   locals: { owner: 1, patreon: false, subscriber: false },
   features: {},
 } as unknown as Locals;
 
 const subscriber = {
-  user: { id: 2 },
+  user: { id: 2, email: 'sub@example.com' },
   locals: { owner: 2, patreon: false, subscriber: true },
   features: {},
 } as unknown as Locals;
 
 const passHolder = {
-  user: { id: 3 },
+  user: { id: 3, email: 'pass@example.com' },
   locals: { owner: 3, patreon: false, subscriber: true, passKind: '24h' },
   features: {},
 } as unknown as Locals;
 
 const lifetime = {
-  user: { id: 4, patreon: true },
+  user: { id: 4, email: 'life@example.com', patreon: true },
   locals: { owner: 4, patreon: true, subscriber: false },
   features: {},
 } as unknown as Locals;
@@ -89,12 +85,31 @@ const signedOut = {
   features: {},
 } as unknown as Locals;
 
-const usage = (cardsUsed: number) => ({
-  cards_used: cardsUsed,
-  cards_limit: 100,
-  unlimited: false,
-  loading: false,
-});
+type UsageReply =
+  | { kind: 'used'; cards: number }
+  | { kind: 'failed' }
+  | { kind: 'pending' };
+
+const used = (cards: number): UsageReply => ({ kind: 'used', cards });
+
+let usageReply: UsageReply = used(0);
+
+function answerUsage(): Promise<Response> {
+  if (usageReply.kind === 'pending') return new Promise(() => {});
+  if (usageReply.kind === 'failed') {
+    return Promise.resolve(new Response('{}', { status: 500 }));
+  }
+  return Promise.resolve(
+    new Response(
+      JSON.stringify({
+        cards_used: usageReply.cards,
+        cards_limit: 100,
+        unlimited: false,
+      }),
+      { status: 200, headers: { 'Content-Type': 'application/json' } }
+    )
+  );
+}
 
 function setLocals(data: Locals) {
   vi.mocked(useUserLocals).mockReturnValue({
@@ -108,11 +123,13 @@ function setLocals(data: Locals) {
 
 function holdUploads() {
   const answers: Array<(response: unknown) => void> = [];
-  const fetchMock = vi.fn((url: string) =>
-    url === '/api/upload/file'
-      ? new Promise((resolve) => answers.push(resolve))
-      : Promise.resolve(new Response(null, { status: 204 }))
-  );
+  const fetchMock = vi.fn((url: string) => {
+    if (url === '/api/upload/file') {
+      return new Promise((resolve) => answers.push(resolve));
+    }
+    if (url === '/api/users/usage') return answerUsage();
+    return Promise.resolve(new Response(null, { status: 204 }));
+  });
   vi.stubGlobal('fetch', fetchMock);
   return {
     fetchMock,
@@ -174,14 +191,15 @@ async function dropFile() {
   });
 }
 
+const callsTo = (fetchMock: ReturnType<typeof vi.fn>, url: string) =>
+  fetchMock.mock.calls.filter(([called]) => called === url);
+
 async function convert(extraHeaders: Record<string, string> = {}) {
   const server = holdUploads();
   const view = renderForm();
   await dropFile();
   await waitFor(() =>
-    expect(
-      server.fetchMock.mock.calls.filter(([url]) => url === '/api/upload/file')
-    ).toHaveLength(1)
+    expect(callsTo(server.fetchMock, '/api/upload/file')).toHaveLength(1)
   );
   return {
     ...view,
@@ -190,8 +208,24 @@ async function convert(extraHeaders: Record<string, string> = {}) {
   };
 }
 
+async function settle() {
+  await act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 30));
+  });
+}
+
 const deckDownloads = () =>
   vi.mocked(track).mock.calls.filter(([name]) => name === 'deck_downloaded');
+
+function expectAboveMakeAnother(offer: HTMLElement) {
+  const makeAnother = screen.getByRole('button', {
+    name: 'Make another deck',
+  });
+  expect(
+    offer.compareDocumentPosition(makeAnother) &
+      Node.DOCUMENT_POSITION_FOLLOWING
+  ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+}
 
 let anchorClick: ReturnType<typeof vi.spyOn>;
 
@@ -201,7 +235,7 @@ beforeEach(() => {
   globalThis.localStorage.clear();
   globalThis.URL.createObjectURL = vi.fn(() => 'blob:deck');
   vi.mocked(track).mockClear();
-  vi.mocked(useCardUsage).mockReturnValue(null);
+  usageReply = used(0);
   anchorClick = vi
     .spyOn(HTMLAnchorElement.prototype, 'click')
     .mockImplementation(() => {});
@@ -215,17 +249,37 @@ afterEach(() => {
 });
 
 describe('UploadForm while the deck is made', () => {
-  it('says how long it usually takes and draws no progress bar it cannot back', async () => {
+  it('moves an activity track under the heading and says how long it usually takes', async () => {
     const { container } = await convert();
 
-    expect(screen.getByText('Making your deck')).toBeInTheDocument();
+    const heading = screen.getByText('Making your deck');
+    const activity = container.querySelector('[data-testid="activity-track"]');
+    expect(activity).toHaveAttribute('aria-hidden', 'true');
+    expect(
+      heading.compareDocumentPosition(activity as Element) &
+        Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
     expect(
       screen.getByText(
         'Images, code blocks, cloze, and formatting carry over. Usually a few seconds.'
       )
     ).toBeInTheDocument();
+  });
+
+  it('claims no percent it cannot back while the deck is built', async () => {
+    await convert();
+
     expect(screen.queryByRole('progressbar')).toBeNull();
-    expect(container.querySelector('[class*="progressTrack"]')).toBeNull();
+  });
+
+  it('stops the activity track for people who ask for reduced motion', () => {
+    const css = readFileSync(join(__dirname, 'UploadForm.module.css'), 'utf8');
+    const reduced = css.slice(
+      css.lastIndexOf('@media (prefers-reduced-motion: reduce)')
+    );
+
+    expect(css).toMatch(/\.activityFill \{[^}]*animation: activitySlide/);
+    expect(reduced).toMatch(/\.activityFill \{[^}]*animation: none !important/);
   });
 });
 
@@ -263,41 +317,87 @@ describe('UploadForm when the deck is ready', () => {
     expect(deckDownloads()).toHaveLength(1);
   });
 
-  it('lists the conversion warnings after Make another deck', async () => {
+  it('offers one way to download again, not the button and a late fallback link', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      const { finish } = await convert();
+      await finish();
+      await screen.findByText('Your deck is ready');
+      await act(async () => {
+        vi.advanceTimersByTime(3500);
+      });
+
+      expect(
+        screen
+          .getAllByRole('button', { name: /Download/ })
+          .map((b) => b.textContent)
+      ).toEqual(['Download deck']);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('lists the conversion warnings under the download', async () => {
     const { finish } = await convert({ 'X-Warning': 'Two pages were empty.' });
     await finish();
 
     const warning = await screen.findByText('Two pages were empty.');
-    const makeAnother = screen.getByRole('button', {
-      name: 'Make another deck',
-    });
+    const download = screen.getByRole('button', { name: 'Download deck' });
 
     expect(
       warning.closest(`.${CSS.escape(formStyles.noticeList)}`)
     ).not.toBeNull();
     expect(
-      makeAnother.compareDocumentPosition(warning) &
+      download.compareDocumentPosition(warning) &
         Node.DOCUMENT_POSITION_FOLLOWING
     ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
   });
 });
 
-describe('UploadForm free cards left after a deck', () => {
-  it('tells a signed-in free account how many free cards are left this month', async () => {
-    vi.mocked(useCardUsage).mockReturnValue(usage(58));
+describe('UploadForm keeps every offer above Make another deck', () => {
+  it('puts the monthly-limit partial offer above Make another deck', async () => {
+    const { finish } = await convert({
+      'X-Cards-Held-Back': '300',
+      'X-Held-For-Plan': '1',
+    });
+    await finish();
+
+    expectAboveMakeAnother(
+      await screen.findByRole('region', {
+        name: 'Cards held back by the monthly limit',
+      })
+    );
+  });
+
+  it('puts the account offer for a signed-out visitor above Make another deck', async () => {
+    setLocals(signedOut);
     const { finish } = await convert();
     await finish();
 
+    expectAboveMakeAnother(
+      await screen.findByRole('region', {
+        name: 'Create a free account to save your decks',
+      })
+    );
+  });
+});
+
+describe('UploadForm free cards left after a deck', () => {
+  it('tells a signed-in free account how many free cards are left, read after the deck', async () => {
+    usageReply = used(10);
+    const { finish } = await convert();
+    usageReply = used(52);
+    await finish();
+
     expect((await screen.findByTestId('free-cards-left')).textContent).toBe(
-      '42 of 100 free cards left this month.'
+      '48 of 100 free cards left this month.'
     );
   });
 
   it('says none are left, not a negative count, once the deck went past the month', async () => {
-    let cardsUsed = 90;
-    vi.mocked(useCardUsage).mockImplementation(() => usage(cardsUsed));
+    usageReply = used(90);
     const { finish } = await convert();
-    cardsUsed = 132;
+    usageReply = used(132);
     await finish();
 
     expect((await screen.findByTestId('free-cards-left')).textContent).toBe(
@@ -305,12 +405,39 @@ describe('UploadForm free cards left after a deck', () => {
     );
   });
 
-  it('waits for the usage read instead of showing a stale count', async () => {
-    vi.mocked(useCardUsage).mockReturnValue({ ...usage(58), loading: true });
+  it('shows no count while the read after the deck is still out, rather than the one from before it', async () => {
+    usageReply = used(10);
     const { finish } = await convert();
+    usageReply = { kind: 'pending' };
     await finish();
 
     await screen.findByText('Your deck is ready');
+    await settle();
+    expect(screen.queryByTestId('free-cards-left')).toBeNull();
+  });
+
+  it('shows no count when the read after the deck fails, rather than a made-up 100 of 100', async () => {
+    usageReply = used(10);
+    const { finish } = await convert();
+    usageReply = { kind: 'failed' };
+    await finish();
+
+    await screen.findByText('Your deck is ready');
+    await settle();
+    expect(screen.queryByTestId('free-cards-left')).toBeNull();
+  });
+
+  it('leaves the line out when the month ran out partway through the deck', async () => {
+    usageReply = used(60);
+    const { finish } = await convert({
+      'X-Cards-Held-Back': '300',
+      'X-Held-For-Plan': '1',
+    });
+    usageReply = used(100);
+    await finish();
+
+    await screen.findByText('This deck has 42 of 342 cards');
+    await settle();
     expect(screen.queryByTestId('free-cards-left')).toBeNull();
   });
 
@@ -321,11 +448,12 @@ describe('UploadForm free cards left after a deck', () => {
     ['a signed-out visitor', signedOut],
   ])('leaves the line out for %s', async (_who, locals) => {
     setLocals(locals);
-    vi.mocked(useCardUsage).mockReturnValue(usage(58));
+    usageReply = used(42);
     const { finish } = await convert();
     await finish();
 
     await screen.findByText('Your deck is ready');
+    await settle();
     expect(screen.queryByTestId('free-cards-left')).toBeNull();
   });
 });

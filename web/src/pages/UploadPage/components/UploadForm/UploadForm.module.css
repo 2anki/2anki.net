@@ -475,6 +475,13 @@
   overflow-wrap: anywhere;
 }
 
+@media (max-width: 640px) {
+  .deckTitle {
+    font-size: var(--text-3xl);
+    line-height: 1.2;
+  }
+}
+
 .resultActions {
   display: flex;
   flex-wrap: wrap;
@@ -1013,6 +1020,41 @@
   .dropZone * {
     animation-duration: 0ms !important;
     transition-duration: 0ms !important;
+  }
+}
+
+.activityTrack {
+  width: 100%;
+  height: 4px;
+  background: var(--color-border);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+}
+
+.activityFill {
+  width: 30%;
+  height: 100%;
+  background: var(--color-primary);
+  border-radius: var(--radius-sm);
+  animation: activitySlide 1.6s ease-in-out infinite;
+}
+
+@keyframes activitySlide {
+  0% {
+    transform: translateX(-100%);
+  }
+
+  100% {
+    transform: translateX(340%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .activityFill {
+    width: 100%;
+    animation: none !important;
+    transform: none;
+    opacity: 0.4;
   }
 }
 

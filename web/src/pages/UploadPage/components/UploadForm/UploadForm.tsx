@@ -11,7 +11,7 @@ import { purchaseConflictMessage } from '../../../../lib/checkout/purchaseConfli
 import { flushSync } from 'react-dom';
 import { Trans, useTranslation } from 'react-i18next';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   classifyUploadError,
   ErrorHandlerType,
@@ -111,6 +111,7 @@ import {
   useCardUsage,
   CARD_USAGE_QUERY_KEY,
 } from '../../../../lib/hooks/useCardUsage';
+import { getCardUsage } from '../../../../lib/backend/getCardUsage';
 import {
   AI_CREDITS_QUERY_KEY,
   type AiCreditsRead,
@@ -228,6 +229,7 @@ interface UploadFormProps {
   sample?: boolean;
   onPassDeckStarted?: () => void;
   holdChosenFiles?: (files: File[]) => boolean;
+  deckHeadingLevel?: 2 | 3;
 }
 
 const REJECTED_FALLBACK =
@@ -821,6 +823,7 @@ function UploadForm({
   sample = false,
   onPassDeckStarted,
   holdChosenFiles,
+  deckHeadingLevel = 2,
 }: Readonly<UploadFormProps>) {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
@@ -1123,6 +1126,12 @@ function UploadForm({
   const showAnonCapHint =
     showSignInPrompt || (userLocalsLoading && !hasSessionHint());
   const cardUsage = useCardUsage(isAuthenticated);
+  const usageRead = useQuery({
+    queryKey: [...CARD_USAGE_QUERY_KEY, userLocals?.user?.id ?? null],
+    queryFn: getCardUsage,
+    enabled: false,
+  });
+  const [usageStaleBefore, setUsageStaleBefore] = useState(0);
   const atMonthlyLimit =
     isAuthenticated &&
     userLocals?.user?.patreon !== true &&
@@ -1552,6 +1561,7 @@ function UploadForm({
 
   useEffect(() => {
     if (zoneState !== 'converting') return;
+    setUsageStaleBefore(Date.now());
     setProgressWidth(70);
     const timer = setTimeout(() => {
       setProgressSlow(true);
@@ -3378,24 +3388,35 @@ function UploadForm({
     return t('upload.form.makingDeck');
   };
 
+  const renderActivityTrack = () => (
+    <div
+      className={formStyles.activityTrack}
+      data-testid="activity-track"
+      aria-hidden="true"
+    >
+      <div className={formStyles.activityFill} />
+    </div>
+  );
+
+  const makingDeckNote = (): string | null => {
+    if (waitingForDeck) return null;
+    if (progressSlow) return t('upload.form.makingDeckSlow');
+    return t('upload.page.step2Body');
+  };
+
   const renderMakingDeckProgress = (
     remoteFilename: string | null,
     remoteSource: string | null
   ) => {
     const uploaded = uploadProgress.wasShown && !waitingForDeck;
-    const slowShown = progressSlow && !waitingForDeck;
+    const note = makingDeckNote();
     return (
       <>
         <p className={formStyles.statusHeading}>
           {makingDeckLine(remoteFilename, remoteSource, uploaded)}
         </p>
-        {slowShown ? (
-          <p className={formStyles.slowNote}>
-            {t('upload.form.makingDeckSlow')}
-          </p>
-        ) : (
-          <p className={formStyles.slowNote}>{t('upload.page.step2Body')}</p>
-        )}
+        {renderActivityTrack()}
+        {note != null && <p className={formStyles.slowNote}>{note}</p>}
       </>
     );
   };
@@ -3544,12 +3565,18 @@ function UploadForm({
     }
     if (userLocals?.user?.patreon === true) return null;
     if (userLocals?.locals?.passKind != null) return null;
-    if (cardUsage == null || cardUsage.unlimited || cardUsage.loading) {
+    const usage = usageRead.data;
+    if (
+      usage == null ||
+      usage.unlimited ||
+      usageRead.isFetching ||
+      usageRead.dataUpdatedAt <= usageStaleBefore
+    ) {
       return null;
     }
     return {
-      left: Math.max(0, cardUsage.cards_limit - cardUsage.cards_used),
-      limit: cardUsage.cards_limit,
+      left: Math.max(0, usage.cards_limit - usage.cards_used),
+      limit: usage.cards_limit,
     };
   };
 
@@ -3568,6 +3595,9 @@ function UploadForm({
     );
   };
 
+  const downloadButtonShown = Boolean(downloadLink) && cardCount !== 0;
+  const DeckHeading = deckHeadingLevel === 3 ? 'h3' : 'h2';
+
   const renderSuccessState = () => (
     <div className={`${formStyles.stateContent} ${formStyles.resultContent}`}>
       <p className={formStyles.readyStatus}>
@@ -3575,9 +3605,9 @@ function UploadForm({
         {t('upload.form.deckReady')}
       </p>
       {deckTitle(deckName) !== '' && (
-        <h2 className={formStyles.deckTitle} data-hj-suppress>
+        <DeckHeading className={formStyles.deckTitle} data-hj-suppress>
           {deckTitle(deckName)}
-        </h2>
+        </DeckHeading>
       )}
       {cardCount != null && (
         <ConversionResult variant="success" count={cardCount} />
@@ -3638,7 +3668,7 @@ function UploadForm({
         </>
       ) : (
         <>
-          {downloadLink && cardCount !== 0 && (
+          {downloadButtonShown && (
             <button
               type="button"
               className={
@@ -3659,35 +3689,6 @@ function UploadForm({
           )}
         </>
       )}
-      {showFallback && (
-        <button
-          type="button"
-          className={formStyles.fallbackLink}
-          onClick={() => downloadRef.current?.click()}
-        >
-          {t('upload.form.fallbackDownload')}
-        </button>
-      )}
-      <div className={formStyles.resultActions}>
-        <button
-          type="button"
-          className={
-            sampleRun ? formStyles.primaryButton : formStyles.secondaryButton
-          }
-          onClick={() => {
-            fireAnalyticsEvent('make_another_deck_clicked');
-            track(
-              'make_another_deck_clicked',
-              sampleRun ? { source: 'sample' } : undefined
-            );
-            resetForm();
-          }}
-        >
-          {sampleRun
-            ? t('upload.form.convertYourOwn')
-            : t('upload.form.makeAnother')}
-        </button>
-      </div>
       {wordLayoutMade != null && !downloadRecovered && blankBackCount === 0 && (
         <p className={formStyles.successSecondary}>
           {t('wordLayout:madeUsing', {
@@ -3804,22 +3805,6 @@ function UploadForm({
             )}
           </div>
         )}
-        {thinNoticeDeck && !switchLineShown && thinNoticeReason != null && (
-          <div className={formStyles.warningInline}>
-            <ThinDeckNotice
-              reason={thinNoticeReason}
-              cards={cardCount}
-              skipped={0}
-              surface="upload"
-            />
-            {thinNoticeReason === 'fewCardsNoCredits' && (
-              <BuyCreditsButton
-                source="credits_conversion"
-                variant="secondary"
-              />
-            )}
-          </div>
-        )}
       </div>
       {foldedToggleCount > 0 &&
         cardsHeldBack === 0 &&
@@ -3857,6 +3842,19 @@ function UploadForm({
           onBeforeCheckout={saveThinDeckForCheckout}
         />
       )}
+      {thinNoticeDeck && !switchLineShown && thinNoticeReason != null && (
+        <div className={formStyles.warningInline}>
+          <ThinDeckNotice
+            reason={thinNoticeReason}
+            cards={cardCount}
+            skipped={0}
+            surface="upload"
+          />
+          {thinNoticeReason === 'fewCardsNoCredits' && (
+            <BuyCreditsButton source="credits_conversion" variant="secondary" />
+          )}
+        </div>
+      )}
       {giftRedoOffered && !switchLineShown && (
         <div className={formStyles.aiRescueActions}>
           <p className={formStyles.rescueLead}>{t('aiGift:redo')}</p>
@@ -3877,6 +3875,15 @@ function UploadForm({
       )}
       {renderClaudeResendHeld()}
       {switchLineShown && renderSignInChanged()}
+      {showFallback && !downloadButtonShown && (
+        <button
+          type="button"
+          className={formStyles.fallbackLink}
+          onClick={() => downloadRef.current?.click()}
+        >
+          {t('upload.form.fallbackDownload')}
+        </button>
+      )}
       {successOffer === 'anon_signup' && cardsHeldBack === 0 && !sampleRun && (
         <CreateAccountNotice
           deckName={deckName}
@@ -3884,6 +3891,26 @@ function UploadForm({
           keptForAccount={deckKeptForAccount}
         />
       )}
+      <div className={formStyles.resultActions}>
+        <button
+          type="button"
+          className={
+            sampleRun ? formStyles.primaryButton : formStyles.secondaryButton
+          }
+          onClick={() => {
+            fireAnalyticsEvent('make_another_deck_clicked');
+            track(
+              'make_another_deck_clicked',
+              sampleRun ? { source: 'sample' } : undefined
+            );
+            resetForm();
+          }}
+        >
+          {sampleRun
+            ? t('upload.form.convertYourOwn')
+            : t('upload.form.makeAnother')}
+        </button>
+      </div>
       {cardsHeldBack === 0 && (
         <div className={formStyles.feedbackPrompt}>
           <p className={formStyles.feedbackLabel}>
@@ -4399,6 +4426,7 @@ function UploadForm({
       <p className={formStyles.statusHeading}>
         {t('upload.form.packingFolder')}
       </p>
+      {renderActivityTrack()}
     </div>
   );
 
@@ -4847,9 +4875,9 @@ function UploadForm({
         {t('upload.form.deckReady')}
       </p>
       {deckTitle(deckName) !== '' && (
-        <h2 className={formStyles.deckTitle} data-hj-suppress>
+        <DeckHeading className={formStyles.deckTitle} data-hj-suppress>
           {deckTitle(deckName)}
-        </h2>
+        </DeckHeading>
       )}
       {cardCount != null && (
         <ConversionResult variant="success" count={cardCount} />

@@ -22,6 +22,7 @@ import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 
 import { StrictMode } from 'react';
 import UploadForm from './UploadForm';
+import formStyles from './UploadForm.module.css';
 import { AI_GIFT_QUERY_KEY } from '../../../../lib/hooks/useAiGift';
 import { AI_CREDITS_QUERY_KEY } from '../../../../lib/hooks/useAiCredits';
 import {
@@ -9913,6 +9914,29 @@ describe('UploadForm deck result and resends of kept files', () => {
     }
   );
 
+  it('puts the thin-deck Claude offer above Make another deck', async () => {
+    setUserLocals({
+      ...freeSignedIn,
+      features: { thinDeckAiOffer: true },
+    } as unknown as ReturnType<typeof useUserLocals>['data']);
+    stubServer([deckResponse(2)]);
+    const { container } = renderUploadForm(
+      <UploadForm setErrorMessage={vi.fn()} aiOn={false} />
+    );
+    await submitFiles(container, ['notes.pdf']);
+
+    const offer = await screen.findByRole('button', {
+      name: 'Preview cards Claude would write',
+    });
+    const makeAnother = screen.getByRole('button', {
+      name: 'Make another deck',
+    });
+    expect(
+      offer.compareDocumentPosition(makeAnother) &
+        Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  });
+
   it('keeps Claude on when Try again resends a full AI deck whose request never arrived', async () => {
     setUserLocals(passHolderWithThinDeckOffer);
     withThinDeckPreview();
@@ -12786,6 +12810,23 @@ describe('UploadForm deck result and resends of kept files', () => {
       }
     );
 
+    it('puts the gift redo above Make another deck', async () => {
+      stubServer([eligibleDeck(64)]);
+      const { container } = renderWithHeaderGift(activeGift);
+      await submitFiles(container, ['notes.pdf']);
+
+      const redo = await screen.findByRole('button', {
+        name: 'Make it with Claude',
+      });
+      const makeAnother = screen.getByRole('button', {
+        name: 'Make another deck',
+      });
+      expect(
+        redo.compareDocumentPosition(makeAnother) &
+          Node.DOCUMENT_POSITION_FOLLOWING
+      ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    });
+
     it('offers a free account holding unused gift credits one action that sends the same file with Claude on', async () => {
       stubLeavingPage();
       const fetchMock = stubServer([eligibleDeck(64), asyncJobAccepted]);
@@ -13206,6 +13247,32 @@ describe('UploadForm try-a-sample', () => {
     expect(
       screen.queryByRole('button', { name: 'Make another deck' })
     ).toBeNull();
+  });
+
+  it('leaves Convert your own file as the main action on a sample and downloads again without a second count', async () => {
+    stubSampleSuccess();
+    const anchorClick = vi
+      .spyOn(HTMLAnchorElement.prototype, 'click')
+      .mockImplementation(() => {});
+
+    renderUploadForm(<UploadForm setErrorMessage={vi.fn()} sample />);
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Try a sample' }));
+    });
+
+    const again = await screen.findByRole('button', { name: 'Download deck' });
+    expect(again).toHaveClass(formStyles.secondaryButton);
+    expect(
+      screen.getByRole('button', { name: 'Convert your own file' })
+    ).toHaveClass(formStyles.primaryButton);
+    fireEvent.click(again);
+
+    expect(anchorClick).toHaveBeenCalledTimes(2);
+    expect(
+      vi
+        .mocked(track)
+        .mock.calls.filter(([name]) => name === 'sample_deck_downloaded')
+    ).toHaveLength(1);
   });
 
   it('records sample_deck_downloaded, not the funnel deck_downloaded, on a sample', async () => {

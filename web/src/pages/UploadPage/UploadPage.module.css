@@ -54,6 +54,10 @@
   min-width: 0;
 }
 
+.settingsAi:not(:has(> :not([hidden]))) {
+  display: none;
+}
+
 .aiStatusRow {
   display: flex;
   flex-wrap: wrap;
