@@ -250,9 +250,22 @@ const ImageOcclusionRouter = () => {
    *                 type: number
    *               height:
    *                 type: number
+   *               clarify:
+   *                 type: string
+   *                 enum: ['1']
+   *                 description: The client can show options when the photo yields no cards
+   *               choice:
+   *                 type: string
+   *                 description: Comma-separated option ids from a needs_choice response
+   *               instruction:
+   *                 type: string
+   *                 maxLength: 500
+   *               language:
+   *                 type: string
+   *                 description: Interface language (BCP-47) for the option text
    *     responses:
    *       200:
-   *         description: Anki deck generated
+   *         description: Anki deck generated, or a needs_choice JSON body when clarify is set and the photo yields no cards
    *       400:
    *         description: Invalid input
    *       401:
