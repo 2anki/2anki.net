@@ -98,8 +98,11 @@ function nodeWithChildrenPrototypes(): Set<object> {
 }
 
 function countChildrenReads(tally: Tally): Restore {
-  const prototypes = nodeWithChildrenPrototypes();
-  for (const prototype of prototypes) {
+  const originals = [...nodeWithChildrenPrototypes()].map((prototype) => ({
+    prototype,
+    descriptor: Object.getOwnPropertyDescriptor(prototype, 'children'),
+  }));
+  for (const { prototype } of originals) {
     Object.defineProperty(prototype, 'children', {
       configurable: true,
       set(this: object, value: unknown) {
@@ -119,24 +122,46 @@ function countChildrenReads(tally: Tally): Restore {
     });
   }
   return () => {
-    for (const prototype of prototypes) {
-      Reflect.deleteProperty(prototype, 'children');
+    for (const { prototype, descriptor } of originals) {
+      if (descriptor == null) {
+        Reflect.deleteProperty(prototype, 'children');
+      } else {
+        Object.defineProperty(prototype, 'children', descriptor);
+      }
     }
   };
 }
 
+let measuring = false;
+
+function isThenable(value: unknown): boolean {
+  return (
+    typeof value === 'object' &&
+    value != null &&
+    typeof (value as { then?: unknown }).then === 'function'
+  );
+}
+
 export function countWork(prepare: () => () => void): number {
+  if (measuring) {
+    throw new Error('countWork cannot measure inside another countWork');
+  }
+  measuring = true;
   const tally: Tally = { steps: 0, counting: false };
   const restoreChildren = countChildrenReads(tally);
   const restoreScans = countArrayScans(tally);
   try {
     const run = prepare();
     tally.counting = true;
-    run();
+    const result: unknown = run();
+    if (isThenable(result)) {
+      throw new Error('countWork measures synchronous runs only');
+    }
   } finally {
     tally.counting = false;
     restoreScans();
     restoreChildren();
+    measuring = false;
   }
   return tally.steps;
 }

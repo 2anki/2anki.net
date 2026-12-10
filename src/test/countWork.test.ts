@@ -1,8 +1,50 @@
 import * as cheerio from 'cheerio';
+import { NodeWithChildren } from 'domhandler';
 
 import { countWork } from './countWork';
 
-const nativeSplice = Array.prototype.splice;
+const PATCHED_ARRAY_METHODS = [
+  'includes',
+  'indexOf',
+  'lastIndexOf',
+  'splice',
+] as const;
+
+function patchedPrototypes(): object[] {
+  const prototypes: object[] = [NodeWithChildren.prototype];
+  let prototype: object | null = Object.getPrototypeOf(
+    cheerio.load('<p></p>')('p').get(0)
+  );
+  while (prototype != null) {
+    if (Object.prototype.hasOwnProperty.call(prototype, 'firstChild')) {
+      prototypes.push(prototype);
+    }
+    prototype = Object.getPrototypeOf(prototype);
+  }
+  return prototypes;
+}
+
+function patchableState() {
+  return {
+    arrayMethods: PATCHED_ARRAY_METHODS.map((method) =>
+      Object.getOwnPropertyDescriptor(Array.prototype, method)
+    ),
+    childrenAccessors: patchedPrototypes().map((prototype) =>
+      Object.getOwnPropertyDescriptor(prototype, 'children')
+    ),
+  };
+}
+
+function freshNodeChildren(): PropertyDescriptor | undefined {
+  return Object.getOwnPropertyDescriptor(
+    cheerio.load(list(3))('ul').get(0),
+    'children'
+  );
+}
+
+function fail(): never {
+  throw new Error('stop');
+}
 
 function list(items: number): string {
   return `<ul>${'<li>x</li>'.repeat(items)}</ul>`;
@@ -55,13 +97,38 @@ describe('countWork', () => {
     expect(steps).toBe(0);
   });
 
-  it('leaves arrays and parsed nodes as it found them', () => {
-    countWork(() => () => undefined);
+  it.each([
+    { outcome: 'returns', prepare: () => () => undefined, throws: false },
+    { outcome: 'throws from run', prepare: () => fail, throws: true },
+    { outcome: 'throws from prepare', prepare: fail, throws: true },
+  ])(
+    'puts back every patched method and accessor when it $outcome',
+    ({ prepare, throws }) => {
+      const before = patchableState();
 
-    const dom = cheerio.load(list(3));
-    expect(
-      Object.prototype.hasOwnProperty.call(dom('ul').get(0), 'children')
-    ).toBe(true);
-    expect(Array.prototype.splice).toBe(nativeSplice);
+      if (throws) {
+        expect(() => countWork(prepare)).toThrow('stop');
+      } else {
+        expect(countWork(prepare)).toBe(0);
+      }
+
+      expect(patchableState()).toStrictEqual(before);
+      expect(before.childrenAccessors.length).toBeGreaterThanOrEqual(2);
+      expect(freshNodeChildren()).toMatchObject({ writable: true });
+      expect(freshNodeChildren()?.get).toBeUndefined();
+    }
+  );
+
+  it('refuses a run that returns a promise', () => {
+    expect(() => countWork(() => async () => undefined)).toThrow(
+      'countWork measures synchronous runs only'
+    );
+  });
+
+  it('refuses to measure inside another measurement', () => {
+    expect(() => countWork(() => () => countWork(() => () => {}))).toThrow(
+      'countWork cannot measure inside another countWork'
+    );
+    expect(countWork(() => () => undefined)).toBe(0);
   });
 });
