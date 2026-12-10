@@ -96,9 +96,6 @@
   "columnsGuessed": {
     "text": "We couldn't tell which columns are the question and answer, so this deck uses <front>{{frontField}}</front> as the front and <back>{{backField}}</back> as the back. Convert the database again to pick different columns."
   },
-  "delete": {
-    "ariaLabel": "delete"
-  },
   "jobs": {
     "deleteInProgress": "This job is still running. Wait for it to finish."
   },

@@ -122,9 +122,6 @@
   "columnsGuessed": {
     "text": "Nie udało nam się ustalić, które kolumny to pytanie i odpowiedź, więc ta talia używa <front>{{frontField}}</front> jako przodu i <back>{{backField}}</back> jako tyłu. Przekonwertuj bazę danych ponownie, aby wybrać inne kolumny."
   },
-  "delete": {
-    "ariaLabel": "usuń"
-  },
   "jobs": {
     "deleteInProgress": "To zadanie wciąż trwa. Poczekaj, aż się zakończy."
   },

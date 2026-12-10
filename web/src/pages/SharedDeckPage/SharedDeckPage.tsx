@@ -4,6 +4,7 @@ import { useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { SkeletonList } from '../../components/Skeleton/Skeleton';
 import { EmptyState } from '../../components/EmptyState/EmptyState';
+import LayersIcon from '../../components/icons/LayersIcon';
 import { CardFrame } from '../PreviewApkgPage/CardFrame';
 import { useSharedDeckMeta, useSharedDeckStream } from './useSharedDeckStream';
 import { track } from '../../lib/analytics/track';
@@ -135,7 +136,7 @@ export default function SharedDeckPage() {
           <div className={styles.cards}>
             {cards.length === 0 && !stream.isLoading && (
               <EmptyState
-                icon="🃏"
+                icon={<LayersIcon width={36} height={36} />}
                 title={t('sharedDeck.emptyTitle')}
                 description={t('sharedDeck.emptyDescription')}
               />

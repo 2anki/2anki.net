@@ -249,11 +249,10 @@ describe('HomePage (anonymous)', () => {
 
   it('renders the three how-it-works steps with icons', () => {
     renderHome();
-    expect(screen.getByText('Upload')).toBeInTheDocument();
-    expect(screen.getByText('Convert')).toBeInTheDocument();
-    expect(screen.getByText('Study')).toBeInTheDocument();
-    const svgs = document.querySelectorAll('svg[viewBox="0 0 24 24"]');
-    expect(svgs.length).toBeGreaterThanOrEqual(3);
+    for (const title of ['Upload', 'Convert', 'Study']) {
+      const step = screen.getByText(title).parentElement;
+      expect(step?.querySelector('svg')).not.toBeNull();
+    }
   });
 
   it('points an iPhone visitor at the app under the Study step', () => {

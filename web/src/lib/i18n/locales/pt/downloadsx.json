@@ -96,9 +96,6 @@
   "columnsGuessed": {
     "text": "Não conseguimos identificar quais colunas são a pergunta e a resposta, então este baralho usa <front>{{frontField}}</front> como frente e <back>{{backField}}</back> como verso. Converta o banco de dados novamente para escolher outras colunas."
   },
-  "delete": {
-    "ariaLabel": "excluir"
-  },
   "jobs": {
     "deleteInProgress": "Este trabalho ainda está em andamento. Aguarde ele terminar."
   },

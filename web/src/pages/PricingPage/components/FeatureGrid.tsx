@@ -6,12 +6,12 @@ import ArrowRightIcon from '../../../components/icons/ArrowRightIcon';
 import ArrowUpTrayIcon from '../../../components/icons/ArrowUpTrayIcon';
 import CameraIcon from '../../../components/icons/CameraIcon';
 import ChatBubbleIcon from '../../../components/icons/ChatBubbleIcon';
+import CheckIcon from '../../../components/icons/CheckIcon';
 import LayersIcon from '../../../components/icons/LayersIcon';
 import PencilIcon from '../../../components/icons/PencilIcon';
 import PrinterIcon from '../../../components/icons/PrinterIcon';
 import RectangleGroupIcon from '../../../components/icons/RectangleGroupIcon';
 import ShareIcon from '../../../components/icons/ShareIcon';
-import SparklesIcon from '../../../components/icons/SparklesIcon';
 import SwatchIcon from '../../../components/icons/SwatchIcon';
 import styles from './FeatureGrid.module.css';
 
@@ -43,7 +43,7 @@ const FEATURES: Feature[] = [
     descriptionKey: 'pricing.features.photoDesc',
   },
   {
-    Icon: SparklesIcon,
+    Icon: CheckIcon,
     titleKey: 'pricing.features.mcqTitle',
     descriptionKey: 'pricing.features.mcqDesc',
   },

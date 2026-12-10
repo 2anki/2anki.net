@@ -6,12 +6,12 @@ import { AiGiftUploadCard } from '../UploadPage/components/AiGiftUploadCard/AiGi
 import { ErrorHandlerType } from '../../components/errors/helpers/getErrorMessage';
 import { useSettingsCardsOptions } from '../../components/modals/SettingsModal/useSettingsCardsOptions';
 import ArrowUpTrayIcon from '../../components/icons/ArrowUpTrayIcon';
-import SparklesIcon from '../../components/icons/SparklesIcon';
 import BookOpenIcon from '../../components/icons/BookOpenIcon';
 import ArrowLeftIcon from '../../components/icons/ArrowLeftIcon';
 import ArrowRightIcon from '../../components/icons/ArrowRightIcon';
 import CameraIcon from '../../components/icons/CameraIcon';
 import ChatBubbleIcon from '../../components/icons/ChatBubbleIcon';
+import LayersIcon from '../../components/icons/LayersIcon';
 import PrinterIcon from '../../components/icons/PrinterIcon';
 import RectangleGroupIcon from '../../components/icons/RectangleGroupIcon';
 import ShareIcon from '../../components/icons/ShareIcon';
@@ -78,7 +78,7 @@ const STEPS = [
     id: 'convert',
     titleKey: 'home.howItWorks.steps.convert.title',
     bodyKey: 'home.howItWorks.steps.convert.body',
-    Icon: SparklesIcon,
+    Icon: LayersIcon,
   },
   {
     id: 'study',

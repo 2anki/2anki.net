@@ -1,9 +1,10 @@
+import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import sharedStyles from '../../styles/shared.module.css';
 import styles from './EmptyState.module.css';
 
 interface EmptyStateProps {
-  readonly icon?: string;
+  readonly icon?: ReactNode;
   readonly title: string;
   readonly description?: string;
   readonly actionLabel?: string;
@@ -19,7 +20,11 @@ export function EmptyState({
 }: EmptyStateProps) {
   return (
     <div className={styles.container}>
-      {icon && <div className={styles.icon}>{icon}</div>}
+      {icon && (
+        <div className={styles.icon} aria-hidden="true">
+          {icon}
+        </div>
+      )}
       <p className={styles.title}>{title}</p>
       {description && <p className={styles.description}>{description}</p>}
       {actionLabel && actionHref && (

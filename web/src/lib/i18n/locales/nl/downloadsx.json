@@ -96,9 +96,6 @@
   "columnsGuessed": {
     "text": "We konden niet bepalen welke kolommen de vraag en het antwoord zijn, dus dit pakket gebruikt <front>{{frontField}}</front> als voorkant en <back>{{backField}}</back> als achterkant. Converteer de database opnieuw om andere kolommen te kiezen."
   },
-  "delete": {
-    "ariaLabel": "verwijderen"
-  },
   "jobs": {
     "deleteInProgress": "Deze taak wordt nog uitgevoerd. Wacht tot deze klaar is."
   },
