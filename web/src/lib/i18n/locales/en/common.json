@@ -140,7 +140,6 @@
       "creditsUsed_other": "This deck used {{count}} AI credits.",
       "downloadDeck": "Download deck",
       "makeAnother": "Make another deck",
-      "fallbackDownload": "Didn't get the file? Download it here.",
       "feedbackLabel": "How was your experience?",
       "multipleChoice": "{{count}} multiple choice",
       "decksReady_one": "{{count}} deck ready",

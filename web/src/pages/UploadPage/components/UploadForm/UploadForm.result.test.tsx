@@ -337,6 +337,28 @@ describe('UploadForm when the deck is ready', () => {
     }
   });
 
+  it('sends a deck with no cards to the empty-deck screen and its own download, never the ready screen', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      const { finish } = await convert({ 'X-Card-Count': '0' });
+      await finish();
+      await screen.findByText(/No cards found in/);
+      await act(async () => {
+        vi.advanceTimersByTime(3500);
+      });
+
+      expect(screen.queryByText('Your deck is ready')).toBeNull();
+      expect(
+        screen
+          .getAllByRole('button', { name: /download/i })
+          .map((button) => button.textContent)
+      ).toEqual(['Download empty deck']);
+      expect(anchorClick).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('lists the conversion warnings under the download', async () => {
     const { finish } = await convert({ 'X-Warning': 'Two pages were empty.' });
     await finish();

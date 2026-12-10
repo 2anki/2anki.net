@@ -40,7 +40,6 @@ const PLAIN_KEYS = [
   'downloadRecoveredNoteAnon',
   'downloadDeck',
   'makeAnother',
-  'fallbackDownload',
   'feedbackLabel',
   'sampleSuccessNote',
   'convertYourOwn',

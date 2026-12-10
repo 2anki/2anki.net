@@ -140,7 +140,6 @@
       "creditsUsed_other": "Dit deck gebruikte {{count}} AI-credits.",
       "downloadDeck": "Deck downloaden",
       "makeAnother": "Nog een deck maken",
-      "fallbackDownload": "Bestand niet ontvangen? Download het hier.",
       "feedbackLabel": "Hoe was je ervaring?",
       "multipleChoice": "{{count}} meerkeuze",
       "decksReady_one": "{{count}} deck klaar",

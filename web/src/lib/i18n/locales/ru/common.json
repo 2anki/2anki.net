@@ -146,7 +146,6 @@
       "creditsUsed_other": "Эта колода использовала {{count}} кредитов ИИ.",
       "downloadDeck": "Скачать колоду",
       "makeAnother": "Создать ещё колоду",
-      "fallbackDownload": "Файл не пришёл? Скачай его здесь.",
       "feedbackLabel": "Как впечатления?",
       "multipleChoice": "{{count}} с выбором ответа",
       "decksReady_one": "{{count}} колода готова",

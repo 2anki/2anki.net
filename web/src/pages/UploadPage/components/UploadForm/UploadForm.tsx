@@ -3875,15 +3875,6 @@ function UploadForm({
       )}
       {renderClaudeResendHeld()}
       {switchLineShown && renderSignInChanged()}
-      {showFallback && !downloadButtonShown && (
-        <button
-          type="button"
-          className={formStyles.fallbackLink}
-          onClick={() => downloadRef.current?.click()}
-        >
-          {t('upload.form.fallbackDownload')}
-        </button>
-      )}
       {successOffer === 'anon_signup' && cardsHeldBack === 0 && !sampleRun && (
         <CreateAccountNotice
           deckName={deckName}

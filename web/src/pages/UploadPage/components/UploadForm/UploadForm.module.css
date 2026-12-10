@@ -539,20 +539,6 @@
   margin: 0;
 }
 
-.fallbackLink {
-  font-size: var(--text-sm);
-  color: var(--color-text-link);
-  background: none;
-  border: none;
-  cursor: pointer;
-  text-decoration: underline;
-  padding: 0;
-}
-
-.fallbackLink:hover {
-  color: var(--color-text-link-hover);
-}
-
 .actionButton {
   display: inline-flex;
   align-items: center;

@@ -140,7 +140,6 @@
       "creditsUsed_other": "Este mazo usó {{count}} créditos de IA.",
       "downloadDeck": "Descargar mazo",
       "makeAnother": "Crear otro mazo",
-      "fallbackDownload": "¿No recibiste el archivo? Descárgalo aquí.",
       "feedbackLabel": "¿Qué tal tu experiencia?",
       "multipleChoice": "{{count}} de opción múltiple",
       "decksReady_one": "{{count}} mazo listo",

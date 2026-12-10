@@ -140,7 +140,6 @@
       "creditsUsed_other": "Ce paquet a utilisé {{count}} crédits IA.",
       "downloadDeck": "Télécharger le paquet",
       "makeAnother": "Créer un autre paquet",
-      "fallbackDownload": "Tu n'as pas reçu le fichier ? Télécharge-le ici.",
       "feedbackLabel": "Comment s'est passée ton expérience ?",
       "multipleChoice": "{{count}} à choix multiple",
       "decksReady_one": "{{count}} paquet prêt",

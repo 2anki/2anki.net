@@ -137,7 +137,6 @@
       "creditsUsed_other": "このデッキはAIクレジットを{{count}}使用しました。",
       "downloadDeck": "デッキをダウンロード",
       "makeAnother": "別のデッキを作る",
-      "fallbackDownload": "ファイルが届きませんでしたか？こちらからダウンロードできます。",
       "feedbackLabel": "使い心地はいかがでしたか？",
       "multipleChoice": "多肢選択 {{count}} 件",
       "decksReady_other": "{{count}} 個のデッキの準備ができました",

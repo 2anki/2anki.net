@@ -140,7 +140,6 @@
       "creditsUsed_other": "Dieser Stapel hat {{count}} KI-Credits verbraucht.",
       "downloadDeck": "Stapel herunterladen",
       "makeAnother": "Noch einen Stapel erstellen",
-      "fallbackDownload": "Datei nicht erhalten? Lade sie hier herunter.",
       "feedbackLabel": "Wie war deine Erfahrung?",
       "multipleChoice": "{{count}} Multiple Choice",
       "decksReady_one": "{{count}} Stapel fertig",

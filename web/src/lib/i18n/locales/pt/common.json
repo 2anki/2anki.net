@@ -140,7 +140,6 @@
       "creditsUsed_other": "Este baralho usou {{count}} créditos de IA.",
       "downloadDeck": "Baixar baralho",
       "makeAnother": "Criar outro baralho",
-      "fallbackDownload": "Não recebeu o arquivo? Baixe aqui.",
       "feedbackLabel": "Como foi sua experiência?",
       "multipleChoice": "{{count}} de múltipla escolha",
       "decksReady_one": "{{count}} baralho pronto",

@@ -146,7 +146,6 @@
       "creditsUsed_other": "Ta talia zużyła {{count}} kredytów AI.",
       "downloadDeck": "Pobierz talię",
       "makeAnother": "Utwórz kolejną talię",
-      "fallbackDownload": "Nie dostałeś pliku? Pobierz go tutaj.",
       "feedbackLabel": "Jak Ci poszło?",
       "multipleChoice": "{{count}} wielokrotnego wyboru",
       "decksReady_one": "{{count}} talia gotowa",
