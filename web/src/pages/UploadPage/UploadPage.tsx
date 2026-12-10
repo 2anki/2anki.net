@@ -363,7 +363,7 @@ export function UploadPage({ setErrorMessage }: Readonly<Props>) {
       next.delete('checkout');
       next.delete('session_id');
       const qs = next.toString();
-      navigate(qs ? `/upload?${qs}` : '/upload', { replace: true });
+      navigate(qs ? `/upload/?${qs}` : '/upload/', { replace: true });
     }
   }, [searchParams, navigate, userLocalsLoading]);
 
@@ -379,7 +379,7 @@ export function UploadPage({ setErrorMessage }: Readonly<Props>) {
     const next = new URLSearchParams(searchParams);
     next.delete('pass_session');
     const qs = next.toString();
-    navigate(qs ? `/upload?${qs}` : '/upload', { replace: true });
+    navigate(qs ? `/upload/?${qs}` : '/upload/', { replace: true });
   }, [searchParams, navigate, userLocalsLoading, userLocals, tPass]);
 
   useEffect(() => {
@@ -396,7 +396,7 @@ export function UploadPage({ setErrorMessage }: Readonly<Props>) {
       next.delete('credits');
       next.delete('session_id');
       const qs = next.toString();
-      navigate(qs ? `/upload?${qs}` : '/upload', { replace: true });
+      navigate(qs ? `/upload/?${qs}` : '/upload/', { replace: true });
     }
   }, [
     searchParams,
@@ -615,7 +615,7 @@ export function UploadPage({ setErrorMessage }: Readonly<Props>) {
                       {sentenceGap}
                     </span>
                     <Link
-                      to="/pricing"
+                      to="/pricing/"
                       onClick={() => track('upload_ai_free_badge_clicked')}
                     >
                       {t('upload.page.upgradeClaude')}
@@ -694,7 +694,7 @@ export function UploadPage({ setErrorMessage }: Readonly<Props>) {
         <p className={pageStyles.linkRow}>
           <span>
             <span>{t('upload.page.comingFromNotion')}</span>{' '}
-            <a href="/documentation/start-here/upload-a-file">
+            <a href="/documentation/start-here/upload-a-file/">
               {t('upload.page.howToExport')}
             </a>
           </span>
@@ -746,7 +746,7 @@ export function UploadPage({ setErrorMessage }: Readonly<Props>) {
         >
           <p>
             {t('upload.page.contactPrefix')}{' '}
-            <Link to="/contact">{t('upload.page.tellUs')}</Link>{' '}
+            <Link to="/contact/">{t('upload.page.tellUs')}</Link>{' '}
             {t('upload.page.orEmail')}{' '}
             <a href="mailto:support@2anki.net">support@2anki.net</a>.
           </p>

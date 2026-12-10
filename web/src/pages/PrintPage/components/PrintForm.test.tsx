@@ -274,7 +274,7 @@ describe('PrintForm', () => {
     });
     expect(
       screen.getByRole('link', { name: /Upgrade for unlimited/i })
-    ).toHaveAttribute('href', '/pricing');
+    ).toHaveAttribute('href', '/pricing/');
   });
 
   test('previews a dropped deck through the preview endpoint', async () => {

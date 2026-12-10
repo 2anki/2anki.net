@@ -202,7 +202,7 @@ function RegisterForm({
         fireSignupConversion();
         globalThis.sessionStorage?.setItem(SIGNUP_FLAG_KEY, '1');
         globalThis.location.href =
-          markConnectorReturn(sanitizeRelativeRedirect(redirect)) ?? '/upload';
+          markConnectorReturn(sanitizeRelativeRedirect(redirect)) ?? '/upload/';
       } else {
         const body = await res.json().catch(() => null);
         const backendMessage =

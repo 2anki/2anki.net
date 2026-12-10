@@ -128,7 +128,7 @@ describe('LandingPage', () => {
     const hero = container.querySelector('#upload') as HTMLElement;
     expect(
       within(hero).getByRole('link', { name: 'get a Day Pass for $5' })
-    ).toHaveAttribute('href', '/pricing');
+    ).toHaveAttribute('href', '/pricing/');
     expect(
       within(hero).getByRole('complementary', {
         name: 'Need more than the free limit?',
@@ -155,7 +155,7 @@ describe('LandingPage', () => {
       within(hero).getByRole('link', {
         name: 'get a Day Pass for ' + FALLBACK_PASS_PRICES['24h'],
       })
-    ).toHaveAttribute('href', '/pricing');
+    ).toHaveAttribute('href', '/pricing/');
     expect(
       within(hero).queryByRole('complementary', {
         name: 'Need more than the free limit?',
@@ -413,7 +413,7 @@ describe('LandingPage', () => {
     ).toBeInTheDocument();
     expect(
       screen.getByRole('link', { name: /get a Day Pass/i })
-    ).toHaveAttribute('href', '/pricing');
+    ).toHaveAttribute('href', '/pricing/');
   });
 });
 

@@ -477,13 +477,13 @@ export default function PrintForm() {
       {CARD_LIMIT_PATTERN.test(downloadError.message) && (
         <>
           {' '}
-          <Link to="/pricing">{t('print.upgradeUnlimited')}</Link>
+          <Link to="/pricing/">{t('print.upgradeUnlimited')}</Link>
         </>
       )}
       {downloadError.status === 403 && (
         <>
           {' '}
-          <Link to="/pricing">{t('print.viewPlans')}</Link>
+          <Link to="/pricing/">{t('print.viewPlans')}</Link>
         </>
       )}
     </p>
@@ -586,7 +586,7 @@ export default function PrintForm() {
               {pickError === messages.wrongType && (
                 <>
                   {' '}
-                  <Link to="/upload">{t('print.goToUpload')}</Link>
+                  <Link to="/upload/">{t('print.goToUpload')}</Link>
                 </>
               )}
             </p>

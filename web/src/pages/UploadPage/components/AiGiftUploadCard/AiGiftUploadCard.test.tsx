@@ -56,11 +56,13 @@ const OPEN_SIGNED_IN: AiGiftStatus = {
 const CLOSED: AiGiftStatus = { state: 'closed', feedbackDue: false };
 
 let handedOff: unknown = null;
+let handedOffTo = '';
 let heldFiles: HeldGiftFileStore;
 
 function LocationProbe() {
   const location = useLocation();
   handedOff = location.state;
+  handedOffTo = location.pathname;
   return null;
 }
 
@@ -137,6 +139,7 @@ beforeEach(() => {
   vi.mocked(getAiGift).mockReset();
   heldFiles = createMemoryHeldGiftFileStore();
   handedOff = null;
+  handedOffTo = '';
   hold = undefined;
   globalThis.sessionStorage.clear();
   globalThis.localStorage.clear();
@@ -530,6 +533,7 @@ describe('the upload card for a signed-out visitor who chose Claude on the page'
           claude: null,
         })
       );
+      expect(handedOffTo).toBe('/upload/');
     }
   );
 
@@ -578,6 +582,7 @@ describe('the upload card for a signed-out visitor who chose Claude on the page'
           claude: null,
         })
       );
+      expect(handedOffTo).toBe('/upload/');
     }
   );
 
@@ -706,6 +711,7 @@ describe('the convert step for an account with gift credits', () => {
         claude: true,
       })
     );
+    expect(handedOffTo).toBe('/upload/');
     expect(globalThis.localStorage.getItem('ai-choice-at')).toBeNull();
     expect(eventsNamed('ai_toggle_on')).toEqual([
       ['ai_toggle_on', { surface: 'upload_card', changed: false }],

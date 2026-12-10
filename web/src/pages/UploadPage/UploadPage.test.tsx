@@ -179,7 +179,7 @@ describe('UploadPage header', () => {
 });
 
 describe('UploadPage one centred column', () => {
-  const NOTION_HELP = '/documentation/start-here/upload-a-file';
+  const NOTION_HELP = '/documentation/start-here/upload-a-file/';
 
   const column = (container: HTMLElement) => {
     const found = container.querySelector<HTMLElement>(
@@ -631,7 +631,7 @@ describe('UploadPage AI toggle', () => {
     const upgrade = await screen.findByRole('link', {
       name: /upgrade to write cards with claude/i,
     });
-    expect(upgrade).toHaveAttribute('href', '/pricing');
+    expect(upgrade).toHaveAttribute('href', '/pricing/');
     expect(
       screen.queryByRole('button', { name: /turn ai (on|off)/i })
     ).not.toBeInTheDocument();
@@ -922,7 +922,7 @@ describe('UploadPage AI badge settings link', () => {
       await screen.findByRole('link', {
         name: /upgrade to write cards with claude/i,
       })
-    ).toHaveAttribute('href', '/pricing');
+    ).toHaveAttribute('href', '/pricing/');
     expect(
       screen.getByRole('link', { name: /manage in settings/i })
     ).toHaveAttribute('href', '/card-options?returnTo=/upload');

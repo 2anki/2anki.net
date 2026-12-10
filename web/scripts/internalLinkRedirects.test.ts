@@ -12,27 +12,26 @@ const WEB_SRC = join(__dirname, '../src');
 // Files another open pull request is rewriting, with the pull request. Their
 // links get the trailing slash once that work lands; until then a link in
 // them is not counted. Each entry must still hold a redirecting link, and the
-// list may not grow past its ceiling, so it only shrinks.
+// list must match its ceiling exactly, so it only shrinks.
 const AWAITING_OPEN_REDESIGN = new Map([
-  ['pages/ConvertLandingPage/ApkgCsvExportForm.tsx', '#5593'],
   ['pages/DownloadsPage/DownloadsPage.tsx', '#5583'],
   [
     'pages/DownloadsPage/components/ConversionResult/ConversionResult.tsx',
     '#5583',
   ],
   ['pages/DownloadsPage/components/MonthlyLimitPartialNotice.tsx', '#5583'],
-  ['pages/LandingPage/LandingPage.tsx', '#5581'],
   ['pages/LimitPage/LimitPage.tsx', '#5582, #5583'],
   ['pages/LimitPage/LimitWall.tsx', '#5582, #5583'],
-  ['pages/LimitPreviewPage/LimitPreviewPage.tsx', '#5582'],
   ['pages/PhotoToFlashcardsPage/PhotoToFlashcardsPage.tsx', '#5567'],
-  ['pages/PricingPage/PricingPage.tsx', '#5582, #5593'],
-  ['pages/PrintPage/components/PrintForm.tsx', '#5593'],
-  ['components/forms/RegisterForm.tsx', '#5581'],
-  ['pages/UploadPage/UploadPage.tsx', '#5576'],
-  ['pages/UploadPage/components/UploadForm/UploadForm.tsx', '#5576, #5583'],
+  ['pages/UploadPage/components/UploadForm/UploadForm.tsx', '#5583'],
 ]);
-const AWAITING_CEILING = 14;
+const AWAITING_CEILING = 7;
+
+// A path passed as the sign-in `redirect=` value, not followed as a link.
+// Changing it would mint new /login?redirect=... URLs for crawlers.
+const SIGN_IN_RETURN_VALUES = new Set([
+  'pages/PricingPage/PricingPage.tsx: /pricing?${query}',
+]);
 
 const LINK_IN_CODE =
   /(?:\b(?:[A-Za-z_]*(?:href|Href|HREF)|to)\s*[=:]\s*\{?\s*|\bnavigate\(\s*|\?\?\s*)['"`]((?:https:\/\/2anki\.net)?\/[^'"`\s$]*)/g;
@@ -106,8 +105,16 @@ describe('internal links in web/src', () => {
     const redirecting = allLinks
       .filter((link) => !AWAITING_OPEN_REDESIGN.has(link.file))
       .filter((link) => answersWithRedirect(link.href))
-      .map((link) => `${link.file}: ${link.href}`);
+      .map((link) => `${link.file}: ${link.href}`)
+      .filter((link) => !SIGN_IN_RETURN_VALUES.has(link));
     expect(redirecting).toEqual([]);
+  });
+
+  it('keeps each sign-in return exception matched to a real value', () => {
+    const found = new Set(allLinks.map((link) => `${link.file}: ${link.href}`));
+    expect(
+      [...SIGN_IN_RETURN_VALUES].filter((link) => !found.has(link))
+    ).toEqual([]);
   });
 
   it('leaves no file on the waiting list once its links are fixed', () => {
@@ -123,6 +130,6 @@ describe('internal links in web/src', () => {
   });
 
   it('takes no new file onto the waiting list', () => {
-    expect(AWAITING_OPEN_REDESIGN.size).toBeLessThanOrEqual(AWAITING_CEILING);
+    expect(AWAITING_OPEN_REDESIGN.size).toBe(AWAITING_CEILING);
   });
 });
