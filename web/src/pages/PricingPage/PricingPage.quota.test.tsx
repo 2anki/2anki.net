@@ -41,15 +41,16 @@ function json(body: unknown, status = 200): Response {
   });
 }
 
-function answerWith(session: () => Response) {
+const FREE_USAGE = { cards_used: 30, cards_limit: 100, unlimited: false };
+const UNLIMITED_USAGE = { cards_used: 0, cards_limit: 100, unlimited: true };
+
+function answerWith(session: () => Response, usage: unknown = FREE_USAGE) {
   vi.stubGlobal(
     'fetch',
     vi.fn((url: string) => {
       if (url === '/api/users/debug/locals') return Promise.resolve(session());
       if (url === '/api/users/usage') {
-        return Promise.resolve(
-          json({ cards_used: 30, cards_limit: 100, unlimited: false })
-        );
+        return Promise.resolve(json(usage));
       }
       return Promise.resolve(json(null));
     })
@@ -120,6 +121,59 @@ describe('PricingPage paywall_shown quota', () => {
     await waitFor(() => expect(paywallShownCalls()).toHaveLength(1));
     expect(usageRequests()).toBe(1);
   });
+
+  it.each([
+    [
+      'a paying subscriber',
+      {
+        locals: { owner: 4, patreon: false, subscriber: true },
+        user: { id: 4, patreon: false },
+      },
+    ],
+    [
+      'a pass holder',
+      {
+        locals: {
+          owner: 5,
+          patreon: false,
+          subscriber: false,
+          passKind: '7d',
+          passExpiresAt: '2099-01-01T00:00:00.000Z',
+        },
+        user: { id: 5, patreon: false },
+      },
+    ],
+    [
+      'a lifetime member',
+      {
+        locals: { owner: 6, patreon: true, subscriber: false },
+        user: { id: 6, patreon: true },
+      },
+    ],
+    [
+      'an Auto Sync subscriber',
+      {
+        locals: { owner: 7, patreon: false, subscriber: true },
+        user: { id: 7, patreon: false },
+        autoSyncActive: true,
+      },
+    ],
+  ])(
+    'asks for the card usage once for %s and sends the unlimited quota',
+    async (_who, session) => {
+      answerWith(() => json({ ...session, linked_email: '' }), UNLIMITED_USAGE);
+
+      renderPricing(true);
+
+      await waitFor(() => expect(paywallShownCalls()).toHaveLength(1));
+      expect(usageRequests()).toBe(1);
+      expect(paywallShownCalls()[0][1]).toEqual({
+        surface: 'pricing_page',
+        quota_remaining: 100,
+        variant: 'minimal',
+      });
+    }
+  );
 
   it('makes no card usage request for a signed-out visitor and sends the free quota', async () => {
     answerWith(() =>
