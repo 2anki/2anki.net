@@ -56,6 +56,10 @@ function answerWith(session: () => Response) {
   );
 }
 
+const usageRequests = () =>
+  vi.mocked(fetch).mock.calls.filter(([url]) => url === '/api/users/usage')
+    .length;
+
 const paywallShownCalls = () =>
   vi.mocked(track).mock.calls.filter(([name]) => name === 'paywall_shown');
 
@@ -98,6 +102,41 @@ describe('PricingPage paywall_shown quota', () => {
     expect(paywallShownCalls()[0][1]).toEqual({
       surface: 'pricing_page',
       quota_remaining: 70,
+      variant: 'minimal',
+    });
+  });
+
+  it('asks for the card usage once for a signed-in visitor', async () => {
+    answerWith(() =>
+      json({
+        locals: { owner: 3, patreon: false, subscriber: false },
+        linked_email: '',
+        user: { id: 3 },
+      })
+    );
+
+    renderPricing(true);
+
+    await waitFor(() => expect(paywallShownCalls()).toHaveLength(1));
+    expect(usageRequests()).toBe(1);
+  });
+
+  it('makes no card usage request for a signed-out visitor and sends the free quota', async () => {
+    answerWith(() =>
+      json({
+        user: { email_verified: false, signup_country: null },
+        locals: {},
+        linked_email: null,
+      })
+    );
+
+    renderPricing(false);
+
+    await waitFor(() => expect(paywallShownCalls()).toHaveLength(1));
+    expect(usageRequests()).toBe(0);
+    expect(paywallShownCalls()[0][1]).toEqual({
+      surface: 'pricing_page',
+      quota_remaining: 100,
       variant: 'minimal',
     });
   });

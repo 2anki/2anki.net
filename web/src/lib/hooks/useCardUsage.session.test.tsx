@@ -125,7 +125,7 @@ describe('useCardUsage with the real session', () => {
     expect(seen.lastIndexOf(true)).toBeLessThan(seen.indexOf(false));
   });
 
-  it('still asks for counts once for a signed-out visitor, as the pricing page always has', async () => {
+  it('asks for no counts for a signed-out visitor and reports the free defaults, as the pricing page needs', async () => {
     const queryClient = newClient();
 
     const { result } = renderHook(() => useCardUsage(true), {
@@ -133,7 +133,7 @@ describe('useCardUsage with the real session', () => {
     });
 
     await waitFor(() => expect(result.current?.loading).toBe(false));
-    expect(usageRequests()).toBe(1);
+    expect(usageRequests()).toBe(0);
     expect(result.current).toEqual({ ...usage(0), loading: false });
   });
 
@@ -179,11 +179,12 @@ describe('useCardUsage with the real session', () => {
     await act(async () => {
       await queryClient.invalidateQueries({ queryKey: ['userLocals'] });
     });
-    await waitFor(() => expect(usageRequests()).toBe(2));
+    await waitFor(() => expect(usedAfterSignOut.length).toBeGreaterThan(0));
     await waitFor(() => expect(result.current?.loading).toBe(false));
 
     expect(usedAfterSignOut).not.toContain(42);
     expect(result.current?.cards_used).toBe(0);
+    expect(usageRequests()).toBe(1);
   });
 
   it('returns nothing after signing out when the caller turns counts off, as search and the upload form do', async () => {
