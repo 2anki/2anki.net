@@ -390,11 +390,11 @@
         return site + (template != null ? template : url.pathname) + attributionQuery(url.search);
       }
       function analyticsPage(href, referrer) {
-        var template = routeTemplate(new URL(href).pathname);
+        var pageLocation = urlForAnalytics(href);
         return {
-          page_location: urlForAnalytics(href),
+          page_location: pageLocation,
           page_referrer: urlForAnalytics(referrer),
-          page_title: template != null ? template : document.title,
+          page_title: new URL(pageLocation).pathname,
         };
       }
       function withoutFragment(href) {

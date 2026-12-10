@@ -31,7 +31,6 @@ interface Visit {
   config: (tagId: string) => Record<string, unknown>;
   navigate: (method: 'pushState' | 'replaceState', path: string) => void;
   goBackTo: (path: string) => void;
-  setTitle: (title: string) => void;
   wait: (ms: number) => void;
   pageViews: () => Page[];
 }
@@ -116,9 +115,6 @@ function land(href: string, referrer = '', title = '2anki'): Visit {
     goBackTo: (path) => {
       moveTo(path);
       popstateListeners.forEach((listener) => listener());
-    },
-    setTitle: (next) => {
-      document.title = next;
     },
     wait,
     pageViews: () =>
@@ -212,10 +208,15 @@ describe('what Google Analytics and Google Ads receive on the first page view', 
     expect(visit.config(GA_ID).page_title).toBe('/templates/edit/:id');
   });
 
-  it('keeps the tab title on pages without a value in the path', () => {
-    const visit = land('https://2anki.net/pricing', '', 'Pricing — 2anki');
+  it('sends the path as the title on pages without a value in the path, never the tab title', () => {
+    const visit = land(
+      'https://2anki.net/pricing?utm_source=x',
+      '',
+      `${SECRET} — 2anki`
+    );
 
-    expect(visit.config(GA_ID).page_title).toBe('Pricing — 2anki');
+    expect(visit.config(GA_ID).page_title).toBe('/pricing');
+    expect(JSON.stringify(visit.calls)).not.toContain(SECRET);
   });
 
   it('keeps campaign tags, ad click ids and internal ref/source exactly as they arrived, in order', () => {
@@ -396,7 +397,7 @@ describe('what Google Analytics receives when the app changes route', () => {
         send_to: GA_ID,
         page_location: 'https://2anki.net/notion',
         page_referrer: 'https://2anki.net/',
-        page_title: '2anki',
+        page_title: '/notion',
       },
     ]);
   });
@@ -437,14 +438,18 @@ describe('what Google Analytics receives when the app changes route', () => {
     expect(JSON.stringify(visit.calls)).not.toContain(SECRET);
   });
 
-  it('reads the tab title once the new page has set it', () => {
-    const visit = land('https://2anki.net/');
+  it('sends no stale tab title naming a template when leaving the template editor', () => {
+    const visit = land(
+      'https://2anki.net/templates/edit/12',
+      '',
+      `Edit ${SECRET} — 2anki`
+    );
 
-    visit.navigate('pushState', '/pricing');
-    visit.setTitle('Pricing — 2anki');
+    visit.navigate('pushState', '/templates');
     visit.wait(ROUTE_CHANGE_SETTLE_MS);
 
-    expect(visit.pageViews()[0].page_title).toBe('Pricing — 2anki');
+    expect(visit.pageViews()[0].page_title).toBe('/templates');
+    expect(JSON.stringify(visit.calls)).not.toContain(SECRET);
   });
 });
 

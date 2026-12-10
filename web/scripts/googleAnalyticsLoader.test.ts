@@ -183,7 +183,7 @@ describe('Google Analytics loader in index.html', () => {
         anonymize_ip: true,
         page_location: 'https://2anki.net/upload',
         page_referrer: '',
-        page_title: '2anki',
+        page_title: '/upload',
       },
     ]);
     expect(tag.gtagCalls).toContainEqual([
@@ -193,7 +193,7 @@ describe('Google Analytics loader in index.html', () => {
         allow_enhanced_conversions: true,
         page_location: 'https://2anki.net/upload',
         page_referrer: '',
-        page_title: '2anki',
+        page_title: '/upload',
       },
     ]);
   });
