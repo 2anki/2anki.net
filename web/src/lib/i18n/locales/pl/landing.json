@@ -38,7 +38,7 @@
     "rowCards": "Karty",
     "rowFileSize": "Rozmiar pliku",
     "cardsNoAccount": "{{cap}} na konwersję",
-    "cardsFreeAccount": "{{monthly}} miesięcznie",
+    "cardsFreeAccount": "{{monthly}} na miesiąc",
     "cardsPaid": "Bez limitu",
     "sizeFree": "100 MB",
     "sizePaid": "Około 10 GB"

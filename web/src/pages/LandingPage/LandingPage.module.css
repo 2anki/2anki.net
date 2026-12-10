@@ -396,6 +396,7 @@
   .limitsTable th,
   .limitsTable td {
     padding: 0.625rem 0.5rem;
+    hyphens: auto;
   }
 
   .limitsTable thead th {

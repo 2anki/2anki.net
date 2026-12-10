@@ -267,6 +267,93 @@ describe('PreviewApkgPage', () => {
     });
   }, 15_000);
 
+  describe('picking a card from the list', () => {
+    const cardFor = (id: number) => ({
+      id,
+      ord: 0,
+      templateName: 'Card 1',
+      deckName: 'Pharmacology',
+      deckPath: ['Pharmacology'],
+      noteTypeName: 'Basic',
+      css: '',
+      front: '<div>Question ' + id + '</div>',
+      back: '<div>Question ' + id + '</div><hr>answer',
+      editable: {
+        front: { fieldIndex: 0, fieldName: 'Front', value: 'Question ' + id },
+        back: { fieldIndex: 1, fieldName: 'Back', value: 'answer' },
+      },
+    });
+
+    const jsdomScrollIntoView = HTMLElement.prototype.scrollIntoView;
+    let scrollIntoView: ReturnType<
+      typeof vi.fn<(arg?: boolean | ScrollIntoViewOptions) => void>
+    >;
+
+    beforeEach(() => {
+      scrollIntoView = vi.fn<(arg?: boolean | ScrollIntoViewOptions) => void>();
+      HTMLElement.prototype.scrollIntoView = scrollIntoView;
+      fetchMock.mockImplementation(async (url: string) => {
+        const body = url.includes('/meta')
+          ? {
+              totalCards: 30,
+              decks: [
+                {
+                  id: 2,
+                  fullName: 'Pharmacology',
+                  path: ['Pharmacology'],
+                  cardCount: 30,
+                },
+              ],
+            }
+          : {
+              cards: Array.from({ length: 30 }, (_, i) => cardFor(i + 1)),
+              nextCursor: null,
+              total: 30,
+            };
+        return new Response(JSON.stringify(body), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      });
+    });
+
+    afterEach(() => {
+      HTMLElement.prototype.scrollIntoView = jsdomScrollIntoView;
+      vi.restoreAllMocks();
+    });
+
+    async function panelAt(top: number) {
+      renderPage();
+      const panel = await screen.findByRole('region', {
+        name: 'Selected card',
+      });
+      vi.spyOn(panel, 'getBoundingClientRect').mockReturnValue(
+        new DOMRect(0, top, 600, 400)
+      );
+      return panel;
+    }
+
+    it('brings the selected card into view and focus when the row is far down the list', async () => {
+      const panel = await panelAt(-2400);
+
+      fireEvent.click(screen.getByRole('button', { name: /Question 28/ }));
+
+      expect(panel).toHaveTextContent('28 of 30');
+      expect(scrollIntoView).toHaveBeenCalledWith({ block: 'start' });
+      expect(panel).toHaveFocus();
+    });
+
+    it('leaves the page where it is when the selected card is already in view', async () => {
+      const panel = await panelAt(120);
+
+      fireEvent.click(screen.getByRole('button', { name: /Question 3\b/ }));
+
+      expect(panel).toHaveTextContent('3 of 30');
+      expect(scrollIntoView).not.toHaveBeenCalled();
+      expect(panel).not.toHaveFocus();
+    });
+  });
+
   it('keeps retrying a network failure and offers to try again', async () => {
     fetchMock.mockRejectedValue(new TypeError('Failed to fetch'));
     renderPage();

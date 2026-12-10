@@ -44,6 +44,7 @@ export default function PreviewApkgPage({
   const { t } = useTranslation('previews');
   const { key } = useParams<{ key: string }>();
   const sentinelRef = useRef<HTMLDivElement>(null);
+  const detailRef = useRef<HTMLElement>(null);
   const [deckId, setDeckId] = useState<number | null>(null);
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [editMap, setEditMap] = useState<Map<number, CardEditState>>(new Map());
@@ -177,6 +178,16 @@ export default function PreviewApkgPage({
     if (card != null) setSelectedId(card.id);
   };
 
+  const pickFromList = (cardId: number) => {
+    setSelectedId(cardId);
+    const panel = detailRef.current;
+    if (panel == null) return;
+    const { top } = panel.getBoundingClientRect();
+    if (top >= 0 && top < globalThis.innerHeight) return;
+    panel.scrollIntoView({ block: 'start' });
+    panel.focus({ preventScroll: true });
+  };
+
   return (
     <div className={styles.page}>
       <Link to="/downloads" className={styles.backLink}>
@@ -282,7 +293,7 @@ export default function PreviewApkgPage({
                         aria-current={
                           index === selectedIndex ? 'true' : undefined
                         }
-                        onClick={() => setSelectedId(card.id)}
+                        onClick={() => pickFromList(card.id)}
                       >
                         <span className={styles.cardRowNumber}>
                           {index + 1}
@@ -323,6 +334,8 @@ export default function PreviewApkgPage({
 
         {selectedCard != null && (
           <section
+            ref={detailRef}
+            tabIndex={-1}
             className={styles.detail}
             aria-label={t('apkg.selectedCard')}
           >
