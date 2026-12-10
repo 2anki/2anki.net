@@ -104,25 +104,35 @@ describe('a .txt made of Q: and A: pairs', () => {
     expect(deckName).toBe('Biology');
   });
 
-  it('keeps multiple-choice options on the front', async () => {
+  it('makes no card from multiple-choice questions and keeps the plain pairs', async () => {
     const { cards } = await convert(
       'quiz.txt',
-      lines('Q: Which is a mammal?', 'a) shark', 'b) dolphin', 'A: b')
+      lines(
+        'Q: Nob colour?',
+        'A: Grey',
+        '',
+        'Q: Which is a glorp?',
+        'a) zorb',
+        'b) gax',
+        'A: b',
+        '',
+        'Q: Capital of Zorbland?',
+        '',
+        'A: Flimtown, the old',
+        'river town',
+        '',
+        'B: Gaxville',
+        '',
+        'Answer: B',
+        '',
+        'Q: Gax colour?',
+        'A: Teal'
+      )
     );
 
     expect(cards).toEqual([
-      { front: 'Which is a mammal?<br>a) shark<br>b) dolphin', back: 'b' },
-    ]);
-  });
-
-  it('keeps a: and b: option lines on the front', async () => {
-    const { cards } = await convert(
-      'quiz.txt',
-      lines('Q: Which is a glorp?', 'a: zorb', 'b: gax', 'A: b')
-    );
-
-    expect(cards).toEqual([
-      { front: 'Which is a glorp?<br>a: zorb<br>b: gax', back: 'b' },
+      { front: 'Nob colour?', back: 'Grey' },
+      { front: 'Gax colour?', back: 'Teal' },
     ]);
   });
 

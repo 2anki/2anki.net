@@ -20,19 +20,6 @@ describe('findPlainTextQuestionPairs', () => {
     ]);
   });
 
-  it('keeps multiple-choice options on the question side', () => {
-    expect(
-      findPlainTextQuestionPairs(
-        lines('Q: Which is a mammal?', 'a) shark', 'b) dolphin', 'A: b')
-      )
-    ).toEqual([
-      {
-        question: ['Which is a mammal?', 'a) shark', 'b) dolphin'],
-        answer: ['b'],
-      },
-    ]);
-  });
-
   it('reads a question written over two lines', () => {
     expect(
       findPlainTextQuestionPairs(
@@ -168,103 +155,124 @@ describe('findPlainTextQuestionPairs', () => {
     ]);
   });
 
-  it('keeps a run of a: and b: option lines on the front', () => {
+  it.each([
+    [
+      'a) and b) options',
+      ['Q: Which is a glorp?', 'a) zorb', 'b) gax', 'A: b'],
+    ],
+    [
+      'a: b: c: options',
+      ['Q: Which is a glorp?', 'a: zorb', 'b: gax', 'c: flim', 'A: b'],
+    ],
+    [
+      'an A: option before a b) option',
+      ['Q: Pick the gax', 'A: zorb', 'b) gax', 'A: b'],
+    ],
+    [
+      'options spread over blank lines with an Answer: key',
+      [
+        'Q: Capital of Zorbland?',
+        '',
+        'A: Flimtown',
+        '',
+        'B: Gaxville',
+        '',
+        'C: Nimburg',
+        '',
+        'Answer: B',
+      ],
+    ],
+    [
+      'A: B: C: options with no blank lines',
+      [
+        'Q: Capital of Zorbland?',
+        'A: Flimtown',
+        'B: Gaxville',
+        'C: Nimburg',
+        'A: B',
+      ],
+    ],
+    [
+      'a blank line between the a: and b: options',
+      [
+        'Q: Capital of Zorbland?',
+        'a: Flimtown',
+        '',
+        'b: Gaxville',
+        'c: Nimburg',
+        'A: b',
+      ],
+    ],
+    [
+      'option A wrapped onto two lines',
+      [
+        'Q: Capital of Zorbland?',
+        '',
+        'A: Flimtown, the old',
+        'river town',
+        '',
+        'B: Gaxville',
+        '',
+        'Answer: B',
+      ],
+    ],
+    [
+      'option A wrapped with no blank lines',
+      [
+        'Q: Capital of Zorbland?',
+        'A: Flimtown, the old',
+        'river town',
+        'B: Gaxville',
+        'C: Nimburg',
+        'A: B',
+      ],
+    ],
+    [
+      'A) to D) options then A: C',
+      ['Q: Pick the flim', 'A) zorb', 'B) gax', 'C) flim', 'D) nob', 'A: C'],
+    ],
+    [
+      'an option run under an answer',
+      ['Q: Zorb shape?', 'A: Round', 'a: one guess', 'b: another guess'],
+    ],
+    ['(a) and (b) options', ['Q: Pick the gax', '(a) zorb', '(b) gax', 'A: b']],
+    [
+      'a. and b. options, indented',
+      ['Q: Pick the gax', '  a. zorb', '  b. gax', 'A: b'],
+    ],
+  ])(
+    'makes no card from %s and keeps the plain pairs around it',
+    (_label, multipleChoice) => {
+      expect(
+        findPlainTextQuestionPairs(
+          lines(
+            'Q: Nob colour?',
+            'A: Grey',
+            '',
+            ...multipleChoice,
+            '',
+            'Q: Gax colour?',
+            'A: Teal'
+          )
+        )
+      ).toEqual([
+        { question: ['Nob colour?'], answer: ['Grey'] },
+        { question: ['Gax colour?'], answer: ['Teal'] },
+      ]);
+    }
+  );
+
+  it('keeps a pair whose answer has b) inside a line', () => {
     expect(
       findPlainTextQuestionPairs(
-        lines(
-          'Q: Which one is a glorp?',
-          'a: a blue zorb',
-          'b: a teal gax',
-          'c: a flim',
-          'A: b'
-        )
+        lines('Q: Which part of the zorb rolls?', 'A: Part b) of the shell')
       )
     ).toEqual([
       {
-        question: [
-          'Which one is a glorp?',
-          'a: a blue zorb',
-          'b: a teal gax',
-          'c: a flim',
-        ],
-        answer: ['b'],
+        question: ['Which part of the zorb rolls?'],
+        answer: ['Part b) of the shell'],
       },
     ]);
-  });
-
-  it('keeps an A: option followed by a b) option on the front', () => {
-    expect(
-      findPlainTextQuestionPairs(
-        lines('Q: Pick the gax', 'A: zorb', 'b) gax', 'A: b')
-      )
-    ).toEqual([
-      { question: ['Pick the gax', 'A: zorb', 'b) gax'], answer: ['b'] },
-    ]);
-  });
-
-  it('drops a question whose options never get an answer line', () => {
-    expect(
-      findPlainTextQuestionPairs(
-        lines('Q: Pick the gax', 'a: zorb', 'b: gax', '', 'Q: Flim?', 'A: Film')
-      )
-    ).toEqual([{ question: ['Flim?'], answer: ['Film'] }]);
-  });
-
-  it('makes no card from lettered options spread over blank lines', () => {
-    expect(
-      findPlainTextQuestionPairs(
-        lines(
-          'Q: Capital of Zorbland?',
-          '',
-          'A: Flimtown',
-          '',
-          'B: Gaxville',
-          '',
-          'C: Nimburg',
-          '',
-          'Answer: B'
-        )
-      )
-    ).toEqual([]);
-  });
-
-  it('keeps the same lettered options on the front when no blank line splits them', () => {
-    expect(
-      findPlainTextQuestionPairs(
-        lines(
-          'Q: Capital of Zorbland?',
-          'A: Flimtown',
-          'B: Gaxville',
-          'C: Nimburg',
-          'A: B'
-        )
-      )
-    ).toEqual([
-      {
-        question: [
-          'Capital of Zorbland?',
-          'A: Flimtown',
-          'B: Gaxville',
-          'C: Nimburg',
-        ],
-        answer: ['B'],
-      },
-    ]);
-  });
-
-  it('makes no card when a blank line splits an a: option from its b: option', () => {
-    expect(
-      findPlainTextQuestionPairs(
-        lines(
-          'Q: Capital of Zorbland?',
-          'a: Flimtown',
-          '',
-          'b: Gaxville',
-          'c: Nimburg',
-          'A: b'
-        )
-      )
-    ).toEqual([]);
   });
 
   it('keeps a real answer when a later paragraph starts with B and a new Q: follows', () => {
@@ -285,15 +293,7 @@ describe('findPlainTextQuestionPairs', () => {
     ]);
   });
 
-  it('keeps an option run under an answer off the back', () => {
-    expect(
-      findPlainTextQuestionPairs(
-        lines('Q: Zorb shape?', 'A: Round', 'a: one guess', 'b: another guess')
-      )
-    ).toEqual([{ question: ['Zorb shape?'], answer: ['Round'] }]);
-  });
-
-  it('reads a lowercase a: answer that no b: line follows', () => {
+  it('reads a lowercase a: answer', () => {
     expect(
       findPlainTextQuestionPairs(
         lines('q: Colour of a gax?', 'a: Teal', 'and a little grey', '')
