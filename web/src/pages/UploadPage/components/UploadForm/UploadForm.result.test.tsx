@@ -318,7 +318,7 @@ describe('UploadForm when the deck is ready', () => {
   });
 
   it.each([
-    ['a signed-out visitor', signedOut],
+    ['a signed-in free account', signedInFree],
     ['a subscriber', subscriber],
     ['a pass holder', passHolder],
   ])(
@@ -332,10 +332,30 @@ describe('UploadForm when the deck is ready', () => {
         name: 'Download deck',
       });
       expect(button).toHaveClass(formStyles.downloadButton);
+      expect(
+        screen.queryByRole('region', {
+          name: 'Create a free account to save your decks',
+        })
+      ).toBeNull();
       fireEvent.click(button);
       expect(anchorClick).toHaveBeenCalledTimes(2);
     }
   );
+
+  it('keeps the account offer the one filled action for a signed-out visitor, with Download deck as the secondary button', async () => {
+    setLocals(signedOut);
+    const { finish } = await convert();
+    await finish();
+
+    await screen.findByRole('region', {
+      name: 'Create a free account to save your decks',
+    });
+    const button = screen.getByRole('button', { name: 'Download deck' });
+    expect(button).toHaveClass(formStyles.secondaryButton);
+    expect(button).not.toHaveClass(formStyles.downloadButton);
+    fireEvent.click(button);
+    expect(anchorClick).toHaveBeenCalledTimes(2);
+  });
 
   it('offers one way to download again, not the button and a late fallback link', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });

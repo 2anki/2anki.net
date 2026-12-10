@@ -191,6 +191,54 @@ describe('HomePage (anonymous)', () => {
     ).toBeInTheDocument();
   });
 
+  it('runs Try a sample to the ready screen inside the drop panel, with Convert your own file as the main action', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) =>
+        url === '/api/upload/sample'
+          ? ({
+              redirected: false,
+              status: 200,
+              headers: new Headers({
+                'Content-Type': 'application/octet-stream',
+                'File-Name': encodeURIComponent('Sample deck.apkg'),
+                'X-Card-Count': '8',
+              }),
+              blob: () => Promise.resolve(new Blob(['deck'])),
+            } as unknown as Response)
+          : jsonResponse({})
+      )
+    );
+    globalThis.URL.createObjectURL = vi.fn(() => 'blob:deck');
+    const anchorClick = vi
+      .spyOn(HTMLAnchorElement.prototype, 'click')
+      .mockImplementation(() => {});
+    try {
+      const { container } = renderHome();
+
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: 'Try a sample' }));
+      });
+
+      const panel = container.querySelector('#home-drop') as HTMLElement;
+      expect(
+        await within(panel).findByText('Your deck is ready')
+      ).toBeInTheDocument();
+      expect(
+        within(panel).getByRole('heading', { name: 'Sample deck' })
+      ).toBeInTheDocument();
+      expect(
+        within(panel).getByRole('button', { name: 'Download deck' })
+      ).toBeInTheDocument();
+      expect(
+        within(panel).getByRole('button', { name: 'Convert your own file' })
+      ).toBeInTheDocument();
+    } finally {
+      anchorClick.mockRestore();
+      vi.unstubAllGlobals();
+    }
+  });
+
   it('keeps the hero focused on conversion, with no open-source brag and no sign-up link', () => {
     const { container } = renderHome();
     const hero = container.querySelector('section');

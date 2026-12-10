@@ -1789,6 +1789,25 @@ describe('UploadPage checkout return', () => {
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ['aiCredits'] });
   });
 
+  it('confirms added credits in a plain hairline notice under the header', async () => {
+    fakeUser = { id: 42 };
+
+    renderPage('/upload?credits=added&session_id=cs_1');
+
+    const notice = await screen.findByText(
+      /^250 credits added\. Valid through /
+    );
+    const box = notice.closest('[role="status"]');
+    expect(box).toHaveClass(pageStyles.notice);
+    expect(box).toHaveAttribute('aria-live', 'polite');
+    expect(
+      screen
+        .getByRole('heading', { level: 1 })
+        .compareDocumentPosition(box as Element) &
+        Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  });
+
   it('keeps the checkout params in the URL and reports nothing while user locals load', () => {
     fakeLocalsLoading = true;
 

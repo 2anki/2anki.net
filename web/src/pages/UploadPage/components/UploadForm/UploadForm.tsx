@@ -3596,6 +3596,8 @@ function UploadForm({
   };
 
   const downloadButtonShown = Boolean(downloadLink) && cardCount !== 0;
+  const accountOfferShown =
+    successOffer === 'anon_signup' && cardsHeldBack === 0 && !sampleRun;
   const DeckHeading = deckHeadingLevel === 3 ? 'h3' : 'h2';
 
   const renderSuccessState = () => (
@@ -3672,7 +3674,7 @@ function UploadForm({
             <button
               type="button"
               className={
-                sampleRun
+                sampleRun || accountOfferShown
                   ? formStyles.secondaryButton
                   : formStyles.downloadButton
               }
@@ -3875,7 +3877,7 @@ function UploadForm({
       )}
       {renderClaudeResendHeld()}
       {switchLineShown && renderSignInChanged()}
-      {successOffer === 'anon_signup' && cardsHeldBack === 0 && !sampleRun && (
+      {accountOfferShown && (
         <CreateAccountNotice
           deckName={deckName}
           secondary={downloadRecovered}
