@@ -35,7 +35,6 @@ function usage(props: Record<string, unknown>, userId: number | null = 7) {
 function storeWith(options: {
   grants: GrantCreditsLeft[];
   planSpentUsd?: number;
-  plan?: PlanInputs;
   lockFailures?: number;
   grantReadFailures?: number;
 }) {
@@ -63,7 +62,7 @@ function storeWith(options: {
       }
       await settle({
         readers: {
-          getPlanInputs: async () => options.plan ?? subscriber,
+          getPlanInputs: async () => subscriber,
           activeGrantsLeft: async () => options.grants,
           userCostSplitSince: async () => ({
             costUsd: options.planSpentUsd ?? 0,
@@ -123,45 +122,6 @@ describe('writeAiUsageRow', () => {
       },
     ]);
   });
-
-  it('charges a call admitted on bought credits to the packs while the plan still has credits', async () => {
-    const t = storeWith({
-      grants: [pack(2, '2026-09-01'), pack(1, '2026-08-01', 30)],
-    });
-    const paidWithBought = usage({ paid_with: 'bought_credits' });
-
-    await writeAiUsageRow(paidWithBought, t.store, () => SETTLED_AT);
-
-    expect(t.locked[0].props).toMatchObject({
-      bought_credits: 60,
-      bought_credit_grants: { '1': 30, '2': 30 },
-    });
-  });
-
-  it.each([
-    ['stamped', { paid_with: 'bought_credits' }],
-    ['unstamped', {}],
-  ])(
-    'charges a %s call of an account with no plan to the packs alike',
-    async (_case, props) => {
-      const t = storeWith({
-        grants: [pack(1, '2026-08-01')],
-        plan: {
-          passes: [],
-          subscriptions: [],
-          patreon: false,
-          ankifyAccess: false,
-        },
-      });
-
-      await writeAiUsageRow(usage(props), t.store, () => SETTLED_AT);
-
-      expect(t.locked[0].props).toMatchObject({
-        bought_credits: 60,
-        bought_credit_grants: { '1': 60 },
-      });
-    }
-  );
 
   it('charges what the plan cannot pay to the pack that expires first', async () => {
     const t = storeWith({

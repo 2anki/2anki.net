@@ -15,7 +15,6 @@ import { buildPhotoToFlashcardsUseCase } from '../../usecases/imageOcclusion/bui
 import { freshPhotoTermsAccount } from '../../test/fakes/photoTermsAccount';
 import type { DeckPersistence } from './McpDeckPersistence';
 import { buildMcpServer } from './McpServerFactory';
-import { track } from '../events/track';
 import { McpToolsService, type UploadEntrypoint } from './McpToolsService';
 
 vi.mock('../events/track', () => ({ track: vi.fn() }));
@@ -207,13 +206,6 @@ describe('photo_to_deck for a throwaway-email account', () => {
         success: true,
       });
       expect(anthropicCreate).toHaveBeenCalledTimes(1);
-      expect(track).toHaveBeenCalledWith(
-        'ai_usage_recorded',
-        expect.objectContaining({
-          userId: 7,
-          props: expect.objectContaining({ paid_with: 'bought_credits' }),
-        })
-      );
     }
   );
 

@@ -50,13 +50,6 @@ interface ChargedUsage {
   costUsd: number;
 }
 
-// A call admitted on bought credits is the pack's to pay even when the
-// account also has a plan allowance (a gifted comp on a throwaway address
-// gets no free calls), so the plan is passed over for it.
-function admittedOnBoughtCredits(row: EventRow): boolean {
-  return row.props.paid_with === 'bought_credits';
-}
-
 async function settleSplit(
   row: EventRow,
   charged: ChargedUsage,
@@ -77,7 +70,7 @@ async function settleSplit(
     );
     const split = splitChargeOnBoughtCredits(
       charged.costUsd / CREDIT_UNIT_USD,
-      admittedOnBoughtCredits(row) ? { ...state, planCreditsLeft: 0 } : state
+      state
     );
     await account.insert({
       ...row,

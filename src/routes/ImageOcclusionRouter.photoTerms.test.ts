@@ -381,7 +381,7 @@ describe('POST /api/image-occlusion/photo-to-deck — free photo terms', () => {
       ['no plan', false],
       ['an Ankify comp', true],
     ])(
-      'reads the photo of a throwaway-email account on %s with a bought pack on bought credits, so the pack pays',
+      'builds the deck for a throwaway-email account on %s with a bought pack, charged as the same account on an ordinary address',
       async (_label, ankifyComp) => {
         photoTerms.disposableEmail = true;
         photoTerms.ankifyComp = ankifyComp;
@@ -390,16 +390,14 @@ describe('POST /api/image-occlusion/photo-to-deck — free photo terms', () => {
         const { status } = await postPhoto(source);
 
         expect(status).toBe(200);
-        expect(track).toHaveBeenCalledWith(
-          'ai_usage_recorded',
-          expect.objectContaining({
-            userId: 42,
-            props: expect.objectContaining({
-              surface: `photo_to_deck_${source}`,
-              paid_with: 'bought_credits',
-            }),
-          })
-        );
+        const usage = vi
+          .mocked(track)
+          .mock.calls.find(([name]) => name === 'ai_usage_recorded');
+        expect(usage?.[1]).toMatchObject({
+          userId: 42,
+          props: { surface: `photo_to_deck_${source}` },
+        });
+        expect(usage?.[1]?.props).not.toHaveProperty('paid_with');
       }
     );
 
