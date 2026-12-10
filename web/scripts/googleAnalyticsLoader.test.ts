@@ -179,18 +179,16 @@ describe('Google Analytics loader in index.html', () => {
     expect(tag.gtagCalls).toContainEqual([
       'config',
       'G-X6K69TY3EX',
-      {
-        anonymize_ip: true,
-        page_location: 'https://2anki.net/upload',
-        page_referrer: '',
-        page_title: '/upload',
-      },
+      { anonymize_ip: true },
     ]);
     expect(tag.gtagCalls).toContainEqual([
       'config',
       'AW-18513857875',
+      { allow_enhanced_conversions: true },
+    ]);
+    expect(tag.gtagCalls).toContainEqual([
+      'set',
       {
-        allow_enhanced_conversions: true,
         page_location: 'https://2anki.net/upload',
         page_referrer: '',
         page_title: '/upload',

@@ -409,9 +409,10 @@
           pending = setTimeout(function () {
             pending = null;
             var href = withoutFragment(location.href);
-            if (href === lastHref) return;
             var page = analyticsPage(href, lastHref);
+            var unchanged = page.page_location === urlForAnalytics(lastHref);
             lastHref = href;
+            if (unchanged) return;
             gtag('set', page);
             gtag('event', 'page_view', Object.assign({ send_to: 'G-X6K69TY3EX' }, page));
           }, 1000);
@@ -419,7 +420,7 @@
         ['pushState', 'replaceState'].forEach(function (method) {
           var original = history[method];
           history[method] = function () {
-            var result = original.apply(history, arguments);
+            var result = original.apply(this, arguments);
             routeChanged();
             return result;
           };
@@ -430,8 +431,8 @@
         var page = analyticsPage(location.href, document.referrer);
         gtag('js', new Date());
         gtag('set', page);
-        gtag('config', 'G-X6K69TY3EX', Object.assign({ anonymize_ip: true }, page));
-        gtag('config', 'AW-18513857875', Object.assign({ allow_enhanced_conversions: true }, page));
+        gtag('config', 'G-X6K69TY3EX', { anonymize_ip: true });
+        gtag('config', 'AW-18513857875', { allow_enhanced_conversions: true });
         sendRouteChanges();
       };
       document.head.appendChild(script);

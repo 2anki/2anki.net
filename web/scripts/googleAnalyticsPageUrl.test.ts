@@ -29,6 +29,12 @@ interface Page {
 interface Visit {
   calls: unknown[][];
   config: (tagId: string) => Record<string, unknown>;
+  sent: (tagId: string) => Record<string, unknown>;
+  history: {
+    pushState: (...args: unknown[]) => unknown;
+    replaceState: (...args: unknown[]) => unknown;
+  };
+  historyCalls: Array<{ method: string; self: unknown; args: unknown[] }>;
   navigate: (method: 'pushState' | 'replaceState', path: string) => void;
   goBackTo: (path: string) => void;
   wait: (ms: number) => void;
@@ -61,10 +67,22 @@ function land(href: string, referrer = '', title = '2anki'): Visit {
   const moveTo = (path: string) => {
     location.href = new URL(path, location.href).href;
   };
+  const historyCalls: Array<{
+    method: string;
+    self: unknown;
+    args: unknown[];
+  }> = [];
   const history = {
-    pushState: (_state: unknown, _unused: string, path: string) => moveTo(path),
-    replaceState: (_state: unknown, _unused: string, path: string) =>
-      moveTo(path),
+    pushState(this: unknown, ...args: unknown[]) {
+      historyCalls.push({ method: 'pushState', self: this, args });
+      moveTo(args[2] as string);
+      return 'pushed';
+    },
+    replaceState(this: unknown, ...args: unknown[]) {
+      historyCalls.push({ method: 'replaceState', self: this, args });
+      moveTo(args[2] as string);
+      return 'replaced';
+    },
   };
   runInNewContext(loaderScript(), {
     URL,
@@ -102,15 +120,27 @@ function land(href: string, referrer = '', title = '2anki'): Visit {
       }
     }
   };
+  const config = (tagId: string) => {
+    const call = calls.find(
+      (args) => args[0] === 'config' && args[1] === tagId
+    );
+    if (call == null) throw new Error(`${tagId} was not configured`);
+    return call[2] as Record<string, unknown>;
+  };
   return {
     calls,
-    config: (tagId) => {
-      const call = calls.find(
-        (args) => args[0] === 'config' && args[1] === tagId
-      );
-      if (call == null) throw new Error(`${tagId} was not configured`);
-      return call[2] as Record<string, unknown>;
-    },
+    config,
+    sent: (tagId) => ({
+      ...Object.assign(
+        {},
+        ...calls
+          .filter((args) => args[0] === 'set' && typeof args[1] === 'object')
+          .map((args) => args[1] as Record<string, unknown>)
+      ),
+      ...config(tagId),
+    }),
+    history,
+    historyCalls,
     navigate: (method, path) => history[method](null, '', path),
     goBackTo: (path) => {
       moveTo(path);
@@ -173,10 +203,10 @@ describe('what Google Analytics and Google Ads receive on the first page view', 
       const pathname = new URL(path, 'https://2anki.net').pathname;
 
       expect(JSON.stringify(visit.calls)).not.toContain(SECRET);
-      expect(visit.config(GA_ID).page_location).toBe(
+      expect(visit.sent(GA_ID).page_location).toBe(
         `https://2anki.net${pathname}`
       );
-      expect(visit.config(ADS_ID).page_location).toBe(
+      expect(visit.sent(ADS_ID).page_location).toBe(
         `https://2anki.net${pathname}`
       );
     }
@@ -189,7 +219,7 @@ describe('what Google Analytics and Google Ads receive on the first page view', 
 
       expect(JSON.stringify(visit.calls)).not.toContain(SECRET);
       for (const tagId of [GA_ID, ADS_ID]) {
-        expect(visit.config(tagId)).toMatchObject({
+        expect(visit.sent(tagId)).toMatchObject({
           page_location: `https://2anki.net${template}`,
           page_title: template,
         });
@@ -205,7 +235,7 @@ describe('what Google Analytics and Google Ads receive on the first page view', 
     );
 
     expect(JSON.stringify(visit.calls)).not.toContain(SECRET);
-    expect(visit.config(GA_ID).page_title).toBe('/templates/edit/:id');
+    expect(visit.sent(GA_ID).page_title).toBe('/templates/edit/:id');
   });
 
   it('sends the path as the title on pages without a value in the path, never the tab title', () => {
@@ -215,7 +245,7 @@ describe('what Google Analytics and Google Ads receive on the first page view', 
       `${SECRET} — 2anki`
     );
 
-    expect(visit.config(GA_ID).page_title).toBe('/pricing');
+    expect(visit.sent(GA_ID).page_title).toBe('/pricing');
     expect(JSON.stringify(visit.calls)).not.toContain(SECRET);
   });
 
@@ -226,20 +256,55 @@ describe('what Google Analytics and Google Ads receive on the first page view', 
       `https://2anki.net/pricing?token=${SECRET}&${query}&srsltid=${SECRET}#plans`
     );
 
-    expect(visit.config(GA_ID).page_location).toBe(
+    expect(visit.sent(GA_ID).page_location).toBe(
       `https://2anki.net/pricing?${query}`
     );
-    expect(visit.config(ADS_ID).page_location).toBe(
+    expect(visit.sent(ADS_ID).page_location).toBe(
       `https://2anki.net/pricing?${query}`
     );
   });
+
+  it.each([
+    [
+      'plan or credit pack',
+      `/upload?checkout=success&session_id=cs_live_${SECRET}`,
+      '/upload',
+    ],
+    ['pass', `/upload?pass_session=cs_live_${SECRET}`, '/upload'],
+    [
+      'credit pack',
+      `/upload?credits=added&session_id=cs_live_${SECRET}`,
+      '/upload',
+    ],
+    [
+      'Auto Sync',
+      `/ankify/setup?checkout=success&session_id=cs_live_${SECRET}`,
+      '/ankify/setup',
+    ],
+  ])(
+    'keeps the Checkout session of a returning %s buyer out of both tags',
+    (_buyer, path, cleaned) => {
+      const visit = land(
+        `https://2anki.net${path}`,
+        `https://checkout.stripe.com/c/pay/cs_live_${SECRET}#fid`
+      );
+
+      expect(JSON.stringify(visit.calls)).not.toContain(SECRET);
+      for (const tagId of [GA_ID, ADS_ID]) {
+        expect(visit.sent(tagId)).toMatchObject({
+          page_location: `https://2anki.net${cleaned}`,
+          page_referrer: 'https://checkout.stripe.com/',
+        });
+      }
+    }
+  );
 
   it('keeps a campaign landing on a secret route, without the secret', () => {
     const visit = land(
       `https://2anki.net/s/${SECRET}?utm_source=reddit&gclid=abc&gad_source=1`
     );
 
-    expect(visit.config(GA_ID).page_location).toBe(
+    expect(visit.sent(GA_ID).page_location).toBe(
       'https://2anki.net/s/:token?utm_source=reddit&gclid=abc&gad_source=1'
     );
   });
@@ -249,7 +314,7 @@ describe('what Google Analytics and Google Ads receive on the first page view', 
       'https://2anki.net/pricing/?ref=mcp&k=limit&a=b&held_until=2026-12-31&r=1'
     );
 
-    expect(visit.config(GA_ID).page_location).toBe(
+    expect(visit.sent(GA_ID).page_location).toBe(
       'https://2anki.net/pricing?ref=mcp'
     );
   });
@@ -269,8 +334,8 @@ describe('what Google Analytics and Google Ads receive on the first page view', 
   ])('reports %s as one page without a trailing slash', (href, expected) => {
     const visit = land(href);
 
-    expect(visit.config(GA_ID).page_location).toBe(expected);
-    expect(visit.config(GA_ID).page_title).toBe(new URL(expected).pathname);
+    expect(visit.sent(GA_ID).page_location).toBe(expected);
+    expect(visit.sent(GA_ID).page_title).toBe(new URL(expected).pathname);
   });
 
   it('drops the trailing slash from a same-site referrer too', () => {
@@ -279,13 +344,13 @@ describe('what Google Analytics and Google Ads receive on the first page view', 
       'https://2anki.net/pricing/'
     );
 
-    expect(visit.config(GA_ID).page_referrer).toBe('https://2anki.net/pricing');
+    expect(visit.sent(GA_ID).page_referrer).toBe('https://2anki.net/pricing');
   });
 
   it('leaves public pages untouched', () => {
     const visit = land('https://2anki.net/convert/pdf-to-anki');
 
-    expect(visit.config(GA_ID).page_location).toBe(
+    expect(visit.sent(GA_ID).page_location).toBe(
       'https://2anki.net/convert/pdf-to-anki'
     );
   });
@@ -337,8 +402,8 @@ describe('what Google Analytics and Google Ads receive as the referrer', () => {
       const visit = land('https://2anki.net/account', referrer);
 
       expect(JSON.stringify(visit.calls)).not.toContain(SECRET);
-      expect(visit.config(GA_ID).page_referrer).toBe(expected);
-      expect(visit.config(ADS_ID).page_referrer).toBe(expected);
+      expect(visit.sent(GA_ID).page_referrer).toBe(expected);
+      expect(visit.sent(ADS_ID).page_referrer).toBe(expected);
     }
   );
 
@@ -349,7 +414,7 @@ describe('what Google Analytics and Google Ads receive as the referrer', () => {
     );
 
     expect(JSON.stringify(visit.calls)).not.toContain(SECRET);
-    expect(visit.config(GA_ID).page_referrer).toBe('https://mail.example.com/');
+    expect(visit.sent(GA_ID).page_referrer).toBe('https://mail.example.com/');
   });
 
   it('keeps an app referrer, such as a mail app, as its source', () => {
@@ -358,7 +423,7 @@ describe('what Google Analytics and Google Ads receive as the referrer', () => {
       'android-app://com.google.android.gm/'
     );
 
-    expect(visit.config(GA_ID).page_referrer).toBe(
+    expect(visit.sent(GA_ID).page_referrer).toBe(
       'android-app://com.google.android.gm/'
     );
   });
@@ -366,7 +431,7 @@ describe('what Google Analytics and Google Ads receive as the referrer', () => {
   it('sends an empty referrer when the visit has none', () => {
     const visit = land('https://2anki.net/');
 
-    expect(visit.config(GA_ID).page_referrer).toBe('');
+    expect(visit.sent(GA_ID).page_referrer).toBe('');
   });
 });
 
@@ -402,14 +467,83 @@ describe('what Google Analytics receives when the app changes route', () => {
     expect(JSON.stringify(visit.calls)).not.toContain(SECRET);
   });
 
-  it('makes later events carry the cleaned page, set before the page view', () => {
-    const visit = land('https://2anki.net/mindmaps');
+  it.each([GA_ID, ADS_ID])(
+    'makes later %s events carry the new cleaned page, since no tag setting outranks it',
+    (tagId) => {
+      const visit = land(
+        'https://2anki.net/mindmaps?utm_source=x',
+        'https://2anki.net/'
+      );
 
-    visit.navigate('pushState', `/mindmaps/${SECRET}`);
+      visit.navigate('pushState', `/mindmaps/${SECRET}`);
+      visit.wait(ROUTE_CHANGE_SETTLE_MS);
+
+      expect(visit.config(tagId)).not.toHaveProperty('page_location');
+      expect(visit.config(tagId)).not.toHaveProperty('page_referrer');
+      expect(visit.config(tagId)).not.toHaveProperty('page_title');
+      expect(visit.sent(tagId)).toMatchObject({
+        page_location: 'https://2anki.net/mindmaps/:id',
+        page_referrer: 'https://2anki.net/mindmaps?utm_source=x',
+        page_title: '/mindmaps/:id',
+      });
+    }
+  );
+
+  it('sends the first page view with the cleaned landing address and its ad parameters', () => {
+    const visit = land(
+      `https://2anki.net/pricing/?gclid=G-1&gad_source=1&token=${SECRET}`
+    );
+
+    const firstSet = visit.calls.find((args) => args[0] === 'set');
+    const firstConfig = visit.calls.findIndex((args) => args[0] === 'config');
+    expect(visit.calls.indexOf(firstSet as unknown[])).toBeLessThan(
+      firstConfig
+    );
+    expect(firstSet?.[1]).toEqual({
+      page_location: 'https://2anki.net/pricing?gclid=G-1&gad_source=1',
+      page_referrer: '',
+      page_title: '/pricing',
+    });
+  });
+
+  it.each(['pushState', 'replaceState'] as const)(
+    'leaves %s working as before: same arguments, same this, same result',
+    (method) => {
+      const visit = land('https://2anki.net/');
+      const state = { idx: 3 };
+
+      const result = visit.history[method](state, '', '/upload');
+
+      expect(result).toBe(method === 'pushState' ? 'pushed' : 'replaced');
+      expect(visit.historyCalls).toEqual([
+        { method, self: visit.history, args: [state, '', '/upload'] },
+      ]);
+    }
+  );
+
+  it('sends no page view when only a dropped query parameter changes', () => {
+    const visit = land('https://2anki.net/pricing');
+
+    visit.navigate('replaceState', '/pricing?interval=year');
+    visit.wait(ROUTE_CHANGE_SETTLE_MS);
+    visit.navigate('replaceState', `/notion?q=${SECRET}`);
+    visit.wait(ROUTE_CHANGE_SETTLE_MS);
+    visit.navigate('replaceState', `/notion?q=${SECRET}x`);
     visit.wait(ROUTE_CHANGE_SETTLE_MS);
 
-    const order = visit.calls.map((args) => args.slice(0, 2).join(' '));
-    expect(order.slice(-2)).toEqual(['set [object Object]', 'event page_view']);
+    expect(visit.pageViews().map((page) => page.page_location)).toEqual([
+      'https://2anki.net/notion',
+    ]);
+    expect(JSON.stringify(visit.calls)).not.toContain(SECRET);
+  });
+
+  it('drops the trailing slash on an in-app move too', () => {
+    const visit = land('https://2anki.net/');
+
+    visit.navigate('pushState', '/upload/');
+    visit.wait(ROUTE_CHANGE_SETTLE_MS);
+
+    expect(visit.pageViews()[0].page_location).toBe('https://2anki.net/upload');
   });
 
   it('counts a redirect chain as one page view, like Google’s own listener', () => {
