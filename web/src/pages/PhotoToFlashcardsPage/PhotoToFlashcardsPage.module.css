@@ -299,3 +299,7 @@
     display: none;
   }
 }
+
+.form {
+  display: contents;
+}

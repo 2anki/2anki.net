@@ -143,7 +143,32 @@
     "switchToGenerate": "Prueba Generar tarjetas",
     "switchSuffix": " para crear tarjetas con este contenido.",
     "noCardsGenerated": "Foto leída, pero no hay nada en ella que convertir en tarjetas. Prueba con una foto con más contenido para estudiar.",
-    "clear": "Borrar"
+    "clear": "Borrar",
+    "choice": {
+      "heading": "Elige qué crear con esta foto",
+      "nothingHeading": "No hay nada que estudiar en esta foto",
+      "textFound": "Texto encontrado",
+      "singleLegend": "Elige un tipo de tarjeta",
+      "multipleLegend": "Elige las partes con las que crear tarjetas",
+      "suggested": "Sugerida",
+      "somethingElse": "Otra cosa",
+      "instructionLabel": "Describe las tarjetas que quieres",
+      "instructionHint": "Hasta 500 caracteres.",
+      "firstCard": "Primera tarjeta",
+      "cardFront": "Anverso",
+      "cardBack": "Reverso",
+      "makeCards": "Crear tarjetas",
+      "making": "Creando tus tarjetas",
+      "openImageOcclusion": "Abrir Oclusión de imágenes",
+      "backToForm": "Volver",
+      "retake": "Repetir la foto",
+      "chooseDifferent": "Elegir otra imagen",
+      "expectedLabel": "Cuéntanos qué esperabas",
+      "expectedHint": "Leemos la foto otra vez con tu nota. Hasta 500 caracteres.",
+      "retryWithNote": "Reintentar con esta nota",
+      "make_one": "Crear {{count}} tarjeta",
+      "make_other": "Crear {{count}} tarjetas"
+    }
   },
   "occlusion": {
     "notionRefresh": "Tu conexión con Notion necesita actualizarse.",

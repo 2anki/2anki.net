@@ -139,7 +139,31 @@
     "switchToGenerate": "「カードを生成」を試す",
     "switchSuffix": " と、この内容からカードを作成できます。",
     "noCardsGenerated": "写真は読み取れましたが、カードにできる内容が見つかりませんでした。学習内容の多い写真で試してください。",
-    "clear": "クリア"
+    "clear": "クリア",
+    "choice": {
+      "heading": "この写真から何を作るか選んでください",
+      "nothingHeading": "この写真には学習する内容がありません",
+      "textFound": "見つかったテキスト",
+      "singleLegend": "カードの種類を1つ選んでください",
+      "multipleLegend": "カードにする部分を選んでください",
+      "suggested": "おすすめ",
+      "somethingElse": "その他",
+      "instructionLabel": "作りたいカードを説明してください",
+      "instructionHint": "500文字まで。",
+      "firstCard": "最初のカード",
+      "cardFront": "表",
+      "cardBack": "裏",
+      "makeCards": "カードを作成",
+      "making": "カードを作成しています",
+      "openImageOcclusion": "画像で隠す問題を開く",
+      "backToForm": "戻る",
+      "retake": "写真を撮り直す",
+      "chooseDifferent": "別の画像を選ぶ",
+      "expectedLabel": "期待していた内容を教えてください",
+      "expectedHint": "メモを添えて写真をもう一度読み取ります。500文字まで。",
+      "retryWithNote": "このメモで再試行",
+      "make_other": "{{count}} 枚のカードを作成"
+    }
   },
   "occlusion": {
     "notionRefresh": "Notion との接続を更新する必要があります。",

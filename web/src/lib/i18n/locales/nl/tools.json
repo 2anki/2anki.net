@@ -143,7 +143,32 @@
     "switchToGenerate": "Probeer Kaarten genereren",
     "switchSuffix": " om kaarten van deze inhoud te maken.",
     "noCardsGenerated": "Foto gelezen, maar er staat niets in om kaarten van te maken. Probeer een foto met meer om te leren.",
-    "clear": "Wissen"
+    "clear": "Wissen",
+    "choice": {
+      "heading": "Kies wat je van deze foto wilt maken",
+      "nothingHeading": "Niets om te leren op deze foto",
+      "textFound": "Gevonden tekst",
+      "singleLegend": "Kies één soort kaart",
+      "multipleLegend": "Kies de delen waar je kaarten van wilt maken",
+      "suggested": "Voorgesteld",
+      "somethingElse": "Iets anders",
+      "instructionLabel": "Beschrijf de kaarten die je wilt",
+      "instructionHint": "Maximaal 500 tekens.",
+      "firstCard": "Eerste kaart",
+      "cardFront": "Voorkant",
+      "cardBack": "Achterkant",
+      "makeCards": "Kaarten maken",
+      "making": "Je kaarten worden gemaakt",
+      "openImageOcclusion": "Afbeeldingsocclusie openen",
+      "backToForm": "Terug",
+      "retake": "Foto opnieuw maken",
+      "chooseDifferent": "Kies een andere afbeelding",
+      "expectedLabel": "Vertel ons wat je verwachtte",
+      "expectedHint": "We lezen de foto opnieuw met je notitie. Maximaal 500 tekens.",
+      "retryWithNote": "Opnieuw proberen met deze notitie",
+      "make_one": "{{count}} kaart maken",
+      "make_other": "{{count}} kaarten maken"
+    }
   },
   "occlusion": {
     "notionRefresh": "Je Notion-verbinding moet worden vernieuwd.",

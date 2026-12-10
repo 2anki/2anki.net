@@ -143,7 +143,32 @@
     "switchToGenerate": "Try Generate cards",
     "switchSuffix": " to make cards from this content.",
     "noCardsGenerated": "Read the photo, but found nothing in it to turn into cards. Try a photo with more to study.",
-    "clear": "Clear"
+    "clear": "Clear",
+    "choice": {
+      "heading": "Choose what to make from this photo",
+      "nothingHeading": "Nothing to study in this photo",
+      "textFound": "Text found",
+      "singleLegend": "Pick one kind of card",
+      "multipleLegend": "Pick the parts to make cards from",
+      "suggested": "Suggested",
+      "somethingElse": "Something else",
+      "instructionLabel": "Describe the cards you want",
+      "instructionHint": "Up to 500 characters.",
+      "firstCard": "First card",
+      "cardFront": "Front",
+      "cardBack": "Back",
+      "makeCards": "Make cards",
+      "making": "Making your cards",
+      "openImageOcclusion": "Open Image occlusion",
+      "backToForm": "Back",
+      "retake": "Retake photo",
+      "chooseDifferent": "Choose a different image",
+      "expectedLabel": "Tell us what you expected",
+      "expectedHint": "We read the photo again with your note. Up to 500 characters.",
+      "retryWithNote": "Try again with this note",
+      "make_one": "Make {{count}} card",
+      "make_other": "Make {{count}} cards"
+    }
   },
   "occlusion": {
     "notionRefresh": "Your Notion connection needs a refresh.",
