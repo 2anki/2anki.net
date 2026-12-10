@@ -436,7 +436,7 @@ const META_ONLY_PAGES: MetaOnlyPageMeta[] = [
       'Convert your notes and files into Anki decks on iPhone, iPad, and Mac. Markdown, PDF, Notion, CSV, OPML, Kindle — parsed on your device. On the App Store for iPhone, iPad, and Mac.',
     h1: '2anki for iPhone, iPad, and Mac',
     intro:
-      'Convert notes and files into Anki decks on your device. Markdown, PDF, Notion, CSV, OPML, and Kindle highlights — parsed locally, free on the App Store.',
+      'Convert notes and files into Anki decks on your device. Markdown files, PDFs, Notion exports, CSV, OPML, and Kindle highlights are parsed locally. Free to download on the App Store, with in-app purchases.',
     smartBannerAppId: '6775249373',
   },
   {

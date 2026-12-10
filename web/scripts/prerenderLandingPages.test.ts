@@ -524,6 +524,19 @@ describe('emitMetaOnlyPages', () => {
     expect(pricing).toContain('$7.99/mo or $64/yr');
   });
 
+  it('says the app is free to download, not free outright', () => {
+    emitMetaOnlyPages(buildDir);
+    const app = readFileSync(join(buildDir, 'app', 'index.html'), 'utf8');
+
+    expect(app).not.toContain('free on the App Store');
+    expect(app).toContain(
+      'Free to download on the App Store, with in-app purchases.'
+    );
+    expect(app).toContain(
+      'Markdown files, PDFs, Notion exports, CSV, OPML, and Kindle highlights are parsed locally.'
+    );
+  });
+
   it('names only files the upload form takes, in the meta description and the intro', () => {
     emitMetaOnlyPages(buildDir);
     const upload = readFileSync(join(buildDir, 'upload', 'index.html'), 'utf8');

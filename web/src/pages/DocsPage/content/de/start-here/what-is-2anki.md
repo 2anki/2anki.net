@@ -20,7 +20,7 @@ Die vollständige Liste mit Grenzen und Eigenheiten findest du unter [Dateiforma
 
 Eine standardmäßige Anki-`.apkg`-Datei. Öffne sie auf Anki Desktop, AnkiMobile, AnkiDroid oder AnkiWeb — siehe [Öffne dein Deck in Anki](/documentation/start-here/open-in-anki).
 
-2anki funktioniert in jedem Browser, und es gibt eine native App für iPhone, iPad und Mac — kostenlos im App Store, mit Dateien, die direkt auf dem Gerät verarbeitet werden. Siehe [2anki für iPhone, iPad und Mac](/app).
+2anki funktioniert in jedem Browser, und es gibt eine native App für iPhone, iPad und Mac. Sie ist im App Store kostenlos herunterzuladen, bietet In-App-Käufe und konvertiert Markdown-Dateien, PDFs, Notion-Exporte, CSV, OPML und Kindle-Markierungen auf dem Gerät. Siehe [2anki für iPhone, iPad und Mac](/app).
 
 Im Deck:
 
