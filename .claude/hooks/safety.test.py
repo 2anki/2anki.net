@@ -171,8 +171,34 @@ class PushTargetWrittenLiterallyTest(unittest.TestCase):
             f"git {flags} push origin main",
             f"git {flags} push origin $B",
             "git " + " ".join(["-C x"] * 40) + " push origin main",
+            "git " + " ".join(["--a"] * 2000) + " push origin main",
         ):
             self.assertEqual(decision(run_hook(command, timeout=FLAG_WALK_SECONDS)), "deny", command)
+
+    def test_a_long_run_of_git_words_is_read_quickly(self):
+        many = "-git " * 60000
+        for command in (many + "push origin main", many + "; git push origin main", "git " + many + "push origin $B"):
+            self.assertEqual(decision(run_hook(command, timeout=FLAG_WALK_SECONDS)), "deny", command[-40:])
+        for command in (many + "$", many, "git push -u origin feat/x; " + many + "$"):
+            self.assertEqual(run_hook(command, timeout=FLAG_WALK_SECONDS), {"continue": True}, command[-40:])
+
+    def test_a_git_option_that_takes_an_argument_is_skipped_with_it(self):
+        for command in (
+            "git --attr-source HEAD push origin main",
+            "git --config-env X=HOME push origin main",
+            "git --super-prefix x/ push origin main",
+            "git --namespace ns --work-tree . push origin $B",
+        ):
+            self.assertEqual(decision(run_hook(command)), "deny", command)
+
+    def test_a_flag_holding_a_shell_operator_fails_closed(self):
+        for command in (
+            'git --git-dir="a;b" push origin main',
+            "git --git-dir=a;b push origin $B",
+            "git --x(y) push",
+            "git --help|grep push",
+        ):
+            self.assertEqual(decision(run_hook(command)), "deny", command)
 
     def test_many_flags_on_a_harmless_command_are_allowed_quickly(self):
         for command in (
