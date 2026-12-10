@@ -1,0 +1,14 @@
+{
+  "register": {
+    "subhead": "Gratis voor maximaal <num>{{monthly}}</num> kaarten per maand. We vragen geen betaalgegevens."
+  },
+  "benefits": {
+    "heading": "Met een gratis account",
+    "cardsTitle": "<num>{{monthly}}</num> kaarten per maand in plaats van <num>{{cap}}</num>",
+    "cardsBody": "Zonder account stopt een conversie bij {{cap}} kaarten. De maandteller begint elke maand opnieuw.",
+    "notionTitle": "Zet Notion-pagina’s om zonder te exporteren",
+    "notionBody": "Koppel Notion één keer, kies een pagina, en de toggles worden kaarten.",
+    "reviewTitle": "Controleer elke kaart voor je downloadt",
+    "reviewBody": "Lees elke kaart, verbeter een typfout of laat een kaart weg, en download dan de .apkg."
+  }
+}

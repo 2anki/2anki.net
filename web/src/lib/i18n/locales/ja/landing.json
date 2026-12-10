@@ -26,8 +26,22 @@
   "hero": {
     "freeQuota": "無料 · 1 回のインポートで最大 1 000 枚",
     "orPrefix": "または ",
-    "signUpFree": "無料で登録",
-    "getDayPass": "{{price}} の Day Pass を購入"
+    "signUpFree": "無料で登録"
+  },
+  "limits": {
+    "heading": "無料で使える範囲",
+    "intro": "アカウントなしでもファイルを変換できます。無料アカウントでカードの枚数が増え、パスかサブスクリプションで上限がなくなります。",
+    "colNoAccount": "アカウントなし",
+    "colFreeAccount": "無料アカウント",
+    "colPaid": "パスまたはサブスクリプション",
+    "rowCards": "カード",
+    "rowFileSize": "ファイルサイズ",
+    "cardsNoAccount": "1 回の変換で {{cap}} 枚",
+    "cardsFreeAccount": "月 {{monthly}} 枚",
+    "cardsPaid": "上限なし",
+    "sizeFree": "100 MB",
+    "sizePaid": "約 10 GB",
+    "getDayPass": "Day Pass を購入"
   },
   "passPrices": {
     "heading": "無料の上限では足りませんか？",

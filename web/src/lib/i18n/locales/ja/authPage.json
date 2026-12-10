@@ -1,0 +1,14 @@
+{
+  "register": {
+    "subhead": "月 <num>{{monthly}}</num> 枚まで無料です。支払い情報は求めません。"
+  },
+  "benefits": {
+    "heading": "無料アカウントでできること",
+    "cardsTitle": "<num>{{cap}}</num> 枚ではなく月 <num>{{monthly}}</num> 枚",
+    "cardsBody": "アカウントなしでは、1 回の変換は {{cap}} 枚までです。月間の枚数は毎月の初めにリセットされます。",
+    "notionTitle": "エクスポートせずに Notion ページを変換",
+    "notionBody": "Notion を一度つなぎ、ページを選ぶと、トグルがカードになります。",
+    "reviewTitle": "ダウンロード前にすべてのカードを確認",
+    "reviewBody": "各カードを読み、誤字を直したりカードを外したりしてから .apkg をダウンロードします。"
+  }
+}

@@ -6,7 +6,7 @@ import {
   useRef,
   useState,
 } from 'react';
-import { useTranslation } from 'react-i18next';
+import { Trans, useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import TopMessage from '../TopMessage/TopMessage';
 import { ErrorHandlerType } from '../errors/helpers/getErrorMessage';
@@ -27,7 +27,9 @@ import {
   UserNotice,
   isIntentionalBackendNotice,
 } from '../../lib/errors/UserNotice';
+import { FREE_MONTHLY_CARDS } from '../../pages/LimitPage/LimitWall';
 import styles from '../../styles/auth.module.css';
+import pageStyles from '../AuthPageBackground/authForm.module.css';
 
 interface Props {
   readonly setErrorMessage: ErrorHandlerType;
@@ -119,6 +121,7 @@ function RegisterForm({
   eventOrigin,
 }: Props) {
   const { t } = useTranslation();
+  const { t: tPage } = useTranslation('authPage');
   const originProps = eventOrigin == null ? {} : { signup_origin: eventOrigin };
   const inline = variant === 'inline';
   const Fields = inline ? 'div' : 'form';
@@ -281,9 +284,19 @@ function RegisterForm({
         </div>
       )}
       {!inline && (
-        <h1 className={styles.formTitle}>{t('auth.register.title')}</h1>
+        <>
+          <h1 className={pageStyles.title}>{t('auth.register.title')}</h1>
+          <p className={pageStyles.subhead}>
+            <Trans
+              t={tPage}
+              i18nKey="register.subhead"
+              values={{ monthly: FREE_MONTHLY_CARDS }}
+              components={{ num: <span className={pageStyles.mono} /> }}
+            />
+          </p>
+        </>
       )}
-      <div className={styles.oauthGrid}>
+      <div className={inline ? styles.oauthGrid : pageStyles.providers}>
         <WithGoogleLink
           variant="card"
           text={getVisibleText('navigation.register.google')}
@@ -435,11 +448,7 @@ function RegisterForm({
     return body;
   }
 
-  return (
-    <div className={styles.formPage}>
-      <div className={styles.formCard}>{body}</div>
-    </div>
-  );
+  return <div className={pageStyles.form}>{body}</div>;
 }
 
 export default RegisterForm;

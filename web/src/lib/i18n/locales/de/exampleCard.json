@@ -1,0 +1,8 @@
+{
+  "label": "Eine Beispielkarte",
+  "deck": "Anatomie::Obere Extremität",
+  "noteType": "Basic",
+  "front": "Welcher Nerv versorgt den Deltamuskel?",
+  "back": "Nervus axillaris (C5, C6)",
+  "extra": "Er versorgt auch den Musculus teres minor."
+}

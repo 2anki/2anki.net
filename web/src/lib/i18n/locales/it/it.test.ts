@@ -76,6 +76,7 @@ const allowedIdentical = new Set<string>([
   'common:modals.producer.team2to10',
   'common:modals.producer.team11to50',
   'common:cardOptions.groups.media',
+  'landing:limits.sizeFree',
   'common:cardOptions.mcq.off',
   'common:cardOptions.mcq.on',
   'common:cardOptions.mcq.introSuffix',

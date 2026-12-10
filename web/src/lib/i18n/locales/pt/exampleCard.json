@@ -1,0 +1,8 @@
+{
+  "label": "Um cartão de exemplo",
+  "deck": "Anatomia::Membro superior",
+  "noteType": "Basic",
+  "front": "Qual nervo inerva o deltoide?",
+  "back": "Nervo axilar (C5, C6)",
+  "extra": "Ele também inerva o redondo menor."
+}

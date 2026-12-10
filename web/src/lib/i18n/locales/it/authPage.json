@@ -1,0 +1,14 @@
+{
+  "register": {
+    "subhead": "Gratis fino a <num>{{monthly}}</num> carte al mese. Non chiediamo dati di pagamento."
+  },
+  "benefits": {
+    "heading": "Con un account gratuito",
+    "cardsTitle": "<num>{{monthly}}</num> carte al mese invece di <num>{{cap}}</num>",
+    "cardsBody": "Senza account, una conversione si ferma a {{cap}} carte. Il conteggio mensile riparte all’inizio di ogni mese.",
+    "notionTitle": "Converti pagine Notion senza esportarle",
+    "notionBody": "Collega Notion una volta, scegli una pagina e i suoi toggle diventano carte.",
+    "reviewTitle": "Controlla ogni carta prima di scaricare",
+    "reviewBody": "Leggi ogni carta, correggi un refuso o escludi una carta, poi scarica il file .apkg."
+  }
+}

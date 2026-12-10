@@ -1,0 +1,8 @@
+{
+  "label": "Una carta di esempio",
+  "deck": "Anatomia::Arto superiore",
+  "noteType": "Basic",
+  "front": "Quale nervo innerva il deltoide?",
+  "back": "Nervo ascellare (C5, C6)",
+  "extra": "Innerva anche il piccolo rotondo."
+}

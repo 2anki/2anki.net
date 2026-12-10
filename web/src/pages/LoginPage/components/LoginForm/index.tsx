@@ -15,7 +15,7 @@ import { get2ankiApi } from '../../../../lib/backend/get2ankiApi';
 import { sanitizeRelativeRedirect } from '../../../../lib/auth/sanitizeRelativeRedirect';
 import { isValidEmailShape } from '../../../../lib/email/isValidEmailShape';
 import styles from '../../../../styles/auth.module.css';
-import loginStyles from './LoginForm.module.css';
+import pageStyles from '../../../../components/AuthPageBackground/authForm.module.css';
 
 type LoginStep = 'email' | 'password' | 'check-email';
 
@@ -102,198 +102,193 @@ function LoginForm() {
   const isEmailStep = step === 'email';
 
   return (
-    <div className={styles.formPage}>
-      <img src="/mascot/Notion 1.png" alt="" className={loginStyles.mascot} />
-      <div className={styles.formCard}>
-        <TopMessage />
-        <h1 className={styles.formTitle}>{t('auth.login.title')}</h1>
-        <p className={loginStyles.subtitle}>{t('auth.login.subtitle')}</p>
-        {isEmailStep ? (
-          <>
-            <div className={styles.field}>
-              <label htmlFor="email">
-                <span>{t('auth.common.email')}</span>
-                <input
-                  id="email"
-                  name="email"
-                  min="3"
-                  max="255"
-                  value={email}
-                  onChange={(event) => {
-                    setEmail(event.target.value);
-                    setError(null);
-                  }}
-                  onBlur={(event) => {
-                    if (event.target.value.includes('@')) {
-                      localStorage.setItem('email', event.target.value);
-                    }
-                  }}
-                  type="email"
-                  autoComplete="email"
-                  inputMode="email"
-                  required
-                />
-              </label>
-              <p className={styles.helpMuted}>
-                {t('auth.login.magicLinkHelp')}
+    <div className={pageStyles.form}>
+      <TopMessage />
+      <h1 className={pageStyles.title}>{t('auth.login.title')}</h1>
+      <p className={pageStyles.subhead}>{t('auth.login.subtitle')}</p>
+      {isEmailStep ? (
+        <>
+          <div className={styles.field}>
+            <label htmlFor="email">
+              <span>{t('auth.common.email')}</span>
+              <input
+                id="email"
+                name="email"
+                min="3"
+                max="255"
+                value={email}
+                onChange={(event) => {
+                  setEmail(event.target.value);
+                  setError(null);
+                }}
+                onBlur={(event) => {
+                  if (event.target.value.includes('@')) {
+                    localStorage.setItem('email', event.target.value);
+                  }
+                }}
+                type="email"
+                autoComplete="email"
+                inputMode="email"
+                required
+              />
+            </label>
+            <p className={styles.helpMuted}>{t('auth.login.magicLinkHelp')}</p>
+          </div>
+          <div className={styles.field}>
+            <button
+              type="button"
+              className={styles.submitButton}
+              disabled={email.length === 0 || magicLinkLoading}
+              onClick={handleSendMagicLink}
+              aria-describedby={error ? 'login-error' : undefined}
+            >
+              {magicLinkLoading
+                ? t('auth.login.sending')
+                : t('auth.login.emailLink')}
+            </button>
+            {error && (
+              <p id="login-error" role="alert" className={styles.helpDanger}>
+                {error}
               </p>
-            </div>
-            <div className={styles.field}>
-              <button
-                type="button"
-                className={styles.submitButton}
-                disabled={email.length === 0 || magicLinkLoading}
-                onClick={handleSendMagicLink}
-                aria-describedby={error ? 'login-error' : undefined}
-              >
-                {magicLinkLoading
-                  ? t('auth.login.sending')
-                  : t('auth.login.emailLink')}
-              </button>
-              {error && (
-                <p id="login-error" role="alert" className={styles.helpDanger}>
-                  {error}
-                </p>
-              )}
-            </div>
-            <p className={styles.footerText}>
+            )}
+          </div>
+          <p className={styles.footerText}>
+            <a
+              href="#password"
+              onClick={(e) => {
+                e.preventDefault();
+                setError(null);
+                setStep('password');
+              }}
+            >
+              {t('auth.login.usePassword')}
+            </a>
+          </p>
+          <p className={styles.footerText}>
+            <a rel="noreferrer" href="/forgot">
+              {t('auth.login.forgotPassword')}
+            </a>
+          </p>
+          <div className={styles.divider}>
+            <span className={styles.dividerLabel}>
+              {t('auth.login.orUseProvider')}
+            </span>
+          </div>
+          <div className={pageStyles.providers}>
+            <WithGoogleLink
+              variant="card"
+              text={getVisibleText('navigation.login.google')}
+              redirect={pageRedirect}
+            />
+            <WithNotionLink
+              variant="card"
+              text="Continue with Notion"
+              redirect={pageRedirect}
+            />
+            <WithMicrosoftLink
+              variant="card"
+              text={getVisibleText('navigation.login.microsoft')}
+              redirect={pageRedirect}
+            />
+            <WithAppleLink
+              variant="card"
+              text="Sign in with Apple"
+              redirect={pageRedirect}
+            />
+          </div>
+        </>
+      ) : (
+        <form onSubmit={onSubmit}>
+          <div className={styles.field}>
+            <label htmlFor="email">
+              <span>{t('auth.common.email')}</span>
+              <input
+                id="email"
+                name="email"
+                value={email}
+                type="email"
+                autoComplete="email"
+                readOnly
+              />
+            </label>
+            <p className={styles.helpMuted}>
               <a
-                href="#password"
+                href="#change"
                 onClick={(e) => {
                   e.preventDefault();
                   setError(null);
-                  setStep('password');
+                  setStep('email');
                 }}
               >
-                {t('auth.login.usePassword')}
+                {t('auth.login.change')}
               </a>
             </p>
-            <p className={styles.footerText}>
-              <a rel="noreferrer" href="/forgot">
-                {t('auth.login.forgotPassword')}
-              </a>
-            </p>
-            <div className={styles.divider}>
-              <span className={styles.dividerLabel}>
-                {t('auth.login.orUseProvider')}
-              </span>
-            </div>
-            <div className={styles.oauthGrid}>
-              <WithGoogleLink
-                variant="card"
-                text={getVisibleText('navigation.login.google')}
-                redirect={pageRedirect}
+          </div>
+          <div className={styles.field}>
+            <label htmlFor="password">
+              <span>{t('auth.common.password')}</span>
+              <input
+                id="password"
+                name="password"
+                min="8"
+                max="255"
+                value={password}
+                onChange={(event) => setPassword(event.target.value)}
+                required
+                type="password"
+                autoComplete="current-password"
+                placeholder={t('auth.common.password')}
+                autoFocus
               />
-              <WithNotionLink
-                variant="card"
-                text="Continue with Notion"
-                redirect={pageRedirect}
-              />
-              <WithMicrosoftLink
-                variant="card"
-                text={getVisibleText('navigation.login.microsoft')}
-                redirect={pageRedirect}
-              />
-              <WithAppleLink
-                variant="card"
-                text="Sign in with Apple"
-                redirect={pageRedirect}
-              />
-            </div>
-          </>
-        ) : (
-          <form onSubmit={onSubmit}>
-            <div className={styles.field}>
-              <label htmlFor="email">
-                <span>{t('auth.common.email')}</span>
-                <input
-                  id="email"
-                  name="email"
-                  value={email}
-                  type="email"
-                  autoComplete="email"
-                  readOnly
-                />
-              </label>
-              <p className={styles.helpMuted}>
-                <a
-                  href="#change"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    setError(null);
-                    setStep('email');
-                  }}
-                >
-                  {t('auth.login.change')}
-                </a>
+            </label>
+          </div>
+          <div className={styles.field}>
+            <button
+              type="submit"
+              className={styles.submitButton}
+              disabled={!isValidCredentials(email, password) || loading}
+              aria-describedby={error ? 'login-error' : undefined}
+            >
+              {loading ? t('auth.login.loggingIn') : t('auth.login.logIn')}
+            </button>
+            {error && (
+              <p id="login-error" role="alert" className={styles.helpDanger}>
+                {error}
               </p>
-            </div>
-            <div className={styles.field}>
-              <label htmlFor="password">
-                <span>{t('auth.common.password')}</span>
-                <input
-                  id="password"
-                  name="password"
-                  min="8"
-                  max="255"
-                  value={password}
-                  onChange={(event) => setPassword(event.target.value)}
-                  required
-                  type="password"
-                  autoComplete="current-password"
-                  placeholder={t('auth.common.password')}
-                  autoFocus
-                />
-              </label>
-            </div>
-            <div className={styles.field}>
-              <button
-                type="submit"
-                className={styles.submitButton}
-                disabled={!isValidCredentials(email, password) || loading}
-                aria-describedby={error ? 'login-error' : undefined}
-              >
-                {loading ? t('auth.login.loggingIn') : t('auth.login.logIn')}
-              </button>
-              {error && (
-                <p id="login-error" role="alert" className={styles.helpDanger}>
-                  {error}
-                </p>
-              )}
-            </div>
-            <p className={styles.footerText}>
-              <a rel="noreferrer" href="/forgot">
-                {t('auth.login.forgotPassword')}
-              </a>
-            </p>
-            <p className={styles.footerText}>
-              <a
-                href="#magic-link"
-                onClick={(e) => {
-                  e.preventDefault();
-                  handleSendMagicLink();
-                }}
-              >
-                {magicLinkLoading
-                  ? t('auth.login.sending')
-                  : t('auth.login.sendLinkInstead')}
-              </a>
-            </p>
-          </form>
-        )}
-        <p className={styles.footerText}>
-          {t('auth.login.noAccount')}{' '}
-          <a rel="noreferrer" href={registerHref}>
-            {t('auth.login.signUpFree')}
-          </a>
-        </p>
-        <p className={styles.footerText}>
-          {t('auth.login.manageSubscriptionHint')}{' '}
-          <a rel="noreferrer" href={STRIPE_CUSTOMER_PORTAL_URL}>
-            {t('auth.login.manageSubscriptionLink')}
-          </a>
-        </p>
-      </div>
+            )}
+          </div>
+          <p className={styles.footerText}>
+            <a rel="noreferrer" href="/forgot">
+              {t('auth.login.forgotPassword')}
+            </a>
+          </p>
+          <p className={styles.footerText}>
+            <a
+              href="#magic-link"
+              onClick={(e) => {
+                e.preventDefault();
+                handleSendMagicLink();
+              }}
+            >
+              {magicLinkLoading
+                ? t('auth.login.sending')
+                : t('auth.login.sendLinkInstead')}
+            </a>
+          </p>
+        </form>
+      )}
+      <p className={styles.footerText}>
+        {t('auth.login.noAccount')}{' '}
+        <a rel="noreferrer" href={registerHref}>
+          {t('auth.login.signUpFree')}
+        </a>
+      </p>
+      <p className={styles.footerText}>
+        {t('auth.login.manageSubscriptionHint')}{' '}
+        <a rel="noreferrer" href={STRIPE_CUSTOMER_PORTAL_URL}>
+          {t('auth.login.manageSubscriptionLink')}
+        </a>
+      </p>
     </div>
   );
 }

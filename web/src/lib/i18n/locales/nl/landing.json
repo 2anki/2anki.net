@@ -26,8 +26,22 @@
   "hero": {
     "freeQuota": "Gratis · tot 1 000 kaarten per import",
     "orPrefix": "of ",
-    "signUpFree": "meld je gratis aan",
-    "getDayPass": "koop een Day Pass voor {{price}}"
+    "signUpFree": "meld je gratis aan"
+  },
+  "limits": {
+    "heading": "Limieten bij gratis gebruik",
+    "intro": "Je kunt een bestand omzetten zonder account. Een gratis account verhoogt het aantal kaarten, en een pass of abonnement haalt de limiet weg.",
+    "colNoAccount": "Geen account",
+    "colFreeAccount": "Gratis account",
+    "colPaid": "Pass of abonnement",
+    "rowCards": "Kaarten",
+    "rowFileSize": "Bestandsgrootte",
+    "cardsNoAccount": "{{cap}} per conversie",
+    "cardsFreeAccount": "{{monthly}} per maand",
+    "cardsPaid": "Geen limiet",
+    "sizeFree": "100 MB",
+    "sizePaid": "Ongeveer 10 GB",
+    "getDayPass": "Koop een Day Pass"
   },
   "passPrices": {
     "heading": "Meer nodig dan de gratis limiet?",

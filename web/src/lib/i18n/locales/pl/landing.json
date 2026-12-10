@@ -26,8 +26,22 @@
   "hero": {
     "freeQuota": "Za darmo · do 1 000 kart na import",
     "orPrefix": "albo ",
-    "signUpFree": "zarejestruj się za darmo",
-    "getDayPass": "kup Day Pass za {{price}}"
+    "signUpFree": "zarejestruj się za darmo"
+  },
+  "limits": {
+    "heading": "Limity darmowego korzystania",
+    "intro": "Możesz przekonwertować plik bez konta. Darmowe konto zwiększa liczbę kart, a pass lub subskrypcja znosi limit.",
+    "colNoAccount": "Bez konta",
+    "colFreeAccount": "Darmowe konto",
+    "colPaid": "Pass lub subskrypcja",
+    "rowCards": "Karty",
+    "rowFileSize": "Rozmiar pliku",
+    "cardsNoAccount": "{{cap}} na konwersję",
+    "cardsFreeAccount": "{{monthly}} miesięcznie",
+    "cardsPaid": "Bez limitu",
+    "sizeFree": "100 MB",
+    "sizePaid": "Około 10 GB",
+    "getDayPass": "Kup Day Pass"
   },
   "passPrices": {
     "heading": "Potrzebujesz więcej niż darmowy limit?",

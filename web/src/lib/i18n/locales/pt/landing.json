@@ -26,8 +26,22 @@
   "hero": {
     "freeQuota": "Grátis · até 1 000 cartões por importação",
     "orPrefix": "ou ",
-    "signUpFree": "cadastre-se grátis",
-    "getDayPass": "pegue um Day Pass por {{price}}"
+    "signUpFree": "cadastre-se grátis"
+  },
+  "limits": {
+    "heading": "Limites do uso gratuito",
+    "intro": "Você pode converter um arquivo sem conta. Uma conta gratuita aumenta o número de cartões, e um passe ou assinatura remove o limite.",
+    "colNoAccount": "Sem conta",
+    "colFreeAccount": "Conta gratuita",
+    "colPaid": "Passe ou assinatura",
+    "rowCards": "Cartões",
+    "rowFileSize": "Tamanho do arquivo",
+    "cardsNoAccount": "{{cap}} por conversão",
+    "cardsFreeAccount": "{{monthly}} por mês",
+    "cardsPaid": "Sem limite",
+    "sizeFree": "100 MB",
+    "sizePaid": "Cerca de 10 GB",
+    "getDayPass": "Pegue um Day Pass"
   },
   "passPrices": {
     "heading": "Precisa de mais do que o limite grátis?",
