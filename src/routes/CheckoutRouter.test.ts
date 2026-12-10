@@ -593,6 +593,8 @@ describe('CheckoutRouter — GET /api/checkout/receipt', () => {
       currency: 'USD',
       kind: 'pass_24h',
       anonymous: true,
+      transactionId:
+        'f47ba2f709f4243aa429974c3d9193d8c6eb835308482591e4cc66b5fb37ecf8',
     });
     expect(mockStripeRetrieve).toHaveBeenCalledWith('cs_test_a1B2c3D4e5F6g7');
   });
