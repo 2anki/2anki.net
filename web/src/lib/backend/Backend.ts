@@ -153,6 +153,7 @@ export interface ClaimHeldDeckResult {
   cardsHeldBack?: number;
   heldForPlan?: boolean;
   cutAt?: 'preview' | 'month';
+  deckCardCap?: number;
   // Other decks saved for the plan that the same claim built into My decks.
   alsoClaimed?: number;
   // Lines with no answer the card limit left out of the claimed deck.
@@ -593,6 +594,7 @@ export class Backend {
         cutAt?: unknown;
         alsoClaimed?: unknown;
         cardsLeftOut?: unknown;
+        deckCardCap?: unknown;
       };
       return {
         status: OK,
@@ -620,6 +622,11 @@ export class Backend {
         Number.isInteger(body.cardsLeftOut) &&
         body.cardsLeftOut > 0
           ? { cardsLeftOut: body.cardsLeftOut }
+          : {}),
+        ...(typeof body.deckCardCap === 'number' &&
+        Number.isInteger(body.deckCardCap) &&
+        body.deckCardCap > 0
+          ? { deckCardCap: body.deckCardCap }
           : {}),
       };
     }

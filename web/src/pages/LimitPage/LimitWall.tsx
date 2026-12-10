@@ -30,6 +30,7 @@ interface LimitWallProps {
   passPrices?: PassPriceDisplay;
   usageLine?: string | null;
   heading?: string | null;
+  subheading?: string | null;
 }
 
 export function LimitWall({
@@ -44,6 +45,7 @@ export function LimitWall({
   passPrices,
   usageLine = null,
   heading = null,
+  subheading = null,
 }: Readonly<LimitWallProps>) {
   const { t } = useTranslation('accountx');
   const errorRef = useRef<HTMLParagraphElement>(null);
@@ -64,7 +66,7 @@ export function LimitWall({
         <h1 className={styles.heading}>{heading ?? t('limit.headline')}</h1>
         <p className={styles.subheading}>
           {usageLine == null ? '' : `${usageLine} `}
-          {t('limit.subheading', { limit: FREE_MONTHLY_CARDS })}
+          {subheading ?? t('limit.subheading', { limit: FREE_MONTHLY_CARDS })}
         </p>
       </header>
 

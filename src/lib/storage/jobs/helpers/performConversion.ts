@@ -377,11 +377,13 @@ export default async function performConversion(
       if (!(error instanceof MonthlyLimitError)) {
         throw error;
       }
-      const remaining = Math.max(0, error.limit - error.cards_used);
+      const remaining = error.remaining;
+      const cutAtDeckCap = error.deck_cap != null;
       // While the signed-in wall split runs, the wall arm is refused with
       // cards still left, the way everyone is once none are left.
-      const refuseForSplit = remaining > 0 && wallSplitArm === 'wall';
-      if (remaining > 0) {
+      const refuseForSplit =
+        remaining > 0 && wallSplitArm === 'wall' && !cutAtDeckCap;
+      if (remaining > 0 && !cutAtDeckCap) {
         trackWallSplitExposure(
           owner,
           type,
@@ -417,6 +419,7 @@ export default async function performConversion(
         cardsHeldBack: heldBack,
         limit: error.limit,
         resetOn: error.reset_on,
+        ...(cutAtDeckCap ? { deckCap: error.remaining } : {}),
       };
     }
 
@@ -500,7 +503,9 @@ export default async function performConversion(
     );
 
     if (cardLimitPartial) {
-      trackCardLimitPaywall(owner, anonId, type, wallSplitArm);
+      const paywallArm =
+        cardLimitPartial.deckCap == null ? wallSplitArm : 'off';
+      trackCardLimitPaywall(owner, anonId, type, paywallArm);
     }
 
     const userId = Number.isFinite(Number(owner)) ? Number(owner) : null;

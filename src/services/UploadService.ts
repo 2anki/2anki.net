@@ -140,7 +140,11 @@ import {
 import { censusUploadedFile } from '../infrastracture/adapters/fileConversion/documentStructureCensus';
 import { isWordDocumentTooLongError } from '../infrastracture/adapters/fileConversion/wordDocumentTooLong';
 import { formatDeckName } from '../lib/formatDeckName';
-import { monthlyLimitWallPath } from '../lib/User/monthlyLimitRefusal';
+import {
+  DECK_CARD_CAP_HEADER,
+  monthlyLimitRefusalBody,
+  monthlyLimitWallPath,
+} from '../lib/User/monthlyLimitRefusal';
 import {
   signedInWallArmFor,
   signedInWallArmProps,
@@ -151,7 +155,11 @@ import {
   MonthlyLimitError,
   AnonymousCardCapError,
 } from '../usecases/users/CheckMonthlyCardLimitUseCase';
-import { ANONYMOUS_CARD_CAP, MONTHLY_CARD_LIMIT } from '../lib/limits';
+import {
+  ANONYMOUS_CARD_CAP,
+  cardAllowanceFor,
+  MONTHLY_CARD_LIMIT,
+} from '../lib/limits';
 import { isSlowUpload } from '../lib/upload/asyncSlowUploads';
 import { isPartialDeliveryEligible } from '../usecases/uploads/isPartialDeliveryEligible';
 import {
@@ -777,12 +785,7 @@ function restartNeedsMissingPageImages(workspaceDir: string): boolean {
 
 function resolveAsyncFailureReason(err: unknown, jobId: string): string {
   if (err instanceof MonthlyLimitError) {
-    return JSON.stringify({
-      code: 'monthly_limit',
-      cards_used: err.cards_used,
-      limit: err.limit,
-      reset_on: err.reset_on,
-    });
+    return JSON.stringify(monthlyLimitRefusalBody(err));
   }
   // Everything else goes through the allowlist, which decides what a user is
   // allowed to read. Returning `message` here instead meant any library or
@@ -1292,8 +1295,8 @@ class UploadService {
   }
 
   private async remainingMonthlyCards(owner: string): Promise<number> {
-    const { cards_used } = await this.usersRepository.getCardUsage(owner);
-    return Math.max(0, MONTHLY_CARD_LIMIT - cards_used);
+    return cardAllowanceFor(await this.usersRepository.getCardUsage(owner))
+      .remaining;
   }
 
   private async loadExistingCardFingerprints(
@@ -2000,7 +2003,9 @@ class UploadService {
           props: {
             source,
             kind: 'card_count',
-            ...signedInWallArmProps(await this.signedInWallArm(req, res)),
+            ...(err.deck_cap == null
+              ? signedInWallArmProps(await this.signedInWallArm(req, res))
+              : {}),
           },
         });
         if (
@@ -2009,6 +2014,9 @@ class UploadService {
           isConnectorPlanHoldEligible(req.files as UploadedFile[] | undefined)
         ) {
           res.set('X-Cards-Over-Limit', err.candidate.toString());
+          if (err.deck_cap != null) {
+            res.set(DECK_CARD_CAP_HEADER, err.deck_cap.toString());
+          }
         }
         return res.redirect(monthlyLimitWallPath(err));
       } else if (err instanceof WordLayoutChoiceError) {
@@ -2727,15 +2735,21 @@ class UploadService {
     // upload over the limit. An arm is only set where the two arms part.
     let signedInMonthlyPartial = false;
     let wallSplitArm: SignedInWallArm = 'off';
+    let deckCardCap: number | null = null;
     if (
       owner != null &&
       !paying &&
       cardLimit == null &&
       isPartialDeliveryEligible(req.files as UploadedFile[] | undefined)
     ) {
-      const { cards_used } = await this.usersRepository.getCardUsage(owner);
-      const remaining = Math.max(0, MONTHLY_CARD_LIMIT - cards_used);
-      if (remaining > 0) {
+      const { remaining, deckCap } = cardAllowanceFor(
+        await this.usersRepository.getCardUsage(owner)
+      );
+      if (deckCap != null) {
+        cardLimit = remaining;
+        signedInMonthlyPartial = true;
+        deckCardCap = deckCap;
+      } else if (remaining > 0) {
         wallSplitArm = await this.signedInWallArm(req, res);
         if (wallSplitArm !== 'wall') {
           cardLimit = remaining;
@@ -3043,6 +3057,10 @@ class UploadService {
       if (heldBack > 0) {
         res.set('X-Cards-Held-Back', heldBack.toString());
         exposedHeaders.push('X-Cards-Held-Back');
+        if (deckCardCap != null) {
+          res.set(DECK_CARD_CAP_HEADER, deckCardCap.toString());
+          exposedHeaders.push(DECK_CARD_CAP_HEADER);
+        }
       }
       if (leftOut > 0) {
         res.set('X-Cards-Left-Out', leftOut.toString());
@@ -3918,12 +3936,15 @@ class UploadService {
     );
 
     let cardLimit: number | undefined;
+    let deckCardCap: number | null = null;
     if (!paying) {
-      const { cards_used } = await this.usersRepository.getCardUsage(owner);
-      const remaining = Math.max(0, MONTHLY_CARD_LIMIT - cards_used);
+      const { remaining, deckCap } = cardAllowanceFor(
+        await this.usersRepository.getCardUsage(owner)
+      );
       if (remaining > 0) {
         cardLimit =
           options == null ? remaining : Math.min(remaining, options.previewCap);
+        deckCardCap = options == null ? deckCap : null;
       } else if (options != null) {
         // No free cards left: save the deck for a pass, then refuse at the
         // monthly limit before building a deck that would be thrown away.
@@ -4022,6 +4043,7 @@ class UploadService {
       cardsLeftOut,
       deckName,
       heldForPlan,
+      ...(heldBack > 0 && deckCardCap != null ? { deckCardCap } : {}),
     };
   }
 

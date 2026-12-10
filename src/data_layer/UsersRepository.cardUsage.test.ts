@@ -13,6 +13,7 @@ async function makeDb(): Promise<Knex> {
     t.increments('id');
     t.string('email');
     t.integer('cards_used_this_month').notNullable().defaultTo(0);
+    t.boolean('disposable_email').notNullable().defaultTo(false);
     t.timestamp('cards_month_started_at');
   });
   return db;

@@ -82,6 +82,7 @@ import { NotifyUserUseCase } from '../../../../usecases/jobs/NotifyUserUseCase';
 import { PythonExitError } from '../../../anki/buildPythonExitError';
 import { track } from '../../../../services/events/track';
 import { resolveSignedInWallArm } from '../../../upload/signedInWallArm';
+import type UsersRepository from '../../../../data_layer/UsersRepository';
 
 function makeUnauthorizedError(): APIResponseError {
   const err = Object.create(APIResponseError.prototype) as APIResponseError;
@@ -1188,6 +1189,123 @@ describe('performConversion — signed-in wall split', () => {
       expect(tracked('paywall_shown')).toEqual([]);
     }
   );
+
+  it.each([
+    ['wall', WALL_ARM_OWNER],
+    ['control', CONTROL_ARM_OWNER],
+  ] as const)(
+    'delivers a throwaway-email deck cut at the per-deck cap in the %s arm and names the cap',
+    async (wallSplitArm, owner) => {
+      limitCheck(() =>
+        Promise.reject(new MonthlyLimitError(30, 100, 3, RESET_ON, 2))
+      );
+
+      await performConversion(mockDatabase, {
+        ...baseRequest,
+        owner,
+        wallSplitArm,
+      });
+
+      expect(setJobFailedExecute).not.toHaveBeenCalled();
+      expect(completeJobExecute.mock.calls[0][6]).toEqual({
+        cardsDelivered: 2,
+        cardsHeldBack: 1,
+        limit: 100,
+        resetOn: RESET_ON,
+        deckCap: 2,
+      });
+      expect(tracked('signed_in_wall_split_exposed')).toEqual([]);
+      expect(trackedProps('paywall_shown')).toEqual([
+        { source: 'notion', kind: 'card_count' },
+      ]);
+    }
+  );
+
+  async function throwawayAccountAt(cardsUsed: number) {
+    const actual = await vi.importActual<
+      typeof import('../../../../usecases/users/CheckMonthlyCardLimitUseCase')
+    >('../../../../usecases/users/CheckMonthlyCardLimitUseCase');
+    const flaggedUsage = {
+      getCardUsage: vi.fn().mockResolvedValue({
+        cards_used: cardsUsed,
+        month_started_at: null,
+        disposable_email: true,
+      }),
+    } as unknown as UsersRepository;
+    (CheckMonthlyCardLimitUseCase as Mock).mockImplementation(function () {
+      return new actual.CheckMonthlyCardLimitUseCase(flaggedUsage);
+    });
+  }
+
+  it('fails a throwaway-email job cut by the month for the wall arm, as for any free account', async () => {
+    await throwawayAccountAt(99);
+
+    await performConversion(mockDatabase, {
+      ...baseRequest,
+      owner: WALL_ARM_OWNER,
+      wallSplitArm: 'wall',
+    });
+
+    expect(
+      JSON.parse(setJobFailedExecute.mock.calls[0][2] as string)
+    ).toMatchObject({ code: 'monthly_limit', cards_used: 99, limit: 100 });
+    expect(completeJobExecute).not.toHaveBeenCalled();
+    expect(trackedProps('signed_in_wall_split_exposed')).toEqual([
+      { wall_split_arm: 'wall', outcome: 'wall', source: 'notion' },
+    ]);
+    expect(trackedProps('paywall_shown')).toEqual([
+      { source: 'notion', kind: 'card_count', wall_split_arm: 'wall' },
+    ]);
+  });
+
+  it('keeps a throwaway-email job cut by the month on the cards that fit in the control arm', async () => {
+    await throwawayAccountAt(99);
+
+    await performConversion(mockDatabase, {
+      ...baseRequest,
+      owner: CONTROL_ARM_OWNER,
+      wallSplitArm: 'control',
+    });
+
+    expect(setJobFailedExecute).not.toHaveBeenCalled();
+    expect(completeJobExecute.mock.calls[0][6]).toMatchObject({
+      cardsDelivered: 1,
+      cardsHeldBack: 2,
+      limit: 100,
+    });
+    expect(completeJobExecute.mock.calls[0][6]).not.toHaveProperty('deckCap');
+    expect(trackedProps('signed_in_wall_split_exposed')).toEqual([
+      { wall_split_arm: 'control', outcome: 'partial', source: 'notion' },
+    ]);
+    expect(trackedProps('paywall_shown')).toEqual([
+      { source: 'notion', kind: 'card_count', wall_split_arm: 'control' },
+    ]);
+  });
+
+  it('cuts a throwaway-email Notion page with several decks to 21 cards across them', async () => {
+    await throwawayAccountAt(0);
+    const tenCards = () => ({ cards: Array.from({ length: 10 }, (_, i) => i) });
+    (CreateFlashcardsForJobUseCase as Mock).mockImplementation(function () {
+      return {
+        execute: vi
+          .fn()
+          .mockResolvedValue([tenCards(), tenCards(), tenCards()]),
+      };
+    });
+
+    await performConversion(mockDatabase, {
+      ...baseRequest,
+      owner: CONTROL_ARM_OWNER,
+      wallSplitArm: 'control',
+    });
+
+    expect(setJobFailedExecute).not.toHaveBeenCalled();
+    expect(completeJobExecute.mock.calls[0][6]).toMatchObject({
+      cardsDelivered: 21,
+      cardsHeldBack: 9,
+      deckCap: 21,
+    });
+  });
 
   it('builds the whole deck for the wall arm when it fits', async () => {
     limitCheck(() => Promise.resolve());

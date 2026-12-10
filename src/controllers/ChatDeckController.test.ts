@@ -190,6 +190,31 @@ describe('ChatDeckController.generate', () => {
     expect(res.send).not.toHaveBeenCalled();
   });
 
+  it('names the per-deck cap in the 402 when that is what refused the deck', async () => {
+    const resetOn = '2026-10-01T00:00:00.000Z';
+    const useCase = {
+      execute: vi
+        .fn()
+        .mockRejectedValue(new MonthlyLimitError(30, 100, 22, resetOn, 21)),
+    };
+    const controller = new ChatDeckController(useCase as never);
+    const res = buildRes();
+
+    await controller.generate(
+      buildReq({ cards: validCards, deckName: 'My Deck' }),
+      res
+    );
+
+    expect(res.status).toHaveBeenCalledWith(402);
+    expect(res.json).toHaveBeenCalledWith({
+      code: 'monthly_limit',
+      cards_used: 30,
+      limit: 100,
+      reset_on: resetOn,
+      deck_cap: 21,
+    });
+  });
+
   it('rethrows a deck-writer crash unchanged, so the app error capture receives it', async () => {
     const crash = new PythonExitError('The deck writer stopped.', {
       kind: 'unknown',

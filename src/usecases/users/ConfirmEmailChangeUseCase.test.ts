@@ -1,5 +1,13 @@
-import { vi } from 'vitest';
+import { vi, type Mock } from 'vitest';
+
+vi.mock('../../lib/User/disposableEmail/lookupMailHosts', () => ({
+  lookupMailHosts: vi.fn().mockResolvedValue([]),
+}));
+
+import { lookupMailHosts } from '../../lib/User/disposableEmail/lookupMailHosts';
 import { ConfirmEmailChangeUseCase } from './ConfirmEmailChangeUseCase';
+
+const lookupMailHostsMock = lookupMailHosts as unknown as Mock;
 import InMemoryEmailChangeTokenRepository from '../../data_layer/InMemoryEmailChangeTokenRepository';
 import type UsersRepository from '../../data_layer/UsersRepository';
 import type { EmailChangeResult } from '../../data_layer/UsersRepository';
@@ -118,9 +126,40 @@ describe('ConfirmEmailChangeUseCase', () => {
       userId: 7,
       newEmail: 'new@example.com',
       tokenId: Number(token.id),
+      disposableEmail: false,
     });
     expect(revokeSessions).toHaveBeenCalledWith(7);
   });
+
+  it.each([
+    ['learner@yopmail.com', [], true],
+    ['learner@rotated.example', ['mx.yopmail.com'], true],
+    ['learner@school.example', ['mx.school.example'], false],
+    ['alias@duck.com', ['mx.yopmail.com'], false],
+  ])(
+    'screens the confirmed address %s again',
+    async (newEmail, hosts, flagged) => {
+      lookupMailHostsMock.mockResolvedValue(hosts);
+      const repo = new InMemoryEmailChangeTokenRepository();
+      await repo.insert({
+        user_id: 7 as never,
+        new_email: newEmail,
+        token_hash: hmacToken(RAW_TOKEN),
+        expires_at: new Date(Date.now() + 30 * 60 * 1000),
+      });
+      const usersRepo = makeUsersRepo({});
+
+      await new ConfirmEmailChangeUseCase(
+        repo,
+        usersRepo,
+        vi.fn().mockResolvedValue(undefined)
+      ).execute(RAW_TOKEN);
+
+      expect(usersRepo.applyEmailChange).toHaveBeenCalledWith(
+        expect.objectContaining({ newEmail, disposableEmail: flagged })
+      );
+    }
+  );
 
   it('returns email_taken and keeps sessions when the transaction loses the race', async () => {
     const repo = new InMemoryEmailChangeTokenRepository();

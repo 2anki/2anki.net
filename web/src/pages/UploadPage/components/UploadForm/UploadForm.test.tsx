@@ -6502,6 +6502,22 @@ describe('limit state', () => {
       });
     });
 
+    it('names the at-once cap when a throwaway-email account is refused for it', async () => {
+      setUserLocals(loggedInData);
+      stubLimitFetch(
+        `card_count&used=10&limit=100&reset_on=${RESET}&deck_cap=21`
+      );
+
+      const container = await submitAndReachLimit();
+
+      expect(limitTexts(container)).toEqual({
+        title:
+          'That is more cards than a throwaway email address can convert at once.',
+        description:
+          'On a throwaway email address, you can convert up to 21 cards at once. Change your email address to convert more. A plan lets you convert more now.',
+      });
+    });
+
     it('takes the usage from the refusal, not the cached counter', async () => {
       setUserLocals(loggedInData);
       mockUseCardUsage.mockReturnValue({

@@ -328,6 +328,27 @@ describe('ChatPanel — per-turn deck download and naming', () => {
     );
   });
 
+  it('names the per-deck cap, not the month, when that refused a throwaway-email deck', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-11-20T09:00:00.000Z'));
+    saveDeckWith({
+      ok: false,
+      status: 402,
+      json: () =>
+        Promise.resolve({
+          code: 'monthly_limit',
+          cards_used: 30,
+          limit: 100,
+          reset_on: '2026-12-01T00:00:00.000Z',
+          deck_cap: 21,
+        }),
+    });
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'That is more cards than a throwaway email address can convert at once. On a throwaway email address, you can convert up to 21 cards at once. Change your email address to convert more. A plan lets you convert more now.'
+    );
+  });
+
   it('keeps the generic deck error when a refusal carries no usage', async () => {
     saveDeckWith({
       ok: false,

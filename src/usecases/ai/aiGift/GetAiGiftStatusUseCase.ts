@@ -227,6 +227,12 @@ export class GetAiGiftStatusUseCase {
     if (paying) {
       return CLOSED;
     }
+    if (
+      userId != null &&
+      (await this.deps.gifts.accountHasDisposableEmail(userId))
+    ) {
+      return CLOSED;
+    }
     if (!giftClaimsOpen(now)) {
       return CLOSED;
     }

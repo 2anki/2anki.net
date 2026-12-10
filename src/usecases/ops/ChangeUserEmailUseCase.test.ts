@@ -1,4 +1,11 @@
 import { vi } from 'vitest';
+
+vi.mock('../../lib/User/disposableEmail/lookupMailHosts', () => ({
+  lookupMailHosts: vi.fn(async (domain: string) =>
+    domain === 'relay-mail.example' ? ['mx.yopmail.com'] : []
+  ),
+}));
+
 import {
   ChangeUserEmailRepository,
   ChangeUserEmailUseCase,
@@ -8,6 +15,7 @@ import type { EventsSink } from '../../services/events/EventsSink';
 interface FakeUser {
   id: number;
   email: string;
+  disposable_email?: boolean;
 }
 
 interface FakeSubscription {
@@ -28,13 +36,15 @@ class FakeUsersRepository implements ChangeUserEmailRepository {
 
   async changeEmailAndRelinkSubscriptions(
     currentEmail: string,
-    newEmail: string
+    newEmail: string,
+    disposableEmail: boolean
   ): Promise<void> {
     const current = currentEmail.trim().toLowerCase();
     const next = newEmail.trim().toLowerCase();
     for (const user of this.users) {
       if (user.email.trim().toLowerCase() === current) {
         user.email = next;
+        user.disposable_email = disposableEmail;
       }
     }
     for (const subscription of this.subscriptions) {
@@ -159,4 +169,42 @@ describe('ChangeUserEmailUseCase', () => {
     expect(outcome).toEqual({ success: false, reason: 'same_email' });
     expect(eventsSink.record).not.toHaveBeenCalled();
   });
+});
+
+describe('ChangeUserEmailUseCase screening the new address', () => {
+  it.each([
+    ['a listed throwaway domain', 'someone@yopmail.com', false, true],
+    [
+      'a domain served by a throwaway mail host',
+      'someone@relay-mail.example',
+      false,
+      true,
+    ],
+    [
+      'an ordinary address, lifting an earlier flag',
+      'someone@gmail.com',
+      true,
+      false,
+    ],
+    ['a privacy relay', 'someone@privaterelay.appleid.com', true, false],
+  ])(
+    'flags the account for %s as the user-confirmed change does',
+    async (_case, newEmail, before, after) => {
+      const repo = new FakeUsersRepository(
+        [{ id: 42, email: 'old@example.com', disposable_email: before }],
+        []
+      );
+
+      const outcome = await new ChangeUserEmailUseCase(repo).execute(
+        { currentEmail: 'old@example.com', newEmail },
+        NOW
+      );
+
+      expect(outcome).toEqual({ success: true, userId: 42 });
+      expect(repo.users[0]).toMatchObject({
+        email: newEmail,
+        disposable_email: after,
+      });
+    }
+  );
 });

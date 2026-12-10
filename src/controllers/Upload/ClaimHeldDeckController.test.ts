@@ -212,6 +212,38 @@ describe('ClaimHeldDeckController', () => {
     });
   });
 
+  it('POST names the per-deck cap when a throwaway-email claim is cut there', async () => {
+    const repo = new InMemoryHeldDeckRepository();
+    await seedHold(repo);
+    const converter: HeldDeckConverter = {
+      convertHeldFileForOwner: vi.fn().mockResolvedValue({
+        downloadKey: 'owner-key.apkg',
+        cardCount: 21,
+        cardsHeldBack: 13,
+        deckName: 'notes',
+        heldForPlan: true,
+        deckCardCap: 21,
+      }),
+    };
+    const store: HeldFileStore = {
+      getFileContents: vi
+        .fn()
+        .mockResolvedValue({ Body: Buffer.from('<html></html>') }),
+    };
+    const controller = new ClaimHeldDeckController(
+      new ClaimHeldDeckUseCase(repo, store, converter, async () => false)
+    );
+    const { res, capturedJson } = buildResponse(7);
+
+    await controller.claim(buildRequest(ANON), res);
+
+    expect(capturedJson()).toMatchObject({
+      cardsHeldBack: 13,
+      cutAt: 'month',
+      deckCardCap: 21,
+    });
+  });
+
   it('POST returns the held-back count when a sign-up claim is cut at the free month', async () => {
     const repo = new InMemoryHeldDeckRepository();
     await seedHold(repo);

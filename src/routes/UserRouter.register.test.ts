@@ -3,6 +3,9 @@ import type { Knex } from 'knex';
 
 const holder = vi.hoisted(() => ({ db: null as Knex | null }));
 
+vi.mock('../lib/User/disposableEmail/lookupMailHosts', () => ({
+  lookupMailHosts: vi.fn().mockResolvedValue([]),
+}));
 vi.mock('../data_layer', () => ({
   getDatabase: vi.fn(() => holder.db),
 }));

@@ -31,6 +31,7 @@ export { MINDMAP_IMAGE_MAX_BYTES } from '../usecases/mindmaps/UploadMindmapImage
 export {
   MONTHLY_CARD_LIMIT,
   ANONYMOUS_CARD_CAP,
+  cardAllowanceFor,
 } from '../usecases/users/CheckMonthlyCardLimitUseCase';
 
 // Free-tier upload size (100 MB) — enforced in getUploadLimits as the multer

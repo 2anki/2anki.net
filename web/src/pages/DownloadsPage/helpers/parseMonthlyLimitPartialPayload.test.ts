@@ -30,6 +30,22 @@ function buildJob(overrides: Partial<JobResponse> = {}): JobResponse {
 }
 
 describe('parseMonthlyLimitPartialPayload', () => {
+  it('reads the per-deck cap of a throwaway-email deck', () => {
+    expect(
+      parseMonthlyLimitPartialPayload(
+        buildJob({
+          job_reason_failure: JSON.stringify({
+            code: 'monthly_limit_partial',
+            cards_delivered: 21,
+            cards_held_back: 9,
+            limit: 100,
+            deck_cap: 21,
+          }),
+        })
+      )
+    ).toMatchObject({ cardsDelivered: 21, cardsHeldBack: 9, deckCap: 21 });
+  });
+
   it('parses a partial-delivery done Notion page job', () => {
     expect(parseMonthlyLimitPartialPayload(buildJob())).toEqual({
       cardsDelivered: 100,

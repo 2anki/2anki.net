@@ -114,6 +114,94 @@ describe('LimitPage', () => {
     vi.useRealTimers();
   });
 
+  function asThrowawayAccount() {
+    mockedUseUserLocals.mockReturnValue({
+      data: {
+        user: { id: 1, email: 'learner@example.com', disposable_email: true },
+      },
+      isLoading: false,
+    } as ReturnType<typeof useUserLocals>);
+  }
+
+  it('tells a throwaway-email account at the monthly limit about the cap, with the way out', () => {
+    asThrowawayAccount();
+
+    renderPage();
+
+    const notice = screen.getByText(/convert up to 21 cards at once/);
+    expect(notice).toHaveTextContent(
+      'On a throwaway email address, you can convert up to 21 cards at once. Change your email to convert more, or see the plans.'
+    );
+    expect(
+      within(notice).getByRole('link', { name: 'Change your email' })
+    ).toHaveAttribute('href', '/account');
+    expect(
+      within(notice).getByRole('link', { name: 'see the plans' })
+    ).toHaveAttribute('href', '/pricing?source=limit-wall');
+    expect(
+      screen.getByText("You've reached your monthly limit")
+    ).toBeInTheDocument();
+  });
+
+  it('names the throwaway cap, not the month, when that is what stopped the conversion', () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-11-20T09:00:00.000Z'));
+    asThrowawayAccount();
+
+    renderPage([
+      '/limit?kind=card_count&used=30&limit=100&reset_on=2026-12-01T00:00:00.000Z&deck_cap=21',
+    ]);
+
+    expect(
+      screen.getByRole('heading', {
+        name: 'That is more cards than a throwaway email address can convert at once',
+      })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        /On a throwaway email address, you can convert up to 21 cards at once\. Change your email address to convert more\./
+      )
+    ).toHaveTextContent('Get a pass to convert all of it now.');
+    expect(screen.queryByText(/monthly limit/)).not.toBeInTheDocument();
+    expect(
+      screen.queryAllByText(/convert up to 21 cards at once/)
+    ).toHaveLength(1);
+  });
+
+  it.each([
+    ['an ordinary account', '/limit'],
+    [
+      'an account the server does not flag, such as one that pays, holding a stale cap link',
+      '/limit?kind=card_count&used=30&limit=100&reset_on=2026-12-01T00:00:00.000Z&deck_cap=21',
+    ],
+  ])('says nothing about a throwaway address to %s', (_label, path) => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-11-20T09:00:00.000Z'));
+    mockedUseUserLocals.mockReturnValue({
+      data: {
+        user: { id: 1, email: 'learner@example.com', disposable_email: false },
+      },
+      isLoading: false,
+    } as ReturnType<typeof useUserLocals>);
+
+    renderPage([path]);
+
+    expect(screen.queryByText(/throwaway/)).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('heading', { name: /throwaway/ })
+    ).not.toBeInTheDocument();
+  });
+
+  it('says nothing about a throwaway address to a signed-out visitor holding a cap link', () => {
+    asAnonymous();
+
+    renderPage([
+      '/limit?kind=card_count&used=30&limit=100&reset_on=2026-12-01T00:00:00.000Z&deck_cap=21',
+    ]);
+
+    expect(screen.queryByText(/throwaway/)).not.toBeInTheDocument();
+  });
+
   it('shows the monthly limit message', () => {
     renderPage();
     expect(screen.getByText("You've reached your monthly limit")).toBeTruthy();

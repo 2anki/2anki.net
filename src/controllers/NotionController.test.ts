@@ -437,6 +437,7 @@ describe('NotionController', () => {
       vi.spyOn(UsersRepository.prototype, 'getCardUsage').mockResolvedValue({
         cards_used: 0,
         month_started_at: new Date(),
+        disposable_email: false,
       });
     });
 
@@ -449,6 +450,7 @@ describe('NotionController', () => {
       vi.spyOn(UsersRepository.prototype, 'getCardUsage').mockResolvedValue({
         cards_used: 200,
         month_started_at: new Date(),
+        disposable_email: false,
       });
 
       await controller.convert(req as express.Request, res as express.Response);
@@ -465,6 +467,7 @@ describe('NotionController', () => {
       vi.spyOn(UsersRepository.prototype, 'getCardUsage').mockResolvedValue({
         cards_used: 104,
         month_started_at: new Date(),
+        disposable_email: false,
       });
 
       vi.useFakeTimers({ toFake: ['Date'] });
@@ -491,6 +494,7 @@ describe('NotionController', () => {
         vi.spyOn(UsersRepository.prototype, 'getCardUsage').mockResolvedValue({
           cards_used: 200,
           month_started_at: new Date(),
+          disposable_email: false,
         });
 
         await controller.convert(
@@ -523,6 +527,7 @@ describe('NotionController', () => {
         vi.spyOn(UsersRepository.prototype, 'getCardUsage').mockResolvedValue({
           cards_used: 200,
           month_started_at: new Date(),
+          disposable_email: false,
         });
 
         await controller.convert(
@@ -541,6 +546,58 @@ describe('NotionController', () => {
         );
       }
     );
+
+    it('starts the job for a throwaway-email account while the month has room', async () => {
+      setupConvertMocks();
+      vi.spyOn(UsersRepository.prototype, 'getCardUsage').mockResolvedValue({
+        cards_used: 90,
+        month_started_at: new Date(),
+        disposable_email: true,
+      });
+
+      await controller.convert(req as express.Request, res as express.Response);
+
+      expect(res.status).toHaveBeenCalledWith(202);
+      expect(runConversion).toHaveBeenCalled();
+    });
+
+    it('refuses a throwaway-email account once the month is used, like any free account', async () => {
+      setupConvertMocks();
+      vi.spyOn(UsersRepository.prototype, 'getCardUsage').mockResolvedValue({
+        cards_used: 100,
+        month_started_at: new Date(),
+        disposable_email: true,
+      });
+
+      await controller.convert(req as express.Request, res as express.Response);
+
+      expect(res.status).toHaveBeenCalledWith(402);
+      expect(res.json).toHaveBeenCalledWith(
+        expect.objectContaining({
+          code: 'monthly_limit',
+          cards_used: 100,
+          limit: 100,
+        })
+      );
+      expect(runConversion).not.toHaveBeenCalled();
+    });
+
+    it('skips the usage read for a throwaway-email account that pays', async () => {
+      setupConvertMocks();
+      const usage = vi
+        .spyOn(UsersRepository.prototype, 'getCardUsage')
+        .mockResolvedValue({
+          cards_used: 200,
+          month_started_at: new Date(),
+          disposable_email: true,
+        });
+      res.locals = { ...res.locals, subscriber: true };
+
+      await controller.convert(req as express.Request, res as express.Response);
+
+      expect(res.status).toHaveBeenCalledWith(202);
+      expect(usage).not.toHaveBeenCalled();
+    });
 
     it('returns 202 with jobId on happy path', async () => {
       setupConvertMocks();
@@ -748,6 +805,7 @@ describe('NotionController', () => {
       vi.spyOn(UsersRepository.prototype, 'getCardUsage').mockResolvedValue({
         cards_used: 200,
         month_started_at: new Date(),
+        disposable_email: false,
       });
 
       await controller.convert(req as express.Request, res as express.Response);

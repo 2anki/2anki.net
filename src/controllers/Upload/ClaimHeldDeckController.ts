@@ -82,6 +82,9 @@ export class ClaimHeldDeckController {
               cutAt: result.cutAt,
             }
           : {}),
+        ...(result.deckCardCap == null
+          ? {}
+          : { deckCardCap: result.deckCardCap }),
       });
     } catch (err) {
       if (err instanceof NoHeldDeckError) {

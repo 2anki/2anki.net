@@ -20,6 +20,9 @@ const tokenRepoMock = {
   countRecentByUser: vi.fn().mockResolvedValue(0),
 };
 
+vi.mock('../lib/User/disposableEmail/lookupMailHosts', () => ({
+  lookupMailHosts: vi.fn().mockResolvedValue([]),
+}));
 vi.mock('../data_layer/UsersRepository', () => ({
   __esModule: true,
   default: vi.fn(function () {

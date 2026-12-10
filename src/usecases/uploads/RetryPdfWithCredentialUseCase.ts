@@ -18,7 +18,7 @@ import {
 import type UsersRepository from '../../data_layer/UsersRepository';
 import {
   ANONYMOUS_CARD_CAP,
-  MONTHLY_CARD_LIMIT,
+  cardAllowanceFor,
 } from '../users/CheckMonthlyCardLimitUseCase';
 import { startOfNextMonthUtc } from '../../lib/User/startOfMonthUtc';
 import type { MonthlyLimitUsage } from '../../lib/User/monthlyLimitRefusal';
@@ -194,14 +194,17 @@ export class RetryPdfWithCredentialUseCase {
     if (this.cardUsage == null) {
       return { limitReached: 'card_count' };
     }
-    const { cards_used } = await this.cardUsage.getCardUsage(userId);
-    if (cards_used + cardCount > MONTHLY_CARD_LIMIT) {
+    const allowance = cardAllowanceFor(
+      await this.cardUsage.getCardUsage(userId)
+    );
+    if (cardCount > allowance.remaining) {
       return {
         limitReached: 'card_count',
         monthlyUsage: {
-          cards_used,
-          limit: MONTHLY_CARD_LIMIT,
+          cards_used: allowance.used,
+          limit: allowance.limit,
           reset_on: startOfNextMonthUtc(new Date()).toISOString(),
+          deck_cap: allowance.deckCap,
         },
       };
     }

@@ -57,7 +57,7 @@ import { getOwner } from '../lib/User/getOwner';
 import sendErrorResponse from '../lib/sendErrorResponse';
 import { toNotionUploadError } from '../lib/notion/toNotionUploadError';
 import { isPaying } from '../lib/isPaying';
-import { MONTHLY_CARD_LIMIT } from '../lib/limits';
+import { cardAllowanceFor } from '../lib/limits';
 import { startOfNextMonthUtc } from '../lib/User/startOfMonthUtc';
 import ParserRules from '../lib/parser/ParserRules';
 import { GetDatabasePreviewUseCase } from '../usecases/notion/GetDatabasePreviewUseCase';
@@ -379,8 +379,12 @@ class NotionController {
     try {
       if (!paying) {
         const usersRepository = new UsersRepository(database);
-        const { cards_used } = await usersRepository.getCardUsage(owner);
-        if (cards_used >= MONTHLY_CARD_LIMIT) {
+        const {
+          used: cards_used,
+          limit,
+          remaining,
+        } = cardAllowanceFor(await usersRepository.getCardUsage(owner));
+        if (remaining <= 0) {
           track('conversion_failed', {
             userId: funnelUserId(owner),
             anonymousId: safeString(anonId) ?? null,
@@ -389,14 +393,14 @@ class NotionController {
               signup_origin: parseFirstTouch(cookies?.first_touch).signupOrigin,
               reason: 'monthly_limit',
               cards_used,
-              limit: MONTHLY_CARD_LIMIT,
+              limit,
             },
           });
           return res.status(402).json({
             reason: 'monthly_limit',
             code: 'monthly_limit',
             cards_used,
-            limit: MONTHLY_CARD_LIMIT,
+            limit,
             reset_on: startOfNextMonthUtc(new Date()).toISOString(),
           });
         }

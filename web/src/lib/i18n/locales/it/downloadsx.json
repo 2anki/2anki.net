@@ -68,7 +68,9 @@
   },
   "cardLimitPartial": {
     "heldBack_one": "Il tuo mazzo contiene {{delivered}} delle tue {{limit}} carte mensili. {{count}} carta in più è pronta — <pricingLink>vedi i pass e Pro</pricingLink>.",
-    "heldBack_other": "Il tuo mazzo contiene {{delivered}} delle tue {{limit}} carte mensili. {{count}} carte in più sono pronte — <pricingLink>vedi i pass e Pro</pricingLink>."
+    "heldBack_other": "Il tuo mazzo contiene {{delivered}} delle tue {{limit}} carte mensili. {{count}} carte in più sono pronte — <pricingLink>vedi i pass e Pro</pricingLink>.",
+    "heldBackDeckCap_one": "Il tuo mazzo contiene le prime {{delivered}} carte. {{count}} carta in più è pronta.",
+    "heldBackDeckCap_other": "Il tuo mazzo contiene le prime {{delivered}} carte. {{count}} carte in più sono pronte."
   },
   "truncation": {
     "converted": "Convertiti i primi {{count}} blocchi. Il piano gratuito si ferma qui — <pricingLink>passa a un piano superiore per convertire l'intera pagina</pricingLink>.",

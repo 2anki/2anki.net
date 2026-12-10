@@ -303,3 +303,78 @@ describe('monthlyLimitCopy', () => {
     }
   );
 });
+
+describe('a refusal at the per-deck cap of a throwaway-email account', () => {
+  afterEach(async () => {
+    await i18n.changeLanguage('en');
+  });
+
+  it('reads the cap from a refusal body', () => {
+    expect(
+      monthlyLimitRefusalFromBody(
+        bodyWith({ cards_used: 30, deck_cap: 21 }),
+        NOW
+      )
+    ).toEqual({ cardsUsed: 30, limit: 100, resetOn: RESET_ON, deckCap: 21 });
+  });
+
+  it.each([
+    ['zero', 0],
+    ['a fraction', 2.5],
+    ['a string', '21'],
+    ['more than the monthly limit', 101],
+  ])('ignores a cap that is %s', (_label, deckCap) => {
+    expect(
+      monthlyLimitRefusalFromBody(bodyWith({ deck_cap: deckCap }), NOW)
+    ).toEqual({ cardsUsed: 100, limit: 100, resetOn: RESET_ON });
+  });
+
+  it('round-trips the cap through the wall path', () => {
+    const refusal = {
+      cardsUsed: 30,
+      limit: 100,
+      resetOn: RESET_ON,
+      deckCap: 21,
+    };
+    const url = new URL(monthlyLimitWallPath(refusal), 'https://2anki.net');
+
+    expect(url.searchParams.get('deck_cap')).toBe('21');
+    expect(monthlyLimitRefusalFromSearch(url.searchParams, NOW)).toEqual(
+      refusal
+    );
+  });
+
+  it('names the per-deck cap and the way out, not the month', () => {
+    const copy = monthlyLimitCopy(i18n.t, 'en', {
+      cardsUsed: 30,
+      limit: 100,
+      resetOn: RESET_ON,
+      deckCap: 21,
+    });
+
+    expect(copy).toEqual({
+      title:
+        'That is more cards than a throwaway email address can convert at once.',
+      usage:
+        'On a throwaway email address, you can convert up to 21 cards at once. Change your email address to convert more.',
+      plan: 'A plan lets you convert more now.',
+    });
+  });
+
+  it.each(LANGS)('writes the %s per-deck copy with the cap', async (lang) => {
+    await i18n.changeLanguage(lang);
+
+    const copy = monthlyLimitCopy(i18n.t, lang, {
+      cardsUsed: 30,
+      limit: 100,
+      resetOn: RESET_ON,
+      deckCap: 21,
+    });
+
+    expect(copy.usage).toContain('21');
+    expect(`${copy.title} ${copy.usage}`).not.toContain('100');
+    expect(`${copy.title} ${copy.usage} ${copy.plan}`).not.toMatch(
+      /undefined|NaN|{{|deckCap/
+    );
+  });
+});

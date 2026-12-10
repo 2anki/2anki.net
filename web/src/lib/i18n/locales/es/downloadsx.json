@@ -68,7 +68,9 @@
   },
   "cardLimitPartial": {
     "heldBack_one": "Tu mazo tiene {{delivered}} de tus {{limit}} tarjetas mensuales. {{count}} tarjeta más está lista — <pricingLink>ver pases y Pro</pricingLink>.",
-    "heldBack_other": "Tu mazo tiene {{delivered}} de tus {{limit}} tarjetas mensuales. {{count}} tarjetas más están listas — <pricingLink>ver pases y Pro</pricingLink>."
+    "heldBack_other": "Tu mazo tiene {{delivered}} de tus {{limit}} tarjetas mensuales. {{count}} tarjetas más están listas — <pricingLink>ver pases y Pro</pricingLink>.",
+    "heldBackDeckCap_one": "Tu mazo tiene las primeras {{delivered}} tarjetas. {{count}} tarjeta más está lista.",
+    "heldBackDeckCap_other": "Tu mazo tiene las primeras {{delivered}} tarjetas. {{count}} tarjetas más están listas."
   },
   "truncation": {
     "converted": "Se convirtieron los primeros {{count}} bloques. El plan gratuito se detiene ahí — <pricingLink>mejora tu plan para convertir toda la página</pricingLink>.",

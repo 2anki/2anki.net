@@ -42,6 +42,7 @@ export interface HeldDeckConversion {
   cardsLeftOut?: number;
   deckName: string;
   heldForPlan?: boolean;
+  deckCardCap?: number;
 }
 
 export interface HeldDeckConversionOptions {
@@ -76,6 +77,7 @@ export interface ClaimResult {
   // left this month, and had answered cards past the cut.
   cardsHeldBack?: number;
   cutAt?: 'preview' | 'month';
+  deckCardCap?: number;
   // Set when the cut also left out lines with no answer.
   cardsLeftOut?: number;
   heldForPlan?: boolean;
@@ -286,6 +288,9 @@ export class ClaimHeldDeckUseCase {
               cutAt: capToPreview ? ('preview' as const) : ('month' as const),
             }
           : {}),
+        ...(conversion.deckCardCap == null
+          ? {}
+          : { deckCardCap: conversion.deckCardCap }),
         ...(arm === 'off' ? {} : { passFirstArm: arm }),
       };
     } catch (error) {

@@ -6,6 +6,7 @@ import {
   type ReactNode,
 } from 'react';
 import { useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
 import { purchaseConflictMessage } from '../../../../lib/checkout/purchaseConflictMessage';
 import { Link } from 'react-router-dom';
 import {
@@ -108,6 +109,7 @@ interface PaywalledProps {
   limit: number;
   cardsUsed: number;
   resetOn?: string;
+  deckCap?: number | null;
 }
 
 interface FailedProps {
@@ -132,10 +134,36 @@ type ConversionResultProps =
   | FailedProps
   | SuccessProps;
 
+function paywallHeadline(
+  t: TFunction,
+  { limit, cardsUsed, deckCap }: Omit<PaywalledProps, 'variant' | 'title'>
+): string {
+  if (deckCap != null) {
+    return t('errors:messages.monthlyLimit.deckCapTitle');
+  }
+  return cardsUsed >= limit
+    ? t('conversionResult.paywall.headlineReached', { limit })
+    : t('conversionResult.paywall.headlineUsed', { cardsUsed, limit });
+}
+
+function paywallBody(
+  t: TFunction,
+  resetDate: string | null,
+  deckCap: number | null | undefined
+): string {
+  if (deckCap != null) {
+    return t('errors:messages.monthlyLimit.deckCapUsage', { count: deckCap });
+  }
+  return resetDate == null
+    ? t('conversionResult.paywall.bodyNoReset')
+    : t('conversionResult.paywall.bodyWithReset', { resetDate });
+}
+
 function PaywalledVariant({
   limit,
   cardsUsed,
   resetOn,
+  deckCap = null,
 }: Omit<PaywalledProps, 'variant' | 'title'>) {
   const { t, i18n } = useTranslation();
   const passPrices = usePassPrices();
@@ -187,15 +215,9 @@ function PaywalledVariant({
   return (
     <div className={styles.paywalled}>
       <p className={styles.paywallHeadline}>
-        {cardsUsed >= limit
-          ? t('conversionResult.paywall.headlineReached', { limit })
-          : t('conversionResult.paywall.headlineUsed', { cardsUsed, limit })}
+        {paywallHeadline(t, { limit, cardsUsed, deckCap })}
       </p>
-      <p className={styles.paywallBody}>
-        {resetDate == null
-          ? t('conversionResult.paywall.bodyNoReset')
-          : t('conversionResult.paywall.bodyWithReset', { resetDate })}
-      </p>
+      <p className={styles.paywallBody}>{paywallBody(t, resetDate, deckCap)}</p>
       <div className={styles.paywallActions}>
         <button
           type="button"
@@ -498,6 +520,7 @@ export function ConversionResult(props: Readonly<ConversionResultProps>) {
         limit={props.limit}
         cardsUsed={props.cardsUsed}
         resetOn={props.resetOn}
+        deckCap={props.deckCap}
       />
     );
   }

@@ -61,7 +61,7 @@ import {
   MagicLinkRateLimitError,
   MagicLinkSuppressedError,
 } from '../services/UsersService';
-import { MONTHLY_CARD_LIMIT } from '../lib/limits';
+import { cardAllowanceFor, MONTHLY_CARD_LIMIT } from '../lib/limits';
 import { getFeatureFlag } from '../lib/featureFlags/getFeatureFlag';
 import { THIN_DECK_AI_OFFER_FLAG } from '../lib/featureFlags/thinDeckAiOffer';
 import {
@@ -503,6 +503,7 @@ class UsersController {
         chat_consent_at: user?.chat_consent_at ?? null,
         created_at: user?.created_at ?? null,
         onboarded_at: user?.onboarded_at ?? null,
+        disposable_email: user?.disposable_email === true && !isPaying(locals),
       },
       locals,
       entitlement: mapEntitlement(locals),
@@ -767,10 +768,12 @@ class UsersController {
 
     try {
       const usersRepository = new UsersRepository(this.db);
-      const { cards_used } = await usersRepository.getCardUsage(owner);
+      const { used, limit } = cardAllowanceFor(
+        await usersRepository.getCardUsage(owner)
+      );
       return res.status(200).json({
-        cards_used,
-        cards_limit: MONTHLY_CARD_LIMIT,
+        cards_used: used,
+        cards_limit: limit,
         unlimited: false,
       });
     } catch (error) {

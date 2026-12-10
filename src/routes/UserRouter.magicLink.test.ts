@@ -6,6 +6,9 @@ const holder = vi.hoisted(() => ({
   sendMagicLinkEmail: null as Mock | null,
 }));
 
+vi.mock('../lib/User/disposableEmail/lookupMailHosts', () => ({
+  lookupMailHosts: vi.fn().mockResolvedValue([]),
+}));
 vi.mock('../data_layer', () => ({
   getDatabase: vi.fn(() => holder.db),
 }));

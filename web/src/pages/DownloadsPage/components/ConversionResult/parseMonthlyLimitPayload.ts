@@ -3,6 +3,7 @@ export interface MonthlyLimitPayload {
   cards_used: number;
   limit: number;
   reset_on?: string;
+  deck_cap?: number;
 }
 
 export function parseMonthlyLimitPayload(
@@ -27,6 +28,11 @@ export function parseMonthlyLimitPayload(
       cards_used: p.cards_used,
       limit: p.limit,
       reset_on: typeof p.reset_on === 'string' ? p.reset_on : undefined,
+      ...(typeof p.deck_cap === 'number' &&
+      Number.isInteger(p.deck_cap) &&
+      p.deck_cap > 0
+        ? { deck_cap: p.deck_cap }
+        : {}),
     };
   } catch {
     return null;

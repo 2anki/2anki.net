@@ -28,6 +28,7 @@ interface GetUserLocalsResponse {
     chat_consent_at?: string | null;
     created_at?: string | null;
     onboarded_at?: string | null;
+    disposable_email?: boolean;
   };
   features?: {
     kiUI: boolean;

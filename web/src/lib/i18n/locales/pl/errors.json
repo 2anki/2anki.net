@@ -49,7 +49,12 @@
       "overTitle_many": "Ta talia przekroczyłaby limit {{count}} darmowych kart w tym miesiącu.",
       "overTitle_other": "Ta talia przekroczyłaby limit {{count}} darmowej karty w tym miesiącu.",
       "usage": "Wykorzystano {{used}} z {{limit}}. Limit odnowi się {{date}}.",
-      "plan": "Z planem możesz konwertować więcej już teraz."
+      "plan": "Z planem możesz konwertować więcej już teraz.",
+      "deckCapTitle": "To więcej kart, niż konto z jednorazowym adresem e-mail może przekonwertować naraz.",
+      "deckCapUsage_one": "Z jednorazowym adresem e-mail możesz przekonwertować naraz najwyżej {{count}} kartę. Zmień adres e-mail, aby konwertować więcej.",
+      "deckCapUsage_few": "Z jednorazowym adresem e-mail możesz przekonwertować naraz najwyżej {{count}} karty. Zmień adres e-mail, aby konwertować więcej.",
+      "deckCapUsage_many": "Z jednorazowym adresem e-mail możesz przekonwertować naraz najwyżej {{count}} kart. Zmień adres e-mail, aby konwertować więcej.",
+      "deckCapUsage_other": "Z jednorazowym adresem e-mail możesz przekonwertować naraz najwyżej {{count}} karty. Zmień adres e-mail, aby konwertować więcej."
     },
     "fallback": {
       "title": "Coś poszło nie tak.",

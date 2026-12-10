@@ -12,6 +12,7 @@ export interface MonthlyLimitPartial {
   cardsHeldBack: number;
   limit: number;
   resetOn: string;
+  deckCap?: number;
 }
 
 export function buildMonthlyLimitPartialPayload(
@@ -23,6 +24,7 @@ export function buildMonthlyLimitPartialPayload(
     cards_held_back: partial.cardsHeldBack,
     limit: partial.limit,
     reset_on: partial.resetOn,
+    ...(partial.deckCap == null ? {} : { deck_cap: partial.deckCap }),
   });
 }
 

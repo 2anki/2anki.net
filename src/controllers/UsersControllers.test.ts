@@ -106,6 +106,7 @@ vi.mock('../data_layer/UserPassRepository', async () => {
 });
 
 import UsersController from './UsersControllers';
+import UsersRepositoryClass from '../data_layer/UsersRepository';
 import UsersService, {
   MagicLinkRateLimitError,
   MagicLinkSuppressedError,
@@ -3181,6 +3182,79 @@ describe('UsersController cookie options — 30-day persistent session', () => {
   });
 });
 
+describe('UsersController.getCardUsage', () => {
+  function controllerWithUsage(usage: Record<string, unknown>) {
+    vi.mocked(UsersRepositoryClass).mockImplementationOnce(function () {
+      return {
+        getCardUsage: vi.fn().mockResolvedValue(usage),
+      } as unknown as UsersRepositoryClass;
+    });
+    return new UsersController(
+      {} as UsersService,
+      {} as AuthenticationService,
+      {} as ReturnType<typeof import('../data_layer').getDatabase>
+    );
+  }
+
+  function usageResponse() {
+    return {
+      locals: { owner: 7 },
+      status: vi.fn().mockReturnThis(),
+      json: vi.fn(),
+    } as unknown as express.Response & { json: Mock };
+  }
+
+  it('shows a throwaway-email account the same monthly usage as any free account', async () => {
+    const controller = controllerWithUsage({
+      cards_used: 80,
+      month_started_at: new Date(),
+      disposable_email: true,
+    });
+    const res = usageResponse();
+
+    await controller.getCardUsage({} as express.Request, res);
+
+    expect(res.json).toHaveBeenCalledWith({
+      cards_used: 80,
+      cards_limit: 100,
+      unlimited: false,
+    });
+  });
+
+  it('shows an ordinary free account its monthly usage', async () => {
+    const controller = controllerWithUsage({
+      cards_used: 80,
+      month_started_at: new Date(),
+      disposable_email: false,
+    });
+    const res = usageResponse();
+
+    await controller.getCardUsage({} as express.Request, res);
+
+    expect(res.json).toHaveBeenCalledWith({
+      cards_used: 80,
+      cards_limit: 100,
+      unlimited: false,
+    });
+  });
+
+  it('shows a throwaway-email account that pays as unlimited', async () => {
+    const controller = controllerWithUsage({
+      cards_used: 0,
+      month_started_at: new Date(),
+      disposable_email: true,
+    });
+    const res = usageResponse();
+    (res.locals as Record<string, unknown>).subscriber = true;
+
+    await controller.getCardUsage({} as express.Request, res);
+
+    expect(res.json).toHaveBeenCalledWith(
+      expect.objectContaining({ unlimited: true })
+    );
+  });
+});
+
 describe('UsersController.getLocals', () => {
   it('sends no feature booleans for the retired Day Pass card, AI preview and choice and wall Pro price flags', async () => {
     vi.mocked(getFeatureFlag).mockResolvedValue(false);
@@ -3316,6 +3390,76 @@ describe('UsersController.getLocals', () => {
 
     expect(res.json.mock.calls[0][0]).not.toHaveProperty('hostedAnkiRequested');
   });
+
+  it.each([
+    [true, true],
+    [false, false],
+    [undefined, false],
+  ])('sends disposable_email %s on the user as %s', async (stored, sent) => {
+    const controller = new UsersController(
+      {
+        getSubscriptionLinkedEmail: vi.fn().mockResolvedValue(null),
+      } as unknown as UsersService,
+      {
+        getUserFrom: vi.fn().mockResolvedValue({
+          id: 1,
+          email: 'learner@yopmail.com',
+          patreon: false,
+          owner: 1,
+          ...(stored == null ? {} : { disposable_email: stored }),
+        }),
+      } as unknown as AuthenticationService,
+      {} as ReturnType<typeof import('../data_layer').getDatabase>
+    );
+    const res = {
+      locals: {},
+      json: vi.fn(),
+    } as unknown as express.Response & { json: Mock };
+
+    await controller.getLocals(
+      { cookies: { token: 'valid' } } as unknown as express.Request,
+      res
+    );
+
+    expect(res.json.mock.calls[0][0].user.disposable_email).toBe(sent);
+  });
+
+  it.each<[string, Record<string, unknown>]>([
+    ['a monthly plan', { subscriber: true }],
+    ['an Auto Sync subscription', { subscriber: true, planSource: 'stripe' }],
+    ['a pass', { subscriber: true, passKind: 'semester' }],
+    ['lifetime access', { patreon: true }],
+  ])(
+    'sends disposable_email false to a throwaway-email account on %s',
+    async (_label, payingLocals) => {
+      const controller = new UsersController(
+        {
+          getSubscriptionLinkedEmail: vi.fn().mockResolvedValue(null),
+        } as unknown as UsersService,
+        {
+          getUserFrom: vi.fn().mockResolvedValue({
+            id: 1,
+            email: 'learner@yopmail.com',
+            patreon: payingLocals.patreon === true,
+            owner: 1,
+            disposable_email: true,
+          }),
+        } as unknown as AuthenticationService,
+        {} as ReturnType<typeof import('../data_layer').getDatabase>
+      );
+      const res = {
+        locals: { ...payingLocals },
+        json: vi.fn(),
+      } as unknown as express.Response & { json: Mock };
+
+      await controller.getLocals(
+        { cookies: { token: 'valid' } } as unknown as express.Request,
+        res
+      );
+
+      expect(res.json.mock.calls[0][0].user.disposable_email).toBe(false);
+    }
+  );
 
   it('sends no hosted Anki request flag to a signed-out visitor either', async () => {
     const controller = new UsersController(

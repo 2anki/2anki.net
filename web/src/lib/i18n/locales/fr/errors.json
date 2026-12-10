@@ -45,7 +45,10 @@
       "overTitle_one": "Ce paquet dépasserait ta {{count}} carte gratuite ce mois-ci.",
       "overTitle_other": "Ce paquet dépasserait tes {{count}} cartes gratuites ce mois-ci.",
       "usage": "Tu en as créé {{used}} sur {{limit}}. La limite se réinitialise le {{date}}.",
-      "plan": "Une offre te permet d'en convertir plus dès maintenant."
+      "plan": "Une offre te permet d'en convertir plus dès maintenant.",
+      "deckCapTitle": "C'est plus de cartes qu'un compte avec une adresse e-mail jetable ne peut en convertir en une fois.",
+      "deckCapUsage_one": "Avec une adresse e-mail jetable, tu peux convertir jusqu'à {{count}} carte en une fois. Change ton adresse e-mail pour en convertir plus.",
+      "deckCapUsage_other": "Avec une adresse e-mail jetable, tu peux convertir jusqu'à {{count}} cartes en une fois. Change ton adresse e-mail pour en convertir plus."
     },
     "fallback": {
       "title": "Une erreur est survenue.",

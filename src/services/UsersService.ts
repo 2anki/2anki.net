@@ -22,6 +22,10 @@ import { track } from './events/track';
 import { sendSignUpEvent } from './GA4Service';
 import { errorName } from '../lib/log/errorName';
 import { normalizeEmail } from '../lib/email/isValidEmailShape';
+import {
+  isDisposableEmail,
+  isDisposableEmailDomain,
+} from '../lib/User/disposableEmail/isDisposableEmail';
 
 // Who signed up how, threaded into the account_created event at the single
 // creation choke point in register().
@@ -50,6 +54,19 @@ export type EmailVerificationMethod =
   | 'email_link'
   | 'magic_link'
   | 'magic_link_reset';
+
+const PROVIDER_VERIFIED_METHODS: ReadonlySet<RegisterTelemetry['method']> =
+  new Set(['google', 'apple', 'microsoft']);
+
+function screensDisposableEmail(
+  email: string,
+  method: RegisterTelemetry['method'] | undefined
+): Promise<boolean> {
+  if (method != null && PROVIDER_VERIFIED_METHODS.has(method)) {
+    return Promise.resolve(isDisposableEmailDomain(email));
+  }
+  return isDisposableEmail(email);
+}
 
 const MAGIC_LINK_RATE_LIMIT = 5;
 const MAGIC_LINK_RATE_WINDOW_MS = 60 * 60 * 1000;
@@ -155,7 +172,12 @@ class UsersService {
     // event lives here, at the single choke point, so a new path can't forget.
     const userId = Number(inserted[0]?.id);
     if (Number.isFinite(userId)) {
-      const props: Record<string, string> = {};
+      const disposableEmail = await this.flagDisposableEmail(
+        userId,
+        normalizedEmail,
+        telemetry?.method
+      );
+      const props: Record<string, string | boolean> = {};
       if (signupOrigin != null) {
         props.signup_origin = signupOrigin;
       }
@@ -163,6 +185,7 @@ class UsersService {
         props.signup_referrer = telemetry.referrer;
       }
       props.method = telemetry?.method ?? 'unknown';
+      props.disposable_address = disposableEmail;
       Object.assign(props, adClickEventProps(attribution ?? {}));
       track('account_created', {
         userId,
@@ -185,6 +208,24 @@ class UsersService {
       }
     }
     return inserted;
+  }
+
+  private async flagDisposableEmail(
+    userId: number,
+    email: string,
+    method: RegisterTelemetry['method'] | undefined
+  ): Promise<boolean> {
+    const disposable = await screensDisposableEmail(email, method);
+    if (!disposable) return false;
+    try {
+      await this.repository.setDisposableEmail(userId, true);
+      return true;
+    } catch (error) {
+      console.error(
+        `[disposable-email] could not flag a new account: ${errorName(error)}`
+      );
+      return false;
+    }
   }
 
   // Only for OAuth callbacks, whose provider asserted the email, and for

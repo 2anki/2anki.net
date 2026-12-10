@@ -1,7 +1,7 @@
 import type { Knex } from 'knex';
 import type { IAiCreditGiftsRepository } from '../../../data_layer/AiCreditGiftsRepository';
 import UsersRepository from '../../../data_layer/UsersRepository';
-import { MONTHLY_CARD_LIMIT } from '../../../lib/limits';
+import { cardAllowanceFor } from '../../../lib/limits';
 import type { AiChoiceHistoryReader } from '../../../lib/upload/claudeCardsDefault';
 import type { UploadGiftModeDeps } from '../../../lib/claude/aiCredits/gift/uploadGiftMode';
 import type { AiBudgetDeps } from '../../../lib/claude/aiSpendGuard';
@@ -31,10 +31,8 @@ export function createClaudeDefaultStatusReaders(
 ): ClaudeDefaultStatusReaders {
   const users = new UsersRepository(database);
   return {
-    remainingMonthlyCards: async (userId) => {
-      const { cards_used } = await users.getCardUsage(userId);
-      return Math.max(0, MONTHLY_CARD_LIMIT - cards_used);
-    },
+    remainingMonthlyCards: async (userId) =>
+      cardAllowanceFor(await users.getCardUsage(userId)).remaining,
     storedCardOptions: (userId) => users.getCardOptions(userId),
     latestAiToggleEventName: (userId) => users.latestAiToggleEventName(userId),
     giftReaders: () => createAiGiftReaders(database),

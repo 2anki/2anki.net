@@ -10093,6 +10093,159 @@ describe('UploadService.handleSyncUpload — anonymous partial delivery', () => 
     }
   );
 
+  describe('a throwaway-email account', () => {
+    function flaggedUsersRepo(cards_used: number) {
+      return buildUsersRepo({
+        getCardUsage: vi.fn().mockResolvedValue({
+          cards_used,
+          month_started_at: new Date(),
+          disposable_email: true,
+        }),
+      });
+    }
+
+    function flaggedService(cards_used: number) {
+      return new UploadService(
+        buildRepository(),
+        {} as JobRepository,
+        flaggedUsersRepo(cards_used),
+        ...fakeUploadServiceDeps({})
+      );
+    }
+
+    it('cuts a signed-in free upload at the per-deck cap and names it', async () => {
+      everyFlagOnButTheSignedInWallSplit();
+      const execute = mockPartial([{ name: 'deck', cardCount: 21 }], 9);
+      const req = buildEligibleRequest();
+      const { res } = buildResponse();
+      res.locals.owner = 42;
+
+      await flaggedService(30).handleUpload(req, res);
+
+      expect(execute.mock.calls[0][6].cardLimit).toBe(ANONYMOUS_CARD_CAP);
+      expect(headerValue(res, 'X-Deck-Card-Cap')).toBe(
+        String(ANONYMOUS_CARD_CAP)
+      );
+      expect(exposedHeaders(res)).toContain('X-Deck-Card-Cap');
+    });
+
+    it('cuts a signed-in free upload to what the month has left once that is less than the cap', async () => {
+      everyFlagOnButTheSignedInWallSplit();
+      const execute = mockPartial([{ name: 'deck', cardCount: 10 }], 20);
+      const req = buildEligibleRequest();
+      const { res } = buildResponse();
+      res.locals.owner = 42;
+
+      await flaggedService(90).handleUpload(req, res);
+
+      expect(execute.mock.calls[0][6].cardLimit).toBe(10);
+      expect(headerValue(res, 'X-Cards-Held-Back')).toBe('20');
+      expect(headerValue(res, 'X-Deck-Card-Cap')).toBeUndefined();
+    });
+
+    it.each([
+      ['wall', 42],
+      ['control', 43],
+    ] as const)(
+      'delivers the per-deck cut in the %s arm of the signed-in wall split, with no exposure',
+      async (arm, owner) => {
+        mockGetFeatureFlag.mockResolvedValue(true);
+        expect(resolveSignedInWallArm(String(owner), true)).toBe(arm);
+        const execute = mockPartial([{ name: 'deck', cardCount: 21 }], 9);
+        const req = buildEligibleRequest();
+        const { res } = buildResponse();
+        res.locals.owner = owner;
+
+        await flaggedService(30).handleUpload(req, res);
+
+        expect(execute.mock.calls[0][6].cardLimit).toBe(ANONYMOUS_CARD_CAP);
+        expect(
+          trackMock.mock.calls.filter(
+            ([event]) => event === 'signed_in_wall_split_exposed'
+          )
+        ).toEqual([]);
+      }
+    );
+
+    it.each([
+      ['a monthly plan', { subscriber: true }],
+      ['an Auto Sync subscription', { subscriber: true, planSource: 'stripe' }],
+      ['a pass', { subscriber: true, passKind: 'semester' }],
+      ['lifetime access', { patreon: true }],
+    ])(
+      'builds every card, with no cap header, when the account has %s',
+      async (_label, payingLocals) => {
+        everyFlagOnButTheSignedInWallSplit();
+        const execute = mockPartial([{ name: 'deck', cardCount: 30 }]);
+        const req = buildEligibleRequest();
+        const { res, capturedStatus } = buildResponse();
+        Object.assign(res.locals, { owner: 42, ...payingLocals });
+
+        await flaggedService(0).handleUpload(req, res);
+
+        expect(execute.mock.calls[0][6]).not.toHaveProperty('cardLimit');
+        expect(capturedStatus()).toBe(200);
+        expect(headerValue(res, 'X-Deck-Card-Cap')).toBeUndefined();
+      }
+    );
+
+    it('converts a held file to what the month has left once that is less than the cap', async () => {
+      mockGetFeatureFlag.mockResolvedValue(true);
+      const execute = mockPartial([{ name: 'deck', cardCount: 10 }], 30);
+
+      await flaggedService(90).convertHeldFileForOwner(
+        '4242',
+        heldSourceFile(),
+        false,
+        null,
+        'req-1',
+        null
+      );
+
+      expect(execute.mock.calls[0][6]).toMatchObject({
+        cardLimit: 10,
+      });
+    });
+
+    it('converts a held file to the per-deck cap and names it', async () => {
+      mockGetFeatureFlag.mockResolvedValue(true);
+      const execute = mockPartial([{ name: 'deck', cardCount: 21 }], 9);
+
+      const result = await flaggedService(30).convertHeldFileForOwner(
+        '4242',
+        heldSourceFile(),
+        false,
+        null,
+        'req-1',
+        null
+      );
+
+      expect(execute.mock.calls[0][6]).toMatchObject({
+        cardLimit: ANONYMOUS_CARD_CAP,
+      });
+      expect(result).toMatchObject({
+        cardsHeldBack: 9,
+        deckCardCap: ANONYMOUS_CARD_CAP,
+      });
+    });
+
+    it('converts a held file in full when the account pays', async () => {
+      mockGetFeatureFlag.mockResolvedValue(true);
+      const execute = mockPartial([{ name: 'deck', cardCount: 51 }]);
+
+      await flaggedService(0).convertHeldFileForOwner(
+        '4242',
+        heldSourceFile(),
+        true,
+        null,
+        'req-1',
+        null
+      );
+
+      expect(execute.mock.calls[0][6]).not.toHaveProperty('cardLimit');
+    });
+  });
+
   it('records no minted id on a signed-in conversion, as MCP and cookieless web sessions send', async () => {
     mockGetFeatureFlag.mockResolvedValue(true);
     mockPartial([{ name: 'deck', cardCount: 30 }]);
@@ -10542,6 +10695,55 @@ describe('UploadService.handleSyncUpload — signed-in monthly partial delivery'
       }),
     });
   }
+
+  function throwawayRepoAt(cardsUsed: number): UsersRepository {
+    return buildUsersRepo({
+      getCardUsage: vi.fn().mockResolvedValue({
+        cards_used: cardsUsed,
+        month_started_at: new Date(),
+        disposable_email: true,
+      }),
+    });
+  }
+
+  it.each([
+    ['a signed-out visitor', null, '/limit?kind=anonymous&cards=30'],
+    [
+      'a throwaway-email account',
+      42,
+      expect.stringMatching(
+        /^\/limit\?kind=card_count&used=0&limit=100&reset_on=[^&]+&deck_cap=21$/
+      ),
+    ],
+  ])(
+    'refuses %s a zip of three 10-card decks as one conversion over 21 cards',
+    async (_label, owner, wall) => {
+      mockGetFeatureFlag.mockImplementation((key: unknown) =>
+        Promise.resolve(key === SIGNED_IN_WALL_SPLIT_FLAG)
+      );
+      const usersRepo = throwawayRepoAt(0);
+      mockPartial([
+        { name: 'week-one', cardCount: 10 },
+        { name: 'week-two', cardCount: 10 },
+        { name: 'week-three', cardCount: 10 },
+      ]);
+      const { res, redirectedTo, capturedSend } = responseWithRedirect();
+      if (owner != null) {
+        (res.locals as Record<string, unknown>).owner = owner;
+      }
+
+      await serviceUnderTest(usersRepo).handleUpload(buildRequest(), res);
+
+      expect(redirectedTo()).toEqual(wall);
+      expect(capturedSend()).toBeNull();
+      expect(usersRepo.incrementCardUsage).not.toHaveBeenCalled();
+      const paywallProps = trackMock.mock.calls
+        .filter(([event]) => event === 'paywall_shown')
+        .map(([, payload]) => (payload as { props: object }).props);
+      expect(paywallProps).toHaveLength(1);
+      expect(paywallProps[0]).not.toHaveProperty('wall_split_arm');
+    }
+  );
 
   function singleFileRequest(originalname: string): express.Request {
     return buildRequest({
@@ -11335,6 +11537,72 @@ describe('UploadService.handleSyncUpload — signed-in monthly partial delivery'
       expect(headerValue(res, 'X-Cards-Held-Back')).toBe('5');
       expect(tracked('signed_in_wall_split_exposed')).toEqual([]);
     });
+
+    it.each([
+      ['wall', WALL_ARM_OWNER, { name: 'deck', cardCount: 15 }, undefined],
+      ['control', CONTROL_ARM_OWNER, { name: 'deck', cardCount: 10 }, 5],
+    ] as const)(
+      'gives a throwaway-email account cut by the month what the %s arm gives every free account',
+      async (arm, owner, deck, heldBack) => {
+        splitOn();
+        const usersRepo = throwawayRepoAt(MONTHLY_CARD_LIMIT - 10);
+        const execute = mockPartial([deck], heldBack);
+        const { res, redirectedTo } = responseWithRedirect();
+        (res.locals as Record<string, unknown>).owner = owner;
+
+        await serviceUnderTest(usersRepo).handleUpload(
+          singleFileRequest('study-notes.html'),
+          res
+        );
+
+        expect(headerValue(res, 'X-Deck-Card-Cap')).toBeUndefined();
+        if (arm === 'wall') {
+          expect(execute.mock.calls[0][6]).not.toHaveProperty('cardLimit');
+          expect(redirectedTo()).toEqual(cardLimitWall(90));
+        } else {
+          expect(execute.mock.calls[0][6]).toMatchObject({ cardLimit: 10 });
+          expect(headerValue(res, 'X-Cards-Held-Back')).toBe('5');
+        }
+        expect(trackedProps('signed_in_wall_split_exposed')).toEqual([
+          {
+            wall_split_arm: arm,
+            outcome: arm === 'wall' ? 'wall' : 'partial',
+            source: 'upload',
+          },
+        ]);
+        expect(trackedProps('paywall_shown')).toEqual(
+          arm === 'wall'
+            ? [{ source: 'upload', kind: 'card_count', wall_split_arm: 'wall' }]
+            : []
+        );
+      }
+    );
+
+    it.each([
+      [30, ANONYMOUS_CARD_CAP, '9'],
+      [MONTHLY_CARD_LIMIT - 10, 10, '20'],
+    ])(
+      'cuts a native app upload from a throwaway-email account at %i used to %i cards in the wall arm',
+      async (cardsUsed, cardLimit, heldBack) => {
+        splitOn();
+        const usersRepo = throwawayRepoAt(cardsUsed);
+        const execute = mockPartial(
+          [{ name: 'deck', cardCount: cardLimit }],
+          Number(heldBack)
+        );
+        const req = singleFileRequest('study-notes.html');
+        req.body = { source: 'app' };
+        const { res, capturedStatus } = buildResponse();
+        (res.locals as Record<string, unknown>).owner = WALL_ARM_OWNER;
+
+        await serviceUnderTest(usersRepo).handleUpload(req, res);
+
+        expect(execute.mock.calls[0][6]).toMatchObject({ cardLimit });
+        expect(capturedStatus()).toBe(200);
+        expect(headerValue(res, 'X-Cards-Held-Back')).toBe(heldBack);
+        expect(tracked('signed_in_wall_split_exposed')).toEqual([]);
+      }
+    );
 
     it('keeps a Word file uploaded on the page on the cards that fit in the wall arm', async () => {
       splitOn();

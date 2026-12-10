@@ -104,6 +104,7 @@ export interface ConversionSuccessHandlers {
   setCherrySkippedCount: (value: number) => void;
   setFoldedToggleCount: (value: number) => void;
   setCardsHeldBack: (value: number) => void;
+  setDeckCardCap: (value: number | null) => void;
   setHeldForPlan: (value: boolean) => void;
   setOverSplit: (value: boolean) => void;
   setCreditsUsed: (value: number) => void;
@@ -285,6 +286,11 @@ export async function applyConversionSuccess(
   handlers.setCardsHeldBack(
     parseNonNegativeIntHeader(response.headers, 'X-Cards-Held-Back')
   );
+  const deckCardCap = parseNonNegativeIntHeader(
+    response.headers,
+    'X-Deck-Card-Cap'
+  );
+  handlers.setDeckCardCap(deckCardCap > 0 ? deckCardCap : null);
   handlers.setHeldForPlan(response.headers.get('X-Held-For-Plan') === '1');
   handlers.setAiPreviewUnavailable(
     response.headers.get('X-AI-Preview-Unavailable') === '1'

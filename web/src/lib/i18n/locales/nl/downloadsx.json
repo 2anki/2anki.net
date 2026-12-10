@@ -68,7 +68,9 @@
   },
   "cardLimitPartial": {
     "heldBack_one": "Je deck bevat {{delivered}} van je {{limit}} maandelijkse kaarten. Nog {{count}} kaart staat klaar — <pricingLink>bekijk passes en Pro</pricingLink>.",
-    "heldBack_other": "Je deck bevat {{delivered}} van je {{limit}} maandelijkse kaarten. Nog {{count}} kaarten staan klaar — <pricingLink>bekijk passes en Pro</pricingLink>."
+    "heldBack_other": "Je deck bevat {{delivered}} van je {{limit}} maandelijkse kaarten. Nog {{count}} kaarten staan klaar — <pricingLink>bekijk passes en Pro</pricingLink>.",
+    "heldBackDeckCap_one": "Je deck bevat de eerste {{delivered}} kaarten. Nog {{count}} kaart staat klaar.",
+    "heldBackDeckCap_other": "Je deck bevat de eerste {{delivered}} kaarten. Nog {{count}} kaarten staan klaar."
   },
   "truncation": {
     "converted": "De eerste {{count}} blokken zijn geconverteerd. Het gratis abonnement stopt daar — <pricingLink>upgrade om de hele pagina te converteren</pricingLink>.",

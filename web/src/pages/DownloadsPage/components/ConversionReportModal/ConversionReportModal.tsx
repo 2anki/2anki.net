@@ -209,6 +209,7 @@ function LegacySignalNotices({ job }: Readonly<{ job: JobResponse }>) {
           cardsDelivered={cardLimitPartial.cardsDelivered}
           cardsHeldBack={cardLimitPartial.cardsHeldBack}
           limit={cardLimitPartial.limit}
+          deckCap={cardLimitPartial.deckCap ?? null}
         />
       )}
     </div>

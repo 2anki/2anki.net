@@ -1,9 +1,13 @@
 {
   "aria": "Carte trattenute dal limite mensile",
+  "ariaDeckCap": "Carte trattenute dal limite per gli indirizzi email usa e getta",
   "headline": "Questo mazzo contiene {{delivered}} delle {{total}} carte",
   "bodySaved_one": "Hai usato le {{monthly}} carte gratuite di questo mese. {{count}} carta in più resta salvata per 7 giorni: prendi un pass e il mazzo completo arriva tra I miei mazzi, senza ricaricarlo.",
   "bodySaved_other": "Hai usato le {{monthly}} carte gratuite di questo mese. Le altre {{count}} restano salvate per 7 giorni: prendi un pass e il mazzo completo arriva tra I miei mazzi, senza ricaricarlo.",
   "bodyNotSaved": "Hai usato le {{monthly}} carte gratuite di questo mese. Prendi un pass, poi ricarica il file per avere tutte le {{total}} carte.",
+  "bodyDeckCapSaved_one": "{{count}} carta in più resta salvata per 7 giorni: prendi un pass e il mazzo completo arriva tra I miei mazzi, senza ricaricarlo.",
+  "bodyDeckCapSaved_other": "Le altre {{count}} restano salvate per 7 giorni: prendi un pass e il mazzo completo arriva tra I miei mazzi, senza ricaricarlo.",
+  "bodyDeckCapNotSaved": "Prendi un pass, poi ricarica il file per avere tutte le {{total}} carte.",
   "dayPass": "Ottieni il Day Pass · {{price}}",
   "semesterPass": "Ottieni il Semester Pass · {{price}}",
   "pro": "Passa a Pro",

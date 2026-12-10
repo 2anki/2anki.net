@@ -24,6 +24,7 @@ describe('UsersRepository email change voids links mailed to the old address', (
       t.text('reset_token').nullable();
       t.timestamp('reset_token_expires_at').nullable();
       t.timestamp('reset_token_used_at').nullable();
+      t.boolean('disposable_email').notNullable().defaultTo(false);
     });
     await database.schema.createTable('subscriptions', (t) => {
       t.increments('id').primary();
@@ -99,6 +100,55 @@ describe('UsersRepository email change voids links mailed to the old address', (
     });
     expect(await unusedMagicTokens(userId)).toEqual([]);
   });
+
+  it.each([
+    [true, false],
+    [false, true],
+  ])(
+    'moves the throwaway flag from %s to %s with the confirmed address',
+    async (before, after) => {
+      const userId = await seedUserWithPendingLinks('old@example.com');
+      await database('users')
+        .where({ id: userId })
+        .update({ disposable_email: before });
+      const [{ id: tokenId }] = await database('email_change_tokens')
+        .insert({ user_id: userId, expires_at: LATER })
+        .returning('id');
+
+      await repo.applyEmailChange({
+        userId,
+        newEmail: 'new@example.com',
+        tokenId: tokenId as number,
+        disposableEmail: after,
+        now: NOW,
+      });
+
+      const user = await database('users').where({ id: userId }).first();
+      expect(Boolean(user.disposable_email)).toBe(after);
+    }
+  );
+
+  it.each([
+    [true, false],
+    [false, true],
+  ])(
+    'moves the throwaway flag from %s to %s on an ops change',
+    async (before, after) => {
+      const userId = await seedUserWithPendingLinks('old@example.com');
+      await database('users')
+        .where({ id: userId })
+        .update({ disposable_email: before });
+
+      await repo.changeEmailAndRelinkSubscriptions(
+        'old@example.com',
+        'new@example.com',
+        after
+      );
+
+      const user = await database('users').where({ id: userId }).first();
+      expect(Boolean(user.disposable_email)).toBe(after);
+    }
+  );
 
   it('clears the reset token and spends magic links on an ops change', async () => {
     const userId = await seedUserWithPendingLinks('old@example.com');

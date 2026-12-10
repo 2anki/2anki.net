@@ -1,5 +1,5 @@
 import { useEffect, useState, type MouseEvent, type ReactElement } from 'react';
-import { useTranslation } from 'react-i18next';
+import { Trans, useTranslation } from 'react-i18next';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
 import { track } from '../../lib/analytics/track';
@@ -23,6 +23,7 @@ import { useUnlimitedMonthlyPrice } from './useUnlimitedMonthlyPrice';
 import {
   monthlyLimitCopy,
   monthlyLimitRefusalFromSearch,
+  type MonthlyLimitRefusal,
 } from '../../lib/limits/monthlyLimitRefusal';
 import styles from './LimitPage.module.css';
 
@@ -111,6 +112,34 @@ function FreeAccountCard({
         <p className={styles.planNote}>{t('limit.browserNote')}</p>
       )}
     </div>
+  );
+}
+
+function monthlyTermsOnly(
+  refusal: MonthlyLimitRefusal | null
+): MonthlyLimitRefusal | null {
+  if (refusal == null) {
+    return null;
+  }
+  return {
+    cardsUsed: refusal.cardsUsed,
+    limit: refusal.limit,
+    resetOn: refusal.resetOn,
+  };
+}
+
+function DisposableEmailNotice({ plansHref }: Readonly<{ plansHref: string }>) {
+  return (
+    <p className={styles.disposableEmailNotice} role="status">
+      <Trans
+        i18nKey="accountx:limit.disposableEmail"
+        count={ANONYMOUS_CARD_CAP}
+        components={{
+          email: <Link to="/account" />,
+          plans: <Link to={plansHref} />,
+        }}
+      />
+    </p>
   );
 }
 
@@ -394,13 +423,17 @@ export function LimitPage() {
     ? `/pricing?source=${REF}`
     : `/login?redirect=/pricing&ref=${REF}`;
 
-  const monthlyLimit = monthlyLimitRefusalFromSearch(searchParams);
+  const onThrowawayTerms = userLocals?.user?.disposable_email === true;
+  const refusal = monthlyLimitRefusalFromSearch(searchParams);
+  const monthlyLimit = onThrowawayTerms ? refusal : monthlyTermsOnly(refusal);
   const monthlyLimitText =
     monthlyLimit == null
       ? null
       : monthlyLimitCopy(t, i18n.language, monthlyLimit);
+  const stoppedAtDeckCap = monthlyLimit?.deckCap != null;
   const deckWouldGoPastLimit =
-    monthlyLimit != null && monthlyLimit.cardsUsed < monthlyLimit.limit;
+    monthlyLimit != null &&
+    (stoppedAtDeckCap || monthlyLimit.cardsUsed < monthlyLimit.limit);
   const heading = deckWouldGoPastLimit
     ? (monthlyLimitText?.title.replace(/[.。]$/, '') ?? null)
     : null;
@@ -425,13 +458,19 @@ export function LimitPage() {
       passPrices={passPrices}
       usageLine={monthlyLimitText?.usage ?? null}
       heading={heading}
+      subheading={stoppedAtDeckCap ? t('limit.deckCapSubheading') : null}
       onUnlimitedClick={handleUnlimitedClick}
       notice={
         isLoggedIn ? (
-          <PastDueNotice
-            surface={REF}
-            enabled={mayHaveLapsedPayment(userLocals?.locals)}
-          />
+          <>
+            {onThrowawayTerms && !stoppedAtDeckCap && (
+              <DisposableEmailNotice plansHref={unlimitedLink} />
+            )}
+            <PastDueNotice
+              surface={REF}
+              enabled={mayHaveLapsedPayment(userLocals?.locals)}
+            />
+          </>
         ) : null
       }
     />

@@ -1,10 +1,12 @@
 import type { EventsSink } from '../../services/events/EventsSink';
+import { isDisposableEmail } from '../../lib/User/disposableEmail/isDisposableEmail';
 
 export interface ChangeUserEmailRepository {
   getByEmail(email: string): Promise<{ id: number | string } | undefined>;
   changeEmailAndRelinkSubscriptions(
     currentEmail: string,
-    newEmail: string
+    newEmail: string,
+    disposableEmail: boolean
   ): Promise<void>;
 }
 
@@ -54,7 +56,8 @@ export class ChangeUserEmailUseCase {
 
     await this.usersRepo.changeEmailAndRelinkSubscriptions(
       currentEmail,
-      newEmail
+      newEmail,
+      await isDisposableEmail(newEmail)
     );
 
     this.eventsSink?.record({

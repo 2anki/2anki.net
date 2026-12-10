@@ -1,9 +1,13 @@
 {
   "aria": "Cartes retenues par la limite mensuelle",
+  "ariaDeckCap": "Cartes retenues par la limite des adresses e-mail jetables",
   "headline": "Ce paquet contient {{delivered}} des {{total}} cartes",
   "bodySaved_one": "Tu as utilisé les {{monthly}} cartes gratuites de ce mois. {{count}} carte de plus est gardée 7 jours : prends un pass et le paquet complet arrive dans Mes paquets, sans nouvel envoi.",
   "bodySaved_other": "Tu as utilisé les {{monthly}} cartes gratuites de ce mois. Les {{count}} autres sont gardées 7 jours : prends un pass et le paquet complet arrive dans Mes paquets, sans nouvel envoi.",
   "bodyNotSaved": "Tu as utilisé les {{monthly}} cartes gratuites de ce mois. Prends un pass, puis dépose à nouveau le fichier pour avoir les {{total}} cartes.",
+  "bodyDeckCapSaved_one": "{{count}} carte de plus est gardée 7 jours : prends un pass et le paquet complet arrive dans Mes paquets, sans nouvel envoi.",
+  "bodyDeckCapSaved_other": "Les {{count}} autres sont gardées 7 jours : prends un pass et le paquet complet arrive dans Mes paquets, sans nouvel envoi.",
+  "bodyDeckCapNotSaved": "Prends un pass, puis dépose à nouveau le fichier pour avoir les {{total}} cartes.",
   "dayPass": "Prendre un Day Pass · {{price}}",
   "semesterPass": "Prendre un Semester Pass · {{price}}",
   "pro": "Passer à Pro",

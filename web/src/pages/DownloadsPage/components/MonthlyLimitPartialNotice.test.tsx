@@ -13,6 +13,7 @@ function renderNotice(props: {
   cardsDelivered: number;
   cardsHeldBack: number;
   limit: number;
+  deckCap?: number | null;
 }) {
   return render(
     <MemoryRouter>
@@ -30,6 +31,28 @@ describe('MonthlyLimitPartialNotice', () => {
     renderNotice({ cardsDelivered: 100, cardsHeldBack: 25, limit: 100 });
     expect(screen.getByText(/100/)).toBeInTheDocument();
     expect(screen.getByText(/25/)).toBeInTheDocument();
+  });
+
+  it('names the per-deck cap of a throwaway-email deck, not the monthly cards', () => {
+    renderNotice({
+      cardsDelivered: 21,
+      cardsHeldBack: 9,
+      limit: 100,
+      deckCap: 21,
+    });
+
+    expect(
+      screen.getByText(
+        'Your deck has the first 21 cards. 9 more cards are ready.'
+      )
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/convert up to 21 cards at once/)
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('link', { name: 'Change your email' })
+    ).toHaveAttribute('href', '/account');
+    expect(screen.queryByText(/monthly cards/)).toBeNull();
   });
 
   it('links to the pricing page', () => {

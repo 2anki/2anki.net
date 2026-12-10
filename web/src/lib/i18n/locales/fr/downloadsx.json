@@ -68,7 +68,9 @@
   },
   "cardLimitPartial": {
     "heldBack_one": "Ton paquet contient {{delivered}} de tes {{limit}} cartes mensuelles. {{count}} carte de plus est prête — <pricingLink>voir les pass et Pro</pricingLink>.",
-    "heldBack_other": "Ton paquet contient {{delivered}} de tes {{limit}} cartes mensuelles. {{count}} cartes de plus sont prêtes — <pricingLink>voir les pass et Pro</pricingLink>."
+    "heldBack_other": "Ton paquet contient {{delivered}} de tes {{limit}} cartes mensuelles. {{count}} cartes de plus sont prêtes — <pricingLink>voir les pass et Pro</pricingLink>.",
+    "heldBackDeckCap_one": "Ton paquet contient les {{delivered}} premières cartes. {{count}} carte de plus est prête.",
+    "heldBackDeckCap_other": "Ton paquet contient les {{delivered}} premières cartes. {{count}} cartes de plus sont prêtes."
   },
   "truncation": {
     "converted": "Les {{count}} premiers blocs ont été convertis. Le forfait gratuit s'arrête là — <pricingLink>passez à un forfait supérieur pour convertir toute la page</pricingLink>.",
