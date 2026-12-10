@@ -15,6 +15,7 @@ import notionZuAnkiCopy from '../src/pages/LandingPage/copy/notion-zu-anki';
 import pdfZuAnkiCopy from '../src/pages/LandingPage/copy/pdf-zu-anki';
 import powerpointZuAnkiCopy from '../src/pages/LandingPage/copy/powerpoint-zu-anki';
 import { ANSWERS_PAGES } from '../src/pages/AnswersPage/answersConfig';
+import { CONVERT_LANDING_PAGES } from '../src/pages/ConvertLandingPage/convertLandingConfig';
 import { FALLBACK_PASS_PRICES } from '../src/pages/PricingPage/payment.links';
 
 let buildDir: string;
@@ -174,6 +175,31 @@ describe('emitLandingPages', () => {
     }
     expect(body).toContain('How it works');
     expect(body).toContain('Supported formats');
+  });
+
+  it('prerenders the text-file page FAQ as body text and FAQPage JSON-LD', () => {
+    emitLandingPages(buildDir);
+    const html = readFileSync(
+      join(buildDir, 'convert', 'txt-to-anki', 'index.html'),
+      'utf8'
+    );
+    const rootAt = html.indexOf('<div id="root">');
+    const head = html.slice(0, rootAt);
+    const body = html.slice(rootAt);
+    const faqs = CONVERT_LANDING_PAGES.get('txt-to-anki')?.faqs ?? [];
+    expect(faqs.map((faq) => faq.q)).toContain(
+      'Can I write questions and answers instead?'
+    );
+    for (const faq of faqs) {
+      expect(body).toContain(
+        faq.q
+          .replace(/&/g, '&amp;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;')
+      );
+      expect(head).toContain(`"name":${JSON.stringify(faq.q)}`);
+      expect(head).toContain(`"text":${JSON.stringify(faq.a)}`);
+    }
   });
 
   it('replaces the description with the per-route description', () => {

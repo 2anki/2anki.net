@@ -1109,7 +1109,7 @@ const txtToAnki: LandingCopy = {
     },
     {
       q: 'Can I write questions and answers instead?',
-      a: "Yes. Start the question with 'Q:' and the answer with 'A:' on the next line. Or number or bullet your questions, end each with a question mark, and put the answer on the line below. Each question becomes one card.",
+      a: "Yes. Start the question with 'Q:' and put the answer on the next line, starting with 'A:'. Lines right under the question, such as answer options, stay on the front. Each answered question becomes one card; a question with no 'A:' line is skipped.",
     },
     {
       q: 'Will plain paragraphs of notes become cards?',
@@ -1121,11 +1121,11 @@ const txtToAnki: LandingCopy = {
     },
     {
       q: 'What names the deck?',
-      a: "The filename. 'Spanish Verbs.txt' becomes a deck called Spanish Verbs. If the file starts with a Markdown heading, that heading is used instead.",
+      a: "The filename. 'Spanish Verbs.txt' becomes a deck called Spanish Verbs. In a file of ' - ' or ' = ' lines or Q: and A: pairs, a Markdown heading names the deck instead.",
     },
     {
       q: 'Is .md any different from .txt?',
-      a: 'A little. A .txt is read line by line, in the shapes above. A .md is read as Markdown first, so it also supports bullet-list cards, where a top-level bullet is the front and a nested bullet under it is the back, and headings with text under them.',
+      a: 'A little. A .txt is read line by line, in the shapes above. A .md is read as Markdown first, so its nested bullets and its headings with text under them can become cards too.',
     },
   ],
 };

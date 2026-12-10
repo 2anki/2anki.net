@@ -33,20 +33,11 @@ const questionAnswerLabels = lines(
   'Q: What is the capital of France?',
   'A: Paris',
   '',
-  'Q: What year did World War II end?',
+  'Q: What year did the war in this made-up quiz end?',
   'A: 1945',
   '',
-  'Q: Who wrote Hamlet?',
-  'A: William Shakespeare'
-);
-
-const numberedQuestions = lines(
-  '1. What is osmosis?',
-  'Movement of water across a semipermeable membrane.',
-  '2. What is diffusion?',
-  'Movement of particles from high to low concentration.',
-  '3. What is active transport?',
-  'Movement against the concentration gradient using ATP.'
+  'Q: Who wrote the play?',
+  'A: An invented author'
 );
 
 const termLines = lines(
@@ -56,23 +47,17 @@ const termLines = lines(
 
 type ConvertFile = { name: string; contents: string };
 
-async function convertFiles(
-  files: ConvertFile[],
-  extra: { cardLimit?: number; options?: Record<string, string> } = {}
-) {
+async function convertFiles(files: ConvertFile[], cardLimit?: number) {
   return PrepareDeck({
     name: files[0].name,
     files: files.map((file) => ({
       name: file.name,
       contents: Buffer.from(file.contents),
     })),
-    settings: new CardOption({
-      ...CardOption.LoadDefaultOptions(),
-      ...extra.options,
-    }),
+    settings: new CardOption({ ...CardOption.LoadDefaultOptions() }),
     noLimits: false,
     workspace: new Workspace(true, 'fs'),
-    ...(extra.cardLimit == null ? {} : { cardLimit: extra.cardLimit }),
+    ...(cardLimit == null ? {} : { cardLimit }),
   });
 }
 
@@ -86,18 +71,14 @@ async function convert(name: string, contents: string) {
   };
 }
 
-async function emptyDeckErrorFor(name: string, contents: string) {
-  return convert(name, contents).catch((thrown: unknown) => thrown);
-}
-
 const manyPairs = (count: number) =>
   Array.from(
     { length: count },
     (_, i) => `Q: Question ${i + 1}?\nA: Answer ${i + 1}`
   ).join('\n\n');
 
-describe('a .txt with question and answer pairs', () => {
-  it('turns Q: and A: lines into cards in a deck named after the file', async () => {
+describe('a .txt made of Q: and A: pairs', () => {
+  it('turns each answered question into a card in a deck named after the file', async () => {
     const { deckName, cards } = await convert(
       'Geography.txt',
       questionAnswerLabels
@@ -106,36 +87,49 @@ describe('a .txt with question and answer pairs', () => {
     expect(deckName).toBe('Geography');
     expect(cards).toEqual([
       { front: 'What is the capital of France?', back: 'Paris' },
-      { front: 'What year did World War II end?', back: '1945' },
-      { front: 'Who wrote Hamlet?', back: 'William Shakespeare' },
+      {
+        front: 'What year did the war in this made-up quiz end?',
+        back: '1945',
+      },
+      { front: 'Who wrote the play?', back: 'An invented author' },
     ]);
   });
 
-  it('turns numbered questions with the answer on the next line into cards', async () => {
-    const { cards } = await convert('notes.txt', numberedQuestions);
+  it('names the deck after a leading markdown heading, as other text decks do', async () => {
+    const { deckName } = await convert(
+      'notes.txt',
+      lines('# Biology', '', 'Q: Unit of life?', 'A: The cell')
+    );
+
+    expect(deckName).toBe('Biology');
+  });
+
+  it('keeps multiple-choice options on the front', async () => {
+    const { cards } = await convert(
+      'quiz.txt',
+      lines('Q: Which is a mammal?', 'a) shark', 'b) dolphin', 'A: b')
+    );
 
     expect(cards).toEqual([
-      {
-        front: 'What is osmosis?',
-        back: 'Movement of water across a semipermeable membrane.',
-      },
-      {
-        front: 'What is diffusion?',
-        back: 'Movement of particles from high to low concentration.',
-      },
-      {
-        front: 'What is active transport?',
-        back: 'Movement against the concentration gradient using ATP.',
-      },
+      { front: 'Which is a mammal?<br>a) shark<br>b) dolphin', back: 'b' },
     ]);
   });
 
-  it('keeps the cards of a .txt the plain-text reader already splits', async () => {
-    const { cards } = await convert('notes.txt', termLines);
+  it('keeps the pairs when an answer contains a spaced hyphen', async () => {
+    const { cards } = await convert(
+      'notes.txt',
+      lines(
+        'Q: What does ATP store?',
+        'A: Energy - the cell spends it',
+        '',
+        'Q: When did the made-up treaty hold?',
+        'A: 1919 - 1939'
+      )
+    );
 
     expect(cards).toEqual([
-      { front: 'Propranolol', back: 'non-selective beta blocker' },
-      { front: 'Metoprolol', back: 'beta-1 selective blocker' },
+      { front: 'What does ATP store?', back: 'Energy - the cell spends it' },
+      { front: 'When did the made-up treaty hold?', back: '1919 - 1939' },
     ]);
   });
 
@@ -150,8 +144,8 @@ describe('a .txt with question and answer pairs', () => {
     ).toEqual([
       [
         'What is the capital of France?',
-        'What year did World War II end?',
-        'Who wrote Hamlet?',
+        'What year did the war in this made-up quiz end?',
+        'Who wrote the play?',
       ],
       ['Propranolol', 'Metoprolol'],
     ]);
@@ -187,17 +181,76 @@ describe('a .txt with question and answer pairs', () => {
       vi.mocked(handleNestedBulletPointsInMarkdown)
     ).not.toHaveBeenCalled();
   });
+});
+
+describe('a .txt with no Q: lines converts as before', () => {
+  it.each([
+    [
+      'term - definition lines',
+      termLines,
+      [
+        { front: 'Propranolol', back: 'non-selective beta blocker' },
+        { front: 'Metoprolol', back: 'beta-1 selective blocker' },
+      ],
+    ],
+    [
+      'tab-separated lines',
+      'hola\thello\nperro\tdog',
+      [
+        { front: 'hola', back: 'hello' },
+        { front: 'perro', back: 'dog' },
+      ],
+    ],
+    [
+      'term = definition lines',
+      'H2O = water\nNaCl = salt',
+      [
+        { front: 'H2O', back: 'water' },
+        { front: 'NaCl', back: 'salt' },
+      ],
+    ],
+  ])('%s', async (_label, text, expected) => {
+    const { cards } = await convert('notes.txt', text);
+
+    expect(cards).toEqual(expected);
+  });
+
+  it('keeps the term card of a file that mixes a Q: pair with term lines', async () => {
+    const { cards } = await convert(
+      'notes.txt',
+      lines(
+        'Q: What is osmosis?',
+        'A: Water crossing a membrane',
+        '',
+        termLines
+      )
+    );
+
+    expect(cards).toEqual([
+      { front: 'Propranolol', back: 'non-selective beta blocker' },
+      { front: 'Metoprolol', back: 'beta-1 selective blocker' },
+    ]);
+  });
 
   it.each([
     [
-      'a recipe',
+      'numbered questions with the answer below',
       lines(
-        'Pancakes',
+        '1. What is osmosis?',
+        'Water crossing a membrane.',
+        '2. What is diffusion?',
+        'Particles spreading out.'
+      ),
+    ],
+    [
+      'a made-up recipe',
+      lines(
+        'Lemon pancakes',
         '',
         'Ingredients',
         '1. 2 eggs',
         '2. 1 cup flour',
-        '3. 1 cup milk',
+        '3. 1 lemon',
         '',
         'Method',
         'Whisk everything and fry.'
@@ -210,7 +263,6 @@ describe('a .txt with question and answer pairs', () => {
         '1. Introduction',
         '2. Cell structure',
         '3. Metabolism',
-        'Appendix',
         'Index'
       ),
     ],
@@ -231,7 +283,6 @@ describe('a .txt with question and answer pairs', () => {
         'jobs:',
         '  test:',
         '    steps:',
-        '      - uses: actions/checkout@v4',
         '      - run: npm ci'
       ),
     ],
@@ -242,7 +293,6 @@ describe('a .txt with question and answer pairs', () => {
         '    # add them up',
         '    return sum(xs)',
         '',
-        '## also a comment',
         'x = [',
         '- 1,',
         ']'
@@ -250,7 +300,44 @@ describe('a .txt with question and answer pairs', () => {
     ],
     [
       'a numbered shopping list',
-      lines('1. bread', '2. milk', '3. eggs', 'Remember the coupons'),
+      lines('1. bread', '2. milk', '3. eggs', 'Bring the bags'),
+    ],
+    [
+      'made-up meeting minutes',
+      lines(
+        'Team sync',
+        '- Did the build pass?',
+        'Mostly, one flaky test.',
+        '- Who owns the release?',
+        'Sam will.'
+      ),
+    ],
+    [
+      'a made-up chat log',
+      lines(
+        '- are you coming tonight?',
+        'yes after work',
+        '- should I bring snacks?',
+        'sure, chips'
+      ),
+    ],
+    [
+      'invented verse lines',
+      lines(
+        '- Why does the grey gull circle?',
+        'It circles for the tide',
+        '- Where does the slow boat wander?',
+        'It wanders far and wide'
+      ),
+    ],
+    [
+      'a made-up exam sheet',
+      lines(
+        '1. Explain how a made-up pump moves water?',
+        '(5 marks)',
+        '2. Describe the invented valve?',
+        '(3 marks)'
+      ),
     ],
     [
       'prose',
@@ -261,7 +348,9 @@ describe('a .txt with question and answer pairs', () => {
       ),
     ],
   ])('makes no cards from %s', async (_label, text) => {
-    const error = await emptyDeckErrorFor('notes.txt', text);
+    const error = await convert('notes.txt', text).catch(
+      (thrown: unknown) => thrown
+    );
 
     expect(error).toBeInstanceOf(EmptyDeckError);
     expect(error).toMatchObject({
@@ -271,13 +360,11 @@ describe('a .txt with question and answer pairs', () => {
   });
 });
 
-describe('card limits on question pairs from a .txt', () => {
+describe('card limits on Q: and A: cards from a .txt', () => {
   it('cuts a signed-out upload at the anonymous cap and holds the rest', async () => {
     const result = await convertFiles(
       [{ name: 'notes.txt', contents: manyPairs(25) }],
-      {
-        cardLimit: ANONYMOUS_CARD_CAP,
-      }
+      ANONYMOUS_CARD_CAP
     );
 
     expect(result).toMatchObject({
@@ -290,9 +377,7 @@ describe('card limits on question pairs from a .txt', () => {
   it('cuts a free account to the cards left this month', async () => {
     const result = await convertFiles(
       [{ name: 'notes.txt', contents: manyPairs(25) }],
-      {
-        cardLimit: 2,
-      }
+      2
     );
 
     expect(result).toMatchObject({
@@ -302,7 +387,7 @@ describe('card limits on question pairs from a .txt', () => {
     });
   });
 
-  it('builds the whole deck for a free account with nothing left, for the monthly check to refuse', async () => {
+  it('builds the whole deck when no card limit is passed, for the monthly check to refuse', async () => {
     const result = await convertFiles([
       { name: 'notes.txt', contents: manyPairs(25) },
     ]);

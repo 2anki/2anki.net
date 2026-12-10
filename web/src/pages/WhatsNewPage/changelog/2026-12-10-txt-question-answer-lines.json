@@ -2,5 +2,5 @@
   "id": "2026-12-10-txt-question-answer-lines",
   "date": "2026-12-10",
   "type": "fix",
-  "title": "Text files with Q: and A: lines, or numbered questions with the answer on the line below, turn into cards"
+  "title": "Text files with questions marked Q: and answers marked A: turn into cards"
 }

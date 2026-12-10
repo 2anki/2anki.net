@@ -22,7 +22,10 @@ import {
   rowsFromBuffer,
 } from '../../../infrastracture/adapters/fileConversion/tabularRows';
 import { escapeHtml } from '../../notion-render/escape';
-import { findPlainTextQuestionPairs } from './findPlainTextQuestionPairs';
+import {
+  findPlainTextQuestionPairs,
+  PlainTextQuestionPair,
+} from './findPlainTextQuestionPairs';
 
 function isStructuredFlashcard(card: Flashcard): boolean {
   if (isClozeFlashcard(card)) {
@@ -382,25 +385,38 @@ class FallbackParser {
     };
   }
 
-  private parseQuestionPairs(
+  private questionPairDeck(
+    pairs: PlainTextQuestionPair[],
     contents: string,
     fileName: string
-  ): { cards: Note[]; deckName: string } | null {
-    const pairs = findPlainTextQuestionPairs(contents);
-    if (pairs.length === 0) {
-      return null;
-    }
+  ): { cards: Note[]; deckName: string } {
+    const title = this.getTitleMarkdown(contents);
     return {
       cards: pairs.map((pair, index) => {
         const note = new Note(
-          escapeHtml(pair.question),
+          pair.question.map(escapeHtml).join('<br>'),
           pair.answer.map(escapeHtml).join('<br>')
         );
         note.number = index;
         return note;
       }),
-      deckName: fileName.replace(/\.[^/.]+$/, ''),
+      deckName: title === 'Default' ? fileName.replace(/\.[^/.]+$/, '') : title,
     };
+  }
+
+  private parsePlainTextFile(
+    contents: string,
+    fileName: string
+  ): { cards: Note[]; deckName: string } | null {
+    const found = findPlainTextQuestionPairs(contents);
+    if (found.coversFile) {
+      return this.questionPairDeck(found.pairs, contents, fileName);
+    }
+    const result = this.parseTextFile(contents, fileName);
+    if (found.pairs.length > 0 && !hasCleanCards(result)) {
+      return this.questionPairDeck(found.pairs, contents, fileName);
+    }
+    return result;
   }
 
   private parseCSVFile(
@@ -471,14 +487,12 @@ class FallbackParser {
         if (settings.embedImages) {
           imagesDroppedByFlatten = this.countHtmlImages(contents);
         }
-      } else if (isMarkdownFile(file.name) || isPlainText(file.name)) {
+      } else if (isPlainText(file.name)) {
+        result = this.parsePlainTextFile(contents, file.name);
+      } else if (isMarkdownFile(file.name)) {
         result = this.parseTextFile(contents, file.name);
       } else if (isCSVFile(file.name)) {
         result = this.parseCSVFile(file.contents as Uint8Array, file.name);
-      }
-
-      if (isPlainText(file.name) && !hasCleanCards(result)) {
-        result = this.parseQuestionPairs(contents, file.name) ?? result;
       }
 
       if (!result || result.cards.length === 0) {

@@ -3,47 +3,101 @@ import { findPlainTextQuestionPairs } from './findPlainTextQuestionPairs';
 const lines = (...rows: string[]) => rows.join('\n');
 
 describe('findPlainTextQuestionPairs', () => {
-  it('pairs Q: and A: lines', () => {
+  it('pairs Q: and A: lines in any case', () => {
     expect(
       findPlainTextQuestionPairs(
         lines(
           'Q: What is the capital of France?',
           'A: Paris',
           '',
-          'q: Who wrote Hamlet?',
-          'a: Shakespeare'
+          'q: Who wrote the play?',
+          'a: A made-up author'
         )
       )
+    ).toEqual({
+      pairs: [
+        { question: ['What is the capital of France?'], answer: ['Paris'] },
+        { question: ['Who wrote the play?'], answer: ['A made-up author'] },
+      ],
+      coversFile: true,
+    });
+  });
+
+  it('keeps multiple-choice options on the question side', () => {
+    expect(
+      findPlainTextQuestionPairs(
+        lines('Q: Which is a mammal?', 'a) shark', 'b) dolphin', 'A: b')
+      ).pairs
     ).toEqual([
-      { question: 'What is the capital of France?', answer: ['Paris'] },
-      { question: 'Who wrote Hamlet?', answer: ['Shakespeare'] },
+      {
+        question: ['Which is a mammal?', 'a) shark', 'b) dolphin'],
+        answer: ['b'],
+      },
     ]);
   });
 
-  it('keeps the lines after A: until a blank line', () => {
+  it('reads a question written over two lines', () => {
+    expect(
+      findPlainTextQuestionPairs(
+        lines('Q: Name the organelle', 'that makes ATP.', 'A: Mitochondrion')
+      ).pairs
+    ).toEqual([
+      {
+        question: ['Name the organelle', 'that makes ATP.'],
+        answer: ['Mitochondrion'],
+      },
+    ]);
+  });
+
+  it('keeps answer lines until a blank line', () => {
     expect(
       findPlainTextQuestionPairs(
         lines(
-          'Q: Name two noble gases?',
-          'A:',
-          'Helium',
+          'Q: Name two noble gases',
+          'A: Helium',
           'Neon',
           '',
-          'Unrelated closing note'
+          'A closing note'
         )
       )
-    ).toEqual([
-      { question: 'Name two noble gases?', answer: ['Helium', 'Neon'] },
-    ]);
+    ).toEqual({
+      pairs: [
+        { question: ['Name two noble gases'], answer: ['Helium', 'Neon'] },
+      ],
+      coversFile: false,
+    });
   });
 
-  it('accepts a single Q: and A: pair', () => {
-    expect(findPlainTextQuestionPairs(lines('Q: 2 + 2?', 'A: 4'))).toHaveLength(
-      1
-    );
+  it('accepts a blank line between the question and its A: line', () => {
+    expect(
+      findPlainTextQuestionPairs(lines('Q: 2 + 2?', '', 'A: 4')).pairs
+    ).toEqual([{ question: ['2 + 2?'], answer: ['4'] }]);
   });
 
-  it('drops a Q: line with no answer', () => {
+  it('makes no pair when other text sits between the question and a later A:', () => {
+    expect(
+      findPlainTextQuestionPairs(
+        lines(
+          'Q: What is 2 + 2?',
+          '',
+          'Some unrelated text.',
+          '',
+          'More text.',
+          '',
+          'A: 4'
+        )
+      ).pairs
+    ).toEqual([]);
+  });
+
+  it('ignores a second A: after a blank line and never reopens the answer', () => {
+    expect(
+      findPlainTextQuestionPairs(lines('Q: Pick a number', 'A: 1', '', 'A: 2'))
+        .pairs
+    ).toEqual([{ question: ['Pick a number'], answer: ['1'] }]);
+  });
+
+  it('drops a Q: with no answer', () => {
     expect(
       findPlainTextQuestionPairs(
         lines(
@@ -51,142 +105,44 @@ describe('findPlainTextQuestionPairs', () => {
           'Q: What is diffusion?',
           'A: Spreading out'
         )
-      )
-    ).toEqual([{ question: 'What is diffusion?', answer: ['Spreading out'] }]);
+      ).pairs
+    ).toEqual([
+      { question: ['What is diffusion?'], answer: ['Spreading out'] },
+    ]);
   });
 
-  it('pairs numbered questions with the answer on the next line', () => {
+  it('drops an A: with nothing after it', () => {
+    expect(
+      findPlainTextQuestionPairs(lines('Q: Anything?', 'A:', '')).pairs
+    ).toEqual([]);
+  });
+
+  it('counts a markdown heading as part of a question-only file', () => {
+    expect(
+      findPlainTextQuestionPairs(
+        lines('# Biology', '', 'Q: Unit of life?', 'A: The cell')
+      ).coversFile
+    ).toBe(true);
+  });
+
+  it('reads a byte order mark and Windows line endings', () => {
+    expect(
+      findPlainTextQuestionPairs(
+        `${String.fromCharCode(0xfeff)}Q: Capital of Spain?\r\nA: Madrid\r\n`
+      ).pairs
+    ).toEqual([{ question: ['Capital of Spain?'], answer: ['Madrid'] }]);
+  });
+
+  it('finds no pairs in numbered questions with the answer below', () => {
     expect(
       findPlainTextQuestionPairs(
         lines(
           '1. What is osmosis?',
           'Water crossing a membrane.',
-          '2) What is diffusion?',
-          '',
+          '2. What is diffusion?',
           'Particles spreading out.'
         )
-      )
-    ).toEqual([
-      { question: 'What is osmosis?', answer: ['Water crossing a membrane.'] },
-      { question: 'What is diffusion?', answer: ['Particles spreading out.'] },
-    ]);
-  });
-
-  it('pairs bulleted questions with the answer on the following lines', () => {
-    expect(
-      findPlainTextQuestionPairs(
-        lines(
-          '- Which valve guards the left ventricle?',
-          'The mitral valve',
-          '* What drains the lungs?',
-          'The pulmonary veins'
-        )
-      )
-    ).toEqual([
-      {
-        question: 'Which valve guards the left ventricle?',
-        answer: ['The mitral valve'],
-      },
-      { question: 'What drains the lungs?', answer: ['The pulmonary veins'] },
-    ]);
-  });
-
-  it('needs at least two listed questions with answers', () => {
-    expect(
-      findPlainTextQuestionPairs(
-        lines('- Any questions?', 'The meeting ended at five.')
-      )
+      ).pairs
     ).toEqual([]);
-  });
-
-  it('ignores a listed question with no answer before the next question', () => {
-    expect(
-      findPlainTextQuestionPairs(
-        lines(
-          '1. What is X?',
-          '2. What is Y?',
-          'Y is a letter.',
-          '3. What is Z?',
-          'Z is last.'
-        )
-      )
-    ).toEqual([
-      { question: 'What is Y?', answer: ['Y is a letter.'] },
-      { question: 'What is Z?', answer: ['Z is last.'] },
-    ]);
-  });
-
-  it('reads a file that starts with a byte order mark and uses Windows line endings', () => {
-    expect(
-      findPlainTextQuestionPairs('﻿Q: Capital of Spain?\r\nA: Madrid\r\n')
-    ).toEqual([{ question: 'Capital of Spain?', answer: ['Madrid'] }]);
-  });
-
-  it.each([
-    [
-      'a recipe',
-      lines(
-        'Pancakes',
-        '',
-        'Ingredients',
-        '1. 2 eggs',
-        '2. 1 cup flour',
-        '3. 1 cup milk',
-        '',
-        'Method',
-        'Whisk everything and fry.'
-      ),
-    ],
-    [
-      'a table of contents',
-      lines(
-        'Contents',
-        '1. Introduction',
-        '2. Cell structure',
-        '3. Metabolism',
-        'Appendix',
-        'Index'
-      ),
-    ],
-    [
-      'a log file',
-      lines(
-        '2026-12-01 10:00:01 INFO server started',
-        '2026-12-01 10:00:02 WARN slow query',
-        '- retrying',
-        '2026-12-01 10:00:03 ERROR timeout'
-      ),
-    ],
-    [
-      'YAML',
-      lines(
-        'name: build',
-        'on: push',
-        'jobs:',
-        '  test:',
-        '    steps:',
-        '      - uses: actions/checkout@v4',
-        '      - run: npm ci'
-      ),
-    ],
-    [
-      'a code listing',
-      lines(
-        'def total(xs):',
-        '    # add them up',
-        '    return sum(xs)',
-        '',
-        '## also a comment',
-        'x = [',
-        '- 1,',
-        ']'
-      ),
-    ],
-    [
-      'a numbered shopping list',
-      lines('1. bread', '2. milk', '3. eggs', 'Remember the coupons'),
-    ],
-  ])('finds no pairs in %s', (_label, text) => {
-    expect(findPlainTextQuestionPairs(text)).toEqual([]);
   });
 });
