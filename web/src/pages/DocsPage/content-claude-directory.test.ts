@@ -1,7 +1,11 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 const CLAUDE_DIRECTORY_LISTING =
   'https://claude.ai/directory/ea082a6a-58ae-49d8-a8f2-c3d72fa8af35';
+const SERVER_ADDRESS = 'https://2anki.net/mcp';
+const CUSTOM_CONNECTOR_STEP = /Add custom connector/i;
 
 const guides = import.meta.glob(
   [
@@ -13,9 +17,18 @@ const guides = import.meta.glob(
 
 function claudeSection(body: string): string {
   const start = body.search(/^## (Connect to Claude|Mit Claude verbinden)$/m);
+  expect(start).toBeGreaterThan(-1);
   const rest = body.slice(start + 3);
   const end = rest.search(/^## /m);
-  return rest.slice(0, end);
+  return end === -1 ? rest : rest.slice(0, end);
+}
+
+function troubleshootingSection(body: string): string {
+  const start = body.search(
+    /^## (If something fails|Wenn etwas fehlschlägt)$/m
+  );
+  expect(start).toBeGreaterThan(-1);
+  return body.slice(start);
 }
 
 describe('the Claude setup guide leads with the connector directory', () => {
@@ -32,14 +45,35 @@ describe('the Claude setup guide leads with the connector directory', () => {
   it.each(entries)(
     '%s no longer asks Claude users to add a custom connector',
     (_path, body) => {
-      expect(claudeSection(body)).not.toContain('Add custom connector');
+      expect(claudeSection(body)).not.toMatch(CUSTOM_CONNECTOR_STEP);
     }
   );
 
   it.each(entries)(
     '%s keeps the server address as the fallback for other clients',
     (_path, body) => {
-      expect(claudeSection(body)).toContain('https://2anki.net/mcp');
+      expect(claudeSection(body)).toContain(SERVER_ADDRESS);
     }
   );
+
+  it.each(entries)(
+    '%s sends a broken connection back to the directory to reconnect',
+    (_path, body) => {
+      expect(troubleshootingSection(body)).toContain(CLAUDE_DIRECTORY_LISTING);
+    }
+  );
+});
+
+describe('llms.txt points assistants at the Claude directory listing', () => {
+  const llms = readFileSync(
+    resolve(__dirname, '../../../public/llms.txt'),
+    'utf8'
+  );
+
+  it('names the directory listing and keeps the server address', () => {
+    expect([
+      llms.includes(CLAUDE_DIRECTORY_LISTING),
+      llms.includes(SERVER_ADDRESS),
+    ]).toEqual([true, true]);
+  });
 });

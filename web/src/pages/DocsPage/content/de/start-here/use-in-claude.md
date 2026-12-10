@@ -73,6 +73,6 @@ Kostenlose Konten behalten ihr normales monatliches Kartenlimit; bezahlte Pläne
 
 ## Wenn etwas fehlschlägt
 
-- Wenn die Anmeldung in einer Schleife hängt oder der Assistent meldet, dass er sich nicht anmelden kann: Stell sicher, dass du auf [2anki.net](https://2anki.net/) angemeldet bist, und füge den Connector dann erneut hinzu.
-- Wenn die Verbindung nicht mehr funktioniert: Entferne den Connector und füge ihn erneut hinzu, um die Anmeldung neu zu starten.
+- Wenn die Anmeldung in einer Schleife hängt oder der Assistent meldet, dass er sich nicht anmelden kann: Stell sicher, dass du auf [2anki.net](https://2anki.net/) angemeldet bist, und verbinde 2anki dann erneut: in Claude über [seinen Eintrag im Verzeichnis](https://claude.ai/directory/ea082a6a-58ae-49d8-a8f2-c3d72fa8af35), in anderen Clients, indem du den Connector erneut hinzufügst.
+- Wenn die Verbindung nicht mehr funktioniert: Trenne 2anki in den Connector-Einstellungen deines Assistenten und verbinde es dann erneut, um die Anmeldung neu zu starten.
 - Alles andere: Schreib an [support@2anki.net](mailto:support@2anki.net).

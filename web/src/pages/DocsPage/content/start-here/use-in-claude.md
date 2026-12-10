@@ -73,6 +73,6 @@ Free accounts keep their normal monthly card limit; paid plans have no monthly c
 
 ## If something fails
 
-- If the sign-in loops or the assistant reports it can't authenticate, make sure you're signed in at [2anki.net](https://2anki.net/), then add the connector again.
-- If the connection stops working, remove the connector and add it again to re-run the sign-in.
+- If the sign-in loops or the assistant reports it can't authenticate, make sure you're signed in at [2anki.net](https://2anki.net/), then connect 2anki again: in Claude from [its directory listing](https://claude.ai/directory/ea082a6a-58ae-49d8-a8f2-c3d72fa8af35), in other clients by adding the connector again.
+- If the connection stops working, disconnect 2anki in your assistant's connector settings, then connect it again to re-run the sign-in.
 - Anything else: email [support@2anki.net](mailto:support@2anki.net).
