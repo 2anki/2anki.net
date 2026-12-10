@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router-dom';
 import TopMessage from '../../components/TopMessage/TopMessage';
 import { firePaywallEvent } from '../../lib/analytics/firePaywallEvent';
+import { readPaywallSource } from '../../lib/analytics/paywallSource';
 import { track } from '../../lib/analytics/track';
 import { landingViewProps } from '../../lib/adClick';
 import { get2ankiApi } from '../../lib/backend/get2ankiApi';
@@ -53,15 +54,6 @@ interface PricingPageProps {
 }
 
 type PassState = 'idle' | 'pending' | 'error';
-
-const PAYWALL_SOURCE_SHAPE = /^[a-z0-9-]{1,40}$/;
-
-function readPaywallSource(source: string | null): string | null {
-  if (source != null && PAYWALL_SOURCE_SHAPE.test(source)) {
-    return source;
-  }
-  return null;
-}
 
 export default function PricingPage({
   isLoggedIn,

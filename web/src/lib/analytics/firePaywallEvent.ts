@@ -10,13 +10,9 @@ interface AnalyticsWindow {
 
 export function firePaywallEvent(
   name: PaywallEventName,
-  params?: Record<string, string>
+  params: Record<string, string>
 ): void {
   const w = globalThis as AnalyticsWindow;
   w.hj?.('event', name);
-  if (params == null) {
-    w.gtag?.('event', name);
-  } else {
-    w.gtag?.('event', name, params);
-  }
+  w.gtag?.('event', name, params);
 }
