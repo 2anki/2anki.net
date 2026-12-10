@@ -15,11 +15,16 @@ REFUSED = (
 )
 
 
-def run_hook(command, launch_env=None):
+FLAG_WALK_SECONDS = 5
+
+
+def run_hook(command, launch_env=None, timeout=None):
     env = {key: value for key, value in os.environ.items() if key != "CLAUDE_SKIP_SAFETY"}
     env.update(launch_env or {})
     payload = json.dumps({"tool_name": "Bash", "tool_input": {"command": command}})
-    result = subprocess.run([sys.executable, HOOK], input=payload, env=env, capture_output=True, text=True)
+    result = subprocess.run(
+        [sys.executable, HOOK], input=payload, env=env, capture_output=True, text=True, timeout=timeout
+    )
     return json.loads(result.stdout)
 
 
@@ -146,6 +151,10 @@ class PushTargetWrittenLiterallyTest(unittest.TestCase):
         ):
             self.assertEqual(run_hook(command), {"continue": True}, command)
 
+    def test_a_commit_message_naming_a_push_with_a_variable_is_refused(self):
+        self.assertTargetRefused('git commit -m "docs: explain git push origin $B" -m "body text here"')
+        self.assertEqual(run_hook("git commit -F /tmp/scratchpad/commit-msg.txt"), {"continue": True})
+
     def test_a_variable_after_the_push_ends_is_untouched(self):
         for command in (
             "git push -u origin feat/x; echo $?",
@@ -154,6 +163,24 @@ class PushTargetWrittenLiterallyTest(unittest.TestCase):
             "git push -u origin feat/x 2>&1 | tail -3; echo $?",
         ):
             self.assertEqual(run_hook(command), {"continue": True}, command)
+
+    def test_many_flags_before_a_push_to_main_are_refused_quickly(self):
+        flags = " ".join(["--a"] * 40)
+        for command in (
+            f"git {flags}; git push origin main",
+            f"git {flags} push origin main",
+            f"git {flags} push origin $B",
+            "git " + " ".join(["-C x"] * 40) + " push origin main",
+        ):
+            self.assertEqual(decision(run_hook(command, timeout=FLAG_WALK_SECONDS)), "deny", command)
+
+    def test_many_flags_on_a_harmless_command_are_allowed_quickly(self):
+        for command in (
+            "git " + " ".join(["--a"] * 40) + " log",
+            "git log " + " ".join(["--a"] * 40),
+            "grep -rn git " + " ".join(["--include=*.md"] * 40) + " docs",
+        ):
+            self.assertEqual(run_hook(command, timeout=FLAG_WALK_SECONDS), {"continue": True}, command)
 
     def test_a_variable_outside_a_push_is_untouched(self):
         for command in (

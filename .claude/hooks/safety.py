@@ -8,11 +8,21 @@ Currently blocks:
   * a git push whose own arguments (remote, refspec, flags) hold a `$` or a
     backtick (`git push origin $B`, `git push origin HEAD:$B`), since a
     branch in a variable could be main
-  Every git push in the command is checked, not only the first, as written,
-  with line continuations joined, and with quotes and backslashes removed;
-  git options such as `-C <dir>` may come before `push`. The main/master
-  check reads each push up to the next `;`, `&` or `|`; the bare-push and
-  variable checks stop at a newline too.
+  Every git push in the command is checked, not only the first. The words
+  after `git` are walked one by one: flags, and `-C`, `-c`, `--git-dir`,
+  `--work-tree`, `--namespace` or `--config-env` with their argument, may
+  come before `push`. A walk past 32 flags fails closed: the first later
+  `push` word counts as the push. No regex backtracks over the flags, so a
+  long command cannot stall the hook. Pushes that end at the same `;`, `&`,
+  `|` (or newline) share their tail, so the main/master and variable checks
+  read only the earliest push's arguments there (they contain every later
+  one's) and the bare-push check reads only the last push's (the fewest
+  words). The main/master and variable checks
+  read the command as written, with line continuations joined, and with
+  quotes and backslashes removed; the bare-push check reads only the first
+  two, so `grep -n "git push" notes.md` (allowed on main) is not read as a
+  bare push. The main/master check reads each push up to the next `;`, `&`
+  or `|`; the bare-push and variable checks stop at a newline too.
   * git reset --hard when there are uncommitted changes
   * rm -rf against /, ~, $HOME, or parent directories
 
@@ -22,6 +32,7 @@ command does NOT work - this hook reads os.environ before the shell that would
 apply the assignment ever runs. The refusals do not suggest it: an agent fixes
 the command instead.
 """
+import bisect
 import json
 import os
 import re
@@ -46,9 +57,13 @@ def deny(reason):
 
 
 PROTECTED_BRANCH = re.compile(r"\b(main|master)\b")
-GIT_PUSH = re.compile(
-    r"\bgit(?:\s+(?:-C|-c|--git-dir|--work-tree|--namespace)\s+\S+|\s+-{1,2}[\w-]+(?:=\S+)?)*\s+push\b"
-)
+GIT_WORD = re.compile(r"\bgit(?=\s)")
+TOKEN = re.compile(r"\S+")
+PUSH_TOKEN = re.compile(r"push\b")
+PUSH_WORD = re.compile(r"\bpush\b")
+GIT_OPTIONS_WITH_ARGUMENT = frozenset({"-C", "-c", "--git-dir", "--work-tree", "--namespace", "--config-env"})
+ENDS_A_COMMAND = re.compile(r"[;&|()]")
+MAX_GIT_OPTIONS = 32
 BUILT_AT_RUN_TIME = re.compile(r"[$`]")
 OPERATOR = re.compile(r"[;&|]")
 OPERATOR_OR_NEWLINE = re.compile(r"[;&|\n]")
@@ -65,26 +80,64 @@ def all_readings(cmd):
     return (as_written, joined, QUOTES_AND_ESCAPES.sub("", joined))
 
 
-def every_push_args(texts, end):
-    found = []
-    for text in texts:
-        for match in GIT_PUSH.finditer(text):
-            found.append(end.split(text[match.end():], 1)[0])
-    return found
+def first_push_word_from(push_starts, position):
+    index = bisect.bisect_left(push_starts, position)
+    return push_starts[index] + len("push") if index < len(push_starts) else None
+
+
+def push_end_after_git(text, position, push_starts):
+    expects_argument = False
+    for walked, token in enumerate(TOKEN.finditer(text, position)):
+        if walked >= MAX_GIT_OPTIONS:
+            return first_push_word_from(push_starts, token.start())
+        word = token.group()
+        if expects_argument:
+            expects_argument = False
+            continue
+        if PUSH_TOKEN.match(word):
+            return token.start() + len("push")
+        if not word.startswith("-") or ENDS_A_COMMAND.search(word):
+            return None
+        expects_argument = word in GIT_OPTIONS_WITH_ARGUMENT
+    return None
+
+
+def push_ends(text):
+    push_starts = [match.start() for match in PUSH_WORD.finditer(text)]
+    ends = (push_end_after_git(text, git.end(), push_starts) for git in GIT_WORD.finditer(text))
+    return [end for end in ends if end is not None]
+
+
+def pushes_by_command_end(text, end):
+    stops = [match.start() for match in end.finditer(text)]
+    pushes = {}
+    for push_end in push_ends(text):
+        index = bisect.bisect_left(stops, push_end)
+        stop = stops[index] if index < len(stops) else len(text)
+        pushes.setdefault(stop, []).append(push_end)
+    return pushes
+
+
+def widest_push_args(texts, end):
+    return [text[min(starts):stop] for text in texts for stop, starts in pushes_by_command_end(text, end).items()]
+
+
+def narrowest_push_args(texts, end):
+    return [text[max(starts):stop] for text in texts for stop, starts in pushes_by_command_end(text, end).items()]
 
 
 def is_push_to_protected(cmd):
-    return any(PROTECTED_BRANCH.search(after) for after in every_push_args(all_readings(cmd), OPERATOR))
+    return any(PROTECTED_BRANCH.search(after) for after in widest_push_args(all_readings(cmd), OPERATOR))
 
 
 def is_push_target_built_at_run_time(cmd):
     if not BUILT_AT_RUN_TIME.search(cmd):
         return False
-    return any(BUILT_AT_RUN_TIME.search(after) for after in every_push_args(all_readings(cmd), OPERATOR_OR_NEWLINE))
+    return any(BUILT_AT_RUN_TIME.search(after) for after in widest_push_args(all_readings(cmd), OPERATOR_OR_NEWLINE))
 
 
 def is_bare_push(cmd):
-    for after in every_push_args(joined_readings(cmd), OPERATOR_OR_NEWLINE):
+    for after in narrowest_push_args(joined_readings(cmd), OPERATOR_OR_NEWLINE):
         non_flags = [t for t in after.split() if not t.startswith("-")]
         if len(non_flags) < 2:
             return True

@@ -1148,8 +1148,21 @@ class RecordWrittenLiterallyTest(LedgerTestCase):
             "python3 -c \"import sys; sys.path.insert(0, '.claude/hooks'); import ship_ledger; "
             "ship_ledger.record('5', 'x', 'pass', 'engineering', '.', 'now')\"",
             "python3 -c \"from ship_ledger import record\"",
+            "PYTHON3 .claude/hooks/SHIP_LEDGER.py RECORD 5 $S pass engineering",
         ):
             self.assertRecordRefused(command)
+
+    def test_text_naming_the_record_call_is_refused_and_the_documented_alternatives_pass(self):
+        for command in (
+            'grep -rn "ship_ledger.py record" .claude',
+            'git commit -m "docs: explain ship_ledger.py record" -m "why the record form is literal"',
+        ):
+            self.assertRecordRefused(command)
+        for command in (
+            "grep -rn 'ship_ledger.py recor[d]' .claude",
+            "git commit -F /tmp/scratchpad/commit-msg.txt",
+        ):
+            self.assertAllowed(command)
 
     def test_commands_that_do_not_run_a_record_are_untouched(self):
         for command in (

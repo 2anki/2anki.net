@@ -30,7 +30,7 @@ exact-revert rule, a ledger that parses).
 
 Record rule. A command that runs a ledger record (with quotes, backslashes and
 line continuations removed it has `ship_ledger` or `ship_ledger.py` followed
-by `record`, `.record` or `import record`) must be exactly
+by `record`, `.record` or `import record`, in any letter case) must be exactly
 
     python3 .claude/hooks/ship_ledger.py record <n> <40 lowercase hex> <pass|block> <scope>
 
@@ -38,10 +38,14 @@ optionally after `cd <absolute path> && ` and before ` 2>&1`, with every value
 written out: nothing chained, no second record, no variable, substitution or
 glob. A SHA looked up in the same command could record a pass for a head
 nobody reviewed. `ship_ledger.py` itself refuses a SHA that is not 40
-lowercase hex characters. Reading, searching, staging or testing the file is
-untouched. This rule does not see the script run under a name it does not
-read (a glob or a variable in the program path), a script written to a file
-first, or a line appended to the ledger file by hand.
+lowercase hex characters. Reading, staging or testing the file is untouched,
+and so is searching it for anything but that text. The rule reads text, not
+shell syntax, so `grep -rn "ship_ledger.py record" .claude` and a
+`git commit -m` naming `ship_ledger.py record` are refused too: search for
+`ship_ledger.py recor[d]` or use the Grep tool, and commit with
+`git commit -F <file>`. This rule does not see the script run under a name
+it does not read (a glob or a variable in the program path), a script
+written to a file first, or a line appended to the ledger file by hand.
 
 Untouched: a review or comment with an inline body and no marker, a marker in
 a `gh pr create`/`edit` body (the merge gate never reads the PR body), and
