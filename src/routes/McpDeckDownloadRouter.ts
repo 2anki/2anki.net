@@ -21,7 +21,8 @@ export function createMcpDeckDownloadRouter(
    *       Public capability URL for a deck created via the hosted MCP server.
    *       The objectId is an unguessable UUID that acts as the bearer token;
    *       resolves the deck, presigns the stored file, and 302-redirects to it.
-   *       Returns 404 for unknown, malformed, or keyless ids.
+   *       Returns 404 for unknown, malformed, or keyless ids, and for any
+   *       deck the connector did not create.
    *     tags: [MCP]
    *     parameters:
    *       - in: path

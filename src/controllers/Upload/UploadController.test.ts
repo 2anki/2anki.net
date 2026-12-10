@@ -59,7 +59,9 @@ describe('Upload file', () => {
       ): Promise<Uploads | null> {
         return Promise.resolve(null);
       },
-      findByObjectId: function (_objectId: string): Promise<Uploads | null> {
+      findConnectorDeckByObjectId: function (
+        _objectId: string
+      ): Promise<Uploads | null> {
         return Promise.resolve(null);
       },
       findByKey: function (
@@ -389,7 +391,7 @@ describe('Upload file — multer error handling', () => {
       deleteUpload: vi.fn(),
       getUploadsByOwner: vi.fn().mockResolvedValue([]),
       findByIdAndOwner: vi.fn().mockResolvedValue(null),
-      findByObjectId: vi.fn().mockResolvedValue(null),
+      findConnectorDeckByObjectId: vi.fn().mockResolvedValue(null),
       findByKey: vi.fn().mockResolvedValue(null),
       findAllByObjectIdAndOwner: vi.fn().mockResolvedValue([]),
       update: vi.fn().mockResolvedValue([]),
@@ -452,7 +454,7 @@ describe('UploadController.retryPdfWithCredential rate limit', () => {
       deleteUpload: vi.fn(),
       getUploadsByOwner: vi.fn().mockResolvedValue([]),
       findByIdAndOwner: vi.fn().mockResolvedValue(null),
-      findByObjectId: vi.fn().mockResolvedValue(null),
+      findConnectorDeckByObjectId: vi.fn().mockResolvedValue(null),
       findByKey: vi.fn().mockResolvedValue(null),
       findAllByObjectIdAndOwner: vi.fn().mockResolvedValue([]),
       update: vi.fn().mockResolvedValue([]),
@@ -534,7 +536,7 @@ describe('UploadController.retryPdfWithCredential rate limit', () => {
       deleteUpload: vi.fn(),
       getUploadsByOwner: vi.fn().mockResolvedValue([]),
       findByIdAndOwner: vi.fn().mockResolvedValue(null),
-      findByObjectId: vi.fn().mockResolvedValue(null),
+      findConnectorDeckByObjectId: vi.fn().mockResolvedValue(null),
       findByKey: vi.fn().mockResolvedValue(null),
       findAllByObjectIdAndOwner: vi.fn().mockResolvedValue([]),
       update: vi.fn().mockResolvedValue([]),
@@ -614,7 +616,7 @@ describe('UploadController.retryPdfWithCredential rate limit', () => {
       deleteUpload: vi.fn(),
       getUploadsByOwner: vi.fn().mockResolvedValue([]),
       findByIdAndOwner: vi.fn().mockResolvedValue(null),
-      findByObjectId: vi.fn().mockResolvedValue(null),
+      findConnectorDeckByObjectId: vi.fn().mockResolvedValue(null),
       findByKey: vi.fn().mockResolvedValue(null),
       findAllByObjectIdAndOwner: vi.fn().mockResolvedValue([]),
       update: vi.fn().mockResolvedValue([]),

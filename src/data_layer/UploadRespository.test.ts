@@ -66,7 +66,7 @@ describe('UploadRepository.getAllUploadReferences', () => {
   });
 });
 
-describe('UploadRepository.findByObjectId', () => {
+describe('UploadRepository.findConnectorDeckByObjectId', () => {
   it('returns null and skips the query when the object id is null', async () => {
     let queried = false;
     const db = () => {
@@ -74,7 +74,9 @@ describe('UploadRepository.findByObjectId', () => {
       return {} as never;
     };
     const repo = new UploadRepository(db as unknown as never);
-    const result = await repo.findByObjectId(null as unknown as string);
+    const result = await repo.findConnectorDeckByObjectId(
+      null as unknown as string
+    );
     expect(result).toBeNull();
     expect(queried).toBe(false);
   });

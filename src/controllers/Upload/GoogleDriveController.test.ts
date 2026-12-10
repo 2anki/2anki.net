@@ -33,7 +33,7 @@ function makeController(
     deleteUpload: vi.fn().mockResolvedValue(1),
     getUploadsByOwner: vi.fn().mockResolvedValue([]),
     findByIdAndOwner: vi.fn().mockResolvedValue(null),
-    findByObjectId: vi.fn().mockResolvedValue(null),
+    findConnectorDeckByObjectId: vi.fn().mockResolvedValue(null),
     findByKey: vi.fn().mockResolvedValue(null),
     findAllByObjectIdAndOwner: vi.fn().mockResolvedValue([]),
     update: vi.fn().mockResolvedValue([]),

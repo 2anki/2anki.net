@@ -9,7 +9,7 @@ function makeRepository(): Mocked<IUploadRepository> {
     deleteUpload: vi.fn(),
     getUploadsByOwner: vi.fn(),
     findByIdAndOwner: vi.fn(),
-    findByObjectId: vi.fn(),
+    findConnectorDeckByObjectId: vi.fn(),
     findByKey: vi.fn(),
     findAllByObjectIdAndOwner: vi.fn(),
     update: vi.fn(),
