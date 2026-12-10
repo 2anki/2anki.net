@@ -317,6 +317,26 @@ describe('UploadForm when the deck is ready', () => {
     expect(deckDownloads()).toHaveLength(1);
   });
 
+  it.each([
+    ['a signed-out visitor', signedOut],
+    ['a subscriber', subscriber],
+    ['a pass holder', passHolder],
+  ])(
+    'gives %s the Download deck button in place of the old fallback link',
+    async (_who, locals) => {
+      setLocals(locals);
+      const { finish } = await convert();
+      await finish();
+
+      const button = await screen.findByRole('button', {
+        name: 'Download deck',
+      });
+      expect(button).toHaveClass(formStyles.downloadButton);
+      fireEvent.click(button);
+      expect(anchorClick).toHaveBeenCalledTimes(2);
+    }
+  );
+
   it('offers one way to download again, not the button and a late fallback link', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     try {
