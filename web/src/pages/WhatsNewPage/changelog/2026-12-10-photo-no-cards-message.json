@@ -1,0 +1,6 @@
+{
+  "id": "2026-12-10-photo-no-cards-message",
+  "date": "2026-12-10",
+  "type": "fix",
+  "title": "Photo to deck says when a clear photo had nothing to turn into cards, instead of asking for a clearer image"
+}

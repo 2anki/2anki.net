@@ -300,6 +300,18 @@ function makeNoReadyMadeQuestionsError(): Error & {
   return err;
 }
 
+function makeNoCardsGeneratedError(): Error & {
+  status: number;
+  code: string;
+} {
+  const err = new Error(
+    'Read the photo, but found nothing these settings could turn into cards. Try another card style or mode, or a photo with more to study.'
+  ) as Error & { status: number; code: string };
+  err.status = 422;
+  err.code = 'no_cards_generated';
+  return err;
+}
+
 export function makeFreeQuotaReachedError(
   used: number,
   limit: number
@@ -425,7 +437,7 @@ function parseClaudeVisionResponse(
       throw makeNoReadyMadeQuestionsError();
     }
     logVisionParseOutcome(raw, 'empty');
-    throw makeUnreadableVisionResponseError();
+    throw makeNoCardsGeneratedError();
   }
   return decks;
 }

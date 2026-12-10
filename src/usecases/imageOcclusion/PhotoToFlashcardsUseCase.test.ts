@@ -1345,21 +1345,67 @@ describe('PhotoToFlashcardsUseCase', () => {
       });
     });
 
-    it('keeps the unreadable 422 when generative mode returns an empty array', async () => {
+    it.each([
+      ['an empty array', '[]', 'generative'],
+      ['a deck with no cards', '[{"deck":"Empty","cards":[]}]', 'generative'],
+      ['an empty array with the default mode', '[]', undefined],
+    ] as const)(
+      'throws a distinct no-cards-generated 422 when generative mode returns %s',
+      async (_label, text, mode) => {
+        mockMessageCreate.mockResolvedValueOnce({
+          content: [{ type: 'text', text }],
+          usage: { input_tokens: 100, output_tokens: 10 },
+        });
+        const useCase = new PhotoToFlashcardsUseCase(makeEventsStub());
+        await expect(
+          useCase.execute({ ...BASE_INPUT, isPaying: true, mode })
+        ).rejects.toMatchObject({
+          status: 422,
+          code: 'no_cards_generated',
+          message:
+            'Read the photo, but found nothing these settings could turn into cards. Try another card style or mode, or a photo with more to study.',
+        });
+      }
+    );
+
+    it('throws no-cards-generated for an empty heading-driven reply', async () => {
       mockMessageCreate.mockResolvedValueOnce({
         content: [{ type: 'text', text: '[]' }],
         usage: { input_tokens: 100, output_tokens: 10 },
       });
       const useCase = new PhotoToFlashcardsUseCase(makeEventsStub());
       await expect(
-        useCase.execute({ ...BASE_INPUT, isPaying: true, mode: 'generative' })
-      ).rejects.toMatchObject({
-        status: 422,
-        code: 'unreadable',
-        message:
-          "Couldn't read the cards from this photo. Try a clearer or less dense image.",
-      });
+        useCase.execute({
+          ...BASE_INPUT,
+          isPaying: false,
+          mode: 'generative',
+          cardStyle: 'heading-driven',
+        })
+      ).rejects.toMatchObject({ status: 422, code: 'no_cards_generated' });
     });
+
+    it.each([
+      ['unparseable JSON', '[{"deck":"X","cards":[{"q":'],
+      ['prose instead of JSON', 'I cannot see any study material here.'],
+      ['an object instead of an array', '{"deck":"X"}'],
+    ])(
+      'keeps the unreadable 422 for %s in generative mode',
+      async (_label, text) => {
+        mockMessageCreate.mockResolvedValueOnce({
+          content: [{ type: 'text', text }],
+          usage: { input_tokens: 100, output_tokens: 10 },
+        });
+        const useCase = new PhotoToFlashcardsUseCase(makeEventsStub());
+        await expect(
+          useCase.execute({ ...BASE_INPUT, isPaying: true, mode: 'generative' })
+        ).rejects.toMatchObject({
+          status: 422,
+          code: 'unreadable',
+          message:
+            "Couldn't read the cards from this photo. Try a clearer or less dense image.",
+        });
+      }
+    );
 
     it('keeps the unreadable 422 for unparseable JSON even in verbatim mode', async () => {
       mockMessageCreate.mockResolvedValueOnce({

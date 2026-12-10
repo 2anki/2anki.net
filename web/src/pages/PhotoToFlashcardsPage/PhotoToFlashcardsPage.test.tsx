@@ -796,6 +796,38 @@ describe('PhotoToFlashcardsPage', () => {
         screen.queryByRole('button', { name: 'Try Generate cards' })
       ).toBeNull();
     });
+
+    it('says the photo was read, not that it was unclear, when no cards came out of it', async () => {
+      setLocals({ paying: true });
+      const fetchMock = vi.fn().mockResolvedValue(
+        new Response(
+          JSON.stringify({
+            message:
+              'Read the photo, but found nothing these settings could turn into cards. Try another card style or mode, or a photo with more to study.',
+            code: 'no_cards_generated',
+          }),
+          { status: 422, headers: { 'Content-Type': 'application/json' } }
+        )
+      );
+      vi.stubGlobal('fetch', fetchMock);
+
+      renderPage();
+      const input = document.getElementById(
+        'photo-file-input'
+      ) as HTMLInputElement;
+      fireEvent.change(input, { target: { files: [makePhoto()] } });
+      fireEvent.click(screen.getByRole('button', { name: 'Get cards' }));
+
+      expect(
+        await screen.findByText(
+          'Read the photo, but found nothing these settings could turn into cards. Try Copy existing questions, or a photo with more to study.'
+        )
+      ).toBeInTheDocument();
+      expect(screen.queryByText(/clearer/)).toBeNull();
+      expect(
+        screen.queryByRole('button', { name: 'Try Generate cards' })
+      ).toBeNull();
+    });
   });
 
   describe('section cards layout', () => {

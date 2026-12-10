@@ -142,6 +142,7 @@
     "noQuestionsFound": "Geen kant-en-klare vragen gevonden in deze foto.",
     "switchToGenerate": "Probeer Kaarten genereren",
     "switchSuffix": " om kaarten van deze inhoud te maken.",
+    "noCardsGenerated": "Foto gelezen, maar niets gevonden waar deze instellingen kaarten van kunnen maken. Probeer Bestaande vragen kopiëren, of een foto met meer om te leren.",
     "clear": "Wissen"
   },
   "occlusion": {
