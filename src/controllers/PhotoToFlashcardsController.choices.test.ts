@@ -537,6 +537,31 @@ describe('photo to deck asks what to make (clarify=1)', () => {
     expect(messageCreate).toHaveBeenCalledTimes(1);
   });
 
+  it('gives a free user back the read slot when the read is refused for exhausted credits', async () => {
+    const freeReads = new FreePhotoReadAllowance(1);
+    messageCreate
+      .mockResolvedValueOnce(reply('[]'))
+      .mockResolvedValueOnce(reply('[]'))
+      .mockResolvedValueOnce(reply(JAPANESE_READ));
+    (withAiBudget as Mock)
+      .mockImplementationOnce((_userId: unknown, run: () => Promise<unknown>) =>
+        run()
+      )
+      .mockRejectedValueOnce(new AiCreditsExhaustedError());
+
+    await expect(
+      post({ ...BASE_BODY, clarify: '1' }, { locals: FREE, freeReads })
+    ).rejects.toBeInstanceOf(AiCreditsExhaustedError);
+    const retry = await post(
+      { ...BASE_BODY, clarify: '1' },
+      { locals: FREE, freeReads }
+    );
+
+    expect(trackedNames()).not.toContain('photo_options_read_failed');
+    expect(retry.body).toMatchObject({ status: 'needs_choice' });
+    expect(messageCreate).toHaveBeenCalledTimes(3);
+  });
+
   it('asks the read for the interface language the page sends', async () => {
     messageCreate
       .mockResolvedValueOnce(reply('[]'))

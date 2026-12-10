@@ -6,6 +6,10 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 import { PhotoToFlashcardsPage } from './PhotoToFlashcardsPage';
 import i18n from '../../lib/i18n';
+import {
+  HANDOFF_PHOTOS_STATE_KEY,
+  HANDOFF_SKIPPED_STATE_KEY,
+} from '../../lib/photos/photosFromUpload';
 
 vi.mock('../../lib/analytics/track', () => ({
   track: vi.fn(),
@@ -145,14 +149,16 @@ function stubFetch(...responses: Response[]) {
   return fetchMock;
 }
 
-function renderPage() {
+function renderPage(routerState?: Record<string, unknown>) {
   return render(
     <QueryClientProvider
       client={
         new QueryClient({ defaultOptions: { queries: { retry: false } } })
       }
     >
-      <MemoryRouter>
+      <MemoryRouter
+        initialEntries={[{ pathname: '/photo-to-deck', state: routerState }]}
+      >
         <PhotoToFlashcardsPage />
       </MemoryRouter>
     </QueryClientProvider>
@@ -178,11 +184,13 @@ describe('PhotoToFlashcardsPage choices', () => {
     mockUseUserLocals.mockReturnValue({
       data: { locals: { email: 'test@example.com', patreon: true } },
     });
-    vi.stubGlobal('URL', {
-      ...URL,
-      createObjectURL: vi.fn(() => 'blob:fake'),
-      revokeObjectURL: vi.fn(),
-    });
+    vi.stubGlobal(
+      'URL',
+      Object.assign(class extends URL {}, {
+        createObjectURL: vi.fn(() => 'blob:fake'),
+        revokeObjectURL: vi.fn(),
+      })
+    );
     HTMLAnchorElement.prototype.click = vi.fn();
   });
 
@@ -238,6 +246,69 @@ describe('PhotoToFlashcardsPage choices', () => {
 
       expect(sentBody(fetchMock, 0).language).toBe('de');
       expect(sentBody(fetchMock, 1).language).toBe('de');
+    } finally {
+      await i18n.changeLanguage('en');
+    }
+  });
+
+  it('asks for choices on photos handed over from the upload page', async () => {
+    const fetchMock = stubFetch(jsonResponse(SINGLE_PICK));
+    renderPage({
+      [HANDOFF_PHOTOS_STATE_KEY]: [
+        new File(['x'], 'page-1.jpg', { type: 'image/jpeg' }),
+      ],
+      [HANDOFF_SKIPPED_STATE_KEY]: 2,
+    });
+
+    expect(
+      screen.getByText(
+        'Loaded 1 photos from your upload. Not loaded: 2. Add them once these cards are made.'
+      )
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Get cards' }));
+
+    expect(
+      await screen.findByRole('heading', {
+        name: 'Choose what to make from this photo',
+      })
+    ).toBeInTheDocument();
+    expect(sentBody(fetchMock, 0)).toMatchObject({ clarify: '1' });
+  });
+
+  it('says in the interface language that AI credits ran out on the read', async () => {
+    await i18n.changeLanguage('de');
+    try {
+      stubFetch(
+        jsonResponse(
+          {
+            code: 'ai_credits_exhausted',
+            message:
+              "You're out of AI credits. They come back when your allowance resets.",
+          },
+          402
+        )
+      );
+      renderPage();
+      const input = document.getElementById(
+        'photo-file-input'
+      ) as HTMLInputElement;
+      fireEvent.change(input, {
+        target: {
+          files: [new File(['x'], 'screenshot.jpg', { type: 'image/jpeg' })],
+        },
+      });
+      fireEvent.click(
+        screen.getByRole('button', {
+          name: i18n.t('photo.getCards', { ns: 'tools' }),
+        })
+      );
+
+      expect(
+        await screen.findByText(
+          i18n.t('upload.ai_credits_exhausted.title', { ns: 'errors' })
+        )
+      ).toBeInTheDocument();
+      expect(screen.queryByText(/You're out of AI credits/)).toBeNull();
     } finally {
       await i18n.changeLanguage('en');
     }

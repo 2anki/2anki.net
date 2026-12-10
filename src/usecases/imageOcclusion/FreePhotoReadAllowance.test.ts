@@ -44,6 +44,24 @@ describe('FreePhotoReadAllowance', () => {
     );
   });
 
+  it('gives a released slot back to the subject', async () => {
+    const allowance = new FreePhotoReadAllowance(1);
+    await allowance.tryReserve('42', () => Promise.resolve(0));
+    allowance.release('42');
+    expect(await allowance.tryReserve('42', () => Promise.resolve(0))).toBe(
+      true
+    );
+  });
+
+  it('never lets a release lift the subject above the limit', async () => {
+    const allowance = new FreePhotoReadAllowance(1);
+    allowance.release('42');
+    await allowance.tryReserve('42', () => Promise.resolve(0));
+    expect(await allowance.tryReserve('42', () => Promise.resolve(0))).toBe(
+      false
+    );
+  });
+
   it('starts a new month with a clean local count', async () => {
     let now = new Date(2026, 11, 31, 23, 0);
     const allowance = new FreePhotoReadAllowance(1, () => now);

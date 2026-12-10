@@ -975,11 +975,24 @@ export class PhotoToFlashcardsUseCase {
         logPhotoRead('free_reads_used');
         throw err;
       }
-      const choices = await this.readPhoto(input);
+      const choices = await this.readPhotoOrReleaseSlot(input);
       if (choices == null) {
         throw err;
       }
       return { kind: 'needs_choice', choices };
+    }
+  }
+
+  private async readPhotoOrReleaseSlot(
+    input: PhotoToFlashcardsInput
+  ): Promise<PhotoNeedsChoice | null> {
+    try {
+      return await this.readPhoto(input);
+    } catch (readError) {
+      if (readError instanceof AiCreditsExhaustedError && !input.isPaying) {
+        this.freeReads.release(input.owner);
+      }
+      throw readError;
     }
   }
 

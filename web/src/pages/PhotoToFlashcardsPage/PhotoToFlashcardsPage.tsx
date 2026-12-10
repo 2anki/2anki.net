@@ -385,9 +385,10 @@ export function PhotoToFlashcardsPage() {
       return { error: body.message ?? t('photo.genericReadError') };
     }
     if (res.status === 402) {
-      const body = (await res.json().catch(() => ({}))) as { message?: string };
       queryClient.invalidateQueries({ queryKey: AI_CREDITS_QUERY_KEY });
-      return { error: body.message ?? t('photo.genericReadError') };
+      return {
+        error: t('upload.ai_credits_exhausted.title', { ns: 'errors' }),
+      };
     }
     if (!res.ok) {
       const body = (await res

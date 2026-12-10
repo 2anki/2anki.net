@@ -30,6 +30,15 @@ export class FreePhotoReadAllowance {
     });
   }
 
+  release(subject: string): void {
+    const reserved = this.reservedThisMonth.get(subject) ?? 0;
+    if (reserved <= 1) {
+      this.reservedThisMonth.delete(subject);
+    } else {
+      this.reservedThisMonth.set(subject, reserved - 1);
+    }
+  }
+
   private rollMonth(): void {
     const month = monthKey(this.now());
     if (month !== this.currentMonth) {
