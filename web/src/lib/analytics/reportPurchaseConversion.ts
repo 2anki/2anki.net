@@ -26,6 +26,7 @@ export interface PurchaseBuyer {
  */
 interface PendingPurchase {
   sessionId: string;
+  transactionId: string;
   amountCents: number;
   currency: string;
   kind: string;
@@ -66,6 +67,7 @@ function persistPending(
 ): void {
   const pending: PendingPurchase = {
     sessionId: purchase.sessionId,
+    transactionId: purchase.transactionId,
     amountCents: purchase.amountCents,
     currency: purchase.currency,
     kind: purchase.kind,
@@ -94,6 +96,7 @@ function parsePending(raw: string): PendingPurchase | null {
     const value = JSON.parse(raw) as Partial<PendingPurchase>;
     if (
       typeof value.sessionId === 'string' &&
+      typeof value.transactionId === 'string' &&
       Number.isSafeInteger(value.amountCents) &&
       (value.amountCents as number) >= 0 &&
       typeof value.currency === 'string' &&
@@ -101,6 +104,7 @@ function parsePending(raw: string): PendingPurchase | null {
     ) {
       return {
         sessionId: value.sessionId,
+        transactionId: value.transactionId,
         amountCents: value.amountCents as number,
         currency: value.currency,
         kind: value.kind,
@@ -250,6 +254,7 @@ export function replayPendingPurchaseConversions(
     }
     awaitingConsent.set(pending.sessionId, {
       sessionId: pending.sessionId,
+      transactionId: pending.transactionId,
       amountCents: pending.amountCents,
       currency: pending.currency,
       kind: pending.kind,
@@ -293,6 +298,7 @@ export async function reportPurchaseConversion(
     const owner = receipt.anonymous ? null : (buyer ?? null);
     const purchase: PurchaseConversion = {
       sessionId,
+      transactionId: receipt.transactionId,
       amountCents: receipt.amount,
       currency: receipt.currency,
       kind: receipt.kind,

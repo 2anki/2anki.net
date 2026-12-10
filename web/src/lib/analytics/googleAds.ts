@@ -16,6 +16,7 @@ interface GtagWindow {
 
 export interface PurchaseConversion {
   sessionId: string;
+  transactionId: string;
   amountCents: number;
   currency: string;
   kind: string;
@@ -67,10 +68,10 @@ export function firePurchaseConversion(purchase: PurchaseConversion): boolean {
     send_to: `${GOOGLE_ADS_ID}/${PURCHASE_CONVERSION_LABEL}`,
     value,
     currency: purchase.currency,
-    transaction_id: purchase.sessionId,
+    transaction_id: purchase.transactionId,
   });
   w.gtag('event', 'purchase', {
-    transaction_id: purchase.sessionId,
+    transaction_id: purchase.transactionId,
     value,
     currency: purchase.currency,
     items: [{ item_name: purchase.kind, price: value, quantity: 1 }],

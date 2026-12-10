@@ -46,7 +46,8 @@ describe('sendPurchaseEvent', () => {
         {
           name: 'purchase',
           params: {
-            transaction_id: 'cs_test_abc123',
+            transaction_id:
+              '71d330da3cfb1ee326a53caf267549d271d8e50b7eb2fd31641ec44295d205c1',
             value: 9.99,
             currency: 'USD',
             items: [],
@@ -54,6 +55,22 @@ describe('sendPurchaseEvent', () => {
         },
       ],
     });
+  });
+
+  it('never sends or logs the Checkout Session id, which unlocks an anonymous pass', async () => {
+    const info = vi.spyOn(console, 'info').mockImplementation(() => {});
+    const { sendPurchaseEvent } = await import('./GA4Service');
+    await sendPurchaseEvent({
+      transactionId: 'cs_test_abc123',
+      valueCents: 999,
+      currency: 'usd',
+      clientId: 'GA1.1.123456789.1234567890',
+    });
+
+    const [, options] = (global.fetch as MockedFunction<typeof fetch>).mock
+      .calls[0];
+    expect((options as RequestInit).body).not.toContain('cs_test_abc123');
+    expect(JSON.stringify(info.mock.calls)).not.toContain('cs_test_abc123');
   });
 
   it('does not call fetch when GA4_API_SECRET is absent', async () => {

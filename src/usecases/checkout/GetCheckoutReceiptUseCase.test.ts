@@ -30,6 +30,8 @@ describe('GetCheckoutReceiptUseCase', () => {
       currency: 'USD',
       kind: 'pass_7d',
       anonymous: false,
+      transactionId:
+        'af6c79c37d53115a18f373f0ba34d6c55c8ae6335979dc10346318fad9b36f6b',
     });
     expect(retrieve).toHaveBeenCalledWith('cs_test_1');
   });
@@ -47,6 +49,8 @@ describe('GetCheckoutReceiptUseCase', () => {
       currency: 'USD',
       kind: 'pass_24h',
       anonymous: true,
+      transactionId:
+        'af6c79c37d53115a18f373f0ba34d6c55c8ae6335979dc10346318fad9b36f6b',
     });
   });
 

@@ -795,6 +795,8 @@ describe('Backend', () => {
       currency: 'USD',
       kind: 'pass_24h',
       anonymous: false,
+      transactionId:
+        'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855',
     };
 
     afterEach(() => {
@@ -844,6 +846,18 @@ describe('Backend', () => {
         });
       }
     );
+
+    it('treats a receipt without a transaction id as not_found, so no purchase is reported under the session id', async () => {
+      const { transactionId: _omitted, ...withoutId } = receipt;
+      vi.stubGlobal(
+        'fetch',
+        vi.fn().mockResolvedValue(createMockResponse(200, true, '', withoutId))
+      );
+
+      await expect(backend.getCheckoutReceipt('cs_old')).resolves.toEqual({
+        status: 'not_found',
+      });
+    });
 
     it('treats a network failure as transient', async () => {
       vi.stubGlobal(
