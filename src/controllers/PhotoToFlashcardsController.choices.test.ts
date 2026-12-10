@@ -13,6 +13,8 @@ import type { IEventsRepository } from '../data_layer/EventsRepository';
 import { getAnthropicClient } from '../lib/claude/ClaudeService';
 import { track } from '../services/events/track';
 import { withAiBudget } from '../lib/claude/aiSpendGuard';
+import { FreePhotoReadAllowance } from '../usecases/imageOcclusion/FreePhotoReadAllowance';
+import { buildVerbatimPrompt } from '../usecases/imageOcclusion/PhotoToFlashcardsUseCase';
 
 vi.mock('node:fs');
 vi.mock('node:child_process');
@@ -237,10 +239,16 @@ async function post(
   options: {
     locals?: Record<string, unknown>;
     events?: IEventsRepository;
+    freeReads?: FreePhotoReadAllowance;
   } = {}
 ) {
   const controller = new PhotoToFlashcardsController(
-    new PhotoToFlashcardsUseCase(options.events ?? eventsStub())
+    new PhotoToFlashcardsUseCase(
+      options.events ?? eventsStub(),
+      undefined,
+      options.freeReads ??
+        new FreePhotoReadAllowance(FREE_PHOTO_QUOTA_PER_MONTH)
+    )
   );
   const res = makeRes(options.locals ?? FREE);
   await controller.create(
@@ -274,6 +282,80 @@ beforeEach(() => {
 });
 
 describe('photo to deck asks what to make (clarify=1)', () => {
+  it.each([
+    ['the string 1', '1'],
+    ['the number 1', 1],
+    ['true', true],
+  ])('opens the options path when clarify is %s', async (_label, clarify) => {
+    messageCreate
+      .mockResolvedValueOnce(reply('[]'))
+      .mockResolvedValueOnce(reply(JAPANESE_READ));
+
+    const res = await post({ ...BASE_BODY, clarify });
+
+    expect(res.body).toMatchObject({ status: 'needs_choice' });
+  });
+
+  it('lets concurrent clarify requests from one free user make no more reads than the monthly allowance', async () => {
+    const readMaxTokens = 2048;
+    messageCreate.mockImplementation((request: { max_tokens: number }) =>
+      Promise.resolve(
+        reply(request.max_tokens === readMaxTokens ? JAPANESE_READ : '[]')
+      )
+    );
+    const freeReads = new FreePhotoReadAllowance(FREE_PHOTO_QUOTA_PER_MONTH);
+    const events = eventsStub();
+
+    const responses = await Promise.all(
+      Array.from({ length: FREE_PHOTO_QUOTA_PER_MONTH * 3 }, () =>
+        post({ ...BASE_BODY, clarify: '1' }, { events, freeReads })
+      )
+    );
+
+    const readCalls = messageCreate.mock.calls.filter(
+      ([request]) =>
+        (request as { max_tokens: number }).max_tokens === readMaxTokens
+    );
+    expect(readCalls).toHaveLength(FREE_PHOTO_QUOTA_PER_MONTH);
+    expect(responses.filter((res) => res.statusCode === 200)).toHaveLength(
+      FREE_PHOTO_QUOTA_PER_MONTH
+    );
+    expect(responses.filter((res) => res.statusCode === 422)).toHaveLength(
+      FREE_PHOTO_QUOTA_PER_MONTH * 2
+    );
+  });
+
+  it('keeps counting reads this process made before their events reach the database', async () => {
+    messageCreate
+      .mockResolvedValueOnce(reply('[]'))
+      .mockResolvedValueOnce(reply(JAPANESE_READ))
+      .mockResolvedValueOnce(reply('[]'));
+    const freeReads = new FreePhotoReadAllowance(1);
+
+    const first = await post({ ...BASE_BODY, clarify: '1' }, { freeReads });
+    const second = await post({ ...BASE_BODY, clarify: '1' }, { freeReads });
+
+    expect(first.body).toMatchObject({ status: 'needs_choice' });
+    expect(second.statusCode).toBe(422);
+    expect(messageCreate).toHaveBeenCalledTimes(3);
+  });
+
+  it('makes no read when the allowance count cannot be read', async () => {
+    messageCreate.mockResolvedValueOnce(reply('[]'));
+    const events = eventsStub();
+    (events.countByNameForUser as Mock).mockImplementation((name: string) =>
+      name === 'vision_photo_converted'
+        ? Promise.resolve(0)
+        : Promise.reject(new Error('database down'))
+    );
+
+    const res = await post({ ...BASE_BODY, clarify: '1' }, { events });
+
+    expect(messageCreate).toHaveBeenCalledTimes(1);
+    expect(res.statusCode).toBe(422);
+    expect(res.body).toMatchObject({ code: 'unreadable' });
+  });
+
   it('offers sentence, vocabulary and both for one line of Japanese', async () => {
     messageCreate
       .mockResolvedValueOnce(reply('[]'))
@@ -593,6 +675,35 @@ describe('photo to deck builds from a choice', () => {
         card_count: 1,
       },
     });
+  });
+
+  it('builds a choice sent with verbatim mode in generative mode, since every option asks for new cards', async () => {
+    messageCreate.mockResolvedValueOnce(reply(CARDS_REPLY));
+
+    const res = await post({
+      ...BASE_BODY,
+      mode: 'verbatim',
+      choice: 'vocabulary',
+    });
+
+    expect(res.headers['X-Card-Count']).toBe('1');
+    expect(promptOfCall(0)).not.toContain(buildVerbatimPrompt());
+    expect(promptOfCall(0)).toContain('<chosen_option>vocabulary');
+    expect(track).toHaveBeenCalledWith(
+      'vision_photo_converted',
+      expect.objectContaining({
+        props: expect.objectContaining({ source_mode: 'generative' }),
+      })
+    );
+  });
+
+  it('builds a note sent with verbatim mode in generative mode', async () => {
+    messageCreate.mockResolvedValueOnce(reply(CARDS_REPLY));
+
+    await post({ ...BASE_BODY, mode: 'verbatim', instruction: 'Only verbs' });
+
+    expect(promptOfCall(0)).not.toContain(buildVerbatimPrompt());
+    expect(promptOfCall(0)).toContain('Only verbs');
   });
 
   it('never answers a build with needs_choice, even when it comes back empty', async () => {

@@ -222,7 +222,7 @@ export class PhotoToFlashcardsController {
         ? body.includeSourceImage
         : true;
 
-    const mode = parseMode(body.mode);
+    const mode = direction == null ? parseMode(body.mode) : 'generative';
     const cardStyle = parseCardStyle(body.cardStyle);
     const mcqEnabled = body.mcqEnabled === true;
 

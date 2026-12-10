@@ -43,6 +43,7 @@ import {
   type PhotoDirection,
   type PhotoNeedsChoice,
 } from './photoOptions';
+import { FreePhotoReadAllowance } from './FreePhotoReadAllowance';
 
 const MCQ_PROMPT_RULES = `- If the page shows a multiple-choice question with four options and a single correct answer, use: {"q":"question stem","options":["A","B","C","D"],"correct_index":0,"rationale":"why the correct option is right (optional)"}
 - correct_index is the 0-based position of the right option; the options array must have exactly four entries
@@ -60,6 +61,9 @@ export interface PhotoTermsReader {
 const OPTIONS_OFFERED_EVENT = 'photo_options_offered';
 const OPTIONS_READ_FAILED_EVENT = 'photo_options_read_failed';
 const OPTION_CHOSEN_EVENT = 'photo_option_chosen';
+const processFreePhotoReads = new FreePhotoReadAllowance(
+  FREE_PHOTO_READS_PER_MONTH
+);
 const PHOTO_VISION_MODEL = 'claude-sonnet-5';
 const DEFAULT_USAGE_SURFACE = 'photo_to_deck';
 
@@ -704,7 +708,8 @@ async function readFailingOpen(
 export class PhotoToFlashcardsUseCase {
   constructor(
     private readonly events?: IEventsRepository,
-    private readonly accounts?: PhotoTermsReader
+    private readonly accounts?: PhotoTermsReader,
+    private readonly freeReads: FreePhotoReadAllowance = processFreePhotoReads
   ) {}
 
   // Both reads fail open: an outage on our side never refuses a photo that
@@ -963,7 +968,7 @@ export class PhotoToFlashcardsUseCase {
       if (!(err instanceof NoCardsFromPhotoError) || input.direction != null) {
         throw err;
       }
-      if (!(await this.hasFreeReadLeft(input))) {
+      if (!(await this.reserveRead(input))) {
         logPhotoRead('free_reads_used');
         throw err;
       }
@@ -975,12 +980,24 @@ export class PhotoToFlashcardsUseCase {
     }
   }
 
-  private async hasFreeReadLeft(
-    input: PhotoToFlashcardsInput
-  ): Promise<boolean> {
-    if (input.isPaying || this.events == null) return true;
-    const userId = ownerToUserId(input.owner);
-    const anonymousId = userId == null ? input.owner : null;
+  private async reserveRead(input: PhotoToFlashcardsInput): Promise<boolean> {
+    if (input.isPaying) return true;
+    try {
+      return await this.freeReads.tryReserve(input.owner, () =>
+        this.countPersistedReads(input.owner)
+      );
+    } catch (countError) {
+      console.warn('[photo-options] read allowance check failed', {
+        name: countError instanceof Error ? countError.name : typeof countError,
+      });
+      return false;
+    }
+  }
+
+  private async countPersistedReads(owner: string): Promise<number> {
+    if (this.events == null) return 0;
+    const userId = ownerToUserId(owner);
+    const anonymousId = userId == null ? owner : null;
     const since = startOfMonth();
     const [offered, failed] = await Promise.all([
       this.events.countByNameForUser(
@@ -996,7 +1013,7 @@ export class PhotoToFlashcardsUseCase {
         anonymousId
       ),
     ]);
-    return offered + failed < FREE_PHOTO_READS_PER_MONTH;
+    return offered + failed;
   }
 
   private async readPhoto(
