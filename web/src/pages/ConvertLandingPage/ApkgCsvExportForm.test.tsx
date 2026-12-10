@@ -310,3 +310,102 @@ describe('ApkgCsvExportForm with a zip of several decks', () => {
     expect(body.get('deck_entry')).toBe('Two.apkg');
   });
 });
+
+type GtagGlobal = { gtag?: ReturnType<typeof vi.fn> };
+
+function gtagEventNames(): unknown[] {
+  const gtag = (globalThis as GtagGlobal).gtag;
+  return (gtag?.mock.calls ?? []).map(([, name]) => name);
+}
+
+function csvResponse(): Response {
+  return new Response('Model,Front,Back,Tags\r\nBasic,Q,A,\r\n', {
+    status: 200,
+    headers: {
+      'Content-Type': 'text/csv; charset=utf-8',
+      'X-Card-Count': '1',
+    },
+  });
+}
+
+function submitFile(file: File): void {
+  render(
+    <MemoryRouter>
+      <ApkgCsvExportForm />
+    </MemoryRouter>
+  );
+  const input = screen.getByLabelText(
+    /Choose \.apkg file/i
+  ) as HTMLInputElement;
+  fireEvent.change(input, { target: { files: [file] } });
+  fireEvent.submit(input.closest('form')!);
+}
+
+describe('ApkgCsvExportForm Google Analytics events', () => {
+  beforeEach(() => {
+    globalThis.URL.createObjectURL = vi.fn(() => 'blob:csv');
+    (globalThis as GtagGlobal).gtag = vi.fn();
+  });
+
+  afterEach(() => {
+    delete (globalThis as GtagGlobal).gtag;
+    vi.restoreAllMocks();
+  });
+
+  it('sends apkg_csv_started and apkg_csv_downloaded when the CSV arrives', async () => {
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(csvResponse());
+
+    submitFile(makeApkgFile());
+
+    await screen.findByText(/Exported 1 note/i);
+    expect(gtagEventNames()).toEqual([
+      'apkg_csv_started',
+      'apkg_csv_downloaded',
+    ]);
+  });
+
+  it('sends only apkg_csv_started when the server refuses the deck', async () => {
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      new Response(null, { status: 401 })
+    );
+
+    submitFile(makeApkgFile());
+
+    await screen.findByRole('alert');
+    expect(gtagEventNames()).toEqual(['apkg_csv_started']);
+  });
+
+  it('sends apkg_csv_started once when a zip asks which deck to export', async () => {
+    vi.spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            code: 'choose_deck',
+            decks: ['One.apkg', 'Two.apkg'],
+          }),
+          { status: 409, headers: { 'Content-Type': 'application/json' } }
+        )
+      )
+      .mockResolvedValueOnce(csvResponse());
+
+    submitFile(new File(['z'], 'decks.zip'));
+    fireEvent.click(await screen.findByLabelText('Two'));
+    fireEvent.click(screen.getByRole('button', { name: 'Export this deck' }));
+
+    await screen.findByText(/Exported 1 note/i);
+    expect(gtagEventNames()).toEqual([
+      'apkg_csv_started',
+      'apkg_csv_downloaded',
+    ]);
+  });
+
+  it('sends nothing when the file is not a deck', async () => {
+    const fetchSpy = vi.spyOn(globalThis, 'fetch');
+
+    submitFile(new File(['x'], 'notes.txt'));
+
+    await screen.findByRole('alert');
+    expect(fetchSpy).not.toHaveBeenCalled();
+    expect(gtagEventNames()).toEqual([]);
+  });
+});

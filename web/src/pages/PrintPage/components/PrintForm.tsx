@@ -8,6 +8,7 @@ import { useDropZone } from '../../../lib/hooks/useDropZone';
 import { useUserLocals } from '../../../lib/hooks/useUserLocals';
 import { isPayingUser } from '../../../components/NavigationBar/helpers/getPlanLabel';
 import { get2ankiApi } from '../../../lib/backend/get2ankiApi';
+import { fireAnalyticsEvent } from '../../../lib/analytics/fireAnalyticsEvent';
 import { track } from '../../../lib/analytics/track';
 import PrintPreview, { PrintPreviewState } from './PrintPreview';
 import DeckChoice from '../../../components/DeckUpload/DeckChoice';
@@ -349,6 +350,7 @@ export default function PrintForm() {
     setPickError(null);
     selectedFileRef.current = file;
     chosenEntryRef.current = null;
+    fireAnalyticsEvent('print_started');
     await previewWhenSignedIn(file);
   };
 
@@ -404,6 +406,7 @@ export default function PrintForm() {
         link.download = `${pdfName}.pdf`;
         link.click();
         globalThis.URL.revokeObjectURL(url);
+        fireAnalyticsEvent('print_downloaded');
         setState('done');
       } else if (response.status === 401) {
         askToSignIn('session_ended');

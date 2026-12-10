@@ -2,6 +2,7 @@ import { type SyntheticEvent, useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
+import { fireAnalyticsEvent } from '../../lib/analytics/fireAnalyticsEvent';
 import { track } from '../../lib/analytics/track';
 import styles from './ApkgCsvExportForm.module.css';
 import DeckChoice from '../../components/DeckUpload/DeckChoice';
@@ -128,6 +129,9 @@ function ApkgCsvExportForm() {
       setState({ kind: 'error', message: t('apkgCsv.tooBig') });
       return;
     }
+    if (deckEntry == null) {
+      fireAnalyticsEvent('apkg_csv_started');
+    }
     setState({ kind: 'uploading' });
     const formData = new FormData();
     formData.append('file', file);
@@ -164,6 +168,7 @@ function ApkgCsvExportForm() {
       const csvName = `${deckName}.csv`;
       triggerDownload(csvUrl, csvName);
       track('apkg_csv_exported', { noteCount });
+      fireAnalyticsEvent('apkg_csv_downloaded');
       setState({ kind: 'success', deckName, noteCount, csvName, csvUrl });
     } catch (error) {
       const message =

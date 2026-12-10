@@ -54,6 +54,15 @@ interface PricingPageProps {
 
 type PassState = 'idle' | 'pending' | 'error';
 
+const PAYWALL_SOURCE_SHAPE = /^[a-z0-9-]{1,40}$/;
+
+function readPaywallSource(source: string | null): string | null {
+  if (source != null && PAYWALL_SOURCE_SHAPE.test(source)) {
+    return source;
+  }
+  return null;
+}
+
 export default function PricingPage({
   isLoggedIn,
   email: _email,
@@ -86,7 +95,7 @@ export default function PricingPage({
   const [unlimitedPending, setUnlimitedPending] = useState(false);
   const [unlimitedError, setUnlimitedError] = useState(false);
   const [pricing, setPricing] = useState(LEGACY_UNLIMITED_PRICING);
-  const fromPaywall = searchParams.get('source') === 'paywall-cancel';
+  const paywallSource = readPaywallSource(searchParams.get('source'));
   const fromContext = searchParams.get('from');
   const showContextBanner =
     fromContext != null && !isLoggedIn ? false : fromContext != null;
@@ -193,10 +202,12 @@ export default function PricingPage({
   }, []);
 
   useEffect(() => {
-    if (fromPaywall) {
-      firePaywallEvent('paywall_pricing_viewed');
+    if (paywallSource != null) {
+      firePaywallEvent('paywall_pricing_viewed', {
+        paywall_source: paywallSource,
+      });
     }
-  }, [fromPaywall]);
+  }, [paywallSource]);
 
   const connectorFirst = pricingOrder === 'mcp-day-first';
   const heldUntil = connectorFirst

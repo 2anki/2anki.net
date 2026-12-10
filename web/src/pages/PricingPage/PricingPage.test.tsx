@@ -412,21 +412,38 @@ describe('PricingPage paywall telemetry', () => {
     delete (globalThis as AnalyticsGlobals).gtag;
   });
 
-  it('fires paywall_pricing_viewed when source=paywall-cancel', () => {
-    renderAt('/pricing?source=paywall-cancel');
-    expect((globalThis as AnalyticsGlobals).hj).toHaveBeenCalledWith(
-      'event',
-      'paywall_pricing_viewed'
-    );
-    expect((globalThis as AnalyticsGlobals).gtag).toHaveBeenCalledWith(
-      'event',
-      'paywall_pricing_viewed'
-    );
-  });
+  it.each([
+    'limit-wall',
+    'downloads-limit',
+    'card-limit-partial',
+    'truncated-conversion',
+    'mindmap-limit',
+    'note-type-ai-paywall',
+    'chat-paywall',
+  ])(
+    'fires paywall_pricing_viewed with the paywall that sent the visitor (source=%s)',
+    (source) => {
+      renderAt(`/pricing?source=${source}`);
+      expect((globalThis as AnalyticsGlobals).hj).toHaveBeenCalledWith(
+        'event',
+        'paywall_pricing_viewed'
+      );
+      expect((globalThis as AnalyticsGlobals).gtag).toHaveBeenCalledWith(
+        'event',
+        'paywall_pricing_viewed',
+        { paywall_source: source }
+      );
+    }
+  );
 
-  it('does not fire paywall_pricing_viewed without source=paywall-cancel', () => {
+  it('does not fire paywall_pricing_viewed without a source', () => {
     renderAt('/pricing');
     expect((globalThis as AnalyticsGlobals).hj).not.toHaveBeenCalled();
+    expect((globalThis as AnalyticsGlobals).gtag).not.toHaveBeenCalled();
+  });
+
+  it('does not fire paywall_pricing_viewed for a source that is not a paywall surface name', () => {
+    renderAt('/pricing?source=someone%40example.com');
     expect((globalThis as AnalyticsGlobals).gtag).not.toHaveBeenCalled();
   });
 });

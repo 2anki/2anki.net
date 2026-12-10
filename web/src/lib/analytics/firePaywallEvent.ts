@@ -8,8 +8,15 @@ interface AnalyticsWindow {
   gtag?: (...args: unknown[]) => void;
 }
 
-export function firePaywallEvent(name: PaywallEventName): void {
+export function firePaywallEvent(
+  name: PaywallEventName,
+  params?: Record<string, string>
+): void {
   const w = globalThis as AnalyticsWindow;
   w.hj?.('event', name);
-  w.gtag?.('event', name);
+  if (params == null) {
+    w.gtag?.('event', name);
+  } else {
+    w.gtag?.('event', name, params);
+  }
 }
