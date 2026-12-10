@@ -5,6 +5,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 
 import { useUserLocals } from '../../lib/hooks/useUserLocals';
+import { useAppLanguage } from '../../lib/i18n/useAppLanguage';
 import { AI_CREDITS_QUERY_KEY } from '../../lib/hooks/useAiCredits';
 import { isPayingUser } from '../../components/NavigationBar/helpers/getPlanLabel';
 import { track } from '../../lib/analytics/track';
@@ -122,6 +123,7 @@ function validatePhoto(file: File): string | null {
 
 export function PhotoToFlashcardsPage() {
   const { t } = useTranslation('tools');
+  const language = useAppLanguage();
   const { data } = useUserLocals();
   const queryClient = useQueryClient();
   const isPaying = isPayingUser(data?.locals);
@@ -337,6 +339,7 @@ export function PhotoToFlashcardsPage() {
         mcqEnabled: includeMcq && isPaying,
         source: 'web',
         clarify: '1',
+        language,
         ...build,
       }),
     });

@@ -11,7 +11,10 @@ import {
 } from '../../lib/claude/ClaudeService';
 import { PythonExitError } from '../../lib/anki/buildPythonExitError';
 import { ANKI_MATH_FRAGMENT } from '../../lib/claude/ankiMathFragment';
-import { withAiBudget } from '../../lib/claude/aiSpendGuard';
+import {
+  AiCreditsExhaustedError,
+  withAiBudget,
+} from '../../lib/claude/aiSpendGuard';
 import { errorName } from '../../lib/log/errorName';
 import {
   countVisionTokens,
@@ -1064,6 +1067,7 @@ export class PhotoToFlashcardsUseCase {
       });
       rawText = responseText(response.content);
     } catch (readError) {
+      if (readError instanceof AiCreditsExhaustedError) throw readError;
       console.warn('[photo-options] read call failed', {
         name: readError instanceof Error ? readError.name : typeof readError,
       });

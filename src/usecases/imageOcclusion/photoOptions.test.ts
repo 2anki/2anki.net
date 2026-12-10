@@ -82,11 +82,44 @@ describe('parsePhotoReadResponse', () => {
     ['plain text', 'no json here'],
     ['an array', '[{"seen":"x"}]'],
     ['broken JSON', '{"seen": "x", '],
-    ['a missing description', read({ seen: undefined })],
-    ['a blank description', read({ seen: '   ' })],
-    ['a non-string description', read({ seen: 42 })],
+    ['an object with no description and no options', '{"options":[]}'],
+    [
+      'a blank description and only unknown ids',
+      read({ seen: '  ', options: [option('poems')] }),
+    ],
   ])('returns null for %s', (_label, raw) => {
     expect(parsePhotoReadResponse(raw)).toBeNull();
+  });
+
+  it.each([
+    ['missing', undefined],
+    ['blank', '   '],
+    ['not a string', 42],
+  ])(
+    'keeps a nothing-to-study answer whose description is %s, with an empty description',
+    (_label, seen) => {
+      expect(
+        parsePhotoReadResponse(
+          read({ seen, nothingToStudy: true, options: [] })
+        )
+      ).toEqual({
+        status: 'needs_choice',
+        seen: '',
+        extractedText: 'Some text',
+        nothingToStudy: true,
+        suggestedOptionId: null,
+        options: [],
+      });
+    }
+  );
+
+  it('keeps the options when only the description is missing', () => {
+    const parsed = parsePhotoReadResponse(read({ seen: undefined }));
+    expect(parsed).toMatchObject({
+      seen: '',
+      nothingToStudy: false,
+      options: [{ id: 'terms' }],
+    });
   });
 
   it('ignores a route the model sets and derives it from the id', () => {
@@ -192,12 +225,58 @@ describe('buildPhotoReadPrompt', () => {
     for (const id of PHOTO_OPTION_IDS) {
       expect(prompt).toContain(`"${id}":`);
     }
-    expect(prompt).toContain('Write "seen"');
-    expect(prompt).toContain('in English');
+  });
+
+  it('adds no language line when the request names no language', () => {
+    const prompt = buildPhotoReadPrompt();
+    expect(prompt).not.toContain('BCP-47');
+    expect(prompt).not.toContain('English');
+    expect(prompt).toContain(
+      'Keep the front of a sample card in the language of the image.'
+    );
   });
 
   it('asks for the interface language when the request names one', () => {
-    expect(buildPhotoReadPrompt('de')).toContain('BCP-47 code "de"');
+    expect(buildPhotoReadPrompt('de')).toContain(
+      'Write "seen", every "title", every "description" and the back of every sample card in the language with the BCP-47 code "de".'
+    );
+  });
+});
+
+describe('buildPhotoDirectionPrompt language', () => {
+  it.each([['sentence'], ['vocabulary'], ['sentence_and_vocabulary']] as const)(
+    'writes the meanings of a %s build in the interface language',
+    (id) => {
+      expect(
+        buildPhotoDirectionPrompt({ choices: [id], instruction: null }, 'de')
+      ).toContain(
+        'Write the meanings on the back of the cards in the language with the BCP-47 code "de".'
+      );
+    }
+  );
+
+  it.each([['terms'], ['key_facts'], ['questions'], ['diagram']] as const)(
+    'leaves a %s build in the language of the source',
+    (id) => {
+      expect(
+        buildPhotoDirectionPrompt({ choices: [id], instruction: null }, 'de')
+      ).not.toContain('BCP-47');
+    }
+  );
+
+  it('adds no language line to a note-only build', () => {
+    expect(
+      buildPhotoDirectionPrompt({ choices: [], instruction: 'verbs' }, 'de')
+    ).not.toContain('BCP-47');
+  });
+
+  it('adds no language line when the request names no language', () => {
+    const prompt = buildPhotoDirectionPrompt({
+      choices: ['sentence', 'vocabulary'],
+      instruction: null,
+    });
+    expect(prompt).not.toContain('BCP-47');
+    expect(prompt).not.toContain('English');
   });
 });
 

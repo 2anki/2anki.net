@@ -1,10 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 import { PhotoToFlashcardsPage } from './PhotoToFlashcardsPage';
+import i18n from '../../lib/i18n';
 
 vi.mock('../../lib/analytics/track', () => ({
   track: vi.fn(),
@@ -27,6 +28,7 @@ vi.mock('../../lib/hooks/useUserLocals', () => ({
 interface SentBody {
   imageBase64: string;
   clarify?: string;
+  language?: string;
   choice?: string;
   instruction?: string;
 }
@@ -198,6 +200,7 @@ describe('PhotoToFlashcardsPage choices', () => {
     await screen.findByText(/7 cards from your photo\. Deck downloaded\./);
     expect(sentBody(fetchMock, 0)).toMatchObject({
       clarify: '1',
+      language: 'en',
       imageBase64: 'YWJjMTIz',
     });
     expect(sentBody(fetchMock, 0).choice).toBeUndefined();
@@ -208,13 +211,45 @@ describe('PhotoToFlashcardsPage choices', () => {
     ).toBeNull();
   });
 
+  it('sends the interface language on the request for choices and on the build', async () => {
+    await i18n.changeLanguage('de');
+    try {
+      const fetchMock = stubFetch(jsonResponse(SINGLE_PICK), deckResponse('5'));
+      renderPage();
+      const input = document.getElementById(
+        'photo-file-input'
+      ) as HTMLInputElement;
+      fireEvent.change(input, {
+        target: {
+          files: [new File(['x'], 'screenshot.jpg', { type: 'image/jpeg' })],
+        },
+      });
+      fireEvent.click(
+        screen.getByRole('button', {
+          name: i18n.t('photo.getCards', { ns: 'tools' }),
+        })
+      );
+      fireEvent.click(
+        await screen.findByRole('button', {
+          name: i18n.t('photo.choice.make', { ns: 'tools', count: 1 }),
+        })
+      );
+      await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+
+      expect(sentBody(fetchMock, 0).language).toBe('de');
+      expect(sentBody(fetchMock, 1).language).toBe('de');
+    } finally {
+      await i18n.changeLanguage('en');
+    }
+  });
+
   describe('single pick', () => {
     it('shows what was seen, the text found and the suggested option', async () => {
       stubFetch(jsonResponse(SINGLE_PICK));
       renderPage();
       const heading = await openChoiceView();
 
-      expect(heading).toHaveFocus();
+      await waitFor(() => expect(heading).toHaveFocus());
       expect(screen.getByText(SINGLE_PICK.seen)).toBeInTheDocument();
       expect(screen.getByText('Text found')).toBeInTheDocument();
       expect(
@@ -260,6 +295,7 @@ describe('PhotoToFlashcardsPage choices', () => {
         imageBase64: 'YWJjMTIz',
         choice: 'vocabulary',
         clarify: '1',
+        language: 'en',
       });
       expect(sentBody(fetchMock, 1).instruction).toBeUndefined();
       expect(
@@ -336,7 +372,9 @@ describe('PhotoToFlashcardsPage choices', () => {
 
       fireEvent.click(screen.getByRole('button', { name: 'Back' }));
 
-      expect(screen.getByRole('button', { name: 'Get cards' })).toHaveFocus();
+      await waitFor(() =>
+        expect(screen.getByRole('button', { name: 'Get cards' })).toHaveFocus()
+      );
       expect(screen.queryByRole('radio', { name: /A sentence card/ })).toBe(
         null
       );
@@ -427,7 +465,7 @@ describe('PhotoToFlashcardsPage choices', () => {
       renderPage();
       const heading = await openNothingView();
 
-      expect(heading).toHaveFocus();
+      await waitFor(() => expect(heading).toHaveFocus());
       expect(screen.getByText(NOTHING_TO_STUDY.seen)).toBeInTheDocument();
       expect(
         screen.getByText('Retake photo', { selector: 'button' })
