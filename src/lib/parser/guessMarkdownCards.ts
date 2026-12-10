@@ -1,14 +1,15 @@
 import Note from './Note';
 import { markdownToHTML } from '../markdown';
+import {
+  findDetailsSummaryPairs,
+  indexOfSeparatorColon,
+} from './scanMarkdownCardMarkers';
 
 function tryDetailsPattern(content: string): Note[] {
-  const regex =
-    /<details[^>]*>\s*<summary>([\s\S]*?)<\/summary>([\s\S]*?)<\/details>/gi;
   const notes: Note[] = [];
-  let match: RegExpExecArray | null;
-  while ((match = regex.exec(content)) !== null) {
-    const front = match[1].trim();
-    const back = match[2].trim();
+  for (const pair of findDetailsSummaryPairs(content)) {
+    const front = pair.front.trim();
+    const back = pair.back.trim();
     if (front && back) {
       notes.push(new Note(markdownToHTML(front), markdownToHTML(back)));
     }
@@ -104,19 +105,6 @@ function trySeparatorPattern(content: string): Note[] {
     }
   }
   return notes;
-}
-
-function indexOfSeparatorColon(line: string): number {
-  let idx = line.indexOf('::');
-  while (idx !== -1) {
-    const before = line.slice(0, idx);
-    const insideCloze = /\{\{c\d+$/.test(before);
-    if (!insideCloze) {
-      return idx;
-    }
-    idx = line.indexOf('::', idx + 2);
-  }
-  return -1;
 }
 
 function tryInlineDoubleColonPattern(content: string): Note[] {

@@ -1,0 +1,3319 @@
+[
+  {
+    "input": "",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "just some random text\nwith multiple lines",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "<details>\n<summary>What is the capital of France?</summary>\nParis\n</details>",
+    "formatDetected": "details-summary",
+    "notes": [["<p>What is the capital of France?</p>\n", "<p>Paris</p>\n"]]
+  },
+  {
+    "input": "<details>\n<summary>Q1</summary>\nA1\n</details>\n\n<details>\n<summary>Q2</summary>\nA2\n</details>",
+    "formatDetected": "details-summary",
+    "notes": [
+      ["<p>Q1</p>\n", "<p>A1</p>\n"],
+      ["<p>Q2</p>\n", "<p>A2</p>\n"]
+    ]
+  },
+  {
+    "input": "<details>\n<summary></summary>\nSome answer\n</details>",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "<details open class=\"x\">\n  <summary>**Bold** front</summary>\n- one\n- two\n</details>",
+    "formatDetected": "details-summary",
+    "notes": [
+      [
+        "<p><strong>Bold</strong> front</p>\n",
+        "<ul>\n<li>one</li>\n<li>two</li>\n</ul>\n"
+      ]
+    ]
+  },
+  {
+    "input": "<DETAILS>\n<SUMMARY>Upper</SUMMARY>\nCase\n</DETAILS>",
+    "formatDetected": "details-summary",
+    "notes": [["<p>Upper</p>\n", "<p>Case</p>\n"]]
+  },
+  {
+    "input": "<Details><Summary>Mixed</Summary>case</Details>",
+    "formatDetected": "details-summary",
+    "notes": [["<p>Mixed</p>\n", "<p>case</p>\n"]]
+  },
+  {
+    "input": "<details> ﻿\t<summary>nbsp before summary</summary>back</details>",
+    "formatDetected": "details-summary",
+    "notes": [["<p>nbsp before summary</p>\n", "<p>back</p>\n"]]
+  },
+  {
+    "input": "<details>​<summary>zero width is not space</summary>back</details>",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "<details><summary >space in summary tag</summary>back</details>",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "<detailsfoo><summary>odd tag name</summary>back</details>",
+    "formatDetected": "details-summary",
+    "notes": [["<p>odd tag name</p>\n", "<p>back</p>\n"]]
+  },
+  {
+    "input": "<details\n  open\n><summary>multi-line tag</summary>back</details>",
+    "formatDetected": "details-summary",
+    "notes": [["<p>multi-line tag</p>\n", "<p>back</p>\n"]]
+  },
+  {
+    "input": "<details><summary>Q</summary>A</summary>B</details>",
+    "formatDetected": "details-summary",
+    "notes": [["<p>Q</p>\n", "<p>A</summary>B</p>\n"]]
+  },
+  {
+    "input": "<details><summary>Q</summary>A</details>B</details>",
+    "formatDetected": "details-summary",
+    "notes": [["<p>Q</p>\n", "<p>A</p>\n"]]
+  },
+  {
+    "input": "<details><summary>Outer</summary>\n<details><summary>Inner</summary>inner back</details>\nouter back</details>",
+    "formatDetected": "details-summary",
+    "notes": [
+      ["<p>Outer</p>\n", "<p><details><summary>Inner</summary>inner back</p>\n"]
+    ]
+  },
+  {
+    "input": "<details><summary>Unclosed</summary>never closed",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "<details><summary>Unclosed summary\nno close at all",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "<details no close bracket <summary>x</summary>y</details>",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "<details<details><summary>double open</summary>back</details>",
+    "formatDetected": "details-summary",
+    "notes": [["<p>double open</p>\n", "<p>back</p>\n"]]
+  },
+  {
+    "input": "<details><summary>first</summary>one</details> text <details><summary>   </summary>blank front</details> <details><summary>third</summary>three</details>",
+    "formatDetected": "details-summary",
+    "notes": [
+      ["<p>first</p>\n", "<p>one</p>\n"],
+      ["<p>third</p>\n", "<p>three</p>\n"]
+    ]
+  },
+  {
+    "input": "<details><summary>Q</summary>   </details>",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "<details>\r\n<summary>CRLF</summary>\r\nback\r\n</details>",
+    "formatDetected": "details-summary",
+    "notes": [["<p>CRLF</p>\n", "<p>back</p>\n"]]
+  },
+  {
+    "input": "<details><summary>left open</summary>a\n<details><summary>closed</summary>b</details>",
+    "formatDetected": "details-summary",
+    "notes": [
+      [
+        "<p>left open</p>\n",
+        "<p>a<br />\n<details><summary>closed</summary>b</p>\n"
+      ]
+    ]
+  },
+  {
+    "input": "<details><summary>a</summary>b\n## Heading\n\nbody",
+    "formatDetected": "heading-body",
+    "notes": [["<p>Heading</p>\n", "<p>body</p>\n"]]
+  },
+  {
+    "input": "# Deck\n\n## What is photosynthesis?\n\nThe process.\n\n## What is mitosis?\n\nCell division.",
+    "formatDetected": "heading-body",
+    "notes": [
+      ["<p>What is photosynthesis?</p>\n", "<p>The process.</p>\n"],
+      ["<p>What is mitosis?</p>\n", "<p>Cell division.</p>\n"]
+    ]
+  },
+  {
+    "input": "## Question without body\n\n## Another heading\n\nThis one has a body.",
+    "formatDetected": "heading-body",
+    "notes": [["<p>Another heading</p>\n", "<p>This one has a body.</p>\n"]]
+  },
+  {
+    "input": "Q: What is the powerhouse of the cell?\nA: The mitochondria.",
+    "formatDetected": "qa-labels",
+    "notes": [
+      [
+        "<p>What is the powerhouse of the cell?</p>\n",
+        "<p>The mitochondria.</p>\n"
+      ]
+    ]
+  },
+  {
+    "input": "Q: One\nA: first\ncontinued\nQ: Two\nA: second",
+    "formatDetected": "qa-labels",
+    "notes": [
+      ["<p>One</p>\n", "<p>first<br />\ncontinued</p>\n"],
+      ["<p>Two</p>\n", "<p>second</p>\n"]
+    ]
+  },
+  {
+    "input": "---\ntitle: x\n---\nFront\n%\nBack\n---\nFront 2\n%\nBack 2",
+    "formatDetected": "separator",
+    "notes": [
+      ["<p>Front</p>\n", "<p>Back</p>\n"],
+      ["<p>Front 2</p>\n", "<p>Back 2</p>\n"]
+    ]
+  },
+  {
+    "input": "Front one\n\n---\n\nBack one\n\n---\n\nFront two\n\n---\n\nBack two",
+    "formatDetected": "separator",
+    "notes": [
+      ["<p>Front one</p>\n", "<p>Back one</p>\n"],
+      ["<p>Front two</p>\n", "<p>Back two</p>\n"]
+    ]
+  },
+  {
+    "input": "term :: definition",
+    "formatDetected": "inline-double-colon",
+    "notes": [["<p>term</p>\n", "<p>definition</p>\n"]]
+  },
+  {
+    "input": "term::definition\nother :: thing\n# heading :: no\nhttp://x.com :: url",
+    "formatDetected": "inline-double-colon",
+    "notes": [
+      ["<p>term</p>\n", "<p>definition</p>\n"],
+      ["<p>other</p>\n", "<p>thing</p>\n"]
+    ]
+  },
+  {
+    "input": "{{c1::Paris}} is the capital of France",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "{{c1::Paris}} is the capital :: of France",
+    "formatDetected": "inline-double-colon",
+    "notes": [["<p>{{c1::Paris}} is the capital</p>\n", "<p>of France</p>\n"]]
+  },
+  {
+    "input": "{{c12::Paris}} :: back with {{c2::cloze}}",
+    "formatDetected": "inline-double-colon",
+    "notes": [["<p>{{c12::Paris}}</p>\n", "<p>back with {{c2::cloze}}</p>\n"]]
+  },
+  {
+    "input": "{{C1::upper}} :: back",
+    "formatDetected": "inline-double-colon",
+    "notes": [["<p>{{C1</p>\n", "<p>upper}} :: back</p>\n"]]
+  },
+  {
+    "input": "{{c::nodigit}} :: back",
+    "formatDetected": "inline-double-colon",
+    "notes": [["<p>{{c</p>\n", "<p>nodigit}} :: back</p>\n"]]
+  },
+  {
+    "input": "{{c1a::letter}} :: back",
+    "formatDetected": "inline-double-colon",
+    "notes": [["<p>{{c1a</p>\n", "<p>letter}} :: back</p>\n"]]
+  },
+  {
+    "input": "x{{c1::a}}{{c2::b}}{{c3::c}} tail",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "a:::b",
+    "formatDetected": "inline-double-colon",
+    "notes": [["<p>a</p>\n", "<p>:b</p>\n"]]
+  },
+  {
+    "input": "a::::b",
+    "formatDetected": "inline-double-colon",
+    "notes": [["<p>a</p>\n", "<p>::b</p>\n"]]
+  },
+  {
+    "input": "::leading",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "trailing::",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "{{c1::a}} {{c2::b}} :: answer :: extra",
+    "formatDetected": "inline-double-colon",
+    "notes": [["<p>{{c1::a}} {{c2::b}}</p>\n", "<p>answer :: extra</p>\n"]]
+  },
+  {
+    "input": "Capital of {{c1::France}}::Paris",
+    "formatDetected": "inline-double-colon",
+    "notes": [["<p>Capital of {{c1::France}}</p>\n", "<p>Paris</p>\n"]]
+  },
+  {
+    "input": "{{c١::arabic digit}} :: back",
+    "formatDetected": "inline-double-colon",
+    "notes": [["<p>{{c١</p>\n", "<p>arabic digit}} :: back</p>\n"]]
+  },
+  {
+    "input": "- Parent\n  - child one\n  - child two\n- Second\n  - child",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "* term :: definition\n* other :: def",
+    "formatDetected": "inline-double-colon",
+    "notes": [
+      ["<ul>\n<li>term</li>\n</ul>\n", "<p>definition</p>\n"],
+      ["<ul>\n<li>other</li>\n</ul>\n", "<p>def</p>\n"]
+    ]
+  },
+  {
+    "input": "Q: List\nA:\n* one\n* two",
+    "formatDetected": "qa-labels",
+    "notes": [["<p>List</p>\n", "<ul>\n<li>one</li>\n<li>two</li>\n</ul>\n"]]
+  },
+  {
+    "input": "<details><summary>Mixed</summary>body</details>\nterm :: def\nQ: x\nA: y",
+    "formatDetected": "details-summary",
+    "notes": [["<p>Mixed</p>\n", "<p>body</p>\n"]]
+  },
+  {
+    "input": "term :: def\n<details><summary>unclosed",
+    "formatDetected": "inline-double-colon",
+    "notes": [["<p>term</p>\n", "<p>def</p>\n"]]
+  },
+  {
+    "input": " </summary></summary><summary>",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "   </details><detailsxQ<details<details><details>",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": ">Q</details>Q<details>Q<details></summary></summary></details>",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "</Details>x\n<summary><details><SUMMARY>\n<details><summary>><summary></details><details<details></details>\n ",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "</summary></summary> ",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "<summary><summary> <details> </Details>\n</summary><details<summary>\n>x>Q\n>Q<summary></details> <summary><details><details>x<details></Details>x\n<details><SUMMARY>\n</summary> x<summary>",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "x <DETAILS open></details></summary>><SUMMARY>>",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": " <summary>",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "Q<DETAILS open><DETAILS open><details",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "<SUMMARY></Details><details><details</Details> </summary></Details></summary><SUMMARY></Details><summary>",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "</details>\n Q  \nx</details>x<details</summary>> Q</details><SUMMARY></Details><summary> xQxx<details<SUMMARY><DETAILS open><DETAILS open></summary>xx<summary>",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "\nxQ<SUMMARY> ><DETAILS open><details<SUMMARY></Details>\n\n<SUMMARY></summary></details> <details</summary>\n</Details> <details</details>x<SUMMARY></details></details></details>x </summary></details><details>x<summary></Details>",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "</Details></summary></summary>",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "<details<summary>Q<SUMMARY><details> \n<details<DETAILS open>Q>x  Q <summary><details>> <SUMMARY> Q",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "</summary>\n<details>\n<summary></Details><SUMMARY>\n<SUMMARY>x <summary>\n<SUMMARY> </summary><DETAILS open><DETAILS open><DETAILS open><summary> <details</Details> ",
+    "formatDetected": "details-summary",
+    "notes": [
+      [
+        "<p></Details><SUMMARY><br />\n<SUMMARY>x <summary><br />\n<SUMMARY></p>\n",
+        "<p>&lt;DETAILS open&gt;&lt;DETAILS open&gt;&lt;DETAILS open&gt;<summary> &lt;details</p>\n"
+      ]
+    ]
+  },
+  {
+    "input": "Q  <details</Details><details<summary></details>Q<details</Details>Q",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "Q<SUMMARY><DETAILS open>></details>\n<DETAILS open><summary><details><detailsQx>x<details></details><details><details><details</summary> <details>><SUMMARY>\n<details>",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "<DETAILS open> </details> <SUMMARY> <SUMMARY><summary>x</summary></summary>Q</summary> <DETAILS open><SUMMARY><DETAILS open><details> <details></details> \nQ<DETAILS open>Q</details></summary> ><details<SUMMARY>></Details><summary>",
+    "formatDetected": "details-summary",
+    "notes": [
+      [
+        "<p>&lt;DETAILS open&gt;<details> <details></details><br />\nQ&lt;DETAILS open&gt;Q</details></p>\n",
+        "<blockquote>\n<p>&lt;details<SUMMARY>&gt;</p>\n</blockquote>\n"
+      ]
+    ]
+  },
+  {
+    "input": "<details ",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "<summary>x<details> <DETAILS open></details> <SUMMARY></Details><DETAILS open>Q ",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": " Q<DETAILS open>Q<summary><details></summary> </Details></details></Details><SUMMARY>x<SUMMARY><details><detailsQ<SUMMARY>><summary>Q<DETAILS open></summary></summary></summary><SUMMARY>\n<summary> ",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "</summary> </Details>",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "<details</details><summary><details>><details<summary> <DETAILS open><summary><SUMMARY> <summary>x<SUMMARY><summary>Q<details>> <SUMMARY>Q<details</Details>>Q</details>  ",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "</summary><details><DETAILS open><SUMMARY> <details>><SUMMARY> Q<details<DETAILS open>Q<details\n<summary><details></summary>\n<SUMMARY>x</Details><summary><details<details>x<SUMMARY>><DETAILS open> >",
+    "formatDetected": "details-summary",
+    "notes": [
+      [
+        "<p><details>&gt;<SUMMARY> Q&lt;details&lt;DETAILS open&gt;Q&lt;details<br />\n<summary><details></p>\n",
+        "<p><SUMMARY>x</p>\n"
+      ]
+    ]
+  },
+  {
+    "input": "</Details><summary><details>x</details>QQ<summary><summary>x\nx ><details<details<details>  <SUMMARY></Details><DETAILS open>> <DETAILS open></summary>xQ \n<DETAILS open>x</Details>",
+    "formatDetected": "details-summary",
+    "notes": [
+      [
+        "<p></Details>&lt;DETAILS open&gt;&gt; &lt;DETAILS open&gt;</p>\n",
+        "<p>xQ <br />\n&lt;DETAILS open&gt;x</p>\n"
+      ]
+    ]
+  },
+  {
+    "input": "<details> <details<details<SUMMARY> Q</details>x</Details></details> </details><details></summary></Details></summary><DETAILS open></details></details> Q</details>x",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "x<summary><details",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "<summary><details><DETAILS open><DETAILS open>\n  <details",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "</details>x</summary><details></summary><summary>Q</summary><summary>> x<summary>xQQ<SUMMARY></summary><details></Details><details><details><DETAILS open>",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "></details>\n</details></details>Q</summary><details> </details><SUMMARY> <SUMMARY>  </Details><details\n</Details><DETAILS open><details<SUMMARY>xxx<summary></details>x</summary>",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "<details> <details><details<SUMMARY> x><DETAILS open></summary><summary><details> <SUMMARY></Details>  <summary></summary><summary>\nQ<summary>x",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "<SUMMARY>Q</Details><summary><summary>> Q>><SUMMARY> <SUMMARY>xQ  <summary></details>><DETAILS open>Q></Details></summary> <details> <details<details> <details>",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "</summary>x<details>x </Details> <details></Details> <SUMMARY>  <DETAILS open> </Details></summary></details>",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "  <summary>Q<SUMMARY><DETAILS open><summary>><SUMMARY> <summary> ></Details> Q>",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "</summary><DETAILS open><SUMMARY><SUMMARY></details></summary>x<SUMMARY></summary></Details>Q<SUMMARY>></summary>  Q<summary><DETAILS open><DETAILS open>><details<detailsQ",
+    "formatDetected": "details-summary",
+    "notes": [["<p><SUMMARY></details></p>\n", "<p>x<SUMMARY></summary></p>\n"]]
+  },
+  {
+    "input": "</Details><summary><SUMMARY><summary></Details> </Details><DETAILS open>x<SUMMARY> <details>x<SUMMARY>>x\n<SUMMARY><DETAILS open>\n<summary>\n</details><details<DETAILS open>Qx</Details></details>Q <summary> Q></Details><SUMMARY>><SUMMARY>>",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": " <SUMMARY>Q <SUMMARY> <details>",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "\n<SUMMARY>Q<detailsQ<DETAILS open></details></summary></Details>  <details<details> <details>QxxQ</summary><details><summary>><summary><DETAILS open></details> </summary> ",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": " <DETAILS open></Details></summary><details></details>><SUMMARY><details </Details>Q<details></details></summary></Details></Details></Details></Details>x<details\n<summary><details>  \n<details><detailsx",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "<DETAILS open>",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "Q ",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "<details<DETAILS open>><SUMMARY><details</details><summary>> Q<details> </summary><summary> <details></Details></summary></summary> </Details><summary><details</Details><detailsQ</details></Details>",
+    "formatDetected": "details-summary",
+    "notes": [
+      [
+        "<blockquote>\n<p> Q<details></p>\n</blockquote>\n",
+        "<p><summary> <details></p>\n"
+      ]
+    ]
+  },
+  {
+    "input": "</Details> \n<details>\n <DETAILS open></details></summary>x<DETAILS open>\n> </summary><details</details></Details><details\n<details<DETAILS open>x<details> </summary>Q\n</Details></details></Details><details<summary>",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "Q<summary><details><SUMMARY> </summary><details</Details></details><DETAILS open>",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "Q</Details> ></details>><summary></details><summary>>  </details> </summary></summary><details>></details>",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "<SUMMARY><details  ><summary> </summary> <SUMMARY></details><SUMMARY> >x<DETAILS open><DETAILS open><DETAILS open><details<summary><details<details><summary> </summary> <DETAILS open><DETAILS open></details>Q <SUMMARY>",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "<details<details>x </Details> <SUMMARY> <summary></summary><summary></details> </Details></Details></details></Details><details<details</details></summary><DETAILS open></details></Details></summary><details> <summary>><details<summary>x <details>Q <DETAILS open><summary>",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "</details>x<details><SUMMARY><details<summary><summary><DETAILS open><details<summary>Q<details></Details></summary><DETAILS open><DETAILS open></details><SUMMARY> QQ</summary></details>Q<details <summary><summary></details><DETAILS open>\n</details></summary></details><DETAILS open><DETAILS open></details>",
+    "formatDetected": "details-summary",
+    "notes": [
+      [
+        "<p>&lt;details<summary><summary>&lt;DETAILS open&gt;&lt;details<summary>Q<details></Details></p>\n",
+        "<p>&lt;DETAILS open&gt;&lt;DETAILS open&gt;</p>\n"
+      ]
+    ]
+  },
+  {
+    "input": "</details></Details>x<SUMMARY>Q</details><SUMMARY>x\n</details>x</Details><details<SUMMARY> ",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "</Details> \n<SUMMARY>Q><DETAILS open>\n > </summary><details</Details></Details></summary>\n<SUMMARY><details></summary>></Details></summary>Q",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "\n<details<summary>\n</summary><DETAILS open><details>\nxQQ <details<summary></details><SUMMARY> </summary><summary>\nQ x<details</details>",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "<SUMMARY><details>Q<summary>><summary>Q<DETAILS open> </details><SUMMARY> ><details><details<details>x </Details></summary>\nx<DETAILS open></Details><SUMMARY>>><details>",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "<details<DETAILS open><summary><details </Details><details>><DETAILS open>\n Q<DETAILS open></details>\n</details></Details><DETAILS open> </summary></details>\nQ</Details>",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "x<details> <SUMMARY><summary><details>x <SUMMARY>x<summary>",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "x</summary>x<DETAILS open>\n</details></details><SUMMARY> x<SUMMARY>><details></details></Details><details><SUMMARY><SUMMARY> <summary><details</Details> ",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "> <details <DETAILS open>  <DETAILS open></Details></summary>x><summary>x<summary>x  \n<details>xQ\n<SUMMARY><details<details<details<SUMMARY>x<SUMMARY> <summary><summary>>",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "</summary></details></summary><summary><summary>Q\n<SUMMARY><DETAILS open>  </details>\n<details><SUMMARY></details>Qx <details </details></details>Q",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "x<details>Q<DETAILS open> \nx <SUMMARY><SUMMARY>Q> \n<details<SUMMARY> Q></summary></summary>xx\n</Details><detailsQ></details></details><DETAILS open> xx<summary>\n\n<details><summary>",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "></summary><DETAILS open></Details></details></summary><details</Details>x<details>  <DETAILS open>>Q\n\n<SUMMARY><SUMMARY></summary></summary></summary> <DETAILS open>",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "<summary>x\n</Details>\n</Details>Qx</summary><summary><DETAILS open><DETAILS open><DETAILS open> <SUMMARY>\n</summary> <summary>\n>Q<summary>></details><summary><details>Q\n </summary>x x\n</Details>x",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "\nx<details><details></details></details><details></Details><summary><DETAILS open> <summary> <DETAILS open></Details></summary><details</summary> <details><summary></details><summary></Details> </Details><details<summary>",
+    "formatDetected": "details-summary",
+    "notes": [
+      [
+        "<p>&lt;DETAILS open&gt;</Details></p>\n",
+        "<p>&lt;details</summary> <details><summary></p>\n"
+      ]
+    ]
+  },
+  {
+    "input": "></details><SUMMARY><summary><SUMMARY>>x<details>Q</Details></Details><DETAILS open></Details><details>x<DETAILS open><summary><details>x<details><SUMMARY> <details>",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "\n<details x<DETAILS open></details>><details>></Details> \n<DETAILS open><details><SUMMARY> <details</Details>\n  \nx</Details>",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "</Details><DETAILS open>",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "<DETAILS open>",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "<details\n<details><details><details><DETAILS open>></details>\n </details> <summary><details>\n<details<SUMMARY><DETAILS open> ",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "<summary><DETAILS open><details><SUMMARY>x</details><details</summary>> </summary>Q</summary></Details><summary><details</details></details><details> x<summary></Details>Q</summary><SUMMARY>\n<details></summary> <details  <details<details<details>",
+    "formatDetected": "details-summary",
+    "notes": [
+      [
+        "<p>x</details>&lt;details</p>\n",
+        "<blockquote>\n<p> </summary>Q</summary></p>\n</blockquote>\n"
+      ]
+    ]
+  },
+  {
+    "input": "<SUMMARY>Q x<SUMMARY><details<details\nQ  <summary> </details>\n <details>> ",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "</summary>x<SUMMARY><SUMMARY><details<details>\n<DETAILS open>\n x></summary><details><DETAILS open><details<details<DETAILS open></Details></summary><SUMMARY>\n<summary> ",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "<details<DETAILS open><summary></Details><DETAILS open>x<summary> <details><details>x </summary><summary>Q\nQQ>x\n\n <details>",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "<summary>><DETAILS open></Details><summary>Q<details</Details>> Qx<SUMMARY></details></summary>>>Q </summary><details",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "><details>\n<detailsQQ><details> Q<DETAILS open></Details> ></summary></details>",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "<DETAILS open><details><detailsQ<details></Details> ></details>\n <details>  </details></summary>x></details> ",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "<details</summary> ",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "<details>><details></Details>x </details><summary><SUMMARY>  </Details></Details></summary> \n></Details></details>",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "x<SUMMARY><detailsQ",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "<details</summary>\n</Details></Details><SUMMARY></Details> > </details>>\n<summary><SUMMARY><DETAILS open></summary>x</Details><summary><details>Q<SUMMARY>",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": " >",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "x</details><DETAILS open></Details>x> </summary><details </details>> <summary><DETAILS open><DETAILS open><summary> </summary>x<details>x</details></summary><details></Details><DETAILS open></summary><details><DETAILS open>>Q\n",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": " <DETAILS open></Details> <summary>  <DETAILS open></details><summary><summary><summary>",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": ">Q<SUMMARY>QQx</details><SUMMARY>\n</details></Details>x</Details>\n</summary>",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "<DETAILS open></details>\n<SUMMARY>\nx<details>",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "</details> x</Details><DETAILS open></summary><details</details> Q></summary><SUMMARY></details></summary>Q </summary></details><details</details><detailsxx<DETAILS open>",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "xx<SUMMARY>x  <SUMMARY><DETAILS open><summary>Q<summary><DETAILS open></Details><details<SUMMARY>x</Details> <SUMMARY><details></Details><summary>Q",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "\n</Details><DETAILS open><details><details><DETAILS open><DETAILS open></summary>\n<DETAILS open> <details>>x ><details><summary></summary>Q \n<SUMMARY><SUMMARY><details></Details>><SUMMARY>x<details<summary></details></details> <DETAILS open><details</Details></Details>",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "<DETAILS open>x <SUMMARY>><details></Details><summary>x<details>>Q<summary></summary>><details>x<summary>\n  Q<details</summary></Details> <SUMMARY>",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": ">\n</details><summary></details><details>xx <summary> <details<details</Details>x\n </summary>\n<details<details><details><details>\n<details</Details><details<details><details>\n ",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "x\n<details> <details<details>><details> ",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "<details>Q<details></details><details<details>Qx </Details></summary></details></details></Details><details>",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "</details><SUMMARY><DETAILS open><details</summary></details><details</details>",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "<DETAILS open> <details> Q<summary> <SUMMARY>\n<DETAILS open><details>\nx</Details>x </details><details<detailsQ \n<DETAILS open>Q</summary><summary>",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "Q\nQ\n <SUMMARY><SUMMARY>Q<DETAILS open></Details><details</details></details><SUMMARY> <DETAILS open> <SUMMARY>></summary><DETAILS open>></summary>></summary><DETAILS open></summary><summary>>Q<details<details </details>Q<SUMMARY><DETAILS open> <DETAILS open><details",
+    "formatDetected": "details-summary",
+    "notes": [
+      [
+        "<blockquote></blockquote>\n",
+        "<p>&lt;DETAILS open&gt;&gt;</summary>&gt;</summary>&lt;DETAILS open&gt;</summary><summary>&gt;Q&lt;details&lt;details</p>\n"
+      ]
+    ]
+  },
+  {
+    "input": "<details</summary>x\n<details> <DETAILS open><DETAILS open>> </summary></details><detailsQ<details  x</summary></details><details>\n<summary>\n<details>   </summary></details>> x \n</summary></details> ",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "<DETAILS open>",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "\n>  </Details></details><SUMMARY>x\n\n\n<SUMMARY> \n </details><summary><summary>x<detailsQ</Details>\n<details>  </summary>x",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "<SUMMARY>Q\n",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "\n</details><summary><details><SUMMARY><DETAILS open></details><summary><summary>\n  \n<DETAILS open></Details>",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "<SUMMARY></details><details>  ><SUMMARY> xQ   </Details></summary></Details></details>><summary></Details> </Details></summary><SUMMARY>x</summary>x   <SUMMARY><details><details><details<summary><SUMMARY> <SUMMARY><DETAILS open>\n",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "</details><summary></summary>x<summary>></Details><SUMMARY> </summary>Q<details>\n<SUMMARY> <DETAILS open>></summary><summary><summary><details\n<summary></Details>Q",
+    "formatDetected": "details-summary",
+    "notes": [
+      [
+        "<p>&lt;DETAILS open&gt;&gt;</p>\n",
+        "<p><summary><summary>&lt;details<br />\n<summary></p>\n"
+      ]
+    ]
+  },
+  {
+    "input": "Q<SUMMARY></summary> <summary> </details><DETAILS open><details<DETAILS open></summary>x<details</details>",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "<SUMMARY><DETAILS open><details>x<SUMMARY>Qx<SUMMARY> <details\n</details></summary><SUMMARY>\n<DETAILS open><DETAILS open><summary><details><DETAILS open> \n</summary></summary><DETAILS open>x</summary><DETAILS open> <DETAILS open>x<SUMMARY><summary>\n</summary><details>",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "x<details>><summary></Details></summary>x</details>><details></details>xQ<DETAILS open><details<details<DETAILS open><DETAILS open><summary>Q <details><details  x\n<details> Q",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "\n\nQ <DETAILS open><SUMMARY><SUMMARY>x</details><detailsQ></details><SUMMARY></details>  ",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "  <DETAILS open><summary><DETAILS open> Q\nQ<SUMMARY></details><SUMMARY><details>Q\n<details> <details>Qx</details><DETAILS open></details><summary><details>\n",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "<summary><details  <DETAILS open> <details>x",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "</details>Q <DETAILS open>\n</details></details> <details<DETAILS open><summary>Q<SUMMARY><details><DETAILS open>",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "\n<SUMMARY><DETAILS open><details>x </Details><details></details><SUMMARY><details>x<details></Details></summary></summary><details</summary>\n  Q<details \n",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "Q</Details>Q<SUMMARY>Q Q<DETAILS open><summary></details></summary></summary></Details> <summary><DETAILS open> <SUMMARY>Q><details\n ",
+    "formatDetected": "details-summary",
+    "notes": [["<p></details></p>\n", "<p></summary></p>\n"]]
+  },
+  {
+    "input": "Q</Details><summary>Q<SUMMARY><details>  </Details><DETAILS open><DETAILS open><SUMMARY>",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "<details></details>x<DETAILS open>x><details>\nQ</Details> </summary><details>Q</details></summary><DETAILS open><summary> </Details></Details>xx<details>Q\n<details></summary><details>",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "\n><details</Details><SUMMARY><DETAILS open><details</details>x<summary>><summary>\n </details></Details></Details><SUMMARY><details<DETAILS open>",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "<summary><SUMMARY><DETAILS open></details><details>>></summary><details><SUMMARY></details><SUMMARY><SUMMARY>\nQQ<details<SUMMARY>\n<details</summary>",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": ">\nQ\n><summary>xx<details><DETAILS open></Details> ></details></Details><summary></Details>Qx <details   <summary></details></Details>></Details>\n <details><DETAILS open>\n </Details></Details></Details>",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "<summary><DETAILS open><SUMMARY>  >  ",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "</details>><summary></details>x </details><DETAILS open><summary></summary>xx<summary>xx <details></Details><SUMMARY>",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "<DETAILS open>\n<SUMMARY></Details>Q\n\n </Details><details><details>x<SUMMARY></details></Details><details>\n</summary></details><summary> </Details></summary></Details><DETAILS open><DETAILS open>\n</details></Details></summary></Details><SUMMARY> \n<DETAILS open>",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "</details><summary><DETAILS open><SUMMARY><details Q<summary>Q<summary>><details</details>Qx <SUMMARY><summary><details</summary>>Q<details>>x>",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "<details<details>",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "  <DETAILS open>\n<SUMMARY></Details><summary>x<DETAILS open> Q<DETAILS open><DETAILS open>x<details<summary><details>  ",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "<SUMMARY>><details</details> </summary>x <DETAILS open>  Q<details><DETAILS open></details> >xx",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "</summary> </Details></details>\n<SUMMARY>\n> <summary> x<details</Details></Details>></summary>><DETAILS open>><details>>\n</summary>\n<SUMMARY><SUMMARY>",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "</Details><details</Details><summary>",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "<DETAILS open>x<DETAILS open><details<DETAILS open><summary>><DETAILS open></Details> </Details>",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "<DETAILS open><summary><summary>x<DETAILS open>",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "</details>\n<details><details></summary></details></summary>\nQ </details><SUMMARY>\n<DETAILS open><DETAILS open>x</details> <DETAILS open> <SUMMARY><SUMMARY>Q<DETAILS open>x> <details>Q\n\n",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "<details\n\n </Details>Q> </details></Details><summary><summary><DETAILS open> </summary>\n<details<DETAILS open></summary>\n<details></Details><summary></summary></Details>Q</Details><details><details></summary>><details<summary>Q",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": " <details></details></summary>> Q>><DETAILS open>></summary>x<details</Details>\n",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "\n\n\n\n<SUMMARY> <details></Details>Q<details</details> >Q \nQ\n<details><details><summary></Details></Details>Q> <details<summary><summary><SUMMARY>\nx</Details><details><DETAILS open><SUMMARY></details>Q</details></summary>",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "Qx</summary>",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "<details<details><details>\nQ<DETAILS open> </Details><details<SUMMARY><summary> <details x<SUMMARY><DETAILS open><summary><DETAILS open>> <DETAILS open>x\n</summary> Q<DETAILS open><details</details>QxQ",
+    "formatDetected": "details-summary",
+    "notes": [
+      [
+        "<p>&lt;details x<SUMMARY>&lt;DETAILS open&gt;<summary>&lt;DETAILS open&gt;&gt; &lt;DETAILS open&gt;x</p>\n",
+        "<p>Q&lt;DETAILS open&gt;&lt;details</p>\n"
+      ]
+    ]
+  },
+  {
+    "input": "><SUMMARY>><DETAILS open> Q </Details><SUMMARY><DETAILS open>x <details>\n<SUMMARY>x<details<details>\n ",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "<details> \n</Details>x</details>Q<SUMMARY><detailsQ<DETAILS open> <summary></Details><detailsQ</Details></details></Details> \n<SUMMARY>>x</summary></summary>x<SUMMARY><summary></Details><summary></Details><SUMMARY><details></summary><details>x<DETAILS open>",
+    "formatDetected": "details-summary",
+    "notes": [
+      [
+        "<p></Details>&lt;detailsQ</Details></details></Details><br />\n<SUMMARY>&gt;x</p>\n",
+        "<p></summary>x<SUMMARY><summary></p>\n"
+      ]
+    ]
+  },
+  {
+    "input": " <DETAILS open></details> </summary>\n\n \n <details>Q<DETAILS open><details <details><details> <details",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "<DETAILS open><summary> \n<details>><detailsQ</details> ",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "QQ >",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "</summary><details</summary><DETAILS open>Q<DETAILS open><details>>\nx \n<DETAILS open></summary><SUMMARY>x  ",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "Q\n</summary>Q\nx</Details></details><summary><SUMMARY>><details>x></Details></Details><DETAILS open> </details> <summary><DETAILS open>Q></summary>",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "Q<details><SUMMARY><summary>x<details>Q<DETAILS open><DETAILS open>x<DETAILS open><DETAILS open>QQ<details>\n <SUMMARY><summary> <summary>Q <SUMMARY><DETAILS open><DETAILS open></details>xQ</Details>\n<details",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "Q</Details> </Details><DETAILS open><DETAILS open></Details></details><summary> \n  \n<SUMMARY></Details>x<summary> </summary>Q<details <SUMMARY><SUMMARY><detailsQ</details></summary><DETAILS open></summary></Details>Q<DETAILS open></Details>",
+    "formatDetected": "details-summary",
+    "notes": [
+      [
+        "<p>&lt;detailsQ</details></p>\n",
+        "<p>&lt;DETAILS open&gt;</summary></p>\n"
+      ]
+    ]
+  },
+  {
+    "input": " <details> </Details>x </details></details><summary><summary>Q</details><DETAILS open></Details> x<SUMMARY><summary></details></Details>Q<summary> <details></summary>>",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "</details>QQ</details>Q<SUMMARY>Q<summary>><details>x<summary><summary><summary> </Details>Q<SUMMARY>  Q \n Q</Details>\n<SUMMARY></Details>xx<SUMMARY>>",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "<details>xx</summary>> Q<summary>Q</summary> <DETAILS open><DETAILS open>\n\n<DETAILS open></summary>></details>",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "x<detailsx<details</Details><SUMMARY>",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "</Details></summary>  > <details><SUMMARY><SUMMARY><DETAILS open><DETAILS open> <summary></summary><summary><SUMMARY><summary><DETAILS open> Q<details><DETAILS open>\n>xx<DETAILS open>x x></details></Details></Details></details><detailsx ",
+    "formatDetected": "details-summary",
+    "notes": [
+      [
+        "<p><SUMMARY>&lt;DETAILS open&gt;&lt;DETAILS open&gt; <summary></p>\n",
+        "<p><summary><SUMMARY><summary>&lt;DETAILS open&gt; Q<details>&lt;DETAILS open&gt;</p>\n<blockquote>\n<p>xx&lt;DETAILS open&gt;x x&gt;</p>\n</blockquote>\n"
+      ]
+    ]
+  },
+  {
+    "input": " </details>",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "</Details></summary> </details> <DETAILS open>   ></Details><summary>xx<details>",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "<SUMMARY></summary><DETAILS open>></summary><DETAILS open>  </details>Qx<summary></summary></details>Q</Details>",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "</summary></Details>\nQ\n<details>x </details></summary><details",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "\nxQ </Details><DETAILS open> QQx",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "><DETAILS open></details><SUMMARY>>x",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "\nQx<DETAILS open>><summary></Details><DETAILS open><DETAILS open>  ",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "<summary></details></Details></details> <SUMMARY><summary>xQ </summary></summary></summary>><details>",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "x</summary> </details></Details></summary></Details><summary>x<details <details> Q  </Details> </details>\n <details></details>x<DETAILS open></details></details> <SUMMARY> \n <SUMMARY>Q<DETAILS open>\n Q<details>",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "Q\n<details> <details</summary>\n><details</summary><SUMMARY></summary>>",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "\n<SUMMARY></summary></details> </details></details>",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "><details><summary><summary>x</Details><detailsQ",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "x<SUMMARY><details>\n>",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "<DETAILS open>x <summary><DETAILS open>xxxQ<details><summary>",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": ">x<details>>Q Qx<details><summary></Details><DETAILS open> <DETAILS open></summary>Q\n\nQQ </summary>x</Details></Details><summary><details>",
+    "formatDetected": "details-summary",
+    "notes": [
+      [
+        "<p></Details>&lt;DETAILS open&gt; &lt;DETAILS open&gt;</p>\n",
+        "<p>Q</p>\n<p>QQ </summary>x</p>\n"
+      ]
+    ]
+  },
+  {
+    "input": "Q<details><DETAILS open>x  Q<detailsQ<DETAILS open></Details>x<summary><details</Details><details<detailsQ",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "\n> <SUMMARY>Q</Details>><summary>Q>Q<summary>\n </Details><DETAILS open></details></Details> <summary>xQ<detailsx <SUMMARY></summary> > </Details> <details>\n",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "</details><DETAILS open> Q</Details>>",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": ">>  Q></details>> ",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "<summary><details\n</summary>x<SUMMARY></Details>>></summary></details><details</details><details> \n>><details><DETAILS open>Q<details",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "</details><summary><details><details></summary><summary></summary>Q<details>></summary>Q<SUMMARY>x<details></details><summary>",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "><details><details>\n<details>> </summary>><details</Details><SUMMARY></details><DETAILS open>\n<details>\n<summary>",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "><details></Details></Details></details>x<details></Details></summary><DETAILS open>Q<summary>>Q<details</summary><DETAILS open>",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "  <DETAILS open>> x </details>>Q<summary></summary>Q\nxx</summary>",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "</Details></details><SUMMARY> </summary></details><detailsQ</Details> </Details>\n<DETAILS open> <details ",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "</Details>\n><SUMMARY><DETAILS open></summary>\n><DETAILS open><detailsx <SUMMARY><details\n</Details><details><details<details <details>Q</details>x</summary><details<DETAILS open> ",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "</summary> </Details></Details><SUMMARY><details<SUMMARY>\n><details> ",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "<summary> </Details>x",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "Q</Details><details></details></summary> </summary></details>\n>Q\n</summary>Q<SUMMARY> </Details></details>\n<SUMMARY>\nQ</details>",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "<SUMMARY>\nQ</Details><details></details><SUMMARY><SUMMARY><details<details<details</details><summary><SUMMARY> xx>></details><DETAILS open><DETAILS open> </Details>\n</summary>  <DETAILS open><details>x ",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "<summary><DETAILS open>Q  </details><summary>\nx<summary><summary>\n<details> <DETAILS open>Q<details>\n</details>Q<details> <details> <details><DETAILS open></Details></summary>x</details><SUMMARY>x",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "<summary><details",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "<DETAILS open><SUMMARY></details>><details<details>x<details>x<SUMMARY><details><details>\n<details<DETAILS open><detailsxQ<details<summary>\n<summary></summary><summary><summary>  </summary><details<details<SUMMARY>Q><details </Details>",
+    "formatDetected": "details-summary",
+    "notes": [
+      [
+        "<p></details>&gt;&lt;details<details>x<details>x<SUMMARY><details><details><br />\n&lt;details&lt;DETAILS open&gt;&lt;detailsxQ&lt;details<summary><br />\n<summary></p>\n",
+        "<p><summary><summary>  </summary>&lt;details&lt;details<SUMMARY>Q&gt;&lt;details</p>\n"
+      ]
+    ]
+  },
+  {
+    "input": "<details</Details>x> <detailsQ </Details><DETAILS open><SUMMARY><DETAILS open><DETAILS open></Details><DETAILS open><SUMMARY><SUMMARY></Details> x<summary>  x\n<summary>\n <summary> x<summary>Q</Details><details><details</Details>>xQ",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "<DETAILS open>x<details</Details>x</Details><details <detailsQ</summary>x<SUMMARY><details",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "<SUMMARY><details>>> <details<summary><summary>> <SUMMARY><summary>\n<DETAILS open>><DETAILS open>Q</details></summary></Details><details</details> <details<detailsQ</Details><DETAILS open><summary>",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "</summary><details</summary><details>Q><details><details<details",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "</details>>x<SUMMARY></details></details><details><SUMMARY> </summary><details> Q",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "<summary><details</summary></Details>\n<detailsQ  </summary>\n</summary>x\nx  ",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "<summary></summary></details></details><summary><details>><SUMMARY><summary>\n Q</summary><DETAILS open><DETAILS open></summary></Details>>>><detailsQx <details<DETAILS open>x",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "<details<details><SUMMARY>></details><summary></Details></summary> <summary>xx  <DETAILS open></summary><details> Q<details<summary>\n</details><SUMMARY>x<DETAILS open>Q</Details><SUMMARY><SUMMARY> <details</summary><SUMMARY><details></summary></summary><details>>x",
+    "formatDetected": "details-summary",
+    "notes": [
+      [
+        "<blockquote>\n<p></details><summary></Details></p>\n</blockquote>\n",
+        "<p><summary>xx  &lt;DETAILS open&gt;</summary><details> Q&lt;details<summary></p>\n"
+      ]
+    ]
+  },
+  {
+    "input": "</Details>Q </details>Q </details><SUMMARY><details>  x<details><SUMMARY></Details> \n</details></Details>><details<DETAILS open><SUMMARY>x> <DETAILS open></Details><SUMMARY><DETAILS open> <SUMMARY><SUMMARY> <SUMMARY>x\n",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "Q<SUMMARY>Qx<summary><details\n<summary><details\n <details></details><SUMMARY>\n<SUMMARY> <SUMMARY></Details><details>  <summary>x<DETAILS open>",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "<DETAILS open></details>",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "Q<SUMMARY> >\n<DETAILS open></details><DETAILS open><DETAILS open></details>Q</details>>x<DETAILS open></summary><summary><details\n<summary><summary></summary><details</Details>QQ </Details> \n  <summary>><details<details<SUMMARY>",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "</details>Q<DETAILS open></details><details\n\n><details</Details>QQ ><DETAILS open> Q<DETAILS open>Q>></Details><details><details</summary>Q <SUMMARY><details> Q",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "</Details><summary> </details><DETAILS open><DETAILS open>\n<details><summary><DETAILS open><summary><details\n<details><SUMMARY>x</Details><SUMMARY></details>Q",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "Q>x",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": " >Q</Details>\nQ  <details>></details><summary><details></Details><details</Details>></summary></summary><summary> <DETAILS open></Details><SUMMARY>\n</Details>QxQ><details</summary>",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "<details>><summary>x<summary>Qx\n ",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "<DETAILS open><details<details> <DETAILS open><details> <summary> </summary><summary><SUMMARY>x>Q </Details>Q <SUMMARY></Details>\n<SUMMARY><details<DETAILS open>x",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": " </details><DETAILS open></summary></Details>Q<detailsx<DETAILS open><summary>xx</details> ",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "x<details> \n<summary><SUMMARY> <details><details><details></Details></summary> >x<SUMMARY><DETAILS open> ",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "x</summary><details</Details> ",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "<details>xQ \n</details> <SUMMARY></Details></summary><details </Details><summary>Q <DETAILS open>\n<details<DETAILS open><SUMMARY>> <details><SUMMARY>",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": " Q<details<summary></Details></Details><details></Details></details>Q</Details></details><detailsx\n</Details><details><SUMMARY><summary>Q<summary> </summary>>x <summary></summary>\nx></details>\n </Details>\n>x",
+    "formatDetected": "details-summary",
+    "notes": [
+      [
+        "<p><summary>Q<summary></p>\n",
+        "<blockquote>\n<p>x <summary></summary><br />\nx&gt;</p>\n</blockquote>\n"
+      ]
+    ]
+  },
+  {
+    "input": "{{C2{x::Qc :7{{c1{{cQ://x://{{cc{{c**b** c- 7{{C2::1",
+    "formatDetected": "inline-double-colon",
+    "notes": [
+      [
+        "<p>{{C2{x</p>\n",
+        "<p>Qc :7{{c1{{cQ://x://{{cc{{c<strong>b</strong> c- 7{{C2::1</p>\n"
+      ]
+    ]
+  },
+  {
+    "input": "://**b**{{c1x- ://x7::c}}{{C2#{{c11:}}**b**\n1::7{{c{{C2x://}}Q**b**{{cx-  \n:# 7Q",
+    "formatDetected": "inline-double-colon",
+    "notes": [["<p>1</p>\n", "<p>7{{c{{C2x://}}Q<strong>b</strong>{{cx-</p>\n"]]
+  },
+  {
+    "input": "{{c{{C2- ",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "1Q",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "- {{c1- QQQ#\n**b**:{{c11c{::",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "{ {{c1{{c://**b**-  \n://Q1",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "}}{{cQ7x**b**- :{{::7 xx{{c1{{c1://{{c1:::{{c1c- c{{c}}{://:xc **b**{{c1\nc",
+    "formatDetected": "inline-double-colon",
+    "notes": [
+      [
+        "<p>}}{{cQ7x<strong>b</strong>- :{{</p>\n",
+        "<p>7 xx{{c1{{c1://{{c1:::{{c1c- c{{c}}{://:xc <strong>b</strong>{{c1</p>\n"
+      ]
+    ]
+  },
+  {
+    "input": "1:- x:{{c1c",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "://}}7",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "Q}}{#77\n#1\n1{{c1#}}{{{c1::{{cQ{{c {{c1::://\n://",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "{{Q}}QQ**b**x#{{c1::xQx{{c\n{{c }}{{C2",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "- \n{{c1Q71{{C2\n1\n**b**x{{c#7c7",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "xQ::{{C2://- {1cc\nQ\nx7Q\n{c::Q::Q{{C2: ::**b**\n Q{{c1{{{c ://Q",
+    "formatDetected": "inline-double-colon",
+    "notes": [
+      ["<p>xQ</p>\n", "<p>{{C2://- {1cc</p>\n"],
+      ["<p>{c</p>\n", "<p>Q::Q{{C2: ::<strong>b</strong></p>\n"]
+    ]
+  },
+  {
+    "input": "{{c{- :7**b**- #**b**Q{Qx:7{{c1**b**1}}#:}}  {{c\n- :::// c**b**#",
+    "formatDetected": "inline-double-colon",
+    "notes": [["<ul>\n<li></li>\n</ul>\n", "<p>:// c<strong>b</strong>#</p>\n"]]
+  },
+  {
+    "input": " {{C2-   x**b**:{#{{cQ{{c1**b**{- ://{:x:: x7x{{c1x7#://**b**c}}",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "{{c",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "#cc7\nc17{:#7c}}:cQ{{c1c\n::1{}}c- #- ",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": " c::",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": ":{{{c1{#**b**7- **b**{{C2://",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "71c: 1Q{::{{c1 c\n}}{{c{{c**b**",
+    "formatDetected": "inline-double-colon",
+    "notes": [["<p>71c: 1Q{</p>\n", "<p>{{c1 c</p>\n"]]
+  },
+  {
+    "input": "Q{x\nQ}}: {#**b**:::",
+    "formatDetected": "inline-double-colon",
+    "notes": [["<p>Q}}: {#<strong>b</strong></p>\n", "<p>:</p>\n"]]
+  },
+  {
+    "input": "{{C2{{C2::{{C2\n**b**x#://",
+    "formatDetected": "inline-double-colon",
+    "notes": [["<p>{{C2{{C2</p>\n", "<p>{{C2</p>\n"]]
+  },
+  {
+    "input": "cc}}c://-  Q{{c1{c {77://x- - \n##Q-  Q**b**7://::{{C2{{c# ::",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "**b**1{{C2://::: :: ",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "::{{cx-  :{ {{C2{7**b**{{c1}}**b**\n::\nx:1:c{{{c1::{{c://{::{{C2\nx::Q**b**",
+    "formatDetected": "inline-double-colon",
+    "notes": [["<p>x</p>\n", "<p>Q<strong>b</strong></p>\n"]]
+  },
+  {
+    "input": "{{C2Q#{{C21",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "{{c1**b**://}}xx1{1Q{{{c1- { Q::{\n{{C2://{{c- {{C2}}x}}1}}::7{{c1::x- 1{://**b**- ",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "xc{{cQ{{c1::cQ-  c{{c1}}://#://}}#x#Q#cQx://1::{{C2**b** ://\n",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "}} {{{c1{{C2 {{C2{:://7://\n{{c **b**x{c{{C2\n::{{cc}}{{c**b**}}1Q\n{{c11 - **b****b**",
+    "formatDetected": "inline-double-colon",
+    "notes": [["<p>}} {{{c1{{C2 {{C2{</p>\n", "<p>//7://</p>\n"]]
+  },
+  {
+    "input": ":- 7{::Q{{c1{{c1 {{c{{c1x://",
+    "formatDetected": "inline-double-colon",
+    "notes": [["<p>:- 7{</p>\n", "<p>Q{{c1{{c1 {{c{{c1x://</p>\n"]]
+  },
+  {
+    "input": " {#**b**1::Q\nc#  1Q11:1{{c1{{c1{{C2{{C2c**b**:{{c{",
+    "formatDetected": "inline-double-colon",
+    "notes": [["<p>{#<strong>b</strong>1</p>\n", "<p>Q</p>\n"]]
+  },
+  {
+    "input": "c://x17{{c1xQ",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "1:Q :{{c1 {{C2://#",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "{{c: x{{{C2\n{{c#x1\n7{{c- }}::{{c#7:::{{{{C2{{{c}}://#Q  {{C2",
+    "formatDetected": "inline-double-colon",
+    "notes": [["<p>7{{c- }}</p>\n", "<p>{{c#7:::{{{{C2{{{c}}://#Q  {{C2</p>\n"]]
+  },
+  {
+    "input": "x- :::**b**Q- ::://}}7 }}}}}}Q::",
+    "formatDetected": "inline-double-colon",
+    "notes": [
+      ["<p>x-</p>\n", "<p>:<strong>b</strong>Q- ::://}}7 }}}}}}Q::</p>\n"]
+    ]
+  },
+  {
+    "input": "Q://Q{{C27 x\n7{{{c1\n#c**b**7\n{{C2 7Q{{C2{{c{{C2\n7Q#{{C2://{{c::Q:c{{C2",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "{{C2{{{c11",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "1::1- Q:{{c1{{c://c - }}{\n}} ::{{C21::**b**://\n:x}}}}- - :1:",
+    "formatDetected": "inline-double-colon",
+    "notes": [
+      ["<p>1</p>\n", "<p>1- Q:{{c1{{c://c - }}{</p>\n"],
+      ["<p>}}</p>\n", "<p>{{C21::<strong>b</strong>://</p>\n"]
+    ]
+  },
+  {
+    "input": "1 {{c1- :",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "{{ccQ::{{cxcQ- {:://#1\n\n1c\n{{c1}}{{C2{{c:::#\n:**b**7: ://7#\n}}Q{{c1",
+    "formatDetected": "inline-double-colon",
+    "notes": [
+      ["<p>{{ccQ</p>\n", "<p>{{cxcQ- {:://#1</p>\n"],
+      ["<p>{{c1}}{{C2{{c</p>\n", "<p>:#</p>\n"]
+    ]
+  },
+  {
+    "input": "{{c1://c:}}{{c#c**b**::1{1**b**7",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "{{c1{{c1- ",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "7}}#{{c}}**b**}}://: \nxc",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "{{C2",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "{{cc- 1::::#{{c://7{{{cx://#{c:c\nQ",
+    "formatDetected": "inline-double-colon",
+    "notes": [["<p>{{cc- 1</p>\n", "<p>::#{{c://7{{{cx://#{c:c</p>\n"]]
+  },
+  {
+    "input": "7\n\n**b**{{C2{{c7**b** ://{{C21::1://1**b**{{c1- **b**{{c1}}#7\n",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "{://**b**{{c7\n11::",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "\n#\n:7- 1::x {{C2://{- Qc- x{}}x}}7",
+    "formatDetected": "inline-double-colon",
+    "notes": [["<p>:7- 1</p>\n", "<p>x {{C2://{- Qc- x{}}x}}7</p>\n"]]
+  },
+  {
+    "input": "{{c1{{{c{{c}}::{{{c1 {{{:#{://1 :{Q\n://:\n}}\n- \n:{{cc- Q ://Q",
+    "formatDetected": "inline-double-colon",
+    "notes": [["<p>{{c1{{{c{{c}}</p>\n", "<p>{{{c1 {{{:#{://1 :{Q</p>\n"]]
+  },
+  {
+    "input": "c://{{c::}}://{{C2  **b**1:// }}::}} {{c**b**-  #{{c\n://- {}} {{C2{{C2{{c1Q:Q\n",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "#\n://- {{c1::",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "c{{c1{{c- \nxc}}{{C2c1{7:// #",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "c- }}:7}} {{C2- {{C27{{c1{{c1{{x}}{{C2- :x",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "#1**b**x**b**\n{{c1\n{{C2::c://c ::\n- x#://{{c1::::x{}}",
+    "formatDetected": "inline-double-colon",
+    "notes": [["<p>{{C2</p>\n", "<p>c://c ::</p>\n"]]
+  },
+  {
+    "input": "{- \n#: {{c\n{{C2**b**#{c{{C2**b**://://:#**b** :://Q",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "{{c1\n**b**7#:\nQ1",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": ":{{c **b****b**{{{c11x:1}}{{c:1Q::: ::{{C2",
+    "formatDetected": "inline-double-colon",
+    "notes": [
+      [
+        "<p>:{{c <strong>b****b</strong>{{{c11x:1}}{{c:1Q</p>\n",
+        "<p>: ::{{C2</p>\n"
+      ]
+    ]
+  },
+  {
+    "input": "{{c1{{C2x**b**{{C2}}\n1c:7  {7{{cc#- :::{{c1**b**://x{{c1Q://QQ#{{C2{{c1- {",
+    "formatDetected": "inline-double-colon",
+    "notes": [
+      [
+        "<p>1c:7  {7{{cc#-</p>\n",
+        "<p>:{{c1<strong>b</strong>://x{{c1Q://QQ#{{C2{{c1- {</p>\n"
+      ]
+    ]
+  },
+  {
+    "input": "1{{c1}}",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "7**b**- 71{{C2c-  }}7}}#:7{{c**b**{{c\n- ://Q",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "- - }}://:// }}{{c7{{c- \n - 1:-  **b**::c",
+    "formatDetected": "inline-double-colon",
+    "notes": [["<ul>\n<li>1:-  <strong>b</strong></li>\n</ul>\n", "<p>c</p>\n"]]
+  },
+  {
+    "input": "x- }} #**b**#c1://}}\n11x7",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "1{:",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "QQ1x{{c1{{c::7**b**}}#7{{c\n7**b**{{c1}}cx}}{{C2:// {{c1:{{c\n}}{://",
+    "formatDetected": "inline-double-colon",
+    "notes": [["<p>QQ1x{{c1{{c</p>\n", "<p>7<strong>b</strong>}}#7{{c</p>\n"]]
+  },
+  {
+    "input": "c ::{{c:: {{c1{{{C2**b** ::7777#::**b**:x{x:7{{{c",
+    "formatDetected": "inline-double-colon",
+    "notes": [
+      [
+        "<p>c</p>\n",
+        "<p>{{c:: {{c1{{{C2<strong>b</strong> ::7777#::<strong>b</strong>:x{x:7{{{c</p>\n"
+      ]
+    ]
+  },
+  {
+    "input": "{1{{c::{{c**b**cQ7x",
+    "formatDetected": "inline-double-colon",
+    "notes": [["<p>{1{{c</p>\n", "<p>{{c<strong>b</strong>cQ7x</p>\n"]]
+  },
+  {
+    "input": "{{c171Q}}#:// 1- Q**b**x1{{{c11c:1",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "://{{C2#7x{{c1c#Q {{C2{{c: 1**b**://1xx {- :://7 **b**\n",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": " **b**- {{{c1- x://:: ://\nx\n::}}}}:#Q{{C2}}{#{{c:{{C2",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": " 7:7:::://{{C2- ::}}c:{{c1#\n{{c\n1Q:::: {{C2**b**{::{{{c:: 1::}}7}}://",
+    "formatDetected": "inline-double-colon",
+    "notes": [
+      ["<p>7:7</p>\n", "<p>:://{{C2- ::}}c:{{c1#</p>\n"],
+      ["<p>1Q</p>\n", "<p>:: {{C2<strong>b</strong>{::{{{c:: 1::}}7}}://</p>\n"]
+    ]
+  },
+  {
+    "input": "#c{x{{C2{x- {{C2{- }}{{c : x\n**b**1**b**x:: ",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "{{C2}}#{{c1 #{{c1}}#{QQc**b** {{c1://- - {{c",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "{}}**b**:://1{{C2# {{c1x{{c11Q::}} 1:// **b**7\nxcQ",
+    "formatDetected": "inline-double-colon",
+    "notes": [
+      [
+        "<p>{}}<strong>b</strong></p>\n",
+        "<p>//1{{C2# {{c1x{{c11Q::}} 1:// <strong>b</strong>7</p>\n"
+      ]
+    ]
+  },
+  {
+    "input": "{{C2## -  Qc{{c1{{C2{{C2",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "{- c- :::7{7\n}}://QxcQ- - 7{{cc\n7xcQ1Q",
+    "formatDetected": "inline-double-colon",
+    "notes": [["<p>{- c-</p>\n", "<p>:7{7</p>\n"]]
+  },
+  {
+    "input": "}}c://**b**7 xx",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "x- 7 7::- {{C2}}::{{c{7c:\n{{C2- ://- c{{c1#{://1{{c{{c1##c::xc://#{{c1",
+    "formatDetected": "inline-double-colon",
+    "notes": [["<p>x- 7 7</p>\n", "<ul>\n<li>{{C2}}::{{c{7c:</li>\n</ul>\n"]]
+  },
+  {
+    "input": " c://#**b**# ::{- - 7::cQ-  }} \n\n{#{{c1::\n1{{C2x",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "Q {{c{{c1:c- ",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "1**b** ::7:::x**b**x- {{c",
+    "formatDetected": "inline-double-colon",
+    "notes": [
+      ["<p>1<strong>b</strong></p>\n", "<p>7:::x<strong>b</strong>x- {{c</p>\n"]
+    ]
+  },
+  {
+    "input": "://x{:://{{C2:{{{cc://://x  cQ{{cx ::{",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "://:{**b**{{c1**b**",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "://{{c:{{c**b**1x://xx{}}7{{c1{{c- {{c#x- ::://c**b** {c:::1{{c",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": " {{C2::1**b**7:::://**b**#\n:\n - c://::c\n{{c1}}**b**:}}}}{{c1{{cxc::{{c1Q{{c1{- #",
+    "formatDetected": "inline-double-colon",
+    "notes": [
+      [
+        "<p>{{C2</p>\n",
+        "<p>1<strong>b</strong>7:::://<strong>b</strong>#</p>\n"
+      ],
+      [
+        "<p>{{c1}}<strong>b</strong>:}}}}{{c1{{cxc</p>\n",
+        "<p>{{c1Q{{c1{- #</p>\n"
+      ]
+    ]
+  },
+  {
+    "input": "}}c\n{{C2- {{c1:{{{c1",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "{{C21:{{c1**b**{{C2**b**\n{x- # ::7x\n- **b**::",
+    "formatDetected": "inline-double-colon",
+    "notes": [["<p>{x- #</p>\n", "<p>7x</p>\n"]]
+  },
+  {
+    "input": "**b**{{C2xx}}{{C2{c{{C2:7{{cc:: x**b**{{c://1\n{{c1{{c111\n- {{c {{C2{{C2 1",
+    "formatDetected": "inline-double-colon",
+    "notes": [
+      [
+        "<p><strong>b</strong>{{C2xx}}{{C2{c{{C2:7{{cc</p>\n",
+        "<p>x<strong>b</strong>{{c://1</p>\n"
+      ]
+    ]
+  },
+  {
+    "input": "7 #::**b**:1 **b****b** :://::}}1::::Q{{{c1{{c1",
+    "formatDetected": "inline-double-colon",
+    "notes": [
+      [
+        "<p>7 #</p>\n",
+        "<p><strong>b</strong>:1 <strong>b****b</strong> :://::}}1::::Q{{{c1{{c1</p>\n"
+      ]
+    ]
+  },
+  {
+    "input": "{{c:1Q\n}} :#://\n\n{xQ::\n1{{c1{{c}}**b**7**b**::Q{{c1{ **b**1:::: 7{{C2 :**b**",
+    "formatDetected": "inline-double-colon",
+    "notes": [
+      [
+        "<p>1{{c1{{c}}<strong>b</strong>7<strong>b</strong></p>\n",
+        "<p>Q{{c1{ <strong>b</strong>1:::: 7{{C2 :<strong>b</strong></p>\n"
+      ]
+    ]
+  },
+  {
+    "input": "**b**{c1\n1",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "#x7\nQ c ",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "c\n{{c1://Q",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "**b**{{c}}1",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": " {{c1://{{c1**b** #{{c1{{c1c}}x{{{C2- {{C2- - ::{{c1",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "\nx#**b**7{1::}}}}#::::**b**{{C2Q{{c1- {{C2{{C2{{C27{{C2",
+    "formatDetected": "inline-double-colon",
+    "notes": [
+      [
+        "<p>x#<strong>b</strong>7{1</p>\n",
+        "<p>}}}}#::::<strong>b</strong>{{C2Q{{c1- {{C2{{C2{{C27{{C2</p>\n"
+      ]
+    ]
+  },
+  {
+    "input": "}}:7**b**{{c1- Q {7}}7{ ::Q77}}7**b**\nQ{{c1",
+    "formatDetected": "inline-double-colon",
+    "notes": [
+      [
+        "<p>}}:7<strong>b</strong>{{c1- Q {7}}7{</p>\n",
+        "<p>Q77}}7<strong>b</strong></p>\n"
+      ]
+    ]
+  },
+  {
+    "input": "://",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": ":::11}}{{C27://**b**{{c ::1{\n:1://c:Q {{cQ{{c1 {{c{{c1\nQ}}{{c{{c1#\n",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "x#\n::7Q- {:#:{{C2c::{{C2x- #7}}1://1{{c1{{C2",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "**b**- \n{{cx://- ",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "://{{c17{{C2:{{c1**b**Q{{C2{{C2- - :{#{{c1://#{{c- ://:{{C2#{{C2{{c{\n- x1- **b**7::\n\n",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "\n#:::**b**}}**b**{",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "- 1::{{c11\n::{{7{{ccQ1**b**}}- {{cc{{c\n ::://Q{{c",
+    "formatDetected": "inline-double-colon",
+    "notes": [["<ul>\n<li>1</li>\n</ul>\n", "<p>{{c11</p>\n"]]
+  },
+  {
+    "input": "#{{C21- c::#11xc- Q:Q- {- {{c71{::{{c}}{{{C2{{c1c**b**://Q",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": ": }}c}}{{C27:**b****b**- #**b**#:{{C2",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "{{c1Q\n://}}{{c::{{C2Q{{c1}}{{C2}}1- c{{c\nQ::{{c1#Q1{{c1{{c1**b**x://- {{c1::}}}}:",
+    "formatDetected": "inline-double-colon",
+    "notes": [
+      [
+        "<p>Q</p>\n",
+        "<p>{{c1#Q1{{c1{{c1<strong>b</strong>x://- {{c1::}}}}:</p>\n"
+      ]
+    ]
+  },
+  {
+    "input": "x://\n**b**:x{**b**7 c",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "}}{#**b** \n1}}x**b**\n{{C27}}1 - #{{C2- {{C2 : {{c:{{C2:: \n7{{c://://7x",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "7:::: Qcc}}x{{C2://:- {{c1{1 - Q- ::\n}}}}- c #- \n**b** Qc",
+    "formatDetected": "inline-double-colon",
+    "notes": [["<p>7</p>\n", "<p>:: Qcc}}x{{C2://:- {{c1{1 - Q- ::</p>\n"]]
+  },
+  {
+    "input": "}}**b**7x ::\n\n::xQ- {x#- ::\n\nQ{**b**\n1://:: :x{{c{:x#-  ://{{C2",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "Q:",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "c:: {{c1 - Q}}Q**b**c::}}**b****b**#-  **b**x**b**1**b**::{{c1{{c1{{C2::#xcQ{{c1{{c1Q:",
+    "formatDetected": "inline-double-colon",
+    "notes": [
+      [
+        "<p>c</p>\n",
+        "<p>{{c1 - Q}}Q<strong>b</strong>c::}}<strong>b****b</strong>#-  <strong>b</strong>x<strong>b</strong>1<strong>b</strong>::{{c1{{c1{{C2::#xcQ{{c1{{c1Q:</p>\n"
+      ]
+    ]
+  },
+  {
+    "input": "**b**{{c{{cx#{1\n#{{c 1:c}}}}xQ::7 - 17://x }}{xQ1}}{{{c1",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "- ",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "{{c1Q1}}::cQ-  ::7",
+    "formatDetected": "inline-double-colon",
+    "notes": [["<p>{{c1Q1}}</p>\n", "<p>cQ-  ::7</p>\n"]]
+  },
+  {
+    "input": "1{{{cx{:://",
+    "formatDetected": "inline-double-colon",
+    "notes": [["<p>1{{{cx{</p>\n", "<p>//</p>\n"]]
+  },
+  {
+    "input": "{{C2::-  x:7x://\nx{{c**b**Q://:::{{c1}}::{{{c1- c{{C2::**b**7- ://**b**x\n1:{{c}}x",
+    "formatDetected": "inline-double-colon",
+    "notes": [["<p>{{C2</p>\n", "<ul>\n<li>x:7x://</li>\n</ul>\n"]]
+  },
+  {
+    "input": "#://://Qx- ://{{{c\n{{c{://**b**{{c{{C2cc- {- {# -  #{{{C2x1- {\n7:{#x",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "7{{C2 **b**://c}}::: {{cx#{{{c1**b**cx\n",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "{{C2c{{c1#7{{cx**b**{{c1#7- {{C2**b**#1Q{{c1{{C21- 1 {{C27:x**b**x",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "1:Q{x{{C2}}{{c1{:: - {{C2 c**b****b**Q1\nx- {:{{c1**b**\nxQ1#x1:1}}:://#{{c1",
+    "formatDetected": "inline-double-colon",
+    "notes": [
+      [
+        "<p>1:Q{x{{C2}}{{c1{</p>\n",
+        "<ul>\n<li>{{C2 c<strong>b****b</strong>Q1</li>\n</ul>\n"
+      ],
+      ["<p>xQ1#x1:1}}</p>\n", "<p>//#{{c1</p>\n"]
+    ]
+  },
+  {
+    "input": "xQ{{c1::{://\n:Qx\nx:{{c::{{{c1#x- :7  7::**b**{{c1\n{{C2{{c1::::{1{{C2- {{c1#",
+    "formatDetected": "inline-double-colon",
+    "notes": [
+      ["<p>x:{{c</p>\n", "<p>{{{c1#x- :7  7::<strong>b</strong>{{c1</p>\n"],
+      ["<p>{{C2{{c1::</p>\n", "<p>{1{{C2- {{c1#</p>\n"]
+    ]
+  },
+  {
+    "input": "\nQc1{{C2{{c1c71{{c::- {{C2{{c7#**b**#{{c{{c::{{c1- ::- :{{c{{C2}}**b**{{c:// - ",
+    "formatDetected": "inline-double-colon",
+    "notes": [
+      [
+        "<p>Qc1{{C2{{c1c71{{c</p>\n",
+        "<ul>\n<li>{{C2{{c7#<strong>b</strong>#{{c{{c::{{c1- ::- :{{c{{C2}}<strong>b</strong>{{c:// -</li>\n</ul>\n"
+      ]
+    ]
+  },
+  {
+    "input": " - 1::# -  {",
+    "formatDetected": "inline-double-colon",
+    "notes": [["<ul>\n<li>1</li>\n</ul>\n", "<h1>-  {</h1>\n"]]
+  },
+  {
+    "input": "}}}}:",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "c#c{{c1::**b**://:Qx{{C2#Q\n\n#\n://c- {c- **b**1}}7c",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": ":7}}{{c{{c1::1{{c1{{C27#:c- ://://",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "x{{C2QQ7://}}\nc://\n::{{c1::#7}}",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "\n#cc7:}}{{C2::://**b**}}{{c1}}x}}x{7c\n7://Q**b**{**b**{{c1://}}x{ ",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "::::x7 ",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "7}}{{c1{{C2- :}}x#://{1{{C2}}7Q{{C2{{c1",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "**b****b**c 1 x}}\n}}::x://",
+    "formatDetected": "inline-double-colon",
+    "notes": [["<p>}}</p>\n", "<p>x://</p>\n"]]
+  },
+  {
+    "input": "\n**b**1:}}1- Qx:::\n:\nx7:{{C2{{c17Q://c{{{c1- c}}{{c1Q",
+    "formatDetected": "inline-double-colon",
+    "notes": [["<p><strong>b</strong>1:}}1- Qx</p>\n", "<p>:</p>\n"]]
+  },
+  {
+    "input": "{{C2{{C2}}Q{{C2{{c :::7c{ 7x{{c1:- {{C2::c \n\n {{c\n{{c1{x{{c1:\n::{{c ",
+    "formatDetected": "inline-double-colon",
+    "notes": [["<p>{{C2{{C2}}Q{{C2{{c</p>\n", "<p>:7c{ 7x{{c1:- {{C2::c</p>\n"]]
+  },
+  {
+    "input": "x{{C2- {{c1{{c",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "x{{c1\ncc::{{C2cx- ::c://::}}:: Q**b**",
+    "formatDetected": "inline-double-colon",
+    "notes": [
+      ["<p>cc</p>\n", "<p>{{C2cx- ::c://::}}:: Q<strong>b</strong></p>\n"]
+    ]
+  },
+  {
+    "input": "}}::::",
+    "formatDetected": "inline-double-colon",
+    "notes": [["<p>}}</p>\n", "<p>::</p>\n"]]
+  },
+  {
+    "input": "::{{cQ{{c1",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "c**b**#://}}::{{{C2\n{{c:c\n{1:{{C2Q: :{{C2\n{{cx://c#c",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "{{C2{{c://",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "{{c1://",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "- }}{77Q:Q Q- 1}}#{{c1x1 ::{{c- {{c1 x://Q",
+    "formatDetected": "inline-double-colon",
+    "notes": [
+      [
+        "<ul>\n<li>}}{77Q:Q Q- 1}}#{{c1x1</li>\n</ul>\n",
+        "<p>{{c- {{c1 x://Q</p>\n"
+      ]
+    ]
+  },
+  {
+    "input": "{{c1::{{c1{{c://://{{C2#{17 x- 7- xc7x{{ccc{{C2Q\n- **b****b**://\n# \n:7",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "{{c{c://#- x- ://c{Q {",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "{c ",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "}}{{c1- - \n71 #{{c1::1#{**b**{{{C2#}}::",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "{Q {{C2://\n:::\n1Q1::Q",
+    "formatDetected": "inline-double-colon",
+    "notes": [["<p>1Q1</p>\n", "<p>Q</p>\n"]]
+  },
+  {
+    "input": "{{c1{{",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "::1 ::1- {{c",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "1#- {{C27**b** **b**\n://Q}}{{c1Q{{c17{{C2",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "xQ:{{C2cx",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "{{{C2Qx{{c1::{{c**b** ",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "x:{{c1:7\n:#7- }}Q::::1#{{c1}}:\n Q1{{c#x{{c{{c1",
+    "formatDetected": "inline-double-colon",
+    "notes": [["<p>:#7- }}Q</p>\n", "<p>::1#{{c1}}:</p>\n"]]
+  },
+  {
+    "input": "  #c#://1\nQ**b**{{C2::cx:c://c{{c1#**b**{{c::1 \n{{c{{C2x{{c{{c1{://{x",
+    "formatDetected": "inline-double-colon",
+    "notes": [
+      [
+        "<p>Q<strong>b</strong>{{C2</p>\n",
+        "<p>cx:c://c{{c1#<strong>b</strong>{{c::1</p>\n"
+      ]
+    ]
+  },
+  {
+    "input": "{::{:::",
+    "formatDetected": "inline-double-colon",
+    "notes": [["<p>{</p>\n", "<p>{:::</p>\n"]]
+  },
+  {
+    "input": "://x::}}7{{c1Qx{{c1://::Q7c##{{c1  c{{c1:::{{c1::::{{{c1- \n:",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "{{c7::{{C2{{cx{{C2:#**b**{{cc",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "7{:#7}}c://}}1 1c- {{c# #**b****b**xc#{{cx11{{c:{{C2://x- - xc",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "**b**c",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "{{c7\n://1",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "**b****b**Q#://}}}}{{{c",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "{{c::{{c{{c::{{C2:::c\nc{{c {{C2#\n1QQ",
+    "formatDetected": "inline-double-colon",
+    "notes": [["<p>{{c</p>\n", "<p>{{c{{c::{{C2:::c</p>\n"]]
+  },
+  {
+    "input": ":: #{{c1:- **b**{{c1\nc{{c }}-  {{C2{{c- {{{C2 {{C21## 71",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "#:{{{c1- ://::1\n{{C21{- {x1x ",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "7#{{c1:**b****b** ",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "{{C2{{c1x- c::\n#**b**#{{c{{c1://Q- {{c:: **b**{{c}}**b**- }}:::#:://{{C2#7://::7 Qx",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "#{{C2://{{c1{{C2**b**Q\n::{{c::::1\n{{c\n**b**- {{c1{{C21://://- 1x",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "1:17{{c:{{C2",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "1Q:Q1::- :x:: {  \n{{C2**b**{{c1{{c1- {{c{{c1Q#c**b**{{c:}}1",
+    "formatDetected": "inline-double-colon",
+    "notes": [["<p>1Q:Q1</p>\n", "<ul>\n<li>:x:: {</li>\n</ul>\n"]]
+  },
+  {
+    "input": "{{{c1Q",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "Q7::}}7\ncx{{c1{{C2cxx#}}**b**7Q{Qx{{C2Q{{c- Q77::{{c{{c1\nx\n\n:{- #7",
+    "formatDetected": "inline-double-colon",
+    "notes": [
+      ["<p>Q7</p>\n", "<p>}}7</p>\n"],
+      [
+        "<p>cx{{c1{{C2cxx#}}<strong>b</strong>7Q{Qx{{C2Q{{c- Q77</p>\n",
+        "<p>{{c{{c1</p>\n"
+      ]
+    ]
+  },
+  {
+    "input": "{{c1{**b**{://c:: {{C2 ://1://11Q{- #:7Q{{c#",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "x{{cc{{c1\n#\n{{c::}}\n",
+    "formatDetected": "inline-double-colon",
+    "notes": [["<p>{{c</p>\n", "<p>}}</p>\n"]]
+  },
+  {
+    "input": "#Q}}{7:**b**://71#Q{{c7 {{c1}}- ::::://7://://**b**:::#c}}\n",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "{{C2{{c:{{cx7Q7- {Q::::#**b**Q#{{c#Q{{c:Q- - Q://x{c{{C2#{{{c1{{c- ",
+    "formatDetected": "inline-double-colon",
+    "notes": [
+      [
+        "<p>{{C2{{c:{{cx7Q7- {Q</p>\n",
+        "<p>::#<strong>b</strong>Q#{{c#Q{{c:Q- - Q://x{c{{C2#{{{c1{{c-</p>\n"
+      ]
+    ]
+  },
+  {
+    "input": "{{c1#{{c{{c1 }}{7cQ{{C2xc{{c",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "{{C2x}}\n}}://{{c}}- #\n::{{c{{c1cc{{{c1{{c1- Q **b**c1}}{{c#{{c1{{{c1x7",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "://{{c1\n:17",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "- {{{C2c{{C2- {{c1{{c c{{cc{{c#1xQ{{C2}}Q::}}c{{C2::#",
+    "formatDetected": "inline-double-colon",
+    "notes": [
+      [
+        "<ul>\n<li>{{{C2c{{C2- {{c1{{c c{{cc{{c#1xQ{{C2}}Q</li>\n</ul>\n",
+        "<p>}}c{{C2::#</p>\n"
+      ]
+    ]
+  },
+  {
+    "input": "{{C21:1{{c#c# ::}}{c17::**b**7",
+    "formatDetected": "inline-double-colon",
+    "notes": [
+      ["<p>{{C21:1{{c#c#</p>\n", "<p>}}{c17::<strong>b</strong>7</p>\n"]
+    ]
+  },
+  {
+    "input": " - {1{{c::c{{c1",
+    "formatDetected": "inline-double-colon",
+    "notes": [["<ul>\n<li>{1{{c</li>\n</ul>\n", "<p>c{{c1</p>\n"]]
+  },
+  {
+    "input": "1{{C2{{c1{{C2}}://**b****b**- 1{{c**b**cc",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "**b**1\n",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "7Q}}x#c{:- **b**c{{c1{{c7",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "#7#7**b**7x:{{**b**xc{{C2Qx}}://**b**1 - **b**://{{{c1   ://x",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "{{C2}}**b**::1:**b**{{C2Qx{#**b**77:{{c}}c{ {{c7",
+    "formatDetected": "inline-double-colon",
+    "notes": [
+      [
+        "<p>{{C2}}<strong>b</strong></p>\n",
+        "<p>1:<strong>b</strong>{{C2Qx{#<strong>b</strong>77:{{c}}c{ {{c7</p>\n"
+      ]
+    ]
+  },
+  {
+    "input": "- ::::7x}}Q1",
+    "formatDetected": "inline-double-colon",
+    "notes": [["<ul>\n<li></li>\n</ul>\n", "<p>::7x}}Q1</p>\n"]]
+  },
+  {
+    "input": "7::\n{{::::::{ {{C2**b**#::}}c::{{c://{{C2}}c1**b** #}}1 {{c ://#:\n}}",
+    "formatDetected": "inline-double-colon",
+    "notes": [
+      [
+        "<p>{{</p>\n",
+        "<p>::::{ {{C2<strong>b</strong>#::}}c::{{c://{{C2}}c1<strong>b</strong> #}}1 {{c ://#:</p>\n"
+      ]
+    ]
+  },
+  {
+    "input": "1##c{{{c }}\nQ{{{C2}}7{{C2Q",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "://**b**:**b**{{C2{{C2Q{}}{{c#**b**::- {1{:{{c:::://1c7Q}}\n##::{{C2{{c1}}::#:#**b**",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "QQ- ##::::\n{{c1{{C2 \n",
+    "formatDetected": "inline-double-colon",
+    "notes": [["<p>QQ- ##</p>\n", "<p>::</p>\n"]]
+  },
+  {
+    "input": "{{C2**b**#::**b** :c**b**{{C2://\n{{c1://://{{c1**b**://**b**{{c11{://{{C2",
+    "formatDetected": "inline-double-colon",
+    "notes": [
+      [
+        "<p>{{C2<strong>b</strong>#</p>\n",
+        "<p><strong>b</strong> :c<strong>b</strong>{{C2://</p>\n"
+      ]
+    ]
+  },
+  {
+    "input": "Q{://- :{{cc c",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "c#Q#Qx{{c1:Q::#1",
+    "formatDetected": "inline-double-colon",
+    "notes": [["<p>c#Q#Qx{{c1:Q</p>\n", "<p>#1</p>\n"]]
+  },
+  {
+    "input": "**b**::#7c\nc:{{C2:{x}}c#**b**: ://**b**c#{{C2}}::7- 1- ",
+    "formatDetected": "inline-double-colon",
+    "notes": [["<p><strong>b</strong></p>\n", "<p>#7c</p>\n"]]
+  },
+  {
+    "input": "://://7",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": ":Q://#**b**{{c1**b**}}{{c :Q1{{c {",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "{#}}{{C2://- Q- :7Q{:c}}}}{Q://::Q::7- 7:{{C2{{C2Q\n::\n **b**##:",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "cc{{c{{c{{c:{{C2 1://Q1**b**{",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "-  ::://#- { {{c1Qx\nx1 **b**#7{{C2 {}}\n:7Q{{C2Q1**b**{{C2{{c1:Q:**b**7",
+    "formatDetected": "inline-double-colon",
+    "notes": [["<ul>\n<li></li>\n</ul>\n", "<p>://#- { {{c1Qx</p>\n"]]
+  },
+  {
+    "input": "<details>**b**",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "1QQ</details>{{c1\n<detailsA: <DETAILS open>1x</summary></details><DETAILS open>A: <details> A: {{C2::<summary>://A: - </Details> Q\n---\n ",
+    "formatDetected": "inline-double-colon",
+    "notes": [
+      [
+        "<p>&lt;detailsA: &lt;DETAILS open&gt;1x</summary></details>&lt;DETAILS open&gt;A: <details> A: {{C2</p>\n",
+        "<p><summary>://A: - </Details> Q</p>\n"
+      ]
+    ]
+  },
+  {
+    "input": "1",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "\n\n---\n\n</details><DETAILS open>Q: #{{C2\n%\n:",
+    "formatDetected": "separator",
+    "notes": [["<p></details>&lt;DETAILS open&gt;Q: #{{C2</p>\n", "<p>:</p>\n"]]
+  },
+  {
+    "input": "<DETAILS open>x:Q: <details>x\n%\n</Details><SUMMARY>://- <details>A: {{C2{{C2>:{<details>{{cQ{{c1## \n%\n**b**## **b**1<summary><summary>c{{c</details>:</summary></details>",
+    "formatDetected": "separator",
+    "notes": [
+      [
+        "<p>&lt;DETAILS open&gt;x:Q: <details>x</p>\n",
+        "<p></Details><SUMMARY>://- <details>A: {{C2{{C2&gt;:{<details>{{cQ{{c1##</p>\n"
+      ]
+    ]
+  },
+  {
+    "input": "c<details## **b**1",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "{<details>Q{<details",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "#Q: Q: {://1\n---\n<summary>{{C2Q: \n\n---\n\n:## x</details>::\n\n---\n\nQ## <DETAILS open>Q",
+    "formatDetected": "separator",
+    "notes": [
+      [
+        "<h2>#Q: Q: {://1</h2>\n<p><summary>{{C2Q:</p>\n",
+        "<p>:## x</details>::</p>\n"
+      ]
+    ]
+  },
+  {
+    "input": "</summary></summary>**b**<details>## {{c1{{C2A:  </summary><DETAILS open><DETAILS open>: **b**</Details>}}:{:: ",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "<SUMMARY>>xA:  x",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "c\n---\n\n%\n}}<DETAILS open>\n\n---\n\n{::<details {{c1}}{-  ## 1::A: \n---\n</details>- Q: - </details>}}{{c<SUMMARY>\n%\n}}:1{::",
+    "formatDetected": "separator",
+    "notes": [
+      ["<p></details>- Q: - </details>}}{{c<SUMMARY></p>\n", "<p>}}:1{::</p>\n"]
+    ]
+  },
+  {
+    "input": "<summary>\n\n---\n\n{{C2xc\n%\n>://:**b**## <SUMMARY>Q",
+    "formatDetected": "separator",
+    "notes": [
+      [
+        "<p>{{C2xc</p>\n",
+        "<blockquote>\n<p>://:<strong>b</strong>## <SUMMARY>Q</p>\n</blockquote>\n"
+      ]
+    ]
+  },
+  {
+    "input": "\n\n---\n\n \n",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "{{c1<details ::**b**</details>1**b**{{C21{{{c1</summary>\n://## x{{c::{{C2A: {{c1://\n{{c{{c1x</Details>  **b**",
+    "formatDetected": "inline-double-colon",
+    "notes": [
+      [
+        "<p>{{c1&lt;details</p>\n",
+        "<p><strong>b</strong></details>1<strong>b</strong>{{C21{{{c1</summary></p>\n"
+      ]
+    ]
+  },
+  {
+    "input": "**b**",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "Q: :::{{c1Q{{c://}}</details>x://",
+    "formatDetected": "inline-double-colon",
+    "notes": [["<p>Q:</p>\n", "<p>:{{c1Q{{c://}}</details>x://</p>\n"]]
+  },
+  {
+    "input": "\n\n---\n\n>Q: <details>Q: :<details>\nA: {{c\n1{{c1## </Details>://:Q: </Details>{{C2>#<details<summary>{{C2<SUMMARY>{</summary><details>## \n%\n1**b**\nc## ",
+    "formatDetected": "separator",
+    "notes": [
+      [
+        "<blockquote>\n<p>Q: <details>Q: :<details><br />\nA: {{c<br />\n1{{c1## </Details>://:Q: </Details>{{C2&gt;#&lt;details<summary>{{C2<SUMMARY>{</summary><details>##</p>\n</blockquote>\n",
+        "<p>1<strong>b</strong><br />\nc##</p>\n"
+      ]
+    ]
+  },
+  {
+    "input": "\n{{c1\n---\n\nx</summary>**b**<summary></Details>Q: <SUMMARY><SUMMARY>#\n::**b** {{C2x :<details{**b**{</details>{{C2\n\n---\n\n</Details>",
+    "formatDetected": "separator",
+    "notes": [
+      [
+        "<h2>{{c1</h2>\n<p>x</summary><strong>b</strong><summary></Details>Q: <SUMMARY><SUMMARY>#<br />\n::<strong>b</strong> {{C2x :&lt;details{<strong>b</strong>{</details>{{C2</p>\n",
+        "<p></Details></p>\n"
+      ]
+    ]
+  },
+  {
+    "input": "1{{c{</Details>## {{c{ \n---\nA: <SUMMARY>A: A: \n---\n</summary><summary>:::xx<DETAILS open>Q**b**{{c}}A: </summary>## ",
+    "formatDetected": "inline-double-colon",
+    "notes": [
+      [
+        "<p></summary><summary></p>\n",
+        "<p>:xx&lt;DETAILS open&gt;Q<strong>b</strong>{{c}}A: </summary>##</p>\n"
+      ]
+    ]
+  },
+  {
+    "input": "**b**Q<SUMMARY><detailsQ</Details>::**b**{{c<DETAILS open></details>c\n%\n}}# c}}<SUMMARY>x}}A: <SUMMARY><DETAILS open><SUMMARY>## A: <DETAILS open>::</Details>A: <details>A: {",
+    "formatDetected": "separator",
+    "notes": [
+      [
+        "<p><strong>b</strong>Q<SUMMARY>&lt;detailsQ</Details>::<strong>b</strong>{{c&lt;DETAILS open&gt;</details>c</p>\n",
+        "<p>}}# c}}<SUMMARY>x}}A: <SUMMARY>&lt;DETAILS open&gt;<SUMMARY>## A: &lt;DETAILS open&gt;::</Details>A: <details>A: {</p>\n"
+      ]
+    ]
+  },
+  {
+    "input": "Q: {{c1</Details>://<details><details>#\n%\n://<summary><DETAILS open>## \n%\n x",
+    "formatDetected": "separator",
+    "notes": [
+      [
+        "<p>Q: {{c1</Details>://<details><details>#</p>\n",
+        "<p>://<summary>&lt;DETAILS open&gt;##</p>\n"
+      ]
+    ]
+  },
+  {
+    "input": "\n---\n{{c1<SUMMARY>{{C2\n\n---\n\n<details\n\n---\n\n>**b**\n---\n:xx<SUMMARY>}}- #**b****b**1#</Details></summary>::::://**b**}}x1<details><SUMMARY> ",
+    "formatDetected": "separator",
+    "notes": [["<hr />\n<p>{{c1<SUMMARY>{{C2</p>\n", "<p>&lt;details</p>\n"]]
+  },
+  {
+    "input": "</details>#**b**<details**b****b**:c://>{{{c## <details></summary>:#- \n\n---\n\n{{C2#<DETAILS open>**b**</Details><SUMMARY>1c<details>{{C2",
+    "formatDetected": "separator",
+    "notes": [
+      [
+        "<p></details>#<strong>b</strong>&lt;details<strong>b****b</strong>:c://&gt;{{{c## <details></summary>:#-</p>\n",
+        "<p>{{C2#&lt;DETAILS open&gt;<strong>b</strong></Details><SUMMARY>1c<details>{{C2</p>\n"
+      ]
+    ]
+  },
+  {
+    "input": "Q<details><SUMMARY><details><details> Q: >\n\n---\n\n<details><details#**b**<SUMMARY> A: \n---\nQ: <DETAILS open>- >\n</Details></details>\n\n---\n\n</summary>\n\n---\n\n{{c1 <details>##\nx</summary>{{C2<details",
+    "formatDetected": "separator",
+    "notes": [
+      [
+        "<p>Q<details><SUMMARY><details><details> Q: &gt;</p>\n",
+        "<h2><details>&lt;details#<strong>b</strong><SUMMARY> A:</h2>\n<p>Q: &lt;DETAILS open&gt;- &gt;<br />\n</Details></details></p>\n"
+      ],
+      [
+        "<p></summary></p>\n",
+        "<p>{{c1 <details>##<br />\nx</summary>{{C2&lt;details</p>\n"
+      ]
+    ]
+  },
+  {
+    "input": "<summary>://A: </details><details\n%\n",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "x{{c1 Q ::",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "{{c1{{c1\n\n\n---\n\n \n\n---\n\n## :</Details><details>1://>**b**A: Q",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "<DETAILS open><SUMMARY>://://{{C21Q{{c:\n",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "}}Q\n%\n\n\n---\n\nc{{c1{{C2{://\n\n---\n\n**b**<details::<summary></Details>",
+    "formatDetected": "inline-double-colon",
+    "notes": [
+      ["<p><strong>b</strong>&lt;details</p>\n", "<p><summary></Details></p>\n"]
+    ]
+  },
+  {
+    "input": "\n---\n <summary>\n%\n- }}:</Details><details{{c<details>",
+    "formatDetected": "separator",
+    "notes": [
+      [
+        "<p><summary></p>\n",
+        "<ul>\n<li>}}:</Details>&lt;details{{c<details></li>\n</ul>\n"
+      ]
+    ]
+  },
+  {
+    "input": "\n%\nQ<summary><details>**b**</Details>x</Details>\n\n---\n\n- \n:",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "</details>1<details>{{C2<DETAILS open>\n## A: {{c1- \n---\n- {{c1<summary><details><summary>#  </details><summary></Details></summary>:: **b**{{c1Q",
+    "formatDetected": "heading-body",
+    "notes": [
+      [
+        "<p>A: {{c1-</p>\n",
+        "<hr />\n<ul>\n<li>{{c1<summary><details><summary>#  </details><summary></Details></summary>:: <strong>b</strong>{{c1Q</li>\n</ul>\n"
+      ]
+    ]
+  },
+  {
+    "input": " - {{c1c</summary><DETAILS open>Q<DETAILS open>1<details>**b**Q</details>Q: }}\n---\nA: </summary>## <DETAILS open>## <DETAILS open>#</summary>></summary>://><SUMMARY>## \n---\n::<DETAILS open><SUMMARY> {{c",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "</details>\n</Details>\n\n---\n\nc ## \n---\nQ\n\nQ: }}c \n%\n{{C2</Details></summary>Q<DETAILS open>## <DETAILS open>A: <details>::\n---\n<details>\n\n---\n\n",
+    "formatDetected": "separator",
+    "notes": [
+      [
+        "<p>Q</p>\n<p>Q: }}c</p>\n",
+        "<p>{{C2</Details></summary>Q&lt;DETAILS open&gt;## &lt;DETAILS open&gt;A: <details>::</p>\n"
+      ]
+    ]
+  },
+  {
+    "input": ">::<details>Q: \n\n---\n\n{{c1<details<details>Q{<summary>\n---\n<details>c**b**<SUMMARY>**b**#QQ: ",
+    "formatDetected": "separator",
+    "notes": [
+      [
+        "<blockquote>\n<p>::<details>Q:</p>\n</blockquote>\n",
+        "<h2>{{c1&lt;details<details>Q{<summary></h2>\n<p><details>c<strong>b</strong><SUMMARY><strong>b</strong>#QQ:</p>\n"
+      ]
+    ]
+  },
+  {
+    "input": "## }}\n---\n</summary>{{C2<details> Q <SUMMARY>1<details>#Q{1<SUMMARY>",
+    "formatDetected": "heading-body",
+    "notes": [
+      [
+        "<p>}}</p>\n",
+        "<hr />\n<p></summary>{{C2<details> Q <SUMMARY>1<details>#Q{1<SUMMARY></p>\n"
+      ]
+    ]
+  },
+  {
+    "input": "<SUMMARY>>:{{C2<DETAILS open>> </summary><details>::{- :Q**b**}}://c{Q\n%\n://<SUMMARY><SUMMARY>## **b**\n <summary>",
+    "formatDetected": "separator",
+    "notes": [
+      [
+        "<p><SUMMARY>&gt;:{{C2&lt;DETAILS open&gt;&gt; </summary><details>::{- :Q<strong>b</strong>}}://c{Q</p>\n",
+        "<p>://<SUMMARY><SUMMARY>## <strong>b</strong><br />\n <summary></p>\n"
+      ]
+    ]
+  },
+  {
+    "input": "cx{{c1 - \n\n---\n\nA:  </Details>",
+    "formatDetected": "separator",
+    "notes": [["<p>cx{{c1 -</p>\n", "<p>A:  </Details></p>\n"]]
+  },
+  {
+    "input": "<DETAILS open> <details>://1<details><summary>{{C2}}://**b** {{C2c#<SUMMARY>\n x",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "1**b**\n---\n-  #- {{c1#\n<SUMMARY><SUMMARY></summary>{{cA: > **b**</details>#Q</Details>A: Q: </details>## <details:### \n%\nx</details><detailsxQ**b**\n{::",
+    "formatDetected": "separator",
+    "notes": [
+      [
+        "<ul>\n<li>#- {{c1#<br />\n<SUMMARY><SUMMARY></summary>{{cA: &gt; <strong>b</strong></details>#Q</Details>A: Q: </details>## &lt;details:###</li>\n</ul>\n",
+        "<p>x</details>&lt;detailsxQ<strong>b</strong><br />\n{::</p>\n"
+      ]
+    ]
+  },
+  {
+    "input": "</Details></summary>::</details>::",
+    "formatDetected": "inline-double-colon",
+    "notes": [["<p></Details></summary></p>\n", "<p></details>::</p>\n"]]
+  },
+  {
+    "input": "c</Details> ## {{c1>cA: \n{\n%\n</summary>://- <summary>::A: </Details>## {{c</summary> {</Details>### {{c{## \n%\n</details><details>{{C2\n\n---\n\n<SUMMARY>",
+    "formatDetected": "separator",
+    "notes": [
+      [
+        "<p>c</Details> ## {{c1&gt;cA:<br />\n{</p>\n",
+        "<p></summary>://- <summary>::A: </Details>## {{c</summary> {</Details>### {{c{##</p>\n"
+      ]
+    ]
+  },
+  {
+    "input": " Q: \n---\n\n%\n\nx <SUMMARY>::QQ\n",
+    "formatDetected": "inline-double-colon",
+    "notes": [["<p>x <SUMMARY></p>\n", "<p>QQ</p>\n"]]
+  },
+  {
+    "input": "<detailsQ<details>{</summary>::- :</summary>::Q#::{{c: {</Details>",
+    "formatDetected": "inline-double-colon",
+    "notes": [
+      [
+        "<p>&lt;detailsQ<details>{</summary></p>\n",
+        "<ul>\n<li>:</summary>::Q#::{{c: {</Details></li>\n</ul>\n"
+      ]
+    ]
+  },
+  {
+    "input": "A: :<summary>}}://\n---\n::://</Details><DETAILS open>://<details>{{C2{{c1\n---\nQ: x>## 1\n---\nx#<details>{{c1",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "</details>:\n---\n<details><details",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "\n%\n::A: {{c\n{<details>Q: **b**1\n- **b**## <DETAILS open>Q</details>- >\n%\n**b**<details>>",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "**b**<summary>## </Details>::#<DETAILS open>}}<SUMMARY>://</summary>\n%\nc:><SUMMARY><details>**b**{{c::{{c >A: A: A: <DETAILS open>1>",
+    "formatDetected": "separator",
+    "notes": [
+      [
+        "<p><strong>b</strong><summary>## </Details>::#&lt;DETAILS open&gt;}}<SUMMARY>://</summary></p>\n",
+        "<p>c:&gt;<SUMMARY><details><strong>b</strong>{{c::{{c &gt;A: A: A: &lt;DETAILS open&gt;1&gt;</p>\n"
+      ]
+    ]
+  },
+  {
+    "input": "Q: ",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "<SUMMARY><DETAILS open></Details>#{{c1### :://## </details>c> {{C2\n%\nQ</summary>{{c://\n<details11Q: >:**b** \n\n---\n\n<DETAILS open>",
+    "formatDetected": "separator",
+    "notes": [
+      [
+        "<p><SUMMARY>&lt;DETAILS open&gt;</Details>#{{c1### :://## </details>c&gt; {{C2</p>\n",
+        "<p>Q</summary>{{c://<br />\n&lt;details11Q: &gt;:<strong>b</strong></p>\n"
+      ]
+    ]
+  },
+  {
+    "input": "{{c - \n---\nQ##   \n---\n",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "- </summary>x## </details></details>A: </details>{<details>\n\n---\n\n- </summary>\n<details{{C2{{c1x</details><DETAILS open>\n}}#1</summary></details>\n\n---\n\n<summary></Details>}}Qx</summary>\nc}}",
+    "formatDetected": "separator",
+    "notes": [
+      [
+        "<ul>\n<li></summary>x## </details></details>A: </details>{<details></li>\n</ul>\n",
+        "<ul>\n<li></summary><br />\n&lt;details{{C2{{c1x</details>&lt;DETAILS open&gt;<br />\n}}#1</summary></details></li>\n</ul>\n"
+      ]
+    ]
+  },
+  {
+    "input": "- - A: - 1<SUMMARY> {{C2\n\n---\n\n\n---\n<details",
+    "formatDetected": "separator",
+    "notes": [
+      [
+        "<ul>\n<li>\n<ul>\n<li>A: - 1<SUMMARY> {{C2</li>\n</ul>\n</li>\n</ul>\n",
+        "<hr />\n<p>&lt;details</p>\n"
+      ]
+    ]
+  },
+  {
+    "input": "{{c**b**<details>></summary>11://<DETAILS open>\n\n---\n\n{\n---\n{{C2**b**\n ## \nQ: <details>}}://<details\n%\n# </summary>{{c: ",
+    "formatDetected": "separator",
+    "notes": [
+      [
+        "<p>{{C2<strong>b</strong><br />\n ##<br />\nQ: <details>}}://&lt;details</p>\n",
+        "<p># </summary>{{c:</p>\n"
+      ]
+    ]
+  },
+  {
+    "input": "#\n---\n1- </details>A:  #{{c1<summary>\n---\n**b**:{{c1}}\n%\n<detailsQ: A: }}<details:",
+    "formatDetected": "separator",
+    "notes": [
+      [
+        "<p><strong>b</strong>:{{c1}}</p>\n",
+        "<p>&lt;detailsQ: A: }}&lt;details:</p>\n"
+      ]
+    ]
+  },
+  {
+    "input": "</details>}}\n---\n{{C2<details>\n---\n<details>}}- <details{x<details}}<summary>x- <details>\n</Details>1\n\n---\n\n## ",
+    "formatDetected": "separator",
+    "notes": [
+      [
+        "<h2></details>}}</h2>\n<h2>{{C2<details></h2>\n<p><details>}}- &lt;details{x&lt;details}}<summary>x- <details><br />\n</Details>1</p>\n",
+        "<h2></h2>\n"
+      ]
+    ]
+  },
+  {
+    "input": "{{c1\n\n---\n\n{{c**b**{<details - ://<DETAILS open></details>\n---\n{{c<details>## ",
+    "formatDetected": "separator",
+    "notes": [
+      [
+        "<p>{{c1</p>\n",
+        "<h2>{{c<strong>b</strong>{&lt;details - ://&lt;DETAILS open&gt;</details></h2>\n<p>{{c<details>##</p>\n"
+      ]
+    ]
+  },
+  {
+    "input": "</Details>\n\n\n---\n\n>\nQ><details{{c**b**{1\n\n---\n\n c</details><DETAILS open>## {}}::<details>x</Details>:",
+    "formatDetected": "separator",
+    "notes": [
+      [
+        "<p></Details></p>\n",
+        "<blockquote></blockquote>\n<p>Q&gt;&lt;details{{c<strong>b</strong>{1</p>\n"
+      ]
+    ]
+  },
+  {
+    "input": "<DETAILS open>Q</Details>\n---\nQ: 1 1{{c<SUMMARY></details>- {://",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "></summary>:\n1://:\n%\nQ: {{C2A: {{cQ: {{c1x</summary>{{c1**b**}}\n---\n:c\n---\n<details>#Q<SUMMARY>\n---\n::",
+    "formatDetected": "separator",
+    "notes": [
+      [
+        "<blockquote>\n<p></summary>:<br />\n1://:</p>\n</blockquote>\n",
+        "<p>Q: {{C2A: {{cQ: {{c1x</summary>{{c1<strong>b</strong>}}</p>\n"
+      ]
+    ]
+  },
+  {
+    "input": "cc{{C2\n%\n",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "</Details> ",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "A: <DETAILS open>::</details>#1- </details>- 1: \n%\n\n---\n{{c1Q:  \n%\n<SUMMARY>  c\n%\n- </details>\n---\n<details<details<summary>\n%\n<details></details><summary>",
+    "formatDetected": "separator",
+    "notes": [
+      ["<p>{{c1Q:</p>\n", "<p><SUMMARY>  c</p>\n"],
+      [
+        "<p>&lt;details&lt;details<summary></p>\n",
+        "<p><details></details><summary></p>\n"
+      ]
+    ]
+  },
+  {
+    "input": "::\n%\n<details> x  \n\n---\n\n",
+    "formatDetected": "separator",
+    "notes": [["<p>::</p>\n", "<p><details> x</p>\n"]]
+  },
+  {
+    "input": " }}<SUMMARY>:{{C2{</details><details><details>Q: A: \n\n---\n\n\n---\n<details>##Q: }}\n%\n::{{c1\nx> c\n%\n<summary>11<details><summary>",
+    "formatDetected": "separator",
+    "notes": [["<p><details>##Q: }}</p>\n", "<p>::{{c1<br />\nx&gt; c</p>\n"]]
+  },
+  {
+    "input": "<details></summary>{{c1\n\n---\n\n**b**\n\n---\n\n{<summary></details>- <DETAILS open>A: \n\n---\n\nQ: ## <DETAILS open></Details></summary>{{c1:- <details>#:<details></summary><details>",
+    "formatDetected": "separator",
+    "notes": [
+      ["<p><details></summary>{{c1</p>\n", "<p><strong>b</strong></p>\n"],
+      [
+        "<p>{<summary></details>- &lt;DETAILS open&gt;A:</p>\n",
+        "<p>Q: ## &lt;DETAILS open&gt;</Details></summary>{{c1:- <details>#:<details></summary><details></p>\n"
+      ]
+    ]
+  },
+  {
+    "input": "<SUMMARY> :11<DETAILS open>{{c1A: </details>\n%\n:1{{C2Q: }}<summary><details<SUMMARY></Details>::<SUMMARY>::Q: ://{{C2 {{c{{C2",
+    "formatDetected": "separator",
+    "notes": [
+      [
+        "<p><SUMMARY> :11&lt;DETAILS open&gt;{{c1A: </details></p>\n",
+        "<p>:1{{C2Q: }}<summary>&lt;details<SUMMARY></Details>::<SUMMARY>::Q: ://{{C2 {{c{{C2</p>\n"
+      ]
+    ]
+  },
+  {
+    "input": "Q</details>**b**{<details<details</summary>## </details> <details>{{C2</Details>{{c1<summary>\n<details>",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "**b**\n%\n{{c1</details>\n---\n**b**c  {{C2- <details>\n%\n- :</details>\n%\n\n---\n",
+    "formatDetected": "separator",
+    "notes": [
+      ["<p><strong>b</strong></p>\n", "<p>{{c1</details></p>\n"],
+      [
+        "<p><strong>b</strong>c  {{C2- <details></p>\n",
+        "<ul>\n<li>:</details></li>\n</ul>\n"
+      ]
+    ]
+  },
+  {
+    "input": "<DETAILS open></Details>\n---\n}}{{c1<details>## {{C2</summary>- Q: </summary>\n%\nA: x://><SUMMARY>{A: cc1A: {{C2::\n\n---\n\n#c<SUMMARY>>{{c1\n%\nA: c c</summary> ",
+    "formatDetected": "separator",
+    "notes": [
+      [
+        "<p>}}{{c1<details>## {{C2</summary>- Q: </summary></p>\n",
+        "<p>A: x://&gt;<SUMMARY>{A: cc1A: {{C2::</p>\n"
+      ],
+      ["<p>#c<SUMMARY>&gt;{{c1</p>\n", "<p>A: c c</summary></p>\n"]
+    ]
+  },
+  {
+    "input": "\n%\n\n---\n}}::::</Details>://## #{{C2<DETAILS open>**b**x </Details>{{c1\n%\n</details>",
+    "formatDetected": "separator",
+    "notes": [
+      [
+        "<p>}}::::</Details>://## #{{C2&lt;DETAILS open&gt;<strong>b</strong>x </Details>{{c1</p>\n",
+        "<p></details></p>\n"
+      ]
+    ]
+  },
+  {
+    "input": "<DETAILS open>{{c1x1Q: \n}} \nxx</summary>{{c1://<SUMMARY>#</details>{**b**}}://{{{c1<SUMMARY>\n\n---\n\nc",
+    "formatDetected": "separator",
+    "notes": [
+      [
+        "<p>&lt;DETAILS open&gt;{{c1x1Q:<br />\n}} <br />\nxx</summary>{{c1://<SUMMARY>#</details>{<strong>b</strong>}}://{{{c1<SUMMARY></p>\n",
+        "<p>c</p>\n"
+      ]
+    ]
+  },
+  {
+    "input": "{{C2<SUMMARY><details>## ",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "{{c1<DETAILS open>://1c",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "#\n1\n%\nx:://}}A: - 1Q: ::Q<details://x://Q{{c1Q: </Details>{{C2A: ></details></Details> \n{{c</Details>{{c1c",
+    "formatDetected": "separator",
+    "notes": [
+      [
+        "<h1></h1>\n<p>1</p>\n",
+        "<p>x:://}}A: - 1Q: ::Q&lt;details://x://Q{{c1Q: </Details>{{C2A: &gt;</details></Details> <br />\n{{c</Details>{{c1c</p>\n"
+      ]
+    ]
+  },
+  {
+    "input": "<details\n---\nc\n\n---\n\n<details1>\n## Q\n%\n\n%\n{{{C2\n%\n",
+    "formatDetected": "heading-body",
+    "notes": [["<p>Q</p>\n", "<p>%</p>\n<p>%<br />\n{{{C2<br />\n%</p>\n"]]
+  },
+  {
+    "input": ":<details>x</details><summary>\n%\nx<DETAILS open>Q**b**{{C2>://://<summary><details>://**b**</details><details>://</summary>::\n\n---\n\n://{{C2\n\n---\n\nc{{{C2 <details> <summary><details",
+    "formatDetected": "separator",
+    "notes": [
+      [
+        "<p>:<details>x</details><summary></p>\n",
+        "<p>x&lt;DETAILS open&gt;Q<strong>b</strong>{{C2&gt;://://<summary><details>://<strong>b</strong></details><details>://</summary>::</p>\n"
+      ]
+    ]
+  },
+  {
+    "input": "{{c\n---\n<SUMMARY>::</summary><details>}}<SUMMARY>## {c1{{c{{c1",
+    "formatDetected": "inline-double-colon",
+    "notes": [
+      [
+        "<p><SUMMARY></p>\n",
+        "<p></summary><details>}}<SUMMARY>## {c1{{c{{c1</p>\n"
+      ]
+    ]
+  },
+  {
+    "input": "}}<details>## {</Details>::</Details><SUMMARY><details>\nQ<details**b**## {{C2{{c1- ##  <details></details>Q: :{",
+    "formatDetected": "inline-double-colon",
+    "notes": [
+      [
+        "<p>}}<details>## {</Details></p>\n",
+        "<p></Details><SUMMARY><details></p>\n"
+      ]
+    ]
+  },
+  {
+    "input": "</Details>Q<DETAILS open><DETAILS open> - <details>- \n\n---\n\n{{C2x A: </details>  ::\n%\n1",
+    "formatDetected": "separator",
+    "notes": [["<p>{{C2x A: </details>  ::</p>\n", "<p>1</p>\n"]]
+  },
+  {
+    "input": "## ## ",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "x<summary>x</Details>\n\n---\n\n\n%\n::A: ://1{{c1Q: c##   </Details>1{{c1",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "\n{{c1**b**1\n%\n## **b**\n\n---\n\n\n%\n</Details> 1><DETAILS open></summary>}}A: >}}",
+    "formatDetected": "heading-body",
+    "notes": [
+      [
+        "<p><strong>b</strong></p>\n",
+        "<hr />\n<p>%<br />\n</Details> 1&gt;&lt;DETAILS open&gt;</summary>}}A: &gt;}}</p>\n"
+      ]
+    ]
+  },
+  {
+    "input": "Q<DETAILS open>- x://::</details>\nQ:# \n%\n{://:{{c>**b**\n%\n\n---\n<summary></summary>\n://<details>{{{{C2 \n\n---\n\n",
+    "formatDetected": "separator",
+    "notes": [
+      [
+        "<p>Q&lt;DETAILS open&gt;- x://::</details><br />\nQ:#</p>\n",
+        "<p>{://:{{c&gt;<strong>b</strong></p>\n"
+      ]
+    ]
+  },
+  {
+    "input": "<DETAILS open><SUMMARY>c1<summary>Q: c{{c}}x<summary>\n%\n<SUMMARY>## ",
+    "formatDetected": "separator",
+    "notes": [
+      [
+        "<p>&lt;DETAILS open&gt;<SUMMARY>c1<summary>Q: c{{c}}x<summary></p>\n",
+        "<p><SUMMARY>##</p>\n"
+      ]
+    ]
+  },
+  {
+    "input": "</details></details> - :**b**1<details<details>\n---\n1\n<SUMMARY>1",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "::<detailsc<summary>\n{{c1<details\n%\n\n- x{</Details></Details><details>\n%\n</Details>::1<detailsQ: <summary>{{C2",
+    "formatDetected": "separator",
+    "notes": [
+      [
+        "<p>::&lt;detailsc<summary><br />\n{{c1&lt;details</p>\n",
+        "<ul>\n<li>x{</Details></Details><details></li>\n</ul>\n"
+      ]
+    ]
+  },
+  {
+    "input": "<DETAILS open><summary>://## ::x<summary>\n\n---\n\n<DETAILS open>Q: Q: Q: <summary>\n%\n<details> ://</details><details>x{{c1}}\n%\n<summary><detailsxQ: :<summary></summary>://Q",
+    "formatDetected": "separator",
+    "notes": [
+      [
+        "<p>&lt;DETAILS open&gt;Q: Q: Q: <summary></p>\n",
+        "<p><details> ://</details><details>x{{c1}}</p>\n"
+      ]
+    ]
+  },
+  {
+    "input": "c://:Q: Q: 1\n<details1>",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "A: \n%\n:{{C2\n\n---\n\nc</summary>}}\n---\n\n\n---\n\nc://<SUMMARY></Details>A: \n%\n \n<details>{</Details>\n\n---\n\nA: :: c</details>:</details>#{{c1{{C2<SUMMARY>",
+    "formatDetected": "separator",
+    "notes": [
+      ["<p>A:</p>\n", "<p>:{{C2</p>\n"],
+      ["<p>c://<SUMMARY></Details>A:</p>\n", "<p><details>{</Details></p>\n"]
+    ]
+  },
+  {
+    "input": "<SUMMARY>\n---\n<details- </Details>#<SUMMARY>{{c1:\n---\nQ{{C2{{c://: {{c1A: ::111Q: \n\n---\n\nQ: }}\n---\nxQ<summary>**b**</summary></Details>1",
+    "formatDetected": "separator",
+    "notes": [
+      [
+        "<h2><SUMMARY></h2>\n<h2>&lt;details- </Details>#<SUMMARY>{{c1:</h2>\n<p>Q{{C2{{c://: {{c1A: ::111Q:</p>\n",
+        "<h2>Q: }}</h2>\n<p>xQ<summary><strong>b</strong></summary></Details>1</p>\n"
+      ]
+    ]
+  },
+  {
+    "input": "<summary><summary>#\n---\n\n</summary></summary>>",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": "<details\n\n---\n\n- }}1 }}</summary>",
+    "formatDetected": "separator",
+    "notes": [
+      ["<p>&lt;details</p>\n", "<ul>\n<li>}}1 }}</summary></li>\n</ul>\n"]
+    ]
+  },
+  {
+    "input": "{{c1\n---\nQ:  **b**{{c1\n---\n:\n\n---\n\n://::{{C2#**b**\n{{c<DETAILS open><DETAILS open>\n%\n1<SUMMARY>**b**\n%\n</Details>}}",
+    "formatDetected": "separator",
+    "notes": [
+      [
+        "<p>://::{{C2#<strong>b</strong><br />\n{{c&lt;DETAILS open&gt;&lt;DETAILS open&gt;</p>\n",
+        "<p>1<SUMMARY><strong>b</strong></p>\n"
+      ]
+    ]
+  },
+  {
+    "input": "</details>{{C2x- # {{C2<DETAILS open>c",
+    "formatDetected": null,
+    "notes": []
+  },
+  {
+    "input": ":://<details:A: <details>:</details></Details>- Q: :{{c1: \n%\n#::{{c",
+    "formatDetected": "separator",
+    "notes": [
+      [
+        "<p>:://&lt;details:A: <details>:</details></Details>- Q: :{{c1:</p>\n",
+        "<p>#::{{c</p>\n"
+      ]
+    ]
+  },
+  {
+    "input": "1\n::{{c<SUMMARY>{</Details>**b**::}}Q: 1A: \n%\n <SUMMARY>\n%\nQ\n---\n</Details>>://\n---\nA: 1x**b**\n}}c",
+    "formatDetected": "separator",
+    "notes": [
+      [
+        "<p>1<br />\n::{{c<SUMMARY>{</Details><strong>b</strong>::}}Q: 1A:</p>\n",
+        "<p><SUMMARY></p>\n"
+      ]
+    ]
+  },
+  {
+    "input": " x</Details></details>}}\n\n---\n\nA: </details>",
+    "formatDetected": "separator",
+    "notes": [["<p>x</Details></details>}}</p>\n", "<p>A: </details></p>\n"]]
+  },
+  {
+    "input": "Q>## {{C2 ://\n%\n<SUMMARY>>Q<details>A: {{c1:{### }}<DETAILS open> - \n\n---\n\n::</summary>- {{c#::{{C2Q: 1{{c1<DETAILS open>c\n---\nx</details>{{C2",
+    "formatDetected": "separator",
+    "notes": [
+      [
+        "<p>Q&gt;## {{C2 ://</p>\n",
+        "<p><SUMMARY>&gt;Q<details>A: {{c1:{### }}&lt;DETAILS open&gt; -</p>\n"
+      ]
+    ]
+  },
+  {
+    "input": "x</details><details>://",
+    "formatDetected": null,
+    "notes": []
+  }
+]
