@@ -116,7 +116,6 @@
 
   /* Accent palette — Pro card gradients */
   --color-indigo: #6366f1;
-  --color-indigo-dark: #4f46e5;
 
   /* Study heatmap ramp (4 activity steps; cell0 uses --color-bg-tertiary) */
   --color-heatmap-1: #9be9a8;
@@ -183,7 +182,6 @@
   --color-code-bg: #1a1a2e;
   --color-code-text: #e5e7eb;
   --color-indigo: #818cf8;
-  --color-indigo-dark: #6366f1;
   --color-heatmap-1: #0e4429;
   --color-heatmap-2: #006d32;
   --color-heatmap-3: #26a641;
@@ -249,7 +247,6 @@
   --color-gold-text-darker: #3a2e15;
   --color-gold-shadow: rgba(176, 138, 62, 0.25);
   --color-indigo: #7a5b22;
-  --color-indigo-dark: #4a3a1f;
   --color-heatmap-1: #ead8b8;
   --color-heatmap-2: #c9a96e;
   --color-heatmap-3: #9a7a3a;
@@ -317,7 +314,6 @@
   --color-code-bg: #1e1b2e;
   --color-code-text: #e0ddef;
   --color-indigo: #9b8fd8;
-  --color-indigo-dark: #7c6cc4;
   --color-heatmap-1: #ddd8ec;
   --color-heatmap-2: #b5a8e0;
   --color-heatmap-3: #7c6cc4;
@@ -383,7 +379,6 @@
   --color-gold-text-darker: #500724;
   --color-gold-shadow: rgba(236, 72, 153, 0.2);
   --color-indigo: #f472b6;
-  --color-indigo-dark: #ec4899;
   --color-heatmap-1: #fbcfe8;
   --color-heatmap-2: #f9a8d4;
   --color-heatmap-3: #ec4899;
