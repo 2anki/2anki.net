@@ -159,13 +159,14 @@ def is_push_target_built_at_run_time(cmd):
 
 
 CURRENT_BRANCH_REFSPEC = re.compile(r"\+?(?:HEAD|@)")
+SHELL_WORD_BREAK = re.compile(r"[\s()<>;&|\"'`]+")
 
 
 def is_push_of_current_branch(cmd):
     return any(
         CURRENT_BRANCH_REFSPEC.fullmatch(word)
         for after in widest_push_args(all_readings(cmd), OPERATOR_OR_NEWLINE)
-        for word in after.split()
+        for word in SHELL_WORD_BREAK.split(after)
     )
 
 
