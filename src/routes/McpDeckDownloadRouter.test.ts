@@ -2,6 +2,7 @@ import { vi } from 'vitest';
 import express from 'express';
 import http from 'node:http';
 import type { AddressInfo } from 'node:net';
+import { inspect } from 'node:util';
 import knex, { Knex } from 'knex';
 
 import { createMcpDeckDownloadRouter } from './McpDeckDownloadRouter';
@@ -9,6 +10,7 @@ import McpDeckDownloadController from '../controllers/McpDeckDownloadController'
 import {
   ResolveMcpDeckDownloadUseCase,
   DeckPresigner,
+  MCP_DECK_DOWNLOAD_FAILED_MESSAGE,
 } from '../usecases/mcp/ResolveMcpDeckDownloadUseCase';
 import UploadRepository from '../data_layer/UploadRespository';
 import ErrorHandler from './middleware/ErrorHandler';
@@ -195,8 +197,7 @@ describe('GET /api/mcp/decks/:objectId/download', () => {
   describe('when resolving the deck fails', () => {
     const GENERIC_ERROR = {
       code: 'unknown',
-      message:
-        'Something broke on our end. Try again — if it keeps failing, email support@2anki.net.',
+      message: MCP_DECK_DOWNLOAD_FAILED_MESSAGE,
     };
     const INTERNALS =
       /select|uploads|object_id|ECONNREFUSED|169\.254|\n\s+at /i;
@@ -228,6 +229,31 @@ describe('GET /api/mcp/decks/:objectId/download', () => {
         expect(unhandled).not.toHaveBeenCalled();
       } finally {
         await connectionHeldElsewhere.rollback();
+        server.close();
+      }
+    });
+
+    it('answers the generic 500 when the driver drops the connection mid-query', async () => {
+      await saveConnectorDeck(CONNECTOR_OBJECT_ID);
+      const driver = db.client as unknown as {
+        _query: (...args: unknown[]) => Promise<unknown>;
+      };
+      vi.spyOn(driver, '_query').mockRejectedValue(
+        new Error('Connection terminated unexpectedly')
+      );
+      const { server, url } = await buildServer();
+      try {
+        const res = await download(url, CONNECTOR_OBJECT_ID);
+        expect(res.status).toBe(500);
+        expect(JSON.parse(res.body)).toEqual(GENERIC_ERROR);
+        expect(res.body).not.toMatch(INTERNALS);
+        expect(res.body).not.toContain('Connection terminated');
+        expect(res.body).not.toContain(CONNECTOR_OBJECT_ID);
+        expect(unhandled).not.toHaveBeenCalled();
+        const serverLog = inspect(vi.mocked(console.error).mock.calls);
+        expect(serverLog).toContain('Connection terminated unexpectedly');
+        expect(serverLog).not.toContain(CONNECTOR_OBJECT_ID);
+      } finally {
         server.close();
       }
     });
