@@ -274,6 +274,13 @@ describe('UploadService — a single photo dropped on the upload page, free phot
 
       expect(status).toBe(200);
       expect(mockMessageCreate).toHaveBeenCalledTimes(1);
+      expect(track).toHaveBeenCalledWith(
+        'ai_usage_recorded',
+        expect.objectContaining({
+          userId: 42,
+          props: expect.objectContaining({ paid_with: 'bought_credits' }),
+        })
+      );
     }
   );
 

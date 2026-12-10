@@ -131,20 +131,28 @@ describe('PhotoToFlashcardsPage — throwaway email address', () => {
     it.each([
       ['loading', { data: undefined, isLoading: true }],
       ['failed to load', { data: undefined, isError: true }],
-      ['signed out', { data: { locals: {} } }],
     ])(
-      'keeps the free-plan line, never the throwaway line, while user details are %s',
+      'shows neither line while user details are %s, so a flagged account never sees 5 free photos flash',
       (_state, locals) => {
         mockUseUserLocals.mockReturnValue(locals);
 
         renderPage();
 
-        expect(subtitle().textContent).toContain(
-          'Free plan: 5 photos per month.'
-        );
+        expect(subtitle().textContent).not.toContain('Free plan');
         expect(subtitle().textContent).not.toContain('throwaway');
       }
     );
+
+    it('keeps the free-plan line for a session with no user', () => {
+      mockUseUserLocals.mockReturnValue({ data: { locals: {} } });
+
+      renderPage();
+
+      expect(subtitle().textContent).toContain(
+        'Free plan: 5 photos per month.'
+      );
+      expect(subtitle().textContent).not.toContain('throwaway');
+    });
 
     it('shows a paying account neither line even if the flag arrives set', () => {
       setAccount({ paying: true, throwawayAddress: true });

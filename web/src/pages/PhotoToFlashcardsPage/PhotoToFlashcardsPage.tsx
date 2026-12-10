@@ -436,7 +436,8 @@ export function PhotoToFlashcardsPage() {
         <h1 className={styles.title}>{t('photo.title')}</h1>
         <p className={styles.subtitle}>
           {t('photo.subtitle')}
-          {!isPaying &&
+          {data != null &&
+            !isPaying &&
             (onThrowawayAddress ? (
               <>
                 {' '}

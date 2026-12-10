@@ -377,38 +377,70 @@ describe('POST /api/image-occlusion/photo-to-deck — free photo terms', () => {
       expect(body).toMatchObject({ code: 'disposable_email' });
     });
 
-    it('builds the deck for a throwaway-email account on an Ankify comp that holds a bought credit pack', async () => {
-      photoTerms.disposableEmail = true;
-      photoTerms.ankifyComp = true;
-      photoTerms.boughtCredits = 250;
+    it.each([
+      ['no plan', false],
+      ['an Ankify comp', true],
+    ])(
+      'reads the photo of a throwaway-email account on %s with a bought pack on bought credits, so the pack pays',
+      async (_label, ankifyComp) => {
+        photoTerms.disposableEmail = true;
+        photoTerms.ankifyComp = ankifyComp;
+        photoTerms.boughtCredits = 250;
 
-      const { status } = await postPhoto(source);
+        const { status } = await postPhoto(source);
 
-      expect(status).toBe(200);
-      expect(mockMessageCreate).toHaveBeenCalledTimes(1);
-    });
+        expect(status).toBe(200);
+        expect(track).toHaveBeenCalledWith(
+          'ai_usage_recorded',
+          expect.objectContaining({
+            userId: 42,
+            props: expect.objectContaining({
+              surface: `photo_to_deck_${source}`,
+              paid_with: 'bought_credits',
+            }),
+          })
+        );
+      }
+    );
 
-    it('records the photo against the account and refuses it once the pack is spent, so no photo is free', async () => {
-      photoTerms.disposableEmail = true;
-      photoTerms.boughtCredits = 250;
+    it.each([
+      ['no plan', false],
+      ['an Ankify comp', true],
+    ])(
+      'refuses a throwaway-email account on %s once its bought pack is spent',
+      async (_label, ankifyComp) => {
+        photoTerms.disposableEmail = true;
+        photoTerms.ankifyComp = ankifyComp;
+        photoTerms.boughtCredits = 250;
+        photoTerms.creditsSpent = 201;
 
-      const first = await postPhoto(source);
-      photoTerms.creditsSpent = 201;
-      const second = await postPhoto(source);
+        const { status, body } = await postPhoto(source);
 
-      expect(first.status).toBe(200);
-      expect(track).toHaveBeenCalledWith(
-        'ai_usage_recorded',
-        expect.objectContaining({
-          userId: 42,
-          props: expect.objectContaining({
-            surface: `photo_to_deck_${source}`,
-          }),
-        })
-      );
-      expect(second.status).toBe(429);
-      expect(second.body).toMatchObject({ code: 'disposable_email' });
-    });
+        expect(status).toBe(429);
+        expect(body).toMatchObject({ code: 'disposable_email' });
+        expect(mockMessageCreate).not.toHaveBeenCalled();
+      }
+    );
+
+    it.each([
+      ['no plan', false],
+      ['an Ankify comp', true],
+    ])(
+      'charges an account on %s with a bought pack and an ordinary address as before, with no bought-credit stamp',
+      async (_label, ankifyComp) => {
+        photoTerms.ankifyComp = ankifyComp;
+        photoTerms.boughtCredits = 250;
+
+        const { status } = await postPhoto(source);
+
+        expect(status).toBe(200);
+        const usage = vi
+          .mocked(track)
+          .mock.calls.find(([name]) => name === 'ai_usage_recorded');
+        expect(usage?.[1]).toMatchObject({ userId: 42 });
+        expect(usage?.[1]?.props).not.toHaveProperty('paid_with');
+      }
+    );
 
     it('asks a signed-out visitor to sign in, as before', async () => {
       mockLocals = { owner: null, patreon: false, subscriber: false };

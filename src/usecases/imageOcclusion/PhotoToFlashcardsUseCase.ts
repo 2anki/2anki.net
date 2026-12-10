@@ -12,6 +12,7 @@ import {
 import { PythonExitError } from '../../lib/anki/buildPythonExitError';
 import { ANKI_MATH_FRAGMENT } from '../../lib/claude/ankiMathFragment';
 import { withAiBudget } from '../../lib/claude/aiSpendGuard';
+import { runOnBoughtCredits } from '../../lib/claude/aiCredits/creditPaidUpload/boughtCreditsFunding';
 import { errorName } from '../../lib/log/errorName';
 import {
   countVisionTokens,
@@ -634,23 +635,16 @@ function buildDeckInfo(
   };
 }
 
-async function readFailingOpen(
-  read: string,
-  run: () => Promise<boolean>,
-  onFailure: boolean
-): Promise<boolean> {
-  try {
-    return await run();
-  } catch (error) {
-    console.warn(
-      JSON.stringify({
-        event: 'photo_free_terms_read_failed',
-        read,
-        error: errorName(error),
-      })
-    );
-    return onFailure;
-  }
+type PhotoTerms = 'free' | 'bought' | 'refused';
+
+function logFailedRead(read: string, error: unknown): void {
+  console.warn(
+    JSON.stringify({
+      event: 'photo_free_terms_read_failed',
+      read,
+      error: errorName(error),
+    })
+  );
 }
 
 export class PhotoToFlashcardsUseCase {
@@ -661,21 +655,24 @@ export class PhotoToFlashcardsUseCase {
 
   // Both reads fail open: an outage on our side never refuses a photo that
   // main would have read, so a failed read leaves the ordinary free terms.
-  private async losesFreePhotos(userId: number | null): Promise<boolean> {
+  private async photoTermsFor(userId: number | null): Promise<PhotoTerms> {
     const accounts = this.accounts;
-    if (accounts == null || userId == null) return false;
-    const flagged = await readFailingOpen(
-      'throwaway_address',
-      () => accounts.isThrowawayAddress(userId),
-      false
-    );
-    if (!flagged) return false;
-    const covered = await readFailingOpen(
-      'bought_credits',
-      () => accounts.boughtCreditsCover(userId, new Date()),
-      true
-    );
-    return !covered;
+    if (accounts == null || userId == null) return 'free';
+    let flagged: boolean;
+    try {
+      flagged = await accounts.isThrowawayAddress(userId);
+    } catch (error) {
+      logFailedRead('throwaway_address', error);
+      return 'free';
+    }
+    if (!flagged) return 'free';
+    try {
+      const covered = await accounts.boughtCreditsCover(userId, new Date());
+      return covered ? 'bought' : 'refused';
+    } catch (error) {
+      logFailedRead('bought_credits', error);
+      return 'free';
+    }
   }
 
   async generateCards(
@@ -683,7 +680,8 @@ export class PhotoToFlashcardsUseCase {
   ): Promise<PhotoVisionCards> {
     const userId = ownerToUserId(input.owner);
 
-    if (!input.isPaying && (await this.losesFreePhotos(userId))) {
+    const terms = input.isPaying ? 'free' : await this.photoTermsFor(userId);
+    if (terms === 'refused') {
       console.info(
         JSON.stringify({
           event: 'photo_free_terms_refused',
@@ -752,7 +750,7 @@ export class PhotoToFlashcardsUseCase {
         ],
       });
 
-    const response = await withAiBudget(userId, async () => {
+    const readPhoto = async () => {
       let visionResponse = await createVisionMessage(VISION_MAX_TOKENS);
       recordClaudeUsage({
         surface: input.usageSurface ?? 'photo_to_deck',
@@ -778,7 +776,10 @@ export class PhotoToFlashcardsUseCase {
         });
       }
       return visionResponse;
-    });
+    };
+    const response = await withAiBudget(userId, () =>
+      terms === 'bought' ? runOnBoughtCredits(readPhoto) : readPhoto()
+    );
 
     const rawText = response.content
       .filter((b) => b.type === 'text')
