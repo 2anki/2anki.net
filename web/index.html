@@ -386,8 +386,9 @@
         }
         var site = url.protocol + '//' + url.host;
         if (site !== siteRoot) return site + '/';
-        var template = routeTemplate(url.pathname);
-        return site + (template != null ? template : url.pathname) + attributionQuery(url.search);
+        var pathname = url.pathname.replace(/\/+$/, '') || '/';
+        var template = routeTemplate(pathname);
+        return site + (template != null ? template : pathname) + attributionQuery(url.search);
       }
       function analyticsPage(href, referrer) {
         var pageLocation = urlForAnalytics(href);

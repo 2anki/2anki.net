@@ -250,8 +250,36 @@ describe('what Google Analytics and Google Ads receive on the first page view', 
     );
 
     expect(visit.config(GA_ID).page_location).toBe(
-      'https://2anki.net/pricing/?ref=mcp'
+      'https://2anki.net/pricing?ref=mcp'
     );
+  });
+
+  it.each([
+    ['https://2anki.net/upload/', 'https://2anki.net/upload'],
+    ['https://2anki.net/upload', 'https://2anki.net/upload'],
+    [
+      'https://2anki.net/upload//?utm_source=x',
+      'https://2anki.net/upload?utm_source=x',
+    ],
+    [
+      'https://2anki.net/documentation/start/',
+      'https://2anki.net/documentation/start',
+    ],
+    ['https://2anki.net/', 'https://2anki.net/'],
+  ])('reports %s as one page without a trailing slash', (href, expected) => {
+    const visit = land(href);
+
+    expect(visit.config(GA_ID).page_location).toBe(expected);
+    expect(visit.config(GA_ID).page_title).toBe(new URL(expected).pathname);
+  });
+
+  it('drops the trailing slash from a same-site referrer too', () => {
+    const visit = land(
+      'https://2anki.net/upload',
+      'https://2anki.net/pricing/'
+    );
+
+    expect(visit.config(GA_ID).page_referrer).toBe('https://2anki.net/pricing');
   });
 
   it('leaves public pages untouched', () => {
