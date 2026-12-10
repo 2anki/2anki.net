@@ -154,7 +154,7 @@ describe('EmailService renders copy in the recipient language', () => {
       const msg = lastMessage();
       expect(msg.subject).toBe('Machst du Karten noch von Hand?');
       expect(msg.html).toContain('Hallo Lena,');
-      expect(msg.html).toContain('Erzähl uns, was passiert ist');
+      expect(msg.html).toContain('>Ersten Stapel erstellen</a>');
       expect(msg.html).toContain('Keine E-Mails wie diese? Abmelden');
       expect(msg.html).toContain(
         'href="https://2anki.net/unsubscribe?uid=tok-re"'
@@ -165,9 +165,45 @@ describe('EmailService renders copy in the recipient language', () => {
       expect(msg.text).toContain('Hallo Lena,');
       expect(msg.text).toContain('Das 2anki-Team');
       expect(msg.text).toContain(
-        'https://2anki.net/feedback/onboarding?uid=tok-re'
+        'Ersten Stapel erstellen: https://2anki.net/r/email?t=tok-re&c=reengagement&to=/upload'
       );
     });
+
+    it('links the button to the uploader through the click tracker', async () => {
+      await serviceFor(null).sendReEngagementEmail(
+        'unknown@example.com',
+        'Sam',
+        'tok-re3'
+      );
+
+      const msg = lastMessage();
+      expect(msg.html).toContain(
+        'href="https://2anki.net/r/email?t=tok-re3&c=reengagement&to=/upload"'
+      );
+      expect(msg.html).toContain('>Make your first deck</a>');
+      expect(msg.text).toContain(
+        'Make your first deck: https://2anki.net/r/email?t=tok-re3&c=reengagement&to=/upload'
+      );
+    });
+
+    it.each([
+      ['German', 'de'],
+      ['English', null],
+    ])(
+      'has no survey link and no unfilled link in the %s email',
+      async (_label, language) => {
+        await serviceFor(language).sendReEngagementEmail(
+          'someone@example.com',
+          'Sam',
+          'tok-re4'
+        );
+
+        const msg = lastMessage();
+        expect(`${msg.html}\n${msg.text}`).not.toMatch(
+          /feedback\/onboarding|\{\{ctaUrl\}\}|\{\{surveyUrl\}\}/
+        );
+      }
+    );
 
     it('renders English copy for an unknown recipient', async () => {
       await serviceFor(null).sendReEngagementEmail(

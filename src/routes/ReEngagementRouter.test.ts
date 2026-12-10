@@ -58,22 +58,19 @@ describe('ReEngagementRouter', () => {
   beforeEach(() => vi.clearAllMocks());
 
   describe('GET /feedback/onboarding', () => {
-    it('returns 400 when uid is missing', async () => {
-      const res = await fetch(`${url}/feedback/onboarding`);
-      expect(res.status).toBe(400);
-    });
+    beforeEach(() => vi.stubEnv('DOMAIN', 'https://2anki.net'));
 
-    it('returns 404 when token is unknown', async () => {
-      const res = await fetch(`${url}/feedback/onboarding?uid=bad`);
-      expect(res.status).toBe(404);
-    });
+    afterEach(() => vi.unstubAllEnvs());
 
-    it('returns 200 with emailId when token is valid', async () => {
-      mockRepo.findByToken.mockResolvedValueOnce({ id: 7, userId: 2 });
-      const res = await fetch(`${url}/feedback/onboarding?uid=valid`);
-      expect(res.status).toBe(200);
-      const body = await res.json();
-      expect(body).toMatchObject({ valid: true, emailId: 7 });
+    it.each([
+      ['a token from a delivered email', '/feedback/onboarding?uid=valid'],
+      ['an unknown token', '/feedback/onboarding?uid=bad'],
+      ['no token', '/feedback/onboarding'],
+    ])('sends a click with %s to the uploader', async (_label, path) => {
+      const res = await fetch(`${url}${path}`, { redirect: 'manual' });
+
+      expect(res.status).toBe(302);
+      expect(res.headers.get('location')).toBe('https://2anki.net/upload');
     });
   });
 

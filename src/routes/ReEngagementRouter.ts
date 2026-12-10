@@ -16,24 +16,14 @@ const ReEngagementRouter = () => {
    * @swagger
    * /feedback/onboarding:
    *   get:
-   *     summary: Validate a re-engagement survey token
+   *     summary: Send the survey link in delivered re-engagement emails to the uploader
    *     tags: [Re-engagement]
-   *     parameters:
-   *       - in: query
-   *         name: uid
-   *         required: true
-   *         schema:
-   *           type: string
    *     responses:
-   *       200:
-   *         description: Token is valid
-   *       400:
-   *         description: uid missing
-   *       404:
-   *         description: Token not found
+   *       302:
+   *         description: Redirect to the uploader
    */
-  router.get('/feedback/onboarding', (req, res) =>
-    controller.validateToken(req, res)
+  router.get('/feedback/onboarding', (_req, res) =>
+    controller.redirectSurveyLink(res)
   );
 
   /**

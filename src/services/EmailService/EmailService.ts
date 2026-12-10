@@ -577,7 +577,7 @@ export class EmailService implements IEmailService, AiGiftReminderMailer {
     token: string
   ): Promise<void> {
     const domain = process.env.DOMAIN ?? 'https://2anki.net';
-    const surveyUrl = `${domain}/feedback/onboarding?uid=${token}`;
+    const ctaUrl = `${domain}/r/email?t=${encodeURIComponent(token)}&c=reengagement&to=/upload`;
     const unsubscribeUrl = `${domain}/unsubscribe?uid=${token}`;
     const strings = getEmailStrings(await this.resolveLanguage(to));
     const copy = strings.reEngagement;
@@ -590,7 +590,7 @@ export class EmailService implements IEmailService, AiGiftReminderMailer {
       .replace('{{cta}}', copy.cta)
       .replace('{{unsubscribe}}', strings.commercialShared.unsubscribe)
       .replaceAll('{{name}}', name)
-      .replaceAll('{{surveyUrl}}', surveyUrl)
+      .replaceAll('{{ctaUrl}}', ctaUrl)
       .replaceAll('{{unsubscribeUrl}}', unsubscribeUrl);
 
     const msg = {
@@ -599,7 +599,7 @@ export class EmailService implements IEmailService, AiGiftReminderMailer {
       subject: copy.subject,
       text: copy.text
         .replaceAll('{{name}}', name)
-        .replaceAll('{{surveyUrl}}', surveyUrl),
+        .replaceAll('{{ctaUrl}}', ctaUrl),
       html: markup,
       replyTo: 'support@2anki.net',
       categories: [EMAIL_CATEGORIES.reEngagement],

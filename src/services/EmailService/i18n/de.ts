@@ -55,8 +55,8 @@ export const de: DeepPartial<EmailStrings> = {
       'Füge eine Notion-Seiten-URL ein oder lade eine Datei auf 2anki.net hoch, um es auszuprobieren.',
     bodyReply:
       'Irgendwo hängen geblieben? Antworte auf diese E-Mail. Alexander liest jede einzelne.',
-    cta: 'Erzähl uns, was passiert ist',
-    text: 'Hallo {{name}},\n\nDu hast dich vor ein paar Tagen bei 2anki angemeldet, aber noch keinen Stapel erstellt. Karten abzutippen ist der langsame Teil. 2anki verwandelt eine Notion-Seite oder eine hochgeladene Datei in unter einer Minute in einen Anki-Stapel.\n\nFüge eine Notion-Seiten-URL ein oder lade eine Datei auf https://2anki.net hoch, um es auszuprobieren.\n\nIrgendwo hängen geblieben? Antworte auf diese E-Mail. Alexander liest jede einzelne.\n\nErzähl uns, was passiert ist: {{surveyUrl}}\n\nDas 2anki-Team',
+    cta: 'Ersten Stapel erstellen',
+    text: 'Hallo {{name}},\n\nDu hast dich vor ein paar Tagen bei 2anki angemeldet, aber noch keinen Stapel erstellt. Karten abzutippen ist der langsame Teil. 2anki verwandelt eine Notion-Seite oder eine hochgeladene Datei in unter einer Minute in einen Anki-Stapel.\n\nFüge eine Notion-Seiten-URL ein oder lade eine Datei auf https://2anki.net hoch, um es auszuprobieren.\n\nIrgendwo hängen geblieben? Antworte auf diese E-Mail. Alexander liest jede einzelne.\n\nErsten Stapel erstellen: {{ctaUrl}}\n\nDas 2anki-Team',
   },
   inactivityWarning: {
     subjectWithConversion: 'Deine Stapel auf 2anki sind noch da',
