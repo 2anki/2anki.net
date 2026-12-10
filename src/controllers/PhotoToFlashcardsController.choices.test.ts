@@ -360,7 +360,7 @@ describe('photo to deck asks what to make (clarify=1)', () => {
 
     expect(messageCreate).toHaveBeenCalledTimes(1);
     expect(res.statusCode).toBe(422);
-    expect(res.body).toMatchObject({ code: 'unreadable' });
+    expect(res.body).toMatchObject({ code: 'no_cards_generated' });
   });
 
   it('offers sentence, vocabulary and both for one line of Japanese', async () => {
@@ -494,7 +494,7 @@ describe('photo to deck asks what to make (clarify=1)', () => {
     ['an object with no description', JSON.stringify({ options: [] })],
     ['truncated JSON', JAPANESE_READ.slice(0, 60)],
   ])(
-    'falls back to the unreadable error when the read is %s',
+    'falls back to the no-cards error when the read is %s',
     async (_label, readText) => {
       messageCreate
         .mockResolvedValueOnce(reply('[]'))
@@ -505,14 +505,14 @@ describe('photo to deck asks what to make (clarify=1)', () => {
       expect(res.statusCode).toBe(422);
       expect(res.body).toEqual({
         message:
-          "Couldn't read the cards from this photo. Try a clearer or less dense image.",
-        code: 'unreadable',
+          'Read the photo, but found nothing in it to turn into cards. Try a photo with more to study.',
+        code: 'no_cards_generated',
       });
       expect(trackedNames()).toContain('photo_options_read_failed');
     }
   );
 
-  it('falls back to the unreadable error when the read call itself fails', async () => {
+  it('falls back to the no-cards error when the read call itself fails', async () => {
     messageCreate
       .mockResolvedValueOnce(reply('[]'))
       .mockRejectedValueOnce(new Error('overloaded'));
@@ -520,7 +520,7 @@ describe('photo to deck asks what to make (clarify=1)', () => {
     const res = await post({ ...BASE_BODY, clarify: '1' });
 
     expect(res.statusCode).toBe(422);
-    expect(res.body).toMatchObject({ code: 'unreadable' });
+    expect(res.body).toMatchObject({ code: 'no_cards_generated' });
   });
 
   it('surfaces exhausted AI credits on the read instead of calling the photo unreadable', async () => {
@@ -595,7 +595,7 @@ describe('photo to deck asks what to make (clarify=1)', () => {
 
     expect(messageCreate).toHaveBeenCalledTimes(1);
     expect(res.statusCode).toBe(422);
-    expect(res.body).toMatchObject({ code: 'unreadable' });
+    expect(res.body).toMatchObject({ code: 'no_cards_generated' });
   });
 
   it('does not cap reads for a paying user, whose reads draw AI credits', async () => {
@@ -744,7 +744,7 @@ describe('photo to deck builds from a choice', () => {
 
     expect(messageCreate).toHaveBeenCalledTimes(1);
     expect(res.statusCode).toBe(422);
-    expect(res.body).toMatchObject({ code: 'unreadable' });
+    expect(res.body).toMatchObject({ code: 'no_cards_generated' });
   });
 
   it('builds a nothing-to-study retry from the user note', async () => {
@@ -838,7 +838,7 @@ describe('photo to deck without clarify (web before this change, MCP, iOS, uploa
     ['the macOS app', 'macos'],
     ['an unattributed client', undefined],
   ])(
-    "answers an empty generative result from %s with today's unreadable 422 and one model call",
+    "answers an empty generative result from %s with today's no-cards 422 and one model call",
     async (_label, source) => {
       messageCreate.mockResolvedValueOnce(reply('[]'));
 
@@ -848,8 +848,8 @@ describe('photo to deck without clarify (web before this change, MCP, iOS, uploa
       expect(res.statusCode).toBe(422);
       expect(res.body).toEqual({
         message:
-          "Couldn't read the cards from this photo. Try a clearer or less dense image.",
-        code: 'unreadable',
+          'Read the photo, but found nothing in it to turn into cards. Try a photo with more to study.',
+        code: 'no_cards_generated',
       });
       expect(trackedNames()).not.toContain('photo_options_offered');
     }
@@ -931,7 +931,7 @@ describe('photo to deck without clarify (web before this change, MCP, iOS, uploa
 
     expect(messageCreate).toHaveBeenCalledTimes(1);
     expect(res.statusCode).toBe(422);
-    expect(res.body).toMatchObject({ code: 'unreadable' });
+    expect(res.body).toMatchObject({ code: 'no_cards_generated' });
   });
 
   it('treats a blank instruction as absent and still offers options', async () => {

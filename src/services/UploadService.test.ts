@@ -7613,8 +7613,8 @@ describe('UploadService.handleUpload — image uploads route through vision', ()
   });
 
   describe('with the real photo use case and an empty vision reply', () => {
-    const UNREADABLE =
-      "Couldn't read the cards from this photo. Try a clearer or less dense image.";
+    const NO_CARDS =
+      'Read the photo, but found nothing in it to turn into cards. Try a photo with more to study.';
 
     function realVisionUseCase() {
       const events = {
@@ -7639,7 +7639,7 @@ describe('UploadService.handleUpload — image uploads route through vision', ()
       mockVisionCreate.mockReset();
     });
 
-    it('answers a single-image upload with the unreadable 422 and makes no read', async () => {
+    it('answers a single-image upload with the no-cards 422 and makes no read', async () => {
       const service = buildServiceWithVision(realVisionUseCase());
       const { res, capturedStatus, capturedJson } = signedInResponse();
 
@@ -7648,13 +7648,15 @@ describe('UploadService.handleUpload — image uploads route through vision', ()
       expect(mockVisionCreate).toHaveBeenCalledTimes(1);
       expect(capturedStatus()).toBe(422);
       expect(capturedJson()).toEqual({
-        code: 'unreadable',
-        message: UNREADABLE,
+        code: 'no_cards_generated',
+        message: NO_CARDS,
       });
       expect(trackMock).toHaveBeenCalledWith(
         'conversion_failed',
         expect.objectContaining({
-          props: expect.objectContaining({ reason: 'image_unreadable' }),
+          props: expect.objectContaining({
+            reason: 'image_no_cards_generated',
+          }),
         })
       );
       expect(trackMock.mock.calls.map(([name]) => name)).not.toContain(
@@ -7662,7 +7664,7 @@ describe('UploadService.handleUpload — image uploads route through vision', ()
       );
     });
 
-    it('answers MCP convert_to_deck with an image URL with the unreadable error and makes no read', async () => {
+    it('answers MCP convert_to_deck with an image URL with the no-cards error and makes no read', async () => {
       const download = vi.spyOn(instrumentedAxios, 'get').mockResolvedValue({
         data: Buffer.from(ONE_BY_ONE_PNG_BASE64, 'base64'),
       } as never);
@@ -7699,8 +7701,8 @@ describe('UploadService.handleUpload — image uploads route through vision', ()
       expect(mockVisionCreate).toHaveBeenCalledTimes(1);
       expect(result).toEqual({
         kind: 'error',
-        code: 'unreadable',
-        message: UNREADABLE,
+        code: 'no_cards_generated',
+        message: NO_CARDS,
       });
     });
   });
