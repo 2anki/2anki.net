@@ -1815,20 +1815,6 @@
   {
     "type": "dependency",
     "from": "src/routes/McpRouter.ts",
-    "to": "src/data_layer/EventsRepository.ts",
-    "unresolvedTo": "../data_layer/EventsRepository",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "warn",
-      "name": "no-layer-skip-to-data-layer"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/routes/McpRouter.ts",
     "to": "src/data_layer/HeldDeckRepository.ts",
     "unresolvedTo": "../data_layer/HeldDeckRepository",
     "dependencyTypes": [
@@ -3638,20 +3624,6 @@
     "from": "src/routes/UploadRouter.ts",
     "to": "src/data_layer/DropboxRepository.ts",
     "unresolvedTo": "../data_layer/DropboxRepository",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "warn",
-      "name": "no-layer-skip-to-data-layer"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/routes/UploadRouter.ts",
-    "to": "src/data_layer/EventsRepository.ts",
-    "unresolvedTo": "../data_layer/EventsRepository",
     "dependencyTypes": [
       "local",
       "import"

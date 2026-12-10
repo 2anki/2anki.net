@@ -10,14 +10,24 @@ import type { AddressInfo } from 'node:net';
 const photoTerms = vi.hoisted(() => ({
   photosThisMonth: 0,
   disposableEmail: false,
-  boughtCreditsCover: false,
+  flagReadFails: false,
+  boughtCredits: 0,
+  creditReadFails: false,
+  ankifyComp: false,
   apkgDir: '',
 }));
 
 const mockMessageCreate = vi.hoisted(() => vi.fn());
 const mockGetCardUsage = vi.hoisted(() => vi.fn());
 const mockCountByNameForUser = vi.hoisted(() => vi.fn());
-const mockReadAiBudgetStatus = vi.hoisted(() => vi.fn());
+const mockGetPlanInputs = vi.hoisted(() => vi.fn());
+
+class DatabaseUnavailableError extends Error {
+  constructor() {
+    super('connection refused to 10.0.0.1 for user secret');
+    this.name = 'DatabaseUnavailableError';
+  }
+}
 
 vi.mock('../data_layer', () => ({
   getDatabase: vi.fn().mockReturnValue({}),
@@ -56,6 +66,22 @@ vi.mock('../data_layer/UsersRepository', () => ({
   }),
 }));
 
+vi.mock('../data_layer/createAiCreditReaders', () => ({
+  createAiCreditReaders: () => ({
+    getPlanInputs: mockGetPlanInputs,
+    sumActiveCredits: async () => 0,
+    sumActivePurchasedCredits: async () => photoTerms.boughtCredits,
+    activeGrantsLeft: async () => [],
+    activePurchasedGrantsLeft: async () => [],
+    activeGrantWindow: async () => ({
+      windowStart: new Date('2026-12-01T00:00:00Z'),
+      windowEnd: new Date('2027-12-01T00:00:00Z'),
+    }),
+    userCostSince: async () => 0,
+    userCostSplitSince: async () => ({ costUsd: 0, boughtCredits: 0 }),
+  }),
+}));
+
 vi.mock('../services/events/track', () => ({
   track: vi.fn(),
 }));
@@ -68,7 +94,6 @@ vi.mock('../lib/claude/ClaudeService', async (importActual) => ({
 vi.mock('../lib/claude/aiSpendGuard', async (importActual) => ({
   ...(await importActual<typeof import('../lib/claude/aiSpendGuard')>()),
   withAiBudget: (_subject: unknown, run: () => Promise<unknown>) => run(),
-  readAiBudgetStatus: mockReadAiBudgetStatus,
 }));
 
 vi.mock('node:child_process', async (importActual) => {
@@ -141,7 +166,7 @@ const ONE_BY_ONE_PNG_BASE64 =
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAAC0lEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
 
 const THROWAWAY_MESSAGE =
-  "Free photos aren't available on a throwaway email address. Change your email address to get them, or see the plans.";
+  "Free photos aren't available on a throwaway email address. Change your email to get them, or see the plans.";
 
 const FREE_QUOTA_MESSAGE =
   "Free plan is 5 photos per month. You've used 5. Paid plans include AI credits for more.";
@@ -183,24 +208,31 @@ describe('POST /api/image-occlusion/photo-to-deck — free photo terms', () => {
     mockLocals = FREE;
     photoTerms.photosThisMonth = 0;
     photoTerms.disposableEmail = false;
-    photoTerms.boughtCreditsCover = false;
+    photoTerms.flagReadFails = false;
+    photoTerms.boughtCredits = 0;
+    photoTerms.creditReadFails = false;
+    photoTerms.ankifyComp = false;
     photoTerms.apkgDir = fs.mkdtempSync(path.join(os.tmpdir(), 'photo-terms-'));
     mockCountByNameForUser.mockImplementation(async () =>
       Promise.resolve(photoTerms.photosThisMonth)
     );
-    mockGetCardUsage.mockImplementation(async () =>
-      Promise.resolve({
+    mockGetCardUsage.mockImplementation(async () => {
+      if (photoTerms.flagReadFails) throw new DatabaseUnavailableError();
+      return {
         cards_used: 0,
         month_started_at: null,
         disposable_email: photoTerms.disposableEmail,
-      })
-    );
-    mockReadAiBudgetStatus.mockImplementation(async () =>
-      Promise.resolve({
-        exhausted: !photoTerms.boughtCreditsCover,
-        balance: null,
-      })
-    );
+      };
+    });
+    mockGetPlanInputs.mockImplementation(async () => {
+      if (photoTerms.creditReadFails) throw new DatabaseUnavailableError();
+      return {
+        passes: [],
+        subscriptions: [],
+        patreon: false,
+        ankifyAccess: photoTerms.ankifyComp,
+      };
+    });
     mockMessageCreate.mockResolvedValue({
       model: 'claude-sonnet-5',
       stop_reason: 'end_turn',
@@ -213,6 +245,7 @@ describe('POST /api/image-occlusion/photo-to-deck — free photo terms', () => {
       usage: { input_tokens: 100, output_tokens: 50 },
     });
     vi.spyOn(console, 'info').mockImplementation(() => undefined);
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
   });
 
   afterEach(() => {
@@ -245,7 +278,7 @@ describe('POST /api/image-occlusion/photo-to-deck — free photo terms', () => {
   };
 
   describe.each(SOURCES)('from the %s client', (source) => {
-    it('refuses a free throwaway-email account before reading the photo', async () => {
+    it('refuses a free throwaway-email account before reading the photo, keeping the fields of the quota refusal', async () => {
       photoTerms.disposableEmail = true;
 
       const { status, body } = await postPhoto(source);
@@ -254,6 +287,8 @@ describe('POST /api/image-occlusion/photo-to-deck — free photo terms', () => {
       expect(body).toEqual({
         message: THROWAWAY_MESSAGE,
         code: 'disposable_email',
+        used: 0,
+        limit: 0,
       });
       expect(mockMessageCreate).not.toHaveBeenCalled();
       expect(mockCountByNameForUser).not.toHaveBeenCalled();
@@ -273,9 +308,9 @@ describe('POST /api/image-occlusion/photo-to-deck — free photo terms', () => {
       );
     });
 
-    it('refuses a throwaway-email account on its first photo of the month', async () => {
+    it('refuses a throwaway-email account whose bought credits are under one call', async () => {
       photoTerms.disposableEmail = true;
-      photoTerms.photosThisMonth = 0;
+      photoTerms.boughtCredits = 49;
 
       const { status } = await postPhoto(source);
 
@@ -284,21 +319,17 @@ describe('POST /api/image-occlusion/photo-to-deck — free photo terms', () => {
 
     it('builds the deck for a free throwaway-email account whose bought credits cover the photo', async () => {
       photoTerms.disposableEmail = true;
-      photoTerms.boughtCreditsCover = true;
+      photoTerms.boughtCredits = 250;
 
       const { status } = await postPhoto(source);
 
       expect(status).toBe(200);
       expect(mockMessageCreate).toHaveBeenCalledTimes(1);
-      expect(mockReadAiBudgetStatus).toHaveBeenCalledWith({
-        userId: 42,
-        boughtCredits: true,
-      });
     });
 
     it('keeps the 5-a-month quota for a throwaway-email account paying with bought credits', async () => {
       photoTerms.disposableEmail = true;
-      photoTerms.boughtCreditsCover = true;
+      photoTerms.boughtCredits = 250;
       photoTerms.photosThisMonth = 5;
 
       const { status, body } = await postPhoto(source);
@@ -313,7 +344,7 @@ describe('POST /api/image-occlusion/photo-to-deck — free photo terms', () => {
       const { status } = await postPhoto(source);
 
       expect(status).toBe(200);
-      expect(mockReadAiBudgetStatus).not.toHaveBeenCalled();
+      expect(mockGetPlanInputs).not.toHaveBeenCalled();
       expect(track).toHaveBeenCalledWith(
         'vision_photo_converted',
         expect.objectContaining({
@@ -356,9 +387,10 @@ describe('POST /api/image-occlusion/photo-to-deck — free photo terms', () => {
       }
     );
 
-    it('refuses a throwaway-email account on an Ankify comp with no plan, as any free account', async () => {
+    it('refuses a throwaway-email account on an Ankify comp with no plan, whose credits are not bought', async () => {
       photoTerms.disposableEmail = true;
-      photoTerms.boughtCreditsCover = false;
+      photoTerms.ankifyComp = true;
+      photoTerms.boughtCredits = 250;
 
       const { status, body } = await postPhoto(source);
 
@@ -378,10 +410,57 @@ describe('POST /api/image-occlusion/photo-to-deck — free photo terms', () => {
     });
   });
 
-  it('reads the flag of an ordinary free account and skips the bought-credits read', async () => {
+  describe('when a terms read fails', () => {
+    it('builds the deck when the flag read fails, logging only the error name', async () => {
+      photoTerms.flagReadFails = true;
+
+      const { status } = await postPhoto('web');
+
+      expect(status).toBe(200);
+      expect(mockMessageCreate).toHaveBeenCalledTimes(1);
+      expect(console.warn).toHaveBeenCalledWith(
+        JSON.stringify({
+          event: 'photo_free_terms_read_failed',
+          read: 'throwaway_address',
+          error: 'DatabaseUnavailableError',
+        })
+      );
+    });
+
+    it('keeps the monthly quota when the flag read fails', async () => {
+      photoTerms.flagReadFails = true;
+      photoTerms.photosThisMonth = 5;
+
+      const { status, body } = await postPhoto('web');
+
+      expect(status).toBe(429);
+      expect(body).toEqual({ message: FREE_QUOTA_MESSAGE, used: 5, limit: 5 });
+    });
+
+    it('builds the deck for a throwaway-email account when the bought-credit read fails, logging only the error name', async () => {
+      photoTerms.disposableEmail = true;
+      photoTerms.creditReadFails = true;
+
+      const { status } = await postPhoto('web');
+
+      expect(status).toBe(200);
+      expect(console.warn).toHaveBeenCalledWith(
+        JSON.stringify({
+          event: 'photo_free_terms_read_failed',
+          read: 'bought_credits',
+          error: 'DatabaseUnavailableError',
+        })
+      );
+      expect(console.warn).not.toHaveBeenCalledWith(
+        expect.stringContaining('secret')
+      );
+    });
+  });
+
+  it('reads the flag of an ordinary free account and skips the bought-credit read', async () => {
     await postPhoto('web');
 
     expect(mockGetCardUsage).toHaveBeenCalledWith(42);
-    expect(mockReadAiBudgetStatus).not.toHaveBeenCalled();
+    expect(mockGetPlanInputs).not.toHaveBeenCalled();
   });
 });

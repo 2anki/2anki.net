@@ -15,7 +15,11 @@ vi.mock('../../../../lib/hooks/useUserLocals', () => ({
   useUserLocals: () => mockUseUserLocals(),
 }));
 
-function renderCard(opts: { paying?: boolean; loading?: boolean }) {
+function renderCard(opts: {
+  paying?: boolean;
+  loading?: boolean;
+  throwawayAddress?: boolean;
+}) {
   if (opts.loading) {
     mockUseUserLocals.mockReturnValue({ data: undefined });
   } else {
@@ -26,6 +30,9 @@ function renderCard(opts: { paying?: boolean; loading?: boolean }) {
           patreon: opts.paying ?? false,
           subscriptions: [],
         },
+        ...(opts.throwawayAddress == null
+          ? {}
+          : { user: { disposable_email: opts.throwawayAddress } }),
       },
     });
   }
@@ -104,6 +111,42 @@ describe('ExploreCard', () => {
 
   it('hides the free-plan hint for paying users', () => {
     renderCard({ paying: true });
+    expect(
+      screen.queryByText('Free plan: 5 photos per month')
+    ).not.toBeInTheDocument();
+  });
+
+  it('tells a free account on a throwaway address it has no free photos, with links out', () => {
+    renderCard({ paying: false, throwawayAddress: true });
+    expect(
+      screen.queryByText('Free plan: 5 photos per month')
+    ).not.toBeInTheDocument();
+    const hint = screen.getByText(
+      /Free photos aren't available on a throwaway email address; bought AI credits still work\./
+    );
+    expect(hint.textContent).toBe(
+      "Free photos aren't available on a throwaway email address; bought AI credits still work. Change your email to get free photos, or see the plans."
+    );
+    expect(
+      screen.getByRole('link', { name: 'Change your email' })
+    ).toHaveAttribute('href', '/account');
+    expect(screen.getByRole('link', { name: 'see the plans' })).toHaveAttribute(
+      'href',
+      '/pricing?from=photo-disposable-email'
+    );
+  });
+
+  it('keeps the free-plan hint for an account the server reports as not on a throwaway address', () => {
+    renderCard({ paying: false, throwawayAddress: false });
+    expect(
+      screen.getByText('Free plan: 5 photos per month')
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/throwaway/)).not.toBeInTheDocument();
+  });
+
+  it('shows no photo hint to a paying account', () => {
+    renderCard({ paying: true, throwawayAddress: false });
+    expect(screen.queryByText(/throwaway/)).not.toBeInTheDocument();
     expect(
       screen.queryByText('Free plan: 5 photos per month')
     ).not.toBeInTheDocument();

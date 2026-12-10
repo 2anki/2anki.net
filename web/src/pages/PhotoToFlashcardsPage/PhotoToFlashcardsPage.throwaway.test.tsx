@@ -18,16 +18,26 @@ vi.mock('../../lib/image/prepareImageForVision', () => ({
   })),
 }));
 
+const mockUseUserLocals = vi.fn();
 vi.mock('../../lib/hooks/useUserLocals', () => ({
-  useUserLocals: () => ({
-    data: { locals: { patreon: false, subscriptions: [] } },
-  }),
+  useUserLocals: () => mockUseUserLocals(),
 }));
+
+function setAccount(opts: { paying: boolean; throwawayAddress: boolean }) {
+  mockUseUserLocals.mockReturnValue({
+    data: {
+      locals: { patreon: opts.paying, subscriptions: [] },
+      user: { disposable_email: opts.throwawayAddress },
+    },
+  });
+}
 
 const THROWAWAY_REFUSAL = {
   message:
-    "Free photos aren't available on a throwaway email address. Change your email address to get them, or see the plans.",
+    "Free photos aren't available on a throwaway email address. Change your email to get them, or see the plans.",
   code: 'disposable_email',
+  used: 0,
+  limit: 0,
 };
 
 const QUOTA_REFUSAL = {
@@ -36,6 +46,9 @@ const QUOTA_REFUSAL = {
   used: 5,
   limit: 5,
 };
+
+const HINT_TEXT =
+  "Free photos aren't available on a throwaway email address; bought AI credits still work. Change your email to get free photos, or see the plans.";
 
 function respondWith(body: unknown) {
   vi.stubGlobal(
@@ -49,8 +62,8 @@ function respondWith(body: unknown) {
   );
 }
 
-async function convertOnePhoto() {
-  render(
+function renderPage() {
+  return render(
     <QueryClientProvider
       client={
         new QueryClient({ defaultOptions: { queries: { retry: false } } })
@@ -61,15 +74,24 @@ async function convertOnePhoto() {
       </MemoryRouter>
     </QueryClientProvider>
   );
+}
+
+function convertOnePhoto() {
+  renderPage();
   const input = document.getElementById('photo-file-input') as HTMLInputElement;
   const photo = new File(['x'], 'note.jpg', { type: 'image/jpeg' });
   fireEvent.change(input, { target: { files: [photo] } });
   fireEvent.click(screen.getByText('Get cards'));
 }
 
-describe('PhotoToFlashcardsPage — refused for a throwaway email address', () => {
+function subtitle(): HTMLElement {
+  return screen.getByText(/Turn a photo of your notes, slides, or textbook/);
+}
+
+describe('PhotoToFlashcardsPage — throwaway email address', () => {
   beforeEach(() => {
     mockTrack.mockClear();
+    setAccount({ paying: false, throwawayAddress: false });
     vi.stubGlobal('URL', {
       ...URL,
       createObjectURL: vi.fn(() => 'blob:fake'),
@@ -81,56 +103,87 @@ describe('PhotoToFlashcardsPage — refused for a throwaway email address', () =
     vi.unstubAllGlobals();
   });
 
-  it('names the throwaway address and links to the account page and the plans', async () => {
-    respondWith(THROWAWAY_REFUSAL);
+  describe('before a photo is sent', () => {
+    it('tells a free account on a throwaway address it has no free photos, with links out', () => {
+      setAccount({ paying: false, throwawayAddress: true });
 
-    await convertOnePhoto();
+      renderPage();
 
-    const notice = await screen.findByText(
-      /Free photos aren't available on a throwaway email address\./
-    );
-    expect(notice.textContent).toBe(
-      "Free photos aren't available on a throwaway email address. Change your email to get them, or see the plans."
-    );
-    expect(
-      screen.getByRole('link', { name: 'Change your email' })
-    ).toHaveAttribute('href', '/account');
-    expect(screen.getByRole('link', { name: 'see the plans' })).toHaveAttribute(
-      'href',
-      '/pricing?from=photo-disposable-email'
-    );
-    expect(screen.queryByText(/Free plan is 5 photos per month/)).toBeNull();
-  });
-
-  it('records the refusal as a quota stop marked as a throwaway address', async () => {
-    respondWith(THROWAWAY_REFUSAL);
-
-    await convertOnePhoto();
-
-    await screen.findByText(/throwaway email address/);
-    expect(mockTrack).toHaveBeenCalledWith('photo_quota_reached', {
-      used: 0,
-      limit: 0,
-      disposable_address: true,
-    });
-  });
-
-  it('keeps the ordinary monthly quota message and event for every other free account', async () => {
-    respondWith(QUOTA_REFUSAL);
-
-    await convertOnePhoto();
-
-    await waitFor(() => {
+      expect(subtitle().textContent).toContain(HINT_TEXT);
+      expect(subtitle().textContent).not.toContain('Free plan: 5 photos');
       expect(
-        screen.getByText(
-          'Free plan is 5 photos per month. Paid plans include AI credits for more.'
-        )
-      ).toBeInTheDocument();
+        screen.getByRole('link', { name: 'Change your email' })
+      ).toHaveAttribute('href', '/account');
+      expect(
+        screen.getByRole('link', { name: 'see the plans' })
+      ).toHaveAttribute('href', '/pricing?from=photo-disposable-email');
     });
-    expect(mockTrack).toHaveBeenCalledWith('photo_quota_reached', {
-      used: 5,
-      limit: 5,
+
+    it('keeps the free-plan line for an ordinary free account', () => {
+      renderPage();
+
+      expect(subtitle().textContent).toContain(
+        'Free plan: 5 photos per month.'
+      );
+      expect(subtitle().textContent).not.toContain('throwaway');
     });
-    expect(screen.queryByText(/throwaway/)).toBeNull();
+
+    it('shows a paying account neither line', () => {
+      setAccount({ paying: true, throwawayAddress: false });
+
+      renderPage();
+
+      expect(subtitle().textContent).not.toContain('Free plan');
+      expect(subtitle().textContent).not.toContain('throwaway');
+    });
+  });
+
+  describe('when the server refuses the photo', () => {
+    it('names the throwaway address and links to the account page and the plans', async () => {
+      respondWith(THROWAWAY_REFUSAL);
+
+      convertOnePhoto();
+
+      const notice = await screen.findByText(
+        /Free photos aren't available on a throwaway email address\. /
+      );
+      expect(notice.textContent).toBe(
+        "Free photos aren't available on a throwaway email address. Change your email to get them, or see the plans."
+      );
+      expect(screen.queryByText(/Free plan is 0 photos/)).toBeNull();
+    });
+
+    it('records no photo_quota_reached event, so the quota funnel counts only the monthly limit', async () => {
+      respondWith(THROWAWAY_REFUSAL);
+
+      convertOnePhoto();
+
+      await screen.findByText(
+        /Free photos aren't available on a throwaway email address\. /
+      );
+      expect(mockTrack).not.toHaveBeenCalledWith(
+        'photo_quota_reached',
+        expect.anything()
+      );
+    });
+
+    it('keeps the ordinary monthly quota message and event for every other free account', async () => {
+      respondWith(QUOTA_REFUSAL);
+
+      convertOnePhoto();
+
+      await waitFor(() => {
+        expect(
+          screen.getByText(
+            'Free plan is 5 photos per month. Paid plans include AI credits for more.'
+          )
+        ).toBeInTheDocument();
+      });
+      expect(mockTrack).toHaveBeenCalledWith('photo_quota_reached', {
+        used: 5,
+        limit: 5,
+      });
+      expect(screen.queryByText(/throwaway/)).toBeNull();
+    });
   });
 });

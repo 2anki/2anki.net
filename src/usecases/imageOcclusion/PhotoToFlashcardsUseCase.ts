@@ -11,10 +11,8 @@ import {
 } from '../../lib/claude/ClaudeService';
 import { PythonExitError } from '../../lib/anki/buildPythonExitError';
 import { ANKI_MATH_FRAGMENT } from '../../lib/claude/ankiMathFragment';
-import {
-  readAiBudgetStatus,
-  withAiBudget,
-} from '../../lib/claude/aiSpendGuard';
+import { withAiBudget } from '../../lib/claude/aiSpendGuard';
+import { errorName } from '../../lib/log/errorName';
 import {
   countVisionTokens,
   VISION_TOKEN_CEILING,
@@ -29,7 +27,6 @@ import { track } from '../../services/events/track';
 import { recordClaudeUsage } from '../../lib/claude/recordClaudeUsage';
 import { computeUsageCostUsd } from '../../lib/claude/pricing';
 import type { IEventsRepository } from '../../data_layer/EventsRepository';
-import type UsersRepository from '../../data_layer/UsersRepository';
 import { buildDeckStyle } from '../../lib/parser/buildDeckStyle';
 import CardOption from '../../lib/parser/Settings/CardOption';
 import {
@@ -47,7 +44,10 @@ export const FREE_PHOTO_QUOTA_PER_MONTH = 5;
 const VISION_PHOTO_EVENT = 'vision_photo_converted';
 export const THROWAWAY_EMAIL_PHOTO_CODE = 'disposable_email';
 
-export type PhotoTermsReader = Pick<UsersRepository, 'getCardUsage'>;
+export interface PhotoTermsReader {
+  isThrowawayAddress(userId: number): Promise<boolean>;
+  boughtCreditsCover(userId: number, now: Date): Promise<boolean>;
+}
 
 export type PhotoDensity = 'sparse' | 'balanced' | 'dense';
 export type PhotoMode = 'generative' | 'verbatim';
@@ -336,15 +336,21 @@ export function makeFreeQuotaReachedError(
   return err;
 }
 
+// used and limit keep the shape of the monthly quota refusal, so a client
+// that reads only those fields still shows a limit: this account's is zero.
 export function makeThrowawayEmailPhotoError(): Error & {
   status: number;
   code: string;
+  used: number;
+  limit: number;
 } {
   const err = new Error(
-    "Free photos aren't available on a throwaway email address. Change your email address to get them, or see the plans."
-  ) as Error & { status: number; code: string };
+    "Free photos aren't available on a throwaway email address. Change your email to get them, or see the plans."
+  ) as Error & { status: number; code: string; used: number; limit: number };
   err.status = 429;
   err.code = THROWAWAY_EMAIL_PHOTO_CODE;
+  err.used = 0;
+  err.limit = 0;
   return err;
 }
 
@@ -628,21 +634,48 @@ function buildDeckInfo(
   };
 }
 
+async function readFailingOpen(
+  read: string,
+  run: () => Promise<boolean>,
+  onFailure: boolean
+): Promise<boolean> {
+  try {
+    return await run();
+  } catch (error) {
+    console.warn(
+      JSON.stringify({
+        event: 'photo_free_terms_read_failed',
+        read,
+        error: errorName(error),
+      })
+    );
+    return onFailure;
+  }
+}
+
 export class PhotoToFlashcardsUseCase {
   constructor(
     private readonly events?: IEventsRepository,
     private readonly accounts?: PhotoTermsReader
   ) {}
 
+  // Both reads fail open: an outage on our side never refuses a photo that
+  // main would have read, so a failed read leaves the ordinary free terms.
   private async losesFreePhotos(userId: number | null): Promise<boolean> {
-    if (this.accounts == null || userId == null) return false;
-    const terms = await this.accounts.getCardUsage(userId);
-    if (terms.disposable_email !== true) return false;
-    const boughtCredits = await readAiBudgetStatus({
-      userId,
-      boughtCredits: true,
-    });
-    return boughtCredits.exhausted;
+    const accounts = this.accounts;
+    if (accounts == null || userId == null) return false;
+    const flagged = await readFailingOpen(
+      'throwaway_address',
+      () => accounts.isThrowawayAddress(userId),
+      false
+    );
+    if (!flagged) return false;
+    const covered = await readFailingOpen(
+      'bought_credits',
+      () => accounts.boughtCreditsCover(userId, new Date()),
+      true
+    );
+    return !covered;
   }
 
   async generateCards(

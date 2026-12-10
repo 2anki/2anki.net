@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Trans, useTranslation } from 'react-i18next';
+import { useTranslation } from 'react-i18next';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 
@@ -10,6 +10,11 @@ import { track } from '../../lib/analytics/track';
 import styles from '../../styles/shared.module.css';
 import pageStyles from './PhotoToFlashcardsPage.module.css';
 import { readPhotoHandoff } from '../../lib/photos/photosFromUpload';
+import {
+  THROWAWAY_EMAIL_CODE,
+  ThrowawayEmailPhotoHint,
+  ThrowawayEmailPhotoRefusal,
+} from '../../components/ThrowawayEmailPhotoNotice/ThrowawayEmailPhotoNotice';
 import {
   prepareImageForVision,
   type PreparedImage,
@@ -38,20 +43,6 @@ interface SelectedPhoto {
 }
 
 const MIN_CARDS = 1;
-
-const THROWAWAY_EMAIL_CODE = 'disposable_email';
-
-function ThrowawayEmailPhotoNotice() {
-  return (
-    <Trans
-      i18nKey="accountx:limit.disposableEmailPhoto"
-      components={{
-        email: <Link to="/account" />,
-        plans: <Link to="/pricing?from=photo-disposable-email" />,
-      }}
-    />
-  );
-}
 const MAX_CARDS = 20;
 const DEFAULT_CARDS = 10;
 
@@ -118,6 +109,7 @@ export function PhotoToFlashcardsPage() {
   const { data } = useUserLocals();
   const queryClient = useQueryClient();
   const isPaying = isPayingUser(data?.locals);
+  const onThrowawayAddress = data?.user?.disposable_email === true;
 
   const [deckName, setDeckName] = useState('');
   const [photos, setPhotos] = useState<SelectedPhoto[]>([]);
@@ -318,12 +310,7 @@ export function PhotoToFlashcardsPage() {
         limit?: number;
       };
       if (body.code === THROWAWAY_EMAIL_CODE) {
-        track('photo_quota_reached', {
-          used: 0,
-          limit: 0,
-          disposable_address: true,
-        });
-        return { error: <ThrowawayEmailPhotoNotice /> };
+        return { error: <ThrowawayEmailPhotoRefusal /> };
       }
       const limit = body.limit ?? 5;
       const used = body.used ?? limit;
@@ -449,7 +436,15 @@ export function PhotoToFlashcardsPage() {
         <h1 className={styles.title}>{t('photo.title')}</h1>
         <p className={styles.subtitle}>
           {t('photo.subtitle')}
-          {!isPaying && t('photo.freePlanSuffix')}
+          {!isPaying &&
+            (onThrowawayAddress ? (
+              <>
+                {' '}
+                <ThrowawayEmailPhotoHint />
+              </>
+            ) : (
+              t('photo.freePlanSuffix')
+            ))}
         </p>
       </header>
 

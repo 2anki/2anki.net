@@ -28,15 +28,13 @@ const boughtCredits = vi.hoisted(() => ({ cover: false }));
 vi.mock('../../lib/claude/aiSpendGuard', async (importActual) => ({
   ...(await importActual<typeof import('../../lib/claude/aiSpendGuard')>()),
   withAiBudget: (_subject: unknown, run: () => Promise<unknown>) => run(),
-  readAiBudgetStatus: async () =>
-    Promise.resolve({ exhausted: !boughtCredits.cover, balance: null }),
 }));
 
 const ONE_PIXEL_PNG_BASE64 =
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==';
 
 const THROWAWAY_MESSAGE =
-  "Free photos aren't available on a throwaway email address. Change your email address to get them, or see the plans.";
+  "Free photos aren't available on a throwaway email address. Change your email to get them, or see the plans.";
 
 interface RecordedResult {
   tool: string;
@@ -59,11 +57,8 @@ function photoUseCase(options: {
     countByNameForUser: async () => options.photosThisMonth,
   } as unknown as IEventsRepository;
   const accounts = {
-    getCardUsage: async () => ({
-      cards_used: 0,
-      month_started_at: null,
-      disposable_email: options.disposableEmail,
-    }),
+    isThrowawayAddress: async () => options.disposableEmail,
+    boughtCreditsCover: async () => boughtCredits.cover,
   };
   return new PhotoToFlashcardsUseCase(events, accounts);
 }
@@ -231,13 +226,15 @@ describe('photo_to_deck for a throwaway-email account', () => {
 });
 
 describe('convert_to_deck when the upload path refuses a photo for a throwaway address', () => {
-  it('passes the disposable_email code and message through', async () => {
+  it('answers not_created with the throwaway line and the plans link, not the monthly photo limit', async () => {
     const refusal = makeThrowawayEmailPhotoError();
     const { client, results } = await connect({
       uploadEntry: (_req, res) => {
         res.status(refusal.status).json({
           code: refusal.code,
           message: refusal.message,
+          used: refusal.used,
+          limit: refusal.limit,
         });
       },
     });
@@ -247,9 +244,13 @@ describe('convert_to_deck when the upload path refuses a photo for a throwaway a
       arguments: { text: 'not really a png', filename: 'screenshot.png' },
     })) as CallResult;
 
-    expect(result.content[0].text).toBe(THROWAWAY_MESSAGE);
+    const message = `${THROWAWAY_MESSAGE} Plan details: https://2anki.net/pricing/?ref=mcp&k=photo&a=a`;
+    expect(result.isError).not.toBe(true);
+    expect(result.content[0].text).toBe(message);
     expect(result.structuredContent).toMatchObject({
       code: 'disposable_email',
+      status: 'not_created',
+      reason: 'disposable_email',
     });
     expect(results[0]).toMatchObject({
       tool: 'convert_to_deck',

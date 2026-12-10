@@ -233,6 +233,7 @@ const MONTHLY_LIMIT_CODE = 'monthly_limit';
 const NOT_CREATED_CODES = new Set([
   MONTHLY_LIMIT_CODE,
   MONTHLY_PHOTO_LIMIT_CODE,
+  THROWAWAY_EMAIL_PHOTO_CODE,
 ]);
 
 // What a monthly-limit outcome did with the cards over the limit. Empty for a

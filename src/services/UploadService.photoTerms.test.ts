@@ -13,7 +13,7 @@ const photoTerms = vi.hoisted(() => ({
 }));
 
 const mockMessageCreate = vi.hoisted(() => vi.fn());
-const mockReadAiBudgetStatus = vi.hoisted(() => vi.fn());
+const mockBoughtCreditsCover = vi.hoisted(() => vi.fn());
 
 vi.mock('../services/events/track', () => ({
   track: vi.fn(),
@@ -27,7 +27,6 @@ vi.mock('../lib/claude/ClaudeService', async (importActual) => ({
 vi.mock('../lib/claude/aiSpendGuard', async (importActual) => ({
   ...(await importActual<typeof import('../lib/claude/aiSpendGuard')>()),
   withAiBudget: (_subject: unknown, run: () => Promise<unknown>) => run(),
-  readAiBudgetStatus: mockReadAiBudgetStatus,
 }));
 
 vi.mock('node:child_process', async (importActual) => {
@@ -66,7 +65,7 @@ const ONE_BY_ONE_PNG_BASE64 =
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAAC0lEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
 
 const THROWAWAY_MESSAGE =
-  "Free photos aren't available on a throwaway email address. Change your email address to get them, or see the plans.";
+  "Free photos aren't available on a throwaway email address. Change your email to get them, or see the plans.";
 
 function usersRepository(): UsersRepository {
   return {
@@ -107,7 +106,11 @@ async function uploadPhoto(locals: Record<string, unknown>) {
     } as unknown as JobRepository,
     users,
     ...fakeUploadServiceDeps({
-      photoToFlashcards: new PhotoToFlashcardsUseCase(photoEvents(), users),
+      photoToFlashcards: new PhotoToFlashcardsUseCase(photoEvents(), {
+        isThrowawayAddress: async (userId) =>
+          (await users.getCardUsage(userId)).disposable_email === true,
+        boughtCreditsCover: mockBoughtCreditsCover,
+      }),
     })
   );
   const req = {
@@ -160,11 +163,8 @@ describe('UploadService — a single photo dropped on the upload page, free phot
     );
     process.env.WORKSPACE_BASE = photoTerms.apkgDir;
     __setFeatureFlagDependencies({ repository: noFlagsSet() });
-    mockReadAiBudgetStatus.mockImplementation(async () =>
-      Promise.resolve({
-        exhausted: !photoTerms.boughtCreditsCover,
-        balance: null,
-      })
+    mockBoughtCreditsCover.mockImplementation(async () =>
+      Promise.resolve(photoTerms.boughtCreditsCover)
     );
     mockMessageCreate.mockResolvedValue({
       model: 'claude-sonnet-5',
@@ -198,6 +198,8 @@ describe('UploadService — a single photo dropped on the upload page, free phot
     expect(json).toEqual({
       code: 'disposable_email',
       message: THROWAWAY_MESSAGE,
+      used: 0,
+      limit: 0,
     });
     expect(mockMessageCreate).not.toHaveBeenCalled();
     expect(track).toHaveBeenCalledWith(
@@ -235,7 +237,7 @@ describe('UploadService — a single photo dropped on the upload page, free phot
     const { status } = await uploadPhoto({});
 
     expect(status).toBe(200);
-    expect(mockReadAiBudgetStatus).not.toHaveBeenCalled();
+    expect(mockBoughtCreditsCover).not.toHaveBeenCalled();
   });
 
   it('builds the deck for a throwaway-email account whose bought credits cover the photo', async () => {
@@ -260,7 +262,7 @@ describe('UploadService — a single photo dropped on the upload page, free phot
       const { status } = await uploadPhoto(locals);
 
       expect(status).toBe(200);
-      expect(mockReadAiBudgetStatus).not.toHaveBeenCalled();
+      expect(mockBoughtCreditsCover).not.toHaveBeenCalled();
     }
   );
 });

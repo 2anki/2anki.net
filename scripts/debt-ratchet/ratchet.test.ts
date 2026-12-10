@@ -26,7 +26,7 @@ import type { DebtCounts, OxlintDiagnostic } from './ratchet';
 
 const repoRoot = path.resolve(__dirname, '../..');
 
-const KNOWN_LAYER_SKIP_CEILING = 290;
+const KNOWN_LAYER_SKIP_CEILING = 288;
 const DEBT_CEILINGS = {
   'console-log': 99,
   debugger: 0,

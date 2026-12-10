@@ -803,11 +803,11 @@ export class McpToolsService {
     try {
       return await this.photoToFlashcards.generateCards(input);
     } catch (error) {
-      if (isFreePhotoQuotaError(error)) {
-        throw new PhotoLimitReachedError(input.owner, error.used, error.limit);
-      }
       if (isThrowawayEmailPhotoError(error)) {
         throw new ThrowawayEmailPhotoError(input.owner, error.message);
+      }
+      if (isFreePhotoQuotaError(error)) {
+        throw new PhotoLimitReachedError(input.owner, error.used, error.limit);
       }
       throw error;
     }
@@ -1383,6 +1383,17 @@ export class McpToolsService {
         this.cardsOverLimit(res) ?? candidateCards
       );
     }
+    const code = this.errorCode(res.body);
+    if (code === THROWAWAY_EMAIL_PHOTO_CODE) {
+      return {
+        kind: 'error',
+        code,
+        message: new ThrowawayEmailPhotoError(
+          owner,
+          this.errorMessage(res.body, code)
+        ).message,
+      };
+    }
     const photoQuota = this.photoQuotaFromBody(res);
     if (photoQuota != null) {
       return {
@@ -1395,7 +1406,6 @@ export class McpToolsService {
         ).message,
       };
     }
-    const code = this.errorCode(res.body);
     return {
       kind: 'error',
       message: this.errorMessage(res.body, code),

@@ -109,6 +109,7 @@
     "disposableEmail_one": "Con un correo desechable, puedes convertir hasta {{count}} tarjeta a la vez. <email>Cambia tu correo</email> para convertir más o <plans>mira los planes</plans>.",
     "disposableEmail_other": "Con un correo desechable, puedes convertir hasta {{count}} tarjetas a la vez. <email>Cambia tu correo</email> para convertir más o <plans>mira los planes</plans>.",
     "disposableEmailPhoto": "Con un correo desechable no hay fotos gratis. <email>Cambia tu correo</email> para tenerlas o <plans>mira los planes</plans>.",
+    "disposableEmailPhotoHint": "Con un correo desechable no hay fotos gratis; los créditos de IA comprados siguen funcionando. <email>Cambia tu correo</email> para tener fotos gratis o <plans>mira los planes</plans>.",
     "deckCapSubheading": "Consigue un pase para convertirlo todo ahora.",
     "payOnce": "Paga una vez — sin suscripción",
     "passIncludes": "Todos los pases incluyen",

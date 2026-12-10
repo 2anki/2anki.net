@@ -5,6 +5,7 @@ import { Link } from 'react-router-dom';
 import { track } from '../../../../lib/analytics/track';
 import { isPayingUser } from '../../../../components/NavigationBar/helpers/getPlanLabel';
 import { useUserLocals } from '../../../../lib/hooks/useUserLocals';
+import { ThrowawayEmailPhotoHint } from '../../../../components/ThrowawayEmailPhotoNotice/ThrowawayEmailPhotoNotice';
 import styles from './ExploreCard.module.css';
 
 function MultipleChoiceIcon() {
@@ -81,6 +82,7 @@ export function ExploreCard() {
 
   const isPaying = isPayingUser(data?.locals);
   const showFreePlanHint = data != null && !isPaying;
+  const onThrowawayAddress = data?.user?.disposable_email === true;
 
   return (
     <section className={styles.wrapper} aria-labelledby="explore-card-heading">
@@ -121,7 +123,11 @@ export function ExploreCard() {
             </p>
             {showFreePlanHint && (
               <p className={styles.rowHint}>
-                {t('upload.explore.freePhotoHint')}
+                {onThrowawayAddress ? (
+                  <ThrowawayEmailPhotoHint />
+                ) : (
+                  t('upload.explore.freePhotoHint')
+                )}
               </p>
             )}
           </div>
