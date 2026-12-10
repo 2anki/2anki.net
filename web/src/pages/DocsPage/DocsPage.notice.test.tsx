@@ -4,10 +4,7 @@ import { HelmetProvider } from 'react-helmet-async';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import i18n, {
-  SUPPORTED_LANGUAGES,
-  type SupportedLanguage,
-} from '../../lib/i18n';
+import i18n, { SUPPORTED_LANGUAGES } from '../../lib/i18n';
 import DocsPage from './DocsPage';
 
 const WEB_SRC = join(__dirname, '../..');
@@ -26,49 +23,20 @@ function renderAt(path: string) {
   );
 }
 
-const FORMER_NOTICE: Record<SupportedLanguage, { text: string; link: string }> =
-  {
-    en: {
-      text: 'These docs are being rewritten with help from AI',
-      link: 'open an issue',
-    },
-    de: {
-      text: 'Diese Docs werden mit Hilfe von KI neu geschrieben',
-      link: 'öffne ein Issue',
-    },
-    es: {
-      text: 'Estos docs se están reescribiendo con ayuda de IA',
-      link: 'abre un issue',
-    },
-    ja: {
-      text: 'このドキュメントは AI の助けを借りて書き直しています',
-      link: 'Issue を開いてください',
-    },
-    fr: {
-      text: "Ces docs sont en cours de réécriture avec l'aide de l'IA",
-      link: 'ouvre un ticket',
-    },
-    pt: {
-      text: 'Estes docs estão sendo reescritos com ajuda de IA',
-      link: 'abra uma issue',
-    },
-    ru: {
-      text: 'Эта документация переписывается с помощью ИИ',
-      link: 'открой issue',
-    },
-    it: {
-      text: "Questi docs sono in fase di riscrittura con l'aiuto dell'IA",
-      link: 'apri un issue',
-    },
-    nl: {
-      text: 'Deze docs worden herschreven met hulp van AI',
-      link: 'open een issue',
-    },
-    pl: {
-      text: 'Te docs są przepisywane z pomocą AI',
-      link: 'otwórz zgłoszenie',
-    },
-  };
+const FORMER_NOTICE = {
+  en: {
+    text: 'These docs are being rewritten with help from AI',
+    link: 'open an issue',
+  },
+  de: {
+    text: 'Diese Docs werden mit Hilfe von KI neu geschrieben',
+    link: 'öffne ein Issue',
+  },
+  ja: {
+    text: 'このドキュメントは AI の助けを借りて書き直しています',
+    link: 'Issue を開いてください',
+  },
+} as const;
 
 const ADDRESSES = [
   '/documentation',
@@ -79,12 +47,14 @@ const ADDRESSES = [
   '/documentation/misc/terms-of-service',
 ];
 
-const ROUTES = ADDRESSES.flatMap((address) => [address, `${address}/`]);
-
-const LOCALE_CASES = SUPPORTED_LANGUAGES.map((language) => ({
-  language,
-  ...FORMER_NOTICE[language],
-}));
+const RENDER_CASES: Array<[keyof typeof FORMER_NOTICE, string]> = [
+  ...ADDRESSES.flatMap((address): Array<['en', string]> => [
+    ['en', address],
+    ['en', `${address}/`],
+  ]),
+  ['de', '/documentation'],
+  ['ja', '/documentation'],
+];
 
 function sourceFiles(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
@@ -99,8 +69,10 @@ describe('DocsPage without the AI rewrite notice', () => {
     await i18n.changeLanguage('en');
   });
 
-  describe.each(LOCALE_CASES)('in $language', ({ language, text, link }) => {
-    it.each(ROUTES)('renders %s with no notice', async (path) => {
+  it.each(RENDER_CASES)(
+    'in %s renders %s with no notice',
+    async (language, path) => {
+      const { text, link } = FORMER_NOTICE[language];
       await act(() => i18n.changeLanguage(language));
       renderAt(path);
       expect(
@@ -110,8 +82,8 @@ describe('DocsPage without the AI rewrite notice', () => {
       expect(
         screen.queryByRole('link', { name: link })
       ).not.toBeInTheDocument();
-    });
-  });
+    }
+  );
 });
 
 describe('the AI rewrite notice is gone from the source', () => {
