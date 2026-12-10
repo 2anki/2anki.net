@@ -8,6 +8,7 @@ import { useUserLocals } from '../../lib/hooks/useUserLocals';
 import { useAppLanguage } from '../../lib/i18n/useAppLanguage';
 import { AI_CREDITS_QUERY_KEY } from '../../lib/hooks/useAiCredits';
 import { aiCreditsExhaustedCopyKey } from '../../components/ChatPanel/aiCreditsExhaustedCopy';
+import { BuyCreditsButton } from '../../components/BuyCreditsButton/BuyCreditsButton';
 import { isPayingUser } from '../../components/NavigationBar/helpers/getPlanLabel';
 import { track } from '../../lib/analytics/track';
 import styles from '../../styles/shared.module.css';
@@ -135,6 +136,7 @@ export function PhotoToFlashcardsPage() {
   const [status, setStatus] = useState<Status>('idle');
   const [cardCount, setCardCount] = useState(0);
   const [error, setError] = useState<ReactNode>(null);
+  const [creditsError, setCreditsError] = useState<string | null>(null);
   const [uploadSource, setUploadSource] = useState<UploadSource>('library');
   const [includeSourceImage, setIncludeSourceImage] = useState(true);
   const [targetCardCount, setTargetCardCount] =
@@ -148,6 +150,9 @@ export function PhotoToFlashcardsPage() {
   );
   const [building, setBuilding] = useState(false);
   const [choiceError, setChoiceError] = useState<string | null>(null);
+  const [choiceCreditsError, setChoiceCreditsError] = useState<string | null>(
+    null
+  );
   const [handoffNotice, setHandoffNotice] = useState<{
     loaded: number;
     skipped: number;
@@ -170,6 +175,7 @@ export function PhotoToFlashcardsPage() {
     setPendingChoice(null);
     setBuilding(false);
     setChoiceError(null);
+    setChoiceCreditsError(null);
   };
 
   const reset = () => {
@@ -178,6 +184,7 @@ export function PhotoToFlashcardsPage() {
     setStatus('idle');
     setCardCount(0);
     setError(null);
+    setCreditsError(null);
     setVerbatimEmptyState(false);
     setHandoffNotice(null);
     closeChoice();
@@ -187,6 +194,7 @@ export function PhotoToFlashcardsPage() {
   const appendPhotos = (incoming: File[], source: UploadSource) => {
     if (incoming.length === 0) return;
     setError(null);
+    setCreditsError(null);
 
     const accepted: SelectedPhoto[] = [];
     let rejection: string | null = null;
@@ -282,11 +290,13 @@ export function PhotoToFlashcardsPage() {
     setCardCount(0);
     setVerbatimEmptyState(false);
     setError(null);
+    setCreditsError(null);
   };
 
   type DeckOutcome =
     | { cardCount: number }
     | { error: ReactNode }
+    | { creditsExhausted: string }
     | { noQuestions: true }
     | { needsChoice: PhotoNeedsChoice };
 
@@ -388,7 +398,9 @@ export function PhotoToFlashcardsPage() {
     if (res.status === 402) {
       queryClient.invalidateQueries({ queryKey: AI_CREDITS_QUERY_KEY });
       return {
-        error: t(aiCreditsExhaustedCopyKey(data?.locals), { ns: 'chat' }),
+        creditsExhausted: t(aiCreditsExhaustedCopyKey(data?.locals), {
+          ns: 'chat',
+        }),
       };
     }
     if (!res.ok) {
@@ -432,6 +444,7 @@ export function PhotoToFlashcardsPage() {
       return;
     }
     setError(null);
+    setCreditsError(null);
     setVerbatimEmptyState(false);
     closeChoice();
     setStatus('reading');
@@ -453,6 +466,11 @@ export function PhotoToFlashcardsPage() {
         const result = await convertOnePhoto(photo, name, activeMode);
         if ('error' in result) {
           setError(result.error);
+          setStatus('idle');
+          return;
+        }
+        if ('creditsExhausted' in result) {
+          setCreditsError(result.creditsExhausted);
           setStatus('idle');
           return;
         }
@@ -491,6 +509,7 @@ export function PhotoToFlashcardsPage() {
     if (pendingChoice == null) return;
     setBuilding(true);
     setChoiceError(null);
+    setChoiceCreditsError(null);
     let outcome: DeckOutcome;
     try {
       outcome = await requestDeck(
@@ -504,6 +523,11 @@ export function PhotoToFlashcardsPage() {
     }
     if ('error' in outcome) {
       setChoiceError(outcome.error);
+      setBuilding(false);
+      return;
+    }
+    if ('creditsExhausted' in outcome) {
+      setChoiceCreditsError(outcome.creditsExhausted);
       setBuilding(false);
       return;
     }
@@ -591,6 +615,7 @@ export function PhotoToFlashcardsPage() {
           result={pendingChoice.result}
           building={building}
           error={choiceError}
+          creditsError={choiceCreditsError}
           onBuild={(build) => void buildFromChoice(build)}
           onBack={backToForm}
           onRetake={() => replacePendingPhoto(cameraInputRef.current)}
@@ -836,6 +861,13 @@ export function PhotoToFlashcardsPage() {
 
         {error != null && (
           <div className={styles.notificationDanger}>{error}</div>
+        )}
+
+        {creditsError != null && (
+          <div className={styles.notificationDanger}>
+            {creditsError}{' '}
+            <BuyCreditsButton source="credits_photo" variant="secondary" />
+          </div>
         )}
 
         {status === 'done' && !verbatimEmptyState && (

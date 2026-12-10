@@ -7,6 +7,7 @@ const CREDIT_PACK_SOURCES = [
   'credits_badge',
   'credits_account',
   'credits_chat',
+  'credits_photo',
 ] as const;
 
 export type CreditPackSource = (typeof CREDIT_PACK_SOURCES)[number];
@@ -29,6 +30,7 @@ const SOURCE_PATHS: Record<CreditPackSource, string> = {
   credits_badge: '/upload',
   credits_account: '/account',
   credits_chat: '/chat',
+  credits_photo: '/photo-to-deck',
 };
 
 export function resolveCreditPackRedirect(

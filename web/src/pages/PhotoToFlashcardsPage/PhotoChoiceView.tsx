@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react';
+import { BuyCreditsButton } from '../../components/BuyCreditsButton/BuyCreditsButton';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 
@@ -26,6 +27,7 @@ interface PhotoChoiceViewProps {
   result: PhotoNeedsChoice;
   building: boolean;
   error: string | null;
+  creditsError: string | null;
   onBuild: (request: PhotoBuildRequest) => void;
   onBack: () => void;
   onRetake: () => void;
@@ -98,6 +100,7 @@ export function PhotoChoiceView({
   result,
   building,
   error,
+  creditsError,
   onBuild,
   onBack,
   onRetake,
@@ -338,6 +341,13 @@ export function PhotoChoiceView({
         {error != null && (
           <div className={styles.notificationDanger} role="alert">
             {error}
+          </div>
+        )}
+
+        {creditsError != null && (
+          <div className={styles.notificationDanger} role="alert">
+            {creditsError}{' '}
+            <BuyCreditsButton source="credits_photo" variant="secondary" />
           </div>
         )}
 

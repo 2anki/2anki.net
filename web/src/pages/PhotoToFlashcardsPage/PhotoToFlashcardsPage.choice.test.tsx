@@ -312,8 +312,64 @@ describe('PhotoToFlashcardsPage choices', () => {
       addPhotoAndConvert();
 
       expect(await screen.findByText(message)).toBeInTheDocument();
+      expect(
+        screen.getByRole('button', { name: 'Buy 250 credits for $5' })
+      ).toBeInTheDocument();
     }
   );
+
+  it('starts the credit pack checkout from the photo page when credits run out', async () => {
+    const fetchMock = stubFetch(
+      creditsExhaustedResponse(),
+      jsonResponse({}, 503)
+    );
+    renderPage();
+    addPhotoAndConvert();
+
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Buy 250 credits for $5' })
+    );
+
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+    const [url, init] = fetchMock.mock.calls[1] as [string, RequestInit];
+    expect(url).toMatch(/checkout\/credit-pack$/);
+    expect(JSON.parse(init.body as string)).toMatchObject({
+      source: 'credits_photo',
+    });
+  });
+
+  it('offers to buy credits in the choice view when credits run out on the build', async () => {
+    const fetchMock = stubFetch(
+      jsonResponse(SINGLE_PICK),
+      creditsExhaustedResponse(),
+      jsonResponse({}, 503)
+    );
+    mockUseUserLocals.mockReturnValue({
+      data: { locals: { email: 'test@example.com', patreon: false } },
+    });
+    renderPage();
+    await openChoiceView();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Make 1 card' }));
+
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent(
+      "You're out of AI credits. A one-time top-up, no subscription, adds enough for several more decks and stays good for 90 days. Or wait for your free reset."
+    );
+    expect(
+      screen.getByRole('heading', {
+        name: 'Choose what to make from this photo',
+      })
+    ).toBeInTheDocument();
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Buy 250 credits for $5' })
+    );
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(3));
+    const [, init] = fetchMock.mock.calls[2] as [string, RequestInit];
+    expect(JSON.parse(init.body as string)).toMatchObject({
+      source: 'credits_photo',
+    });
+  });
 
   it('says in the interface language that AI credits ran out on the read', async () => {
     await i18n.changeLanguage('de');

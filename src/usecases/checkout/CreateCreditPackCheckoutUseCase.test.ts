@@ -43,6 +43,7 @@ describe('CreateCreditPackCheckoutUseCase', () => {
     ['credits_account', '/account'],
     ['credits_conversion', '/upload'],
     ['credits_chat', '/chat'],
+    ['credits_photo', '/photo-to-deck'],
   ] as const)(
     'sends the %s buyer back to %s with the credits flag',
     async (source, path) => {
