@@ -62,7 +62,7 @@ const DownloadRouter = () => {
     RequireAuthenticationOrLogin,
     (req, res) => {
       const storage = new StorageHandler();
-      controller.getFile(req, res, storage);
+      return controller.getFile(req, res, storage);
     }
   );
 
@@ -130,7 +130,7 @@ const DownloadRouter = () => {
    *               $ref: '#/components/schemas/Error'
    */
   router.get('/download/:id', (req, res) => {
-    controller.getDownloadPage(req, res);
+    return controller.getDownloadPage(req, res);
   });
 
   /**
@@ -163,7 +163,7 @@ const DownloadRouter = () => {
    *               $ref: '#/components/schemas/Error'
    */
   router.get('/download/:id/bulk', downloadIdentityMiddleware, (req, res) => {
-    controller.getBulkDownload(req, res);
+    return controller.getBulkDownload(req, res);
   });
 
   /**
@@ -205,7 +205,7 @@ const DownloadRouter = () => {
     '/download/:id/:filename',
     downloadIdentityMiddleware,
     (req, res) => {
-      controller.getLocalFile(req, res);
+      return controller.getLocalFile(req, res);
     }
   );
 

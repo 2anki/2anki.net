@@ -420,7 +420,7 @@ class DownloadController {
         }
       });
 
-      archive.finalize();
+      await archive.finalize();
     } catch (err) {
       console.error('Bulk download failed:', err);
       if (!res.headersSent) {
