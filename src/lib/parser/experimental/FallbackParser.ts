@@ -408,15 +408,14 @@ class FallbackParser {
     contents: string,
     fileName: string
   ): { cards: Note[]; deckName: string } | null {
-    const found = findPlainTextQuestionPairs(contents);
-    if (found.coversFile) {
-      return this.questionPairDeck(found.pairs, contents, fileName);
-    }
     const result = this.parseTextFile(contents, fileName);
-    if (found.pairs.length > 0 && !hasCleanCards(result)) {
-      return this.questionPairDeck(found.pairs, contents, fileName);
+    if (hasCleanCards(result)) {
+      return result;
     }
-    return result;
+    const pairs = findPlainTextQuestionPairs(contents);
+    return pairs.length > 0
+      ? this.questionPairDeck(pairs, contents, fileName)
+      : result;
   }
 
   private parseCSVFile(

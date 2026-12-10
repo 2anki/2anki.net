@@ -665,7 +665,9 @@ describe('emitNotionMarketplacePage', () => {
     expect(html).toContain(
       '<meta name="description" content="Turn your Notion pages into Anki flashcards. Unlimited cards on a monthly plan, or pay once with a Day Pass. No exports, no zips.">'
     );
-    expect(html).toContain('>Your Notion notes become Anki cards</h1>');
+    expect(html).toContain(
+      '>Your Notion notes become Anki cards</h1>'
+    );
     expect(html).not.toMatch(/automatic|sync/i);
     expect(html).not.toContain('$7.99');
   });

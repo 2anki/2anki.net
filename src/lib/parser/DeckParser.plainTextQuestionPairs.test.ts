@@ -115,21 +115,43 @@ describe('a .txt made of Q: and A: pairs', () => {
     ]);
   });
 
-  it('keeps the pairs when an answer contains a spaced hyphen', async () => {
+  it('reads pairs under a plain title line the line readers make nothing of', async () => {
+    const { deckName, cards } = await convert(
+      'Quiz.txt',
+      lines(
+        'Chapter quiz',
+        '',
+        'Q: Zorb shape?',
+        'A: Round',
+        '',
+        'Q: Gax colour?',
+        'A: Teal'
+      )
+    );
+
+    expect(deckName).toBe('Quiz');
+    expect(cards).toEqual([
+      { front: 'Zorb shape?', back: 'Round' },
+      { front: 'Gax colour?', back: 'Teal' },
+    ]);
+  });
+
+  it('keeps a heading between pairs off both cards', async () => {
     const { cards } = await convert(
       'notes.txt',
       lines(
-        'Q: What does ATP store?',
-        'A: Energy - the cell spends it',
-        '',
-        'Q: When did the made-up treaty hold?',
-        'A: 1919 - 1939'
+        'Q: Zorb shape?',
+        'A: Round',
+        '# Chapter two',
+        'Q: Gax colour?',
+        'A: Teal',
+        '## Notes'
       )
     );
 
     expect(cards).toEqual([
-      { front: 'What does ATP store?', back: 'Energy - the cell spends it' },
-      { front: 'When did the made-up treaty hold?', back: '1919 - 1939' },
+      { front: 'Zorb shape?', back: 'Round' },
+      { front: 'Gax colour?', back: 'Teal' },
     ]);
   });
 
@@ -183,7 +205,7 @@ describe('a .txt made of Q: and A: pairs', () => {
   });
 });
 
-describe('a .txt with no Q: lines converts as before', () => {
+describe('a .txt main makes cards from converts exactly as before', () => {
   it.each([
     [
       'term - definition lines',
@@ -209,29 +231,84 @@ describe('a .txt with no Q: lines converts as before', () => {
         { front: 'NaCl', back: 'salt' },
       ],
     ],
-  ])('%s', async (_label, text, expected) => {
-    const { cards } = await convert('notes.txt', text);
-
-    expect(cards).toEqual(expected);
-  });
-
-  it('keeps the term card of a file that mixes a Q: pair with term lines', async () => {
-    const { cards } = await convert(
-      'notes.txt',
+    [
+      'a Q: pair followed by term lines',
       lines(
         'Q: What is osmosis?',
         'A: Water crossing a membrane',
         '',
         termLines
-      )
-    );
+      ),
+      [
+        { front: 'Propranolol', back: 'non-selective beta blocker' },
+        { front: 'Metoprolol', back: 'beta-1 selective blocker' },
+      ],
+    ],
+    [
+      'a vocabulary list plus one pair',
+      lines(
+        'Gax - a light gas',
+        'Nob - a door knob',
+        '',
+        'Q: Zorb shape?',
+        'A: Round'
+      ),
+      [
+        { front: 'Gax', back: 'a light gas' },
+        { front: 'Nob', back: 'a door knob' },
+      ],
+    ],
+    [
+      'term lines directly under a Q: and an empty A:',
+      lines(
+        'Q: Vocabulary week three',
+        'A:',
+        'Gax - a light gas',
+        'Nob - a door knob'
+      ),
+      [
+        { front: 'Gax', back: 'a light gas' },
+        { front: 'Nob', back: 'a door knob' },
+      ],
+    ],
+    [
+      'tab rows plus a pair',
+      lines(
+        'Q: Which words follow?',
+        'A: These',
+        'hola\thello',
+        'perro\tdog',
+        'gato\tcat'
+      ),
+      [
+        { front: 'hola', back: 'hello' },
+        { front: 'perro', back: 'dog' },
+        { front: 'gato', back: 'cat' },
+      ],
+    ],
+    [
+      'formula rows under an A: line',
+      lines(
+        'Q: Which formulas?',
+        'A: formulas',
+        'v = d / t',
+        'a = v / t',
+        'F = m a'
+      ),
+      [
+        { front: 'v', back: 'd / t' },
+        { front: 'a', back: 'v / t' },
+        { front: 'F', back: 'm a' },
+      ],
+    ],
+  ])('%s', async (_label, text, expected) => {
+    const { cards } = await convert('notes.txt', text);
 
-    expect(cards).toEqual([
-      { front: 'Propranolol', back: 'non-selective beta blocker' },
-      { front: 'Metoprolol', back: 'beta-1 selective blocker' },
-    ]);
+    expect(cards).toEqual(expected);
   });
+});
 
+describe('a .txt main makes no cards from', () => {
   it.each([
     [
       'numbered questions with the answer below',

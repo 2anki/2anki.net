@@ -1109,11 +1109,11 @@ const txtToAnki: LandingCopy = {
     },
     {
       q: 'Can I write questions and answers instead?',
-      a: "Yes. Start the question with 'Q:' and put the answer on the next line, starting with 'A:'. Lines right under the question, such as answer options, stay on the front. Each answered question becomes one card; a question with no 'A:' line is skipped.",
+      a: "Yes. Start the question with 'Q:' and put the answer on the next line, starting with 'A:'. Lines right under the question, such as answer options, stay on the front. Each answered question becomes one card; a question with no 'A:' line is skipped. Keep to one shape per file: if it also has ' - ', ' = ' or Tab lines, those lines become the cards instead.",
     },
     {
       q: 'Will plain paragraphs of notes become cards?',
-      a: "No. A line needs a separator (' - ', ' = ', or a Tab) to split into a front and back. A prose line with no separator is skipped instead of becoming a blank card. If you have running notes, add the separator or use a bullet structure.",
+      a: "No. A line needs a separator (' - ', ' = ', or a Tab), or a Q: and A: pair, to split into a front and back. A prose line with no separator is skipped instead of becoming a blank card. If you have running notes, add the separator or use a bullet structure.",
     },
     {
       q: 'Can I make cloze deletion cards from a text file?',
