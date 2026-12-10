@@ -42,6 +42,7 @@ describe('CreateCreditPackCheckoutUseCase', () => {
   it.each([
     ['credits_account', '/account'],
     ['credits_conversion', '/upload'],
+    ['credits_badge', '/upload'],
     ['credits_chat', '/chat'],
     ['credits_photo', '/photo-to-deck'],
   ] as const)(

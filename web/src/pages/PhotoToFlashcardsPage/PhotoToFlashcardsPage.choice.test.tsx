@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import '@testing-library/jest-dom';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, useLocation } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 import { PhotoToFlashcardsPage } from './PhotoToFlashcardsPage';
@@ -118,6 +118,13 @@ const NOTHING_TO_STUDY = {
   options: [],
 };
 
+function LocationProbe() {
+  const location = useLocation();
+  return (
+    <span data-testid="location">{location.pathname + location.search}</span>
+  );
+}
+
 function jsonResponse(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
     status,
@@ -160,17 +167,22 @@ function stubFetch(...responses: Response[]) {
   return fetchMock;
 }
 
-function renderPage(routerState?: Record<string, unknown>) {
+function renderPage(
+  routerState?: Record<string, unknown>,
+  search = '',
+  queryClient = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  })
+) {
   return render(
-    <QueryClientProvider
-      client={
-        new QueryClient({ defaultOptions: { queries: { retry: false } } })
-      }
-    >
+    <QueryClientProvider client={queryClient}>
       <MemoryRouter
-        initialEntries={[{ pathname: '/photo-to-deck', state: routerState }]}
+        initialEntries={[
+          { pathname: '/photo-to-deck', search, state: routerState },
+        ]}
       >
         <PhotoToFlashcardsPage />
+        <LocationProbe />
       </MemoryRouter>
     </QueryClientProvider>
   );
@@ -317,6 +329,46 @@ describe('PhotoToFlashcardsPage choices', () => {
       ).toBeInTheDocument();
     }
   );
+
+  it('confirms the credits a buyer returns with, refreshes the balance and cleans the address', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    vi.setSystemTime(new Date('2026-12-10T12:00:00Z'));
+    try {
+      const queryClient = new QueryClient({
+        defaultOptions: { queries: { retry: false } },
+      });
+      const invalidateSpy = vi.spyOn(queryClient, 'invalidateQueries');
+      stubFetch();
+      renderPage(undefined, '?credits=added&session_id=cs_test_1', queryClient);
+
+      expect(
+        await screen.findByText(
+          '250 credits added. Valid through March 10, 2027.'
+        )
+      ).toBeInTheDocument();
+      expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ['aiCredits'] });
+      await waitFor(() =>
+        expect(screen.getByTestId('location')).toHaveTextContent(
+          /^\/photo-to-deck$/
+        )
+      );
+      expect(
+        screen.getByRole('button', { name: 'Get cards' })
+      ).toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('shows no credits confirmation on an ordinary visit', () => {
+    stubFetch();
+    renderPage(undefined, '?source=nav');
+
+    expect(screen.queryByText(/credits added/)).toBeNull();
+    expect(screen.getByTestId('location')).toHaveTextContent(
+      '/photo-to-deck?source=nav'
+    );
+  });
 
   it('starts the credit pack checkout from the photo page when credits run out', async () => {
     const fetchMock = stubFetch(

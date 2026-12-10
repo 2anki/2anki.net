@@ -1,12 +1,19 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
 import { useTranslation } from 'react-i18next';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import {
+  Link,
+  useLocation,
+  useNavigate,
+  useSearchParams,
+} from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 
 import { useUserLocals } from '../../lib/hooks/useUserLocals';
 import { useAppLanguage } from '../../lib/i18n/useAppLanguage';
 import { AI_CREDITS_QUERY_KEY } from '../../lib/hooks/useAiCredits';
+import { AI_GIFT_QUERY_KEY } from '../../lib/hooks/useAiGift';
+import { formatCreditPackExpiry } from '../../lib/credits/formatCreditPackExpiry';
 import { aiCreditsExhaustedCopyKey } from '../../components/ChatPanel/aiCreditsExhaustedCopy';
 import { BuyCreditsButton } from '../../components/BuyCreditsButton/BuyCreditsButton';
 import { isPayingUser } from '../../components/NavigationBar/helpers/getPlanLabel';
@@ -159,6 +166,29 @@ export function PhotoToFlashcardsPage() {
   } | null>(null);
   const location = useLocation();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const { t: tCredits, i18n } = useTranslation('aicredits');
+  const [creditsConfirmation, setCreditsConfirmation] = useState<string | null>(
+    null
+  );
+
+  useEffect(() => {
+    if (searchParams.get('credits') !== 'added') return;
+    setCreditsConfirmation(
+      tCredits('confirmation', {
+        date: formatCreditPackExpiry(i18n.language),
+      })
+    );
+    queryClient.invalidateQueries({ queryKey: AI_CREDITS_QUERY_KEY });
+    queryClient.invalidateQueries({ queryKey: AI_GIFT_QUERY_KEY });
+    const next = new URLSearchParams(searchParams);
+    next.delete('credits');
+    next.delete('session_id');
+    const qs = next.toString();
+    navigate(qs ? `/photo-to-deck?${qs}` : '/photo-to-deck', {
+      replace: true,
+    });
+  }, [searchParams, navigate, queryClient, tCredits, i18n.language]);
   const card1Ref = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const cameraInputRef = useRef<HTMLInputElement>(null);
@@ -856,6 +886,16 @@ export function PhotoToFlashcardsPage() {
         {handoffNotice != null && (
           <div className={styles.notificationWarning}>
             {t('photo.handoffSkipped', handoffNotice)}
+          </div>
+        )}
+
+        {creditsConfirmation != null && (
+          <div
+            className={styles.notificationSuccess}
+            role="status"
+            aria-live="polite"
+          >
+            {creditsConfirmation}
           </div>
         )}
 

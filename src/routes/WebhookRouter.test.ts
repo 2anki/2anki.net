@@ -1454,6 +1454,23 @@ describe('WebhookRouter — credit pack grant', () => {
     );
   });
 
+  it('grants the same pack for a purchase started on the photo page', async () => {
+    mockWebhookEvent = makeCreditPackEvent({
+      metadata: { credit_pack: '1', user_id: '42', surface: 'credits_photo' },
+    });
+
+    const res = await postWebhook();
+
+    expect(res.status).toBe(200);
+    expect(mockInsertPackGrant).toHaveBeenCalledWith(
+      expect.objectContaining({
+        userId: 42,
+        amountCredits: 250,
+        stripeSessionId: 'cs_pack_1',
+      })
+    );
+  });
+
   it('records the purchase event only when a row was actually inserted', async () => {
     mockWebhookEvent = makeCreditPackEvent();
 
