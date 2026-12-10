@@ -784,6 +784,9 @@ describe('HomePage signed-out Claude checkbox', () => {
       expect(
         await screen.findByTestId('ai-notes-dropzone')
       ).toBeInTheDocument();
+      expect(screen.getByTestId('upload-card')).toHaveClass(
+        giftCardStyles.inPanel
+      );
       expect(eventCalls('ai_mode_selected')).toEqual([]);
       expect(eventCalls('upload_ai_turned_on')).toEqual([]);
     });
@@ -798,18 +801,35 @@ describe('HomePage signed-out Claude checkbox', () => {
 
       expect(screen.queryByTestId('ai-notes-dropzone')).toBeNull();
       expect(screen.getByText(/drop your files here/i)).toBeVisible();
-    });
-  });
-
-  describe('while the gift is closed', () => {
-    it('draws no gift card frame at all inside the drop panel', async () => {
-      renderHome();
-      await screen.findByText(SAMPLE_LINE);
-
       const card = screen.getByTestId('upload-card');
       expect(card).toHaveClass(giftCardStyles.passThrough);
       expect(card).not.toHaveClass(giftCardStyles.inPanel);
     });
+  });
+
+  describe('while the gift is closed', () => {
+    afterEach(() => {
+      vi.mocked(getAiGift).mockResolvedValue({
+        state: 'closed',
+        feedbackDue: false,
+      });
+    });
+
+    it.each<[string, AiGiftStatus]>([
+      ['closed', { state: 'closed', feedbackDue: false }],
+      ['at its grant limit', { state: 'full', feedbackDue: false }],
+    ])(
+      'draws no gift card frame at all inside the drop panel when the gift is %s',
+      async (_case, status) => {
+        vi.mocked(getAiGift).mockResolvedValue(status);
+        renderHome();
+        await screen.findByText(SAMPLE_LINE);
+
+        const card = screen.getByTestId('upload-card');
+        expect(card).toHaveClass(giftCardStyles.passThrough);
+        expect(card).not.toHaveClass(giftCardStyles.inPanel);
+      }
+    );
 
     it('shows the sample line under an unticked box', async () => {
       renderHome();
