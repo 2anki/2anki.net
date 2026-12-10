@@ -603,6 +603,45 @@ describe('DownloadsPage deck feedback prompt', () => {
   });
 });
 
+const panelWrapperAround = (content: HTMLElement): HTMLElement => {
+  const wrapper = content.closest('td')?.firstElementChild;
+  expect(wrapper).toBeInstanceOf(HTMLElement);
+  return wrapper as HTMLElement;
+};
+
+const declaredRule = (element: HTMLElement, mediaText: string) => {
+  const style = Array.from(document.styleSheets)
+    .flatMap((sheet) => Array.from(sheet.cssRules))
+    .filter(
+      (rule): rule is CSSMediaRule =>
+        rule instanceof CSSMediaRule && rule.media.mediaText === mediaText
+    )
+    .flatMap((rule) => Array.from(rule.cssRules))
+    .find(
+      (rule): rule is CSSStyleRule =>
+        rule instanceof CSSStyleRule && element.matches(rule.selectorText)
+    )?.style;
+  return {
+    position: style?.position,
+    left: style?.left,
+    maxWidth: style?.maxWidth,
+  };
+};
+
+const narrowScreenRulesFor = (element: HTMLElement) => ({
+  below1024: declaredRule(element, '(max-width: 1023px)'),
+  upTo768: declaredRule(element, '(max-width: 768px)'),
+});
+
+const STICKY_PANEL_RULES = {
+  below1024: {
+    position: 'sticky',
+    left: '1rem',
+    maxWidth: 'calc(-5rem + 100vw)',
+  },
+  upTo768: { position: '', left: '', maxWidth: 'calc(-4rem + 100vw)' },
+};
+
 describe('DownloadsPage failure reason panel', () => {
   beforeEach(() => {
     vi.useFakeTimers();
@@ -639,6 +678,25 @@ describe('DownloadsPage failure reason panel', () => {
     expect(
       screen.getByText(/Your page title has a "\/" in it/)
     ).toBeInTheDocument();
+  });
+
+  it('wraps the failure reason in the element the narrow-screen sticky rules select', () => {
+    mockJobs = [
+      buildJob({
+        status: 'failed',
+        job_reason_failure:
+          'Your page title has a "/" in it, which we can\'t save as a filename. Rename the page in Notion (try a dash or "and") and convert again.',
+      }),
+    ];
+    renderAt('/downloads');
+    fireEvent.click(
+      screen.getByRole('button', { name: /Show failure reason/i })
+    );
+
+    const wrapper = panelWrapperAround(
+      screen.getByText(/Your page title has a "\/" in it/)
+    );
+    expect(narrowScreenRulesFor(wrapper)).toEqual(STICKY_PANEL_RULES);
   });
 
   it('collapses panel when clicking chevron again', () => {
@@ -918,14 +976,12 @@ describe('DownloadsPage monthly limit panel', () => {
     ).toBeInTheDocument();
   });
 
-  describe('paywall layout inside the scrolling table', () => {
-    const renderPaywallPanel = (): HTMLElement => {
+  describe('paywall wrapper inside the scrolling table', () => {
+    const renderPaywallWrapper = (): HTMLElement => {
       renderAt('/downloads');
-      const panel = screen
-        .getByRole('button', { name: 'Get Day Pass · $6' })
-        .closest('td')?.firstElementChild;
-      expect(panel).toBeInstanceOf(HTMLElement);
-      return panel as HTMLElement;
+      return panelWrapperAround(
+        screen.getByRole('button', { name: 'Get Day Pass · $6' })
+      );
     };
 
     const refusalWith = (payload: Record<string, unknown>) => {
@@ -944,20 +1000,6 @@ describe('DownloadsPage monthly limit panel', () => {
       ];
     };
 
-    const narrowScreenRuleFor = (element: HTMLElement) =>
-      Array.from(document.styleSheets)
-        .flatMap((sheet) => Array.from(sheet.cssRules))
-        .filter(
-          (rule): rule is CSSMediaRule =>
-            rule instanceof CSSMediaRule &&
-            rule.media.mediaText === '(max-width: 1023px)'
-        )
-        .flatMap((rule) => Array.from(rule.cssRules))
-        .find(
-          (rule): rule is CSSStyleRule =>
-            rule instanceof CSSStyleRule && element.matches(rule.selectorText)
-        );
-
     it.each([
       ['refused with cards left', { cards_used: 56, limit: 100 }],
       ['refused with no cards left', { cards_used: 100, limit: 100 }],
@@ -966,24 +1008,17 @@ describe('DownloadsPage monthly limit panel', () => {
         { cards_used: 0, limit: 100, deck_cap: 21 },
       ],
     ])(
-      'pins the paywall to the visible table width on a phone when %s',
+      'wraps the paywall in the element the narrow-screen sticky rules select when %s',
       (_, payload) => {
         refusalWith(payload);
-        const style = narrowScreenRuleFor(renderPaywallPanel())?.style;
-        expect({
-          position: style?.position,
-          left: style?.left,
-          maxWidth: style?.maxWidth,
-        }).toEqual({
-          position: 'sticky',
-          left: '1rem',
-          maxWidth: 'calc(-4rem + 100vw)',
-        });
+        expect(narrowScreenRulesFor(renderPaywallWrapper())).toEqual(
+          STICKY_PANEL_RULES
+        );
       }
     );
 
-    it('leaves the paywall in normal flow in the desktop layout', () => {
-      const style = getComputedStyle(renderPaywallPanel());
+    it("leaves the paywall wrapper static at jsdom's 1024px window", () => {
+      const style = getComputedStyle(renderPaywallWrapper());
       expect({
         position: style.position,
         left: style.left,

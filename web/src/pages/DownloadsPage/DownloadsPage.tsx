@@ -318,16 +318,14 @@ function renderFailurePanelContent(
   const monthlyLimit = parseMonthlyLimitPayload(reason);
   if (monthlyLimit != null) {
     return (
-      <div className={styles.limitPanel}>
-        <ConversionResult
-          variant="paywalled"
-          title={null}
-          limit={monthlyLimit.limit}
-          cardsUsed={monthlyLimit.cards_used}
-          resetOn={monthlyLimit.reset_on}
-          deckCap={monthlyLimit.deck_cap ?? null}
-        />
-      </div>
+      <ConversionResult
+        variant="paywalled"
+        title={null}
+        limit={monthlyLimit.limit}
+        cardsUsed={monthlyLimit.cards_used}
+        resetOn={monthlyLimit.reset_on}
+        deckCap={monthlyLimit.deck_cap ?? null}
+      />
     );
   }
   return (
@@ -1028,23 +1026,28 @@ export function DownloadsPage({ setError }: Readonly<DownloadsPageProps>) {
                                       colSpan={4}
                                       className={styles.failurePanel}
                                     >
-                                      {renderFailurePanelContent(
-                                        row.source,
-                                        row.job.job_reason_failure,
-                                        () => setMappingModalJob(row.job),
-                                        {
-                                          candidates: row.job.rescue_candidates,
-                                          onRescue: (candidate) =>
-                                            void handleRescueChoice(
-                                              row.job,
-                                              candidate
-                                            ),
-                                          status:
-                                            rescueState?.jobId === row.job.id
-                                              ? rescueState.status
-                                              : null,
-                                        }
-                                      )}
+                                      <div
+                                        className={styles.failurePanelContent}
+                                      >
+                                        {renderFailurePanelContent(
+                                          row.source,
+                                          row.job.job_reason_failure,
+                                          () => setMappingModalJob(row.job),
+                                          {
+                                            candidates:
+                                              row.job.rescue_candidates,
+                                            onRescue: (candidate) =>
+                                              void handleRescueChoice(
+                                                row.job,
+                                                candidate
+                                              ),
+                                            status:
+                                              rescueState?.jobId === row.job.id
+                                                ? rescueState.status
+                                                : null,
+                                          }
+                                        )}
+                                      </div>
                                     </td>
                                   </tr>
                                 )}
