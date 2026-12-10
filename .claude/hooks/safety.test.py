@@ -219,5 +219,67 @@ class PushTargetWrittenLiterallyTest(unittest.TestCase):
             self.assertEqual(run_hook(command), {"continue": True}, command)
 
 
+class CurrentBranchPushTest(unittest.TestCase):
+    def test_a_push_of_head_without_a_destination_is_refused(self):
+        for command in (
+            "git push -u origin HEAD",
+            "git push origin HEAD",
+            "git push origin +HEAD",
+            "git push origin @",
+            "git push origin feat/x; git push -u origin HEAD",
+        ):
+            output = run_hook(command)
+            self.assertEqual(decision(output), "deny", command)
+            self.assertIn("Write the branch name", output["hookSpecificOutput"]["permissionDecisionReason"])
+
+    def test_a_head_refspec_with_a_literal_destination_passes(self):
+        for command in (
+            "git push origin HEAD:feat/x",
+            "git push -u origin feat/x && git log HEAD",
+        ):
+            self.assertEqual(run_hook(command), {"continue": True}, command)
+
+    def test_head_or_at_next_to_shell_punctuation_is_refused(self):
+        for command in (
+            "(git push -u origin HEAD)",
+            "(cd /tmp/x && git push -u origin HEAD)",
+            "git push -u origin HEAD>/dev/null 2>&1",
+            "git push -u origin HEAD>push.log",
+            "git push origin HEAD<x",
+            "git push origin HEAD;ls",
+            "git push origin HEAD&&ls",
+            "git push origin HEAD|tail -1",
+            'git push origin "HEAD"',
+            "git push origin 'HEAD'",
+            "(git push -u origin @)",
+            "git push origin @>/dev/null",
+            "git push origin @<x",
+            "git push origin @;ls",
+            "git push origin @&&ls",
+            "git push origin @|tail -1",
+            'git push origin "@"',
+            "git push origin '@'",
+        ):
+            output = run_hook(command)
+            self.assertEqual(decision(output), "deny", command)
+            self.assertIn(
+                "of `HEAD` or `@` without a destination",
+                output["hookSpecificOutput"]["permissionDecisionReason"],
+                command,
+            )
+
+    def test_a_destination_or_branch_name_next_to_shell_punctuation_passes(self):
+        for command in (
+            "(git push -u origin HEAD:feat/x)",
+            "git push origin HEAD:feat/x>/dev/null 2>&1",
+            'git push origin "HEAD:feat/x"',
+            "(git push -u origin feat/x)",
+            "git push -u origin feat/x>push.log",
+            "git push origin feat/x;git log HEAD",
+            "git push origin feat/x|grep @",
+        ):
+            self.assertEqual(run_hook(command), {"continue": True}, command)
+
+
 if __name__ == "__main__":
     unittest.main()
