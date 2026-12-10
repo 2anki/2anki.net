@@ -1,0 +1,6 @@
+{
+  "id": "2026-12-10-legacy-address-redirects",
+  "date": "2026-12-10",
+  "type": "fix",
+  "title": "Bookmarks to www.2anki.com and notion.2anki.com open the same page on 2anki.net, where you may need to sign in once"
+}

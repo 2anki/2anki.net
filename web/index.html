@@ -159,7 +159,7 @@
   <!-- Consent Mode v2: everything starts denied in the EEA/UK/CH (the server
        stamps data-consent-region on <html>), granted elsewhere, and the banner
        updates it. Must run before any tag loads. -->
-  <script>
+  <script id="consent-mode-defaults">
     (function () {
       globalThis.dataLayer = globalThis.dataLayer || [];
       globalThis.gtag = function () {
@@ -209,12 +209,15 @@
   </script>
 
   <!-- Legacy redirect (early + preserve URL) -->
-  <script>
+  <script id="legacy-host-redirect">
     (function() {
       const legacyHosts=new Set([
         'notion2anki.alemayhu.com',
         'notion.2anki.net',
         '2anki.com',
+        'www.2anki.com',
+        'notion.2anki.com',
+        'www.2anki.net',
       ]);
       const {hostname,pathname,search,hash}=globalThis.location;
       if(legacyHosts.has(hostname)) {
@@ -310,8 +313,13 @@
   <!-- Global site tag (gtag.js) - Google Analytics + Google Ads (deferred until after load) -->
   <!-- Note: SRI not used for gtag.js as Google frequently updates this script,
        which would break the integrity hash. Using secure loading with error handling instead. -->
-  <script>
+  <!-- Only people on 2anki.net are counted: see scripts/googleAnalyticsLoader.test.ts. -->
+  <script id="google-analytics-loader">
     globalThis.addEventListener('load', function () {
+      var botUserAgent = /googlebot|adsbot-google|google-inspectiontool|bingbot|yandexbot|duckduckbot|baiduspider|applebot|slurp|ahrefsbot|semrushbot|mj12bot|dotbot|petalbot|bytespider|gptbot|claudebot|ccbot|perplexitybot|facebookexternalhit|headlesschrome|phantomjs|lighthouse/i;
+      if (location.hostname !== '2anki.net') return;
+      if (navigator.webdriver === true) return;
+      if (botUserAgent.test(navigator.userAgent)) return;
       const script = document.createElement('script');
       script.async = true;
       script.src = 'https://www.googletagmanager.com/gtag/js?id=G-X6K69TY3EX';
