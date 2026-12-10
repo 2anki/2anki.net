@@ -61,6 +61,19 @@ describe('loadDoc', () => {
     );
   });
 
+  it.each(['fr', 'es', 'it', 'ja', 'nl', 'pl', 'pt', 'ru'])(
+    'serves the English What is 2anki doc, with its app sentence, to %s readers',
+    (language) => {
+      const doc = loadDoc('start-here/what-is-2anki', language);
+      expect(doc?.sourcePath).toBe(
+        'web/src/pages/DocsPage/content/start-here/what-is-2anki.md'
+      );
+      expect(doc?.body).toContain(
+        'It is free to download on the App Store, has in-app purchases, and converts Markdown files, PDFs, Notion exports, CSV, OPML, and Kindle highlights on the device.'
+      );
+    }
+  );
+
   it('resolves a redirect slug to the German translation of its target', () => {
     const doc = loadDoc('guides/introduction', 'de');
     expect(doc?.frontmatter.title).toBe('Was ist 2anki?');
