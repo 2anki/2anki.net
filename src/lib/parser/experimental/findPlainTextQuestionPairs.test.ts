@@ -143,6 +143,83 @@ describe('findPlainTextQuestionPairs', () => {
     ).toEqual([]);
   });
 
+  it.each([
+    ['a lone #', '#'],
+    ['## with a trailing space', '## '],
+  ])('keeps %s line off the card when it sits under Q:', (_label, heading) => {
+    expect(
+      findPlainTextQuestionPairs(
+        lines('Q: Zorb shape?', heading, 'A: Round', '', 'Q: Flim?', 'A: Film')
+      )
+    ).toEqual([{ question: ['Flim?'], answer: ['Film'] }]);
+  });
+
+  it.each([
+    ['a lone #', '#'],
+    ['## with a trailing space', '## '],
+  ])('keeps %s line off the card when it sits under A:', (_label, heading) => {
+    expect(
+      findPlainTextQuestionPairs(
+        lines('Q: Zorb shape?', 'A: Round', heading, 'Q: Flim?', 'A: Film')
+      )
+    ).toEqual([
+      { question: ['Zorb shape?'], answer: ['Round'] },
+      { question: ['Flim?'], answer: ['Film'] },
+    ]);
+  });
+
+  it('keeps a run of a: and b: option lines on the front', () => {
+    expect(
+      findPlainTextQuestionPairs(
+        lines(
+          'Q: Which one is a glorp?',
+          'a: a blue zorb',
+          'b: a teal gax',
+          'c: a flim',
+          'A: b'
+        )
+      )
+    ).toEqual([
+      {
+        question: [
+          'Which one is a glorp?',
+          'a: a blue zorb',
+          'b: a teal gax',
+          'c: a flim',
+        ],
+        answer: ['b'],
+      },
+    ]);
+  });
+
+  it('keeps an A: option followed by a b) option on the front', () => {
+    expect(
+      findPlainTextQuestionPairs(
+        lines('Q: Pick the gax', 'A: zorb', 'b) gax', 'A: b')
+      )
+    ).toEqual([
+      { question: ['Pick the gax', 'A: zorb', 'b) gax'], answer: ['b'] },
+    ]);
+  });
+
+  it('drops a question whose options never get an answer line', () => {
+    expect(
+      findPlainTextQuestionPairs(
+        lines('Q: Pick the gax', 'a: zorb', 'b: gax', '', 'Q: Flim?', 'A: Film')
+      )
+    ).toEqual([{ question: ['Flim?'], answer: ['Film'] }]);
+  });
+
+  it('reads a lowercase a: answer that no b: line follows', () => {
+    expect(
+      findPlainTextQuestionPairs(
+        lines('q: Colour of a gax?', 'a: Teal', 'and a little grey', '')
+      )
+    ).toEqual([
+      { question: ['Colour of a gax?'], answer: ['Teal', 'and a little grey'] },
+    ]);
+  });
+
   it('reads a byte order mark and Windows line endings', () => {
     expect(
       findPlainTextQuestionPairs(

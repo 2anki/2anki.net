@@ -5,7 +5,8 @@ export interface PlainTextQuestionPair {
 
 const QUESTION_LABEL = /^Q:/i;
 const ANSWER_LABEL = /^A:/i;
-const MARKDOWN_HEADING = /^#{1,6}\s/;
+const MARKDOWN_HEADING = /^#{1,6}(\s|$)/;
+const SECOND_OPTION_LABEL = /^b[:)]/i;
 
 type Stage = 'question' | 'awaitingAnswer' | 'answer' | 'outside';
 
@@ -20,14 +21,14 @@ class PairReader {
 
   private stage: Stage = 'outside';
 
-  read(line: string): void {
+  read(line: string, nextLine: string): void {
     if (line.length === 0) {
       this.readBlank();
     } else if (MARKDOWN_HEADING.test(line)) {
       this.close();
     } else if (QUESTION_LABEL.test(line)) {
       this.startQuestion(labelText(line));
-    } else if (ANSWER_LABEL.test(line)) {
+    } else if (ANSWER_LABEL.test(line) && !SECOND_OPTION_LABEL.test(nextLine)) {
       this.readAnswerLabel(labelText(line));
     } else {
       this.readText(line);
@@ -97,8 +98,10 @@ export function findPlainTextQuestionPairs(
   contents: string
 ): PlainTextQuestionPair[] {
   const reader = new PairReader();
-  for (const line of contents.replace(/^\uFEFF/, '').split(/\r?\n/)) {
-    reader.read(line.trim());
-  }
+  const lines = contents
+    .replace(/^\uFEFF/, '')
+    .split(/\r?\n/)
+    .map((line) => line.trim());
+  lines.forEach((line, index) => reader.read(line, lines[index + 1] ?? ''));
   return reader.finish();
 }

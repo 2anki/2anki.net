@@ -1109,7 +1109,7 @@ const txtToAnki: LandingCopy = {
     },
     {
       q: 'Can I write questions and answers instead?',
-      a: "Yes. Start the question with 'Q:' and put the answer on the next line, starting with 'A:'. Lines right under the question, such as answer options, stay on the front. Each answered question becomes one card; a question with no 'A:' line is skipped. Keep to one shape per file: if it also has ' - ', ' = ' or Tab lines, those lines become the cards instead.",
+      a: "Yes. Start the question with 'Q:' and put the answer on the next line, starting with 'A:'. Lines right under the question, such as answer options, stay on the front. Each answered question becomes one card; a question with no 'A:' line is skipped. Keep to one shape per file: a ' - ' or ' = ' with spaces around it on any line, even a question, makes the file read as term lines instead.",
     },
     {
       q: 'Will plain paragraphs of notes become cards?',

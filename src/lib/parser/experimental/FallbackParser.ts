@@ -390,7 +390,9 @@ class FallbackParser {
     contents: string,
     fileName: string
   ): { cards: Note[]; deckName: string } {
-    const title = this.getTitleMarkdown(contents);
+    const heading = /^#{1,6}[ \t]+(\S.*)$/m.exec(
+      contents.replace(/^\uFEFF/, '')
+    );
     return {
       cards: pairs.map((pair, index) => {
         const note = new Note(
@@ -400,7 +402,7 @@ class FallbackParser {
         note.number = index;
         return note;
       }),
-      deckName: title === 'Default' ? fileName.replace(/\.[^/.]+$/, '') : title,
+      deckName: heading?.[1].trim() ?? fileName.replace(/\.[^/.]+$/, ''),
     };
   }
 

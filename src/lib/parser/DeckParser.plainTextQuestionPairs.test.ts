@@ -115,6 +115,44 @@ describe('a .txt made of Q: and A: pairs', () => {
     ]);
   });
 
+  it('keeps a: and b: option lines on the front', async () => {
+    const { cards } = await convert(
+      'quiz.txt',
+      lines('Q: Which is a glorp?', 'a: zorb', 'b: gax', 'A: b')
+    );
+
+    expect(cards).toEqual([
+      { front: 'Which is a glorp?<br>a: zorb<br>b: gax', back: 'b' },
+    ]);
+  });
+
+  it('names the deck after the file when the only heading line is a lone #', async () => {
+    const { deckName, cards } = await convert(
+      'Zorbs.txt',
+      lines('#', 'Q: zorb?', 'A: ball')
+    );
+
+    expect(deckName).toBe('Zorbs');
+    expect(cards).toEqual([{ front: 'zorb?', back: 'ball' }]);
+  });
+
+  it('names the deck after the first heading with text', async () => {
+    const { deckName } = await convert(
+      'notes.txt',
+      lines(
+        '## ',
+        '# Glorp facts',
+        'Q: zorb?',
+        'A: ball',
+        '# Part two',
+        'Q: gax?',
+        'A: teal'
+      )
+    );
+
+    expect(deckName).toBe('Glorp facts');
+  });
+
   it('reads pairs under a plain title line the line readers make nothing of', async () => {
     const { deckName, cards } = await convert(
       'Quiz.txt',
@@ -300,6 +338,17 @@ describe('a .txt main makes cards from converts exactly as before', () => {
         { front: 'a', back: 'v / t' },
         { front: 'F', back: 'm a' },
       ],
+    ],
+    [
+      'pairs with a spaced = on one Q: line',
+      lines(
+        'Q: If gax = 3, what is 2 gax?',
+        'A: 6',
+        '',
+        'Q: Zorb shape?',
+        'A: Round'
+      ),
+      [{ front: 'Q: If gax', back: '3, what is 2 gax?' }],
     ],
   ])('%s', async (_label, text, expected) => {
     const { cards } = await convert('notes.txt', text);
