@@ -56,6 +56,10 @@ describe('the Claude setup guide leads with the connector directory', () => {
     }
   );
 
+  it.each(entries)('%s uses no dashes as punctuation', (_path, body) => {
+    expect(body.split('\n').filter((line) => /[—–]/.test(line))).toEqual([]);
+  });
+
   it.each(entries)(
     '%s sends a broken connection back to the directory to reconnect',
     (_path, body) => {

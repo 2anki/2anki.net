@@ -52,6 +52,15 @@ describe('the Claude answer page leads with the connector directory', () => {
     ).toEqual([]);
   });
 
+  it('uses no dashes as punctuation', () => {
+    expect(
+      [
+        ...everyClaim(),
+        ...claude.relatedLinks.map((link) => link.label),
+      ].filter((text) => /[—–]/.test(text))
+    ).toEqual([]);
+  });
+
   it('keeps the server address for clients outside Claude', () => {
     expect(sectionBody('Add the connector and ask for cards')).toContain(
       'https://2anki.net/mcp'

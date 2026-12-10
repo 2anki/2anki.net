@@ -822,19 +822,19 @@ const claudeToAnki: AnswerConfig = {
     },
     {
       heading: 'Add the connector and ask for cards',
-      body: 'In Claude, open the 2anki listing at https://claude.ai/directory/ea082a6a-58ae-49d8-a8f2-c3d72fa8af35 or search the connector directory for Anki, and connect it. There is no server address to copy. In ChatGPT, turn on developer mode and add https://2anki.net/mcp as the URL. Other MCP clients can add https://2anki.net/mcp as a custom connector. Sign in when prompted so the deck lands in your account. Then type a normal request — "make 20 cards on the Krebs cycle" or "turn these notes into cloze cards" — and download the .apkg the assistant links back. The full walkthrough is in the docs guide.',
+      body: 'In Claude, open the 2anki listing at https://claude.ai/directory/ea082a6a-58ae-49d8-a8f2-c3d72fa8af35 or search the connector directory for Anki, and connect it. There is no server address to copy. In ChatGPT, turn on developer mode and add https://2anki.net/mcp as the URL. Other MCP clients can add https://2anki.net/mcp as a custom connector. Sign in when prompted so the deck lands in your account. Then type a normal request, such as "make 20 cards on the Krebs cycle" or "turn these notes into cloze cards", and download the .apkg the assistant links back. The full walkthrough is in the docs guide.',
     },
     {
       heading: 'What you can ask for',
-      body: 'Text and notes become a deck — paste a chapter, a list of terms, or a summary and get question-and-answer cards. A photo becomes cards — attach an image of your notes and the assistant reads the page. You can ask for specific note types, including cloze deletions, and organise a large topic into subdecks. Preview the cards in the chat before you download the .apkg, so nothing lands in Anki that you did not check.',
+      body: 'Text and notes become a deck: paste a chapter, a list of terms, or a summary and get question-and-answer cards. A photo becomes cards: attach an image of your notes and the assistant reads the page. You can ask for specific note types, including cloze deletions, and organise a large topic into subdecks. Preview the cards in the chat before you download the .apkg, so nothing lands in Anki that you did not check.',
     },
     {
       heading: 'Connector access',
-      body: 'The hosted connector is open to every signed-in account — add it and approve the consent screen once, no request needed. It builds decks through the same 2anki account, so anything you make in the connector shows up alongside your uploads.',
+      body: 'The hosted connector is open to every signed-in account. Add it and approve the consent screen once, no request needed. It builds decks through the same 2anki account, so anything you make in the connector shows up alongside your uploads.',
     },
     {
       heading: 'What it costs',
-      body: 'The free plan converts 100 cards a month, whether you build them through the connector or upload files directly. Pro removes the cap. It is the same account and the same decks — the connector is another way in, not a separate product or a separate bill.',
+      body: 'The free plan converts 100 cards a month, whether you build them through the connector or upload files directly. Pro removes the cap. It is the same account and the same decks; the connector is another way in, not a separate product or a separate bill.',
     },
   ],
   faqs: [
@@ -848,12 +848,12 @@ const claudeToAnki: AnswerConfig = {
     },
     {
       q: 'What do I get back?',
-      a: 'A download link for a standard .apkg deck. Open it in Anki with a double-click — no add-on required. The cards work with FSRS or SM-2, whichever scheduling you have enabled.',
+      a: 'A download link for a standard .apkg deck. Open it in Anki with a double-click, no add-on required. The cards work with FSRS or SM-2, whichever scheduling you have enabled.',
     },
   ],
   relatedLinks: [
     {
-      label: 'Use 2anki in Claude — full walkthrough',
+      label: 'Use 2anki in Claude: full walkthrough',
       href: '/documentation/start-here/use-in-claude?ref=ai',
     },
     {
