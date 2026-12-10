@@ -159,7 +159,7 @@
   <!-- Consent Mode v2: everything starts denied in the EEA/UK/CH (the server
        stamps data-consent-region on <html>), granted elsewhere, and the banner
        updates it. Must run before any tag loads. -->
-  <script>
+  <script id="consent-mode-defaults">
     (function () {
       globalThis.dataLayer = globalThis.dataLayer || [];
       globalThis.gtag = function () {
@@ -209,12 +209,15 @@
   </script>
 
   <!-- Legacy redirect (early + preserve URL) -->
-  <script>
+  <script id="legacy-host-redirect">
     (function() {
       const legacyHosts=new Set([
         'notion2anki.alemayhu.com',
         'notion.2anki.net',
         '2anki.com',
+        'www.2anki.com',
+        'notion.2anki.com',
+        'www.2anki.net',
       ]);
       const {hostname,pathname,search,hash}=globalThis.location;
       if(legacyHosts.has(hostname)) {
