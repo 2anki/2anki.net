@@ -26,19 +26,21 @@ function makeRow(overrides: Partial<Uploads> = {}): Uploads {
 }
 
 function makeUseCase(overrides: {
-  findByObjectId?: Mock;
+  findConnectorDeckByObjectId?: Mock;
   getPresignedUrl?: DeckPresigner['getPresignedUrl'];
 }) {
-  const findByObjectId =
-    overrides.findByObjectId ?? vi.fn(async () => makeRow());
-  const uploads = { findByObjectId } as unknown as IUploadRepository;
+  const findConnectorDeckByObjectId =
+    overrides.findConnectorDeckByObjectId ?? vi.fn(async () => makeRow());
+  const uploads = {
+    findConnectorDeckByObjectId,
+  } as unknown as IUploadRepository;
   const getPresignedUrl =
     overrides.getPresignedUrl ??
     vi.fn(async () => 'https://spaces.example/signed');
   const storage: DeckPresigner = { getPresignedUrl };
   return {
     useCase: new ResolveMcpDeckDownloadUseCase(uploads, storage),
-    findByObjectId,
+    findConnectorDeckByObjectId,
     getPresignedUrl,
   };
 }
@@ -61,7 +63,9 @@ describe('ResolveMcpDeckDownloadUseCase', () => {
 
   it('falls back to deck.apkg for the disposition when the filename is null', async () => {
     const { useCase, getPresignedUrl } = makeUseCase({
-      findByObjectId: vi.fn(async () => makeRow({ filename: null })),
+      findConnectorDeckByObjectId: vi.fn(async () =>
+        makeRow({ filename: null })
+      ),
     });
     await useCase.resolve('obj-1');
     expect(getPresignedUrl).toHaveBeenCalledWith(
@@ -73,7 +77,7 @@ describe('ResolveMcpDeckDownloadUseCase', () => {
 
   it('returns not_found when the row is missing', async () => {
     const { useCase, getPresignedUrl } = makeUseCase({
-      findByObjectId: vi.fn(async () => null),
+      findConnectorDeckByObjectId: vi.fn(async () => null),
     });
     const result = await useCase.resolve('obj-1');
     expect(result).toEqual({ kind: 'not_found' });
@@ -82,7 +86,7 @@ describe('ResolveMcpDeckDownloadUseCase', () => {
 
   it('returns not_found without presigning when the key is null', async () => {
     const { useCase, getPresignedUrl } = makeUseCase({
-      findByObjectId: vi.fn(async () =>
+      findConnectorDeckByObjectId: vi.fn(async () =>
         makeRow({ key: null as unknown as string })
       ),
     });

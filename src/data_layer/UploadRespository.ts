@@ -6,6 +6,8 @@ import {
 import Uploads from './public/Uploads';
 import { UploadSource } from '../lib/upload/validateUploadSource';
 
+const CONVERTED_DECK_SOURCE = 'app';
+
 export interface LastUpload {
   filename: string;
   created_at: Date;
@@ -51,7 +53,7 @@ export interface IUploadRepository {
   deleteUpload(owner: number, key: string): Promise<number>;
   getUploadsByOwner(owner: number): Promise<Uploads[]>;
   findByIdAndOwner(id: number, owner: number): Promise<Uploads | null>;
-  findByObjectId(objectId: string): Promise<Uploads | null>;
+  findConnectorDeckByObjectId(objectId: string): Promise<Uploads | null>;
   findByKey(owner: number, key: string): Promise<Uploads | null>;
   findAllByObjectIdAndOwner(
     objectId: string,
@@ -123,14 +125,13 @@ class UploadRepository implements IUploadRepository {
     return row ?? null;
   }
 
-  async findByObjectId(objectId: string): Promise<Uploads | null> {
+  async findConnectorDeckByObjectId(objectId: string): Promise<Uploads | null> {
     if (objectId == null) {
       return null;
     }
     const row = await this.database<Uploads>(this.table)
       .select('*')
-      .where({ object_id: objectId })
-      .whereNotNull('object_id')
+      .where({ object_id: objectId, source: CONVERTED_DECK_SOURCE })
       .whereNotNull('key')
       .first();
     return row ?? null;
@@ -253,7 +254,7 @@ class UploadRepository implements IUploadRepository {
         key: row.key,
         filename: row.filename,
         size_mb: row.size_mb,
-        source: 'app',
+        source: CONVERTED_DECK_SOURCE,
       })
       .returning('*');
     return inserted;

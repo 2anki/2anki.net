@@ -1,7 +1,8 @@
-import { vi, type Mock } from 'vitest';
+import { vi } from 'vitest';
 import express from 'express';
 import http from 'node:http';
 import type { AddressInfo } from 'node:net';
+import knex, { Knex } from 'knex';
 
 import { createMcpDeckDownloadRouter } from './McpDeckDownloadRouter';
 import McpDeckDownloadController from '../controllers/McpDeckDownloadController';
@@ -9,68 +10,106 @@ import {
   ResolveMcpDeckDownloadUseCase,
   DeckPresigner,
 } from '../usecases/mcp/ResolveMcpDeckDownloadUseCase';
-import { IUploadRepository } from '../data_layer/UploadRespository';
-import Uploads, { UploadsId } from '../data_layer/public/Uploads';
+import UploadRepository from '../data_layer/UploadRespository';
 
-const VALID_OBJECT_ID = '11111111-1111-1111-1111-111111111111';
+const CONNECTOR_OBJECT_ID = '11111111-1111-1111-1111-111111111111';
+const PAGE_OBJECT_ID = '22222222-2222-4222-8222-222222222222';
+const UNKNOWN_OBJECT_ID = '33333333-3333-4333-8333-333333333333';
 const PRESIGNED_URL = 'https://spaces.example/signed/deck.apkg?sig=abc';
 
-function makeRow(overrides: Partial<Uploads> = {}): Uploads {
-  return {
-    id: 1 as UploadsId,
-    owner: 42,
-    key: 'owner-42-deck.apkg',
-    filename: 'Pharmacology.apkg',
-    object_id: VALID_OBJECT_ID,
-    size_mb: 2,
-    created_at: new Date('2026-07-19T00:00:00Z'),
-    source: 'app',
-    dedupe_key: null,
-    dropped_image_count: null,
-    image_drop_reason: null,
-    empty_back_count: null,
-    skipped_ai_files: null,
-    ...overrides,
-  };
+let db: Knex;
+
+async function createUploadsTable(database: Knex) {
+  await database.schema.createTable('uploads', (t) => {
+    t.increments('id').primary();
+    t.integer('owner').notNullable();
+    t.text('key');
+    t.text('filename');
+    t.text('object_id');
+    t.float('size_mb');
+    t.timestamp('created_at').defaultTo(database.fn.now());
+    t.text('source');
+    t.text('dedupe_key');
+    t.integer('dropped_image_count');
+    t.text('image_drop_reason');
+    t.integer('empty_back_count');
+    t.text('skipped_ai_files');
+  });
 }
 
-async function buildServer(opts: {
-  findByObjectId: Mock;
-  getPresignedUrl?: DeckPresigner['getPresignedUrl'];
-}) {
-  const uploads = {
-    findByObjectId: opts.findByObjectId,
-  } as unknown as IUploadRepository;
-  const storage: DeckPresigner = {
-    getPresignedUrl: opts.getPresignedUrl ?? vi.fn(async () => PRESIGNED_URL),
-  };
-  const useCase = new ResolveMcpDeckDownloadUseCase(uploads, storage);
+async function saveConnectorDeck(objectId: string) {
+  await new UploadRepository(db).insertConvertedDeck({
+    owner: 42,
+    object_id: objectId,
+    key: 'owner-42-connector.apkg',
+    filename: 'Pharmacology.apkg',
+    size_mb: 2,
+  });
+}
+
+async function saveDeckTheWayAPageConversionDoes(objectId: string) {
+  await db('uploads').insert({
+    object_id: objectId,
+    owner: 77,
+    filename: 'Page deck.apkg',
+    key: 'owner-77-page.apkg',
+    size_mb: 3,
+  });
+}
+
+async function buildServer(
+  getPresignedUrl: DeckPresigner['getPresignedUrl'] = vi.fn(
+    async () => PRESIGNED_URL
+  )
+) {
+  const uploads = new UploadRepository(db);
+  const useCase = new ResolveMcpDeckDownloadUseCase(uploads, {
+    getPresignedUrl,
+  });
   const controller = new McpDeckDownloadController(useCase);
   const app = express();
   app.use(createMcpDeckDownloadRouter(controller));
   const server = http.createServer(app);
   await new Promise<void>((resolve) => server.listen(0, resolve));
   const { port } = server.address() as AddressInfo;
-  return { server, url: `http://127.0.0.1:${port}` };
+  return { server, uploads, url: `http://127.0.0.1:${port}` };
+}
+
+async function download(baseUrl: string, objectId: string) {
+  const res = await fetch(`${baseUrl}/api/mcp/decks/${objectId}/download`, {
+    redirect: 'manual',
+  });
+  return {
+    status: res.status,
+    location: res.headers.get('location'),
+    body: await res.text(),
+  };
 }
 
 describe('GET /api/mcp/decks/:objectId/download', () => {
-  it('302-redirects a known deck to the presigned URL', async () => {
-    const findByObjectId = vi.fn(async () => makeRow());
-    const getPresignedUrl = vi.fn(async () => PRESIGNED_URL);
-    const { server, url } = await buildServer({
-      findByObjectId,
-      getPresignedUrl,
+  beforeEach(async () => {
+    db = knex({
+      client: 'better-sqlite3',
+      connection: { filename: ':memory:' },
+      useNullAsDefault: true,
     });
+    await createUploadsTable(db);
+  });
+
+  afterEach(async () => {
+    await db.destroy();
+  });
+
+  it('302-redirects a connector-created deck to the presigned URL', async () => {
+    await saveConnectorDeck(CONNECTOR_OBJECT_ID);
+    const getPresignedUrl = vi.fn(async () => PRESIGNED_URL);
+    const { server, url } = await buildServer(getPresignedUrl);
     try {
-      const res = await fetch(
-        `${url}/api/mcp/decks/${VALID_OBJECT_ID}/download`,
-        { redirect: 'manual' }
-      );
+      const res = await download(url, CONNECTOR_OBJECT_ID);
       expect(res.status).toBe(302);
-      expect(res.headers.get('location')).toBe(PRESIGNED_URL);
+      expect(res.location).toBe(PRESIGNED_URL);
       expect(getPresignedUrl).toHaveBeenCalledWith(
-        'owner-42-deck.apkg',
+        'owner-42-connector.apkg',
         300,
         'Pharmacology.apkg'
       );
@@ -79,48 +118,56 @@ describe('GET /api/mcp/decks/:objectId/download', () => {
     }
   });
 
-  it('returns 404 when the deck is unknown', async () => {
-    const findByObjectId = vi.fn(async () => null);
-    const { server, url } = await buildServer({ findByObjectId });
-    try {
-      const res = await fetch(
-        `${url}/api/mcp/decks/${VALID_OBJECT_ID}/download`,
-        { redirect: 'manual' }
-      );
-      expect(res.status).toBe(404);
-    } finally {
-      server.close();
-    }
-  });
-
-  it('returns 404 without touching the database for a malformed object id', async () => {
-    const findByObjectId = vi.fn(async () => makeRow());
-    const { server, url } = await buildServer({ findByObjectId });
-    try {
-      const res = await fetch(`${url}/api/mcp/decks/not-a-real-id/download`, {
-        redirect: 'manual',
-      });
-      expect(res.status).toBe(404);
-      expect(findByObjectId).not.toHaveBeenCalled();
-    } finally {
-      server.close();
-    }
-  });
-
-  it('returns 404 when the row has no storage key', async () => {
-    const findByObjectId = vi.fn(async () =>
-      makeRow({ key: null as unknown as string })
-    );
+  it('answers a deck the connector did not create exactly like an unknown id', async () => {
+    await saveDeckTheWayAPageConversionDoes(PAGE_OBJECT_ID);
     const getPresignedUrl = vi.fn(async () => PRESIGNED_URL);
-    const { server, url } = await buildServer({
-      findByObjectId,
-      getPresignedUrl,
-    });
+    const { server, url } = await buildServer(getPresignedUrl);
     try {
-      const res = await fetch(
-        `${url}/api/mcp/decks/${VALID_OBJECT_ID}/download`,
-        { redirect: 'manual' }
-      );
+      const otherDeck = await download(url, PAGE_OBJECT_ID);
+      const unknown = await download(url, UNKNOWN_OBJECT_ID);
+      expect(otherDeck).toEqual({ status: 404, location: null, body: '' });
+      expect(otherDeck).toEqual(unknown);
+      expect(getPresignedUrl).not.toHaveBeenCalled();
+    } finally {
+      server.close();
+    }
+  });
+
+  it('returns 404 when the deck is unknown', async () => {
+    const { server, url } = await buildServer();
+    try {
+      const res = await download(url, UNKNOWN_OBJECT_ID);
+      expect(res.status).toBe(404);
+    } finally {
+      server.close();
+    }
+  });
+
+  it('returns 404 without a lookup for a malformed object id', async () => {
+    await saveConnectorDeck(CONNECTOR_OBJECT_ID);
+    const { server, uploads, url } = await buildServer();
+    const lookups = vi.spyOn(uploads, 'findConnectorDeckByObjectId');
+    try {
+      const res = await download(url, 'not-a-real-id');
+      expect(res.status).toBe(404);
+      expect(lookups).not.toHaveBeenCalled();
+    } finally {
+      server.close();
+    }
+  });
+
+  it('returns 404 when the connector row has no storage key', async () => {
+    await db('uploads').insert({
+      owner: 42,
+      object_id: CONNECTOR_OBJECT_ID,
+      key: null,
+      filename: 'Pharmacology.apkg',
+      source: 'app',
+    });
+    const getPresignedUrl = vi.fn(async () => PRESIGNED_URL);
+    const { server, url } = await buildServer(getPresignedUrl);
+    try {
+      const res = await download(url, CONNECTOR_OBJECT_ID);
       expect(res.status).toBe(404);
       expect(getPresignedUrl).not.toHaveBeenCalled();
     } finally {

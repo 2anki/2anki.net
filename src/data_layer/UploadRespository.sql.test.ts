@@ -102,22 +102,74 @@ describe('UploadRepository.update stores the files Claude left out', () => {
   });
 });
 
-describe('UploadRepository.findByObjectId generated SQL', () => {
-  it('scopes the lookup to the object_id and rows with a non-null key', () => {
-    const pg = knex({ client: 'pg' });
+function recordingDatabase() {
+  const database = knex({ client: 'pg' });
+  const issued: { sql: string; bindings: unknown[] }[] = [];
+  Object.assign(database.client, {
+    acquireConnection: async () => ({
+      query(
+        config: { text: string; values: unknown[] },
+        callback: (
+          err: Error | null,
+          response?: { command: string; rows: unknown[] }
+        ) => void
+      ) {
+        issued.push({ sql: config.text, bindings: config.values });
+        callback(null, { command: 'SELECT', rows: [] });
+      },
+    }),
+    releaseConnection: async () => undefined,
+  });
+  return { database, issued };
+}
 
-    const sql = pg('uploads')
-      .select('*')
-      .where({ object_id: 'abc-123' })
-      .whereNotNull('object_id')
-      .whereNotNull('key')
-      .first()
-      .toString();
+describe('UploadRepository.findConnectorDeckByObjectId generated SQL', () => {
+  it('matches only rows the connector saved, with an object id and a key', async () => {
+    const { database, issued } = recordingDatabase();
+    const repo = new UploadRepository(database);
 
-    expect(sql).toBe(
-      'select * from "uploads" where "object_id" = \'abc-123\' ' +
-        'and "object_id" is not null and "key" is not null limit 1'
+    const result = await repo.findConnectorDeckByObjectId('abc-123');
+
+    expect(result).toBeNull();
+    expect(issued).toEqual([
+      {
+        sql:
+          'select * from "uploads" where "object_id" = $1 and "source" = $2 ' +
+          'and "key" is not null limit $3',
+        bindings: ['abc-123', 'app', 1],
+      },
+    ]);
+  });
+});
+
+describe('UploadRepository.insertNativeDeck generated SQL', () => {
+  it('stores no object id, so the connector lookup can never match an app-saved deck', async () => {
+    const { database, issued } = recordingDatabase();
+    const repo = new UploadRepository(database);
+
+    await repo.insertNativeDeck({
+      owner: 7,
+      key: 'key/native.apkg',
+      filename: 'native.apkg',
+      size_mb: 1,
+      dedupe_key: null,
+    });
+
+    expect(issued).toHaveLength(1);
+    expect(issued[0].sql).toBe(
+      'insert into "uploads" ("dedupe_key", "filename", "key", "object_id", ' +
+        '"owner", "size_mb", "source") values ($1, $2, $3, $4, $5, $6, $7) ' +
+        'returning *'
     );
+    expect(issued[0].bindings).toEqual([
+      null,
+      'native.apkg',
+      'key/native.apkg',
+      null,
+      7,
+      1,
+      'app',
+    ]);
   });
 });
 

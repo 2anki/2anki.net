@@ -103,7 +103,7 @@ function uploads(): IUploadRepository {
     deleteUpload: () => Promise.resolve(1),
     getUploadsByOwner: () => Promise.resolve([] as Uploads[]),
     findByIdAndOwner: () => Promise.resolve(null),
-    findByObjectId: () => Promise.resolve(null),
+    findConnectorDeckByObjectId: () => Promise.resolve(null),
     findByKey: () => Promise.resolve(null),
     findAllByObjectIdAndOwner: () => Promise.resolve([] as Uploads[]),
     update: vi.fn().mockResolvedValue([] as Uploads[]),

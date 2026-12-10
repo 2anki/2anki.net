@@ -21,7 +21,7 @@ export class ResolveMcpDeckDownloadUseCase {
   ) {}
 
   async resolve(objectId: string): Promise<ResolveMcpDeckDownloadResult> {
-    const upload = await this.uploads.findByObjectId(objectId);
+    const upload = await this.uploads.findConnectorDeckByObjectId(objectId);
     if (upload == null || upload.key == null) {
       return { kind: 'not_found' };
     }
