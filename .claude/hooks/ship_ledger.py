@@ -10,8 +10,10 @@ Record a verdict (run from the checkout root, one call per reviewer):
 
 The SHA is the 40 lowercase hex characters git prints, taken as given: no
 trimming or case folding. The scope is one of `engineering`, `security`,
-`migration`, `reach` (trimmed and lowercased); any other label is refused. `check-ship-review-ledger.py`
-reads the ledger before the pass marker is posted (.claude/commands/ship.md
+`migration`, `reach` (trimmed and lowercased); any other label is refused.
+`check-ship-review-ledger.py` reads the ledger before the pass marker is
+posted, and refuses a record command with a value that is not written out
+(.claude/commands/ship.md
 step 2). The ledger is append-only; the orchestrator writes it, so a false
 line is still possible. The point is that skipping a second review after a
 block now takes a false line in a named file rather than a silently skipped

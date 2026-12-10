@@ -50,6 +50,11 @@ class RefusalTextTest(unittest.TestCase):
 
 
 class PushTargetWrittenLiterallyTest(unittest.TestCase):
+    def assertTargetRefused(self, command):
+        output = run_hook(command)
+        self.assertEqual(decision(output), "deny", command)
+        self.assertIn("Write the branch name literally", output["hookSpecificOutput"]["permissionDecisionReason"])
+
     def test_a_variable_or_substitution_in_the_push_target_is_refused(self):
         for command in (
             "B=main; git push origin $B",
@@ -58,32 +63,52 @@ class PushTargetWrittenLiterallyTest(unittest.TestCase):
             'git push -u origin "${BRANCH}"',
             "git push origin $(git branch --show-current)",
             "git push origin `git branch --show-current`",
-            "git push origin HEAD:$B",
-            "git push origin feat/x:$B",
             "git push $REMOTE feat/x",
             "git push --force-with-lease origin $B",
-            "git push -u origin \\\n$B",
+            "git push --force-with-lease=$B origin feat/x",
             "cd /tmp/x && git push -u origin $B 2>&1 | tail -3",
+            "B=main\ngit push origin feat/x:$B",
+        ):
+            self.assertTargetRefused(command)
+
+    def test_a_variable_in_a_head_refspec_is_refused(self):
+        for command in (
+            "git push origin HEAD:$B",
+            'git push origin HEAD:"$B"',
+            "git push origin HEAD:refs/heads/${B}",
+            "git push origin feat/x:$B",
+            "git push origin +HEAD:$(cat branch.txt)",
+        ):
+            self.assertTargetRefused(command)
+
+    def test_a_quoted_prefixed_or_continued_push_is_still_read(self):
+        for command in (
+            'g"it" push origin $B',
+            "g\\it push origin $B",
+            '"git" "push" origin "$B"',
+            "env git push origin $B",
+            "env -u X git push origin $B",
+            "command git push origin $B",
+            "nohup git push origin $B",
+            "/usr/bin/git push origin $B",
+            "git push -u origin \\\n$B",
+            "git push \\\n  origin \\\n  $B",
+            "git -C . push origin $B",
+            "git -c push.default=current push origin $B",
+            "git --no-pager push origin $B",
+        ):
+            self.assertTargetRefused(command)
+
+    def test_a_second_push_with_a_variable_is_refused(self):
+        for command in (
             "git push origin a; git push origin $B",
             "git push origin a && git push origin $B",
             "git push origin a || git push origin $B",
             "git push origin a\ngit push origin $B",
             "git push origin 'a;b' ; git push origin $B",
             'git push origin "a|b" && git push origin `cat branch.txt`',
-            "git -C . push origin $B",
-            "git -c push.default=current push origin $B",
-            "git --no-pager push origin $B",
-            'g"it" push origin $B',
-            "g\\it push origin $B",
-            "G=git; $G push origin feat/x",
-            "B=main\ngit push origin feat/x:$B",
-            "git push -u origin feat/x; echo $?",
-            "git push -u origin feat/x && echo $HOME",
-            "git push -u origin feat/x\necho $?",
         ):
-            output = run_hook(command)
-            self.assertEqual(decision(output), "deny", command)
-            self.assertIn("Write the branch name literally", output["hookSpecificOutput"]["permissionDecisionReason"])
+            self.assertTargetRefused(command)
 
     def test_every_push_in_the_command_is_checked_for_main(self):
         for command in (
@@ -92,7 +117,19 @@ class PushTargetWrittenLiterallyTest(unittest.TestCase):
             "git push origin feat/x\ngit push origin master",
             "git -C /tmp/other push origin main",
             'git push origin ma""in',
+            "env git push origin feat/x && command git push origin main",
             "git push origin feat/x; git push",
+            "git push origin feat/x && git push origin",
+        ):
+            self.assertEqual(decision(run_hook(command)), "deny", command)
+
+    def test_what_main_refused_stays_refused(self):
+        for command in (
+            "git push -u origin feat/x\necho main",
+            "git push origin main",
+            "git push",
+            "git push origin",
+            "git push origin \\\nmain",
         ):
             self.assertEqual(decision(run_hook(command)), "deny", command)
 
@@ -105,11 +142,27 @@ class PushTargetWrittenLiterallyTest(unittest.TestCase):
             "git push -u origin revert/slug",
             "git push -u origin feat/x 2>&1 | tail -3",
             "cd /home/a/checkout && git push -u origin feat/x 2>&1 | tail -5",
+            "git -C /home/a/checkout push -u origin feat/x",
+        ):
+            self.assertEqual(run_hook(command), {"continue": True}, command)
+
+    def test_a_variable_after_the_push_ends_is_untouched(self):
+        for command in (
+            "git push -u origin feat/x; echo $?",
+            "git push -u origin feat/x && echo $HOME",
+            "git push -u origin feat/x\necho $?",
+            "git push -u origin feat/x 2>&1 | tail -3; echo $?",
         ):
             self.assertEqual(run_hook(command), {"continue": True}, command)
 
     def test_a_variable_outside_a_push_is_untouched(self):
-        for command in ("echo $HOME", "git log -1 --format=%H $B", "git checkout -b $B"):
+        for command in (
+            "echo $HOME",
+            "git log -1 --format=%H $B",
+            "git checkout -b $B",
+            'grep -n "git push" notes.md',
+            "git stash push -m $MSG",
+        ):
             self.assertEqual(run_hook(command), {"continue": True}, command)
 
 

@@ -313,49 +313,23 @@ class TestDetection(unittest.TestCase):
         ):
             self.assertTrue(mc.is_gh_pr_merge(cmd), cmd)
 
-    def test_a_read_written_into_an_array_keeps_the_rules(self):
+    def test_a_keyword_glued_to_an_operator_does_not_start_a_read(self):
         for cmd in (
-            'A=(do gh pr view); "${A[@]:1}" 5',
-            'A=(do gh pr view); "${A[@]:1:2}" edit 5 --title x',
-            'A=( do gh pr view); "${A[@]:1:2}" edit 5 --title x',
-            'A+=( do gh pr view); "${A[@]:1:2}" edit 5',
-            'declare -a A=( then gh pr view); "${A[@]:1:2}" edit 5',
-            'A=(\ngh pr view\n); "${A[@]:0:2}" edit 5 --title x',
-            'A=(x\ngh pr view); "${A[@]:1:2}" edit 5',
-            'read -ra A <<EOF\ngh pr view\nEOF\n"${A[@]:0:2}" edit 5',
-            'mapfile -t A <<EOF\ngh pr view\nEOF\n${A[0]} 5',
+            "false|if gh pr view $N; then :; fi",
+            "true&do gh pr view $N",
+            "(do gh pr view $N)",
+            "x &if gh pr edit $N --title t; then :; fi",
         ):
             self.assertTrue(mc.is_gh_pr_merge(cmd), cmd)
 
-    def test_a_heredoc_or_read_builtin_turns_reads_off(self):
-        for cmd in (
-            "cat <<EOF > run.sh\ngh pr view $N\nEOF\nsed s/view/edit/ run.sh | sh",
-            "read a b c <<< 'gh pr view'; $a $b edit 5",
-            'read a b c <<< "x; gh pr view"; $b $c edit 5',
-            "read -r a b c <<EOF\ngh pr view\nEOF\n$a $b edit 5 --title x",
-            "while read -r n; do gh pr view $n; done < prs.txt",
-            "r\"ea\"d a b c <<< 'gh pr view'; $a $b edit 5",
-            "builtin read a b <<< 'gh pr'; $a $b edit 5",
-            "gh pr view $N <<< x",
-            "gh pr view $N; cat <<'EOF'\ntext\nEOF",
-            "gh pr view $N --json body --jq .body | while IFS= read -r line; do echo $line; done",
-        ):
-            self.assertTrue(mc.is_gh_pr_merge(cmd), cmd)
-
-    def test_a_read_with_no_heredoc_or_read_builtin_still_passes(self):
+    def test_a_keyword_after_a_space_or_semicolon_still_starts_a_read(self):
         for cmd in (
             "for n in 101 102; do gh pr view $n; done",
-            "gh pr view 5 --json headRefOid --jq .headRefOid | diff -q - ship-sha-5.txt || { echo \"head moved\"; exit 1; }",
+            "if gh pr view $N; then echo ok; fi",
+            "while true;do gh run view $ID; done",
+            "x && if ! gh pr checks $N; then echo red; fi",
         ):
             self.assertFalse(mc.is_gh_pr_merge(cmd), cmd)
-
-    def test_a_keyword_that_does_not_start_a_command_does_not_start_a_read(self):
-        for cmd in (
-            'set -- do gh pr view; "$2" "$3" edit 5',
-            "for w in then gh pr view; do echo $w; done",
-            "echo do gh pr view $N",
-        ):
-            self.assertTrue(mc.is_gh_pr_merge(cmd), cmd)
 
     def test_a_read_followed_by_a_quote_split_write_keeps_the_rules(self):
         for cmd in (

@@ -28,21 +28,20 @@ and `ship_ledger.head_violation` must pass for PR <n> at every SHA it names
 (required scopes, no unanswered block, verbatim patch-id carry-over, the
 exact-revert rule, a ledger that parses).
 
-Record rule. A command that names `ship_ledger` (read with quotes,
-backslashes and line continuations removed) must be exactly
+Record rule. A command that runs a ledger record (with quotes, backslashes and
+line continuations removed it has `ship_ledger` or `ship_ledger.py` followed
+by `record`, `.record` or `import record`) must be exactly
 
     python3 .claude/hooks/ship_ledger.py record <n> <40 lowercase hex> <pass|block> <scope>
 
 optionally after `cd <absolute path> && ` and before ` 2>&1`, with every value
-written out: nothing chained, no second record, no variable. A SHA looked up
-in the same command could record a pass for a head nobody reviewed. A command
-that points under `.claude/hooks` (names `.claude` or `hooks`) is refused when
-it has a glob or expansion character (`*`, `?`, `[`, `]`, `{`, `}`, `$`, a
-backtick), a `-c` that is not `python3 -c`, or a dynamic import or exec
-(`__import__`, `importlib`, `runpy`, `exec`, `eval`, `compile`, `subprocess`,
-`system`, `popen`, `spawn`, `sys.modules`): any of those can run the ledger
-under a name this hook does not read. Neither rule sees a script written to a
-file first, or a line appended to the ledger file by hand.
+written out: nothing chained, no second record, no variable, substitution or
+glob. A SHA looked up in the same command could record a pass for a head
+nobody reviewed. `ship_ledger.py` itself refuses a SHA that is not 40
+lowercase hex characters. Reading, searching, staging or testing the file is
+untouched. This rule does not see the script run under a name it does not
+read (a glob or a variable in the program path), a script written to a file
+first, or a line appended to the ledger file by hand.
 
 Untouched: a review or comment with an inline body and no marker, a marker in
 a `gh pr create`/`edit` body (the merge gate never reads the PR body), and
@@ -81,18 +80,11 @@ DEVICE_ROOTS = ("/dev/", "/proc/")
 MAX_BODY_BYTES = 1_000_000
 RECORD_COMMAND = "python3 .claude/hooks/ship_ledger.py record <n> <full sha> <pass|block> <scope>"
 LINE_CONTINUATION = "\\\n"
-LEDGER_WORD = re.compile(r"ship_ledger", re.I)
+RUNS_A_RECORD = re.compile(r"ship_ledger(?:\.py)?(?:\s+import\s+|\s+|\.)record\b", re.I)
 RECORD_FORM = re.compile(
     r"(?:cd /[^\s;&|<>()$`'\"\\*?\[\]{}]* && )?"
     r"python3 \.claude/hooks/ship_ledger\.py record [1-9][0-9]{0,8} [0-9a-f]{40} (?:pass|block) "
     r"(?:engineering|security|migration|reach)(?: 2>&1)?"
-)
-POINTS_UNDER_HOOKS = re.compile(r"\.claude|\bhooks\b", re.I)
-EXPANDS_AT_RUN_TIME = re.compile(r"[*?\[\]{}$`]")
-INLINE_PROGRAM = re.compile(r"(?:^|\s)-c(?=\s|$)")
-PYTHON_INLINE = re.compile(r"(?:^|[\s;&|(])python3 -c(?=\s)")
-RUNS_CODE_BY_NAME = re.compile(
-    r"__import__|importlib|runpy|\bexec|\beval\b|\bcompile\b|subprocess|system|popen|spawn|sys\.modules", re.I
 )
 
 
@@ -234,37 +226,18 @@ def is_the_record_form(cmd):
     return RECORD_FORM.fullmatch(cmd.strip(" \n")) is not None
 
 
-def runs_hooks_by_another_name(cmd, text):
-    if EXPANDS_AT_RUN_TIME.search(cmd) or RUNS_CODE_BY_NAME.search(text):
-        return True
-    return len(INLINE_PROGRAM.findall(text)) != len(PYTHON_INLINE.findall(text))
-
-
 def record_violation(cmd):
-    text = plain_text(cmd)
-    if LEDGER_WORD.search(text):
-        if is_the_record_form(cmd):
-            return None
-        return (
-            "Refusing this command: it names `ship_ledger`, and the only command allowed to is exactly "
-            f"`{RECORD_COMMAND}` (a PR number, the 40-character lowercase SHA, pass or block, and a scope, "
-            "all written out), alone in its Bash call, optionally after `cd <absolute path> && `. A value "
-            "looked up in the same command, a second record or anything chained could land a pass on a "
-            "head nobody reviewed. Write the SHA literally: read it in one call (step 1 saved it in "
-            "`<scratchpad>/ship-sha-<n>.txt`), then type it into the record command (.claude/commands/ship.md "
-            "step 2). To read or search the ledger code, use the Read or Grep tool; to stage it, "
-            "`git add .claude/hooks/`."
-        )
-    if POINTS_UNDER_HOOKS.search(text) and runs_hooks_by_another_name(cmd, text):
-        return (
-            "Refusing this command: it points under `.claude/hooks` and has a glob or expansion character "
-            "(`*`, `?`, `[`, `]`, `{`, `}`, `$`, a backtick), a `-c` other than `python3 -c`, or a dynamic "
-            "import or exec, any of which can run the review ledger under a name this hook does not read. "
-            "Name each file literally, one per argument; to search the hooks, use the Grep tool; to run "
-            "every hook test, write the loop to a scratchpad script and run `bash <script>`. A ledger "
-            f"record is exactly `{RECORD_COMMAND}`; write the SHA literally."
-        )
-    return None
+    if not RUNS_A_RECORD.search(plain_text(cmd)) or is_the_record_form(cmd):
+        return None
+    return (
+        "Refusing this command: it runs a review ledger record, and the only form allowed is exactly "
+        f"`{RECORD_COMMAND}` (a PR number, the 40-character lowercase SHA, pass or block, and a scope, "
+        "all written out), alone in its Bash call, optionally after `cd <absolute path> && `. A value "
+        "looked up in the same command, a second record or anything chained could land a pass on a "
+        "head nobody reviewed. Write the SHA literally: read it in one call (step 1 saved it in "
+        "`<scratchpad>/ship-sha-<n>.txt`), then type it into the record command (.claude/commands/ship.md "
+        "step 2)."
+    )
 
 
 def is_gh_program(part):

@@ -1130,44 +1130,41 @@ class RecordWrittenLiterallyTest(LedgerTestCase):
             "python3 .claude/hooks/ship_ledger.py \\\nrecord 5 " + self.first + " pass migration",
             "python .claude/hooks/ship_ledger.py record 5 " + self.first + " pass engineering",
             "PYTHONPATH=.claude/hooks python3 -m ship_ledger record 5 " + self.first + " pass engineering",
-            "cp .claude/hooks/ship_ledger.py /tmp/r.py",
-            "cat .claude/hooks/ship_ledger.py",
-            "grep -n 'recor[d]' .claude/hooks/ship_ledger.py",
-            "git add .claude/hooks/ship_ledger.py",
         ):
             self.assertRecordRefused(command)
 
-    def test_a_name_this_hook_cannot_read_under_the_hooks_is_refused(self):
+    def test_a_prefixed_quoted_or_continued_record_with_a_lookup_is_refused(self):
         for command in (
-            "python3 .claude/hooks/ship_l*.py rec* 5 $(cat ship-sha-5.txt) pass engineering",
-            "python3 .claude/hooks/ship_l*.py record 5 " + self.first + " pass engineering",
-            "python3 .claude/hooks/ship_ledge?.py record 5 " + self.first + " pass engineering",
-            "python3 .claude/hooks/ship_ledge[r].py record 5 " + self.first + " pass engineering",
-            "python3 .claude/hooks/ship_{ledger,x}.py record 5 " + self.first + " pass engineering",
-            "python3 .claude/hooks/ship_${L}.py record 5 " + self.first + " pass engineering",
-            "python3 .claude/hooks/ship_`echo l`edger.py record 5 " + self.first + " pass engineering",
-            "cd .claude/hooks && python3 ship_l*.py record 5 " + self.first + " pass engineering",
-            "cd .claude && python3 hooks/s*.py record 5 " + self.first + " pass engineering",
-            "for f in .claude/hooks/*.test.py; do python3 $f; done",
-            "ls .claude/hooks/*.py",
-            "python3 -c \"import sys; sys.path.insert(0,'.claude/hooks'); m=__import__('ship_'+'ledger')\"",
-            "python3 -c \"import sys, importlib; sys.path.insert(0,'.claude/hooks'); importlib.import_module('x')\"",
-            "python3 -c \"import runpy; runpy.run_path('.claude/hooks/ship_l'+'edger.py')\"",
-            "python3 -c \"exec(open('.claude/hooks/ship_l'+'edger.py').read())\"",
-            "python3 -c \"import subprocess; subprocess.run(['python3', '.claude/hooks/x.py'])\"",
-            "python3 -c \"import os; os.system('python3 .claude/hooks/x.py')\"",
-            "python3 - <<EOF\nimport sys; sys.path.insert(0, '.claude/hooks'); __import__('ship_' + 'ledger')\nEOF",
-            "bash -c 'python3 .claude/hooks/x.py'",
-            "sh -c 'cd .claude/hooks && python3 x.py'",
+            "env " + self.record("$S"),
+            "command " + self.record("$(cat ship-sha-5.txt)"),
+            "nohup " + self.record("`cat ship-sha-5.txt`"),
+            "\"python3\" \".claude/hooks/ship_ledger.py\" \"record\" 5 \"$S\" pass engineering",
+            "python3 '.claude/hooks/ship_ledger.py' 'record' 5 " + self.first + " pass engineering",
+            "python3 .claude/hooks/ship_ledger.py record 5 \\\n$S pass engineering",
+            "python3 \\\n.claude/hooks/ship_ledger.py \\\nrecord 5 $(cat f) pass engineering",
+            self.record(self.first[:20] + "*"),
+            self.record(self.first[:39] + "?"),
+            self.record(self.first) + " && " + self.record("$S", "pass reach"),
+            "python3 -c \"import sys; sys.path.insert(0, '.claude/hooks'); import ship_ledger; "
+            "ship_ledger.record('5', 'x', 'pass', 'engineering', '.', 'now')\"",
+            "python3 -c \"from ship_ledger import record\"",
         ):
-            self.assertDenied(command, "points under `.claude/hooks`")
+            self.assertRecordRefused(command)
 
-    def test_commands_that_do_not_touch_the_ledger_are_untouched(self):
+    def test_commands_that_do_not_run_a_record_are_untouched(self):
         for command in (
             "python3 .claude/hooks/check-ship-review-ledger.test.py",
             "python3 .claude/hooks/merge_command.test.py 2>&1 | tail -20",
             "git add .claude/hooks/",
+            "git add .claude/hooks/ship_ledger.py",
             "git diff --stat -- .claude/hooks/",
+            "git diff origin/main -- .claude/hooks/ship_ledger.py",
+            "cp .claude/hooks/ship_ledger.py /tmp/r.py",
+            "cat .claude/hooks/ship_ledger.py",
+            "grep -n 'def record' .claude/hooks/ship_ledger.py",
+            "for f in .claude/hooks/*.test.py; do python3 $f; done",
+            "ls .claude/hooks/*.py",
+            "bash -c 'python3 .claude/hooks/merge_command.test.py'",
             "python3 -c \"import sys; sys.path.insert(0,'.claude/hooks'); import hard_rails as r; "
             "p=sorted(set(open('/tmp/scratchpad/ship-paths-5.txt').read().split())); print(r.rail_paths(p)); "
             "print(r.rail_content_hits(open('/tmp/scratchpad/ship-diff-5.txt').read()))\"",

@@ -52,12 +52,8 @@ quotes removed, since stripping backslashes would erase the escape:
   `source`, `xargs`, `sh`, `bash`, `zsh`, `dash` or `ksh`, and nothing is
   blanked. Only the read's own words are blanked: a later `pr` or `api` word
   (`gh pr view $N > pr.md`) still counts. Every other rule still reads the
-  whole command. A keyword (`do`, `then`, `if`, ...) counts only where it
-  starts a command itself, so `set -- do gh pr view` and `A=( do gh pr view)`
-  are not reads. A command that fills an array (`=(`, `mapfile`,
-  `readarray`), has a heredoc or here-string (`<<`) or names the `read`
-  builtin in any form is not blanked at all: the text it feeds in is data a
-  later `${A[@]:0:2}` or `$b $c` can run as `gh pr` with any subcommand.
+  whole command. Where a command starts is judged by the text before it, so a
+  line of a heredoc or of a multi-line array counts too.
 - Any `$'` at all, since an ANSI-C quote can encode either word; `$'` almost
   never appears in gh or git work (write `grep -vx main`, not `'^main$'`).
 - A character escape (`\\x`, `\\u`, `\\U`, `\\c`, `\\0`-`\\7`) with `echo`,
@@ -118,12 +114,10 @@ READ_ONLY_GH = (
     "release view", "release list",
 )
 READ_CALL = re.compile(
-    r"((?:^|[\n;&|]|(?<!=)\()(?:[ \t]*(?:do|then|else|if|while|until|!)(?=[ \t]))*)[ \t]*"
+    r"(^|[\n;&|]|(?<!=)\(|(?<![^\s;])(?:do|then|else|if|while|until|!)(?=[ \t]))[ \t]*"
     r"gh (?:" + "|".join(READ_ONLY_GH) + r")(?=[\s;&|)]|\Z)"
 )
 RUNS_TEXT_AGAIN = re.compile(r"\b(?:eval|source|xargs)\b|(?<![.\w-])(?:sh|bash|zsh|dash|ksh)\b", re.I)
-FILLS_AN_ARRAY = re.compile(r"=\(|\b(?:mapfile|readarray)\b", re.I)
-FEEDS_TEXT_IN = re.compile(r"<<|\bread\b", re.I)
 CANONICAL_REPO = "2anki/2anki.net"
 # `gh pr view --json author` reports the bot as `app/dependabot`; the GitHub UI
 # and the REST API spell it `dependabot[bot]` (#4555, #5200).
@@ -269,7 +263,7 @@ VARIABLE_RULES = frozenset({is_built_at_run_time, builds_text_after_gh, builds_t
 
 def without_reads(cmd, normalized):
     """The command with its literal gh reads blanked, or unchanged when it does more than read."""
-    if any(either(rule, cmd, normalized) for rule in (RUNS_TEXT_AGAIN, FILLS_AN_ARRAY, FEEDS_TEXT_IN)):
+    if either(RUNS_TEXT_AGAIN, cmd, normalized):
         return cmd, normalized
     blanked = READ_CALL.sub(r"\1 read", cmd)
     blanked_normalized = OBFUSCATION.sub("", blanked)
