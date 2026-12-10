@@ -1,0 +1,8 @@
+{
+  "label": "Une carte d’exemple",
+  "deck": "Anatomie::Membre supérieur",
+  "noteType": "Basic",
+  "front": "Quel nerf innerve le deltoïde ?",
+  "back": "Nerf axillaire (C5, C6)",
+  "extra": "Il innerve aussi le petit rond."
+}

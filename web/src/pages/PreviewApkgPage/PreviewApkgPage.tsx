@@ -5,7 +5,7 @@ import { EmptyState } from '../../components/EmptyState/EmptyState';
 import { ErrorPresenter } from '../../components/errors/ErrorPresenter';
 import { ErrorHandlerType } from '../../components/errors/helpers/getErrorMessage';
 import { SkeletonList } from '../../components/Skeleton/Skeleton';
-import sharedStyles from '../../styles/shared.module.css';
+import type { ApkgPreviewCard } from '../../lib/backend/getApkgPreview';
 import styles from './PreviewApkgPage.module.css';
 import {
   useApkgPreviewMeta,
@@ -19,11 +19,19 @@ import {
   withEditMapEntry,
 } from './cardEditTypes';
 import { downloadEditedApkg } from './downloadEditedApkg';
+import { cardListText, sharedDeckName } from './deckSummary';
 import { isFinalRefusal } from '../../lib/shouldRetryQuery';
 
 function indent(depth: number): string {
   if (depth <= 0) return '';
-  return `${'  '.repeat(depth)}↳ `;
+  return `${'  '.repeat(depth)}↳ `;
+}
+
+function deckLeaf(card: ApkgPreviewCard): string {
+  if (Array.isArray(card.deckPath) && card.deckPath.length > 0) {
+    return card.deckPath[card.deckPath.length - 1];
+  }
+  return card.deckName.split('::').pop() ?? card.deckName;
 }
 
 interface PreviewApkgPageProps {
@@ -36,7 +44,9 @@ export default function PreviewApkgPage({
   const { t } = useTranslation('previews');
   const { key } = useParams<{ key: string }>();
   const sentinelRef = useRef<HTMLDivElement>(null);
+  const detailRef = useRef<HTMLElement>(null);
   const [deckId, setDeckId] = useState<number | null>(null);
+  const [selectedId, setSelectedId] = useState<number | null>(null);
   const [editMap, setEditMap] = useState<Map<number, CardEditState>>(new Map());
   const [downloading, setDownloading] = useState(false);
 
@@ -89,6 +99,11 @@ export default function PreviewApkgPage({
     [stream.data]
   );
 
+  const listLabels = useMemo(
+    () => cards.map((card) => cardListText(card.front)),
+    [cards]
+  );
+
   const deletedCount = useMemo(
     () => Array.from(editMap.values()).filter((state) => state.deleted).length,
     [editMap]
@@ -116,7 +131,7 @@ export default function PreviewApkgPage({
 
   if (!key) {
     return (
-      <div className={sharedStyles.page}>
+      <div className={styles.page}>
         <p className={styles.empty}>{t('apkg.missingId')}</p>
       </div>
     );
@@ -124,13 +139,11 @@ export default function PreviewApkgPage({
 
   if (fatal) {
     return (
-      <div className={sharedStyles.page}>
-        <header className={sharedStyles.pageHeader}>
-          <Link to="/downloads" className={styles.backLink}>
-            {t('apkg.backToDownloads')}
-          </Link>
-          <h1 className={sharedStyles.title}>{t('apkg.previewTitle')}</h1>
-        </header>
+      <div className={styles.page}>
+        <Link to="/downloads" className={styles.backLink}>
+          {t('apkg.backToDownloads')}
+        </Link>
+        <h1 className={styles.title}>{t('apkg.previewTitle')}</h1>
         <ErrorPresenter
           error={stream.error}
           onRetry={
@@ -149,96 +162,75 @@ export default function PreviewApkgPage({
   const isApkgKey = key.endsWith('.apkg');
   const hasEdits = editMap.size > 0;
   const activeCards = totalAll - deletedCount;
+  const listTotal = filteredTotal ?? selectedDeck?.cardCount ?? totalAll;
+  const heading = sharedDeckName(decks) ?? t('apkg.deckPreview');
+
+  const selectedIndex = Math.max(
+    0,
+    cards.findIndex((card) => card.id === selectedId)
+  );
+  const selectedCard = cards[selectedIndex] ?? null;
+  const selectedLeftOut =
+    selectedCard != null && editMap.get(selectedCard.id)?.deleted === true;
+
+  const selectAt = (index: number) => {
+    const card = cards[index];
+    if (card != null) setSelectedId(card.id);
+  };
+
+  const pickFromList = (cardId: number) => {
+    setSelectedId(cardId);
+    const panel = detailRef.current;
+    if (panel == null) return;
+    const { top } = panel.getBoundingClientRect();
+    if (top >= 0 && top < globalThis.innerHeight) return;
+    panel.scrollIntoView({ block: 'start' });
+    panel.focus({ preventScroll: true });
+  };
 
   return (
-    <div className={sharedStyles.page}>
-      <header className={sharedStyles.pageHeader}>
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            marginBottom: '0.5rem',
-          }}
-        >
-          <Link to="/downloads" className={styles.backLink}>
-            {t('apkg.backToDownloads')}
-          </Link>
-          {isApkgKey && <SharePopover uploadKey={key} />}
-        </div>
-        <h1 className={sharedStyles.title} data-hj-suppress>
-          {t('apkg.deckPreview')}
-        </h1>
-        <p className={styles.summary}>
-          {selectedDeck ? (
-            <>
-              {selectedDeck.fullName} ·{' '}
-              {t('apkg.cardsLoaded', {
-                loaded: loadedCount,
-                total: filteredTotal ?? selectedDeck.cardCount,
-              })}
-            </>
-          ) : (
-            <>
-              {decks.length > 1
-                ? `${t('apkg.decksCount', { count: decks.length })} · `
-                : ''}
-              {totalAll === 0
-                ? t('apkg.loadingDeck')
-                : t('apkg.cardsLoaded', {
-                    loaded: loadedCount,
-                    total: totalAll,
-                  })}
-            </>
-          )}
-        </p>
-        {decks.length > 1 && (
-          <label className={styles.deckFilter}>
-            <span>{t('apkg.deckLabel')}</span>
-            <select
-              value={deckId ?? ''}
-              onChange={(event) => {
-                const raw = event.target.value;
-                setDeckId(raw === '' ? null : Number.parseInt(raw, 10));
-              }}
-            >
-              <option value="">
-                {t('apkg.allDecks', { count: totalAll })}
-              </option>
-              {decks.map((deck) => (
-                <option key={deck.id} value={deck.id}>
-                  {indent(Math.max(0, deck.path.length - 1))}
-                  {deck.path[deck.path.length - 1] ?? deck.fullName} (
-                  {deck.cardCount})
-                </option>
-              ))}
-            </select>
-          </label>
-        )}
-        {isApkgKey && totalAll > 0 && (
-          <div className={styles.editStrip}>
-            <span>
-              <span className={styles.editStripCount}>{totalAll}</span>{' '}
-              {t('apkg.cardsWord', { count: totalAll })}
-              {deletedCount > 0 && (
-                <>
-                  {' · '}
-                  <span className={styles.editStripCount}>
-                    {deletedCount}
-                  </span>{' '}
-                  {t('apkg.deleted')}
-                </>
-              )}
-            </span>
-            {hasEdits && (
-              <button
-                type="button"
-                className={styles.restoreButton}
-                onClick={handleRestoreAll}
-              >
-                {t('apkg.restoreAll')}
-              </button>
+    <div className={styles.page}>
+      <Link to="/downloads" className={styles.backLink}>
+        {t('apkg.backToDownloads')}
+      </Link>
+
+      <header className={styles.header}>
+        <div className={styles.headerText}>
+          <h1 className={styles.title} data-hj-suppress>
+            {heading}
+          </h1>
+          <p className={styles.counts}>
+            {totalAll === 0 ? (
+              <span>{t('apkg.loadingDeck')}</span>
+            ) : (
+              <span>
+                <span className={styles.countValue}>{totalAll}</span>{' '}
+                {t('apkg.cardsWord', { count: totalAll })}
+              </span>
             )}
+            {decks.length > 1 && (
+              <span>{t('apkg.decksCount', { count: decks.length })}</span>
+            )}
+            {deletedCount > 0 && (
+              <span>
+                <span className={styles.countValue}>{deletedCount}</span>{' '}
+                {t('apkg.leftOut')}
+              </span>
+            )}
+          </p>
+        </div>
+        <div className={styles.actions}>
+          {isApkgKey && <SharePopover uploadKey={key} />}
+          {hasEdits && (
+            <button
+              type="button"
+              className={styles.secondaryButton}
+              onClick={handleRestoreAll}
+            >
+              {t('apkg.restoreAll')}
+            </button>
+          )}
+          {isApkgKey && totalAll > 0 && (
             <button
               type="button"
               className={styles.downloadButton}
@@ -249,37 +241,175 @@ export default function PreviewApkgPage({
                 ? t('apkg.downloadDeckCount', { count: activeCards })
                 : t('apkg.downloadDeck')}
             </button>
-          </div>
-        )}
+          )}
+        </div>
       </header>
 
-      {stream.isLoading && cards.length === 0 ? (
-        <SkeletonList count={4} />
-      ) : (
-        <div className={styles.cards}>
-          {cards.length === 0 && (
+      <div className={styles.workspace}>
+        <div className={styles.listColumn}>
+          {decks.length > 1 && (
+            <label className={styles.deckFilter}>
+              <span>{t('apkg.deckLabel')}</span>
+              <select
+                value={deckId ?? ''}
+                onChange={(event) => {
+                  const raw = event.target.value;
+                  setDeckId(raw === '' ? null : Number.parseInt(raw, 10));
+                }}
+              >
+                <option value="">
+                  {t('apkg.allDecks', { count: totalAll })}
+                </option>
+                {decks.map((deck) => (
+                  <option key={deck.id} value={deck.id}>
+                    {indent(Math.max(0, deck.path.length - 1))}
+                    {deck.path[deck.path.length - 1] ?? deck.fullName} (
+                    {deck.cardCount})
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+          {stream.isLoading && cards.length === 0 && <SkeletonList count={4} />}
+          {!stream.isLoading && cards.length === 0 && (
             <EmptyState
               title={t('apkg.emptyTitle')}
               description={t('apkg.emptyDescription')}
             />
           )}
-          {cards.map((card) => (
+          {cards.length > 0 && (
+            <div className={styles.listBox}>
+              <ul className={styles.cardList} aria-label={t('apkg.cardList')}>
+                {cards.map((card, index) => {
+                  const leftOut = editMap.get(card.id)?.deleted === true;
+                  const frontClass = leftOut
+                    ? `${styles.cardRowFront} ${styles.cardRowLeftOut}`
+                    : styles.cardRowFront;
+                  return (
+                    <li key={card.id}>
+                      <button
+                        type="button"
+                        className={styles.cardRow}
+                        aria-current={
+                          index === selectedIndex ? 'true' : undefined
+                        }
+                        onClick={() => pickFromList(card.id)}
+                      >
+                        <span className={styles.cardRowNumber}>
+                          {index + 1}
+                        </span>
+                        <span className={styles.cardRowText}>
+                          <span className={frontClass} data-hj-suppress>
+                            {listLabels[index] || t('apkg.noFrontText')}
+                          </span>
+                          <span className={styles.cardRowMeta}>
+                            {deckLeaf(card)} · {card.templateName}
+                            {leftOut && ` · ${t('apkg.leftOut')}`}
+                          </span>
+                        </span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+              <p className={styles.loadedNote}>
+                {t('apkg.cardsLoaded', {
+                  loaded: loadedCount,
+                  total: listTotal,
+                })}
+              </p>
+            </div>
+          )}
+          <div
+            ref={sentinelRef}
+            className={styles.sentinel}
+            aria-hidden="true"
+          />
+          {stream.isFetchingNextPage && (
+            <div className={styles.loadingRow}>
+              {t('apkg.loadingMoreCards')}
+            </div>
+          )}
+        </div>
+
+        {selectedCard != null && (
+          <section
+            ref={detailRef}
+            tabIndex={-1}
+            className={styles.detail}
+            aria-label={t('apkg.selectedCard')}
+          >
+            <div className={styles.detailBar}>
+              <span className={styles.countValue}>
+                {t('apkg.position', {
+                  position: selectedIndex + 1,
+                  total: listTotal,
+                })}
+              </span>
+              <div className={styles.stepButtons}>
+                <button
+                  type="button"
+                  className={styles.stepButton}
+                  aria-label={t('apkg.previousCard')}
+                  disabled={selectedIndex === 0}
+                  onClick={() => selectAt(selectedIndex - 1)}
+                >
+                  <svg
+                    aria-hidden="true"
+                    width="20"
+                    height="20"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.5"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <path d="m14 7-5 5 5 5" />
+                  </svg>
+                </button>
+                <button
+                  type="button"
+                  className={styles.stepButton}
+                  aria-label={t('apkg.nextCard')}
+                  disabled={selectedIndex >= cards.length - 1}
+                  onClick={() => selectAt(selectedIndex + 1)}
+                >
+                  <svg
+                    aria-hidden="true"
+                    width="20"
+                    height="20"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.5"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <path d="m10 7 5 5-5 5" />
+                  </svg>
+                </button>
+              </div>
+            </div>
+            {selectedLeftOut && (
+              <p className={styles.leftOutNotice} role="status">
+                {t('apkg.leftOutNotice')}
+              </p>
+            )}
             <CardFrame
-              key={card.id}
-              card={card}
-              editState={editMap.get(card.id)}
+              key={selectedCard.id}
+              card={selectedCard}
+              editState={editMap.get(selectedCard.id)}
               onEdit={handleEdit}
               isEditable={isApkgKey}
+              initialSide="back"
             />
-          ))}
-        </div>
-      )}
-
-      <div ref={sentinelRef} className={styles.sentinel} aria-hidden="true" />
-
-      {stream.isFetchingNextPage && (
-        <div className={styles.loadingRow}>{t('apkg.loadingMoreCards')}</div>
-      )}
+            {isApkgKey && (
+              <p className={styles.detailNote}>{t('apkg.editsNote')}</p>
+            )}
+          </section>
+        )}
+      </div>
     </div>
   );
 }

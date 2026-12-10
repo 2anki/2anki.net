@@ -29,6 +29,20 @@
     "signUpFree": "sign up free",
     "getDayPass": "get a Day Pass for {{price}}"
   },
+  "limits": {
+    "heading": "Limits for free use",
+    "intro": "You can convert a file without an account. A free account raises the card count, and a pass or subscription removes the cap.",
+    "colNoAccount": "No account",
+    "colFreeAccount": "Free account",
+    "colPaid": "Pass or subscription",
+    "rowCards": "Cards",
+    "rowFileSize": "File size",
+    "cardsNoAccount": "{{cap}} per conversion",
+    "cardsFreeAccount": "{{monthly}} a month",
+    "cardsPaid": "No cap",
+    "sizeFree": "100 MB",
+    "sizePaid": "About 10 GB"
+  },
   "passPrices": {
     "heading": "Need more than the free limit?",
     "dayPass": "Day Pass {{dayPrice}} lifts the card limit for 24 hours, no account needed.",

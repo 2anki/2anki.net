@@ -83,6 +83,16 @@ describe('CardFrame frame mounting', () => {
     });
     expect(back.getAttribute('srcdoc')).toContain('Back content');
   });
+  it('opens on the answer side when asked to', async () => {
+    const { container } = render(
+      <CardFrame card={buildCard()} isEditable={false} initialSide="back" />
+    );
+    expect(await waitForSrcDoc(container)).toContain('Back content');
+    expect(screen.getByRole('button', { name: /show front/i })).toHaveAttribute(
+      'aria-pressed',
+      'true'
+    );
+  });
 });
 
 describe('CardFrame srcDoc', () => {
@@ -357,7 +367,7 @@ describe('CardFrame edit controls', () => {
     render(<CardFrame card={editableCard()} onEdit={noop} isEditable={true} />);
     expect(
       screen.getAllByRole('button').map((button) => button.textContent)
-    ).toEqual(['Delete', 'Show back', 'Edit front', 'Edit back']);
+    ).toEqual(['Leave out', 'Show back', 'Edit front', 'Edit back']);
     expect(
       screen.queryByRole('button', { name: /suspend/i })
     ).not.toBeInTheDocument();
@@ -368,16 +378,16 @@ describe('CardFrame edit controls', () => {
       <CardFrame card={editableCard()} onEdit={noop} isEditable={false} />
     );
     expect(
-      screen.queryByRole('button', { name: /delete/i })
+      screen.queryByRole('button', { name: /leave out/i })
     ).not.toBeInTheDocument();
   });
 
-  it('calls onEdit with the card id and deleted=true when Delete is clicked', () => {
+  it('calls onEdit with the card id and deleted=true when Leave out is clicked', () => {
     const onEdit = vi.fn();
     render(
       <CardFrame card={editableCard()} onEdit={onEdit} isEditable={true} />
     );
-    fireEvent.click(screen.getByRole('button', { name: /delete/i }));
+    fireEvent.click(screen.getByRole('button', { name: /leave out/i }));
     expect(onEdit).toHaveBeenCalledWith(42, { deleted: true });
   });
 
@@ -411,7 +421,7 @@ describe('CardFrame edit controls', () => {
           isEditable={true}
         />
       );
-      const deleteButton = screen.getByRole('button', { name: 'Delete' });
+      const deleteButton = screen.getByRole('button', { name: 'Leave out' });
       expect(deleteButton).toHaveAccessibleDescription(
         'Leave this card out of the download. A card already in your Anki collection stays there.'
       );
@@ -430,7 +440,7 @@ describe('CardFrame edit controls', () => {
         isEditable={true}
       />
     );
-    const deleteButton = screen.getByRole('button', { name: 'Delete' });
+    const deleteButton = screen.getByRole('button', { name: 'Leave out' });
     expect(deleteButton).toHaveAccessibleDescription(
       'Leave this card out of the download. Anki may add it back as a new card, because its note makes more than one card. A card already in your Anki collection stays there.'
     );

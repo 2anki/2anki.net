@@ -1,4 +1,10 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
 import '@testing-library/jest-dom';
 import { vi } from 'vitest';
 import { HelmetProvider } from 'react-helmet-async';
@@ -8,6 +14,7 @@ import { MemoryRouter } from 'react-router-dom';
 import LandingPage from './LandingPage';
 import notionCopy from './copy/notion';
 import pdfCopy from './copy/pdf';
+import ankiToNotionCopy from './copy/ankiToNotion';
 import markdownCopy from './copy/markdown';
 import usmleCopy from './copy/usmle';
 import nursingCopy from './copy/nursing';
@@ -17,6 +24,7 @@ import { ankiFidelityProof } from './copy/ankiFidelityProof';
 import powerpointCopy from './copy/powerpoint';
 import goodnotesCopy from './copy/goodnotes';
 import aiFlashcardGeneratorCopy from './copy/ai-flashcard-generator';
+import { FALLBACK_PASS_PRICES } from '../PricingPage/payment.links';
 import { CONVERT_LANDING_PAGES } from '../ConvertLandingPage/convertLandingConfig';
 import {
   getLastDeckStore,
@@ -79,16 +87,91 @@ describe('LandingPage', () => {
     );
   });
 
-  it('renders all FAQ summaries closed by default', () => {
-    renderLandingPage(
+  it('answers every question in the open', () => {
+    const { container } = renderLandingPage(
       <LandingPage copy={notionCopy} setErrorMessage={vi.fn()} />
     );
     for (const faq of notionCopy.faqs) {
-      const summary = screen.getByText(faq.q);
-      expect(summary).toBeInTheDocument();
-      const details = summary.closest('details');
-      expect(details?.open).toBe(false);
+      expect(screen.getByText(faq.q).tagName).toBe('DT');
+      expect(screen.getByText(faq.a)).toBeVisible();
     }
+    expect(container.querySelector('details')).toBeNull();
+  });
+
+  it('states the free limits in a table below the hero', () => {
+    renderLandingPage(<LandingPage copy={pdfCopy} setErrorMessage={vi.fn()} />);
+    const table = screen.getByRole('table', { name: 'Limits for free use' });
+    expect(table).toHaveTextContent('21 per conversion');
+    expect(table).toHaveTextContent('100 a month');
+    expect(table).not.toHaveTextContent('1 000');
+  });
+
+  it('shows the priced Day Pass link and the pass prices in the hero', () => {
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    queryClient.setQueryData(['passPricing'], {
+      passes: {
+        '24h': { display: '$5' },
+        '120d': { display: '$29' },
+      },
+    });
+    const { container } = render(
+      <MemoryRouter>
+        <QueryClientProvider client={queryClient}>
+          <HelmetProvider>
+            <LandingPage copy={pdfCopy} setErrorMessage={vi.fn()} />
+          </HelmetProvider>
+        </QueryClientProvider>
+      </MemoryRouter>
+    );
+    const hero = container.querySelector('#upload') as HTMLElement;
+    expect(
+      within(hero).getByRole('link', { name: 'get a Day Pass for $5' })
+    ).toHaveAttribute('href', '/pricing');
+    expect(
+      within(hero).getByRole('complementary', {
+        name: 'Need more than the free limit?',
+      })
+    ).toHaveTextContent('$29');
+    const limits = screen.getByRole('region', { name: 'Limits for free use' });
+    expect(limits).not.toHaveTextContent('$5');
+  });
+
+  it('keeps the fallback Day Pass price in the hero link when the live price read fails', async () => {
+    const fetchSpy = vi
+      .spyOn(globalThis, 'fetch')
+      .mockRejectedValue(new TypeError('network down'));
+    const { container } = renderLandingPage(
+      <LandingPage copy={pdfCopy} setErrorMessage={vi.fn()} />
+    );
+    const hero = container.querySelector('#upload') as HTMLElement;
+    await waitFor(() =>
+      expect(
+        within(hero).queryByTestId('landing-pass-prices-reserved')
+      ).toBeNull()
+    );
+    expect(
+      within(hero).getByRole('link', {
+        name: 'get a Day Pass for ' + FALLBACK_PASS_PRICES['24h'],
+      })
+    ).toHaveAttribute('href', '/pricing');
+    expect(
+      within(hero).queryByRole('complementary', {
+        name: 'Need more than the free limit?',
+      })
+    ).toBeNull();
+    fetchSpy.mockRestore();
+  });
+
+  it('keeps the import cap on the deck-to-Notion page and shows no conversion limits table', () => {
+    renderLandingPage(
+      <LandingPage copy={ankiToNotionCopy} setErrorMessage={vi.fn()} />
+    );
+    expect(
+      screen.getByText('Free · up to 1 000 cards per import')
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('table')).toBeNull();
   });
 
   it('renders the three how-it-works steps with numbered circles', () => {
@@ -335,13 +418,13 @@ describe('LandingPage', () => {
 });
 
 describe('LandingPage home hero', () => {
-  it('gives the AI page the mascot, a sample deck and the trust note', () => {
+  it('gives the AI page a sample deck and the trust note, and no mascot', () => {
     const { container } = renderLandingPage(
       <LandingPage copy={aiFlashcardGeneratorCopy} setErrorMessage={vi.fn()} />
     );
     expect(
       container.querySelector('img[src="/mascot/Notion 1.png"]')
-    ).not.toBeNull();
+    ).toBeNull();
     expect(screen.getByText(/Try a sample/)).toBeInTheDocument();
     expect(screen.getByText(/Independent since 2020/)).toBeInTheDocument();
   });

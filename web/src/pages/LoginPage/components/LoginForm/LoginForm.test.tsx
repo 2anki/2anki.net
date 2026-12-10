@@ -52,6 +52,35 @@ describe('LoginForm', () => {
     ).toBeInTheDocument();
   });
 
+  it.each([
+    [
+      'google_signin_failed',
+      "Couldn't sign you in with Google. Try again, or use your email below.",
+    ],
+    [
+      'unknown_provider_error',
+      "Couldn't sign you in. Try again, or use your email below.",
+    ],
+  ])(
+    'tells a visitor returning from a failed sign-in (%s) why, above the email form',
+    (code, message) => {
+      const returnUrl = '/login?error=' + code;
+      globalThis.history.replaceState({}, '', returnUrl);
+      try {
+        renderLoginForm(returnUrl);
+
+        const notice = screen.getByText(message);
+        const email = screen.getByRole('textbox', { name: 'Email' });
+        expect(
+          notice.compareDocumentPosition(email) &
+            Node.DOCUMENT_POSITION_FOLLOWING
+        ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+      } finally {
+        globalThis.history.replaceState({}, '', '/');
+      }
+    }
+  );
+
   it('shows the product subtitle on the email step', () => {
     renderLoginForm();
     expect(

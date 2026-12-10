@@ -1,4 +1,10 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
 import '@testing-library/jest-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
@@ -143,29 +149,31 @@ describe('PreviewApkgPage', () => {
     vi.stubGlobal('URL', BlobUrl);
     renderPage();
 
+    const cardRows = () =>
+      within(screen.getByRole('list', { name: 'Cards' })).getAllByRole(
+        'button'
+      );
+    const selectedCard = () =>
+      screen.getByRole('region', { name: 'Selected card' });
+
     const deckSelect = await screen.findByRole('combobox');
     fireEvent.change(deckSelect, { target: { value: '3' } });
-    await waitFor(() =>
-      expect(
-        screen.getAllByRole('button', { name: /edit back/i })
-      ).toHaveLength(1)
-    );
+    await waitFor(() => expect(cardRows()).toHaveLength(1));
+    expect(selectedCard()).toHaveTextContent('Chemistry');
     fireEvent.click(screen.getByRole('button', { name: /edit back/i }));
     const textarea = screen.getByRole('textbox', { name: 'Back' });
     expect(textarea).toHaveValue('atom');
     fireEvent.change(textarea, { target: { value: 'atom, edited' } });
     fireEvent.blur(textarea);
     fireEvent.change(deckSelect, { target: { value: '' } });
-    await waitFor(() =>
-      expect(
-        screen.getAllByRole('button', { name: /edit back/i })
-      ).toHaveLength(2)
-    );
+    await waitFor(() => expect(cardRows()).toHaveLength(2));
 
-    expect(screen.getAllByText('Edited')).toHaveLength(1);
-    expect(screen.getByText('Edited').closest('section')).toHaveTextContent(
-      'Chemistry'
-    );
+    fireEvent.click(screen.getByRole('button', { name: /Biology front/ }));
+    expect(selectedCard()).toHaveTextContent('Biology');
+    expect(within(selectedCard()).queryByText('Edited')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /Chemistry front/ }));
+    expect(selectedCard()).toHaveTextContent('Chemistry');
+    expect(within(selectedCard()).getByText('Edited')).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: /download deck/i }));
     await waitFor(() => expect(callsTo(fetchMock, '/download-edited')).toBe(1));
@@ -176,6 +184,175 @@ describe('PreviewApkgPage', () => {
       edits: [{ cardId: 200, fields: [{ index: 1, value: 'atom, edited' }] }],
     });
   }, 15_000);
+
+  it('names the deck, steps through its cards and leaves one out of the download', async () => {
+    const card = (id: number, front: string) => ({
+      id,
+      ord: 0,
+      templateName: 'Card 1',
+      deckName: 'Pharmacology',
+      deckPath: ['Pharmacology'],
+      noteTypeName: 'Basic',
+      css: '',
+      front: `<div>${front}</div>`,
+      back: `<div>${front}</div><hr>answer`,
+      editable: {
+        front: { fieldIndex: 0, fieldName: 'Front', value: front },
+        back: { fieldIndex: 1, fieldName: 'Back', value: 'answer' },
+      },
+    });
+    const json = (body: unknown) =>
+      new Response(JSON.stringify(body), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    fetchMock.mockImplementation(async (url: string) => {
+      if (url.includes('/download-edited')) {
+        return new Response(new Blob(['apkg']), { status: 200 });
+      }
+      if (url.includes('/meta')) {
+        return json({
+          totalCards: 2,
+          decks: [
+            {
+              id: 2,
+              fullName: 'Pharmacology',
+              path: ['Pharmacology'],
+              cardCount: 2,
+            },
+          ],
+        });
+      }
+      const cards = [card(10, 'Atenolol'), card(11, 'Propranolol')];
+      return json({ cards, nextCursor: null, total: 2 });
+    });
+    class BlobUrl extends URL {
+      static createObjectURL = vi.fn(() => 'blob:apkg');
+      static revokeObjectURL = vi.fn();
+    }
+    vi.stubGlobal('URL', BlobUrl);
+    renderPage();
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Pharmacology' })
+    ).toBeInTheDocument();
+    const selected = () =>
+      screen.getByRole('region', { name: 'Selected card' });
+    expect(selected()).toHaveTextContent('1 of 2');
+    expect(
+      screen.getByRole('button', { name: 'Previous card' })
+    ).toBeDisabled();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Next card' }));
+    expect(selected()).toHaveTextContent('2 of 2');
+    expect(screen.getByRole('button', { name: /Propranolol/ })).toHaveAttribute(
+      'aria-current',
+      'true'
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Leave out' }));
+    expect(within(selected()).getByRole('status')).toHaveTextContent(
+      'This card is left out of the download.'
+    );
+
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Download deck (1 card)' })
+    );
+    await waitFor(() => expect(callsTo(fetchMock, '/download-edited')).toBe(1));
+    const [, init] = fetchMock.mock.calls.find(([url]) =>
+      String(url).includes('/download-edited')
+    ) as [string, RequestInit];
+    expect(JSON.parse(String(init.body))).toEqual({
+      edits: [{ cardId: 11, deleted: true }],
+    });
+  }, 15_000);
+
+  describe('picking a card from the list', () => {
+    const cardFor = (id: number) => ({
+      id,
+      ord: 0,
+      templateName: 'Card 1',
+      deckName: 'Pharmacology',
+      deckPath: ['Pharmacology'],
+      noteTypeName: 'Basic',
+      css: '',
+      front: '<div>Question ' + id + '</div>',
+      back: '<div>Question ' + id + '</div><hr>answer',
+      editable: {
+        front: { fieldIndex: 0, fieldName: 'Front', value: 'Question ' + id },
+        back: { fieldIndex: 1, fieldName: 'Back', value: 'answer' },
+      },
+    });
+
+    const jsdomScrollIntoView = HTMLElement.prototype.scrollIntoView;
+    let scrollIntoView: ReturnType<
+      typeof vi.fn<(arg?: boolean | ScrollIntoViewOptions) => void>
+    >;
+
+    beforeEach(() => {
+      scrollIntoView = vi.fn<(arg?: boolean | ScrollIntoViewOptions) => void>();
+      HTMLElement.prototype.scrollIntoView = scrollIntoView;
+      fetchMock.mockImplementation(async (url: string) => {
+        const body = url.includes('/meta')
+          ? {
+              totalCards: 30,
+              decks: [
+                {
+                  id: 2,
+                  fullName: 'Pharmacology',
+                  path: ['Pharmacology'],
+                  cardCount: 30,
+                },
+              ],
+            }
+          : {
+              cards: Array.from({ length: 30 }, (_, i) => cardFor(i + 1)),
+              nextCursor: null,
+              total: 30,
+            };
+        return new Response(JSON.stringify(body), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      });
+    });
+
+    afterEach(() => {
+      HTMLElement.prototype.scrollIntoView = jsdomScrollIntoView;
+      vi.restoreAllMocks();
+    });
+
+    async function panelAt(top: number) {
+      renderPage();
+      const panel = await screen.findByRole('region', {
+        name: 'Selected card',
+      });
+      vi.spyOn(panel, 'getBoundingClientRect').mockReturnValue(
+        new DOMRect(0, top, 600, 400)
+      );
+      return panel;
+    }
+
+    it('brings the selected card into view and focus when the row is far down the list', async () => {
+      const panel = await panelAt(-2400);
+
+      fireEvent.click(screen.getByRole('button', { name: /Question 28/ }));
+
+      expect(panel).toHaveTextContent('28 of 30');
+      expect(scrollIntoView).toHaveBeenCalledWith({ block: 'start' });
+      expect(panel).toHaveFocus();
+    });
+
+    it('leaves the page where it is when the selected card is already in view', async () => {
+      const panel = await panelAt(120);
+
+      fireEvent.click(screen.getByRole('button', { name: /Question 3\b/ }));
+
+      expect(panel).toHaveTextContent('3 of 30');
+      expect(scrollIntoView).not.toHaveBeenCalled();
+      expect(panel).not.toHaveFocus();
+    });
+  });
 
   it('keeps retrying a network failure and offers to try again', async () => {
     fetchMock.mockRejectedValue(new TypeError('Failed to fetch'));

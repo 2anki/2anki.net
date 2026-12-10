@@ -10,6 +10,8 @@ import { describe, expect, it, vi, beforeEach } from 'vitest';
 import { MemoryRouter } from 'react-router-dom';
 import RegisterForm from './RegisterForm';
 import { UserNotice } from '../../lib/errors/UserNotice';
+import authStyles from '../../styles/auth.module.css';
+import pageStyles from '../AuthPageBackground/authForm.module.css';
 
 const registerMock = vi.fn();
 
@@ -488,6 +490,44 @@ describe('RegisterForm', () => {
       expect(setErrorMessage).toHaveBeenCalledWith(
         'Invalid user data. Required email and password!'
       );
+    });
+  });
+
+  describe('layout variants', () => {
+    function providerGrid() {
+      return screen.getByText('Google').closest('a')?.parentElement;
+    }
+
+    it('keeps the inline sign-up inside gates without a page title, subhead or page wrapper', () => {
+      const { container } = render(
+        <MemoryRouter initialEntries={['/upload']}>
+          <RegisterForm
+            setErrorMessage={vi.fn()}
+            redirect="/upload"
+            variant="inline"
+          />
+        </MemoryRouter>
+      );
+
+      expect(screen.queryByRole('heading', { level: 1 })).toBeNull();
+      expect(screen.queryByText(/cards a month/)).toBeNull();
+      expect(providerGrid()).toHaveClass(authStyles.oauthGrid);
+      expect(providerGrid()).not.toHaveClass(pageStyles.providers);
+      expect(container.querySelector('.' + pageStyles.form)).toBeNull();
+    });
+
+    it('gives the sign-up page its title, subhead and provider grid', () => {
+      const { container } = render(
+        <MemoryRouter initialEntries={['/register']}>
+          <RegisterForm setErrorMessage={vi.fn()} redirect={null} />
+        </MemoryRouter>
+      );
+
+      expect(screen.getByRole('heading', { level: 1 })).toHaveClass(
+        pageStyles.title
+      );
+      expect(providerGrid()).toHaveClass(pageStyles.providers);
+      expect(container.firstElementChild).toHaveClass(pageStyles.form);
     });
   });
 

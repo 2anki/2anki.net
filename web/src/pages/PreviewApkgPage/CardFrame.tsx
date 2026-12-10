@@ -18,6 +18,7 @@ interface CardFrameProps {
   editState?: CardEditState;
   onEdit?: (cardId: number, state: CardEditState) => void;
   isEditable?: boolean;
+  initialSide?: 'front' | 'back';
 }
 
 interface FieldEditorProps {
@@ -221,9 +222,10 @@ export function CardFrame({
   editState,
   onEdit,
   isEditable,
+  initialSide = 'front',
 }: Readonly<CardFrameProps>) {
   const { t } = useTranslation('previews');
-  const [showBack, setShowBack] = useState(false);
+  const [showBack, setShowBack] = useState(initialSide === 'back');
   const [frameHeight, setFrameHeight] = useState(DEFAULT_FRAME_HEIGHT);
   const iframeRef = useRef<HTMLIFrameElement>(null);
 

@@ -36,8 +36,7 @@ export interface LandingCopy {
   whatComesAcross?: WhatComesAcrossItem[];
   relatedLinks?: ReadonlyArray<RelatedLink>;
   galleryBadge?: boolean;
-  // The front page's hero: centred, with the mascot, a sample deck for a
-  // visitor without a file, and the trust note. Trialled on the AI page first.
+  // A sample deck for a visitor without a file, and the trust note.
   homeHero?: boolean;
   // The default steps and format list describe building a deck from a document.
   // A page that runs the other direction — a deck in, something else out — has

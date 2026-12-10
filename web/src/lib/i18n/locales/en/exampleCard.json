@@ -1,0 +1,8 @@
+{
+  "label": "An example card",
+  "deck": "Anatomy::Upper limb",
+  "noteType": "Basic",
+  "front": "Which nerve supplies the deltoid?",
+  "back": "Axillary nerve (C5, C6)",
+  "extra": "It also supplies teres minor."
+}

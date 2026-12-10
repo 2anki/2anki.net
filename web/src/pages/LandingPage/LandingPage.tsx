@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Helmet } from 'react-helmet-async';
 import { Trans, useTranslation } from 'react-i18next';
-import type { TFunction } from 'i18next';
 import UploadForm from '../UploadPage/components/UploadForm/UploadForm';
 import { ErrorHandlerType } from '../../components/errors/helpers/getErrorMessage';
 import { track } from '../../lib/analytics/track';
@@ -16,10 +15,12 @@ import { usePassPrices } from '../../lib/hooks/usePassPrices';
 import { TrustNote } from '../../components/TrustNote/TrustNote';
 import { LandingPassPrices } from '../../components/LandingPassPrices/LandingPassPrices';
 import { AiChoice } from '../../components/AiChoice/AiChoice';
+import { ExampleCard } from '../../components/ExampleCard/ExampleCard';
 import styles from './LandingPage.module.css';
 import sharedStyles from '../../styles/shared.module.css';
 import type { LandingCopy } from './types';
 import { buildFaqJsonLd } from './landingJsonLd';
+import { FreeLimitsLine, FreeLimitsSection } from './FreeLimits';
 import {
   DEFAULT_LANDING_FORMATS,
   DEFAULT_LANDING_STEPS,
@@ -44,11 +45,8 @@ const STEP_FALLBACK: Record<
 
 const FORMATS = DEFAULT_LANDING_FORMATS;
 
-function heroClassName(withTool: boolean, homeHero: boolean): string {
-  const classes = [styles.hero];
-  if (withTool) classes.push(styles.heroWithTool);
-  if (homeHero) classes.push(styles.heroCentered);
-  return classes.join(' ');
+function heroClassName(withTool: boolean): string {
+  return withTool ? `${styles.hero} ${styles.heroWithTool}` : styles.hero;
 }
 
 function pageKeyFromPathname(pathname: string): string {
@@ -68,10 +66,9 @@ interface HeroActionProps {
   aiOn: boolean;
   uploadAiOn: boolean;
   onChooseAi: (next: boolean) => void;
-  t: TFunction<'landing'>;
 }
 
-function renderHeroAction({
+function HeroAction({
   heroSlot,
   ctaHref,
   ctaLabel,
@@ -84,8 +81,8 @@ function renderHeroAction({
   aiOn,
   uploadAiOn,
   onChooseAi,
-  t,
 }: Readonly<HeroActionProps>) {
+  const { t } = useTranslation('landing');
   if (heroSlot != null) {
     return <div className={styles.uploadWrapper}>{heroSlot}</div>;
   }
@@ -94,12 +91,12 @@ function renderHeroAction({
       <div className={styles.uploadWrapper}>
         <a
           href={ctaHref}
-          className={sharedStyles.btnPrimary}
+          className={`${sharedStyles.btnPrimary} ${styles.ctaButton}`}
           lang={copyLanguage}
         >
           {ctaLabel}
         </a>
-        <p className={styles.secondaryLink}>
+        <p className={styles.limitsLine}>
           {t('hero.freeQuota', {
             defaultValue: 'Free · up to 1 000 cards per import',
           })}
@@ -117,19 +114,7 @@ function renderHeroAction({
           aiOn={uploadAiOn}
         />
       </div>
-      <p className={styles.secondaryLink}>
-        {t('hero.orPrefix', { defaultValue: 'or ' })}
-        <a href={registerHref}>
-          {t('hero.signUpFree', { defaultValue: 'sign up free' })}
-        </a>
-        {' — '}
-        <a href="/pricing">
-          {t('hero.getDayPass', {
-            price: dayPassPrice,
-            defaultValue: 'get a Day Pass for {{price}}',
-          })}
-        </a>
-      </p>
+      <FreeLimitsLine registerHref={registerHref} dayPassPrice={dayPassPrice} />
     </>
   );
 }
@@ -146,7 +131,6 @@ function LandingPage({
     i18n.getResource(appLanguage, 'landing', key) == null
       ? copyLanguage
       : appLanguage;
-  const passPrices = usePassPrices();
   const { data: userLocals, isLoading: userLocalsLoading } = useUserLocals();
   const isSignedIn = userLocals?.user?.id != null;
   // Shown before locals load for a visitor with no session, so the choice is
@@ -183,6 +167,9 @@ function LandingPage({
   const pageKey = pageKeyFromPathname(copy.pathname);
 
   const faqJsonLd = buildFaqJsonLd(copy.faqs);
+  const passPrices = usePassPrices();
+
+  const isUploadHero = heroSlot == null && copy.ctaHref == null;
 
   return (
     <div className={styles.landing} lang={appLanguage}>
@@ -201,73 +188,71 @@ function LandingPage({
         )}
       </Helmet>
 
-      <section
-        id="upload"
-        className={heroClassName(heroSlot != null, copy.homeHero === true)}
-      >
-        <div className={styles.heroInner}>
-          {copy.homeHero === true && (
-            <img src="/mascot/Notion 1.png" alt="" className={styles.mascot} />
-          )}
-          <h1
-            className={styles.heroTitle}
-            lang={languageOfKey(`pages.${pageKey}.h1`)}
-          >
-            {t(`pages.${pageKey}.h1`, { defaultValue: copy.h1 })}
-          </h1>
-          <p
-            className={styles.heroSubhead}
-            lang={languageOfKey(`pages.${pageKey}.subhead`)}
-          >
-            {t(`pages.${pageKey}.subhead`, { defaultValue: copy.subhead })}
-          </p>
-          {copy.galleryBadge === true && (
-            <p className={styles.secondaryLink}>
-              <Trans
-                t={t}
-                i18nKey="badges.notionGallery"
-                defaults="Listed in the <galleryLink>Notion Integration Gallery</galleryLink>."
-                components={{
-                  galleryLink: (
-                    <a
-                      href="https://www.notion.com/connections/2anki"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    />
-                  ),
-                }}
-              />
+      <section id="upload" className={heroClassName(heroSlot != null)}>
+        <div className={styles.heroGrid}>
+          <div className={styles.heroMain}>
+            <h1
+              className={styles.heroTitle}
+              lang={languageOfKey(`pages.${pageKey}.h1`)}
+            >
+              {t(`pages.${pageKey}.h1`, { defaultValue: copy.h1 })}
+            </h1>
+            <p
+              className={styles.heroSubhead}
+              lang={languageOfKey(`pages.${pageKey}.subhead`)}
+            >
+              {t(`pages.${pageKey}.subhead`, { defaultValue: copy.subhead })}
             </p>
-          )}
-          {renderHeroAction({
-            heroSlot,
-            ctaHref: copy.ctaHref,
-            ctaLabel: copy.ctaLabel,
-            copyLanguage,
-            setErrorMessage,
-            registerHref,
-            dayPassPrice: passPrices['24h'],
-            sample: copy.homeHero === true,
-            showAiChoice,
-            aiOn,
-            uploadAiOn,
-            onChooseAi: chooseAi,
-            t,
-          })}
-          {copy.homeHero === true && <TrustNote />}
-          <LandingPassPrices centered={copy.homeHero === true} />
+            {copy.galleryBadge === true && (
+              <p className={styles.galleryNote}>
+                <Trans
+                  t={t}
+                  i18nKey="badges.notionGallery"
+                  defaults="Listed in the <galleryLink>Notion Integration Gallery</galleryLink>."
+                  components={{
+                    galleryLink: (
+                      <a
+                        href="https://www.notion.com/connections/2anki"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      />
+                    ),
+                  }}
+                />
+              </p>
+            )}
+            <HeroAction
+              heroSlot={heroSlot}
+              ctaHref={copy.ctaHref}
+              ctaLabel={copy.ctaLabel}
+              copyLanguage={copyLanguage}
+              setErrorMessage={setErrorMessage}
+              registerHref={registerHref}
+              dayPassPrice={passPrices['24h']}
+              sample={copy.homeHero === true}
+              showAiChoice={showAiChoice}
+              aiOn={aiOn}
+              uploadAiOn={uploadAiOn}
+              onChooseAi={chooseAi}
+            />
+            {copy.homeHero === true && <TrustNote />}
+            <LandingPassPrices centered={copy.homeHero === true} />
+          </div>
+          <div className={styles.heroExample}>
+            <ExampleCard />
+          </div>
         </div>
       </section>
 
-      <section className={styles.stepsSection}>
-        <div className={styles.stepsInner}>
-          <h2 className={styles.sectionLabel}>
+      <section className={styles.band}>
+        <div className={styles.container}>
+          <h2 className={styles.sectionHeading}>
             {t('sections.howItWorks', { defaultValue: 'How it works' })}
           </h2>
-          <div className={styles.stepsGrid}>
+          <ol className={styles.steps}>
             {copy.steps != null
               ? copy.steps.map((step, idx) => (
-                  <div
+                  <li
                     key={step.title}
                     className={styles.step}
                     lang={copyLanguage}
@@ -275,10 +260,10 @@ function LandingPage({
                     <span className={styles.stepNumber}>{idx + 1}</span>
                     <p className={styles.stepTitle}>{step.title}</p>
                     <p className={styles.stepBody}>{step.body}</p>
-                  </div>
+                  </li>
                 ))
               : STEP_KEYS.map((key, idx) => (
-                  <div key={key} className={styles.step}>
+                  <li key={key} className={styles.step}>
                     <span className={styles.stepNumber}>{idx + 1}</span>
                     <p className={styles.stepTitle}>
                       {t(`steps.${key}.title`, {
@@ -290,91 +275,95 @@ function LandingPage({
                         defaultValue: STEP_FALLBACK[key].body,
                       })}
                     </p>
-                  </div>
+                  </li>
                 ))}
-          </div>
+          </ol>
+          <h2 className={styles.subHeading}>
+            {t('sections.supportedFormats', {
+              defaultValue: 'Supported formats',
+            })}
+          </h2>
+          <ul
+            className={styles.formatsList}
+            lang={copy.formats == null ? undefined : copyLanguage}
+          >
+            {(copy.formats ?? FORMATS).map((format) => (
+              <li key={format} className={styles.formatItem}>
+                {format}
+              </li>
+            ))}
+          </ul>
         </div>
-      </section>
-
-      <section className={styles.section}>
-        <h2 className={styles.sectionLabel}>
-          {t('sections.supportedFormats', {
-            defaultValue: 'Supported formats',
-          })}
-        </h2>
-        <ul
-          className={styles.formatsList}
-          lang={copy.formats == null ? undefined : copyLanguage}
-        >
-          {(copy.formats ?? FORMATS).map((format) => (
-            <li key={format} className={styles.formatTag}>
-              {format}
-            </li>
-          ))}
-        </ul>
       </section>
 
       {copy.whatComesAcross != null && (
         <section className={styles.section}>
-          <h2 className={styles.sectionLabel}>
-            {t('sections.whatYouGet', {
-              defaultValue: 'What you actually get in Anki',
-            })}
-          </h2>
-          <dl className={styles.stepsGrid} lang={copyLanguage}>
-            {copy.whatComesAcross.map((item) => (
-              <div key={item.title} className={styles.step}>
-                <p className={styles.stepTitle}>{item.title}</p>
-                <p className={styles.stepBody}>{item.body}</p>
-              </div>
-            ))}
-          </dl>
+          <div className={styles.container}>
+            <h2 className={styles.sectionHeading}>
+              {t('sections.whatYouGet', {
+                defaultValue: 'What you actually get in Anki',
+              })}
+            </h2>
+            <dl className={styles.proofList} lang={copyLanguage}>
+              {copy.whatComesAcross.map((item) => (
+                <div key={item.title} className={styles.proofItem}>
+                  <dt className={styles.proofTitle}>{item.title}</dt>
+                  <dd className={styles.proofBody}>{item.body}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
         </section>
       )}
 
+      {isUploadHero && <FreeLimitsSection />}
+
       <section className={styles.section}>
-        <h2 className={styles.sectionLabel}>
-          {t('sections.commonQuestions', { defaultValue: 'Common questions' })}
-        </h2>
-        <div className={styles.faqList} lang={copyLanguage}>
-          {copy.faqs.map((faq) => (
-            <details key={faq.q} className={styles.faqItem}>
-              <summary className={styles.faqSummary}>{faq.q}</summary>
-              <p className={styles.faqAnswer}>{faq.a}</p>
-            </details>
-          ))}
+        <div className={styles.container}>
+          <h2 className={styles.sectionHeading}>
+            {t('sections.commonQuestions', {
+              defaultValue: 'Common questions',
+            })}
+          </h2>
+          <dl className={styles.faqList} lang={copyLanguage}>
+            {copy.faqs.map((faq) => (
+              <div key={faq.q} className={styles.faqItem}>
+                <dt className={styles.faqQuestion}>{faq.q}</dt>
+                <dd className={styles.faqAnswer}>{faq.a}</dd>
+              </div>
+            ))}
+          </dl>
         </div>
       </section>
 
-      {copy.relatedLinks != null && copy.relatedLinks.length > 0 && (
-        <nav
-          className={styles.related}
-          aria-label={t('sections.related', { defaultValue: 'Related' })}
-        >
-          <h2 className={styles.relatedHeading}>
-            {t('sections.related', { defaultValue: 'Related' })}
-          </h2>
-          <ul className={styles.relatedList} lang={copyLanguage}>
-            {copy.relatedLinks.map((link) => (
-              <li key={link.href}>
-                <a href={link.href} className={styles.relatedLink}>
-                  {link.label}
-                </a>
-              </li>
-            ))}
-          </ul>
-        </nav>
-      )}
-
-      <section className={styles.footerCta}>
-        <p className={styles.footerCtaText}>
-          {t('footer.readyPrefix', { defaultValue: 'Ready to try it? ' })}
-          <a href="#upload" className={styles.footerCtaLink}>
-            {t('footer.dropLink', {
-              defaultValue: 'Drop a file at the top of this page.',
-            })}
-          </a>
-        </p>
+      <section className={styles.closing}>
+        <div className={styles.container}>
+          <p className={styles.closingText}>
+            {t('footer.readyPrefix', { defaultValue: 'Ready to try it? ' })}
+            <a href="#upload">
+              {t('footer.dropLink', {
+                defaultValue: 'Drop a file at the top of this page.',
+              })}
+            </a>
+          </p>
+          {copy.relatedLinks != null && copy.relatedLinks.length > 0 && (
+            <nav
+              className={styles.related}
+              aria-label={t('sections.related', { defaultValue: 'Related' })}
+            >
+              <h2 className={styles.relatedHeading}>
+                {t('sections.related', { defaultValue: 'Related' })}
+              </h2>
+              <ul className={styles.relatedList} lang={copyLanguage}>
+                {copy.relatedLinks.map((link) => (
+                  <li key={link.href}>
+                    <a href={link.href}>{link.label}</a>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+          )}
+        </div>
       </section>
     </div>
   );

@@ -29,6 +29,20 @@
     "signUpFree": "cadastre-se grátis",
     "getDayPass": "pegue um Day Pass por {{price}}"
   },
+  "limits": {
+    "heading": "Limites do uso gratuito",
+    "intro": "Você pode converter um arquivo sem conta. Uma conta gratuita aumenta o número de cartões, e um passe ou assinatura remove o limite.",
+    "colNoAccount": "Sem conta",
+    "colFreeAccount": "Conta gratuita",
+    "colPaid": "Passe ou assinatura",
+    "rowCards": "Cartões",
+    "rowFileSize": "Tamanho do arquivo",
+    "cardsNoAccount": "{{cap}} por conversão",
+    "cardsFreeAccount": "{{monthly}} por mês",
+    "cardsPaid": "Sem limite",
+    "sizeFree": "100 MB",
+    "sizePaid": "Cerca de 10 GB"
+  },
   "passPrices": {
     "heading": "Precisa de mais do que o limite grátis?",
     "dayPass": "Um Day Pass por {{dayPrice}} tira o limite de cartões por 24 horas, sem conta.",

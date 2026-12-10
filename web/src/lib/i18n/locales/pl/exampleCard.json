@@ -1,0 +1,8 @@
+{
+  "label": "Przykładowa karta",
+  "deck": "Anatomia::Kończyna górna",
+  "noteType": "Basic",
+  "front": "Który nerw unerwia mięsień naramienny?",
+  "back": "Nerw pachowy (C5, C6)",
+  "extra": "Unerwia też mięsień obły mniejszy."
+}
