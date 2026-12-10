@@ -1,8 +1,10 @@
 import { render } from '@testing-library/react';
+import { HelmetProvider } from 'react-helmet-async';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { describe, expect, it } from 'vitest';
 import { answersWithRedirect } from '../../../scripts/internalLinkRedirects';
 import { DocContent } from './DocContent';
+import DocsPage from './DocsPage';
 import { DocsHome } from './DocsHome';
 import { DocsSidebar } from './DocsSidebar';
 
@@ -34,17 +36,29 @@ describe('docs links point at the final URL', () => {
     expect(redirectingHrefs(container)).toEqual([]);
   });
 
-  it('the sidebar marks the open page as current at its served URL', () => {
-    const { container } = render(
-      <MemoryRouter
-        initialEntries={['/documentation/start-here/connect-notion/']}
-      >
-        <DocsSidebar activeSlug="start-here/connect-notion" />
-      </MemoryRouter>
+  it.each([
+    ['/documentation/start-here/connect-notion/', 'start-here/connect-notion'],
+    ['/documentation/start-here/connect-notion', 'start-here/connect-notion'],
+    ['/documentation/reference/privacy', 'reference/privacy'],
+    ['/documentation/reference/privacy/', 'reference/privacy'],
+    ['/documentation/reference/terms', 'reference/terms'],
+    ['/documentation/reference/terms/', 'reference/terms'],
+  ])('the docs page at %s marks its sidebar row as current', (entry, slug) => {
+    render(
+      <HelmetProvider>
+        <MemoryRouter initialEntries={[entry]}>
+          <Routes>
+            <Route path="/documentation/*" element={<DocsPage />} />
+          </Routes>
+        </MemoryRouter>
+      </HelmetProvider>
     );
+    const sidebar = document.getElementById('docs-sidebar') as HTMLElement;
     expect(
-      container.querySelector('a[aria-current="page"]')?.getAttribute('href')
-    ).toBe('/documentation/start-here/connect-notion/');
+      Array.from(sidebar.querySelectorAll('a[aria-current="page"]')).map(
+        (anchor) => anchor.getAttribute('href')
+      )
+    ).toEqual([`/documentation/${slug}/`]);
   });
 
   it('the docs home links its guides at their trailing-slash URLs', () => {

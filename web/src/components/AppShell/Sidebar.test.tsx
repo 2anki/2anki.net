@@ -395,6 +395,28 @@ describe('Sidebar active state', () => {
     }
   );
 
+  it.each(['/print/', '/print'])(
+    'marks Print Decks active for a paying user on %s',
+    (pathname) => {
+      renderSidebar({ subscriber: true, pathname });
+      expect(screen.getByRole('link', { name: 'Print Decks' })).toHaveAttribute(
+        'aria-current',
+        'page'
+      );
+    }
+  );
+
+  it.each(['/ankify', '/ankify/'])(
+    'marks Auto Sync active for an Auto Sync subscriber on %s',
+    (pathname) => {
+      renderSidebar({ subscriber: true, autoSyncActive: true, pathname });
+      expect(screen.getByRole('link', { name: 'Auto Sync' })).toHaveAttribute(
+        'aria-current',
+        'page'
+      );
+    }
+  );
+
   it('marks the My Decks row active on /downloads', () => {
     renderSidebar({ pathname: '/downloads' });
     expect(screen.getByRole('link', { name: 'My decks' })).toHaveAttribute(

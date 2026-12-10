@@ -205,7 +205,7 @@ function resolveHref(slug: string): string {
   if (copy == null) {
     throw new Error(`Convert hub references unknown converter slug: ${slug}`);
   }
-  return copy.pathname;
+  return `${copy.canonicalPathname ?? copy.pathname}/`;
 }
 
 export const CONVERT_HUB_GROUPS: ReadonlyArray<ConvertHubGroup> =

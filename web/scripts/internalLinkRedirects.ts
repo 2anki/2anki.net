@@ -1,4 +1,10 @@
-import { mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import {
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, relative, sep } from 'node:path';
 import type { NextFunction, Request, Response } from 'express';
@@ -34,10 +40,12 @@ function emittedPageDirectories(): string[] {
   emitMetaOnlyPages(buildDir);
   emitTokushohoPage(buildDir);
   emitDocsPages(buildDir);
-  return readdirSync(buildDir, { recursive: true })
+  const pages = readdirSync(buildDir, { recursive: true })
     .map(String)
     .filter((file) => file.endsWith(`${sep}index.html`))
     .map((file) => toUrlPath(join(buildDir, file, '..'), buildDir));
+  rmSync(buildDir, { recursive: true, force: true });
+  return pages;
 }
 
 function publicDirectories(): string[] {

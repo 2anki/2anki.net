@@ -9,5 +9,5 @@ export async function startUnlimitedUpgrade(surface: string): Promise<void> {
   globalThis.location.href =
     'url' in result
       ? result.url
-      : `/pricing?source=${encodeURIComponent(surface)}`;
+      : `/pricing/?source=${encodeURIComponent(surface)}`;
 }

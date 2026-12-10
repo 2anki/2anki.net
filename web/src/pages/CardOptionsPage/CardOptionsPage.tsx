@@ -81,7 +81,7 @@ export default function CardOptionsPage({ setErrorMessage }: Readonly<Props>) {
   const pageId = params.get('pageId');
   const pageTitle = params.get('title');
   const returnToParam = params.get('returnTo');
-  const returnTo = returnToParam ?? '/upload';
+  const returnTo = returnToParam ?? '/upload/';
   const shouldReturnAfterSave = pageId != null || returnToParam != null;
   const cameFromNotion = returnToParam?.startsWith('/notion') === true;
   const showPagesSection = cameFromNotion || perPageItems.length > 0;

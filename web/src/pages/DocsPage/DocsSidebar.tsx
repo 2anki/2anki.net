@@ -1,4 +1,4 @@
-import { NavLink } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
   findGroupForSlug,
@@ -73,19 +73,21 @@ export function DocsSidebar({
                         {label.text}
                       </a>
                     ) : (
-                      <NavLink
+                      <Link
                         to={`/documentation/${item.slug}/`}
-                        className={({ isActive }) =>
-                          `${styles.sidebarLink} ${
-                            isActive ? styles.sidebarLinkActive : ''
-                          }`
+                        className={`${styles.sidebarLink} ${
+                          item.slug === activeSlug
+                            ? styles.sidebarLinkActive
+                            : ''
+                        }`}
+                        aria-current={
+                          item.slug === activeSlug ? 'page' : undefined
                         }
                         onClick={onNavigate}
-                        end
                         lang={label.lang}
                       >
                         {label.text}
-                      </NavLink>
+                      </Link>
                     )}
                   </li>
                 );
