@@ -1109,7 +1109,7 @@ const txtToAnki: LandingCopy = {
     },
     {
       q: 'Can I write questions and answers instead?',
-      a: "Yes. Start the question with 'Q:' and put the answer on the next line, starting with 'A:'. A question can run over several lines. Each answered question becomes one card: one question, one answer. Multiple-choice questions with lettered options are not converted, and a question with no 'A:' line is skipped. Keep to one shape per file: a ' - ' or ' = ' with spaces around it on any line, even a question, makes the file read as term lines instead.",
+      a: "Yes. Start the question with 'Q:' and put the answer on the next line, starting with 'A:'. A question can run over several lines. Each question and its answer become one card. A question is skipped when it has no 'A:' line, or when it has an option on its own line, such as 'b) Paris', 'c. Rome' or '(d) Oslo'. Keep to one shape per file: ' - ' or ' = ' with spaces around it on any line, even a question, or Tabs, bullets or commas on most lines, can make the file read as term lines instead.",
     },
     {
       q: 'Will plain paragraphs of notes become cards?',

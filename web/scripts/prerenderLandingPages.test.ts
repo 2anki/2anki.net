@@ -190,6 +190,12 @@ describe('emitLandingPages', () => {
     expect(faqs.map((faq) => faq.q)).toContain(
       'Can I write questions and answers instead?'
     );
+    expect(
+      faqs.find((faq) => faq.q === 'Can I write questions and answers instead?')
+        ?.a
+    ).toContain(
+      "A question is skipped when it has no 'A:' line, or when it has an option on its own line"
+    );
     for (const faq of faqs) {
       expect(body).toContain(
         faq.q
@@ -665,9 +671,7 @@ describe('emitNotionMarketplacePage', () => {
     expect(html).toContain(
       '<meta name="description" content="Turn your Notion pages into Anki flashcards. Unlimited cards on a monthly plan, or pay once with a Day Pass. No exports, no zips.">'
     );
-    expect(html).toContain(
-      '>Your Notion notes become Anki cards</h1>'
-    );
+    expect(html).toContain('>Your Notion notes become Anki cards</h1>');
     expect(html).not.toMatch(/automatic|sync/i);
     expect(html).not.toContain('$7.99');
   });

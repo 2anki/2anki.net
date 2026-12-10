@@ -1,4 +1,4 @@
-import { vi, type Mock } from 'vitest';
+import { onTestFinished, vi, type Mock } from 'vitest';
 import { inspect } from 'node:util';
 import CustomExporter from '../../lib/parser/exporters/CustomExporter';
 import {
@@ -676,9 +676,10 @@ describe('McpToolsService.convertToDeck', () => {
   });
 
   it('names a fetched file after the last part of its URL', async () => {
-    vi.spyOn(instrumentedAxios, 'get').mockResolvedValueOnce({
+    const download = vi.spyOn(instrumentedAxios, 'get').mockResolvedValueOnce({
       data: Buffer.from('Q: Zorb shape?\nA: Round'),
     } as never);
+    onTestFinished(() => download.mockRestore());
     let capturedFiles: { originalname: string }[] | undefined;
     const uploadEntry: UploadEntrypoint = (req, res) => {
       capturedFiles = (req as unknown as { files: { originalname: string }[] })
