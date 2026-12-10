@@ -474,19 +474,3 @@
   margin: 0 0 1rem;
   text-align: left;
 }
-
-.backLink {
-  text-align: center;
-  font-size: var(--text-sm);
-  color: var(--color-text-secondary);
-  margin: 0;
-}
-
-.backLink a {
-  color: var(--color-primary);
-  text-decoration: none;
-}
-
-.backLink a:hover {
-  text-decoration: underline;
-}

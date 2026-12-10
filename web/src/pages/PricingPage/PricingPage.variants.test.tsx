@@ -138,7 +138,7 @@ describe.each(VARIANTS)(
       expect(planCards().map(({ name }) => name)).toEqual(order);
     });
 
-    it('features one plan and gives only that plan the primary button', () => {
+    it('features one plan and keeps every buy button filled', () => {
       renderPricing(false);
       const cards = planCards();
       expect(
@@ -146,19 +146,22 @@ describe.each(VARIANTS)(
           .filter(({ card }) => card.className.includes('cardPro'))
           .map(({ name }) => name)
       ).toEqual([featured]);
-      const primary = cards.filter(({ card }) => {
+      const outlined = cards.filter(({ card }) => {
         const button = card.querySelector('button:not([role="radio"])');
-        return !(button?.className ?? '').includes('cardButtonOutline');
+        return (button?.className ?? '').includes('cardButtonOutline');
       });
-      expect(primary.map(({ name }) => name)).toEqual([featured]);
+      expect(outlined).toEqual([]);
     });
 
-    it('reports paywall_shown with the variant', () => {
+    it('reports paywall_shown once with the variant', () => {
       renderPricing(false);
       expect(track).toHaveBeenCalledWith('paywall_shown', {
         surface: 'pricing_page',
         variant,
       });
+      expect(
+        vi.mocked(track).mock.calls.filter(([name]) => name === 'paywall_shown')
+      ).toHaveLength(1);
     });
 
     it.each(PASSES)(

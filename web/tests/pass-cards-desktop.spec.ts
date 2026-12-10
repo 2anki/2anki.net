@@ -132,6 +132,31 @@ test('/pricing keeps pass badges clear of titles', async ({ page }) => {
   expect(realErrors(errors)).toEqual([]);
 });
 
+test('/pricing puts Semester Pass, Pro and Day Pass in one row with Week Pass below', async ({
+  page,
+}) => {
+  await mockBackend(page, false);
+
+  await page.goto('/pricing');
+  await waitForCards(page);
+
+  const cardTop = async (title: string) =>
+    (
+      await page
+        .getByRole('heading', { level: 3, name: title, exact: true })
+        .locator(
+          "xpath=ancestor::div[contains(@class, 'card') and not(contains(@class, 'cardHeader'))][1]"
+        )
+        .boundingBox()
+    )?.y ?? -1;
+  const rowTops = await Promise.all(
+    ['Semester Pass', 'Pro', 'Day Pass'].map(cardTop)
+  );
+  const weekTop = await cardTop('Week Pass');
+  expect(Math.max(...rowTops) - Math.min(...rowTops)).toBeLessThanOrEqual(24);
+  expect(weekTop - Math.max(...rowTops)).toBeGreaterThan(100);
+});
+
 test('/notion-marketplace plan cards keep their buttons inside the card', async ({
   page,
 }) => {

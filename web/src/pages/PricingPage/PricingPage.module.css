@@ -64,10 +64,14 @@
 
 .sellersGrid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 1.5rem;
   align-items: stretch;
   margin-bottom: 3rem;
+}
+
+.sellersGrid > :nth-child(4) {
+  grid-column: 2;
 }
 
 @media (max-width: 900px) {
@@ -75,6 +79,10 @@
   .sellersGrid {
     grid-template-columns: 1fr;
     gap: 1rem;
+  }
+
+  .sellersGrid > :nth-child(4) {
+    grid-column: auto;
   }
 }
 

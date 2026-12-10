@@ -124,20 +124,29 @@ describe.each([
     expect(passCards().map(({ name }) => name)).toEqual(order);
   });
 
-  it('gives only the featured pass the primary button', () => {
+  it('features one pass and keeps every buy button filled', () => {
     renderPage();
-    const primary = passCards().filter(({ card }) => {
+    const cards = passCards();
+    expect(
+      cards
+        .filter(({ card }) => card.className.includes('cardPro'))
+        .map(({ name }) => name)
+    ).toEqual([featured]);
+    const outlined = cards.filter(({ card }) => {
       const button = card.querySelector('button');
-      return !(button?.className ?? '').includes('cardButtonOutline');
+      return (button?.className ?? '').includes('cardButtonOutline');
     });
-    expect(primary.map(({ name }) => name)).toEqual([featured]);
+    expect(outlined).toEqual([]);
   });
 
-  it('reports paywall_shown for the wall', () => {
+  it('reports paywall_shown once for the wall', () => {
     renderPage();
     expect(track).toHaveBeenCalledWith('paywall_shown', {
       surface: 'limit-wall',
     });
+    expect(
+      vi.mocked(track).mock.calls.filter(([name]) => name === 'paywall_shown')
+    ).toHaveLength(1);
   });
 
   it.each(PASSES)(
