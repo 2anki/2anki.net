@@ -27,7 +27,7 @@ function expectedJson(goldenCase: GoldenCase): string {
   });
 }
 
-describe('guessMarkdownCards output captured before the linear scanners', () => {
+describe('guessMarkdownCards output captured from main at b3bab2c9b81f, before the linear scanners (never regenerate this fixture from the new code)', () => {
   it('covers every format the heuristic detects', () => {
     const formats = new Set(cases.map((c) => c.formatDetected));
     expect([...formats].sort()).toEqual(

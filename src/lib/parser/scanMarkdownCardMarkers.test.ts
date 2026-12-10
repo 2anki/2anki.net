@@ -77,6 +77,16 @@ const DETAILS_TOKENS = [
   'x',
   'details',
   'summary',
+  '</DETAILS>',
+  '</SuMmArY>',
+  '<deTaiLs>',
+  '<ſummary>',
+  '</detaiıs>',
+  '<detailsK>',
+  'ſ',
+  'K',
+  'İ',
+  '\u{1F600}',
 ];
 
 const COLON_TOKENS = [
@@ -94,6 +104,12 @@ const COLON_TOKENS = [
   'x',
   ' ',
   '}}',
+  '{{c12',
+  '{{c1::',
+  '{{c0',
+  '9',
+  'ſ',
+  '\u{1F600}',
 ];
 
 type Charge = (cost: number) => void;
