@@ -2,6 +2,7 @@ import { vi } from 'vitest';
 import express from 'express';
 import http from 'node:http';
 import type { AddressInfo } from 'node:net';
+import { inspect } from 'node:util';
 import knex, { Knex } from 'knex';
 
 import { createMcpDeckDownloadRouter } from './McpDeckDownloadRouter';
@@ -9,8 +10,10 @@ import McpDeckDownloadController from '../controllers/McpDeckDownloadController'
 import {
   ResolveMcpDeckDownloadUseCase,
   DeckPresigner,
+  MCP_DECK_DOWNLOAD_FAILED_MESSAGE,
 } from '../usecases/mcp/ResolveMcpDeckDownloadUseCase';
 import UploadRepository from '../data_layer/UploadRespository';
+import ErrorHandler from './middleware/ErrorHandler';
 
 const CONNECTOR_OBJECT_ID = '11111111-1111-1111-1111-111111111111';
 const PAGE_OBJECT_ID = '22222222-2222-4222-8222-222222222222';
@@ -69,6 +72,20 @@ async function buildServer(
   const controller = new McpDeckDownloadController(useCase);
   const app = express();
   app.use(createMcpDeckDownloadRouter(controller));
+  app.use(
+    (
+      err: Error,
+      req: express.Request,
+      res: express.Response,
+      next: express.NextFunction
+    ) => {
+      if (err) {
+        void ErrorHandler(res, req, err);
+      } else {
+        next();
+      }
+    }
+  );
   const server = http.createServer(app);
   await new Promise<void>((resolve) => server.listen(0, resolve));
   const { port } = server.address() as AddressInfo;
@@ -78,6 +95,7 @@ async function buildServer(
 async function download(baseUrl: string, objectId: string) {
   const res = await fetch(`${baseUrl}/api/mcp/decks/${objectId}/download`, {
     redirect: 'manual',
+    signal: AbortSignal.timeout(2000),
   });
   return {
     status: res.status,
@@ -92,6 +110,7 @@ describe('GET /api/mcp/decks/:objectId/download', () => {
       client: 'better-sqlite3',
       connection: { filename: ':memory:' },
       useNullAsDefault: true,
+      acquireConnectionTimeout: 250,
     });
     await createUploadsTable(db);
   });
@@ -173,5 +192,90 @@ describe('GET /api/mcp/decks/:objectId/download', () => {
     } finally {
       server.close();
     }
+  });
+
+  describe('when resolving the deck fails', () => {
+    const GENERIC_ERROR = {
+      code: 'unknown',
+      message: MCP_DECK_DOWNLOAD_FAILED_MESSAGE,
+    };
+    const INTERNALS =
+      /select|uploads|object_id|ECONNREFUSED|169\.254|\n\s+at /i;
+    const unhandled = vi.fn();
+
+    beforeEach(() => {
+      unhandled.mockClear();
+      process.on('unhandledRejection', unhandled);
+      vi.spyOn(console, 'error').mockImplementation(() => undefined);
+      vi.spyOn(console, 'info').mockImplementation(() => undefined);
+    });
+
+    afterEach(() => {
+      process.off('unhandledRejection', unhandled);
+      vi.restoreAllMocks();
+    });
+
+    it('answers the generic 500 when the database lookup rejects', async () => {
+      await saveConnectorDeck(CONNECTOR_OBJECT_ID);
+      const getPresignedUrl = vi.fn(async () => PRESIGNED_URL);
+      const { server, url } = await buildServer(getPresignedUrl);
+      const connectionHeldElsewhere = await db.transaction();
+      try {
+        const res = await download(url, CONNECTOR_OBJECT_ID);
+        expect(res.status).toBe(500);
+        expect(JSON.parse(res.body)).toEqual(GENERIC_ERROR);
+        expect(res.body).not.toMatch(INTERNALS);
+        expect(getPresignedUrl).not.toHaveBeenCalled();
+        expect(unhandled).not.toHaveBeenCalled();
+      } finally {
+        await connectionHeldElsewhere.rollback();
+        server.close();
+      }
+    });
+
+    it('answers the generic 500 when the driver drops the connection mid-query', async () => {
+      await saveConnectorDeck(CONNECTOR_OBJECT_ID);
+      const driver = db.client as unknown as {
+        _query: (...args: unknown[]) => Promise<unknown>;
+      };
+      vi.spyOn(driver, '_query').mockRejectedValue(
+        new Error('Connection terminated unexpectedly')
+      );
+      const { server, url } = await buildServer();
+      try {
+        const res = await download(url, CONNECTOR_OBJECT_ID);
+        expect(res.status).toBe(500);
+        expect(JSON.parse(res.body)).toEqual(GENERIC_ERROR);
+        expect(res.body).not.toMatch(INTERNALS);
+        expect(res.body).not.toContain('Connection terminated');
+        expect(res.body).not.toContain(CONNECTOR_OBJECT_ID);
+        expect(unhandled).not.toHaveBeenCalled();
+        const serverLog = inspect(vi.mocked(console.error).mock.calls);
+        expect(serverLog).toContain('Connection terminated unexpectedly');
+        expect(serverLog).not.toContain(CONNECTOR_OBJECT_ID);
+      } finally {
+        server.close();
+      }
+    });
+
+    it('answers the generic 500 when presigning the stored deck rejects', async () => {
+      await saveConnectorDeck(CONNECTOR_OBJECT_ID);
+      const storageUnreachable = Object.assign(
+        new Error('connect ECONNREFUSED 169.254.169.254:80'),
+        { code: 'ECONNREFUSED', errno: -111 }
+      );
+      const { server, url } = await buildServer(async () => {
+        throw storageUnreachable;
+      });
+      try {
+        const res = await download(url, CONNECTOR_OBJECT_ID);
+        expect(res.status).toBe(500);
+        expect(JSON.parse(res.body)).toEqual(GENERIC_ERROR);
+        expect(res.body).not.toMatch(INTERNALS);
+        expect(unhandled).not.toHaveBeenCalled();
+      } finally {
+        server.close();
+      }
+    });
   });
 });
