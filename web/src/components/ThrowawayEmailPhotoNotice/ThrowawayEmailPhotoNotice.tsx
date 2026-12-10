@@ -1,9 +1,10 @@
+import type { ReactNode } from 'react';
 import { Trans } from 'react-i18next';
 import { Link } from 'react-router-dom';
 
 export const THROWAWAY_EMAIL_CODE = 'disposable_email';
 
-const PLANS_PATH = '/pricing?from=photo-disposable-email';
+const PLANS_PATH = '/pricing?from=photo';
 
 function noticeLinks() {
   return {
@@ -28,4 +29,14 @@ export function ThrowawayEmailPhotoHint() {
       components={noticeLinks()}
     />
   );
+}
+
+export function UploadErrorDetail({
+  code,
+  text,
+}: Readonly<{ code: string | undefined; text: ReactNode }>) {
+  if (code === THROWAWAY_EMAIL_CODE) {
+    return <ThrowawayEmailPhotoRefusal />;
+  }
+  return <>{text}</>;
 }

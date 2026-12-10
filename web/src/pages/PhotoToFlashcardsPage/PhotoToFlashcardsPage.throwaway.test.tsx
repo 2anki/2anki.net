@@ -116,7 +116,7 @@ describe('PhotoToFlashcardsPage — throwaway email address', () => {
       ).toHaveAttribute('href', '/account');
       expect(
         screen.getByRole('link', { name: 'see the plans' })
-      ).toHaveAttribute('href', '/pricing?from=photo-disposable-email');
+      ).toHaveAttribute('href', '/pricing?from=photo');
     });
 
     it('keeps the free-plan line for an ordinary free account', () => {
@@ -125,6 +125,33 @@ describe('PhotoToFlashcardsPage — throwaway email address', () => {
       expect(subtitle().textContent).toContain(
         'Free plan: 5 photos per month.'
       );
+      expect(subtitle().textContent).not.toContain('throwaway');
+    });
+
+    it.each([
+      ['loading', { data: undefined, isLoading: true }],
+      ['failed to load', { data: undefined, isError: true }],
+      ['signed out', { data: { locals: {} } }],
+    ])(
+      'keeps the free-plan line, never the throwaway line, while user details are %s',
+      (_state, locals) => {
+        mockUseUserLocals.mockReturnValue(locals);
+
+        renderPage();
+
+        expect(subtitle().textContent).toContain(
+          'Free plan: 5 photos per month.'
+        );
+        expect(subtitle().textContent).not.toContain('throwaway');
+      }
+    );
+
+    it('shows a paying account neither line even if the flag arrives set', () => {
+      setAccount({ paying: true, throwawayAddress: true });
+
+      renderPage();
+
+      expect(subtitle().textContent).not.toContain('Free plan');
       expect(subtitle().textContent).not.toContain('throwaway');
     });
 

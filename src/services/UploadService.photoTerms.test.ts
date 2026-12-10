@@ -4,16 +4,47 @@ import os from 'node:os';
 import path from 'node:path';
 import { EventEmitter } from 'node:events';
 import type express from 'express';
+import type { Knex } from 'knex';
 
 const photoTerms = vi.hoisted(() => ({
   photosThisMonth: 0,
   disposableEmail: false,
-  boughtCreditsCover: false,
+  flagReadFails: false,
+  boughtCredits: 0,
+  creditsSpent: 0,
+  creditReadFails: false,
+  ankifyComp: false,
   apkgDir: '',
 }));
 
 const mockMessageCreate = vi.hoisted(() => vi.fn());
-const mockBoughtCreditsCover = vi.hoisted(() => vi.fn());
+const mockGetPlanInputs = vi.hoisted(() => vi.fn());
+
+vi.mock('../data_layer/EventsRepository', () => ({
+  EventsRepository: vi.fn().mockImplementation(function () {
+    return { countByNameForUser: async () => photoTerms.photosThisMonth };
+  }),
+}));
+
+vi.mock('../data_layer/UsersRepository', async () => {
+  const fakes = await import('../test/fakes/photoTermsAccount');
+  return {
+    __esModule: true,
+    default: vi.fn().mockImplementation(function () {
+      return { getCardUsage: async () => fakes.readCardUsage(photoTerms) };
+    }),
+  };
+});
+
+vi.mock('../data_layer/createAiCreditReaders', async () => {
+  const fakes = await import('../test/fakes/photoTermsAccount');
+  return {
+    createAiCreditReaders: () => ({
+      ...fakes.fakeCreditReaders(photoTerms),
+      getPlanInputs: mockGetPlanInputs,
+    }),
+  };
+});
 
 vi.mock('../services/events/track', () => ({
   track: vi.fn(),
@@ -49,11 +80,14 @@ vi.mock('node:child_process', async (importActual) => {
 
 import UploadService from './UploadService';
 import { track } from './events/track';
-import { PhotoToFlashcardsUseCase } from '../usecases/imageOcclusion/PhotoToFlashcardsUseCase';
+import { buildPhotoToFlashcardsUseCase } from '../usecases/imageOcclusion/buildPhotoToFlashcardsUseCase';
+import {
+  fakeCreditReaders,
+  freshPhotoTermsAccount,
+} from '../test/fakes/photoTermsAccount';
 import type JobRepository from '../data_layer/JobRepository';
 import type UsersRepository from '../data_layer/UsersRepository';
 import type { IUploadRepository } from '../data_layer/UploadRespository';
-import type { IEventsRepository } from '../data_layer/EventsRepository';
 import type { IFeatureFlagsRepository } from '../data_layer/FeatureFlagsRepository';
 import {
   __resetFeatureFlagModuleForTests,
@@ -81,14 +115,6 @@ function usersRepository(): UsersRepository {
   } as unknown as UsersRepository;
 }
 
-function photoEvents(): IEventsRepository {
-  return {
-    countByNameForUser: vi.fn(async () =>
-      Promise.resolve(photoTerms.photosThisMonth)
-    ),
-  } as unknown as IEventsRepository;
-}
-
 function noFlagsSet(): IFeatureFlagsRepository {
   return {
     getAll: () => Promise.resolve([]),
@@ -106,11 +132,7 @@ async function uploadPhoto(locals: Record<string, unknown>) {
     } as unknown as JobRepository,
     users,
     ...fakeUploadServiceDeps({
-      photoToFlashcards: new PhotoToFlashcardsUseCase(photoEvents(), {
-        isThrowawayAddress: async (userId) =>
-          (await users.getCardUsage(userId)).disposable_email === true,
-        boughtCreditsCover: mockBoughtCreditsCover,
-      }),
+      photoToFlashcards: buildPhotoToFlashcardsUseCase({} as Knex),
     })
   );
   const req = {
@@ -155,16 +177,14 @@ describe('UploadService — a single photo dropped on the upload page, free phot
 
   beforeEach(() => {
     vi.clearAllMocks();
-    photoTerms.photosThisMonth = 0;
-    photoTerms.disposableEmail = false;
-    photoTerms.boughtCreditsCover = false;
+    Object.assign(photoTerms, freshPhotoTermsAccount());
     photoTerms.apkgDir = fs.mkdtempSync(
       path.join(os.tmpdir(), 'upload-photo-')
     );
     process.env.WORKSPACE_BASE = photoTerms.apkgDir;
     __setFeatureFlagDependencies({ repository: noFlagsSet() });
-    mockBoughtCreditsCover.mockImplementation(async () =>
-      Promise.resolve(photoTerms.boughtCreditsCover)
+    mockGetPlanInputs.mockImplementation(
+      fakeCreditReaders(photoTerms).getPlanInputs
     );
     mockMessageCreate.mockResolvedValue({
       model: 'claude-sonnet-5',
@@ -237,18 +257,51 @@ describe('UploadService — a single photo dropped on the upload page, free phot
     const { status } = await uploadPhoto({});
 
     expect(status).toBe(200);
-    expect(mockBoughtCreditsCover).not.toHaveBeenCalled();
+    expect(mockGetPlanInputs).not.toHaveBeenCalled();
   });
 
-  it('builds the deck for a throwaway-email account whose bought credits cover the photo', async () => {
+  it.each([
+    ['no plan', false],
+    ['an Ankify comp', true],
+  ])(
+    'builds the deck for a throwaway-email account on %s that holds a bought credit pack',
+    async (_label, ankifyComp) => {
+      photoTerms.disposableEmail = true;
+      photoTerms.ankifyComp = ankifyComp;
+      photoTerms.boughtCredits = 250;
+
+      const { status } = await uploadPhoto({});
+
+      expect(status).toBe(200);
+      expect(mockMessageCreate).toHaveBeenCalledTimes(1);
+    }
+  );
+
+  it('refuses an Ankify comp holder on a throwaway address with no bought credits', async () => {
     photoTerms.disposableEmail = true;
-    photoTerms.boughtCreditsCover = true;
+    photoTerms.ankifyComp = true;
 
-    const { status } = await uploadPhoto({});
+    const { status, json } = await uploadPhoto({});
 
-    expect(status).toBe(200);
-    expect(mockMessageCreate).toHaveBeenCalledTimes(1);
+    expect(status).toBe(429);
+    expect(json).toMatchObject({ code: 'disposable_email' });
   });
+
+  it.each([
+    ['the flag', 'flagReadFails', false],
+    ['the bought credits', 'creditReadFails', true],
+  ] as const)(
+    'builds the deck when the read of %s fails',
+    async (_label, failingRead, flagged) => {
+      vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+      photoTerms.disposableEmail = flagged;
+      photoTerms[failingRead] = true;
+
+      const { status } = await uploadPhoto({});
+
+      expect(status).toBe(200);
+    }
+  );
 
   it.each([
     ['a monthly plan, Auto Sync or a pass', { subscriber: true }],
@@ -262,7 +315,7 @@ describe('UploadService — a single photo dropped on the upload page, free phot
       const { status } = await uploadPhoto(locals);
 
       expect(status).toBe(200);
-      expect(mockBoughtCreditsCover).not.toHaveBeenCalled();
+      expect(mockGetPlanInputs).not.toHaveBeenCalled();
     }
   );
 });

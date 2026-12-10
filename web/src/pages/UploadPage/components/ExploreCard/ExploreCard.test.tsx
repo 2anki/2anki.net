@@ -132,7 +132,7 @@ describe('ExploreCard', () => {
     ).toHaveAttribute('href', '/account');
     expect(screen.getByRole('link', { name: 'see the plans' })).toHaveAttribute(
       'href',
-      '/pricing?from=photo-disposable-email'
+      '/pricing?from=photo'
     );
   });
 
@@ -152,11 +152,38 @@ describe('ExploreCard', () => {
     ).not.toBeInTheDocument();
   });
 
+  it('keeps the free-plan hint for a signed-out visitor', () => {
+    mockUseUserLocals.mockReturnValue({ data: { locals: {} } });
+    render(
+      <MemoryRouter>
+        <ExploreCard />
+      </MemoryRouter>
+    );
+    expect(
+      screen.getByText('Free plan: 5 photos per month')
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/throwaway/)).not.toBeInTheDocument();
+  });
+
+  it('shows no photo hint when user details fail to load, as before', () => {
+    mockUseUserLocals.mockReturnValue({ data: undefined, isError: true });
+    render(
+      <MemoryRouter>
+        <ExploreCard />
+      </MemoryRouter>
+    );
+    expect(
+      screen.queryByText('Free plan: 5 photos per month')
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText(/throwaway/)).not.toBeInTheDocument();
+  });
+
   it('hides the free-plan hint while user-locals are loading', () => {
     renderCard({ loading: true });
     expect(
       screen.queryByText('Free plan: 5 photos per month')
     ).not.toBeInTheDocument();
+    expect(screen.queryByText(/throwaway/)).not.toBeInTheDocument();
   });
 
   it('links Multiple choice to settings #mcq anchor', () => {

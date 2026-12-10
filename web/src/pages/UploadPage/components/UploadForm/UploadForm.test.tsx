@@ -3565,7 +3565,7 @@ describe('UploadForm analytics events', () => {
     ).toHaveAttribute('href', '/account');
     expect(screen.getByRole('link', { name: 'see the plans' })).toHaveAttribute(
       'href',
-      '/pricing?from=photo-disposable-email'
+      '/pricing?from=photo'
     );
   });
 

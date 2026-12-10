@@ -1,16 +1,18 @@
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
+import type { Knex } from 'knex';
 import { vi } from 'vitest';
 
 import type UsersRepository from '../../data_layer/UsersRepository';
 import type ApkgPreviewService from '../ApkgPreviewService/ApkgPreviewService';
 import type DownloadService from '../DownloadService';
 import type StorageHandler from '../../lib/storage/StorageHandler';
-import type { IEventsRepository } from '../../data_layer/EventsRepository';
 import {
+  makeFreeQuotaReachedError,
   makeThrowawayEmailPhotoError,
-  PhotoToFlashcardsUseCase,
 } from '../../usecases/imageOcclusion/PhotoToFlashcardsUseCase';
+import { buildPhotoToFlashcardsUseCase } from '../../usecases/imageOcclusion/buildPhotoToFlashcardsUseCase';
+import { freshPhotoTermsAccount } from '../../test/fakes/photoTermsAccount';
 import type { DeckPersistence } from './McpDeckPersistence';
 import { buildMcpServer } from './McpServerFactory';
 import { McpToolsService, type UploadEntrypoint } from './McpToolsService';
@@ -24,7 +26,37 @@ vi.mock('@anthropic-ai/sdk', () => ({
   },
 }));
 
-const boughtCredits = vi.hoisted(() => ({ cover: false }));
+const account = vi.hoisted(() => ({
+  photosThisMonth: 0,
+  disposableEmail: false,
+  flagReadFails: false,
+  boughtCredits: 0,
+  creditsSpent: 0,
+  creditReadFails: false,
+  ankifyComp: false,
+}));
+
+vi.mock('../../data_layer/EventsRepository', () => ({
+  EventsRepository: vi.fn().mockImplementation(function () {
+    return { countByNameForUser: async () => account.photosThisMonth };
+  }),
+}));
+
+vi.mock('../../data_layer/UsersRepository', async () => {
+  const fakes = await import('../../test/fakes/photoTermsAccount');
+  return {
+    __esModule: true,
+    default: vi.fn().mockImplementation(function () {
+      return { getCardUsage: async () => fakes.readCardUsage(account) };
+    }),
+  };
+});
+
+vi.mock('../../data_layer/createAiCreditReaders', async () => {
+  const fakes = await import('../../test/fakes/photoTermsAccount');
+  return { createAiCreditReaders: () => fakes.fakeCreditReaders(account) };
+});
+
 vi.mock('../../lib/claude/aiSpendGuard', async (importActual) => ({
   ...(await importActual<typeof import('../../lib/claude/aiSpendGuard')>()),
   withAiBudget: (_subject: unknown, run: () => Promise<unknown>) => run(),
@@ -49,20 +81,6 @@ type CallResult = {
   isError?: boolean;
 };
 
-function photoUseCase(options: {
-  photosThisMonth: number;
-  disposableEmail: boolean;
-}): PhotoToFlashcardsUseCase {
-  const events = {
-    countByNameForUser: async () => options.photosThisMonth,
-  } as unknown as IEventsRepository;
-  const accounts = {
-    isThrowawayAddress: async () => options.disposableEmail,
-    boughtCreditsCover: async () => boughtCredits.cover,
-  };
-  return new PhotoToFlashcardsUseCase(events, accounts);
-}
-
 const answerOk: UploadEntrypoint = (_req, res) => {
   res.status(200);
 };
@@ -74,6 +92,8 @@ async function connect(options: {
   disposableEmail?: boolean;
   uploadEntry?: UploadEntrypoint;
 }) {
+  account.photosThisMonth = options.photosThisMonth ?? 0;
+  account.disposableEmail = options.disposableEmail ?? false;
   const results: RecordedResult[] = [];
   const toolsService = new McpToolsService(
     { getJobsByOwner: async () => [] },
@@ -82,10 +102,7 @@ async function connect(options: {
     options.uploadEntry ?? answerOk,
     {} as StorageHandler,
     { persist: vi.fn() } as unknown as DeckPersistence,
-    photoUseCase({
-      photosThisMonth: options.photosThisMonth ?? 0,
-      disposableEmail: options.disposableEmail ?? false,
-    }),
+    buildPhotoToFlashcardsUseCase({} as Knex),
     {} as UsersRepository,
     { holdForPlan: async () => null },
     'https://mcp.test'
@@ -118,7 +135,7 @@ async function callPhotoToDeck(client: Client): Promise<CallResult> {
 describe('photo_to_deck for a throwaway-email account', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    boughtCredits.cover = false;
+    Object.assign(account, freshPhotoTermsAccount());
     anthropicCreate.mockResolvedValue({
       content: [
         {
@@ -171,16 +188,55 @@ describe('photo_to_deck for a throwaway-email account', () => {
     }
   );
 
-  it('reads the photo for a throwaway-email account whose bought credits cover it', async () => {
-    boughtCredits.cover = true;
+  it.each([
+    ['no plan', false],
+    ['an Ankify comp', true],
+  ])(
+    'reads the photo for a throwaway-email account on %s that holds a bought credit pack',
+    async (_label, ankifyComp) => {
+      account.boughtCredits = 250;
+      account.ankifyComp = ankifyComp;
+      const { client, results } = await connect({ disposableEmail: true });
+
+      const result = await callPhotoToDeck(client);
+
+      expect(result.isError).not.toBe(true);
+      expect(results[0]).toMatchObject({
+        tool: 'photo_to_deck',
+        success: true,
+      });
+      expect(anthropicCreate).toHaveBeenCalledTimes(1);
+    }
+  );
+
+  it('answers an Ankify comp holder with no bought credits with the throwaway terms', async () => {
+    account.ankifyComp = true;
     const { client, results } = await connect({ disposableEmail: true });
 
-    const result = await callPhotoToDeck(client);
+    await callPhotoToDeck(client);
 
-    expect(result.isError).not.toBe(true);
-    expect(results[0]).toMatchObject({ tool: 'photo_to_deck', success: true });
-    expect(anthropicCreate).toHaveBeenCalledTimes(1);
+    expect(results[0]).toMatchObject({ errorCode: 'disposable_email' });
+    expect(anthropicCreate).not.toHaveBeenCalled();
   });
+
+  it.each([
+    ['the flag', 'flagReadFails', false],
+    ['the bought credits', 'creditReadFails', true],
+  ] as const)(
+    'reads the photo when the read of %s fails',
+    async (_label, failingRead, flagged) => {
+      vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+      account[failingRead] = true;
+      const { client, results } = await connect({ disposableEmail: flagged });
+
+      await callPhotoToDeck(client);
+
+      expect(results[0]).toMatchObject({
+        tool: 'photo_to_deck',
+        success: true,
+      });
+    }
+  );
 
   it.each([
     ['a monthly plan, Auto Sync or a pass', { subscriber: true }],
@@ -226,12 +282,51 @@ describe('photo_to_deck for a throwaway-email account', () => {
 });
 
 describe('convert_to_deck when the upload path refuses a photo for a throwaway address', () => {
-  it('answers not_created with the throwaway line and the plans link, not the monthly photo limit', async () => {
-    const refusal = makeThrowawayEmailPhotoError();
+  it.each([
+    ['7', 'a'],
+    ['8', 'b'],
+  ])(
+    'answers user %s (arm %s) not_created with the throwaway line and the plans link, not the monthly photo limit',
+    async (owner, arm) => {
+      const refusal = makeThrowawayEmailPhotoError();
+      const { client, results } = await connect({
+        owner,
+        uploadEntry: (_req, res) => {
+          res.status(refusal.status).json({
+            code: refusal.code,
+            message: refusal.message,
+            used: refusal.used,
+            limit: refusal.limit,
+          });
+        },
+      });
+
+      const result = (await client.callTool({
+        name: 'convert_to_deck',
+        arguments: { text: 'not really a png', filename: 'screenshot.png' },
+      })) as CallResult;
+
+      const message = `${THROWAWAY_MESSAGE} Plan details: https://2anki.net/pricing/?ref=mcp&k=photo&a=${arm}`;
+      expect(result.isError).not.toBe(true);
+      expect(result.content[0].text).toBe(message);
+      expect(result.structuredContent).toMatchObject({
+        code: 'disposable_email',
+        status: 'not_created',
+        reason: 'disposable_email',
+      });
+      expect(results[0]).toMatchObject({
+        tool: 'convert_to_deck',
+        success: false,
+        errorCode: 'disposable_email',
+      });
+    }
+  );
+
+  it('keeps an ordinary free account at the quota on the monthly photo limit answer', async () => {
+    const refusal = makeFreeQuotaReachedError(5, 5);
     const { client, results } = await connect({
       uploadEntry: (_req, res) => {
         res.status(refusal.status).json({
-          code: refusal.code,
           message: refusal.message,
           used: refusal.used,
           limit: refusal.limit,
@@ -244,18 +339,13 @@ describe('convert_to_deck when the upload path refuses a photo for a throwaway a
       arguments: { text: 'not really a png', filename: 'screenshot.png' },
     })) as CallResult;
 
-    const message = `${THROWAWAY_MESSAGE} Plan details: https://2anki.net/pricing/?ref=mcp&k=photo&a=a`;
-    expect(result.isError).not.toBe(true);
-    expect(result.content[0].text).toBe(message);
-    expect(result.structuredContent).toMatchObject({
-      code: 'disposable_email',
-      status: 'not_created',
-      reason: 'disposable_email',
-    });
+    expect(result.content[0].text).toMatch(
+      /^You've used all 5 free photos for this month\./
+    );
+    expect(result.content[0].text).not.toContain('throwaway');
     expect(results[0]).toMatchObject({
       tool: 'convert_to_deck',
-      success: false,
-      errorCode: 'disposable_email',
+      errorCode: 'monthly_photo_limit',
     });
   });
 });

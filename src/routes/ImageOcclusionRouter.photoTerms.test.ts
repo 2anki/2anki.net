@@ -12,6 +12,7 @@ const photoTerms = vi.hoisted(() => ({
   disposableEmail: false,
   flagReadFails: false,
   boughtCredits: 0,
+  creditsSpent: 0,
   creditReadFails: false,
   ankifyComp: false,
   apkgDir: '',
@@ -21,13 +22,6 @@ const mockMessageCreate = vi.hoisted(() => vi.fn());
 const mockGetCardUsage = vi.hoisted(() => vi.fn());
 const mockCountByNameForUser = vi.hoisted(() => vi.fn());
 const mockGetPlanInputs = vi.hoisted(() => vi.fn());
-
-class DatabaseUnavailableError extends Error {
-  constructor() {
-    super('connection refused to 10.0.0.1 for user secret');
-    this.name = 'DatabaseUnavailableError';
-  }
-}
 
 vi.mock('../data_layer', () => ({
   getDatabase: vi.fn().mockReturnValue({}),
@@ -66,21 +60,15 @@ vi.mock('../data_layer/UsersRepository', () => ({
   }),
 }));
 
-vi.mock('../data_layer/createAiCreditReaders', () => ({
-  createAiCreditReaders: () => ({
-    getPlanInputs: mockGetPlanInputs,
-    sumActiveCredits: async () => 0,
-    sumActivePurchasedCredits: async () => photoTerms.boughtCredits,
-    activeGrantsLeft: async () => [],
-    activePurchasedGrantsLeft: async () => [],
-    activeGrantWindow: async () => ({
-      windowStart: new Date('2026-12-01T00:00:00Z'),
-      windowEnd: new Date('2027-12-01T00:00:00Z'),
+vi.mock('../data_layer/createAiCreditReaders', async () => {
+  const { fakeCreditReaders } = await import('../test/fakes/photoTermsAccount');
+  return {
+    createAiCreditReaders: () => ({
+      ...fakeCreditReaders(photoTerms),
+      getPlanInputs: mockGetPlanInputs,
     }),
-    userCostSince: async () => 0,
-    userCostSplitSince: async () => ({ costUsd: 0, boughtCredits: 0 }),
-  }),
-}));
+  };
+});
 
 vi.mock('../services/events/track', () => ({
   track: vi.fn(),
@@ -161,6 +149,10 @@ vi.mock('./middleware/RequireAuthentication', () => {
 
 import ImageOcclusionRouter from './ImageOcclusionRouter';
 import { track } from '../services/events/track';
+import {
+  fakeCreditReaders,
+  readCardUsage,
+} from '../test/fakes/photoTermsAccount';
 
 const ONE_BY_ONE_PNG_BASE64 =
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAAC0lEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
@@ -210,29 +202,17 @@ describe('POST /api/image-occlusion/photo-to-deck — free photo terms', () => {
     photoTerms.disposableEmail = false;
     photoTerms.flagReadFails = false;
     photoTerms.boughtCredits = 0;
+    photoTerms.creditsSpent = 0;
     photoTerms.creditReadFails = false;
     photoTerms.ankifyComp = false;
     photoTerms.apkgDir = fs.mkdtempSync(path.join(os.tmpdir(), 'photo-terms-'));
     mockCountByNameForUser.mockImplementation(async () =>
       Promise.resolve(photoTerms.photosThisMonth)
     );
-    mockGetCardUsage.mockImplementation(async () => {
-      if (photoTerms.flagReadFails) throw new DatabaseUnavailableError();
-      return {
-        cards_used: 0,
-        month_started_at: null,
-        disposable_email: photoTerms.disposableEmail,
-      };
-    });
-    mockGetPlanInputs.mockImplementation(async () => {
-      if (photoTerms.creditReadFails) throw new DatabaseUnavailableError();
-      return {
-        passes: [],
-        subscriptions: [],
-        patreon: false,
-        ankifyAccess: photoTerms.ankifyComp,
-      };
-    });
+    mockGetCardUsage.mockImplementation(async () => readCardUsage(photoTerms));
+    mockGetPlanInputs.mockImplementation(
+      fakeCreditReaders(photoTerms).getPlanInputs
+    );
     mockMessageCreate.mockResolvedValue({
       model: 'claude-sonnet-5',
       stop_reason: 'end_turn',
@@ -387,15 +367,47 @@ describe('POST /api/image-occlusion/photo-to-deck — free photo terms', () => {
       }
     );
 
-    it('refuses a throwaway-email account on an Ankify comp with no plan, whose credits are not bought', async () => {
+    it('refuses a throwaway-email account on an Ankify comp with no plan and no bought credits', async () => {
       photoTerms.disposableEmail = true;
       photoTerms.ankifyComp = true;
-      photoTerms.boughtCredits = 250;
 
       const { status, body } = await postPhoto(source);
 
       expect(status).toBe(429);
       expect(body).toMatchObject({ code: 'disposable_email' });
+    });
+
+    it('builds the deck for a throwaway-email account on an Ankify comp that holds a bought credit pack', async () => {
+      photoTerms.disposableEmail = true;
+      photoTerms.ankifyComp = true;
+      photoTerms.boughtCredits = 250;
+
+      const { status } = await postPhoto(source);
+
+      expect(status).toBe(200);
+      expect(mockMessageCreate).toHaveBeenCalledTimes(1);
+    });
+
+    it('records the photo against the account and refuses it once the pack is spent, so no photo is free', async () => {
+      photoTerms.disposableEmail = true;
+      photoTerms.boughtCredits = 250;
+
+      const first = await postPhoto(source);
+      photoTerms.creditsSpent = 201;
+      const second = await postPhoto(source);
+
+      expect(first.status).toBe(200);
+      expect(track).toHaveBeenCalledWith(
+        'ai_usage_recorded',
+        expect.objectContaining({
+          userId: 42,
+          props: expect.objectContaining({
+            surface: `photo_to_deck_${source}`,
+          }),
+        })
+      );
+      expect(second.status).toBe(429);
+      expect(second.body).toMatchObject({ code: 'disposable_email' });
     });
 
     it('asks a signed-out visitor to sign in, as before', async () => {
