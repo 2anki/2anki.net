@@ -1,8 +1,7 @@
 {
   "hero": {
     "headlineNotes": "Wrzucasz notatki.",
-    "headlineDeck": "Dostajesz talię Anki.",
-    "subtitle": "Upuść eksport z Notion, PDF, plik Word, slajdy lub arkusz kalkulacyjny. Toggle, nagłówki oraz pary pytanie i odpowiedź stają się fiszkami, a ty pobierasz plik .apkg, który otworzysz w Anki."
+    "headlineDeck": "Dostajesz talię Anki."
   },
   "example": {
     "label": "Toggle z Notion zamieniony w fiszkę Anki",
@@ -77,13 +76,13 @@
   "elsewhere": {
     "heading": "Na telefonie albo w czacie z AI",
     "appTitle": "Na iPhonie, iPadzie i Macu",
-    "appBody": "Aplikacja 2anki konwertuje pliki na urządzeniu, więc nic nie jest wysyłane. Jest darmowa w App Store, a Day Pass, Week Pass, Semester Pass i Pro to zakupy w aplikacji.",
     "appLink": "Pobierz aplikację",
     "connectorTitle": "W Claude lub ChatGPT",
     "connectorBody": "Dodaj 2anki jako konektor i proś o fiszki w dowolnej rozmowie. Odpowiedź zawiera link do pobrania pliku .apkg. Potrzebujesz konta 2anki, a darmowe konta zachowują swój miesięczny limit fiszek.",
     "connectorUrl": "URL konektora",
     "copy": "Kopiuj",
     "copied": "Skopiowano",
+    "copyFailed": "Nie udało się skopiować. Zaznacz adres i skopiuj go samodzielnie.",
     "connectorLink": "Skonfiguruj w Claude lub ChatGPT"
   },
   "faq": {
@@ -100,7 +99,7 @@
     "notesQuestion": "Jak pisać notatki, żeby powstały z nich fiszki?",
     "notesAnswer": "W Notion wpisz pytanie w tytuł toggle, a odpowiedź do jego środka. W innych plikach pisz pary pytanie i odpowiedź albo używaj nagłówków z odpowiedzią pod spodem.",
     "claudeQuestion": "Moje notatki nie mają toggle ani nagłówków. Czy to zadziała?",
-    "claudeAnswer": "Zaznacz {{choice}}. Claude (Anthropic) czyta tekst z twojego pliku i pisze fiszki, a najpierw zobaczysz darmową próbkę. Działa to na kredytach AI, które są w każdym passie i w Pro.",
+    "claudeAnswer": "Zaznacz „{{choice}}”. Claude (Anthropic) czyta tekst z twojego pliku i pisze fiszki, a najpierw zobaczysz darmową próbkę. Działa to na kredytach AI, które są w każdym passie i w Pro.",
     "typesQuestion": "Czy tworzy fiszki z lukami i pytania wielokrotnego wyboru?",
     "typesAnswer": "Tak. 2anki tworzy fiszki podstawowe, z lukami, z wpisywaną odpowiedzią i wielokrotnego wyboru, a w <page>opcjach kart</page> wybierasz wygląd przodu i tyłu.",
     "cancelAnswer": "Tak, jednym kliknięciem na koncie. Passy to jednorazowa płatność, więc nie ma czego anulować."

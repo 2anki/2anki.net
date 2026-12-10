@@ -45,7 +45,9 @@ function HomeSteps() {
         <ol className={styles.steps}>
           {STEPS.map((step, index) => (
             <li key={step} className={styles.step}>
-              <span className={styles.stepNumber}>{index + 1}</span>
+              <span className={styles.stepNumber} aria-hidden="true">
+                {index + 1}
+              </span>
               <h3 className={styles.stepTitle}>{t(`steps.${step}.title`)}</h3>
               <p className={styles.stepBody}>{t(`steps.${step}.body`)}</p>
               {step === 'open' && (
@@ -85,11 +87,12 @@ export function HomePage({
   isLoggedIn,
 }: Readonly<HomePageProps>) {
   useSettingsCardsOptions(null);
-  const { t } = useTranslation('homepage');
+  const { t } = useTranslation(['homepage', 'common']);
   const landingViewedRef = useRef(false);
   const giftModeTracked = useRef(false);
   const { data: userLocals, isLoading: userLocalsLoading } = useUserLocals();
   const localsLoaded = userLocals != null;
+  const signedOutKnown = localsLoaded && userLocals.user?.id == null;
   const gift = useAiGift(false);
   const [aiFlag, setAiFlag] = useState(
     () => globalThis.localStorage?.getItem(AI_FLAG_KEY) === 'true'
@@ -129,8 +132,10 @@ export function HomePage({
             <span className={styles.heroLine}>{t('hero.headlineNotes')}</span>{' '}
             <span className={styles.heroLine}>{t('hero.headlineDeck')}</span>
           </h1>
-          <p className={styles.heroSubtitle}>{t('hero.subtitle')}</p>
-          <div id={DROP_PANEL_ID} className={styles.dropPanel}>
+          <p className={styles.heroSubtitle}>
+            {t('common:home.hero.subtitle')}
+          </p>
+          <div id={DROP_PANEL_ID} className={styles.dropPanel} tabIndex={-1}>
             <AiGiftUploadCard signedIn={false} aiChosen={aiOn}>
               {(holdChosenFiles) => (
                 <UploadForm
@@ -157,7 +162,7 @@ export function HomePage({
 
       <HomeFormats />
       <HomeSteps />
-      <HomePlans />
+      <HomePlans pricesEnabled={signedOutKnown} />
       <HomeElsewhere />
       <HomeFaq />
       <HomeFinal />

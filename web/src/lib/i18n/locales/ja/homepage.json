@@ -1,8 +1,7 @@
 {
   "hero": {
     "headlineNotes": "ノートを入れると、",
-    "headlineDeck": "Anki デッキが出てきます。",
-    "subtitle": "Notion のエクスポート、PDF、Word ファイル、スライド、スプレッドシートをドロップしてください。トグル、見出し、質問と答えのペアがカードになり、Anki で開ける .apkg をダウンロードできます。"
+    "headlineDeck": "Anki デッキが出てきます。"
   },
   "example": {
     "label": "Notion のトグルが Anki のカードになる例",
@@ -74,13 +73,13 @@
   "elsewhere": {
     "heading": "スマートフォンで、または AI チャットの中で",
     "appTitle": "iPhone、iPad、Mac で",
-    "appBody": "2anki アプリはファイルを端末上で変換するので、何もアップロードされません。App Store で無料で、Day Pass、Week Pass、Semester Pass、Pro はアプリ内課金です。",
     "appLink": "アプリを入手",
     "connectorTitle": "Claude や ChatGPT で",
     "connectorBody": "2anki をコネクターとして追加すると、どの会話でもフラッシュカードを頼めます。返信に .apkg のダウンロードリンクが付きます。2anki アカウントが必要で、無料アカウントは月ごとのカード上限が適用されます。",
     "connectorUrl": "コネクター URL",
     "copy": "コピー",
     "copied": "コピーしました",
+    "copyFailed": "コピーできませんでした。アドレスを選択してコピーしてください。",
     "connectorLink": "Claude や ChatGPT で設定する"
   },
   "faq": {

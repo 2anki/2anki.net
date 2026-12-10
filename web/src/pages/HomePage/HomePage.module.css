@@ -31,7 +31,7 @@
 .heroTitle {
   margin: 0;
   font-family: var(--font-display);
-  font-weight: var(--font-medium);
+  font-weight: var(--font-semibold);
   font-size: clamp(2.5rem, 5vw, 3.5rem);
   line-height: 1.08;
   letter-spacing: -0.015em;
@@ -57,7 +57,7 @@
   background: var(--color-bg-primary);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+  box-shadow: var(--shadow-xs);
   scroll-margin-top: var(--space-6);
 }
 
@@ -80,7 +80,7 @@
 .sectionTitle {
   margin: 0;
   font-family: var(--font-display);
-  font-weight: var(--font-medium);
+  font-weight: var(--font-semibold);
   font-size: 2.5rem;
   line-height: 1.2;
   letter-spacing: -0.01em;
@@ -229,6 +229,12 @@
   width: 100%;
   max-width: 440px;
   margin-top: var(--space-1);
+}
+
+.fieldNote {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--color-text-secondary);
 }
 
 .fieldLabel {

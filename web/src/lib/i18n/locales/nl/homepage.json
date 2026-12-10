@@ -1,8 +1,7 @@
 {
   "hero": {
     "headlineNotes": "Je aantekeningen erin.",
-    "headlineDeck": "Een Anki-deck eruit.",
-    "subtitle": "Sleep een Notion-export, een PDF, een Word-bestand, dia's of een spreadsheet hierheen. Toggles, koppen en vraag-en-antwoordparen worden kaarten, en je downloadt een .apkg die in Anki opent."
+    "headlineDeck": "Een Anki-deck eruit."
   },
   "example": {
     "label": "Een Notion-toggle die een Anki-kaart wordt",
@@ -75,13 +74,13 @@
   "elsewhere": {
     "heading": "Op je telefoon, of in je AI-chat",
     "appTitle": "Op iPhone, iPad en Mac",
-    "appBody": "De 2anki-app zet je bestanden om op het apparaat, dus er wordt niets geüpload. Hij is gratis in de App Store, en Day Pass, Week Pass, Semester Pass en Pro zijn in-app-aankopen.",
     "appLink": "Download de app",
     "connectorTitle": "In Claude of ChatGPT",
     "connectorBody": "Voeg 2anki toe als connector en vraag in elk gesprek om flashcards. Het antwoord bevat een downloadlink voor de .apkg. Je hebt een 2anki-account nodig, en gratis accounts houden hun maandelijkse kaartlimiet.",
     "connectorUrl": "Connector-URL",
     "copy": "Kopiëren",
     "copied": "Gekopieerd",
+    "copyFailed": "Kopiëren lukte niet. Selecteer het adres en kopieer het zelf.",
     "connectorLink": "Stel het in voor Claude of ChatGPT"
   },
   "faq": {
@@ -94,7 +93,7 @@
     "notesQuestion": "Hoe schrijf ik mijn aantekeningen zodat ze kaarten worden?",
     "notesAnswer": "Zet in Notion de vraag in de titel van een toggle en het antwoord in de toggle. Schrijf in andere bestanden vraag-en-antwoordparen, of gebruik koppen met het antwoord eronder.",
     "claudeQuestion": "Mijn aantekeningen hebben geen toggles of koppen. Werkt het toch?",
-    "claudeAnswer": "Vink {{choice}} aan. Claude (Anthropic) leest de tekst in je bestand en schrijft de kaarten, en je ziet eerst een gratis voorbeeld. Het werkt op AI-credits, die bij elke pass en bij Pro zitten.",
+    "claudeAnswer": "Vink ‘{{choice}}’ aan. Claude (Anthropic) leest de tekst in je bestand en schrijft de kaarten, en je ziet eerst een gratis voorbeeld. Het werkt op AI-credits, die bij elke pass en bij Pro zitten.",
     "typesQuestion": "Kan het cloze- en meerkeuzekaarten maken?",
     "typesAnswer": "Ja. 2anki maakt basis-, cloze-, typ-het-antwoord- en meerkeuzekaarten, en in de <page>kaartopties</page> kies je hoe de voor- en achterkant eruitzien.",
     "cancelAnswer": "Ja, met één klik vanuit je account. Passes zijn een eenmalige betaling, dus er valt niets op te zeggen."

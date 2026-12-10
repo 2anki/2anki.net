@@ -55,6 +55,7 @@
   },
   "home": {
     "hero": {
+      "subtitle": "Solte uma página do Notion e receba um baralho que você não precisa consertar: cloze correto, cartões atômicos, os tipos de nota certos. PDF, Quizlet, Markdown, HTML e CSV também.",
       "cardOptions": "Opções de cartão",
       "sampleLead": "Ainda não tem um arquivo?",
       "sampleButton": "Experimentar um exemplo"

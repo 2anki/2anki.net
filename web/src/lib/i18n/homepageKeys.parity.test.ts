@@ -84,10 +84,4 @@ describe('homepage namespace parity', () => {
       }
     }
   });
-
-  it.each(LANGS)('%s keeps the pass names in English', (lang) => {
-    expect(strings(lang)['elsewhere.appBody']).toMatch(
-      /Day Pass.*Week Pass.*Semester Pass.*Pro/
-    );
-  });
 });

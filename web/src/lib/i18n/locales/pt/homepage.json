@@ -1,8 +1,7 @@
 {
   "hero": {
     "headlineNotes": "Entram suas anotações.",
-    "headlineDeck": "Sai um baralho do Anki.",
-    "subtitle": "Solte uma exportação do Notion, um PDF, um arquivo do Word, slides ou uma planilha. Toggles, títulos e pares de pergunta e resposta viram cartões, e você baixa um .apkg que abre no Anki."
+    "headlineDeck": "Sai um baralho do Anki."
   },
   "example": {
     "label": "Um toggle do Notion virando um cartão do Anki",
@@ -75,13 +74,13 @@
   "elsewhere": {
     "heading": "No celular, ou dentro do seu chat de IA",
     "appTitle": "No iPhone, iPad e Mac",
-    "appBody": "O app do 2anki converte seus arquivos no próprio aparelho, então nada é enviado. Ele é grátis na App Store, e Day Pass, Week Pass, Semester Pass e Pro são compras no app.",
     "appLink": "Baixar o app",
     "connectorTitle": "No Claude ou no ChatGPT",
     "connectorBody": "Adicione o 2anki como conector e peça flashcards em qualquer conversa. A resposta traz um link para baixar o .apkg. Você precisa de uma conta 2anki, e contas gratuitas mantêm o limite mensal de cartões.",
     "connectorUrl": "URL do conector",
     "copy": "Copiar",
     "copied": "Copiado",
+    "copyFailed": "Não foi possível copiar. Selecione o endereço e copie você mesmo.",
     "connectorLink": "Configurar no Claude ou no ChatGPT"
   },
   "faq": {
@@ -94,7 +93,7 @@
     "notesQuestion": "Como escrevo minhas anotações para que virem cartões?",
     "notesAnswer": "No Notion, coloque a pergunta no título de um toggle e a resposta dentro dele. Em outros arquivos, escreva pares de pergunta e resposta, ou use títulos com a resposta embaixo.",
     "claudeQuestion": "Minhas anotações não têm toggles nem títulos. Vai funcionar?",
-    "claudeAnswer": "Marque {{choice}}. O Claude (Anthropic) lê o texto do seu arquivo e escreve os cartões, e você vê uma amostra grátis antes. Isso usa créditos de IA, que vêm com cada passe e com o Pro.",
+    "claudeAnswer": "Marque “{{choice}}”. O Claude (Anthropic) lê o texto do seu arquivo e escreve os cartões, e você vê uma amostra grátis antes. Isso usa créditos de IA, que vêm com cada passe e com o Pro.",
     "typesQuestion": "Ele cria cartões cloze e de múltipla escolha?",
     "typesAnswer": "Sim. O 2anki cria cartões básicos, cloze, de resposta digitada e de múltipla escolha, e você escolhe a aparência da frente e do verso nas <page>opções de cartão</page>.",
     "cancelAnswer": "Sim, com um clique na sua conta. Os passes são um pagamento único, então não há nada para cancelar."

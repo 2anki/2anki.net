@@ -1,8 +1,7 @@
 {
   "hero": {
     "headlineNotes": "Entran tus apuntes.",
-    "headlineDeck": "Sale un mazo de Anki.",
-    "subtitle": "Suelta una exportación de Notion, un PDF, un archivo de Word, diapositivas o una hoja de cálculo. Los toggles, los encabezados y los pares de pregunta y respuesta se convierten en tarjetas, y descargas un .apkg que se abre en Anki."
+    "headlineDeck": "Sale un mazo de Anki."
   },
   "example": {
     "label": "Un toggle de Notion que se convierte en una tarjeta de Anki",
@@ -75,13 +74,13 @@
   "elsewhere": {
     "heading": "En tu móvil o dentro de tu chat de IA",
     "appTitle": "En iPhone, iPad y Mac",
-    "appBody": "La app de 2anki convierte tus archivos en el dispositivo, así que no se sube nada. Es gratis en la App Store, y Day Pass, Week Pass, Semester Pass y Pro son compras dentro de la app.",
     "appLink": "Consigue la app",
     "connectorTitle": "En Claude o ChatGPT",
     "connectorBody": "Añade 2anki como conector y pide tarjetas en cualquier conversación. La respuesta trae un enlace de descarga del .apkg. Necesitas una cuenta de 2anki, y las cuentas gratuitas mantienen su límite mensual de tarjetas.",
     "connectorUrl": "URL del conector",
     "copy": "Copiar",
     "copied": "Copiado",
+    "copyFailed": "No se pudo copiar. Selecciona la dirección y cópiala tú.",
     "connectorLink": "Configúralo en Claude o ChatGPT"
   },
   "faq": {
@@ -94,7 +93,7 @@
     "notesQuestion": "¿Cómo escribo mis apuntes para que se conviertan en tarjetas?",
     "notesAnswer": "En Notion, pon la pregunta en el título de un toggle y la respuesta dentro. En otros archivos, escribe pares de pregunta y respuesta, o usa encabezados con la respuesta debajo.",
     "claudeQuestion": "Mis apuntes no tienen toggles ni encabezados. ¿Funcionará?",
-    "claudeAnswer": "Marca {{choice}}. Claude (Anthropic) lee el texto de tu archivo y escribe las tarjetas, y antes puedes ver una muestra gratis. Funciona con créditos de IA, que vienen con cada pase y con Pro.",
+    "claudeAnswer": "Marca “{{choice}}”. Claude (Anthropic) lee el texto de tu archivo y escribe las tarjetas, y antes puedes ver una muestra gratis. Funciona con créditos de IA, que vienen con cada pase y con Pro.",
     "typesQuestion": "¿Puede crear tarjetas cloze y de opción múltiple?",
     "typesAnswer": "Sí. 2anki crea tarjetas básicas, cloze, de respuesta escrita y de opción múltiple, y en las <page>opciones de tarjeta</page> eliges cómo se ven el anverso y el reverso.",
     "cancelAnswer": "Sí, con un clic desde tu cuenta. Los pases son un solo pago, así que no hay nada que cancelar."

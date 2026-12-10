@@ -11,15 +11,16 @@ import pageStyles from './HomePage.module.css';
 
 const FIVE_MINUTES_MS = 5 * 60 * 1000;
 
-function useLiveProPrice(): string | null {
+function useLiveProPrice(enabled: boolean): string | null {
   const { t } = useTranslation('homepage');
   const { data } = useQuery({
     queryKey: ['checkoutPrices'],
     queryFn: () => get2ankiApi().getCheckoutPrices(),
     staleTime: FIVE_MINUTES_MS,
     retry: false,
+    enabled,
   });
-  if (data == null) return null;
+  if (!enabled || data == null) return null;
   const monthly = formatMonthly(data.monthly.cents);
   if (data.annual.cents > 0) {
     return t('plans.proMonthlyOrYearly', {
@@ -30,9 +31,10 @@ function useLiveProPrice(): string | null {
   return t('plans.proMonthly', { monthly });
 }
 
-function useLivePassPriceLine(): string | null {
+function useLivePassPriceLine(enabled: boolean): string | null {
   const { t } = useTranslation('homepage');
   const prices = useLivePassPrices();
+  if (!enabled) return null;
   const day = prices['24h'];
   const week = prices['7d'];
   const semester = prices['120d'];
@@ -45,7 +47,7 @@ function PlanHeading({
   price,
 }: Readonly<{ name: string; price: string | null }>) {
   return (
-    <th scope="col" className={styles.planHead}>
+    <th scope="col" role="columnheader" className={styles.planHead}>
       <span className={styles.planName}>{name}</span>
       {price != null && <span className={styles.planPrice}>{price}</span>}
     </th>
@@ -56,11 +58,13 @@ function Figure({ children }: Readonly<{ children: string | number }>) {
   return <span className={styles.figure}>{children}</span>;
 }
 
-export function HomePlans() {
+export function HomePlans({
+  pricesEnabled,
+}: Readonly<{ pricesEnabled: boolean }>) {
   const { t } = useTranslation('homepage');
   const { t: tTable } = useTranslation('pricingtable');
-  const proPrice = useLiveProPrice();
-  const passPrice = useLivePassPriceLine();
+  const proPrice = useLiveProPrice(pricesEnabled);
+  const passPrice = useLivePassPriceLine(pricesEnabled);
   const free = formatMonthly(0);
   const unlimited = tTable('cells.unlimited');
   const notIncluded = tTable('notIncluded');
@@ -83,67 +87,95 @@ export function HomePlans() {
           </Link>
         </div>
         <div className={styles.tableWrap}>
-          <table className={styles.table}>
-            <thead>
-              <tr>
-                <td className={styles.corner} />
+          <table
+            className={styles.table}
+            role="table"
+            aria-labelledby="home-plans-title"
+          >
+            <thead role="rowgroup">
+              <tr role="row">
+                <td role="cell" className={styles.corner} />
                 <PlanHeading name={t('plans.noAccount')} price={free} />
                 <PlanHeading name={t('plans.freeAccount')} price={free} />
                 <PlanHeading name={t('plans.passes')} price={passPrice} />
                 <PlanHeading name="Pro" price={proPrice} />
               </tr>
             </thead>
-            <tbody>
-              <tr>
-                <th scope="row">{t('plans.cards')}</th>
-                <td data-plan={t('plans.noAccount')}>
+            <tbody role="rowgroup">
+              <tr role="row">
+                <th scope="row" role="rowheader">
+                  {t('plans.cards')}
+                </th>
+                <td role="cell" data-plan={t('plans.noAccount')}>
                   {t('plans.perConversion', { cards: ANONYMOUS_CARD_CAP })}
                 </td>
-                <td data-plan={t('plans.freeAccount')}>
+                <td role="cell" data-plan={t('plans.freeAccount')}>
                   {t('plans.perMonth', { cards: FREE_MONTHLY_CARDS })}
                 </td>
-                <td data-plan={t('plans.passes')}>
+                <td role="cell" data-plan={t('plans.passes')}>
                   {t('plans.whilePassLasts')}
                 </td>
-                <td data-plan="Pro">{unlimited}</td>
+                <td role="cell" data-plan="Pro">
+                  {unlimited}
+                </td>
               </tr>
-              <tr>
-                <th scope="row">{t('plans.uploadSize')}</th>
-                <td data-plan={t('plans.noAccount')}>
+              <tr role="row">
+                <th scope="row" role="rowheader">
+                  {t('plans.uploadSize')}
+                </th>
+                <td role="cell" data-plan={t('plans.noAccount')}>
                   <Figure>{FREE_UPLOAD_LABEL}</Figure>
                 </td>
-                <td data-plan={t('plans.freeAccount')}>
+                <td role="cell" data-plan={t('plans.freeAccount')}>
                   <Figure>{FREE_UPLOAD_LABEL}</Figure>
                 </td>
-                <td data-plan={t('plans.passes')}>
+                <td role="cell" data-plan={t('plans.passes')}>
                   {t('plans.aboutSize', { size: PAID_UPLOAD_LABEL })}
                 </td>
-                <td data-plan="Pro">
+                <td role="cell" data-plan="Pro">
                   {t('plans.aboutSize', { size: PAID_UPLOAD_LABEL })}
                 </td>
               </tr>
-              <tr>
-                <th scope="row">{t('plans.aiCredits')}</th>
-                <td data-plan={t('plans.noAccount')}>{notIncluded}</td>
-                <td data-plan={t('plans.freeAccount')}>{notIncluded}</td>
-                <td data-plan={t('plans.passes')}>{tTable('included')}</td>
-                <td data-plan="Pro">{tTable('cells.creditsMonth')}</td>
+              <tr role="row">
+                <th scope="row" role="rowheader">
+                  {t('plans.aiCredits')}
+                </th>
+                <td role="cell" data-plan={t('plans.noAccount')}>
+                  {notIncluded}
+                </td>
+                <td role="cell" data-plan={t('plans.freeAccount')}>
+                  {notIncluded}
+                </td>
+                <td role="cell" data-plan={t('plans.passes')}>
+                  {tTable('included')}
+                </td>
+                <td role="cell" data-plan="Pro">
+                  {tTable('cells.creditsMonth')}
+                </td>
               </tr>
-              <tr>
-                <th scope="row">{t('plans.howYouPay')}</th>
-                <td data-plan={t('plans.noAccount')}>
+              <tr role="row">
+                <th scope="row" role="rowheader">
+                  {t('plans.howYouPay')}
+                </th>
+                <td role="cell" data-plan={t('plans.noAccount')}>
                   {t('plans.payNothing')}
                 </td>
-                <td data-plan={t('plans.freeAccount')}>
+                <td role="cell" data-plan={t('plans.freeAccount')}>
                   {t('plans.payNothing')}
                 </td>
-                <td data-plan={t('plans.passes')}>{t('plans.payOnce')}</td>
-                <td data-plan="Pro">{t('plans.paySubscription')}</td>
+                <td role="cell" data-plan={t('plans.passes')}>
+                  {t('plans.payOnce')}
+                </td>
+                <td role="cell" data-plan="Pro">
+                  {t('plans.paySubscription')}
+                </td>
               </tr>
             </tbody>
           </table>
         </div>
-        <p className={styles.note}>{t('plans.currencyNote')}</p>
+        {(proPrice != null || passPrice != null) && (
+          <p className={styles.note}>{t('plans.currencyNote')}</p>
+        )}
       </div>
     </section>
   );

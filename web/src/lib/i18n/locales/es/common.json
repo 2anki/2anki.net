@@ -55,6 +55,7 @@
   },
   "home": {
     "hero": {
+      "subtitle": "Suelta una página de Notion y obtén un mazo que no tienes que arreglar: cloze bien hechos, tarjetas atómicas, los tipos de nota correctos. También PDF, Quizlet, Markdown, HTML y CSV.",
       "cardOptions": "Opciones de tarjeta",
       "sampleLead": "¿Aún no tienes un archivo?",
       "sampleButton": "Probar un ejemplo"

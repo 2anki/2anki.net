@@ -55,6 +55,7 @@
   },
   "home": {
     "hero": {
+      "subtitle": "Trascina una pagina di Notion e ottieni un mazzo che non devi sistemare: cloze fatte bene, carte atomiche, i tipi di nota giusti. Anche PDF, Quizlet, Markdown, HTML e CSV.",
       "cardOptions": "Opzioni carta",
       "sampleLead": "Non hai ancora un file?",
       "sampleButton": "Prova un esempio"

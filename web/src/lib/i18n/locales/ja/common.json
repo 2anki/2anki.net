@@ -55,6 +55,7 @@
   },
   "home": {
     "hero": {
+      "subtitle": "Notion ページをドロップすれば、直す必要のないデッキが手に入ります：正しいクローズ、要点をしぼったカード、適切なノートタイプ。PDF、Quizlet、Markdown、HTML、CSV にも対応。",
       "cardOptions": "カードのオプション",
       "sampleLead": "まだファイルがありませんか？",
       "sampleButton": "サンプルを試す"

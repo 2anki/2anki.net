@@ -82,12 +82,13 @@ describe('plain copy that replaced the repeated slogan', () => {
     }
   );
 
-  it('keeps the card-quality slogan off every English home page string', () => {
+  it('mentions the card-quality slogan in exactly one English home string, the hero subtitle', () => {
     const home = [
       ...leaves(lookup(namespace('en', 'common'), 'home')),
       ...leaves(namespace('en', 'homepage')),
     ];
-    expect(home.filter((text) => CARD_QUALITY_SLOGAN.test(text))).toEqual([]);
+    const mentions = home.filter((text) => CARD_QUALITY_SLOGAN.test(text));
+    expect(mentions).toEqual([value('en', 'common:home.hero.subtitle')]);
   });
 
   it('keeps the card-quality slogan off the My decks subtitle', () => {

@@ -1,8 +1,7 @@
 {
   "hero": {
     "headlineNotes": "Your notes in.",
-    "headlineDeck": "An Anki deck out.",
-    "subtitle": "Drop a Notion export, a PDF, a Word file, slides or a spreadsheet. Toggles, headings and question and answer pairs become cards, and you download an .apkg that opens in Anki."
+    "headlineDeck": "An Anki deck out."
   },
   "example": {
     "label": "A Notion toggle turning into an Anki card",
@@ -38,24 +37,24 @@
     "heading": "How a page becomes a deck",
     "drop": {
       "title": "Drop your notes",
-      "body": "A file from your computer or phone. Toggles, headings and question and answer pairs tell 2anki where each card starts."
+      "body": "A file from your computer or phone. Toggles, headings, and question and answer pairs tell 2anki where each card starts."
     },
     "build": {
       "title": "2anki builds the cards",
-      "body": "A toggle's title becomes the front and what is inside becomes the back. Images, audio and code blocks come along, and cloze, typed answers and multiple choice work too."
+      "body": "A toggle's title becomes the front and what is inside becomes the back. Images, audio, and code blocks come along, and cloze, typed answers, and multiple choice work too."
     },
     "open": {
       "title": "Open the deck in Anki",
-      "body": "Download the .apkg and open it in Anki, AnkiDroid or any Anki client. The cards are ready to review."
+      "body": "Download the .apkg and open it in Anki, AnkiDroid, or any Anki client. The cards are ready to review."
     }
   },
   "plans": {
     "heading": "What is free, and what paying adds",
-    "intro": "Converting is free. Paying lifts the card limit for a day, a week, a semester or by the month.",
+    "intro": "Converting is free. Paying lifts the card limit for a day, a week, a semester, or by the month.",
     "seePlans": "See plans and prices",
     "noAccount": "No account",
     "freeAccount": "Free account",
-    "passes": "Day, Week or Semester Pass",
+    "passes": "Day, Week, or Semester Pass",
     "passPrices": "{{day}} · {{week}} · {{semester}}, once",
     "proMonthly": "{{monthly}} a month",
     "proMonthlyOrYearly": "{{monthly}} a month or {{annual}} a year",
@@ -74,14 +73,14 @@
   },
   "elsewhere": {
     "heading": "On your phone, or inside your AI chat",
-    "appTitle": "On iPhone, iPad and Mac",
-    "appBody": "The 2anki app converts your files on the device, so nothing is uploaded. It is free on the App Store, and Day Pass, Week Pass, Semester Pass and Pro are in-app purchases.",
+    "appTitle": "On iPhone, iPad, and Mac",
     "appLink": "Get the app",
     "connectorTitle": "In Claude or ChatGPT",
     "connectorBody": "Add 2anki as a connector, then ask for flashcards in any conversation. The reply has a download link for the .apkg. It needs a 2anki account, and free accounts keep their monthly card limit.",
     "connectorUrl": "Connector URL",
     "copy": "Copy",
     "copied": "Copied",
+    "copyFailed": "Could not copy. Select the address and copy it yourself.",
     "connectorLink": "Set it up in Claude or ChatGPT"
   },
   "faq": {
@@ -94,9 +93,9 @@
     "notesQuestion": "How should I write my notes so they become cards?",
     "notesAnswer": "In Notion, put the question in a toggle's title and the answer inside the toggle. In other files, write question and answer pairs, or use headings with the answer under them.",
     "claudeQuestion": "My notes have no toggles or headings. Will it work?",
-    "claudeAnswer": "Tick {{choice}}. Claude (Anthropic) reads the text in your file and writes the cards, and you can see a free sample first. It runs on AI credits, which come with every pass and with Pro.",
+    "claudeAnswer": "Tick “{{choice}}”. Claude (Anthropic) reads the text in your file and writes the cards, and you can see a free sample first. It runs on AI credits, which come with every pass and with Pro.",
     "typesQuestion": "Can it make cloze and multiple choice cards?",
-    "typesAnswer": "Yes. 2anki makes basic, cloze, typed answer and multiple choice cards, and you can pick how the front and back look in <page>card options</page>.",
+    "typesAnswer": "Yes. 2anki makes basic, cloze, typed answer, and multiple choice cards, and you can pick how the front and back look in <page>card options</page>.",
     "cancelAnswer": "Yes, in one click from your account. Passes are one payment, so there is nothing to cancel."
   },
   "final": {

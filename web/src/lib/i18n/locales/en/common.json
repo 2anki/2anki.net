@@ -55,6 +55,7 @@
   },
   "home": {
     "hero": {
+      "subtitle": "Drop a Notion page and get a deck you don't have to fix: proper cloze, atomic cards, the right note types. PDF, Quizlet, Markdown, HTML, and CSV too.",
       "cardOptions": "Card options",
       "sampleLead": "No file yet?",
       "sampleButton": "Try a sample"

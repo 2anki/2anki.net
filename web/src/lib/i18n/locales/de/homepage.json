@@ -1,8 +1,7 @@
 {
   "hero": {
     "headlineNotes": "Deine Notizen rein.",
-    "headlineDeck": "Ein Anki-Stapel raus.",
-    "subtitle": "Zieh einen Notion-Export, ein PDF, eine Word-Datei, Folien oder eine Tabelle hierher. Toggles, Überschriften und Frage-Antwort-Paare werden zu Karten, und du lädst eine .apkg herunter, die sich in Anki öffnet."
+    "headlineDeck": "Ein Anki-Stapel raus."
   },
   "example": {
     "label": "Ein Notion-Toggle wird zu einer Anki-Karte",
@@ -75,13 +74,13 @@
   "elsewhere": {
     "heading": "Auf dem Handy oder in deinem KI-Chat",
     "appTitle": "Auf iPhone, iPad und Mac",
-    "appBody": "Die 2anki-App wandelt deine Dateien auf dem Gerät um, es wird also nichts hochgeladen. Sie ist kostenlos im App Store, und Day Pass, Week Pass, Semester Pass und Pro sind In-App-Käufe.",
     "appLink": "App holen",
     "connectorTitle": "In Claude oder ChatGPT",
     "connectorBody": "Füge 2anki als Connector hinzu und bitte in jedem Gespräch um Karteikarten. Die Antwort enthält einen Download-Link für die .apkg. Du brauchst ein 2anki-Konto, und kostenlose Konten behalten ihr monatliches Kartenlimit.",
     "connectorUrl": "Connector-URL",
     "copy": "Kopieren",
     "copied": "Kopiert",
+    "copyFailed": "Kopieren hat nicht geklappt. Markiere die Adresse und kopiere sie selbst.",
     "connectorLink": "In Claude oder ChatGPT einrichten"
   },
   "faq": {
@@ -94,7 +93,7 @@
     "notesQuestion": "Wie schreibe ich meine Notizen, damit Karten daraus werden?",
     "notesAnswer": "Schreib in Notion die Frage in den Titel eines Toggles und die Antwort in das Toggle. In anderen Dateien schreibst du Frage-Antwort-Paare oder nutzt Überschriften mit der Antwort darunter.",
     "claudeQuestion": "Meine Notizen haben keine Toggles oder Überschriften. Klappt das trotzdem?",
-    "claudeAnswer": "Hak {{choice}} an. Claude (Anthropic) liest den Text in deiner Datei und schreibt die Karten, und du siehst vorher eine kostenlose Probe. Das läuft über KI-Credits, die bei jedem Pass und bei Pro dabei sind.",
+    "claudeAnswer": "Hak „{{choice}}“ an. Claude (Anthropic) liest den Text in deiner Datei und schreibt die Karten, und du siehst vorher eine kostenlose Probe. Das läuft über KI-Credits, die bei jedem Pass und bei Pro dabei sind.",
     "typesQuestion": "Kann es Lückentext- und Multiple-Choice-Karten machen?",
     "typesAnswer": "Ja. 2anki macht Basis-, Lückentext-, Eingabe- und Multiple-Choice-Karten, und in den <page>Kartenoptionen</page> legst du fest, wie Vorder- und Rückseite aussehen.",
     "cancelAnswer": "Ja, mit einem Klick in deinem Konto. Pässe sind eine einmalige Zahlung, da gibt es nichts zu kündigen."

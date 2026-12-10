@@ -55,6 +55,7 @@
   },
   "home": {
     "hero": {
+      "subtitle": "Wirf eine Notion-Seite rein und erhalte einen Stapel, den du nicht nachbessern musst: sauberes Cloze, atomare Karten, die richtigen Notiztypen. PDF, Quizlet, Markdown, HTML und CSV ebenfalls.",
       "cardOptions": "Kartenoptionen",
       "sampleLead": "Noch keine Datei?",
       "sampleButton": "Beispiel ausprobieren"

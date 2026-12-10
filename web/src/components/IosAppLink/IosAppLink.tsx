@@ -6,6 +6,7 @@ import styles from './IosAppLink.module.css';
 
 export type IosAppLinkPlacement =
   | 'home_study_step'
+  | 'home_elsewhere'
   | 'upload_study_step'
   | 'upload_too_large'
   | 'downloads_too_large';

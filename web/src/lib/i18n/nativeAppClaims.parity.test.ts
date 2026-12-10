@@ -10,6 +10,10 @@ const iosAppModules = import.meta.glob('./locales/*/iosApp.json', {
   eager: true,
 }) as Record<string, { default: Copy }>;
 
+const homepageModules = import.meta.glob('./locales/*/homepage.json', {
+  eager: true,
+}) as Record<string, { default: { elsewhere: Copy } }>;
+
 const pricingModules = import.meta.glob('./locales/*/pricingtable.json', {
   eager: true,
 }) as Record<string, { default: { faq: Record<string, { answer: string }> } }>;
@@ -142,4 +146,16 @@ describe('the pricing page answer about the app', () => {
   it.each(TRANSLATED_LANGS)('%s is translated', (lang) => {
     expect(pricingAppAnswer(lang)).not.toBe(pricingAppAnswer('en'));
   });
+});
+
+describe('the home page app block', () => {
+  it.each(LANGS)(
+    '%s carries no app claim of its own, so the app page copy is the one source',
+    (lang) => {
+      const elsewhere =
+        homepageModules['./locales/' + lang + '/homepage.json'].default
+          .elsewhere;
+      expect(Object.keys(elsewhere)).not.toContain('appBody');
+    }
+  );
 });

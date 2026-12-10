@@ -152,6 +152,14 @@ describe('HomePage (anonymous)', () => {
     expect(trackMock).not.toHaveBeenCalledWith('landing_page_viewed');
   });
 
+  it('keeps the card-quality line under the headline, once', () => {
+    renderHome();
+    expect(screen.getAllByText(/atomic|no empty backs/i)).toHaveLength(1);
+    expect(
+      screen.getByText(/proper cloze, atomic cards, the right note types/)
+    ).toBeInTheDocument();
+  });
+
   it('renders one h1 that says what goes in and what comes out', () => {
     renderHome();
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
@@ -348,15 +356,31 @@ describe('HomePage (anonymous)', () => {
     }
   });
 
-  it('records the app link click with the placement the hero link used', () => {
+  it('records the app link click under its own placement, not the hero', () => {
     renderHome();
     const link = screen.getByRole('link', { name: 'Get the app' });
 
     expect(link).toHaveAttribute('href', '/app/');
     fireEvent.click(link);
     expect(trackMock).toHaveBeenCalledWith('home_native_app_link_clicked', {
-      placement: 'hero',
+      placement: 'home_elsewhere',
     });
+  });
+
+  it('describes the app with the app page copy, not a nothing-is-uploaded claim', () => {
+    renderHome();
+    const block = screen
+      .getByRole('heading', { name: 'On iPhone, iPad, and Mac' })
+      .closest('div') as HTMLElement;
+
+    expect(
+      within(block).getByText(/They never leave the device\./)
+    ).toBeInTheDocument();
+    expect(
+      within(block).getByText(/The app is free to download\./)
+    ).toBeInTheDocument();
+    expect(within(block).queryByText(/nothing is uploaded/i)).toBeNull();
+    expect(within(block).queryByText(/free on the App Store/)).toBeNull();
   });
 
   it('copies the connector URL', async () => {
@@ -374,6 +398,28 @@ describe('HomePage (anonymous)', () => {
       expect(
         await screen.findByRole('button', { name: 'Copied' })
       ).toBeInTheDocument();
+    } finally {
+      Reflect.deleteProperty(navigator, 'clipboard');
+    }
+  });
+
+  it('says so when the connector URL cannot be copied', async () => {
+    const writeText = vi.fn(() => Promise.reject(new Error('denied')));
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { writeText },
+    });
+    try {
+      renderHome();
+
+      fireEvent.click(screen.getByRole('button', { name: 'Copy' }));
+
+      expect(
+        await screen.findByText(
+          'Could not copy. Select the address and copy it yourself.'
+        )
+      ).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Copy' })).toBeInTheDocument();
     } finally {
       Reflect.deleteProperty(navigator, 'clipboard');
     }
@@ -420,9 +466,59 @@ describe('HomePage (anonymous)', () => {
     ).toEqual([
       'No account$0',
       'Free account$0',
-      'Day, Week or Semester Pass',
+      'Day, Week, or Semester Pass',
       'Pro',
     ]);
+    expect(screen.queryByText(/^Prices in USD/)).toBeNull();
+  });
+
+  it('reads no checkout price and shows no price while the session is still loading', async () => {
+    vi.mocked(getUserLocals).mockImplementation(() => new Promise(() => {}));
+    const fetchMock = stubPriceEndpoints();
+    try {
+      renderHome();
+      await act(async () => {});
+
+      expect(
+        fetchMock.mock.calls.filter(([url]) => url === '/api/checkout/prices')
+      ).toEqual([]);
+      expect(screen.queryByText('$8.99 a month or $72 a year')).toBeNull();
+      expect(screen.queryByText('$6.10 · $12.10 · $29.10, once')).toBeNull();
+      expect(
+        trackMock.mock.calls.filter(([name]) => name === 'landing_page_viewed')
+      ).toEqual([['landing_page_viewed', { path: '/' }]]);
+    } finally {
+      vi.mocked(getUserLocals).mockImplementation(
+        async () => SIGNED_OUT_LOCALS
+      );
+    }
+  });
+
+  it('reads no checkout price once the session turns out to be signed in', async () => {
+    vi.mocked(getUserLocals).mockImplementation(async () => ({
+      ...SIGNED_OUT_LOCALS,
+      user: {
+        id: 7 as import('@server/data_layer/public/Users').UsersId,
+        name: 'Test',
+        email: 'test@example.com',
+        patreon: false,
+      },
+    }));
+    const fetchMock = stubPriceEndpoints();
+    try {
+      renderHome();
+      await waitFor(() => expect(getUserLocals).toHaveBeenCalled());
+      await act(async () => {});
+
+      expect(
+        fetchMock.mock.calls.filter(([url]) => url === '/api/checkout/prices')
+      ).toEqual([]);
+      expect(screen.queryByText('$8.99 a month or $72 a year')).toBeNull();
+    } finally {
+      vi.mocked(getUserLocals).mockImplementation(
+        async () => SIGNED_OUT_LOCALS
+      );
+    }
   });
 
   it('shows the live pass and Pro prices once they arrive', async () => {
@@ -435,6 +531,11 @@ describe('HomePage (anonymous)', () => {
     ).toBeInTheDocument();
     expect(
       await within(table).findByText('$8.99 a month or $72 a year')
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        'Prices in USD. Checkout can charge in your local currency.'
+      )
     ).toBeInTheDocument();
   });
 
@@ -811,9 +912,11 @@ describe('the home page copy', () => {
       );
 
       expect(
-        [...strings(home), common.upload.page.subtitle].filter((line) =>
-          /[\u2013\u2014!]/.test(line)
-        )
+        [
+          ...strings(home),
+          common.home.hero.subtitle,
+          common.upload.page.subtitle,
+        ].filter((line) => /[\u2013\u2014!]/.test(line))
       ).toEqual([]);
     }
   );

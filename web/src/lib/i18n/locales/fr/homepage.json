@@ -1,8 +1,7 @@
 {
   "hero": {
     "headlineNotes": "Tes notes en entrée.",
-    "headlineDeck": "Un paquet Anki en sortie.",
-    "subtitle": "Dépose un export Notion, un PDF, un fichier Word, des diapositives ou un tableur. Les toggles, les titres et les paires question et réponse deviennent des cartes, et tu télécharges un .apkg qui s'ouvre dans Anki."
+    "headlineDeck": "Un paquet Anki en sortie."
   },
   "example": {
     "label": "Un toggle Notion qui devient une carte Anki",
@@ -75,13 +74,13 @@
   "elsewhere": {
     "heading": "Sur ton téléphone, ou dans ton chat IA",
     "appTitle": "Sur iPhone, iPad et Mac",
-    "appBody": "L'app 2anki convertit tes fichiers sur l'appareil, donc rien n'est envoyé. Elle est gratuite sur l'App Store, et Day Pass, Week Pass, Semester Pass et Pro sont des achats intégrés.",
     "appLink": "Obtenir l'app",
     "connectorTitle": "Dans Claude ou ChatGPT",
     "connectorBody": "Ajoute 2anki comme connecteur, puis demande des cartes dans n'importe quelle conversation. La réponse contient un lien de téléchargement du .apkg. Il faut un compte 2anki, et les comptes gratuits gardent leur limite mensuelle de cartes.",
     "connectorUrl": "URL du connecteur",
     "copy": "Copier",
     "copied": "Copié",
+    "copyFailed": "Copie impossible. Sélectionne l'adresse et copie-la toi-même.",
     "connectorLink": "Le configurer dans Claude ou ChatGPT"
   },
   "faq": {
@@ -94,7 +93,7 @@
     "notesQuestion": "Comment écrire mes notes pour qu'elles deviennent des cartes ?",
     "notesAnswer": "Dans Notion, mets la question dans le titre d'un toggle et la réponse à l'intérieur. Dans les autres fichiers, écris des paires question et réponse, ou utilise des titres avec la réponse en dessous.",
     "claudeQuestion": "Mes notes n'ont ni toggles ni titres. Est-ce que ça marchera ?",
-    "claudeAnswer": "Coche {{choice}}. Claude (Anthropic) lit le texte de ton fichier et écrit les cartes, et tu peux voir un échantillon gratuit avant. Cela utilise des crédits IA, inclus dans chaque pass et dans Pro.",
+    "claudeAnswer": "Coche « {{choice}} ». Claude (Anthropic) lit le texte de ton fichier et écrit les cartes, et tu peux voir un échantillon gratuit avant. Cela utilise des crédits IA, inclus dans chaque pass et dans Pro.",
     "typesQuestion": "Peut-il créer des cartes à trous et à choix multiple ?",
     "typesAnswer": "Oui. 2anki crée des cartes simples, à trous, à réponse tapée et à choix multiple, et tu choisis l'apparence du recto et du verso dans les <page>options de carte</page>.",
     "cancelAnswer": "Oui, en un clic depuis ton compte. Les pass sont un paiement unique, il n'y a donc rien à résilier."

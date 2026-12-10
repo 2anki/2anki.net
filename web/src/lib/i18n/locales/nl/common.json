@@ -55,6 +55,7 @@
   },
   "home": {
     "hero": {
+      "subtitle": "Zet er een Notion-pagina in en krijg een deck dat je niet hoeft bij te werken: nette cloze, atomische kaarten, de juiste notitietypen. Ook PDF, Quizlet, Markdown, HTML en CSV.",
       "cardOptions": "Kaartopties",
       "sampleLead": "Nog geen bestand?",
       "sampleButton": "Probeer een voorbeeld"

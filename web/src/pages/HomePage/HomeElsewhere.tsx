@@ -1,21 +1,35 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { track } from '../../lib/analytics/track';
+import type { IosAppLinkPlacement } from '../../components/IosAppLink/IosAppLink';
 import styles from './HomePage.module.css';
 
 const CONNECTOR_URL = 'https://2anki.net/mcp';
+const COPY_STATUS_RESET_MS = 2500;
+const APP_LINK_PLACEMENT: IosAppLinkPlacement = 'home_elsewhere';
+
+type CopyStatus = 'idle' | 'copied' | 'failed';
 
 function CopyConnectorUrl() {
   const { t } = useTranslation('homepage');
-  const [copied, setCopied] = useState(false);
+  const [status, setStatus] = useState<CopyStatus>('idle');
+
+  useEffect(() => {
+    if (status !== 'copied') return;
+    const timer = globalThis.setTimeout(
+      () => setStatus('idle'),
+      COPY_STATUS_RESET_MS
+    );
+    return () => globalThis.clearTimeout(timer);
+  }, [status]);
 
   const copy = async () => {
     try {
       await globalThis.navigator.clipboard.writeText(CONNECTOR_URL);
-      setCopied(true);
+      setStatus('copied');
     } catch {
-      setCopied(false);
+      setStatus('failed');
     }
   };
 
@@ -38,18 +52,22 @@ function CopyConnectorUrl() {
           className={styles.secondaryButton}
           onClick={() => void copy()}
         >
-          {copied ? t('elsewhere.copied') : t('elsewhere.copy')}
+          {status === 'copied' ? t('elsewhere.copied') : t('elsewhere.copy')}
         </button>
       </div>
-      <span aria-live="polite" className={styles.srOnly}>
-        {copied ? t('elsewhere.copied') : ''}
-      </span>
+      <p
+        aria-live="polite"
+        className={status === 'failed' ? styles.fieldNote : styles.srOnly}
+      >
+        {status === 'copied' && t('elsewhere.copied')}
+        {status === 'failed' && t('elsewhere.copyFailed')}
+      </p>
     </div>
   );
 }
 
 export function HomeElsewhere() {
-  const { t } = useTranslation('homepage');
+  const { t } = useTranslation(['homepage', 'marketing']);
   return (
     <section className={styles.section} aria-labelledby="home-elsewhere-title">
       <div className={styles.container}>
@@ -59,12 +77,17 @@ export function HomeElsewhere() {
         <div className={styles.elsewhere}>
           <div className={styles.elsewhereBlock}>
             <h3 className={styles.blockTitle}>{t('elsewhere.appTitle')}</h3>
-            <p className={styles.blockBody}>{t('elsewhere.appBody')}</p>
+            <p className={styles.blockBody}>
+              {t('marketing:nativeApp.feature1Body')}
+            </p>
+            <p className={styles.blockBody}>{t('marketing:nativeApp.faq1A')}</p>
             <Link
               to="/app/"
               className={styles.textLink}
               onClick={() =>
-                track('home_native_app_link_clicked', { placement: 'hero' })
+                track('home_native_app_link_clicked', {
+                  placement: APP_LINK_PLACEMENT,
+                })
               }
             >
               {t('elsewhere.appLink')}

@@ -51,11 +51,12 @@ describe('HomePage in German', () => {
     ).toBeInTheDocument();
   });
 
-  it('translates the hero line, with no create-account link after it', () => {
+  it('translates the hero line once, with no create-account link after it', () => {
     renderHome();
+    expect(screen.getAllByText(/atomare/)).toHaveLength(1);
     expect(
       screen.getByText(
-        'Zieh einen Notion-Export, ein PDF, eine Word-Datei, Folien oder eine Tabelle hierher. Toggles, Überschriften und Frage-Antwort-Paare werden zu Karten, und du lädst eine .apkg herunter, die sich in Anki öffnet.'
+        /sauberes Cloze, atomare Karten, die richtigen Notiztypen/
       )
     ).toBeInTheDocument();
     expect(

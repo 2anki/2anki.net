@@ -55,6 +55,7 @@
   },
   "home": {
     "hero": {
+      "subtitle": "Dépose une page Notion et récupère un paquet que tu n'auras pas à corriger: cloze propre, cartes atomiques, les bons types de notes. PDF, Quizlet, Markdown, HTML et CSV aussi.",
       "cardOptions": "Options de carte",
       "sampleLead": "Pas encore de fichier ?",
       "sampleButton": "Essayer un exemple"

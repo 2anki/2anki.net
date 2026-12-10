@@ -55,6 +55,7 @@
   },
   "home": {
     "hero": {
+      "subtitle": "Upuść stronę Notion i odbierz talię, której nie musisz poprawiać: poprawne cloze, atomowe karty, właściwe typy notatek. Także PDF, Quizlet, Markdown, HTML i CSV.",
       "cardOptions": "Opcje kart",
       "sampleLead": "Nie masz jeszcze pliku?",
       "sampleButton": "Wypróbuj przykład"
