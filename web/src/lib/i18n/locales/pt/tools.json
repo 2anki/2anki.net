@@ -142,6 +142,7 @@
     "noQuestionsFound": "Nenhuma pergunta pronta encontrada nesta foto.",
     "switchToGenerate": "Experimente Gerar cartões",
     "switchSuffix": " para criar cartões com este conteúdo.",
+    "noCardsGenerated": "Foto lida, mas não há nada nela para transformar em cartões. Tente uma foto com mais conteúdo para estudar.",
     "clear": "Limpar"
   },
   "occlusion": {

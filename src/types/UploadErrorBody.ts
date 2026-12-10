@@ -28,6 +28,7 @@ export type UploadErrorCode =
   | 'owner_changed'
   | 'deck_builder_crash'
   | 'claude_refusal'
+  | 'no_cards_generated'
   | 'unknown';
 
 import type { EmptyDeckReason } from '../usecases/jobs/EmptyDeckError';

@@ -1,0 +1,6 @@
+{
+  "id": "2026-12-10-photo-no-cards-message",
+  "date": "2026-12-10",
+  "type": "fix",
+  "title": "A clear photo with nothing to turn into cards says so, instead of asking for a clearer image"
+}

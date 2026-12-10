@@ -142,6 +142,7 @@
     "noQuestionsFound": "No ready-made questions found in this photo.",
     "switchToGenerate": "Try Generate cards",
     "switchSuffix": " to make cards from this content.",
+    "noCardsGenerated": "Read the photo, but found nothing in it to turn into cards. Try a photo with more to study.",
     "clear": "Clear"
   },
   "occlusion": {

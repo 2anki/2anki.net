@@ -151,6 +151,10 @@
       "title": "Claude odmówił utworzenia kart z tego pliku.",
       "detail": "Jeśli dodałeś instrukcje do konwersji PDF, usuń je w sekcji PDF i AI w Ustawieniach i spróbuj ponownie. Jeśli to się powtórzy, napisz na support@2anki.net."
     },
+    "no_cards_generated": {
+      "title": "Zdjęcie odczytane, ale nie ma na nim nic, z czego dałoby się zrobić karty.",
+      "detail": "Spróbuj zdjęcia z większą ilością materiału do nauki."
+    },
     "setting_too_long": {
       "user_instructions": {
         "title": "Twoje instrukcje do konwersji PDF są za długie.",

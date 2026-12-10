@@ -105,6 +105,19 @@ describe('classifyUploadError translated answers', () => {
     await i18n.changeLanguage('en');
   });
 
+  it('says a photo with no cards in it was read, in Portuguese', async () => {
+    await i18n.changeLanguage('pt');
+    expect(
+      classifyUploadError({
+        code: 'no_cards_generated',
+        message: 'Read the photo, but found nothing in it to turn into cards.',
+      })
+    ).toEqual({
+      title: 'Foto lida, mas não há nada nela para transformar em cartões.',
+      detail: 'Tente uma foto com mais conteúdo para estudar.',
+    });
+  });
+
   it('names the over-long deck name setting in Spanish', async () => {
     await i18n.changeLanguage('es');
     expect(

@@ -300,6 +300,18 @@ function makeNoReadyMadeQuestionsError(): Error & {
   return err;
 }
 
+export function makeNoCardsGeneratedError(): Error & {
+  status: number;
+  code: string;
+} {
+  const err = new Error(
+    'Read the photo, but found nothing in it to turn into cards. Try a photo with more to study.'
+  ) as Error & { status: number; code: string };
+  err.status = 422;
+  err.code = 'no_cards_generated';
+  return err;
+}
+
 export function makeFreeQuotaReachedError(
   used: number,
   limit: number
@@ -346,6 +358,7 @@ type VisionParseOutcome =
   | 'unparseable'
   | 'not_array'
   | 'empty'
+  | 'no_usable_decks'
   | 'no_questions';
 
 // Length and hash only: the reply can quote the photographed notes.
@@ -424,8 +437,12 @@ function parseClaudeVisionResponse(
       logVisionParseOutcome(raw, 'no_questions');
       throw makeNoReadyMadeQuestionsError();
     }
+    if (parsed.length > 0 && decks.length === 0) {
+      logVisionParseOutcome(raw, 'no_usable_decks');
+      throw makeUnreadableVisionResponseError();
+    }
     logVisionParseOutcome(raw, 'empty');
-    throw makeUnreadableVisionResponseError();
+    throw makeNoCardsGeneratedError();
   }
   return decks;
 }

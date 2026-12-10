@@ -249,6 +249,28 @@ describe('PhotoToFlashcardsController unreadable Vision response', () => {
       code: 'no_ready_made_questions',
     });
   });
+
+  it('forwards the no_cards_generated code so a readable photo is not called unreadable', async () => {
+    const message =
+      'Read the photo, but found nothing in it to turn into cards. Try a photo with more to study.';
+    const execute = vi.fn().mockRejectedValue(
+      Object.assign(new Error(message), {
+        status: 422,
+        code: 'no_cards_generated',
+      })
+    );
+    const useCase = { execute } as unknown as PhotoToFlashcardsUseCase & {
+      execute: Mock;
+    };
+    const controller = new PhotoToFlashcardsController(useCase);
+    const res = makeRes();
+    await controller.create(makeReq(baseBody), res);
+    expect(res.status).toHaveBeenCalledWith(422);
+    expect(res.json).toHaveBeenCalledWith({
+      message,
+      code: 'no_cards_generated',
+    });
+  });
 });
 
 describe('PhotoToFlashcardsController MCQ headers', () => {

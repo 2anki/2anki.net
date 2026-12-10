@@ -317,6 +317,9 @@ export function PhotoToFlashcardsPage() {
       if (body.code === 'no_ready_made_questions') {
         return { noQuestions: true };
       }
+      if (body.code === 'no_cards_generated') {
+        return { error: t('photo.noCardsGenerated') };
+      }
       return { error: body.message ?? t('photo.genericReadError') };
     }
     if (res.status === 402) {

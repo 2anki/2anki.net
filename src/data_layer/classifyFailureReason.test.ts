@@ -11,6 +11,8 @@ describe('classifyFailureReason', () => {
     ['python_crash', 'technical'],
     ['pdf_password', 'technical'],
     ['upload_incomplete', 'technical'],
+    ['image_unreadable', 'technical'],
+    ['image_no_cards_generated', 'technical'],
     ['some unmapped error string from the engine', 'technical'],
   ])('classifies %s as %s', (reason, bucket) => {
     expect(classifyFailureReason(reason)).toBe(bucket);

@@ -35,6 +35,7 @@ export const UPLOAD_ERROR_CODES = [
   'owner_changed',
   'deck_builder_crash',
   'claude_refusal',
+  'no_cards_generated',
   'unknown',
 ] as const satisfies readonly UploadErrorCode[];
 

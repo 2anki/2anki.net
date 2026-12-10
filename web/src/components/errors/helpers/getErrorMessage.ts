@@ -332,6 +332,10 @@ const UPLOAD_CODE_DEFAULTS: Partial<
     detail:
       'AI credits come back when your allowance resets. Turn off Claude cards to convert now with the standard parser.',
   },
+  no_cards_generated: {
+    title: 'Read the photo, but found nothing in it to turn into cards.',
+    detail: 'Try a photo with more to study.',
+  },
 };
 
 function localizeUploadCode(

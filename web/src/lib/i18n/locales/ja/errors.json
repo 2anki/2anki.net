@@ -145,6 +145,10 @@
       "title": "Claude はこのファイルからカードを作成することを断りました。",
       "detail": "PDF 変換用のユーザー指示を追加している場合は、設定の PDF と AI で削除してからもう一度お試しください。それでも続く場合は support@2anki.net までご連絡ください。"
     },
+    "no_cards_generated": {
+      "title": "写真は読み取れましたが、カードにできる内容が見つかりませんでした。",
+      "detail": "学習内容の多い写真で試してください。"
+    },
     "setting_too_long": {
       "user_instructions": {
         "title": "PDF 変換用のユーザー指示が長すぎます。",

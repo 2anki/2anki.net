@@ -149,7 +149,10 @@ vi.mock('../lib/storage/StorageHandler', () => {
 
 import GeneratePackagesUseCase from '../usecases/uploads/GeneratePackagesUseCase';
 import { writePdfImageFallbackMarker } from '../infrastracture/adapters/fileConversion/pdfImageFallbackMarker';
-import type { PhotoToFlashcardsUseCase } from '../usecases/imageOcclusion/PhotoToFlashcardsUseCase';
+import {
+  makeNoCardsGeneratedError,
+  type PhotoToFlashcardsUseCase,
+} from '../usecases/imageOcclusion/PhotoToFlashcardsUseCase';
 import { EmptyDeckError } from '../usecases/jobs/EmptyDeckError';
 import { UploadFileUnavailableError } from '../usecases/uploads/UploadFileUnavailableError';
 import { ANKI_PACKAGE_ZIP_MESSAGE } from '../usecases/uploads/isAnkiPackageZip';
@@ -7505,6 +7508,32 @@ describe('UploadService.handleUpload — image uploads route through vision', ()
       'conversion_failed',
       expect.objectContaining({
         props: expect.objectContaining({ reason: 'image_429' }),
+      })
+    );
+  });
+
+  it('answers a readable photo that yields no cards with 422 no_cards_generated, not unreadable', async () => {
+    const execute = vi.fn().mockRejectedValue(makeNoCardsGeneratedError());
+    const service = buildServiceWithVision(buildVisionUseCase(execute));
+    const { res, capturedStatus, capturedJson } = signedInResponse();
+
+    await service.handleUpload(buildImageRequest(), res);
+
+    expect(execute).toHaveBeenCalledWith(
+      expect.not.objectContaining({ mode: expect.anything() })
+    );
+    expect(capturedStatus()).toBe(422);
+    expect(capturedJson()).toEqual({
+      code: 'no_cards_generated',
+      message:
+        'Read the photo, but found nothing in it to turn into cards. Try a photo with more to study.',
+    });
+    expect(trackMock).toHaveBeenCalledWith(
+      'conversion_failed',
+      expect.objectContaining({
+        props: expect.objectContaining({
+          reason: 'image_no_cards_generated',
+        }),
       })
     );
   });

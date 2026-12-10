@@ -147,6 +147,10 @@
       "title": "Claude declined to make cards from this file.",
       "detail": "If you added user instructions for PDF conversion, remove them under PDF & AI in Settings and try again. If it keeps happening, email support@2anki.net."
     },
+    "no_cards_generated": {
+      "title": "Read the photo, but found nothing in it to turn into cards.",
+      "detail": "Try a photo with more to study."
+    },
     "setting_too_long": {
       "user_instructions": {
         "title": "Your user instructions for PDF conversion are too long.",
