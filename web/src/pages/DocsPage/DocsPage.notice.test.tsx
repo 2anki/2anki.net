@@ -84,6 +84,16 @@ describe('DocsPage without the AI rewrite notice', () => {
       ).not.toBeInTheDocument();
     }
   );
+
+  it('keeps the GitHub issue and support email links in the docs home footer', async () => {
+    renderAt('/documentation');
+    expect(
+      await screen.findByRole('link', { name: 'open an issue on GitHub' })
+    ).toHaveAttribute('href', 'https://github.com/2anki/server/issues/new');
+    expect(
+      screen.getByRole('link', { name: 'support@2anki.net' })
+    ).toHaveAttribute('href', 'mailto:support@2anki.net');
+  });
 });
 
 describe('the AI rewrite notice is gone from the source', () => {
