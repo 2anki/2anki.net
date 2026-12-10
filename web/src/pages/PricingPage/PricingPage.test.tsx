@@ -119,6 +119,36 @@ describe('PricingPage app answer', () => {
     expect(screen.getByText(APP_ANSWER)).toBeInTheDocument();
   });
 
+  it.each([
+    ['a signed-in free visitor', false, { subscriber: false, patreon: false }],
+    ['a Pro subscriber', true, { subscriber: true, planSource: 'stripe' }],
+    [
+      'a pass holder',
+      true,
+      {
+        subscriber: true,
+        passKind: '120d',
+        passExpiresAt: '2999-01-01T00:00:00.000Z',
+      },
+    ],
+    ['a lifetime holder', true, { patreon: true }],
+  ] as const)(
+    'shows the app answer to %s',
+    (_visitor, unlimited, entitlement) => {
+      mockUseCardUsage.mockReturnValue({
+        cards_used: 60,
+        cards_limit: 100,
+        unlimited,
+        loading: false,
+      });
+      renderAt('/pricing', {
+        isLoggedIn: true,
+        entitlement: entitlement as never,
+      });
+      expect(screen.getByText(APP_ANSWER)).toBeInTheDocument();
+    }
+  );
+
   it('puts the app answer in the FAQ structured data', () => {
     mockPricingVariant.current = 'sellers-first';
     renderAt('/pricing');
