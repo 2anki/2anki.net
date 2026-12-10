@@ -12,11 +12,12 @@ const ADS_ID = 'AW-18513857875';
 const SECRET = 'SeCrEt-7f3a9c';
 
 function loaderScript(): string {
-  const match = indexHtml.match(
-    /<script id="google-analytics-loader">([\s\S]*?)<\/script>/
+  const scripts = [...indexHtml.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/g)];
+  const loader = scripts.find((match) =>
+    match[1].includes('googletagmanager.com/gtag/js')
   );
-  if (match == null) throw new Error('google-analytics-loader script missing');
-  return match[1];
+  if (loader == null) throw new Error('Google tag loader script missing');
+  return loader[1];
 }
 
 interface Sent {
