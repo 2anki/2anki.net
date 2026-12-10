@@ -21,6 +21,8 @@ import {
   detectFieldColumns,
   rowsFromBuffer,
 } from '../../../infrastracture/adapters/fileConversion/tabularRows';
+import { escapeHtml } from '../../notion-render/escape';
+import { findPlainTextQuestionPairs } from './findPlainTextQuestionPairs';
 
 function isStructuredFlashcard(card: Flashcard): boolean {
   if (isClozeFlashcard(card)) {
@@ -31,6 +33,10 @@ function isStructuredFlashcard(card: Flashcard): boolean {
     typeof card.back === 'string' &&
     card.back.trim().length > 0
   );
+}
+
+function hasCleanCards(result: { cards: Note[] } | null): boolean {
+  return result != null && Deck.CleanCards(result.cards).length > 0;
 }
 
 class FallbackParser {
@@ -376,6 +382,27 @@ class FallbackParser {
     };
   }
 
+  private parseQuestionPairs(
+    contents: string,
+    fileName: string
+  ): { cards: Note[]; deckName: string } | null {
+    const pairs = findPlainTextQuestionPairs(contents);
+    if (pairs.length === 0) {
+      return null;
+    }
+    return {
+      cards: pairs.map((pair, index) => {
+        const note = new Note(
+          escapeHtml(pair.question),
+          pair.answer.map(escapeHtml).join('<br>')
+        );
+        note.number = index;
+        return note;
+      }),
+      deckName: fileName.replace(/\.[^/.]+$/, ''),
+    };
+  }
+
   private parseCSVFile(
     contents: Uint8Array,
     fileName: string
@@ -448,6 +475,10 @@ class FallbackParser {
         result = this.parseTextFile(contents, file.name);
       } else if (isCSVFile(file.name)) {
         result = this.parseCSVFile(file.contents as Uint8Array, file.name);
+      }
+
+      if (isPlainText(file.name) && !hasCleanCards(result)) {
+        result = this.parseQuestionPairs(contents, file.name) ?? result;
       }
 
       if (!result || result.cards.length === 0) {

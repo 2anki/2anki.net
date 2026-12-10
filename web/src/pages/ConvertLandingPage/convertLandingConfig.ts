@@ -1108,6 +1108,10 @@ const txtToAnki: LandingCopy = {
       a: "Put the term and its meaning on one line, separated by ' - ' or ' = ' (a space on each side), or by a Tab. For example: 'Mitochondria - the powerhouse of the cell'. Each line becomes one card.",
     },
     {
+      q: 'Can I write questions and answers instead?',
+      a: "Yes. Start the question with 'Q:' and the answer with 'A:' on the next line. Or number or bullet your questions, end each with a question mark, and put the answer on the line below. Each question becomes one card.",
+    },
+    {
       q: 'Will plain paragraphs of notes become cards?',
       a: "No. A line needs a separator (' - ', ' = ', or a Tab) to split into a front and back. A prose line with no separator is skipped instead of becoming a blank card. If you have running notes, add the separator or use a bullet structure.",
     },
@@ -1121,7 +1125,7 @@ const txtToAnki: LandingCopy = {
     },
     {
       q: 'Is .md any different from .txt?',
-      a: 'No — plain text and Markdown go through the same path. A .md file also supports bullet-list cards, where a top-level bullet is the front and a nested bullet under it is the back.',
+      a: 'A little. A .txt is read line by line, in the shapes above. A .md is read as Markdown first, so it also supports bullet-list cards, where a top-level bullet is the front and a nested bullet under it is the back, and headings with text under them.',
     },
   ],
 };
