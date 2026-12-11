@@ -38,6 +38,7 @@ const RUNS = numberSetting('PROPERTY_RUNS', 20);
 const BUDGET_MS = numberSetting('PROPERTY_BUDGET_MS', 300_000);
 const SEED = numberSetting('PROPERTY_SEED', Date.now() % 2_147_483_647);
 const REPLAY_PATH = setting('PROPERTY_PATH');
+const STEPS_REPLAY_PATH = setting('PROPERTY_REPLAY_PATH');
 const PASS_UNMOCKED_API_TO_MOCK_SERVER =
   process.env.PLAYWRIGHT_WITH_MOCK === 'true';
 const CLICK_TIMEOUT_MS = 1_500;
@@ -594,20 +595,27 @@ async function runSequence(
   }
 }
 
+function replayCommand(seed: number, path: string, steps: unknown): string {
+  const stepsPath = /replayPath="([^"]*)"/.exec(String(steps))?.[1];
+  const stepsPart =
+    stepsPath == null ? '' : ` PROPERTY_REPLAY_PATH=${stepsPath}`;
+  return `PROPERTY_SEED=${seed} PROPERTY_PATH=${path}${stepsPart}`;
+}
+
 test('the upload drop zone keeps its invariants under random visitor actions', async ({
   browser,
   baseURL,
 }) => {
   test.setTimeout(BUDGET_MS + 60_000);
-  console.info(
-    `[property] seed=${SEED} runs=${RUNS} budget=${BUDGET_MS}ms` +
-      ` replay: PROPERTY_SEED=${SEED}${REPLAY_PATH ? ` PROPERTY_PATH=${REPLAY_PATH}` : ''}`
-  );
-  await fc.assert(
+  console.info(`[property] seed=${SEED} runs=${RUNS} budget=${BUDGET_MS}ms`);
+  const details = await fc.check(
     fc.asyncProperty(
       sessionArb,
       landingArb,
-      fc.commands(stepArbs, { maxCommands: 10 }),
+      fc.commands(stepArbs, {
+        maxCommands: 10,
+        replayPath: STEPS_REPLAY_PATH,
+      }),
       (sessionName, landing, steps) =>
         runSequence(
           browser,
@@ -626,4 +634,22 @@ test('the upload drop zone keeps its invariants under random visitor actions', a
       endOnFailure: REPLAY_PATH != null,
     }
   );
+  console.info(
+    `[property] ran ${details.numRuns} of ${RUNS}` +
+      (details.interrupted ? ` (stopped at the ${BUDGET_MS}ms budget)` : '')
+  );
+  if (details.failed) {
+    const replay =
+      details.counterexample == null || details.counterexamplePath == null
+        ? `PROPERTY_SEED=${SEED}`
+        : replayCommand(
+            SEED,
+            details.counterexamplePath,
+            details.counterexample[2]
+          );
+    console.info(`[property] replay: ${replay}`);
+    throw new Error(
+      `${await fc.asyncDefaultReportMessage(details)}\nReplay: ${replay}`
+    );
+  }
 });
