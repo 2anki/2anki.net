@@ -195,6 +195,20 @@
   line-height: var(--leading-relaxed);
 }
 
+@media (max-width: 1023px) {
+  .failurePanelContent {
+    position: sticky;
+    left: 1rem;
+    max-width: calc(100vw - 5rem);
+  }
+}
+
+@media (max-width: 768px) {
+  .failurePanelContent {
+    max-width: calc(100vw - 4rem);
+  }
+}
+
 .emptyTogglePanel {
   padding: 0;
   background: var(--color-bg-secondary);

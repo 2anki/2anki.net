@@ -213,12 +213,16 @@ describe('ConversionResult — paywalled variant', () => {
   });
 
   it('fires paywall_upgrade_clicked with plan=unlimited on the Pro link', () => {
+    mockStartUnlimitedUpgrade.mockClear();
     renderPaywall();
-    fireEvent.click(screen.getByRole('link', { name: 'Upgrade to Pro' }));
+    const proLink = screen.getByRole('link', { name: 'Upgrade to Pro' });
+    expect(proLink).toHaveAttribute('href', '/pricing?source=downloads-limit');
+    fireEvent.click(proLink);
     expect(mockTrack).toHaveBeenCalledWith('paywall_upgrade_clicked', {
       surface: 'downloads-limit',
       plan: 'unlimited',
     });
+    expect(mockStartUnlimitedUpgrade).toHaveBeenCalledWith('downloads-limit');
   });
 });
 

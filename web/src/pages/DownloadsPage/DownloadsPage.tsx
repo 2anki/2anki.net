@@ -1026,23 +1026,28 @@ export function DownloadsPage({ setError }: Readonly<DownloadsPageProps>) {
                                       colSpan={4}
                                       className={styles.failurePanel}
                                     >
-                                      {renderFailurePanelContent(
-                                        row.source,
-                                        row.job.job_reason_failure,
-                                        () => setMappingModalJob(row.job),
-                                        {
-                                          candidates: row.job.rescue_candidates,
-                                          onRescue: (candidate) =>
-                                            void handleRescueChoice(
-                                              row.job,
-                                              candidate
-                                            ),
-                                          status:
-                                            rescueState?.jobId === row.job.id
-                                              ? rescueState.status
-                                              : null,
-                                        }
-                                      )}
+                                      <div
+                                        className={styles.failurePanelContent}
+                                      >
+                                        {renderFailurePanelContent(
+                                          row.source,
+                                          row.job.job_reason_failure,
+                                          () => setMappingModalJob(row.job),
+                                          {
+                                            candidates:
+                                              row.job.rescue_candidates,
+                                            onRescue: (candidate) =>
+                                              void handleRescueChoice(
+                                                row.job,
+                                                candidate
+                                              ),
+                                            status:
+                                              rescueState?.jobId === row.job.id
+                                                ? rescueState.status
+                                                : null,
+                                          }
+                                        )}
+                                      </div>
                                     </td>
                                   </tr>
                                 )}

@@ -1,6 +1,14 @@
 import { render, screen, fireEvent } from '@testing-library/react';
 import '@testing-library/jest-dom';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  onTestFinished,
+  vi,
+} from 'vitest';
 import { MemoryRouter, Routes, Route, useLocation } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
@@ -603,6 +611,45 @@ describe('DownloadsPage deck feedback prompt', () => {
   });
 });
 
+const panelWrapperAround = (content: HTMLElement): HTMLElement => {
+  const wrapper = content.closest('td')?.firstElementChild;
+  expect(wrapper).toBeInstanceOf(HTMLElement);
+  return wrapper as HTMLElement;
+};
+
+const declaredRule = (element: HTMLElement, mediaText: string) => {
+  const style = Array.from(document.styleSheets)
+    .flatMap((sheet) => Array.from(sheet.cssRules))
+    .filter(
+      (rule): rule is CSSMediaRule =>
+        rule instanceof CSSMediaRule && rule.media.mediaText === mediaText
+    )
+    .flatMap((rule) => Array.from(rule.cssRules))
+    .find(
+      (rule): rule is CSSStyleRule =>
+        rule instanceof CSSStyleRule && element.matches(rule.selectorText)
+    )?.style;
+  return {
+    position: style?.position,
+    left: style?.left,
+    maxWidth: style?.maxWidth,
+  };
+};
+
+const narrowScreenRulesFor = (element: HTMLElement) => ({
+  below1024: declaredRule(element, '(max-width: 1023px)'),
+  upTo768: declaredRule(element, '(max-width: 768px)'),
+});
+
+const STICKY_PANEL_RULES = {
+  below1024: {
+    position: 'sticky',
+    left: '1rem',
+    maxWidth: 'calc(-5rem + 100vw)',
+  },
+  upTo768: { position: '', left: '', maxWidth: 'calc(-4rem + 100vw)' },
+};
+
 describe('DownloadsPage failure reason panel', () => {
   beforeEach(() => {
     vi.useFakeTimers();
@@ -639,6 +686,50 @@ describe('DownloadsPage failure reason panel', () => {
     expect(
       screen.getByText(/Your page title has a "\/" in it/)
     ).toBeInTheDocument();
+  });
+
+  it('wraps the failure reason in the element the narrow-screen sticky rules select', () => {
+    mockJobs = [
+      buildJob({
+        status: 'failed',
+        job_reason_failure:
+          'Your page title has a "/" in it, which we can\'t save as a filename. Rename the page in Notion (try a dash or "and") and convert again.',
+      }),
+    ];
+    renderAt('/downloads');
+    fireEvent.click(
+      screen.getByRole('button', { name: /Show failure reason/i })
+    );
+
+    const wrapper = panelWrapperAround(
+      screen.getByText(/Your page title has a "\/" in it/)
+    );
+    expect(narrowScreenRulesFor(wrapper)).toEqual(STICKY_PANEL_RULES);
+  });
+
+  it('opens the column mapping dialog from Map columns inside the failure panel wrapper', () => {
+    mockJobs = [
+      buildJob({
+        status: 'failed',
+        type: 'database',
+        job_reason_failure:
+          'COLUMNS_AMBIGUOUS:{"columns":["Term","Definition","Notes"]}',
+      }),
+    ];
+    renderAt('/downloads');
+    fireEvent.click(
+      screen.getByRole('button', { name: /Show failure reason/i })
+    );
+
+    const mapColumns = screen.getByRole('button', { name: 'Map columns' });
+    expect(narrowScreenRulesFor(panelWrapperAround(mapColumns))).toEqual(
+      STICKY_PANEL_RULES
+    );
+    expect(screen.queryByText('Map your columns')).not.toBeInTheDocument();
+
+    fireEvent.click(mapColumns);
+
+    expect(screen.getByText('Map your columns')).toBeInTheDocument();
   });
 
   it('collapses panel when clicking chevron again', () => {
@@ -738,6 +829,10 @@ describe('DownloadsPage failure reason panel', () => {
         ],
       }),
     ];
+    const fetchSpy = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValue(new Response(null, { status: 200 }));
+    onTestFinished(() => fetchSpy.mockRestore());
     renderAt('/downloads');
 
     expect(screen.getByText('Osmosis moves water.')).toBeInTheDocument();
@@ -752,6 +847,13 @@ describe('DownloadsPage failure reason panel', () => {
       undefined,
       'paragraphs'
     );
+    const trackedEvents = fetchSpy.mock.calls
+      .filter(([url]) => url === '/api/events/track')
+      .map(([, init]) => JSON.parse(String(init?.body)));
+    expect(trackedEvents).toContainEqual({
+      name: 'notion_rescue_chosen',
+      props: { rule: 'paragraphs', cards: 5 },
+    });
   });
 
   it('tells a free user over the limit why the picked deck did not start', async () => {
@@ -916,6 +1018,61 @@ describe('DownloadsPage monthly limit panel', () => {
     expect(
       screen.getByRole('link', { name: 'Upgrade to Pro' })
     ).toBeInTheDocument();
+  });
+
+  describe('paywall wrapper inside the scrolling table', () => {
+    const renderPaywallWrapper = (): HTMLElement => {
+      renderAt('/downloads');
+      return panelWrapperAround(
+        screen.getByRole('button', { name: 'Get Day Pass · $6' })
+      );
+    };
+
+    const refusalWith = (payload: Record<string, unknown>) => {
+      mockJobs = [
+        buildJob({
+          status: 'failed',
+          title: 'Big deck',
+          last_edited_time: new Date('2026-06-10T11:30:00Z'),
+          created_at: new Date('2026-06-10T11:30:00Z'),
+          job_reason_failure: JSON.stringify({
+            code: 'monthly_limit',
+            reset_on: '2026-07-01T00:00:00.000Z',
+            ...payload,
+          }),
+        }),
+      ];
+    };
+
+    it.each([
+      ['refused with cards left', { cards_used: 56, limit: 100 }],
+      ['refused with no cards left', { cards_used: 100, limit: 100 }],
+      [
+        'refused at the throwaway-address deck cap',
+        { cards_used: 0, limit: 100, deck_cap: 21 },
+      ],
+    ])(
+      'wraps the paywall in the element the narrow-screen sticky rules select when %s',
+      (_, payload) => {
+        refusalWith(payload);
+        expect(narrowScreenRulesFor(renderPaywallWrapper())).toEqual(
+          STICKY_PANEL_RULES
+        );
+      }
+    );
+
+    it("leaves the paywall wrapper static at jsdom's 1024px window", () => {
+      const style = getComputedStyle(renderPaywallWrapper());
+      expect({
+        position: style.position,
+        left: style.left,
+        maxWidth: style.maxWidth,
+      }).toEqual({
+        position: 'static',
+        left: 'auto',
+        maxWidth: 'none',
+      });
+    });
   });
 
   it('stays collapsed after the user closes the panel', () => {
