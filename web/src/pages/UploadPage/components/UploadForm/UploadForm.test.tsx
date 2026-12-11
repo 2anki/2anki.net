@@ -13379,6 +13379,21 @@ describe('UploadForm try-a-sample', () => {
     ).toBeNull();
   });
 
+  it('says which card options the sample turns on, so a visitor knows where to find them for their own file', async () => {
+    stubSampleSuccess();
+
+    renderUploadForm(<UploadForm setErrorMessage={vi.fn()} sample />);
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Try a sample' }));
+    });
+
+    expect(
+      await screen.findByText(
+        'Typed answers, multiple choice and overlapping cloze are on for this sample. Turn them on in Card options for your own files.'
+      )
+    ).toBeInTheDocument();
+  });
+
   it('leaves Convert your own file as the main action on a sample and downloads again without a second count', async () => {
     stubSampleSuccess();
     const anchorClick = vi

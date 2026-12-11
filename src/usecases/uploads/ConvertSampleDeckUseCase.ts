@@ -4,6 +4,7 @@ import { UploadedFile } from '../../lib/storage/types';
 import { toText } from '../../services/NotionService/BlockHandler/helpers/deckNameToText';
 import GeneratePackagesUseCase from './GeneratePackagesUseCase';
 import {
+  SAMPLE_DECK_CARD_OPTIONS,
   SAMPLE_DECK_FILENAME,
   SAMPLE_DECK_HTML,
   SAMPLE_DECK_NAME,
@@ -15,7 +16,7 @@ export interface SampleDeck {
   deckName: string;
 }
 
-function buildSampleUpload(): UploadedFile {
+export function buildSampleUpload(): UploadedFile {
   const buffer = Buffer.from(SAMPLE_DECK_HTML, 'utf-8');
   return {
     fieldname: 'pakker',
@@ -54,7 +55,7 @@ export class ConvertSampleDeckUseCase {
     const { packages } = await this.generatePackages.execute(
       false,
       [buildSampleUpload()],
-      new CardOption({}),
+      new CardOption({ ...SAMPLE_DECK_CARD_OPTIONS }),
       workspace
     );
     const apkg = await workspace.getFirstAPKG();
