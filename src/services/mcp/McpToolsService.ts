@@ -11,8 +11,6 @@ import StorageHandler from '../../lib/storage/StorageHandler';
 import instrumentedAxios from '../observability/instrumentedAxios';
 import { getSafeFilename } from '../../lib/getSafeFilename';
 import getDeckFilename from '../../lib/anki/getDeckFilename';
-import Workspace from '../../lib/parser/WorkSpace';
-import CustomExporter from '../../lib/parser/exporters/CustomExporter';
 import { isTypableAnswer } from '../../lib/parser/isTypableAnswer';
 import {
   CheckMonthlyCardLimitUseCase,
@@ -23,8 +21,15 @@ import {
 import { startOfNextMonthUtc } from '../../lib/User/startOfMonthUtc';
 import { DeckPersistence } from './McpDeckPersistence';
 import { McpCard, serializeCardsToMarkdown } from './serializeCardsToMarkdown';
-import { groupCardsBySubdeck, hasSubdecks } from './composeSubdecks';
-import { buildSubdeckDecks } from './buildSubdeckDecks';
+import {
+  firstCardsInDeckOrder,
+  groupCardsBySubdeck,
+  hasSubdecks,
+  type SubdeckGroup,
+} from './composeSubdecks';
+import { exportSubdeckApkg } from './buildSubdeckDecks';
+import { subdeckCardListFile } from './subdeckCardList';
+import { MAX_CREATE_DECK_CARDS } from './createDeckCardLimit';
 import {
   McpConvertOptions,
   McpCreateDeckOptions,
@@ -79,7 +84,6 @@ const MAX_TEXT_BYTES = 5 * 1024 * 1024;
 const MAX_URL_BYTES = 100 * 1024 * 1024;
 const MAX_PHOTO_BYTES = 10 * 1024 * 1024;
 const PREVIEW_CARD_LIMIT = 20;
-const MAX_CARDS = 500;
 const DEFAULT_DECK_NAME = 'MCP deck';
 const DATA_URL_PREFIX = /^data:[^,]*,/;
 const NO_CARDS_FOUND_MESSAGE =
@@ -661,6 +665,14 @@ export interface ConnectorPlanHolds {
     requestId: string | undefined
   ): Promise<Date | null>;
   hasWaitingHold(owner: string): Promise<boolean>;
+  holdPartForPlan(
+    owner: string,
+    file: UploadedFile,
+    cardsDelivered: number,
+    cardsHeldBack: number,
+    cardOptions: Record<string, unknown>,
+    requestId: string | undefined
+  ): Promise<Date | null>;
 }
 
 export class DeckNotReadyError extends Error {
@@ -1031,10 +1043,10 @@ export class McpToolsService {
     if (!Array.isArray(cards) || cards.length === 0) {
       return { kind: 'error', message: 'Provide at least 1 card.' };
     }
-    if (cards.length > MAX_CARDS) {
+    if (cards.length > MAX_CREATE_DECK_CARDS) {
       return {
         kind: 'error',
-        message: `Too many cards — the limit is ${MAX_CARDS}. Split into smaller decks.`,
+        message: `Too many cards — the limit is ${MAX_CREATE_DECK_CARDS}. Split into smaller decks.`,
       };
     }
     if (cards.some((card) => card.front == null || card.front.trim() === '')) {
@@ -1112,34 +1124,109 @@ export class McpToolsService {
       return { kind: 'error', message: OVER_SIZE_MESSAGE };
     }
 
-    const totalCards = cards.length;
+    const groups = groupCardsBySubdeck(title, cards);
     try {
       await new CheckMonthlyCardLimitUseCase(this.usersRepository).execute({
         userId: owner,
-        candidateCardCount: totalCards,
+        candidateCardCount: cards.length,
         isPaying: isPaying(locals),
       });
     } catch (error) {
       if (error instanceof MonthlyLimitError) {
-        return monthlyLimitResult(
+        return this.subdeckDeckOverLimit(
+          { title, cards, groups, options },
           owner,
-          await this.freeTermsFor(owner, error.deck_cap),
-          totalCards
+          locals,
+          error
         );
       }
       throw error;
     }
 
-    const groups = groupCardsBySubdeck(title, cards);
-    const workspace = new Workspace(true, 'fs');
-    const exporter = new CustomExporter(title, workspace.location);
-    exporter.configure(buildSubdeckDecks(groups));
-    const apkg = await exporter.save();
+    const built = await this.buildSubdeckDeck(title, groups, options, owner);
+    return this.withAllowanceUsedNotice(
+      {
+        ...built,
+        summary: subdeckSummary(title, built.cardCount, groups.length),
+      },
+      owner,
+      locals
+    );
+  }
+
+  // The first subdeck fills before the next one starts. The hold keeps every
+  // card with its subdeck, so a plan builds the full deck as it was asked for.
+  private async subdeckDeckOverLimit(
+    deck: {
+      title: string;
+      cards: McpCard[];
+      groups: SubdeckGroup[];
+      options: McpCreateDeckOptions | undefined;
+    },
+    owner: string,
+    locals: Record<string, unknown>,
+    limit: MonthlyLimitError
+  ): Promise<ConvertResult> {
+    const { title, cards, groups, options } = deck;
+    const totalCards = cards.length;
+    const heldFile = subdeckCardListFile(title, cards);
+    const requestId =
+      typeof locals.requestId === 'string' ? locals.requestId : undefined;
+    const fits = firstCardsInDeckOrder(groups, limit.remaining);
+    const delivered = fits.reduce((sum, group) => sum + group.cards.length, 0);
+    if (delivered === 0) {
+      const heldUntil = await this.planHolds.holdForPlan(
+        owner,
+        heldFile,
+        totalCards,
+        {},
+        requestId
+      );
+      const terms = await this.freeTermsFor(owner, limit.deck_cap);
+      return heldUntil == null
+        ? monthlyLimitResult(owner, terms, totalCards)
+        : heldForPlanResult(owner, title, totalCards, heldUntil, terms);
+    }
+    const built = await this.buildSubdeckDeck(title, fits, options, owner);
+    const heldBack = totalCards - delivered;
+    const heldUntil = await this.planHolds.holdPartForPlan(
+      owner,
+      heldFile,
+      delivered,
+      heldBack,
+      {},
+      requestId
+    );
+    return {
+      ...built,
+      ...this.partialDeliveryFields(
+        owner,
+        title,
+        delivered,
+        heldBack,
+        0,
+        heldUntil,
+        await this.freeTermsFor(owner, limit.deck_cap)
+      ),
+    };
+  }
+
+  private async buildSubdeckDeck(
+    title: string,
+    groups: SubdeckGroup[],
+    options: McpCreateDeckOptions | undefined,
+    owner: string
+  ) {
+    const cardCount = groups.reduce(
+      (sum, group) => sum + group.cards.length,
+      0
+    );
+    const apkg = await exportSubdeckApkg(title, groups);
 
     const filename = getDeckFilename(title);
     const objectId = randomUUID();
     await this.deckPersistence.persist(owner, objectId, filename, apkg);
-    await this.usersRepository.incrementCardUsage(owner, totalCards);
+    await this.usersRepository.incrementCardUsage(owner, cardCount);
 
     const preview = await this.previewFromBytes(apkg, `mcp:${objectId}`);
     const subdecks = groups
@@ -1152,21 +1239,16 @@ export class McpToolsService {
       subdecks,
     };
     const ignored = this.subdeckIgnoredOptions(options);
-    return this.withAllowanceUsedNotice(
-      {
-        kind: 'deck',
-        jobId: objectId,
-        cardCount: totalCards,
-        filename,
-        downloadUrl: this.mcpDeckDownloadUrl(objectId),
-        ...preview,
-        applied,
-        ...(ignored ? { ignored } : {}),
-        summary: subdeckSummary(title, totalCards, subdecks.length),
-      },
-      owner,
-      locals
-    );
+    return {
+      kind: 'deck' as const,
+      jobId: objectId,
+      cardCount,
+      filename,
+      downloadUrl: this.mcpDeckDownloadUrl(objectId),
+      ...preview,
+      applied,
+      ...(ignored ? { ignored } : {}),
+    };
   }
 
   private subdeckIgnoredOptions(
@@ -1515,12 +1597,12 @@ export class McpToolsService {
         : null;
     if (cardCount != null && Number.isInteger(heldBack) && heldBack > 0) {
       const partial = this.partialDeliveryFields(
-        res,
         owner,
         title,
         cardCount,
         heldBack,
         leftOutFields?.cards_left_out ?? 0,
+        heldUntilFromHeaders(res),
         await this.freeTermsFor(owner, deckCardCapOf(res))
       );
       return {
@@ -1558,15 +1640,14 @@ export class McpToolsService {
   }
 
   private partialDeliveryFields(
-    res: CapturingResponse,
     owner: string,
     title: string,
     delivered: number,
     heldBack: number,
     leftOut: number,
+    heldUntil: Date | null,
     terms: FreeCardTerms
   ) {
-    const heldUntil = heldUntilFromHeaders(res);
     trackPlanPaywall(owner, 'partial', {
       partial: true,
       cards_held_back: heldBack,

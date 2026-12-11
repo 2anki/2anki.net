@@ -1,5 +1,6 @@
 import {
   composeDeckName,
+  firstCardsInDeckOrder,
   groupCardsBySubdeck,
   hasSubdecks,
 } from './composeSubdecks';
@@ -95,5 +96,36 @@ describe('groupCardsBySubdeck', () => {
       { deck: 'JLPT N5', cards: [{ front: 'intro', back: 'welcome' }] },
       { deck: 'JLPT N5::Vocabulary', cards: [{ front: 'ichi', back: '1' }] },
     ]);
+  });
+});
+
+describe('firstCardsInDeckOrder', () => {
+  const groups = () =>
+    groupCardsBySubdeck('Parent', [
+      { front: 'a1', back: '1', deck: 'A' },
+      { front: 'b1', back: '1', deck: 'B' },
+      { front: 'a2', back: '2', deck: 'A' },
+      { front: 'c1', back: '1', deck: 'C' },
+    ]);
+
+  it('fills the first subdeck before the next one', () => {
+    expect(firstCardsInDeckOrder(groups(), 3)).toEqual([
+      {
+        deck: 'Parent::A',
+        cards: [
+          { front: 'a1', back: '1' },
+          { front: 'a2', back: '2' },
+        ],
+      },
+      { deck: 'Parent::B', cards: [{ front: 'b1', back: '1' }] },
+    ]);
+  });
+
+  it('keeps every subdeck when the limit covers all cards', () => {
+    expect(firstCardsInDeckOrder(groups(), 10)).toEqual(groups());
+  });
+
+  it('keeps nothing when no card fits', () => {
+    expect(firstCardsInDeckOrder(groups(), 0)).toEqual([]);
   });
 });

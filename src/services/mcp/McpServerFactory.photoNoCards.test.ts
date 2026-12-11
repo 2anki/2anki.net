@@ -55,7 +55,11 @@ function realToolsService(uploadEntry: UploadEntrypoint): McpToolsService {
     { persist: vi.fn() } as unknown as DeckPersistence,
     photoUseCaseUnderQuota(),
     {} as UsersRepository,
-    { holdForPlan: async () => null, hasWaitingHold: async () => false },
+    {
+      holdForPlan: async () => null,
+      hasWaitingHold: async () => false,
+      holdPartForPlan: async () => null,
+    },
     'https://mcp.test'
   );
 }

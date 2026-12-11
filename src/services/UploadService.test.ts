@@ -1653,6 +1653,7 @@ describe('UploadService.handleUpload — error paths', () => {
               requestId
             ),
           hasWaitingHold: (owner) => uploadService.hasConnectorPlanHold(owner),
+          holdPartForPlan: async () => null,
         },
         'https://mcp.test'
       );

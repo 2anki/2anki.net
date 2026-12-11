@@ -10,6 +10,7 @@ import {
   MonthlyLimitError,
 } from '../users/CheckMonthlyCardLimitUseCase';
 import { isPreviewHoldKey } from '../../lib/upload/anonymousAiPreview';
+import { SUBDECK_CARD_LIST_FILENAME } from '../../services/mcp/subdeckCardList';
 import {
   isPassFirstTestArm,
   type PassFirstArm,
@@ -64,6 +65,22 @@ export interface HeldDeckConverter {
     cardOptions: unknown,
     options?: HeldDeckConversionOptions
   ): Promise<HeldDeckConversion>;
+  convertHeldCardListForOwner(
+    owner: string,
+    file: UploadedFile,
+    paying: boolean,
+    requestId: string | undefined
+  ): Promise<HeldDeckConversion>;
+}
+
+// Only a plan hold the connector saved can be a card list: the filename alone
+// is never trusted, because a website hold keeps the name the visitor uploaded.
+function isConnectorCardList(hold: HeldDecks, kind: HoldKind): boolean {
+  return (
+    kind === 'plan' &&
+    hold.source === 'mcp' &&
+    hold.filename === SUBDECK_CARD_LIST_FILENAME
+  );
 }
 
 export type HoldKind = 'signup' | 'plan';
@@ -251,27 +268,12 @@ export class ClaimHeldDeckUseCase {
         hold.storage_key,
         hold.filename
       );
-      const conversion = capToPreview
-        ? await this.converter.convertHeldFileForOwner(
-            owner,
-            file,
-            paying,
-            null,
-            requestId,
-            hold.card_options,
-            {
-              previewCap: ANONYMOUS_CARD_CAP,
-              heldCards: hold.card_count + hold.cards_held_back,
-            }
-          )
-        : await this.converter.convertHeldFileForOwner(
-            owner,
-            file,
-            paying,
-            null,
-            requestId,
-            hold.card_options
-          );
+      const conversion = await this.convertHold(
+        { hold, kind },
+        file,
+        { owner, paying, requestId },
+        capToPreview
+      );
       result = {
         downloadKey: conversion.downloadKey,
         cardCount: conversion.cardCount,
@@ -371,13 +373,11 @@ export class ClaimHeldDeckUseCase {
           hold.storage_key,
           hold.filename
         );
-        await this.converter.convertHeldFileForOwner(
-          owner,
+        await this.convertHold(
+          { hold, kind: 'plan' },
           file,
-          paying,
-          null,
-          requestId,
-          hold.card_options
+          { owner, paying, requestId },
+          false
         );
         progress.released += 1;
       } catch (error) {
@@ -391,6 +391,46 @@ export class ClaimHeldDeckUseCase {
         });
       }
     }
+  }
+
+  private convertHold(
+    found: { hold: HeldDecks; kind: HoldKind },
+    file: UploadedFile,
+    claimant: { owner: string; paying: boolean; requestId: string | undefined },
+    capToPreview: boolean
+  ): Promise<HeldDeckConversion> {
+    const { hold, kind } = found;
+    const { owner, paying, requestId } = claimant;
+    if (isConnectorCardList(hold, kind)) {
+      return this.converter.convertHeldCardListForOwner(
+        owner,
+        file,
+        paying,
+        requestId
+      );
+    }
+    if (capToPreview) {
+      return this.converter.convertHeldFileForOwner(
+        owner,
+        file,
+        paying,
+        null,
+        requestId,
+        hold.card_options,
+        {
+          previewCap: ANONYMOUS_CARD_CAP,
+          heldCards: hold.card_count + hold.cards_held_back,
+        }
+      );
+    }
+    return this.converter.convertHeldFileForOwner(
+      owner,
+      file,
+      paying,
+      null,
+      requestId,
+      hold.card_options
+    );
   }
 
   private async findClaimable(keys: { key: string; kind: HoldKind }[]) {
