@@ -1,9 +1,9 @@
 import type { McpCard } from './serializeCardsToMarkdown';
+import { MAX_CREATE_DECK_CARDS } from './createDeckCardLimit';
 
 export const SUBDECK_CARD_LIST_FILENAME = 'subdecks.2anki-cards.json';
 
 const CARD_LIST_VERSION = 1;
-const MAX_CARD_LIST_CARDS = 500;
 
 export interface SubdeckCardList {
   title: string;
@@ -74,7 +74,7 @@ export function readSubdeckCardList(file: {
     title.trim() === '' ||
     !Array.isArray(cards) ||
     cards.length === 0 ||
-    cards.length > MAX_CARD_LIST_CARDS
+    cards.length > MAX_CREATE_DECK_CARDS
   ) {
     return null;
   }

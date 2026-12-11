@@ -29,6 +29,7 @@ import {
 } from './composeSubdecks';
 import { exportSubdeckApkg } from './buildSubdeckDecks';
 import { subdeckCardListFile } from './subdeckCardList';
+import { MAX_CREATE_DECK_CARDS } from './createDeckCardLimit';
 import {
   McpConvertOptions,
   McpCreateDeckOptions,
@@ -83,7 +84,6 @@ const MAX_TEXT_BYTES = 5 * 1024 * 1024;
 const MAX_URL_BYTES = 100 * 1024 * 1024;
 const MAX_PHOTO_BYTES = 10 * 1024 * 1024;
 const PREVIEW_CARD_LIMIT = 20;
-const MAX_CARDS = 500;
 const DEFAULT_DECK_NAME = 'MCP deck';
 const DATA_URL_PREFIX = /^data:[^,]*,/;
 const NO_CARDS_FOUND_MESSAGE =
@@ -1043,10 +1043,10 @@ export class McpToolsService {
     if (!Array.isArray(cards) || cards.length === 0) {
       return { kind: 'error', message: 'Provide at least 1 card.' };
     }
-    if (cards.length > MAX_CARDS) {
+    if (cards.length > MAX_CREATE_DECK_CARDS) {
       return {
         kind: 'error',
-        message: `Too many cards — the limit is ${MAX_CARDS}. Split into smaller decks.`,
+        message: `Too many cards — the limit is ${MAX_CREATE_DECK_CARDS}. Split into smaller decks.`,
       };
     }
     if (cards.some((card) => card.front == null || card.front.trim() === '')) {

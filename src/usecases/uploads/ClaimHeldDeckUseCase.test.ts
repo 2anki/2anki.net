@@ -16,6 +16,7 @@ import {
   type HeldFileStore,
 } from './ClaimHeldDeckUseCase';
 import { resolvePassFirstArm } from '../../lib/upload/passFirstArm';
+import { SUBDECK_CARD_LIST_FILENAME } from '../../services/mcp/subdeckCardList';
 
 const ANON = 'anon-claim-1';
 const OWNER = '4242';
@@ -37,8 +38,12 @@ function buildConverter(
   }
 ) {
   const convertHeldFileForOwner = vi.fn().mockResolvedValue(result);
-  const converter: HeldDeckConverter = { convertHeldFileForOwner };
-  return { converter, convertHeldFileForOwner };
+  const convertHeldCardListForOwner = vi.fn().mockResolvedValue(result);
+  const converter: HeldDeckConverter = {
+    convertHeldFileForOwner,
+    convertHeldCardListForOwner,
+  };
+  return { converter, convertHeldFileForOwner, convertHeldCardListForOwner };
 }
 
 async function seedHold(
@@ -308,6 +313,7 @@ describe('ClaimHeldDeckUseCase', () => {
       .mockRejectedValue(new Error('parser crashed'));
     const useCase = new ClaimHeldDeckUseCase(repo, buildStore().store, {
       convertHeldFileForOwner,
+      convertHeldCardListForOwner: vi.fn(),
     });
 
     await expect(
@@ -334,6 +340,7 @@ describe('ClaimHeldDeckUseCase', () => {
       .mockRejectedValue(new MonthlyLimitError(100, 100, 21, '2026-10-01'));
     const useCase = new ClaimHeldDeckUseCase(repo, buildStore().store, {
       convertHeldFileForOwner,
+      convertHeldCardListForOwner: vi.fn(),
     });
 
     await expect(
@@ -387,6 +394,7 @@ describe('ClaimHeldDeckUseCase', () => {
       .mockRejectedValue(new EmptyDeckError());
     const useCase = new ClaimHeldDeckUseCase(repo, buildStore().store, {
       convertHeldFileForOwner,
+      convertHeldCardListForOwner: vi.fn(),
     });
 
     await expect(
@@ -1135,5 +1143,113 @@ describe('ClaimHeldDeckUseCase', () => {
 
       expect(passFirst).not.toHaveBeenCalled();
     });
+  });
+});
+
+describe('ClaimHeldDeckUseCase with a connector card list', () => {
+  async function seedCardListHold(
+    repo: InMemoryHeldDeckRepository,
+    hold: { anonId: string; source: 'mcp' | null; deckName?: string }
+  ) {
+    return repo.insert({
+      storageKey: `held/${hold.deckName ?? 'list'}`,
+      anonId: hold.anonId,
+      filename: SUBDECK_CARD_LIST_FILENAME,
+      cardCount: 10,
+      cardsHeldBack: 5,
+      expiresAt: new Date(Date.now() + 60_000),
+      source: hold.source,
+    });
+  }
+
+  it('builds a connector hold under the card list name as a card list', async () => {
+    const repo = new InMemoryHeldDeckRepository();
+    await seedCardListHold(repo, { anonId: planHoldKey(OWNER), source: 'mcp' });
+    const { converter, convertHeldFileForOwner, convertHeldCardListForOwner } =
+      buildConverter();
+    const useCase = new ClaimHeldDeckUseCase(
+      repo,
+      buildStore().store,
+      converter
+    );
+
+    const result = await useCase.execute({
+      anonId: null,
+      owner: OWNER,
+      paying: true,
+      requestId: 'req-1',
+    });
+
+    expect(result).toMatchObject({ kind: 'plan', source: 'mcp' });
+    expect(convertHeldCardListForOwner).toHaveBeenCalledWith(
+      OWNER,
+      expect.objectContaining({ originalname: SUBDECK_CARD_LIST_FILENAME }),
+      true,
+      'req-1'
+    );
+    expect(convertHeldFileForOwner).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['a sign-up hold', ANON, false],
+    ['a website plan hold', planHoldKey(OWNER), true],
+  ])(
+    'never builds %s as a card list, even under the card list name',
+    async (_label, anonId, paying) => {
+      const repo = new InMemoryHeldDeckRepository();
+      await seedCardListHold(repo, { anonId, source: null });
+      const {
+        converter,
+        convertHeldFileForOwner,
+        convertHeldCardListForOwner,
+      } = buildConverter();
+      const useCase = new ClaimHeldDeckUseCase(
+        repo,
+        buildStore().store,
+        converter
+      );
+
+      await useCase.execute({
+        anonId: paying ? null : anonId,
+        owner: OWNER,
+        paying,
+        requestId: 'req-1',
+      });
+
+      expect(convertHeldFileForOwner).toHaveBeenCalledTimes(1);
+      expect(convertHeldCardListForOwner).not.toHaveBeenCalled();
+    }
+  );
+
+  it('builds a second connector card list in the same plan claim as a card list', async () => {
+    const repo = new InMemoryHeldDeckRepository();
+    await seedCardListHold(repo, {
+      anonId: planHoldKey(OWNER),
+      source: 'mcp',
+      deckName: 'first',
+    });
+    await seedCardListHold(repo, {
+      anonId: planHoldKey(OWNER),
+      source: 'mcp',
+      deckName: 'second',
+    });
+    const { converter, convertHeldFileForOwner, convertHeldCardListForOwner } =
+      buildConverter();
+    const useCase = new ClaimHeldDeckUseCase(
+      repo,
+      buildStore().store,
+      converter
+    );
+
+    const result = await useCase.execute({
+      anonId: null,
+      owner: OWNER,
+      paying: true,
+      requestId: 'req-1',
+    });
+
+    expect(result).toMatchObject({ kind: 'plan', alsoClaimed: 1 });
+    expect(convertHeldCardListForOwner).toHaveBeenCalledTimes(2);
+    expect(convertHeldFileForOwner).not.toHaveBeenCalled();
   });
 });

@@ -3,6 +3,14 @@ import {
   SUBDECK_CARD_LIST_FILENAME,
   subdeckCardListFile,
 } from './subdeckCardList';
+import { MAX_CREATE_DECK_CARDS } from './createDeckCardLimit';
+
+const manyCards = (count: number) =>
+  Array.from({ length: count }, (_, index) => ({
+    front: `front ${index}`,
+    back: `back ${index}`,
+    deck: 'Vocabulary',
+  }));
 
 const cards = [
   { front: 'ichi', back: '1', deck: 'Vocabulary' },
@@ -50,15 +58,23 @@ describe('readSubdeckCardList', () => {
     ],
     [
       'more cards than create_deck takes',
-      {
-        ...valid,
-        cards: Array.from({ length: 501 }, () => ({ front: 'a', back: 'b' })),
-      },
+      { ...valid, cards: manyCards(MAX_CREATE_DECK_CARDS + 1) },
     ],
   ])('refuses %s', (_label, body) => {
     expect(
       readSubdeckCardList(fileOf(SUBDECK_CARD_LIST_FILENAME, body))
     ).toBeNull();
+  });
+
+  it('reads back a list of the most cards create_deck takes', () => {
+    const file = subdeckCardListFile(
+      'JLPT N5',
+      manyCards(MAX_CREATE_DECK_CARDS)
+    );
+
+    expect(readSubdeckCardList(file)?.cards).toHaveLength(
+      MAX_CREATE_DECK_CARDS
+    );
   });
 
   it('keeps only front, back and deck from each card', () => {

@@ -229,6 +229,7 @@ vi.mock('../../services/events/eventsSinkInstance', () => ({
 
 import UploadController from './UploadController';
 import UploadService from '../../services/UploadService';
+import { subdeckCardListFile } from '../../services/mcp/subdeckCardList';
 import type NotionService from '../../services/NotionService';
 import type JobRepository from '../../data_layer/JobRepository';
 import type UsersRepository from '../../data_layer/UsersRepository';
@@ -2394,6 +2395,33 @@ describe('the connector at the monthly card limit', () => {
         { name: 'Golden Connector Deck::Alpha', cards: 8 },
         { name: 'Golden Connector Deck::Beta', cards: 7 },
       ]);
+    }, 20_000);
+
+    it('never builds a website hold as a card list, even under the card list name', async () => {
+      population = { ...signedInFree, locals: subscriberLocals };
+      const named = subdeckCardListFile('Golden Connector Deck', subdeckCards);
+      const file = {
+        fieldname: 'file',
+        originalname: named.originalname,
+        encoding: '7bit',
+        mimetype: 'application/octet-stream',
+        size: named.size,
+        buffer: named.buffer,
+      } as unknown as Parameters<UploadService['convertHeldFileForOwner']>[1];
+
+      const conversion = await goldenService()
+        .convertHeldFileForOwner(
+          String(OWNER),
+          file,
+          true,
+          null,
+          'golden-claim',
+          null
+        )
+        .catch((error: unknown) => error);
+
+      expect(conversion).toBeInstanceOf(Error);
+      expect(builtDecks().some((deck) => deck.name.includes('::'))).toBe(false);
     }, 20_000);
 
     it('gives a paying caller the whole subdeck deck with no hold', async () => {

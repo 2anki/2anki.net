@@ -19,6 +19,7 @@ import {
 import { makeFreeQuotaReachedError } from '../../usecases/imageOcclusion/PhotoToFlashcardsUseCase';
 import { DeckPersistence } from './McpDeckPersistence';
 import { readSubdeckCardList } from './subdeckCardList';
+import { MAX_CREATE_DECK_CARDS } from './createDeckCardLimit';
 import { JobWithDownloadKey } from '../../data_layer/JobRepository';
 import ApkgPreviewService from '../ApkgPreviewService/ApkgPreviewService';
 import { ApkgTooLargeError } from '../ApkgPreviewService/extractApkg';
@@ -1384,12 +1385,15 @@ describe('McpToolsService.createDeck', () => {
     expect(persist).not.toHaveBeenCalled();
   });
 
-  it('rejects more than 500 cards', async () => {
+  it('rejects more cards than the create_deck limit', async () => {
     const { service, persist } = makeService({});
-    const cards = Array.from({ length: 501 }, (_v, i) => ({
-      front: `Q${i}`,
-      back: `A${i}`,
-    }));
+    const cards = Array.from(
+      { length: MAX_CREATE_DECK_CARDS + 1 },
+      (_v, i) => ({
+        front: `Q${i}`,
+        back: `A${i}`,
+      })
+    );
     const result = await service.createDeck(
       cards,
       'Deck',
@@ -1397,7 +1401,10 @@ describe('McpToolsService.createDeck', () => {
       'owner-9',
       {}
     );
-    expect(result).toMatchObject({ kind: 'error' });
+    expect(result).toMatchObject({
+      kind: 'error',
+      message: `Too many cards — the limit is ${MAX_CREATE_DECK_CARDS}. Split into smaller decks.`,
+    });
     expect(persist).not.toHaveBeenCalled();
   });
 
@@ -2081,6 +2088,42 @@ describe('McpToolsService.createDeck with subdecks', () => {
         expect(flatEvents).toHaveLength(1);
       }
     );
+
+    it('treats a comp account with no plan as free, the same on a flat and a subdeck deck', async () => {
+      const compLocals = { owner: 42, patreon: false, subscriber: false };
+      const flat = makeService({
+        getCardUsage: vi.fn(async () => ({ cards_used: 98 })),
+        uploadEntry: flatPartialUpload(2, 1, '2026-11-09'),
+      });
+      const flatResult = await flat.service.createDeck(
+        flatCards(),
+        'JLPT N5',
+        undefined,
+        '42',
+        compLocals
+      );
+      const { service } = makeService({
+        getCardUsage: vi.fn(async () => ({ cards_used: 98 })),
+        holdPartForPlan: vi.fn(async () => HELD_UNTIL),
+      });
+
+      const result = await service.createDeck(
+        subdeckCards(),
+        'JLPT N5',
+        undefined,
+        '42',
+        compLocals
+      );
+
+      expect(flatResult).toMatchObject({ kind: 'deck', cards_held_back: 1 });
+      expect(result).toMatchObject({
+        kind: 'deck',
+        cardCount: 2,
+        cards_held_back: 1,
+        next_step: (flatResult as { next_step: McpNextStep }).next_step,
+        plan_notice: (flatResult as { plan_notice: string }).plan_notice,
+      });
+    });
 
     it('links the rest to the plans page by kind, arm and saved-until date', async () => {
       const { service } = makeService({

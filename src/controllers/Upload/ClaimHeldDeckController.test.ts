@@ -79,6 +79,7 @@ function buildUseCase(repo: InMemoryHeldDeckRepository) {
       .mockResolvedValue({ Body: Buffer.from('<html></html>') }),
   };
   const converter: HeldDeckConverter = {
+    convertHeldCardListForOwner: vi.fn(),
     convertHeldFileForOwner: vi.fn().mockResolvedValue({
       downloadKey: 'owner-key.apkg',
       cardCount: 34,
@@ -142,6 +143,7 @@ describe('ClaimHeldDeckController', () => {
         .mockResolvedValue({ Body: Buffer.from('<html></html>') }),
     };
     const converter: HeldDeckConverter = {
+      convertHeldCardListForOwner: vi.fn(),
       convertHeldFileForOwner: vi.fn().mockRejectedValue(crash),
     };
     const controller = new ClaimHeldDeckController(
@@ -180,6 +182,7 @@ describe('ClaimHeldDeckController', () => {
     const repo = new InMemoryHeldDeckRepository();
     await seedHold(repo, undefined, 'pass_first');
     const converter: HeldDeckConverter = {
+      convertHeldCardListForOwner: vi.fn(),
       convertHeldFileForOwner: vi.fn().mockResolvedValue({
         downloadKey: 'owner-key.apkg',
         cardCount: 21,
@@ -216,6 +219,7 @@ describe('ClaimHeldDeckController', () => {
     const repo = new InMemoryHeldDeckRepository();
     await seedHold(repo);
     const converter: HeldDeckConverter = {
+      convertHeldCardListForOwner: vi.fn(),
       convertHeldFileForOwner: vi.fn().mockResolvedValue({
         downloadKey: 'owner-key.apkg',
         cardCount: 21,
@@ -248,6 +252,7 @@ describe('ClaimHeldDeckController', () => {
     const repo = new InMemoryHeldDeckRepository();
     await seedHold(repo);
     const converter: HeldDeckConverter = {
+      convertHeldCardListForOwner: vi.fn(),
       convertHeldFileForOwner: vi.fn().mockResolvedValue({
         downloadKey: 'owner-key.apkg',
         cardCount: 10,
@@ -289,6 +294,7 @@ describe('ClaimHeldDeckController', () => {
       const repo = new InMemoryHeldDeckRepository();
       await seedHold(repo, undefined, previewFirst ? 'pass_first' : 'control');
       const converter: HeldDeckConverter = {
+        convertHeldCardListForOwner: vi.fn(),
         convertHeldFileForOwner: vi.fn().mockResolvedValue({
           downloadKey: 'owner-key.apkg',
           cardCount: 21,
@@ -365,6 +371,7 @@ describe('ClaimHeldDeckController', () => {
           .mockResolvedValue({ Body: Buffer.from('<html></html>') }),
       };
       const converter: HeldDeckConverter = {
+        convertHeldCardListForOwner: vi.fn(),
         convertHeldFileForOwner: vi.fn().mockResolvedValue({
           downloadKey: 'owner-key.apkg',
           cardCount: 21,
@@ -417,6 +424,7 @@ describe('ClaimHeldDeckController', () => {
         .mockResolvedValue({ Body: Buffer.from('<html></html>') }),
     };
     const converter: HeldDeckConverter = {
+      convertHeldCardListForOwner: vi.fn(),
       convertHeldFileForOwner: vi
         .fn()
         .mockRejectedValue(
@@ -452,6 +460,7 @@ describe('ClaimHeldDeckController', () => {
         .mockResolvedValue({ Body: Buffer.from('<html></html>') }),
     };
     const converter: HeldDeckConverter = {
+      convertHeldCardListForOwner: vi.fn(),
       convertHeldFileForOwner: vi
         .fn()
         .mockRejectedValue(new EmptyDeckError(undefined, 'all_filtered')),

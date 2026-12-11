@@ -32,10 +32,7 @@ import Workspace from '../lib/parser/WorkSpace';
 import getDeckFilename from '../lib/anki/getDeckFilename';
 import { groupCardsBySubdeck } from './mcp/composeSubdecks';
 import { exportSubdeckApkg } from './mcp/buildSubdeckDecks';
-import {
-  readSubdeckCardList,
-  type SubdeckCardList,
-} from './mcp/subdeckCardList';
+import { readSubdeckCardList } from './mcp/subdeckCardList';
 import { logEmptyBackAttribution } from '../lib/parser/logEmptyBackAttribution';
 import type { IssuedCardGuid, KnownGuids } from '../lib/anki/guidLedgerTypes';
 import {
@@ -3948,16 +3945,6 @@ class UploadService {
     deckName: string;
     heldForPlan?: boolean;
   }> {
-    const cardList = readSubdeckCardList(file);
-    if (cardList != null) {
-      return this.convertHeldCardListForOwner(
-        owner,
-        cardList,
-        paying,
-        source,
-        requestId
-      );
-    }
     const body = {
       ...(await this.resolveCardOptionInput(
         owner,
@@ -4095,13 +4082,22 @@ class UploadService {
 
   // A connector deck with subdecks is held as its card list, so the claim
   // builds it the way create_deck does and keeps each card in its subdeck.
-  private async convertHeldCardListForOwner(
+  async convertHeldCardListForOwner(
     owner: string,
-    cardList: SubdeckCardList,
+    file: UploadedFile,
     paying: boolean,
-    source: UploadSource | null,
     requestId: string | undefined
-  ) {
+  ): Promise<{
+    downloadKey: string;
+    cardCount: number;
+    cardsHeldBack: number;
+    cardsLeftOut: number;
+    deckName: string;
+  }> {
+    const cardList = readSubdeckCardList(file);
+    if (cardList == null) {
+      throw new EmptyDeckError(undefined, 'unknown');
+    }
     const cardCount = cardList.cards.length;
     await new CheckMonthlyCardLimitUseCase(this.usersRepository).execute({
       userId: owner,
@@ -4117,7 +4113,7 @@ class UploadService {
       owner,
       deckName,
       apkg,
-      source,
+      null,
       requestId
     );
     if (downloadKey == null) {
