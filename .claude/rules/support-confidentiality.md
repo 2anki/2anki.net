@@ -2,6 +2,8 @@
 
 Bug reports, support emails, and feedback frequently arrive with the reporter's name, email, Notion workspace name, deck titles, and other identifying detail. None of that goes into anything public.
 
+**Enforced by** names the check that fails on a violation, with `(partial: …)` when it covers part of the rule, or says `warn only`, `review only` or `none`. A new row names one; `scripts/rules-enforcers.test.py` (CI `static` job) fails on a missing column, an empty cell, or a path or `pnpm` script that does not exist.
+
 | Requirement | Do instead | Why | Enforced by |
 | --- | --- | --- | --- |
 | Do not put a reporter's first or last name in a commit message, PR title, PR body, GitHub issue, code comment, FEATURE.md, spec, or changelog entry. | Use the numeric user ID (`user 12345`, an invented id), the role ("a returning Notion user"), or "a real user this week." | The commit goes into `main`'s history forever; the PR is world-readable. People sharing a bug with support do not consent to becoming a public artifact. | none |
