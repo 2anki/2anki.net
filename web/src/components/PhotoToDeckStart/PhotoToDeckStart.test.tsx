@@ -1,5 +1,15 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react';
+import {
+  QueryClient,
+  QueryClientProvider,
+  onlineManager,
+} from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -23,7 +33,7 @@ function answerSession(user: Record<string, unknown>) {
   vi.stubGlobal('fetch', fetchMock);
 }
 
-function renderStart() {
+function renderStart(): QueryClient {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
@@ -34,6 +44,37 @@ function renderStart() {
       </MemoryRouter>
     </QueryClientProvider>
   );
+  return queryClient;
+}
+
+function failSession() {
+  fetchMock.mockImplementation((url: string) =>
+    Promise.resolve(
+      url === '/api/users/debug/locals'
+        ? new Response('{}', { status: 500 })
+        : json({})
+    )
+  );
+  vi.stubGlobal('fetch', fetchMock);
+}
+
+async function untilSessionFails(queryClient: QueryClient) {
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(5000);
+  });
+  await waitFor(() =>
+    expect(queryClient.getQueryState(['userLocals'])?.status).toBe('error')
+  );
+}
+
+function clickStart(name: string) {
+  fireEvent.click(screen.getByRole('link', { name }));
+}
+
+function lastStartEvent() {
+  return trackedEvents()
+    .filter((event) => event.name === 'photo_landing_start_clicked')
+    .at(-1);
 }
 
 function trackedEvents() {
@@ -55,6 +96,8 @@ function holdSession() {
 }
 
 afterEach(() => {
+  vi.useRealTimers();
+  onlineManager.setOnline(true);
   fetchMock.mockReset();
   vi.unstubAllGlobals();
   delete document.documentElement.dataset.auth;
@@ -155,6 +198,97 @@ describe('PhotoToDeckStart', () => {
     expect(trackedEvents()).toContainEqual({
       name: 'photo_landing_start_clicked',
       props: { path: '/convert/photo-to-anki', signed_in: false },
+    });
+  });
+
+  it('records a signed-out click once a session without a cookie hint has loaded', async () => {
+    const release = holdSession();
+    const queryClient = renderStart();
+
+    await act(async () => {
+      release({ email_verified: false });
+    });
+    await waitFor(() =>
+      expect(queryClient.getQueryState(['userLocals'])?.status).toBe('success')
+    );
+
+    clickStart('Create a free account');
+    expect(lastStartEvent()?.props).toEqual({
+      path: '/convert/photo-to-anki',
+      signed_in: false,
+    });
+  });
+
+  it('keeps a hinted visitor on Photo to Deck when the session request fails', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    document.documentElement.dataset.auth = '1';
+    failSession();
+    const queryClient = renderStart();
+
+    await untilSessionFails(queryClient);
+
+    expect(
+      screen.queryByRole('link', { name: 'Create a free account' })
+    ).not.toBeInTheDocument();
+    clickStart('Open Photo to Deck');
+    expect(lastStartEvent()?.props).toEqual({
+      path: '/convert/photo-to-anki',
+      signed_in: null,
+    });
+  });
+
+  it('records an unhinted click after a failed session request as unknown', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    failSession();
+    const queryClient = renderStart();
+
+    await untilSessionFails(queryClient);
+
+    clickStart('Create a free account');
+    expect(lastStartEvent()?.props).toEqual({
+      path: '/convert/photo-to-anki',
+      signed_in: null,
+    });
+  });
+
+  it('treats a session request paused while offline as unknown', async () => {
+    onlineManager.setOnline(false);
+    document.documentElement.dataset.auth = '1';
+    answerSession({ id: 42 });
+    const queryClient = renderStart();
+
+    await waitFor(() =>
+      expect(queryClient.getQueryState(['userLocals'])?.fetchStatus).toBe(
+        'paused'
+      )
+    );
+
+    clickStart('Open Photo to Deck');
+    expect(lastStartEvent()?.props).toEqual({
+      path: '/convert/photo-to-anki',
+      signed_in: null,
+    });
+  });
+
+  it('keeps the loaded session while it refetches', async () => {
+    answerSession({ id: 42 });
+    const queryClient = renderStart();
+    await screen.findByRole('link', { name: 'Open Photo to Deck' });
+
+    holdSession();
+    act(() => {
+      void queryClient.invalidateQueries({ queryKey: ['userLocals'] });
+    });
+    await waitFor(() =>
+      expect(queryClient.getQueryState(['userLocals'])?.fetchStatus).toBe(
+        'fetching'
+      )
+    );
+
+    clickStart('Open Photo to Deck');
+    expect(lastStartEvent()?.props).toEqual({
+      path: '/convert/photo-to-anki',
+      signed_in: true,
     });
   });
 

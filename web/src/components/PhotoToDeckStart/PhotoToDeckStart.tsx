@@ -23,8 +23,9 @@ interface Props {
 
 export function PhotoToDeckStart({ source }: Readonly<Props>) {
   const { t } = useTranslation('common');
-  const { data, isLoading } = useUserLocals();
-  const loadedSignedIn = isLoading ? null : data?.user?.id != null;
+  const { data } = useUserLocals();
+  const sessionUser = data?.user;
+  const loadedSignedIn = sessionUser == null ? null : sessionUser.id != null;
   const signedIn = loadedSignedIn ?? hasSessionHint();
 
   const onStart = () => {
