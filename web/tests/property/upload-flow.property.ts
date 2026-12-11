@@ -649,7 +649,8 @@ test('the upload drop zone keeps its invariants under random visitor actions', a
           );
     console.info(`[property] replay: ${replay}`);
     throw new Error(
-      `${await fc.asyncDefaultReportMessage(details)}\nReplay: ${replay}`
+      `${await fc.asyncDefaultReportMessage(details)}\nReplay: ${replay}`,
+      { cause: details.errorInstance }
     );
   }
 });
