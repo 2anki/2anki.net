@@ -133,23 +133,26 @@ describe('typed-answer cards on the Notion connection, as the card types docs de
     expect(card.back).toContain('42');
   });
 
-  it('lets the typed answer win over the cloze when the title has both code and bold text', async () => {
-    const card = await onlyCard(
-      [
-        richText('Ribosomes', false, true),
-        richText(' build '),
-        richText('proteins', true),
-      ],
-      [richText('From amino acids')],
-      { 'enable-input': 'true', cloze: 'true' }
-    );
+  it.each(['true', 'false'])(
+    'lets the typed answer win when the title has both code and bold text, Cloze Deletion %s',
+    async (cloze) => {
+      const card = await onlyCard(
+        [
+          richText('Ribosomes', false, true),
+          richText(' build '),
+          richText('proteins', true),
+        ],
+        [richText('From amino acids')],
+        { 'enable-input': 'true', cloze }
+      );
 
-    expect(card).toMatchObject({
-      enableInput: true,
-      cloze: false,
-      answer: 'proteins',
-    });
-    expect(card.name).toContain('Ribosomes');
-    expect(card.name).not.toContain('{{c1::');
-  });
+      expect(card).toMatchObject({
+        enableInput: true,
+        cloze: false,
+        answer: 'proteins',
+      });
+      expect(card.name).toContain('Ribosomes');
+      expect(card.name).not.toContain('{{c1::');
+    }
+  );
 });

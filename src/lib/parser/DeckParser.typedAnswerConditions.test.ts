@@ -1,4 +1,5 @@
 import { setupTests } from '../../test/configure-jest';
+import { mcpOptionsToCardSettings } from '../../services/mcp/mcpOptionsToCardSettings';
 import CardOption from './Settings/CardOption';
 import { DeckParser } from './DeckParser';
 import Workspace from './WorkSpace';
@@ -65,4 +66,25 @@ describe('typed-answer cards, as the card types docs describe them', () => {
     expect(card.cloze).toBe(true);
     expect(card.name).toContain('{{c1::Ribosomes}}');
   });
+
+  it.each([
+    ['Cloze Deletion off', { 'enable-input': 'true', cloze: 'false' }],
+    ['an MCP noteType input', mcpOptionsToCardSettings({ noteType: 'input' })],
+  ])(
+    'lets the typed answer win when the title has both code and bold text with %s',
+    async (_label, options) => {
+      const card = await firstCard(
+        page('<code>Ribosomes</code> build <strong>proteins</strong>', ''),
+        options
+      );
+
+      expect(card).toMatchObject({
+        enableInput: true,
+        cloze: false,
+        answer: 'proteins',
+      });
+      expect(card.name).toContain('<code>Ribosomes</code>');
+      expect(card.name).not.toContain('{{c1::');
+    }
+  );
 });
