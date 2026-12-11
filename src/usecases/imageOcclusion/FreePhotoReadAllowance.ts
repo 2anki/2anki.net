@@ -25,11 +25,14 @@ export class FreePhotoReadAllowance {
     return this.withSubjectLock(subject, async () => {
       const persisted = await countPersisted();
       this.rollMonth();
-      const reserved = this.reservedThisMonth.get(subject) ?? 0;
-      if (Math.max(persisted, reserved) >= this.limit) {
+      const used = Math.max(
+        persisted,
+        this.reservedThisMonth.get(subject) ?? 0
+      );
+      if (used >= this.limit) {
         return null;
       }
-      this.reservedThisMonth.set(subject, reserved + 1);
+      this.reservedThisMonth.set(subject, used + 1);
       return this.reservationFor(subject, this.currentMonth);
     });
   }

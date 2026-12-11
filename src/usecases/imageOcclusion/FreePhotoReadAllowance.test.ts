@@ -25,6 +25,32 @@ describe('FreePhotoReadAllowance', () => {
     expect(results.filter(Boolean)).toHaveLength(3);
   });
 
+  it('grants a freshly started process only the reads left after the persisted rows, while its own rows are still buffered', async () => {
+    const limit = 5;
+    const persistedBeforeRestart = 4;
+    const restartedProcess = new FreePhotoReadAllowance(limit);
+
+    const results = await Promise.all(
+      Array.from({ length: 10 }, () =>
+        granted(restartedProcess, '42', persistedBeforeRestart)
+      )
+    );
+
+    expect(results.filter(Boolean)).toHaveLength(
+      limit - persistedBeforeRestart
+    );
+  });
+
+  it('gives a fresh process its slot back on release without dropping the persisted rows', async () => {
+    const restartedProcess = new FreePhotoReadAllowance(5);
+    const reservation = await reserve(restartedProcess, '42', 4);
+
+    reservation?.release();
+
+    expect(await granted(restartedProcess, '42', 4)).toBe(true);
+    expect(await granted(restartedProcess, '42', 4)).toBe(false);
+  });
+
   it('keeps subjects apart', async () => {
     const allowance = new FreePhotoReadAllowance(1);
     expect(await granted(allowance, '1')).toBe(true);
