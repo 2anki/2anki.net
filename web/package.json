@@ -27,6 +27,7 @@
     "test:e2e:ui": "playwright test --ui",
     "test:e2e:debug": "playwright test --debug",
     "test:e2e:with-mock": "cross-env PLAYWRIGHT_WITH_MOCK=true playwright test",
+    "test:e2e:property": "playwright test -c playwright.property.config.ts",
     "test:e2e:with-servers": "concurrently \"pnpm mock-server\" \"pnpm start\" --names \"mock,app\" --prefix-colors \"blue,green\""
   },
   "dependencies": {
@@ -73,6 +74,7 @@
     "cross-env": "^10.1.0",
     "dotenv": "^18.0.9",
     "express": "^5.3.0",
+    "fast-check": "^4.11.0",
     "jsdom": "31.0.1",
     "playwright": "^1.64.1",
     "swagger-ui-express": "^5.0.1",

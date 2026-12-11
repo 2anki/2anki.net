@@ -1,0 +1,68 @@
+name: UI property pilot
+
+on:
+  schedule:
+    - cron: '17 3 * * *'
+  workflow_dispatch:
+    inputs:
+      seed:
+        description: 'fast-check seed to replay (empty picks a new one)'
+        required: false
+        default: ''
+      path:
+        description: 'fast-check path printed with a failure'
+        required: false
+        default: ''
+      runs:
+        description: 'number of generated action sequences'
+        required: false
+        default: '150'
+  pull_request:
+    paths:
+      - 'web/tests/property/**'
+      - 'web/playwright.property.config.ts'
+      - '.github/workflows/ui-property.yml'
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ui-property:
+    name: ui property pilot (22.20.0)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+      - name: Cache Playwright browsers
+        id: playwright-cache
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+      - name: Install Playwright Browsers
+        if: steps.playwright-cache.outputs.cache-hit != 'true'
+        run: pnpm --filter 2anki-web exec playwright install --with-deps chromium
+      - name: Build the application
+        run: pnpm --filter 2anki-web build
+      - name: Run the property pilot
+        continue-on-error: ${{ github.event_name != 'schedule' }}
+        working-directory: web
+        run: pnpm run test:e2e:property
+        env:
+          PLAYWRIGHT_WITH_MOCK: true
+          PROPERTY_SEED: ${{ inputs.seed }}
+          PROPERTY_PATH: ${{ inputs.path }}
+          PROPERTY_RUNS: ${{ github.event_name == 'pull_request' && '20' || inputs.runs || '150' }}
+          PROPERTY_BUDGET_MS: ${{ github.event_name == 'pull_request' && '300000' || '900000' }}
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: playwright-report-property
+          path: web/playwright-report-property/
+          retention-days: 30
+          if-no-files-found: ignore
