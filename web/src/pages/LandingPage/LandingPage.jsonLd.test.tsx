@@ -1,5 +1,5 @@
 import { render } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { HelmetProvider } from 'react-helmet-async';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
@@ -14,6 +14,7 @@ import {
   reparseRenderedDocument,
   scriptUnsafeCharactersIn,
 } from '../../test/structuredDataScripts';
+import { VISITOR_CASES, type VisitorState } from '../../test/visitorStates';
 
 vi.mock('../../lib/analytics/track', () => ({
   track: vi.fn(),
@@ -21,7 +22,17 @@ vi.mock('../../lib/analytics/track', () => ({
 
 let mockUserLocals: unknown = undefined;
 vi.mock('../../lib/hooks/useUserLocals', () => ({
-  useUserLocals: () => ({ data: mockUserLocals, isLoading: false }),
+  useUserLocals: () => ({
+    data: mockUserLocals,
+    isLoading: false,
+    isError: false,
+  }),
+}));
+
+let mockCardUsage: VisitorState['cardUsage'] = null;
+vi.mock('../../lib/hooks/useCardUsage', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../lib/hooks/useCardUsage')>()),
+  useCardUsage: () => mockCardUsage,
 }));
 
 const hostileCopy = {
@@ -29,12 +40,12 @@ const hostileCopy = {
   faqs: [{ q: `Question ${SCRIPT_BREAKOUT}`, a: `Answer ${SCRIPT_BREAKOUT}` }],
 };
 
-function renderLandingPage() {
+function renderLandingPage(query: string) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
   return render(
-    <MemoryRouter>
+    <MemoryRouter initialEntries={[`${hostileCopy.pathname}${query}`]}>
       <QueryClientProvider client={queryClient}>
         <HelmetProvider>
           <LandingPage copy={hostileCopy} setErrorMessage={vi.fn()} />
@@ -45,14 +56,17 @@ function renderLandingPage() {
 }
 
 describe('LandingPage FAQ structured data', () => {
-  it.each([
-    ['a signed-out visitor', undefined],
-    ['a signed-in visitor', { user: { id: 7 }, features: {} }],
-  ])(
-    'keeps a closing script tag in an FAQ answer inert for %s',
-    (_who, locals) => {
-      mockUserLocals = locals;
-      renderLandingPage();
+  beforeEach(() => {
+    mockUserLocals = undefined;
+    mockCardUsage = null;
+  });
+
+  it.each(VISITOR_CASES)(
+    'keeps a closing script tag in an FAQ answer inert for %s on %s',
+    (_visitor, _arrival, query, state) => {
+      mockUserLocals = state.userLocals;
+      mockCardUsage = state.cardUsage;
+      renderLandingPage(query);
       const reparsed = reparseRenderedDocument();
 
       expect(reparsed.structuredData).toEqual([

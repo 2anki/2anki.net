@@ -1,5 +1,5 @@
 import { render, waitFor } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
@@ -10,6 +10,7 @@ import {
   liveScriptCount,
   reparseRenderedDocument,
 } from '../../test/structuredDataScripts';
+import { VISITOR_CASES, type VisitorState } from '../../test/visitorStates';
 
 vi.mock('../../lib/backend/get2ankiApi', () => ({
   get2ankiApi: () => ({
@@ -41,75 +42,37 @@ vi.mock('../../lib/analytics/track', () => ({
   track: vi.fn(),
 }));
 
+let mockCardUsage: VisitorState['cardUsage'] = null;
 vi.mock('../../lib/hooks/useCardUsage', () => ({
-  useCardUsage: () => null,
+  useCardUsage: () => mockCardUsage,
 }));
 
-type PricingProps = Parameters<typeof PricingPage>[0];
-
-const ARRIVALS = [
-  ['the sellers-first arm', '/pricing'],
-  ['the mcp-day-first arm from a connector', '/pricing/?ref=mcp'],
-] as const;
-
-const VISITORS: ReadonlyArray<readonly [string, PricingProps]> = [
-  ['a signed-out visitor', { isLoggedIn: false }],
-  [
-    'a signed-in free visitor',
-    {
-      isLoggedIn: true,
-      entitlement: { subscriber: false, patreon: false },
-    },
-  ],
-  [
-    'a Pro subscriber',
-    {
-      isLoggedIn: true,
-      entitlement: { subscriber: true, planSource: 'stripe' },
-    },
-  ],
-  [
-    'a pass holder',
-    {
-      isLoggedIn: true,
-      entitlement: {
-        subscriber: true,
-        passKind: '120d',
-        passExpiresAt: '2999-01-01T00:00:00.000Z',
-      },
-    },
-  ],
-  [
-    'an Auto Sync subscriber',
-    {
-      isLoggedIn: true,
-      entitlement: { subscriber: true, planSource: 'stripe', passKind: null },
-    },
-  ],
-];
-
-const CASES = ARRIVALS.flatMap(([arm, path]) =>
-  VISITORS.map(([visitor, props]) => [arm, visitor, path, props] as const)
-);
-
-function renderPricingPage(path: string, props: PricingProps) {
+function renderPricingPage(path: string, state: VisitorState) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
   return render(
     <QueryClientProvider client={queryClient}>
       <MemoryRouter initialEntries={[path]}>
-        <PricingPage {...props} />
+        <PricingPage
+          isLoggedIn={state.isLoggedIn}
+          entitlement={state.entitlement}
+        />
       </MemoryRouter>
     </QueryClientProvider>
   );
 }
 
 describe('PricingPage FAQ structured data', () => {
-  it.each(CASES)(
-    'keeps a closing script tag in a price inert on %s for %s',
-    async (_arm, _visitor, path, props) => {
-      renderPricingPage(path, props);
+  beforeEach(() => {
+    mockCardUsage = null;
+  });
+
+  it.each(VISITOR_CASES)(
+    'keeps a closing script tag in a price inert for %s on %s',
+    async (_visitor, _arrival, query, state) => {
+      mockCardUsage = state.cardUsage;
+      renderPricingPage(`/pricing${query}`, state);
       await waitFor(() =>
         expect(
           document.querySelector('script[type="application/ld+json"]')

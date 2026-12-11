@@ -96,6 +96,38 @@ describe('SharedDeckPage', () => {
     expect(screen.getByText('2anki')).toBeInTheDocument();
   });
 
+  it('writes each shared card id into its frame script', async () => {
+    vi.mocked(sharedDeckLib.getSharedDeckMeta).mockResolvedValue({
+      totalCards: 1,
+      decks: [{ id: 1, fullName: 'Biology', path: ['Biology'], cardCount: 1 }],
+    });
+    vi.mocked(sharedDeckLib.getSharedDeckBatch).mockResolvedValue({
+      cards: [
+        {
+          id: 100,
+          ord: 0,
+          templateName: 'Basic',
+          deckName: 'Biology',
+          deckPath: ['Biology'],
+          noteTypeName: 'Basic',
+          css: '',
+          front: '<p>Front</p>',
+          back: '<p>Back</p>',
+        },
+      ],
+      nextCursor: null,
+      total: 1,
+    });
+
+    const { container } = renderPage('id-token');
+
+    await waitFor(() => {
+      expect(
+        container.querySelector('iframe')?.getAttribute('srcdoc')
+      ).toContain('var cardId = "100";');
+    });
+  });
+
   it('renders download link pointing to /api/shares/:token/download', async () => {
     vi.mocked(sharedDeckLib.getSharedDeckMeta).mockResolvedValue({
       totalCards: 0,
