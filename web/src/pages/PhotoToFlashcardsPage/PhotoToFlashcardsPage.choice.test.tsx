@@ -5,6 +5,7 @@ import { MemoryRouter, useLocation } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 import { PhotoToFlashcardsPage } from './PhotoToFlashcardsPage';
+import { track } from '../../lib/analytics/track';
 import i18n from '../../lib/i18n';
 import {
   HANDOFF_PHOTOS_STATE_KEY,
@@ -450,6 +451,47 @@ describe('PhotoToFlashcardsPage choices', () => {
     expect(JSON.parse(init.body as string)).toMatchObject({
       source: 'credits_photo',
     });
+  });
+
+  it('shows the throwaway-address refusal in the choice view when the build after a pick is refused', async () => {
+    const fetchMock = stubFetch(
+      jsonResponse(SINGLE_PICK),
+      jsonResponse(
+        {
+          message:
+            "Free photos aren't available on a throwaway email address. Change your email to get them, or see the plans.",
+          code: 'disposable_email',
+          used: 0,
+          limit: 0,
+        },
+        429
+      )
+    );
+    mockUseUserLocals.mockReturnValue({
+      data: {
+        locals: { email: 'test@example.com', patreon: false },
+        user: { disposable_email: true },
+      },
+    });
+    renderPage();
+    await openChoiceView();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Make 1 card' }));
+
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent(
+      "Free photos aren't available on a throwaway email address. Change your email to get them, or see the plans."
+    );
+    expect(
+      screen.getByRole('heading', {
+        name: 'Choose what to make from this photo',
+      })
+    ).toBeInTheDocument();
+    expect(sentBody(fetchMock, 1)).toMatchObject({ choice: 'sentence' });
+    expect(vi.mocked(track)).not.toHaveBeenCalledWith(
+      'photo_quota_reached',
+      expect.anything()
+    );
   });
 
   it('says in the interface language that AI credits ran out on the read', async () => {

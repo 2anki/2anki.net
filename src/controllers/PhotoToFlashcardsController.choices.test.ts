@@ -1127,6 +1127,85 @@ describe('photo to deck checks the throwaway address before it reserves a free r
     expect(messageCreate).toHaveBeenCalledTimes(3);
   });
 
+  it('caps a throwaway-email account paying with a bought pack at the free read allowance', async () => {
+    answerReadsWithOptions();
+    const accounts = termsReader({
+      throwaway: new Set([THROWAWAY_USER]),
+      packCovers: new Set([THROWAWAY_USER]),
+    });
+    const freeReads = new FreePhotoReadAllowance(1);
+
+    const first = await post(
+      { ...BASE_BODY, clarify: '1' },
+      { locals: THROWAWAY, accounts, freeReads }
+    );
+    const second = await post(
+      { ...BASE_BODY, clarify: '1' },
+      { locals: THROWAWAY, accounts, freeReads }
+    );
+
+    expect(first.body).toMatchObject({ status: 'needs_choice' });
+    expect(second.statusCode).toBe(422);
+    expect(second.body).toMatchObject({ code: 'no_cards_generated' });
+    expect(readCalls()).toHaveLength(1);
+  });
+
+  it.each([
+    [
+      'an unparseable read',
+      () => messageCreate.mockResolvedValueOnce(reply('not json at all')),
+    ],
+    [
+      'a read call that fails',
+      () => messageCreate.mockRejectedValueOnce(new Error('upstream 500')),
+    ],
+  ])(
+    'keeps the slot used after %s, so the read that reached the model is not handed out again',
+    async (_label, failTheRead) => {
+      const freeReads = new FreePhotoReadAllowance(1);
+      messageCreate.mockResolvedValueOnce(reply('[]'));
+      failTheRead();
+      messageCreate
+        .mockResolvedValueOnce(reply('[]'))
+        .mockResolvedValueOnce(reply(JAPANESE_READ));
+
+      const first = await post({ ...BASE_BODY, clarify: '1' }, { freeReads });
+      const second = await post({ ...BASE_BODY, clarify: '1' }, { freeReads });
+
+      expect(first.body).toMatchObject({ code: 'no_cards_generated' });
+      expect(second.statusCode).toBe(422);
+      expect(second.body).toMatchObject({ code: 'no_cards_generated' });
+      expect(messageCreate).toHaveBeenCalledTimes(3);
+    }
+  );
+
+  it('keeps the slot used when a read the model answered fails afterwards, and gives it back only when the spend guard refuses the call', async () => {
+    const freeReads = new FreePhotoReadAllowance(1);
+    messageCreate
+      .mockResolvedValueOnce(reply('[]'))
+      .mockResolvedValueOnce(reply(JAPANESE_READ))
+      .mockResolvedValueOnce(reply('[]'))
+      .mockResolvedValueOnce(reply(JAPANESE_READ));
+    (track as Mock).mockImplementation((name: string) => {
+      if (name === 'photo_options_offered') {
+        throw new Error('event sink down');
+      }
+    });
+
+    try {
+      await expect(
+        post({ ...BASE_BODY, clarify: '1' }, { freeReads })
+      ).rejects.toThrow('event sink down');
+      const retry = await post({ ...BASE_BODY, clarify: '1' }, { freeReads });
+
+      expect(retry.statusCode).toBe(422);
+      expect(retry.body).toMatchObject({ code: 'no_cards_generated' });
+      expect(messageCreate).toHaveBeenCalledTimes(3);
+    } finally {
+      (track as Mock).mockReset();
+    }
+  });
+
   it.each([
     ['a monthly plan, Auto Sync or a pass', { subscriber: true }],
     ['lifetime', { patreon: true }],
