@@ -33,6 +33,7 @@ const DEBT_CEILINGS = {
   'explicit-any': 242,
   'ts-ignore': 5,
   'disable-directive': 12,
+  'string-replacement': 157,
 };
 
 function counts(partial: Partial<DebtCounts>): DebtCounts {
@@ -189,6 +190,21 @@ describe('messages', () => {
     expect(message).toContain('at least 3 words');
   });
 
+  it('tells the author to pass a replacer function when a string replacement grows', () => {
+    const message = formatGrowth({
+      kind: 'string-replacement',
+      file: 'web/scripts/a.ts',
+      count: 1,
+      allowed: 0,
+      lines: [4],
+    });
+
+    expect(message).toContain('web/scripts/a.ts:4');
+    expect(message).toContain('has 1 replace or replaceAll call with');
+    expect(message).toContain('() => value');
+    expect(message).toContain('$$');
+  });
+
   it('tells the author how to lower a stale baseline', () => {
     expect(
       formatStale({
@@ -246,6 +262,14 @@ describe('disablesRatchetedRule', () => {
     ['// eslint-disable-next-line no-explicit-any -- legacy mock shape', true],
     ['/* eslint-disable */', true],
     ['// eslint-disable-next-line', true],
+    [
+      '// oxlint-disable-next-line string-replacement/require-replacer-function',
+      true,
+    ],
+    [
+      'x.replace(re, v); // eslint-disable-line require-replacer-function',
+      true,
+    ],
     ['// eslint-disable-next-line react-hooks/exhaustive-deps', false],
     ['// eslint-disable-line @typescript-eslint/no-use-before-define', false],
     ['/* eslint-enable no-console */', false],
@@ -338,6 +362,27 @@ describe('the debt oxlint config', () => {
     rmSync(dir, { recursive: true, force: true });
   });
 
+  function lintSample(source: string) {
+    writeFileSync(path.join(dir, 'sample.ts'), source);
+    const result = spawnSync(
+      path.join(repoRoot, 'node_modules/.bin/oxlint'),
+      [
+        '-c',
+        path.join(repoRoot, DEBT_CONFIG_PATH),
+        '--format',
+        'json',
+        'sample.ts',
+      ],
+      { cwd: dir, encoding: 'utf8' }
+    );
+    const report = parseOxlintReport(result.stdout);
+    const sourceLines = source.split('\n');
+    return collectDebt(
+      report.diagnostics,
+      (_file, line) => sourceLines[line - 1]
+    );
+  }
+
   it('flags console.log, debugger, a bare any and a bare @ts-ignore but not the logging methods', () => {
     const source = [
       "console.log('a');",
@@ -352,25 +397,7 @@ describe('the debt oxlint config', () => {
       '// @ts-expect-error the next line is wrong on purpose',
       "export const z: number = 'z';",
     ].join('\n');
-    writeFileSync(path.join(dir, 'sample.ts'), source);
-
-    const result = spawnSync(
-      path.join(repoRoot, 'node_modules/.bin/oxlint'),
-      [
-        '-c',
-        path.join(repoRoot, DEBT_CONFIG_PATH),
-        '--format',
-        'json',
-        'sample.ts',
-      ],
-      { cwd: dir, encoding: 'utf8' }
-    );
-    const report = parseOxlintReport(result.stdout);
-    const sourceLines = source.split('\n');
-    const findings = collectDebt(
-      report.diagnostics,
-      (_file, line) => sourceLines[line - 1]
-    );
+    const findings = lintSample(source);
 
     expect(totals(findings.counts)).toEqual({
       'console-log': 1,
@@ -378,6 +405,45 @@ describe('the debt oxlint config', () => {
       'explicit-any': 1,
       'ts-ignore': 1,
       'disable-directive': 0,
+      'string-replacement': 0,
+    });
+  });
+
+  it('flags a replace or replaceAll whose replacement is a non-literal string, and allows literals and functions', () => {
+    const source = [
+      'const re = /a/g;',
+      'const value = String(Date.now());',
+      "const FIXED = '$1-';",
+      'const replacer = (match: string) => match;',
+      'function named(match: string) { return match; }',
+      'export function run(param: string) {',
+      '  return [',
+      "    'a'.replace(re, 'b'),",
+      "    'a'.replace(re, `b`),",
+      "    'a'.replace(re, () => value),",
+      "    'a'.replace(re, function () { return value; }),",
+      "    'a'.replace(re, replacer),",
+      "    'a'.replace(re, named),",
+      "    'a'.replace(re, FIXED),",
+      "    'a'.replaceAll('a', 'b'),",
+      "    'a'.replace(re, String.raw`\\$&`),",
+      "    'a'.replace(re, value),",
+      "    'a'.replace(re, `<b>${value}</b>`),",
+      "    'a'.replace(re, String(value)),",
+      "    'a'.replaceAll('a', value),",
+      "    'a'?.replace(re, value),",
+      "    'a'.replace(re, 'x' + value),",
+      "    'a'['replace'](re, value),",
+      "    'a'.replace(re, param),",
+      "    'a'.replace(re, String.raw`${value}`),",
+      '  ];',
+      '}',
+    ].join('\n');
+
+    const findings = lintSample(source);
+
+    expect(findings.lines['string-replacement']).toEqual({
+      'sample.ts': [17, 18, 19, 20, 21, 22, 23, 24, 25],
     });
   });
 

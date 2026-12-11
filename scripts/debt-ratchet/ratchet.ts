@@ -8,6 +8,7 @@ export const DEBT_KINDS = [
   'explicit-any',
   'ts-ignore',
   'disable-directive',
+  'string-replacement',
 ] as const;
 export type DebtKind = (typeof DEBT_KINDS)[number];
 export type DebtCounts = Record<DebtKind, Record<string, number>>;
@@ -49,6 +50,7 @@ const RATCHETED_RULES = [
   'no-debugger',
   'no-explicit-any',
   'ban-ts-comment',
+  'require-replacer-function',
 ];
 
 const DISABLE_DIRECTIVE =
@@ -61,6 +63,7 @@ const KIND_BY_RULE: ReadonlyMap<string, DebtKind> = new Map([
   ['eslint(no-debugger)', 'debugger'],
   ['typescript(no-explicit-any)', 'explicit-any'],
   ['typescript(ban-ts-comment)', 'ts-ignore'],
+  ['string-replacement(require-replacer-function)', 'string-replacement'],
 ]);
 
 const WHAT: Record<DebtKind, string> = {
@@ -70,6 +73,8 @@ const WHAT: Record<DebtKind, string> = {
   'explicit-any': 'any without a same-line justification',
   'ts-ignore': '@ts-ignore without a same-line justification',
   'disable-directive': `eslint-disable or oxlint-disable comment covering a ratcheted rule (${RATCHETED_RULES.join(', ')}, or every rule)`,
+  'string-replacement':
+    "replace or replaceAll call with a non-literal string replacement, where $$ becomes $ and $&, $1, $` and $' expand",
 };
 
 const FIX: Record<DebtKind, string> = {
@@ -79,6 +84,8 @@ const FIX: Record<DebtKind, string> = {
   'explicit-any': `Use a real type, or unknown and narrow it. If any is unavoidable, end the line with a comment of at least ${MIN_JUSTIFICATION_WORDS} words saying why`,
   'ts-ignore': `Fix the type, or use @ts-expect-error. If @ts-ignore stays, follow it on the same line with at least ${MIN_JUSTIFICATION_WORDS} words saying why`,
   'disable-directive': `Remove the comment and fix the code. For an unavoidable any, drop the directive and justify the any on the same line with at least ${MIN_JUSTIFICATION_WORDS} words`,
+  'string-replacement':
+    'Pass a function so the value is inserted as written: .replace(pattern, () => value)',
 };
 
 function perKind<T>(make: () => T): Record<DebtKind, T> {

@@ -1,6 +1,7 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
   "plugins": ["typescript"],
+  "jsPlugins": ["./scripts/debt-ratchet/stringReplacementPlugin.mts"],
   "categories": {
     "correctness": "off"
   },
@@ -36,7 +37,8 @@
         "ts-nocheck": false,
         "ts-check": false
       }
-    ]
+    ],
+    "string-replacement/require-replacer-function": "error"
   },
   "ignorePatterns": [
     "**/node_modules/**",
