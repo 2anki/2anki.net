@@ -3621,9 +3621,14 @@ function UploadForm({
         <ConversionResult variant="success" count={cardCount} />
       )}
       {sampleRun && (
-        <p className={formStyles.successSecondary}>
-          {t('upload.form.sampleSuccessNote')}
-        </p>
+        <>
+          <p className={formStyles.successSecondary}>
+            {t('upload.form.sampleSuccessNote')}
+          </p>
+          <p className={formStyles.successSecondary}>
+            {t('upload.form.sampleOptionsNote')}
+          </p>
+        </>
       )}
       {aiPreviewUnavailable && (
         <p className={formStyles.successSecondary} role="status">

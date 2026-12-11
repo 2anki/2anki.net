@@ -57,6 +57,22 @@ describe('ConvertSampleDeckUseCase', () => {
     expect(settings).toMatchObject({ styleChangedAt: 0 });
   });
 
+  it('turns on multiple choice, typed answers and overlapping cloze, so the sample shows every note type', async () => {
+    const generate = fakeGenerate(8);
+    const useCase = new ConvertSampleDeckUseCase(generate);
+
+    await useCase.execute();
+
+    const [, , settings] = (generate.execute as Mock).mock.calls[0];
+    expect(settings).toMatchObject({
+      mcqEnabled: true,
+      useInput: true,
+      overlappingCloze: 'show-all',
+      isCloze: true,
+      useTags: true,
+    });
+  });
+
   it('memoizes the conversion so repeat calls run the parser once', async () => {
     const generate = fakeGenerate(8);
     const useCase = new ConvertSampleDeckUseCase(generate);
