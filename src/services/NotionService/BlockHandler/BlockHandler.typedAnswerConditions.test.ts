@@ -9,7 +9,7 @@ import { setupTests } from '../../../test/configure-jest';
 
 beforeEach(() => setupTests());
 
-function richText(content: string, bold = false) {
+function richText(content: string, bold = false, code = false) {
   return {
     type: 'text' as const,
     text: { content, link: null },
@@ -18,7 +18,7 @@ function richText(content: string, bold = false) {
       italic: false,
       strikethrough: false,
       underline: false,
-      code: false,
+      code,
       color: 'default' as const,
     },
     plain_text: content,
@@ -131,5 +131,25 @@ describe('typed-answer cards on the Notion connection, as the card types docs de
 
     expect(card.enableInput).toBe(false);
     expect(card.back).toContain('42');
+  });
+
+  it('lets the typed answer win over the cloze when the title has both code and bold text', async () => {
+    const card = await onlyCard(
+      [
+        richText('Ribosomes', false, true),
+        richText(' build '),
+        richText('proteins', true),
+      ],
+      [richText('From amino acids')],
+      { 'enable-input': 'true', cloze: 'true' }
+    );
+
+    expect(card).toMatchObject({
+      enableInput: true,
+      cloze: false,
+      answer: 'proteins',
+    });
+    expect(card.name).toContain('Ribosomes');
+    expect(card.name).not.toContain('{{c1::');
   });
 });

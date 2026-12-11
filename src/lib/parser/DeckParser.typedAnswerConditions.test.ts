@@ -55,4 +55,14 @@ describe('typed-answer cards, as the card types docs describe them', () => {
       expect(card).toMatchObject({ enableInput: true, answer: '42' });
     }
   );
+
+  it('keeps the cloze when the title has both code and bold text', async () => {
+    const card = await firstCard(
+      page('<code>Ribosomes</code> build <strong>proteins</strong>', ''),
+      { 'enable-input': 'true' }
+    );
+
+    expect(card.cloze).toBe(true);
+    expect(card.name).toContain('{{c1::Ribosomes}}');
+  });
 });
