@@ -54,7 +54,7 @@
 
 .primary {
   background: var(--color-primary);
-  color: var(--color-text-on-primary, white);
+  color: var(--color-bg-primary);
   border: 1px solid var(--color-primary);
 }
 
@@ -99,7 +99,7 @@
 .reasonSelected {
   background: var(--color-primary);
   border-color: var(--color-primary);
-  color: var(--color-text-on-primary, white);
+  color: var(--color-bg-primary);
 }
 
 .textarea {

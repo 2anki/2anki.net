@@ -33,7 +33,7 @@ export function MindmapLimitModal({
               display: 'inline-block',
               padding: '0.75rem 1.5rem',
               background: 'var(--color-primary)',
-              color: '#fff',
+              color: 'var(--color-bg-primary)',
               borderRadius: 'var(--radius-md)',
               fontWeight: 'var(--font-semibold)',
               textDecoration: 'none',
