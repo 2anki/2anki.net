@@ -102,6 +102,20 @@ describe('sendIndex', () => {
     );
   });
 
+  it('sends a signed-in visitor the prerendered page with its math copy intact', () => {
+    mockedGet.mockReturnValue('<html>shell</html>');
+    vi.mocked(getPrerenderedPage).mockReturnValueOnce(
+      '<html lang="en"><p>LaTeX inside $...$ and $$...$$</p></html>'
+    );
+    const res = buildResponse();
+
+    sendIndex(res, '/markdown-to-anki/', 'other', true);
+
+    expect(res.send).toHaveBeenCalledWith(
+      '<html lang="en" data-consent-region="other" data-auth="1"><p>LaTeX inside $...$ and $$...$$</p></html>'
+    );
+  });
+
   it('leaves the signed-in mark off without a session cookie', () => {
     mockedGet.mockReturnValue('<html lang="en">ready</html>');
     const res = buildResponse();

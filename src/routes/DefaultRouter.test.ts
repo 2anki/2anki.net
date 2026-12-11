@@ -18,6 +18,45 @@ const SERVED_SHELL =
 vi.mock('../controllers/IndexController/getIndexFileContents', () => ({
   getIndexFileContents: vi.fn(() => SHELL_HTML),
 }));
+const { buildDir } = vi.hoisted(() => {
+  const nodeFs = require('node:fs') as typeof import('node:fs');
+  const nodeOs = require('node:os') as typeof import('node:os');
+  const nodePath = require('node:path') as typeof import('node:path');
+  return {
+    buildDir: nodeFs.mkdtempSync(
+      nodePath.join(nodeOs.tmpdir(), 'default-router-build-')
+    ),
+  };
+});
+
+vi.mock(
+  '../controllers/IndexController/getPrerenderedPage',
+  async (importOriginal) => {
+    const actual =
+      await importOriginal<
+        typeof import('../controllers/IndexController/getPrerenderedPage')
+      >();
+    return {
+      getPrerenderedPage: (requestPath: string) =>
+        actual.getPrerenderedPage(requestPath, buildDir),
+    };
+  }
+);
+
+const MATH_PAGE_HTML =
+  '<!doctype html><html lang="en"><head></head><body><div id="root"><p>LaTeX inside $...$ and $$...$$</p></div></body></html>';
+
+beforeAll(() => {
+  fs.mkdirSync(path.join(buildDir, 'markdown-to-anki'), { recursive: true });
+  fs.writeFileSync(
+    path.join(buildDir, 'markdown-to-anki', 'index.html'),
+    MATH_PAGE_HTML
+  );
+});
+
+afterAll(() => {
+  fs.rmSync(buildDir, { recursive: true, force: true });
+});
 
 async function buildServer(...middleware: express.RequestHandler[]) {
   const { default: DefaultRouter } = await import('./DefaultRouter');
@@ -150,6 +189,27 @@ describe('DefaultRouter session hint', () => {
     const res = await fetch(`${url}/`, { headers: { cookie: 'token=abc' } });
     const body = await res.text();
     expect(body).toContain('<html data-consent-region="eea" data-auth="1">');
+  });
+
+  it('serves a signed-in visitor the prerendered legal page, marked signed in', async () => {
+    const res = await fetch(`${url}/documentation/reference/privacy`, {
+      headers: { cookie: 'token=abc' },
+    });
+    const body = await res.text();
+    expect(res.status).toBe(200);
+    expect(body).toContain('<main class="legal-prerender"');
+    expect(body).toContain('data-auth="1"');
+  });
+
+  it('serves a signed-in visitor the prerendered math page with its $$ intact', async () => {
+    const res = await fetch(`${url}/markdown-to-anki/`, {
+      headers: { cookie: 'token=abc' },
+    });
+    const body = await res.text();
+    expect(res.status).toBe(200);
+    expect(body).toBe(
+      '<!doctype html><html lang="en" data-consent-region="eea" data-auth="1"><head></head><body><div id="root"><p>LaTeX inside $...$ and $$...$$</p></div></body></html>'
+    );
   });
 
   it('leaves the shell unmarked without a token cookie', async () => {

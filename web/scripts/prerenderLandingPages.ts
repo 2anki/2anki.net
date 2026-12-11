@@ -225,12 +225,13 @@ function localizedHeadTags(copy: LandingCopy): string {
 }
 
 function rewriteHtmlLang(html: string, copy: LandingCopy): string {
-  if (copy.htmlLang == null) {
+  const lang = copy.htmlLang;
+  if (lang == null) {
     return html;
   }
   return html.replace(
     /<html lang="en">/,
-    `<html lang="${escapeHtml(copy.htmlLang)}">`
+    () => `<html lang="${escapeHtml(lang)}">`
   );
 }
 
@@ -241,9 +242,9 @@ const CANONICAL_LINK = /<link\s+rel="canonical"[^>]*>/;
 function setCanonical(html: string, href: string): string {
   const tag = `<link rel="canonical" href="${href}">`;
   if (CANONICAL_LINK.test(html)) {
-    return html.replace(CANONICAL_LINK, tag);
+    return html.replace(CANONICAL_LINK, () => tag);
   }
-  return html.replace(/<\/head>/, `  ${tag}\n</head>`);
+  return html.replace(/<\/head>/, () => `  ${tag}\n</head>`);
 }
 
 export function rewriteHead(html: string, copy: LandingCopy): string {
@@ -266,8 +267,8 @@ export function rewriteHead(html: string, copy: LandingCopy): string {
     )}">`,
   ].join('\n  ');
 
-  let next = html.replace(/<title>[\s\S]*?<\/title>/, titleTag);
-  next = next.replace(/<meta\s+name="description"[^>]*>/, descriptionTag);
+  let next = html.replace(/<title>[\s\S]*?<\/title>/, () => titleTag);
+  next = next.replace(/<meta\s+name="description"[^>]*>/, () => descriptionTag);
   next = setCanonical(next, canonical);
   next = stripExistingMeta(next);
   if (copy.htmlLang != null) {
@@ -275,14 +276,17 @@ export function rewriteHead(html: string, copy: LandingCopy): string {
   }
   const localized = localizedHeadTags(copy);
   const headInsert = localized === '' ? ogTags : `${ogTags}\n  ${localized}`;
-  next = next.replace(/<\/head>/, `  ${headInsert}\n</head>`);
+  next = next.replace(/<\/head>/, () => `  ${headInsert}\n</head>`);
   next = rewriteHtmlLang(next, copy);
   return next;
 }
 
 function rewriteRoot(html: string, copy: LandingCopy): string {
   const body = buildBodyFragment(copy);
-  return html.replace(/<div id="root"><\/div>/, `<div id="root">${body}</div>`);
+  return html.replace(
+    /<div id="root"><\/div>/,
+    () => `<div id="root">${body}</div>`
+  );
 }
 
 const NOTION_MARKETPLACE_META = {
@@ -325,14 +329,14 @@ export function emitNotionMarketplacePage(buildDir: string): string {
     '<meta property="og:type" content="website">',
   ].join('\n  ');
 
-  let html = source.replace(/<title>[\s\S]*?<\/title>/, titleTag);
-  html = html.replace(/<meta\s+name="description"[^>]*>/, descriptionTag);
+  let html = source.replace(/<title>[\s\S]*?<\/title>/, () => titleTag);
+  html = html.replace(/<meta\s+name="description"[^>]*>/, () => descriptionTag);
   html = setCanonical(html, canonical);
   html = stripExistingMeta(html);
-  html = html.replace(/<\/head>/, `  ${ogTags}\n</head>`);
+  html = html.replace(/<\/head>/, () => `  ${ogTags}\n</head>`);
   html = html.replace(
     /<div id="root"><\/div>/,
-    `<div id="root">${buildNotionMarketplaceFragment()}</div>`
+    () => `<div id="root">${buildNotionMarketplaceFragment()}</div>`
   );
 
   writeFileSync(outPath, html, 'utf8');
@@ -385,7 +389,8 @@ export function emitLandingPages(buildDir: string): string[] {
     if (faqJsonLd != null) {
       html = html.replace(
         /<\/head>/,
-        `  <script type="application/ld+json">${faqJsonLd}</script>\n</head>`
+        () =>
+          `  <script type="application/ld+json">${faqJsonLd}</script>\n</head>`
       );
     }
     writeFileSync(outPath, html, 'utf8');
@@ -505,13 +510,15 @@ export function emitMetaOnlyPages(buildDir: string): string[] {
           ]),
     ].join('\n  ');
 
-    let html = source.replace(/<title>[\s\S]*?<\/title>/, titleTag);
-    html = html.replace(/<meta\s+name="description"[^>]*>/, descriptionTag);
+    let html = source.replace(/<title>[\s\S]*?<\/title>/, () => titleTag);
+    html = html.replace(
+      /<meta\s+name="description"[^>]*>/,
+      () => descriptionTag
+    );
     html = setCanonical(html, canonical);
     html = stripExistingMeta(html);
-    html = html.replace(/<\/head>/, `  ${ogTags}\n</head>`);
-    html = html.replace(
-      /<div id="root"><\/div>/,
+    html = html.replace(/<\/head>/, () => `  ${ogTags}\n</head>`);
+    html = html.replace(/<div id="root"><\/div>/, () =>
       [
         '<div id="root"><section style="max-width:720px;margin:0 auto;padding:3rem 1.5rem;">',
         `<h1 style="font-family:var(--font-display);font-size:clamp(2rem, 5vw, 2.75rem);line-height:1.15;margin:0 0 1rem;">${escapeHtml(meta.h1)}</h1>`,
@@ -562,8 +569,7 @@ export function emitTokushohoPage(buildDir: string): string {
     '  <meta property="og:locale" content="ja_JP">\n</head>'
   );
   html = html.replace(/<html lang="en">/, '<html lang="ja">');
-  html = html.replace(
-    /<div id="root"><\/div>/,
+  html = html.replace(/<div id="root"><\/div>/, () =>
     [
       '<div id="root"><section style="max-width:720px;margin:0 auto;padding:3rem 1.5rem;">',
       `<h1 style="font-family:var(--font-display);font-size:clamp(2rem, 5vw, 2.75rem);line-height:1.15;margin:0 0 1rem;">${escapeHtml(TOKUSHOHO_TITLE)}</h1>`,
@@ -624,13 +630,13 @@ export function emitAnswersPages(buildDir: string): string[] {
     let html = rewriteHead(source, copy);
     html = html.replace(
       /<div id="root"><\/div>/,
-      `<div id="root">${buildAnswersBodyFragment(config)}</div>`
+      () => `<div id="root">${buildAnswersBodyFragment(config)}</div>`
     );
     const jsonLdScripts = [buildArticleJsonLd(config), buildFaqJsonLd(config)]
       .filter((jsonLd) => jsonLd != null)
       .map((jsonLd) => `<script type="application/ld+json">${jsonLd}</script>`)
       .join('\n  ');
-    html = html.replace(/<\/head>/, `  ${jsonLdScripts}\n</head>`);
+    html = html.replace(/<\/head>/, () => `  ${jsonLdScripts}\n</head>`);
     writeFileSync(outPath, html, 'utf8');
     emitted.push(outPath);
   }
