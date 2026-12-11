@@ -138,3 +138,87 @@ describe('AppShell logout', () => {
     expect(confirmSpy).not.toHaveBeenCalled();
   });
 });
+
+describe('AppShell cookie banner space', () => {
+  const BANNER_HEIGHT = 158;
+  let queryClient: QueryClient;
+
+  function shell(isLoggedIn: boolean) {
+    return (
+      <QueryClientProvider client={queryClient}>
+        <MemoryRouter initialEntries={['/upload']}>
+          <AppShell
+            isLoggedIn={isLoggedIn}
+            email="test@example.com"
+            locals={{ patreon: false, subscriber: false }}
+            features={{ kiUI: false, ops: false }}
+          >
+            <div>page</div>
+          </AppShell>
+        </MemoryRouter>
+      </QueryClientProvider>
+    );
+  }
+
+  beforeEach(() => {
+    queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: query === '(max-width: 480px)',
+      media: query,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }));
+    document.documentElement.dataset.consentRegion = 'eea';
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(
+      function (this: HTMLElement) {
+        return this.dataset.testid === 'cookie-banner'
+          ? new DOMRect(
+              0,
+              globalThis.innerHeight - BANNER_HEIGHT,
+              360,
+              BANNER_HEIGHT
+            )
+          : new DOMRect(0, 0, 0, 0);
+      }
+    );
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+    document.cookie = 'cookie_consent=; Max-Age=0; Path=/';
+    delete document.documentElement.dataset.consentRegion;
+  });
+
+  it.each([
+    ['signed-out', false],
+    ['signed-in', true],
+  ])(
+    'reserves the banner height in the %s shell and releases it after a choice',
+    (_label, isLoggedIn) => {
+      render(shell(isLoggedIn));
+
+      expect(document.body.style.paddingBottom).toBe(`${BANNER_HEIGHT}px`);
+
+      fireEvent.click(screen.getByRole('button', { name: 'Only necessary' }));
+
+      expect(document.body.style.paddingBottom).toBe('');
+    }
+  );
+
+  it('keeps the space reserved when a visitor signs in and the shell switches', () => {
+    const { rerender } = render(shell(false));
+    expect(screen.queryByTestId('app-sidebar')).not.toBeInTheDocument();
+
+    rerender(shell(true));
+
+    expect(screen.getByTestId('app-sidebar')).toBeInTheDocument();
+    expect(document.body.style.paddingBottom).toBe(`${BANNER_HEIGHT}px`);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Accept all' }));
+
+    expect(document.body.style.paddingBottom).toBe('');
+  });
+});

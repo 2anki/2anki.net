@@ -78,19 +78,42 @@
 
 @media (max-width: 480px) {
   .banner {
-    left: var(--space-4);
-    right: var(--space-4);
-    bottom: calc(var(--space-4) + env(safe-area-inset-bottom, 0px));
+    left: 0;
+    right: 0;
+    bottom: 0;
+    gap: var(--space-3);
     max-height: 60vh;
     overflow: auto;
+    padding: var(--space-3) var(--space-4)
+      calc(var(--space-3) + env(safe-area-inset-bottom, 0px));
+    border-width: 1px 0 0;
+    border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  }
+
+  .text {
+    font-size: var(--text-sm);
+    line-height: var(--leading-snug);
+  }
+
+  .title,
+  .body {
+    display: inline;
+  }
+
+  .title {
+    margin-right: var(--space-1);
   }
 
   .actions {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
     width: 100%;
   }
 
   .primary,
   .secondary {
-    flex: 1 1 auto;
+    min-height: 44px;
+    padding-inline: var(--space-3);
+    overflow-wrap: anywhere;
   }
 }
