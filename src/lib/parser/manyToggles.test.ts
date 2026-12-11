@@ -1,4 +1,5 @@
 import { setupTests } from '../../test/configure-jest';
+import { countWork } from '../../test/countWork';
 import CardOption from './Settings/CardOption';
 import { DeckParser } from './DeckParser';
 import Workspace from './WorkSpace';
@@ -6,9 +7,8 @@ import Workspace from './WorkSpace';
 beforeEach(() => setupTests());
 
 const SMALL = 250;
-const LARGE = 2_000;
-const SMALL_REPEATS = 8;
-const MAX_RATIO = 20;
+const LARGE = 1_000;
+const MAX_RATIO = 6;
 
 function page(toggles: number): string {
   const body = Array.from(
@@ -29,26 +29,17 @@ function parse(html: string, settings: CardOption): DeckParser {
   });
 }
 
-function bestOfThree(run: () => void, repeats: number): number {
-  let best = Number.POSITIVE_INFINITY;
-  for (let attempt = 0; attempt < 3; attempt += 1) {
-    const started = performance.now();
-    for (let repeat = 0; repeat < repeats; repeat += 1) {
-      run();
-    }
-    best = Math.min(best, (performance.now() - started) / repeats);
-  }
-  return best;
-}
-
 describe('a page of many toggles', () => {
   it('extracts cards from many toggles in linear time', () => {
     const settings = new CardOption({});
-    const smallPage = page(SMALL);
-    const largePage = page(LARGE);
-    const small = bestOfThree(() => parse(smallPage, settings), SMALL_REPEATS);
-    const large = bestOfThree(() => parse(largePage, settings), 1);
-    expect(large / small).toBeLessThan(MAX_RATIO);
+    const workFor = (toggles: number) =>
+      countWork(() => {
+        const html = page(toggles);
+        return () => {
+          parse(html, settings);
+        };
+      });
+    expect(workFor(LARGE) / workFor(SMALL)).toBeLessThan(MAX_RATIO);
   }, 120_000);
 
   it('makes one card per toggle', () => {

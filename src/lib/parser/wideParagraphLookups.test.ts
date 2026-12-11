@@ -2,6 +2,7 @@ import * as cheerio from 'cheerio';
 import type { Element } from 'domhandler';
 
 import { setupTests } from '../../test/configure-jest';
+import { countWork } from '../../test/countWork';
 import CardOption from './Settings/CardOption';
 import { DeckParser } from './DeckParser';
 import Workspace from './WorkSpace';
@@ -16,12 +17,11 @@ import {
 
 beforeEach(() => setupTests());
 
-const SMALL = 10_000;
-const LARGE = 40_000;
+const SMALL = 1_000;
+const LARGE = 4_000;
+const TOGGLE_SMALL = 3_000;
+const TOGGLE_LARGE = 12_000;
 const MAX_RATIO = 6;
-const TOGGLE_SMALL = 5_000;
-const TOGGLE_LARGE = 40_000;
-const TOGGLE_MAX_RATIO = 18;
 
 function runPairs(pairs: number): string {
   return Array.from(
@@ -30,39 +30,18 @@ function runPairs(pairs: number): string {
   ).join('');
 }
 
-const RUNS_PER_SAMPLE = 4;
-const SAMPLES = 3;
-
-function timeRuns(run: () => void, repeats: number): number {
-  const started = performance.now();
-  for (let repeat = 0; repeat < repeats; repeat += 1) {
-    run();
-  }
-  return performance.now() - started;
-}
-
 function growthBetween(
   smallPairs: number,
   largePairs: number,
-  prepare: (pairs: number) => () => void,
-  repeats: number
+  prepare: (pairs: number) => () => void
 ): number {
-  const small = prepare(smallPairs);
-  const large = prepare(largePairs);
-  let fastestSmall = Number.POSITIVE_INFINITY;
-  let fastestLarge = Number.POSITIVE_INFINITY;
-  for (let sample = 0; sample < SAMPLES; sample += 1) {
-    fastestSmall = Math.min(fastestSmall, timeRuns(small, repeats));
-    fastestLarge = Math.min(fastestLarge, timeRuns(large, repeats));
-  }
-  return fastestLarge / fastestSmall;
+  const small = countWork(() => prepare(smallPairs));
+  const large = countWork(() => prepare(largePairs));
+  return large / small;
 }
 
-function growth(
-  prepare: (pairs: number) => () => void,
-  repeats: number = RUNS_PER_SAMPLE
-): number {
-  return growthBetween(SMALL, LARGE, prepare, repeats);
+function growth(prepare: (pairs: number) => () => void): number {
+  return growthBetween(SMALL, LARGE, prepare);
 }
 
 function lineBreakQuestions(pairs: number): string {
@@ -140,7 +119,7 @@ describe('lookups inside one wide paragraph', () => {
       return () => {
         pairWordQuestionParagraphs(html);
       };
-    }, 1);
+    });
     expect(ratio).toBeLessThan(MAX_RATIO);
   }, 120_000);
 
@@ -152,7 +131,7 @@ describe('lookups inside one wide paragraph', () => {
         return () => {
           pair(html);
         };
-      }, 1);
+      });
       expect(ratio).toBeLessThan(MAX_RATIO);
     },
     120_000
@@ -160,20 +139,15 @@ describe('lookups inside one wide paragraph', () => {
 
   it('checks a toggle header for media in linear time', () => {
     const settings = new CardOption({ cherry: 'false' });
-    const ratio = growthBetween(
-      TOGGLE_SMALL,
-      TOGGLE_LARGE,
-      (pairs) => {
-        const html = page(
-          `<ul class="toggle"><li><details open=""><summary>Define ${runPairs(pairs)}</summary><p>Movement of water</p></details></li></ul>`
-        );
-        return () => {
-          parse(html, settings);
-        };
-      },
-      1
-    );
-    expect(ratio).toBeLessThan(TOGGLE_MAX_RATIO);
+    const ratio = growthBetween(TOGGLE_SMALL, TOGGLE_LARGE, (pairs) => {
+      const html = page(
+        `<ul class="toggle"><li><details open=""><summary>Define ${runPairs(pairs)}</summary><p>Movement of water</p></details></li></ul>`
+      );
+      return () => {
+        parse(html, settings);
+      };
+    });
+    expect(ratio).toBeLessThan(MAX_RATIO);
   }, 120_000);
 });
 
