@@ -1,4 +1,5 @@
 import type StripeTypes from 'stripe';
+import { purchaseTransactionId } from '../../lib/analytics/purchaseTransactionId';
 
 export type CheckoutReceiptKind =
   | 'pass_24h'
@@ -13,6 +14,7 @@ export interface CheckoutReceipt {
   currency: string;
   kind: CheckoutReceiptKind;
   anonymous: boolean;
+  transactionId: string;
 }
 
 const isMissingSession = (error: unknown): boolean =>
@@ -74,6 +76,7 @@ export class GetCheckoutReceiptUseCase {
       currency: (session.currency ?? 'usd').toUpperCase(),
       kind: kindFor(session),
       anonymous: !ownsSession,
+      transactionId: purchaseTransactionId(session.id),
     };
   }
 }

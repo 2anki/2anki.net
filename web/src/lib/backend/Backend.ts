@@ -115,6 +115,7 @@ export interface CheckoutReceipt {
   currency: string;
   kind: string;
   anonymous: boolean;
+  transactionId: string;
 }
 
 export type CheckoutReceiptResult =
@@ -954,13 +955,15 @@ export class Backend {
         currency?: unknown;
         kind?: unknown;
         anonymous?: unknown;
+        transactionId?: unknown;
       } | null;
       if (
         body == null ||
         typeof body !== 'object' ||
         typeof body.amount !== 'number' ||
         typeof body.currency !== 'string' ||
-        typeof body.kind !== 'string'
+        typeof body.kind !== 'string' ||
+        typeof body.transactionId !== 'string'
       ) {
         return { status: 'not_found' };
       }
@@ -971,6 +974,7 @@ export class Backend {
           currency: body.currency,
           kind: body.kind,
           anonymous: body.anonymous === true,
+          transactionId: body.transactionId,
         },
       };
     } catch {

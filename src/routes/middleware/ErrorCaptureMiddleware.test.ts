@@ -82,6 +82,45 @@ describe('makeErrorCaptureMiddleware', () => {
     expect(repo.inserts[0].url).toBe('/api/upload');
   });
 
+  it('stores the request URL with a Checkout Session id redacted', async () => {
+    const repo = makeRepository();
+    const middleware = makeErrorCaptureMiddleware(repo);
+
+    await middleware(
+      testError,
+      makeReq('/api/checkout/receipt?session_id=cs_live_a1B2c3D4e5F6g7'),
+      makeRes(),
+      makeNext()
+    );
+
+    expect(repo.inserts[0].url).toBe(
+      '/api/checkout/receipt?session_id=<stripe_id>'
+    );
+  });
+
+  it.each([
+    [
+      'nested in an encoded return URL',
+      '/login?redirect=%2Faccount%3Fcredits%3Dadded%26session_id%3Dcs_live_a1B2c3D4e5F6g7',
+      '/login?redirect=%2Faccount%3Fcredits%3Dadded%26session_id%3D<stripe_id>',
+    ],
+    [
+      'longer than 64 characters',
+      '/api/checkout/receipt?session_id=cs_test_a1B2c3D4e5a1B2c3D4e5a1B2c3D4e5a1B2c3D4e5a1B2c3D4e5a1B2c3D4e5a1B2c3D4e5',
+      '/api/checkout/receipt?session_id=<stripe_id>',
+    ],
+  ])(
+    'stores the request URL redacted when the Checkout Session id is %s',
+    async (_shape, url, stored) => {
+      const repo = makeRepository();
+      const middleware = makeErrorCaptureMiddleware(repo);
+
+      await middleware(testError, makeReq(url), makeRes(), makeNext());
+
+      expect(repo.inserts[0].url).toBe(stored);
+    }
+  );
+
   it('stores Stripe object ids redacted in the message and stack', async () => {
     const repo = makeRepository();
     const middleware = makeErrorCaptureMiddleware(repo);

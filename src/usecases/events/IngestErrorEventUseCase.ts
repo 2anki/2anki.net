@@ -3,6 +3,7 @@ import {
   IErrorEventRepository,
   ErrorEventInsert,
 } from '../../data_layer/ErrorEventRepository';
+import { redactStripeIds } from '../../lib/log/redactStripeIds';
 
 export interface ErrorEventPayload {
   message: string;
@@ -48,7 +49,8 @@ export class IngestErrorEventUseCase {
       message_hash: messageHash,
       message: input.payload.message,
       stack: input.payload.stack ?? null,
-      url: input.payload.url ?? null,
+      url:
+        input.payload.url == null ? null : redactStripeIds(input.payload.url),
       user_agent: input.payload.userAgent ?? null,
       release: input.payload.release ?? null,
       user_id: input.payload.userId ?? null,

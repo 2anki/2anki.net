@@ -669,6 +669,29 @@ describe('ErrorHandler', () => {
     errorSpy.mockRestore();
     infoSpy.mockRestore();
   });
+
+  test('logs a server error with an encoded and an over-long Checkout Session id redacted', async () => {
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const infoSpy = vi.spyOn(console, 'info').mockImplementation(() => {});
+    const err = new Error(
+      'Lookup failed for /login?redirect=%2Faccount%3Fsession_id%3Dcs_live_a1B2c3D4e5F6g7 and cs_test_a1B2c3D4e5a1B2c3D4e5a1B2c3D4e5a1B2c3D4e5a1B2c3D4e5a1B2c3D4e5a1B2c3D4e5'
+    );
+
+    await ErrorHandler(
+      makeResponse(false) as unknown as express.Response,
+      makeRequest(),
+      err
+    );
+
+    const logged = errorSpy.mock.calls.map((call) => call.join(' ')).join('\n');
+    expect(logged).toContain(
+      'Lookup failed for /login?redirect=%2Faccount%3Fsession_id%3D<stripe_id> and <stripe_id>'
+    );
+    expect(logged).not.toContain('cs_live_');
+    expect(logged).not.toContain('cs_test_');
+    errorSpy.mockRestore();
+    infoSpy.mockRestore();
+  });
 });
 
 describe('sendErrorResponse', () => {

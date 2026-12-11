@@ -51,6 +51,7 @@ import { getDefaultEmailService } from '../services/EmailService/EmailService';
 import { PersistStripeSessionUseCase } from '../usecases/checkout/PersistStripeSessionUseCase';
 import { consentedSessionAnonId } from '../usecases/checkout/checkoutMetadata';
 import hashToken from '../lib/misc/hashToken';
+import { purchaseTransactionId } from '../lib/analytics/purchaseTransactionId';
 import { errorName } from '../lib/log/errorName';
 import { emailHash } from '../lib/emailHash';
 import { track } from '../services/events/track';
@@ -835,7 +836,7 @@ const WebhooksRouter = () => {
                   },
                 });
                 console.error(
-                  `[webhook] checkout.session.completed: session ${session.id} amount=${amount} matched no entry in LIFETIME_PRICE_IDS (candidates=${sessionPriceIds.join('|')}); no lifetime grant`
+                  `[webhook] checkout.session.completed: session ${purchaseTransactionId(session.id)} amount=${amount} matched no entry in LIFETIME_PRICE_IDS (candidates=${sessionPriceIds.join('|')}); no lifetime grant`
                 );
               }
             } catch (error) {

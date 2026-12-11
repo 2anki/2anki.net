@@ -15,6 +15,7 @@ if (existsSync(localEnvFile)) {
 
 import { BUILD_DIR, SUPPORT_CC_ADDRESS } from './lib/constants';
 import { listenHost } from './lib/http/listenHost';
+import { accessLogWithoutStripeIds } from './lib/log/accessLogWithoutStripeIds';
 import { track } from './services/events/track';
 import { mountWebBuild } from './lib/mountWebBuild';
 import ErrorHandler from './routes/middleware/ErrorHandler';
@@ -198,7 +199,7 @@ const serve = async () => {
   app.use(redirectLegacyDocs);
 
   app.use(rejectScannerProbes);
-  app.use(morgan('combined') as RequestHandler);
+  app.use(morgan(accessLogWithoutStripeIds) as RequestHandler);
   app.use(requestLoggingMiddleware);
 
   const ankifySessionValidate = buildAnkifySessionProxyDeps();

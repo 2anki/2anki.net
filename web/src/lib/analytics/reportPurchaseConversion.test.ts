@@ -18,11 +18,15 @@ import {
 } from './reportPurchaseConversion';
 import { CONSENT_CHANGE_EVENT } from '../consent/consent';
 
+const TRANSACTION_ID =
+  'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855';
+
 const receipt = {
   amount: 600,
   currency: 'USD',
   kind: 'pass_24h',
   anonymous: false,
+  transactionId: TRANSACTION_ID,
 };
 
 const ok = { status: 'ok' as const, receipt };
@@ -31,6 +35,7 @@ const buyer = { id: 7, email: 'a@b.test' };
 
 const purchaseFor = (sessionId: string, email: string | null = 'a@b.test') => ({
   sessionId,
+  transactionId: TRANSACTION_ID,
   amountCents: 600,
   currency: 'USD',
   kind: 'pass_24h',
@@ -39,6 +44,7 @@ const purchaseFor = (sessionId: string, email: string | null = 'a@b.test') => ({
 
 const pendingFor = (sessionId: string, ownerId: number | null = 7) => ({
   sessionId,
+  transactionId: TRANSACTION_ID,
   amountCents: 600,
   currency: 'USD',
   kind: 'pass_24h',
@@ -66,6 +72,21 @@ afterEach(() => {
 });
 
 describe('reportPurchaseConversion', () => {
+  it('reports an Auto Sync purchase under the receipt transaction id, not the Checkout Session id', async () => {
+    getCheckoutReceipt.mockResolvedValue({
+      status: 'ok',
+      receipt: { ...receipt, kind: 'subscription' },
+    });
+
+    await reportPurchaseConversion('cs_live_ankify1', buyer);
+
+    expect(firePurchaseConversion).toHaveBeenCalledTimes(1);
+    expect(firePurchaseConversion.mock.calls[0][0]).toMatchObject({
+      transactionId: TRANSACTION_ID,
+      kind: 'subscription',
+    });
+  });
+
   it('fetches the receipt and fires the conversion with the owner email', async () => {
     getCheckoutReceipt.mockResolvedValue(ok);
 
@@ -74,6 +95,7 @@ describe('reportPurchaseConversion', () => {
     expect(getCheckoutReceipt).toHaveBeenCalledWith('cs_test_1');
     expect(firePurchaseConversion).toHaveBeenCalledWith({
       sessionId: 'cs_test_1',
+      transactionId: TRANSACTION_ID,
       amountCents: 600,
       currency: 'USD',
       kind: 'pass_24h',
@@ -315,6 +337,25 @@ describe('reportPurchaseConversion held-purchase persistence', () => {
 
     expect(sessionStorage.getItem(`${PENDING_PREFIX}cs_live`)).toBeNull();
     expect(sessionStorage.getItem(`${PENDING_PREFIX}cs_elsewhere`)).toBeNull();
+  });
+
+  it('drops a held purchase stored before the transaction id existed, reporting nothing', () => {
+    const { transactionId: _dropped, ...storedBeforeDeploy } =
+      pendingFor('cs_before_deploy');
+    sessionStorage.setItem(
+      `${PENDING_PREFIX}cs_before_deploy`,
+      JSON.stringify(storedBeforeDeploy)
+    );
+    document.cookie = 'cookie_consent=granted';
+
+    replayPendingPurchaseConversions(buyer);
+
+    expect(getCheckoutReceipt).not.toHaveBeenCalled();
+    expect(firePurchaseConversion).not.toHaveBeenCalled();
+    expect(
+      sessionStorage.getItem(`${PENDING_PREFIX}cs_before_deploy`)
+    ).toBeNull();
+    document.cookie = 'cookie_consent=; Max-Age=0';
   });
 
   it('drops a corrupt persisted entry instead of re-parsing it every replay', () => {

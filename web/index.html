@@ -326,16 +326,114 @@
       script.onerror = function () {
         console.warn('Failed to load Google Analytics');
       };
-      script.onload = function () {
-        var pageUrl = new URL(location.href);
-        pageUrl.searchParams.delete('session_id');
-        pageUrl.searchParams.delete('pass_session');
-        gtag('js', new Date());
-        gtag('config', 'G-X6K69TY3EX', {
-          anonymize_ip: true,
-          page_location: pageUrl.toString(),
+      var attributionParams = [
+        'utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content',
+        'utm_id', 'utm_source_platform', 'gclid', 'gclsrc', 'dclid', 'gbraid',
+        'wbraid', 'gad_source', 'gad_campaignid', 'ref', 'source',
+      ];
+      var routesWithValueInPath = [
+        ['/preview/apkg/', '/preview/apkg/:key'],
+        ['/preview/database/', '/preview/database/:id'],
+        ['/preview/', '/preview/:id'],
+        ['/templates/edit/', '/templates/edit/:id'],
+        ['/users/r/', '/users/r/:id'],
+        ['/mindmaps/', '/mindmaps/:id'],
+        ['/rules/', '/rules/:id'],
+        ['/s/', '/s/:token'],
+      ];
+      var landing = new URL(location.href);
+      var siteRoot = landing.protocol + '//' + landing.host;
+      function decodedSegment(segment) {
+        try {
+          return decodeURIComponent(segment).toLowerCase();
+        } catch (error) {
+          return segment.toLowerCase();
+        }
+      }
+      function routeTemplate(pathname) {
+        var segments = pathname.split('/').filter(function (segment) {
+          return segment !== '';
         });
+        var normalized = '/' + segments.map(decodedSegment).join('/');
+        for (var i = 0; i < routesWithValueInPath.length; i++) {
+          var prefix = routesWithValueInPath[i][0];
+          if (normalized.length > prefix.length && normalized.indexOf(prefix) === 0) {
+            return routesWithValueInPath[i][1];
+          }
+        }
+        return null;
+      }
+      function paramName(pair) {
+        try {
+          return decodeURIComponent(pair.split('=')[0].replace(/\+/g, ' '));
+        } catch (error) {
+          return '';
+        }
+      }
+      function attributionQuery(search) {
+        var kept = search.slice(1).split('&').filter(function (pair) {
+          return attributionParams.indexOf(paramName(pair)) !== -1;
+        });
+        return kept.length > 0 ? '?' + kept.join('&') : '';
+      }
+      function urlForAnalytics(href) {
+        if (href === '') return '';
+        var url;
+        try {
+          url = new URL(href);
+        } catch (error) {
+          return siteRoot + '/';
+        }
+        var site = url.protocol + '//' + url.host;
+        if (site !== siteRoot) return site + '/';
+        var pathname = url.pathname.replace(/\/+$/, '') || '/';
+        var template = routeTemplate(pathname);
+        return site + (template != null ? template : pathname) + attributionQuery(url.search);
+      }
+      function analyticsPage(href, referrer) {
+        var pageLocation = urlForAnalytics(href);
+        return {
+          page_location: pageLocation,
+          page_referrer: urlForAnalytics(referrer),
+          page_title: new URL(pageLocation).pathname,
+        };
+      }
+      function withoutFragment(href) {
+        return href.split('#')[0];
+      }
+      function sendRouteChanges() {
+        var lastHref = withoutFragment(location.href);
+        var pending = null;
+        function routeChanged() {
+          if (pending != null) clearTimeout(pending);
+          pending = setTimeout(function () {
+            pending = null;
+            var href = withoutFragment(location.href);
+            var page = analyticsPage(href, lastHref);
+            var unchanged = page.page_location === urlForAnalytics(lastHref);
+            lastHref = href;
+            if (unchanged) return;
+            gtag('set', page);
+            gtag('event', 'page_view', Object.assign({ send_to: 'G-X6K69TY3EX' }, page));
+          }, 1000);
+        }
+        ['pushState', 'replaceState'].forEach(function (method) {
+          var original = history[method];
+          history[method] = function () {
+            var result = original.apply(this, arguments);
+            routeChanged();
+            return result;
+          };
+        });
+        globalThis.addEventListener('popstate', routeChanged);
+      }
+      script.onload = function () {
+        var page = analyticsPage(location.href, document.referrer);
+        gtag('js', new Date());
+        gtag('set', page);
+        gtag('config', 'G-X6K69TY3EX', { anonymize_ip: true });
         gtag('config', 'AW-18513857875', { allow_enhanced_conversions: true });
+        sendRouteChanges();
       };
       document.head.appendChild(script);
     });

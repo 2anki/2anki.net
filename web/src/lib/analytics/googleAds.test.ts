@@ -17,8 +17,12 @@ function denyMarketing() {
   document.cookie = 'cookie_consent=denied; Path=/';
 }
 
+const TRANSACTION_ID =
+  'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855';
+
 const purchase = {
   sessionId: 'cs_test_abc',
+  transactionId: TRANSACTION_ID,
   amountCents: 1200,
   currency: 'USD',
   kind: 'pass_7d',
@@ -37,6 +41,15 @@ afterEach(() => {
 });
 
 describe('firePurchaseConversion', () => {
+  it('never hands Google the Checkout Session id, which unlocks an anonymous pass', () => {
+    allowMarketing();
+
+    expect(firePurchaseConversion(purchase)).toBe(true);
+
+    expect(gtag).toHaveBeenCalled();
+    expect(JSON.stringify(gtag.mock.calls)).not.toContain('cs_test_abc');
+  });
+
   it('sends the Ads conversion and a GA4 purchase once consent is granted', () => {
     allowMarketing();
 
@@ -46,12 +59,12 @@ describe('firePurchaseConversion', () => {
       send_to: `${GOOGLE_ADS_ID}/${PURCHASE_CONVERSION_LABEL}`,
       value: 12,
       currency: 'USD',
-      transaction_id: 'cs_test_abc',
+      transaction_id: TRANSACTION_ID,
     });
     expect(gtag).toHaveBeenCalledWith(
       'event',
       'purchase',
-      expect.objectContaining({ transaction_id: 'cs_test_abc', value: 12 })
+      expect.objectContaining({ transaction_id: TRANSACTION_ID, value: 12 })
     );
   });
 

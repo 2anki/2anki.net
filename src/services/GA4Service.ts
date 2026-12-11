@@ -1,3 +1,4 @@
+import { purchaseTransactionId } from '../lib/analytics/purchaseTransactionId';
 import { errorName } from '../lib/log/errorName';
 
 const GA4_ENDPOINT = 'https://www.google-analytics.com/mp/collect';
@@ -65,13 +66,15 @@ export async function sendPurchaseEvent(params: PurchaseParams): Promise<void> {
 
   const url = `${GA4_ENDPOINT}?measurement_id=${measurementId}&api_secret=${apiSecret}`;
 
+  const transactionId = purchaseTransactionId(params.transactionId);
+
   const sent = await postEvent('purchase', url, {
     client_id: params.clientId,
     events: [
       {
         name: 'purchase',
         params: {
-          transaction_id: params.transactionId,
+          transaction_id: transactionId,
           value: params.valueCents / 100,
           currency: params.currency.toUpperCase(),
           items: [],
@@ -82,7 +85,7 @@ export async function sendPurchaseEvent(params: PurchaseParams): Promise<void> {
   });
 
   if (sent) {
-    console.info(`[ga4] purchase sent ${params.transactionId}`);
+    console.info(`[ga4] purchase sent ${transactionId}`);
   }
 }
 

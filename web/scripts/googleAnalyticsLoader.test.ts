@@ -109,11 +109,14 @@ function visit({
       hostname: url.hostname,
     },
     navigator: { userAgent, webdriver },
+    history: { pushState: () => {}, replaceState: () => {} },
     gtag: (...args: unknown[]) => gtagCalls.push(args),
     addEventListener: (event: string, listener: () => void) => {
       if (event === 'load') loadListeners.push(listener);
     },
     document: {
+      referrer: '',
+      title: '2anki',
       createElement: () => ({}),
       head: {
         appendChild: (element: { src?: string; onload?: () => void }) =>
@@ -176,12 +179,20 @@ describe('Google Analytics loader in index.html', () => {
     expect(tag.gtagCalls).toContainEqual([
       'config',
       'G-X6K69TY3EX',
-      { anonymize_ip: true, page_location: 'https://2anki.net/upload' },
+      { anonymize_ip: true },
     ]);
     expect(tag.gtagCalls).toContainEqual([
       'config',
       'AW-18513857875',
       { allow_enhanced_conversions: true },
+    ]);
+    expect(tag.gtagCalls).toContainEqual([
+      'set',
+      {
+        page_location: 'https://2anki.net/upload',
+        page_referrer: '',
+        page_title: '/upload',
+      },
     ]);
   });
 
