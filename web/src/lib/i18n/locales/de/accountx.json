@@ -108,6 +108,8 @@
     "subheading": "Dein monatliches Limit: {{limit}} Karten. Hol dir einen Pass, um jetzt weiter zu konvertieren.",
     "disposableEmail_one": "Mit einer Wegwerf-E-Mail-Adresse kannst du bis zu {{count}} Karte auf einmal konvertieren. <email>Ändere deine E-Mail-Adresse</email>, um mehr zu konvertieren, oder <plans>sieh dir die Pläne an</plans>.",
     "disposableEmail_other": "Mit einer Wegwerf-E-Mail-Adresse kannst du bis zu {{count}} Karten auf einmal konvertieren. <email>Ändere deine E-Mail-Adresse</email>, um mehr zu konvertieren, oder <plans>sieh dir die Pläne an</plans>.",
+    "disposableEmailPhoto": "Mit einer Wegwerf-E-Mail-Adresse gibt es keine kostenlosen Fotos. <email>Ändere deine E-Mail-Adresse</email>, um sie zu bekommen, oder <plans>sieh dir die Pläne an</plans>.",
+    "disposableEmailPhotoHint": "Mit einer Wegwerf-E-Mail-Adresse gibt es keine kostenlosen Fotos; gekaufte KI-Credits funktionieren weiterhin. <email>Ändere deine E-Mail-Adresse</email>, um kostenlose Fotos zu bekommen, oder <plans>sieh dir die Pläne an</plans>.",
     "deckCapSubheading": "Hol dir einen Pass, um jetzt alles zu konvertieren.",
     "payOnce": "Einmal zahlen — kein Abo",
     "passIncludes": "Jeder Pass enthält",

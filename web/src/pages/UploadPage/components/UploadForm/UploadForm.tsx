@@ -16,6 +16,7 @@ import {
   classifyUploadError,
   ErrorHandlerType,
 } from '../../../../components/errors/helpers/getErrorMessage';
+import { UploadErrorDetail } from '../../../../components/ThrowawayEmailPhotoNotice/ThrowawayEmailPhotoNotice';
 import {
   IosAppLink,
   isTooLargeUploadCode,
@@ -4611,7 +4612,9 @@ function UploadForm({
       <div className={formStyles.stateContent}>
         <WarningIcon className={formStyles.iconError} />
         <p className={formStyles.errorTitle}>{t('upload.form.errorTitle')}</p>
-        <p className={formStyles.errorBody}>{errorText}</p>
+        <p className={formStyles.errorBody}>
+          <UploadErrorDetail code={localError?.code} text={errorText} />
+        </p>
         {isTooLargeUploadCode(localError?.code) && (
           <IosAppLink placement="upload_too_large" copy="tooLarge" />
         )}

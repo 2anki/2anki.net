@@ -3525,6 +3525,50 @@ describe('UploadForm analytics events', () => {
     });
   });
 
+  it('names the throwaway address with links to the account and the plans when a photo is refused for it', async () => {
+    const jsonBody = {
+      code: 'disposable_email',
+      message:
+        "Free photos aren't available on a throwaway email address. Change your email to get them, or see the plans.",
+      used: 0,
+      limit: 0,
+    };
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue({
+        redirected: false,
+        status: 429,
+        clone: () => ({ json: () => Promise.resolve(jsonBody) }),
+        text: () => Promise.resolve(JSON.stringify(jsonBody)),
+        headers: new Headers({ 'Content-Type': 'application/json' }),
+      })
+    );
+
+    const { container } = renderUploadForm(
+      <UploadForm setErrorMessage={vi.fn()} />
+    );
+    const form = container.querySelector('form')!;
+    await act(async () => {
+      form.dispatchEvent(
+        new Event('submit', { bubbles: true, cancelable: true })
+      );
+    });
+
+    await waitFor(() => {
+      const errorBody = container.querySelector('[class*="errorBody"]');
+      expect(errorBody?.textContent).toBe(
+        "Free photos aren't available on a throwaway email address. Change your email to get them, or see the plans."
+      );
+    });
+    expect(
+      screen.getByRole('link', { name: 'Change your email' })
+    ).toHaveAttribute('href', '/account');
+    expect(screen.getByRole('link', { name: 'see the plans' })).toHaveAttribute(
+      'href',
+      '/pricing?from=photo'
+    );
+  });
+
   it('hands a finished deck to Print and CSV, and keeps choosing another file as a quiet option', async () => {
     const jsonBody = {
       code: 'unsupported_format',

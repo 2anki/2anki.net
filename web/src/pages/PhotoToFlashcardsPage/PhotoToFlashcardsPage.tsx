@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
@@ -10,6 +10,11 @@ import { track } from '../../lib/analytics/track';
 import styles from '../../styles/shared.module.css';
 import pageStyles from './PhotoToFlashcardsPage.module.css';
 import { readPhotoHandoff } from '../../lib/photos/photosFromUpload';
+import {
+  THROWAWAY_EMAIL_CODE,
+  ThrowawayEmailPhotoHint,
+  ThrowawayEmailPhotoRefusal,
+} from '../../components/ThrowawayEmailPhotoNotice/ThrowawayEmailPhotoNotice';
 import {
   prepareImageForVision,
   type PreparedImage,
@@ -104,12 +109,13 @@ export function PhotoToFlashcardsPage() {
   const { data } = useUserLocals();
   const queryClient = useQueryClient();
   const isPaying = isPayingUser(data?.locals);
+  const onThrowawayAddress = data?.user?.disposable_email === true;
 
   const [deckName, setDeckName] = useState('');
   const [photos, setPhotos] = useState<SelectedPhoto[]>([]);
   const [status, setStatus] = useState<Status>('idle');
   const [cardCount, setCardCount] = useState(0);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<ReactNode>(null);
   const [uploadSource, setUploadSource] = useState<UploadSource>('library');
   const [includeSourceImage, setIncludeSourceImage] = useState(true);
   const [targetCardCount, setTargetCardCount] =
@@ -248,7 +254,7 @@ export function PhotoToFlashcardsPage() {
 
   type ConvertOutcome =
     | { cardCount: number }
-    | { error: string }
+    | { error: ReactNode }
     | { noQuestions: true };
 
   const convertOnePhoto = async (
@@ -299,9 +305,13 @@ export function PhotoToFlashcardsPage() {
     }
     if (res.status === 429) {
       const body = (await res.json().catch(() => ({}))) as {
+        code?: string;
         used?: number;
         limit?: number;
       };
+      if (body.code === THROWAWAY_EMAIL_CODE) {
+        return { error: <ThrowawayEmailPhotoRefusal /> };
+      }
       const limit = body.limit ?? 5;
       const used = body.used ?? limit;
       track('photo_quota_reached', { used, limit });
@@ -426,7 +436,16 @@ export function PhotoToFlashcardsPage() {
         <h1 className={styles.title}>{t('photo.title')}</h1>
         <p className={styles.subtitle}>
           {t('photo.subtitle')}
-          {!isPaying && t('photo.freePlanSuffix')}
+          {data != null &&
+            !isPaying &&
+            (onThrowawayAddress ? (
+              <>
+                {' '}
+                <ThrowawayEmailPhotoHint />
+              </>
+            ) : (
+              t('photo.freePlanSuffix')
+            ))}
         </p>
       </header>
 

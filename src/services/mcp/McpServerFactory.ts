@@ -7,6 +7,7 @@ import {
   McpToolsService,
   MONTHLY_PHOTO_LIMIT_CODE,
   PhotoLimitReachedError,
+  ThrowawayEmailPhotoError,
 } from './McpToolsService';
 import type { McpNextStep } from './McpToolsService';
 import {
@@ -18,9 +19,10 @@ import {
   DeckTableCard,
   renderDeckMarkdownTable,
 } from './renderDeckMarkdownTable';
-import type {
-  PhotoDensity,
-  PhotoMode,
+import {
+  THROWAWAY_EMAIL_PHOTO_CODE,
+  type PhotoDensity,
+  type PhotoMode,
 } from '../../usecases/imageOcclusion/PhotoToFlashcardsUseCase';
 import { sanitizeForLog } from '../../lib/log/sanitizeForLog';
 import { connectorArmForOwner } from '../../lib/mcp/connectorLink';
@@ -231,6 +233,7 @@ const MONTHLY_LIMIT_CODE = 'monthly_limit';
 const NOT_CREATED_CODES = new Set([
   MONTHLY_LIMIT_CODE,
   MONTHLY_PHOTO_LIMIT_CODE,
+  THROWAWAY_EMAIL_PHOTO_CODE,
 ]);
 
 // What a monthly-limit outcome did with the cards over the limit. Empty for a
@@ -954,6 +957,18 @@ export function buildMcpServer(context: McpRequestContext): McpServer {
             }),
             false,
             MONTHLY_PHOTO_LIMIT_CODE
+          );
+        }
+        if (error instanceof ThrowawayEmailPhotoError) {
+          return finish(
+            'photo_to_deck',
+            outcomeResult(error.message, {
+              code: 'photo_failed',
+              status: 'not_created',
+              reason: THROWAWAY_EMAIL_PHOTO_CODE,
+            }),
+            false,
+            THROWAWAY_EMAIL_PHOTO_CODE
           );
         }
         return finish(

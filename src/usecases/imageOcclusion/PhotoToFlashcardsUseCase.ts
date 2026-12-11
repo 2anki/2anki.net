@@ -12,6 +12,7 @@ import {
 import { PythonExitError } from '../../lib/anki/buildPythonExitError';
 import { ANKI_MATH_FRAGMENT } from '../../lib/claude/ankiMathFragment';
 import { withAiBudget } from '../../lib/claude/aiSpendGuard';
+import { errorName } from '../../lib/log/errorName';
 import {
   countVisionTokens,
   VISION_TOKEN_CEILING,
@@ -41,6 +42,12 @@ const MCQ_PROMPT_RULES = `- If the page shows a multiple-choice question with fo
 
 export const FREE_PHOTO_QUOTA_PER_MONTH = 5;
 const VISION_PHOTO_EVENT = 'vision_photo_converted';
+export const THROWAWAY_EMAIL_PHOTO_CODE = 'disposable_email';
+
+export interface PhotoTermsReader {
+  isThrowawayAddress(userId: number): Promise<boolean>;
+  boughtCreditsCover(userId: number, now: Date): Promise<boolean>;
+}
 
 export type PhotoDensity = 'sparse' | 'balanced' | 'dense';
 export type PhotoMode = 'generative' | 'verbatim';
@@ -329,6 +336,24 @@ export function makeFreeQuotaReachedError(
   return err;
 }
 
+// used and limit keep the shape of the monthly quota refusal, so a client
+// that reads only those fields still shows a limit: this account's is zero.
+export function makeThrowawayEmailPhotoError(): Error & {
+  status: number;
+  code: string;
+  used: number;
+  limit: number;
+} {
+  const err = new Error(
+    "Free photos aren't available on a throwaway email address. Change your email to get them, or see the plans."
+  ) as Error & { status: number; code: string; used: number; limit: number };
+  err.status = 429;
+  err.code = THROWAWAY_EMAIL_PHOTO_CODE;
+  err.used = 0;
+  err.limit = 0;
+  return err;
+}
+
 type CompactCard = VerbatimCard;
 
 interface CompactDeck {
@@ -609,13 +634,65 @@ function buildDeckInfo(
   };
 }
 
+async function readFailingOpen(
+  read: string,
+  run: () => Promise<boolean>,
+  onFailure: boolean
+): Promise<boolean> {
+  try {
+    return await run();
+  } catch (error) {
+    console.warn(
+      JSON.stringify({
+        event: 'photo_free_terms_read_failed',
+        read,
+        error: errorName(error),
+      })
+    );
+    return onFailure;
+  }
+}
+
 export class PhotoToFlashcardsUseCase {
-  constructor(private readonly events?: IEventsRepository) {}
+  constructor(
+    private readonly events?: IEventsRepository,
+    private readonly accounts?: PhotoTermsReader
+  ) {}
+
+  // Both reads fail open: an outage on our side never refuses a photo that
+  // main would have read, so a failed read leaves the ordinary free terms.
+  private async losesFreePhotos(userId: number | null): Promise<boolean> {
+    const accounts = this.accounts;
+    if (accounts == null || userId == null) return false;
+    const flagged = await readFailingOpen(
+      'throwaway_address',
+      () => accounts.isThrowawayAddress(userId),
+      false
+    );
+    if (!flagged) return false;
+    const covered = await readFailingOpen(
+      'bought_credits',
+      () => accounts.boughtCreditsCover(userId, new Date()),
+      true
+    );
+    return !covered;
+  }
 
   async generateCards(
     input: PhotoToFlashcardsInput
   ): Promise<PhotoVisionCards> {
     const userId = ownerToUserId(input.owner);
+
+    if (!input.isPaying && (await this.losesFreePhotos(userId))) {
+      console.info(
+        JSON.stringify({
+          event: 'photo_free_terms_refused',
+          reason: THROWAWAY_EMAIL_PHOTO_CODE,
+          surface: input.usageSurface ?? 'photo_to_deck',
+        })
+      );
+      throw makeThrowawayEmailPhotoError();
+    }
 
     if (!input.isPaying && this.events != null) {
       const used = await this.events.countByNameForUser(

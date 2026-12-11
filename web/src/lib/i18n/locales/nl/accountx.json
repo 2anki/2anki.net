@@ -108,6 +108,8 @@
     "subheading": "Je maandlimiet: {{limit}} kaarten. Neem een pass om nu verder te converteren.",
     "disposableEmail_one": "Met een wegwerp-e-mailadres kun je tot {{count}} kaart in één keer converteren. <email>Wijzig je e-mailadres</email> om meer te converteren, of <plans>bekijk de abonnementen</plans>.",
     "disposableEmail_other": "Met een wegwerp-e-mailadres kun je tot {{count}} kaarten in één keer converteren. <email>Wijzig je e-mailadres</email> om meer te converteren, of <plans>bekijk de abonnementen</plans>.",
+    "disposableEmailPhoto": "Met een wegwerp-e-mailadres zijn gratis foto's niet beschikbaar. <email>Wijzig je e-mailadres</email> om ze te krijgen, of <plans>bekijk de abonnementen</plans>.",
+    "disposableEmailPhotoHint": "Met een wegwerp-e-mailadres zijn gratis foto's niet beschikbaar; gekochte AI-credits werken nog steeds. <email>Wijzig je e-mailadres</email> om gratis foto's te krijgen, of <plans>bekijk de abonnementen</plans>.",
     "deckCapSubheading": "Neem een pass om nu alles te converteren.",
     "payOnce": "Betaal één keer — geen abonnement",
     "passIncludes": "Elke pass bevat",

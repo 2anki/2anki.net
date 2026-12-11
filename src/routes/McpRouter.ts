@@ -25,8 +25,7 @@ import { KnexOAuthProvider } from '../services/mcp/oauth/KnexOAuthProvider';
 import { McpToolsService } from '../services/mcp/McpToolsService';
 import { McpDeckPersistence } from '../services/mcp/McpDeckPersistence';
 import { buildMcpServer } from '../services/mcp/McpServerFactory';
-import { PhotoToFlashcardsUseCase } from '../usecases/imageOcclusion/PhotoToFlashcardsUseCase';
-import { EventsRepository } from '../data_layer/EventsRepository';
+import { buildPhotoToFlashcardsUseCase } from '../usecases/imageOcclusion/buildPhotoToFlashcardsUseCase';
 import { AiUsageMetricsRepository } from '../data_layer/AiUsageMetricsRepository';
 import { HeldDeckRepository } from '../data_layer/HeldDeckRepository';
 import { applyUserLocals } from './middleware/configureUserLocal';
@@ -73,7 +72,7 @@ const McpRouter = () => {
     new ConversionRuleScoresRepository(database),
     new CardGuidLedgerRepository(database),
     new AiCardFingerprintRepository(database),
-    new PhotoToFlashcardsUseCase(new EventsRepository(database)),
+    buildPhotoToFlashcardsUseCase(database),
     new AiUsageMetricsRepository(database),
     new HeldDeckRepository(database)
   );
@@ -89,7 +88,7 @@ const McpRouter = () => {
       new UploadRepository(database),
       storage
     ),
-    new PhotoToFlashcardsUseCase(new EventsRepository(database)),
+    buildPhotoToFlashcardsUseCase(database),
     usersRepository,
     {
       holdForPlan: (owner, file, cardCount, cardOptions, requestId) =>

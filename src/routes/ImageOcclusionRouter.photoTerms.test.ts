@@ -1,0 +1,508 @@
+import { vi } from 'vitest';
+import express from 'express';
+import fs from 'node:fs';
+import http from 'node:http';
+import os from 'node:os';
+import path from 'node:path';
+import { EventEmitter } from 'node:events';
+import type { AddressInfo } from 'node:net';
+
+const photoTerms = vi.hoisted(() => ({
+  photosThisMonth: 0,
+  disposableEmail: false,
+  flagReadFails: false,
+  boughtCredits: 0,
+  creditsSpent: 0,
+  creditReadFails: false,
+  ankifyComp: false,
+  apkgDir: '',
+}));
+
+const mockMessageCreate = vi.hoisted(() => vi.fn());
+const mockGetCardUsage = vi.hoisted(() => vi.fn());
+const mockCountByNameForUser = vi.hoisted(() => vi.fn());
+const mockGetPlanInputs = vi.hoisted(() => vi.fn());
+
+vi.mock('../data_layer', () => ({
+  getDatabase: vi.fn().mockReturnValue({}),
+}));
+
+vi.mock('../lib/storage/StorageHandler', () => ({
+  __esModule: true,
+  default: vi.fn().mockImplementation(function () {
+    return {};
+  }),
+}));
+
+vi.mock('../data_layer/IoDraftRepository', () => ({
+  IoDraftRepository: vi.fn().mockImplementation(function () {
+    return {};
+  }),
+}));
+
+vi.mock('../data_layer/NotionRespository', () => ({
+  __esModule: true,
+  default: vi.fn().mockImplementation(function () {
+    return {};
+  }),
+}));
+
+vi.mock('../data_layer/EventsRepository', () => ({
+  EventsRepository: vi.fn().mockImplementation(function () {
+    return { countByNameForUser: mockCountByNameForUser };
+  }),
+}));
+
+vi.mock('../data_layer/UsersRepository', () => ({
+  __esModule: true,
+  default: vi.fn().mockImplementation(function () {
+    return { getCardUsage: mockGetCardUsage };
+  }),
+}));
+
+vi.mock('../data_layer/createAiCreditReaders', async () => {
+  const { fakeCreditReaders } = await import('../test/fakes/photoTermsAccount');
+  return {
+    createAiCreditReaders: () => ({
+      ...fakeCreditReaders(photoTerms),
+      getPlanInputs: mockGetPlanInputs,
+    }),
+  };
+});
+
+vi.mock('../services/events/track', () => ({
+  track: vi.fn(),
+}));
+
+vi.mock('../lib/claude/ClaudeService', async (importActual) => ({
+  ...(await importActual<typeof import('../lib/claude/ClaudeService')>()),
+  getAnthropicClient: () => ({ messages: { create: mockMessageCreate } }),
+}));
+
+vi.mock('../lib/claude/aiSpendGuard', async (importActual) => ({
+  ...(await importActual<typeof import('../lib/claude/aiSpendGuard')>()),
+  withAiBudget: (_subject: unknown, run: () => Promise<unknown>) => run(),
+}));
+
+vi.mock('node:child_process', async (importActual) => {
+  const actual = await importActual<typeof import('node:child_process')>();
+  const spawn = () => {
+    const proc = Object.assign(new EventEmitter(), {
+      stdout: new EventEmitter(),
+      stderr: new EventEmitter(),
+    });
+    setImmediate(() => {
+      const apkgPath = path.join(photoTerms.apkgDir, 'Photo deck.apkg');
+      fs.writeFileSync(apkgPath, 'apkg');
+      proc.stdout.emit('data', apkgPath);
+      proc.emit('close', 0);
+    });
+    return proc;
+  };
+  return { ...actual, spawn, default: { ...actual, spawn } };
+});
+
+interface SessionLocals {
+  owner: number | null;
+  patreon: boolean;
+  subscriber: boolean;
+}
+
+let mockLocals: SessionLocals = {
+  owner: 42,
+  patreon: false,
+  subscriber: false,
+};
+
+vi.mock('./middleware/RequireAuthentication', () => {
+  const attach = (res: express.Response) => {
+    res.locals.owner = mockLocals.owner ?? undefined;
+    res.locals.patreon = mockLocals.patreon;
+    res.locals.subscriber = mockLocals.subscriber;
+  };
+  const OptionalAuthentication = (
+    _req: express.Request,
+    res: express.Response,
+    next: express.NextFunction
+  ) => {
+    attach(res);
+    next();
+  };
+  const RequireAuthentication = (
+    _req: express.Request,
+    res: express.Response,
+    next: express.NextFunction
+  ) => {
+    if (mockLocals.owner == null) {
+      res.status(401).json({ message: 'Authentication required' });
+      return;
+    }
+    attach(res);
+    next();
+  };
+  return {
+    __esModule: true,
+    default: RequireAuthentication,
+    OptionalAuthentication,
+  };
+});
+
+import ImageOcclusionRouter from './ImageOcclusionRouter';
+import { track } from '../services/events/track';
+import {
+  fakeCreditReaders,
+  readCardUsage,
+} from '../test/fakes/photoTermsAccount';
+
+const ONE_BY_ONE_PNG_BASE64 =
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAAC0lEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+
+const THROWAWAY_MESSAGE =
+  "Free photos aren't available on a throwaway email address. Change your email to get them, or see the plans.";
+
+const FREE_QUOTA_MESSAGE =
+  "Free plan is 5 photos per month. You've used 5. Paid plans include AI credits for more.";
+
+const FREE: SessionLocals = { owner: 42, patreon: false, subscriber: false };
+const SUBSCRIBER: SessionLocals = {
+  owner: 42,
+  patreon: false,
+  subscriber: true,
+};
+const LIFETIME: SessionLocals = { owner: 42, patreon: true, subscriber: false };
+
+const SOURCES = ['web', 'ios', 'macos'] as const;
+
+describe('POST /api/image-occlusion/photo-to-deck — free photo terms', () => {
+  let server: http.Server;
+  let baseUrl: string;
+
+  beforeAll(async () => {
+    const app = express();
+    app.use(ImageOcclusionRouter());
+    await new Promise<void>((resolve) => {
+      server = app.listen(0, () => {
+        const { port } = server.address() as AddressInfo;
+        baseUrl = `http://127.0.0.1:${port}`;
+        resolve();
+      });
+    });
+  });
+
+  afterAll(async () => {
+    await new Promise<void>((resolve, reject) => {
+      server.close((err) => (err ? reject(err) : resolve()));
+    });
+  });
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockLocals = FREE;
+    photoTerms.photosThisMonth = 0;
+    photoTerms.disposableEmail = false;
+    photoTerms.flagReadFails = false;
+    photoTerms.boughtCredits = 0;
+    photoTerms.creditsSpent = 0;
+    photoTerms.creditReadFails = false;
+    photoTerms.ankifyComp = false;
+    photoTerms.apkgDir = fs.mkdtempSync(path.join(os.tmpdir(), 'photo-terms-'));
+    mockCountByNameForUser.mockImplementation(async () =>
+      Promise.resolve(photoTerms.photosThisMonth)
+    );
+    mockGetCardUsage.mockImplementation(async () => readCardUsage(photoTerms));
+    mockGetPlanInputs.mockImplementation(
+      fakeCreditReaders(photoTerms).getPlanInputs
+    );
+    mockMessageCreate.mockResolvedValue({
+      model: 'claude-sonnet-5',
+      stop_reason: 'end_turn',
+      content: [
+        {
+          type: 'text',
+          text: '[{"deck":"Cells","cards":[{"q":"What powers the cell?","a":"Mitochondria"}]}]',
+        },
+      ],
+      usage: { input_tokens: 100, output_tokens: 50 },
+    });
+    vi.spyOn(console, 'info').mockImplementation(() => undefined);
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    if (photoTerms.apkgDir.startsWith(os.tmpdir())) {
+      fs.rmSync(photoTerms.apkgDir, { recursive: true, force: true });
+    }
+  });
+
+  const postPhoto = async (source: string) => {
+    const response = await fetch(
+      `${baseUrl}/api/image-occlusion/photo-to-deck`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          imageBase64: ONE_BY_ONE_PNG_BASE64,
+          mediaType: 'image/png',
+          width: 1,
+          height: 1,
+          source,
+        }),
+      }
+    );
+    const contentType = response.headers.get('content-type') ?? '';
+    const body: unknown = contentType.includes('json')
+      ? await response.json()
+      : await response.arrayBuffer();
+    return { status: response.status, body };
+  };
+
+  describe.each(SOURCES)('from the %s client', (source) => {
+    it('refuses a free throwaway-email account before reading the photo, keeping the fields of the quota refusal', async () => {
+      photoTerms.disposableEmail = true;
+
+      const { status, body } = await postPhoto(source);
+
+      expect(status).toBe(429);
+      expect(body).toEqual({
+        message: THROWAWAY_MESSAGE,
+        code: 'disposable_email',
+        used: 0,
+        limit: 0,
+      });
+      expect(mockMessageCreate).not.toHaveBeenCalled();
+      expect(mockCountByNameForUser).not.toHaveBeenCalled();
+    });
+
+    it('logs the refusal with the client surface and no account detail', async () => {
+      photoTerms.disposableEmail = true;
+
+      await postPhoto(source);
+
+      expect(console.info).toHaveBeenCalledWith(
+        JSON.stringify({
+          event: 'photo_free_terms_refused',
+          reason: 'disposable_email',
+          surface: `photo_to_deck_${source}`,
+        })
+      );
+    });
+
+    it('refuses a throwaway-email account whose bought credits are under one call', async () => {
+      photoTerms.disposableEmail = true;
+      photoTerms.boughtCredits = 49;
+
+      const { status } = await postPhoto(source);
+
+      expect(status).toBe(429);
+    });
+
+    it('builds the deck for a free throwaway-email account whose bought credits cover the photo', async () => {
+      photoTerms.disposableEmail = true;
+      photoTerms.boughtCredits = 250;
+
+      const { status } = await postPhoto(source);
+
+      expect(status).toBe(200);
+      expect(mockMessageCreate).toHaveBeenCalledTimes(1);
+    });
+
+    it('keeps the 5-a-month quota for a throwaway-email account paying with bought credits', async () => {
+      photoTerms.disposableEmail = true;
+      photoTerms.boughtCredits = 250;
+      photoTerms.photosThisMonth = 5;
+
+      const { status, body } = await postPhoto(source);
+
+      expect(status).toBe(429);
+      expect(body).toEqual({ message: FREE_QUOTA_MESSAGE, used: 5, limit: 5 });
+    });
+
+    it('builds the deck for an ordinary free account under the quota', async () => {
+      photoTerms.photosThisMonth = 4;
+
+      const { status } = await postPhoto(source);
+
+      expect(status).toBe(200);
+      expect(mockGetPlanInputs).not.toHaveBeenCalled();
+      expect(track).toHaveBeenCalledWith(
+        'vision_photo_converted',
+        expect.objectContaining({
+          userId: 42,
+          props: expect.objectContaining({
+            surface: `photo_to_deck_${source}`,
+            card_count: 1,
+          }),
+        })
+      );
+    });
+
+    it('answers an ordinary free account at the quota with the same body as before', async () => {
+      photoTerms.photosThisMonth = 5;
+
+      const { status, body } = await postPhoto(source);
+
+      expect(status).toBe(429);
+      expect(body).toEqual({ message: FREE_QUOTA_MESSAGE, used: 5, limit: 5 });
+      expect(console.info).not.toHaveBeenCalledWith(
+        expect.stringContaining('photo_free_terms_refused')
+      );
+    });
+
+    it.each([
+      ['a monthly plan, Auto Sync or a pass', SUBSCRIBER],
+      ['lifetime', LIFETIME],
+    ])(
+      'builds the deck for a throwaway-email account on %s without reading the flag',
+      async (_label, locals) => {
+        mockLocals = locals;
+        photoTerms.disposableEmail = true;
+        photoTerms.photosThisMonth = 50;
+
+        const { status } = await postPhoto(source);
+
+        expect(status).toBe(200);
+        expect(mockGetCardUsage).not.toHaveBeenCalled();
+        expect(mockCountByNameForUser).not.toHaveBeenCalled();
+      }
+    );
+
+    it('refuses a throwaway-email account on an Ankify comp with no plan and no bought credits', async () => {
+      photoTerms.disposableEmail = true;
+      photoTerms.ankifyComp = true;
+
+      const { status, body } = await postPhoto(source);
+
+      expect(status).toBe(429);
+      expect(body).toMatchObject({ code: 'disposable_email' });
+    });
+
+    it.each([
+      ['no plan', false],
+      ['an Ankify comp', true],
+    ])(
+      'builds the deck for a throwaway-email account on %s with a bought pack, charged as the same account on an ordinary address',
+      async (_label, ankifyComp) => {
+        photoTerms.disposableEmail = true;
+        photoTerms.ankifyComp = ankifyComp;
+        photoTerms.boughtCredits = 250;
+
+        const { status } = await postPhoto(source);
+
+        expect(status).toBe(200);
+        const usage = vi
+          .mocked(track)
+          .mock.calls.find(([name]) => name === 'ai_usage_recorded');
+        expect(usage?.[1]).toMatchObject({
+          userId: 42,
+          props: { surface: `photo_to_deck_${source}` },
+        });
+        expect(usage?.[1]?.props).not.toHaveProperty('paid_with');
+      }
+    );
+
+    it.each([
+      ['no plan', false],
+      ['an Ankify comp', true],
+    ])(
+      'refuses a throwaway-email account on %s once its bought pack is spent',
+      async (_label, ankifyComp) => {
+        photoTerms.disposableEmail = true;
+        photoTerms.ankifyComp = ankifyComp;
+        photoTerms.boughtCredits = 250;
+        photoTerms.creditsSpent = 201;
+
+        const { status, body } = await postPhoto(source);
+
+        expect(status).toBe(429);
+        expect(body).toMatchObject({ code: 'disposable_email' });
+        expect(mockMessageCreate).not.toHaveBeenCalled();
+      }
+    );
+
+    it.each([
+      ['no plan', false],
+      ['an Ankify comp', true],
+    ])(
+      'charges an account on %s with a bought pack and an ordinary address as before, with no bought-credit stamp',
+      async (_label, ankifyComp) => {
+        photoTerms.ankifyComp = ankifyComp;
+        photoTerms.boughtCredits = 250;
+
+        const { status } = await postPhoto(source);
+
+        expect(status).toBe(200);
+        const usage = vi
+          .mocked(track)
+          .mock.calls.find(([name]) => name === 'ai_usage_recorded');
+        expect(usage?.[1]).toMatchObject({ userId: 42 });
+        expect(usage?.[1]?.props).not.toHaveProperty('paid_with');
+      }
+    );
+
+    it('asks a signed-out visitor to sign in, as before', async () => {
+      mockLocals = { owner: null, patreon: false, subscriber: false };
+
+      const { status, body } = await postPhoto(source);
+
+      expect(status).toBe(401);
+      expect(body).toEqual({ message: 'Authentication required' });
+      expect(mockGetCardUsage).not.toHaveBeenCalled();
+      expect(mockMessageCreate).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('when a terms read fails', () => {
+    it('builds the deck when the flag read fails, logging only the error name', async () => {
+      photoTerms.flagReadFails = true;
+
+      const { status } = await postPhoto('web');
+
+      expect(status).toBe(200);
+      expect(mockMessageCreate).toHaveBeenCalledTimes(1);
+      expect(console.warn).toHaveBeenCalledWith(
+        JSON.stringify({
+          event: 'photo_free_terms_read_failed',
+          read: 'throwaway_address',
+          error: 'DatabaseUnavailableError',
+        })
+      );
+    });
+
+    it('keeps the monthly quota when the flag read fails', async () => {
+      photoTerms.flagReadFails = true;
+      photoTerms.photosThisMonth = 5;
+
+      const { status, body } = await postPhoto('web');
+
+      expect(status).toBe(429);
+      expect(body).toEqual({ message: FREE_QUOTA_MESSAGE, used: 5, limit: 5 });
+    });
+
+    it('builds the deck for a throwaway-email account when the bought-credit read fails, logging only the error name', async () => {
+      photoTerms.disposableEmail = true;
+      photoTerms.creditReadFails = true;
+
+      const { status } = await postPhoto('web');
+
+      expect(status).toBe(200);
+      expect(console.warn).toHaveBeenCalledWith(
+        JSON.stringify({
+          event: 'photo_free_terms_read_failed',
+          read: 'bought_credits',
+          error: 'DatabaseUnavailableError',
+        })
+      );
+      expect(console.warn).not.toHaveBeenCalledWith(
+        expect.stringContaining('secret')
+      );
+    });
+  });
+
+  it('reads the flag of an ordinary free account and skips the bought-credit read', async () => {
+    await postPhoto('web');
+
+    expect(mockGetCardUsage).toHaveBeenCalledWith(42);
+    expect(mockGetPlanInputs).not.toHaveBeenCalled();
+  });
+});

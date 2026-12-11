@@ -7,10 +7,9 @@ import ImageOcclusionController from '../controllers/ImageOcclusionController';
 import { IoDraftController } from '../controllers/IoDraftController';
 import { PhotoToFlashcardsController } from '../controllers/PhotoToFlashcardsController';
 import { CreateImageOcclusionDeckUseCase } from '../usecases/imageOcclusion/CreateImageOcclusionDeckUseCase';
-import { PhotoToFlashcardsUseCase } from '../usecases/imageOcclusion/PhotoToFlashcardsUseCase';
+import { buildPhotoToFlashcardsUseCase } from '../usecases/imageOcclusion/buildPhotoToFlashcardsUseCase';
 import { IoDraftRepository } from '../data_layer/IoDraftRepository';
 import NotionRepository from '../data_layer/NotionRespository';
-import { EventsRepository } from '../data_layer/EventsRepository';
 import { getDatabase } from '../data_layer';
 import StorageHandler from '../lib/storage/StorageHandler';
 
@@ -33,7 +32,7 @@ const ImageOcclusionRouter = () => {
     new NotionRepository(getDatabase())
   );
   const ptf = new PhotoToFlashcardsController(
-    new PhotoToFlashcardsUseCase(new EventsRepository(getDatabase()))
+    buildPhotoToFlashcardsUseCase(getDatabase())
   );
 
   /**

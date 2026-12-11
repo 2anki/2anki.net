@@ -29,6 +29,7 @@ export type UploadErrorCode =
   | 'deck_builder_crash'
   | 'claude_refusal'
   | 'no_cards_generated'
+  | 'disposable_email'
   | 'unknown';
 
 import type { EmptyDeckReason } from '../usecases/jobs/EmptyDeckError';

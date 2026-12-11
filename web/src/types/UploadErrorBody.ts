@@ -36,6 +36,7 @@ export const UPLOAD_ERROR_CODES = [
   'deck_builder_crash',
   'claude_refusal',
   'no_cards_generated',
+  'disposable_email',
   'unknown',
 ] as const satisfies readonly UploadErrorCode[];
 

@@ -132,6 +132,8 @@
     "subheading": "Your monthly limit: {{limit}} cards. Get a pass to keep converting now.",
     "disposableEmail_one": "On a throwaway email address, you can convert up to {{count}} card at once. <email>Change your email</email> to convert more, or <plans>see the plans</plans>.",
     "disposableEmail_other": "On a throwaway email address, you can convert up to {{count}} cards at once. <email>Change your email</email> to convert more, or <plans>see the plans</plans>.",
+    "disposableEmailPhoto": "Free photos aren't available on a throwaway email address. <email>Change your email</email> to get them, or <plans>see the plans</plans>.",
+    "disposableEmailPhotoHint": "Free photos aren't available on a throwaway email address; bought AI credits still work. <email>Change your email</email> to get free photos, or <plans>see the plans</plans>.",
     "deckCapSubheading": "Get a pass to convert all of it now.",
     "payOnce": "Pay once — no subscription",
     "passIncludes": "Every pass includes",

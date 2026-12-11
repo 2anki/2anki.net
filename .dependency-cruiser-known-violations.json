@@ -1661,20 +1661,6 @@
   {
     "type": "dependency",
     "from": "src/routes/ImageOcclusionRouter.ts",
-    "to": "src/data_layer/EventsRepository.ts",
-    "unresolvedTo": "../data_layer/EventsRepository",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "warn",
-      "name": "no-layer-skip-to-data-layer"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/routes/ImageOcclusionRouter.ts",
     "to": "src/data_layer/index.ts",
     "unresolvedTo": "../data_layer",
     "dependencyTypes": [
@@ -1817,20 +1803,6 @@
     "from": "src/routes/McpRouter.ts",
     "to": "src/data_layer/DownloadRepository.ts",
     "unresolvedTo": "../data_layer/DownloadRepository",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "warn",
-      "name": "no-layer-skip-to-data-layer"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/routes/McpRouter.ts",
-    "to": "src/data_layer/EventsRepository.ts",
-    "unresolvedTo": "../data_layer/EventsRepository",
     "dependencyTypes": [
       "local",
       "import"
@@ -3652,20 +3624,6 @@
     "from": "src/routes/UploadRouter.ts",
     "to": "src/data_layer/DropboxRepository.ts",
     "unresolvedTo": "../data_layer/DropboxRepository",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "warn",
-      "name": "no-layer-skip-to-data-layer"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/routes/UploadRouter.ts",
-    "to": "src/data_layer/EventsRepository.ts",
-    "unresolvedTo": "../data_layer/EventsRepository",
     "dependencyTypes": [
       "local",
       "import"
