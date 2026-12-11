@@ -4,6 +4,7 @@ import LanguageDetector from 'i18next-browser-languagedetector';
 import { afterEach, describe, expect, it } from 'vitest';
 import {
   LANGUAGE_STORAGE_KEY,
+  SUPPORTED_LANGUAGES,
   createLocaleBackend,
   createI18nInitOptions,
   initI18n,
@@ -108,6 +109,21 @@ describe('i18n locale loading', () => {
     expect(instance.hasResourceBundle('de', 'landing')).toBe(true);
     expect(instance.hasResourceBundle('fr', 'common')).toBe(false);
   });
+
+  it.each(SUPPORTED_LANGUAGES.filter((language) => language !== 'en'))(
+    'loads %s through the locale backend and renders its own strings',
+    async (language) => {
+      const own = await import(`./locales/${language}/common.json`);
+      const instance = i18next.createInstance();
+      await instance
+        .use(localeBackend)
+        .init({ ...createI18nInitOptions(), lng: language });
+
+      expect(instance.resolvedLanguage).toBe(language);
+      expect(instance.t('language.label')).toBe(own.default.language.label);
+      expect(instance.hasResourceBundle(language, 'landing')).toBe(true);
+    }
+  );
 
   it('loads another language on demand when the user switches', async () => {
     const instance = i18next.createInstance();
