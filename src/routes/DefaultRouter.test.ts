@@ -18,6 +18,9 @@ const SERVED_SHELL =
 vi.mock('../controllers/IndexController/getIndexFileContents', () => ({
   getIndexFileContents: vi.fn(() => SHELL_HTML),
 }));
+vi.mock('../controllers/IndexController/getPrerenderedPage', () => ({
+  getPrerenderedPage: vi.fn(() => null),
+}));
 
 async function buildServer(...middleware: express.RequestHandler[]) {
   const { default: DefaultRouter } = await import('./DefaultRouter');
