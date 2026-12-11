@@ -34,7 +34,7 @@ Signed in (UNVERIFIED, no seeded user): open `/downloads`, wait for `GET /api/up
 | every signed-in kind (free, paying, pass holder incl. iOS-bought, Auto Sync, comp, throwaway email, credit pack or gift holder, unproven subscriber) | Same list and actions: the deck routes check only `RequireAuthentication`. Jobs appear for Notion conversions and for uploads that went async. | `src/routes/UploadRouter.ts`, `UploadService.ts`, `NotionController.convert` |
 | held-deck claim after sign-up | A claimed deck comes back from `POST /api/upload/claim` with a `downloadKey`, the same key shape the list downloads from. | `ClaimHeldDeckController.ts` |
 | flags | None on the deck list and preview routes; `UploadRouter.ts` reads `limit_wall_pass_first` only for held-deck claims. | `src/routes/UploadRouter.ts` |
-| MCP | `list_my_decks` and `get_deck_preview` read the same decks; connector decks download without login through `GET /api/mcp/decks/:objectId/download`. | `src/services/mcp/McpToolsService.ts`, `src/routes/McpDeckDownloadRouter.ts` |
+| MCP | `list_my_decks` and `get_deck_preview` read the same decks; connector decks download without login through `GET /api/mcp/decks/:objectId/download`. A deck held for a plan has no jobs row, so it is in neither list; on an empty account `list_my_decks` adds a note on how to make a deck unless a plan hold is waiting (`hasConnectorPlanHold`). | `src/services/mcp/McpToolsService.ts`, `src/routes/McpDeckDownloadRouter.ts` |
 | iOS | Which routes the app uses to list decks is UNVERIFIED; it lives in the separate app repo. | not in this repo |
 
 ## Gotchas

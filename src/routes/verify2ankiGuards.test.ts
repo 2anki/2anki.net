@@ -102,7 +102,12 @@ describe('verify.sh env guard', () => {
   const run = (args: string[], shellEnv: Record<string, string> = {}) =>
     spawnSync('bash', [VERIFY_SH, ...args], {
       encoding: 'utf8',
-      env: { PATH: process.env.PATH ?? '', HOME: dir, ...shellEnv },
+      env: {
+        PATH: process.env.PATH ?? '',
+        HOME: process.env.HOME ?? dir,
+        PYTHON: '/nonexistent',
+        ...shellEnv,
+      },
     });
 
   const checkEnv = (
@@ -177,6 +182,24 @@ describe('verify.sh env guard', () => {
     ],
     ['a ws: scheme', 'DATABASE_URL=ws:u@evil.example/n\n', '', 'DATABASE_URL'],
     [
+      'a wss: scheme',
+      'DATABASE_URL=wss:u@evil.example/n\n',
+      '',
+      'DATABASE_URL',
+    ],
+    [
+      'an https:/ scheme',
+      'DATABASE_URL=https:/u@evil.example/n\n',
+      '',
+      'DATABASE_URL',
+    ],
+    [
+      'an http:\\\\ scheme',
+      'DATABASE_URL=http:\\\\u@evil.example/n\n',
+      '',
+      'DATABASE_URL',
+    ],
+    [
       'a multiline quoted value',
       'DATABASE_URL="postgres://u@localhost/n\n?host=evil.example"\n',
       '',
@@ -247,6 +270,52 @@ describe('verify.sh env guard', () => {
         status: 1,
         named: true,
       });
+    },
+    GUARD_TIMEOUT_MS
+  );
+
+  const LOCAL_URL = 'DATABASE_URL=postgres://a@localhost/n\n';
+
+  it.each([
+    ['in the shell', '', '', { PGHOST: 'evil.example' }],
+    ['in the env file', 'PGHOST=evil.example\n', '', {}],
+    ['in the checkout .env', '', 'PGHOST=evil.example\n', {}],
+  ])(
+    'refuses PGHOST %s when DATABASE_URL is only in the checkout .env',
+    (_label, body, checkoutExtra, shellEnv) => {
+      const result = checkEnv(body, `${LOCAL_URL}${checkoutExtra}`, shellEnv);
+      expect({
+        status: result.status,
+        named: result.stderr.includes('"evil.example" is not local'),
+      }).toEqual({ status: 1, named: true });
+    },
+    GUARD_TIMEOUT_MS
+  );
+
+  it.each([
+    ['PGHOSTADDR in the shell', { PGHOSTADDR: '203.0.113.7' }, 'PGHOSTADDR'],
+    ['PGSERVICE in the shell', { PGSERVICE: 'prod' }, 'PGSERVICE'],
+    ['PGHOST in a host list', { PGHOST: 'localhost,evil.example' }, 'PGHOST'],
+  ])(
+    'refuses %s whatever DATABASE_URL says',
+    (_label, shellEnv, reason) => {
+      const result = checkEnv(LOCAL_URL, '', shellEnv);
+      expect({
+        status: result.status,
+        named: result.stderr.includes(reason),
+      }).toEqual({ status: 1, named: true });
+    },
+    GUARD_TIMEOUT_MS
+  );
+
+  it(
+    'refuses PGSERVICE from the env file',
+    () => {
+      const result = checkEnv(`${LOCAL_URL}PGSERVICE=prod\n`);
+      expect({
+        status: result.status,
+        named: result.stderr.includes('PGSERVICE'),
+      }).toEqual({ status: 1, named: true });
     },
     GUARD_TIMEOUT_MS
   );

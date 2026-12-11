@@ -57,7 +57,7 @@ End state that proves it: the `POST /api/upload/file` response is 200 with `Cont
 | Auto Sync | Paying only through the subscriber rule (row on `linked_email`, or on a proven `email`); lifetime `patreon` is paying. | `getIsSubscriber`, `configureUserLocal.ts` |
 | comp `ankify_access` only | Free: comp is not in `res.locals`. | `configureUserLocal.ts` |
 | flags | `thin_deck_ai_offer` (preview offer), `ai_credits_gift` (gift card), `signed_in_wall_split`, `limit_wall_pass_first`. | `src/lib/featureFlags/` |
-| MCP | `convert_to_deck` and `create_deck` reuse the upload service with `res.locals.mcp_auth`; over-limit sets `X-Cards-Over-Limit`. | `src/services/mcp/McpToolsService.ts` |
+| MCP | `convert_to_deck` and a flat `create_deck` reuse the upload service with `res.locals.mcp_auth`; over-limit sets `X-Cards-Over-Limit`. A `create_deck` with subdecks is built by the connector's own builder (`buildSubdeckDeck`) and checks the card limit itself (see mcp-connector.md). | `src/services/mcp/McpToolsService.ts` |
 | iOS | Same `POST /api/upload/file`, persisted source `app`. | `UploadService.ts` |
 
 ## Gotchas

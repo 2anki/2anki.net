@@ -13,7 +13,7 @@ Build a mind map in the browser and export it as a deck. Limits are tiered acros
 
 - Sidebar "Mind maps" (`nav.mindMaps`) goes to `/mindmaps`.
 - "New map" (`mindmaps.newMap` in `web/src/lib/i18n/locales/en/tools.json`) creates a map and opens `/mindmaps/<id>`.
-- At the cap the client opens `MindmapLimitModal` before calling the API: "You've reached your limit of {{count}} mind maps", "Upgrade" (to `/pricing?source=mindmap-limit`, only when `canUpgrade`), "Not now" or "Close".
+- At the cap the client opens `MindmapLimitModal` before calling the API: "You've reached your limit of {{count}} mind maps", "Upgrade" (to `/pricing/?source=mindmap-limit`, only when `canUpgrade`), "Not now" or "Close".
 - Editor: "Rename map", node actions rename, delete and color, "Back" to `/mindmaps`.
 
 ## Driving it with Playwright
