@@ -1,7 +1,9 @@
 import express from 'express';
+import axios, { AxiosError } from 'axios';
 
 import { isPaying } from '../../../lib/isPaying';
 import { getUploadLimits } from '../../../lib/misc/getUploadLimits';
+import { REQUEST_TIMEOUT_MS } from '../../../lib/httpServerTimeouts';
 import { handleUploadLimitError } from './handleUploadLimitError';
 import { getDatabase } from '../../../data_layer';
 import { getOwner } from '../../../lib/User/getOwner';
@@ -17,6 +19,20 @@ import {
   NATIVE_GOOGLE_APPS_EXPORT_MIMES,
 } from './createGoogleDriveDownloadLink';
 import instrumentedAxios from '../../../services/observability/instrumentedAxios';
+
+const TOO_LARGE_BODY = {
+  code: 'too_large',
+  message:
+    'Upload failed — the file is over your plan’s size limit. Try splitting it.',
+};
+
+interface DownloadedDriveFile {
+  originalname: string;
+  size: number;
+  buffer: Buffer;
+}
+
+class DriveDownloadTooLargeError extends Error {}
 
 function resolveUrlAndName(file: GoogleDriveFile): {
   url: string;
@@ -36,11 +52,79 @@ function resolveUrlAndName(file: GoogleDriveFile): {
   };
 }
 
+function declaredSizeOf(file: GoogleDriveFile): number | null {
+  const declared: unknown = file.sizeBytes;
+  if (typeof declared === 'number' && Number.isFinite(declared)) {
+    return declared;
+  }
+  return null;
+}
+
+function declaredKnownTotal(files: GoogleDriveFile[]): number {
+  return files.reduce((total, file) => total + (declaredSizeOf(file) ?? 0), 0);
+}
+
+function isOverMaxContentLength(error: unknown): boolean {
+  return (
+    axios.isAxiosError(error) &&
+    error.code === AxiosError.ERR_BAD_RESPONSE &&
+    error.message.startsWith('maxContentLength')
+  );
+}
+
+function toBuffer(data: ArrayBuffer | Buffer): Buffer {
+  return Buffer.isBuffer(data) ? data : Buffer.from(data);
+}
+
+async function downloadWithinBudget(
+  files: GoogleDriveFile[],
+  googleDriveAuth: string,
+  budgetBytes: number,
+  signal: AbortSignal
+): Promise<DownloadedDriveFile[]> {
+  const downloaded: DownloadedDriveFile[] = [];
+  let usedBytes = 0;
+  for (const file of files) {
+    const remainingBytes = budgetBytes - usedBytes;
+    const { url, originalname } = resolveUrlAndName(file);
+    let buffer: Buffer;
+    try {
+      const contents = await instrumentedAxios.get<ArrayBuffer | Buffer>(
+        'google_drive',
+        url,
+        {
+          headers: {
+            Authorization: `Bearer ${googleDriveAuth}`,
+          },
+          responseType: 'arraybuffer',
+          maxContentLength: remainingBytes,
+          maxBodyLength: remainingBytes,
+          signal,
+        }
+      );
+      buffer = toBuffer(contents.data);
+    } catch (error) {
+      if (isOverMaxContentLength(error)) {
+        throw new DriveDownloadTooLargeError();
+      }
+      throw error;
+    }
+    usedBytes += buffer.length;
+    if (usedBytes > budgetBytes) {
+      throw new DriveDownloadTooLargeError();
+    }
+    downloaded.push({ originalname, size: buffer.length, buffer });
+  }
+  return downloaded;
+}
+
 export async function handleGoogleDrive(
   req: express.Request,
   res: express.Response,
   handleUpload: (req: express.Request, res: express.Response) => void
 ) {
+  const deadline = new AbortController();
+  const deadlineTimer = setTimeout(() => deadline.abort(), REQUEST_TIMEOUT_MS);
   try {
     const files = getFilesOrEmpty<GoogleDriveFile>(req.body);
     if (isEmptyUpload(files)) {
@@ -61,8 +145,7 @@ export async function handleGoogleDrive(
 
     const paying = isPaying(res.locals);
     const limits = getUploadLimits(paying);
-    const totalSize = files.reduce((acc, file) => acc + file.sizeBytes, 0);
-    if (!paying && totalSize > limits.fileSize) {
+    if (!paying && declaredKnownTotal(files) > limits.fileSize) {
       handleUploadLimitError(req, res, new Error('File too large'));
       return;
     }
@@ -73,30 +156,25 @@ export async function handleGoogleDrive(
     }
 
     // @ts-ignore — Express request does not declare files in its type
-    req.files = await Promise.all(
-      files.map(async (file) => {
-        const { url, originalname } = resolveUrlAndName(file);
-        const contents = await instrumentedAxios.get<ArrayBuffer>(
-          'google_drive',
-          url,
-          {
-            headers: {
-              Authorization: `Bearer ${googleDriveAuth}`,
-            },
-            responseType: 'arraybuffer',
-          }
-        );
-        const buffer = Buffer.from(contents.data);
-        return {
-          originalname,
-          size: buffer.length,
-          buffer,
-        };
-      })
+    req.files = await downloadWithinBudget(
+      files,
+      googleDriveAuth,
+      limits.fileSize,
+      deadline.signal
     );
     handleUpload(req, res);
   } catch (error) {
+    if (error instanceof DriveDownloadTooLargeError) {
+      console.info('[handleGoogleDrive] refused a download over the size cap', {
+        requestId: res.locals.requestId,
+        paying: isPaying(res.locals),
+      });
+      res.status(413).json(TOO_LARGE_BODY);
+      return;
+    }
     console.error('[handleGoogleDrive] failed:', error);
     res.status(400).send('Error handling Google Drive files');
+  } finally {
+    clearTimeout(deadlineTimer);
   }
 }

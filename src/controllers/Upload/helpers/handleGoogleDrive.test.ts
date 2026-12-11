@@ -1,5 +1,6 @@
 import { vi, type Mocked } from 'vitest';
 import type express from 'express';
+import { AxiosError, type AxiosRequestConfig } from 'axios';
 
 vi.mock('../../../services/observability/instrumentedAxios');
 
@@ -17,10 +18,6 @@ vi.mock('../../../data_layer/GoogleDriveRepository', () => ({
 
 vi.mock('../../../lib/User/getOwner', () => ({
   getOwner: vi.fn().mockReturnValue(null),
-}));
-
-vi.mock('../../../lib/isPaying', () => ({
-  isPaying: vi.fn().mockReturnValue(false),
 }));
 
 vi.mock('../../../lib/integrations/stripe', () => ({
@@ -44,6 +41,13 @@ vi.mock('../../../services/UsersService');
 
 import instrumentedAxios from '../../../services/observability/instrumentedAxios';
 import { handleGoogleDrive } from './handleGoogleDrive';
+import {
+  FREE_USER_MAX_UPLOAD_SIZE,
+  PAYING_MAX_UPLOAD_SIZE,
+} from '../../../lib/misc/getUploadLimits';
+import { REQUEST_TIMEOUT_MS } from '../../../lib/httpServerTimeouts';
+import { getOwner } from '../../../lib/User/getOwner';
+import { GoogleDriveRepository } from '../../../data_layer/GoogleDriveRepository';
 
 const mockedAxios = instrumentedAxios as Mocked<typeof instrumentedAxios>;
 
@@ -62,15 +66,21 @@ function makeReq(
 interface FakeRes {
   statusCode: number;
   sentBody: string;
+  jsonBody: unknown;
+  redirectedTo: string | null;
   status: (code: number) => FakeRes;
   send: (body: string) => FakeRes;
+  json: (body: unknown) => FakeRes;
+  redirect: (url: string) => FakeRes;
   locals: Record<string, unknown>;
 }
 
-function makeRes(): FakeRes {
+function makeRes(locals: Record<string, unknown> = {}): FakeRes {
   const res: FakeRes = {
     statusCode: 200,
     sentBody: '',
+    jsonBody: null,
+    redirectedTo: null,
     status(code: number) {
       res.statusCode = code;
       return res;
@@ -79,7 +89,15 @@ function makeRes(): FakeRes {
       res.sentBody = body;
       return res;
     },
-    locals: {},
+    json(body: unknown) {
+      res.jsonBody = body;
+      return res;
+    },
+    redirect(url: string) {
+      res.redirectedTo = url;
+      return res;
+    },
+    locals,
   };
   return res;
 }
@@ -278,5 +296,263 @@ describe('handleGoogleDrive — native Google Apps mime types', () => {
     );
     expect(res.statusCode).toBe(400);
     expect(handleUpload).not.toHaveBeenCalled();
+  });
+});
+
+const MULTER_TOO_LARGE_BODY = {
+  code: 'too_large',
+  message:
+    'Upload failed — the file is over your plan’s size limit. Try splitting it.',
+};
+
+function driveServesBodiesOf(lengths: number[]) {
+  const remaining = [...lengths];
+  mockedAxios.get.mockImplementation((async (
+    _service: string,
+    _url: string,
+    config?: AxiosRequestConfig
+  ) => {
+    const length = remaining.shift() ?? 0;
+    const cap = config?.maxContentLength ?? -1;
+    if (cap > -1 && length > cap) {
+      throw new AxiosError(
+        `maxContentLength size of ${cap} exceeded`,
+        AxiosError.ERR_BAD_RESPONSE
+      );
+    }
+    return { data: Buffer.alloc(length) };
+  }) as never);
+}
+
+function driveIgnoresTheCapAndServes(length: number) {
+  mockedAxios.get.mockResolvedValue({ data: Buffer.alloc(length) } as never);
+}
+
+async function importDrive(files: object[], locals: Record<string, unknown>) {
+  const req = makeReq(files);
+  const res = makeRes(locals);
+  const handleUpload = vi.fn();
+  await handleGoogleDrive(
+    req,
+    res as unknown as express.Response,
+    handleUpload
+  );
+  return { req, res, handleUpload };
+}
+
+function configOfCall(index: number): AxiosRequestConfig {
+  return mockedAxios.get.mock.calls[index][2] as AxiosRequestConfig;
+}
+
+describe('handleGoogleDrive — size cap on the bytes Google actually sends', () => {
+  const overFreeCap = FREE_USER_MAX_UPLOAD_SIZE + 1;
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.useRealTimers();
+  });
+
+  it('refuses a file declared as 0 bytes whose real body is over the cap', async () => {
+    driveServesBodiesOf([overFreeCap]);
+    const { res, handleUpload } = await importDrive(
+      [{ ...basePdfFile, sizeBytes: 0 }],
+      {}
+    );
+    expect(res.statusCode).toBe(413);
+    expect(res.jsonBody).toEqual(MULTER_TOO_LARGE_BODY);
+    expect(handleUpload).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['missing', undefined],
+    ['null, as JSON sends NaN', null],
+    ['not a number', 'lots'],
+  ])(
+    'refuses an over-cap body when the declared size is %s',
+    async (_label, sizeBytes) => {
+      driveServesBodiesOf([overFreeCap]);
+      const { res, handleUpload } = await importDrive(
+        [{ ...basePdfFile, sizeBytes }],
+        {}
+      );
+      expect(res.statusCode).toBe(413);
+      expect(res.jsonBody).toEqual(MULTER_TOO_LARGE_BODY);
+      expect(handleUpload).not.toHaveBeenCalled();
+    }
+  );
+
+  it('asks Google for at most the free cap for a free caller', async () => {
+    driveServesBodiesOf([1024]);
+    await importDrive([basePdfFile], {});
+    expect(configOfCall(0)).toMatchObject({
+      maxContentLength: FREE_USER_MAX_UPLOAD_SIZE,
+      maxBodyLength: FREE_USER_MAX_UPLOAD_SIZE,
+    });
+  });
+
+  it('refuses an over-cap body even when the HTTP edge ignores maxContentLength', async () => {
+    driveIgnoresTheCapAndServes(overFreeCap);
+    const { res, handleUpload } = await importDrive(
+      [{ ...basePdfFile, sizeBytes: 0 }],
+      {}
+    );
+    expect(res.statusCode).toBe(413);
+    expect(res.jsonBody).toEqual(MULTER_TOO_LARGE_BODY);
+    expect(handleUpload).not.toHaveBeenCalled();
+  });
+
+  it('refuses several files that are each under the cap but together over it', async () => {
+    const sixtyMb = 60 * 1024 * 1024;
+    driveServesBodiesOf([sixtyMb, sixtyMb]);
+    const { res, handleUpload } = await importDrive(
+      [
+        { ...basePdfFile, id: 'first', sizeBytes: 0 },
+        { ...basePdfFile, id: 'second', sizeBytes: 0 },
+      ],
+      {}
+    );
+    expect(configOfCall(1).maxContentLength).toBe(
+      FREE_USER_MAX_UPLOAD_SIZE - sixtyMb
+    );
+    expect(res.statusCode).toBe(413);
+    expect(res.jsonBody).toEqual(MULTER_TOO_LARGE_BODY);
+    expect(handleUpload).not.toHaveBeenCalled();
+  });
+
+  it('downloads one file at a time so N files cannot multiply the memory', async () => {
+    let inFlight = 0;
+    let mostInFlight = 0;
+    mockedAxios.get.mockImplementation((async () => {
+      inFlight += 1;
+      mostInFlight = Math.max(mostInFlight, inFlight);
+      await new Promise((resolve) => setImmediate(resolve));
+      inFlight -= 1;
+      return { data: Buffer.from('small') };
+    }) as never);
+    const { handleUpload } = await importDrive(
+      [
+        { ...basePdfFile, id: 'a' },
+        { ...basePdfFile, id: 'b' },
+        { ...basePdfFile, id: 'c' },
+      ],
+      {}
+    );
+    expect(mockedAxios.get).toHaveBeenCalledTimes(3);
+    expect(mostInFlight).toBe(1);
+    expect(handleUpload).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ['a subscriber or pass holder', { subscriber: true }],
+    ['a lifetime patron', { patreon: true }],
+  ])(
+    'gives %s the paying cap on the same over-free-cap body',
+    async (_label, locals) => {
+      driveServesBodiesOf([overFreeCap]);
+      const { req, handleUpload } = await importDrive(
+        [{ ...basePdfFile, sizeBytes: 0 }],
+        locals
+      );
+      expect(configOfCall(0)).toMatchObject({
+        maxContentLength: PAYING_MAX_UPLOAD_SIZE,
+        maxBodyLength: PAYING_MAX_UPLOAD_SIZE,
+      });
+      expect(handleUpload).toHaveBeenCalledTimes(1);
+      const reqFiles = (req as unknown as { files: { size: number }[] }).files;
+      expect(reqFiles[0].size).toBe(overFreeCap);
+    }
+  );
+
+  it('hands an honest file under the cap to the upload path with its bytes', async () => {
+    driveServesBodiesOf([2048]);
+    const { req, res, handleUpload } = await importDrive([basePdfFile], {});
+    expect(handleUpload).toHaveBeenCalledWith(req, res);
+    const reqFiles = (
+      req as unknown as {
+        files: { originalname: string; size: number; buffer: Buffer }[];
+      }
+    ).files;
+    expect(reqFiles).toEqual([
+      { originalname: 'lecture.pdf', size: 2048, buffer: Buffer.alloc(2048) },
+    ]);
+  });
+
+  it('refuses a signed-in free caller the same way once their picks are saved', async () => {
+    vi.mocked(getOwner).mockReturnValueOnce(42);
+    driveServesBodiesOf([overFreeCap]);
+    const { res, handleUpload } = await importDrive(
+      [{ ...basePdfFile, sizeBytes: 0 }],
+      {}
+    );
+    const savedRepo = vi.mocked(GoogleDriveRepository).mock.results[0]
+      .value as { saveFiles: ReturnType<typeof vi.fn> };
+    expect(savedRepo.saveFiles).toHaveBeenCalledWith(
+      [expect.objectContaining({ id: 'pdf-file-id' })],
+      42
+    );
+    expect(res.statusCode).toBe(413);
+    expect(res.jsonBody).toEqual(MULTER_TOO_LARGE_BODY);
+    expect(handleUpload).not.toHaveBeenCalled();
+  });
+
+  it('keeps sending a free caller who declares an over-cap total to the limit page', async () => {
+    driveServesBodiesOf([1024]);
+    const { res, handleUpload } = await importDrive(
+      [{ ...basePdfFile, sizeBytes: overFreeCap }],
+      {}
+    );
+    expect(res.redirectedTo).toBe('/limit?kind=file_size');
+    expect(mockedAxios.get).not.toHaveBeenCalled();
+    expect(handleUpload).not.toHaveBeenCalled();
+  });
+
+  it('gives up on a download that outlives the upload request timeout', async () => {
+    vi.useFakeTimers();
+    mockedAxios.get.mockImplementation(
+      ((_service: string, _url: string, config?: AxiosRequestConfig) =>
+        new Promise((_resolve, reject) => {
+          config?.signal?.addEventListener?.('abort', () =>
+            reject(new AxiosError('canceled', AxiosError.ERR_CANCELED))
+          );
+        })) as never
+    );
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const req = makeReq([basePdfFile]);
+    const res = makeRes();
+    const handleUpload = vi.fn();
+    const pending = handleGoogleDrive(
+      req,
+      res as unknown as express.Response,
+      handleUpload
+    );
+    await vi.advanceTimersByTimeAsync(REQUEST_TIMEOUT_MS - 1);
+    expect(res.statusCode).toBe(200);
+    await vi.advanceTimersByTimeAsync(1);
+    await pending;
+    errorSpy.mockRestore();
+    vi.useRealTimers();
+    expect(res.statusCode).toBe(400);
+    expect(handleUpload).not.toHaveBeenCalled();
+  });
+
+  it('keeps every download on the pinned google_drive service and Drive host', async () => {
+    driveServesBodiesOf([10, 10]);
+    await importDrive([basePdfFile, baseDocFile], {});
+    expect(mockedAxios.get).toHaveBeenCalledTimes(2);
+    for (const [service, url, config] of mockedAxios.get.mock.calls) {
+      expect(service).toBe('google_drive');
+      expect(new URL(url).origin).toBe('https://www.googleapis.com');
+      expect(
+        Object.keys(config as AxiosRequestConfig).sort((a, b) =>
+          a.localeCompare(b)
+        )
+      ).toEqual([
+        'headers',
+        'maxBodyLength',
+        'maxContentLength',
+        'responseType',
+        'signal',
+      ]);
+    }
   });
 });
