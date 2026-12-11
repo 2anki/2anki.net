@@ -1652,6 +1652,7 @@ describe('UploadService.handleUpload — error paths', () => {
               cardOptions,
               requestId
             ),
+          hasWaitingHold: (owner) => uploadService.hasConnectorPlanHold(owner),
         },
         'https://mcp.test'
       );
@@ -12411,5 +12412,66 @@ describe('UploadService.restartClaudeJob — the free AI credits gift', () => {
 
     expect(capturedStatus()).toBe(202);
     releaseCreditMarker(held);
+  });
+});
+
+describe('UploadService.hasConnectorPlanHold', () => {
+  const NOW = new Date('2026-12-11T12:00:00Z');
+  const IN_A_WEEK = new Date('2026-12-18T12:00:00Z');
+  const AN_HOUR_AGO = new Date('2026-12-11T11:00:00Z');
+
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(NOW);
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  function serviceWith(heldDeck: InMemoryHeldDeckRepository) {
+    return new UploadService(
+      buildRepository(),
+      {} as JobRepository,
+      buildUsersRepo(),
+      ...fakeUploadServiceDeps({ heldDeck })
+    );
+  }
+
+  async function storeHold(
+    heldDeck: InMemoryHeldDeckRepository,
+    anonId: string,
+    expiresAt: Date
+  ) {
+    await heldDeck.insert({
+      storageKey: 'held/source.md',
+      anonId,
+      filename: 'source.md',
+      cardCount: 0,
+      cardsHeldBack: 140,
+      expiresAt,
+      source: 'mcp',
+    });
+  }
+
+  it('is true while the owner has a plan hold waiting', async () => {
+    const heldDeck = new InMemoryHeldDeckRepository();
+    await storeHold(heldDeck, 'plan:42', IN_A_WEEK);
+
+    expect(await serviceWith(heldDeck).hasConnectorPlanHold('42')).toBe(true);
+  });
+
+  it.each<[string, [string, Date][]]>([
+    ['no hold', []],
+    ['only an expired hold', [['plan:42', AN_HOUR_AGO]]],
+    ['only another owner’s hold', [['plan:43', IN_A_WEEK]]],
+    ['only a sign-up hold under the same id', [['42', IN_A_WEEK]]],
+  ])('is false with %s', async (_label, holds) => {
+    const heldDeck = new InMemoryHeldDeckRepository();
+    for (const [anonId, expiresAt] of holds) {
+      await storeHold(heldDeck, anonId, expiresAt);
+    }
+
+    expect(await serviceWith(heldDeck).hasConnectorPlanHold('42')).toBe(false);
   });
 });

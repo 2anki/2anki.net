@@ -88,7 +88,7 @@ const EMPTY_BACK_MESSAGE =
   'Some cards have an empty back. Every card needs both a front and a back.';
 const GENERIC_CONVERT_ERROR = 'Could not convert this input.';
 const NO_DECKS_YET_NOTE =
-  'No decks yet. create_deck makes one from cards written in the conversation, convert_to_deck from pasted notes, a shared file or a link, and photo_to_deck reads cards from a photo of notes.';
+  'No decks yet. create_deck makes one from cards written in the conversation; convert_to_deck makes one from pasted notes, a shared file or a link; photo_to_deck reads cards from a photo of notes.';
 const MONTHLY_LIMIT_CODE = 'monthly_limit';
 export const MONTHLY_PHOTO_LIMIT_CODE = 'monthly_photo_limit';
 const HELD_FOR_PLAN_CODE = 'held_for_plan';
@@ -554,6 +554,17 @@ export interface DeckSummary {
   downloadUrl: string | null;
 }
 
+export interface DeckListing {
+  decks: DeckSummary[];
+  total: number;
+  note?: string;
+}
+
+export interface DeckListResult {
+  listing: DeckListing;
+  empty: boolean;
+}
+
 export interface SampleCard {
   front: string;
   back: string;
@@ -649,6 +660,7 @@ export interface ConnectorPlanHolds {
     cardOptions: Record<string, unknown>,
     requestId: string | undefined
   ): Promise<Date | null>;
+  hasWaitingHold(owner: string): Promise<boolean>;
 }
 
 export class DeckNotReadyError extends Error {
@@ -815,10 +827,7 @@ export class McpToolsService {
     }
   }
 
-  async listMyDecks(
-    owner: string,
-    limit = 20
-  ): Promise<{ decks: DeckSummary[]; total: number; note?: string }> {
+  async listMyDecks(owner: string, limit = 20): Promise<DeckListResult> {
     const cappedLimit = Math.min(Math.max(limit, 1), 100);
     const jobs = await this.jobLister.getJobsByOwner(owner);
     const decks = jobs.slice(0, cappedLimit).map((job) => ({
@@ -828,16 +837,27 @@ export class McpToolsService {
       downloadUrl:
         job.download_key != null ? this.jobDownloadUrl(job.object_id) : null,
     }));
-    const result: { decks: DeckSummary[]; total: number; note?: string } = {
-      decks,
-      total: jobs.length,
-    };
-    if (jobs.length === 0) {
-      result.note = NO_DECKS_YET_NOTE;
-    } else if (jobs.length > decks.length) {
-      result.note = `Showing ${decks.length} of ${jobs.length} decks, newest first. Pass a higher limit for more.`;
+    const listing: DeckListing = { decks, total: jobs.length };
+    if (jobs.length > decks.length) {
+      listing.note = `Showing ${decks.length} of ${jobs.length} decks, newest first. Pass a higher limit for more.`;
     }
-    return result;
+    if (jobs.length > 0) {
+      return { listing, empty: false };
+    }
+    if (await this.mayHaveHeldDeck(owner)) {
+      return { listing, empty: false };
+    }
+    listing.note = NO_DECKS_YET_NOTE;
+    return { listing, empty: true };
+  }
+
+  private async mayHaveHeldDeck(owner: string): Promise<boolean> {
+    try {
+      return await this.planHolds.hasWaitingHold(owner);
+    } catch (error) {
+      console.warn('[mcp] held deck read failed', errorName(error));
+      return true;
+    }
   }
 
   async getDeckPreview(

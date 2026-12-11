@@ -762,7 +762,7 @@ function mcpTools(service: UploadService) {
     {} as never,
     {} as never,
     {} as never,
-    { holdForPlan: async () => null },
+    { holdForPlan: async () => null, hasWaitingHold: async () => false },
     'https://mcp.test'
   );
 }

@@ -3813,6 +3813,14 @@ class UploadService {
     });
   }
 
+  async hasConnectorPlanHold(owner: string): Promise<boolean> {
+    const hold = await this.heldDeckRepository.findNewestClaimable(
+      planHoldKey(owner),
+      new Date()
+    );
+    return hold != null;
+  }
+
   // An owner keeps at most MAX_PLAN_HOLDS waiting plan holds. The newest deck
   // always wins: once it is stored, the oldest waiting ones past the cap go,
   // so a failed upload or insert never costs an old deck. Eviction is

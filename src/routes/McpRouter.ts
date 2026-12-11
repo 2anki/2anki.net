@@ -99,6 +99,7 @@ const McpRouter = () => {
           cardOptions,
           requestId
         ),
+      hasWaitingHold: (owner) => uploadService.hasConnectorPlanHold(owner),
     }
   );
 
