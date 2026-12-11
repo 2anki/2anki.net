@@ -196,6 +196,8 @@ List each judgment call the trio made, so the morning review is a yes/no, not an
     the top of the body), then add the `in-progress` label to the PR and its issue (`CLAUDE.md` › Git). Tier 2/3 bodies MUST carry the `## Decisions made overnight` section.
     Every `feat:`/`fix:`/`perf:`/`refactor:` body carries `## Who else this reaches` per
     `.claude/agents/engineer.md` step 10 (the merge hook denies a `src/` or `web/src/` diff without it).
+    Before `/ship`, run the step-10 self-check (every row and every "unchanged" claim names the test
+    that fails if it is wrong) and put its `self-check:` line in the issue's log line.
     If the diff touches `web/src/`, add the `## Browser check` attestation per
     `.claude/docs/browser-attestation.md` (out-clause when there's no runtime-visible effect —
     don't claim a check you didn't run). Link the issue.
