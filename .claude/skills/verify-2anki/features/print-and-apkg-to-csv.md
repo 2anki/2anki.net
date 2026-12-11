@@ -28,6 +28,7 @@ A CSV export can reuse the deck the upload recipe leaves in the evidence folder 
 | signed-out | Page renders; both print APIs need an owner (401). | Up to 21 notes; more answers `requires_account`. | `src/routes/middleware/PrintQuotaMiddleware.ts`, `ApkgController` and `ExportApkgToCsvUseCase` |
 | free | 1 full PDF a month (`MONTHLY_PRINT_LIMIT`), then 402; usage counted on a 200 finish. `freePrintAvailable` in `getLocals` tells the web. | Up to 100 notes. | `CheckMonthlyPrintLimitUseCase`, `UsersControllers.ts` |
 | paying / pass holder | No print quota. | Unlimited. | `isPaying` in `printQuotaMiddleware`, `ApkgController` |
+| Auto Sync | Paying only through the subscriber rule (row on `linked_email` or a proven `email`). | Same. | `getIsSubscriber` |
 | comp `ankify_access` only / unproven email-matched subscriber | Free quota. | Free cap. | `configureUserLocal.ts`, `getIsSubscriber` |
 | expired cookie | Print APIs 401. | Treated as signed out: 21 notes. | `RequireAuthentication` on `POST /api/apkg/pdf` |
 | throwaway email / credit pack / AI-credit gift | No rule of their own. | No rule of their own. | no reference in `ApkgController` or `CheckMonthlyPrintLimitUseCase` |

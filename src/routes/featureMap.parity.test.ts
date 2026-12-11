@@ -60,6 +60,9 @@ const readAppRoutes = (source: string): AppRoute[] => {
     const end = openingTagEnd(source, match.index);
     const tag = source.slice(match.index, end);
     const declared = /\bpath="([^"]+)"/.exec(tag)?.[1];
+    if (declared == null && /\bpath\s*=/.test(tag)) {
+      throw new Error(`App.tsx route path is not a "literal": ${tag}`);
+    }
     const parent = [...open].reverse().find((entry) => entry != null);
     const resolved =
       declared == null || declared === '*'
@@ -130,6 +133,13 @@ describe('feature map covers the SPA route table', () => {
 
   it('resolves nested routes against their parent', () => {
     expect(appRoutePaths).toContain('/ops/today');
+  });
+
+  it.each([
+    ['<Route path={paths.upload} element={<Upload />} />'],
+    ["<Route path='/upload' element={<Upload />} />"],
+  ])('refuses a route path it cannot read: %s', (tag) => {
+    expect(() => readAppRoutes(tag)).toThrow('not a "literal"');
   });
 
   it('finds <Route> declarations in App.tsx only', () => {

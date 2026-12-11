@@ -5,6 +5,7 @@
 #   verify.sh doctor    read-only: is the running instance ours and worth driving
 #   verify.sh cleanup   stop only the process groups launch started
 #   verify.sh run-dir   print the current run directory
+#   verify.sh check-env FILE...  refuse env files that would point launch off this machine
 #
 # Everything a run produces lives in one run directory:
 #   <run>/state/      process group records (removed by cleanup)
@@ -16,7 +17,8 @@ set -euo pipefail
 
 SERVER_PORT=2020
 WEB_PORT=3000
-ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../.." && pwd)"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+ROOT_DIR="$(cd "$SCRIPT_DIR/../../../.." && pwd)"
 HOME_DIR="${VERIFY_2ANKI_HOME:-$HOME/.cache/verify-2anki}"
 CURRENT_LINK="$HOME_DIR/current"
 
@@ -47,29 +49,8 @@ resolve_env_file() {
   fi
 }
 
-env_value() {
-  local file="$1" key="$2" from_shell="${!2:-}"
-  if [ -n "$from_shell" ]; then
-    printf '%s\n' "$from_shell"
-    return
-  fi
-  sed -n "s/^[[:space:]]*$key[[:space:]]*=[[:space:]]*//p" "$file" | tail -n 1 | sed "s/^[\"']//; s/[\"']$//"
-}
-
 refuse_unsafe_env() {
-  local file="$1" node_env instance database_url
-  node_env="$(env_value "$file" NODE_ENV)"
-  [ "$node_env" != "production" ] || fail "NODE_ENV=production in $file or the shell; this skill drives local dev only"
-  instance="$(env_value "$file" INSTANCE_ID)"
-  [ "$instance" != "singapore" ] || fail "INSTANCE_ID=singapore skips the background jobs, so the ready line never prints"
-  database_url="$(env_value "$file" DATABASE_URL)"
-  DATABASE_URL_TO_CHECK="$database_url" python3 -I -c '
-import os, sys
-from urllib.parse import urlsplit
-url = os.environ["DATABASE_URL_TO_CHECK"]
-host = urlsplit(url).hostname if url else None
-sys.exit(0 if host in (None, "", "localhost", "127.0.0.1", "::1") else 1)
-' || fail "DATABASE_URL in $file points at a non-local host; launch runs migrations and background jobs against it"
+  python3 -I "$SCRIPT_DIR/env_guard.py" "$@" || fail "refusing to launch; fix the env named above"
 }
 
 resolve_python() {
@@ -170,7 +151,7 @@ launch() {
   local env_file python run
   env_file="$(resolve_env_file)"
   [ -f "$env_file" ] || fail "no env file at $env_file; set VERIFY_ENV_FILE"
-  refuse_unsafe_env "$env_file"
+  refuse_unsafe_env "$env_file" "$ROOT_DIR/.env"
   python="$(resolve_python)"
   [ -n "$python" ] || fail "no create_deck venv python found; set PYTHON to a python with the anki package"
 
@@ -277,7 +258,7 @@ stop_group() {
       sleep 1
       waited=$((waited + 1))
     done
-    if group_alive "$pgid"; then
+    if group_alive "$pgid" && recorded_group "$run/state/$name.pgid" > /dev/null; then
       kill -KILL -- "-$pgid" 2>/dev/null || true
     fi
     say "stopped $name (process group $pgid)"
@@ -309,8 +290,13 @@ case "${1:-}" in
   doctor) doctor ;;
   cleanup) cleanup ;;
   run-dir) run_dir ;;
+  check-env)
+    shift
+    refuse_unsafe_env "$@"
+    say "env is local"
+    ;;
   *)
-    sed -n '2,13p' "$0"
+    sed -n '2,14p' "$0"
     exit 2
     ;;
 esac

@@ -18,7 +18,7 @@ bash .claude/skills/verify-2anki/scripts/verify.sh launch
 What it does:
 
 - Linux only: it needs `ss`, `setsid` and `/proc`, and fails fast when one is missing rather than skipping the port guard.
-- Refuses `NODE_ENV=production`, `INSTANCE_ID=singapore` (that instance skips the background jobs, so the ready line never prints) and a `DATABASE_URL` whose host is not localhost, 127.0.0.1 or ::1, read from the shell or the env file.
+- Refuses `NODE_ENV=production`, `INSTANCE_ID=singapore` (that instance skips the background jobs, so the ready line never prints) and any database host that is not localhost, 127.0.0.1, ::1 or a unix socket: the `DATABASE_URL` host, its `host=`/`hostaddr=` parameters, and `PGHOST`/`PGHOSTADDR`. `scripts/env_guard.py` reads the shell and both files the server loads (the `--env-file` one and the checkout's `.env`, which `src/server.ts` loads with dotenv), parses them the way dotenv does (`export`, quotes, inline `#` comments), and refuses on any occurrence. `verify.sh check-env FILE...` runs the same check on its own.
 - Refuses if :2020 or :3000 is already listening. The Vite proxy target is fixed to `localhost:2020` (`web/vite.config.ts`), so only one stack runs per machine; never drive someone else's instance.
 - Env file: `$VERIFY_ENV_FILE`, else `./.env`, else the main checkout's `.env` (development values only). Python: `$PYTHON`, else `./create_deck/venv/bin/python3`, else the main checkout's venv (a worktree has none).
 - Starts the server as `LOCAL_DEV=true pnpm exec tsx --env-file=<env> src/server.ts` and the web as `BROWSER=none pnpm exec vite --port 3000 --strictPort` in `web/`, each in its own process group (`setsid`), and records each group id with its leader's start time, so a later cleanup never signals a reused id or anything at or below 1.
@@ -44,7 +44,7 @@ node .claude/skills/verify-2anki/scripts/drive.mjs upload [file] [--route /uploa
 node .claude/skills/verify-2anki/scripts/drive.mjs smoke <route>
 ```
 
-`VERIFY_BASE_URL` (default `http://localhost:3000`) is accepted only as http on localhost, 127.0.0.1 or [::1], and routes must start with a single `/`. Each recipe runs at 375x812 and 1280x800, each in a fresh signed-out browser context, using the Playwright that `web/` already installs.
+`VERIFY_BASE_URL` (default `http://localhost:3000`) is accepted only as http on localhost, 127.0.0.1 or [::1], and a route must resolve to that same origin (`scripts/guards.mjs`), so `//host`, `/\host` and `/<tab>/host` are refused. Each recipe runs at 375x812 and 1280x800, each in a fresh signed-out browser context, using the Playwright that `web/` already installs.
 
 - `upload` is the proven journey: open the route, dismiss the cookie banner ("Only necessary"), set `input#pakker[type="file"]` (auto-submits), click "Convert anyway" when the Markdown gate shows, wait for `POST /api/upload/file`, catch the browser download, wait for the "Download deck" button, then open the `.apkg` with `inspect-apkg.py`. Default file: `fixtures/capitals.md` (nested bullets, 3 notes, deck "Capitals"; the recipe then checks for exactly 3 notes, `--expect-notes N` for your own file).
 - `smoke` loads any route and screenshots it; use it for the signed-out view of every mapped feature (`/pricing?ref=mcp`, `/limit?kind=anonymous&cards=40`, `/notion`).
@@ -78,7 +78,8 @@ Kills only the two process groups `launch` recorded, and only while their leader
 
 | Script | Use |
 | --- | --- |
-| `scripts/verify.sh launch\|doctor\|cleanup\|run-dir` | stack lifecycle, read-only health check |
+| `scripts/verify.sh launch\|doctor\|cleanup\|run-dir\|check-env` | stack lifecycle, read-only health check, env guard |
+| `scripts/env_guard.py`, `scripts/guards.mjs` | the env and URL guards; `src/routes/verify2ankiGuards.test.ts` covers each known bypass |
 | `scripts/drive.mjs upload\|smoke` | Playwright recipes with evidence capture |
 | `scripts/inspect-apkg.py <deck.apkg>` | `python3 -I`, standard library only: collection file, deck names, note count, first notes as JSON |
 

@@ -16,12 +16,13 @@ import path from 'node:path';
 import os from 'node:os';
 import { fileURLToPath } from 'node:url';
 
+import { appRouteUrl, localBaseUrl } from './guards.mjs';
+
 const scriptDir = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(scriptDir, '../../../..');
 const requireFromWeb = createRequire(path.join(repoRoot, 'web/package.json'));
 const { chromium } = requireFromWeb('playwright');
 
-const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]']);
 const BASE_URL = localBaseUrl(process.env.VERIFY_BASE_URL ?? 'http://localhost:3000');
 const WIDTHS = [
   { name: '375', viewport: { width: 375, height: 812 } },
@@ -31,20 +32,6 @@ const DEFAULT_UPLOAD = path.join(scriptDir, '../fixtures/capitals.md');
 const DEFAULT_UPLOAD_NOTES = 3;
 const ERROR_BODY_LIMIT = 500;
 const UPLOAD_TIMEOUT_MS = 120_000;
-
-function localBaseUrl(candidate) {
-  const url = new URL(candidate);
-  if (url.protocol !== 'http:' || !LOCAL_HOSTS.has(url.hostname)) {
-    throw new Error(`VERIFY_BASE_URL must be http on localhost or 127.0.0.1, got ${candidate}`);
-  }
-  return url.origin;
-}
-
-function assertAppRoute(route, usage) {
-  if (typeof route !== 'string' || !route.startsWith('/') || route.startsWith('//')) {
-    throw new Error(usage);
-  }
-}
 
 function currentRunDir() {
   const home =
@@ -152,12 +139,12 @@ async function withWidth(recipe, width, body) {
 }
 
 async function smoke(route) {
-  assertAppRoute(route, 'usage: drive.mjs smoke <route>, where route starts with a single /');
+  const target = appRouteUrl(route, BASE_URL, 'usage: drive.mjs smoke <route>, a path on the local app');
   const results = [];
   for (const width of WIDTHS) {
     results.push(
       await withWidth(`smoke${route.replaceAll('/', '_')}`, width, async ({ page, outDir, check }) => {
-        const response = await page.goto(route, { waitUntil: 'networkidle' });
+        const response = await page.goto(target, { waitUntil: 'networkidle' });
         check('document answered 200', response?.status() === 200, response?.status());
         await page.locator('#root').waitFor();
         check('a heading rendered', (await page.locator('h1, h2').count()) > 0);
@@ -185,14 +172,14 @@ function inspectDeck(deckPath) {
 }
 
 async function upload(file, route, expectedNotes) {
-  assertAppRoute(route, 'usage: --route must start with a single /');
+  const target = appRouteUrl(route, BASE_URL, 'usage: --route must be a path on the local app');
   const source = path.resolve(file ?? DEFAULT_UPLOAD);
   if (!fs.existsSync(source)) throw new Error(`no such file: ${source}`);
   const results = [];
   for (const width of WIDTHS) {
     results.push(
       await withWidth('upload', width, async ({ page, context, outDir, check }) => {
-        await page.goto(route, { waitUntil: 'networkidle' });
+        await page.goto(target, { waitUntil: 'networkidle' });
         await page.screenshot({ path: path.join(outDir, 'before.png'), fullPage: true });
 
         const fileInput = page.locator('input#pakker[type="file"]');
