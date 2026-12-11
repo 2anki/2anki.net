@@ -2206,34 +2206,43 @@ describe('McpToolsService.createDeck with subdecks', () => {
       }
     );
 
-    it('refuses as a flat deck does when no free cards are left and the deck cannot be saved', async () => {
-      const flat = makeService({
-        getCardUsage: vi.fn(async () => ({ cards_used: 100 })),
-        uploadEntry: flatOverLimit(3),
-      });
-      const flatResult = await flat.service.createDeck(
-        flatCards(),
-        'JLPT N5',
-        undefined,
-        'owner-9',
-        {}
-      );
-      const { service, persist } = makeService({
-        getCardUsage: vi.fn(async () => ({ cards_used: 100 })),
-      });
+    it.each([
+      ['control', 'owner-9'],
+      ['test', '42'],
+    ])(
+      'refuses as a flat deck does when no free cards are left and the deck cannot be saved (%s arm)',
+      async (_arm, owner) => {
+        const flat = makeService({
+          getCardUsage: vi.fn(async () => ({ cards_used: 100 })),
+          uploadEntry: flatOverLimit(3),
+        });
+        const flatResult = await flat.service.createDeck(
+          flatCards(),
+          'JLPT N5',
+          undefined,
+          owner,
+          {}
+        );
+        const flatEvents = paywallEvents();
+        trackMock.mockClear();
+        const { service, persist } = makeService({
+          getCardUsage: vi.fn(async () => ({ cards_used: 100 })),
+        });
 
-      const result = await service.createDeck(
-        subdeckCards(),
-        'JLPT N5',
-        undefined,
-        'owner-9',
-        {}
-      );
+        const result = await service.createDeck(
+          subdeckCards(),
+          'JLPT N5',
+          undefined,
+          owner,
+          {}
+        );
 
-      expect(result).toMatchObject({ kind: 'error', code: 'monthly_limit' });
-      expect(result).toEqual(flatResult);
-      expect(persist).not.toHaveBeenCalled();
-    });
+        expect(result).toMatchObject({ kind: 'error', code: 'monthly_limit' });
+        expect(result).toEqual(flatResult);
+        expect(paywallEvents()).toEqual(flatEvents);
+        expect(persist).not.toHaveBeenCalled();
+      }
+    );
 
     it('delivers 21 cards of a bigger throwaway-email deck and names that cap', async () => {
       const holdPartForPlan = vi.fn(async () => HELD_UNTIL);

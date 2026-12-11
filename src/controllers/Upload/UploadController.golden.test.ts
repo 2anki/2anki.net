@@ -230,6 +230,7 @@ vi.mock('../../services/events/eventsSinkInstance', () => ({
 import UploadController from './UploadController';
 import UploadService from '../../services/UploadService';
 import { subdeckCardListFile } from '../../services/mcp/subdeckCardList';
+import { EmptyDeckError } from '../../usecases/jobs/EmptyDeckError';
 import type NotionService from '../../services/NotionService';
 import type JobRepository from '../../data_layer/JobRepository';
 import type UsersRepository from '../../data_layer/UsersRepository';
@@ -2420,7 +2421,7 @@ describe('the connector at the monthly card limit', () => {
         )
         .catch((error: unknown) => error);
 
-      expect(conversion).toBeInstanceOf(Error);
+      expect(conversion).toBeInstanceOf(EmptyDeckError);
       expect(builtDecks().some((deck) => deck.name.includes('::'))).toBe(false);
     }, 20_000);
 
