@@ -31,6 +31,7 @@ export interface AnswerConfig {
 
 const convertNotionToAnki: AnswerConfig = {
   slug: 'convert-notion-to-anki',
+  uploadPrompt: 'Have a Notion export? Drop the .zip here and get a deck now.',
   title: 'How to convert Notion to Anki flashcards | 2anki',
   description:
     'Step-by-step guide to converting Notion pages into Anki flashcard decks. Connect Notion once, paste a page link, download a .apkg file.',

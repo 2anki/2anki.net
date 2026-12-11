@@ -112,6 +112,23 @@ describe('AnswersPage', () => {
     ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
   });
 
+  it('puts an upload box on the Notion page before the article', () => {
+    renderAtSlug('convert-notion-to-anki');
+    const prompt = screen.getByRole('heading', {
+      level: 2,
+      name: 'Have a Notion export? Drop the .zip here and get a deck now.',
+    });
+    const firstSection = screen.getByRole('heading', {
+      level: 2,
+      name: 'Format your Notion page for cards',
+    });
+    expect(screen.getByText(/Drop your files here/)).toBeInTheDocument();
+    expect(
+      prompt.compareDocumentPosition(firstSection) &
+        Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  });
+
   it('gives the other answers pages no Photo to Deck start', () => {
     renderAtSlug('convert-notion-to-anki');
     expect(
