@@ -136,7 +136,7 @@ export function HomePage({
             {t('common:home.hero.subtitle')}
           </p>
           <div id={DROP_PANEL_ID} className={styles.dropPanel} tabIndex={-1}>
-            <AiGiftUploadCard signedIn={false} aiChosen={aiOn}>
+            <AiGiftUploadCard signedIn={false} aiChosen={aiOn} frame="host">
               {(holdChosenFiles) => (
                 <UploadForm
                   setErrorMessage={setErrorMessage}

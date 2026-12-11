@@ -19,6 +19,7 @@ import i18n from '../../lib/i18n';
 import { formatGiftDate } from '../../components/AiGift/formatGiftDate';
 import { UploadPage } from './UploadPage';
 import pageStyles from './UploadPage.module.css';
+import giftCardStyles from './components/AiGiftUploadCard/AiGiftUploadCard.module.css';
 
 let startPassDeck: (() => void) | undefined;
 vi.mock('./components/UploadForm/UploadForm', () => ({
@@ -2302,5 +2303,114 @@ describe('UploadPage gift switch for a signed-in free account', () => {
     expect(
       screen.queryByRole('checkbox', { name: 'Let Claude write the cards' })
     ).toBeNull();
+  });
+});
+
+describe('UploadPage gift card frame', () => {
+  const GIFT_TERMS = {
+    credits: 100,
+    validDays: 7,
+    endsAt: '2027-01-02T12:00:00.000Z',
+    feedbackDue: false,
+  };
+  const SIGNED_IN = { id: 42 };
+
+  afterEach(() => {
+    fakeUser = null;
+    fakeLocals = undefined;
+    fakeFeatures = undefined;
+    fakeGift = null;
+    fakePassToken = null;
+    fakeLocalsLoading = false;
+  });
+
+  it.each<
+    [string, 'card' | 'passThrough', FakeUser, AiGiftStatus, string | null]
+  >([
+    [
+      'signed out with the gift open',
+      'card',
+      null,
+      { state: 'open', hasCredits: false, ...GIFT_TERMS },
+      null,
+    ],
+    [
+      'signed in with gift credits to claim',
+      'card',
+      SIGNED_IN,
+      {
+        state: 'open',
+        hasCredits: true,
+        nextUploadUsesCredits: true,
+        switchOnByDefault: true,
+        ...GIFT_TERMS,
+      },
+      null,
+    ],
+    [
+      'signed in holding claimed gift credits',
+      'card',
+      SIGNED_IN,
+      {
+        state: 'claimed',
+        hasCredits: true,
+        expiresAt: '2027-01-09T12:00:00.000Z',
+        firstUsed: false,
+        ...GIFT_TERMS,
+      },
+      null,
+    ],
+    [
+      'signed in with no gift credits',
+      'passThrough',
+      SIGNED_IN,
+      { state: 'open', hasCredits: false, ...GIFT_TERMS },
+      null,
+    ],
+    [
+      'signed out with the gift closed',
+      'passThrough',
+      null,
+      { state: 'closed', feedbackDue: false },
+      null,
+    ],
+    [
+      'signed out with the gift at its grant limit',
+      'passThrough',
+      null,
+      { state: 'full', feedbackDue: false },
+      null,
+    ],
+    [
+      'a signed-out pass holder with the gift open',
+      'passThrough',
+      null,
+      { state: 'open', hasCredits: false, ...GIFT_TERMS },
+      'cs_pass',
+    ],
+  ])(
+    'draws the gift card %s with the %s class, never the home panel one',
+    async (_case, expected, user, gift, passToken) => {
+      fakeUser = user;
+      fakeLocals = { patreon: false, subscriber: false };
+      fakeFeatures = {};
+      fakeGift = gift;
+      fakePassToken = passToken;
+      renderPage();
+
+      const card = await screen.findByTestId('upload-card');
+      expect(card).toHaveClass(giftCardStyles[expected]);
+      expect(card).not.toHaveClass(giftCardStyles.inPanel);
+    }
+  );
+
+  it('draws no frame while the session is still loading', () => {
+    fakeLocalsLoading = true;
+    fakeGift = { state: 'open', hasCredits: false, ...GIFT_TERMS };
+    renderPage();
+
+    const card = screen.getByTestId('upload-card');
+    expect(card).toHaveClass(giftCardStyles.passThrough);
+    expect(card).not.toHaveClass(giftCardStyles.card);
   });
 });

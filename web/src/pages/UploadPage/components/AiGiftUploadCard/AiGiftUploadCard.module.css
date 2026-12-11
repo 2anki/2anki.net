@@ -2,16 +2,20 @@
   display: contents;
 }
 
-.card {
+.card,
+.inPanel {
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
+  font-family: var(--font-sans);
+}
+
+.card {
   padding: var(--space-6);
   background: var(--color-bg-primary);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-sm);
-  font-family: var(--font-sans);
 }
 
 .modeSwitch {
