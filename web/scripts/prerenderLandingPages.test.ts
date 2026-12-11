@@ -12,7 +12,6 @@ import {
 } from './prerenderLandingPages';
 import { TOKUSHOHO_ROWS } from '../src/pages/TokushohoPage/tokushohoContent';
 import markdownCopy from '../src/pages/LandingPage/copy/markdown';
-import { CONVERT_LANDING_PAGES } from '../src/pages/ConvertLandingPage/convertLandingConfig';
 import { buildFaqJsonLd as buildLandingFaqJsonLd } from '../src/pages/LandingPage/landingJsonLd';
 import {
   buildArticleJsonLd,
