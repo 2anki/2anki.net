@@ -222,6 +222,28 @@ class TestStableGuids:
             after = _build_and_get_guids(after_info, tmpdir, "after")
         assert after == before
 
+    def test_guid_front_keys_a_cloze_card_on_the_front_it_shipped_before(self):
+        before_front = "{{c1::Ribosomes}} build {{type:Input}}"
+        shown_front = "{{c1::Ribosomes}} build <strong>proteins</strong>"
+        with tempfile.TemporaryDirectory() as tmpdir:
+            before = _build_and_get_guids(
+                _with_cloze(_deck_info_basic("Cells", before_front, "back"), True),
+                tmpdir,
+                "before",
+            )
+            after_info = _with_cloze(
+                _deck_info_basic("Cells", shown_front, "back"), True
+            )
+            after_info[0]["cards"][0]["guidFront"] = before_front
+            after = _build_and_get_guids(after_info, tmpdir, "after")
+            unpinned = _build_and_get_guids(
+                _with_cloze(_deck_info_basic("Cells", shown_front, "back"), True),
+                tmpdir,
+                "unpinned",
+            )
+        assert after == before
+        assert unpinned != before
+
     @pytest.mark.parametrize("cloze", [False, True])
     def test_unflagged_front_is_keyed_as_written(self, cloze):
         escaped = "Salt &amp; water &lt; sugar &quot;syrup&quot; it&#39;s &amp;amp; here."

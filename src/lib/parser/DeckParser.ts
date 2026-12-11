@@ -292,6 +292,8 @@ export class DeckParser {
 
   uploadIdentityEntries: IssuedCardGuid[] = [];
 
+  private readonly clozeCardsKeepingBold = new Set<Note>();
+
   uploadIdentityStats: UploadIdentityStats = {
     issued: 0,
     replayed: 0,
@@ -1549,10 +1551,14 @@ export class DeckParser {
   // compare the typed answer against.
   private applyInputAnswer(card: Note): void {
     if (!this.settings.useInput) return;
-    if (card.cloze && card.name.includes('{{c')) return;
+    const clozeWins = card.cloze && card.name.includes('{{c');
     if (card.name.includes('<strong>')) {
       const inputInfo = this.treatBoldAsInput(card.name, false);
       if (!inputInfo.answer) return;
+      if (clozeWins) {
+        this.clozeCardsKeepingBold.add(card);
+        return;
+      }
       card.name = inputInfo.mangle;
       card.answer = inputInfo.answer;
       card.enableInput = true;
@@ -1954,6 +1960,7 @@ export class DeckParser {
     this.blankBackCount = blankBacksWhenMostlyBlank(this.payload);
 
     this.markUploadDecks();
+    this.keyClozeCardsKeepingBoldOnTheirOldFront();
     this.applyLedgerGuids();
     this.applyUploadIdentityGuids();
     this.payload[0].settings = this.settings;
@@ -1980,6 +1987,21 @@ export class DeckParser {
   private markUploadDecks(): void {
     for (const deck of this.payload) {
       deck.useContentGuid = !this.settings.blockIdIdentity;
+    }
+  }
+
+  // Before the cloze won here, these cards shipped with {{type:Input}} in place
+  // of the bold word, and both identity paths keyed on that front. Keying them
+  // on it still keeps every guid where it was: the fixed card updates the
+  // broken note in place, and a sibling front that only differs by the bold
+  // tags never joins its identity group.
+  private keyClozeCardsKeepingBoldOnTheirOldFront(): void {
+    for (const deck of this.payload) {
+      for (const card of deck.cards) {
+        if (this.clozeCardsKeepingBold.has(card)) {
+          card.guidFront = this.treatBoldAsInput(card.name, false).mangle;
+        }
+      }
     }
   }
 
