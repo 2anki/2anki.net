@@ -3804,7 +3804,7 @@ describe('UploadForm analytics events', () => {
         'Most files need a toggle-list (Notion) or a question/answer pair'
       );
       const link = container.querySelector(
-        'a[href="/documentation/help/common-problems"]'
+        'a[href="/documentation/help/common-problems/"]'
       );
       expect(link?.textContent).toBe('common problems');
     });
@@ -4199,7 +4199,7 @@ describe('UploadForm analytics events', () => {
         <UploadForm setErrorMessage={vi.fn()} />
       );
       await submitOneFile(container);
-      const link = container.querySelector('a[href="/pricing"]');
+      const link = container.querySelector('a[href="/pricing/"]');
       expect(link?.textContent).toBe('Get AI cards with a paid plan');
       expect(trackMock).toHaveBeenCalledWith('upload_ai_rescue_shown', {
         state: 'anon',
@@ -4225,7 +4225,7 @@ describe('UploadForm analytics events', () => {
         <UploadForm setErrorMessage={vi.fn()} />
       );
       await submitOneFile(container);
-      const link = container.querySelector('a[href="/pricing"]');
+      const link = container.querySelector('a[href="/pricing/"]');
       expect(link?.textContent).toBe('Get AI cards with a paid plan');
     });
 
@@ -4338,7 +4338,7 @@ describe('UploadForm analytics events', () => {
       await waitFor(() => {
         expect(container.querySelector('[class*="emptyTitle"]')).not.toBeNull();
       });
-      expect(container.querySelector('a[href="/pricing"]')).toBeNull();
+      expect(container.querySelector('a[href="/pricing/"]')).toBeNull();
       expect(trackMock).not.toHaveBeenCalledWith(
         'upload_ai_rescue_shown',
         expect.anything()
@@ -13114,7 +13114,7 @@ describe('UploadForm deck result and resends of kept files', () => {
         await screen.findByRole('link', {
           name: 'Get AI cards with a paid plan',
         })
-      ).toHaveAttribute('href', '/pricing');
+      ).toHaveAttribute('href', '/pricing/');
       expect(screen.queryByText(REDO_LINE)).toBeNull();
       expect(eventsNamed('upload_ai_rescue_shown')).toEqual([
         ['upload_ai_rescue_shown', { state: 'free' }],

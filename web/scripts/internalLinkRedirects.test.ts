@@ -14,18 +14,11 @@ const WEB_SRC = join(__dirname, '../src');
 // them is not counted. Each entry must still hold a redirecting link, and the
 // list must match its ceiling exactly, so it only shrinks.
 const AWAITING_OPEN_REDESIGN = new Map([
-  ['pages/DownloadsPage/DownloadsPage.tsx', '#5583'],
-  [
-    'pages/DownloadsPage/components/ConversionResult/ConversionResult.tsx',
-    '#5583',
-  ],
-  ['pages/DownloadsPage/components/MonthlyLimitPartialNotice.tsx', '#5583'],
-  ['pages/LimitPage/LimitPage.tsx', '#5582, #5583'],
-  ['pages/LimitPage/LimitWall.tsx', '#5582, #5583'],
+  ['pages/LimitPage/LimitPage.tsx', '#5582'],
+  ['pages/LimitPage/LimitWall.tsx', '#5582'],
   ['pages/PhotoToFlashcardsPage/PhotoToFlashcardsPage.tsx', '#5567'],
-  ['pages/UploadPage/components/UploadForm/UploadForm.tsx', '#5583'],
 ]);
-const AWAITING_CEILING = 7;
+const AWAITING_CEILING = 3;
 
 // A path passed as the sign-in `redirect=` value, not followed as a link.
 // Changing it would mint new /login?redirect=... URLs for crawlers.
