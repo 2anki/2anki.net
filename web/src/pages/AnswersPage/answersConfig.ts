@@ -26,6 +26,7 @@ export interface AnswerConfig {
   relatedLinks: ReadonlyArray<{ label: string; href: string }>;
   faqs?: AnswerFaq[];
   uploadPrompt?: string;
+  startsInPhotoToDeck?: boolean;
 }
 
 const convertNotionToAnki: AnswerConfig = {
@@ -482,6 +483,7 @@ const googleDocsToAnki: AnswerConfig = {
 
 const handwrittenNotesToAnki: AnswerConfig = {
   slug: 'handwritten-notes-to-anki',
+  startsInPhotoToDeck: true,
   title: 'How to turn handwritten notes into Anki flashcards | 2anki',
   description:
     'Photograph your handwritten notes and turn them into Anki cards. 2anki reads the page with AI, drafts question-and-answer cards you review, and packages a .apkg deck.',

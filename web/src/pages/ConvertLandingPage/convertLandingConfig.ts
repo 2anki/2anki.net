@@ -907,6 +907,29 @@ const obsidianToAnki: LandingCopy = {
   ],
 };
 
+const IMAGE_STEPS: LandingCopy['steps'] = [
+  {
+    title: 'Pick a photo or screenshot',
+    body: 'One page per image, flat and evenly lit. JPEG, PNG, WebP, GIF, or HEIC, up to 10 MB.',
+  },
+  {
+    title: 'AI drafts the cards',
+    body: 'Photo to Deck reads the image and writes question-and-answer cards. You check each one before download.',
+  },
+  {
+    title: 'Open it in Anki',
+    body: 'Double-click the .apkg file. Your cards are ready to study.',
+  },
+];
+
+const IMAGE_FORMATS: LandingCopy['formats'] = [
+  'JPEG',
+  'PNG',
+  'WebP',
+  'GIF',
+  'HEIC',
+];
+
 const photoToAnki: LandingCopy = {
   relatedLinks: [
     {
@@ -921,6 +944,8 @@ const photoToAnki: LandingCopy = {
     { label: 'AI flashcard generator', href: '/ai-flashcard-generator/' },
   ],
   pathname: '/convert/photo-to-anki',
+  steps: IMAGE_STEPS,
+  formats: IMAGE_FORMATS,
   title: 'Photo to Anki — snap notes into flashcards | 2anki',
   description:
     'Upload a photo of your notes or a textbook page and get an Anki deck. AI reads the image and writes question-and-answer cards you can edit.',
@@ -1011,6 +1036,8 @@ const screenshotToAnki: LandingCopy = {
     { label: 'Convert a PDF to Anki', href: '/pdf-to-anki/' },
   ],
   pathname: '/convert/screenshot-to-anki',
+  steps: IMAGE_STEPS,
+  formats: IMAGE_FORMATS,
   title: 'Screenshot to Anki — clip to flashcards | 2anki',
   description:
     'Upload a screenshot of a slide, chart, or page and get an Anki card. AI reads the image and writes a question and answer you can edit.',

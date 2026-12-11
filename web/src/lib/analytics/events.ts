@@ -103,6 +103,7 @@ export const KNOWN_EVENTS = new Set([
   'mindmap_export_excluded_nodes',
   'image_only_photo_deck_shown',
   'image_only_photo_deck_clicked',
+  'photo_landing_start_clicked',
   'apkg_reject_shown',
   'apkg_print_cta_clicked',
   'apkg_upload_handoff_clicked',

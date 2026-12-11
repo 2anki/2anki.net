@@ -1,0 +1,18 @@
+.start {
+  margin-bottom: 1.5rem;
+}
+
+.button {
+  width: auto;
+  min-height: 2.75rem;
+  padding: 0 1.25rem;
+  font-size: var(--text-base);
+  font-weight: var(--font-semibold);
+  text-decoration: none;
+}
+
+.note {
+  margin: 0.75rem 0 0;
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+}

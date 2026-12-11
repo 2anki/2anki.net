@@ -96,6 +96,29 @@ describe('AnswersPage', () => {
     expect(screen.getByText(/Drop your files here/)).toBeInTheDocument();
   });
 
+  it('starts the handwritten notes page in Photo to Deck before the article', async () => {
+    renderAtSlug('handwritten-notes-to-anki');
+    const start = await screen.findByRole('link', {
+      name: 'Create a free account',
+    });
+    expect(start.getAttribute('href')).toContain('redirect=%2Fphoto-to-deck');
+    const firstSection = screen.getByRole('heading', {
+      level: 2,
+      name: 'Take a clear photo',
+    });
+    expect(
+      start.compareDocumentPosition(firstSection) &
+        Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  });
+
+  it('gives the other answers pages no Photo to Deck start', () => {
+    renderAtSlug('convert-notion-to-anki');
+    expect(
+      screen.queryByRole('link', { name: 'Create a free account' })
+    ).not.toBeInTheDocument();
+  });
+
   describe('a finished deck on an answers page', () => {
     afterEach(() => {
       vi.unstubAllGlobals();
