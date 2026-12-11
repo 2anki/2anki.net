@@ -19,8 +19,9 @@ vi.mock('../../lib/analytics/track', () => ({
   track: vi.fn(),
 }));
 
+let mockUserLocals: unknown = undefined;
 vi.mock('../../lib/hooks/useUserLocals', () => ({
-  useUserLocals: () => ({ data: undefined, isLoading: false }),
+  useUserLocals: () => ({ data: mockUserLocals, isLoading: false }),
 }));
 
 const hostileCopy = {
@@ -44,29 +45,36 @@ function renderLandingPage() {
 }
 
 describe('LandingPage FAQ structured data', () => {
-  it('keeps a closing script tag in an FAQ answer inert', () => {
-    renderLandingPage();
-    const reparsed = reparseRenderedDocument();
+  it.each([
+    ['a signed-out visitor', undefined],
+    ['a signed-in visitor', { user: { id: 7 }, features: {} }],
+  ])(
+    'keeps a closing script tag in an FAQ answer inert for %s',
+    (_who, locals) => {
+      mockUserLocals = locals;
+      renderLandingPage();
+      const reparsed = reparseRenderedDocument();
 
-    expect(reparsed.structuredData).toEqual([
-      {
-        '@context': 'https://schema.org',
-        '@type': 'FAQPage',
-        mainEntity: [
-          {
-            '@type': 'Question',
-            name: `Question ${SCRIPT_BREAKOUT}`,
-            acceptedAnswer: {
-              '@type': 'Answer',
-              text: `Answer ${SCRIPT_BREAKOUT}`,
+      expect(reparsed.structuredData).toEqual([
+        {
+          '@context': 'https://schema.org',
+          '@type': 'FAQPage',
+          mainEntity: [
+            {
+              '@type': 'Question',
+              name: `Question ${SCRIPT_BREAKOUT}`,
+              acceptedAnswer: {
+                '@type': 'Answer',
+                text: `Answer ${SCRIPT_BREAKOUT}`,
+              },
             },
-          },
-        ],
-      },
-    ]);
-    expect(reparsed.otherScriptCount).toBe(liveScriptCount() - 1);
-    expect(reparsed.elementCount).toBe(liveElementCount());
-  });
+          ],
+        },
+      ]);
+      expect(reparsed.otherScriptCount).toBe(liveScriptCount() - 1);
+      expect(reparsed.elementCount).toBe(liveElementCount());
+    }
+  );
 
   it('serialises the FAQ without markup characters', () => {
     const json = buildFaqJsonLd(hostileCopy.faqs);

@@ -45,46 +45,92 @@ vi.mock('../../lib/hooks/useCardUsage', () => ({
   useCardUsage: () => null,
 }));
 
-vi.mock('../../lib/hooks/usePricingOrderVariant', () => ({
-  usePricingOrderVariant: () => 'minimal',
-}));
+type PricingProps = Parameters<typeof PricingPage>[0];
 
-function renderPricingPage() {
+const ARRIVALS = [
+  ['the sellers-first arm', '/pricing'],
+  ['the mcp-day-first arm from a connector', '/pricing/?ref=mcp'],
+] as const;
+
+const VISITORS: ReadonlyArray<readonly [string, PricingProps]> = [
+  ['a signed-out visitor', { isLoggedIn: false }],
+  [
+    'a signed-in free visitor',
+    {
+      isLoggedIn: true,
+      entitlement: { subscriber: false, patreon: false },
+    },
+  ],
+  [
+    'a Pro subscriber',
+    {
+      isLoggedIn: true,
+      entitlement: { subscriber: true, planSource: 'stripe' },
+    },
+  ],
+  [
+    'a pass holder',
+    {
+      isLoggedIn: true,
+      entitlement: {
+        subscriber: true,
+        passKind: '120d',
+        passExpiresAt: '2999-01-01T00:00:00.000Z',
+      },
+    },
+  ],
+  [
+    'an Auto Sync subscriber',
+    {
+      isLoggedIn: true,
+      entitlement: { subscriber: true, planSource: 'stripe', passKind: null },
+    },
+  ],
+];
+
+const CASES = ARRIVALS.flatMap(([arm, path]) =>
+  VISITORS.map(([visitor, props]) => [arm, visitor, path, props] as const)
+);
+
+function renderPricingPage(path: string, props: PricingProps) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
   return render(
     <QueryClientProvider client={queryClient}>
-      <MemoryRouter initialEntries={['/pricing']}>
-        <PricingPage isLoggedIn={false} />
+      <MemoryRouter initialEntries={[path]}>
+        <PricingPage {...props} />
       </MemoryRouter>
     </QueryClientProvider>
   );
 }
 
 describe('PricingPage FAQ structured data', () => {
-  it('keeps a closing script tag in a price inert', async () => {
-    renderPricingPage();
-    await waitFor(() =>
-      expect(
-        document.querySelector('script[type="application/ld+json"]')
-          ?.textContent
-      ).toContain('__breakout')
-    );
-    const reparsed = reparseRenderedDocument();
+  it.each(CASES)(
+    'keeps a closing script tag in a price inert on %s for %s',
+    async (_arm, _visitor, path, props) => {
+      renderPricingPage(path, props);
+      await waitFor(() =>
+        expect(
+          document.querySelector('script[type="application/ld+json"]')
+            ?.textContent
+        ).toContain('__breakout')
+      );
+      const reparsed = reparseRenderedDocument();
 
-    expect(reparsed.structuredData).toHaveLength(1);
-    expect(reparsed.structuredData[0]).toMatchObject({
-      '@type': 'FAQPage',
-      mainEntity: expect.arrayContaining([
-        expect.objectContaining({
-          acceptedAnswer: expect.objectContaining({
-            text: expect.stringContaining(SCRIPT_BREAKOUT),
+      expect(reparsed.structuredData).toHaveLength(1);
+      expect(reparsed.structuredData[0]).toMatchObject({
+        '@type': 'FAQPage',
+        mainEntity: expect.arrayContaining([
+          expect.objectContaining({
+            acceptedAnswer: expect.objectContaining({
+              text: expect.stringContaining(SCRIPT_BREAKOUT),
+            }),
           }),
-        }),
-      ]),
-    });
-    expect(reparsed.otherScriptCount).toBe(liveScriptCount() - 1);
-    expect(reparsed.elementCount).toBe(liveElementCount());
-  });
+        ]),
+      });
+      expect(reparsed.otherScriptCount).toBe(liveScriptCount() - 1);
+      expect(reparsed.elementCount).toBe(liveElementCount());
+    }
+  );
 });
