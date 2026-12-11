@@ -50,16 +50,20 @@ resolve_env_file() {
 }
 
 refuse_unsafe_env() {
-  local env_file="$1" checkout_env="$2" tsx="$ROOT_DIR/node_modules/.bin/tsx"
-  [ -x "$tsx" ] || fail "no tsx at $tsx; run pnpm install first"
+  local env_file="$1" checkout_env="$2"
   [ -f "$env_file" ] || fail "no env file at $env_file; set VERIFY_ENV_FILE"
-  (cd "$ROOT_DIR" && "$tsx" --env-file="$env_file" "$SCRIPT_DIR/env_guard.mjs" "$checkout_env") \
+  (cd "$ROOT_DIR" && pnpm exec tsx --env-file="$env_file" "$SCRIPT_DIR/env_guard.mjs" "$checkout_env") \
     || fail "refusing to launch; fix the env named above"
 }
 
 resolve_python() {
   local candidate
-  for candidate in "${PYTHON:-}" "$ROOT_DIR/create_deck/venv/bin/python3" "$(main_checkout)/create_deck/venv/bin/python3"; do
+  if [ -n "${PYTHON:-}" ]; then
+    [ -x "$PYTHON" ] || fail "PYTHON=$PYTHON is not an executable; unset it to use the create_deck venv"
+    printf '%s\n' "$PYTHON"
+    return
+  fi
+  for candidate in "$ROOT_DIR/create_deck/venv/bin/python3" "$(main_checkout)/create_deck/venv/bin/python3"; do
     if [ -n "$candidate" ] && [ -x "$candidate" ]; then
       printf '%s\n' "$candidate"
       return
@@ -144,6 +148,8 @@ launch() {
   local env_file python run
   env_file="$(resolve_env_file)"
   refuse_unsafe_env "$env_file" "$ROOT_DIR/.env"
+  python="$(resolve_python)"
+  [ -n "$python" ] || fail "no create_deck venv python found; set PYTHON to a python with the anki package"
   require_linux_tools
   if [ -L "$CURRENT_LINK" ] && [ -f "$(readlink -f "$CURRENT_LINK")/state/server.pgid" ]; then
     fail "a run is still active at $(readlink -f "$CURRENT_LINK"); run verify.sh cleanup first"
@@ -154,9 +160,6 @@ launch() {
       fail "port $port is taken by pid $(port_pid "$port"), not by this run. Refusing to double-drive a shared instance; the vite proxy is fixed to :$SERVER_PORT so only one stack runs per machine."
     fi
   done
-
-  python="$(resolve_python)"
-  [ -n "$python" ] || fail "no create_deck venv python found; set PYTHON to a python with the anki package"
 
   run="$HOME_DIR/runs/$(date -u +%Y%m%dT%H%M%SZ)"
   mkdir -p "$run/state" "$run/evidence"
@@ -171,7 +174,8 @@ launch() {
   say "run dir: $run"
   (
     cd "$ROOT_DIR"
-    LOCAL_DEV=true PYTHON="$python" setsid pnpm exec tsx --env-file="$env_file" src/server.ts \
+    LOCAL_DEV=true PYTHON="$python" VERIFY_2ANKI_DB_LOG="$run/evidence/db-connections.jsonl" \
+      setsid pnpm exec tsx --import "file://$SCRIPT_DIR/db_tripwire.mjs" --env-file="$env_file" src/server.ts \
       > "$run/evidence/server.log" 2>&1 < /dev/null &
     record_group "$!" "$run/state/server.pgid"
   )
@@ -220,6 +224,17 @@ cwd_is_root() {
   [ -n "$pid" ] && [ "$(readlink -f "/proc/$pid/cwd")" = "$ROOT_DIR" ]
 }
 
+db_connections_local() {
+  local log="$1/evidence/db-connections.jsonl"
+  [ -s "$log" ] && python3 -I -c '
+import json, sys
+entries = [json.loads(line) for line in open(sys.argv[1]) if line.strip()]
+connected = [entry for entry in entries if entry.get("event") == "connected"]
+refused = [entry for entry in entries if entry.get("event") != "connected"]
+sys.exit(0 if connected and not refused else 1)
+' "$log"
+}
+
 python_has_anki() {
   "$(sed -n 's/^python=//p' "$1/evidence/run.txt")" -I -c 'import anki' 2>/dev/null
 }
@@ -245,6 +260,7 @@ doctor() {
   check "signed-out locals probe answers with features and no user id" signed_out_locals
   check "SPA shell served on :$WEB_PORT" web_ready
   check "create_deck python imports anki" python_has_anki "$run"
+  check "every database connection the server opened was local (db-connections.jsonl)" db_connections_local "$run"
   if [ "$DOCTOR_FAILED" = "0" ]; then
     say "doctor: instance is worth driving"
   else
