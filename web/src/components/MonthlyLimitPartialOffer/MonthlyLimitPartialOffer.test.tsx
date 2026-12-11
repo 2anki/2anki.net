@@ -91,6 +91,10 @@ describe('MonthlyLimitPartialOffer', () => {
     expect(
       screen.getByRole('link', { name: 'Change your email' })
     ).toHaveAttribute('href', '/account');
+    expect(screen.getByRole('link', { name: 'see the plans' })).toHaveAttribute(
+      'href',
+      '/pricing/?source=upload-partial'
+    );
     expect(
       screen.getByText(/The other 9 are saved for 7 days/)
     ).toBeInTheDocument();
