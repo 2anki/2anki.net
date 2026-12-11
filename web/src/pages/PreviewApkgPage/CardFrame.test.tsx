@@ -9,6 +9,7 @@ import '@testing-library/jest-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ApkgPreviewCard } from '../../lib/backend/getApkgPreview';
 import { CardFrame } from './CardFrame';
+import { SCRIPT_BREAKOUT } from '../../test/structuredDataScripts';
 
 const buildCard = (
   overrides: Partial<ApkgPreviewCard> = {}
@@ -217,6 +218,51 @@ describe('CardFrame srcDoc', () => {
     );
     const srcDoc = await waitForSrcDoc(container);
     expect(srcDoc).not.toContain('tex-mml-chtml.js');
+  });
+});
+
+describe('CardFrame inline card id', () => {
+  const scriptsIn = (srcDoc: string) =>
+    Array.from(
+      new DOMParser()
+        .parseFromString(srcDoc, 'text/html')
+        .querySelectorAll('script'),
+      (script) => script.textContent ?? ''
+    );
+
+  it('keeps a card id that is not a number inert inside the sizing script', async () => {
+    const plain = render(
+      <CardFrame card={buildCard()} onEdit={noop} isEditable={false} />
+    );
+    const plainScripts = scriptsIn(await waitForSrcDoc(plain.container));
+    plain.unmount();
+
+    const hostileId = `1${SCRIPT_BREAKOUT}`;
+    const { container } = render(
+      <CardFrame
+        card={buildCard({ id: hostileId as unknown as number })}
+        onEdit={noop}
+        isEditable={false}
+      />
+    );
+    const scripts = scriptsIn(await waitForSrcDoc(container));
+
+    expect(scripts).toHaveLength(plainScripts.length);
+    expect(scripts.some((text) => text.includes('__breakout'))).toBe(true);
+    expect(scripts.some((text) => text.startsWith('window.__breakout'))).toBe(
+      false
+    );
+  });
+
+  it('writes a numeric card id as before', async () => {
+    const { container } = render(
+      <CardFrame
+        card={buildCard({ id: 42 })}
+        onEdit={noop}
+        isEditable={false}
+      />
+    );
+    expect(await waitForSrcDoc(container)).toContain('var cardId = "42";');
   });
 });
 

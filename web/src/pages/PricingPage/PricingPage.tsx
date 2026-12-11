@@ -33,6 +33,7 @@ import styles from './PricingPage.module.css';
 import sharedStyles from '../../styles/shared.module.css';
 import { formatMonthly, LEGACY_UNLIMITED_PRICING } from './pricing.constants';
 import { buildPricingFaq } from './pricingFaq';
+import { serializeJsonForScript } from '../../lib/html/serializeJsonForScript';
 import { usePassPrices } from '../../lib/hooks/usePassPrices';
 import {
   OwnedPlanNotice,
@@ -316,7 +317,7 @@ export default function PricingPage({
     setUnlimitedError(true);
   };
 
-  const pricingFaqJsonLd = JSON.stringify({
+  const pricingFaqJsonLd = serializeJsonForScript({
     '@context': 'https://schema.org',
     '@type': 'FAQPage',
     mainEntity: buildPricingFaq(passPrices).map((item) => ({

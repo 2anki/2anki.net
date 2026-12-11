@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
+import { serializeJsonForScript } from '../../lib/html/serializeJsonForScript';
 import { MindmapData } from './MindmapData';
 import { escapeHtml } from './escapeHtml';
 import { mindmapToMarkmapTree } from './mindmapToMarkmapTree';
@@ -38,7 +39,7 @@ export function mindmapToMarkmapHtml(
   const d3Bundle = readD3Bundle();
   const markmapBundle = readMarkmapViewBundle();
 
-  const treeJson = tree != null ? JSON.stringify(tree) : 'null';
+  const treeJson = tree != null ? serializeJsonForScript(tree) : 'null';
 
   return `<!DOCTYPE html>
 <html>
