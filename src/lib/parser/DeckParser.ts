@@ -1549,6 +1549,7 @@ export class DeckParser {
   // compare the typed answer against.
   private applyInputAnswer(card: Note): void {
     if (!this.settings.useInput) return;
+    if (card.cloze && card.name.includes('{{c')) return;
     if (card.name.includes('<strong>')) {
       const inputInfo = this.treatBoldAsInput(card.name, false);
       if (!inputInfo.answer) return;
