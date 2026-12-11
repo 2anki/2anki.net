@@ -148,16 +148,22 @@ describe('DefaultRouter catch-all status', () => {
   });
 
   it('mounts no router for the removed thin-deck preview endpoint', () => {
-    const routerSources = fs
-      .readdirSync(__dirname)
+    const srcDir = path.join(__dirname, '..');
+    const routeFiles = fs
+      .readdirSync(__dirname, { recursive: true, encoding: 'utf8' })
       .filter((name) => name.endsWith('.ts') && !name.endsWith('.test.ts'))
-      .map((name) => fs.readFileSync(path.join(__dirname, name), 'utf8'));
+      .map((name) => path.join(__dirname, name));
+    const mounted = [...routeFiles, path.join(srcDir, 'server.ts')].filter(
+      (file) => {
+        const source = fs.readFileSync(file, 'utf8');
+        return (
+          source.includes('thin-deck-preview') ||
+          source.includes('ThinDeckAiPreviewController')
+        );
+      }
+    );
 
-    expect(
-      routerSources.filter((source) =>
-        source.includes('/api/upload/thin-deck-preview')
-      )
-    ).toEqual([]);
+    expect(mounted).toEqual([]);
   });
 
   it('301s the old API docs path to the MCP connector page', async () => {

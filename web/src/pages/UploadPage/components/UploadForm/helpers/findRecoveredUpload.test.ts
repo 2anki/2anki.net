@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import type UserUpload from '../../../../../lib/interfaces/UserUpload';
-import { findRecoveredUpload } from './findRecoveredUpload';
+import {
+  findRecoveredClaudeResend,
+  findRecoveredUpload,
+} from './findRecoveredUpload';
 
 function upload(overrides: Partial<UserUpload>): UserUpload {
   return {
@@ -115,5 +118,42 @@ describe('findRecoveredUpload', () => {
       SUBMITTED
     );
     expect(result).toBeNull();
+  });
+});
+
+describe('findRecoveredClaudeResend', () => {
+  it('ignores the deck the same file made before the resend went out', () => {
+    const result = findRecoveredClaudeResend(
+      [
+        upload({
+          key: 'earlier-deck',
+          filename: 'biochem',
+          created_at: '2026-10-01T11:59:30.000Z',
+        }),
+      ],
+      'biochem.pdf',
+      SUBMITTED
+    );
+    expect(result).toBeNull();
+  });
+
+  it('returns the deck made after the resend went out', () => {
+    const result = findRecoveredClaudeResend(
+      [
+        upload({
+          key: 'earlier-deck',
+          filename: 'biochem',
+          created_at: '2026-10-01T11:59:30.000Z',
+        }),
+        upload({
+          key: 'claude-deck',
+          filename: 'biochem',
+          created_at: '2026-10-01T12:00:40.000Z',
+        }),
+      ],
+      'biochem.pdf',
+      SUBMITTED
+    );
+    expect(result?.key).toBe('claude-deck');
   });
 });

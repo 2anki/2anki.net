@@ -10621,6 +10621,79 @@ describe('UploadForm deck result and resends of kept files', () => {
     expect(resumed.getAll('pdf-page-pairs')).toEqual(['false']);
   });
 
+  function returnFromPassCheckout() {
+    const locationStub = {
+      href: 'http://localhost/upload?from=pass&session_id=cs_return',
+      origin: 'http://localhost',
+      search: '?from=pass&session_id=cs_return',
+    };
+    vi.stubGlobal('location', locationStub);
+    return locationStub;
+  }
+
+  function deckInMyDecks(createdAt: number) {
+    mockGet2ankiApi.mockReturnValue({
+      startPassCheckout: vi.fn().mockResolvedValue({ status: 'error' }),
+      getUploads: vi.fn().mockResolvedValue([
+        {
+          id: '41',
+          size_mb: 1,
+          owner: 7,
+          key: 'lecture-deck-key',
+          filename: 'lecture',
+          object_id: 'obj-41',
+          created_at: new Date(createdAt).toISOString(),
+          source: null,
+        },
+      ]),
+      getHeldDeck: vi.fn().mockResolvedValue(null),
+      getCheckoutPrices: vi.fn().mockResolvedValue(null),
+    } as unknown as ReturnType<typeof get2ankiApi>);
+  }
+
+  it('offers a signed-in buyer back from the Day Pass checkout the file they left, not the deck that file already made', async () => {
+    const tappedAt = Date.now();
+    returnFromPassCheckout();
+    deckInMyDecks(tappedAt - 20_000);
+    await saveInterruptedUpload({
+      submittedAt: tappedAt,
+      aiFlag: 'true',
+      claudeResend: true,
+    });
+    const fetchMock = stubServer([asyncJobAccepted]);
+    renderUploadForm(<UploadForm setErrorMessage={vi.fn()} aiOn={false} />);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Continue' }));
+
+    const resent = await nthUpload(fetchMock, 1);
+    expect(resent.getAll('claude-ai-flashcards')).toEqual(['true']);
+    expect(resent.getAll('pdf-page-pairs')).toEqual(['false']);
+    expect(resent.getAll('kept-owner')).toEqual(['7']);
+    expect(
+      screen.queryByText(
+        "Your download didn't finish. The deck is saved to My decks."
+      )
+    ).toBeNull();
+  });
+
+  it('shows the deck a Claude resend made once the page reloads, instead of sending it again', async () => {
+    const sentAt = Date.now() - 60_000;
+    deckInMyDecks(sentAt + 30_000);
+    await saveInterruptedUpload({
+      submittedAt: sentAt,
+      aiFlag: 'true',
+      claudeResend: true,
+    });
+    const fetchMock = stubServer([]);
+    renderUploadForm(<UploadForm setErrorMessage={vi.fn()} aiOn={false} />);
+
+    expect(
+      await screen.findByRole('link', { name: 'Download deck' })
+    ).toHaveAttribute('href', '/api/download/u/lecture-deck-key');
+    expect(screen.queryByRole('button', { name: 'Continue' })).toBeNull();
+    expect(callsTo(fetchMock, '/api/upload/file')).toHaveLength(0);
+  });
+
   it('holds a Claude resend and says why when reading the account takes longer than two seconds', async () => {
     const fetchMock = stubServer([pdfQuestion]);
     const { container } = renderUploadForm(
@@ -12563,6 +12636,64 @@ describe('UploadForm deck result and resends of kept files', () => {
       expect(
         screen.getByText(OTHER_ACCOUNT_LINE, { selector: 'p' })
       ).toBeInTheDocument();
+    });
+
+    function renderGiftOn(
+      props: { aiOn?: boolean; sample?: boolean },
+      gift: unknown = activeGift
+    ) {
+      const queryClient = new QueryClient({
+        defaultOptions: { queries: { retry: false } },
+      });
+      queryClient.setQueryData([...AI_GIFT_QUERY_KEY, true], gift);
+      return render(
+        <MemoryRouter>
+          <QueryClientProvider client={queryClient}>
+            <UploadForm setErrorMessage={vi.fn()} {...props} />
+          </QueryClientProvider>
+        </MemoryRouter>
+      );
+    }
+
+    it.each([
+      ['/upload', { aiOn: false }],
+      ['a sample page (/, /ai-flashcard-generator)', { sample: true }],
+      ['the answers page (no aiOn)', {}],
+    ] as Array<[string, { aiOn?: boolean; sample?: boolean }]>)(
+      'shows and announces the switch line on %s when a deck the gift could make again arrives under another session',
+      async (_page, props) => {
+        stubServer([
+          deckResponse(2, { 'X-Claude-Eligible': '1', ...sentBy('9') }),
+        ]);
+        const { container } = renderGiftOn(props);
+        await submitFiles(container, ['notes.pdf']);
+
+        expect(
+          await screen.findByText(OTHER_ACCOUNT_LINE, { selector: 'p' })
+        ).toBeVisible();
+        expect(liveRegion(container)).toBe(
+          `Your deck is ready: 2 cards. ${OTHER_ACCOUNT_LINE}`
+        );
+        expect(screen.queryByText(REDO_LINE)).toBeNull();
+      }
+    );
+
+    it('announces the switch line after the deck-ready status once another account signs in on the deck-ready screen', async () => {
+      stubServer([eligibleDeck(64)]);
+      const { container, renderAgain } = renderWithHeaderGift(activeGift);
+      await submitFiles(container, ['notes.pdf']);
+      expect(await screen.findByText(REDO_LINE)).toBeInTheDocument();
+
+      setUserLocals(otherFreeAccount);
+      renderAgain();
+
+      expect(liveRegion(container)).toBe(
+        `Your deck is ready: 64 cards. ${OTHER_ACCOUNT_LINE}`
+      );
+      const shown = screen.getByText(OTHER_ACCOUNT_LINE, { selector: 'p' });
+      expect(
+        shown.closest('[role="status"], [role="alert"], [aria-live]')
+      ).toBeNull();
     });
 
     it('gives a thin deck the redo line, and still says why the deck is thin', async () => {

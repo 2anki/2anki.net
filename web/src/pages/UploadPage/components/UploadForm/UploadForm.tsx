@@ -186,7 +186,10 @@ import {
   FolderTooBigError,
 } from './helpers/collectDroppedEntries';
 import { zipDroppedFiles } from './helpers/zipDroppedEntries';
-import { findRecoveredUpload } from './helpers/findRecoveredUpload';
+import {
+  findRecoveredClaudeResend,
+  findRecoveredUpload,
+} from './helpers/findRecoveredUpload';
 import { joinLiveSentences } from './helpers/joinLiveSentences';
 import {
   HANDOFF_FILE_STATE_KEY,
@@ -2654,7 +2657,11 @@ function UploadForm({
       } catch {
         return false;
       }
-      const recovered = findRecoveredUpload(
+      const findRecovered =
+        upload.claudeResend === true
+          ? findRecoveredClaudeResend
+          : findRecoveredUpload;
+      const recovered = findRecovered(
         uploads,
         upload.filename,
         upload.submittedAt

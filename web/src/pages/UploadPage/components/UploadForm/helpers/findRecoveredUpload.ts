@@ -14,10 +14,10 @@ function namesRelated(a: string, b: string): boolean {
   return a === b || a.includes(b) || b.includes(a);
 }
 
-export function findRecoveredUpload(
+function newestRelatedSince(
   uploads: UserUpload[],
   inputFilename: string,
-  submittedAtMs: number
+  earliestMs: number
 ): UserUpload | null {
   const target = baseName(inputFilename);
   if (target.length === 0) return null;
@@ -30,7 +30,7 @@ export function findRecoveredUpload(
     .filter(
       (candidate) =>
         Number.isFinite(candidate.createdMs) &&
-        candidate.createdMs >= submittedAtMs - CLOCK_SKEW_MS
+        candidate.createdMs >= earliestMs
     )
     .sort((a, b) => b.createdMs - a.createdMs)
     .find((candidate) =>
@@ -38,4 +38,26 @@ export function findRecoveredUpload(
     );
 
   return match ? match.upload : null;
+}
+
+export function findRecoveredUpload(
+  uploads: UserUpload[],
+  inputFilename: string,
+  submittedAtMs: number
+): UserUpload | null {
+  return newestRelatedSince(
+    uploads,
+    inputFilename,
+    submittedAtMs - CLOCK_SKEW_MS
+  );
+}
+
+// A Claude resend goes out from a screen that already made a deck from the
+// same file, so a deck made before the resend was sent is that earlier deck.
+export function findRecoveredClaudeResend(
+  uploads: UserUpload[],
+  inputFilename: string,
+  submittedAtMs: number
+): UserUpload | null {
+  return newestRelatedSince(uploads, inputFilename, submittedAtMs);
 }
