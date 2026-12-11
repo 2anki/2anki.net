@@ -19,7 +19,7 @@ import {
   totals,
 } from './ratchet';
 
-const LINTED_PATHS = ['src', 'web/src'];
+const LINTED_PATHS = ['src', 'web/src', 'web/scripts'];
 const MIN_FILES = 2500;
 
 function run(command: string, args: string[]): string {
@@ -120,7 +120,7 @@ function main(): number {
     return 1;
   }
   console.info(
-    `debt: ok, ${report.number_of_files} files, no new console.log, debugger, bare any, bare @ts-ignore or disable comment for them`
+    `debt: ok, ${report.number_of_files} files, no new console.log, debugger, bare any, bare @ts-ignore, disable comment for them or non-literal string replacement`
   );
   return 0;
 }

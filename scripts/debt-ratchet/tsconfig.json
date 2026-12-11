@@ -4,6 +4,6 @@
     "noEmit": true,
     "lib": ["es2022"]
   },
-  "include": ["*.ts"],
+  "include": ["*.ts", "*.mts"],
   "exclude": []
 }
