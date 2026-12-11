@@ -66,17 +66,15 @@ export function serverDateMs(headers: Headers): number | null {
 // A Claude resend goes out from a screen that may already have made a deck
 // from the same file, so that deck must not be taken for the resend's own.
 // The server's time on the answer that offered the resend separates the two
-// on the server's clock, whatever the browser's clock says. A save without it
-// falls back to the browser's send time.
+// on the server's clock, whatever the browser's clock says.
 export function findRecoveredClaudeResend(
   uploads: UserUpload[],
   inputFilename: string,
-  submittedAtMs: number,
-  offeredAtServerMs: number | undefined
+  offeredAtServerMs: number
 ): UserUpload | null {
-  const earliestMs =
-    offeredAtServerMs == null
-      ? submittedAtMs
-      : offeredAtServerMs + SERVER_DATE_RESOLUTION_MS;
-  return newestRelatedSince(uploads, inputFilename, earliestMs);
+  return newestRelatedSince(
+    uploads,
+    inputFilename,
+    offeredAtServerMs + SERVER_DATE_RESOLUTION_MS
+  );
 }

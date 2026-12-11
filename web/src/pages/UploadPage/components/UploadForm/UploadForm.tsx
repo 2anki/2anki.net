@@ -2656,6 +2656,11 @@ function UploadForm({
     // Another flow (a held-deck claim, a pass resume, a new drop) may have
     // started while this looked: never put a recovered deck over it.
     const stillWanted = () => zoneStateRef.current === expectedState;
+    // With no server time a Claude resend's deck cannot be told from the one
+    // its screen made, so the visitor decides with Continue.
+    const claudeOfferedAt =
+      upload.claudeResend === true ? upload.offeredAtServerMs : undefined;
+    if (upload.claudeResend === true && claudeOfferedAt == null) return false;
     if (isAuthenticated && upload.ownerId != null) {
       let uploads: UserUpload[];
       try {
@@ -2664,14 +2669,13 @@ function UploadForm({
         return false;
       }
       const recovered =
-        upload.claudeResend === true
-          ? findRecoveredClaudeResend(
+        claudeOfferedAt == null
+          ? findRecoveredUpload(uploads, upload.filename, upload.submittedAt)
+          : findRecoveredClaudeResend(
               uploads,
               upload.filename,
-              upload.submittedAt,
-              upload.offeredAtServerMs
-            )
-          : findRecoveredUpload(uploads, upload.filename, upload.submittedAt);
+              claudeOfferedAt
+            );
       if (recovered == null || !stillWanted()) return false;
       showMyDecksCopy(recovered);
       return true;

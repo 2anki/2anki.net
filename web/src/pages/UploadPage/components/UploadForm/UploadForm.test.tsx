@@ -10683,6 +10683,7 @@ describe('UploadForm deck result and resends of kept files', () => {
       submittedAt: sentAt,
       aiFlag: 'true',
       claudeResend: true,
+      offeredAtServerMs: sentAt - 5000,
     });
     const fetchMock = stubServer([]);
     renderUploadForm(<UploadForm setErrorMessage={vi.fn()} aiOn={false} />);
@@ -10752,24 +10753,143 @@ describe('UploadForm deck result and resends of kept files', () => {
   const RECOVERED_NOTE =
     "Your download didn't finish. The deck is saved to My decks.";
 
-  async function expectOneClaudeRun(fetchMock: Mock, claudeDeckMade: boolean) {
+  async function expectOneClaudeRun(
+    fetchMock: Mock,
+    claudeDeckMade: boolean,
+    sendsSoFar = 2
+  ) {
     if (claudeDeckMade) {
       expect(
         await screen.findByRole('link', { name: 'Download deck' })
       ).toHaveAttribute('href', '/api/download/u/notes-claude');
       expect(screen.queryByRole('button', { name: 'Continue' })).toBeNull();
       await settle();
-      expect(callsTo(fetchMock, '/api/upload/file')).toHaveLength(2);
+      expect(callsTo(fetchMock, '/api/upload/file')).toHaveLength(sendsSoFar);
       return;
     }
     fireEvent.click(await screen.findByRole('button', { name: 'Continue' }));
-    const resent = await nthUpload(fetchMock, 3);
+    const resent = await nthUpload(fetchMock, sendsSoFar + 1);
     expect(resent.getAll('claude-ai-flashcards')).toEqual(['true']);
     expect(resent.getAll('pdf-page-pairs')).toEqual(['false']);
     await settle();
-    expect(callsTo(fetchMock, '/api/upload/file')).toHaveLength(3);
+    expect(callsTo(fetchMock, '/api/upload/file')).toHaveLength(sendsSoFar + 1);
     expect(screen.queryByText(RECOVERED_NOTE)).toBeNull();
   }
+
+  const neverAnswered = () => new Promise<never>(() => {});
+
+  function notesDecks(serverNow: number, claudeDeckMade: boolean) {
+    myDecks([
+      {
+        key: 'notes-earlier',
+        filename: 'notes',
+        createdAt: serverNow - 400,
+      },
+      ...(claudeDeckMade
+        ? [
+            {
+              key: 'notes-claude',
+              filename: 'notes',
+              createdAt: serverNow + 40_000,
+            },
+          ]
+        : []),
+    ]);
+  }
+
+  async function startEmptyStateRescue(fetchMock: Mock, sendsAfter: number) {
+    const page = renderUploadForm(
+      <UploadForm setErrorMessage={vi.fn()} aiOn={false} />
+    );
+    await submitFiles(page.container, ['notes.html']);
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Make cards with AI' })
+    );
+    await waitFor(() =>
+      expect(callsTo(fetchMock, '/api/upload/file')).toHaveLength(sendsAfter)
+    );
+    return page;
+  }
+
+  it.each(interruptedResendCases)(
+    'runs a resumed Claude resend that a second reload cut off once, with the browser clock %s, when %s',
+    async (_clock, _outcome, browserAhead, claudeDeckMade) => {
+      stubLeavingPage();
+      const serverNow = Date.now() - browserAhead;
+      const fetchMock = stubServer([
+        jsonAnswer(400, emptyExport, serverDate(serverNow)),
+        neverAnswered(),
+        neverAnswered(),
+        asyncJobAccepted,
+      ]);
+      myDecks([]);
+      const first = await startEmptyStateRescue(fetchMock, 2);
+      first.unmount();
+      notesDecks(serverNow, false);
+      const second = renderUploadForm(
+        <UploadForm setErrorMessage={vi.fn()} aiOn={false} />
+      );
+      fireEvent.click(await screen.findByRole('button', { name: 'Continue' }));
+      await waitFor(() =>
+        expect(callsTo(fetchMock, '/api/upload/file')).toHaveLength(3)
+      );
+      second.unmount();
+      notesDecks(serverNow, claudeDeckMade);
+
+      renderUploadForm(<UploadForm setErrorMessage={vi.fn()} aiOn={false} />);
+
+      await expectOneClaudeRun(fetchMock, claudeDeckMade, 3);
+    }
+  );
+
+  it.each(interruptedResendCases)(
+    'runs a Claude resend that Try again sent and a reload cut off once, with the browser clock %s, when %s',
+    async (_clock, _outcome, browserAhead, claudeDeckMade) => {
+      stubLeavingPage();
+      const serverNow = Date.now() - browserAhead;
+      const fetchMock = stubServer([
+        jsonAnswer(400, emptyExport, serverDate(serverNow)),
+        networkDrop,
+        neverAnswered(),
+        asyncJobAccepted,
+      ]);
+      myDecks([]);
+      const first = await startEmptyStateRescue(fetchMock, 2);
+      fireEvent.click(await screen.findByRole('button', { name: 'Try again' }));
+      await waitFor(() =>
+        expect(callsTo(fetchMock, '/api/upload/file')).toHaveLength(3)
+      );
+      first.unmount();
+      notesDecks(serverNow, claudeDeckMade);
+
+      renderUploadForm(<UploadForm setErrorMessage={vi.fn()} aiOn={false} />);
+
+      await expectOneClaudeRun(fetchMock, claudeDeckMade, 3);
+    }
+  );
+
+  it('offers Continue and sends nothing for an interrupted Claude resend whose offering answer had no server time', async () => {
+    stubLeavingPage();
+    const fetchMock = stubServer([
+      jsonAnswer(400, emptyExport),
+      neverAnswered(),
+      asyncJobAccepted,
+    ]);
+    myDecks([]);
+    const first = await startEmptyStateRescue(fetchMock, 2);
+    first.unmount();
+    notesDecks(Date.now(), true);
+
+    renderUploadForm(<UploadForm setErrorMessage={vi.fn()} aiOn={false} />);
+
+    expect(
+      await screen.findByRole('button', { name: 'Continue' })
+    ).toBeInTheDocument();
+    await settle();
+    expect(screen.queryByRole('link', { name: 'Download deck' })).toBeNull();
+    expect(screen.queryByText(RECOVERED_NOTE)).toBeNull();
+    expect(callsTo(fetchMock, '/api/upload/file')).toHaveLength(2);
+  });
 
   it.each(interruptedResendCases)(
     'runs an interrupted empty-state Make cards with AI once after a reload, with the browser clock %s, when %s',
