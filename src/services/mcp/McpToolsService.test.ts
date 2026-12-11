@@ -254,6 +254,32 @@ describe('McpToolsService.listMyDecks', () => {
     expect(result.total).toBe(5);
     expect(result.note).toContain('Showing 2 of 5 decks');
   });
+
+  it('says how a deck gets made when the account has none yet', async () => {
+    const { service } = makeService({ jobs: [] });
+    const result = await service.listMyDecks('owner-9');
+    expect(result).toEqual({
+      decks: [],
+      total: 0,
+      note: 'No decks yet. create_deck makes one from cards written in the conversation, convert_to_deck from pasted notes, a shared file or a link, and photo_to_deck reads cards from a photo of notes.',
+    });
+  });
+
+  it('leaves the note out when every deck fits in the list', async () => {
+    const { service } = makeService({
+      jobs: [
+        {
+          object_id: 'job-1',
+          title: 'Bio',
+          status: 'done',
+          created_at: null,
+          download_key: null,
+        } as unknown as JobWithDownloadKey,
+      ],
+    });
+    const result = await service.listMyDecks('owner-9');
+    expect(result).not.toHaveProperty('note');
+  });
 });
 
 describe('McpToolsService.getDeckPreview', () => {

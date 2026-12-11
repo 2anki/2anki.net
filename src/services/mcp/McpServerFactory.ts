@@ -473,7 +473,9 @@ export function buildMcpServer(context: McpRequestContext): McpServer {
       return finish(
         'list_my_decks',
         structuredResult(result as unknown as Record<string, unknown>),
-        true
+        true,
+        undefined,
+        { empty: result.total === 0 }
       );
     }
   );

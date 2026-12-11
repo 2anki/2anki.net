@@ -87,6 +87,8 @@ const NO_CARDS_FOUND_MESSAGE =
 const EMPTY_BACK_MESSAGE =
   'Some cards have an empty back. Every card needs both a front and a back.';
 const GENERIC_CONVERT_ERROR = 'Could not convert this input.';
+const NO_DECKS_YET_NOTE =
+  'No decks yet. create_deck makes one from cards written in the conversation, convert_to_deck from pasted notes, a shared file or a link, and photo_to_deck reads cards from a photo of notes.';
 const MONTHLY_LIMIT_CODE = 'monthly_limit';
 export const MONTHLY_PHOTO_LIMIT_CODE = 'monthly_photo_limit';
 const HELD_FOR_PLAN_CODE = 'held_for_plan';
@@ -830,7 +832,9 @@ export class McpToolsService {
       decks,
       total: jobs.length,
     };
-    if (jobs.length > decks.length) {
+    if (jobs.length === 0) {
+      result.note = NO_DECKS_YET_NOTE;
+    } else if (jobs.length > decks.length) {
       result.note = `Showing ${decks.length} of ${jobs.length} decks, newest first. Pass a higher limit for more.`;
     }
     return result;
