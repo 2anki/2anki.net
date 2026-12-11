@@ -3,7 +3,7 @@ title: Häufige Probleme
 description: Die Fehler, die Nutzer wirklich treffen, mit der Lösung auf derselben Seite.
 ---
 
-Wenn du einen Fehler gesehen hast und die Lösung willst, finde die Überschrift unten, die zu dem passt, was du gesehen hast. Wenn dein Problem nicht dabei ist, [kontaktiere uns](/documentation/help/contact) oder [melde einen Fehler](/documentation/help/bug-report).
+Wenn du einen Fehler gesehen hast und die Lösung willst, finde die Überschrift unten, die zu dem passt, was du gesehen hast. Wenn dein Problem nicht dabei ist, [kontaktiere uns](/documentation/help/contact/) oder [melde einen Fehler](/documentation/help/bug-report/).
 
 Die Fehlermeldungen unten sind in Anführungszeichen genau so belassen, wie 2anki sie ausgibt.
 
@@ -17,7 +17,7 @@ Prüfe die [Statusseite](/status) — sie zeigt, ob API, Datenbank und Notion-Ve
 
 **Warum es passiert ist.** Das Formular wurde ohne angehängte Datei gesendet.
 
-**Wie du es behebst.** Zieh eine Datei auf den Upload-Bereich oder klick darauf, um eine von deinem Computer auszuwählen. Siehe [unterstützte Formate](/documentation/reference/file-formats).
+**Wie du es behebst.** Zieh eine Datei auf den Upload-Bereich oder klick darauf, um eine von deinem Computer auszuwählen. Siehe [unterstützte Formate](/documentation/reference/file-formats/).
 
 ## "The uploaded file appears to be invalid. Please try again."
 
@@ -41,7 +41,7 @@ Prüfe die [Statusseite](/status) — sie zeigt, ob API, Datenbank und Notion-Ve
 
 **Warum es passiert ist.** 2anki erstellt Anki-Decks; es liest sie nicht. Eine bestehende `.apkg` hochzuladen ist kein Weg, den wir unterstützen.
 
-**Wie du es behebst.** Lade die Quelle hoch, aus der du das Deck gemacht hast (HTML-Export, Markdown, PDF, CSV) — nicht das Deck selbst. Um eine `.apkg` zu öffnen, die du schon hast, siehe [Öffne dein Deck in Anki](/documentation/start-here/open-in-anki). Um es als PDF zu drucken oder zu teilen, nutze [Print Decks](/print).
+**Wie du es behebst.** Lade die Quelle hoch, aus der du das Deck gemacht hast (HTML-Export, Markdown, PDF, CSV) — nicht das Deck selbst. Um eine `.apkg` zu öffnen, die du schon hast, siehe [Öffne dein Deck in Anki](/documentation/start-here/open-in-anki/). Um es als PDF zu drucken oder zu teilen, nutze [Print Decks](/print/).
 
 ## "PDF exceeds maximum page limit of 100 for free and anonymous users."
 
@@ -49,7 +49,7 @@ Prüfe die [Statusseite](/status) — sie zeigt, ob API, Datenbank und Notion-Ve
 
 **Warum es passiert ist.** Kostenlose Konten begrenzen PDFs auf 100 Seiten, wenn die Seiten zu Bildkarten werden, damit die Konvertierung schnell und kostenlos bleibt.
 
-**Wie du es behebst.** Teile das PDF in kleinere Dateien (jeder PDF-Reader hat eine „Teilen“-Option), oder [abonniere](/pricing), um die Grenze zu entfernen. Siehe [Grenzen und Kontingente](/documentation/help/limits) für die vollständige Liste.
+**Wie du es behebst.** Teile das PDF in kleinere Dateien (jeder PDF-Reader hat eine „Teilen“-Option), oder [abonniere](/pricing/), um die Grenze zu entfernen. Siehe [Grenzen und Kontingente](/documentation/help/limits/) für die vollständige Liste.
 
 ## "This PDF is password-protected."
 
@@ -75,7 +75,7 @@ Wenn du irgendwo anders klickst und das Feld verschwindet, wirf die Datei erneut
 
 **Warum es passiert ist.** 2anki konnte nichts finden, das wie eine Karteikarte aussieht. Standardmäßig sucht es nach Toggle-Blöcken; ohne Toggles musst du eine andere Option aktivieren.
 
-**Wie du es behebst.** Öffne [Kartenoptionen](/documentation/cards/card-options) und schalte die Option ein, die zu deiner Quelle passt — für Markdown-Aufzählungshierarchien **Markdown Nested Bullet Points**; für Notion-Exporte ohne Toggles strukturiere deine Quelle um, oder [kontaktiere uns](/documentation/help/contact) mit einem Beispiel.
+**Wie du es behebst.** Öffne [Kartenoptionen](/documentation/cards/card-options/) und schalte die Option ein, die zu deiner Quelle passt — für Markdown-Aufzählungshierarchien **Markdown Nested Bullet Points**; für Notion-Exporte ohne Toggles strukturiere deine Quelle um, oder [kontaktiere uns](/documentation/help/contact/) mit einem Beispiel.
 
 ## "Claude couldn't find any content to turn into flashcards in this Notion page."
 
@@ -99,7 +99,7 @@ Wenn du irgendwo anders klickst und das Feld verschwindet, wirf die Datei erneut
 
 **Warum es passiert ist.** 2anki liest Docs als Aufzählungs-Gliederungen. Ein Top-Level-Aufzählungspunkt wird zur Frage; darunter eingerückte Punkte werden zur Antwort. Docs, die als fließende Absätze geschrieben sind, oder mit Aufzählungspunkten, die alle auf derselben Einrückungsebene sitzen, geben uns keine Frage-und-Antwort-Struktur, aus der wir Karten machen können. Überschriften, gefolgt von Absätzen, funktionieren auch, aber nur, wenn jede Überschrift einen Absatz darunter hat.
 
-**Wie du es behebst.** Öffne dein Doc, strukturiere den Inhalt als Aufzählungspunkte um, bei denen jede Frage auf der obersten Ebene steht und die Antwort einen Schritt darunter eingerückt ist, und wähle dann das Doc erneut. Das vollständige Aufzählungsbeispiel steht auf der Seite [Dateiformate](/documentation/reference/file-formats).
+**Wie du es behebst.** Öffne dein Doc, strukturiere den Inhalt als Aufzählungspunkte um, bei denen jede Frage auf der obersten Ebene steht und die Antwort einen Schritt darunter eingerückt ist, und wähle dann das Doc erneut. Das vollständige Aufzählungsbeispiel steht auf der Seite [Dateiformate](/documentation/reference/file-formats/).
 
 ## Some images are missing from my deck
 

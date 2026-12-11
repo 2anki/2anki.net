@@ -17,7 +17,7 @@ Beide leben auf derselben Notion-Seite. Die Einheit ist das Toggle: Die Toggle-Z
 
 Du kannst sie frei mischen. Eine Grammatikseite könnte zehn Satz-Toggles und darunter ein Glossar aus Wort-Toggles enthalten — 2anki macht aus jedem eine Karte, der Reihe nach.
 
-Wenn du lieber keine Toggles nutzt, lassen [Parser-Regeln](/documentation/cards/parser-rules) stattdessen eine Notion-Tabelle die Karten steuern: Spalte 1 wird zur Vorderseite, Spalte 2 zur Rückseite. Das passt zu einer Vokabelliste, die du als Tabelle hältst — eine Zeile pro Wort.
+Wenn du lieber keine Toggles nutzt, lassen [Parser-Regeln](/documentation/cards/parser-rules/) stattdessen eine Notion-Tabelle die Karten steuern: Spalte 1 wird zur Vorderseite, Spalte 2 zur Rückseite. Das passt zu einer Vokabelliste, die du als Tabelle hältst — eine Zeile pro Wort.
 
 ## Lesungen und Furigana
 
@@ -31,7 +31,7 @@ Häng das Audio als Datei in Notion an — ein Clip, ein aufgenommener Satz, ein
 
 Ein Link zu einer externen Audioseite bleibt ein Link, kein abspielbares Audio. Nur eine angehängte Datei wird zu Deck-Audio.
 
-2anki nimmt oder erzeugt während der Konvertierung keine Sprache. Getrennt davon kann Anki eine Karte beim Lernen mit seiner eigenen Stimme auf dem Gerät vorlesen — Japanisch inklusive — einstellbar unter [Kartenoptionen](/documentation/cards/card-options). Das ist Anki, das live spricht, keine Audiodatei im Deck.
+2anki nimmt oder erzeugt während der Konvertierung keine Sprache. Getrennt davon kann Anki eine Karte beim Lernen mit seiner eigenen Stimme auf dem Gerät vorlesen — Japanisch inklusive — einstellbar unter [Kartenoptionen](/documentation/cards/card-options/). Das ist Anki, das live spricht, keine Audiodatei im Deck.
 
 ## Screenshots und Bilder
 
@@ -51,12 +51,12 @@ Während der Konvertierung wählst du den Notiztyp, den 2anki nutzt. Die Standar
 
 ## Das Deck in Anki öffnen
 
-Der Download ist eine standardmäßige `.apkg`. Öffne sie in Anki — Desktop oder Mobil — und das Deck, seine Medien und sein Notiztyp werden zusammen importiert. Die vollständigen Schritte stehen in [Öffne dein Deck in Anki](/documentation/start-here/open-in-anki).
+Der Download ist eine standardmäßige `.apkg`. Öffne sie in Anki — Desktop oder Mobil — und das Deck, seine Medien und sein Notiztyp werden zusammen importiert. Die vollständigen Schritte stehen in [Öffne dein Deck in Anki](/documentation/start-here/open-in-anki/).
 
 Importiere eine Seite oder ein Thema nach dem anderen statt eines ganzen Notizbuchs in einer Datei. Kleinere Decks sind leichter zu planen und zu lernen, und sie importieren schneller.
 
 ## Verwandt
 
-- [Parser-Regeln](/documentation/cards/parser-rules) — verwandle Tabellen, Callouts oder Überschriften in Karten
-- [Kartenoptionen](/documentation/cards/card-options) — jede Konvertierungseinstellung, inklusive Ankis Vorlese-Stimme
-- [Notion-Blöcke, die wir unterstützen](/documentation/cards/notion-blocks) — was jeder Block auf der Karte bewirkt
+- [Parser-Regeln](/documentation/cards/parser-rules/) — verwandle Tabellen, Callouts oder Überschriften in Karten
+- [Kartenoptionen](/documentation/cards/card-options/) — jede Konvertierungseinstellung, inklusive Ankis Vorlese-Stimme
+- [Notion-Blöcke, die wir unterstützen](/documentation/cards/notion-blocks/) — was jeder Block auf der Karte bewirkt

@@ -161,7 +161,7 @@ export default function PrintPreview({
             >
               {t('print.unlockWithPass')}
             </button>
-            <Link to="/pricing" className={styles.previewTertiaryLink}>
+            <Link to="/pricing/" className={styles.previewTertiaryLink}>
               {t('print.seeAllPlans')}
             </Link>
           </>

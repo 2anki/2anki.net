@@ -23,7 +23,7 @@ Das ist der schnellste Weg, deine Notion-Notizen in Anki zu bekommen. Du verbind
 </li>
 <li>
 
-**In Anki öffnen.** Doppelklick auf die `.apkg` am Desktop oder öffne sie aus der Dateien-App unter iOS oder Android. Siehe [Öffne dein Deck in Anki](/documentation/start-here/open-in-anki) für Hinweise je Plattform.
+**In Anki öffnen.** Doppelklick auf die `.apkg` am Desktop oder öffne sie aus der Dateien-App unter iOS oder Android. Siehe [Öffne dein Deck in Anki](/documentation/start-here/open-in-anki/) für Hinweise je Plattform.
 
 </li>
 </ol>
@@ -36,8 +36,8 @@ Ein paar Dinge zum Prüfen:
 - **Die Seite ist in einem Workspace, mit dem 2anki nicht verbunden ist.** Melde dich ab und wieder an, und wähle dann den richtigen Workspace, wenn Notion fragt.
 - **Die Seite wurde gerade erst erstellt.** Die Auswahl zwischenspeichert Seiten für ein paar Minuten. Aktualisiere die Auswahl oder warte, und versuch es dann erneut.
 
-Wenn eine Seite auftaucht, aber die Konvertierung fehlschlägt, siehe [Häufige Probleme](/documentation/help/common-problems).
+Wenn eine Seite auftaucht, aber die Konvertierung fehlschlägt, siehe [Häufige Probleme](/documentation/help/common-problems/).
 
 ## Notion vs. eine Datei hochladen
 
-Notion zu verbinden ist der empfohlene Weg, weil Änderungen in Notion in dein Anki-Deck zurückfließen können — siehe [Wie Sync funktioniert](/documentation/sync/how-it-works). Wenn du lieber ein PDF oder einen Notion-HTML-Export hineinwirfst, siehe [Stattdessen eine Datei hochladen](/documentation/start-here/upload-a-file).
+Notion zu verbinden ist der empfohlene Weg, weil Änderungen in Notion in dein Anki-Deck zurückfließen können — siehe [Wie Sync funktioniert](/documentation/sync/how-it-works/). Wenn du lieber ein PDF oder einen Notion-HTML-Export hineinwirfst, siehe [Stattdessen eine Datei hochladen](/documentation/start-here/upload-a-file/).

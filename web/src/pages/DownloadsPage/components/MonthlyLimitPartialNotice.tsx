@@ -37,7 +37,7 @@ export function MonthlyLimitPartialNotice({
             count={deckCap}
             components={{
               email: <Link to="/account" />,
-              plans: <Link to="/pricing?source=card-limit-partial" />,
+              plans: <Link to="/pricing/?source=card-limit-partial" />,
             }}
           />
         </p>
@@ -54,7 +54,7 @@ export function MonthlyLimitPartialNotice({
           count={cardsHeldBack}
           values={{ count: cardsHeldBack, delivered: cardsDelivered, limit }}
           components={{
-            pricingLink: <Link to="/pricing?source=card-limit-partial" />,
+            pricingLink: <Link to="/pricing/?source=card-limit-partial" />,
           }}
         />
       </p>

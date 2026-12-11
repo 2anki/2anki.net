@@ -111,7 +111,7 @@ export function MonthlyLimitPartialOffer({
               count={deckCardCap}
               components={{
                 email: <Link to="/account" />,
-                plans: <Link to={`/pricing?source=${SURFACE}`} />,
+                plans: <Link to={`/pricing/?source=${SURFACE}`} />,
               }}
             />
           </p>

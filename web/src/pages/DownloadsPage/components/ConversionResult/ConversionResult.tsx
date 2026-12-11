@@ -47,7 +47,7 @@ const CLAUDE_REASON_CODES: Record<string, UploadErrorCode> = {
 };
 
 const PAYWALL_SURFACE = 'downloads-limit';
-const UNLIMITED_PRICING_HREF = `/pricing?source=${PAYWALL_SURFACE}`;
+const UNLIMITED_PRICING_HREF = `/pricing/?source=${PAYWALL_SURFACE}`;
 
 type Source = 'notion' | 'upload' | 'dropbox' | 'drive';
 
@@ -66,9 +66,9 @@ const EMPTY_DECK_EMPTY_ANSWERS_MARKER = 'no answer inside them';
 const DAMAGED_ZIP_MARKER = 'Part of this zip file is damaged';
 const INCOMPLETE_ZIP_MARKER = 'This zip file is incomplete';
 const ZIP_TOO_LARGE_MARKER = 'too large to process. Split';
-const TOGGLES_DOCS_HREF = '/documentation/cards/notion-blocks';
-const FILE_FORMATS_DOCS_HREF = '/documentation/reference/file-formats';
-const CONNECT_NOTION_DOCS_HREF = '/documentation/start-here/connect-notion';
+const TOGGLES_DOCS_HREF = '/documentation/cards/notion-blocks/';
+const FILE_FORMATS_DOCS_HREF = '/documentation/reference/file-formats/';
+const CONNECT_NOTION_DOCS_HREF = '/documentation/start-here/connect-notion/';
 
 function reasonCode(failureReason: string): UploadErrorCode {
   if (failureReason.includes(DAMAGED_ZIP_MARKER)) {

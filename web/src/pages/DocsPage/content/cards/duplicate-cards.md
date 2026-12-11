@@ -68,4 +68,4 @@ Then, either way:
 
 Future imports of the same page update the cards you kept, in place.
 
-If both copies have review history you care about, [contact us](/documentation/help/contact) before deleting anything. We can sometimes merge them.
+If both copies have review history you care about, [contact us](/documentation/help/contact/) before deleting anything. We can sometimes merge them.

@@ -808,7 +808,7 @@ describe('DownloadsPage failure reason panel', () => {
     const cta = screen.getByRole('link', {
       name: 'See how toggles become cards',
     });
-    expect(cta).toHaveAttribute('href', '/documentation/cards/notion-blocks');
+    expect(cta).toHaveAttribute('href', '/documentation/cards/notion-blocks/');
   });
 
   it('builds the paragraphs deck a failed Notion page offers when the person picks it', async () => {
@@ -888,7 +888,7 @@ describe('DownloadsPage failure reason panel', () => {
     ).toBeInTheDocument();
     expect(
       screen.getByRole('link', { name: 'Upgrade to Pro' })
-    ).toHaveAttribute('href', '/pricing?source=downloads-limit');
+    ).toHaveAttribute('href', '/pricing/?source=downloads-limit');
   });
 
   it('asks to try again when the picked deck could not be reached', async () => {
@@ -1420,7 +1420,7 @@ describe('DownloadsPage make another deck CTA', () => {
         c.body?.name === 'make_another_deck_clicked'
     );
     expect(trackCall).toBeDefined();
-    expect(screen.getByTestId('location-display').textContent).toBe('/upload');
+    expect(screen.getByTestId('location-display').textContent).toBe('/upload/');
   });
 });
 
@@ -1548,7 +1548,7 @@ describe('DownloadsPage truncation notice', () => {
     ).toBeInTheDocument();
     expect(
       screen.getByRole('link', { name: 'upgrade to convert the whole page' })
-    ).toHaveAttribute('href', '/pricing?source=truncated-conversion');
+    ).toHaveAttribute('href', '/pricing/?source=truncated-conversion');
     expect(
       screen.queryByText(/Sub-deck rules from toggles/)
     ).not.toBeInTheDocument();

@@ -31,7 +31,7 @@ function TopMessage() {
       <div className={styles.alertDanger}>
         <p>
           {t('auth.topMessage.limitPrefix')}
-          <Link to="/pricing">{t('auth.topMessage.upgrade')}</Link>
+          <Link to="/pricing/">{t('auth.topMessage.upgrade')}</Link>
           {t('auth.topMessage.limitSuffix')}
         </p>
       </div>

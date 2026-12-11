@@ -3,14 +3,14 @@ import { ankiFidelityProof } from './ankiFidelityProof';
 
 const step1Copy: LandingCopy = {
   relatedLinks: [
-    { label: 'Build USMLE Anki decks from your notes', href: '/usmle-anki' },
+    { label: 'Build USMLE Anki decks from your notes', href: '/usmle-anki/' },
     {
       label: 'Turn medical lecture slides into Anki cards',
-      href: '/anki-from-medical-lecture-slides',
+      href: '/anki-from-medical-lecture-slides/',
     },
-    { label: 'Make NCLEX Anki cards from your notes', href: '/nclex-anki' },
-    { label: 'Convert a PDF to Anki', href: '/pdf-to-anki' },
-    { label: 'Browse every converter', href: '/convert' },
+    { label: 'Make NCLEX Anki cards from your notes', href: '/nclex-anki/' },
+    { label: 'Convert a PDF to Anki', href: '/pdf-to-anki/' },
+    { label: 'Browse every converter', href: '/convert/' },
   ],
   pathname: '/step1-anki',
   title: 'First Aid and lecture notes into Step 1 Anki cards — 2anki',

@@ -235,7 +235,7 @@ describe('AccountMenu header and balance', () => {
     expect(screen.getByText('/ 100 cards this month')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Upgrade' })).toHaveAttribute(
       'href',
-      '/pricing?from=avatar'
+      '/pricing/?from=avatar'
     );
   });
 
@@ -560,10 +560,10 @@ describe('AccountMenu links', () => {
     const expected: [string, string][] = [
       ['Account', '/account'],
       ['Card settings', '/card-options'],
-      ['Docs', '/documentation'],
+      ['Docs', '/documentation/'],
       ["What's new", '/whats-new'],
-      ['Contact', '/contact'],
-      ['About', '/about'],
+      ['Contact', '/contact/'],
+      ['About', '/about/'],
       ['Terms', '/documentation/reference/terms'],
       ['Privacy', '/documentation/reference/privacy'],
     ];

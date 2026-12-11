@@ -14,7 +14,7 @@ export default function AboutPage() {
 
       <section className={pageStyles.hero}>
         <p>{t('about.heroBody')}</p>
-        <a href="/upload" className={pageStyles.ctaButton}>
+        <a href="/upload/" className={pageStyles.ctaButton}>
           {t('about.convertFile')}
         </a>
       </section>
@@ -46,7 +46,7 @@ export default function AboutPage() {
         </ol>
         <p className={pageStyles.stepsFooter}>
           {t('about.walkthroughPrefix')}{' '}
-          <a href="/documentation/start-here/what-is-2anki">
+          <a href="/documentation/start-here/what-is-2anki/">
             {t('about.walkthroughLink')}
           </a>
         </p>

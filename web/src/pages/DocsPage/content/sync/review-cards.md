@@ -29,4 +29,4 @@ Tapped the wrong button? Choose **Undo last grade** to bring the previous card b
 
 Cards are read live from your hosted Anki when you start a session. If the container is offline you'll see "Anki isn't connected." Open the Anki app on this computer, then try again. Grades only ever apply to decks 2anki synced for you.
 
-If a count looks wrong after a session, see [When sync gets stuck](/documentation/sync/troubleshooting).
+If a count looks wrong after a session, see [When sync gets stuck](/documentation/sync/troubleshooting/).

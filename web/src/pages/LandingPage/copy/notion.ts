@@ -11,27 +11,27 @@ const notionCopy: LandingCopy = {
   relatedLinks: [
     {
       label: 'Convert Notion toggles to Anki',
-      href: '/convert/notion-toggles-to-anki',
+      href: '/convert/notion-toggles-to-anki/',
     },
     {
       label: 'Convert a Notion export to Anki',
-      href: '/convert/notion-export-to-anki',
+      href: '/convert/notion-export-to-anki/',
     },
     {
       label: 'Convert Notion tables to Anki',
-      href: '/convert/notion-tables-to-anki',
+      href: '/convert/notion-tables-to-anki/',
     },
     {
       label: 'Which Notion blocks convert',
-      href: '/documentation/cards/notion-blocks',
+      href: '/documentation/cards/notion-blocks/',
     },
     {
       label: 'Convert Markdown and Obsidian notes to Anki',
-      href: '/markdown-to-anki',
+      href: '/markdown-to-anki/',
     },
-    { label: 'Convert a PDF to Anki', href: '/pdf-to-anki' },
-    { label: 'Anki for Japanese learners', href: '/anki-for-japanese' },
-    { label: 'Browse every converter', href: '/convert' },
+    { label: 'Convert a PDF to Anki', href: '/pdf-to-anki/' },
+    { label: 'Anki for Japanese learners', href: '/anki-for-japanese/' },
+    { label: 'Browse every converter', href: '/convert/' },
   ],
   pathname: '/notion-to-anki',
   title: 'Notion to Anki — decks that open clean in Anki | 2anki',

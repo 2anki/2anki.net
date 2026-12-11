@@ -125,7 +125,7 @@ describe('RegisterForm', () => {
       renderForm();
       fillAndSubmit();
 
-      await waitFor(() => expect(hrefValue).toBe('/upload'));
+      await waitFor(() => expect(hrefValue).toBe('/upload/'));
     });
 
     it('honors an explicit redirect over the upload default', async () => {
@@ -169,7 +169,7 @@ describe('RegisterForm', () => {
         renderForm(unsafe);
         fillAndSubmit();
 
-        await waitFor(() => expect(hrefValue).toBe('/upload'));
+        await waitFor(() => expect(hrefValue).toBe('/upload/'));
       }
     );
   });

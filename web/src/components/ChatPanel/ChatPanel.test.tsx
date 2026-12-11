@@ -1479,7 +1479,7 @@ describe('ChatPanel — free-user paywall', () => {
     renderChatPanel();
 
     const cta = screen.getByRole('link', { name: 'See plans' });
-    expect(cta).toHaveAttribute('href', '/pricing?source=chat-paywall');
+    expect(cta).toHaveAttribute('href', '/pricing/?source=chat-paywall');
     fireEvent.click(cta);
     expect(mockTrack).toHaveBeenCalledWith('paywall_upgrade_clicked', {
       surface: 'chat',

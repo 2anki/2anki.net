@@ -416,7 +416,7 @@ export function NotionImportDrawer({
             {atFreeTierCap && (
               <p className={styles.drawerFreeTierNote}>
                 {t('occlusion.drawerFreeTier')}{' '}
-                <a href="/pricing" className={styles.drawerUpgradeLink}>
+                <a href="/pricing/" className={styles.drawerUpgradeLink}>
                   {t('occlusion.upgradeToAddMoreImages')}
                 </a>
               </p>

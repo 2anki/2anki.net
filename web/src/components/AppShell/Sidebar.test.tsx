@@ -83,7 +83,7 @@ describe('Sidebar convert group', () => {
     renderSidebar();
     expect(
       screen.getByRole('link', { name: 'Make flashcards' })
-    ).toHaveAttribute('href', '/upload');
+    ).toHaveAttribute('href', '/upload/');
     expect(screen.getByRole('link', { name: 'My decks' })).toHaveAttribute(
       'href',
       '/downloads'
@@ -97,7 +97,7 @@ describe('Sidebar convert group', () => {
     renderSidebar();
     expect(screen.getByRole('link', { name: 'Print Decks' })).toHaveAttribute(
       'href',
-      '/print'
+      '/print/'
     );
     expect(
       screen.queryByRole('button', { name: /Print Decks — upgrade to unlock/i })
@@ -108,7 +108,7 @@ describe('Sidebar convert group', () => {
     renderSidebar({ subscriber: true });
     expect(screen.getByRole('link', { name: 'Print Decks' })).toHaveAttribute(
       'href',
-      '/print'
+      '/print/'
     );
   });
 
@@ -385,6 +385,38 @@ describe('Sidebar Ops folder', () => {
 });
 
 describe('Sidebar active state', () => {
+  it.each(['/upload/', '/upload'])(
+    'marks Make flashcards active on %s',
+    (pathname) => {
+      renderSidebar({ pathname });
+      expect(
+        screen.getByRole('link', { name: 'Make flashcards' })
+      ).toHaveAttribute('aria-current', 'page');
+    }
+  );
+
+  it.each(['/print/', '/print'])(
+    'marks Print Decks active for a paying user on %s',
+    (pathname) => {
+      renderSidebar({ subscriber: true, pathname });
+      expect(screen.getByRole('link', { name: 'Print Decks' })).toHaveAttribute(
+        'aria-current',
+        'page'
+      );
+    }
+  );
+
+  it.each(['/ankify', '/ankify/'])(
+    'marks Auto Sync active for an Auto Sync subscriber on %s',
+    (pathname) => {
+      renderSidebar({ subscriber: true, autoSyncActive: true, pathname });
+      expect(screen.getByRole('link', { name: 'Auto Sync' })).toHaveAttribute(
+        'aria-current',
+        'page'
+      );
+    }
+  );
+
   it('marks the My Decks row active on /downloads', () => {
     renderSidebar({ pathname: '/downloads' });
     expect(screen.getByRole('link', { name: 'My decks' })).toHaveAttribute(
@@ -432,9 +464,9 @@ describe('Sidebar group hierarchy', () => {
     const hrefs = Array.from(nav.querySelectorAll('a')).map((a) =>
       a.getAttribute('href')
     );
-    const upload = hrefs.indexOf('/upload');
+    const upload = hrefs.indexOf('/upload/');
     const notion = hrefs.indexOf('/notion');
-    const templates = hrefs.indexOf('/templates');
+    const templates = hrefs.indexOf('/templates/');
     const importRoute = hrefs.indexOf('/import');
     expect(upload).toBeGreaterThanOrEqual(0);
     expect(upload).toBeLessThan(notion);

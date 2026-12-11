@@ -161,7 +161,7 @@ export default function SharedDeckPage() {
         <div className={styles.actionBar}>
           <div className={styles.actionBarInner}>
             <a
-              href="/upload"
+              href="/upload/"
               className={styles.primaryCta}
               onClick={() => track('shared_deck_convert_clicked')}
             >

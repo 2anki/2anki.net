@@ -3,18 +3,18 @@ import { TrustNote } from '../../components/TrustNote/TrustNote';
 import styles from './HomePage.module.css';
 
 const POPULAR_CONVERSIONS = [
-  { href: '/notion-to-anki', labelKey: 'home.popularConversions.notion' },
-  { href: '/pdf-to-anki', labelKey: 'home.popularConversions.pdf' },
-  { href: '/convert', labelKey: 'home.popularConversions.browseAll' },
+  { href: '/notion-to-anki/', labelKey: 'home.popularConversions.notion' },
+  { href: '/pdf-to-anki/', labelKey: 'home.popularConversions.pdf' },
+  { href: '/convert/', labelKey: 'home.popularConversions.browseAll' },
 ] as const;
 
 const STUDY_LINKS = [
-  { href: '/usmle-anki', label: 'USMLE' },
-  { href: '/step1-anki', label: 'Step 1' },
-  { href: '/nclex-anki', label: 'NCLEX' },
-  { href: '/mcat-anki', label: 'MCAT' },
-  { href: '/nursing-flashcards', labelKey: 'home.studyLinks.nursingSchool' },
-  { href: '/anki-for-japanese', labelKey: 'home.studyLinks.japanese' },
+  { href: '/usmle-anki/', label: 'USMLE' },
+  { href: '/step1-anki/', label: 'Step 1' },
+  { href: '/nclex-anki/', label: 'NCLEX' },
+  { href: '/mcat-anki/', label: 'MCAT' },
+  { href: '/nursing-flashcards/', labelKey: 'home.studyLinks.nursingSchool' },
+  { href: '/anki-for-japanese/', labelKey: 'home.studyLinks.japanese' },
 ] as const;
 
 export function HomeLinks() {

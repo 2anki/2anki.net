@@ -17,7 +17,7 @@ Both live on the same Notion page. The unit is the toggle: the toggle line is th
 
 You can mix them freely. A grammar page might hold ten sentence toggles and a glossary of word toggles below — 2anki makes a card from each, in order.
 
-If you'd rather not use toggles, [parser rules](/documentation/cards/parser-rules) let a Notion table drive cards instead: column 1 becomes the front, column 2 the back. That suits a vocab list you keep as a table — one row per word.
+If you'd rather not use toggles, [parser rules](/documentation/cards/parser-rules/) let a Notion table drive cards instead: column 1 becomes the front, column 2 the back. That suits a vocab list you keep as a table — one row per word.
 
 ## Readings and furigana
 
@@ -31,7 +31,7 @@ Attach the audio as a file in Notion — a clip, a recorded sentence, a pronunci
 
 A link to an external audio page stays a link, not playable audio. Only an attached file becomes deck audio.
 
-2anki does not record or generate speech during conversion. Separately, Anki can read a card aloud at review time with its own on-device voice — Japanese included — set under [card options](/documentation/cards/card-options). That is Anki speaking live, not an audio file in the deck.
+2anki does not record or generate speech during conversion. Separately, Anki can read a card aloud at review time with its own on-device voice — Japanese included — set under [card options](/documentation/cards/card-options/). That is Anki speaking live, not an audio file in the deck.
 
 ## Screenshots and images
 
@@ -51,12 +51,12 @@ During conversion you pick the note type 2anki uses. The defaults work, and you 
 
 ## Opening the deck in Anki
 
-The download is a standard `.apkg`. Open it in Anki — desktop or mobile — and the deck, its media, and its note type import together. Full steps are in [open your deck in Anki](/documentation/start-here/open-in-anki).
+The download is a standard `.apkg`. Open it in Anki — desktop or mobile — and the deck, its media, and its note type import together. Full steps are in [open your deck in Anki](/documentation/start-here/open-in-anki/).
 
 Import one page or one topic at a time rather than a whole notebook in one file. Smaller decks are easier to schedule and review, and they import faster.
 
 ## Related
 
-- [Parser rules](/documentation/cards/parser-rules) — turn tables, callouts, or headings into cards
-- [Card options](/documentation/cards/card-options) — every conversion setting, including Anki's read-aloud voice
-- [Notion blocks we support](/documentation/cards/notion-blocks) — what each block does on the card
+- [Parser rules](/documentation/cards/parser-rules/) — turn tables, callouts, or headings into cards
+- [Card options](/documentation/cards/card-options/) — every conversion setting, including Anki's read-aloud voice
+- [Notion blocks we support](/documentation/cards/notion-blocks/) — what each block does on the card

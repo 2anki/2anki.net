@@ -69,7 +69,7 @@ export default function LimitPreviewPage() {
                 pendingPass={variant.pendingPass}
                 onPass={noop}
                 passError={variant.showError ? t('limit.checkoutError') : null}
-                unlimitedHref="/pricing?source=limit-wall"
+                unlimitedHref="/pricing/?source=limit-wall"
                 unlimitedPrice={variant.unlimitedPrice}
                 onUnlimitedClick={(event) => event.preventDefault()}
               />

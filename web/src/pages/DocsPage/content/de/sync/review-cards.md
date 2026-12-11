@@ -29,4 +29,4 @@ Falsche Schaltfläche getippt? Wähle **Undo last grade**, um die vorherige Kart
 
 Karten werden live aus deinem gehosteten Anki gelesen, wenn du eine Sitzung startest. Wenn der Container offline ist, siehst du „Anki isn't connected“. Öffne die Anki-App auf diesem Computer, und versuch es dann erneut. Bewertungen gelten immer nur für Decks, die 2anki für dich synchronisiert hat.
 
-Wenn ein Zähler nach einer Sitzung falsch aussieht, siehe [Wenn Sync hängen bleibt](/documentation/sync/troubleshooting).
+Wenn ein Zähler nach einer Sitzung falsch aussieht, siehe [Wenn Sync hängen bleibt](/documentation/sync/troubleshooting/).

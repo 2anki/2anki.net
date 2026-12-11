@@ -4051,7 +4051,7 @@ function UploadForm({
             i18nKey="upload.form.emptyGoogleDoc"
             components={{
               exampleLink: (
-                <DocsLink href="/documentation/help/common-problems#my-google-doc-converted-to-0-cards" />
+                <DocsLink href="/documentation/help/common-problems/#my-google-doc-converted-to-0-cards" />
               ),
             }}
           />
@@ -4076,7 +4076,7 @@ function UploadForm({
             i18nKey="upload.form.emptyTextFile"
             components={{
               problemsLink: (
-                <DocsLink href="/documentation/help/common-problems" />
+                <DocsLink href="/documentation/help/common-problems/" />
               ),
             }}
           />
@@ -4086,7 +4086,7 @@ function UploadForm({
     const commonProblems = (
       <>
         {t('upload.form.seeCommonProblemsPrefix')}
-        <a href="/documentation/help/common-problems">
+        <a href="/documentation/help/common-problems/">
           {t('upload.form.commonProblems')}
         </a>
         {t('upload.form.seeCommonProblemsSuffix')}
@@ -4097,7 +4097,7 @@ function UploadForm({
         <p className={formStyles.rescueLead}>{t('upload.form.aiRescueLead')}</p>
         {(aiRescueState === 'anon' || aiRescueState === 'free') && (
           <Link
-            to="/pricing"
+            to="/pricing/"
             className={formStyles.aiRescueButton}
             onClick={() =>
               track('upload_ai_rescue_clicked', { state: aiRescueState })
@@ -4571,14 +4571,14 @@ function UploadForm({
             <button
               type="button"
               className={formStyles.apkgRedirectPrimary}
-              onClick={() => handOffDeck('/print', 'print')}
+              onClick={() => handOffDeck('/print/', 'print')}
             >
               {t('upload.form.apkgHandoffPrint')}
             </button>
             <button
               type="button"
               className={formStyles.apkgRedirectSecondary}
-              onClick={() => handOffDeck('/convert/apkg-to-csv', 'csv')}
+              onClick={() => handOffDeck('/convert/apkg-to-csv/', 'csv')}
             >
               {t('upload.form.apkgHandoffCsv')}
             </button>
@@ -5170,7 +5170,7 @@ function UploadForm({
       <div className={formStyles.aiRescueActions}>
         <p className={formStyles.rescueLead}>{t('upload.form.aiRescueLead')}</p>
         <Link
-          to="/pricing"
+          to="/pricing/"
           className={formStyles.aiRescueButton}
           onClick={() =>
             track('upload_ai_rescue_clicked', { state: wordLayoutPlan() })

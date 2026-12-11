@@ -40,4 +40,4 @@ A **deck boundary** starts a brand-new top-level deck. A **sub-deck** nests insi
 
 If you want a Notion sub-page to become a _sub-deck_ instead of a separate top-level deck, leave `page` selected as a deck boundary and add `child_page` (or whichever block) to **Sub-decks** below.
 
-See [Parser rules](/documentation/cards/parser-rules) for the full breakdown of every rule group, and [Notion blocks we support](/documentation/cards/notion-blocks) for what each block does on the card itself.
+See [Parser rules](/documentation/cards/parser-rules/) for the full breakdown of every rule group, and [Notion blocks we support](/documentation/cards/notion-blocks/) for what each block does on the card itself.

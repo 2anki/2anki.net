@@ -265,7 +265,7 @@ export default function PreviewPage({ setError }: Readonly<PreviewPageProps>) {
                 title={t('page.emptyTitle')}
                 description={t('page.emptyDescription')}
                 actionLabel={t('page.emptyAction')}
-                actionHref="/documentation/cards/notion-blocks"
+                actionHref="/documentation/cards/notion-blocks/"
               />
             )}
             {blocks.map((block) => (

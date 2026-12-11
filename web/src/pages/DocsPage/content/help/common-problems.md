@@ -3,7 +3,7 @@ title: Common problems
 description: The errors users actually hit, with the fix on the same page.
 ---
 
-If you saw an error and want the fix, find the heading below that matches what you saw. If your problem isn't here, [contact us](/documentation/help/contact) or [report a bug](/documentation/help/bug-report).
+If you saw an error and want the fix, find the heading below that matches what you saw. If your problem isn't here, [contact us](/documentation/help/contact/) or [report a bug](/documentation/help/bug-report/).
 
 ## Is 2anki down?
 
@@ -15,7 +15,7 @@ Check the [status page](/status) — it shows whether the API, database, and Not
 
 **Why it happened.** The form was sent without a file attached.
 
-**How to fix it.** Drag a file onto the upload area or click it to pick one from your computer. See [supported formats](/documentation/reference/file-formats).
+**How to fix it.** Drag a file onto the upload area or click it to pick one from your computer. See [supported formats](/documentation/reference/file-formats/).
 
 ## "The uploaded file appears to be invalid. Please try again."
 
@@ -39,7 +39,7 @@ Check the [status page](/status) — it shows whether the API, database, and Not
 
 **Why it happened.** 2anki creates Anki decks; it doesn't read them. Uploading an existing `.apkg` isn't a flow we support.
 
-**How to fix it.** Upload the source you used to make the deck (HTML export, Markdown, PDF, CSV) — not the deck itself. To open an `.apkg` you already have, see [Open your deck in Anki](/documentation/start-here/open-in-anki). To print or share it as a PDF, use [Print Decks](/print).
+**How to fix it.** Upload the source you used to make the deck (HTML export, Markdown, PDF, CSV) — not the deck itself. To open an `.apkg` you already have, see [Open your deck in Anki](/documentation/start-here/open-in-anki/). To print or share it as a PDF, use [Print Decks](/print/).
 
 ## "PDF exceeds maximum page limit of 100 for free and anonymous users."
 
@@ -47,7 +47,7 @@ Check the [status page](/status) — it shows whether the API, database, and Not
 
 **Why it happened.** Free accounts cap PDFs at 100 pages when the pages become image cards, so the conversion stays fast and free.
 
-**How to fix it.** Split the PDF into smaller files (every PDF reader has a "split" option), or [subscribe](/pricing) to remove the cap. See [Limits and quotas](/documentation/help/limits) for the full list.
+**How to fix it.** Split the PDF into smaller files (every PDF reader has a "split" option), or [subscribe](/pricing/) to remove the cap. See [Limits and quotas](/documentation/help/limits/) for the full list.
 
 ## "This PDF is password-protected."
 
@@ -73,7 +73,7 @@ If you click anywhere else and the input goes away, drop the file in again — t
 
 **Why it happened.** 2anki couldn't find anything that looks like a flashcard. By default it looks for toggle blocks. When there are no toggles, 2anki now falls back to the document's own structure — headings with their content, bulleted or numbered lists, two-column tables, and question-and-answer text — and ships the best match if it's good enough. This message means none of those cleared the quality bar either, so no deck was built rather than a low-quality one.
 
-**How to fix it.** Give the page a clearer structure: a heading followed by its explanation, a two-column table of terms and definitions, or lines marked `Q:` and `A:`. Then convert again. You can also open [Card options](/documentation/cards/card-options) and turn on the option that matches your source — for Markdown bullet hierarchies, **Markdown Nested Bullet Points** — or [contact us](/documentation/help/contact) with an example.
+**How to fix it.** Give the page a clearer structure: a heading followed by its explanation, a two-column table of terms and definitions, or lines marked `Q:` and `A:`. Then convert again. You can also open [Card options](/documentation/cards/card-options/) and turn on the option that matches your source — for Markdown bullet hierarchies, **Markdown Nested Bullet Points** — or [contact us](/documentation/help/contact/) with an example.
 
 ## "Claude couldn't find any content to turn into flashcards in this Notion page."
 
@@ -97,7 +97,7 @@ If you click anywhere else and the input goes away, drop the file in again — t
 
 **Why it happened.** 2anki reads Docs as bulleted outlines. A top-level bullet becomes the question; bullets indented under it become the answer. Docs written as flowing paragraphs, or with bullets that all sit at the same indent level, don't give us a question-and-answer shape to turn into cards. Headings followed by paragraphs work too, but only if every heading has a paragraph under it.
 
-**How to fix it.** Open your Doc, restructure the content as bullets where each question is at the top level and the answer is indented one step under it, then pick the Doc again. The full bullet example is on the [file formats](/documentation/reference/file-formats) page.
+**How to fix it.** Open your Doc, restructure the content as bullets where each question is at the top level and the answer is indented one step under it, then pick the Doc again. The full bullet example is on the [file formats](/documentation/reference/file-formats/) page.
 
 ## Some images are missing from my deck
 

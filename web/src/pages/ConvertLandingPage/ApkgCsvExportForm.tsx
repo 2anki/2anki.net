@@ -269,7 +269,7 @@ function ApkgCsvExportForm() {
                 {t('apkgCsv.signInToExport')}
               </a>
             )}
-            <a className={styles.capSecondary} href="/pricing">
+            <a className={styles.capSecondary} href="/pricing/">
               {t('apkgCsv.upgradeUnlimited')}
             </a>
           </div>

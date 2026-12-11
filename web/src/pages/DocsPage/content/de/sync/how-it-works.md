@@ -16,7 +16,7 @@ Sync beobachtet die Notion-Seiten, die du abonniert hast, und hält ein passende
 
 Das machst du im **Auto Sync**-Bereich auf 2anki.net:
 
-1. Verbinde Notion (falls noch nicht geschehen — siehe [Notion in 5 Minuten verbinden](/documentation/start-here/connect-notion)).
+1. Verbinde Notion (falls noch nicht geschehen — siehe [Notion in 5 Minuten verbinden](/documentation/start-here/connect-notion/)).
 2. Öffne das **Auto Sync**-Dashboard und wähle eine Notion-Seite zum Abonnieren.
 3. Bestätige den Decknamen. Das Deck wird beim ersten Sync-Lauf erstellt.
 4. Öffne Anki auf dem Gerät, das das synchronisierte Deck halten soll, und lass 2anki über AnkiConnect verbinden.
@@ -34,4 +34,4 @@ Ein Hintergrund-Job fragt deine abonnierten Seiten ab, vergleicht sie mit dem be
 
 Auto Sync ist gerade nicht erhältlich und wird auch nicht auf Anfrage freigeschaltet. Lifetime-Konten behalten es, ebenso Konten, denen wir Zugang gegeben haben. Mit einem Auto-Sync-Abo bleibt es nur, solange das Abo aktiv ist. Notion verbinden, Deck herunterladen und Datei-Uploads bleiben kostenlos.
 
-Siehe die [Preisseite](/pricing) für aktuelle Pläne, und [Wenn Sync hängen bleibt](/documentation/sync/troubleshooting), falls ein Sync nicht läuft.
+Siehe die [Preisseite](/pricing/) für aktuelle Pläne, und [Wenn Sync hängen bleibt](/documentation/sync/troubleshooting/), falls ein Sync nicht läuft.

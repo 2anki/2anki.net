@@ -67,6 +67,6 @@ Use **Hide all** when knowing one label shouldn't give away the others (it's har
 
 ## Related
 
-- [Card types](/documentation/cards/card-types) — basic, cloze, input, MCQ
-- [Card options](/documentation/cards/card-options) — the rest of the conversion settings
-- [Limits and quotas](/documentation/help/limits) — what each plan includes
+- [Card types](/documentation/cards/card-types/) — basic, cloze, input, MCQ
+- [Card options](/documentation/cards/card-options/) — the rest of the conversion settings
+- [Limits and quotas](/documentation/help/limits/) — what each plan includes

@@ -3,7 +3,7 @@ title: Grenzen und Kontingente
 description: Was auf jedem Plan erlaubt ist und wie lange deine Decks bleiben.
 ---
 
-2anki.net ist für die Konvertierungsfunktionen kostenlos. Die Grenzen unten halten den gehosteten Dienst für alle schnell. Wenn du selbst hostest, kannst du sie ändern — siehe [Self-Hosting](/documentation/reference/self-hosting).
+2anki.net ist für die Konvertierungsfunktionen kostenlos. Die Grenzen unten halten den gehosteten Dienst für alle schnell. Wenn du selbst hostest, kannst du sie ändern — siehe [Self-Hosting](/documentation/reference/self-hosting/).
 
 ## Karten pro Monat
 
@@ -62,7 +62,7 @@ Deine Datei liegt nur so lange auf der Festplatte, wie es dauert, das Deck zu ba
 
 ### Notion-Konvertierung und Claude-KI-Uploads
 
-Diese Wege bauen dein Deck im Hintergrund und speichern die `.apkg` in unserem Bucket, damit du es unter **Meine Stapel** erneut herunterladen kannst und damit [Sync](/documentation/sync/how-it-works) etwas zum Aktualisieren hat.
+Diese Wege bauen dein Deck im Hintergrund und speichern die `.apkg` in unserem Bucket, damit du es unter **Meine Stapel** erneut herunterladen kannst und damit [Sync](/documentation/sync/how-it-works/) etwas zum Aktualisieren hat.
 
 | Plan               | Wie lange deine Decks im Bucket bleiben                             |
 | ------------------ | ------------------------------------------------------------------- |
@@ -86,6 +86,6 @@ Free deckt die Konvertierungswege ab, die die meisten Leute brauchen: eine Datei
 | Langzeit-Deckspeicherung                       | 24 h            | aktives Abo  | unbegrenzt |
 | Auto Sync (Notion → Anki)                      | —               | —            | ✓          |
 
-Auto Sync ist gerade nicht erhältlich und wird auch nicht auf Anfrage freigeschaltet. Lifetime-Konten behalten es, ebenso Konten, denen wir Zugang gegeben haben. Mit einem Auto-Sync-Abo bleibt es nur, solange das Abo aktiv ist. Siehe die [Preisseite](/pricing) für die aktuelle Planliste. Datenschutzdetails — was wir lesen, was nicht — findest du in der [Datenschutzerklärung](/documentation/reference/privacy).
+Auto Sync ist gerade nicht erhältlich und wird auch nicht auf Anfrage freigeschaltet. Lifetime-Konten behalten es, ebenso Konten, denen wir Zugang gegeben haben. Mit einem Auto-Sync-Abo bleibt es nur, solange das Abo aktiv ist. Siehe die [Preisseite](/pricing/) für die aktuelle Planliste. Datenschutzdetails — was wir lesen, was nicht — findest du in der [Datenschutzerklärung](/documentation/reference/privacy).
 
-Wenn etwas falsch aussieht, [kontaktiere uns](/documentation/help/contact).
+Wenn etwas falsch aussieht, [kontaktiere uns](/documentation/help/contact/).

@@ -12,22 +12,22 @@ const startHereCards: HomeCard[] = [
   {
     title: 'What is 2anki?',
     description: 'A 60-second tour.',
-    to: '/documentation/start-here/what-is-2anki',
+    to: '/documentation/start-here/what-is-2anki/',
   },
   {
     title: 'Connect Notion',
     description: 'The fastest path.',
-    to: '/documentation/start-here/connect-notion',
+    to: '/documentation/start-here/connect-notion/',
   },
   {
     title: 'Upload a file',
     description: 'PDFs, slides, CSV.',
-    to: '/documentation/start-here/upload-a-file',
+    to: '/documentation/start-here/upload-a-file/',
   },
   {
     title: 'Open in Anki',
     description: 'Desktop and mobile.',
-    to: '/documentation/start-here/open-in-anki',
+    to: '/documentation/start-here/open-in-anki/',
   },
 ];
 
@@ -35,22 +35,22 @@ const popularPages: HomeCard[] = [
   {
     title: 'Card options reference',
     description: '',
-    to: '/documentation/cards/card-options',
+    to: '/documentation/cards/card-options/',
   },
   {
     title: 'Common problems',
     description: '',
-    to: '/documentation/help/common-problems',
+    to: '/documentation/help/common-problems/',
   },
   {
     title: 'How sync works',
     description: '',
-    to: '/documentation/sync/how-it-works',
+    to: '/documentation/sync/how-it-works/',
   },
   {
     title: 'Limits and quotas',
     description: '',
-    to: '/documentation/help/limits',
+    to: '/documentation/help/limits/',
   },
 ];
 
@@ -63,13 +63,13 @@ export function DocsHome() {
         <p className={styles.docsHomeTagline}>{t('home.tagline')}</p>
         <div className={styles.docsHomeActions}>
           <Link
-            to="/documentation/start-here/connect-notion"
+            to="/documentation/start-here/connect-notion/"
             className={styles.docsHomeButtonPrimary}
           >
             {t('home.connectCta')}
           </Link>
           <Link
-            to="/documentation/start-here/upload-a-file"
+            to="/documentation/start-here/upload-a-file/"
             className={styles.docsHomeButtonSecondary}
           >
             {t('home.uploadCta')}

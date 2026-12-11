@@ -27,7 +27,7 @@ describe('DocsHome', () => {
     const cta = screen.getByRole('link', { name: /Connect Notion in 5 min/i });
     expect(cta).toHaveAttribute(
       'href',
-      '/documentation/start-here/connect-notion'
+      '/documentation/start-here/connect-notion/'
     );
   });
 
@@ -38,10 +38,10 @@ describe('DocsHome', () => {
     ).map((a) => a.getAttribute('href'));
     expect(hrefs).toEqual(
       expect.arrayContaining([
-        '/documentation/start-here/what-is-2anki',
-        '/documentation/start-here/connect-notion',
-        '/documentation/start-here/upload-a-file',
-        '/documentation/start-here/open-in-anki',
+        '/documentation/start-here/what-is-2anki/',
+        '/documentation/start-here/connect-notion/',
+        '/documentation/start-here/upload-a-file/',
+        '/documentation/start-here/open-in-anki/',
       ])
     );
   });

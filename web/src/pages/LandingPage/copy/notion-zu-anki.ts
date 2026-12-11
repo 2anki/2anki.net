@@ -83,8 +83,8 @@ const notionZuAnkiCopy: LandingCopy = {
     },
   ],
   relatedLinks: [
-    { label: 'Karten aus einem PDF', href: '/pdf-zu-anki' },
-    { label: 'Alle Konverter ansehen', href: '/convert' },
+    { label: 'Karten aus einem PDF', href: '/pdf-zu-anki/' },
+    { label: 'Alle Konverter ansehen', href: '/convert/' },
   ],
 };
 

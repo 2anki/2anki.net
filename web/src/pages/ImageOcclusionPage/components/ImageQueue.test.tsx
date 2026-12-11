@@ -82,7 +82,7 @@ describe('ImageQueue', () => {
       screen
         .getByRole('link', { name: 'Upgrade to add more' })
         .getAttribute('href')
-    ).toBe('/pricing');
+    ).toBe('/pricing/');
   });
 
   it('falls back to the at-limit notice when a trimmed pick kept nothing', () => {
@@ -98,7 +98,7 @@ describe('ImageQueue', () => {
       screen
         .getByRole('link', { name: 'Upgrade to add more images' })
         .getAttribute('href')
-    ).toBe('/pricing');
+    ).toBe('/pricing/');
     expect(screen.queryByRole('link', { name: /unlimited/i })).toBeNull();
   });
 
@@ -106,6 +106,6 @@ describe('ImageQueue', () => {
     const entries = [makeEntry(0), makeEntry(1), makeEntry(2)];
     renderQueue(entries, false);
     const link = screen.getByRole('link', { name: /Upgrade/ });
-    expect(link.getAttribute('href')).toBe('/pricing');
+    expect(link.getAttribute('href')).toBe('/pricing/');
   });
 });

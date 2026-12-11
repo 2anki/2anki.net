@@ -42,7 +42,7 @@ describe('startUnlimitedUpgrade', () => {
 
     await startUnlimitedUpgrade('limit-wall');
 
-    expect(location.href).toBe('/pricing?source=limit-wall');
+    expect(location.href).toBe('/pricing/?source=limit-wall');
   });
 
   it('encodes the surface it was given', async () => {
@@ -51,7 +51,7 @@ describe('startUnlimitedUpgrade', () => {
 
     await startUnlimitedUpgrade('downloads limit');
 
-    expect(location.href).toBe('/pricing?source=downloads%20limit');
+    expect(location.href).toBe('/pricing/?source=downloads%20limit');
   });
 });
 

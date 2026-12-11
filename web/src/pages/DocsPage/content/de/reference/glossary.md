@@ -5,7 +5,7 @@ description: Wörter, die 2anki und Anki nutzen, in einfacher Sprache.
 
 - **Anki** — die Spaced-Repetition-App, für die du Karten machst. Kostenlos auf Desktop und Android, kostenpflichtig auf iPhone/iPad. Verfügbar unter [apps.ankiweb.net](https://apps.ankiweb.net/).
 - **APKG** — die Dateiendung, die Anki nutzt (`.apkg`). Es ist ein gezipptes Bündel deines Decks. 2anki gibt dir eins davon zum Herunterladen.
-- **Card options** — die Schalter, die ändern, wie 2anki deine Quelle in Karten verwandelt. Siehe die [Referenz](/documentation/cards/card-options).
+- **Card options** — die Schalter, die ändern, wie 2anki deine Quelle in Karten verwandelt. Siehe die [Referenz](/documentation/cards/card-options/).
 - **Cloze** — eine Karte mit einem versteckten Stück, das du abrufen musst. In Notion oder HTML umschließe den versteckten Teil mit `code`, und 2anki macht eine Cloze-Karte daraus.
 - **Deck** — eine benannte Sammlung von Karten in Anki. Ein Upload macht meist ein Deck.
 - **Document** — so nennen wir die Quelldatei, die du hochlädst (HTML, Markdown, ZIP, PDF usw.).
@@ -20,7 +20,7 @@ description: Wörter, die 2anki und Anki nutzen, in einfacher Sprache.
 - **Note type** — Ankis Begriff für die Vorlage hinter einer Karte. 2anki liefert namensraumierte Typen wie `n2a-basic`, `n2a-cloze`, `n2a-input` und `n2a-mcq`.
 - **Rules** — nutzerdefinierte Transformationen, die das standardmäßige Toggle-zu-Karte-Mapping überschreiben. Fortgeschritten, optional.
 - **Settings** — deine Standardwerte auf Kontoebene. Optionen pro Upload überschreiben Settings.
-- **Sync** — hält eine Notion-Seite und ein Anki-Deck im Gleichschritt. Siehe [Wie Sync funktioniert](/documentation/sync/how-it-works).
+- **Sync** — hält eine Notion-Seite und ein Anki-Deck im Gleichschritt. Siehe [Wie Sync funktioniert](/documentation/sync/how-it-works/).
 - **Theme** — der visuelle Stil der App. Wähle in der oberen Navigation aus light, dark, gold oder purple. Die Wahl wird pro Browser gemerkt.
 - **Toggle** — ein Notion- (oder HTML-`<details>`-)Block, der sich ausklappt und einklappt. Standardmäßig verwandelt 2anki jedes Toggle auf oberster Ebene in eine Karteikarte.
 - **Tour** — der vierstufige Rundgang, der beim ersten Besuch der Upload-Seite läuft. Überspringbar. Läuft nicht erneut.

@@ -38,7 +38,7 @@ describe('TruncationNotice', () => {
     });
     expect(link).toHaveAttribute(
       'href',
-      '/pricing?source=truncated-conversion'
+      '/pricing/?source=truncated-conversion'
     );
   });
 

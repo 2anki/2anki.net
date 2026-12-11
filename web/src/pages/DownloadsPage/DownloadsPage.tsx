@@ -996,7 +996,7 @@ export function DownloadsPage({ setError }: Readonly<DownloadsPageProps>) {
                                       {restartUi[row.job.object_id]?.expired
                                         ? t('downloads.workspaceExpired')
                                         : t('downloads.restartExhausted')}{' '}
-                                      <Link to="/upload">
+                                      <Link to="/upload/">
                                         {t('downloads.restartUploadAgain')}
                                       </Link>
                                       {restartUi[row.job.object_id]
@@ -1326,7 +1326,7 @@ export function DownloadsPage({ setError }: Readonly<DownloadsPageProps>) {
                     onClick={() => {
                       fireAnalyticsEvent('make_another_deck_clicked');
                       track('make_another_deck_clicked');
-                      navigate('/upload');
+                      navigate('/upload/');
                     }}
                   >
                     {t('downloads.makeAnotherDeck')}

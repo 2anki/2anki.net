@@ -7,9 +7,9 @@ const sources = import.meta.glob(
 ) as Record<string, string>;
 
 const LINK_BUILDER = '../backend/startUnlimitedUpgrade.ts';
-const LITERAL_SOURCE = /pricing\?source=([a-z0-9-]+)/g;
+const LITERAL_SOURCE = /pricing\/?\?source=([a-z0-9-]+)/g;
 const CONSTANT_SOURCE =
-  /pricing\?source=\$\{(\w+)\}|startUnlimitedUpgrade\((\w+)\)/g;
+  /pricing\/?\?source=\$\{(\w+)\}|startUnlimitedUpgrade\((\w+)\)/g;
 
 function constantValue(file: string, name: string): string | undefined {
   const declaration = new RegExp(String.raw`const ${name} = '([^']+)'`);

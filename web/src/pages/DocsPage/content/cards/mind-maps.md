@@ -94,7 +94,7 @@ You can add an image to any node. When exported, the image is embedded in the `.
 
 ## Import from OPML or Brainstorms
 
-You can also convert existing outlines directly at [2anki.net/upload](https://2anki.net/upload) — no need to re-enter your content in the editor.
+You can also convert existing outlines directly at [2anki.net/upload](https://2anki.net/upload/) — no need to re-enter your content in the editor.
 
 - **OPML** (`.opml`) — exported from OmniOutliner, iThoughtsX, or any outliner that supports OPML. Drop the file on the upload page.
 - **Brainstorms JSON** (`.brainstorms.json`) — exported from Brainstorms (iOS/macOS) via the JSON export option. The filename must end in `.brainstorms.json`.
@@ -110,5 +110,5 @@ Each parent→child connection becomes one Basic card, using the same rule as th
 
 ## Related
 
-- [Card types](/documentation/cards/card-types) — basic, cloze, input, MCQ
-- [Limits and quotas](/documentation/help/limits) — what each plan includes
+- [Card types](/documentation/cards/card-types/) — basic, cloze, input, MCQ
+- [Limits and quotas](/documentation/help/limits/) — what each plan includes

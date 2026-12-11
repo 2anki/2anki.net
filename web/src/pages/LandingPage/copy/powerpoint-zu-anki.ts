@@ -78,9 +78,9 @@ const powerpointZuAnkiCopy: LandingCopy = {
     },
   ],
   relatedLinks: [
-    { label: 'Aus einem PDF Karten machen', href: '/pdf-zu-anki' },
-    { label: 'Notion-Seiten zu Anki', href: '/notion-zu-anki' },
-    { label: 'Alle Konverter ansehen', href: '/convert' },
+    { label: 'Aus einem PDF Karten machen', href: '/pdf-zu-anki/' },
+    { label: 'Notion-Seiten zu Anki', href: '/notion-zu-anki/' },
+    { label: 'Alle Konverter ansehen', href: '/convert/' },
   ],
 };
 

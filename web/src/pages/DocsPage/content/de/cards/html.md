@@ -47,4 +47,4 @@ Aktiviere **Treat Bold Text as Input** in den Upload-Einstellungen. Jeder `<stro
 
 ## Medien
 
-Bilder, Audio und andere Assets, auf die dein HTML verweist, werden im Deck eingebettet. Wenn du einen Notion-Export hochlädst, sende das ursprüngliche `.zip` ein, damit das HTML und sein `assets/`-Ordner zusammenbleiben — siehe [Dateiformate](/documentation/reference/file-formats).
+Bilder, Audio und andere Assets, auf die dein HTML verweist, werden im Deck eingebettet. Wenn du einen Notion-Export hochlädst, sende das ursprüngliche `.zip` ein, damit das HTML und sein `assets/`-Ordner zusammenbleiben — siehe [Dateiformate](/documentation/reference/file-formats/).

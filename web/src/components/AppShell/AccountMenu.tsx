@@ -372,7 +372,7 @@ export function AccountMenu({
             )}
             {!paying && !pastDue && !checking && (
               <Link
-                to="/pricing?from=avatar"
+                to="/pricing/?from=avatar"
                 onClick={onUpgradeClick}
                 className={styles.accountUpgrade}
               >
@@ -407,7 +407,7 @@ export function AccountMenu({
           </div>
           <div className={styles.accountGroup}>
             <Link
-              to="/documentation"
+              to="/documentation/"
               onClick={close}
               className={styles.accountRow}
             >
@@ -416,10 +416,10 @@ export function AccountMenu({
             <Link to="/whats-new" onClick={close} className={styles.accountRow}>
               {t('nav.whatsNew')}
             </Link>
-            <Link to="/contact" onClick={close} className={styles.accountRow}>
+            <Link to="/contact/" onClick={close} className={styles.accountRow}>
               {t('nav.contact')}
             </Link>
-            <Link to="/about" onClick={close} className={styles.accountRow}>
+            <Link to="/about/" onClick={close} className={styles.accountRow}>
               {t('nav.about')}
             </Link>
             <Link

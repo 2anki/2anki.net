@@ -14,7 +14,7 @@ Chat is a study assistant built on Claude. Paste your notes or attach a file, th
 - You want to think through a concept before making cards — explanation first, cards second.
 - You're stuck on a specific upload error and want help working out why a file isn't converting.
 
-Chat handles files directly now — attach a PDF, an image, a Notion export, or a document and it works from the content. For bulk conversion, or a Notion page whose toggles already map cleanly to cards, the standard [upload flow](/documentation/start-here/upload-a-file) is still faster and deterministic. Reach for chat when you want to shape the cards interactively.
+Chat handles files directly now — attach a PDF, an image, a Notion export, or a document and it works from the content. For bulk conversion, or a Notion page whose toggles already map cleanly to cards, the standard [upload flow](/documentation/start-here/upload-a-file/) is still faster and deterministic. Reach for chat when you want to shape the cards interactively.
 
 ## Start a conversation
 
@@ -54,7 +54,7 @@ A clear prompt beats a long one. Three patterns that work:
 
 **Hand off a stuck upload.** If the upload page told you 0 cards were created, click **Open in chat** from the error. The conversation prefills with the filename and you can describe what's in the file.
 
-The same advice that works for [AI flashcards](/documentation/cards/ai-flashcards) works here — be specific about what to focus on, what to skip, and what tone you want.
+The same advice that works for [AI flashcards](/documentation/cards/ai-flashcards/) works here — be specific about what to focus on, what to skip, and what tone you want.
 
 ## Conversation limits
 
@@ -63,7 +63,7 @@ The same advice that works for [AI flashcards](/documentation/cards/ai-flashcard
 | Messages       | — (reading past chats stays free) | Uses AI credits    |
 | Message length | —                                 | 100 000 characters |
 
-See [Limits and quotas](/documentation/help/limits) for the full plan table.
+See [Limits and quotas](/documentation/help/limits/) for the full plan table.
 
 ## What we store
 
@@ -82,6 +82,6 @@ Delete a conversation any time using the trash icon in the sidebar. Deletion is 
 
 ## Related
 
-- [AI flashcards](/documentation/cards/ai-flashcards) — automatic Claude generation as part of upload, for files instead of pasted text
-- [Limits and quotas](/documentation/help/limits) — message quotas by plan
+- [AI flashcards](/documentation/cards/ai-flashcards/) — automatic Claude generation as part of upload, for files instead of pasted text
+- [Limits and quotas](/documentation/help/limits/) — message quotas by plan
 - [Privacy policy](/documentation/reference/privacy) — what we store, what we don't

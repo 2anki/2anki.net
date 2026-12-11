@@ -58,7 +58,7 @@ describe('MonthlyLimitPartialNotice', () => {
   it('links to the pricing page', () => {
     renderNotice({ cardsDelivered: 100, cardsHeldBack: 25, limit: 100 });
     const link = screen.getByRole('link');
-    expect(link).toHaveAttribute('href', '/pricing?source=card-limit-partial');
+    expect(link).toHaveAttribute('href', '/pricing/?source=card-limit-partial');
   });
 
   it('names passes and Pro in the link, not an upgrade for unlimited cards', () => {

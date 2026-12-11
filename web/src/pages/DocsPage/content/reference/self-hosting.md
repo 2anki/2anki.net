@@ -9,7 +9,7 @@ Self-hosting is for tinkerers and contributors. Almost everyone is better off us
 
 The codebase lives in [2anki/server](https://github.com/2anki/server) — a pnpm monorepo with the Express API and the React frontend (the `web/` workspace, package name `2anki-web`). Free to run for personal or commercial use.
 
-**Plan:** Free (self-hosted; the [hosted-service tiers](/pricing) don't apply when you run your own instance)
+**Plan:** Free (self-hosted; the [hosted-service tiers](/pricing/) don't apply when you run your own instance)
 
 ## System requirements
 

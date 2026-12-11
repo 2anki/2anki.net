@@ -23,7 +23,7 @@ This is the fastest way to get your Notion notes into Anki. You connect your Not
 </li>
 <li>
 
-**Open it in Anki.** Double-click the `.apkg` on desktop or open it from the Files app on iOS or Android. See [Open your deck in Anki](/documentation/start-here/open-in-anki) for per-platform notes.
+**Open it in Anki.** Double-click the `.apkg` on desktop or open it from the Files app on iOS or Android. See [Open your deck in Anki](/documentation/start-here/open-in-anki/) for per-platform notes.
 
 </li>
 </ol>
@@ -36,8 +36,8 @@ A few things to check:
 - **The page is in a workspace 2anki isn't connected to.** Sign out and back in, then choose the right workspace when Notion asks.
 - **The page just got created.** The picker caches pages for a few minutes. Hit refresh on the picker or wait, then try again.
 
-If a page shows up but conversion fails, see [Common problems](/documentation/help/common-problems).
+If a page shows up but conversion fails, see [Common problems](/documentation/help/common-problems/).
 
 ## Notion vs uploading a file
 
-Connecting Notion is the recommended path because edits in Notion can flow back into your Anki deck — see [How sync works](/documentation/sync/how-it-works). If you'd rather drop in a PDF or a Notion HTML export, see [Upload a file instead](/documentation/start-here/upload-a-file).
+Connecting Notion is the recommended path because edits in Notion can flow back into your Anki deck — see [How sync works](/documentation/sync/how-it-works/). If you'd rather drop in a PDF or a Notion HTML export, see [Upload a file instead](/documentation/start-here/upload-a-file/).

@@ -341,7 +341,7 @@ describe('CardOptionsPage per-page list', () => {
     };
     expect(props.onSaved).toBeDefined();
     props.onSaved!();
-    expect(mockNavigate).toHaveBeenCalledWith('/upload');
+    expect(mockNavigate).toHaveBeenCalledWith('/upload/');
   });
 
   it('shows error strip when bulk reset fails', async () => {

@@ -3,6 +3,7 @@ import '@testing-library/jest-dom';
 import { HelmetProvider } from 'react-helmet-async';
 import { MemoryRouter } from 'react-router-dom';
 import { CONVERT_LANDING_PAGES } from '../ConvertLandingPage/convertLandingConfig';
+import { answersWithRedirect } from '../../../scripts/internalLinkRedirects';
 import ConvertHubPage from './ConvertHubPage';
 import i18n from '../../lib/i18n';
 
@@ -44,8 +45,17 @@ describe('ConvertHubPage', () => {
       link.getAttribute('href')
     );
     for (const copy of Array.from(CONVERT_LANDING_PAGES.values())) {
-      expect(hrefs).toContain(copy.pathname);
+      expect(hrefs).toContain(`${copy.canonicalPathname ?? copy.pathname}/`);
     }
+  });
+
+  it('links every converter at a URL the server answers without a redirect', () => {
+    renderHub();
+    const hrefs = Array.from(screen.getAllByRole('link')).map(
+      (link) => link.getAttribute('href') ?? ''
+    );
+    expect(hrefs.length).toBeGreaterThan(20);
+    expect(hrefs.filter(answersWithRedirect)).toEqual([]);
   });
 
   it('uses descriptive anchors, never "click here"', () => {

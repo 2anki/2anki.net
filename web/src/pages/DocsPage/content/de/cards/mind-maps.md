@@ -89,7 +89,7 @@ Du kannst jedem Knoten ein Bild hinzufügen. Beim Export wird das Bild in die `.
 
 ## Import aus OPML oder Brainstorms
 
-Du kannst bestehende Gliederungen auch direkt unter [2anki.net/upload](https://2anki.net/upload) konvertieren — ohne deinen Inhalt im Editor neu einzugeben.
+Du kannst bestehende Gliederungen auch direkt unter [2anki.net/upload](https://2anki.net/upload/) konvertieren — ohne deinen Inhalt im Editor neu einzugeben.
 
 - **OPML** (`.opml`) — exportiert aus OmniOutliner, iThoughtsX oder jedem Outliner, der OPML unterstützt. Leg die Datei auf der Upload-Seite ab.
 - **Brainstorms JSON** (`.brainstorms.json`) — exportiert aus Brainstorms (iOS/macOS) über die JSON-Export-Option. Der Dateiname muss auf `.brainstorms.json` enden.
@@ -105,5 +105,5 @@ Jede Eltern-→-Kind-Verbindung wird zu einer Basic-Karte, nach derselben Regel 
 
 ## Verwandt
 
-- [Kartentypen](/documentation/cards/card-types) — basic, cloze, input, MCQ
-- [Grenzen und Kontingente](/documentation/help/limits) — was jeder Plan enthält
+- [Kartentypen](/documentation/cards/card-types/) — basic, cloze, input, MCQ
+- [Grenzen und Kontingente](/documentation/help/limits/) — was jeder Plan enthält

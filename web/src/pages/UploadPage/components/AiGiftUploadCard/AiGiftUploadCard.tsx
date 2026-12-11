@@ -142,7 +142,7 @@ export function AiGiftUploadCard({
 
   const handOff = (files: File[], claude: boolean | null) => {
     setHeld(null);
-    navigate('/upload', { state: giftHandoffState({ files, claude }) });
+    navigate('/upload/', { state: giftHandoffState({ files, claude }) });
   };
 
   const keepForSignup = (files: File[]) => {

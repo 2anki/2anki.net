@@ -82,7 +82,7 @@ export function HomePlans({
             </h2>
             <p className={pageStyles.sectionIntro}>{t('plans.intro')}</p>
           </div>
-          <Link to="/pricing" className={pageStyles.secondaryLink}>
+          <Link to="/pricing/" className={pageStyles.secondaryLink}>
             {t('plans.seePlans')}
           </Link>
         </div>

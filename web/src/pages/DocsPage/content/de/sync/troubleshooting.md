@@ -5,7 +5,7 @@ description: Drei Dinge, die du versuchen kannst, wenn dein Deck sich nicht aktu
 
 Sync läuft alle fünf Minuten im Hintergrund. Meistens bemerkst du ihn nicht. Wenn er doch hängen bleibt, ist es fast immer eines der drei Dinge unten.
 
-**Plan:** Lifetime (Sync ist durch denselben Zugang gesteuert wie [Wie Sync funktioniert](/documentation/sync/how-it-works))
+**Plan:** Lifetime (Sync ist durch denselben Zugang gesteuert wie [Wie Sync funktioniert](/documentation/sync/how-it-works/))
 
 ## Seite wurde nicht synchronisiert
 
@@ -22,7 +22,7 @@ Wenn das Dashboard zeigt, dass Läufe erfolgreich sind, das Deck sich aber trotz
 
 Anki warnt nicht vor Duplikaten. Sie tauchen einfach im Deck auf, und man merkt es oft erst beim Lernen. Sync merkt sich deine Karten unter deinem Konto, deshalb aktualisieren Änderungen die vorhandenen Karten, statt Kopien anzulegen. Wenn sich ein Deck während des Juli-Exportfehlers verdoppelt hat, ist das eine einmalige Aufräumaktion: Räum das zusätzliche Set einmal auf, dann bleibt es sauber.
 
-Die Schritte zum Aufräumen und warum das passiert findest du in [Update your deck, keep your reviews](/documentation/cards/duplicate-cards).
+Die Schritte zum Aufräumen und warum das passiert findest du in [Update your deck, keep your reviews](/documentation/cards/duplicate-cards/).
 
 ## Ich sehe zwei Kopien derselben Karten
 
@@ -32,9 +32,9 @@ Behalte die Kopien, die deinen Lernverlauf tragen; welches Set das ist, hängt d
 2. Sortiere nach der Spalte **Created**, um die Kopien zu gruppieren.
 3. Lösche die Kopien mit 0 Reviews über **Notes → Delete**. Behalte die mit deinen echten Review-Zahlen.
 
-Künftige Importe derselben Seite aktualisieren die verbliebenen Karten an Ort und Stelle. Vollständige Anleitung: [Update your deck, keep your reviews](/documentation/cards/duplicate-cards).
+Künftige Importe derselben Seite aktualisieren die verbliebenen Karten an Ort und Stelle. Vollständige Anleitung: [Update your deck, keep your reviews](/documentation/cards/duplicate-cards/).
 
-Wenn beide Kopien einen Lernverlauf haben, der dir wichtig ist, [kontaktiere uns](/documentation/help/contact), bevor du eines löschst. Wir können manchmal zusammenführen.
+Wenn beide Kopien einen Lernverlauf haben, der dir wichtig ist, [kontaktiere uns](/documentation/help/contact/), bevor du eines löschst. Wir können manchmal zusammenführen.
 
 ## Ich habe den Zugriff versehentlich entzogen
 
@@ -50,5 +50,5 @@ Dein Kartenverlauf geht nicht verloren. Das Dashboard merkt sich, welche Notion-
 
 Wenn nichts davon geholfen hat:
 
-- Sieh in [Häufige Probleme](/documentation/help/common-problems) für jede Fehlermeldung, die du siehst.
-- [Kontaktiere uns](/documentation/help/contact) — nenne den Namen der Notion-Seite, den Zeitstempel des Ankify-Laufs und die Fehlermeldung aus dem Dashboard.
+- Sieh in [Häufige Probleme](/documentation/help/common-problems/) für jede Fehlermeldung, die du siehst.
+- [Kontaktiere uns](/documentation/help/contact/) — nenne den Namen der Notion-Seite, den Zeitstempel des Ankify-Laufs und die Fehlermeldung aus dem Dashboard.

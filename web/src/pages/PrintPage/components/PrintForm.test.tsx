@@ -201,7 +201,7 @@ describe('PrintForm', () => {
     });
     expect(
       screen.getByRole('link', { name: /See all plans/i })
-    ).toHaveAttribute('href', '/pricing');
+    ).toHaveAttribute('href', '/pricing/');
     expect(
       screen.queryByRole('button', { name: /Download the full PDF/i })
     ).not.toBeInTheDocument();
@@ -274,7 +274,7 @@ describe('PrintForm', () => {
     });
     expect(
       screen.getByRole('link', { name: /Upgrade for unlimited/i })
-    ).toHaveAttribute('href', '/pricing');
+    ).toHaveAttribute('href', '/pricing/');
   });
 
   test('previews a dropped deck through the preview endpoint', async () => {

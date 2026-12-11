@@ -18,7 +18,7 @@ Notion bleibt deine Quelle der Wahrheit für Frage und Antwort. 2anki schreibt n
 
 ## Einschalten
 
-1. Stell sicher, dass die Quellseite schon über Auto Sync synchronisiert — siehe [Wie Sync funktioniert](/documentation/sync/how-it-works).
+1. Stell sicher, dass die Quellseite schon über Auto Sync synchronisiert — siehe [Wie Sync funktioniert](/documentation/sync/how-it-works/).
 2. Wähle eine Ziel-Datenbank. Du hast zwei Optionen:
    - Nutze eine bestehende Datenbank, die bereits die richtige Struktur hat (eine **Date**-Eigenschaft vom Typ Date und eine **Reviews**-Eigenschaft vom Typ Number).
    - Lass 2anki eine frische Datenbank für dich aus dem Ankify-Dashboard erstellen. Sie kommt mit der richtigen Struktur vorkonfiguriert.
@@ -47,4 +47,4 @@ Wenn eine Eigenschaft fehlt oder den falschen Typ hat, überspringt der Sync die
 - Nur Karten, die 2anki ursprünglich aus dieser Notion-Seite erstellt hat, werden verfolgt. Karten, die du von Hand in Anki hinzugefügt hast, passen nicht zurück.
 - Wenn du die Notion-Zeile löschst, bleibt die passende Anki-Karte — Anki ist die Quelle der Wahrheit für das, was du lernst, Notion ist die Quelle der Wahrheit für das, was du geschrieben hast.
 
-Wenn eine Zeile sich nicht aktualisiert, siehe [Wenn Sync hängen bleibt](/documentation/sync/troubleshooting).
+Wenn eine Zeile sich nicht aktualisiert, siehe [Wenn Sync hängen bleibt](/documentation/sync/troubleshooting/).

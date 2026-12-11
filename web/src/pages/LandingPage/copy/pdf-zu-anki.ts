@@ -80,10 +80,10 @@ const pdfZuAnkiCopy: LandingCopy = {
   relatedLinks: [
     {
       label: 'Aus PowerPoint-Folien Karten machen',
-      href: '/powerpoint-zu-anki',
+      href: '/powerpoint-zu-anki/',
     },
-    { label: 'Notion-Seiten zu Anki', href: '/notion-zu-anki' },
-    { label: 'Alle Konverter ansehen', href: '/convert' },
+    { label: 'Notion-Seiten zu Anki', href: '/notion-zu-anki/' },
+    { label: 'Alle Konverter ansehen', href: '/convert/' },
   ],
 };
 

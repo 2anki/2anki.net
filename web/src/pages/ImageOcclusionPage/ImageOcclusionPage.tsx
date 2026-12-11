@@ -587,7 +587,7 @@ export function ImageOcclusionPage() {
             {imageLimitHit && (
               <div className={styles.notificationInfo} aria-live="polite">
                 {t('occlusion.paywallImages')}{' '}
-                <Link to="/pricing">{t('occlusion.seePlans')}</Link>
+                <Link to="/pricing/">{t('occlusion.seePlans')}</Link>
               </div>
             )}
             {error != null && (

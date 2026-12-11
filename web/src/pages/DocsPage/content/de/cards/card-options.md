@@ -96,11 +96,11 @@ Anki liest Karten mit seiner Stimme auf dem Gerät vor. Es wird keine Audiodatei
 
 Wenn die gewählte Sprache keine installierte Stimme auf dem Anki-Gerät hat, bleibt das Audio still.
 
-Lernst du Japanisch? Siehe [Notion → Anki für Japanisch](/documentation/cards/notion-to-anki-japanese) dafür, wie abgebaute Sätze, Lesungen und angehängtes Audio hinüberkommen.
+Lernst du Japanisch? Siehe [Notion → Anki für Japanisch](/documentation/cards/notion-to-anki-japanese/) dafür, wie abgebaute Sätze, Lesungen und angehängtes Audio hinüberkommen.
 
 ## Multiple Choice
 
-Diese greifen nur, wenn **Enable MCQ** ein ist. Siehe [Multiple-Choice-Fragen](/documentation/cards/mcq) für den vollständigen Leitfaden.
+Diese greifen nur, wenn **Enable MCQ** ein ist. Siehe [Multiple-Choice-Fragen](/documentation/cards/mcq/) für den vollständigen Leitfaden.
 
 | Option                     | Standard    | Was sie macht                                                                                                               |
 | -------------------------- | ----------- | --------------------------------------------------------------------------------------------------------------------------- |

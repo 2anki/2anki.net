@@ -67,6 +67,6 @@ Nutze **Hide all**, wenn das Wissen um eine Beschriftung die anderen nicht verra
 
 ## Verwandt
 
-- [Kartentypen](/documentation/cards/card-types) — basic, cloze, input, MCQ
-- [Kartenoptionen](/documentation/cards/card-options) — der Rest der Konvertierungseinstellungen
-- [Grenzen und Kontingente](/documentation/help/limits) — was jeder Plan enthält
+- [Kartentypen](/documentation/cards/card-types/) — basic, cloze, input, MCQ
+- [Kartenoptionen](/documentation/cards/card-options/) — der Rest der Konvertierungseinstellungen
+- [Grenzen und Kontingente](/documentation/help/limits/) — was jeder Plan enthält

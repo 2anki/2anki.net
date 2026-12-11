@@ -216,7 +216,7 @@ describe('ConversionResult — paywalled variant', () => {
     mockStartUnlimitedUpgrade.mockClear();
     renderPaywall();
     const proLink = screen.getByRole('link', { name: 'Upgrade to Pro' });
-    expect(proLink).toHaveAttribute('href', '/pricing?source=downloads-limit');
+    expect(proLink).toHaveAttribute('href', '/pricing/?source=downloads-limit');
     fireEvent.click(proLink);
     expect(mockTrack).toHaveBeenCalledWith('paywall_upgrade_clicked', {
       surface: 'downloads-limit',
@@ -347,7 +347,7 @@ describe('ConversionResult — failed variant', () => {
       ).toBeInTheDocument();
       expect(
         screen.getByRole('link', { name: 'See supported formats' })
-      ).toHaveAttribute('href', '/documentation/reference/file-formats');
+      ).toHaveAttribute('href', '/documentation/reference/file-formats/');
     }
   );
 
@@ -390,7 +390,9 @@ describe('ConversionResult — failed variant', () => {
     const cta = screen.getByRole('link', {
       name: 'See how toggles become cards',
     });
-    expect(cta.getAttribute('href')).toBe('/documentation/cards/notion-blocks');
+    expect(cta.getAttribute('href')).toBe(
+      '/documentation/cards/notion-blocks/'
+    );
     expect(screen.queryByText(/Check status/i)).toBeNull();
   });
 
@@ -417,7 +419,7 @@ describe('ConversionResult — failed variant', () => {
     ).toBeNull();
     expect(
       screen.getByRole('link', { name: 'See how toggles become cards' })
-    ).toHaveAttribute('href', '/documentation/cards/notion-blocks');
+    ).toHaveAttribute('href', '/documentation/cards/notion-blocks/');
   });
 
   it('tells the user the page had no readable text for a no_content empty deck', () => {
@@ -464,7 +466,7 @@ describe('ConversionResult — failed variant', () => {
     expect(screen.queryByText(/every Notion toggle/)).toBeNull();
     expect(
       screen.getByRole('link', { name: 'How to share a page with 2anki' })
-    ).toHaveAttribute('href', '/documentation/start-here/connect-notion');
+    ).toHaveAttribute('href', '/documentation/start-here/connect-notion/');
     expect(screen.queryByRole('button', { name: /paragraphs/ })).toBeNull();
   });
 
@@ -571,7 +573,7 @@ describe('ConversionResult — failed variant', () => {
     );
     expect(
       screen.getByRole('link', { name: 'Upgrade to Pro' })
-    ).toHaveAttribute('href', '/pricing?source=downloads-limit');
+    ).toHaveAttribute('href', '/pricing/?source=downloads-limit');
   });
 
   it('says how many cards were made and when the limit resets when the refusal carried them', () => {
@@ -590,7 +592,7 @@ describe('ConversionResult — failed variant', () => {
     );
     expect(
       screen.getByRole('link', { name: 'Upgrade to Pro' })
-    ).toHaveAttribute('href', '/pricing?source=downloads-limit');
+    ).toHaveAttribute('href', '/pricing/?source=downloads-limit');
   });
 
   it.each([

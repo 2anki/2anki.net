@@ -495,7 +495,7 @@ describe('RulesPage plan-aware deck split note', () => {
     const link = await screen.findByRole('link', {
       name: /upload page options/i,
     });
-    expect(link).toHaveAttribute('href', '/upload');
+    expect(link).toHaveAttribute('href', '/upload/');
   });
 
   it('does not show the plan note for child_database alone, which is not plan-gated', async () => {

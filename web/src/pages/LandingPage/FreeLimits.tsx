@@ -21,7 +21,7 @@ export function FreeLimitsLine({
         {t('hero.signUpFree', { defaultValue: 'sign up free' })}
       </a>
       {' — '}
-      <a href="/pricing">
+      <a href="/pricing/">
         {t('hero.getDayPass', {
           price: dayPassPrice,
           defaultValue: 'get a Day Pass for {{price}}',

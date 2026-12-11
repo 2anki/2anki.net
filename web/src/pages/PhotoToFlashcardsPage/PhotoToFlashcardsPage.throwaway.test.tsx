@@ -116,7 +116,7 @@ describe('PhotoToFlashcardsPage — throwaway email address', () => {
       ).toHaveAttribute('href', '/account');
       expect(
         screen.getByRole('link', { name: 'see the plans' })
-      ).toHaveAttribute('href', '/pricing?from=photo');
+      ).toHaveAttribute('href', '/pricing/?from=photo');
     });
 
     it('keeps the free-plan line for an ordinary free account', () => {

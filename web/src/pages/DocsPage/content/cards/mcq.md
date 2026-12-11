@@ -88,4 +88,4 @@ If the parser can't determine a single correct answer, it creates a standard tog
 
 ## Scope
 
-MCQ detection runs on Notion HTML exports (`.zip` or `.html`) and on plain markdown uploads — the same `- Question / - [x] Option` shape works in both. XLSX, PPTX, and Google Docs uploads use the existing basic/cloze pipeline — see [Card types](/documentation/cards/card-types) for those.
+MCQ detection runs on Notion HTML exports (`.zip` or `.html`) and on plain markdown uploads — the same `- Question / - [x] Option` shape works in both. XLSX, PPTX, and Google Docs uploads use the existing basic/cloze pipeline — see [Card types](/documentation/cards/card-types/) for those.

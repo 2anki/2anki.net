@@ -93,7 +93,7 @@ describe('Sidebar in German', () => {
     expect(await screen.findByText(`/ ${suffix}`)).toBeInTheDocument();
     expect(
       screen.getByRole('link', { name: deCommon.nav.accountMenu.upgrade })
-    ).toHaveAttribute('href', '/pricing?from=avatar');
+    ).toHaveAttribute('href', '/pricing/?from=avatar');
   });
 
   it('translates the collapse rail aria-label in German', () => {

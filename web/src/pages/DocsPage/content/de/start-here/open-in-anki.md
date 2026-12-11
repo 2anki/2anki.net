@@ -48,7 +48,7 @@ Wenn du dieselbe Notion-Seite oder Datei erneut konvertierst, hält 2anki die Ka
 Beim ersten erneuten Import eines Decks nach dieser Änderung zeigt Anki seinen eingebauten „Duplicate“-Dialog, weil die Karten-IDs auf ein neues stabiles Format umgestellt wurden. Wähle **Keep existing** — dein Lernverlauf bleibt erhalten, und künftige erneute Importe aktualisieren stillschweigend.
 :::
 
-Für Notion-Seiten, bei denen Aktualisierungen automatisch fließen sollen, ohne erneut hochzuladen, nutze stattdessen [Sync](/documentation/sync/how-it-works).
+Für Notion-Seiten, bei denen Aktualisierungen automatisch fließen sollen, ohne erneut hochzuladen, nutze stattdessen [Sync](/documentation/sync/how-it-works/).
 
 ### Warum Duplikate nach dem Umstrukturieren von Toggles auftauchen
 

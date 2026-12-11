@@ -41,13 +41,13 @@ function DocsAnchor({ href, children, ...rest }: AnchorProps) {
     );
   }
 
-  const to = href.length > 1 && href.endsWith('/') ? href.slice(0, -1) : href;
-  const isAppRoute = to.startsWith('/documentation') || to === '/documentation';
-  const handlesClientSide = isAppRoute || to.startsWith('/pricing');
+  const isAppRoute =
+    href.startsWith('/documentation') || href === '/documentation';
+  const handlesClientSide = isAppRoute || href.startsWith('/pricing');
 
   return (
     <a
-      href={to}
+      href={href}
       onClick={(e) => {
         if (
           !handlesClientSide ||
@@ -60,7 +60,7 @@ function DocsAnchor({ href, children, ...rest }: AnchorProps) {
         )
           return;
         e.preventDefault();
-        navigate(to);
+        navigate(href);
       }}
       {...rest}
     >
@@ -174,7 +174,7 @@ export function DocContent({ slug }: Readonly<DocContentProps>) {
   );
 
   if (slug !== resolvedSlug && Object.hasOwn(redirects, slug)) {
-    return <Navigate to={`/documentation/${resolvedSlug}`} replace />;
+    return <Navigate to={`/documentation/${resolvedSlug}/`} replace />;
   }
 
   if (!doc) {
@@ -184,7 +184,7 @@ export function DocContent({ slug }: Readonly<DocContentProps>) {
         <p>
           <Trans
             i18nKey="docs:content.notFoundBody"
-            components={{ back: <Link to="/documentation" /> }}
+            components={{ back: <Link to="/documentation/" /> }}
           />
         </p>
       </article>
@@ -229,7 +229,10 @@ export function DocContent({ slug }: Readonly<DocContentProps>) {
 
       <nav className={styles.pager} aria-label={t('content.pagerLabel')}>
         {prev ? (
-          <Link to={`/documentation/${prev.slug}`} className={styles.pagerPrev}>
+          <Link
+            to={`/documentation/${prev.slug}/`}
+            className={styles.pagerPrev}
+          >
             <span className={styles.pagerLabel} lang={appLanguage}>
               {t('content.previous')}
             </span>
@@ -241,7 +244,10 @@ export function DocContent({ slug }: Readonly<DocContentProps>) {
           <span />
         )}
         {next ? (
-          <Link to={`/documentation/${next.slug}`} className={styles.pagerNext}>
+          <Link
+            to={`/documentation/${next.slug}/`}
+            className={styles.pagerNext}
+          >
             <span className={styles.pagerLabel} lang={appLanguage}>
               {t('content.next')}
             </span>

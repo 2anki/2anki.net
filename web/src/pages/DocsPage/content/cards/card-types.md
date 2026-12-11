@@ -31,7 +31,7 @@ In HTML:
 </details>
 ```
 
-You also get **Basic and Reversed** as a card option — that creates the front/back card and a second card with front and back swapped. Useful for vocabulary. See [Card options](/documentation/cards/card-options).
+You also get **Basic and Reversed** as a card option — that creates the front/back card and a second card with front and back swapped. Useful for vocabulary. See [Card options](/documentation/cards/card-options/).
 
 ### Reverse only some cards
 
@@ -109,7 +109,7 @@ You can also use Anki's native cloze syntax directly when you want explicit numb
 {{c1::Canberra::city}} was founded in {{c2::1913::year}}
 ```
 
-The **Cloze Deletion** card option controls whether code-as-cloze fires — it's on by default. See [HTML](/documentation/cards/html) and [Markdown and Obsidian](/documentation/cards/markdown) for more examples.
+The **Cloze Deletion** card option controls whether code-as-cloze fires — it's on by default. See [HTML](/documentation/cards/html/) and [Markdown and Obsidian](/documentation/cards/markdown/) for more examples.
 
 ## Input
 
@@ -147,7 +147,7 @@ In Notion's markdown shortcuts:
     - [ ]  Aminoglycosides
 ```
 
-The full guide with step-by-step worked examples lives on [Multiple choice questions](/documentation/cards/mcq).
+The full guide with step-by-step worked examples lives on [Multiple choice questions](/documentation/cards/mcq/).
 
 MCQ is opt-in. Switch it **On** in [Card options](/card-options) under the **Multiple choice** group, then upload. Detection works on Notion HTML exports and on plain markdown. Toggles that don't match the MCQ shape fall through to Basic, Cloze, or Input as usual.
 
@@ -162,4 +162,4 @@ You don't pick a card type per card. You pick a card option, and 2anki applies i
 
 If a single toggle has both code and bold text, cloze wins. If you want a different mix, split the toggle in your source.
 
-The full card option list with defaults is on [Card options](/documentation/cards/card-options). The card templates Anki uses (`n2a-basic`, `n2a-cloze`, `n2a-input`, `n2a-mcq`) are listed in the [glossary](/documentation/reference/glossary).
+The full card option list with defaults is on [Card options](/documentation/cards/card-options/). The card templates Anki uses (`n2a-basic`, `n2a-cloze`, `n2a-input`, `n2a-mcq`) are listed in the [glossary](/documentation/reference/glossary/).

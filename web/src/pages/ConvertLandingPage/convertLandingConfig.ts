@@ -5,14 +5,14 @@ const notionToAnki: LandingCopy = {
   relatedLinks: [
     {
       label: 'Convert Notion tables to Anki',
-      href: '/convert/notion-tables-to-anki',
+      href: '/convert/notion-tables-to-anki/',
     },
     {
       label: 'Convert Markdown and Obsidian notes to Anki',
-      href: '/markdown-to-anki',
+      href: '/markdown-to-anki/',
     },
-    { label: 'Convert a PDF to Anki', href: '/pdf-to-anki' },
-    { label: 'Browse every converter', href: '/convert' },
+    { label: 'Convert a PDF to Anki', href: '/pdf-to-anki/' },
+    { label: 'Browse every converter', href: '/convert/' },
   ],
   pathname: '/convert/notion-to-anki',
   canonicalPathname: '/notion-to-anki',
@@ -45,15 +45,18 @@ const notionToAnki: LandingCopy = {
 
 const pdfToAnki: LandingCopy = {
   relatedLinks: [
-    { label: 'AI flashcard generator', href: '/ai-flashcard-generator' },
-    { label: 'Convert PowerPoint slides to Anki', href: '/powerpoint-to-anki' },
-    { label: 'Convert an HTML file to Anki', href: '/convert/html-to-anki' },
+    { label: 'AI flashcard generator', href: '/ai-flashcard-generator/' },
+    {
+      label: 'Convert PowerPoint slides to Anki',
+      href: '/powerpoint-to-anki/',
+    },
+    { label: 'Convert an HTML file to Anki', href: '/convert/html-to-anki/' },
     {
       label: 'Convert Markdown and Obsidian notes to Anki',
-      href: '/markdown-to-anki',
+      href: '/markdown-to-anki/',
     },
-    { label: 'Convert Notion pages to Anki', href: '/notion-to-anki' },
-    { label: 'Browse every converter', href: '/convert' },
+    { label: 'Convert Notion pages to Anki', href: '/notion-to-anki/' },
+    { label: 'Browse every converter', href: '/convert/' },
   ],
   pathname: '/convert/pdf-to-anki',
   canonicalPathname: '/pdf-to-anki',
@@ -90,10 +93,10 @@ const pdfToAnki: LandingCopy = {
 
 const markdownToAnki: LandingCopy = {
   relatedLinks: [
-    { label: 'Convert Notion pages to Anki', href: '/notion-to-anki' },
-    { label: 'Convert an HTML file to Anki', href: '/convert/html-to-anki' },
-    { label: 'Convert a PDF to Anki', href: '/pdf-to-anki' },
-    { label: 'Browse every converter', href: '/convert' },
+    { label: 'Convert Notion pages to Anki', href: '/notion-to-anki/' },
+    { label: 'Convert an HTML file to Anki', href: '/convert/html-to-anki/' },
+    { label: 'Convert a PDF to Anki', href: '/pdf-to-anki/' },
+    { label: 'Browse every converter', href: '/convert/' },
   ],
   pathname: '/convert/markdown-to-anki',
   canonicalPathname: '/markdown-to-anki',
@@ -126,14 +129,14 @@ const markdownToAnki: LandingCopy = {
 
 const csvToAnki: LandingCopy = {
   relatedLinks: [
-    { label: 'Export an Anki deck to CSV', href: '/convert/apkg-to-csv' },
-    { label: 'Convert an HTML file to Anki', href: '/convert/html-to-anki' },
+    { label: 'Export an Anki deck to CSV', href: '/convert/apkg-to-csv/' },
+    { label: 'Convert an HTML file to Anki', href: '/convert/html-to-anki/' },
     {
       label: 'Move Brainscape flashcards to Anki',
-      href: '/convert/brainscape-to-anki',
+      href: '/convert/brainscape-to-anki/',
     },
-    { label: 'Convert Quizlet sets to Anki', href: '/quizlet-to-anki' },
-    { label: 'Browse every converter', href: '/convert' },
+    { label: 'Convert Quizlet sets to Anki', href: '/quizlet-to-anki/' },
+    { label: 'Browse every converter', href: '/convert/' },
   ],
   pathname: '/convert/csv-to-anki',
   title: 'CSV to Anki — spreadsheets to clean Anki decks | 2anki',
@@ -165,17 +168,17 @@ const csvToAnki: LandingCopy = {
 
 const htmlToAnki: LandingCopy = {
   relatedLinks: [
-    { label: 'Convert Notion pages to Anki', href: '/notion-to-anki' },
+    { label: 'Convert Notion pages to Anki', href: '/notion-to-anki/' },
     {
       label: 'Convert Markdown and Obsidian notes to Anki',
-      href: '/markdown-to-anki',
+      href: '/markdown-to-anki/',
     },
-    { label: 'Convert a PDF to Anki', href: '/pdf-to-anki' },
+    { label: 'Convert a PDF to Anki', href: '/pdf-to-anki/' },
     {
       label: 'Convert a CSV or Excel sheet to Anki',
-      href: '/convert/csv-to-anki',
+      href: '/convert/csv-to-anki/',
     },
-    { label: 'Browse every converter', href: '/convert' },
+    { label: 'Browse every converter', href: '/convert/' },
   ],
   pathname: '/convert/html-to-anki',
   title: 'HTML to Anki — web pages to clean Anki decks | 2anki',
@@ -209,11 +212,11 @@ const apkgToCsv: LandingCopy = {
   relatedLinks: [
     {
       label: 'Convert a CSV or Excel sheet to Anki',
-      href: '/convert/csv-to-anki',
+      href: '/convert/csv-to-anki/',
     },
-    { label: 'Convert Anki notes to Notion', href: '/anki-to-notion' },
-    { label: 'Convert an HTML file to Anki', href: '/convert/html-to-anki' },
-    { label: 'Browse every converter', href: '/convert' },
+    { label: 'Convert Anki notes to Notion', href: '/anki-to-notion/' },
+    { label: 'Convert an HTML file to Anki', href: '/convert/html-to-anki/' },
+    { label: 'Browse every converter', href: '/convert/' },
   ],
   pathname: '/convert/apkg-to-csv',
   title: 'Anki deck to CSV — export cards to a spreadsheet | 2anki',
@@ -263,20 +266,20 @@ const apkgToCsv: LandingCopy = {
 
 const notionTablesToAnki: LandingCopy = {
   relatedLinks: [
-    { label: 'Convert Notion pages to Anki', href: '/notion-to-anki' },
+    { label: 'Convert Notion pages to Anki', href: '/notion-to-anki/' },
     {
       label: 'Convert Notion toggles to Anki',
-      href: '/convert/notion-toggles-to-anki',
+      href: '/convert/notion-toggles-to-anki/',
     },
     {
       label: 'Convert a CSV or Excel sheet to Anki',
-      href: '/convert/csv-to-anki',
+      href: '/convert/csv-to-anki/',
     },
     {
       label: 'Convert Markdown and Obsidian notes to Anki',
-      href: '/markdown-to-anki',
+      href: '/markdown-to-anki/',
     },
-    { label: 'Browse every converter', href: '/convert' },
+    { label: 'Browse every converter', href: '/convert/' },
   ],
   pathname: '/convert/notion-tables-to-anki',
   title: 'Notion tables to Anki — one row, one card | 2anki',
@@ -307,20 +310,20 @@ const notionTablesToAnki: LandingCopy = {
 
 const notionTogglesToAnki: LandingCopy = {
   relatedLinks: [
-    { label: 'Convert Notion pages to Anki', href: '/notion-to-anki' },
+    { label: 'Convert Notion pages to Anki', href: '/notion-to-anki/' },
     {
       label: 'Convert Notion tables to Anki',
-      href: '/convert/notion-tables-to-anki',
+      href: '/convert/notion-tables-to-anki/',
     },
     {
       label: 'Convert a Notion export to Anki',
-      href: '/convert/notion-export-to-anki',
+      href: '/convert/notion-export-to-anki/',
     },
     {
       label: 'Which Notion blocks convert',
-      href: '/documentation/cards/notion-blocks',
+      href: '/documentation/cards/notion-blocks/',
     },
-    { label: 'Browse every converter', href: '/convert' },
+    { label: 'Browse every converter', href: '/convert/' },
   ],
   pathname: '/convert/notion-toggles-to-anki',
   title: 'Notion toggles to Anki — toggle lists into cards | 2anki',
@@ -371,17 +374,17 @@ const notionTogglesToAnki: LandingCopy = {
 
 const notionExportToAnki: LandingCopy = {
   relatedLinks: [
-    { label: 'Convert Notion pages to Anki', href: '/notion-to-anki' },
+    { label: 'Convert Notion pages to Anki', href: '/notion-to-anki/' },
     {
       label: 'Convert Notion toggles to Anki',
-      href: '/convert/notion-toggles-to-anki',
+      href: '/convert/notion-toggles-to-anki/',
     },
-    { label: 'Convert an HTML file to Anki', href: '/convert/html-to-anki' },
+    { label: 'Convert an HTML file to Anki', href: '/convert/html-to-anki/' },
     {
       label: 'Keep decks in sync with Notion',
-      href: '/answers/notion-to-anki-sync',
+      href: '/answers/notion-to-anki-sync/',
     },
-    { label: 'Browse every converter', href: '/convert' },
+    { label: 'Browse every converter', href: '/convert/' },
   ],
   pathname: '/convert/notion-export-to-anki',
   title: 'Notion export to Anki — .zip or HTML into a deck | 2anki',
@@ -430,15 +433,15 @@ const brainscapeToAnki: LandingCopy = {
   relatedLinks: [
     {
       label: 'Move StudyStack flashcards to Anki',
-      href: '/convert/studystack-to-anki',
+      href: '/convert/studystack-to-anki/',
     },
-    { label: 'Move Zorbi flashcards to Anki', href: '/convert/zorbi-to-anki' },
-    { label: 'Convert Quizlet sets to Anki', href: '/quizlet-to-anki' },
+    { label: 'Move Zorbi flashcards to Anki', href: '/convert/zorbi-to-anki/' },
+    { label: 'Convert Quizlet sets to Anki', href: '/quizlet-to-anki/' },
     {
       label: 'Convert a CSV or Excel sheet to Anki',
-      href: '/convert/csv-to-anki',
+      href: '/convert/csv-to-anki/',
     },
-    { label: 'Browse every converter', href: '/convert' },
+    { label: 'Browse every converter', href: '/convert/' },
   ],
   pathname: '/convert/brainscape-to-anki',
   title: 'Brainscape to Anki — move your flashcards to Anki | 2anki',
@@ -470,17 +473,17 @@ const brainscapeToAnki: LandingCopy = {
 
 const lingvistToAnki: LandingCopy = {
   relatedLinks: [
-    { label: 'Move Pleco flashcards to Anki', href: '/convert/pleco-to-anki' },
+    { label: 'Move Pleco flashcards to Anki', href: '/convert/pleco-to-anki/' },
     {
       label: 'Move Language Reactor saves to Anki',
-      href: '/convert/language-reactor-to-anki',
+      href: '/convert/language-reactor-to-anki/',
     },
-    { label: 'Move Zorbi flashcards to Anki', href: '/convert/zorbi-to-anki' },
+    { label: 'Move Zorbi flashcards to Anki', href: '/convert/zorbi-to-anki/' },
     {
       label: 'Convert a CSV or Excel sheet to Anki',
-      href: '/convert/csv-to-anki',
+      href: '/convert/csv-to-anki/',
     },
-    { label: 'Browse every converter', href: '/convert' },
+    { label: 'Browse every converter', href: '/convert/' },
   ],
   pathname: '/convert/lingvist-to-anki',
   title: 'Lingvist to Anki — move your flashcards to Anki | 2anki',
@@ -514,15 +517,15 @@ const studystackToAnki: LandingCopy = {
   relatedLinks: [
     {
       label: 'Move Brainscape flashcards to Anki',
-      href: '/convert/brainscape-to-anki',
+      href: '/convert/brainscape-to-anki/',
     },
-    { label: 'Move Zorbi flashcards to Anki', href: '/convert/zorbi-to-anki' },
-    { label: 'Convert Quizlet sets to Anki', href: '/quizlet-to-anki' },
+    { label: 'Move Zorbi flashcards to Anki', href: '/convert/zorbi-to-anki/' },
+    { label: 'Convert Quizlet sets to Anki', href: '/quizlet-to-anki/' },
     {
       label: 'Convert a CSV or Excel sheet to Anki',
-      href: '/convert/csv-to-anki',
+      href: '/convert/csv-to-anki/',
     },
-    { label: 'Browse every converter', href: '/convert' },
+    { label: 'Browse every converter', href: '/convert/' },
   ],
   pathname: '/convert/studystack-to-anki',
   title: 'StudyStack to Anki — move your flashcards to Anki | 2anki',
@@ -556,21 +559,21 @@ const plecoToAnki: LandingCopy = {
   relatedLinks: [
     {
       label: 'Move Lingvist flashcards to Anki',
-      href: '/convert/lingvist-to-anki',
+      href: '/convert/lingvist-to-anki/',
     },
     {
       label: 'Move Language Reactor saves to Anki',
-      href: '/convert/language-reactor-to-anki',
+      href: '/convert/language-reactor-to-anki/',
     },
     {
       label: 'Convert a CSV or Excel sheet to Anki',
-      href: '/convert/csv-to-anki',
+      href: '/convert/csv-to-anki/',
     },
     {
       label: 'Build Japanese Anki cards from Notion',
-      href: '/anki-for-japanese',
+      href: '/anki-for-japanese/',
     },
-    { label: 'Browse every converter', href: '/convert' },
+    { label: 'Browse every converter', href: '/convert/' },
   ],
   pathname: '/convert/pleco-to-anki',
   title: 'Pleco to Anki — move your flashcards to Anki | 2anki',
@@ -604,14 +607,14 @@ const zorbiToAnki: LandingCopy = {
   relatedLinks: [
     {
       label: 'Move Brainscape flashcards to Anki',
-      href: '/convert/brainscape-to-anki',
+      href: '/convert/brainscape-to-anki/',
     },
     {
       label: 'Move StudyStack flashcards to Anki',
-      href: '/convert/studystack-to-anki',
+      href: '/convert/studystack-to-anki/',
     },
-    { label: 'Convert Quizlet sets to Anki', href: '/quizlet-to-anki' },
-    { label: 'Browse every converter', href: '/convert' },
+    { label: 'Convert Quizlet sets to Anki', href: '/quizlet-to-anki/' },
+    { label: 'Browse every converter', href: '/convert/' },
   ],
   pathname: '/convert/zorbi-to-anki',
   title: 'Zorbi to Anki — move your flashcards to Anki | 2anki',
@@ -645,15 +648,18 @@ const languageReactorToAnki: LandingCopy = {
   relatedLinks: [
     {
       label: 'Move Lingvist flashcards to Anki',
-      href: '/convert/lingvist-to-anki',
+      href: '/convert/lingvist-to-anki/',
     },
-    { label: 'Move Pleco flashcards to Anki', href: '/convert/pleco-to-anki' },
-    { label: 'Convert EPUB highlights to Anki', href: '/convert/epub-to-anki' },
+    { label: 'Move Pleco flashcards to Anki', href: '/convert/pleco-to-anki/' },
+    {
+      label: 'Convert EPUB highlights to Anki',
+      href: '/convert/epub-to-anki/',
+    },
     {
       label: 'Anki for Japanese — JLPT, kanji, vocab',
-      href: '/anki-for-japanese',
+      href: '/anki-for-japanese/',
     },
-    { label: 'Browse every converter', href: '/convert' },
+    { label: 'Browse every converter', href: '/convert/' },
   ],
   pathname: '/convert/language-reactor-to-anki',
   title: 'Language Reactor to Anki — move your saved phrases to Anki | 2anki',
@@ -687,14 +693,14 @@ const epubToAnki: LandingCopy = {
   relatedLinks: [
     {
       label: 'Convert Kindle highlights to Anki',
-      href: '/convert/kindle-to-anki',
+      href: '/convert/kindle-to-anki/',
     },
     {
       label: 'Move Language Reactor saves to Anki',
-      href: '/convert/language-reactor-to-anki',
+      href: '/convert/language-reactor-to-anki/',
     },
-    { label: 'Convert a PDF to Anki', href: '/pdf-to-anki' },
-    { label: 'Browse every converter', href: '/convert' },
+    { label: 'Convert a PDF to Anki', href: '/pdf-to-anki/' },
+    { label: 'Browse every converter', href: '/convert/' },
   ],
   pathname: '/convert/epub-to-anki',
   title: 'EPUB highlights to Anki — turn ebook highlights into cards | 2anki',
@@ -725,13 +731,16 @@ const epubToAnki: LandingCopy = {
 
 const kindleToAnki: LandingCopy = {
   relatedLinks: [
-    { label: 'Convert EPUB highlights to Anki', href: '/convert/epub-to-anki' },
-    { label: 'Convert a PDF to Anki', href: '/pdf-to-anki' },
+    {
+      label: 'Convert EPUB highlights to Anki',
+      href: '/convert/epub-to-anki/',
+    },
+    { label: 'Convert a PDF to Anki', href: '/pdf-to-anki/' },
     {
       label: 'Convert Markdown and Obsidian notes to Anki',
-      href: '/markdown-to-anki',
+      href: '/markdown-to-anki/',
     },
-    { label: 'Browse every converter', href: '/convert' },
+    { label: 'Browse every converter', href: '/convert/' },
   ],
   pathname: '/convert/kindle-to-anki',
   title: 'Kindle highlights to Anki — My Clippings.txt to a deck | 2anki',
@@ -764,17 +773,17 @@ const excelToAnki: LandingCopy = {
   relatedLinks: [
     {
       label: 'Convert a CSV or Excel sheet to Anki',
-      href: '/convert/csv-to-anki',
+      href: '/convert/csv-to-anki/',
     },
     {
       label: 'Convert Notion tables to Anki',
-      href: '/convert/notion-tables-to-anki',
+      href: '/convert/notion-tables-to-anki/',
     },
     {
       label: 'Word to Anki — a step-by-step guide',
-      href: '/answers/word-to-anki',
+      href: '/answers/word-to-anki/',
     },
-    { label: 'Browse every converter', href: '/convert' },
+    { label: 'Browse every converter', href: '/convert/' },
   ],
   pathname: '/convert/excel-to-anki',
   title: 'Excel to Anki — turn a spreadsheet into cards | 2anki',
@@ -812,14 +821,14 @@ const wordToAnki: LandingCopy = {
   relatedLinks: [
     {
       label: 'Word to Anki — a step-by-step guide',
-      href: '/answers/word-to-anki',
+      href: '/answers/word-to-anki/',
     },
-    { label: 'Convert a PDF to Anki', href: '/pdf-to-anki' },
+    { label: 'Convert a PDF to Anki', href: '/pdf-to-anki/' },
     {
       label: 'Convert Markdown and Obsidian notes to Anki',
-      href: '/markdown-to-anki',
+      href: '/markdown-to-anki/',
     },
-    { label: 'Browse every converter', href: '/convert' },
+    { label: 'Browse every converter', href: '/convert/' },
   ],
   pathname: '/convert/word-to-anki',
   title: 'Word to Anki — convert a .docx to flashcards | 2anki',
@@ -857,14 +866,14 @@ const obsidianToAnki: LandingCopy = {
   relatedLinks: [
     {
       label: 'Obsidian to Anki — a step-by-step guide',
-      href: '/answers/obsidian-to-anki',
+      href: '/answers/obsidian-to-anki/',
     },
     {
       label: 'Convert Markdown and Obsidian notes to Anki',
-      href: '/markdown-to-anki',
+      href: '/markdown-to-anki/',
     },
-    { label: 'Convert Notion pages to Anki', href: '/notion-to-anki' },
-    { label: 'Browse every converter', href: '/convert' },
+    { label: 'Convert Notion pages to Anki', href: '/notion-to-anki/' },
+    { label: 'Browse every converter', href: '/convert/' },
   ],
   pathname: '/convert/obsidian-to-anki',
   title: 'Obsidian to Anki — export notes to a deck | 2anki',
@@ -902,14 +911,14 @@ const photoToAnki: LandingCopy = {
   relatedLinks: [
     {
       label: 'Handwritten notes to Anki — a guide',
-      href: '/answers/handwritten-notes-to-anki',
+      href: '/answers/handwritten-notes-to-anki/',
     },
     {
       label: 'Image occlusion in Anki — a guide',
-      href: '/answers/image-occlusion-anki',
+      href: '/answers/image-occlusion-anki/',
     },
-    { label: 'Convert a PDF to Anki', href: '/pdf-to-anki' },
-    { label: 'AI flashcard generator', href: '/ai-flashcard-generator' },
+    { label: 'Convert a PDF to Anki', href: '/pdf-to-anki/' },
+    { label: 'AI flashcard generator', href: '/ai-flashcard-generator/' },
   ],
   pathname: '/convert/photo-to-anki',
   title: 'Photo to Anki — snap notes into flashcards | 2anki',
@@ -945,13 +954,16 @@ const photoToAnki: LandingCopy = {
 
 const googleSlidesToAnki: LandingCopy = {
   relatedLinks: [
-    { label: 'Convert PowerPoint slides to Anki', href: '/powerpoint-to-anki' },
-    { label: 'Convert a PDF to Anki', href: '/pdf-to-anki' },
+    {
+      label: 'Convert PowerPoint slides to Anki',
+      href: '/powerpoint-to-anki/',
+    },
+    { label: 'Convert a PDF to Anki', href: '/pdf-to-anki/' },
     {
       label: 'Anki from medical lecture slides',
-      href: '/anki-from-medical-lecture-slides',
+      href: '/anki-from-medical-lecture-slides/',
     },
-    { label: 'Browse every converter', href: '/convert' },
+    { label: 'Browse every converter', href: '/convert/' },
   ],
   pathname: '/convert/google-slides-to-anki',
   title: 'Google Slides to Anki — slides into cards | 2anki',
@@ -989,14 +1001,14 @@ const screenshotToAnki: LandingCopy = {
   relatedLinks: [
     {
       label: 'Turn a photo of your notes into Anki cards',
-      href: '/convert/photo-to-anki',
+      href: '/convert/photo-to-anki/',
     },
     {
       label: 'Image occlusion in Anki — a guide',
-      href: '/answers/image-occlusion-anki',
+      href: '/answers/image-occlusion-anki/',
     },
-    { label: 'AI flashcard generator', href: '/ai-flashcard-generator' },
-    { label: 'Convert a PDF to Anki', href: '/pdf-to-anki' },
+    { label: 'AI flashcard generator', href: '/ai-flashcard-generator/' },
+    { label: 'Convert a PDF to Anki', href: '/pdf-to-anki/' },
   ],
   pathname: '/convert/screenshot-to-anki',
   title: 'Screenshot to Anki — clip to flashcards | 2anki',
@@ -1034,17 +1046,17 @@ const googleSheetsToAnki: LandingCopy = {
   relatedLinks: [
     {
       label: 'Convert an Excel spreadsheet to Anki',
-      href: '/convert/excel-to-anki',
+      href: '/convert/excel-to-anki/',
     },
     {
       label: 'Convert a CSV or Excel sheet to Anki',
-      href: '/convert/csv-to-anki',
+      href: '/convert/csv-to-anki/',
     },
     {
       label: 'Convert Notion tables to Anki',
-      href: '/convert/notion-tables-to-anki',
+      href: '/convert/notion-tables-to-anki/',
     },
-    { label: 'Browse every converter', href: '/convert' },
+    { label: 'Browse every converter', href: '/convert/' },
   ],
   pathname: '/convert/google-sheets-to-anki',
   title: 'Google Sheets to Anki — rows into cards | 2anki',
@@ -1082,17 +1094,17 @@ const txtToAnki: LandingCopy = {
   relatedLinks: [
     {
       label: 'Convert Markdown and Obsidian notes to Anki',
-      href: '/markdown-to-anki',
+      href: '/markdown-to-anki/',
     },
     {
       label: 'Convert a CSV or Excel sheet to Anki',
-      href: '/convert/csv-to-anki',
+      href: '/convert/csv-to-anki/',
     },
     {
       label: 'Lecture notes to Anki — a guide',
-      href: '/answers/lecture-notes-to-anki',
+      href: '/answers/lecture-notes-to-anki/',
     },
-    { label: 'Browse every converter', href: '/convert' },
+    { label: 'Browse every converter', href: '/convert/' },
   ],
   pathname: '/convert/txt-to-anki',
   title: 'Text file to Anki — .txt into flashcards | 2anki',
@@ -1132,13 +1144,16 @@ const txtToAnki: LandingCopy = {
 
 const onenoteToAnki: LandingCopy = {
   relatedLinks: [
-    { label: 'Convert a Word document to Anki', href: '/convert/word-to-anki' },
-    { label: 'Convert a PDF to Anki', href: '/pdf-to-anki' },
+    {
+      label: 'Convert a Word document to Anki',
+      href: '/convert/word-to-anki/',
+    },
+    { label: 'Convert a PDF to Anki', href: '/pdf-to-anki/' },
     {
       label: 'Handwritten notes to Anki — a guide',
-      href: '/answers/handwritten-notes-to-anki',
+      href: '/answers/handwritten-notes-to-anki/',
     },
-    { label: 'Browse every converter', href: '/convert' },
+    { label: 'Browse every converter', href: '/convert/' },
   ],
   pathname: '/convert/onenote-to-anki',
   title: 'OneNote to Anki — notebook into cards | 2anki',
@@ -1174,10 +1189,13 @@ const onenoteToAnki: LandingCopy = {
 
 const evernoteToAnki: LandingCopy = {
   relatedLinks: [
-    { label: 'Convert an HTML file to Anki', href: '/convert/html-to-anki' },
-    { label: 'Convert Notion pages to Anki', href: '/notion-to-anki' },
-    { label: 'Convert a Word document to Anki', href: '/convert/word-to-anki' },
-    { label: 'Browse every converter', href: '/convert' },
+    { label: 'Convert an HTML file to Anki', href: '/convert/html-to-anki/' },
+    { label: 'Convert Notion pages to Anki', href: '/notion-to-anki/' },
+    {
+      label: 'Convert a Word document to Anki',
+      href: '/convert/word-to-anki/',
+    },
+    { label: 'Browse every converter', href: '/convert/' },
   ],
   pathname: '/convert/evernote-to-anki',
   title: 'Evernote to Anki — notes into flashcards | 2anki',
@@ -1215,14 +1233,17 @@ const googleDocsToAnki: LandingCopy = {
   relatedLinks: [
     {
       label: 'Google Docs to Anki — a step-by-step guide',
-      href: '/answers/google-docs-to-anki',
+      href: '/answers/google-docs-to-anki/',
     },
-    { label: 'Convert a Word document to Anki', href: '/convert/word-to-anki' },
+    {
+      label: 'Convert a Word document to Anki',
+      href: '/convert/word-to-anki/',
+    },
     {
       label: 'Convert Markdown and Obsidian notes to Anki',
-      href: '/markdown-to-anki',
+      href: '/markdown-to-anki/',
     },
-    { label: 'Browse every converter', href: '/convert' },
+    { label: 'Browse every converter', href: '/convert/' },
   ],
   pathname: '/convert/google-docs-to-anki',
   title: 'Google Docs to Anki — docs to a deck | 2anki',

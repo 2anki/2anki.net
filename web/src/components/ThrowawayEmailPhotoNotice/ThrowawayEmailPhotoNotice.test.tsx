@@ -21,7 +21,7 @@ function expectPlainLinks() {
   ).toHaveAttribute('href', '/account');
   expect(screen.getByRole('link', { name: 'see the plans' })).toHaveAttribute(
     'href',
-    '/pricing?from=photo'
+    '/pricing/?from=photo'
   );
 }
 

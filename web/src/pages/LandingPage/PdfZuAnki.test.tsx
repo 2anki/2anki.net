@@ -49,6 +49,6 @@ describe('PdfZuAnki', () => {
     renderPdfZuAnki();
     expect(
       screen.getByRole('link', { name: 'Aus PowerPoint-Folien Karten machen' })
-    ).toHaveAttribute('href', '/powerpoint-zu-anki');
+    ).toHaveAttribute('href', '/powerpoint-zu-anki/');
   });
 });
