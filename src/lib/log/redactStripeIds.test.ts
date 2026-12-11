@@ -17,6 +17,12 @@ describe('redactStripeIds', () => {
     expect(redactStripeIds(input)).toBe(expected);
   });
 
+  it('also redacts an ordinary word that ends in cs_test_ or cs_live_ and a tail with a digit, since the Checkout branch has no leading word boundary', () => {
+    expect(redactStripeIds('topics_test_2024 and docs_test_a1B2c3')).toBe(
+      'topi<stripe_id> and do<stripe_id>'
+    );
+  });
+
   it.each([
     'focus_group',
     'custom_field',

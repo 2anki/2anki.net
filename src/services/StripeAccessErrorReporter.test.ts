@@ -131,6 +131,32 @@ describe('makeStripeAccessErrorReporter', () => {
     expect(repo.inserts[0].url).toBe('/api/billing/portal/<stripe_id>');
   });
 
+  it.each([
+    [
+      'after an encoded equals sign',
+      '/api/checkout/return/session%3Dcs_live_a1B2c3D4e5F6g7',
+      '/api/checkout/return/session%3D<stripe_id>',
+    ],
+    [
+      'longer than 64 characters',
+      '/api/checkout/return/cs_live_a1B2c3D4e5a1B2c3D4e5a1B2c3D4e5a1B2c3D4e5a1B2c3D4e5a1B2c3D4e5a1B2c3D4e5',
+      '/api/checkout/return/<stripe_id>',
+    ],
+  ])(
+    'redacts a Checkout Session id %s in the path, in the row and the email',
+    async (_shape, path, stored) => {
+      const repo = makeRepository();
+      const sendAlert = vi.fn().mockResolvedValue(undefined);
+      const report = makeStripeAccessErrorReporter(repo, null, { sendAlert });
+
+      await report(permissionError(), makeReq(path), makeRes(777));
+
+      expect(repo.inserts[0].url).toBe(stored);
+      const [, body] = sendAlert.mock.calls[0];
+      expect(body).not.toContain('cs_live_');
+    }
+  );
+
   it('drops the query string so unrelated params never reach the row or email', async () => {
     const repo = makeRepository();
     const sendAlert = vi.fn().mockResolvedValue(undefined);
