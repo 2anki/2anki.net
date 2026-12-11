@@ -284,19 +284,19 @@ function AnonymousLimit({
   }
 
   return (
-    <div className={styles.page}>
+    <div className={styles.anonPage}>
       <Helmet>
         <title>{t('limit.helmetAnon')}</title>
       </Helmet>
 
-      <header className={styles.header}>
+      <header className={styles.wallHeader}>
         {afterCardCap && (
           <p className={styles.statusLine}>
             {t('limit.statusLine', { count: ANONYMOUS_CARD_CAP })}
           </p>
         )}
-        <h1 className={styles.heading}>{t('limit.anonHeading')}</h1>
-        <p className={styles.subheading}>
+        <h1 className={styles.wallHeading}>{t('limit.anonHeading')}</h1>
+        <p className={styles.wallSubheading}>
           {t('limit.anonSubheading', {
             cap: ANONYMOUS_CARD_CAP,
             monthly: FREE_MONTHLY_CARDS,
@@ -457,6 +457,11 @@ export function LimitPage() {
       unlimitedPrice={unlimitedPrice}
       passPrices={passPrices}
       usageLine={monthlyLimitText?.usage ?? null}
+      usage={
+        monthlyLimit == null
+          ? null
+          : { used: monthlyLimit.cardsUsed, limit: monthlyLimit.limit }
+      }
       heading={heading}
       subheading={stoppedAtDeckCap ? t('limit.deckCapSubheading') : null}
       onUnlimitedClick={handleUnlimitedClick}

@@ -12,7 +12,7 @@
 .statusLine {
   font-size: var(--text-sm);
   font-weight: var(--font-semibold);
-  color: var(--color-warning);
+  color: var(--color-warning-text);
   margin: 0 0 var(--space-2);
 }
 
@@ -32,6 +32,136 @@
   line-height: var(--leading-relaxed);
 }
 
+.wall {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 2rem 2rem 5rem;
+  box-sizing: border-box;
+}
+
+.wallOffer {
+  margin-top: 1.5rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--color-border);
+}
+
+.wallBack {
+  margin: 1.5rem 0 0;
+  font-size: var(--text-base);
+}
+
+.wallBack a {
+  color: var(--color-text-link);
+}
+
+.wallBack a:hover {
+  color: var(--color-text-link-hover);
+}
+
+@media (max-width: 900px) {
+  .wall {
+    padding: 2rem 1rem 4rem;
+  }
+
+  .wallOffer {
+    margin-top: 1.5rem;
+  }
+}
+
+.anonPage {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 4rem 2rem 6rem;
+  box-sizing: border-box;
+}
+
+@media (max-width: 900px) {
+  .anonPage {
+    padding: 2.5rem 1rem 4rem;
+  }
+}
+
+.wallHeader {
+  text-align: left;
+  margin: 0;
+}
+
+.anonPage .wallHeader {
+  margin-bottom: 2.5rem;
+  max-width: 780px;
+}
+
+.wallHeading {
+  font-family: var(--font-display);
+  font-size: clamp(2rem, 4vw, 2.5rem);
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+  color: var(--color-text-primary);
+  margin: 0 0 0.75rem;
+  text-wrap: balance;
+  overflow-wrap: break-word;
+  hyphens: auto;
+}
+
+.wallSubheading {
+  max-width: 54rem;
+  font-size: var(--text-lg);
+  color: var(--color-text-secondary);
+  margin: 0;
+  line-height: 1.5;
+}
+
+.meter {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  max-width: 420px;
+  margin: 0 0 1.25rem;
+}
+
+.meterFigures {
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-primary);
+}
+
+.meterTrack {
+  display: block;
+  height: 8px;
+  border-radius: var(--radius-full);
+  background: var(--color-bg-tertiary);
+  overflow: hidden;
+}
+
+.meterFill {
+  display: block;
+  height: 100%;
+  background: var(--color-text-primary);
+}
+
+.wallOfferHeading {
+  font-family: var(--font-sans);
+  font-size: 1.375rem;
+  font-weight: var(--font-semibold);
+  line-height: 1.3;
+  color: var(--color-text-primary);
+  margin: 0 0 0.75rem;
+}
+
+.wallPasses > div {
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 1rem;
+  margin-bottom: 0;
+}
+
+@media (max-width: 900px) {
+  .wallPasses > div {
+    grid-template-columns: 1fr;
+  }
+}
+
 .plans {
   display: grid;
   gap: 1.5rem;
@@ -41,9 +171,7 @@
 @media (min-width: 600px) {
   .plans {
     grid-template-columns: repeat(2, 1fr);
-    max-width: 720px;
-    margin-left: auto;
-    margin-right: auto;
+    max-width: 760px;
     margin-bottom: 2.5rem;
   }
 
@@ -52,30 +180,23 @@
   }
 }
 
-.sectionLabel {
-  font-family: var(--font-sans);
-  font-size: var(--text-xs);
-  font-weight: var(--font-semibold);
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-  color: var(--color-text-secondary);
-  margin: 0 0 1rem;
-  text-align: center;
-}
-
 .sharedBenefits {
   display: grid;
   gap: 0.375rem 2rem;
-  width: fit-content;
-  max-width: 100%;
-  margin: -0.25rem auto 1.5rem;
+  margin: 0 0 1.25rem;
   padding: 0;
   list-style: none;
 }
 
 @media (min-width: 720px) {
   .sharedBenefits {
-    grid-template-columns: repeat(2, minmax(0, auto));
+    grid-template-columns: repeat(2, minmax(0, max-content));
+  }
+}
+
+@media (min-width: 1200px) {
+  .sharedBenefits {
+    grid-template-columns: repeat(3, minmax(0, max-content));
   }
 }
 
@@ -87,36 +208,41 @@
 }
 
 .sharedBenefit::before {
-  content: '✓';
+  content: '';
   position: absolute;
-  left: 0;
-  color: var(--color-primary);
-  font-weight: var(--font-semibold);
+  left: 0.125rem;
+  top: 0.3em;
+  width: 0.375rem;
+  height: 0.7rem;
+  border: solid var(--color-primary);
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(45deg);
 }
 
 .proLine {
-  margin: 2rem 0 0;
+  margin: 1rem 0 0;
   font-size: var(--text-sm);
+  line-height: 1.5;
   color: var(--color-text-secondary);
-  text-align: center;
+  text-align: left;
   font-variant-numeric: tabular-nums;
 }
 
 .proLine a {
   font-weight: var(--font-semibold);
-  color: var(--color-primary);
+  color: var(--color-text-link);
 }
 
 .singlePlan {
   display: flex;
-  justify-content: center;
+  justify-content: flex-start;
   margin-bottom: 2.5rem;
 }
 
 .passFirst {
   display: flex;
   flex-direction: column;
-  align-items: center;
+  align-items: flex-start;
   margin-bottom: 2.5rem;
 }
 
@@ -137,7 +263,9 @@
 
 .planCardFeatured {
   border-color: var(--color-primary);
-  box-shadow: 0 0 0 1px var(--color-primary);
+  box-shadow:
+    0 0 0 1px var(--color-primary),
+    var(--shadow-sm);
 }
 
 .planBadge {
@@ -154,8 +282,8 @@
 }
 
 .planTitle {
-  font-size: var(--text-xl);
-  font-weight: var(--font-bold);
+  font-size: 1.125rem;
+  font-weight: var(--font-semibold);
   color: var(--color-text-primary);
   margin: 0 0 0.75rem;
 }
@@ -199,11 +327,15 @@
 }
 
 .planBenefit::before {
-  content: '✓';
+  content: '';
   position: absolute;
-  left: 0;
-  color: var(--color-primary);
-  font-weight: var(--font-semibold);
+  left: 0.125rem;
+  top: 0.3em;
+  width: 0.375rem;
+  height: 0.7rem;
+  border: solid var(--color-primary);
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(45deg);
 }
 
 .planCtas {
@@ -231,9 +363,9 @@
 }
 
 .planNote {
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   color: var(--color-text-secondary);
-  text-align: center;
+  text-align: left;
   margin: 0.75rem 0 0;
 }
 
@@ -294,9 +426,20 @@
   box-sizing: border-box;
 }
 
+.planCtaSecondary {
+  border-color: var(--color-text-primary);
+}
+
 .planCtaSecondary:hover {
   border-color: var(--color-text-primary);
   background: var(--color-bg-secondary);
+}
+
+.planCtaPrimary:focus-visible,
+.planCtaSecondary:focus-visible,
+.signInLink:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
 }
 
 .signInLink {
@@ -320,23 +463,11 @@
 
 .planError {
   font-size: var(--text-sm);
-  color: var(--color-text-danger);
+  color: var(--color-danger-text);
+  background: var(--color-danger-light);
+  border: 1px solid var(--color-danger-border);
+  border-radius: var(--radius-md);
+  padding: 0.75rem 1rem;
   margin: 0 0 1rem;
-  text-align: center;
-}
-
-.backLink {
-  text-align: center;
-  font-size: var(--text-sm);
-  color: var(--color-text-secondary);
-  margin: 0;
-}
-
-.backLink a {
-  color: var(--color-primary);
-  text-decoration: none;
-}
-
-.backLink a:hover {
-  text-decoration: underline;
+  text-align: left;
 }

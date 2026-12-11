@@ -1,10 +1,10 @@
 import { test, expect, type Locator, type Page } from '@playwright/test';
 
 /**
- * Pass and plan cards at desktop width. Narrow pass cards (desktop /limit, beside
- * the sidebar) push the title below the badge, and every card pins its button
- * row to the bottom, so a card with no benefit list leaves no gap and buttons in
- * one row line up. The 375px golden path never reaches these widths.
+ * Pass and plan cards at desktop width. Badges sit above the title, every card
+ * pins its button row to the bottom so buttons in one row line up, and on the
+ * signed-in /limit wall every pass button and the Pro line sit above the fold on
+ * common laptop screens. The 375px golden path never reaches these widths.
  */
 
 test.use({ viewport: { width: 1280, height: 900 } });
@@ -31,7 +31,11 @@ function realErrors(errors: string[]): string[] {
   );
 }
 
-async function mockBackend(page: Page, signedIn: boolean): Promise<void> {
+async function mockBackend(
+  page: Page,
+  signedIn: boolean,
+  features: Record<string, boolean> = {}
+): Promise<void> {
   await page.route('**/api/**', (route) =>
     route.fulfill({
       status: 200,
@@ -47,7 +51,7 @@ async function mockBackend(page: Page, signedIn: boolean): Promise<void> {
           body: JSON.stringify({
             locals: { owner: 1, patreon: false, subscriber: false },
             user: { id: 1, name: 'Test User', email: 'test@example.com' },
-            features: {},
+            features,
           }),
         })
       : route.fulfill({
@@ -97,6 +101,12 @@ async function waitForCards(page: Page) {
   await page.waitForTimeout(800);
 }
 
+const PASS_BUTTONS = [
+  /^Get Day Pass · /,
+  /^Get Week Pass · /,
+  /^Get Semester Pass · /,
+];
+
 test('signed-in /limit keeps pass badges clear of titles and lines up the buttons', async ({
   page,
 }) => {
@@ -109,7 +119,7 @@ test('signed-in /limit keeps pass badges clear of titles and lines up the button
   await expectBadgeClearOfTitle(page, 'Day Pass', 'Most popular');
   await expectBadgeClearOfTitle(page, 'Semester Pass', 'Best value');
   const tops = await Promise.all(
-    [/^Get Day Pass · /, /^Get Week Pass · /, /^Get Semester Pass · /].map(
+    PASS_BUTTONS.map(
       async (name) =>
         (await page.getByRole('button', { name }).boundingBox())?.y ?? -1
     )
@@ -117,6 +127,39 @@ test('signed-in /limit keeps pass badges clear of titles and lines up the button
   expect(Math.max(...tops) - Math.min(...tops)).toBeLessThanOrEqual(24);
   expect(realErrors(errors)).toEqual([]);
 });
+
+for (const viewport of [
+  { width: 1280, height: 900 },
+  { width: 1366, height: 768 },
+]) {
+  for (const limitWallPassFirst of [false, true]) {
+    test(`signed-in /limit shows every pass button and the Pro line without scrolling at ${viewport.width}x${viewport.height}, pass-first ${limitWallPassFirst ? 'on' : 'off'}`, async ({
+      page,
+    }) => {
+      await page.setViewportSize(viewport);
+      await page.clock.setFixedTime(new Date('2026-12-11T12:00:00Z'));
+      await mockBackend(page, true, { limitWallPassFirst });
+
+      await page.goto(
+        '/limit?kind=card_count&used=100&limit=100&reset_on=2027-01-01'
+      );
+      await waitForCards(page);
+      await expect(page.getByText('100 / 100', { exact: true })).toBeVisible();
+
+      const targets = [
+        ...PASS_BUTTONS.map((name) => page.getByRole('button', { name })),
+        page.getByRole('link', { name: 'Upgrade to Pro' }),
+      ];
+      for (const target of targets) {
+        const box = await target.boundingBox();
+        expect(box).not.toBeNull();
+        expect((box?.y ?? 0) + (box?.height ?? 0)).toBeLessThanOrEqual(
+          viewport.height
+        );
+      }
+    });
+  }
+}
 
 test('/pricing keeps pass badges clear of titles', async ({ page }) => {
   const errors = collectConsoleErrors(page);
@@ -128,6 +171,31 @@ test('/pricing keeps pass badges clear of titles', async ({ page }) => {
   await expectBadgeClearOfTitle(page, 'Day Pass', 'Most popular');
   await expectBadgeClearOfTitle(page, 'Semester Pass', 'Best value');
   expect(realErrors(errors)).toEqual([]);
+});
+
+test('/pricing puts Semester Pass, Pro and Day Pass in one row with Week Pass below', async ({
+  page,
+}) => {
+  await mockBackend(page, false);
+
+  await page.goto('/pricing');
+  await waitForCards(page);
+
+  const cardTop = async (title: string) =>
+    (
+      await page
+        .getByRole('heading', { level: 3, name: title, exact: true })
+        .locator(
+          "xpath=ancestor::div[contains(@class, 'card') and not(contains(@class, 'cardHeader'))][1]"
+        )
+        .boundingBox()
+    )?.y ?? -1;
+  const rowTops = await Promise.all(
+    ['Semester Pass', 'Pro', 'Day Pass'].map(cardTop)
+  );
+  const weekTop = await cardTop('Week Pass');
+  expect(Math.max(...rowTops) - Math.min(...rowTops)).toBeLessThanOrEqual(24);
+  expect(weekTop - Math.max(...rowTops)).toBeGreaterThan(100);
 });
 
 test('/notion-marketplace plan cards keep their buttons inside the card', async ({

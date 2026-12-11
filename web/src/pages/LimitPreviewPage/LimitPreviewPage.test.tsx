@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { HelmetProvider } from 'react-helmet-async';
 import LimitPreviewPage from './LimitPreviewPage';
@@ -15,8 +15,11 @@ describe('LimitPreviewPage', () => {
     );
 
     const labels = screen
-      .getAllByRole('heading', { level: 2 })
-      .map((heading) => heading.textContent);
+      .getAllByRole('article')
+      .map(
+        (article) =>
+          within(article).getAllByRole('heading', { level: 2 })[0].textContent
+      );
 
     expect(labels).toEqual([
       'Passes first, Pro price known',
