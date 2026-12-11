@@ -47,6 +47,10 @@ const PAIR_FACES = [
   ['Gax colour?', 'Teal'],
 ];
 
+type Caller = Omit<Partial<Parameters<typeof PrepareDeck>[0]>, 'noLimits'> & {
+  noLimits: boolean;
+};
+
 function claudeOn(): CardOption {
   return new CardOption({
     ...CardOption.LoadDefaultOptions(),
@@ -82,7 +86,7 @@ describe('PrepareDeck: Q: and A: pairs in a .txt when AI cards were asked for', 
     }
   });
 
-  async function convert() {
+  async function convert(caller: Caller = { noLimits: true }) {
     const workspace = new Workspace(true, 'fs');
     workspaces.push(workspace);
     const result = await PrepareDeck({
@@ -90,12 +94,44 @@ describe('PrepareDeck: Q: and A: pairs in a .txt when AI cards were asked for', 
       files: [{ name: 'quiz.txt', contents: Buffer.from(QUESTION_PAIRS) }],
       settings: claudeOn(),
       workspace,
-      noLimits: true,
+      ...caller,
     });
     return (result?.deck ?? [])
       .flatMap((deck) => deck.cards)
       .map((card) => [card.name, card.back]);
   }
+
+  it('reads the pairs for a pass holder resuming an AI preview when the AI pass makes no cards', async () => {
+    generateDeckInfo.mockResolvedValueOnce([]);
+
+    const faces = await convert({ noLimits: true, anonymousPassId: 7 });
+
+    expect(getAiBudgetStatus).toHaveBeenCalledWith(
+      expect.objectContaining({ anonymousPassId: 7 })
+    );
+    expect(generateDeckInfo).toHaveBeenCalledTimes(1);
+    expect(faces).toEqual(PAIR_FACES);
+  });
+
+  it.each<[string, Omit<Caller, 'noLimits'>]>([
+    ['the free gift', { aiGift: 'only' }],
+    ['bought credits', { boughtCredits: true }],
+  ])(
+    'cuts the pairs to the cards left this month for an account on %s when the AI pass makes no cards',
+    async (_funding, credits) => {
+      generateDeckInfo.mockResolvedValueOnce([]);
+
+      const faces = await convert({
+        noLimits: false,
+        userId: 12345,
+        cardLimit: 1,
+        ...credits,
+      });
+
+      expect(generateDeckInfo).toHaveBeenCalledTimes(1);
+      expect(faces).toEqual([PAIR_FACES[0]]);
+    }
+  );
 
   it('reads the pairs when the AI pass makes no cards', async () => {
     generateDeckInfo.mockResolvedValueOnce([]);
