@@ -315,6 +315,13 @@ describe('ConvertLandingPage', () => {
       !['photo-to-anki', 'screenshot-to-anki', 'apkg-to-csv'].includes(slug)
   );
 
+  it('checks every convert page this change leaves alone', () => {
+    expect(PAGES_THIS_CHANGE_LEAVES_ALONE.length).toBeGreaterThan(0);
+    expect(PAGES_THIS_CHANGE_LEAVES_ALONE).toHaveLength(
+      CONVERT_LANDING_PAGES.size - 3
+    );
+  });
+
   it.each(PAGES_THIS_CHANGE_LEAVES_ALONE)(
     'keeps the file drop zone and its steps on "%s"',
     (slug, copy) => {
