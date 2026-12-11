@@ -1,0 +1,66 @@
+# MCP connector
+
+The 2anki connector for Claude and ChatGPT: an OAuth-protected MCP server that makes decks from chat. No web route of its own; its users reach the web through the plans link and the no-login download link.
+
+## Sub-features
+
+Tools registered in `src/services/mcp/McpServerFactory.ts` (through its `registerTool` wrapper), implemented in `src/services/mcp/McpToolsService.ts`:
+
+- `create_deck`: deck from front/back cards written in the chat.
+- `convert_to_deck`: deck from text plus a filename, or from a URL (fetches the web).
+- `photo_to_deck`: deck from a photo; counts against the monthly photo limit.
+- `list_my_decks`: the account's decks (default 20, max 100).
+- `get_deck_preview`: cards of an earlier deck.
+- `deck_capabilities`: what the tools support.
+
+Around them: OAuth 2.1 with PKCE and dynamic client registration (`src/services/mcp/oauth/`, `src/routes/mcp/createMcpRouter.ts`), the no-login download `GET /api/mcp/decks/:objectId/download` (`src/routes/McpDeckDownloadRouter.ts`), held cards with a plans link, and connector arrival counting on `GET /pricing?ref=mcp` (`src/routes/DefaultRouter.ts`, `src/controllers/ConnectorArrivalController.ts`).
+
+## How to get to it (user POV)
+
+- In Claude or ChatGPT the user adds the 2anki connector, signs in to 2anki at `/mcp/authorize` (no web session: redirect to `/login?redirect=<authorize url>`), approves the consent page, then asks for a deck.
+- The tool result carries a download link that works without logging in, and, when the deck went over the free limit, `next_step.plans_url`: `https://2anki.net/pricing/?ref=mcp&k=<kind>&a=<arm>[&held_until=YYYY-MM-DD]`.
+- On the web, `?ref=mcp` switches `/pricing` to the `mcp-day-first` order and shows the connector intro (`pricing.connectorIntro`, `pricing.connectorHeldIntro` and their `SignedOut` variants in `common.json`).
+
+## Driving it with curl
+
+Without a token, the endpoint is drivable for its refusal only:
+
+```bash
+curl -s -o /dev/null -w '%{http_code}\n' -X POST http://localhost:2020/mcp \
+  -H 'Content-Type: application/json' -H 'Accept: application/json, text/event-stream' \
+  -d '{"jsonrpc":"2.0","id":1,"method":"ping"}'
+```
+
+Driven on 2026-12-11: 401 with `WWW-Authenticate: Bearer error="invalid_token" … resource_metadata="https://2anki.net/.well-known/oauth-protected-resource/mcp"`, which also shows the `MCP_ISSUER_URL` default below.
+
+With a token (UNVERIFIED end to end): register a client with `POST /mcp/register`, run authorize plus consent in a browser that holds the `token` cookie, exchange the code at `POST /mcp/token` (PKCE), then:
+
+```bash
+curl -s -X POST http://localhost:2020/mcp -H 'Authorization: Bearer mcp_at_<token>' \
+  -H 'Content-Type: application/json' -H 'Accept: application/json, text/event-stream' \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"create_deck","arguments":{"deckName":"T","cards":[{"front":"Q","back":"A"}]}}}'
+```
+
+Start the server with `MCP_ISSUER_URL=http://localhost:2020`, or resource metadata and download links point at `https://2anki.net` (`src/services/mcp/mcpBaseUrl.ts`). The plans-page half is drivable now: `node .claude/skills/verify-2anki/scripts/drive.mjs smoke '/pricing?ref=mcp'`.
+
+## Who reaches it
+
+| Population | What happens | Decided in |
+| --- | --- | --- |
+| signed-out | `POST /mcp` 401; authorize redirects to `/login`. No anonymous tools. | `requireBearerAuth` in `src/routes/mcp/createMcpRouter.ts`, `KnexOAuthProvider` in `src/services/mcp/oauth/` |
+| expired token | Access tokens live 1 h, refresh tokens 30 d (`src/services/mcp/oauth/tokens.ts`); a deleted user gets 401 `invalid_token`. | `onAuthenticatedPost` in `src/routes/McpRouter.ts` |
+| free | 100 cards a month, same locals as the web (`applyUserLocals`). | `src/routes/McpRouter.ts` |
+| free over the limit | Single text sources (md, txt, csv, tsv, html, htm) are cut and the rest held for 7 days (`holdConnectorDeckForPlan`); the result carries `next_step.plans_url`, `cards_held_back`, `held_until`. Other sources are refused. | `isConnectorPlanHoldEligible` (`src/lib/upload/isConnectorPlanHoldEligible.ts`), `heldPlanStep` and `holdOverLimitDeck` in `McpToolsService.ts` |
+| paying / pass holder | No card check. | `isPaying` |
+| comp `ankify_access` only | Free. | `configureUserLocal.ts` |
+| experiment arms | Limit copy arm by user id parity: even = `b`, odd = `a`. | `connectorArmFor` in `src/lib/mcp/connectorLink.ts`, `src/services/mcp/FEATURE.md` |
+| web | The plans link and `?ref=mcp` change `/pricing`; claims go through `GET`/`POST /api/upload/claim`. | `usePricingOrderVariant`, `PricingPage.tsx` |
+
+## Gotchas
+
+- `photo_to_deck` and Claude-backed conversions call Anthropic and cost money; do not drive them with a real key.
+- Decks and holds are stored through `StorageHandler`; with the placeholder `SPACES_*` values in local `.env`, download links and holds fail locally.
+- `GET` and `DELETE /mcp` answer 405; `/mc`, `/mcp.` and `POST /` redirect 308 to `/mcp`.
+- The OAuth endpoints are rate limited per IP (authorize 30/min, token 60/min, register 10/hour); a scripted loop trips them.
+- The Accept header requirement comes from the MCP SDK transport, not repo code. UNVERIFIED.
+- Tool calls with a real token were not driven by this skill. UNVERIFIED.

@@ -1,0 +1,42 @@
+# My decks
+
+The signed-in list of decks made on the account, with running jobs, download, preview, delete and share.
+
+## Sub-features
+
+- Deck list `GET /api/upload/mine`, delete `DELETE /api/upload/mine/:key` (`src/routes/UploadRouter.ts`); Dropbox and Drive lists and deletes.
+- Jobs `GET /api/upload/jobs`, cancel or remove `DELETE /api/upload/jobs/:id`, restart `POST /api/upload/jobs/:jobId/restart`, report `GET /api/upload/jobs/:jobId/report`.
+- Download `GET /api/download/u/:key` (`src/routes/DownloadRouter.ts`, `RequireAuthenticationOrLogin`).
+- Deck preview `/preview/apkg/:key` (`GET /api/apkg/:key/meta|cards|media`, `src/routes/ApkgRouter.ts`), edited download.
+- Share: `POST /api/shares` and `DELETE /api/shares/:token` from `PreviewApkgPage/SharePopover.tsx`; the public page `/s/:token` reads `GET /api/shares/:token/meta|cards|media` (IP rate limited, `src/routes/ShareRouter.ts`).
+- `/uploads` redirects to `/downloads`.
+
+## How to get to it (user POV)
+
+- Sidebar "My decks" (`nav.myDecks`), the upload success panel ("{{deckName}} was saved to your downloads"), async uploads (`/downloads?started=1`) and the Notion convert row ("Added to My decks — view").
+- Page heading "My decks" (`downloads.title`, `web/src/pages/DownloadsPage/DownloadsPage.tsx`); empty state "No decks yet".
+- Row actions by aria-label (`downloads.actions.*` in `common.json`): "Download {{name}}" (a link to `/api/download/u/:key`), "Preview {{name}}" (to `/preview/apkg/:key`), "Delete {{name}}", plus "Restart job", "Cancel {{name}}", "Remove {{name}}" on jobs.
+
+## Driving it with Playwright
+
+```bash
+node .claude/skills/verify-2anki/scripts/drive.mjs smoke /downloads   # signed out: /login?redirect=%2Fdownloads
+```
+
+Signed in (UNVERIFIED, no seeded user): open `/downloads`, wait for `GET /api/upload/mine` and `GET /api/upload/jobs`, then `getByRole('link', { name: 'Download <deck name>' })` and expect a `download` event.
+
+## Who reaches it
+
+| Population | What happens | Decided in |
+| --- | --- | --- |
+| signed-out | `/downloads` and `/preview/apkg/:key` redirect to login; `/s/:token` is public. | `RequireAuth` in `web/src/App.tsx`, `ShareRouter.ts` |
+| expired cookie | API calls answer 401 and the client's `redirectToLogin()` sends the visitor to login (except paths in `NON_AUTH_PATHS`, `web/src/lib/backend/api.ts`). | `RequireAuthentication`, `api.ts` |
+| free / paying / pass holder / Auto Sync / comp | Same list and actions. Jobs appear for Notion conversions and for uploads that went async (paying or Claude-on uploads). | `UploadService.ts`, `NotionController.convert` |
+| MCP | `list_my_decks` and `get_deck_preview` read the same decks; connector decks download without login through `GET /api/mcp/decks/:objectId/download`. | `src/services/mcp/McpToolsService.ts`, `src/routes/McpDeckDownloadRouter.ts` |
+| iOS | Which routes the app uses to list decks is UNVERIFIED; it lives in the separate app repo. | not in this repo |
+
+## Gotchas
+
+- Downloads and previews read storage; with placeholder `SPACES_*` in local `.env` they fail locally, and so does any signed-in upload's stored copy.
+- Job polling runs every 3 s while a job is active and every 10 s otherwise (`web/src/pages/DownloadsPage/hooks/useJobs.tsx`); wait for the job to leave the active state rather than sleeping.
+- Signed-in paths are UNVERIFIED by this skill.

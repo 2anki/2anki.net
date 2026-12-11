@@ -1,0 +1,95 @@
+---
+name: verify-2anki
+description: Launch the 2anki.net stack locally (Express API on :2020, Vite web on :3000), drive a feature the way a user does with Playwright, and keep screenshots, console, network and the resulting deck as proof. Covers upload and convert, Notion conversion, the MCP connector, photo to deck, the limit wall and pricing, held decks, My decks, sign-in, Ankify, mind maps, print, apkg to CSV and image occlusion. Use it to prove a web or API change works before a PR, for a browser check, or when you need to know which visitors reach a surface (features/README.md).
+---
+
+# verify-2anki
+
+Drive the real app, not mocks: real server, real database, real `create_deck` Python. The feature map in `features/` says what exists, how a user reaches it, who can reach it and how to drive it. Start there: `features/README.md`.
+
+All helpers live in `.claude/skills/verify-2anki/scripts/` and are run from the repository root (a worktree works).
+
+## Launch
+
+```bash
+bash .claude/skills/verify-2anki/scripts/verify.sh launch
+```
+
+What it does:
+
+- Refuses if :2020 or :3000 is already listening. The Vite proxy target is fixed to `localhost:2020` (`web/vite.config.ts`), so only one stack runs per machine; never drive someone else's instance.
+- Env file: `$VERIFY_ENV_FILE`, else `./.env`, else the main checkout's `.env` (development values only). Python: `$PYTHON`, else `./create_deck/venv/bin/python3`, else the main checkout's venv (a worktree has none).
+- Starts the server as `LOCAL_DEV=true pnpm exec tsx --env-file=<env> src/server.ts` and the web as `BROWSER=none pnpm exec vite --port 3000 --strictPort` in `web/`, each in its own process group (`setsid`), and records the group ids.
+- Ready means usable: the server log reaches `Ankify polling worker scheduled`, which prints only after `migrate.latest` and the background jobs (`src/server.ts`, `src/app/bootstrapBackgroundJobs.ts`); `/api/health` answers long before that. Then the web serves `<div id="root">`. Boot took about 60 s on a loaded machine.
+- Ends by running doctor.
+
+Run directory: `~/.cache/verify-2anki/runs/<UTC stamp>/` (override the root with `VERIFY_2ANKI_HOME`), with `~/.cache/verify-2anki/current` pointing at the latest. `state/` holds pid files, `evidence/` holds everything else.
+
+Teardown is `cleanup` below.
+
+## Doctor
+
+```bash
+bash .claude/skills/verify-2anki/scripts/verify.sh doctor
+```
+
+Read-only. Run it first whenever anything looks off. It checks that both process groups are alive, that :2020 and :3000 are owned by this run's groups, that the server's working directory is this checkout (right build), that boot finished, `GET /api/health` is `ok`, `GET /api/health/db` is 200, the Vite proxy reaches the same server, the signed-out `GET /api/users/debug/locals` answers with `features` and no user id, the SPA shell is served, and the venv Python imports `anki`. It prints `doctor: instance is worth driving` or fails naming the check.
+
+## Drive
+
+```bash
+node .claude/skills/verify-2anki/scripts/drive.mjs upload [file] [--route /upload]
+node .claude/skills/verify-2anki/scripts/drive.mjs smoke <route>
+```
+
+Each recipe runs at 375x812 and 1280x800, each in a fresh signed-out browser context, using the Playwright that `web/` already installs.
+
+- `upload` is the proven journey: open the route, dismiss the cookie banner ("Only necessary"), set `input#pakker[type="file"]` (auto-submits), click "Convert anyway" when the Markdown gate shows, wait for `POST /api/upload/file`, catch the browser download, wait for the "Download deck" button, then open the `.apkg` with `inspect-apkg.py`. Default file: `fixtures/capitals.md` (nested bullets, 3 notes, deck "Capitals"; the recipe then checks for exactly 3 notes, `--expect-notes N` for your own file).
+- `smoke` loads any route and screenshots it; use it for the signed-out view of every mapped feature (`/pricing?ref=mcp`, `/limit?kind=anonymous&cards=40`, `/notion`).
+- For anything else, write the steps from the feature file's "Driving it" section. Prefer roles with exact names (`getByRole('button', { name: 'Convert anyway', exact: true })`), ids and `data-testid`s. A non-exact role name also matches the file input, whose label wraps the whole dropzone.
+- MCP is driven with curl; see `features/mcp-connector.md`.
+
+## Evidence
+
+Each recipe width writes `<run>/evidence/<recipe>-<width>/`:
+
+| File | What it proves |
+| --- | --- |
+| `before.png`, `gate.png`, `after.png` or `page.png` | the action and the resulting screen, full page |
+| `console.json` | every console line and page error; any error that is not third-party noise fails the run |
+| `network.json` | every `/api/` call: method, path, status, content type, content disposition, `X-Card-Count`, and the first 500 characters of any 4xx/5xx body |
+| the deck (`*.apkg`) and `deck.json` | the side effect: the file the user got and the notes inside it |
+| `result.json` | each check, pass or fail, with detail |
+| `failure.png` | the screen when a step threw |
+
+`<run>/evidence/server.log`, `web.log` and `run.txt` (checkout, HEAD, env file, Python) sit next to them. Proof standards: drive the user path, never internal setters or test-only endpoints; show the action and the end state; check the side effect (the deck and its notes) beside what is visible; mock nothing (this skill runs no mocks, `web/tests/*.spec.ts` are the mocked suite).
+
+## Cleanup
+
+```bash
+bash .claude/skills/verify-2anki/scripts/verify.sh cleanup
+```
+
+Kills only the two process groups `launch` recorded (TERM, then KILL after 10 s), never by process name, removes `state/`, and lists the evidence that stays. Run it after every failed attempt too. If a port is still busy afterwards it says so and leaves the other owner alone. `scripts/reap-orphans.sh` is for orphans from other sessions, not for this run; note that it treats a launched stack as an orphan (`setsid` reparents it to init), so a `--force` reap from another session can kill a live run.
+
+## Helpers
+
+| Script | Use |
+| --- | --- |
+| `scripts/verify.sh launch\|doctor\|cleanup\|run-dir` | stack lifecycle, read-only health check |
+| `scripts/drive.mjs upload\|smoke` | Playwright recipes with evidence capture |
+| `scripts/inspect-apkg.py <deck.apkg>` | `python3 -I`, standard library only: collection file, deck names, note count, first notes as JSON |
+
+## Gotchas
+
+- Launch applies the checkout's migrations to the shared local database `n` (`setupDatabase` runs `migrate.latest` on boot). A branch with a new migration changes the database every other checkout uses.
+- The server starts the background jobs on boot, the Ankify polling worker included, against that same database.
+- Through :3000 Vite serves every page and only `/api` is proxied, so server-side page routes do not run: `DefaultRouter`'s `/notion` login redirect, the `/pricing` connector arrival count, prerendered HTML and the `data-auth` hint from `sendIndex`. Those need a built web served by the server, which this skill does not do (UNVERIFIED).
+- The local `.env` holds placeholders for Stripe and `SPACES_*` storage and no Anthropic, Notion, SendGrid or OAuth credentials. Checkout, stored decks, holds, previews, emails, Notion and Claude paths cannot be proven locally; each feature file marks them UNVERIFIED.
+- No seeded user: every signed-in journey is UNVERIFIED until a run signs in. Do not create accounts or touch auth code to get one.
+- `POST /api/upload/file` needs an allowed `Origin`; drive uploads from the browser, not curl.
+- `drive.mjs` needs Playwright's Chromium under `~/.cache/ms-playwright`; if it is missing, run `pnpm --filter 2anki-web exec playwright install chromium` once.
+- Other sessions' `vite preview` (ports 4173, 4174) also proxy `/api` to :2020, so your server log can hold their traffic. Filter `server.log` by the `localhost:3000` referer.
+- `src/test/fixtures/simple-deck.md` (answers as indented paragraphs) converted to 0 cards through the browser on 2026-12-11 (400, empty deck; evidence kept as `simple-deck-zero-cards-*`), although `DeckParser.test.ts` parses it with `markdown-nested-bullet-points` on and the server default is on. Why the browser path differs is not traced.
+
+Proven on 2026-12-11 in a worktree: launch, doctor, `upload` (3-note deck downloaded and read back at 375 and 1280) and `smoke /notion` (login redirect) at both widths, cleanup with both ports free, and the evidence still present afterwards. The worktree used the main checkout's `.env` and `create_deck/venv`; a checkout that has its own skips those two fallbacks, which were the only stand-in steps.
