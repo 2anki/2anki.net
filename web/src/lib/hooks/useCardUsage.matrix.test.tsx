@@ -157,7 +157,7 @@ const newClient = () =>
 
 describe('useCardUsage across every caller and session state', () => {
   it.each([
-    ['pricing', counts(0), 1],
+    ['pricing', counts(0), 0],
     ['upload form and search', null, 0],
   ] as const)(
     'signed-out visitor, %s call: returns the expected counts and request count',
@@ -257,7 +257,7 @@ describe('useCardUsage across every caller and session state', () => {
   );
 
   it.each([
-    ['pricing', counts(0), 2],
+    ['pricing', counts(0), 1],
     ['upload form and search', null, 1],
   ] as const)(
     'sign-out, %s call: never shows the old account counts',

@@ -15,10 +15,12 @@ export const useCardUsage = (enabled: boolean): CardUsageState | null => {
     isError: sessionFailed,
   } = useUserLocals();
   const sessionUnknown = sessionFailed && userLocals == null;
+  const signedInUserId = userLocals?.user?.id ?? null;
   const { data, isFetching } = useQuery({
-    queryKey: [...CARD_USAGE_QUERY_KEY, userLocals?.user?.id ?? null],
+    queryKey: [...CARD_USAGE_QUERY_KEY, signedInUserId],
     queryFn: getCardUsage,
-    enabled: enabled && !sessionLoading && !sessionUnknown,
+    enabled:
+      enabled && !sessionLoading && !sessionUnknown && signedInUserId != null,
   });
 
   if (!enabled || sessionUnknown) {
