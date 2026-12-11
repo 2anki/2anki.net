@@ -8,6 +8,7 @@ function buildMocks() {
   const repo: Mocked<IReEngagementRepository> = {
     hasBeenSent: vi.fn().mockResolvedValue(false),
     recordSend: vi.fn().mockResolvedValue(1),
+    releaseSend: vi.fn().mockResolvedValue(undefined),
     saveResponse: vi.fn().mockResolvedValue(undefined),
     findByToken: vi.fn().mockResolvedValue(null),
     getUsersToEmail: vi.fn().mockResolvedValue([]),

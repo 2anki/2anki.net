@@ -5,7 +5,7 @@ import path from 'node:path';
 
 const MAX_FAILURES_IN_A_ROW = 3;
 
-type SendOutcome = 'sent' | 'address_refused' | 'failed';
+type SendOutcome = 'sent' | 'suppressed' | 'address_refused' | 'failed';
 
 // SendGrid answers 400 for a recipient it will not take: that is about one
 // address, so it must not count toward stopping the run. A revoked key (401),
@@ -94,7 +94,7 @@ export class SendInactivityWarningsUseCase {
         failuresInARow = 0;
         continue;
       }
-      if (outcome === 'address_refused') {
+      if (outcome === 'suppressed' || outcome === 'address_refused') {
         continue;
       }
       failuresInARow++;
@@ -128,11 +128,18 @@ export class SendInactivityWarningsUseCase {
     }
 
     try {
-      await this.emailService.sendInactivityWarningEmail(
+      const { suppressed } = await this.emailService.sendInactivityWarningEmail(
         user.email,
         token,
         lastConversion
       );
+      if (suppressed) {
+        console.info(
+          `[inactivity] skipped user ${user.id}: the address is on the suppression list`
+        );
+        await this.releaseWarning(user.id, token);
+        return 'suppressed';
+      }
       return 'sent';
     } catch (error) {
       console.error(`[inactivity] failed to email user ${user.id}:`, error);

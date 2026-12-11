@@ -1,7 +1,24 @@
 import { vi, type Mocked } from 'vitest';
+
+const sgSend = vi.hoisted(() =>
+  vi.fn().mockResolvedValue([{ statusCode: 202 }, {}])
+);
+
+vi.mock('@sendgrid/mail', () => {
+  const sgMailMock = { setApiKey: vi.fn(), send: sgSend };
+  return { ...sgMailMock, default: sgMailMock };
+});
+
 import { SendInactivityWarningsUseCase } from './SendInactivityWarningsUseCase';
+import { DeleteInactiveUsersUseCase } from './DeleteInactiveUsersUseCase';
 import { InMemoryInactivityEmailRepository } from '../../data_layer/InactivityEmailRepository';
-import type { IEmailService } from '../../services/EmailService/EmailService';
+import { InMemorySuppressionEventsRepository } from '../../data_layer/SuppressionEventsRepository';
+import {
+  EmailService,
+  type IEmailService,
+} from '../../services/EmailService/EmailService';
+import { DEFAULT_SENDER } from '../../services/EmailService/constants';
+import { emailHash } from '../../lib/emailHash';
 import type {
   IUploadRepository,
   LastUpload,
@@ -19,8 +36,12 @@ function makeEmailService(
     sendSubscriptionResumingSoonEmail: vi.fn().mockResolvedValue(undefined),
     sendMagicLinkEmail: vi.fn(),
     sendReEngagementEmail: vi.fn(),
-    sendInactivityWarningEmail: vi.fn().mockResolvedValue(undefined),
-    sendAbandonedCheckoutRecoveryEmail: vi.fn().mockResolvedValue(undefined),
+    sendInactivityWarningEmail: vi
+      .fn()
+      .mockResolvedValue({ suppressed: false }),
+    sendAbandonedCheckoutRecoveryEmail: vi
+      .fn()
+      .mockResolvedValue({ suppressed: false }),
     sendPassEndingEmail: vi.fn().mockResolvedValue(undefined),
     sendSemesterPassEndingEmail: vi.fn().mockResolvedValue(undefined),
     sendSemesterRenewalEmail: vi.fn().mockResolvedValue(undefined),
@@ -147,6 +168,7 @@ describe('SendInactivityWarningsUseCase', () => {
       const emailService = makeEmailService({
         sendInactivityWarningEmail: vi.fn(async () => {
           recordedAtSend.push(repo.getSentUserIds().has(1));
+          return { suppressed: false };
         }),
       });
       const useCase = new SendInactivityWarningsUseCase(repo, emailService);
@@ -177,7 +199,7 @@ describe('SendInactivityWarningsUseCase', () => {
         sendInactivityWarningEmail: vi
           .fn()
           .mockRejectedValueOnce(new Error('SendGrid error'))
-          .mockResolvedValueOnce(undefined),
+          .mockResolvedValueOnce({ suppressed: false }),
       });
       const useCase = new SendInactivityWarningsUseCase(repo, emailService);
 
@@ -201,7 +223,7 @@ describe('SendInactivityWarningsUseCase', () => {
             .mockRejectedValueOnce(
               Object.assign(new Error('send failed'), { code })
             )
-            .mockResolvedValueOnce(undefined),
+            .mockResolvedValueOnce({ suppressed: false }),
         });
         vi.spyOn(console, 'error').mockImplementation(() => {});
         const useCase = new SendInactivityWarningsUseCase(repo, emailService);
@@ -275,7 +297,7 @@ describe('SendInactivityWarningsUseCase', () => {
         .mockRejectedValueOnce(refused)
         .mockRejectedValueOnce(refused)
         .mockRejectedValueOnce(refused)
-        .mockResolvedValueOnce(undefined);
+        .mockResolvedValueOnce({ suppressed: false });
       const emailService = makeEmailService({ sendInactivityWarningEmail });
       vi.spyOn(console, 'error').mockImplementation(() => {});
       const useCase = new SendInactivityWarningsUseCase(repo, emailService);
@@ -300,7 +322,7 @@ describe('SendInactivityWarningsUseCase', () => {
         .fn()
         .mockRejectedValueOnce(failure)
         .mockRejectedValueOnce(failure)
-        .mockResolvedValueOnce(undefined)
+        .mockResolvedValueOnce({ suppressed: false })
         .mockRejectedValueOnce(failure)
         .mockRejectedValueOnce(failure);
       const emailService = makeEmailService({ sendInactivityWarningEmail });
@@ -359,7 +381,7 @@ describe('SendInactivityWarningsUseCase', () => {
           .mockRejectedValueOnce(
             Object.assign(new Error('send failed'), { code: 'ECONNRESET' })
           )
-          .mockResolvedValueOnce(undefined),
+          .mockResolvedValueOnce({ suppressed: false }),
       });
       const errorLog = vi.spyOn(console, 'error').mockImplementation(() => {});
       const useCase = new SendInactivityWarningsUseCase(repo, emailService);
@@ -459,5 +481,87 @@ describe('SendInactivityWarningsUseCase', () => {
         null
       );
     });
+  });
+});
+
+describe('SendInactivityWarningsUseCase: suppressed addresses', () => {
+  let repo: InMemoryInactivityEmailRepository;
+  let suppressions: InMemorySuppressionEventsRepository;
+  let emailService: EmailService;
+
+  beforeEach(() => {
+    sgSend.mockClear();
+    repo = new InMemoryInactivityEmailRepository();
+    suppressions = new InMemorySuppressionEventsRepository();
+    emailService = new EmailService('test-key', DEFAULT_SENDER, (email) =>
+      suppressions.isSuppressed(emailHash(email))
+    );
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  async function suppress(email: string): Promise<void> {
+    await suppressions.record({
+      emailHash: emailHash(email),
+      eventType: 'bounce',
+      sgEventId: `sg-${email}`,
+      eventAt: new Date('2026-12-01T00:00:00.000Z'),
+    });
+  }
+
+  function recipients(): string[] {
+    return sgSend.mock.calls.map(([msg]) => (msg as { to: string }).to);
+  }
+
+  it('does not warn a suppressed address and does not start its deletion clock', async () => {
+    await suppress('gone@example.com');
+    repo.seedUsers([{ id: 1, name: 'Gone', email: 'gone@example.com' }]);
+    const useCase = new SendInactivityWarningsUseCase(repo, emailService);
+
+    const result = await useCase.execute(false);
+
+    expect(sgSend).not.toHaveBeenCalled();
+    expect(result).toEqual({ count: 0, dryRun: false });
+    expect(repo.getSentUserIds().has(1)).toBe(false);
+  });
+
+  it('keeps going past suppressed addresses, which are not send failures', async () => {
+    await suppress('a@example.com');
+    await suppress('b@example.com');
+    await suppress('c@example.com');
+    repo.seedUsers([
+      { id: 1, name: 'A', email: 'a@example.com' },
+      { id: 2, name: 'B', email: 'b@example.com' },
+      { id: 3, name: 'C', email: 'c@example.com' },
+      { id: 4, name: 'D', email: 'd@example.com' },
+    ]);
+    const useCase = new SendInactivityWarningsUseCase(repo, emailService);
+
+    const result = await useCase.execute(false);
+
+    expect(recipients()).toEqual(['d@example.com']);
+    expect(result.count).toBe(1);
+    expect([...repo.getSentUserIds()]).toEqual([4]);
+  });
+
+  it('leaves a suppressed inactive account to the dead-address deletion, unwarned', async () => {
+    await suppress('gone@example.com');
+    repo.seedUsers([{ id: 7, name: 'Gone', email: 'gone@example.com' }]);
+    repo.seedDeadAddressCandidates([{ id: 7, email: 'gone@example.com' }]);
+    const deleteUser = vi.fn().mockResolvedValue(undefined);
+
+    await new SendInactivityWarningsUseCase(repo, emailService).execute(false);
+    const deletion = await new DeleteInactiveUsersUseCase(
+      repo,
+      { deleteUser },
+      suppressions
+    ).execute(false);
+
+    expect(sgSend).not.toHaveBeenCalled();
+    expect(repo.getSentUserIds().has(7)).toBe(false);
+    expect(deleteUser).toHaveBeenCalledWith('7');
+    expect(deletion).toEqual({ count: 1, dryRun: false });
   });
 });

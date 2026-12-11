@@ -25,7 +25,18 @@ export async function sendReEngagementEmails(
     const token = crypto.randomBytes(32).toString('hex');
     await repo.recordSend(user.id, token);
     try {
-      await emailService.sendReEngagementEmail(user.address, user.name, token);
+      const { suppressed } = await emailService.sendReEngagementEmail(
+        user.address,
+        user.name,
+        token
+      );
+      if (suppressed) {
+        await repo.releaseSend(token);
+        console.info(
+          `[re-engagement] skipped user ${user.id}: the address is on the suppression list`
+        );
+        continue;
+      }
       count++;
     } catch (error) {
       console.error(`[re-engagement] failed to email user ${user.id}:`, error);
