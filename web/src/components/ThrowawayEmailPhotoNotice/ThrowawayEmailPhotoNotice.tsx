@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom';
 
 export const THROWAWAY_EMAIL_CODE = 'disposable_email';
 
-const PLANS_PATH = '/pricing?from=photo';
+const PLANS_PATH = '/pricing/?from=photo';
 
 function noticeLinks() {
   return {
