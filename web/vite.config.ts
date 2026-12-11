@@ -72,6 +72,12 @@ const sharedTestConfig = {
   globals: true,
   css: true,
   setupFiles: ['./src/setupTests.ts'],
+  env: {
+    NODE_COMPILE_CACHE: path.resolve(
+      __dirname,
+      'node_modules/.cache/node-compile-cache'
+    ),
+  },
   server: {
     deps: {
       inline: ['@exodus/bytes'],
@@ -146,6 +152,7 @@ export default defineConfig(({ command, mode }) => {
         exclude: [
           'src/**/*.{test,spec}.{ts,tsx}',
           'src/setupTests.ts',
+          'src/setupDomTests.ts',
           'src/react-app-env.d.ts',
         ],
       },
