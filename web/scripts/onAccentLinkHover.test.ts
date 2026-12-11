@@ -133,14 +133,10 @@ function anchorStates(): StateColors[] {
       for (const className of used) {
         const base = rules.filter((rule) => rule.selector === `.${className}`);
         const restBackground = firstDeclared(base, background);
-        if (
-          restBackground == null ||
-          !FILLED_BACKGROUND.test(restBackground)
-        ) {
+        if (restBackground == null || !FILLED_BACKGROUND.test(restBackground)) {
           continue;
         }
-        const restColor =
-          firstDeclared(base, (d) => d['color']) ?? GLOBAL_LINK;
+        const restColor = firstDeclared(base, (d) => d['color']) ?? GLOBAL_LINK;
         const focus = stateRules(rules, className, 'focus-visible');
         const hover = stateRules(rules, className, 'hover');
         const where = `${cssPath.split('/src/').pop()} .${className}`;
