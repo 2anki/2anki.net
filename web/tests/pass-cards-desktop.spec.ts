@@ -137,12 +137,14 @@ for (const viewport of [
       page,
     }) => {
       await page.setViewportSize(viewport);
+      await page.clock.setFixedTime(new Date('2026-12-11T12:00:00Z'));
       await mockBackend(page, true, { limitWallPassFirst });
 
       await page.goto(
         '/limit?kind=card_count&used=100&limit=100&reset_on=2027-01-01'
       );
       await waitForCards(page);
+      await expect(page.getByText('100 / 100', { exact: true })).toBeVisible();
 
       const targets = [
         ...PASS_BUTTONS.map((name) => page.getByRole('button', { name })),
