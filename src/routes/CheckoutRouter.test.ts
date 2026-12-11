@@ -623,6 +623,24 @@ describe('CheckoutRouter — GET /api/checkout/receipt', () => {
     expect(res.status).toBe(400);
     expect(mockStripeRetrieve).not.toHaveBeenCalled();
   });
+
+  it('answers 404 when Stripe refuses the session id as invalid', async () => {
+    mockStripeRetrieve.mockRejectedValue(
+      Object.assign(new Error('Invalid string'), {
+        type: 'StripeInvalidRequestError',
+        param: 'session',
+      })
+    );
+
+    const res = await fetch(
+      `${url}/api/checkout/receipt?session_id=cs_test_${'a'.repeat(70)}`
+    );
+
+    expect(res.status).toBe(404);
+    await expect(res.json()).resolves.toEqual({
+      message: 'No receipt for this session',
+    });
+  });
 });
 
 describe('CheckoutRouter — Pro prices with no pricing flag row', () => {

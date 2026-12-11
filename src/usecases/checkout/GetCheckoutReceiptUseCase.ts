@@ -20,6 +20,11 @@ export interface CheckoutReceipt {
 const isMissingSession = (error: unknown): boolean =>
   (error as { code?: string } | null)?.code === 'resource_missing';
 
+const isRefusedSessionId = (error: unknown): boolean => {
+  const { type, param } = (error ?? {}) as { type?: string; param?: string };
+  return type === 'StripeInvalidRequestError' && param === 'session';
+};
+
 function kindFor(session: StripeTypes.Checkout.Session): CheckoutReceiptKind {
   const meta = session.metadata ?? {};
   switch (meta.pass_kind) {
@@ -56,7 +61,7 @@ export class GetCheckoutReceiptUseCase {
     try {
       session = await this.stripe.checkout.sessions.retrieve(input.sessionId);
     } catch (error) {
-      if (isMissingSession(error)) {
+      if (isMissingSession(error) || isRefusedSessionId(error)) {
         return null;
       }
       throw error;

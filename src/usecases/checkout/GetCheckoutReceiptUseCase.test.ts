@@ -94,6 +94,34 @@ describe('GetCheckoutReceiptUseCase', () => {
     ).resolves.toBeNull();
   });
 
+  it('returns null when Stripe refuses the session id as invalid', async () => {
+    retrieve.mockRejectedValue(
+      Object.assign(new Error('Invalid string'), {
+        type: 'StripeInvalidRequestError',
+        param: 'session',
+      })
+    );
+    const uc = new GetCheckoutReceiptUseCase(stripe());
+
+    await expect(
+      uc.execute({ sessionId: 'cs_test_toolong', ownerId: 42 })
+    ).resolves.toBeNull();
+  });
+
+  it('rethrows an invalid request that is not about the session id', async () => {
+    retrieve.mockRejectedValue(
+      Object.assign(new Error('Unknown parameter'), {
+        type: 'StripeInvalidRequestError',
+        param: 'expand',
+      })
+    );
+    const uc = new GetCheckoutReceiptUseCase(stripe());
+
+    await expect(
+      uc.execute({ sessionId: 'cs_test_1', ownerId: 42 })
+    ).rejects.toThrow('Unknown parameter');
+  });
+
   it.each([
     [{ user_id: '42', credit_pack: '1' }, 'payment', 'credit_pack'],
     [{ user_id: '42' }, 'subscription', 'subscription'],
