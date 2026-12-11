@@ -438,7 +438,7 @@ export function buildMcpServer(context: McpRequestContext): McpServer {
         openWorldHint: false,
       },
       description:
-        'Lists the conversion jobs and decks in your 2anki account, newest first. Returns up to limit decks (default 20, max 100) plus the total count; a note says how to fetch more when truncated.',
+        'Lists the conversion jobs and decks in your 2anki account, newest first. Returns up to limit decks (default 20, max 100) plus the total count; a note says how to fetch more when truncated, or what makes a deck when there are none.',
       inputSchema: {
         limit: z
           .number()
@@ -472,8 +472,10 @@ export function buildMcpServer(context: McpRequestContext): McpServer {
       }
       return finish(
         'list_my_decks',
-        structuredResult(result as unknown as Record<string, unknown>),
-        true
+        structuredResult(result.listing as unknown as Record<string, unknown>),
+        true,
+        undefined,
+        { empty: result.empty }
       );
     }
   );

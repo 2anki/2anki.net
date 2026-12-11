@@ -1405,6 +1405,7 @@ describe('a plan hold claimed after paying', () => {
             cardOptions,
             requestId
           ),
+        hasWaitingHold: (owner) => goldenService().hasConnectorPlanHold(owner),
       }
     );
   }
@@ -2117,6 +2118,7 @@ describe('the connector at the monthly card limit', () => {
             cardOptions,
             requestId
           ),
+        hasWaitingHold: (owner) => goldenService().hasConnectorPlanHold(owner),
       }
     );
   }

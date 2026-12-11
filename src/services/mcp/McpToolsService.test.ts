@@ -49,9 +49,11 @@ function makeService(overrides: {
   getCardUsage?: Mock;
   incrementCardUsage?: Mock;
   holdForPlan?: Mock;
+  hasWaitingHold?: Mock;
   baseUrl?: string;
 }) {
   const holdForPlan = overrides.holdForPlan ?? vi.fn(async () => null);
+  const hasWaitingHold = overrides.hasWaitingHold ?? vi.fn(async () => false);
   const jobLister = {
     getJobsByOwner: vi.fn(async () => overrides.jobs ?? []),
   };
@@ -115,11 +117,12 @@ function makeService(overrides: {
     deckPersistence,
     photoToFlashcards,
     usersRepository,
-    { holdForPlan },
+    { holdForPlan, hasWaitingHold },
     overrides.baseUrl ?? 'https://mcp.test'
   );
   return {
     service,
+    hasWaitingHold,
     jobLister,
     downloadService,
     persist,
@@ -228,7 +231,9 @@ describe('McpToolsService.listMyDecks', () => {
         } as unknown as JobWithDownloadKey,
       ],
     });
-    const { decks, total } = await service.listMyDecks('owner-9');
+    const {
+      listing: { decks, total },
+    } = await service.listMyDecks('owner-9');
     expect(total).toBe(2);
     expect(decks[0]).toEqual({
       jobId: 'job-1',
@@ -249,10 +254,74 @@ describe('McpToolsService.listMyDecks', () => {
       download_key: null,
     })) as unknown as JobWithDownloadKey[];
     const { service } = makeService({ jobs });
-    const result = await service.listMyDecks('owner-9', 2);
-    expect(result.decks).toHaveLength(2);
-    expect(result.total).toBe(5);
-    expect(result.note).toContain('Showing 2 of 5 decks');
+    const { listing } = await service.listMyDecks('owner-9', 2);
+    expect(listing.decks).toHaveLength(2);
+    expect(listing.total).toBe(5);
+    expect(listing.note).toContain('Showing 2 of 5 decks');
+  });
+
+  it('says how a deck gets made when the account has none yet', async () => {
+    const { service, hasWaitingHold } = makeService({ jobs: [] });
+    const result = await service.listMyDecks('owner-9');
+    expect(result).toEqual({
+      listing: {
+        decks: [],
+        total: 0,
+        note: 'No decks yet. create_deck makes one from cards written in the conversation; convert_to_deck makes one from pasted notes, a shared file or a link; photo_to_deck reads cards from a photo of notes.',
+      },
+      empty: true,
+    });
+    expect(hasWaitingHold).toHaveBeenCalledWith('owner-9');
+  });
+
+  it('adds no note and is not empty when the only deck is held for a plan', async () => {
+    const { service } = makeService({
+      jobs: [],
+      hasWaitingHold: vi.fn(async () => true),
+    });
+    const result = await service.listMyDecks('owner-9');
+    expect(result).toEqual({
+      listing: { decks: [], total: 0 },
+      empty: false,
+    });
+  });
+
+  it('adds no note and is not empty when the held-deck read fails', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const { service } = makeService({
+      jobs: [],
+      hasWaitingHold: vi.fn(async () => {
+        throw new TypeError('connection reset');
+      }),
+    });
+    const result = await service.listMyDecks('owner-9');
+    expect(result).toEqual({
+      listing: { decks: [], total: 0 },
+      empty: false,
+    });
+    expect(warn).toHaveBeenCalledWith(
+      '[mcp] held deck read failed',
+      'TypeError'
+    );
+    warn.mockRestore();
+  });
+
+  it('leaves the note out and skips the held-deck read when the account has decks', async () => {
+    const { service, hasWaitingHold } = makeService({
+      jobs: [
+        {
+          object_id: 'job-1',
+          title: 'Bio',
+          status: 'done',
+          created_at: null,
+          download_key: null,
+        } as unknown as JobWithDownloadKey,
+      ],
+    });
+    const result = await service.listMyDecks('owner-9');
+    expect(result.listing).not.toHaveProperty('note');
+    expect(result.empty).toBe(false);
+    expect(hasWaitingHold).not.toHaveBeenCalled();
   });
 });
 
@@ -458,7 +527,10 @@ describe('McpToolsService.getDeckPreview, size check against storage', () => {
       { persist: vi.fn() } as unknown as DeckPersistence,
       { generateCards: vi.fn() } as unknown as PhotoToFlashcardsUseCase,
       {} as UsersRepository,
-      { holdForPlan: vi.fn(async () => null) },
+      {
+        holdForPlan: vi.fn(async () => null),
+        hasWaitingHold: vi.fn(async () => false),
+      },
       'https://mcp.test'
     );
     return { service, storage, getFile };

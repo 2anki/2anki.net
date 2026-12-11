@@ -46,6 +46,7 @@ interface ToolsServiceFakes {
   jobs?: () => Promise<JobWithDownloadKey[]>;
   uploadEntry?: UploadEntrypoint;
   photoToFlashcards?: PhotoToFlashcardsUseCase;
+  heldDeck?: boolean;
 }
 
 function job(overrides: Partial<JobWithDownloadKey>): JobWithDownloadKey {
@@ -79,7 +80,10 @@ function realToolsService(fakes: ToolsServiceFakes): McpToolsService {
     {
       getCardUsage: async () => ({ cards_used: 0, disposable_email: false }),
     } as unknown as UsersRepository,
-    { holdForPlan: async () => null },
+    {
+      holdForPlan: async () => null,
+      hasWaitingHold: async () => fakes.heldDeck ?? false,
+    },
     'https://mcp.test'
   );
 }
@@ -475,7 +479,52 @@ describe('list_my_decks over the connector', () => {
         tool: 'list_my_decks',
         success: true,
         errorCode: undefined,
-        props: { returned_as_error: false },
+        props: { empty: false, returned_as_error: false },
+      },
+    ]);
+  });
+
+  it('tells a new account with no decks how one gets made, and records the empty list', async () => {
+    const { client, results } = await connect({ jobs: async () => [] });
+
+    const result = await call(client, 'list_my_decks', {});
+
+    expect(result.isError).not.toBe(true);
+    expect(result.structuredContent).toMatchObject({
+      decks: [],
+      total: 0,
+      note: expect.stringContaining('No decks yet.'),
+    });
+    expect(result.content[0].text).toContain(
+      'create_deck makes one from cards written in the conversation'
+    );
+    expect(results).toEqual([
+      {
+        tool: 'list_my_decks',
+        success: true,
+        errorCode: undefined,
+        props: { empty: true, returned_as_error: false },
+      },
+    ]);
+  });
+
+  it('leaves the no-decks note out and records a non-empty list when a deck is held for a plan', async () => {
+    const { client, results } = await connect({
+      jobs: async () => [],
+      heldDeck: true,
+    });
+
+    const result = await call(client, 'list_my_decks', {});
+
+    expect(result.isError).not.toBe(true);
+    expect(result.structuredContent).toEqual({ decks: [], total: 0 });
+    expect(result.content[0].text).not.toContain('No decks yet');
+    expect(results).toEqual([
+      {
+        tool: 'list_my_decks',
+        success: true,
+        errorCode: undefined,
+        props: { empty: false, returned_as_error: false },
       },
     ]);
   });

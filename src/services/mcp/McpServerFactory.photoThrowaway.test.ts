@@ -104,7 +104,7 @@ async function connect(options: {
     { persist: vi.fn() } as unknown as DeckPersistence,
     buildPhotoToFlashcardsUseCase({} as Knex),
     {} as UsersRepository,
-    { holdForPlan: async () => null },
+    { holdForPlan: async () => null, hasWaitingHold: async () => false },
     'https://mcp.test'
   );
   const server = buildMcpServer({

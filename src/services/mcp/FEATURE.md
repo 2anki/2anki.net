@@ -4,6 +4,12 @@ The MCP server behind the 2anki connector: tool registration (`McpServerFactory.
 
 ## Behavior
 
+### An account with no decks yet
+
+- `list_my_decks` on an account with no decks returns a note: `create_deck` and `convert_to_deck` make a deck, and `photo_to_deck` reads cards from a photo. An assistant checking a fresh connection then has a next step to offer instead of an empty list. The note is a statement, not an instruction to the model.
+- A deck held for a plan has no jobs row, so it is not in the list. When the list is empty but the account has a plan hold waiting, the result adds no note and is not counted as empty. If that read fails, it is treated the same way, so the note never claims there are no decks when there might be one.
+- Every successful `list_my_decks` result records `empty` on `mcp_tool_result`, so the share of empty lists followed by a first deck can be read. A failed lookup records none.
+
 ### Monthly-limit message test (started with the connector limit handoff spec, #5423)
 
 The limit message is split by user id parity (`connectorArmFor` in `src/lib/mcp/connectorLink.ts`): odd ids and owners without a numeric id are the control arm `a`, even ids are the test arm `b`. No flag and no setting. The test runs 30 days from the deploy of #5522, which changed the test arm's link label on the test's first day, and is read on the share of users shown the limit who arrive from the link within 24 hours, arm against arm.
