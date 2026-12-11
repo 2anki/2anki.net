@@ -3613,70 +3613,85 @@ describe('UploadForm analytics events', () => {
     expect(container.querySelector('a[href="/transform"]')).toBeNull();
   });
 
-  it('takes the same deck file to Print without choosing it again', async () => {
-    const jsonBody = {
-      code: 'unsupported_format',
-      message: 'This file is already an Anki deck.',
-    };
-    vi.stubGlobal(
-      'fetch',
-      vi.fn().mockResolvedValue({
-        redirected: false,
-        status: 400,
-        clone: () => ({ json: () => Promise.resolve(jsonBody) }),
-        text: () => Promise.resolve(JSON.stringify(jsonBody)),
-        headers: new Headers({ 'Content-Type': 'application/json' }),
-      })
-    );
-    let handedOff: unknown = null;
-    function PrintProbe() {
-      handedOff = (useLocation().state as { handoffFile?: File } | null)
-        ?.handoffFile;
-      return <p>print page</p>;
+  it.each([
+    ['Print it as a PDF', '/print', '/print/', 'print'],
+    [
+      'Export it to CSV',
+      '/convert/apkg-to-csv',
+      '/convert/apkg-to-csv/',
+      'csv',
+    ],
+  ])(
+    'takes the same deck file to %s at its final URL without choosing it again',
+    async (button, route, finalPath, tool) => {
+      const jsonBody = {
+        code: 'unsupported_format',
+        message: 'This file is already an Anki deck.',
+      };
+      vi.stubGlobal(
+        'fetch',
+        vi.fn().mockResolvedValue({
+          redirected: false,
+          status: 400,
+          clone: () => ({ json: () => Promise.resolve(jsonBody) }),
+          text: () => Promise.resolve(JSON.stringify(jsonBody)),
+          headers: new Headers({ 'Content-Type': 'application/json' }),
+        })
+      );
+      let handedOff: unknown = null;
+      let landedOn: string | null = null;
+      function ToolProbe() {
+        const location = useLocation();
+        handedOff = (location.state as { handoffFile?: File } | null)
+          ?.handoffFile;
+        landedOn = location.pathname;
+        return <p>deck tool page</p>;
+      }
+      const queryClient = new QueryClient({
+        defaultOptions: { queries: { retry: false } },
+      });
+      const { container } = render(
+        <MemoryRouter initialEntries={['/upload']}>
+          <QueryClientProvider client={queryClient}>
+            <Routes>
+              <Route
+                path="/upload"
+                element={<UploadForm setErrorMessage={vi.fn()} />}
+              />
+              <Route path={route} element={<ToolProbe />} />
+            </Routes>
+          </QueryClientProvider>
+        </MemoryRouter>
+      );
+      const deck = new File(['zip'], 'Biology.zip', {
+        type: 'application/zip',
+      });
+      const input = container.querySelector(
+        'input[type="file"]'
+      ) as HTMLInputElement;
+      Object.defineProperty(input, 'files', {
+        value: [deck],
+        configurable: true,
+      });
+      input.removeAttribute('required');
+      await act(async () => {
+        container
+          .querySelector('form')!
+          .dispatchEvent(
+            new Event('submit', { bubbles: true, cancelable: true })
+          );
+      });
+
+      fireEvent.click(await screen.findByRole('button', { name: button }));
+
+      expect(await screen.findByText('deck tool page')).toBeInTheDocument();
+      expect(landedOn).toBe(finalPath);
+      expect(handedOff).toBe(deck);
+      expect(track).toHaveBeenCalledWith('apkg_upload_handoff_clicked', {
+        to: tool,
+      });
     }
-    const queryClient = new QueryClient({
-      defaultOptions: { queries: { retry: false } },
-    });
-    const { container } = render(
-      <MemoryRouter initialEntries={['/upload']}>
-        <QueryClientProvider client={queryClient}>
-          <Routes>
-            <Route
-              path="/upload"
-              element={<UploadForm setErrorMessage={vi.fn()} />}
-            />
-            <Route path="/print" element={<PrintProbe />} />
-          </Routes>
-        </QueryClientProvider>
-      </MemoryRouter>
-    );
-    const deck = new File(['zip'], 'Biology.zip', { type: 'application/zip' });
-    const input = container.querySelector(
-      'input[type="file"]'
-    ) as HTMLInputElement;
-    Object.defineProperty(input, 'files', {
-      value: [deck],
-      configurable: true,
-    });
-    input.removeAttribute('required');
-    await act(async () => {
-      container
-        .querySelector('form')!
-        .dispatchEvent(
-          new Event('submit', { bubbles: true, cancelable: true })
-        );
-    });
-
-    fireEvent.click(
-      await screen.findByRole('button', { name: 'Print it as a PDF' })
-    );
-
-    expect(await screen.findByText('print page')).toBeInTheDocument();
-    expect(handedOff).toBe(deck);
-    expect(track).toHaveBeenCalledWith('apkg_upload_handoff_clicked', {
-      to: 'print',
-    });
-  });
+  );
 
   it('converts notes handed over from a deck tool straight away', async () => {
     const fetchMock = vi.fn().mockImplementation(() => new Promise(() => {}));
