@@ -127,7 +127,7 @@ Turn on **Treat Bold Text as Input** in card options. Then bold text in the togg
 </details>
 ```
 
-Bold text on the back doesn't make a typed answer. With **Cloze Deletion** on, the default, the card stays basic and the bold shows as plain text. Turn **Cloze Deletion** off and a short back on one line, 40 characters or fewer, becomes the answer to type, bold or not.
+Bold text on the back doesn't make a typed answer: with **Cloze Deletion** on, the default, the card stays basic. One exception, for uploaded files: turn **Cloze Deletion** off and a short back on one line, 40 characters or fewer, becomes the answer to type, bold or not.
 
 Best for facts where exact spelling matters — dates, names, equation results. Skip it for definitions or anything where wording can vary.
 
@@ -158,7 +158,7 @@ You don't pick a card type per card. You pick a card option, and 2anki applies i
 
 - **Basic** is the default whenever a toggle has nothing else going on.
 - **Cloze** fires automatically when **Cloze Deletion** is on (default) and your toggle contains code.
-- **Input** fires when **Treat Bold Text as Input** is on and your toggle's title has bold text, or, with **Cloze Deletion** off, when the back is one short line.
+- **Input** fires when **Treat Bold Text as Input** is on and your toggle's title has bold text, or, in an uploaded file with **Cloze Deletion** off, when the back is one short line.
 - **Multiple choice** fires when a Notion toggle's children are to-do blocks with one checked, or bulleted items with one fully bolded.
 
 If a single toggle has both code and bold text, cloze wins. If you want a different mix, split the toggle in your source.
