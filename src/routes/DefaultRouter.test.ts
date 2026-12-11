@@ -152,6 +152,16 @@ describe('DefaultRouter session hint', () => {
     expect(body).toContain('<html data-consent-region="eea" data-auth="1">');
   });
 
+  it('serves a signed-in visitor the prerendered legal page, marked signed in', async () => {
+    const res = await fetch(`${url}/documentation/reference/privacy`, {
+      headers: { cookie: 'token=abc' },
+    });
+    const body = await res.text();
+    expect(res.status).toBe(200);
+    expect(body).toContain('<main class="legal-prerender"');
+    expect(body).toContain('data-auth="1"');
+  });
+
   it('leaves the shell unmarked without a token cookie', async () => {
     const res = await fetch(`${url}/`);
     const body = await res.text();
