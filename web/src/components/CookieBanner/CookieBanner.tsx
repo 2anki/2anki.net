@@ -16,10 +16,18 @@ import {
 import styles from './CookieBanner.module.css';
 
 const RESERVE_PROPERTY = '--cookie-banner-reserve';
+const PHONE_LAYOUT_QUERY = '(max-width: 480px)';
+
+function isPhoneLayout(): boolean {
+  return globalThis.matchMedia?.(PHONE_LAYOUT_QUERY).matches === true;
+}
 
 function coveredHeight(banner: HTMLElement): number {
+  if (!isPhoneLayout()) {
+    return 0;
+  }
   const rect = banner.getBoundingClientRect();
-  if (rect.height === 0) {
+  if (rect.height === 0 || getComputedStyle(banner).visibility === 'hidden') {
     return 0;
   }
   return Math.max(0, Math.ceil(globalThis.innerHeight - rect.top));

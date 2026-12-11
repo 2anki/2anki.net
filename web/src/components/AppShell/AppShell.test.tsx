@@ -141,9 +141,7 @@ describe('AppShell logout', () => {
 
 describe('AppShell cookie banner space', () => {
   const BANNER_HEIGHT = 158;
-  const queryClient = new QueryClient({
-    defaultOptions: { queries: { retry: false } },
-  });
+  let queryClient: QueryClient;
 
   function shell(isLoggedIn: boolean) {
     return (
@@ -163,6 +161,15 @@ describe('AppShell cookie banner space', () => {
   }
 
   beforeEach(() => {
+    queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: query === '(max-width: 480px)',
+      media: query,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }));
     document.documentElement.dataset.consentRegion = 'eea';
     vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(
       function (this: HTMLElement) {
@@ -180,6 +187,7 @@ describe('AppShell cookie banner space', () => {
 
   afterEach(() => {
     vi.restoreAllMocks();
+    vi.unstubAllGlobals();
     document.cookie = 'cookie_consent=; Max-Age=0; Path=/';
     delete document.documentElement.dataset.consentRegion;
   });

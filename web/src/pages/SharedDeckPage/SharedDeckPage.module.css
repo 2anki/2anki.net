@@ -79,7 +79,7 @@
 
 .actionBar {
   position: sticky;
-  bottom: var(--cookie-banner-reserve, 0px);
+  bottom: 0;
   z-index: 10;
   background: var(--color-bg-primary);
   border-top: 1px solid var(--color-border);

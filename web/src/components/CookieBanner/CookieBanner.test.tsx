@@ -111,6 +111,7 @@ describe('CookieBanner page space', () => {
   let bannerHeight = 0;
   let resizeBanner: (() => void) | null = null;
   let observersCreated = 0;
+  let phoneLayout = true;
 
   function reservedOnRoot(): string {
     return document.documentElement.style.getPropertyValue(
@@ -137,6 +138,13 @@ describe('CookieBanner page space', () => {
     bannerHeight = 172;
     resizeBanner = null;
     observersCreated = 0;
+    phoneLayout = true;
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: query === '(max-width: 480px)' && phoneLayout,
+      media: query,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }));
     vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(
       function (this: HTMLElement) {
         return this.dataset.testid === 'cookie-banner'
@@ -236,6 +244,57 @@ describe('CookieBanner page space', () => {
     renderBanner();
 
     expect(document.body.style.paddingBottom).toBe('');
+    expect(reservedOnRoot()).toBe('');
     expect(observersCreated).toBe(0);
+  });
+
+  it('reserves nothing while the banner is in its desktop layout', () => {
+    phoneLayout = false;
+
+    renderBanner();
+
+    expect(document.body.style.paddingBottom).toBe('');
+    expect(reservedOnRoot()).toBe('');
+  });
+
+  it('reserves space once the window narrows to the phone layout', () => {
+    phoneLayout = false;
+    renderBanner();
+
+    phoneLayout = true;
+    fireEvent(globalThis as unknown as Window, new Event('resize'));
+
+    expect(document.body.style.paddingBottom).toBe('172px');
+    expect(reservedOnRoot()).toBe('172px');
+  });
+
+  it('reserves space again when a hidden banner is shown', () => {
+    bannerHeight = 0;
+    renderBanner();
+
+    bannerHeight = 172;
+    resizeBanner?.();
+
+    expect(document.body.style.paddingBottom).toBe('172px');
+  });
+
+  it('reserves nothing when a filter makes the banner invisible', () => {
+    renderBanner();
+
+    screen.getByTestId('cookie-banner').style.visibility = 'hidden';
+    resizeBanner?.();
+
+    expect(document.body.style.paddingBottom).toBe('');
+    expect(reservedOnRoot()).toBe('');
+  });
+
+  it('stops reacting to window resizes after a choice', () => {
+    renderBanner();
+    fireEvent.click(screen.getByRole('button', { name: 'Accept all' }));
+
+    fireEvent(globalThis as unknown as Window, new Event('resize'));
+
+    expect(document.body.style.paddingBottom).toBe('');
+    expect(reservedOnRoot()).toBe('');
   });
 });
