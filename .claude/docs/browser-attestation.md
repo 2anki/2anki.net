@@ -67,4 +67,6 @@ The spec is **not** wired into the merge gate; the hook stays **honor-system** �
 
 ## Connection to CLAUDE.md
 
-This gate makes browser verification machine-checkable at merge time (CLAUDE.md permits an honest "browser verification unavailable" note when the environment genuinely cannot run one — the out-clause above is that note's enforced form). It does not replace the judgment call — it enforces the moment of confirmation.
+This gate makes browser verification machine-checkable at merge time (an honest "browser verification unavailable" note is permitted when the environment genuinely cannot run one — the out-clause above is that note's enforced form). It does not replace the judgment call — it enforces the moment of confirmation.
+
+When browser verification isn't readily available in the environment (no Chrome channel, no dev-server access) and the change is a small, well-tested, exact mirror of an existing already-shipped pattern, say so plainly in the PR's browser-check section and move on — don't burn multiple tool calls hunting for an alternate browser binary or a workaround, especially after the user has already signaled urgency. State the honest limitation once; let the human verify if they'd rather do that than wait. (Moved here from `CLAUDE.md` Process on 2026-12-11.)
