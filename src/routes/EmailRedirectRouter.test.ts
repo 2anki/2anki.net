@@ -5,6 +5,7 @@ import { AddressInfo } from 'node:net';
 
 import type { IInactivityEmailRepository } from '../data_layer/InactivityEmailRepository';
 import type { IPassWinbackRepository } from '../data_layer/PassWinbackRepository';
+import type { IPriceLockInEmailRepository } from '../data_layer/PriceLockInEmailRepository';
 import type { IReEngagementRepository } from '../data_layer/ReEngagementRepository';
 import type { EventsSink } from '../services/events/EventsSink';
 import { resolveEmailDestination } from './EmailRedirectRouter';
@@ -25,6 +26,12 @@ const mockPassWinbackRepo: Mocked<Pick<IPassWinbackRepository, 'findByToken'>> =
   {
     findByToken: vi.fn().mockResolvedValue(null),
   };
+
+const mockPriceLockInRepo: Mocked<
+  Pick<IPriceLockInEmailRepository, 'findByToken'>
+> = {
+  findByToken: vi.fn().mockResolvedValue(null),
+};
 
 const mockSink: Mocked<Pick<EventsSink, 'record'>> = {
   record: vi.fn(),
@@ -47,6 +54,12 @@ vi.mock('../data_layer/PassWinbackRepository', () => ({
   __esModule: true,
   default: vi.fn().mockImplementation(function () {
     return mockPassWinbackRepo;
+  }),
+}));
+vi.mock('../data_layer/PriceLockInEmailRepository', () => ({
+  __esModule: true,
+  default: vi.fn().mockImplementation(function () {
+    return mockPriceLockInRepo;
   }),
 }));
 vi.mock('../services/events/eventsSinkInstance', () => ({
@@ -165,6 +178,33 @@ describe('EmailRedirectRouter', () => {
           props: expect.objectContaining({
             campaign: 'pass_ending',
             email_id: 9,
+            destination: '/pricing',
+          }),
+        })
+      );
+    });
+
+    it('resolves a price_lock_in token from an email already sent', async () => {
+      mockPriceLockInRepo.findByToken.mockResolvedValueOnce({
+        id: 4,
+        userId: 31,
+      });
+      const res = await fetch(
+        `${url}/r/email?t=lock-in-token&c=price_lock_in&to=/pricing`,
+        { redirect: 'manual' }
+      );
+      expect(res.status).toBe(302);
+      expect(res.headers.get('location')).toBe('https://2anki.net/pricing');
+      expect(mockPriceLockInRepo.findByToken).toHaveBeenCalledWith(
+        'lock-in-token'
+      );
+      expect(mockSink.record).toHaveBeenCalledWith(
+        expect.objectContaining({
+          name: 'email_clicked',
+          user_id: 31,
+          props: expect.objectContaining({
+            campaign: 'price_lock_in',
+            email_id: 4,
             destination: '/pricing',
           }),
         })
