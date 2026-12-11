@@ -265,7 +265,6 @@
 .planCtaPrimary:hover:not(:disabled) {
   background: var(--color-primary-hover);
   color: var(--color-bg-primary);
-  text-decoration: underline;
 }
 
 .planCtaPrimary:disabled {

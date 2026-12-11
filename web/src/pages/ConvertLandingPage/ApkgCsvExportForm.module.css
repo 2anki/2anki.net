@@ -170,7 +170,6 @@
 .capPrimary:hover {
   background: var(--color-primary-hover);
   color: var(--color-bg-primary);
-  text-decoration: underline;
 }
 
 .capSecondary {

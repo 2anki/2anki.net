@@ -2,5 +2,5 @@
   "id": "2026-12-11-button-link-hover-contrast",
   "date": "2026-12-11",
   "type": "fix",
-  "title": "Blue buttons on the Anki to CSV, card limit, shared deck and Notion pages stay readable when you point at them"
+  "title": "Button text stays readable on hover in every theme: Sign in to export, the card limit sign-up, Make your own deck, Connect Notion, Upgrade, Save your decks, and Skip to content"
 }

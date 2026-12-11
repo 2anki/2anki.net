@@ -7,22 +7,48 @@ const SRC = join(__dirname, '../src');
 const THEMES = parseThemeTokens(
   readFileSync(join(SRC, 'styles/base.css'), 'utf8')
 );
+const GLOBAL_LINK = 'var(--color-text-link)';
 const GLOBAL_LINK_HOVER = 'var(--color-text-link-hover)';
 const FILLED_BACKGROUND =
   /^var\(--color-(primary|primary-hover|success|success-hover|danger|text-danger|text-primary|indigo)\)$/;
 const ANCHOR_OPEN = /<(a|Link|NavLink)[\s>]/g;
 const CSS_MODULE_IMPORT = /import\s+(\w+)\s+from\s+'([^']+\.module\.css)'/g;
 
+const FIXED_IN_PR_5602 = new Map([
+  [
+    'pages/ConvertLandingPage/ApkgCsvExportForm.module.css .capPrimary rest',
+    'rests at #fff, 3.68:1 on the dark theme blue; #5602 moves it to --color-bg-primary',
+  ],
+  [
+    'pages/ConvertLandingPage/ApkgCsvExportForm.module.css .capPrimary focus-visible',
+    'focus keeps the #fff resting colour; #5602 moves it to --color-bg-primary',
+  ],
+  [
+    'pages/AnkifyPage/AnkifyPage.module.css .workspaceBarIconPrimary rest',
+    'rests at #ffffff; #5602 moves it to --color-bg-primary',
+  ],
+  [
+    'pages/AnkifyPage/AnkifyPage.module.css .workspaceBarIconPrimary focus-visible',
+    'focus keeps the #ffffff resting colour; #5602 moves it to --color-bg-primary',
+  ],
+  [
+    'pages/AnkifyPage/AnkifyPage.module.css .workspaceBarIconPrimary hover',
+    'hovers at #ffffff, 2.54:1 on the dark theme blue; #5602 moves it to --color-bg-primary',
+  ],
+]);
+
+type State = 'rest' | 'focus-visible' | 'hover';
+
 interface Rule {
   selector: string;
   declarations: Record<string, string>;
 }
 
-interface AnchorOnFill {
+interface StateColors {
   where: string;
-  className: string;
-  hoverColor: string;
-  hoverBackground: string;
+  state: State;
+  color: string;
+  background: string;
 }
 
 function sourceFiles(dir: string): string[] {
@@ -73,8 +99,22 @@ function background(declarations: Record<string, string>): string | undefined {
   return declarations['background'] ?? declarations['background-color'];
 }
 
-function anchorsOnFilledBackground(): AnchorOnFill[] {
-  const found = new Map<string, AnchorOnFill>();
+function firstDeclared(
+  rules: Rule[],
+  read: (declarations: Record<string, string>) => string | undefined
+): string | undefined {
+  return rules.map((rule) => read(rule.declarations)).find(Boolean);
+}
+
+function stateRules(rules: Rule[], className: string, pseudo: string): Rule[] {
+  const selector = new RegExp(
+    `^\\.${className}(:[\\w-]+(\\([^)]*\\))?)*:${pseudo}\\b`
+  );
+  return rules.filter((rule) => selector.test(rule.selector));
+}
+
+function anchorStates(): StateColors[] {
+  const found = new Map<string, StateColors>();
   for (const file of sourceFiles(SRC)) {
     const source = readFileSync(file, 'utf8');
     const modules = [...source.matchAll(CSS_MODULE_IMPORT)];
@@ -92,25 +132,41 @@ function anchorsOnFilledBackground(): AnchorOnFill[] {
       );
       for (const className of used) {
         const base = rules.filter((rule) => rule.selector === `.${className}`);
-        const baseBackground = base
-          .map((rule) => background(rule.declarations))
-          .find((value) => value != null);
-        if (baseBackground == null || !FILLED_BACKGROUND.test(baseBackground)) {
+        const restBackground = firstDeclared(base, background);
+        if (
+          restBackground == null ||
+          !FILLED_BACKGROUND.test(restBackground)
+        ) {
           continue;
         }
-        const hover = rules.filter((rule) =>
-          new RegExp(`^\\.${className}(:[\\w-]+(\\([^)]*\\))?)*:hover`).test(
-            rule.selector
-          )
-        );
-        const hoverColor =
-          hover.map((rule) => rule.declarations['color']).find(Boolean) ??
-          GLOBAL_LINK_HOVER;
-        const hoverBackground =
-          hover.map((rule) => background(rule.declarations)).find(Boolean) ??
-          baseBackground;
+        const restColor =
+          firstDeclared(base, (d) => d['color']) ?? GLOBAL_LINK;
+        const focus = stateRules(rules, className, 'focus-visible');
+        const hover = stateRules(rules, className, 'hover');
         const where = `${cssPath.split('/src/').pop()} .${className}`;
-        found.set(where, { where, className, hoverColor, hoverBackground });
+        const states: StateColors[] = [
+          {
+            where,
+            state: 'rest',
+            color: restColor,
+            background: restBackground,
+          },
+          {
+            where,
+            state: 'focus-visible',
+            color: firstDeclared(focus, (d) => d['color']) ?? restColor,
+            background: firstDeclared(focus, background) ?? restBackground,
+          },
+          {
+            where,
+            state: 'hover',
+            color: firstDeclared(hover, (d) => d['color']) ?? GLOBAL_LINK_HOVER,
+            background: firstDeclared(hover, background) ?? restBackground,
+          },
+        ];
+        for (const entry of states) {
+          found.set(`${where} ${entry.state}`, entry);
+        }
       }
     }
   }
@@ -125,27 +181,41 @@ function resolveColor(value: string, tokens: Record<string, string>): string {
   return resolveColor(resolved.trim(), tokens);
 }
 
-describe('links on a filled background (WCAG AA 4.5:1 on hover, every theme)', () => {
-  const anchors = anchorsOnFilledBackground();
-  const themedHover = anchors.filter((anchor) =>
-    anchor.hoverColor.startsWith('var(')
-  );
-  const cases = themedHover.flatMap((anchor) =>
-    THEMES.map(({ theme, tokens }) => ({
-      label: `${anchor.where} (${theme})`,
-      text: resolveColor(anchor.hoverColor, tokens),
-      background: resolveColor(anchor.hoverBackground, tokens),
-    }))
-  );
-
-  it('finds the button-styled links, including the Anki-to-CSV sign-in link', () => {
-    expect(THEMES).toHaveLength(5);
-    expect(anchors.map((anchor) => anchor.where)).toEqual(
-      expect.arrayContaining([
-        'pages/ConvertLandingPage/ApkgCsvExportForm.module.css .capPrimary',
-        'styles/shared.module.css .btnPrimary',
-      ])
+describe('links on a filled background (WCAG AA 4.5:1, every theme)', () => {
+  const states = anchorStates();
+  const keys = states.map(({ where, state }) => `${where} ${state}`);
+  const cases = states
+    .filter(({ where, state }) => !FIXED_IN_PR_5602.has(`${where} ${state}`))
+    .flatMap(({ where, state, color, background: fill }) =>
+      THEMES.map(({ theme, tokens }) => ({
+        label: `${where} ${state} (${theme})`,
+        text: resolveColor(color, tokens),
+        background: resolveColor(fill, tokens),
+      }))
     );
+
+  it('finds every button-styled link this rule covers', () => {
+    expect(THEMES).toHaveLength(5);
+    expect(keys).toEqual(
+      expect.arrayContaining(
+        [
+          'pages/ConvertLandingPage/ApkgCsvExportForm.module.css .capPrimary',
+          'pages/LimitPage/LimitPage.module.css .planCtaPrimary',
+          'pages/SharedDeckPage/SharedDeckPage.module.css .primaryCta',
+          'pages/NotionLandingPage/NotionLandingPage.module.css .heroCta',
+          'components/AppShell/AppShell.module.css .accountUpgrade',
+          'components/AppShell/AppShell.module.css .skipLink',
+          'components/CreateAccountNotice/CreateAccountNotice.module.css .cta',
+          'styles/shared.module.css .btnPrimary',
+        ].flatMap((where) =>
+          ['rest', 'focus-visible', 'hover'].map((state) => `${where} ${state}`)
+        )
+      )
+    );
+  });
+
+  it('excludes only states that exist, each with the open PR that fixes it', () => {
+    expect(keys).toEqual(expect.arrayContaining([...FIXED_IN_PR_5602.keys()]));
   });
 
   it.each(cases)('$label: $text on $background', ({ text, background }) => {
