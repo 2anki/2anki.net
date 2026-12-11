@@ -194,7 +194,7 @@ describe('emitLandingPages', () => {
       faqs.find((faq) => faq.q === 'Can I write questions and answers instead?')
         ?.a
     ).toContain(
-      "A question is skipped when it has no 'A:' line, or when it has an option on its own line"
+      'If your file already converts today, it converts the same way.'
     );
     for (const faq of faqs) {
       expect(body).toContain(

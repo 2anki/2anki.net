@@ -1,0 +1,117 @@
+import { vi, type Mock } from 'vitest';
+import fs from 'node:fs';
+
+vi.mock('../../../services/events/track', () => ({
+  track: vi.fn(),
+}));
+
+vi.mock('../../../lib/claude/ClaudeService', async () => {
+  const actual = await vi.importActual<
+    typeof import('../../../lib/claude/ClaudeService')
+  >('../../../lib/claude/ClaudeService');
+  return { ...actual, generateDeckInfo: vi.fn() };
+});
+
+vi.mock('../../../lib/claude/aiSpendGuard', async () => {
+  const actual = await vi.importActual<
+    typeof import('../../../lib/claude/aiSpendGuard')
+  >('../../../lib/claude/aiSpendGuard');
+  return {
+    ...actual,
+    getAiBudgetStatus: vi
+      .fn()
+      .mockResolvedValue({ exhausted: false, balance: null }),
+  };
+});
+
+import { PrepareDeck } from './PrepareDeck';
+import { generateDeckInfo as generateDeckInfoImport } from '../../../lib/claude/ClaudeService';
+import { getAiBudgetStatus as getAiBudgetStatusImport } from '../../../lib/claude/aiSpendGuard';
+import CardOption from '../../../lib/parser/Settings/CardOption';
+import Workspace from '../../../lib/parser/WorkSpace';
+import { setupTests } from '../../../test/configure-jest';
+
+const generateDeckInfo = generateDeckInfoImport as unknown as Mock;
+const getAiBudgetStatus = getAiBudgetStatusImport as unknown as Mock;
+
+const QUESTION_PAIRS = [
+  'Q: Zorb shape?',
+  'A: Round',
+  '',
+  'Q: Gax colour?',
+  'A: Teal',
+].join('\n');
+
+const PAIR_FACES = [
+  ['Zorb shape?', 'Round'],
+  ['Gax colour?', 'Teal'],
+];
+
+function claudeOn(): CardOption {
+  return new CardOption({
+    ...CardOption.LoadDefaultOptions(),
+    'claude-ai-flashcards': 'true',
+  });
+}
+
+describe('PrepareDeck: Q: and A: pairs in a .txt when AI cards were asked for', () => {
+  const workspaces: Workspace[] = [];
+  const skipCreateDeck = process.env.SKIP_CREATE_DECK;
+
+  beforeAll(() => {
+    process.env.SKIP_CREATE_DECK = 'true';
+  });
+
+  afterAll(() => {
+    if (skipCreateDeck == null) {
+      delete process.env.SKIP_CREATE_DECK;
+    } else {
+      process.env.SKIP_CREATE_DECK = skipCreateDeck;
+    }
+  });
+
+  beforeEach(() => {
+    setupTests();
+    vi.clearAllMocks();
+    getAiBudgetStatus.mockResolvedValue({ exhausted: false, balance: null });
+  });
+
+  afterEach(() => {
+    for (const used of workspaces.splice(0)) {
+      fs.rmSync(used.location, { recursive: true, force: true });
+    }
+  });
+
+  async function convert() {
+    const workspace = new Workspace(true, 'fs');
+    workspaces.push(workspace);
+    const result = await PrepareDeck({
+      name: 'quiz.txt',
+      files: [{ name: 'quiz.txt', contents: Buffer.from(QUESTION_PAIRS) }],
+      settings: claudeOn(),
+      workspace,
+      noLimits: true,
+    });
+    return (result?.deck ?? [])
+      .flatMap((deck) => deck.cards)
+      .map((card) => [card.name, card.back]);
+  }
+
+  it('reads the pairs when the AI pass makes no cards', async () => {
+    generateDeckInfo.mockResolvedValueOnce([]);
+
+    const faces = await convert();
+
+    expect(generateDeckInfo).toHaveBeenCalledTimes(1);
+    expect(faces).toEqual(PAIR_FACES);
+  });
+
+  it('reads the pairs for a paying account out of AI credits', async () => {
+    getAiBudgetStatus.mockResolvedValue({ exhausted: true, balance: 0 });
+
+    const faces = await convert();
+
+    expect(generateDeckInfo).not.toHaveBeenCalled();
+    expect(faces).toEqual(PAIR_FACES);
+  });
+});

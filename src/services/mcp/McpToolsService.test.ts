@@ -676,7 +676,7 @@ describe('McpToolsService.convertToDeck', () => {
   });
 
   it('names a fetched file after the last part of its URL', async () => {
-    const download = vi.spyOn(instrumentedAxios, 'get').mockResolvedValueOnce({
+    const download = vi.spyOn(instrumentedAxios, 'get').mockResolvedValue({
       data: Buffer.from('Q: Zorb shape?\nA: Round'),
     } as never);
     onTestFinished(() => download.mockRestore());
@@ -692,6 +692,7 @@ describe('McpToolsService.convertToDeck', () => {
       'owner',
       {}
     );
+    expect(download).toHaveBeenCalledTimes(1);
     expect(capturedFiles?.[0].originalname).toBe('zorbs.txt');
   });
 

@@ -1109,7 +1109,7 @@ const txtToAnki: LandingCopy = {
     },
     {
       q: 'Can I write questions and answers instead?',
-      a: "Yes. Start the question with 'Q:' and put the answer on the next line, starting with 'A:'. A question can run over several lines. Each question and its answer become one card. A question is skipped when it has no 'A:' line, or when it has an option on its own line, such as 'b) Paris', 'c. Rome' or '(d) Oslo'. Keep to one shape per file: ' - ' or ' = ' with spaces around it on any line, even a question, or Tabs, bullets or commas on most lines, can make the file read as term lines instead.",
+      a: "Yes. Start the question with 'Q:' and put its answer on the next line, starting with 'A:'. One question and one answer make one card. If your file already converts today, it converts the same way. Otherwise, text outside a question and its answer is left out, and a question 2anki can't read for sure is skipped instead of guessed at.",
     },
     {
       q: 'Will plain paragraphs of notes become cards?',
@@ -1121,7 +1121,7 @@ const txtToAnki: LandingCopy = {
     },
     {
       q: 'What names the deck?',
-      a: "The filename. 'Spanish Verbs.txt' becomes a deck called Spanish Verbs. In a file of ' - ' or ' = ' lines, a Markdown heading names the deck instead, or the second heading if there are more. In a file of Q: and A: pairs, the first heading does.",
+      a: "The filename. 'Spanish Verbs.txt' becomes a deck called Spanish Verbs. If the file starts with a Markdown heading, that heading is used instead.",
     },
     {
       q: 'Is .md any different from .txt?',
