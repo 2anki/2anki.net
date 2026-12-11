@@ -1221,6 +1221,29 @@ describe('ClaimHeldDeckUseCase with a connector card list', () => {
     }
   );
 
+  it('never builds a connector hold claimed as a sign-up as a card list', async () => {
+    const repo = new InMemoryHeldDeckRepository();
+    await seedCardListHold(repo, { anonId: ANON, source: 'mcp' });
+    const { converter, convertHeldFileForOwner, convertHeldCardListForOwner } =
+      buildConverter();
+    const useCase = new ClaimHeldDeckUseCase(
+      repo,
+      buildStore().store,
+      converter
+    );
+
+    const result = await useCase.execute({
+      anonId: ANON,
+      owner: OWNER,
+      paying: true,
+      requestId: 'req-1',
+    });
+
+    expect(result).toMatchObject({ kind: 'signup' });
+    expect(convertHeldFileForOwner).toHaveBeenCalledTimes(1);
+    expect(convertHeldCardListForOwner).not.toHaveBeenCalled();
+  });
+
   it('builds a second connector card list in the same plan claim as a card list', async () => {
     const repo = new InMemoryHeldDeckRepository();
     await seedCardListHold(repo, {

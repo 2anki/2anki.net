@@ -73,10 +73,14 @@ export interface HeldDeckConverter {
   ): Promise<HeldDeckConversion>;
 }
 
-// Only a hold the connector saved can be a card list: the filename alone is
-// never trusted, because a website hold keeps the name the visitor uploaded.
-function isConnectorCardList(hold: HeldDecks): boolean {
-  return hold.source === 'mcp' && hold.filename === SUBDECK_CARD_LIST_FILENAME;
+// Only a plan hold the connector saved can be a card list: the filename alone
+// is never trusted, because a website hold keeps the name the visitor uploaded.
+function isConnectorCardList(hold: HeldDecks, kind: HoldKind): boolean {
+  return (
+    kind === 'plan' &&
+    hold.source === 'mcp' &&
+    hold.filename === SUBDECK_CARD_LIST_FILENAME
+  );
 }
 
 export type HoldKind = 'signup' | 'plan';
@@ -265,7 +269,7 @@ export class ClaimHeldDeckUseCase {
         hold.filename
       );
       const conversion = await this.convertHold(
-        hold,
+        { hold, kind },
         file,
         { owner, paying, requestId },
         capToPreview
@@ -369,7 +373,12 @@ export class ClaimHeldDeckUseCase {
           hold.storage_key,
           hold.filename
         );
-        await this.convertHold(hold, file, { owner, paying, requestId }, false);
+        await this.convertHold(
+          { hold, kind: 'plan' },
+          file,
+          { owner, paying, requestId },
+          false
+        );
         progress.released += 1;
       } catch (error) {
         if (!isDeterministicRefusal(error)) {
@@ -385,13 +394,14 @@ export class ClaimHeldDeckUseCase {
   }
 
   private convertHold(
-    hold: HeldDecks,
+    found: { hold: HeldDecks; kind: HoldKind },
     file: UploadedFile,
     claimant: { owner: string; paying: boolean; requestId: string | undefined },
     capToPreview: boolean
   ): Promise<HeldDeckConversion> {
+    const { hold, kind } = found;
     const { owner, paying, requestId } = claimant;
-    if (isConnectorCardList(hold)) {
+    if (isConnectorCardList(hold, kind)) {
       return this.converter.convertHeldCardListForOwner(
         owner,
         file,
