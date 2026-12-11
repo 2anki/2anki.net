@@ -3,21 +3,23 @@ title: 2anki in Claude oder ChatGPT nutzen
 description: Den 2anki-MCP-Server verbinden und Anki-Decks direkt aus einem Gespräch bauen.
 ---
 
-2anki läuft als MCP-Connector, sodass ein KI-Assistent deine Anki-Decks für dich bauen kann. Füge Vorlesungsnotizen in ein Gespräch ein, frag nach Karteikarten, und bekomm einen Download-Link für eine fertige `.apkg` — ohne den Chat zu verlassen.
+2anki läuft als MCP-Connector, sodass ein KI-Assistent deine Anki-Decks für dich bauen kann. Füge Vorlesungsnotizen in ein Gespräch ein, frag nach Karteikarten, und bekomm einen Download-Link für eine fertige `.apkg`, ohne den Chat zu verlassen.
 
 **Der Connector steht jedem angemeldeten Konto offen.** Melde dich auf [2anki.net](https://2anki.net/) an, füge den Connector hinzu und bestätige die Zustimmungsseite einmal. Kostenlose Konten behalten ihr monatliches Kartenlimit; bezahlte Pläne haben kein monatliches Kartenlimit, und Fotos nutzen KI-Credits.
 
 ## Mit Claude verbinden
 
+2anki steht im Connector-Verzeichnis von Claude, du musst also keine Serveradresse kopieren.
+
 <ol class="steps">
 <li>
 
-**Connector-Einstellungen öffnen.** Geh in Claude (Web oder Desktop) zu **Settings → Connectors** und wähle **Add custom connector**.
+**2anki finden.** Öffne [2anki im Connector-Verzeichnis von Claude](https://claude.ai/directory/ea082a6a-58ae-49d8-a8f2-c3d72fa8af35) oder such im Verzeichnis nach „Anki".
 
 </li>
 <li>
 
-**Den 2anki-Server hinzufügen.** Gib `https://2anki.net/mcp` als URL ein und bestätige.
+**Verbinden.** Verbinde 2anki über seinen Eintrag im Verzeichnis.
 
 </li>
 <li>
@@ -27,10 +29,12 @@ description: Den 2anki-MCP-Server verbinden und Anki-Decks direkt aus einem Gesp
 </li>
 <li>
 
-**Nutzen.** Bitte Claude in einem beliebigen Gespräch um Karteikarten — „mach aus diesen Notizen ein Anki-Deck". Claude ruft 2anki auf und antwortet mit einem Download-Link für die `.apkg`.
+**Nutzen.** Bitte Claude in einem beliebigen Gespräch um Karteikarten, etwa „mach aus diesen Notizen ein Anki-Deck". Claude ruft 2anki auf und antwortet mit einem Download-Link für die `.apkg`.
 
 </li>
 </ol>
+
+**Du nutzt einen anderen MCP-Client als die Apps von Claude?** Füge `https://2anki.net/mcp` als Custom Connector oder Remote-MCP-Server hinzu; die Anmeldung läuft über OAuth. Die [MCP-Connector-Referenz](/documentation/reference/mcp) listet Tools und Limits auf.
 
 ## Mit ChatGPT verbinden
 
@@ -65,10 +69,10 @@ description: Den 2anki-MCP-Server verbinden und Anki-Decks direkt aus einem Gesp
 - Die Karten eines Decks vor dem Download anzeigen
 - Deine bereits erstellten Decks auflisten
 
-Kostenlose Konten behalten ihr normales monatliches Kartenlimit; bezahlte Pläne haben kein monatliches Kartenlimit, und Fotos nutzen KI-Credits — dieselben [Pläne und Limits](/documentation/reference/plans) wie in der Web-App.
+Kostenlose Konten behalten ihr normales monatliches Kartenlimit; bezahlte Pläne haben kein monatliches Kartenlimit, und Fotos nutzen KI-Credits, mit denselben [Plänen und Limits](/documentation/reference/plans) wie in der Web-App.
 
 ## Wenn etwas fehlschlägt
 
-- Wenn die Anmeldung in einer Schleife hängt oder der Assistent meldet, dass er sich nicht anmelden kann: Stell sicher, dass du auf [2anki.net](https://2anki.net/) angemeldet bist, und füge den Connector dann erneut hinzu.
-- Wenn die Verbindung nicht mehr funktioniert: Entferne den Connector und füge ihn erneut hinzu, um die Anmeldung neu zu starten.
+- Wenn die Anmeldung in einer Schleife hängt oder der Assistent meldet, dass er sich nicht anmelden kann: Stell sicher, dass du auf [2anki.net](https://2anki.net/) angemeldet bist, und verbinde 2anki dann erneut: in Claude über [seinen Eintrag im Verzeichnis](https://claude.ai/directory/ea082a6a-58ae-49d8-a8f2-c3d72fa8af35), in anderen Clients, indem du den Connector erneut hinzufügst.
+- Wenn die Verbindung nicht mehr funktioniert: Trenne 2anki in den Connector-Einstellungen deines Assistenten und verbinde es dann erneut, um die Anmeldung neu zu starten.
 - Alles andere: Schreib an [support@2anki.net](mailto:support@2anki.net).

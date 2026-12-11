@@ -3,21 +3,23 @@ title: Use 2anki inside Claude or ChatGPT
 description: Connect the 2anki MCP server and build Anki decks straight from a conversation.
 ---
 
-2anki runs as an MCP connector, so an AI assistant can build your Anki decks for you. Paste lecture notes into a conversation, ask for flashcards, and get a download link for a ready `.apkg` — without leaving the chat.
+2anki runs as an MCP connector, so an AI assistant can build your Anki decks for you. Paste lecture notes into a conversation, ask for flashcards, and get a download link for a ready `.apkg`, without leaving the chat.
 
 **The connector is open to every signed-in account.** Sign in at [2anki.net](https://2anki.net/), add the connector, and approve the consent screen once. Free accounts keep their monthly card limit; paid plans have no monthly card limit, and photos draw on your AI credits.
 
 ## Connect to Claude
 
+2anki is listed in Claude's connector directory, so there is no server address to copy.
+
 <ol class="steps">
 <li>
 
-**Open connector settings.** In Claude (web or desktop), go to **Settings → Connectors** and choose **Add custom connector**.
+**Find 2anki.** Open [2anki in Claude's connector directory](https://claude.ai/directory/ea082a6a-58ae-49d8-a8f2-c3d72fa8af35), or search the directory for "Anki".
 
 </li>
 <li>
 
-**Add the 2anki server.** Enter `https://2anki.net/mcp` as the URL and confirm.
+**Connect.** Connect 2anki from its listing.
 
 </li>
 <li>
@@ -27,10 +29,12 @@ description: Connect the 2anki MCP server and build Anki decks straight from a c
 </li>
 <li>
 
-**Use it.** In any conversation, ask Claude to make flashcards — "turn these notes into an Anki deck". Claude calls 2anki and replies with a download link for the `.apkg`.
+**Use it.** In any conversation, ask Claude to make flashcards, such as "turn these notes into an Anki deck". Claude calls 2anki and replies with a download link for the `.apkg`.
 
 </li>
 </ol>
+
+**Using an MCP client other than Claude's own apps?** Add `https://2anki.net/mcp` as a custom connector or remote MCP server; it signs in with OAuth. The [MCP connector reference](/documentation/reference/mcp) lists the tools and limits.
 
 ## Connect to ChatGPT
 
@@ -65,10 +69,10 @@ description: Connect the 2anki MCP server and build Anki decks straight from a c
 - Preview a deck's cards before you download
 - List the decks you've already created
 
-Free accounts keep their normal monthly card limit; paid plans have no monthly card limit, and photos draw on your AI credits — the same [plans and limits](/documentation/reference/plans) as the web app.
+Free accounts keep their normal monthly card limit; paid plans have no monthly card limit, and photos draw on your AI credits, the same [plans and limits](/documentation/reference/plans) as the web app.
 
 ## If something fails
 
-- If the sign-in loops or the assistant reports it can't authenticate, make sure you're signed in at [2anki.net](https://2anki.net/), then add the connector again.
-- If the connection stops working, remove the connector and add it again to re-run the sign-in.
+- If the sign-in loops or the assistant reports it can't authenticate, make sure you're signed in at [2anki.net](https://2anki.net/), then connect 2anki again: in Claude from [its directory listing](https://claude.ai/directory/ea082a6a-58ae-49d8-a8f2-c3d72fa8af35), in other clients by adding the connector again.
+- If the connection stops working, disconnect 2anki in your assistant's connector settings, then connect it again to re-run the sign-in.
 - Anything else: email [support@2anki.net](mailto:support@2anki.net).
