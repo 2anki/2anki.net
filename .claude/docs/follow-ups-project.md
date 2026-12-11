@@ -13,6 +13,18 @@ Real work (a bug, a feature, a code change a read decided on) still gets a GitHu
 
 `.claude/rules/support-confidentiality.md` still applies inside the project: numeric user IDs only, no reporter names, emails, filenames or deck titles. A private project can be shared or made public later.
 
+## A keep-or-remove rule needs the right denominator
+
+Moved here from `CLAUDE.md` "Surface lifecycle" on 2026-12-11; that section keeps the one-line rule and points here.
+
+**A T+30 threshold is only as good as its denominator, and a wrong one does not fail loudly.** Before a keep/kill rule is written down, the review item must state:
+
+- **The reachable population** — who could physically have used this surface, and the query that counts them. Not "conversions" unless the surface exists on every conversion. The 2026-09-29 conversion-report review was written against every conversion on the site for a surface that only exists on the Notion path: 93% of that denominator could never have opened it, and the rule as written read 1.7% and said remove, where the reachable denominator read 28.1% and said keep.
+- **A power check on any support- or email-volume condition.** A theme running below roughly 20 threads per window cannot show a 30% move; such a condition can be neither satisfied nor falsified and does not belong in the rule.
+- **Whether the usage event can see passive use.** An event that fires only on change cannot observe anyone relying on a saved non-default, so it undercounts by construction. A surface whose signal only sees deliberate changes needs a second, server-side one before its T+30 read means anything.
+
+Silence is removal, so a denominator that is too wide deletes working surfaces on the strength of a confident wrong number.
+
 ## Fields
 
 Every item sets Status, Area, Owner, Priority and, when there is a date, Due:
@@ -25,7 +37,7 @@ Every item sets Status, Area, Owner, Priority and, when there is a date, Due:
 | Owner | `Claude` for a read an agent can run; `Alexander` for an owner step or a read only he can open (a Google Ads or Search Console dashboard); `Other agent` for work handed to an agent in another repo or session |
 | Due | the read date or the external deadline |
 
-Put the read date in the title too (`Adoption review (by 2026-11-24): <surface>, keep or remove`) so the board sorts at a glance. An adoption review's body states the three things the `CLAUDE.md` "Surface lifecycle" section requires: the reachable population and its query, a power check on any support or email condition, and whether the usage event can see passive use. Reference PRs and issues with full URLs; a bare `#NNNN` does not link from an org project.
+Put the read date in the title too (`Adoption review (by 2026-11-24): <surface>, keep or remove`) so the board sorts at a glance. An adoption review's body states the three things the denominator section above requires: the reachable population and its query, a power check on any support or email condition, and whether the usage event can see passive use. Reference PRs and issues with full URLs; a bare `#NNNN` does not link from an org project.
 
 ## Recipe
 
