@@ -1,7 +1,7 @@
 import { Request, Response } from 'express';
 import { GetCheckoutReceiptUseCase } from '../usecases/checkout/GetCheckoutReceiptUseCase';
 
-const SESSION_ID_PATTERN = /^cs_(live|test)_[A-Za-z0-9]{10,58}$/;
+const SESSION_ID_PATTERN = /^cs_(live|test)_[A-Za-z0-9]{10,200}$/;
 
 export function parseCheckoutSessionId(value: unknown): string | undefined {
   return typeof value === 'string' && SESSION_ID_PATTERN.test(value)

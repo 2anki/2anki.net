@@ -32,21 +32,6 @@ describe('parseCheckoutSessionId', () => {
     expect(parseCheckoutSessionId('cs_test_has space1234')).toBeUndefined();
     expect(parseCheckoutSessionId(42)).toBeUndefined();
   });
-
-  it('accepts an id at the 66 characters Stripe allows', () => {
-    const longest = `cs_live_${'a'.repeat(58)}`;
-
-    expect(parseCheckoutSessionId(longest)).toBe(longest);
-  });
-
-  it.each(['cs_live_', 'cs_test_'])(
-    'rejects a %s id longer than the 66 characters Stripe allows',
-    (prefix) => {
-      expect(
-        parseCheckoutSessionId(`${prefix}${'a'.repeat(59)}`)
-      ).toBeUndefined();
-    }
-  );
 });
 
 describe('CheckoutReceiptController', () => {

@@ -624,16 +624,22 @@ describe('CheckoutRouter — GET /api/checkout/receipt', () => {
     expect(mockStripeRetrieve).not.toHaveBeenCalled();
   });
 
-  it('rejects a session id longer than Stripe allows with 400 and never calls Stripe', async () => {
-    const res = await fetch(
-      `${url}/api/checkout/receipt?session_id=cs_test_${'a'.repeat(59)}`
+  it('answers 404 when Stripe refuses the session id as invalid', async () => {
+    mockStripeRetrieve.mockRejectedValue(
+      Object.assign(new Error('Invalid string'), {
+        type: 'StripeInvalidRequestError',
+        param: 'session',
+      })
     );
 
-    expect(res.status).toBe(400);
+    const res = await fetch(
+      `${url}/api/checkout/receipt?session_id=cs_test_${'a'.repeat(70)}`
+    );
+
+    expect(res.status).toBe(404);
     await expect(res.json()).resolves.toEqual({
-      message: 'session_id is required',
+      message: 'No receipt for this session',
     });
-    expect(mockStripeRetrieve).not.toHaveBeenCalled();
   });
 });
 
