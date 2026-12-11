@@ -83,12 +83,6 @@ vi.mock('./dropWaitPlan', () => ({
 
 import { dropWaitDelays } from './dropWaitPlan';
 import { useUserLocals } from '../../../../lib/hooks/useUserLocals';
-import {
-  THIN_DECK_RESUME_WAIT_MS,
-  clearThinDeckResume,
-  markThinDeckResume,
-  thinDeckResumeMarked,
-} from '../ThinDeckAiOffer/thinDeckResume';
 import { useCardUsage } from '../../../../lib/hooks/useCardUsage';
 import { get2ankiApi } from '../../../../lib/backend/get2ankiApi';
 import { track } from '../../../../lib/analytics/track';
@@ -9130,30 +9124,6 @@ describe('UploadForm deck result and resends of kept files', () => {
     features: {},
   } as unknown as ReturnType<typeof useUserLocals>['data'];
 
-  const passHolderWithThinDeckOffer = {
-    user: { id: 7, email: 'learner@example.com' },
-    locals: {
-      owner: 7,
-      patreon: false,
-      subscriber: true,
-      passKind: '120d',
-      planSource: null,
-    },
-    features: { thinDeckAiOffer: true },
-  } as unknown as ReturnType<typeof useUserLocals>['data'];
-
-  const otherPassHolderWithThinDeckOffer = {
-    user: { id: 9, email: 'next@example.com' },
-    locals: {
-      owner: 9,
-      patreon: false,
-      subscriber: true,
-      passKind: '120d',
-      planSource: null,
-    },
-    features: { thinDeckAiOffer: true },
-  } as unknown as ReturnType<typeof useUserLocals>['data'];
-
   const payingWithoutAccount = {
     user: null,
     locals: { owner: 0, patreon: false, subscriber: true, passKind: '24h' },
@@ -9282,27 +9252,11 @@ describe('UploadForm deck result and resends of kept files', () => {
 
   const networkDrop = new TypeError('Failed to fetch');
 
-  function withThinDeckPreview() {
-    mockGet2ankiApi.mockReturnValue({
-      startPassCheckout: vi.fn().mockResolvedValue({ status: 'error' }),
-      getUploads: vi.fn().mockResolvedValue([]),
-      getHeldDeck: vi.fn().mockResolvedValue(null),
-      getCheckoutPrices: vi.fn().mockResolvedValue(null),
-      previewThinDeckAi: vi.fn().mockResolvedValue({
-        kind: 'preview',
-        cards: [{ front: 'What does the Krebs cycle make?', back: 'ATP' }],
-      }),
-    } as unknown as ReturnType<typeof get2ankiApi>);
-  }
-
-  async function tapFullAiDeck(container: HTMLElement): Promise<HTMLElement> {
-    await submitFiles(container, ['notes.pdf']);
-    fireEvent.click(
-      await screen.findByRole('button', {
-        name: 'Preview cards Claude would write',
-      })
-    );
-    return screen.findByRole('button', { name: 'Make the full AI deck' });
+  async function tapPdfQuestionAi(
+    container: HTMLElement
+  ): Promise<HTMLElement> {
+    await submitFiles(container, ['scan.pdf']);
+    return screen.findByRole('button', { name: 'Make cards with AI' });
   }
 
   function deckResponse(cards: number, headers: Record<string, string> = {}) {
@@ -9484,7 +9438,6 @@ describe('UploadForm deck result and resends of kept files', () => {
       getUploads: vi.fn().mockResolvedValue([]),
       getHeldDeck: vi.fn().mockResolvedValue(null),
       getCheckoutPrices: vi.fn().mockResolvedValue(null),
-      previewThinDeckAi: vi.fn(),
     } as unknown as ReturnType<typeof get2ankiApi>);
     globalThis.localStorage.clear();
     globalThis.localStorage.setItem('claude-ai-flashcards', 'false');
@@ -9499,7 +9452,6 @@ describe('UploadForm deck result and resends of kept files', () => {
       getUploads: vi.fn().mockResolvedValue([]),
     } as unknown as ReturnType<typeof get2ankiApi>);
     globalThis.localStorage.clear();
-    clearThinDeckResume();
     vi.unstubAllGlobals();
   });
 
@@ -10093,19 +10045,13 @@ describe('UploadForm deck result and resends of kept files', () => {
   });
 
   it.each([
-    { population: 'a pass holder', data: passHolder, flag: true },
-    { population: 'a signed-in free account', data: freeSignedIn, flag: true },
-    { population: 'a signed-out visitor', data: signedOut, flag: true },
-    { population: 'a pass holder', data: passHolder, flag: false },
-    { population: 'a signed-in free account', data: freeSignedIn, flag: false },
-    { population: 'a signed-out visitor', data: signedOut, flag: false },
+    { population: 'a pass holder', data: passHolder },
+    { population: 'a signed-in free account', data: freeSignedIn },
+    { population: 'a signed-out visitor', data: signedOut },
   ])(
-    'leaves a thin deck from a PDF unlocked with its password to the notice for $population, thin-deck offer flag $flag',
-    async ({ data, flag }) => {
-      setUserLocals({
-        ...data,
-        features: { thinDeckAiOffer: flag },
-      } as unknown as ReturnType<typeof useUserLocals>['data']);
+    'leaves a thin deck from a PDF unlocked with its password to the notice for $population',
+    async ({ data }) => {
+      setUserLocals(data);
       stubLockedPdfServer(2);
       const { container } = renderUploadForm(
         <UploadForm setErrorMessage={vi.fn()} aiOn={false} />
@@ -10116,7 +10062,38 @@ describe('UploadForm deck result and resends of kept files', () => {
       expect(
         await screen.findByText(/^Only 2 cards came from this file\./)
       ).toBeInTheDocument();
+    }
+  );
+
+  it.each([
+    ['a pass holder', passHolder],
+    ['a signed-in free account', freeSignedIn],
+    ['a signed-out visitor', signedOut],
+  ])(
+    'gives a thin PDF deck the ready screen with the thin-deck notice and no Claude preview offer for %s',
+    async (_population, data) => {
+      setUserLocals(data);
+      stubServer([deckResponse(2)]);
+      const { container } = renderUploadForm(
+        <UploadForm setErrorMessage={vi.fn()} aiOn={false} />
+      );
+      await submitFiles(container, ['notes.pdf']);
+
+      expect(
+        await screen.findByText('Your deck is ready: 2 cards.')
+      ).toBeInTheDocument();
+      expect(
+        await screen.findByText(/^Only 2 cards came from this file\./)
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole('button', { name: 'Make another deck' })
+      ).toBeInTheDocument();
       await settle();
+      expect(
+        screen.queryByRole('region', {
+          name: 'Preview what Claude would write from this file',
+        })
+      ).toBeNull();
       expect(
         screen.queryByRole('button', {
           name: 'Preview cards Claude would write',
@@ -10130,62 +10107,35 @@ describe('UploadForm deck result and resends of kept files', () => {
     ['a signed-in free account', freeSignedIn],
     ['a signed-out visitor', signedOut],
   ])(
-    'leaves a thin PDF deck to its own Claude preview offer for %s',
+    'gives a thick PDF deck the ready screen with no thin-deck notice for %s',
     async (_population, data) => {
-      setUserLocals({
-        ...data,
-        features: { thinDeckAiOffer: true },
-      } as unknown as ReturnType<typeof useUserLocals>['data']);
-      stubServer([deckResponse(2)]);
+      setUserLocals(data);
+      stubServer([deckResponse(40)]);
       const { container } = renderUploadForm(
         <UploadForm setErrorMessage={vi.fn()} aiOn={false} />
       );
       await submitFiles(container, ['notes.pdf']);
 
       expect(
-        await screen.findByRole('button', {
+        await screen.findByText('Your deck is ready: 40 cards.')
+      ).toBeInTheDocument();
+      await settle();
+      expect(screen.queryByText(/came from this file/)).toBeNull();
+      expect(
+        screen.queryByRole('button', {
           name: 'Preview cards Claude would write',
         })
-      ).toBeInTheDocument();
+      ).toBeNull();
     }
   );
 
-  it('puts the thin-deck Claude offer above Make another deck', async () => {
-    setUserLocals({
-      ...freeSignedIn,
-      features: { thinDeckAiOffer: true },
-    } as unknown as ReturnType<typeof useUserLocals>['data']);
-    stubServer([deckResponse(2)]);
-    const { container } = renderUploadForm(
-      <UploadForm setErrorMessage={vi.fn()} aiOn={false} />
-    );
-    await submitFiles(container, ['notes.pdf']);
-
-    const offer = await screen.findByRole('button', {
-      name: 'Preview cards Claude would write',
-    });
-    const makeAnother = screen.getByRole('button', {
-      name: 'Make another deck',
-    });
-    expect(
-      offer.compareDocumentPosition(makeAnother) &
-        Node.DOCUMENT_POSITION_FOLLOWING
-    ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
-  });
-
-  it('keeps Claude on when Try again resends a full AI deck whose request never arrived', async () => {
-    setUserLocals(passHolderWithThinDeckOffer);
-    withThinDeckPreview();
+  it('keeps Claude on when Try again resends a Claude resend whose request never arrived', async () => {
     stubLeavingPage();
-    const fetchMock = stubServer([
-      deckResponse(2),
-      networkDrop,
-      asyncJobAccepted,
-    ]);
+    const fetchMock = stubServer([pdfQuestion, networkDrop, asyncJobAccepted]);
     const { container } = renderUploadForm(
       <UploadForm setErrorMessage={vi.fn()} aiOn={false} />
     );
-    fireEvent.click(await tapFullAiDeck(container));
+    fireEvent.click(await tapPdfQuestionAi(container));
     fireEvent.click(await screen.findByRole('button', { name: 'Try again' }));
 
     await waitFor(() =>
@@ -10243,23 +10193,21 @@ describe('UploadForm deck result and resends of kept files', () => {
     );
   });
 
-  it('sends one full AI deck and records one tap for a double click while the account is read again', async () => {
-    setUserLocals(passHolderWithThinDeckOffer);
-    withThinDeckPreview();
+  it('sends one Claude resend and records one tap for a double click while the account is read again', async () => {
     stubLeavingPage();
-    const fetchMock = stubServer([deckResponse(2), asyncJobAccepted]);
+    const fetchMock = stubServer([pdfQuestion, asyncJobAccepted]);
     const { container } = renderUploadForm(
       <UploadForm setErrorMessage={vi.fn()} aiOn={false} />
     );
-    const fullDeck = await tapFullAiDeck(container);
+    const claude = await tapPdfQuestionAi(container);
 
-    fireEvent.click(fullDeck);
-    fireEvent.click(fullDeck);
+    fireEvent.click(claude);
+    fireEvent.click(claude);
     await settle();
 
     expect(callsTo(fetchMock, '/api/upload/file')).toHaveLength(2);
-    expect(eventsNamed('thin_deck_ai_unlock_clicked')).toEqual([
-      ['thin_deck_ai_unlock_clicked', { plan: 'paying' }],
+    expect(eventsNamed('upload_ai_rescue_clicked')).toEqual([
+      ['upload_ai_rescue_clicked', { state: 'paying' }],
     ]);
   });
 
@@ -10331,84 +10279,14 @@ describe('UploadForm deck result and resends of kept files', () => {
     ).toBeInTheDocument();
   });
 
-  it('sends the thin PDF back with Claude on from Make the full AI deck, and records the tap once it goes out', async () => {
-    setUserLocals(passHolderWithThinDeckOffer);
-    withThinDeckPreview();
-    stubLeavingPage();
-    const fetchMock = stubServer([deckResponse(2), asyncJobAccepted]);
-    const { container } = renderUploadForm(
-      <UploadForm setErrorMessage={vi.fn()} aiOn={false} />
-    );
-    await submitFiles(container, ['notes.pdf']);
-    fireEvent.click(
-      await screen.findByRole('button', {
-        name: 'Preview cards Claude would write',
-      })
-    );
-    fireEvent.click(
-      await screen.findByRole('button', { name: 'Make the full AI deck' })
-    );
-
-    await waitFor(() =>
-      expect(callsTo(fetchMock, '/api/upload/file')).toHaveLength(2)
-    );
-    const resent = callsTo(fetchMock, '/api/upload/file')[1][1]
-      .body as FormData;
-    expect(resent.getAll('claude-ai-flashcards')).toEqual(['true']);
-    expect((resent.get('pakker') as File).name).toBe('notes.pdf');
-    expect(eventsNamed('thin_deck_ai_unlock_clicked')).toEqual([
-      ['thin_deck_ai_unlock_clicked', { plan: 'paying' }],
-    ]);
-  });
-
-  it('sends nothing from Make the full AI deck under another account, and drops the offer once the page shows it', async () => {
-    setUserLocals(passHolderWithThinDeckOffer);
-    withThinDeckPreview();
-    const fetchMock = stubServer([deckResponse(2)]);
-    const { container, rerenderWithAi } = renderFormKeepingCache(false);
-    await submitFiles(container, ['notes.pdf']);
-    fireEvent.click(
-      await screen.findByRole('button', {
-        name: 'Preview cards Claude would write',
-      })
-    );
-    const fullDeck = await screen.findByRole('button', {
-      name: 'Make the full AI deck',
-    });
-
-    signInElsewhere(otherPassHolderWithThinDeckOffer);
-    fireEvent.click(fullDeck);
-    await settle();
-    expect(callsTo(fetchMock, '/api/upload/file')).toHaveLength(1);
-    expect(eventsNamed('thin_deck_ai_unlock_clicked')).toEqual([]);
-
-    rerenderWithAi(false);
-    expect(
-      screen.queryByRole('button', { name: 'Make the full AI deck' })
-    ).toBeNull();
-    expect(
-      screen.getByText(OTHER_ACCOUNT_LINE, { selector: 'p' })
-    ).toBeInTheDocument();
-  });
-
-  it('makes the full AI deck with Claude even while this browser makes two pages one card', async () => {
+  it('sends a Claude resend with Claude even while this browser makes two pages one card', async () => {
     globalThis.localStorage.setItem('pdf-page-pairs', 'true');
-    setUserLocals(passHolderWithThinDeckOffer);
-    withThinDeckPreview();
     stubLeavingPage();
-    const fetchMock = stubServer([deckResponse(2), asyncJobAccepted]);
+    const fetchMock = stubServer([pdfQuestion, asyncJobAccepted]);
     const { container } = renderUploadForm(
       <UploadForm setErrorMessage={vi.fn()} aiOn={false} />
     );
-    await submitFiles(container, ['notes.pdf']);
-    fireEvent.click(
-      await screen.findByRole('button', {
-        name: 'Preview cards Claude would write',
-      })
-    );
-    fireEvent.click(
-      await screen.findByRole('button', { name: 'Make the full AI deck' })
-    );
+    fireEvent.click(await tapPdfQuestionAi(container));
 
     await waitFor(() =>
       expect(callsTo(fetchMock, '/api/upload/file')).toHaveLength(2)
@@ -10595,26 +10473,6 @@ describe('UploadForm deck result and resends of kept files', () => {
     expect(callsTo(fetchMock, '/api/upload/file')).toHaveLength(1);
   });
 
-  it.each([3, 8])(
-    'leaves a %i-card PDF of 200 KB to the Claude preview offer with the thin-deck offer flag on',
-    async (cards) => {
-      setUserLocals(passHolderWithThinDeckOffer);
-      stubServer([deckResponse(cards)]);
-      const { container } = renderUploadForm(
-        <UploadForm setErrorMessage={vi.fn()} aiOn={false} />
-      );
-      await submitFiles(container, [
-        new File([new Uint8Array(200 * 1024)], 'lecture.pdf'),
-      ]);
-
-      expect(
-        await screen.findByRole('button', {
-          name: 'Preview cards Claude would write',
-        })
-      ).toBeInTheDocument();
-    }
-  );
-
   it('applies the AI choice on screen when Try again follows a dropped Continue without AI', async () => {
     setUserLocals(signedOutWithAiPreview);
     const fetchMock = stubServer([
@@ -10699,30 +10557,6 @@ describe('UploadForm deck result and resends of kept files', () => {
   );
 
   it.each(whoTriesAgain)(
-    'resends the file sent again after the Day Pass return on Try again only for the account that sent it: $who',
-    async ({ otherAccount, uploads }) => {
-      vi.stubGlobal('location', {
-        search: '?from=pass&session_id=cs_thin',
-        href: 'http://localhost/upload?from=pass&session_id=cs_thin',
-        origin: 'http://localhost',
-      });
-      markThinDeckResume();
-      await saveInterruptedUpload({ aiFlag: 'true', claudeResend: true });
-      const fetchMock = stubServer([networkDrop, deckResponse(64)]);
-      renderUploadForm(<UploadForm setErrorMessage={vi.fn()} aiOn={false} />);
-      const retry = await screen.findByRole('button', { name: 'Try again' });
-
-      if (otherAccount) signInElsewhere();
-      fireEvent.click(retry);
-      await settle();
-
-      await waitFor(() =>
-        expect(callsTo(fetchMock, '/api/upload/file')).toHaveLength(uploads)
-      );
-    }
-  );
-
-  it.each(whoTriesAgain)(
     'resends a file handed over from Print or CSV on Try again only for the account that sent it: $who',
     async ({ otherAccount, uploads }) => {
       const fetchMock = stubServer([networkDrop, deckResponse(40)]);
@@ -10759,19 +10593,17 @@ describe('UploadForm deck result and resends of kept files', () => {
     }
   );
 
-  it('resumes an interrupted full AI deck with Claude on and two pages make one card off', async () => {
-    setUserLocals(passHolderWithThinDeckOffer);
-    withThinDeckPreview();
+  it('resumes an interrupted Claude resend with Claude on and two pages make one card off', async () => {
     stubLeavingPage();
     const fetchMock = stubServer([
-      deckResponse(2),
+      pdfQuestion,
       new Promise<never>(() => {}),
       asyncJobAccepted,
     ]);
     const first = renderUploadForm(
       <UploadForm setErrorMessage={vi.fn()} aiOn={false} />
     );
-    fireEvent.click(await tapFullAiDeck(first.container));
+    fireEvent.click(await tapPdfQuestionAi(first.container));
     await waitFor(() =>
       expect(callsTo(fetchMock, '/api/upload/file')).toHaveLength(2)
     );
@@ -10789,19 +10621,17 @@ describe('UploadForm deck result and resends of kept files', () => {
     expect(resumed.getAll('pdf-page-pairs')).toEqual(['false']);
   });
 
-  it('holds Make the full AI deck and says why when reading the account takes longer than two seconds', async () => {
-    setUserLocals(passHolderWithThinDeckOffer);
-    withThinDeckPreview();
-    const fetchMock = stubServer([deckResponse(2)]);
+  it('holds a Claude resend and says why when reading the account takes longer than two seconds', async () => {
+    const fetchMock = stubServer([pdfQuestion]);
     const { container } = renderUploadForm(
       <UploadForm setErrorMessage={vi.fn()} aiOn={false} />
     );
-    const fullDeck = await tapFullAiDeck(container);
+    const claude = await tapPdfQuestionAi(container);
 
     readLocalsAgain.mockReturnValue(new Promise(() => {}));
     vi.useFakeTimers({ shouldAdvanceTime: true });
     try {
-      fireEvent.click(fullDeck);
+      fireEvent.click(claude);
       await act(async () => {
         await vi.advanceTimersByTimeAsync(2000);
       });
@@ -10837,18 +10667,18 @@ describe('UploadForm deck result and resends of kept files', () => {
     );
   });
 
-  it('sends nothing when Make another deck is chosen while the account is read again', async () => {
-    setUserLocals(passHolderWithThinDeckOffer);
-    withThinDeckPreview();
-    const fetchMock = stubServer([deckResponse(2)]);
+  it('sends nothing when Try a different file is chosen while the account is read again', async () => {
+    const fetchMock = stubServer([pdfQuestion]);
     const { container } = renderUploadForm(
       <UploadForm setErrorMessage={vi.fn()} aiOn={false} />
     );
-    const fullDeck = await tapFullAiDeck(container);
+    const claude = await tapPdfQuestionAi(container);
 
     const release = holdAccountRead();
-    fireEvent.click(fullDeck);
-    fireEvent.click(screen.getByRole('button', { name: 'Make another deck' }));
+    fireEvent.click(claude);
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Try a different file' })
+    );
     await act(async () => release());
     await settle();
 
@@ -10921,13 +10751,16 @@ describe('UploadForm deck result and resends of kept files', () => {
   });
 
   it('says the session signed out once the account that sent the file signs out on this page', async () => {
-    setUserLocals(passHolderWithThinDeckOffer);
-    withThinDeckPreview();
-    stubServer([deckResponse(2)]);
+    stubServer([
+      jsonAnswer(400, {
+        ...emptyExport,
+        rescue: [{ rule: 'heading', cards: 2 }],
+      }),
+    ]);
     const { container, rerenderWithAi } = renderFormKeepingCache(false);
-    await submitFiles(container, ['notes.pdf']);
+    await submitFiles(container, ['notes.html']);
     await screen.findByRole('button', {
-      name: 'Preview cards Claude would write',
+      name: 'Make 2 cards from the headings',
     });
 
     setUserLocals(signedOut);
@@ -10943,15 +10776,18 @@ describe('UploadForm deck result and resends of kept files', () => {
   });
 
   it('opens the file picker on a fresh drop zone from Choose the file again', async () => {
-    setUserLocals(passHolderWithThinDeckOffer);
-    withThinDeckPreview();
-    stubServer([deckResponse(2)]);
+    stubServer([
+      jsonAnswer(400, {
+        ...emptyExport,
+        rescue: [{ rule: 'heading', cards: 2 }],
+      }),
+    ]);
     const { container, rerenderWithAi } = renderFormKeepingCache(false);
-    await submitFiles(container, ['notes.pdf']);
+    await submitFiles(container, ['notes.html']);
     await screen.findByRole('button', {
-      name: 'Preview cards Claude would write',
+      name: 'Make 2 cards from the headings',
     });
-    setUserLocals(otherPassHolderWithThinDeckOffer);
+    setUserLocals(otherPassHolder);
     rerenderWithAi(false);
     const input = container.querySelector(
       'input[type="file"]'
@@ -10969,7 +10805,7 @@ describe('UploadForm deck result and resends of kept files', () => {
       screen.queryByText(OTHER_ACCOUNT_LINE, { selector: 'p' })
     ).toBeNull();
     expect(
-      screen.queryByRole('button', { name: 'Make another deck' })
+      screen.queryByRole('button', { name: 'Make 2 cards from the headings' })
     ).toBeNull();
   });
 
@@ -11018,44 +10854,6 @@ describe('UploadForm deck result and resends of kept files', () => {
     expect(callsTo(fetchMock, '/api/upload/file')).toHaveLength(1);
   });
 
-  it('keeps the saved sender of the file resumed after the Day Pass, when the next account read finds another account', async () => {
-    vi.stubGlobal('location', {
-      search: '?from=pass&session_id=cs_thin',
-      href: 'http://localhost/upload?from=pass&session_id=cs_thin',
-      origin: 'http://localhost',
-    });
-    markThinDeckResume();
-    await saveInterruptedUpload({
-      ownerId: null,
-      aiFlag: 'true',
-      claudeResend: true,
-    });
-    setUserLocals(passHolderWithoutAccount);
-    const fetchMock = stubServer([
-      jsonAnswer(
-        409,
-        { code: 'choose_pdf_mode', reason: 'no_text', page_count: 14 },
-        sentBy('none')
-      ),
-    ]);
-    const { rerenderWithAi } = renderFormKeepingCache(false);
-
-    expect((await nthUpload(fetchMock, 1)).getAll('kept-owner')).toEqual([
-      'none',
-    ]);
-    await screen.findByRole('button', { name: 'One card per page' });
-    setUserLocals(otherPassHolder);
-    rerenderWithAi(false);
-
-    expect(
-      await screen.findByText(SIGNED_IN_LINE, { selector: 'p' })
-    ).toBeInTheDocument();
-    expect(
-      screen.queryByRole('button', { name: 'One card per page' })
-    ).toBeNull();
-    expect(callsTo(fetchMock, '/api/upload/file')).toHaveLength(1);
-  });
-
   it.each([
     [
       'an empty deck',
@@ -11101,33 +10899,6 @@ describe('UploadForm deck result and resends of kept files', () => {
         await submitFiles(container, ['scan.pdf']);
         fireEvent.click(
           await screen.findByRole('button', { name: 'One card per page' })
-        );
-        return nthUpload(fetchMock, 2);
-      },
-    ],
-    [
-      'a deck',
-      '7',
-      async () => {
-        accountReadFailed(passHolderWithThinDeckOffer);
-        withThinDeckPreview();
-        stubLeavingPage();
-        const fetchMock = stubServer([
-          deckResponse(2, sentBy('7')),
-          asyncJobAccepted,
-        ]);
-        const { container, rerenderWithAi } = renderFormKeepingCache(false);
-        await submitFiles(container, ['notes.pdf']);
-        await screen.findByRole('button', { name: 'Make another deck' });
-        await settle();
-        rerenderWithAi(false);
-        fireEvent.click(
-          await screen.findByRole('button', {
-            name: 'Preview cards Claude would write',
-          })
-        );
-        fireEvent.click(
-          await screen.findByRole('button', { name: 'Make the full AI deck' })
         );
         return nthUpload(fetchMock, 2);
       },
@@ -11282,26 +11053,6 @@ describe('UploadForm deck result and resends of kept files', () => {
           ['lecture.pdf'],
           [pdfQuestion, asyncJobAccepted],
           'Make cards with AI'
-        );
-        return nthUpload(fetchMock, 2);
-      },
-    ],
-    [
-      'Make the full AI deck',
-      '7',
-      async () => {
-        setUserLocals(passHolderWithThinDeckOffer);
-        withThinDeckPreview();
-        stubLeavingPage();
-        const fetchMock = await submitAndTap(
-          ['notes.pdf'],
-          [deckResponse(2), asyncJobAccepted],
-          'Preview cards Claude would write'
-        );
-        fireEvent.click(
-          await screen.findByRole('button', {
-            name: 'Make the full AI deck',
-          })
         );
         return nthUpload(fetchMock, 2);
       },
@@ -11603,14 +11354,12 @@ describe('UploadForm deck result and resends of kept files', () => {
     expect(callsTo(fetchMock, '/api/upload/file')).toHaveLength(1);
   });
 
-  it('holds Try again of a dropped full AI deck and says why when the account cannot be read', async () => {
-    setUserLocals(passHolderWithThinDeckOffer);
-    withThinDeckPreview();
-    const fetchMock = stubServer([deckResponse(2), networkDrop]);
+  it('holds Try again of a dropped Claude resend and says why when the account cannot be read', async () => {
+    const fetchMock = stubServer([pdfQuestion, networkDrop]);
     const { container } = renderUploadForm(
       <UploadForm setErrorMessage={vi.fn()} aiOn={false} />
     );
-    fireEvent.click(await tapFullAiDeck(container));
+    fireEvent.click(await tapPdfQuestionAi(container));
     const retry = await screen.findByRole('button', { name: 'Try again' });
 
     failAccountRead();
@@ -11618,31 +11367,6 @@ describe('UploadForm deck result and resends of kept files', () => {
 
     expect(await screen.findByText(UNCONFIRMED)).toBeInTheDocument();
     expect(callsTo(fetchMock, '/api/upload/file')).toHaveLength(2);
-  });
-
-  it('holds Make the full AI deck and records no tap when the account cannot be read', async () => {
-    setUserLocals(passHolderWithThinDeckOffer);
-    withThinDeckPreview();
-    const fetchMock = stubServer([deckResponse(2)]);
-    const { container } = renderUploadForm(
-      <UploadForm setErrorMessage={vi.fn()} aiOn={false} />
-    );
-    await submitFiles(container, ['notes.pdf']);
-    fireEvent.click(
-      await screen.findByRole('button', {
-        name: 'Preview cards Claude would write',
-      })
-    );
-    const fullDeck = await screen.findByRole('button', {
-      name: 'Make the full AI deck',
-    });
-
-    failAccountRead();
-    fireEvent.click(fullDeck);
-
-    expect(await screen.findByText(UNCONFIRMED)).toBeInTheDocument();
-    expect(callsTo(fetchMock, '/api/upload/file')).toHaveLength(1);
-    expect(eventsNamed('thin_deck_ai_unlock_clicked')).toEqual([]);
   });
 
   it.each([
@@ -11700,12 +11424,10 @@ describe('UploadForm deck result and resends of kept files', () => {
     }
   );
 
-  it('keeps Claude on when Try again follows a dropped answer to the question Make the full AI deck raised', async () => {
-    setUserLocals(passHolderWithThinDeckOffer);
-    withThinDeckPreview();
+  it('keeps Claude on when Try again follows a dropped answer to the question a Claude resend raised', async () => {
     stubLeavingPage();
     const fetchMock = stubServer([
-      deckResponse(2),
+      pdfQuestion,
       pdfQuestion,
       networkDrop,
       asyncJobAccepted,
@@ -11713,7 +11435,7 @@ describe('UploadForm deck result and resends of kept files', () => {
     const { container } = renderUploadForm(
       <UploadForm setErrorMessage={vi.fn()} aiOn={false} />
     );
-    fireEvent.click(await tapFullAiDeck(container));
+    fireEvent.click(await tapPdfQuestionAi(container));
     fireEvent.click(
       await screen.findByRole('button', { name: 'One card per page' })
     );
@@ -11724,17 +11446,15 @@ describe('UploadForm deck result and resends of kept files', () => {
     expect(retried.getAll('pdf-page-pairs')).toEqual(['false']);
   });
 
-  it('sends nothing from Make the full AI deck whose account check is still running when a folder is dropped', async () => {
-    setUserLocals(passHolderWithThinDeckOffer);
-    withThinDeckPreview();
-    const fetchMock = stubServer([deckResponse(2)]);
+  it('sends nothing from a Claude resend whose account check is still running when a folder is dropped', async () => {
+    const fetchMock = stubServer([pdfQuestion]);
     const { container } = renderUploadForm(
       <UploadForm setErrorMessage={vi.fn()} aiOn={false} />
     );
-    const fullDeck = await tapFullAiDeck(container);
+    const claude = await tapPdfQuestionAi(container);
 
     const release = holdAccountRead();
-    fireEvent.click(fullDeck);
+    fireEvent.click(claude);
     dropOnPage({
       items: [
         {
@@ -11751,17 +11471,15 @@ describe('UploadForm deck result and resends of kept files', () => {
     await settle();
 
     expect(callsTo(fetchMock, '/api/upload/file')).toHaveLength(1);
-    expect(eventsNamed('thin_deck_ai_unlock_clicked')).toEqual([]);
+    expect(eventsNamed('upload_ai_rescue_clicked')).toEqual([]);
   });
 
-  it('sends nothing from Make the full AI deck whose account check is still running when a file is dropped', async () => {
-    setUserLocals(passHolderWithThinDeckOffer);
-    withThinDeckPreview();
-    const fetchMock = stubServer([deckResponse(2)]);
+  it('sends nothing from a Claude resend whose account check is still running when a file is dropped', async () => {
+    const fetchMock = stubServer([pdfQuestion]);
     const { container } = renderUploadForm(
       <UploadForm setErrorMessage={vi.fn()} aiOn={false} />
     );
-    const fullDeck = await tapFullAiDeck(container);
+    const claude = await tapPdfQuestionAi(container);
     const input = container.querySelector(
       'input[type="file"]'
     ) as HTMLInputElement;
@@ -11776,7 +11494,7 @@ describe('UploadForm deck result and resends of kept files', () => {
     });
 
     const release = holdAccountRead();
-    fireEvent.click(fullDeck);
+    fireEvent.click(claude);
     dropOnPage({
       items: [
         {
@@ -11793,7 +11511,7 @@ describe('UploadForm deck result and resends of kept files', () => {
     await settle();
 
     expect(callsTo(fetchMock, '/api/upload/file')).toHaveLength(1);
-    expect(eventsNamed('thin_deck_ai_unlock_clicked')).toEqual([]);
+    expect(eventsNamed('upload_ai_rescue_clicked')).toEqual([]);
   });
 
   it('shows the preview gate, not a sign-in line, for a Dropbox file picked after the account that sent a local file signed out', async () => {
@@ -11815,14 +11533,18 @@ describe('UploadForm deck result and resends of kept files', () => {
       },
     };
     try {
-      setUserLocals(passHolderWithThinDeckOffer);
-      withThinDeckPreview();
-      const fetchMock = stubServer([deckResponse(2), visitorPreview]);
+      const fetchMock = stubServer([
+        jsonAnswer(400, {
+          ...emptyExport,
+          rescue: [{ rule: 'heading', cards: 2 }],
+        }),
+        visitorPreview,
+      ]);
       const { container, rerenderWithAi } = renderFormKeepingCache(false);
-      await submitFiles(container, ['notes.pdf']);
+      await submitFiles(container, ['notes.html']);
       expect(
         await screen.findByRole('button', {
-          name: 'Preview cards Claude would write',
+          name: 'Make 2 cards from the headings',
         })
       ).toBeInTheDocument();
 
@@ -11932,103 +11654,6 @@ describe('UploadForm deck result and resends of kept files', () => {
     ).toBeNull();
   });
 
-  it('resumes the file left for the Day Pass with Claude on and two pages make one card off, through the save made before checkout', async () => {
-    const freeWithThinDeckOffer = {
-      user: { id: 8, email: 'free@example.com' },
-      locals: { owner: 8, patreon: false, subscriber: false },
-      features: { thinDeckAiOffer: true },
-    } as unknown as ReturnType<typeof useUserLocals>['data'];
-    const passBuyer = {
-      user: { id: 8, email: 'free@example.com' },
-      locals: {
-        owner: 8,
-        patreon: false,
-        subscriber: true,
-        passKind: '24h',
-      },
-      features: { thinDeckAiOffer: true },
-    } as unknown as ReturnType<typeof useUserLocals>['data'];
-    globalThis.localStorage.setItem('pdf-page-pairs', 'true');
-    setUserLocals(freeWithThinDeckOffer);
-    mockGet2ankiApi.mockReturnValue({
-      startPassCheckout: vi
-        .fn()
-        .mockResolvedValue({ url: 'https://checkout.example/pass' }),
-      getUploads: vi.fn().mockResolvedValue([]),
-      getHeldDeck: vi.fn().mockResolvedValue(null),
-      previewThinDeckAi: vi.fn().mockResolvedValue({
-        kind: 'preview',
-        cards: [{ front: 'What does the Krebs cycle make?', back: 'ATP' }],
-      }),
-    } as unknown as ReturnType<typeof get2ankiApi>);
-    const leaving = stubLeavingPage();
-    const fetchMock = stubServer([deckResponse(2), asyncJobAccepted]);
-    const first = renderUploadForm(
-      <UploadForm setErrorMessage={vi.fn()} aiOn={false} />
-    );
-    await submitFiles(first.container, ['notes.pdf']);
-    fireEvent.click(
-      await screen.findByRole('button', {
-        name: 'Preview cards Claude would write',
-      })
-    );
-    fireEvent.click(
-      await screen.findByRole('button', { name: /Get every card: Day Pass/ })
-    );
-    await waitFor(() =>
-      expect(leaving.href).toBe('https://checkout.example/pass')
-    );
-    first.unmount();
-
-    vi.stubGlobal('location', {
-      search: '?from=pass&session_id=cs_thin',
-      href: 'http://localhost/upload?from=pass&session_id=cs_thin',
-      origin: 'http://localhost',
-    });
-    setUserLocals(passBuyer);
-    renderUploadForm(<UploadForm setErrorMessage={vi.fn()} aiOn={false} />);
-
-    const resumed = await nthUpload(fetchMock, 2);
-    expect(resumed.getAll('claude-ai-flashcards')).toEqual(['true']);
-    expect(resumed.getAll('pdf-page-pairs')).toEqual(['false']);
-    expect(resumed.getAll('kept-owner')).toEqual(['8']);
-    expect(
-      eventsNamed('thin_deck_ai_unlock_clicked').filter(
-        ([, props]) => props?.plan === 'resumed'
-      )
-    ).toEqual([['thin_deck_ai_unlock_clicked', { plan: 'resumed' }]]);
-    expect(eventsNamed('upload_submitted')).toContainEqual([
-      'upload_submitted',
-      expect.objectContaining({
-        input_format: 'pdf',
-        trigger: 'resume',
-        retry: true,
-      }),
-    ]);
-  });
-
-  const passHolderWithoutAccount = {
-    user: null,
-    locals: { owner: 0, patreon: false, subscriber: true, passKind: '24h' },
-    features: { thinDeckAiOffer: true },
-  } as unknown as ReturnType<typeof useUserLocals>['data'];
-
-  const visitorWithThinDeckOffer = {
-    user: null,
-    locals: { owner: 0, patreon: false, subscriber: false },
-    features: { thinDeckAiOffer: true },
-  } as unknown as ReturnType<typeof useUserLocals>['data'];
-
-  async function openFullAiDeck(container: HTMLElement) {
-    await submitFiles(container, ['notes.pdf']);
-    fireEvent.click(
-      await screen.findByRole('button', {
-        name: 'Preview cards Claude would write',
-      })
-    );
-    return screen.findByRole('button', { name: 'Make the full AI deck' });
-  }
-
   it("puts a line in place of the empty state's Make cards with AI once a free account signs in on this page", async () => {
     stubServer([jsonAnswer(400, emptyExport)]);
     const { container, rerenderWithAi } = renderFormKeepingCache(false);
@@ -12066,42 +11691,6 @@ describe('UploadForm deck result and resends of kept files', () => {
     expect(checking).toHaveAttribute('aria-busy', 'true');
   });
 
-  it('says it is checking who is signed in on Make the full AI deck, and holds it until the read answers', async () => {
-    setUserLocals(passHolderWithThinDeckOffer);
-    withThinDeckPreview();
-    stubServer([deckResponse(2)]);
-    const { container } = renderUploadForm(
-      <UploadForm setErrorMessage={vi.fn()} aiOn={false} />
-    );
-    const fullDeck = await openFullAiDeck(container);
-
-    holdAccountRead();
-    fireEvent.click(fullDeck);
-
-    const checking = await screen.findByRole('button', { name: CHECKING });
-    expect(checking).toBeDisabled();
-    expect(checking).toHaveAttribute('aria-busy', 'true');
-  });
-
-  it("holds a signed-out Day Pass holder's answer to the PDF question Make the full AI deck raised, and says why, when the account cannot be read", async () => {
-    setUserLocals(passHolderWithoutAccount);
-    withThinDeckPreview();
-    const fetchMock = stubServer([deckResponse(2), pdfQuestion]);
-    const { container } = renderUploadForm(
-      <UploadForm setErrorMessage={vi.fn()} aiOn={false} />
-    );
-    fireEvent.click(await openFullAiDeck(container));
-    const answer = await screen.findByRole('button', {
-      name: 'One card per page',
-    });
-
-    failAccountRead();
-    fireEvent.click(answer);
-
-    expect(await screen.findByText(UNCONFIRMED)).toBeInTheDocument();
-    expect(callsTo(fetchMock, '/api/upload/file')).toHaveLength(2);
-  });
-
   it('holds Try again of a resumed Claude resend, and says why, when the account cannot be read', async () => {
     await saveInterruptedUpload({ aiFlag: 'true', claudeResend: true });
     const fetchMock = stubServer([networkDrop, asyncJobAccepted]);
@@ -12128,70 +11717,6 @@ describe('UploadForm deck result and resends of kept files', () => {
     const retried = await nthUpload(fetchMock, 2);
     expect(retried.getAll('claude-ai-flashcards')).toEqual(['true']);
     expect(retried.getAll('pdf-page-pairs')).toEqual(['false']);
-  });
-
-  it('makes the full AI deck with Claude and page pairs off for a signed-out Day Pass holder', async () => {
-    globalThis.localStorage.setItem('pdf-page-pairs', 'true');
-    setUserLocals(passHolderWithoutAccount);
-    withThinDeckPreview();
-    const fetchMock = stubServer([deckResponse(2), deckResponse(9)]);
-    const { container } = renderUploadForm(
-      <UploadForm setErrorMessage={vi.fn()} aiOn={false} />
-    );
-    fireEvent.click(await openFullAiDeck(container));
-
-    const resent = await nthUpload(fetchMock, 2);
-    expect(resent.getAll('claude-ai-flashcards')).toEqual(['true']);
-    expect(resent.getAll('pdf-page-pairs')).toEqual(['false']);
-    expect(resent.getAll('kept-owner')).toEqual(['none']);
-  });
-
-  it('resumes the file a signed-out visitor left for the Day Pass with Claude on, two pages make one card off and no account, through the save made before checkout', async () => {
-    globalThis.localStorage.setItem('pdf-page-pairs', 'true');
-    setUserLocals(visitorWithThinDeckOffer);
-    mockGet2ankiApi.mockReturnValue({
-      startPassCheckout: vi
-        .fn()
-        .mockResolvedValue({ url: 'https://checkout.example/pass' }),
-      getUploads: vi.fn().mockResolvedValue([]),
-      getHeldDeck: vi.fn().mockResolvedValue(null),
-      previewThinDeckAi: vi.fn().mockResolvedValue({
-        kind: 'preview',
-        cards: [{ front: 'What does the Krebs cycle make?', back: 'ATP' }],
-      }),
-      resumeAiPreview: vi.fn(),
-    } as unknown as ReturnType<typeof get2ankiApi>);
-    const leaving = stubLeavingPage();
-    const fetchMock = stubServer([deckResponse(2), deckResponse(9)]);
-    const first = renderUploadForm(
-      <UploadForm setErrorMessage={vi.fn()} aiOn={false} />
-    );
-    await submitFiles(first.container, ['notes.pdf']);
-    fireEvent.click(
-      await screen.findByRole('button', {
-        name: 'Preview cards Claude would write',
-      })
-    );
-    fireEvent.click(
-      await screen.findByRole('button', { name: /Get every card: Day Pass/ })
-    );
-    await waitFor(() =>
-      expect(leaving.href).toBe('https://checkout.example/pass')
-    );
-    first.unmount();
-
-    vi.stubGlobal('location', {
-      search: '?pass_session=cs_thin',
-      href: 'http://localhost/upload?pass_session=cs_thin',
-      origin: 'http://localhost',
-    });
-    setUserLocals(passHolderWithoutAccount);
-    renderUploadForm(<UploadForm setErrorMessage={vi.fn()} aiOn={false} />);
-
-    const resumed = await nthUpload(fetchMock, 2);
-    expect(resumed.getAll('claude-ai-flashcards')).toEqual(['true']);
-    expect(resumed.getAll('pdf-page-pairs')).toEqual(['false']);
-    expect(resumed.getAll('kept-owner')).toEqual(['none']);
   });
 
   it('holds a password unlock for a file whose sender the page never learned, and says why', async () => {
@@ -12282,24 +11807,6 @@ describe('UploadForm deck result and resends of kept files', () => {
     container.querySelector('output')?.textContent;
 
   it.each([
-    [
-      'the deck-ready screen, in place of the thin-deck offer',
-      OTHER_ACCOUNT_LINE,
-      'Your deck is ready: 2 cards.',
-      async () => {
-        setUserLocals(passHolderWithThinDeckOffer);
-        withThinDeckPreview();
-        stubServer([deckResponse(2)]);
-        const view = renderFormKeepingCache(false);
-        await submitFiles(view.container, ['notes.pdf']);
-        await screen.findByRole('button', {
-          name: 'Preview cards Claude would write',
-        });
-        setUserLocals(otherPassHolderWithThinDeckOffer);
-        view.rerenderWithAi(false);
-        return view.container;
-      },
-    ],
     [
       'the empty-deck screen',
       OTHER_ACCOUNT_LINE,
@@ -12400,15 +11907,18 @@ describe('UploadForm deck result and resends of kept files', () => {
   });
 
   it('keeps the shown switch line out of any live region but the page one', async () => {
-    setUserLocals(passHolderWithThinDeckOffer);
-    withThinDeckPreview();
-    stubServer([deckResponse(2)]);
+    stubServer([
+      jsonAnswer(400, {
+        ...emptyExport,
+        rescue: [{ rule: 'heading', cards: 2 }],
+      }),
+    ]);
     const { container, rerenderWithAi } = renderFormKeepingCache(false);
-    await submitFiles(container, ['notes.pdf']);
+    await submitFiles(container, ['notes.html']);
     await screen.findByRole('button', {
-      name: 'Preview cards Claude would write',
+      name: 'Make 2 cards from the headings',
     });
-    setUserLocals(otherPassHolderWithThinDeckOffer);
+    setUserLocals(otherPassHolder);
     rerenderWithAi(false);
 
     const shown = screen.getByText(OTHER_ACCOUNT_LINE, { selector: 'p' });
@@ -12420,12 +11930,6 @@ describe('UploadForm deck result and resends of kept files', () => {
   });
 
   it.each([
-    [
-      'a thin deck with the thin-deck offer',
-      deckResponse(2, sentBy('9')),
-      ['notes.pdf'],
-      'Your deck is ready: 2 cards.',
-    ],
     [
       'no cards',
       jsonAnswer(
@@ -12439,7 +11943,6 @@ describe('UploadForm deck result and resends of kept files', () => {
   ] as Array<[string, UploadAnswer, string[], string]>)(
     'announces %s that arrives under another session, then the line once',
     async (_what, answer, files, status) => {
-      setUserLocals(passHolderWithThinDeckOffer);
       stubServer([answer]);
       const { container } = renderFormKeepingCache(false);
       await submitFiles(container, files);
@@ -12448,83 +11951,6 @@ describe('UploadForm deck result and resends of kept files', () => {
       expect(liveRegion(container)).toBe(`${status} ${OTHER_ACCOUNT_LINE}`);
     }
   );
-
-  it("clears an unknown sender's save left for the Day Pass on a signed-in page, without holding or resuming it", async () => {
-    vi.stubGlobal('location', {
-      search: '?from=pass&session_id=cs_thin',
-      href: 'http://localhost/upload?from=pass&session_id=cs_thin',
-      origin: 'http://localhost',
-    });
-    markThinDeckResume();
-    setUserLocals(freeSignedIn);
-    const fetchMock = stubServer([deckResponse(9)]);
-    const { rerenderWithAi } = renderFormKeepingCache(false);
-    await settle();
-    await saveInterruptedUpload({
-      ownerId: null,
-      ownerUnknown: true,
-      aiFlag: 'true',
-      claudeResend: true,
-    });
-
-    setUserLocals({
-      ...freeSignedIn,
-      locals: { owner: 8, patreon: false, subscriber: true, passKind: '24h' },
-    } as unknown as ReturnType<typeof useUserLocals>['data']);
-    rerenderWithAi(false);
-
-    await waitFor(async () =>
-      expect(await getPendingUploadStore().load()).toBeNull()
-    );
-    await settle();
-    expect(eventsNamed('thin_deck_ai_unlock_clicked')).toEqual([]);
-    expect(screen.queryByText(SENDER_UNKNOWN, { selector: 'p' })).toBeNull();
-    expect(callsTo(fetchMock, '/api/upload/file')).toEqual([]);
-  });
-
-  it("holds an unknown sender's save left for the Day Pass on a signed-out page, and records no resumed send", async () => {
-    vi.stubGlobal('location', {
-      search: '?from=pass&session_id=cs_thin',
-      href: 'http://localhost/upload?from=pass&session_id=cs_thin',
-      origin: 'http://localhost',
-    });
-    markThinDeckResume();
-    await saveInterruptedUpload({
-      ownerId: null,
-      ownerUnknown: true,
-      aiFlag: 'true',
-      claudeResend: true,
-    });
-    setUserLocals(signedOut);
-    const fetchMock = stubServer([deckResponse(9)]);
-    renderUploadForm(<UploadForm setErrorMessage={vi.fn()} aiOn={false} />);
-
-    expect(
-      await screen.findByText(SENDER_UNKNOWN, { selector: 'p' })
-    ).toBeInTheDocument();
-    expect(eventsNamed('thin_deck_ai_unlock_clicked')).toEqual([]);
-    expect(callsTo(fetchMock, '/api/upload/file')).toEqual([]);
-  });
-
-  it("keeps the Day Pass buyer's own save when the account read failed on the way back", async () => {
-    vi.stubGlobal('location', {
-      search: '?from=pass&session_id=cs_thin',
-      href: 'http://localhost/upload?from=pass&session_id=cs_thin',
-      origin: 'http://localhost',
-    });
-    markThinDeckResume();
-    await saveInterruptedUpload({ aiFlag: 'true', claudeResend: true });
-    accountReadFailed(passHolder);
-    const fetchMock = stubServer([deckResponse(9)]);
-    renderUploadForm(<UploadForm setErrorMessage={vi.fn()} aiOn={false} />);
-    await settle();
-
-    expect(await getPendingUploadStore().load()).toMatchObject({
-      ownerId: 7,
-      aiFlag: 'true',
-    });
-    expect(callsTo(fetchMock, '/api/upload/file')).toEqual([]);
-  });
 
   it("clears an unknown sender's save, sends nothing, and says the page is signed in now when Continue is clicked after a sign-in", async () => {
     await saveInterruptedUpload({ ownerId: null, ownerUnknown: true });
@@ -12742,29 +12168,6 @@ describe('UploadForm deck result and resends of kept files', () => {
       expect(
         callsTo(fetchMock, '/api/upload/retry-with-credential')
       ).toHaveLength(1);
-    }
-  );
-
-  it.each([
-    ['/upload', { aiOn: false }],
-    ['a sample page (/, /ai-flashcard-generator)', { sample: true }],
-    ['the answers page (no aiOn)', {}],
-  ] as Array<[string, { aiOn?: boolean; sample?: boolean }]>)(
-    'shows and announces the switch line on %s when a thin deck with the thin-deck offer arrives under another session',
-    async (_page, props) => {
-      setUserLocals(passHolderWithThinDeckOffer);
-      stubServer([deckResponse(2, sentBy('9'))]);
-      const { container } = renderUploadForm(
-        <UploadForm setErrorMessage={vi.fn()} {...props} />
-      );
-      await submitFiles(container, ['notes.pdf']);
-
-      expect(
-        await screen.findByText(OTHER_ACCOUNT_LINE, { selector: 'p' })
-      ).toBeVisible();
-      expect(liveRegion(container)).toBe(
-        `Your deck is ready: 2 cards. ${OTHER_ACCOUNT_LINE}`
-      );
     }
   );
 
@@ -13162,11 +12565,8 @@ describe('UploadForm deck result and resends of kept files', () => {
       ).toBeInTheDocument();
     });
 
-    it('gives a thin deck the redo line in place of the day-pass offer, and still says why the deck is thin', async () => {
-      setUserLocals({
-        ...freeSignedIn,
-        features: { thinDeckAiOffer: true },
-      } as unknown as ReturnType<typeof useUserLocals>['data']);
+    it('gives a thin deck the redo line, and still says why the deck is thin', async () => {
+      setUserLocals(freeSignedIn);
       stubServer([eligibleDeck(2)]);
       const { container } = renderWithHeaderGift(activeGift);
       await submitFiles(container, ['notes.pdf']);
@@ -13175,11 +12575,6 @@ describe('UploadForm deck result and resends of kept files', () => {
       expect(
         screen.getByText('Only 2 cards came from this file.')
       ).toBeInTheDocument();
-      expect(
-        screen.queryByRole('button', {
-          name: 'Preview cards Claude would write',
-        })
-      ).toBeNull();
       expect(screen.queryByText(/on a paid plan/)).toBeNull();
     });
 
@@ -13259,11 +12654,8 @@ describe('UploadForm deck result and resends of kept files', () => {
       expect(eventsNamed('ai_gift_redo_shown')).toEqual([]);
     });
 
-    it('shows an account with no gift the thin-deck offer as before', async () => {
-      setUserLocals({
-        ...freeSignedIn,
-        features: { thinDeckAiOffer: true },
-      } as unknown as ReturnType<typeof useUserLocals>['data']);
+    it('shows an account with no gift the thin-deck notice and no redo line', async () => {
+      setUserLocals(freeSignedIn);
       stubServer([eligibleDeck(2)]);
       const { container } = renderWithHeaderGift({
         state: 'closed',
@@ -13272,17 +12664,11 @@ describe('UploadForm deck result and resends of kept files', () => {
       await submitFiles(container, ['notes.pdf']);
 
       expect(
-        await screen.findByRole('button', {
-          name: 'Preview cards Claude would write',
-        })
+        await screen.findByText(
+          'Only 2 cards came from this file. Claude can write more cards from it on a paid plan.'
+        )
       ).toBeInTheDocument();
       expect(screen.queryByText(REDO_LINE)).toBeNull();
-      expect(
-        screen.queryByText('Only 2 cards came from this file.')
-      ).toBeNull();
-      expect(eventsNamed('thin_deck_ai_offer_shown')).toEqual([
-        ['thin_deck_ai_offer_shown', { cards: 2 }],
-      ]);
     });
 
     it('offers no remake for a file Claude never converts, like an XML export', async () => {
@@ -14956,319 +14342,6 @@ describe('UploadForm PDF with no readable text', () => {
   });
 });
 
-describe('UploadForm thin deck resume after the Day Pass checkout', () => {
-  beforeEach(() => {
-    mockUseUserLocals.mockReturnValue({
-      data: undefined,
-      isLoading: false,
-      error: null,
-      isError: false,
-      refetch: vi.fn(),
-    } as unknown as ReturnType<typeof useUserLocals>);
-  });
-
-  afterEach(() => {
-    clearThinDeckResume();
-    globalThis.localStorage.removeItem('2anki_pass_token');
-    vi.unstubAllGlobals();
-  });
-
-  async function saveWithAi(ownerId: number | null) {
-    await getPendingUploadStore().save({
-      files: [new File(['x'], 'lecture.pdf', { type: 'application/pdf' })],
-      filename: 'lecture.pdf',
-      sizeBytes: 1,
-      submittedAt: Date.now(),
-      recoveryToken: null,
-      ownerId,
-      aiFlag: 'true',
-    });
-  }
-
-  function stubSignedInReturn(): void {
-    vi.stubGlobal('location', {
-      search: '?from=pass&session_id=cs_thin',
-      href: 'http://localhost/upload?from=pass&session_id=cs_thin',
-      origin: 'http://localhost',
-    });
-  }
-
-  function signedIn(paying: boolean) {
-    return {
-      data: {
-        user: { id: 7 },
-        locals: { patreon: false, subscriber: paying },
-        features: {},
-      },
-      isLoading: false,
-      error: null,
-      isError: false,
-      refetch: vi.fn(),
-    } as unknown as ReturnType<typeof useUserLocals>;
-  }
-
-  test('keeps the resumed thin deck for the account and says so to a signed-out buyer', async () => {
-    mockUseUserLocals.mockReturnValue({
-      data: {
-        user: null,
-        locals: {
-          owner: 0,
-          patreon: false,
-          subscriber: false,
-          subscriptionInfo: { active: false, email: '', linked_email: '' },
-        },
-        linked_email: '',
-      },
-      isLoading: false,
-      error: null,
-      isError: false,
-      refetch: vi.fn(),
-    } as unknown as ReturnType<typeof useUserLocals>);
-    stubPassReturn('cs_thin_kept');
-    markThinDeckResume();
-    await saveWithAi(null);
-    const restore = installResumeApi(vi.fn());
-    vi.stubGlobal('fetch', okApkgFetch());
-    installLastDeckStoreForTests(createMemoryLastDeckStore(), 'lasting');
-    document.cookie = 'anon_id=anon-thin-kept';
-
-    try {
-      renderUploadForm(<UploadForm setErrorMessage={vi.fn()} />);
-
-      expect(
-        await screen.findByText(
-          'Sign up within a day to add your latest deck to My decks'
-        )
-      ).toBeInTheDocument();
-      await vi.waitFor(async () =>
-        expect(await getLastDeckStore().load()).toMatchObject({
-          recoveryToken: expect.stringMatching(/^[0-9a-f-]{36}$/),
-        })
-      );
-    } finally {
-      document.cookie = 'anon_id=; expires=Thu, 01 Jan 1970 00:00:00 GMT';
-      restore();
-    }
-  });
-
-  test('sends the saved file again with AI on for a visitor back from checkout', async () => {
-    stubPassReturn('cs_thin');
-    markThinDeckResume();
-    await saveWithAi(null);
-    const resumeAiPreview = vi.fn();
-    const restore = installResumeApi(resumeAiPreview);
-    const fetchMock = okApkgFetch();
-    vi.stubGlobal('fetch', fetchMock);
-
-    try {
-      renderUploadForm(<UploadForm setErrorMessage={vi.fn()} />);
-
-      await waitFor(() =>
-        expect(aiFlagFromFetch(fetchMock, '/api/upload/file')).toBe('true')
-      );
-      const body = fetchMock.mock.calls[0][1].body as FormData;
-      expect((body.get('pakker') as File).name).toBe('lecture.pdf');
-      expect(body.getAll('kept-owner')).toEqual(['none']);
-      expect(resumeAiPreview).not.toHaveBeenCalled();
-    } finally {
-      restore();
-    }
-  });
-
-  test('forgets an earlier AI preview checkout when the thin deck resume takes the return', async () => {
-    markAiPreviewCheckout();
-    stubPassReturn('cs_thin_marker');
-    markThinDeckResume();
-    await saveWithAi(null);
-    const restore = installResumeApi(vi.fn());
-    const fetchMock = okApkgFetch();
-    vi.stubGlobal('fetch', fetchMock);
-
-    try {
-      renderUploadForm(<UploadForm setErrorMessage={vi.fn()} />);
-
-      await waitFor(() =>
-        expect(aiFlagFromFetch(fetchMock, '/api/upload/file')).toBe('true')
-      );
-      expect(aiPreviewCheckoutMarked()).toBe(false);
-    } finally {
-      clearAiPreviewCheckout();
-      restore();
-    }
-  });
-
-  test('sends nothing for a signed in buyer until the account shows as paying', async () => {
-    stubSignedInReturn();
-    markThinDeckResume();
-    await saveWithAi(7);
-    mockUseUserLocals.mockReturnValue(signedIn(false));
-    const fetchMock = okApkgFetch();
-    vi.stubGlobal('fetch', fetchMock);
-
-    const { rerender } = renderUploadForm(
-      <UploadForm setErrorMessage={vi.fn()} />
-    );
-    await new Promise((resolve) => setTimeout(resolve, 50));
-    expect(fetchMock).not.toHaveBeenCalled();
-
-    mockUseUserLocals.mockReturnValue(signedIn(true));
-    rerender(
-      <MemoryRouter>
-        <QueryClientProvider client={new QueryClient()}>
-          <UploadForm setErrorMessage={vi.fn()} />
-        </QueryClientProvider>
-      </MemoryRouter>
-    );
-
-    await waitFor(() =>
-      expect(aiFlagFromFetch(fetchMock, '/api/upload/file')).toBe('true')
-    );
-  });
-
-  test('does not send a file saved by another account', async () => {
-    stubSignedInReturn();
-    markThinDeckResume();
-    await saveWithAi(99);
-    mockUseUserLocals.mockReturnValue(signedIn(true));
-    const fetchMock = okApkgFetch();
-    vi.stubGlobal('fetch', fetchMock);
-
-    renderUploadForm(<UploadForm setErrorMessage={vi.fn()} />);
-    await new Promise((resolve) => setTimeout(resolve, 100));
-
-    expect(fetchMock).not.toHaveBeenCalled();
-  });
-
-  test('does not resume a return from checkout that did not start from the offer', async () => {
-    stubSignedInReturn();
-    await saveWithAi(7);
-    mockUseUserLocals.mockReturnValue(signedIn(true));
-    const fetchMock = okApkgFetch();
-    vi.stubGlobal('fetch', fetchMock);
-
-    renderUploadForm(<UploadForm setErrorMessage={vi.fn()} />);
-    await new Promise((resolve) => setTimeout(resolve, 100));
-
-    expect(fetchMock).not.toHaveBeenCalled();
-  });
-
-  test('keeps asking until the account pays, then gives up after the wait and clears the marker', async () => {
-    vi.useFakeTimers({ shouldAdvanceTime: true });
-    try {
-      stubSignedInReturn();
-      markThinDeckResume();
-      await saveWithAi(7);
-      const refetch = vi.fn();
-      mockUseUserLocals.mockReturnValue({
-        ...signedIn(false),
-        refetch,
-      } as unknown as ReturnType<typeof useUserLocals>);
-      const fetchMock = okApkgFetch();
-      vi.stubGlobal('fetch', fetchMock);
-
-      renderUploadForm(<UploadForm setErrorMessage={vi.fn()} />);
-      for (let i = 0; i < 20; i++) {
-        await vi.advanceTimersByTimeAsync(2000);
-      }
-
-      expect(refetch.mock.calls.length).toBeGreaterThan(5);
-      expect(thinDeckResumeMarked()).toBe(false);
-      expect(fetchMock).not.toHaveBeenCalled();
-      expect(THIN_DECK_RESUME_WAIT_MS).toBeLessThanOrEqual(40_000);
-    } finally {
-      vi.useRealTimers();
-    }
-  });
-
-  test('keeps asking while the account reads fail, then sends the saved file once when the pass shows', async () => {
-    vi.useFakeTimers({ shouldAdvanceTime: true });
-    try {
-      stubSignedInReturn();
-      markThinDeckResume();
-      await saveWithAi(7);
-      const trackMock = vi.mocked(track);
-      trackMock.mockClear();
-      const answers = [
-        { ...signedIn(false), error: new Error('locals'), isError: true },
-        { ...signedIn(false), error: new Error('locals'), isError: true },
-        signedIn(true),
-      ];
-      let current: ReturnType<typeof useUserLocals> = signedIn(false);
-      const refetch = vi.fn(async () => {
-        current = (answers.shift() ?? current) as unknown as ReturnType<
-          typeof useUserLocals
-        >;
-      });
-      mockUseUserLocals.mockImplementation(
-        () =>
-          ({ ...current, refetch }) as unknown as ReturnType<
-            typeof useUserLocals
-          >
-      );
-      const fetchMock = okApkgFetch();
-      vi.stubGlobal('fetch', fetchMock);
-
-      renderUploadForm(<UploadForm setErrorMessage={vi.fn()} />);
-      for (let i = 0; i < 6; i++) {
-        await vi.advanceTimersByTimeAsync(2000);
-      }
-
-      expect(refetch).toHaveBeenCalledTimes(3);
-      expect(aiFlagFromFetch(fetchMock, '/api/upload/file')).toBe('true');
-      expect(
-        trackMock.mock.calls.filter(
-          ([name]) => name === 'thin_deck_ai_unlock_clicked'
-        )
-      ).toEqual([['thin_deck_ai_unlock_clicked', { plan: 'resumed' }]]);
-    } finally {
-      vi.useRealTimers();
-    }
-  });
-
-  test('sends nothing and asks nothing again when the first account read fails on the way back', async () => {
-    vi.useFakeTimers({ shouldAdvanceTime: true });
-    try {
-      stubSignedInReturn();
-      markThinDeckResume();
-      await saveWithAi(7);
-      const refetch = vi.fn();
-      mockUseUserLocals.mockReturnValue({
-        data: undefined,
-        isLoading: false,
-        error: new Error('locals'),
-        isError: true,
-        refetch,
-      } as unknown as ReturnType<typeof useUserLocals>);
-      const fetchMock = okApkgFetch();
-      vi.stubGlobal('fetch', fetchMock);
-
-      renderUploadForm(<UploadForm setErrorMessage={vi.fn()} />);
-      for (let i = 0; i < 20; i++) {
-        await vi.advanceTimersByTimeAsync(2000);
-      }
-
-      expect(refetch).not.toHaveBeenCalled();
-      expect(fetchMock).not.toHaveBeenCalled();
-      expect(await getPendingUploadStore().load()).toMatchObject({
-        ownerId: 7,
-        aiFlag: 'true',
-      });
-    } finally {
-      vi.useRealTimers();
-    }
-  });
-
-  test('drops a marker left behind when the page is not a return from checkout', async () => {
-    markThinDeckResume();
-    await saveWithAi(null);
-    vi.stubGlobal('fetch', okApkgFetch());
-
-    renderUploadForm(<UploadForm setErrorMessage={vi.fn()} />);
-
-    await waitFor(() => expect(thinDeckResumeMarked()).toBe(false));
-  });
-});
-
 describe('UploadForm last deck for a signed-out pass holder', () => {
   const TOKEN = '0b6f2c1e-3a4d-4e5f-8a9b-1c2d3e4f5a6b';
   const signedOutVisitor = {
@@ -16022,8 +15095,8 @@ describe('UploadForm folded toggles notice, signed in', () => {
     ) as Array<[string, RequestInit]>;
   }
 
-  it('shows the free offer above the thin-deck Claude offer and resends without AI', async () => {
-    setPayingWithFeatures({ thinDeckAiOffer: true });
+  it('resends the free offer on a thin deck without AI', async () => {
+    setPayingWithFeatures({});
     const fetchMock = routeFetch({
       'X-Card-Count': '2',
       'X-Upload-Owner': '2',
@@ -16038,14 +15111,6 @@ describe('UploadForm folded toggles notice, signed in', () => {
     const promote = await screen.findByRole('button', {
       name: 'Make cards from the inner toggles too',
     });
-    const thinOffer = screen.getByRole('region', {
-      name: 'Preview what Claude would write from this file',
-    });
-    expect(
-      promote.compareDocumentPosition(thinOffer) &
-        Node.DOCUMENT_POSITION_FOLLOWING
-    ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
-
     await act(async () => {
       promote.click();
     });

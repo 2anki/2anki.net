@@ -67,15 +67,6 @@ import { ColorFlattenedNotice } from '../../../DownloadsPage/components/ColorFla
 import { StructureRescuedNotice } from '../../../DownloadsPage/components/StructureRescuedNotice';
 import { ThinDeckNotice } from '../../../DownloadsPage/components/ThinDeckNotice';
 import type { ThinDeckReason } from '../../../DownloadsPage/helpers/getThinDeckSignal';
-import { ThinDeckAiOffer } from '../ThinDeckAiOffer/ThinDeckAiOffer';
-import { isThinDeck } from '../ThinDeckAiOffer/isThinDeck';
-import {
-  THIN_DECK_RESUME_POLL_MS,
-  THIN_DECK_RESUME_WAIT_MS,
-  clearThinDeckResume,
-  markThinDeckResume,
-  thinDeckResumeMarked,
-} from '../ThinDeckAiOffer/thinDeckResume';
 import { ConversionResult } from '../../../DownloadsPage/components/ConversionResult/ConversionResult';
 import { OverSplitNotice } from './OverSplitNotice';
 import { FoldedTogglesNotice } from './FoldedTogglesNotice';
@@ -654,7 +645,7 @@ function thinDeckNoticeReason(
 }
 
 // Requests a Claude button sent (the empty state's and the PDF question's
-// "Make cards with AI", the thin-deck full deck), so Try again and
+// "Make cards with AI"), so Try again and
 // a resumed upload can tell them from an upload that followed the settings.
 const CLAUDE_RESENDS = new WeakSet<FormData>();
 
@@ -1114,10 +1105,6 @@ function UploadForm({
   const currentOwnerId = userLocals?.user?.id ?? null;
   const isPaying = isPayingUser(userLocals?.locals);
   const passFirst = userLocals?.features?.limitWallPassFirst === true;
-  const thinDeckOfferFile =
-    userLocals?.features?.thinDeckAiOffer === true && rescueFiles.length === 1
-      ? rescueFiles[0]
-      : null;
   const [dayPassPending, setDayPassPending] = useState(false);
   const [anonCopyRecovered, setAnonCopyRecovered] = useState(false);
   const [deckKeptForAccount, setDeckKeptForAccount] = useState(false);
@@ -1291,12 +1278,6 @@ function UploadForm({
   useEffect(() => {
     if (aiPreviewResumeRef.current) return;
     if (passSessionToken == null || userLocalsLoading || isAuthenticated) {
-      return;
-    }
-    if (thinDeckResumeMarked()) {
-      // The file waits on this device; the thin deck resume below sends it.
-      storePassToken(passSessionToken);
-      clearAiPreviewCheckout();
       return;
     }
     aiPreviewResumeRef.current = true;
@@ -1854,26 +1835,10 @@ function UploadForm({
     if (giftRedoDeck != null) track('ai_gift_redo_shown');
   }, [giftRedoDeck]);
 
-  const thinDeckSlot =
-    !giftRedoOffered &&
-    !aiOn &&
-    !lastSubmitUsedAi &&
-    !sampleRun &&
-    cardsHeldBack === 0 &&
-    thinDeckOfferFile != null &&
-    isThinDeck(cardCount, thinDeckOfferFile.name, thinDeckOfferFile.size)
-      ? { file: thinDeckOfferFile, cardCount }
-      : null;
-  const thinDeckAiOffer = keptFilesBelongElsewhere ? null : thinDeckSlot;
-
   const thinNoticeDeck =
     zoneState === 'success' &&
     !aiOn &&
     cardsHeldBack === 0 &&
-    (giftRedoOffered ||
-      thinDeckOfferFile == null ||
-      sampleRun ||
-      lastSubmitUsedAi) &&
     isThinPdfOrTxtDeck(cardCount, currentFilename());
   const creditsRead = useAiCreditsRead(
     thinNoticeDeck && isAuthenticated && isPaying
@@ -1908,18 +1873,16 @@ function UploadForm({
   // The line saying the session changed takes the place of an offer: one this
   // deck showed before the change, or one the session now on the page would
   // get. A deck that never had an offer gets no line.
-  const successOfferOnScreen = thinDeckAiOffer != null || giftRedoOffered;
   const [successOfferShown, setSuccessOfferShown] = useState(false);
   useEffect(() => {
     if (zoneState !== 'success') {
       setSuccessOfferShown(false);
-    } else if (successOfferOnScreen) {
+    } else if (giftRedoOffered) {
       setSuccessOfferShown(true);
     }
-  }, [zoneState, successOfferOnScreen]);
+  }, [zoneState, giftRedoOffered]);
   const successSignInChanged =
-    keptFilesBelongElsewhere &&
-    (successOfferShown || thinDeckSlot != null || giftRedoSlot);
+    keptFilesBelongElsewhere && (successOfferShown || giftRedoSlot);
 
   const networkErrorOnScreen =
     zoneState === 'error' &&
@@ -2824,10 +2787,7 @@ function UploadForm({
     await resumePendingUpload(offered);
   };
 
-  const resumePendingUpload = async (
-    offered: PendingUpload,
-    recordSend?: () => void
-  ) => {
+  const resumePendingUpload = async (offered: PendingUpload) => {
     setUploadingFiles(offered.files);
     setZoneState('converting');
     setProgressWidth(10);
@@ -2878,103 +2838,10 @@ function UploadForm({
     // The saved files go back under the account that saved them, even when
     // another tab signed in since this page last read the account.
     formData.set(KEPT_OWNER_FIELD, senderField(upload.ownerId));
-    recordSend?.();
     resumedUploadRef.current = true;
     keepSubmittedFiles(upload.files, upload.ownerId);
     void runFileUpload(formData, upload.files, false, 'resume');
   };
-
-  // The file a free person left behind to buy a Day Pass from the thin deck
-  // offer. Saved before checkout so the return can send it again with AI on.
-  const saveThinDeckForCheckout = async (): Promise<void> => {
-    const file = thinDeckOfferFile;
-    if (file == null) return;
-    await getPendingUploadStore().save({
-      files: withinStorableSize([file]),
-      filename: file.name,
-      sizeBytes: file.size,
-      submittedAt: Date.now(),
-      recoveryToken: null,
-      ownerId: rescueFilesOwner ?? null,
-      ownerUnknown: rescueFilesOwner === undefined,
-      aiFlag: 'true',
-      claudeResend: true,
-    });
-    // The store swallows write errors, so mark only a file that is really there.
-    const saved = await getPendingUploadStore().load();
-    if (saved != null && saved.files.length > 0) {
-      markThinDeckResume();
-    }
-  };
-
-  // Back from the Day Pass checkout of the thin deck offer: send the saved
-  // file again with AI on, no re-upload. A signed-in pass only counts once the
-  // account shows as paying, which the webhook can lag behind the return by a
-  // moment, so the page asks again for a few seconds; past that the saved file
-  // is left on the one-tap Continue banner.
-  const thinDeckResumeRef = useRef(false);
-  const thinDeckResumeStartedAt = useRef<number | null>(null);
-  const [thinDeckPollTick, setThinDeckPollTick] = useState(0);
-  // The marker only belongs to the return it was set for. A page opened any
-  // other way (cancelled checkout, a reload, a later visit) drops it.
-  useEffect(() => {
-    if (!(returnedFromCheckout || passSessionToken != null)) {
-      clearThinDeckResume();
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-  useEffect(() => {
-    if (thinDeckResumeRef.current || userLocalsLoading || sample) return;
-    // A failed read before the wait began leaves no account to wait on; one
-    // during the wait is asked again, still within the wait.
-    if (userLocalsFailed && thinDeckResumeStartedAt.current == null) return;
-    if (!(returnedFromCheckout || passSessionToken != null)) return;
-    if (!thinDeckResumeMarked()) return;
-    const waitingForPass = userLocalsFailed || (isAuthenticated && !isPaying);
-    if (waitingForPass) {
-      thinDeckResumeStartedAt.current ??= Date.now();
-      if (
-        Date.now() - thinDeckResumeStartedAt.current >=
-        THIN_DECK_RESUME_WAIT_MS
-      ) {
-        clearThinDeckResume();
-        return;
-      }
-      const timer = setTimeout(() => {
-        void refetchUserLocals();
-        setThinDeckPollTick((tick) => tick + 1);
-      }, THIN_DECK_RESUME_POLL_MS);
-      return () => clearTimeout(timer);
-    }
-    thinDeckResumeRef.current = true;
-    clearThinDeckResume();
-    void (async () => {
-      const upload = await getPendingUploadStore().load();
-      if (
-        upload == null ||
-        upload.aiFlag !== 'true' ||
-        upload.files.length === 0 ||
-        zoneStateRef.current !== 'idle'
-      ) {
-        return;
-      }
-      if (savedBySomeoneElse(upload)) {
-        clearPendingUpload();
-        return;
-      }
-      await resumePendingUpload(upload, () =>
-        track('thin_deck_ai_unlock_clicked', { plan: 'resumed' })
-      );
-    })();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [
-    userLocalsLoading,
-    userLocalsFailed,
-    isAuthenticated,
-    isPaying,
-    userLocals,
-    thinDeckPollTick,
-  ]);
 
   // A zip of notes handed over from Print or CSV: convert it straight away.
   // The upload card hands over the files from its convert step the same
@@ -3843,20 +3710,6 @@ function UploadForm({
             }
           />
         )}
-      {thinDeckAiOffer != null && (
-        <ThinDeckAiOffer
-          file={thinDeckAiOffer.file}
-          cardCount={thinDeckAiOffer.cardCount}
-          isPaying={isPaying}
-          busy={resendPending}
-          onMakeFullDeck={() =>
-            rerunWithAi(rescueFiles, 'thinDeckFull', () =>
-              track('thin_deck_ai_unlock_clicked', { plan: 'paying' })
-            )
-          }
-          onBeforeCheckout={saveThinDeckForCheckout}
-        />
-      )}
       {thinNoticeDeck && !switchLineShown && thinNoticeReason != null && (
         <div className={formStyles.warningInline}>
           <ThinDeckNotice

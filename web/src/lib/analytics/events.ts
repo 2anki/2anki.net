@@ -154,9 +154,6 @@ export const KNOWN_EVENTS = new Set([
   'semester_renewal_clicked',
   'ai_preview_shown',
   'ai_preview_pass_clicked',
-  'thin_deck_ai_offer_shown',
-  'thin_deck_ai_optin_clicked',
-  'thin_deck_ai_unlock_clicked',
   'layout_shift_reported',
 ] as const);
 

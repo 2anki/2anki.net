@@ -58,14 +58,10 @@ import { ResumeAnonymousAiPreviewUseCase } from '../usecases/uploads/ResumeAnony
 import { AnonymousPassRepository } from '../data_layer/AnonymousPassRepository';
 import { getCheckoutSessionBinding } from '../usecases/checkout/getCheckoutSessionBinding';
 import { getStripe } from '../lib/integrations/stripe';
-import { ThinDeckAiPreviewController } from '../controllers/Upload/ThinDeckAiPreviewController';
 import { SampleUploadController } from '../controllers/Upload/SampleUploadController';
 import { ConvertSampleDeckUseCase } from '../usecases/uploads/ConvertSampleDeckUseCase';
 import { getAiBudgetStatus } from '../lib/claude/aiSpendGuard';
-import {
-  PDF_UNLOCK_MAX_UPLOAD_BYTES,
-  THIN_DECK_PREVIEW_MAX_UPLOAD_BYTES,
-} from '../lib/upload/uploadSizeLimits';
+import { PDF_UNLOCK_MAX_UPLOAD_BYTES } from '../lib/upload/uploadSizeLimits';
 
 const UploadRouter = () => {
   const router = express.Router();
@@ -116,7 +112,6 @@ const UploadRouter = () => {
   const claimRecoveryDeckController = new ClaimRecoveryDeckController(
     new ClaimRecoveryDeckUseCase(new StorageHandler(), uploadService)
   );
-  const thinDeckAiPreviewController = new ThinDeckAiPreviewController();
   const readCheckoutBinding = (sessionId: string) => {
     const key = process.env.STRIPE_KEY;
     const stripe = key == null || key === '' ? undefined : getStripe();
@@ -445,36 +440,6 @@ const UploadRouter = () => {
     }).single('file'),
     normalizeUploadFilenames,
     (req, res) => saveNativeDeckController.save(req, res)
-  );
-
-  /**
-   * @swagger
-   * /api/upload/thin-deck-preview:
-   *   post:
-   *     summary: Sample the cards Claude would write from a file
-   *     description: Sends the text of the first pages to Claude and returns at most five sample cards. Runs only when the form field consent is claude, which the page sets when the person taps the preview button. Nothing is stored.
-   *     tags: [Upload]
-   *     responses:
-   *       200:
-   *         description: Sample cards, or kind unavailable or unsupported
-   *       400:
-   *         description: Consent or file missing
-   *       403:
-   *         description: Origin not allowed
-   *       404:
-   *         description: Not available
-   */
-  router.post(
-    '/api/upload/thin-deck-preview',
-    RequireAllowedOrigin,
-    thinDeckAiPreviewController.guard,
-    multer({
-      storage: multer.memoryStorage(),
-      limits: { fileSize: THIN_DECK_PREVIEW_MAX_UPLOAD_BYTES, files: 1 },
-    }).single('file'),
-    normalizeUploadFilenames,
-    thinDeckAiPreviewController.bodyReceived,
-    (req, res) => thinDeckAiPreviewController.preview(req, res)
   );
 
   router.post(
