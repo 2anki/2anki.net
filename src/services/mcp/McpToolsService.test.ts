@@ -18,6 +18,7 @@ import {
 } from './McpToolsService';
 import { makeFreeQuotaReachedError } from '../../usecases/imageOcclusion/PhotoToFlashcardsUseCase';
 import { DeckPersistence } from './McpDeckPersistence';
+import { readSubdeckCardList } from './subdeckCardList';
 import { JobWithDownloadKey } from '../../data_layer/JobRepository';
 import ApkgPreviewService from '../ApkgPreviewService/ApkgPreviewService';
 import { ApkgTooLargeError } from '../ApkgPreviewService/extractApkg';
@@ -50,10 +51,12 @@ function makeService(overrides: {
   incrementCardUsage?: Mock;
   holdForPlan?: Mock;
   hasWaitingHold?: Mock;
+  holdPartForPlan?: Mock;
   baseUrl?: string;
 }) {
   const holdForPlan = overrides.holdForPlan ?? vi.fn(async () => null);
   const hasWaitingHold = overrides.hasWaitingHold ?? vi.fn(async () => false);
+  const holdPartForPlan = overrides.holdPartForPlan ?? vi.fn(async () => null);
   const jobLister = {
     getJobsByOwner: vi.fn(async () => overrides.jobs ?? []),
   };
@@ -117,7 +120,7 @@ function makeService(overrides: {
     deckPersistence,
     photoToFlashcards,
     usersRepository,
-    { holdForPlan, hasWaitingHold },
+    { holdForPlan, hasWaitingHold, holdPartForPlan },
     overrides.baseUrl ?? 'https://mcp.test'
   );
   return {
@@ -132,6 +135,7 @@ function makeService(overrides: {
     incrementCardUsage,
     previewService,
     holdForPlan,
+    holdPartForPlan,
   };
 }
 
@@ -530,6 +534,7 @@ describe('McpToolsService.getDeckPreview, size check against storage', () => {
       {
         holdForPlan: vi.fn(async () => null),
         hasWaitingHold: vi.fn(async () => false),
+        holdPartForPlan: vi.fn(async () => null),
       },
       'https://mcp.test'
     );
@@ -1801,6 +1806,8 @@ describe('McpToolsService.createDeck with subdecks', () => {
     { front: 'ni', back: '2', deck: 'Vocabulary' },
   ];
 
+  const HELD_DATE = new Date('2026-11-09T12:00:00Z');
+
   const vocabularyCards = (count: number) =>
     Array.from({ length: count }, (_, index) => ({
       front: `word ${index}`,
@@ -1909,15 +1916,412 @@ describe('McpToolsService.createDeck with subdecks', () => {
     expect(incrementCardUsage).toHaveBeenCalledWith('owner-9', 3);
   });
 
-  it('blocks an over-limit free user with the limit error and does not package or bill', async () => {
-    const persist = vi.fn(async () => 'k');
-    const incrementCardUsage = vi.fn();
-    const getCardUsage = vi.fn(async () => ({ cards_used: 99 }));
-    const { service } = makeService({
-      persist,
-      incrementCardUsage,
-      getCardUsage,
+  describe('over the free allowance', () => {
+    const HELD_UNTIL = new Date('2026-11-09T12:00:00Z');
+
+    beforeEach(() => {
+      trackMock.mockClear();
     });
+
+    function flatPartialUpload(
+      delivered: number,
+      heldBack: number,
+      heldUntil: string | null
+    ): UploadEntrypoint {
+      return (_req, res) => {
+        res.set('X-Card-Count', String(delivered));
+        res.set('File-Name', 'JLPT N5.apkg');
+        res.set('X-Cards-Held-Back', String(heldBack));
+        if (heldUntil != null) {
+          res.set('X-Held-For-Plan', '1');
+          res.set('X-Held-Until', heldUntil);
+        }
+        res.status(200).send(Buffer.from('APKG-BYTES'));
+      };
+    }
+
+    function flatOverLimit(cardCount: number): UploadEntrypoint {
+      return (_req, res) => {
+        res.set('X-Cards-Over-Limit', String(cardCount));
+        res.redirect('/limit?kind=card_count');
+      };
+    }
+
+    const flatCards = () =>
+      subdeckCards().map(({ front, back }) => ({ front, back }));
+
+    function paywallEvents() {
+      return trackMock.mock.calls.filter(([name]) => name === 'paywall_shown');
+    }
+
+    function persistedDecks(persist: Mock) {
+      const deckInfo = persist.mock.calls[0][3] as Buffer;
+      return (
+        JSON.parse(deckInfo.toString('utf-8')) as {
+          name: string;
+          cards: unknown[];
+        }[]
+      ).map((deck) => ({ name: deck.name, cards: deck.cards.length }));
+    }
+
+    it('delivers the cards that fit, first subdeck first, and bills only those', async () => {
+      const incrementCardUsage = vi.fn();
+      const { service, persist } = makeService({
+        getCardUsage: vi.fn(async () => ({ cards_used: 98 })),
+        incrementCardUsage,
+      });
+
+      const result = await service.createDeck(
+        subdeckCards(),
+        'JLPT N5',
+        undefined,
+        'owner-9',
+        {}
+      );
+
+      expect(persistedDecks(persist)).toEqual([
+        { name: 'JLPT N5::Vocabulary', cards: 2 },
+      ]);
+      expect(result).toMatchObject({
+        kind: 'deck',
+        cardCount: 2,
+        cards_delivered: 2,
+        cards_held_back: 1,
+        filename: 'JLPT N5.apkg',
+        downloadUrl: expect.stringMatching(/^https:\/\/mcp\.test\/api\/mcp\//),
+        summary: 'Deck ready: JLPT N5. 2 of 3 cards.',
+        applied: { subdecks: [{ deck: 'JLPT N5::Vocabulary', cards: 2 }] },
+      });
+      expect(incrementCardUsage).toHaveBeenCalledWith('owner-9', 2);
+    });
+
+    it('saves every card with its subdeck for a plan', async () => {
+      const holdPartForPlan = vi.fn(async () => HELD_UNTIL);
+      const { service } = makeService({
+        getCardUsage: vi.fn(async () => ({ cards_used: 98 })),
+        holdPartForPlan,
+      });
+
+      await service.createDeck(
+        subdeckCards(),
+        'JLPT N5',
+        undefined,
+        'owner-9',
+        {
+          requestId: 'req-7',
+        }
+      );
+
+      expect(holdPartForPlan).toHaveBeenCalledWith(
+        'owner-9',
+        expect.anything(),
+        2,
+        1,
+        {},
+        'req-7'
+      );
+      const heldFile = (holdPartForPlan.mock.calls[0] as unknown[])[1] as {
+        originalname: string;
+        buffer: Buffer;
+      };
+      expect(readSubdeckCardList(heldFile)).toEqual({
+        title: 'JLPT N5',
+        cards: subdeckCards(),
+      });
+    });
+
+    it.each([
+      ['control', 'owner-9', HELD_UNTIL],
+      ['control', 'owner-9', null],
+      ['test', '42', HELD_UNTIL],
+      ['test', '42', null],
+    ])(
+      'gives the %s arm the same message, link and event as a flat deck (owner %s, saved until %s)',
+      async (_arm, owner, heldUntil) => {
+        const getCardUsage = () => vi.fn(async () => ({ cards_used: 98 }));
+        const flat = makeService({
+          getCardUsage: getCardUsage(),
+          uploadEntry: flatPartialUpload(
+            2,
+            1,
+            heldUntil == null ? null : '2026-11-09'
+          ),
+        });
+        const flatResult = await flat.service.createDeck(
+          flatCards(),
+          'JLPT N5',
+          undefined,
+          owner,
+          {}
+        );
+        const flatEvents = paywallEvents();
+        trackMock.mockClear();
+        const subdeck = makeService({
+          getCardUsage: getCardUsage(),
+          holdPartForPlan: vi.fn(async () => heldUntil),
+        });
+
+        const result = await subdeck.service.createDeck(
+          subdeckCards(),
+          'JLPT N5',
+          undefined,
+          owner,
+          {}
+        );
+
+        const fields = (value: unknown) => {
+          const { next_step, plan_notice, summary } = value as Record<
+            string,
+            unknown
+          >;
+          return { next_step, plan_notice, summary };
+        };
+        expect(fields(result)).toEqual(fields(flatResult));
+        expect(paywallEvents()).toEqual(flatEvents);
+        expect(flatEvents).toHaveLength(1);
+      }
+    );
+
+    it('links the rest to the plans page by kind, arm and saved-until date', async () => {
+      const { service } = makeService({
+        getCardUsage: vi.fn(async () => ({ cards_used: 98 })),
+        holdPartForPlan: vi.fn(async () => HELD_UNTIL),
+      });
+
+      const result = (await service.createDeck(
+        subdeckCards(),
+        'JLPT N5',
+        undefined,
+        'owner-9',
+        {}
+      )) as { next_step: McpNextStep };
+
+      expect(result.next_step).toEqual({
+        plans_url:
+          'https://2anki.net/pricing/?ref=mcp&k=partial&a=a&held_until=2026-11-09',
+        upgrade_url:
+          'https://2anki.net/pricing/?ref=mcp&k=partial&a=a&held_until=2026-11-09',
+        cards_held_back: 1,
+        cards_delivered: 2,
+        held_until: '2026-11-09',
+      });
+    });
+
+    it.each([
+      ['control', 'owner-9'],
+      ['test', '42'],
+    ])(
+      'saves the whole subdeck deck for a plan when no free cards are left, as a flat deck (%s arm)',
+      async (_arm, owner) => {
+        const flat = makeService({
+          getCardUsage: vi.fn(async () => ({ cards_used: 100 })),
+          uploadEntry: flatOverLimit(3),
+          holdForPlan: vi.fn(async () => HELD_UNTIL),
+        });
+        const flatResult = await flat.service.createDeck(
+          flatCards(),
+          'JLPT N5',
+          undefined,
+          owner,
+          {}
+        );
+        const flatEvents = paywallEvents();
+        trackMock.mockClear();
+        const holdForPlan = vi.fn(async () => HELD_UNTIL);
+        const incrementCardUsage = vi.fn();
+        const { service, persist } = makeService({
+          getCardUsage: vi.fn(async () => ({ cards_used: 100 })),
+          holdForPlan,
+          incrementCardUsage,
+        });
+
+        const result = await service.createDeck(
+          subdeckCards(),
+          'JLPT N5',
+          undefined,
+          owner,
+          {}
+        );
+
+        expect(result).toMatchObject({ kind: 'held', cardCount: 3 });
+        expect(result).toEqual(flatResult);
+        expect(paywallEvents()).toEqual(flatEvents);
+        expect(holdForPlan).toHaveBeenCalledWith(
+          owner,
+          expect.anything(),
+          3,
+          {},
+          undefined
+        );
+        const heldFile = (holdForPlan.mock.calls[0] as unknown[])[1] as {
+          originalname: string;
+          buffer: Buffer;
+        };
+        expect(readSubdeckCardList(heldFile)?.cards).toEqual(subdeckCards());
+        expect(persist).not.toHaveBeenCalled();
+        expect(incrementCardUsage).not.toHaveBeenCalled();
+      }
+    );
+
+    it('refuses as a flat deck does when no free cards are left and the deck cannot be saved', async () => {
+      const flat = makeService({
+        getCardUsage: vi.fn(async () => ({ cards_used: 100 })),
+        uploadEntry: flatOverLimit(3),
+      });
+      const flatResult = await flat.service.createDeck(
+        flatCards(),
+        'JLPT N5',
+        undefined,
+        'owner-9',
+        {}
+      );
+      const { service, persist } = makeService({
+        getCardUsage: vi.fn(async () => ({ cards_used: 100 })),
+      });
+
+      const result = await service.createDeck(
+        subdeckCards(),
+        'JLPT N5',
+        undefined,
+        'owner-9',
+        {}
+      );
+
+      expect(result).toMatchObject({ kind: 'error', code: 'monthly_limit' });
+      expect(result).toEqual(flatResult);
+      expect(persist).not.toHaveBeenCalled();
+    });
+
+    it('delivers 21 cards of a bigger throwaway-email deck and names that cap', async () => {
+      const holdPartForPlan = vi.fn(async () => HELD_UNTIL);
+      const { service, persist } = makeService({
+        getCardUsage: vi.fn(async () => ({
+          cards_used: 30,
+          disposable_email: true,
+        })),
+        holdPartForPlan,
+      });
+
+      const result = await service.createDeck(
+        vocabularyCards(22),
+        'Big deck',
+        undefined,
+        'owner-9',
+        {}
+      );
+
+      expect(result).toMatchObject({
+        kind: 'deck',
+        cardCount: 21,
+        cards_held_back: 1,
+      });
+      expect(persistedDecks(persist)).toEqual([
+        { name: 'Big deck::Vocabulary', cards: 21 },
+      ]);
+      const notice = (result as { plan_notice: string }).plan_notice;
+      expect(notice).toContain(
+        'an account with a throwaway email address can convert at most 21 cards at once'
+      );
+      expect(notice).toContain('permanent email address');
+      expect(holdPartForPlan).toHaveBeenCalledWith(
+        'owner-9',
+        expect.anything(),
+        21,
+        1,
+        {},
+        undefined
+      );
+    });
+
+    it('cuts a throwaway-email account at the month like any free account', async () => {
+      const { service } = makeService({
+        getCardUsage: vi.fn(async () => ({
+          cards_used: 99,
+          disposable_email: true,
+        })),
+      });
+
+      const result = await service.createDeck(
+        subdeckCards(),
+        'JLPT N5',
+        undefined,
+        'owner-9',
+        {}
+      );
+
+      expect(result).toMatchObject({ kind: 'deck', cardCount: 1 });
+      expect((result as { plan_notice: string }).plan_notice).toContain(
+        "This deck has the first card of 3, which is what was left of this month's 100 free cards."
+      );
+    });
+
+    it.each([
+      [30, false],
+      [21, true],
+    ])(
+      'tells the test arm whether a %i-card deck cut at the month fits a throwaway-email account after the reset',
+      async (cardCount, fits) => {
+        const { service } = makeService({
+          getCardUsage: vi.fn(async () => ({
+            cards_used: 90,
+            disposable_email: true,
+          })),
+        });
+
+        const result = await service.createDeck(
+          vocabularyCards(cardCount),
+          'JLPT N5',
+          undefined,
+          '42',
+          {}
+        );
+
+        expect(result).toMatchObject({
+          kind: 'deck',
+          cardCount: 10,
+          next_step: { fits_free_after_reset: fits },
+        });
+      }
+    );
+
+    it('leaves out whether the deck fits after the reset when the terms read fails', async () => {
+      const warn = vi
+        .spyOn(console, 'warn')
+        .mockImplementation(() => undefined);
+      const getCardUsage = vi
+        .fn()
+        .mockResolvedValueOnce({ cards_used: 90, disposable_email: true })
+        .mockRejectedValue(new Error('database unavailable'));
+      const { service } = makeService({ getCardUsage });
+
+      const result = await service.createDeck(
+        vocabularyCards(30),
+        'JLPT N5',
+        undefined,
+        '42',
+        {}
+      );
+
+      expect(result).toMatchObject({ kind: 'deck', cardCount: 10 });
+      expect(
+        (result as { next_step: McpNextStep }).next_step
+      ).not.toHaveProperty('fits_free_after_reset');
+      expect((result as { plan_notice: string }).plan_notice).not.toContain(
+        'full deck fits'
+      );
+      warn.mockRestore();
+    });
+  });
+
+  it('leaves a free subdeck deck under the allowance whole, with no plan lines or hold', async () => {
+    const holdForPlan = vi.fn(async () => HELD_DATE);
+    const holdPartForPlan = vi.fn(async () => HELD_DATE);
+    const { service, persist } = makeService({
+      getCardUsage: vi.fn(async () => ({ cards_used: 97 })),
+      holdForPlan,
+      holdPartForPlan,
+    });
+
     const result = await service.createDeck(
       subdeckCards(),
       'JLPT N5',
@@ -1925,64 +2329,61 @@ describe('McpToolsService.createDeck with subdecks', () => {
       'owner-9',
       {}
     );
+
     expect(result).toMatchObject({
-      kind: 'error',
-      code: 'monthly_limit',
-      next_step: {
-        plans_url: 'https://2anki.net/pricing/?ref=mcp&k=limit&a=a',
-        cards_held_back: expect.any(Number),
-      },
+      kind: 'deck',
+      cardCount: 3,
+      summary: 'Deck ready: JLPT N5 — 3 cards across 2 subdecks.',
     });
-    const message = (result as { message: string }).message;
-    expect(message).toContain('https://2anki.net/pricing/?ref=mcp&k=limit&a=a');
-    expect(message).toMatch(/\d+ cards were held back\. The count resets on /);
-    expect(trackMock).toHaveBeenCalledWith(
-      'paywall_shown',
-      expect.objectContaining({
-        userId: null,
-        props: {
-          source: 'mcp',
-          surface: 'mcp',
-          kind: 'card_count',
-          limit_kind: 'limit',
-          arm: 'a',
-          cards_held_back: (
-            result as { next_step: { cards_held_back: number } }
-          ).next_step.cards_held_back,
-          held_for_plan: false,
-          cards_delivered: 0,
-        },
-      })
-    );
-    expect(persist).not.toHaveBeenCalled();
-    expect(incrementCardUsage).not.toHaveBeenCalled();
+    expect(result).not.toHaveProperty('next_step');
+    expect(result).not.toHaveProperty('plan_notice');
+    expect(result).not.toHaveProperty('cards_held_back');
+    expect(persist).toHaveBeenCalledTimes(1);
+    expect(holdForPlan).not.toHaveBeenCalled();
+    expect(holdPartForPlan).not.toHaveBeenCalled();
   });
 
-  it('refuses a throwaway-email deck over the per-deck cap and names that cap', async () => {
-    const persist = vi.fn(async () => 'k');
-    const getCardUsage = vi.fn(async () => ({
-      cards_used: 30,
-      disposable_email: true,
-    }));
-    const { service } = makeService({ persist, getCardUsage });
+  it.each([
+    ['a monthly or yearly subscriber', { subscriber: true }],
+    ['an Auto Sync subscriber', { subscriber: true, patreon: false }],
+    ['a pass holder', { subscriber: true, passKind: 'day' }],
+    ['a lifetime account', { patreon: true }],
+  ])(
+    'gives %s the whole subdeck deck at any usage, with no plan lines or hold',
+    async (_label, locals) => {
+      const holdForPlan = vi.fn(async () => HELD_DATE);
+      const holdPartForPlan = vi.fn(async () => HELD_DATE);
+      const incrementCardUsage = vi.fn();
+      const getCardUsage = vi.fn(async () => ({ cards_used: 9999 }));
+      const { service, persist } = makeService({
+        getCardUsage,
+        holdForPlan,
+        holdPartForPlan,
+        incrementCardUsage,
+      });
 
-    const result = await service.createDeck(
-      vocabularyCards(22),
-      'Big deck',
-      undefined,
-      'owner-9',
-      {}
-    );
+      const result = await service.createDeck(
+        subdeckCards(),
+        'JLPT N5',
+        undefined,
+        'owner-9',
+        locals
+      );
 
-    expect(result).toMatchObject({ kind: 'error', code: 'monthly_limit' });
-    const message = (result as { message: string }).message;
-    expect(message).toContain(
-      'an account with a throwaway email address can convert at most 21 cards at once'
-    );
-    expect(message).toContain('permanent email address');
-    expect(message).not.toContain('100 cards for this month');
-    expect(persist).not.toHaveBeenCalled();
-  });
+      expect(result).toMatchObject({
+        kind: 'deck',
+        cardCount: 3,
+        summary: 'Deck ready: JLPT N5 — 3 cards across 2 subdecks.',
+      });
+      expect(result).not.toHaveProperty('next_step');
+      expect(result).not.toHaveProperty('plan_notice');
+      expect(getCardUsage).not.toHaveBeenCalled();
+      expect(persist).toHaveBeenCalledTimes(1);
+      expect(incrementCardUsage).toHaveBeenCalledWith('owner-9', 3);
+      expect(holdForPlan).not.toHaveBeenCalled();
+      expect(holdPartForPlan).not.toHaveBeenCalled();
+    }
+  );
 
   it('makes a throwaway-email deck within the per-deck cap while the month has room', async () => {
     const getCardUsage = vi.fn(async () => ({
@@ -2000,81 +2401,6 @@ describe('McpToolsService.createDeck with subdecks', () => {
     );
 
     expect(result).toMatchObject({ kind: 'deck', cardCount: 3 });
-  });
-
-  it('refuses a throwaway-email account at the monthly limit like any free account', async () => {
-    const getCardUsage = vi.fn(async () => ({
-      cards_used: 99,
-      disposable_email: true,
-    }));
-    const { service } = makeService({ getCardUsage });
-
-    const result = await service.createDeck(
-      subdeckCards(),
-      'JLPT N5',
-      undefined,
-      'owner-9',
-      {}
-    );
-
-    expect(result).toMatchObject({ kind: 'error', code: 'monthly_limit' });
-    expect((result as { message: string }).message).toContain(
-      "the free plan's 100 cards for this month"
-    );
-  });
-
-  it.each([
-    [30, false],
-    [21, true],
-  ])(
-    'tells the test arm whether a %i-card deck refused at the month fits a throwaway-email account after the reset',
-    async (cardCount, fits) => {
-      const getCardUsage = vi.fn(async () => ({
-        cards_used: 90,
-        disposable_email: true,
-      }));
-      const { service } = makeService({ getCardUsage });
-
-      const result = await service.createDeck(
-        vocabularyCards(cardCount),
-        'JLPT N5',
-        undefined,
-        '42',
-        {}
-      );
-
-      expect(result).toMatchObject({
-        kind: 'error',
-        code: 'monthly_limit',
-        next_step: { fits_free_after_reset: fits },
-      });
-    }
-  );
-
-  it('leaves out whether a refused deck fits after the reset when the terms read fails', async () => {
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-    const getCardUsage = vi
-      .fn()
-      .mockResolvedValueOnce({ cards_used: 90, disposable_email: true })
-      .mockRejectedValue(new Error('database unavailable'));
-    const { service } = makeService({ getCardUsage });
-
-    const result = await service.createDeck(
-      vocabularyCards(30),
-      'JLPT N5',
-      undefined,
-      '42',
-      {}
-    );
-
-    expect(result).toMatchObject({ kind: 'error', code: 'monthly_limit' });
-    expect((result as { next_step: McpNextStep }).next_step).not.toHaveProperty(
-      'fits_free_after_reset'
-    );
-    expect((result as { message: string }).message).not.toContain(
-      'full deck fits'
-    );
-    warn.mockRestore();
   });
 
   it('exempts a throwaway-email account that pays from the cap', async () => {
@@ -2633,8 +2959,8 @@ describe('McpToolsService at the monthly card limit', () => {
     expect(result).toMatchObject({ kind: 'error', code: 'monthly_limit' });
   });
 
-  it('keeps the refusal for a create_deck with subdecks', async () => {
-    const holdForPlan = vi.fn(async () => new Date());
+  it('saves a create_deck with subdecks for a plan instead of refusing it', async () => {
+    const holdForPlan = vi.fn(async () => new Date('2026-11-09T12:00:00Z'));
     const { service } = makeService({
       getCardUsage: vi.fn(async () => ({ cards_used: 100 })),
       holdForPlan,
@@ -2651,8 +2977,15 @@ describe('McpToolsService at the monthly card limit', () => {
       {}
     );
 
-    expect(result).toMatchObject({ kind: 'error', code: 'monthly_limit' });
-    expect(holdForPlan).not.toHaveBeenCalled();
+    expect(result).toMatchObject({
+      kind: 'held',
+      code: 'held_for_plan',
+      cardCount: 2,
+      next_step: {
+        plans_url: PLANS + '&k=held&a=a&held_until=2026-11-09',
+      },
+    });
+    expect(holdForPlan).toHaveBeenCalledTimes(1);
   });
 
   it.each([

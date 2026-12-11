@@ -83,6 +83,7 @@ function realToolsService(fakes: ToolsServiceFakes): McpToolsService {
     {
       holdForPlan: async () => null,
       hasWaitingHold: async () => fakes.heldDeck ?? false,
+      holdPartForPlan: async () => null,
     },
     'https://mcp.test'
   );

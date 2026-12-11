@@ -1406,6 +1406,15 @@ describe('a plan hold claimed after paying', () => {
             requestId
           ),
         hasWaitingHold: (owner) => goldenService().hasConnectorPlanHold(owner),
+        holdPartForPlan: (owner, file, delivered, heldBack, options, id) =>
+          goldenService().holdConnectorPartForPlan(
+            owner,
+            file,
+            delivered,
+            heldBack,
+            options,
+            id
+          ),
       }
     );
   }
@@ -2094,7 +2103,10 @@ describe('the connector at the monthly card limit', () => {
   }));
   const freeLocals = { owner: OWNER, patreon: false, subscriber: false };
 
-  function connector(persisted: string[] = []): McpToolsService {
+  function connector(
+    persisted: string[] = [],
+    users: UsersRepository = {} as UsersRepository
+  ): McpToolsService {
     return new McpToolsService(
       { getJobsByOwner: () => Promise.resolve([]) } as JobLister,
       {} as DownloadService,
@@ -2108,7 +2120,7 @@ describe('the connector at the monthly card limit', () => {
         },
       },
       {} as PhotoToFlashcardsUseCase,
-      {} as UsersRepository,
+      users,
       {
         holdForPlan: (owner, file, cardCount, cardOptions, requestId) =>
           goldenService().holdConnectorDeckForPlan(
@@ -2119,6 +2131,15 @@ describe('the connector at the monthly card limit', () => {
             requestId
           ),
         hasWaitingHold: (owner) => goldenService().hasConnectorPlanHold(owner),
+        holdPartForPlan: (owner, file, delivered, heldBack, options, id) =>
+          goldenService().holdConnectorPartForPlan(
+            owner,
+            file,
+            delivered,
+            heldBack,
+            options,
+            id
+          ),
       }
     );
   }
@@ -2216,6 +2237,185 @@ describe('the connector at the monthly card limit', () => {
     expect(deck.name).toBe('Golden Connector Deck');
     expect(deck.cards[0].tags).toContain('connector-tag');
   }, 20_000);
+
+  describe('for a deck with subdecks', () => {
+    const subdeckCards = cards.map((card, index) => ({
+      ...card,
+      deck: index % 2 === 0 ? 'Alpha' : 'Beta',
+    }));
+    const subscriberLocals = { owner: OWNER, patreon: false, subscriber: true };
+
+    function builtDecks() {
+      return bridgeDecks.map((deck) => ({
+        name: deck.name,
+        cards: deck.cards.length,
+      }));
+    }
+
+    async function claimAsSubscriber() {
+      bridgeDecks.length = 0;
+      population = { ...signedInFree, locals: subscriberLocals };
+      return new ClaimHeldDeckUseCase(
+        heldDecks,
+        new StorageHandler(),
+        goldenService()
+      ).execute({
+        anonId: null,
+        owner: String(OWNER),
+        paying: true,
+        requestId: 'golden-claim',
+      });
+    }
+
+    it('delivers the cards that fit, first subdeck first, and saves the rest for a plan', async () => {
+      atCardsUsed(90);
+
+      const result = await connector([], inMemoryUsers(90)).createDeck(
+        subdeckCards,
+        'Golden Connector Deck',
+        undefined,
+        String(OWNER),
+        freeLocals
+      );
+
+      const heldUntil = heldDecks.rows[0].expires_at.toISOString().slice(0, 10);
+      expect(result).toMatchObject({
+        kind: 'deck',
+        cardCount: 10,
+        cards_held_back: 5,
+        cards_delivered: 10,
+        summary: 'Deck ready: Golden Connector Deck. 10 of 15 cards.',
+        next_step: {
+          plans_url: `https://2anki.net/pricing/?ref=mcp&k=partial&a=b&held_until=${heldUntil}`,
+          held_until: heldUntil,
+        },
+      });
+      expect(builtDecks()).toEqual([
+        { name: 'Golden Connector Deck::Alpha', cards: 8 },
+        { name: 'Golden Connector Deck::Beta', cards: 2 },
+      ]);
+      expect(cardUsageCharges).toEqual([10]);
+      expect(heldDecks.rows).toHaveLength(1);
+      expect(heldDecks.rows[0]).toMatchObject({
+        card_count: 10,
+        cards_held_back: 5,
+        source: 'mcp',
+      });
+    }, 20_000);
+
+    it('gives the same held-cards message and link as a flat deck', async () => {
+      atCardsUsed(90);
+      const subdeck = await connector([], inMemoryUsers(90)).createDeck(
+        subdeckCards,
+        'Golden Connector Deck',
+        undefined,
+        String(OWNER),
+        freeLocals
+      );
+
+      const flat = await connector([], inMemoryUsers(90)).createDeck(
+        cards,
+        'Golden Connector Deck',
+        undefined,
+        String(OWNER),
+        freeLocals
+      );
+
+      const shown = (value: unknown) => {
+        const { next_step, plan_notice, summary } = value as Record<
+          string,
+          unknown
+        >;
+        return { next_step, plan_notice, summary };
+      };
+      expect(shown(subdeck)).toEqual(shown(flat));
+    }, 20_000);
+
+    it('releases the whole deck with its subdecks once a plan is bought', async () => {
+      atCardsUsed(90);
+      await connector([], inMemoryUsers(90)).createDeck(
+        subdeckCards,
+        'Golden Connector Deck',
+        undefined,
+        String(OWNER),
+        freeLocals
+      );
+
+      const claimed = await claimAsSubscriber();
+
+      expect(claimed).toMatchObject({
+        kind: 'plan',
+        cardCount: 15,
+        deckName: 'Golden Connector Deck.apkg',
+        source: 'mcp',
+      });
+      expect(builtDecks()).toEqual([
+        { name: 'Golden Connector Deck::Alpha', cards: 8 },
+        { name: 'Golden Connector Deck::Beta', cards: 7 },
+      ]);
+      expect(bridgeDecks[1].cards.map((card) => card.name)).toEqual(
+        subdeckCards
+          .filter((card) => card.deck === 'Beta')
+          .map((card) => expect.stringContaining(card.front))
+      );
+    }, 20_000);
+
+    it('saves the whole deck for a plan when no free cards are left, and a plan releases it with its subdecks', async () => {
+      atCardsUsed(100);
+      const persisted: string[] = [];
+
+      const result = await connector(persisted, inMemoryUsers(100)).createDeck(
+        subdeckCards,
+        'Golden Connector Deck',
+        undefined,
+        String(OWNER),
+        freeLocals
+      );
+
+      expect(result).toMatchObject({
+        kind: 'held',
+        code: 'held_for_plan',
+        cardCount: 15,
+        cards_held_back: 15,
+        cards_delivered: 0,
+      });
+      expect(persisted).toEqual([]);
+      expect(cardUsageCharges).toEqual([]);
+      expect(heldDecks.rows[0]).toMatchObject({
+        card_count: 0,
+        cards_held_back: 15,
+        source: 'mcp',
+      });
+
+      const claimed = await claimAsSubscriber();
+
+      expect(claimed).toMatchObject({ kind: 'plan', cardCount: 15 });
+      expect(builtDecks()).toEqual([
+        { name: 'Golden Connector Deck::Alpha', cards: 8 },
+        { name: 'Golden Connector Deck::Beta', cards: 7 },
+      ]);
+    }, 20_000);
+
+    it('gives a paying caller the whole subdeck deck with no hold', async () => {
+      atCardsUsed(100);
+
+      const result = await connector([], inMemoryUsers(100)).createDeck(
+        subdeckCards,
+        'Golden Connector Deck',
+        undefined,
+        String(OWNER),
+        subscriberLocals
+      );
+
+      expect(result).toMatchObject({ kind: 'deck', cardCount: 15 });
+      expect(result).not.toHaveProperty('plan_notice');
+      expect(builtDecks()).toEqual([
+        { name: 'Golden Connector Deck::Alpha', cards: 8 },
+        { name: 'Golden Connector Deck::Beta', cards: 7 },
+      ]);
+      expect(heldDecks.rows).toHaveLength(0);
+    }, 20_000);
+  });
 
   it('refuses as before when the deck cannot be saved', async () => {
     atCardsUsed(100);

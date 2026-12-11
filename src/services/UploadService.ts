@@ -29,6 +29,13 @@ import ErrorHandler, {
 } from '../routes/middleware/ErrorHandler';
 import CardOption from '../lib/parser/Settings';
 import Workspace from '../lib/parser/WorkSpace';
+import getDeckFilename from '../lib/anki/getDeckFilename';
+import { groupCardsBySubdeck } from './mcp/composeSubdecks';
+import { exportSubdeckApkg } from './mcp/buildSubdeckDecks';
+import {
+  readSubdeckCardList,
+  type SubdeckCardList,
+} from './mcp/subdeckCardList';
 import { logEmptyBackAttribution } from '../lib/parser/logEmptyBackAttribution';
 import type { IssuedCardGuid, KnownGuids } from '../lib/anki/guidLedgerTypes';
 import {
@@ -3821,6 +3828,27 @@ class UploadService {
     return hold != null;
   }
 
+  // A connector deck cut to the cards that fit builds outside the upload, so
+  // its whole source is saved here the way a cut upload's is.
+  async holdConnectorPartForPlan(
+    owner: string,
+    file: HeldSourceFile,
+    cardsDelivered: number,
+    cardsHeldBack: number,
+    cardOptions: Record<string, unknown>,
+    requestId: string | undefined
+  ): Promise<Date | null> {
+    return this.holdFileForPlan({
+      file,
+      owner,
+      cardCount: cardsDelivered,
+      cardsHeldBack,
+      resolvedCardOptions: cardOptions,
+      requestId,
+      source: 'mcp',
+    });
+  }
+
   // An owner keeps at most MAX_PLAN_HOLDS waiting plan holds. The newest deck
   // always wins: once it is stored, the oldest waiting ones past the cap go,
   // so a failed upload or insert never costs an old deck. Eviction is
@@ -3920,6 +3948,16 @@ class UploadService {
     deckName: string;
     heldForPlan?: boolean;
   }> {
+    const cardList = readSubdeckCardList(file);
+    if (cardList != null) {
+      return this.convertHeldCardListForOwner(
+        owner,
+        cardList,
+        paying,
+        source,
+        requestId
+      );
+    }
     const body = {
       ...(await this.resolveCardOptionInput(
         owner,
@@ -4052,6 +4090,46 @@ class UploadService {
       deckName,
       heldForPlan,
       ...(heldBack > 0 && deckCardCap != null ? { deckCardCap } : {}),
+    };
+  }
+
+  // A connector deck with subdecks is held as its card list, so the claim
+  // builds it the way create_deck does and keeps each card in its subdeck.
+  private async convertHeldCardListForOwner(
+    owner: string,
+    cardList: SubdeckCardList,
+    paying: boolean,
+    source: UploadSource | null,
+    requestId: string | undefined
+  ) {
+    const cardCount = cardList.cards.length;
+    await new CheckMonthlyCardLimitUseCase(this.usersRepository).execute({
+      userId: owner,
+      candidateCardCount: cardCount,
+      isPaying: paying,
+    });
+    const apkg = await exportSubdeckApkg(
+      cardList.title,
+      groupCardsBySubdeck(cardList.title, cardList.cards)
+    );
+    const deckName = getDeckFilename(cardList.title);
+    const downloadKey = await this.persistSyncDeck(
+      owner,
+      deckName,
+      apkg,
+      source,
+      requestId
+    );
+    if (downloadKey == null) {
+      throw new Error('Could not persist the claimed deck');
+    }
+    await this.usersRepository.incrementCardUsage(Number(owner), cardCount);
+    return {
+      downloadKey,
+      cardCount,
+      cardsHeldBack: 0,
+      cardsLeftOut: 0,
+      deckName,
     };
   }
 

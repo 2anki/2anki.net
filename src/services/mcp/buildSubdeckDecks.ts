@@ -5,6 +5,8 @@ import get16DigitRandomId from '../../shared/helpers/get16DigitRandomId';
 import { serializeCardsToMarkdown } from './serializeCardsToMarkdown';
 import { SubdeckGroup } from './composeSubdecks';
 import { buildDeckStyle } from '../../lib/parser/buildDeckStyle';
+import Workspace from '../../lib/parser/WorkSpace';
+import CustomExporter from '../../lib/parser/exporters/CustomExporter';
 
 function buildDeck(group: SubdeckGroup): Deck {
   const markdown = serializeCardsToMarkdown(group.cards);
@@ -26,4 +28,14 @@ function buildDeck(group: SubdeckGroup): Deck {
 
 export function buildSubdeckDecks(groups: SubdeckGroup[]): Deck[] {
   return groups.map(buildDeck);
+}
+
+export function exportSubdeckApkg(
+  title: string,
+  groups: SubdeckGroup[]
+): Promise<Buffer> {
+  const workspace = new Workspace(true, 'fs');
+  const exporter = new CustomExporter(title, workspace.location);
+  exporter.configure(buildSubdeckDecks(groups));
+  return exporter.save();
 }

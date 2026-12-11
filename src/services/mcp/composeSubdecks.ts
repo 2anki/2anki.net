@@ -53,3 +53,20 @@ export function groupCardsBySubdeck(
   }
   return order.map((deck) => ({ deck, cards: byDeck.get(deck) ?? [] }));
 }
+
+export function firstCardsInDeckOrder(
+  groups: SubdeckGroup[],
+  limit: number
+): SubdeckGroup[] {
+  const kept: SubdeckGroup[] = [];
+  let room = limit;
+  for (const group of groups) {
+    if (room <= 0) {
+      break;
+    }
+    const cards = group.cards.slice(0, room);
+    kept.push({ deck: group.deck, cards });
+    room -= cards.length;
+  }
+  return kept;
+}

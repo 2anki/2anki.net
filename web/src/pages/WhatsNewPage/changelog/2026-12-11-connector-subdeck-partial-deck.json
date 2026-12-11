@@ -1,0 +1,6 @@
+{
+  "id": "2026-12-11-connector-subdeck-partial-deck",
+  "date": "2026-12-11",
+  "type": "fix",
+  "title": "Decks with subdecks made through the Claude or ChatGPT connector keep the cards that fit this month's free allowance"
+}

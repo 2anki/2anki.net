@@ -100,6 +100,15 @@ const McpRouter = () => {
           requestId
         ),
       hasWaitingHold: (owner) => uploadService.hasConnectorPlanHold(owner),
+      holdPartForPlan: (owner, file, delivered, heldBack, options, id) =>
+        uploadService.holdConnectorPartForPlan(
+          owner,
+          file,
+          delivered,
+          heldBack,
+          options,
+          id
+        ),
     }
   );
 
