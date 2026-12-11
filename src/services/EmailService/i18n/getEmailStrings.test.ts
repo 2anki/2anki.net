@@ -4,23 +4,23 @@ import { EmailStrings } from './types';
 describe('getEmailStrings', () => {
   it('returns English copy for a null language', () => {
     const strings = getEmailStrings(null);
-    expect(strings.resetPassword.subject).toBe('Reset your 2anki.net password');
+    expect(strings.magicLinkReset.subject).toBe('Reset your 2anki password');
     expect(strings.deckReady.heading).toBe('Your deck is ready');
     expect(strings.magicLinkLogin.cta).toBe('Sign in');
   });
 
   it('returns English copy for an unsupported language', () => {
     const strings = getEmailStrings('fr');
-    expect(strings.resetPassword.subject).toBe('Reset your 2anki.net password');
+    expect(strings.magicLinkReset.subject).toBe('Reset your 2anki password');
     expect(strings.deckReady.cardPlural).toBe('cards');
   });
 
   it('returns German copy for the de language', () => {
     const strings = getEmailStrings('de');
-    expect(strings.resetPassword.subject).toBe(
-      'Setze dein 2anki.net-Passwort zurück'
+    expect(strings.magicLinkReset.subject).toBe(
+      'Setze dein 2anki-Passwort zurück'
     );
-    expect(strings.resetPassword.cta).toBe('Passwort zurücksetzen');
+    expect(strings.magicLinkReset.cta).toBe('Passwort zurücksetzen');
     expect(strings.magicLinkLogin.subject).toBe('Dein 2anki-Anmeldelink');
     expect(strings.magicLinkLogin.cta).toBe('Anmelden');
     expect(strings.deckReady.heading).toBe('Dein Stapel ist fertig');
@@ -30,7 +30,7 @@ describe('getEmailStrings', () => {
 
   it('keeps the {{link}} and {{filename}} placeholders in German copy', () => {
     const strings = getEmailStrings('de');
-    expect(strings.resetPassword.text).toContain('{{link}}');
+    expect(strings.magicLinkLogin.text).toContain('{{link}}');
     expect(strings.magicLinkReset.text).toContain('{{link}}');
     expect(strings.deckReady.subject).toContain('{{filename}}');
   });
@@ -41,10 +41,10 @@ describe('mergeStrings per-key English fallback', () => {
 
   it('falls back to English for a key missing from the override', () => {
     const merged = mergeStrings(base, {
-      resetPassword: { heading: 'Passwort zurücksetzen' },
+      magicLinkReset: { heading: 'Passwort zurücksetzen' },
     });
-    expect(merged.resetPassword.heading).toBe('Passwort zurücksetzen');
-    expect(merged.resetPassword.subject).toBe('Reset your 2anki.net password');
+    expect(merged.magicLinkReset.heading).toBe('Passwort zurücksetzen');
+    expect(merged.magicLinkReset.subject).toBe('Reset your 2anki password');
     expect(merged.deckReady.heading).toBe('Your deck is ready');
   });
 

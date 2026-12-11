@@ -4,11 +4,6 @@ import * as os from 'os';
 
 export const EMAIL_TEMPLATES_DIRECTORY = path.join(__dirname, 'templates');
 
-export const PASSWORD_RESET_TEMPLATE = fs.readFileSync(
-  path.join(EMAIL_TEMPLATES_DIRECTORY, 'reset.html'),
-  'utf8'
-);
-
 export const CONVERT_TEMPLATE = fs.readFileSync(
   path.join(EMAIL_TEMPLATES_DIRECTORY, 'convert.html'),
   'utf8'
@@ -85,11 +80,6 @@ export const NOTION_RECONNECT_TEMPLATE = fs.readFileSync(
   'utf8'
 );
 
-export const PRICE_LOCK_IN_TEMPLATE = fs.readFileSync(
-  path.join(EMAIL_TEMPLATES_DIRECTORY, 'price-lock-in.html'),
-  'utf8'
-);
-
 export const CONTACT_CONFIRMATION_TEMPLATE = fs.readFileSync(
   path.join(EMAIL_TEMPLATES_DIRECTORY, 'contact-confirmation.html'),
   'utf8'
@@ -121,7 +111,6 @@ export const SUBSCRIPTION_RECOVERY_TEMPLATE = fs.readFileSync(
 );
 
 export const EMAIL_CATEGORIES = {
-  passwordReset: 'password-reset',
   deckReady: 'deck-ready',
   deckReadyLink: 'deck-ready-link',
   contactForm: 'contact-form',
@@ -130,7 +119,6 @@ export const EMAIL_CATEGORIES = {
   reEngagement: 're-engagement',
   inactivityWarning: 'inactivity-warning',
   abandonedCheckoutRecovery: 'abandoned-checkout-recovery',
-  passWinback: 'pass-winback',
   passEnding: 'pass-ending',
   semesterRenewal: 'semester-renewal',
   aiGiftReminder: 'ai-gift-reminder',
@@ -145,7 +133,6 @@ export const EMAIL_CATEGORIES = {
   aiSpendAlert: 'ai-spend-alert',
   opsAlert: 'ops-alert',
   notionReconnect: 'notion-reconnect',
-  priceLockIn: 'price-lock-in',
   subscriptionRecovery: 'subscription-recovery',
   confirmEmailNotice: 'confirm-email-notice',
   emailChangeConfirmation: 'email-change-confirmation',

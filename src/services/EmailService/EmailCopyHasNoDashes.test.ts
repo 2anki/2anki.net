@@ -58,7 +58,6 @@ const templateFiles = fs
 const expiresAt = new Date(Date.UTC(2026, 11, 3, 14, 30));
 
 const sends: Array<[string, (service: EmailService) => Promise<unknown>]> = [
-  ['password reset', (s) => s.sendResetEmail('a@example.com', 'tok')],
   [
     'deck ready, attached',
     (s) => s.sendConversionEmail('a@example.com', 'Deck', Buffer.from('x'), 34),
@@ -187,14 +186,6 @@ const sends: Array<[string, (service: EmailService) => Promise<unknown>]> = [
       s.sendSubscriptionResumingSoonEmail('a@example.com', expiresAt, null),
   ],
   ['notion reconnect', (s) => s.sendNotionReconnectEmail('a@example.com')],
-  [
-    'price lock-in a',
-    (s) => s.sendPriceLockInEmail('a@example.com', 'tok', 'a'),
-  ],
-  [
-    'price lock-in b',
-    (s) => s.sendPriceLockInEmail('a@example.com', 'tok', 'b'),
-  ],
   [
     'subscription recovery',
     (s) => s.sendSubscriptionRecoveryEmail('a@example.com', 'a@example.com'),

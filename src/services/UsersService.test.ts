@@ -5,7 +5,6 @@ import UsersService, {
 } from './UsersService';
 import type UsersRepository from '../data_layer/UsersRepository';
 import type { IEmailService } from './EmailService/EmailService';
-import type AuthenticationService from './AuthenticationService';
 import { InMemoryMagicTokenRepository } from '../data_layer/MagicTokenRepository';
 import { track as trackImport } from './events/track';
 import { sendSignUpEvent as sendSignUpEventImport } from './GA4Service';
@@ -32,7 +31,6 @@ function buildEmailService(
   overrides: Partial<IEmailService> = {}
 ): Mocked<IEmailService> {
   return {
-    sendResetEmail: vi.fn(),
     sendConversionEmail: vi.fn(),
     sendConversionLinkEmail: vi.fn(),
     sendContactEmail: vi.fn(),
@@ -417,48 +415,6 @@ describe('UsersService.register on a taken email', () => {
     await expect(
       service.register('Alex', 'hashed', 'al@example.com')
     ).rejects.toMatchObject({ code: '23505' });
-  });
-});
-
-describe('UsersService.sendResetEmail', () => {
-  it('awaits the email send so failures propagate to the caller', async () => {
-    const sendError = new Error('SendGrid unavailable');
-    const sendResetEmail = vi.fn().mockRejectedValue(sendError);
-    const emailService = buildEmailService({ sendResetEmail });
-    const getByEmail = vi.fn().mockResolvedValue({
-      id: 1,
-      email: 'al@example.com',
-      reset_token: 'existing-token',
-      // Still inside its window, so it is reused rather than reminted and
-      // this test stays focused on the email send.
-      reset_token_expires_at: new Date(Date.now() + 10 * 60 * 1000),
-      reset_token_used_at: null,
-    });
-    const repository = { getByEmail } as unknown as UsersRepository;
-    const service = new UsersService(repository, emailService);
-    const authService = {} as AuthenticationService;
-
-    await expect(
-      service.sendResetEmail('al@example.com', authService)
-    ).rejects.toThrow('SendGrid unavailable');
-
-    expect(sendResetEmail).toHaveBeenCalledWith(
-      'al@example.com',
-      'existing-token'
-    );
-  });
-
-  it('silently returns when no user matches the email', async () => {
-    const sendResetEmail = vi.fn();
-    const emailService = buildEmailService({ sendResetEmail });
-    const getByEmail = vi.fn().mockResolvedValue(null);
-    const repository = { getByEmail } as unknown as UsersRepository;
-    const service = new UsersService(repository, emailService);
-    const authService = {} as AuthenticationService;
-
-    await service.sendResetEmail('nobody@example.com', authService);
-
-    expect(sendResetEmail).not.toHaveBeenCalled();
   });
 });
 

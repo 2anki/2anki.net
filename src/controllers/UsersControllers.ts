@@ -207,28 +207,6 @@ class UsersController {
     }
   }
 
-  async forgotPassword(
-    req: express.Request,
-    res: express.Response,
-    next: express.NextFunction
-  ) {
-    const { email } = req.body;
-
-    if (!email) {
-      console.debug('no email provided');
-      return res.status(400).json({ message: 'Email is required' });
-    }
-
-    try {
-      await this.userService.sendResetEmail(email, this.authService);
-      return res.status(200).json({ message: 'ok' });
-    } catch (error) {
-      console.info('Send reset email failed');
-      console.error(error);
-      next(error);
-    }
-  }
-
   async logOut(
     req: express.Request,
     res: express.Response,

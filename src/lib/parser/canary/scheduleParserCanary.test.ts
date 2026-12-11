@@ -15,7 +15,6 @@ function makeEmailService(
   overrides: Partial<IEmailService> = {}
 ): IEmailService {
   return {
-    sendResetEmail: vi.fn(),
     sendConversionEmail: vi.fn(),
     sendConversionLinkEmail: vi.fn(),
     sendContactEmail: vi.fn(),
@@ -29,7 +28,6 @@ function makeEmailService(
     sendNotionReconnectEmail: vi.fn().mockResolvedValue(undefined),
     sendSubscriptionClaimConfirmation: vi.fn().mockResolvedValue(undefined),
     sendPassClaimConfirmation: vi.fn().mockResolvedValue(undefined),
-    sendPriceLockInEmail: vi.fn().mockResolvedValue(undefined),
     sendSubscriptionRecoveryEmail: vi.fn().mockResolvedValue(undefined),
     ...overrides,
   } as unknown as IEmailService;

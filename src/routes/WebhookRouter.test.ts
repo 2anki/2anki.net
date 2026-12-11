@@ -107,7 +107,6 @@ const mockSendAnonymousPassClaimEmail = vi.fn().mockResolvedValue(undefined);
 vi.mock('../services/EmailService/EmailService', () => ({
   getDefaultEmailService: vi.fn().mockReturnValue({
     sendAbandonedCheckoutRecoveryEmail: mockSendAbandonedCheckoutRecoveryEmail,
-    sendResetEmail: vi.fn(),
     sendConversionEmail: vi.fn(),
     sendConversionLinkEmail: vi.fn(),
     sendContactEmail: vi.fn(),
@@ -121,7 +120,6 @@ vi.mock('../services/EmailService/EmailService', () => ({
     sendSubscriptionClaimConfirmation: vi.fn().mockResolvedValue(undefined),
     sendPassClaimConfirmation: vi.fn().mockResolvedValue(undefined),
     sendAnonymousPassClaimEmail: mockSendAnonymousPassClaimEmail,
-    sendPriceLockInEmail: vi.fn().mockResolvedValue(undefined),
     sendSubscriptionRecoveryEmail: vi.fn().mockResolvedValue(undefined),
   }),
 }));

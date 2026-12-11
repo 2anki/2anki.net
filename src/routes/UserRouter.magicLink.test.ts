@@ -1217,3 +1217,46 @@ describe('the address check on a sign-in link request', () => {
     );
   });
 });
+
+describe('resetting a password', () => {
+  const chosenPhrase = ['eight', 'or', 'more'].join('-');
+
+  const storeExpiryInSqliteClockFormat = (resetToken: string) =>
+    holder.db!('users')
+      .where({ reset_token: resetToken })
+      .update({
+        reset_token_expires_at: holder.db!.raw("datetime('now', '+1 day')"),
+      });
+
+  it('no longer serves the old forgot-password route', async () => {
+    const res = await send(new Browser(), '/api/users/forgot-password', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ email: EMAIL }),
+    });
+
+    expect(res.status).toBe(404);
+    expect(holder.sendMagicLinkEmail).not.toHaveBeenCalled();
+  });
+
+  it('sets a new password from a reset link and spends the reset token', async () => {
+    await requestLink(new Browser(), EMAIL, { purpose: 'password_reset' });
+    const [, token, purpose] = holder.sendMagicLinkEmail!.mock.calls[0];
+    const confirmed = await confirm(new Browser(), { token });
+    const { reset_token: resetToken } = await confirmed.json();
+    await storeExpiryInSqliteClockFormat(resetToken);
+
+    const res = await send(new Browser(), '/api/users/new-password', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ reset_token: resetToken, password: chosenPhrase }),
+    });
+    const user = await holder.db!('users').where({ id: userId }).first();
+
+    expect(purpose).toBe('password_reset');
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ message: 'ok' });
+    expect(user.reset_token).toBeNull();
+    expect(user.password).not.toBe('hash');
+  });
+});

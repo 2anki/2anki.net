@@ -9,7 +9,6 @@ import type { IEmailService } from '../../../../services/EmailService/EmailServi
 
 function buildEmailService(): Mocked<IEmailService> {
   return {
-    sendResetEmail: vi.fn(),
     sendConversionEmail: vi.fn(),
     sendConversionLinkEmail: vi.fn(),
     sendContactEmail: vi.fn(),
@@ -31,7 +30,6 @@ function buildEmailService(): Mocked<IEmailService> {
     sendPassClaimConfirmation: vi.fn().mockResolvedValue(undefined),
     sendAnonymousPassClaimEmail: vi.fn().mockResolvedValue(undefined),
     sendContactConfirmationEmail: vi.fn().mockResolvedValue(undefined),
-    sendPriceLockInEmail: vi.fn().mockResolvedValue(undefined),
     sendSubscriptionRecoveryEmail: vi.fn().mockResolvedValue(undefined),
     sendConfirmEmailNotice: vi.fn().mockResolvedValue(undefined),
     sendEmailChangeConfirmationEmail: vi.fn().mockResolvedValue(undefined),

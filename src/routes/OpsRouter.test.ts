@@ -113,7 +113,6 @@ vi.mock('../data_layer/SubscriptionRecoveryNotificationsRepository', () => ({
 vi.mock('../services/EmailService/EmailService', () => ({
   getDefaultEmailService: () => ({
     sendInactivityWarningEmail: vi.fn().mockResolvedValue(undefined),
-    sendPriceLockInEmail: vi.fn().mockResolvedValue(undefined),
     sendSubscriptionRecoveryEmail: vi.fn().mockResolvedValue(undefined),
   }),
 }));

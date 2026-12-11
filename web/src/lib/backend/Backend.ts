@@ -834,11 +834,6 @@ export class Backend {
     return post(`${this.baseURL}users/magic/confirm`, body);
   }
 
-  async forgotPassword(email: string): Promise<void> {
-    const endpoint = `${this.baseURL}users/forgot-password`;
-    await post(endpoint, { email });
-  }
-
   async newPassword(password: string, token: string): Promise<Response> {
     return post(`${this.baseURL}users/new-password`, {
       password,
