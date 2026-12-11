@@ -44,12 +44,15 @@ describe('typed-answer cards, as the card types docs describe them', () => {
     expect(card.back).toBe('<p>42</p>');
   });
 
-  it('types a short one-line back, bold or not, once Cloze Deletion is off', async () => {
-    const card = await firstCard(page('What is 21 + 21?', '<p>42</p>'), {
-      'enable-input': 'true',
-      cloze: 'false',
-    });
+  it.each(['<p>42</p>', '<p><strong>42</strong></p>'])(
+    'types the short one-line back %s once Cloze Deletion is off',
+    async (back) => {
+      const card = await firstCard(page('What is 21 + 21?', back), {
+        'enable-input': 'true',
+        cloze: 'false',
+      });
 
-    expect(card).toMatchObject({ enableInput: true, answer: '42' });
-  });
+      expect(card).toMatchObject({ enableInput: true, answer: '42' });
+    }
+  );
 });

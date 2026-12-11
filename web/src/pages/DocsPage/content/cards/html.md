@@ -36,14 +36,15 @@ For explicit numbered clozes (and optional hints), use Anki's native syntax dire
 
 ## Input cards
 
-Enable **Treat Bold Text as Input** in the upload settings. Any `<strong>` / `<b>` text on the back of a card becomes an input field that learners type into.
+Enable **Treat Bold Text as Input** in the upload settings. `<strong>` text in the `<summary>` becomes the answer learners type: the front hides it. This works with **Cloze Deletion** on or off.
 
 ```html
 <details>
-  <summary>What is 21 + 21?</summary>
-  <p><strong>42</strong></p>
+  <summary>What is 21 + 21 = <strong>42</strong></summary>
 </details>
 ```
+
+Bold text on the back doesn't make an input card while **Cloze Deletion** is on, the default. With **Cloze Deletion** off, a short back on one line, 40 characters or fewer, becomes the answer learners type, bold or not.
 
 ## Media
 

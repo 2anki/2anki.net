@@ -36,14 +36,15 @@ Für explizite nummerierte Clozes (und optionale Hinweise) nutze Ankis native Sy
 
 ## Eingabekarten
 
-Aktiviere **Treat Bold Text as Input** in den Upload-Einstellungen. Jeder `<strong>`- / `<b>`-Text auf der Rückseite einer Karte wird zu einem Eingabefeld, in das Lernende tippen.
+Aktiviere **Treat Bold Text as Input** in den Upload-Einstellungen. `<strong>`-Text im `<summary>` wird zu der Antwort, die Lernende tippen: Die Vorderseite blendet ihn aus. Das klappt mit **Cloze Deletion** an oder aus.
 
 ```html
 <details>
-  <summary>What is 21 + 21?</summary>
-  <p><strong>42</strong></p>
+  <summary>What is 21 + 21 = <strong>42</strong></summary>
 </details>
 ```
+
+Fetter Text auf der Rückseite macht keine Eingabekarte, solange **Cloze Deletion** an ist, die Standardeinstellung. Mit **Cloze Deletion** aus wird eine kurze Rückseite in einer Zeile mit höchstens 40 Zeichen zur Antwort, die Lernende tippen, fett oder nicht.
 
 ## Medien
 

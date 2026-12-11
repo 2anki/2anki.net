@@ -1,15 +1,16 @@
 import { describe, expect, it } from 'vitest';
 
+import { SUPPORTED_LANGUAGES } from './index';
+
 const modules = import.meta.glob('./locales/*/*.json', {
   eager: true,
 }) as Record<string, { default: Record<string, unknown> }>;
 
-const LANGS = ['en', 'de', 'es', 'fr', 'it', 'ja', 'nl', 'pl', 'pt', 'ru'];
-
-const SAMPLE_OPTION_NAMES: [namespace: string, key: string][] = [
+const PANEL_NAMES: [namespace: string, key: string][] = [
   ['cardoptions', 'options.enable-input.label'],
   ['common', 'cardOptions.mcq.heading'],
   ['common', 'cardOptions.overlappingCloze.heading'],
+  ['common', 'home.hero.cardOptions'],
 ];
 
 function read(lang: string, namespace: string, key: string): string {
@@ -26,8 +27,8 @@ function read(lang: string, namespace: string, key: string): string {
   return value;
 }
 
-const cases = LANGS.flatMap((lang) =>
-  SAMPLE_OPTION_NAMES.map(([namespace, key]) => ({
+const cases = SUPPORTED_LANGUAGES.flatMap((lang) =>
+  PANEL_NAMES.map(([namespace, key]) => ({
     lang,
     name: read(lang, namespace, key),
     note: read(lang, 'common', 'upload.form.sampleOptionsNote'),
@@ -38,7 +39,7 @@ describe('the sample ready-screen line names the Card options it turned on', () 
   it.each(cases)(
     '$lang says "$name" as the Card options panel does',
     ({ name, note }) => {
-      expect(note.toLocaleLowerCase()).toContain(name.toLocaleLowerCase());
+      expect(note).toContain(name);
     }
   );
 });
