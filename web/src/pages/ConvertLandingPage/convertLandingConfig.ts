@@ -1108,8 +1108,12 @@ const txtToAnki: LandingCopy = {
       a: "Put the term and its meaning on one line, separated by ' - ' or ' = ' (a space on each side), or by a Tab. For example: 'Mitochondria - the powerhouse of the cell'. Each line becomes one card.",
     },
     {
+      q: 'Can I write questions and answers instead?',
+      a: "Yes. Start the question with 'Q:' and put its answer on the next line, starting with 'A:'. One question and one answer make one card. If your file already converts today, it converts the same way. Otherwise, text outside a question and its answer is left out, and a question 2anki can't read for sure is skipped instead of guessed at.",
+    },
+    {
       q: 'Will plain paragraphs of notes become cards?',
-      a: "No. A line needs a separator (' - ', ' = ', or a Tab) to split into a front and back. A prose line with no separator is skipped instead of becoming a blank card. If you have running notes, add the separator or use a bullet structure.",
+      a: "No. A line needs a separator (' - ', ' = ', or a Tab), or a Q: and A: pair, to split into a front and back. A prose line with no separator is skipped instead of becoming a blank card. If you have running notes, add the separator or use a bullet structure.",
     },
     {
       q: 'Can I make cloze deletion cards from a text file?',
@@ -1121,7 +1125,7 @@ const txtToAnki: LandingCopy = {
     },
     {
       q: 'Is .md any different from .txt?',
-      a: 'No — plain text and Markdown go through the same path. A .md file also supports bullet-list cards, where a top-level bullet is the front and a nested bullet under it is the back.',
+      a: 'A little. A .txt is read line by line, in the shapes above. A .md is read as Markdown first, so its nested bullets and its headings with text under them can become cards too.',
     },
   ],
 };

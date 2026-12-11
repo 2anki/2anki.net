@@ -21,6 +21,11 @@ import {
   detectFieldColumns,
   rowsFromBuffer,
 } from '../../../infrastracture/adapters/fileConversion/tabularRows';
+import { escapeHtml } from '../../notion-render/escape';
+import {
+  findPlainTextQuestionPairs,
+  PlainTextQuestionPair,
+} from './findPlainTextQuestionPairs';
 
 function isStructuredFlashcard(card: Flashcard): boolean {
   if (isClozeFlashcard(card)) {
@@ -31,6 +36,10 @@ function isStructuredFlashcard(card: Flashcard): boolean {
     typeof card.back === 'string' &&
     card.back.trim().length > 0
   );
+}
+
+function hasCleanCards(result: { cards: Note[] } | null): boolean {
+  return result != null && Deck.CleanCards(result.cards).length > 0;
 }
 
 class FallbackParser {
@@ -376,6 +385,41 @@ class FallbackParser {
     };
   }
 
+  private questionPairDeck(
+    pairs: PlainTextQuestionPair[],
+    contents: string,
+    fileName: string
+  ): { cards: Note[]; deckName: string } {
+    const heading = /^#{1,6}[ \t]+(\S.*)$/m.exec(
+      contents.replace(/^\uFEFF/, '')
+    );
+    return {
+      cards: pairs.map((pair, index) => {
+        const note = new Note(
+          pair.question.map(escapeHtml).join('<br>'),
+          pair.answer.map(escapeHtml).join('<br>')
+        );
+        note.number = index;
+        return note;
+      }),
+      deckName: heading?.[1].trim() ?? fileName.replace(/\.[^/.]+$/, ''),
+    };
+  }
+
+  private parsePlainTextFile(
+    contents: string,
+    fileName: string
+  ): { cards: Note[]; deckName: string } | null {
+    const result = this.parseTextFile(contents, fileName);
+    if (hasCleanCards(result)) {
+      return result;
+    }
+    const pairs = findPlainTextQuestionPairs(contents);
+    return pairs.length > 0
+      ? this.questionPairDeck(pairs, contents, fileName)
+      : result;
+  }
+
   private parseCSVFile(
     contents: Uint8Array,
     fileName: string
@@ -444,7 +488,9 @@ class FallbackParser {
         if (settings.embedImages) {
           imagesDroppedByFlatten = this.countHtmlImages(contents);
         }
-      } else if (isMarkdownFile(file.name) || isPlainText(file.name)) {
+      } else if (isPlainText(file.name)) {
+        result = this.parsePlainTextFile(contents, file.name);
+      } else if (isMarkdownFile(file.name)) {
         result = this.parseTextFile(contents, file.name);
       } else if (isCSVFile(file.name)) {
         result = this.parseCSVFile(file.contents as Uint8Array, file.name);

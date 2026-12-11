@@ -1,0 +1,6 @@
+{
+  "id": "2026-12-10-txt-question-answer-lines",
+  "date": "2026-12-10",
+  "type": "fix",
+  "title": "Text files with questions marked Q: and answers marked A: turn into cards"
+}

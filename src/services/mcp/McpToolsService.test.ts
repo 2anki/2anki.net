@@ -1,4 +1,4 @@
-import { vi, type Mock } from 'vitest';
+import { onTestFinished, vi, type Mock } from 'vitest';
 import { inspect } from 'node:util';
 import CustomExporter from '../../lib/parser/exporters/CustomExporter';
 import {
@@ -27,6 +27,7 @@ import {
 } from '../ApkgPreviewService/previewMemoryLimits';
 import { buildTinyApkg } from '../../test/fixtures/apkg/buildTinyApkg';
 import DownloadService from '../DownloadService';
+import instrumentedAxios from '../observability/instrumentedAxios';
 import type StorageHandler from '../../lib/storage/StorageHandler';
 import {
   PhotoToFlashcardsUseCase,
@@ -672,6 +673,27 @@ describe('McpToolsService.convertToDeck', () => {
     expect(capturedFiles?.[0].buffer.toString('utf-8')).toBe(
       'front,back\n水,water'
     );
+  });
+
+  it('names a fetched file after the last part of its URL', async () => {
+    const download = vi.spyOn(instrumentedAxios, 'get').mockResolvedValue({
+      data: Buffer.from('Q: Zorb shape?\nA: Round'),
+    } as never);
+    onTestFinished(() => download.mockRestore());
+    let capturedFiles: { originalname: string }[] | undefined;
+    const uploadEntry: UploadEntrypoint = (req, res) => {
+      capturedFiles = (req as unknown as { files: { originalname: string }[] })
+        .files;
+      res.status(202).json({ jobId: 'job-async' });
+    };
+    const { service } = makeService({ uploadEntry });
+    await service.convertToDeck(
+      { url: 'https://example.com/notes/zorbs.txt' },
+      'owner',
+      {}
+    );
+    expect(download).toHaveBeenCalledTimes(1);
+    expect(capturedFiles?.[0].originalname).toBe('zorbs.txt');
   });
 
   it('sends an empty body when no options are given', async () => {
