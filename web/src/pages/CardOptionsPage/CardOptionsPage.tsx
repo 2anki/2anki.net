@@ -7,6 +7,7 @@ import {
   useSearchParams,
 } from 'react-router-dom';
 import { CardOptionsForm } from '../../components/CardOptionsForm/CardOptionsForm';
+import { SessionCta } from '../../components/SessionCta/SessionCta';
 import { ErrorHandlerType } from '../../components/errors/helpers/getErrorMessage';
 import { get2ankiApi } from '../../lib/backend/get2ankiApi';
 import { useDialog } from '../../lib/hooks/useDialog';
@@ -180,14 +181,20 @@ export default function CardOptionsPage({ setErrorMessage }: Readonly<Props>) {
               {t('cardOptions.readDocsSuffix')}
             </p>
           )}
-          {pageId == null && !isLoggedIn && (
-            <p className={sharedStyles.smallDescription}>
-              {t('cardOptions.savedOnDevice')}{' '}
-              <Link to="/login?redirect=/card-options">
-                {t('cardOptions.signIn')}
-              </Link>{' '}
-              {t('cardOptions.keepAcrossDevices')}
-            </p>
+          {pageId == null && (
+            <SessionCta
+              signedIn={null}
+              signedOut={
+                <p className={sharedStyles.smallDescription}>
+                  {t('cardOptions.savedOnDevice')}{' '}
+                  <Link to="/login?redirect=/card-options">
+                    {t('cardOptions.signIn')}
+                  </Link>{' '}
+                  {t('cardOptions.keepAcrossDevices')}
+                </p>
+              }
+              pending={null}
+            />
           )}
           {pageId != null && (
             <p className={sharedStyles.subtitle}>

@@ -1,4 +1,12 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import {
+  describe,
+  it,
+  expect,
+  vi,
+  beforeEach,
+  afterEach,
+  onTestFinished,
+} from 'vitest';
 import { act, render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { HelmetProvider } from 'react-helmet-async';
@@ -57,6 +65,27 @@ async function dropFileOnPage(container: HTMLElement) {
   });
 }
 
+function answerSignedOut() {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn((url: string) =>
+      Promise.resolve(
+        new Response(
+          JSON.stringify(
+            url === '/api/users/debug/locals'
+              ? { user: { email_verified: false }, locals: {} }
+              : {}
+          ),
+          { status: 200, headers: { 'Content-Type': 'application/json' } }
+        )
+      )
+    )
+  );
+  onTestFinished(() => {
+    vi.unstubAllGlobals();
+  });
+}
+
 function renderAtSlug(slug: string) {
   return render(
     <QueryClientProvider client={new QueryClient()}>
@@ -97,6 +126,7 @@ describe('AnswersPage', () => {
   });
 
   it('starts the handwritten notes page in Photo to Deck before the article', async () => {
+    answerSignedOut();
     renderAtSlug('handwritten-notes-to-anki');
     const start = await screen.findByRole('link', {
       name: 'Create a free account',

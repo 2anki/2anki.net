@@ -2,9 +2,8 @@ import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 
 import { track } from '../../lib/analytics/track';
-import { useUserLocals } from '../../lib/hooks/useUserLocals';
-import { hasSessionHint } from '../../lib/sessionHint';
 import sharedStyles from '../../styles/shared.module.css';
+import { SessionCta } from '../SessionCta/SessionCta';
 import styles from './PhotoToDeckStart.module.css';
 
 const PHOTO_TO_DECK_PATH = '/photo-to-deck';
@@ -23,32 +22,47 @@ interface Props {
 
 export function PhotoToDeckStart({ source }: Readonly<Props>) {
   const { t } = useTranslation('common');
-  const { data } = useUserLocals();
-  const sessionUser = data?.user;
-  const loadedSignedIn = sessionUser == null ? null : sessionUser.id != null;
-  const signedIn = loadedSignedIn ?? hasSessionHint();
 
-  const onStart = () => {
-    track('photo_landing_start_clicked', {
-      path: source,
-      signed_in: loadedSignedIn,
-    });
-  };
+  const startLink = (to: string, label: string, signedIn: boolean | null) => (
+    <Link
+      to={to}
+      className={`${sharedStyles.btnPrimary} ${styles.button}`}
+      onClick={() =>
+        track('photo_landing_start_clicked', {
+          path: source,
+          signed_in: signedIn,
+        })
+      }
+    >
+      {label}
+    </Link>
+  );
 
   return (
     <div className={styles.start}>
-      <Link
-        to={signedIn ? PHOTO_TO_DECK_PATH : signUpThenPhotoToDeck(source)}
-        className={`${sharedStyles.btnPrimary} ${styles.button}`}
-        onClick={onStart}
-      >
-        {signedIn
-          ? t('upload.form.tryPhotoToDeck')
-          : t('upload.form.imagesCreateAccount')}
-      </Link>
-      {!signedIn && (
-        <p className={styles.note}>{t('upload.form.imagesBodyAccount')}</p>
-      )}
+      <SessionCta
+        signedIn={startLink(
+          PHOTO_TO_DECK_PATH,
+          t('upload.form.tryPhotoToDeck'),
+          true
+        )}
+        signedOut={
+          <>
+            {startLink(
+              signUpThenPhotoToDeck(source),
+              t('upload.form.imagesCreateAccount'),
+              false
+            )}
+            <p className={styles.note}>{t('upload.form.imagesBodyAccount')}</p>
+          </>
+        }
+        pending={startLink(
+          PHOTO_TO_DECK_PATH,
+          t('upload.form.tryPhotoToDeck'),
+          null
+        )}
+        signedOutReserveClassName={styles.noteReserve}
+      />
     </div>
   );
 }
