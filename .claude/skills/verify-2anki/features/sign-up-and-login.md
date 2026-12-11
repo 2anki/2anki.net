@@ -13,6 +13,7 @@ Describe only. Do not create accounts against shared data, and never touch auth 
 ## How to get to it (user POV)
 
 - "Sign in" and "Create a free account" links on the limit wall, the header, and every `requireAuth` route's redirect to `/login?redirect=<path>`.
+- The three photo landing entries send a signed-out visitor to `/register?source=<page>&redirect=/photo-to-deck` (`PhotoToDeckStart.tsx`); `/anki-to-notion` links to `/register?source=/anki-to-notion` (`ctaHref`).
 - Login form (`web/src/pages/LoginPage/components/LoginForm/index.tsx`): `input[name=email]`, "Email me a sign-in link", "Use password instead" (reveals `input[name=password]`), "Log in", "Forgot your password?", "Sign up — it's free".
 - Register: `name=email`, `name=password`, the `name=tos` checkbox, "Create account". Success sets `location.href` to the sanitized redirect or `/upload`.
 

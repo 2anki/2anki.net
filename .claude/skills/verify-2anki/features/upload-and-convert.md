@@ -1,11 +1,16 @@
 # Upload and convert
 
-Drop a file, get an `.apkg` back. The same `UploadForm` (`web/src/pages/UploadPage/components/UploadForm/UploadForm.tsx`) renders on the home page, `/upload`, every SEO landing page, `/convert/:slug` and `/answers/:slug`.
+Drop a file, get an `.apkg` back. The same `UploadForm` (`web/src/pages/UploadPage/components/UploadForm/UploadForm.tsx`) renders on the home page, `/upload`, and every landing page that `LandingPage.tsx` renders without a `heroSlot` or `ctaHref`. Exceptions:
+
+- `/convert/photo-to-anki` and `/convert/screenshot-to-anki` render `PhotoToDeckStart` instead (`IMAGE_PAGES` in `web/src/pages/ConvertLandingPage/ConvertLandingPage.tsx`); see photo-to-deck.md.
+- `/convert/apkg-to-csv` renders `ApkgCsvExportForm` (see print-and-apkg-to-csv.md).
+- `/anki-to-notion` renders only a link to `/register?source=/anki-to-notion` (`ctaHref` in `web/src/pages/LandingPage/copy/ankiToNotion.ts`).
+- `/answers/:slug` renders `UploadForm` only when its config sets `uploadPrompt` (`AnswersPage.tsx`): 2 of the 17 configs in `answersConfig.ts`, `convert-notion-to-anki` and `chatgpt-to-anki`. `handwritten-notes-to-anki` sets `startsInPhotoToDeck` and renders `PhotoToDeckStart`; the rest have no upload form.
 
 ## Sub-features
 
 - Local file upload: `.zip .html .md .pdf .docx .xlsx .pptx .csv .epub .opml .txt` plus picker-only types (`web/src/pages/UploadPage/helpers/getAcceptedContentTypes.ts`).
-- Sample deck ("try a sample"): `POST /api/upload/sample`.
+- Sample deck ("try a sample"): `POST /api/upload/sample`, built with `SAMPLE_DECK_CARD_OPTIONS` (`src/lib/upload/sampleDeck.ts`) so it shows every note type; the success panel adds `upload.form.sampleOptionsNote`.
 - Dropbox and Google Drive pickers: `POST /api/upload/dropbox`, `POST /api/upload/google_drive` (signed in only).
 - File-type gates before upload: Notion Markdown warning, unbundled Notion export, single HTML without images, reading formats (strings under `upload.validation.*` in `web/src/lib/i18n/locales/en/common.json`).
 - Locked PDF retry: `POST /api/upload/retry-with-credential`.
@@ -14,7 +19,7 @@ Drop a file, get an `.apkg` back. The same `UploadForm` (`web/src/pages/UploadPa
 
 ## How to get to it (user POV)
 
-- Signed out: land on `/` (HomePage) or any landing page such as `/markdown-to-anki`, `/convert/<slug>` or `/answers/<slug>`, and drop a file on the dropzone.
+- Signed out: land on `/` (HomePage) or a landing page with the upload form, such as `/markdown-to-anki`, `/convert/pdf-to-anki` or `/answers/chatgpt-to-anki`, and drop a file on the dropzone. The photo, screenshot and handwritten-notes pages do not take a file; they send you to Photo to deck.
 - Signed in: `/` redirects to `/upload` (`HomePage.tsx`). The sidebar row "Make flashcards" also goes to `/upload`.
 - Picking a file submits it straight away; there is no separate convert button. The browser downloads the deck by itself and the panel says "Your deck is ready" with a "Download deck" button.
 

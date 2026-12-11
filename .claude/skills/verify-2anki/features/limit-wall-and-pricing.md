@@ -7,7 +7,7 @@ The limit wall (`/limit`) is where a visitor lands after the free allowance runs
 ## Sub-features
 
 - Monthly card limit: `MONTHLY_CARD_LIMIT` 100 and `ANONYMOUS_CARD_CAP` 21 in `src/usecases/users/CheckMonthlyCardLimitUseCase.ts` (re-exported from `src/lib/limits.ts`).
-- `/limit` variants: signed out (`?kind=anonymous&cards=N`, heading "You hit the limit for converting without an account"), signed in (`?kind=card_count`, heading "You've reached your monthly limit", `LimitWall.tsx`).
+- `/limit` variants: signed out (`?kind=anonymous&cards=N`, heading "You hit the limit for converting without an account"), signed in (`?kind=card_count`, heading "You've reached your monthly limit", `LimitWall.tsx`). Since the 2026-12-11 redesign the signed-in wall puts its passes under an `h2` "Pay once — no subscription" and, when the page has the monthly counts, shows an `aria-hidden` cards-used meter (`UsageMeter`).
 - Pass checkout `POST /api/checkout/pass/{24h|7d|120d}` (optional auth), Pro `POST /api/checkout/unlimited` (auth), credit pack `POST /api/checkout/credit-pack` (auth, 503 when `CREDIT_PACK_PRICE_ID` is unset), prices `GET /api/pricing` and `GET /api/checkout/prices` (`src/routes/CheckoutRouter.ts`).
 - Notion lock panel on `/notion` for free users over the limit (see notion-conversion.md).
 

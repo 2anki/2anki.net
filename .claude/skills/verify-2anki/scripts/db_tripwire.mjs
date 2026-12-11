@@ -21,18 +21,26 @@ function record(entry) {
 }
 
 function trip(problem, host) {
-  record({ event: 'refused', host, problem });
-  process.stderr.write(`[verify-2anki] DB TRIPWIRE: ${problem}; stopping before any query\n`);
-  process.exit(TRIPWIRE_EXIT);
+  try {
+    record({ event: 'refused', host, problem });
+  } finally {
+    process.stderr.write(`[verify-2anki] DB TRIPWIRE: ${problem}; stopping before any query\n`);
+    process.exit(TRIPWIRE_EXIT);
+  }
 }
 
 async function confirmLocal(client) {
   const host = client.connectionParameters.host;
-  const result = await client.query(SERVER_ADDR_QUERY);
-  const serverAddr = result.rows[0]?.addr ?? null;
-  const problem = connectionProblem({ host, serverAddr });
-  if (problem) trip(problem, host);
-  record({ event: 'connected', host, serverAddr, serverPort: result.rows[0]?.port ?? null });
+  try {
+    const result = await client.query(SERVER_ADDR_QUERY);
+    const serverAddr = result.rows[0]?.addr ?? null;
+    const problem = connectionProblem({ host, serverAddr });
+    if (problem) trip(problem, host);
+    record({ event: 'connected', host, serverAddr, serverPort: result.rows[0]?.port ?? null });
+  } catch (error) {
+    await client.end().catch(() => undefined);
+    throw error;
+  }
 }
 
 const originalConnect = pg.Client.prototype.connect;

@@ -443,15 +443,16 @@ describe('verify.sh env guard', () => {
   );
 
   it(
-    'never passes an env file whose NODE_OPTIONS names another env file',
+    'fails closed when Node refuses an env file named in NODE_OPTIONS',
     () => {
       const result = checkEnv(
         `${LOCAL_URL}NODE_OPTIONS=--env-file=./other.env\n`
       );
       expect({
-        failed: result.status !== 0,
-        passed: result.stdout.includes('env is local'),
-      }).toEqual({ failed: true, passed: false });
+        status: result.status,
+        nodeRefused: result.stderr.includes('is not allowed in NODE_OPTIONS'),
+        guardRefused: result.stderr.includes('FAIL: refusing to launch'),
+      }).toEqual({ status: 1, nodeRefused: true, guardRefused: true });
     },
     GUARD_TIMEOUT_MS
   );
@@ -522,29 +523,23 @@ describe('database tripwire in the server process', () => {
     rmSync(dir, { recursive: true, force: true });
   });
 
-  const connectThroughKnex = (
-    connection: string,
+  const REPO_REQUIRE = `createRequire(${JSON.stringify(join(REPO_ROOT, 'package.json'))})`;
+
+  const runWithTripwire = (
+    probeLines: string[],
+    args: string[],
     shellEnv: Record<string, string> = {}
   ) => {
     const probe = join(dir, 'probe.mjs');
     const log = join(dir, 'db.jsonl');
-    writeFileSync(
-      probe,
-      [
-        "import { createRequire } from 'node:module';",
-        `const knex = createRequire(${JSON.stringify(join(REPO_ROOT, 'package.json'))})('knex')({ client: 'pg', connection: process.argv[2] || undefined });`,
-        'try { await knex.raw("select 1"); console.info("connected"); }',
-        'catch (error) { console.info(`error ${error.code ?? error.message}`); }',
-        'finally { await knex.destroy(); }',
-      ].join('\n')
-    );
+    writeFileSync(probe, probeLines.join('\n'));
     const result = spawnSync(
       process.execPath,
       [
         '--import',
         pathToFileURL(join(SCRIPTS_DIR, 'db_tripwire.mjs')).href,
         probe,
-        connection,
+        ...args,
       ],
       {
         encoding: 'utf8',
@@ -569,6 +564,67 @@ describe('database tripwire in the server process', () => {
       entries,
     };
   };
+
+  const connectThroughKnex = (
+    connection: string,
+    shellEnv: Record<string, string> = {}
+  ) =>
+    runWithTripwire(
+      [
+        "import { createRequire } from 'node:module';",
+        `const knex = ${REPO_REQUIRE}('knex')({ client: 'pg', connection: process.argv[2] || undefined });`,
+        'try { await knex.raw("select 1"); console.info("connected"); }',
+        'catch (error) { console.info(`error ${error.code ?? error.message}`); }',
+        'finally { await knex.destroy(); }',
+      ],
+      [connection],
+      shellEnv
+    );
+
+  const FAKE_SERVER_FAILING_THE_ADDRESS_QUERY = [
+    "import net from 'node:net';",
+    "import { createRequire } from 'node:module';",
+    `const pg = ${REPO_REQUIRE}('pg');`,
+    'const message = (type, body) => {',
+    '  const head = Buffer.alloc(5);',
+    '  head.write(type, 0);',
+    '  head.writeInt32BE(body.length + 4, 1);',
+    '  return Buffer.concat([head, body]);',
+    '};',
+    "const ready = message('Z', Buffer.from('I'));",
+    "const authenticated = Buffer.concat([message('R', Buffer.alloc(4)), ready]);",
+    "const failed = Buffer.concat([message('E', Buffer.from('SERROR\\0C42883\\0Mno such function\\0\\0')), ready]);",
+    'let markClosed = () => undefined;',
+    "const closed = new Promise((resolve) => { markClosed = () => resolve('closed'); });",
+    'const server = net.createServer((socket) => {',
+    '  let started = false;',
+    "  socket.on('data', (data) => {",
+    '    if (!started) { started = true; socket.write(authenticated); return; }',
+    '    if (data[0] === 0x51) socket.write(failed);',
+    '  });',
+    "  socket.on('close', markClosed);",
+    '});',
+    "await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));",
+    "const client = new pg.Client({ host: '127.0.0.1', port: server.address().port, user: 'u', database: 'n' });",
+    'let outcome = "connected";',
+    'try { await client.connect(); } catch (error) { outcome = `error ${error.code}`; }',
+    "const socket = await Promise.race([closed, new Promise((resolve) => setTimeout(() => resolve('open'), 2000))]);",
+    'console.info(`${outcome} ${socket}`);',
+    'process.exit(0);',
+  ];
+
+  it(
+    'closes the connection when the server address check fails',
+    () => {
+      const result = runWithTripwire(FAKE_SERVER_FAILING_THE_ADDRESS_QUERY, []);
+      expect({
+        status: result.status,
+        output: result.stdout.trim().split('\n').pop(),
+        entries: result.entries,
+      }).toEqual({ status: 0, output: 'error 42883 closed', entries: [] });
+    },
+    TRIPWIRE_TIMEOUT_MS
+  );
 
   it(
     'stops the process before connecting to a remote host',

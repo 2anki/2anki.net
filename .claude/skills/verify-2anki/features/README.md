@@ -8,10 +8,10 @@ Facts come from code: `web/src/App.tsx` for web routes, `src/routes/` for the AP
 
 | Feature | Web routes | File |
 | --- | --- | --- |
-| Upload and convert | `/` `/upload` `/convert` `/convert/:slug` `/notion-to-anki` `/notion-zu-anki` `/pdf-zu-anki` `/powerpoint-zu-anki` `/anki-to-notion` `/quizlet-to-anki` `/markdown-to-anki` `/pdf-to-anki` `/usmle-anki` `/nursing-flashcards` `/step1-anki` `/nclex-anki` `/mcat-anki` `/anki-for-japanese` `/anki-from-medical-lecture-slides` `/powerpoint-to-anki` `/goodnotes-to-anki` `/ai-flashcard-generator` `/answers/:slug` | [upload-and-convert.md](./upload-and-convert.md) |
+| Upload and convert | `/` `/upload` `/convert` `/convert/:slug` (photo-to-anki and screenshot-to-anki start Photo to deck) `/notion-to-anki` `/notion-zu-anki` `/pdf-zu-anki` `/powerpoint-zu-anki` `/anki-to-notion` `/quizlet-to-anki` `/markdown-to-anki` `/pdf-to-anki` `/usmle-anki` `/nursing-flashcards` `/step1-anki` `/nclex-anki` `/mcat-anki` `/anki-for-japanese` `/anki-from-medical-lecture-slides` `/powerpoint-to-anki` `/goodnotes-to-anki` `/ai-flashcard-generator` `/answers/:slug` (only 2 of 17 show the upload form; handwritten-notes-to-anki starts Photo to deck) | [upload-and-convert.md](./upload-and-convert.md) |
 | Notion conversion | `/notion` `/search` `/import` `/preview/:id` `/preview/database/:id` `/rules/:id` `/card-options` `/settings/card-options` | [notion-conversion.md](./notion-conversion.md) |
 | MCP connector (Claude, ChatGPT) | none (server POST /mcp; the plans link lands on /pricing with ref=mcp) | [mcp-connector.md](./mcp-connector.md) |
-| Photo to deck | `/photo-to-deck` | [photo-to-deck.md](./photo-to-deck.md) |
+| Photo to deck | `/photo-to-deck` (entries: the photo-to-anki and screenshot-to-anki slugs of /convert, the handwritten-notes-to-anki slug of /answers) | [photo-to-deck.md](./photo-to-deck.md) |
 | Limit wall and pricing | `/limit` `/pricing` | [limit-wall-and-pricing.md](./limit-wall-and-pricing.md) |
 | Held decks and claims | `/account/claim` | [held-decks-and-claims.md](./held-decks-and-claims.md) |
 | My decks | `/downloads` `/uploads` `/preview/apkg/:key` `/s/:token` | [my-decks.md](./my-decks.md) |
