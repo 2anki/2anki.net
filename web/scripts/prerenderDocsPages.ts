@@ -162,7 +162,7 @@ function writePage(
     h1: '',
     subhead: '',
     faqs: [],
-  }).replace(/<div id="root"><\/div>/, `<div id="root">${body}</div>`);
+  }).replace(/<div id="root"><\/div>/, () => `<div id="root">${body}</div>`);
   const outDir = join(buildDir, pathname.replace(/^\//, ''));
   mkdirSync(outDir, { recursive: true });
   const outPath = join(outDir, 'index.html');

@@ -1,0 +1,6 @@
+{
+  "id": "2026-12-11-landing-math-examples",
+  "date": "2026-12-11",
+  "type": "fix",
+  "title": "The Markdown and Obsidian pages show block math as $$...$$, the way you type it in Anki"
+}

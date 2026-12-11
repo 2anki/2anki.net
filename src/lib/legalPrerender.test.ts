@@ -50,6 +50,18 @@ describe('injectLegalDocument', () => {
     expect(html).toContain('<h2>Signing in with Google</h2>');
     expect(html).toContain('</main></div>');
   });
+
+  it('keeps $$, $&, $1 and the context patterns in the policy literal', () => {
+    const patterns = "Math $$x^2$$, match $&, group $1, before $` and after $'";
+    const html = injectLegalDocument(
+      SHELL,
+      renderLegalDocument(`---\ntitle: '${patterns}'\n---\n\n${patterns}\n`)
+    );
+    const escaped = patterns.replaceAll('&', '&amp;');
+    expect(html).toContain(`<title>${escaped} — 2anki</title>`);
+    expect(html).toContain(`<h1>${escaped}</h1>`);
+    expect(html).toContain(`<p>${escaped}</p>`);
+  });
 });
 
 describe('legal page canonical', () => {

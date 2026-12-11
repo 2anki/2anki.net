@@ -8,8 +8,17 @@ import {
   emitMetaOnlyPages,
   emitNotionMarketplacePage,
   emitTokushohoPage,
+  rewriteHead,
 } from './prerenderLandingPages';
 import { TOKUSHOHO_ROWS } from '../src/pages/TokushohoPage/tokushohoContent';
+import markdownCopy from '../src/pages/LandingPage/copy/markdown';
+import { CONVERT_LANDING_PAGES } from '../src/pages/ConvertLandingPage/convertLandingConfig';
+import { buildFaqJsonLd as buildLandingFaqJsonLd } from '../src/pages/LandingPage/landingJsonLd';
+import {
+  buildArticleJsonLd,
+  buildFaqJsonLd as buildAnswersFaqJsonLd,
+} from '../src/pages/AnswersPage/answersJsonLd';
+import type { LandingCopy } from '../src/pages/LandingPage/types';
 import notionCopy from '../src/pages/LandingPage/copy/notion';
 import notionZuAnkiCopy from '../src/pages/LandingPage/copy/notion-zu-anki';
 import pdfZuAnkiCopy from '../src/pages/LandingPage/copy/pdf-zu-anki';
@@ -816,5 +825,75 @@ describe('a shell without a canonical', () => {
     expect(html).toContain(
       `<link rel="canonical" href="https://2anki.net/${slug}/">`
     );
+  });
+});
+
+const REPLACEMENT_PATTERNS =
+  "Math $$x^2$$, match $&, group $1, before $` and after $'";
+
+const escapeForHtml = (value: string): string =>
+  value
+    .replace(/&/g, '&amp;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+
+const pageHtml = (pathname: string): string =>
+  readFileSync(
+    join(buildDir, pathname.replace(/^\//, ''), 'index.html'),
+    'utf8'
+  );
+
+const rootOf = (html: string): string =>
+  html.slice(html.indexOf('<div id="root">'));
+
+describe('copy that looks like a replacement pattern', () => {
+  it('keeps $$, $&, $1 and the context patterns literal in the prerendered head', () => {
+    const copy: LandingCopy = {
+      pathname: '/markdown-to-anki',
+      title: REPLACEMENT_PATTERNS,
+      description: REPLACEMENT_PATTERNS,
+      h1: '',
+      subhead: '',
+      faqs: [],
+    };
+    const html = rewriteHead(SOURCE_INDEX, copy);
+    const escaped = escapeForHtml(REPLACEMENT_PATTERNS);
+    expect(html).toContain(`<title>${escaped}</title>`);
+    expect(html).toContain(`<meta name="description" content="${escaped}">`);
+    expect(html).toContain(`<meta property="og:title" content="${escaped}">`);
+  });
+
+  it.each([
+    markdownCopy,
+    CONVERT_LANDING_PAGES.get('markdown-to-anki')!,
+    CONVERT_LANDING_PAGES.get('obsidian-to-anki')!,
+  ])('prerenders the LaTeX example on $pathname as the copy has it', (copy) => {
+    emitLandingPages(buildDir);
+    const html = pageHtml(copy.pathname);
+    const body = rootOf(html);
+    for (const faq of copy.faqs) {
+      expect(body).toContain(escapeForHtml(faq.a));
+    }
+    expect(html).toContain(
+      `<script type="application/ld+json">${buildLandingFaqJsonLd(copy.faqs)}</script>`
+    );
+    expect(body).toMatch(/\$\$(\.\.\.|…)\$\$/);
+  });
+
+  it('prerenders the LaTeX example on the Obsidian answers page as the copy has it', () => {
+    emitAnswersPages(buildDir);
+    const config = ANSWERS_PAGES.get('obsidian-to-anki')!;
+    const html = pageHtml('/answers/obsidian-to-anki');
+    const body = rootOf(html);
+    for (const section of config.sections) {
+      expect(body).toContain(escapeForHtml(section.body));
+    }
+    for (const faq of config.faqs ?? []) {
+      expect(body).toContain(escapeForHtml(faq.a));
+    }
+    expect(html).toContain(buildArticleJsonLd(config));
+    expect(html).toContain(buildAnswersFaqJsonLd(config)!);
   });
 });

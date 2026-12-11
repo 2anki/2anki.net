@@ -56,14 +56,15 @@ export function injectLegalDocument(
     doc.title === '' ? '' : `<h1>${md.utils.escapeHtml(doc.title)}</h1>`;
   const withRoot = indexHtml.replace(
     ROOT_RE,
-    `<div id="root"><main class="legal-prerender" style="${PRERENDER_STYLE}">${heading}${doc.html}</main></div>`
+    () =>
+      `<div id="root"><main class="legal-prerender" style="${PRERENDER_STYLE}">${heading}${doc.html}</main></div>`
   );
   if (doc.title === '') {
     return withRoot;
   }
   return withRoot.replace(
     TITLE_TAG_RE,
-    `<title>${md.utils.escapeHtml(doc.title)} — 2anki</title>`
+    () => `<title>${md.utils.escapeHtml(doc.title)} — 2anki</title>`
   );
 }
 

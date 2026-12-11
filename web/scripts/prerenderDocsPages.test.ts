@@ -1,8 +1,18 @@
 import { describe, it, expect, beforeAll } from 'vitest';
-import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import {
+  appendFileSync,
+  cpSync,
+  mkdtempSync,
+  readFileSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { emitDocsPages, SERVER_RENDERED_DOC_SLUGS } from './prerenderDocsPages';
+import {
+  DOCS_CONTENT_DIR,
+  emitDocsPages,
+  SERVER_RENDERED_DOC_SLUGS,
+} from './prerenderDocsPages';
 import { sidebar } from '../src/pages/DocsPage/sidebar';
 
 const SHELL = `<!DOCTYPE html>
@@ -116,4 +126,27 @@ describe('emitDocsPages', () => {
       expect(title).not.toBe('Documentation — 2anki docs');
     }
   );
+});
+
+describe('emitDocsPages with copy that looks like a replacement pattern', () => {
+  it('keeps $$, $&, $1 and the context patterns literal in the prerendered body', () => {
+    const contentDir = mkdtempSync(join(tmpdir(), '2anki-docs-content-'));
+    cpSync(DOCS_CONTENT_DIR, contentDir, { recursive: true });
+    appendFileSync(
+      join(contentDir, 'reference', 'glossary.md'),
+      "\nMath $$x^2$$, match $&, group $1, before $` and after $'.\n"
+    );
+    const outDir = mkdtempSync(join(tmpdir(), '2anki-docs-prerender-'));
+    writeFileSync(join(outDir, 'index.html'), SHELL, 'utf8');
+
+    emitDocsPages(outDir, contentDir);
+
+    const html = readFileSync(
+      join(outDir, 'documentation', 'reference', 'glossary', 'index.html'),
+      'utf8'
+    );
+    expect(html).toContain(
+      'Math $$x^2$$, match $&amp;, group $1, before $` and after $&#x27;.'
+    );
+  });
 });
