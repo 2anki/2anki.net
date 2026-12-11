@@ -137,6 +137,48 @@ describe('CardOptionsPage per-page list', () => {
     );
   });
 
+  it('offers a signed-out visitor arriving from /notion the sign-in prompt', async () => {
+    setLoggedIn(false);
+    renderPage('?returnTo=/notion');
+    await waitFor(() => {
+      expect(screen.getByTestId('card-options-form')).toBeInTheDocument();
+    });
+    expect(
+      screen.getByText(/Your settings are saved on this device/i)
+    ).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Sign in' })).toHaveAttribute(
+      'href',
+      '/login?redirect=/card-options'
+    );
+  });
+
+  it('offers a signed-in user arriving from /notion no sign-in prompt', async () => {
+    renderPage('?returnTo=/notion');
+    await waitFor(() => {
+      expect(screen.getByTestId('card-options-form')).toBeInTheDocument();
+    });
+    expect(
+      screen.queryByText(/Your settings are saved on this device/i)
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('link', { name: 'Sign in' })
+    ).not.toBeInTheDocument();
+  });
+
+  it('offers a signed-out visitor viewing a specific page no sign-in prompt', async () => {
+    setLoggedIn(false);
+    renderPage('?pageId=abc-123');
+    await waitFor(() => {
+      expect(screen.getByTestId('card-options-form')).toBeInTheDocument();
+    });
+    expect(
+      screen.queryByText(/Your settings are saved on this device/i)
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('link', { name: 'Sign in' })
+    ).not.toBeInTheDocument();
+  });
+
   it('shows the pages section with empty state when arriving from /notion', async () => {
     renderPage('?returnTo=/notion');
     await waitFor(() => {
