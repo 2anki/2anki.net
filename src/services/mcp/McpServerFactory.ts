@@ -26,6 +26,7 @@ import {
 } from '../../usecases/imageOcclusion/PhotoToFlashcardsUseCase';
 import { sanitizeForLog } from '../../lib/log/sanitizeForLog';
 import { connectorArmForOwner } from '../../lib/mcp/connectorLink';
+import { MAX_CREATE_DECK_CARDS } from './createDeckCardLimit';
 import {
   deckViewerToolMeta,
   registerDeckViewerResource,
@@ -785,7 +786,7 @@ export function buildMcpServer(context: McpRequestContext): McpServer {
             })
           )
           .min(1)
-          .max(500)
+          .max(MAX_CREATE_DECK_CARDS)
           .describe(
             "The Basic front/back cards to put in the deck. Preserve the source's own card boundaries: a table row or a question/answer pair is ONE card — keep its whole answer (bullet lists included) together on the back, never one card per bullet."
           ),

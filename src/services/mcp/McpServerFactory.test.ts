@@ -6,6 +6,7 @@ import {
 } from './McpServerFactory';
 import type { McpToolsService } from './McpToolsService';
 import { ApkgTooLargeError } from '../ApkgPreviewService/extractApkg';
+import { MAX_CREATE_DECK_CARDS } from './createDeckCardLimit';
 
 const buildContext = (
   overrides: Partial<McpRequestContext> = {}
@@ -173,6 +174,27 @@ describe('buildMcpServer', () => {
 });
 
 describe('create_deck handler', () => {
+  it('takes as many cards as the create_deck card limit and no more', () => {
+    const server = buildMcpServer(buildContext());
+    const schema = (
+      server as unknown as {
+        _registeredTools: Record<
+          string,
+          { inputSchema: { safeParse(value: unknown): { success: boolean } } }
+        >;
+      }
+    )._registeredTools.create_deck.inputSchema;
+    const cards = (count: number) =>
+      Array.from({ length: count }, () => ({ front: 'a', back: 'b' }));
+
+    expect(schema.safeParse({ cards: cards(MAX_CREATE_DECK_CARDS) })).toEqual(
+      expect.objectContaining({ success: true })
+    );
+    expect(
+      schema.safeParse({ cards: cards(MAX_CREATE_DECK_CARDS + 1) })
+    ).toEqual(expect.objectContaining({ success: false }));
+  });
+
   it('records the distinct subdeck count on the result event', async () => {
     const createDeck = vi.fn(async () => ({
       kind: 'deck' as const,
