@@ -4768,6 +4768,115 @@ describe('UsersController — sign-in returns a connector to the authorize scree
     expect(res.redirect).toHaveBeenCalledWith('/upload');
   });
 
+  it.each([
+    ['https://2anki.com', 'https://2anki.com'],
+    ['https://notion.2anki.com', 'https://notion.2anki.com'],
+    ['https://dev.notion2anki.alemayhu.com', '/upload'],
+    ['https://staging.2anki.net', '/upload'],
+    ['https://app.2anki.net', '/upload'],
+    ['https://templates.2anki.net/', '/upload'],
+  ])(
+    'GET /login?redirect=%s for a signed-in user lands on %s',
+    async (redirect, expected) => {
+      const controller = new UsersController(
+        {} as UsersService,
+        {
+          getUserFrom: vi.fn().mockResolvedValue(existingUser),
+        } as unknown as AuthenticationService,
+        {} as ReturnType<typeof import('../data_layer').getDatabase>
+      );
+      const res = buildSigninRes();
+
+      await controller.checkUser(
+        {
+          query: { redirect },
+          body: {},
+          cookies: { token: 'session-jwt' },
+        } as unknown as express.Request,
+        res
+      );
+
+      expect(res.redirect).toHaveBeenCalledWith(expected);
+    }
+  );
+
+  const callbackRedirectCases: [string, string][] = [
+    ['https://2anki.net', 'https://2anki.net'],
+    ['https://2anki.com', 'https://2anki.com'],
+    ['https://notion.2anki.com', 'https://notion.2anki.com'],
+    ['https://dev.notion2anki.alemayhu.com', '/upload'],
+    ['https://dev.2anki.net', '/upload'],
+    ['https://notion.2anki.net', '/upload'],
+    ['https://dev.notion.2anki.net', '/upload'],
+    ['https://staging.2anki.net', '/upload'],
+    ['https://app.2anki.net', '/upload'],
+    ['https://templates.2anki.net/', '/upload'],
+    ['https://unknown.example', '/upload'],
+    ['/downloads', '/downloads'],
+  ];
+
+  const callbacksWithRedirect: [
+    string,
+    (
+      res: ReturnType<typeof buildSigninRes>,
+      redirect: string
+    ) => Promise<unknown>,
+  ][] = [
+    [
+      'Google',
+      (res, redirect) =>
+        buildSigninController().loginWithGoogle(
+          {
+            query: { code: 'gauth-code', state: 'google-state', redirect },
+            cookies: { google_login_state: 'google-state' },
+            headers: {},
+          } as unknown as express.Request,
+          res
+        ),
+    ],
+    [
+      'Microsoft',
+      (res, redirect) =>
+        buildSigninController().loginWithMicrosoft(
+          {
+            query: { code: 'mauth-code', state: 'microsoft-state', redirect },
+            cookies: { microsoft_login_state: 'microsoft-state' },
+            headers: {},
+          } as unknown as express.Request,
+          res
+        ),
+    ],
+    [
+      'Apple (cross-site form POST)',
+      (res, redirect) =>
+        buildSigninController().loginWithApple(
+          {
+            body: { state: 'apple-state', code: 'apple-code', redirect },
+            cookies: { apple_login_state: 'apple-state' },
+            headers: {},
+            query: {},
+          } as unknown as express.Request,
+          res
+        ),
+    ],
+  ];
+
+  describe.each(callbacksWithRedirect)(
+    '%s sign-in with an explicit redirect',
+    (_provider, signIn) => {
+      it.each(callbackRedirectCases)(
+        'redirect=%s lands on %s',
+        async (redirect, expected) => {
+          const res = buildSigninRes();
+
+          await signIn(res, redirect);
+
+          expect(res.redirect).toHaveBeenCalledWith(expected);
+        }
+      );
+    }
+  );
+
   it('GET /login for a signed-in user sends a connector straight back to authorize', async () => {
     const controller = new UsersController(
       {} as UsersService,

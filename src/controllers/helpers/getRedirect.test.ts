@@ -89,10 +89,8 @@ describe('getRedirect security tests', () => {
   describe('should allow legitimate external domains', () => {
     const legitimateUrls = [
       'https://2anki.net',
-      'https://app.2anki.net',
-      'https://notion.2anki.net',
-      'https://staging.2anki.net',
-      'https://templates.2anki.net',
+      'https://2anki.com',
+      'https://notion.2anki.com',
     ];
 
     legitimateUrls.forEach((url) => {
@@ -100,6 +98,23 @@ describe('getRedirect security tests', () => {
         const req = createMockRequest(url);
         expect(getRedirect(req)).toBe(url);
       });
+    });
+  });
+
+  describe('should refuse hosts that no longer serve the app', () => {
+    it.each([
+      'https://dev.notion2anki.alemayhu.com',
+      'https://dev.2anki.net',
+      'https://notion.2anki.net',
+      'https://notion.2anki.net/',
+      'https://dev.notion.2anki.net',
+      'https://staging.2anki.net',
+      'https://app.2anki.net',
+      'https://templates.2anki.net',
+      'https://templates.2anki.net/',
+    ])('falls back to /upload for %s', (url) => {
+      const req = createMockRequest(url);
+      expect(getRedirect(req)).toBe('/upload');
     });
   });
 
