@@ -1,5 +1,6 @@
 import {
   act,
+  cleanup,
   fireEvent,
   render,
   screen,
@@ -34,9 +35,7 @@ function answerSession(user: Record<string, unknown>) {
 }
 
 function renderStart(): QueryClient {
-  const queryClient = new QueryClient({
-    defaultOptions: { queries: { retry: false } },
-  });
+  const queryClient = new QueryClient();
   render(
     <QueryClientProvider client={queryClient}>
       <MemoryRouter>
@@ -96,6 +95,7 @@ function holdSession() {
 }
 
 afterEach(() => {
+  cleanup();
   vi.useRealTimers();
   onlineManager.setOnline(true);
   fetchMock.mockReset();
@@ -267,6 +267,66 @@ describe('PhotoToDeckStart', () => {
     expect(lastStartEvent()?.props).toEqual({
       path: '/convert/photo-to-anki',
       signed_in: null,
+    });
+  });
+
+  it('treats a paused session with no cookie hint as unknown', async () => {
+    onlineManager.setOnline(false);
+    answerSession({ id: 42 });
+    const queryClient = renderStart();
+
+    await waitFor(() =>
+      expect(queryClient.getQueryState(['userLocals'])?.fetchStatus).toBe(
+        'paused'
+      )
+    );
+
+    expect(
+      screen.queryByRole('link', { name: 'Open Photo to Deck' })
+    ).not.toBeInTheDocument();
+    clickStart('Create a free account');
+    expect(lastStartEvent()?.props).toEqual({
+      path: '/convert/photo-to-anki',
+      signed_in: null,
+    });
+  });
+
+  it('keeps the last good session when a later refetch fails', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    answerSession({ id: 42 });
+    const queryClient = renderStart();
+    await screen.findByRole('link', { name: 'Open Photo to Deck' });
+
+    failSession();
+    act(() => {
+      void queryClient.invalidateQueries({ queryKey: ['userLocals'] });
+    });
+    await untilSessionFails(queryClient);
+
+    expect(
+      screen.queryByRole('link', { name: 'Create a free account' })
+    ).not.toBeInTheDocument();
+    clickStart('Open Photo to Deck');
+    expect(lastStartEvent()?.props).toEqual({
+      path: '/convert/photo-to-anki',
+      signed_in: true,
+    });
+  });
+
+  it('treats a signed-in account with an unverified email as signed in', async () => {
+    answerSession({ id: 42, email_verified: false });
+    renderStart();
+
+    fireEvent.click(
+      await screen.findByRole('link', { name: 'Open Photo to Deck' })
+    );
+
+    expect(
+      screen.queryByRole('link', { name: 'Create a free account' })
+    ).not.toBeInTheDocument();
+    expect(lastStartEvent()?.props).toEqual({
+      path: '/convert/photo-to-anki',
+      signed_in: true,
     });
   });
 

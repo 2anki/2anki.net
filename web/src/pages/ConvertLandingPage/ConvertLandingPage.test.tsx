@@ -308,13 +308,28 @@ describe('ConvertLandingPage', () => {
     }
   );
 
-  it('keeps the file drop zone on the document converters', () => {
-    const { container } = renderAtSlug('obsidian-to-anki');
-    expect(container.querySelector('input[type="file"]')).not.toBeNull();
-    expect(
-      screen.queryByRole('link', { name: 'Create a free account' })
-    ).not.toBeInTheDocument();
-  });
+  const PAGES_THIS_CHANGE_LEAVES_ALONE = Array.from(
+    CONVERT_LANDING_PAGES.entries()
+  ).filter(
+    ([slug]) =>
+      !['photo-to-anki', 'screenshot-to-anki', 'apkg-to-csv'].includes(slug)
+  );
+
+  it.each(PAGES_THIS_CHANGE_LEAVES_ALONE)(
+    'keeps the file drop zone and its steps on "%s"',
+    (slug, copy) => {
+      const { container } = renderAtSlug(slug);
+      expect(container.querySelector('input[type="file"]')).not.toBeNull();
+      expect(
+        screen.queryByRole('link', { name: 'Create a free account' })
+      ).not.toBeInTheDocument();
+      expect(
+        screen.queryByText('Pick a photo or screenshot')
+      ).not.toBeInTheDocument();
+      const firstStep = copy.steps?.[0]?.title ?? 'Drop your file';
+      expect(screen.getByText(firstStep)).toBeInTheDocument();
+    }
+  );
 
   it('each config entry has a pathname under /convert/', () => {
     for (const copy of Array.from(CONVERT_LANDING_PAGES.values())) {
