@@ -4,6 +4,7 @@ import tls from 'node:tls';
 import zlib from 'node:zlib';
 
 import {
+  HARNESS_INTERNAL_HOST,
   HONEST_PNG,
   type HostileFetchServer,
   LOOPBACK_SECRET,
@@ -68,24 +69,28 @@ function readTls(
     socket.on('error', reject);
     socket.on('secureConnect', () => {
       handshakeBytes = tcp.bytesRead;
-      socket.write(`GET ${target} HTTP/1.1\r\nHost: harness\r\n\r\n`);
+      socket.write(
+        `GET ${target} HTTP/1.1\r\nHost: harness\r\nConnection: close\r\n\r\n`
+      );
     });
+    const finish = () => {
+      const wireBytesAfterHandshake = tcp.bytesRead - handshakeBytes;
+      socket.destroy();
+      resolve({
+        plaintext: Buffer.concat(chunks).subarray(0, wanted),
+        wireBytesAfterHandshake,
+      });
+    };
+    socket.on('end', finish);
     socket.on('data', (chunk: Buffer) => {
       chunks.push(chunk);
       received += chunk.length;
-      if (received >= wanted) {
-        const wireBytesAfterHandshake = tcp.bytesRead - handshakeBytes;
-        socket.destroy();
-        resolve({
-          plaintext: Buffer.concat(chunks).subarray(0, wanted),
-          wireBytesAfterHandshake,
-        });
-      }
+      if (received >= wanted) finish();
     });
   });
 }
 
-function getHead(
+function getResponse(
   harness: HostileFetchServer,
   target: string
 ): Promise<http.IncomingMessage> {
@@ -93,6 +98,12 @@ function getHead(
     const request = http.get(`${harness.httpOrigin}${target}`, resolve);
     request.on('error', reject);
   });
+}
+
+async function bodyOf(response: http.IncomingMessage): Promise<Buffer> {
+  const chunks: Buffer[] = [];
+  for await (const chunk of response) chunks.push(chunk as Buffer);
+  return Buffer.concat(chunks);
 }
 
 function decodedBytesOf(
@@ -138,11 +149,12 @@ describe('the hostile fetch server', () => {
   });
 
   it('listens on the loopback address only', () => {
-    expect(
-      [harness.httpOrigin, harness.rawOrigin, harness.tlsOrigin].map(
-        (origin) => new URL(origin).hostname
-      )
-    ).toEqual(['127.0.0.1', '127.0.0.1', '127.0.0.1']);
+    expect(harness.listeningAddresses()).toEqual([
+      '127.0.0.1',
+      '127.0.0.1',
+      '127.0.0.1',
+      '127.0.0.1',
+    ]);
   });
 
   it.each([
@@ -165,7 +177,7 @@ describe('the hostile fetch server', () => {
     [SHAPES.chunkedPng, 'transfer-encoding', 'chunked'],
     [SHAPES.gzipPng, 'content-encoding', 'gzip'],
   ])('serves the honest image %s with %s %s', async (path, header, value) => {
-    const response = await getHead(harness, path);
+    const response = await getResponse(harness, path);
     response.resume();
 
     expect(response.statusCode).toBe(200);
@@ -225,7 +237,7 @@ describe('the hostile fetch server', () => {
   });
 
   it('sends a gzip body that decodes to nothing however much of it arrives', async () => {
-    const response = await getHead(harness, SHAPES.gzipPadding);
+    const response = await getResponse(harness, SHAPES.gzipPadding);
     const read = await decodedBytesOf(response, 256 * KB, 1);
 
     expect(response.headers['content-encoding']).toBe('gzip');
@@ -234,7 +246,7 @@ describe('the hostile fetch server', () => {
   });
 
   it('sends a gzip body that inflates to many times its wire size', async () => {
-    const response = await getHead(harness, SHAPES.gzipBomb);
+    const response = await getResponse(harness, SHAPES.gzipBomb);
     const read = await decodedBytesOf(
       response,
       Number.POSITIVE_INFINITY,
@@ -245,21 +257,74 @@ describe('the hostile fetch server', () => {
     expect(read.wire).toBeLessThan(MB);
   });
 
-  it('carries a body on every redirect hop of a chain', async () => {
-    const response = await getHead(harness, SHAPES.redirectChain(5, 100 * KB));
+  it('carries a body on every redirect hop of a chain, then a PNG', async () => {
+    const hops: Array<{ status: number | undefined; bytes: number }> = [];
+    let target: string = SHAPES.redirectChain(3, 100 * KB);
+    for (let hop = 0; hop <= 3; hop++) {
+      const response = await getResponse(harness, target);
+      const body = await bodyOf(response);
+      hops.push({ status: response.statusCode, bytes: body.length });
+      target = new URL(response.headers.location ?? harnessUrl('/')).pathname;
+    }
+
+    expect(hops).toEqual([
+      { status: 302, bytes: 100 * KB },
+      { status: 302, bytes: 100 * KB },
+      { status: 302, bytes: 100 * KB },
+      { status: 200, bytes: HONEST_PNG.length },
+    ]);
+  });
+
+  it('sends a TLS body in records of the size asked for and counts its plaintext', async () => {
+    const total = 20 * KB;
+    const read = await readTls(
+      harness,
+      SHAPES.tlsRecords(500, total),
+      Number.POSITIVE_INFINITY
+    );
+    const body = read.plaintext.subarray(
+      read.plaintext.indexOf('\r\n\r\n') + 4
+    );
+
+    expect(body).toEqual(Buffer.alloc(total, 5));
+    expect(harness.tlsPlaintextSent()).toBe(total);
+    expect(read.wireBytesAfterHandshake).toBeGreaterThan(
+      read.plaintext.length + (total / 500) * 17
+    );
+  });
+
+  it('redirects over https to an internal-only page on the loopback address', async () => {
+    const response = await getResponse(harness, SHAPES.redirectToHttpsLoopback);
+    response.resume();
+    const location = new URL(response.headers.location ?? '');
+    const secret = await readTls(
+      harness,
+      location.pathname,
+      Number.POSITIVE_INFINITY
+    );
+
+    expect([location.protocol, location.hostname]).toEqual([
+      'https:',
+      '127.0.0.1',
+    ]);
+    expect(secret.plaintext.subarray(-LOOPBACK_SECRET.length)).toEqual(
+      LOOPBACK_SECRET
+    );
+  });
+
+  it('redirects to the internal host name', async () => {
+    const response = await getResponse(harness, SHAPES.redirectToInternalName);
     response.resume();
 
-    expect(response.statusCode).toBe(302);
-    expect(response.headers['content-length']).toBe(String(100 * KB));
     expect(response.headers.location).toBe(
-      harnessUrl(`/redirect/1/5/${100 * KB}`)
+      `https://${HARNESS_INTERNAL_HOST}/secret`
     );
   });
 
   it('redirects to an internal-only page on the loopback address', async () => {
-    const response = await getHead(harness, SHAPES.redirectToLoopback);
+    const response = await getResponse(harness, SHAPES.redirectToLoopback);
     response.resume();
-    const secret = await getHead(
+    const secret = await getResponse(
       harness,
       new URL(response.headers.location ?? '').pathname
     );
@@ -270,8 +335,26 @@ describe('the hostile fetch server', () => {
     expect(Buffer.concat(body)).toEqual(LOOPBACK_SECRET);
   });
 
+  it('drops a still-flooding connection on reset so it stops adding to the count', async () => {
+    const socket = net.connect(portOf(harness.rawOrigin), '127.0.0.1');
+    const closed = new Promise<void>((resolve) =>
+      socket.once('close', () => resolve())
+    );
+    socket.on('error', () => {});
+    socket.write(
+      `GET ${SHAPES.oneByteChunks} HTTP/1.1\r\nHost: harness\r\n\r\n`
+    );
+    await new Promise((resolve) => socket.once('data', resolve));
+    socket.on('data', () => {});
+
+    harness.reset();
+    await closed;
+
+    expect(harness.bytesSent()).toBe(0);
+  });
+
   it('counts the bytes it sent since the last reset', async () => {
-    const response = await getHead(harness, SHAPES.png);
+    const response = await getResponse(harness, SHAPES.png);
     for await (const _chunk of response) continue;
     const afterOnePng = harness.bytesSent();
     harness.reset();

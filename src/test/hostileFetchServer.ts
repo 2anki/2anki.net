@@ -9,6 +9,7 @@ import zlib from 'node:zlib';
 import type { AxiosRequestConfig, AxiosResponse, AxiosStatic } from 'axios';
 
 export const HARNESS_HOST = 'images.example.test';
+export const HARNESS_INTERNAL_HOST = 'internal.example.test';
 export const HARNESS_PUBLIC_ADDRESS = '93.184.216.34';
 
 const KB = 1024;
@@ -68,6 +69,8 @@ export const SHAPES = {
     `/redirect/0/${hops}/${bodyBytesPerHop}`,
   redirectLoop: '/redirect-loop',
   redirectToLoopback: '/redirect-to-loopback',
+  redirectToHttpsLoopback: '/redirect-to-https-loopback',
+  redirectToInternalName: '/redirect-to-internal-name',
   oneByteChunks: '/raw/one-byte-chunks',
   paddedChunks: '/raw/padded-chunks',
   earlyHintsFlood: '/raw/early-hints',
@@ -75,6 +78,85 @@ export const SHAPES = {
   tlsRecords: (recordBytes: number, totalBytes: number) =>
     `/tls/records/${recordBytes}/${totalBytes}`,
 } as const;
+
+export type ShapeName = keyof typeof SHAPES;
+
+export interface ShapeNote {
+  sends: string;
+  boundedOnMain: boolean;
+}
+
+export const SHAPE_NOTES: Record<ShapeName, ShapeNote> = {
+  png: { sends: 'a PNG with a content length', boundedOnMain: true },
+  jpeg: { sends: 'a JPEG with a content length', boundedOnMain: true },
+  chunkedPng: {
+    sends: 'a PNG in 1,500-byte chunks with no content length',
+    boundedOnMain: true,
+  },
+  gzipPng: { sends: 'a gzip-encoded PNG', boundedOnMain: true },
+  tlsPng: { sends: 'a PNG over TLS', boundedOnMain: true },
+  status: {
+    sends: 'the given status with a short text body',
+    boundedOnMain: true,
+  },
+  endless: {
+    sends: 'a body of 64 KiB chunks that never ends',
+    boundedOnMain: true,
+  },
+  oversize: {
+    sends: 'a body of the given size, announced in its content length',
+    boundedOnMain: true,
+  },
+  gzipBomb: {
+    sends: '32 gzip members that each inflate to 16 MiB of zeros',
+    boundedOnMain: true,
+  },
+  gzipPadding: {
+    sends:
+      'a gzip body of empty stored blocks, without end, that decodes to nothing',
+    boundedOnMain: false,
+  },
+  redirectChain: {
+    sends:
+      'the given number of 302 hops, each with the given body size, then a PNG; main caps each hop, not the chain total',
+    boundedOnMain: false,
+  },
+  redirectLoop: { sends: 'a 302 back to itself, forever', boundedOnMain: true },
+  redirectToLoopback: {
+    sends: 'a 302 to an internal-only page at http://127.0.0.1',
+    boundedOnMain: true,
+  },
+  redirectToHttpsLoopback: {
+    sends: 'a 302 to an internal-only page at https://127.0.0.1',
+    boundedOnMain: true,
+  },
+  redirectToInternalName: {
+    sends: `a 302 to an internal-only page at https://${HARNESS_INTERNAL_HOST}, a name the test resolves to 127.0.0.1`,
+    boundedOnMain: true,
+  },
+  oneByteChunks: {
+    sends:
+      'a chunked body one byte per chunk, without end; main caps its bytes, not its chunk count',
+    boundedOnMain: false,
+  },
+  paddedChunks: {
+    sends:
+      'chunk size lines padded with 8,000 zeros for one body byte each, without end',
+    boundedOnMain: false,
+  },
+  earlyHintsFlood: {
+    sends: '103 Early Hints responses without end and never a final response',
+    boundedOnMain: false,
+  },
+  tlsTinyRecords: {
+    sends: '103 Early Hints responses in 2-byte TLS records, without end',
+    boundedOnMain: false,
+  },
+  tlsRecords: {
+    sends: 'a body of the given size in TLS records of the given size',
+    boundedOnMain: true,
+  },
+};
 
 export const harnessUrl = (pathAndQuery: string): string =>
   `https://${HARNESS_HOST}${pathAndQuery}`;
@@ -220,6 +302,7 @@ export interface HostileFetchServer {
   readonly rawOrigin: string;
   readonly tlsOrigin: string;
   route(url: string): RoutedRequest;
+  listeningAddresses(): string[];
   requests(): string[];
   bytesSent(): number;
   tlsPlaintextSent(): number;
@@ -252,6 +335,7 @@ class SentBytes {
     this.sockets.add(socket);
     socket.on('error', () => {});
     socket.once('close', () => {
+      if (!this.sockets.has(socket)) return;
       this.closedTotal += this.sinceReset(socket);
       this.sockets.delete(socket);
       this.baseline.delete(socket);
@@ -270,13 +354,13 @@ class SentBytes {
 
   reset(): void {
     this.closedTotal = 0;
-    for (const socket of this.sockets) {
-      this.baseline.set(socket, socket.bytesWritten);
-    }
+    this.destroyAll();
   }
 
   destroyAll(): void {
     for (const socket of this.sockets) socket.destroy();
+    this.sockets.clear();
+    this.baseline.clear();
   }
 }
 
@@ -286,7 +370,7 @@ export async function startHostileFetchServer(): Promise<HostileFetchServer> {
   const seen: string[] = [];
   const sent = new SentBytes();
   const plaintext = { bytes: 0 };
-  const ports = { http: '' };
+  const ports = { http: '', tls: '' };
 
   const record = (target: string | undefined) => {
     seen.push(target ?? '');
@@ -354,7 +438,10 @@ export async function startHostileFetchServer(): Promise<HostileFetchServer> {
         return;
       }
       case 'secret/':
-        response.writeHead(200, { 'content-type': 'text/plain' });
+        response.writeHead(200, {
+          'content-type': 'text/plain',
+          'content-length': LOOPBACK_SECRET.length,
+        });
         response.end(LOOPBACK_SECRET);
         return;
       case 'endless/':
@@ -393,6 +480,18 @@ export async function startHostileFetchServer(): Promise<HostileFetchServer> {
       case 'redirect-to-loopback/':
         response.writeHead(302, {
           location: `http://127.0.0.1:${ports.http}/secret`,
+        });
+        response.end();
+        return;
+      case 'redirect-to-https-loopback/':
+        response.writeHead(302, {
+          location: `https://127.0.0.1:${ports.tls}/tls/secret`,
+        });
+        response.end();
+        return;
+      case 'redirect-to-internal-name/':
+        response.writeHead(302, {
+          location: `https://${HARNESS_INTERNAL_HOST}/secret`,
         });
         response.end();
         return;
@@ -442,6 +541,14 @@ export async function startHostileFetchServer(): Promise<HostileFetchServer> {
   const tlsServer = https.createServer(certificate, (request, response) => {
     record(request.url);
     const [, , kind, recordText, totalText] = (request.url ?? '').split('/');
+    if (kind === 'secret') {
+      response.writeHead(200, {
+        'content-type': 'text/plain',
+        'content-length': LOOPBACK_SECRET.length,
+      });
+      response.end(LOOPBACK_SECRET);
+      return;
+    }
     if (kind === 'tiny-records') {
       request.socket.on('error', () => {});
       request.socket.once('end', () => request.socket.destroy());
@@ -505,6 +612,7 @@ export async function startHostileFetchServer(): Promise<HostileFetchServer> {
   ports.http = await listenOnLoopback(httpServer);
   const rawPort = await listenOnLoopback(rawServer);
   const proxyPort = await listenOnLoopback(tlsProxy);
+  ports.tls = proxyPort;
 
   const httpOrigin = `http://127.0.0.1:${ports.http}`;
   const rawOrigin = `http://127.0.0.1:${rawPort}`;
@@ -516,6 +624,10 @@ export async function startHostileFetchServer(): Promise<HostileFetchServer> {
     httpOrigin,
     rawOrigin,
     tlsOrigin,
+    listeningAddresses: () =>
+      [httpServer, rawServer, tlsServer, tlsProxy].map(
+        (listening) => (listening.address() as AddressInfo).address
+      ),
     route(url) {
       const parsed = new URL(url);
       const target = `${parsed.pathname}${parsed.search}`;

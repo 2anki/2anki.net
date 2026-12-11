@@ -3,6 +3,7 @@ import dns from 'dns';
 
 import { downloadMediaOrSkip } from './downloadMediaOrSkip';
 import {
+  HARNESS_INTERNAL_HOST,
   HARNESS_PUBLIC_ADDRESS,
   HONEST_JPEG,
   HONEST_PNG,
@@ -63,8 +64,14 @@ describe('downloadMediaOrSkip against the hostile fetch server', () => {
 
   beforeEach(() => {
     server().reset();
-    mockedLookup.mockImplementation(async () => [
-      { address: HARNESS_PUBLIC_ADDRESS, family: 4 },
+    mockedLookup.mockImplementation(async (hostname: string) => [
+      {
+        address:
+          hostname === HARNESS_INTERNAL_HOST
+            ? '127.0.0.1'
+            : HARNESS_PUBLIC_ADDRESS,
+        family: 4,
+      },
     ]);
     vi.spyOn(console, 'error').mockImplementation(() => {});
   });
@@ -126,7 +133,7 @@ describe('downloadMediaOrSkip against the hostile fetch server', () => {
     });
   });
 
-  describe('attacks the fetch path on main bounds', () => {
+  describe("attacks main's fetch path already bounds", () => {
     it('skips a body that never ends once it passes the cap', async () => {
       await expect(
         downloadMediaOrSkip(harnessUrl(SHAPES.endless), CAP)
@@ -151,7 +158,7 @@ describe('downloadMediaOrSkip against the hostile fetch server', () => {
       ).resolves.toBeNull();
     });
 
-    it('skips a body sent in tiny TLS records once it passes the cap', async () => {
+    it('skips a body sent in 500-byte TLS records once it passes the cap', async () => {
       await expect(
         downloadMediaOrSkip(harnessUrl(SHAPES.tlsRecords(500, 4 * MB)), CAP)
       ).resolves.toBeNull();
@@ -173,11 +180,25 @@ describe('downloadMediaOrSkip against the hostile fetch server', () => {
       );
     });
 
-    it('never follows a redirect to a loopback address', async () => {
+    it('refuses a redirect to a plain-http URL before it is fetched', async () => {
       await expect(
         downloadMediaOrSkip(harnessUrl(SHAPES.redirectToLoopback), CAP)
       ).rejects.toThrow(/only https URLs are allowed/);
       expect(server().requests()).toEqual([SHAPES.redirectToLoopback]);
+    });
+
+    it('refuses an https redirect to the loopback address before it is fetched', async () => {
+      await expect(
+        downloadMediaOrSkip(harnessUrl(SHAPES.redirectToHttpsLoopback), CAP)
+      ).rejects.toThrow(/private\/loopback address/);
+      expect(server().requests()).toEqual([SHAPES.redirectToHttpsLoopback]);
+    });
+
+    it('refuses a redirect to a name that resolves to the loopback address', async () => {
+      await expect(
+        downloadMediaOrSkip(harnessUrl(SHAPES.redirectToInternalName), CAP)
+      ).rejects.toThrow(/resolved IP 127\.0\.0\.1 .* is private\/loopback/);
+      expect(server().requests()).toEqual([SHAPES.redirectToInternalName]);
     });
   });
 });
