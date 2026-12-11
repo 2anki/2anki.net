@@ -8,6 +8,7 @@ import { PhotoToFlashcardsController } from './PhotoToFlashcardsController';
 import {
   FREE_PHOTO_QUOTA_PER_MONTH,
   PhotoToFlashcardsUseCase,
+  type PhotoTermsReader,
 } from '../usecases/imageOcclusion/PhotoToFlashcardsUseCase';
 import type { IEventsRepository } from '../data_layer/EventsRepository';
 import { getAnthropicClient } from '../lib/claude/ClaudeService';
@@ -247,12 +248,13 @@ async function post(
     locals?: Record<string, unknown>;
     events?: IEventsRepository;
     freeReads?: FreePhotoReadAllowance;
+    accounts?: PhotoTermsReader;
   } = {}
 ) {
   const controller = new PhotoToFlashcardsController(
     new PhotoToFlashcardsUseCase(
       options.events ?? eventsStub(),
-      undefined,
+      options.accounts,
       options.freeReads ??
         new FreePhotoReadAllowance(FREE_PHOTO_QUOTA_PER_MONTH)
     )
@@ -968,4 +970,199 @@ describe('photo to deck without clarify (web before this change, MCP, iOS, uploa
 
     expect(res.body).toMatchObject({ status: 'needs_choice' });
   });
+});
+
+describe('photo to deck checks the throwaway address before it reserves a free read', () => {
+  const THROWAWAY_USER = 43;
+  const THROWAWAY = { owner: '43', patreon: false, subscriber: false };
+  const READ_MAX_TOKENS = 2048;
+
+  interface AccountState {
+    throwaway: Set<number>;
+    packCovers: Set<number>;
+  }
+
+  function termsReader(state: AccountState): PhotoTermsReader {
+    return {
+      isThrowawayAddress: async (userId) => state.throwaway.has(userId),
+      boughtCreditsCover: async (userId) => state.packCovers.has(userId),
+    };
+  }
+
+  function readCalls(): unknown[] {
+    return messageCreate.mock.calls.filter(
+      ([request]) =>
+        (request as { max_tokens: number }).max_tokens === READ_MAX_TOKENS
+    );
+  }
+
+  function answerReadsWithOptions() {
+    messageCreate.mockImplementation((request: { max_tokens: number }) =>
+      Promise.resolve(
+        reply(request.max_tokens === READ_MAX_TOKENS ? JAPANESE_READ : '[]')
+      )
+    );
+  }
+
+  it('refuses a free throwaway-email account before reserving a read, so its slot is still there once the address changes', async () => {
+    answerReadsWithOptions();
+    const state: AccountState = {
+      throwaway: new Set([THROWAWAY_USER]),
+      packCovers: new Set(),
+    };
+    const accounts = termsReader(state);
+    const freeReads = new FreePhotoReadAllowance(1);
+    const tryReserve = vi.spyOn(freeReads, 'tryReserve');
+
+    const refused = await post(
+      { ...BASE_BODY, clarify: '1' },
+      { locals: THROWAWAY, accounts, freeReads }
+    );
+
+    expect(refused.statusCode).toBe(429);
+    expect(refused.body).toMatchObject({ code: 'disposable_email' });
+    expect(messageCreate).not.toHaveBeenCalled();
+    expect(tryReserve).not.toHaveBeenCalled();
+
+    state.throwaway.clear();
+    const afterChange = await post(
+      { ...BASE_BODY, clarify: '1' },
+      { locals: THROWAWAY, accounts, freeReads }
+    );
+
+    expect(afterChange.body).toMatchObject({ status: 'needs_choice' });
+    expect(readCalls()).toHaveLength(1);
+  });
+
+  it('reserves no read for concurrent throwaway requests while an ordinary free account gets exactly its allowance', async () => {
+    answerReadsWithOptions();
+    const accounts = termsReader({
+      throwaway: new Set([THROWAWAY_USER]),
+      packCovers: new Set(),
+    });
+    const freeReads = new FreePhotoReadAllowance(FREE_PHOTO_QUOTA_PER_MONTH);
+    const tryReserve = vi.spyOn(freeReads, 'tryReserve');
+    const attempts = FREE_PHOTO_QUOTA_PER_MONTH * 2;
+
+    const [throwawayResponses, ordinaryResponses] = await Promise.all([
+      Promise.all(
+        Array.from({ length: attempts }, () =>
+          post(
+            { ...BASE_BODY, clarify: '1' },
+            { locals: THROWAWAY, accounts, freeReads }
+          )
+        )
+      ),
+      Promise.all(
+        Array.from({ length: attempts }, () =>
+          post(
+            { ...BASE_BODY, clarify: '1' },
+            { locals: FREE, accounts, freeReads }
+          )
+        )
+      ),
+    ]);
+
+    expect(throwawayResponses.map((res) => res.statusCode)).toEqual(
+      Array(attempts).fill(429)
+    );
+    expect(tryReserve.mock.calls.map(([owner]) => owner)).not.toContain('43');
+    expect(
+      ordinaryResponses.filter((res) => res.statusCode === 200)
+    ).toHaveLength(FREE_PHOTO_QUOTA_PER_MONTH);
+    expect(readCalls()).toHaveLength(FREE_PHOTO_QUOTA_PER_MONTH);
+  });
+
+  it('gives an ordinary free account its locked read and holds the slot once used', async () => {
+    answerReadsWithOptions();
+    const accounts = termsReader({
+      throwaway: new Set(),
+      packCovers: new Set(),
+    });
+    const freeReads = new FreePhotoReadAllowance(1);
+
+    const first = await post(
+      { ...BASE_BODY, clarify: '1' },
+      { locals: FREE, accounts, freeReads }
+    );
+    const second = await post(
+      { ...BASE_BODY, clarify: '1' },
+      { locals: FREE, accounts, freeReads }
+    );
+
+    expect(first.body).toMatchObject({ status: 'needs_choice' });
+    expect(second.statusCode).toBe(422);
+    expect(second.body).toMatchObject({ code: 'no_cards_generated' });
+    expect(readCalls()).toHaveLength(1);
+  });
+
+  it('gives a throwaway-email account paying with a bought pack its read slot back when the pack is refused on the read', async () => {
+    const accounts = termsReader({
+      throwaway: new Set([THROWAWAY_USER]),
+      packCovers: new Set([THROWAWAY_USER]),
+    });
+    const freeReads = new FreePhotoReadAllowance(1);
+    messageCreate
+      .mockResolvedValueOnce(reply('[]'))
+      .mockResolvedValueOnce(reply('[]'))
+      .mockResolvedValueOnce(reply(JAPANESE_READ));
+    (withAiBudget as Mock)
+      .mockImplementationOnce((_userId: unknown, run: () => Promise<unknown>) =>
+        run()
+      )
+      .mockRejectedValueOnce(new AiCreditsExhaustedError());
+
+    await expect(
+      post(
+        { ...BASE_BODY, clarify: '1' },
+        { locals: THROWAWAY, accounts, freeReads }
+      )
+    ).rejects.toBeInstanceOf(AiCreditsExhaustedError);
+    const retry = await post(
+      { ...BASE_BODY, clarify: '1' },
+      { locals: THROWAWAY, accounts, freeReads }
+    );
+
+    expect(retry.body).toMatchObject({ status: 'needs_choice' });
+    expect(messageCreate).toHaveBeenCalledTimes(3);
+  });
+
+  it.each([
+    ['a monthly plan, Auto Sync or a pass', { subscriber: true }],
+    ['lifetime', { patreon: true }],
+  ])(
+    'reads for a throwaway-email account on %s without checking the address or reserving a free read',
+    async (_label, plan) => {
+      answerReadsWithOptions();
+      const isThrowawayAddress = vi.fn(async () => true);
+      const freeReads = new FreePhotoReadAllowance(1);
+      const tryReserve = vi.spyOn(freeReads, 'tryReserve');
+
+      const responses = [
+        await post(
+          { ...BASE_BODY, clarify: '1' },
+          {
+            locals: { ...THROWAWAY, ...plan },
+            accounts: { isThrowawayAddress, boughtCreditsCover: vi.fn() },
+            freeReads,
+          }
+        ),
+        await post(
+          { ...BASE_BODY, clarify: '1' },
+          {
+            locals: { ...THROWAWAY, ...plan },
+            accounts: { isThrowawayAddress, boughtCreditsCover: vi.fn() },
+            freeReads,
+          }
+        ),
+      ];
+
+      expect(responses.map((res) => res.body)).toMatchObject([
+        { status: 'needs_choice' },
+        { status: 'needs_choice' },
+      ]);
+      expect(isThrowawayAddress).not.toHaveBeenCalled();
+      expect(tryReserve).not.toHaveBeenCalled();
+    }
+  );
 });
