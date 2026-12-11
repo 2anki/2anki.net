@@ -1,11 +1,13 @@
 import i18next, { type i18n as I18nInstance } from 'i18next';
 import { beforeAll, describe, expect, it } from 'vitest';
 
-import { i18nInitOptions } from '../../index';
+import { createI18nInitOptions, localeBackend } from '../../index';
 
 async function createGermanInstance(): Promise<I18nInstance> {
   const instance = i18next.createInstance();
-  await instance.init({ ...i18nInitOptions, lng: 'de' });
+  await instance
+    .use(localeBackend)
+    .init({ ...createI18nInitOptions(), lng: 'de' });
   return instance;
 }
 

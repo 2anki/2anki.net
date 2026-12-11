@@ -14,6 +14,7 @@ import {
 import { emitDocsPages } from './scripts/prerenderDocsPages';
 import { keepRootAssetsSameOrigin } from './scripts/keepRootAssetsSameOrigin';
 import { sameOriginBuiltUrl } from './scripts/sameOriginBuiltUrl';
+import { localeChunkName } from './scripts/localeChunkName';
 
 const SHORT_SHA_LENGTH = 7;
 const FULL_SHA_PATTERN = /^[0-9a-f]{40}$/i;
@@ -217,6 +218,7 @@ export default defineConfig(({ command, mode }) => {
         output: {
           manualChunks: (id) => {
             if (id.includes('react-router-dom')) return 'router';
+            return localeChunkName(id);
           },
         },
       },

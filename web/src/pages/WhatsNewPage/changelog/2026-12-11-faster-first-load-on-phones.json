@@ -1,0 +1,6 @@
+{
+  "id": "2026-12-11-faster-first-load-on-phones",
+  "date": "2026-12-11",
+  "type": "fix",
+  "title": "2anki.net opens faster on phones and slow connections, loading only the language you use"
+}
