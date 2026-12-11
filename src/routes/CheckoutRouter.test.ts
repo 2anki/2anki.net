@@ -623,6 +623,18 @@ describe('CheckoutRouter — GET /api/checkout/receipt', () => {
     expect(res.status).toBe(400);
     expect(mockStripeRetrieve).not.toHaveBeenCalled();
   });
+
+  it('rejects a session id longer than Stripe allows with 400 and never calls Stripe', async () => {
+    const res = await fetch(
+      `${url}/api/checkout/receipt?session_id=cs_test_${'a'.repeat(59)}`
+    );
+
+    expect(res.status).toBe(400);
+    await expect(res.json()).resolves.toEqual({
+      message: 'session_id is required',
+    });
+    expect(mockStripeRetrieve).not.toHaveBeenCalled();
+  });
 });
 
 describe('CheckoutRouter — Pro prices with no pricing flag row', () => {
