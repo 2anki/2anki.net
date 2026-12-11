@@ -97,6 +97,9 @@ describe('emitDocsPages', () => {
     expect(page('cards/card-types')).toContain(
       'bold text in the toggle&#x27;s title becomes the answer you type'
     );
+    expect(page('cards/card-types')).toContain(
+      'On a Notion connection the typed answer wins'
+    );
     expect(page('cards/html')).toContain(
       '<code>&lt;summary&gt;</code> becomes the answer learners type'
     );

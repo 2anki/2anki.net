@@ -161,6 +161,6 @@ Du wählst keinen Kartentyp pro Karte. Du wählst eine Kartenoption, und 2anki w
 - **Input** greift, wenn **Treat Bold Text as Input** ein ist und der Titel deines Toggles fetten Text hat, oder, in einer hochgeladenen Datei mit **Cloze Deletion** aus, wenn die Rückseite eine kurze Zeile ist.
 - **Multiple choice** greift, wenn die untergeordneten Blöcke eines Notion-Toggles To-do-Blöcke mit einem abgehakten sind, oder Aufzählungselemente mit einem voll fettgedruckten.
 
-Wenn ein einzelnes Toggle sowohl Code als auch fetten Text hat, gewinnt Cloze. Wenn du eine andere Mischung willst, teile das Toggle in deiner Quelle.
+Hat der Titel eines Toggles sowohl Code als auch fetten Text und ist **Treat Bold Text as Input** an, hängt das Ergebnis von der Quelle ab. Bei einer Notion-Verbindung gewinnt die getippte Antwort, und der Code erscheint als normaler Text. In einer hochgeladenen Datei gewinnt Cloze, aber das fette Wort kommt nicht richtig an. Halte Code und fetten Text deshalb in getrennten Toggles.
 
 Die vollständige Kartenoptionsliste mit Standardwerten steht auf [Kartenoptionen](/documentation/cards/card-options/). Die Kartenvorlagen, die Anki nutzt (`n2a-basic`, `n2a-cloze`, `n2a-input`, `n2a-mcq`), sind im [Glossar](/documentation/reference/glossary/) aufgeführt.

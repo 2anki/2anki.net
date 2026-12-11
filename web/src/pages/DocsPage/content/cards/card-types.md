@@ -161,6 +161,6 @@ You don't pick a card type per card. You pick a card option, and 2anki applies i
 - **Input** fires when **Treat Bold Text as Input** is on and your toggle's title has bold text, or, in an uploaded file with **Cloze Deletion** off, when the back is one short line.
 - **Multiple choice** fires when a Notion toggle's children are to-do blocks with one checked, or bulleted items with one fully bolded.
 
-If a single toggle has both code and bold text, cloze wins. If you want a different mix, split the toggle in your source.
+If a toggle's title has both code and bold text with **Treat Bold Text as Input** on, the result depends on the source. On a Notion connection the typed answer wins and the code shows as plain text. In an uploaded file the cloze wins, but the bold word doesn't come through correctly. Either way, keep code and bold text in separate toggles.
 
 The full card option list with defaults is on [Card options](/documentation/cards/card-options/). The card templates Anki uses (`n2a-basic`, `n2a-cloze`, `n2a-input`, `n2a-mcq`) are listed in the [glossary](/documentation/reference/glossary/).

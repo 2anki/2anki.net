@@ -63,6 +63,23 @@ describe('the typed-answer docs every reader gets', () => {
     }
   );
 
+  it.each([
+    ['en', 'On a Notion connection the typed answer wins', 'cloze wins. If'],
+    ['fr', 'On a Notion connection the typed answer wins', 'cloze wins. If'],
+    [
+      'de',
+      'Bei einer Notion-Verbindung gewinnt die getippte Antwort',
+      'gewinnt Cloze. Wenn',
+    ],
+  ])(
+    'tells %s readers which type wins on each path when a title has code and bold text',
+    (language, claim, old) => {
+      const text = body('cards/card-types', language);
+      expect(text).toContain(claim);
+      expect(text).not.toContain(old);
+    }
+  );
+
   it('finds the uploaded-file exception in docs search', () => {
     expect(
       searchDocs('exception uploaded files').map((result) => result.slug)
