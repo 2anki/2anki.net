@@ -46,6 +46,30 @@ describe('accessLogWithoutStripeIds', () => {
     expect(line).not.toContain('cs_live_');
   });
 
+  it('writes a referrer without the Checkout Session id nested in an encoded return URL', async () => {
+    const line = await logRequest(
+      '/api/checkout/receipt?ref=mcp',
+      'https://2anki.net/login?redirect=%2Faccount%3Fcredits%3Dadded%26session_id%3Dcs_live_a1B2c3D4e5F6g7'
+    );
+
+    expect(line).toContain(
+      '"https://2anki.net/login?redirect=%2Faccount%3Fcredits%3Dadded%26session_id%3D<stripe_id>"'
+    );
+    expect(line).not.toContain('cs_live_');
+  });
+
+  it('writes the request line without a Checkout Session id longer than 64 characters', async () => {
+    const line = await logRequest(
+      '/api/checkout/receipt?session_id=cs_live_a1B2c3D4e5a1B2c3D4e5a1B2c3D4e5a1B2c3D4e5a1B2c3D4e5a1B2c3D4e5a1B2c3D4e5',
+      'https://2anki.net/upload'
+    );
+
+    expect(line).toContain(
+      '"GET /api/checkout/receipt?session_id=<stripe_id> HTTP/1.1" 200'
+    );
+    expect(line).not.toContain('cs_live_');
+  });
+
   it('writes a request without Stripe ids in the combined format', async () => {
     const line = await logRequest(
       '/api/checkout/receipt?ref=mcp',
