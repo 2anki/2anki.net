@@ -1,0 +1,6 @@
+{
+  "id": "2026-12-11-button-link-hover-contrast",
+  "date": "2026-12-11",
+  "type": "fix",
+  "title": "Blue buttons on the Anki to CSV, card limit, shared deck and Notion pages stay readable when you point at them"
+}

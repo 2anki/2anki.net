@@ -533,7 +533,8 @@
 
 .accountUpgrade:hover {
   background: var(--color-primary-hover, var(--color-primary));
-  text-decoration: none;
+  color: var(--color-bg-primary);
+  text-decoration: underline;
 }
 
 .accountAction {
@@ -687,6 +688,11 @@
   font-weight: var(--font-medium);
   transform: translateY(-100%);
   transition: transform var(--transition-fast);
+}
+
+.skipLink:hover {
+  color: var(--color-bg-primary);
+  text-decoration: underline;
 }
 
 .skipLink:focus,
