@@ -408,7 +408,8 @@ describe('PhotoToDeckStart', () => {
     'shows %s the start that matches the loaded session',
     async (_, state) => {
       answerLocals(state.userLocals);
-      renderStart();
+      const queryClient = renderStart();
+      await untilSessionLoads(queryClient);
 
       const expected = state.isLoggedIn
         ? 'Open Photo to Deck'
@@ -425,6 +426,11 @@ describe('PhotoToDeckStart', () => {
       expect(
         screen.queryByText('5 photos a month are free with an account.') != null
       ).toBe(!state.isLoggedIn);
+      clickStart(expected);
+      expect(lastStartEvent()?.props).toEqual({
+        path: '/convert/photo-to-anki',
+        signed_in: state.isLoggedIn,
+      });
     }
   );
 

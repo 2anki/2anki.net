@@ -9,7 +9,11 @@ const SESSION_READ = /user\??\.id\b|hasSessionHint\(\)/i;
 const CALL_TO_ACTION = /<Link\b|<a\b|<button\b|\bt\(/;
 
 const SITES_AWAITING_MIGRATION: Readonly<Record<string, number>> = {
-  'pages/UploadPage/components/UploadForm/UploadForm.tsx showSignInPrompt': 2,
+  'components/NavigationBar/components/RightSide.tsx isLoggedIn': 1,
+  'pages/PricingPage/PricingPage.tsx showContextBanner': 1,
+  'pages/UploadPage/components/UploadForm/UploadForm.tsx isAuthenticated': 1,
+  'pages/UploadPage/components/UploadForm/UploadForm.tsx showAnonCapHint': 1,
+  'pages/UploadPage/components/UploadForm/UploadForm.tsx showSignInPrompt': 3,
 };
 
 function withoutStrings(source: string): string {
@@ -19,24 +23,25 @@ function withoutStrings(source: string): string {
     .replace(/"[^"\n]*"/g, '""');
 }
 
+const SESSION_FLAG_NAME =
+  /\b(?:is)?(?:logged|signed)In\b|\bisAuthenticated\b/gi;
+const CALL_OTHER_THAN_HINT = /\b(?!hasSessionHint\b)\w+\s*\(/;
+
 function sessionDerivedNames(source: string): Set<string> {
   const declarations = Array.from(
     source.matchAll(/(?:const|let)\s+(\w+)\s*=\s*([^;]+);/g),
     (match) => ({ name: match[1], value: match[2] })
   );
-  const names = new Set<string>();
+  const flags = new Set<string>(source.match(SESSION_FLAG_NAME) ?? []);
   const readsSession = (value: string) =>
-    SESSION_READ.test(value) ||
-    Array.from(names).some((name) => new RegExp(`\\b${name}\\b`).test(value));
-  let grew = true;
-  while (grew) {
-    grew = false;
-    for (const { name, value } of declarations) {
-      if (!names.has(name) && readsSession(value)) {
-        names.add(name);
-        grew = true;
-      }
-    }
+    !CALL_OTHER_THAN_HINT.test(value) &&
+    (SESSION_READ.test(value) ||
+      Array.from(flags).some((flag) =>
+        new RegExp(`\\b${flag}\\b`).test(value)
+      ));
+  const names = new Set(flags);
+  for (const { name, value } of declarations) {
+    if (readsSession(value)) names.add(name);
   }
   return names;
 }
@@ -51,21 +56,58 @@ function bracedExpressionAt(source: string, open: number): string {
   return source.slice(open);
 }
 
+const CLOSERS: Readonly<Record<string, string>> = {
+  '(': ')',
+  '[': ']',
+  '{': '}',
+};
+
+function leadingCondition(expression: string): string | null {
+  const open: string[] = [];
+  let lastAnd: number | null = null;
+  for (let index = 0; index < expression.length; index += 1) {
+    const char = expression[index];
+    const next = expression[index + 1];
+    if (char in CLOSERS) open.push(CLOSERS[char]);
+    else if (char === open.at(-1)) open.pop();
+    else if (open.length === 0 && char === '&' && next === '&') {
+      lastAnd = index;
+      index += 1;
+    } else if (
+      open.length === 0 &&
+      char === '?' &&
+      next !== '.' &&
+      next !== '?' &&
+      expression[index - 1] !== '?'
+    ) {
+      return expression.slice(0, index);
+    }
+  }
+  return lastAnd == null ? null : expression.slice(0, lastAnd);
+}
+
+const OPERAND = String.raw`\(?\s*!?[\w.?]+(?:\s*[!=]==?\s*[\w.?]+)?\s*\)?`;
+const SIMPLE_CONDITION = new RegExp(
+  String.raw`^\s*\(?\s*${OPERAND}(?:\s*(?:\|\||&&)\s*${OPERAND})*\s*\)?\s*$`
+);
+
 function sessionChosenCallsToAction(source: string): string[] {
   const code = withoutStrings(source);
+  const names = Array.from(sessionDerivedNames(code));
   const lineOf = (index: number) => code.slice(0, index).split('\n').length;
   const sites: string[] = [];
-  for (const name of Array.from(sessionDerivedNames(code))) {
-    const choosesOn = `\\{\\s*!?${name}\\s*\\?(?![.?])`;
-    for (const match of code.matchAll(new RegExp(choosesOn, 'g'))) {
-      const index = match.index ?? 0;
-      const isLinkTarget = /\b(?:to|href)=$/.test(code.slice(0, index));
-      if (
-        isLinkTarget ||
-        CALL_TO_ACTION.test(bracedExpressionAt(code, index))
-      ) {
-        sites.push(`${name}:${lineOf(index)}`);
-      }
+  for (const match of code.matchAll(/\{/g)) {
+    const index = match.index ?? 0;
+    const braced = bracedExpressionAt(code, index);
+    const condition = leadingCondition(braced.slice(1, -1));
+    if (condition == null || !SIMPLE_CONDITION.test(condition)) continue;
+    const name = names.find((candidate) =>
+      new RegExp(`\\b${candidate}\\b`).test(condition)
+    );
+    if (name == null) continue;
+    const isLinkTarget = /\b(?:to|href)=$/.test(code.slice(0, index));
+    if (isLinkTarget || CALL_TO_ACTION.test(braced)) {
+      sites.push(`${name}:${lineOf(index)}`);
     }
   }
   return sites;
@@ -131,6 +173,38 @@ describe('session-aware calls to action', () => {
       'signedIn:8',
       'signedIn:9',
     ]);
+  });
+
+  it('flags a sign-in prompt gated on a signed-out session with &&', () => {
+    const source = `
+const isLoggedIn = userLocals?.user?.id != null;
+{pageId == null && !isLoggedIn && (
+  <p>{t('cardOptions.savedOnDevice')} <Link to="/login">{t('cardOptions.signIn')}</Link></p>
+)}`;
+    expect(sessionChosenCallsToAction(source)).toEqual(['isLoggedIn:3']);
+  });
+
+  it('flags a compound condition that picks the limit wall offers', () => {
+    const source = `
+const showSignInPrompt = userLocals != null && !isAuthenticated;
+{(passFirst || !showSignInPrompt) && !isFileSize ? (
+  <PassFirstOffer />
+) : (
+  <div><Link to="/register">{t('signUpFree')}</Link></div>
+)}`;
+    expect(sessionChosenCallsToAction(source)).toEqual(['showSignInPrompt:3']);
+  });
+
+  it('flags a navigation item gated on a signed-in prop', () => {
+    const source = `
+export function RightSide({ path, isLoggedIn }: Readonly<RightSideProps>) {
+  return (
+    <div>
+      {!isLoggedIn && <NavbarItem href="/app/">{t('nav.download')}</NavbarItem>}
+    </div>
+  );
+}`;
+    expect(sessionChosenCallsToAction(source)).toEqual(['isLoggedIn:5']);
   });
 
   it('leaves a session-gated notice with no call to action alone', () => {

@@ -4145,9 +4145,13 @@ describe('UploadForm analytics events', () => {
         'Photo to Deck takes the photos themselves, not the zip.'
       );
     });
+    expect(container.textContent).toContain(
+      '5 photos a month are free with an account.'
+    );
   });
 
   it('shows no unzip line for a bare image that has no text', async () => {
+    answerSignedOut();
     const jsonBody = {
       code: 'image_only_no_text',
       message: 'These look like images with no text to read.',
@@ -4187,6 +4191,9 @@ describe('UploadForm analytics events', () => {
       );
     });
     expect(container.textContent).not.toContain('not the zip');
+    expect(container.textContent).toContain(
+      '5 photos a month are free with an account.'
+    );
   });
 
   describe('AI offer on the empty state', () => {
@@ -4542,6 +4549,17 @@ describe('UploadForm analytics events', () => {
     expect(screen.queryByText('Create a free account')).toBeNull();
     expect(
       screen.queryByText('5 photos a month are free with an account.')
+    ).toBeNull();
+    const stateParagraphs = Array.from(
+      cta.closest('[class*="stateContent"]')?.querySelectorAll('p') ?? [],
+      (paragraph) => paragraph.textContent
+    );
+    expect(stateParagraphs).toEqual([
+      'Photo to Deck turns images into cards',
+      "There's no text to read here, so there's nothing to convert. Photo to Deck reads your image with AI and drafts cards you check before you download.",
+    ]);
+    expect(
+      cta.closest('[class*="stateContent"]')?.querySelector('div[aria-hidden]')
     ).toBeNull();
     fireEvent.click(cta);
     expect(trackMock).toHaveBeenCalledWith('image_only_photo_deck_clicked', {
