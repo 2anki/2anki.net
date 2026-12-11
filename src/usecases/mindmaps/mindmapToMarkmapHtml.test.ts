@@ -1,5 +1,6 @@
 import { vi } from 'vitest';
 import fs from 'node:fs';
+import * as cheerio from 'cheerio';
 import { mindmapToMarkmapHtml } from './mindmapToMarkmapHtml';
 
 const fiveNodeTree = {
@@ -75,7 +76,11 @@ describe('mindmapToMarkmapHtml', () => {
       'Test'
     );
     expect(html).not.toContain('<b>Bold</b>');
-    expect(html).toContain('&lt;b&gt;');
+    const treeJson = /var data = (.*);\n/.exec(html)?.[1] ?? '';
+    expect(JSON.parse(treeJson)).toEqual({
+      content: '&lt;b&gt;Bold&lt;/b&gt;',
+      children: [],
+    });
   });
 
   it('escapes HTML special characters in the deck title', () => {
@@ -96,6 +101,32 @@ describe('mindmapToMarkmapHtml', () => {
     );
     expect(html).not.toContain('"><img');
     expect(html).toContain('&quot;&gt;&lt;img');
+  });
+
+  it('keeps markup in an image filename inert inside the data script', () => {
+    const filename = 'figure<!--<script>.png';
+    const tree = {
+      nodes: [
+        {
+          id: '1',
+          label: 'Root',
+          image: { url: `uploads/${filename}`, width: 10, height: 10 },
+        },
+      ],
+      edges: [],
+    };
+    const html = mindmapToMarkmapHtml(tree, 'Deck', { [filename]: filename });
+    const $ = cheerio.load(html);
+    const dataScript = $('script').last().text();
+
+    expect($('script')).toHaveLength(3);
+    expect(dataScript).not.toContain('</script>');
+    expect(dataScript).toContain('markmap.Markmap.create');
+    const treeJson = /var data = (.*);\n/.exec(dataScript)?.[1] ?? '';
+    expect(JSON.parse(treeJson)).toEqual({
+      content: `<img src="${filename}" alt="Root" style="max-width:100%;height:auto;"><br>Root`,
+      children: [],
+    });
   });
 
   it('reads each bundle file at most once across multiple calls (memoized)', () => {

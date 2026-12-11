@@ -639,9 +639,7 @@ describe('emitNotionMarketplacePage', () => {
     expect(html).toContain(
       '<meta name="description" content="Turn your Notion pages into Anki flashcards. Unlimited cards on a monthly plan, or pay once with a Day Pass. No exports, no zips.">'
     );
-    expect(html).toContain(
-      '>Your Notion notes become Anki cards</h1>'
-    );
+    expect(html).toContain('>Your Notion notes become Anki cards</h1>');
     expect(html).not.toMatch(/automatic|sync/i);
     expect(html).not.toContain('$7.99');
   });
@@ -722,6 +720,39 @@ describe('emitAnswersPages', () => {
       'utf8'
     );
     expect(html).toContain(config.h1);
+  });
+});
+
+const STRUCTURED_DATA_SCRIPT =
+  /<script type="application\/ld\+json">([\s\S]*?)<\/script>/g;
+
+const SCRIPT_SAFE_ESCAPES = /\\u(003c|003e|0026|2028|2029)/g;
+
+const unescapeScriptSafeJson = (raw: string): string =>
+  raw.replace(SCRIPT_SAFE_ESCAPES, (_match, hex: string) =>
+    String.fromCodePoint(Number.parseInt(hex, 16))
+  );
+
+describe.each([
+  ['emitLandingPages', emitLandingPages],
+  ['emitAnswersPages', emitAnswersPages],
+])('%s structured data', (_name, emit) => {
+  it('emits JSON-LD whose bytes differ from JSON.stringify only by escapes', () => {
+    const files = emit(buildDir);
+    const blocks = files.flatMap((file) =>
+      Array.from(
+        readFileSync(file, 'utf8').matchAll(STRUCTURED_DATA_SCRIPT),
+        (match) => match[1]
+      )
+    );
+
+    expect(blocks.length).toBeGreaterThanOrEqual(files.length);
+    for (const raw of blocks) {
+      const data: unknown = JSON.parse(raw);
+      expect(unescapeScriptSafeJson(raw)).toBe(JSON.stringify(data));
+      expect(JSON.parse(unescapeScriptSafeJson(raw))).toEqual(data);
+      expect(raw).not.toMatch(/[<>&]/);
+    }
   });
 });
 

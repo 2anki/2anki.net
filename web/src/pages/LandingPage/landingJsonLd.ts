@@ -1,10 +1,11 @@
+import { serializeJsonForScript } from '../../lib/html/serializeJsonForScript';
 import type { LandingFaq } from './types';
 
 export function buildFaqJsonLd(faqs: ReadonlyArray<LandingFaq>): string | null {
   if (faqs.length === 0) {
     return null;
   }
-  return JSON.stringify({
+  return serializeJsonForScript({
     '@context': 'https://schema.org',
     '@type': 'FAQPage',
     mainEntity: faqs.map((faq) => ({

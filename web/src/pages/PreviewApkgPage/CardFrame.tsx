@@ -11,6 +11,7 @@ import {
 } from './cardEditTypes';
 import { fetchMediaAsDataUrl, inlineApkgMedia } from './inlineMedia';
 import { useTheme } from '../../lib/hooks/useTheme';
+import { serializeJsonForScript } from '../../lib/html/serializeJsonForScript';
 import styles from './PreviewApkgPage.module.css';
 
 interface CardFrameProps {
@@ -189,7 +190,7 @@ ${mathJaxTags(html)}
 <div class="card">${html}</div>
 <script>
 (function () {
-  var cardId = ${JSON.stringify(cardId)};
+  var cardId = ${serializeJsonForScript(cardId)};
   function post() {
     window.parent.postMessage(
       { source: '2anki-preview', cardId: cardId, height: document.documentElement.scrollHeight },
