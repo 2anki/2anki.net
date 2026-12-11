@@ -2398,6 +2398,25 @@ describe('the connector at the monthly card limit', () => {
       ]);
     }, 20_000);
 
+    it('lists a held subdeck deck as waiting, not as an empty account', async () => {
+      atCardsUsed(100);
+      const tools = connector([], inMemoryUsers(100));
+
+      await tools.createDeck(
+        subdeckCards,
+        'Golden Connector Deck',
+        undefined,
+        String(OWNER),
+        freeLocals
+      );
+      const result = await tools.listMyDecks(String(OWNER));
+
+      expect(result).toEqual({
+        listing: { decks: [], total: 0 },
+        empty: false,
+      });
+    }, 20_000);
+
     it('never builds a website hold as a card list, even under the card list name', async () => {
       population = { ...signedInFree, locals: subscriberLocals };
       const named = subdeckCardListFile('Golden Connector Deck', subdeckCards);
