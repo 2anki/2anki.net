@@ -25,6 +25,9 @@ STUB
 
 expect false refs/heads/feature .claude/commands/ship.md CLAUDE.md Documentation/specs/x.md
 expect false refs/heads/feature VOICE.md
+expect true  refs/heads/feature .claude/skills/verify-2anki/features/README.md
+expect true  refs/heads/feature CLAUDE.md .claude/skills/verify-2anki/scripts/verify.sh
+expect false refs/heads/feature .claude/skills/revise-claude-md/SKILL.md
 expect true  refs/heads/feature web/src/pages/DocsPage/content/cards/mind-maps.md
 expect true  refs/heads/feature .github/workflows/server.yml
 expect true  refs/heads/feature src/lib/parser/FEATURE.md src/lib/parser/DeckParser.ts

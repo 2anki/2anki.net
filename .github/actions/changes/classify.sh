@@ -14,6 +14,7 @@ if [ "${GITHUB_REF:-}" != "refs/heads/main" ] && [ -n "${GITHUB_SHA:-}" ]; then
     code=false
     while IFS= read -r file; do
       case "$file" in
+        .claude/skills/verify-2anki/*) code=true; break ;;
         .claude/*|Documentation/*) ;;
         src/*|web/*) code=true; break ;;
         *.md) ;;
