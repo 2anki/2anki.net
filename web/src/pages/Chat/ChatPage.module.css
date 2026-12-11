@@ -1,7 +1,7 @@
 .layout {
   display: flex;
   flex-direction: row;
-  height: calc(100vh - 0px);
+  height: calc(100vh - var(--cookie-banner-reserve, 0px));
   min-height: 0;
   background: var(--color-bg-secondary);
 }

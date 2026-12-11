@@ -2,5 +2,5 @@
   "id": "2026-12-11-cookie-notice-phone-space",
   "date": "2026-12-11",
   "type": "fix",
-  "title": "Cookie notice on phones takes less room, and every page scrolls clear of it so Choose files is never stuck underneath"
+  "title": "Cookie notice on phones takes less room, and Choose files and the save bars stay reachable above it"
 }

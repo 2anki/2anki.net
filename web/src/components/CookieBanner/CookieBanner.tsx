@@ -15,6 +15,16 @@ import {
 } from '../../lib/consent/consent';
 import styles from './CookieBanner.module.css';
 
+const RESERVE_PROPERTY = '--cookie-banner-reserve';
+
+function coveredHeight(banner: HTMLElement): number {
+  const rect = banner.getBoundingClientRect();
+  if (rect.height === 0) {
+    return 0;
+  }
+  return Math.max(0, Math.ceil(globalThis.innerHeight - rect.top));
+}
+
 function useReservePageBottom(
   bannerRef: RefObject<HTMLElement | null>,
   open: boolean
@@ -25,19 +35,31 @@ function useReservePageBottom(
       return;
     }
     const body = document.body;
+    const root = document.documentElement;
+    const release = () => {
+      body.style.removeProperty('padding-bottom');
+      root.style.removeProperty(RESERVE_PROPERTY);
+    };
     const reserve = () => {
-      const covered =
-        globalThis.innerHeight - banner.getBoundingClientRect().top;
-      body.style.paddingBottom = `${Math.max(0, Math.ceil(covered))}px`;
+      const covered = coveredHeight(banner);
+      if (covered === 0) {
+        release();
+        return;
+      }
+      body.style.paddingBottom = `${covered}px`;
+      root.style.setProperty(RESERVE_PROPERTY, `${covered}px`);
     };
     reserve();
-    const observer = new ResizeObserver(reserve);
-    observer.observe(banner);
+    const observer =
+      typeof ResizeObserver === 'undefined'
+        ? null
+        : new ResizeObserver(reserve);
+    observer?.observe(banner);
     globalThis.addEventListener('resize', reserve);
     return () => {
-      observer.disconnect();
+      observer?.disconnect();
       globalThis.removeEventListener('resize', reserve);
-      body.style.removeProperty('padding-bottom');
+      release();
     };
   }, [bannerRef, open]);
 }

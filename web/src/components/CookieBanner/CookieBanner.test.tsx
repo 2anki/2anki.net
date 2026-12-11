@@ -42,6 +42,19 @@ describe('CookieBanner', () => {
     ).toHaveAttribute('href', '/documentation/reference/privacy');
   });
 
+  it('keeps its region name, copy and button order', () => {
+    renderBanner();
+
+    const region = screen.getByRole('region', { name: 'Cookies on 2anki' });
+    expect(region).toHaveTextContent(
+      'Cookies on 2anki' +
+        'We use cookies to see which pages bring people here and to measure our ads. Nothing is sold. You can change this any time in Account. Privacy policy'
+    );
+    expect(
+      screen.getAllByRole('button').map((button) => button.textContent)
+    ).toEqual(['Only necessary', 'Accept all']);
+  });
+
   it('stays hidden outside the EEA', () => {
     document.documentElement.dataset.consentRegion = 'other';
 
@@ -97,16 +110,23 @@ describe('CookieBanner', () => {
 describe('CookieBanner page space', () => {
   let bannerHeight = 0;
   let resizeBanner: (() => void) | null = null;
+  let observersCreated = 0;
+
+  function reservedOnRoot(): string {
+    return document.documentElement.style.getPropertyValue(
+      '--cookie-banner-reserve'
+    );
+  }
 
   function bannerRect(): DOMRect {
-    const top = globalThis.innerHeight - bannerHeight;
+    const top = bannerHeight === 0 ? 0 : globalThis.innerHeight - bannerHeight;
     return {
       top,
-      bottom: globalThis.innerHeight,
+      bottom: top + bannerHeight,
       height: bannerHeight,
       left: 0,
-      right: 320,
-      width: 320,
+      right: bannerHeight === 0 ? 0 : 320,
+      width: bannerHeight === 0 ? 0 : 320,
       x: 0,
       y: top,
       toJSON: () => ({}),
@@ -116,6 +136,7 @@ describe('CookieBanner page space', () => {
   beforeEach(() => {
     bannerHeight = 172;
     resizeBanner = null;
+    observersCreated = 0;
     vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(
       function (this: HTMLElement) {
         return this.dataset.testid === 'cookie-banner'
@@ -127,6 +148,7 @@ describe('CookieBanner page space', () => {
       'ResizeObserver',
       class {
         constructor(callback: () => void) {
+          observersCreated += 1;
           resizeBanner = callback;
         }
         observe() {}
@@ -142,12 +164,38 @@ describe('CookieBanner page space', () => {
     vi.restoreAllMocks();
     vi.unstubAllGlobals();
     document.body.style.removeProperty('padding-bottom');
+    document.documentElement.style.removeProperty('--cookie-banner-reserve');
   });
 
   it('pads the bottom of the page by the space the banner covers', () => {
     renderBanner();
 
     expect(document.body.style.paddingBottom).toBe('172px');
+  });
+
+  it('exposes the reserved space to fixed and full-height layouts', () => {
+    renderBanner();
+
+    expect(reservedOnRoot()).toBe('172px');
+  });
+
+  it('reserves nothing when a cookie-notice filter hides the banner', () => {
+    bannerHeight = 0;
+
+    renderBanner();
+
+    expect(document.body.style.paddingBottom).toBe('');
+    expect(reservedOnRoot()).toBe('');
+  });
+
+  it('gives the space back when the banner is hidden after it appeared', () => {
+    renderBanner();
+
+    bannerHeight = 0;
+    resizeBanner?.();
+
+    expect(document.body.style.paddingBottom).toBe('');
+    expect(reservedOnRoot()).toBe('');
   });
 
   it('follows the banner when its height changes', () => {
@@ -168,6 +216,7 @@ describe('CookieBanner page space', () => {
 
       expect(screen.queryByTestId('cookie-banner')).not.toBeInTheDocument();
       expect(document.body.style.paddingBottom).toBe('');
+      expect(reservedOnRoot()).toBe('');
     }
   );
 
@@ -177,5 +226,16 @@ describe('CookieBanner page space', () => {
     renderBanner();
 
     expect(document.body.style.paddingBottom).toBe('');
+    expect(reservedOnRoot()).toBe('');
+    expect(observersCreated).toBe(0);
+  });
+
+  it('reserves no space for a visitor who already chose', () => {
+    document.cookie = 'cookie_consent=granted; Path=/';
+
+    renderBanner();
+
+    expect(document.body.style.paddingBottom).toBe('');
+    expect(observersCreated).toBe(0);
   });
 });

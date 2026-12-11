@@ -93,7 +93,7 @@
 /* viewport-fixed save bar — only rendered when isDirty */
 .saveBar {
   position: fixed;
-  bottom: 0;
+  bottom: var(--cookie-banner-reserve, 0px);
   left: 0;
   right: 0;
   display: flex;
