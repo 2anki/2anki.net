@@ -8,7 +8,7 @@ Tools registered in `src/services/mcp/McpServerFactory.ts` (through its `registe
 
 - `create_deck`: deck from front/back cards written in the chat.
 - `convert_to_deck`: deck from text plus a filename, or from a URL (fetches the web).
-- `photo_to_deck`: deck from a photo; counts against the monthly photo limit.
+- `photo_to_deck`: deck from a photo; counts against the monthly photo limit. It calls `generateCards` directly, so a photo with no obvious cards gets no clarify read or `needs_choice` (see photo-to-deck.md).
 - `list_my_decks`: the account's decks (default 20, max 100). An empty list carries a note on how to make a deck, except when a plan hold is waiting (`hasConnectorPlanHold`), and every result records `empty` on `mcp_tool_result`.
 - `get_deck_preview`: cards of an earlier deck.
 - `deck_capabilities`: what the tools support.
