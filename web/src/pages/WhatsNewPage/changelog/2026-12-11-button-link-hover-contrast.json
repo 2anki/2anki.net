@@ -1,0 +1,6 @@
+{
+  "id": "2026-12-11-button-link-hover-contrast",
+  "date": "2026-12-11",
+  "type": "fix",
+  "title": "Button text stays readable on hover in every theme: Sign in to export, the card limit sign-up, Make your own deck, Connect Notion, Upgrade, Save your decks, and Skip to content"
+}

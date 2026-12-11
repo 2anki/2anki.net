@@ -167,6 +167,11 @@
   text-decoration: none;
 }
 
+.capPrimary:hover {
+  background: var(--color-primary-hover);
+  color: var(--color-bg-primary);
+}
+
 .capSecondary {
   font-size: var(--text-sm);
   color: var(--color-text-link);

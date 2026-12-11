@@ -264,6 +264,7 @@
 
 .planCtaPrimary:hover:not(:disabled) {
   background: var(--color-primary-hover);
+  color: var(--color-bg-primary);
 }
 
 .planCtaPrimary:disabled {

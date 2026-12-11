@@ -41,6 +41,7 @@
 .cta:hover {
   background: var(--color-primary-hover);
   border-color: var(--color-primary-hover);
+  color: var(--color-bg-primary);
 }
 
 .ctaSecondary {
