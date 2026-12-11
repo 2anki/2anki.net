@@ -339,6 +339,25 @@ describe('reportPurchaseConversion held-purchase persistence', () => {
     expect(sessionStorage.getItem(`${PENDING_PREFIX}cs_elsewhere`)).toBeNull();
   });
 
+  it('drops a held purchase stored before the transaction id existed, reporting nothing', () => {
+    const { transactionId: _dropped, ...storedBeforeDeploy } =
+      pendingFor('cs_before_deploy');
+    sessionStorage.setItem(
+      `${PENDING_PREFIX}cs_before_deploy`,
+      JSON.stringify(storedBeforeDeploy)
+    );
+    document.cookie = 'cookie_consent=granted';
+
+    replayPendingPurchaseConversions(buyer);
+
+    expect(getCheckoutReceipt).not.toHaveBeenCalled();
+    expect(firePurchaseConversion).not.toHaveBeenCalled();
+    expect(
+      sessionStorage.getItem(`${PENDING_PREFIX}cs_before_deploy`)
+    ).toBeNull();
+    document.cookie = 'cookie_consent=; Max-Age=0';
+  });
+
   it('drops a corrupt persisted entry instead of re-parsing it every replay', () => {
     sessionStorage.setItem(`${PENDING_PREFIX}cs_corrupt`, '{not json');
     document.cookie = 'cookie_consent=granted';
