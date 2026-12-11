@@ -284,6 +284,60 @@ describe('ConvertLandingPage', () => {
     );
   });
 
+  it.each(['photo-to-anki', 'screenshot-to-anki'])(
+    'starts "%s" in Photo to Deck instead of a file picker that refuses images',
+    async (slug) => {
+      const { container } = renderAtSlug(slug);
+      const start = await screen.findByRole('link', {
+        name: 'Create a free account',
+      });
+      expect(start.getAttribute('href')).toContain('redirect=%2Fphoto-to-deck');
+      expect(container.querySelector('input[type="file"]')).toBeNull();
+    }
+  );
+
+  it.each(['photo-to-anki', 'screenshot-to-anki'])(
+    'describes "%s" with image steps and image formats',
+    (slug) => {
+      renderAtSlug(slug);
+      expect(
+        screen.getByText('Pick a photo or screenshot')
+      ).toBeInTheDocument();
+      expect(screen.getByText('HEIC')).toBeInTheDocument();
+      expect(screen.queryByText('Drop your file')).not.toBeInTheDocument();
+    }
+  );
+
+  const PAGES_THIS_CHANGE_LEAVES_ALONE = Array.from(
+    CONVERT_LANDING_PAGES.entries()
+  ).filter(
+    ([slug]) =>
+      !['photo-to-anki', 'screenshot-to-anki', 'apkg-to-csv'].includes(slug)
+  );
+
+  it('checks every convert page this change leaves alone', () => {
+    expect(PAGES_THIS_CHANGE_LEAVES_ALONE.length).toBeGreaterThan(0);
+    expect(PAGES_THIS_CHANGE_LEAVES_ALONE).toHaveLength(
+      CONVERT_LANDING_PAGES.size - 3
+    );
+  });
+
+  it.each(PAGES_THIS_CHANGE_LEAVES_ALONE)(
+    'keeps the file drop zone and its steps on "%s"',
+    (slug, copy) => {
+      const { container } = renderAtSlug(slug);
+      expect(container.querySelector('input[type="file"]')).not.toBeNull();
+      expect(
+        screen.queryByRole('link', { name: 'Create a free account' })
+      ).not.toBeInTheDocument();
+      expect(
+        screen.queryByText('Pick a photo or screenshot')
+      ).not.toBeInTheDocument();
+      const firstStep = copy.steps?.[0]?.title ?? 'Drop your file';
+      expect(screen.getByText(firstStep)).toBeInTheDocument();
+    }
+  );
+
   it('each config entry has a pathname under /convert/', () => {
     for (const copy of Array.from(CONVERT_LANDING_PAGES.values())) {
       expect(copy.pathname).toMatch(/^\/convert\//);

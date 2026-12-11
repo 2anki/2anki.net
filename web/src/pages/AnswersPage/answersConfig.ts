@@ -26,10 +26,12 @@ export interface AnswerConfig {
   relatedLinks: ReadonlyArray<{ label: string; href: string }>;
   faqs?: AnswerFaq[];
   uploadPrompt?: string;
+  startsInPhotoToDeck?: boolean;
 }
 
 const convertNotionToAnki: AnswerConfig = {
   slug: 'convert-notion-to-anki',
+  uploadPrompt: 'Have a Notion export? Drop the .zip here and get a deck now.',
   title: 'How to convert Notion to Anki flashcards | 2anki',
   description:
     'Step-by-step guide to converting Notion pages into Anki flashcard decks. Connect Notion once, paste a page link, download a .apkg file.',
@@ -482,6 +484,7 @@ const googleDocsToAnki: AnswerConfig = {
 
 const handwrittenNotesToAnki: AnswerConfig = {
   slug: 'handwritten-notes-to-anki',
+  startsInPhotoToDeck: true,
   title: 'How to turn handwritten notes into Anki flashcards | 2anki',
   description:
     'Photograph your handwritten notes and turn them into Anki cards. 2anki reads the page with AI, drafts question-and-answer cards you review, and packages a .apkg deck.',

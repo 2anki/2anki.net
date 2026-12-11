@@ -3,6 +3,7 @@ import { Helmet } from 'react-helmet-async';
 import { useTranslation } from 'react-i18next';
 import { useParams } from 'react-router-dom';
 import NotFoundPage from '../NotFoundPage';
+import { PhotoToDeckStart } from '../../components/PhotoToDeckStart/PhotoToDeckStart';
 import UploadForm from '../UploadPage/components/UploadForm/UploadForm';
 import { ErrorHandlerType } from '../../components/errors/helpers/getErrorMessage';
 import { track } from '../../lib/analytics/track';
@@ -68,6 +69,10 @@ function AnswersPage({ setErrorMessage }: Readonly<Props>) {
       >
         {t(`answers.${config.slug}.intro`, { defaultValue: config.intro })}
       </p>
+
+      {config.startsInPhotoToDeck === true && (
+        <PhotoToDeckStart source={`/answers/${config.slug}`} />
+      )}
 
       {config.uploadPrompt != null && (
         <section className={styles.upload}>

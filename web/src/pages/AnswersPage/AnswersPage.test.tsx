@@ -96,6 +96,71 @@ describe('AnswersPage', () => {
     expect(screen.getByText(/Drop your files here/)).toBeInTheDocument();
   });
 
+  it('starts the handwritten notes page in Photo to Deck before the article', async () => {
+    renderAtSlug('handwritten-notes-to-anki');
+    const start = await screen.findByRole('link', {
+      name: 'Create a free account',
+    });
+    expect(start.getAttribute('href')).toContain('redirect=%2Fphoto-to-deck');
+    const firstSection = screen.getByRole('heading', {
+      level: 2,
+      name: 'Take a clear photo',
+    });
+    expect(
+      start.compareDocumentPosition(firstSection) &
+        Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  });
+
+  it('puts an upload box on the Notion page before the article', () => {
+    renderAtSlug('convert-notion-to-anki');
+    const prompt = screen.getByRole('heading', {
+      level: 2,
+      name: 'Have a Notion export? Drop the .zip here and get a deck now.',
+    });
+    const firstSection = screen.getByRole('heading', {
+      level: 2,
+      name: 'Format your Notion page for cards',
+    });
+    expect(screen.getByText(/Drop your files here/)).toBeInTheDocument();
+    expect(
+      prompt.compareDocumentPosition(firstSection) &
+        Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  });
+
+  const PAGES_THIS_CHANGE_LEAVES_ALONE = Array.from(ANSWERS_PAGES.values())
+    .filter(
+      (page) =>
+        page.slug !== 'handwritten-notes-to-anki' &&
+        page.slug !== 'convert-notion-to-anki'
+    )
+    .map((page) => [page.slug, page] as const);
+
+  it.each(PAGES_THIS_CHANGE_LEAVES_ALONE)(
+    'keeps the "%s" answers page laid out as before',
+    (slug, page) => {
+      const { container } = renderAtSlug(slug);
+      expect(
+        screen.queryByRole('link', { name: 'Create a free account' })
+      ).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole('link', { name: 'Open Photo to Deck' })
+      ).not.toBeInTheDocument();
+      const expectedHeadings = [
+        ...(page.uploadPrompt == null ? [] : [page.uploadPrompt]),
+        ...page.sections.map((section) => section.heading),
+      ];
+      const sectionHeadings = Array.from(container.querySelectorAll('h2'))
+        .map((heading) => heading.textContent)
+        .slice(0, expectedHeadings.length);
+      expect(sectionHeadings).toEqual(expectedHeadings);
+      expect(container.querySelector('input[type="file"]') != null).toBe(
+        page.uploadPrompt != null
+      );
+    }
+  );
+
   describe('a finished deck on an answers page', () => {
     afterEach(() => {
       vi.unstubAllGlobals();

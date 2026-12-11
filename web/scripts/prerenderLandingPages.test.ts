@@ -308,6 +308,48 @@ describe('emitLandingPages', () => {
   });
 });
 
+describe.each(['photo-to-anki', 'screenshot-to-anki'])(
+  'the prerendered /convert/%s page',
+  (slug) => {
+    const prerenderedBody = (): string => {
+      emitLandingPages(buildDir);
+      const html = readFileSync(
+        join(buildDir, 'convert', slug, 'index.html'),
+        'utf8'
+      );
+      return html.slice(html.indexOf('<div id="root">'));
+    };
+
+    it('describes picking an image, not dropping a document', () => {
+      const body = prerenderedBody();
+      expect(body).toContain('Pick a photo or screenshot');
+      expect(body).toContain(
+        'One page per image, flat and evenly lit. JPEG, PNG, WebP, GIF, or HEIC, up to 10 MB.'
+      );
+      expect(body).toContain('AI drafts the cards');
+      expect(body).not.toContain('Drop your file');
+    });
+
+    it('lists the image formats Photo to Deck accepts', () => {
+      const body = prerenderedBody();
+      const formats = Array.from(
+        body
+          .slice(body.indexOf('Supported formats'))
+          .matchAll(/<li[^>]*>([^<]+)<\/li>/g),
+        (match) => match[1]
+      ).slice(0, 5);
+      expect(formats).toEqual(['JPEG', 'PNG', 'WebP', 'GIF', 'HEIC']);
+      expect(body).not.toContain('>Quizlet</li>');
+    });
+
+    it('puts no upload control in the crawlable hero', () => {
+      const body = prerenderedBody();
+      const hero = body.slice(0, body.indexOf('How it works'));
+      expect(hero).not.toMatch(/<(a|button|input)\b/);
+    });
+  }
+);
+
 describe('emitLandingPages German hreflang twin', () => {
   const HREFLANG_EN =
     '<link rel="alternate" hreflang="en" href="https://2anki.net/notion-to-anki/">';
