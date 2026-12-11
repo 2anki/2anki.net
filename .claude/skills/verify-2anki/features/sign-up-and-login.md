@@ -37,6 +37,7 @@ node .claude/skills/verify-2anki/scripts/drive.mjs smoke '/login?redirect=%2Fdow
 | held-deck claim after sign-up | Register redirects to `/upload` by default; `HeldDeckClaimRedirect` then finds the signup hold for the `anon_id` cookie and `/upload` claims it. | `RegisterForm.tsx`, `HeldDeckClaimRedirect.tsx`, `ClaimHeldDeckUseCase` |
 | anonymous pass buyer signing up | The pass token in the browser is sent as `X-Pass-Claim` and claimed onto the new account on the first signed-in request (`claimPassForUser`). | `configureUserLocal.ts` |
 | throwaway email | Sign-up is allowed; `getLocals` reports `disposable_email` (true only while not paying, `UsersControllers.ts:506`), and card and photo terms change (README population table). | `UsersControllers.ts` |
+| flags | None on sign-up or login; the locals read afterwards carry `thinDeckAiOffer` (`getLocals` in `UsersControllers.ts`). | `src/routes/UserRouter.ts` |
 | MCP | `/mcp/authorize` without a session redirects here and returns to the consent page after login. | `KnexOAuthProvider` in `src/services/mcp/oauth/` |
 | iOS | `POST /auth/apple/native`; purchases are then redeemed onto the signed-in account through `POST /api/iap/redeem`. | `src/routes/UserRouter.ts`, `src/routes/IapRouter.ts` |
 

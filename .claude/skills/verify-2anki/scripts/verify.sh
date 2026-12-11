@@ -5,7 +5,7 @@
 #   verify.sh doctor    read-only: is the running instance ours and worth driving
 #   verify.sh cleanup   stop only the process groups launch started
 #   verify.sh run-dir   print the current run directory
-#   verify.sh check-env FILE...  refuse env files that would point launch off this machine
+#   verify.sh check-env ENV_FILE [CHECKOUT_ENV]  resolve the server's database host; refuse unless local
 #
 # Everything a run produces lives in one run directory:
 #   <run>/state/      process group records (removed by cleanup)
@@ -50,7 +50,11 @@ resolve_env_file() {
 }
 
 refuse_unsafe_env() {
-  python3 -I "$SCRIPT_DIR/env_guard.py" "$@" || fail "refusing to launch; fix the env named above"
+  local env_file="$1" checkout_env="$2" tsx="$ROOT_DIR/node_modules/.bin/tsx"
+  [ -x "$tsx" ] || fail "no tsx at $tsx; run pnpm install first"
+  [ -f "$env_file" ] || fail "no env file at $env_file; set VERIFY_ENV_FILE"
+  (cd "$ROOT_DIR" && "$tsx" --env-file="$env_file" "$SCRIPT_DIR/env_guard.mjs" "$checkout_env") \
+    || fail "refusing to launch; fix the env named above"
 }
 
 resolve_python() {
@@ -137,6 +141,9 @@ web_ready() {
 }
 
 launch() {
+  local env_file python run
+  env_file="$(resolve_env_file)"
+  refuse_unsafe_env "$env_file" "$ROOT_DIR/.env"
   require_linux_tools
   if [ -L "$CURRENT_LINK" ] && [ -f "$(readlink -f "$CURRENT_LINK")/state/server.pgid" ]; then
     fail "a run is still active at $(readlink -f "$CURRENT_LINK"); run verify.sh cleanup first"
@@ -148,10 +155,6 @@ launch() {
     fi
   done
 
-  local env_file python run
-  env_file="$(resolve_env_file)"
-  [ -f "$env_file" ] || fail "no env file at $env_file; set VERIFY_ENV_FILE"
-  refuse_unsafe_env "$env_file" "$ROOT_DIR/.env"
   python="$(resolve_python)"
   [ -n "$python" ] || fail "no create_deck venv python found; set PYTHON to a python with the anki package"
 
@@ -291,8 +294,8 @@ case "${1:-}" in
   cleanup) cleanup ;;
   run-dir) run_dir ;;
   check-env)
-    shift
-    refuse_unsafe_env "$@"
+    [ -n "${2:-}" ] || fail "usage: verify.sh check-env ENV_FILE [CHECKOUT_ENV]"
+    refuse_unsafe_env "$2" "${3:-$ROOT_DIR/.env}"
     say "env is local"
     ;;
   *)

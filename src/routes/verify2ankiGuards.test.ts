@@ -1,5 +1,11 @@
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -11,6 +17,7 @@ const SCRIPTS_DIR = join(
 const VERIFY_SH = join(SCRIPTS_DIR, 'verify.sh');
 const BASE_URL = 'http://localhost:3000';
 const USAGE = 'usage';
+const BYTE_ORDER_MARK = String.fromCodePoint(0xfeff);
 
 interface DriveGuards {
   appRouteUrl: (route: string, baseUrl: string, usage: string) => string;
@@ -51,7 +58,31 @@ describe('drive.mjs route guard', () => {
   );
 });
 
+describe('drive.mjs wiring', () => {
+  const source = readFileSync(join(SCRIPTS_DIR, 'drive.mjs'), 'utf8');
+
+  it('navigates only to URLs the route guard resolved', () => {
+    const gotoArguments = [...source.matchAll(/page\.goto\(([^,)]+)/g)].map(
+      (match) => match[1]
+    );
+    expect(gotoArguments.length).toBeGreaterThan(0);
+    expect(new Set(gotoArguments)).toEqual(new Set(['target']));
+  });
+
+  it('assigns every target from appRouteUrl', () => {
+    const assignments = [...source.matchAll(/const target = (\w+)\(/g)].map(
+      (match) => match[1]
+    );
+    expect(new Set(assignments)).toEqual(new Set(['appRouteUrl']));
+  });
+
+  it('takes its base URL from localBaseUrl', () => {
+    expect(source).toMatch(/const BASE_URL = localBaseUrl\(/);
+  });
+});
+
 describe('verify.sh env guard', () => {
+  const GUARD_TIMEOUT_MS = 30_000;
   let dir = '';
 
   beforeEach(() => {
@@ -68,57 +99,161 @@ describe('verify.sh env guard', () => {
     return file;
   };
 
-  const checkEnv = (files: string[], shellEnv: Record<string, string> = {}) =>
-    spawnSync('bash', [VERIFY_SH, 'check-env', ...files], {
+  const run = (args: string[], shellEnv: Record<string, string> = {}) =>
+    spawnSync('bash', [VERIFY_SH, ...args], {
       encoding: 'utf8',
       env: { PATH: process.env.PATH ?? '', HOME: dir, ...shellEnv },
-    }).status;
+    });
+
+  const checkEnv = (
+    body: string,
+    checkoutBody = '',
+    shellEnv: Record<string, string> = {}
+  ) =>
+    run(
+      [
+        'check-env',
+        envFile('candidate.env', body),
+        envFile('checkout.env', checkoutBody),
+      ],
+      shellEnv
+    );
 
   it.each([
     [
       'a host= query parameter',
       'DATABASE_URL=postgres://a@localhost/n?host=db.example.com\n',
+      '',
+      'not local',
     ],
     [
       'a hostaddr= query parameter',
       'DATABASE_URL=postgres://a@localhost/n?hostaddr=203.0.113.7\n',
+      '',
+      'not local',
     ],
     [
       'PGHOST in the file',
       'DATABASE_URL=postgres:///n\nPGHOST=db.example.com\n',
+      '',
+      'not local',
     ],
-    ['an export line', 'export DATABASE_URL=postgres://u@db.example.com/n\n'],
-    ['export NODE_ENV', 'export NODE_ENV=production\n'],
-    ['an inline comment', 'NODE_ENV=production # deploy\n'],
-    ['trailing spaces', 'NODE_ENV=production   \n'],
+    [
+      'an export line',
+      'export DATABASE_URL=postgres://u@db.example.com/n\n',
+      '',
+      'not local',
+    ],
+    [
+      'export NODE_ENV',
+      'export NODE_ENV=production\n',
+      '',
+      'NODE_ENV=production',
+    ],
+    [
+      'an inline comment',
+      'NODE_ENV=production # deploy\n',
+      '',
+      'NODE_ENV=production',
+    ],
+    ['trailing spaces', 'NODE_ENV=production   \n', '', 'NODE_ENV=production'],
     [
       'a quoted remote URL',
       'DATABASE_URL="postgres://u@db.example.com:5432/n"\n',
+      '',
+      'not local',
     ],
-    ['singapore with a comment', 'INSTANCE_ID=singapore # asia\n'],
-  ])('refuses %s', (_label, body) => {
-    expect(checkEnv([envFile('candidate.env', body)])).toBe(1);
-  });
+    [
+      'singapore with a comment',
+      'INSTANCE_ID=singapore # asia\n',
+      '',
+      'INSTANCE_ID=singapore',
+    ],
+    [
+      'a scheme with no slashes',
+      'DATABASE_URL=http:u:p@evil.example:6543/n\n',
+      '',
+      'DATABASE_URL',
+    ],
+    ['a ws: scheme', 'DATABASE_URL=ws:u@evil.example/n\n', '', 'DATABASE_URL'],
+    [
+      'a multiline quoted value',
+      'DATABASE_URL="postgres://u@localhost/n\n?host=evil.example"\n',
+      '',
+      'DATABASE_URL',
+    ],
+    [
+      'a BOM hiding the local URL, filled from the checkout .env',
+      `${BYTE_ORDER_MARK}DATABASE_URL=postgres://a@localhost/n\n`,
+      "DATABASE_URL='postgres://a@localhost/n'?host=evil.example'\n",
+      'not local',
+    ],
+    [
+      'a double-quote mismatch in the checkout .env',
+      '',
+      'DATABASE_URL="postgres://a@localhost/n\\"?host=evil.example"\n',
+      'not local',
+    ],
+    [
+      'a remote URL only in the checkout .env',
+      '',
+      'DATABASE_URL=postgres://u@db.example.com/n\n',
+      'not local',
+    ],
+    [
+      'a live Stripe secret key',
+      'STRIPE_SECRET_KEY=sk_live_0000\n',
+      '',
+      'STRIPE_SECRET_KEY',
+    ],
+    [
+      'a live Stripe restricted key',
+      'STRIPE_KEY=rk_live_0000\n',
+      '',
+      'STRIPE_KEY',
+    ],
+    ['a SendGrid key', 'SENDGRID_API_KEY=SG.0000\n', '', 'SENDGRID_API_KEY'],
+    [
+      'PGHOSTADDR in the file',
+      'DATABASE_URL=postgres://a@localhost/n\nPGHOSTADDR=203.0.113.7\n',
+      '',
+      'not local',
+    ],
+  ])(
+    'refuses %s and names the reason',
+    (_label, body, checkoutBody, reason) => {
+      const result = checkEnv(body, checkoutBody);
+      expect({
+        status: result.status,
+        named: result.stderr.includes(reason),
+      }).toEqual({
+        status: 1,
+        named: true,
+      });
+    },
+    GUARD_TIMEOUT_MS
+  );
 
-  it('refuses PGHOST from the shell', () => {
-    const file = envFile('local.env', 'DATABASE_URL=postgres:///n\n');
-    expect(checkEnv([file], { PGHOST: 'db.example.com' })).toBe(1);
-  });
-
-  it('refuses when a later env file is unsafe', () => {
-    const local = envFile(
-      'local.env',
-      'DATABASE_URL=postgres://a@localhost/n\n'
-    );
-    const remote = envFile(
-      'remote.env',
-      'DATABASE_URL=postgres://u@db.example.com/n\n'
-    );
-    expect(checkEnv([local, remote])).toBe(1);
-  });
+  it(
+    'refuses PGHOST from the shell',
+    () => {
+      const result = checkEnv('DATABASE_URL=postgres:///n\n', '', {
+        PGHOST: 'db.example.com',
+      });
+      expect({
+        status: result.status,
+        named: result.stderr.includes('not local'),
+      }).toEqual({
+        status: 1,
+        named: true,
+      });
+    },
+    GUARD_TIMEOUT_MS
+  );
 
   it.each([
     ['localhost', 'DATABASE_URL=postgres://a@localhost/n\n'],
+    ['127.0.0.1 with a port', 'DATABASE_URL=postgresql://a@127.0.0.1:5432/n\n'],
     [
       'a unix socket host',
       'DATABASE_URL=postgres://a@/n?host=/var/run/postgresql\n',
@@ -127,7 +262,34 @@ describe('verify.sh env guard', () => {
       'development with a comment',
       'NODE_ENV=development # local\nPGHOST=127.0.0.1\n',
     ],
-  ])('accepts %s', (_label, body) => {
-    expect(checkEnv([envFile('candidate.env', body)])).toBe(0);
-  });
+    ['no DATABASE_URL at all', 'PORT=2020\n'],
+    ['a Stripe test key', 'STRIPE_SECRET_KEY=sk_test_0000\n'],
+    ['a developer Anthropic key', 'ANTHROPIC_API_KEY=sk-ant-0000\n'],
+  ])(
+    'accepts %s',
+    (_label, body) => {
+      expect(checkEnv(body).status).toBe(0);
+    },
+    GUARD_TIMEOUT_MS
+  );
+
+  it(
+    'refuses at launch before it starts anything',
+    () => {
+      const home = join(dir, 'home');
+      const result = run(['launch'], {
+        VERIFY_ENV_FILE: envFile(
+          'remote.env',
+          'DATABASE_URL=postgres://u@db.example.com/n\n'
+        ),
+        VERIFY_2ANKI_HOME: home,
+      });
+      expect({
+        status: result.status,
+        named: result.stderr.includes('not local'),
+        runCreated: existsSync(home),
+      }).toEqual({ status: 1, named: true, runCreated: false });
+    },
+    GUARD_TIMEOUT_MS
+  );
 });

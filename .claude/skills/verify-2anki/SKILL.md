@@ -18,7 +18,7 @@ bash .claude/skills/verify-2anki/scripts/verify.sh launch
 What it does:
 
 - Linux only: it needs `ss`, `setsid` and `/proc`, and fails fast when one is missing rather than skipping the port guard.
-- Refuses `NODE_ENV=production`, `INSTANCE_ID=singapore` (that instance skips the background jobs, so the ready line never prints) and any database host that is not localhost, 127.0.0.1, ::1 or a unix socket: the `DATABASE_URL` host, its `host=`/`hostaddr=` parameters, and `PGHOST`/`PGHOSTADDR`. `scripts/env_guard.py` reads the shell and both files the server loads (the `--env-file` one and the checkout's `.env`, which `src/server.ts` loads with dotenv), parses them the way dotenv does (`export`, quotes, inline `#` comments), and refuses on any occurrence. `verify.sh check-env FILE...` runs the same check on its own.
+- Before anything else, resolves the database the way the server does and refuses unless it is local. `scripts/env_guard.mjs` runs under `tsx --env-file=<env>` (the flag launch gives the server), loads the checkout's `.env` with dotenv as `src/server.ts` does, imports the server's knex from `src/data_layer`, and asks `pg` which host it would connect to. Only localhost, 127.0.0.1, ::1 or a unix socket passes; a `hostaddr` or `PGHOSTADDR` must be local too. It also refuses a `DATABASE_URL` that is not `postgres://`/`postgresql://` or holds a line break, `NODE_ENV=production`, `INSTANCE_ID=singapore` (that instance skips the background jobs, so the ready line never prints), and a live Stripe or SendGrid key anywhere in the environment. `verify.sh check-env ENV_FILE [CHECKOUT_ENV]` runs the same check alone. It cannot see a port-forwarded localhost, and the files can change between the check and the server start.
 - Refuses if :2020 or :3000 is already listening. The Vite proxy target is fixed to `localhost:2020` (`web/vite.config.ts`), so only one stack runs per machine; never drive someone else's instance.
 - Env file: `$VERIFY_ENV_FILE`, else `./.env`, else the main checkout's `.env` (development values only). Python: `$PYTHON`, else `./create_deck/venv/bin/python3`, else the main checkout's venv (a worktree has none).
 - Starts the server as `LOCAL_DEV=true pnpm exec tsx --env-file=<env> src/server.ts` and the web as `BROWSER=none pnpm exec vite --port 3000 --strictPort` in `web/`, each in its own process group (`setsid`), and records each group id with its leader's start time, so a later cleanup never signals a reused id or anything at or below 1.
@@ -79,7 +79,7 @@ Kills only the two process groups `launch` recorded, and only while their leader
 | Script | Use |
 | --- | --- |
 | `scripts/verify.sh launch\|doctor\|cleanup\|run-dir\|check-env` | stack lifecycle, read-only health check, env guard |
-| `scripts/env_guard.py`, `scripts/guards.mjs` | the env and URL guards; `src/routes/verify2ankiGuards.test.ts` covers each known bypass |
+| `scripts/env_guard.mjs`, `scripts/guards.mjs` | the env and URL guards; `src/routes/verify2ankiGuards.test.ts` has a case for each bypass found in review, the launch call site and the drive.mjs wiring |
 | `scripts/drive.mjs upload\|smoke` | Playwright recipes with evidence capture |
 | `scripts/inspect-apkg.py <deck.apkg>` | `python3 -I`, standard library only: collection file, deck names, note count, first notes as JSON |
 
@@ -88,7 +88,7 @@ Kills only the two process groups `launch` recorded, and only while their leader
 - Launch applies the checkout's migrations to the shared local database `n` (`setupDatabase` runs `migrate.latest` on boot). A branch with a new migration changes the database every other checkout uses.
 - The server starts the background jobs on boot, the Ankify polling worker included, against that same database.
 - Through :3000 Vite serves every page and only `/api` is proxied, so server-side page routes do not run: `DefaultRouter`'s `/notion` login redirect, the `/pricing` connector arrival count, prerendered HTML and the `data-auth` hint from `sendIndex`. Those need a built web served by the server, which this skill does not do (UNVERIFIED).
-- The local `.env` holds placeholders for Stripe and `SPACES_*` storage and no Anthropic, Notion, SendGrid or OAuth credentials. Checkout, stored decks, holds, previews, emails, Notion and Claude paths cannot be proven locally; each feature file marks them UNVERIFIED.
+- The local `.env` holds placeholders for Stripe and `SPACES_*` storage and no Notion, SendGrid or OAuth credentials. It may hold a developer Anthropic key, so a driven Claude path spends real credits. Checkout, stored decks, holds, previews, emails and Notion paths cannot be proven locally, and Claude paths were not driven; each feature file marks them UNVERIFIED.
 - No seeded user: every signed-in journey is UNVERIFIED until a run signs in. Do not create accounts or touch auth code to get one.
 - `POST /api/upload/file` needs an allowed `Origin`; drive uploads from the browser, not curl.
 - `drive.mjs` needs Playwright's Chromium under `~/.cache/ms-playwright`; if it is missing, run `pnpm --filter 2anki-web exec playwright install chromium` once.

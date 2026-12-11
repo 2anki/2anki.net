@@ -58,7 +58,7 @@ Start the server with `MCP_ISSUER_URL=http://localhost:2020`, or resource metada
 | AI-credit gift | Not read by the MCP tools; a gift does not pay for `photo_to_deck` (`withAiBudget(userId)` builds a subject with `aiGift` null, `src/lib/claude/aiSpendGuard.ts:115-116`). | `McpToolsService.ts` |
 | Auto Sync | Paying only through the subscriber rule (row on `linked_email` or a proven `email`); no Auto Sync tool exists. | `getIsSubscriber` |
 | comp `ankify_access` only | Free. | `configureUserLocal.ts` |
-| experiment arms | Limit copy arm by user id parity: even = `b`, odd = `a`. | `connectorArmFor` in `src/lib/mcp/connectorLink.ts`, `src/services/mcp/FEATURE.md` |
+| experiment arms | Limit copy arm by user id parity: even = `b`, odd = `a`. The `signed_in_wall_split` arm is always `off` for MCP (`uploadEntry` is `mcp`). | `connectorArmFor` in `src/lib/mcp/connectorLink.ts`, `src/services/mcp/FEATURE.md` |
 | iOS | Not a caller: the app talks to the web API with its own session (`/auth/apple/native`), not to `POST /mcp`, which accepts only OAuth bearer tokens. | `requireBearerAuth` |
 | web | The plans link and `?ref=mcp` change `/pricing`; claims go through `GET`/`POST /api/upload/claim`. | `usePricingOrderVariant`, `PricingPage.tsx` |
 
