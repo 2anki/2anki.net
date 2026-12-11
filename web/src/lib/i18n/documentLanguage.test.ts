@@ -51,41 +51,41 @@ describe('document language at start-up', () => {
 
   it.each(['ja', 'de', 'ru'])(
     'sets the html lang to a stored %s once i18n starts',
-    (language) => {
+    async (language) => {
       localStorage.setItem(LANGUAGE_STORAGE_KEY, language);
-      startApp();
+      await startApp();
       expect(document.documentElement.lang).toBe(language);
     }
   );
 
-  it('uses the fallback language code for an unsupported stored value', () => {
+  it('uses the fallback language code for an unsupported stored value', async () => {
     document.documentElement.lang = 'xx';
     localStorage.setItem(LANGUAGE_STORAGE_KEY, 'ko');
-    startApp();
+    await startApp();
     expect(document.documentElement.lang).toBe('en');
   });
 
-  it('keeps English as en', () => {
+  it('keeps English as en', async () => {
     localStorage.setItem(LANGUAGE_STORAGE_KEY, 'en');
-    startApp();
+    await startApp();
     expect(document.documentElement.lang).toBe('en');
   });
 
-  it('follows a detected browser language when nothing is stored', () => {
+  it('follows a detected browser language when nothing is stored', async () => {
     setNavigatorLanguage('de-DE');
-    startApp();
+    await startApp();
     expect(document.documentElement.lang).toBe('de');
   });
 
   it('follows a later language change', async () => {
-    const instance = startApp();
+    const instance = await startApp();
     await instance.changeLanguage('pl');
     expect(document.documentElement.lang).toBe('pl');
   });
 
-  it('remembers the language it wrote', () => {
+  it('remembers the language it wrote', async () => {
     localStorage.setItem(LANGUAGE_STORAGE_KEY, 'ja');
-    startApp();
+    await startApp();
     expect(documentLanguageWeSet()).toBe('ja');
   });
 });
@@ -94,26 +94,26 @@ describe('route language at start-up', () => {
   beforeEach(resetDocument);
   afterEach(resetDocument);
 
-  it('never writes en on a German landing page loaded directly with an English app', () => {
+  it('never writes en on a German landing page loaded directly with an English app', async () => {
     window.history.replaceState({}, '', '/pdf-zu-anki/');
     document.documentElement.lang = 'de';
     localStorage.setItem(LANGUAGE_STORAGE_KEY, 'en');
     const writes = recordLanguageWrites();
 
-    startApp();
+    await startApp();
 
     expect(writes()).not.toContain('en');
     expect(document.documentElement.lang).toBe('de');
   });
 
-  it('keeps the terms page English under a German app', () => {
+  it('keeps the terms page English under a German app', async () => {
     window.history.replaceState({}, '', '/documentation/reference/terms');
     localStorage.setItem(LANGUAGE_STORAGE_KEY, 'de');
-    startApp();
+    await startApp();
     expect(document.documentElement.lang).toBe('en');
   });
 
-  it('keeps a docs page English under a Japanese app', () => {
+  it('keeps a docs page English under a Japanese app', async () => {
     window.history.replaceState(
       {},
       '',
@@ -123,7 +123,7 @@ describe('route language at start-up', () => {
     localStorage.setItem(LANGUAGE_STORAGE_KEY, 'ja');
     const writes = recordLanguageWrites();
 
-    startApp();
+    await startApp();
 
     expect(writes()).not.toContain('ja');
     expect(document.documentElement.lang).toBe('en');
@@ -135,7 +135,7 @@ describe('pinned document language', () => {
   afterEach(resetDocument);
 
   it('holds the pinned language over the app language until released', async () => {
-    const instance = startApp();
+    const instance = await startApp();
     const release = pinDocumentLanguage('de');
     expect(document.documentElement.lang).toBe('de');
 
@@ -146,8 +146,8 @@ describe('pinned document language', () => {
     expect(document.documentElement.lang).toBe('ja');
   });
 
-  it('lets a page pin win over the route language and hands back to it', () => {
-    startApp();
+  it('lets a page pin win over the route language and hands back to it', async () => {
+    await startApp();
     setRouteDocumentLanguage('en');
     const release = pinDocumentLanguage('de');
     expect(document.documentElement.lang).toBe('de');

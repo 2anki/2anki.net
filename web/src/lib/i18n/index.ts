@@ -1,7 +1,10 @@
 import i18n, {
+  type BackendModule,
   type i18n as I18n,
   type InitOptions,
+  type ReadCallback,
   type Resource,
+  type ResourceLanguage,
 } from 'i18next';
 import { initReactI18next } from 'react-i18next';
 import LanguageDetector from 'i18next-browser-languagedetector';
@@ -11,6 +14,7 @@ import {
   setRouteDocumentLanguage,
 } from './documentLanguage';
 import { routeDocumentLanguage } from './routeLanguage';
+import { trackLocaleLoad } from './localeChunkFailure';
 
 export const SUPPORTED_LANGUAGES = [
   'en',
@@ -47,52 +51,90 @@ export const LANGUAGE_STORAGE_KEY = '2anki-language';
 // automatically. To add a surface's strings, drop a new <namespace>.json into
 // each language folder and reference it with t('<namespace>:key') — no edit to
 // this file is required, which lets parallel work add namespaces without
-// colliding here.
-const localeModules = import.meta.glob<{ default: Record<string, unknown> }>(
-  './locales/*/*.json',
+// colliding here. English ships in the first load; every other language is
+// fetched as its own chunk (grouped in vite.config.ts) only when it is used.
+type LocaleModule = { default: ResourceLanguage } | undefined;
+export type LocaleLoaders = Record<string, () => Promise<LocaleModule>>;
+
+const englishModules = import.meta.glob<{ default: ResourceLanguage }>(
+  './locales/en/*.json',
   { eager: true }
 );
 
-function buildResources(): Resource {
-  const resources: Resource = {};
-  for (const [path, mod] of Object.entries(localeModules)) {
-    const match = /\.\/locales\/([^/]+)\/([^/]+)\.json$/.exec(path);
-    if (!match) {
-      continue;
-    }
-    const [, language, namespace] = match;
-    resources[language] ??= {};
-    (resources[language] as Record<string, unknown>)[namespace] =
-      mod.default ?? mod;
-  }
-  return resources;
+const otherLocaleLoaders: LocaleLoaders = import.meta.glob<{
+  default: ResourceLanguage;
+}>(['./locales/*/*.json', '!./locales/en/*.json']);
+
+const englishNamespaces: Readonly<ResourceLanguage> = Object.fromEntries(
+  Object.entries(englishModules).flatMap(([path, mod]) => {
+    const namespace = /\/([^/]+)\.json$/.exec(path)?.[1];
+    return namespace == null ? [] : [[namespace, mod.default]];
+  })
+);
+
+export function createLocaleBackend(loaders: LocaleLoaders): BackendModule {
+  return {
+    type: 'backend',
+    init() {},
+    read(language: string, namespace: string, callback: ReadCallback) {
+      const load = loaders[`./locales/${language}/${namespace}.json`];
+      if (load == null) {
+        callback(null, {});
+        return;
+      }
+      trackLocaleLoad(load).then(
+        (mod) => {
+          if (mod?.default == null) {
+            callback(
+              new Error(`locale ${language}/${namespace} is empty`),
+              null
+            );
+            return;
+          }
+          callback(null, mod.default);
+        },
+        (error: Error) => callback(error, null)
+      );
+    },
+  };
 }
 
-export const i18nInitOptions: InitOptions = {
-  resources: buildResources(),
-  defaultNS: 'common',
-  fallbackNS: 'common',
-  fallbackLng: 'en',
-  supportedLngs: [...SUPPORTED_LANGUAGES],
-  nonExplicitSupportedLngs: true,
-  load: 'languageOnly',
-  returnEmptyString: true,
-  detection: {
-    order: ['localStorage', 'navigator'],
-    lookupLocalStorage: LANGUAGE_STORAGE_KEY,
-    caches: ['localStorage'],
-  },
-  interpolation: {
-    escapeValue: false,
-  },
-};
+export const localeBackend = createLocaleBackend(otherLocaleLoaders);
 
-export function initI18n(instance: I18n = i18n) {
+export function createI18nInitOptions(): InitOptions {
+  const resources: Resource = { en: { ...englishNamespaces } };
+  return {
+    resources,
+    ns: Object.keys(englishNamespaces),
+    partialBundledLanguages: true,
+    defaultNS: 'common',
+    fallbackNS: 'common',
+    fallbackLng: 'en',
+    supportedLngs: [...SUPPORTED_LANGUAGES],
+    nonExplicitSupportedLngs: true,
+    load: 'languageOnly',
+    returnEmptyString: true,
+    detection: {
+      order: ['localStorage', 'navigator'],
+      lookupLocalStorage: LANGUAGE_STORAGE_KEY,
+      caches: ['localStorage'],
+    },
+    interpolation: {
+      escapeValue: false,
+    },
+  };
+}
+
+export async function initI18n(instance: I18n = i18n): Promise<I18n> {
   if (instance.isInitialized) {
     return instance;
   }
 
-  instance.use(LanguageDetector).use(initReactI18next).init(i18nInitOptions);
+  await instance
+    .use(localeBackend)
+    .use(LanguageDetector)
+    .use(initReactI18next)
+    .init(createI18nInitOptions());
   setRouteDocumentLanguage(
     routeDocumentLanguage(
       globalThis.location?.pathname ?? '/',

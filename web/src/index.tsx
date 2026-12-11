@@ -8,6 +8,7 @@ import { SkeletonPage } from './components/Skeleton/Skeleton';
 import { RootErrorBoundary } from './components/RootErrorBoundary/RootErrorBoundary';
 import { initTheme } from './lib/theme';
 import { initI18n } from './lib/i18n';
+import { isLocaleChunkFailure } from './lib/i18n/localeChunkFailure';
 import { rememberLandingCampaign } from './lib/adClick';
 import { isChunkLoadError, recoverFromChunkError } from './lib/chunkReload';
 import { startLayoutShiftReport } from './lib/layoutShiftReport';
@@ -27,14 +28,13 @@ window.addEventListener('unhandledrejection', (event) => {
 window.addEventListener('vite:preloadError', (event) => {
   event.preventDefault();
   const preloadError = (event as Event & { payload?: unknown }).payload;
+  if (isLocaleChunkFailure(preloadError)) {
+    return;
+  }
   recoverFromChunkError(preloadError);
 });
 
-function main() {
-  rememberLandingCampaign(window.location.search);
-  initTheme();
-  initI18n();
-
+function renderApp() {
   const container = document.getElementById('root');
   const root = createRoot(container!);
 
@@ -57,6 +57,12 @@ function main() {
     </React.StrictMode>
   );
   startLayoutShiftReport();
+}
+
+function main() {
+  rememberLandingCampaign(window.location.search);
+  initTheme();
+  initI18n().then(renderApp);
 }
 
 main();
