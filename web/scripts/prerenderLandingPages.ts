@@ -225,12 +225,13 @@ function localizedHeadTags(copy: LandingCopy): string {
 }
 
 function rewriteHtmlLang(html: string, copy: LandingCopy): string {
-  if (copy.htmlLang == null) {
+  const lang = copy.htmlLang;
+  if (lang == null) {
     return html;
   }
   return html.replace(
     /<html lang="en">/,
-    () => `<html lang="${escapeHtml(copy.htmlLang)}">`
+    () => `<html lang="${escapeHtml(lang)}">`
   );
 }
 
