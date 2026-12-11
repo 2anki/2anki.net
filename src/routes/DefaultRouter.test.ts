@@ -147,6 +147,19 @@ describe('DefaultRouter catch-all status', () => {
     ).toEqual([]);
   });
 
+  it('mounts no router for the removed thin-deck preview endpoint', () => {
+    const routerSources = fs
+      .readdirSync(__dirname)
+      .filter((name) => name.endsWith('.ts') && !name.endsWith('.test.ts'))
+      .map((name) => fs.readFileSync(path.join(__dirname, name), 'utf8'));
+
+    expect(
+      routerSources.filter((source) =>
+        source.includes('/api/upload/thin-deck-preview')
+      )
+    ).toEqual([]);
+  });
+
   it('301s the old API docs path to the MCP connector page', async () => {
     const res = await fetch(`${url}/documentation/api/docs`, {
       redirect: 'manual',
@@ -243,6 +256,25 @@ describe('DefaultRouter as the last router, for the removed deck-sharing survey 
         method: 'POST',
         headers: { 'content-type': 'application/json', ...extraHeaders },
         body: JSON.stringify({ answer: 'students', upload_key: 'deck.apkg' }),
+      });
+      expect(res.ok).toBe(false);
+      expect(res.status).toBe(404);
+    }
+  );
+
+  it.each([
+    ['signed out', {}],
+    ['with a session cookie', { cookie: 'token=abc' }],
+  ])(
+    'answers a stale thin-deck preview request %s with 404',
+    async (_label, extraHeaders) => {
+      const form = new FormData();
+      form.append('consent', 'claude');
+      form.append('file', new Blob(['notes']), 'notes.pdf');
+      const res = await fetch(`${url}/api/upload/thin-deck-preview`, {
+        method: 'POST',
+        headers: extraHeaders,
+        body: form,
       });
       expect(res.ok).toBe(false);
       expect(res.status).toBe(404);

@@ -62,7 +62,6 @@ import {
   MagicLinkSuppressedError,
 } from '../services/UsersService';
 import { cardAllowanceFor, MONTHLY_CARD_LIMIT } from '../lib/limits';
-import { getFeatureFlag } from '../lib/featureFlags/getFeatureFlag';
 import {
   GetAiCreditsUseCase,
   createAiCreditReaders,
