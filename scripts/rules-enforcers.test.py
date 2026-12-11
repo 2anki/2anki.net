@@ -2,6 +2,7 @@
 
 import importlib.util
 import os
+import tempfile
 import unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -27,6 +28,17 @@ class RealRulesTest(unittest.TestCase):
         self.assertGreaterEqual(len(files), 5)
         for file_name in files:
             self.assertGreater(len(rules.tables_of(rules.REPO_ROOT, file_name)), 0, file_name)
+
+    def test_rule_files_include_subfolders(self):
+        with tempfile.TemporaryDirectory() as root:
+            os.makedirs(os.path.join(root, ".claude", "rules", "web"))
+            for name in ("top.md", os.path.join("web", "nested.md"), "notes.txt"):
+                with open(os.path.join(root, ".claude", "rules", name), "w", encoding="utf-8") as handle:
+                    handle.write("# x\n")
+            self.assertEqual(
+                rules.rule_files(root),
+                [os.path.join(".claude", "rules", "top.md"), os.path.join(".claude", "rules", "web", "nested.md")],
+            )
 
     def test_every_row_names_an_enforcer_that_exists(self):
         problems = []
@@ -75,21 +87,47 @@ class FindProblemsTest(unittest.TestCase):
             one_row("oxlint's `no-nested-ternary` will fail the web lint anyway"),
             [
                 "fixture.md:3: \"oxlint's `no-nested-ternary` will fail the web lint anyway\" names no check; "
-                "name a repo path or `pnpm <script>`, or write `none`, `warn only: …` or `review only: …`"
+                "name a repo path or `pnpm <script>`, or write `none`, `warn only: …` or `review only: …`",
+                "fixture.md:3: `.oxlintrc.json` does not set `no-nested-ternary` to error, "
+                "so it never fails; write `warn only: …`",
             ],
         )
 
     def test_an_oxlint_rule_that_only_warns_is_not_a_failing_check(self):
-        self.assertEqual(
-            one_row("`no-nested-ternary` (`.oxlintrc.json`)"),
-            [
-                "fixture.md:3: `.oxlintrc.json` does not set `no-nested-ternary` to error, "
-                "so it never fails; write `warn only: …`"
-            ],
+        warns = (
+            "fixture.md:3: `.oxlintrc.json` does not set `no-nested-ternary` to error, "
+            "so it never fails; write `warn only: …`"
         )
+        for value in (
+            "`no-nested-ternary` (`.oxlintrc.json`)",
+            "`no-nested-ternary` (`pnpm lint`)",
+            "`no-nested-ternary` (`pnpm --filter 2anki-web lint`)",
+        ):
+            self.assertEqual(one_row(value), [warns], value)
 
     def test_an_oxlint_rule_set_to_error_is_a_failing_check(self):
-        self.assertEqual(one_row("`no-restricted-imports` (`.oxlintrc.json`)"), [])
+        self.assertEqual(one_row("`no-restricted-imports` (`pnpm --filter 2anki-web lint`)"), [])
+
+    def test_an_absolute_or_escaping_path_is_not_a_repo_path(self):
+        for token in ("/etc/passwd", "../outside/file.sh"):
+            self.assertEqual(
+                one_row(f"`{token}`"),
+                [f"fixture.md:3: names `{token}`, which is not a path inside the repo"],
+                token,
+            )
+
+    def test_an_extensionless_folder_path_is_checked(self):
+        self.assertEqual(
+            one_row("`scripts/gone-ratchet`"),
+            ["fixture.md:3: names `scripts/gone-ratchet`, which does not exist in the repo"],
+        )
+
+    def test_a_table_without_leading_pipes(self):
+        markdown = "Requirement | Do instead\n--- | ---\nDo x. | Do y.\n"
+        self.assertEqual(
+            problems_in(markdown),
+            ["fixture.md:2: a table without leading pipes; start every row with `|` so this check can read it"],
+        )
 
     def test_a_deleted_hook_path(self):
         self.assertEqual(
@@ -112,7 +150,7 @@ class FindProblemsTest(unittest.TestCase):
     def test_pnpm_test_with_a_missing_path(self):
         self.assertEqual(
             one_row("`pnpm test src/gone.test.ts`"),
-            ["fixture.md:3: names `pnpm test src/gone.test.ts`, which is not a script in package.json"],
+            ["fixture.md:3: names `pnpm test src/gone.test.ts`, whose path `src/gone.test.ts` does not exist"],
         )
 
     def test_a_value_that_names_no_check(self):

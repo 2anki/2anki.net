@@ -2,7 +2,7 @@
 
 Stack-specific risks for an Express/TypeScript + Knex + multer + Notion/Claude/Stripe surface. Each row maps a recurring foot-gun to the safe pattern and the CWE it falls under.
 
-**Enforced by** names the check that fails on a violation, with `(partial: …)` when it covers part of the rule, or says `warn only`, `review only` or `none`. A new row names one; `scripts/rules-enforcers.test.py` (CI `static` job) fails on a missing column, an empty cell, or a path or `pnpm` script that does not exist.
+**Enforced by** names the check that fails on a violation, with `(partial: …)` when it covers part of the rule, or says `warn only`, `review only` or `none`. A new row names one; `scripts/rules-enforcers.py` lists what it refuses and runs in CI's `static` job.
 
 | Requirement | Do instead | CWE | Enforced by |
 | --- | --- | --- | --- |

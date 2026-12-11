@@ -12,7 +12,7 @@ paths:
 
 `pnpm` workspace (`pnpm-workspace.yaml`), Node engines pin `>=22.23.4`, matching `.nvmrc` and the CI setup action (`.github/actions/setup/action.yml`) — bump all three together. The web app is a sibling workspace under `web/`.
 
-**Enforced by** names the check that fails on a violation, with `(partial: …)` when it covers part of the rule, or says `warn only`, `review only` or `none`. A new row names one; `scripts/rules-enforcers.test.py` (CI `static` job) fails on a missing column, an empty cell, or a path or `pnpm` script that does not exist.
+**Enforced by** names the check that fails on a violation, with `(partial: …)` when it covers part of the rule, or says `warn only`, `review only` or `none`. A new row names one; `scripts/rules-enforcers.py` lists what it refuses and runs in CI's `static` job.
 
 | Requirement | Do instead | CWE | Enforced by |
 | --- | --- | --- | --- |
@@ -25,7 +25,7 @@ paths:
 | Do not import `node-fetch` v2 in new code. | Native `fetch` (Node 22) or `instrumentedAxios`. The `@types/node-fetch` dep is legacy. | — | none |
 | Do not pin Node version below `.nvmrc`. | Match `.nvmrc`, `engines.node` in `package.json` and `node-version` in `.github/actions/setup/action.yml`; bump all three together. | — | none |
 | Do not commit a dep that requires a build step beyond `onlyBuiltDependencies`. | Allowlisted: `better-sqlite3`. Anything else triggers a pnpm warning and a security review. | CWE-829 | warn only: pnpm `onlyBuiltDependencies` (`package.json`) |
-| Do not skip the lockfile in CI. | `--frozen-lockfile` is mandatory on CI; mismatch must fail the build, not be papered over. | CWE-829 | `.github/actions/setup/action.yml` (`--frozen-lockfile`) |
+| Do not skip the lockfile in CI. | `--frozen-lockfile` is mandatory on CI; mismatch must fail the build, not be papered over. | CWE-829 | `.github/actions/setup/action.yml` (partial: `--frozen-lockfile`; nothing fails if the flag is removed) |
 | Do not import a Notion / Stripe / Anthropic / SendGrid SDK without using the project's wrapper. | NotionAPIWrapper, StripeController helpers, the Claude lib, EmailService — wrappers exist so the SSRF guard, retries, and observability instrument every call. | — | none |
 | Do not build a capability the third-party platform already provides. | Before speccing or building anything layered on Stripe / SendGrid / Notion / AWS / Anthropic — dunning/failed-payment emails, payment retries, card-update pages, expiring-card notices, bounce/complaint handling, subscription lifecycle emails, webhooks the platform auto-sends — **verify the platform does not already do it**: read its dashboard settings AND its docs, and put the evidence in the spec. An unverified "the platform doesn't do X" premise is a scope error, not a detail. (2026-07-14: a custom failed-payment dunning email was fully specced + an implementation started before anyone checked Stripe — Stripe Revenue Recovery already sends the card-fail email, runs Smart Retries, and sends expiring-card emails; the whole build was redundant and closed. The spec's "Stripe's retry emails are off for this account" was assumed, never verified.) | — | none |
 | Do not add a runtime dep for a one-off devtime task. | Put it in `devDependencies` or write a script under `scripts/`. | — | none |

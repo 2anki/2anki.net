@@ -2,7 +2,7 @@
 
 Bug reports, support emails, and feedback frequently arrive with the reporter's name, email, Notion workspace name, deck titles, and other identifying detail. None of that goes into anything public.
 
-**Enforced by** names the check that fails on a violation, with `(partial: …)` when it covers part of the rule, or says `warn only`, `review only` or `none`. A new row names one; `scripts/rules-enforcers.test.py` (CI `static` job) fails on a missing column, an empty cell, or a path or `pnpm` script that does not exist.
+**Enforced by** names the check that fails on a violation, with `(partial: …)` when it covers part of the rule, or says `warn only`, `review only` or `none`. A new row names one; `scripts/rules-enforcers.py` lists what it refuses and runs in CI's `static` job.
 
 | Requirement | Do instead | Why | Enforced by |
 | --- | --- | --- | --- |

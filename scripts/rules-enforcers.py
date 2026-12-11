@@ -1,9 +1,17 @@
 #!/usr/bin/env python3
-"""Check the Enforced by column of every table in .claude/rules/*.md.
+"""Check the Enforced by column of every table under .claude/rules/ (subfolders too).
 
 Each row names the check that fails on a violation, marked `(partial: ...)`
 when it covers part of the rule, or says `warn only: ...`, `review only: ...`
-or `none`. A path or `pnpm <script>` named in backticks must exist.
+or `none`. Refused:
+  - a table whose last column is not Enforced by, or written without leading pipes
+  - a row whose cell count differs from the header (an unescaped `|`)
+  - an empty cell
+  - an enforced or partial cell that names no repo path or `pnpm <script>`
+  - a backticked path that is absolute, leaves the repo or does not exist
+  - a `pnpm` token that is not a package.json script (root, or web via
+    `--filter 2anki-web`), or `pnpm test <path>` with a missing path
+  - an enforced or partial cell naming a .oxlintrc.json rule not set to error
 
 Run: python3 scripts/rules-enforcers.py   (prints the counts, exits 1 on a problem)
 Tests: python3 scripts/rules-enforcers.test.py (CI static job, every push)
@@ -24,7 +32,7 @@ BACKTICK_TOKEN = re.compile(r"`([^`]+)`")
 LINT_RULE_PREFIX = re.compile(r"^(unicorn|typescript|eslint|react|vitest|jest|import|oxc)/")
 BARE_FILE_NAME = re.compile(r"^[\w.-]+\.(py|sh|ts|tsx|mts|cjs|js|json|yml|yaml|md)$")
 BARE_FILE_DIRS = ("", ".claude/hooks/", "scripts/", ".github/workflows/")
-LINT_RULE_NAME = re.compile(r"^[a-z][a-z0-9-]*(/[a-z0-9-]+)?$")
+PIPELESS_SEPARATOR = re.compile(r"^\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)+\|?\s*$")
 WEB_PACKAGE = "2anki-web"
 OXLINT_CONFIG = ".oxlintrc.json"
 
@@ -34,7 +42,9 @@ class Repo:
         self.root = root
         self.root_scripts = scripts_of(os.path.join(root, "package.json"))
         self.web_scripts = scripts_of(os.path.join(root, "web", "package.json"))
-        self.oxlint_errors = oxlint_error_rules(os.path.join(root, OXLINT_CONFIG))
+        configured = oxlint_rules(os.path.join(root, OXLINT_CONFIG))
+        self.oxlint_rules = set(configured)
+        self.oxlint_errors = error_rules(configured)
 
     def path_exists(self, relative_path):
         return os.path.exists(os.path.join(self.root, relative_path))
@@ -45,9 +55,12 @@ def scripts_of(package_json_path):
         return set(json.load(handle).get("scripts", {}).keys())
 
 
-def oxlint_error_rules(config_path):
+def oxlint_rules(config_path):
     with open(config_path, encoding="utf-8") as handle:
-        configured = json.load(handle).get("rules", {})
+        return json.load(handle).get("rules", {})
+
+
+def error_rules(configured):
     errors = set()
     for rule, setting in configured.items():
         severity = setting[0] if isinstance(setting, list) else setting
@@ -57,12 +70,10 @@ def oxlint_error_rules(config_path):
 
 
 def oxlint_problems(location, tokens, repo):
-    if OXLINT_CONFIG not in tokens:
-        return []
     return [
         f"{location}: `{OXLINT_CONFIG}` does not set `{token}` to error, so it never fails; write `warn only: …`"
         for token in tokens
-        if LINT_RULE_NAME.match(token) and token not in repo.oxlint_errors
+        if token in repo.oxlint_rules and token not in repo.oxlint_errors
     ]
 
 
@@ -81,6 +92,8 @@ def parse_tables(file_name, markdown):
     for number, text in enumerate(markdown.split("\n"), start=1):
         if not text.strip().startswith("|"):
             current = None
+            if PIPELESS_SEPARATOR.match(text):
+                tables.append({"file": file_name, "line": number, "header": [], "rows": [], "pipeless": True})
             continue
         if current is None:
             current = {"file": file_name, "line": number, "header": split_row(text), "rows": []}
@@ -112,24 +125,35 @@ def is_path_token(token):
     return bool(BARE_FILE_NAME.match(token))
 
 
-def path_resolves(token, repo):
+def is_inside_repo(token):
+    return not os.path.isabs(token) and ".." not in token.split("/")
+
+
+def path_problem(token, repo):
+    if not is_inside_repo(token):
+        return f"names `{token}`, which is not a path inside the repo"
     trimmed = token.rstrip("/")
     if "/" in trimmed:
-        return repo.path_exists(trimmed)
-    return any(repo.path_exists(directory + trimmed) for directory in BARE_FILE_DIRS)
+        found = repo.path_exists(trimmed)
+    else:
+        found = any(repo.path_exists(directory + trimmed) for directory in BARE_FILE_DIRS)
+    return None if found else f"names `{token}`, which does not exist in the repo"
 
 
-def pnpm_resolves(token, repo):
+def pnpm_problem(token, repo):
+    not_a_script = f"names `{token}`, which is not a script in package.json"
     words = token.split()[1:]
     if words[:1] == ["--filter"]:
-        return len(words) >= 3 and words[1] == WEB_PACKAGE and words[2] in repo.web_scripts
+        is_web_script = len(words) == 3 and words[1] == WEB_PACKAGE and words[2] in repo.web_scripts
+        return None if is_web_script else not_a_script
     if words[:1] == ["run"]:
         words = words[1:]
     if not words or words[0] not in repo.root_scripts:
-        return False
-    if words[0] == "test" and len(words) > 1:
-        return all(repo.path_exists(argument) for argument in words[1:])
-    return len(words) == 1
+        return not_a_script
+    if words[0] == "test":
+        missing = [argument for argument in words[1:] if not (is_inside_repo(argument) and repo.path_exists(argument))]
+        return f"names `{token}`, whose path `{missing[0]}` does not exist" if missing else None
+    return None if len(words) == 1 else not_a_script
 
 
 def cell_problems(location, value, repo):
@@ -139,12 +163,14 @@ def cell_problems(location, value, repo):
     for token in tokens:
         if token.startswith("pnpm "):
             references += 1
-            if not pnpm_resolves(token, repo):
-                problems.append(f"{location}: names `{token}`, which is not a script in package.json")
+            problem = pnpm_problem(token, repo)
         elif is_path_token(token):
             references += 1
-            if not path_resolves(token, repo):
-                problems.append(f"{location}: names `{token}`, which does not exist in the repo")
+            problem = path_problem(token, repo)
+        else:
+            problem = None
+        if problem is not None:
+            problems.append(f"{location}: {problem}")
     if classify(value) not in ("enforced", "partial"):
         return problems
     if references == 0:
@@ -159,6 +185,12 @@ def cell_problems(location, value, repo):
 def find_problems(tables, repo):
     problems = []
     for table in tables:
+        if table.get("pipeless"):
+            problems.append(
+                f'{table["file"]}:{table["line"]}: a table without leading pipes; '
+                "start every row with `|` so this check can read it"
+            )
+            continue
         header = table["header"]
         if header[-1] != ENFORCED_BY:
             problems.append(
@@ -193,9 +225,11 @@ def summarize(tables):
 
 def rule_files(root):
     rules_dir = os.path.join(root, ".claude", "rules")
-    return sorted(
-        os.path.join(".claude", "rules", name) for name in os.listdir(rules_dir) if name.endswith(".md")
-    )
+    found = []
+    for directory, _, names in os.walk(rules_dir):
+        relative_dir = os.path.relpath(directory, root)
+        found.extend(os.path.join(relative_dir, name) for name in names if name.endswith(".md"))
+    return sorted(found)
 
 
 def tables_of(root, relative_path):
