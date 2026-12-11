@@ -14,6 +14,7 @@ import {
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { VISITOR_STATES } from '../../test/visitorStates';
 import { PhotoToDeckStart } from './PhotoToDeckStart';
 
 function json(body: unknown): Response {
@@ -26,12 +27,26 @@ function json(body: unknown): Response {
 const fetchMock = vi.fn();
 
 function answerSession(user: Record<string, unknown>) {
+  answerLocals({ user, locals: {} });
+}
+
+function answerLocals(userLocals: unknown) {
   fetchMock.mockImplementation((url: string) =>
     Promise.resolve(
-      url === '/api/users/debug/locals' ? json({ user, locals: {} }) : json({})
+      url === '/api/users/debug/locals' ? json(userLocals) : json({})
     )
   );
   vi.stubGlobal('fetch', fetchMock);
+}
+
+function renderStartIn() {
+  return render(
+    <QueryClientProvider client={new QueryClient()}>
+      <MemoryRouter>
+        <PhotoToDeckStart source="/convert/photo-to-anki" />
+      </MemoryRouter>
+    </QueryClientProvider>
+  );
 }
 
 function renderStart(): QueryClient {
@@ -55,6 +70,12 @@ function failSession() {
     )
   );
   vi.stubGlobal('fetch', fetchMock);
+}
+
+async function untilSessionLoads(queryClient: QueryClient) {
+  await waitFor(() =>
+    expect(queryClient.getQueryState(['userLocals'])?.status).toBe('success')
+  );
 }
 
 async function untilSessionFails(queryClient: QueryClient) {
@@ -122,7 +143,8 @@ describe('PhotoToDeckStart', () => {
 
   it('opens Photo to Deck straight away for a signed-in visitor', async () => {
     answerSession({ id: 42, email: 'reader@example.com' });
-    renderStart();
+    const queryClient = renderStart();
+    await untilSessionLoads(queryClient);
 
     const link = await screen.findByRole('link', {
       name: 'Open Photo to Deck',
@@ -244,7 +266,10 @@ describe('PhotoToDeckStart', () => {
 
     await untilSessionFails(queryClient);
 
-    clickStart('Create a free account');
+    expect(
+      screen.queryByRole('link', { name: 'Create a free account' })
+    ).not.toBeInTheDocument();
+    clickStart('Open Photo to Deck');
     expect(lastStartEvent()?.props).toEqual({
       path: '/convert/photo-to-anki',
       signed_in: null,
@@ -282,9 +307,9 @@ describe('PhotoToDeckStart', () => {
     );
 
     expect(
-      screen.queryByRole('link', { name: 'Open Photo to Deck' })
+      screen.queryByRole('link', { name: 'Create a free account' })
     ).not.toBeInTheDocument();
-    clickStart('Create a free account');
+    clickStart('Open Photo to Deck');
     expect(lastStartEvent()?.props).toEqual({
       path: '/convert/photo-to-anki',
       signed_in: null,
@@ -315,7 +340,8 @@ describe('PhotoToDeckStart', () => {
 
   it('treats a signed-in account with an unverified email as signed in', async () => {
     answerSession({ id: 42, email_verified: false });
-    renderStart();
+    const queryClient = renderStart();
+    await untilSessionLoads(queryClient);
 
     fireEvent.click(
       await screen.findByRole('link', { name: 'Open Photo to Deck' })
@@ -354,7 +380,8 @@ describe('PhotoToDeckStart', () => {
 
   it('records a signed-in click once the session has loaded', async () => {
     answerSession({ id: 42 });
-    renderStart();
+    const queryClient = renderStart();
+    await untilSessionLoads(queryClient);
 
     fireEvent.click(
       await screen.findByRole('link', { name: 'Open Photo to Deck' })
@@ -370,13 +397,71 @@ describe('PhotoToDeckStart', () => {
     holdSession();
     renderStart();
 
-    fireEvent.click(
-      screen.getByRole('link', { name: 'Create a free account' })
-    );
+    fireEvent.click(screen.getByRole('link', { name: 'Open Photo to Deck' }));
 
     expect(trackedEvents()).toContainEqual({
       name: 'photo_landing_start_clicked',
       props: { path: '/convert/photo-to-anki', signed_in: null },
     });
+  });
+  it.each(VISITOR_STATES.map((state) => [state.name, state] as const))(
+    'shows %s the start that matches the loaded session',
+    async (_, state) => {
+      answerLocals(state.userLocals);
+      renderStart();
+
+      const expected = state.isLoggedIn
+        ? 'Open Photo to Deck'
+        : 'Create a free account';
+      const other = state.isLoggedIn
+        ? 'Create a free account'
+        : 'Open Photo to Deck';
+      expect(
+        await screen.findByRole('link', { name: expected })
+      ).toBeInTheDocument();
+      expect(
+        screen.queryByRole('link', { name: other })
+      ).not.toBeInTheDocument();
+      expect(
+        screen.queryByText('5 photos a month are free with an account.') != null
+      ).toBe(!state.isLoggedIn);
+    }
+  );
+
+  it.each([
+    ['a session cookie', '1'],
+    ['no session cookie', undefined],
+  ])(
+    'opens Photo to Deck, true for every visitor, while the session loads with %s',
+    (_, hint) => {
+      if (hint != null) document.documentElement.dataset.auth = hint;
+      holdSession();
+      renderStart();
+
+      expect(
+        screen.getByRole('link', { name: 'Open Photo to Deck' })
+      ).toHaveAttribute('href', '/photo-to-deck');
+      expect(
+        screen.queryByRole('link', { name: 'Create a free account' })
+      ).not.toBeInTheDocument();
+      expect(
+        screen.queryByText('5 photos a month are free with an account.')
+      ).not.toBeInTheDocument();
+    }
+  );
+
+  it('holds the free-photos line open while loading with no session cookie', () => {
+    holdSession();
+    const { container } = renderStartIn();
+
+    expect(container.querySelectorAll('[aria-hidden="true"]')).toHaveLength(1);
+  });
+
+  it('holds no line open while loading with a session cookie', () => {
+    document.documentElement.dataset.auth = '1';
+    holdSession();
+    const { container } = renderStartIn();
+
+    expect(container.querySelectorAll('[aria-hidden="true"]')).toHaveLength(0);
   });
 });

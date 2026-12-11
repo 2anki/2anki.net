@@ -3,7 +3,7 @@ import '@testing-library/jest-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { HelmetProvider } from 'react-helmet-async';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
-import { vi } from 'vitest';
+import { onTestFinished, vi } from 'vitest';
 
 import ConvertLandingPage from './ConvertLandingPage';
 import { CONVERT_LANDING_PAGES } from './convertLandingConfig';
@@ -17,6 +17,27 @@ function pdfFaqAnswer(question: string): string {
   );
   expect(faq).toBeDefined();
   return faq?.a ?? '';
+}
+
+function answerSignedOut() {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn((url: string) =>
+      Promise.resolve(
+        new Response(
+          JSON.stringify(
+            url === '/api/users/debug/locals'
+              ? { user: { email_verified: false }, locals: {} }
+              : {}
+          ),
+          { status: 200, headers: { 'Content-Type': 'application/json' } }
+        )
+      )
+    )
+  );
+  onTestFinished(() => {
+    vi.unstubAllGlobals();
+  });
 }
 
 function renderAtSlug(slug: string) {
@@ -287,6 +308,7 @@ describe('ConvertLandingPage', () => {
   it.each(['photo-to-anki', 'screenshot-to-anki'])(
     'starts "%s" in Photo to Deck instead of a file picker that refuses images',
     async (slug) => {
+      answerSignedOut();
       const { container } = renderAtSlug(slug);
       const start = await screen.findByRole('link', {
         name: 'Create a free account',

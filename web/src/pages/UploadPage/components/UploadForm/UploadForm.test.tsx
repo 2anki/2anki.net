@@ -13,6 +13,7 @@ import {
   describe,
   expect,
   it,
+  onTestFinished,
   test,
   vi,
   type Mock,
@@ -112,6 +113,25 @@ import {
 
 const mockReportClientError = vi.mocked(reportClientError);
 const mockUseUserLocals = vi.mocked(useUserLocals);
+
+function answerSignedOut() {
+  mockUseUserLocals.mockReturnValue({
+    data: { user: { email_verified: false }, locals: {} },
+    isLoading: false,
+    error: null,
+    isError: false,
+    refetch: vi.fn(),
+  } as unknown as ReturnType<typeof useUserLocals>);
+  onTestFinished(() => {
+    mockUseUserLocals.mockReturnValue({
+      data: undefined,
+      isLoading: false,
+      error: null,
+      isError: false,
+      refetch: vi.fn(),
+    } as unknown as ReturnType<typeof useUserLocals>);
+  });
+}
 const mockUseCardUsage = vi.mocked(useCardUsage);
 const mockGet2ankiApi = vi.mocked(get2ankiApi);
 
@@ -4086,6 +4106,7 @@ describe('UploadForm analytics events', () => {
   });
 
   it('tells a zip-of-photos user to unzip before Photo to Deck', async () => {
+    answerSignedOut();
     const jsonBody = {
       code: 'image_only_no_text',
       message: 'These look like images with no text to read.',
@@ -4500,14 +4521,36 @@ describe('UploadForm analytics events', () => {
     return result;
   }
 
-  it('sends an anonymous image-only upload to a free account, not the sign-in wall', async () => {
+  it('opens Photo to Deck for an image-only upload while the session is unknown', async () => {
+    const trackMock = vi.mocked(track);
+    trackMock.mockClear();
     mockUseUserLocals.mockReturnValue({
       data: undefined,
       isLoading: false,
-      error: null,
-      isError: false,
+      error: new Error('offline'),
+      isError: true,
       refetch: vi.fn(),
     } as unknown as ReturnType<typeof useUserLocals>);
+    stubImageOnlyFetch();
+
+    await submitImageOnly();
+
+    const cta = await screen.findByRole('link', {
+      name: 'Open Photo to Deck',
+    });
+    expect(cta).toHaveAttribute('href', '/photo-to-deck');
+    expect(screen.queryByText('Create a free account')).toBeNull();
+    expect(
+      screen.queryByText('5 photos a month are free with an account.')
+    ).toBeNull();
+    fireEvent.click(cta);
+    expect(trackMock).toHaveBeenCalledWith('image_only_photo_deck_clicked', {
+      context: 'unknown',
+    });
+  });
+
+  it('sends an anonymous image-only upload to a free account, not the sign-in wall', async () => {
+    answerSignedOut();
     stubImageOnlyFetch();
 
     const { container } = await submitImageOnly();
@@ -4554,13 +4597,7 @@ describe('UploadForm analytics events', () => {
   it('tags image_only_photo_deck_clicked with the anonymous context', async () => {
     const trackMock = vi.mocked(track);
     trackMock.mockClear();
-    mockUseUserLocals.mockReturnValue({
-      data: undefined,
-      isLoading: false,
-      error: null,
-      isError: false,
-      refetch: vi.fn(),
-    } as unknown as ReturnType<typeof useUserLocals>);
+    answerSignedOut();
     stubImageOnlyFetch();
 
     await submitImageOnly();

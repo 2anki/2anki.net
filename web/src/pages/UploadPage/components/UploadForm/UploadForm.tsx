@@ -58,6 +58,7 @@ import {
 import { giftOfferOf } from '../../../../lib/backend/aiGift';
 import { AI_CHOICE_AT_KEY } from '../../../../lib/data_layer/aiChoice';
 import { BuyCreditsButton } from '../../../../components/BuyCreditsButton/BuyCreditsButton';
+import { SessionCta } from '../../../../components/SessionCta/SessionCta';
 import { getDownloadFileName } from '../../../DownloadsPage/helpers/getDownloadFileName';
 import { ImageDropNotice } from '../../../DownloadsPage/components/ImageDropNotice';
 import { EmptyBackNotice } from '../../../DownloadsPage/components/EmptyBackNotice';
@@ -5312,36 +5313,60 @@ function UploadForm({
       <WarningIcon className={formStyles.iconWarning} />
       <p className={formStyles.emptyTitle}>{t('upload.form.imagesTitle')}</p>
       <p className={formStyles.emptyBody}>{t('upload.form.imagesBody')}</p>
-      {!isAuthenticated && /\.zip$/i.test(currentFilename()) && (
-        <p className={formStyles.emptyBody}>{t('upload.form.imagesUnzip')}</p>
-      )}
-      {!isAuthenticated && (
-        <p className={formStyles.emptyBody}>
-          {t('upload.form.imagesBodyAccount')}
-        </p>
-      )}
+      <SessionCta
+        signedIn={null}
+        signedOut={
+          <>
+            {/\.zip$/i.test(currentFilename()) && (
+              <p className={formStyles.emptyBody}>
+                {t('upload.form.imagesUnzip')}
+              </p>
+            )}
+            <p className={formStyles.emptyBody}>
+              {t('upload.form.imagesBodyAccount')}
+            </p>
+          </>
+        }
+        pending={null}
+      />
       <div className={formStyles.emptyActions}>
-        {isAuthenticated ? (
-          <button
-            type="button"
-            className={formStyles.actionButton}
-            onClick={handOffPhotos}
-            disabled={handingOffPhotos}
-            aria-busy={handingOffPhotos}
-          >
-            {t('upload.form.tryPhotoToDeck')}
-          </button>
-        ) : (
-          <Link
-            to="/register?redirect=/photo-to-deck"
-            className={formStyles.actionButton}
-            onClick={() =>
-              track('image_only_photo_deck_clicked', { context: 'anonymous' })
-            }
-          >
-            {t('upload.form.imagesCreateAccount')}
-          </Link>
-        )}
+        <SessionCta
+          signedIn={
+            <button
+              type="button"
+              className={formStyles.actionButton}
+              onClick={handOffPhotos}
+              disabled={handingOffPhotos}
+              aria-busy={handingOffPhotos}
+            >
+              {t('upload.form.tryPhotoToDeck')}
+            </button>
+          }
+          signedOut={
+            <Link
+              to="/register?redirect=/photo-to-deck"
+              className={formStyles.actionButton}
+              onClick={() =>
+                track('image_only_photo_deck_clicked', {
+                  context: 'anonymous',
+                })
+              }
+            >
+              {t('upload.form.imagesCreateAccount')}
+            </Link>
+          }
+          pending={
+            <Link
+              to="/photo-to-deck"
+              className={formStyles.actionButton}
+              onClick={() =>
+                track('image_only_photo_deck_clicked', { context: 'unknown' })
+              }
+            >
+              {t('upload.form.tryPhotoToDeck')}
+            </Link>
+          }
+        />
         <button
           type="button"
           className={formStyles.resetLink}
