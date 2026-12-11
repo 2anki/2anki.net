@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { BuyCreditsButton } from '../../components/BuyCreditsButton/BuyCreditsButton';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
@@ -26,7 +26,7 @@ interface PhotoChoiceViewProps {
   photo: { previewUrl: string; name: string };
   result: PhotoNeedsChoice;
   building: boolean;
-  error: string | null;
+  error: ReactNode;
   creditsError: string | null;
   onBuild: (request: PhotoBuildRequest) => void;
   onBack: () => void;

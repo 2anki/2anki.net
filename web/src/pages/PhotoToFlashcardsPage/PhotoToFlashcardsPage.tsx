@@ -156,7 +156,7 @@ export function PhotoToFlashcardsPage() {
     null
   );
   const [building, setBuilding] = useState(false);
-  const [choiceError, setChoiceError] = useState<string | null>(null);
+  const [choiceError, setChoiceError] = useState<ReactNode>(null);
   const [choiceCreditsError, setChoiceCreditsError] = useState<string | null>(
     null
   );

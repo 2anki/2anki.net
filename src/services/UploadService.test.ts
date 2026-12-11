@@ -7687,6 +7687,8 @@ describe('UploadService.handleUpload — image uploads route through vision', ()
               cardOptions,
               requestId
             ),
+          hasWaitingHold: async () => false,
+          holdPartForPlan: async () => null,
         },
         'https://mcp.test'
       );
