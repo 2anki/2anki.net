@@ -129,12 +129,37 @@ describe('AnswersPage', () => {
     ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
   });
 
-  it('gives the other answers pages no Photo to Deck start', () => {
-    renderAtSlug('convert-notion-to-anki');
-    expect(
-      screen.queryByRole('link', { name: 'Create a free account' })
-    ).not.toBeInTheDocument();
-  });
+  const PAGES_THIS_CHANGE_LEAVES_ALONE = Array.from(ANSWERS_PAGES.values())
+    .filter(
+      (page) =>
+        page.slug !== 'handwritten-notes-to-anki' &&
+        page.slug !== 'convert-notion-to-anki'
+    )
+    .map((page) => [page.slug, page] as const);
+
+  it.each(PAGES_THIS_CHANGE_LEAVES_ALONE)(
+    'keeps the "%s" answers page laid out as before',
+    (slug, page) => {
+      const { container } = renderAtSlug(slug);
+      expect(
+        screen.queryByRole('link', { name: 'Create a free account' })
+      ).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole('link', { name: 'Open Photo to Deck' })
+      ).not.toBeInTheDocument();
+      const expectedHeadings = [
+        ...(page.uploadPrompt == null ? [] : [page.uploadPrompt]),
+        ...page.sections.map((section) => section.heading),
+      ];
+      const sectionHeadings = Array.from(container.querySelectorAll('h2'))
+        .map((heading) => heading.textContent)
+        .slice(0, expectedHeadings.length);
+      expect(sectionHeadings).toEqual(expectedHeadings);
+      expect(container.querySelector('input[type="file"]') != null).toBe(
+        page.uploadPrompt != null
+      );
+    }
+  );
 
   describe('a finished deck on an answers page', () => {
     afterEach(() => {

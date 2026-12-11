@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 
 import { track } from '../../lib/analytics/track';
 import { useUserLocals } from '../../lib/hooks/useUserLocals';
+import { hasSessionHint } from '../../lib/sessionHint';
 import sharedStyles from '../../styles/shared.module.css';
 import styles from './PhotoToDeckStart.module.css';
 
@@ -22,8 +23,8 @@ interface Props {
 
 export function PhotoToDeckStart({ source }: Readonly<Props>) {
   const { t } = useTranslation('common');
-  const { data } = useUserLocals();
-  const signedIn = data?.user?.id != null;
+  const { data, isLoading } = useUserLocals();
+  const signedIn = isLoading ? hasSessionHint() : data?.user?.id != null;
 
   const onStart = () => {
     track('photo_landing_start_clicked', {

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -42,9 +42,22 @@ function trackedEvents() {
     .map(([, init]) => JSON.parse((init as RequestInit).body as string));
 }
 
+function holdSession() {
+  let release: (user: Record<string, unknown>) => void = () => {};
+  const pending = new Promise<Response>((resolve) => {
+    release = (user) => resolve(json({ user, locals: {} }));
+  });
+  fetchMock.mockImplementation((url: string) =>
+    url === '/api/users/debug/locals' ? pending : Promise.resolve(json({}))
+  );
+  vi.stubGlobal('fetch', fetchMock);
+  return release;
+}
+
 afterEach(() => {
   fetchMock.mockReset();
   vi.unstubAllGlobals();
+  delete document.documentElement.dataset.auth;
 });
 
 describe('PhotoToDeckStart', () => {
@@ -75,6 +88,50 @@ describe('PhotoToDeckStart', () => {
     expect(
       screen.queryByText('5 photos a month are free with an account.')
     ).not.toBeInTheDocument();
+  });
+
+  it('never offers sign-up to a signed-in visitor while the session loads', async () => {
+    document.documentElement.dataset.auth = '1';
+    const release = holdSession();
+    renderStart();
+
+    const loadingLink = screen.getByRole('link', {
+      name: 'Open Photo to Deck',
+    });
+    expect(loadingLink).toHaveAttribute('href', '/photo-to-deck');
+    expect(
+      screen.queryByRole('link', { name: 'Create a free account' })
+    ).not.toBeInTheDocument();
+
+    fireEvent.click(loadingLink);
+    expect(trackedEvents()).toContainEqual({
+      name: 'photo_landing_start_clicked',
+      props: { path: '/convert/photo-to-anki', signed_in: true },
+    });
+
+    await act(async () => {
+      release({ id: 42 });
+    });
+    expect(
+      screen.getByRole('link', { name: 'Open Photo to Deck' })
+    ).toHaveAttribute('href', '/photo-to-deck');
+    expect(
+      screen.queryByRole('link', { name: 'Create a free account' })
+    ).not.toBeInTheDocument();
+  });
+
+  it('records a signed-in click once the session has loaded', async () => {
+    answerSession({ id: 42 });
+    renderStart();
+
+    fireEvent.click(
+      await screen.findByRole('link', { name: 'Open Photo to Deck' })
+    );
+
+    expect(trackedEvents()).toContainEqual({
+      name: 'photo_landing_start_clicked',
+      props: { path: '/convert/photo-to-anki', signed_in: true },
+    });
   });
 
   it('records which page the visitor started from', async () => {
