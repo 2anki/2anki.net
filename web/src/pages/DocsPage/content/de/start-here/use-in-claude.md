@@ -34,7 +34,7 @@ description: Den 2anki-MCP-Server verbinden und Anki-Decks direkt aus einem Gesp
 </li>
 </ol>
 
-**Du nutzt einen anderen MCP-Client als die Apps von Claude?** Füge `https://2anki.net/mcp` als Custom Connector oder Remote-MCP-Server hinzu; die Anmeldung läuft über OAuth. Die [MCP-Connector-Referenz](/documentation/reference/mcp) listet Tools und Limits auf.
+**Du nutzt einen anderen MCP-Client als die Apps von Claude?** Füge `https://2anki.net/mcp` als Custom Connector oder Remote-MCP-Server hinzu; die Anmeldung läuft über OAuth. Die [MCP-Connector-Referenz](/documentation/reference/mcp/) listet Tools und Limits auf.
 
 ## Mit ChatGPT verbinden
 

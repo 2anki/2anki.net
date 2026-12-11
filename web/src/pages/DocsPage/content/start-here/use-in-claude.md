@@ -34,7 +34,7 @@ description: Connect the 2anki MCP server and build Anki decks straight from a c
 </li>
 </ol>
 
-**Using an MCP client other than Claude's own apps?** Add `https://2anki.net/mcp` as a custom connector or remote MCP server; it signs in with OAuth. The [MCP connector reference](/documentation/reference/mcp) lists the tools and limits.
+**Using an MCP client other than Claude's own apps?** Add `https://2anki.net/mcp` as a custom connector or remote MCP server; it signs in with OAuth. The [MCP connector reference](/documentation/reference/mcp/) lists the tools and limits.
 
 ## Connect to ChatGPT
 
