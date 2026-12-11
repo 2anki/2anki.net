@@ -30,6 +30,7 @@ import { getAiBudgetStatus as getAiBudgetStatusImport } from '../../../lib/claud
 import CardOption from '../../../lib/parser/Settings/CardOption';
 import Workspace from '../../../lib/parser/WorkSpace';
 import { setupTests } from '../../../test/configure-jest';
+import { CLAIM_INFERENCE_OFF } from '../../../lib/upload/heldCardOptions';
 
 const generateDeckInfo = generateDeckInfoImport as unknown as Mock;
 const getAiBudgetStatus = getAiBudgetStatusImport as unknown as Mock;
@@ -50,6 +51,14 @@ const PAIR_FACES = [
 type Caller = Omit<Partial<Parameters<typeof PrepareDeck>[0]>, 'noLimits'> & {
   noLimits: boolean;
 };
+
+function heldWithClaudeOnRebuiltAtClaim(): CardOption {
+  return new CardOption({
+    ...CardOption.LoadDefaultOptions(),
+    'claude-ai-flashcards': 'true',
+    ...CLAIM_INFERENCE_OFF,
+  });
+}
 
 function claudeOn(): CardOption {
   return new CardOption({
@@ -150,4 +159,33 @@ describe('PrepareDeck: Q: and A: pairs in a .txt when AI cards were asked for', 
     expect(generateDeckInfo).not.toHaveBeenCalled();
     expect(faces).toEqual(PAIR_FACES);
   });
+
+  it.each<[string, Caller, string[][]]>([
+    [
+      'a pass checkout claim',
+      { noLimits: true, anonymousPassId: 7 },
+      PAIR_FACES,
+    ],
+    [
+      'a sign-up claim cut to the cards left',
+      { noLimits: false, userId: 12345, cardLimit: 1 },
+      [PAIR_FACES[0]],
+    ],
+    [
+      'a plan-hold claim after paying',
+      { noLimits: true, userId: 12345 },
+      PAIR_FACES,
+    ],
+  ])(
+    'rebuilds a held pairs .txt without AI for %s',
+    async (_claim, caller, expected) => {
+      const faces = await convert({
+        ...caller,
+        settings: heldWithClaudeOnRebuiltAtClaim(),
+      });
+
+      expect(generateDeckInfo).not.toHaveBeenCalled();
+      expect(faces).toEqual(expected);
+    }
+  );
 });
