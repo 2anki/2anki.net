@@ -13,6 +13,7 @@ export interface Observations {
   consoleErrors: string[];
   pageErrors: string[];
   apiServerErrors: string[];
+  signUpPromptSightings: string[];
 }
 
 export function observe(page: Page): Observations {
@@ -20,6 +21,7 @@ export function observe(page: Page): Observations {
     consoleErrors: [],
     pageErrors: [],
     apiServerErrors: [],
+    signUpPromptSightings: [],
   };
   page.on('console', (message) => {
     if (message.type() !== 'error') return;
@@ -40,15 +42,26 @@ export function observe(page: Page): Observations {
   return observations;
 }
 
-export async function watchForSignUpPrompt(page: Page): Promise<void> {
+export async function watchForSignUpPrompt(
+  page: Page,
+  observations: Observations
+): Promise<void> {
+  await page.exposeFunction('__reportSignUpPrompt', (path: string) => {
+    observations.signUpPromptSightings.push(path);
+  });
   await page.addInitScript((prompt) => {
-    const record = globalThis as unknown as { __signUpPromptSeen?: boolean };
+    const report = (
+      globalThis as unknown as {
+        __reportSignUpPrompt?: (path: string) => Promise<void>;
+      }
+    ).__reportSignUpPrompt;
+    let reported = false;
     let scheduled = false;
     const look = () => {
       scheduled = false;
-      if (document.body?.innerText.includes(prompt)) {
-        record.__signUpPromptSeen = true;
-      }
+      if (reported || !document.body?.innerText.includes(prompt)) return;
+      reported = true;
+      void report?.(location.pathname);
     };
     new MutationObserver(() => {
       if (scheduled) return;
@@ -83,7 +96,6 @@ export async function acrossNavigation<T>(
 
 export interface PageFacts {
   overflowPx: number;
-  signUpPromptSeen: boolean;
   bannerCoversChooseFilesAtLanding: boolean;
   unreachablePrimary: string | null;
   width: number;
@@ -106,7 +118,7 @@ export async function readPageFacts(page: Page): Promise<PageFacts> {
 
 async function readPageFactsOnce(page: Page): Promise<PageFacts> {
   return page.evaluate(
-    ({ primaryLabels, signUpPrompt }) => {
+    ({ primaryLabels }) => {
       const isShown = (element: Element) => {
         const rect = element.getBoundingClientRect();
         return (
@@ -151,15 +163,10 @@ async function readPageFactsOnce(page: Page): Promise<PageFacts> {
         return scrollY + overlap <= maxScroll + 1 && rect.height <= bannerTop;
       };
 
-      const record = globalThis as unknown as { __signUpPromptSeen?: boolean };
-      const bodyText = document.body?.innerText ?? '';
-
       return {
         overflowPx:
           document.documentElement.scrollWidth -
           document.documentElement.clientWidth,
-        signUpPromptSeen:
-          record.__signUpPromptSeen === true || bodyText.includes(signUpPrompt),
         bannerCoversChooseFilesAtLanding:
           scrollY === 0 &&
           chooseFiles != null &&
@@ -174,7 +181,7 @@ async function readPageFactsOnce(page: Page): Promise<PageFacts> {
         path: location.pathname,
       };
     },
-    { primaryLabels: PRIMARY_LABELS, signUpPrompt: SIGN_UP_PROMPT }
+    { primaryLabels: PRIMARY_LABELS }
   );
 }
 

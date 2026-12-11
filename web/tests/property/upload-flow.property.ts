@@ -1,4 +1,10 @@
-import { test, errors, type Browser, type Page } from '@playwright/test';
+import {
+  test,
+  errors,
+  type Browser,
+  type Page,
+  type Route,
+} from '@playwright/test';
 import fc from 'fast-check';
 import { COOKIE_CONSENT_COOKIE } from '../../src/lib/consent/cookies';
 import {
@@ -36,6 +42,9 @@ const PASS_UNMOCKED_API_TO_MOCK_SERVER =
   process.env.PLAYWRIGHT_WITH_MOCK === 'true';
 const CLICK_TIMEOUT_MS = 1_500;
 const STEP_TIMEOUT_MS = 15_000;
+const UPLOAD_START_WAIT_MS = 500;
+const UPLOAD_ANSWER_WAIT_MS = 5_000;
+const POLL_MS = 50;
 
 interface BannerGap {
   path: FlowPath;
@@ -86,6 +95,42 @@ interface Real {
   nextUpload: UploadOutcome;
   firstVisitView: boolean;
   focusFellToBody: boolean;
+  uploadsStarted: number;
+  uploadsAnswered: number;
+}
+
+interface UploadCount {
+  started: number;
+  answered: number;
+}
+
+function uploadCount(real: Real): UploadCount {
+  return { started: real.uploadsStarted, answered: real.uploadsAnswered };
+}
+
+function pause(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+async function waitForUploadAnswer(
+  real: Real,
+  before: UploadCount
+): Promise<void> {
+  const startBy = Date.now() + UPLOAD_START_WAIT_MS;
+  while (real.uploadsStarted === before.started && Date.now() < startBy) {
+    await pause(POLL_MS);
+  }
+  if (real.uploadsStarted === before.started) return;
+  const answerBy = Date.now() + UPLOAD_ANSWER_WAIT_MS;
+  while (real.uploadsAnswered === before.answered && Date.now() < answerBy) {
+    await pause(POLL_MS);
+  }
+  if (real.nextUpload !== 'limit reached') return;
+  try {
+    await real.page.waitForURL('**/limit**', { timeout: STEP_TIMEOUT_MS });
+  } catch (error) {
+    if (!(error instanceof errors.TimeoutError)) throw error;
+  }
 }
 
 class InvariantViolation extends Error {
@@ -148,7 +193,8 @@ function isKnownBannerGap(facts: PageFacts): boolean {
 
 async function assertInvariants(real: Real, after: string): Promise<void> {
   const facts = await readPageFacts(real.page);
-  const { consoleErrors, pageErrors, apiServerErrors } = real.observations;
+  const { consoleErrors, pageErrors, apiServerErrors, signUpPromptSightings } =
+    real.observations;
   const fail = (invariant: string) => {
     throw new InvariantViolation(invariant, facts, after);
   };
@@ -171,8 +217,10 @@ async function assertInvariants(real: Real, after: string): Promise<void> {
     );
   }
   if (real.focusFellToBody) fail('Tab moved focus to <body>');
-  if (real.session.isLoggedIn && facts.signUpPromptSeen) {
-    fail('a signed-in session was shown "Create a free account"');
+  if (real.session.isLoggedIn && signUpPromptSightings.length > 0) {
+    fail(
+      `a signed-in session was shown "Create a free account" on ${signUpPromptSightings[0]}`
+    );
   }
 }
 
@@ -253,11 +301,13 @@ class ChooseFile extends Step {
     const input = real.page.locator('#pakker');
     if ((await input.count()) === 0) return;
     real.nextUpload = this.outcome;
+    const before = uploadCount(real);
     await input.setInputFiles({
       name: this.file.name,
       mimeType: this.file.mimeType,
       buffer: Buffer.from(`Front\tBack\nWhat is ${this.file.name}?\tA file\n`),
     });
+    await waitForUploadAnswer(real, before);
   }
 
   toString(): string {
@@ -270,8 +320,10 @@ class ClickButton extends Step {
     super();
   }
 
-  protected async act({ page }: Real): Promise<void> {
-    await clickIfShown(page, this.name);
+  protected async act(real: Real): Promise<void> {
+    const before = uploadCount(real);
+    await clickIfShown(real.page, this.name);
+    await waitForUploadAnswer(real, before);
   }
 
   toString(): string {
@@ -453,31 +505,38 @@ async function mockBackend(page: Page, real: Real): Promise<void> {
     )
   );
   await page.route('**/api/upload/file', async (route) => {
-    const outcome = real.nextUpload;
-    await new Promise((resolve) =>
-      setTimeout(resolve, outcome === 'slow deck' ? 1_500 : 250)
-    );
-    if (outcome === 'dropped connection') {
-      await route.abort('connectionaborted');
-      return;
+    real.uploadsStarted += 1;
+    try {
+      await answerUpload(route, real);
+    } finally {
+      real.uploadsAnswered += 1;
     }
-    if (outcome === 'limit reached') {
-      await route.fulfill({
-        status: 302,
-        headers: {
-          location: real.session.isLoggedIn
-            ? '/limit?kind=card_count'
-            : '/limit?kind=anonymous&cards=40',
-        },
-      });
-      return;
-    }
+  });
+}
+
+async function answerUpload(route: Route, real: Real): Promise<void> {
+  const outcome = real.nextUpload;
+  await pause(outcome === 'slow deck' ? 1_500 : 250);
+  if (outcome === 'dropped connection') {
+    await route.abort('connectionaborted');
+    return;
+  }
+  if (outcome === 'limit reached') {
     await route.fulfill({
-      status: 200,
-      contentType: 'application/octet-stream',
-      headers: { 'X-Card-Count': '12' },
-      body: Buffer.from('fake-apkg'),
+      status: 302,
+      headers: {
+        location: real.session.isLoggedIn
+          ? '/limit?kind=card_count'
+          : '/limit?kind=anonymous&cards=40',
+      },
     });
+    return;
+  }
+  await route.fulfill({
+    status: 200,
+    contentType: 'application/octet-stream',
+    headers: { 'X-Card-Count': '12' },
+    body: Buffer.from('fake-apkg'),
   });
 }
 
@@ -502,16 +561,19 @@ async function runSequence(
     context.setDefaultTimeout(STEP_TIMEOUT_MS);
     context.setDefaultNavigationTimeout(STEP_TIMEOUT_MS);
     const page = await context.newPage();
+    const observations = observe(page);
     const real: Real = {
       page,
       session,
-      observations: observe(page),
+      observations,
       nextUpload: 'deck',
       firstVisitView: true,
       focusFellToBody: false,
+      uploadsStarted: 0,
+      uploadsAnswered: 0,
     };
     await mockBackend(page, real);
-    await watchForSignUpPrompt(page);
+    await watchForSignUpPrompt(page, observations);
     await page.goto(landing.path, { waitUntil: 'load' });
     await settle(page);
     await assertInvariants(real, 'landing');
