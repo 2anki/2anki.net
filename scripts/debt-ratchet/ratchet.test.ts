@@ -200,6 +200,7 @@ describe('messages', () => {
     });
 
     expect(message).toContain('web/scripts/a.ts:4');
+    expect(message).toContain('has 1 replace or replaceAll call with');
     expect(message).toContain('() => value');
     expect(message).toContain('$$');
   });
@@ -261,6 +262,14 @@ describe('disablesRatchetedRule', () => {
     ['// eslint-disable-next-line no-explicit-any -- legacy mock shape', true],
     ['/* eslint-disable */', true],
     ['// eslint-disable-next-line', true],
+    [
+      '// oxlint-disable-next-line string-replacement/require-replacer-function',
+      true,
+    ],
+    [
+      'x.replace(re, v); // eslint-disable-line require-replacer-function',
+      true,
+    ],
     ['// eslint-disable-next-line react-hooks/exhaustive-deps', false],
     ['// eslint-disable-line @typescript-eslint/no-use-before-define', false],
     ['/* eslint-enable no-console */', false],

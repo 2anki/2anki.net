@@ -50,6 +50,7 @@ const RATCHETED_RULES = [
   'no-debugger',
   'no-explicit-any',
   'ban-ts-comment',
+  'require-replacer-function',
 ];
 
 const DISABLE_DIRECTIVE =
@@ -73,7 +74,7 @@ const WHAT: Record<DebtKind, string> = {
   'ts-ignore': '@ts-ignore without a same-line justification',
   'disable-directive': `eslint-disable or oxlint-disable comment covering a ratcheted rule (${RATCHETED_RULES.join(', ')}, or every rule)`,
   'string-replacement':
-    "replace or replaceAll with a non-literal string replacement, where $$ becomes $ and $&, $1, $` and $' expand",
+    "replace or replaceAll call with a non-literal string replacement, where $$ becomes $ and $&, $1, $` and $' expand",
 };
 
 const FIX: Record<DebtKind, string> = {
