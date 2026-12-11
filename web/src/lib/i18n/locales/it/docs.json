@@ -22,7 +22,6 @@
     "copied": "Copiato",
     "copyAria": "Copia il codice negli appunti"
   },
-  "wip": "Questi docs sono in fase di riscrittura con l'aiuto dell'IA. Se qualcosa sembra sbagliato, <issue>apri un issue</issue> — li leggiamo tutti.",
   "sidebar": {
     "label": "Documentazione"
   },

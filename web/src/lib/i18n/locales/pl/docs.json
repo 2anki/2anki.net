@@ -22,7 +22,6 @@
     "copied": "Skopiowano",
     "copyAria": "Skopiuj kod do schowka"
   },
-  "wip": "Te docs są przepisywane z pomocą AI. Jeśli coś wygląda źle, <issue>otwórz zgłoszenie</issue> — czytamy każde.",
   "sidebar": {
     "label": "Dokumentacja"
   },

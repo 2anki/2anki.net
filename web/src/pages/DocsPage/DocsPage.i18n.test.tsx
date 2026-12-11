@@ -9,7 +9,6 @@ import { DocsSearch } from './DocsSearch';
 import { DocsSearchTrigger } from './DocsSearchTrigger';
 import { DocContent } from './DocContent';
 import { CodeBlock } from './CodeBlock';
-import { WipBanner } from './WipBanner';
 import { DocsSidebar } from './DocsSidebar';
 import { DocsHome } from './DocsHome';
 
@@ -69,16 +68,6 @@ describe('Docs chrome in German', () => {
     ).toBeInTheDocument();
     expect(screen.getByText(deDocs.code.copy)).toBeInTheDocument();
     expect(screen.queryByText('Copy')).not.toBeInTheDocument();
-  });
-
-  it('translates the work-in-progress banner', () => {
-    inRouter(<WipBanner />);
-    expect(
-      screen.getByText(/mit Hilfe von KI neu geschrieben/i)
-    ).toBeInTheDocument();
-    expect(
-      screen.queryByText(/being rewritten with help from AI/i)
-    ).not.toBeInTheDocument();
   });
 
   it('translates the docs sidebar landmark label', () => {

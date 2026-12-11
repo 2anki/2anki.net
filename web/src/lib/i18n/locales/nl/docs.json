@@ -22,7 +22,6 @@
     "copied": "Gekopieerd",
     "copyAria": "Code naar klembord kopiëren"
   },
-  "wip": "Deze docs worden herschreven met hulp van AI. Als er iets niet klopt, <issue>open een issue</issue> — we lezen ze allemaal.",
   "sidebar": {
     "label": "Documentatie"
   },

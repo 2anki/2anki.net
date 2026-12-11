@@ -26,34 +26,16 @@ function renderAt(path: string) {
   );
 }
 
-function mainEl(): HTMLElement {
-  return screen.getByRole('main');
-}
-
 describe('DocsPage', () => {
-  it('does not mark the docs home as legal', () => {
-    renderAt('/documentation');
-    expect(mainEl()).not.toHaveAttribute('data-legal');
-  });
-
-  it('does not mark a regular doc page as legal', () => {
-    renderAt('/documentation/start-here/connect-notion');
-    expect(mainEl()).not.toHaveAttribute('data-legal');
-  });
-
-  it('marks the privacy policy page as legal', () => {
-    renderAt('/documentation/reference/privacy');
-    expect(mainEl()).toHaveAttribute('data-legal', 'true');
-  });
-
-  it('marks the terms of service page as legal', () => {
-    renderAt('/documentation/reference/terms');
-    expect(mainEl()).toHaveAttribute('data-legal', 'true');
-  });
-
-  it('marks the legal page even with a trailing slash', () => {
-    renderAt('/documentation/reference/privacy/');
-    expect(mainEl()).toHaveAttribute('data-legal', 'true');
+  it.each([
+    '/documentation',
+    '/documentation/start-here/connect-notion',
+    '/documentation/reference/privacy',
+  ])('shows no AI rewrite notice on %s', (path) => {
+    renderAt(path);
+    expect(
+      screen.queryByText(/rewritten with help from AI/i)
+    ).not.toBeInTheDocument();
   });
 });
 

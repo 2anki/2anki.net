@@ -22,7 +22,6 @@
     "copied": "Copied",
     "copyAria": "Copy code to clipboard"
   },
-  "wip": "These docs are being rewritten with help from AI. If something looks wrong, <issue>open an issue</issue> — we read every one.",
   "sidebar": {
     "label": "Documentation"
   },
