@@ -31,12 +31,12 @@ Selectors the recipe uses:
 
 | Step | Selector |
 | --- | --- |
-| cookie banner | `getByRole('button', { name: 'Only necessary' })` |
+| cookie banner | `getByRole('button', { name: 'Only necessary', exact: true })` |
 | file input | `input#pakker[type="file"]` (name `pakker`, `multiple`, auto-submits on change) |
-| Markdown gate | `getByRole('button', { name: 'Convert anyway' })` (`upload.validation.continue`) |
+| Markdown gate | `getByRole('button', { name: 'Convert anyway', exact: true })` (`upload.validation.continue`) |
 | upload request | `POST /api/upload/file`, multipart field `pakker` |
 | auto download | hidden `a[aria-label="download link"]`, clicked by the form; catch it with `page.waitForEvent('download')` |
-| success | `getByRole('button', { name: 'Download deck' })` (`upload.form.downloadDeck`), text "Your deck is ready" (`upload.form.deckReady`) |
+| success | `getByRole('button', { name: 'Download deck', exact: true })` (`upload.form.downloadDeck`), text "Your deck is ready" (`upload.form.deckReady`) |
 | progress | `[data-testid="upload-progress"]`, `[data-testid="converting-file-line"]`, `[data-testid="free-cards-left"]` |
 
 End state that proves it: the `POST /api/upload/file` response is 200 with `Content-Disposition: attachment`, the downloaded file is an `.apkg`, and `inspect-apkg.py` reads the expected notes out of it (`deck.json` in the evidence folder).
@@ -45,12 +45,16 @@ End state that proves it: the `POST /api/upload/file` response is 200 with `Cont
 
 | Population | What happens | Decided in |
 | --- | --- | --- |
-| signed-out | Sync conversion, deck returned in the response body. Single eligible file capped at 21 cards; extra cards are held for sign-up (`holdDeckForSignup`), otherwise 302 to `/limit?kind=anonymous&cards=N` (`AnonymousCardCapError`). | `src/services/UploadService.ts` (`handleUpload`, `handleSyncUpload`), `ANONYMOUS_CARD_CAP` in `src/usecases/users/CheckMonthlyCardLimitUseCase.ts` |
+| signed-out | Sync conversion, deck returned in the response body. Single eligible file capped at 21 cards (`cardLimit = ANONYMOUS_CARD_CAP`, `UploadService.ts:2724`); extra cards are held for sign-up (`holdDeckForSignup`), otherwise 302 to `/limit?kind=anonymous&cards=N` (`AnonymousCardCapError`, `UploadService.ts:2893`). In the `limit_wall_pass_first` pass-first arm the held response carries `passFirstArm` and the panel shows the pass-first gate (`AnonymousPartialGate.tsx`); the `/limit` redirect stays sign-up-first in both arms. | `src/services/UploadService.ts` (`handleUpload`, `handleSyncUpload`) |
 | signed-out with expired cookie | Same as signed-out on the server; a prerendered landing page may still render the signed-in layout first (`data-auth="1"`). | `src/controllers/IndexController/sendIndex.ts`, `web/src/lib/sessionHint.ts` |
+| held-deck claim after sign-up | Back on `/upload`, `UploadForm` posts `POST /api/upload/claim` and shows the claimed deck. | `HeldDeckClaimRedirect`, held-decks-and-claims.md |
 | free | Sync conversion; the deck is also stored (`persistSyncDeck`) and the response carries `X-Download-Key`. | `UploadService.ts` |
 | free over the limit | Single eligible file cut to the remaining allowance, rest held for the plan (`X-Held-For-Plan`); otherwise `MonthlyLimitError` redirects to `/limit?kind=card_count`. The `signed_in_wall_split` wall arm skips the cut. | `CheckMonthlyCardLimitUseCase`, `src/lib/upload/signedInWallArm.ts`, `web/src/lib/limits/monthlyLimitRefusal.ts` |
-| paying / pass holder | No card check. Slow uploads or Claude-on uploads go async: 202 `{jobId}` and the web navigates to `/downloads?started=1`. Signed-out pass holders send `X-Pass-Token`. | `isPaying` (`src/lib/isPaying.ts`), `configureUserLocal.ts` |
-| Auto Sync | Paying when it has a Stripe subscription row; lifetime `patreon` is paying. | `configureUserLocal.ts` |
+| throwaway email, not paying | A single eligible file is cut at a 21-card deck cap even with allowance left (`cardAllowanceFor` `deckCap`, applied at `UploadService.ts:2745`); the wall split is not consulted for it. Over the limit, MCP callers also get the cap header (`UploadService.ts:2017`). | `CheckMonthlyCardLimitUseCase.ts:20-29`, `UploadService.ts:2745` |
+| bought credit pack or AI-credit gift, not paying | Claude-card uploads take the credit-paid path: `creditsForUpload` (`UploadService.ts:1227`) sets `res.locals.boughtCredits` / `aiGift`, and Claude cards made on them are left out of the monthly count (`cardsCountedTowardMonth`), so they are delivered whatever the month's count. The gift needs the `ai_credits_gift` flag. Without credits a Claude upload builds with the standard parser. | `UploadService.ts:1227`, `src/lib/claude/aiCredits/creditPaidUpload/creditPaidUpload.ts` |
+| paying / pass holder | No card check. Slow uploads or Claude-on uploads go async: 202 `{jobId}` and the web navigates to `/downloads?started=1`. Signed-out pass holders send `X-Pass-Token`; iOS-bought passes are `user_pass` rows like web ones. | `isPaying` (`src/lib/isPaying.ts`), `configureUserLocal.ts` |
+| unproven email-matched subscriber | Free: the subscription row does not count until `payerAddressIsProven`. | `getIsSubscriber` (`AuthenticationService.ts:337-357`) |
+| Auto Sync | Paying only through the subscriber rule (row on `linked_email`, or on a proven `email`); lifetime `patreon` is paying. | `getIsSubscriber`, `configureUserLocal.ts` |
 | comp `ankify_access` only | Free: comp is not in `res.locals`. | `configureUserLocal.ts` |
 | flags | `thin_deck_ai_offer` (preview offer), `ai_credits_gift` (gift card), `signed_in_wall_split`, `limit_wall_pass_first`. | `src/lib/featureFlags/` |
 | MCP | `convert_to_deck` and `create_deck` reuse the upload service with `res.locals.mcp_auth`; over-limit sets `X-Cards-Over-Limit`. | `src/services/mcp/McpToolsService.ts` |

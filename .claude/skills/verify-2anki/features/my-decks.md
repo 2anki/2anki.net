@@ -31,7 +31,8 @@ Signed in (UNVERIFIED, no seeded user): open `/downloads`, wait for `GET /api/up
 | --- | --- | --- |
 | signed-out | `/downloads` and `/preview/apkg/:key` redirect to login; `/s/:token` is public. | `RequireAuth` in `web/src/App.tsx`, `ShareRouter.ts` |
 | expired cookie | API calls answer 401 and the client's `redirectToLogin()` sends the visitor to login (except paths in `NON_AUTH_PATHS`, `web/src/lib/backend/api.ts`). | `RequireAuthentication`, `api.ts` |
-| free / paying / pass holder / Auto Sync / comp | Same list and actions. Jobs appear for Notion conversions and for uploads that went async (paying or Claude-on uploads). | `UploadService.ts`, `NotionController.convert` |
+| every signed-in kind (free, paying, pass holder incl. iOS-bought, Auto Sync, comp, throwaway email, credit pack or gift holder, unproven subscriber) | Same list and actions: the deck routes check only `RequireAuthentication`. Jobs appear for Notion conversions and for uploads that went async. | `src/routes/UploadRouter.ts`, `UploadService.ts`, `NotionController.convert` |
+| held-deck claim after sign-up | A claimed deck comes back from `POST /api/upload/claim` with a `downloadKey`, the same key shape the list downloads from. | `ClaimHeldDeckController.ts` |
 | MCP | `list_my_decks` and `get_deck_preview` read the same decks; connector decks download without login through `GET /api/mcp/decks/:objectId/download`. | `src/services/mcp/McpToolsService.ts`, `src/routes/McpDeckDownloadRouter.ts` |
 | iOS | Which routes the app uses to list decks is UNVERIFIED; it lives in the separate app repo. | not in this repo |
 

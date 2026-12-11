@@ -41,12 +41,16 @@ Signed in and connected (UNVERIFIED, needs a Notion token for the owner):
 | Population | What happens | Decided in |
 | --- | --- | --- |
 | signed-out | Every route here except `/card-options` is `requireAuth`: redirect to `/login?redirect=<path>`. | `RequireAuth` in `web/src/App.tsx` |
+| expired cookie | The page shell may load, but `/api/notion/*` answers 401 and the client's `redirectToLogin()` sends the visitor to login. | `RequireAuthentication`, `web/src/lib/backend/api.ts` |
 | free | One conversion at a time (402 `free_plan_one_at_a_time`); free conversions fetch one Notion page of blocks. | `NotionController.convert` (`enforceJobLimit`), `src/services/NotionService/FEATURE.md` |
-| free over the limit | `/notion` shows the lock panel ("Get Day Pass", "See plans"); convert answers 402 `monthly_limit`. | `web/src/pages/SearchPage/SearchPage.tsx`, `NotionController.convert` |
+| free over the limit | `/notion` shows the lock panel ("Get Day Pass", "See plans"); convert answers 402 `monthly_limit`. A job that crosses the limit is cut to what is left (`truncateDecksToCardLimit`), or failed with `monthly_limit` when nothing is left or the owner is in the `wall` arm. No held deck is made on this path. | `web/src/pages/SearchPage/SearchPage.tsx`, `NotionController.convert`, `src/lib/storage/jobs/helpers/performConversion.ts:381-420` |
+| throwaway email, not paying | The job is cut at the 21-card deck cap even with allowance left (`cutAtDeckCap`, `performConversion.ts:381`), and the paywall event's arm is forced to `off` when a deck cap applied (`performConversion.ts:507`). | `cardAllowanceFor`, `performConversion.ts` |
 | paying / pass holder | No allowance check; full pagination; `DELETE /api/notion/block/:id` and `/render-block/:id` need `RequirePaying`. | `NotionController.convert`, `src/routes/NotionRouter.ts` |
-| Auto Sync | Paying if it has a subscription row or `patreon`. | `configureUserLocal.ts` |
+| unproven email-matched subscriber | Free: the row does not count until `payerAddressIsProven`. | `getIsSubscriber` (`AuthenticationService.ts:337-357`) |
+| Auto Sync | Paying only through the subscriber rule (row on `linked_email` or a proven `email`) or `patreon`. | `getIsSubscriber`, `configureUserLocal.ts` |
+| bought credit pack or AI-credit gift | Not read on this path: neither `NotionController` nor `performConversion` references them, so a credit holder converts on free terms. | grep of both files |
 | comp `ankify_access` only | Free. | `configureUserLocal.ts` |
-| experiment arms | Browser jobs from non-paying owners get `signedInWallArmFor(owner)`; native app callers are `off`. | `NotionController.convert`, `src/lib/upload/signedInWallArm.ts` |
+| experiment arms | Browser jobs from non-paying owners get `signedInWallArmFor(owner)`; native app callers are `off`; a throwaway deck cap bypasses the split (see above). | `NotionController.convert`, `src/lib/upload/signedInWallArm.ts`, `performConversion.ts` |
 | Notion-connected vs not | Not connected sees `ConnectNotion`; convert without a token fails before any job. | `SearchPage`, `NotionController.convert` |
 | MCP / iOS | No MCP tool reads Notion. The native app calls the same convert route (arm `off`). | `NotionController.convert` |
 

@@ -17,9 +17,11 @@ bash .claude/skills/verify-2anki/scripts/verify.sh launch
 
 What it does:
 
+- Linux only: it needs `ss`, `setsid` and `/proc`, and fails fast when one is missing rather than skipping the port guard.
+- Refuses `NODE_ENV=production`, `INSTANCE_ID=singapore` (that instance skips the background jobs, so the ready line never prints) and a `DATABASE_URL` whose host is not localhost, 127.0.0.1 or ::1, read from the shell or the env file.
 - Refuses if :2020 or :3000 is already listening. The Vite proxy target is fixed to `localhost:2020` (`web/vite.config.ts`), so only one stack runs per machine; never drive someone else's instance.
 - Env file: `$VERIFY_ENV_FILE`, else `./.env`, else the main checkout's `.env` (development values only). Python: `$PYTHON`, else `./create_deck/venv/bin/python3`, else the main checkout's venv (a worktree has none).
-- Starts the server as `LOCAL_DEV=true pnpm exec tsx --env-file=<env> src/server.ts` and the web as `BROWSER=none pnpm exec vite --port 3000 --strictPort` in `web/`, each in its own process group (`setsid`), and records the group ids.
+- Starts the server as `LOCAL_DEV=true pnpm exec tsx --env-file=<env> src/server.ts` and the web as `BROWSER=none pnpm exec vite --port 3000 --strictPort` in `web/`, each in its own process group (`setsid`), and records each group id with its leader's start time, so a later cleanup never signals a reused id or anything at or below 1.
 - Ready means usable: the server log reaches `Ankify polling worker scheduled`, which prints only after `migrate.latest` and the background jobs (`src/server.ts`, `src/app/bootstrapBackgroundJobs.ts`); `/api/health` answers long before that. Then the web serves `<div id="root">`. Boot took about 60 s on a loaded machine.
 - Ends by running doctor.
 
@@ -42,7 +44,7 @@ node .claude/skills/verify-2anki/scripts/drive.mjs upload [file] [--route /uploa
 node .claude/skills/verify-2anki/scripts/drive.mjs smoke <route>
 ```
 
-Each recipe runs at 375x812 and 1280x800, each in a fresh signed-out browser context, using the Playwright that `web/` already installs.
+`VERIFY_BASE_URL` (default `http://localhost:3000`) is accepted only as http on localhost, 127.0.0.1 or [::1], and routes must start with a single `/`. Each recipe runs at 375x812 and 1280x800, each in a fresh signed-out browser context, using the Playwright that `web/` already installs.
 
 - `upload` is the proven journey: open the route, dismiss the cookie banner ("Only necessary"), set `input#pakker[type="file"]` (auto-submits), click "Convert anyway" when the Markdown gate shows, wait for `POST /api/upload/file`, catch the browser download, wait for the "Download deck" button, then open the `.apkg` with `inspect-apkg.py`. Default file: `fixtures/capitals.md` (nested bullets, 3 notes, deck "Capitals"; the recipe then checks for exactly 3 notes, `--expect-notes N` for your own file).
 - `smoke` loads any route and screenshots it; use it for the signed-out view of every mapped feature (`/pricing?ref=mcp`, `/limit?kind=anonymous&cards=40`, `/notion`).
@@ -70,7 +72,7 @@ Each recipe width writes `<run>/evidence/<recipe>-<width>/`:
 bash .claude/skills/verify-2anki/scripts/verify.sh cleanup
 ```
 
-Kills only the two process groups `launch` recorded (TERM, then KILL after 10 s), never by process name, removes `state/`, and lists the evidence that stays. Run it after every failed attempt too. If a port is still busy afterwards it says so and leaves the other owner alone. `scripts/reap-orphans.sh` is for orphans from other sessions, not for this run; note that it treats a launched stack as an orphan (`setsid` reparents it to init), so a `--force` reap from another session can kill a live run.
+Kills only the two process groups `launch` recorded, and only while their leader's start time still matches (TERM, then KILL after 10 s), never by process name, removes `state/`, and lists the evidence that stays. Run it after every failed attempt too. If a port is still busy afterwards it says so and leaves the other owner alone. The repository's `scripts/reap-orphans.sh` (at the repo root, not in this skill) is for orphans from other sessions, not for this run. It treats a launched stack as an orphan (`setsid` reparents it to init), so `scripts/reap-orphans.sh --force`, which CLAUDE.md recommends after multi-agent sessions, kills a live verify run: run `verify.sh cleanup` first, or look at the dry run before forcing.
 
 ## Helpers
 

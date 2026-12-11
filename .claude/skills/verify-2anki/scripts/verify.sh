@@ -7,9 +7,10 @@
 #   verify.sh run-dir   print the current run directory
 #
 # Everything a run produces lives in one run directory:
-#   <run>/state/      pid files (removed by cleanup)
+#   <run>/state/      process group records (removed by cleanup)
 #   <run>/evidence/   logs, screenshots, network and console captures, decks (kept)
 # Default root: ${VERIFY_2ANKI_HOME:-$HOME/.cache/verify-2anki}/runs/<UTC stamp>.
+# Linux only: needs ss, setsid and /proc.
 
 set -euo pipefail
 
@@ -21,6 +22,14 @@ CURRENT_LINK="$HOME_DIR/current"
 
 say() { printf '[verify-2anki] %s\n' "$*"; }
 fail() { printf '[verify-2anki] FAIL: %s\n' "$*" >&2; exit 1; }
+
+require_linux_tools() {
+  [ "$(uname -s)" = "Linux" ] || fail "verify.sh runs on Linux only (ss, setsid, /proc)"
+  local tool
+  for tool in ss setsid curl python3 ps; do
+    command -v "$tool" > /dev/null || fail "missing $tool; the port and process guards cannot run without it"
+  done
+}
 
 main_checkout() {
   local common
@@ -36,6 +45,31 @@ resolve_env_file() {
   else
     printf '%s\n' "$(main_checkout)/.env"
   fi
+}
+
+env_value() {
+  local file="$1" key="$2" from_shell="${!2:-}"
+  if [ -n "$from_shell" ]; then
+    printf '%s\n' "$from_shell"
+    return
+  fi
+  sed -n "s/^[[:space:]]*$key[[:space:]]*=[[:space:]]*//p" "$file" | tail -n 1 | sed "s/^[\"']//; s/[\"']$//"
+}
+
+refuse_unsafe_env() {
+  local file="$1" node_env instance database_url
+  node_env="$(env_value "$file" NODE_ENV)"
+  [ "$node_env" != "production" ] || fail "NODE_ENV=production in $file or the shell; this skill drives local dev only"
+  instance="$(env_value "$file" INSTANCE_ID)"
+  [ "$instance" != "singapore" ] || fail "INSTANCE_ID=singapore skips the background jobs, so the ready line never prints"
+  database_url="$(env_value "$file" DATABASE_URL)"
+  DATABASE_URL_TO_CHECK="$database_url" python3 -I -c '
+import os, sys
+from urllib.parse import urlsplit
+url = os.environ["DATABASE_URL_TO_CHECK"]
+host = urlsplit(url).hostname if url else None
+sys.exit(0 if host in (None, "", "localhost", "127.0.0.1", "::1") else 1)
+' || fail "DATABASE_URL in $file points at a non-local host; launch runs migrations and background jobs against it"
 }
 
 resolve_python() {
@@ -62,8 +96,27 @@ run_dir() {
   readlink -f "$CURRENT_LINK"
 }
 
+process_start() {
+  ps -o lstart= -p "$1" 2>/dev/null | tr -s ' '
+}
+
+record_group() {
+  local pgid="$1" file="$2"
+  printf '%s\n%s\n' "$pgid" "$(process_start "$pgid")" > "$file"
+}
+
+recorded_group() {
+  local file="$1" pgid started
+  [ -f "$file" ] || return 1
+  pgid="$(sed -n 1p "$file")"
+  started="$(sed -n 2p "$file")"
+  [[ "$pgid" =~ ^[0-9]+$ ]] && [ "$pgid" -gt 1 ] || return 1
+  [ -n "$started" ] && [ "$(process_start "$pgid")" = "$started" ] || return 1
+  printf '%s\n' "$pgid"
+}
+
 group_alive() {
-  kill -0 -- "-$1" 2>/dev/null
+  [[ "${1:-}" =~ ^[0-9]+$ ]] && [ "$1" -gt 1 ] && kill -0 -- "-$1" 2>/dev/null
 }
 
 group_owns_port() {
@@ -90,12 +143,8 @@ server_booted() {
   grep -q 'Ankify polling worker scheduled' "$1/evidence/server.log"
 }
 
-server_crashed() {
-  ! group_alive "$(cat "$1/state/server.pgid")"
-}
-
 server_ready() {
-  if server_crashed "$1"; then
+  if ! recorded_group "$1/state/server.pgid" > /dev/null; then
     tail -n 40 "$1/evidence/server.log" >&2
     fail "server exited during boot; log: $1/evidence/server.log"
   fi
@@ -107,6 +156,7 @@ web_ready() {
 }
 
 launch() {
+  require_linux_tools
   if [ -L "$CURRENT_LINK" ] && [ -f "$(readlink -f "$CURRENT_LINK")/state/server.pgid" ]; then
     fail "a run is still active at $(readlink -f "$CURRENT_LINK"); run verify.sh cleanup first"
   fi
@@ -120,6 +170,7 @@ launch() {
   local env_file python run
   env_file="$(resolve_env_file)"
   [ -f "$env_file" ] || fail "no env file at $env_file; set VERIFY_ENV_FILE"
+  refuse_unsafe_env "$env_file"
   python="$(resolve_python)"
   [ -n "$python" ] || fail "no create_deck venv python found; set PYTHON to a python with the anki package"
 
@@ -138,13 +189,13 @@ launch() {
     cd "$ROOT_DIR"
     LOCAL_DEV=true PYTHON="$python" setsid pnpm exec tsx --env-file="$env_file" src/server.ts \
       > "$run/evidence/server.log" 2>&1 < /dev/null &
-    echo $! > "$run/state/server.pgid"
+    record_group "$!" "$run/state/server.pgid"
   )
   (
     cd "$ROOT_DIR/web"
     BROWSER=none setsid pnpm exec vite --port "$WEB_PORT" --strictPort \
       > "$run/evidence/web.log" 2>&1 < /dev/null &
-    echo $! > "$run/state/web.pgid"
+    record_group "$!" "$run/state/web.pgid"
   )
 
   wait_for "server (migrations + background jobs)" 180 server_ready "$run"
@@ -190,15 +241,16 @@ python_has_anki() {
 }
 
 doctor() {
+  require_linux_tools
   local run server_pgid web_pgid
   run="$(run_dir)"
   [ -f "$run/state/server.pgid" ] || fail "run $run was cleaned up; launch a new one"
-  server_pgid="$(cat "$run/state/server.pgid")"
-  web_pgid="$(cat "$run/state/web.pgid")"
+  server_pgid="$(recorded_group "$run/state/server.pgid" || true)"
+  web_pgid="$(recorded_group "$run/state/web.pgid" || true)"
   DOCTOR_FAILED=0
   say "doctor for $run"
-  check "server process group $server_pgid alive" group_alive "$server_pgid"
-  check "web process group $web_pgid alive" group_alive "$web_pgid"
+  check "server process group ${server_pgid:-?} is the one launch started and is alive" group_alive "$server_pgid"
+  check "web process group ${web_pgid:-?} is the one launch started and is alive" group_alive "$web_pgid"
   check ":$SERVER_PORT is owned by this run's server" group_owns_port "$server_pgid" "$SERVER_PORT"
   check ":$WEB_PORT is owned by this run's web" group_owns_port "$web_pgid" "$WEB_PORT"
   check "server runs from $ROOT_DIR" cwd_is_root
@@ -219,8 +271,7 @@ doctor() {
 stop_group() {
   local name="$1" run="$2" pgid waited=0
   [ -f "$run/state/$name.pgid" ] || return 0
-  pgid="$(cat "$run/state/$name.pgid")"
-  if group_alive "$pgid"; then
+  if pgid="$(recorded_group "$run/state/$name.pgid")"; then
     kill -TERM -- "-$pgid" 2>/dev/null || true
     while group_alive "$pgid" && [ "$waited" -lt 10 ]; do
       sleep 1
@@ -230,11 +281,14 @@ stop_group() {
       kill -KILL -- "-$pgid" 2>/dev/null || true
     fi
     say "stopped $name (process group $pgid)"
+  else
+    say "$name: recorded group is gone or was reused by another process; nothing killed"
   fi
   rm -f "$run/state/$name.pgid"
 }
 
 cleanup() {
+  require_linux_tools
   local run
   run="$(run_dir)"
   stop_group web "$run"
@@ -256,7 +310,7 @@ case "${1:-}" in
   cleanup) cleanup ;;
   run-dir) run_dir ;;
   *)
-    sed -n '2,12p' "$0"
+    sed -n '2,13p' "$0"
     exit 2
     ;;
 esac

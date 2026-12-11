@@ -33,11 +33,13 @@ Signed in (UNVERIFIED, every photo is a paid Claude call):
 
 | Population | What happens | Decided in |
 | --- | --- | --- |
-| signed-out | Web: login redirect. API: `RequireAuthentication` 401. | `web/src/App.tsx`, `src/routes/ImageOcclusionRouter.ts` |
+| signed-out or expired cookie | Web: login redirect. API: `RequireAuthentication` 401. | `web/src/App.tsx`, `src/routes/ImageOcclusionRouter.ts` |
 | free | 5 photos a month (`FREE_PHOTO_QUOTA_PER_MONTH`, counted from `vision_photo_converted` events); over it the API answers 429 `{used, limit}`. | `PhotoToFlashcardsUseCase` |
 | throwaway email, not paying, no bought credits | No free photos: 429 with code `disposable_email` (`used`, `limit` 0) before the photo is read; logs `photo_free_terms_refused`. Both reads fail open. | `losesFreePhotos` in `PhotoToFlashcardsUseCase` |
-| paying / pass holder | No photo quota; MCQ option available. | `isPaying` in the controller and use case |
-| Auto Sync | Paying when it has a subscription row or `patreon`. The route documents a 403 "Ankify access required" but nothing raises it. | `src/controllers/PhotoToFlashcardsController.ts` |
+| throwaway email with a bought credit pack | Admitted; the photo is charged through `withAiBudget` (`boughtCreditsCover`). | `losesFreePhotos` |
+| paying / pass holder | No photo quota; MCQ option available. Includes passes bought in iOS (`user_pass`). | `isPaying` in the controller and use case |
+| unproven email-matched subscriber | Free quota: the row does not count until `payerAddressIsProven`. | `getIsSubscriber` (`AuthenticationService.ts:337-357`) |
+| Auto Sync | Paying only through the subscriber rule (row on `linked_email` or a proven `email`) or `patreon`. The route documents a 403 "Ankify access required" but nothing raises it. | `getIsSubscriber`, `src/controllers/PhotoToFlashcardsController.ts` |
 | comp `ankify_access` only | Free quota. | `configureUserLocal.ts` |
 | AI budget | Each call is wrapped in `withAiBudget`; the web handles a 402. How `AiCreditsExhaustedError` maps to a status is UNVERIFIED. | `PhotoToFlashcardsUseCase` |
 | iOS and macOS | Same route; `source` maps to separate usage surfaces. | `PhotoToFlashcardsController` |

@@ -28,10 +28,12 @@ Signed in (UNVERIFIED): `getByRole('button', { name: 'New map' })`, expect `POST
 
 | Population | Maps / nodes per map | Decided in |
 | --- | --- | --- |
-| signed-out | Login redirect; API 401. | `RequireAuth`, `MindmapRouter.ts` |
+| signed-out or expired cookie | Login redirect; API 401. | `RequireAuth`, `MindmapRouter.ts` |
 | free | 3 / 50 | `resolveMapLimit` in `src/usecases/mindmaps/CreateMindmapUseCase.ts`, node check in `UpdateMindmapUseCase.ts`, values in `src/lib/limits.ts` |
 | paying / pass holder (`isPaying`) | 25 / 250 (`SUBSCRIBER_MAP_LIMIT`, `SUBSCRIBER_NODE_LIMIT`) | same |
-| lifetime or Auto Sync product | unlimited | `hasAnkifyAccess` via `resolveUserContext` in `src/controllers/MindmapController.ts` |
+| lifetime or Auto Sync product | unlimited. `getUserActiveSubscriptions` in `src/services/SubscriptionService.ts` keeps an `email`-matched row only when `payerAddressIsProven`. | `hasAnkifyAccess` via `resolveUserContext` in `src/controllers/MindmapController.ts` |
+| unproven email-matched subscriber | Free tier (3 / 50): not `isPaying`, and the row is dropped before `hasAnkifyAccess`. | `getIsSubscriber`, `getUserActiveSubscriptions` |
+| throwaway email / credit pack / AI-credit gift | No rule of their own: the free or paying tier applies. | `CreateMindmapUseCase.ts` (no other input) |
 | comp `ankify_access` only | **not** unlimited: `resolveUserContext` passes only `{ patreon }` to `hasAnkifyAccess`, so comp falls to the free or paying tier. | `MindmapController.ts` |
 | over the cap | 402 with code `mindmap_limit` (`MindmapLimitError`, carrying the caller's cap); `GET` returns `access { freeMapLimit, currentCount, hasUnlimited, canUpgrade }`. | `CreateMindmapUseCase.ts`, `ListMindmapsUseCase.ts` |
 | flags / MCP / iOS | None found. | |

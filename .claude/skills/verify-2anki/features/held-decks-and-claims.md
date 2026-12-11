@@ -41,12 +41,14 @@ A full signup hold needs a signed-out upload above 21 cards plus working storage
 | signed-out | Signup hold on a single eligible file over 21 cards; claim needs an account, or `POST /api/upload/claim/pass` with an anonymous pass. Held-intro pass click goes to login first. | `UploadService.ts`, `UploadRouter.ts`, `PricingPage.tsx` |
 | expired cookie | `HeldDeckClaimRedirect` runs only for `isLoggedIn`; a stale cookie reads as signed out, so no redirect fires. | `web/src/App.tsx`, `getUserFrom` |
 | free | Claims a signup hold; in the pass-first arm a free signup claim is capped at the 21-card preview. Plan holds are not claimable while free. | `ClaimHeldDeckUseCase` (`holdKeys`) |
-| free over the limit | Plan hold created; claim answers 409. | `ClaimHeldDeckController` |
-| paying / pass holder | Claims plan holds, at most 5 per claim. A pass token on any signed-in request is claimed through `X-Pass-Claim` / `X-Pass-Token`. | `ClaimHeldDeckUseCase`, `configureUserLocal.ts` |
+| free over the limit | Plan hold created when a single eligible file is cut (`holdDeckForPlan` runs when `signedInMonthlyPartial` and cards were held back, `UploadService.ts:3071`); claim answers 409. | `UploadService.ts`, `ClaimHeldDeckController` |
+| throwaway email, not paying | A deck cut at the 21-card deck cap also sets `signedInMonthlyPartial`, so the rest becomes a plan hold too (`UploadService.ts:2745` then `:3071`); claiming it needs a plan. | `cardAllowanceFor`, `UploadService.ts` |
+| unproven email-matched subscriber / bought credit pack / AI-credit gift | Not paying, so `holdKeys` adds no plan key: plan holds stay unclaimable. | `holdKeys` in `ClaimHeldDeckUseCase.ts`, `isPaying` in `ClaimHeldDeckController.ts` |
+| paying / pass holder | Claims plan holds, at most 5 per claim (`MAX_PLAN_HOLDS`). A pass token on any signed-in request is claimed through `X-Pass-Claim` / `X-Pass-Token`. Auto Sync counts only through the subscriber rule (row on `linked_email` or a proven `email`). | `ClaimHeldDeckUseCase`, `configureUserLocal.ts`, `getIsSubscriber` |
 | comp `ankify_access` only | Treated as free for plan holds. | `configureUserLocal.ts` |
 | flags | `limit_wall_pass_first` arm is stored on held rows and read at claim. | `src/lib/upload/passFirstArm.ts`, `UploadRouter.ts` |
 | MCP | Connector holds; claimed on the web after purchase. | `McpToolsService.ts` (`holdOverLimitDeck`) |
-| iOS | `POST /api/iap/redeem` (`{jws, product_id}`, allowed origin plus auth) grants the plan in the app; no held-deck claim call from iOS was found. | `src/routes/IapRouter.ts` |
+| iOS | The iOS claim path is `POST /api/iap/redeem` (`{jws, product_id}`, allowed origin plus auth): `RedeemAppleTransactionUseCase` turns a pass or subscription into a `user_pass` row and a credit product into an Apple credit grant on the signed-in account, after which that account can claim plan holds like any pass holder. `ClaimHeldDeckUseCase` has no app-specific branch. | `src/routes/IapRouter.ts`, `src/usecases/iap/RedeemAppleTransactionUseCase.ts` |
 
 ## Gotchas
 

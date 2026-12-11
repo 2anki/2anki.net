@@ -21,7 +21,8 @@ const repoRoot = path.resolve(scriptDir, '../../../..');
 const requireFromWeb = createRequire(path.join(repoRoot, 'web/package.json'));
 const { chromium } = requireFromWeb('playwright');
 
-const BASE_URL = process.env.VERIFY_BASE_URL ?? 'http://localhost:3000';
+const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]']);
+const BASE_URL = localBaseUrl(process.env.VERIFY_BASE_URL ?? 'http://localhost:3000');
 const WIDTHS = [
   { name: '375', viewport: { width: 375, height: 812 } },
   { name: '1280', viewport: { width: 1280, height: 800 } },
@@ -30,6 +31,20 @@ const DEFAULT_UPLOAD = path.join(scriptDir, '../fixtures/capitals.md');
 const DEFAULT_UPLOAD_NOTES = 3;
 const ERROR_BODY_LIMIT = 500;
 const UPLOAD_TIMEOUT_MS = 120_000;
+
+function localBaseUrl(candidate) {
+  const url = new URL(candidate);
+  if (url.protocol !== 'http:' || !LOCAL_HOSTS.has(url.hostname)) {
+    throw new Error(`VERIFY_BASE_URL must be http on localhost or 127.0.0.1, got ${candidate}`);
+  }
+  return url.origin;
+}
+
+function assertAppRoute(route, usage) {
+  if (typeof route !== 'string' || !route.startsWith('/') || route.startsWith('//')) {
+    throw new Error(usage);
+  }
+}
 
 function currentRunDir() {
   const home =
@@ -137,7 +152,7 @@ async function withWidth(recipe, width, body) {
 }
 
 async function smoke(route) {
-  if (!route?.startsWith('/')) throw new Error('usage: drive.mjs smoke <route>');
+  assertAppRoute(route, 'usage: drive.mjs smoke <route>, where route starts with a single /');
   const results = [];
   for (const width of WIDTHS) {
     results.push(
@@ -170,6 +185,7 @@ function inspectDeck(deckPath) {
 }
 
 async function upload(file, route, expectedNotes) {
+  assertAppRoute(route, 'usage: --route must start with a single /');
   const source = path.resolve(file ?? DEFAULT_UPLOAD);
   if (!fs.existsSync(source)) throw new Error(`no such file: ${source}`);
   const results = [];

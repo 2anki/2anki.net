@@ -7,7 +7,7 @@ Live Notion to Anki sync for lifetime, comp and Auto Sync subscribers: a hosted 
 - Setup `/ankify/setup`: provision the hosted Anki client ("Start Anki", step "Step 1 of 2").
 - Control panel `/ankify`: subscriptions, conflicts (refetched every 30 s), manual dispatch.
 - History `/ankify/history`: sync logs.
-- API (`src/routes/AnkifyRouter.ts`, all behind `RequireAnkifyAccess`): `GET`/`POST /api/ankify/clients`, `GET`/`POST`/`DELETE /api/ankify/subscriptions`, `GET /api/ankify/sync-logs`, `GET /api/ankify/conflicts`, `POST /api/ankify/dispatch`.
+- API (`src/routes/AnkifyRouter.ts`, behind `RequireAnkifyAccess` except `POST /api/ankify/sessions/validate`, the reverse proxy's forward-auth call that checks the URL token and session cookie itself): `GET`/`POST /api/ankify/clients`, `GET`/`POST`/`DELETE /api/ankify/subscriptions`, `GET /api/ankify/sync-logs`, `GET /api/ankify/conflicts`, `POST /api/ankify/dispatch`.
 - Polling worker `scheduleAnkifyPolling` (`src/lib/ankify/jobs/scheduleAnkifyPolling.ts`), started in `src/app/bootstrapBackgroundJobs.ts`.
 - Notion webhook receiver `src/routes/AnkifyWebhookRouter.ts`: mounted, unfed.
 
@@ -30,9 +30,10 @@ With access (UNVERIFIED): `getByRole('button', { name: 'Start Anki' })` on `/ank
 
 | Population | What happens | Decided in |
 | --- | --- | --- |
-| signed-out | Web login redirect; API 401. | `RequireAuth` in `web/src/App.tsx`, `src/routes/middleware/RequireAnkifyAccess.ts` |
-| free / paying / pass holder | API 403; the web shows the plan panel and no sidebar row. A Pro subscription is paying but not Auto Sync. | `hasAnkifyAccess` (`src/lib/ankify/access.ts`) |
-| Auto Sync subscriber | Full access: active subscription on `AUTO_SYNC_PRODUCT_ID`. | `hasAnkifyAccess` |
+| signed-out or expired cookie | Web login redirect; API 401. | `RequireAuth` in `web/src/App.tsx`, `src/routes/middleware/RequireAnkifyAccess.ts` |
+| free / paying / pass holder / throwaway email / credit pack / AI-credit gift | API 403; the web shows the plan panel and no sidebar row. A Pro subscription is paying but not Auto Sync; passes and subscriptions bought in iOS are `user_pass` rows and never grant Auto Sync. | `hasAnkifyAccess` (`src/lib/ankify/access.ts`) |
+| Auto Sync subscriber | Full access: an active subscription whose `stripe_product_id` equals the `AUTO_SYNC_PRODUCT_ID` env var (`RequireAnkifyAccess.ts:26`; empty when unset, so locally none qualifies). `getUserActiveSubscriptions` in `src/services/SubscriptionService.ts` keeps an `email`-matched row only when `payerAddressIsProven`. | `hasAnkifyAccess`, `RequireAnkifyAccess.ts` |
+| unproven email-matched Auto Sync subscriber | No access: the row is dropped before `hasAnkifyAccess` sees it. | `getUserActiveSubscriptions` |
 | lifetime (`patreon`) | Full access. | `hasAnkifyAccess` |
 | comp `ankify_access` | Full access here, though free for `isPaying` gates elsewhere. | `hasAnkifyAccess`, `autoSyncActive` in `getLocals` |
 | Notion-connected | Needs the owner's Notion token; an invalid token marks it invalid and emails the user (`MarkNotionTokenInvalidUseCase`). | `bootstrapBackgroundJobs.ts` |

@@ -26,7 +26,9 @@ Masking and download were not driven (UNVERIFIED); watch `POST /api/image-occlus
 | --- | --- | --- |
 | signed-out / free | Up to 3 images (`FREE_TIER_IMAGE_LIMIT` in `ImageLimitError.ts`, enforced in `CreateImageOcclusionDeckUseCase`; client mirror in `freeTier.ts`). No drafts when signed out. | `CreateImageOcclusionDeckUseCase`, `ImageOcclusionRouter.ts` |
 | paying / pass holder | No image check; the request itself caps at 20 (`upload.array('images', 20)`). | `ImageOcclusionController` (`patreon` or `subscriber`), `ImageOcclusionRouter.ts` |
-| comp `ankify_access` only | Free tier. | `configureUserLocal.ts` |
+| comp `ankify_access` only / unproven email-matched subscriber | Free tier. | `configureUserLocal.ts`, `getIsSubscriber` |
+| throwaway email / credit pack / AI-credit gift | No rule of their own. | `CreateImageOcclusionDeckUseCase` reads only `isPaying` |
+| expired cookie | Treated as signed out (`OptionalAuthentication`); drafts answer 401. | `ImageOcclusionRouter.ts` |
 | flags / MCP / iOS | None found. | |
 
 ## Gotchas
