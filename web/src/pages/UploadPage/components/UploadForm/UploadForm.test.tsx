@@ -13278,6 +13278,9 @@ describe('UploadForm deck result and resends of kept files', () => {
 });
 
 describe('UploadForm try-a-sample', () => {
+  const SAMPLE_OPTIONS_NOTE =
+    'This sample turns on three card options: Treat bold text as input, Multiple choice questions (MCQ), and Overlapping cloze. Turn them on in Card options for your own files.';
+
   const anonymousData = {
     user: null,
     locals: { owner: 0, patreon: false, subscriber: false },
@@ -13387,11 +13390,34 @@ describe('UploadForm try-a-sample', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Try a sample' }));
     });
 
+    expect(await screen.findByText(SAMPLE_OPTIONS_NOTE)).toBeInTheDocument();
+  });
+
+  it('leaves out the card options line after a real upload', async () => {
+    setUserLocals(anonymousData);
+    stubSampleSuccess();
+
+    const { container } = renderUploadForm(
+      <UploadForm setErrorMessage={vi.fn()} sample />
+    );
+    const fileInput = container.querySelector(
+      'input[type="file"]'
+    ) as HTMLInputElement;
+    Object.defineProperty(fileInput, 'files', {
+      value: [new File(['x'], 'my-notes.zip')],
+      configurable: true,
+    });
+    const form = container.querySelector('form')!;
+    await act(async () => {
+      form.dispatchEvent(
+        new Event('submit', { bubbles: true, cancelable: true })
+      );
+    });
+
     expect(
-      await screen.findByText(
-        'Typed answers, multiple choice and overlapping cloze are on for this sample. Turn them on in Card options for your own files.'
-      )
+      await screen.findByRole('button', { name: 'Download deck' })
     ).toBeInTheDocument();
+    expect(screen.queryByText(SAMPLE_OPTIONS_NOTE)).toBeNull();
   });
 
   it('leaves Convert your own file as the main action on a sample and downloads again without a second count', async () => {
@@ -13500,6 +13526,7 @@ describe('UploadForm try-a-sample', () => {
     expect(
       screen.queryByText('This is a sample deck. Convert your own file next.')
     ).toBeNull();
+    expect(screen.queryByText(SAMPLE_OPTIONS_NOTE)).toBeNull();
     expect(vi.mocked(track)).not.toHaveBeenCalledWith('sample_deck_downloaded');
     expect(vi.mocked(track)).not.toHaveBeenCalledWith(
       'sample_conversion_started'
