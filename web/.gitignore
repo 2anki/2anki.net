@@ -27,5 +27,6 @@ npm-debug.log*
 # test-results
 /test-results/
 /playwright-report/
+/playwright-report-property/
 /blob-report/
 /playwright/.cache/
