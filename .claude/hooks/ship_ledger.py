@@ -25,7 +25,8 @@ A reach verdict may name the body file the reach reviewer read:
 
 `block-body` is the reach reviewer's verdict that every BLOCKING finding is
 body-only: a missing or wrong row in `## Who else this reaches` whose named
-test already exists at the head. It is refused for any other scope, it must
+test already exists at the head. An unproven "unchanged", "byte-for-byte" or
+"no behaviour change" claim is never body-only. It is refused for any other scope, it must
 name its body file, and a plain `block` names none. The body file must be a
 regular file outside `/dev/` and `/proc/`, and its digest is taken when the
 line is recorded, so record with the exact file the reviewer read.

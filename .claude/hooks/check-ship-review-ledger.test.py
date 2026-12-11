@@ -1246,12 +1246,18 @@ class BodyOnlyReachTest(LedgerTestCase):
         self.assertAllowed(self.marker())
 
     def test_a_rail_pr_cleared_on_reach_alone_keeps_its_other_passes_for_the_same_patch(self):
-        self.repo.passes(5, self.head, "security")
-        self.repo.recorded(5, self.head, "block-body", "reach", self.body(ROWS_BLOCKED))
+        self.repo.branch_from_main("rail")
+        self.head = self.repo.commit("src/services/StripePriceResolver.ts", "export const price = 1;\n", "fix: price")
+        self.assertEqual(ship_ledger.required_scopes(self.head, self.repo.path), ("engineering", "security", "reach"))
+        self.repo.passes(9, self.head, "engineering", "security")
+        self.repo.recorded(9, self.head, "block-body", "reach", self.body(ROWS_BLOCKED))
         rebased = self.repo.move_main_and_rebase(self.head, "rebased")
-        self.repo.recorded(5, rebased, "pass", "reach", self.body(ROWS_FIXED))
-        self.head = rebased
-        self.assertAllowed(self.marker())
+        self.repo.recorded(9, rebased, "pass", "reach", self.body(ROWS_FIXED))
+        self.assertAllowed(post(9, self.repo.marker_file(rebased)))
+        self.repo.recorded(10, self.head, "pass", "engineering")
+        self.repo.recorded(10, self.head, "block-body", "reach", self.body(ROWS_BLOCKED))
+        self.repo.recorded(10, rebased, "pass", "reach", self.body(ROWS_FIXED))
+        self.assertDenied(post(10, self.repo.marker_file(rebased)), "no `security` pass")
 
     def test_a_reach_pass_on_the_same_body_does_not_clear_it(self):
         self.repo.recorded(5, self.head, "block-body", "reach", self.body(ROWS_BLOCKED))
