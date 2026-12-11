@@ -3,7 +3,7 @@ title: Card types
 description: The four card shapes 2anki makes, and when each fires.
 ---
 
-2anki produces four card shapes. Which one you get depends on what's in your source — bold text becomes a typed answer, code becomes a cloze, a checked option in a toggle becomes an MCQ, and everything else stays as a basic front/back card.
+2anki produces four card shapes. Which one you get depends on what's in your source — bold text in a toggle's title becomes a typed answer, code becomes a cloze, a checked option in a toggle becomes an MCQ, and everything else stays as a basic front/back card.
 
 **Plan:** Free (all four card types work on every plan)
 
@@ -115,7 +115,7 @@ The **Cloze Deletion** card option controls whether code-as-cloze fires — it's
 
 Input cards make you type the answer. You see the question, type, and Anki marks it right or wrong by exact match.
 
-Turn on **Treat Bold Text as Input** in card options. Then bold text on the back becomes the typed-answer field:
+Turn on **Treat Bold Text as Input** in card options. Then bold text in the toggle's title becomes the answer you type: the front hides the bold word, and you type it during review. This works with **Cloze Deletion** on or off:
 
 ```
 - What is 21 + 21 = **42**
@@ -123,10 +123,11 @@ Turn on **Treat Bold Text as Input** in card options. Then bold text on the back
 
 ```html
 <details>
-  <summary>What is 21 + 21?</summary>
-  <p><strong>42</strong></p>
+  <summary>What is 21 + 21 = <strong>42</strong></summary>
 </details>
 ```
+
+Bold text on the back doesn't make a typed answer. With **Cloze Deletion** on, the default, the card stays basic and the bold shows as plain text. Turn **Cloze Deletion** off and a short back on one line, 40 characters or fewer, becomes the answer to type, bold or not.
 
 Best for facts where exact spelling matters — dates, names, equation results. Skip it for definitions or anything where wording can vary.
 
@@ -157,7 +158,7 @@ You don't pick a card type per card. You pick a card option, and 2anki applies i
 
 - **Basic** is the default whenever a toggle has nothing else going on.
 - **Cloze** fires automatically when **Cloze Deletion** is on (default) and your toggle contains code.
-- **Input** fires when **Treat Bold Text as Input** is on and your toggle has bold text on the back.
+- **Input** fires when **Treat Bold Text as Input** is on and your toggle's title has bold text, or, with **Cloze Deletion** off, when the back is one short line.
 - **Multiple choice** fires when a Notion toggle's children are to-do blocks with one checked, or bulleted items with one fully bolded.
 
 If a single toggle has both code and bold text, cloze wins. If you want a different mix, split the toggle in your source.
