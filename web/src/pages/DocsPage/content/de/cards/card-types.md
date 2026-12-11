@@ -127,7 +127,7 @@ Schalte **Treat Bold Text as Input** in den Kartenoptionen ein. Dann wird fetter
 </details>
 ```
 
-Fetter Text auf der Rückseite macht keine getippte Antwort. Mit **Cloze Deletion** an, der Standardeinstellung, bleibt die Karte eine einfache Karte, und der fette Text erscheint als normaler Text. Schalte **Cloze Deletion** aus, dann wird eine kurze Rückseite in einer Zeile mit höchstens 40 Zeichen zur Antwort, die du tippst, fett oder nicht.
+Fetter Text auf der Rückseite macht keine getippte Antwort: Mit **Cloze Deletion** an, der Standardeinstellung, bleibt die Karte eine einfache Karte. Eine Ausnahme gilt für hochgeladene Dateien: Schalte **Cloze Deletion** aus, dann wird eine kurze Rückseite in einer Zeile mit höchstens 40 Zeichen zur Antwort, die du tippst, fett oder nicht.
 
 Am besten für Fakten, bei denen die exakte Schreibweise zählt — Daten, Namen, Gleichungsergebnisse. Überspringe es für Definitionen oder alles, wo die Formulierung variieren kann.
 
@@ -158,7 +158,7 @@ Du wählst keinen Kartentyp pro Karte. Du wählst eine Kartenoption, und 2anki w
 
 - **Basic** ist der Standard, wann immer ein Toggle sonst nichts vorhat.
 - **Cloze** greift automatisch, wenn **Cloze Deletion** ein ist (Standard) und dein Toggle Code enthält.
-- **Input** greift, wenn **Treat Bold Text as Input** ein ist und der Titel deines Toggles fetten Text hat, oder, mit **Cloze Deletion** aus, wenn die Rückseite eine kurze Zeile ist.
+- **Input** greift, wenn **Treat Bold Text as Input** ein ist und der Titel deines Toggles fetten Text hat, oder, in einer hochgeladenen Datei mit **Cloze Deletion** aus, wenn die Rückseite eine kurze Zeile ist.
 - **Multiple choice** greift, wenn die untergeordneten Blöcke eines Notion-Toggles To-do-Blöcke mit einem abgehakten sind, oder Aufzählungselemente mit einem voll fettgedruckten.
 
 Wenn ein einzelnes Toggle sowohl Code als auch fetten Text hat, gewinnt Cloze. Wenn du eine andere Mischung willst, teile das Toggle in deiner Quelle.
