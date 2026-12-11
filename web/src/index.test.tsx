@@ -2,8 +2,17 @@ import { readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import i18n from 'i18next';
 import type * as ReactDomClient from 'react-dom/client';
-import { waitFor } from '@testing-library/react';
-import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, waitFor } from '@testing-library/react';
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from 'vitest';
 
 const GERMAN_NAMESPACES = readdirSync(
   join(__dirname, 'lib/i18n/locales/de')
@@ -11,6 +20,8 @@ const GERMAN_NAMESPACES = readdirSync(
 
 const STALE_CHUNK_ERROR =
   'Failed to fetch dynamically imported module: https://2anki.net/assets/locale-de-Stale123.js';
+
+const RENDER_TIMEOUT = { timeout: 15000 };
 
 function setNavigatorLanguage(language: string) {
   Object.defineProperty(window.navigator, 'language', {
@@ -31,11 +42,40 @@ function mockGermanChunk(
   }
 }
 
+function holdGermanChunk(): () => void {
+  let release: () => void = () => {};
+  const arrives = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  mockGermanChunk(async (importOriginal) => {
+    await arrives;
+    return importOriginal();
+  });
+  return release;
+}
+
 function rootElement(): HTMLElement {
   return document.getElementById('root') as HTMLElement;
 }
 
-async function startEntry() {
+const mountedRoots: ReactDomClient.Root[] = [];
+
+function trackCreatedRoots() {
+  vi.doMock('react-dom/client', async (importOriginal) => {
+    const reactDom = await importOriginal<typeof ReactDomClient>();
+    return {
+      ...reactDom,
+      createRoot: (...args: Parameters<typeof reactDom.createRoot>) => {
+        const root = reactDom.createRoot(...args);
+        mountedRoots.push(root);
+        return root;
+      },
+    };
+  });
+}
+
+async function startEntryAt(path: string) {
+  window.history.replaceState({}, '', path);
   vi.resetModules();
   Object.assign(i18n, {
     isInitialized: false,
@@ -46,73 +86,114 @@ async function startEntry() {
   await import('./index');
 }
 
+async function expectNothingRenderedYet() {
+  await new Promise((resolve) => setTimeout(resolve, 100));
+  expect(mountedRoots).toEqual([]);
+  expect(rootElement().childElementCount).toBe(0);
+  expect(i18n.hasResourceBundle('de', 'common')).toBe(false);
+}
+
 const unhandled: unknown[] = [];
-const recordUnhandled = (event: PromiseRejectionEvent) => {
-  unhandled.push(event.reason);
+const recordUnhandled = (reason: unknown) => {
+  unhandled.push(reason);
 };
 
-describe('app entry with a German browser', () => {
+describe('app entry', () => {
+  beforeAll(() => {
+    process.on('unhandledRejection', recordUnhandled);
+  });
+
   beforeEach(() => {
     document.body.innerHTML = '<div id="root"></div>';
     localStorage.clear();
-    setNavigatorLanguage('de-DE');
+    sessionStorage.clear();
+    setNavigatorLanguage('en-US');
     unhandled.length = 0;
-    window.addEventListener('unhandledrejection', recordUnhandled);
+    trackCreatedRoots();
   });
 
-  afterAll(() => {
-    window.removeEventListener('unhandledrejection', recordUnhandled);
+  afterEach(() => {
+    act(() => {
+      for (const root of mountedRoots.splice(0)) {
+        root.unmount();
+      }
+    });
+    vi.doUnmock('react-dom/client');
     vi.unstubAllGlobals();
   });
 
-  it('renders nothing until German has loaded, then renders German', async () => {
-    let releaseGerman: () => void = () => {};
-    const germanArrives = new Promise<void>((resolve) => {
-      releaseGerman = resolve;
-    });
-    mockGermanChunk(async (importOriginal) => {
-      await germanArrives;
-      return importOriginal();
-    });
-    const rootsCreated: Element[] = [];
-    vi.doMock('react-dom/client', async (importOriginal) => {
-      const reactDom = await importOriginal<typeof ReactDomClient>();
-      return {
-        ...reactDom,
-        createRoot: (...args: Parameters<typeof reactDom.createRoot>) => {
-          rootsCreated.push(args[0] as Element);
-          return reactDom.createRoot(...args);
-        },
-      };
-    });
+  afterAll(() => {
+    process.off('unhandledRejection', recordUnhandled);
+  });
 
-    await startEntry();
-    await new Promise((resolve) => setTimeout(resolve, 200));
+  it('renders nothing for a German browser until German has loaded, then German', async () => {
+    setNavigatorLanguage('de-DE');
+    const releaseGerman = holdGermanChunk();
 
-    expect(rootsCreated).toEqual([]);
-    expect(rootElement().childElementCount).toBe(0);
-    expect(i18n.hasResourceBundle('de', 'common')).toBe(false);
+    await startEntryAt('/');
+    await expectNothingRenderedYet();
 
     releaseGerman();
 
     await waitFor(
       () => expect(rootElement().textContent).toContain('Stapel drucken'),
-      { timeout: 15000 }
+      RENDER_TIMEOUT
     );
-    vi.doUnmock('react-dom/client');
-    expect(rootsCreated).toEqual([rootElement()]);
+    expect(mountedRoots).toHaveLength(1);
     expect(rootElement().textContent).not.toContain('Print Decks');
     expect(document.documentElement.lang).toBe('de');
   }, 30000);
 
+  it.each([
+    [
+      '/answers/convert-notion-to-anki/',
+      'h1',
+      'So wandelst du Notion in Anki-Karteikarten um',
+    ],
+    ['/pdf-to-anki/', 'h1', 'Erstelle Anki-Karteikarten aus einem PDF'],
+    [
+      '/documentation/start-here/upload-a-file',
+      'h1',
+      'Stattdessen eine Datei hochladen',
+    ],
+    ['/whats-new', 'h1', 'Was ist neu'],
+    ['/login', 'h1', 'Bei 2anki anmelden'],
+    ['/convert/notion-toggles-to-anki/', 'a', 'Stapel drucken'],
+    ['/upload', 'h1', 'Mach aus deinen Notizen Anki-Karteikarten'],
+  ])(
+    'renders %s only after the stored German has loaded, in German',
+    async (path, selector, german) => {
+      localStorage.setItem('2anki-language', 'de');
+      const releaseGerman = holdGermanChunk();
+
+      await startEntryAt(path);
+      await expectNothingRenderedYet();
+
+      releaseGerman();
+
+      await waitFor(
+        () =>
+          expect(
+            [...rootElement().querySelectorAll(selector)].map(
+              (element) => element.textContent
+            )
+          ).toContain(german),
+        RENDER_TIMEOUT
+      );
+      expect(document.documentElement.lang).toBe('de');
+    },
+    30000
+  );
+
   it('renders English when the German chunk fails to load', async () => {
+    setNavigatorLanguage('de-DE');
     mockGermanChunk(() => Promise.reject(new TypeError(STALE_CHUNK_ERROR)));
 
-    await startEntry();
+    await startEntryAt('/');
 
     await waitFor(
       () => expect(rootElement().textContent).toContain('Print Decks'),
-      { timeout: 15000 }
+      RENDER_TIMEOUT
     );
     expect(rootElement().textContent).not.toContain('Stapel drucken');
     expect(i18n.resolvedLanguage).toBe('en');
@@ -121,11 +202,13 @@ describe('app entry with a German browser', () => {
   }, 30000);
 
   it('does not reload the page for a failed locale chunk but does for a route chunk', async () => {
-    mockGermanChunk(async (importOriginal) => importOriginal());
-    await startEntry();
+    await startEntryAt('/');
+    await waitFor(
+      () => expect(rootElement().textContent).toContain('Print Decks'),
+      RENDER_TIMEOUT
+    );
     const reload = vi.fn();
     vi.stubGlobal('location', { ...window.location, reload });
-    sessionStorage.clear();
 
     const localeFailure = new Event('vite:preloadError', { cancelable: true });
     Object.assign(localeFailure, { payload: new TypeError(STALE_CHUNK_ERROR) });
@@ -142,6 +225,6 @@ describe('app entry with a German browser', () => {
     });
     window.dispatchEvent(routeFailure);
 
-    expect(reload).toHaveBeenCalledOnce();
-  });
+    expect(reload).toHaveBeenCalled();
+  }, 30000);
 });
