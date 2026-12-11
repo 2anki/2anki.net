@@ -11,7 +11,10 @@ import {
 } from '../../lib/claude/ClaudeService';
 import { PythonExitError } from '../../lib/anki/buildPythonExitError';
 import { ANKI_MATH_FRAGMENT } from '../../lib/claude/ankiMathFragment';
-import { withAiBudget } from '../../lib/claude/aiSpendGuard';
+import {
+  AiCreditsExhaustedError,
+  withAiBudget,
+} from '../../lib/claude/aiSpendGuard';
 import { errorName } from '../../lib/log/errorName';
 import {
   countVisionTokens,
@@ -35,12 +38,25 @@ import {
   looksLikeMcqAttempt,
   type VerbatimCard,
 } from '../../lib/vision/classifyVerbatimShape';
+import {
+  buildPhotoDirectionPrompt,
+  buildPhotoReadPrompt,
+  parsePhotoReadResponse,
+  PHOTO_READ_MAX_TOKENS,
+  type PhotoDirection,
+  type PhotoNeedsChoice,
+} from './photoOptions';
+import {
+  FreePhotoReadAllowance,
+  type PhotoReadReservation,
+} from './FreePhotoReadAllowance';
 
 const MCQ_PROMPT_RULES = `- If the page shows a multiple-choice question with four options and a single correct answer, use: {"q":"question stem","options":["A","B","C","D"],"correct_index":0,"rationale":"why the correct option is right (optional)"}
 - correct_index is the 0-based position of the right option; the options array must have exactly four entries
 - If the source is not multiple choice, use the plain {"q":"...","a":"..."} shape instead`;
 
 export const FREE_PHOTO_QUOTA_PER_MONTH = 5;
+export const FREE_PHOTO_READS_PER_MONTH = FREE_PHOTO_QUOTA_PER_MONTH;
 const VISION_PHOTO_EVENT = 'vision_photo_converted';
 export const THROWAWAY_EMAIL_PHOTO_CODE = 'disposable_email';
 
@@ -48,6 +64,15 @@ export interface PhotoTermsReader {
   isThrowawayAddress(userId: number): Promise<boolean>;
   boughtCreditsCover(userId: number, now: Date): Promise<boolean>;
 }
+const OPTIONS_OFFERED_EVENT = 'photo_options_offered';
+const OPTIONS_READ_FAILED_EVENT = 'photo_options_read_failed';
+const OPTION_CHOSEN_EVENT = 'photo_option_chosen';
+const UNCAPPED_READ: PhotoReadReservation = { release: () => undefined };
+const processFreePhotoReads = new FreePhotoReadAllowance(
+  FREE_PHOTO_READS_PER_MONTH
+);
+const PHOTO_VISION_MODEL = 'claude-sonnet-5';
+const DEFAULT_USAGE_SURFACE = 'photo_to_deck';
 
 export type PhotoDensity = 'sparse' | 'balanced' | 'dense';
 export type PhotoMode = 'generative' | 'verbatim';
@@ -71,7 +96,13 @@ export interface PhotoToFlashcardsInput {
   cardStyle?: PhotoCardStyle;
   mcqEnabled?: boolean;
   usageSurface?: string;
+  direction?: PhotoDirection;
+  language?: string;
 }
+
+export type PhotoToFlashcardsOutcome =
+  | { kind: 'deck'; result: PhotoToFlashcardsResult }
+  | { kind: 'needs_choice'; choices: PhotoNeedsChoice };
 
 export interface PhotoToFlashcardsResult {
   apkgPath: string;
@@ -169,7 +200,7 @@ Rules:
 - If no distinct headings are visible, treat the full image as one section`;
 }
 
-function resolvePrompt(
+function resolveBasePrompt(
   mode: PhotoMode,
   cardStyle: PhotoCardStyle,
   density: PhotoDensity,
@@ -178,6 +209,21 @@ function resolvePrompt(
   if (mode === 'verbatim') return buildVerbatimPrompt();
   if (cardStyle === 'heading-driven') return buildHeadingDrivenVisionPrompt();
   return buildVisionPrompt(density, { mcqEnabled });
+}
+
+function resolvePrompt(
+  input: PhotoToFlashcardsInput,
+  mode: PhotoMode,
+  mcqEnabled: boolean
+): string {
+  const base = resolveBasePrompt(
+    mode,
+    input.cardStyle ?? DEFAULT_PHOTO_CARD_STYLE,
+    input.density ?? DEFAULT_PHOTO_DENSITY,
+    mcqEnabled
+  );
+  if (input.direction == null) return base;
+  return `${base}\n\n${buildPhotoDirectionPrompt(input.direction, input.language)}`;
 }
 
 const VISION_MAX_TOKENS = 8192;
@@ -307,16 +353,22 @@ function makeNoReadyMadeQuestionsError(): Error & {
   return err;
 }
 
+class NoCardsFromPhotoError extends Error {
+  readonly status = 422;
+  readonly code = 'no_cards_generated';
+
+  constructor() {
+    super(
+      'Read the photo, but found nothing in it to turn into cards. Try a photo with more to study.'
+    );
+  }
+}
+
 export function makeNoCardsGeneratedError(): Error & {
   status: number;
   code: string;
 } {
-  const err = new Error(
-    'Read the photo, but found nothing in it to turn into cards. Try a photo with more to study.'
-  ) as Error & { status: number; code: string };
-  err.status = 422;
-  err.code = 'no_cards_generated';
-  return err;
+  return new NoCardsFromPhotoError();
 }
 
 export function makeFreeQuotaReachedError(
@@ -467,9 +519,16 @@ function parseClaudeVisionResponse(
       throw makeUnreadableVisionResponseError();
     }
     logVisionParseOutcome(raw, 'empty');
-    throw makeNoCardsGeneratedError();
+    throw new NoCardsFromPhotoError();
   }
   return decks;
+}
+
+function responseText(content: readonly { type: string }[]): string {
+  return content
+    .filter((b) => b.type === 'text')
+    .map((b) => (b as { type: 'text'; text: string }).text)
+    .join('');
 }
 
 function mediaTypeToExt(mediaType: VisionMediaType): string {
@@ -656,7 +715,8 @@ async function readFailingOpen(
 export class PhotoToFlashcardsUseCase {
   constructor(
     private readonly events?: IEventsRepository,
-    private readonly accounts?: PhotoTermsReader
+    private readonly accounts?: PhotoTermsReader,
+    private readonly freeReads: FreePhotoReadAllowance = processFreePhotoReads
   ) {}
 
   // Both reads fail open: an outage on our side never refuses a photo that
@@ -724,7 +784,7 @@ export class PhotoToFlashcardsUseCase {
 
     const createVisionMessage = (maxTokens: number) =>
       client.messages.create({
-        model: 'claude-sonnet-5',
+        model: PHOTO_VISION_MODEL,
         max_tokens: maxTokens,
         messages: [
           {
@@ -740,12 +800,7 @@ export class PhotoToFlashcardsUseCase {
               },
               {
                 type: 'text',
-                text: resolvePrompt(
-                  mode,
-                  input.cardStyle ?? DEFAULT_PHOTO_CARD_STYLE,
-                  input.density ?? DEFAULT_PHOTO_DENSITY,
-                  mcqEnabled
-                ),
+                text: resolvePrompt(input, mode, mcqEnabled),
               },
             ],
           },
@@ -780,10 +835,7 @@ export class PhotoToFlashcardsUseCase {
       return visionResponse;
     });
 
-    const rawText = response.content
-      .filter((b) => b.type === 'text')
-      .map((b) => (b as { type: 'text'; text: string }).text)
-      .join('');
+    const rawText = responseText(response.content);
 
     const decks = parseClaudeVisionResponse(rawText, mode);
     const cardCount = decks.reduce((sum, d) => sum + d.cards.length, 0);
@@ -812,6 +864,19 @@ export class PhotoToFlashcardsUseCase {
         density: input.density ?? DEFAULT_PHOTO_DENSITY,
       },
     });
+
+    if (input.direction != null) {
+      track(OPTION_CHOSEN_EVENT, {
+        userId,
+        anonymousId: userId == null ? input.owner : null,
+        props: {
+          surface: input.usageSurface ?? DEFAULT_USAGE_SURFACE,
+          option_ids: input.direction.choices,
+          has_instruction: input.direction.instruction != null,
+          card_count: cardCount,
+        },
+      });
+    }
 
     return {
       decks,
@@ -900,4 +965,160 @@ export class PhotoToFlashcardsUseCase {
       mcqSkippedCount,
     };
   }
+
+  async executeOrOfferChoices(
+    input: PhotoToFlashcardsInput
+  ): Promise<PhotoToFlashcardsOutcome> {
+    try {
+      return { kind: 'deck', result: await this.execute(input) };
+    } catch (err) {
+      if (!(err instanceof NoCardsFromPhotoError) || input.direction != null) {
+        throw err;
+      }
+      const reservation = await this.reserveRead(input);
+      if (reservation == null) {
+        logPhotoRead('free_reads_used');
+        throw err;
+      }
+      const choices = await this.readPhotoOrReleaseSlot(input, reservation);
+      if (choices == null) {
+        throw err;
+      }
+      return { kind: 'needs_choice', choices };
+    }
+  }
+
+  private async readPhotoOrReleaseSlot(
+    input: PhotoToFlashcardsInput,
+    reservation: PhotoReadReservation
+  ): Promise<PhotoNeedsChoice | null> {
+    try {
+      return await this.readPhoto(input);
+    } catch (readError) {
+      if (readError instanceof AiCreditsExhaustedError) {
+        reservation.release();
+      }
+      throw readError;
+    }
+  }
+
+  private async reserveRead(
+    input: PhotoToFlashcardsInput
+  ): Promise<PhotoReadReservation | null> {
+    if (input.isPaying) return UNCAPPED_READ;
+    try {
+      return await this.freeReads.tryReserve(input.owner, () =>
+        this.countPersistedReads(input.owner)
+      );
+    } catch (countError) {
+      console.warn('[photo-options] read allowance check failed', {
+        name: countError instanceof Error ? countError.name : typeof countError,
+      });
+      return null;
+    }
+  }
+
+  private async countPersistedReads(owner: string): Promise<number> {
+    if (this.events == null) return 0;
+    const userId = ownerToUserId(owner);
+    const anonymousId = userId == null ? owner : null;
+    const since = startOfMonth();
+    const [offered, failed] = await Promise.all([
+      this.events.countByNameForUser(
+        OPTIONS_OFFERED_EVENT,
+        since,
+        userId,
+        anonymousId
+      ),
+      this.events.countByNameForUser(
+        OPTIONS_READ_FAILED_EVENT,
+        since,
+        userId,
+        anonymousId
+      ),
+    ]);
+    return offered + failed;
+  }
+
+  private async readPhoto(
+    input: PhotoToFlashcardsInput
+  ): Promise<PhotoNeedsChoice | null> {
+    const userId = ownerToUserId(input.owner);
+    const anonymousId = userId == null ? input.owner : null;
+    const surface = input.usageSurface ?? DEFAULT_USAGE_SURFACE;
+    const trackFailure = (reason: string) => {
+      logPhotoRead(reason);
+      track(OPTIONS_READ_FAILED_EVENT, {
+        userId,
+        anonymousId,
+        props: { surface, reason },
+      });
+    };
+
+    let rawText: string;
+    try {
+      const response = await withAiBudget(userId, async () => {
+        const readResponse = await getAnthropicClient().messages.create({
+          model: PHOTO_VISION_MODEL,
+          max_tokens: PHOTO_READ_MAX_TOKENS,
+          messages: [
+            {
+              role: 'user',
+              content: [
+                {
+                  type: 'image',
+                  source: {
+                    type: 'base64',
+                    media_type: input.mediaType,
+                    data: input.imageBase64,
+                  },
+                },
+                { type: 'text', text: buildPhotoReadPrompt(input.language) },
+              ],
+            },
+          ],
+        });
+        recordClaudeUsage({
+          surface: `${surface}_read`,
+          model: readResponse.model,
+          usage: readResponse.usage,
+          userId,
+        });
+        return readResponse;
+      });
+      rawText = responseText(response.content);
+    } catch (readError) {
+      if (readError instanceof AiCreditsExhaustedError) throw readError;
+      console.warn('[photo-options] read call failed', {
+        name: readError instanceof Error ? readError.name : typeof readError,
+      });
+      trackFailure('call_failed');
+      return null;
+    }
+
+    const choices = parsePhotoReadResponse(rawText);
+    if (choices == null) {
+      trackFailure('unparseable');
+      return null;
+    }
+
+    logPhotoRead(choices.nothingToStudy ? 'nothing_to_study' : 'options');
+    track(OPTIONS_OFFERED_EVENT, {
+      userId,
+      anonymousId,
+      props: {
+        surface,
+        option_ids: choices.options.map((option) => option.id),
+        suggested_option_id: choices.suggestedOptionId,
+        nothing_to_study: choices.nothingToStudy,
+      },
+    });
+    return choices;
+  }
+}
+
+function logPhotoRead(outcome: string): void {
+  console.info(
+    JSON.stringify({ event: 'photo_options_read', outcome, source: 'photo' })
+  );
 }

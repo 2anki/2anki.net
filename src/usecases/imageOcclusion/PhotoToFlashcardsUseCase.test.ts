@@ -1409,6 +1409,44 @@ describe('PhotoToFlashcardsUseCase', () => {
       }
     );
 
+    it('keeps the no-cards 422 and makes no read on the MCP path (generateCards) when generative mode returns an empty array', async () => {
+      mockMessageCreate.mockResolvedValueOnce({
+        content: [{ type: 'text', text: '[]' }],
+        usage: { input_tokens: 100, output_tokens: 10 },
+      });
+      const useCase = new PhotoToFlashcardsUseCase(makeEventsStub());
+      await expect(
+        useCase.generateCards({
+          ...BASE_INPUT,
+          isPaying: true,
+          usageSurface: 'photo_to_deck_mcp',
+        })
+      ).rejects.toMatchObject({
+        status: 422,
+        code: 'no_cards_generated',
+        message:
+          'Read the photo, but found nothing in it to turn into cards. Try a photo with more to study.',
+      });
+      expect(mockMessageCreate).toHaveBeenCalledTimes(1);
+      expect(
+        (track as Mock).mock.calls.map(([name]) => name as string)
+      ).not.toContain('photo_options_offered');
+    });
+
+    it('sends the prompt unchanged when no choice or note is given', async () => {
+      const useCase = new PhotoToFlashcardsUseCase(makeEventsStub());
+      await useCase.generateCards({
+        ...BASE_INPUT,
+        isPaying: true,
+        cardStyle: 'heading-driven',
+      });
+      const content = mockMessageCreate.mock.calls[0][0].messages[0]
+        .content as { type: string; text?: string }[];
+      expect(content.find((block) => block.type === 'text')?.text).toBe(
+        buildHeadingDrivenVisionPrompt()
+      );
+    });
+
     it('keeps the unreadable 422 for unparseable JSON even in verbatim mode', async () => {
       mockMessageCreate.mockResolvedValueOnce({
         content: [{ type: 'text', text: '[{"deck":"X","cards":[{"q":' }],

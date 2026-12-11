@@ -18,12 +18,32 @@ vi.mock('../usecases/uploads/GeneratePackagesUseCase', () => {
 });
 
 const mockGenerateDeckInfo = vi.fn();
-vi.mock('../lib/claude/ClaudeService', async () => ({
-  ...(await vi.importActual<typeof import('../lib/claude/ClaudeService')>(
-    '../lib/claude/ClaudeService'
-  )),
-  generateDeckInfo: (...args: unknown[]) => mockGenerateDeckInfo(...args),
-}));
+const mockVisionCreate = vi.fn();
+vi.mock('../lib/claude/ClaudeService', async () => {
+  const actual = await vi.importActual<
+    typeof import('../lib/claude/ClaudeService')
+  >('../lib/claude/ClaudeService');
+  return {
+    ...actual,
+    generateDeckInfo: (...args: unknown[]) => mockGenerateDeckInfo(...args),
+    getAnthropicClient: () =>
+      mockVisionCreate.getMockImplementation() == null
+        ? actual.getAnthropicClient()
+        : { messages: { create: mockVisionCreate } },
+  };
+});
+
+const budgetPassThrough = { enabled: false };
+vi.mock('../lib/claude/aiSpendGuard', async () => {
+  const actual = await vi.importActual<
+    typeof import('../lib/claude/aiSpendGuard')
+  >('../lib/claude/aiSpendGuard');
+  return {
+    ...actual,
+    withAiBudget: (...args: Parameters<typeof actual.withAiBudget>) =>
+      budgetPassThrough.enabled ? args[1]() : actual.withAiBudget(...args),
+  };
+});
 
 const mockGenerateAiPreview = vi.fn();
 vi.mock('../lib/claude/aiPreview', async () => ({
@@ -151,8 +171,9 @@ import GeneratePackagesUseCase from '../usecases/uploads/GeneratePackagesUseCase
 import { writePdfImageFallbackMarker } from '../infrastracture/adapters/fileConversion/pdfImageFallbackMarker';
 import {
   makeNoCardsGeneratedError,
-  type PhotoToFlashcardsUseCase,
+  PhotoToFlashcardsUseCase,
 } from '../usecases/imageOcclusion/PhotoToFlashcardsUseCase';
+import type { IEventsRepository } from '../data_layer/EventsRepository';
 import { EmptyDeckError } from '../usecases/jobs/EmptyDeckError';
 import { UploadFileUnavailableError } from '../usecases/uploads/UploadFileUnavailableError';
 import { ANKI_PACKAGE_ZIP_MESSAGE } from '../usecases/uploads/isAnkiPackageZip';
@@ -7589,6 +7610,103 @@ describe('UploadService.handleUpload — image uploads route through vision', ()
         'Something broke on our end building this deck. Try again — if it keeps failing, email support@2anki.net.',
     });
     expect(logged.join('\n')).not.toContain('photosynthesis');
+  });
+
+  describe('with the real photo use case and an empty vision reply', () => {
+    const NO_CARDS =
+      'Read the photo, but found nothing in it to turn into cards. Try a photo with more to study.';
+
+    function realVisionUseCase() {
+      const events = {
+        countByNameForUser: vi.fn().mockResolvedValue(0),
+      } as unknown as IEventsRepository;
+      return new PhotoToFlashcardsUseCase(events);
+    }
+
+    beforeEach(() => {
+      budgetPassThrough.enabled = true;
+      mockVisionCreate.mockReset();
+      mockVisionCreate.mockResolvedValue({
+        model: 'claude-sonnet-5',
+        stop_reason: 'end_turn',
+        content: [{ type: 'text', text: '[]' }],
+        usage: { input_tokens: 100, output_tokens: 2 },
+      });
+    });
+
+    afterEach(() => {
+      budgetPassThrough.enabled = false;
+      mockVisionCreate.mockReset();
+    });
+
+    it('answers a single-image upload with the no-cards 422 and makes no read', async () => {
+      const service = buildServiceWithVision(realVisionUseCase());
+      const { res, capturedStatus, capturedJson } = signedInResponse();
+
+      await service.handleUpload(buildImageRequest(), res);
+
+      expect(mockVisionCreate).toHaveBeenCalledTimes(1);
+      expect(capturedStatus()).toBe(422);
+      expect(capturedJson()).toEqual({
+        code: 'no_cards_generated',
+        message: NO_CARDS,
+      });
+      expect(trackMock).toHaveBeenCalledWith(
+        'conversion_failed',
+        expect.objectContaining({
+          props: expect.objectContaining({
+            reason: 'image_no_cards_generated',
+          }),
+        })
+      );
+      expect(trackMock.mock.calls.map(([name]) => name)).not.toContain(
+        'photo_options_offered'
+      );
+    });
+
+    it('answers MCP convert_to_deck with an image URL with the no-cards error and makes no read', async () => {
+      const download = vi.spyOn(instrumentedAxios, 'get').mockResolvedValue({
+        data: Buffer.from(ONE_BY_ONE_PNG_BASE64, 'base64'),
+      } as never);
+      const uploadService = buildServiceWithVision(realVisionUseCase());
+      const tools = new McpToolsService(
+        { getJobsByOwner: vi.fn(async () => []) },
+        {} as DownloadService,
+        {} as ApkgPreviewService,
+        (req, res) => uploadService.handleUpload(req, res),
+        {} as StorageHandler,
+        { persist: vi.fn() } as unknown as DeckPersistence,
+        {} as PhotoToFlashcardsUseCase,
+        buildUsersRepo(),
+        {
+          holdForPlan: (owner, file, cardCount, cardOptions, requestId) =>
+            uploadService.holdConnectorDeckForPlan(
+              owner,
+              file,
+              cardCount,
+              cardOptions,
+              requestId
+            ),
+          hasWaitingHold: async () => false,
+          holdPartForPlan: async () => null,
+        },
+        'https://mcp.test'
+      );
+
+      const result = await tools.convertToDeck(
+        { url: 'https://example.com/slide.png' },
+        '42',
+        { owner: 42 }
+      );
+      download.mockRestore();
+
+      expect(mockVisionCreate).toHaveBeenCalledTimes(1);
+      expect(result).toEqual({
+        kind: 'error',
+        code: 'no_cards_generated',
+        message: NO_CARDS,
+      });
+    });
   });
 
   it('leaves an anonymous image upload on the image_only_no_text floor and never calls vision', async () => {

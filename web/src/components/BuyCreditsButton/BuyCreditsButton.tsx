@@ -13,7 +13,8 @@ export type CreditPackSource =
   | 'credits_conversion'
   | 'credits_badge'
   | 'credits_account'
-  | 'credits_chat';
+  | 'credits_chat'
+  | 'credits_photo';
 
 interface Props {
   readonly source: CreditPackSource;

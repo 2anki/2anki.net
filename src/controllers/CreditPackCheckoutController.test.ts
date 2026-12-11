@@ -41,6 +41,18 @@ describe('CreditPackCheckoutController', () => {
     expect(res.json).toHaveBeenCalledWith({ url: 'https://stripe/session' });
   });
 
+  it('keeps the photo page source so the buyer returns to the photo page', async () => {
+    const execute = vi.fn().mockResolvedValue({ url: 'https://s' });
+    const controller = makeController(execute);
+    const req = { body: { source: 'credits_photo' } } as never;
+
+    await controller.createSession(req, makeRes());
+
+    expect(execute).toHaveBeenCalledWith(
+      expect.objectContaining({ source: 'credits_photo' })
+    );
+  });
+
   it('drops an unknown source rather than trusting it as a redirect key', async () => {
     const execute = vi.fn().mockResolvedValue({ url: 'https://s' });
     const controller = makeController(execute);

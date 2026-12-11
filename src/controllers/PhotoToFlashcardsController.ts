@@ -10,7 +10,15 @@ import {
   type PhotoDensity,
   type PhotoMode,
   type PhotoCardStyle,
+  type PhotoToFlashcardsInput,
 } from '../usecases/imageOcclusion/PhotoToFlashcardsUseCase';
+import {
+  isPhotoOptionId,
+  PHOTO_INSTRUCTION_MAX_CHARS,
+  PHOTO_OPTION_IDS,
+  type PhotoDirection,
+  type PhotoOptionId,
+} from '../usecases/imageOcclusion/photoOptions';
 import type { VisionMediaType } from '../lib/claude/countVisionTokens';
 import { buildContentDisposition } from '../lib/buildContentDisposition';
 import { detectFileMime } from '../lib/detectFileMime';
@@ -60,6 +68,68 @@ interface RawPhotoBody {
   cardStyle?: unknown;
   mcqEnabled?: unknown;
   source?: unknown;
+  clarify?: unknown;
+  choice?: unknown;
+  instruction?: unknown;
+  language?: unknown;
+}
+
+const CLARIFY_ON: readonly unknown[] = [1, '1', true];
+const CLARIFY_OFF: readonly unknown[] = [0, '0', false];
+const LANGUAGE_PATTERN = /^[a-z]{2}(-[A-Z]{2})?$/;
+const CONTROL_CHARACTERS = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g;
+
+class PhotoRequestError extends Error {}
+
+function parseClarify(value: unknown): boolean {
+  if (value == null || CLARIFY_OFF.includes(value)) return false;
+  if (CLARIFY_ON.includes(value)) return true;
+  throw new PhotoRequestError('clarify must be 1 when it is sent.');
+}
+
+function parseChoices(value: unknown): PhotoOptionId[] {
+  if (value == null) return [];
+  if (typeof value !== 'string') {
+    throw new PhotoRequestError('choice must be a comma-separated string.');
+  }
+  const choices: PhotoOptionId[] = [];
+  for (const part of value.split(',')) {
+    const id = part.trim();
+    if (!isPhotoOptionId(id)) {
+      throw new PhotoRequestError(
+        `choice must be one or more of ${PHOTO_OPTION_IDS.join(', ')}.`
+      );
+    }
+    if (!choices.includes(id)) choices.push(id);
+  }
+  return choices;
+}
+
+function parseInstruction(value: unknown): string | null {
+  if (value == null) return null;
+  if (typeof value !== 'string') {
+    throw new PhotoRequestError('instruction must be text.');
+  }
+  const instruction = value.replace(CONTROL_CHARACTERS, '').trim();
+  if (Array.from(instruction).length > PHOTO_INSTRUCTION_MAX_CHARS) {
+    throw new PhotoRequestError(
+      `instruction must be at most ${PHOTO_INSTRUCTION_MAX_CHARS} characters.`
+    );
+  }
+  return instruction.length > 0 ? instruction : null;
+}
+
+function parseDirection(body: RawPhotoBody): PhotoDirection | undefined {
+  const choices = parseChoices(body.choice);
+  const instruction = parseInstruction(body.instruction);
+  if (choices.length === 0 && instruction == null) return undefined;
+  return { choices, instruction };
+}
+
+function parseLanguage(value: unknown): string | undefined {
+  return typeof value === 'string' && LANGUAGE_PATTERN.test(value)
+    ? value
+    : undefined;
 }
 
 function isAllowedMediaType(value: unknown): value is VisionMediaType {
@@ -103,6 +173,19 @@ export class PhotoToFlashcardsController {
   async create(req: express.Request, res: express.Response): Promise<void> {
     const body = req.body as RawPhotoBody;
 
+    let clarify: boolean;
+    let direction: PhotoDirection | undefined;
+    try {
+      clarify = parseClarify(body.clarify);
+      direction = parseDirection(body);
+    } catch (err) {
+      if (err instanceof PhotoRequestError) {
+        res.status(400).json({ message: err.message });
+        return;
+      }
+      throw err;
+    }
+
     const imageBase64 =
       typeof body.imageBase64 === 'string' ? body.imageBase64.trim() : '';
     if (imageBase64.length === 0) {
@@ -139,26 +222,39 @@ export class PhotoToFlashcardsController {
         ? body.includeSourceImage
         : true;
 
-    const mode = parseMode(body.mode);
+    const mode = direction == null ? parseMode(body.mode) : 'generative';
     const cardStyle = parseCardStyle(body.cardStyle);
     const mcqEnabled = body.mcqEnabled === true;
 
+    const input: PhotoToFlashcardsInput = {
+      imageBase64,
+      mediaType,
+      deckName,
+      owner,
+      isPaying: paying,
+      imageDimensions: { width, height },
+      includeSourceImage,
+      density: parseDensity(body.density),
+      mode,
+      cardStyle,
+      mcqEnabled,
+      usageSurface: parseClientSurface(body.source),
+      direction,
+      language: parseLanguage(body.language),
+    };
+
     let result: Awaited<ReturnType<PhotoToFlashcardsUseCase['execute']>>;
     try {
-      result = await this.useCase.execute({
-        imageBase64,
-        mediaType,
-        deckName,
-        owner,
-        isPaying: paying,
-        imageDimensions: { width, height },
-        includeSourceImage,
-        density: parseDensity(body.density),
-        mode,
-        cardStyle,
-        mcqEnabled,
-        usageSurface: parseClientSurface(body.source),
-      });
+      if (clarify && direction == null) {
+        const outcome = await this.useCase.executeOrOfferChoices(input);
+        if (outcome.kind === 'needs_choice') {
+          res.status(200).json(outcome.choices);
+          return;
+        }
+        result = outcome.result;
+      } else {
+        result = await this.useCase.execute(input);
+      }
     } catch (err) {
       const e = err as Error & {
         status?: number;

@@ -143,7 +143,32 @@
     "switchToGenerate": "Karten erstellen ausprobieren",
     "switchSuffix": ", um daraus Karten zu machen.",
     "noCardsGenerated": "Foto gelesen, aber nichts darin gefunden, woraus sich Karten machen lassen. Versuch es mit einem Foto mit mehr Lernstoff.",
-    "clear": "Leeren"
+    "clear": "Leeren",
+    "choice": {
+      "heading": "Wähle, was aus diesem Foto entstehen soll",
+      "nothingHeading": "Auf diesem Foto gibt es nichts zu lernen",
+      "textFound": "Gefundener Text",
+      "singleLegend": "Wähle eine Kartenart",
+      "multipleLegend": "Wähle die Teile, aus denen Karten entstehen",
+      "suggested": "Vorgeschlagen",
+      "somethingElse": "Etwas anderes",
+      "instructionLabel": "Beschreibe die Karten, die du willst",
+      "instructionHint": "Bis zu 500 Zeichen.",
+      "firstCard": "Erste Karte",
+      "cardFront": "Vorderseite",
+      "cardBack": "Rückseite",
+      "makeCards": "Karten erstellen",
+      "making": "Deine Karten werden erstellt",
+      "openImageOcclusion": "Bildverdeckung öffnen",
+      "backToForm": "Zurück",
+      "retake": "Foto neu aufnehmen",
+      "chooseDifferent": "Anderes Bild wählen",
+      "expectedLabel": "Sag uns, was du erwartet hast",
+      "expectedHint": "Wir lesen das Foto mit deiner Notiz noch einmal. Bis zu 500 Zeichen.",
+      "retryWithNote": "Mit dieser Notiz erneut versuchen",
+      "make_one": "{{count}} Karte erstellen",
+      "make_other": "{{count}} Karten erstellen"
+    }
   },
   "occlusion": {
     "notionRefresh": "Deine Notion-Verbindung braucht eine Auffrischung.",
