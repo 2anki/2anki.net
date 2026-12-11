@@ -17,7 +17,9 @@ Denies the merge when ANY of these hold (see .claude/docs/autonomous-shipping.md
      /ship). Dependabot PRs are exempt — the /batch dependabot decision matrix is their review.
      For every other PR the review ledger (`ship_ledger.head_violation`) must
      also back a pass for the head SHA: required scopes, no unanswered block,
-     verbatim patch-id carry-over, the exact-revert rule. The merge command is
+     verbatim patch-id carry-over, the exact-revert rule. A body-only reach
+     block cleared on the same patch also needs the live PR body to be the
+     body the clearing reach pass read. The merge command is
      held to one exact form, so this is the point a marker posted by a script,
      an alias, the web UI or a swapped file cannot route around.
   6. The PR came from a spec PR but the body has no `## Deviations from spec`
@@ -249,7 +251,9 @@ def review_marker_violation(pr_data):
 def ledger_violation(number, pr_data, cwd):
     head = as_text(pr_data.get("headRefOid"))
     github_paths = [as_text(f.get("path")) for f in entries(pr_data.get("files")) if as_text(f.get("path"))]
-    reason = ship_ledger.head_violation(number, head, cwd, [as_text(pr_data.get("title"))], github_paths)
+    reason = ship_ledger.head_violation(
+        number, head, cwd, [as_text(pr_data.get("title"))], github_paths, live_body=as_text(pr_data.get("body"))
+    )
     if reason is None:
         return None
     return (

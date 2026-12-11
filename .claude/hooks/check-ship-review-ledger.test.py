@@ -91,11 +91,16 @@ class Repo:
         self.git("revert", "--no-edit", commit)
         return self.git("rev-parse", "HEAD")
 
-    def record(self, pr, sha, verdict, scope):
+    def record(self, pr, sha, verdict, scope, *body_file):
         return subprocess.run(
-            [sys.executable, LEDGER_CLI, "record", str(pr), sha, verdict, scope],
+            [sys.executable, LEDGER_CLI, "record", str(pr), sha, verdict, scope, *body_file],
             cwd=self.path, env=test_env(), capture_output=True, text=True,
         )
+
+    def recorded(self, pr, sha, verdict, scope, *body_file):
+        result = self.record(pr, sha, verdict, scope, *body_file)
+        assert result.returncode == 0, result.stderr
+        return result
 
     def passes(self, pr, sha, *scopes):
         for scope in scopes:
@@ -104,6 +109,10 @@ class Repo:
 
     def ledger(self):
         return os.path.join(self.path, ".git", "ship-review-ledger")
+
+    def ledger_text(self):
+        with open(self.ledger(), encoding="utf-8") as ledger:
+            return ledger.read()
 
     def write(self, name, content):
         path = os.path.join(self.path, name)
@@ -1077,6 +1086,30 @@ class RecordWrittenLiterallyTest(LedgerTestCase):
         ):
             self.assertAllowed(command)
 
+    def test_the_body_file_record_forms_pass_for_reach_only(self):
+        body = "/tmp/claude-1000/scratchpad/ship-body-5.txt"
+        for command in (
+            self.record(self.first, "pass reach " + body),
+            self.record(self.first, "block-body reach " + body) + " 2>&1",
+            "cd /tmp/checkout && " + self.record(self.first, "block-body reach " + body),
+        ):
+            self.assertAllowed(command)
+        for command in (
+            self.record(self.first, "block-body reach"),
+            self.record(self.first, "block-body engineering " + body),
+            self.record(self.first, "block-body security " + body),
+            self.record(self.first, "block-body migration " + body),
+            self.record(self.first, "pass engineering " + body),
+            self.record(self.first, "block reach " + body),
+            self.record(self.first, "pass reach ship-body-5.txt"),
+            self.record(self.first, "pass reach $BODY"),
+            self.record(self.first, "pass reach /tmp/$(cat name)"),
+            self.record(self.first, "pass reach /tmp/ship-body-*.txt"),
+            self.record(self.first, "pass reach " + body + " " + body),
+            self.record(self.first, "pass reach " + body) + "; cat " + body,
+        ):
+            self.assertRecordRefused(command)
+
     def test_a_variable_or_substitution_is_refused_with_the_literal_form(self):
         for command in (
             "S=" + self.first + "; " + self.record("$S"),
@@ -1185,6 +1218,160 @@ class RecordWrittenLiterallyTest(LedgerTestCase):
             "git log --format=%H -1 > ship-sha-5.txt",
         ):
             self.assertAllowed(command)
+
+
+ROWS_BLOCKED = '## Who else this reaches\n\n| Population | Reaches | Proof |\n| --- | --- | --- |\n| free | yes | cards.test.ts > "keeps the cards" |\n'
+ROWS_FIXED = ROWS_BLOCKED + '| comp | yes | cards.test.ts > "treats a comp account as free" |\n'
+
+
+class BodyOnlyReachTest(LedgerTestCase):
+    def setUp(self):
+        super().setUp()
+        self.repo.branch_from_main("reach")
+        self.head = self.repo.commit("src/lib/cards.ts", "export const cards = 1;\n", "fix: keep the cards")
+        self.repo.passes(5, self.head, "engineering")
+
+    def body(self, content):
+        return self.repo.write("ship-body-5.txt", content)
+
+    def marker(self):
+        return post(5, self.repo.marker_file(self.head))
+
+    def test_a_body_only_reach_block_clears_with_a_reach_pass_on_an_edited_body(self):
+        self.repo.recorded(5, self.head, "block-body", "reach", self.body(ROWS_BLOCKED))
+        self.assertDenied(self.marker(), "body-only `reach` block")
+        self.repo.recorded(5, self.head, "pass", "reach", self.body(ROWS_FIXED))
+        self.assertAllowed(self.marker())
+
+    def test_a_rail_pr_cleared_on_reach_alone_keeps_its_other_passes_for_the_same_patch(self):
+        self.repo.passes(5, self.head, "security")
+        self.repo.recorded(5, self.head, "block-body", "reach", self.body(ROWS_BLOCKED))
+        rebased = self.repo.move_main_and_rebase(self.head, "rebased")
+        self.repo.recorded(5, rebased, "pass", "reach", self.body(ROWS_FIXED))
+        self.head = rebased
+        self.assertAllowed(self.marker())
+
+    def test_a_reach_pass_on_the_same_body_does_not_clear_it(self):
+        self.repo.recorded(5, self.head, "block-body", "reach", self.body(ROWS_BLOCKED))
+        self.repo.recorded(5, self.head, "pass", "reach", self.body(ROWS_BLOCKED))
+        self.assertDenied(self.marker(), "body-only `reach` block", "same body")
+
+    def test_line_endings_and_edge_whitespace_do_not_make_a_new_body(self):
+        self.repo.recorded(5, self.head, "block-body", "reach", self.body(ROWS_BLOCKED))
+        self.repo.recorded(5, self.head, "pass", "reach", self.body("\n" + ROWS_BLOCKED.replace("\n", "\r\n") + "\n\n"))
+        self.assertDenied(self.marker(), "body-only `reach` block")
+
+    def test_a_reach_pass_with_no_body_file_does_not_clear_it(self):
+        self.repo.recorded(5, self.head, "block-body", "reach", self.body(ROWS_BLOCKED))
+        self.repo.passes(5, self.head, "reach")
+        self.assertDenied(self.marker(), "body-only `reach` block")
+
+    def test_a_reach_pass_recorded_before_the_block_does_not_clear_it(self):
+        self.repo.recorded(5, self.head, "pass", "reach", self.body(ROWS_FIXED))
+        self.repo.recorded(5, self.head, "block-body", "reach", self.body(ROWS_BLOCKED))
+        self.assertDenied(self.marker(), "body-only `reach` block")
+
+    def test_a_second_body_only_block_needs_its_own_later_pass_on_a_new_body(self):
+        self.repo.recorded(5, self.head, "block-body", "reach", self.body(ROWS_BLOCKED))
+        self.repo.recorded(5, self.head, "block-body", "reach", self.body(ROWS_FIXED))
+        self.repo.recorded(5, self.head, "pass", "reach", self.body(ROWS_FIXED))
+        self.assertDenied(self.marker(), "body-only `reach` block")
+        self.repo.recorded(5, self.head, "pass", "reach", self.body(ROWS_FIXED + "| paying | no | the claim needs a hold |\n"))
+        self.assertAllowed(self.marker())
+
+    def test_a_plain_reach_block_on_the_same_patch_still_needs_a_new_patch(self):
+        self.repo.record(5, self.head, "block", "reach")
+        self.repo.recorded(5, self.head, "pass", "reach", self.body(ROWS_FIXED))
+        self.assertDenied(self.marker(), "`reach` block", "a new commit that changes the patch")
+
+    def test_a_plain_reach_block_beside_a_body_only_one_still_needs_a_new_patch(self):
+        self.repo.recorded(5, self.head, "block-body", "reach", self.body(ROWS_BLOCKED))
+        self.repo.record(5, self.head, "block", "reach")
+        self.repo.recorded(5, self.head, "pass", "reach", self.body(ROWS_FIXED))
+        self.assertDenied(self.marker(), "`reach` block", "a new commit that changes the patch")
+
+    def test_engineering_security_and_migration_blocks_still_need_a_new_patch(self):
+        for scope in ("engineering", "security", "migration"):
+            with self.subTest(scope=scope):
+                self.repo.record(6, self.head, "block", scope)
+                self.repo.passes(6, self.head, "engineering")
+                self.repo.recorded(6, self.head, "block-body", "reach", self.body(ROWS_BLOCKED))
+                self.repo.recorded(6, self.head, "pass", "reach", self.body(ROWS_FIXED))
+                self.assertDenied(post(6, self.repo.marker_file(self.head)), f"`{scope}` block")
+                os.remove(self.repo.ledger())
+
+    def test_a_body_only_block_on_an_earlier_patch_clears_like_any_block(self):
+        self.repo.recorded(5, self.head, "block-body", "reach", self.body(ROWS_BLOCKED))
+        self.head = self.repo.commit("src/lib/cards.test.ts", "it('keeps the cards')\n", "test: cover the cards")
+        self.repo.passes(5, self.head, "engineering", "reach")
+        self.assertAllowed(self.marker())
+
+    def test_the_record_command_refuses_a_body_only_block_for_any_other_scope(self):
+        path = self.body(ROWS_BLOCKED)
+        for scope in ("engineering", "security", "migration"):
+            result = self.repo.record(7, self.head, "block-body", scope, path)
+            self.assertEqual(result.returncode, 2, scope)
+            self.assertIn("only a `reach` verdict", result.stderr)
+        self.assertNotIn("\t7\t", self.repo.ledger_text())
+
+    def test_the_record_command_refuses_a_body_file_it_cannot_use(self):
+        path = self.body(ROWS_BLOCKED)
+        for args, expected in (
+            (("block-body", "reach"), "needs the body file"),
+            (("pass", "engineering", path), "only a `reach` verdict"),
+            (("block", "reach", path), "a plain block takes no body file"),
+            (("pass", "reach", path + ".missing"), "is not a readable file"),
+            (("pass", "reach", os.path.dirname(path)), "is not a readable file"),
+        ):
+            result = self.repo.record(7, self.head, *args)
+            self.assertEqual(result.returncode, 2, args)
+            self.assertIn(expected, result.stderr)
+        self.assertNotIn("\t7\t", self.repo.ledger_text())
+
+    def test_a_reach_line_records_the_body_digest_in_a_seventh_field(self):
+        path = self.body(ROWS_BLOCKED)
+        self.repo.recorded(8, self.head, "block-body", "reach", path)
+        line = self.repo.ledger_text().splitlines()[-1].split("\t")
+        self.assertEqual(line[3:5], ["block-body", "reach"])
+        self.assertEqual(line[6], ship_ledger.body_digest(ROWS_BLOCKED))
+        self.assertEqual(len(line), 7)
+
+    def test_old_six_field_lines_still_parse_and_body_fields_are_checked(self):
+        digest = ship_ledger.body_digest(ROWS_BLOCKED)
+        prefix = f"2026-01-01T00:00:00Z\t5\t{self.head}"
+        self.assertEqual(ship_ledger.parse_line(f"{prefix}\tblock\treach\t-").verdict, "block")
+        self.assertEqual(ship_ledger.parse_line(f"{prefix}\tpass\treach\t-\t{digest}").body_hash, digest)
+        self.assertEqual(ship_ledger.parse_line(f"{prefix}\tblock-body\treach\t-\t{digest}").verdict, "block-body")
+        for line in (
+            f"{prefix}\tblock-body\tengineering\t-\t{digest}",
+            f"{prefix}\tblock-body\tsecurity\t-\t{digest}",
+            f"{prefix}\tblock-body\tmigration\t-\t{digest}",
+            f"{prefix}\tblock-body\treach\t-",
+            f"{prefix}\tblock\treach\t-\t{digest}",
+            f"{prefix}\tpass\tengineering\t-\t{digest}",
+            f"{prefix}\tpass\treach\t-\t{digest[:63]}",
+            f"{prefix}\tpass\treach\t-\t-",
+        ):
+            self.assertIsNone(ship_ledger.parse_line(line), line)
+
+    def test_a_hand_written_body_only_line_for_another_scope_refuses_every_marker(self):
+        digest = ship_ledger.body_digest(ROWS_BLOCKED)
+        with open(self.repo.ledger(), "a", encoding="utf-8") as ledger:
+            ledger.write(f"2026-01-01T00:00:00Z\t5\t{self.head}\tblock-body\tengineering\t-\t{digest}\n")
+        self.assertDenied(self.marker(), "line 2 does not parse")
+
+    def test_the_merge_time_check_needs_the_live_body_to_be_the_one_the_clearing_pass_read(self):
+        self.repo.recorded(5, self.head, "block-body", "reach", self.body(ROWS_BLOCKED))
+        self.repo.recorded(5, self.head, "pass", "reach", self.body(ROWS_FIXED))
+        self.assertIsNone(ship_ledger.head_violation("5", self.head, self.repo.path, live_body=ROWS_FIXED.rstrip("\n")))
+        reverted = ship_ledger.head_violation("5", self.head, self.repo.path, live_body=ROWS_BLOCKED)
+        self.assertIn("the PR body changed after", reverted)
+        edited = ship_ledger.head_violation("5", self.head, self.repo.path, live_body=ROWS_FIXED + "| edited |\n")
+        self.assertIn("the PR body changed after", edited)
+
+    def test_a_normal_pr_is_not_held_to_its_live_body(self):
+        self.repo.passes(5, self.head, "reach")
+        self.assertIsNone(ship_ledger.head_violation("5", self.head, self.repo.path, live_body="anything"))
 
 
 class RecordCliShaTest(LedgerTestCase):

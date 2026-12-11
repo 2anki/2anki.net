@@ -642,7 +642,7 @@ class MergeTimeLedgerTest(unittest.TestCase):
         self.addCleanup(self.repo.cleanup)
         self.head = self.repo.commit("change.txt", "first\n", "chore: first")
 
-    def merge(self, author="alemayhu", comments=None, title="chore: first", files=("change.txt",)):
+    def merge(self, author="alemayhu", comments=None, title="chore: first", files=("change.txt",), body=REACH_TABLE):
         marker = [{"body": f"<!-- ship-review: pass sha={self.head} -->"}]
         pr = {
             "number": 1,
@@ -650,7 +650,7 @@ class MergeTimeLedgerTest(unittest.TestCase):
             "title": title,
             "headRefOid": self.head,
             "headRefName": "chore/first",
-            "body": REACH_TABLE,
+            "body": body,
             "author": {"login": author},
             "files": [{"path": path} for path in files],
             "commits": [],
@@ -705,6 +705,36 @@ class MergeTimeLedgerTest(unittest.TestCase):
         self.repo.passes(1, self.head, "reach")
         self.assertEqual(self.merge(title="fix: keep the cards", files=files), {"continue": True})
 
+
+    def body_only_reach_fix(self):
+        self.repo.branch_from_main("held")
+        self.head = self.repo.commit("src/lib/cards.ts", "export const x = 1;\n", "fix: keep the cards")
+        self.repo.passes(1, self.head, "engineering")
+        blocked = self.repo.write("ship-body-1.txt", "## What\nx\n")
+        self.repo.recorded(1, self.head, "block-body", "reach", blocked)
+        self.repo.recorded(1, self.head, "pass", "reach", self.repo.write("ship-body-1.txt", REACH_TABLE + "\n"))
+        return REACH_TABLE
+
+    def test_a_body_only_reach_block_cleared_on_the_live_body_merges(self):
+        reviewed = self.body_only_reach_fix()
+        output = self.merge(title="fix: keep the cards", files=("src/lib/cards.ts",), body=reviewed.replace("\n", "\r\n"))
+        self.assertEqual(output, {"continue": True})
+
+    def test_a_body_edited_after_the_clearing_reach_pass_refuses_the_merge(self):
+        reviewed = self.body_only_reach_fix()
+        output = self.merge(title="fix: keep the cards", files=("src/lib/cards.ts",), body=reviewed + "\n- [x] edited later")
+        refusal = output["hookSpecificOutput"]["permissionDecisionReason"]
+        self.assertIn("review ledger does not back a pass", refusal)
+        self.assertIn("the PR body changed after", refusal)
+
+    def test_a_plain_reach_block_is_not_cleared_by_a_body_edit_at_merge_time(self):
+        self.repo.branch_from_main("held")
+        self.head = self.repo.commit("src/lib/cards.ts", "export const x = 1;\n", "fix: keep the cards")
+        self.repo.passes(1, self.head, "engineering")
+        self.repo.record(1, self.head, "block", "reach")
+        self.repo.recorded(1, self.head, "pass", "reach", self.repo.write("ship-body-1.txt", REACH_TABLE))
+        refusal = self.merge(title="fix: keep the cards", files=("src/lib/cards.ts",))["hookSpecificOutput"]["permissionDecisionReason"]
+        self.assertIn("`reach` block", refusal)
 
     def test_a_migration_github_lists_but_the_local_diff_lacks_widens_the_scopes(self):
         self.repo.passes(1, self.head, "engineering")

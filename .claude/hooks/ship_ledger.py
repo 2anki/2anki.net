@@ -19,9 +19,21 @@ line is still possible. The point is that skipping a second review after a
 block now takes a false line in a named file rather than a silently skipped
 step.
 
+A reach verdict may name the body file the reach reviewer read:
+
+    python3 .claude/hooks/ship_ledger.py record <pr> <full sha> <pass|block-body> reach <absolute path>
+
+`block-body` is the reach reviewer's verdict that every BLOCKING finding is
+body-only: a missing or wrong row in `## Who else this reaches` whose named
+test already exists at the head. It is refused for any other scope, it must
+name its body file, and a plain `block` names none.
+
 Each line is tab-separated: UTC time, PR number, SHA, verdict, scope, and the
 `git patch-id --verbatim` of the PR's diff against its merge base with
-`origin/main` (`-` when it could not be computed). `--verbatim` keeps
+`origin/main` (`-` when it could not be computed), plus, on a reach line that
+named a body file, a seventh field: the sha256 of that body with line endings
+folded and edge whitespace dropped (`body_digest`). Six-field lines parse as
+before. `--verbatim` keeps
 whitespace, so two SHAs share a patch-id only when their diffs match byte for
 byte, which is how a rebase that did not change the patch keeps its review.
 It needs git 2.39 or later; on an older git no patch-id is computed and only
@@ -48,11 +60,20 @@ error or a timeout counts as a re-land. The PR title
 counts as a subject for `reach` when the caller passes it (the merge gate
 does; the marker hook cannot read it without a network call).
 
+A block on a head clears only with a new commit that changes the patch and a
+fresh same-scope review, with one exception: a `block-body` on the same patch
+clears when a `reach` pass for that patch, recorded after it, read a body
+whose digest differs from the block's. The merge gate also passes the live PR
+body, and then only a clearing pass that read that body counts, so an edit
+after the pass needs another reach pass. Every other block, a plain `reach`
+block included, refuses until the patch changes.
+
 `head_violation` is the one check, used by `check-ship-review-ledger.py` when
 a marker is posted and by `check-merge-status.py` at merge time.
 """
 import contextlib
 import datetime
+import hashlib
 import os
 import re
 import subprocess
@@ -65,7 +86,10 @@ sys.path.insert(0, HOOKS_DIR)
 import hard_rails  # noqa: E402
 
 LEDGER_NAME = "ship-review-ledger"
-VERDICTS = ("pass", "block")
+BODY_ONLY_BLOCK = "block-body"
+VERDICTS = ("pass", "block", BODY_ONLY_BLOCK)
+BLOCK_VERDICTS = ("block", BODY_ONLY_BLOCK)
+BODY_SCOPE = "reach"
 SCOPES = ("engineering", "security", "migration", "reach")
 BASE_SCOPES = ("engineering",)
 MIGRATION_ROOTS = ("migrations/", "src/data_layer/public/")
@@ -110,6 +134,8 @@ RECORDED_AT = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}
 RECORDED_AT_FORMAT = "%Y-%m-%dT%H:%M:%SZ"
 FULL_SHA = re.compile(r"[0-9a-f]{40}")
 PATCH_ID = re.compile(r"[0-9a-f]{40}")
+BODY_DIGEST = re.compile(r"[0-9a-f]{64}")
+MAX_BODY_BYTES = 1_000_000
 GIT_VERSION = re.compile(r"git version (\d+)\.(\d+)")
 VERBATIM_MIN_GIT = (2, 39)
 NO_PATCH_ID = "-"
@@ -118,7 +144,9 @@ GIT_TIMEOUT_SECONDS = 30
 CHECK_BUDGET_SECONDS = 15
 USAGE = (
     "usage: python3 .claude/hooks/ship_ledger.py record <pr> <full sha> <pass|block> "
-    "<engineering|security|migration|reach>"
+    "<engineering|security|migration|reach>\n"
+    "       python3 .claude/hooks/ship_ledger.py record <pr> <full sha> <pass|block-body> reach "
+    "<absolute path of the body file the reach reviewer read>"
 )
 
 
@@ -130,12 +158,16 @@ class LedgerError(Exception):
 
 
 class Entry:
-    def __init__(self, pr, sha, verdict, scope, patch_id):
+    def __init__(self, pr, sha, verdict, scope, patch_id, body_hash=None):
         self.pr = pr
         self.sha = sha
         self.verdict = verdict
         self.scope = scope
         self.patch_id = patch_id
+        self.body_hash = body_hash
+
+    def is_block(self):
+        return self.verdict in BLOCK_VERDICTS
 
     def same_change(self, sha, patch_id):
         if self.sha == sha:
@@ -389,18 +421,61 @@ def is_recorded_at(value):
     return True
 
 
+def body_digest(body):
+    """sha256 of a PR body with line endings folded to `\\n` and edge whitespace dropped.
+
+    `gh pr view --jq .body` adds a newline and the web editor writes CRLF; neither is a body change.
+    """
+    folded = body.replace("\r\n", "\n").replace("\r", "\n").strip()
+    return hashlib.sha256(folded.encode("utf-8")).hexdigest()
+
+
+def body_file_digest(path):
+    if not os.path.isabs(path) or not os.path.isfile(path):
+        return None
+    try:
+        with open(path, "rb") as body:
+            return body_digest(body.read(MAX_BODY_BYTES).decode("utf-8", "replace"))
+    except OSError:
+        return None
+
+
+def body_fields_error(verdict, scope, has_body):
+    """Why a verdict, scope and body-file combination is not allowed, or None.
+
+    A body digest belongs only on a reach line, a body-only block must carry one, and a plain block never does.
+    """
+    if verdict == BODY_ONLY_BLOCK and scope != BODY_SCOPE:
+        return (
+            "a body-only block (`block-body`) is only a `reach` verdict; an engineering, security or migration "
+            "block clears only with a new commit that changes the patch"
+        )
+    if has_body and scope != BODY_SCOPE:
+        return "a body file goes only with a `reach` verdict (only a `reach` verdict reads the body)"
+    if verdict == BODY_ONLY_BLOCK and not has_body:
+        return "a body-only block needs the body file the reach reviewer read"
+    if verdict == "block" and has_body:
+        return "a plain block takes no body file; record `block-body` when every BLOCKING finding is body-only"
+    return None
+
+
 def parse_line(line):
     fields = line.rstrip("\n").split("\t")
-    if len(fields) != 6:
+    if len(fields) not in (6, 7):
         return None
-    recorded_at, pr, sha, verdict, scope, patch = fields
+    recorded_at, pr, sha, verdict, scope, patch = fields[:6]
+    body = fields[6] if len(fields) == 7 else None
     if not is_recorded_at(recorded_at):
         return None
     if not (PR_NUMBER.fullmatch(pr) and FULL_SHA.fullmatch(sha) and verdict in VERDICTS and scope in SCOPES):
         return None
     if patch != NO_PATCH_ID and not PATCH_ID.fullmatch(patch):
         return None
-    return Entry(pr, sha, verdict, scope, None if patch == NO_PATCH_ID else patch)
+    if body is not None and not BODY_DIGEST.fullmatch(body):
+        return None
+    if body_fields_error(verdict, scope, body is not None):
+        return None
+    return Entry(pr, sha, verdict, scope, None if patch == NO_PATCH_ID else patch, body)
 
 
 def read_entries(path):
@@ -424,21 +499,66 @@ def read_entries(path):
     return entries
 
 
-def format_line(pr, sha, verdict, scope, patch, now):
-    return "\t".join([now, pr, sha, verdict, scope, patch or NO_PATCH_ID]) + "\n"
+def format_line(pr, sha, verdict, scope, patch, now, body=None):
+    fields = [now, pr, sha, verdict, scope, patch or NO_PATCH_ID]
+    return "\t".join(fields + ([body] if body else [])) + "\n"
 
 
-def marker_violation(entries, pr, sha, patch, required):
-    """None when the ledger lets a pass marker for `sha` on PR `pr` be posted, else the reason."""
+def body_answers(mine, index, sha, patch, live_digest):
+    """The later reach passes for this change that read a body other than the one the body-only block at `index` read.
+
+    Returns all of them and, when `live_digest` (the merge gate's reading of the PR body) is given, only those
+    that read that live body; without it the two lists are the same.
+    """
+    block = mine[index]
+    answers = [
+        later for later in mine[index + 1:]
+        if later.verdict == "pass" and later.scope == BODY_SCOPE and later.same_change(sha, patch)
+        and later.body_hash is not None and later.body_hash != block.body_hash
+    ]
+    if live_digest is None:
+        return answers, answers
+    return answers, [later for later in answers if later.body_hash == live_digest]
+
+
+def same_change_block_reason(mine, index, sha, patch, live_digest):
+    entry = mine[index]
+    short = sha[:7]
+    if entry.verdict != BODY_ONLY_BLOCK:
+        return (
+            f"the ledger records a `{entry.scope}` block for {entry.sha[:7]}, which carries the same "
+            f"change as {short}; a block clears only with a new commit that changes the patch and a "
+            "fresh review of that commit"
+        )
+    answers, live_answers = body_answers(mine, index, sha, patch, live_digest)
+    if live_answers:
+        return None
+    if answers:
+        return (
+            f"the ledger records a body-only `reach` block for {entry.sha[:7]}, and the PR body changed after "
+            "the reach pass that cleared it; save the live body to the body file, rerun the reach reviewer "
+            "on it and record its verdict with that body file"
+        )
+    return (
+        f"the ledger records a body-only `reach` block for {entry.sha[:7]}, which carries the same change as "
+        f"{short}, and no `reach` pass recorded after it read an edited body (a pass on the same body, or one "
+        "recorded with no body file, does not count); fix the rows in the body file, `gh pr edit` the PR "
+        "with it, rerun the reach reviewer on it and record the pass with that body file"
+    )
+
+
+def marker_violation(entries, pr, sha, patch, required, live_digest=None):
+    """None when the ledger lets a pass marker for `sha` on PR `pr` be posted, else the reason.
+
+    `live_digest` is the digest of the live PR body; the merge gate passes it, the marker hook cannot read it.
+    """
     mine = [entry for entry in entries if entry.pr == pr]
     short = sha[:7]
-    for entry in mine:
-        if entry.verdict == "block" and entry.same_change(sha, patch):
-            return (
-                f"the ledger records a `{entry.scope}` block for {entry.sha[:7]}, which carries the same "
-                f"change as {short}; a block clears only with a new commit that changes the patch and a "
-                "fresh review of that commit"
-            )
+    for index, entry in enumerate(mine):
+        if entry.is_block() and entry.same_change(sha, patch):
+            reason = same_change_block_reason(mine, index, sha, patch, live_digest)
+            if reason:
+                return reason
     passes = [index for index, entry in enumerate(mine) if entry.verdict == "pass" and entry.same_change(sha, patch)]
     for scope in required:
         if not any(mine[index].scope == scope for index in passes):
@@ -447,7 +567,7 @@ def marker_violation(entries, pr, sha, patch, required):
                 f"change needs a pass from each of: {', '.join(required)}"
             )
     for index, entry in enumerate(mine):
-        if entry.verdict != "block":
+        if not entry.is_block():
             continue
         if not any(later > index and mine[later].scope == entry.scope for later in passes):
             return (
@@ -460,20 +580,24 @@ def marker_violation(entries, pr, sha, patch, required):
 def unparsable_reason(error):
     return (
         f"{error.path} line {error.line_number} does not parse, so the ledger cannot be read and a block "
-        "on that line could be missed; repair that line in place so it has the six tab-separated fields "
-        "the record command writes (time, PR, full SHA, pass or block, one of "
-        "engineering/security/migration/reach, patch-id or -), keeping its PR, SHA and verdict; never "
-        "delete a line and never turn a block into a pass"
+        "on that line could be missed; repair that line in place so it has the tab-separated fields "
+        "the record command writes (time, PR, full SHA, pass, block or block-body, one of "
+        "engineering/security/migration/reach, patch-id or -, and a seventh, the body digest, only on a "
+        "reach pass or block-body that named a body file), keeping "
+        "its PR, SHA and verdict; never delete a line, never turn a block into a pass and never turn a "
+        "block into a block-body"
     )
 
 
-def head_violation(pr, sha, cwd, extra_subjects=(), extra_paths=()):
+def head_violation(pr, sha, cwd, extra_subjects=(), extra_paths=(), live_body=None):
     """None when the ledger backs a pass for PR `pr` at `sha` (the marker hook and the merge gate share this).
 
     `extra_subjects` are subjects the squash commit may take that are not commits (the PR title, at merge time);
     `extra_paths` is GitHub's file list for the PR, unioned with the local diff so a stale `origin/main` cannot
-    narrow it. Every git call runs from the checkout's top level, whatever directory the session is in, and
-    shares one CHECK_BUDGET_SECONDS deadline; a call that runs out fails toward more review.
+    narrow it. `live_body` is the PR body as GitHub has it (the merge gate reads it): a body-only reach block
+    cleared on the same patch then also needs the clearing pass to have read that body. Every git call runs from
+    the checkout's top level, whatever directory the session is in, and shares one CHECK_BUDGET_SECONDS
+    deadline; a call that runs out fails toward more review.
     """
     with check_budget(CHECK_BUDGET_SECONDS):
         cwd = toplevel(cwd)
@@ -487,11 +611,13 @@ def head_violation(pr, sha, cwd, extra_subjects=(), extra_paths=()):
         except LedgerError as error:
             return unparsable_reason(error)
         patch = patch_id(sha, cwd)
-        reason = marker_violation(entries, pr, sha, patch, required_scopes(sha, cwd, extra_subjects, extra_paths))
+        live_digest = None if live_body is None else body_digest(live_body)
+        required = required_scopes(sha, cwd, extra_subjects, extra_paths)
+        reason = marker_violation(entries, pr, sha, patch, required, live_digest)
         if reason is None:
             return None
         if reverted_commit(sha, cwd, extra_paths) is not None:
-            return marker_violation(entries, pr, sha, patch, ())
+            return marker_violation(entries, pr, sha, patch, (), live_digest)
         return reason
 
 
@@ -499,28 +625,33 @@ def normalise_scope(scope):
     return scope.strip().lower()
 
 
-def validation_error(pr, sha, verdict, scope):
+def validation_error(pr, sha, verdict, scope, body_file=None):
     if not PR_NUMBER.fullmatch(pr):
         return f"PR number {pr!r} is not a number"
     if not FULL_SHA.fullmatch(sha):
         return f"SHA {sha!r} is not a full 40-character lowercase SHA, written exactly as git prints it"
     if verdict not in VERDICTS:
-        return f"verdict {verdict!r} is not pass or block"
+        return f"verdict {verdict!r} is not pass, block or block-body"
     if scope not in SCOPES:
         return f"scope {scope!r} is not one of {', '.join(SCOPES)}"
-    return None
+    return body_fields_error(verdict, scope, body_file is not None)
 
 
-def record(pr, sha, verdict, scope, cwd, now):
+def record(pr, sha, verdict, scope, cwd, now, body_file=None):
     pr, verdict, scope = pr.strip(), verdict.strip().lower(), normalise_scope(scope)
-    error = validation_error(pr, sha, verdict, scope)
+    error = validation_error(pr, sha, verdict, scope, body_file)
     if error:
         raise ValueError(error)
+    body = None
+    if body_file is not None:
+        body = body_file_digest(body_file)
+        if body is None:
+            raise ValueError(f"body file {body_file!r} is not a readable file at an absolute path")
     cwd = toplevel(cwd)
     path = ledger_path(cwd) if cwd else None
     if path is None:
         raise ValueError("not inside a git checkout; run this from the repository root")
-    line = format_line(pr, sha, verdict, scope, patch_id(sha, cwd), now)
+    line = format_line(pr, sha, verdict, scope, patch_id(sha, cwd), now, body)
     with open(path, "a", encoding="utf-8") as ledger:
         ledger.write(line)
     return path, line
@@ -531,17 +662,18 @@ def utc_now():
 
 
 def main(argv):
-    if len(argv) != 6 or argv[1] != "record":
+    if len(argv) not in (6, 7) or argv[1] != "record":
         sys.stderr.write(USAGE + "\n")
         return 2
-    _, _, pr, sha, verdict, scope = argv
+    pr, sha, verdict, scope = argv[2:6]
+    body_file = argv[6] if len(argv) == 7 else None
     try:
-        path, line = record(pr, sha, verdict, scope, os.getcwd(), utc_now())
+        path, line = record(pr, sha, verdict, scope, os.getcwd(), utc_now(), body_file)
     except ValueError as exc:
         sys.stderr.write(f"[ship_ledger] {exc}\n{USAGE}\n")
         return 2
     sys.stdout.write(f"recorded in {path}: {line}")
-    if line.rstrip("\n").endswith("\t" + NO_PATCH_ID):
+    if line.rstrip("\n").split("\t")[5] == NO_PATCH_ID:
         sys.stdout.write("no patch-id (SHA not local, empty diff, or git older than 2.39): only this exact SHA counts\n")
     return 0
 

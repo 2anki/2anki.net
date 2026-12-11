@@ -34,6 +34,10 @@ by `record`, `.record` or `import record`, in any letter case) must be exactly
 
     python3 .claude/hooks/ship_ledger.py record <n> <40 lowercase hex> <pass|block> <scope>
 
+or, for a reach verdict that names the body file the reviewer read,
+
+    python3 .claude/hooks/ship_ledger.py record <n> <40 lowercase hex> <pass|block-body> reach <absolute path>
+
 optionally after `cd <absolute path> && ` and before ` 2>&1`, with every value
 written out: nothing chained, no second record, no variable, substitution or
 glob. A SHA looked up in the same command could record a pass for a head
@@ -85,10 +89,15 @@ MAX_BODY_BYTES = 1_000_000
 RECORD_COMMAND = "python3 .claude/hooks/ship_ledger.py record <n> <full sha> <pass|block> <scope>"
 LINE_CONTINUATION = "\\\n"
 RUNS_A_RECORD = re.compile(r"ship_ledger(?:\.py)?(?:\s+import\s+|\s+|\.)record\b", re.I)
+BODY_RECORD_COMMAND = (
+    "python3 .claude/hooks/ship_ledger.py record <n> <full sha> <pass|block-body> reach <absolute body file path>"
+)
+ABSOLUTE_PATH = r"/[^\s;&|<>()$`'\"\\*?\[\]{}]*"
 RECORD_FORM = re.compile(
-    r"(?:cd /[^\s;&|<>()$`'\"\\*?\[\]{}]* && )?"
-    r"python3 \.claude/hooks/ship_ledger\.py record [1-9][0-9]{0,8} [0-9a-f]{40} (?:pass|block) "
-    r"(?:engineering|security|migration|reach)(?: 2>&1)?"
+    rf"(?:cd {ABSOLUTE_PATH} && )?"
+    r"python3 \.claude/hooks/ship_ledger\.py record [1-9][0-9]{0,8} [0-9a-f]{40} "
+    rf"(?:(?:pass|block) (?:engineering|security|migration|reach)|(?:pass|block-body) reach {ABSOLUTE_PATH})"
+    r"(?: 2>&1)?"
 )
 
 
@@ -210,7 +219,9 @@ def ledger_violation(pr, sha, reason):
         f"Refusing the ship-review marker for PR {pr} at {sha[:7]}: {reason}. Run the step 2 review "
         f"fan-out on this head and record each reviewer's verdict with `{RECORD_COMMAND}` "
         "(scopes: engineering, security, migration, reach; .claude/commands/ship.md step 2). A block "
-        "clears only with a new commit and a fresh pass of the same scope."
+        "clears only with a new commit and a fresh pass of the same scope, except a body-only reach block "
+        "(`block-body`), which also clears with an edited PR body and a fresh reach pass recorded as "
+        f"`{BODY_RECORD_COMMAND}`."
     )
 
 
@@ -236,7 +247,8 @@ def record_violation(cmd):
     return (
         "Refusing this command: it runs a review ledger record, and the only form allowed is exactly "
         f"`{RECORD_COMMAND}` (a PR number, the 40-character lowercase SHA, pass or block, and a scope, "
-        "all written out), alone in its Bash call, optionally after `cd <absolute path> && `. A value "
+        f"all written out; a reach verdict may add the absolute body file path: `{BODY_RECORD_COMMAND}`), "
+        "alone in its Bash call, optionally after `cd <absolute path> && `. A value "
         "looked up in the same command, a second record or anything chained could land a pass on a "
         "head nobody reviewed. Write the SHA literally: read it in one call (step 1 saved it in "
         "`<scratchpad>/ship-sha-<n>.txt`), then type it into the record command (.claude/commands/ship.md "
