@@ -78,6 +78,34 @@ describe('SessionCta', () => {
     }
   );
 
+  it.each([
+    [
+      'a signed-out visitor',
+      { user: {}, features: { thinDeckAiOffer: true } },
+      'Sign up first',
+    ],
+    [
+      'a signed-in visitor',
+      {
+        user: { id: 7 },
+        locals: { owner: 7 },
+        features: { thinDeckAiOffer: true },
+      },
+      'Open the tool',
+    ],
+  ])(
+    'shows %s the same call to action with the thin-deck AI offer on',
+    async (_, userLocals, expected) => {
+      answerSession(userLocals);
+      renderCta();
+
+      expect(
+        await screen.findByRole('link', { name: expected })
+      ).toBeInTheDocument();
+      expect(screen.queryByRole('link', { name: 'Go to the tool' })).toBeNull();
+    }
+  );
+
   it.each(SIGNED_IN)(
     'shows %s the signed-in call to action',
     async (_, state) => {

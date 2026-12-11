@@ -4612,6 +4612,57 @@ describe('UploadForm analytics events', () => {
     ).toBeNull();
   });
 
+  it.each([
+    [
+      'signed-out',
+      {
+        user: { email_verified: false },
+        locals: {},
+        features: { thinDeckAiOffer: true },
+      },
+      'link',
+      'Create a free account',
+    ],
+    [
+      'signed-in',
+      {
+        user: { id: 42 },
+        locals: { owner: 42 },
+        features: { thinDeckAiOffer: true },
+      },
+      'button',
+      'Open Photo to Deck',
+    ],
+  ] as const)(
+    'keeps the %s image-only state the same with the thin-deck AI offer on',
+    async (_, data, role, name) => {
+      mockUseUserLocals.mockReturnValue({
+        data,
+        isLoading: false,
+        error: null,
+        isError: false,
+        refetch: vi.fn(),
+      } as unknown as ReturnType<typeof useUserLocals>);
+      onTestFinished(() => {
+        mockUseUserLocals.mockReturnValue({
+          data: undefined,
+          isLoading: false,
+          error: null,
+          isError: false,
+          refetch: vi.fn(),
+        } as unknown as ReturnType<typeof useUserLocals>);
+      });
+      stubImageOnlyFetch();
+
+      await submitImageOnly();
+
+      expect(await screen.findByRole(role, { name })).toBeInTheDocument();
+      expect(
+        screen.queryByRole('link', { name: 'Open Photo to Deck' })
+      ).toBeNull();
+    }
+  );
+
   it('tags image_only_photo_deck_clicked with the anonymous context', async () => {
     const trackMock = vi.mocked(track);
     trackMock.mockClear();
