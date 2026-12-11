@@ -52,7 +52,9 @@ it does not read (a glob or a variable in the program path), a script
 written to a file first, or a line appended to the ledger file by hand.
 
 Untouched: a review or comment with an inline body and no marker, a marker in
-a `gh pr create`/`edit` body (the merge gate never reads the PR body), and
+a `gh pr create`/`edit` body (the merge gate never reads a marker from the
+PR body; it reads the body only to compare it with the body a clearing reach
+pass read), and
 every command without `gh`. A short fake SHA
 (`sha=abc1234`) in an example is not a marker. Dependabot PRs need no marker
 (the merge gate exempts them, unchanged); a marker posted on one is checked
@@ -93,10 +95,11 @@ BODY_RECORD_COMMAND = (
     "python3 .claude/hooks/ship_ledger.py record <n> <full sha> <pass|block-body> reach <absolute body file path>"
 )
 ABSOLUTE_PATH = r"/[^\s;&|<>()$`'\"\\*?\[\]{}]*"
+BODY_FILE_PATH = r"(?!/dev/|/proc/)" + ABSOLUTE_PATH
 RECORD_FORM = re.compile(
     rf"(?:cd {ABSOLUTE_PATH} && )?"
     r"python3 \.claude/hooks/ship_ledger\.py record [1-9][0-9]{0,8} [0-9a-f]{40} "
-    rf"(?:(?:pass|block) (?:engineering|security|migration|reach)|(?:pass|block-body) reach {ABSOLUTE_PATH})"
+    rf"(?:(?:pass|block) (?:engineering|security|migration|reach)|(?:pass|block-body) reach {BODY_FILE_PATH})"
     r"(?: 2>&1)?"
 )
 
@@ -218,6 +221,7 @@ def ledger_violation(pr, sha, reason):
     return (
         f"Refusing the ship-review marker for PR {pr} at {sha[:7]}: {reason}. Run the step 2 review "
         f"fan-out on this head and record each reviewer's verdict with `{RECORD_COMMAND}` "
+        f"(a reach verdict: `{BODY_RECORD_COMMAND}`) "
         "(scopes: engineering, security, migration, reach; .claude/commands/ship.md step 2). A block "
         "clears only with a new commit and a fresh pass of the same scope, except a body-only reach block "
         "(`block-body`), which also clears with an edited PR body and a fresh reach pass recorded as "

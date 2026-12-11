@@ -260,7 +260,8 @@ def ledger_violation(number, pr_data, cwd):
         f"the review ledger does not back a pass for head {head[:7]}: {reason}. A marker on the PR is "
         "not enough on its own: run the /ship step 2 reviewers on this head in this checkout and record "
         "each verdict with `python3 .claude/hooks/ship_ledger.py record <n> <full sha> <pass|block> "
-        "<scope>`"
+        "<scope>` (a reach verdict: `python3 .claude/hooks/ship_ledger.py record <n> <full sha> "
+        "<pass|block-body> reach <absolute body file path>`)"
     )
 
 

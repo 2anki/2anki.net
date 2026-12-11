@@ -26,13 +26,15 @@ A reach verdict may name the body file the reach reviewer read:
 `block-body` is the reach reviewer's verdict that every BLOCKING finding is
 body-only: a missing or wrong row in `## Who else this reaches` whose named
 test already exists at the head. It is refused for any other scope, it must
-name its body file, and a plain `block` names none.
+name its body file, and a plain `block` names none. The body file must be a
+regular file outside `/dev/` and `/proc/`, and its digest is taken when the
+line is recorded, so record with the exact file the reviewer read.
 
 Each line is tab-separated: UTC time, PR number, SHA, verdict, scope, and the
 `git patch-id --verbatim` of the PR's diff against its merge base with
 `origin/main` (`-` when it could not be computed), plus, on a reach line that
 named a body file, a seventh field: the sha256 of that body with line endings
-folded and edge whitespace dropped (`body_digest`). Six-field lines parse as
+folded and leading and trailing whitespace dropped (`body_digest`). Six-field lines parse as
 before. `--verbatim` keeps
 whitespace, so two SHAs share a patch-id only when their diffs match byte for
 byte, which is how a rebase that did not change the patch keeps its review.
@@ -65,8 +67,12 @@ fresh same-scope review, with one exception: a `block-body` on the same patch
 clears when a `reach` pass for that patch, recorded after it, read a body
 whose digest differs from the block's. The merge gate also passes the live PR
 body, and then only a clearing pass that read that body counts, so an edit
-after the pass needs another reach pass. Every other block, a plain `reach`
-block included, refuses until the patch changes.
+after the pass needs another reach pass. With no patch-id (old git, or the
+head not local) only the exact SHA is the same patch, so a `block-body` on
+another SHA is handled like any earlier-head block: a later reach pass for
+this SHA answers it and the live body is not compared, as for a plain block.
+Every other block, a plain `reach` block included, refuses until the patch
+changes.
 
 `head_violation` is the one check, used by `check-ship-review-ledger.py` when
 a marker is posted and by `check-merge-status.py` at merge time.
@@ -76,6 +82,7 @@ import datetime
 import hashlib
 import os
 import re
+import stat
 import subprocess
 import sys
 import time
@@ -136,6 +143,7 @@ FULL_SHA = re.compile(r"[0-9a-f]{40}")
 PATCH_ID = re.compile(r"[0-9a-f]{40}")
 BODY_DIGEST = re.compile(r"[0-9a-f]{64}")
 MAX_BODY_BYTES = 1_000_000
+SPECIAL_ROOTS = ("/dev/", "/proc/")
 GIT_VERSION = re.compile(r"git version (\d+)\.(\d+)")
 VERBATIM_MIN_GIT = (2, 39)
 NO_PATCH_ID = "-"
@@ -422,7 +430,7 @@ def is_recorded_at(value):
 
 
 def body_digest(body):
-    """sha256 of a PR body with line endings folded to `\\n` and edge whitespace dropped.
+    """sha256 of a PR body with line endings folded to `\\n` and leading and trailing whitespace dropped.
 
     `gh pr view --jq .body` adds a newline and the web editor writes CRLF; neither is a body change.
     """
@@ -430,11 +438,21 @@ def body_digest(body):
     return hashlib.sha256(folded.encode("utf-8")).hexdigest()
 
 
+def is_special_path(path):
+    return any(candidate.startswith(SPECIAL_ROOTS) for candidate in (path, os.path.realpath(path)))
+
+
 def body_file_digest(path):
-    if not os.path.isabs(path) or not os.path.isfile(path):
+    """The digest of the regular file at absolute `path`, or None for a relative, special or unreadable path."""
+    if not os.path.isabs(path) or is_special_path(path):
         return None
+    resolved = os.path.realpath(path)
     try:
-        with open(path, "rb") as body:
+        if not stat.S_ISREG(os.stat(resolved).st_mode):
+            return None
+        with open(resolved, "rb") as body:
+            if not stat.S_ISREG(os.fstat(body.fileno()).st_mode):
+                return None
             return body_digest(body.read(MAX_BODY_BYTES).decode("utf-8", "replace"))
     except OSError:
         return None
@@ -646,7 +664,9 @@ def record(pr, sha, verdict, scope, cwd, now, body_file=None):
     if body_file is not None:
         body = body_file_digest(body_file)
         if body is None:
-            raise ValueError(f"body file {body_file!r} is not a readable file at an absolute path")
+            raise ValueError(
+                f"body file {body_file!r} is not a readable regular file at an absolute path outside /dev and /proc"
+            )
     cwd = toplevel(cwd)
     path = ledger_path(cwd) if cwd else None
     if path is None:

@@ -705,7 +705,6 @@ class MergeTimeLedgerTest(unittest.TestCase):
         self.repo.passes(1, self.head, "reach")
         self.assertEqual(self.merge(title="fix: keep the cards", files=files), {"continue": True})
 
-
     def body_only_reach_fix(self):
         self.repo.branch_from_main("held")
         self.head = self.repo.commit("src/lib/cards.ts", "export const x = 1;\n", "fix: keep the cards")
@@ -726,6 +725,13 @@ class MergeTimeLedgerTest(unittest.TestCase):
         refusal = output["hookSpecificOutput"]["permissionDecisionReason"]
         self.assertIn("review ledger does not back a pass", refusal)
         self.assertIn("the PR body changed after", refusal)
+
+    def test_a_null_or_empty_live_body_refuses_a_cleared_body_only_block(self):
+        self.body_only_reach_fix()
+        for body in (None, "", "   \n"):
+            output = self.merge(title="fix: keep the cards", files=("src/lib/cards.ts",), body=body)
+            refusal = output["hookSpecificOutput"]["permissionDecisionReason"]
+            self.assertIn("the PR body changed after", refusal, repr(body))
 
     def test_a_plain_reach_block_is_not_cleared_by_a_body_edit_at_merge_time(self):
         self.repo.branch_from_main("held")

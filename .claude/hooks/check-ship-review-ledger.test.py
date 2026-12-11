@@ -1105,6 +1105,8 @@ class RecordWrittenLiterallyTest(LedgerTestCase):
             self.record(self.first, "pass reach $BODY"),
             self.record(self.first, "pass reach /tmp/$(cat name)"),
             self.record(self.first, "pass reach /tmp/ship-body-*.txt"),
+            self.record(self.first, "pass reach /dev/stdin"),
+            self.record(self.first, "block-body reach /proc/self/fd/0"),
             self.record(self.first, "pass reach " + body + " " + body),
             self.record(self.first, "pass reach " + body) + "; cat " + body,
         ):
@@ -1320,12 +1322,24 @@ class BodyOnlyReachTest(LedgerTestCase):
             (("block-body", "reach"), "needs the body file"),
             (("pass", "engineering", path), "only a `reach` verdict"),
             (("block", "reach", path), "a plain block takes no body file"),
-            (("pass", "reach", path + ".missing"), "is not a readable file"),
-            (("pass", "reach", os.path.dirname(path)), "is not a readable file"),
+            (("pass", "reach", path + ".missing"), "is not a readable regular file"),
+            (("pass", "reach", os.path.dirname(path)), "is not a readable regular file"),
+            (("pass", "reach", "ship-body-5.txt"), "is not a readable regular file"),
         ):
             result = self.repo.record(7, self.head, *args)
             self.assertEqual(result.returncode, 2, args)
             self.assertIn(expected, result.stderr)
+        self.assertNotIn("\t7\t", self.repo.ledger_text())
+
+    def test_the_record_command_refuses_a_device_proc_fifo_or_a_link_to_one(self):
+        link = os.path.join(self.repo.path, "body-link.txt")
+        os.symlink(os.devnull, link)
+        fifo = os.path.join(self.repo.path, "body-fifo")
+        os.mkfifo(fifo)
+        for special in ("/dev/null", "/dev/stdin", "/proc/self/status", "/proc/self/fd/0", link, fifo):
+            result = self.repo.record(7, self.head, "pass", "reach", special)
+            self.assertEqual(result.returncode, 2, special)
+            self.assertIn("outside /dev and /proc", result.stderr)
         self.assertNotIn("\t7\t", self.repo.ledger_text())
 
     def test_a_reach_line_records_the_body_digest_in_a_seventh_field(self):
@@ -1368,6 +1382,18 @@ class BodyOnlyReachTest(LedgerTestCase):
         self.assertIn("the PR body changed after", reverted)
         edited = ship_ledger.head_violation("5", self.head, self.repo.path, live_body=ROWS_FIXED + "| edited |\n")
         self.assertIn("the PR body changed after", edited)
+
+    def test_with_no_patch_id_a_body_only_block_on_another_sha_is_an_earlier_head_block(self):
+        digest = ship_ledger.body_digest(ROWS_BLOCKED)
+        other = "b" * 40
+        block = ship_ledger.Entry("5", other, "block-body", "reach", None, digest)
+        live = ship_ledger.body_digest(ROWS_FIXED)
+        refused = ship_ledger.marker_violation([block], "5", self.head, None, ("reach",), live)
+        self.assertIn("no `reach` pass", refused)
+        answered = [block, ship_ledger.Entry("5", self.head, "pass", "reach", None)]
+        self.assertIsNone(ship_ledger.marker_violation(answered, "5", self.head, None, ("reach",), live))
+        same_sha = [ship_ledger.Entry("5", self.head, "block-body", "reach", None, digest), answered[1]]
+        self.assertIn("body-only `reach` block", ship_ledger.marker_violation(same_sha, "5", self.head, None, ("reach",), live))
 
     def test_a_normal_pr_is_not_held_to_its_live_body(self):
         self.repo.passes(5, self.head, "reach")
