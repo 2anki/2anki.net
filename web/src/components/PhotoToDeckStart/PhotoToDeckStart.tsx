@@ -24,12 +24,13 @@ interface Props {
 export function PhotoToDeckStart({ source }: Readonly<Props>) {
   const { t } = useTranslation('common');
   const { data, isLoading } = useUserLocals();
-  const signedIn = isLoading ? hasSessionHint() : data?.user?.id != null;
+  const loadedSignedIn = isLoading ? null : data?.user?.id != null;
+  const signedIn = loadedSignedIn ?? hasSessionHint();
 
   const onStart = () => {
     track('photo_landing_start_clicked', {
       path: source,
-      signed_in: signedIn,
+      signed_in: loadedSignedIn,
     });
   };
 

@@ -106,7 +106,7 @@ describe('PhotoToDeckStart', () => {
     fireEvent.click(loadingLink);
     expect(trackedEvents()).toContainEqual({
       name: 'photo_landing_start_clicked',
-      props: { path: '/convert/photo-to-anki', signed_in: true },
+      props: { path: '/convert/photo-to-anki', signed_in: null },
     });
 
     await act(async () => {
@@ -118,6 +118,44 @@ describe('PhotoToDeckStart', () => {
     expect(
       screen.queryByRole('link', { name: 'Create a free account' })
     ).not.toBeInTheDocument();
+  });
+
+  it('offers sign-up the moment an expired cookie turns out to have no session', async () => {
+    document.documentElement.dataset.auth = '1';
+    const release = holdSession();
+    renderStart();
+    expect(
+      screen.getByRole('link', { name: 'Open Photo to Deck' })
+    ).toHaveAttribute('href', '/photo-to-deck');
+
+    await act(async () => {
+      release({ email_verified: false });
+    });
+
+    const signUp = await screen.findByRole('link', {
+      name: 'Create a free account',
+    });
+    expect(
+      new URL(signUp.getAttribute('href') ?? '', 'https://x.test').pathname
+    ).toBe('/register');
+    expect(
+      screen.queryByRole('link', { name: 'Open Photo to Deck' })
+    ).not.toBeInTheDocument();
+  });
+
+  it('records a signed-out click when a session cookie hint loads as signed out', async () => {
+    document.documentElement.dataset.auth = '1';
+    answerSession({ email_verified: false });
+    renderStart();
+
+    fireEvent.click(
+      await screen.findByRole('link', { name: 'Create a free account' })
+    );
+
+    expect(trackedEvents()).toContainEqual({
+      name: 'photo_landing_start_clicked',
+      props: { path: '/convert/photo-to-anki', signed_in: false },
+    });
   });
 
   it('records a signed-in click once the session has loaded', async () => {
@@ -134,17 +172,17 @@ describe('PhotoToDeckStart', () => {
     });
   });
 
-  it('records which page the visitor started from', async () => {
-    answerSession({ email_verified: false });
+  it('records a click made before the session loads as unknown', () => {
+    holdSession();
     renderStart();
 
     fireEvent.click(
-      await screen.findByRole('link', { name: 'Create a free account' })
+      screen.getByRole('link', { name: 'Create a free account' })
     );
 
     expect(trackedEvents()).toContainEqual({
       name: 'photo_landing_start_clicked',
-      props: { path: '/convert/photo-to-anki', signed_in: false },
+      props: { path: '/convert/photo-to-anki', signed_in: null },
     });
   });
 });
