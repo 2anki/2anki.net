@@ -35,6 +35,7 @@ Signed in (UNVERIFIED, every photo is a paid Claude call):
 | --- | --- | --- |
 | signed-out | Web: login redirect. API: `RequireAuthentication` 401. | `web/src/App.tsx`, `src/routes/ImageOcclusionRouter.ts` |
 | free | 5 photos a month (`FREE_PHOTO_QUOTA_PER_MONTH`, counted from `vision_photo_converted` events); over it the API answers 429 `{used, limit}`. | `PhotoToFlashcardsUseCase` |
+| throwaway email, not paying, no bought credits | No free photos: 429 with code `disposable_email` (`used`, `limit` 0) before the photo is read; logs `photo_free_terms_refused`. Both reads fail open. | `losesFreePhotos` in `PhotoToFlashcardsUseCase` |
 | paying / pass holder | No photo quota; MCQ option available. | `isPaying` in the controller and use case |
 | Auto Sync | Paying when it has a subscription row or `patreon`. The route documents a 403 "Ankify access required" but nothing raises it. | `src/controllers/PhotoToFlashcardsController.ts` |
 | comp `ankify_access` only | Free quota. | `configureUserLocal.ts` |
