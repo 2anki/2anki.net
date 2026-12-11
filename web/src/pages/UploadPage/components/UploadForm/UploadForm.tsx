@@ -189,6 +189,7 @@ import { zipDroppedFiles } from './helpers/zipDroppedEntries';
 import {
   findRecoveredClaudeResend,
   findRecoveredUpload,
+  serverDateMs,
 } from './helpers/findRecoveredUpload';
 import { joinLiveSentences } from './helpers/joinLiveSentences';
 import {
@@ -1180,6 +1181,7 @@ function UploadForm({
   const [aiPreviewPending] = useState(aiPreviewCheckoutMarked);
   const [passResumeNotice, setPassResumeNotice] = useState<string | null>(null);
   const aiPreviewResumeRef = useRef(false);
+  const lastAnswerServerMsRef = useRef<number | null>(null);
 
   useEffect(() => {
     if (!isAuthenticated || claimAttemptedRef.current) return;
@@ -2555,6 +2557,7 @@ function UploadForm({
         onProgress: uploadProgress.report,
       });
       clearPendingUpload();
+      lastAnswerServerMsRef.current = serverDateMs(request.headers);
       if (!isResend) recordSender(uploadedFiles, request);
       if (request.redirected) {
         return handleUploadRedirect(request, uploadedFiles);
@@ -2637,6 +2640,9 @@ function UploadForm({
       ownerUnknown: sender === undefined,
       aiFlag: aiFlagSent,
       claudeResend,
+      ...(claudeResend && lastAnswerServerMsRef.current != null
+        ? { offeredAtServerMs: lastAnswerServerMsRef.current }
+        : {}),
     });
   };
 
@@ -2657,15 +2663,15 @@ function UploadForm({
       } catch {
         return false;
       }
-      const findRecovered =
+      const recovered =
         upload.claudeResend === true
-          ? findRecoveredClaudeResend
-          : findRecoveredUpload;
-      const recovered = findRecovered(
-        uploads,
-        upload.filename,
-        upload.submittedAt
-      );
+          ? findRecoveredClaudeResend(
+              uploads,
+              upload.filename,
+              upload.submittedAt,
+              upload.offeredAtServerMs
+            )
+          : findRecoveredUpload(uploads, upload.filename, upload.submittedAt);
       if (recovered == null || !stillWanted()) return false;
       showMyDecksCopy(recovered);
       return true;
@@ -2845,6 +2851,7 @@ function UploadForm({
     // The saved files go back under the account that saved them, even when
     // another tab signed in since this page last read the account.
     formData.set(KEPT_OWNER_FIELD, senderField(upload.ownerId));
+    lastAnswerServerMsRef.current = upload.offeredAtServerMs ?? null;
     resumedUploadRef.current = true;
     keepSubmittedFiles(upload.files, upload.ownerId);
     void runFileUpload(formData, upload.files, false, 'resume');

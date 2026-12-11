@@ -3,6 +3,7 @@ import type UserUpload from '../../../../../lib/interfaces/UserUpload';
 import {
   findRecoveredClaudeResend,
   findRecoveredUpload,
+  serverDateMs,
 } from './findRecoveredUpload';
 
 function upload(overrides: Partial<UserUpload>): UserUpload {
@@ -121,39 +122,81 @@ describe('findRecoveredUpload', () => {
   });
 });
 
+const HOUR_MS = 60 * 60 * 1000;
+const OFFERED_AT = Date.parse('2026-10-01T12:00:00.000Z');
+const EARLIER_DECK = upload({
+  key: 'earlier-deck',
+  filename: 'biochem',
+  created_at: '2026-10-01T12:00:00.400Z',
+});
+const CLAUDE_DECK = upload({
+  key: 'claude-deck',
+  filename: 'biochem',
+  created_at: '2026-10-01T12:00:40.000Z',
+});
+
 describe('findRecoveredClaudeResend', () => {
-  it('ignores the deck the same file made before the resend went out', () => {
-    const result = findRecoveredClaudeResend(
-      [
-        upload({
-          key: 'earlier-deck',
-          filename: 'biochem',
-          created_at: '2026-10-01T11:59:30.000Z',
-        }),
-      ],
-      'biochem.pdf',
-      SUBMITTED
-    );
-    expect(result).toBeNull();
+  it.each([
+    ['in step with the server', 0],
+    ['three hours ahead of the server', 3 * HOUR_MS],
+    ['three hours behind the server', -3 * HOUR_MS],
+  ])(
+    'skips the deck the offering screen made and finds the Claude deck with the browser clock %s',
+    (_clock, browserOffset) => {
+      const sentAt = OFFERED_AT + 5000 + browserOffset;
+
+      expect(
+        findRecoveredClaudeResend(
+          [EARLIER_DECK],
+          'biochem.pdf',
+          sentAt,
+          OFFERED_AT
+        )
+      ).toBeNull();
+      expect(
+        findRecoveredClaudeResend(
+          [EARLIER_DECK, CLAUDE_DECK],
+          'biochem.pdf',
+          sentAt,
+          OFFERED_AT
+        )?.key
+      ).toBe('claude-deck');
+    }
+  );
+
+  it('falls back to the browser send time for a save with no server time', () => {
+    const sentAt = OFFERED_AT + 5000;
+
+    expect(
+      findRecoveredClaudeResend(
+        [EARLIER_DECK],
+        'biochem.pdf',
+        sentAt,
+        undefined
+      )
+    ).toBeNull();
+    expect(
+      findRecoveredClaudeResend(
+        [EARLIER_DECK, CLAUDE_DECK],
+        'biochem.pdf',
+        sentAt,
+        undefined
+      )?.key
+    ).toBe('claude-deck');
+  });
+});
+
+describe('serverDateMs', () => {
+  it('reads the server time from the Date header', () => {
+    expect(
+      serverDateMs(new Headers({ Date: 'Thu, 01 Oct 2026 12:00:00 GMT' }))
+    ).toBe(OFFERED_AT);
   });
 
-  it('returns the deck made after the resend went out', () => {
-    const result = findRecoveredClaudeResend(
-      [
-        upload({
-          key: 'earlier-deck',
-          filename: 'biochem',
-          created_at: '2026-10-01T11:59:30.000Z',
-        }),
-        upload({
-          key: 'claude-deck',
-          filename: 'biochem',
-          created_at: '2026-10-01T12:00:40.000Z',
-        }),
-      ],
-      'biochem.pdf',
-      SUBMITTED
-    );
-    expect(result?.key).toBe('claude-deck');
+  it.each([
+    ['no Date header', new Headers()],
+    ['an unreadable Date header', new Headers({ Date: 'not a date' })],
+  ])('gives no server time for %s', (_case, headers) => {
+    expect(serverDateMs(headers)).toBeNull();
   });
 });

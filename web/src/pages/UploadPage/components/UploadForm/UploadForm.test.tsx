@@ -10651,7 +10651,7 @@ describe('UploadForm deck result and resends of kept files', () => {
     } as unknown as ReturnType<typeof get2ankiApi>);
   }
 
-  it('offers a signed-in buyer back from the Day Pass checkout the file they left, not the deck that file already made', async () => {
+  it('offers a signed-in buyer back from a Day Pass checkout the Claude resend an older page saved, not the deck that file already made', async () => {
     const tappedAt = Date.now();
     returnFromPassCheckout();
     deckInMyDecks(tappedAt - 20_000);
@@ -10693,6 +10693,127 @@ describe('UploadForm deck result and resends of kept files', () => {
     expect(screen.queryByRole('button', { name: 'Continue' })).toBeNull();
     expect(callsTo(fetchMock, '/api/upload/file')).toHaveLength(0);
   });
+
+  const HOUR_MS = 60 * 60 * 1000;
+
+  const serverDate = (ms: number) => ({ Date: new Date(ms).toUTCString() });
+
+  function myDecks(
+    decks: Array<{ key: string; filename: string; createdAt: number }>
+  ) {
+    mockGet2ankiApi.mockReturnValue({
+      startPassCheckout: vi.fn().mockResolvedValue({ status: 'error' }),
+      getUploads: vi.fn().mockResolvedValue(
+        decks.map((deck, index) => ({
+          id: String(index + 50),
+          size_mb: 1,
+          owner: 7,
+          key: deck.key,
+          filename: deck.filename,
+          object_id: `obj-${index}`,
+          created_at: new Date(deck.createdAt).toISOString(),
+          source: null,
+        }))
+      ),
+      getHeldDeck: vi.fn().mockResolvedValue(null),
+      getCheckoutPrices: vi.fn().mockResolvedValue(null),
+    } as unknown as ReturnType<typeof get2ankiApi>);
+  }
+
+  const interruptedResendCases: Array<[string, string, number, boolean]> = [
+    ['in step with the server', 'its Claude deck was made', 0, true],
+    ['in step with the server', 'no Claude deck was made', 0, false],
+    [
+      'three hours ahead of the server',
+      'its Claude deck was made',
+      3 * HOUR_MS,
+      true,
+    ],
+    [
+      'three hours ahead of the server',
+      'no Claude deck was made',
+      3 * HOUR_MS,
+      false,
+    ],
+    [
+      'three hours behind the server',
+      'its Claude deck was made',
+      -3 * HOUR_MS,
+      true,
+    ],
+    [
+      'three hours behind the server',
+      'no Claude deck was made',
+      -3 * HOUR_MS,
+      false,
+    ],
+  ];
+
+  const RECOVERED_NOTE =
+    "Your download didn't finish. The deck is saved to My decks.";
+
+  async function expectOneClaudeRun(fetchMock: Mock, claudeDeckMade: boolean) {
+    if (claudeDeckMade) {
+      expect(
+        await screen.findByRole('link', { name: 'Download deck' })
+      ).toHaveAttribute('href', '/api/download/u/notes-claude');
+      expect(screen.queryByRole('button', { name: 'Continue' })).toBeNull();
+      await settle();
+      expect(callsTo(fetchMock, '/api/upload/file')).toHaveLength(2);
+      return;
+    }
+    fireEvent.click(await screen.findByRole('button', { name: 'Continue' }));
+    const resent = await nthUpload(fetchMock, 3);
+    expect(resent.getAll('claude-ai-flashcards')).toEqual(['true']);
+    expect(resent.getAll('pdf-page-pairs')).toEqual(['false']);
+    await settle();
+    expect(callsTo(fetchMock, '/api/upload/file')).toHaveLength(3);
+    expect(screen.queryByText(RECOVERED_NOTE)).toBeNull();
+  }
+
+  it.each(interruptedResendCases)(
+    'runs an interrupted empty-state Make cards with AI once after a reload, with the browser clock %s, when %s',
+    async (_clock, _outcome, browserAhead, claudeDeckMade) => {
+      stubLeavingPage();
+      const serverNow = Date.now() - browserAhead;
+      const fetchMock = stubServer([
+        jsonAnswer(400, emptyExport, serverDate(serverNow)),
+        new Promise<never>(() => {}),
+        asyncJobAccepted,
+      ]);
+      const first = renderUploadForm(
+        <UploadForm setErrorMessage={vi.fn()} aiOn={false} />
+      );
+      await submitFiles(first.container, ['notes.html']);
+      fireEvent.click(
+        await screen.findByRole('button', { name: 'Make cards with AI' })
+      );
+      await waitFor(() =>
+        expect(callsTo(fetchMock, '/api/upload/file')).toHaveLength(2)
+      );
+      first.unmount();
+      myDecks([
+        {
+          key: 'notes-earlier',
+          filename: 'notes',
+          createdAt: serverNow - 2 * HOUR_MS,
+        },
+        ...(claudeDeckMade
+          ? [
+              {
+                key: 'notes-claude',
+                filename: 'notes',
+                createdAt: serverNow + 40_000,
+              },
+            ]
+          : []),
+      ]);
+
+      renderUploadForm(<UploadForm setErrorMessage={vi.fn()} aiOn={false} />);
+
+      await expectOneClaudeRun(fetchMock, claudeDeckMade);
+    }
+  );
 
   it('holds a Claude resend and says why when reading the account takes longer than two seconds', async () => {
     const fetchMock = stubServer([pdfQuestion]);
@@ -12695,6 +12816,47 @@ describe('UploadForm deck result and resends of kept files', () => {
         shown.closest('[role="status"], [role="alert"], [aria-live]')
       ).toBeNull();
     });
+
+    it.each(interruptedResendCases)(
+      'runs an interrupted gift remake once after a reload, with the browser clock %s, when %s',
+      async (_clock, _outcome, browserAhead, claudeDeckMade) => {
+        stubLeavingPage();
+        const serverNow = Date.now() - browserAhead;
+        const fetchMock = stubServer([
+          deckResponse(64, {
+            'X-Claude-Eligible': '1',
+            ...serverDate(serverNow),
+          }),
+          new Promise<never>(() => {}),
+          asyncJobAccepted,
+        ]);
+        const first = renderWithHeaderGift(activeGift);
+        await submitFiles(first.container, ['notes.pdf']);
+        fireEvent.click(
+          await screen.findByRole('button', { name: 'Make it with Claude' })
+        );
+        await waitFor(() =>
+          expect(callsTo(fetchMock, '/api/upload/file')).toHaveLength(2)
+        );
+        first.unmount();
+        myDecks([
+          { key: 'notes-first', filename: 'notes', createdAt: serverNow - 400 },
+          ...(claudeDeckMade
+            ? [
+                {
+                  key: 'notes-claude',
+                  filename: 'notes',
+                  createdAt: serverNow + 40_000,
+                },
+              ]
+            : []),
+        ]);
+
+        renderWithHeaderGift(activeGift);
+
+        await expectOneClaudeRun(fetchMock, claudeDeckMade);
+      }
+    );
 
     it('gives a thin deck the redo line, and still says why the deck is thin', async () => {
       setUserLocals(freeSignedIn);

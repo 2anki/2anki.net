@@ -20,6 +20,9 @@ export interface PendingUpload {
   // Sent by a Claude button, so a resume asks for Claude again with two pages
   // make one card off. Saves from before this field read as not one.
   claudeResend?: boolean;
+  // For a Claude resend: the server's Date on the answer whose screen offered
+  // it, so recovery can tell the deck that screen made from the resend's own.
+  offeredAtServerMs?: number;
 }
 
 export interface PendingUploadStore {
