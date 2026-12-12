@@ -1,0 +1,6 @@
+{
+  "id": "2026-12-12-account-emails-show-names-as-written",
+  "date": "2026-12-12",
+  "type": "fix",
+  "title": "Reminder and account emails show your name, deck name and address as plain text, even with symbols in them"
+}
