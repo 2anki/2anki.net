@@ -1,11 +1,11 @@
 ---
 name: verify-2anki
-description: Launch the 2anki.net stack locally (Express API on :2020, Vite web on :3000), drive a feature the way a user does with Playwright, and keep screenshots, console, network and the resulting deck as proof. Covers upload and convert, Notion conversion, the MCP connector, photo to deck, the limit wall and pricing, held decks, My decks, sign-in, Ankify, mind maps, print, apkg to CSV and image occlusion. Use it to prove a web or API change works before a PR, for a browser check, or when you need to know which visitors reach a surface (features/README.md).
+description: Launch the 2anki.net stack locally (Express API on :2020, Vite web on :3000), drive a feature the way a user does with Playwright, and keep screenshots, console, network and the resulting deck as proof. Covers upload and convert, Notion conversion, the MCP connector, photo to deck, the limit wall and pricing, held decks, My decks, sign-in, Ankify, mind maps, print, apkg to CSV and image occlusion. Use it to prove a web or API change works before a PR, for a browser check, or to find a feature's routes and entry files (features/README.md).
 ---
 
 # verify-2anki
 
-Drive the real app, not mocks: real server, real database, real `create_deck` Python. The feature map in `features/` says what exists, how a user reaches it, who can reach it and how to drive it. Start there: `features/README.md`.
+Drive the real app, not mocks: real server, real database, real `create_deck` Python. The feature map in `features/` lists each feature's web routes, API routes and entry files, and how to drive it. Start there: `features/README.md`.
 
 All helpers live in `.claude/skills/verify-2anki/scripts/` and are run from the repository root (a worktree works).
 
@@ -51,7 +51,7 @@ node .claude/skills/verify-2anki/scripts/drive.mjs smoke <route>
 
 - `upload` is the proven journey: open the route, dismiss the cookie banner ("Only necessary"), set `input#pakker[type="file"]` (auto-submits), click "Convert anyway" when the Markdown gate shows, wait for `POST /api/upload/file`, catch the browser download, wait for the "Download deck" button, then open the `.apkg` with `inspect-apkg.py`. Default file: `fixtures/capitals.md` (nested bullets, 3 notes, deck "Capitals"; the recipe then checks for exactly 3 notes, `--expect-notes N` for your own file).
 - `smoke` loads any route and screenshots it; use it for the signed-out view of every mapped feature (`/pricing/?ref=mcp`, `/limit?kind=anonymous&cards=40`, `/notion`).
-- For anything else, write the steps from the feature file's "Driving it" section. Prefer roles with exact names (`getByRole('button', { name: 'Convert anyway', exact: true })`), ids and `data-testid`s. A non-exact role name also matches the file input, whose label wraps the whole dropzone.
+- For anything else, start from the feature file's "How to verify" section and its entry files. Prefer roles with exact names (`getByRole('button', { name: 'Convert anyway', exact: true })`), ids and `data-testid`s. A non-exact role name also matches the file input, whose label wraps the whole dropzone.
 - MCP is driven with curl; see `features/mcp-connector.md`.
 
 ## Evidence
@@ -92,7 +92,7 @@ Kills only the two process groups `launch` recorded, and only while their leader
 - Launch applies the checkout's migrations to the shared local database `n` (`setupDatabase` runs `migrate.latest` on boot). A branch with a new migration changes the database every other checkout uses.
 - The server starts the background jobs on boot, the Ankify polling worker included, against that same database.
 - Through :3000 Vite serves every page and only `/api` is proxied, so server-side page routes do not run: `DefaultRouter`'s `/notion` login redirect, the `/pricing` connector arrival count, prerendered HTML and the `data-auth` hint from `sendIndex`. Those need a built web served by the server, which this skill does not do (UNVERIFIED).
-- The local `.env` holds placeholders for Stripe and `SPACES_*` storage and no Notion, SendGrid or OAuth credentials. It holds a developer Anthropic key, and the guard does not refuse one (from the file or exported in the shell), so a driven Claude path spends real credits. Checkout, stored decks, holds, previews, emails and Notion paths cannot be proven locally, and Claude paths were not driven; each feature file marks them UNVERIFIED.
+- The local `.env` holds placeholders for Stripe and `SPACES_*` storage and no Notion, SendGrid or OAuth credentials. It holds a developer Anthropic key, and the guard does not refuse one (from the file or exported in the shell), so a driven Claude path spends real credits. Checkout, stored decks, holds, previews, emails and Notion paths cannot be proven locally.
 - No seeded user: every signed-in journey is UNVERIFIED until a run signs in. Do not create accounts or touch auth code to get one.
 - `POST /api/upload/file` needs an allowed `Origin`; drive uploads from the browser, not curl.
 - `drive.mjs` needs Playwright's Chromium under `~/.cache/ms-playwright`; if it is missing, run `pnpm --filter 2anki-web exec playwright install chromium` once.
