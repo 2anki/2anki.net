@@ -86,18 +86,36 @@ function firstSheetRows(workbook: XLSX.WorkBook): TabularRow[] {
   return sheetRows(workbook.Sheets[workbook.SheetNames[0]]);
 }
 
-// A whole XML or HTML document saved under a text name. SheetJS reads the ones
-// holding a table and throws on the rest; those have no rows to offer, and the
-// empty deck that follows says so better than its internal error would.
-function rowsFromMarkupDocument(bytes: Buffer, fileName: string): TabularRow[] {
+// A file saved under a text name that SheetJS opens as a workbook: an XML or
+// HTML document, or a zip archive. It reads the ones holding a table and throws
+// on the rest; those have no rows to offer, and the empty deck that follows
+// says so better than its internal error would.
+function rowsFromMislabeledWorkbook(
+  bytes: Buffer,
+  fileName: string,
+  contents: 'markup document' | 'zip archive'
+): TabularRow[] {
   try {
     return firstSheetRows(readWorkbook(bytes, fileName));
   } catch (error) {
-    console.warn('[csv] markup document has no readable table', {
+    console.warn(`[csv] ${contents} has no readable table`, {
       kind: (error as Error).name,
     });
     return [];
   }
+}
+
+const ZIP_SIGNATURE_LETTERS = Buffer.from('PK');
+const HIGHEST_ZIP_RECORD_BYTE = 0x08;
+
+// The same four bytes SheetJS looks at before it opens its input as a zip.
+function opensAsZipArchive(buffer: Buffer): boolean {
+  const bytes = withoutByteOrderMark(buffer);
+  return (
+    bytes.subarray(0, 2).equals(ZIP_SIGNATURE_LETTERS) &&
+    bytes[2] <= HIGHEST_ZIP_RECORD_BYTE &&
+    bytes[3] <= HIGHEST_ZIP_RECORD_BYTE
+  );
 }
 
 // SheetJS reads any input opening with "<" as an XML or HTML workbook, once it
@@ -149,13 +167,16 @@ function opensWithDelimitedRow(bytes: Buffer): boolean {
 }
 
 export function rowsFromBuffer(buffer: Buffer, fileName = ''): TabularRow[] {
+  if (opensAsZipArchive(buffer)) {
+    return rowsFromMislabeledWorkbook(buffer, fileName, 'zip archive');
+  }
   const bytes = withoutLeadingWhitespace(withoutByteOrderMark(buffer));
   if (bytes[0] !== LESS_THAN) {
     return firstSheetRows(readWorkbook(buffer, fileName));
   }
   return opensWithDelimitedRow(bytes)
     ? rowsFromTextOpeningWithTag(bytes, fileName)
-    : rowsFromMarkupDocument(bytes, fileName);
+    : rowsFromMislabeledWorkbook(bytes, fileName, 'markup document');
 }
 
 // SheetJS keeps hidden and very hidden sheets in SheetNames, marking them in
