@@ -2336,6 +2336,7 @@ function UploadForm({
     if (deck == null || !stillWanted()) return false;
 
     clearPendingUpload();
+    setPassResumeNotice(null);
     setDeckName(target.name.replace(/\.[^.]+$/, ''));
     setCardCount(null);
     setDownloadLink(globalThis.URL.createObjectURL(deck));

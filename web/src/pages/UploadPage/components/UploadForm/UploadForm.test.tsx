@@ -11133,6 +11133,116 @@ describe('UploadForm deck result and resends of kept files', () => {
     }
   );
 
+  function stubSignedOutPassReturn() {
+    setUserLocals(signedOut);
+    vi.stubGlobal('location', {
+      search: '?pass_session=cs_return',
+      href: 'http://localhost/upload?pass_session=cs_return',
+      origin: 'http://localhost',
+    });
+  }
+
+  it.each([
+    {
+      row: 'with a recovery token, the deck it made and no drop-again notice',
+      recoveryToken: '0b7e4c2a-3f1d-4e9a-8c6b-5d2f1a7e9c30',
+    },
+    {
+      row: 'without a recovery token, the drop-again notice and a Continue',
+      recoveryToken: null,
+    },
+  ])(
+    'gives a signed-out buyer back from a Day Pass checkout with no held deck and an ordinary saved file $row, sending nothing until tapped',
+    async ({ recoveryToken }) => {
+      stubSignedOutPassReturn();
+      await saveInterruptedUpload({
+        recoveryToken,
+        ownerId: null,
+        claudeResend: false,
+      });
+      globalThis.URL.createObjectURL = vi.fn(() => 'blob:recovered');
+      const getAnonymousRecoveredDeck = vi
+        .fn()
+        .mockResolvedValue(new Blob(['apkg']));
+      mockGet2ankiApi.mockReturnValue({
+        startPassCheckout: vi.fn(),
+        getUploads: vi.fn().mockResolvedValue([]),
+        getHeldDeck: vi.fn().mockResolvedValue(null),
+        getCheckoutPrices: vi.fn().mockResolvedValue(null),
+        claimHeldDeckWithPass: vi.fn().mockResolvedValue(statusResponse(404)),
+        resumeAiPreview: vi.fn().mockResolvedValue(statusResponse(404)),
+        getAnonymousRecoveredDeck,
+      } as unknown as ReturnType<typeof get2ankiApi>);
+      const fetchMock = stubServer([]);
+
+      renderUploadForm(<UploadForm setErrorMessage={vi.fn()} aiOn={false} />);
+
+      if (recoveryToken == null) {
+        expect(
+          await screen.findByRole('button', { name: 'Continue' })
+        ).toBeInTheDocument();
+        expect(screen.getByText(DROP_AGAIN_NOTICE)).toBeInTheDocument();
+        expect(
+          screen.queryByRole('link', { name: 'Download deck' })
+        ).toBeNull();
+        expect(getAnonymousRecoveredDeck).not.toHaveBeenCalled();
+      } else {
+        expect(
+          await screen.findByRole('link', { name: 'Download deck' })
+        ).toHaveAttribute('href', 'blob:recovered');
+        expect(getAnonymousRecoveredDeck).toHaveBeenCalledWith(recoveryToken);
+        expect(screen.queryByText(DROP_AGAIN_NOTICE)).toBeNull();
+        expect(screen.queryByRole('button', { name: 'Continue' })).toBeNull();
+      }
+      await settle();
+      expect(callsTo(fetchMock, '/api/upload/file')).toHaveLength(0);
+    }
+  );
+
+  it.each([
+    {
+      row: 'the held deck is delivered',
+      held: () => apkgResumeResponse(),
+      preview: () => statusResponse(404),
+    },
+    {
+      row: 'the AI preview resume answers with the deck',
+      held: () => statusResponse(404),
+      preview: () => apkgResumeResponse(),
+    },
+  ])(
+    'lands the deck for a signed-out buyer back from a Day Pass checkout with an ordinary saved file, offers no Continue and clears the saved file, when $row',
+    async ({ held, preview }) => {
+      stubSignedOutPassReturn();
+      await saveInterruptedUpload({
+        recoveryToken: null,
+        ownerId: null,
+        claudeResend: false,
+      });
+      globalThis.URL.createObjectURL = vi.fn(() => 'blob:deck');
+      mockGet2ankiApi.mockReturnValue({
+        startPassCheckout: vi.fn(),
+        getUploads: vi.fn().mockResolvedValue([]),
+        getHeldDeck: vi.fn().mockResolvedValue(null),
+        getCheckoutPrices: vi.fn().mockResolvedValue(null),
+        claimHeldDeckWithPass: vi.fn().mockResolvedValue(held()),
+        resumeAiPreview: vi.fn().mockResolvedValue(preview()),
+      } as unknown as ReturnType<typeof get2ankiApi>);
+      const fetchMock = stubServer([]);
+
+      renderUploadForm(<UploadForm setErrorMessage={vi.fn()} aiOn={false} />);
+
+      expect(
+        await screen.findByText('Your deck is ready: 58 cards.')
+      ).toBeInTheDocument();
+      await settle();
+      expect(screen.queryByRole('button', { name: 'Continue' })).toBeNull();
+      expect(screen.queryByText(DROP_AGAIN_NOTICE)).toBeNull();
+      expect(callsTo(fetchMock, '/api/upload/file')).toHaveLength(0);
+      expect(await getPendingUploadStore().load()).toBeNull();
+    }
+  );
+
   it('holds a Claude resend and says why when reading the account takes longer than two seconds', async () => {
     const fetchMock = stubServer([pdfQuestion]);
     const { container } = renderUploadForm(
