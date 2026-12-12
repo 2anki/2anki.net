@@ -430,7 +430,8 @@ describe('native app Notion connect is switched off', () => {
     expect(res.status).toHaveBeenCalledWith(503);
     expect(res.json).toHaveBeenCalledWith({
       code: 'native_notion_connect_unavailable',
-      message: 'Connect Notion in the iOS app is temporarily unavailable.',
+      message:
+        'Connect Notion in the iOS app is temporarily unavailable. Connect on 2anki.net instead.',
     });
     expect(res.send).not.toHaveBeenCalled();
     expect(repo.getNotionData).not.toHaveBeenCalled();

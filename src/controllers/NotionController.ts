@@ -313,7 +313,8 @@ class NotionController {
       }
       return res.status(503).json({
         code: 'native_notion_connect_unavailable',
-        message: 'Connect Notion in the iOS app is temporarily unavailable.',
+        message:
+          'Connect Notion in the iOS app is temporarily unavailable. Connect on 2anki.net instead.',
       });
     }
 
