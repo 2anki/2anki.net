@@ -10891,6 +10891,38 @@ describe('UploadForm deck result and resends of kept files', () => {
     expect(callsTo(fetchMock, '/api/upload/file')).toHaveLength(2);
   });
 
+  it('shows the deck a signed-out Claude resend made, found by its recovery token, when its offering answer had no server time', async () => {
+    const token = '5c1d7e2a-9b3f-4a6e-8d2c-7f1e3b9a4c60';
+    setUserLocals(signedOut);
+    await saveInterruptedUpload({
+      recoveryToken: token,
+      ownerId: null,
+      aiFlag: 'true',
+      claudeResend: true,
+    });
+    globalThis.URL.createObjectURL = vi.fn(() => 'blob:recovered');
+    const getAnonymousRecoveredDeck = vi
+      .fn()
+      .mockResolvedValue(new Blob(['apkg']));
+    mockGet2ankiApi.mockReturnValue({
+      startPassCheckout: vi.fn(),
+      getUploads: vi.fn().mockResolvedValue([]),
+      getHeldDeck: vi.fn().mockResolvedValue(null),
+      getAnonymousRecoveredDeck,
+    } as unknown as ReturnType<typeof get2ankiApi>);
+    const fetchMock = stubServer([]);
+
+    renderUploadForm(<UploadForm setErrorMessage={vi.fn()} aiOn={false} />);
+
+    expect(
+      await screen.findByRole('link', { name: 'Download deck' })
+    ).toHaveAttribute('href', 'blob:recovered');
+    expect(getAnonymousRecoveredDeck).toHaveBeenCalledWith(token);
+    expect(screen.queryByRole('button', { name: 'Continue' })).toBeNull();
+    await settle();
+    expect(callsTo(fetchMock, '/api/upload/file')).toHaveLength(0);
+  });
+
   it.each(interruptedResendCases)(
     'runs an interrupted empty-state Make cards with AI once after a reload, with the browser clock %s, when %s',
     async (_clock, _outcome, browserAhead, claudeDeckMade) => {

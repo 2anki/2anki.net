@@ -2656,12 +2656,12 @@ function UploadForm({
     // Another flow (a held-deck claim, a pass resume, a new drop) may have
     // started while this looked: never put a recovered deck over it.
     const stillWanted = () => zoneStateRef.current === expectedState;
-    // With no server time a Claude resend's deck cannot be told from the one
-    // its screen made, so the visitor decides with Continue.
     const claudeOfferedAt =
       upload.claudeResend === true ? upload.offeredAtServerMs : undefined;
-    if (upload.claudeResend === true && claudeOfferedAt == null) return false;
     if (isAuthenticated && upload.ownerId != null) {
+      // With no server time a Claude resend's deck cannot be told from the one
+      // its screen made, so the visitor decides with Continue.
+      if (upload.claudeResend === true && claudeOfferedAt == null) return false;
       let uploads: UserUpload[];
       try {
         uploads = await get2ankiApi().getUploads();
