@@ -64,7 +64,7 @@ import { sendErrorResponse } from './middleware/ErrorHandler';
 import { exportNoteTypeToApkg } from '../lib/templates/exportNoteTypeToApkg';
 import { listEditorStarters } from '../services/starters';
 
-describe('POST /api/templates/export with field names that differ only in case', () => {
+describe('POST /api/templates/export with repeated field names', () => {
   let server: http.Server;
   let baseUrl: string;
 
@@ -96,23 +96,42 @@ describe('POST /api/templates/export with field names that differ only in case',
     vi.mocked(exportNoteTypeToApkg).mockClear();
   });
 
-  it('answers 400 for two fields named Front and front and builds nothing', async () => {
+  function exportWithExtraField(toName: (first: string) => string) {
     const { noteType, previewData } = listEditorStarters()[0];
     const first = noteType.flds[0];
-    const clash = {
+    const extra = {
       ...first,
-      name: ` ${first.name.toLowerCase()} `,
+      name: toName(first.name),
       ord: noteType.flds.length,
     };
-
-    const res = await fetch(`${baseUrl}/api/templates/export`, {
+    return fetch(`${baseUrl}/api/templates/export`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({
-        noteType: { ...noteType, flds: [...noteType.flds, clash] },
+        noteType: { ...noteType, flds: [...noteType.flds, extra] },
         previewData,
       }),
     });
+  }
+
+  it.each([
+    ['signed out', null],
+    ['signed in', 7],
+  ])(
+    'exports names that differ only in case when %s',
+    async (_label, owner) => {
+      signedIn.owner = owner;
+
+      const res = await exportWithExtraField((name) => name.toLowerCase());
+
+      expect(res.status).toBe(200);
+      expect(res.headers.get('content-type')).toBe('application/octet-stream');
+      expect(exportNoteTypeToApkg).toHaveBeenCalledTimes(1);
+    }
+  );
+
+  it('answers 400 for two fields with the same name and builds nothing', async () => {
+    const res = await exportWithExtraField((name) => name);
 
     expect(res.status).toBe(400);
     expect(await res.json()).toEqual({

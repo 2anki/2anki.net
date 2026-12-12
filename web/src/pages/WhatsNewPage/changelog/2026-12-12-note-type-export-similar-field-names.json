@@ -1,0 +1,6 @@
+{
+  "id": "2026-12-12-note-type-export-similar-field-names",
+  "date": "2026-12-12",
+  "type": "fix",
+  "title": "Note types with fields like Front and front export to a deck Anki can open, with a + added to the second name"
+}

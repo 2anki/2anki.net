@@ -22,13 +22,30 @@ describe('checkExportBounds with repeated field names', () => {
     );
   });
 
-  it('treats names that differ only in case or surrounding spaces as the same field', () => {
+  it.each([
+    ['case', 'Front', 'front'],
+    ['surrounding spaces', 'Front', 'Front '],
+  ])('accepts two field names that differ only in %s', (_label, a, b) => {
     const result = checkExportBounds(
-      { tmpls: oneCardType, flds: [{ name: 'Front' }, { name: ' front ' }] },
-      { Front: 'a' }
+      { tmpls: oneCardType, flds: [{ name: a }, { name: b }] },
+      { [a]: 'a', [b]: 'b' }
     );
 
-    expect(result.ok).toBe(false);
+    expect(result).toEqual({ ok: true });
+  });
+
+  it('caps the summed example text of names that differ only in case', () => {
+    const value = 'x'.repeat(MAX_EXPORT_PREVIEW_BYTES / 2);
+    const result = checkExportBounds(
+      { tmpls: oneCardType, flds: [{ name: 'Front' }, { name: 'front' }] },
+      { Front: value, front: value }
+    );
+
+    expect(result).toEqual({
+      ok: false,
+      message:
+        'The example card text is too long to export. Shorten it and try again.',
+    });
   });
 
   it('accepts distinct field names whose example text fits once expanded', () => {

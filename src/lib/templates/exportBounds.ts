@@ -93,9 +93,9 @@ function fieldName(field: unknown): string {
 function hasDuplicateFieldNames(flds: unknown[]): boolean {
   const seen = new Set<string>();
   for (const field of flds) {
-    const key = fieldName(field).trim().toLowerCase();
-    if (seen.has(key)) return true;
-    seen.add(key);
+    const name = fieldName(field);
+    if (seen.has(name)) return true;
+    seen.add(name);
   }
   return false;
 }
