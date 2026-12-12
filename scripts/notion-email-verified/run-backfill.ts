@@ -7,9 +7,10 @@ const BATCH_SIZE = 500;
 const USAGE = [
   'Usage: npx tsx --env-file=.env scripts/notion-email-verified/run-backfill.ts [--write]',
   '',
-  'Finds every unconfirmed account whose stored Notion sign-in or connection',
-  'response names the same address with email_verified true, and no plan on',
-  'that address, and prints how many it would confirm. Nothing is written',
+  'Finds every unconfirmed account created through a Notion sign-in whose',
+  'stored Notion response names the same address with email_verified true,',
+  'and no plan on that address, and prints how many it would confirm.',
+  'Accounts created any other way are left to a live sign-in. Nothing is written',
   'without --write. Safe to run again: confirmed accounts no longer match.',
   'It prints counts only.',
 ].join('\n');

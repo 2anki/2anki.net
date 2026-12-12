@@ -266,11 +266,18 @@ class UsersService {
     return this.repository.markAnkifyWelcomeSeen(owner);
   }
 
+  private confirmAddress(userId: string, method: EmailVerificationMethod) {
+    if (method === 'password_reset') {
+      return this.repository.markEmailVerifiedAfterReset(userId);
+    }
+    if (method === 'notion') {
+      return this.repository.markEmailVerifiedEndingEarlierAccess(userId);
+    }
+    return this.repository.markEmailVerified(userId);
+  }
+
   async markEmailVerified(userId: string, method: EmailVerificationMethod) {
-    const result =
-      method === 'password_reset'
-        ? await this.repository.markEmailVerifiedAfterReset(userId)
-        : await this.repository.markEmailVerified(userId);
+    const result = await this.confirmAddress(userId, method);
     const numericUserId = Number(userId);
     if (Number.isFinite(numericUserId)) {
       track('email_verified', {

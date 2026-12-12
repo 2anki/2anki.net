@@ -2488,7 +2488,7 @@ describe('UsersController.loginWithNotion — error recording', () => {
 
   it('records oauth_user_creation_failed when user lookup returns null after register', async () => {
     const { controller, recordExecute } = buildNotionController(
-      { email: 'n@notion.so', name: 'N', accessData: {} },
+      { email: 'n@notion.so', name: 'N', emailVerified: true, accessData: {} },
       null
     );
     const req = {
@@ -2700,6 +2700,7 @@ describe('UsersController.loginWithNotion', () => {
         vi.fn().mockResolvedValue({
           email: 'n@example.com',
           name: 'Notion User',
+          emailVerified: true,
           accessData: {},
         }),
       getHashPassword: vi.fn().mockReturnValue('hashed'),
@@ -2708,12 +2709,16 @@ describe('UsersController.loginWithNotion', () => {
       persistToken:
         overrides?.persistToken ?? vi.fn().mockResolvedValue(undefined),
     } as unknown as AuthenticationService;
+    const recordExecute = vi.fn().mockResolvedValue(undefined);
     const controller = new UsersController(
       userService,
       authService,
-      buildNotionDb()
+      buildNotionDb(),
+      {
+        execute: recordExecute,
+      } as unknown as import('../usecases/observability/RecordUserVisibleErrorUseCase').RecordUserVisibleErrorUseCase
     );
-    return { controller, userService, authService };
+    return { controller, userService, authService, recordExecute };
   };
 
   const buildNotionRes = () => {
@@ -2807,24 +2812,35 @@ describe('UsersController.loginWithNotion', () => {
       accessData: {},
     });
 
-  it('leaves the address unconfirmed when Notion does not report it verified', async () => {
-    const { controller, userService } = buildNotionController({
-      getUserFrom: vi
-        .fn()
-        .mockResolvedValue({ id: 12, email: 'n@example.com' }),
-      loginWithNotion: notionLogin(false),
-    });
-    const res = buildNotionRes();
+  it.each([
+    ['an existing account', { id: 12, email: 'n@example.com' }],
+    ['a new account', null],
+  ])(
+    'sends a Notion sign-in to %s to the email link when Notion has not verified the address',
+    async (_label, existingUser) => {
+      const { controller, userService, authService, recordExecute } =
+        buildNotionController({
+          getUserFrom: vi.fn().mockResolvedValue(existingUser),
+          loginWithNotion: notionLogin(false),
+        });
+      const res = buildNotionRes();
 
-    await controller.loginWithNotion(notionSignInRequest(), res);
+      await controller.loginWithNotion(notionSignInRequest(), res);
 
-    expect(res.cookie).toHaveBeenCalledWith(
-      'token',
-      'notion-jwt',
-      expect.anything()
-    );
-    expect(userService.markEmailVerified).not.toHaveBeenCalled();
-  });
+      expect(res.redirect).toHaveBeenCalledWith(
+        '/login?error=notion_email_unverified'
+      );
+      expect(res.cookie).not.toHaveBeenCalled();
+      expect(authService.newJWTToken).not.toHaveBeenCalled();
+      expect(userService.registerVerifiedIdentity).not.toHaveBeenCalled();
+      expect(userService.markEmailVerified).not.toHaveBeenCalled();
+      expect(recordExecute).toHaveBeenCalledWith({
+        userId: null,
+        surface: 'oauth_notion',
+        code: 'oauth_email_not_verified',
+      });
+    }
+  );
 
   it('confirms an existing account the Notion-verified address signs in to', async () => {
     const { controller, userService } = buildNotionController({
@@ -3201,11 +3217,13 @@ describe('UsersController cookie options — 30-day persistent session', () => {
       getUserFrom: vi.fn().mockResolvedValue(mockUser),
       registerVerifiedIdentity: vi.fn().mockResolvedValue([{ id: 11 }]),
       updateLastLoginAt: vi.fn().mockResolvedValue(undefined),
+      markEmailVerified: vi.fn().mockResolvedValue(1),
     } as unknown as UsersService;
     const authService = {
       loginWithNotion: vi.fn().mockResolvedValue({
         email: 'n@example.com',
         name: 'N',
+        emailVerified: true,
         accessData: {},
       }),
       getHashPassword: vi.fn().mockReturnValue('hashed'),
@@ -4595,6 +4613,7 @@ describe('UsersController — sign-in returns a connector to the authorize scree
       loginWithNotion: vi.fn().mockResolvedValue({
         email: 'u@example.com',
         name: 'U',
+        emailVerified: true,
         accessData: {},
       }),
       loginWithMicrosoft: vi.fn().mockResolvedValue({
@@ -5548,6 +5567,7 @@ describe('UsersController — provider sign-ins bind the OAuth state to the brow
       loginWithNotion: vi.fn().mockResolvedValue({
         email: 'u@example.com',
         name: 'U',
+        emailVerified: true,
         accessData: {},
       }),
     };

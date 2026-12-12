@@ -10,6 +10,7 @@ const ERROR_MESSAGE_KEYS = new Map([
   ['google_signin_expired', 'auth.topMessage.googleExpired'],
   ['microsoft_signin_expired', 'auth.topMessage.microsoftExpired'],
   ['notion_signin_expired', 'auth.topMessage.notionExpired'],
+  ['notion_email_unverified', 'auth.topMessage.notionEmailUnverified'],
 ]);
 
 function TopMessage() {

@@ -1431,6 +1431,14 @@ class UsersController {
     }
 
     const { email, name, emailVerified, accessData } = loginRequest;
+    if (!emailVerified) {
+      await this.recordError?.execute({
+        userId: null,
+        surface: 'oauth_notion',
+        code: 'oauth_email_not_verified',
+      });
+      return res.redirect('/login?error=notion_email_unverified');
+    }
     let user = await this.userService.getUserFrom(email);
     const isNewUser = !user;
     if (!user) {
@@ -1473,9 +1481,7 @@ class UsersController {
     }
 
     if (!isNewUser) recordUnverifiedSignin(user, 'notion');
-    if (emailVerified) {
-      await this.userService.markEmailVerified(user.id.toString(), 'notion');
-    }
+    await this.userService.markEmailVerified(user.id.toString(), 'notion');
 
     const token = await this.authService.newJWTToken(user.id);
     if (!token) {

@@ -21,6 +21,8 @@ export type { SignupCountryCount };
 // Matches the magic-link window in MagicTokenRepository.
 export const RESET_TOKEN_TTL_MS = 15 * 60 * 1000;
 
+const NOTION_SIGNUP_ORIGIN = 'notion_oauth';
+
 export type EmailChangeResult =
   | { ok: true }
   | { ok: false; reason: 'invalid_token' | 'email_taken' };
@@ -226,14 +228,12 @@ class UsersRepository {
     return Number(await this.buildFlagDisposableEmailQuery(ids));
   }
 
-  // The stored Notion OAuth response verified this account's own address, and
-  // no plan sits on it: a plan there needs the live sign-in, which ends an
-  // unproven holder's sessions before confirming.
   private unconfirmedAccountsNotionProves() {
     return this.database(`${this.table} as u`)
       .join('notion_tokens as nt', 'nt.owner', 'u.id')
       .select('u.id')
       .where('u.email_verified', false)
+      .where('u.signup_origin', NOTION_SIGNUP_ORIGIN)
       .whereRaw(
         "lower(trim(nt.notion_owner -> 'user' -> 'person' ->> 'email')) = lower(trim(u.email))"
       )
@@ -669,16 +669,35 @@ class UsersRepository {
     trx: Knex.Transaction,
     userId: string
   ): Promise<boolean> {
+    const unprovenAddress = await this.unprovenAddressOf(trx, userId);
+    if (unprovenAddress == null) {
+      return false;
+    }
+    if (!(await addressCarriesPlan(trx, unprovenAddress))) {
+      return false;
+    }
+    await this.endAccessOf(trx, userId);
+    return true;
+  }
+
+  private async unprovenAddressOf(
+    trx: Knex.Transaction,
+    userId: string
+  ): Promise<string | null> {
     const user = await trx(this.table)
       .where({ id: userId })
       .select('email', 'email_verified')
       .first();
     if (user == null || user.email_verified) {
-      return false;
+      return null;
     }
-    if (!(await addressCarriesPlan(trx, String(user.email)))) {
-      return false;
-    }
+    return String(user.email);
+  }
+
+  private async endAccessOf(
+    trx: Knex.Transaction,
+    userId: string
+  ): Promise<void> {
     const now = trx.fn.now();
     await trx('access_tokens').where({ owner: userId }).del();
     await trx('mcp_access_tokens')
@@ -697,7 +716,23 @@ class UsersRepository {
       .where({ user_id: userId })
       .whereNull('consumed_at')
       .update({ consumed_at: now });
-    return true;
+  }
+
+  markEmailVerifiedEndingEarlierAccess(userId: string) {
+    return this.database.transaction(async (trx) => {
+      const unprovenAddress = await this.unprovenAddressOf(trx, userId);
+      if (unprovenAddress != null) {
+        await this.endAccessOf(trx, userId);
+      }
+      return trx(this.table)
+        .where({ id: userId })
+        .update({
+          email_verified: true,
+          ...(unprovenAddress == null
+            ? {}
+            : { password: await bcrypt.hash(randomUUID(), 12) }),
+        });
+    });
   }
 
   // The mailbox owner signs back in with a link or a reset.
