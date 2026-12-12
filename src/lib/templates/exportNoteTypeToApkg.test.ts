@@ -19,7 +19,23 @@ function readDecksJson(apkg: Buffer) {
 }
 
 function readModelsJson(apkg: Buffer) {
-  return readColJson<{ id: number; did: number | null }>(apkg, 'models');
+  return readColJson<{
+    id: number;
+    did: number | null;
+    flds: { name: string }[];
+    tmpls: { qfmt: string; afmt: string }[];
+  }>(apkg, 'models');
+}
+
+const FIELD_SEPARATOR = String.fromCharCode(31);
+
+async function readNoteFields(apkg: Buffer): Promise<string> {
+  const entries = unzipSync(new Uint8Array(apkg));
+  const SQL = await initSqlJs();
+  const db = new SQL.Database(entries['collection.anki2']);
+  const res = db.exec('SELECT flds FROM notes');
+  db.close();
+  return String(res[0].values[0][0]);
 }
 
 const basicNoteType: AnkiNoteType = {
@@ -110,6 +126,75 @@ describe('exportNoteTypeToApkg', () => {
     expect(Object.values(decks)[0].name).toBe(
       '2anki::Abhiyan Bhandari (Night Mode — Cloze)'
     );
+  });
+
+  it('renames a field that differs only in case and keeps the template pointing at it', async () => {
+    const noteType: AnkiNoteType = {
+      ...basicNoteType,
+      flds: [
+        { name: 'Front', ord: 0 },
+        { name: 'front', ord: 1 },
+        { name: 'front+', ord: 2 },
+      ],
+      tmpls: [
+        {
+          name: 'Card 1',
+          ord: 0,
+          qfmt: '{{Front}} {{front}} {{#front}}{{ text:front }}{{/front}}',
+          afmt: '{{FrontSide}}{{^front}}{{type:cloze:front}}{{/front}}{{front+}}',
+        },
+      ],
+    };
+
+    const buffer = await exportNoteTypeToApkg(noteType, {
+      Front: 'first',
+      front: 'second',
+      'front+': 'third',
+    });
+    const [model] = Object.values(await readModelsJson(buffer));
+
+    expect(model.flds.map((f) => f.name)).toEqual([
+      'Front',
+      'front++',
+      'front+',
+    ]);
+    expect(model.tmpls[0].qfmt).toBe(
+      '{{Front}} {{front++}} {{#front++}}{{ text:front++ }}{{/front++}}'
+    );
+    expect(model.tmpls[0].afmt).toBe(
+      '{{FrontSide}}{{^front++}}{{type:cloze:front++}}{{/front++}}{{front+}}'
+    );
+    expect((await readNoteFields(buffer)).split(FIELD_SEPARATOR)).toEqual([
+      'first',
+      'second',
+      'third',
+    ]);
+  });
+
+  it('renames a name that only surrounding spaces set apart, as Anki trims names', async () => {
+    const buffer = await exportNoteTypeToApkg({
+      ...basicNoteType,
+      flds: [
+        { name: 'Front', ord: 0 },
+        { name: 'Back', ord: 1 },
+        { name: 'Front ', ord: 2 },
+      ],
+    });
+    const [model] = Object.values(await readModelsJson(buffer));
+
+    expect(model.flds.map((f) => f.name)).toEqual(['Front', 'Back', 'Front+']);
+    expect(model.tmpls[0].qfmt).toBe('{{Front}}');
+  });
+
+  it('writes names and templates as given when no two names clash', async () => {
+    const buffer = await exportNoteTypeToApkg(basicNoteType);
+    const [model] = Object.values(await readModelsJson(buffer));
+
+    expect(model.flds.map((f) => f.name)).toEqual(['Front', 'Back']);
+    expect(model.tmpls[0]).toMatchObject({
+      qfmt: '{{Front}}',
+      afmt: '{{Front}}<hr id="answer">{{Back}}',
+    });
   });
 
   it('refuses to build a deck when a template references a missing field', async () => {

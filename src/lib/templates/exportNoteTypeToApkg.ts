@@ -10,6 +10,7 @@ import {
   TemplateFieldValidationError,
   validateTemplateFields,
 } from './validateTemplateFields';
+import { withUniqueFieldNames } from './withUniqueFieldNames';
 
 const FIELD_SEPARATOR = '\x1f';
 
@@ -284,7 +285,12 @@ export async function exportNoteTypeToApkg(
   const deckId = Date.now() + 1;
   const deckName = `2anki::${noteType.name}`;
 
-  const model = buildModel(noteType, modelId, deckId, now);
+  const model = buildModel(
+    withUniqueFieldNames(noteType),
+    modelId,
+    deckId,
+    now
+  );
   const deck = buildDeck(deckId, deckName, now);
   const conf = buildConf(deckId, modelId);
   const dconf = buildDconf(now);
