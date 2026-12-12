@@ -25,6 +25,13 @@ export function checkExportBounds(
       message: `A note type can have at most ${MAX_EXPORT_FIELDS} fields. Remove some and try again.`,
     };
   }
+  if (!noteType.tmpls.every(hasTextTemplates)) {
+    return {
+      ok: false,
+      message:
+        'Every card type needs text templates. Fix the note type and try again.',
+    };
+  }
   if (
     !noteType.flds.every(hasStringName) ||
     Object.values(previewData).some(isNestedValue)
@@ -79,6 +86,19 @@ export function previewValueAsText(value: unknown): string {
     return String(value);
   }
   return '';
+}
+
+function hasTextTemplates(template: unknown): boolean {
+  const { qfmt, afmt, bqfmt, bafmt } = (template ?? {}) as Record<
+    string,
+    unknown
+  >;
+  return (
+    typeof qfmt === 'string' &&
+    typeof afmt === 'string' &&
+    (bqfmt == null || typeof bqfmt === 'string') &&
+    (bafmt == null || typeof bafmt === 'string')
+  );
 }
 
 function hasStringName(field: unknown): boolean {

@@ -140,4 +140,91 @@ describe('POST /api/templates/export with repeated field names', () => {
     });
     expect(exportNoteTypeToApkg).not.toHaveBeenCalled();
   });
+
+  function plusChainNoteType(tagRepeats: number) {
+    const chain = Array.from({ length: 99 }, (_, i) => ({
+      name: `a${'+'.repeat(i)}`,
+      ord: i,
+    }));
+    return {
+      id: 1,
+      name: 'Chain',
+      type: 0,
+      css: '',
+      flds: [...chain, { name: 'A', ord: 99 }],
+      tmpls: [
+        {
+          name: 'Card 1',
+          ord: 0,
+          qfmt: '{{A}}'.repeat(tagRepeats),
+          afmt: '{{a}}',
+        },
+      ],
+    };
+  }
+
+  function postNoteType(noteType: object) {
+    return fetch(`${baseUrl}/api/templates/export`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ noteType, previewData: {} }),
+    });
+  }
+
+  it.each([
+    ['signed out', null, 200_000],
+    ['signed in', 7, 2_000_000],
+  ])(
+    'answers 400 when renaming a clashing field grows the templates past the cap, %s',
+    async (_label, owner, tagRepeats) => {
+      signedIn.owner = owner;
+
+      const res = await postNoteType(plusChainNoteType(tagRepeats));
+
+      expect(res.status).toBe(400);
+      expect(await res.json()).toEqual({
+        error:
+          'The card templates are too long to export. Shorten them and try again.',
+      });
+    }
+  );
+
+  it.each([
+    ['qfmt', 5],
+    ['afmt', { html: '{{Back}}' }],
+    ['bqfmt', 7],
+    ['bafmt', ['{{Back}}']],
+  ])(
+    'answers 400 when a card type has a non-text %s and builds nothing',
+    async (key, value) => {
+      const { noteType } = listEditorStarters()[0];
+      const [first, ...rest] = noteType.tmpls;
+
+      const res = await postNoteType({
+        ...noteType,
+        tmpls: [{ ...first, [key]: value }, ...rest],
+      });
+
+      expect(res.status).toBe(400);
+      expect(await res.json()).toEqual({
+        error:
+          'Every card type needs text templates. Fix the note type and try again.',
+      });
+      expect(exportNoteTypeToApkg).not.toHaveBeenCalled();
+    }
+  );
+
+  it.each([
+    ['absent', undefined],
+    ['null', null],
+  ])('exports when the browser templates are %s', async (_label, value) => {
+    const { noteType } = listEditorStarters()[0];
+
+    const res = await postNoteType({
+      ...noteType,
+      tmpls: noteType.tmpls.map((t) => ({ ...t, bqfmt: value, bafmt: value })),
+    });
+
+    expect(res.status).toBe(200);
+  });
 });
