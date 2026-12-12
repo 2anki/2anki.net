@@ -565,6 +565,34 @@ describe('a Claude deck the free AI credits gift paid for, whatever the month', 
     20_000
   );
 
+  it('reaches Claude as readable text for a UTF-16 text file with 100 of 100 cards used', async () => {
+    const utf16 = Buffer.concat([
+      Buffer.from([0xff, 0xfe]),
+      Buffer.from('Straße 1\tstreet one\r\nWasser 2\twater two\r\n', 'utf16le'),
+    ]);
+    vi.mocked(generateDeckInfo).mockClear();
+    const { status, settled } = await upload({
+      files: [
+        {
+          originalname: 'cells.txt',
+          mimetype: 'text/plain',
+          buffer: utf16,
+          size: utf16.length,
+        },
+      ],
+      cardsUsed: MONTHLY_CARD_LIMIT,
+      locals: FREE,
+    });
+
+    expect(status()).toBe(202);
+    expect(await settled).toBe('delivered');
+    const inputs = vi
+      .mocked(generateDeckInfo)
+      .mock.calls.map(([html]) => String(html));
+    expect(inputs.some((html) => html.includes('Straße 1'))).toBe(true);
+    expect(inputs.filter((html) => html.includes('\u0000'))).toEqual([]);
+  }, 20_000);
+
   it('delivers a Claude deck of more than 100 cards whole with no cards left this month', async () => {
     const { settled, users } = await upload({
       files: [htmlFile('alpha', 'HUGE-DECK')],

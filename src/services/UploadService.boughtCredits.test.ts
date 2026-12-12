@@ -1234,3 +1234,76 @@ describe('a restarted Claude job of a non-paying account with bought credits', (
     expect(users.incrementCardUsage).not.toHaveBeenCalled();
   }, 20_000);
 });
+
+describe('a UTF-16 text file converted on credits', () => {
+  const text = 'Straße 1\tstreet one\r\nWasser 2\twater two\r\n';
+  const utf16 = Buffer.concat([
+    Buffer.from([0xff, 0xfe]),
+    Buffer.from(text, 'utf16le'),
+  ]);
+  function utf16File(originalname: string) {
+    return {
+      originalname,
+      mimetype: 'text/plain',
+      buffer: utf16,
+      size: utf16.length,
+    };
+  }
+
+  function claudeReadTheText(): boolean {
+    const inputs = vi
+      .mocked(generateDeckInfo)
+      .mock.calls.map(([html]) => String(html));
+    return (
+      inputs.some((html) => html.includes('Straße 1')) &&
+      inputs.every((html) => !html.includes('\u0000'))
+    );
+  }
+
+  it('reaches Claude as readable text on bought credits at the monthly limit', async () => {
+    const { status, settled } = await upload({
+      files: [utf16File('cells.txt')],
+      cardsUsed: MONTHLY_CARD_LIMIT,
+      locals: FREE,
+    });
+
+    expect(status()).toBe(202);
+    expect(await settled).toBe('delivered');
+    expect(lastGenerateOptions()).toMatchObject({ boughtCredits: true });
+    expect(claudeReadTheText()).toBe(true);
+  }, 20_000);
+
+  it('reaches Claude as readable text again when the job restarts', async () => {
+    const first = await upload({
+      files: [utf16File('cells.md')],
+      cardsUsed: 0,
+      locals: FREE,
+    });
+    expect(await first.settled).toBe('delivered');
+    const { jobId } = first.body() as { jobId: string };
+    fs.renameSync(
+      path.join(workspaceBase, jobId),
+      path.join(workspaceBase, 'job-ws')
+    );
+    vi.mocked(generateDeckInfo).mockClear();
+
+    const { jobs, settled } = settlingJobs();
+    const service = new UploadService(
+      recordingUploads(),
+      jobs as unknown as JobRepository,
+      usersWith(0) as unknown as UsersRepository,
+      ...fakeUploadServiceDeps(),
+      undefined,
+      giftReaders({ grant: null })
+    );
+    const response = responseWith(FREE);
+    await service.restartClaudeJob(
+      { params: { jobId: 'job-ws' } } as unknown as express.Request,
+      response.res
+    );
+
+    expect(response.status()).toBe(202);
+    expect(await settled).toBe('delivered');
+    expect(claudeReadTheText()).toBe(true);
+  }, 20_000);
+});
