@@ -2831,6 +2831,7 @@ describe('a card list saved as UTF-16 behind a byte order mark', () => {
         upload(file, who)
       );
 
+      expect(utf8.decks.length + utf8.claudePrompts.length).toBeGreaterThan(0);
       expect(utf16).toEqual(utf8);
     },
     40_000
