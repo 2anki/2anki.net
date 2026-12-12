@@ -60,6 +60,22 @@ describe('UnsubscribedPage', () => {
     ).toBeInTheDocument();
   });
 
+  it('marks the page with the recipient language so screen readers pick the right voice', async () => {
+    renderAt('/unsubscribed?lang=de');
+
+    const heading = await screen.findByRole('heading', {
+      name: 'Du bist abgemeldet',
+    });
+    expect(heading.closest('[lang]')).toHaveAttribute('lang', 'de');
+  });
+
+  it('leaves the language attribute off when the link carries no language', async () => {
+    const { container } = renderAt('/unsubscribed');
+
+    await screen.findByRole('heading', { name: "You're unsubscribed" });
+    expect(container.querySelector('[lang]')).toBeNull();
+  });
+
   it('falls back to the visitor language for a language 2anki does not ship', async () => {
     renderAt('/unsubscribed?lang=xx');
 

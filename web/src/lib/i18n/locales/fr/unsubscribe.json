@@ -8,7 +8,7 @@
   "invalid": {
     "pageTitle": "Lien non valide — 2anki",
     "title": "Ce lien de désinscription ne fonctionne plus",
-    "body": "Il appartient peut-être à un compte supprimé depuis. Si 2anki t'envoie encore des e-mails, écris à support@2anki.net.",
+    "body": "2anki n'a pas pu associer ce lien à une adresse e-mail. Si 2anki t'envoie encore des e-mails, écris à support@2anki.net.",
     "cta": "Écrire à support@2anki.net"
   }
 }

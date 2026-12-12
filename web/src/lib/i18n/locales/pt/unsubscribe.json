@@ -8,7 +8,7 @@
   "invalid": {
     "pageTitle": "Link inválido — 2anki",
     "title": "Este link de cancelamento não funciona mais",
-    "body": "Talvez ele seja de uma conta que já foi excluída. Se o 2anki ainda enviar e-mails para você, escreva para support@2anki.net.",
+    "body": "O 2anki não conseguiu associar este link a um endereço de e-mail. Se o 2anki ainda enviar e-mails para você, escreva para support@2anki.net.",
     "cta": "Escrever para support@2anki.net"
   }
 }

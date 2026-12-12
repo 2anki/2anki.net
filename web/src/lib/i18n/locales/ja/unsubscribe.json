@@ -8,7 +8,7 @@
   "invalid": {
     "pageTitle": "無効なリンク — 2anki",
     "title": "この配信停止リンクは無効になっています",
-    "body": "削除済みのアカウントのリンクかもしれません。2ankiからのメールが引き続き届く場合は、support@2anki.net までご連絡ください。",
+    "body": "2ankiはこのリンクをメールアドレスと照合できませんでした。2ankiからのメールが引き続き届く場合は、support@2anki.net までご連絡ください。",
     "cta": "support@2anki.net にメールする"
   }
 }

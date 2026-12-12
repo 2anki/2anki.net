@@ -8,7 +8,7 @@
   "invalid": {
     "pageTitle": "Link nicht mehr gültig — 2anki",
     "title": "Dieser Abmeldelink funktioniert nicht mehr",
-    "body": "Er gehört vielleicht zu einem Konto, das inzwischen gelöscht wurde. Wenn du weiterhin E-Mails von 2anki bekommst, schreib an support@2anki.net.",
+    "body": "2anki konnte diesen Link keiner E-Mail-Adresse zuordnen. Wenn du weiterhin E-Mails von 2anki bekommst, schreib an support@2anki.net.",
     "cta": "E-Mail an support@2anki.net"
   }
 }

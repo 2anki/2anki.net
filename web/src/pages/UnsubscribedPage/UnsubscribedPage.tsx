@@ -14,13 +14,15 @@ function recipientLanguage(
 
 function UnsubscribedPage() {
   const [params] = useSearchParams();
-  const { t } = useTranslation('unsubscribe', {
-    lng: recipientLanguage(params.get('lang')),
-  });
+  const language = recipientLanguage(params.get('lang'));
+  const { t } = useTranslation('unsubscribe', { lng: language });
   const state = params.get('link') === 'invalid' ? 'invalid' : 'done';
 
   return (
-    <div className={`${styles.pageNarrow} ${styles.textCenter}`}>
+    <div
+      lang={language}
+      className={`${styles.pageNarrow} ${styles.textCenter}`}
+    >
       <Helmet>
         <title>{t(`${state}.pageTitle`)}</title>
         <meta name="robots" content="noindex, nofollow" />

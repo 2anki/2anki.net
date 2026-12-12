@@ -8,7 +8,7 @@
   "invalid": {
     "pageTitle": "Nieprawidłowy link — 2anki",
     "title": "Ten link do wypisania się już nie działa",
-    "body": "Być może należy do konta, które zostało już usunięte. Jeśli 2anki nadal wysyła Ci e-maile, napisz na support@2anki.net.",
+    "body": "2anki nie może dopasować tego linku do żadnego adresu e-mail. Jeśli 2anki nadal wysyła Ci e-maile, napisz na support@2anki.net.",
     "cta": "Napisz na support@2anki.net"
   }
 }

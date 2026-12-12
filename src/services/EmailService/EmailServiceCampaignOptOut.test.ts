@@ -109,7 +109,7 @@ describe('campaign email opt-out and one-click unsubscribe', () => {
     });
   });
 
-  it('still sends the inactivity warning to an opted-out address, since the account deletion that follows needs it delivered', async () => {
+  it('does not apply the address opt-out to the inactivity warning at send time', async () => {
     await INACTIVITY_WARNING(serviceWithOptOut(async () => true));
 
     expect(send).toHaveBeenCalledTimes(1);

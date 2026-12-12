@@ -8,7 +8,7 @@
   "invalid": {
     "pageTitle": "Link no longer valid — 2anki",
     "title": "This unsubscribe link no longer works",
-    "body": "It may belong to an account that has since been deleted. If 2anki still emails you, write to support@2anki.net.",
+    "body": "2anki couldn't match this link to an email address. If 2anki still emails you, write to support@2anki.net.",
     "cta": "Email support@2anki.net"
   }
 }

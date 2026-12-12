@@ -8,7 +8,7 @@
   "invalid": {
     "pageTitle": "Link niet meer geldig — 2anki",
     "title": "Deze afmeldlink werkt niet meer",
-    "body": "Hij hoort misschien bij een account dat inmiddels is verwijderd. Krijg je nog steeds e-mails van 2anki? Schrijf dan naar support@2anki.net.",
+    "body": "2anki kon deze link niet aan een e-mailadres koppelen. Krijg je nog steeds e-mails van 2anki? Schrijf dan naar support@2anki.net.",
     "cta": "Mail support@2anki.net"
   }
 }

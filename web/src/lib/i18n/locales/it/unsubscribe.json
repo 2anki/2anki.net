@@ -8,7 +8,7 @@
   "invalid": {
     "pageTitle": "Link non valido — 2anki",
     "title": "Questo link di disiscrizione non funziona più",
-    "body": "Forse appartiene a un account che nel frattempo è stato eliminato. Se 2anki ti scrive ancora, scrivi a support@2anki.net.",
+    "body": "2anki non è riuscito a collegare questo link a un indirizzo email. Se 2anki ti scrive ancora, scrivi a support@2anki.net.",
     "cta": "Scrivi a support@2anki.net"
   }
 }
