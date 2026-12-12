@@ -258,6 +258,8 @@ class TestDetection(unittest.TestCase):
             'S=/tmp/claude-1000/-home-a-src-github-com-2anki-server/811c/scratchpad; N=$(wc -l < "$S/x"); echo "${N}"',
             "python3 - <<'EOF'\np='/tmp/claude-1000/-home-a-src-github-com-2anki-server/8/b.md'\nx='`a`'\nEOF",
             "ls ~/src/github.com/2anki && echo `date`",
+            "ls $HOME/src/github.com/2anki/server; echo $(date)",
+            "for d in [/home/a/src/github.com/2anki/server,/home/a/src/github.com/2anki]; do echo $(date); done",
             "cd /Users/a/src/github.com/2anki/server && X=$(gh pr view 5 --json state)",
         ):
             self.assertFalse(mc.is_gh_pr_merge(cmd), cmd)

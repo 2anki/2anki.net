@@ -203,7 +203,7 @@ List each judgment call the trio made, so the morning review is a yes/no, not an
     If the diff touches `web/src/`, add the `## Browser check` attestation per
     `.claude/docs/browser-attestation.md` (out-clause when there's no runtime-visible effect —
     don't claim a check you didn't run). Link the issue.
-12. Tier 1 and Tier 2: run `/ship <n>`. It reviews, waits for green, merges, watches the deploy,
+12. Tier 1 and Tier 2: start a `shipper` agent on `<n>`, which runs `/ship`. It reviews, waits for green, merges, watches the deploy,
     verifies prod. Rail PRs ship the same way with the extra verification. `/ship` keeps fixing
     until the review is clean and logs `SHIPPED`. Tier 3 stays draft.
 

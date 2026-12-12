@@ -17,7 +17,7 @@ Measured on 2026-12-12 over five days: reviews took 41% of all usage, agents wai
 - **Start fresh rather than resume.** For a fix on a finished agent's PR, a new agent with the finding and the file paths costs less than waking one that holds 150k tokens.
 - **Use the narrow agent type**: `engineer` to build, `reviewer` to review, `shipper` to ship, `Explore` to search. `general-purpose` starts about 14k tokens heavier than `engineer` because it loads every connector.
 - **Batch calls.** Put independent reads and commands in one message; each extra turn re-reads the whole context.
-- **Stop a PR that keeps failing review.** When a third round still finds wrong behaviour, look at the approach before another round: split the PR or simplify it. Two PRs took 14% of the week this way (#5619, #5620).
+- **Rethink a PR that keeps failing review.** When a third round still finds wrong behaviour, split or simplify the PR before the next round. This is not a round cap: the PR still ships once it is clean. Two PRs took 14% of the week this way (#5619, #5620).
 - Do not set the one-hour cache for subagents: on the same data it would cost about $520 more in writes to save about $340.
 
 ## Which model

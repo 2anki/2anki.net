@@ -108,7 +108,7 @@ DECODER = re.compile(
 )
 RUNTIME_TERMS = ("github", "pulls/")
 OWN_CHECKOUT = re.compile(
-    r"(?<![^\s=:'\"(<>])(?:~|/home/[\w.-]+|/users/[\w.-]+)/src/github\.com/2anki(?![\w.-])"
+    r"(?<![^\s=:'\"(<>\[{,;|&`])(?:~|\$home|/home/[\w.-]+|/users/[\w.-]+)/src/github\.com/2anki(?![\w.-])"
     r"|-src-github-com-2anki(?![a-z0-9]*\.)",
     re.I,
 )

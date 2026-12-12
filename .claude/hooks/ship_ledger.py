@@ -85,7 +85,11 @@ of the same PR counts for this one in two cases, and only these:
   that answers no block carries nothing, so unreviewed work cannot ride in.
 - Added tests only: the PR's diff outside `*.test.ts(x)` files under `src/`
   and `web/src/` is byte-identical, and inside them this head only adds lines
-  to what was reviewed.
+  to what was reviewed, in the same order, with none that switches tests off
+  (`.skip`, `.only`, `xit`, a block comment).
+
+Nothing carries from a head the same scope blocked, whatever was recorded on
+that head later.
 
 `security` and `migration` passes never carry.
 
@@ -119,6 +123,7 @@ CARRIED_SCOPES = ("engineering", "reach")
 MIGRATION_ROOTS = ("migrations/", "src/data_layer/public/")
 REACH_ROOTS = ("src/", "web/src/")
 TEST_FILES = ("src/**/*.test.ts", "src/**/*.test.tsx", "web/src/**/*.test.ts", "web/src/**/*.test.tsx")
+SWITCHES_TESTS_OFF = re.compile(rb"\.(?:skip|only|todo|fails)\b|\bx(?:it|describe|test)\b|/\*|\*/")
 REACH_SUBJECT = re.compile(r"^(feat|fix|perf|refactor)(\([^)]*\))?!?:", re.IGNORECASE)
 REVERT_WINDOW = 20
 RELAND_TIMEOUT_SECONDS = 25
@@ -318,8 +323,21 @@ def patch_id(sha, cwd):
     return verbatim_patch_id(pr_diff(base, sha, cwd), cwd)
 
 
+def lines_beyond(longer, shorter):
+    """The lines `longer` has on top of `shorter`, or None unless `shorter` is in it whole and in order."""
+    extra, rest = [], iter(longer)
+    for wanted in shorter:
+        for line in rest:
+            if line == wanted:
+                break
+            extra.append(line)
+        else:
+            return None
+    return extra + list(rest)
+
+
 class ReviewedCode:
-    """What a head changes outside test files (a patch-id) and the lines it adds to and removes from test files."""
+    """What a head changes outside test files (a patch-id) and, per test file, the lines it adds and removes."""
 
     def __init__(self, code_id, added, removed):
         self.code_id = code_id
@@ -327,11 +345,17 @@ class ReviewedCode:
         self.removed = removed
 
     def only_adds_tests_to(self, reviewed):
-        return self.code_id == reviewed.code_id and reviewed.added <= self.added and self.removed <= reviewed.removed
+        if self.code_id != reviewed.code_id:
+            return False
+        for path in set(self.added) | set(reviewed.added):
+            extra = lines_beyond(self.added[path], reviewed.added[path])
+            if extra is None or any(SWITCHES_TESTS_OFF.search(line) for line in extra):
+                return False
+        return all(lines_beyond(reviewed.removed[path], lines) is not None for path, lines in self.removed.items())
 
 
 def hunk_lines(diff):
-    added, removed = collections.Counter(), collections.Counter()
+    added, removed = collections.defaultdict(list), collections.defaultdict(list)
     path, in_hunk = b"", False
     for line in diff.split(b"\n"):
         if line.startswith(b"diff --git "):
@@ -339,9 +363,9 @@ def hunk_lines(diff):
         elif line.startswith(b"@@"):
             in_hunk = True
         elif in_hunk and line.startswith(b"+"):
-            added[path, line[1:]] += 1
+            added[path].append(line[1:])
         elif in_hunk and line.startswith(b"-"):
-            removed[path, line[1:]] += 1
+            removed[path].append(line[1:])
     return added, removed
 
 
@@ -658,22 +682,38 @@ class Coverage:
                 answered.append(block)
         return answered
 
-    def passes(self, scope, sha, patch, visited=frozenset()):
+    def is_blocked(self, scope, sha, patch):
+        return any(entry.is_block() and entry.scope == scope and entry.same_change(sha, patch) for entry in self.mine)
+
+    def sources(self, sha, patch):
+        """The heads whose passes may count for this one: the blocked heads it fixes, and those it only adds tests to."""
+        fixed = self.blocks_answered_by(sha, patch)
+        heads = {entry.sha: entry for entry in self.mine if entry.sha != sha}.values()
+        return fixed + [entry for entry in heads if entry not in fixed and self.only_adds_tests(sha, entry.sha)]
+
+    def passes(self, scope, sha, patch):
+        """This head's own passes for `scope`, else every pass that carries to it.
+
+        Nothing carries from or through a head that `scope` itself blocked: a later pass on that same head does
+        not clear the block there, so it does not clear it here either.
+        """
         own = self.own_passes(scope, sha, patch)
-        if own or scope not in CARRIED_SCOPES or sha in visited:
+        if own or scope not in CARRIED_SCOPES:
             return own
-        visited = visited | {sha}
-        for block in self.blocks_answered_by(sha, patch):
-            carried = self.passes(scope, block.sha, block.patch_id, visited)
-            if carried:
-                return carried
-        for reviewed in {entry.sha: entry for entry in reversed(self.mine)}.values():
-            if reviewed.sha in visited or not self.only_adds_tests(sha, reviewed.sha):
+        carried, visited, queue = set(), {sha}, self.sources(sha, patch)
+        while queue:
+            head = queue.pop()
+            if head.sha in visited:
                 continue
-            carried = self.passes(scope, reviewed.sha, reviewed.patch_id, visited)
-            if carried:
-                return carried
-        return set()
+            visited.add(head.sha)
+            if self.is_blocked(scope, head.sha, head.patch_id):
+                continue
+            found = self.own_passes(scope, head.sha, head.patch_id)
+            if found:
+                carried |= found
+            else:
+                queue.extend(self.sources(head.sha, head.patch_id))
+        return carried
 
 
 def marker_violation(entries, pr, sha, patch, required, live_digest=None, cwd=None):

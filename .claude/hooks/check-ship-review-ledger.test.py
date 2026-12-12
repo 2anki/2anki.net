@@ -1506,6 +1506,27 @@ class CarriedPassTest(LedgerTestCase):
         self.repo.passes(7, railed, "reach")
         self.assertDenied(self.marker(railed), "no `security` pass")
 
+    def test_a_pass_on_a_head_its_own_scope_still_blocks_does_not_carry(self):
+        self.repo.recorded(7, self.source, "block", "engineering")
+        self.repo.passes(7, self.source, "engineering")
+        self.repo.recorded(7, self.source, "block", "reach")
+        fixed = self.fix()
+        self.repo.passes(7, fixed, "reach")
+        self.assertDenied(self.marker(fixed), "engineering")
+
+    def test_the_newest_covering_pass_counts_when_an_older_one_does_not_answer_a_later_block(self):
+        self.repo.passes(7, self.source, "engineering")
+        self.repo.recorded(7, self.source, "block", "reach")
+        second = self.fix()
+        self.repo.recorded(7, second, "block", "engineering")
+        self.repo.recorded(7, second, "block", "reach")
+        third = self.fix("three\n")
+        self.repo.passes(7, third, "engineering")
+        self.repo.recorded(7, third, "block", "reach")
+        fourth = self.fix("four\n")
+        self.repo.passes(7, fourth, "reach")
+        self.assertAllowed(self.marker(fourth))
+
     def test_a_pass_for_another_pr_does_not_carry(self):
         self.repo.passes(8, self.source, "engineering")
         self.repo.recorded(7, self.source, "block", "reach")
@@ -1568,6 +1589,41 @@ class TestOnlyChangeTest(LedgerTestCase):
             self.repo.passes(7, self.source, "engineering", "reach")
             self.repo.git("checkout", "-q", "-B", "try", self.source)
             self.assertDenied(self.marker(self.repo.commit(name, "x\n", "test: x")), "no `engineering` pass")
+
+    def test_a_pass_on_the_blocked_head_is_not_let_through_by_a_test_only_commit(self):
+        for scope in ("engineering", "reach"):
+            pr = {"engineering": 7, "reach": 9}[scope]
+            self.repo.git("checkout", "-q", "-B", "try", self.source)
+            self.repo.recorded(pr, self.source, "block", scope)
+            self.repo.passes(pr, self.source, "engineering", "reach")
+            tested = self.repo.commit("src/a.test.ts", "it()\n", "test: cover the row")
+            self.assertDenied(post(pr, self.repo.marker_file(tested)), scope)
+
+    def test_a_body_only_block_is_not_let_through_by_a_test_only_commit(self):
+        one, two = self.repo.write("one.md", "one"), self.repo.write("two.md", "two")
+        self.repo.passes(7, self.source, "engineering")
+        self.repo.recorded(7, self.source, "block-body", "reach", one)
+        self.repo.recorded(7, self.source, "pass", "reach", two)
+        self.assertAllowed(self.marker(self.source))
+        tested = self.repo.commit("src/a.test.ts", "it()\n", "test: cover the row")
+        self.assertDenied(self.marker(tested), "reach")
+
+    def test_reordered_or_neutralised_tests_do_not_keep_the_passes(self):
+        tested = self.repo.commit("src/a.test.ts", "a\nb\nc\n", "test: cover")
+        self.repo.passes(7, tested, "engineering", "reach")
+        for content in ("c\na\nb\n", "describe.skip(x)\na\nb\nc\n", "/*\na\nb\nc\n", "xit(x)\na\nb\nc\n"):
+            self.repo.git("checkout", "-q", "-B", "try", tested)
+            self.assertDenied(self.marker(self.repo.commit("src/a.test.ts", content, "test: x")), "no `engineering` pass")
+
+    def test_a_long_chain_of_test_only_heads_is_checked_quickly(self):
+        line = "a" * 39
+        mine = [ship_ledger.Entry("7", line + digit, "pass", "engineering", None) for digit in "0123456789abcdef"] * 2
+        mine += [ship_ledger.Entry("7", "b" * 39 + digit, "pass", "engineering", None) for digit in "0123456789abcdef"]
+        coverage = ship_ledger.Coverage(mine, self.repo.path)
+        calls = []
+        coverage.only_adds_tests = lambda sha, reviewed: calls.append(sha) or True
+        self.assertEqual(coverage.passes("reach", "c" * 40, None), set())
+        self.assertLess(len(calls), 33 * 33)
 
     def test_a_block_is_not_cleared_by_a_test_only_commit(self):
         self.repo.passes(7, self.source, "engineering")
