@@ -1,0 +1,14 @@
+{
+  "done": {
+    "pageTitle": "Disiscrizione confermata — 2anki",
+    "title": "Non riceverai più queste email",
+    "body": "Non riceverai più offerte o promemoria da 2anki. Le email che richiedi tu, come i link di accesso, continueranno ad arrivare.",
+    "cta": "Vai a 2anki"
+  },
+  "invalid": {
+    "pageTitle": "Link non valido — 2anki",
+    "title": "Questo link di disiscrizione non funziona più",
+    "body": "Forse appartiene a un account che nel frattempo è stato eliminato. Se 2anki ti scrive ancora, scrivi a support@2anki.net.",
+    "cta": "Scrivi a support@2anki.net"
+  }
+}

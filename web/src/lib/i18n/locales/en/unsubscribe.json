@@ -1,0 +1,14 @@
+{
+  "done": {
+    "pageTitle": "Unsubscribed — 2anki",
+    "title": "You're unsubscribed",
+    "body": "You won't get offers or reminders from 2anki anymore. Emails you ask for, like sign-in links, still arrive.",
+    "cta": "Go to 2anki"
+  },
+  "invalid": {
+    "pageTitle": "Link no longer valid — 2anki",
+    "title": "This unsubscribe link no longer works",
+    "body": "It may belong to an account that has since been deleted. If 2anki still emails you, write to support@2anki.net.",
+    "cta": "Email support@2anki.net"
+  }
+}

@@ -287,6 +287,10 @@ const MagicLinkPage = lazyWithRetry(
   () => import('./pages/MagicLinkPage'),
   './pages/MagicLinkPage'
 );
+const UnsubscribedPage = lazyWithRetry(
+  () => import('./pages/UnsubscribedPage/UnsubscribedPage'),
+  './pages/UnsubscribedPage/UnsubscribedPage'
+);
 const PrintPage = lazyWithRetry(
   () => import('./pages/PrintPage'),
   './pages/PrintPage'
@@ -491,6 +495,7 @@ function AppContent({
             <Route path="/search" element={<Navigate to="/notion" replace />} />
             <Route path="/login" element={<LoginPage />} />
             <Route path="/auth/magic" element={<MagicLinkPage />} />
+            <Route path="/unsubscribed" element={<UnsubscribedPage />} />
             <Route
               path="/forgot"
               element={<ForgotPasswordPage setErrorMessage={setErrorMessage} />}

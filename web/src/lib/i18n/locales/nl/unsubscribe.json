@@ -1,0 +1,14 @@
+{
+  "done": {
+    "pageTitle": "Afgemeld — 2anki",
+    "title": "Je bent afgemeld",
+    "body": "Je krijgt geen aanbiedingen of herinneringen meer van 2anki. E-mails waar je zelf om vraagt, zoals inloglinks, komen nog steeds aan.",
+    "cta": "Naar 2anki"
+  },
+  "invalid": {
+    "pageTitle": "Link niet meer geldig — 2anki",
+    "title": "Deze afmeldlink werkt niet meer",
+    "body": "Hij hoort misschien bij een account dat inmiddels is verwijderd. Krijg je nog steeds e-mails van 2anki? Schrijf dan naar support@2anki.net.",
+    "cta": "Mail support@2anki.net"
+  }
+}

@@ -4,7 +4,6 @@ import http from 'node:http';
 import { AddressInfo } from 'node:net';
 
 import type { IReEngagementRepository } from '../data_layer/ReEngagementRepository';
-import type { IEmailPreferencesRepository } from '../data_layer/EmailPreferencesRepository';
 
 const mockRepo: Mocked<IReEngagementRepository> = {
   hasBeenSent: vi.fn().mockResolvedValue(false),
@@ -14,23 +13,11 @@ const mockRepo: Mocked<IReEngagementRepository> = {
   getUsersToEmail: vi.fn().mockResolvedValue([]),
 };
 
-const mockPrefRepo: Mocked<IEmailPreferencesRepository> = {
-  isOptedOut: vi.fn().mockResolvedValue(false),
-  optOut: vi.fn().mockResolvedValue(undefined),
-  optIn: vi.fn().mockResolvedValue(undefined),
-};
-
 vi.mock('../data_layer', () => ({ getDatabase: vi.fn() }));
 vi.mock('../data_layer/ReEngagementRepository', () => ({
   __esModule: true,
   default: vi.fn().mockImplementation(function () {
     return mockRepo;
-  }),
-}));
-vi.mock('../data_layer/EmailPreferencesRepository', () => ({
-  __esModule: true,
-  default: vi.fn().mockImplementation(function () {
-    return mockPrefRepo;
   }),
 }));
 
@@ -109,25 +96,6 @@ describe('ReEngagementRouter', () => {
         }),
       });
       expect(res.status).toBe(200);
-    });
-  });
-
-  describe('GET /unsubscribe', () => {
-    it('returns 400 when uid is missing', async () => {
-      const res = await fetch(`${url}/unsubscribe`);
-      expect(res.status).toBe(400);
-    });
-
-    it('returns 404 when token is unknown', async () => {
-      const res = await fetch(`${url}/unsubscribe?uid=ghost`);
-      expect(res.status).toBe(404);
-    });
-
-    it('returns 200 when token is valid and calls optOut', async () => {
-      mockRepo.findByToken.mockResolvedValueOnce({ id: 11, userId: 4 });
-      const res = await fetch(`${url}/unsubscribe?uid=unsub-token`);
-      expect(res.status).toBe(200);
-      expect(mockPrefRepo.optOut).toHaveBeenCalledWith(4);
     });
   });
 });

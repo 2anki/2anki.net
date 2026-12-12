@@ -42,6 +42,7 @@ const APP_ROUTES = new Set<string>([
   '/status',
   '/whats-new',
   '/auth/magic',
+  '/unsubscribed',
   '/app',
   '/templates',
   '/templates/new',

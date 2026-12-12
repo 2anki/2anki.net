@@ -96,6 +96,21 @@ class UsersRepository {
     return row?.name ?? null;
   }
 
+  async getEmailAddressById(
+    id: number
+  ): Promise<{ email: string; emailVerified: boolean } | null> {
+    const row = await this.database(this.table)
+      .where({ id })
+      .first<{ email: string; email_verified: boolean | number } | undefined>(
+        'email',
+        'email_verified'
+      );
+    if (row == null) {
+      return null;
+    }
+    return { email: row.email, emailVerified: Boolean(row.email_verified) };
+  }
+
   async getEmailById(id: string | number): Promise<string | undefined> {
     const row = await this.database(this.table)
       .where({ id })

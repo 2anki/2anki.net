@@ -2,6 +2,7 @@ import sgMail from '@sendgrid/mail';
 import * as cheerio from 'cheerio';
 import * as fs from 'fs';
 import * as path from 'path';
+import type { Knex } from 'knex';
 
 import {
   ABANDONED_CHECKOUT_RECOVERY_TEMPLATE,
@@ -42,6 +43,7 @@ import { sendWithRetry } from './sendWithRetry';
 import { sendMail } from './sendMail';
 import SuppressionEventsRepository from '../../data_layer/SuppressionEventsRepository';
 import UsersRepository from '../../data_layer/UsersRepository';
+import EmailOptOutRepository from '../../data_layer/EmailOptOutRepository';
 import {
   DeckReadyStrings,
   getEmailStrings,
@@ -189,6 +191,7 @@ export const SUBSCRIPTION_RECOVERY_SUBJECT =
 type ClientResponse = Awaited<ReturnType<typeof sgMail.send>>[0];
 type SgMessage = Exclude<Parameters<typeof sgMail.send>[0], unknown[]>;
 type IsEmailSuppressed = (email: string) => Promise<boolean>;
+type IsCampaignOptedOut = (email: string) => Promise<boolean>;
 type GetRecipientLanguage = (email: string) => Promise<string | null>;
 
 const THIN_SPACE = ' ';
@@ -336,6 +339,15 @@ export function renderAiGiftReminderEmail(
   return { subject: fill(copy.subject), text, html };
 }
 
+function oneClickUnsubscribeHeaders(
+  unsubscribeUrl: string
+): Record<string, string> {
+  return {
+    'List-Unsubscribe': `<${unsubscribeUrl}>`,
+    'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click',
+  };
+}
+
 function firstRecipient(to: SgMessage['to']): string | null {
   if (typeof to === 'string') {
     return to;
@@ -353,9 +365,31 @@ export class EmailService implements IEmailService, AiGiftReminderMailer {
     readonly defaultSender: string,
     private readonly isEmailSuppressed: IsEmailSuppressed = async () => false,
     private readonly getRecipientLanguage: GetRecipientLanguage = async () =>
-      null
+      null,
+    private readonly isCampaignOptedOut: IsCampaignOptedOut = async () => false
   ) {
     sgMail.setApiKey(apiKey);
+  }
+
+  private async optedOutOfCampaigns(
+    recipient: string,
+    category: string
+  ): Promise<boolean> {
+    let optedOut = false;
+    try {
+      optedOut = await this.isCampaignOptedOut(recipient);
+    } catch {
+      console.error('[email] opt-out lookup failed, sending anyway', {
+        recipient_hash: emailHash(recipient),
+      });
+    }
+    if (optedOut) {
+      console.info('email.send.opted_out', {
+        recipient_hash: emailHash(recipient),
+        category,
+      });
+    }
+    return optedOut;
   }
 
   private async resolveLanguage(email: string): Promise<string | null> {
@@ -554,6 +588,9 @@ export class EmailService implements IEmailService, AiGiftReminderMailer {
     const domain = process.env.DOMAIN ?? 'https://2anki.net';
     const ctaUrl = `${domain}/r/email?t=${encodeURIComponent(token)}&c=reengagement&to=/upload`;
     const unsubscribeUrl = `${domain}/unsubscribe?uid=${token}`;
+    if (await this.optedOutOfCampaigns(to, EMAIL_CATEGORIES.reEngagement)) {
+      return;
+    }
     const strings = getEmailStrings(await this.resolveLanguage(to));
     const copy = strings.reEngagement;
     const markup = RE_ENGAGEMENT_TEMPLATE.replace('{{title}}', copy.title)
@@ -570,6 +607,7 @@ export class EmailService implements IEmailService, AiGiftReminderMailer {
 
     const msg = {
       to,
+      headers: oneClickUnsubscribeHeaders(unsubscribeUrl),
       from: this.defaultSender,
       subject: copy.subject,
       text: copy.text
@@ -629,6 +667,7 @@ export class EmailService implements IEmailService, AiGiftReminderMailer {
 
     const msg = {
       to,
+      headers: oneClickUnsubscribeHeaders(unsubscribeUrl),
       from: this.defaultSender,
       subject,
       text,
@@ -655,6 +694,14 @@ export class EmailService implements IEmailService, AiGiftReminderMailer {
     const domain = process.env.DOMAIN ?? 'https://2anki.net';
     const link = `${domain}/checkout/resume?token=${encodeURIComponent(token)}`;
     const unsubscribeUrl = `${domain}/unsubscribe?uid=${token}`;
+    if (
+      await this.optedOutOfCampaigns(
+        to,
+        EMAIL_CATEGORIES.abandonedCheckoutRecovery
+      )
+    ) {
+      return;
+    }
     const strings = getEmailStrings(await this.resolveLanguage(to));
     const copy = strings.abandonedCheckout;
     const markup = ABANDONED_CHECKOUT_RECOVERY_TEMPLATE.replace(
@@ -672,6 +719,7 @@ export class EmailService implements IEmailService, AiGiftReminderMailer {
     const text = $('body').text().replace(/\s+/g, ' ').trim();
     const msg = {
       to,
+      headers: oneClickUnsubscribeHeaders(unsubscribeUrl),
       from: this.defaultSender,
       subject: copy.subject,
       text,
@@ -736,6 +784,9 @@ export class EmailService implements IEmailService, AiGiftReminderMailer {
     const domain = process.env.DOMAIN ?? 'https://2anki.net';
     const ctaUrl = `${domain}/r/email?t=${encodeURIComponent(token)}&c=pass_ending&to=${content.destination}`;
     const unsubscribeUrl = `${domain}/unsubscribe?uid=${token}`;
+    if (await this.optedOutOfCampaigns(to, EMAIL_CATEGORIES.passEnding)) {
+      return;
+    }
     const markup = PASS_ENDING_TEMPLATE.replace('{{title}}', copy.title)
       .replace('{{intro}}', copy.intro)
       .replace('{{withoutPlanHeading}}', copy.withoutPlanHeading)
@@ -759,6 +810,7 @@ export class EmailService implements IEmailService, AiGiftReminderMailer {
     const text = $('body').text().replace(/\s+/g, ' ').trim();
     const msg = {
       to,
+      headers: oneClickUnsubscribeHeaders(unsubscribeUrl),
       from: this.defaultSender,
       subject: copy.subject.replaceAll(placeholder, value),
       text,
@@ -796,15 +848,21 @@ export class EmailService implements IEmailService, AiGiftReminderMailer {
     credits: number,
     endsAt: Date
   ): Promise<void> {
+    if (await this.optedOutOfCampaigns(to, EMAIL_CATEGORIES.aiGiftReminder)) {
+      return;
+    }
     const rendered = renderAiGiftReminderEmail({
       language: await this.resolveLanguage(to),
       token,
       credits,
       endsAt,
     });
+    const domain = process.env.DOMAIN ?? 'https://2anki.net';
+    const unsubscribeUrl = `${domain}/unsubscribe?uid=${encodeURIComponent(token)}`;
     try {
       await sendMail({
         to,
+        headers: oneClickUnsubscribeHeaders(unsubscribeUrl),
         from: this.defaultSender,
         subject: rendered.subject,
         text: rendered.text,
@@ -829,6 +887,9 @@ export class EmailService implements IEmailService, AiGiftReminderMailer {
     const domain = process.env.DOMAIN ?? 'https://2anki.net';
     const ctaUrl = `${domain}/r/email?t=${encodeURIComponent(token)}&c=pass_renewal&to=/account`;
     const unsubscribeUrl = `${domain}/unsubscribe?uid=${token}`;
+    if (await this.optedOutOfCampaigns(to, EMAIL_CATEGORIES.semesterRenewal)) {
+      return;
+    }
     const language = await this.resolveLanguage(to);
     const strings = getEmailStrings(language);
     const copy = strings.semesterRenewal;
@@ -849,6 +910,7 @@ export class EmailService implements IEmailService, AiGiftReminderMailer {
     const text = $('body').text().replace(/\s+/g, ' ').trim();
     const msg = {
       to,
+      headers: oneClickUnsubscribeHeaders(unsubscribeUrl),
       from: this.defaultSender,
       subject: copy.subject.replaceAll('{{endDate}}', endDate),
       text,
@@ -1690,17 +1752,25 @@ export class UnimplementedEmailService
   }
 }
 
+export const createEmailService = (
+  apiKey: string,
+  database: Knex
+): EmailService => {
+  const suppressionRepository = new SuppressionEventsRepository(database);
+  const usersRepository = new UsersRepository(database);
+  const optOutRepository = new EmailOptOutRepository(database);
+  return new EmailService(
+    apiKey,
+    DEFAULT_SENDER,
+    (email) => suppressionRepository.isSuppressed(emailHash(email)),
+    (email) => usersRepository.getLanguageByEmail(email),
+    (email) => optOutRepository.isOptedOut(emailHash(email))
+  );
+};
+
 export const getDefaultEmailService = () => {
   if (process.env.SENDGRID_API_KEY !== undefined) {
-    const database = getDatabase();
-    const suppressionRepository = new SuppressionEventsRepository(database);
-    const usersRepository = new UsersRepository(database);
-    return new EmailService(
-      process.env.SENDGRID_API_KEY!,
-      DEFAULT_SENDER,
-      (email) => suppressionRepository.isSuppressed(emailHash(email)),
-      (email) => usersRepository.getLanguageByEmail(email)
-    );
+    return createEmailService(process.env.SENDGRID_API_KEY, getDatabase());
   }
   return new UnimplementedEmailService();
 };

@@ -10,7 +10,7 @@ import { EmailPreferencesController } from '../controllers/EmailPreferencesContr
 import { UserPreferencesController } from '../controllers/UserPreferencesController';
 import UsersRepository from '../data_layer/UsersRepository';
 import TokenRepository from '../data_layer/TokenRepository';
-import EmailPreferencesRepository from '../data_layer/EmailPreferencesRepository';
+import { createUpdateEmailPreferencesUseCase } from '../usecases/createUpdateEmailPreferencesUseCase';
 import UserPreferencesRepository from '../data_layer/UserPreferencesRepository';
 import AuthenticationService from '../services/AuthenticationService';
 import { getDatabase } from '../data_layer';
@@ -58,7 +58,7 @@ const UserRouter = () => {
     database
   );
   const emailPreferencesController = new EmailPreferencesController(
-    new EmailPreferencesRepository(database)
+    createUpdateEmailPreferencesUseCase(database)
   );
   const userPreferencesController = new UserPreferencesController(
     new UserPreferencesRepository(database)
