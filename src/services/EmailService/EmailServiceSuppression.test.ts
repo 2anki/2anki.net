@@ -27,7 +27,7 @@ describe('EmailService suppression gate', () => {
     const isSuppressed = vi.fn().mockResolvedValue(true);
     const service = new EmailService('test-key', DEFAULT_SENDER, isSuppressed);
 
-    await service.sendResetEmail('blocked@example.com', 'tok-1');
+    await service.sendNotionReconnectEmail('blocked@example.com');
 
     expect(isSuppressed).toHaveBeenCalledWith('blocked@example.com');
     expect(send).not.toHaveBeenCalled();
@@ -37,7 +37,7 @@ describe('EmailService suppression gate', () => {
     const isSuppressed = vi.fn().mockResolvedValue(false);
     const service = new EmailService('test-key', DEFAULT_SENDER, isSuppressed);
 
-    await service.sendResetEmail('ok@example.com', 'tok-1');
+    await service.sendNotionReconnectEmail('ok@example.com');
 
     expect(send).toHaveBeenCalledTimes(1);
     const msg = send.mock.calls[0][0] as { to: string };

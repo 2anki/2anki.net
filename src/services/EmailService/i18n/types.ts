@@ -1,12 +1,3 @@
-export interface ResetPasswordStrings {
-  subject: string;
-  heading: string;
-  body: string;
-  cta: string;
-  disclaimer: string;
-  text: string;
-}
-
 export interface MagicLinkVariantStrings {
   subject: string;
   heading: string;
@@ -124,7 +115,6 @@ export interface CommercialSharedStrings {
 }
 
 export interface EmailStrings {
-  resetPassword: ResetPasswordStrings;
   magicLinkLogin: MagicLinkVariantStrings;
   magicLinkReset: MagicLinkVariantStrings;
   magicLinkShared: MagicLinkSharedStrings;

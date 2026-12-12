@@ -1,15 +1,6 @@
 import { DeepPartial, EmailStrings } from './types';
 
 export const de: DeepPartial<EmailStrings> = {
-  resetPassword: {
-    subject: 'Setze dein 2anki.net-Passwort zurück',
-    heading: 'Passwort zurücksetzen',
-    body: 'Setze dein 2anki.net-Passwort über die Schaltfläche unten zurück.',
-    cta: 'Passwort zurücksetzen',
-    disclaimer:
-      'Nicht angefordert? Ignoriere diese Nachricht. Dein Passwort bleibt unverändert.',
-    text: 'Wir haben deine Anfrage zum Ändern des Passworts erhalten. Du kannst es hier ändern: {{link}}',
-  },
   magicLinkLogin: {
     subject: 'Dein 2anki-Anmeldelink',
     heading: 'Bei 2anki.net anmelden',

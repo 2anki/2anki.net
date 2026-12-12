@@ -236,10 +236,6 @@ class AuthenticationService {
     });
   }
 
-  newResetToken() {
-    return crypto.randomBytes(64).toString('hex');
-  }
-
   async isValidResetToken(token: string): Promise<boolean> {
     if (!token || token.length < 128) {
       return false;

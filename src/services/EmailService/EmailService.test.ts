@@ -487,10 +487,6 @@ describe('EmailService tags every outgoing send with a template category', () =>
     run: (s: IEmailService) => Promise<void>;
   }[] = [
     {
-      category: EMAIL_CATEGORIES.passwordReset,
-      run: (s) => s.sendResetEmail('user@example.com', 'tok'),
-    },
-    {
       category: EMAIL_CATEGORIES.deckReady,
       run: async (s) => {
         await s.sendConversionEmail(
@@ -619,10 +615,6 @@ describe('EmailService tags every outgoing send with a template category', () =>
     {
       category: EMAIL_CATEGORIES.notionReconnect,
       run: (s) => s.sendNotionReconnectEmail('user@example.com'),
-    },
-    {
-      category: EMAIL_CATEGORIES.priceLockIn,
-      run: (s) => s.sendPriceLockInEmail('user@example.com', 'tok', 'a'),
     },
     {
       category: EMAIL_CATEGORIES.subscriptionRecovery,

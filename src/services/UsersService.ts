@@ -9,7 +9,6 @@ import UsersRepository from '../data_layer/UsersRepository';
 import Users from '../data_layer/public/Users';
 import StorageHandler from '../lib/storage/StorageHandler';
 import { UserDeletionService } from './UserDeletionService';
-import AuthenticationService from './AuthenticationService';
 import { IEmailService } from './EmailService/EmailService';
 import type {
   IMagicTokenRepository,
@@ -99,34 +98,6 @@ class UsersService {
 
   updateResetToken(userId: string, resetToken: string) {
     return this.repository.updateResetToken(userId, resetToken);
-  }
-
-  async sendResetEmail(email: string, authService: AuthenticationService) {
-    const user = await this.repository.getByEmail(email);
-    if (!user?.id) {
-      console.debug('no user found');
-      return;
-    }
-    console.debug('user found');
-
-    const resetToken = await this.getOrCreateResetToken(user, authService);
-    await this.emailService.sendResetEmail(email, resetToken);
-  }
-
-  private async getOrCreateResetToken(
-    user: Users,
-    authService: AuthenticationService
-  ) {
-    // Reuse the outstanding token only while it is still inside its window.
-    // A token that has expired (or predates the expiry column) must be
-    // replaced, otherwise the user would be emailed a link the redeeming
-    // query rejects and could never complete a reset.
-    if (user.reset_token && isResetTokenLive(user)) {
-      return user.reset_token;
-    }
-    const resetToken = authService.newResetToken();
-    await this.repository.updateResetToken(user.id.toString(), resetToken);
-    return resetToken;
   }
 
   // Resolves a reset token to its owner only while the token is still

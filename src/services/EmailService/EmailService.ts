@@ -15,8 +15,6 @@ import {
   NOTION_RECONNECT_TEMPLATE,
   PASS_ENDING_TEMPLATE,
   SEMESTER_RENEWAL_TEMPLATE,
-  PASSWORD_RESET_TEMPLATE,
-  PRICE_LOCK_IN_TEMPLATE,
   RE_ENGAGEMENT_TEMPLATE,
   SUBSCRIPTION_CANCELLED_TEMPLATE,
   SUBSCRIPTION_CANCELLATIONS_LOG_PATH,
@@ -74,7 +72,6 @@ export interface LowRatingFeedbackEmailParams {
 }
 
 export interface IEmailService {
-  sendResetEmail(email: string, token: string): Promise<void>;
   sendConversionEmail(
     email: string,
     filename: string,
@@ -164,11 +161,6 @@ export interface IEmailService {
     passKindLabel: string
   ): Promise<void>;
   sendContactConfirmationEmail(to: string): Promise<void>;
-  sendPriceLockInEmail(
-    to: string,
-    token: string,
-    variant: 'a' | 'b'
-  ): Promise<void>;
   sendSubscriptionRecoveryEmail(to: string, paidEmail: string): Promise<void>;
   sendConfirmEmailNotice(to: string): Promise<boolean>;
   sendEmailChangeConfirmationEmail(
@@ -189,11 +181,6 @@ export const CONFIRM_EMAIL_NOTICE_SUBJECT =
 
 export const SUBSCRIPTION_RECOVERY_SUBJECT =
   "Your 2anki payment isn't linked to an account yet";
-
-export const PRICE_LOCK_IN_SUBJECTS: Record<'a' | 'b', string> = {
-  a: 'Lock in $6/month before prices go up',
-  b: 'Your current rate is grandfathered until Sunday',
-};
 
 type ClientResponse = Awaited<ReturnType<typeof sgMail.send>>[0];
 type SgMessage = Exclude<Parameters<typeof sgMail.send>[0], unknown[]>;
@@ -393,36 +380,6 @@ export class EmailService implements IEmailService, AiGiftReminderMailer {
     }
     msg.categories = [category];
     return sendMail(msg);
-  }
-
-  async sendResetEmail(email: string, token: string): Promise<void> {
-    const link = `${process.env.DOMAIN ?? 'https://2anki.net'}/users/r/${token}`;
-    const strings = getEmailStrings(
-      await this.resolveLanguage(email)
-    ).resetPassword;
-    const markup = PASSWORD_RESET_TEMPLATE.replace(
-      '{{heading}}',
-      strings.heading
-    )
-      .replace('{{body}}', strings.body)
-      .replace('{{cta}}', strings.cta)
-      .replace('{{disclaimer}}', strings.disclaimer)
-      .replace('{{link}}', link);
-    const msg = {
-      to: email,
-      from: this.defaultSender,
-      subject: strings.subject,
-      text: strings.text.replace('{{link}}', link),
-      html: markup,
-      replyTo: 'support@2anki.net',
-    };
-
-    try {
-      await this.deliver(msg, EMAIL_CATEGORIES.passwordReset);
-    } catch (error) {
-      console.error('Failed to send password reset email:', error);
-      throw error;
-    }
   }
 
   async sendConversionEmail(
@@ -1299,42 +1256,6 @@ export class EmailService implements IEmailService, AiGiftReminderMailer {
     }
   }
 
-  async sendPriceLockInEmail(
-    to: string,
-    token: string,
-    variant: 'a' | 'b'
-  ): Promise<void> {
-    const domain = process.env.DOMAIN ?? 'https://2anki.net';
-    const ctaUrl = `${domain}/r/email?t=${encodeURIComponent(token)}&c=price_lock_in&to=/pricing`;
-    const unsubscribeUrl = `${domain}/unsubscribe?uid=${token}`;
-    const markup = PRICE_LOCK_IN_TEMPLATE.replace('{{ctaUrl}}', ctaUrl).replace(
-      '{{unsubscribeUrl}}',
-      unsubscribeUrl
-    );
-
-    const $ = cheerio.load(markup);
-    const text = $('body').text().replace(/\s+/g, ' ').trim();
-
-    const msg = {
-      to,
-      from: this.defaultSender,
-      subject: PRICE_LOCK_IN_SUBJECTS[variant],
-      text,
-      html: markup,
-      replyTo: 'support@2anki.net',
-    };
-
-    try {
-      await this.deliver(msg, EMAIL_CATEGORIES.priceLockIn);
-    } catch (error) {
-      console.error(
-        `Failed to send price lock-in email to ${emailHash(to)}:`,
-        error
-      );
-      throw error;
-    }
-  }
-
   async sendSubscriptionRecoveryEmail(
     to: string,
     paidEmail: string
@@ -1490,13 +1411,6 @@ export class EmailService implements IEmailService, AiGiftReminderMailer {
 export class UnimplementedEmailService
   implements IEmailService, AiGiftReminderMailer
 {
-  async sendResetEmail(_email: string, _token: string): Promise<void> {
-    // Deliberately logs neither argument: the address is PII and the token is a
-    // live password-reset credential, so printing them put an account-takeover
-    // secret into the prod log (CWE-532).
-    console.info('sendResetEmail not handled by UnimplementedEmailService');
-  }
-
   sendConversionEmail(
     email: string,
     filename: string,
@@ -1723,14 +1637,6 @@ export class UnimplementedEmailService
     _passKindLabel: string
   ): Promise<void> {
     console.info('sendAnonymousPassClaimEmail not handled');
-  }
-
-  async sendPriceLockInEmail(
-    to: string,
-    token: string,
-    variant: 'a' | 'b'
-  ): Promise<void> {
-    console.info('sendPriceLockInEmail not handled', to, token, variant);
   }
 
   async sendSubscriptionRecoveryEmail(

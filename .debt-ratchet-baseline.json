@@ -71,20 +71,17 @@
   },
   "string-replacement": {
     "src/infrastracture/adapters/fileConversion/pairWordQuestionParagraphs.test.ts": 1,
-    "src/lib/legalPrerender.ts": 2,
     "src/lib/parser/DeckParser.cardLimit.test.ts": 3,
     "src/lib/parser/experimental/PlainTextParser/PlainTextParser.ts": 3,
     "src/lib/parser/helpers/replaceAll.ts": 1,
     "src/lib/setCanonicalLink.ts": 2,
     "src/lib/upload/latin1HeaderValue.ts": 1,
     "src/routes/knownRoutes.appRoutes.test.ts": 1,
-    "src/services/EmailService/EmailService.ts": 114,
+    "src/services/EmailService/EmailService.ts": 106,
     "src/services/NotionService/blocks/BlockCallout.tsx": 1,
     "src/usecases/ankify/inlineReviewMedia.ts": 4,
     "src/usecases/chat/ChatDeckUseCase.ts": 1,
     "src/usecases/ops/PopulateShowcaseUseCase.ts": 1,
-    "web/scripts/prerenderDocsPages.ts": 1,
-    "web/scripts/prerenderLandingPages.ts": 19,
     "web/src/pages/ImportPage/components/ImportProgress.tsx": 1,
     "web/src/pages/TemplatesPage/renderNoteTypePreview.ts": 1
   }

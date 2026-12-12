@@ -46,7 +46,6 @@ describe('EmailService send failures', () => {
   });
 
   it.each([
-    ['password reset', () => service.sendResetEmail(RECIPIENT, 'tok')],
     ['magic link', () => service.sendMagicLinkEmail(RECIPIENT, 'tok', 'login')],
     [
       'inactivity warning',
@@ -95,7 +94,7 @@ describe('EmailService send failures', () => {
   );
 
   it('never logs the API key, the request body or the recipient', async () => {
-    await service.sendResetEmail(RECIPIENT, 'tok').catch(() => undefined);
+    await service.sendNotionReconnectEmail(RECIPIENT).catch(() => undefined);
     await service
       .sendInactivityWarningEmail(RECIPIENT, 'tok')
       .catch(() => undefined);

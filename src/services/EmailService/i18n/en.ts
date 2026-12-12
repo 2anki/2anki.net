@@ -1,15 +1,6 @@
 import { EmailStrings } from './types';
 
 export const en: EmailStrings = {
-  resetPassword: {
-    subject: 'Reset your 2anki.net password',
-    heading: 'Reset your password',
-    body: 'Reset your 2anki.net password using the button below.',
-    cta: 'Reset password',
-    disclaimer:
-      'Did not request this? Ignore this message. Your password remains unchanged.',
-    text: 'We received your password change request, you can change it here {{link}}',
-  },
   magicLinkLogin: {
     subject: 'Your 2anki login link',
     heading: 'Sign in to 2anki.net',

@@ -45,34 +45,6 @@ describe('EmailService renders copy in the recipient language', () => {
     process.env = { ...originalEnv };
   });
 
-  describe('password reset', () => {
-    it('renders German copy for a de recipient', async () => {
-      await serviceFor('de').sendResetEmail('de-user@example.com', 'tok-1');
-
-      const msg = lastMessage();
-      expect(msg.subject).toBe('Setze dein 2anki.net-Passwort zurück');
-      expect(msg.html).toContain('Passwort zurücksetzen');
-      expect(msg.html).toContain(
-        'Setze dein 2anki.net-Passwort über die Schaltfläche unten zurück.'
-      );
-      expect(msg.html).toContain('https://2anki.net/users/r/tok-1');
-      expect(msg.text).toContain(
-        'Wir haben deine Anfrage zum Ändern des Passworts erhalten'
-      );
-      expect(msg.html).not.toContain('{{heading}}');
-      expect(msg.html).not.toContain('{{link}}');
-    });
-
-    it('renders English copy for a recipient with no stored language', async () => {
-      await serviceFor(null).sendResetEmail('unknown@example.com', 'tok-2');
-
-      const msg = lastMessage();
-      expect(msg.subject).toBe('Reset your 2anki.net password');
-      expect(msg.html).toContain('Reset your 2anki.net password using');
-      expect(msg.text).toContain('We received your password change request');
-    });
-  });
-
   describe('magic link sign-in', () => {
     it('renders German login copy for a de recipient', async () => {
       await serviceFor('de').sendMagicLinkEmail(
@@ -458,7 +430,11 @@ describe('EmailService renders copy in the recipient language', () => {
     });
 
     it('keeps the mascot header and footer on the German reset email', async () => {
-      await serviceFor('de').sendResetEmail('de-user@example.com', 'tok-5');
+      await serviceFor('de').sendMagicLinkEmail(
+        'de-user@example.com',
+        'tok-5',
+        'password_reset'
+      );
 
       const msg = lastMessage();
       expect(msg.html).toContain(MASCOT);
@@ -476,9 +452,9 @@ describe('EmailService renders copy in the recipient language', () => {
       }
     );
 
-    await service.sendResetEmail('user@example.com', 'tok-6');
+    await service.sendMagicLinkEmail('user@example.com', 'tok-6', 'login');
 
     const msg = lastMessage();
-    expect(msg.subject).toBe('Reset your 2anki.net password');
+    expect(msg.subject).toBe('Your 2anki login link');
   });
 });

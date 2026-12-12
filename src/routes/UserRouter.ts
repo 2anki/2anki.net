@@ -107,45 +107,6 @@ const UserRouter = () => {
     controller.newPassword(req, res, next)
   );
 
-  // Forgot password triggers email with reset token
-  /**
-   * @swagger
-   * /api/users/forgot-password:
-   *   post:
-   *     summary: Request password reset
-   *     description: Send a password reset email to the user
-   *     tags: [Authentication]
-   *     requestBody:
-   *       required: true
-   *       content:
-   *         application/json:
-   *           schema:
-   *             type: object
-   *             required:
-   *               - email
-   *             properties:
-   *               email:
-   *                 type: string
-   *                 format: email
-   *                 description: User email address
-   *     responses:
-   *       200:
-   *         description: Password reset email sent
-   *         content:
-   *           application/json:
-   *             schema:
-   *               $ref: '#/components/schemas/Success'
-   *       404:
-   *         description: Email not found
-   *         content:
-   *           application/json:
-   *             schema:
-   *               $ref: '#/components/schemas/Error'
-   */
-  router.post('/api/users/forgot-password', (req, res, next) =>
-    controller.forgotPassword(req, res, next)
-  );
-
   /**
    * @swagger
    * /api/users/magic-link:
