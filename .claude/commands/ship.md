@@ -54,7 +54,7 @@ Run every row that matches the hit. Any failure → fix on the branch and restar
 2. Start a fresh `reviewer` for each scope that blocked, and no others. Give it the finding, the fix diff path and the full diff path, and say it is a fix round.
 3. On a hard-rail PR, run the security reviewer too (and `migration-reviewer` when a migration path is touched), on the same terms.
 
-The ledger carries the engineering and reach passes of the blocked head to the fixed one. It never carries `security` or `migration`, and it carries nothing to a push that answers no block, so do not add unrelated work to a fix commit.
+The ledger carries the engineering and reach passes of the blocked head to the fixed one. It never carries `security` or `migration`, and it carries nothing to a push that answers no block, so do not add unrelated work to a fix commit. A `block-body` is not a block to fix in code (its path below needs no commit), so a code push after one carries nothing either.
 
 **FIX findings need no new round.** Add the row, or write the test the reviewer named and run it. Put a new test in a new `*.test.ts(x)` file. If it passes, commit it: a commit that only adds new test files keeps the engineering and reach passes (editing an existing test file does not). If it fails, it has found a bug: record the scope as `block`, fix the code and run a fix round. On a hard-rail PR any commit also drops the `security` pass, so finish every FIX first, then run the security reviewer once on the result.
 
