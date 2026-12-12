@@ -68,25 +68,66 @@ const SubscriptionClaimRouter = () => {
     confirmPassUseCase
   );
 
-  router.post(
-    '/api/subscriptions/claim',
-    RequireAuthentication,
-    express.json(),
-    (req, res) => controller.initiate(req, res)
+  /**
+   * @swagger
+   * /api/subscriptions/claim:
+   *   post:
+   *     summary: Email a link to claim a subscription bought with another address
+   *     tags: [Payments]
+   *     requestBody:
+   *       content:
+   *         application/json:
+   *           schema:
+   *             type: object
+   *             properties:
+   *               email:
+   *                 type: string
+   *     responses:
+   *       200:
+   *         description: The claim email was sent, or no subscription matched
+   *       400:
+   *         description: The email address is invalid
+   *       401:
+   *         description: Not signed in
+   */
+  router.post('/api/subscriptions/claim', RequireAuthentication, (req, res) =>
+    controller.initiate(req, res)
   );
 
   router.post(
     '/api/subscriptions/claim/confirm',
     RequireAuthentication,
-    express.json(),
     (req, res) => controller.confirm(req, res)
   );
 
-  router.post(
-    '/api/passes/claim/confirm',
-    RequireAuthentication,
-    express.json(),
-    (req, res) => controller.confirmPass(req, res)
+  /**
+   * @swagger
+   * /api/passes/claim/confirm:
+   *   post:
+   *     summary: Confirm a pass claim with the token from the claim email
+   *     tags: [Payments]
+   *     requestBody:
+   *       content:
+   *         application/json:
+   *           schema:
+   *             type: object
+   *             properties:
+   *               token:
+   *                 type: string
+   *     responses:
+   *       200:
+   *         description: The pass is now on the signed-in account
+   *       400:
+   *         description: The token is missing or invalid
+   *       401:
+   *         description: Not signed in
+   *       409:
+   *         description: The pass was already claimed
+   *       410:
+   *         description: The pass has expired
+   */
+  router.post('/api/passes/claim/confirm', RequireAuthentication, (req, res) =>
+    controller.confirmPass(req, res)
   );
 
   return router;

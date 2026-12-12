@@ -23,6 +23,10 @@ import { makeServerErrorRecorder } from './middleware/ErrorCaptureMiddleware';
 import { writeFallbackError } from '../lib/errorFallback';
 import { getRelease } from '../lib/release';
 import { APKG_TOOL_MAX_UPLOAD_BYTES } from '../lib/upload/uploadSizeLimits';
+import {
+  DOWNLOAD_EDITED_APKG_PATH,
+  routeJsonBody,
+} from './middleware/jsonBodyLimits';
 
 const ApkgRouter = () => {
   const database = getDatabase();
@@ -229,8 +233,9 @@ const ApkgRouter = () => {
    *         description: Upload not found
    */
   router.post(
-    '/api/apkg/:key/download-edited',
+    DOWNLOAD_EDITED_APKG_PATH,
     RequireAuthentication,
+    routeJsonBody('post', DOWNLOAD_EDITED_APKG_PATH),
     (req, res) => controller.downloadEdited(req, res)
   );
 

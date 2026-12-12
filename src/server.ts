@@ -81,6 +81,7 @@ import healthRouter from './routes/HealthRouter';
 import requestLoggingMiddleware from './routes/middleware/requestLoggingMiddleware';
 import { anonIdMiddleware } from './routes/middleware/anonIdMiddleware';
 import { requestIdMiddleware } from './routes/middleware/requestIdMiddleware';
+import { defaultJsonBody } from './routes/middleware/jsonBodyLimits';
 import { getEventsSink } from './services/events/eventsSinkInstance';
 
 import { getDatabase, setupDatabase } from './data_layer';
@@ -187,7 +188,7 @@ const serve = async () => {
   app.use(ankifyWebhookRouter());
   app.use(sendgridWebhookRouter());
   app.use(redirectNonCanonicalHosts);
-  app.use(express.json({ limit: '50mb' }) as RequestHandler);
+  app.use(defaultJsonBody());
   app.use(cookieParser());
   app.use(denyFraming);
   app.use(securityHeaders);

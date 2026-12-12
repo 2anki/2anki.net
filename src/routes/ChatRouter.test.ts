@@ -116,6 +116,7 @@ vi.mock('./middleware/RequireAuthentication', () => {
 });
 
 import ChatRouter from './ChatRouter';
+import { defaultJsonBody } from './middleware/jsonBodyLimits';
 
 describe('ChatRouter paid gate', () => {
   let server: http.Server;
@@ -123,7 +124,7 @@ describe('ChatRouter paid gate', () => {
 
   beforeAll(async () => {
     const app = express();
-    app.use(express.json());
+    app.use(defaultJsonBody());
     app.use(ChatRouter());
     await new Promise<void>((resolve) => {
       server = app.listen(0, () => {

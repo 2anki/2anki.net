@@ -61,7 +61,6 @@ const CheckoutRouter = () => {
   router.post(
     '/api/checkout/credit-pack',
     RequireAuthentication,
-    express.json(),
     async (req, res) => {
       if (creditPackPriceId === '') {
         return res
@@ -85,7 +84,6 @@ const CheckoutRouter = () => {
   router.post(
     '/api/checkout/unlimited',
     RequireAuthentication,
-    express.json(),
     RejectDuplicatePurchase('subscription'),
     async (req, res) => {
       await resolveStripeCustomer(res);
@@ -155,7 +153,6 @@ const CheckoutRouter = () => {
   router.post(
     '/api/checkout/pass/24h',
     optionalAuthMiddleware,
-    express.json(),
     RejectDuplicatePurchase('pass'),
     async (req, res) => {
       const pass24hPriceId = await pricingService.resolvePriceId('24h');
@@ -184,7 +181,6 @@ const CheckoutRouter = () => {
   router.post(
     '/api/checkout/pass/7d',
     optionalAuthMiddleware,
-    express.json(),
     RejectDuplicatePurchase('pass'),
     async (req, res) => {
       const pass7dPriceId = await pricingService.resolvePriceId('7d');
@@ -213,7 +209,6 @@ const CheckoutRouter = () => {
   router.post(
     '/api/checkout/pass/120d',
     optionalAuthMiddleware,
-    express.json(),
     RejectDuplicatePurchase('semester_pass'),
     async (req, res) => {
       const pass120dPriceId = await pricingService.resolvePriceId('120d');
@@ -315,7 +310,6 @@ const CheckoutRouter = () => {
     '/api/checkout/pass/120d/day-pass-credit',
     RequireAuthentication,
     dayPassCreditRateLimit,
-    express.json(),
     async (req, res) => {
       await resolveStripeCustomer(res);
       return dayPassCreditController().createSession(req, res);

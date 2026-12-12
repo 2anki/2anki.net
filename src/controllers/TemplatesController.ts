@@ -7,6 +7,7 @@ import {
   exportNoteTypeToApkg,
 } from '../lib/templates/exportNoteTypeToApkg';
 import { validateTemplateFields } from '../lib/templates/validateTemplateFields';
+import { checkExportBounds } from '../lib/templates/exportBounds';
 import {
   Starter,
   listConversionStarters,
@@ -220,6 +221,12 @@ class TemplatesController {
 
     const safePreview =
       previewData && typeof previewData === 'object' ? previewData : {};
+
+    const bounds = checkExportBounds(noteType, safePreview);
+    if (!bounds.ok) {
+      res.status(400).json({ error: bounds.message });
+      return;
+    }
 
     try {
       const buffer = await exportNoteTypeToApkg(noteType, safePreview);

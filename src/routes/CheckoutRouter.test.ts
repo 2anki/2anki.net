@@ -3,6 +3,7 @@ import express from 'express';
 import http from 'node:http';
 import { AddressInfo } from 'node:net';
 import { clearResolvedPriceIdCache } from '../services/StripePriceResolver';
+import { defaultJsonBody } from './middleware/jsonBodyLimits';
 
 const mockStripeCreate = vi.fn();
 const mockStripeRetrieve = vi.fn();
@@ -127,7 +128,7 @@ vi.mock('./middleware/optionalAuthMiddleware', () => ({
 async function buildServer() {
   const { default: CheckoutRouter } = await import('./CheckoutRouter');
   const app = express();
-  app.use(express.json());
+  app.use(defaultJsonBody());
   app.use(CheckoutRouter());
   const server = http.createServer(app);
   await new Promise<void>((resolve) => server.listen(0, resolve));

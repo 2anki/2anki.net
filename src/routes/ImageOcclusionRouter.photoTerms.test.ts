@@ -148,6 +148,7 @@ vi.mock('./middleware/RequireAuthentication', () => {
 });
 
 import ImageOcclusionRouter from './ImageOcclusionRouter';
+import { defaultJsonBody } from './middleware/jsonBodyLimits';
 import { track } from '../services/events/track';
 import {
   fakeCreditReaders,
@@ -179,6 +180,7 @@ describe('POST /api/image-occlusion/photo-to-deck — free photo terms', () => {
 
   beforeAll(async () => {
     const app = express();
+    app.use(defaultJsonBody());
     app.use(ImageOcclusionRouter());
     await new Promise<void>((resolve) => {
       server = app.listen(0, () => {

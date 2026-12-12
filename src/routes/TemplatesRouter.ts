@@ -1,12 +1,21 @@
 import express from 'express';
 
-import RequireAuthentication from './middleware/RequireAuthentication';
+import RequireAuthentication, {
+  OptionalAuthentication,
+} from './middleware/RequireAuthentication';
 import RequirePayingJson from './middleware/RequirePayingJson';
 import TemplatesController from '../controllers/TemplatesController';
 import TemplatesRepository from '../data_layer/TemplatesRepository';
 import { getDatabase } from '../data_layer';
 import TemplateService from '../services/TemplatesService';
 import { AINoteTypeUseCase } from '../usecases/ai/AINoteTypeUseCase';
+import {
+  CREATE_TEMPLATES_PATH,
+  EXPORT_TEMPLATE_PATH,
+  SAVE_USER_TEMPLATES_PATH,
+  routeJsonBody,
+  routeJsonBodyForSignedIn,
+} from './middleware/jsonBodyLimits';
 
 const TemplatesRouter = () => {
   const router = express.Router();
@@ -47,8 +56,11 @@ const TemplatesRouter = () => {
    *       401:
    *         description: Authentication required
    */
-  router.post('/api/templates/create', RequireAuthentication, (req, res) =>
-    controller.createTemplate(req, res)
+  router.post(
+    CREATE_TEMPLATES_PATH,
+    RequireAuthentication,
+    routeJsonBody('post', CREATE_TEMPLATES_PATH),
+    (req, res) => controller.createTemplate(req, res)
   );
 
   /**
@@ -166,8 +178,11 @@ const TemplatesRouter = () => {
    *       401:
    *         description: Authentication required
    */
-  router.put('/api/templates/user', RequireAuthentication, (req, res) =>
-    controller.saveUserData(req, res)
+  router.put(
+    SAVE_USER_TEMPLATES_PATH,
+    RequireAuthentication,
+    routeJsonBody('put', SAVE_USER_TEMPLATES_PATH),
+    (req, res) => controller.saveUserData(req, res)
   );
 
   /**
@@ -201,12 +216,17 @@ const TemplatesRouter = () => {
    *               type: string
    *               format: binary
    *       400:
-   *         description: Invalid note type
+   *         description: Invalid note type, or more card types, fields or example text than an export allows
+   *       413:
+   *         description: Body over 1 MB from a signed-out caller, or over 10 MB when signed in
    *       500:
    *         description: Failed to generate APKG
    */
-  router.post('/api/templates/export', (req, res) =>
-    controller.exportTemplate(req, res)
+  router.post(
+    EXPORT_TEMPLATE_PATH,
+    OptionalAuthentication,
+    routeJsonBodyForSignedIn('post', EXPORT_TEMPLATE_PATH),
+    (req, res) => controller.exportTemplate(req, res)
   );
 
   /**

@@ -13,11 +13,12 @@ vi.mock('../services/EmailService/EmailService', () => ({
 
 import http from 'node:http';
 import type { AddressInfo } from 'node:net';
-import express, { type RequestHandler } from 'express';
+import express from 'express';
 import knex from 'knex';
 import Stripe from 'stripe';
 
 import WebhooksRouter from './WebhookRouter';
+import { defaultJsonBody } from './middleware/jsonBodyLimits';
 import { getLastStripeWebhookAt } from '../services/stripeWebhookTimestamp';
 
 const ENDPOINT_SECRET = 'whsec_fake_secret_for_signature_tests_only';
@@ -111,7 +112,7 @@ describe('Stripe webhook signature verification over HTTP', () => {
     holder.db = await makeDatabase();
     const app = express();
     app.use(WebhooksRouter());
-    app.use(express.json() as RequestHandler);
+    app.use(defaultJsonBody());
     server = http.createServer(app);
     await new Promise<void>((resolve) => server.listen(0, resolve));
     baseUrl = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
@@ -161,6 +162,31 @@ describe('Stripe webhook signature verification over HTTP', () => {
     expect(result.status).toBe(400);
     expect(result.body).toMatch(/^Webhook Error: /);
     expect(getLastStripeWebhookAt()).toBe(before);
+    expect(await recordedErrorCodes()).toEqual([
+      'stripe_webhook:stripe_webhook_signature_invalid',
+    ]);
+  });
+
+  it('rejects a correctly signed payload once JSON parsing runs before the router', async () => {
+    const parsedFirst = express();
+    parsedFirst.use(defaultJsonBody());
+    parsedFirst.use(WebhooksRouter());
+    const misordered = http.createServer(parsedFirst);
+    await new Promise<void>((resolve) => misordered.listen(0, resolve));
+    const port = (misordered.address() as AddressInfo).port;
+    const payload = eventPayload();
+
+    const response = await fetch(`http://127.0.0.1:${port}/webhook`, {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        'stripe-signature': signatureFor(payload, ENDPOINT_SECRET),
+      },
+      body: payload,
+    });
+    await new Promise<void>((resolve) => misordered.close(() => resolve()));
+
+    expect(response.status).toBe(400);
     expect(await recordedErrorCodes()).toEqual([
       'stripe_webhook:stripe_webhook_signature_invalid',
     ]);

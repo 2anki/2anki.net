@@ -18,7 +18,8 @@ export const HEADERS_TIMEOUT_MS = 66_000;
 // takes a body now holds a slow one for fifteen minutes instead of five. That
 // is bounded, not unbounded - headersTimeout still cuts the slow-header attack
 // at 66s, and every body is size-capped (multer's per-plan fileSize on the
-// upload and apkg routes, express.json's 50mb everywhere else) - but it is a
+// upload and apkg routes, JSON at 1mb except the routes listed in
+// routes/middleware/jsonBodyLimits.ts, parsed after sign-in) - but it is a
 // three-fold widening of the hold window, not a no-op.
 export const REQUEST_TIMEOUT_MS = 900_000;
 

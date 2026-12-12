@@ -64,7 +64,21 @@ vi.mock('./middleware/RequireAuthentication', () => {
     res.locals.subscriber = mockLocals.subscriber;
     next();
   };
-  return { __esModule: true, default: middleware };
+  const optional = (
+    _req: express.Request,
+    res: express.Response,
+    next: express.NextFunction
+  ) => {
+    if (mockLocals.owner != null) {
+      res.locals.owner = mockLocals.owner;
+    }
+    next();
+  };
+  return {
+    __esModule: true,
+    default: middleware,
+    OptionalAuthentication: optional,
+  };
 });
 
 import TemplatesRouter from './TemplatesRouter';
