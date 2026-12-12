@@ -55,8 +55,30 @@ export function checkExportBounds(
   return { ok: true };
 }
 
+function isPlainValue(value: unknown): boolean {
+  return (
+    value === null ||
+    typeof value === 'string' ||
+    typeof value === 'number' ||
+    typeof value === 'boolean'
+  );
+}
+
 function isNestedValue(value: unknown): boolean {
+  if (Array.isArray(value)) return !value.every(isPlainValue);
   return typeof value === 'object' && value !== null;
+}
+
+export function previewValueAsText(value: unknown): string {
+  if (typeof value === 'string') return value;
+  if (
+    typeof value === 'number' ||
+    typeof value === 'boolean' ||
+    (Array.isArray(value) && value.every(isPlainValue))
+  ) {
+    return String(value);
+  }
+  return '';
 }
 
 function hasStringName(field: unknown): boolean {
@@ -85,10 +107,7 @@ function expandedPreviewBytes(flds: unknown[], previewData: object): number {
     const value = Object.prototype.hasOwnProperty.call(previewData, name)
       ? (previewData as Record<string, unknown>)[name]
       : '';
-    if (typeof value === 'string') total += Buffer.byteLength(value);
-    if (typeof value === 'number' || typeof value === 'boolean') {
-      total += String(value).length;
-    }
+    total += Buffer.byteLength(previewValueAsText(value));
   }
   return total;
 }

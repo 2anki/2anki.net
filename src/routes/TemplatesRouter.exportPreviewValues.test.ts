@@ -121,6 +121,25 @@ describe('POST /api/templates/export with example values that are not text', () 
     expect(exportNoteTypeToApkg).not.toHaveBeenCalled();
   });
 
+  it('exports an AI-made draft whose example is a list of choices as comma-joined text', async () => {
+    const { noteType } = listEditorStarters()[0];
+    const [first] = noteType.flds;
+
+    const res = await exportBody({
+      noteType,
+      previewData: { [first.name]: ['Paris', 'Rome', 3, null] },
+    });
+
+    expect(res.status).toBe(200);
+    const SQL = await initSqlJs();
+    const db = new SQL.Database(
+      unzipSync(new Uint8Array(await res.arrayBuffer()))['collection.anki2']
+    );
+    const fields = String(db.exec('SELECT flds FROM notes')[0].values[0][0]);
+    db.close();
+    expect(fields.split('\u001f')[0]).toBe('Paris,Rome,3,');
+  });
+
   it('exports an AI-made draft whose examples hold a number and a null, as text', async () => {
     const { noteType } = listEditorStarters()[0];
     const [first, second] = noteType.flds;

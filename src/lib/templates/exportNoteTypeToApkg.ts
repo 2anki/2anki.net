@@ -1,3 +1,4 @@
+import { previewValueAsText } from './exportBounds';
 import crypto from 'node:crypto';
 import path from 'node:path';
 
@@ -204,14 +205,6 @@ function ownPreviewValue(
     return '';
   }
   return previewValueAsText(previewData[name]);
-}
-
-function previewValueAsText(value: unknown): string {
-  if (typeof value === 'string') return value;
-  if (typeof value === 'number' || typeof value === 'boolean') {
-    return String(value);
-  }
-  return '';
 }
 
 function insertPreviewNote(
