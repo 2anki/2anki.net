@@ -77,14 +77,17 @@ changes.
 
 Carried passes (2026-12-12, at Alexander's ask: 72% of review verdicts came
 from round two or later). An `engineering` or `reach` pass on an earlier head
-of the same PR counts for this one in two cases, and only these:
+of the same PR counts for this one in two cases, and only these (both can apply
+along a chain of heads):
 
 - Fix of a block: this head has a fresh same-scope pass that answers a block
   still open until now, and the pass being carried covers the blocked head.
   The scope that blocked reviews the fix; the others are not rerun. A push
-  that answers no block carries nothing, so unreviewed work cannot ride in.
-  A body-only `block-body` found nothing in the code, so it opens no carry: a
-  code push after one needs every scope reviewed again.
+  that answers no block gets no carry from this case. A body-only
+  `block-body` found nothing in the code, so it opens no carry: a code push
+  after one needs every scope reviewed again. It also ends the carry of a
+  plain block recorded before it, unless a same-scope pass came in between,
+  even when the `block-body` is on the fix itself.
 - Added test files only: every change of the reviewed head is byte-identical
   here, test files included, and what this head adds is whole new
   `*.test.ts(x)` files under `src/` and `web/src/`. An edit to an existing or
@@ -667,15 +670,19 @@ class Coverage:
     def blocks_answered_by(self, sha, patch):
         """The code blocks on other heads that stayed open until a pass recorded for this head answered them.
 
-        A body-only block is left out: it found nothing wrong in the code, so a later code push answers no code
-        review and carries nothing.
+        A body-only block is never answered here: it found nothing wrong in the code, so a later code push answers
+        no code review and carries nothing. It does supersede: when the first later same-scope pass or body-only
+        block is the body-only block, the plain block before it opens no carry.
         """
         answered = []
         for index, block in enumerate(self.mine):
             if block.verdict != "block" or block.same_change(sha, patch):
                 continue
-            later = [entry for entry in self.mine[index + 1:] if entry.scope == block.scope and entry.verdict == "pass"]
-            if later and later[0].same_change(sha, patch):
+            later = [
+                entry for entry in self.mine[index + 1:]
+                if entry.scope == block.scope and entry.verdict in ("pass", BODY_ONLY_BLOCK)
+            ]
+            if later and later[0].verdict == "pass" and later[0].same_change(sha, patch):
                 answered.append(block)
         return answered
 
