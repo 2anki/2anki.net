@@ -139,8 +139,26 @@ class DeployCheckTest(unittest.TestCase):
         out = run("2026-01-31T10:00", out=[])
 
         self.assertEqual(out.returncode, 3)
-        self.assertIn("nothing to read", out.stderr)
+        self.assertIn("read failed: matched no log lines", out.stderr)
+        self.assertNotIn("== crashes", out.stdout)
+        self.assertNotIn("== 5xx", out.stdout)
         self.assertNotIn("== status by route", out.stdout)
+
+    def test_says_the_read_failed_on_a_machine_without_the_server_logs(self):
+        with tempfile.TemporaryDirectory() as home:
+            with open(SCRIPT) as source:
+                out = subprocess.run(
+                    ["bash", "-s", "--", "2026-01-31T10:00"],
+                    stdin=source,
+                    capture_output=True,
+                    text=True,
+                    env={**os.environ, "HOME": home, "PROD_CHECK_LOG_DIR": ""},
+                )
+
+        self.assertEqual(out.returncode, 3)
+        self.assertIn(f"read failed: no server log files under {home}/.pm2/logs", out.stderr)
+        self.assertIn("over ssh", out.stderr)
+        self.assertEqual(out.stdout, "")
 
     def test_refuses_a_start_that_is_not_a_utc_date_time(self):
         for args in ((), ("1",), ("2026-01-31",), ("2026-01-31T10:00-05:00",), ("`id`",), ("a", "b")):
