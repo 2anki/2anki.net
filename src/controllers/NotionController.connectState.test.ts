@@ -9,7 +9,7 @@ import {
   NOTION_CONNECT_STATE_COOKIE,
   NOTION_STATE_COOKIE,
 } from '../lib/auth/oauthState';
-import { buildNativeOAuthState } from '../services/NotionService/nativeOAuthState';
+import crypto from 'node:crypto';
 
 vi.mock('../services/events/track', () => ({ track: vi.fn() }));
 vi.mock('../services/observability/instrumentedAxios', () => ({
@@ -74,6 +74,17 @@ function startConnect(controller: NotionController) {
     ([name]) => name === NOTION_CONNECT_STATE_COOKIE
   );
   return { res, location, issued };
+}
+
+const ISSUED_AT = new Date('2026-12-12T10:00:00Z');
+
+function previouslyIssuedNativeState(owner: number, secret: string) {
+  const payload = `${owner}:${ISSUED_AT.getTime()}`;
+  const signature = crypto
+    .createHmac('sha256', secret)
+    .update(payload)
+    .digest('hex');
+  return `native:${payload}:${signature}`;
 }
 
 const notionTokenExchanges = () =>
@@ -380,21 +391,6 @@ describe('web Notion connect binds its state to the browser', () => {
     expect(res.status).not.toHaveBeenCalled();
   });
 
-  it('connects a signed-out native app callback to the owner in its signed state', async () => {
-    const { controller, repo } = build();
-    const res = fakeRes(null);
-    const state = buildNativeOAuthState(7, 'connect-state-secret');
-
-    await controller.connect(fakeReq({ code: 'auth-code', state }), res);
-
-    expect(notionTokenExchanges()).toHaveLength(1);
-    expect((repo.saveNotionToken as Mock).mock.calls[0]?.[0]).toBe(7);
-    expect(res.redirect).toHaveBeenCalledWith(
-      'twoanki://x-callback-url/notion-connected'
-    );
-    expect(res.redirect).not.toHaveBeenCalledWith('/login?redirect=%2Fnotion');
-  });
-
   it('leaves the Notion sign-in state and its cookie to the sign-in callback', async () => {
     const { controller, repo } = build();
     const res = fakeRes();
@@ -412,5 +408,113 @@ describe('web Notion connect binds its state to the browser', () => {
     expect(res.redirect).toHaveBeenCalledWith(
       '/api/users/auth/notion?code=auth-code&state=login%3Anonce-1'
     );
+  });
+});
+
+describe('native app Notion connect is switched off', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(ISSUED_AT);
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('get-notion-link answers a signed-in app with unavailable and no Notion link', async () => {
+    const { controller, repo } = build();
+    const res = fakeRes();
+
+    await controller.getNotionLink(fakeReq({ client: 'native' }), res);
+
+    expect(res.status).toHaveBeenCalledWith(503);
+    expect(res.json).toHaveBeenCalledWith({
+      code: 'native_notion_connect_unavailable',
+      message: 'Connect Notion in the iOS app is temporarily unavailable.',
+    });
+    expect(res.send).not.toHaveBeenCalled();
+    expect(repo.getNotionData).not.toHaveBeenCalled();
+  });
+
+  it('get-notion-link still asks a signed-out app to sign in', async () => {
+    const { controller } = build();
+    const res = fakeRes(null);
+
+    await controller.getNotionLink(fakeReq({ client: 'native' }), res);
+
+    expect(res.status).toHaveBeenCalledWith(401);
+    expect(res.json).toHaveBeenCalledWith(
+      expect.objectContaining({ code: 'auth_required_for_native' })
+    );
+  });
+
+  it('get-notion-link still reports an existing connection to the web', async () => {
+    const { controller, repo } = build();
+    (repo.getNotionData as Mock).mockResolvedValue({
+      token: 'stored-token',
+      workspace_name: 'Workspace',
+      invalidated_at: null,
+    });
+    const res = fakeRes();
+
+    await controller.getNotionLink(fakeReq({}), res);
+
+    expect(res.send).toHaveBeenCalledWith({
+      link: 'https://2anki.net/api/notion/connect/init',
+      isConnected: true,
+      workspace: 'Workspace',
+    });
+  });
+
+  it.each([
+    ['a signed-out callback', null],
+    ['a callback signed in as the state owner', 7],
+    ['a callback signed in as another account', OWNER],
+  ])(
+    'refuses a previously issued native state on %s without exchanging the code',
+    async (_case, owner) => {
+      const { controller, repo } = build();
+      const res = fakeRes(owner);
+      const state = previouslyIssuedNativeState(7, 'connect-state-secret');
+
+      await controller.connect(fakeReq({ code: 'auth-code', state }), res);
+
+      expect(notionTokenExchanges()).toHaveLength(0);
+      expect(repo.saveNotionToken).not.toHaveBeenCalled();
+      expect(res.redirect).toHaveBeenCalledTimes(1);
+      expect(res.redirect).toHaveBeenCalledWith(
+        'twoanki://x-callback-url/notion-connected?error=invalid_state'
+      );
+    }
+  );
+
+  it.each([
+    ['a bare native state', 'native'],
+    ['a malformed native state', 'native:7:1:not-a-signature'],
+  ])('refuses %s without exchanging the code', async (_case, state) => {
+    const { controller, repo } = build();
+    const res = fakeRes();
+
+    await controller.connect(fakeReq({ code: 'auth-code', state }), res);
+
+    expect(notionTokenExchanges()).toHaveLength(0);
+    expect(repo.saveNotionToken).not.toHaveBeenCalled();
+    expect(res.redirect).toHaveBeenCalledWith(
+      'twoanki://x-callback-url/notion-connected?error=invalid_state'
+    );
+  });
+
+  it('leaves an existing connection in place when it refuses a native state', async () => {
+    const { controller, repo } = build();
+    const res = fakeRes();
+    const state = previouslyIssuedNativeState(OWNER, 'connect-state-secret');
+
+    await controller.connect(fakeReq({ code: 'auth-code', state }), res);
+
+    expect(repo.saveNotionToken).not.toHaveBeenCalled();
+    expect(repo.deleteNotionData).not.toHaveBeenCalled();
+    expect(repo.deleteBlocksByOwner).not.toHaveBeenCalled();
+    expect(repo.markTokenInvalid).not.toHaveBeenCalled();
+    expect(repo.clearTokenInvalid).not.toHaveBeenCalled();
   });
 });

@@ -46,7 +46,9 @@ const NotionRouter = () => {
    *       a missing or empty state (a Notion Marketplace install) restarts
    *       through /api/notion/connect/init; a wrong state redirects to
    *       /notion; a signed-out browser goes to /login?redirect=%2Fnotion.
-   *       login: and native: states go to their own flows.
+   *       login: states go to the sign-in callback. A native state is
+   *       refused with the app deep link and error=invalid_state, and no
+   *       code is exchanged.
    *     tags: [Notion]
    *     security:
    *       - bearerAuth: []
@@ -158,8 +160,7 @@ const NotionRouter = () => {
    *     summary: Get the Notion connect link
    *     description: |
    *       Returns the link that starts a Notion connect: the absolute
-   *       /api/notion/connect/init URL on the callback host for web callers, or the Notion
-   *       OAuth authorization URL for client=native. The link itself is
+   *       /api/notion/connect/init URL on the callback host. The link itself is
    *       public — anonymous and expired-session users still get back a
    *       working URL so the "Connect to Notion" button never goes inert.
    *       `isConnected` and `workspace` are only populated when the caller
@@ -177,9 +178,9 @@ const NotionRouter = () => {
    *           type: string
    *           enum: [native]
    *         description: |
-   *           Pass `native` to get a link whose OAuth state is bound to the
-   *           authenticated user for the native app flow. Requires a valid
-   *           session — anonymous callers receive 401.
+   *           Connect Notion in the native app is temporarily unavailable:
+   *           `native` returns 503 for a signed-in caller and 401 for an
+   *           anonymous one, and no link.
    *     responses:
    *       200:
    *         description: Notion link retrieved successfully
@@ -191,10 +192,9 @@ const NotionRouter = () => {
    *                 link:
    *                   type: string
    *                   description: |
-   *                     Web: the /api/notion/connect/init URL on the callback host,
+   *                     The /api/notion/connect/init URL on the callback host,
    *                     which binds the OAuth state to the browser and
-   *                     redirects to Notion. client=native: the Notion OAuth
-   *                     authorization URL with a signed native state.
+   *                     redirects to Notion.
    *                 isConnected:
    *                   type: boolean
    *                   description: Whether user is connected to Notion
@@ -204,9 +204,12 @@ const NotionRouter = () => {
    *                   description: Connected workspace name
    *       401:
    *         description: |
-   *           Returned only for `client=native` without a valid session. The
-   *           native OAuth state is bound to the user, so authentication is
-   *           required. Body carries `code: auth_required_for_native`.
+   *           Returned only for `client=native` without a valid session.
+   *           Body carries `code: auth_required_for_native`.
+   *       503:
+   *         description: |
+   *           Returned for `client=native` with a valid session. Body
+   *           carries `code: native_notion_connect_unavailable`.
    */
   router.get(
     '/api/notion/get-notion-link',
