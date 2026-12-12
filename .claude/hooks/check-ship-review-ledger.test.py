@@ -1579,6 +1579,25 @@ class CarriedPassTest(LedgerTestCase):
         self.repo.passes(7, pushed, "engineering")
         self.assertAllowed(self.marker(pushed))
 
+    def test_a_body_only_block_on_a_newer_change_supersedes_the_plain_block(self):
+        self.repo.passes(7, self.source, "engineering")
+        self.repo.recorded(7, self.source, "block", "reach")
+        second = self.fix()
+        self.repo.recorded(7, second, "block-body", "reach", self.repo.write("body.md", "rows"))
+        third = self.fix("three\n")
+        self.repo.recorded(7, third, "pass", "reach", self.repo.write("body.md", "fixed rows"))
+        self.assertDenied(self.marker(third), "no `engineering` pass")
+        self.repo.passes(7, third, "engineering")
+        self.assertAllowed(self.marker(third))
+
+    def test_a_body_only_block_on_the_fix_itself_closes_the_carry(self):
+        self.repo.passes(7, self.source, "engineering")
+        self.repo.recorded(7, self.source, "block", "reach")
+        fixed = self.fix()
+        self.repo.recorded(7, fixed, "block-body", "reach", self.repo.write("body.md", "rows"))
+        self.repo.recorded(7, fixed, "pass", "reach", self.repo.write("body.md", "fixed rows"))
+        self.assertDenied(self.marker(fixed), "no `engineering` pass")
+
     def test_a_pass_for_another_pr_does_not_carry(self):
         self.repo.passes(8, self.source, "engineering")
         self.repo.recorded(7, self.source, "block", "reach")
