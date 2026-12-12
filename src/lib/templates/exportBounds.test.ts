@@ -7,6 +7,9 @@ import {
 
 const items = (count: number) => Array.from({ length: count }, () => ({}));
 
+const cardTypes = (count: number) =>
+  Array.from({ length: count }, () => ({ qfmt: '{{Front}}', afmt: '' }));
+
 const fields = (count: number) =>
   Array.from({ length: count }, (_, i) => ({ name: `Field ${i}` }));
 
@@ -19,7 +22,7 @@ describe('checkExportBounds', () => {
   it('accepts a note type exactly at every cap', () => {
     expect(
       checkExportBounds(
-        { tmpls: items(MAX_EXPORT_TEMPLATES), flds: fields(MAX_EXPORT_FIELDS) },
+        { tmpls: cardTypes(MAX_EXPORT_TEMPLATES), flds: fields(MAX_EXPORT_FIELDS) },
         previewOfBytes(MAX_EXPORT_PREVIEW_BYTES)
       )
     ).toEqual({ ok: true });

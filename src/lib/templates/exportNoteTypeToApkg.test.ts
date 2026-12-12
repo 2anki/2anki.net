@@ -23,7 +23,7 @@ function readModelsJson(apkg: Buffer) {
     id: number;
     did: number | null;
     flds: { name: string }[];
-    tmpls: { qfmt: string; afmt: string }[];
+    tmpls: { qfmt: string; afmt: string; bqfmt: string; bafmt: string }[];
   }>(apkg, 'models');
 }
 
@@ -155,14 +155,14 @@ describe('exportNoteTypeToApkg', () => {
 
     expect(model.flds.map((f) => f.name)).toEqual([
       'Front',
-      'front++',
+      'front+2',
       'front+',
     ]);
     expect(model.tmpls[0].qfmt).toBe(
-      '{{Front}} {{front++}} {{#front++}}{{ text:front++ }}{{/front++}}'
+      '{{Front}} {{front+2}} {{#front+2}}{{ text:front+2 }}{{/front+2}}'
     );
     expect(model.tmpls[0].afmt).toBe(
-      '{{FrontSide}}{{^front++}}{{type:cloze:front++}}{{/front++}}{{front+}}'
+      '{{FrontSide}}{{^front+2}}{{type:cloze:front+2}}{{/front+2}}{{front+}}'
     );
     expect((await readNoteFields(buffer)).split(FIELD_SEPARATOR)).toEqual([
       'first',
@@ -184,6 +184,61 @@ describe('exportNoteTypeToApkg', () => {
 
     expect(model.flds.map((f) => f.name)).toEqual(['Front', 'Back', 'Front+']);
     expect(model.tmpls[0].qfmt).toBe('{{Front}}');
+  });
+
+  it('keeps the renamed name short when earlier names already end in pluses', async () => {
+    const chain = Array.from({ length: 99 }, (_, i) => ({
+      name: `a${'+'.repeat(i)}`,
+      ord: i,
+    }));
+    const buffer = await exportNoteTypeToApkg({
+      ...basicNoteType,
+      flds: [...chain, { name: 'A', ord: 99 }],
+      tmpls: [
+        { name: 'Card 1', ord: 0, qfmt: '{{A}}'.repeat(1000), afmt: '{{a}}' },
+      ],
+    });
+    const [model] = Object.values(await readModelsJson(buffer));
+
+    expect(model.flds[99].name).toBe('A+2');
+    expect(model.tmpls[0].qfmt).toBe('{{A+2}}'.repeat(1000));
+  });
+
+  it('rewrites the browser templates of a renamed field', async () => {
+    const buffer = await exportNoteTypeToApkg({
+      ...basicNoteType,
+      flds: [
+        { name: 'Front', ord: 0 },
+        { name: 'front', ord: 1 },
+      ],
+      tmpls: [
+        {
+          name: 'Card 1',
+          ord: 0,
+          qfmt: '{{Front}}',
+          afmt: '{{front}}',
+          bqfmt: '{{front}} q',
+          bafmt: '{{#front}}{{front}}{{/front}}',
+        },
+      ],
+    });
+    const [model] = Object.values(await readModelsJson(buffer));
+
+    expect(model.tmpls[0]).toMatchObject({
+      bqfmt: '{{front+}} q',
+      bafmt: '{{#front+}}{{front+}}{{/front+}}',
+    });
+  });
+
+  it('exports templates over the rename cap when no two names clash', async () => {
+    const qfmt = '{{Front}}'.repeat(150_000);
+    const buffer = await exportNoteTypeToApkg({
+      ...basicNoteType,
+      tmpls: [{ name: 'Card 1', ord: 0, qfmt, afmt: '{{Back}}' }],
+    });
+    const [model] = Object.values(await readModelsJson(buffer));
+
+    expect(model.tmpls[0].qfmt).toBe(qfmt);
   });
 
   it('writes names and templates as given when no two names clash', async () => {

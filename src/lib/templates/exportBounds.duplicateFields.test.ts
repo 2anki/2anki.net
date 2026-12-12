@@ -4,7 +4,7 @@ import {
   checkExportBounds,
 } from './exportBounds';
 
-const oneCardType = [{}];
+const oneCardType = [{ qfmt: '{{Front}}', afmt: '{{Front}}' }];
 
 describe('checkExportBounds with repeated field names', () => {
   it('refuses 100 identically named fields sharing one large example value', () => {
