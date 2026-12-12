@@ -10129,6 +10129,46 @@ describe('UploadForm deck result and resends of kept files', () => {
     }
   );
 
+  it.each([
+    ['thin Markdown deck', new File(['x'], 'notes.md'), 2],
+    ['thin HTML deck', new File(['x'], 'notes.html'), 2],
+    ['thin CSV deck', new File(['x'], 'notes.csv'), 2],
+    [
+      'long PDF with few cards',
+      new File([new Uint8Array(200 * 1024)], 'notes.pdf'),
+      5,
+    ],
+  ])(
+    'gives a %s the ready screen with no thin-deck notice and no Claude preview offer',
+    async (_population, file, cards) => {
+      setUserLocals(freeSignedIn);
+      stubServer([deckResponse(cards)]);
+      const { container } = renderUploadForm(
+        <UploadForm setErrorMessage={vi.fn()} aiOn={false} />
+      );
+      await submitFiles(container, [file]);
+
+      expect(
+        await screen.findByText(`Your deck is ready: ${cards} cards.`)
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole('button', { name: 'Download deck' })
+      ).toBeInTheDocument();
+      await settle();
+      expect(screen.queryByText(/came from this file/)).toBeNull();
+      expect(
+        screen.queryByRole('region', {
+          name: 'Preview what Claude would write from this file',
+        })
+      ).toBeNull();
+      expect(
+        screen.queryByRole('button', {
+          name: 'Preview cards Claude would write',
+        })
+      ).toBeNull();
+    }
+  );
+
   it('keeps Claude on when Try again resends a Claude resend whose request never arrived', async () => {
     stubLeavingPage();
     const fetchMock = stubServer([pdfQuestion, networkDrop, asyncJobAccepted]);
