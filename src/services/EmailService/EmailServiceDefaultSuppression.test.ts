@@ -107,8 +107,16 @@ describe('getDefaultEmailService suppression wiring', () => {
   });
 
   it('keeps a password reset from a suppressed address, as before', async () => {
-    await getDefaultEmailService().sendResetEmail('gone@example.com', 'tok-5');
-    await getDefaultEmailService().sendResetEmail('here@example.com', 'tok-6');
+    await getDefaultEmailService().sendMagicLinkEmail(
+      'gone@example.com',
+      'tok-5',
+      'password_reset'
+    );
+    await getDefaultEmailService().sendMagicLinkEmail(
+      'here@example.com',
+      'tok-6',
+      'password_reset'
+    );
 
     expect(send.mock.calls.map(([msg]) => (msg as { to: string }).to)).toEqual([
       'here@example.com',

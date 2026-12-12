@@ -619,7 +619,7 @@ export class EmailService implements IEmailService, AiGiftReminderMailer {
     const ctaUrl = `${domain}/r/email?t=${encodeURIComponent(token)}&c=reengagement&to=/upload`;
     const unsubscribeUrl = `${domain}/unsubscribe?uid=${token}`;
     if (await this.optedOutOfCampaigns(to, EMAIL_CATEGORIES.reEngagement)) {
-      return;
+      return { suppressed: true };
     }
     const strings = getEmailStrings(await this.resolveLanguage(to));
     const copy = strings.reEngagement;
@@ -736,7 +736,7 @@ export class EmailService implements IEmailService, AiGiftReminderMailer {
         EMAIL_CATEGORIES.abandonedCheckoutRecovery
       )
     ) {
-      return;
+      return { suppressed: true };
     }
     const strings = getEmailStrings(await this.resolveLanguage(to));
     const copy = strings.abandonedCheckout;
