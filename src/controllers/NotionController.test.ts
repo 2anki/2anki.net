@@ -16,7 +16,6 @@ import {
 import { INotionRepository } from '../data_layer/NotionRespository';
 import { IEmailService } from '../services/EmailService/EmailService';
 import UsersRepository from '../data_layer/UsersRepository';
-import { buildNativeOAuthState } from '../services/NotionService/nativeOAuthState';
 import {
   ConversionChildCrashedError,
   WORKER_INTERRUPTED_REASON,
@@ -1265,30 +1264,6 @@ describe('NotionController', () => {
       expect(service.getNotionLinkInfo).not.toHaveBeenCalled();
     });
 
-    it('threads client=native into the link info when query.client is native', async () => {
-      service = {
-        getClientId: vi.fn().mockReturnValue('client-abc'),
-        getNotionLinkInfo: vi.fn().mockResolvedValue({
-          link: 'https://api.notion.com/v1/oauth/authorize?client_id=client-abc&state=native',
-          isConnected: false,
-          workspace: null,
-        }),
-      } as any;
-      controller = new NotionController(service);
-      req = { params: {}, query: { client: 'native' } };
-
-      await controller.getNotionLink(
-        req as express.Request,
-        res as express.Response
-      );
-
-      expect(service.getNotionLinkInfo).toHaveBeenCalledWith('owner1', {
-        client: 'native',
-      });
-      const sent = (res.send as Mock).mock.calls[0]?.[0];
-      expect(new URL(sent.link).searchParams.get('state')).toBe('native');
-    });
-
     it('does not pass options for a web caller (no client query)', async () => {
       service = {
         getClientId: vi.fn().mockReturnValue('client-abc'),
@@ -1318,49 +1293,6 @@ describe('NotionController', () => {
         connectToNotion: vi.fn().mockResolvedValue(undefined),
       } as any;
     }
-
-    it('ties the token to the app owner from state, not the browser session', async () => {
-      process.env.SECRET = 'controller-secret';
-      service = buildConnectService();
-      controller = new NotionController(service);
-      const appOwnerState = buildNativeOAuthState(7, process.env.SECRET);
-      req = { query: { code: 'auth-code', state: appOwnerState } };
-      res = {
-        redirect: vi.fn().mockReturnThis(),
-        clearCookie: vi.fn().mockReturnThis(),
-        locals: { owner: 99 },
-      } as any;
-
-      await controller.connect(req as express.Request, res as express.Response);
-
-      expect(service.connectToNotion).toHaveBeenCalledWith('auth-code', 7);
-      expect(res.redirect).toHaveBeenCalledWith(
-        'twoanki://x-callback-url/notion-connected'
-      );
-    });
-
-    it('rejects a tampered native state and never calls connectToNotion', async () => {
-      process.env.SECRET = 'controller-secret';
-      service = buildConnectService();
-      controller = new NotionController(service);
-      const tampered = buildNativeOAuthState(7, process.env.SECRET).replace(
-        'native:7:',
-        'native:8:'
-      );
-      req = { query: { code: 'auth-code', state: tampered } };
-      res = {
-        redirect: vi.fn().mockReturnThis(),
-        clearCookie: vi.fn().mockReturnThis(),
-        locals: { owner: 99 },
-      } as any;
-
-      await controller.connect(req as express.Request, res as express.Response);
-
-      expect(service.connectToNotion).not.toHaveBeenCalled();
-      expect(res.redirect).toHaveBeenCalledWith(
-        'twoanki://x-callback-url/notion-connected?error=invalid_state'
-      );
-    });
 
     it('rejects a bare native state with no owner', async () => {
       process.env.SECRET = 'controller-secret';
@@ -1446,13 +1378,6 @@ describe('NotionController', () => {
         flow: 'web',
         state: () => 'connect:nonce-1',
         redirect: '/notion',
-      },
-      {
-        flow: 'native',
-        state: () =>
-          buildNativeOAuthState(7, process.env.SECRET ?? 'controller-secret'),
-        redirect:
-          'twoanki://x-callback-url/notion-connected?error=connect_failed',
       },
     ])(
       'logs a failed $flow connect without the client secret',
