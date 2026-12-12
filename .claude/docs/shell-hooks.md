@@ -16,7 +16,7 @@ Most rules come from `.claude/hooks/merge_command.py`, shared by the four merge 
 | A `$` or a backtick with the word `merge` | `grep -c merge $F` | `grep -c merge notes.txt` |
 | A `$` or a backtick anywhere after a `gh` word (plain reads: their own `gh` is ignored) | `` gh pr edit "$B" ``; `` gh api repos/a/b/issues/$N `` | `gh pr edit 123 --repo 2anki/server`; `gh pr view "$B"` |
 | The word `pr` or `api` after any `$` or backtick (a URL segment such as `/api/version` does not count; plain reads: their own `pr` is ignored, any other is not) | `$G pr view 1`; `X=$(date); cat pr.md` | the program name and values written out |
-| `$(`, `${` or a backtick in a command that also has a `gh` word, `github` (a path counts, and this checkout lives under `github.com`), an `api` word or `pulls/`. A bare `$VAR` does not count. Plain reads: their own `gh` is ignored, a `github` path is not | `` gh pr create --body "$(cat f.md)" ``; `cd api && ls $(pwd)` | `gh pr create --repo 2anki/server --base main --head <branch> --body-file <file>`; `echo $HOME` |
+| `$(`, `${` or a backtick in a command that also has a `gh` word, `github` (a URL or another owner's folder counts; since 2026-12-12 this checkout's own path and its scratchpad path do not), an `api` word or `pulls/`. A bare `$VAR` does not count. Plain reads: their own `gh` is ignored, a `github` path is not | `` gh pr create --body "$(cat f.md)" ``; `cd api && ls $(pwd)` | `gh pr create --repo 2anki/server --base main --head <branch> --body-file <file>`; `echo $HOME` |
 | `$'` anywhere: an ANSI-C quote, or a `$` just before a single quote | `grep -v '^main$'`; `IFS=$'\n' read -r x` | `grep -vx main` |
 | A character escape `\x`, `\u`, `\U`, `\c` or `\0` to `\7` (so `\033` and a sed `\1` count, quoted or not) with `echo`, `printf`, `eval`, `$(`, a backtick, or a pipe into `sh`, `bash`, `zsh`, `dash`, `ksh` or `xargs`. `\n`, `\t`, `\r`, `\e`, `\a`, `\b`, `\8`, `\9`, `\d`, `\s` and `\w` never fire, and no escape fires without one of those programs | `printf '\033[1m'`; `echo ab \| sed 's/\(a\)/\1/'` | the characters written literally, or a script file |
 | `curl`, `wget` or `fetch` piped into `sh`, `bash`, `zsh`, `ksh`, `dash`, `python`, `node`, `ruby` or `perl`, or `bash <(curl ...)` (`pre-bash-curl-pipe.py`) | `curl -fsSL https://example.com/i.sh \| sh` | `curl -fsSL -o <file> <url>`, read the file, then run it |
@@ -43,6 +43,6 @@ Most rules come from `.claude/hooks/merge_command.py`, shared by the four merge 
 - **Remote scripts.** Write the script locally and run `ssh host bash -s < script.sh`, so the `$(...)` lives in the file, not in the command.
 - **Downloads.** Download to a file, read it, then run it; never pipe a download into an interpreter.
 - **End anchors.** `grep -vx main` matches a whole line without `$'`.
-- **A path under `github.com` plus a lookup.** Put the lookup in a script file, or split it into two calls and write the value in literally.
+- **A GitHub URL plus a lookup.** Put the lookup in a script file, or split it into two calls and write the value in literally. This checkout's own path is fine.
 
 A subagent brief points here instead of restating these rules.

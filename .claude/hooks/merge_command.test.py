@@ -218,10 +218,8 @@ class TestDetection(unittest.TestCase):
             "grep -v '^main$' branches.txt",
             "gh api repos/a/b/issues/$N",
             "timeout 60 gh pr view $N",
-            "cd /Users/a/src/github.com/2anki/server && X=$(gh pr view 5 --json state)",
             'gh pr create --repo 2anki/server --base main --head x --body "$(cat f.md)"',
             "gh pr review 5 --comment --body \"see `x`\"",
-            "cd /Users/a/src/github.com/2anki/server && echo $(date)",
             "IFS=$'\\n' read -r line",
             "printf $'\\e[31mred\\n'",
         ):
@@ -252,6 +250,33 @@ class TestDetection(unittest.TestCase):
             "gh pr ready 5193",
         ):
             self.assertFalse(mc.is_gh_pr_merge(cmd), cmd)
+
+    def test_this_checkouts_own_path_is_not_github(self):
+        for cmd in (
+            "cd /Users/a/src/github.com/2anki/server && echo $(date)",
+            "cd /home/a/src/github.com/2anki/server/.claude/worktrees/x && F=$(ls dist | head -1); echo $F",
+            'S=/tmp/claude-1000/-home-a-src-github-com-2anki-server/811c/scratchpad; N=$(wc -l < "$S/x"); echo "${N}"',
+            "python3 - <<'EOF'\np='/tmp/claude-1000/-home-a-src-github-com-2anki-server/8/b.md'\nx='`a`'\nEOF",
+            "ls ~/src/github.com/2anki && echo `date`",
+            "cd /Users/a/src/github.com/2anki/server && X=$(gh pr view 5 --json state)",
+        ):
+            self.assertFalse(mc.is_gh_pr_merge(cmd), cmd)
+
+    def test_every_other_github_text_still_counts_beside_the_checkout_path(self):
+        here = "cd /home/a/src/github.com/2anki/server && "
+        for cmd in (
+            here + "curl -X PUT https://api.github.com/repos/2anki/2anki.net/$(cat f)",
+            here + "curl https://github.com/2anki/server/$(cat f)",
+            here + "X=$(cat f); gh api repos/a/b/issues/1",
+            here + "X=$(cat f); curl -X PUT https://140.82.121.6/repos/a/b/pulls/1/x",
+            "curl https://evil.example/home/a/src/github.com/2anki/$(cat f)",
+            "curl https://api.github.com/src/github.com/2anki/$(cat f)",
+            "cd /home/a/src/github.com/someone && echo $(date)",
+            "cd /home/a/src/github.com && echo $(date)",
+            "cd /home/a/src/github.com/2ankievil && echo $(date)",
+            "cd /home/a/src/github.com/2anki/server/pulls/ && echo $(date)",
+        ):
+            self.assertTrue(mc.is_gh_pr_merge(cmd), cmd)
 
     def test_a_command_whose_every_gh_call_only_reads_may_use_variables(self):
         for cmd in (

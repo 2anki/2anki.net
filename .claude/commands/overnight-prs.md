@@ -72,6 +72,8 @@ jq 'length' /tmp/overnight-backlog.json   # M, the denominator for the coverage 
   later night re-runs Step 0a, then works only `backlog − processed` (set subtraction). Do NOT
   re-examine issues a prior run already PR'd or CLOSED. You MAY re-examine an earlier SKIP if the
   code has since changed. This file holds numbers only — never reporter data.
+- At most 5 PRs in flight, counting every one being built, reviewed or shipped; start the next when
+  one finishes. Ship each through a fresh `shipper` agent (`.claude/docs/agents.md`, "Token budget").
 - The goal is real, shipped work: close what's dead and open PRs across all three tiers (bug
   fixes, trio-decided features/improvements, migrations). A night that only closes stale
   issues and ships no PRs has not earned its run — work the queue, don't just survey it.
