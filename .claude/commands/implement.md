@@ -47,7 +47,7 @@ When `$ARGUMENTS` is a PR number or URL (or you can find a draft PR titled `spec
    ```
    Update the PR body to the engineer template in `.claude/agents/engineer.md` (What / Why / How / Deviations from spec / Who else this reaches / Measuring success / Testing / Risks / Goal alignment); the `## Who else this reaches` section follows engineer step 10, and the merge hook denies a `feat:`/`fix:`/`perf:`/`refactor:` PR changing `src/` or `web/src/` without it. Run the step-10 self-check before `/ship` and put its `self-check:` line in your reply. Keep the link to the trio synthesis if it was useful.
    **Flip ready only when every CI check on the branch is COMPLETED and green** (`gh pr view <n> --json statusCheckRollup`) — a ready PR with a check still running can meet a "merge if ready" while secretly red (#3908). If the spec came from a GitHub issue, the PR body carries `Closes #<issue>` so the merge auto-closes it.
-10. **Ship it.** Run `/ship <n>` — review agent, gate, merge, deploy watch, prod verification. Hard-rail PRs ship the same way, with `/ship`'s extra rail verification.
+10. **Ship it.** Start a `shipper` agent on `<n>` (Opus on a hard rail), which runs `/ship` — review agent, gate, merge, deploy watch, prod verification. Hard-rail PRs ship the same way, with `/ship`'s extra rail verification.
 11. **Print the PR link.** End your reply with the full `https://github.com/2anki/server/pull/<n>` URL and the deploy verdict as the last lines.
 
 Before merging:
@@ -65,7 +65,7 @@ If `$ARGUMENTS` is a raw spec (pasted body or a path to a `.md` file with no ass
 1. Read the spec.
 2. Follow the engineer workflow above.
 3. Name the branch. Format: `<type>/<short-slug>` using a conventional commit prefix (`fix/`, `feat/`, `chore/`, `refactor/`, `test/`). Do **not** use `docs/` for an implementation branch.
-4. Create the branch, commit in logical chunks. If the work changes user-visible behavior, add a changelog entry per CLAUDE.md > Changelog (separate `chore: add changelog entry …` commit). If the work adds or changes a user-visible feature (stricter than the changelog trigger — see step 7 of the primary path), also update the in-app user docs under `web/src/pages/DocsPage/content/` and register any new MDX page in `web/src/pages/DocsPage/sidebar.ts`, in a separate `docs: update user docs …` commit. Run the local check set from step 8 of the primary path, then open the PR (not draft) with `gh pr create` using the engineer template, then run `/ship <n>`. End your reply with the full `https://github.com/2anki/server/pull/<n>` URL and the deploy verdict as the last lines.
+4. Create the branch, commit in logical chunks. If the work changes user-visible behavior, add a changelog entry per CLAUDE.md > Changelog (separate `chore: add changelog entry …` commit). If the work adds or changes a user-visible feature (stricter than the changelog trigger — see step 7 of the primary path), also update the in-app user docs under `web/src/pages/DocsPage/content/` and register any new MDX page in `web/src/pages/DocsPage/sidebar.ts`, in a separate `docs: update user docs …` commit. Run the local check set from step 8 of the primary path, then open the PR (not draft) with `gh pr create` using the engineer template, then start a `shipper` agent on `<n>`. End your reply with the full `https://github.com/2anki/server/pull/<n>` URL and the deploy verdict as the last lines.
 
 In this path there is no spec file in the repo to remove — skip the spec-cleanup commit.
 

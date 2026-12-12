@@ -1,3 +1,13 @@
+---
+paths:
+  - "**/package.json"
+  - "pnpm-lock.yaml"
+  - "pnpm-workspace.yaml"
+  - ".nvmrc"
+  - ".github/dependabot.yml"
+  - "patches/**"
+---
+
 # Dependency rules
 
 `pnpm` workspace (`pnpm-workspace.yaml`), Node engines pin `>=22.23.4`, matching `.nvmrc` and the CI setup action (`.github/actions/setup/action.yml`) — bump all three together. The web app is a sibling workspace under `web/`.

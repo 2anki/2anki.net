@@ -72,6 +72,8 @@ jq 'length' /tmp/overnight-backlog.json   # M, the denominator for the coverage 
   later night re-runs Step 0a, then works only `backlog − processed` (set subtraction). Do NOT
   re-examine issues a prior run already PR'd or CLOSED. You MAY re-examine an earlier SKIP if the
   code has since changed. This file holds numbers only — never reporter data.
+- At most 5 PRs in flight, counting every one being built, reviewed or shipped; start the next when
+  one finishes. Ship each through a fresh `shipper` agent (`.claude/docs/agents.md`, "Token budget").
 - The goal is real, shipped work: close what's dead and open PRs across all three tiers (bug
   fixes, trio-decided features/improvements, migrations). A night that only closes stale
   issues and ships no PRs has not earned its run — work the queue, don't just survey it.
@@ -201,7 +203,7 @@ List each judgment call the trio made, so the morning review is a yes/no, not an
     If the diff touches `web/src/`, add the `## Browser check` attestation per
     `.claude/docs/browser-attestation.md` (out-clause when there's no runtime-visible effect —
     don't claim a check you didn't run). Link the issue.
-12. Tier 1 and Tier 2: run `/ship <n>`. It reviews, waits for green, merges, watches the deploy,
+12. Tier 1 and Tier 2: start a `shipper` agent on `<n>`, which runs `/ship`. It reviews, waits for green, merges, watches the deploy,
     verifies prod. Rail PRs ship the same way with the extra verification. `/ship` keeps fixing
     until the review is clean and logs `SHIPPED`. Tier 3 stays draft.
 

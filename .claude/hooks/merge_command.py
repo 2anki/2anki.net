@@ -41,7 +41,11 @@ quotes removed, since stripping backslashes would erase the escape:
   counts.
 - `$(`, `${` or a backtick with `github`, an `api` word (not a URL path
   segment such as `/api/version`) or `pulls/`. A bare `$VAR` there does not
-  count, so `echo $HOME` under `github.com` passes.
+  count. This checkout's own path does not count as `github` (2026-12-12, at
+  Alexander's ask: 897 of 936 refusals by this rule in five days were only
+  that path): `<home>/src/github.com/2anki` written as an absolute or `~`
+  path, and the `-src-github-com-2anki` scratchpad folder name. A URL, another
+  owner's folder and every other `github` still count.
 - The two bullets above, on a `$`, `$(`, `${` or a backtick next to `gh`,
   `pr`, `api`, `github` or `pulls/`, skip plain reads (2026-12-08, at
   Alexander's ask): when every `gh` in the command is one of `READ_ONLY_GH`
@@ -103,6 +107,11 @@ DECODER = re.compile(
     r"\becho\b|\bprintf\b|\beval\b|\$\(|`|\|\s*(?:[^\s|]*/)?(?:sh|bash|zsh|dash|ksh|xargs)\b", re.I
 )
 RUNTIME_TERMS = ("github", "pulls/")
+OWN_CHECKOUT = re.compile(
+    r"(?<![^\s=:'\"(<>\[{,;|&`])(?:~|\$home|/home/[\w.-]+|/users/[\w.-]+)/src/github\.com/2anki(?![\w.-])"
+    r"|-src-github-com-2anki(?![a-z0-9]*\.)",
+    re.I,
+)
 MERGE_MUTATIONS = ("mergepullrequest", "enablepullrequestautomerge", "enqueuepullrequest", "mergebranch")
 API_WORD = re.compile(r"(?<![/.\w-])api\b", re.I)
 SUBCOMMAND_WORD = re.compile(r"(?<![/.\w-])(?:pr|api)\b", re.I)
@@ -169,6 +178,7 @@ def is_built_at_run_time(cmd, normalized):
     lowered = normalized.lower()
     if either(GH_WORD, cmd, normalized) or either(API_WORD, cmd, normalized):
         return True
+    lowered = OWN_CHECKOUT.sub("", lowered)
     return any(term in lowered for term in RUNTIME_TERMS)
 
 

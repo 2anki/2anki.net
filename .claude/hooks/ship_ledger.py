@@ -75,6 +75,25 @@ this SHA answers it and the live body is not compared, as for a plain block.
 Every other block, a plain `reach` block included, refuses until the patch
 changes.
 
+Carried passes (2026-12-12, at Alexander's ask: 72% of review verdicts came
+from round two or later). An `engineering` or `reach` pass on an earlier head
+of the same PR counts for this one in two cases, and only these:
+
+- Fix of a block: this head has a fresh same-scope pass that answers a block
+  still open until now, and the pass being carried covers the blocked head.
+  The scope that blocked reviews the fix; the others are not rerun. A push
+  that answers no block carries nothing, so unreviewed work cannot ride in.
+- Added test files only: every change of the reviewed head is byte-identical
+  here, test files included, and what this head adds is whole new
+  `*.test.ts(x)` files under `src/` and `web/src/`. An edit to an existing or
+  already reviewed test file needs the review.
+
+Nothing carries from a head the same scope blocked, whatever was recorded on
+that head later, and a late pass on an older head (an ancestor of the blocked
+one, or one first recorded before it) answers no newer block.
+
+`security` and `migration` passes never carry.
+
 `head_violation` is the one check, used by `check-ship-review-ledger.py` when
 a marker is posted and by `check-merge-status.py` at merge time.
 """
@@ -100,8 +119,10 @@ BLOCK_VERDICTS = ("block", BODY_ONLY_BLOCK)
 BODY_SCOPE = "reach"
 SCOPES = ("engineering", "security", "migration", "reach")
 BASE_SCOPES = ("engineering",)
+CARRIED_SCOPES = ("engineering", "reach")
 MIGRATION_ROOTS = ("migrations/", "src/data_layer/public/")
 REACH_ROOTS = ("src/", "web/src/")
+TEST_FILES = ("src/**/*.test.ts", "src/**/*.test.tsx", "web/src/**/*.test.ts", "web/src/**/*.test.tsx")
 REACH_SUBJECT = re.compile(r"^(feat|fix|perf|refactor)(\([^)]*\))?!?:", re.IGNORECASE)
 REVERT_WINDOW = 20
 RELAND_TIMEOUT_SECONDS = 25
@@ -270,11 +291,11 @@ def merge_base(sha, cwd):
     return text(output) if output else None
 
 
-def pr_diff(base, sha, cwd):
+def pr_diff(base, sha, cwd, pathspecs=()):
     return run_git(
         [
             "diff", "--no-relative", "-O/dev/null", *DIFF_CONTENT_ARGS, "--no-ext-diff", "--no-textconv",
-            "--no-color", "--no-renames", base, sha,
+            "--no-color", "--no-renames", base, sha, *(("--", *pathspecs) if pathspecs else ()),
         ],
         cwd,
     )
@@ -299,6 +320,46 @@ def patch_id(sha, cwd):
     if base is None:
         return None
     return verbatim_patch_id(pr_diff(base, sha, cwd), cwd)
+
+
+class ReviewedCode:
+    """What a head changes outside test files (a patch-id) and, per test file it changes, a digest of that diff."""
+
+    def __init__(self, code_id, tests):
+        self.code_id = code_id
+        self.tests = tests
+
+    def only_adds_tests_to(self, reviewed):
+        """Same code, every reviewed test change byte for byte, and nothing else but whole new test files."""
+        if self.code_id != reviewed.code_id:
+            return False
+        if any(self.tests.get(path) != change for path, change in reviewed.tests.items()):
+            return False
+        return all(is_new for path, (_, is_new) in self.tests.items() if path not in reviewed.tests)
+
+
+def test_changes(diff):
+    """{header line: (digest of the file's diff, whether it creates the file)} for each file in `diff`."""
+    changes = {}
+    for chunk in re.split(rb"(?m)^(?=diff --git )", diff):
+        if chunk:
+            header, _, body = chunk.partition(b"\n")
+            changes[header] = (hashlib.sha256(chunk).hexdigest(), body.startswith(b"new file mode 100644\n"))
+    return changes
+
+
+def reviewed_code(sha, cwd):
+    """The `ReviewedCode` of `sha`, or None when git cannot say or nothing outside test files changed."""
+    if not supports_verbatim(git_version(cwd)):
+        return None
+    base = merge_base(sha, cwd)
+    if base is None:
+        return None
+    code_id = verbatim_patch_id(pr_diff(base, sha, cwd, (".", *(f":(exclude,glob){glob}" for glob in TEST_FILES))), cwd)
+    tests = pr_diff(base, sha, cwd, tuple(f":(glob){glob}" for glob in TEST_FILES))
+    if code_id is None or tests is None:
+        return None
+    return ReviewedCode(code_id, test_changes(tests))
 
 
 def changed_names(base, sha, cwd):
@@ -566,7 +627,98 @@ def same_change_block_reason(mine, index, sha, patch, live_digest):
     )
 
 
-def marker_violation(entries, pr, sha, patch, required, live_digest=None):
+class Coverage:
+    """Which recorded passes of one PR count for a head: its own, and the ones the carry rules let through."""
+
+    def __init__(self, mine, cwd):
+        self.mine = mine
+        self.cwd = cwd
+        self.code = {}
+
+    def code_of(self, sha):
+        if sha not in self.code:
+            self.code[sha] = reviewed_code(sha, self.cwd)
+        return self.code[sha]
+
+    def only_adds_tests(self, sha, reviewed_sha):
+        head, reviewed = self.code_of(sha), self.code_of(reviewed_sha)
+        return head is not None and reviewed is not None and head.only_adds_tests_to(reviewed)
+
+    def own_passes(self, scope, sha, patch):
+        return {
+            index for index, entry in enumerate(self.mine)
+            if entry.verdict == "pass" and entry.scope == scope and entry.same_change(sha, patch)
+        }
+
+    def blocks_answered_by(self, sha, patch):
+        """The blocks on other heads that stayed open until a pass recorded for this head answered them."""
+        answered = []
+        for index, block in enumerate(self.mine):
+            if not block.is_block() or block.same_change(sha, patch):
+                continue
+            later = [entry for entry in self.mine[index + 1:] if entry.scope == block.scope and entry.verdict == "pass"]
+            if later and later[0].same_change(sha, patch):
+                answered.append(block)
+        return answered
+
+    def is_blocked(self, scope, sha, patch):
+        patches = {patch} | {entry.patch_id for entry in self.mine if entry.sha == sha}
+        return any(
+            entry.is_block() and entry.scope == scope and any(entry.same_change(sha, known) for known in patches)
+            for entry in self.mine
+        )
+
+    def first_recorded(self, sha):
+        return next(index for index, entry in enumerate(self.mine) if entry.sha == sha)
+
+    def answers(self, passed, blocked, sha, patch):
+        """Whether the pass at index `passed` answers the block at index `blocked` for this head.
+
+        It must be recorded later, and a carried pass must also be for a head that came after the blocked one: a
+        late verdict on an older head says nothing about a newer block.
+        """
+        if passed <= blocked:
+            return False
+        reviewed = self.mine[passed]
+        if reviewed.same_change(sha, patch):
+            return True
+        block = self.mine[blocked]
+        if run_git(["merge-base", "--is-ancestor", reviewed.sha, block.sha], self.cwd) is not None:
+            return False
+        return self.first_recorded(reviewed.sha) > self.first_recorded(block.sha)
+
+    def sources(self, sha, patch):
+        """The heads whose passes may count for this one: the blocked heads it fixes, and those it only adds tests to."""
+        fixed = self.blocks_answered_by(sha, patch)
+        heads = {entry.sha: entry for entry in self.mine if entry.sha != sha}.values()
+        return fixed + [entry for entry in heads if entry not in fixed and self.only_adds_tests(sha, entry.sha)]
+
+    def passes(self, scope, sha, patch):
+        """This head's own passes for `scope`, else every pass that carries to it.
+
+        Nothing carries from or through a head that `scope` itself blocked: a later pass on that same head does
+        not clear the block there, so it does not clear it here either.
+        """
+        own = self.own_passes(scope, sha, patch)
+        if own or scope not in CARRIED_SCOPES:
+            return own
+        carried, visited, queue = set(), {sha}, self.sources(sha, patch)
+        while queue:
+            head = queue.pop()
+            if head.sha in visited:
+                continue
+            visited.add(head.sha)
+            if self.is_blocked(scope, head.sha, head.patch_id):
+                continue
+            found = self.own_passes(scope, head.sha, head.patch_id)
+            if found:
+                carried |= found
+            else:
+                queue.extend(self.sources(head.sha, head.patch_id))
+        return carried
+
+
+def marker_violation(entries, pr, sha, patch, required, live_digest=None, cwd=None):
     """None when the ledger lets a pass marker for `sha` on PR `pr` be posted, else the reason.
 
     `live_digest` is the digest of the live PR body; the merge gate passes it, the marker hook cannot read it.
@@ -578,9 +730,10 @@ def marker_violation(entries, pr, sha, patch, required, live_digest=None):
             reason = same_change_block_reason(mine, index, sha, patch, live_digest)
             if reason:
                 return reason
-    passes = [index for index, entry in enumerate(mine) if entry.verdict == "pass" and entry.same_change(sha, patch)]
+    coverage = Coverage(mine, cwd)
+    passes = {scope: coverage.passes(scope, sha, patch) for scope in SCOPES}
     for scope in required:
-        if not any(mine[index].scope == scope for index in passes):
+        if not passes[scope]:
             return (
                 f"no `{scope}` pass recorded for PR {pr} at {short} (or a SHA with the same patch); this "
                 f"change needs a pass from each of: {', '.join(required)}"
@@ -588,7 +741,7 @@ def marker_violation(entries, pr, sha, patch, required, live_digest=None):
     for index, entry in enumerate(mine):
         if not entry.is_block():
             continue
-        if not any(later > index and mine[later].scope == entry.scope for later in passes):
+        if not any(coverage.answers(later, index, sha, patch) for later in passes[entry.scope]):
             return (
                 f"the ledger records a `{entry.scope}` block for {entry.sha[:7]} and no `{entry.scope}` pass "
                 f"for {short} recorded after it; the fix needs a fresh `{entry.scope}` review"
@@ -632,11 +785,11 @@ def head_violation(pr, sha, cwd, extra_subjects=(), extra_paths=(), live_body=No
         patch = patch_id(sha, cwd)
         live_digest = None if live_body is None else body_digest(live_body)
         required = required_scopes(sha, cwd, extra_subjects, extra_paths)
-        reason = marker_violation(entries, pr, sha, patch, required, live_digest)
+        reason = marker_violation(entries, pr, sha, patch, required, live_digest, cwd)
         if reason is None:
             return None
         if reverted_commit(sha, cwd, extra_paths) is not None:
-            return marker_violation(entries, pr, sha, patch, (), live_digest)
+            return marker_violation(entries, pr, sha, patch, (), live_digest, cwd)
         return reason
 
 

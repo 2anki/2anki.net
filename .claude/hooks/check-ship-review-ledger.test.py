@@ -1406,6 +1406,272 @@ class BodyOnlyReachTest(LedgerTestCase):
         self.assertIsNone(ship_ledger.head_violation("5", self.head, self.repo.path, live_body="anything"))
 
 
+class CarriedPassTest(LedgerTestCase):
+    """A fix for a block reruns the scope that blocked; engineering and reach passes of earlier heads carry."""
+
+    def setUp(self):
+        super().setUp()
+        self.repo.branch_from_main("fix/carry")
+        self.source = self.repo.commit("src/a.ts", "one\n", "fix: one")
+
+    def marker(self, sha):
+        return post(7, self.repo.marker_file(sha))
+
+    def fix(self, content="two\n", name="src/a.ts"):
+        return self.repo.commit(name, content, "fix: answer the review")
+
+    def test_an_engineering_pass_carries_over_a_fix_the_reach_reviewer_passed(self):
+        self.repo.passes(7, self.source, "engineering")
+        self.repo.recorded(7, self.source, "block", "reach")
+        fixed = self.fix()
+        self.assertDenied(self.marker(fixed), "no `engineering` pass")
+        self.repo.passes(7, fixed, "reach")
+        self.assertAllowed(self.marker(fixed))
+
+    def test_a_reach_pass_carries_over_a_fix_the_engineering_reviewer_passed(self):
+        self.repo.passes(7, self.source, "reach")
+        self.repo.recorded(7, self.source, "block", "engineering")
+        fixed = self.fix()
+        self.repo.passes(7, fixed, "engineering")
+        self.assertAllowed(self.marker(fixed))
+
+    def test_every_scope_that_blocked_needs_its_own_fresh_pass(self):
+        self.repo.recorded(7, self.source, "block", "engineering")
+        self.repo.recorded(7, self.source, "block", "reach")
+        fixed = self.fix()
+        self.repo.passes(7, fixed, "reach")
+        self.assertDenied(self.marker(fixed), "engineering")
+
+    def test_a_push_nobody_blocked_or_reviewed_carries_nothing(self):
+        self.repo.passes(7, self.source, "engineering", "reach")
+        pushed = self.fix()
+        self.assertDenied(self.marker(pushed), "no `engineering` pass")
+
+    def test_a_push_after_the_fix_was_passed_carries_nothing(self):
+        self.repo.passes(7, self.source, "engineering")
+        self.repo.recorded(7, self.source, "block", "reach")
+        fixed = self.fix()
+        self.repo.passes(7, fixed, "reach")
+        later = self.fix("three\n")
+        self.assertDenied(self.marker(later), "no `engineering` pass")
+
+    def test_a_fresh_pass_that_answers_no_block_carries_nothing(self):
+        self.repo.passes(7, self.source, "engineering", "reach")
+        pushed = self.fix()
+        self.repo.passes(7, pushed, "reach")
+        self.assertDenied(self.marker(pushed), "no `engineering` pass")
+
+    def test_an_old_answered_block_does_not_let_a_later_push_carry(self):
+        self.repo.recorded(7, self.source, "block", "reach")
+        fixed = self.fix()
+        self.repo.passes(7, fixed, "engineering", "reach")
+        later = self.fix("three\n")
+        self.repo.passes(7, later, "reach")
+        self.assertDenied(self.marker(later), "no `engineering` pass")
+
+    def test_a_scope_blocked_twice_in_a_row_carries_the_other_scope(self):
+        self.repo.passes(7, self.source, "engineering")
+        self.repo.recorded(7, self.source, "block", "reach")
+        second = self.fix()
+        self.repo.recorded(7, second, "block", "reach")
+        third = self.fix("three\n")
+        self.repo.passes(7, third, "reach")
+        self.assertAllowed(self.marker(third))
+
+    def test_a_push_between_the_blocked_head_and_the_passed_one_is_covered_by_the_fix_review(self):
+        self.repo.passes(7, self.source, "engineering")
+        self.repo.recorded(7, self.source, "block", "reach")
+        self.fix()
+        third = self.fix("three\n")
+        self.repo.passes(7, third, "reach")
+        self.assertAllowed(self.marker(third))
+
+    def test_security_and_migration_passes_never_carry(self):
+        rail = self.repo.commit("migrations/1_a.js", "one\n", "fix: migration")
+        self.repo.passes(7, rail, "engineering", "security", "migration")
+        self.repo.recorded(7, rail, "block", "reach")
+        fixed = self.fix()
+        self.repo.passes(7, fixed, "reach")
+        self.assertDenied(self.marker(fixed), "no `security` pass")
+        self.repo.passes(7, fixed, "security")
+        self.assertDenied(self.marker(fixed), "no `migration` pass")
+        self.repo.passes(7, fixed, "migration")
+        self.assertAllowed(self.marker(fixed))
+
+    def test_a_fix_that_first_touches_a_rail_needs_security(self):
+        self.repo.passes(7, self.source, "engineering")
+        self.repo.recorded(7, self.source, "block", "reach")
+        self.fix()
+        railed = self.repo.commit("migrations/1_a.js", "one\n", "fix: add a migration")
+        self.repo.passes(7, railed, "reach")
+        self.assertDenied(self.marker(railed), "no `security` pass")
+
+    def test_a_pass_on_a_head_its_own_scope_still_blocks_does_not_carry(self):
+        self.repo.recorded(7, self.source, "block", "engineering")
+        self.repo.passes(7, self.source, "engineering")
+        self.repo.recorded(7, self.source, "block", "reach")
+        fixed = self.fix()
+        self.repo.passes(7, fixed, "reach")
+        self.assertDenied(self.marker(fixed), "engineering")
+
+    def test_the_newest_covering_pass_counts_when_an_older_one_does_not_answer_a_later_block(self):
+        self.repo.passes(7, self.source, "engineering")
+        self.repo.recorded(7, self.source, "block", "reach")
+        second = self.fix()
+        self.repo.recorded(7, second, "block", "engineering")
+        self.repo.recorded(7, second, "block", "reach")
+        third = self.fix("three\n")
+        self.repo.passes(7, third, "engineering")
+        self.repo.recorded(7, third, "block", "reach")
+        fourth = self.fix("four\n")
+        self.repo.passes(7, fourth, "reach")
+        self.assertAllowed(self.marker(fourth))
+
+    def test_a_late_pass_on_an_older_head_does_not_answer_a_newer_block(self):
+        self.repo.recorded(7, self.source, "block", "reach")
+        second = self.fix()
+        self.repo.recorded(7, second, "block", "engineering")
+        self.repo.passes(7, self.source, "engineering")
+        third = self.fix("three\n")
+        self.repo.passes(7, third, "reach")
+        self.assertDenied(self.marker(third), "engineering")
+        self.repo.passes(7, third, "engineering")
+        self.assertAllowed(self.marker(third))
+
+    def test_a_pass_on_an_ancestor_of_the_blocked_head_answers_nothing_even_if_recorded_last(self):
+        second = self.fix()
+        self.repo.recorded(7, second, "block", "engineering")
+        self.repo.recorded(7, self.source, "block", "reach")
+        self.repo.passes(7, self.source, "engineering")
+        third = self.fix("three\n")
+        self.repo.passes(7, third, "reach")
+        self.assertDenied(self.marker(third), "engineering")
+
+    def test_a_block_is_seen_through_any_patch_id_recorded_for_the_head(self):
+        a, d, patch = "a" * 40, "d" * 40, "1" * 40
+        entry = ship_ledger.Entry
+        mine = [
+            entry("7", a, "block", "engineering", patch), entry("7", d, "pass", "engineering", patch),
+            entry("7", d, "block", "reach", None),
+        ]
+        self.assertTrue(ship_ledger.Coverage(mine, self.repo.path).is_blocked("engineering", d, None))
+
+    def test_a_pass_for_another_pr_does_not_carry(self):
+        self.repo.passes(8, self.source, "engineering")
+        self.repo.recorded(7, self.source, "block", "reach")
+        fixed = self.fix()
+        self.repo.passes(7, fixed, "reach")
+        self.assertDenied(self.marker(fixed), "no `engineering` pass")
+
+
+class TestOnlyChangeTest(LedgerTestCase):
+    """A commit that only adds new test files keeps the engineering and reach passes."""
+
+    def setUp(self):
+        super().setUp()
+        self.repo.branch_from_main("fix/tests")
+        self.source = self.repo.commit("src/a.ts", "one\n", "fix: one")
+
+    def marker(self, sha):
+        return post(7, self.repo.marker_file(sha))
+
+    def test_a_test_only_commit_keeps_engineering_and_reach(self):
+        self.repo.passes(7, self.source, "engineering", "reach")
+        for name in ("src/a.test.ts", "web/src/b.test.tsx"):
+            tested = self.repo.commit(name, "it()\n", "test: cover the row")
+            self.assertAllowed(self.marker(tested))
+
+    def test_a_test_only_commit_survives_a_rebase(self):
+        self.repo.passes(7, self.source, "engineering", "reach")
+        self.repo.commit("src/a.test.ts", "it()\n", "test: cover the row")
+        self.repo.git("checkout", "-q", "main")
+        self.repo.main = self.repo.commit("other.txt", "other\n", "main moves")
+        self.repo.git("update-ref", "refs/remotes/origin/main", self.repo.main)
+        self.repo.git("checkout", "-q", "fix/tests")
+        self.repo.git("rebase", "-q", "main")
+        self.assertAllowed(self.marker(self.repo.git("rev-parse", "HEAD")))
+
+    def test_any_edit_to_a_reviewed_test_needs_the_review(self):
+        tested = self.repo.commit("src/a.test.ts", "it('a')\nexpect(1)\n", "test: cover")
+        self.repo.passes(7, tested, "engineering", "reach")
+        for content in ("it.skip('a')\nexpect(1)\n", "it('a')\n", "it('a')\nexpect(1)\nit('b')\n"):
+            self.repo.git("checkout", "-q", "-B", "try", tested)
+            self.assertDenied(self.marker(self.repo.commit("src/a.test.ts", content, "test: x")), "no `engineering` pass")
+
+    def test_a_new_file_beside_a_reviewed_test_keeps_the_passes(self):
+        tested = self.repo.commit("src/a.test.ts", "it('a')\n", "test: cover")
+        self.repo.passes(7, tested, "engineering", "reach")
+        self.assertAllowed(self.marker(self.repo.commit("src/b.test.ts", "it('b')\n", "test: more")))
+
+    def test_an_edit_to_a_test_on_main_needs_the_review(self):
+        self.repo.commit_on_main("src/old.test.ts", "it('old')\nexpect(1)\n", "test: old")
+        self.repo.branch_from_main("fix/old")
+        source = self.repo.commit("src/a.ts", "one\n", "fix: one")
+        self.repo.passes(7, source, "engineering", "reach")
+        for content in ("it('old')\n", "it('old')\nexpect(1)\nit('new')\n"):
+            self.repo.git("checkout", "-q", "-B", "try", source)
+            self.assertDenied(self.marker(self.repo.commit("src/old.test.ts", content, "test: x")), "no `engineering` pass")
+
+    def test_a_commit_that_also_changes_source_does_not(self):
+        self.repo.passes(7, self.source, "engineering", "reach")
+        self.repo.commit("src/a.test.ts", "it()\n", "test: cover the row")
+        changed = self.repo.commit("src/a.ts", "two\n", "fix: two")
+        self.assertDenied(self.marker(changed), "no `engineering` pass")
+
+    def test_files_that_only_look_like_tests_do_not(self):
+        for name in ("src/test/helper.ts", "src/a.test.ts.snap", "src/latest.ts", ".claude/hooks/x.test.py"):
+            self.repo.passes(7, self.source, "engineering", "reach")
+            self.repo.git("checkout", "-q", "-B", "try", self.source)
+            self.assertDenied(self.marker(self.repo.commit(name, "x\n", "test: x")), "no `engineering` pass")
+
+    def test_a_pass_on_the_blocked_head_is_not_let_through_by_a_test_only_commit(self):
+        for scope in ("engineering", "reach"):
+            pr = {"engineering": 7, "reach": 9}[scope]
+            self.repo.git("checkout", "-q", "-B", "try", self.source)
+            self.repo.recorded(pr, self.source, "block", scope)
+            self.repo.passes(pr, self.source, "engineering", "reach")
+            tested = self.repo.commit("src/a.test.ts", "it()\n", "test: cover the row")
+            self.assertDenied(post(pr, self.repo.marker_file(tested)), scope)
+
+    def test_a_body_only_block_is_not_let_through_by_a_test_only_commit(self):
+        one, two = self.repo.write("one.md", "one"), self.repo.write("two.md", "two")
+        self.repo.passes(7, self.source, "engineering")
+        self.repo.recorded(7, self.source, "block-body", "reach", one)
+        self.repo.recorded(7, self.source, "pass", "reach", two)
+        self.assertAllowed(self.marker(self.source))
+        tested = self.repo.commit("src/a.test.ts", "it()\n", "test: cover the row")
+        self.assertDenied(self.marker(tested), "reach")
+
+    def test_a_long_chain_of_test_only_heads_is_checked_quickly(self):
+        line = "a" * 39
+        mine = [ship_ledger.Entry("7", line + digit, "pass", "engineering", None) for digit in "0123456789abcdef"] * 2
+        mine += [ship_ledger.Entry("7", "b" * 39 + digit, "pass", "engineering", None) for digit in "0123456789abcdef"]
+        coverage = ship_ledger.Coverage(mine, self.repo.path)
+        calls = []
+        coverage.only_adds_tests = lambda sha, reviewed: calls.append(sha) or True
+        self.assertEqual(coverage.passes("reach", "c" * 40, None), set())
+        self.assertLess(len(calls), 33 * 33)
+
+    def test_a_block_is_not_cleared_by_a_test_only_commit(self):
+        self.repo.passes(7, self.source, "engineering")
+        self.repo.recorded(7, self.source, "block", "reach")
+        tested = self.repo.commit("src/a.test.ts", "it()\n", "test: cover the row")
+        self.assertDenied(self.marker(tested), "reach")
+
+    def test_a_security_pass_does_not_carry(self):
+        rail = self.repo.commit("src/services/StripeService.ts", "one\n", "fix: rail")
+        self.repo.passes(7, rail, "engineering", "reach", "security")
+        self.assertAllowed(self.marker(rail))
+        tested = self.repo.commit("src/a.test.ts", "it()\n", "test: cover the row")
+        self.assertDenied(self.marker(tested), "no `security` pass")
+
+    def test_a_pr_with_only_tests_carries_nothing(self):
+        self.repo.branch_from_main("test/only")
+        one = self.repo.commit("src/a.test.ts", "it()\n", "test: one")
+        self.repo.passes(7, one, "engineering")
+        self.assertDenied(self.marker(self.repo.commit("src/b.test.ts", "it()\n", "test: two")), "no `engineering` pass")
+
+
 class RecordCliShaTest(LedgerTestCase):
     def test_the_record_command_refuses_a_sha_that_is_not_forty_lowercase_hex(self):
         for sha in (self.first.upper(), " " + self.first, self.first + " ", self.first[:39] + "G"):

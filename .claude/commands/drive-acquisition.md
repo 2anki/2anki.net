@@ -51,11 +51,12 @@ PER-ISSUE WORKFLOW (each agent):
   5. If the diff touches web/src/, add the ## Browser check attestation.
   6. Always add the ## Who else this reaches section per .claude/agents/engineer.md
      step 10 (the merge hook denies a feat:/fix:/perf:/refactor: src/ or web/src/ diff
-     without it). Before /ship, run the step-10 self-check: every row and every
+     without it). Before handing back, run the step-10 self-check: every row and every
      "unchanged" claim names the test that fails if it is wrong, and the agent's
      report carries its `self-check:` line.
   7. Conventional commit, subject ≤72 chars, "Fixes #<n>", Co-Authored-By line.
-  8. git push -u origin <branch>; open the PR READY (not draft); then run /ship <n>.
+  8. git push -u origin <branch>; open the PR READY (not draft) and hand back.
+     The caller then starts a `shipper` agent on <n>.
 
 ABSOLUTE SAFETY RULES (non-negotiable):
   - Merge ONLY through /ship. NEVER run `gh pr merge` by hand, NEVER set

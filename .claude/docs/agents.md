@@ -8,9 +8,35 @@ Read this before any `Agent` call, before writing a brief for one, and before ru
 - For research spanning 3+ queries (where is X defined, what touches Y), spawn `Agent(subagent_type=Explore)`. If the result isn't immediately needed, run it with `run_in_background: true` and keep editing.
 - **Multi-agent adversarial review (ultracode/Workflow) is for high-blast-radius surfaces only** — parser core, payments, auth, migrations — where execution-verified skeptics catch what CI can't (#3908: 22 confirmed findings, exactly 1 of which CI caught). Small fixes, copy, deps, ops buttons run lean: inline implement + single review. The review pass runs **before** `gh pr ready`, on the draft.
 
+## Token budget
+
+Measured on 2026-12-12 over five days: reviews took 41% of all usage, agents waiting on other agents 12%, and the weekly limit ran out in under two days.
+
+- **At most 5 PRs in flight**, counting one being built, reviewed or shipped. A new PR waits for a free slot. Never stop a running agent to make room.
+- **Never wait with a large context.** A subagent's cache lives five minutes; after that the next message pays for its whole context again. A builder hands back at the open PR, and a fresh `shipper` does the waiting.
+- **Start fresh rather than resume.** For a fix on a finished agent's PR, a new agent with the finding and the file paths costs less than waking one that holds 150k tokens.
+- **Use the narrow agent type**: `engineer` to build, `reviewer` to review, `shipper` to ship, `Explore` to search. `general-purpose` starts about 14k tokens heavier than `engineer` because it loads every connector.
+- **Batch calls.** Put independent reads and commands in one message; each extra turn re-reads the whole context.
+- **Rethink a PR that keeps failing review.** When a third round still finds wrong behaviour, split or simplify the PR before the next round. This is not a round cap: the PR still ships once it is clean. Two PRs took 14% of the week this way (#5619, #5620).
+- Do not set the one-hour cache for subagents: on the same data it would cost about $520 more in writes to save about $340.
+
 ## Which model
 
-**Match the model to the job on every `Agent` call.** Agent frontmatter uses the floating aliases (`opus`, `sonnet`, `haiku`), never a dated model id, so each agent tracks the newest model of its tier without a hand edit. `haiku` for grep-and-list sweeps, `sonnet` for checklist reviews and for pulling and summarizing data (`conversion-funnel-analyst`), `opus` for implementation, product judgment, hunting bugs or contradictions across files (`harness-auditor`), and anything that gates a merge (`/ship` reviewers, `migration-reviewer`). A job that fits two tiers takes the higher one. A plugin agent's pinned model is overridden with `model:` when its job outranks the pin. A fork always runs on the caller's model and ignores `model:`, so use a non-fork `subagent_type` when the tier matters. Tune `effort:` before switching tiers: checklist agents (`a11y-reviewer`, `support-triage`, `dead-code-auditor`) run `effort: low`; every other agent keeps the default. `model: fable` is for a measured shortfall of Opus at `xhigh`, not a default.
+**Match the model to the job on every `Agent` call.** Agent frontmatter uses the floating aliases (`opus`, `sonnet`, `haiku`), never a dated model id, so each agent tracks the newest model of its tier without a hand edit.
+
+| Model | Use it for |
+| --- | --- |
+| `haiku` | Grep-and-list sweeps, finding where something is defined |
+| `sonnet` | Shipping a PR with no hard rail (`shipper`); production and metric reads; checklist reviews; mapping a feature to files; an `engineer` on a change whose cause and files are already known: copy, CSS, dead code, a flaky test, a rebase, a one-file fix |
+| `opus` | Features, bugs with an unknown cause, parser, payments, auth and migration work, product judgment, and every reviewer whose verdict gates a merge |
+
+Opus costs twice as much per token as Sonnet. In the week of 2026-12-07 it took 89% of usage and Sonnet under 1%, shipping included. Pass `model: "sonnet"` on the `Agent` call when the row fits; if a Sonnet agent fails the same step twice, restart the task on Opus.
+
+**Fable is not used.** `availableModels` in `.claude/settings.json` leaves it out (Alexander, 2026-12-12). A fork always runs on the caller's model and ignores `model:`, so use a non-fork `subagent_type` when the tier matters.
+
+Tune `effort:` before switching tiers: `reviewer` and `shipper` run at `medium`, checklist agents (`a11y-reviewer`, `support-triage`, `dead-code-auditor`) at `low`, and `migration-reviewer` and `/ship`'s security reviewer at `high`.
+
+**Compaction** stays on, at 200k tokens (`autoCompactWindow`). Replaying the same week, input cost was lowest there: turning it off cost 40% more, and 150k cost more too, because a compacted session still holds about 100k.
 
 ## Writing the brief
 

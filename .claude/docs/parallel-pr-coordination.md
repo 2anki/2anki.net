@@ -14,6 +14,8 @@ Lessons from shipping 11 PRs in two waves with parallel agents. Read this before
 
 ## Wave coordination playbook
 
+At most 5 PRs in flight at once (`.claude/docs/agents.md`, "Token budget"); split a larger batch into waves.
+
 For a batch of N PRs from N parallel agents:
 
 1. **Before spawning**: reset to a clean main, identify shared files each PR will touch, write down the merge order (smallest-scope first), and decide which PRs depend on others (those go in wave 2).
