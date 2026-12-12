@@ -105,6 +105,24 @@ class FindProblemsTest(unittest.TestCase):
         ):
             self.assertEqual(one_row(value), [warns], value)
 
+    def test_a_prefixed_oxlint_rule_that_only_warns_is_not_a_failing_check(self):
+        self.assertEqual(
+            one_row("`eslint/no-nested-ternary` (`pnpm lint`)"),
+            [
+                "fixture.md:3: `.oxlintrc.json` does not set `eslint/no-nested-ternary` to error, "
+                "so it never fails; write `warn only: …`"
+            ],
+        )
+
+    def test_a_rule_only_a_warn_category_turns_on_is_not_a_failing_check(self):
+        self.assertEqual(
+            one_row("`no-useless-catch` (`pnpm lint`)"),
+            [
+                "fixture.md:3: `.oxlintrc.json` does not set `no-useless-catch` to error, "
+                "so it never fails; write `warn only: …`"
+            ],
+        )
+
     def test_an_oxlint_rule_set_to_error_is_a_failing_check(self):
         self.assertEqual(one_row("`no-restricted-imports` (`pnpm --filter 2anki-web lint`)"), [])
 

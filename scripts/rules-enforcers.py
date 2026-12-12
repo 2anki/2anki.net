@@ -11,7 +11,9 @@ or `none`. Refused:
   - a backticked path that is absolute, leaves the repo or does not exist
   - a `pnpm` token that is not a package.json script (root, or web via
     `--filter 2anki-web`), or `pnpm test <path>` with a missing path
-  - an enforced or partial cell naming a .oxlintrc.json rule not set to error
+  - an enforced or partial cell naming a .oxlintrc.json rule not set to error,
+    including an `eslint/` prefixed name and, beside an oxlint enforcer, a rule
+    only a category turns on
 
 Run: python3 scripts/rules-enforcers.py   (prints the counts, exits 1 on a problem)
 Tests: python3 scripts/rules-enforcers.test.py (CI static job, every push)
@@ -35,6 +37,8 @@ BARE_FILE_DIRS = ("", ".claude/hooks/", "scripts/", ".github/workflows/")
 PIPELESS_SEPARATOR = re.compile(r"^\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)+\|?\s*$")
 WEB_PACKAGE = "2anki-web"
 OXLINT_CONFIG = ".oxlintrc.json"
+OXLINT_ENFORCERS = (OXLINT_CONFIG, "pnpm lint", "pnpm --filter 2anki-web lint")
+KEBAB_RULE_NAME = re.compile(r"^[a-z]+(-[a-z]+)+$")
 
 
 class Repo:
@@ -69,12 +73,25 @@ def error_rules(configured):
     return errors
 
 
+def names_oxlint(tokens):
+    return any(token in OXLINT_ENFORCERS for token in tokens)
+
+
+def is_lint_rule(token, rule, tokens, repo):
+    if LINT_RULE_PREFIX.match(token) or rule in repo.oxlint_rules:
+        return True
+    return names_oxlint(tokens) and bool(KEBAB_RULE_NAME.match(rule))
+
+
 def oxlint_problems(location, tokens, repo):
-    return [
-        f"{location}: `{OXLINT_CONFIG}` does not set `{token}` to error, so it never fails; write `warn only: …`"
-        for token in tokens
-        if token in repo.oxlint_rules and token not in repo.oxlint_errors
-    ]
+    problems = []
+    for token in tokens:
+        rule = token.removeprefix("eslint/")
+        if is_lint_rule(token, rule, tokens, repo) and rule not in repo.oxlint_errors:
+            problems.append(
+                f"{location}: `{OXLINT_CONFIG}` does not set `{token}` to error, so it never fails; write `warn only: …`"
+            )
+    return problems
 
 
 def split_row(line):
