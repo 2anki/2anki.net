@@ -18,7 +18,7 @@ jobs:
       - uses: actions/checkout@v7
       - name: Hook and prod check script tests
         run: |
-          for test_file in .claude/hooks/*.test.py scripts/prod-*.test.py scripts/backup-*.test.py scripts/stall-read.test.py scripts/wait-pr.test.py; do
+          for test_file in .claude/hooks/*.test.py scripts/prod-*.test.py scripts/backup-*.test.py scripts/stall-read.test.py scripts/wait-pr.test.py scripts/rules-enforcers.test.py; do
             python3 "$test_file"
           done
       - id: changes
