@@ -1,3 +1,4 @@
+import { strToU8, zipSync } from 'fflate';
 import * as XLSX from 'xlsx';
 import { rowsFromBuffer, sheetsFromBuffer } from './tabularRows';
 
@@ -227,6 +228,36 @@ function buildWorkbook(sheets: Record<string, unknown[][]>): Buffer {
   }
   return XLSX.write(workbook, { type: 'buffer', bookType: 'xlsx' });
 }
+
+describe('rowsFromBuffer with a zip archive named like a text file', () => {
+  it('finds no rows in an archive that is not a spreadsheet', () => {
+    const archive = Buffer.from(
+      zipSync({ 'notes/page.html': strToU8('<p>Front</p>') })
+    );
+
+    expect(rowsFromBuffer(archive, 'cards.csv')).toEqual([]);
+  });
+
+  it('finds no rows in a spreadsheet that was cut short', () => {
+    const workbook = buildWorkbook({ Cards: [['Front', 'Back']] });
+
+    expect(
+      rowsFromBuffer(workbook.subarray(0, workbook.length / 2), 'cards.csv')
+    ).toEqual([]);
+  });
+
+  it('keeps the rows of a spreadsheet saved with a text name', () => {
+    const workbook = buildWorkbook({ Cards: [['Front', 'Back']] });
+
+    expect(rowsFromBuffer(workbook, 'cards.csv')).toEqual([['Front', 'Back']]);
+  });
+
+  it('reads text that only begins with the same two letters', () => {
+    expect(
+      rowsFromBuffer(Buffer.from('PK,Primary key\n', 'utf8'), 'cards.csv')
+    ).toEqual([['PK', 'Primary key']]);
+  });
+});
 
 describe('sheetsFromBuffer', () => {
   it('returns the rows of every sheet keyed by its name', () => {
