@@ -10,7 +10,7 @@ import {
   liveScriptCount,
   reparseRenderedDocument,
 } from '../../test/structuredDataScripts';
-import { VISITOR_CASES, type VisitorState } from '../../test/visitorStates';
+import { eachVisitor, type VisitorState } from '../../test/visitorStates';
 
 vi.mock('../../lib/backend/get2ankiApi', () => ({
   get2ankiApi: () => ({
@@ -68,7 +68,7 @@ describe('PricingPage FAQ structured data', () => {
     mockCardUsage = null;
   });
 
-  it.each(VISITOR_CASES)(
+  eachVisitor()(
     'keeps a closing script tag in a price inert for %s on %s',
     async (_visitor, _arrival, query, state) => {
       mockCardUsage = state.cardUsage;
