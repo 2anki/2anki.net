@@ -74,6 +74,11 @@ describe('a native app Notion conversion sent without a title', () => {
 
     await controller.convert(req, res);
 
+    const findOrCreate = (FindOrCreateJobUseCase as Mock).mock.results[0]
+      .value as { execute: Mock };
+    expect(findOrCreate.execute).toHaveBeenCalledWith(
+      expect.objectContaining({ id: 'page-abc', title: 'Untitled' })
+    );
     expect(runConversion).toHaveBeenCalledWith(
       expect.objectContaining({ id: 'page-abc', title: 'Untitled' })
     );
