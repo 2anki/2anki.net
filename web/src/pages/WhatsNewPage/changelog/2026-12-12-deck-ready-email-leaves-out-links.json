@@ -1,0 +1,6 @@
+{
+  "id": "2026-12-12-deck-ready-email-leaves-out-links",
+  "date": "2026-12-12",
+  "type": "fix",
+  "title": "Deck names in deck-ready emails never turn into clickable links"
+}

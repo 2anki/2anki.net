@@ -31,6 +31,7 @@ import {
   EMAIL_CHANGE_NOTIFICATION_TEMPLATE,
 } from './constants';
 import { isValidDeckName, addDeckNameSuffix } from '../../lib/anki/format';
+import { attachmentDeckName, cleanDeckName } from './cleanDeckName';
 import { escapeHtml } from '../../lib/notion-render/escape';
 import {
   OLD_UPLOAD_CLEANUP_HOUR_UTC,
@@ -212,9 +213,18 @@ function deckReadySuffix(
   return cardCount == null ? '' : `, ${formatCardCount(cardCount, strings)}`;
 }
 
-function resolveDeckName(filename: string): string {
-  const singleLine = filename.replace(/[\r\n]+/g, ' ').trim();
-  return singleLine === '' ? 'Untitled deck' : singleLine;
+function deckReadyNaming(
+  filename: string,
+  strings: DeckReadyStrings
+): { deckName: string; subject: string } {
+  const cleaned = cleanDeckName(filename);
+  if (cleaned == null) {
+    return { deckName: strings.untitledDeck, subject: strings.subjectUntitled };
+  }
+  return {
+    deckName: cleaned,
+    subject: strings.subject.replace('{{filename}}', () => cleaned),
+  };
 }
 
 function formatUploadCleanupTime(): string {
@@ -226,16 +236,23 @@ function renderDeckReadyMarkup(
   template: string,
   deckName: string,
   cardCount: number | undefined,
-  strings: DeckReadyStrings
+  strings: DeckReadyStrings,
+  linkPlaceholders: [string, string][] = []
 ): string {
-  return template
-    .replaceAll('{{heading}}', () => strings.heading)
-    .replace('{{bodyAttached}}', () => strings.bodyAttached)
-    .replace('{{bodyTrouble}}', () => strings.bodyTrouble)
-    .replace('{{disclaimerPrefix}}', () => strings.disclaimerPrefix)
-    .replace('{{disclaimerSuffix}}', () => strings.disclaimerSuffix)
-    .replace('{{deckName}}', () => escapeHtml(deckName))
-    .replace('{{cardCountSuffix}}', () => deckReadySuffix(cardCount, strings));
+  const values = new Map<string, string>([
+    ['heading', strings.heading],
+    ['bodyAttached', strings.bodyAttached],
+    ['bodyTrouble', strings.bodyTrouble],
+    ['disclaimerPrefix', strings.disclaimerPrefix],
+    ['disclaimerSuffix', strings.disclaimerSuffix],
+    ['cardCountSuffix', deckReadySuffix(cardCount, strings)],
+    ...linkPlaceholders,
+    ['deckName', escapeHtml(deckName)],
+  ]);
+  return template.replace(
+    /\{\{(\w+)\}\}/g,
+    (placeholder, name) => values.get(name) ?? placeholder
+  );
 }
 
 function deckReadyText(
@@ -434,7 +451,7 @@ export class EmailService implements IEmailService, AiGiftReminderMailer {
     const strings = getEmailStrings(
       await this.resolveLanguage(email)
     ).deckReady;
-    const deckName = resolveDeckName(filename);
+    const { deckName, subject } = deckReadyNaming(filename, strings);
     const markup = renderDeckReadyMarkup(
       CONVERT_TEMPLATE,
       deckName,
@@ -442,13 +459,14 @@ export class EmailService implements IEmailService, AiGiftReminderMailer {
       strings
     );
 
-    const attachedFilename = isValidDeckName(deckName)
-      ? deckName
-      : addDeckNameSuffix(deckName);
+    const attachedName = attachmentDeckName(filename) ?? strings.untitledDeck;
+    const attachedFilename = isValidDeckName(attachedName)
+      ? attachedName
+      : addDeckNameSuffix(attachedName);
     const msg = {
       to: email,
       from: DEFAULT_SENDER,
-      subject: strings.subject.replace('{{filename}}', () => deckName),
+      subject,
       text: `${deckReadyText(deckName, cardCount, strings)}${strings.textAttached}`,
       html: markup,
       replyTo: 'support@2anki.net',
@@ -473,7 +491,7 @@ export class EmailService implements IEmailService, AiGiftReminderMailer {
   ) {
     const language = await this.resolveLanguage(email);
     const strings = getEmailStrings(language).deckReady;
-    const deckName = resolveDeckName(filename);
+    const { deckName, subject } = deckReadyNaming(filename, strings);
     const linkAvailability = strings.linkAvailability.replace(
       '{{cleanupTime}}',
       formatUploadCleanupTime
@@ -482,17 +500,19 @@ export class EmailService implements IEmailService, AiGiftReminderMailer {
       CONVERT_LINK_TEMPLATE,
       deckName,
       cardCount,
-      strings
-    )
-      .replace('{{lang}}', language === 'de' ? 'de' : 'en')
-      .replace('{{bodyLink}}', () => strings.bodyLink)
-      .replace('{{linkAvailability}}', () => linkAvailability)
-      .replace('{{cta}}', () => strings.cta)
-      .replaceAll('{{link}}', () => link);
+      strings,
+      [
+        ['lang', language === 'de' ? 'de' : 'en'],
+        ['bodyLink', strings.bodyLink],
+        ['linkAvailability', linkAvailability],
+        ['cta', strings.cta],
+        ['link', link],
+      ]
+    );
     const msg = {
       to: email,
       from: DEFAULT_SENDER,
-      subject: strings.subject.replace('{{filename}}', () => deckName),
+      subject,
       text: `${deckReadyText(deckName, cardCount, strings)}${strings.textLinkPrefix}${link}\n\n${linkAvailability}`,
       html: markup,
       replyTo: 'support@2anki.net',

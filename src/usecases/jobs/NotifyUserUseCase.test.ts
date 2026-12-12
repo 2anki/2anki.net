@@ -124,9 +124,54 @@ describe('NotifyUserUseCase', () => {
     });
 
     const msg = lastMessage();
-    expect(msg.subject).toBe('Your «Untitled deck» deck is ready');
+    expect(msg.subject).toBe('Your deck is ready');
     expect(msg.html).toContain('Untitled deck');
+    expect(msg.text).toContain('Your deck is ready: Untitled deck');
     expect(msg.attachments?.[0].filename).toBe('Untitled deck.apkg');
+  });
+
+  it('falls back to Unbenannter Stapel for a German account', async () => {
+    await useCaseFor('de@example.com', 'de').execute({
+      ...baseInput,
+      deckName: '   ',
+      rules: makeRules(true),
+      size: 5,
+    });
+
+    const msg = lastMessage();
+    expect(msg.subject).toBe('Dein Stapel ist fertig');
+    expect(msg.html).toContain('Unbenannter Stapel');
+    expect(msg.attachments?.[0].filename).toBe('Unbenannter Stapel.apkg');
+  });
+
+  it.each([5, 25])(
+    'puts a space after the dot in a dotted title in the %i MB email',
+    async (size) => {
+      await useCaseFor('a@example.com').execute({
+        ...baseInput,
+        deckName: 'Week 2.Review',
+        rules: makeRules(true),
+        size,
+      });
+
+      const msg = lastMessage();
+      expect(msg.subject).toBe('Your «Week 2. Review» deck is ready');
+      expect(msg.html).toContain('Week 2. Review');
+      expect(msg.text).toContain('Your deck is ready: Week 2. Review');
+    }
+  );
+
+  it('keeps the dots in the attachment name', async () => {
+    await useCaseFor('a@example.com').execute({
+      ...baseInput,
+      deckName: 'ASP.NET Core',
+      rules: makeRules(true),
+      size: 5,
+    });
+
+    const msg = lastMessage();
+    expect(msg.subject).toBe('Your «ASP. NET Core» deck is ready');
+    expect(msg.attachments?.[0].filename).toBe('ASP.NET Core.apkg');
   });
 
   it('escapes markup in the title in the html body', async () => {
@@ -158,15 +203,65 @@ describe('NotifyUserUseCase', () => {
   it('keeps a line break in the title out of the subject header', async () => {
     await useCaseFor('a@example.com').execute({
       ...baseInput,
-      deckName: 'Week 1\r\nBcc: someone@example.com',
+      deckName: 'Week 1\r\nBcc: someone',
       rules: makeRules(true),
       size: 5,
     });
 
     expect(lastMessage().subject).toBe(
-      'Your «Week 1 Bcc: someone@example.com» deck is ready'
+      'Your «Week 1 Bcc: someone» deck is ready'
     );
   });
+
+  it.each([5, 25])(
+    'keeps a link in the title out of the whole %i MB email',
+    async (size) => {
+      await useCaseFor('a@example.com').execute({
+        ...baseInput,
+        deckName: 'Physics (see https://evil.example/claim)',
+        rules: makeRules(true),
+        size,
+      });
+
+      const msg = lastMessage();
+      expect(msg.subject).toBe('Your deck is ready');
+      expect(msg.html).toContain('Untitled deck');
+      expect(msg.html).not.toContain('evil.example');
+      expect(msg.html).not.toContain('Physics (see');
+      expect(msg.text).not.toContain('evil.example');
+    }
+  );
+
+  it('falls back to Untitled deck when the title is not a string', async () => {
+    await useCaseFor('a@example.com').execute({
+      ...baseInput,
+      deckName: { text: 'evil.example' } as unknown as string,
+      rules: makeRules(true),
+      size: 5,
+    });
+
+    expect(lastMessage().subject).toBe('Your deck is ready');
+  });
+
+  it.each([5, 25])(
+    'keeps template placeholders in the title literal in the %i MB email',
+    async (size) => {
+      const deckName = '{{heading}} {{link}} {{cta}} {{cardCountSuffix}}';
+
+      await useCaseFor('a@example.com').execute({
+        ...baseInput,
+        deckName,
+        rules: makeRules(true),
+        size,
+      });
+
+      const msg = lastMessage();
+      expect(msg.subject).toBe(`Your «${deckName}» deck is ready`);
+      expect(msg.html).toContain(
+        `<span style="font-weight: 500;">${deckName}</span>, 34 cards`
+      );
+    }
+  );
 
   it('renders the link email in German for a German account', async () => {
     await useCaseFor('de@example.com', 'de').execute({
