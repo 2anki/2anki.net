@@ -164,3 +164,6 @@ openapi.json
 # Local CLI scans need SONAR_TOKEN scoped to the laer-smart org; see
 # .claude/rules/sonar.md.
 .scannerwork/
+
+# Base-commit copy scripts/upload-guid-baseline/record.ts extracts and removes.
+/.upload-guid-baseline-base/

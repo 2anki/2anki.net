@@ -48,6 +48,10 @@ export default class Note {
   // create_deck.py keys on the front alone.
   backEscaped?: boolean;
 
+  // The front a card's identity keys on when it differs from the shown one.
+  // Both the upload identity key and create_deck.py's content formula read it.
+  guidFront?: string;
+
   // Epoch seconds to pin as this note's Anki mod (see uploadCardIdentity.ts,
   // #4445). Only set on the signed-in upload-identity path; every other card
   // exports with the mod Anki stamps at build time.

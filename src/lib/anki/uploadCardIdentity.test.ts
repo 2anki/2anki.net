@@ -86,6 +86,27 @@ describe('uploadIdentityFingerprint', () => {
   });
 });
 
+describe('a card keyed on the front it shipped before', () => {
+  const card = {
+    name: '{{c1::Ribosomes}} build <strong>proteins</strong>',
+    guidFront: '{{c1::Ribosomes}} build {{type:Input}}',
+    back: 'From amino acids',
+    cloze: true,
+  };
+
+  it('takes its identity key from that front', () => {
+    expect(uploadIdentityKey(card)).toBe(
+      uploadIdentityKey({ name: card.guidFront, cloze: true })
+    );
+  });
+
+  it('fingerprints the front it shows, so a re-upload counts as a change', () => {
+    expect(uploadIdentityFingerprint(card)).toBe(
+      cardFingerprint({ name: card.name, back: card.back })
+    );
+  });
+});
+
 describe('hashSourceKey', () => {
   it('is stable and case/whitespace insensitive', () => {
     expect(hashSourceKey('Notes.md')).toBe(hashSourceKey('  notes.md '));

@@ -39,6 +39,7 @@ export interface UploadIdentityCard {
   // text unescaped, so the key undoes the escape and a re-upload replays its
   // guids instead of duplicating.
   frontEscaped?: boolean;
+  guidFront?: string;
   // The same for the back, once a reversed card option has moved the escaped
   // text there.
   backEscaped?: boolean;
@@ -71,8 +72,13 @@ export function uploadCardType(card: CardTypeFlags): UploadCardType {
 // The back and the deck/file name are deliberately absent so an answer edit, a
 // rename, or a reorder all resolve to the same key. Identical fronts inside one
 // upload get an ordinal suffix so they never collapse onto one guid.
-function identityFront(card: UploadIdentityCard): string {
+function shownFront(card: UploadIdentityCard): string {
   return card.frontEscaped ? unescapeText(card.name) : card.name;
+}
+
+function identityFront(card: UploadIdentityCard): string {
+  const front = card.guidFront ?? card.name;
+  return card.frontEscaped ? unescapeText(front) : front;
 }
 
 function identityBack(card: UploadIdentityCard): string {
@@ -86,7 +92,7 @@ function identityBack(card: UploadIdentityCard): string {
 // the guard.
 export function uploadIdentityFingerprint(card: UploadIdentityCard): string {
   return cardFingerprint({
-    name: identityFront(card),
+    name: shownFront(card),
     back: identityBack(card),
   });
 }
