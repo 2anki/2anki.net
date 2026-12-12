@@ -3,6 +3,7 @@ import { APIErrorCode, APIResponseError } from '@notionhq/client';
 
 import NotionAPIWrapper from './NotionAPIWrapper';
 import type { IBlocksCacheRepository } from '../../data_layer/BlocksCacheRepository';
+import ParserRules from '../../lib/parser/ParserRules';
 
 function makeApiError(code: string, message: string): APIResponseError {
   const err = new Error(message);
@@ -180,5 +181,164 @@ describe('NotionAPIWrapper.getBlocks cache and the free 100-block window', () =>
 
     expect(idsOf(again)).toEqual([...FIRST_HUNDRED, ...REST]);
     expect(list).toHaveBeenCalledTimes(2);
+  });
+});
+
+const NOW = new Date('2026-07-10T12:00:00.000Z');
+const EXPIRED = '2026-07-10T11:59:59.000Z';
+const STILL_VALID = '2026-07-10T12:30:00.000Z';
+const FRESH = '2026-07-10T13:00:00.000Z';
+
+const HOSTED = (id: string, type: string, expiryTime: string) => ({
+  object: 'block',
+  id,
+  type,
+  [type]: {
+    type: 'file',
+    file: {
+      url: `https://files.example.com/${id}?until=${expiryTime}`,
+      expiry_time: expiryTime,
+    },
+    caption: [],
+  },
+});
+
+const LINKED_IMAGE = (id: string) => ({
+  object: 'block',
+  id,
+  type: 'image',
+  image: {
+    type: 'external',
+    external: { url: `https://images.example.com/${id}.png` },
+    caption: [],
+  },
+});
+
+const wholeList = (results: unknown[]) => ({
+  ...listPage([], null),
+  results,
+});
+
+const paragraphs = (count: number) =>
+  Array.from({ length: count }, (_, index) => BLOCK(`text-${index}`));
+
+describe('NotionAPIWrapper.getBlocks cache and expiring media links', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ now: NOW, toFake: ['Date'] });
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  function wrapperOverCached(cached: unknown[], fresh: unknown[]) {
+    const { cache, rows } = storingCache();
+    rows.set('long-page', wholeList(cached));
+    const wrapper = new NotionAPIWrapper('test-token', '1', cache);
+    const list = vi.fn(async () => wholeList(fresh));
+    useNotionList(wrapper, list);
+    return { wrapper, list };
+  }
+
+  test.each(['image', 'audio', 'video', 'file'])(
+    'refetches a cached list once when its %s link has expired, then reuses it',
+    async (type) => {
+      const { wrapper, list } = wrapperOverCached(
+        [BLOCK('a'), HOSTED('m', type, EXPIRED)],
+        [BLOCK('a'), HOSTED('m', type, FRESH)]
+      );
+
+      const first = await wrapper.getBlocks({ ...LONG_PAGE, all: true });
+      const second = await wrapper.getBlocks({ ...LONG_PAGE, all: true });
+
+      expect(first.results[1]).toEqual(HOSTED('m', type, FRESH));
+      expect(second.results[1]).toEqual(HOSTED('m', type, FRESH));
+      expect(list).toHaveBeenCalledTimes(1);
+    }
+  );
+
+  test.each([
+    ['a media link that is still valid', [HOSTED('m', 'image', STILL_VALID)]],
+    ['an image linked from another site', [LINKED_IMAGE('m')]],
+    ['an expired pdf, which no card downloads', [HOSTED('m', 'pdf', EXPIRED)]],
+    ['no media', [BLOCK('a')]],
+    ['no blocks', []],
+    [
+      'fewer expired links than the list calls a refetch takes',
+      [...paragraphs(100), HOSTED('m', 'image', EXPIRED)],
+    ],
+  ])('reuses a cached list holding %s', async (_name, cached) => {
+    const { wrapper, list } = wrapperOverCached(cached, []);
+
+    const response = await wrapper.getBlocks({ ...LONG_PAGE, all: true });
+
+    expect(response.results).toEqual(cached);
+    expect(list).not.toHaveBeenCalled();
+  });
+
+  test('gives a paying block listing without edit dates fresh links', async () => {
+    const { wrapper, list } = wrapperOverCached(
+      [HOSTED('m', 'image', EXPIRED)],
+      [HOSTED('m', 'image', FRESH)]
+    );
+
+    const response = await wrapper.getBlocks({
+      createdAt: '',
+      lastEditedAt: '',
+      id: 'long-page',
+      type: 'page',
+      all: true,
+    });
+
+    expect(response.results).toEqual([HOSTED('m', 'image', FRESH)]);
+    expect(list).toHaveBeenCalledTimes(1);
+  });
+
+  test('reads page tags from a refetched list, which the next read reuses', async () => {
+    const { wrapper, list } = wrapperOverCached(
+      [HOSTED('m', 'image', EXPIRED)],
+      [HOSTED('m', 'image', FRESH)]
+    );
+    const rules = new ParserRules();
+
+    const tags = await wrapper.getTopLevelTags(
+      LONG_PAGE.id,
+      rules,
+      LONG_PAGE.createdAt,
+      LONG_PAGE.lastEditedAt
+    );
+    await wrapper.getBlocks({ ...LONG_PAGE, all: true });
+
+    expect(tags).toEqual([]);
+    expect(list).toHaveBeenCalledTimes(1);
+  });
+
+  test('reads a free conversion from Notion whatever the cache holds', async () => {
+    const { wrapper, list } = wrapperOverCached(
+      [HOSTED('m', 'image', STILL_VALID)],
+      [HOSTED('m', 'image', FRESH)]
+    );
+
+    const response = await wrapper.getBlocks({ ...LONG_PAGE, all: false });
+
+    expect(response.results).toEqual([HOSTED('m', 'image', FRESH)]);
+    expect(list).toHaveBeenCalledTimes(1);
+  });
+
+  test('refetches a list of two windows that holds two expired links', async () => {
+    const fresh = [...paragraphs(100), HOSTED('m', 'image', FRESH)];
+    const { wrapper, list } = wrapperOverCached(
+      [
+        ...paragraphs(100),
+        HOSTED('m', 'image', EXPIRED),
+        HOSTED('n', 'image', EXPIRED),
+      ],
+      fresh
+    );
+
+    const response = await wrapper.getBlocks({ ...LONG_PAGE, all: true });
+
+    expect(response.results).toEqual(fresh);
+    expect(list).toHaveBeenCalled();
   });
 });

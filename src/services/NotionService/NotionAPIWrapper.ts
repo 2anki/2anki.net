@@ -24,6 +24,7 @@ import { stripLeadingDeckNumbering } from '../../lib/parser/helpers/stripLeading
 import { getParagraphBlocks } from './helpers/getParagraphBlocks';
 import renderIcon from './helpers/renderIcon';
 import getBlockIcon, { WithIcon } from './blocks/getBlockIcon';
+import { isCheaperToRefetchMedia } from './helpers/isCheaperToRefetchMedia';
 import { uniqueTimerLabel } from './helpers/uniqueTimerLabel';
 import { withRetry, WithRetryOptions } from './helpers/withRetry';
 import { fetchPageOrStopOnCursorInvalidation } from './helpers/tolerateCursorInvalidation';
@@ -169,7 +170,11 @@ class NotionAPIWrapper {
             lastEditedAt,
           })
         : null;
-    if (cachedPayload && !isFirstWindowOfLongerList(cachedPayload)) {
+    if (
+      cachedPayload &&
+      !isFirstWindowOfLongerList(cachedPayload) &&
+      !isCheaperToRefetchMedia(cachedPayload, Date.now())
+    ) {
       console.log('using payload cache');
       console.timeEnd(getBlocksLabel);
       return cachedPayload;
