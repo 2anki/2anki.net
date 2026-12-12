@@ -62,7 +62,11 @@ import {
   isNotionSignedFileUrl,
 } from './exporters/resolveNotionS3ImageFromZip';
 import { recoverNotionExportImageFromZip } from './exporters/recoverNotionExportImageFromZip';
-import { downloadMediaOrSkip } from '../../services/NotionService/helpers/downloadMediaOrSkip';
+import {
+  downloadMediaOrSkip,
+  isRemoteFetchTimeout,
+} from '../../services/NotionService/helpers/downloadMediaOrSkip';
+import { REQUEST_TIMEOUT_MS } from '../httpServerTimeouts';
 import getUniqueFileName from '../misc/getUniqueFileName';
 import getYouTubeEmbedLink from './helpers/getYouTubeEmbedLink';
 import getYouTubeID from './helpers/getYouTubeID';
@@ -118,6 +122,8 @@ import {
 import { hasVisibleContent } from './hasVisibleContent';
 import { firstDescendantTag } from './helpers/firstDescendantTag';
 import type { AiGiftMode } from '../claude/aiCredits/gift/giftBalance';
+
+export const REMOTE_IMAGE_IDLE_TIMEOUT_MS = REQUEST_TIMEOUT_MS;
 
 const SUMMARY_MEDIA_TAGS: ReadonlySet<string> = new Set([
   'img',
@@ -1318,10 +1324,20 @@ export class DeckParser {
     let bytes: Buffer | null = null;
     let fetchThrew = false;
     try {
-      bytes = await downloadMediaOrSkip(url);
-    } catch {
+      bytes = await downloadMediaOrSkip(
+        url,
+        undefined,
+        REMOTE_IMAGE_IDLE_TIMEOUT_MS
+      );
+    } catch (error) {
       fetchThrew = true;
-      console.warn(`Failed to fetch remote image ${url}`);
+      if (isRemoteFetchTimeout(error)) {
+        console.warn(
+          `[remote-images] an image host sent nothing for ${REMOTE_IMAGE_IDLE_TIMEOUT_MS / 1000} s; the card keeps its link`
+        );
+      } else {
+        console.warn(`Failed to fetch remote image ${url}`);
+      }
     }
     if (bytes == null) {
       this.droppedImageCount++;
