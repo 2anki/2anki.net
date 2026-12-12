@@ -83,6 +83,8 @@ of the same PR counts for this one in two cases, and only these:
   still open until now, and the pass being carried covers the blocked head.
   The scope that blocked reviews the fix; the others are not rerun. A push
   that answers no block carries nothing, so unreviewed work cannot ride in.
+  A body-only `block-body` found nothing in the code, so it opens no carry: a
+  code push after one needs every scope reviewed again.
 - Added test files only: every change of the reviewed head is byte-identical
   here, test files included, and what this head adds is whole new
   `*.test.ts(x)` files under `src/` and `web/src/`. An edit to an existing or
@@ -90,7 +92,9 @@ of the same PR counts for this one in two cases, and only these:
 
 Nothing carries from a head the same scope blocked, whatever was recorded on
 that head later, and a late pass on an older head (an ancestor of the blocked
-one, or one first recorded before it) answers no newer block.
+one, or one first recorded before it) answers no newer block. A pass on
+another head answers a block only when `git merge-base --is-ancestor` exits 1;
+a git error or a timeout answers nothing.
 
 `security` and `migration` passes never carry.
 
@@ -171,6 +175,7 @@ VERBATIM_MIN_GIT = (2, 39)
 NO_PATCH_ID = "-"
 BASE_REF = "origin/main"
 GIT_TIMEOUT_SECONDS = 30
+NOT_ANCESTOR_EXIT = 1
 CHECK_BUDGET_SECONDS = 15
 USAGE = (
     "usage: python3 .claude/hooks/ship_ledger.py record <pr> <full sha> <pass|block> "
@@ -234,12 +239,12 @@ def git_env():
     return {key: value for key, value in os.environ.items() if key not in UNSET_GIT_ENV}
 
 
-def run_git(args, cwd, stdin=None):
+def completed_git(args, cwd, stdin=None):
     timeout = seconds_left(GIT_TIMEOUT_SECONDS)
     if timeout <= 0:
         return None
     try:
-        result = subprocess.run(
+        return subprocess.run(
             git_command(args),
             cwd=cwd,
             env=git_env(),
@@ -249,9 +254,18 @@ def run_git(args, cwd, stdin=None):
         )
     except (subprocess.TimeoutExpired, OSError):
         return None
-    if result.returncode != 0:
+
+
+def run_git(args, cwd, stdin=None):
+    result = completed_git(args, cwd, stdin)
+    if result is None or result.returncode != 0:
         return None
     return result.stdout
+
+
+def git_answered_not_ancestor(older, newer, cwd):
+    result = completed_git(["merge-base", "--is-ancestor", older, newer], cwd)
+    return result is not None and result.returncode == NOT_ANCESTOR_EXIT
 
 
 def text(output):
@@ -651,10 +665,14 @@ class Coverage:
         }
 
     def blocks_answered_by(self, sha, patch):
-        """The blocks on other heads that stayed open until a pass recorded for this head answered them."""
+        """The code blocks on other heads that stayed open until a pass recorded for this head answered them.
+
+        A body-only block is left out: it found nothing wrong in the code, so a later code push answers no code
+        review and carries nothing.
+        """
         answered = []
         for index, block in enumerate(self.mine):
-            if not block.is_block() or block.same_change(sha, patch):
+            if block.verdict != "block" or block.same_change(sha, patch):
                 continue
             later = [entry for entry in self.mine[index + 1:] if entry.scope == block.scope and entry.verdict == "pass"]
             if later and later[0].same_change(sha, patch):
@@ -683,7 +701,7 @@ class Coverage:
         if reviewed.same_change(sha, patch):
             return True
         block = self.mine[blocked]
-        if run_git(["merge-base", "--is-ancestor", reviewed.sha, block.sha], self.cwd) is not None:
+        if not git_answered_not_ancestor(reviewed.sha, block.sha, self.cwd):
             return False
         return self.first_recorded(reviewed.sha) > self.first_recorded(block.sha)
 

@@ -1556,6 +1556,29 @@ class CarriedPassTest(LedgerTestCase):
         ]
         self.assertTrue(ship_ledger.Coverage(mine, self.repo.path).is_blocked("engineering", d, None))
 
+    def test_a_git_failure_in_the_ancestor_check_answers_no_block(self):
+        blocked, reviewed, head = "b" * 40, "c" * 40, "d" * 40
+        mine = [
+            ship_ledger.Entry("7", blocked, "block", "engineering", None),
+            ship_ledger.Entry("7", reviewed, "pass", "engineering", None),
+        ]
+        coverage = ship_ledger.Coverage(mine, self.repo.path)
+        self.assertFalse(coverage.answers(1, 0, head, None))
+        timeout = subprocess.TimeoutExpired(["git"], 1)
+        for failure in (timeout, OSError("git is gone")):
+            with self.subTest(failure=type(failure).__name__):
+                with mock.patch.object(ship_ledger.subprocess, "run", side_effect=failure):
+                    self.assertFalse(coverage.answers(1, 0, head, None))
+
+    def test_a_body_only_block_opens_no_carry_for_a_later_code_push(self):
+        self.repo.passes(7, self.source, "engineering")
+        self.repo.recorded(7, self.source, "block-body", "reach", self.repo.write("body.md", "rows"))
+        pushed = self.fix()
+        self.repo.recorded(7, pushed, "pass", "reach", self.repo.write("body.md", "fixed rows"))
+        self.assertDenied(self.marker(pushed), "no `engineering` pass")
+        self.repo.passes(7, pushed, "engineering")
+        self.assertAllowed(self.marker(pushed))
+
     def test_a_pass_for_another_pr_does_not_carry(self):
         self.repo.passes(8, self.source, "engineering")
         self.repo.recorded(7, self.source, "block", "reach")
