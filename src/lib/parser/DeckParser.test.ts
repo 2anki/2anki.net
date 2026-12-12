@@ -14,10 +14,19 @@ const downloadMediaOrSkipMock = vi.hoisted(() =>
   vi.fn<(url: string) => Promise<Buffer | null>>()
 );
 
-vi.mock('../../services/NotionService/helpers/downloadMediaOrSkip', () => ({
-  __esModule: true,
-  downloadMediaOrSkip: (url: string) => downloadMediaOrSkipMock(url),
-}));
+vi.mock(
+  '../../services/NotionService/helpers/downloadMediaOrSkip',
+  async () => {
+    const actual = await vi.importActual<
+      typeof import('../../services/NotionService/helpers/downloadMediaOrSkip')
+    >('../../services/NotionService/helpers/downloadMediaOrSkip');
+    return {
+      __esModule: true,
+      isRemoteFetchTimeout: actual.isRemoteFetchTimeout,
+      downloadMediaOrSkip: (url: string) => downloadMediaOrSkipMock(url),
+    };
+  }
+);
 
 beforeEach(() => {
   setupTests();

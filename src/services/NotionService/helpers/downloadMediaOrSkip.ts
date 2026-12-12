@@ -5,9 +5,14 @@ import instrumentedAxios from '../../observability/instrumentedAxios';
 const isExpiredOrMissing = (status: number | undefined): boolean =>
   status === 403 || status === 404;
 
+export const isRemoteFetchTimeout = (error: unknown): boolean =>
+  axios.isAxiosError(error) &&
+  (error.code === 'ECONNABORTED' || error.code === 'ETIMEDOUT');
+
 export async function downloadMediaOrSkip(
   url: string,
-  maxBytes?: number
+  maxBytes?: number,
+  idleTimeoutMs?: number
 ): Promise<Buffer | null> {
   if (url.startsWith('data:')) {
     const commaIndex = url.indexOf(',');
@@ -23,6 +28,7 @@ export async function downloadMediaOrSkip(
       ...(maxBytes == null
         ? {}
         : { maxContentLength: maxBytes, maxBodyLength: maxBytes }),
+      ...(idleTimeoutMs == null ? {} : { timeout: idleTimeoutMs }),
     });
     return response.data;
   } catch (error) {

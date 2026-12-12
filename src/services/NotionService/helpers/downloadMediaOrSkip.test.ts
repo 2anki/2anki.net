@@ -63,6 +63,25 @@ describe('downloadMediaOrSkip', () => {
     );
   });
 
+  test('sets no timeout for a caller that passes no idle timeout', async () => {
+    mockedAxios.get.mockResolvedValueOnce({ data: Buffer.from('bytes') });
+
+    await downloadMediaOrSkip('https://example.test/asset.png', 10);
+
+    expect(mockedAxios.get.mock.calls[0][1]).not.toHaveProperty('timeout');
+  });
+
+  test('passes the idle timeout to axios as its timeout', async () => {
+    mockedAxios.get.mockResolvedValueOnce({ data: Buffer.from('bytes') });
+
+    await downloadMediaOrSkip('https://example.test/asset.png', undefined, 250);
+
+    expect(mockedAxios.get).toHaveBeenCalledWith(
+      'https://example.test/asset.png',
+      expect.objectContaining({ timeout: 250 })
+    );
+  });
+
   test('returns null without warning on 403 so the caller owns the drop signal', async () => {
     mockedAxios.get.mockRejectedValueOnce(makeAxiosError(403));
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
