@@ -75,7 +75,7 @@ Du kannst diese kombinieren. Wenn du sowohl `toggle` als auch `bulleted_list_ite
   - auf Seitenebene → taggt jede Karte auf der Seite
 - **heading** — H1/H2/H3-Überschriften werden zu Tags. Nützlich, wenn deine Notizen schon eine Überschriften-Hierarchie haben, die du als Tags behalten willst.
 
-**Email the deck when it's ready** — wenn ein, wird die fertige `.apkg` an deine Konto-Adresse gemailt. Decks unter 24 MB gehen als Anhang; größere Decks enthalten stattdessen einen Download-Link.
+**Email the deck when it's ready** — wenn ein, wird die fertige `.apkg` an deine Konto-Adresse gemailt. Decks unter 24 MB gehen als Anhang; größere Decks enthalten stattdessen einen Download-Link. Wenn aus, wird unabhängig von der Größe keine Deck-E-Mail verschickt.
 
 ### Card options
 

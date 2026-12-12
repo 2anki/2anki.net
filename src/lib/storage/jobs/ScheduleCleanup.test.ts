@@ -12,11 +12,8 @@ vi.mock('./helpers/deleteOldUploads', () => ({
   MS_21: 21 * 60 * 1000,
 }));
 
-import {
-  MS_1_HOUR,
-  OLD_UPLOAD_CLEANUP_HOUR_UTC,
-  ScheduleCleanup,
-} from './ScheduleCleanup';
+import { MS_1_HOUR, ScheduleCleanup } from './ScheduleCleanup';
+import { OLD_UPLOAD_CLEANUP_HOUR_UTC } from '../../constants';
 import { runFileSystemCleanup } from './helpers/runFileSystemCleanup';
 import deleteOldUploads, { MS_21 } from './helpers/deleteOldUploads';
 

@@ -1,0 +1,6 @@
+{
+  "id": "2026-12-12-deck-ready-email-names-the-deck",
+  "date": "2026-12-12",
+  "type": "fix",
+  "title": "Deck-ready emails use your Notion page's title, arrive only with email turned on, and say when a free link stops working"
+}

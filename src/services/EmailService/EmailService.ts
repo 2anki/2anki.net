@@ -31,7 +31,11 @@ import {
 } from './constants';
 import { isValidDeckName, addDeckNameSuffix } from '../../lib/anki/format';
 import { escapeHtml } from '../../lib/notion-render/escape';
-import { SUPPORT_CC_ADDRESS, SUPPORT_EMAIL_ADDRESS } from '../../lib/constants';
+import {
+  OLD_UPLOAD_CLEANUP_HOUR_UTC,
+  SUPPORT_CC_ADDRESS,
+  SUPPORT_EMAIL_ADDRESS,
+} from '../../lib/constants';
 import { emailHash } from '../../lib/emailHash';
 import { getDatabase } from '../../data_layer';
 import { sendWithRetry } from './sendWithRetry';
@@ -206,8 +210,13 @@ function deckReadySuffix(
 }
 
 function resolveDeckName(filename: string): string {
-  const trimmed = filename.trim();
-  return trimmed === '' ? 'Untitled deck' : trimmed;
+  const singleLine = filename.replace(/[\r\n]+/g, ' ').trim();
+  return singleLine === '' ? 'Untitled deck' : singleLine;
+}
+
+function formatUploadCleanupTime(): string {
+  const hour = String(OLD_UPLOAD_CLEANUP_HOUR_UTC).padStart(2, '0');
+  return `${hour}:00 UTC`;
 }
 
 function renderDeckReadyMarkup(
@@ -217,13 +226,13 @@ function renderDeckReadyMarkup(
   strings: DeckReadyStrings
 ): string {
   return template
-    .replace('{{heading}}', strings.heading)
-    .replace('{{bodyAttached}}', strings.bodyAttached)
-    .replace('{{bodyTrouble}}', strings.bodyTrouble)
-    .replace('{{disclaimerPrefix}}', strings.disclaimerPrefix)
-    .replace('{{disclaimerSuffix}}', strings.disclaimerSuffix)
-    .replace('{{deckName}}', escapeHtml(deckName))
-    .replace('{{cardCountSuffix}}', deckReadySuffix(cardCount, strings));
+    .replaceAll('{{heading}}', () => strings.heading)
+    .replace('{{bodyAttached}}', () => strings.bodyAttached)
+    .replace('{{bodyTrouble}}', () => strings.bodyTrouble)
+    .replace('{{disclaimerPrefix}}', () => strings.disclaimerPrefix)
+    .replace('{{disclaimerSuffix}}', () => strings.disclaimerSuffix)
+    .replace('{{deckName}}', () => escapeHtml(deckName))
+    .replace('{{cardCountSuffix}}', () => deckReadySuffix(cardCount, strings));
 }
 
 function deckReadyText(
@@ -399,14 +408,13 @@ export class EmailService implements IEmailService, AiGiftReminderMailer {
       strings
     );
 
-    let attachedFilename = filename;
-    if (!isValidDeckName(filename)) {
-      attachedFilename = addDeckNameSuffix(filename);
-    }
+    const attachedFilename = isValidDeckName(deckName)
+      ? deckName
+      : addDeckNameSuffix(deckName);
     const msg = {
       to: email,
       from: DEFAULT_SENDER,
-      subject: strings.subject.replace('{{filename}}', () => filename),
+      subject: strings.subject.replace('{{filename}}', () => deckName),
       text: `${deckReadyText(deckName, cardCount, strings)}${strings.textAttached}`,
       html: markup,
       replyTo: 'support@2anki.net',
@@ -429,19 +437,29 @@ export class EmailService implements IEmailService, AiGiftReminderMailer {
     link: string,
     cardCount?: number
   ) {
-    const strings = getEmailStrings('en').deckReady;
+    const language = await this.resolveLanguage(email);
+    const strings = getEmailStrings(language).deckReady;
     const deckName = resolveDeckName(filename);
+    const linkAvailability = strings.linkAvailability.replace(
+      '{{cleanupTime}}',
+      formatUploadCleanupTime
+    );
     const markup = renderDeckReadyMarkup(
       CONVERT_LINK_TEMPLATE,
       deckName,
       cardCount,
       strings
-    ).replace(/{{link}}/g, link);
+    )
+      .replace('{{lang}}', language === 'de' ? 'de' : 'en')
+      .replace('{{bodyLink}}', () => strings.bodyLink)
+      .replace('{{linkAvailability}}', () => linkAvailability)
+      .replace('{{cta}}', () => strings.cta)
+      .replaceAll('{{link}}', () => link);
     const msg = {
       to: email,
       from: DEFAULT_SENDER,
-      subject: strings.subject.replace('{{filename}}', () => filename),
-      text: `${deckReadyText(deckName, cardCount, strings)}. Download it here: ${link}`,
+      subject: strings.subject.replace('{{filename}}', () => deckName),
+      text: `${deckReadyText(deckName, cardCount, strings)}${strings.textLinkPrefix}${link}\n\n${linkAvailability}`,
       html: markup,
       replyTo: 'support@2anki.net',
     };

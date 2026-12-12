@@ -397,7 +397,7 @@
     "tagsAreHeading": "Tagi to nagłówki",
     "tagsAreStrikethrough": "Tagi to przekreślenia",
     "emailWhenReady": "Wyślij talię e-mailem, gdy będzie gotowa",
-    "emailHint": "Wysyła .apkg jako załącznik dla talii poniżej 24 MB. Większe talie zawsze otrzymują link do pobrania e-mailem.",
+    "emailHint": "Wysyła .apkg jako załącznik dla talii poniżej 24 MB, a dla większych talii link do pobrania.",
     "cardOptions": "Opcje kart",
     "cardOptionsDescPrefix": "Zmień nazwę talii, szablony i konwersję tylko dla tej strony.",
     "editYourDefaults": "Edytuj swoje domyślne ustawienia",

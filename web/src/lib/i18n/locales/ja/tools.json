@@ -367,7 +367,7 @@
     "tagsAreHeading": "タグは見出し",
     "tagsAreStrikethrough": "タグは取り消し線",
     "emailWhenReady": "デッキの準備ができたらメールで送る",
-    "emailHint": "24 MB 未満のデッキは .apkg を添付して送ります。それより大きなデッキは常にダウンロードリンクをメールで送ります。",
+    "emailHint": "24 MB 未満のデッキは .apkg を添付して送り、それより大きなデッキはダウンロードリンクを送ります。",
     "cardOptions": "カードのオプション",
     "cardOptionsDescPrefix": "このページだけのデッキ名、テンプレート、変換を変更します。",
     "editYourDefaults": "デフォルトを編集",

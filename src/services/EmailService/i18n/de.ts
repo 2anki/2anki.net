@@ -35,6 +35,11 @@ export const de: DeepPartial<EmailStrings> = {
     cardPlural: 'Karten',
     textReadyPrefix: 'Dein Stapel ist fertig: ',
     textAttached: '. Er hängt an dieser E-Mail.',
+    bodyLink: 'Dein Stapel ist bereit zum Herunterladen.',
+    linkAvailability:
+      'Im kostenlosen Plan werden Stapel bei der täglichen Bereinigung um {{cleanupTime}} entfernt. Lade ihn also vorher herunter. Solange ein bezahlter Plan aktiv ist, bleibt er in deinem Konto.',
+    cta: 'Stapel herunterladen',
+    textLinkPrefix: '. Hier herunterladen: ',
   },
   reEngagement: {
     subject: 'Machst du Karten noch von Hand?',

@@ -22,6 +22,10 @@ export interface DeckReadyStrings {
   cardPlural: string;
   textReadyPrefix: string;
   textAttached: string;
+  bodyLink: string;
+  linkAvailability: string;
+  cta: string;
+  textLinkPrefix: string;
 }
 
 export interface ReEngagementStrings {

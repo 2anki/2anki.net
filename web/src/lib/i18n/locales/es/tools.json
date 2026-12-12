@@ -377,7 +377,7 @@
     "tagsAreHeading": "Las etiquetas son encabezados",
     "tagsAreStrikethrough": "Las etiquetas son texto tachado",
     "emailWhenReady": "Enviar el mazo por correo cuando esté listo",
-    "emailHint": "Envía el .apkg como adjunto para mazos de menos de 24 MB. Los mazos más grandes siempre se envían por correo con un enlace de descarga.",
+    "emailHint": "Envía el .apkg como adjunto para mazos de menos de 24 MB y un enlace de descarga para los más grandes.",
     "cardOptions": "Opciones de tarjeta",
     "cardOptionsDescPrefix": "Cambia el nombre del mazo, las plantillas y la conversión solo para esta página.",
     "editYourDefaults": "Edita tus valores predeterminados",

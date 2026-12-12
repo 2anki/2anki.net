@@ -377,7 +377,7 @@
     "tagsAreHeading": "Tags sind Überschrift",
     "tagsAreStrikethrough": "Tags sind durchgestrichen",
     "emailWhenReady": "Den Stapel per E-Mail schicken, wenn er fertig ist",
-    "emailHint": "Schickt die .apkg als Anhang bei Stapeln unter 24 MB. Größere Stapel schicken immer einen Download-Link per E-Mail.",
+    "emailHint": "Schickt die .apkg als Anhang bei Stapeln unter 24 MB und bei größeren Stapeln einen Download-Link.",
     "cardOptions": "Kartenoptionen",
     "cardOptionsDescPrefix": "Ändere Stapelname, Vorlagen und Konvertierung nur für diese Seite.",
     "editYourDefaults": "Deine Voreinstellungen bearbeiten",
