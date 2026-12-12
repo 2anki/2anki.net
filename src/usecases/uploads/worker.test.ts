@@ -859,6 +859,50 @@ describe('runUploadGenerationInWorker — files converted in parallel', () => {
       '/tmp/ws-parent'
     );
   });
+
+  it('gives every file and zip of one upload the same image download slots', async () => {
+    mockPrepareDeck.mockImplementation(
+      async (input) => deckFor(input.name) as never
+    );
+    mockGetPackagesFromZip.mockResolvedValue({ packages: [], warnings: [] });
+
+    await runUploadGenerationInWorker(
+      task([
+        makeHtml('a.html'),
+        makeHtml('b.html'),
+        makeFile({
+          originalname: 'c.zip',
+          key: 'c.zip',
+          buffer: Buffer.from('PK'),
+        }),
+      ])
+    );
+
+    const slots = [
+      ...mockPrepareDeck.mock.calls.map((call) => call[0].remoteImageDownloads),
+      ...mockGetPackagesFromZip.mock.calls.map(
+        (call) => call[6]?.remoteImageDownloads
+      ),
+    ];
+    expect(slots).toHaveLength(3);
+    expect(typeof slots[0]).toBe('function');
+    expect(new Set(slots).size).toBe(1);
+  });
+
+  it('gives a second upload its own image download slots', async () => {
+    mockPrepareDeck.mockImplementation(
+      async (input) => deckFor(input.name) as never
+    );
+
+    await runUploadGenerationInWorker(task([makeHtml('a.html')]));
+    await runUploadGenerationInWorker(task([makeHtml('b.html')]));
+
+    const slots = mockPrepareDeck.mock.calls.map(
+      (call) => call[0].remoteImageDownloads
+    );
+    expect(slots).toHaveLength(2);
+    expect(slots[0]).not.toBe(slots[1]);
+  });
 });
 
 describe('countAiContentFiles', () => {

@@ -14,7 +14,10 @@ import CardOption from '../../../lib/parser/Settings/CardOption';
 import BlockHandler from './BlockHandler';
 import NotionAPIWrapper from '../NotionAPIWrapper';
 import { downloadMediaOrSkip } from '../helpers/downloadMediaOrSkip';
-import { MAX_REMOTE_IMAGE_BYTES } from '../helpers/downloadRemoteImage';
+import {
+  MAX_REMOTE_IMAGE_BYTES,
+  REMOTE_IMAGE_IDLE_TIMEOUT_MS,
+} from '../helpers/downloadRemoteImage';
 import { RemoteMediaTooLargeError } from '../helpers/RemoteMediaTooLargeError';
 
 beforeEach(() => setupTests());
@@ -233,7 +236,7 @@ describe('BlockHandler media expiry recovery', () => {
     expect(handler.droppedAssetCount).toBe(0);
   });
 
-  test('embedImage asks for the image within the 50 MB limit', async () => {
+  test('embedImage asks for the image within the 50 MB limit and the idle timeout', async () => {
     mockedDownload.mockResolvedValueOnce(Buffer.from('image-bytes'));
     const api = { getBlock: vi.fn() } as unknown as NotionAPIWrapper;
     const handler = new BlockHandler(exporter, api, new CardOption({}));
@@ -245,7 +248,7 @@ describe('BlockHandler media expiry recovery', () => {
     expect(mockedDownload).toHaveBeenCalledWith(
       'https://notion.s3/img-fresh.png',
       MAX_REMOTE_IMAGE_BYTES,
-      undefined
+      REMOTE_IMAGE_IDLE_TIMEOUT_MS
     );
   });
 

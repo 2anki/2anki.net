@@ -7,11 +7,16 @@ import dns from 'dns';
 import {
   MAX_REMOTE_IMAGE_BYTES,
   MAX_REMOTE_IMAGE_DOWNLOADS_IN_FLIGHT,
-  downloadRemoteImage,
+  REMOTE_IMAGE_IDLE_TIMEOUT_MS,
+  createRemoteImageDownloader,
 } from './downloadRemoteImage';
 import { RemoteMediaTooLargeError } from './RemoteMediaTooLargeError';
 
-const stub = vi.hoisted(() => ({ origin: '', gets: 0 }));
+const stub = vi.hoisted(() => ({
+  origin: '',
+  gets: 0,
+  timeouts: [] as Array<number | undefined>,
+}));
 
 vi.mock('axios', async () => {
   const actual = await vi.importActual<typeof import('axios')>('axios');
@@ -22,6 +27,7 @@ vi.mock('axios', async () => {
       isAxiosError: actual.isAxiosError,
       get: (url: string, config: AxiosRequestConfig = {}) => {
         stub.gets += 1;
+        stub.timeouts.push(config.timeout);
         return real.get(`${stub.origin}${new URL(url).pathname}`, {
           ...config,
           lookup: undefined,
@@ -81,6 +87,9 @@ const server = http.createServer((request, response) => {
     streamWithoutLength(response, Number.POSITIVE_INFINITY);
     return;
   }
+  if (request.url?.startsWith('/hung/')) {
+    return;
+  }
   if (request.url?.startsWith('/held/')) {
     heldResponses.push(response);
     return;
@@ -106,29 +115,36 @@ afterAll(async () => {
 
 beforeEach(() => {
   stub.gets = 0;
+  stub.timeouts.length = 0;
   heldResponses.length = 0;
   mockedLookup.mockImplementation(async () => [
     { address: '13.224.0.1', family: 4 },
   ]);
 });
 
-describe('downloadRemoteImage', () => {
+describe('createRemoteImageDownloader', () => {
   test('sets the limit at 50 MB per image and 5 downloads in flight', () => {
     expect(MAX_REMOTE_IMAGE_BYTES).toBe(50 * 1024 * 1024);
     expect(MAX_REMOTE_IMAGE_DOWNLOADS_IN_FLIGHT).toBe(5);
   });
 
   test('returns an image of exactly 50 MB sent without a content length', async () => {
-    const bytes = await downloadRemoteImage(
-      'https://images.example.test/at-limit.png'
+    const download = createRemoteImageDownloader();
+
+    const bytes = await download(
+      'https://images.example.test/at-limit.png',
+      REMOTE_IMAGE_IDLE_TIMEOUT_MS
     );
 
     expect(bytes?.length).toBe(MAX_REMOTE_IMAGE_BYTES);
   });
 
   test('stops reading a body with no content length once it passes 50 MB', async () => {
-    const error = await downloadRemoteImage(
-      'https://images.example.test/endless.png'
+    const download = createRemoteImageDownloader();
+
+    const error = await download(
+      'https://images.example.test/endless.png',
+      REMOTE_IMAGE_IDLE_TIMEOUT_MS
     ).catch((caught: unknown) => caught);
 
     expect(error).toBeInstanceOf(RemoteMediaTooLargeError);
@@ -141,7 +157,11 @@ describe('downloadRemoteImage', () => {
       (_, index) => `https://images.example.test/held/${index}.png`
     );
 
-    const downloads = urls.map((url) => downloadRemoteImage(url));
+    const download = createRemoteImageDownloader();
+
+    const downloads = urls.map((url) =>
+      download(url, REMOTE_IMAGE_IDLE_TIMEOUT_MS)
+    );
 
     await vi.waitFor(() =>
       expect(heldResponses).toHaveLength(MAX_REMOTE_IMAGE_DOWNLOADS_IN_FLIGHT)
@@ -164,5 +184,42 @@ describe('downloadRemoteImage', () => {
     expect(results.map((bytes) => bytes?.length)).toEqual(
       urls.map(() => CHUNK.length)
     );
+  });
+
+  test('passes the idle timeout to the request', async () => {
+    const download = createRemoteImageDownloader();
+
+    await download(
+      'https://images.example.test/small.png',
+      REMOTE_IMAGE_IDLE_TIMEOUT_MS
+    );
+
+    expect(stub.timeouts).toEqual([REMOTE_IMAGE_IDLE_TIMEOUT_MS]);
+  });
+
+  test('lets a second upload download while the first holds all five slots on hung hosts', async () => {
+    const firstUpload = createRemoteImageDownloader();
+    const secondUpload = createRemoteImageDownloader();
+    const hung = Array.from(
+      { length: MAX_REMOTE_IMAGE_DOWNLOADS_IN_FLIGHT },
+      (_, index) =>
+        firstUpload(
+          `https://images.example.test/hung/${index}.png`,
+          REMOTE_IMAGE_IDLE_TIMEOUT_MS
+        ).catch((caught: unknown) => caught)
+    );
+    await vi.waitFor(() =>
+      expect(stub.gets).toBe(MAX_REMOTE_IMAGE_DOWNLOADS_IN_FLIGHT)
+    );
+
+    const bytes = await secondUpload(
+      'https://images.example.test/small.png',
+      REMOTE_IMAGE_IDLE_TIMEOUT_MS
+    );
+
+    expect(bytes?.length).toBe(CHUNK.length);
+    expect(stub.gets).toBe(MAX_REMOTE_IMAGE_DOWNLOADS_IN_FLIGHT + 1);
+    for (const socket of openSockets) socket.destroy();
+    await Promise.all(hung);
   });
 });

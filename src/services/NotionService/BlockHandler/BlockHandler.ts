@@ -92,7 +92,10 @@ import {
 } from '../helpers/conversionTruncation';
 import { downloadWithFreshUrlRetry } from '../helpers/downloadWithFreshUrlRetry';
 import { downloadMediaOrSkip } from '../helpers/downloadMediaOrSkip';
-import { downloadRemoteImage } from '../helpers/downloadRemoteImage';
+import {
+  REMOTE_IMAGE_IDLE_TIMEOUT_MS,
+  createRemoteImageDownloader,
+} from '../helpers/downloadRemoteImage';
 import { expandSyncedBlocks } from '../helpers/expandSyncedBlocks';
 import { getAudioSourceType, getAudioUrl } from '../helpers/getAudioUrl';
 import { getVideoUrl } from '../blocks/media/helpers/getVideoUrl';
@@ -456,6 +459,8 @@ class BlockHandler implements IBlockRenderer {
 
   private offeredStructures: RescueCandidate[] = [];
 
+  private readonly remoteImageDownloads = createRemoteImageDownloader();
+
   private offeredOnly: RescueCandidate[] = [];
 
   // A structure the person picked from that offer. Each empty deck builds it
@@ -607,7 +612,8 @@ class BlockHandler implements IBlockRenderer {
       sourceType: getImageSourceType(image),
       extractFreshUrl: (fresh) =>
         getImageUrl(fresh as ImageBlockObjectResponse),
-      download: (imageUrl) => downloadRemoteImage(imageUrl),
+      download: (imageUrl) =>
+        this.remoteImageDownloads(imageUrl, REMOTE_IMAGE_IDLE_TIMEOUT_MS),
     });
     if (contents == null) {
       this.droppedImageAssetCount += 1;

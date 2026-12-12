@@ -65,10 +65,11 @@ import { recoverNotionExportImageFromZip } from './exporters/recoverNotionExport
 import { isRemoteFetchTimeout } from '../../services/NotionService/helpers/downloadMediaOrSkip';
 import {
   MAX_REMOTE_IMAGE_BYTES,
-  downloadRemoteImage,
+  REMOTE_IMAGE_IDLE_TIMEOUT_MS,
+  RemoteImageDownloader,
+  createRemoteImageDownloader,
 } from '../../services/NotionService/helpers/downloadRemoteImage';
 import { RemoteMediaTooLargeError } from '../../services/NotionService/helpers/RemoteMediaTooLargeError';
-import { REQUEST_TIMEOUT_MS } from '../httpServerTimeouts';
 import getUniqueFileName from '../misc/getUniqueFileName';
 import getYouTubeEmbedLink from './helpers/getYouTubeEmbedLink';
 import getYouTubeID from './helpers/getYouTubeID';
@@ -125,7 +126,7 @@ import { hasVisibleContent } from './hasVisibleContent';
 import { firstDescendantTag } from './helpers/firstDescendantTag';
 import type { AiGiftMode } from '../claude/aiCredits/gift/giftBalance';
 
-export const REMOTE_IMAGE_IDLE_TIMEOUT_MS = REQUEST_TIMEOUT_MS;
+export { REMOTE_IMAGE_IDLE_TIMEOUT_MS };
 
 const SUMMARY_MEDIA_TAGS: ReadonlySet<string> = new Set([
   'img',
@@ -176,6 +177,7 @@ export interface DeckParserInput {
   uploadIdentity?: UploadIdentityContext;
   crossFileDedup?: CrossFileDedupState;
   cardLimit?: number;
+  remoteImageDownloads?: RemoteImageDownloader;
 }
 
 // Present only for signed-in uploads of a format whose fronts are stable
@@ -314,6 +316,8 @@ export class DeckParser {
 
   private readonly cardLimit?: number;
 
+  private readonly remoteImageDownloads: RemoteImageDownloader;
+
   private parsingInParts = false;
 
   private readonly classifiedCardCounts = new WeakMap<Deck, number>();
@@ -357,6 +361,8 @@ export class DeckParser {
     this.meaningfulTextSeen = false;
     this.sawUnclassifiedParse = false;
     this.cardLimit = input.cardLimit;
+    this.remoteImageDownloads =
+      input.remoteImageDownloads ?? createRemoteImageDownloader();
     this.payload = [];
     this.workspace = input.workspace ?? new Workspace(true, 'fs');
     this.customExporter = new CustomExporter(
@@ -1337,7 +1343,10 @@ export class DeckParser {
     let bytes: Buffer | null = null;
     let fetchThrew = false;
     try {
-      bytes = await downloadRemoteImage(url, REMOTE_IMAGE_IDLE_TIMEOUT_MS);
+      bytes = await this.remoteImageDownloads(
+        url,
+        REMOTE_IMAGE_IDLE_TIMEOUT_MS
+      );
     } catch (error) {
       fetchThrew = true;
       if (error instanceof RemoteMediaTooLargeError) {

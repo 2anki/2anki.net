@@ -76,6 +76,10 @@ import {
   UploadGenerationResult,
   UploadGenerationTask,
 } from './uploadGenerationTypes';
+import {
+  createRemoteImageDownloader,
+  type RemoteImageDownloader,
+} from '../../services/NotionService/helpers/downloadRemoteImage';
 
 function logFileRead(
   readStartedAt: number,
@@ -206,6 +210,7 @@ async function processFile(
   workspace: Workspace,
   onProgress: (step: string) => void,
   userId: number | null,
+  remoteImageDownloads: RemoteImageDownloader,
   knownGuids?: KnownGuids,
   crossFileDedup?: CrossFileDedupState,
   requestId?: string,
@@ -319,6 +324,7 @@ async function processFile(
       uploadIdentity,
       crossFileDedup,
       cardLimit,
+      remoteImageDownloads,
     });
 
     if (d) {
@@ -381,6 +387,7 @@ async function processFile(
         anonymousPassId,
         aiGift,
         ...(boughtCredits === true ? { boughtCredits: true } : {}),
+        remoteImageDownloads,
       }
     );
     packages.push(...result.packages);
@@ -616,6 +623,7 @@ async function doGenerationWork(
   // after Claude spent the credits; built whole, it is left out of the job or
   // refused by the month's check instead.
   const parserCardLimit = cardLimit === 0 ? undefined : cardLimit;
+  const remoteImageDownloads = createRemoteImageDownloader();
   // One file Claude could not make cards from does not sink the others: it is
   // named in a warning instead. An outage or a credit stop still fails the
   // upload, and so does every file failing, with the first file's reason.
@@ -650,6 +658,7 @@ async function doGenerationWork(
       fileWorkspace,
       onProgress,
       userId,
+      remoteImageDownloads,
       knownGuids,
       crossFileDedup,
       requestId,
