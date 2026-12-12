@@ -391,6 +391,7 @@ class AuthenticationService {
   async loginWithNotion(code: string): Promise<{
     email: string;
     name: string;
+    emailVerified: boolean;
     accessData: { [key: string]: string };
   } | null> {
     const clientId = process.env.NOTION_CLIENT_ID;
@@ -418,7 +419,10 @@ class AuthenticationService {
       );
       const ownerUser = (
         result.data?.owner as {
-          user?: { person?: { email?: string }; name?: string };
+          user?: {
+            person?: { email?: string; email_verified?: unknown };
+            name?: string;
+          };
         }
       )?.user;
       const email = ownerUser?.person?.email;
@@ -427,6 +431,7 @@ class AuthenticationService {
       return {
         email,
         name: name ?? email.split('@')[0],
+        emailVerified: ownerUser?.person?.email_verified === true,
         accessData: result.data as { [key: string]: string },
       };
     } catch (error) {

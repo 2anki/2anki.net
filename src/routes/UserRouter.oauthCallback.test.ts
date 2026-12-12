@@ -4,6 +4,7 @@ import type { Knex } from 'knex';
 const holder = vi.hoisted(() => ({
   db: null as Knex | null,
   failingTable: null as string | null,
+  notionEmailVerified: true as unknown,
 }));
 
 vi.mock('../data_layer', () => ({
@@ -139,6 +140,18 @@ async function makeDatabase(): Promise<Knex> {
     t.timestamp('invalidated_at');
     t.timestamp('reconnect_email_sent_at');
   });
+  for (const table of ['mcp_access_tokens', 'mcp_refresh_tokens']) {
+    await db.schema.createTable(table, (t) => {
+      t.integer('user_id');
+      t.timestamp('revoked_at');
+    });
+  }
+  for (const table of ['mcp_authorization_codes', 'email_change_tokens']) {
+    await db.schema.createTable(table, (t) => {
+      t.integer('user_id');
+      t.timestamp('consumed_at');
+    });
+  }
   await db.schema.createTable('user_visible_errors', (t) => {
     t.increments('id');
     t.integer('user_id');
@@ -209,6 +222,7 @@ beforeEach(async () => {
   __resetGoogleJwksCacheForTests();
   __resetMicrosoftJwksCacheForTests();
   holder.failingTable = null;
+  holder.notionEmailVerified = true;
   (instrumentedAxios.post as Mock).mockReset();
   (instrumentedAxios.get as Mock).mockReset();
   (instrumentedAxios.get as Mock).mockResolvedValue({
@@ -231,7 +245,15 @@ beforeEach(async () => {
           bot_id: 'bot-1',
           workspace_name: 'Workspace',
           workspace_id: 'ws-1',
-          owner: { user: { name: 'Learner', person: { email: EMAIL } } },
+          owner: {
+            user: {
+              name: 'Learner',
+              person: {
+                email: EMAIL,
+                email_verified: holder.notionEmailVerified,
+              },
+            },
+          },
         },
       };
     }
@@ -560,6 +582,95 @@ describe('the Notion sign-in callback on a repeat', () => {
     expect(saved).toHaveLength(1);
     expect(await holder.db!('notion_tokens').select('*')).toEqual(saved);
     expect(exchangesWith(NOTION_TOKEN_URL)).toHaveLength(1);
+  });
+});
+
+describe('a Notion sign-in into an account nobody has proven yet', () => {
+  const EARLIER_SESSION = 'session-of-whoever-registered-the-address';
+
+  beforeEach(async () => {
+    await holder.db!('users')
+      .where({ id: userId })
+      .update({ email_verified: false });
+    await holder.db!('access_tokens').insert({
+      owner: userId,
+      token: EARLIER_SESSION,
+    });
+    await holder.db!('mcp_refresh_tokens').insert({ user_id: userId });
+  });
+
+  async function signInWithNotion() {
+    const init = await get('/api/users/auth/notion/init', '');
+    const state =
+      new URL(init.headers.get('location') ?? '').searchParams.get('state') ??
+      '';
+    const stateCookie = cookiePair(
+      init.headers.getSetCookie(),
+      'notion_login_state'
+    );
+    return get(
+      `/api/users/auth/notion?code=provider-code&state=${encodeURIComponent(state)}`,
+      stateCookie
+    );
+  }
+
+  const account = () =>
+    holder.db!('users')
+      .where({ id: userId })
+      .first('email_verified', 'password');
+  const sessions = () => holder.db!('access_tokens').pluck('token');
+
+  it('confirms the address, ends the earlier access with no plan on the address and keeps the new session', async () => {
+    const res = await signInWithNotion();
+
+    expect(res.headers.get('location')).toBe('/notion');
+    const session = cookiePair(res.headers.getSetCookie(), 'token');
+    expect(await sessions()).toEqual([session.slice('token='.length)]);
+    const user = await account();
+    expect(Boolean(user.email_verified)).toBe(true);
+    expect(user.password).not.toBe('hash');
+    expect(
+      await holder.db!('mcp_refresh_tokens')
+        .whereNull('revoked_at')
+        .pluck('user_id')
+    ).toEqual([]);
+  });
+
+  it.each([false, undefined])(
+    'refuses the sign-in and points to the email link when Notion reports email_verified %s',
+    async (notionEmailVerified) => {
+      holder.notionEmailVerified = notionEmailVerified;
+
+      const res = await signInWithNotion();
+
+      expect(res.headers.get('location')).toBe(
+        '/login?error=notion_email_unverified'
+      );
+      expect(setsSession(res)).toBe(false);
+      expect(await sessions()).toEqual([EARLIER_SESSION]);
+      expect(Boolean((await account()).email_verified)).toBe(false);
+      expect(await holder.db!('notion_tokens').select('*')).toEqual([]);
+      expect(await errorRows()).toEqual([
+        {
+          user_id: null,
+          surface: 'oauth_notion',
+          code: 'oauth_email_not_verified',
+          context: null,
+        },
+      ]);
+    }
+  );
+
+  it('creates no account when Notion has not verified the address', async () => {
+    await holder.db!('users').del();
+    holder.notionEmailVerified = false;
+
+    const res = await signInWithNotion();
+
+    expect(res.headers.get('location')).toBe(
+      '/login?error=notion_email_unverified'
+    );
+    expect(await holder.db!('users').select('id')).toEqual([]);
   });
 });
 

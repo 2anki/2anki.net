@@ -516,7 +516,8 @@
       "notionCancelled": "Couldn't sign you in with Notion. Try again, or use your email below.",
       "googleExpired": "That Google sign-in timed out or was already used. Try again, or use your email below.",
       "microsoftExpired": "That Microsoft sign-in timed out or was already used. Try again, or use your email below.",
-      "notionExpired": "That Notion sign-in timed out or was already used. Try again, or use your email below."
+      "notionExpired": "That Notion sign-in timed out or was already used. Try again, or use your email below.",
+      "notionEmailUnverified": "Notion hasn't confirmed this email address, so we can't sign you in with Notion. Use the email link below instead."
     }
   },
   "pricing": {

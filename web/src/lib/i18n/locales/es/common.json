@@ -516,7 +516,8 @@
       "notionCancelled": "No pudimos iniciar tu sesión con Notion. Inténtalo de nuevo, o usa tu correo abajo.",
       "googleExpired": "Ese inicio de sesión con Google caducó o ya se usó. Inténtalo de nuevo, o usa tu correo abajo.",
       "microsoftExpired": "Ese inicio de sesión con Microsoft caducó o ya se usó. Inténtalo de nuevo, o usa tu correo abajo.",
-      "notionExpired": "Ese inicio de sesión con Notion caducó o ya se usó. Inténtalo de nuevo, o usa tu correo abajo."
+      "notionExpired": "Ese inicio de sesión con Notion caducó o ya se usó. Inténtalo de nuevo, o usa tu correo abajo.",
+      "notionEmailUnverified": "Notion no ha confirmado esta dirección de correo, así que no podemos iniciar tu sesión con Notion. Usa el enlace por correo de abajo."
     }
   },
   "pricing": {

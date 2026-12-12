@@ -344,6 +344,28 @@ describe('UsersService.markEmailVerified', () => {
     expect(repository.markEmailVerified).not.toHaveBeenCalled();
   });
 
+  it('ends any earlier access on a Notion proof, plan or not', async () => {
+    const repository = {
+      markEmailVerified: vi.fn(),
+      markEmailVerifiedEndingEarlierAccess: vi.fn().mockResolvedValue(1),
+    } as unknown as UsersRepository & {
+      markEmailVerified: Mock;
+      markEmailVerifiedEndingEarlierAccess: Mock;
+    };
+    const service = new UsersService(repository, buildEmailService());
+
+    await service.markEmailVerified('42', 'notion');
+
+    expect(
+      repository.markEmailVerifiedEndingEarlierAccess
+    ).toHaveBeenCalledWith('42');
+    expect(repository.markEmailVerified).not.toHaveBeenCalled();
+    expect(trackMock).toHaveBeenCalledWith('email_verified', {
+      userId: 42,
+      props: { method: 'notion' },
+    });
+  });
+
   it('does not fire the event for a non-numeric user id', async () => {
     const repository = {
       markEmailVerified: vi.fn().mockResolvedValue(1),

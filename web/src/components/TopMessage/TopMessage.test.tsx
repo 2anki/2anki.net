@@ -43,6 +43,15 @@ describe('TopMessage', () => {
     ).toBeInTheDocument();
   });
 
+  it('points a Notion sign-in with an unconfirmed address to the email link', () => {
+    renderWithError('notion_email_unverified');
+    expect(
+      screen.getByText(
+        "Notion hasn't confirmed this email address, so we can't sign you in with Notion. Use the email link below instead."
+      )
+    ).toBeInTheDocument();
+  });
+
   it.each([
     [
       'google_signin_expired',

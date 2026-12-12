@@ -205,6 +205,42 @@ describe('UsersRepository.markEmailVerified', () => {
     expect(user.password).toBe(STORED_HASH);
   });
 
+  it('ends the sessions and password of an unproven holder when a Notion sign-in proves the address, with no plan on it', async () => {
+    await repository.markEmailVerifiedEndingEarlierAccess('7');
+
+    const user = await account();
+    expect(Boolean(user.email_verified)).toBe(true);
+    expect(user.password).not.toBe(STORED_HASH);
+    expect(user.password).toMatch(/^\$2[aby]\$/);
+    await expect(sessions()).resolves.toEqual(['someone-else']);
+  });
+
+  it.each([
+    ['mcp_access_tokens', 'revoked_at'],
+    ['mcp_refresh_tokens', 'revoked_at'],
+    ['email_change_tokens', 'consumed_at'],
+    ['mcp_authorization_codes', 'consumed_at'],
+  ])(
+    'closes the %s of an unproven holder when a Notion sign-in proves the address',
+    async (table, closedColumn) => {
+      await repository.markEmailVerifiedEndingEarlierAccess('7');
+
+      await expect(openTokens(table, closedColumn)).resolves.toEqual([8]);
+    }
+  );
+
+  it('keeps the access of an account already verified when a Notion sign-in proves the address again', async () => {
+    await database('users').where({ id: 7 }).update({ email_verified: true });
+
+    await repository.markEmailVerifiedEndingEarlierAccess('7');
+
+    expect((await account()).password).toBe(STORED_HASH);
+    await expect(sessions()).resolves.toHaveLength(2);
+    await expect(
+      openTokens('mcp_refresh_tokens', 'revoked_at')
+    ).resolves.toEqual([7, 8]);
+  });
+
   it('ends MCP access and a pending email change on a reset too', async () => {
     await seedRow();
 
