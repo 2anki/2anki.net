@@ -10138,10 +10138,23 @@ describe('UploadForm deck result and resends of kept files', () => {
       new File([new Uint8Array(200 * 1024)], 'notes.pdf'),
       5,
     ],
+    [
+      'long text file with few cards',
+      new File([new Uint8Array(20 * 1024)], 'notes.txt'),
+      5,
+    ],
+    [
+      'long Markdown file with few cards',
+      new File([new Uint8Array(20 * 1024)], 'notes.md'),
+      5,
+    ],
   ])(
-    'gives a %s the ready screen with no thin-deck notice and no Claude preview offer',
+    'gives a %s the ready screen with no thin-deck notice and no Claude preview offer, even with the old offer flag in the locals',
     async (_population, file, cards) => {
-      setUserLocals(freeSignedIn);
+      setUserLocals({
+        ...freeSignedIn,
+        features: { thinDeckAiOffer: true },
+      } as unknown as ReturnType<typeof useUserLocals>['data']);
       stubServer([deckResponse(cards)]);
       const { container } = renderUploadForm(
         <UploadForm setErrorMessage={vi.fn()} aiOn={false} />
@@ -11004,6 +11017,119 @@ describe('UploadForm deck result and resends of kept files', () => {
       renderUploadForm(<UploadForm setErrorMessage={vi.fn()} aiOn={false} />);
 
       await expectOneClaudeRun(fetchMock, claudeDeckMade);
+    }
+  );
+
+  const wordLayoutQuestion = {
+    code: 'choose_word_layout',
+    card_count: 6,
+    blank_count: 6,
+    layouts: [
+      {
+        layout: 'line-break',
+        cards: 3,
+        filled: 3,
+        sample: { front: 'Frontal bone', back: 'Forms the forehead' },
+      },
+    ],
+    best: 'line-break',
+    saved_layout: null,
+    saved_missed: false,
+  };
+
+  it.each(interruptedResendCases)(
+    "runs an interrupted Word layout picker's Claude pick once after a reload, with the browser clock %s, when %s",
+    async (_clock, _outcome, browserAhead, claudeDeckMade) => {
+      stubLeavingPage();
+      const serverNow = Date.now() - browserAhead;
+      const fetchMock = stubServer([
+        jsonAnswer(409, wordLayoutQuestion, serverDate(serverNow)),
+        neverAnswered(),
+        asyncJobAccepted,
+      ]);
+      const first = renderUploadForm(
+        <UploadForm setErrorMessage={vi.fn()} aiOn={false} />
+      );
+      await submitFiles(first.container, ['notes.docx']);
+      fireEvent.click(
+        await screen.findByRole('radio', { name: 'Let Claude write the cards' })
+      );
+      fireEvent.click(screen.getByRole('button', { name: 'Make my deck' }));
+      const claudePick = await nthUpload(fetchMock, 2);
+      expect(claudePick.getAll('claude-ai-flashcards')).toEqual(['true']);
+      first.unmount();
+      notesDecks(serverNow, claudeDeckMade);
+
+      renderUploadForm(<UploadForm setErrorMessage={vi.fn()} aiOn={false} />);
+
+      await expectOneClaudeRun(fetchMock, claudeDeckMade);
+    }
+  );
+
+  const DROP_AGAIN_NOTICE =
+    'Your pass is active. Drop your file again to get every card.';
+
+  function deferred<T>() {
+    let resolve: (value: T) => void = () => {};
+    const promise = new Promise<T>((settle) => {
+      resolve = settle;
+    });
+    return { promise, resolve };
+  }
+
+  it.each([
+    ['before the pass check answers', true],
+    ['after the pass check answers', false],
+  ])(
+    'gives a signed-out buyer back from a Day Pass checkout, with a Claude resend saved by the removed offer, the drop-again notice and a Continue that sends nothing until tapped, when the saved file loads %s',
+    async (_order, loadFirst) => {
+      setUserLocals(signedOut);
+      vi.stubGlobal('location', {
+        search: '?pass_session=cs_offer',
+        href: 'http://localhost/upload?pass_session=cs_offer',
+        origin: 'http://localhost',
+      });
+      await saveInterruptedUpload({
+        recoveryToken: null,
+        ownerId: null,
+        aiFlag: 'true',
+        claudeResend: true,
+      });
+      const store = getPendingUploadStore();
+      const loadSaved = store.load;
+      const storeOpened = deferred<void>();
+      store.load = () => storeOpened.promise.then(loadSaved);
+      const heldAnswered = deferred<Response>();
+      const claimHeldDeckWithPass = vi.fn(() => heldAnswered.promise);
+      const resumeAiPreview = vi.fn().mockResolvedValue(statusResponse(404));
+      mockGet2ankiApi.mockReturnValue({
+        startPassCheckout: vi.fn(),
+        getUploads: vi.fn().mockResolvedValue([]),
+        getHeldDeck: vi.fn().mockResolvedValue(null),
+        getCheckoutPrices: vi.fn().mockResolvedValue(null),
+        claimHeldDeckWithPass,
+        resumeAiPreview,
+      } as unknown as ReturnType<typeof get2ankiApi>);
+      const fetchMock = stubServer([]);
+      renderUploadForm(<UploadForm setErrorMessage={vi.fn()} aiOn={false} />);
+      await waitFor(() => expect(claimHeldDeckWithPass).toHaveBeenCalled());
+
+      if (loadFirst) {
+        storeOpened.resolve();
+        await settle();
+        heldAnswered.resolve(statusResponse(404));
+      } else {
+        heldAnswered.resolve(statusResponse(404));
+        await screen.findByText(DROP_AGAIN_NOTICE);
+        storeOpened.resolve();
+      }
+      await settle();
+
+      expect(screen.getByText(DROP_AGAIN_NOTICE)).toBeInTheDocument();
+      expect(
+        screen.getByRole('button', { name: 'Continue' })
+      ).toBeInTheDocument();
+      expect(callsTo(fetchMock, '/api/upload/file')).toHaveLength(0);
     }
   );
 

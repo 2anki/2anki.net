@@ -1180,6 +1180,9 @@ function UploadForm({
   const [resumePhase, setResumePhase] = useState<PassDeckPhase>('held');
   const [aiPreviewPending] = useState(aiPreviewCheckoutMarked);
   const [passResumeNotice, setPassResumeNotice] = useState<string | null>(null);
+  const [passReturnSettled, setPassReturnSettled] = useState(false);
+  const awaitingPassReturn =
+    passSessionToken != null && !isAuthenticated && !passReturnSettled;
   const aiPreviewResumeRef = useRef(false);
   const lastAnswerServerMsRef = useRef<number | null>(null);
 
@@ -1335,6 +1338,7 @@ function UploadForm({
       } finally {
         if (!cancelled) {
           setResumingPreview(false);
+          setPassReturnSettled(true);
           clearAiPreviewCheckout();
         }
       }
@@ -2753,6 +2757,7 @@ function UploadForm({
     // is unknown: offer nothing rather than risk sending one person's file
     // under another person's account.
     if (userLocalsFailed) return;
+    if (awaitingPassReturn) return;
     resumeCheckedRef.current = true;
     void (async () => {
       const upload = await getPendingUploadStore().load();
@@ -2780,7 +2785,7 @@ function UploadForm({
       }
     })();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [userLocalsLoading, userLocalsFailed]);
+  }, [userLocalsLoading, userLocalsFailed, awaitingPassReturn]);
 
   useEffect(() => {
     if (zoneState !== 'idle') {
