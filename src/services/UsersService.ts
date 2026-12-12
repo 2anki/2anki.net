@@ -50,6 +50,7 @@ export type EmailVerificationMethod =
   | 'google'
   | 'microsoft'
   | 'apple'
+  | 'notion'
   | 'email_link'
   | 'magic_link'
   | 'magic_link_reset';

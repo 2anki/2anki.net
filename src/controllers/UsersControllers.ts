@@ -1430,7 +1430,7 @@ class UsersController {
       return res.redirect('/login?error=notion_cancelled');
     }
 
-    const { email, name, accessData } = loginRequest;
+    const { email, name, emailVerified, accessData } = loginRequest;
     let user = await this.userService.getUserFrom(email);
     const isNewUser = !user;
     if (!user) {
@@ -1473,6 +1473,9 @@ class UsersController {
     }
 
     if (!isNewUser) recordUnverifiedSignin(user, 'notion');
+    if (emailVerified) {
+      await this.userService.markEmailVerified(user.id.toString(), 'notion');
+    }
 
     const token = await this.authService.newJWTToken(user.id);
     if (!token) {

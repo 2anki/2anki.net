@@ -127,9 +127,39 @@ describe('loginWithNotion', () => {
     expect(result).toEqual({
       email: 'alice@example.com',
       name: 'Alice',
+      emailVerified: false,
       accessData: notionResponse,
     });
   });
+
+  it.each([
+    [true, true],
+    [false, false],
+    ['true', false],
+    [undefined, false],
+  ])(
+    'reports the address as verified only when Notion says email_verified is true (%s)',
+    async (emailVerified, expected) => {
+      mockedAxios.post = vi.fn().mockResolvedValue({
+        data: {
+          ...notionResponse,
+          owner: {
+            user: {
+              name: 'Alice',
+              person: {
+                email: 'alice@example.com',
+                email_verified: emailVerified,
+              },
+            },
+          },
+        },
+      });
+
+      const result = await createService().loginWithNotion('auth-code');
+
+      expect(result?.emailVerified).toBe(expected);
+    }
+  );
 
   it('falls back to email prefix as name when name is absent', async () => {
     const responseWithoutName = {

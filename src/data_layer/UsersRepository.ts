@@ -226,6 +226,58 @@ class UsersRepository {
     return Number(await this.buildFlagDisposableEmailQuery(ids));
   }
 
+  // The stored Notion OAuth response verified this account's own address, and
+  // no plan sits on it: a plan there needs the live sign-in, which ends an
+  // unproven holder's sessions before confirming.
+  private unconfirmedAccountsNotionProves() {
+    return this.database(`${this.table} as u`)
+      .join('notion_tokens as nt', 'nt.owner', 'u.id')
+      .select('u.id')
+      .where('u.email_verified', false)
+      .whereRaw(
+        "lower(trim(nt.notion_owner -> 'user' -> 'person' ->> 'email')) = lower(trim(u.email))"
+      )
+      .whereRaw(
+        "nt.notion_owner -> 'user' -> 'person' ->> 'email_verified' = 'true'"
+      )
+      .whereNotExists(
+        this.database('subscriptions as s')
+          .select(this.database.raw('1'))
+          .whereRaw('lower(trim(s.email)) = lower(trim(u.email))')
+      );
+  }
+
+  buildNotionProvenAccountsPageQuery(afterId: number, limit: number) {
+    return this.unconfirmedAccountsNotionProves()
+      .where('u.id', '>', afterId)
+      .orderBy('u.id', 'asc')
+      .limit(limit);
+  }
+
+  async listNotionProvenAccounts(
+    afterId: number,
+    limit: number
+  ): Promise<number[]> {
+    const rows = (await this.buildNotionProvenAccountsPageQuery(
+      afterId,
+      limit
+    )) as Array<{ id: number | string }>;
+    return rows.map((row) => Number(row.id));
+  }
+
+  buildConfirmNotionProvenAccountsQuery(ids: number[]) {
+    return this.database(this.table)
+      .whereIn(
+        'id',
+        this.unconfirmedAccountsNotionProves().whereIn('u.id', ids)
+      )
+      .update({ email_verified: true });
+  }
+
+  async confirmNotionProvenAccounts(ids: number[]): Promise<number> {
+    return Number(await this.buildConfirmNotionProvenAccountsQuery(ids));
+  }
+
   async createUserAndSeedFromTombstone(
     name: string,
     password: string,

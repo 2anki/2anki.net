@@ -2792,22 +2792,31 @@ describe('UsersController.loginWithNotion', () => {
     }
   );
 
-  it('leaves the address unconfirmed for a Notion sign-in', async () => {
+  const notionSignInRequest = () =>
+    ({
+      query: { code: 'notion-code', state: 'login:notion-state' },
+      cookies: { notion_login_state: 'notion-state' },
+      headers: {},
+    }) as unknown as express.Request;
+
+  const notionLogin = (emailVerified: boolean) =>
+    vi.fn().mockResolvedValue({
+      email: 'n@example.com',
+      name: 'Notion User',
+      emailVerified,
+      accessData: {},
+    });
+
+  it('leaves the address unconfirmed when Notion does not report it verified', async () => {
     const { controller, userService } = buildNotionController({
       getUserFrom: vi
         .fn()
-        .mockResolvedValue({ id: 12, email: 'existing@example.com' }),
+        .mockResolvedValue({ id: 12, email: 'n@example.com' }),
+      loginWithNotion: notionLogin(false),
     });
     const res = buildNotionRes();
 
-    await controller.loginWithNotion(
-      {
-        query: { code: 'notion-code', state: 'login:notion-state' },
-        cookies: { notion_login_state: 'notion-state' },
-        headers: {},
-      } as unknown as express.Request,
-      res
-    );
+    await controller.loginWithNotion(notionSignInRequest(), res);
 
     expect(res.cookie).toHaveBeenCalledWith(
       'token',
@@ -2815,6 +2824,50 @@ describe('UsersController.loginWithNotion', () => {
       expect.anything()
     );
     expect(userService.markEmailVerified).not.toHaveBeenCalled();
+  });
+
+  it('confirms an existing account the Notion-verified address signs in to', async () => {
+    const { controller, userService } = buildNotionController({
+      getUserFrom: vi
+        .fn()
+        .mockResolvedValue({ id: 12, email: 'n@example.com' }),
+      loginWithNotion: notionLogin(true),
+    });
+
+    await controller.loginWithNotion(notionSignInRequest(), buildNotionRes());
+
+    expect(userService.markEmailVerified).toHaveBeenCalledWith('12', 'notion');
+  });
+
+  it('confirms a new account created from a Notion-verified address', async () => {
+    const { controller, userService } = buildNotionController({
+      loginWithNotion: notionLogin(true),
+    });
+
+    await controller.loginWithNotion(notionSignInRequest(), buildNotionRes());
+
+    expect(userService.markEmailVerified).toHaveBeenCalledWith('11', 'notion');
+  });
+
+  it('confirms the address before minting the new session, so a proof that ends old sessions keeps this one', async () => {
+    const order: string[] = [];
+    const { controller, userService } = buildNotionController({
+      getUserFrom: vi
+        .fn()
+        .mockResolvedValue({ id: 12, email: 'n@example.com' }),
+      loginWithNotion: notionLogin(true),
+      persistToken: vi.fn(async () => {
+        order.push('persistToken');
+      }),
+    });
+    (userService.markEmailVerified as Mock).mockImplementation(async () => {
+      order.push('markEmailVerified');
+      return 1;
+    });
+
+    await controller.loginWithNotion(notionSignInRequest(), buildNotionRes());
+
+    expect(order).toEqual(['markEmailVerified', 'persistToken']);
   });
 
   it('does not call register for an existing Notion user', async () => {
