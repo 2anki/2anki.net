@@ -2,5 +2,5 @@
   "id": "2026-12-11-cloze-keeps-bold-word",
   "date": "2026-12-11",
   "type": "fix",
-  "title": "With typed answers on, uploaded toggles with code and bold in the title no longer show {{type:Input}} on the cloze card"
+  "title": "With typed answers on, uploaded toggles with code and bold text in the title keep the bold word instead of showing {{type:Input}}"
 }
