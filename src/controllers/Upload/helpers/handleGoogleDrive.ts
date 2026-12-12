@@ -20,11 +20,7 @@ import {
 } from './createGoogleDriveDownloadLink';
 import instrumentedAxios from '../../../services/observability/instrumentedAxios';
 
-const TOO_LARGE_BODY = {
-  code: 'too_large',
-  message:
-    'Upload failed — the file is over your plan’s size limit. Try splitting it.',
-};
+import { TOO_LARGE_UPLOAD_BODY } from '../tooLargeUploadBody';
 
 interface DownloadedDriveFile {
   originalname: string;
@@ -169,7 +165,7 @@ export async function handleGoogleDrive(
         requestId: res.locals.requestId,
         paying: isPaying(res.locals),
       });
-      res.status(413).json(TOO_LARGE_BODY);
+      res.status(413).json(TOO_LARGE_UPLOAD_BODY);
       return;
     }
     console.error('[handleGoogleDrive] failed:', error);

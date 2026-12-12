@@ -15,11 +15,7 @@ import { getOwner } from '../../../lib/User/getOwner';
 import { isEmptyUpload } from './isEmptyUpload';
 import { getFilesOrEmpty } from './getFilesOrEmpty';
 
-const TOO_LARGE_BODY = {
-  code: 'too_large',
-  message:
-    'Upload failed — the file is over your plan’s size limit. Try splitting it.',
-};
+import { TOO_LARGE_UPLOAD_BODY } from '../tooLargeUploadBody';
 
 interface DownloadedDropboxFile {
   originalname: string;
@@ -122,7 +118,7 @@ export async function handleDropbox(
         requestId: res.locals.requestId,
         paying: isPaying(res.locals),
       });
-      res.status(413).json(TOO_LARGE_BODY);
+      res.status(413).json(TOO_LARGE_UPLOAD_BODY);
       return;
     }
     console.debug('Error handling dropbox files', error);

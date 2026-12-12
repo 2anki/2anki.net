@@ -28,6 +28,7 @@ import { handleUploadLimitError } from './helpers/handleUploadLimitError';
 import { monthlyLimitWallPath } from '../../lib/User/monthlyLimitRefusal';
 import { handleDropbox } from './helpers/handleDropbox';
 import { handleGoogleDrive } from './helpers/handleGoogleDrive';
+import { TOO_LARGE_UPLOAD_BODY } from './tooLargeUploadBody';
 import { GetDropboxUploadsUseCase } from '../../usecases/uploads/GetDropboxUploadsUseCase';
 import { DeleteDropboxUploadUseCase } from '../../usecases/uploads/DeleteDropboxUploadUseCase';
 import { GetGoogleDriveUploadsUseCase } from '../../usecases/uploads/GetGoogleDriveUploadsUseCase';
@@ -175,11 +176,7 @@ class UploadController {
           error instanceof multer.MulterError &&
           error.code === 'LIMIT_FILE_SIZE'
         ) {
-          return res.status(413).json({
-            code: 'too_large',
-            message:
-              'Upload failed — the file is over your plan’s size limit. Try splitting it.',
-          });
+          return res.status(413).json(TOO_LARGE_UPLOAD_BODY);
         }
         if (
           error instanceof multer.MulterError &&
