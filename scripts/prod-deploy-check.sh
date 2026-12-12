@@ -180,6 +180,10 @@ main() {
   out_files=("$log_dir"/server-*-out*.log)
   error_files=("$log_dir"/server-*-error*.log)
   shopt -u nullglob
+  if [ $((${#out_files[@]} + ${#error_files[@]})) -eq 0 ]; then
+    echo "read failed: no server log files under $log_dir. This script reads the machine it runs on: feed it to the prod box over ssh, as \"Read-only checks\" in .claude/docs/prod-ops.md shows" >&2
+    return 3
+  fi
   read_window "$since" ${out_files[@]+"${out_files[@]}"} > "$work/out"
   read_window "$since" ${error_files[@]+"${error_files[@]}"} > "$work/error"
   sort -m "$work/out" "$work/error" > "$work/all"
@@ -187,7 +191,7 @@ main() {
   lines=$(wc -l < "$work/all" | tr -d ' ')
   echo "== window: since ${since} UTC until $(date -u +%FT%T) UTC, ${lines} lines"
   if [ "$lines" -eq 0 ]; then
-    echo "no log lines in the window, so there is nothing to read" >&2
+    echo "read failed: matched no log lines in the window, so crashes and 5xx were not checked" >&2
     return 3
   fi
 
