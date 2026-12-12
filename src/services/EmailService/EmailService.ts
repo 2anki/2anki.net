@@ -1141,9 +1141,8 @@ export class EmailService implements IEmailService, AiGiftReminderMailer {
       return;
     }
 
-    const markup = SUBSCRIPTION_CANCELLED_TEMPLATE.replace(
-      '{{name}}',
-      name || 'there'
+    const markup = SUBSCRIPTION_CANCELLED_TEMPLATE.replace('{{name}}', () =>
+      escapeHtml(cleanDeckName(name) ?? 'there')
     );
 
     const $ = cheerio.load(markup);
@@ -1186,7 +1185,7 @@ export class EmailService implements IEmailService, AiGiftReminderMailer {
 
     const markup = SUBSCRIPTION_SCHEDULED_CANCELLATION_TEMPLATE.replace(
       '{{name}}',
-      name || 'there'
+      () => escapeHtml(cleanDeckName(name) ?? 'there')
     ).replace(/{{cancelDate}}/g, formattedDate);
 
     const $ = cheerio.load(markup);

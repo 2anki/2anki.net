@@ -8,6 +8,11 @@ vi.mock('@sendgrid/mail', () => {
   return { ...sgMailMock, default: sgMailMock };
 });
 
+vi.mock('fs', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('fs')>()),
+}));
+
+import * as fs from 'fs';
 import * as cheerio from 'cheerio';
 import { EmailService } from './EmailService';
 
@@ -126,6 +131,76 @@ describe('re-engagement name', () => {
   });
 
   it.each(['Sam', "Siobhan O'Brien", 'Dr. Ng', 'A$$ & $&'])(
+    'reads the ordinary name %s as written',
+    async (name) => {
+      const message = await greet(name);
+
+      expect(message.text).toContain(`Hi ${name},`);
+      expect(rendered(message.html)).toContain(`Hi ${name},`);
+    }
+  );
+});
+
+describe.each([
+  [
+    'subscription cancelled',
+    (name: string) =>
+      serviceFor(null).sendSubscriptionCancelledEmail(
+        'payer@example.com',
+        name,
+        'sub_user_strings'
+      ),
+  ],
+  [
+    'scheduled cancellation',
+    (name: string) =>
+      serviceFor(null).sendSubscriptionScheduledCancellationEmail(
+        'payer@example.com',
+        name,
+        new Date('2027-01-15T12:00:00Z')
+      ),
+  ],
+])('%s name', (_name, deliver) => {
+  async function greet(name: string) {
+    await deliver(name);
+    return lastMessage();
+  }
+
+  beforeEach(() => {
+    vi.spyOn(fs, 'existsSync').mockReturnValue(false);
+    vi.spyOn(fs, 'mkdirSync').mockImplementation(() => undefined);
+    vi.spyOn(fs, 'writeFileSync').mockImplementation(() => undefined);
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('shows markup in a name as text', async () => {
+    const message = await greet(INJECTED);
+
+    expect(message.html).not.toContain('<img src=x');
+    expect(message.html).toContain('Hi &lt;img src=x onerror=alert(1)&gt;,');
+  });
+
+  it('keeps a domain in a name from becoming a link', async () => {
+    const message = await greet('evil.example');
+
+    expect(message.text).toContain('Hi evil. example,');
+    expect(message.html).not.toContain('evil.example');
+  });
+
+  it.each(['', 'https://evil.example'])(
+    'greets the unusable name "%s" without it',
+    async (name) => {
+      const message = await greet(name);
+
+      expect(message.text).toContain('Hi there,');
+      expect(message.html).not.toContain('evil');
+    }
+  );
+
+  it.each(['Sam', "Siobhan O'Brien", 'A$$ & $&'])(
     'reads the ordinary name %s as written',
     async (name) => {
       const message = await greet(name);
