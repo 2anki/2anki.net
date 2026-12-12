@@ -484,7 +484,7 @@ describe('EmailService tags every outgoing send with a template category', () =>
 
   const cases: {
     category: string;
-    run: (s: IEmailService) => Promise<void>;
+    run: (s: IEmailService) => Promise<unknown>;
   }[] = [
     {
       category: EMAIL_CATEGORIES.deckReady,

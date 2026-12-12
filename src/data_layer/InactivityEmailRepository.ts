@@ -1,5 +1,11 @@
 import type { Knex } from 'knex';
 
+import {
+  HARD_SUPPRESSION_EVENT_TYPES,
+  type ISuppressionEventsRepository,
+} from './SuppressionEventsRepository';
+import { emailHash } from '../lib/emailHash';
+
 export const INACTIVITY_DELETION_GRACE_DAYS = 14;
 
 export const INACTIVITY_WINDOW = '6 months';
@@ -10,6 +16,15 @@ const RECENT_ACTIVITY_CUTOFF = `now() - interval '${INACTIVITY_WINDOW}'`;
 // backlog the daily deletion cap builds up, may predate activity in the
 // window, so deletion spares activity since whichever came first.
 const ACTIVITY_SINCE_WARNING = `LEAST(ie.sent_at, ${RECENT_ACTIVITY_CUTOFF})`;
+
+// Matches emailHash() in lib/emailHash.ts and isSuppressed(): the newest event
+// for the address decides.
+const latestSuppressionEventFor = (emailColumn: string) =>
+  `(select se.event_type from suppression_events as se where se.email_hash = encode(sha256(convert_to(lower(trim(${emailColumn})), 'UTF8')), 'hex') order by se.event_at desc limit 1)`;
+
+const HARD_TYPE_PLACEHOLDERS = HARD_SUPPRESSION_EVENT_TYPES.map(() => '?').join(
+  ', '
+);
 
 export interface IInactivityEmailRepository {
   getUsersToNotify(
@@ -83,6 +98,10 @@ export class InactivityEmailRepository implements IInactivityEmailRepository {
           .whereRaw('email_preferences.user_id = users.id')
           .where('email_preferences.marketing_opt_out', true)
           .limit(1)
+      )
+      .whereRaw(
+        `coalesce(${latestSuppressionEventFor('users.email')}, '') not in (${HARD_TYPE_PLACEHOLDERS})`,
+        [...HARD_SUPPRESSION_EVENT_TYPES]
       )
       .limit(limit);
   }
@@ -174,6 +193,10 @@ export class InactivityEmailRepository implements IInactivityEmailRepository {
       )
       .modify<UserRow, UserRow[]>(
         this.excludeActivitySince('u.id', RECENT_ACTIVITY_CUTOFF)
+      )
+      .whereRaw(
+        `${latestSuppressionEventFor('u.email')} in (${HARD_TYPE_PLACEHOLDERS})`,
+        [...HARD_SUPPRESSION_EVENT_TYPES]
       )
       .orderBy('u.id', 'asc')
       .limit(limit);
@@ -273,6 +296,22 @@ export class InMemoryInactivityEmailRepository implements IInactivityEmailReposi
   private emails: Array<{ id: number; userId: number; token: string }> = [];
   private nextId = 1;
 
+  constructor(private readonly suppressions?: ISuppressionEventsRepository) {}
+
+  private async keepBySuppression<T extends { email: string }>(
+    users: T[],
+    wantSuppressed: boolean
+  ): Promise<T[]> {
+    const suppressions = this.suppressions;
+    if (suppressions == null) {
+      return users;
+    }
+    const flags = await Promise.all(
+      users.map((u) => suppressions.isSuppressed(emailHash(u.email)))
+    );
+    return users.filter((_, index) => flags[index] === wantSuppressed);
+  }
+
   seedUsers(users: Array<{ id: number; name: string; email: string }>): void {
     this.usersToReturn = users;
   }
@@ -288,9 +327,10 @@ export class InMemoryInactivityEmailRepository implements IInactivityEmailReposi
   async getUsersToNotify(
     limit = 500
   ): Promise<Array<{ id: number; name: string; email: string }>> {
-    return this.usersToReturn
-      .filter((u) => !this.sentUserIds.has(u.id))
-      .slice(0, limit);
+    const unsent = this.usersToReturn.filter(
+      (u) => !this.sentUserIds.has(u.id)
+    );
+    return (await this.keepBySuppression(unsent, false)).slice(0, limit);
   }
 
   async getUsersToDelete(
@@ -302,7 +342,9 @@ export class InMemoryInactivityEmailRepository implements IInactivityEmailReposi
   async getDeadAddressCandidates(
     limit = 100
   ): Promise<Array<{ id: number; email: string }>> {
-    return this.deadAddressCandidates.slice(0, limit);
+    return (
+      await this.keepBySuppression(this.deadAddressCandidates, true)
+    ).slice(0, limit);
   }
 
   async recordSend(userId: number, token: string): Promise<void> {

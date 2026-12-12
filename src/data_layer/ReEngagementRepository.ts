@@ -3,6 +3,7 @@ import type { Knex } from 'knex';
 export interface IReEngagementRepository {
   hasBeenSent(userId: number): Promise<boolean>;
   recordSend(userId: number, token: string): Promise<number>;
+  releaseSend(token: string): Promise<void>;
   saveResponse(
     emailId: number,
     stoppedReason: string,
@@ -55,6 +56,14 @@ export class ReEngagementRepository implements IReEngagementRepository {
       .insert({ user_id: userId, token })
       .returning('id');
     return typeof row === 'object' ? row.id : row;
+  }
+
+  buildReleaseSendQuery(token: string) {
+    return this.database(this.emailsTable).where('token', token).delete();
+  }
+
+  async releaseSend(token: string): Promise<void> {
+    await this.buildReleaseSendQuery(token);
   }
 
   async saveResponse(
@@ -134,6 +143,7 @@ export class ReEngagementRepository implements IReEngagementRepository {
       .where('users.created_at', '>=', new Date(now.getTime() - 4 * DAY_MS))
       .where('users.created_at', '<', new Date(now.getTime() - 3 * DAY_MS))
       .where('users.cards_used_this_month', 0)
+      .where('users.email_verified', true)
       .whereNotExists(
         this.database('events')
           .whereRaw('events.user_id = users.id')
@@ -198,6 +208,14 @@ export class InMemoryReEngagementRepository implements IReEngagementRepository {
     this.emails.push({ id, userId, token });
     this.sentUserIds.add(userId);
     return id;
+  }
+
+  async releaseSend(token: string): Promise<void> {
+    const released = this.emails.find((e) => e.token === token);
+    this.emails = this.emails.filter((e) => e.token !== token);
+    if (released != null) {
+      this.sentUserIds.delete(released.userId);
+    }
   }
 
   async saveResponse(

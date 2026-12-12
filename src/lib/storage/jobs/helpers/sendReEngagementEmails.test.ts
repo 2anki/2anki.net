@@ -1,11 +1,27 @@
 import knex, { type Knex } from 'knex';
 import { vi, type Mocked } from 'vitest';
+
+const sgSend = vi.hoisted(() =>
+  vi.fn().mockResolvedValue([{ statusCode: 202 }, {}])
+);
+
+vi.mock('@sendgrid/mail', () => {
+  const sgMailMock = { setApiKey: vi.fn(), send: sgSend };
+  return { ...sgMailMock, default: sgMailMock };
+});
+
 import { sendReEngagementEmails } from './sendReEngagementEmails';
 import {
   InMemoryReEngagementRepository,
   ReEngagementRepository,
 } from '../../../../data_layer/ReEngagementRepository';
-import type { IEmailService } from '../../../../services/EmailService/EmailService';
+import { InMemorySuppressionEventsRepository } from '../../../../data_layer/SuppressionEventsRepository';
+import {
+  EmailService,
+  type IEmailService,
+} from '../../../../services/EmailService/EmailService';
+import { DEFAULT_SENDER } from '../../../../services/EmailService/constants';
+import { emailHash } from '../../../emailHash';
 
 function buildEmailService(): Mocked<IEmailService> {
   return {
@@ -16,9 +32,11 @@ function buildEmailService(): Mocked<IEmailService> {
     sendSubscriptionScheduledCancellationEmail: vi.fn(),
     sendSubscriptionResumingSoonEmail: vi.fn().mockResolvedValue(undefined),
     sendMagicLinkEmail: vi.fn(),
-    sendReEngagementEmail: vi.fn().mockResolvedValue(undefined),
+    sendReEngagementEmail: vi.fn().mockResolvedValue({ suppressed: false }),
     sendInactivityWarningEmail: vi.fn().mockResolvedValue(undefined),
-    sendAbandonedCheckoutRecoveryEmail: vi.fn().mockResolvedValue(undefined),
+    sendAbandonedCheckoutRecoveryEmail: vi
+      .fn()
+      .mockResolvedValue({ suppressed: false }),
     sendPassEndingEmail: vi.fn().mockResolvedValue(undefined),
     sendSemesterPassEndingEmail: vi.fn().mockResolvedValue(undefined),
     sendSemesterRenewalEmail: vi.fn().mockResolvedValue(undefined),
@@ -122,7 +140,7 @@ describe('sendReEngagementEmails', () => {
     const emailService = buildEmailService();
     emailService.sendReEngagementEmail
       .mockRejectedValueOnce(new Error('SendGrid error'))
-      .mockResolvedValueOnce(undefined);
+      .mockResolvedValueOnce({ suppressed: false });
 
     await expect(
       sendReEngagementEmails(repo, emailService)
@@ -224,6 +242,7 @@ describe('sendReEngagementEmails: who gets the email', () => {
       t.text('email').notNullable();
       t.timestamp('created_at').notNullable();
       t.integer('cards_used_this_month').notNullable().defaultTo(0);
+      t.boolean('email_verified').notNullable().defaultTo(false);
     });
     await database.schema.createTable('uploads', (t) => {
       t.increments('id').primary();
@@ -243,6 +262,9 @@ describe('sendReEngagementEmails: who gets the email', () => {
       t.integer('user_id').primary();
       t.boolean('marketing_opt_out').notNullable().defaultTo(false);
     });
+    await database.schema.createTable('notion_tokens', (t) => {
+      t.integer('owner').primary();
+    });
   });
 
   afterEach(async () => {
@@ -252,7 +274,7 @@ describe('sendReEngagementEmails: who gets the email', () => {
 
   async function addAccount(
     name: string,
-    account: { createdAt?: Date; cardsUsed?: number } = {}
+    account: { createdAt?: Date; cardsUsed?: number; verified?: boolean } = {}
   ): Promise<number> {
     const [row] = await database('users')
       .insert({
@@ -260,6 +282,7 @@ describe('sendReEngagementEmails: who gets the email', () => {
         email: `${name.toLowerCase()}@example.com`,
         created_at: account.createdAt ?? daysAgo(3.5),
         cards_used_this_month: account.cardsUsed ?? 0,
+        email_verified: account.verified ?? true,
       })
       .returning('id');
     return row.id;
@@ -348,11 +371,86 @@ describe('sendReEngagementEmails: who gets the email', () => {
     expect(await emailedNames()).toEqual([]);
   });
 
+  it('does not email an account whose address was never confirmed', async () => {
+    await addAccount('Xena', { verified: false });
+
+    expect(await emailedNames()).toEqual([]);
+  });
+
+  it('does not email an unconfirmed account because it connected a Notion workspace', async () => {
+    const userId = await addAccount('Nadia', { verified: false });
+    await database('notion_tokens').insert({ owner: userId });
+
+    expect(await emailedNames()).toEqual([]);
+  });
+
+  it('emails a confirmed account and skips an unconfirmed one in the same run', async () => {
+    await addAccount('Yara');
+    await addAccount('Zeno', { verified: false });
+
+    expect(await emailedNames()).toEqual(['Yara']);
+  });
+
   it('emails an account once across two runs', async () => {
     await addAccount('Wim');
 
     await emailedNames();
 
     expect(await emailedNames()).toEqual(['Wim']);
+  });
+});
+
+describe('sendReEngagementEmails: suppressed addresses', () => {
+  let suppressions: InMemorySuppressionEventsRepository;
+  let emailService: EmailService;
+
+  beforeEach(() => {
+    sgSend.mockClear();
+    suppressions = new InMemorySuppressionEventsRepository();
+    emailService = new EmailService('test-key', DEFAULT_SENDER, (email) =>
+      suppressions.isSuppressed(emailHash(email))
+    );
+  });
+
+  async function suppress(email: string, eventType: string): Promise<void> {
+    await suppressions.record({
+      emailHash: emailHash(email),
+      eventType,
+      sgEventId: `sg-${email}-${eventType}`,
+      eventAt: new Date('2026-12-01T00:00:00.000Z'),
+    });
+  }
+
+  function recipients(): string[] {
+    return sgSend.mock.calls.map(([msg]) => (msg as { to: string }).to);
+  }
+
+  it.each(['bounce', 'dropped', 'spamreport', 'blocked'])(
+    'does not send to an address whose last event is %s',
+    async (eventType) => {
+      await suppress('gone@example.com', eventType);
+      const repo = new InMemoryReEngagementRepository();
+      repo.seedUsers([{ id: 1, name: 'Gone', email: 'gone@example.com' }]);
+
+      const result = await sendReEngagementEmails(repo, emailService);
+
+      expect(sgSend).not.toHaveBeenCalled();
+      expect(result).toEqual({ count: 0 });
+    }
+  );
+
+  it('releases the send record of a skipped address so the log holds only sent mail', async () => {
+    await suppress('gone@example.com', 'bounce');
+    const repo = new InMemoryReEngagementRepository();
+    repo.seedUsers([
+      { id: 1, name: 'Gone', email: 'gone@example.com' },
+      { id: 2, name: 'Here', email: 'here@example.com' },
+    ]);
+
+    const result = await sendReEngagementEmails(repo, emailService);
+
+    expect(recipients()).toEqual(['here@example.com']);
+    expect(result).toEqual({ count: 1 });
+    expect(repo.getEmails().map((email) => email.userId)).toEqual([2]);
   });
 });

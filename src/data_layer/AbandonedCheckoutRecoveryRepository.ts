@@ -17,6 +17,7 @@ export interface IAbandonedCheckoutRecoveryRepository {
     token: string,
     recovery?: CheckoutRecoveryDetails | null
   ): Promise<boolean>;
+  releaseSession(sessionId: string): Promise<void>;
   recordEmailSend(userEmail: string, token: string): Promise<void>;
   isMarketingOptedOut(userEmail: string): Promise<boolean>;
   hasLifetimeOrActiveSubscription(userEmail: string): Promise<boolean>;
@@ -56,6 +57,14 @@ export class AbandonedCheckoutRecoveryRepository implements IAbandonedCheckoutRe
       .ignore()
       .returning('session_id');
     return rows.length > 0;
+  }
+
+  buildReleaseSessionQuery(sessionId: string) {
+    return this.database(this.table).where('session_id', sessionId).delete();
+  }
+
+  async releaseSession(sessionId: string): Promise<void> {
+    await this.buildReleaseSessionQuery(sessionId);
   }
 
   async recordEmailSend(userEmail: string, token: string): Promise<void> {
@@ -143,6 +152,15 @@ export class InMemoryAbandonedCheckoutRecoveryRepository implements IAbandonedCh
       recoveryUrlExpiresAt: recovery?.expiresAt ?? null,
     });
     return true;
+  }
+
+  async releaseSession(sessionId: string): Promise<void> {
+    const token = this.tokensBySessionId.get(sessionId);
+    this.claimed.delete(sessionId);
+    this.tokensBySessionId.delete(sessionId);
+    if (token != null) {
+      this.recoveryByToken.delete(token);
+    }
   }
 
   async recordEmailSend(userEmail: string, token: string): Promise<void> {

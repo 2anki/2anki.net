@@ -83,6 +83,62 @@ describe('EmailService suppression gate', () => {
     expect(send).toHaveBeenCalledTimes(1);
   });
 
+  const campaignSends: [
+    string,
+    (service: EmailService, to: string) => Promise<{ suppressed: boolean }>,
+  ][] = [
+    [
+      'day-three email',
+      (service, to) => service.sendReEngagementEmail(to, 'Ada', 'tok-5'),
+    ],
+    [
+      'inactivity warning',
+      (service, to) => service.sendInactivityWarningEmail(to, 'tok-6', null),
+    ],
+    [
+      'abandoned checkout recovery',
+      (service, to) => service.sendAbandonedCheckoutRecoveryEmail(to, 'tok-7'),
+    ],
+  ];
+
+  it.each(campaignSends)(
+    'does not send the %s to a suppressed recipient and reports it suppressed',
+    async (_name, run) => {
+      const isSuppressed = vi.fn().mockResolvedValue(true);
+      const service = new EmailService(
+        'test-key',
+        DEFAULT_SENDER,
+        isSuppressed
+      );
+
+      const result = await run(service, 'blocked@example.com');
+
+      expect(result).toEqual({ suppressed: true });
+      expect(isSuppressed).toHaveBeenCalledWith('blocked@example.com');
+      expect(send).not.toHaveBeenCalled();
+    }
+  );
+
+  it.each(campaignSends)(
+    'sends the %s to a recipient who is not suppressed',
+    async (_name, run) => {
+      const isSuppressed = vi.fn().mockResolvedValue(false);
+      const service = new EmailService(
+        'test-key',
+        DEFAULT_SENDER,
+        isSuppressed
+      );
+
+      const result = await run(service, 'ok@example.com');
+
+      expect(result).toEqual({ suppressed: false });
+      expect(send).toHaveBeenCalledTimes(1);
+      expect((send.mock.calls[0][0] as { to: string }).to).toBe(
+        'ok@example.com'
+      );
+    }
+  );
+
   it('blocks the deck-ready conversion email for a suppressed recipient', async () => {
     const isSuppressed = vi.fn().mockResolvedValue(true);
     const service = new EmailService('test-key', DEFAULT_SENDER, isSuppressed);

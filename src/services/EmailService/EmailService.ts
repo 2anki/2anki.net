@@ -55,6 +55,8 @@ type EmailResponse = { didSend: boolean; error?: Error };
 
 export type MagicLinkSendResult = { suppressed: boolean };
 
+export type CampaignSendResult = { suppressed: boolean };
+
 export type OpsAlertKind =
   | 'metric-tripwire'
   | 'conversion-stall'
@@ -118,13 +120,20 @@ export interface IEmailService {
     purpose: 'login' | 'password_reset',
     redirect?: string
   ): Promise<MagicLinkSendResult>;
-  sendReEngagementEmail(to: string, name: string, token: string): Promise<void>;
+  sendReEngagementEmail(
+    to: string,
+    name: string,
+    token: string
+  ): Promise<CampaignSendResult>;
   sendInactivityWarningEmail(
     to: string,
     token: string,
     lastConversion?: { deckName: string } | null
-  ): Promise<void>;
-  sendAbandonedCheckoutRecoveryEmail(to: string, token: string): Promise<void>;
+  ): Promise<CampaignSendResult>;
+  sendAbandonedCheckoutRecoveryEmail(
+    to: string,
+    token: string
+  ): Promise<CampaignSendResult>;
   sendPassEndingEmail(
     to: string,
     token: string,
@@ -434,6 +443,7 @@ export class EmailService implements IEmailService, AiGiftReminderMailer {
       if (suppressed) {
         console.info('email.send.suppressed', {
           recipient_hash: emailHash(recipient),
+          category,
         });
         return null;
       }
@@ -604,12 +614,12 @@ export class EmailService implements IEmailService, AiGiftReminderMailer {
     to: string,
     name: string,
     token: string
-  ): Promise<void> {
+  ): Promise<CampaignSendResult> {
     const domain = process.env.DOMAIN ?? 'https://2anki.net';
     const ctaUrl = `${domain}/r/email?t=${encodeURIComponent(token)}&c=reengagement&to=/upload`;
     const unsubscribeUrl = `${domain}/unsubscribe?uid=${token}`;
     if (await this.optedOutOfCampaigns(to, EMAIL_CATEGORIES.reEngagement)) {
-      return;
+      return { suppressed: true };
     }
     const strings = getEmailStrings(await this.resolveLanguage(to));
     const copy = strings.reEngagement;
@@ -636,11 +646,11 @@ export class EmailService implements IEmailService, AiGiftReminderMailer {
         .replaceAll('{{name}}', () => greetingName),
       html: markup,
       replyTo: 'support@2anki.net',
-      categories: [EMAIL_CATEGORIES.reEngagement],
     };
 
     try {
-      await sendMail(msg);
+      const delivered = await this.deliver(msg, EMAIL_CATEGORIES.reEngagement);
+      return { suppressed: delivered == null };
     } catch (error) {
       console.error('Failed to send re-engagement email:', error);
       throw error;
@@ -651,7 +661,7 @@ export class EmailService implements IEmailService, AiGiftReminderMailer {
     to: string,
     token: string,
     lastConversion?: { deckName: string } | null
-  ): Promise<void> {
+  ): Promise<CampaignSendResult> {
     const domain = process.env.DOMAIN ?? 'https://2anki.net';
     const strings = getEmailStrings(await this.resolveLanguage(to));
     const copy = strings.inactivityWarning;
@@ -696,11 +706,14 @@ export class EmailService implements IEmailService, AiGiftReminderMailer {
       text,
       html: markup,
       replyTo: 'support@2anki.net',
-      categories: [EMAIL_CATEGORIES.inactivityWarning],
     };
 
     try {
-      await sendMail(msg);
+      const delivered = await this.deliver(
+        msg,
+        EMAIL_CATEGORIES.inactivityWarning
+      );
+      return { suppressed: delivered == null };
     } catch (error) {
       console.error(
         `Failed to send inactivity warning to ${emailHash(to)}:`,
@@ -713,7 +726,7 @@ export class EmailService implements IEmailService, AiGiftReminderMailer {
   async sendAbandonedCheckoutRecoveryEmail(
     to: string,
     token: string
-  ): Promise<void> {
+  ): Promise<CampaignSendResult> {
     const domain = process.env.DOMAIN ?? 'https://2anki.net';
     const link = `${domain}/checkout/resume?token=${encodeURIComponent(token)}`;
     const unsubscribeUrl = `${domain}/unsubscribe?uid=${token}`;
@@ -723,7 +736,7 @@ export class EmailService implements IEmailService, AiGiftReminderMailer {
         EMAIL_CATEGORIES.abandonedCheckoutRecovery
       )
     ) {
-      return;
+      return { suppressed: true };
     }
     const strings = getEmailStrings(await this.resolveLanguage(to));
     const copy = strings.abandonedCheckout;
@@ -748,10 +761,13 @@ export class EmailService implements IEmailService, AiGiftReminderMailer {
       text,
       html: markup,
       replyTo: 'support@2anki.net',
-      categories: [EMAIL_CATEGORIES.abandonedCheckoutRecovery],
     };
     try {
-      await sendMail(msg);
+      const delivered = await this.deliver(
+        msg,
+        EMAIL_CATEGORIES.abandonedCheckoutRecovery
+      );
+      return { suppressed: delivered == null };
     } catch (error) {
       console.error(
         `Failed to send abandoned-checkout recovery to ${emailHash(to)}:`,
@@ -1609,28 +1625,31 @@ export class UnimplementedEmailService
     to: string,
     name: string,
     token: string
-  ): Promise<void> {
+  ): Promise<CampaignSendResult> {
     console.info('sendReEngagementEmail not handled', to, name, token);
+    return { suppressed: false };
   }
 
   async sendInactivityWarningEmail(
     to: string,
     token: string,
     lastConversion?: { deckName: string } | null
-  ): Promise<void> {
+  ): Promise<CampaignSendResult> {
     console.info(
       'sendInactivityWarningEmail not handled',
       to,
       token,
       lastConversion
     );
+    return { suppressed: false };
   }
 
   async sendAbandonedCheckoutRecoveryEmail(
     to: string,
     token: string
-  ): Promise<void> {
+  ): Promise<CampaignSendResult> {
     console.info('sendAbandonedCheckoutRecoveryEmail not handled', to, token);
+    return { suppressed: false };
   }
 
   async sendPassEndingEmail(

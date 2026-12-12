@@ -1,7 +1,26 @@
 import { vi, type Mock, type Mocked } from 'vitest';
+
+const sgSend = vi.hoisted(() =>
+  vi.fn().mockResolvedValue([{ statusCode: 202 }, {}])
+);
+
+vi.mock('@sendgrid/mail', () => {
+  const sgMailMock = { setApiKey: vi.fn(), send: sgSend };
+  return { ...sgMailMock, default: sgMailMock };
+});
+
 import { SendAbandonedCheckoutRecoveryOnExpiryUseCase } from './SendAbandonedCheckoutRecoveryOnExpiryUseCase';
-import type { IAbandonedCheckoutRecoveryRepository } from '../../data_layer/AbandonedCheckoutRecoveryRepository';
-import type { IEmailService } from '../../services/EmailService/EmailService';
+import {
+  InMemoryAbandonedCheckoutRecoveryRepository,
+  type IAbandonedCheckoutRecoveryRepository,
+} from '../../data_layer/AbandonedCheckoutRecoveryRepository';
+import { InMemorySuppressionEventsRepository } from '../../data_layer/SuppressionEventsRepository';
+import {
+  EmailService,
+  type IEmailService,
+} from '../../services/EmailService/EmailService';
+import { DEFAULT_SENDER } from '../../services/EmailService/constants';
+import { emailHash } from '../../lib/emailHash';
 import type { EventsSink } from '../../services/events/EventsSink';
 
 vi.mock('../../lib/misc/hashToken', () => ({
@@ -20,6 +39,7 @@ function makeRepo(
 ): Mocked<IAbandonedCheckoutRecoveryRepository> {
   return {
     claimSession: vi.fn().mockResolvedValue(claimed),
+    releaseSession: vi.fn().mockResolvedValue(undefined),
     recordEmailSend: vi.fn().mockResolvedValue(undefined),
     isMarketingOptedOut: vi.fn().mockResolvedValue(optedOut),
     hasLifetimeOrActiveSubscription: vi.fn().mockResolvedValue(alreadyPaying),
@@ -39,7 +59,9 @@ function makeEmailService(): Mocked<IEmailService> {
     sendMagicLinkEmail: vi.fn(),
     sendReEngagementEmail: vi.fn(),
     sendInactivityWarningEmail: vi.fn(),
-    sendAbandonedCheckoutRecoveryEmail: vi.fn().mockResolvedValue(undefined),
+    sendAbandonedCheckoutRecoveryEmail: vi
+      .fn()
+      .mockResolvedValue({ suppressed: false }),
     sendPassEndingEmail: vi.fn().mockResolvedValue(undefined),
     sendSemesterPassEndingEmail: vi.fn().mockResolvedValue(undefined),
     sendSemesterRenewalEmail: vi.fn().mockResolvedValue(undefined),
@@ -314,6 +336,7 @@ describe('SendAbandonedCheckoutRecoveryOnExpiryUseCase', () => {
       claimSession: vi.fn().mockImplementation(() => {
         return Promise.resolve(claimCalls.shift() ?? false);
       }),
+      releaseSession: vi.fn().mockResolvedValue(undefined),
       recordEmailSend: vi.fn().mockResolvedValue(undefined),
       isMarketingOptedOut: vi.fn().mockResolvedValue(false),
       hasLifetimeOrActiveSubscription: vi.fn().mockResolvedValue(false),
@@ -397,5 +420,83 @@ describe('SendAbandonedCheckoutRecoveryOnExpiryUseCase', () => {
     await useCase.execute('cs_test_dup_event', 'alice@example.com');
 
     expect(eventsSink.record).not.toHaveBeenCalled();
+  });
+});
+
+describe('SendAbandonedCheckoutRecoveryOnExpiryUseCase: suppressed addresses', () => {
+  let repo: InMemoryAbandonedCheckoutRecoveryRepository;
+  let suppressions: InMemorySuppressionEventsRepository;
+  let emailService: EmailService;
+
+  beforeEach(() => {
+    sgSend.mockClear();
+    repo = new InMemoryAbandonedCheckoutRecoveryRepository();
+    suppressions = new InMemorySuppressionEventsRepository();
+    emailService = new EmailService('test-key', DEFAULT_SENDER, (email) =>
+      suppressions.isSuppressed(emailHash(email))
+    );
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  async function suppress(email: string): Promise<void> {
+    await suppressions.record({
+      emailHash: emailHash(email),
+      eventType: 'spamreport',
+      sgEventId: `sg-${email}`,
+      eventAt: new Date('2026-12-01T00:00:00.000Z'),
+    });
+  }
+
+  it('does not send the recovery email to a suppressed address', async () => {
+    await suppress('gone@example.com');
+    const eventsSink = makeEventsSink();
+    vi.spyOn(console, 'info').mockImplementation(() => {});
+    const useCase = new SendAbandonedCheckoutRecoveryOnExpiryUseCase(
+      repo,
+      emailService,
+      eventsSink
+    );
+
+    await useCase.execute('cs_suppressed', 'gone@example.com');
+
+    expect(sgSend).not.toHaveBeenCalled();
+    expect(eventsSink.record).not.toHaveBeenCalled();
+    expect(console.info).toHaveBeenCalledWith(
+      'checkout.session.expired.suppressed',
+      { session_id_hash: expect.any(String) }
+    );
+  });
+
+  it('releases the claim on a skipped session so the send log holds only sent mail', async () => {
+    await suppress('gone@example.com');
+    vi.spyOn(console, 'info').mockImplementation(() => {});
+    const useCase = new SendAbandonedCheckoutRecoveryOnExpiryUseCase(
+      repo,
+      emailService
+    );
+
+    await useCase.execute('cs_suppressed', 'gone@example.com');
+
+    expect([...repo.getClaimedSessions()]).toEqual([]);
+    expect(repo.getTokenForSession('cs_suppressed')).toBeUndefined();
+  });
+
+  it('sends to an address that is not suppressed and keeps its claim', async () => {
+    vi.spyOn(console, 'info').mockImplementation(() => {});
+    const useCase = new SendAbandonedCheckoutRecoveryOnExpiryUseCase(
+      repo,
+      emailService
+    );
+
+    await useCase.execute('cs_ok', 'buyer@example.com');
+
+    expect(sgSend).toHaveBeenCalledTimes(1);
+    expect((sgSend.mock.calls[0][0] as { to: string }).to).toBe(
+      'buyer@example.com'
+    );
+    expect([...repo.getClaimedSessions()]).toEqual(['cs_ok']);
   });
 });

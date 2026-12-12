@@ -67,7 +67,18 @@ export class SendAbandonedCheckoutRecoveryOnExpiryUseCase {
       recovery
     );
     if (claimed) {
-      await this.emailService.sendAbandonedCheckoutRecoveryEmail(email, token);
+      const { suppressed } =
+        await this.emailService.sendAbandonedCheckoutRecoveryEmail(
+          email,
+          token
+        );
+      if (suppressed) {
+        await this.repository.releaseSession(sessionId);
+        console.info('checkout.session.expired.suppressed', {
+          session_id_hash: hashToken(sessionId),
+        });
+        return;
+      }
       console.info('checkout.session.expired.recovery_sent', {
         session_id_hash: hashToken(sessionId),
       });

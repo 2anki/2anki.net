@@ -22,7 +22,7 @@ const TO = 'reader@example.com';
 const TOKEN = 'tok-1';
 const ENDS_AT = new Date('2026-12-20T12:00:00Z');
 
-type CampaignSend = (service: EmailService) => Promise<void>;
+type CampaignSend = (service: EmailService) => Promise<unknown>;
 
 const INACTIVITY_WARNING: CampaignSend = (s) =>
   s.sendInactivityWarningEmail(TO, TOKEN);

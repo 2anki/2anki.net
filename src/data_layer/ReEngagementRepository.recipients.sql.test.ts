@@ -30,6 +30,14 @@ describe('ReEngagementRepository recipients SQL', () => {
     );
   });
 
+  it('takes only accounts whose address was confirmed', () => {
+    expect(sql()).toContain('"users"."email_verified" = true');
+  });
+
+  it('does not take a connected Notion workspace as proof of the address', () => {
+    expect(sql()).not.toContain('notion_tokens');
+  });
+
   it('leaves out an account with cards counted this month', () => {
     expect(sql()).toContain('"users"."cards_used_this_month" = 0');
   });
@@ -49,6 +57,12 @@ describe('ReEngagementRepository recipients SQL', () => {
   it('leaves out an account that opted out of marketing email', () => {
     expect(sql()).toContain(
       'not exists (select * from "email_preferences" where email_preferences.user_id = users.id and "email_preferences"."marketing_opt_out" = true limit 1)'
+    );
+  });
+
+  it('gives back a send record by its token', () => {
+    expect(repository.buildReleaseSendQuery('tok-1').toString()).toBe(
+      `delete from "re_engagement_emails" where "token" = 'tok-1'`
     );
   });
 });

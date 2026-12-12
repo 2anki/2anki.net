@@ -102,7 +102,7 @@ vi.mock('../data_layer/AbandonedCheckoutRecoveryRepository', () => ({
 
 const mockSendAbandonedCheckoutRecoveryEmail = vi
   .fn()
-  .mockResolvedValue(undefined);
+  .mockResolvedValue({ suppressed: false });
 const mockSendAnonymousPassClaimEmail = vi.fn().mockResolvedValue(undefined);
 vi.mock('../services/EmailService/EmailService', () => ({
   getDefaultEmailService: vi.fn().mockReturnValue({
