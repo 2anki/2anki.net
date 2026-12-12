@@ -100,7 +100,7 @@ const claudeReplies = vi.hoisted(() => ({
   preview: '',
   vision: '',
 }));
-const claudeCalls = vi.hoisted(() => ({ count: 0 }));
+const claudeCalls = vi.hoisted(() => ({ count: 0, prompts: [] as string[] }));
 
 vi.mock('@anthropic-ai/sdk', async (importActual) => {
   const actual = await importActual<typeof import('@anthropic-ai/sdk')>();
@@ -122,8 +122,9 @@ vi.mock('@anthropic-ai/sdk', async (importActual) => {
     );
   class StubAnthropic {
     messages = {
-      stream: () => {
+      stream: (params: { messages: unknown }) => {
         claudeCalls.count += 1;
+        claudeCalls.prompts.push(JSON.stringify(params.messages));
         const stream = {
           on: () => stream,
           finalMessage: () => Promise.resolve(reply(claudeReplies.conversion)),
@@ -132,6 +133,7 @@ vi.mock('@anthropic-ai/sdk', async (importActual) => {
       },
       create: (params: { messages: { content: unknown }[] }) => {
         claudeCalls.count += 1;
+        claudeCalls.prompts.push(JSON.stringify(params.messages));
         return Promise.resolve(
           reply(
             isVisionRequest(params)
@@ -188,7 +190,7 @@ vi.mock('../../data_layer', async (importActual) => {
   return { ...actual, getDatabase: () => database };
 });
 
-const driveDownload = vi.hoisted(() => ({ body: '' }));
+const driveDownload = vi.hoisted(() => ({ body: '' as string | Buffer }));
 const connectorFetch = vi.hoisted(() => ({ body: null as Buffer | null }));
 
 vi.mock(
@@ -263,6 +265,7 @@ import {
 import ApkgPreviewService from '../../services/ApkgPreviewService/ApkgPreviewService';
 import { buildMcpServer } from '../../services/mcp/McpServerFactory';
 import type DownloadService from '../../services/DownloadService';
+import type { UploadedFile } from '../../lib/storage/types';
 import { AnonymousPassRepository } from '../../data_layer/AnonymousPassRepository';
 import { AiPreviewResumeController } from './AiPreviewResumeController';
 import { ResumeAnonymousAiPreviewUseCase } from '../../usecases/uploads/ResumeAnonymousAiPreviewUseCase';
@@ -300,6 +303,15 @@ function notionToggleExport(title: string, cardCount: number): string {
   return `<html><head><title>${title}</title></head><body><article class="page sans"><header><h1 class="page-title">${title}</h1></header><div class="page-body">${toggles}</div></article></body></html>`;
 }
 
+const UNICODE_CARD_LIST = [
+  'front,back',
+  ...Array.from(
+    { length: LARGE_DECK_CARDS },
+    (_, i) => `Begriff ${i + 1} 細胞,Bedeutung ${i + 1} клетка`
+  ),
+  '',
+].join('\r\n');
+
 const UPLOADS = {
   small: {
     filename: 'Golden Small.html',
@@ -320,6 +332,19 @@ const UPLOADS = {
     filename: 'Golden Photo.png',
     body: ONE_PIXEL_PNG,
     type: 'image/png',
+  },
+  unicodeList: {
+    filename: 'Golden Unicode.csv',
+    body: Buffer.from(UNICODE_CARD_LIST, 'utf8'),
+    type: 'text/csv',
+  },
+  unicodeListUtf16: {
+    filename: 'Golden Unicode.csv',
+    body: Buffer.concat([
+      Buffer.from([0xff, 0xfe]),
+      Buffer.from(UNICODE_CARD_LIST, 'utf16le'),
+    ]),
+    type: 'text/csv',
   },
   zipWithImage: {
     filename: 'Golden Quiz.zip',
@@ -1126,7 +1151,7 @@ afterAll(async () => {
   applyEnv(originalEnv);
 });
 
-afterEach(async () => {
+async function resetGoldenRun() {
   await getDatabase()('google_drive_uploads').del();
   await getDatabase()('dropbox_uploads').del();
   __resetFeatureFlagModuleForTests();
@@ -1139,10 +1164,13 @@ afterEach(async () => {
   s3Puts.length = 0;
   bridgeDecks.length = 0;
   claudeCalls.count = 0;
+  claudeCalls.prompts.length = 0;
   connectorFetch.body = null;
   cardUsageCharges.length = 0;
   jobTimelines.length = 0;
-});
+}
+
+afterEach(resetGoldenRun);
 
 async function upload(file: keyof typeof UPLOADS, who: Population) {
   population = who;
@@ -1212,7 +1240,7 @@ async function goldenResult(response: Response, jobSettled: Promise<void>) {
 async function dropboxImport(file: keyof typeof UPLOADS, who: Population) {
   population = who;
   __setFeatureFlagDependencies({ repository: inMemoryFlags(who.flags) });
-  driveDownload.body = String(UPLOADS[file].body);
+  driveDownload.body = UPLOADS[file].body;
   const form = new FormData();
   form.append(
     'files',
@@ -1220,7 +1248,7 @@ async function dropboxImport(file: keyof typeof UPLOADS, who: Population) {
       {
         id: 'golden-dropbox-file',
         name: UPLOADS[file].filename,
-        bytes: Buffer.byteLength(String(UPLOADS[file].body)),
+        bytes: Buffer.byteLength(UPLOADS[file].body),
         icon: '',
         isDir: false,
         link: 'https://dl.dropboxusercontent.com/golden-dropbox-link',
@@ -1246,7 +1274,7 @@ async function dropboxImport(file: keyof typeof UPLOADS, who: Population) {
 async function driveImport(file: keyof typeof UPLOADS, who: Population) {
   population = who;
   __setFeatureFlagDependencies({ repository: inMemoryFlags(who.flags) });
-  driveDownload.body = String(UPLOADS[file].body);
+  driveDownload.body = UPLOADS[file].body;
   const form = new FormData();
   form.append(
     'files',
@@ -1255,7 +1283,7 @@ async function driveImport(file: keyof typeof UPLOADS, who: Population) {
         id: 'golden-drive-file',
         name: UPLOADS[file].filename,
         mimeType: UPLOADS[file].type,
-        sizeBytes: Buffer.byteLength(String(UPLOADS[file].body)),
+        sizeBytes: Buffer.byteLength(UPLOADS[file].body),
       },
     ])
   );
@@ -2529,6 +2557,48 @@ describe('the connector at the monthly card limit', () => {
     expect(heldDecks.rows).toHaveLength(0);
   }, 20_000);
 
+  it('converts a UTF-16 card list fetched by link into the deck of its UTF-8 copy', async () => {
+    const convertByLink = async (body: Buffer) => {
+      await resetGoldenRun();
+      atCardsUsed(0);
+      connectorFetch.body = body;
+      const server = buildMcpServer({
+        owner: String(OWNER),
+        locals: freeLocals,
+        toolsService: connector(),
+        recordToolCall: () => undefined,
+        recordToolResult: () => undefined,
+      });
+      const handler = (
+        server as unknown as {
+          _registeredTools: Record<
+            string,
+            {
+              handler: (args: Record<string, unknown>) => Promise<{
+                content: { text: string }[];
+                structuredContent?: Record<string, unknown>;
+              }>;
+            }
+          >;
+        }
+      )._registeredTools.convert_to_deck.handler;
+      await handler({ url: 'https://example.com/Golden%20Unicode.csv' });
+      return bridgeDecks.map((deck) => ({
+        ...deck,
+        id: 'random per build',
+        cards: deck.cards.map((card) =>
+          'mod' in card ? { ...card, mod: 'second of the build' } : card
+        ),
+      }));
+    };
+
+    const fromUtf8 = await convertByLink(UPLOADS.unicodeList.body);
+    const fromUtf16 = await convertByLink(UPLOADS.unicodeListUtf16.body);
+
+    expect(fromUtf8[0].cards.length).toBeGreaterThan(0);
+    expect(fromUtf16).toEqual(fromUtf8);
+  }, 40_000);
+
   it('keeps a signed-in Drive deck cut at the limit marked as not from the connector', async () => {
     const result = await driveImport('large', {
       ...signedInFree,
@@ -2725,4 +2795,170 @@ describe('the connector at the monthly card limit', () => {
     },
     20_000
   );
+});
+
+describe('a card list saved as UTF-16 behind a byte order mark', () => {
+  async function asUtf8ThenUtf16(
+    convert: (file: 'unicodeList' | 'unicodeListUtf16') => Promise<unknown>
+  ) {
+    const outcome = async (file: 'unicodeList' | 'unicodeListUtf16') => ({
+      result: await convert(file),
+      decks: bridgeDecks.map((deck) => ({
+        ...deck,
+        id: 'random per build',
+        cards: deck.cards.map((card) =>
+          'mod' in card ? { ...card, mod: 'second of the build' } : card
+        ),
+      })),
+      claudePrompts: [...claudeCalls.prompts],
+    });
+    const utf8 = await outcome('unicodeList');
+    await resetGoldenRun();
+    const utf16 = await outcome('unicodeListUtf16');
+    return { utf8, utf16 };
+  }
+
+  it.each([
+    ...[...cases, ...aiCases].map(([label, , who]) => [label, who] as const),
+    [
+      'a signed-in free upload from the native app',
+      { ...signedInFree, fields: { source: 'app' } },
+    ] as const,
+  ])(
+    'gets %s what its UTF-8 copy gets',
+    async (_label, who) => {
+      const { utf8, utf16 } = await asUtf8ThenUtf16((file) =>
+        upload(file, who)
+      );
+
+      expect(utf16).toEqual(utf8);
+    },
+    40_000
+  );
+
+  it.each([
+    ['signed-in free', signedInFree],
+    ['signed-out', signedOut],
+  ])(
+    'gets a %s Google Drive import what its UTF-8 copy gets',
+    async (_label, who) => {
+      const { utf8, utf16 } = await asUtf8ThenUtf16((file) =>
+        driveImport(file, who)
+      );
+
+      expect(utf8.decks.length).toBeGreaterThan(0);
+      expect(utf16).toEqual(utf8);
+    },
+    40_000
+  );
+
+  it.each([
+    ['signed-in free', signedInFree],
+    ['signed-out', signedOut],
+  ])(
+    'gets a %s Dropbox import what its UTF-8 copy gets',
+    async (_label, who) => {
+      const { utf8, utf16 } = await asUtf8ThenUtf16((file) =>
+        dropboxImport(file, who)
+      );
+
+      expect(utf8.decks.length).toBeGreaterThan(0);
+      expect(utf16).toEqual(utf8);
+    },
+    40_000
+  );
+
+  it('resumes a Day Pass AI preview of it as of its UTF-8 copy', async () => {
+    const { utf8, utf16 } = await asUtf8ThenUtf16((file) =>
+      previewThenResume({ ...resumeCases[0][1], previewed: file })
+    );
+
+    expect(utf8.decks[0].cards).toHaveLength(LARGE_DECK_CARDS);
+    expect(utf16).toEqual(utf8);
+  }, 40_000);
+
+  it('builds the held deck its UTF-8 copy builds when a signed-out visitor claims it with a pass', async () => {
+    const { utf8, utf16 } = await asUtf8ThenUtf16(async (file) => {
+      const held = await goldenService().convertHeldFileForPass(
+        LOCALS_PASS_ID,
+        {
+          originalname: UPLOADS[file].filename,
+          buffer: UPLOADS[file].body,
+          size: UPLOADS[file].body.byteLength,
+        } as UploadedFile,
+        {},
+        'golden-pass-claim'
+      );
+      return { cardCount: held.cardCount, deckName: held.deckName };
+    });
+
+    expect(utf8.decks[0].cards).toHaveLength(LARGE_DECK_CARDS);
+    expect(utf16).toEqual(utf8);
+  }, 40_000);
+
+  it.each([
+    ['flag off', signedOut, 'golden-anon', false],
+    [
+      'pass-first test on, control arm',
+      { ...signedOut, flags: { [LIMIT_WALL_PASS_FIRST_FLAG]: true } },
+      'golden-anon',
+      true,
+    ],
+    [
+      'pass-first test on, pass-first arm',
+      signedOutPassFirstArm,
+      PASS_FIRST_ANON,
+      true,
+    ],
+  ] as const)(
+    'releases the cards its UTF-8 copy releases when a free owner signs up to claim it, %s',
+    async (_label, visitor, anonId, passFirstLive) => {
+      const { utf8, utf16 } = await asUtf8ThenUtf16(async (file) => {
+        await upload(file, visitor);
+        bridgeDecks.length = 0;
+        population = signedInFree;
+        const claimed = await new ClaimHeldDeckUseCase(
+          heldDecks,
+          new StorageHandler(),
+          goldenService(),
+          () => Promise.resolve(passFirstLive)
+        ).execute({
+          anonId,
+          owner: String(OWNER),
+          paying: false,
+          requestId: 'golden-signup-claim',
+        });
+        return { ...claimed, downloadKey: 'keyed by the second of the claim' };
+      });
+
+      expect(utf8.decks[0].cards.length).toBeGreaterThan(0);
+      expect(utf16).toEqual(utf8);
+    },
+    40_000
+  );
+
+  it('builds the held deck its UTF-8 copy builds when the owner claims it after paying', async () => {
+    const { utf8, utf16 } = await asUtf8ThenUtf16(async (file) => {
+      await upload(file, { ...signedInFree, cardsUsed: 90 });
+      bridgeDecks.length = 0;
+      population = {
+        ...signedInFree,
+        locals: { owner: OWNER, patreon: false, subscriber: true },
+      };
+      const claimed = await new ClaimHeldDeckUseCase(
+        heldDecks,
+        new StorageHandler(),
+        goldenService()
+      ).execute({
+        anonId: null,
+        owner: String(OWNER),
+        paying: true,
+        requestId: 'golden-claim',
+      });
+      return { ...claimed, downloadKey: 'keyed by the second of the claim' };
+    });
+
+    expect(utf8.decks[0].cards).toHaveLength(LARGE_DECK_CARDS);
+    expect(utf16).toEqual(utf8);
+  }, 40_000);
 });

@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import * as cheerio from 'cheerio';
 import { AI_PREVIEW_MAX_INPUT_CHARS } from '../claude/aiPreview';
 import {
   AI_PREVIEW_MAX_PAGES,
@@ -80,5 +81,45 @@ describe('extractPreviewText', () => {
   it('returns null for an empty file', async () => {
     const text = await extractPreviewText('empty.txt', Buffer.from('   '));
     expect(text).toBeNull();
+  });
+});
+
+describe('extractPreviewText on UTF-16 behind a byte order mark', () => {
+  const marked = (text: string) =>
+    Buffer.concat([Buffer.from([0xff, 0xfe]), Buffer.from(text, 'utf16le')]);
+
+  it.each(['notes.txt', 'cards.csv', 'cards.tsv', 'notes.md'])(
+    'reads %s as the deck reads it',
+    async (filename) => {
+      expect(
+        await extractPreviewText(filename, marked('Zelle,細胞\nкошка,cat\n'))
+      ).toBe('Zelle,細胞\nкошка,cat');
+    }
+  );
+
+  it('reads the words of a .html', async () => {
+    expect(
+      await extractPreviewText(
+        'page.html',
+        marked('<html><body><p>Ελληνικά καρδιά</p></body></html>')
+      )
+    ).toBe('Ελληνικά καρδιά');
+  });
+
+  it('reads a .htm, which the deck does not decode, as before', async () => {
+    const bytes = marked('<p>hi</p>');
+    const $ = cheerio.load(bytes.toString('utf-8'));
+
+    expect(await extractPreviewText('page.htm', bytes)).toBe(
+      $.root().text().trim()
+    );
+  });
+
+  it('reads a .txt it cannot decode whole as before', async () => {
+    const bytes = Buffer.concat([marked('a,b\n'), Buffer.from([0x63])]);
+
+    expect(await extractPreviewText('notes.txt', bytes)).toBe(
+      bytes.toString('utf-8').trim()
+    );
   });
 });

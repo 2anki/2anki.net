@@ -8,6 +8,7 @@ import {
 } from '../storage/checks';
 import type { PdfExtractionResult } from '../parser/extractPdfText';
 import { AI_PREVIEW_MAX_INPUT_CHARS } from '../claude/aiPreview';
+import { readableTextBytes } from '../rtf/readableUpload';
 
 // Only the first pages feed the preview, so a lecture deck or a whole textbook
 // costs the same bounded call as a one-pager.
@@ -51,8 +52,8 @@ async function extractPdfPreview(
     .join('\n\n');
 }
 
-function extractHtmlText(bytes: Buffer): string {
-  const $ = cheerio.load(bytes.toString('utf-8'));
+function extractHtmlText(filename: string, bytes: Buffer): string {
+  const $ = cheerio.load(readableTextBytes(filename, bytes).toString('utf-8'));
   $('style, script, head, link').remove();
   return $.root().text();
 }
@@ -66,14 +67,14 @@ async function extractRaw(
     return extractPdfPreview(bytes, deps);
   }
   if (isHTMLFile(filename)) {
-    return extractHtmlText(bytes);
+    return extractHtmlText(filename, bytes);
   }
   if (
     isMarkdownFile(filename) ||
     isPlainText(filename) ||
     isCSVFile(filename)
   ) {
-    return bytes.toString('utf-8');
+    return readableTextBytes(filename, bytes).toString('utf-8');
   }
   return null;
 }

@@ -1,0 +1,6 @@
+{
+  "id": "2026-12-12-unicode-text-files",
+  "date": "2026-12-12",
+  "type": "fix",
+  "title": "Card lists saved as Unicode Text in Excel or as Unicode in Notepad convert to readable cards"
+}
