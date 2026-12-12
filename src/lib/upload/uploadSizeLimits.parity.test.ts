@@ -7,7 +7,6 @@ import {
 import {
   APKG_TOOL_MAX_UPLOAD_BYTES,
   PDF_UNLOCK_MAX_UPLOAD_BYTES,
-  THIN_DECK_PREVIEW_MAX_UPLOAD_BYTES,
 } from './uploadSizeLimits';
 
 const MIB = 1024 * 1024;
@@ -27,7 +26,6 @@ describe('upload size limits, server and web', () => {
     ['UPLOAD_FILE_FREE_MAX_BYTES', FREE_USER_MAX_UPLOAD_SIZE],
     ['UPLOAD_FILE_PAYING_MAX_BYTES', PAYING_MAX_UPLOAD_SIZE],
     ['PDF_UNLOCK_MAX_BYTES', PDF_UNLOCK_MAX_UPLOAD_BYTES],
-    ['THIN_DECK_PREVIEW_MAX_BYTES', THIN_DECK_PREVIEW_MAX_UPLOAD_BYTES],
     ['APKG_TOOL_MAX_BYTES', APKG_TOOL_MAX_UPLOAD_BYTES],
   ])('the web refuses above %s, the multer limit', async (name, limit) => {
     expect(await readWebLimit(name)).toBe(limit);
@@ -39,11 +37,6 @@ describe('upload size limits, server and web', () => {
     [
       '/api/upload/retry-with-credential',
       PDF_UNLOCK_MAX_UPLOAD_BYTES,
-      50 * MIB,
-    ],
-    [
-      '/api/upload/thin-deck-preview',
-      THIN_DECK_PREVIEW_MAX_UPLOAD_BYTES,
       50 * MIB,
     ],
     [

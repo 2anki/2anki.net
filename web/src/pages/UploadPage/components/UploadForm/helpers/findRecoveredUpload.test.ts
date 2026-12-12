@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import type UserUpload from '../../../../../lib/interfaces/UserUpload';
-import { findRecoveredUpload } from './findRecoveredUpload';
+import {
+  findRecoveredClaudeResend,
+  findRecoveredUpload,
+  serverDateMs,
+} from './findRecoveredUpload';
 
 function upload(overrides: Partial<UserUpload>): UserUpload {
   return {
@@ -115,5 +119,50 @@ describe('findRecoveredUpload', () => {
       SUBMITTED
     );
     expect(result).toBeNull();
+  });
+});
+
+const OFFERED_AT = Date.parse('2026-10-01T12:00:00.000Z');
+const EARLIER_DECK = upload({
+  key: 'earlier-deck',
+  filename: 'biochem',
+  created_at: '2026-10-01T12:00:00.400Z',
+});
+const CLAUDE_DECK = upload({
+  key: 'claude-deck',
+  filename: 'biochem',
+  created_at: '2026-10-01T12:00:40.000Z',
+});
+
+describe('findRecoveredClaudeResend', () => {
+  it('skips the deck made in the second the resend was offered', () => {
+    expect(
+      findRecoveredClaudeResend([EARLIER_DECK], 'biochem.pdf', OFFERED_AT)
+    ).toBeNull();
+  });
+
+  it('finds the deck made after the resend was offered', () => {
+    expect(
+      findRecoveredClaudeResend(
+        [EARLIER_DECK, CLAUDE_DECK],
+        'biochem.pdf',
+        OFFERED_AT
+      )?.key
+    ).toBe('claude-deck');
+  });
+});
+
+describe('serverDateMs', () => {
+  it('reads the server time from the Date header', () => {
+    expect(
+      serverDateMs(new Headers({ Date: 'Thu, 01 Oct 2026 12:00:00 GMT' }))
+    ).toBe(OFFERED_AT);
+  });
+
+  it.each([
+    ['no Date header', new Headers()],
+    ['an unreadable Date header', new Headers({ Date: 'not a date' })],
+  ])('gives no server time for %s', (_case, headers) => {
+    expect(serverDateMs(headers)).toBeNull();
   });
 });

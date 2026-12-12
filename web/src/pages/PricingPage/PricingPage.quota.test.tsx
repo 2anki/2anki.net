@@ -52,14 +52,14 @@ interface Session {
     planSource: string | null;
   };
   linked_email: string | null;
-  features: { kiUI: boolean; ops: boolean; thinDeckAiOffer: boolean };
+  features: { kiUI: boolean; ops: boolean };
   autoSyncActive: boolean;
   freePrintAvailable: boolean | null;
   pending_email_change: null;
   claudeCardsByDefault: boolean;
 }
 
-const FEATURES = { kiUI: false, ops: false, thinDeckAiOffer: false };
+const FEATURES = { kiUI: false, ops: false };
 const PASS_EXPIRES_AT = '2099-01-01T00:00:00.000Z';
 const NO_PASS = {
   passExpiresAt: null,

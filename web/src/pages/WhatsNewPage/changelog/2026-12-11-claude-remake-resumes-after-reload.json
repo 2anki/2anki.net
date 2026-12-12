@@ -1,0 +1,6 @@
+{
+  "id": "2026-12-11-claude-remake-resumes-after-reload",
+  "date": "2026-12-11",
+  "type": "fix",
+  "title": "A Claude remake cut off by a reload offers to continue instead of showing the earlier deck"
+}

@@ -62,8 +62,6 @@ import {
   MagicLinkSuppressedError,
 } from '../services/UsersService';
 import { cardAllowanceFor, MONTHLY_CARD_LIMIT } from '../lib/limits';
-import { getFeatureFlag } from '../lib/featureFlags/getFeatureFlag';
-import { THIN_DECK_AI_OFFER_FLAG } from '../lib/featureFlags/thinDeckAiOffer';
 import {
   GetAiCreditsUseCase,
   createAiCreditReaders,
@@ -457,13 +455,6 @@ class UsersController {
     const featureFlags = {
       kiUI: false,
       ops: user?.email?.toLowerCase() === OPS_OWNER_EMAIL,
-      thinDeckAiOffer: await getFeatureFlag(
-        THIN_DECK_AI_OFFER_FLAG,
-        false
-      ).catch((error: unknown) => {
-        console.error('[locals] feature flag read failed', error);
-        return false;
-      }),
     };
 
     // featureFlags.kiUI = user?.patreon || res.locals.subscriber;
