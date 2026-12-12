@@ -10,7 +10,6 @@ import {
   NotionTopLevelPageRow,
 } from '../../data_layer/NotionTopLevelPagesRepository';
 import hashToken from '../../lib/misc/hashToken';
-import { buildNativeOAuthState } from './nativeOAuthState';
 import { NOTION_CONNECT_STATE_PREFIX } from '../../lib/auth/oauthState';
 import NotionAPIWrapper from './NotionAPIWrapper';
 import { getNotionId } from './getNotionId';
@@ -261,19 +260,9 @@ export class NotionService {
     }
   }
 
-  async getNotionLinkInfo(
-    owner: number,
-    { client }: { client?: 'native' } = {}
-  ): Promise<NotionLinkInfo> {
+  async getNotionLinkInfo(owner: number): Promise<NotionLinkInfo> {
     const notionData = await this.notionRepository.getNotionData(owner);
-    const clientId = this.clientId;
-    const link =
-      client === 'native'
-        ? this.getNotionAuthorizationLink(
-            clientId,
-            buildNativeOAuthState(owner, process.env.SECRET ?? '')
-          )
-        : this.webConnectStartLink();
+    const link = this.webConnectStartLink();
 
     if (!notionData) {
       return {
