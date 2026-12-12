@@ -1538,6 +1538,15 @@ class CarriedPassTest(LedgerTestCase):
         self.repo.passes(7, third, "engineering")
         self.assertAllowed(self.marker(third))
 
+    def test_a_pass_on_an_ancestor_of_the_blocked_head_answers_nothing_even_if_recorded_last(self):
+        second = self.fix()
+        self.repo.recorded(7, second, "block", "engineering")
+        self.repo.recorded(7, self.source, "block", "reach")
+        self.repo.passes(7, self.source, "engineering")
+        third = self.fix("three\n")
+        self.repo.passes(7, third, "reach")
+        self.assertDenied(self.marker(third), "engineering")
+
     def test_a_block_is_seen_through_any_patch_id_recorded_for_the_head(self):
         a, d, patch = "a" * 40, "d" * 40, "1" * 40
         entry = ship_ledger.Entry
@@ -1556,7 +1565,7 @@ class CarriedPassTest(LedgerTestCase):
 
 
 class TestOnlyChangeTest(LedgerTestCase):
-    """A commit that only adds or edits test files keeps the engineering and reach passes."""
+    """A commit that only adds new test files keeps the engineering and reach passes."""
 
     def setUp(self):
         super().setUp()
@@ -1582,21 +1591,26 @@ class TestOnlyChangeTest(LedgerTestCase):
         self.repo.git("rebase", "-q", "main")
         self.assertAllowed(self.marker(self.repo.git("rev-parse", "HEAD")))
 
-    def test_weakening_a_reviewed_test_does_not_keep_the_passes(self):
+    def test_any_edit_to_a_reviewed_test_needs_the_review(self):
         tested = self.repo.commit("src/a.test.ts", "it('a')\nexpect(1)\n", "test: cover")
         self.repo.passes(7, tested, "engineering", "reach")
-        for content in ("it.skip('a')\nexpect(1)\n", "it('a')\n"):
+        for content in ("it.skip('a')\nexpect(1)\n", "it('a')\n", "it('a')\nexpect(1)\nit('b')\n"):
             self.repo.git("checkout", "-q", "-B", "try", tested)
             self.assertDenied(self.marker(self.repo.commit("src/a.test.ts", content, "test: x")), "no `engineering` pass")
 
-    def test_removing_a_line_of_a_test_on_main_does_not_keep_the_passes(self):
+    def test_a_new_file_beside_a_reviewed_test_keeps_the_passes(self):
+        tested = self.repo.commit("src/a.test.ts", "it('a')\n", "test: cover")
+        self.repo.passes(7, tested, "engineering", "reach")
+        self.assertAllowed(self.marker(self.repo.commit("src/b.test.ts", "it('b')\n", "test: more")))
+
+    def test_an_edit_to_a_test_on_main_needs_the_review(self):
         self.repo.commit_on_main("src/old.test.ts", "it('old')\nexpect(1)\n", "test: old")
         self.repo.branch_from_main("fix/old")
         source = self.repo.commit("src/a.ts", "one\n", "fix: one")
         self.repo.passes(7, source, "engineering", "reach")
-        self.assertDenied(
-            self.marker(self.repo.commit("src/old.test.ts", "it('old')\n", "test: drop")), "no `engineering` pass"
-        )
+        for content in ("it('old')\n", "it('old')\nexpect(1)\nit('new')\n"):
+            self.repo.git("checkout", "-q", "-B", "try", source)
+            self.assertDenied(self.marker(self.repo.commit("src/old.test.ts", content, "test: x")), "no `engineering` pass")
 
     def test_a_commit_that_also_changes_source_does_not(self):
         self.repo.passes(7, self.source, "engineering", "reach")
@@ -1627,16 +1641,6 @@ class TestOnlyChangeTest(LedgerTestCase):
         self.assertAllowed(self.marker(self.source))
         tested = self.repo.commit("src/a.test.ts", "it()\n", "test: cover the row")
         self.assertDenied(self.marker(tested), "reach")
-
-    def test_reordered_or_neutralised_tests_do_not_keep_the_passes(self):
-        tested = self.repo.commit("src/a.test.ts", "a\nb\nc\n", "test: cover")
-        self.repo.passes(7, tested, "engineering", "reach")
-        for content in ("c\na\nb\n", "describe.skip(x)\na\nb\nc\n", "/*\na\nb\nc\n", "xit(x)\na\nb\nc\n",
-            "describe.skipIf(true)(x)\na\nb\nc\n", "it.runIf(false)(x)\na\nb\nc\n", "it['skip'](x)\na\nb\nc\n",
-            "it(x, { skip: true })\na\nb\nc\n", "  return;\na\nb\nc\n",
-        ):
-            self.repo.git("checkout", "-q", "-B", "try", tested)
-            self.assertDenied(self.marker(self.repo.commit("src/a.test.ts", content, "test: x")), "no `engineering` pass")
 
     def test_a_long_chain_of_test_only_heads_is_checked_quickly(self):
         line = "a" * 39
