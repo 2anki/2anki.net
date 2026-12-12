@@ -86,6 +86,28 @@ describe('readEmptyUpload', () => {
     expect(reading).toBeNull();
   });
 
+  it.each(['export.csv', 'export.html', 'export.md', 'export.txt'])(
+    'returns null for a zip archive named %s instead of counting its bytes as words',
+    async (originalname) => {
+      const zip = Buffer.from(
+        zipSync({ 'Page abc.html': strToU8('<p>Some words here</p>') })
+      );
+      const reading = await readEmptyUpload(
+        [{ originalname, size: zip.length }],
+        bytesFrom({ [originalname]: zip })
+      );
+      expect(reading).toBeNull();
+    }
+  );
+
+  it('still reads a text document whose first word starts with PK', async () => {
+    const reading = await readEmptyUpload(
+      [{ originalname: 'terms.csv', size: 20 }],
+      bytesFrom({ 'terms.csv': 'PKA phosphorylates proteins' })
+    );
+    expect(reading).toMatchObject({ kind: 'document', words: 3 });
+  });
+
   it('returns null when the bytes are gone', async () => {
     const reading = await readEmptyUpload(
       [{ originalname: 'notes.html', size: 10 }],
