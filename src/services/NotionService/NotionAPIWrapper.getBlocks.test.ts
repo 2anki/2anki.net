@@ -203,6 +203,15 @@ const HOSTED = (id: string, type: string, expiryTime: string) => ({
   },
 });
 
+const STRUCK_TAG = (tag: string) => ({
+  object: 'block',
+  id: `tag-${tag}`,
+  type: 'paragraph',
+  paragraph: {
+    rich_text: [{ plain_text: tag, annotations: { strikethrough: true } }],
+  },
+});
+
 const LINKED_IMAGE = (id: string) => ({
   object: 'block',
   id,
@@ -260,7 +269,10 @@ describe('NotionAPIWrapper.getBlocks cache and expiring media links', () => {
   test.each([
     ['a media link that is still valid', [HOSTED('m', 'image', STILL_VALID)]],
     ['an image linked from another site', [LINKED_IMAGE('m')]],
-    ['an expired pdf, which no card downloads', [HOSTED('m', 'pdf', EXPIRED)]],
+    [
+      'an expired pdf, which is only downloaded when the pdf option is on',
+      [HOSTED('m', 'pdf', EXPIRED)],
+    ],
     ['no media', [BLOCK('a')]],
     ['no blocks', []],
     [
@@ -294,24 +306,32 @@ describe('NotionAPIWrapper.getBlocks cache and expiring media links', () => {
     expect(list).toHaveBeenCalledTimes(1);
   });
 
-  test('reads page tags from a refetched list, which the next read reuses', async () => {
-    const { wrapper, list } = wrapperOverCached(
-      [HOSTED('m', 'image', EXPIRED)],
-      [HOSTED('m', 'image', FRESH)]
-    );
-    const rules = new ParserRules();
+  test.each([
+    ['free', false],
+    ['paying', true],
+  ])(
+    'reads page tags from a cached list with expired links, so a %s conversion lists the page once',
+    async (_plan, all) => {
+      const { wrapper, list } = wrapperOverCached(
+        [STRUCK_TAG('biology'), HOSTED('m', 'image', EXPIRED)],
+        [STRUCK_TAG('biology'), HOSTED('m', 'image', FRESH)]
+      );
 
-    const tags = await wrapper.getTopLevelTags(
-      LONG_PAGE.id,
-      rules,
-      LONG_PAGE.createdAt,
-      LONG_PAGE.lastEditedAt
-    );
-    await wrapper.getBlocks({ ...LONG_PAGE, all: true });
+      const tags = await wrapper.getTopLevelTags(
+        LONG_PAGE.id,
+        new ParserRules(),
+        LONG_PAGE.createdAt,
+        LONG_PAGE.lastEditedAt
+      );
+      const callsForTags = list.mock.calls.length;
+      const response = await wrapper.getBlocks({ ...LONG_PAGE, all });
 
-    expect(tags).toEqual([]);
-    expect(list).toHaveBeenCalledTimes(1);
-  });
+      expect(tags).toEqual(['biology']);
+      expect(callsForTags).toBe(0);
+      expect(response.results[1]).toEqual(HOSTED('m', 'image', FRESH));
+      expect(list).toHaveBeenCalledTimes(1);
+    }
+  );
 
   test('reads a free conversion from Notion whatever the cache holds', async () => {
     const { wrapper, list } = wrapperOverCached(
@@ -325,20 +345,92 @@ describe('NotionAPIWrapper.getBlocks cache and expiring media links', () => {
     expect(list).toHaveBeenCalledTimes(1);
   });
 
-  test('refetches a list of two windows that holds two expired links', async () => {
-    const fresh = [...paragraphs(100), HOSTED('m', 'image', FRESH)];
-    const { wrapper, list } = wrapperOverCached(
-      [
-        ...paragraphs(100),
-        HOSTED('m', 'image', EXPIRED),
-        HOSTED('n', 'image', EXPIRED),
-      ],
-      fresh
-    );
+  const TWO_WINDOWS_EXPIRED = [
+    ...paragraphs(100),
+    HOSTED('m', 'image', EXPIRED),
+    HOSTED('n', 'image', EXPIRED),
+  ];
+
+  function wrapperOverExpiredLongPage() {
+    const { cache, rows } = storingCache();
+    rows.set('long-page', wholeList(TWO_WINDOWS_EXPIRED));
+    return { cache, ...wrapperOverLongPage(cache) };
+  }
+
+  test('refetches a list of two windows that holds two expired links, then reuses it', async () => {
+    const { wrapper, list } = wrapperOverExpiredLongPage();
+
+    const first = await wrapper.getBlocks({ ...LONG_PAGE, all: true });
+    const second = await wrapper.getBlocks({ ...LONG_PAGE, all: true });
+
+    expect(idsOf(first)).toEqual([...FIRST_HUNDRED, ...REST]);
+    expect(idsOf(second)).toEqual([...FIRST_HUNDRED, ...REST]);
+    expect(list).toHaveBeenCalledTimes(2);
+  });
+
+  test('keeps the cached list when the refetch for expired links fails', async () => {
+    vi.useFakeTimers({ now: NOW });
+    const { cache, wrapper, list } = wrapperOverExpiredLongPage();
+    list.mockRejectedValue(makeApiError(APIErrorCode.RateLimited, 'slow down'));
+
+    const pending = wrapper.getBlocks({ ...LONG_PAGE, all: true });
+    await vi.runAllTimersAsync();
+    const response = await pending;
+
+    expect(response.results).toEqual(TWO_WINDOWS_EXPIRED);
+    expect(list).toHaveBeenCalledTimes(3);
+    expect(cache.save).not.toHaveBeenCalled();
+  });
+
+  test('keeps the whole cached list when the refetch for expired links is cut short', async () => {
+    const { cache, wrapper, list } = wrapperOverExpiredLongPage();
+    list
+      .mockResolvedValueOnce(listPage(FIRST_HUNDRED, 'cursor-page-2'))
+      .mockRejectedValueOnce(
+        makeApiError(
+          APIErrorCode.ValidationError,
+          'The start_cursor provided is invalid'
+        )
+      );
 
     const response = await wrapper.getBlocks({ ...LONG_PAGE, all: true });
 
-    expect(response.results).toEqual(fresh);
-    expect(list).toHaveBeenCalled();
+    expect(response.results).toEqual(TWO_WINDOWS_EXPIRED);
+    expect(list).toHaveBeenCalledTimes(2);
+    expect(cache.save).not.toHaveBeenCalled();
+  });
+
+  test.each([
+    [401, APIErrorCode.Unauthorized],
+    [403, APIErrorCode.RestrictedResource],
+    [404, APIErrorCode.ObjectNotFound],
+  ])(
+    'does not serve the cached list when the refetch answers %i',
+    async (status, code) => {
+      const { wrapper, list } = wrapperOverExpiredLongPage();
+      const lostAccess = Object.assign(makeApiError(code, 'no access'), {
+        status,
+      });
+      list.mockRejectedValue(lostAccess);
+
+      await expect(wrapper.getBlocks({ ...LONG_PAGE, all: true })).rejects.toBe(
+        lostAccess
+      );
+    }
+  );
+
+  test('does not fall back to a cached first window of a longer list', async () => {
+    const { cache, rows } = storingCache();
+    rows.set('long-page', {
+      ...listPage([], 'cursor-page-2'),
+      results: [HOSTED('m', 'image', EXPIRED)],
+    });
+    const { wrapper, list } = wrapperOverLongPage(cache);
+    const refused = makeApiError(APIErrorCode.InvalidRequest, 'refused');
+    list.mockRejectedValue(refused);
+
+    await expect(wrapper.getBlocks({ ...LONG_PAGE, all: true })).rejects.toBe(
+      refused
+    );
   });
 });

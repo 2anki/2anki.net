@@ -50,6 +50,12 @@ function isFirstWindowOfLongerList(payload: ListBlockChildrenResponse) {
   return payload.has_more && payload.results.length <= NOTION_BLOCK_WINDOW;
 }
 
+function isAccessLost(error: unknown): boolean {
+  return (
+    error instanceof APIResponseError && [401, 403, 404].includes(error.status)
+  );
+}
+
 export interface GetBlockParams {
   createdAt: string;
   lastEditedAt: string;
@@ -141,14 +147,8 @@ class NotionAPIWrapper {
     });
   }
 
-  async getBlocks({
-    createdAt,
-    lastEditedAt,
-    id,
-    all,
-    type,
-  }: GetBlockParams): Promise<ListBlockChildrenResponse> {
-    if (type === 'unsupported') {
+  async getBlocks(params: GetBlockParams): Promise<ListBlockChildrenResponse> {
+    if (params.type === 'unsupported') {
       return {
         type: 'block',
         block: {},
@@ -159,26 +159,62 @@ class NotionAPIWrapper {
       };
     }
 
+    const cached = params.all ? await this.findCachedWholeList(params) : null;
+    if (cached == null) {
+      return (await this.fetchBlocks(params)).response;
+    }
+    if (isCheaperToRefetchMedia(cached, Date.now())) {
+      return this.refetchOrKeepCached(params, cached);
+    }
+    console.info('using payload cache');
+    return cached;
+  }
+
+  private async findCachedWholeList({
+    id,
+    lastEditedAt,
+  }: GetBlockParams): Promise<ListBlockChildrenResponse | null> {
+    const cached = await this.blocksCache?.get({
+      id,
+      owner: this.owner,
+      lastEditedAt,
+    });
+    return cached && !isFirstWindowOfLongerList(cached) ? cached : null;
+  }
+
+  // The cached list is complete and only its media links are stale, so a
+  // refetch that fails or stops early must not cost the caller any blocks.
+  private async refetchOrKeepCached(
+    params: GetBlockParams,
+    cached: ListBlockChildrenResponse
+  ): Promise<ListBlockChildrenResponse> {
+    try {
+      const { response, paginationTruncated } = await this.fetchBlocks(params);
+      return paginationTruncated ? cached : response;
+    } catch (error) {
+      if (isAccessLost(error)) {
+        throw error;
+      }
+      console.warn(
+        '[notion] media link refetch failed, using payload cache:',
+        error instanceof Error ? error.name : 'unknown'
+      );
+      return cached;
+    }
+  }
+
+  private async fetchBlocks({
+    createdAt,
+    lastEditedAt,
+    id,
+    all,
+  }: GetBlockParams): Promise<{
+    response: ListBlockChildrenResponse;
+    paginationTruncated: boolean;
+  }> {
     const getBlocksLabel = uniqueTimerLabel(`getBlocks:${id}${all}`);
     console.time(getBlocksLabel);
 
-    const cachedPayload =
-      all && this.blocksCache
-        ? await this.blocksCache.get({
-            id,
-            owner: this.owner,
-            lastEditedAt,
-          })
-        : null;
-    if (
-      cachedPayload &&
-      !isFirstWindowOfLongerList(cachedPayload) &&
-      !isCheaperToRefetchMedia(cachedPayload, Date.now())
-    ) {
-      console.log('using payload cache');
-      console.timeEnd(getBlocksLabel);
-      return cachedPayload;
-    }
     let response: ListBlockChildrenResponse;
     try {
       response = await this.countedRetry(
@@ -243,7 +279,7 @@ class NotionAPIWrapper {
       console.log('not enough input block cache');
     }
     console.timeEnd(getBlocksLabel);
-    return response;
+    return { response, paginationTruncated };
   }
 
   async getBlock(id: string): Promise<GetBlockResponse> {
@@ -658,13 +694,16 @@ class NotionAPIWrapper {
     if (rules.TAGS === 'heading') {
       return [];
     }
-    const response = await this.getBlocks({
+    const params: GetBlockParams = {
       createdAt,
       lastEditedAt,
       id: pageId,
       all: true,
       type: 'page',
-    });
+    };
+    const response =
+      (await this.findCachedWholeList(params)) ??
+      (await this.getBlocks(params));
     const globalTags = [];
     const paragraphs = getParagraphBlocks(response.results);
     for (const p of paragraphs) {
