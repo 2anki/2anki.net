@@ -20,7 +20,7 @@ import {
   type ServerVisitorState,
 } from '../../test/visitorStates';
 
-const NEXT_WEEK = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
+const FAR_FUTURE = new Date('2999-01-01T00:00:00.000Z');
 
 function buildResponse(state: ServerVisitorState) {
   const captured: { status: number; body: unknown } = { status: 0, body: null };
@@ -47,7 +47,7 @@ async function controllerWithPlanHold() {
     filename: 'notes.html',
     cardCount: 42,
     cardsHeldBack: 300,
-    expiresAt: NEXT_WEEK,
+    expiresAt: FAR_FUTURE,
   });
   const converter: HeldDeckConverter = {
     convertHeldFileForOwner: vi.fn().mockResolvedValue({
