@@ -3,15 +3,12 @@ import type { Knex } from 'knex';
 
 import { ReEngagementController } from '../controllers/ReEngagementController';
 import { UnsubscribeController } from '../controllers/UnsubscribeController';
-import ReEngagementRepository from '../data_layer/ReEngagementRepository';
 import { getDatabase } from '../data_layer';
 import { createUnsubscribeByTokenUseCase } from '../usecases/email/createUnsubscribeByTokenUseCase';
 
 const ReEngagementRouter = (database: Knex = getDatabase()) => {
   const router = express.Router();
-  const controller = new ReEngagementController(
-    new ReEngagementRepository(database)
-  );
+  const controller = new ReEngagementController();
   const unsubscribeController = new UnsubscribeController(
     createUnsubscribeByTokenUseCase(database)
   );
@@ -28,40 +25,6 @@ const ReEngagementRouter = (database: Knex = getDatabase()) => {
    */
   router.get('/feedback/onboarding', (_req, res) =>
     controller.redirectSurveyLink(res)
-  );
-
-  /**
-   * @swagger
-   * /feedback/onboarding:
-   *   post:
-   *     summary: Submit re-engagement survey feedback
-   *     tags: [Re-engagement]
-   *     requestBody:
-   *       required: true
-   *       content:
-   *         application/json:
-   *           schema:
-   *             type: object
-   *             required: [token, stoppedReason, contentType]
-   *             properties:
-   *               token:
-   *                 type: string
-   *               stoppedReason:
-   *                 type: string
-   *               contentType:
-   *                 type: string
-   *               comment:
-   *                 type: string
-   *     responses:
-   *       200:
-   *         description: Feedback saved
-   *       400:
-   *         description: Missing required fields
-   *       404:
-   *         description: Token not found
-   */
-  router.post('/feedback/onboarding', (req, res) =>
-    controller.submitFeedback(req, res)
   );
 
   /**

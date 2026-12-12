@@ -43,21 +43,6 @@
   },
   {
     "type": "dependency",
-    "from": "src/controllers/EmailPreferencesController.ts",
-    "to": "src/data_layer/EmailPreferencesRepository.ts",
-    "unresolvedTo": "../data_layer/EmailPreferencesRepository",
-    "dependencyTypes": [
-      "local",
-      "type-only",
-      "import"
-    ],
-    "rule": {
-      "severity": "warn",
-      "name": "no-layer-skip-to-data-layer"
-    }
-  },
-  {
-    "type": "dependency",
     "from": "src/controllers/EmojiFeedbackController.ts",
     "to": "src/data_layer/EmojiFeedbackRepository.ts",
     "unresolvedTo": "../data_layer/EmojiFeedbackRepository",
@@ -373,36 +358,6 @@
     "unresolvedTo": "../data_layer/PitchDismissalsRepository",
     "dependencyTypes": [
       "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "warn",
-      "name": "no-layer-skip-to-data-layer"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/controllers/ReEngagementController.ts",
-    "to": "src/data_layer/EmailPreferencesRepository.ts",
-    "unresolvedTo": "../data_layer/EmailPreferencesRepository",
-    "dependencyTypes": [
-      "local",
-      "type-only",
-      "import"
-    ],
-    "rule": {
-      "severity": "warn",
-      "name": "no-layer-skip-to-data-layer"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/controllers/ReEngagementController.ts",
-    "to": "src/data_layer/ReEngagementRepository.ts",
-    "unresolvedTo": "../data_layer/ReEngagementRepository",
-    "dependencyTypes": [
-      "local",
-      "type-only",
       "import"
     ],
     "rule": {
@@ -2922,20 +2877,6 @@
   {
     "type": "dependency",
     "from": "src/routes/OpsRouter.ts",
-    "to": "src/data_layer/ReEngagementFeedbackRepository.ts",
-    "unresolvedTo": "../data_layer/ReEngagementFeedbackRepository",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "warn",
-      "name": "no-layer-skip-to-data-layer"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/routes/OpsRouter.ts",
     "to": "src/data_layer/ShowcaseRepository.ts",
     "unresolvedTo": "../data_layer/ShowcaseRepository",
     "dependencyTypes": [
@@ -3160,36 +3101,8 @@
   {
     "type": "dependency",
     "from": "src/routes/ReEngagementRouter.ts",
-    "to": "src/data_layer/EmailPreferencesRepository.ts",
-    "unresolvedTo": "../data_layer/EmailPreferencesRepository",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "warn",
-      "name": "no-layer-skip-to-data-layer"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/routes/ReEngagementRouter.ts",
     "to": "src/data_layer/index.ts",
     "unresolvedTo": "../data_layer",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "warn",
-      "name": "no-layer-skip-to-data-layer"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/routes/ReEngagementRouter.ts",
-    "to": "src/data_layer/ReEngagementRepository.ts",
-    "unresolvedTo": "../data_layer/ReEngagementRepository",
     "dependencyTypes": [
       "local",
       "import"
@@ -3764,20 +3677,6 @@
     "from": "src/routes/UploadRouter.ts",
     "to": "src/data_layer/UsersRepository.ts",
     "unresolvedTo": "../data_layer/UsersRepository",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "warn",
-      "name": "no-layer-skip-to-data-layer"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/routes/UserRouter.ts",
-    "to": "src/data_layer/EmailPreferencesRepository.ts",
-    "unresolvedTo": "../data_layer/EmailPreferencesRepository",
     "dependencyTypes": [
       "local",
       "import"

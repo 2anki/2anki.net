@@ -26,8 +26,6 @@ import EmojiFeedbackCommentsList from './charts/EmojiFeedbackCommentsList';
 import ConversionsChurnChart from './charts/ConversionsChurnChart';
 import FailedPaymentsWeeklyChart from './charts/FailedPaymentsWeeklyChart';
 import MrrTimeseriesChart from './charts/MrrTimeseriesChart';
-import ReEngagementCommentsList from './charts/ReEngagementCommentsList';
-import ReEngagementReasonsChart from './charts/ReEngagementReasonsChart';
 import SignupCountriesChart from './charts/SignupCountriesChart';
 import CollapsibleSection from './CollapsibleSection';
 import PaidValueMonitorTab from './PaidValueMonitorTab';
@@ -383,36 +381,6 @@ export default function BusinessTab() {
           >
             <CancellationCommentsList
               points={visible?.cancellation_comments_recent ?? []}
-            />
-          </ChartPanel>
-        </div>
-      </CollapsibleSection>
-
-      <CollapsibleSection slug="reengagement" title="Re-engagement feedback">
-        <p className={styles.sectionHint}>
-          Why people stop engaging after a re-engagement email
-        </p>
-        <div className={styles.grid}>
-          <ChartPanel
-            title="Why people stop, last 90 days"
-            isLoading={showInitialSkeleton}
-            isEmpty={(visible?.reengagement_reasons_top?.length ?? 0) === 0}
-            emptyText="No re-engagement feedback recorded yet."
-          >
-            <ReEngagementReasonsChart
-              points={visible?.reengagement_reasons_top ?? []}
-            />
-          </ChartPanel>
-
-          <ChartPanel
-            title="Recent re-engagement comments"
-            subtitle="Latest free-text feedback after a re-engagement email"
-            isLoading={showInitialSkeleton}
-            isEmpty={(visible?.reengagement_comments_recent?.length ?? 0) === 0}
-            emptyText="No re-engagement comments yet."
-          >
-            <ReEngagementCommentsList
-              points={visible?.reengagement_comments_recent ?? []}
             />
           </ChartPanel>
         </div>

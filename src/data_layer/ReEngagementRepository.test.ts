@@ -63,33 +63,6 @@ describe('InMemoryReEngagementRepository', () => {
     });
   });
 
-  describe('saveResponse', () => {
-    it('stores the response linked to the email id', async () => {
-      const repo = new InMemoryReEngagementRepository();
-      const emailId = await repo.recordSend(3, 'resp-token');
-
-      await repo.saveResponse(emailId, 'too_complex', 'notion', 'Hard to use');
-
-      const responses = repo.getResponses();
-      expect(responses).toHaveLength(1);
-      expect(responses[0]).toMatchObject({
-        emailId,
-        stoppedReason: 'too_complex',
-        contentType: 'notion',
-        comment: 'Hard to use',
-      });
-    });
-
-    it('stores null comment when comment is null', async () => {
-      const repo = new InMemoryReEngagementRepository();
-      const emailId = await repo.recordSend(4, 'null-comment-token');
-
-      await repo.saveResponse(emailId, 'forgot', 'upload', null);
-
-      expect(repo.getResponses()[0].comment).toBeNull();
-    });
-  });
-
   describe('getUsersToEmail', () => {
     it('returns seeded users that have not been sent an email', async () => {
       const repo = new InMemoryReEngagementRepository();

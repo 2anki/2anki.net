@@ -3,24 +3,7 @@ import express from 'express';
 import http from 'node:http';
 import { AddressInfo } from 'node:net';
 
-import type { IReEngagementRepository } from '../data_layer/ReEngagementRepository';
-
-const mockRepo: Mocked<IReEngagementRepository> = {
-  hasBeenSent: vi.fn().mockResolvedValue(false),
-  recordSend: vi.fn().mockResolvedValue(1),
-  releaseSend: vi.fn().mockResolvedValue(undefined),
-  saveResponse: vi.fn().mockResolvedValue(undefined),
-  findByToken: vi.fn().mockResolvedValue(null),
-  getUsersToEmail: vi.fn().mockResolvedValue([]),
-};
-
 vi.mock('../data_layer', () => ({ getDatabase: vi.fn() }));
-vi.mock('../data_layer/ReEngagementRepository', () => ({
-  __esModule: true,
-  default: vi.fn().mockImplementation(function () {
-    return mockRepo;
-  }),
-}));
 
 async function buildServer() {
   const { default: ReEngagementRouter } = await import('./ReEngagementRouter');
@@ -43,8 +26,6 @@ describe('ReEngagementRouter', () => {
 
   afterAll(() => server.close());
 
-  beforeEach(() => vi.clearAllMocks());
-
   describe('GET /feedback/onboarding', () => {
     beforeEach(() => vi.stubEnv('DOMAIN', 'https://2anki.net'));
 
@@ -63,40 +44,13 @@ describe('ReEngagementRouter', () => {
   });
 
   describe('POST /feedback/onboarding', () => {
-    it('returns 400 when required fields are missing', async () => {
+    it('answers a stale survey submit with 404', async () => {
       const res = await fetch(`${url}/feedback/onboarding`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ stoppedReason: 'Other' }),
       });
-      expect(res.status).toBe(400);
-    });
-
-    it('returns 404 when token is not found', async () => {
-      const res = await fetch(`${url}/feedback/onboarding`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          token: 'bad',
-          stoppedReason: 'Other',
-          contentType: 'Notion',
-        }),
-      });
       expect(res.status).toBe(404);
-    });
-
-    it('returns 200 when token is valid', async () => {
-      mockRepo.findByToken.mockResolvedValueOnce({ id: 3, userId: 9 });
-      const res = await fetch(`${url}/feedback/onboarding`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          token: 'valid',
-          stoppedReason: 'Just browsing',
-          contentType: 'PDF',
-        }),
-      });
-      expect(res.status).toBe(200);
     });
   });
 });
