@@ -25,7 +25,17 @@ export function checkExportBounds(
       message: `A note type can have at most ${MAX_EXPORT_FIELDS} fields. Remove some and try again.`,
     };
   }
-  if (Buffer.byteLength(JSON.stringify(previewData)) > MAX_EXPORT_PREVIEW_BYTES) {
+  if (hasDuplicateFieldNames(noteType.flds)) {
+    return {
+      ok: false,
+      message:
+        'Two fields in this note type have the same name. Rename one and try again.',
+    };
+  }
+  if (
+    Buffer.byteLength(JSON.stringify(previewData)) > MAX_EXPORT_PREVIEW_BYTES ||
+    expandedPreviewBytes(noteType.flds, previewData) > MAX_EXPORT_PREVIEW_BYTES
+  ) {
     return {
       ok: false,
       message:
@@ -33,4 +43,31 @@ export function checkExportBounds(
     };
   }
   return { ok: true };
+}
+
+function fieldName(field: unknown): string {
+  const name = (field as { name?: unknown } | null)?.name;
+  return typeof name === 'string' ? name : '';
+}
+
+function hasDuplicateFieldNames(flds: unknown[]): boolean {
+  const seen = new Set<string>();
+  for (const field of flds) {
+    const key = fieldName(field).trim().toLowerCase();
+    if (seen.has(key)) return true;
+    seen.add(key);
+  }
+  return false;
+}
+
+function expandedPreviewBytes(flds: unknown[], previewData: object): number {
+  let total = 0;
+  for (const field of flds) {
+    const name = fieldName(field);
+    const value = Object.prototype.hasOwnProperty.call(previewData, name)
+      ? (previewData as Record<string, unknown>)[name]
+      : '';
+    if (typeof value === 'string') total += Buffer.byteLength(value);
+  }
+  return total;
 }
