@@ -115,13 +115,18 @@ class FindProblemsTest(unittest.TestCase):
         )
 
     def test_a_rule_only_a_warn_category_turns_on_is_not_a_failing_check(self):
-        self.assertEqual(
-            one_row("`no-useless-catch` (`pnpm lint`)"),
-            [
-                "fixture.md:3: `.oxlintrc.json` does not set `no-useless-catch` to error, "
-                "so it never fails; write `warn only: …`"
-            ],
+        warns = (
+            "fixture.md:3: `.oxlintrc.json` does not set `no-useless-catch` to error, "
+            "so it never fails; write `warn only: …`"
         )
+        for value in (
+            "`no-useless-catch` (`.oxlintrc.json`)",
+            "`no-useless-catch` (`pnpm --filter 2anki-web lint`)",
+        ):
+            self.assertEqual(one_row(value), [warns], value)
+
+    def test_a_debt_ratchet_rule_named_with_the_root_lint_is_a_failing_check(self):
+        self.assertEqual(one_row("`string-replacement` (`pnpm lint`)"), [])
 
     def test_an_oxlint_rule_set_to_error_is_a_failing_check(self):
         self.assertEqual(one_row("`no-restricted-imports` (`pnpm --filter 2anki-web lint`)"), [])

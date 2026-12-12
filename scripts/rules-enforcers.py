@@ -12,8 +12,9 @@ or `none`. Refused:
   - a `pnpm` token that is not a package.json script (root, or web via
     `--filter 2anki-web`), or `pnpm test <path>` with a missing path
   - an enforced or partial cell naming a .oxlintrc.json rule not set to error,
-    including an `eslint/` prefixed name and, beside an oxlint enforcer, a rule
-    only a category turns on
+    including an `eslint/` prefixed name and, in a cell naming .oxlintrc.json
+    or the web lint, any kebab-case name (a rule only a category turns on);
+    root `pnpm lint` also runs the debt ratchet, so a name it defines can pass
 
 Run: python3 scripts/rules-enforcers.py   (prints the counts, exits 1 on a problem)
 Tests: python3 scripts/rules-enforcers.test.py (CI static job, every push)
@@ -37,7 +38,7 @@ BARE_FILE_DIRS = ("", ".claude/hooks/", "scripts/", ".github/workflows/")
 PIPELESS_SEPARATOR = re.compile(r"^\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)+\|?\s*$")
 WEB_PACKAGE = "2anki-web"
 OXLINT_CONFIG = ".oxlintrc.json"
-OXLINT_ENFORCERS = (OXLINT_CONFIG, "pnpm lint", "pnpm --filter 2anki-web lint")
+OXLINT_ONLY_ENFORCERS = (OXLINT_CONFIG, "pnpm --filter 2anki-web lint")
 KEBAB_RULE_NAME = re.compile(r"^[a-z]+(-[a-z]+)+$")
 
 
@@ -73,14 +74,14 @@ def error_rules(configured):
     return errors
 
 
-def names_oxlint(tokens):
-    return any(token in OXLINT_ENFORCERS for token in tokens)
+def names_only_oxlint(tokens):
+    return any(token in OXLINT_ONLY_ENFORCERS for token in tokens)
 
 
 def is_lint_rule(token, rule, tokens, repo):
     if LINT_RULE_PREFIX.match(token) or rule in repo.oxlint_rules:
         return True
-    return names_oxlint(tokens) and bool(KEBAB_RULE_NAME.match(rule))
+    return names_only_oxlint(tokens) and bool(KEBAB_RULE_NAME.match(rule))
 
 
 def oxlint_problems(location, tokens, repo):
