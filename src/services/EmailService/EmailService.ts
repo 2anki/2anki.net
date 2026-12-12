@@ -31,7 +31,7 @@ import {
   EMAIL_CHANGE_NOTIFICATION_TEMPLATE,
 } from './constants';
 import { isValidDeckName, addDeckNameSuffix } from '../../lib/anki/format';
-import { cleanDeckName } from './cleanDeckName';
+import { attachmentDeckName, cleanDeckName } from './cleanDeckName';
 import { escapeHtml } from '../../lib/notion-render/escape';
 import {
   OLD_UPLOAD_CLEANUP_HOUR_UTC,
@@ -211,6 +211,20 @@ function deckReadySuffix(
   strings: DeckReadyStrings
 ): string {
   return cardCount == null ? '' : `, ${formatCardCount(cardCount, strings)}`;
+}
+
+function deckReadyNaming(
+  filename: string,
+  strings: DeckReadyStrings
+): { deckName: string; subject: string } {
+  const cleaned = cleanDeckName(filename);
+  if (cleaned == null) {
+    return { deckName: strings.untitledDeck, subject: strings.subjectUntitled };
+  }
+  return {
+    deckName: cleaned,
+    subject: strings.subject.replace('{{filename}}', () => cleaned),
+  };
 }
 
 function formatUploadCleanupTime(): string {
@@ -437,7 +451,7 @@ export class EmailService implements IEmailService, AiGiftReminderMailer {
     const strings = getEmailStrings(
       await this.resolveLanguage(email)
     ).deckReady;
-    const deckName = cleanDeckName(filename);
+    const { deckName, subject } = deckReadyNaming(filename, strings);
     const markup = renderDeckReadyMarkup(
       CONVERT_TEMPLATE,
       deckName,
@@ -445,13 +459,14 @@ export class EmailService implements IEmailService, AiGiftReminderMailer {
       strings
     );
 
-    const attachedFilename = isValidDeckName(deckName)
-      ? deckName
-      : addDeckNameSuffix(deckName);
+    const attachedName = attachmentDeckName(filename) ?? strings.untitledDeck;
+    const attachedFilename = isValidDeckName(attachedName)
+      ? attachedName
+      : addDeckNameSuffix(attachedName);
     const msg = {
       to: email,
       from: DEFAULT_SENDER,
-      subject: strings.subject.replace('{{filename}}', () => deckName),
+      subject,
       text: `${deckReadyText(deckName, cardCount, strings)}${strings.textAttached}`,
       html: markup,
       replyTo: 'support@2anki.net',
@@ -476,7 +491,7 @@ export class EmailService implements IEmailService, AiGiftReminderMailer {
   ) {
     const language = await this.resolveLanguage(email);
     const strings = getEmailStrings(language).deckReady;
-    const deckName = cleanDeckName(filename);
+    const { deckName, subject } = deckReadyNaming(filename, strings);
     const linkAvailability = strings.linkAvailability.replace(
       '{{cleanupTime}}',
       formatUploadCleanupTime
@@ -497,7 +512,7 @@ export class EmailService implements IEmailService, AiGiftReminderMailer {
     const msg = {
       to: email,
       from: DEFAULT_SENDER,
-      subject: strings.subject.replace('{{filename}}', () => deckName),
+      subject,
       text: `${deckReadyText(deckName, cardCount, strings)}${strings.textLinkPrefix}${link}\n\n${linkAvailability}`,
       html: markup,
       replyTo: 'support@2anki.net',

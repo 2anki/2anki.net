@@ -13,6 +13,8 @@ export interface MagicLinkSharedStrings {
 
 export interface DeckReadyStrings {
   subject: string;
+  subjectUntitled: string;
+  untitledDeck: string;
   heading: string;
   bodyAttached: string;
   bodyTrouble: string;

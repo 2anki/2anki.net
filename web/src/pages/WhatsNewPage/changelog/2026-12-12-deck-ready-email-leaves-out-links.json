@@ -2,5 +2,5 @@
   "id": "2026-12-12-deck-ready-email-leaves-out-links",
   "date": "2026-12-12",
   "type": "fix",
-  "title": "Deck-ready emails leave web and email addresses out of the deck name"
+  "title": "Deck names in deck-ready emails never turn into clickable links"
 }

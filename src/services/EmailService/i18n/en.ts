@@ -22,6 +22,8 @@ export const en: EmailStrings = {
   },
   deckReady: {
     subject: 'Your «{{filename}}» deck is ready',
+    subjectUntitled: 'Your deck is ready',
+    untitledDeck: 'Untitled deck',
     heading: 'Your deck is ready',
     bodyAttached:
       'Your converted deck is attached to this email. Import it into Anki to start studying.',

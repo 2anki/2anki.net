@@ -100,7 +100,6 @@
     "stripe": "^23.0.0",
     "swagger-jsdoc": "^6.2.8",
     "swagger-ui-express": "^5.0.1",
-    "tlds": "^1.261.0",
     "tsx": "^4.21.0",
     "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz",
     "yauzl": "^3.3.0",

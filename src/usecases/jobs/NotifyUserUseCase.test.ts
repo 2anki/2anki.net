@@ -124,9 +124,54 @@ describe('NotifyUserUseCase', () => {
     });
 
     const msg = lastMessage();
-    expect(msg.subject).toBe('Your «Untitled deck» deck is ready');
+    expect(msg.subject).toBe('Your deck is ready');
     expect(msg.html).toContain('Untitled deck');
+    expect(msg.text).toContain('Your deck is ready: Untitled deck');
     expect(msg.attachments?.[0].filename).toBe('Untitled deck.apkg');
+  });
+
+  it('falls back to Unbenannter Stapel for a German account', async () => {
+    await useCaseFor('de@example.com', 'de').execute({
+      ...baseInput,
+      deckName: '   ',
+      rules: makeRules(true),
+      size: 5,
+    });
+
+    const msg = lastMessage();
+    expect(msg.subject).toBe('Dein Stapel ist fertig');
+    expect(msg.html).toContain('Unbenannter Stapel');
+    expect(msg.attachments?.[0].filename).toBe('Unbenannter Stapel.apkg');
+  });
+
+  it.each([5, 25])(
+    'puts a space after the dot in a dotted title in the %i MB email',
+    async (size) => {
+      await useCaseFor('a@example.com').execute({
+        ...baseInput,
+        deckName: 'Week 2.Review',
+        rules: makeRules(true),
+        size,
+      });
+
+      const msg = lastMessage();
+      expect(msg.subject).toBe('Your «Week 2. Review» deck is ready');
+      expect(msg.html).toContain('Week 2. Review');
+      expect(msg.text).toContain('Your deck is ready: Week 2. Review');
+    }
+  );
+
+  it('keeps the dots in the attachment name', async () => {
+    await useCaseFor('a@example.com').execute({
+      ...baseInput,
+      deckName: 'ASP.NET Core',
+      rules: makeRules(true),
+      size: 5,
+    });
+
+    const msg = lastMessage();
+    expect(msg.subject).toBe('Your «ASP. NET Core» deck is ready');
+    expect(msg.attachments?.[0].filename).toBe('ASP.NET Core.apkg');
   });
 
   it('escapes markup in the title in the html body', async () => {
@@ -173,14 +218,17 @@ describe('NotifyUserUseCase', () => {
     async (size) => {
       await useCaseFor('a@example.com').execute({
         ...baseInput,
-        deckName: 'https://evil.example/claim',
+        deckName: 'Physics (see https://evil.example/claim)',
         rules: makeRules(true),
         size,
       });
 
       const msg = lastMessage();
-      expect(msg.subject).toBe('Your «Untitled deck» deck is ready');
-      expect(JSON.stringify(msg)).not.toContain('evil.example');
+      expect(msg.subject).toBe('Your deck is ready');
+      expect(msg.html).toContain('Untitled deck');
+      expect(msg.html).not.toContain('evil.example');
+      expect(msg.html).not.toContain('Physics (see');
+      expect(msg.text).not.toContain('evil.example');
     }
   );
 
@@ -192,7 +240,7 @@ describe('NotifyUserUseCase', () => {
       size: 5,
     });
 
-    expect(lastMessage().subject).toBe('Your «Untitled deck» deck is ready');
+    expect(lastMessage().subject).toBe('Your deck is ready');
   });
 
   it.each([5, 25])(

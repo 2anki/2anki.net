@@ -24,6 +24,8 @@ export const de: DeepPartial<EmailStrings> = {
   },
   deckReady: {
     subject: 'Dein Stapel «{{filename}}» ist fertig',
+    subjectUntitled: 'Dein Stapel ist fertig',
+    untitledDeck: 'Unbenannter Stapel',
     heading: 'Dein Stapel ist fertig',
     bodyAttached:
       'Dein umgewandelter Stapel hängt an dieser E-Mail. Importiere ihn in Anki, um mit dem Lernen zu beginnen.',
