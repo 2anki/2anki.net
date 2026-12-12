@@ -62,10 +62,12 @@ import {
   isNotionSignedFileUrl,
 } from './exporters/resolveNotionS3ImageFromZip';
 import { recoverNotionExportImageFromZip } from './exporters/recoverNotionExportImageFromZip';
+import { isRemoteFetchTimeout } from '../../services/NotionService/helpers/downloadMediaOrSkip';
 import {
-  downloadMediaOrSkip,
-  isRemoteFetchTimeout,
-} from '../../services/NotionService/helpers/downloadMediaOrSkip';
+  MAX_REMOTE_IMAGE_BYTES,
+  downloadRemoteImage,
+} from '../../services/NotionService/helpers/downloadRemoteImage';
+import { RemoteMediaTooLargeError } from '../../services/NotionService/helpers/RemoteMediaTooLargeError';
 import { REQUEST_TIMEOUT_MS } from '../httpServerTimeouts';
 import getUniqueFileName from '../misc/getUniqueFileName';
 import getYouTubeEmbedLink from './helpers/getYouTubeEmbedLink';
@@ -226,6 +228,10 @@ function remoteImageExtension(url: string): string {
   const match = /\.([a-zA-Z0-9]{1,5})$/.exec(cleaned);
   if (match == null) return 'png';
   return match[1].toLowerCase();
+}
+
+function withoutQueryString(url: string): string {
+  return url.split(/[?#]/, 1)[0];
 }
 
 function remoteImageFilename(url: string, bytes: Buffer): string {
@@ -1331,19 +1337,19 @@ export class DeckParser {
     let bytes: Buffer | null = null;
     let fetchThrew = false;
     try {
-      bytes = await downloadMediaOrSkip(
-        url,
-        undefined,
-        REMOTE_IMAGE_IDLE_TIMEOUT_MS
-      );
+      bytes = await downloadRemoteImage(url, REMOTE_IMAGE_IDLE_TIMEOUT_MS);
     } catch (error) {
       fetchThrew = true;
-      if (isRemoteFetchTimeout(error)) {
+      if (error instanceof RemoteMediaTooLargeError) {
+        console.warn(
+          `[remote-images] an image is over the ${MAX_REMOTE_IMAGE_BYTES / 1024 / 1024} MB limit; the card keeps its link`
+        );
+      } else if (isRemoteFetchTimeout(error)) {
         console.warn(
           `[remote-images] an image host sent nothing for ${REMOTE_IMAGE_IDLE_TIMEOUT_MS / 1000} s; the card keeps its link`
         );
       } else {
-        console.warn(`Failed to fetch remote image ${url}`);
+        console.warn(`Failed to fetch remote image ${withoutQueryString(url)}`);
       }
     }
     if (bytes == null) {

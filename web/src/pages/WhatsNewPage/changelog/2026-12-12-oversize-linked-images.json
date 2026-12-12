@@ -1,0 +1,6 @@
+{
+  "id": "2026-12-12-oversize-linked-images",
+  "date": "2026-12-12",
+  "type": "fix",
+  "title": "Decks still build when an image in your notes is over 50 MB, with only that image left out"
+}

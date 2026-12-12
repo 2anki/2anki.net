@@ -1,0 +1,168 @@
+import http from 'node:http';
+import type { AddressInfo, Socket } from 'node:net';
+import { vi, type Mock } from 'vitest';
+import type { AxiosRequestConfig } from 'axios';
+import dns from 'dns';
+
+import {
+  MAX_REMOTE_IMAGE_BYTES,
+  MAX_REMOTE_IMAGE_DOWNLOADS_IN_FLIGHT,
+  downloadRemoteImage,
+} from './downloadRemoteImage';
+import { RemoteMediaTooLargeError } from './RemoteMediaTooLargeError';
+
+const stub = vi.hoisted(() => ({ origin: '', gets: 0 }));
+
+vi.mock('axios', async () => {
+  const actual = await vi.importActual<typeof import('axios')>('axios');
+  const real = (actual as unknown as { default: typeof actual }).default;
+  return {
+    __esModule: true,
+    default: {
+      isAxiosError: actual.isAxiosError,
+      get: (url: string, config: AxiosRequestConfig = {}) => {
+        stub.gets += 1;
+        return real.get(`${stub.origin}${new URL(url).pathname}`, {
+          ...config,
+          lookup: undefined,
+        });
+      },
+    },
+  };
+});
+
+vi.mock('dns', () => ({
+  __esModule: true,
+  default: { promises: { lookup: vi.fn() } },
+  promises: { lookup: vi.fn() },
+}));
+
+const mockedLookup = dns.promises.lookup as Mock;
+
+const CHUNK = Buffer.alloc(64 * 1024, 9);
+
+const openSockets = new Set<Socket>();
+const heldResponses: http.ServerResponse[] = [];
+let endlessClosed: Promise<void> = Promise.resolve();
+
+function streamWithoutLength(
+  response: http.ServerResponse,
+  totalBytes: number
+): void {
+  response.writeHead(200, { 'content-type': 'image/png' });
+  let sent = 0;
+  const writeMore = () => {
+    while (sent < totalBytes) {
+      if (response.destroyed) return;
+      const piece = CHUNK.subarray(
+        0,
+        Math.min(CHUNK.length, totalBytes - sent)
+      );
+      sent += piece.length;
+      if (!response.write(piece)) {
+        response.once('drain', writeMore);
+        return;
+      }
+    }
+    response.end();
+  };
+  writeMore();
+}
+
+const server = http.createServer((request, response) => {
+  if (request.url === '/at-limit.png') {
+    streamWithoutLength(response, MAX_REMOTE_IMAGE_BYTES);
+    return;
+  }
+  if (request.url === '/endless.png') {
+    endlessClosed = new Promise<void>((resolve) =>
+      response.on('close', () => resolve())
+    );
+    streamWithoutLength(response, Number.POSITIVE_INFINITY);
+    return;
+  }
+  if (request.url?.startsWith('/held/')) {
+    heldResponses.push(response);
+    return;
+  }
+  response.writeHead(200, { 'content-type': 'image/png' });
+  response.end(CHUNK);
+});
+
+server.on('connection', (socket) => {
+  openSockets.add(socket);
+  socket.on('close', () => openSockets.delete(socket));
+});
+
+beforeAll(async () => {
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+  stub.origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+});
+
+afterAll(async () => {
+  for (const socket of openSockets) socket.destroy();
+  await new Promise<void>((resolve) => server.close(() => resolve()));
+});
+
+beforeEach(() => {
+  stub.gets = 0;
+  heldResponses.length = 0;
+  mockedLookup.mockImplementation(async () => [
+    { address: '13.224.0.1', family: 4 },
+  ]);
+});
+
+describe('downloadRemoteImage', () => {
+  test('sets the limit at 50 MB per image and 5 downloads in flight', () => {
+    expect(MAX_REMOTE_IMAGE_BYTES).toBe(50 * 1024 * 1024);
+    expect(MAX_REMOTE_IMAGE_DOWNLOADS_IN_FLIGHT).toBe(5);
+  });
+
+  test('returns an image of exactly 50 MB sent without a content length', async () => {
+    const bytes = await downloadRemoteImage(
+      'https://images.example.test/at-limit.png'
+    );
+
+    expect(bytes?.length).toBe(MAX_REMOTE_IMAGE_BYTES);
+  });
+
+  test('stops reading a body with no content length once it passes 50 MB', async () => {
+    const error = await downloadRemoteImage(
+      'https://images.example.test/endless.png'
+    ).catch((caught: unknown) => caught);
+
+    expect(error).toBeInstanceOf(RemoteMediaTooLargeError);
+    await endlessClosed;
+  });
+
+  test('starts a sixth download only once one of five in flight finishes', async () => {
+    const urls = Array.from(
+      { length: MAX_REMOTE_IMAGE_DOWNLOADS_IN_FLIGHT + 1 },
+      (_, index) => `https://images.example.test/held/${index}.png`
+    );
+
+    const downloads = urls.map((url) => downloadRemoteImage(url));
+
+    await vi.waitFor(() =>
+      expect(heldResponses).toHaveLength(MAX_REMOTE_IMAGE_DOWNLOADS_IN_FLIGHT)
+    );
+    expect(stub.gets).toBe(MAX_REMOTE_IMAGE_DOWNLOADS_IN_FLIGHT);
+
+    heldResponses[0].writeHead(200, { 'content-type': 'image/png' });
+    heldResponses[0].end(CHUNK);
+
+    await vi.waitFor(() =>
+      expect(heldResponses).toHaveLength(
+        MAX_REMOTE_IMAGE_DOWNLOADS_IN_FLIGHT + 1
+      )
+    );
+    for (const response of heldResponses.slice(1)) {
+      response.writeHead(200, { 'content-type': 'image/png' });
+      response.end(CHUNK);
+    }
+    const results = await Promise.all(downloads);
+    expect(results.map((bytes) => bytes?.length)).toEqual(
+      urls.map(() => CHUNK.length)
+    );
+  });
+});

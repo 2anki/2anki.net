@@ -4,6 +4,7 @@ import {
   FileBlockObjectResponse,
   GetBlockResponse,
   ImageBlockObjectResponse,
+  VideoBlockObjectResponse,
 } from '@notionhq/client/build/src/api-endpoints';
 
 import { setupTests } from '../../../test/configure-jest';
@@ -13,6 +14,8 @@ import CardOption from '../../../lib/parser/Settings/CardOption';
 import BlockHandler from './BlockHandler';
 import NotionAPIWrapper from '../NotionAPIWrapper';
 import { downloadMediaOrSkip } from '../helpers/downloadMediaOrSkip';
+import { MAX_REMOTE_IMAGE_BYTES } from '../helpers/downloadRemoteImage';
+import { RemoteMediaTooLargeError } from '../helpers/RemoteMediaTooLargeError';
 
 beforeEach(() => setupTests());
 
@@ -70,6 +73,27 @@ function makeFileAudioBlock(url: string): AudioBlockObjectResponse {
       caption: [],
     },
   } as unknown as AudioBlockObjectResponse;
+}
+
+function makeFileVideoBlock(url: string): VideoBlockObjectResponse {
+  return {
+    object: 'block',
+    id: 'video-file-1',
+    parent: { type: 'page_id', page_id: 'page-1' },
+    created_time: '',
+    last_edited_time: '',
+    created_by: { object: 'user', id: 'u' },
+    last_edited_by: { object: 'user', id: 'u' },
+    has_children: false,
+    archived: false,
+    in_trash: false,
+    type: 'video',
+    video: {
+      type: 'file',
+      file: { url, expiry_time: '' },
+      caption: [],
+    },
+  } as unknown as VideoBlockObjectResponse;
 }
 
 function makeFileBlock(url: string): FileBlockObjectResponse {
@@ -207,5 +231,59 @@ describe('BlockHandler media expiry recovery', () => {
     );
 
     expect(handler.droppedAssetCount).toBe(0);
+  });
+
+  test('embedImage asks for the image within the 50 MB limit', async () => {
+    mockedDownload.mockResolvedValueOnce(Buffer.from('image-bytes'));
+    const api = { getBlock: vi.fn() } as unknown as NotionAPIWrapper;
+    const handler = new BlockHandler(exporter, api, new CardOption({}));
+
+    await handler.embedImage(
+      makeFileImageBlock('https://notion.s3/img-fresh.png')
+    );
+
+    expect(mockedDownload).toHaveBeenCalledWith(
+      'https://notion.s3/img-fresh.png',
+      MAX_REMOTE_IMAGE_BYTES,
+      undefined
+    );
+  });
+
+  test('embedImage drops an image over the limit without asking Notion for a fresh link', async () => {
+    mockedDownload.mockRejectedValueOnce(
+      new RemoteMediaTooLargeError(MAX_REMOTE_IMAGE_BYTES)
+    );
+    const api = { getBlock: vi.fn() } as unknown as NotionAPIWrapper;
+    const handler = new BlockHandler(exporter, api, new CardOption({}));
+
+    const result = await handler.embedImage(
+      makeFileImageBlock('https://notion.s3/img-huge.png')
+    );
+
+    expect(result).toBe('');
+    expect(api.getBlock).not.toHaveBeenCalled();
+    expect(mockedDownload).toHaveBeenCalledTimes(1);
+    expect(addMediaSpy).not.toHaveBeenCalled();
+    expect(handler.droppedImageAssetCount).toBe(1);
+  });
+
+  test('embedVideoFile drops a video over its limit without asking Notion for a fresh link', async () => {
+    mockedDownload.mockRejectedValueOnce(
+      new RemoteMediaTooLargeError(100 * 1024 * 1024)
+    );
+    const api = { getBlock: vi.fn() } as unknown as NotionAPIWrapper;
+    const handler = new BlockHandler(exporter, api, new CardOption({}));
+
+    const result = await handler.embedVideoFile(
+      makeFileVideoBlock('https://notion.s3/video-huge.mp4')
+    );
+
+    expect(result).toBe('');
+    expect(api.getBlock).not.toHaveBeenCalled();
+    expect(mockedDownload).toHaveBeenCalledWith(
+      'https://notion.s3/video-huge.mp4',
+      100 * 1024 * 1024
+    );
+    expect(handler.droppedFileAssetCount).toBe(1);
   });
 });

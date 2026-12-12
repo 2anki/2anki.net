@@ -1,6 +1,7 @@
 import axios from 'axios';
 
 import instrumentedAxios from '../../observability/instrumentedAxios';
+import { RemoteMediaTooLargeError } from './RemoteMediaTooLargeError';
 
 const isExpiredOrMissing = (status: number | undefined): boolean =>
   status === 403 || status === 404;
@@ -32,12 +33,10 @@ export async function downloadMediaOrSkip(
     });
     return response.data;
   } catch (error) {
-    if (
-      axios.isAxiosError(error) &&
-      (isExpiredOrMissing(error.response?.status) ||
-        (maxBytes != null && error.message.includes('maxContentLength')))
-    ) {
-      return null;
+    if (!axios.isAxiosError(error)) throw error;
+    if (isExpiredOrMissing(error.response?.status)) return null;
+    if (maxBytes != null && error.message.includes('maxContentLength')) {
+      throw new RemoteMediaTooLargeError(maxBytes);
     }
     throw error;
   }
