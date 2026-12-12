@@ -4,6 +4,7 @@ import { parseCollection } from '../../services/ApkgPreviewService/parseCollecti
 import CardOption from './Settings/CardOption';
 import { DeckParser } from './DeckParser';
 import Workspace from './WorkSpace';
+import { TABLE_IMAGE } from '../../test/uploadGuidBaseline';
 
 const CONVERSION_TIMEOUT_MS = 120_000;
 
@@ -134,6 +135,67 @@ describe('an uploaded toggle title with both code and bold text', () => {
     expect(card.name).not.toContain('{{type:');
     expect(card.enableInput).toBe(false);
     expect(card.back).toContain('Protein synthesis');
+  });
+
+  it('keeps the typed-answer card when the bold wraps the only code, since no cloze is left to win', async () => {
+    const card = await plannedCard(
+      {
+        name: 'cells.html',
+        contents: htmlPage('<strong><code>x</code></strong> is great', ''),
+      },
+      { 'enable-input': 'true' }
+    );
+
+    expect(card).toMatchObject({ enableInput: true, answer: '{{c1::x}}' });
+    expect(card.name).toContain('{{type:Input}}');
+    expect(card.name).not.toContain('{{c');
+    expect(card.guidFront).toBeUndefined();
+  });
+
+  it('turns a tag struck inside the bold into a tag on the fixed card', async () => {
+    const card = await plannedCard(
+      {
+        name: 'cells.html',
+        contents: htmlPage(
+          '<code>x</code> and <strong>word <del>#inbold</del></strong>',
+          '<p>b</p>'
+        ),
+      },
+      { 'enable-input': 'true' }
+    );
+
+    expect(card.name).toContain('<strong>word </strong>');
+    expect(card.name).not.toContain('{{type:');
+    expect(card.tags).toContain('#inbold');
+    expect(card.guidFront).toContain('{{type:Input}}');
+  });
+
+  it('embeds an image inside the bold on the fixed card', async () => {
+    const workspace = new Workspace(true, 'fs');
+    const parser = new DeckParser({
+      name: 'cells.html',
+      settings: new CardOption({ cherry: 'false', 'enable-input': 'true' }),
+      files: [
+        {
+          name: 'cells.html',
+          contents: htmlPage(
+            '<code>x</code> and <strong>word <img src="pic.png"></strong>',
+            '<p>b</p>'
+          ),
+        },
+        TABLE_IMAGE,
+      ],
+      noLimits: true,
+      workspace,
+    });
+    await parser.writeDeckInfo(workspace);
+    const card = parser.payload[0].cards[0];
+
+    expect(card.media).toHaveLength(1);
+    expect(card.name).toContain(
+      `<strong>word <img src="${card.media[0]}"></strong>`
+    );
+    expect(card.name).not.toContain('{{type:');
   });
 
   it('still types the bold word when the title has no code, with Cloze Deletion on', async () => {

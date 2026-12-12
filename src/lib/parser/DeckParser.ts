@@ -292,8 +292,6 @@ export class DeckParser {
 
   uploadIdentityEntries: IssuedCardGuid[] = [];
 
-  private readonly clozeCardsKeepingBold = new Set<Note>();
-
   uploadIdentityStats: UploadIdentityStats = {
     issued: 0,
     replayed: 0,
@@ -1238,6 +1236,13 @@ export class DeckParser {
         card.tags.push(...sanitizeTags(del.text().split(',')));
         card.back = replaceAll(card.back, `<del>${del.html()}</del>`, '');
         card.name = replaceAll(card.name, `<del>${del.html()}</del>`, '');
+        if (card.guidFront != null) {
+          card.guidFront = replaceAll(
+            card.guidFront,
+            `<del>${del.html()}</del>`,
+            ''
+          );
+        }
       });
     }
 
@@ -1551,12 +1556,11 @@ export class DeckParser {
   // compare the typed answer against.
   private applyInputAnswer(card: Note): void {
     if (!this.settings.useInput) return;
-    const clozeWins = card.cloze && card.name.includes('{{c');
     if (card.name.includes('<strong>')) {
       const inputInfo = this.treatBoldAsInput(card.name, false);
       if (!inputInfo.answer) return;
-      if (clozeWins) {
-        this.clozeCardsKeepingBold.add(card);
+      if (this.wouldShipTheMarkerInACloze(card, inputInfo.mangle)) {
+        card.guidFront = inputInfo.mangle;
         return;
       }
       card.name = inputInfo.mangle;
@@ -1574,6 +1578,33 @@ export class DeckParser {
       card.answer = typableAnswerText(card.back);
       card.name = `${card.name}{{type:Input}}`;
       card.enableInput = true;
+    }
+  }
+
+  // Python builds a cloze note whenever the front it gets holds {{c, and only
+  // its typed-answer branch strips {{type:Input}}, so a cloze card whose bold
+  // word was typed away shipped the marker as text. locateTags removes struck
+  // tags from the front before Python sees it, so they do not count.
+  private wouldShipTheMarkerInACloze(card: Note, typedFront: string): boolean {
+    if (!card.cloze) return false;
+    let shipped = typedFront;
+    if (this.settings.useTags && shipped.includes('<del')) {
+      const dom = cheerio.load(shipped);
+      dom('del').each((_i: number, elem: Element) => {
+        shipped = replaceAll(shipped, `<del>${dom(elem).html()}</del>`, '');
+      });
+    }
+    return shipped.includes('{{c') && shipped.includes('{{type:Input}}');
+  }
+
+  // A cloze card that keeps its bold is keyed on the front it shipped before,
+  // the bold typed away, so its guid stays and the broken note updates in
+  // place, and a sibling front that differs only by the bold tags never joins
+  // its identity group. That front had its images embedded only when some were
+  // left outside the bold; locateTags strips its struck tags.
+  private embedImagesInGuidFront(card: Note): void {
+    if (this.settings.embedImages && card.guidFront?.includes('<img')) {
+      card.guidFront = this.treatBoldAsInput(card.name, false).mangle;
     }
   }
 
@@ -1620,6 +1651,7 @@ export class DeckParser {
 
     card.media = [];
     await this.embedCardImages(card, ws);
+    this.embedImagesInGuidFront(card);
     this.embedCardAudio(card, ws);
     this.appendCardVideoEmbeds(card);
 
@@ -1960,7 +1992,6 @@ export class DeckParser {
     this.blankBackCount = blankBacksWhenMostlyBlank(this.payload);
 
     this.markUploadDecks();
-    this.keyClozeCardsKeepingBoldOnTheirOldFront();
     this.applyLedgerGuids();
     this.applyUploadIdentityGuids();
     this.payload[0].settings = this.settings;
@@ -1987,21 +2018,6 @@ export class DeckParser {
   private markUploadDecks(): void {
     for (const deck of this.payload) {
       deck.useContentGuid = !this.settings.blockIdIdentity;
-    }
-  }
-
-  // Before the cloze won here, these cards shipped with {{type:Input}} in place
-  // of the bold word, and both identity paths keyed on that front. Keying them
-  // on it still keeps every guid where it was: the fixed card updates the
-  // broken note in place, and a sibling front that only differs by the bold
-  // tags never joins its identity group.
-  private keyClozeCardsKeepingBoldOnTheirOldFront(): void {
-    for (const deck of this.payload) {
-      for (const card of deck.cards) {
-        if (this.clozeCardsKeepingBold.has(card)) {
-          card.guidFront = this.treatBoldAsInput(card.name, false).mangle;
-        }
-      }
     }
   }
 
