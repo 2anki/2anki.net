@@ -239,7 +239,7 @@
       "emptyFileTitle": "Diese Datei ist leer",
       "emptyFileBody": "Sie hat 0 Bytes, also gibt es nichts umzuwandeln. Liegt sie in OneDrive, iCloud Drive oder Google Drive, öffne sie einmal, damit sie auf deinen Computer geladen wird, und wähle sie dann erneut.",
       "sampleSuccessNote": "Das ist ein Beispielstapel. Konvertiere als Nächstes deine eigene Datei.",
-      "sampleOptionsNote": "Für dieses Beispiel sind Tippantworten, Multiple Choice und überlappende Lückentexte an. Schalte sie für deine eigenen Dateien in den Kartenoptionen ein.",
+      "sampleOptionsNote": "Für dieses Beispiel sind 3 Optionen an: Fetten Text zum Eintippen nutzen, Multiple-Choice-Fragen (MCQ) und Überlappendes Cloze. Schalte sie für deine eigenen Dateien in den Kartenoptionen ein.",
       "convertYourOwn": "Eigene Datei konvertieren",
       "emptyAllFiltered": "Ein Kartenfilter hat alle Karten entfernt. Wenn du Cherry Pick (🍒) oder Skip (🥑) aktiviert hast, markiere die gewünschten Toggles oder schalte den Filter aus, und konvertiere dann erneut.",
       "readingNext": "Setze jede Frage in einen Toggle oder mache sie zu einer Überschrift mit der Antwort darunter, und konvertiere dann erneut.",

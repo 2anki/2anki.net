@@ -3,7 +3,7 @@ title: Kartentypen
 description: Die vier Kartenformen, die 2anki macht, und wann jede greift.
 ---
 
-2anki erzeugt vier Kartenformen. Welche du bekommst, hängt davon ab, was in deiner Quelle steht — fetter Text wird zu einer getippten Antwort, Code wird zu einer Cloze, eine abgehakte Option in einem Toggle wird zu einem MCQ, und alles andere bleibt eine einfache Vorder-/Rückseiten-Karte.
+2anki erzeugt vier Kartenformen. Welche du bekommst, hängt davon ab, was in deiner Quelle steht — fetter Text im Titel eines Toggles wird zu einer getippten Antwort, Code wird zu einer Cloze, eine abgehakte Option in einem Toggle wird zu einem MCQ, und alles andere bleibt eine einfache Vorder-/Rückseiten-Karte.
 
 **Plan:** Kostenlos (alle drei Kartentypen funktionieren in jedem Plan)
 
@@ -115,7 +115,7 @@ Die Kartenoption **Cloze Deletion** steuert, ob Code-als-Cloze greift — sie is
 
 Input-Karten lassen dich die Antwort tippen. Du siehst die Frage, tippst, und Anki markiert sie durch exakte Übereinstimmung als richtig oder falsch.
 
-Schalte **Treat Bold Text as Input** in den Kartenoptionen ein. Dann wird fetter Text auf der Rückseite zum Feld mit getippter Antwort:
+Schalte **Treat Bold Text as Input** in den Kartenoptionen ein. Dann wird fetter Text im Titel des Toggles zur Antwort, die du tippst: Die Vorderseite blendet das fette Wort aus, und du tippst es beim Lernen ein. Das klappt mit **Cloze Deletion** an oder aus:
 
 ```
 - What is 21 + 21 = **42**
@@ -123,10 +123,11 @@ Schalte **Treat Bold Text as Input** in den Kartenoptionen ein. Dann wird fetter
 
 ```html
 <details>
-  <summary>What is 21 + 21?</summary>
-  <p><strong>42</strong></p>
+  <summary>What is 21 + 21 = <strong>42</strong></summary>
 </details>
 ```
+
+Fetter Text auf der Rückseite macht keine getippte Antwort: Mit **Cloze Deletion** an, der Standardeinstellung, bleibt die Karte eine einfache Karte. Eine Ausnahme gilt für hochgeladene Dateien: Schalte **Cloze Deletion** aus, dann wird eine kurze Rückseite in einer Zeile mit höchstens 40 Zeichen zur Antwort, die du tippst, fett oder nicht.
 
 Am besten für Fakten, bei denen die exakte Schreibweise zählt — Daten, Namen, Gleichungsergebnisse. Überspringe es für Definitionen oder alles, wo die Formulierung variieren kann.
 
@@ -157,9 +158,9 @@ Du wählst keinen Kartentyp pro Karte. Du wählst eine Kartenoption, und 2anki w
 
 - **Basic** ist der Standard, wann immer ein Toggle sonst nichts vorhat.
 - **Cloze** greift automatisch, wenn **Cloze Deletion** ein ist (Standard) und dein Toggle Code enthält.
-- **Input** greift, wenn **Treat Bold Text as Input** ein ist und dein Toggle fetten Text auf der Rückseite hat.
+- **Input** greift, wenn **Treat Bold Text as Input** ein ist und der Titel deines Toggles fetten Text hat, oder, in einer hochgeladenen Datei mit **Cloze Deletion** aus, wenn die Rückseite eine kurze Zeile ist.
 - **Multiple choice** greift, wenn die untergeordneten Blöcke eines Notion-Toggles To-do-Blöcke mit einem abgehakten sind, oder Aufzählungselemente mit einem voll fettgedruckten.
 
-Wenn ein einzelnes Toggle sowohl Code als auch fetten Text hat, gewinnt Cloze. Wenn du eine andere Mischung willst, teile das Toggle in deiner Quelle.
+Hat der Titel eines Toggles sowohl Code als auch fetten Text und ist **Treat Bold Text as Input** an, hängt das Ergebnis von der Quelle ab. Bei einer Notion-Verbindung gewinnt die getippte Antwort, und der Code erscheint als normaler Text. In einer hochgeladenen Datei gewinnt Cloze, aber das fette Wort kommt nicht richtig an. Halte Code und fetten Text deshalb in getrennten Toggles.
 
 Die vollständige Kartenoptionsliste mit Standardwerten steht auf [Kartenoptionen](/documentation/cards/card-options/). Die Kartenvorlagen, die Anki nutzt (`n2a-basic`, `n2a-cloze`, `n2a-input`, `n2a-mcq`), sind im [Glossar](/documentation/reference/glossary/) aufgeführt.

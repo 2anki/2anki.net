@@ -13384,6 +13384,9 @@ describe('UploadForm deck result and resends of kept files', () => {
 });
 
 describe('UploadForm try-a-sample', () => {
+  const SAMPLE_OPTIONS_NOTE =
+    'This sample turns on 3 card options: Treat bold text as input, Multiple choice questions (MCQ), and Overlapping cloze. Turn them on in Card options for your own files.';
+
   const anonymousData = {
     user: null,
     locals: { owner: 0, patreon: false, subscriber: false },
@@ -13485,20 +13488,120 @@ describe('UploadForm try-a-sample', () => {
     ).toBeNull();
   });
 
-  it('says which card options the sample turns on, so a visitor knows where to find them for their own file', async () => {
-    stubSampleSuccess();
+  const accounts: Array<
+    [account: string, data: ReturnType<typeof useUserLocals>['data']]
+  > = [
+    ['a signed-out visitor', anonymousData],
+    [
+      'a signed-in free user',
+      {
+        user: { id: 8, email: 'free@example.com' },
+        locals: { owner: 8, patreon: false, subscriber: false },
+        features: {},
+      } as unknown as ReturnType<typeof useUserLocals>['data'],
+    ],
+    [
+      'a paying subscriber',
+      {
+        user: { id: 3, email: 'paying@example.com' },
+        locals: {
+          owner: 3,
+          patreon: false,
+          subscriber: true,
+          subscriptionInfo: { active: true, email: '', linked_email: '' },
+        },
+        features: {},
+      } as unknown as ReturnType<typeof useUserLocals>['data'],
+    ],
+    [
+      'a pass holder',
+      {
+        user: { id: 7, email: 'learner@example.com' },
+        locals: {
+          owner: 7,
+          patreon: false,
+          subscriber: true,
+          passKind: '120d',
+          planSource: null,
+        },
+        features: {},
+      } as unknown as ReturnType<typeof useUserLocals>['data'],
+    ],
+  ];
 
-    renderUploadForm(<UploadForm setErrorMessage={vi.fn()} sample />);
-    await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'Try a sample' }));
+  async function submitRealUpload(container: HTMLElement) {
+    const fileInput = container.querySelector(
+      'input[type="file"]'
+    ) as HTMLInputElement;
+    Object.defineProperty(fileInput, 'files', {
+      value: [new File(['x'], 'my-notes.zip')],
+      configurable: true,
     });
+    const form = container.querySelector('form')!;
+    await act(async () => {
+      form.dispatchEvent(
+        new Event('submit', { bubbles: true, cancelable: true })
+      );
+    });
+  }
 
-    expect(
-      await screen.findByText(
-        'Typed answers, multiple choice and overlapping cloze are on for this sample. Turn them on in Card options for your own files.'
-      )
-    ).toBeInTheDocument();
-  });
+  it.each(accounts)(
+    'tells %s which card options the sample turns on',
+    async (_account, data) => {
+      setUserLocals(data);
+      stubSampleSuccess();
+
+      renderUploadForm(<UploadForm setErrorMessage={vi.fn()} sample />);
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: 'Try a sample' }));
+      });
+
+      expect(await screen.findByText(SAMPLE_OPTIONS_NOTE)).toBeInTheDocument();
+    }
+  );
+
+  it.each(accounts)(
+    'leaves out the card options line after a real upload by %s',
+    async (_account, data) => {
+      setUserLocals(data);
+      stubSampleSuccess();
+
+      const { container } = renderUploadForm(
+        <UploadForm setErrorMessage={vi.fn()} sample />
+      );
+      await submitRealUpload(container);
+
+      expect(
+        await screen.findByRole('button', { name: 'Download deck' })
+      ).toBeInTheDocument();
+      expect(screen.queryByText(SAMPLE_OPTIONS_NOTE)).toBeNull();
+    }
+  );
+
+  it.each(accounts)(
+    'drops the card options line when %s converts a real file after the sample',
+    async (_account, data) => {
+      setUserLocals(data);
+      stubSampleSuccess();
+
+      const { container } = renderUploadForm(
+        <UploadForm setErrorMessage={vi.fn()} sample />
+      );
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: 'Try a sample' }));
+      });
+      await screen.findByText(SAMPLE_OPTIONS_NOTE);
+
+      await submitRealUpload(container);
+
+      await waitFor(() =>
+        expect(screen.queryByText(SAMPLE_OPTIONS_NOTE)).toBeNull()
+      );
+      expect(
+        screen.getByRole('button', { name: 'Download deck' })
+      ).toBeInTheDocument();
+    }
+  );
 
   it('leaves Convert your own file as the main action on a sample and downloads again without a second count', async () => {
     stubSampleSuccess();
@@ -13606,6 +13709,7 @@ describe('UploadForm try-a-sample', () => {
     expect(
       screen.queryByText('This is a sample deck. Convert your own file next.')
     ).toBeNull();
+    expect(screen.queryByText(SAMPLE_OPTIONS_NOTE)).toBeNull();
     expect(vi.mocked(track)).not.toHaveBeenCalledWith('sample_deck_downloaded');
     expect(vi.mocked(track)).not.toHaveBeenCalledWith(
       'sample_conversion_started'

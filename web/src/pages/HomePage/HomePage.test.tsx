@@ -153,6 +153,11 @@ describe('HomePage (anonymous)', () => {
     expect(trackMock).not.toHaveBeenCalledWith('landing_page_viewed');
   });
 
+  it('gives a logged-in visitor no sample run on the home page', () => {
+    renderHome(true);
+    expect(screen.queryByRole('button', { name: 'Try a sample' })).toBeNull();
+  });
+
   it('keeps the card-quality line under the headline, once', () => {
     renderHome();
     expect(screen.getAllByText(/atomic|no empty backs/i)).toHaveLength(1);
@@ -233,6 +238,11 @@ describe('HomePage (anonymous)', () => {
       ).toBeInTheDocument();
       expect(
         within(panel).getByRole('button', { name: 'Convert your own file' })
+      ).toBeInTheDocument();
+      expect(
+        within(panel).getByText(
+          'This sample turns on 3 card options: Treat bold text as input, Multiple choice questions (MCQ), and Overlapping cloze. Turn them on in Card options for your own files.'
+        )
       ).toBeInTheDocument();
     } finally {
       anchorClick.mockRestore();

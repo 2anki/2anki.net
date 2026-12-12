@@ -239,7 +239,7 @@
       "emptyFileTitle": "Este archivo está vacío",
       "emptyFileBody": "Tiene 0 bytes, así que no hay nada que convertir. Si está en OneDrive, iCloud Drive o Google Drive, ábrelo una vez para que se descargue a tu equipo y vuelve a elegirlo.",
       "sampleSuccessNote": "Este es un mazo de ejemplo. Ahora convierte tu propio archivo.",
-      "sampleOptionsNote": "Este ejemplo tiene activadas las respuestas escritas, la opción múltiple y el cloze superpuesto. Actívalos en Opciones de tarjeta para tus propios archivos.",
+      "sampleOptionsNote": "Este ejemplo activa 3 opciones: Tratar el texto en negrita como respuesta escrita, Preguntas tipo test (MCQ) y Cloze superpuesto. Actívalas en Opciones de tarjeta para tus propios archivos.",
       "convertYourOwn": "Convertir tu propio archivo",
       "emptyAllFiltered": "Un filtro de tarjetas eliminó todas las tarjetas. Si activaste cherry pick (🍒) o skip (🥑), marca los toggles que quieras o desactiva el filtro, y vuelve a convertir.",
       "readingNext": "Pon cada pregunta en un toggle, o conviértela en un encabezado con su respuesta debajo, y vuelve a convertir.",

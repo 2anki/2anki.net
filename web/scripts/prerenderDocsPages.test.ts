@@ -93,6 +93,21 @@ describe('emitDocsPages', () => {
     );
   });
 
+  it('prerenders the typed-answer rule as bold in the toggle title, not on the back', () => {
+    expect(page('cards/card-types')).toContain(
+      'bold text in the toggle&#x27;s title becomes the answer you type'
+    );
+    expect(page('cards/card-types')).toContain(
+      'On a Notion connection the typed answer wins'
+    );
+    expect(page('cards/html')).toContain(
+      '<code>&lt;summary&gt;</code> becomes the answer learners type'
+    );
+    expect(page('cards/html')).not.toContain(
+      'on the back of a card becomes an input field'
+    );
+  });
+
   it('renders the PowerPoint row of the file formats table for crawlers', () => {
     const html = page('reference/file-formats');
     expect(html).toContain('not the slide number, date, footer, or header');

@@ -239,7 +239,7 @@
       "emptyFileTitle": "Ce fichier est vide",
       "emptyFileBody": "Il fait 0 octet, il n'y a donc rien à convertir. S'il se trouve dans OneDrive, iCloud Drive ou Google Drive, ouvre-le une fois pour qu'il se télécharge sur ton ordinateur, puis choisis-le à nouveau.",
       "sampleSuccessNote": "Ceci est un paquet d'exemple. Convertis maintenant ton propre fichier.",
-      "sampleOptionsNote": "Cet exemple active les réponses à saisir, les QCM et le texte à trous chevauchant. Active-les dans Options de carte pour tes propres fichiers.",
+      "sampleOptionsNote": "Cet exemple active 3 options : Traiter le gras comme saisie, Questions à choix multiple (QCM) et Cloze superposés. Active-les dans Options de carte pour tes propres fichiers.",
       "convertYourOwn": "Convertir ton propre fichier",
       "emptyAllFiltered": "Un filtre de cartes a supprimé toutes les cartes. Si tu as activé cherry pick (🍒) ou skip (🥑), marque les toggles voulus ou désactive le filtre, puis reconvertis.",
       "readingNext": "Mets chaque question dans un toggle, ou en titre avec sa réponse en dessous, puis relance la conversion.",
