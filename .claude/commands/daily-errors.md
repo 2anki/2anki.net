@@ -109,7 +109,7 @@ For each fault, one PR per fault, one after the other:
    assumption, write the test that fails for the right reason, then the smallest fix. The
    reads in step 1 here replace its step 1, and its one-PR-per-session limit does not apply.
 3. Open a ready `fix:` PR with the responder's "PR body specifics" (this step replaces its
-   step 8), then run `/ship <n>`. The symptom section follows the quoting rule above: no
+   step 8), then start a `shipper` agent on `<n>`. The symptom section follows the quoting rule above: no
    request path and no counts.
 4. After the deploy, read the errors again for a window that starts at the deploy. Say whether
    the signature is gone, or that no request has reached that path yet and it is not verified.

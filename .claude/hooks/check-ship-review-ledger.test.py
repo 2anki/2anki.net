@@ -1527,6 +1527,26 @@ class CarriedPassTest(LedgerTestCase):
         self.repo.passes(7, fourth, "reach")
         self.assertAllowed(self.marker(fourth))
 
+    def test_a_late_pass_on_an_older_head_does_not_answer_a_newer_block(self):
+        self.repo.recorded(7, self.source, "block", "reach")
+        second = self.fix()
+        self.repo.recorded(7, second, "block", "engineering")
+        self.repo.passes(7, self.source, "engineering")
+        third = self.fix("three\n")
+        self.repo.passes(7, third, "reach")
+        self.assertDenied(self.marker(third), "engineering")
+        self.repo.passes(7, third, "engineering")
+        self.assertAllowed(self.marker(third))
+
+    def test_a_block_is_seen_through_any_patch_id_recorded_for_the_head(self):
+        a, d, patch = "a" * 40, "d" * 40, "1" * 40
+        entry = ship_ledger.Entry
+        mine = [
+            entry("7", a, "block", "engineering", patch), entry("7", d, "pass", "engineering", patch),
+            entry("7", d, "block", "reach", None),
+        ]
+        self.assertTrue(ship_ledger.Coverage(mine, self.repo.path).is_blocked("engineering", d, None))
+
     def test_a_pass_for_another_pr_does_not_carry(self):
         self.repo.passes(8, self.source, "engineering")
         self.repo.recorded(7, self.source, "block", "reach")
@@ -1611,7 +1631,10 @@ class TestOnlyChangeTest(LedgerTestCase):
     def test_reordered_or_neutralised_tests_do_not_keep_the_passes(self):
         tested = self.repo.commit("src/a.test.ts", "a\nb\nc\n", "test: cover")
         self.repo.passes(7, tested, "engineering", "reach")
-        for content in ("c\na\nb\n", "describe.skip(x)\na\nb\nc\n", "/*\na\nb\nc\n", "xit(x)\na\nb\nc\n"):
+        for content in ("c\na\nb\n", "describe.skip(x)\na\nb\nc\n", "/*\na\nb\nc\n", "xit(x)\na\nb\nc\n",
+            "describe.skipIf(true)(x)\na\nb\nc\n", "it.runIf(false)(x)\na\nb\nc\n", "it['skip'](x)\na\nb\nc\n",
+            "it(x, { skip: true })\na\nb\nc\n", "  return;\na\nb\nc\n",
+        ):
             self.repo.git("checkout", "-q", "-B", "try", tested)
             self.assertDenied(self.marker(self.repo.commit("src/a.test.ts", content, "test: x")), "no `engineering` pass")
 

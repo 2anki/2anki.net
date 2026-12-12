@@ -86,10 +86,10 @@ of the same PR counts for this one in two cases, and only these:
 - Added tests only: the PR's diff outside `*.test.ts(x)` files under `src/`
   and `web/src/` is byte-identical, and inside them this head only adds lines
   to what was reviewed, in the same order, with none that switches tests off
-  (`.skip`, `.only`, `xit`, a block comment).
+  (`skip`, `only`, `runIf`, `xit`, a bare `return`, a block comment).
 
 Nothing carries from a head the same scope blocked, whatever was recorded on
-that head later.
+that head later, and a late pass on an older head answers no newer block.
 
 `security` and `migration` passes never carry.
 
@@ -123,7 +123,9 @@ CARRIED_SCOPES = ("engineering", "reach")
 MIGRATION_ROOTS = ("migrations/", "src/data_layer/public/")
 REACH_ROOTS = ("src/", "web/src/")
 TEST_FILES = ("src/**/*.test.ts", "src/**/*.test.tsx", "web/src/**/*.test.ts", "web/src/**/*.test.tsx")
-SWITCHES_TESTS_OFF = re.compile(rb"\.(?:skip|only|todo|fails)\b|\bx(?:it|describe|test)\b|/\*|\*/")
+SWITCHES_TESTS_OFF = re.compile(
+    rb"\b(?:skip|only|todo|fails|skipIf|runIf)\b|\bx(?:it|describe|test)\b|/\*|\*/|^\s*return;?\s*$"
+)
 REACH_SUBJECT = re.compile(r"^(feat|fix|perf|refactor)(\([^)]*\))?!?:", re.IGNORECASE)
 REVERT_WINDOW = 20
 RELAND_TIMEOUT_SECONDS = 25
@@ -683,7 +685,27 @@ class Coverage:
         return answered
 
     def is_blocked(self, scope, sha, patch):
-        return any(entry.is_block() and entry.scope == scope and entry.same_change(sha, patch) for entry in self.mine)
+        patches = {patch} | {entry.patch_id for entry in self.mine if entry.sha == sha}
+        return any(
+            entry.is_block() and entry.scope == scope and any(entry.same_change(sha, known) for known in patches)
+            for entry in self.mine
+        )
+
+    def first_recorded(self, sha):
+        return next(index for index, entry in enumerate(self.mine) if entry.sha == sha)
+
+    def answers(self, passed, blocked, sha, patch):
+        """Whether the pass at index `passed` answers the block at index `blocked` for this head.
+
+        It must be recorded later, and a carried pass must also be for a head that came after the blocked one: a
+        late verdict on an older head says nothing about a newer block.
+        """
+        if passed <= blocked:
+            return False
+        reviewed = self.mine[passed]
+        if reviewed.same_change(sha, patch):
+            return True
+        return self.first_recorded(reviewed.sha) > self.first_recorded(self.mine[blocked].sha)
 
     def sources(self, sha, patch):
         """The heads whose passes may count for this one: the blocked heads it fixes, and those it only adds tests to."""
@@ -739,7 +761,7 @@ def marker_violation(entries, pr, sha, patch, required, live_digest=None, cwd=No
     for index, entry in enumerate(mine):
         if not entry.is_block():
             continue
-        if not any(later > index for later in passes[entry.scope]):
+        if not any(coverage.answers(later, index, sha, patch) for later in passes[entry.scope]):
             return (
                 f"the ledger records a `{entry.scope}` block for {entry.sha[:7]} and no `{entry.scope}` pass "
                 f"for {short} recorded after it; the fix needs a fresh `{entry.scope}` review"
