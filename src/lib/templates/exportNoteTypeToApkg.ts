@@ -196,6 +196,16 @@ function buildDconf(now: number) {
   };
 }
 
+function ownPreviewValue(
+  previewData: PreviewData,
+  name: string | undefined
+): string {
+  if (name == null || !Object.prototype.hasOwnProperty.call(previewData, name)) {
+    return '';
+  }
+  return previewData[name] ?? '';
+}
+
 function insertPreviewNote(
   db: import('sql.js').Database,
   noteType: AnkiNoteType,
@@ -205,10 +215,10 @@ function insertPreviewNote(
   now: number
 ) {
   const fieldValues = noteType.flds
-    .map((f) => previewData[f.name] ?? '')
+    .map((f) => ownPreviewValue(previewData, f.name))
     .join(FIELD_SEPARATOR);
 
-  const sfld = previewData[noteType.flds[0]?.name] ?? '';
+  const sfld = ownPreviewValue(previewData, noteType.flds[0]?.name);
   const noteId = now * 1000;
   const guid = randomGuid();
   const csum = computeSfldChecksum(sfld);

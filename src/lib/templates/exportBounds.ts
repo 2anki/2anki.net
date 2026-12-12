@@ -25,6 +25,16 @@ export function checkExportBounds(
       message: `A note type can have at most ${MAX_EXPORT_FIELDS} fields. Remove some and try again.`,
     };
   }
+  if (
+    !noteType.flds.every(hasStringName) ||
+    !Object.values(previewData).every((value) => typeof value === 'string')
+  ) {
+    return {
+      ok: false,
+      message:
+        'Every field needs a text name and text example. Fix the note type and try again.',
+    };
+  }
   if (hasDuplicateFieldNames(noteType.flds)) {
     return {
       ok: false,
@@ -43,6 +53,10 @@ export function checkExportBounds(
     };
   }
   return { ok: true };
+}
+
+function hasStringName(field: unknown): boolean {
+  return typeof (field as { name?: unknown } | null)?.name === 'string';
 }
 
 function fieldName(field: unknown): string {
