@@ -4,8 +4,6 @@ import type {
   EmojiFeedbackCommentEntry,
   EmojiFeedbackRatingCount,
   HappyScoreWindow,
-  ReEngagementCommentEntry,
-  ReEngagementReasonCount,
 } from './feedbackRows';
 
 export interface SignupCountryCount {
@@ -62,8 +60,6 @@ export type BusinessMetricKey =
   | 'emoji_feedback_ratings'
   | 'emoji_feedback_comments'
   | 'happy_score'
-  | 'reengagement_reasons_top'
-  | 'reengagement_comments_recent'
   | 'signup_countries_90d'
   | 'total_users'
   | 'signups_24h'
@@ -136,8 +132,6 @@ export interface BusinessMetricsResponse {
   emoji_feedback_ratings: EmojiFeedbackRatingCount[] | null;
   emoji_feedback_comments: EmojiFeedbackCommentEntry[] | null;
   happy_score: HappyScoreWindow[] | null;
-  reengagement_reasons_top: ReEngagementReasonCount[] | null;
-  reengagement_comments_recent: ReEngagementCommentEntry[] | null;
   signup_countries_90d: SignupCountryCount[] | null;
   total_users: number | null;
   signups_24h: number | null;

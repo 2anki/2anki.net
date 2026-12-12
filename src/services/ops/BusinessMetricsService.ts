@@ -28,12 +28,6 @@ import {
   HappyScoreWindow,
 } from '../../lib/happyScore';
 import {
-  IReEngagementFeedbackRepository,
-  InMemoryReEngagementFeedbackRepository,
-  ReEngagementCommentEntry,
-  ReEngagementReasonCount,
-} from '../../data_layer/ReEngagementFeedbackRepository';
-import {
   ISignupCountryRepository,
   IUserSignupCountsRepository,
   SignupCountryCount,
@@ -83,8 +77,6 @@ export const CANCELLATION_REASONS_LOOKBACK_DAYS = 90;
 export const CANCELLATION_COMMENTS_LIMIT = 20;
 export const EMOJI_FEEDBACK_LOOKBACK_DAYS = 30;
 export const EMOJI_FEEDBACK_COMMENTS_LIMIT = 20;
-export const REENGAGEMENT_REASONS_LOOKBACK_DAYS = 90;
-export const REENGAGEMENT_COMMENTS_LIMIT = 20;
 export const SIGNUP_COUNTRIES_LOOKBACK_DAYS = 90;
 export const SIGNUP_COUNTRIES_LIMIT = 10;
 export const SIGNUPS_24H_LOOKBACK_DAYS = 1;
@@ -104,7 +96,6 @@ export interface BusinessMetricsServiceDeps {
   cancellationRepository?: ICancellationFeedbackRepository;
   emojiFeedbackRepository?: IEmojiFeedbackRepository;
   happyScoreAskRepository?: IHappyScoreAskRepository;
-  reengagementRepository?: IReEngagementFeedbackRepository;
   signupCountryRepository?: ISignupCountryRepository;
   signupCountsRepository?: IUserSignupCountsRepository;
   passSalesRepository?: IPassSalesRepository;
@@ -196,8 +187,6 @@ export class BusinessMetricsService {
 
   private readonly happyScoreAskRepository: IHappyScoreAskRepository | null;
 
-  private readonly reengagementRepository: IReEngagementFeedbackRepository;
-
   private readonly signupCountryRepository: ISignupCountryRepository | null;
 
   private readonly signupCountsRepository: IUserSignupCountsRepository | null;
@@ -222,9 +211,6 @@ export class BusinessMetricsService {
     this.emojiFeedbackRepository =
       deps.emojiFeedbackRepository ?? new InMemoryEmojiFeedbackRepository();
     this.happyScoreAskRepository = deps.happyScoreAskRepository ?? null;
-    this.reengagementRepository =
-      deps.reengagementRepository ??
-      new InMemoryReEngagementFeedbackRepository();
     this.signupCountryRepository = deps.signupCountryRepository ?? null;
     this.signupCountsRepository = deps.signupCountsRepository ?? null;
     this.passSalesRepository = deps.passSalesRepository ?? null;
@@ -334,12 +320,6 @@ export class BusinessMetricsService {
         | EmojiFeedbackCommentEntry[]
         | null,
       happy_score: dbValueByKey.get('happy_score') as HappyScoreWindow[] | null,
-      reengagement_reasons_top: dbValueByKey.get('reengagement_reasons_top') as
-        | ReEngagementReasonCount[]
-        | null,
-      reengagement_comments_recent: dbValueByKey.get(
-        'reengagement_comments_recent'
-      ) as ReEngagementCommentEntry[] | null,
       signup_countries_90d: dbValueByKey.has('signup_countries_90d')
         ? (dbValueByKey.get('signup_countries_90d') as
             | SignupCountryCount[]
@@ -464,23 +444,6 @@ export class BusinessMetricsService {
       {
         key: 'happy_score',
         fetch: () => this.fetchHappyScoreWindows(now),
-      },
-      {
-        key: 'reengagement_reasons_top',
-        fetch: () =>
-          this.reengagementRepository.countByReason(
-            new Date(
-              now.getTime() -
-                REENGAGEMENT_REASONS_LOOKBACK_DAYS * SECONDS_PER_DAY * 1000
-            )
-          ),
-      },
-      {
-        key: 'reengagement_comments_recent',
-        fetch: () =>
-          this.reengagementRepository.recentComments(
-            REENGAGEMENT_COMMENTS_LIMIT
-          ),
       },
     ];
 
