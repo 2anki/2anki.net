@@ -39,10 +39,7 @@ import { getNotionObjectTitle } from 'get-notion-object-title';
 import NotionService from '../services/NotionService';
 import { NOTION_WEB_CONNECT_START_PATH } from '../services/NotionService/NotionService';
 import { summarizeOutboundError } from '../services/observability/summarizeOutboundError';
-import {
-  isNativeOAuthState,
-  verifyNativeOAuthState,
-} from '../services/NotionService/nativeOAuthState';
+import { isNativeOAuthState } from '../services/NotionService/nativeOAuthState';
 import {
   NOTION_CONNECT_STATE_COOKIE,
   clearOAuthState,
@@ -196,7 +193,8 @@ class NotionController {
 
     const authorizationCode = code as string;
     if (stateStr != null && isNativeOAuthState(stateStr)) {
-      return this.connectNative(authorizationCode, stateStr, res);
+      console.warn('[notion] native connect refused: unavailable');
+      return res.redirect(`${NATIVE_NOTION_RETURN_URL}?error=invalid_state`);
     }
 
     const cookies = req.cookies as Record<string, unknown> | undefined;
@@ -236,25 +234,6 @@ class NotionController {
     } catch (err) {
       console.error('Connect to Notion failed', summarizeOutboundError(err));
       return res.redirect('/notion');
-    }
-  }
-
-  private async connectNative(
-    authorizationCode: string,
-    stateStr: string,
-    res: Response
-  ) {
-    const owner = verifyNativeOAuthState(stateStr, process.env.SECRET ?? '');
-    if (owner == null) {
-      return res.redirect(`${NATIVE_NOTION_RETURN_URL}?error=invalid_state`);
-    }
-
-    try {
-      await this.service.connectToNotion(authorizationCode, owner);
-      return res.redirect(NATIVE_NOTION_RETURN_URL);
-    } catch (err) {
-      console.error('Connect to Notion failed', summarizeOutboundError(err));
-      return res.redirect(`${NATIVE_NOTION_RETURN_URL}?error=connect_failed`);
     }
   }
 
@@ -332,11 +311,11 @@ class NotionController {
           message: 'Authentication required for native app OAuth flow.',
         });
       }
-      const nativeLinkInfo = await this.service.getNotionLinkInfo(
-        res.locals.owner,
-        { client: 'native' }
-      );
-      return res.status(200).send(nativeLinkInfo);
+      return res.status(503).json({
+        code: 'native_notion_connect_unavailable',
+        message:
+          'Connect Notion in the iOS app is temporarily unavailable. Connect on 2anki.net instead.',
+      });
     }
 
     const linkInfo = await this.service.getNotionLinkInfo(res.locals.owner);
