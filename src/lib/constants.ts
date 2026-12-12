@@ -28,6 +28,8 @@ export function resolvePath(dir: string, x: string) {
 
 export const CLEANUP_AGE_SECONDS = 7200;
 
+export const OLD_UPLOAD_CLEANUP_HOUR_UTC = 3;
+
 // How long an unrevoked deck share keeps pinning its upload in storage after
 // the last view (or creation, if never viewed). Uniform across private and
 // public shares — gating only the public path would leave the private-share

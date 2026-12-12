@@ -32,6 +32,11 @@ export const en: EmailStrings = {
     cardPlural: 'cards',
     textReadyPrefix: 'Your deck is ready: ',
     textAttached: '. It is attached to this email.',
+    bodyLink: 'Your deck is ready to download.',
+    linkAvailability:
+      'On the free plan, decks are removed in the daily cleanup at {{cleanupTime}}, so download it before then. While a paid plan is active, it stays in your account.',
+    cta: 'Download deck',
+    textLinkPrefix: '. Download it here: ',
   },
   reEngagement: {
     subject: 'Still making cards by hand?',

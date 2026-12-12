@@ -443,17 +443,6 @@ export default async function performConversion(
       type,
     });
 
-    const notifyUser = new NotifyUserUseCase(usersRepository);
-    await notifyUser.execute({
-      owner,
-      rules,
-      size,
-      key,
-      id,
-      apkg,
-      cardCount: deliveredCardCount,
-    });
-
     const completeJob = new CompleteJobUseCase(jobRepository, usersRepository);
     await completeJob.execute(
       id,
@@ -527,6 +516,16 @@ export default async function performConversion(
     console.info(
       `${logPrefix} completed cards=${deliveredCardCount} duration_ms=${Date.now() - startedAt}`
     );
+
+    await new NotifyUserUseCase(usersRepository).execute({
+      owner,
+      rules,
+      size,
+      key,
+      deckName: title,
+      apkg,
+      cardCount: deliveredCardCount,
+    });
   } catch (error) {
     if (error instanceof PythonExitError) {
       console.error(`${logPrefix} python crash`, {

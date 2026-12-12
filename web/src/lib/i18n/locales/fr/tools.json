@@ -377,7 +377,7 @@
     "tagsAreHeading": "Les étiquettes sont des titres",
     "tagsAreStrikethrough": "Les étiquettes sont barrées",
     "emailWhenReady": "M'envoyer le paquet par e-mail quand il est prêt",
-    "emailHint": "Envoie le .apkg en pièce jointe pour les paquets de moins de 24 MB. Les paquets plus grands envoient toujours un lien de téléchargement.",
+    "emailHint": "Envoie le .apkg en pièce jointe pour les paquets de moins de 24 MB, et un lien de téléchargement pour les plus grands.",
     "cardOptions": "Options de carte",
     "cardOptionsDescPrefix": "Change le nom du paquet, les modèles et la conversion pour cette page uniquement.",
     "editYourDefaults": "Modifie tes valeurs par défaut",

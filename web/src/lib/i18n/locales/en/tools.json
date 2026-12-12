@@ -377,7 +377,7 @@
     "tagsAreHeading": "Tags are heading",
     "tagsAreStrikethrough": "Tags are strikethrough",
     "emailWhenReady": "Email the deck when it's ready",
-    "emailHint": "Sends the .apkg as an attachment for decks under 24 MB. Larger decks always email a download link.",
+    "emailHint": "Sends the .apkg as an attachment for decks under 24 MB, and a download link for larger decks.",
     "cardOptions": "Card options",
     "cardOptionsDescPrefix": "Change the deck name, templates, and conversion for this page only.",
     "editYourDefaults": "Edit your defaults",

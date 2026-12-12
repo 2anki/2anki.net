@@ -75,7 +75,7 @@ You can combine these. If you turn on both `toggle` and `bulleted_list_item`, bo
   - at the page level → tags every card on the page
 - **heading** — H1/H2/H3 headings become tags. Useful when your notes already have a heading hierarchy you want to keep as tags.
 
-**Email the deck when it's ready** — when on, the finished `.apkg` is emailed to your account address. Decks under 24 MB go as an attachment; larger decks include a download link instead.
+**Email the deck when it's ready** — when on, the finished `.apkg` is emailed to your account address. Decks under 24 MB go as an attachment; larger decks include a download link instead. When off, no deck email is sent, whatever the size.
 
 ### Card options
 

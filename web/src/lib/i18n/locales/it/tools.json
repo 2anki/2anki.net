@@ -377,7 +377,7 @@
     "tagsAreHeading": "I tag sono titoli",
     "tagsAreStrikethrough": "I tag sono barrati",
     "emailWhenReady": "Inviami il mazzo via email quando è pronto",
-    "emailHint": "Invia l'.apkg come allegato per i mazzi sotto i 24 MB. I mazzi più grandi ricevono sempre un link di download via email.",
+    "emailHint": "Invia l'.apkg come allegato per i mazzi sotto i 24 MB e un link di download per quelli più grandi.",
     "cardOptions": "Opzioni carta",
     "cardOptionsDescPrefix": "Cambia il nome del mazzo, i modelli e la conversione solo per questa pagina.",
     "editYourDefaults": "Modifica i tuoi valori predefiniti",

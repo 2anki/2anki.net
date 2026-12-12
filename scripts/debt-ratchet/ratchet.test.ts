@@ -28,12 +28,12 @@ const repoRoot = path.resolve(__dirname, '../..');
 
 const KNOWN_LAYER_SKIP_CEILING = 288;
 const DEBT_CEILINGS = {
-  'console-log': 99,
+  'console-log': 98,
   debugger: 0,
   'explicit-any': 242,
   'ts-ignore': 5,
   'disable-directive': 12,
-  'string-replacement': 127,
+  'string-replacement': 120,
 };
 
 function counts(partial: Partial<DebtCounts>): DebtCounts {

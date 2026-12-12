@@ -377,7 +377,7 @@
     "tagsAreHeading": "Tags zijn koppen",
     "tagsAreStrikethrough": "Tags zijn doorgestreept",
     "emailWhenReady": "Mail het deck wanneer het klaar is",
-    "emailHint": "Verstuurt de .apkg als bijlage voor decks onder 24 MB. Grotere decks mailen altijd een downloadlink.",
+    "emailHint": "Verstuurt de .apkg als bijlage voor decks onder 24 MB en een downloadlink voor grotere decks.",
     "cardOptions": "Kaartopties",
     "cardOptionsDescPrefix": "Wijzig de decknaam, sjablonen en conversie alleen voor deze pagina.",
     "editYourDefaults": "Bewerk je standaardwaarden",

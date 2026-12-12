@@ -1,10 +1,10 @@
 import type { Knex } from 'knex';
 
+import { OLD_UPLOAD_CLEANUP_HOUR_UTC } from '../../constants';
 import deleteOldUploads, { MS_21 } from './helpers/deleteOldUploads';
 import { runFileSystemCleanup } from './helpers/runFileSystemCleanup';
 
 export const MS_1_HOUR = 1000 * 60 * 60;
-export const OLD_UPLOAD_CLEANUP_HOUR_UTC = 3;
 
 /**
  * The old-upload sweep is anchored to the clock, not to process uptime. A

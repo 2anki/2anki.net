@@ -377,7 +377,7 @@
     "tagsAreHeading": "Tags são títulos",
     "tagsAreStrikethrough": "Tags são texto tachado",
     "emailWhenReady": "Enviar o baralho por e-mail quando estiver pronto",
-    "emailHint": "Envia o .apkg como anexo para baralhos abaixo de 24 MB. Baralhos maiores sempre recebem um link de download por e-mail.",
+    "emailHint": "Envia o .apkg como anexo para baralhos abaixo de 24 MB e um link de download para os maiores.",
     "cardOptions": "Opções de cartão",
     "cardOptionsDescPrefix": "Altere o nome do baralho, os modelos e a conversão só desta página.",
     "editYourDefaults": "Edite seus padrões",

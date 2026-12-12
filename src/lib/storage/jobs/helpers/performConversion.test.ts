@@ -1,4 +1,13 @@
 import { vi, type Mock, type MockInstance } from 'vitest';
+
+const sendgridSend = vi.hoisted(() =>
+  vi.fn().mockResolvedValue([{ statusCode: 202 }, {}])
+);
+vi.mock('@sendgrid/mail', () => {
+  const sgMailMock = { setApiKey: vi.fn(), send: sendgridSend };
+  return { ...sgMailMock, default: sgMailMock };
+});
+
 vi.mock('../../StorageHandler', () => ({
   __esModule: true,
   default: vi.fn().mockImplementation(function () {
@@ -2089,6 +2098,153 @@ describe('performConversion — log correlation', () => {
       baseRequest.id,
       '42',
       NOTION_TOKEN_EXPIRED_REASON
+    );
+  });
+});
+
+describe('performConversion — deck-ready email', () => {
+  let setJobFailedExecute: Mock;
+  let completeJobExecute: Mock;
+  let errorSpy: MockInstance;
+
+  beforeEach(async () => {
+    vi.clearAllMocks();
+    sendgridSend.mockReset();
+    sendgridSend.mockResolvedValue([{ statusCode: 202 }, {}]);
+    errorSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    vi.spyOn(console, 'info').mockImplementation(() => undefined);
+    vi.spyOn(console, 'debug').mockImplementation(() => undefined);
+
+    const { NotifyUserUseCase: RealNotifyUserUseCase } = await vi.importActual<
+      typeof import('../../../../usecases/jobs/NotifyUserUseCase')
+    >('../../../../usecases/jobs/NotifyUserUseCase');
+    const { EmailService } = await vi.importActual<
+      typeof import('../../../../services/EmailService/EmailService')
+    >('../../../../services/EmailService/EmailService');
+    const usersRepository = {
+      getEmailById: vi.fn().mockResolvedValue('learner@example.com'),
+    } as unknown as UsersRepository;
+    (NotifyUserUseCase as Mock).mockImplementation(function () {
+      return new RealNotifyUserUseCase(
+        usersRepository,
+        () => new EmailService('test-key', 'sender@example.com')
+      );
+    });
+
+    setJobFailedExecute = vi.fn().mockResolvedValue(undefined);
+    (SetJobFailedUseCase as Mock).mockImplementation(function () {
+      return { execute: setJobFailedExecute };
+    });
+    completeJobExecute = vi.fn().mockResolvedValue(undefined);
+    (CompleteJobUseCase as Mock).mockImplementation(function () {
+      return { execute: completeJobExecute };
+    });
+    (CreateJobWorkSpaceUseCase as Mock).mockImplementation(function () {
+      return {
+        execute: vi.fn().mockResolvedValue({
+          ws: {},
+          exporter: {},
+          settings: {},
+          bl: {},
+          rules: { EMAIL_NOTIFICATION: true },
+        }),
+      };
+    });
+    (CreateFlashcardsForJobUseCase as Mock).mockImplementation(function () {
+      return { execute: vi.fn().mockResolvedValue([{ cards: [1, 2, 3] }]) };
+    });
+    (CheckMonthlyCardLimitUseCase as Mock).mockImplementation(function () {
+      return { execute: vi.fn().mockResolvedValue(undefined) };
+    });
+    (BuildDeckForJobUseCase as Mock).mockImplementation(function () {
+      return {
+        execute: vi.fn().mockResolvedValue({
+          size: 1,
+          key: 'k',
+          apkg: Buffer.from('apkg'),
+        }),
+      };
+    });
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('names the deck by the page title, not the Notion page id', async () => {
+    await performConversion(mockDatabase, baseRequest);
+
+    expect(sendgridSend).toHaveBeenCalledTimes(1);
+    const msg = sendgridSend.mock.calls[0][0] as {
+      subject: string;
+      html: string;
+      attachments: { filename: string }[];
+    };
+    expect(msg.subject).toBe('Your «Free user page» deck is ready');
+    expect(msg.html).not.toContain(baseRequest.id);
+    expect(msg.attachments[0].filename).toBe('Free user page.apkg');
+  });
+
+  it('states the delivered count when the monthly limit cuts the deck', async () => {
+    (CheckMonthlyCardLimitUseCase as Mock).mockImplementation(function () {
+      return {
+        execute: vi
+          .fn()
+          .mockRejectedValue(
+            new MonthlyLimitError(99, 100, 1, '2026-07-01T00:00:00.000Z')
+          ),
+      };
+    });
+
+    await performConversion(mockDatabase, baseRequest);
+
+    const msg = sendgridSend.mock.calls[0][0] as { text: string };
+    expect(msg.text).toBe(
+      'Your deck is ready: Free user page, 1 card. It is attached to this email.'
+    );
+  });
+
+  it('sends no email when the monthly limit refuses the job', async () => {
+    (CheckMonthlyCardLimitUseCase as Mock).mockImplementation(function () {
+      return {
+        execute: vi
+          .fn()
+          .mockRejectedValue(
+            new MonthlyLimitError(100, 100, 0, '2026-07-01T00:00:00.000Z')
+          ),
+      };
+    });
+
+    await performConversion(mockDatabase, baseRequest);
+
+    expect(setJobFailedExecute).toHaveBeenCalledTimes(1);
+    expect(sendgridSend).not.toHaveBeenCalled();
+  });
+
+  it('completes the job before sending the email', async () => {
+    await performConversion(mockDatabase, baseRequest);
+
+    expect(completeJobExecute.mock.invocationCallOrder[0]).toBeLessThan(
+      sendgridSend.mock.invocationCallOrder[0]
+    );
+  });
+
+  it('leaves the job completed when the provider refuses the email', async () => {
+    sendgridSend.mockRejectedValue(
+      Object.assign(new Error('Forbidden'), { code: 403 })
+    );
+
+    await performConversion(mockDatabase, baseRequest);
+
+    expect(sendgridSend).toHaveBeenCalledTimes(1);
+    expect(completeJobExecute).toHaveBeenCalledTimes(1);
+    expect(setJobFailedExecute).not.toHaveBeenCalled();
+    expect(track).toHaveBeenCalledWith(
+      'conversion_succeeded',
+      expect.objectContaining({ userId: null })
+    );
+    expect(JSON.stringify(errorSpy.mock.calls)).not.toContain(
+      'learner@example.com'
     );
   });
 });
