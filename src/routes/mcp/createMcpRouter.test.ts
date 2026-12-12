@@ -8,6 +8,7 @@ import { InvalidTokenError } from '@modelcontextprotocol/sdk/server/auth/errors.
 import { InMemoryRateLimiter } from '../../lib/rateLimit/InMemoryRateLimiter';
 
 import { createMcpRouter, McpRouterDeps } from './createMcpRouter';
+import { defaultJsonBody } from '../middleware/jsonBodyLimits';
 
 const RESOURCE = 'https://2anki.net/mcp';
 
@@ -59,7 +60,7 @@ async function withServer(
   depsOverride?: Partial<McpRouterDeps>
 ): Promise<void> {
   const app = express();
-  app.use(express.json());
+  app.use(defaultJsonBody());
   app.use(
     createMcpRouter({
       provider: fakeProvider(),

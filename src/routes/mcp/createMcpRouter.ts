@@ -21,6 +21,7 @@ import { authorizationResponseIssuer } from './authorizationResponseIssuer';
 import { makeDropUnsupportedProtocolVersion } from './dropUnsupportedProtocolVersion';
 import { logMcpClientErrors } from './logMcpClientErrors';
 import { MCP_AUTHORIZE_PATH } from '../../lib/mcp/loginReturn';
+import { MCP_PATH, routeJsonBody } from '../middleware/jsonBodyLimits';
 
 export { MCP_AUTHORIZE_PATH };
 export const MCP_TOKEN_PATH = '/mcp/token';
@@ -182,9 +183,10 @@ export function createMcpRouter(deps: McpRouterDeps): express.Router {
   router.post('/', redirectToMcp);
 
   router.post(
-    '/mcp',
+    MCP_PATH,
     logMcpClientErrors(deps.logClientError),
     bearer,
+    routeJsonBody('post', MCP_PATH),
     makeDropUnsupportedProtocolVersion(deps.logClientError),
     deps.onAuthenticatedPost
   );

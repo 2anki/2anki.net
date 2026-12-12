@@ -12,6 +12,7 @@ import { IoDraftRepository } from '../data_layer/IoDraftRepository';
 import NotionRepository from '../data_layer/NotionRespository';
 import { getDatabase } from '../data_layer';
 import StorageHandler from '../lib/storage/StorageHandler';
+import { PHOTO_TO_DECK_PATH, routeJsonBody } from './middleware/jsonBodyLimits';
 
 const ImageOcclusionRouter = () => {
   const router = express.Router();
@@ -114,11 +115,8 @@ const ImageOcclusionRouter = () => {
    *       401:
    *         description: Authentication required
    */
-  router.post(
-    '/api/image-occlusion/draft',
-    RequireAuthentication,
-    express.json(),
-    (req, res) => dc.create(req, res)
+  router.post('/api/image-occlusion/draft', RequireAuthentication, (req, res) =>
+    dc.create(req, res)
   );
 
   /**
@@ -145,7 +143,6 @@ const ImageOcclusionRouter = () => {
   router.put(
     '/api/image-occlusion/draft/:id',
     RequireAuthentication,
-    express.json(),
     (req, res) => dc.update(req, res)
   );
 
@@ -276,9 +273,9 @@ const ImageOcclusionRouter = () => {
    *         description: Image too large
    */
   router.post(
-    '/api/image-occlusion/photo-to-deck',
+    PHOTO_TO_DECK_PATH,
     RequireAuthentication,
-    express.json({ limit: '20mb' }),
+    routeJsonBody('post', PHOTO_TO_DECK_PATH),
     (req, res) => ptf.create(req, res)
   );
 
@@ -313,7 +310,6 @@ const ImageOcclusionRouter = () => {
   router.post(
     '/api/image-occlusion/draft/notion-image',
     RequireAuthentication,
-    express.json(),
     (req, res) => dc.importFromNotion(req, res)
   );
 

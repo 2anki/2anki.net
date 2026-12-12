@@ -59,6 +59,7 @@ vi.mock('./middleware/RequireAuthentication', () => {
 });
 
 import ApkgRouter from './ApkgRouter';
+import { defaultJsonBody } from './middleware/jsonBodyLimits';
 import DownloadRouter from './DownloadRouter';
 import {
   COLD_LOAD_BUDGET_BYTES,
@@ -114,7 +115,7 @@ function storageCalls(
 
 async function withServer<T>(run: (base: string) => Promise<T>): Promise<T> {
   const app = express();
-  app.use(express.json());
+  app.use(defaultJsonBody());
   app.use(ApkgRouter());
   app.use(DownloadRouter());
   const server = http.createServer(app);

@@ -20,6 +20,7 @@ import { getAnthropicClient } from '../lib/claude/ClaudeService';
 import StorageHandler from '../lib/storage/StorageHandler';
 import RequireAuthentication from './middleware/RequireAuthentication';
 import RequirePayingJson from './middleware/RequirePayingJson';
+import { CHAT_MESSAGE_PATH, routeJsonBody } from './middleware/jsonBodyLimits';
 
 const chatUpload = multer({
   storage: multer.memoryStorage(),
@@ -219,9 +220,10 @@ const ChatRouter = () => {
    *         description: Chat requires a paid plan
    */
   router.post(
-    '/api/chat/message',
+    CHAT_MESSAGE_PATH,
     RequireAuthentication,
     RequirePayingJson,
+    routeJsonBody('post', CHAT_MESSAGE_PATH),
     chatUpload.array('files', 5),
     (req, res) => controller.sendMessage(req, res)
   );

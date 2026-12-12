@@ -1086,7 +1086,7 @@ const UserRouter = () => {
    *       401:
    *         description: Token verification failed or email required for new account
    */
-  router.post('/auth/apple/native', express.json(), (req, res) =>
+  router.post('/auth/apple/native', (req, res) =>
     controller.loginWithAppleNative(req, res)
   );
 

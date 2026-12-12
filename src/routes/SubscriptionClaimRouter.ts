@@ -68,25 +68,18 @@ const SubscriptionClaimRouter = () => {
     confirmPassUseCase
   );
 
-  router.post(
-    '/api/subscriptions/claim',
-    RequireAuthentication,
-    express.json(),
-    (req, res) => controller.initiate(req, res)
+  router.post('/api/subscriptions/claim', RequireAuthentication, (req, res) =>
+    controller.initiate(req, res)
   );
 
   router.post(
     '/api/subscriptions/claim/confirm',
     RequireAuthentication,
-    express.json(),
     (req, res) => controller.confirm(req, res)
   );
 
-  router.post(
-    '/api/passes/claim/confirm',
-    RequireAuthentication,
-    express.json(),
-    (req, res) => controller.confirmPass(req, res)
+  router.post('/api/passes/claim/confirm', RequireAuthentication, (req, res) =>
+    controller.confirmPass(req, res)
   );
 
   return router;
