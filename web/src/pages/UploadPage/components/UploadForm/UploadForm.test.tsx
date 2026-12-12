@@ -11199,6 +11199,79 @@ describe('UploadForm deck result and resends of kept files', () => {
     }
   );
 
+  const SAVED_RECOVERY_TOKEN = '5c1d9e2f-7a4b-4c3e-9f8a-2b6d0e1c7a54';
+
+  it.each([
+    {
+      row: 'after a dropped upload whose deck is found straight away',
+      savedToken: null,
+      lookups: [new Blob(['apkg'])],
+      landDeck: async (container: HTMLElement) => {
+        await submitFiles(container, ['lecture.pdf']);
+      },
+    },
+    {
+      row: 'after a dropped upload whose deck is found on Try again',
+      savedToken: null,
+      lookups: [null, new Blob(['apkg'])],
+      landDeck: async (container: HTMLElement) => {
+        await submitFiles(container, ['lecture.pdf']);
+        fireEvent.click(
+          await screen.findByRole('button', { name: 'Try again' })
+        );
+      },
+    },
+    {
+      row: 'after Continue on a saved file whose first lookup found nothing',
+      savedToken: SAVED_RECOVERY_TOKEN,
+      lookups: [null, new Blob(['apkg'])],
+      landDeck: async () => {
+        fireEvent.click(
+          await screen.findByRole('button', { name: 'Continue' })
+        );
+      },
+    },
+  ])(
+    "clears the drop-again notice when a signed-out pass buyer's deck lands by its recovery token $row",
+    async ({ savedToken, lookups, landDeck }) => {
+      stubSignedOutPassReturn();
+      if (savedToken != null) {
+        await saveInterruptedUpload({
+          recoveryToken: savedToken,
+          ownerId: null,
+          claudeResend: false,
+        });
+      }
+      globalThis.URL.createObjectURL = vi.fn(() => 'blob:recovered');
+      const getAnonymousRecoveredDeck = vi.fn();
+      for (const lookup of lookups) {
+        getAnonymousRecoveredDeck.mockResolvedValueOnce(lookup);
+      }
+      mockGet2ankiApi.mockReturnValue({
+        startPassCheckout: vi.fn(),
+        getUploads: vi.fn().mockResolvedValue([]),
+        getHeldDeck: vi.fn().mockResolvedValue(null),
+        getCheckoutPrices: vi.fn().mockResolvedValue(null),
+        claimHeldDeckWithPass: vi.fn().mockResolvedValue(statusResponse(404)),
+        resumeAiPreview: vi.fn().mockResolvedValue(statusResponse(404)),
+        getAnonymousRecoveredDeck,
+      } as unknown as ReturnType<typeof get2ankiApi>);
+      stubServer([networkDrop]);
+      const { container } = renderUploadForm(
+        <UploadForm setErrorMessage={vi.fn()} aiOn={false} />
+      );
+      expect(await screen.findByText(DROP_AGAIN_NOTICE)).toBeInTheDocument();
+
+      await landDeck(container);
+
+      expect(
+        await screen.findByRole('link', { name: 'Download deck' })
+      ).toHaveAttribute('href', 'blob:recovered');
+      expect(getAnonymousRecoveredDeck).toHaveBeenCalledTimes(lookups.length);
+      expect(screen.queryByText(DROP_AGAIN_NOTICE)).toBeNull();
+    }
+  );
+
   it.each([
     {
       row: 'the held deck is delivered',
