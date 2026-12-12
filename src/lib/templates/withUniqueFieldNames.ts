@@ -18,30 +18,31 @@ function ankiNameKey(name: string): string {
   return name.trim().toLowerCase();
 }
 
-function* uniqueCandidates(name: string): Generator<string> {
-  const base = name.trim();
-  yield `${base}+`;
-  for (let n = 2; ; n++) {
-    yield `${base}+${n}`;
-  }
+function suffixed(base: string, n: number): string {
+  return n === 1 ? `${base}+` : `${base}+${n}`;
 }
 
 function findRenames(names: string[]): Map<string, string> {
   const original = new Set(names.map(ankiNameKey));
   const taken = new Set<string>();
+  const nextSuffix = new Map<string, number>();
   const renames = new Map<string, string>();
   for (const name of names) {
-    if (taken.has(ankiNameKey(name))) {
-      for (const candidate of uniqueCandidates(name)) {
+    const baseKey = ankiNameKey(name);
+    if (taken.has(baseKey)) {
+      const base = name.trim();
+      for (let n = nextSuffix.get(baseKey) ?? 1; ; n++) {
+        const candidate = suffixed(base, n);
         const key = ankiNameKey(candidate);
         if (!taken.has(key) && !original.has(key)) {
           renames.set(name, candidate);
           taken.add(key);
+          nextSuffix.set(baseKey, n + 1);
           break;
         }
       }
     } else {
-      taken.add(ankiNameKey(name));
+      taken.add(baseKey);
     }
   }
   return renames;
@@ -70,6 +71,9 @@ function templateBytes(noteType: AnkiNoteType): number {
 export function withUniqueFieldNames(noteType: AnkiNoteType): AnkiNoteType {
   const renames = findRenames(noteType.flds.map((f) => f.name));
   if (renames.size === 0) return noteType;
+  if (templateBytes(noteType) > MAX_RENAMED_TEMPLATE_BYTES) {
+    throw new RenamedTemplatesTooLargeError();
+  }
   const renamed = {
     ...noteType,
     flds: noteType.flds.map((f) => ({
