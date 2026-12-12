@@ -613,6 +613,7 @@ export class EmailService implements IEmailService, AiGiftReminderMailer {
     }
     const strings = getEmailStrings(await this.resolveLanguage(to));
     const copy = strings.reEngagement;
+    const greetingName = cleanDeckName(name) ?? copy.namelessRecipient;
     const markup = RE_ENGAGEMENT_TEMPLATE.replace('{{title}}', copy.title)
       .replace('{{heading}}', copy.heading)
       .replace('{{body}}', copy.body)
@@ -621,9 +622,9 @@ export class EmailService implements IEmailService, AiGiftReminderMailer {
       .replace('{{bodyReply}}', copy.bodyReply)
       .replace('{{cta}}', copy.cta)
       .replace('{{unsubscribe}}', strings.commercialShared.unsubscribe)
-      .replaceAll('{{name}}', name)
       .replaceAll('{{ctaUrl}}', ctaUrl)
-      .replaceAll('{{unsubscribeUrl}}', unsubscribeUrl);
+      .replaceAll('{{unsubscribeUrl}}', unsubscribeUrl)
+      .replaceAll('{{name}}', () => escapeHtml(greetingName));
 
     const msg = {
       to,
@@ -631,8 +632,8 @@ export class EmailService implements IEmailService, AiGiftReminderMailer {
       from: this.defaultSender,
       subject: copy.subject,
       text: copy.text
-        .replaceAll('{{name}}', name)
-        .replaceAll('{{ctaUrl}}', ctaUrl),
+        .replaceAll('{{ctaUrl}}', ctaUrl)
+        .replaceAll('{{name}}', () => greetingName),
       html: markup,
       replyTo: 'support@2anki.net',
       categories: [EMAIL_CATEGORIES.reEngagement],
@@ -657,9 +658,11 @@ export class EmailService implements IEmailService, AiGiftReminderMailer {
 
     const hasConversion = lastConversion != null;
     const bodyText = hasConversion
-      ? copy.bodyWithConversion.replace(
-          '{{deckName}}',
-          () => lastConversion.deckName
+      ? copy.bodyWithConversion.replace('{{deckName}}', () =>
+          escapeHtml(
+            cleanDeckName(lastConversion.deckName) ??
+              strings.deckReady.untitledDeck
+          )
         )
       : copy.bodyNoConversion;
     const subject = hasConversion
@@ -673,14 +676,14 @@ export class EmailService implements IEmailService, AiGiftReminderMailer {
     const unsubscribeUrl = `${domain}/unsubscribe?uid=${token}`;
 
     const markup = INACTIVITY_WARNING_TEMPLATE.replace('{{title}}', subject)
-      .replace('{{bodyText}}', () => bodyText)
       .replace('{{passLine}}', copy.passLine)
       .replace('{{cta}}', copy.cta)
       .replace('{{housekeeping}}', housekeeping)
       .replace('{{signoff}}', copy.signoff)
       .replace('{{unsubscribe}}', strings.commercialShared.unsubscribe)
       .replace('{{ctaUrl}}', ctaUrl)
-      .replace('{{unsubscribeUrl}}', unsubscribeUrl);
+      .replace('{{unsubscribeUrl}}', unsubscribeUrl)
+      .replace('{{bodyText}}', () => bodyText);
 
     const $ = cheerio.load(markup);
     const text = $('body').text().replace(/\s+/g, ' ').trim();
@@ -1138,9 +1141,8 @@ export class EmailService implements IEmailService, AiGiftReminderMailer {
       return;
     }
 
-    const markup = SUBSCRIPTION_CANCELLED_TEMPLATE.replace(
-      '{{name}}',
-      name || 'there'
+    const markup = SUBSCRIPTION_CANCELLED_TEMPLATE.replace('{{name}}', () =>
+      escapeHtml(cleanDeckName(name) ?? 'there')
     );
 
     const $ = cheerio.load(markup);
@@ -1183,7 +1185,7 @@ export class EmailService implements IEmailService, AiGiftReminderMailer {
 
     const markup = SUBSCRIPTION_SCHEDULED_CANCELLATION_TEMPLATE.replace(
       '{{name}}',
-      name || 'there'
+      () => escapeHtml(cleanDeckName(name) ?? 'there')
     ).replace(/{{cancelDate}}/g, formattedDate);
 
     const $ = cheerio.load(markup);
@@ -1366,7 +1368,7 @@ export class EmailService implements IEmailService, AiGiftReminderMailer {
 
     const markup = SUBSCRIPTION_RECOVERY_TEMPLATE.replaceAll(
       '{{paidEmail}}',
-      paidEmail
+      () => escapeHtml(paidEmail)
     )
       .replaceAll('{{registerUrl}}', registerUrl)
       .replaceAll('{{accountUrl}}', accountUrl);
@@ -1399,7 +1401,7 @@ export class EmailService implements IEmailService, AiGiftReminderMailer {
     const markup = CONFIRM_EMAIL_NOTICE_TEMPLATE.replaceAll(
       '{{signInUrl}}',
       `${domain}/login`
-    ).replaceAll('{{email}}', to);
+    ).replaceAll('{{email}}', () => escapeHtml(to));
     const $ = cheerio.load(markup);
     const text = $('body').text().replace(/\s+/g, ' ').trim();
 

@@ -77,7 +77,7 @@
     "src/lib/setCanonicalLink.ts": 2,
     "src/lib/upload/latin1HeaderValue.ts": 1,
     "src/routes/knownRoutes.appRoutes.test.ts": 1,
-    "src/services/EmailService/EmailService.ts": 98,
+    "src/services/EmailService/EmailService.ts": 92,
     "src/services/NotionService/blocks/BlockCallout.tsx": 1,
     "src/usecases/ankify/inlineReviewMedia.ts": 4,
     "src/usecases/chat/ChatDeckUseCase.ts": 1,

@@ -40,6 +40,7 @@ export interface ReEngagementStrings {
   bodyReply: string;
   cta: string;
   text: string;
+  namelessRecipient: string;
 }
 
 export interface InactivityWarningStrings {
