@@ -8,6 +8,7 @@ import {
 } from '../lib/templates/exportNoteTypeToApkg';
 import { validateTemplateFields } from '../lib/templates/validateTemplateFields';
 import { checkExportBounds } from '../lib/templates/exportBounds';
+import { RenamedTemplatesTooLargeError } from '../lib/templates/withUniqueFieldNames';
 import {
   Starter,
   listConversionStarters,
@@ -234,7 +235,11 @@ class TemplatesController {
       res.setHeader('Content-Type', 'application/octet-stream');
       res.setHeader('Content-Disposition', buildContentDisposition(filename));
       res.send(buffer);
-    } catch {
+    } catch (error) {
+      if (error instanceof RenamedTemplatesTooLargeError) {
+        res.status(400).json({ error: error.message });
+        return;
+      }
       res.status(500).json({ error: 'Failed to generate APKG' });
     }
   }

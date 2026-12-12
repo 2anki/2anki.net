@@ -4,7 +4,7 @@ import { checkExportBounds } from './exportBounds';
 import { exportNoteTypeToApkg } from './exportNoteTypeToApkg';
 import { listEditorStarters } from '../../services/starters';
 
-const oneCardType = [{}];
+const oneCardType = [{ qfmt: '{{Front}}', afmt: '{{Front}}' }];
 const refused = {
   ok: false,
   message:

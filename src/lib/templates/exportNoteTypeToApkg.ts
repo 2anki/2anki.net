@@ -10,6 +10,7 @@ import {
   TemplateFieldValidationError,
   validateTemplateFields,
 } from './validateTemplateFields';
+import { withUniqueFieldNames } from './withUniqueFieldNames';
 
 const FIELD_SEPARATOR = '\x1f';
 
@@ -265,18 +266,12 @@ function insertPreviewNote(
   });
 }
 
-export async function exportNoteTypeToApkg(
+function buildCollection(
+  db: import('sql.js').Database,
   noteType: AnkiNoteType,
-  previewData: PreviewData = {}
-): Promise<Buffer> {
-  const validation = validateTemplateFields(noteType);
-  if (!validation.ok) {
-    throw new TemplateFieldValidationError(validation.missing, validation.message);
-  }
-
-  const SQL = await initSqlJs({ locateFile: locateSqlWasm });
-  const db = new SQL.Database();
-
+  modelNoteType: AnkiNoteType,
+  previewData: PreviewData
+): Uint8Array {
   buildSchema(db);
 
   const now = Math.floor(Date.now() / 1000);
@@ -284,7 +279,7 @@ export async function exportNoteTypeToApkg(
   const deckId = Date.now() + 1;
   const deckName = `2anki::${noteType.name}`;
 
-  const model = buildModel(noteType, modelId, deckId, now);
+  const model = buildModel(modelNoteType, modelId, deckId, now);
   const deck = buildDeck(deckId, deckName, now);
   const conf = buildConf(deckId, modelId);
   const dconf = buildDconf(now);
@@ -309,8 +304,27 @@ export async function exportNoteTypeToApkg(
     insertPreviewNote(db, noteType, previewData, modelId, deckId, now);
   }
 
-  const dbData = db.export();
-  db.close();
+  return db.export();
+}
+
+export async function exportNoteTypeToApkg(
+  noteType: AnkiNoteType,
+  previewData: PreviewData = {}
+): Promise<Buffer> {
+  const validation = validateTemplateFields(noteType);
+  if (!validation.ok) {
+    throw new TemplateFieldValidationError(validation.missing, validation.message);
+  }
+
+  const modelNoteType = withUniqueFieldNames(noteType);
+  const SQL = await initSqlJs({ locateFile: locateSqlWasm });
+  const db = new SQL.Database();
+  let dbData: Uint8Array;
+  try {
+    dbData = buildCollection(db, noteType, modelNoteType, previewData);
+  } finally {
+    db.close();
+  }
 
   const zip = zipSync({
     'collection.anki2': dbData,
