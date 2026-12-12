@@ -4,12 +4,6 @@ export interface IReEngagementRepository {
   hasBeenSent(userId: number): Promise<boolean>;
   recordSend(userId: number, token: string): Promise<number>;
   releaseSend(token: string): Promise<void>;
-  saveResponse(
-    emailId: number,
-    stoppedReason: string,
-    contentType: string,
-    comment: string | null
-  ): Promise<void>;
   findByToken(token: string): Promise<{ id: number; userId: number } | null>;
   getUsersToEmail(): Promise<
     Array<{ id: number; name: string; email: string }>
@@ -40,7 +34,6 @@ const DECK_EVENTS = [
 
 export class ReEngagementRepository implements IReEngagementRepository {
   private readonly emailsTable = 're_engagement_emails';
-  private readonly feedbackTable = 're_engagement_feedback';
 
   constructor(private readonly database: Knex) {}
 
@@ -64,20 +57,6 @@ export class ReEngagementRepository implements IReEngagementRepository {
 
   async releaseSend(token: string): Promise<void> {
     await this.buildReleaseSendQuery(token);
-  }
-
-  async saveResponse(
-    emailId: number,
-    stoppedReason: string,
-    contentType: string,
-    comment: string | null
-  ): Promise<void> {
-    await this.database(this.feedbackTable).insert({
-      email_id: emailId,
-      stopped_reason: stoppedReason,
-      content_type: contentType,
-      comment,
-    });
   }
 
   async findByToken(
@@ -182,12 +161,6 @@ export class ReEngagementRepository implements IReEngagementRepository {
 export class InMemoryReEngagementRepository implements IReEngagementRepository {
   private readonly sentUserIds = new Set<number>();
   private emails: Array<{ id: number; userId: number; token: string }> = [];
-  private responses: Array<{
-    emailId: number;
-    stoppedReason: string;
-    contentType: string;
-    comment: string | null;
-  }> = [];
   private nextId = 1;
   private usersToReturn: Array<{
     id: number;
@@ -218,15 +191,6 @@ export class InMemoryReEngagementRepository implements IReEngagementRepository {
     }
   }
 
-  async saveResponse(
-    emailId: number,
-    stoppedReason: string,
-    contentType: string,
-    comment: string | null
-  ): Promise<void> {
-    this.responses.push({ emailId, stoppedReason, contentType, comment });
-  }
-
   async findByToken(
     token: string
   ): Promise<{ id: number; userId: number } | null> {
@@ -243,10 +207,6 @@ export class InMemoryReEngagementRepository implements IReEngagementRepository {
     return this.usersToReturn.filter((u) => !this.sentUserIds.has(u.id));
   }
 
-  getResponses() {
-    return [...this.responses];
-  }
-
   getEmails() {
     return [...this.emails];
   }
@@ -254,7 +214,6 @@ export class InMemoryReEngagementRepository implements IReEngagementRepository {
   clear(): void {
     this.sentUserIds.clear();
     this.emails = [];
-    this.responses = [];
     this.nextId = 1;
     this.usersToReturn = [];
   }

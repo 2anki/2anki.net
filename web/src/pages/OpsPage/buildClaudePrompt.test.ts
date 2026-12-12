@@ -39,8 +39,6 @@ function makeBusiness(
     emoji_feedback_ratings: [{ rating: 5, count: 3 }],
     happy_score: null,
     emoji_feedback_comments: [],
-    reengagement_reasons_top: [],
-    reengagement_comments_recent: [],
     signup_countries_90d: [{ country: 'NO', count: 240 }],
     total_users: 12840,
     signups_24h: 31,
@@ -252,7 +250,6 @@ describe('buildClaudePrompt — business', () => {
       'business',
       makeBusiness({
         cancellation_comments_recent: [],
-        reengagement_comments_recent: [],
         happy_score: null,
         emoji_feedback_comments: [],
       })

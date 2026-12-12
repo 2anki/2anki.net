@@ -26,8 +26,6 @@ describe('GetBusinessMetricsUseCase', () => {
       emoji_feedback_ratings: [],
       emoji_feedback_comments: [],
       happy_score: [],
-      reengagement_reasons_top: [],
-      reengagement_comments_recent: [],
       signup_countries_90d: [],
       total_users: 19389,
       signups_24h: 31,

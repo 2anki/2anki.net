@@ -18,6 +18,4 @@ export type {
   EmojiFeedbackRatingCount as EmojiFeedbackRatingPoint,
   HappyScoreWindow,
   HappyScoreWindowLabel,
-  ReEngagementCommentEntry as ReEngagementCommentPoint,
-  ReEngagementReasonCount as ReEngagementReasonPoint,
 } from '@server/types/ops/feedbackRows';

@@ -51,7 +51,6 @@ function sanitizeStringsDeep<T>(value: T): T {
 function buildBusinessPrompt(payload: BusinessMetricsResponse): string {
   const hasUserText =
     (payload.cancellation_comments_recent?.length ?? 0) > 0 ||
-    (payload.reengagement_comments_recent?.length ?? 0) > 0 ||
     (payload.emoji_feedback_comments?.length ?? 0) > 0;
 
   const lines: string[] = ['## Business metrics — weekly revenue review', ''];
@@ -85,10 +84,6 @@ function buildBusinessPrompt(payload: BusinessMetricsResponse): string {
     jsonBlock(
       'Cancellation comments (recent)',
       sanitizeStringsDeep(payload.cancellation_comments_recent)
-    ),
-    jsonBlock(
-      'Re-engagement comments (recent)',
-      sanitizeStringsDeep(payload.reengagement_comments_recent)
     ),
     '',
     'Code path: src/usecases/ops/GetBusinessMetricsUseCase.ts (/api/ops/business/metrics)',

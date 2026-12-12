@@ -10,6 +10,7 @@ import {
   BusinessMetricsResponse,
 } from './BusinessMetricsService';
 import { InMemoryBusinessMetricsCacheRepository } from '../../data_layer/BusinessMetricsCacheRepository';
+import type { BusinessMetricKey } from '../../types/ops/BusinessMetrics';
 import { InMemoryCancellationFeedbackRepository } from '../../data_layer/CancellationFeedbackRepository';
 import {
   InMemoryUserSignupCountsRepository,
@@ -1412,6 +1413,26 @@ describe('BusinessMetricsService', () => {
           }),
         ])
       );
+    });
+  });
+
+  describe('removed re-engagement survey', () => {
+    it('leaves the survey metrics out, cached rows included', async () => {
+      const cacheRepository = new InMemoryBusinessMetricsCacheRepository();
+      await cacheRepository.upsertMany([
+        {
+          key: 'reengagement_reasons_top' as BusinessMetricKey,
+          value: [{ stopped_reason: 'Other', count: 1 }],
+          cachedAt: new Date(NOW_MS),
+          expiresAt: new Date(NOW_MS + 60_000),
+        },
+      ]);
+      const { service } = buildService({}, { cacheRepository });
+
+      const result = await service.getMetrics();
+
+      expect(result).not.toHaveProperty('reengagement_reasons_top');
+      expect(result).not.toHaveProperty('reengagement_comments_recent');
     });
   });
 

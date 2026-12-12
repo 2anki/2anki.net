@@ -36,8 +36,6 @@ const business = (
     emoji_feedback_ratings: null,
     emoji_feedback_comments: null,
     happy_score: null,
-    reengagement_reasons_top: null,
-    reengagement_comments_recent: null,
     signup_countries_90d: null,
     total_users: 14460,
     signups_24h: 30,

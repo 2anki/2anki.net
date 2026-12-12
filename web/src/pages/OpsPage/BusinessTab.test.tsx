@@ -95,18 +95,6 @@ const buildSampleMetrics = (
       created_at: '2026-05-08T12:00:00.000Z',
     },
   ],
-  reengagement_reasons_top: [
-    { stopped_reason: 'Switched to another tool', count: 6 },
-    { stopped_reason: 'No longer studying', count: 3 },
-  ],
-  reengagement_comments_recent: [
-    {
-      stopped_reason: 'Switched to another tool',
-      content_type: 'pdf',
-      comment: 'I moved to RemNote',
-      created_at: '2026-05-07T09:00:00.000Z',
-    },
-  ],
   signup_countries_90d: [
     { country: 'NO', count: 240 },
     { country: 'DE', count: 180 },
@@ -149,10 +137,11 @@ describe('BusinessTab', () => {
         </MemoryRouter>
       </QueryClientProvider>
     );
-    expect(document.querySelectorAll('details')).toHaveLength(8);
+    expect(document.querySelectorAll('details')).toHaveLength(7);
     expect(document.querySelectorAll('details[open]')).toHaveLength(0);
     expect(screen.getByText('Pass unlocks')).toBeInTheDocument();
     expect(screen.getByText('Paid value')).toBeInTheDocument();
+    expect(screen.queryByText('Re-engagement feedback')).toBeNull();
     expect(screen.queryByRole('button', { name: 'Check passes' })).toBeNull();
   });
 
@@ -263,12 +252,6 @@ describe('BusinessTab', () => {
       screen.getByText('Recent cancellation comments')
     ).toBeInTheDocument();
     expect(
-      screen.getByText('Why people stop, last 90 days')
-    ).toBeInTheDocument();
-    expect(
-      screen.getByText('Recent re-engagement comments')
-    ).toBeInTheDocument();
-    expect(
       screen.getByText('Signups by country, last 90 days')
     ).toBeInTheDocument();
   });
@@ -286,8 +269,6 @@ describe('BusinessTab', () => {
           failed_payments_weekly: [],
           cancellation_reasons_top: [],
           cancellation_comments_recent: [],
-          reengagement_reasons_top: [],
-          reengagement_comments_recent: [],
           signup_countries_90d: [],
         }),
     });
@@ -308,12 +289,6 @@ describe('BusinessTab', () => {
       screen.getByText('No cancellations recorded yet.')
     ).toBeInTheDocument();
     expect(screen.getByText('No free-text comments yet.')).toBeInTheDocument();
-    expect(
-      screen.getByText('No re-engagement feedback recorded yet.')
-    ).toBeInTheDocument();
-    expect(
-      screen.getByText('No re-engagement comments yet.')
-    ).toBeInTheDocument();
     expect(screen.getByText('No countries captured yet.')).toBeInTheDocument();
   });
 
