@@ -75,7 +75,10 @@ function streamWithoutLength(
   writeMore();
 }
 
+const serverEvents: string[] = [];
+
 const server = http.createServer((request, response) => {
+  serverEvents.push(`arrived ${request.url}`);
   if (request.url === '/at-limit.png') {
     streamWithoutLength(response, MAX_REMOTE_IMAGE_BYTES);
     return;
@@ -117,6 +120,7 @@ beforeEach(() => {
   stub.gets = 0;
   stub.timeouts.length = 0;
   heldResponses.length = 0;
+  serverEvents.length = 0;
   mockedLookup.mockImplementation(async () => [
     { address: '13.224.0.1', family: 4 },
   ]);
@@ -166,8 +170,21 @@ describe('createRemoteImageDownloader', () => {
     await vi.waitFor(() =>
       expect(heldResponses).toHaveLength(MAX_REMOTE_IMAGE_DOWNLOADS_IN_FLIGHT)
     );
-    expect(stub.gets).toBe(MAX_REMOTE_IMAGE_DOWNLOADS_IN_FLIGHT);
+    const probe = await createRemoteImageDownloader()(
+      'https://images.example.test/settle-probe.png',
+      REMOTE_IMAGE_IDLE_TIMEOUT_MS
+    );
+    expect(probe?.length).toBe(CHUNK.length);
+    expect(serverEvents).toEqual(
+      urls
+        .slice(0, MAX_REMOTE_IMAGE_DOWNLOADS_IN_FLIGHT)
+        .map((url) => `arrived ${new URL(url).pathname}`)
+        .concat('arrived /settle-probe.png')
+    );
 
+    heldResponses[0].once('finish', () =>
+      serverEvents.push(`ended ${urls[0]}`)
+    );
     heldResponses[0].writeHead(200, { 'content-type': 'image/png' });
     heldResponses[0].end(CHUNK);
 
@@ -176,6 +193,12 @@ describe('createRemoteImageDownloader', () => {
         MAX_REMOTE_IMAGE_DOWNLOADS_IN_FLIGHT + 1
       )
     );
+    const sixthPath = new URL(urls[MAX_REMOTE_IMAGE_DOWNLOADS_IN_FLIGHT])
+      .pathname;
+    expect(serverEvents.indexOf(`arrived ${sixthPath}`)).toBeGreaterThan(
+      serverEvents.indexOf(`ended ${urls[0]}`)
+    );
+    expect(serverEvents.indexOf(`ended ${urls[0]}`)).toBeGreaterThan(-1);
     for (const response of heldResponses.slice(1)) {
       response.writeHead(200, { 'content-type': 'image/png' });
       response.end(CHUNK);

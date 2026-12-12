@@ -2,5 +2,5 @@
   "id": "2026-12-12-oversize-linked-images",
   "date": "2026-12-12",
   "type": "fix",
-  "title": "Decks still build when an image in your notes is over 50 MB, with only that image left out"
+  "title": "Images your notes link to, and images hosted in Notion, are copied into the deck up to 50 MB each"
 }

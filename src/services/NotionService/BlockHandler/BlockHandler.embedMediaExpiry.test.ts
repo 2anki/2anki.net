@@ -176,6 +176,53 @@ describe('BlockHandler media expiry recovery', () => {
     expect(addMediaSpy.mock.calls[0][1]).toBe(recovered);
   });
 
+  test('embedVideoFile recovers a file-type video after expiry', async () => {
+    const recovered = Buffer.from('recovered-video-bytes');
+    mockedDownload.mockResolvedValueOnce(null).mockResolvedValueOnce(recovered);
+    const freshBlock = makeFileVideoBlock(
+      'https://notion.s3/video-fresh.mp4'
+    ) as unknown as GetBlockResponse;
+    const api = {
+      getBlock: vi.fn(async () => freshBlock),
+    } as unknown as NotionAPIWrapper;
+    const handler = new BlockHandler(exporter, api, new CardOption({}));
+
+    const result = await handler.embedVideoFile(
+      makeFileVideoBlock('https://notion.s3/video-expired.mp4')
+    );
+
+    expect(result).toMatch(/^<video controls src=".+\.mp4"><\/video>$/);
+    expect(api.getBlock).toHaveBeenCalledTimes(1);
+    expect(api.getBlock).toHaveBeenCalledWith('video-file-1');
+    expect(mockedDownload.mock.calls).toEqual([
+      ['https://notion.s3/video-expired.mp4', 100 * 1024 * 1024],
+      ['https://notion.s3/video-fresh.mp4', 100 * 1024 * 1024],
+    ]);
+    expect(addMediaSpy).toHaveBeenCalledTimes(1);
+    expect(addMediaSpy.mock.calls[0][1]).toBe(recovered);
+    expect(handler.droppedFileAssetCount).toBe(0);
+  });
+
+  test('embedVideoFile embeds a video at or under its limit', async () => {
+    const video = Buffer.from('video-bytes');
+    mockedDownload.mockResolvedValueOnce(video);
+    const api = { getBlock: vi.fn() } as unknown as NotionAPIWrapper;
+    const handler = new BlockHandler(exporter, api, new CardOption({}));
+
+    const result = await handler.embedVideoFile(
+      makeFileVideoBlock('https://notion.s3/video-small.mp4')
+    );
+
+    expect(result).toMatch(/^<video controls src=".+\.mp4"><\/video>$/);
+    expect(api.getBlock).not.toHaveBeenCalled();
+    expect(mockedDownload).toHaveBeenCalledWith(
+      'https://notion.s3/video-small.mp4',
+      100 * 1024 * 1024
+    );
+    expect(addMediaSpy.mock.calls[0][1]).toBe(video);
+    expect(handler.droppedFileAssetCount).toBe(0);
+  });
+
   test('embedFile recovers a file-type attachment after expiry', async () => {
     const recovered = Buffer.from('recovered-file-bytes');
     mockedDownload.mockResolvedValueOnce(null).mockResolvedValueOnce(recovered);
