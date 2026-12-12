@@ -1,5 +1,6 @@
 import { AI_FILE_CONCURRENCY } from '../../../lib/claude/aiFileConcurrency';
 import { vi, type Mock, type MockInstance } from 'vitest';
+import { EmptyDeckError } from '../../../usecases/jobs/EmptyDeckError';
 import { isLockedPdfError } from '../../../usecases/jobs/jobFailureReason';
 import fsModule from 'node:fs';
 import os from 'node:os';
@@ -3377,6 +3378,43 @@ describe('PrepareDeck — a .pptx read by the real slide extractor', () => {
       ]);
     }
   );
+});
+
+describe('PrepareDeck with a zip archive named .csv', () => {
+  const archive = {
+    name: 'export.csv',
+    contents: Buffer.from(zipSync({ 'data.bin': strToU8('not a sheet') })),
+  };
+
+  it.each([
+    ['free', false],
+    ['paying', true],
+  ])('says a %s upload holds no cards', async (_label, paying) => {
+    await expect(
+      PrepareDeck({
+        name: archive.name,
+        files: [archive],
+        settings: makeSettings({}),
+        noLimits: paying,
+        workspace: makeWorkspace(),
+      })
+    ).rejects.toBeInstanceOf(EmptyDeckError);
+  });
+
+  it('still converts the readable file next to it', async () => {
+    const result = await PrepareDeck({
+      name: 'cards.csv',
+      files: [
+        { name: 'cards.csv', contents: Buffer.from('Dog,Animal\n') },
+        archive,
+      ],
+      settings: makeSettings({}),
+      noLimits: true,
+      workspace: makeWorkspace(),
+    });
+
+    expect(result?.cardCount).toBe(1);
+  });
 });
 
 describe('PrepareDeck — two-way cards from convert_to_deck options', () => {

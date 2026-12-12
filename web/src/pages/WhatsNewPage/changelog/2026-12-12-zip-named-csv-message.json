@@ -1,0 +1,6 @@
+{
+  "id": "2026-12-12-zip-named-csv-message",
+  "date": "2026-12-12",
+  "type": "fix",
+  "title": "Uploads say no cards were found when a .csv file is really a zip archive"
+}
