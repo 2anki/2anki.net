@@ -2,5 +2,5 @@
   "id": "2026-12-12-notion-signin-confirms-email",
   "date": "2026-12-12",
   "type": "fix",
-  "title": "Sign in with Notion confirms your email address when Notion has verified it, so there is no separate link to click"
+  "title": "Sign in with Notion confirms your email address when Notion has verified it. If Notion has not, sign in with the email link instead"
 }

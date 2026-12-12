@@ -18,7 +18,12 @@ const notionProvesAddress = (
   `and "u"."signup_origin" = ${signupOriginBinding} ` +
   "and lower(trim(nt.notion_owner -> 'user' -> 'person' ->> 'email')) = lower(trim(u.email)) " +
   "and nt.notion_owner -> 'user' -> 'person' ->> 'email_verified' = 'true' " +
-  'and not exists (select 1 from "subscriptions" as "s" where lower(trim(s.email)) = lower(trim(u.email)))';
+  'and not exists (select 1 from "subscriptions" as "s" where lower(trim(s.email)) = lower(trim(u.email))) ' +
+  'and not exists (select 1 from "access_tokens" as "at" where "at"."owner" = "u"."id") ' +
+  'and not exists (select 1 from "mcp_access_tokens" as "mat" where "mat"."user_id" = "u"."id" and "mat"."revoked_at" is null) ' +
+  'and not exists (select 1 from "mcp_refresh_tokens" as "mrt" where "mrt"."user_id" = "u"."id" and "mrt"."revoked_at" is null) ' +
+  'and not exists (select 1 from "mcp_authorization_codes" as "mac" where "mac"."user_id" = "u"."id" and "mac"."consumed_at" is null) ' +
+  'and not exists (select 1 from "email_change_tokens" as "ect" where "ect"."user_id" = "u"."id" and "ect"."consumed_at" is null)';
 
 describe('UsersRepository Notion-proven address backfill SQL', () => {
   it('pages through unconfirmed accounts created through Notion whose own address Notion verified, in id order', () => {

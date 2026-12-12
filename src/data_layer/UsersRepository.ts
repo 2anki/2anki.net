@@ -244,7 +244,30 @@ class UsersRepository {
         this.database('subscriptions as s')
           .select(this.database.raw('1'))
           .whereRaw('lower(trim(s.email)) = lower(trim(u.email))')
+      )
+      .whereNotExists(
+        this.database('access_tokens as at')
+          .select(this.database.raw('1'))
+          .where('at.owner', this.database.ref('u.id'))
+      )
+      .whereNotExists(this.openRowsOf('mcp_access_tokens as mat', 'revoked_at'))
+      .whereNotExists(
+        this.openRowsOf('mcp_refresh_tokens as mrt', 'revoked_at')
+      )
+      .whereNotExists(
+        this.openRowsOf('mcp_authorization_codes as mac', 'consumed_at')
+      )
+      .whereNotExists(
+        this.openRowsOf('email_change_tokens as ect', 'consumed_at')
       );
+  }
+
+  private openRowsOf(tableWithAlias: string, closedAtColumn: string) {
+    const alias = tableWithAlias.split(' as ')[1];
+    return this.database(tableWithAlias)
+      .select(this.database.raw('1'))
+      .where(`${alias}.user_id`, this.database.ref('u.id'))
+      .whereNull(`${alias}.${closedAtColumn}`);
   }
 
   buildNotionProvenAccountsPageQuery(afterId: number, limit: number) {
@@ -664,7 +687,7 @@ class UsersRepository {
   // Someone just proved this mailbox. Every paid row lands on it, and signup
   // proved nothing, so whoever set this account up loses its sessions, MCP
   // access and pending email change, or the plan would go to them too. Returns
-  // whether it did. Notion sign-in stays: Notion's address counts as the owner's.
+  // whether it did.
   private async endAccessOfUnprovenHolder(
     trx: Knex.Transaction,
     userId: string
