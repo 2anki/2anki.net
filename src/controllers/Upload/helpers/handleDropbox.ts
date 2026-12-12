@@ -1,4 +1,5 @@
 import express from 'express';
+import axios, { AxiosError } from 'axios';
 
 import {
   DropboxFile,
@@ -7,17 +8,83 @@ import {
 import instrumentedAxios from '../../../services/observability/instrumentedAxios';
 import { isPaying } from '../../../lib/isPaying';
 import { getUploadLimits } from '../../../lib/misc/getUploadLimits';
+import { REQUEST_TIMEOUT_MS } from '../../../lib/httpServerTimeouts';
 import { handleUploadLimitError } from './handleUploadLimitError';
 import { getDatabase } from '../../../data_layer';
 import { getOwner } from '../../../lib/User/getOwner';
 import { isEmptyUpload } from './isEmptyUpload';
 import { getFilesOrEmpty } from './getFilesOrEmpty';
 
+const TOO_LARGE_BODY = {
+  code: 'too_large',
+  message:
+    'Upload failed — the file is over your plan’s size limit. Try splitting it.',
+};
+
+interface DownloadedDropboxFile {
+  originalname: string;
+  size: number;
+  buffer: Buffer;
+}
+
+class DropboxDownloadTooLargeError extends Error {}
+
+function isOverMaxContentLength(error: unknown): boolean {
+  return (
+    axios.isAxiosError(error) &&
+    error.code === AxiosError.ERR_BAD_RESPONSE &&
+    error.message.startsWith('maxContentLength')
+  );
+}
+
+function toBuffer(data: ArrayBuffer | Buffer): Buffer {
+  return Buffer.isBuffer(data) ? data : Buffer.from(data);
+}
+
+async function downloadWithinBudget(
+  files: DropboxFile[],
+  budgetBytes: number,
+  signal: AbortSignal
+): Promise<DownloadedDropboxFile[]> {
+  const downloaded: DownloadedDropboxFile[] = [];
+  let usedBytes = 0;
+  for (const file of files) {
+    const remainingBytes = budgetBytes - usedBytes;
+    let buffer: Buffer;
+    try {
+      const contents = await instrumentedAxios.get<ArrayBuffer | Buffer>(
+        'dropbox',
+        file.link,
+        {
+          responseType: 'arraybuffer',
+          maxContentLength: remainingBytes,
+          maxBodyLength: remainingBytes,
+          signal,
+        }
+      );
+      buffer = toBuffer(contents.data);
+    } catch (error) {
+      if (isOverMaxContentLength(error)) {
+        throw new DropboxDownloadTooLargeError();
+      }
+      throw error;
+    }
+    usedBytes += buffer.length;
+    if (usedBytes > budgetBytes) {
+      throw new DropboxDownloadTooLargeError();
+    }
+    downloaded.push({ originalname: file.name, size: buffer.length, buffer });
+  }
+  return downloaded;
+}
+
 export async function handleDropbox(
   req: express.Request,
   res: express.Response,
   handleUpload: (req: express.Request, res: express.Response) => void
 ) {
+  const deadline = new AbortController();
+  const deadlineTimer = setTimeout(() => deadline.abort(), REQUEST_TIMEOUT_MS);
   try {
     const files = getFilesOrEmpty<DropboxFile>(req.body);
     if (isEmptyUpload(files)) {
@@ -43,25 +110,24 @@ export async function handleDropbox(
       console.log('Not storing anon users dropbox files');
     }
     // @ts-ignore
-    req.files = await Promise.all(
-      files.map(async (file) => {
-        const contents = await instrumentedAxios.get<ArrayBuffer>(
-          'dropbox',
-          file.link,
-          {
-            responseType: 'arraybuffer',
-          }
-        );
-        return {
-          originalname: file.name,
-          size: file.bytes,
-          buffer: Buffer.from(contents.data),
-        };
-      })
+    req.files = await downloadWithinBudget(
+      files,
+      limits.fileSize,
+      deadline.signal
     );
     handleUpload(req, res);
   } catch (error) {
+    if (error instanceof DropboxDownloadTooLargeError) {
+      console.info('[handleDropbox] refused a download over the size cap', {
+        requestId: res.locals.requestId,
+        paying: isPaying(res.locals),
+      });
+      res.status(413).json(TOO_LARGE_BODY);
+      return;
+    }
     console.debug('Error handling dropbox files', error);
     res.status(400).json({ error: 'Error handling dropbox files' });
+  } finally {
+    clearTimeout(deadlineTimer);
   }
 }
