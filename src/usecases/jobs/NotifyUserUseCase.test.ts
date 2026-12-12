@@ -158,15 +158,62 @@ describe('NotifyUserUseCase', () => {
   it('keeps a line break in the title out of the subject header', async () => {
     await useCaseFor('a@example.com').execute({
       ...baseInput,
-      deckName: 'Week 1\r\nBcc: someone@example.com',
+      deckName: 'Week 1\r\nBcc: someone',
       rules: makeRules(true),
       size: 5,
     });
 
     expect(lastMessage().subject).toBe(
-      'Your «Week 1 Bcc: someone@example.com» deck is ready'
+      'Your «Week 1 Bcc: someone» deck is ready'
     );
   });
+
+  it.each([5, 25])(
+    'keeps a link in the title out of the whole %i MB email',
+    async (size) => {
+      await useCaseFor('a@example.com').execute({
+        ...baseInput,
+        deckName: 'https://evil.example/claim',
+        rules: makeRules(true),
+        size,
+      });
+
+      const msg = lastMessage();
+      expect(msg.subject).toBe('Your «Untitled deck» deck is ready');
+      expect(JSON.stringify(msg)).not.toContain('evil.example');
+    }
+  );
+
+  it('falls back to Untitled deck when the title is not a string', async () => {
+    await useCaseFor('a@example.com').execute({
+      ...baseInput,
+      deckName: { text: 'evil.example' } as unknown as string,
+      rules: makeRules(true),
+      size: 5,
+    });
+
+    expect(lastMessage().subject).toBe('Your «Untitled deck» deck is ready');
+  });
+
+  it.each([5, 25])(
+    'keeps template placeholders in the title literal in the %i MB email',
+    async (size) => {
+      const deckName = '{{heading}} {{link}} {{cta}} {{cardCountSuffix}}';
+
+      await useCaseFor('a@example.com').execute({
+        ...baseInput,
+        deckName,
+        rules: makeRules(true),
+        size,
+      });
+
+      const msg = lastMessage();
+      expect(msg.subject).toBe(`Your «${deckName}» deck is ready`);
+      expect(msg.html).toContain(
+        `<span style="font-weight: 500;">${deckName}</span>, 34 cards`
+      );
+    }
+  );
 
   it('renders the link email in German for a German account', async () => {
     await useCaseFor('de@example.com', 'de').execute({
