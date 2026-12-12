@@ -32,6 +32,7 @@ Every PR is checked against it: does this make creating flashcards on 2anki.net 
 ## Entry points
 
 - Each layer under `src/` (routes → controllers → usecases → services → data_layer) has its own CLAUDE.md — read it before editing.
+- Feature map and verify skill: `.claude/skills/verify-2anki/`. `features/` lists each feature's web routes, API routes and entry files; the skill drives the local stack to prove a change.
 - Hot path docs — read the matching one before touching that surface: `src/lib/parser/FEATURE.md`, `src/services/NotionService/FEATURE.md`, `src/services/observability/FEATURE.md`, `src/lib/ankify/FEATURE.md`, `src/lib/claude/FEATURE.md`
 - Copy and voice guide: `VOICE.md` — read before writing or changing any user-facing string
 - MCP server setup: `.claude/MCP_README.md`
