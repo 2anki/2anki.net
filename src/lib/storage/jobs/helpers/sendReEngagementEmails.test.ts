@@ -377,11 +377,11 @@ describe('sendReEngagementEmails: who gets the email', () => {
     expect(await emailedNames()).toEqual([]);
   });
 
-  it('emails an account that signed up with Notion, whose address Notion vouches for', async () => {
+  it('does not email an unconfirmed account because it connected a Notion workspace', async () => {
     const userId = await addAccount('Nadia', { verified: false });
     await database('notion_tokens').insert({ owner: userId });
 
-    expect(await emailedNames()).toEqual(['Nadia']);
+    expect(await emailedNames()).toEqual([]);
   });
 
   it('emails a confirmed account and skips an unconfirmed one in the same run', async () => {

@@ -143,15 +143,7 @@ export class ReEngagementRepository implements IReEngagementRepository {
       .where('users.created_at', '>=', new Date(now.getTime() - 4 * DAY_MS))
       .where('users.created_at', '<', new Date(now.getTime() - 3 * DAY_MS))
       .where('users.cards_used_this_month', 0)
-      .where((proven) => {
-        proven
-          .where('users.email_verified', true)
-          .orWhereExists(
-            this.database('notion_tokens')
-              .whereRaw('notion_tokens.owner = users.id')
-              .limit(1)
-          );
-      })
+      .where('users.email_verified', true)
       .whereNotExists(
         this.database('events')
           .whereRaw('events.user_id = users.id')

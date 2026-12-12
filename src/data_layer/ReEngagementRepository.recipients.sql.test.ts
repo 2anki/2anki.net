@@ -30,10 +30,12 @@ describe('ReEngagementRepository recipients SQL', () => {
     );
   });
 
-  it('takes only accounts whose address was confirmed or that signed in with Notion', () => {
-    expect(sql()).toContain(
-      '("users"."email_verified" = true or exists (select * from "notion_tokens" where notion_tokens.owner = users.id limit 1))'
-    );
+  it('takes only accounts whose address was confirmed', () => {
+    expect(sql()).toContain('"users"."email_verified" = true');
+  });
+
+  it('does not take a connected Notion workspace as proof of the address', () => {
+    expect(sql()).not.toContain('notion_tokens');
   });
 
   it('leaves out an account with cards counted this month', () => {
