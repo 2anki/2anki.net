@@ -45,7 +45,7 @@ describe('the deck-ready link email and the upload cleanup share one hour', () =
     vi.useRealTimers();
   });
 
-  it('states the hour the old-upload cleanup actually runs', async () => {
+  it('states the configured cleanup hour in the link email', async () => {
     await new EmailService('test-key', DEFAULT_SENDER).sendConversionLinkEmail(
       'a@example.com',
       'Anatomy',
@@ -57,7 +57,9 @@ describe('the deck-ready link email and the upload cleanup share one hour', () =
     expect(msg.html).toContain('05:00 UTC');
     expect(msg.text).toContain('05:00 UTC');
     expect(msg.html).not.toContain('24 hours');
+  });
 
+  it('runs the old-upload cleanup at the same configured hour', () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date(Date.UTC(2026, 8, 28, 4, 30, 0)));
     vi.spyOn(console, 'info').mockImplementation(() => undefined);
