@@ -1,0 +1,14 @@
+{
+  "done": {
+    "pageTitle": "Baja confirmada — 2anki",
+    "title": "Te has dado de baja",
+    "body": "Ya no recibirás ofertas ni recordatorios de 2anki. Los correos que tú pidas, como los enlaces de inicio de sesión, seguirán llegando.",
+    "cta": "Ir a 2anki"
+  },
+  "invalid": {
+    "pageTitle": "Enlace no válido — 2anki",
+    "title": "Este enlace para darte de baja ya no funciona",
+    "body": "2anki no pudo relacionar este enlace con ninguna dirección de correo. Si 2anki te sigue enviando correos, escribe a support@2anki.net.",
+    "cta": "Escribir a support@2anki.net"
+  }
+}

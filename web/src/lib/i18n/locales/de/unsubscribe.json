@@ -1,0 +1,14 @@
+{
+  "done": {
+    "pageTitle": "Abgemeldet — 2anki",
+    "title": "Du bist abgemeldet",
+    "body": "Du bekommst keine Angebote oder Erinnerungen mehr von 2anki. E-Mails, die du selbst anforderst, wie Anmeldelinks, kommen weiterhin an.",
+    "cta": "Zu 2anki"
+  },
+  "invalid": {
+    "pageTitle": "Link nicht mehr gültig — 2anki",
+    "title": "Dieser Abmeldelink funktioniert nicht mehr",
+    "body": "2anki konnte diesen Link keiner E-Mail-Adresse zuordnen. Wenn du weiterhin E-Mails von 2anki bekommst, schreib an support@2anki.net.",
+    "cta": "E-Mail an support@2anki.net"
+  }
+}

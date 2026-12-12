@@ -1,0 +1,6 @@
+{
+  "id": "2026-12-12-unsubscribe-without-account",
+  "date": "2026-12-12",
+  "type": "fix",
+  "title": "Unsubscribe links in 2anki emails work without an account, and mail apps show an unsubscribe button"
+}

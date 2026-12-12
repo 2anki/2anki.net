@@ -1,20 +1,13 @@
 import { Request, Response } from 'express';
 
 import type { IReEngagementRepository } from '../data_layer/ReEngagementRepository';
-import type { IEmailPreferencesRepository } from '../data_layer/EmailPreferencesRepository';
 import { SubmitReEngagementFeedbackUseCase } from '../usecases/SubmitReEngagementFeedbackUseCase';
-import { UpdateEmailPreferencesUseCase } from '../usecases/UpdateEmailPreferencesUseCase';
 
 export class ReEngagementController {
   private readonly submitUseCase: SubmitReEngagementFeedbackUseCase;
-  private readonly updatePrefsUseCase: UpdateEmailPreferencesUseCase;
 
-  constructor(
-    private readonly repo: IReEngagementRepository,
-    private readonly prefRepo: IEmailPreferencesRepository
-  ) {
+  constructor(private readonly repo: IReEngagementRepository) {
     this.submitUseCase = new SubmitReEngagementFeedbackUseCase(repo);
-    this.updatePrefsUseCase = new UpdateEmailPreferencesUseCase(prefRepo);
   }
 
   redirectSurveyLink(res: Response): void {
@@ -57,26 +50,5 @@ export class ReEngagementController {
     }
 
     res.status(200).json({ message: 'Thank you for your feedback!' });
-  }
-
-  async unsubscribe(req: Request, res: Response): Promise<void> {
-    const uid = req.query['uid'];
-    if (typeof uid !== 'string' || uid.trim().length === 0) {
-      res.status(400).json({ message: 'uid is required.' });
-      return;
-    }
-
-    const record = await this.repo.findByToken(uid.trim());
-    if (record == null) {
-      res.status(404).json({ message: 'Unsubscribe link not found.' });
-      return;
-    }
-
-    await this.updatePrefsUseCase.execute({
-      userId: record.userId,
-      marketingOptOut: true,
-    });
-
-    res.status(200).json({ message: 'You have been unsubscribed.' });
   }
 }
