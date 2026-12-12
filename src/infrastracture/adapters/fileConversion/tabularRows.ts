@@ -109,7 +109,7 @@ const ZIP_SIGNATURE_LETTERS = Buffer.from('PK');
 const HIGHEST_ZIP_RECORD_BYTE = 0x08;
 
 // The same four bytes SheetJS looks at before it opens its input as a zip.
-function opensAsZipArchive(buffer: Buffer): boolean {
+export function opensAsZipArchive(buffer: Buffer): boolean {
   const bytes = withoutByteOrderMark(buffer);
   return (
     bytes.subarray(0, 2).equals(ZIP_SIGNATURE_LETTERS) &&
