@@ -22,7 +22,6 @@ import { ReturnRateMetricsService } from '../services/ops/ReturnRateMetricsServi
 import { BusinessMetricsCacheRepository } from '../data_layer/BusinessMetricsCacheRepository';
 import { CancellationFeedbackRepository } from '../data_layer/CancellationFeedbackRepository';
 import { EmojiFeedbackRepository } from '../data_layer/EmojiFeedbackRepository';
-import { ReEngagementFeedbackRepository } from '../data_layer/ReEngagementFeedbackRepository';
 import UsersRepository from '../data_layer/UsersRepository';
 import { UserPreferencesRepository } from '../data_layer/UserPreferencesRepository';
 import { SetBlockIdIdentityUseCase } from '../usecases/ops/SetBlockIdIdentityUseCase';
@@ -124,7 +123,6 @@ const OpsRouter = () => {
     cancellationRepository: new CancellationFeedbackRepository(database),
     emojiFeedbackRepository: new EmojiFeedbackRepository(database),
     happyScoreAskRepository: new EventsRepository(database),
-    reengagementRepository: new ReEngagementFeedbackRepository(database),
     signupCountryRepository: new UsersRepository(database),
     signupCountsRepository: new UsersRepository(database),
     subscriptionsRepository: new SubscriptionsSourceRepository(database),
