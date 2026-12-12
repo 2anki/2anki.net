@@ -8,6 +8,7 @@ import {
   LARGE_JSON_ROUTES,
   defaultJsonBody,
   routeJsonBody,
+  routeJsonBodyForSignedIn,
 } from './jsonBodyLimits';
 import { sendErrorResponse } from './ErrorHandler';
 import {
@@ -189,6 +190,14 @@ describe('LARGE_JSON_ROUTES', () => {
 describe('routeJsonBody', () => {
   it('refuses a route that is not listed, so a limit cannot be set in two places', () => {
     expect(() => routeJsonBody('post', '/api/not-listed')).toThrow(
+      'No JSON body limit is listed for POST /api/not-listed'
+    );
+  });
+});
+
+describe('routeJsonBodyForSignedIn', () => {
+  it('refuses a route that is not listed, so a limit cannot be set in two places', () => {
+    expect(() => routeJsonBodyForSignedIn('post', '/api/not-listed')).toThrow(
       'No JSON body limit is listed for POST /api/not-listed'
     );
   });

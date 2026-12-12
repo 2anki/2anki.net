@@ -1,5 +1,7 @@
 import express, { type RequestHandler } from 'express';
 
+import { getOwner } from '../../lib/User/getOwner';
+
 const MB = 1024 * 1024;
 
 export const DEFAULT_JSON_BODY_LIMIT_BYTES = 1 * MB;
@@ -76,6 +78,26 @@ export function routeJsonBody(
 ): RequestHandler {
   const route = findLargeRoute(method, path);
   return parseJson(route.limitBytes, `${method.toUpperCase()} ${route.path}`);
+}
+
+export function routeJsonBodyForSignedIn(
+  method: JsonRouteMethod,
+  path: string
+): RequestHandler {
+  const route = findLargeRoute(method, path);
+  const label = `${method.toUpperCase()} ${route.path}`;
+  const parseSignedIn = parseJson(route.limitBytes, label);
+  const parseSignedOut = parseJson(
+    DEFAULT_JSON_BODY_LIMIT_BYTES,
+    `${label} signed-out`
+  );
+  return (req, res, next) => {
+    if (getOwner(res) == null) {
+      parseSignedOut(req, res, next);
+      return;
+    }
+    parseSignedIn(req, res, next);
+  };
 }
 
 export function defaultJsonBody(): RequestHandler[] {

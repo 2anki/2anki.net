@@ -35,6 +35,16 @@ vi.mock('./middleware/RequireAuthentication', () => ({
     res.locals.owner = signedIn.owner;
     next();
   },
+  OptionalAuthentication: (
+    _req: express.Request,
+    res: express.Response,
+    next: express.NextFunction
+  ) => {
+    if (signedIn.owner != null) {
+      res.locals.owner = signedIn.owner;
+    }
+    next();
+  },
 }));
 
 import TemplatesRouter from './TemplatesRouter';
