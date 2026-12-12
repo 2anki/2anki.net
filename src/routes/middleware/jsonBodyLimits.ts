@@ -16,12 +16,21 @@ export const PHOTO_TO_DECK_PATH = '/api/image-occlusion/photo-to-deck';
 export const MCP_PATH = '/mcp';
 export const CHAT_MESSAGE_PATH = '/api/chat/message';
 export const DOWNLOAD_EDITED_APKG_PATH = '/api/apkg/:key/download-edited';
+export const SAVE_USER_TEMPLATES_PATH = '/api/templates/user';
+export const CREATE_TEMPLATES_PATH = '/api/templates/create';
+export const EXPORT_TEMPLATE_PATH = '/api/templates/export';
+
+export const MCP_ALIAS_PATHS = ['/mc', '/mcp.'];
+export const SITE_ROOT_PATH = '/';
 
 export const LARGE_JSON_ROUTES: readonly LargeJsonRoute[] = [
   { method: 'post', path: PHOTO_TO_DECK_PATH, limitBytes: 20 * MB },
   { method: 'post', path: MCP_PATH, limitBytes: 20 * MB },
   { method: 'post', path: CHAT_MESSAGE_PATH, limitBytes: 4 * MB },
   { method: 'post', path: DOWNLOAD_EDITED_APKG_PATH, limitBytes: 50 * MB },
+  { method: 'put', path: SAVE_USER_TEMPLATES_PATH, limitBytes: 10 * MB },
+  { method: 'post', path: CREATE_TEMPLATES_PATH, limitBytes: 10 * MB },
+  { method: 'post', path: EXPORT_TEMPLATE_PATH, limitBytes: 10 * MB },
 ];
 
 const deferredToRoute = new WeakSet<express.Request>();
@@ -78,6 +87,8 @@ export function defaultJsonBody(): RequestHandler[] {
   for (const route of LARGE_JSON_ROUTES) {
     markLargeRoutes[route.method](route.path, markDeferred);
   }
+  markLargeRoutes.all(MCP_ALIAS_PATHS, markDeferred);
+  markLargeRoutes.post(SITE_ROOT_PATH, markDeferred);
   const parse = parseJson(DEFAULT_JSON_BODY_LIMIT_BYTES, 'default');
   const parseUnlessDeferred: RequestHandler = (req, res, next) => {
     if (deferredToRoute.has(req)) {
