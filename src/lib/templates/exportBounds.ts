@@ -27,12 +27,12 @@ export function checkExportBounds(
   }
   if (
     !noteType.flds.every(hasStringName) ||
-    !Object.values(previewData).every((value) => typeof value === 'string')
+    Object.values(previewData).some(isNestedValue)
   ) {
     return {
       ok: false,
       message:
-        'Every field needs a text name and text example. Fix the note type and try again.',
+        'Every field needs a text name and plain text examples. Fix the note type and try again.',
     };
   }
   if (hasDuplicateFieldNames(noteType.flds)) {
@@ -53,6 +53,10 @@ export function checkExportBounds(
     };
   }
   return { ok: true };
+}
+
+function isNestedValue(value: unknown): boolean {
+  return typeof value === 'object' && value !== null;
 }
 
 function hasStringName(field: unknown): boolean {
@@ -82,6 +86,9 @@ function expandedPreviewBytes(flds: unknown[], previewData: object): number {
       ? (previewData as Record<string, unknown>)[name]
       : '';
     if (typeof value === 'string') total += Buffer.byteLength(value);
+    if (typeof value === 'number' || typeof value === 'boolean') {
+      total += String(value).length;
+    }
   }
   return total;
 }

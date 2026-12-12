@@ -8,7 +8,7 @@ const oneCardType = [{}];
 const refused = {
   ok: false,
   message:
-    'Every field needs a text name and text example. Fix the note type and try again.',
+    'Every field needs a text name and plain text examples. Fix the note type and try again.',
 };
 
 describe('checkExportBounds with values that are not text', () => {
