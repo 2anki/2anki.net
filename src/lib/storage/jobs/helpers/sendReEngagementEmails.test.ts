@@ -262,6 +262,9 @@ describe('sendReEngagementEmails: who gets the email', () => {
       t.integer('user_id').primary();
       t.boolean('marketing_opt_out').notNullable().defaultTo(false);
     });
+    await database.schema.createTable('notion_tokens', (t) => {
+      t.integer('owner').primary();
+    });
   });
 
   afterEach(async () => {
@@ -372,6 +375,13 @@ describe('sendReEngagementEmails: who gets the email', () => {
     await addAccount('Xena', { verified: false });
 
     expect(await emailedNames()).toEqual([]);
+  });
+
+  it('emails an account that signed up with Notion, whose address Notion vouches for', async () => {
+    const userId = await addAccount('Nadia', { verified: false });
+    await database('notion_tokens').insert({ owner: userId });
+
+    expect(await emailedNames()).toEqual(['Nadia']);
   });
 
   it('emails a confirmed account and skips an unconfirmed one in the same run', async () => {

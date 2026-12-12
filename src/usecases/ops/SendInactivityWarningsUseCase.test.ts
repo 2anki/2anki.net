@@ -565,3 +565,66 @@ describe('SendInactivityWarningsUseCase: suppressed addresses', () => {
     expect(deletion).toEqual({ count: 1, dryRun: false });
   });
 });
+
+describe('Inactivity runs: suppressed accounts never take up the batch', () => {
+  let suppressions: InMemorySuppressionEventsRepository;
+  let repo: InMemoryInactivityEmailRepository;
+
+  beforeEach(() => {
+    sgSend.mockClear();
+    suppressions = new InMemorySuppressionEventsRepository();
+    repo = new InMemoryInactivityEmailRepository(suppressions);
+  });
+
+  async function suppress(email: string): Promise<void> {
+    await suppressions.record({
+      emailHash: emailHash(email),
+      eventType: 'bounce',
+      sgEventId: `sg-${email}`,
+      eventAt: new Date('2026-12-01T00:00:00.000Z'),
+    });
+  }
+
+  it('still warns an account that is not suppressed when suppressed ones would fill the limit', async () => {
+    await suppress('a@example.com');
+    await suppress('b@example.com');
+    repo.seedUsers([
+      { id: 1, name: 'A', email: 'a@example.com' },
+      { id: 2, name: 'B', email: 'b@example.com' },
+      { id: 3, name: 'C', email: 'c@example.com' },
+    ]);
+    const emailService = makeEmailService();
+
+    const result = await new SendInactivityWarningsUseCase(
+      repo,
+      emailService
+    ).execute(false, 2);
+
+    expect(emailService.sendInactivityWarningEmail).toHaveBeenCalledTimes(1);
+    expect(emailService.sendInactivityWarningEmail).toHaveBeenCalledWith(
+      'c@example.com',
+      expect.any(String),
+      null
+    );
+    expect(result).toEqual({ count: 1, dryRun: false });
+  });
+
+  it('deletes a suppressed account even when opted-out accounts sort ahead of it', async () => {
+    await suppress('gone@example.com');
+    repo.seedDeadAddressCandidates([
+      { id: 1, email: 'opted-out-1@example.com' },
+      { id: 2, email: 'opted-out-2@example.com' },
+      { id: 3, email: 'gone@example.com' },
+    ]);
+    const deleteUser = vi.fn().mockResolvedValue(undefined);
+
+    const deletion = await new DeleteInactiveUsersUseCase(
+      repo,
+      { deleteUser },
+      suppressions
+    ).execute(false, 2);
+
+    expect(deleteUser).toHaveBeenCalledWith('3');
+    expect(deletion).toEqual({ count: 1, dryRun: false });
+  });
+});

@@ -9,12 +9,16 @@ export type SuppressionEventType =
   | 'delivered'
   | 'unsubscribe';
 
-const HARD_SUPPRESSION_TYPES: ReadonlySet<string> = new Set([
+export const HARD_SUPPRESSION_EVENT_TYPES: readonly string[] = [
   'bounce',
   'dropped',
   'spamreport',
   'blocked',
-]);
+];
+
+const HARD_SUPPRESSION_TYPES: ReadonlySet<string> = new Set(
+  HARD_SUPPRESSION_EVENT_TYPES
+);
 
 export function isHardSuppressionType(eventType: string): boolean {
   return HARD_SUPPRESSION_TYPES.has(eventType);
