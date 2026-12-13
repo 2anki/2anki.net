@@ -3,6 +3,7 @@ import { logFileLabel } from '../../../lib/logging/logFileLabel';
 import { walkZipDirectory } from '../../../lib/zip/walkZipDirectory';
 
 import { convertDocxToHTML } from './convertDocxToHTML';
+import { opensAsZipArchive } from './tabularRows';
 import { isZipContentFileSupported } from '../../../usecases/uploads/isZipContentFileSupported';
 
 export interface DocumentStructureCensus {
@@ -241,7 +242,7 @@ export async function censusUploadedFile(file: {
     if (/\.docx$/i.test(originalname)) {
       return censusFromHtml(await convertDocxToHTML(buffer));
     }
-    if (TEXTUAL_EXTENSIONS.test(originalname)) {
+    if (TEXTUAL_EXTENSIONS.test(originalname) && !opensAsZipArchive(buffer)) {
       return censusFromHtml(buffer.toString('utf8'));
     }
     return null;
