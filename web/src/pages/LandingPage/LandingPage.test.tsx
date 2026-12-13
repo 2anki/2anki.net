@@ -429,6 +429,55 @@ describe('LandingPage home hero', () => {
     expect(screen.getByText(/Independent since 2020/)).toBeInTheDocument();
   });
 
+  it('runs the sample for a signed-in user and names the card options it turned on', async () => {
+    mockUserLocals = {
+      user: { id: 8, email: 'free@example.com' },
+      locals: { owner: 8, patreon: false, subscriber: false },
+      features: {},
+    };
+    const fetchMock = vi.fn((url: string) =>
+      Promise.resolve(
+        url === '/api/upload/sample'
+          ? {
+              redirected: false,
+              status: 200,
+              headers: new Headers({
+                'Content-Type': 'application/apkg',
+                'Content-Disposition':
+                  'attachment; filename="Sample deck.apkg"',
+                'X-Card-Count': '18',
+              }),
+              blob: () => Promise.resolve(new Blob(['fake'])),
+            }
+          : new Response('{}', {
+              status: 404,
+              headers: { 'Content-Type': 'application/json' },
+            })
+      )
+    );
+    vi.stubGlobal('fetch', fetchMock);
+    globalThis.URL.createObjectURL = vi.fn(() => 'blob:x');
+
+    try {
+      renderLandingPage(
+        <LandingPage
+          copy={aiFlashcardGeneratorCopy}
+          setErrorMessage={vi.fn()}
+        />
+      );
+      fireEvent.click(screen.getByRole('button', { name: 'Try a sample' }));
+
+      expect(
+        await screen.findByText(
+          'This sample turns on 3 card options: Treat bold text as input, Multiple choice questions (MCQ), and Overlapping cloze. Turn them on in Card options for your own files.'
+        )
+      ).toBeInTheDocument();
+    } finally {
+      mockUserLocals = undefined;
+      vi.unstubAllGlobals();
+    }
+  });
+
   it('keeps the plain hero on pages without it', () => {
     const { container } = renderLandingPage(
       <LandingPage copy={notionCopy} setErrorMessage={vi.fn()} />

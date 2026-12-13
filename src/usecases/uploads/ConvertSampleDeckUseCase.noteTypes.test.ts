@@ -3,7 +3,10 @@ import path from 'node:path';
 
 import { setupTests } from '../../test/configure-jest';
 import { shutdownConversionPool } from '../../lib/conversionPool';
-import { extractApkg } from '../../services/ApkgPreviewService/extractApkg';
+import {
+  extractApkg,
+  parseMediaManifest,
+} from '../../services/ApkgPreviewService/extractApkg';
 import { parseCollection } from '../../services/ApkgPreviewService/parseCollection';
 import CardOption from '../../lib/parser/Settings/CardOption';
 import Workspace from '../../lib/parser/WorkSpace';
@@ -29,6 +32,28 @@ interface ShippedNote {
   fields: Record<string, string>;
   tags: string[];
   cardOrdinals: number[];
+}
+
+async function shippedMedia(apkg: Buffer): Promise<Map<string, Buffer>> {
+  const archive = await extractApkg(apkg);
+  const media = new Map<string, Buffer>();
+  for (const [originalName, archiveName] of parseMediaManifest(
+    archive.mediaManifestRaw
+  )) {
+    const bytes = archive.mediaEntries.get(archiveName);
+    if (bytes != null) {
+      media.set(originalName, bytes);
+    }
+  }
+  return media;
+}
+
+function imageSource(html: string): string {
+  const match = /<img src="([^"]+)"/.exec(html);
+  if (match == null) {
+    throw new Error('no image in the card');
+  }
+  return match[1];
 }
 
 async function shippedNotes(apkg: Buffer): Promise<ShippedNote[]> {
@@ -113,6 +138,7 @@ const describeWithoutPython = process.env.SKIP_CREATE_DECK
 
 describeWithPython('the sample deck .apkg', () => {
   let notes: ShippedNote[];
+  let media: Map<string, Buffer>;
   let cardCount: number;
 
   beforeAll(async () => {
@@ -120,6 +146,7 @@ describeWithPython('the sample deck .apkg', () => {
     const sample = await new ConvertSampleDeckUseCase().execute();
     cardCount = sample.cardCount;
     notes = await shippedNotes(sample.apkg);
+    media = await shippedMedia(sample.apkg);
   }, CONVERSION_TIMEOUT_MS);
 
   it('reports the card count the deploy smoke expects', () => {
@@ -220,11 +247,14 @@ describeWithPython('the sample deck .apkg', () => {
     );
     expect(image.fields.Front).toMatch(/<img src="[0-9a-f]+\.svg"/);
     expect(image.fields.Back).toContain('The nucleus.');
+    const bundled = media.get(imageSource(image.fields.Front));
+    expect(bundled?.toString('utf8')).toMatch(/^<svg /);
   });
 });
 
 describeWithoutPython('the sample deck sent to the deck writer', () => {
   let notes: PlannedNote[];
+  let deckDirectory: string;
   let cardCount: number;
 
   beforeAll(async () => {
@@ -237,7 +267,8 @@ describeWithoutPython('the sample deck sent to the deck writer', () => {
       workspace
     );
     cardCount = packages.reduce((sum, p) => sum + (p.cardCount ?? 0), 0);
-    notes = plannedNotes(path.join(workspace.location, 'deck_info.json'));
+    deckDirectory = workspace.location;
+    notes = plannedNotes(path.join(deckDirectory, 'deck_info.json'));
   }, CONVERSION_TIMEOUT_MS);
 
   it('reports the card count the deploy smoke expects', () => {
@@ -293,6 +324,10 @@ describeWithoutPython('the sample deck sent to the deck writer', () => {
   });
 
   it('plans the image card with its picture as media', () => {
-    expect(plannedWith(notes, 'shaded purple').media).toHaveLength(1);
+    const image = plannedWith(notes, 'shaded purple');
+    expect(image.media).toEqual([imageSource(image.name)]);
+    expect(
+      fs.readFileSync(path.join(deckDirectory, image.media[0]), 'utf8')
+    ).toMatch(/^<svg /);
   });
 });
