@@ -7,5 +7,6 @@
   "renew": "Semester Pass verlängern",
   "renewWithPrice": "Semester Pass verlängern · {{price}}",
   "opening": "Checkout wird geöffnet",
-  "checkoutError": "Der Checkout konnte nicht gestartet werden. Versuch es erneut oder schreib an support@2anki.net."
+  "checkoutError": "Der Checkout konnte nicht gestartet werden. Versuch es erneut oder schreib an support@2anki.net.",
+  "confirmEmailInUnlockNotice": "Bestätige deine E-Mail oben unter „Schalte deinen Plan frei“ und verlängere danach hier."
 }

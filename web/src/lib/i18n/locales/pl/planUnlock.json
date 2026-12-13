@@ -1,0 +1,12 @@
+{
+  "title": "Odblokuj swój plan",
+  "body": "Plan został kupiony z adresem {{email}}, a to konto nie potwierdziło jeszcze tego adresu. Potwierdź go tutaj, aby korzystać z planu.",
+  "sendLink": "Wyślij mi link do logowania",
+  "sending": "Wysyłanie linku",
+  "sent": "Wysłaliśmy link do logowania na {{email}}. Otwórz go w tej przeglądarce, a plan zostanie odblokowany.",
+  "suppressed": "Nie możemy wysłać wiadomości na {{email}}: ten adres odrzucił wcześniejszy e-mail lub się wypisał. Zaloguj się poniżej tym samym adresem albo napisz na support@2anki.net.",
+  "suppressedSupportOnly": "Nie możemy wysłać wiadomości na {{email}}: ten adres odrzucił wcześniejszy e-mail lub się wypisał. Napisz na support@2anki.net, aby go przywrócić.",
+  "error": "Nie udało się wysłać linku. Spróbuj ponownie za minutę.",
+  "orProvider": "Albo zaloguj się adresem {{email}} przez jedną z tych opcji:",
+  "noMethods": "Napisz na support@2anki.net, aby potwierdzić ten adres."
+}

@@ -14,6 +14,7 @@ interface SemesterRenewalBannerProps {
   readonly passKind: '24h' | '7d' | '120d' | 'unlimited' | null | undefined;
   readonly passExpiresAt: string | null | undefined;
   readonly needsConfirmedEmail: boolean;
+  readonly unlockNoticeShown?: boolean;
   readonly now?: Date;
 }
 
@@ -21,6 +22,7 @@ export function SemesterRenewalBanner({
   passKind,
   passExpiresAt,
   needsConfirmedEmail,
+  unlockNoticeShown = false,
   now,
 }: SemesterRenewalBannerProps) {
   const [mountedAt] = useState(() => new Date());
@@ -81,12 +83,16 @@ export function SemesterRenewalBanner({
       aria-label={t('aria')}
     >
       <h2 className={styles.title}>{t('title')}</h2>
-      {needsConfirmedEmail ? (
+      {needsConfirmedEmail && unlockNoticeShown && (
+        <p className={styles.body}>{t('confirmEmailInUnlockNotice')}</p>
+      )}
+      {needsConfirmedEmail && !unlockNoticeShown && (
         <>
           <p className={styles.body}>{t('confirmEmailFirst')}</p>
           <p className={styles.body}>{t('confirmEmailEffects')}</p>
         </>
-      ) : (
+      )}
+      {!needsConfirmedEmail && (
         <>
           <p className={styles.body}>{t('body')}</p>
           {error && (

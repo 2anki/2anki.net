@@ -7,5 +7,6 @@
   "renew": "Odnów Semester Pass",
   "renewWithPrice": "Odnów Semester Pass · {{price}}",
   "opening": "Otwieranie płatności",
-  "checkoutError": "Nie udało się rozpocząć płatności. Spróbuj ponownie lub napisz na support@2anki.net."
+  "checkoutError": "Nie udało się rozpocząć płatności. Spróbuj ponownie lub napisz na support@2anki.net.",
+  "confirmEmailInUnlockNotice": "Potwierdź swój e-mail w sekcji „Odblokuj swój plan” powyżej, a potem odnów tutaj."
 }

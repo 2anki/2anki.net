@@ -17,6 +17,7 @@ function shouldForceTopBar(pathname: string): boolean {
 interface AppShellProps {
   isLoggedIn: boolean | undefined;
   email: string | null | undefined;
+  emailVerified?: boolean;
   locals: SidebarLocals | undefined | null;
   features: SidebarFeatures | undefined | null;
   error?: Error | null;
@@ -26,6 +27,7 @@ interface AppShellProps {
 export function AppShell({
   isLoggedIn,
   email,
+  emailVerified,
   locals,
   features,
   error,
@@ -44,6 +46,7 @@ export function AppShell({
     return (
       <SidebarLayout
         email={email}
+        emailVerified={emailVerified}
         locals={locals}
         features={features}
         onLogOut={onLogOut}

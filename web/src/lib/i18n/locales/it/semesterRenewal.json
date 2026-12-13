@@ -7,5 +7,6 @@
   "renew": "Rinnova il Semester Pass",
   "renewWithPrice": "Rinnova il Semester Pass · {{price}}",
   "opening": "Apertura del pagamento",
-  "checkoutError": "Impossibile avviare il pagamento. Riprova o scrivi a support@2anki.net."
+  "checkoutError": "Impossibile avviare il pagamento. Riprova o scrivi a support@2anki.net.",
+  "confirmEmailInUnlockNotice": "Conferma la tua email in «Sblocca il tuo piano» qui sopra, poi rinnova qui."
 }

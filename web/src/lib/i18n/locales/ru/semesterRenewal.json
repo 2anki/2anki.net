@@ -7,5 +7,6 @@
   "renew": "Продлить Semester Pass",
   "renewWithPrice": "Продлить Semester Pass · {{price}}",
   "opening": "Открываем оплату",
-  "checkoutError": "Не удалось начать оплату. Попробуй ещё раз или напиши на support@2anki.net."
+  "checkoutError": "Не удалось начать оплату. Попробуй ещё раз или напиши на support@2anki.net.",
+  "confirmEmailInUnlockNotice": "Подтверди свой адрес в блоке «Разблокируй свой план» выше, а потом продли здесь."
 }
