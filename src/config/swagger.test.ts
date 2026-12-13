@@ -1,6 +1,7 @@
 import fs from 'fs';
 import path from 'path';
-import { swaggerSpec } from './swagger';
+import swaggerJsdoc from 'swagger-jsdoc';
+import { swaggerOptions, swaggerSpec } from './swagger';
 
 // Define proper types for Swagger spec
 interface SwaggerSpec {
@@ -221,6 +222,12 @@ describe('Swagger Documentation Coverage', () => {
       .filter((key) => !documentedPaths.has(key));
 
     expect(lostToYamlErrors).toEqual([]);
+  });
+
+  it('parses every swagger doc comment as YAML', () => {
+    expect(() =>
+      swaggerJsdoc({ ...swaggerOptions, failOnErrors: true })
+    ).not.toThrow();
   });
 
   it('should have valid Swagger specification', () => {
