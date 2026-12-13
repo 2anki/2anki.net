@@ -1,4 +1,5 @@
 import Knex from 'knex';
+import { vi } from 'vitest';
 import type { OAuthClientInformationFull } from '@modelcontextprotocol/sdk/shared/auth.js';
 import { InvalidGrantError } from '@modelcontextprotocol/sdk/server/auth/errors.js';
 
@@ -15,7 +16,7 @@ import {
 import { McpOAuthClientRepository } from '../../../data_layer/McpOAuthClientRepository';
 import type AuthenticationService from '../../AuthenticationService';
 import { KnexOAuthProvider } from './KnexOAuthProvider';
-import { hashSecret } from './tokens';
+import { REFRESH_TOKEN_REUSE_GRACE_SECONDS, hashSecret } from './tokens';
 
 const RUN_INTEGRATION = process.env.DATABASE_URL != null;
 const RESOURCE = 'https://2anki.net/mcp';
@@ -84,7 +85,9 @@ function barrier(parties: number): () => Promise<void> {
     function providerWith(overrides: {
       tokenRepo?: McpTokenRepository;
       codeRepo?: McpAuthorizationCodeRepository;
+      now?: Date;
     }) {
+      const now = overrides.now ?? NOW;
       return new KnexOAuthProvider({
         clientRepo: new McpOAuthClientRepository(db),
         codeRepo: overrides.codeRepo ?? new McpAuthorizationCodeRepository(db),
@@ -97,7 +100,7 @@ function barrier(parties: number): () => Promise<void> {
           authorizePath: '/mcp/authorize',
           consentSecret: 'test-consent-secret',
         },
-        now: () => NOW,
+        now: () => now,
       });
     }
 
@@ -171,6 +174,7 @@ function barrier(parties: number): () => Promise<void> {
     });
 
     afterEach(async () => {
+      vi.restoreAllMocks();
       await db('users').where({ id: userId }).del();
       await db('mcp_oauth_clients')
         .where({ client_id: client.client_id })
@@ -226,6 +230,40 @@ function barrier(parties: number): () => Promise<void> {
         'rejected',
       ]);
       expect(await liveTokenCount()).toBe(2);
+    });
+
+    it('a rotated refresh token presented again after the grace window revokes the pair issued from it', async () => {
+      await seedRefreshToken('stolen-refresh');
+      const rotated = await providerWith({}).exchangeRefreshToken(
+        client,
+        'stolen-refresh'
+      );
+      const later = providerWith({
+        now: new Date(NOW.getTime() + REFRESH_TOKEN_REUSE_GRACE_SECONDS * 1000),
+      });
+      vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+      await expect(
+        later.exchangeRefreshToken(client, 'stolen-refresh')
+      ).rejects.toBeInstanceOf(InvalidGrantError);
+
+      expect(await liveTokenCount()).toBe(0);
+      await expect(
+        later.exchangeRefreshToken(client, rotated.refresh_token!)
+      ).rejects.toBeInstanceOf(InvalidGrantError);
+    });
+
+    it('a token revoked by a first email confirmation, presented after the grace window, also revokes a connection made since', async () => {
+      await seedRefreshToken('before-confirmation');
+      await confirmEmail();
+      await seedRefreshToken('reconnected');
+      vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+      await expect(
+        providerWith({}).exchangeRefreshToken(client, 'before-confirmation')
+      ).rejects.toBeInstanceOf(InvalidGrantError);
+
+      expect(await liveTokenCount()).toBe(0);
     });
 
     it('a code exchange issues a pair that verifies', async () => {

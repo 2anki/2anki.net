@@ -12,6 +12,7 @@ import type {
 } from '@modelcontextprotocol/sdk/shared/auth.js';
 import {
   InvalidGrantError,
+  InvalidScopeError,
   InvalidTargetError,
   InvalidTokenError,
   OAuthError,
@@ -31,10 +32,12 @@ import { IMcpAuthorizationCodeRepository } from '../../../data_layer/McpAuthoriz
 import {
   IMcpTokenRepository,
   NewTokenPair,
+  StoredToken,
 } from '../../../data_layer/McpTokenRepository';
 import {
   ACCESS_TOKEN_TTL_SECONDS,
   AUTH_CODE_TTL_SECONDS,
+  REFRESH_TOKEN_REUSE_GRACE_SECONDS,
   REFRESH_TOKEN_TTL_SECONDS,
   generateAccessToken,
   generateAuthorizationCode,
@@ -94,6 +97,21 @@ async function logUnexpectedTokenFailure<T>(
     }
     throw error;
   }
+}
+
+// RFC 6749 section 6: a refresh may narrow the grant, never widen it.
+function grantedScopesFor(
+  granted: string[],
+  requested: string[] | undefined
+): string[] {
+  const named = (requested ?? []).filter((scope) => scope.length > 0);
+  if (named.length === 0) {
+    return granted;
+  }
+  if (named.some((scope) => !granted.includes(scope))) {
+    throw new InvalidScopeError('Requested scope was not granted');
+  }
+  return named;
 }
 
 function canonicalResource(value: URL): string {
@@ -491,15 +509,14 @@ export class KnexOAuthProvider implements OAuthServerProvider {
       throw new InvalidGrantError('Invalid refresh token');
     }
     if (stored.revoked_at != null) {
-      throw new InvalidGrantError('Refresh token revoked');
+      await this.answerRevokedRefreshToken(stored, stored.revoked_at);
     }
     if (stored.expires_at.getTime() <= this.now().getTime()) {
       throw new InvalidGrantError('Refresh token expired');
     }
     this.assertResourceMatches(stored.resource, resource);
 
-    const nextScopes =
-      scopes != null && scopes.length > 0 ? scopes : stored.scopes;
+    const nextScopes = grantedScopesFor(stored.scopes, scopes);
     const minted = this.newTokenPair(
       stored.client_id,
       stored.user_id,
@@ -517,6 +534,33 @@ export class KnexOAuthProvider implements OAuthServerProvider {
       throw new InvalidGrantError('Refresh token revoked');
     }
     return minted.tokens;
+  }
+
+  // RFC 9700 section 4.14.2: a rotated refresh token coming back means two
+  // parties hold it, so the grant is revoked. A retry or a parallel refresh
+  // from the same client lands within the grace window and is only refused,
+  // which leaves the pair the first request received working.
+  private async answerRevokedRefreshToken(
+    stored: StoredToken,
+    revokedAt: Date
+  ): Promise<never> {
+    const sinceRevocationMs = this.now().getTime() - revokedAt.getTime();
+    if (sinceRevocationMs < REFRESH_TOKEN_REUSE_GRACE_SECONDS * 1000) {
+      console.info('[mcp-oauth] revoked refresh token presented again', {
+        grantType: 'refresh_token',
+        withinGrace: true,
+      });
+    } else {
+      await this.deps.tokenRepo.revokeAllForUserClient(
+        stored.user_id,
+        stored.client_id
+      );
+      console.warn(
+        '[mcp-oauth] revoked refresh token presented again; revoked the grant',
+        { grantType: 'refresh_token' }
+      );
+    }
+    throw new InvalidGrantError('Refresh token revoked');
   }
 
   async verifyAccessToken(token: string): Promise<AuthInfo> {

@@ -8,7 +8,11 @@ import { authorizationHandler } from '@modelcontextprotocol/sdk/server/auth/hand
 import { tokenHandler } from '@modelcontextprotocol/sdk/server/auth/handlers/token.js';
 import { requireBearerAuth } from '@modelcontextprotocol/sdk/server/auth/middleware/bearerAuth.js';
 import type { OAuthClientInformationFull } from '@modelcontextprotocol/sdk/shared/auth.js';
-import { InvalidGrantError } from '@modelcontextprotocol/sdk/server/auth/errors.js';
+import {
+  InvalidGrantError,
+  InvalidScopeError,
+  InvalidTokenError,
+} from '@modelcontextprotocol/sdk/server/auth/errors.js';
 
 import { KnexOAuthProvider, McpOAuthDeps } from './KnexOAuthProvider';
 import {
@@ -26,7 +30,7 @@ import {
   IMcpOAuthClientRepository,
   StoredMcpClient,
 } from '../../../data_layer/McpOAuthClientRepository';
-import { hashSecret } from './tokens';
+import { REFRESH_TOKEN_REUSE_GRACE_SECONDS, hashSecret } from './tokens';
 import { computeConsentToken } from './consent';
 import {
   ClientMetadataDocumentResolver,
@@ -174,7 +178,20 @@ class FakeTokenRepo implements IMcpTokenRepository {
     const t = this.refresh.get(h);
     if (t) t.revoked_at = new Date();
   }
-  async revokeAllForUserClient(): Promise<void> {}
+  async revokeAllForUserClient(
+    userId: number,
+    clientId: string
+  ): Promise<void> {
+    for (const token of [...this.access.values(), ...this.refresh.values()]) {
+      if (
+        token.user_id === userId &&
+        token.client_id === clientId &&
+        token.revoked_at == null
+      ) {
+        token.revoked_at = new Date();
+      }
+    }
+  }
   async deleteExpiredAccessTokens(now: Date): Promise<number> {
     return this.deleteExpiredFrom(this.access, now);
   }
@@ -687,6 +704,201 @@ describe('KnexOAuthProvider refresh + verify + revoke', () => {
     expect(
       tokenRepo.refresh.get(hashSecret(first.refresh_token!))?.revoked_at
     ).not.toBeNull();
+  });
+
+  it.each([
+    ['names no scope', undefined],
+    ['names the granted scope', ['mcp']],
+  ])(
+    'refreshes with the granted scope when the client %s',
+    async (_case, scopes) => {
+      const { provider, codeRepo } = makeProvider();
+      const first = await issue(provider, codeRepo);
+      const rotated = await provider.exchangeRefreshToken(
+        CLIENT,
+        first.refresh_token!,
+        scopes
+      );
+      expect(rotated.scope).toBe('mcp');
+    }
+  );
+
+  it('refuses a refresh asking for a scope that was never granted, and keeps the token usable', async () => {
+    const { provider, codeRepo, tokenRepo } = makeProvider();
+    const first = await issue(provider, codeRepo);
+
+    await expect(
+      provider.exchangeRefreshToken(CLIENT, first.refresh_token!, [
+        'mcp',
+        'admin',
+      ])
+    ).rejects.toBeInstanceOf(InvalidScopeError);
+    expect(tokenRepo.refresh.size).toBe(1);
+    await expect(
+      provider.exchangeRefreshToken(CLIENT, first.refresh_token!)
+    ).resolves.toMatchObject({ scope: 'mcp' });
+  });
+
+  it('narrows a refresh to a requested subset of the granted scopes', async () => {
+    const { provider, tokenRepo } = makeProvider();
+    tokenRepo.seedRefreshToken({
+      token_hash: hashSecret('wide'),
+      client_id: 'client-1',
+      user_id: 42,
+      scopes: ['mcp', 'decks'],
+      resource: RESOURCE,
+      expires_at: new Date('2026-08-18T00:00:00.000Z'),
+    });
+
+    const rotated = await provider.exchangeRefreshToken(CLIENT, 'wide', [
+      'decks',
+    ]);
+
+    expect(rotated.scope).toBe('decks');
+  });
+
+  describe('a rotated refresh token presented again', () => {
+    const ROTATED_AT = new Date('2026-07-18T00:00:00.000Z');
+
+    function providerWithClock() {
+      const clock = { now: ROTATED_AT };
+      const made = makeProvider({ now: () => clock.now });
+      return { ...made, clock };
+    }
+
+    function at(secondsAfterRotation: number): Date {
+      return new Date(ROTATED_AT.getTime() + secondsAfterRotation * 1000);
+    }
+
+    async function rotateOnce() {
+      const made = providerWithClock();
+      const first = await issue(made.provider, made.codeRepo);
+      const second = await made.provider.exchangeRefreshToken(
+        CLIENT,
+        first.refresh_token!
+      );
+      return { ...made, first, second };
+    }
+
+    it.each([0, 30, REFRESH_TOKEN_REUSE_GRACE_SECONDS - 1])(
+      'is refused %is after rotation, and the pair issued from it keeps working',
+      async (seconds) => {
+        const { provider, clock, first, second } = await rotateOnce();
+        vi.spyOn(console, 'info').mockImplementation(() => {});
+        clock.now = at(seconds);
+
+        await expect(
+          provider.exchangeRefreshToken(CLIENT, first.refresh_token!)
+        ).rejects.toBeInstanceOf(InvalidGrantError);
+
+        await expect(
+          provider.verifyAccessToken(second.access_token)
+        ).resolves.toMatchObject({ clientId: 'client-1' });
+        await expect(
+          provider.exchangeRefreshToken(CLIENT, second.refresh_token!)
+        ).resolves.toMatchObject({ token_type: 'bearer' });
+      }
+    );
+
+    it('after the grace window revokes the pair issued from it', async () => {
+      const { provider, clock, first, second } = await rotateOnce();
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      clock.now = at(REFRESH_TOKEN_REUSE_GRACE_SECONDS);
+
+      await expect(
+        provider.exchangeRefreshToken(CLIENT, first.refresh_token!)
+      ).rejects.toBeInstanceOf(InvalidGrantError);
+
+      await expect(
+        provider.verifyAccessToken(second.access_token)
+      ).rejects.toBeInstanceOf(InvalidTokenError);
+      await expect(
+        provider.exchangeRefreshToken(CLIENT, second.refresh_token!)
+      ).rejects.toBeInstanceOf(InvalidGrantError);
+      expect(warn).toHaveBeenCalledWith(
+        '[mcp-oauth] revoked refresh token presented again; revoked the grant',
+        { grantType: 'refresh_token' }
+      );
+    });
+
+    it('after the grace window revokes every later token of the same user and client, and no other', async () => {
+      const { provider, clock, tokenRepo, first, second } = await rotateOnce();
+      vi.spyOn(console, 'warn').mockImplementation(() => {});
+      tokenRepo.seedRefreshToken({
+        token_hash: hashSecret('other-client'),
+        client_id: 'client-2',
+        user_id: 42,
+        scopes: ['mcp'],
+        resource: RESOURCE,
+        expires_at: new Date('2026-08-18T00:00:00.000Z'),
+      });
+      tokenRepo.seedRefreshToken({
+        token_hash: hashSecret('other-user'),
+        client_id: 'client-1',
+        user_id: 43,
+        scopes: ['mcp'],
+        resource: RESOURCE,
+        expires_at: new Date('2026-08-18T00:00:00.000Z'),
+      });
+      clock.now = at(REFRESH_TOKEN_REUSE_GRACE_SECONDS + 3600);
+
+      await expect(
+        provider.exchangeRefreshToken(CLIENT, first.refresh_token!)
+      ).rejects.toBeInstanceOf(InvalidGrantError);
+
+      expect(
+        tokenRepo.refresh.get(hashSecret(second.refresh_token!))?.revoked_at
+      ).toBeInstanceOf(Date);
+      expect(
+        tokenRepo.refresh.get(hashSecret('other-client'))?.revoked_at
+      ).toBeNull();
+      expect(
+        tokenRepo.refresh.get(hashSecret('other-user'))?.revoked_at
+      ).toBeNull();
+    });
+
+    it('from another client is refused without touching the owner’s tokens', async () => {
+      const { provider, clock, first, second } = await rotateOnce();
+      clock.now = at(REFRESH_TOKEN_REUSE_GRACE_SECONDS + 1);
+
+      await expect(
+        provider.exchangeRefreshToken(
+          { ...CLIENT, client_id: 'client-2' },
+          first.refresh_token!
+        )
+      ).rejects.toBeInstanceOf(InvalidGrantError);
+
+      await expect(
+        provider.verifyAccessToken(second.access_token)
+      ).resolves.toMatchObject({ clientId: 'client-1' });
+    });
+
+    it('a token the client revoked itself, presented after the grace window, revokes the grant too', async () => {
+      const { provider, clock, codeRepo, tokenRepo } = providerWithClock();
+      vi.spyOn(console, 'warn').mockImplementation(() => {});
+      const tokens = await issue(provider, codeRepo);
+      tokenRepo.seedRefreshToken({
+        token_hash: hashSecret('second-device'),
+        client_id: 'client-1',
+        user_id: 42,
+        scopes: ['mcp'],
+        resource: RESOURCE,
+        expires_at: new Date('2026-08-18T00:00:00.000Z'),
+      });
+      vi.useFakeTimers({ toFake: ['Date'] });
+      vi.setSystemTime(ROTATED_AT);
+      await provider.revokeToken(CLIENT, { token: tokens.refresh_token! });
+      vi.useRealTimers();
+      clock.now = at(REFRESH_TOKEN_REUSE_GRACE_SECONDS + 1);
+
+      await expect(
+        provider.exchangeRefreshToken(CLIENT, tokens.refresh_token!)
+      ).rejects.toBeInstanceOf(InvalidGrantError);
+
+      expect(
+        tokenRepo.refresh.get(hashSecret('second-device'))?.revoked_at
+      ).toBeInstanceOf(Date);
+    });
   });
 
   it('issues nothing when the refresh token is revoked after its lookup', async () => {
@@ -1719,6 +1931,32 @@ describe('resource indicators through the SDK handlers', () => {
         resource: RESOURCE,
       });
       expect(res.status).toBe(200);
+    });
+  });
+
+  it('answers a refresh asking for an ungranted scope with 400 invalid_scope', async () => {
+    await withServer(async (base, _codeRepo, tokenRepo) => {
+      await seedRefreshToken(tokenRepo, 'own-refresh', RESOURCE);
+      const res = await tokenRequest(base, {
+        grant_type: 'refresh_token',
+        refresh_token: 'own-refresh',
+        scope: 'mcp admin',
+      });
+      expect(res.status).toBe(400);
+      expect(await res.json()).toMatchObject({ error: 'invalid_scope' });
+    });
+  });
+
+  it('refreshes a client that repeats the granted scope', async () => {
+    await withServer(async (base, _codeRepo, tokenRepo) => {
+      await seedRefreshToken(tokenRepo, 'own-refresh', RESOURCE);
+      const res = await tokenRequest(base, {
+        grant_type: 'refresh_token',
+        refresh_token: 'own-refresh',
+        scope: 'mcp',
+      });
+      expect(res.status).toBe(200);
+      expect(await res.json()).toMatchObject({ scope: 'mcp' });
     });
   });
 });
