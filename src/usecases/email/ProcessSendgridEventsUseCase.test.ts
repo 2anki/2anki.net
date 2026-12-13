@@ -16,6 +16,7 @@ vi.mock('../../services/events/track', () => ({
 }));
 
 const trackMock = track as Mock;
+const OURS = ['magic-link-login'];
 
 describe('ProcessSendgridEventsUseCase', () => {
   const address = 'bounced@example.com';
@@ -77,6 +78,7 @@ describe('ProcessSendgridEventsUseCase', () => {
         event: 'bounce',
         sg_event_id: 'evt-1',
         timestamp: 1_780_000_000,
+        category: OURS,
       },
     ]);
 
@@ -84,30 +86,119 @@ describe('ProcessSendgridEventsUseCase', () => {
       recorded: 1,
       skipped: 0,
       duplicates: 0,
-      categories: { uncategorized: { bounce: 1 } },
+      categories: { 'magic-link-login': { bounce: 1 } },
     });
     expect(await repo.isSuppressed(emailHash(address))).toBe(true);
   });
 
-  it('records all four hard event types', async () => {
+  it('suppresses on each of the three hard event types', async () => {
     const repo = new InMemorySuppressionEventsRepository();
     const useCase = new ProcessSendgridEventsUseCase(repo);
 
     const result = await useCase.execute([
-      { email: 'a@x.com', event: 'bounce', sg_event_id: 'e1', timestamp: 1 },
-      { email: 'b@x.com', event: 'dropped', sg_event_id: 'e2', timestamp: 2 },
+      {
+        email: 'a@x.com',
+        event: 'bounce',
+        sg_event_id: 'e1',
+        timestamp: 1,
+        category: OURS,
+      },
+      {
+        email: 'b@x.com',
+        event: 'dropped',
+        sg_event_id: 'e2',
+        timestamp: 2,
+        category: OURS,
+      },
       {
         email: 'c@x.com',
         event: 'spamreport',
         sg_event_id: 'e3',
         timestamp: 3,
+        category: OURS,
       },
-      { email: 'd@x.com', event: 'blocked', sg_event_id: 'e4', timestamp: 4 },
     ]);
 
-    expect(result.recorded).toBe(4);
+    expect(result.recorded).toBe(3);
     expect(await repo.isSuppressed(emailHash('a@x.com'))).toBe(true);
-    expect(await repo.isSuppressed(emailHash('d@x.com'))).toBe(true);
+    expect(await repo.isSuppressed(emailHash('b@x.com'))).toBe(true);
+    expect(await repo.isSuppressed(emailHash('c@x.com'))).toBe(true);
+  });
+
+  it('stores a bounce event of type blocked as blocked and does not suppress the address', async () => {
+    const repo = new InMemorySuppressionEventsRepository();
+    const record = vi.spyOn(repo, 'record');
+    const useCase = new ProcessSendgridEventsUseCase(repo);
+
+    const result = await useCase.execute([
+      {
+        email: address,
+        event: 'bounce',
+        type: 'blocked',
+        sg_event_id: 'evt-blocked',
+        timestamp: 1_780_000_000,
+        category: OURS,
+      },
+    ]);
+
+    expect(record).toHaveBeenCalledWith(
+      expect.objectContaining({ eventType: 'blocked' })
+    );
+    expect(result.categories).toEqual({
+      'magic-link-login': { blocked: 1 },
+    });
+    expect(trackMock).toHaveBeenCalledWith('email_delivery_event', {
+      props: { category: 'magic-link-login', event_type: 'blocked' },
+    });
+    expect(await repo.isSuppressed(emailHash(address))).toBe(false);
+  });
+
+  it('stores a bounce event of type bounce as bounce and suppresses the address', async () => {
+    const repo = new InMemorySuppressionEventsRepository();
+    const record = vi.spyOn(repo, 'record');
+    const useCase = new ProcessSendgridEventsUseCase(repo);
+
+    await useCase.execute([
+      {
+        email: address,
+        event: 'bounce',
+        type: 'bounce',
+        sg_event_id: 'evt-hard',
+        timestamp: 1_780_000_000,
+        category: OURS,
+      },
+    ]);
+
+    expect(record).toHaveBeenCalledWith(
+      expect.objectContaining({ eventType: 'bounce' })
+    );
+    expect(await repo.isSuppressed(emailHash(address))).toBe(true);
+  });
+
+  it('lets a later hard bounce suppress an address that was only blocked', async () => {
+    const repo = new InMemorySuppressionEventsRepository();
+    const useCase = new ProcessSendgridEventsUseCase(repo);
+
+    await useCase.execute([
+      {
+        email: address,
+        event: 'bounce',
+        type: 'blocked',
+        sg_event_id: 'evt-blocked-first',
+        timestamp: 1_780_000_000,
+        category: OURS,
+      },
+      {
+        email: address,
+        event: 'bounce',
+        type: 'bounce',
+        sg_event_id: 'evt-hard-later',
+        timestamp: 1_780_000_100,
+        category: OURS,
+      },
+    ]);
+
+    expect(await repo.isSuppressed(emailHash(address))).toBe(true);
   });
 
   it('records a deferred event without suppressing the address', async () => {
@@ -120,6 +211,7 @@ describe('ProcessSendgridEventsUseCase', () => {
         event: 'deferred',
         sg_event_id: 'evt-deferred',
         timestamp: 1_780_000_000,
+        category: OURS,
       },
     ]);
 
@@ -136,12 +228,14 @@ describe('ProcessSendgridEventsUseCase', () => {
         event: 'bounce',
         sg_event_id: 'evt-bounce',
         timestamp: 1_780_000_000,
+        category: OURS,
       },
       {
         email: address,
         event: 'delivered',
         sg_event_id: 'evt-delivered',
         timestamp: 1_780_000_100,
+        category: OURS,
       },
     ]);
 
@@ -192,12 +286,15 @@ describe('ProcessSendgridEventsUseCase', () => {
     const repo = new InMemorySuppressionEventsRepository();
     const useCase = new ProcessSendgridEventsUseCase(repo);
 
-    await useCase.execute([
-      { email: address, event: 'bounce', sg_event_id: 'evt-1', timestamp: 1 },
-    ]);
-    const result = await useCase.execute([
-      { email: address, event: 'bounce', sg_event_id: 'evt-1', timestamp: 1 },
-    ]);
+    const event = {
+      email: address,
+      event: 'bounce',
+      sg_event_id: 'evt-1',
+      timestamp: 1,
+      category: OURS,
+    };
+    await useCase.execute([event]);
+    const result = await useCase.execute([event]);
 
     expect(result).toEqual({
       recorded: 0,
@@ -217,11 +314,11 @@ describe('ProcessSendgridEventsUseCase', () => {
         event: 'delivered',
         sg_event_id: 'evt-cat-array',
         timestamp: 1,
-        category: ['magic-link'],
+        category: ['ops-alert', 'deploy-failed'],
       },
     ]);
 
-    expect(result.categories).toEqual({ 'magic-link': { delivered: 1 } });
+    expect(result.categories).toEqual({ 'ops-alert': { delivered: 1 } });
   });
 
   it('attributes a recorded event to its category (string form)', async () => {
@@ -234,14 +331,16 @@ describe('ProcessSendgridEventsUseCase', () => {
         event: 'delivered',
         sg_event_id: 'evt-cat-string',
         timestamp: 1,
-        category: 'password-reset',
+        category: 'magic-link-password-reset',
       },
     ]);
 
-    expect(result.categories).toEqual({ 'password-reset': { delivered: 1 } });
+    expect(result.categories).toEqual({
+      'magic-link-password-reset': { delivered: 1 },
+    });
   });
 
-  it('buckets a recorded event with no category as uncategorized', async () => {
+  it('attributes an event to the first of our categories it carries', async () => {
     const repo = new InMemorySuppressionEventsRepository();
     const useCase = new ProcessSendgridEventsUseCase(repo);
 
@@ -249,20 +348,51 @@ describe('ProcessSendgridEventsUseCase', () => {
       {
         email: address,
         event: 'delivered',
-        sg_event_id: 'evt-no-cat',
+        sg_event_id: 'evt-mixed',
         timestamp: 1,
-      },
-      {
-        email: 'other@example.com',
-        event: 'delivered',
-        sg_event_id: 'evt-empty-cat',
-        timestamp: 2,
-        category: [],
+        category: ['newsletter', 'deck-ready'],
       },
     ]);
 
-    expect(result.categories).toEqual({ uncategorized: { delivered: 2 } });
+    expect(result.categories).toEqual({ 'deck-ready': { delivered: 1 } });
   });
+
+  it.each([
+    ['no category', undefined],
+    ['an empty category list', []],
+    ['an empty category string', ''],
+    ['a category this app does not send', 'newsletter'],
+    ['only categories this app does not send', ['newsletter', 'promo']],
+    ['a non-string category', 42],
+  ])(
+    'skips a bounce with %s: not stored, not tracked, not suppressing',
+    async (_label, category) => {
+      const repo = new InMemorySuppressionEventsRepository();
+      const record = vi.spyOn(repo, 'record');
+      const useCase = new ProcessSendgridEventsUseCase(repo);
+
+      const result = await useCase.execute([
+        {
+          email: address,
+          event: 'bounce',
+          type: 'bounce',
+          sg_event_id: 'evt-foreign',
+          timestamp: 1,
+          category,
+        },
+      ]);
+
+      expect(result).toEqual({
+        recorded: 0,
+        skipped: 1,
+        duplicates: 0,
+        categories: {},
+      });
+      expect(record).not.toHaveBeenCalled();
+      expect(trackMock).not.toHaveBeenCalled();
+      expect(await repo.isSuppressed(emailHash(address))).toBe(false);
+    }
+  );
 
   it('aggregates per-category and per-event-type counts for the log summary', async () => {
     const repo = new InMemorySuppressionEventsRepository();
@@ -274,27 +404,27 @@ describe('ProcessSendgridEventsUseCase', () => {
         event: 'delivered',
         sg_event_id: 'e1',
         timestamp: 1,
-        category: 'magic-link',
+        category: 'magic-link-login',
       },
       {
         email: 'b@x.com',
         event: 'bounce',
         sg_event_id: 'e2',
         timestamp: 2,
-        category: ['magic-link'],
+        category: ['magic-link-login'],
       },
       {
         email: 'c@x.com',
         event: 'delivered',
         sg_event_id: 'e3',
         timestamp: 3,
-        category: 'password-reset',
+        category: 'magic-link-password-reset',
       },
     ]);
 
     expect(result.categories).toEqual({
-      'magic-link': { delivered: 1, bounce: 1 },
-      'password-reset': { delivered: 1 },
+      'magic-link-login': { delivered: 1, bounce: 1 },
+      'magic-link-password-reset': { delivered: 1 },
     });
     const categoryTotal = Object.values(result.categories)
       .flatMap((byEventType) => Object.values(byEventType))

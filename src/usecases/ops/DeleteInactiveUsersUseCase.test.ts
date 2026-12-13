@@ -19,7 +19,7 @@ function makeDeleter(
 async function seedSuppression(
   suppression: InMemorySuppressionEventsRepository,
   email: string,
-  eventType: 'bounce' | 'dropped' | 'deferred' = 'bounce'
+  eventType: 'bounce' | 'dropped' | 'deferred' | 'blocked' = 'bounce'
 ): Promise<void> {
   await suppression.record({
     emailHash: emailHash(email),
@@ -179,6 +179,18 @@ describe('DeleteInactiveUsersUseCase', () => {
     it('never deletes a candidate whose only suppression event is deferred', async () => {
       repo.seedDeadAddressCandidates([{ id: 7, email: 'slow@example.com' }]);
       await seedSuppression(suppression, 'slow@example.com', 'deferred');
+      const deleter = makeDeleter();
+      const useCase = makeUseCase(deleter);
+
+      const result = await useCase.execute(false);
+
+      expect(result).toEqual({ count: 0, dryRun: false });
+      expect(deleter.deleteUser).not.toHaveBeenCalled();
+    });
+
+    it('never deletes a candidate whose latest event is a temporary block', async () => {
+      repo.seedDeadAddressCandidates([{ id: 7, email: 'held@example.com' }]);
+      await seedSuppression(suppression, 'held@example.com', 'blocked');
       const deleter = makeDeleter();
       const useCase = makeUseCase(deleter);
 

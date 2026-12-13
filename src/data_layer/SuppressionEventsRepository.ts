@@ -13,7 +13,6 @@ export const HARD_SUPPRESSION_EVENT_TYPES: readonly string[] = [
   'bounce',
   'dropped',
   'spamreport',
-  'blocked',
 ];
 
 const HARD_SUPPRESSION_TYPES: ReadonlySet<string> = new Set(

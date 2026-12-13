@@ -84,6 +84,7 @@ describe(`POST ${ENDPOINT}`, () => {
         event: 'bounce',
         sg_event_id: 'evt-1',
         timestamp: Number(timestamp),
+        category: ['magic-link-login'],
       },
     ]);
     const signature = sign(keyPair.privateKey, timestamp, payload);
@@ -104,6 +105,36 @@ describe(`POST ${ENDPOINT}`, () => {
     );
   });
 
+  it('accepts a signed temporary block without suppressing the address', async () => {
+    const timestamp = freshTimestamp();
+    const payload = JSON.stringify([
+      {
+        email: 'blocked@example.com',
+        event: 'bounce',
+        type: 'blocked',
+        sg_event_id: 'evt-blocked',
+        timestamp: Number(timestamp),
+        category: ['magic-link-login'],
+      },
+    ]);
+    const signature = sign(keyPair.privateKey, timestamp, payload);
+
+    const res = await fetch(`${url}${ENDPOINT}`, {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        'X-Twilio-Email-Event-Webhook-Signature': signature,
+        'X-Twilio-Email-Event-Webhook-Timestamp': timestamp,
+      },
+      body: payload,
+    });
+
+    expect(res.status).toBe(200);
+    expect(await repo.isSuppressed(emailHash('blocked@example.com'))).toBe(
+      false
+    );
+  });
+
   it('returns 401 and changes no state when the signature is invalid', async () => {
     const timestamp = freshTimestamp();
     const payload = JSON.stringify([
@@ -112,6 +143,7 @@ describe(`POST ${ENDPOINT}`, () => {
         event: 'bounce',
         sg_event_id: 'evt-1',
         timestamp: Number(timestamp),
+        category: ['magic-link-login'],
       },
     ]);
 
@@ -152,11 +184,21 @@ describe(`POST ${ENDPOINT}`, () => {
   it('returns 401 when the signature was made over a different body (replay with new payload)', async () => {
     const timestamp = freshTimestamp();
     const signedPayload = JSON.stringify([
-      { email: 'a@example.com', event: 'bounce', sg_event_id: 'evt-a' },
+      {
+        email: 'a@example.com',
+        event: 'bounce',
+        sg_event_id: 'evt-a',
+        category: ['magic-link-login'],
+      },
     ]);
     const signature = sign(keyPair.privateKey, timestamp, signedPayload);
     const attackerPayload = JSON.stringify([
-      { email: 'victim@example.com', event: 'bounce', sg_event_id: 'evt-b' },
+      {
+        email: 'victim@example.com',
+        event: 'bounce',
+        sg_event_id: 'evt-b',
+        category: ['magic-link-login'],
+      },
     ]);
 
     const res = await fetch(`${url}${ENDPOINT}`, {
@@ -237,12 +279,14 @@ describe(`POST ${ENDPOINT}`, () => {
           event: 'bounce',
           sg_event_id: 'evt-a',
           timestamp: Number(timestamp),
+          category: ['deck-ready'],
         },
         {
           email: 'b@example.com',
           event: 'bounce',
           sg_event_id: 'evt-b',
           timestamp: Number(timestamp),
+          category: ['deck-ready'],
         },
       ]);
       const signature = sign(keyPair.privateKey, timestamp, payload);
