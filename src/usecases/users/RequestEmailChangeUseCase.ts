@@ -57,11 +57,7 @@ export class RequestEmailChangeUseCase {
     }
 
     if (!this.comparePassword(input.password, user.password)) {
-      const hasOauth = await this.oauthRepo.hasIdentityForUser(input.userId);
-      return {
-        ok: false,
-        reason: hasOauth ? 'set_password_first' : 'wrong_password',
-      };
+      return this.refusePassword(input.userId);
     }
 
     const hourAgo = new Date(Date.now() - ONE_HOUR_MS);
@@ -93,6 +89,13 @@ export class RequestEmailChangeUseCase {
       token_hash: hmacToken(rawToken),
       expires_at: new Date(Date.now() + TOKEN_TTL_MS),
     });
+    const passwordNow = await this.usersRepo.currentPasswordOf(
+      String(input.userId)
+    );
+    if (passwordNow !== user.password) {
+      await this.tokensRepo.expireLivePendingByUser(input.userId, new Date());
+      return this.refusePassword(input.userId);
+    }
 
     const confirmUrl = `${this.domain}/account/email-change?token=${encodeURIComponent(rawToken)}`;
     await this.emailService.sendEmailChangeConfirmationEmail(
@@ -105,5 +108,15 @@ export class RequestEmailChangeUseCase {
     );
 
     return { ok: true };
+  }
+
+  private async refusePassword(
+    userId: number
+  ): Promise<RequestEmailChangeOutcome> {
+    const hasOauth = await this.oauthRepo.hasIdentityForUser(userId);
+    return {
+      ok: false,
+      reason: hasOauth ? 'set_password_first' : 'wrong_password',
+    };
   }
 }
