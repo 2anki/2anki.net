@@ -27,7 +27,6 @@ export interface StoredAuthorizationCode {
 export interface IMcpAuthorizationCodeRepository {
   create(input: CreateAuthorizationCodeInput): Promise<void>;
   findByHash(codeHash: string): Promise<StoredAuthorizationCode | null>;
-  consume(id: number, now: Date): Promise<boolean>;
   deleteExpired(now: Date): Promise<number>;
 }
 
@@ -68,14 +67,6 @@ export class McpAuthorizationCodeRepository implements IMcpAuthorizationCodeRepo
       .where({ code_hash: codeHash })
       .first()) as McpAuthorizationCodes | undefined;
     return row == null ? null : toStored(row);
-  }
-
-  async consume(id: number, now: Date): Promise<boolean> {
-    const updated = await this.database(this.table)
-      .where({ id })
-      .whereNull('consumed_at')
-      .update({ consumed_at: now });
-    return updated === 1;
   }
 
   buildDeleteExpiredQuery(now: Date): Knex.QueryBuilder {

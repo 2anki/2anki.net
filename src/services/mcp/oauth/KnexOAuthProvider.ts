@@ -28,7 +28,10 @@ import {
 import UsersRepository from '../../../data_layer/UsersRepository';
 import { IMcpOAuthClientRepository } from '../../../data_layer/McpOAuthClientRepository';
 import { IMcpAuthorizationCodeRepository } from '../../../data_layer/McpAuthorizationCodeRepository';
-import { IMcpTokenRepository } from '../../../data_layer/McpTokenRepository';
+import {
+  IMcpTokenRepository,
+  NewTokenPair,
+} from '../../../data_layer/McpTokenRepository';
 import {
   ACCESS_TOKEN_TTL_SECONDS,
   AUTH_CODE_TTL_SECONDS,
@@ -442,12 +445,23 @@ export class KnexOAuthProvider implements OAuthServerProvider {
     }
     this.assertResourceMatches(stored.resource, resource);
 
-    const consumed = await this.deps.codeRepo.consume(stored.id, this.now());
-    if (!consumed) {
+    const minted = this.newTokenPair(
+      stored.client_id,
+      stored.user_id,
+      stored.scopes
+    );
+    const issued = await this.deps.tokenRepo.redeemAuthorizationCode(
+      stored.id,
+      minted.rows,
+      this.now()
+    );
+    if (!issued) {
+      console.warn('[mcp-oauth] grant lost a concurrent claim', {
+        grantType: 'authorization_code',
+      });
       throw new InvalidGrantError('Authorization code already used');
     }
-
-    return this.issueTokenPair(stored.client_id, stored.user_id, stored.scopes);
+    return minted.tokens;
   }
 
   async exchangeRefreshToken(
@@ -484,12 +498,25 @@ export class KnexOAuthProvider implements OAuthServerProvider {
     }
     this.assertResourceMatches(stored.resource, resource);
 
-    await this.deps.tokenRepo.revokeRefreshTokenByHash(
-      hashSecret(refreshToken)
-    );
     const nextScopes =
       scopes != null && scopes.length > 0 ? scopes : stored.scopes;
-    return this.issueTokenPair(stored.client_id, stored.user_id, nextScopes);
+    const minted = this.newTokenPair(
+      stored.client_id,
+      stored.user_id,
+      nextScopes
+    );
+    const issued = await this.deps.tokenRepo.rotateRefreshToken(
+      hashSecret(refreshToken),
+      minted.rows,
+      this.now()
+    );
+    if (!issued) {
+      console.warn('[mcp-oauth] grant lost a concurrent claim', {
+        grantType: 'refresh_token',
+      });
+      throw new InvalidGrantError('Refresh token revoked');
+    }
+    return minted.tokens;
   }
 
   async verifyAccessToken(token: string): Promise<AuthInfo> {
@@ -587,37 +614,40 @@ export class KnexOAuthProvider implements OAuthServerProvider {
     }
   }
 
-  private async issueTokenPair(
+  private newTokenPair(
     clientId: string,
     userId: number,
     scopes: string[]
-  ): Promise<OAuthTokens> {
+  ): { rows: NewTokenPair; tokens: OAuthTokens } {
     const accessToken = generateAccessToken();
     const refreshToken = generateRefreshToken();
     const nowMs = this.now().getTime();
-    const resource = canonicalResource(this.deps.config.resourceUrl);
-    await this.deps.tokenRepo.createAccessToken({
-      token_hash: hashSecret(accessToken),
+    const shared = {
       client_id: clientId,
       user_id: userId,
       scopes,
-      resource,
-      expires_at: new Date(nowMs + ACCESS_TOKEN_TTL_SECONDS * 1000),
-    });
-    await this.deps.tokenRepo.createRefreshToken({
-      token_hash: hashSecret(refreshToken),
-      client_id: clientId,
-      user_id: userId,
-      scopes,
-      resource,
-      expires_at: new Date(nowMs + REFRESH_TOKEN_TTL_SECONDS * 1000),
-    });
+      resource: canonicalResource(this.deps.config.resourceUrl),
+    };
     return {
-      access_token: accessToken,
-      token_type: 'bearer',
-      expires_in: ACCESS_TOKEN_TTL_SECONDS,
-      refresh_token: refreshToken,
-      scope: scopes.join(' '),
+      rows: {
+        access: {
+          ...shared,
+          token_hash: hashSecret(accessToken),
+          expires_at: new Date(nowMs + ACCESS_TOKEN_TTL_SECONDS * 1000),
+        },
+        refresh: {
+          ...shared,
+          token_hash: hashSecret(refreshToken),
+          expires_at: new Date(nowMs + REFRESH_TOKEN_TTL_SECONDS * 1000),
+        },
+      },
+      tokens: {
+        access_token: accessToken,
+        token_type: 'bearer',
+        expires_in: ACCESS_TOKEN_TTL_SECONDS,
+        refresh_token: refreshToken,
+        scope: scopes.join(' '),
+      },
     };
   }
 }

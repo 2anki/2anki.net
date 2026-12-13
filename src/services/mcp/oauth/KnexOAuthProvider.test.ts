@@ -19,6 +19,7 @@ import {
 import {
   CreateTokenInput,
   IMcpTokenRepository,
+  NewTokenPair,
   StoredToken,
 } from '../../../data_layer/McpTokenRepository';
 import {
@@ -93,7 +94,7 @@ class FakeCodeRepo implements IMcpAuthorizationCodeRepository {
     this.byHash.set(codeHash, stored);
     this.rows.push(stored);
   }
-  async consume(id: number, now: Date): Promise<boolean> {
+  claim(id: number, now: Date): boolean {
     for (const row of this.byHash.values()) {
       if (row.id === id && row.consumed_at == null) {
         row.consumed_at = now;
@@ -119,19 +120,45 @@ class FakeTokenRepo implements IMcpTokenRepository {
   access = new Map<string, StoredToken>();
   refresh = new Map<string, StoredToken>();
   private id = 1;
-  async createAccessToken(input: CreateTokenInput): Promise<void> {
-    this.access.set(input.token_hash, {
-      id: this.id++,
-      revoked_at: null,
-      ...input,
-    });
-  }
-  async createRefreshToken(input: CreateTokenInput): Promise<void> {
+  constructor(private readonly codeRepo: FakeCodeRepo) {}
+  seedRefreshToken(input: CreateTokenInput): void {
     this.refresh.set(input.token_hash, {
       id: this.id++,
       revoked_at: null,
       ...input,
     });
+  }
+  private store(pair: NewTokenPair): void {
+    this.access.set(pair.access.token_hash, {
+      id: this.id++,
+      revoked_at: null,
+      ...pair.access,
+    });
+    this.seedRefreshToken(pair.refresh);
+  }
+  async rotateRefreshToken(
+    previousTokenHash: string,
+    pair: NewTokenPair,
+    now: Date
+  ): Promise<boolean> {
+    const previous = this.refresh.get(previousTokenHash);
+    if (previous == null || previous.revoked_at != null) {
+      return false;
+    }
+    previous.revoked_at = now;
+    this.store(pair);
+    return true;
+  }
+  async redeemAuthorizationCode(
+    codeId: number,
+    pair: NewTokenPair,
+    now: Date
+  ): Promise<boolean> {
+    if (!this.codeRepo.claim(codeId, now)) {
+      return false;
+    }
+    this.store(pair);
+    return true;
   }
   async findAccessTokenByHash(h: string): Promise<StoredToken | null> {
     return this.access.get(h) ?? null;
@@ -231,7 +258,7 @@ function fakeResponse(
 function makeProvider(overrides: Partial<McpOAuthDeps> = {}) {
   const clientRepo = new FakeClientRepo();
   const codeRepo = new FakeCodeRepo();
-  const tokenRepo = new FakeTokenRepo();
+  const tokenRepo = new FakeTokenRepo(codeRepo);
   const now = new Date('2026-07-18T00:00:00.000Z');
   const authService = {
     getUserFrom: vi.fn(async (token: string) => {
@@ -626,6 +653,10 @@ describe('KnexOAuthProvider token exchange', () => {
 });
 
 describe('KnexOAuthProvider refresh + verify + revoke', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
   async function issue(provider: KnexOAuthProvider, codeRepo: FakeCodeRepo) {
     codeRepo.seed(hashSecret('c'), {
       client_id: 'client-1',
@@ -656,6 +687,68 @@ describe('KnexOAuthProvider refresh + verify + revoke', () => {
     expect(
       tokenRepo.refresh.get(hashSecret(first.refresh_token!))?.revoked_at
     ).not.toBeNull();
+  });
+
+  it('issues nothing when the refresh token is revoked after its lookup', async () => {
+    const { provider, codeRepo, tokenRepo } = makeProvider();
+    const first = await issue(provider, codeRepo);
+    const lookup = tokenRepo.findRefreshTokenByHash.bind(tokenRepo);
+    vi.spyOn(tokenRepo, 'findRefreshTokenByHash').mockImplementation(
+      async (hash) => {
+        const row = await lookup(hash);
+        const seenBeforeRevocation = row == null ? null : { ...row };
+        if (row != null) row.revoked_at = new Date('2026-07-18T00:00:01Z');
+        return seenBeforeRevocation;
+      }
+    );
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+    await expect(
+      provider.exchangeRefreshToken(CLIENT, first.refresh_token!)
+    ).rejects.toBeInstanceOf(InvalidGrantError);
+    expect(tokenRepo.access.size).toBe(1);
+    expect(tokenRepo.refresh.size).toBe(1);
+    expect(warn).toHaveBeenCalledWith(
+      '[mcp-oauth] grant lost a concurrent claim',
+      { grantType: 'refresh_token' }
+    );
+  });
+
+  it('issues nothing when the authorization code is consumed after its lookup', async () => {
+    const { provider, codeRepo, tokenRepo } = makeProvider();
+    codeRepo.seed(hashSecret('raced'), {
+      client_id: 'client-1',
+      user_id: 42,
+      redirect_uri: 'https://claude.ai/callback',
+      code_challenge: 'chal',
+      scopes: ['mcp'],
+      resource: RESOURCE,
+      expires_at: new Date('2026-07-18T00:04:00.000Z'),
+      consumed_at: null,
+    });
+    const lookup = codeRepo.findByHash.bind(codeRepo);
+    vi.spyOn(codeRepo, 'findByHash').mockImplementation(async (hash) => {
+      const row = await lookup(hash);
+      const seenBeforeConsumption = row == null ? null : { ...row };
+      if (row != null) row.consumed_at = new Date('2026-07-18T00:00:01Z');
+      return seenBeforeConsumption;
+    });
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+    await expect(
+      provider.exchangeAuthorizationCode(
+        CLIENT,
+        'raced',
+        undefined,
+        'https://claude.ai/callback'
+      )
+    ).rejects.toBeInstanceOf(InvalidGrantError);
+    expect(tokenRepo.access.size).toBe(0);
+    expect(tokenRepo.refresh.size).toBe(0);
+    expect(warn).toHaveBeenCalledWith(
+      '[mcp-oauth] grant lost a concurrent claim',
+      { grantType: 'authorization_code' }
+    );
   });
 
   it('verifies a live access token and resolves the owner', async () => {
@@ -1420,7 +1513,7 @@ describe('resource indicators through the SDK handlers', () => {
     token: string,
     resource: string
   ) {
-    return tokenRepo.createRefreshToken({
+    tokenRepo.seedRefreshToken({
       token_hash: hashSecret(token),
       client_id: 'client-1',
       user_id: 42,
@@ -1647,9 +1740,9 @@ describe('token exchange failure logging', () => {
   });
 
   it('logs the error class, never the code, when an exchange fails unexpectedly', async () => {
-    const { provider, codeRepo } = makeProvider();
+    const { provider, codeRepo, tokenRepo } = makeProvider();
     codeRepo.seed(hashSecret('secret-code'), SEED);
-    vi.spyOn(codeRepo, 'consume').mockRejectedValue(
+    vi.spyOn(tokenRepo, 'redeemAuthorizationCode').mockRejectedValue(
       new TypeError('connection lost')
     );
     const log = vi.spyOn(console, 'error').mockImplementation(() => {});

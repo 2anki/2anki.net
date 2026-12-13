@@ -4,7 +4,7 @@ import { McpTokenRepository } from './McpTokenRepository';
 
 const now = new Date('2026-07-20T00:00:00.000Z');
 
-describe('McpTokenRepository deletion generated SQL', () => {
+describe('McpTokenRepository generated SQL', () => {
   const pg = knex({ client: 'pg' });
   const repository = new McpTokenRepository(pg);
 
@@ -28,5 +28,36 @@ describe('McpTokenRepository deletion generated SQL', () => {
 
     expect(sql).toBe('delete from "mcp_refresh_tokens" where "expires_at" < ?');
     expect(bindings).toEqual([now]);
+  });
+
+  it('locks the owner row for share before minting', () => {
+    const { sql, bindings } = repository.buildLockOwnerQuery(pg, 42).toSQL();
+
+    expect(sql).toBe(
+      'select "id" from "users" where "id" = ? limit ? for share'
+    );
+    expect(bindings).toEqual([42, 1]);
+  });
+
+  it('claims a refresh token only while it is unrevoked', () => {
+    const { sql, bindings } = repository
+      .buildClaimRefreshTokenQuery(pg, 'hash', now)
+      .toSQL();
+
+    expect(sql).toBe(
+      'update "mcp_refresh_tokens" set "revoked_at" = ? where "token_hash" = ? and "revoked_at" is null'
+    );
+    expect(bindings).toEqual([now, 'hash']);
+  });
+
+  it('claims an authorization code only while it is unconsumed', () => {
+    const { sql, bindings } = repository
+      .buildClaimAuthorizationCodeQuery(pg, 7, now)
+      .toSQL();
+
+    expect(sql).toBe(
+      'update "mcp_authorization_codes" set "consumed_at" = ? where "id" = ? and "consumed_at" is null'
+    );
+    expect(bindings).toEqual([now, 7]);
   });
 });
