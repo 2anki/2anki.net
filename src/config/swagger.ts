@@ -1,6 +1,6 @@
 import swaggerJsdoc from 'swagger-jsdoc';
 
-const options: swaggerJsdoc.Options = {
+export const swaggerOptions: swaggerJsdoc.Options = {
   definition: {
     openapi: '3.0.0',
     info: {
@@ -751,7 +751,7 @@ const options: swaggerJsdoc.Options = {
  *         - Returns 403 if subscription expired
  */
 
-export const swaggerSpec = swaggerJsdoc(options);
+export const swaggerSpec = swaggerJsdoc(swaggerOptions);
 
 // Custom CSS for swagger UI
 export const swaggerUiOptions = {

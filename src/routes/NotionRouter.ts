@@ -139,7 +139,7 @@ const NotionRouter = () => {
    *                   type: string
    *                   nullable: true
    *       400:
-   *         description: Refused. Body carries `code: invalid_handoff`.
+   *         description: "Refused. Body carries `code: invalid_handoff`."
    *       401:
    *         description: Authentication required
    *       429:
