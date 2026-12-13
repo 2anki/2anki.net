@@ -2,5 +2,5 @@
   "id": "2026-12-13-paid-accounts-kept",
   "date": "2026-12-13",
   "type": "fix",
-  "title": "Accounts that ever paid, including cancelled plans, expired passes, credit packs and App Store purchases, are never deleted for inactivity"
+  "title": "Accounts that ever paid, even on a cancelled plan or expired pass, are never deleted for inactivity"
 }
