@@ -8,6 +8,8 @@ Express/TypeScript server that converts Notion pages and uploaded files (HTML, m
 
 Native iOS app, App Store/ASO, store metadata, StoreKit and Swift work belongs in `Laer-Smart/2anki.app`, not this checkout, and `csv-to-apkg` is a legacy sibling the server no longer uses. Read `.claude/docs/repos.md` before any such task or before filing an issue whose work lands in another repo.
 
+A change to a route or response the iOS/Mac app calls is not ready until someone has read how the app uses it (`.claude/docs/repos.md`); "app code not available" is never a reason to ship on an assumption.
+
 ## Goal
 
 Be the go-to place on the web to create beautiful Anki flashcards, fast and easy. Drop something in, get a clean deck back.

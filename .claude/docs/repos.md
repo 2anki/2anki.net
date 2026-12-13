@@ -9,3 +9,7 @@ This checkout (`2anki/server`) is the backend + web app. The **native iOS app is
 - **Legacy sibling `2anki/csv-to-apkg`** (npm lib, local checkout at `../csv-to-apkg`): the server no longer uses it — CSV parses in-repo (`src/lib/parser/experimental/FallbackParser.ts`, `src/lib/csv/`) and apkg generation uses the vendored `create_deck/`. The standalone lib still reads this repo's `src/templates/` at runtime when used on its own.
 
 A strategy issue may be *filed* in `2anki/server` for tracking (e.g. #3582 ASO, #3688 native) while the *work* executes in `2anki.app` — create/mirror the actionable issue in `2anki.app` and cross-link (`2anki/server#NNNN`). Open app issues with `gh issue create --repo Laer-Smart/2anki.app`.
+
+## Changing a route or response the app calls
+
+Clone the app with `gh repo clone Laer-Smart/2anki.app <scratchpad>/2anki.app -- --depth 1` (plain `git clone` over SSH fails on kobo), search it for the route's path, and read what each caller does with the status and body. Why: a server security fix refused a request the app also used to check whether it was connected, which broke that feature for connected users.
