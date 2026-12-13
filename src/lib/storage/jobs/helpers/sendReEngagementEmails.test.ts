@@ -425,7 +425,7 @@ describe('sendReEngagementEmails: suppressed addresses', () => {
     return sgSend.mock.calls.map(([msg]) => (msg as { to: string }).to);
   }
 
-  it.each(['bounce', 'dropped', 'spamreport', 'blocked'])(
+  it.each(['bounce', 'dropped', 'spamreport'])(
     'does not send to an address whose last event is %s',
     async (eventType) => {
       await suppress('gone@example.com', eventType);
@@ -438,6 +438,17 @@ describe('sendReEngagementEmails: suppressed addresses', () => {
       expect(result).toEqual({ count: 0 });
     }
   );
+
+  it('still sends to an address whose last event is a temporary block', async () => {
+    await suppress('held@example.com', 'blocked');
+    const repo = new InMemoryReEngagementRepository();
+    repo.seedUsers([{ id: 1, name: 'Held', email: 'held@example.com' }]);
+
+    const result = await sendReEngagementEmails(repo, emailService);
+
+    expect(recipients()).toEqual(['held@example.com']);
+    expect(result).toEqual({ count: 1 });
+  });
 
   it('releases the send record of a skipped address so the log holds only sent mail', async () => {
     await suppress('gone@example.com', 'bounce');
