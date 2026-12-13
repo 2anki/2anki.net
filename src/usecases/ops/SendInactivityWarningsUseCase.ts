@@ -92,8 +92,11 @@ export class SendInactivityWarningsUseCase {
     let failuresInARow = 0;
     for (const user of users) {
       const token = crypto.randomUUID();
-      await this.repo.recordSend(user.id, token);
-      const outcome = await this.sendWarning(user, token);
+      const sentAt = await this.repo.recordSend(user.id, token);
+      const deletesOn = new Date(
+        sentAt.getTime() + INACTIVITY_DELETION_GRACE_DAYS * DAY_MS
+      );
+      const outcome = await this.sendWarning(user, token, deletesOn);
       if (outcome === 'sent') {
         sent++;
         failuresInARow = 0;
@@ -118,7 +121,8 @@ export class SendInactivityWarningsUseCase {
 
   private async sendWarning(
     user: { id: number; email: string },
-    token: string
+    token: string,
+    deletesOn: Date
   ): Promise<SendOutcome> {
     let lastConversion: { deckName: string } | null;
     try {
@@ -136,7 +140,7 @@ export class SendInactivityWarningsUseCase {
       const { suppressed } = await this.emailService.sendInactivityWarningEmail(
         user.email,
         token,
-        new Date(Date.now() + INACTIVITY_DELETION_GRACE_DAYS * DAY_MS),
+        deletesOn,
         lastConversion
       );
       if (suppressed) {

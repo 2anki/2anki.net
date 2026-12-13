@@ -92,7 +92,7 @@ describe('inactivity warning deck name', () => {
     const message = await warn('{{date}} {{followUp}}');
 
     expect(message.text).toContain('was {{date}} {{followUp}}.');
-    expect(message.text).toContain('on 27 December because');
+    expect(message.text).toContain('on 27 December 2026 because');
     expect(message.text).toContain('Reply to this email with any questions.');
   });
 });

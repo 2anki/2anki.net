@@ -202,8 +202,8 @@ describe('EmailService renders copy in the recipient language', () => {
     }
 
     it.each([
-      [null, 'Your 2anki account will be deleted on 27 December'],
-      ['de', 'Dein 2anki-Konto wird am 27. Dezember gelöscht'],
+      [null, 'Your 2anki account will be deleted on 27 December 2026'],
+      ['de', 'Dein 2anki-Konto wird am 27. Dezember 2026 gelöscht'],
     ])(
       'names the deletion and its date in the subject (%s)',
       async (language, subject) => {
@@ -224,22 +224,22 @@ describe('EmailService renders copy in the recipient language', () => {
       [
         null,
         { deckName: 'Organic Chemistry' },
-        "We'll delete your 2anki account on 27 December because it hasn't been used in 6 months. Your decks on 2anki go with it. Your last deck was Organic Chemistry. Signing in once before then keeps your account.",
+        "We'll delete your 2anki account on 27 December 2026 because it hasn't been used in 6 months. Your decks on 2anki go with it. Your last deck was Organic Chemistry. Signing in once before then keeps your account.",
       ],
       [
         null,
         null,
-        "We'll delete your 2anki account on 27 December because it hasn't been used in 6 months. Signing in once before then keeps it.",
+        "We'll delete your 2anki account on 27 December 2026 because it hasn't been used in 6 months. Signing in once before then keeps it.",
       ],
       [
         'de',
         { deckName: 'Organische Chemie' },
-        'Wir löschen dein 2anki-Konto am 27. Dezember, weil es seit 6 Monaten nicht genutzt wurde. Deine Stapel auf 2anki werden mit gelöscht. Dein letzter Stapel war Organische Chemie. Eine Anmeldung vor diesem Datum genügt, und dein Konto bleibt erhalten.',
+        'Wir löschen dein 2anki-Konto am 27. Dezember 2026, weil es seit 6 Monaten nicht genutzt wurde. Deine Stapel auf 2anki werden mit gelöscht. Dein letzter Stapel war Organische Chemie. Eine Anmeldung vor diesem Datum genügt, und dein Konto bleibt erhalten.',
       ],
       [
         'de',
         null,
-        'Wir löschen dein 2anki-Konto am 27. Dezember, weil es seit 6 Monaten nicht genutzt wurde. Eine Anmeldung vor diesem Datum genügt, und es bleibt erhalten.',
+        'Wir löschen dein 2anki-Konto am 27. Dezember 2026, weil es seit 6 Monaten nicht genutzt wurde. Eine Anmeldung vor diesem Datum genügt, und es bleibt erhalten.',
       ],
     ])(
       'opens with what is deleted, when, and that one sign-in keeps it (%s, %j)',

@@ -8,6 +8,12 @@ import { emailHash } from '../lib/emailHash';
 
 export const INACTIVITY_DELETION_GRACE_DAYS = 14;
 
+// The warning names the UTC day 14 days after sent_at. That day ends at
+// 15 days after sent_at's UTC midnight, plus 12 hours for UTC-12, so waiting
+// 15 days 12 hours from sent_at itself never deletes before it has ended
+// anywhere.
+const DELETION_WAITS_PAST_NAMED_DAY = '15 days 12 hours';
+
 export const INACTIVITY_WINDOW = '6 months';
 
 const RECENT_ACTIVITY_CUTOFF = `now() - interval '${INACTIVITY_WINDOW}'`;
@@ -36,7 +42,7 @@ export interface IInactivityEmailRepository {
   getDeadAddressCandidates(
     limit?: number
   ): Promise<Array<{ id: number; email: string }>>;
-  recordSend(userId: number, token: string): Promise<void>;
+  recordSend(userId: number, token: string): Promise<Date>;
   releaseSend(token: string): Promise<void>;
   findByToken(token: string): Promise<{ id: number; userId: number } | null>;
 }
@@ -99,9 +105,9 @@ export class InactivityEmailRepository implements IInactivityEmailRepository {
     return this.database<UserRow>(`${this.table} as ie`)
       .join('users as u', 'u.id', 'ie.user_id')
       .select('u.id', 'u.email')
-      .whereRaw("ie.sent_at < now() - (? || ' days')::interval", [
-        INACTIVITY_DELETION_GRACE_DAYS,
-      ])
+      .whereRaw(
+        `ie.sent_at < now() - interval '${DELETION_WAITS_PAST_NAMED_DAY}'`
+      )
       .where(function () {
         this.whereNull('u.last_login_at').orWhereRaw(
           'u.last_login_at < ie.sent_at'
@@ -265,8 +271,15 @@ export class InactivityEmailRepository implements IInactivityEmailRepository {
     return rows.map((row) => ({ id: row.id, email: row.email }));
   }
 
-  async recordSend(userId: number, token: string): Promise<void> {
-    await this.database(this.table).insert({ user_id: userId, token });
+  buildRecordSendQuery(userId: number, token: string) {
+    return this.database(this.table)
+      .insert({ user_id: userId, token })
+      .returning<Array<{ sent_at: Date }>>('sent_at');
+  }
+
+  async recordSend(userId: number, token: string): Promise<Date> {
+    const [row] = await this.buildRecordSendQuery(userId, token);
+    return row.sent_at;
   }
 
   buildReleaseSendQuery(token: string) {
@@ -351,10 +364,11 @@ export class InMemoryInactivityEmailRepository implements IInactivityEmailReposi
     ).slice(0, limit);
   }
 
-  async recordSend(userId: number, token: string): Promise<void> {
+  async recordSend(userId: number, token: string): Promise<Date> {
     const id = this.nextId++;
     this.emails.push({ id, userId, token });
     this.sentUserIds.add(userId);
+    return new Date();
   }
 
   async releaseSend(token: string): Promise<void> {

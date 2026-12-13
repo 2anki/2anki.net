@@ -296,6 +296,15 @@ function formatDayInUtc(date: Date, language: string | null): string {
   }).format(date);
 }
 
+function formatDateInUtc(date: Date, language: string | null): string {
+  return new Intl.DateTimeFormat(language === 'de' ? 'de-DE' : 'en-GB', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'UTC',
+  }).format(date);
+}
+
 export interface RenderedEmail {
   subject: string;
   text: string;
@@ -668,7 +677,7 @@ export class EmailService implements IEmailService, AiGiftReminderMailer {
     const language = await this.resolveLanguage(to);
     const strings = getEmailStrings(language);
     const copy = strings.inactivityWarning;
-    const deletionDay = formatDayInUtc(deletesOn, language);
+    const deletionDay = formatDateInUtc(deletesOn, language);
 
     const hasConversion = lastConversion != null;
     const opening = hasConversion

@@ -30,6 +30,6 @@ describe('InactivityEmailRepository marketing opt-out SQL', () => {
 
     expect(sql).not.toContain('marketing_opt_out');
     expect(sql).not.toContain('email_preferences');
-    expect(sql).toContain(`ie.sent_at < now() - (14 || ' days')::interval`);
+    expect(sql).toContain("ie.sent_at < now() - interval '15 days 12 hours'");
   });
 });

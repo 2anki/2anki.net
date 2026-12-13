@@ -657,3 +657,59 @@ describe('Inactivity runs: suppressed accounts never take up the batch', () => {
     expect(deletion).toEqual({ count: 1, dryRun: false });
   });
 });
+
+describe('SendInactivityWarningsUseCase: the named deletion day', () => {
+  class RecordedAtRepository extends InMemoryInactivityEmailRepository {
+    constructor(private readonly recordedAt: Date) {
+      super();
+    }
+
+    override async recordSend(userId: number, token: string): Promise<Date> {
+      await super.recordSend(userId, token);
+      return this.recordedAt;
+    }
+  }
+
+  beforeEach(() => {
+    sgSend.mockClear();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  function sentSubject(): string {
+    const [msg] = sgSend.mock.calls[0];
+    return (msg as { subject: string }).subject;
+  }
+
+  it.each([
+    [
+      'a warning recorded just before midnight UTC, sent just after',
+      '2026-12-13T23:59:30Z',
+      '2026-12-14T00:00:30Z',
+      'Your 2anki account will be deleted on 27 December 2026',
+    ],
+    [
+      'a warning recorded just after midnight UTC',
+      '2026-12-14T00:00:30Z',
+      '2026-12-14T00:00:31Z',
+      'Your 2anki account will be deleted on 28 December 2026',
+    ],
+  ])(
+    'names the UTC day 14 days after the recorded send for %s',
+    async (_label, recordedAt, sendClock, subject) => {
+      vi.useFakeTimers({ toFake: ['Date'] });
+      vi.setSystemTime(new Date(sendClock));
+      const repo = new RecordedAtRepository(new Date(recordedAt));
+      repo.seedUsers([{ id: 1, name: 'Alice', email: 'alice@example.com' }]);
+      const emailService = new EmailService('test-key', DEFAULT_SENDER);
+
+      await new SendInactivityWarningsUseCase(repo, emailService).execute(
+        false
+      );
+
+      expect(sentSubject()).toBe(subject);
+    }
+  );
+});

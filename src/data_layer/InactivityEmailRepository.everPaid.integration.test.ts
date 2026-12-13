@@ -165,13 +165,15 @@ const everPaidCases: Array<[string, PaymentSeeder]> = [
       return { id: row.id, email };
     }
 
-    async function warn(userId: number): Promise<void> {
+    async function warnAt(userId: number, sentAt: string): Promise<void> {
       await trx('inactivity_emails').insert({
         user_id: userId,
         token: unique('token'),
-        sent_at: trx.raw(WARNED_AGO),
+        sent_at: trx.raw(sentAt),
       });
     }
+
+    const warn = (userId: number) => warnAt(userId, WARNED_AGO);
 
     async function hardBounce(email: string): Promise<void> {
       await trx('suppression_events').insert({
@@ -234,6 +236,22 @@ const everPaidCases: Array<[string, PaymentSeeder]> = [
         expect(await isDeletedAsDeadAddress(bounced.id)).toBe(false);
       }
     );
+
+    it('keeps a warned account until the named day has ended in every timezone', async () => {
+      const namedDayStillRunning = await seedInactiveUser();
+      await warnAt(
+        namedDayStillRunning.id,
+        "now() - interval '15 days 11 hours'"
+      );
+      const namedDayOverEverywhere = await seedInactiveUser();
+      await warnAt(
+        namedDayOverEverywhere.id,
+        "now() - interval '15 days 13 hours'"
+      );
+
+      expect(await isDeletedAfterWarning(namedDayStillRunning.id)).toBe(false);
+      expect(await isDeletedAfterWarning(namedDayOverEverywhere.id)).toBe(true);
+    });
 
     it('does not delete a warned account that signed in after the warning', async () => {
       const signedInSince = await seedInactiveUser();
