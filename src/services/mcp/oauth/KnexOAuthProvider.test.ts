@@ -191,6 +191,15 @@ class FakeTokenRepo implements IMcpTokenRepository {
         token.revoked_at = new Date();
       }
     }
+    for (const code of this.codeRepo.rows) {
+      if (
+        code.user_id === userId &&
+        code.client_id === clientId &&
+        code.consumed_at == null
+      ) {
+        code.consumed_at = new Date();
+      }
+    }
   }
   async deleteExpiredAccessTokens(now: Date): Promise<number> {
     return this.deleteExpiredFrom(this.access, now);
