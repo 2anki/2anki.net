@@ -116,6 +116,28 @@ describe('buildConversionReport', () => {
     expect(report.summary.blocks_skipped).toBe(6);
   });
 
+  it('reports media over a download limit in its own entry, apart from media that could not be downloaded', () => {
+    const report = buildConversionReport({
+      ...baseInput,
+      droppedAudioAssetCount: 1,
+      oversizedAssetCount: 2,
+    });
+
+    expect(report.entries).toEqual([
+      expect.objectContaining({
+        stage: 'media',
+        reason_code: 'assets_dropped:audio',
+        count: 1,
+      }),
+      expect.objectContaining({
+        stage: 'media',
+        reason_code: 'assets_too_large',
+        count: 2,
+      }),
+    ]);
+    expect(report.summary.blocks_skipped).toBe(3);
+  });
+
   it('omits an asset kind with no drops', () => {
     const report = buildConversionReport({
       ...baseInput,

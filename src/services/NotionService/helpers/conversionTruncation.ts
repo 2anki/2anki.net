@@ -97,7 +97,8 @@ export function buildNotionConversionSignalPayload(
   resolvedDatabasePath?: ResolvedDatabasePath,
   unsupportedBlocks?: Record<string, number>,
   structureRescuedRule?: string,
-  forbiddenBlockCount = 0
+  forbiddenBlockCount = 0,
+  oversizedAssetCount = 0
 ): string | undefined {
   const hasDroppedAssets = droppedAssetCount > 0;
   const hasUnsupportedBlocks = Object.keys(unsupportedBlocks ?? {}).length > 0;
@@ -119,6 +120,7 @@ export function buildNotionConversionSignalPayload(
     blocks_converted?: number;
     sub_deck_rules_skipped?: boolean;
     dropped_assets?: number;
+    oversized_assets?: number;
     front_field?: string;
     back_field?: string;
     via_page_link_selfheal?: boolean;
@@ -154,6 +156,10 @@ export function buildNotionConversionSignalPayload(
 
   if (hasDroppedAssets) {
     payload.dropped_assets = droppedAssetCount;
+  }
+
+  if (oversizedAssetCount > 0) {
+    payload.oversized_assets = oversizedAssetCount;
   }
 
   if (guessedColumns != null) {

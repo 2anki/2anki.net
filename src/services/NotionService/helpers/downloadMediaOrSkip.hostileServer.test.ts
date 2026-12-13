@@ -46,7 +46,7 @@ const mockedLookup = dns.promises.lookup as Mock;
 
 const KB = 1024;
 const MB = 1024 * KB;
-const CAP = 64 * KB;
+const CAP = { maxBytes: 64 * KB, deadlineMs: 60_000 };
 
 function server(): HostileFetchServer {
   if (harness.current == null) throw new Error('harness not started');
@@ -96,12 +96,6 @@ describe('downloadMediaOrSkip against the hostile fetch server', () => {
         ).resolves.toEqual(bytes);
       }
     );
-
-    it('returns a PNG when the caller sets no cap', async () => {
-      await expect(
-        downloadMediaOrSkip(harnessUrl(SHAPES.png))
-      ).resolves.toEqual(HONEST_PNG);
-    });
 
     it('returns an image sent in 500-byte TLS records', async () => {
       const bytes = await downloadMediaOrSkip(
@@ -155,7 +149,10 @@ describe('downloadMediaOrSkip against the hostile fetch server', () => {
 
     it('reports an endless body sent one byte per chunk as too large once it passes the cap', async () => {
       await expect(
-        downloadMediaOrSkip(harnessUrl(SHAPES.oneByteChunks), 4 * KB)
+        downloadMediaOrSkip(harnessUrl(SHAPES.oneByteChunks), {
+          maxBytes: 4 * KB,
+          deadlineMs: 60_000,
+        })
       ).rejects.toBeInstanceOf(RemoteMediaTooLargeError);
     });
 

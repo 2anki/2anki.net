@@ -23,6 +23,7 @@ vi.mock('dns', () => ({
 }));
 
 const mockedAxios = axios as Mocked<typeof axios>;
+const LIMITS = { maxBytes: 10, deadlineMs: 60_000 };
 const mockedLookup = dns.promises.lookup as Mock;
 
 const makeAxiosError = (status: number): AxiosError => {
@@ -52,7 +53,10 @@ describe('downloadMediaOrSkip', () => {
     const data = Buffer.from('fake bytes');
     mockedAxios.get.mockResolvedValueOnce({ data });
 
-    const result = await downloadMediaOrSkip('https://example.test/asset.png');
+    const result = await downloadMediaOrSkip(
+      'https://example.test/asset.png',
+      LIMITS
+    );
 
     expect(result).toBe(data);
     expect(mockedAxios.get).toHaveBeenCalledWith(
@@ -60,6 +64,7 @@ describe('downloadMediaOrSkip', () => {
       expect.objectContaining({
         responseType: 'arraybuffer',
         lookup: expect.any(Function),
+        signal: expect.any(AbortSignal),
       })
     );
   });
@@ -67,7 +72,7 @@ describe('downloadMediaOrSkip', () => {
   test('sets no timeout for a caller that passes no idle timeout', async () => {
     mockedAxios.get.mockResolvedValueOnce({ data: Buffer.from('bytes') });
 
-    await downloadMediaOrSkip('https://example.test/asset.png', 10);
+    await downloadMediaOrSkip('https://example.test/asset.png', LIMITS);
 
     expect(mockedAxios.get.mock.calls[0][1]).not.toHaveProperty('timeout');
   });
@@ -75,7 +80,10 @@ describe('downloadMediaOrSkip', () => {
   test('passes the idle timeout to axios as its timeout', async () => {
     mockedAxios.get.mockResolvedValueOnce({ data: Buffer.from('bytes') });
 
-    await downloadMediaOrSkip('https://example.test/asset.png', undefined, 250);
+    await downloadMediaOrSkip('https://example.test/asset.png', {
+      ...LIMITS,
+      idleTimeoutMs: 250,
+    });
 
     expect(mockedAxios.get).toHaveBeenCalledWith(
       'https://example.test/asset.png',
@@ -88,7 +96,8 @@ describe('downloadMediaOrSkip', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
 
     const result = await downloadMediaOrSkip(
-      'https://example.test/expired.png'
+      'https://example.test/expired.png',
+      LIMITS
     );
 
     expect(result).toBeNull();
@@ -101,7 +110,8 @@ describe('downloadMediaOrSkip', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
 
     const result = await downloadMediaOrSkip(
-      'https://example.test/missing.png'
+      'https://example.test/missing.png',
+      LIMITS
     );
 
     expect(result).toBeNull();
@@ -118,7 +128,7 @@ describe('downloadMediaOrSkip', () => {
 
     const error = await downloadMediaOrSkip(
       'https://example.test/v.mp4',
-      10
+      LIMITS
     ).catch((caught: unknown) => caught);
 
     expect(error).toBeInstanceOf(RemoteMediaTooLargeError);
@@ -133,7 +143,7 @@ describe('downloadMediaOrSkip', () => {
     mockedAxios.get.mockRejectedValueOnce(makeAxiosError(500));
 
     await expect(
-      downloadMediaOrSkip('https://example.test/broken.png')
+      downloadMediaOrSkip('https://example.test/broken.png', LIMITS)
     ).rejects.toThrow('Request failed with status code 500');
   });
 
@@ -141,21 +151,22 @@ describe('downloadMediaOrSkip', () => {
     mockedAxios.get.mockRejectedValueOnce(new Error('socket hang up'));
 
     await expect(
-      downloadMediaOrSkip('https://example.test/broken.png')
+      downloadMediaOrSkip('https://example.test/broken.png', LIMITS)
     ).rejects.toThrow('socket hang up');
   });
 
   test('decodes a base64 data URI without fetching', async () => {
     const payload = Buffer.from('hello').toString('base64');
     const result = await downloadMediaOrSkip(
-      `data:image/png;base64,${payload}`
+      `data:image/png;base64,${payload}`,
+      LIMITS
     );
     expect(result).toEqual(Buffer.from('hello'));
     expect(mockedAxios.get).not.toHaveBeenCalled();
   });
 
   test('returns null for a data URI with no comma', async () => {
-    const result = await downloadMediaOrSkip('data:image/png;base64');
+    const result = await downloadMediaOrSkip('data:image/png;base64', LIMITS);
     expect(result).toBeNull();
     expect(mockedAxios.get).not.toHaveBeenCalled();
   });

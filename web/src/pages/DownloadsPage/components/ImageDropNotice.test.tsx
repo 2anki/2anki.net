@@ -237,4 +237,40 @@ describe('ImageDropNotice', () => {
       reason: 'plain_text_fallback',
     });
   });
+
+  it('says an asset over a limit is too large, not that its link expired', () => {
+    render(
+      <ImageDropNotice count={1} tooLargeCount={1} source="notionAsset" />
+    );
+    expect(
+      screen.getByText(
+        "1 file or image is too large or too slow to download, so it isn't in this deck. Images can be up to 50 MB, other files up to 100 MB, and each must download within 15 minutes. Make it smaller in Notion, then convert the page again."
+      )
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/most likely expired/)).not.toBeInTheDocument();
+  });
+
+  it('splits a mix of expired and oversize assets into one sentence each', () => {
+    render(
+      <ImageDropNotice count={5} tooLargeCount={2} source="notionAsset" />
+    );
+    expect(
+      screen.getByText(
+        /^3 files or images couldn't be downloaded and aren't in this deck\. The links to them in Notion most likely expired\./
+      )
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        /^2 files or images are too large or too slow to download, so they aren't in this deck\./
+      )
+    ).toBeInTheDocument();
+  });
+
+  it('keeps the expired copy when nothing was over a limit', () => {
+    render(<ImageDropNotice count={2} source="notionAsset" />);
+    expect(
+      screen.getByText(/The links to them in Notion most likely expired\./)
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/too large or too slow/)).not.toBeInTheDocument();
+  });
 });

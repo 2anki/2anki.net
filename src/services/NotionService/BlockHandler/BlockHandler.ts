@@ -90,8 +90,16 @@ import {
   isTruncatedBlockFetch,
   ResolvedDatabasePath,
 } from '../helpers/conversionTruncation';
-import { downloadWithFreshUrlRetry } from '../helpers/downloadWithFreshUrlRetry';
+import {
+  downloadWithFreshUrlRetry,
+  type MediaFetchOutcome,
+} from '../helpers/downloadWithFreshUrlRetry';
 import { downloadMediaOrSkip } from '../helpers/downloadMediaOrSkip';
+import {
+  NOTION_AUDIO_DOWNLOAD_LIMITS,
+  NOTION_FILE_DOWNLOAD_LIMITS,
+  NOTION_VIDEO_DOWNLOAD_LIMITS,
+} from '../helpers/mediaDownloadLimits';
 import {
   REMOTE_IMAGE_IDLE_TIMEOUT_MS,
   createRemoteImageDownloader,
@@ -427,10 +435,6 @@ function applyHierarchyFields(
   ankiNote.h3 = context?.h3 ?? '';
 }
 
-// Held in memory while it is downloaded, so an oversized video is counted as
-// a dropped asset instead of risking the conversion process.
-const MAX_VIDEO_BYTES = 100 * 1024 * 1024;
-
 class BlockHandler implements IBlockRenderer {
   api: NotionAPIWrapper;
 
@@ -498,12 +502,26 @@ class BlockHandler implements IBlockRenderer {
 
   droppedFileAssetCount = 0;
 
+  oversizedAssetCount = 0;
+
   get droppedAssetCount(): number {
     return (
       this.droppedImageAssetCount +
       this.droppedAudioAssetCount +
-      this.droppedFileAssetCount
+      this.droppedFileAssetCount +
+      this.oversizedAssetCount
     );
+  }
+
+  private countSkippedMedia(
+    outcome: Exclude<MediaFetchOutcome, { kind: 'downloaded' }>,
+    countUnavailable: () => void
+  ): void {
+    if (outcome.kind === 'over_limit') {
+      this.oversizedAssetCount += 1;
+    } else {
+      countUnavailable();
+    }
   }
 
   emptyBackCount = 0;
@@ -605,7 +623,7 @@ class BlockHandler implements IBlockRenderer {
 
     const suffix = SuffixFrom(S3FileName(url));
     const newName = getUniqueFileName(url) + (suffix ?? '');
-    const contents = await downloadWithFreshUrlRetry({
+    const outcome = await downloadWithFreshUrlRetry({
       api: this.api,
       blockId: image.id,
       url,
@@ -615,11 +633,13 @@ class BlockHandler implements IBlockRenderer {
       download: (imageUrl) =>
         this.remoteImageDownloads(imageUrl, REMOTE_IMAGE_IDLE_TIMEOUT_MS),
     });
-    if (contents == null) {
-      this.droppedImageAssetCount += 1;
+    if (outcome.kind !== 'downloaded') {
+      this.countSkippedMedia(outcome, () => {
+        this.droppedImageAssetCount += 1;
+      });
       return '';
     }
-    this.exporter.addMedia(newName, contents);
+    this.exporter.addMedia(newName, outcome.contents);
     return `<img src="${newName}" />${this.renderImageCaption(image)}`;
   }
 
@@ -635,19 +655,23 @@ class BlockHandler implements IBlockRenderer {
     }
     const newName = getUniqueFileName(url) + audioFileExtensionFromUrl(url);
 
-    const contents = await downloadWithFreshUrlRetry({
+    const outcome = await downloadWithFreshUrlRetry({
       api: this.api,
       blockId: c.id,
       url,
       sourceType: getAudioSourceType(c),
       extractFreshUrl: (fresh) =>
         getAudioUrl(fresh as AudioBlockObjectResponse),
+      download: (audioUrl) =>
+        downloadMediaOrSkip(audioUrl, NOTION_AUDIO_DOWNLOAD_LIMITS),
     });
-    if (contents == null) {
-      this.droppedAudioAssetCount += 1;
+    if (outcome.kind !== 'downloaded') {
+      this.countSkippedMedia(outcome, () => {
+        this.droppedAudioAssetCount += 1;
+      });
       return '';
     }
-    this.exporter.addMedia(newName, contents);
+    this.exporter.addMedia(newName, outcome.contents);
     return `[sound:${newName}]`;
   }
 
@@ -660,20 +684,23 @@ class BlockHandler implements IBlockRenderer {
     }
     const suffix = SuffixFrom(S3FileName(url));
     const newName = getUniqueFileName(url) + (suffix ?? '.mp4');
-    const contents = await downloadWithFreshUrlRetry({
+    const outcome = await downloadWithFreshUrlRetry({
       api: this.api,
       blockId: c.id,
       url,
       sourceType: 'file',
       extractFreshUrl: (fresh) =>
         getVideoUrl(fresh as VideoBlockObjectResponse),
-      download: (videoUrl) => downloadMediaOrSkip(videoUrl, MAX_VIDEO_BYTES),
+      download: (videoUrl) =>
+        downloadMediaOrSkip(videoUrl, NOTION_VIDEO_DOWNLOAD_LIMITS),
     });
-    if (contents == null) {
-      this.droppedFileAssetCount += 1;
+    if (outcome.kind !== 'downloaded') {
+      this.countSkippedMedia(outcome, () => {
+        this.droppedFileAssetCount += 1;
+      });
       return '';
     }
-    this.exporter.addMedia(newName, contents);
+    this.exporter.addMedia(newName, outcome.contents);
     return `<video controls src="${newName}"></video>`;
   }
 
@@ -685,19 +712,23 @@ class BlockHandler implements IBlockRenderer {
       return '';
     }
     const newName = getUniqueFileName(url);
-    const contents = await downloadWithFreshUrlRetry({
+    const outcome = await downloadWithFreshUrlRetry({
       api: this.api,
       blockId: block.id,
       url,
       sourceType: getFileSourceType(block),
       extractFreshUrl: (fresh) =>
         getFileUrl(fresh as FileBlockObjectResponse | PdfBlockObjectResponse),
+      download: (fileUrl) =>
+        downloadMediaOrSkip(fileUrl, NOTION_FILE_DOWNLOAD_LIMITS),
     });
-    if (contents == null) {
-      this.droppedFileAssetCount += 1;
+    if (outcome.kind !== 'downloaded') {
+      this.countSkippedMedia(outcome, () => {
+        this.droppedFileAssetCount += 1;
+      });
       return '';
     }
-    this.exporter.addMedia(newName, contents);
+    this.exporter.addMedia(newName, outcome.contents);
     return `<embed src="${newName}" />`;
   }
 

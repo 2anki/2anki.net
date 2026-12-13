@@ -174,6 +174,30 @@ describe('ConversionReportModal', () => {
     ).toBeInTheDocument();
   });
 
+  it('says media over a download limit were too large', async () => {
+    mockGetJobReport.mockResolvedValue({
+      summary: { blocks_seen: 10, cards_created: 4, blocks_skipped: 1 },
+      entries: [
+        {
+          stage: 'media',
+          reason_code: 'assets_too_large',
+          human_reason:
+            'Images, audio, video and files over the download size or time limit',
+          count: 1,
+        },
+      ],
+    });
+
+    render(<ConversionReportModal job={buildJob()} onClose={vi.fn()} />);
+
+    expect(
+      await screen.findByText(
+        /1 file or image is too large or too slow to download, so it isn't in this deck\./
+      )
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/most likely expired/)).not.toBeInTheDocument();
+  });
+
   it('renders the image copy for the image asset kind', async () => {
     mockGetJobReport.mockResolvedValue({
       summary: { blocks_seen: 10, cards_created: 4, blocks_skipped: 2 },

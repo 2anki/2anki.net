@@ -2,18 +2,12 @@ import { vi, type MockedFunction, type MockInstance } from 'vitest';
 import { GetBlockResponse } from '@notionhq/client/build/src/api-endpoints';
 
 import { downloadWithFreshUrlRetry } from './downloadWithFreshUrlRetry';
-import { downloadMediaOrSkip } from './downloadMediaOrSkip';
+import { RemoteMediaDeadlineError } from './RemoteMediaDeadlineError';
 import { RemoteMediaTooLargeError } from './RemoteMediaTooLargeError';
 import NotionAPIWrapper from '../NotionAPIWrapper';
 
-vi.mock('./downloadMediaOrSkip', () => ({
-  __esModule: true,
-  downloadMediaOrSkip: vi.fn(),
-}));
-
-const mockedDownload = downloadMediaOrSkip as MockedFunction<
-  typeof downloadMediaOrSkip
->;
+const mockedDownload: MockedFunction<(url: string) => Promise<Buffer | null>> =
+  vi.fn();
 
 const makeApi = (freshBlock: GetBlockResponse): NotionAPIWrapper =>
   ({
@@ -46,9 +40,10 @@ describe('downloadWithFreshUrlRetry', () => {
       url: 'https://notion.s3/expiring.png',
       sourceType: 'file',
       extractFreshUrl: () => 'https://notion.s3/fresh.png',
+      download: mockedDownload,
     });
 
-    expect(result).toBe(bytes);
+    expect(result).toEqual({ kind: 'downloaded', contents: bytes });
     expect(mockedDownload).toHaveBeenCalledTimes(1);
     expect(api.getBlock).not.toHaveBeenCalled();
     expect(warn).not.toHaveBeenCalled();
@@ -68,9 +63,10 @@ describe('downloadWithFreshUrlRetry', () => {
       url: 'https://notion.s3/expired.png',
       sourceType: 'file',
       extractFreshUrl,
+      download: mockedDownload,
     });
 
-    expect(result).toBe(recovered);
+    expect(result).toEqual({ kind: 'downloaded', contents: recovered });
     expect(api.getBlock).toHaveBeenCalledWith('block-1');
     expect(extractFreshUrl).toHaveBeenCalledWith(freshBlock);
     expect(mockedDownload).toHaveBeenNthCalledWith(
@@ -95,9 +91,10 @@ describe('downloadWithFreshUrlRetry', () => {
       url: 'https://third-party.example/asset.png',
       sourceType: 'external',
       extractFreshUrl: () => 'https://third-party.example/asset.png',
+      download: mockedDownload,
     });
 
-    expect(result).toBeNull();
+    expect(result).toEqual({ kind: 'unavailable' });
     expect(api.getBlock).not.toHaveBeenCalled();
     expect(mockedDownload).toHaveBeenCalledTimes(1);
     expect(warn).toHaveBeenCalledWith(
@@ -116,9 +113,10 @@ describe('downloadWithFreshUrlRetry', () => {
       url: 'https://notion.s3/expired.png',
       sourceType: 'file',
       extractFreshUrl: () => 'https://notion.s3/still-expired.png',
+      download: mockedDownload,
     });
 
-    expect(result).toBeNull();
+    expect(result).toEqual({ kind: 'unavailable' });
     expect(api.getBlock).toHaveBeenCalledTimes(1);
     expect(mockedDownload).toHaveBeenCalledTimes(2);
     expect(warn).toHaveBeenCalledWith(
@@ -137,9 +135,10 @@ describe('downloadWithFreshUrlRetry', () => {
       url: 'https://notion.s3/expired.png',
       sourceType: 'file',
       extractFreshUrl: () => null,
+      download: mockedDownload,
     });
 
-    expect(result).toBeNull();
+    expect(result).toEqual({ kind: 'unavailable' });
     expect(api.getBlock).toHaveBeenCalledTimes(1);
     expect(mockedDownload).toHaveBeenCalledTimes(1);
     expect(warn).toHaveBeenCalledWith(
@@ -163,12 +162,35 @@ describe('downloadWithFreshUrlRetry', () => {
       download,
     });
 
-    expect(result).toBeNull();
+    expect(result).toEqual({ kind: 'over_limit' });
     expect(download).toHaveBeenCalledTimes(1);
     expect(download).toHaveBeenCalledWith('https://notion.s3/huge.png');
     expect(api.getBlock).not.toHaveBeenCalled();
     expect(warn).toHaveBeenCalledWith(
       'Skipping media fetch for Notion block block-1 — the file is over its 10 byte download limit'
+    );
+  });
+
+  test('skips a file that takes longer than its time limit without asking Notion for a fresh link', async () => {
+    const download = vi.fn(async () => {
+      throw new RemoteMediaDeadlineError(900_000);
+    });
+    const api = makeApi({ id: 'block-1' } as GetBlockResponse);
+
+    const result = await downloadWithFreshUrlRetry({
+      api,
+      blockId: 'block-1',
+      url: 'https://notion.s3/slow.mp3',
+      sourceType: 'file',
+      extractFreshUrl: () => 'https://notion.s3/fresh.mp3',
+      download,
+    });
+
+    expect(result).toEqual({ kind: 'over_limit' });
+    expect(download).toHaveBeenCalledTimes(1);
+    expect(api.getBlock).not.toHaveBeenCalled();
+    expect(warn).toHaveBeenCalledWith(
+      'Skipping media fetch for Notion block block-1 — the download took longer than its 900 s limit'
     );
   });
 
@@ -183,6 +205,7 @@ describe('downloadWithFreshUrlRetry', () => {
         url: 'https://notion.s3/expired.png',
         sourceType: 'file',
         extractFreshUrl: () => 'https://notion.s3/fresh.png',
+        download: mockedDownload,
       })
     ).rejects.toThrow('socket hang up');
     expect(api.getBlock).not.toHaveBeenCalled();
@@ -202,9 +225,10 @@ describe('downloadWithFreshUrlRetry', () => {
       url: 'https://notion.s3/expired.png',
       sourceType: 'file',
       extractFreshUrl: () => 'https://notion.s3/fresh.png',
+      download: mockedDownload,
     });
 
-    expect(result).toBeNull();
+    expect(result).toEqual({ kind: 'unavailable' });
     expect(mockedDownload).toHaveBeenCalledTimes(1);
     expect(warn).toHaveBeenCalledWith(
       expect.stringContaining('Skipping media fetch')

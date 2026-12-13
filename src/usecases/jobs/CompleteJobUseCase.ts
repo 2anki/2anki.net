@@ -29,7 +29,8 @@ export class CompleteJobUseCase {
     unsupportedBlocks?: Record<string, number>,
     structureRescuedRule?: string,
     forbiddenBlockCount = 0,
-    conversionReport?: ConversionReport
+    conversionReport?: ConversionReport,
+    oversizedAssetCount = 0
   ): Promise<Jobs | undefined> {
     const job = await this.jobRepository.findJobById(jobId, owner);
 
@@ -51,7 +52,8 @@ export class CompleteJobUseCase {
             resolvedDatabasePath,
             unsupportedBlocks,
             structureRescuedRule,
-            forbiddenBlockCount
+            forbiddenBlockCount,
+            oversizedAssetCount
           );
 
     const updated = await this.jobRepository.updateJobStatus(

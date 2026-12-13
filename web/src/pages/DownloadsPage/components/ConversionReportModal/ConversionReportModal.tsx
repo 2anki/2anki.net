@@ -65,6 +65,9 @@ function entryCopy(t: TFunction, entry: ConversionReportEntry): string {
   if (code === 'assets_dropped:file') {
     return t('report.reasonFilesDropped', { count: entry.count });
   }
+  if (code === 'assets_too_large') {
+    return t('imageDrop.notionAssetTooLarge', { count: entry.count });
+  }
   if (code === 'empty_back') {
     return t('report.reasonEmptyBack', { count: entry.count });
   }

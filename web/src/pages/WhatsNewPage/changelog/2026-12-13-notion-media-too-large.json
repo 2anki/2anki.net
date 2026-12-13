@@ -1,0 +1,6 @@
+{
+  "id": "2026-12-13-notion-media-too-large",
+  "date": "2026-12-13",
+  "type": "fix",
+  "title": "Notion audio and files over 100 MB are left out of the deck, and My Decks says why"
+}

@@ -1,6 +1,8 @@
 import axios from 'axios';
 
 import instrumentedAxios from '../../observability/instrumentedAxios';
+import type { MediaDownloadLimits } from './mediaDownloadLimits';
+import { RemoteMediaDeadlineError } from './RemoteMediaDeadlineError';
 import { RemoteMediaTooLargeError } from './RemoteMediaTooLargeError';
 
 const isExpiredOrMissing = (status: number | undefined): boolean =>
@@ -12,8 +14,7 @@ export const isRemoteFetchTimeout = (error: unknown): boolean =>
 
 export async function downloadMediaOrSkip(
   url: string,
-  maxBytes?: number,
-  idleTimeoutMs?: number
+  limits: MediaDownloadLimits
 ): Promise<Buffer | null> {
   if (url.startsWith('data:')) {
     const commaIndex = url.indexOf(',');
@@ -23,21 +24,40 @@ export async function downloadMediaOrSkip(
     return Buffer.from(payload, isBase64 ? 'base64' : 'utf-8');
   }
 
+  const deadline = new AbortController();
+  let deadlineTimer: NodeJS.Timeout | undefined;
+  const deadlinePassed = new Promise<never>((_, reject) => {
+    deadlineTimer = setTimeout(() => {
+      deadline.abort();
+      reject(new RemoteMediaDeadlineError(limits.deadlineMs));
+    }, limits.deadlineMs);
+  });
+
   try {
-    const response = await instrumentedAxios.get<Buffer>('notion', url, {
-      responseType: 'arraybuffer',
-      ...(maxBytes == null
-        ? {}
-        : { maxContentLength: maxBytes, maxBodyLength: maxBytes }),
-      ...(idleTimeoutMs == null ? {} : { timeout: idleTimeoutMs }),
-    });
+    const response = await Promise.race([
+      instrumentedAxios.get<Buffer>('notion', url, {
+        responseType: 'arraybuffer',
+        maxContentLength: limits.maxBytes,
+        maxBodyLength: limits.maxBytes,
+        signal: deadline.signal,
+        ...(limits.idleTimeoutMs == null
+          ? {}
+          : { timeout: limits.idleTimeoutMs }),
+      }),
+      deadlinePassed,
+    ]);
     return response.data;
   } catch (error) {
+    if (deadline.signal.aborted) {
+      throw new RemoteMediaDeadlineError(limits.deadlineMs);
+    }
     if (!axios.isAxiosError(error)) throw error;
     if (isExpiredOrMissing(error.response?.status)) return null;
-    if (maxBytes != null && error.message.includes('maxContentLength')) {
-      throw new RemoteMediaTooLargeError(maxBytes);
+    if (error.message.includes('maxContentLength')) {
+      throw new RemoteMediaTooLargeError(limits.maxBytes);
     }
     throw error;
+  } finally {
+    clearTimeout(deadlineTimer);
   }
 }

@@ -1,12 +1,18 @@
 import { GetBlockResponse } from '@notionhq/client/build/src/api-endpoints';
 
 import NotionAPIWrapper from '../NotionAPIWrapper';
-import { downloadMediaOrSkip } from './downloadMediaOrSkip';
+import { isOverMediaDownloadLimit } from './mediaDownloadLimits';
+import { RemoteMediaDeadlineError } from './RemoteMediaDeadlineError';
 import { RemoteMediaTooLargeError } from './RemoteMediaTooLargeError';
 
 export type MediaSourceType = 'file' | 'external';
 
 type MediaDownload = (url: string) => Promise<Buffer | null>;
+
+export type MediaFetchOutcome =
+  | { readonly kind: 'downloaded'; readonly contents: Buffer }
+  | { readonly kind: 'over_limit' }
+  | { readonly kind: 'unavailable' };
 
 interface FreshUrlRetryParams {
   api: NotionAPIWrapper;
@@ -14,10 +20,10 @@ interface FreshUrlRetryParams {
   url: string;
   sourceType: MediaSourceType;
   extractFreshUrl: (block: GetBlockResponse) => string | null;
-  download?: MediaDownload;
+  download: MediaDownload;
 }
 
-const downloadWithoutLimit: MediaDownload = (url) => downloadMediaOrSkip(url);
+const UNAVAILABLE: MediaFetchOutcome = { kind: 'unavailable' };
 
 async function resolveFreshUrl(
   api: NotionAPIWrapper,
@@ -40,30 +46,24 @@ function warnSkipped(blockId: string, reason: string): void {
   console.warn(`Skipping media fetch for Notion block ${blockId} — ${reason}`);
 }
 
-export async function downloadWithFreshUrlRetry({
-  api,
-  blockId,
-  url,
-  sourceType,
-  extractFreshUrl,
-  download = downloadWithoutLimit,
-}: FreshUrlRetryParams): Promise<Buffer | null> {
+function overLimitReason(
+  error: RemoteMediaTooLargeError | RemoteMediaDeadlineError
+): string {
+  if (error instanceof RemoteMediaTooLargeError) {
+    return `the file is over its ${error.limitBytes} byte download limit`;
+  }
+  return `the download took longer than its ${error.limitMs / 1000} s limit`;
+}
+
+export async function downloadWithFreshUrlRetry(
+  params: FreshUrlRetryParams
+): Promise<MediaFetchOutcome> {
   try {
-    return await downloadRetryingExpiredUrl({
-      api,
-      blockId,
-      url,
-      sourceType,
-      extractFreshUrl,
-      download,
-    });
+    return await downloadRetryingExpiredUrl(params);
   } catch (error) {
-    if (error instanceof RemoteMediaTooLargeError) {
-      warnSkipped(
-        blockId,
-        `the file is over its ${error.limitBytes} byte download limit`
-      );
-      return null;
+    if (isOverMediaDownloadLimit(error)) {
+      warnSkipped(params.blockId, overLimitReason(error));
+      return { kind: 'over_limit' };
     }
     throw error;
   }
@@ -76,31 +76,31 @@ async function downloadRetryingExpiredUrl({
   sourceType,
   extractFreshUrl,
   download,
-}: Required<FreshUrlRetryParams>): Promise<Buffer | null> {
+}: FreshUrlRetryParams): Promise<MediaFetchOutcome> {
   const contents = await download(url);
   if (contents != null) {
-    return contents;
+    return { kind: 'downloaded', contents };
   }
 
   if (sourceType !== 'file') {
     warnSkipped(blockId, 'external media URL returned no content');
-    return null;
+    return UNAVAILABLE;
   }
 
   const freshUrl = await resolveFreshUrl(api, blockId, extractFreshUrl);
   if (freshUrl == null) {
     warnSkipped(blockId, 'signed URL expired and could not be refreshed');
-    return null;
+    return UNAVAILABLE;
   }
 
   const refreshed = await download(freshUrl);
   if (refreshed == null) {
     warnSkipped(blockId, 'signed URL expired and could not be refreshed');
-    return null;
+    return UNAVAILABLE;
   }
 
   console.info(
     `Recovered Notion media for block ${blockId} after refreshing its expired signed URL`
   );
-  return refreshed;
+  return { kind: 'downloaded', contents: refreshed };
 }
