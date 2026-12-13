@@ -4,7 +4,10 @@ import {
   writeFile as writeFileModule,
   mkdir as mkdirModule,
 } from 'fs/promises';
-import { convertPDFToImages } from './convertPDFToImages';
+import {
+  convertPDFToImages,
+  PDF_EXCEEDS_MAX_PAGE_LIMIT,
+} from './convertPDFToImages';
 import CardOption from '../../../lib/parser/Settings/CardOption';
 import { getPageCount as getPageCountModule } from '../../../lib/pdf/getPageCount';
 import { convertPage as convertPageModule } from '../../../lib/pdf/convertPage';
@@ -148,5 +151,36 @@ describe('convertPDFToImages — concurrent-run isolation', () => {
     expect(path.resolve(WORKSPACE_LOCATION, srcMatches[0])).toEqual(
       resolvedPageImage
     );
+  });
+});
+
+describe('convertPDFToImages — free page limit', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    getPageCount.mockResolvedValueOnce(101);
+  });
+
+  it('refuses a PDF over 100 pages without a plan before rendering a page', async () => {
+    await expect(
+      convertPDFToImages({
+        name: 'scans.pdf',
+        workspace: makeWorkspace(),
+        noLimits: false,
+        contents: Buffer.from('%PDF-1.4'),
+        settings: makeSettings(),
+      })
+    ).rejects.toThrow(PDF_EXCEEDS_MAX_PAGE_LIMIT);
+    expect(convertPage).not.toHaveBeenCalled();
+  });
+
+  it('renders every page of a PDF over 100 pages for a paying account', async () => {
+    await convertPDFToImages({
+      name: 'scans.pdf',
+      workspace: makeWorkspace(),
+      noLimits: true,
+      contents: Buffer.from('%PDF-1.4'),
+      settings: makeSettings(),
+    });
+    expect(convertPage).toHaveBeenCalledTimes(101);
   });
 });
