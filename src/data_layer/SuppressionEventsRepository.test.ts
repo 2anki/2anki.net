@@ -21,7 +21,7 @@ describe('InMemorySuppressionEventsRepository', () => {
     expect(await repo.isSuppressed(emailHash)).toBe(true);
   });
 
-  it.each(['bounce', 'dropped', 'spamreport', 'blocked'] as const)(
+  it.each(['bounce', 'dropped', 'spamreport'] as const)(
     'treats %s as a hard suppression',
     async (eventType) => {
       const repo = new InMemorySuppressionEventsRepository();
@@ -35,6 +35,18 @@ describe('InMemorySuppressionEventsRepository', () => {
       expect(await repo.isSuppressed(emailHash)).toBe(true);
     }
   );
+
+  it('does not suppress on a temporary block', async () => {
+    const repo = new InMemorySuppressionEventsRepository();
+    await repo.record({
+      emailHash,
+      eventType: 'blocked',
+      sgEventId: 'evt-blocked',
+      eventAt: new Date('2026-06-06T10:00:00.000Z'),
+    });
+
+    expect(await repo.isSuppressed(emailHash)).toBe(false);
+  });
 
   it('does not suppress on a deferred event', async () => {
     const repo = new InMemorySuppressionEventsRepository();

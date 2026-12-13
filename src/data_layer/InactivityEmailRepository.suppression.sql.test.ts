@@ -5,7 +5,7 @@ import { InactivityEmailRepository } from './InactivityEmailRepository';
 const LATEST_EVENT_FOR = (emailColumn: string) =>
   `(select se.event_type from suppression_events as se where se.email_hash = encode(sha256(convert_to(lower(trim(${emailColumn})), 'UTF8')), 'hex') order by se.event_at desc limit 1)`;
 
-const HARD_TYPES = `('bounce', 'dropped', 'spamreport', 'blocked')`;
+const HARD_TYPES = `('bounce', 'dropped', 'spamreport')`;
 
 describe('InactivityEmailRepository suppression SQL', () => {
   const pg = knexFactory({ client: 'pg' });

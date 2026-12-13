@@ -4,6 +4,7 @@ import {
   SuppressionEventType,
 } from '../../data_layer/SuppressionEventsRepository';
 import { emailHash } from '../../lib/emailHash';
+import { EMAIL_CATEGORIES } from '../../services/EmailService/constants';
 import { track } from '../../services/events/track';
 
 const TRACKED_EVENT_TYPES: ReadonlySet<string> = new Set([
@@ -22,6 +23,7 @@ export interface SendgridEvent {
   sg_event_id?: unknown;
   timestamp?: unknown;
   category?: unknown;
+  type?: unknown;
 }
 
 export interface ProcessSendgridEventsResult {
@@ -31,7 +33,9 @@ export interface ProcessSendgridEventsResult {
   categories: Record<string, Record<string, number>>;
 }
 
-const UNCATEGORIZED = 'uncategorized';
+const OUR_CATEGORIES: ReadonlySet<string> = new Set(
+  Object.values(EMAIL_CATEGORIES)
+);
 
 export class SendgridEventProcessingError extends Error {
   constructor(
@@ -47,17 +51,22 @@ function isTrackedEvent(value: unknown): value is SuppressionEventType {
   return typeof value === 'string' && TRACKED_EVENT_TYPES.has(value);
 }
 
-function normalizeCategory(value: unknown): string | null {
-  if (typeof value === 'string' && value.length > 0) {
-    return value;
-  }
+function isOurCategory(value: unknown): value is string {
+  return typeof value === 'string' && OUR_CATEGORIES.has(value);
+}
+
+function ourCategory(value: unknown): string | null {
   if (Array.isArray(value)) {
-    const firstNonEmpty = value.find(
-      (entry): entry is string => typeof entry === 'string' && entry.length > 0
-    );
-    return firstNonEmpty ?? null;
+    return value.find(isOurCategory) ?? null;
   }
-  return null;
+  return isOurCategory(value) ? value : null;
+}
+
+function storedEventType(event: SuppressionEventType, type: unknown) {
+  if (event === 'bounce' && type === 'blocked') {
+    return 'blocked';
+  }
+  return event;
 }
 
 function toEventDate(timestamp: unknown): Date {
@@ -88,12 +97,13 @@ export class ProcessSendgridEventsUseCase {
         email.length > 0 &&
         typeof sgEventId === 'string' &&
         sgEventId.length > 0;
-      if (!hasIdentity || !isTrackedEvent(event.event)) {
+      const category = ourCategory(event.category);
+      if (!hasIdentity || !isTrackedEvent(event.event) || category == null) {
         result.skipped += 1;
         continue;
       }
 
-      const eventType = event.event;
+      const eventType = storedEventType(event.event, event.type);
       try {
         await this.repository.record({
           emailHash: emailHash(email),
@@ -102,7 +112,6 @@ export class ProcessSendgridEventsUseCase {
           eventAt: toEventDate(event.timestamp),
         });
         result.recorded += 1;
-        const category = normalizeCategory(event.category) ?? UNCATEGORIZED;
         const byEventType = (result.categories[category] ??= {});
         byEventType[eventType] = (byEventType[eventType] ?? 0) + 1;
         track('email_delivery_event', {

@@ -1,6 +1,9 @@
 import sgMail from '@sendgrid/mail';
 import { getDatabase } from '../../../../data_layer';
-import { DEFAULT_SENDER } from '../../../../services/EmailService/constants';
+import {
+  DEFAULT_SENDER,
+  EMAIL_CATEGORIES,
+} from '../../../../services/EmailService/constants';
 import { sendMail } from '../../../../services/EmailService/sendMail';
 import SubscriptionService from '../../../../services/SubscriptionService';
 
@@ -28,6 +31,17 @@ Happy learning,
 The 2anki Team
 
 https://2anki.net/`;
+
+export function unlinkedSubscriptionMessage(email: string) {
+  return {
+    to: email,
+    from: DEFAULT_SENDER,
+    replyTo: 'support@2anki.net',
+    subject: SUBJECT,
+    text: BODY(email),
+    categories: [EMAIL_CATEGORIES.unlinkedSubscription],
+  };
+}
 
 async function findUnlinkedSubscriptions(): Promise<
   { email: string; linked_email: string | null }[]
@@ -60,13 +74,7 @@ async function cancelAndNotify(email: string): Promise<void> {
     return;
   }
 
-  await sendMail({
-    to: email,
-    from: DEFAULT_SENDER,
-    replyTo: 'support@2anki.net',
-    subject: SUBJECT,
-    text: BODY(email),
-  });
+  await sendMail(unlinkedSubscriptionMessage(email));
   console.info('Cancelled and notified subscriber');
 }
 
