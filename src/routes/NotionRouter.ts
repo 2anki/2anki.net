@@ -178,9 +178,11 @@ const NotionRouter = () => {
    *           type: string
    *           enum: [native]
    *         description: |
-   *           Connect Notion in the native app is temporarily unavailable:
-   *           `native` returns 503 for a signed-in caller and 401 for an
-   *           anonymous one, and no link.
+   *           `native` requires a valid session (401 without one) and
+   *           returns the caller's `isConnected` and `workspace` with
+   *           `link` set to the /notion page on the callback host, where
+   *           the user connects through the web flow. It issues no
+   *           Notion authorization URL.
    *     responses:
    *       200:
    *         description: Notion link retrieved successfully
@@ -194,7 +196,8 @@ const NotionRouter = () => {
    *                   description: |
    *                     The /api/notion/connect/init URL on the callback host,
    *                     which binds the OAuth state to the browser and
-   *                     redirects to Notion.
+   *                     redirects to Notion. client=native: the /notion page
+   *                     on the callback host.
    *                 isConnected:
    *                   type: boolean
    *                   description: Whether user is connected to Notion
@@ -206,10 +209,6 @@ const NotionRouter = () => {
    *         description: |
    *           Returned only for `client=native` without a valid session.
    *           Body carries `code: auth_required_for_native`.
-   *       503:
-   *         description: |
-   *           Returned for `client=native` with a valid session. Body
-   *           carries `code: native_notion_connect_unavailable`.
    */
   router.get(
     '/api/notion/get-notion-link',

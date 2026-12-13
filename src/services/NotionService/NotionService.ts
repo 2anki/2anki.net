@@ -28,6 +28,8 @@ export interface NotionLinkInfo {
 
 export const NOTION_WEB_CONNECT_START_PATH = '/api/notion/connect/init';
 
+export const NOTION_WEB_PAGE_PATH = '/notion';
+
 export const TOP_LEVEL_PAGES_STALE_AFTER_MS = 5 * 60 * 1000;
 
 interface TopLevelPagesResult {
@@ -78,6 +80,13 @@ export class NotionService {
       return NOTION_WEB_CONNECT_START_PATH;
     }
     return new URL(NOTION_WEB_CONNECT_START_PATH, this.redirectURI).toString();
+  }
+
+  webNotionPageLink(): string {
+    if (!this.redirectURI) {
+      return NOTION_WEB_PAGE_PATH;
+    }
+    return new URL(NOTION_WEB_PAGE_PATH, this.redirectURI).toString();
   }
 
   webConnectAuthorizationLink(nonce: string): string | null {
