@@ -90,6 +90,7 @@ import { applyHttpServerTimeouts } from './lib/httpServerTimeouts';
 import JobRepository from './data_layer/JobRepository';
 import { MagicTokenRepository } from './data_layer/MagicTokenRepository';
 import TokenRepository from './data_layer/TokenRepository';
+import { NotionNativeConnectRepository } from './data_layer/NotionNativeConnectRepository';
 import ReEngagementRepository from './data_layer/ReEngagementRepository';
 import InactivityEmailRepository from './data_layer/InactivityEmailRepository';
 import UploadRepository from './data_layer/UploadRespository';
@@ -334,6 +335,17 @@ const serve = async () => {
       console.info(`Cleaned up ${count} expired access token(s)`);
     }
   });
+
+  new NotionNativeConnectRepository(database)
+    .deleteExpired(new Date())
+    .then((count) => {
+      if (count > 0) {
+        console.info(`Cleaned up ${count} expired Notion app connect(s)`);
+      }
+    })
+    .catch((error) => {
+      console.error('[startup] Notion app connect cleanup failed', error);
+    });
 
   if (process.env.STRIPE_SYNC_ON_STARTUP === 'true') {
     console.info('[startup] Running Stripe subscription sync in background');

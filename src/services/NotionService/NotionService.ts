@@ -10,8 +10,10 @@ import {
   NotionTopLevelPageRow,
 } from '../../data_layer/NotionTopLevelPagesRepository';
 import hashToken from '../../lib/misc/hashToken';
+import unHashToken from '../../lib/misc/unHashToken';
 import { NOTION_CONNECT_STATE_PREFIX } from '../../lib/auth/oauthState';
 import NotionAPIWrapper from './NotionAPIWrapper';
+import { nativeOAuthState } from './nativeOAuthState';
 import { getNotionId } from './getNotionId';
 import {
   getTopLevelPagesCache,
@@ -96,6 +98,16 @@ export class NotionService {
     return this.getNotionAuthorizationLink(
       this.clientId,
       `${NOTION_CONNECT_STATE_PREFIX}${nonce}`
+    );
+  }
+
+  nativeConnectAuthorizationLink(stateSecret: string): string | null {
+    if (!this.clientId || !this.redirectURI) {
+      return null;
+    }
+    return this.getNotionAuthorizationLink(
+      this.clientId,
+      nativeOAuthState(stateSecret)
     );
   }
 
@@ -254,6 +266,25 @@ export class NotionService {
 
   async connectToNotion(authorizationCode: string, owner: number) {
     const accessData = await this.getAccessData(authorizationCode.toString());
+    await this.saveConnection(owner, accessData);
+  }
+
+  // The native app's callback has no session to trust, so the grant waits,
+  // encrypted the way notion_tokens.token is, until the app that started the
+  // connect proves itself and saveSealedGrant links it to that account.
+  async exchangeForSealedGrant(authorizationCode: string): Promise<string> {
+    const accessData = await this.getAccessData(authorizationCode);
+    return hashToken(JSON.stringify(accessData));
+  }
+
+  async saveSealedGrant(owner: number, sealedGrant: string): Promise<void> {
+    await this.saveConnection(owner, openSealedGrant(sealedGrant));
+  }
+
+  private async saveConnection(
+    owner: number,
+    accessData: { [key: string]: string }
+  ) {
     await this.notionRepository.saveNotionToken(owner, accessData, hashToken);
     track('notion_connected', { userId: owner });
     invalidateTopLevelPagesForOwner(owner);
@@ -353,6 +384,23 @@ export class NotionService {
     }
     return this.notionRepository.deleteNotionData(owner);
   }
+}
+
+function openSealedGrant(sealedGrant: string): { [key: string]: string } {
+  let accessData: unknown;
+  try {
+    accessData = JSON.parse(unHashToken(sealedGrant));
+  } catch {
+    throw new Error('Pending Notion grant could not be read');
+  }
+  if (
+    accessData == null ||
+    typeof accessData !== 'object' ||
+    typeof (accessData as { access_token?: unknown }).access_token !== 'string'
+  ) {
+    throw new Error('Pending Notion grant could not be read');
+  }
+  return accessData as { [key: string]: string };
 }
 
 function toRow(

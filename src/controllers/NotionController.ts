@@ -42,7 +42,12 @@ import {
   type NotionLinkInfo,
 } from '../services/NotionService/NotionService';
 import { summarizeOutboundError } from '../services/observability/summarizeOutboundError';
-import { isNativeOAuthState } from '../services/NotionService/nativeOAuthState';
+import {
+  isNativeOAuthState,
+  nativeOAuthStateSecret,
+} from '../services/NotionService/nativeOAuthState';
+import { isNativeConnectChallenge } from '../services/NotionService/nativeConnect';
+import type { NativeNotionConnect } from '../usecases/notion/createNativeNotionConnect';
 import {
   NOTION_CONNECT_STATE_COOKIE,
   clearOAuthState,
@@ -127,7 +132,8 @@ class NotionController {
     private readonly service: NotionService,
     private readonly notionRepo?: INotionRepository,
     private readonly usersRepo?: UsersRepository,
-    private readonly emailService?: IEmailService
+    private readonly emailService?: IEmailService,
+    private readonly nativeConnect?: NativeNotionConnect
   ) {}
 
   private markTokenInvalid(
@@ -185,6 +191,9 @@ class NotionController {
     const { code, state } = req.query;
     if (!code) {
       clearOAuthState(res, NOTION_CONNECT_STATE_COOKIE);
+      if (typeof state === 'string' && isNativeOAuthState(state)) {
+        return res.redirect(`${NATIVE_NOTION_RETURN_URL}?error=access_denied`);
+      }
       return res.redirect('/notion');
     }
 
@@ -195,9 +204,8 @@ class NotionController {
     const stateStr = state as string | undefined;
 
     const authorizationCode = code as string;
-    if (stateStr != null && isNativeOAuthState(stateStr)) {
-      console.warn('[notion] native connect refused: unavailable');
-      return res.redirect(`${NATIVE_NOTION_RETURN_URL}?error=invalid_state`);
+    if (typeof stateStr === 'string' && isNativeOAuthState(stateStr)) {
+      return this.receiveNativeGrant(authorizationCode, stateStr, res);
     }
 
     const cookies = req.cookies as Record<string, unknown> | undefined;
@@ -238,6 +246,80 @@ class NotionController {
       console.error('Connect to Notion failed', summarizeOutboundError(err));
       return res.redirect('/notion');
     }
+  }
+
+  // The browser that lands here may be signed in as anyone, or as nobody, so
+  // nothing is read from its session and nothing is saved to an account. The
+  // grant waits on the attempt until the app that started it completes.
+  private async receiveNativeGrant(
+    authorizationCode: string,
+    state: string,
+    res: Response
+  ) {
+    const received =
+      this.nativeConnect == null
+        ? ({ outcome: 'invalid_state' } as const)
+        : await this.nativeConnect.receiveGrant.execute(
+            nativeOAuthStateSecret(state),
+            authorizationCode
+          );
+    if (received.outcome === 'handoff') {
+      console.info('[notion] native connect awaiting completion', {
+        owner: received.owner,
+      });
+      const handoff = new URLSearchParams({ handoff: received.handoff });
+      return res.redirect(`${NATIVE_NOTION_RETURN_URL}?${handoff.toString()}`);
+    }
+    if (received.outcome === 'connect_failed') {
+      return res.redirect(`${NATIVE_NOTION_RETURN_URL}?error=connect_failed`);
+    }
+    console.warn('[notion] native connect refused: invalid state');
+    return res.redirect(`${NATIVE_NOTION_RETURN_URL}?error=invalid_state`);
+  }
+
+  private async nativeConnectLink(
+    owner: number,
+    challenge: unknown
+  ): Promise<string> {
+    if (this.nativeConnect == null || !isNativeConnectChallenge(challenge)) {
+      return this.service.webNotionPageLink();
+    }
+    const stateSecret = await this.nativeConnect.start.execute(
+      owner,
+      challenge
+    );
+    console.info('[notion] native connect started', { owner });
+    return (
+      this.service.nativeConnectAuthorizationLink(stateSecret) ??
+      this.service.webNotionPageLink()
+    );
+  }
+
+  async completeNativeConnect(req: Request, res: Response) {
+    const owner = res.locals.owner;
+    const body = (req.body ?? {}) as { handoff?: unknown; verifier?: unknown };
+    const completion =
+      this.nativeConnect == null
+        ? ({ saved: false, reason: 'unknown_handoff' } as const)
+        : await this.nativeConnect.complete.execute(
+            owner,
+            body.handoff,
+            body.verifier
+          );
+    if (!completion.saved) {
+      console.warn('[notion] native connect completion refused', {
+        owner,
+        reason: completion.reason,
+      });
+      return res.status(400).json({
+        code: 'invalid_handoff',
+        message: 'This Notion connection could not be completed. Start again.',
+      });
+    }
+    console.info('[notion] native connect completed', { owner });
+    const { isConnected, workspace } =
+      await this.service.getNotionLinkInfo(owner);
+    return res.status(200).json({ isConnected, workspace });
   }
 
   async search(req: Request, res: Response) {
@@ -318,7 +400,10 @@ class NotionController {
         res.locals.owner
       );
       const nativeLinkInfo: NotionLinkInfo = {
-        link: this.service.webNotionPageLink(),
+        link: await this.nativeConnectLink(
+          res.locals.owner,
+          req.query.challenge
+        ),
         isConnected,
         workspace,
       };
