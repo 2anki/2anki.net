@@ -2,8 +2,11 @@ import { GetBlockResponse } from '@notionhq/client/build/src/api-endpoints';
 
 import NotionAPIWrapper from '../NotionAPIWrapper';
 import { downloadMediaOrSkip } from './downloadMediaOrSkip';
+import { RemoteMediaTooLargeError } from './RemoteMediaTooLargeError';
 
 export type MediaSourceType = 'file' | 'external';
+
+type MediaDownload = (url: string) => Promise<Buffer | null>;
 
 interface FreshUrlRetryParams {
   api: NotionAPIWrapper;
@@ -11,8 +14,10 @@ interface FreshUrlRetryParams {
   url: string;
   sourceType: MediaSourceType;
   extractFreshUrl: (block: GetBlockResponse) => string | null;
-  maxBytes?: number;
+  download?: MediaDownload;
 }
+
+const downloadWithoutLimit: MediaDownload = (url) => downloadMediaOrSkip(url);
 
 async function resolveFreshUrl(
   api: NotionAPIWrapper,
@@ -41,9 +46,38 @@ export async function downloadWithFreshUrlRetry({
   url,
   sourceType,
   extractFreshUrl,
-  maxBytes,
+  download = downloadWithoutLimit,
 }: FreshUrlRetryParams): Promise<Buffer | null> {
-  const contents = await downloadMediaOrSkip(url, maxBytes);
+  try {
+    return await downloadRetryingExpiredUrl({
+      api,
+      blockId,
+      url,
+      sourceType,
+      extractFreshUrl,
+      download,
+    });
+  } catch (error) {
+    if (error instanceof RemoteMediaTooLargeError) {
+      warnSkipped(
+        blockId,
+        `the file is over its ${error.limitBytes} byte download limit`
+      );
+      return null;
+    }
+    throw error;
+  }
+}
+
+async function downloadRetryingExpiredUrl({
+  api,
+  blockId,
+  url,
+  sourceType,
+  extractFreshUrl,
+  download,
+}: Required<FreshUrlRetryParams>): Promise<Buffer | null> {
+  const contents = await download(url);
   if (contents != null) {
     return contents;
   }
@@ -59,7 +93,7 @@ export async function downloadWithFreshUrlRetry({
     return null;
   }
 
-  const refreshed = await downloadMediaOrSkip(freshUrl, maxBytes);
+  const refreshed = await download(freshUrl);
   if (refreshed == null) {
     warnSkipped(blockId, 'signed URL expired and could not be refreshed');
     return null;

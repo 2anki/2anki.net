@@ -3,6 +3,7 @@ import { GetBlockResponse } from '@notionhq/client/build/src/api-endpoints';
 
 import { downloadWithFreshUrlRetry } from './downloadWithFreshUrlRetry';
 import { downloadMediaOrSkip } from './downloadMediaOrSkip';
+import { RemoteMediaTooLargeError } from './RemoteMediaTooLargeError';
 import NotionAPIWrapper from '../NotionAPIWrapper';
 
 vi.mock('./downloadMediaOrSkip', () => ({
@@ -74,13 +75,11 @@ describe('downloadWithFreshUrlRetry', () => {
     expect(extractFreshUrl).toHaveBeenCalledWith(freshBlock);
     expect(mockedDownload).toHaveBeenNthCalledWith(
       1,
-      'https://notion.s3/expired.png',
-      undefined
+      'https://notion.s3/expired.png'
     );
     expect(mockedDownload).toHaveBeenNthCalledWith(
       2,
-      'https://notion.s3/fresh.png',
-      undefined
+      'https://notion.s3/fresh.png'
     );
     expect(info).toHaveBeenCalledWith(expect.stringContaining('Recovered'));
     expect(warn).not.toHaveBeenCalled();
@@ -147,6 +146,46 @@ describe('downloadWithFreshUrlRetry', () => {
       expect.stringContaining('Skipping media fetch')
     );
     expect(info).not.toHaveBeenCalled();
+  });
+
+  test('skips a file over its download limit without asking Notion for a fresh link', async () => {
+    const download = vi.fn(async () => {
+      throw new RemoteMediaTooLargeError(10);
+    });
+    const api = makeApi({ id: 'block-1' } as GetBlockResponse);
+
+    const result = await downloadWithFreshUrlRetry({
+      api,
+      blockId: 'block-1',
+      url: 'https://notion.s3/huge.png',
+      sourceType: 'file',
+      extractFreshUrl: () => 'https://notion.s3/fresh.png',
+      download,
+    });
+
+    expect(result).toBeNull();
+    expect(download).toHaveBeenCalledTimes(1);
+    expect(download).toHaveBeenCalledWith('https://notion.s3/huge.png');
+    expect(api.getBlock).not.toHaveBeenCalled();
+    expect(warn).toHaveBeenCalledWith(
+      'Skipping media fetch for Notion block block-1 — the file is over its 10 byte download limit'
+    );
+  });
+
+  test('rethrows any other download failure', async () => {
+    mockedDownload.mockRejectedValueOnce(new Error('socket hang up'));
+    const api = makeApi({} as GetBlockResponse);
+
+    await expect(
+      downloadWithFreshUrlRetry({
+        api,
+        blockId: 'block-1',
+        url: 'https://notion.s3/expired.png',
+        sourceType: 'file',
+        extractFreshUrl: () => 'https://notion.s3/fresh.png',
+      })
+    ).rejects.toThrow('socket hang up');
+    expect(api.getBlock).not.toHaveBeenCalled();
   });
 
   test('gives up gracefully when re-fetching the block throws', async () => {

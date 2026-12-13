@@ -3,6 +3,7 @@ import axios, { AxiosError } from 'axios';
 import dns from 'dns';
 
 import { downloadMediaOrSkip } from './downloadMediaOrSkip';
+import { RemoteMediaTooLargeError } from './RemoteMediaTooLargeError';
 
 vi.mock('axios', async () => {
   const actual = await vi.importActual<typeof import('axios')>('axios');
@@ -108,16 +109,20 @@ describe('downloadMediaOrSkip', () => {
     warn.mockRestore();
   });
 
-  test('asks axios to stop at the byte limit and treats an oversize body as skipped', async () => {
+  test('asks axios to stop at the byte limit and reports an oversize body as too large', async () => {
     const tooBig = new Error(
       'maxContentLength size of 10 exceeded'
     ) as AxiosError;
     tooBig.isAxiosError = true;
     mockedAxios.get.mockRejectedValueOnce(tooBig);
 
-    const result = await downloadMediaOrSkip('https://example.test/v.mp4', 10);
+    const error = await downloadMediaOrSkip(
+      'https://example.test/v.mp4',
+      10
+    ).catch((caught: unknown) => caught);
 
-    expect(result).toBeNull();
+    expect(error).toBeInstanceOf(RemoteMediaTooLargeError);
+    expect((error as RemoteMediaTooLargeError).limitBytes).toBe(10);
     expect(mockedAxios.get).toHaveBeenCalledWith(
       'https://example.test/v.mp4',
       expect.objectContaining({ maxContentLength: 10, maxBodyLength: 10 })

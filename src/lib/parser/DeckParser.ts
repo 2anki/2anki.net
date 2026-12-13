@@ -62,11 +62,14 @@ import {
   isNotionSignedFileUrl,
 } from './exporters/resolveNotionS3ImageFromZip';
 import { recoverNotionExportImageFromZip } from './exporters/recoverNotionExportImageFromZip';
+import { isRemoteFetchTimeout } from '../../services/NotionService/helpers/downloadMediaOrSkip';
 import {
-  downloadMediaOrSkip,
-  isRemoteFetchTimeout,
-} from '../../services/NotionService/helpers/downloadMediaOrSkip';
-import { REQUEST_TIMEOUT_MS } from '../httpServerTimeouts';
+  MAX_REMOTE_IMAGE_BYTES,
+  REMOTE_IMAGE_IDLE_TIMEOUT_MS,
+  RemoteImageDownloader,
+  createRemoteImageDownloader,
+} from '../../services/NotionService/helpers/downloadRemoteImage';
+import { RemoteMediaTooLargeError } from '../../services/NotionService/helpers/RemoteMediaTooLargeError';
 import getUniqueFileName from '../misc/getUniqueFileName';
 import getYouTubeEmbedLink from './helpers/getYouTubeEmbedLink';
 import getYouTubeID from './helpers/getYouTubeID';
@@ -123,7 +126,7 @@ import { hasVisibleContent } from './hasVisibleContent';
 import { firstDescendantTag } from './helpers/firstDescendantTag';
 import type { AiGiftMode } from '../claude/aiCredits/gift/giftBalance';
 
-export const REMOTE_IMAGE_IDLE_TIMEOUT_MS = REQUEST_TIMEOUT_MS;
+export { REMOTE_IMAGE_IDLE_TIMEOUT_MS };
 
 const SUMMARY_MEDIA_TAGS: ReadonlySet<string> = new Set([
   'img',
@@ -174,6 +177,7 @@ export interface DeckParserInput {
   uploadIdentity?: UploadIdentityContext;
   crossFileDedup?: CrossFileDedupState;
   cardLimit?: number;
+  remoteImageDownloads?: RemoteImageDownloader;
 }
 
 // Present only for signed-in uploads of a format whose fronts are stable
@@ -226,6 +230,10 @@ function remoteImageExtension(url: string): string {
   const match = /\.([a-zA-Z0-9]{1,5})$/.exec(cleaned);
   if (match == null) return 'png';
   return match[1].toLowerCase();
+}
+
+function withoutQueryString(url: string): string {
+  return url.split(/[?#]/, 1)[0];
 }
 
 function remoteImageFilename(url: string, bytes: Buffer): string {
@@ -308,6 +316,8 @@ export class DeckParser {
 
   private readonly cardLimit?: number;
 
+  private readonly remoteImageDownloads: RemoteImageDownloader;
+
   private parsingInParts = false;
 
   private readonly classifiedCardCounts = new WeakMap<Deck, number>();
@@ -351,6 +361,8 @@ export class DeckParser {
     this.meaningfulTextSeen = false;
     this.sawUnclassifiedParse = false;
     this.cardLimit = input.cardLimit;
+    this.remoteImageDownloads =
+      input.remoteImageDownloads ?? createRemoteImageDownloader();
     this.payload = [];
     this.workspace = input.workspace ?? new Workspace(true, 'fs');
     this.customExporter = new CustomExporter(
@@ -1331,19 +1343,22 @@ export class DeckParser {
     let bytes: Buffer | null = null;
     let fetchThrew = false;
     try {
-      bytes = await downloadMediaOrSkip(
+      bytes = await this.remoteImageDownloads(
         url,
-        undefined,
         REMOTE_IMAGE_IDLE_TIMEOUT_MS
       );
     } catch (error) {
       fetchThrew = true;
-      if (isRemoteFetchTimeout(error)) {
+      if (error instanceof RemoteMediaTooLargeError) {
+        console.warn(
+          `[remote-images] an image is over the ${MAX_REMOTE_IMAGE_BYTES / 1024 / 1024} MB limit; the card keeps its link`
+        );
+      } else if (isRemoteFetchTimeout(error)) {
         console.warn(
           `[remote-images] an image host sent nothing for ${REMOTE_IMAGE_IDLE_TIMEOUT_MS / 1000} s; the card keeps its link`
         );
       } else {
-        console.warn(`Failed to fetch remote image ${url}`);
+        console.warn(`Failed to fetch remote image ${withoutQueryString(url)}`);
       }
     }
     if (bytes == null) {

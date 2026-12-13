@@ -2,6 +2,7 @@ import { vi, type Mock } from 'vitest';
 import dns from 'dns';
 
 import { downloadMediaOrSkip } from './downloadMediaOrSkip';
+import { RemoteMediaTooLargeError } from './RemoteMediaTooLargeError';
 import {
   HARNESS_INTERNAL_HOST,
   HARNESS_PUBLIC_ADDRESS,
@@ -134,34 +135,34 @@ describe('downloadMediaOrSkip against the hostile fetch server', () => {
   });
 
   describe("attacks main's fetch path already bounds", () => {
-    it('skips a body that never ends once it passes the cap', async () => {
+    it('reports a body that never ends as too large once it passes the cap', async () => {
       await expect(
         downloadMediaOrSkip(harnessUrl(SHAPES.endless), CAP)
-      ).resolves.toBeNull();
+      ).rejects.toBeInstanceOf(RemoteMediaTooLargeError);
     });
 
-    it('skips a body whose content length announces more than the cap', async () => {
+    it('reports a body whose content length announces more than the cap as too large', async () => {
       await expect(
         downloadMediaOrSkip(harnessUrl(SHAPES.oversize(4 * MB)), CAP)
-      ).resolves.toBeNull();
+      ).rejects.toBeInstanceOf(RemoteMediaTooLargeError);
     });
 
-    it('skips a gzip body that inflates past the cap', async () => {
+    it('reports a gzip body that inflates past the cap as too large', async () => {
       await expect(
         downloadMediaOrSkip(harnessUrl(SHAPES.gzipBomb), CAP)
-      ).resolves.toBeNull();
+      ).rejects.toBeInstanceOf(RemoteMediaTooLargeError);
     });
 
-    it('skips an endless body sent one byte per chunk once it passes the cap', async () => {
+    it('reports an endless body sent one byte per chunk as too large once it passes the cap', async () => {
       await expect(
         downloadMediaOrSkip(harnessUrl(SHAPES.oneByteChunks), 4 * KB)
-      ).resolves.toBeNull();
+      ).rejects.toBeInstanceOf(RemoteMediaTooLargeError);
     });
 
-    it('skips a body sent in 500-byte TLS records once it passes the cap', async () => {
+    it('reports a body sent in 500-byte TLS records as too large once it passes the cap', async () => {
       await expect(
         downloadMediaOrSkip(harnessUrl(SHAPES.tlsRecords(500, 4 * MB)), CAP)
-      ).resolves.toBeNull();
+      ).rejects.toBeInstanceOf(RemoteMediaTooLargeError);
     });
 
     it('gives up on a redirect chain after five redirects', async () => {

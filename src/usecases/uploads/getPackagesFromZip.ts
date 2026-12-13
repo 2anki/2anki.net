@@ -48,6 +48,10 @@ import {
   mergeRescueCandidates,
   type RescueCandidate,
 } from '../../types/RescueCandidate';
+import {
+  createRemoteImageDownloader,
+  type RemoteImageDownloader,
+} from '../../services/NotionService/helpers/downloadRemoteImage';
 
 const LOCKED_PDF = Symbol('locked-pdf');
 
@@ -155,6 +159,7 @@ interface BatchBuildContext {
   anonymousPassId?: number | null;
   knownGuids?: KnownGuids;
   uploadIdentity?: UploadIdentityContext;
+  remoteImageDownloads: RemoteImageDownloader;
 }
 
 async function buildDeckBatch(
@@ -170,6 +175,7 @@ async function buildDeckBatch(
     anonymousPassId,
     knownGuids,
     uploadIdentity,
+    remoteImageDownloads,
   } = ctx;
   const packages: Package[] = [];
   const warnings: string[] = [];
@@ -190,6 +196,7 @@ async function buildDeckBatch(
             anonymousPassId,
             knownGuids,
             uploadIdentity,
+            remoteImageDownloads,
           },
           deckSubWorkspace,
           workspace
@@ -324,6 +331,7 @@ async function buildStragglerDecks(
     anonymousPassId,
     knownGuids,
     uploadIdentity,
+    remoteImageDownloads,
   } = ctx;
   const packages: Package[] = [];
   const warnings: string[] = [];
@@ -350,6 +358,7 @@ async function buildStragglerDecks(
           anonymousPassId,
           knownGuids,
           uploadIdentity,
+          remoteImageDownloads,
         })
       );
     } catch (error) {
@@ -421,6 +430,7 @@ async function buildClaudeFlashcardDeck(
     boughtCredits?: boolean;
     requestId?: string;
     crossFileDedup?: CrossFileDedupState;
+    remoteImageDownloads: RemoteImageDownloader;
   }
 ): Promise<PackageResult> {
   const deck = await PrepareDeck({
@@ -436,6 +446,7 @@ async function buildClaudeFlashcardDeck(
     ...(ctx.boughtCredits === true ? { boughtCredits: true } : {}),
     requestId: ctx.requestId,
     crossFileDedup: ctx.crossFileDedup,
+    remoteImageDownloads: ctx.remoteImageDownloads,
   });
 
   const packages: Package[] = [];
@@ -483,6 +494,7 @@ async function buildAllInOneSlot(
     anonymousPassId,
     knownGuids,
     uploadIdentity,
+    remoteImageDownloads,
   } = ctx;
   // Partial delivery only has a coherent "first N cards" meaning for a zip that
   // resolves to a single deck; a per-file limit on a multi-deck zip would cap
@@ -512,6 +524,7 @@ async function buildAllInOneSlot(
             knownGuids,
             uploadIdentity,
             cardLimit: perFileCardLimit,
+            remoteImageDownloads,
           });
           await liftDecksToParent(
             deckWorkspace,
@@ -641,6 +654,7 @@ export interface GetPackagesFromZipOptions {
   anonymousPassId?: number | null;
   aiGift?: AiGiftMode | null;
   boughtCredits?: boolean;
+  remoteImageDownloads?: RemoteImageDownloader;
 }
 
 export const getPackagesFromZip = async (
@@ -665,6 +679,8 @@ export const getPackagesFromZip = async (
   if (!fileContents) {
     return { packages: [] };
   }
+  const remoteImageDownloads =
+    options.remoteImageDownloads ?? createRemoteImageDownloader();
 
   const zipHandler = new ZipHandler(getMaxUploadCount(paying));
   await zipHandler.build(
@@ -717,6 +733,7 @@ export const getPackagesFromZip = async (
           anonymousPassId,
           aiGift,
           boughtCredits,
+          remoteImageDownloads,
         }
       )
     );
@@ -732,6 +749,7 @@ export const getPackagesFromZip = async (
     anonymousPassId,
     knownGuids,
     uploadIdentity,
+    remoteImageDownloads,
   };
 
   if (supportedFileNames.length <= 1 || batchSize <= 1) {
