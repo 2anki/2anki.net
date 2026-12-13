@@ -216,6 +216,20 @@ const CONSENT_STYLES = `
       text-align: center;
       color: #6b7280;
     }
+    .consent-next {
+      margin: 20px 0;
+      padding: 12px 14px;
+      font-size: 14px;
+      line-height: 1.5;
+      background-color: #f9fafb;
+      border: 1px solid #e5e7eb;
+      border-radius: 8px;
+    }
+    .consent-next p { margin: 0; }
+    .consent-next-ask {
+      margin-top: 4px;
+      font-weight: 600;
+    }
     .consent-footer {
       margin: 24px 0 0;
       font-size: 12px;
@@ -229,6 +243,7 @@ const CONSENT_STYLES = `
       .consent-check { color: #60a5fa; }
       .consent-btn-secondary { color: #e5e7eb; border-color: #374151; }
       .consent-reassure, .consent-footer, .consent-redirect { color: #9ca3af; }
+      .consent-next { background-color: #1f2937; border-color: #374151; }
       .consent-warning { color: #fde68a; background-color: #422006; border-color: #92400e; }
     }`;
 
@@ -283,6 +298,10 @@ export function renderConsentPage(input: ConsentPageInput): string {
       </ul>
       ${clientIdentity}
       <p class="consent-reassure">New decks count toward your monthly card limit, the same as on the web.</p>
+      <div class="consent-next">
+        <p>Once connected, paste your notes into a chat and ask:</p>
+        <p class="consent-next-ask"><q>Use 2anki to make Anki flashcards from these notes.</q></p>
+      </div>
       <form method="post" action="${escapeHtml(input.actionPath)}">
         ${hidden}
         ${hiddenInput('csrf', input.csrf)}
