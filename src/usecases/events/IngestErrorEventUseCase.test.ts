@@ -2,7 +2,10 @@ import {
   ErrorEventInsert,
   IErrorEventRepository,
 } from '../../data_layer/ErrorEventRepository';
-import { IngestErrorEventUseCase } from './IngestErrorEventUseCase';
+import {
+  IngestErrorEventUseCase,
+  MAX_STORED_TEXT_LENGTH,
+} from './IngestErrorEventUseCase';
 
 function makeRepository(): IErrorEventRepository & {
   inserts: ErrorEventInsert[];
@@ -126,6 +129,68 @@ describe('IngestErrorEventUseCase', () => {
         'Error: failed\n    at load (https://2anki.net/assets/index-AbC12.js:3:4)\n    from https://2anki.net/s/:id',
     });
     expect(JSON.stringify(repository.inserts[0])).not.toContain('s3cr3t');
+  });
+
+  it('cuts a long message and stack to the stored length before storing', async () => {
+    const repository = makeRepository();
+    const long = 'x'.repeat(MAX_STORED_TEXT_LENGTH + 500);
+
+    await ingestPayload(repository, { message: long, stack: long });
+
+    expect(repository.inserts[0].message).toHaveLength(MAX_STORED_TEXT_LENGTH);
+    expect(repository.inserts[0].stack).toHaveLength(MAX_STORED_TEXT_LENGTH);
+  });
+
+  it('keeps a message as long as the largest report the endpoint accepts', () => {
+    expect(MAX_STORED_TEXT_LENGTH).toBeGreaterThanOrEqual(10 * 1024);
+  });
+
+  it('drops a token from an address inside the context', async () => {
+    const repository = makeRepository();
+
+    await new IngestErrorEventUseCase(repository).execute({
+      source: 'web',
+      payload: {
+        message: 'Chunk load failed',
+        context: {
+          originalMessage: 'https://2anki.net/auth/magic?token=s3cr3t',
+          nested: { frames: ['at /users/r/s3cr3t?x=1'] },
+          attempt: 2,
+          recovered: false,
+        },
+      },
+      ipHash: 'ip-hash',
+    });
+
+    expect(repository.inserts[0].context).toEqual({
+      originalMessage: 'https://2anki.net/auth/magic',
+      nested: { frames: ['at /users/r/:id'] },
+      attempt: 2,
+      recovered: false,
+    });
+    expect(JSON.stringify(repository.inserts[0].context)).not.toContain(
+      's3cr3t'
+    );
+  });
+
+  it('drops context values nested deeper than the redaction walks', async () => {
+    const repository = makeRepository();
+    let deep: Record<string, unknown> = {
+      leak: 'https://2anki.net/auth/magic?token=s3cr3t',
+    };
+    for (let level = 0; level < 20; level += 1) {
+      deep = { inner: deep };
+    }
+
+    await new IngestErrorEventUseCase(repository).execute({
+      source: 'web',
+      payload: { message: 'Deep context', context: deep },
+      ipHash: 'ip-hash',
+    });
+
+    expect(JSON.stringify(repository.inserts[0].context)).not.toContain(
+      's3cr3t'
+    );
   });
 
   it('groups the same failure on two token pages together', async () => {

@@ -129,4 +129,15 @@ describe('redactUrlsInText', () => {
 
     expect(redactUrlsInText(stack)).toBe(stack);
   });
+
+  it('redacts a query holding a long run of closing parentheses in bounded time', () => {
+    const message = `Failed on /a?${')'.repeat(10_000)}x`;
+
+    const start = performance.now();
+    const redacted = redactUrlsInText(message);
+    const elapsedMs = performance.now() - start;
+
+    expect(redacted).toBe('Failed on /a');
+    expect(elapsedMs).toBeLessThan(50);
+  });
 });

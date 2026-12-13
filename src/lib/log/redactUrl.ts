@@ -18,7 +18,6 @@ const ADDRESS_IN_TEXT = new RegExp(
 );
 const FULL_SCHEME = /^https?:/i;
 const QUERY_START = /[?#]/;
-const TRAILING_CLOSERS = /\)+$/;
 const STACK_POSITION = /(?::\d+){1,2}$/;
 const ID_SEGMENT = ':id';
 
@@ -88,10 +87,17 @@ function redactAddress(address: string): string {
   return redactPath(address);
 }
 
+function trailingClosersStart(match: string): number {
+  let start = match.length;
+  while (start > 0 && match[start - 1] === ')') start -= 1;
+  return start;
+}
+
 export function redactUrlsInText(text: string): string {
   return text.replace(ADDRESS_IN_TEXT, (match) => {
-    const closers = TRAILING_CLOSERS.exec(match)?.[0] ?? '';
-    const withoutClosers = match.slice(0, match.length - closers.length);
+    const closersStart = trailingClosersStart(match);
+    const closers = match.slice(closersStart);
+    const withoutClosers = match.slice(0, closersStart);
     const [address, position] = splitStackPosition(withoutClosers);
     return `${redactAddress(address)}${position}${closers}`;
   });

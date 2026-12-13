@@ -22,6 +22,36 @@ export interface IngestErrorEventInput {
 }
 
 const DEDUP_WINDOW_MS = 5 * 60_000;
+export const MAX_STORED_TEXT_LENGTH = 10 * 1024;
+const CONTEXT_MAX_DEPTH = 5;
+const CONTEXT_MAX_ENTRIES = 50;
+
+function redactText(text: string): string {
+  return redactUrlsInText(text.slice(0, MAX_STORED_TEXT_LENGTH));
+}
+
+function redactContextValue(value: unknown, depth: number): unknown {
+  if (typeof value === 'string') return redactText(value);
+  if (value == null || typeof value !== 'object') return value;
+  if (depth >= CONTEXT_MAX_DEPTH) return null;
+  if (Array.isArray(value)) {
+    return value
+      .slice(0, CONTEXT_MAX_ENTRIES)
+      .map((entry) => redactContextValue(entry, depth + 1));
+  }
+  return redactContext(value as Record<string, unknown>, depth + 1);
+}
+
+function redactContext(
+  context: Record<string, unknown>,
+  depth: number
+): Record<string, unknown> {
+  return Object.fromEntries(
+    Object.entries(context)
+      .slice(0, CONTEXT_MAX_ENTRIES)
+      .map(([key, value]) => [key, redactContextValue(value, depth)])
+  );
+}
 
 export class IngestErrorEventUseCase {
   constructor(private readonly repository: IErrorEventRepository) {}
@@ -29,7 +59,7 @@ export class IngestErrorEventUseCase {
   async execute(
     input: IngestErrorEventInput
   ): Promise<'accepted' | 'duplicate'> {
-    const message = redactUrlsInText(input.payload.message);
+    const message = redactText(input.payload.message);
     const messageHash = crypto
       .createHash('sha256')
       .update(message)
@@ -50,15 +80,16 @@ export class IngestErrorEventUseCase {
       message_hash: messageHash,
       message,
       stack:
-        input.payload.stack == null
-          ? null
-          : redactUrlsInText(input.payload.stack),
+        input.payload.stack == null ? null : redactText(input.payload.stack),
       url: input.payload.url == null ? null : redactPageUrl(input.payload.url),
       user_agent: input.payload.userAgent ?? null,
       release: input.payload.release ?? null,
       user_id: input.payload.userId ?? null,
       ip_hash: input.ipHash,
-      context: input.payload.context ?? null,
+      context:
+        input.payload.context == null
+          ? null
+          : redactContext(input.payload.context, 0),
     };
 
     await this.repository.insert(row);
