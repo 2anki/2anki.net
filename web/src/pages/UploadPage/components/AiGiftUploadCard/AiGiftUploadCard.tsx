@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { uploadPageOf } from '../../../../lib/analytics/uploadEntry';
 import { useQueryClient } from '@tanstack/react-query';
 import {
   keepAiGift,
@@ -122,6 +123,7 @@ export function AiGiftUploadCard({
 }: Readonly<Props>) {
   const signedIn = session === true;
   const navigate = useNavigate();
+  const { pathname } = useLocation();
   const queryClient = useQueryClient();
   const zone = useUploadZoneActivity();
   const status = useAiGift(signedIn);
@@ -142,7 +144,9 @@ export function AiGiftUploadCard({
 
   const handOff = (files: File[], claude: boolean | null) => {
     setHeld(null);
-    navigate('/upload/', { state: giftHandoffState({ files, claude }) });
+    navigate('/upload/', {
+      state: giftHandoffState({ files, claude, from: uploadPageOf(pathname) }),
+    });
   };
 
   const keepForSignup = (files: File[]) => {

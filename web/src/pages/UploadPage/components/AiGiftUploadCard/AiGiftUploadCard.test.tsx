@@ -531,6 +531,7 @@ describe('the upload card for a signed-out visitor who chose Claude on the page'
         expect(readGiftHandoff(handedOff)).toEqual({
           files: [kept],
           claude: null,
+          from: 'home',
         })
       );
       expect(handedOffTo).toBe('/upload/');
@@ -580,6 +581,7 @@ describe('the upload card for a signed-out visitor who chose Claude on the page'
         expect(readGiftHandoff(handedOff)).toEqual({
           files: [kept],
           claude: null,
+          from: 'home',
         })
       );
       expect(handedOffTo).toBe('/upload/');
@@ -709,6 +711,7 @@ describe('the convert step for an account with gift credits', () => {
       expect(readGiftHandoff(handedOff)).toEqual({
         files: [notes],
         claude: true,
+        from: 'home',
       })
     );
     expect(handedOffTo).toBe('/upload/');
@@ -739,6 +742,7 @@ describe('the convert step for an account with gift credits', () => {
       expect(readGiftHandoff(handedOff)).toEqual({
         files: [photo],
         claude: null,
+        from: 'home',
       })
     );
     expect(screen.queryByRole('switch')).toBeNull();
@@ -871,6 +875,7 @@ describe('the convert step for an account with gift credits', () => {
         expect(readGiftHandoff(handedOff)).toEqual({
           files: [second],
           claude: null,
+          from: 'home',
         })
       );
       expect(screen.queryByRole('switch')).toBeNull();
@@ -935,6 +940,7 @@ describe('the convert step for an account with gift credits', () => {
       expect(readGiftHandoff(handedOff)).toEqual({
         files: [second],
         claude: null,
+        from: 'home',
       });
     });
 
@@ -970,6 +976,7 @@ describe('the convert step for an account with gift credits', () => {
         expect(readGiftHandoff(handedOff)).toEqual({
           files: [second],
           claude: null,
+          from: 'home',
         })
       );
     });
@@ -1107,6 +1114,7 @@ describe('the upload card at the monthly card limit', () => {
       expect(readGiftHandoff(handedOff)).toEqual({
         files: [kept],
         claude: null,
+        from: 'home',
       })
     );
   });
@@ -1200,6 +1208,7 @@ describe('the upload card at the monthly card limit', () => {
       expect(readGiftHandoff(handedOff)).toEqual({
         files: [notes],
         claude: true,
+        from: 'home',
       })
     );
   });

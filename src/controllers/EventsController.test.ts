@@ -164,6 +164,45 @@ describe('EventsController', () => {
     }
   );
 
+  it.each([
+    'Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)',
+    'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/131.0.0.0 Safari/537.36',
+  ])('answers 202 and records nothing for %s', (userAgent) => {
+    const { controller, req, res, executeSpy } = buildMocks({
+      anonId: 'anon-bot',
+    });
+    req.headers = { 'user-agent': userAgent };
+    req.body = { name: 'upload_page_viewed', props: {} };
+    controller.track(req, res);
+    expect(res.status).toHaveBeenCalledWith(202);
+    expect(executeSpy).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['the 2anki iOS app', '2anki/42 CFNetwork/1568.100.1 Darwin/24.0.0'],
+    [
+      'an Instagram in-app browser',
+      'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 Instagram 340.0.0.22.109',
+    ],
+    [
+      'an Android WebView',
+      'Mozilla/5.0 (Linux; Android 14; Pixel 8; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/131.0.6778.39 Mobile Safari/537.36',
+    ],
+    [
+      'desktop Chrome',
+      'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+    ],
+  ])('still records an event from %s', (_label, userAgent) => {
+    const { controller, req, res, executeSpy } = buildMocks({ userId: 3 });
+    req.headers = { 'user-agent': userAgent };
+    req.body = { name: 'upload_page_viewed', props: {} };
+    controller.track(req, res);
+    expect(res.status).toHaveBeenCalledWith(202);
+    expect(executeSpy).toHaveBeenCalledWith(
+      expect.objectContaining({ name: 'upload_page_viewed', userId: 3 })
+    );
+  });
+
   it('leaves other events without a device', () => {
     const { controller, req, res, executeSpy } = buildMocks({ userId: 1 });
     req.headers = { 'user-agent': 'Mozilla/5.0 (iPhone) Mobile' };

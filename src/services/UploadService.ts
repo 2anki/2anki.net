@@ -204,6 +204,7 @@ import {
   validateUploadSource,
   UploadSource,
 } from '../lib/upload/validateUploadSource';
+import { uploadEntryProps } from '../lib/upload/uploadEntryProps';
 import {
   isPdfPasswordSentinel,
   parsePdfPasswordSentinel,
@@ -1927,6 +1928,7 @@ class UploadService {
         anonymousId: this.trackedAnonId(req),
         props: {
           ...this.baseFunnelProps(req, res),
+          ...uploadEntryProps(req.body),
           device: classifyDevice(req.headers?.['user-agent']),
         },
       });

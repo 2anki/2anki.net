@@ -16,14 +16,9 @@ import {
   reportClientError,
   reportDeclinedChunkRecovery,
 } from './lib/reportClientError';
+import { installUncaughtErrorReporting } from './lib/reportUncaughtError';
 
-window.addEventListener('error', (event) => {
-  recoverFromChunkError(event.error);
-});
-
-window.addEventListener('unhandledrejection', (event) => {
-  recoverFromChunkError(event.reason);
-});
+installUncaughtErrorReporting(window);
 
 window.addEventListener('vite:preloadError', (event) => {
   event.preventDefault();

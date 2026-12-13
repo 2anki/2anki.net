@@ -208,7 +208,7 @@ describe('UploadForm and the upload card', () => {
     await waitFor(() => expect(sent).toHaveLength(2));
     const fields = (body: FormData) =>
       Array.from(body.entries())
-        .filter(([key]) => key !== 'pakker')
+        .filter(([key]) => key !== 'pakker' && key !== 'file_input')
         .map(([key, value]) => [key, String(value)]);
     expect(fields(sent[1])).toEqual(fields(sent[0]));
     expect(sent[1].get('font-size')).toBe('24');
@@ -220,6 +220,7 @@ describe('UploadForm and the upload card', () => {
     'claude-ai-flashcards',
     'ai-gift-switch',
     'ai-choice-at',
+    'file_input',
   ]);
   const optionFields = (body: FormData) =>
     Array.from(body.entries())

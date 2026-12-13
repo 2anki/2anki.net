@@ -1,6 +1,7 @@
 import { Request, Response } from 'express';
 import { classifyDevice } from '../lib/analytics/classifyDevice';
 import { trackingAllowedFor } from '../lib/http/consentRegion';
+import { isAutomatedUserAgent } from '../lib/http/isAutomatedUserAgent';
 import { KNOWN_EVENTS } from '../types/AnalyticsEvents';
 import { TrackEventUseCase } from '../usecases/events/TrackEventUseCase';
 import { parseFirstTouch } from './helpers/parseFirstTouch';
@@ -41,6 +42,11 @@ export class EventsController {
     const serialized = JSON.stringify(safeProps);
     if (serialized.length > PROPS_MAX_BYTES) {
       res.status(400).json({ error: 'Props too large' });
+      return;
+    }
+
+    if (isAutomatedUserAgent(req.headers?.['user-agent'])) {
+      res.status(202).end();
       return;
     }
 
