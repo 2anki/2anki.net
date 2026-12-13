@@ -11,6 +11,11 @@ export interface CreateTokenInput {
   expires_at: Date;
 }
 
+export interface NewTokenPair {
+  access: CreateTokenInput;
+  refresh: CreateTokenInput;
+}
+
 export interface StoredToken {
   id: number;
   client_id: string;
@@ -22,8 +27,16 @@ export interface StoredToken {
 }
 
 export interface IMcpTokenRepository {
-  createAccessToken(input: CreateTokenInput): Promise<void>;
-  createRefreshToken(input: CreateTokenInput): Promise<void>;
+  rotateRefreshToken(
+    previousTokenHash: string,
+    pair: NewTokenPair,
+    now: Date
+  ): Promise<boolean>;
+  redeemAuthorizationCode(
+    codeId: number,
+    pair: NewTokenPair,
+    now: Date
+  ): Promise<boolean>;
   findAccessTokenByHash(tokenHash: string): Promise<StoredToken | null>;
   findRefreshTokenByHash(tokenHash: string): Promise<StoredToken | null>;
   revokeAccessTokenByHash(tokenHash: string): Promise<void>;
@@ -51,8 +64,12 @@ export class McpTokenRepository implements IMcpTokenRepository {
 
   constructor(private readonly database: Knex) {}
 
-  private insertRow(table: string, input: CreateTokenInput) {
-    return this.database(table).insert({
+  private insertRow(
+    queryable: Knex | Knex.Transaction,
+    table: string,
+    input: CreateTokenInput
+  ) {
+    return queryable(table).insert({
       token_hash: input.token_hash,
       client_id: input.client_id,
       user_id: input.user_id,
@@ -62,12 +79,65 @@ export class McpTokenRepository implements IMcpTokenRepository {
     });
   }
 
-  async createAccessToken(input: CreateTokenInput): Promise<void> {
-    await this.insertRow(this.accessTable, input);
+  buildLockOwnerQuery(queryable: Knex | Knex.Transaction, userId: number) {
+    return queryable('users').where({ id: userId }).forShare().first('id');
   }
 
-  async createRefreshToken(input: CreateTokenInput): Promise<void> {
-    await this.insertRow(this.refreshTable, input);
+  buildClaimRefreshTokenQuery(
+    queryable: Knex | Knex.Transaction,
+    tokenHash: string,
+    now: Date
+  ) {
+    return queryable(this.refreshTable)
+      .where({ token_hash: tokenHash })
+      .whereNull('revoked_at')
+      .update({ revoked_at: now });
+  }
+
+  buildClaimAuthorizationCodeQuery(
+    queryable: Knex | Knex.Transaction,
+    codeId: number,
+    now: Date
+  ) {
+    return queryable('mcp_authorization_codes')
+      .where({ id: codeId })
+      .whereNull('consumed_at')
+      .update({ consumed_at: now });
+  }
+
+  private issuePairClaiming(
+    pair: NewTokenPair,
+    claim: (trx: Knex.Transaction) => Promise<number>
+  ): Promise<boolean> {
+    return this.database.transaction(async (trx) => {
+      await this.buildLockOwnerQuery(trx, pair.access.user_id);
+      if ((await claim(trx)) !== 1) {
+        return false;
+      }
+      await this.insertRow(trx, this.accessTable, pair.access);
+      await this.insertRow(trx, this.refreshTable, pair.refresh);
+      return true;
+    });
+  }
+
+  rotateRefreshToken(
+    previousTokenHash: string,
+    pair: NewTokenPair,
+    now: Date
+  ): Promise<boolean> {
+    return this.issuePairClaiming(pair, (trx) =>
+      this.buildClaimRefreshTokenQuery(trx, previousTokenHash, now)
+    );
+  }
+
+  redeemAuthorizationCode(
+    codeId: number,
+    pair: NewTokenPair,
+    now: Date
+  ): Promise<boolean> {
+    return this.issuePairClaiming(pair, (trx) =>
+      this.buildClaimAuthorizationCodeQuery(trx, codeId, now)
+    );
   }
 
   async findAccessTokenByHash(tokenHash: string): Promise<StoredToken | null> {
