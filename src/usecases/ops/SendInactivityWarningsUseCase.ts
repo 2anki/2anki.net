@@ -1,9 +1,14 @@
-import type { IInactivityEmailRepository } from '../../data_layer/InactivityEmailRepository';
+import {
+  INACTIVITY_DELETION_GRACE_DAYS,
+  type IInactivityEmailRepository,
+} from '../../data_layer/InactivityEmailRepository';
 import type { IUploadRepository } from '../../data_layer/UploadRespository';
 import type { IEmailService } from '../../services/EmailService/EmailService';
 import path from 'node:path';
 
 const MAX_FAILURES_IN_A_ROW = 3;
+
+const DAY_MS = 24 * 60 * 60 * 1000;
 
 type SendOutcome = 'sent' | 'suppressed' | 'address_refused' | 'failed';
 
@@ -87,8 +92,11 @@ export class SendInactivityWarningsUseCase {
     let failuresInARow = 0;
     for (const user of users) {
       const token = crypto.randomUUID();
-      await this.repo.recordSend(user.id, token);
-      const outcome = await this.sendWarning(user, token);
+      const sentAt = await this.repo.recordSend(user.id, token);
+      const deletesOn = new Date(
+        sentAt.getTime() + INACTIVITY_DELETION_GRACE_DAYS * DAY_MS
+      );
+      const outcome = await this.sendWarning(user, token, deletesOn);
       if (outcome === 'sent') {
         sent++;
         failuresInARow = 0;
@@ -113,7 +121,8 @@ export class SendInactivityWarningsUseCase {
 
   private async sendWarning(
     user: { id: number; email: string },
-    token: string
+    token: string,
+    deletesOn: Date
   ): Promise<SendOutcome> {
     let lastConversion: { deckName: string } | null;
     try {
@@ -131,6 +140,7 @@ export class SendInactivityWarningsUseCase {
       const { suppressed } = await this.emailService.sendInactivityWarningEmail(
         user.email,
         token,
+        deletesOn,
         lastConversion
       );
       if (suppressed) {

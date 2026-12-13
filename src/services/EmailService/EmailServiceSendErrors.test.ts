@@ -49,7 +49,12 @@ describe('EmailService send failures', () => {
     ['magic link', () => service.sendMagicLinkEmail(RECIPIENT, 'tok', 'login')],
     [
       'inactivity warning',
-      () => service.sendInactivityWarningEmail(RECIPIENT, 'tok'),
+      () =>
+        service.sendInactivityWarningEmail(
+          RECIPIENT,
+          'tok',
+          new Date('2026-12-27T10:00:00Z')
+        ),
     ],
     [
       'resuming soon',
@@ -96,7 +101,11 @@ describe('EmailService send failures', () => {
   it('never logs the API key, the request body or the recipient', async () => {
     await service.sendNotionReconnectEmail(RECIPIENT).catch(() => undefined);
     await service
-      .sendInactivityWarningEmail(RECIPIENT, 'tok')
+      .sendInactivityWarningEmail(
+        RECIPIENT,
+        'tok',
+        new Date('2026-12-27T10:00:00Z')
+      )
       .catch(() => undefined);
     await service
       .sendPassEndingEmail(RECIPIENT, 'tok', 'Week Pass')

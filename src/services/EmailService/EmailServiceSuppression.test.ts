@@ -93,7 +93,13 @@ describe('EmailService suppression gate', () => {
     ],
     [
       'inactivity warning',
-      (service, to) => service.sendInactivityWarningEmail(to, 'tok-6', null),
+      (service, to) =>
+        service.sendInactivityWarningEmail(
+          to,
+          'tok-6',
+          new Date('2026-12-27T10:00:00Z'),
+          null
+        ),
     ],
     [
       'abandoned checkout recovery',

@@ -8,6 +8,12 @@ import { emailHash } from '../lib/emailHash';
 
 export const INACTIVITY_DELETION_GRACE_DAYS = 14;
 
+// The warning names the UTC day 14 days after sent_at. That day ends at
+// 15 days after sent_at's UTC midnight, plus 12 hours for UTC-12, so waiting
+// 15 days 12 hours from sent_at itself never deletes before it has ended
+// anywhere.
+const DELETION_WAITS_PAST_NAMED_DAY = '15 days 12 hours';
+
 export const INACTIVITY_WINDOW = '6 months';
 
 const RECENT_ACTIVITY_CUTOFF = `now() - interval '${INACTIVITY_WINDOW}'`;
@@ -36,7 +42,7 @@ export interface IInactivityEmailRepository {
   getDeadAddressCandidates(
     limit?: number
   ): Promise<Array<{ id: number; email: string }>>;
-  recordSend(userId: number, token: string): Promise<void>;
+  recordSend(userId: number, token: string): Promise<Date>;
   releaseSend(token: string): Promise<void>;
   findByToken(token: string): Promise<{ id: number; userId: number } | null>;
 }
@@ -67,36 +73,13 @@ export class InactivityEmailRepository implements IInactivityEmailRepository {
           `users.last_login_at IS NULL AND users.created_at < now() - interval '${INACTIVITY_WINDOW}'`
         );
       })
-      .whereRaw('users.patreon IS NOT TRUE')
-      .whereRaw('users.ankify_access IS NOT TRUE')
-      .whereNotExists(
-        this.database('subscriptions')
-          .where('subscriptions.active', true)
-          .whereRaw(
-            '(subscriptions.email = users.email OR subscriptions.linked_email = users.email)'
-          )
-          .limit(1)
-      )
-      .whereNotExists(
-        this.buildActivePassExistsQuery('user_passes.user_id = users.id')
-      )
-      .whereNotExists(
-        this.buildActiveDeveloperSubscriptionQuery(
-          '(subscriptions_developer.user_id = users.id OR subscriptions_developer.email = users.email)'
-        )
-      )
+      .modify<UserRow, UserRow[]>(this.excludeEverPaid('users'))
       .modify<UserRow, UserRow[]>(
         this.excludeActivitySince('users.id', RECENT_ACTIVITY_CUTOFF)
       )
       .whereNotExists(
         this.database(this.table)
           .whereRaw('inactivity_emails.user_id = users.id')
-          .limit(1)
-      )
-      .whereNotExists(
-        this.database('email_preferences')
-          .whereRaw('email_preferences.user_id = users.id')
-          .where('email_preferences.marketing_opt_out', true)
           .limit(1)
       )
       .whereRaw(
@@ -122,32 +105,15 @@ export class InactivityEmailRepository implements IInactivityEmailRepository {
     return this.database<UserRow>(`${this.table} as ie`)
       .join('users as u', 'u.id', 'ie.user_id')
       .select('u.id', 'u.email')
-      .whereRaw("ie.sent_at < now() - (? || ' days')::interval", [
-        INACTIVITY_DELETION_GRACE_DAYS,
-      ])
+      .whereRaw(
+        `ie.sent_at < now() - interval '${DELETION_WAITS_PAST_NAMED_DAY}'`
+      )
       .where(function () {
         this.whereNull('u.last_login_at').orWhereRaw(
           'u.last_login_at < ie.sent_at'
         );
       })
-      .whereRaw('u.patreon IS NOT TRUE')
-      .whereRaw('u.ankify_access IS NOT TRUE')
-      .whereNotExists(
-        this.database('subscriptions')
-          .where('subscriptions.active', true)
-          .whereRaw(
-            '(subscriptions.email = u.email OR subscriptions.linked_email = u.email)'
-          )
-          .limit(1)
-      )
-      .whereNotExists(
-        this.buildActivePassExistsQuery('user_passes.user_id = u.id')
-      )
-      .whereNotExists(
-        this.buildActiveDeveloperSubscriptionQuery(
-          '(subscriptions_developer.user_id = u.id OR subscriptions_developer.email = u.email)'
-        )
-      )
+      .modify<UserRow, UserRow[]>(this.excludeEverPaid('u'))
       .modify<UserRow, UserRow[]>(
         this.excludeActivitySince('u.id', ACTIVITY_SINCE_WARNING)
       )
@@ -173,24 +139,7 @@ export class InactivityEmailRepository implements IInactivityEmailRepository {
           `u.last_login_at IS NULL AND u.created_at < now() - interval '${INACTIVITY_WINDOW}'`
         );
       })
-      .whereRaw('u.patreon IS NOT TRUE')
-      .whereRaw('u.ankify_access IS NOT TRUE')
-      .whereNotExists(
-        this.database('subscriptions')
-          .where('subscriptions.active', true)
-          .whereRaw(
-            '(subscriptions.email = u.email OR subscriptions.linked_email = u.email)'
-          )
-          .limit(1)
-      )
-      .whereNotExists(
-        this.buildActivePassExistsQuery('user_passes.user_id = u.id')
-      )
-      .whereNotExists(
-        this.buildActiveDeveloperSubscriptionQuery(
-          '(subscriptions_developer.user_id = u.id OR subscriptions_developer.email = u.email)'
-        )
-      )
+      .modify<UserRow, UserRow[]>(this.excludeEverPaid('u'))
       .modify<UserRow, UserRow[]>(
         this.excludeActivitySince('u.id', RECENT_ACTIVITY_CUTOFF)
       )
@@ -200,6 +149,88 @@ export class InactivityEmailRepository implements IInactivityEmailRepository {
       )
       .orderBy('u.id', 'asc')
       .limit(limit);
+  }
+
+  // The job never warns or deletes anyone who has ever paid: a lapsed or
+  // cancelled plan, an expired pass, a spent credit pack and an Apple purchase
+  // all spare the account, as does a payment on an address it may hold. Each
+  // match is its own NOT EXISTS, without an OR, so Postgres can run it as a
+  // hashed anti-join instead of rescanning the table per user. Every predicate
+  // here only spares a user, so a loose match costs nothing.
+  private excludeEverPaid(user: string) {
+    const database = this.database;
+    const address = `lower(trim(${user}.email))`;
+    const paidRowFor = (table: string, correlation: string) =>
+      database(table).whereRaw(correlation).limit(1);
+    return (query: Knex.QueryBuilder) => {
+      query
+        .whereRaw(`${user}.patreon IS NOT TRUE`)
+        .whereRaw(`${user}.ankify_access IS NOT TRUE`)
+        .whereRaw(`${user}.stripe_customer_id IS NULL`)
+        .whereNotExists(
+          paidRowFor(
+            'subscriptions',
+            `lower(trim(subscriptions.email)) = ${address}`
+          )
+        )
+        .whereNotExists(
+          paidRowFor(
+            'subscriptions',
+            `lower(trim(subscriptions.linked_email)) = ${address}`
+          )
+        )
+        .whereNotExists(
+          paidRowFor(
+            'subscriptions',
+            `subscriptions.payload->'metadata'->>'user_id' = ${user}.id::text`
+          )
+        )
+        .whereNotExists(
+          paidRowFor(
+            'subscriptions_developer',
+            `subscriptions_developer.user_id = ${user}.id`
+          )
+        )
+        .whereNotExists(
+          paidRowFor(
+            'subscriptions_developer',
+            `lower(trim(subscriptions_developer.email)) = ${address}`
+          )
+        )
+        .whereNotExists(
+          paidRowFor('user_passes', `user_passes.user_id = ${user}.id`)
+        )
+        .whereNotExists(
+          paidRowFor(
+            'anonymous_passes',
+            `anonymous_passes.claimed_by_user_id = ${user}.id`
+          )
+        )
+        .whereNotExists(
+          paidRowFor(
+            'anonymous_passes',
+            `anonymous_passes.buyer_email_hash = encode(sha256(convert_to(${address}, 'UTF8')), 'hex')`
+          )
+        )
+        .whereNotExists(
+          paidRowFor(
+            'day_pass_credits',
+            `day_pass_credits.user_id = ${user}.id`
+          )
+        )
+        .whereNotExists(
+          paidRowFor(
+            'ai_credit_grants',
+            `ai_credit_grants.user_id = ${user}.id`
+          )
+        )
+        .whereNotExists(
+          paidRowFor(
+            'apple_transactions',
+            `apple_transactions.user_id = ${user}.id`
+          )
+        );
+    };
   }
 
   // last_login_at only moves on a web sign-in, so someone who only uses 2anki
@@ -233,27 +264,6 @@ export class InactivityEmailRepository implements IInactivityEmailRepository {
     };
   }
 
-  // Developer tiers live in subscriptions_developer (#3902), not subscriptions,
-  // so a customer whose only paid subscription is a developer tier has no row
-  // in the table these guards read. Without this they are treated as a free
-  // inactive user: warned, then deleted. Matching on email as well as user_id
-  // is deliberate and safe here — this predicate only ever SPARES a user, so a
-  // loose match costs nothing, unlike the tier-granting path where an email
-  // match would have been a privilege escalation.
-  private buildActiveDeveloperSubscriptionQuery(userCorrelation: string) {
-    return this.database('subscriptions_developer')
-      .where('subscriptions_developer.active', true)
-      .whereRaw(userCorrelation)
-      .limit(1);
-  }
-
-  private buildActivePassExistsQuery(userCorrelation: string) {
-    return this.database('user_passes')
-      .whereRaw(userCorrelation)
-      .whereRaw('user_passes.expires_at > now()')
-      .limit(1);
-  }
-
   async getDeadAddressCandidates(
     limit = 100
   ): Promise<Array<{ id: number; email: string }>> {
@@ -261,8 +271,15 @@ export class InactivityEmailRepository implements IInactivityEmailRepository {
     return rows.map((row) => ({ id: row.id, email: row.email }));
   }
 
-  async recordSend(userId: number, token: string): Promise<void> {
-    await this.database(this.table).insert({ user_id: userId, token });
+  buildRecordSendQuery(userId: number, token: string) {
+    return this.database(this.table)
+      .insert({ user_id: userId, token })
+      .returning<Array<{ sent_at: Date }>>('sent_at');
+  }
+
+  async recordSend(userId: number, token: string): Promise<Date> {
+    const [row] = await this.buildRecordSendQuery(userId, token);
+    return row.sent_at;
   }
 
   buildReleaseSendQuery(token: string) {
@@ -347,10 +364,11 @@ export class InMemoryInactivityEmailRepository implements IInactivityEmailReposi
     ).slice(0, limit);
   }
 
-  async recordSend(userId: number, token: string): Promise<void> {
+  async recordSend(userId: number, token: string): Promise<Date> {
     const id = this.nextId++;
     this.emails.push({ id, userId, token });
     this.sentUserIds.add(userId);
+    return new Date();
   }
 
   async releaseSend(token: string): Promise<void> {

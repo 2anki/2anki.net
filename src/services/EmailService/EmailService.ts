@@ -128,6 +128,7 @@ export interface IEmailService {
   sendInactivityWarningEmail(
     to: string,
     token: string,
+    deletesOn: Date,
     lastConversion?: { deckName: string } | null
   ): Promise<CampaignSendResult>;
   sendAbandonedCheckoutRecoveryEmail(
@@ -291,6 +292,15 @@ function formatDayInUtc(date: Date, language: string | null): string {
   return new Intl.DateTimeFormat(language === 'de' ? 'de-DE' : 'en-GB', {
     day: 'numeric',
     month: 'long',
+    timeZone: 'UTC',
+  }).format(date);
+}
+
+function formatDateInUtc(date: Date, language: string | null): string {
+  return new Intl.DateTimeFormat(language === 'de' ? 'de-DE' : 'en-GB', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
     timeZone: 'UTC',
   }).format(date);
 }
@@ -660,39 +670,42 @@ export class EmailService implements IEmailService, AiGiftReminderMailer {
   async sendInactivityWarningEmail(
     to: string,
     token: string,
+    deletesOn: Date,
     lastConversion?: { deckName: string } | null
   ): Promise<CampaignSendResult> {
     const domain = process.env.DOMAIN ?? 'https://2anki.net';
-    const strings = getEmailStrings(await this.resolveLanguage(to));
+    const language = await this.resolveLanguage(to);
+    const strings = getEmailStrings(language);
     const copy = strings.inactivityWarning;
+    const deletionDay = formatDateInUtc(deletesOn, language);
 
     const hasConversion = lastConversion != null;
-    const bodyText = hasConversion
-      ? copy.bodyWithConversion.replace('{{deckName}}', () =>
-          escapeHtml(
-            cleanDeckName(lastConversion.deckName) ??
-              strings.deckReady.untitledDeck
-          )
-        )
+    const opening = hasConversion
+      ? copy.bodyWithConversion
       : copy.bodyNoConversion;
-    const subject = hasConversion
-      ? copy.subjectWithConversion
-      : copy.subjectNoConversion;
-    const housekeeping = hasConversion
-      ? copy.housekeepingWithConversion
-      : copy.housekeepingNoConversion;
+    const bodyText = opening
+      .replace('{{date}}', () => deletionDay)
+      .replace('{{deckName}}', () =>
+        escapeHtml(
+          cleanDeckName(lastConversion?.deckName) ??
+            strings.deckReady.untitledDeck
+        )
+      );
+    const subject = copy.subject.replace('{{date}}', () => deletionDay);
+    const followUp = hasConversion
+      ? copy.followUpWithConversion
+      : copy.followUpNoConversion;
 
-    const ctaUrl = `${domain}/r/email?t=${encodeURIComponent(token)}&c=inactivity&to=/upload`;
-    const unsubscribeUrl = `${domain}/unsubscribe?uid=${token}`;
+    const ctaUrl = `${domain}/r/email?t=${encodeURIComponent(token)}&c=inactivity&to=/login`;
 
-    const markup = INACTIVITY_WARNING_TEMPLATE.replace('{{title}}', subject)
-      .replace('{{passLine}}', copy.passLine)
-      .replace('{{cta}}', copy.cta)
-      .replace('{{housekeeping}}', housekeeping)
-      .replace('{{signoff}}', copy.signoff)
-      .replace('{{unsubscribe}}', strings.commercialShared.unsubscribe)
-      .replace('{{ctaUrl}}', ctaUrl)
-      .replace('{{unsubscribeUrl}}', unsubscribeUrl)
+    const markup = INACTIVITY_WARNING_TEMPLATE.replace('{{lang}}', () =>
+      language === 'de' ? 'de' : 'en'
+    )
+      .replace('{{title}}', () => subject)
+      .replace('{{cta}}', () => copy.cta)
+      .replace('{{followUp}}', () => followUp)
+      .replace('{{signoff}}', () => copy.signoff)
+      .replace('{{ctaUrl}}', () => ctaUrl)
       .replace('{{bodyText}}', () => bodyText);
 
     const $ = cheerio.load(markup);
@@ -700,7 +713,6 @@ export class EmailService implements IEmailService, AiGiftReminderMailer {
 
     const msg = {
       to,
-      headers: oneClickUnsubscribeHeaders(unsubscribeUrl),
       from: this.defaultSender,
       subject,
       text,
@@ -1633,12 +1645,14 @@ export class UnimplementedEmailService
   async sendInactivityWarningEmail(
     to: string,
     token: string,
+    deletesOn: Date,
     lastConversion?: { deckName: string } | null
   ): Promise<CampaignSendResult> {
     console.info(
       'sendInactivityWarningEmail not handled',
       to,
       token,
+      deletesOn,
       lastConversion
     );
     return { suppressed: false };

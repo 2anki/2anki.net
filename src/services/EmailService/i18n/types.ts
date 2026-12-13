@@ -44,14 +44,12 @@ export interface ReEngagementStrings {
 }
 
 export interface InactivityWarningStrings {
-  subjectWithConversion: string;
-  subjectNoConversion: string;
+  subject: string;
   bodyWithConversion: string;
   bodyNoConversion: string;
-  passLine: string;
   cta: string;
-  housekeepingWithConversion: string;
-  housekeepingNoConversion: string;
+  followUpWithConversion: string;
+  followUpNoConversion: string;
   signoff: string;
 }
 

@@ -55,19 +55,16 @@ export const en: EmailStrings = {
     namelessRecipient: 'there',
   },
   inactivityWarning: {
-    subjectWithConversion: 'Your decks on 2anki are still here',
-    subjectNoConversion: 'Your 2anki account is still here',
+    subject: 'Your 2anki account will be deleted on {{date}}',
     bodyWithConversion:
-      "Your last deck on 2anki was {{deckName}}. Your account is ready for the next exam or chapter. Paste a Notion link or drop in a file and you'll have a deck in under a minute.",
+      "We'll delete your 2anki account on {{date}} because it hasn't been used in 6 months. Your decks on 2anki go with it. Your last deck was {{deckName}}. Signing in once before then keeps your account.",
     bodyNoConversion:
-      "You signed up for 2anki but haven't made a deck yet. When you're ready, paste a Notion link or drop in a file at 2anki.net. You'll have an Anki deck in under a minute.",
-    passLine:
-      'Only need it for one push? A Day Pass covers a full day of converting and a Week Pass covers a week. Pay once, no subscription.',
-    cta: 'Open 2anki',
-    housekeepingWithConversion:
-      "We delete accounts that have been inactive for 6 months. If you don't sign in within 14 days, we'll delete your account and everything in it, including your decks on 2anki. Decks you already downloaded to Anki stay in Anki. Signing in once keeps your account.",
-    housekeepingNoConversion:
-      "We delete accounts that have been inactive for 6 months. If you don't sign in within 14 days, we'll delete your account. Signing in once keeps it.",
+      "We'll delete your 2anki account on {{date}} because it hasn't been used in 6 months. Signing in once before then keeps it.",
+    cta: 'Sign in to keep your account',
+    followUpWithConversion:
+      "Decks you already downloaded to Anki stay in Anki. If you don't need the account anymore, there's nothing to do. Reply to this email with any questions.",
+    followUpNoConversion:
+      "If you don't need the account anymore, there's nothing to do. Reply to this email with any questions.",
     signoff: 'The 2anki Team',
   },
   abandonedCheckout: {

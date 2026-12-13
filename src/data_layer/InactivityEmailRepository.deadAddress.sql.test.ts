@@ -20,7 +20,6 @@ describe('InactivityEmailRepository dead-address candidate SQL', () => {
     );
     expect(sql).toContain('u.patreon IS NOT TRUE');
     expect(sql).toContain('"subscriptions"');
-    expect(sql).toContain('"subscriptions"."active"');
     expect(sql).toContain('limit 100');
   });
 

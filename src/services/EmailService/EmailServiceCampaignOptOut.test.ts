@@ -25,7 +25,7 @@ const ENDS_AT = new Date('2026-12-20T12:00:00Z');
 type CampaignSend = (service: EmailService) => Promise<unknown>;
 
 const INACTIVITY_WARNING: CampaignSend = (s) =>
-  s.sendInactivityWarningEmail(TO, TOKEN);
+  s.sendInactivityWarningEmail(TO, TOKEN, ENDS_AT);
 
 const CAMPAIGN_SENDS: Array<[string, CampaignSend]> = [
   ['day-three', (s) => s.sendReEngagementEmail(TO, 'Reader', TOKEN)],
@@ -100,13 +100,10 @@ describe('campaign email opt-out and one-click unsubscribe', () => {
     });
   });
 
-  it('gives the inactivity warning the one-click unsubscribe headers', async () => {
+  it('sends the inactivity warning without unsubscribe headers, since it is an account notice', async () => {
     await INACTIVITY_WARNING(serviceWithOptOut(async () => false));
 
-    expect((send.mock.calls[0][0] as SentMessage).headers).toEqual({
-      'List-Unsubscribe': '<https://2anki.net/unsubscribe?uid=tok-1>',
-      'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click',
-    });
+    expect((send.mock.calls[0][0] as SentMessage).headers).toBeUndefined();
   });
 
   it('does not apply the address opt-out to the inactivity warning at send time', async () => {
