@@ -67,24 +67,7 @@ export class InactivityEmailRepository implements IInactivityEmailRepository {
           `users.last_login_at IS NULL AND users.created_at < now() - interval '${INACTIVITY_WINDOW}'`
         );
       })
-      .whereRaw('users.patreon IS NOT TRUE')
-      .whereRaw('users.ankify_access IS NOT TRUE')
-      .whereNotExists(
-        this.database('subscriptions')
-          .where('subscriptions.active', true)
-          .whereRaw(
-            '(subscriptions.email = users.email OR subscriptions.linked_email = users.email)'
-          )
-          .limit(1)
-      )
-      .whereNotExists(
-        this.buildActivePassExistsQuery('user_passes.user_id = users.id')
-      )
-      .whereNotExists(
-        this.buildActiveDeveloperSubscriptionQuery(
-          '(subscriptions_developer.user_id = users.id OR subscriptions_developer.email = users.email)'
-        )
-      )
+      .modify<UserRow, UserRow[]>(this.excludeEverPaid('users'))
       .modify<UserRow, UserRow[]>(
         this.excludeActivitySince('users.id', RECENT_ACTIVITY_CUTOFF)
       )
@@ -124,24 +107,7 @@ export class InactivityEmailRepository implements IInactivityEmailRepository {
           'u.last_login_at < ie.sent_at'
         );
       })
-      .whereRaw('u.patreon IS NOT TRUE')
-      .whereRaw('u.ankify_access IS NOT TRUE')
-      .whereNotExists(
-        this.database('subscriptions')
-          .where('subscriptions.active', true)
-          .whereRaw(
-            '(subscriptions.email = u.email OR subscriptions.linked_email = u.email)'
-          )
-          .limit(1)
-      )
-      .whereNotExists(
-        this.buildActivePassExistsQuery('user_passes.user_id = u.id')
-      )
-      .whereNotExists(
-        this.buildActiveDeveloperSubscriptionQuery(
-          '(subscriptions_developer.user_id = u.id OR subscriptions_developer.email = u.email)'
-        )
-      )
+      .modify<UserRow, UserRow[]>(this.excludeEverPaid('u'))
       .modify<UserRow, UserRow[]>(
         this.excludeActivitySince('u.id', ACTIVITY_SINCE_WARNING)
       )
@@ -167,24 +133,7 @@ export class InactivityEmailRepository implements IInactivityEmailRepository {
           `u.last_login_at IS NULL AND u.created_at < now() - interval '${INACTIVITY_WINDOW}'`
         );
       })
-      .whereRaw('u.patreon IS NOT TRUE')
-      .whereRaw('u.ankify_access IS NOT TRUE')
-      .whereNotExists(
-        this.database('subscriptions')
-          .where('subscriptions.active', true)
-          .whereRaw(
-            '(subscriptions.email = u.email OR subscriptions.linked_email = u.email)'
-          )
-          .limit(1)
-      )
-      .whereNotExists(
-        this.buildActivePassExistsQuery('user_passes.user_id = u.id')
-      )
-      .whereNotExists(
-        this.buildActiveDeveloperSubscriptionQuery(
-          '(subscriptions_developer.user_id = u.id OR subscriptions_developer.email = u.email)'
-        )
-      )
+      .modify<UserRow, UserRow[]>(this.excludeEverPaid('u'))
       .modify<UserRow, UserRow[]>(
         this.excludeActivitySince('u.id', RECENT_ACTIVITY_CUTOFF)
       )
@@ -194,6 +143,88 @@ export class InactivityEmailRepository implements IInactivityEmailRepository {
       )
       .orderBy('u.id', 'asc')
       .limit(limit);
+  }
+
+  // The job never warns or deletes anyone who has ever paid: a lapsed or
+  // cancelled plan, an expired pass, a spent credit pack and an Apple purchase
+  // all spare the account, as does a payment on an address it may hold. Each
+  // match is its own NOT EXISTS, without an OR, so Postgres can run it as a
+  // hashed anti-join instead of rescanning the table per user. Every predicate
+  // here only spares a user, so a loose match costs nothing.
+  private excludeEverPaid(user: string) {
+    const database = this.database;
+    const address = `lower(trim(${user}.email))`;
+    const paidRowFor = (table: string, correlation: string) =>
+      database(table).whereRaw(correlation).limit(1);
+    return (query: Knex.QueryBuilder) => {
+      query
+        .whereRaw(`${user}.patreon IS NOT TRUE`)
+        .whereRaw(`${user}.ankify_access IS NOT TRUE`)
+        .whereRaw(`${user}.stripe_customer_id IS NULL`)
+        .whereNotExists(
+          paidRowFor(
+            'subscriptions',
+            `lower(trim(subscriptions.email)) = ${address}`
+          )
+        )
+        .whereNotExists(
+          paidRowFor(
+            'subscriptions',
+            `lower(trim(subscriptions.linked_email)) = ${address}`
+          )
+        )
+        .whereNotExists(
+          paidRowFor(
+            'subscriptions',
+            `subscriptions.payload->'metadata'->>'user_id' = ${user}.id::text`
+          )
+        )
+        .whereNotExists(
+          paidRowFor(
+            'subscriptions_developer',
+            `subscriptions_developer.user_id = ${user}.id`
+          )
+        )
+        .whereNotExists(
+          paidRowFor(
+            'subscriptions_developer',
+            `lower(trim(subscriptions_developer.email)) = ${address}`
+          )
+        )
+        .whereNotExists(
+          paidRowFor('user_passes', `user_passes.user_id = ${user}.id`)
+        )
+        .whereNotExists(
+          paidRowFor(
+            'anonymous_passes',
+            `anonymous_passes.claimed_by_user_id = ${user}.id`
+          )
+        )
+        .whereNotExists(
+          paidRowFor(
+            'anonymous_passes',
+            `anonymous_passes.buyer_email_hash = encode(sha256(convert_to(${address}, 'UTF8')), 'hex')`
+          )
+        )
+        .whereNotExists(
+          paidRowFor(
+            'day_pass_credits',
+            `day_pass_credits.user_id = ${user}.id`
+          )
+        )
+        .whereNotExists(
+          paidRowFor(
+            'ai_credit_grants',
+            `ai_credit_grants.user_id = ${user}.id`
+          )
+        )
+        .whereNotExists(
+          paidRowFor(
+            'apple_transactions',
+            `apple_transactions.user_id = ${user}.id`
+          )
+        );
+    };
   }
 
   // last_login_at only moves on a web sign-in, so someone who only uses 2anki
@@ -225,27 +256,6 @@ export class InactivityEmailRepository implements IInactivityEmailRepository {
             .limit(1)
         );
     };
-  }
-
-  // Developer tiers live in subscriptions_developer (#3902), not subscriptions,
-  // so a customer whose only paid subscription is a developer tier has no row
-  // in the table these guards read. Without this they are treated as a free
-  // inactive user: warned, then deleted. Matching on email as well as user_id
-  // is deliberate and safe here — this predicate only ever SPARES a user, so a
-  // loose match costs nothing, unlike the tier-granting path where an email
-  // match would have been a privilege escalation.
-  private buildActiveDeveloperSubscriptionQuery(userCorrelation: string) {
-    return this.database('subscriptions_developer')
-      .where('subscriptions_developer.active', true)
-      .whereRaw(userCorrelation)
-      .limit(1);
-  }
-
-  private buildActivePassExistsQuery(userCorrelation: string) {
-    return this.database('user_passes')
-      .whereRaw(userCorrelation)
-      .whereRaw('user_passes.expires_at > now()')
-      .limit(1);
   }
 
   async getDeadAddressCandidates(

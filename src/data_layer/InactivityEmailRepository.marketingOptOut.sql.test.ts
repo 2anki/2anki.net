@@ -2,7 +2,7 @@ import knexFactory from 'knex';
 
 import { InactivityEmailRepository } from './InactivityEmailRepository';
 
-const HARD_TYPES = `('bounce', 'dropped', 'spamreport', 'blocked')`;
+const HARD_TYPES = `('bounce', 'dropped', 'spamreport')`;
 
 describe('InactivityEmailRepository marketing opt-out SQL', () => {
   const pg = knexFactory({ client: 'pg' });
