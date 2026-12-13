@@ -168,19 +168,39 @@ export class McpTokenRepository implements IMcpTokenRepository {
       .update({ revoked_at: new Date() });
   }
 
-  async revokeAllForUserClient(
+  buildLockOwnerForRevocationQuery(
+    queryable: Knex | Knex.Transaction,
+    userId: number
+  ) {
+    return queryable('users').where({ id: userId }).forUpdate().first('id');
+  }
+
+  buildConsumeCodesOfGrantQuery(
+    queryable: Knex | Knex.Transaction,
     userId: number,
-    clientId: string
-  ): Promise<void> {
-    const now = new Date();
-    await this.database(this.accessTable)
+    clientId: string,
+    now: Date
+  ) {
+    return queryable('mcp_authorization_codes')
       .where({ user_id: userId, client_id: clientId })
-      .whereNull('revoked_at')
-      .update({ revoked_at: now });
-    await this.database(this.refreshTable)
-      .where({ user_id: userId, client_id: clientId })
-      .whereNull('revoked_at')
-      .update({ revoked_at: now });
+      .whereNull('consumed_at')
+      .update({ consumed_at: now });
+  }
+
+  revokeAllForUserClient(userId: number, clientId: string): Promise<void> {
+    return this.database.transaction(async (trx) => {
+      await this.buildLockOwnerForRevocationQuery(trx, userId);
+      const now = new Date();
+      await trx(this.accessTable)
+        .where({ user_id: userId, client_id: clientId })
+        .whereNull('revoked_at')
+        .update({ revoked_at: now });
+      await trx(this.refreshTable)
+        .where({ user_id: userId, client_id: clientId })
+        .whereNull('revoked_at')
+        .update({ revoked_at: now });
+      await this.buildConsumeCodesOfGrantQuery(trx, userId, clientId, now);
+    });
   }
 
   buildDeleteExpiredAccessTokensQuery(now: Date): Knex.QueryBuilder {

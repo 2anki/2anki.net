@@ -7,6 +7,7 @@ export const AUTH_CODE_PREFIX = 'mcp_ac_';
 export const ACCESS_TOKEN_TTL_SECONDS = 60 * 60;
 export const REFRESH_TOKEN_TTL_SECONDS = 60 * 60 * 24 * 30;
 export const AUTH_CODE_TTL_SECONDS = 60 * 5;
+export const REFRESH_TOKEN_REUSE_GRACE_SECONDS = 60 * 5;
 
 const RANDOM_BYTES = 32;
 

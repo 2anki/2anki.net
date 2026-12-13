@@ -77,6 +77,41 @@ const LOCK_WAIT_LIMIT_MS = 5000;
       return Number(access.count) + Number(refresh.count);
     }
 
+    async function mintHeldBehind<T>(
+      mint: (pair: NewTokenPair) => Promise<boolean>,
+      revoke: () => Promise<T>
+    ): Promise<{ issued: boolean; revoked: T }> {
+      const pair = pairFor('new');
+      const holdsNewAccessHash = await db.transaction();
+      await holdsNewAccessHash('mcp_access_tokens').insert({
+        ...pair.access,
+        scopes: JSON.stringify(pair.access.scopes),
+      });
+      const minting = mint(pair);
+      await waitForLockWaiters(1);
+      const revoking = revoke();
+      await waitForLockWaiters(2);
+      await holdsNewAccessHash.rollback();
+      const [issued, revoked] = await Promise.all([minting, revoking]);
+      return { issued, revoked };
+    }
+
+    async function seedCode(): Promise<number> {
+      const [code] = await db('mcp_authorization_codes')
+        .insert({
+          code_hash: unique('code'),
+          client_id: clientId,
+          user_id: userId,
+          redirect_uri: 'https://claude.ai/callback',
+          code_challenge: 'challenge',
+          scopes: JSON.stringify(['mcp']),
+          resource: 'https://2anki.net/mcp',
+          expires_at: LATER,
+        })
+        .returning('id');
+      return code.id;
+    }
+
     async function mintHeldBehindConfirmation(
       mint: (pair: NewTokenPair) => Promise<boolean>
     ): Promise<{ issued: boolean; confirmed: boolean }> {
@@ -156,6 +191,43 @@ const LOCK_WAIT_LIMIT_MS = 5000;
       );
 
       expect(outcome).toEqual({ issued: true, confirmed: true });
+      expect(await liveTokenCount()).toBe(0);
+    });
+
+    it('a refresh that rotates first leaves a pair the grant revocation then revokes', async () => {
+      const previous = pairFor('previous');
+      await seedRefreshToken(previous);
+
+      const outcome = await mintHeldBehind(
+        (pair) =>
+          tokens.rotateRefreshToken(previous.refresh.token_hash, pair, NOW),
+        () => tokens.revokeAllForUserClient(userId, clientId)
+      );
+
+      expect(outcome.issued).toBe(true);
+      expect(await liveTokenCount()).toBe(0);
+    });
+
+    it('a code redemption that runs first leaves a pair the grant revocation then revokes', async () => {
+      const codeId = await seedCode();
+
+      const outcome = await mintHeldBehind(
+        (pair) => tokens.redeemAuthorizationCode(codeId, pair, NOW),
+        () => tokens.revokeAllForUserClient(userId, clientId)
+      );
+
+      expect(outcome.issued).toBe(true);
+      expect(await liveTokenCount()).toBe(0);
+    });
+
+    it('a grant revocation consumes the outstanding codes of that client', async () => {
+      const codeId = await seedCode();
+
+      await tokens.revokeAllForUserClient(userId, clientId);
+
+      expect(
+        await tokens.redeemAuthorizationCode(codeId, pairFor('late'), NOW)
+      ).toBe(false);
       expect(await liveTokenCount()).toBe(0);
     });
 
