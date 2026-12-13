@@ -37,7 +37,10 @@ import {
 } from '@notionhq/client';
 import { getNotionObjectTitle } from 'get-notion-object-title';
 import NotionService from '../services/NotionService';
-import { NOTION_WEB_CONNECT_START_PATH } from '../services/NotionService/NotionService';
+import {
+  NOTION_WEB_CONNECT_START_PATH,
+  type NotionLinkInfo,
+} from '../services/NotionService/NotionService';
 import { summarizeOutboundError } from '../services/observability/summarizeOutboundError';
 import { isNativeOAuthState } from '../services/NotionService/nativeOAuthState';
 import {
@@ -311,11 +314,15 @@ class NotionController {
           message: 'Authentication required for native app OAuth flow.',
         });
       }
-      return res.status(503).json({
-        code: 'native_notion_connect_unavailable',
-        message:
-          'Connect Notion in the iOS app is temporarily unavailable. Connect on 2anki.net instead.',
-      });
+      const { isConnected, workspace } = await this.service.getNotionLinkInfo(
+        res.locals.owner
+      );
+      const nativeLinkInfo: NotionLinkInfo = {
+        link: this.service.webNotionPageLink(),
+        isConnected,
+        workspace,
+      };
+      return res.status(200).send(nativeLinkInfo);
     }
 
     const linkInfo = await this.service.getNotionLinkInfo(res.locals.owner);

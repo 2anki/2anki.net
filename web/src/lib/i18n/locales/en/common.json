@@ -239,7 +239,7 @@
       "emptyFileTitle": "This file is empty",
       "emptyFileBody": "It's 0 bytes, so there's nothing to convert. If it lives in OneDrive, iCloud Drive, or Google Drive, open it once so it downloads to your computer, then choose it again.",
       "sampleSuccessNote": "This is a sample deck. Convert your own file next.",
-      "sampleOptionsNote": "Typed answers, multiple choice and overlapping cloze are on for this sample. Turn them on in Card options for your own files.",
+      "sampleOptionsNote": "This sample turns on 3 card options: Treat bold text as input, Multiple choice questions (MCQ), and Overlapping cloze. Turn them on in Card options for your own files.",
       "convertYourOwn": "Convert your own file",
       "emptyAllFiltered": "A card filter removed every card. If you turned on cherry pick (🍒) or skip (🥑), mark the toggles you want or turn the filter off, then convert again.",
       "readingNext": "Put each question in a toggle, or make it a heading with its answer underneath, then convert again.",

@@ -251,7 +251,7 @@
       "emptyFileTitle": "Ten plik jest pusty",
       "emptyFileBody": "Ma 0 bajtów, więc nie ma czego konwertować. Jeśli leży w OneDrive, iCloud Drive lub Google Drive, otwórz go raz, aby pobrał się na komputer, a potem wybierz go ponownie.",
       "sampleSuccessNote": "To jest przykładowa talia. Teraz przekonwertuj własny plik.",
-      "sampleOptionsNote": "W tym przykładzie włączone są odpowiedzi do wpisania, wielokrotny wybór i nakładające się luki. Włącz je w Opcjach kart dla własnych plików.",
+      "sampleOptionsNote": "Ten przykład włącza 3 opcje: Traktuj pogrubiony tekst jako odpowiedź do wpisania, Pytania wielokrotnego wyboru (MCQ) i Nakładające się luki (cloze). Włącz je dla własnych plików w sekcji Opcje kart.",
       "convertYourOwn": "Przekonwertuj własny plik",
       "emptyAllFiltered": "Filtr kart usunął wszystkie karty. Jeśli włączono cherry pick (🍒) lub skip (🥑), oznacz potrzebne toggle albo wyłącz filtr, a potem przekonwertuj ponownie.",
       "readingNext": "Umieść każde pytanie w toggle'u albo jako nagłówek z odpowiedzią pod spodem, a potem przekonwertuj ponownie.",

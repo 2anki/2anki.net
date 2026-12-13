@@ -71,6 +71,17 @@ describe('getNotionLinkInfo', () => {
     expect(result.link).toBe('/api/notion/connect/init');
   });
 
+  it('points to the Notion page on the callback host', () => {
+    const service = new NotionService(makeRepo());
+    expect(service.webNotionPageLink()).toBe('https://2anki.net/notion');
+  });
+
+  it('falls back to the Notion page path when the redirect URI is unset', () => {
+    vi.stubEnv('NOTION_REDIRECT_URI', '');
+    const service = new NotionService(makeRepo());
+    expect(service.webNotionPageLink()).toBe('/notion');
+  });
+
   it('returns isConnected: false when token row has invalidated_at set', async () => {
     const repo = makeRepo({
       getNotionData: vi.fn().mockResolvedValue({
