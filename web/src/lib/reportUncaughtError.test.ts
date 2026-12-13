@@ -23,6 +23,7 @@ afterEach(() => {
   uninstall();
   sessionStorage.clear();
   vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
 });
 
 function sentReports(): Array<Record<string, unknown>> {
@@ -117,6 +118,62 @@ describe('uncaught window errors', () => {
       withStack(
         new Error('Extension context invalidated.'),
         'Error: Extension context invalidated.\n    at chrome-extension://abc/content.js:1:2'
+      )
+    );
+
+    expect(sentReports()).toEqual([]);
+  });
+});
+
+describe('scripts served from the asset host', () => {
+  const ASSET_HOST = 'https://2anki-assets.fra1.cdn.digitaloceanspaces.com';
+  const assetScript = `${ASSET_HOST}/assets/index-abc123.js`;
+
+  beforeEach(() => {
+    vi.stubEnv('BASE_URL', `${ASSET_HOST}/`);
+  });
+
+  it('reports a window error thrown from a script on the asset host', () => {
+    throwInWindow(new Error('deck list failed'), assetScript);
+
+    expect(sentReports()).toEqual([
+      expect.objectContaining({
+        message: 'deck list failed',
+        context: expect.objectContaining({ uncaught: 'window_error' }),
+      }),
+    ]);
+  });
+
+  it('reports a rejection whose stack runs only through the asset host', () => {
+    rejectUnhandled(
+      withStack(
+        new Error('preview failed'),
+        `Error: preview failed\n    at load (${assetScript}:1:2)\n    at ${ASSET_HOST}/assets/vendor-9f.js:3:4`
+      )
+    );
+
+    expect(sentReports()).toEqual([
+      expect.objectContaining({
+        message: 'preview failed',
+        context: expect.objectContaining({ uncaught: 'unhandled_rejection' }),
+      }),
+    ]);
+  });
+
+  it('still skips a window error from another site', () => {
+    throwInWindow(
+      new Error('boom'),
+      'https://www.googletagmanager.com/gtag/js?id=G-XXXX'
+    );
+
+    expect(sentReports()).toEqual([]);
+  });
+
+  it('still skips a rejection whose stack runs only through another site', () => {
+    rejectUnhandled(
+      withStack(
+        new Error('hj is not ready'),
+        'Error: hj is not ready\n    at n (https://static.hotjar.com/c/hotjar-1.js:1:2)'
       )
     );
 

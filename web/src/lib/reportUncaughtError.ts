@@ -17,16 +17,21 @@ const reportedKeys = new Set<string>();
 
 type UncaughtKind = 'window_error' | 'unhandled_rejection';
 
-function ourOrigin(): string {
-  return globalThis.location.origin;
+function originOf(url: string): string | null {
+  try {
+    return new URL(url, globalThis.location.href).origin;
+  } catch {
+    return null;
+  }
 }
 
 function fromOurOrigin(url: string): boolean {
-  try {
-    return new URL(url, globalThis.location.href).origin === ourOrigin();
-  } catch {
-    return false;
-  }
+  const origin = originOf(url);
+  if (origin == null) return false;
+  return (
+    origin === globalThis.location.origin ||
+    origin === originOf(import.meta.env.BASE_URL)
+  );
 }
 
 function stackRunsElsewhere(stack: string | undefined): boolean {

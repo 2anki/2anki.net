@@ -8,7 +8,17 @@ const ROUTE_WORD_PART = /^\d?[a-z]+\d?$/;
 const SINGLE_WORD_MAX_LENGTH = 24;
 const HYPHENATED_MAX_LENGTH = 40;
 const SCRIPT_FILE = /^[\w.-]{1,80}\.(?:m?js|css|map)$/;
-const URL_IN_TEXT = /https?:\/\/[^\s)'"<>]+/g;
+const QUERY_TAIL = String.raw`(?:[?#][^\s'"<>]*)?`;
+const FULL_ADDRESS = String.raw`\bhttps?:\/\/[^\s)'"<>?#]+`;
+const PROTOCOL_RELATIVE_ADDRESS = String.raw`(?<![\w:/.~-])\/\/[a-z\d-]+(?:\.[a-z\d-]+)*(?::\d+)?(?:\/[^\s)'"<>?#]*)?`;
+const ROOTED_PATH = String.raw`(?<![\w:/.~-])\/(?!\/)[^\s)'"<>?#]*`;
+const ADDRESS_IN_TEXT = new RegExp(
+  `(?:${FULL_ADDRESS}|${PROTOCOL_RELATIVE_ADDRESS}|${ROOTED_PATH})${QUERY_TAIL}`,
+  'gi'
+);
+const FULL_SCHEME = /^https?:/i;
+const QUERY_START = /[?#]/;
+const TRAILING_CLOSERS = /\)+$/;
 const STACK_POSITION = /(?::\d+){1,2}$/;
 const ID_SEGMENT = ':id';
 
@@ -45,16 +55,44 @@ export function redactPageUrl(raw: string): string | null {
   return `${parsed.origin}${redactPath(parsed.pathname)}`;
 }
 
+function lastSegment(address: string): string {
+  return address.slice(address.lastIndexOf('/') + 1);
+}
+
+function hasPath(address: string): boolean {
+  if (FULL_SCHEME.test(address) || address.startsWith('//')) {
+    return address.slice(address.indexOf('//') + 2).includes('/');
+  }
+  return true;
+}
+
 function splitStackPosition(address: string): [string, string] {
-  const afterScheme = address.slice(address.indexOf('//') + 2);
-  if (!afterScheme.includes('/')) return [address, ''];
-  const position = STACK_POSITION.exec(address)?.[0] ?? '';
-  return [address.slice(0, address.length - position.length), position];
+  const queryAt = address.search(QUERY_START);
+  if (queryAt === -1) {
+    if (!hasPath(address)) return [address, ''];
+    const position = STACK_POSITION.exec(address)?.[0] ?? '';
+    return [address.slice(0, address.length - position.length), position];
+  }
+  const base = address.slice(0, queryAt);
+  if (!SCRIPT_FILE.test(lastSegment(base))) return [base, ''];
+  const position = STACK_POSITION.exec(address.slice(queryAt))?.[0] ?? '';
+  return [base, position];
+}
+
+function redactAddress(address: string): string {
+  if (FULL_SCHEME.test(address)) return redactPageUrl(address) ?? '<url>';
+  if (address.startsWith('//')) {
+    const redacted = redactPageUrl(`https:${address}`);
+    return redacted == null ? '<url>' : redacted.slice('https:'.length);
+  }
+  return redactPath(address);
 }
 
 export function redactUrlsInText(text: string): string {
-  return text.replace(URL_IN_TEXT, (match) => {
-    const [address, position] = splitStackPosition(match);
-    return `${redactPageUrl(address) ?? '<url>'}${position}`;
+  return text.replace(ADDRESS_IN_TEXT, (match) => {
+    const closers = TRAILING_CLOSERS.exec(match)?.[0] ?? '';
+    const withoutClosers = match.slice(0, match.length - closers.length);
+    const [address, position] = splitStackPosition(withoutClosers);
+    return `${redactAddress(address)}${position}${closers}`;
   });
 }

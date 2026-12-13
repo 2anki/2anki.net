@@ -1,4 +1,10 @@
-const UPLOAD_PAGES = ['home', 'upload', 'landing', 'answers'] as const;
+const UPLOAD_PAGES = [
+  'home',
+  'upload',
+  'landing',
+  'answers',
+  'deck_tool',
+] as const;
 const FILE_INPUTS = ['drag', 'choose', 'handoff'] as const;
 
 export type UploadPage = (typeof UPLOAD_PAGES)[number];

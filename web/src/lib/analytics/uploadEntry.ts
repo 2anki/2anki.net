@@ -13,6 +13,7 @@ const UPLOAD_PAGES: readonly UploadPage[] = [
   'upload',
   'landing',
   'answers',
+  'deck_tool',
 ];
 
 export function isUploadPage(value: unknown): value is UploadPage {

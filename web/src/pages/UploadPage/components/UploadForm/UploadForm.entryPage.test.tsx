@@ -1,4 +1,10 @@
-import { act, fireEvent, render, waitFor } from '@testing-library/react';
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react';
 import '@testing-library/jest-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -9,6 +15,7 @@ import { resetPendingUploadStoreForTests } from '../../../../lib/upload/pendingU
 import { resetLastDeckStoreForTests } from '../../../../lib/upload/lastDeck';
 import { resetLastDeckMoveForTests } from '../../../../lib/backend/getUserLocals';
 import { giftHandoffState } from '../../../../lib/aiGift/giftHandoff';
+import { HANDOFF_FILE_STATE_KEY } from '../../../../lib/deckUpload/deckUploadAnswer';
 
 vi.mock('./helpers/sendUpload');
 vi.mock('../../../../lib/analytics/track', () => ({
@@ -61,6 +68,7 @@ function jsonResponse(body: unknown, status = 200): Response {
 }
 
 const sent: FormData[] = [];
+let dropConnectionOnce = false;
 
 class FakeDataTransfer {
   files: File[] = [];
@@ -133,6 +141,18 @@ function folderOf(file: File) {
   return { items: [{ webkitGetAsEntry: () => folder }], files: [] };
 }
 
+async function accountRead() {
+  await waitFor(() =>
+    expect(vi.mocked(globalThis.fetch)).toHaveBeenCalledWith(
+      expect.stringContaining('users/debug/locals'),
+      expect.anything()
+    )
+  );
+  await act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  });
+}
+
 const entryOf = (form: FormData | undefined) => ({
   upload_page: form?.get('upload_page'),
   file_input: form?.get('file_input'),
@@ -143,6 +163,7 @@ beforeEach(() => {
   resetLastDeckStoreForTests();
   resetLastDeckMoveForTests();
   sent.length = 0;
+  dropConnectionOnce = false;
   globalThis.localStorage.clear();
   vi.stubGlobal('DataTransfer', FakeDataTransfer);
   vi.stubGlobal(
@@ -158,6 +179,10 @@ beforeEach(() => {
       }
       if (url === '/api/upload/file') {
         sent.push(init?.body as FormData);
+        if (dropConnectionOnce) {
+          dropConnectionOnce = false;
+          return Promise.reject(new TypeError('Failed to fetch'));
+        }
         return Promise.resolve(jsonResponse({ message: 'stop' }, 400));
       }
       return Promise.resolve(jsonResponse(null));
@@ -259,4 +284,44 @@ describe('UploadForm tells the server where an upload started', () => {
       file_input: 'handoff',
     });
   });
+
+  it('sends a file a deck tool hands over as handed over from a deck tool', async () => {
+    renderForm('/upload/', { [HANDOFF_FILE_STATE_KEY]: notes('notes.zip') });
+
+    await waitFor(() => expect(sent).toHaveLength(1));
+    expect(entryOf(sent[0])).toEqual({
+      upload_page: 'deck_tool',
+      file_input: 'handoff',
+    });
+  });
+
+  it.each([
+    ['chosen', 'choose'],
+    ['dropped', 'drag'],
+  ])(
+    'sends no entry again when a %s file is retried after a dropped connection',
+    async (_label, kind) => {
+      dropConnectionOnce = true;
+      const { input } = renderForm('/upload');
+      await accountRead();
+      if (kind === 'choose') {
+        chooseFile(input, notes());
+      } else {
+        await dropOnPage({ items: [], files: [notes()] });
+      }
+      await waitFor(() => expect(sent).toHaveLength(1));
+      expect(entryOf(sent[0])).toEqual({
+        upload_page: 'upload',
+        file_input: kind,
+      });
+
+      fireEvent.click(await screen.findByRole('button', { name: 'Try again' }));
+
+      await waitFor(() => expect(sent).toHaveLength(2));
+      expect(entryOf(sent[1])).toEqual({
+        upload_page: null,
+        file_input: null,
+      });
+    }
+  );
 });

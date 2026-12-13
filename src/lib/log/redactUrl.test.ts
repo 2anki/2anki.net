@@ -67,9 +67,66 @@ describe('redactUrlsInText', () => {
     ).toBe('    at n (https://2anki.net/assets/a-B1.js:4:5)');
   });
 
-  it('leaves text without an address alone', () => {
+  it.each([
+    "Cannot read properties of undefined (reading 'id')",
+    'Expected 1/2 of text/html // got 3 / 4',
+  ])('leaves text without an address alone: %s', (text) => {
+    expect(redactUrlsInText(text)).toBe(text);
+  });
+
+  it.each([
+    [
+      'an upper-case scheme',
+      'Failed on HTTPS://2anki.net/users/r/abcdef12?token=s3cr3t now',
+      'Failed on https://2anki.net/users/r/:id now',
+    ],
+    [
+      'a protocol-relative address',
+      'Failed on //2anki.net/users/r/abcdef12?token=s3cr3t now',
+      'Failed on //2anki.net/users/r/:id now',
+    ],
+    [
+      'a rooted path',
+      'HTTP error! GET /api/shares/3f9c1a7e-5b2d-4c1e-9a7f-0d2e4b6c8a1f/meta status: 500',
+      'HTTP error! GET /api/shares/:id/meta status: 500',
+    ],
+    [
+      'a rooted path with a query',
+      'GET /auth/magic?token=s3cr3t failed',
+      'GET /auth/magic failed',
+    ],
+  ])('drops the token from %s', (_label, text, redacted) => {
+    expect(redactUrlsInText(text)).toBe(redacted);
+  });
+
+  it('keeps no digits of a query value that look like a stack position', () => {
     expect(
-      redactUrlsInText("Cannot read properties of undefined (reading 'id')")
-    ).toBe("Cannot read properties of undefined (reading 'id')");
+      redactUrlsInText(
+        'Failed on https://2anki.net/auth/magic?token=abc:123456'
+      )
+    ).toBe('Failed on https://2anki.net/auth/magic');
+  });
+
+  it('keeps nothing of a query value after a closing parenthesis', () => {
+    expect(
+      redactUrlsInText('Failed on https://2anki.net/upload?token=ab)cdef now')
+    ).toBe('Failed on https://2anki.net/upload now');
+  });
+
+  it('keeps the parenthesis that closes a stack frame with a query', () => {
+    expect(
+      redactUrlsInText(
+        '    at n (https://2anki.net/assets/a-B1.js?v=abc123:4:5)'
+      )
+    ).toBe('    at n (https://2anki.net/assets/a-B1.js:4:5)');
+  });
+
+  it('leaves extension and bundler addresses in a stack alone', () => {
+    const stack = [
+      '    at chrome-extension://abcdef/content.js:1:2',
+      '    at webpack-internal:///./src/index.js:3:4',
+    ].join('\n');
+
+    expect(redactUrlsInText(stack)).toBe(stack);
   });
 });

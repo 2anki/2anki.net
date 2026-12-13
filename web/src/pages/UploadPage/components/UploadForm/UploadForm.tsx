@@ -54,6 +54,7 @@ import {
 import {
   GIFT_SWITCH_FIELD,
   readGiftHandoff,
+  type GiftHandoff,
 } from '../../../../lib/aiGift/giftHandoff';
 import { giftOfferOf } from '../../../../lib/backend/aiGift';
 import { AI_CHOICE_AT_KEY } from '../../../../lib/data_layer/aiChoice';
@@ -127,6 +128,7 @@ import {
   UPLOAD_PAGE_FIELD,
   uploadPageOf,
   type FileInput,
+  type UploadPage,
 } from '../../../../lib/analytics/uploadEntry';
 import {
   isLargeUpload,
@@ -2882,6 +2884,10 @@ function UploadForm({
   // choice; a choice made there is the request's own, so the server's
   // default does not override it.
   const handoffTakenRef = useRef(false);
+  const handoffPage = (gift: GiftHandoff | null): UploadPage => {
+    if (gift == null) return 'deck_tool';
+    return gift.from ?? uploadPageOf(location.pathname);
+  };
   const giftHandoffTakenRef = useRef<unknown>(null);
   useEffect(() => {
     if (userLocalsLoading || sample) return;
@@ -2908,10 +2914,7 @@ function UploadForm({
     }
     appendSavedCardSettings(formData);
     applyAnonymousAiFlag(formData, aiOn);
-    formData.set(
-      UPLOAD_PAGE_FIELD,
-      gift?.from ?? uploadPageOf(location.pathname)
-    );
+    formData.set(UPLOAD_PAGE_FIELD, handoffPage(gift));
     formData.set(FILE_INPUT_FIELD, 'handoff');
     if (gift?.claude != null) {
       formData.set('claude-ai-flashcards', String(gift.claude));
