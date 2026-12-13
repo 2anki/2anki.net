@@ -67,17 +67,17 @@ describe('the typed-answer docs every reader gets', () => {
     [
       'en',
       'On a Notion connection the typed answer wins',
-      'the cloze wins and the bold word stays visible',
+      'with **Cloze Deletion** on, the cloze wins and the bold word stays visible',
     ],
     [
       'fr',
       'On a Notion connection the typed answer wins',
-      'the cloze wins and the bold word stays visible',
+      'with **Cloze Deletion** on, the cloze wins and the bold word stays visible',
     ],
     [
       'de',
       'Bei einer Notion-Verbindung gewinnt die getippte Antwort',
-      'gewinnt Cloze, und das fette Wort bleibt sichtbar',
+      'mit **Cloze Deletion** an gewinnt Cloze, und das fette Wort bleibt sichtbar',
     ],
   ])(
     'tells %s readers which type wins on each path when a title has code and bold text',
