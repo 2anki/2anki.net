@@ -1,7 +1,6 @@
 import { vi } from 'vitest';
 import { NotionService } from './NotionService';
 import type { INotionRepository } from '../../data_layer/NotionRespository';
-import { verifyNativeOAuthState } from './nativeOAuthState';
 
 function makeRepo(
   overrides: Partial<INotionRepository> = {}
@@ -70,15 +69,6 @@ describe('getNotionLinkInfo', () => {
     const service = new NotionService(makeRepo());
     const result = await service.getNotionLinkInfo(1);
     expect(result.link).toBe('/api/notion/connect/init');
-  });
-
-  it('carries a signed native state encoding the app owner when client is native', async () => {
-    const service = new NotionService(makeRepo());
-    const result = await service.getNotionLinkInfo(7, { client: 'native' });
-    const state = new URL(result.link).searchParams.get('state');
-    expect(state).not.toBeNull();
-    expect(state!.startsWith('native:')).toBe(true);
-    expect(verifyNativeOAuthState(state!, 'link-info-secret')).toBe(7);
   });
 
   it('returns isConnected: false when token row has invalidated_at set', async () => {

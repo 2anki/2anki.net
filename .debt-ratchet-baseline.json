@@ -29,7 +29,7 @@
     "src/config/swagger.test.ts": 3,
     "src/controllers/CardOptionsController/CardOptionsController.test.ts": 2,
     "src/controllers/DownloadController.test.ts": 21,
-    "src/controllers/NotionController.test.ts": 42,
+    "src/controllers/NotionController.test.ts": 39,
     "src/controllers/ParserRulesController.test.ts": 2,
     "src/controllers/ShareController.test.ts": 7,
     "src/controllers/Upload/helpers/handleUploadLimitError.test.ts": 2,
