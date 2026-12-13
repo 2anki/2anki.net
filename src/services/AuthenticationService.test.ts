@@ -55,7 +55,31 @@ test('newJWTToken payload carries only the numeric user id', async () => {
   expect(decoded).not.toHaveProperty('email');
   // guards against a caller passing the whole user row (leaks the hash + PII
   // and overflows the access_tokens btree index)
-  expect(Object.keys(decoded).sort()).toEqual(['exp', 'iat', 'userId']);
+  expect(Object.keys(decoded).sort()).toEqual(['exp', 'iat', 'jti', 'userId']);
+});
+
+test('newJWTToken mints a different session for the same user in the same second', async () => {
+  vi.useFakeTimers();
+  vi.setSystemTime(new Date('2026-12-13T10:00:00.000Z'));
+  try {
+    const service = createService();
+    const first = await service.newJWTToken(42);
+    const second = await service.newJWTToken(42);
+
+    expect(second).not.toBe(first);
+    expect((jwt.decode(first) as jwt.JwtPayload).iat).toBe(
+      (jwt.decode(second) as jwt.JwtPayload).iat
+    );
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+test('a session minted before sessions carried a jti is still valid', async () => {
+  const service = createService();
+  const earlier = jwt.sign({ userId: 42 }, SECRET, { expiresIn: '1h' });
+
+  await expect(service.isValidToken(earlier)).resolves.toBe(true);
 });
 
 test('newJWTToken rejects a non-numeric user id', async () => {

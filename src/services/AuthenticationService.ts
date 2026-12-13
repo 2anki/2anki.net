@@ -254,7 +254,7 @@ class AuthenticationService {
       jwt.sign(
         { userId },
         process.env.SECRET!,
-        { expiresIn: SESSION_JWT_EXPIRY },
+        { expiresIn: SESSION_JWT_EXPIRY, jwtid: crypto.randomUUID() },
         (error: Error | null, token: string | undefined) => {
           if (error) {
             reject(error);
