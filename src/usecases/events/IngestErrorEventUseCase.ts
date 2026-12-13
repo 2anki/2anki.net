@@ -3,7 +3,7 @@ import {
   IErrorEventRepository,
   ErrorEventInsert,
 } from '../../data_layer/ErrorEventRepository';
-import { redactStripeIds } from '../../lib/log/redactStripeIds';
+import { redactPageUrl, redactUrlsInText } from '../../lib/log/redactUrl';
 
 export interface ErrorEventPayload {
   message: string;
@@ -29,9 +29,10 @@ export class IngestErrorEventUseCase {
   async execute(
     input: IngestErrorEventInput
   ): Promise<'accepted' | 'duplicate'> {
+    const message = redactUrlsInText(input.payload.message);
     const messageHash = crypto
       .createHash('sha256')
-      .update(input.payload.message)
+      .update(message)
       .digest('hex');
 
     const isDuplicate = await this.repository.existsWithinWindow(
@@ -47,10 +48,12 @@ export class IngestErrorEventUseCase {
     const row: ErrorEventInsert = {
       source: input.source,
       message_hash: messageHash,
-      message: input.payload.message,
-      stack: input.payload.stack ?? null,
-      url:
-        input.payload.url == null ? null : redactStripeIds(input.payload.url),
+      message,
+      stack:
+        input.payload.stack == null
+          ? null
+          : redactUrlsInText(input.payload.stack),
+      url: input.payload.url == null ? null : redactPageUrl(input.payload.url),
       user_agent: input.payload.userAgent ?? null,
       release: input.payload.release ?? null,
       user_id: input.payload.userId ?? null,

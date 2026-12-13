@@ -3,6 +3,7 @@ import { isChunkLoadError } from './chunkReload';
 import { isDomManipulationError } from './isDomManipulationError';
 import { getClientRelease } from './release';
 import { documentLanguageWeSet } from './i18n/documentLanguage';
+import { shiftPath } from './layoutShiftReport';
 
 const ENDPOINT = '/api/events/errors';
 
@@ -113,7 +114,7 @@ export function reportClientError(
     const payload: Record<string, unknown> = {
       message,
       source: 'web',
-      url: window.location.href,
+      url: `${window.location.origin}${shiftPath(window.location.pathname)}`,
       userAgent: navigator.userAgent,
       context: { ...context, lang, translated },
     };
