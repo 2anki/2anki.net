@@ -418,7 +418,8 @@ describe('performConversion — heavy pipeline', () => {
       {
         summary: { blocks_seen: 0, cards_created: 1, blocks_skipped: 0 },
         entries: [],
-      }
+      },
+      undefined
     );
     expect(track).toHaveBeenCalledWith(
       'paywall_shown',
@@ -482,14 +483,75 @@ describe('performConversion — heavy pipeline', () => {
 
     await performConversion(mockDatabase, baseRequest);
 
-    const call = completeJobExecute.mock.calls[0];
-    const report = call[call.length - 1];
+    const report = completeJobExecute.mock.calls[0][11];
     expect(report.entries).toEqual(
       expect.arrayContaining([
         expect.objectContaining({
           stage: 'output',
           reason_code: 'row_pages_skipped',
           count: 3,
+        }),
+      ])
+    );
+  });
+
+  it('carries media skipped over a download limit into the job signal and the stored report', async () => {
+    (CreateJobWorkSpaceUseCase as Mock).mockImplementation(function () {
+      return {
+        execute: vi.fn().mockResolvedValue({
+          ws: {},
+          exporter: {},
+          settings: {},
+          bl: {
+            droppedAssetCount: 3,
+            droppedAudioAssetCount: 1,
+            oversizedAssetCount: 2,
+          },
+          rules: {},
+        }),
+      };
+    });
+    (CreateFlashcardsForJobUseCase as Mock).mockImplementation(function () {
+      return {
+        execute: vi.fn().mockResolvedValue([{ cards: [1, 2, 3] }]),
+      };
+    });
+    (CheckMonthlyCardLimitUseCase as Mock).mockImplementation(function () {
+      return {
+        execute: vi.fn().mockResolvedValue(undefined),
+      };
+    });
+    (BuildDeckForJobUseCase as Mock).mockImplementation(function () {
+      return {
+        execute: vi
+          .fn()
+          .mockResolvedValue({ size: 1, key: 'k', apkg: Buffer.from('') }),
+      };
+    });
+    (NotifyUserUseCase as Mock).mockImplementation(function () {
+      return { execute: vi.fn().mockResolvedValue(undefined) };
+    });
+    const completeJobExecute = vi.fn().mockResolvedValue(undefined);
+    (CompleteJobUseCase as Mock).mockImplementation(function () {
+      return { execute: completeJobExecute };
+    });
+
+    await performConversion(mockDatabase, baseRequest);
+
+    const call = completeJobExecute.mock.calls[0];
+    expect(call[4]).toBe(3);
+    expect(call[12]).toBe(2);
+    expect(call[11].entries).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          stage: 'media',
+          reason_code: 'assets_dropped:audio',
+          count: 1,
+        }),
+        expect.objectContaining({
+          stage: 'media',
+          reason_code: 'assets_too_large',
+          count: 2,
         }),
       ])
     );

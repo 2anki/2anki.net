@@ -70,6 +70,7 @@ import {
   createRemoteImageDownloader,
 } from '../../services/NotionService/helpers/downloadRemoteImage';
 import { RemoteMediaTooLargeError } from '../../services/NotionService/helpers/RemoteMediaTooLargeError';
+import { RemoteMediaDeadlineError } from '../../services/NotionService/helpers/RemoteMediaDeadlineError';
 import getUniqueFileName from '../misc/getUniqueFileName';
 import getYouTubeEmbedLink from './helpers/getYouTubeEmbedLink';
 import getYouTubeID from './helpers/getYouTubeID';
@@ -1352,6 +1353,10 @@ export class DeckParser {
       if (error instanceof RemoteMediaTooLargeError) {
         console.warn(
           `[remote-images] an image is over the ${MAX_REMOTE_IMAGE_BYTES / 1024 / 1024} MB limit; the card keeps its link`
+        );
+      } else if (error instanceof RemoteMediaDeadlineError) {
+        console.warn(
+          `[remote-images] an image took longer than ${error.limitMs / 1000} s to download; the card keeps its link`
         );
       } else if (isRemoteFetchTimeout(error)) {
         console.warn(

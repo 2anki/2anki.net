@@ -92,8 +92,7 @@ describe('downloadMediaOrSkip with an idle timeout', () => {
   test('gives up on a host that accepts the request and never answers', async () => {
     const error = await downloadMediaOrSkip(
       'https://images.example.test/silent.png',
-      undefined,
-      IDLE_MS
+      { maxBytes: 1024 * 1024, deadlineMs: 60_000, idleTimeoutMs: IDLE_MS }
     ).catch((caught: unknown) => caught);
 
     expect(isRemoteFetchTimeout(error)).toBe(true);
@@ -102,8 +101,7 @@ describe('downloadMediaOrSkip with an idle timeout', () => {
   test('gives up on a host that goes quiet in the middle of the body', async () => {
     const error = await downloadMediaOrSkip(
       'https://images.example.test/stalls-mid-body.png',
-      undefined,
-      IDLE_MS
+      { maxBytes: 1024 * 1024, deadlineMs: 60_000, idleTimeoutMs: IDLE_MS }
     ).catch((caught: unknown) => caught);
 
     expect(isRemoteFetchTimeout(error)).toBe(true);
@@ -112,8 +110,7 @@ describe('downloadMediaOrSkip with an idle timeout', () => {
   test('returns the whole body of a host that takes longer than the idle timeout but never pauses that long', async () => {
     const result = await downloadMediaOrSkip(
       'https://images.example.test/slow-but-steady.png',
-      undefined,
-      IDLE_MS
+      { maxBytes: 1024 * 1024, deadlineMs: 60_000, idleTimeoutMs: IDLE_MS }
     );
 
     expect(PIECES * PIECE_GAP_MS).toBeGreaterThan(3 * IDLE_MS);
@@ -123,8 +120,7 @@ describe('downloadMediaOrSkip with an idle timeout', () => {
   test('returns the body of a prompt host', async () => {
     const result = await downloadMediaOrSkip(
       'https://images.example.test/prompt.png',
-      undefined,
-      IDLE_MS
+      { maxBytes: 1024 * 1024, deadlineMs: 60_000, idleTimeoutMs: IDLE_MS }
     );
 
     expect(result).toEqual(PIECE);
@@ -144,8 +140,7 @@ describe('isRemoteFetchTimeout', () => {
 
     const error = await downloadMediaOrSkip(
       'https://images.example.test/refused.png',
-      undefined,
-      IDLE_MS
+      { maxBytes: 1024 * 1024, deadlineMs: 60_000, idleTimeoutMs: IDLE_MS }
     ).catch((caught: unknown) => caught);
     stub.origin = origin;
 

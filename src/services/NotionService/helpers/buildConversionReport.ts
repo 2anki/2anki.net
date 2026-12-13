@@ -35,6 +35,7 @@ export interface ConversionReportInput {
   droppedImageAssetCount?: number;
   droppedAudioAssetCount?: number;
   droppedFileAssetCount?: number;
+  oversizedAssetCount?: number;
   forbiddenBlockCount: number;
   unsupportedBlockTypeCounts?: Map<string, number>;
   truncation?: ConversionTruncation;
@@ -105,6 +106,13 @@ export function buildConversionReport(
     reason_code: 'assets_dropped:file',
     human_reason: 'Files that could not be downloaded',
     count: input.droppedFileAssetCount ?? 0,
+  });
+  push({
+    stage: 'media',
+    reason_code: 'assets_too_large',
+    human_reason:
+      'Images, audio, video and files over the download size or time limit',
+    count: input.oversizedAssetCount ?? 0,
   });
   push({
     stage: 'card',

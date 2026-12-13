@@ -96,6 +96,42 @@ describe('CompleteJobUseCase', () => {
     });
   });
 
+  it('persists how many dropped assets were over a download limit', async () => {
+    const jobRepository = {
+      findJobById: vi.fn().mockResolvedValue({
+        id: 1,
+        object_id: 'page-1',
+        owner: 'user-a',
+        status: 'started',
+      }),
+      updateJobStatus: vi.fn().mockResolvedValue({ status: 'done' }),
+    } as unknown as JobRepository;
+
+    const useCase = new CompleteJobUseCase(jobRepository);
+    await useCase.execute(
+      'page-1',
+      'user-a',
+      12,
+      undefined,
+      3,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      0,
+      undefined,
+      2
+    );
+
+    const payload = (jobRepository.updateJobStatus as Mock).mock.calls[0][3];
+    expect(JSON.parse(payload)).toEqual({
+      code: 'notion_assets_dropped',
+      dropped_assets: 3,
+      oversized_assets: 2,
+    });
+  });
+
   it('persists a guessed-columns signal payload when the mapping was inferred', async () => {
     const jobRepository = {
       findJobById: vi.fn().mockResolvedValue({

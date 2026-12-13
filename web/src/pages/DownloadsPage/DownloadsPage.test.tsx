@@ -2060,6 +2060,29 @@ describe('DownloadsPage Notion row partial and dropped-asset notices', () => {
     ).toBeInTheDocument();
   });
 
+  it('says an oversize asset on a Notion done row was too large, not expired', () => {
+    mockJobs = [
+      buildJob({
+        status: 'done',
+        type: 'page',
+        download_key: 'deck.apkg',
+        job_reason_failure: JSON.stringify({
+          code: 'notion_assets_dropped',
+          dropped_assets: 1,
+          oversized_assets: 1,
+        }),
+      }),
+    ];
+    renderAt('/downloads');
+
+    expect(
+      screen.getByText(
+        /1 file or image is too large to download, so it isn't in this deck\./
+      )
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/most likely expired/)).not.toBeInTheDocument();
+  });
+
   it('shows neither notice for a clean Notion done row', () => {
     mockJobs = [
       buildJob({

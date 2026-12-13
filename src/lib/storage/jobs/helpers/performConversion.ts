@@ -468,13 +468,15 @@ export default async function performConversion(
         droppedImageAssetCount: bl.droppedImageAssetCount,
         droppedAudioAssetCount: bl.droppedAudioAssetCount,
         droppedFileAssetCount: bl.droppedFileAssetCount,
+        oversizedAssetCount: bl.oversizedAssetCount,
         forbiddenBlockCount: api.forbiddenBlockCount,
         unsupportedBlockTypeCounts: bl.unsupportedBlockTypeCounts,
         truncation: bl.truncation,
         apkgSizeMegabytes: size,
         duplicateGuidCount: countDuplicateGuids(ws.location),
         rowPagesSkipped: bl.resolvedDatabasePath?.rowPagesSkipped,
-      })
+      }),
+      bl.oversizedAssetCount
     );
 
     void recordConversionTelemetry(

@@ -16,8 +16,7 @@ const fetchMock = vi.hoisted(() =>
   vi.fn<
     (
       url: string,
-      maxBytes?: number,
-      idleTimeoutMs?: number
+      limits: { maxBytes: number; deadlineMs: number; idleTimeoutMs?: number }
     ) => Promise<Buffer | null>
   >()
 );
@@ -87,7 +86,7 @@ describe('DeckParser remote image download slots', () => {
     expect(parser.droppedImageCount).toBe(0);
   });
 
-  test('asks for every image within the size cap and the idle timeout', async () => {
+  test('asks for every image within the size cap, the idle timeout and the 15 minute deadline', async () => {
     const parser = buildParser();
 
     await parser.writeDeckInfo(new Workspace(true, 'fs'));
@@ -95,8 +94,11 @@ describe('DeckParser remote image download slots', () => {
     expect(fetchMock.mock.calls).toEqual(
       imageUrls.map((url) => [
         url,
-        MAX_REMOTE_IMAGE_BYTES,
-        REMOTE_IMAGE_IDLE_TIMEOUT_MS,
+        {
+          maxBytes: MAX_REMOTE_IMAGE_BYTES,
+          deadlineMs: 15 * 60 * 1000,
+          idleTimeoutMs: REMOTE_IMAGE_IDLE_TIMEOUT_MS,
+        },
       ])
     );
   });

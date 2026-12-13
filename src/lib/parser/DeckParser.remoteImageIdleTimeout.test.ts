@@ -10,6 +10,7 @@ import { setupTests } from '../../test/configure-jest';
 import CardOption from './Settings/CardOption';
 import { DeckParser, REMOTE_IMAGE_IDLE_TIMEOUT_MS } from './DeckParser';
 import Workspace from './WorkSpace';
+import { REMOTE_MEDIA_DEADLINE_MS } from '../../services/NotionService/helpers/mediaDownloadLimits';
 
 const stub = vi.hoisted(() => ({ origin: '' }));
 
@@ -97,7 +98,7 @@ function buildParser(imageUrl: string) {
 }
 
 describe('remote image idle timeout', () => {
-  test('waits on a silent image host for the whole idle timeout, then keeps the link and counts the drop', async () => {
+  test('waits on a silent image host for the whole 15 minute deadline, then keeps the link and counts the drop', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const silentUrl = `${IMAGE_HOST}/silent.png`;
     const requestArrived = new Promise<void>((resolve) => {
@@ -126,7 +127,7 @@ describe('remote image idle timeout', () => {
     expect(parser.expiredNotionImageCount).toBe(0);
     const lines = warn.mock.calls.map((call) => String(call[0]));
     expect(lines).toContain(
-      '[remote-images] an image host sent nothing for 900 s; the card keeps its link'
+      '[remote-images] an image took longer than 900 s to download; the card keeps its link'
     );
     expect(lines.some((line) => line.includes(IMAGE_HOST))).toBe(false);
   });
@@ -142,7 +143,7 @@ describe('remote image idle timeout', () => {
     expect(parser.droppedImageCount).toBe(0);
   });
 
-  test('is no shorter than the time the proxy waits for an upload, so no upload answered today loses an image', () => {
+  test('idle timeout and deadline are no shorter than the time the proxy waits for an upload, so no upload answered today loses an image', () => {
     const script = fs.readFileSync(
       path.join(__dirname, '../../../scripts/deploy-blue-green.sh'),
       'utf8'
@@ -154,6 +155,9 @@ describe('remote image idle timeout', () => {
 
     expect(proxySeconds).toBe('900');
     expect(REMOTE_IMAGE_IDLE_TIMEOUT_MS).toBeGreaterThanOrEqual(
+      Number(proxySeconds) * 1000
+    );
+    expect(REMOTE_MEDIA_DEADLINE_MS).toBeGreaterThanOrEqual(
       Number(proxySeconds) * 1000
     );
   });

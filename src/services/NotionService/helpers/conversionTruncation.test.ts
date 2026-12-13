@@ -62,6 +62,31 @@ describe('buildNotionConversionSignalPayload', () => {
     });
   });
 
+  it('names how many of the dropped assets were over a download limit', () => {
+    const payload = buildNotionConversionSignalPayload(
+      undefined,
+      3,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      0,
+      2
+    );
+    expect(JSON.parse(payload as string)).toEqual({
+      code: 'notion_assets_dropped',
+      dropped_assets: 3,
+      oversized_assets: 2,
+    });
+  });
+
+  it('leaves oversized_assets off when no dropped asset was over a limit', () => {
+    const payload = buildNotionConversionSignalPayload(undefined, 3);
+    expect(JSON.parse(payload as string)).not.toHaveProperty(
+      'oversized_assets'
+    );
+  });
+
   it('merges co-occurring truncation and dropped assets into one object', () => {
     const payload = buildNotionConversionSignalPayload(
       { blocksConverted: 100, subDeckRulesSkipped: false },

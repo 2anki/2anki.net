@@ -23,6 +23,7 @@ interface ImageDropNoticeProps {
   source?: ImageDropSource;
   multipleDecks?: boolean;
   expiredCount?: number;
+  tooLargeCount?: number;
   surface?: ImageDropSurface;
   noticeKey?: string;
 }
@@ -48,6 +49,7 @@ export function ImageDropNotice({
   source = 'notion',
   multipleDecks = false,
   expiredCount,
+  tooLargeCount,
   surface = 'upload_form',
   noticeKey,
 }: Readonly<ImageDropNoticeProps>) {
@@ -71,6 +73,15 @@ export function ImageDropNotice({
     expired > 0 && expired >= count
       ? expiredNoticeKey
       : resolveImageDropKey(source, multipleDecks);
+  const tooLarge = Math.min(tooLargeCount ?? 0, count);
+  const unreachable = count - tooLarge;
 
-  return <p>{t(key, { count })}</p>;
+  return (
+    <>
+      {unreachable > 0 && <p>{t(key, { count: unreachable })}</p>}
+      {tooLarge > 0 && (
+        <p>{t('imageDrop.notionAssetTooLarge', { count: tooLarge })}</p>
+      )}
+    </>
+  );
 }

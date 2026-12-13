@@ -54,6 +54,7 @@ import { CherrySkippedNotice } from './components/CherrySkippedNotice';
 import { ImageDropNotice } from './components/ImageDropNotice';
 import { PartialDeckNotice } from './components/PartialDeckNotice';
 import { parseDroppedAssetsPayload } from './helpers/parseDroppedAssetsPayload';
+import { parseOversizedAssetsPayload } from './helpers/parseOversizedAssetsPayload';
 import { hasTruncationSignal } from './helpers/hasTruncationSignal';
 import { NotionColumnMappingModal } from '../../components/NotionColumnMappingModal/NotionColumnMappingModal';
 import {
@@ -700,6 +701,9 @@ export function DownloadsPage({ setError }: Readonly<DownloadsPageProps>) {
                           const droppedAssetCount = isNotionDoneRow
                             ? (parseDroppedAssetsPayload(row.job) ?? 0)
                             : 0;
+                          const oversizedAssetCount = isNotionDoneRow
+                            ? parseOversizedAssetsPayload(row.job)
+                            : 0;
                           const isTruncatedRow =
                             isNotionDoneRow && hasTruncationSignal(row.job);
                           const conversionNoticeKey = `job:${row.job.id}:${row.job.upload_id ?? 'none'}`;
@@ -978,6 +982,7 @@ export function DownloadsPage({ setError }: Readonly<DownloadsPageProps>) {
                                   >
                                     <ImageDropNotice
                                       count={droppedAssetCount}
+                                      tooLargeCount={oversizedAssetCount}
                                       source="notionAsset"
                                       surface="downloads_row"
                                       noticeKey={conversionNoticeKey}

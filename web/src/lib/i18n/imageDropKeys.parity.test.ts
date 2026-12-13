@@ -64,6 +64,20 @@ describe('image-drop notice i18n key parity', () => {
     }
   );
 
+  it.each(LANGS)(
+    '%s defines the notionAssetTooLarge plural forms with {{count}}, 50 and 100',
+    (lang) => {
+      const keys = imageDrop(lang);
+      for (const suffix of PLURAL_FORMS[lang]) {
+        const value = keys[`notionAssetTooLarge_${suffix}`];
+        expect(typeof value).toBe('string');
+        expect(value).toContain('{{count}}');
+        expect(value).toContain('50');
+        expect(value).toContain('100');
+      }
+    }
+  );
+
   it.each(LANGS)('%s defines downloads.badge.imagesMissing', (lang) => {
     const value = downloadsBadge(lang).imagesMissing;
     expect(typeof value).toBe('string');
