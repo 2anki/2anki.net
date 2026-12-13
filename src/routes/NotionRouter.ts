@@ -12,6 +12,11 @@ import NotionService from '../services/NotionService';
 import { getDatabase } from '../data_layer';
 import UsersRepository from '../data_layer/UsersRepository';
 import { getDefaultEmailService } from '../services/EmailService/EmailService';
+import { createNativeNotionConnect } from '../usecases/notion/createNativeNotionConnect';
+import { ipRateLimit } from './middleware/ipRateLimit';
+import { ownerRateLimit } from './middleware/ownerRateLimit';
+
+const NATIVE_COMPLETIONS_PER_MINUTE = 10;
 
 const NotionRouter = () => {
   const router = express.Router();
@@ -20,15 +25,17 @@ const NotionRouter = () => {
   const repository = new NotionRepository(database);
   const topLevelPagesRepository = new NotionTopLevelPagesRepository(database);
   const blocksCacheRepository = new BlocksCacheRepository(database);
+  const service = new NotionService(
+    repository,
+    topLevelPagesRepository,
+    blocksCacheRepository
+  );
   const controller = new NotionController(
-    new NotionService(
-      repository,
-      topLevelPagesRepository,
-      blocksCacheRepository
-    ),
+    service,
     repository,
     new UsersRepository(database),
-    getDefaultEmailService()
+    getDefaultEmailService(),
+    createNativeNotionConnect(database, service)
   );
 
   /**
@@ -46,9 +53,18 @@ const NotionRouter = () => {
    *       a missing or empty state (a Notion Marketplace install) restarts
    *       through /api/notion/connect/init; a wrong state redirects to
    *       /notion; a signed-out browser goes to /login?redirect=%2Fnotion.
-   *       login: states go to the sign-in callback. A native state is
-   *       refused with the app deep link and error=invalid_state, and no
-   *       code is exchanged.
+   *       login: states go to the sign-in callback.
+   *
+   *       A native:<state> state belongs to a connect started inside the
+   *       iOS or Mac app. The browser's session is neither required nor
+   *       read. An unknown, expired or already used state redirects to
+   *       twoanki://x-callback-url/notion-connected?error=invalid_state and
+   *       no code is exchanged. A valid one is spent, the code is exchanged,
+   *       the grant is held pending (saved to no account) and the browser is
+   *       redirected to twoanki://x-callback-url/notion-connected?handoff=<id>
+   *       for POST /api/notion/native-connect/complete. A failed exchange
+   *       redirects with error=connect_failed, and a consent the user
+   *       declined (no code) with error=access_denied.
    *     tags: [Notion]
    *     security:
    *       - bearerAuth: []
@@ -74,6 +90,67 @@ const NotionRouter = () => {
    */
   router.get('/api/notion/connect/init', (req, res) =>
     controller.startConnect(req, res)
+  );
+
+  /**
+   * @swagger
+   * /api/notion/native-connect/complete:
+   *   post:
+   *     summary: Complete a Notion connect started inside the app
+   *     description: |
+   *       Saves the Notion grant the callback left pending, and only when
+   *       all of these hold: the handoff is known, not expired and not yet
+   *       completed; the signed-in caller is the account that asked for the
+   *       link; and the base64url SHA-256 of `verifier` equals the challenge
+   *       sent with that request. Every refusal answers the same 400, so a
+   *       caller cannot tell which check failed. A handoff presented by
+   *       another account is discarded, and so is one that fails the
+   *       verifier check three times. Limited to 10 requests a minute per
+   *       account and per ip.
+   *     tags: [Notion]
+   *     security:
+   *       - bearerAuth: []
+   *       - cookieAuth: []
+   *     requestBody:
+   *       required: true
+   *       content:
+   *         application/json:
+   *           schema:
+   *             type: object
+   *             required: [handoff, verifier]
+   *             properties:
+   *               handoff:
+   *                 type: string
+   *                 description: The one-time id from the notion-connected deep link
+   *               verifier:
+   *                 type: string
+   *                 description: The random value whose SHA-256 was sent as `challenge`
+   *     responses:
+   *       200:
+   *         description: The workspace is connected to the caller's account
+   *         content:
+   *           application/json:
+   *             schema:
+   *               type: object
+   *               properties:
+   *                 isConnected:
+   *                   type: boolean
+   *                 workspace:
+   *                   type: string
+   *                   nullable: true
+   *       400:
+   *         description: Refused. Body carries `code: invalid_handoff`.
+   *       401:
+   *         description: Authentication required
+   *       429:
+   *         description: Too many attempts
+   */
+  router.post(
+    '/api/notion/native-connect/complete',
+    ipRateLimit(NATIVE_COMPLETIONS_PER_MINUTE),
+    RequireAuthentication,
+    ownerRateLimit(NATIVE_COMPLETIONS_PER_MINUTE),
+    (req, res) => controller.completeNativeConnect(req, res)
   );
 
   /**
@@ -179,10 +256,22 @@ const NotionRouter = () => {
    *           enum: [native]
    *         description: |
    *           `native` requires a valid session (401 without one) and
-   *           returns the caller's `isConnected` and `workspace` with
-   *           `link` set to the /notion page on the callback host, where
-   *           the user connects through the web flow. It issues no
-   *           Notion authorization URL.
+   *           returns the caller's `isConnected` and `workspace`. Without
+   *           a valid `challenge`, `link` is the /notion page on the
+   *           callback host, where the user connects through the web flow,
+   *           and no Notion authorization URL is issued.
+   *       - in: query
+   *         name: challenge
+   *         required: false
+   *         schema:
+   *           type: string
+   *           pattern: '^[A-Za-z0-9_-]{43}$'
+   *         description: |
+   *           Only with `client=native`. The base64url (no padding) SHA-256
+   *           of a random verifier the app keeps. With it, `link` is
+   *           Notion's authorize URL carrying a one-time `native:<state>`
+   *           that expires after ten minutes, bound to the caller's account
+   *           and this challenge. A malformed value is treated as absent.
    *     responses:
    *       200:
    *         description: Notion link retrieved successfully
@@ -197,7 +286,8 @@ const NotionRouter = () => {
    *                     The /api/notion/connect/init URL on the callback host,
    *                     which binds the OAuth state to the browser and
    *                     redirects to Notion. client=native: the /notion page
-   *                     on the callback host.
+   *                     on the callback host, or Notion's authorize URL when a
+   *                     valid challenge was sent.
    *                 isConnected:
    *                   type: boolean
    *                   description: Whether user is connected to Notion

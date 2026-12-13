@@ -411,7 +411,7 @@ describe('web Notion connect binds its state to the browser', () => {
   });
 });
 
-describe('native app reads its Notion connection but cannot connect', () => {
+describe('an app build that sends no challenge reads its connection and cannot connect', () => {
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(ISSUED_AT);

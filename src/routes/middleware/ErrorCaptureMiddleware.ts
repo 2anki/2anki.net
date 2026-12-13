@@ -11,6 +11,7 @@ import { isLimitError } from '../../lib/misc/isLimitError';
 import { isExpectedClientFault } from '../../lib/misc/isExpectedClientFault';
 import { EmailSendError } from '../../services/EmailService/sendMail';
 import { isStripeAccessError } from '../../lib/misc/isStripeAccessError';
+import { redactNotionConnectSecrets } from '../../lib/log/redactNotionConnectSecrets';
 import { redactStripeIds } from '../../lib/log/redactStripeIds';
 import {
   makeStripeAccessErrorReporter,
@@ -73,7 +74,9 @@ export const makeServerErrorRecorder = (
           message,
           stack,
           url:
-            req.originalUrl == null ? null : redactStripeIds(req.originalUrl),
+            req.originalUrl == null
+              ? null
+              : redactNotionConnectSecrets(redactStripeIds(req.originalUrl)),
           release,
           ip_hash: ipHash,
           user_id: userId,

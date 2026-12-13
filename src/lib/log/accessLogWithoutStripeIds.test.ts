@@ -70,6 +70,34 @@ describe('accessLogWithoutStripeIds', () => {
     expect(line).not.toContain('cs_live_');
   });
 
+  it('writes a Notion app connect request without its challenge', async () => {
+    const challenge = 'q7Jc0f3uV1x2y3z4A5B6C7D8E9F0a1b2c3d4e5f6g7h';
+
+    const line = await logRequest(
+      `/api/notion/get-notion-link?client=native&challenge=${challenge}`,
+      'https://2anki.net/'
+    );
+
+    expect(line).toContain(
+      '"GET /api/notion/get-notion-link?client=native&challenge=<redacted> HTTP/1.1"'
+    );
+    expect(line).not.toContain(challenge);
+  });
+
+  it('writes a Notion app connect callback without its one-time state', async () => {
+    const state = 'q7Jc0f3uV1x2y3z4A5B6C7D8E9F0a1b2c3d4e5f6g7h';
+
+    const line = await logRequest(
+      `/api/notion/connect?code=abc&state=native%3A${state}`,
+      'https://www.notion.so/'
+    );
+
+    expect(line).toContain(
+      '"GET /api/notion/connect?code=abc&state=native%3A<redacted> HTTP/1.1"'
+    );
+    expect(line).not.toContain(state);
+  });
+
   it('writes a request without Stripe ids in the combined format', async () => {
     const line = await logRequest(
       '/api/checkout/receipt?ref=mcp',

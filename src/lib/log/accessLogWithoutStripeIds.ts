@@ -1,6 +1,7 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import morgan from 'morgan';
 
+import { redactNotionConnectSecrets } from './redactNotionConnectSecrets';
 import { redactStripeIds } from './redactStripeIds';
 
 const COMBINED_FORMAT =
@@ -14,5 +15,7 @@ export function accessLogWithoutStripeIds(
   res: ServerResponse
 ): string | null {
   const line = combined(tokens, req, res);
-  return line == null ? null : redactStripeIds(line);
+  return line == null
+    ? null
+    : redactNotionConnectSecrets(redactStripeIds(line));
 }
