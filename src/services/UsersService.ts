@@ -270,6 +270,9 @@ class UsersService {
     if (method === 'password_reset') {
       return this.repository.markEmailVerifiedAfterReset(userId);
     }
+    if (method === 'magic_link_reset') {
+      return this.repository.markEmailVerifiedBeforeReset(userId);
+    }
     if (method === 'notion') {
       return this.repository.markEmailVerifiedEndingEarlierAccess(userId);
     }

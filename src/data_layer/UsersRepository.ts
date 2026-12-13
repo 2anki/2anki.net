@@ -811,6 +811,22 @@ class UsersRepository {
     });
   }
 
+  // A paid account stays unconfirmed so the new password confirms it, which
+  // ends its earlier access then.
+  markEmailVerifiedBeforeReset(userId: string): Promise<boolean> {
+    return this.confirmFirstProof(userId, async (trx, account) => {
+      if (await this.holdsPaidAccessBesideOwnAddressPlan(trx, account)) {
+        await trx(this.table)
+          .where({ id: userId })
+          .update({ email_verified: false });
+        return false;
+      }
+      await this.retirePassword(trx, account);
+      await this.endAccessOf(trx, userId);
+      return true;
+    });
+  }
+
   markEmailVerifiedAfterReset(userId: string): Promise<boolean> {
     return this.confirmFirstProof(userId, async (trx) => {
       await this.endAccessOf(trx, userId);

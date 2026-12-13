@@ -346,6 +346,83 @@ describe('UsersRepository email confirmation', () => {
       }
     );
   });
+
+  describe('markEmailVerifiedBeforeReset', () => {
+    const NEW_HASH = 'hash-of-the-new-password';
+    const setNewPassword = () =>
+      database('users').where({ id: 7 }).update({ password: NEW_HASH });
+
+    it.each([...cases(unpaidStates), ...cases(ownAddressPlanStates)])(
+      'ends the access and password of an unconfirmed account with %s at the link click',
+      async (state) => {
+        await allStates[state]();
+
+        await expect(
+          repository.markEmailVerifiedBeforeReset('7')
+        ).resolves.toBe(true);
+
+        await expectPasswordRetired();
+        await expectAccessEnded();
+      }
+    );
+
+    it.each(cases(paidElsewhereStates))(
+      'leaves an unconfirmed account with %s unconfirmed and untouched at the link click',
+      async (state) => {
+        await allStates[state]();
+
+        await expect(
+          repository.markEmailVerifiedBeforeReset('7')
+        ).resolves.toBe(false);
+
+        const user = await account();
+        expect(Boolean(user.email_verified)).toBe(false);
+        expect(user.password).toBe(STORED_HASH);
+        await expectAccessUntouched();
+      }
+    );
+
+    it.each(cases(allStates))(
+      'ends the access and keeps the new password when the link click is followed by a new password, with %s',
+      async (state) => {
+        await allStates[state]();
+
+        await repository.markEmailVerifiedBeforeReset('7');
+        await setNewPassword();
+        await repository.markEmailVerifiedAfterReset('7');
+
+        const user = await account();
+        expect(Boolean(user.email_verified)).toBe(true);
+        expect(user.password).toBe(NEW_HASH);
+        await expectAccessEnded();
+      }
+    );
+
+    it.each(cases(allStates))(
+      'changes nothing but the flag on a confirmed account with %s',
+      async (state) => {
+        await allStates[state]();
+        await confirmAlready();
+
+        await expect(
+          repository.markEmailVerifiedBeforeReset('7')
+        ).resolves.toBe(false);
+
+        await expectOnlyFlagChanged();
+      }
+    );
+
+    it('keeps the reset token the link just set', async () => {
+      await database('users')
+        .where({ id: 7 })
+        .update({ reset_token: 'reset-token-from-the-link', patreon: true });
+
+      await repository.markEmailVerifiedBeforeReset('7');
+
+      const user = await account();
+      expect(user.reset_token).toBe('reset-token-from-the-link');
+    });
+  });
 });
 
 describe('UsersRepository email confirmation SQL (pg dialect)', () => {

@@ -318,11 +318,29 @@ describe('UsersService.markEmailVerified', () => {
       markEmailVerifiedEndingEarlierAccess: vi.fn().mockResolvedValue(true),
       markEmailVerifiedKeepingPaidAccess: vi.fn().mockResolvedValue(true),
       markEmailVerifiedAfterReset: vi.fn().mockResolvedValue(true),
+      markEmailVerifiedBeforeReset: vi.fn().mockResolvedValue(true),
     }) as unknown as UsersRepository & {
       markEmailVerifiedEndingEarlierAccess: Mock;
       markEmailVerifiedKeepingPaidAccess: Mock;
       markEmailVerifiedAfterReset: Mock;
+      markEmailVerifiedBeforeReset: Mock;
     };
+
+  it('leaves a paid account confirmation to the new password on a magic-link reset click', async () => {
+    const repository = buildConfirmRepository();
+    const service = new UsersService(repository, buildEmailService());
+
+    await service.markEmailVerified('42', 'magic_link_reset');
+
+    expect(repository.markEmailVerifiedBeforeReset).toHaveBeenCalledWith('42');
+    expect(
+      repository.markEmailVerifiedKeepingPaidAccess
+    ).not.toHaveBeenCalled();
+    expect(trackMock).toHaveBeenCalledWith('email_verified', {
+      userId: 42,
+      props: { method: 'magic_link_reset' },
+    });
+  });
 
   it.each([
     'google',
@@ -330,7 +348,6 @@ describe('UsersService.markEmailVerified', () => {
     'apple',
     'email_link',
     'magic_link',
-    'magic_link_reset',
   ] as const)(
     'ends earlier access and the password on a %s proof unless the account has paid access of its own',
     async (method) => {
