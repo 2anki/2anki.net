@@ -1,12 +1,15 @@
 {
   "title": "Desbloqueie seu plano",
-  "body": "Há um plano pago a partir de {{email}}, e esta conta ainda não confirmou esse endereço. Confirme aqui para usar o plano.",
+  "body": "Um plano foi comprado com {{email}}, e esta conta ainda não confirmou esse endereço. Confirme aqui para usar o plano.",
   "sendLink": "Enviar link de acesso por e-mail",
   "sending": "Enviando link",
   "sent": "Link de acesso enviado para {{email}}. Abra-o neste navegador e o plano é desbloqueado.",
-  "suppressed": "Não conseguimos enviar e-mail para {{email}}: um e-mail anterior voltou ou foi cancelado. Entre abaixo com o mesmo endereço ou escreva para support@2anki.net.",
-  "suppressedSupportOnly": "Não conseguimos enviar e-mail para {{email}}: um e-mail anterior voltou ou foi cancelado. Escreva para support@2anki.net para restaurá-lo.",
+  "suppressed": "Não conseguimos enviar e-mail para {{email}}: este endereço recusou um e-mail anterior ou cancelou a inscrição. Entre abaixo com o mesmo endereço ou escreva para support@2anki.net.",
+  "suppressedSupportOnly": "Não conseguimos enviar e-mail para {{email}}: este endereço recusou um e-mail anterior ou cancelou a inscrição. Escreva para support@2anki.net para restaurá-lo.",
   "error": "Não foi possível enviar o link. Tente novamente em um minuto.",
   "orProvider": "Ou entre com {{email}} em uma destas opções:",
-  "noMethods": "Escreva para support@2anki.net para confirmar este endereço."
+  "noMethods": "Escreva para support@2anki.net para confirmar este endereço.",
+  "signInGoogle": "Entrar com o Google",
+  "signInApple": "Entrar com a Apple",
+  "signInMicrosoft": "Entrar com a Microsoft"
 }

@@ -21,10 +21,21 @@
   overflow-wrap: anywhere;
 }
 
+.sendLink[aria-disabled='true'],
+.sendLink[aria-disabled='true']:hover {
+  opacity: 0.5;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
 .status {
   margin: var(--space-2) 0 0;
   font-size: var(--text-sm);
   overflow-wrap: anywhere;
+}
+
+.status:empty {
+  margin: 0;
 }
 
 .help {

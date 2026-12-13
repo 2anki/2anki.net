@@ -7,5 +7,6 @@
   "renew": "Renouveler le Semester Pass",
   "renewWithPrice": "Renouveler le Semester Pass · {{price}}",
   "opening": "Ouverture du paiement",
-  "checkoutError": "Impossible de lancer le paiement. Réessaie ou écris à support@2anki.net."
+  "checkoutError": "Impossible de lancer le paiement. Réessaie ou écris à support@2anki.net.",
+  "confirmEmailInUnlockNotice": "Confirme ton e-mail dans « Débloque ton forfait » ci-dessus, puis renouvelle ici."
 }

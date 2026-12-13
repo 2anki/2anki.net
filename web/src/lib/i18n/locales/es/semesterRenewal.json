@@ -7,5 +7,6 @@
   "renew": "Renovar Semester Pass",
   "renewWithPrice": "Renovar Semester Pass · {{price}}",
   "opening": "Abriendo el pago",
-  "checkoutError": "No se pudo iniciar el pago. Inténtalo de nuevo o escribe a support@2anki.net."
+  "checkoutError": "No se pudo iniciar el pago. Inténtalo de nuevo o escribe a support@2anki.net.",
+  "confirmEmailInUnlockNotice": "Confirma tu correo en «Desbloquea tu plan», arriba, y después renueva aquí."
 }

@@ -7,5 +7,6 @@
   "renew": "Renew Semester Pass",
   "renewWithPrice": "Renew Semester Pass · {{price}}",
   "opening": "Opening checkout",
-  "checkoutError": "Couldn't start checkout. Try again or email support@2anki.net."
+  "checkoutError": "Couldn't start checkout. Try again or email support@2anki.net.",
+  "confirmEmailInUnlockNotice": "Confirm your email in “Unlock your plan” above, then renew here."
 }

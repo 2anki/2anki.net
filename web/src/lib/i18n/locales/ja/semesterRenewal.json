@@ -7,5 +7,6 @@
   "renew": "Semester Pass を更新",
   "renewWithPrice": "Semester Pass を更新 · {{price}}",
   "opening": "決済を開いています",
-  "checkoutError": "決済を開始できませんでした。もう一度お試しいただくか、support@2anki.net までご連絡ください。"
+  "checkoutError": "決済を開始できませんでした。もう一度お試しいただくか、support@2anki.net までご連絡ください。",
+  "confirmEmailInUnlockNotice": "上の「プランのロックを解除」でメールアドレスを確認してから、ここで更新してください。"
 }

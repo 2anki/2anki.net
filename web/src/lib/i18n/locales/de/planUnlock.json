@@ -1,12 +1,15 @@
 {
   "title": "Schalte deinen Plan frei",
-  "body": "Ein Plan wird über {{email}} bezahlt, und dieses Konto hat die Adresse noch nicht bestätigt. Bestätige sie hier, um den Plan zu nutzen.",
+  "body": "Ein Plan wurde mit {{email}} gekauft, und dieses Konto hat die Adresse noch nicht bestätigt. Bestätige sie hier, um den Plan zu nutzen.",
   "sendLink": "Anmeldelink per E-Mail senden",
   "sending": "Link wird gesendet",
   "sent": "Anmeldelink an {{email}} gesendet. Öffne ihn in diesem Browser, dann wird der Plan freigeschaltet.",
-  "suppressed": "Wir können {{email}} nicht anschreiben: Eine frühere E-Mail kam zurück oder wurde abbestellt. Melde dich unten mit derselben Adresse an oder schreib an support@2anki.net.",
-  "suppressedSupportOnly": "Wir können {{email}} nicht anschreiben: Eine frühere E-Mail kam zurück oder wurde abbestellt. Schreib an support@2anki.net, um sie wiederherzustellen.",
+  "suppressed": "Wir können {{email}} nicht anschreiben: Diese Adresse hat eine frühere E-Mail abgewiesen oder sich abgemeldet. Melde dich unten mit derselben Adresse an oder schreib an support@2anki.net.",
+  "suppressedSupportOnly": "Wir können {{email}} nicht anschreiben: Diese Adresse hat eine frühere E-Mail abgewiesen oder sich abgemeldet. Schreib an support@2anki.net, um sie wiederherzustellen.",
   "error": "Der Link konnte nicht gesendet werden. Versuch es in einer Minute erneut.",
   "orProvider": "Oder melde dich mit {{email}} bei einem dieser Anbieter an:",
-  "noMethods": "Schreib an support@2anki.net, um diese Adresse zu bestätigen."
+  "noMethods": "Schreib an support@2anki.net, um diese Adresse zu bestätigen.",
+  "signInGoogle": "Mit Google anmelden",
+  "signInApple": "Mit Apple anmelden",
+  "signInMicrosoft": "Mit Microsoft anmelden"
 }

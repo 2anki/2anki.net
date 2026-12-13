@@ -8,7 +8,6 @@ import {
   getPlanUnlock,
   PlanUnlockMethod,
 } from '../../lib/backend/getPlanUnlock';
-import { getVisibleText } from '../../lib/text/getVisibleText';
 import { WithAppleLink } from '../forms/WithAppleLink';
 import { WithGoogleLink } from '../forms/WithGoogleLink';
 import { WithMicrosoftLink } from '../forms/WithMicrosoftLink';
@@ -56,7 +55,10 @@ export function PlanUnlockNotice() {
   const choose = (method: PlanUnlockMethod) =>
     track('plan_unlock_method_chosen', { method, surface });
 
+  const linkPending = linkState === 'sending' || linkState === 'sent';
+
   const sendLink = async () => {
+    if (linkPending) return;
     choose('email');
     setLinkState('sending');
     try {
@@ -102,21 +104,19 @@ export function PlanUnlockNotice() {
       <p className={styles.body} data-hj-suppress>
         {t('body', { email })}
       </p>
-      {offersLink && linkState !== 'sent' && (
+      {offersLink && (
         <button
           type="button"
-          className={`${sharedStyles.btnPrimary} ${sharedStyles.btnInline}`}
+          className={`${sharedStyles.btnPrimary} ${sharedStyles.btnInline} ${styles.sendLink}`}
           onClick={sendLink}
-          disabled={linkState === 'sending'}
+          aria-disabled={linkPending}
         >
           {linkState === 'sending' ? t('sending') : t('sendLink')}
         </button>
       )}
-      {message != null && (
-        <p className={styles.status} role="status" data-hj-suppress>
-          {message}
-        </p>
-      )}
+      <p className={styles.status} role="status" data-hj-suppress>
+        {message ?? ''}
+      </p>
       {providers.length > 0 && (
         <>
           <p className={styles.help} data-hj-suppress>
@@ -125,21 +125,21 @@ export function PlanUnlockNotice() {
           <div className={styles.providers}>
             {providers.includes('google') && (
               <WithGoogleLink
-                text={getVisibleText('navigation.login.google')}
+                text={t('signInGoogle')}
                 redirect={returnTo}
                 onSelect={() => choose('google')}
               />
             )}
             {providers.includes('apple') && (
               <WithAppleLink
-                text="Sign in with Apple"
+                text={t('signInApple')}
                 redirect={returnTo}
                 onSelect={() => choose('apple')}
               />
             )}
             {providers.includes('microsoft') && (
               <WithMicrosoftLink
-                text={getVisibleText('navigation.login.microsoft')}
+                text={t('signInMicrosoft')}
                 redirect={returnTo}
                 onSelect={() => choose('microsoft')}
               />

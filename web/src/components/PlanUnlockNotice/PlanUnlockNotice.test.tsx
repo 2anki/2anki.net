@@ -70,7 +70,7 @@ describe('PlanUnlockNotice', () => {
     expect(await screen.findByText(TITLE)).toBeInTheDocument();
     expect(
       screen.getByText(
-        `A plan is paid from ${ADDRESS}, and this account hasn't confirmed that address yet. Confirm it here to use the plan.`
+        `A plan was bought with ${ADDRESS}, and this account hasn't confirmed that address yet. Confirm it here to use the plan.`
       )
     ).toBeInTheDocument();
     expect(track).toHaveBeenCalledWith('plan_unlock_shown', {

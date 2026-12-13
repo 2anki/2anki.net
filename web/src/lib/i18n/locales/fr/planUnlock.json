@@ -1,12 +1,15 @@
 {
-  "title": "Débloque ton abonnement",
-  "body": "Un abonnement est payé depuis {{email}}, et ce compte n'a pas encore confirmé cette adresse. Confirme-la ici pour utiliser l'abonnement.",
+  "title": "Débloque ton forfait",
+  "body": "Un forfait a été acheté avec {{email}}, et ce compte n'a pas encore confirmé cette adresse. Confirme-la ici pour utiliser le forfait.",
   "sendLink": "M'envoyer un lien de connexion",
   "sending": "Envoi du lien",
-  "sent": "Lien de connexion envoyé à {{email}}. Ouvre-le dans ce navigateur et l'abonnement se débloque.",
-  "suppressed": "Nous ne pouvons pas écrire à {{email}} : un e-mail précédent a été rejeté ou désabonné. Connecte-toi ci-dessous avec la même adresse, ou écris à support@2anki.net.",
-  "suppressedSupportOnly": "Nous ne pouvons pas écrire à {{email}} : un e-mail précédent a été rejeté ou désabonné. Écris à support@2anki.net pour la rétablir.",
+  "sent": "Lien de connexion envoyé à {{email}}. Ouvre-le dans ce navigateur et le forfait se débloque.",
+  "suppressed": "Nous ne pouvons pas écrire à {{email}} : cette adresse a rejeté un e-mail précédent ou s'est désabonnée. Connecte-toi ci-dessous avec la même adresse, ou écris à support@2anki.net.",
+  "suppressedSupportOnly": "Nous ne pouvons pas écrire à {{email}} : cette adresse a rejeté un e-mail précédent ou s'est désabonnée. Écris à support@2anki.net pour la rétablir.",
   "error": "Impossible d'envoyer le lien. Réessaie dans une minute.",
   "orProvider": "Ou connecte-toi avec {{email}} via l'une de ces options :",
-  "noMethods": "Écris à support@2anki.net pour confirmer cette adresse."
+  "noMethods": "Écris à support@2anki.net pour confirmer cette adresse.",
+  "signInGoogle": "Se connecter avec Google",
+  "signInApple": "Se connecter avec Apple",
+  "signInMicrosoft": "Se connecter avec Microsoft"
 }

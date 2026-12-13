@@ -1,7 +1,8 @@
 import { useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { getPlanUnlock } from '../../lib/backend/getPlanUnlock';
 import { useUserLocals } from '../../lib/hooks/useUserLocals';
 import { useLapsedPayment } from '../../lib/hooks/useLapsedPayment';
 import { AI_CREDITS_QUERY_KEY } from '../../lib/hooks/useAiCredits';
@@ -34,6 +35,15 @@ export default function AccountPage() {
   const { subscription: lapsedSubscription, checking: checkingPlan } =
     useLapsedPayment(data?.locals);
   const queryClient = useQueryClient();
+  const renewalNeedsConfirmedEmail =
+    data?.user?.email_verified === false &&
+    data?.locals?.semesterRenewalNeedsConfirmedEmail === true;
+  const { data: planUnlock } = useQuery({
+    queryKey: ['planUnlock'],
+    queryFn: getPlanUnlock,
+    staleTime: 60_000,
+    enabled: renewalNeedsConfirmedEmail,
+  });
   const [searchParams, setSearchParams] = useSearchParams();
   const justSubscribed = searchParams.get('subscribed') === '1';
   const justVerified = searchParams.get('verified') === '1';
@@ -169,6 +179,9 @@ export default function AccountPage() {
           passExpiresAt={passExpiresAt}
           needsConfirmedEmail={
             locals.semesterRenewalNeedsConfirmedEmail === true
+          }
+          unlockNoticeShown={
+            renewalNeedsConfirmedEmail && planUnlock?.locked === true
           }
         />
       )}

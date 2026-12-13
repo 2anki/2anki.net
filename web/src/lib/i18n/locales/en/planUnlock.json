@@ -1,12 +1,15 @@
 {
   "title": "Unlock your plan",
-  "body": "A plan is paid from {{email}}, and this account hasn't confirmed that address yet. Confirm it here to use the plan.",
+  "body": "A plan was bought with {{email}}, and this account hasn't confirmed that address yet. Confirm it here to use the plan.",
   "sendLink": "Email me a sign-in link",
   "sending": "Sending link",
   "sent": "Sign-in link sent to {{email}}. Open it in this browser and the plan unlocks.",
-  "suppressed": "We can't email {{email}}: an earlier email to it bounced or was unsubscribed. Sign in below with the same address, or write to support@2anki.net.",
-  "suppressedSupportOnly": "We can't email {{email}}: an earlier email to it bounced or was unsubscribed. Write to support@2anki.net to restore it.",
+  "suppressed": "We can't email {{email}}: this address bounced an earlier email or unsubscribed. Sign in below with the same address, or write to support@2anki.net.",
+  "suppressedSupportOnly": "We can't email {{email}}: this address bounced an earlier email or unsubscribed. Write to support@2anki.net to restore it.",
   "error": "Couldn't send the link. Try again in a minute.",
   "orProvider": "Or sign in with {{email}} at one of these:",
-  "noMethods": "Write to support@2anki.net to confirm this address."
+  "noMethods": "Write to support@2anki.net to confirm this address.",
+  "signInGoogle": "Sign in with Google",
+  "signInApple": "Sign in with Apple",
+  "signInMicrosoft": "Sign in with Microsoft"
 }
