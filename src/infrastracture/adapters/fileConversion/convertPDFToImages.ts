@@ -22,8 +22,7 @@ interface ConvertPDFToImagesInput {
 
 export const PDF_FREE_MAX_PAGES = 100;
 
-export const PDF_EXCEEDS_MAX_PAGE_LIMIT =
-  'PDF exceeds maximum page limit of 100 for free and anonymous users.';
+export const PDF_EXCEEDS_MAX_PAGE_LIMIT = `This file has more than ${PDF_FREE_MAX_PAGES} pages, over the limit without a plan. Split it into parts of ${PDF_FREE_MAX_PAGES} pages or fewer and convert each one, or choose a plan to convert it in one go.`;
 
 export async function convertPDFToImages(
   input: ConvertPDFToImagesInput

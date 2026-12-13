@@ -54,6 +54,20 @@ describe('ConversionResult in German', () => {
     expect(screen.getByText('Notion neu verbinden')).toBeInTheDocument();
   });
 
+  it('translates the page-limit failure the server stores in English', () => {
+    renderResult(
+      <ConversionResult
+        variant="failed"
+        title={null}
+        failureReason="This file has more than 100 pages, over the limit without a plan. Split it into parts of 100 pages or fewer and convert each one, or choose a plan to convert it in one go."
+        source="upload"
+        onMapColumns={vi.fn()}
+      />
+    );
+    expect(screen.getByText(/mehr als 100 Seiten/)).toBeInTheDocument();
+    expect(screen.queryByText(/over the limit without a plan/)).toBeNull();
+  });
+
   it('translates the paywall headline for an exhausted free limit', () => {
     renderResult(
       <ConversionResult

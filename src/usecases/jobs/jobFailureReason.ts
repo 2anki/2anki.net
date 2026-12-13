@@ -20,6 +20,7 @@ import {
   isConversionOutOfMemoryError,
 } from '../../lib/workerTermination';
 import { isWordDocumentTooLongError } from '../../infrastracture/adapters/fileConversion/wordDocumentTooLong';
+import { PDF_EXCEEDS_MAX_PAGE_LIMIT } from '../../infrastracture/adapters/fileConversion/convertPDFToImages';
 
 export const NOTION_DATABASE_NOT_PAGE_REASON =
   'This Notion link points to a database. We read the database rows as cards — share the database with the 2anki integration in Notion, then convert again.';
@@ -184,6 +185,9 @@ export const isUnreadablePdfError = (error: unknown): error is Error =>
   (/^pdfinfo_(failed|spawn_failed)/.test(error.message) ||
     error.name === 'InvalidPDFException');
 
+const isPageLimitError = (error: unknown): error is Error =>
+  error instanceof Error && error.message === PDF_EXCEEDS_MAX_PAGE_LIMIT;
+
 export const PDF_UNREADABLE_REASON =
   'We could not read this PDF. It may be corrupted, password-protected, or an unsupported variant. Try re-exporting the PDF or splitting it into smaller files.';
 
@@ -205,6 +209,7 @@ export type JobFailureReasonCode =
   | 'already_anki_deck'
   | 'pdf_password'
   | 'pdf_unreadable'
+  | 'pdf_page_limit'
   | 'docx_unreadable'
   | 'no_highlights'
   | 'epub_too_large'
@@ -324,6 +329,9 @@ export function jobFailureReasonCode(error: unknown): JobFailureReasonCode {
   if (isUnreadablePdfError(error)) {
     return 'pdf_unreadable';
   }
+  if (isPageLimitError(error)) {
+    return 'pdf_page_limit';
+  }
   return 'unknown';
 }
 
@@ -441,6 +449,9 @@ export function jobFailureReasonFromError(
   }
   if (isUnreadablePdfError(error)) {
     return PDF_UNREADABLE_REASON;
+  }
+  if (isPageLimitError(error)) {
+    return error.message;
   }
   return genericFailureReason(jobId);
 }

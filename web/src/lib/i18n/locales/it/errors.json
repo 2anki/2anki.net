@@ -131,6 +131,10 @@
       "title": "Questo caricamento è troppo grande per essere elaborato.",
       "detail": "Dividilo in caricamenti più piccoli e riprova."
     },
+    "pdf_page_limit": {
+      "title": "Questo file ha più di 100 pagine, oltre il limite senza un piano.",
+      "detail": "Dividilo in parti da 100 pagine o meno e convertile una alla volta, oppure scegli un piano per convertirlo in una volta sola."
+    },
     "zip_partly_recovered": {
       "title": "Non siamo riusciti a leggere una parte di questo zip, quindi alcuni file potrebbero mancare. Scarica o comprimi di nuovo i file, poi carica il nuovo zip."
     },

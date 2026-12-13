@@ -42,6 +42,7 @@ import {
 import { DAMAGED_ZIP_MESSAGE } from '../../lib/zip/damagedZipMessage';
 import { RECOVERY_TOO_LARGE_MESSAGE } from '../../lib/zip/fallback/ZipRecoveryTooLargeError';
 import { ConversionChildCrashedError } from '../../lib/workerTermination';
+import { PDF_EXCEEDS_MAX_PAGE_LIMIT } from '../../infrastracture/adapters/fileConversion/convertPDFToImages';
 
 function makeUnauthorizedError(): APIResponseError {
   const err = Object.create(APIResponseError.prototype) as APIResponseError;
@@ -580,6 +581,20 @@ describe('jobFailureReasonCode', () => {
   it('maps a pdfinfo_failed error to pdf_unreadable', () => {
     expect(jobFailureReasonCode(new Error('pdfinfo_failed: corrupt'))).toBe(
       'pdf_unreadable'
+    );
+  });
+
+  it('gives a file over the free page limit its own reason, not the generic fallback', () => {
+    const error = new Error(PDF_EXCEEDS_MAX_PAGE_LIMIT);
+    expect(jobFailureReasonCode(error)).toBe('pdf_page_limit');
+    expect(jobFailureReasonFromError(error, 'job-1')).toBe(
+      PDF_EXCEEDS_MAX_PAGE_LIMIT
+    );
+  });
+
+  it('tells a file over the free page limit how to get under it', () => {
+    expect(PDF_EXCEEDS_MAX_PAGE_LIMIT).toBe(
+      'This file has more than 100 pages, over the limit without a plan. Split it into parts of 100 pages or fewer and convert each one, or choose a plan to convert it in one go.'
     );
   });
 

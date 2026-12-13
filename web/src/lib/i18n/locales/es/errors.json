@@ -131,6 +131,10 @@
       "title": "Este archivo es demasiado grande para procesarlo.",
       "detail": "Divídelo en archivos más pequeños e inténtalo de nuevo."
     },
+    "pdf_page_limit": {
+      "title": "Este archivo tiene más de 100 páginas, por encima del límite sin un plan.",
+      "detail": "Divídelo en partes de 100 páginas o menos y convierte cada una, o elige un plan para convertirlo de una vez."
+    },
     "zip_partly_recovered": {
       "title": "Parte de este zip no se pudo leer, así que puede que falten algunos archivos. Vuelve a descargar o comprimir los archivos y sube el nuevo zip."
     },
