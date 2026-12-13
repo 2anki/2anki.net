@@ -411,7 +411,7 @@ describe('web Notion connect binds its state to the browser', () => {
   });
 });
 
-describe('native app Notion connect is switched off', () => {
+describe('native app reads its Notion connection but cannot connect', () => {
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(ISSUED_AT);
@@ -421,20 +421,68 @@ describe('native app Notion connect is switched off', () => {
     vi.useRealTimers();
   });
 
-  it('get-notion-link answers a signed-in app with unavailable and no Notion link', async () => {
+  it('get-notion-link tells a connected app its workspace', async () => {
+    const { controller, repo } = build();
+    (repo.getNotionData as Mock).mockResolvedValue({
+      token: 'stored-token',
+      workspace_name: 'Workspace',
+      invalidated_at: null,
+    });
+    const res = fakeRes();
+
+    await controller.getNotionLink(fakeReq({ client: 'native' }), res);
+
+    expect(repo.getNotionData).toHaveBeenCalledWith(OWNER);
+    expect(res.status).toHaveBeenCalledWith(200);
+    expect(res.send).toHaveBeenCalledWith({
+      link: 'https://2anki.net/notion',
+      isConnected: true,
+      workspace: 'Workspace',
+    });
+  });
+
+  it('get-notion-link sends a not-connected app to the Notion page on 2anki.net', async () => {
+    const { controller } = build();
+    const res = fakeRes();
+
+    await controller.getNotionLink(fakeReq({ client: 'native' }), res);
+
+    expect(res.status).toHaveBeenCalledWith(200);
+    expect(res.send).toHaveBeenCalledWith({
+      link: 'https://2anki.net/notion',
+      isConnected: false,
+      workspace: null,
+    });
+  });
+
+  it('get-notion-link reports an invalidated token to the app as not connected', async () => {
+    const { controller, repo } = build();
+    (repo.getNotionData as Mock).mockResolvedValue({
+      token: 'stored-token',
+      workspace_name: 'Workspace',
+      invalidated_at: new Date('2026-12-01T00:00:00Z'),
+    });
+    const res = fakeRes();
+
+    await controller.getNotionLink(fakeReq({ client: 'native' }), res);
+
+    expect(res.send).toHaveBeenCalledWith({
+      link: 'https://2anki.net/notion',
+      isConnected: false,
+      workspace: 'Workspace',
+    });
+  });
+
+  it('get-notion-link issues the app no connect state and changes no connection', async () => {
     const { controller, repo } = build();
     const res = fakeRes();
 
     await controller.getNotionLink(fakeReq({ client: 'native' }), res);
 
-    expect(res.status).toHaveBeenCalledWith(503);
-    expect(res.json).toHaveBeenCalledWith({
-      code: 'native_notion_connect_unavailable',
-      message:
-        'Connect Notion in the iOS app is temporarily unavailable. Connect on 2anki.net instead.',
-    });
-    expect(res.send).not.toHaveBeenCalled();
-    expect(repo.getNotionData).not.toHaveBeenCalled();
+    expect(res.cookie).not.toHaveBeenCalled();
+    expect(notionTokenExchanges()).toHaveLength(0);
+    expect(repo.saveNotionToken).not.toHaveBeenCalled();
+    expect(repo.deleteNotionData).not.toHaveBeenCalled();
   });
 
   it('get-notion-link still asks a signed-out app to sign in', async () => {
