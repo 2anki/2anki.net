@@ -208,6 +208,39 @@ describe('renderConsentPage', () => {
     );
   });
 
+  describe('what to ask once connected', () => {
+    const render = (clientName: string, redirectUri: string) =>
+      renderConsentPage({
+        actionPath: '/authorize',
+        clientName,
+        redirectUri,
+        scopes: ['mcp'],
+        csrf: 'x',
+        fields: {},
+      });
+
+    it.each([
+      ['Claude', 'https://claude.ai/api/mcp/auth_callback'],
+      ['ChatGPT', 'https://chatgpt.com/connector_platform_oauth_redirect'],
+      ['Claude Code', 'http://localhost:54321/callback'],
+      ['Notes Helper', 'https://app.example.org/cb'],
+    ])(
+      'gives %s a first request that names 2anki, above the buttons',
+      (clientName, redirectUri) => {
+        const html = render(clientName, redirectUri);
+        const hint = html.indexOf('class="consent-next"');
+        expect(hint).toBeGreaterThan(-1);
+        expect(html).toContain(
+          'Once connected, paste your notes into a chat and ask:'
+        );
+        expect(html).toContain(
+          '<q>Use 2anki to make Anki flashcards from these notes.</q>'
+        );
+        expect(hint).toBeLessThan(html.indexOf('<form'));
+      }
+    );
+  });
+
   it('omits the client host line for registered clients', () => {
     const html = renderConsentPage({
       actionPath: '/authorize',

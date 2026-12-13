@@ -4,6 +4,10 @@ The MCP server behind the 2anki connector: tool registration (`McpServerFactory.
 
 ## Behavior
 
+### What to ask once connected
+
+- The consent page (`oauth/consent.ts`), above the Allow and Cancel buttons, gives one first request to type in the chat: paste your notes and ask "Use 2anki to make Anki flashcards from these notes." It names 2anki so the assistant picks the connector rather than answering on its own. It is the same for every client, verified or not, and is the last screen 2anki shows before the person goes back to the chat.
+
 ### An account with no decks yet
 
 - `list_my_decks` on an account with no decks returns a note: `create_deck` and `convert_to_deck` make a deck, and `photo_to_deck` reads cards from a photo. An assistant checking a fresh connection then has a next step to offer instead of an empty list. The note is a statement, not an instruction to the model.

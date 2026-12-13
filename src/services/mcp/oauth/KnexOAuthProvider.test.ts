@@ -488,6 +488,15 @@ describe('KnexOAuthProvider authorize', () => {
     );
   });
 
+  it('tells a signed-in person on the consent page what to ask once connected', async () => {
+    const { provider } = makeProvider();
+    const { res, calls } = fakeResponse('valid-session');
+    await provider.authorize(CLIENT, AUTHORIZE_PARAMS, res);
+    expect(String(calls.body)).toContain(
+      '<q>Use 2anki to make Anki flashcards from these notes.</q>'
+    );
+  });
+
   it('mints a code only after a POST approval with a valid CSRF token', async () => {
     const { provider, codeRepo } = makeProvider();
     const csrf = computeConsentToken('valid-session', TEST_CONSENT_SECRET);
