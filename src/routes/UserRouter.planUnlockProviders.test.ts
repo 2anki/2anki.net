@@ -82,6 +82,7 @@ async function makeDatabase(): Promise<Knex> {
     t.string('password');
     t.boolean('email_verified').defaultTo(false);
     t.boolean('patreon').defaultTo(false);
+    t.boolean('ankify_access').defaultTo(false);
     t.boolean('disposable_email').defaultTo(false);
     t.string('signup_origin');
     t.text('signup_attribution');
