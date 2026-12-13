@@ -47,6 +47,7 @@ describe('inactivity warning deck name', () => {
     await serviceFor(language).sendInactivityWarningEmail(
       'reader@example.com',
       'tok',
+      new Date('2026-12-27T10:00:00Z'),
       { deckName }
     );
     return lastMessage();
@@ -88,10 +89,11 @@ describe('inactivity warning deck name', () => {
   );
 
   it('leaves the template placeholders alone when the name spells one', async () => {
-    const message = await warn('{{passLine}}');
+    const message = await warn('{{date}} {{followUp}}');
 
-    expect(message.text).toContain('was {{passLine}}.');
-    expect(message.text).toContain('A Day Pass covers');
+    expect(message.text).toContain('was {{date}} {{followUp}}.');
+    expect(message.text).toContain('on 27 December because');
+    expect(message.text).toContain('Reply to this email with any questions.');
   });
 });
 

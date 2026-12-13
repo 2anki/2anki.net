@@ -87,13 +87,24 @@ const sends: Array<[string, (service: EmailService) => Promise<unknown>]> = [
   [
     'inactivity, has a deck',
     (s) =>
-      s.sendInactivityWarningEmail('a@example.com', 'tok', {
-        deckName: 'Deck',
-      }),
+      s.sendInactivityWarningEmail(
+        'a@example.com',
+        'tok',
+        new Date('2026-12-27T10:00:00Z'),
+        {
+          deckName: 'Deck',
+        }
+      ),
   ],
   [
     'inactivity, no deck',
-    (s) => s.sendInactivityWarningEmail('a@example.com', 'tok', null),
+    (s) =>
+      s.sendInactivityWarningEmail(
+        'a@example.com',
+        'tok',
+        new Date('2026-12-27T10:00:00Z'),
+        null
+      ),
   ],
   [
     'abandoned checkout',

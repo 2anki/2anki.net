@@ -93,12 +93,6 @@ export class InactivityEmailRepository implements IInactivityEmailRepository {
           .whereRaw('inactivity_emails.user_id = users.id')
           .limit(1)
       )
-      .whereNotExists(
-        this.database('email_preferences')
-          .whereRaw('email_preferences.user_id = users.id')
-          .where('email_preferences.marketing_opt_out', true)
-          .limit(1)
-      )
       .whereRaw(
         `coalesce(${latestSuppressionEventFor('users.email')}, '') not in (${HARD_TYPE_PLACEHOLDERS})`,
         [...HARD_SUPPRESSION_EVENT_TYPES]

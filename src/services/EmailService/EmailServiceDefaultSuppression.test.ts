@@ -66,7 +66,12 @@ describe('getDefaultEmailService suppression wiring', () => {
     [
       'inactivity warning',
       (to: string) =>
-        getDefaultEmailService().sendInactivityWarningEmail(to, 'tok-2', null),
+        getDefaultEmailService().sendInactivityWarningEmail(
+          to,
+          'tok-2',
+          new Date('2026-12-27T10:00:00Z'),
+          null
+        ),
     ],
     [
       'abandoned checkout recovery',

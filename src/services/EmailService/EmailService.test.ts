@@ -531,7 +531,12 @@ describe('EmailService tags every outgoing send with a template category', () =>
     },
     {
       category: EMAIL_CATEGORIES.inactivityWarning,
-      run: (s) => s.sendInactivityWarningEmail('user@example.com', 'tok'),
+      run: (s) =>
+        s.sendInactivityWarningEmail(
+          'user@example.com',
+          'tok',
+          new Date('2026-12-27T10:00:00Z')
+        ),
     },
     {
       category: EMAIL_CATEGORIES.abandonedCheckoutRecovery,

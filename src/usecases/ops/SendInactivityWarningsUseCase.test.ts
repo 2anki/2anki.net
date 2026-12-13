@@ -152,11 +152,13 @@ describe('SendInactivityWarningsUseCase', () => {
       expect(emailService.sendInactivityWarningEmail).toHaveBeenCalledWith(
         'alice@example.com',
         expect.any(String),
+        expect.any(Date),
         null
       );
       expect(emailService.sendInactivityWarningEmail).toHaveBeenCalledWith(
         'bob@example.com',
         expect.any(String),
+        expect.any(Date),
         null
       );
       expect(repo.getSentUserIds()).toEqual(new Set([1, 2]));
@@ -426,6 +428,29 @@ describe('SendInactivityWarningsUseCase', () => {
     });
   });
 
+  describe('deletion date', () => {
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it('tells each user the day the grace period ends', async () => {
+      vi.useFakeTimers({ toFake: ['Date'] });
+      vi.setSystemTime(new Date('2026-12-13T10:00:00Z'));
+      repo.seedUsers([{ id: 1, name: 'Alice', email: 'alice@example.com' }]);
+      const emailService = makeEmailService();
+      const useCase = new SendInactivityWarningsUseCase(repo, emailService);
+
+      await useCase.execute(false);
+
+      expect(emailService.sendInactivityWarningEmail).toHaveBeenCalledWith(
+        'alice@example.com',
+        expect.any(String),
+        new Date('2026-12-27T10:00:00Z'),
+        null
+      );
+    });
+  });
+
   describe('lastConversion lookup', () => {
     it('passes deckName derived from filename when user has a prior upload', async () => {
       repo.seedUsers([{ id: 1, name: 'Alice', email: 'alice@example.com' }]);
@@ -445,6 +470,7 @@ describe('SendInactivityWarningsUseCase', () => {
       expect(emailService.sendInactivityWarningEmail).toHaveBeenCalledWith(
         'alice@example.com',
         expect.any(String),
+        expect.any(Date),
         { deckName: 'Biochemistry Chapter 4' }
       );
     });
@@ -464,6 +490,7 @@ describe('SendInactivityWarningsUseCase', () => {
       expect(emailService.sendInactivityWarningEmail).toHaveBeenCalledWith(
         'alice@example.com',
         expect.any(String),
+        expect.any(Date),
         null
       );
     });
@@ -478,6 +505,7 @@ describe('SendInactivityWarningsUseCase', () => {
       expect(emailService.sendInactivityWarningEmail).toHaveBeenCalledWith(
         'alice@example.com',
         expect.any(String),
+        expect.any(Date),
         null
       );
     });
@@ -604,6 +632,7 @@ describe('Inactivity runs: suppressed accounts never take up the batch', () => {
     expect(emailService.sendInactivityWarningEmail).toHaveBeenCalledWith(
       'c@example.com',
       expect.any(String),
+      expect.any(Date),
       null
     );
     expect(result).toEqual({ count: 1, dryRun: false });

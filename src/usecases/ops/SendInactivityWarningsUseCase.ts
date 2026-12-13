@@ -1,9 +1,14 @@
-import type { IInactivityEmailRepository } from '../../data_layer/InactivityEmailRepository';
+import {
+  INACTIVITY_DELETION_GRACE_DAYS,
+  type IInactivityEmailRepository,
+} from '../../data_layer/InactivityEmailRepository';
 import type { IUploadRepository } from '../../data_layer/UploadRespository';
 import type { IEmailService } from '../../services/EmailService/EmailService';
 import path from 'node:path';
 
 const MAX_FAILURES_IN_A_ROW = 3;
+
+const DAY_MS = 24 * 60 * 60 * 1000;
 
 type SendOutcome = 'sent' | 'suppressed' | 'address_refused' | 'failed';
 
@@ -131,6 +136,7 @@ export class SendInactivityWarningsUseCase {
       const { suppressed } = await this.emailService.sendInactivityWarningEmail(
         user.email,
         token,
+        new Date(Date.now() + INACTIVITY_DELETION_GRACE_DAYS * DAY_MS),
         lastConversion
       );
       if (suppressed) {

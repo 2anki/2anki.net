@@ -35,19 +35,18 @@ describe('commercial email unsubscribe links', () => {
     return calls[calls.length - 1][0] as SentMessage;
   }
 
-  it('inactivity-warning email contains a resolved unsubscribe URL', async () => {
+  it('inactivity-warning email has no unsubscribe link, since it is an account notice', async () => {
     const service = getDefaultEmailService();
     await service.sendInactivityWarningEmail(
       'alice@example.com',
-      'tok-inactivity'
+      'tok-inactivity',
+      new Date('2026-12-27T10:00:00Z')
     );
 
     const { html } = lastMessage();
-    expect(html).toContain(
-      'href="https://2anki.net/unsubscribe?uid=tok-inactivity"'
-    );
-    expect(html).not.toContain('{{unsubscribeUrl}}');
-    expect(html).toContain("Don't want emails like this? Unsubscribe");
+    expect(html).not.toContain('/unsubscribe');
+    expect(html).not.toContain('{{unsubscribe');
+    expect(html).not.toContain("Don't want emails like this?");
   });
 
   it('pass-ending email names the pass, links the pricing page and resolves the unsubscribe URL', async () => {

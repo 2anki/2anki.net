@@ -195,108 +195,134 @@ describe('EmailService renders copy in the recipient language', () => {
   });
 
   describe('inactivity warning', () => {
-    it('renders German copy with the deck name and unsubscribe footer', async () => {
-      await serviceFor('de').sendInactivityWarningEmail(
-        'de-user@example.com',
+    const DELETES_ON = new Date('2026-12-27T10:00:00Z');
+
+    function firstParagraph(html: string): string {
+      return html.match(/<p[^>]*>([^<]*)<\/p>/)?.[1] ?? '';
+    }
+
+    it.each([
+      [null, 'Your 2anki account will be deleted on 27 December'],
+      ['de', 'Dein 2anki-Konto wird am 27. Dezember gelöscht'],
+    ])(
+      'names the deletion and its date in the subject (%s)',
+      async (language, subject) => {
+        await serviceFor(language).sendInactivityWarningEmail(
+          'reader@example.com',
+          'tok-inact',
+          DELETES_ON,
+          { deckName: 'Organic Chemistry' }
+        );
+
+        const msg = lastMessage();
+        expect(msg.subject).toBe(subject);
+        expect(msg.html).toContain(`<title>${subject}</title>`);
+      }
+    );
+
+    it.each([
+      [
+        null,
+        { deckName: 'Organic Chemistry' },
+        "We'll delete your 2anki account on 27 December because it hasn't been used in 6 months. Your decks on 2anki go with it. Your last deck was Organic Chemistry. Signing in once before then keeps your account.",
+      ],
+      [
+        null,
+        null,
+        "We'll delete your 2anki account on 27 December because it hasn't been used in 6 months. Signing in once before then keeps it.",
+      ],
+      [
+        'de',
+        { deckName: 'Organische Chemie' },
+        'Wir löschen dein 2anki-Konto am 27. Dezember, weil es seit 6 Monaten nicht genutzt wurde. Deine Stapel auf 2anki werden mit gelöscht. Dein letzter Stapel war Organische Chemie. Eine Anmeldung vor diesem Datum genügt, und dein Konto bleibt erhalten.',
+      ],
+      [
+        'de',
+        null,
+        'Wir löschen dein 2anki-Konto am 27. Dezember, weil es seit 6 Monaten nicht genutzt wurde. Eine Anmeldung vor diesem Datum genügt, und es bleibt erhalten.',
+      ],
+    ])(
+      'opens with what is deleted, when, and that one sign-in keeps it (%s, %j)',
+      async (language, lastConversion, opening) => {
+        await serviceFor(language).sendInactivityWarningEmail(
+          'reader@example.com',
+          'tok-inact',
+          DELETES_ON,
+          lastConversion
+        );
+
+        expect(firstParagraph(lastMessage().html)).toBe(opening);
+      }
+    );
+
+    it.each([
+      [null, 'Sign in to keep your account'],
+      ['de', 'Anmelden und Konto behalten'],
+    ])('has one button, and it goes to sign-in (%s)', async (language, cta) => {
+      await serviceFor(language).sendInactivityWarningEmail(
+        'reader@example.com',
         'tok-inact',
-        { deckName: 'Organische Chemie' }
-      );
-
-      const msg = lastMessage();
-      expect(msg.subject).toBe('Deine Stapel auf 2anki sind noch da');
-      expect(msg.html).toContain('Dein letzter Stapel auf 2anki war');
-      expect(msg.html).toContain('Organische Chemie');
-      expect(msg.html).toContain('2anki öffnen');
-      expect(msg.html).toContain('Das 2anki-Team');
-      expect(msg.html).toContain('Keine E-Mails wie diese? Abmelden');
-      expect(msg.html).toContain(
-        'href="https://2anki.net/unsubscribe?uid=tok-inact"'
-      );
-      expect(msg.html).not.toContain('{{bodyText}}');
-      expect(msg.html).not.toContain('{{unsubscribeUrl}}');
-    });
-
-    it('renders English copy for an unknown recipient with no prior deck', async () => {
-      await serviceFor(null).sendInactivityWarningEmail(
-        'unknown@example.com',
-        'tok-inact2'
-      );
-
-      const msg = lastMessage();
-      expect(msg.subject).toBe('Your 2anki account is still here');
-      expect(msg.html).toContain(
-        '<title>Your 2anki account is still here</title>'
-      );
-      expect(msg.html).toContain("You signed up for 2anki but haven't made");
-      expect(msg.html).not.toContain('Your decks');
-      expect(msg.html).toContain("Don't want emails like this? Unsubscribe");
-    });
-
-    it('names the decks in the subject for an English recipient who has one', async () => {
-      await serviceFor(null).sendInactivityWarningEmail(
-        'unknown@example.com',
-        'tok-inact3',
-        { deckName: 'Organic Chemistry' }
-      );
-
-      const msg = lastMessage();
-      expect(msg.subject).toBe('Your decks on 2anki are still here');
-      expect(msg.html).toContain(
-        '<title>Your decks on 2anki are still here</title>'
-      );
-      expect(msg.html).toContain(
-        'Your last deck on 2anki was Organic Chemistry.'
-      );
-    });
-
-    it('gives the German no-deck variant an account subject', async () => {
-      await serviceFor('de').sendInactivityWarningEmail(
-        'de-user@example.com',
-        'tok-inact4',
-        null
-      );
-
-      const msg = lastMessage();
-      expect(msg.subject).toBe('Dein 2anki-Konto ist noch da');
-      expect(msg.html).toContain(
-        'Du hast dich bei 2anki angemeldet, aber noch keinen Stapel erstellt.'
-      );
-    });
-
-    it('says the whole account is deleted, naming decks only when there are some', async () => {
-      await serviceFor(null).sendInactivityWarningEmail(
-        'unknown@example.com',
-        'tok-inact5',
-        { deckName: 'Organic Chemistry' }
-      );
-      expect(lastMessage().html).toContain(
-        "If you don't sign in within 14 days, we'll delete your account and everything in it, including your decks on 2anki. Decks you already downloaded to Anki stay in Anki."
-      );
-
-      await serviceFor(null).sendInactivityWarningEmail(
-        'unknown@example.com',
-        'tok-inact6',
-        null
-      );
-      const noDeck = lastMessage().html;
-      expect(noDeck).toContain(
-        "We delete accounts that have been inactive for 6 months. If you don't sign in within 14 days, we'll delete your account. Signing in once keeps it."
-      );
-      expect(noDeck).not.toMatch(/decks on 2anki|downloaded to Anki|files/);
-    });
-
-    it('keeps the German no-deck fine print free of decks and files', async () => {
-      await serviceFor('de').sendInactivityWarningEmail(
-        'de-user@example.com',
-        'tok-inact7',
+        DELETES_ON,
         null
       );
 
       const html = lastMessage().html;
-      expect(html).toContain(
-        'Wenn du dich nicht innerhalb von 14 Tagen anmeldest, löschen wir dein Konto. Eine Anmeldung genügt, und es bleibt erhalten.'
+      const links = [...html.matchAll(/<a href="([^"]+)"/g)].map(
+        (match) => match[1]
       );
-      expect(html).not.toMatch(/Stapel auf 2anki|Dateien/);
+      expect(links).toEqual([
+        'https://2anki.net/r/email?t=tok-inact&c=inactivity&to=/login',
+        'https://2anki.net',
+      ]);
+      expect(html).toContain(`>${cta}</a>`);
+    });
+
+    it.each([null, 'de'])(
+      'carries no pass pitch and no unsubscribe link (%s)',
+      async (language) => {
+        await serviceFor(language).sendInactivityWarningEmail(
+          'reader@example.com',
+          'tok-inact',
+          DELETES_ON,
+          { deckName: 'Organic Chemistry' }
+        );
+
+        const { html, text } = lastMessage();
+        expect(html).not.toMatch(/Pass|unsubscribe|Abmelden|\{\{/i);
+        expect(text).not.toMatch(/Pass|unsubscribe|Abmelden/i);
+      }
+    );
+
+    it('says downloaded decks stay in Anki only when there are decks', async () => {
+      await serviceFor(null).sendInactivityWarningEmail(
+        'reader@example.com',
+        'tok-inact',
+        DELETES_ON,
+        { deckName: 'Organic Chemistry' }
+      );
+      expect(lastMessage().text).toContain(
+        'Decks you already downloaded to Anki stay in Anki.'
+      );
+
+      await serviceFor(null).sendInactivityWarningEmail(
+        'reader@example.com',
+        'tok-inact',
+        DELETES_ON,
+        null
+      );
+      expect(lastMessage().text).not.toMatch(/decks|downloaded/i);
+    });
+
+    it('keeps the German no-deck notice free of decks and files', async () => {
+      await serviceFor('de').sendInactivityWarningEmail(
+        'de-user@example.com',
+        'tok-inact',
+        DELETES_ON,
+        null
+      );
+
+      expect(lastMessage().html).not.toMatch(/Stapel|Dateien/);
+      expect(lastMessage().html).toContain('<html lang="de">');
     });
   });
 

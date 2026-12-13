@@ -1,0 +1,6 @@
+{
+  "id": "2026-12-13-inactive-account-notice",
+  "date": "2026-12-13",
+  "type": "fix",
+  "title": "The email before an inactive account is deleted names the date in its subject and has one button to sign in and keep it"
+}

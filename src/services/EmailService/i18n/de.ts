@@ -58,19 +58,16 @@ export const de: DeepPartial<EmailStrings> = {
     namelessRecipient: 'du',
   },
   inactivityWarning: {
-    subjectWithConversion: 'Deine Stapel auf 2anki sind noch da',
-    subjectNoConversion: 'Dein 2anki-Konto ist noch da',
+    subject: 'Dein 2anki-Konto wird am {{date}} gelöscht',
     bodyWithConversion:
-      'Dein letzter Stapel auf 2anki war {{deckName}}. Dein Konto ist bereit für die nächste Prüfung oder das nächste Kapitel. Füge einen Notion-Link ein oder lade eine Datei hoch, und du hast in unter einer Minute einen Stapel.',
+      'Wir löschen dein 2anki-Konto am {{date}}, weil es seit 6 Monaten nicht genutzt wurde. Deine Stapel auf 2anki werden mit gelöscht. Dein letzter Stapel war {{deckName}}. Eine Anmeldung vor diesem Datum genügt, und dein Konto bleibt erhalten.',
     bodyNoConversion:
-      'Du hast dich bei 2anki angemeldet, aber noch keinen Stapel erstellt. Wenn du so weit bist, füge einen Notion-Link ein oder lade eine Datei auf 2anki.net hoch. In unter einer Minute hast du einen Anki-Stapel.',
-    passLine:
-      'Brauchst du es nur für einen Endspurt? Ein Tagespass deckt einen ganzen Tag Konvertieren ab, ein Wochenpass eine ganze Woche. Einmal zahlen, kein Abo.',
-    cta: '2anki öffnen',
-    housekeepingWithConversion:
-      'Wir löschen Konten, die 6 Monate inaktiv waren. Wenn du dich nicht innerhalb von 14 Tagen anmeldest, löschen wir dein Konto mit allem, was darin ist, auch deine Stapel auf 2anki. Stapel, die du schon in Anki heruntergeladen hast, bleiben in Anki. Eine Anmeldung genügt, und dein Konto bleibt erhalten.',
-    housekeepingNoConversion:
-      'Wir löschen Konten, die 6 Monate inaktiv waren. Wenn du dich nicht innerhalb von 14 Tagen anmeldest, löschen wir dein Konto. Eine Anmeldung genügt, und es bleibt erhalten.',
+      'Wir löschen dein 2anki-Konto am {{date}}, weil es seit 6 Monaten nicht genutzt wurde. Eine Anmeldung vor diesem Datum genügt, und es bleibt erhalten.',
+    cta: 'Anmelden und Konto behalten',
+    followUpWithConversion:
+      'Stapel, die du schon in Anki heruntergeladen hast, bleiben in Anki. Wenn du das Konto nicht mehr brauchst, musst du nichts tun. Bei Fragen antworte einfach auf diese E-Mail.',
+    followUpNoConversion:
+      'Wenn du das Konto nicht mehr brauchst, musst du nichts tun. Bei Fragen antworte einfach auf diese E-Mail.',
     signoff: 'Das 2anki-Team',
   },
   abandonedCheckout: {
