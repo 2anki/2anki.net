@@ -11,8 +11,14 @@ import { emailHash } from '../lib/emailHash';
 import {
   accountHoldsAddress,
   addressCarriesPlan,
+  addressHasLinkedPlan,
   payerAddressIsProven,
 } from '../lib/subscriptions/payerAddressProof';
+import {
+  hasAnkifyAccess,
+  type AnkifyAccessSubscription,
+} from '../lib/ankify/access';
+import { UserPassRepository } from './UserPassRepository';
 import type { SignupCountryCount } from '../types/ops/BusinessMetrics';
 
 export type { SignupCountryCount };
@@ -21,6 +27,14 @@ export type { SignupCountryCount };
 export const RESET_TOKEN_TTL_MS = 15 * 60 * 1000;
 
 const NOTION_SIGNUP_ORIGIN = 'notion_oauth';
+
+const PLANS_READ_BY_ADDRESS: AnkifyAccessSubscription[] = [];
+
+interface FirstProofAccount {
+  id: number;
+  email: string;
+  password: string | null;
+}
 
 export type EmailChangeResult =
   | { ok: true }
@@ -683,28 +697,67 @@ class UsersRepository {
     });
   }
 
-  firstConfirmationQuery(
-    queryable: Knex | Knex.Transaction,
-    userId: string,
-    alsoSet: { password?: string }
-  ) {
+  firstConfirmationQuery(queryable: Knex | Knex.Transaction, userId: string) {
     return queryable(this.table)
-      .update({ email_verified: true, ...alsoSet })
+      .update({ email_verified: true })
       .where({ id: userId, email_verified: false });
   }
 
-  private async confirmEndingEarlierAccess(
+  private confirmFirstProof(
     userId: string,
-    alsoSet: { password?: string }
+    onFirstProof: (
+      trx: Knex.Transaction,
+      account: FirstProofAccount
+    ) => Promise<boolean>
   ): Promise<boolean> {
     return this.database.transaction(async (trx) => {
-      const flipped = await this.firstConfirmationQuery(trx, userId, alsoSet);
+      const flipped = await this.firstConfirmationQuery(trx, userId);
       if (flipped === 0) {
         return false;
       }
-      await this.endAccessOf(trx, userId);
-      return true;
+      const account: FirstProofAccount = await trx(this.table)
+        .where({ id: userId })
+        .first('id', 'email', 'password');
+      return onFirstProof(trx, account);
     });
+  }
+
+  private async holdsPaidAccessBesideOwnAddressPlan(
+    trx: Knex.Transaction,
+    account: FirstProofAccount
+  ): Promise<boolean> {
+    if (await addressCarriesPlan(trx, account.email)) {
+      return false;
+    }
+    const grants = await trx(this.table)
+      .where({ id: account.id })
+      .first('patreon', 'ankify_access');
+    if (
+      hasAnkifyAccess(
+        {
+          patreon: Boolean(grants?.patreon),
+          ankify_access: Boolean(grants?.ankify_access),
+        },
+        PLANS_READ_BY_ADDRESS,
+        ''
+      )
+    ) {
+      return true;
+    }
+    if (await addressHasLinkedPlan(trx, account.email)) {
+      return true;
+    }
+    const livePass = await new UserPassRepository(trx).findActive(
+      Number(account.id),
+      new Date()
+    );
+    return livePass != null;
+  }
+
+  private retirePassword(trx: Knex.Transaction, account: FirstProofAccount) {
+    return trx(this.table)
+      .where({ id: account.id })
+      .update({ password: retiredPassword(account.password) });
   }
 
   private async endAccessOf(
@@ -740,14 +793,33 @@ class UsersRepository {
   }
 
   markEmailVerifiedEndingEarlierAccess(userId: string): Promise<boolean> {
-    return this.confirmEndingEarlierAccess(userId, {
-      password: retiredPassword(),
+    return this.confirmFirstProof(userId, async (trx, account) => {
+      await this.retirePassword(trx, account);
+      await this.endAccessOf(trx, userId);
+      return true;
+    });
+  }
+
+  markEmailVerifiedKeepingPaidAccess(userId: string): Promise<boolean> {
+    return this.confirmFirstProof(userId, async (trx, account) => {
+      if (await this.holdsPaidAccessBesideOwnAddressPlan(trx, account)) {
+        return false;
+      }
+      await this.retirePassword(trx, account);
+      await this.endAccessOf(trx, userId);
+      return true;
     });
   }
 
   // The reset already replaced the password with one the mailbox owner chose.
   markEmailVerifiedAfterReset(userId: string): Promise<boolean> {
-    return this.confirmEndingEarlierAccess(userId, {});
+    return this.confirmFirstProof(userId, async (trx, account) => {
+      if (await this.holdsPaidAccessBesideOwnAddressPlan(trx, account)) {
+        return false;
+      }
+      await this.endAccessOf(trx, userId);
+      return true;
+    });
   }
 
   currentPasswordQuery(userId: string) {

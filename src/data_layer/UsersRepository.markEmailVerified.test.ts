@@ -33,6 +33,9 @@ describe('UsersRepository email confirmation', () => {
       t.text('email').notNullable();
       t.text('password').notNullable();
       t.boolean('email_verified').notNullable().defaultTo(false);
+      t.boolean('patreon').notNullable().defaultTo(false);
+      t.boolean('ankify_access').notNullable().defaultTo(false);
+      t.text('reset_token').nullable();
       t.text('created_at').nullable();
     });
     await database.schema.createTable('subscriptions', (t) => {
@@ -42,6 +45,13 @@ describe('UsersRepository email confirmation', () => {
       t.boolean('active').notNullable().defaultTo(false);
       t.text('payload').nullable();
       t.text('created_at').nullable();
+    });
+    await database.schema.createTable('user_passes', (t) => {
+      t.increments('id').primary();
+      t.integer('user_id').notNullable();
+      t.text('kind').notNullable();
+      t.timestamp('expires_at').notNullable();
+      t.text('stripe_payment_intent_id').notNullable();
     });
     await database.schema.createTable('access_tokens', (t) => {
       t.integer('owner').notNullable();
@@ -74,28 +84,61 @@ describe('UsersRepository email confirmation', () => {
     await database.destroy();
   });
 
-  const planStates = {
+  const ownAddressPlan = (active: boolean, status?: string) =>
+    database('subscriptions').insert({
+      email: ADDRESS,
+      active,
+      payload: JSON.stringify({ id: 'sub_1', status, metadata: {} }),
+      created_at: SUBSCRIBED,
+    });
+  const pass = (expiresAt: Date) =>
+    database('user_passes').insert({
+      user_id: 7,
+      kind: '7d',
+      expires_at: expiresAt,
+      stripe_payment_intent_id: 'pi_1',
+    });
+  const inAWeek = () => new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
+  const aWeekAgo = () => new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
+
+  const unpaidStates = {
     'no plan': async () => undefined,
-    'an active plan': () =>
+    'a plan on its address that ended': () => ownAddressPlan(false, 'canceled'),
+    'a pass that ran out': () => pass(aWeekAgo()),
+    'an ended plan linked from another address': () =>
       database('subscriptions').insert({
-        email: ADDRESS,
-        active: true,
-        payload: JSON.stringify({ id: 'sub_1', metadata: {} }),
-        created_at: SUBSCRIBED,
-      }),
-    'a plan that ended': () =>
-      database('subscriptions').insert({
-        email: ADDRESS,
+        email: 'payer@elsewhere.example',
+        linked_email: ADDRESS,
         active: false,
-        payload: JSON.stringify({
-          id: 'sub_1',
-          status: 'canceled',
-          metadata: {},
-        }),
-        created_at: SUBSCRIBED,
       }),
   };
-  const planCases = Object.keys(planStates) as Array<keyof typeof planStates>;
+  const ownAddressPlanStates = {
+    'an active plan on its address': () => ownAddressPlan(true),
+    'an active plan on its address and lifetime access': async () => {
+      await ownAddressPlan(true);
+      await database('users').where({ id: 7 }).update({ patreon: true });
+    },
+  };
+  const paidElsewhereStates = {
+    'lifetime access': () =>
+      database('users').where({ id: 7 }).update({ patreon: true }),
+    'an Ankify grant': () =>
+      database('users').where({ id: 7 }).update({ ankify_access: true }),
+    'a live pass': () => pass(inAWeek()),
+    'an active plan linked from another address': () =>
+      database('subscriptions').insert({
+        email: 'payer@elsewhere.example',
+        linked_email: ADDRESS,
+        active: true,
+      }),
+  };
+  type StateTable = Record<string, () => Promise<unknown>>;
+  const cases = (states: StateTable) => Object.keys(states);
+  const allStates: StateTable = {
+    ...unpaidStates,
+    ...ownAddressPlanStates,
+    ...paidElsewhereStates,
+  };
 
   const account = () => database('users').where({ id: 7 }).first();
   const sessions = () => database('access_tokens').pluck('token');
@@ -107,141 +150,208 @@ describe('UsersRepository email confirmation', () => {
   const confirmAlready = () =>
     database('users').where({ id: 7 }).update({ email_verified: true });
 
-  describe('markEmailVerifiedEndingEarlierAccess', () => {
-    it.each(planCases)(
-      'ends the sessions and password of an unconfirmed account with %s',
-      async (plan) => {
-        await planStates[plan]();
+  const expectAccessEnded = async () => {
+    await expect(sessions()).resolves.toEqual(['someone-else']);
+    for (const [table, ownerColumn, closedColumn] of OPEN_ACCESS_TABLES) {
+      await expect(
+        openTokens(table, ownerColumn, closedColumn)
+      ).resolves.toEqual([8]);
+    }
+  };
+  const expectAccessUntouched = async () => {
+    await expect(sessions()).resolves.toHaveLength(2);
+    for (const [table, ownerColumn, closedColumn] of OPEN_ACCESS_TABLES) {
+      await expect(
+        openTokens(table, ownerColumn, closedColumn)
+      ).resolves.toEqual([7, 8]);
+    }
+  };
+  const expectPasswordRetired = async () => {
+    const user = await account();
+    expect(Boolean(user.email_verified)).toBe(true);
+    expect(isRetiredPassword(user.password)).toBe(true);
+    expect(user.password).toBe(`retired:${STORED_HASH}`);
+    expect(bcrypt.compareSync('any password', user.password)).toBe(false);
+  };
+  const expectOnlyFlagChanged = async () => {
+    const user = await account();
+    expect(Boolean(user.email_verified)).toBe(true);
+    expect(user.password).toBe(STORED_HASH);
+    await expectAccessUntouched();
+  };
 
-        await repository.markEmailVerifiedEndingEarlierAccess('7');
+  describe('markEmailVerifiedKeepingPaidAccess', () => {
+    it.each(cases(unpaidStates))(
+      'ends the access and password of an unconfirmed account with %s',
+      async (state) => {
+        await allStates[state]();
 
-        const user = await account();
-        expect(Boolean(user.email_verified)).toBe(true);
-        expect(user.password).not.toBe(STORED_HASH);
-        expect(isRetiredPassword(user.password)).toBe(true);
-        expect(bcrypt.compareSync('any password', user.password)).toBe(false);
-        await expect(sessions()).resolves.toEqual(['someone-else']);
+        await expect(
+          repository.markEmailVerifiedKeepingPaidAccess('7')
+        ).resolves.toBe(true);
+
+        await expectPasswordRetired();
+        await expectAccessEnded();
       }
     );
 
+    it.each(cases(ownAddressPlanStates))(
+      'ends the access and password of an unconfirmed account with %s',
+      async (state) => {
+        await allStates[state]();
+
+        await expect(
+          repository.markEmailVerifiedKeepingPaidAccess('7')
+        ).resolves.toBe(true);
+
+        await expectPasswordRetired();
+        await expectAccessEnded();
+      }
+    );
+
+    it.each(cases(paidElsewhereStates))(
+      'changes nothing but the flag on an unconfirmed account with %s',
+      async (state) => {
+        await allStates[state]();
+
+        await expect(
+          repository.markEmailVerifiedKeepingPaidAccess('7')
+        ).resolves.toBe(false);
+
+        await expectOnlyFlagChanged();
+      }
+    );
+
+    it.each(cases(allStates))(
+      'changes nothing but the flag on a confirmed account with %s',
+      async (state) => {
+        await allStates[state]();
+        await confirmAlready();
+
+        await expect(
+          repository.markEmailVerifiedKeepingPaidAccess('7')
+        ).resolves.toBe(false);
+
+        await expectOnlyFlagChanged();
+      }
+    );
+
+    it('keeps the reset token a magic-link reset just set', async () => {
+      await database('users')
+        .where({ id: 7 })
+        .update({ reset_token: 'reset-token-from-the-link' });
+
+      await repository.markEmailVerifiedKeepingPaidAccess('7');
+
+      const user = await account();
+      expect(user.reset_token).toBe('reset-token-from-the-link');
+      expect(isRetiredPassword(user.password)).toBe(true);
+    });
+
     it('says it ended earlier access on the first confirmation only', async () => {
       await expect(
-        repository.markEmailVerifiedEndingEarlierAccess('7')
+        repository.markEmailVerifiedKeepingPaidAccess('7')
       ).resolves.toBe(true);
       await expect(
-        repository.markEmailVerifiedEndingEarlierAccess('7')
+        repository.markEmailVerifiedKeepingPaidAccess('7')
       ).resolves.toBe(false);
     });
 
     it('leaves a session created after the first confirmation alone on a second one', async () => {
-      await repository.markEmailVerifiedEndingEarlierAccess('7');
+      await repository.markEmailVerifiedKeepingPaidAccess('7');
       await database('access_tokens').insert({ owner: 7, token: 'after' });
 
-      await repository.markEmailVerifiedEndingEarlierAccess('7');
+      await repository.markEmailVerifiedKeepingPaidAccess('7');
 
       await expect(sessions()).resolves.toEqual(['someone-else', 'after']);
     });
 
-    it('flips the flag with a conditional update before it ends any access', async () => {
+    it('flips the flag with a conditional update before it reads or changes anything else', async () => {
       const statements: string[] = [];
       database.on('query', (query: { sql: string }) => {
         statements.push(query.sql);
       });
 
-      await repository.markEmailVerifiedEndingEarlierAccess('7');
+      await repository.markEmailVerifiedKeepingPaidAccess('7');
 
-      const touchingAccount = statements.filter((sql) =>
-        sql.includes('`users`')
+      expect(statements[0]).toMatch(/^begin/i);
+      expect(statements[1]).toBe(
+        'update `users` set `email_verified` = ? where `id` = ? and `email_verified` = ?'
       );
-      expect(touchingAccount).toHaveLength(1);
-      expect(touchingAccount[0]).toMatch(
-        /^update `users` set .* where `id` = \? and `email_verified` = \?$/
-      );
-      const flip = statements.indexOf(touchingAccount[0]);
       const firstEnd = statements.findIndex((sql) =>
         sql.startsWith('delete from `access_tokens`')
       );
-      expect(firstEnd).toBeGreaterThan(flip);
+      expect(firstEnd).toBeGreaterThan(1);
     });
+  });
 
-    it.each(OPEN_ACCESS_TABLES)(
-      'closes the %s of an unconfirmed account',
-      async (table, ownerColumn, closedColumn) => {
-        await repository.markEmailVerifiedEndingEarlierAccess('7');
+  describe('markEmailVerifiedEndingEarlierAccess', () => {
+    it.each(cases(allStates))(
+      'ends the access and password of an unconfirmed account with %s',
+      async (state) => {
+        await allStates[state]();
 
         await expect(
-          openTokens(table, ownerColumn, closedColumn)
-        ).resolves.toEqual([8]);
+          repository.markEmailVerifiedEndingEarlierAccess('7')
+        ).resolves.toBe(true);
+
+        await expectPasswordRetired();
+        await expectAccessEnded();
       }
     );
 
-    it.each(planCases)(
+    it.each(cases(allStates))(
       'changes nothing but the flag on a confirmed account with %s',
-      async (plan) => {
-        await planStates[plan]();
+      async (state) => {
+        await allStates[state]();
         await confirmAlready();
 
-        await repository.markEmailVerifiedEndingEarlierAccess('7');
+        await expect(
+          repository.markEmailVerifiedEndingEarlierAccess('7')
+        ).resolves.toBe(false);
 
-        expect((await account()).password).toBe(STORED_HASH);
-        await expect(sessions()).resolves.toHaveLength(2);
-        for (const [table, ownerColumn, closedColumn] of OPEN_ACCESS_TABLES) {
-          await expect(
-            openTokens(table, ownerColumn, closedColumn)
-          ).resolves.toEqual([7, 8]);
-        }
+        await expectOnlyFlagChanged();
       }
     );
   });
 
   describe('markEmailVerifiedAfterReset', () => {
-    it.each(planCases)(
-      'keeps the password a reset just set on an unconfirmed account with %s',
-      async (plan) => {
-        await planStates[plan]();
+    it.each([...cases(unpaidStates), ...cases(ownAddressPlanStates)])(
+      'ends the access but keeps the password a reset just set on an unconfirmed account with %s',
+      async (state) => {
+        await allStates[state]();
 
-        await repository.markEmailVerifiedAfterReset('7');
+        await expect(repository.markEmailVerifiedAfterReset('7')).resolves.toBe(
+          true
+        );
 
         const user = await account();
         expect(Boolean(user.email_verified)).toBe(true);
         expect(user.password).toBe(STORED_HASH);
-        await expect(sessions()).resolves.toEqual(['someone-else']);
+        await expectAccessEnded();
       }
     );
 
-    it.each(OPEN_ACCESS_TABLES)(
-      'closes the %s of an unconfirmed account',
-      async (table, ownerColumn, closedColumn) => {
-        await repository.markEmailVerifiedAfterReset('7');
+    it.each(cases(paidElsewhereStates))(
+      'changes nothing but the flag on an unconfirmed account with %s',
+      async (state) => {
+        await allStates[state]();
 
-        await expect(
-          openTokens(table, ownerColumn, closedColumn)
-        ).resolves.toEqual([8]);
+        await expect(repository.markEmailVerifiedAfterReset('7')).resolves.toBe(
+          false
+        );
+
+        await expectOnlyFlagChanged();
       }
     );
-
-    it('says it ended earlier access on the first confirmation only', async () => {
-      await expect(repository.markEmailVerifiedAfterReset('7')).resolves.toBe(
-        true
-      );
-      await expect(repository.markEmailVerifiedAfterReset('7')).resolves.toBe(
-        false
-      );
-    });
 
     it('changes nothing but the flag on a confirmed account', async () => {
-      await planStates['an active plan']();
+      await ownAddressPlan(true);
       await confirmAlready();
 
       await repository.markEmailVerifiedAfterReset('7');
 
-      expect((await account()).password).toBe(STORED_HASH);
-      await expect(sessions()).resolves.toHaveLength(2);
-      for (const [table, ownerColumn, closedColumn] of OPEN_ACCESS_TABLES) {
-        await expect(
-          openTokens(table, ownerColumn, closedColumn)
-        ).resolves.toEqual([7, 8]);
-      }
+      await expectOnlyFlagChanged();
     });
   });
 });
@@ -256,13 +366,13 @@ describe('UsersRepository email confirmation SQL (pg dialect)', () => {
 
   it('flips only a row that is still unconfirmed, so a second proof ends nothing', () => {
     const { sql, bindings } = repository
-      .firstConfirmationQuery(pg, '7', { password: 'retired:x' })
+      .firstConfirmationQuery(pg, '7')
       .toSQL();
 
     expect(sql).toBe(
-      'update "users" set "email_verified" = ?, "password" = ? where "id" = ? and "email_verified" = ?'
+      'update "users" set "email_verified" = ? where "id" = ? and "email_verified" = ?'
     );
-    expect(bindings).toEqual([true, 'retired:x', '7', false]);
+    expect(bindings).toEqual([true, '7', false]);
   });
 
   it('reads the current password under a share lock, so it waits for a confirmation in flight', () => {

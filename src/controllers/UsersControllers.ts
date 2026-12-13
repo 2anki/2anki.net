@@ -148,12 +148,6 @@ interface UnboundCallbackRefusal {
   signInAgain: string;
 }
 
-function refuseLogin(res: express.Response, storedPassword: unknown) {
-  const message = 'Wrong email or password.';
-  const hint = loginFailureHint(storedPassword);
-  return res.status(401).json(hint == null ? { message } : { message, hint });
-}
-
 class UsersController {
   constructor(
     private readonly userService: UsersService,
@@ -255,6 +249,20 @@ class UsersController {
     }
   }
 
+  private refuseLogin(
+    res: express.Response,
+    storedPassword: unknown,
+    attemptedPassword: string
+  ) {
+    const message = 'Wrong email or password.';
+    const hint = loginFailureHint(
+      storedPassword,
+      attemptedPassword,
+      (plain, hash) => this.authService.comparePassword(plain, hash)
+    );
+    return res.status(401).json(hint == null ? { message } : { message, hint });
+  }
+
   async login(
     req: express.Request,
     res: express.Response,
@@ -276,7 +284,7 @@ class UsersController {
 
       const isMatch = this.authService.comparePassword(password, user.password);
       if (!isMatch) {
-        return refuseLogin(res, user.password);
+        return this.refuseLogin(res, user.password, password);
       }
 
       const token = await this.authService.newJWTToken(user.id);
@@ -288,7 +296,7 @@ class UsersController {
           user.password
         );
         if (!session.kept) {
-          return refuseLogin(res, session.currentPassword);
+          return this.refuseLogin(res, session.currentPassword, password);
         }
         await this.userService.updateLastLoginAt(user.id.toString());
         res.cookie('token', token, sessionCookieOptions());

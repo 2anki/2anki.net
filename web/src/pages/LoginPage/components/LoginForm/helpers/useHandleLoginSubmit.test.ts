@@ -218,10 +218,16 @@ describe('useHandleLoginSubmit wrong-password hints', () => {
     return (onError.mock.calls[0][0] as Error).message;
   };
 
-  it('tells someone whose password confirmation retired to reset it or send a sign-in link', async () => {
+  it('tells someone who typed the password confirmation retired to use Forgot your password? or a login link, without saying it was wrong', async () => {
     await expect(submitWithHint('password_retired')).resolves.toBe(
-      'Wrong email or password. Try again or reset your password. ' +
-        'Confirming your email replaced the earlier password. Reset your password or send a sign-in link.'
+      'This password stopped working when the email address was confirmed. ' +
+        'Use "Forgot your password?" or send a login link.'
+    );
+  });
+
+  it('says only wrong email or password for a hint it does not know', async () => {
+    await expect(submitWithHint('toString')).resolves.toBe(
+      'Wrong email or password. Try again or reset your password.'
     );
   });
 

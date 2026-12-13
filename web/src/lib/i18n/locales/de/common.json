@@ -436,7 +436,7 @@
       "magicLinkError": "Wir konnten deinen Anmeldelink gerade nicht senden. Versuch es in einer Minute erneut oder verwende unten dein Passwort.",
       "wrongCredentials": "Falsche E-Mail oder falsches Passwort. Versuch es erneut oder setz dein Passwort zurück.",
       "googleAccountHint": "Dieses Konto nutzt die Anmeldung mit Google — verwende „Sign in with Google“ oder lass dir einen Anmeldelink senden.",
-      "passwordRetiredHint": "Mit der Bestätigung deiner E-Mail-Adresse wurde das frühere Passwort ersetzt. Setze dein Passwort zurück oder lass dir einen Anmeldelink senden.",
+      "passwordRetiredHint": "Dieses Passwort gilt nicht mehr, seit die E-Mail-Adresse bestätigt wurde. Nutze „Passwort vergessen?“ oder lass dir einen Anmeldelink senden.",
       "usePassword": "Stattdessen Passwort verwenden",
       "forgotPassword": "Passwort vergessen?",
       "orUseProvider": "Oder einen Anbieter verwenden",

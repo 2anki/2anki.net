@@ -30,6 +30,19 @@ describe('login password-error i18n key parity', () => {
   );
 
   it.each(LANGS)(
+    '%s names its own Forgot your password? link and no wrong-password sentence in the retired-password hint',
+    (lang) => {
+      const keys = loginKeys(lang);
+      expect(keys.passwordRetiredHint).toEqual(
+        expect.stringContaining(String(keys.forgotPassword))
+      );
+      expect(keys.passwordRetiredHint).not.toEqual(
+        expect.stringContaining(String(keys.wrongCredentials))
+      );
+    }
+  );
+
+  it.each(LANGS)(
     '%s keeps the Google OAuth label verbatim in the hint',
     (lang) => {
       expect(loginKeys(lang).googleAccountHint).toEqual(

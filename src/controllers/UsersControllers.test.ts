@@ -2470,11 +2470,20 @@ describe('UsersController.login — Notion-aware redirect', () => {
     );
   });
 
+  const EARLIER_HASH = '$2b$12$earlier';
+  const matchesEarlierPassword = () =>
+    vi.fn(
+      (plain: string, hash: string) =>
+        plain === SAMPLE_PW &&
+        (hash === EARLIER_HASH || hash === '$2b$12$stored')
+    );
+
   it('refuses the login without a cookie when a confirmation retired the password while it ran', async () => {
     const { controller } = buildLoginController({
+      comparePassword: matchesEarlierPassword(),
       confirmSessionPassword: vi.fn().mockResolvedValue({
         kept: false,
-        currentPassword: retiredPassword(),
+        currentPassword: retiredPassword('$2b$12$stored'),
       }),
     });
     const res = buildLoginRes();
@@ -2489,10 +2498,10 @@ describe('UsersController.login — Notion-aware redirect', () => {
     expect(res.cookie).not.toHaveBeenCalled();
   });
 
-  it('tells someone trying a password that confirmation retired how to get back in', async () => {
+  it('tells someone who typed the password that confirmation retired how to get back in', async () => {
     const { controller } = buildLoginController({
-      comparePassword: vi.fn().mockReturnValue(false),
-      storedPassword: retiredPassword(),
+      comparePassword: matchesEarlierPassword(),
+      storedPassword: retiredPassword(EARLIER_HASH),
     });
     const res = buildLoginRes();
 
@@ -2503,6 +2512,41 @@ describe('UsersController.login — Notion-aware redirect', () => {
       message: 'Wrong email or password.',
       hint: 'password_retired',
     });
+    expect(res.cookie).not.toHaveBeenCalled();
+  });
+
+  it('answers any other password on an account with a retired one exactly as it answers an unknown address', async () => {
+    const { controller } = buildLoginController({
+      comparePassword: vi.fn().mockReturnValue(false),
+      storedPassword: retiredPassword(EARLIER_HASH),
+    });
+    const res = buildLoginRes();
+    const unknownAddressController = new UsersController(
+      {
+        getUserFrom: vi.fn().mockResolvedValue(undefined),
+      } as unknown as UsersService,
+      {
+        isValidLogin: vi.fn().mockReturnValue(true),
+      } as unknown as AuthenticationService,
+      {} as ReturnType<typeof import('../data_layer').getDatabase>
+    );
+    const unknownAddressRes = buildLoginRes();
+
+    await controller.login(passwordLoginReq(), res, vi.fn());
+    await unknownAddressController.login(
+      passwordLoginReq(),
+      unknownAddressRes,
+      vi.fn()
+    );
+
+    expect(res.status).toHaveBeenCalledWith(401);
+    expect(unknownAddressRes.status).toHaveBeenCalledWith(401);
+    expect(res.json.mock.calls[0][0]).toEqual({
+      message: 'Wrong email or password.',
+    });
+    expect(res.json.mock.calls[0][0]).toEqual(
+      unknownAddressRes.json.mock.calls[0][0]
+    );
   });
 
   it('keeps the Google hint for a stored password that is not a bcrypt hash', async () => {
