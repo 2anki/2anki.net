@@ -8,8 +8,5 @@
   "suppressedSupportOnly": "Мы не можем писать на {{email}}: этот адрес не принял прошлое письмо или отписался от рассылки. Напиши на support@2anki.net, чтобы восстановить адрес.",
   "error": "Не удалось отправить ссылку. Попробуй ещё раз через минуту.",
   "orProvider": "Или войди с адресом {{email}} через один из вариантов:",
-  "noMethods": "Напиши на support@2anki.net, чтобы подтвердить этот адрес.",
-  "signInGoogle": "Войти через Google",
-  "signInApple": "Войти через Apple",
-  "signInMicrosoft": "Войти через Microsoft"
+  "noMethods": "Напиши на support@2anki.net, чтобы подтвердить этот адрес."
 }

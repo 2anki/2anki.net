@@ -8,8 +8,5 @@
   "suppressedSupportOnly": "No podemos escribir a {{email}}: esta dirección rechazó un correo anterior o se dio de baja. Escribe a support@2anki.net para restaurarla.",
   "error": "No se pudo enviar el enlace. Inténtalo de nuevo en un minuto.",
   "orProvider": "O inicia sesión con {{email}} en una de estas opciones:",
-  "noMethods": "Escribe a support@2anki.net para confirmar esta dirección.",
-  "signInGoogle": "Iniciar sesión con Google",
-  "signInApple": "Iniciar sesión con Apple",
-  "signInMicrosoft": "Iniciar sesión con Microsoft"
+  "noMethods": "Escribe a support@2anki.net para confirmar esta dirección."
 }

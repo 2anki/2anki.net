@@ -83,16 +83,22 @@ describe('PlanUnlockNotice focus and live region', () => {
     expect(magicLinkCalls).toHaveLength(1);
   });
 
-  test.each([
-    ['de', 'Mit Apple anmelden'],
-    ['ja', 'Apple でサインイン'],
-  ])('names the Apple sign-in in %s', async (lang, label) => {
-    await i18n.changeLanguage(lang);
-    mockServer(['apple']);
-    renderNotice();
+  test.each(['de', 'ja'])(
+    'keeps the provider sign-in labels verbatim in %s, as the sign-in page does',
+    async (lang) => {
+      await i18n.changeLanguage(lang);
+      mockServer(['google', 'apple', 'microsoft']);
+      renderNotice();
 
-    expect(
-      await screen.findByRole('link', { name: new RegExp(label) })
-    ).toBeInTheDocument();
-  });
+      for (const label of [
+        'Sign in with Google',
+        'Sign in with Apple',
+        'Sign in with Microsoft',
+      ]) {
+        expect(
+          await screen.findByRole('link', { name: new RegExp(label) })
+        ).toBeInTheDocument();
+      }
+    }
+  );
 });

@@ -8,8 +8,5 @@
   "suppressedSupportOnly": "Nous ne pouvons pas écrire à {{email}} : cette adresse a rejeté un e-mail précédent ou s'est désabonnée. Écris à support@2anki.net pour la rétablir.",
   "error": "Impossible d'envoyer le lien. Réessaie dans une minute.",
   "orProvider": "Ou connecte-toi avec {{email}} via l'une de ces options :",
-  "noMethods": "Écris à support@2anki.net pour confirmer cette adresse.",
-  "signInGoogle": "Se connecter avec Google",
-  "signInApple": "Se connecter avec Apple",
-  "signInMicrosoft": "Se connecter avec Microsoft"
+  "noMethods": "Écris à support@2anki.net pour confirmer cette adresse."
 }

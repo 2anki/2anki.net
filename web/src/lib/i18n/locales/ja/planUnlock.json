@@ -8,8 +8,5 @@
   "suppressedSupportOnly": "{{email}} にはメールを送れません。このアドレスは以前のメールを受け取れなかったか、配信を停止しています。復旧するには support@2anki.net に連絡してください。",
   "error": "リンクを送信できませんでした。1分後にもう一度お試しください。",
   "orProvider": "または、{{email}} で次のいずれかからサインインしてください：",
-  "noMethods": "このアドレスを確認するには support@2anki.net に連絡してください。",
-  "signInGoogle": "Google でサインイン",
-  "signInApple": "Apple でサインイン",
-  "signInMicrosoft": "Microsoft でサインイン"
+  "noMethods": "このアドレスを確認するには support@2anki.net に連絡してください。"
 }

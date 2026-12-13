@@ -8,8 +8,5 @@
   "suppressedSupportOnly": "We kunnen {{email}} niet mailen: dit adres heeft een eerdere e-mail geweigerd of zich afgemeld. Mail support@2anki.net om het te herstellen.",
   "error": "De link kon niet worden verstuurd. Probeer het over een minuut opnieuw.",
   "orProvider": "Of log in met {{email}} via een van deze:",
-  "noMethods": "Mail support@2anki.net om dit adres te bevestigen.",
-  "signInGoogle": "Inloggen met Google",
-  "signInApple": "Inloggen met Apple",
-  "signInMicrosoft": "Inloggen met Microsoft"
+  "noMethods": "Mail support@2anki.net om dit adres te bevestigen."
 }

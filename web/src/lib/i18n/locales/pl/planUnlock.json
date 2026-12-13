@@ -8,8 +8,5 @@
   "suppressedSupportOnly": "Nie możemy wysłać wiadomości na {{email}}: ten adres odrzucił wcześniejszy e-mail lub się wypisał. Napisz na support@2anki.net, aby go przywrócić.",
   "error": "Nie udało się wysłać linku. Spróbuj ponownie za minutę.",
   "orProvider": "Albo zaloguj się adresem {{email}} przez jedną z tych opcji:",
-  "noMethods": "Napisz na support@2anki.net, aby potwierdzić ten adres.",
-  "signInGoogle": "Zaloguj się przez Google",
-  "signInApple": "Zaloguj się przez Apple",
-  "signInMicrosoft": "Zaloguj się przez Microsoft"
+  "noMethods": "Napisz na support@2anki.net, aby potwierdzić ten adres."
 }

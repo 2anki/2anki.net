@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { useLocation } from 'react-router-dom';
 import { track } from '../../lib/analytics/track';
 import { get2ankiApi } from '../../lib/backend/get2ankiApi';
+import { getVisibleText } from '../../lib/text/getVisibleText';
 import {
   getPlanUnlock,
   PlanUnlockMethod,
@@ -125,21 +126,21 @@ export function PlanUnlockNotice() {
           <div className={styles.providers}>
             {providers.includes('google') && (
               <WithGoogleLink
-                text={t('signInGoogle')}
+                text={getVisibleText('navigation.login.google')}
                 redirect={returnTo}
                 onSelect={() => choose('google')}
               />
             )}
             {providers.includes('apple') && (
               <WithAppleLink
-                text={t('signInApple')}
+                text="Sign in with Apple"
                 redirect={returnTo}
                 onSelect={() => choose('apple')}
               />
             )}
             {providers.includes('microsoft') && (
               <WithMicrosoftLink
-                text={t('signInMicrosoft')}
+                text={getVisibleText('navigation.login.microsoft')}
                 redirect={returnTo}
                 onSelect={() => choose('microsoft')}
               />

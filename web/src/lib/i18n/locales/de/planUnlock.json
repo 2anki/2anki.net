@@ -8,8 +8,5 @@
   "suppressedSupportOnly": "Wir können {{email}} nicht anschreiben: Diese Adresse hat eine frühere E-Mail abgewiesen oder sich abgemeldet. Schreib an support@2anki.net, um sie wiederherzustellen.",
   "error": "Der Link konnte nicht gesendet werden. Versuch es in einer Minute erneut.",
   "orProvider": "Oder melde dich mit {{email}} bei einem dieser Anbieter an:",
-  "noMethods": "Schreib an support@2anki.net, um diese Adresse zu bestätigen.",
-  "signInGoogle": "Mit Google anmelden",
-  "signInApple": "Mit Apple anmelden",
-  "signInMicrosoft": "Mit Microsoft anmelden"
+  "noMethods": "Schreib an support@2anki.net, um diese Adresse zu bestätigen."
 }

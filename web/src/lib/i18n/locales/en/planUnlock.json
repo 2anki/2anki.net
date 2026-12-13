@@ -8,8 +8,5 @@
   "suppressedSupportOnly": "We can't email {{email}}: this address bounced an earlier email or unsubscribed. Write to support@2anki.net to restore it.",
   "error": "Couldn't send the link. Try again in a minute.",
   "orProvider": "Or sign in with {{email}} at one of these:",
-  "noMethods": "Write to support@2anki.net to confirm this address.",
-  "signInGoogle": "Sign in with Google",
-  "signInApple": "Sign in with Apple",
-  "signInMicrosoft": "Sign in with Microsoft"
+  "noMethods": "Write to support@2anki.net to confirm this address."
 }
