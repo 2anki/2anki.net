@@ -270,10 +270,7 @@ class UsersService {
     if (method === 'password_reset') {
       return this.repository.markEmailVerifiedAfterReset(userId);
     }
-    if (method === 'notion') {
-      return this.repository.markEmailVerifiedEndingEarlierAccess(userId);
-    }
-    return this.repository.markEmailVerified(userId);
+    return this.repository.markEmailVerifiedEndingEarlierAccess(userId);
   }
 
   async markEmailVerified(userId: string, method: EmailVerificationMethod) {

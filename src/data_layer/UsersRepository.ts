@@ -684,19 +684,12 @@ class UsersRepository {
     });
   }
 
-  // Someone just proved this mailbox. Every paid row lands on it, and signup
-  // proved nothing, so whoever set this account up loses its sessions, MCP
-  // access and pending email change, or the plan would go to them too. Returns
-  // whether it did.
   private async endAccessOfUnprovenHolder(
     trx: Knex.Transaction,
     userId: string
   ): Promise<boolean> {
     const unprovenAddress = await this.unprovenAddressOf(trx, userId);
     if (unprovenAddress == null) {
-      return false;
-    }
-    if (!(await addressCarriesPlan(trx, unprovenAddress))) {
       return false;
     }
     await this.endAccessOf(trx, userId);
@@ -742,24 +735,6 @@ class UsersRepository {
   }
 
   markEmailVerifiedEndingEarlierAccess(userId: string) {
-    return this.database.transaction(async (trx) => {
-      const unprovenAddress = await this.unprovenAddressOf(trx, userId);
-      if (unprovenAddress != null) {
-        await this.endAccessOf(trx, userId);
-      }
-      return trx(this.table)
-        .where({ id: userId })
-        .update({
-          email_verified: true,
-          ...(unprovenAddress == null
-            ? {}
-            : { password: await bcrypt.hash(randomUUID(), 12) }),
-        });
-    });
-  }
-
-  // The mailbox owner signs back in with a link or a reset.
-  markEmailVerified(userId: string) {
     return this.database.transaction(async (trx) => {
       const ended = await this.endAccessOfUnprovenHolder(trx, userId);
       return trx(this.table)
