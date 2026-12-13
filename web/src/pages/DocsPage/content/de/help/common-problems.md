@@ -43,13 +43,13 @@ Prüfe die [Statusseite](/status) — sie zeigt, ob API, Datenbank und Notion-Ve
 
 **Wie du es behebst.** Lade die Quelle hoch, aus der du das Deck gemacht hast (HTML-Export, Markdown, PDF, CSV) — nicht das Deck selbst. Um eine `.apkg` zu öffnen, die du schon hast, siehe [Öffne dein Deck in Anki](/documentation/start-here/open-in-anki/). Um es als PDF zu drucken oder zu teilen, nutze [Print Decks](/print/).
 
-## "PDF exceeds maximum page limit of 100 for free and anonymous users."
+## "Diese Datei hat mehr als 100 Seiten und liegt damit ohne Tarif über dem Limit."
 
-**Was du gesehen hast.** Ein PDF-Upload schlägt direkt nach dem Absenden fehl.
+**Was du gesehen hast.** Ein Upload einer PDF- oder Foliendatei schlägt fehl, und Meine Stapel zeigt diese Meldung.
 
 **Warum es passiert ist.** Kostenlose Konten begrenzen PDFs auf 100 Seiten, wenn die Seiten zu Bildkarten werden, damit die Konvertierung schnell und kostenlos bleibt.
 
-**Wie du es behebst.** Teile das PDF in kleinere Dateien (jeder PDF-Reader hat eine „Teilen“-Option), oder [abonniere](/pricing/), um die Grenze zu entfernen. Siehe [Grenzen und Kontingente](/documentation/help/limits/) für die vollständige Liste.
+**Wie du es behebst.** Teile das PDF in kleinere Dateien (jeder PDF-Reader hat eine „Teilen“-Option), und konvertiere jeden Teil, oder [wähle einen Tarif](/pricing/), um sie in einem Durchgang zu konvertieren. Siehe [Grenzen und Kontingente](/documentation/help/limits/) für die vollständige Liste.
 
 ## "This PDF is password-protected."
 

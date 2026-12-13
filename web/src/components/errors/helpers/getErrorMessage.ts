@@ -247,6 +247,11 @@ const UPLOAD_CODE_DEFAULTS: Partial<
     detail:
       'Remove the password in your PDF reader, save a copy, and upload that.',
   },
+  pdf_page_limit: {
+    title: 'This file has more than 100 pages, over the limit without a plan.',
+    detail:
+      'Split it into parts of 100 pages or fewer and convert each one, or choose a plan to convert it in one go.',
+  },
   invalid_markup: {
     title: "Part of this file has formatting we couldn't read.",
     detail:

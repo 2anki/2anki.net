@@ -1,0 +1,6 @@
+{
+  "id": "2026-12-13-pdf-page-limit-reason",
+  "date": "2026-12-13",
+  "type": "fix",
+  "title": "A PDF over the 100-page free limit says so in My decks, with how to split it, instead of a generic error"
+}

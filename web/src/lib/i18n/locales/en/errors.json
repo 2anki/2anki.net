@@ -131,6 +131,10 @@
       "title": "This upload is too large to process.",
       "detail": "Split it into smaller uploads and try again."
     },
+    "pdf_page_limit": {
+      "title": "This file has more than 100 pages, over the limit without a plan.",
+      "detail": "Split it into parts of 100 pages or fewer and convert each one, or choose a plan to convert it in one go."
+    },
     "zip_partly_recovered": {
       "title": "Part of this zip couldn't be read, so some files may be missing. Download or zip the files again, then upload the new zip."
     },

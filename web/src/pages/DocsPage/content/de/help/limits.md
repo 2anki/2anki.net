@@ -35,7 +35,7 @@ Free umfasst anonyme und angemeldete Nutzer ohne kostenpflichtigen Plan.
 
 Die Grenze zählt Seiten, die zu Bildkarten werden (**Zwei Seiten pro Karte**, **Eine Karte pro Seite**), und die Folien einer PowerPoint-Datei, die als Bilder gerendert werden; ein PDF, das eine Karte pro Überschrift ergibt, hat keine Seitengrenze.
 
-PDFs über dem kostenlosen Limit geben zurück: _PDF exceeds maximum page limit of 100 for free and anonymous users._
+PDFs über dem kostenlosen Limit schlagen fehl mit: _Diese Datei hat mehr als 100 Seiten und liegt damit ohne Tarif über dem Limit._
 
 ## KI-generierte Karteikarten
 

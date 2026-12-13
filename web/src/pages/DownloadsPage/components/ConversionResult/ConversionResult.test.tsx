@@ -792,6 +792,27 @@ describe('ConversionResult — failed variant', () => {
     expect(screen.getByText(shown)).toBeInTheDocument();
   });
 
+  it('words a file over the free page limit from its own copy', () => {
+    render(
+      <MemoryRouter>
+        <ConversionResult
+          variant="failed"
+          title="Lecture scans"
+          failureReason="This file has more than 100 pages, over the limit without a plan. Split it into parts of 100 pages or fewer and convert each one, or choose a plan to convert it in one go."
+          source="upload"
+          onMapColumns={vi.fn()}
+        />
+      </MemoryRouter>
+    );
+
+    expect(
+      screen.getByText(
+        'This file has more than 100 pages, over the limit without a plan. Split it into parts of 100 pages or fewer and convert each one, or choose a plan to convert it in one go.'
+      )
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/On iPhone or iPad\?/)).toBeNull();
+  });
+
   it('words a damaged zip from its own copy, not the stored sentence', () => {
     render(
       <MemoryRouter>

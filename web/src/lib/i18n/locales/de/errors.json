@@ -131,6 +131,10 @@
       "title": "Dieser Upload ist zu groß für die Verarbeitung.",
       "detail": "Teile ihn in kleinere Uploads auf und versuche es erneut."
     },
+    "pdf_page_limit": {
+      "title": "Diese Datei hat mehr als 100 Seiten und liegt damit ohne Tarif über dem Limit.",
+      "detail": "Teile sie in Abschnitte mit höchstens 100 Seiten auf und konvertiere jeden einzeln, oder wähle einen Tarif, um sie in einem Durchgang zu konvertieren."
+    },
     "zip_partly_recovered": {
       "title": "Ein Teil dieser ZIP-Datei konnte nicht gelesen werden, daher fehlen vielleicht einige Dateien. Lade die Dateien erneut herunter oder packe sie neu und lade dann die neue ZIP hoch."
     },
