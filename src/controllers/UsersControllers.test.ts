@@ -118,6 +118,7 @@ import NotionRepository from '../data_layer/NotionRespository';
 import { SESSION_MAX_AGE_MS } from '../shared/session';
 import { track } from '../services/events/track';
 import { getFeatureFlag } from '../lib/featureFlags/getFeatureFlag';
+import { retiredPassword } from '../lib/User/retiredPassword';
 import {
   magicLinkBindingCookieName,
   magicLinkBindingFor,
@@ -594,7 +595,7 @@ describe('UsersController.verifyEmail', () => {
     const verifyMagicToken = vi
       .fn()
       .mockResolvedValue({ userId: 7, purpose: 'verify_email' });
-    const markEmailVerified = vi.fn().mockResolvedValue(1);
+    const markEmailVerified = vi.fn().mockResolvedValue(false);
     const authGetUserFrom = vi.fn().mockResolvedValue({ id: 7 });
     const { controller } = buildVerifyEmailController({
       verifyMagicToken,
@@ -611,6 +612,50 @@ describe('UsersController.verifyEmail', () => {
     await controller.verifyEmail(req, res, next);
 
     expect(markEmailVerified).toHaveBeenCalledWith('7', 'email_link');
+    expect(res.redirect).toHaveBeenCalledWith('/account?verified=1');
+  });
+
+  it('sends a signed-in clicker to /login?verified=1 when the confirmation ended their session', async () => {
+    const { controller } = buildVerifyEmailController({
+      verifyMagicToken: vi
+        .fn()
+        .mockResolvedValue({ userId: 7, purpose: 'verify_email' }),
+      markEmailVerified: vi.fn().mockResolvedValue(true),
+      authGetUserFrom: vi.fn().mockResolvedValue({ id: 7 }),
+    });
+    const res = buildVerifyEmailRes();
+
+    await controller.verifyEmail(
+      {
+        params: { token: 'valid-verify-tok' },
+        cookies: { token: 'session' },
+      } as unknown as express.Request,
+      res,
+      vi.fn()
+    );
+
+    expect(res.redirect).toHaveBeenCalledWith('/login?verified=1');
+  });
+
+  it('keeps a clicker signed in to another account on /account?verified=1', async () => {
+    const { controller } = buildVerifyEmailController({
+      verifyMagicToken: vi
+        .fn()
+        .mockResolvedValue({ userId: 7, purpose: 'verify_email' }),
+      markEmailVerified: vi.fn().mockResolvedValue(true),
+      authGetUserFrom: vi.fn().mockResolvedValue({ id: 9 }),
+    });
+    const res = buildVerifyEmailRes();
+
+    await controller.verifyEmail(
+      {
+        params: { token: 'valid-verify-tok' },
+        cookies: { token: 'session' },
+      } as unknown as express.Request,
+      res,
+      vi.fn()
+    );
+
     expect(res.redirect).toHaveBeenCalledWith('/account?verified=1');
   });
 
@@ -2291,8 +2336,14 @@ describe('UsersController.login — Notion-aware redirect', () => {
     comparePassword?: Mock;
     newJWTToken?: Mock;
     persistToken?: Mock;
+    confirmSessionPassword?: Mock;
+    storedPassword?: string;
   }) => {
-    const mockUser = { id: 5, email: 'u@example.com', pw: 'mock' };
+    const mockUser = {
+      id: 5,
+      email: 'u@example.com',
+      password: overrides?.storedPassword ?? '$2b$12$stored',
+    };
     const userService = {
       getUserFrom: vi.fn().mockResolvedValue(mockUser),
       updateLastLoginAt: vi.fn().mockResolvedValue(undefined),
@@ -2305,6 +2356,9 @@ describe('UsersController.login — Notion-aware redirect', () => {
         overrides?.newJWTToken ?? vi.fn().mockResolvedValue('login-jwt'),
       persistToken:
         overrides?.persistToken ?? vi.fn().mockResolvedValue(undefined),
+      confirmSessionPassword:
+        overrides?.confirmSessionPassword ??
+        vi.fn().mockResolvedValue({ kept: true }),
     } as unknown as AuthenticationService;
     const controller = new UsersController(
       userService,
@@ -2395,6 +2449,75 @@ describe('UsersController.login — Notion-aware redirect', () => {
 
     const payload = res.json.mock.calls[0][0];
     expect(payload.redirect).toBe('/pricing?ref=mcp&interval=year&r=1');
+  });
+
+  const passwordLoginReq = () =>
+    ({
+      body: { email: 'u@example.com', password: SAMPLE_PW },
+      query: {},
+    }) as unknown as express.Request;
+
+  it('checks the password it compared against the stored one after it saves the session', async () => {
+    const confirmSessionPassword = vi.fn().mockResolvedValue({ kept: true });
+    const { controller } = buildLoginController({ confirmSessionPassword });
+
+    await controller.login(passwordLoginReq(), buildLoginRes(), vi.fn());
+
+    expect(confirmSessionPassword).toHaveBeenCalledWith(
+      'login-jwt',
+      '5',
+      '$2b$12$stored'
+    );
+  });
+
+  it('refuses the login without a cookie when a confirmation retired the password while it ran', async () => {
+    const { controller } = buildLoginController({
+      confirmSessionPassword: vi.fn().mockResolvedValue({
+        kept: false,
+        currentPassword: retiredPassword(),
+      }),
+    });
+    const res = buildLoginRes();
+
+    await controller.login(passwordLoginReq(), res, vi.fn());
+
+    expect(res.status).toHaveBeenCalledWith(401);
+    expect(res.json).toHaveBeenCalledWith({
+      message: 'Wrong email or password.',
+      hint: 'password_retired',
+    });
+    expect(res.cookie).not.toHaveBeenCalled();
+  });
+
+  it('tells someone trying a password that confirmation retired how to get back in', async () => {
+    const { controller } = buildLoginController({
+      comparePassword: vi.fn().mockReturnValue(false),
+      storedPassword: retiredPassword(),
+    });
+    const res = buildLoginRes();
+
+    await controller.login(passwordLoginReq(), res, vi.fn());
+
+    expect(res.status).toHaveBeenCalledWith(401);
+    expect(res.json).toHaveBeenCalledWith({
+      message: 'Wrong email or password.',
+      hint: 'password_retired',
+    });
+  });
+
+  it('keeps the Google hint for a stored password that is not a bcrypt hash', async () => {
+    const { controller } = buildLoginController({
+      comparePassword: vi.fn().mockReturnValue(false),
+      storedPassword: 'legacy-google-password',
+    });
+    const res = buildLoginRes();
+
+    await controller.login(passwordLoginReq(), res, vi.fn());
+
+    expect(res.json).toHaveBeenCalledWith({
+      message: 'Wrong email or password.',
+      hint: 'google',
+    });
   });
 
   it('returns a visitor to the limit page they signed in from', async () => {
@@ -2929,6 +3052,7 @@ describe('UsersController cookie options — 30-day persistent session', () => {
       comparePassword: vi.fn().mockReturnValue(true),
       newJWTToken: vi.fn().mockResolvedValue('login-jwt'),
       persistToken: vi.fn().mockResolvedValue(undefined),
+      confirmSessionPassword: vi.fn().mockResolvedValue({ kept: true }),
     } as unknown as AuthenticationService;
     const controller = new UsersController(
       userService,
@@ -4044,6 +4168,26 @@ describe('UsersController.loginWithAppleNative', () => {
       cookies,
     }) as unknown as express.Request;
 
+  it('confirms the address before it creates the session', async () => {
+    const order: string[] = [];
+    const { controller } = buildNativeController({
+      getUserFrom: vi
+        .fn()
+        .mockResolvedValue({ id: 30, email: 'native-apple@example.com' }),
+      markEmailVerified: vi.fn(async () => {
+        order.push('confirmed');
+        return true;
+      }),
+      persistToken: vi.fn(async () => {
+        order.push('session');
+      }),
+    });
+
+    await controller.loginWithAppleNative(buildReq(), buildNativeRes());
+
+    expect(order).toEqual(['confirmed', 'session']);
+  });
+
   it('returns 400 when identityToken is missing from the request body', async () => {
     const { controller } = buildNativeController();
     const req = { body: {}, headers: {} } as unknown as express.Request;
@@ -4600,6 +4744,7 @@ describe('UsersController — sign-in returns a connector to the authorize scree
       comparePassword: vi.fn().mockReturnValue(true),
       newJWTToken: vi.fn().mockResolvedValue('session-jwt'),
       persistToken: vi.fn().mockResolvedValue(undefined),
+      confirmSessionPassword: vi.fn().mockResolvedValue({ kept: true }),
       getHashPassword: vi.fn().mockReturnValue('hashed'),
       loginWithGoogle: vi
         .fn()

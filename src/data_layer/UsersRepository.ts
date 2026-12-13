@@ -1,12 +1,11 @@
 import { Knex } from 'knex';
-import { randomUUID } from 'node:crypto';
-import bcrypt from 'bcryptjs';
 import type { AdClickAttribution } from '../lib/attribution/adClick';
 
 import Users from './public/Users';
 import Subscriptions from './public/Subscriptions';
 import { isNewMonth } from '../lib/User/isNewMonth';
 import { startOfMonthUtc } from '../lib/User/startOfMonthUtc';
+import { retiredPassword } from '../lib/User/retiredPassword';
 import DeletedUserUsageRepository from './DeletedUserUsageRepository';
 import { emailHash } from '../lib/emailHash';
 import {
@@ -684,30 +683,28 @@ class UsersRepository {
     });
   }
 
-  private async endAccessOfUnprovenHolder(
-    trx: Knex.Transaction,
-    userId: string
-  ): Promise<boolean> {
-    const unprovenAddress = await this.unprovenAddressOf(trx, userId);
-    if (unprovenAddress == null) {
-      return false;
-    }
-    await this.endAccessOf(trx, userId);
-    return true;
+  firstConfirmationQuery(
+    queryable: Knex | Knex.Transaction,
+    userId: string,
+    alsoSet: { password?: string }
+  ) {
+    return queryable(this.table)
+      .update({ email_verified: true, ...alsoSet })
+      .where({ id: userId, email_verified: false });
   }
 
-  private async unprovenAddressOf(
-    trx: Knex.Transaction,
-    userId: string
-  ): Promise<string | null> {
-    const user = await trx(this.table)
-      .where({ id: userId })
-      .select('email', 'email_verified')
-      .first();
-    if (user == null || user.email_verified) {
-      return null;
-    }
-    return String(user.email);
+  private async confirmEndingEarlierAccess(
+    userId: string,
+    alsoSet: { password?: string }
+  ): Promise<boolean> {
+    return this.database.transaction(async (trx) => {
+      const flipped = await this.firstConfirmationQuery(trx, userId, alsoSet);
+      if (flipped === 0) {
+        return false;
+      }
+      await this.endAccessOf(trx, userId);
+      return true;
+    });
   }
 
   private async endAccessOf(
@@ -732,28 +729,37 @@ class UsersRepository {
       .where({ user_id: userId })
       .whereNull('consumed_at')
       .update({ consumed_at: now });
+    await trx('ankify_session_tokens')
+      .where({ owner: userId })
+      .whereNull('revoked_at')
+      .update({ revoked_at: now });
+    await trx('api_keys')
+      .where({ user_id: userId })
+      .whereNull('revoked_at')
+      .update({ revoked_at: now });
   }
 
-  markEmailVerifiedEndingEarlierAccess(userId: string) {
-    return this.database.transaction(async (trx) => {
-      const ended = await this.endAccessOfUnprovenHolder(trx, userId);
-      return trx(this.table)
-        .where({ id: userId })
-        .update({
-          email_verified: true,
-          ...(ended ? { password: await bcrypt.hash(randomUUID(), 12) } : {}),
-        });
+  markEmailVerifiedEndingEarlierAccess(userId: string): Promise<boolean> {
+    return this.confirmEndingEarlierAccess(userId, {
+      password: retiredPassword(),
     });
   }
 
   // The reset already replaced the password with one the mailbox owner chose.
-  markEmailVerifiedAfterReset(userId: string) {
-    return this.database.transaction(async (trx) => {
-      await this.endAccessOfUnprovenHolder(trx, userId);
-      return trx(this.table)
-        .where({ id: userId })
-        .update({ email_verified: true });
-    });
+  markEmailVerifiedAfterReset(userId: string): Promise<boolean> {
+    return this.confirmEndingEarlierAccess(userId, {});
+  }
+
+  currentPasswordQuery(userId: string) {
+    return this.database(this.table)
+      .where({ id: userId })
+      .forShare()
+      .first('password');
+  }
+
+  async currentPasswordOf(userId: string): Promise<string | undefined> {
+    const row = await this.currentPasswordQuery(userId);
+    return row?.password;
   }
 
   updatePatreonByEmail(email: string, patreon: boolean): Promise<number> {

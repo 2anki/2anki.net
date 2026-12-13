@@ -49,17 +49,22 @@ beforeEach(() => {
 });
 
 describe('UsersController.loginWithNotion from a connector authorize screen', () => {
-  it('confirms a Notion-verified address and still returns to the authorize URL', async () => {
+  const buildConnectorSignin = (order: string[] = []) => {
     const existingUser = { id: 5, email: 'u@example.com' };
     const userService = {
       getUserFrom: vi.fn().mockResolvedValue(existingUser),
       getUserById: vi.fn().mockResolvedValue(existingUser),
-      markEmailVerified: vi.fn().mockResolvedValue(1),
+      markEmailVerified: vi.fn(async () => {
+        order.push('confirmed');
+        return true;
+      }),
       updateLastLoginAt: vi.fn().mockResolvedValue(undefined),
     } as unknown as UsersService;
     const authService = {
       newJWTToken: vi.fn().mockResolvedValue('session-jwt'),
-      persistToken: vi.fn().mockResolvedValue(undefined),
+      persistToken: vi.fn(async () => {
+        order.push('session');
+      }),
       loginWithNotion: vi.fn().mockResolvedValue({
         email: 'u@example.com',
         name: 'U',
@@ -79,20 +84,36 @@ describe('UsersController.loginWithNotion from a connector authorize screen', ()
       send: vi.fn(),
     } as unknown as express.Response & { redirect: Mock; status: Mock };
     res.status = vi.fn().mockReturnValue(res);
+    const signIn = () =>
+      controller.loginWithNotion(
+        {
+          query: { code: 'notion-code', state: 'login:notion-state' },
+          cookies: {
+            notion_login_state: 'notion-state',
+            [RETURN_COOKIE]: AUTHORIZE_URL,
+          },
+          headers: {},
+        } as unknown as express.Request,
+        res
+      );
+    return { userService, res, signIn };
+  };
 
-    await controller.loginWithNotion(
-      {
-        query: { code: 'notion-code', state: 'login:notion-state' },
-        cookies: {
-          notion_login_state: 'notion-state',
-          [RETURN_COOKIE]: AUTHORIZE_URL,
-        },
-        headers: {},
-      } as unknown as express.Request,
-      res
-    );
+  it('confirms a Notion-verified address and still returns to the authorize URL', async () => {
+    const { userService, res, signIn } = buildConnectorSignin();
+
+    await signIn();
 
     expect(userService.markEmailVerified).toHaveBeenCalledWith('5', 'notion');
     expect(res.redirect).toHaveBeenCalledWith(AUTHORIZE_URL);
+  });
+
+  it('confirms the address before it creates the session', async () => {
+    const order: string[] = [];
+    const { signIn } = buildConnectorSignin(order);
+
+    await signIn();
+
+    expect(order).toEqual(['confirmed', 'session']);
   });
 });

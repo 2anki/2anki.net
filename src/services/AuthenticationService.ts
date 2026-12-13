@@ -330,6 +330,22 @@ class AuthenticationService {
     return this.tokenRepository.updateAccessToken(token, id);
   }
 
+  async confirmSessionPassword(
+    token: string,
+    userId: string,
+    comparedPassword: string
+  ): Promise<
+    { kept: true } | { kept: false; currentPassword: string | undefined }
+  > {
+    const currentPassword =
+      await this.usersRepository.currentPasswordOf(userId);
+    if (currentPassword === comparedPassword) {
+      return { kept: true };
+    }
+    await this.tokenRepository.deleteAccessToken(token);
+    return { kept: false, currentPassword };
+  }
+
   async getIsSubscriber(db: Knex, email: string) {
     const linkedEmail = await db('subscriptions')
       .select('active')

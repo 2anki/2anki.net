@@ -26,6 +26,11 @@ interface LoginState {
   setPassword: React.Dispatch<SetStateAction<string>>;
 }
 
+const HINT_KEYS = new Map([
+  ['google', 'auth.login.googleAccountHint'],
+  ['password_retired', 'auth.login.passwordRetiredHint'],
+]);
+
 const getUrlRedirect = (): string | undefined => {
   const params = new URLSearchParams(globalThis.location.search);
   return sanitizeRelativeRedirect(params.get('redirect'));
@@ -56,10 +61,12 @@ export const useHandleLoginSubmit = (onError: ErrorHandlerType): LoginState => {
           hint?: string;
         };
         const wrongCredentials = t('auth.login.wrongCredentials');
+        const hintKey =
+          data.hint == null ? undefined : HINT_KEYS.get(data.hint);
         const message =
-          data.hint === 'google'
-            ? `${wrongCredentials} ${t('auth.login.googleAccountHint')}`
-            : wrongCredentials;
+          hintKey == null
+            ? wrongCredentials
+            : `${wrongCredentials} ${t(hintKey)}`;
         onError(new Error(message));
       } else {
         onError(new Error(t('auth.login.wrongCredentials')));

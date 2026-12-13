@@ -2,5 +2,5 @@
   "id": "2026-12-13-confirming-email-starts-fresh",
   "date": "2026-12-13",
   "type": "fix",
-  "title": "The first time you confirm your email address, other devices and connectors sign out and any earlier password stops working. Sign in with an email link or reset your password to set a new one"
+  "title": "Email confirmation — the first one signs out other devices, Claude and ChatGPT, and retires any earlier password"
 }
