@@ -811,12 +811,8 @@ class UsersRepository {
     });
   }
 
-  // The reset already replaced the password with one the mailbox owner chose.
   markEmailVerifiedAfterReset(userId: string): Promise<boolean> {
-    return this.confirmFirstProof(userId, async (trx, account) => {
-      if (await this.holdsPaidAccessBesideOwnAddressPlan(trx, account)) {
-        return false;
-      }
+    return this.confirmFirstProof(userId, async (trx) => {
       await this.endAccessOf(trx, userId);
       return true;
     });

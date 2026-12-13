@@ -316,7 +316,7 @@ describe('UsersRepository email confirmation', () => {
   });
 
   describe('markEmailVerifiedAfterReset', () => {
-    it.each([...cases(unpaidStates), ...cases(ownAddressPlanStates)])(
+    it.each(cases(allStates))(
       'ends the access but keeps the password a reset just set on an unconfirmed account with %s',
       async (state) => {
         await allStates[state]();
@@ -332,10 +332,11 @@ describe('UsersRepository email confirmation', () => {
       }
     );
 
-    it.each(cases(paidElsewhereStates))(
-      'changes nothing but the flag on an unconfirmed account with %s',
+    it.each(cases(allStates))(
+      'changes nothing but the flag on a confirmed account with %s',
       async (state) => {
         await allStates[state]();
+        await confirmAlready();
 
         await expect(repository.markEmailVerifiedAfterReset('7')).resolves.toBe(
           false
@@ -344,15 +345,6 @@ describe('UsersRepository email confirmation', () => {
         await expectOnlyFlagChanged();
       }
     );
-
-    it('changes nothing but the flag on a confirmed account', async () => {
-      await ownAddressPlan(true);
-      await confirmAlready();
-
-      await repository.markEmailVerifiedAfterReset('7');
-
-      await expectOnlyFlagChanged();
-    });
   });
 });
 
