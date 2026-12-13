@@ -1,0 +1,12 @@
+{
+  "title": "Sblocca il tuo piano",
+  "body": "Un piano è pagato da {{email}} e questo account non ha ancora confermato l'indirizzo. Confermalo qui per usare il piano.",
+  "sendLink": "Inviami un link di accesso",
+  "sending": "Invio del link",
+  "sent": "Link di accesso inviato a {{email}}. Aprilo in questo browser e il piano si sblocca.",
+  "suppressed": "Non possiamo scrivere a {{email}}: un'email precedente è stata respinta o disiscritta. Accedi qui sotto con lo stesso indirizzo, oppure scrivi a support@2anki.net.",
+  "suppressedSupportOnly": "Non possiamo scrivere a {{email}}: un'email precedente è stata respinta o disiscritta. Scrivi a support@2anki.net per ripristinarlo.",
+  "error": "Impossibile inviare il link. Riprova tra un minuto.",
+  "orProvider": "Oppure accedi con {{email}} con una di queste opzioni:",
+  "noMethods": "Scrivi a support@2anki.net per confermare questo indirizzo."
+}

@@ -439,6 +439,7 @@ function AppContent({
         error={error}
         isLoggedIn={isLoggedIn}
         email={data?.user?.email}
+        emailVerified={data?.user?.email_verified}
         locals={
           data?.locals == null
             ? data?.locals

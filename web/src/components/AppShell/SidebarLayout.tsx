@@ -6,11 +6,13 @@ import { TopBar } from './TopBar';
 import { SkeletonPage } from '../Skeleton/Skeleton';
 import { ErrorPresenter } from '../errors/ErrorPresenter';
 import { AccessBanner } from '../AccessBanner/AccessBanner';
+import { PlanUnlockNotice } from '../PlanUnlockNotice/PlanUnlockNotice';
 import sharedStyles from '../../styles/shared.module.css';
 import styles from './AppShell.module.css';
 
 interface SidebarLayoutProps {
   email: string | null | undefined;
+  emailVerified?: boolean;
   locals: SidebarLocals | undefined | null;
   features: SidebarFeatures | undefined | null;
   onLogOut: (event: React.MouseEvent<HTMLAnchorElement, MouseEvent>) => void;
@@ -20,6 +22,7 @@ interface SidebarLayoutProps {
 
 export function SidebarLayout({
   email,
+  emailVerified,
   locals,
   features,
   onLogOut,
@@ -73,6 +76,7 @@ export function SidebarLayout({
           passExpiresAt={locals?.passExpiresAt}
           passKind={locals?.passKind}
         />
+        {emailVerified === false && <PlanUnlockNotice />}
         {error && <ErrorPresenter error={error} />}
         <main id="main-content" className={sharedStyles.flexGrow}>
           <Suspense fallback={<SkeletonPage rows={5} />}>{children}</Suspense>

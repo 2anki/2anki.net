@@ -174,6 +174,8 @@ export const KNOWN_EVENTS = new Set([
   'subscription_manage_billing_clicked',
   'subscription_cancelled',
   'subscription_past_due_shown',
+  'plan_unlock_shown',
+  'plan_unlock_method_chosen',
   'checkout_lapsed_plan_shown',
   'checkout_lapsed_plan_choice',
   'subscription_ended_shown',

@@ -24,6 +24,10 @@ import {
   NOTION_STATE_COOKIE,
 } from '../lib/auth/oauthState';
 import { rememberLoginReturn } from '../lib/auth/loginReturn';
+import { PlanUnlockController } from '../controllers/PlanUnlockController';
+import { GetPlanUnlockUseCase } from '../usecases/users/GetPlanUnlockUseCase';
+import { isLockedOutOfPlan } from '../lib/subscriptions/payerAddressProof';
+import { addressProofMethods } from '../lib/auth/addressProofMethods';
 
 const isRegisterPagePath = (path: string) =>
   path === '/register' || path === '/register/';
@@ -62,6 +66,13 @@ const UserRouter = () => {
   );
   const userPreferencesController = new UserPreferencesController(
     new UserPreferencesRepository(database)
+  );
+  const planUnlockController = new PlanUnlockController(
+    new GetPlanUnlockUseCase(
+      new UsersRepository(database),
+      (email) => isLockedOutOfPlan(database, email),
+      () => addressProofMethods()
+    )
   );
 
   // No authentication required for new password since user has reset token
@@ -1193,6 +1204,44 @@ const UserRouter = () => {
     '/api/users/me/preferences/card-options',
     RequireAuthentication,
     (req, res) => userPreferencesController.deleteCardOptions(req, res)
+  );
+
+  /**
+   * @swagger
+   * /api/users/me/plan-unlock:
+   *   get:
+   *     summary: Whether the signed-in account is locked out of a plan on its own address
+   *     description: |
+   *       For the caller's own account only. An unconfirmed account whose address
+   *       pays for a plan it cannot use gets its address and the configured ways
+   *       to prove it (email sign-in link, Google, Apple, Microsoft). Every other
+   *       account gets { locked: false }. Takes no address as input.
+   *     tags: [Users]
+   *     security:
+   *       - bearerAuth: []
+   *       - cookieAuth: []
+   *     responses:
+   *       200:
+   *         description: The caller's own unlock state
+   *         content:
+   *           application/json:
+   *             schema:
+   *               type: object
+   *               properties:
+   *                 locked:
+   *                   type: boolean
+   *                 email:
+   *                   type: string
+   *                 methods:
+   *                   type: array
+   *                   items:
+   *                     type: string
+   *                     enum: [email, google, apple, microsoft]
+   *       401:
+   *         description: Not authenticated
+   */
+  router.get('/api/users/me/plan-unlock', RequireAuthentication, (req, res) =>
+    planUnlockController.get(req, res)
   );
 
   /**

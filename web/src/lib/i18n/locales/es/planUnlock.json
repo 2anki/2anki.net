@@ -1,0 +1,12 @@
+{
+  "title": "Desbloquea tu plan",
+  "body": "Hay un plan pagado desde {{email}} y esta cuenta aún no ha confirmado esa dirección. Confírmala aquí para usar el plan.",
+  "sendLink": "Envíame un enlace de acceso",
+  "sending": "Enviando enlace",
+  "sent": "Enlace de acceso enviado a {{email}}. Ábrelo en este navegador y el plan se desbloquea.",
+  "suppressed": "No podemos escribir a {{email}}: un correo anterior rebotó o se dio de baja. Inicia sesión abajo con la misma dirección o escribe a support@2anki.net.",
+  "suppressedSupportOnly": "No podemos escribir a {{email}}: un correo anterior rebotó o se dio de baja. Escribe a support@2anki.net para restaurarla.",
+  "error": "No se pudo enviar el enlace. Inténtalo de nuevo en un minuto.",
+  "orProvider": "O inicia sesión con {{email}} en una de estas opciones:",
+  "noMethods": "Escribe a support@2anki.net para confirmar esta dirección."
+}
