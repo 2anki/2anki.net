@@ -99,6 +99,10 @@ async function logUnexpectedTokenFailure<T>(
   }
 }
 
+// A client that authorized without naming a scope got the default, which is
+// the one scope the server advertises (RFC 6749 section 3.3).
+const DEFAULT_GRANT_SCOPES = ['mcp'];
+
 // RFC 6749 section 6: a refresh may narrow the grant, never widen it.
 function grantedScopesFor(
   granted: string[],
@@ -108,7 +112,8 @@ function grantedScopesFor(
   if (named.length === 0) {
     return granted;
   }
-  if (named.some((scope) => !granted.includes(scope))) {
+  const effective = granted.length === 0 ? DEFAULT_GRANT_SCOPES : granted;
+  if (named.some((scope) => !effective.includes(scope))) {
     throw new InvalidScopeError('Requested scope was not granted');
   }
   return named;

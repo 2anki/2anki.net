@@ -253,17 +253,45 @@ function barrier(parties: number): () => Promise<void> {
       ).rejects.toBeInstanceOf(InvalidGrantError);
     });
 
+    async function confirmationRevokedAt(token: string): Promise<Date> {
+      const row = await db('mcp_refresh_tokens')
+        .where({ token_hash: hashSecret(token) })
+        .first('revoked_at');
+      return new Date(row.revoked_at);
+    }
+
     it('a token revoked by a first email confirmation, presented after the grace window, also revokes a connection made since', async () => {
       await seedRefreshToken('before-confirmation');
       await confirmEmail();
       await seedRefreshToken('reconnected');
+      const revokedAt = await confirmationRevokedAt('before-confirmation');
       vi.spyOn(console, 'warn').mockImplementation(() => {});
 
       await expect(
-        providerWith({}).exchangeRefreshToken(client, 'before-confirmation')
+        providerWith({
+          now: new Date(
+            revokedAt.getTime() + REFRESH_TOKEN_REUSE_GRACE_SECONDS * 1000
+          ),
+        }).exchangeRefreshToken(client, 'before-confirmation')
       ).rejects.toBeInstanceOf(InvalidGrantError);
 
       expect(await liveTokenCount()).toBe(0);
+    });
+
+    it('a token revoked by a first email confirmation, presented inside the grace window, is refused and leaves a connection made since live', async () => {
+      await seedRefreshToken('before-confirmation');
+      await confirmEmail();
+      await seedRefreshToken('reconnected');
+      const revokedAt = await confirmationRevokedAt('before-confirmation');
+
+      await expect(
+        providerWith({ now: revokedAt }).exchangeRefreshToken(
+          client,
+          'before-confirmation'
+        )
+      ).rejects.toBeInstanceOf(InvalidGrantError);
+
+      expect(await liveTokenCount()).toBe(1);
     });
 
     it('a code exchange issues a pair that verifies', async () => {

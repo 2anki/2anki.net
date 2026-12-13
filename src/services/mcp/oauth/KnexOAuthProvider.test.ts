@@ -748,6 +748,34 @@ describe('KnexOAuthProvider refresh + verify + revoke', () => {
     ).resolves.toMatchObject({ scope: 'mcp' });
   });
 
+  it('refreshes with the advertised scope a client that authorized without naming one', async () => {
+    const { provider, codeRepo } = makeProvider();
+    codeRepo.seed(hashSecret('no-scope'), {
+      client_id: 'client-1',
+      user_id: 42,
+      redirect_uri: 'https://claude.ai/callback',
+      code_challenge: 'chal',
+      scopes: [],
+      resource: RESOURCE,
+      expires_at: new Date('2026-07-18T00:04:00.000Z'),
+      consumed_at: null,
+    });
+    const first = await provider.exchangeAuthorizationCode(
+      CLIENT,
+      'no-scope',
+      undefined,
+      'https://claude.ai/callback'
+    );
+
+    const rotated = await provider.exchangeRefreshToken(
+      CLIENT,
+      first.refresh_token!,
+      ['mcp']
+    );
+
+    expect(rotated.scope).toBe('mcp');
+  });
+
   it('narrows a refresh to a requested subset of the granted scopes', async () => {
     const { provider, tokenRepo } = makeProvider();
     tokenRepo.seedRefreshToken({
@@ -1953,6 +1981,26 @@ describe('resource indicators through the SDK handlers', () => {
       });
       expect(res.status).toBe(400);
       expect(await res.json()).toMatchObject({ error: 'invalid_scope' });
+    });
+  });
+
+  it('refreshes with scope=mcp a grant stored with no scope', async () => {
+    await withServer(async (base, _codeRepo, tokenRepo) => {
+      tokenRepo.seedRefreshToken({
+        token_hash: hashSecret('unscoped-refresh'),
+        client_id: 'client-1',
+        user_id: 42,
+        scopes: [],
+        resource: RESOURCE,
+        expires_at: new Date('2026-08-18T00:00:00.000Z'),
+      });
+      const res = await tokenRequest(base, {
+        grant_type: 'refresh_token',
+        refresh_token: 'unscoped-refresh',
+        scope: 'mcp',
+      });
+      expect(res.status).toBe(200);
+      expect(await res.json()).toMatchObject({ scope: 'mcp' });
     });
   });
 
