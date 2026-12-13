@@ -35,7 +35,7 @@ Free covers anonymous and signed-in users without a paid plan.
 
 The cap counts pages that become image cards (**Two pages per card**, **One card per page**) and the slides of a PowerPoint file, which are rendered as images; a PDF that becomes one card per heading has no page cap.
 
-PDFs over the free limit return: _PDF exceeds maximum page limit of 100 for free and anonymous users._
+PDFs over the free limit fail with: _This file has more than 100 pages, over the limit without a plan._
 
 ## AI-generated flashcards
 

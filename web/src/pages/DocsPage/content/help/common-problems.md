@@ -41,13 +41,13 @@ Check the [status page](/status) — it shows whether the API, database, and Not
 
 **How to fix it.** Upload the source you used to make the deck (HTML export, Markdown, PDF, CSV) — not the deck itself. To open an `.apkg` you already have, see [Open your deck in Anki](/documentation/start-here/open-in-anki/). To print or share it as a PDF, use [Print Decks](/print/).
 
-## "PDF exceeds maximum page limit of 100 for free and anonymous users."
+## "This file has more than 100 pages, over the limit without a plan."
 
-**What you saw.** A PDF upload fails right after you submit it.
+**What you saw.** A PDF or slide deck upload fails, and My decks shows this message.
 
 **Why it happened.** Free accounts cap PDFs at 100 pages when the pages become image cards, so the conversion stays fast and free.
 
-**How to fix it.** Split the PDF into smaller files (every PDF reader has a "split" option), or [subscribe](/pricing/) to remove the cap. See [Limits and quotas](/documentation/help/limits/) for the full list.
+**How to fix it.** Split the PDF into smaller files (every PDF reader has a "split" option), and convert each part, or [choose a plan](/pricing/) to convert it in one go. See [Limits and quotas](/documentation/help/limits/) for the full list.
 
 ## "This PDF is password-protected."
 

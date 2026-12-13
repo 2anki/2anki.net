@@ -132,8 +132,8 @@
       "detail": "Divise-le en imports plus petits et réessaie."
     },
     "pdf_page_limit": {
-      "title": "Ce fichier compte plus de 100 pages, au-delà de la limite sans abonnement.",
-      "detail": "Divise-le en parties de 100 pages ou moins et convertis-les une par une, ou choisis un abonnement pour le convertir en une seule fois."
+      "title": "Ce fichier compte plus de 100 pages, au-delà de la limite sans offre payante.",
+      "detail": "Divise-le en parties de 100 pages ou moins et convertis-les une par une, ou choisis une offre pour le convertir en une seule fois."
     },
     "zip_partly_recovered": {
       "title": "Une partie de ce zip n'a pas pu être lue, il manque donc peut-être des fichiers. Télécharge ou compresse à nouveau les fichiers, puis importe le nouveau zip."
