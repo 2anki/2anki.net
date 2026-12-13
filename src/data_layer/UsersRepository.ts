@@ -1,19 +1,24 @@
 import { Knex } from 'knex';
-import { randomUUID } from 'node:crypto';
-import bcrypt from 'bcryptjs';
 import type { AdClickAttribution } from '../lib/attribution/adClick';
 
 import Users from './public/Users';
 import Subscriptions from './public/Subscriptions';
 import { isNewMonth } from '../lib/User/isNewMonth';
 import { startOfMonthUtc } from '../lib/User/startOfMonthUtc';
+import { retiredPassword } from '../lib/User/retiredPassword';
 import DeletedUserUsageRepository from './DeletedUserUsageRepository';
 import { emailHash } from '../lib/emailHash';
 import {
   accountHoldsAddress,
   addressCarriesPlan,
+  addressHasLinkedPlan,
   payerAddressIsProven,
 } from '../lib/subscriptions/payerAddressProof';
+import {
+  hasAnkifyAccess,
+  type AnkifyAccessSubscription,
+} from '../lib/ankify/access';
+import { UserPassRepository } from './UserPassRepository';
 import type { SignupCountryCount } from '../types/ops/BusinessMetrics';
 
 export type { SignupCountryCount };
@@ -22,6 +27,14 @@ export type { SignupCountryCount };
 export const RESET_TOKEN_TTL_MS = 15 * 60 * 1000;
 
 const NOTION_SIGNUP_ORIGIN = 'notion_oauth';
+
+const PLANS_READ_BY_ADDRESS: AnkifyAccessSubscription[] = [];
+
+interface FirstProofAccount {
+  id: number;
+  email: string;
+  password: string | null;
+}
 
 export type EmailChangeResult =
   | { ok: true }
@@ -684,37 +697,67 @@ class UsersRepository {
     });
   }
 
-  // Someone just proved this mailbox. Every paid row lands on it, and signup
-  // proved nothing, so whoever set this account up loses its sessions, MCP
-  // access and pending email change, or the plan would go to them too. Returns
-  // whether it did.
-  private async endAccessOfUnprovenHolder(
-    trx: Knex.Transaction,
-    userId: string
-  ): Promise<boolean> {
-    const unprovenAddress = await this.unprovenAddressOf(trx, userId);
-    if (unprovenAddress == null) {
-      return false;
-    }
-    if (!(await addressCarriesPlan(trx, unprovenAddress))) {
-      return false;
-    }
-    await this.endAccessOf(trx, userId);
-    return true;
+  firstConfirmationQuery(queryable: Knex | Knex.Transaction, userId: string) {
+    return queryable(this.table)
+      .update({ email_verified: true })
+      .where({ id: userId, email_verified: false });
   }
 
-  private async unprovenAddressOf(
+  private confirmFirstProof(
+    userId: string,
+    onFirstProof: (
+      trx: Knex.Transaction,
+      account: FirstProofAccount
+    ) => Promise<boolean>
+  ): Promise<boolean> {
+    return this.database.transaction(async (trx) => {
+      const flipped = await this.firstConfirmationQuery(trx, userId);
+      if (flipped === 0) {
+        return false;
+      }
+      const account: FirstProofAccount = await trx(this.table)
+        .where({ id: userId })
+        .first('id', 'email', 'password');
+      return onFirstProof(trx, account);
+    });
+  }
+
+  private async holdsPaidAccessBesideOwnAddressPlan(
     trx: Knex.Transaction,
-    userId: string
-  ): Promise<string | null> {
-    const user = await trx(this.table)
-      .where({ id: userId })
-      .select('email', 'email_verified')
-      .first();
-    if (user == null || user.email_verified) {
-      return null;
+    account: FirstProofAccount
+  ): Promise<boolean> {
+    if (await addressCarriesPlan(trx, account.email)) {
+      return false;
     }
-    return String(user.email);
+    const grants = await trx(this.table)
+      .where({ id: account.id })
+      .first('patreon', 'ankify_access');
+    if (
+      hasAnkifyAccess(
+        {
+          patreon: Boolean(grants?.patreon),
+          ankify_access: Boolean(grants?.ankify_access),
+        },
+        PLANS_READ_BY_ADDRESS,
+        ''
+      )
+    ) {
+      return true;
+    }
+    if (await addressHasLinkedPlan(trx, account.email)) {
+      return true;
+    }
+    const livePass = await new UserPassRepository(trx).findActive(
+      Number(account.id),
+      new Date()
+    );
+    return livePass != null;
+  }
+
+  private retirePassword(trx: Knex.Transaction, account: FirstProofAccount) {
+    return trx(this.table)
+      .where({ id: account.id })
+      .update({ password: retiredPassword(account.password) });
   }
 
   private async endAccessOf(
@@ -739,46 +782,68 @@ class UsersRepository {
       .where({ user_id: userId })
       .whereNull('consumed_at')
       .update({ consumed_at: now });
+    await trx('ankify_session_tokens')
+      .where({ owner: userId })
+      .whereNull('revoked_at')
+      .update({ revoked_at: now });
+    await trx('api_keys')
+      .where({ user_id: userId })
+      .whereNull('revoked_at')
+      .update({ revoked_at: now });
   }
 
-  markEmailVerifiedEndingEarlierAccess(userId: string) {
-    return this.database.transaction(async (trx) => {
-      const unprovenAddress = await this.unprovenAddressOf(trx, userId);
-      if (unprovenAddress != null) {
-        await this.endAccessOf(trx, userId);
+  markEmailVerifiedEndingEarlierAccess(userId: string): Promise<boolean> {
+    return this.confirmFirstProof(userId, async (trx, account) => {
+      await this.retirePassword(trx, account);
+      await this.endAccessOf(trx, userId);
+      return true;
+    });
+  }
+
+  markEmailVerifiedKeepingPaidAccess(userId: string): Promise<boolean> {
+    return this.confirmFirstProof(userId, async (trx, account) => {
+      if (await this.holdsPaidAccessBesideOwnAddressPlan(trx, account)) {
+        return false;
       }
-      return trx(this.table)
-        .where({ id: userId })
-        .update({
-          email_verified: true,
-          ...(unprovenAddress == null
-            ? {}
-            : { password: await bcrypt.hash(randomUUID(), 12) }),
-        });
+      await this.retirePassword(trx, account);
+      await this.endAccessOf(trx, userId);
+      return true;
     });
   }
 
-  // The mailbox owner signs back in with a link or a reset.
-  markEmailVerified(userId: string) {
-    return this.database.transaction(async (trx) => {
-      const ended = await this.endAccessOfUnprovenHolder(trx, userId);
-      return trx(this.table)
-        .where({ id: userId })
-        .update({
-          email_verified: true,
-          ...(ended ? { password: await bcrypt.hash(randomUUID(), 12) } : {}),
-        });
+  // A paid account stays unconfirmed so the new password confirms it, which
+  // ends its earlier access then.
+  markEmailVerifiedBeforeReset(userId: string): Promise<boolean> {
+    return this.confirmFirstProof(userId, async (trx, account) => {
+      if (await this.holdsPaidAccessBesideOwnAddressPlan(trx, account)) {
+        await trx(this.table)
+          .where({ id: userId })
+          .update({ email_verified: false });
+        return false;
+      }
+      await this.retirePassword(trx, account);
+      await this.endAccessOf(trx, userId);
+      return true;
     });
   }
 
-  // The reset already replaced the password with one the mailbox owner chose.
-  markEmailVerifiedAfterReset(userId: string) {
-    return this.database.transaction(async (trx) => {
-      await this.endAccessOfUnprovenHolder(trx, userId);
-      return trx(this.table)
-        .where({ id: userId })
-        .update({ email_verified: true });
+  markEmailVerifiedAfterReset(userId: string): Promise<boolean> {
+    return this.confirmFirstProof(userId, async (trx) => {
+      await this.endAccessOf(trx, userId);
+      return true;
     });
+  }
+
+  currentPasswordQuery(userId: string) {
+    return this.database(this.table)
+      .where({ id: userId })
+      .forShare()
+      .first('password');
+  }
+
+  async currentPasswordOf(userId: string): Promise<string | undefined> {
+    const row = await this.currentPasswordQuery(userId);
+    return row?.password;
   }
 
   updatePatreonByEmail(email: string, patreon: boolean): Promise<number> {

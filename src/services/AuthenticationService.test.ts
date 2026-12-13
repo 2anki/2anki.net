@@ -55,7 +55,31 @@ test('newJWTToken payload carries only the numeric user id', async () => {
   expect(decoded).not.toHaveProperty('email');
   // guards against a caller passing the whole user row (leaks the hash + PII
   // and overflows the access_tokens btree index)
-  expect(Object.keys(decoded).sort()).toEqual(['exp', 'iat', 'userId']);
+  expect(Object.keys(decoded).sort()).toEqual(['exp', 'iat', 'jti', 'userId']);
+});
+
+test('newJWTToken mints a different session for the same user in the same second', async () => {
+  vi.useFakeTimers();
+  vi.setSystemTime(new Date('2026-12-13T10:00:00.000Z'));
+  try {
+    const service = createService();
+    const first = await service.newJWTToken(42);
+    const second = await service.newJWTToken(42);
+
+    expect(second).not.toBe(first);
+    expect((jwt.decode(first) as jwt.JwtPayload).iat).toBe(
+      (jwt.decode(second) as jwt.JwtPayload).iat
+    );
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+test('a session minted before sessions carried a jti is still valid', async () => {
+  const service = createService();
+  const earlier = jwt.sign({ userId: 42 }, SECRET, { expiresIn: '1h' });
+
+  await expect(service.isValidToken(earlier)).resolves.toBe(true);
 });
 
 test('newJWTToken rejects a non-numeric user id', async () => {
@@ -1991,5 +2015,72 @@ describe('subscription lookups by linked_email', () => {
       email: 'recipient@example.com',
       linked_email: null,
     });
+  });
+});
+
+describe('confirmSessionPassword', () => {
+  let database: Knex;
+  let service: AuthenticationService;
+
+  beforeEach(async () => {
+    database = knex({
+      client: 'better-sqlite3',
+      connection: { filename: ':memory:' },
+      useNullAsDefault: true,
+    });
+    await database.schema.createTable('users', (t) => {
+      t.integer('id').primary();
+      t.text('password').notNullable();
+    });
+    await database.schema.createTable('access_tokens', (t) => {
+      t.integer('owner').notNullable().index();
+      t.text('token').notNullable().index();
+      t.timestamp('created_at').defaultTo(database.fn.now());
+    });
+    await database('users').insert({ id: 7, password: 'compared-hash' });
+    await database('access_tokens').insert([
+      { token: 'just-created', owner: 7 },
+      { token: 'other-device', owner: 7 },
+    ]);
+    service = new AuthenticationService(
+      new TokenRepository(database),
+      new UsersRepository(database)
+    );
+  });
+
+  afterEach(async () => {
+    await database.destroy();
+  });
+
+  const tokens = () => database('access_tokens').pluck('token');
+
+  it('keeps the session when the password is still the one compared', async () => {
+    await expect(
+      service.confirmSessionPassword('just-created', '7', 'compared-hash')
+    ).resolves.toEqual({ kept: true });
+
+    await expect(tokens()).resolves.toEqual(['just-created', 'other-device']);
+  });
+
+  it('drops the session it just created when the password changed in the meantime', async () => {
+    await database('users')
+      .where({ id: 7 })
+      .update({ password: 'replaced-hash' });
+
+    await expect(
+      service.confirmSessionPassword('just-created', '7', 'compared-hash')
+    ).resolves.toEqual({ kept: false, currentPassword: 'replaced-hash' });
+
+    await expect(tokens()).resolves.toEqual(['other-device']);
+  });
+
+  it('drops the session when the account is gone', async () => {
+    await database('users').where({ id: 7 }).del();
+
+    await expect(
+      service.confirmSessionPassword('just-created', '7', 'compared-hash')
+    ).resolves.toEqual({ kept: false, currentPassword: undefined });
+
+    await expect(tokens()).resolves.toEqual(['other-device']);
   });
 });

@@ -140,12 +140,16 @@ async function makeDatabase(): Promise<Knex> {
     t.timestamp('invalidated_at');
     t.timestamp('reconnect_email_sent_at');
   });
-  for (const table of ['mcp_access_tokens', 'mcp_refresh_tokens']) {
+  for (const table of ['mcp_access_tokens', 'mcp_refresh_tokens', 'api_keys']) {
     await db.schema.createTable(table, (t) => {
       t.integer('user_id');
       t.timestamp('revoked_at');
     });
   }
+  await db.schema.createTable('ankify_session_tokens', (t) => {
+    t.integer('owner');
+    t.timestamp('revoked_at');
+  });
   for (const table of ['mcp_authorization_codes', 'email_change_tokens']) {
     await db.schema.createTable(table, (t) => {
       t.integer('user_id');

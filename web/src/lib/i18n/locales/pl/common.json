@@ -486,6 +486,7 @@
       "magicLinkError": "Nie udało się teraz wysłać linku do logowania. Spróbuj za minutę albo użyj hasła poniżej.",
       "wrongCredentials": "Nieprawidłowy e-mail lub hasło. Spróbuj ponownie albo zresetuj hasło.",
       "googleAccountHint": "To konto korzysta z logowania przez Google — użyj „Sign in with Google” albo wyślij link do logowania.",
+      "passwordRetiredHint": "To hasło przestało działać po potwierdzeniu adresu e-mail. Użyj „Nie pamiętasz hasła?” albo wyślij link do logowania.",
       "usePassword": "Użyj hasła",
       "forgotPassword": "Nie pamiętasz hasła?",
       "orUseProvider": "Albo użyj dostawcy",

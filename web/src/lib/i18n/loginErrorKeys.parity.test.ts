@@ -18,10 +18,27 @@ describe('login password-error i18n key parity', () => {
   it.each(LANGS.filter((lang) => lang !== 'en'))(
     '%s translates both password-error sentences',
     (lang) => {
-      for (const key of ['wrongCredentials', 'googleAccountHint']) {
+      for (const key of [
+        'wrongCredentials',
+        'googleAccountHint',
+        'passwordRetiredHint',
+      ]) {
         expect(loginKeys(lang)[key]).toEqual(expect.stringMatching(/\S/));
         expect(loginKeys(lang)[key]).not.toBe(loginKeys('en')[key]);
       }
+    }
+  );
+
+  it.each(LANGS)(
+    '%s names its own Forgot your password? link and no wrong-password sentence in the retired-password hint',
+    (lang) => {
+      const keys = loginKeys(lang);
+      expect(keys.passwordRetiredHint).toEqual(
+        expect.stringContaining(String(keys.forgotPassword))
+      );
+      expect(keys.passwordRetiredHint).not.toEqual(
+        expect.stringContaining(String(keys.wrongCredentials))
+      );
     }
   );
 

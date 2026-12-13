@@ -313,45 +313,65 @@ describe('UsersService.register', () => {
 describe('UsersService.markEmailVerified', () => {
   beforeEach(() => trackMock.mockClear());
 
-  it('fires email_verified with the method once the repository update resolves', async () => {
-    const repository = {
-      markEmailVerified: vi.fn().mockResolvedValue(1),
-    } as unknown as UsersRepository & { markEmailVerified: Mock };
+  const buildConfirmRepository = () =>
+    ({
+      markEmailVerifiedEndingEarlierAccess: vi.fn().mockResolvedValue(true),
+      markEmailVerifiedKeepingPaidAccess: vi.fn().mockResolvedValue(true),
+      markEmailVerifiedAfterReset: vi.fn().mockResolvedValue(true),
+      markEmailVerifiedBeforeReset: vi.fn().mockResolvedValue(true),
+    }) as unknown as UsersRepository & {
+      markEmailVerifiedEndingEarlierAccess: Mock;
+      markEmailVerifiedKeepingPaidAccess: Mock;
+      markEmailVerifiedAfterReset: Mock;
+      markEmailVerifiedBeforeReset: Mock;
+    };
+
+  it('leaves a paid account confirmation to the new password on a magic-link reset click', async () => {
+    const repository = buildConfirmRepository();
     const service = new UsersService(repository, buildEmailService());
 
-    await service.markEmailVerified('42', 'magic_link');
+    await service.markEmailVerified('42', 'magic_link_reset');
 
-    expect(repository.markEmailVerified).toHaveBeenCalledWith('42');
+    expect(repository.markEmailVerifiedBeforeReset).toHaveBeenCalledWith('42');
+    expect(
+      repository.markEmailVerifiedKeepingPaidAccess
+    ).not.toHaveBeenCalled();
     expect(trackMock).toHaveBeenCalledWith('email_verified', {
       userId: 42,
-      props: { method: 'magic_link' },
+      props: { method: 'magic_link_reset' },
     });
   });
 
-  it('keeps the password a reset just set', async () => {
-    const repository = {
-      markEmailVerified: vi.fn(),
-      markEmailVerifiedAfterReset: vi.fn().mockResolvedValue(1),
-    } as unknown as UsersRepository & {
-      markEmailVerified: Mock;
-      markEmailVerifiedAfterReset: Mock;
-    };
-    const service = new UsersService(repository, buildEmailService());
+  it.each([
+    'google',
+    'microsoft',
+    'apple',
+    'email_link',
+    'magic_link',
+  ] as const)(
+    'ends earlier access and the password on a %s proof unless the account has paid access of its own',
+    async (method) => {
+      const repository = buildConfirmRepository();
+      const service = new UsersService(repository, buildEmailService());
 
-    await service.markEmailVerified('42', 'password_reset');
+      await service.markEmailVerified('42', method);
 
-    expect(repository.markEmailVerifiedAfterReset).toHaveBeenCalledWith('42');
-    expect(repository.markEmailVerified).not.toHaveBeenCalled();
-  });
+      expect(
+        repository.markEmailVerifiedKeepingPaidAccess
+      ).toHaveBeenCalledWith('42');
+      expect(
+        repository.markEmailVerifiedEndingEarlierAccess
+      ).not.toHaveBeenCalled();
+      expect(repository.markEmailVerifiedAfterReset).not.toHaveBeenCalled();
+      expect(trackMock).toHaveBeenCalledWith('email_verified', {
+        userId: 42,
+        props: { method },
+      });
+    }
+  );
 
-  it('ends any earlier access on a Notion proof, plan or not', async () => {
-    const repository = {
-      markEmailVerified: vi.fn(),
-      markEmailVerifiedEndingEarlierAccess: vi.fn().mockResolvedValue(1),
-    } as unknown as UsersRepository & {
-      markEmailVerified: Mock;
-      markEmailVerifiedEndingEarlierAccess: Mock;
-    };
+  it('ends any earlier access and password on a Notion proof', async () => {
+    const repository = buildConfirmRepository();
     const service = new UsersService(repository, buildEmailService());
 
     await service.markEmailVerified('42', 'notion');
@@ -359,17 +379,28 @@ describe('UsersService.markEmailVerified', () => {
     expect(
       repository.markEmailVerifiedEndingEarlierAccess
     ).toHaveBeenCalledWith('42');
-    expect(repository.markEmailVerified).not.toHaveBeenCalled();
-    expect(trackMock).toHaveBeenCalledWith('email_verified', {
-      userId: 42,
-      props: { method: 'notion' },
-    });
+    expect(
+      repository.markEmailVerifiedKeepingPaidAccess
+    ).not.toHaveBeenCalled();
+  });
+
+  it('keeps the password a reset just set', async () => {
+    const repository = buildConfirmRepository();
+    const service = new UsersService(repository, buildEmailService());
+
+    await service.markEmailVerified('42', 'password_reset');
+
+    expect(repository.markEmailVerifiedAfterReset).toHaveBeenCalledWith('42');
+    expect(
+      repository.markEmailVerifiedEndingEarlierAccess
+    ).not.toHaveBeenCalled();
+    expect(
+      repository.markEmailVerifiedKeepingPaidAccess
+    ).not.toHaveBeenCalled();
   });
 
   it('does not fire the event for a non-numeric user id', async () => {
-    const repository = {
-      markEmailVerified: vi.fn().mockResolvedValue(1),
-    } as unknown as UsersRepository;
+    const repository = buildConfirmRepository();
     const service = new UsersService(repository, buildEmailService());
 
     await service.markEmailVerified('not-a-number', 'google');

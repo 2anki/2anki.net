@@ -19,10 +19,16 @@ interface FakeUser {
 const makeUsersRepo = (options: {
   current: FakeUser;
   collision?: FakeUser | null;
+  passwordAfterTokenSaved?: string;
 }) =>
   ({
     getById: vi.fn().mockResolvedValue(options.current),
     getByEmail: vi.fn().mockResolvedValue(options.collision ?? undefined),
+    currentPasswordOf: vi
+      .fn()
+      .mockResolvedValue(
+        options.passwordAfterTokenSaved ?? options.current.password
+      ),
   }) as unknown as UsersRepository;
 
 const makeOauthRepo = (hasIdentity: boolean) =>
@@ -239,5 +245,66 @@ describe('RequestEmailChangeUseCase', () => {
     });
 
     expect(outcome).toEqual({ ok: false, reason: 'rate_limited' });
+  });
+
+  it.each([
+    [false, 'wrong_password'],
+    [true, 'set_password_first'],
+  ] as const)(
+    'ends the change token and mails nobody when a confirmation retired the password while it ran (OAuth identity %s)',
+    async (hasOauth, reason) => {
+      const tokensRepo = new InMemoryEmailChangeTokenRepository();
+      const emailService = makeEmailService();
+      const useCase = new RequestEmailChangeUseCase(
+        tokensRepo,
+        makeUsersRepo({
+          current: currentUser,
+          passwordAfterTokenSaved: `retired:${STORED_HASH}`,
+        }),
+        makeOauthRepo(hasOauth),
+        emailService,
+        () => true
+      );
+
+      const outcome = await useCase.execute({
+        userId: 7,
+        newEmail: 'new@example.com',
+        password: TYPED_SECRET,
+      });
+
+      expect(outcome).toEqual({ ok: false, reason });
+      expect(await tokensRepo.findLivePendingByUser(7, new Date())).toBeNull();
+      expect(
+        (emailService.sendEmailChangeConfirmationEmail as Mock).mock.calls
+      ).toHaveLength(0);
+      expect(
+        (emailService.sendEmailChangeNotificationEmail as Mock).mock.calls
+      ).toHaveLength(0);
+    }
+  );
+
+  it('re-reads the stored password after it saves the change token', async () => {
+    const tokensRepo = new InMemoryEmailChangeTokenRepository();
+    const usersRepo = makeUsersRepo({ current: currentUser });
+    const insert = vi.spyOn(tokensRepo, 'insert');
+    const useCase = new RequestEmailChangeUseCase(
+      tokensRepo,
+      usersRepo,
+      makeOauthRepo(false),
+      makeEmailService(),
+      () => true
+    );
+
+    await useCase.execute({
+      userId: 7,
+      newEmail: 'new@example.com',
+      password: TYPED_SECRET,
+    });
+
+    const reRead = usersRepo.currentPasswordOf as Mock;
+    expect(reRead).toHaveBeenCalledWith('7');
+    expect(reRead.mock.invocationCallOrder[0]).toBeGreaterThan(
+      insert.mock.invocationCallOrder[0]
+    );
   });
 });

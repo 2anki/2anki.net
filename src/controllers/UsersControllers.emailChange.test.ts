@@ -10,6 +10,7 @@ const usersRepoMock = {
   getById: vi.fn(),
   getByEmail: vi.fn(),
   applyEmailChange: vi.fn(),
+  currentPasswordOf: vi.fn(),
 };
 const oauthRepoMock = { hasIdentityForUser: vi.fn() };
 const tokenRepoMock = {
@@ -98,6 +99,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   usersRepoMock.getById.mockResolvedValue(CURRENT_USER);
   usersRepoMock.getByEmail.mockResolvedValue(undefined);
+  usersRepoMock.currentPasswordOf.mockResolvedValue(STORED_HASH);
   usersRepoMock.applyEmailChange.mockResolvedValue({ ok: true });
   oauthRepoMock.hasIdentityForUser.mockResolvedValue(false);
   tokenRepoMock.countRecentByUser.mockResolvedValue(0);

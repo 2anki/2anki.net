@@ -436,6 +436,7 @@
       "magicLinkError": "We couldn't send your sign-in link right now. Try again in a minute, or use your password below.",
       "wrongCredentials": "Wrong email or password. Try again or reset your password.",
       "googleAccountHint": "This account uses Google sign-in — use \"Sign in with Google\" or send a login link.",
+      "passwordRetiredHint": "This password stopped working when the email address was confirmed. Use \"Forgot your password?\" or send a login link.",
       "usePassword": "Use password instead",
       "forgotPassword": "Forgot your password?",
       "orUseProvider": "Or use a provider",

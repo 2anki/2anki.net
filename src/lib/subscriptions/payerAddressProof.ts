@@ -220,12 +220,19 @@ export const isLockedOutOfPlan = async (
   if (!(await holdsUnprovenPlan(db, email))) {
     return false;
   }
+  return !(await addressHasLinkedPlan(db, email));
+};
+
+export const addressHasLinkedPlan = async (
+  db: Knex,
+  email: string
+): Promise<boolean> => {
   const linkedPlan = await db('subscriptions')
     .whereRaw('lower(linked_email) = ?', [normalizeAddress(email)])
     .where({ active: true })
     .select('email')
     .first();
-  return linkedPlan == null;
+  return linkedPlan != null;
 };
 
 // True when a checkout from this account would write over a row it cannot use.

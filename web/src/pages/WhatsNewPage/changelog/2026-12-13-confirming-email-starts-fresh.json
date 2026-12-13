@@ -1,0 +1,6 @@
+{
+  "id": "2026-12-13-confirming-email-starts-fresh",
+  "date": "2026-12-13",
+  "type": "fix",
+  "title": "First email confirmation can end every earlier sign-in, Claude and ChatGPT included, and an earlier password"
+}

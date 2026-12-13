@@ -436,6 +436,7 @@
       "magicLinkError": "Non siamo riusciti a inviare il link di accesso ora. Riprova tra un minuto, oppure usa la password qui sotto.",
       "wrongCredentials": "Email o password errate. Riprova oppure reimposta la password.",
       "googleAccountHint": "Questo account usa l'accesso con Google — usa \"Sign in with Google\" oppure invia un link di accesso.",
+      "passwordRetiredHint": "Questa password non funziona più da quando l'indirizzo email è stato confermato. Usa \"Hai dimenticato la password?\" oppure invia un link di accesso.",
       "usePassword": "Usa la password invece",
       "forgotPassword": "Hai dimenticato la password?",
       "orUseProvider": "Oppure usa un provider",

@@ -200,3 +200,46 @@ describe('useHandleLoginSubmit redirect behavior', () => {
     expect(globalThis.location.href).not.toContain('javascript:');
   });
 });
+
+describe('useHandleLoginSubmit wrong-password hints', () => {
+  const submitWithHint = async (hint?: string) => {
+    mockLogin.mockResolvedValue({
+      status: 401,
+      json: () =>
+        Promise.resolve({ message: 'Wrong email or password.', hint }),
+    });
+    const onError = vi.fn();
+    const { result } = renderHook(() => useHandleLoginSubmit(onError));
+
+    await act(async () => {
+      await result.current.onSubmit(fakeSubmitEvent);
+    });
+
+    return (onError.mock.calls[0][0] as Error).message;
+  };
+
+  it('tells someone who typed the password confirmation retired to use Forgot your password? or a login link, without saying it was wrong', async () => {
+    await expect(submitWithHint('password_retired')).resolves.toBe(
+      'This password stopped working when the email address was confirmed. ' +
+        'Use "Forgot your password?" or send a login link.'
+    );
+  });
+
+  it('says only wrong email or password for a hint it does not know', async () => {
+    await expect(submitWithHint('toString')).resolves.toBe(
+      'Wrong email or password. Try again or reset your password.'
+    );
+  });
+
+  it('keeps the Google hint', async () => {
+    await expect(submitWithHint('google')).resolves.toContain(
+      'Sign in with Google'
+    );
+  });
+
+  it('says only wrong email or password without a hint', async () => {
+    await expect(submitWithHint()).resolves.toBe(
+      'Wrong email or password. Try again or reset your password.'
+    );
+  });
+});

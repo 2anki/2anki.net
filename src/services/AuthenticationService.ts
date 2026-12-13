@@ -254,7 +254,7 @@ class AuthenticationService {
       jwt.sign(
         { userId },
         process.env.SECRET!,
-        { expiresIn: SESSION_JWT_EXPIRY },
+        { expiresIn: SESSION_JWT_EXPIRY, jwtid: crypto.randomUUID() },
         (error: Error | null, token: string | undefined) => {
           if (error) {
             reject(error);
@@ -328,6 +328,22 @@ class AuthenticationService {
 
   persistToken(token: string, id: string) {
     return this.tokenRepository.updateAccessToken(token, id);
+  }
+
+  async confirmSessionPassword(
+    token: string,
+    userId: string,
+    comparedPassword: string
+  ): Promise<
+    { kept: true } | { kept: false; currentPassword: string | undefined }
+  > {
+    const currentPassword =
+      await this.usersRepository.currentPasswordOf(userId);
+    if (currentPassword === comparedPassword) {
+      return { kept: true };
+    }
+    await this.tokenRepository.deleteAccessToken(token);
+    return { kept: false, currentPassword };
   }
 
   async getIsSubscriber(db: Knex, email: string) {

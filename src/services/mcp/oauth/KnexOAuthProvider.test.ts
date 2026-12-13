@@ -772,6 +772,7 @@ describe('signed-out connect: authorize -> sign in -> back to authorize', () => 
         // The provider's fake auth service accepts this session token.
         newJWTToken: vi.fn().mockResolvedValue('valid-session'),
         persistToken: vi.fn().mockResolvedValue(undefined),
+        confirmSessionPassword: vi.fn().mockResolvedValue({ kept: true }),
         loginWithGoogle: vi
           .fn()
           .mockResolvedValue({ ok: true, email: 'a@b.co', name: 'A' }),

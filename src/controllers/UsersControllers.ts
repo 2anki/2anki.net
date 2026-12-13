@@ -50,6 +50,7 @@ import {
 import { readAdClickCookie } from '../lib/attribution/adClick';
 import { readGaMeasurement } from '../usecases/checkout/gaClientId';
 import { sessionCookieOptions } from '../shared/session';
+import { loginFailureHint } from '../lib/User/retiredPassword';
 
 import { sendIndex } from './IndexController/sendIndex';
 import { consentRegionForRequest } from '../lib/http/consentRegion';
@@ -248,6 +249,20 @@ class UsersController {
     }
   }
 
+  private refuseLogin(
+    res: express.Response,
+    storedPassword: unknown,
+    attemptedPassword: string
+  ) {
+    const message = 'Wrong email or password.';
+    const hint = loginFailureHint(
+      storedPassword,
+      attemptedPassword,
+      (plain, hash) => this.authService.comparePassword(plain, hash)
+    );
+    return res.status(401).json(hint == null ? { message } : { message, hint });
+  }
+
   async login(
     req: express.Request,
     res: express.Response,
@@ -269,20 +284,20 @@ class UsersController {
 
       const isMatch = this.authService.comparePassword(password, user.password);
       if (!isMatch) {
-        if (
-          typeof user.password === 'string' &&
-          !user.password.startsWith('$2b$')
-        ) {
-          return res
-            .status(401)
-            .json({ message: 'Wrong email or password.', hint: 'google' });
-        }
-        return res.status(401).json({ message: 'Wrong email or password.' });
+        return this.refuseLogin(res, user.password, password);
       }
 
       const token = await this.authService.newJWTToken(user.id);
       if (token) {
         await this.authService.persistToken(token, user.id.toString());
+        const session = await this.authService.confirmSessionPassword(
+          token,
+          user.id.toString(),
+          user.password
+        );
+        if (!session.kept) {
+          return this.refuseLogin(res, session.currentPassword, password);
+        }
         await this.userService.updateLastLoginAt(user.id.toString());
         res.cookie('token', token, sessionCookieOptions());
         const redirect = await this.landingForUser(
@@ -1589,11 +1604,16 @@ class UsersController {
       if (result?.purpose !== 'verify_email') {
         return res.redirect(`${base}?verify_error=expired`);
       }
-      await this.userService.markEmailVerified(
-        result.userId.toString(),
+      const userId = result.userId.toString();
+      const endedEarlierAccess = await this.userService.markEmailVerified(
+        userId,
         'email_link'
       );
-      return res.redirect(`${base}?verified=1`);
+      const signedOutByConfirmation =
+        endedEarlierAccess === true && sessionUser?.id?.toString() === userId;
+      return res.redirect(
+        `${signedOutByConfirmation ? '/login' : base}?verified=1`
+      );
     } catch (error) {
       console.error('Email verification failed:', error);
       next(error);
