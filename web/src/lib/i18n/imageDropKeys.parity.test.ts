@@ -65,7 +65,7 @@ describe('image-drop notice i18n key parity', () => {
   );
 
   it.each(LANGS)(
-    '%s defines the notionAssetTooLarge plural forms with {{count}}, 50 and 100',
+    '%s defines the notionAssetTooLarge plural forms with {{count}}, 50, 100 and 15',
     (lang) => {
       const keys = imageDrop(lang);
       for (const suffix of PLURAL_FORMS[lang]) {
@@ -74,6 +74,7 @@ describe('image-drop notice i18n key parity', () => {
         expect(value).toContain('{{count}}');
         expect(value).toContain('50');
         expect(value).toContain('100');
+        expect(value).toContain('15');
       }
     }
   );

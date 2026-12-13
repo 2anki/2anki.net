@@ -2077,7 +2077,7 @@ describe('DownloadsPage Notion row partial and dropped-asset notices', () => {
 
     expect(
       screen.getByText(
-        /1 file or image is too large to download, so it isn't in this deck\./
+        /1 file or image is too large or too slow to download, so it isn't in this deck\./
       )
     ).toBeInTheDocument();
     expect(screen.queryByText(/most likely expired/)).not.toBeInTheDocument();

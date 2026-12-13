@@ -1,4 +1,8 @@
-import { vi, type MockedFunction } from 'vitest';
+import http from 'node:http';
+import type { AddressInfo, Socket } from 'node:net';
+import { vi, type Mock } from 'vitest';
+import type { AxiosRequestConfig } from 'axios';
+import dns from 'dns';
 import { AudioBlockObjectResponse } from '@notionhq/client/build/src/api-endpoints';
 
 import CustomExporter from '../../../lib/parser/exporters/CustomExporter';
@@ -9,23 +13,89 @@ import Workspace from '../../../lib/parser/WorkSpace';
 import getUniqueFileName from '../../../lib/misc/getUniqueFileName';
 import { setupTests } from '../../../test/configure-jest';
 import MockNotionAPI from '../_mock/MockNotionAPI';
-import { downloadMediaOrSkip } from '../helpers/downloadMediaOrSkip';
-import { RemoteMediaTooLargeError } from '../helpers/RemoteMediaTooLargeError';
 import BlockHandler from './BlockHandler';
+
+const stub = vi.hoisted(() => ({ origin: '', oversize: false }));
 
 vi.mock('../helpers/isTesting', () => ({
   __esModule: true,
   default: vi.fn(() => false),
 }));
 
-vi.mock('../helpers/downloadMediaOrSkip', () => ({
+vi.mock('axios', async () => {
+  const actual = await vi.importActual<typeof import('axios')>('axios');
+  const real = (actual as unknown as { default: typeof actual }).default;
+  return {
+    __esModule: true,
+    default: {
+      isAxiosError: actual.isAxiosError,
+      get: (url: string, config: AxiosRequestConfig = {}) =>
+        real.get(`${stub.origin}${new URL(url).pathname}`, {
+          ...config,
+          lookup: undefined,
+        }),
+    },
+  };
+});
+
+vi.mock('dns', () => ({
   __esModule: true,
-  downloadMediaOrSkip: vi.fn(),
+  default: { promises: { lookup: vi.fn() } },
+  promises: { lookup: vi.fn() },
 }));
 
-const mockedDownload = downloadMediaOrSkip as MockedFunction<
-  typeof downloadMediaOrSkip
->;
+const mockedLookup = dns.promises.lookup as Mock;
+
+const AUDIO_CAP_BYTES = 100 * 1024 * 1024;
+const CHUNK = Buffer.alloc(1024 * 1024, 7);
+const SMALL_AUDIO = Buffer.from('audio-bytes');
+
+const openSockets = new Set<Socket>();
+const oversizeBytesSent: number[] = [];
+
+function streamPastTheCap(response: http.ServerResponse): void {
+  let sent = 0;
+  let closed = false;
+  response.on('close', () => {
+    closed = true;
+    oversizeBytesSent.push(sent);
+  });
+  const writeMore = (): void => {
+    while (!closed && sent <= AUDIO_CAP_BYTES) {
+      sent += CHUNK.length;
+      if (!response.write(CHUNK)) {
+        response.once('drain', writeMore);
+        return;
+      }
+    }
+    if (!closed) response.end();
+  };
+  writeMore();
+}
+
+const server = http.createServer((_request, response) => {
+  response.writeHead(200, { 'content-type': 'audio/mpeg' });
+  if (stub.oversize) {
+    streamPastTheCap(response);
+    return;
+  }
+  response.end(SMALL_AUDIO);
+});
+
+server.on('connection', (socket) => {
+  openSockets.add(socket);
+  socket.on('close', () => openSockets.delete(socket));
+});
+
+beforeAll(async () => {
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+  stub.origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+});
+
+afterAll(async () => {
+  for (const socket of openSockets) socket.destroy();
+  await new Promise<void>((resolve) => server.close(() => resolve()));
+});
 
 const AUDIO_URL = 'https://notion.s3/lecture.mp3';
 
@@ -129,12 +199,15 @@ async function convertToggle(summary: string): Promise<{
 beforeEach(() => {
   setupTests();
   vi.clearAllMocks();
+  stub.oversize = false;
+  oversizeBytesSent.length = 0;
+  mockedLookup.mockImplementation(async () => [
+    { address: '13.224.0.1', family: 4 },
+  ]);
 });
 
 describe('card identity under the media download limits', () => {
   test('an audio front within its limit keeps the file name it had before the limits', async () => {
-    mockedDownload.mockResolvedValue(Buffer.from('audio-bytes'));
-
     const { cards } = await convertToggle('');
 
     expect(cards).toHaveLength(1);
@@ -144,12 +217,8 @@ describe('card identity under the media download limits', () => {
   });
 
   test('a card whose answer holds an audio file over 100 MB keeps its front and block id', async () => {
-    mockedDownload.mockResolvedValue(Buffer.from('audio-bytes'));
     const withinLimit = await convertToggle('Which murmur is this?');
-    mockedDownload.mockReset();
-    mockedDownload.mockRejectedValue(
-      new RemoteMediaTooLargeError(100 * 1024 * 1024)
-    );
+    stub.oversize = true;
 
     const overLimit = await convertToggle('Which murmur is this?');
 
@@ -159,5 +228,7 @@ describe('card identity under the media download limits', () => {
     expect(withinLimit.cards[0].back).toContain('[sound:');
     expect(overLimit.cards[0].back).not.toContain('[sound:');
     expect(overLimit.handler.oversizedAssetCount).toBe(1);
+    await vi.waitFor(() => expect(oversizeBytesSent).toHaveLength(1));
+    expect(oversizeBytesSent[0]).toBeGreaterThan(AUDIO_CAP_BYTES);
   });
 });

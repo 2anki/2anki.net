@@ -244,7 +244,7 @@ describe('ImageDropNotice', () => {
     );
     expect(
       screen.getByText(
-        "1 file or image is too large to download, so it isn't in this deck. Images can be up to 50 MB, other files up to 100 MB. Make it smaller in Notion, then convert the page again."
+        "1 file or image is too large or too slow to download, so it isn't in this deck. Images can be up to 50 MB, other files up to 100 MB, and each must download within 15 minutes. Make it smaller in Notion, then convert the page again."
       )
     ).toBeInTheDocument();
     expect(screen.queryByText(/most likely expired/)).not.toBeInTheDocument();
@@ -261,7 +261,7 @@ describe('ImageDropNotice', () => {
     ).toBeInTheDocument();
     expect(
       screen.getByText(
-        /^2 files or images are too large to download, so they aren't in this deck\./
+        /^2 files or images are too large or too slow to download, so they aren't in this deck\./
       )
     ).toBeInTheDocument();
   });
@@ -271,6 +271,6 @@ describe('ImageDropNotice', () => {
     expect(
       screen.getByText(/The links to them in Notion most likely expired\./)
     ).toBeInTheDocument();
-    expect(screen.queryByText(/too large to download/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/too large or too slow/)).not.toBeInTheDocument();
   });
 });
