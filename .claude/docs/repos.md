@@ -1,6 +1,6 @@
 # Repos — route work to the right one
 
-Read this before any native app, App Store, ASO, store metadata, StoreKit or Swift task, before touching `csv-to-apkg`, and before filing an issue whose work lands in another repo. Moved out of the always-loaded `CLAUDE.md` on 2026-12-11; `CLAUDE.md` keeps a one-line pointer.
+Read this before any native app, App Store, ASO, store metadata, StoreKit or Swift task, before touching `csv-to-apkg`, before changing a route or response the app calls, and before filing an issue whose work lands in another repo. Moved out of the always-loaded `CLAUDE.md` on 2026-12-11; `CLAUDE.md` keeps a one-line pointer.
 
 This checkout (`2anki/server`) is the backend + web app. The **native iOS app is a separate repo**: `Laer-Smart/2anki.app` (Swift/Xcode project at `/Users/a/src/github.com/Laer-Smart/2anki`, with its own `.claude/agents/` trio and an `AppStore/` metadata dir). Match the checkout to the surface:
 
@@ -12,4 +12,6 @@ A strategy issue may be *filed* in `2anki/server` for tracking (e.g. #3582 ASO, 
 
 ## Changing a route or response the app calls
 
-Clone the app with `gh repo clone Laer-Smart/2anki.app <scratchpad>/2anki.app -- --depth 1` (plain `git clone` over SSH fails on kobo), search it for the route's path, and read what each caller does with the status and body. Why: a server security fix refused a request the app also used to check whether it was connected, which broke that feature for connected users.
+Use the local app checkout above if this machine has it; otherwise clone it with `gh repo clone Laer-Smart/2anki.app <scratchpad>/2anki.app -- --depth 1` (`gh` uses its HTTPS token; plain `git clone` over SSH fails on a machine without an SSH key). Search it for the route's path, and read what each caller does with the status and body. Why: a server security fix refused a request the app also used to check whether it was connected, which broke that feature for connected users.
+
+If neither the checkout nor the clone works, this is not a stop: keep the status and body the app sees unchanged, and add an `iOS/Mac app callers: not read, clone failed (<the error>)` row to the PR's `## Who else this reaches`.
