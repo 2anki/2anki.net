@@ -729,6 +729,70 @@ describe('UploadService.handleUpload — error paths', () => {
     );
   });
 
+  it.each([
+    [
+      'a file dragged onto the home page',
+      { upload_page: 'home', file_input: 'drag' },
+      { upload_page: 'home', file_input: 'drag' },
+    ],
+    [
+      'a file chosen on /upload',
+      { upload_page: 'upload', file_input: 'choose' },
+      { upload_page: 'upload', file_input: 'choose' },
+    ],
+  ])(
+    'records the page and how the file arrived on upload_started for %s',
+    async (_label, body, expected) => {
+      MockGeneratePackagesUseCase.mockImplementation(function () {
+        return {
+          execute: vi.fn().mockResolvedValue({ packages: [] }),
+        } as unknown as InstanceType<typeof GeneratePackagesUseCase>;
+      });
+      const service = new UploadService(
+        buildRepository(),
+        {} as JobRepository,
+        buildUsersRepo(),
+        ...fakeUploadServiceDeps()
+      );
+      const req = buildRequest({ body } as Partial<express.Request>);
+      const { res } = buildResponse();
+
+      await service.handleUpload(req, res);
+
+      const started = trackMock.mock.calls.find(
+        (call) => call[0] === 'upload_started'
+      );
+      expect(started?.[1].props).toMatchObject(expected);
+    }
+  );
+
+  it('leaves the page and file input off upload_started when an app or connector upload sends neither', async () => {
+    MockGeneratePackagesUseCase.mockImplementation(function () {
+      return {
+        execute: vi.fn().mockResolvedValue({ packages: [] }),
+      } as unknown as InstanceType<typeof GeneratePackagesUseCase>;
+    });
+    const service = new UploadService(
+      buildRepository(),
+      {} as JobRepository,
+      buildUsersRepo(),
+      ...fakeUploadServiceDeps()
+    );
+    const req = buildRequest({
+      body: { source: 'app' },
+    } as Partial<express.Request>);
+    const { res } = buildResponse();
+
+    await service.handleUpload(req, res);
+
+    const started = trackMock.mock.calls.find(
+      (call) => call[0] === 'upload_started'
+    );
+    expect(started?.[1].props).toMatchObject({ source: 'app' });
+    expect(started?.[1].props).not.toHaveProperty('upload_page');
+    expect(started?.[1].props).not.toHaveProperty('file_input');
+  });
+
   it('returns 400 JSON with empty_export code, spec copy and docs link when no packages are produced', async () => {
     MockGeneratePackagesUseCase.mockImplementation(function () {
       return {

@@ -54,6 +54,7 @@ import {
 import {
   GIFT_SWITCH_FIELD,
   readGiftHandoff,
+  type GiftHandoff,
 } from '../../../../lib/aiGift/giftHandoff';
 import { giftOfferOf } from '../../../../lib/backend/aiGift';
 import { AI_CHOICE_AT_KEY } from '../../../../lib/data_layer/aiChoice';
@@ -122,6 +123,13 @@ import {
   uploadSubmittedProps,
   type UploadTrigger,
 } from '../../../../lib/analytics/uploadSubmitted';
+import {
+  FILE_INPUT_FIELD,
+  UPLOAD_PAGE_FIELD,
+  uploadPageOf,
+  type FileInput,
+  type UploadPage,
+} from '../../../../lib/analytics/uploadEntry';
 import {
   isLargeUpload,
   reportClientError,
@@ -833,6 +841,7 @@ function UploadForm({
     formats: `${dropzoneIdPrefix}-formats`,
   };
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const fileInputKindRef = useRef<FileInput | null>(null);
   const convertRef = useRef<HTMLButtonElement>(null);
   const downloadRef = useRef<HTMLAnchorElement>(null);
   // The files behind the last local submit, kept so a rescue button can send
@@ -1463,6 +1472,7 @@ function UploadForm({
       const transfer = new DataTransfer();
       transfer.items.add(zipFile);
       fileInputRef.current!.files = transfer.files;
+      fileInputKindRef.current = 'drag';
       if (await validate(transfer.files)) {
         submitFiles();
       } else {
@@ -1511,6 +1521,7 @@ function UploadForm({
         const { files } = dataTransfer;
         moveScreenOn();
         fileInputRef.current!.files = files;
+        fileInputKindRef.current = 'drag';
         void validate(files).then((clean) => {
           if (clean) submitFiles();
         });
@@ -2873,6 +2884,10 @@ function UploadForm({
   // choice; a choice made there is the request's own, so the server's
   // default does not override it.
   const handoffTakenRef = useRef(false);
+  const handoffPage = (gift: GiftHandoff | null): UploadPage => {
+    if (gift == null) return 'deck_tool';
+    return gift.from ?? uploadPageOf(location.pathname);
+  };
   const giftHandoffTakenRef = useRef<unknown>(null);
   useEffect(() => {
     if (userLocalsLoading || sample) return;
@@ -2899,6 +2914,8 @@ function UploadForm({
     }
     appendSavedCardSettings(formData);
     applyAnonymousAiFlag(formData, aiOn);
+    formData.set(UPLOAD_PAGE_FIELD, handoffPage(gift));
+    formData.set(FILE_INPUT_FIELD, 'handoff');
     if (gift?.claude != null) {
       formData.set('claude-ai-flashcards', String(gift.claude));
       formData.set(GIFT_SWITCH_FIELD, 'true');
@@ -2919,6 +2936,10 @@ function UploadForm({
     const form = event.currentTarget as HTMLFormElement;
     const formData = buildFormData(form);
     applyAnonymousAiFlag(formData, aiOn);
+    formData.set(UPLOAD_PAGE_FIELD, uploadPageOf(location.pathname));
+    if (fileInputKindRef.current != null) {
+      formData.set(FILE_INPUT_FIELD, fileInputKindRef.current);
+    }
     const uploadedFiles = Array.from(fileInputRef.current?.files ?? []);
     keepSubmittedFiles(uploadedFiles);
     return runFileUpload(formData, uploadedFiles, false, 'submit');
@@ -5513,6 +5534,7 @@ function UploadForm({
             onChange={() => {
               const files = fileInputRef.current?.files;
               if (!files) return;
+              fileInputKindRef.current = 'choose';
               void validate(files).then((clean) => {
                 if (clean) submitFiles();
               });

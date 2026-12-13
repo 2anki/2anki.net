@@ -78,11 +78,32 @@ describe('reportClientError', () => {
     reportClientError(new Error('translate test'));
     const [, init] = getLastCall();
     const body = JSON.parse(init.body as string) as Record<string, unknown>;
-    expect(body.url).toBe(window.location.href);
+    expect(body.url).toBe(`${window.location.origin}/`);
     const context = body.context as Record<string, unknown>;
     expect(context).toHaveProperty('lang');
     expect(context.translated).toBe(false);
   });
+
+  it.each([
+    ['/users/r/abcdef12?token=s3cr3t#done', '/users/r/:id'],
+    ['/s/9f8e7d6c', '/s/:id'],
+    ['/auth/magic?token=abcDEF123456', '/auth/magic'],
+    ['/upload?pass_session=cs_live_a1B2c3D4e5F6g7', '/upload'],
+  ])(
+    'sends the page %s as %s, with no token, query or fragment',
+    (path, sent) => {
+      const before = window.location.href;
+      window.history.pushState(null, '', path);
+      try {
+        reportClientError(new Error('token page'));
+        const [, init] = getLastCall();
+        const body = JSON.parse(init.body as string) as Record<string, unknown>;
+        expect(body.url).toBe(`${window.location.origin}${sent}`);
+      } finally {
+        window.history.pushState(null, '', before);
+      }
+    }
+  );
 
   it('flags translated when Chrome Translate has added its html class', () => {
     document.documentElement.classList.add('translated-ltr');
