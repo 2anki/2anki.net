@@ -1,5 +1,4 @@
 import sgMail from '@sendgrid/mail';
-import * as cheerio from 'cheerio';
 import * as fs from 'fs';
 import * as path from 'path';
 import type { Knex } from 'knex';
@@ -42,6 +41,7 @@ import { emailHash } from '../../lib/emailHash';
 import { getDatabase } from '../../data_layer';
 import { sendWithRetry } from './sendWithRetry';
 import { sendMail } from './sendMail';
+import { htmlToPlainText } from './htmlToPlainText';
 import SuppressionEventsRepository from '../../data_layer/SuppressionEventsRepository';
 import UsersRepository from '../../data_layer/UsersRepository';
 import EmailOptOutRepository from '../../data_layer/EmailOptOutRepository';
@@ -198,6 +198,8 @@ export interface IEmailService {
     params: LowRatingFeedbackEmailParams
   ): Promise<void>;
 }
+
+const RE_ENGAGEMENT_VIDEO_URL = 'https://www.youtube.com/watch?v=UnTo_fN1jpc';
 
 export const CONFIRM_EMAIL_NOTICE_SUBJECT =
   'Your 2anki plan needs one quick step';
@@ -659,6 +661,7 @@ export class EmailService implements IEmailService, AiGiftReminderMailer {
       .replace('{{cta}}', copy.cta)
       .replace('{{unsubscribe}}', strings.commercialShared.unsubscribe)
       .replaceAll('{{ctaUrl}}', ctaUrl)
+      .replaceAll('{{videoUrl}}', () => RE_ENGAGEMENT_VIDEO_URL)
       .replaceAll('{{unsubscribeUrl}}', unsubscribeUrl)
       .replaceAll('{{name}}', () => escapeHtml(greetingName));
 
@@ -667,9 +670,16 @@ export class EmailService implements IEmailService, AiGiftReminderMailer {
       headers: oneClickUnsubscribeHeaders(unsubscribeUrl),
       from: this.defaultSender,
       subject: copy.subject,
-      text: copy.text
-        .replaceAll('{{ctaUrl}}', ctaUrl)
-        .replaceAll('{{name}}', () => greetingName),
+      text: [
+        copy.text
+          .replaceAll('{{ctaUrl}}', () => ctaUrl)
+          .replaceAll(
+            '{{videoLine}}',
+            () => `${copy.videoCaption}: ${RE_ENGAGEMENT_VIDEO_URL}`
+          )
+          .replaceAll('{{name}}', () => greetingName),
+        `${strings.commercialShared.unsubscribe}: ${unsubscribeUrl}`,
+      ].join('\n\n'),
       html: markup,
       replyTo: 'support@2anki.net',
     };
@@ -724,8 +734,7 @@ export class EmailService implements IEmailService, AiGiftReminderMailer {
       .replace('{{ctaUrl}}', () => ctaUrl)
       .replace('{{bodyText}}', () => bodyText);
 
-    const $ = cheerio.load(markup);
-    const text = $('body').text().replace(/\s+/g, ' ').trim();
+    const text = htmlToPlainText(markup);
 
     const msg = {
       to,
@@ -779,8 +788,7 @@ export class EmailService implements IEmailService, AiGiftReminderMailer {
       .replace('{{unsubscribe}}', strings.commercialShared.unsubscribe)
       .replace('{{link}}', () => link)
       .replace('{{unsubscribeUrl}}', unsubscribeUrl);
-    const $ = cheerio.load(markup);
-    const text = $('body').text().replace(/\s+/g, ' ').trim();
+    const text = htmlToPlainText(markup);
     const msg = {
       to,
       headers: oneClickUnsubscribeHeaders(unsubscribeUrl),
@@ -873,8 +881,7 @@ export class EmailService implements IEmailService, AiGiftReminderMailer {
       .replace('{{ctaUrl}}', ctaUrl)
       .replace('{{unsubscribeUrl}}', unsubscribeUrl)
       .replaceAll(placeholder, escapeHtml(value));
-    const $ = cheerio.load(markup);
-    const text = $('body').text().replace(/\s+/g, ' ').trim();
+    const text = htmlToPlainText(markup);
     const msg = {
       to,
       headers: oneClickUnsubscribeHeaders(unsubscribeUrl),
@@ -973,8 +980,7 @@ export class EmailService implements IEmailService, AiGiftReminderMailer {
       .replace('{{ctaUrl}}', ctaUrl)
       .replace('{{unsubscribeUrl}}', unsubscribeUrl)
       .replaceAll('{{endDate}}', escapeHtml(endDate));
-    const $ = cheerio.load(markup);
-    const text = $('body').text().replace(/\s+/g, ' ').trim();
+    const text = htmlToPlainText(markup);
     const msg = {
       to,
       headers: oneClickUnsubscribeHeaders(unsubscribeUrl),
@@ -1189,8 +1195,7 @@ export class EmailService implements IEmailService, AiGiftReminderMailer {
       escapeHtml(cleanDeckName(name) ?? 'there')
     );
 
-    const $ = cheerio.load(markup);
-    const text = $('body').text().replace(/\s+/g, ' ').trim();
+    const text = htmlToPlainText(markup);
 
     const msg = {
       to: email,
@@ -1232,8 +1237,7 @@ export class EmailService implements IEmailService, AiGiftReminderMailer {
       () => escapeHtml(cleanDeckName(name) ?? 'there')
     ).replace(/{{cancelDate}}/g, formattedDate);
 
-    const $ = cheerio.load(markup);
-    const text = $('body').text().replace(/\s+/g, ' ').trim();
+    const text = htmlToPlainText(markup);
 
     const msg = {
       to: email,
@@ -1294,8 +1298,7 @@ export class EmailService implements IEmailService, AiGiftReminderMailer {
       .replace('{{cancelSuffix}}', () => fill(copy.cancelSuffix))
       .replace('{{replyLine}}', () => copy.replyLine);
 
-    const $ = cheerio.load(markup);
-    const text = $('body').text().replace(/\s+/g, ' ').trim();
+    const text = htmlToPlainText(markup);
 
     const msg = {
       to: email,
@@ -1417,8 +1420,7 @@ export class EmailService implements IEmailService, AiGiftReminderMailer {
       .replaceAll('{{registerUrl}}', registerUrl)
       .replaceAll('{{accountUrl}}', accountUrl);
 
-    const $ = cheerio.load(markup);
-    const text = $('body').text().replace(/\s+/g, ' ').trim();
+    const text = htmlToPlainText(markup);
 
     const msg = {
       to,
@@ -1446,8 +1448,7 @@ export class EmailService implements IEmailService, AiGiftReminderMailer {
       '{{signInUrl}}',
       `${domain}/login`
     ).replaceAll('{{email}}', () => escapeHtml(to));
-    const $ = cheerio.load(markup);
-    const text = $('body').text().replace(/\s+/g, ' ').trim();
+    const text = htmlToPlainText(markup);
 
     try {
       const delivered = await this.deliver(

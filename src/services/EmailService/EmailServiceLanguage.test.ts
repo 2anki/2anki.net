@@ -141,6 +141,40 @@ describe('EmailService renders copy in the recipient language', () => {
       );
     });
 
+    it.each([
+      [
+        'German',
+        'de',
+        'Sieh dir an, wie es funktioniert (60 Sek.)',
+        'in unter einer Minute in einen Anki-Stapel.',
+        'Füge eine Notion-Seiten-URL ein',
+      ],
+      [
+        'English',
+        null,
+        'Watch how it works (60 sec)',
+        'into an Anki deck in under a minute.',
+        'Paste a Notion page URL',
+      ],
+    ])(
+      'keeps the video line between the first paragraph and the next in the %s text',
+      async (_label, language, caption, before, after) => {
+        await serviceFor(language).sendReEngagementEmail(
+          'someone@example.com',
+          'Sam',
+          'tok-video'
+        );
+
+        const { text } = lastMessage();
+        expect(text).toContain(
+          `${before}\n\n${caption}: https://www.youtube.com/watch?v=UnTo_fN1jpc\n\n${after}`
+        );
+        expect(
+          text.endsWith('https://2anki.net/unsubscribe?uid=tok-video')
+        ).toBe(true);
+      }
+    );
+
     it('links the button to the uploader through the click tracker', async () => {
       await serviceFor(null).sendReEngagementEmail(
         'unknown@example.com',

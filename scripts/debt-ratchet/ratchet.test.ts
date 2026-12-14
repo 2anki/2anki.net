@@ -33,7 +33,7 @@ const DEBT_CEILINGS = {
   'explicit-any': 239,
   'ts-ignore': 5,
   'disable-directive': 12,
-  'string-replacement': 105,
+  'string-replacement': 104,
 };
 
 function counts(partial: Partial<DebtCounts>): DebtCounts {

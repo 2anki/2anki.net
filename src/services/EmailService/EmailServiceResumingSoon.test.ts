@@ -60,7 +60,7 @@ describe('pause resume warning email', () => {
         'Nothing to do if you want to keep going. Your decks and settings are exactly as you left them.'
       );
       expect(msg.text).toContain(
-        "To cancel instead, go to your account page before December 1, 2026. Cancelling during the pause ends your subscription right away, and you won't be charged again."
+        "To cancel instead, go to your account page (https://2anki.net/account) before December 1, 2026. Cancelling during the pause ends your subscription right away, and you won't be charged again."
       );
       expect(msg.html).toContain('href="https://2anki.net/account"');
       expect(msg.html).not.toContain('{{');
@@ -131,7 +131,7 @@ describe('pause resume warning email', () => {
         'Wenn du weitermachen willst, musst du nichts tun. Deine Stapel und Einstellungen sind genau so, wie du sie verlassen hast.'
       );
       expect(msg.text).toContain(
-        'Wenn du stattdessen kündigen willst, geh vor dem 1. Dezember 2026 auf deine Kontoseite. Eine Kündigung während der Pause beendet dein Abo sofort, und dir wird nichts mehr berechnet.'
+        'Wenn du stattdessen kündigen willst, geh vor dem 1. Dezember 2026 auf deine Kontoseite (https://2anki.net/account). Eine Kündigung während der Pause beendet dein Abo sofort, und dir wird nichts mehr berechnet.'
       );
       expect(msg.html).toContain('href="https://2anki.net/account"');
       expect(msg.html).not.toContain('{{');
