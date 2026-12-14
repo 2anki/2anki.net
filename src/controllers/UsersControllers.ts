@@ -9,14 +9,6 @@ import {
 
 // The reset-redemption endpoint is unauthenticated by nature, so throttle
 // per-IP attempts to keep it from being usable for token guessing.
-function undeliveredMagicLink(purpose: string): StartedMagicLink {
-  console.info('password_reset.magic_link', {
-    outcome: 'ip_rate_limited',
-    purpose,
-  });
-  return { token: newMagicLinkToken(), suppressed: false };
-}
-
 const newPasswordRateLimiter = new InMemoryRateLimiter({
   windowMs: 15 * 60 * 1000,
   perKeyMax: 10,
@@ -27,7 +19,6 @@ import AuthenticationService, {
   UserWithOwner,
 } from '../services/AuthenticationService';
 import UsersService, {
-  newMagicLinkToken,
   type MagicTokenClaim,
   type StartedMagicLink,
 } from '../services/UsersService';
@@ -121,6 +112,12 @@ const MAGIC_LINK_ALREADY_SIGNED_IN = 409;
 const MAGIC_LINK_EXPIRED = {
   message: 'This link is invalid or has expired.',
   code: 'expired',
+} as const;
+
+const MAGIC_LINK_NETWORK_LIMITED = {
+  message:
+    'Too many sign-in links were asked for from this network. Try again in a few minutes.',
+  code: 'rate_limited',
 } as const;
 
 type MagicLinkOutcome =
@@ -1603,25 +1600,33 @@ class UsersController {
       });
     }
 
+    if (
+      !this.#magicLinkRequestLimiter.check(
+        hashIp(ipRateLimitBucket(resolveClientIp(req)))
+      )
+    ) {
+      console.info('password_reset.magic_link', {
+        outcome: 'ip_rate_limited',
+        purpose,
+      });
+      return res.status(429).json(MAGIC_LINK_NETWORK_LIMITED);
+    }
+
     let started: StartedMagicLink;
     try {
       requireMagicLinkSecret();
-      started = this.#magicLinkRequestLimiter.check(
-        hashIp(ipRateLimitBucket(resolveClientIp(req)))
-      )
-        ? await this.userService.startMagicLink(
-            normalizedEmail,
-            purpose,
-            readFirstTouchCookie(req).signupOrigin,
-            redirect,
-            {
-              anonymousId: readAnalyticsAnonId(req),
-              referrer: readFirstTouchCookie(req).signupReferrer,
-              attribution: readAdClickCookie(req),
-              ...readGaMeasurement(req),
-            }
-          )
-        : undeliveredMagicLink(purpose);
+      started = await this.userService.startMagicLink(
+        normalizedEmail,
+        purpose,
+        readFirstTouchCookie(req).signupOrigin,
+        redirect,
+        {
+          anonymousId: readAnalyticsAnonId(req),
+          referrer: readFirstTouchCookie(req).signupReferrer,
+          attribution: readAdClickCookie(req),
+          ...readGaMeasurement(req),
+        }
+      );
     } catch (error) {
       return next(error);
     }
@@ -1734,11 +1739,11 @@ class UsersController {
   }
 
   // A request answers before its account work runs, so without a per-network
-  // budget one client could queue that work for any number of addresses. 20 per
-  // 15 minutes leaves room for a school or office behind one NAT address.
+  // budget one client could queue that work for any number of addresses. 60 per
+  // 15 minutes lets a class of 30 behind one school NAT each ask twice.
   readonly #magicLinkRequestLimiter = new InMemoryRateLimiter({
     windowMs: 15 * 60 * 1000,
-    perKeyMax: 20,
+    perKeyMax: 60,
     globalMax: Number.POSITIVE_INFINITY,
   });
 

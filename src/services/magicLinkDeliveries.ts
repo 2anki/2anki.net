@@ -1,6 +1,7 @@
 import { errorName } from '../lib/log/errorName';
 
 export const MAX_PENDING_MAGIC_LINK_DELIVERIES = 100;
+// The timeout frees the queue slot; it does not cancel the send still running.
 export const MAGIC_LINK_DELIVERY_TIMEOUT_MS = 30_000;
 
 export class MagicLinkDeliveryTimeoutError extends Error {
@@ -30,7 +31,9 @@ function withTimeout(deliver: () => Promise<unknown>): Promise<unknown> {
     );
     timer.unref?.();
   });
-  return Promise.race([deliver(), timedOut]).finally(() => clearTimeout(timer));
+  return Promise.race([Promise.resolve().then(deliver), timedOut]).finally(() =>
+    clearTimeout(timer)
+  );
 }
 
 export function queueMagicLinkDelivery(
@@ -88,7 +91,8 @@ export async function drainMagicLinkDeliveries(
   ]);
   clearTimeout(timer);
   const stillPending = owner.pending;
-  console.info('password_reset.magic_link', {
+  const log = stillPending > 0 ? console.warn : console.info;
+  log('password_reset.magic_link', {
     outcome: 'shutdown_drain',
     pending,
     still_pending: stillPending,

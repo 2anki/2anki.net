@@ -34,6 +34,7 @@ import knex from 'knex';
 
 import UserRouter from './UserRouter';
 import ErrorHandler from './middleware/ErrorHandler';
+import { resetMagicLinkDeliveriesForTesting } from '../services/magicLinkDeliveries';
 
 const EMAIL = 'learner@example.com';
 const OTHER_EMAIL = 'someone.else@example.org';
@@ -191,6 +192,7 @@ let userId: number;
 let otherUserId: number;
 
 beforeEach(async () => {
+  resetMagicLinkDeliveriesForTesting();
   vi.stubEnv('SECRET', 'route-test-secret');
   vi.stubEnv('THE_HASHING_SECRET', 'route-test-hashing-secret');
   vi.stubEnv('NODE_ENV', 'test');
@@ -237,6 +239,7 @@ beforeEach(async () => {
 afterEach(async () => {
   await new Promise<void>((resolve) => server.close(() => resolve()));
   await holder.db?.destroy();
+  resetMagicLinkDeliveriesForTesting();
   vi.unstubAllEnvs();
   vi.restoreAllMocks();
 });

@@ -126,6 +126,23 @@ describe('queueMagicLinkDelivery', () => {
     ]);
   });
 
+  it('leaves no timer armed when a send throws before returning a promise', async () => {
+    vi.useFakeTimers();
+    queueMagicLinkDelivery(ADDRESS, 'login', () => {
+      throw new TypeError('synchronous failure');
+    });
+
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(logged(error, 'delivery_failed')).toEqual([
+      [
+        'password_reset.magic_link',
+        { outcome: 'delivery_failed', purpose: 'login', error: 'TypeError' },
+      ],
+    ]);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
   it('times out a hung send so the next delivery for the same address still runs', async () => {
     vi.useFakeTimers();
     const second = vi.fn(async () => undefined);
@@ -152,13 +169,16 @@ describe('queueMagicLinkDelivery', () => {
 
 describe('drainMagicLinkDeliveries', () => {
   it('waits for pending deliveries to finish', async () => {
+    vi.useFakeTimers();
     let finished = false;
     queueMagicLinkDelivery(ADDRESS, 'login', async () => {
       await new Promise((resolve) => setTimeout(resolve, 10));
       finished = true;
     });
 
-    const result = await drainMagicLinkDeliveries(1_000);
+    const drained = drainMagicLinkDeliveries(1_000);
+    await vi.advanceTimersByTimeAsync(10);
+    const result = await drained;
 
     expect(finished).toBe(true);
     expect(result).toEqual({ pending: 1, stillPending: 0 });
@@ -179,12 +199,13 @@ describe('drainMagicLinkDeliveries', () => {
     await vi.advanceTimersByTimeAsync(500);
 
     expect(await drained).toEqual({ pending: 2, stillPending: 2 });
-    expect(logged(info, 'shutdown_drain')).toEqual([
+    expect(logged(warn, 'shutdown_drain')).toEqual([
       [
         'password_reset.magic_link',
         { outcome: 'shutdown_drain', pending: 2, still_pending: 2 },
       ],
     ]);
+    expect(logged(info, 'shutdown_drain')).toEqual([]);
   });
 
   it('logs nothing when no delivery is pending', async () => {

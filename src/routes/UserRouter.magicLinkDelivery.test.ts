@@ -38,7 +38,12 @@ import {
 
 const EMAIL = 'learner@example.com';
 const HOST = '127.0.0.1';
-const MAGIC_LINK_REQUESTS_PER_IP = 20;
+const MAGIC_LINK_REQUESTS_PER_IP = 60;
+const NETWORK_LIMITED = {
+  message:
+    'Too many sign-in links were asked for from this network. Try again in a few minutes.',
+  code: 'rate_limited',
+};
 
 async function makeDatabase(): Promise<Knex> {
   const db = knex({
@@ -138,6 +143,7 @@ beforeEach(async () => {
 });
 
 afterEach(async () => {
+  vi.useRealTimers();
   await new Promise<void>((resolve) => server.close(() => resolve()));
   await holder.db?.destroy();
   resetMagicLinkDeliveriesForTesting();
@@ -229,8 +235,19 @@ describe('a sign-in for a suppressed address after the hourly limit', () => {
   });
 });
 
+async function useUpNetworkBudget(ip = '198.51.100.1'): Promise<void> {
+  for (let attempt = 0; attempt < MAGIC_LINK_REQUESTS_PER_IP; attempt += 1) {
+    const res = await requestLink(
+      `reader${attempt}@example.com`,
+      'password_reset',
+      ip
+    );
+    expect(res.status).toBe(200);
+  }
+}
+
 describe('requests past the per-IP limit', () => {
-  it('answer like any other request and queue no delivery', async () => {
+  it('answer 429 with a try-again message and queue no delivery', async () => {
     const addresses = Array.from(
       { length: MAGIC_LINK_REQUESTS_PER_IP + 1 },
       (_, i) => `reader${i}@example.com`
@@ -243,9 +260,8 @@ describe('requests past the per-IP limit', () => {
         email_verified: true,
       }))
     );
-    const allowed: Response[] = [];
     for (const email of addresses.slice(0, MAGIC_LINK_REQUESTS_PER_IP)) {
-      allowed.push(await requestLink(email, 'password_reset'));
+      expect((await requestLink(email, 'password_reset')).status).toBe(200);
     }
     await vi.waitFor(() =>
       expect(holder.sendMagicLinkEmail).toHaveBeenCalledTimes(
@@ -259,9 +275,9 @@ describe('requests past the per-IP limit', () => {
     );
     const elsewhere = await requestLink(EMAIL, 'password_reset', '203.0.113.9');
 
-    expect(limited.status).toBe(200);
-    expect(await limited.json()).toEqual({ message: 'ok' });
-    expect(cookieAttributes(limited)).toEqual(cookieAttributes(allowed[0]));
+    expect(limited.status).toBe(429);
+    expect(await limited.json()).toEqual(NETWORK_LIMITED);
+    expect(limited.headers.getSetCookie()).toEqual([]);
     expect(logged(info, 'ip_rate_limited')).toEqual([
       [
         'password_reset.magic_link',
@@ -277,6 +293,58 @@ describe('requests past the per-IP limit', () => {
     expect(
       holder.sendMagicLinkEmail?.mock.calls.map(([address]) => address)
     ).not.toContain(addresses[MAGIC_LINK_REQUESTS_PER_IP]);
+  });
+
+  it('answer an existing, an unknown and a reset address the same way', async () => {
+    await useUpNetworkBudget();
+
+    const existing = await requestLink(EMAIL, 'login');
+    const unknown = await requestLink('nobody@example.com', 'login');
+    const reset = await requestLink(EMAIL, 'password_reset');
+
+    for (const res of [existing, unknown, reset]) {
+      expect(res.status).toBe(429);
+      expect(await res.json()).toEqual(NETWORK_LIMITED);
+      expect(res.headers.getSetCookie()).toEqual([]);
+    }
+  });
+});
+
+describe('a sign-in for a suppressed address past the per-IP limit', () => {
+  it('answers 429 like any address and does not reveal the suppression', async () => {
+    await useUpNetworkBudget();
+    holder.isRecipientSuppressed = vi.fn().mockResolvedValue(true);
+
+    const suppressed = await requestLink(EMAIL, 'login');
+    const unknown = await requestLink('nobody@example.com', 'login');
+
+    expect(suppressed.status).toBe(429);
+    expect(await suppressed.json()).toEqual(NETWORK_LIMITED);
+    expect(unknown.status).toBe(429);
+    expect(await unknown.json()).toEqual(NETWORK_LIMITED);
+    expect(holder.isRecipientSuppressed).not.toHaveBeenCalled();
+
+    const otherNetwork = await requestLink(EMAIL, 'login', '203.0.113.9');
+    expect(await otherNetwork.json()).toEqual({
+      message: 'suppressed',
+      suppressed: true,
+    });
+  });
+
+  it('learns it is suppressed once the window has passed', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    await useUpNetworkBudget();
+    holder.isRecipientSuppressed = vi.fn().mockResolvedValue(true);
+    expect((await requestLink(EMAIL, 'login')).status).toBe(429);
+
+    vi.setSystemTime(Date.now() + 15 * 60 * 1000);
+    const later = await requestLink(EMAIL, 'login');
+
+    expect(later.status).toBe(200);
+    expect(await later.json()).toEqual({
+      message: 'suppressed',
+      suppressed: true,
+    });
   });
 });
 
