@@ -4,6 +4,7 @@ const UPLOAD_PAGES = [
   'landing',
   'answers',
   'deck_tool',
+  'docs',
 ] as const;
 const FILE_INPUTS = ['drag', 'choose', 'handoff'] as const;
 

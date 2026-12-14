@@ -14,12 +14,15 @@ import { loadDoc, resolveSlug } from './loader';
 import { findAdjacent, redirects } from './sidebar';
 import { CalloutVariant } from './Callout';
 import { CodeBlock } from './CodeBlock';
+import { DocStart } from './DocStart';
 import { OverlappingClozePreview } from '../../components/CardOptionsForm/OverlappingClozePreview';
+import type { ErrorHandlerType } from '../../components/errors/helpers/getErrorMessage';
 import { useAppLanguage } from '../../lib/i18n/useAppLanguage';
 import styles from './DocsPage.module.css';
 
 interface DocContentProps {
   slug: string;
+  setErrorMessage: ErrorHandlerType;
 }
 
 function isExternal(href: string) {
@@ -151,7 +154,10 @@ const rehypePlugins = [rehypeRaw, rehypeSlug];
 
 const EDIT_BASE = 'https://github.com/2anki/server/edit/main/';
 
-export function DocContent({ slug }: Readonly<DocContentProps>) {
+export function DocContent({
+  slug,
+  setErrorMessage,
+}: Readonly<DocContentProps>) {
   const { t, i18n } = useTranslation('docs');
   const appLanguage = useAppLanguage();
   const doc = loadDoc(slug, i18n.resolvedLanguage);
@@ -205,6 +211,8 @@ export function DocContent({ slug }: Readonly<DocContentProps>) {
           <p className={styles.articleDescription}>{frontmatter.description}</p>
         )}
       </header>
+
+      <DocStart slug={resolvedSlug} setErrorMessage={setErrorMessage} />
 
       <div className={styles.markdown}>
         <ReactMarkdown

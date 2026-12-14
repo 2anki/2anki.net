@@ -33,5 +33,8 @@
     "startHere": "Start here",
     "popular": "Popular pages",
     "footer": "Stuck? Email <email>support@2anki.net</email> or <issue>open an issue on GitHub</issue>."
+  },
+  "start": {
+    "imageOcclusion": "Open the image occlusion tool"
   }
 }

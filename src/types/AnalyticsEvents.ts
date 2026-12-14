@@ -189,6 +189,7 @@ export const KNOWN_EVENTS = new Set([
   'image_only_photo_deck_shown',
   'image_only_photo_deck_clicked',
   'photo_landing_start_clicked',
+  'docs_start_clicked',
   'apkg_reject_shown',
   'apkg_print_cta_clicked',
   'apkg_upload_handoff_clicked',

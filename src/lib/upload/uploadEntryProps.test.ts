@@ -1,7 +1,7 @@
 import { uploadEntryProps } from './uploadEntryProps';
 
 describe('uploadEntryProps', () => {
-  it.each(['home', 'upload', 'landing', 'answers', 'deck_tool'])(
+  it.each(['home', 'upload', 'landing', 'answers', 'deck_tool', 'docs'])(
     'keeps upload_page %s',
     (page) => {
       expect(uploadEntryProps({ upload_page: page })).toEqual({

@@ -16,7 +16,10 @@ function renderAt(path: string) {
     <HelmetProvider>
       <MemoryRouter initialEntries={[path]}>
         <Routes>
-          <Route path="/documentation/*" element={<DocsPage />} />
+          <Route
+            path="/documentation/*"
+            element={<DocsPage setErrorMessage={() => undefined} />}
+          />
         </Routes>
       </MemoryRouter>
     </HelmetProvider>

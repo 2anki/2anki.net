@@ -33,5 +33,8 @@
     "startHere": "Begin hier",
     "popular": "Populaire pagina's",
     "footer": "Vastgelopen? Mail <email>support@2anki.net</email> of <issue>open een issue op GitHub</issue>."
+  },
+  "start": {
+    "imageOcclusion": "Open de image occlusion-tool"
   }
 }

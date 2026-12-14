@@ -635,8 +635,14 @@ function AppContent({
             <Route path="/tokushoho" element={<TokushohoPage />} />
             <Route path="/status" element={<StatusPage />} />
             <Route path="/whats-new" element={<WhatsNewPage />} />
-            <Route path="/documentation" element={<DocsPage />} />
-            <Route path="/documentation/*" element={<DocsPage />} />
+            <Route
+              path="/documentation"
+              element={<DocsPage setErrorMessage={setErrorMessage} />}
+            />
+            <Route
+              path="/documentation/*"
+              element={<DocsPage setErrorMessage={setErrorMessage} />}
+            />
             <Route
               path="/settings/card-options"
               element={<Navigate to="/card-options" replace />}

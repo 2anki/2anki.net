@@ -141,6 +141,18 @@
   margin: 0;
 }
 
+.docStart {
+  margin-bottom: 2rem;
+}
+
+.docStartButton {
+  width: auto;
+  padding: 0 1.25rem;
+  font-size: var(--text-base);
+  font-weight: var(--font-semibold);
+  text-decoration: none;
+}
+
 .markdown {
   color: var(--color-text-primary);
   line-height: var(--leading-relaxed);

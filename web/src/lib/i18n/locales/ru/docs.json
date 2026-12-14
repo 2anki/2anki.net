@@ -33,5 +33,8 @@
     "startHere": "Начни здесь",
     "popular": "Популярные страницы",
     "footer": "Застрял? Напиши на <email>support@2anki.net</email> или <issue>открой issue на GitHub</issue>."
+  },
+  "start": {
+    "imageOcclusion": "Открыть инструмент перекрытия изображений"
   }
 }

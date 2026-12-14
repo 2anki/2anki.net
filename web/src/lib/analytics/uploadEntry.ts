@@ -14,6 +14,7 @@ const UPLOAD_PAGES: readonly UploadPage[] = [
   'landing',
   'answers',
   'deck_tool',
+  'docs',
 ];
 
 export function isUploadPage(value: unknown): value is UploadPage {
@@ -25,5 +26,6 @@ export function uploadPageOf(pathname: string): UploadPage {
   if (path === '') return 'home';
   if (path === '/upload') return 'upload';
   if (path.startsWith('/answers/')) return 'answers';
+  if (path.startsWith('/documentation/')) return 'docs';
   return 'landing';
 }
