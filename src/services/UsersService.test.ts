@@ -10,6 +10,7 @@ import { InMemoryMagicTokenRepository } from '../data_layer/MagicTokenRepository
 import { track as trackImport } from './events/track';
 import { sendSignUpEvent as sendSignUpEventImport } from './GA4Service';
 import { lookupMailHosts as lookupMailHostsImport } from '../lib/User/disposableEmail/lookupMailHosts';
+import { resetMagicLinkDeliveriesForTesting } from './magicLinkDeliveries';
 
 vi.mock('../lib/misc/hashToken', () => ({
   default: (s: string) => `hashed:${s}`,
@@ -714,6 +715,7 @@ describe('UsersService.requestMagicLink', () => {
 });
 
 describe('UsersService.startMagicLink', () => {
+  beforeEach(() => resetMagicLinkDeliveriesForTesting());
   const knownUser = () =>
     ({
       getByEmail: vi.fn().mockResolvedValue({ id: 7, email: 'al@example.com' }),

@@ -9,6 +9,14 @@ import {
 
 // The reset-redemption endpoint is unauthenticated by nature, so throttle
 // per-IP attempts to keep it from being usable for token guessing.
+function undeliveredMagicLink(purpose: string): StartedMagicLink {
+  console.info('password_reset.magic_link', {
+    outcome: 'ip_rate_limited',
+    purpose,
+  });
+  return { token: newMagicLinkToken(), suppressed: false };
+}
+
 const newPasswordRateLimiter = new InMemoryRateLimiter({
   windowMs: 15 * 60 * 1000,
   perKeyMax: 10,
@@ -19,6 +27,7 @@ import AuthenticationService, {
   UserWithOwner,
 } from '../services/AuthenticationService';
 import UsersService, {
+  newMagicLinkToken,
   type MagicTokenClaim,
   type StartedMagicLink,
 } from '../services/UsersService';
@@ -1597,18 +1606,22 @@ class UsersController {
     let started: StartedMagicLink;
     try {
       requireMagicLinkSecret();
-      started = await this.userService.startMagicLink(
-        normalizedEmail,
-        purpose,
-        readFirstTouchCookie(req).signupOrigin,
-        redirect,
-        {
-          anonymousId: readAnalyticsAnonId(req),
-          referrer: readFirstTouchCookie(req).signupReferrer,
-          attribution: readAdClickCookie(req),
-          ...readGaMeasurement(req),
-        }
-      );
+      started = this.#magicLinkRequestLimiter.check(
+        hashIp(ipRateLimitBucket(resolveClientIp(req)))
+      )
+        ? await this.userService.startMagicLink(
+            normalizedEmail,
+            purpose,
+            readFirstTouchCookie(req).signupOrigin,
+            redirect,
+            {
+              anonymousId: readAnalyticsAnonId(req),
+              referrer: readFirstTouchCookie(req).signupReferrer,
+              attribution: readAdClickCookie(req),
+              ...readGaMeasurement(req),
+            }
+          )
+        : undeliveredMagicLink(purpose);
     } catch (error) {
       return next(error);
     }
@@ -1719,6 +1732,15 @@ class UsersController {
       next(error);
     }
   }
+
+  // A request answers before its account work runs, so without a per-network
+  // budget one client could queue that work for any number of addresses. 20 per
+  // 15 minutes leaves room for a school or office behind one NAT address.
+  readonly #magicLinkRequestLimiter = new InMemoryRateLimiter({
+    windowMs: 15 * 60 * 1000,
+    perKeyMax: 20,
+    globalMax: Number.POSITIVE_INFINITY,
+  });
 
   // Keyed per network (IPv6 /64, IPv4 address) with no global cap: tokens are
   // 512-bit, so guessing is not the threat, and a shared cap would let one

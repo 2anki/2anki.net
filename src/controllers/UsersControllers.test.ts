@@ -895,9 +895,9 @@ describe('UsersController.requestMagicLink', () => {
     expect(next).not.toHaveBeenCalled();
   });
 
-  it('forwards infrastructure errors to next() so ErrorHandler can surface them', async () => {
-    const sendgridError = new Error('SendGrid down');
-    const startMagicLink = vi.fn().mockRejectedValue(sendgridError);
+  it('forwards a failed suppression lookup to next() so ErrorHandler can surface it', async () => {
+    const lookupError = new Error('suppression lookup failed');
+    const startMagicLink = vi.fn().mockRejectedValue(lookupError);
     const { controller } = buildMagicController({ startMagicLink });
     const req = {
       body: { email: 'al@example.com', purpose: 'login' },
@@ -907,7 +907,7 @@ describe('UsersController.requestMagicLink', () => {
 
     await controller.requestMagicLink(req, res, next);
 
-    expect(next).toHaveBeenCalledWith(sendgridError);
+    expect(next).toHaveBeenCalledWith(lookupError);
     expect(res.status).not.toHaveBeenCalledWith(200);
   });
 });

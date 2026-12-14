@@ -30,11 +30,16 @@ import {
   gracefulShutdown,
   HTTP_CLOSE_DEADLINE_MS,
   HTTP_CLOSE_GRACE_MS,
+  MAGIC_LINK_DRAIN_TIMEOUT_MS,
   POOL_DRAIN_TIMEOUT_MS,
   SHUTDOWN_TIMEOUT_MS,
   PM2_KILL_TIMEOUT_MS,
   resetGracefulShutdownStateForTesting,
 } from './gracefulShutdown';
+import {
+  queueMagicLinkDelivery,
+  resetMagicLinkDeliveriesForTesting,
+} from '../services/magicLinkDeliveries';
 
 function fakeServer(): {
   server: http.Server;
@@ -81,6 +86,7 @@ describe('gracefulShutdown', () => {
     drainMock.mockReset();
     drainMock.mockResolvedValue(undefined);
     resetGracefulShutdownStateForTesting();
+    resetMagicLinkDeliveriesForTesting();
     exitSpy = vi
       .spyOn(process, 'exit')
       .mockImplementation(() => undefined as never);
@@ -107,6 +113,53 @@ describe('gracefulShutdown', () => {
     });
     expect(destroyCalls.count).toBe(1);
     expect(exitSpy).toHaveBeenCalledWith(0);
+  });
+
+  it('finishes a queued magic-link delivery before the database pool closes', async () => {
+    const order: string[] = [];
+    queueMagicLinkDelivery('learner@example.com', 'login', async () => {
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      order.push('delivered');
+    });
+    const { server } = fakeServer();
+    const { db } = fakeDatabase({
+      destroy: async () => {
+        order.push('database destroyed');
+      },
+    });
+
+    await gracefulShutdown('SIGINT', server, db);
+
+    expect(order).toEqual(['delivered', 'database destroyed']);
+    expect(infoSpy).toHaveBeenCalledWith('password_reset.magic_link', {
+      outcome: 'shutdown_drain',
+      pending: 1,
+      still_pending: 0,
+    });
+  });
+
+  it('stops waiting on a hung magic-link delivery at its budget and still exits 0', async () => {
+    vi.useFakeTimers();
+    queueMagicLinkDelivery(
+      'learner@example.com',
+      'login',
+      () => new Promise(() => undefined)
+    );
+    const { server } = fakeServer();
+    const { db, destroyCalls } = fakeDatabase();
+
+    const done = gracefulShutdown('SIGINT', server, db);
+    await vi.advanceTimersByTimeAsync(MAGIC_LINK_DRAIN_TIMEOUT_MS);
+    await done;
+
+    expect(destroyCalls.count).toBe(1);
+    expect(exitSpy).toHaveBeenCalledWith(0);
+    expect(infoSpy).toHaveBeenCalledWith('password_reset.magic_link', {
+      outcome: 'shutdown_drain',
+      pending: 1,
+      still_pending: 1,
+    });
+    vi.useRealTimers();
   });
 
   it('still exits 0 if the conversion pool drain throws', async () => {
@@ -376,6 +429,7 @@ describe('gracefulShutdown', () => {
       expect.stringMatching(/^HTTP server drained in \d+ms$/),
     ]);
     expect(phases.slice(2)).toEqual([
+      expect.stringMatching(/^Magic-link deliveries drained in \d+ms$/),
       expect.stringMatching(/^Events sink drained in \d+ms$/),
       expect.stringMatching(/^Database pool drained in \d+ms$/),
     ]);

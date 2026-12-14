@@ -21,6 +21,7 @@ import { track } from './events/track';
 import { sendSignUpEvent } from './GA4Service';
 import { errorName } from '../lib/log/errorName';
 import { normalizeEmail } from '../lib/email/isValidEmailShape';
+import { queueMagicLinkDelivery } from './magicLinkDeliveries';
 import {
   isDisposableEmail,
   isDisposableEmailDomain,
@@ -102,28 +103,13 @@ export interface StartedMagicLink {
   suppressed: boolean;
 }
 
-const newMagicLinkToken = () => crypto.randomBytes(64).toString('hex');
+export const newMagicLinkToken = () => crypto.randomBytes(64).toString('hex');
 
-function logMagicLinkDeliveryFailure(
-  error: unknown,
-  purpose: MagicLinkPurpose
-): void {
-  if (
-    error instanceof MagicLinkRateLimitError ||
-    error instanceof MagicLinkSuppressedError
-  ) {
-    return;
-  }
-  console.error('password_reset.magic_link', {
-    outcome: 'delivery_failed',
-    purpose,
-    error: errorName(error),
-  });
-}
+const isExpectedMagicLinkRefusal = (error: unknown) =>
+  error instanceof MagicLinkRateLimitError ||
+  error instanceof MagicLinkSuppressedError;
 
 class UsersService {
-  private readonly magicLinkDeliveries = new Map<string, Promise<void>>();
-
   constructor(
     private readonly repository: UsersRepository,
     private readonly emailService: IEmailService,
@@ -345,7 +331,7 @@ class UsersService {
     const suppressed =
       purpose === 'login' &&
       (await this.emailService.isRecipientSuppressed(email));
-    this.queueMagicLinkDelivery(normalizeEmail(email) ?? email, purpose, () =>
+    queueMagicLinkDelivery(normalizeEmail(email) ?? email, purpose, () =>
       this.requestMagicLink(
         email,
         purpose,
@@ -353,27 +339,13 @@ class UsersService {
         redirect,
         telemetry,
         token
-      )
+      ).catch((error: unknown) => {
+        if (!isExpectedMagicLinkRefusal(error)) {
+          throw error;
+        }
+      })
     );
     return { token, suppressed };
-  }
-
-  private queueMagicLinkDelivery(
-    address: string,
-    purpose: MagicLinkPurpose,
-    deliver: () => Promise<unknown>
-  ): void {
-    const previous = this.magicLinkDeliveries.get(address) ?? Promise.resolve();
-    const current = previous.then(deliver).then(
-      () => undefined,
-      (error: unknown) => logMagicLinkDeliveryFailure(error, purpose)
-    );
-    this.magicLinkDeliveries.set(address, current);
-    void current.then(() => {
-      if (this.magicLinkDeliveries.get(address) === current) {
-        this.magicLinkDeliveries.delete(address);
-      }
-    });
   }
 
   async requestMagicLink(
