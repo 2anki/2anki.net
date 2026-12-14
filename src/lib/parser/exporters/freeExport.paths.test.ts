@@ -22,6 +22,7 @@ describe('free export flag outside the upload parser', () => {
   let exported: Array<boolean | undefined>;
 
   beforeEach(() => {
+    generateDeckInfoMock.mockReset();
     exported = [];
     vi.spyOn(CustomExporter.prototype, 'save').mockImplementation(
       async function (this: CustomExporter) {
@@ -72,10 +73,12 @@ describe('free export flag outside the upload parser', () => {
       files: [{ name: 'ai.html', contents: Buffer.from('<p>Notes</p>') }],
       settings: new CardOption({ 'claude-ai-flashcards': 'true' }),
       noLimits,
+      boughtCredits: !noLimits,
       workspace: new Workspace(true, 'fs'),
       userId: null,
     });
 
+    expect(generateDeckInfoMock).toHaveBeenCalledTimes(1);
     expect(exported).toEqual([!noLimits]);
   });
 });
