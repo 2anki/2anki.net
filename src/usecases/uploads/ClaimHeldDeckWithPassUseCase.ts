@@ -2,6 +2,7 @@ import type { IHeldDeckRepository } from '../../data_layer/HeldDeckRepository';
 import type { IAnonymousPassRepository } from '../../data_layer/AnonymousPassRepository';
 import type { UploadedFile } from '../../lib/storage/types';
 import { isPreviewHoldKey } from '../../lib/upload/anonymousAiPreview';
+import { allowedHeldCardOptions } from '../../lib/upload/heldCardOptions';
 import {
   HeldDeckExpiredError,
   NoHeldDeckError,
@@ -96,7 +97,10 @@ export class ClaimHeldDeckWithPassUseCase {
       return await this.converter.convertHeldFileForPass(
         anonymousPassId,
         file,
-        cardOptions,
+        {
+          ...cardOptions,
+          ...(allowedHeldCardOptions(hold.card_options) ?? {}),
+        },
         requestId
       );
     } catch (error) {
