@@ -1,0 +1,17 @@
+{
+  "ariaLabel": "Hoe je over 2anki hoorde",
+  "prompt": "Waar heb je over 2anki gehoord?",
+  "close": "Sluiten",
+  "sourceFriend": "Een vriend of klasgenoot",
+  "sourceTeacher": "Een docent of cursuspagina",
+  "sourceVideo": "YouTube of TikTok",
+  "sourceSearch": "Een zoekopdracht",
+  "sourceAi": "Een AI-assistent",
+  "sourceOther": "Ergens anders",
+  "detailLabel": "Iets toe te voegen? (optioneel)",
+  "detailPlaceholder": "Bijvoorbeeld: welk kanaal, welke cursus of assistent",
+  "send": "Versturen",
+  "saved": "Antwoord opgeslagen.",
+  "error": "Kon niet worden opgeslagen.",
+  "tryAgain": "Opnieuw proberen"
+}

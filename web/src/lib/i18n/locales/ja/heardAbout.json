@@ -1,0 +1,17 @@
+{
+  "ariaLabel": "2anki を知ったきっかけ",
+  "prompt": "2anki をどこで知りましたか？",
+  "close": "閉じる",
+  "sourceFriend": "友人やクラスメイト",
+  "sourceTeacher": "先生や講座のページ",
+  "sourceVideo": "YouTube や TikTok",
+  "sourceSearch": "検索",
+  "sourceAi": "AI アシスタント",
+  "sourceOther": "その他",
+  "detailLabel": "補足があればどうぞ（任意）",
+  "detailPlaceholder": "例: チャンネル名、講座名、アシスタント名",
+  "send": "送信",
+  "saved": "回答を保存しました。",
+  "error": "保存できませんでした。",
+  "tryAgain": "もう一度試す"
+}

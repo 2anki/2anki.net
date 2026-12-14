@@ -1,0 +1,17 @@
+{
+  "ariaLabel": "Skąd znasz 2anki",
+  "prompt": "Skąd wiesz o 2anki?",
+  "close": "Zamknij",
+  "sourceFriend": "Od znajomego lub z grupy",
+  "sourceTeacher": "Od nauczyciela lub ze strony kursu",
+  "sourceVideo": "YouTube lub TikTok",
+  "sourceSearch": "Z wyszukiwarki",
+  "sourceAi": "Od asystenta AI",
+  "sourceOther": "Skądinąd",
+  "detailLabel": "Chcesz coś dodać? (opcjonalnie)",
+  "detailPlaceholder": "Na przykład: jaki kanał, kurs lub asystent",
+  "send": "Wyślij",
+  "saved": "Odpowiedź zapisana.",
+  "error": "Nie udało się zapisać.",
+  "tryAgain": "Spróbuj ponownie"
+}
