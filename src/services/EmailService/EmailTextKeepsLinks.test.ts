@@ -138,7 +138,10 @@ const sends: Array<[string, string, Send]> = [
     'subscription-resuming-soon.html',
     'subscription resuming',
     (s) =>
-      s.sendSubscriptionResumingSoonEmail('a@example.com', expiresAt, '$7.99'),
+      s.sendSubscriptionResumingSoonEmail('a@example.com', expiresAt, {
+        amount: '$7.99',
+        interval: 'month',
+      }),
   ],
   [
     'notion-reconnect.html',
