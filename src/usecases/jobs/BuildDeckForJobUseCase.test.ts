@@ -80,6 +80,7 @@ describe('BuildDeckForJobUseCase', () => {
 
     await expect(
       useCase.execute({
+        isPaying: false,
         bl,
         exporter,
         decks,
@@ -128,6 +129,7 @@ describe('BuildDeckForJobUseCase', () => {
         uploadRepository
       );
       await useCase.execute({
+        isPaying: false,
         bl,
         exporter,
         decks: [{ cards: [{}] }] as unknown as Deck[],
@@ -197,6 +199,7 @@ describe('BuildDeckForJobUseCase', () => {
         uploadRepository
       );
       await useCase.execute({
+        isPaying: false,
         bl,
         exporter,
         decks: [{ cards: [{}] }] as unknown as Deck[],
@@ -234,6 +237,7 @@ describe('BuildDeckForJobUseCase', () => {
         uploadRepository
       );
       await useCase.execute({
+        isPaying: false,
         bl,
         exporter,
         decks: [{ cards: [{}] }] as unknown as Deck[],

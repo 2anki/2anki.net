@@ -1143,7 +1143,9 @@ export class McpToolsService {
       throw error;
     }
 
-    const built = await this.buildSubdeckDeck(title, groups, options, owner);
+    const built = await this.buildSubdeckDeck(title, groups, options, owner, {
+      isFree: !isPaying(locals),
+    });
     return this.withAllowanceUsedNotice(
       {
         ...built,
@@ -1187,7 +1189,9 @@ export class McpToolsService {
         ? monthlyLimitResult(owner, terms, totalCards)
         : heldForPlanResult(owner, title, totalCards, heldUntil, terms);
     }
-    const built = await this.buildSubdeckDeck(title, fits, options, owner);
+    const built = await this.buildSubdeckDeck(title, fits, options, owner, {
+      isFree: !isPaying(locals),
+    });
     const heldBack = totalCards - delivered;
     const heldUntil = await this.planHolds.holdPartForPlan(
       owner,
@@ -1215,13 +1219,14 @@ export class McpToolsService {
     title: string,
     groups: SubdeckGroup[],
     options: McpCreateDeckOptions | undefined,
-    owner: string
+    owner: string,
+    exportAs: { isFree: boolean }
   ) {
     const cardCount = groups.reduce(
       (sum, group) => sum + group.cards.length,
       0
     );
-    const apkg = await exportSubdeckApkg(title, groups);
+    const apkg = await exportSubdeckApkg(title, groups, exportAs);
 
     const filename = getDeckFilename(title);
     const objectId = randomUUID();

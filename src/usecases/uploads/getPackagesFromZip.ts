@@ -697,7 +697,8 @@ export const getPackagesFromZip = async (
 
   const ankiAppResult = await convertAnkiAppDecksFromZip(
     zipHandler.files,
-    workspace
+    workspace,
+    { isFree: !paying }
   );
   if (ankiAppResult) {
     return withZipRecoveryWarning(zipHandler, ankiAppResult);

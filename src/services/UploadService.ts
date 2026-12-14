@@ -1738,7 +1738,7 @@ class UploadService {
 
     const deckName = deckInfo[0].name;
     const exporter = new CustomExporter(deckName, workspaceDir);
-    exporter.configure(deckInfo as unknown as Deck[]);
+    exporter.configure(deckInfo as unknown as Deck[], { isFree: !paying });
     await exporter.save();
     const decks = await decksToStore(objectId, workspaceDir, [
       {
@@ -4108,7 +4108,8 @@ class UploadService {
     });
     const apkg = await exportSubdeckApkg(
       cardList.title,
-      groupCardsBySubdeck(cardList.title, cardList.cards)
+      groupCardsBySubdeck(cardList.title, cardList.cards),
+      { isFree: !paying }
     );
     const deckName = getDeckFilename(cardList.title);
     const downloadKey = await this.persistSyncDeck(

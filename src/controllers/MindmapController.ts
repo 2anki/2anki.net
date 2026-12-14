@@ -149,6 +149,7 @@ export class MindmapController {
       userId,
       deckName,
       cardType,
+      isPaying: isPaying(res.locals),
     });
     const fileName = `${(deckName ?? id).replace(/[^a-zA-Z0-9._-]/g, '_')}.apkg`;
     res.setHeader('Content-Type', 'application/octet-stream');

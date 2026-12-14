@@ -63,7 +63,7 @@ describe('media names written to deck_info.json', () => {
     const dir = workspaceWithImages();
     const exporter = new CustomExporter('Lecture', dir);
 
-    exporter.configure(aiDecks() as unknown as Deck[]);
+    exporter.configure(aiDecks() as unknown as Deck[], { isFree: false });
 
     const written = JSON.parse(
       fs.readFileSync(exporter.deckInfoPath(), 'utf8')
@@ -122,7 +122,7 @@ describeWithPython('the packaged deck', () => {
   it('ships every AI path image under a name Anki accepts, and each card shows its own picture', async () => {
     const dir = workspaceWithImages();
     const exporter = new CustomExporter('Lecture', dir);
-    exporter.configure(aiDecks() as unknown as Deck[]);
+    exporter.configure(aiDecks() as unknown as Deck[], { isFree: false });
 
     const parsed = await parseApkgNotes(await exporter.save());
 

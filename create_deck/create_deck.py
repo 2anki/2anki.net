@@ -14,6 +14,7 @@ import os
 from collections import deque
 
 from helpers.cards import get_safe_value
+from helpers.deck_description import deck_description
 from helpers.get_model import get_custom_model, get_model, resolve_tts_langs
 from helpers.get_model_id import get_model_id
 from helpers.get_template import get_template
@@ -386,7 +387,7 @@ def build_one_deck(data_file, template_dir):
             {
                 "notes": notes,
                 "id": deck["id"],
-                "desc": "",
+                "desc": deck_description(deck),
                 "name": deck["name"],
             }
         )

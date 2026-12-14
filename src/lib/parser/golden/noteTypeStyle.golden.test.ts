@@ -203,6 +203,7 @@ const settingsPaths: [
         },
         settings: new CardOption(input),
         workspace: new Workspace(true, 'fs'),
+        isFree: false,
       });
       return JSON.parse(result.apkg.toString('utf8')) as DeckInfoEntry[];
     },

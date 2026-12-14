@@ -101,10 +101,11 @@ function buildDecks(
 async function exportDecks(
   decks: Deck[],
   parentName: string,
-  workspace: Workspace
+  workspace: Workspace,
+  isFree: boolean
 ): Promise<{ apkg: Buffer; apkgPath?: string }> {
   const exporter = new CustomExporter(parentName, workspace.location);
-  exporter.configure(decks);
+  exporter.configure(decks, { isFree });
   const apkg = await exporter.save();
   return { apkg, apkgPath: exporter.savedApkgPath ?? undefined };
 }
@@ -113,6 +114,7 @@ export interface BuildVocabDeckInput {
   readonly file: { readonly name: string; readonly contents: Buffer };
   readonly settings: CardOption;
   readonly workspace: Workspace;
+  readonly isFree: boolean;
 }
 
 export async function buildVocabDeckFromKindleClippings(
@@ -142,7 +144,8 @@ export async function buildVocabDeckFromKindleClippings(
   const { apkg, apkgPath } = await exportDecks(
     decks,
     parentName,
-    input.workspace
+    input.workspace,
+    input.isFree
   );
   const cardCount = decks.reduce((sum, d) => sum + d.cards.length, 0);
 
@@ -184,7 +187,8 @@ export async function buildVocabDeckFromEpub(
   const { apkg, apkgPath } = await exportDecks(
     decks,
     parentName,
-    input.workspace
+    input.workspace,
+    input.isFree
   );
 
   return {

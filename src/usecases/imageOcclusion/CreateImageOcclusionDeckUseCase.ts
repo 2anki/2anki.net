@@ -188,6 +188,7 @@ export class CreateImageOcclusionDeckUseCase {
           ...img,
           imageName: path.basename(img.imageName),
         })),
+        freeExport: !input.isPaying,
       };
 
       fs.writeFileSync(

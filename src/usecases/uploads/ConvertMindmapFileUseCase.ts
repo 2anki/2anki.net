@@ -24,7 +24,8 @@ export interface MindmapConversionResult {
 export async function convertMindmapFileToApkg(
   filename: string,
   content: Buffer,
-  outputDir: string
+  outputDir: string,
+  exportAs: { isFree: boolean }
 ): Promise<MindmapConversionResult> {
   const deckName = filename
     .replace(/\.brainstorms\.json$/i, '')
@@ -37,7 +38,7 @@ export async function convertMindmapFileToApkg(
   const deckInfo = buildMindmapDeckInfo(deckName, notes);
 
   const exporter = new CustomExporter(deckName, outputDir);
-  exporter.configure(deckInfo as never);
+  exporter.configure(deckInfo as never, exportAs);
   await exporter.save();
 
   return {

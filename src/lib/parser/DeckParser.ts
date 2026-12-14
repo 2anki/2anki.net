@@ -2015,7 +2015,9 @@ export class DeckParser {
     this.applyLedgerGuids();
     this.applyUploadIdentityGuids();
     this.payload[0].settings = this.settings;
-    this.customExporter.configure(this.payload);
+    this.customExporter.configure(this.payload, {
+      isFree: !this.noLimits,
+    });
   }
 
   private applyCardLimit(): void {
@@ -2206,7 +2208,9 @@ export class DeckParser {
     this.applyUploadIdentityGuids();
     this.issuedGuidEntries = this.uploadIdentityEntries;
     this.payload[0].settings = this.settings;
-    this.customExporter.configure(this.payload);
+    this.customExporter.configure(this.payload, {
+      isFree: !this.noLimits,
+    });
 
     return this.customExporter.save();
   }

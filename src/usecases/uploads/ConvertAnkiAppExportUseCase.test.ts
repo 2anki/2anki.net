@@ -35,7 +35,8 @@ describe('convertAnkiAppExportToApkg', () => {
     const result = await convertAnkiAppExportToApkg(
       'cards.xml',
       Buffer.from(SAMPLE_XML),
-      outputDir
+      outputDir,
+      { isFree: false }
     );
 
     expect(result.deckName).toBe('French Translation Deck.apkg');
@@ -58,7 +59,8 @@ describe('convertAnkiAppExportToApkg', () => {
     const result = await convertAnkiAppExportToApkg(
       'My AnkiApp Deck.xml',
       Buffer.from(xml),
-      outputDir
+      outputDir,
+      { isFree: false }
     );
 
     expect(result.deckName).toBe('My AnkiApp Deck.apkg');
@@ -68,7 +70,9 @@ describe('convertAnkiAppExportToApkg', () => {
     const xml = '<deck name="Empty"><cards></cards></deck>';
 
     await expect(
-      convertAnkiAppExportToApkg('cards.xml', Buffer.from(xml), outputDir)
+      convertAnkiAppExportToApkg('cards.xml', Buffer.from(xml), outputDir, {
+        isFree: false,
+      })
     ).rejects.toThrow(ANKI_APP_NO_CARDS_MESSAGE);
   });
 });

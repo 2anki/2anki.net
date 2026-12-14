@@ -44,7 +44,9 @@ describe('CustomExporter.configure', () => {
     };
 
     try {
-      expect(() => exporter.configure([] as Deck[])).toThrow(DeckTooLargeError);
+      expect(() => exporter.configure([] as Deck[], { isFree: false })).toThrow(
+        DeckTooLargeError
+      );
     } finally {
       JSON.stringify = originalStringify;
     }
@@ -60,7 +62,9 @@ describe('CustomExporter.configure', () => {
     };
 
     try {
-      expect(() => exporter.configure([] as Deck[])).toThrow(TypeError);
+      expect(() => exporter.configure([] as Deck[], { isFree: false })).toThrow(
+        TypeError
+      );
     } finally {
       JSON.stringify = originalStringify;
     }
@@ -78,7 +82,7 @@ describe('CustomExporter.configure', () => {
       emptySettings()
     );
 
-    exporter.configure([deck]);
+    exporter.configure([deck], { isFree: false });
 
     const written = fs.readFileSync(path.join(dir, 'deck_info.json'), 'utf8');
     const parsed = JSON.parse(written);
@@ -95,7 +99,7 @@ describe('CustomExporter.configure', () => {
       emptySettings()
     );
 
-    exporter.configure([deck]);
+    exporter.configure([deck], { isFree: false });
 
     const parsed = JSON.parse(
       fs.readFileSync(path.join(dir, 'deck_info.json'), 'utf8')
@@ -112,7 +116,7 @@ describe('CustomExporter.configure', () => {
       autoDetectSettings()
     );
 
-    exporter.configure([deck]);
+    exporter.configure([deck], { isFree: false });
 
     const parsed = JSON.parse(
       fs.readFileSync(path.join(dir, 'deck_info.json'), 'utf8')
@@ -125,7 +129,7 @@ describe('CustomExporter.configure', () => {
     const exporter = new CustomExporter('test-deck', dir);
     const deck = deckWithCards('EN', ['hello', 'thanks'], autoDetectSettings());
 
-    exporter.configure([deck]);
+    exporter.configure([deck], { isFree: false });
 
     const parsed = JSON.parse(
       fs.readFileSync(path.join(dir, 'deck_info.json'), 'utf8')
@@ -142,7 +146,7 @@ describe('CustomExporter.configure', () => {
     });
     const deck = deckWithCards('JP', ['front'], settings);
 
-    exporter.configure([deck]);
+    exporter.configure([deck], { isFree: false });
 
     const parsed = JSON.parse(
       fs.readFileSync(path.join(dir, 'deck_info.json'), 'utf8')
@@ -165,7 +169,7 @@ describe('CustomExporter.configure', () => {
       settings
     );
 
-    exporter.configure([deck]);
+    exporter.configure([deck], { isFree: false });
 
     const parsed = JSON.parse(
       fs.readFileSync(path.join(dir, 'deck_info.json'), 'utf8')

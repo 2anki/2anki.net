@@ -33,6 +33,7 @@ interface BuildDeckForJobUseCaseInput {
   id: string;
   owner: string;
   type?: string;
+  isPaying: boolean;
 }
 
 export class BuildDeckForJobUseCase {
@@ -44,8 +45,18 @@ export class BuildDeckForJobUseCase {
   async execute(
     input: BuildDeckForJobUseCaseInput
   ): Promise<BuildDeckForJobUseCaseOutput> {
-    const { bl, exporter, decks, ws, settings, storage, id, owner, type } =
-      input;
+    const {
+      bl,
+      exporter,
+      decks,
+      ws,
+      settings,
+      storage,
+      id,
+      owner,
+      type,
+      isPaying,
+    } = input;
     await this.jobRepository.updateJobStatus(
       id,
       owner,
@@ -67,7 +78,7 @@ export class BuildDeckForJobUseCase {
       Number(owner)
     );
 
-    exporter.configure(filteredDecks);
+    exporter.configure(filteredDecks, { isFree: !isPaying });
     const gen = new CardGenerator(ws.location, id);
     const payload = (await gen.run()) as string;
     const apkg = await fs.readFile(payload);

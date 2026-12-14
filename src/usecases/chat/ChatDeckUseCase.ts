@@ -160,7 +160,7 @@ export class ChatDeckUseCase {
       ];
 
       const exporter = new CustomExporter(deckName, workspaceDir);
-      exporter.configure(deckInfo as never);
+      exporter.configure(deckInfo as never, { isFree: !isPaying });
       const buffer = await exporter.save();
       await this.usersRepository.incrementCardUsage(userId, cardCount);
       return buffer;
