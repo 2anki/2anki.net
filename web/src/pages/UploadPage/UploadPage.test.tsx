@@ -1927,7 +1927,7 @@ describe('UploadPage checkout return', () => {
   });
 });
 
-describe('UploadPage Day Pass credit offer', () => {
+describe('UploadPage after the Day Pass credit offer was retired', () => {
   const originalFetch = globalThis.fetch;
   let creditRequests = 0;
 
@@ -1960,78 +1960,36 @@ describe('UploadPage Day Pass credit offer', () => {
     fakeFeatures = undefined;
   });
 
-  it('shows the offer to a past-due subscriber who still holds a Day Pass', async () => {
+  it.each([
+    [
+      'a Day Pass holder back from checkout',
+      '/upload?from=pass&session_id=cs_test_day',
+      {},
+    ],
+    [
+      'a past-due subscriber who still holds a Day Pass',
+      '/upload',
+      { subscriptionInfo: { email: 'payer@example.com' } },
+    ],
+  ])('never asks for the offer for %s', async (_who, path, extraLocals) => {
     fakeLocals = {
       subscriber: true,
       passKind: '24h',
       planSource: null,
-      subscriptionInfo: { email: 'payer@example.com' },
+      ...extraLocals,
     };
 
-    renderPage('/upload');
-
-    expect(
-      await screen.findByText('Move up to the Semester Pass for $23')
-    ).toBeInTheDocument();
-    expect(creditRequests).toBe(1);
-  });
-
-  it('does not ask for the offer from a signed-out visitor', () => {
-    fakeUser = null;
-    fakeLocals = undefined;
-
-    renderPage('/upload');
-
-    expect(creditRequests).toBe(0);
-  });
-
-  it('does not ask for the offer from a signed-out visitor returning with an anonymous Day Pass', () => {
-    fakeUser = null;
-    fakeLocals = undefined;
-    fakeFeatures = {};
-
-    renderPage('/upload?pass_session=cs_test_anon_day');
-
-    expect(storePassToken).toHaveBeenCalledWith('cs_test_anon_day');
-    expect(creditRequests).toBe(0);
-  });
-
-  it('shows a Day Pass holder the Semester Pass with their Day Pass credited', async () => {
-    fakeLocals = { subscriber: true, passKind: '24h', planSource: null };
-
-    renderPage('/upload?from=pass&session_id=cs_test_day');
-
-    expect(
-      await screen.findByText('Move up to the Semester Pass for $23')
-    ).toBeInTheDocument();
-    expect(trackMock).toHaveBeenCalledWith('day_pass_credit_offer_shown', {
-      placement: 'upload',
+    renderPage(path);
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 50));
     });
-  });
-
-  it('arrives below the upload form so nothing above the drop zone moves', async () => {
-    fakeLocals = { subscriber: true, passKind: '24h', planSource: null };
-
-    renderPage('/upload');
-
-    const offer = await screen.findByText(
-      'Move up to the Semester Pass for $23'
-    );
-    const form = screen.getByTestId('upload-form-stub');
-    expect(
-      form.compareDocumentPosition(offer) & Node.DOCUMENT_POSITION_FOLLOWING
-    ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
-  });
-
-  it.each([
-    ['a Semester Pass holder', '120d'],
-    ['a free account', null],
-  ])('does not ask for the offer for %s', (_who, passKind) => {
-    fakeLocals = { subscriber: passKind != null, passKind, planSource: null };
-
-    renderPage('/upload');
 
     expect(creditRequests).toBe(0);
+    expect(screen.queryByText(/Move up to the Semester Pass/)).toBeNull();
+    expect(trackMock).not.toHaveBeenCalledWith(
+      'day_pass_credit_offer_shown',
+      expect.anything()
+    );
   });
 });
 

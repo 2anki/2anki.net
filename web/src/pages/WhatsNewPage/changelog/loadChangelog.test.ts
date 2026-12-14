@@ -41,4 +41,10 @@ describe('changelog loader', () => {
       '2026-10-09-confirm-email-at-first-deck'
     );
   });
+
+  it('no longer lists the retired Day Pass credit toward the Semester Pass', () => {
+    expect(changelog.map((entry) => entry.id)).not.toContain(
+      '2026-11-12-day-pass-semester-credit'
+    );
+  });
 });
