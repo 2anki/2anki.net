@@ -148,6 +148,19 @@ interface UnboundCallbackRefusal {
   signInAgain: string;
 }
 
+type NonEmailSignupSurface =
+  | 'oauth_google'
+  | 'oauth_microsoft'
+  | 'oauth_apple'
+  | 'oauth_notion';
+
+const NON_EMAIL_SIGNUP_NOTICE: Record<NonEmailSignupSurface, string> = {
+  oauth_google: '/login?error=google_email_invalid',
+  oauth_microsoft: '/login?error=microsoft_email_invalid',
+  oauth_apple: '/login?error=apple_email_invalid',
+  oauth_notion: '/login?error=notion_email_invalid',
+};
+
 class UsersController {
   constructor(
     private readonly userService: UsersService,
@@ -874,6 +887,18 @@ class UsersController {
     return res.redirect(refusal.signInAgain);
   }
 
+  async #refuseNonEmailSignup(
+    res: express.Response,
+    surface: NonEmailSignupSurface
+  ) {
+    await this.recordError?.execute({
+      userId: null,
+      surface,
+      code: 'oauth_email_invalid',
+    });
+    return res.redirect(NON_EMAIL_SIGNUP_NOTICE[surface]);
+  }
+
   async loginWithGoogle(req: express.Request, res: express.Response) {
     console.debug('Login with google');
     if (!takeOAuthState(req, res, GOOGLE_STATE_COOKIE, req.query.state)) {
@@ -926,6 +951,9 @@ class UsersController {
     let user = await this.userService.getUserFrom(email);
     const isNewUser = !user;
     if (!user) {
+      if (normalizeEmail(email) == null) {
+        return this.#refuseNonEmailSignup(res, 'oauth_google');
+      }
       const hashedPassword = this.authService.getHashPassword(getRandomUUID());
       await this.userService.registerVerifiedIdentity(
         name ?? email,
@@ -1055,6 +1083,9 @@ class UsersController {
         );
         user = existingByEmail;
       } else {
+        if (normalizeEmail(email) == null) {
+          return this.#refuseNonEmailSignup(res, 'oauth_microsoft');
+        }
         const hashedPassword =
           this.authService.getHashPassword(getRandomUUID());
         await this.userService.registerVerifiedIdentity(
@@ -1183,6 +1214,9 @@ class UsersController {
       });
       return res.redirect('/login');
     }
+    if (result === 'email_invalid') {
+      return this.#refuseNonEmailSignup(res, 'oauth_apple');
+    }
     if (result === 'user_creation_failed') {
       console.info('Failed to create user');
       await this.recordError?.execute({
@@ -1245,7 +1279,7 @@ class UsersController {
     if (result === 'email_missing') {
       return res.status(401).json({ error: 'email_required_for_new_account' });
     }
-    if (result === 'user_creation_failed') {
+    if (result === 'user_creation_failed' || result === 'email_invalid') {
       return res.status(401).json({ error: 'user_creation_failed' });
     }
     if (result === 'token_failed') {
@@ -1271,6 +1305,7 @@ class UsersController {
   }): Promise<
     | { user: { id: number; email?: string }; token: string }
     | 'email_missing'
+    | 'email_invalid'
     | 'user_creation_failed'
     | 'token_failed'
   > {
@@ -1307,6 +1342,9 @@ class UsersController {
         );
         user = existingByEmail;
       } else {
+        if (normalizeEmail(email) == null) {
+          return 'email_invalid';
+        }
         const hashedPassword =
           this.authService.getHashPassword(getRandomUUID());
         await this.userService.registerVerifiedIdentity(
@@ -1457,6 +1495,9 @@ class UsersController {
     let user = await this.userService.getUserFrom(email);
     const isNewUser = !user;
     if (!user) {
+      if (normalizeEmail(email) == null) {
+        return this.#refuseNonEmailSignup(res, 'oauth_notion');
+      }
       const hashedPassword = this.authService.getHashPassword(getRandomUUID());
       await this.userService.registerVerifiedIdentity(
         name,

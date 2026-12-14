@@ -518,7 +518,8 @@
       "googleExpired": "Die inlogpoging met Google is verlopen of al gebruikt. Probeer het opnieuw, of gebruik hieronder je e-mail.",
       "microsoftExpired": "Die inlogpoging met Microsoft is verlopen of al gebruikt. Probeer het opnieuw, of gebruik hieronder je e-mail.",
       "notionExpired": "Die inlogpoging met Notion is verlopen of al gebruikt. Probeer het opnieuw, of gebruik hieronder je e-mail.",
-      "notionEmailUnverified": "Notion heeft dit e-mailadres niet bevestigd, dus we kunnen je niet met Notion laten inloggen. Gebruik hieronder de link per e-mail."
+      "notionEmailUnverified": "Notion heeft dit e-mailadres niet bevestigd, dus we kunnen je niet met Notion laten inloggen. Gebruik hieronder de link per e-mail.",
+      "providerEmailInvalid": "Je {{provider}}-account gaf ons geen e-mailadres. Meld je in plaats daarvan hieronder aan met je e-mail."
     }
   },
   "pricing": {

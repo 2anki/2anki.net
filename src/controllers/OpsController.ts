@@ -34,6 +34,7 @@ import {
   PruneDeadUploadsUseCase,
   UnsafeBucketListingError,
 } from '../usecases/ops/PruneDeadUploadsUseCase';
+import { isValidEmailShape } from '../lib/email/isValidEmailShape';
 
 class OpsController {
   constructor(
@@ -83,7 +84,7 @@ class OpsController {
       res.status(400).json({ message: 'A valid current email is required.' });
       return;
     }
-    if (!trimmedNew.includes('@')) {
+    if (!isValidEmailShape(trimmedNew)) {
       res.status(400).json({ message: 'A valid new email is required.' });
       return;
     }
@@ -98,6 +99,10 @@ class OpsController {
       }
       if (outcome.reason === 'user_not_found') {
         res.status(404).json({ message: 'No account found for that email.' });
+        return;
+      }
+      if (outcome.reason === 'invalid_email') {
+        res.status(400).json({ message: 'A valid new email is required.' });
         return;
       }
       if (outcome.reason === 'new_email_taken') {

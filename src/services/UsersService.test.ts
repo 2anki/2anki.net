@@ -1,5 +1,6 @@
 import { vi, type Mock, type Mocked, type MockInstance } from 'vitest';
 import UsersService, {
+  InvalidEmailError,
   MagicLinkRateLimitError,
   MagicLinkSuppressedError,
 } from './UsersService';
@@ -455,6 +456,60 @@ describe('UsersService.registerVerifiedIdentity', () => {
       service.registerVerifiedIdentity('Alex', 'hashed', 'al@example.com')
     ).rejects.toMatchObject({ constraint: 'users_some_other_unique' });
   });
+});
+
+const NON_EMAIL_VALUES = [
+  '+1 555 0100',
+  'https://example.com',
+  'Jane Doe',
+  'janedoe',
+  'jane@localhost',
+  '',
+];
+
+describe('UsersService.register on a value that is not an email', () => {
+  it.each(NON_EMAIL_VALUES)(
+    'refuses %j with InvalidEmailError and writes no row',
+    async (value) => {
+      const repository = buildRegisterRepository();
+      const service = new UsersService(repository, buildEmailService());
+
+      await expect(
+        service.register('Jane', 'hashed', value)
+      ).rejects.toBeInstanceOf(InvalidEmailError);
+      expect(repository.createUserAndSeedFromTombstone).not.toHaveBeenCalled();
+    }
+  );
+
+  it('stores a padded address trimmed and lowercased', async () => {
+    const repository = buildRegisterRepository();
+    const service = new UsersService(repository, buildEmailService());
+
+    await service.register('Jane', 'hashed', '  Jane@Example.com ');
+
+    expect(repository.createUserAndSeedFromTombstone).toHaveBeenCalledWith(
+      'Jane',
+      'hashed',
+      'jane@example.com',
+      null,
+      null
+    );
+  });
+
+  it.each(NON_EMAIL_VALUES)(
+    'answers a verified-identity signup of %j with no row instead of throwing',
+    async (value) => {
+      const repository = buildRegisterRepository();
+      const service = new UsersService(repository, buildEmailService());
+
+      await expect(
+        service.registerVerifiedIdentity('Jane', 'hashed', value, null, {
+          method: 'google',
+        })
+      ).resolves.toEqual([]);
+      expect(repository.createUserAndSeedFromTombstone).not.toHaveBeenCalled();
+    }
+  );
 });
 
 describe('UsersService.register on a taken email', () => {

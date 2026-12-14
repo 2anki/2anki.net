@@ -568,7 +568,8 @@
       "googleExpired": "To logowanie przez Google wygasło albo zostało już użyte. Spróbuj ponownie albo użyj e-maila poniżej.",
       "microsoftExpired": "To logowanie przez Microsoft wygasło albo zostało już użyte. Spróbuj ponownie albo użyj e-maila poniżej.",
       "notionExpired": "To logowanie przez Notion wygasło albo zostało już użyte. Spróbuj ponownie albo użyj e-maila poniżej.",
-      "notionEmailUnverified": "Notion nie potwierdził tego adresu e-mail, więc nie możemy zalogować cię przez Notion. Użyj zamiast tego linku e-mailem poniżej."
+      "notionEmailUnverified": "Notion nie potwierdził tego adresu e-mail, więc nie możemy zalogować cię przez Notion. Użyj zamiast tego linku e-mailem poniżej.",
+      "providerEmailInvalid": "Twoje konto {{provider}} nie przekazało nam adresu e-mail. Zarejestruj się zamiast tego swoim e-mailem poniżej."
     }
   },
   "pricing": {

@@ -912,6 +912,26 @@ describe('OpsController.changeUserEmail', () => {
     expect(res.status).toHaveBeenCalledWith(409);
   });
 
+  it('returns 400 when the use case refuses the new email', async () => {
+    const execute = vi
+      .fn()
+      .mockResolvedValue({ success: false, reason: 'invalid_email' });
+    const controller = buildController({
+      execute,
+    } as unknown as ChangeUserEmailUseCase);
+    const req = {
+      body: { currentEmail: 'old@example.com', newEmail: 'new@example.com' },
+    } as unknown as express.Request;
+    const res = buildRes();
+
+    await controller.changeUserEmail(req, res);
+
+    expect(res.status).toHaveBeenCalledWith(400);
+    expect(res.json).toHaveBeenCalledWith({
+      message: 'A valid new email is required.',
+    });
+  });
+
   it('returns 409 when the new email matches the current one', async () => {
     const execute = vi
       .fn()
@@ -932,6 +952,9 @@ describe('OpsController.changeUserEmail', () => {
   it.each([
     [{ currentEmail: 'not-an-email', newEmail: 'new@example.com' }],
     [{ currentEmail: 'old@example.com', newEmail: 'not-an-email' }],
+    [{ currentEmail: 'old@example.com', newEmail: 'new@localhost' }],
+    [{ currentEmail: 'old@example.com', newEmail: 'jane doe@example.com' }],
+    [{ currentEmail: 'old@example.com', newEmail: '<new@example.com>' }],
     [{ newEmail: 'new@example.com' }],
   ])('returns 400 without calling the use case for body %o', async (body) => {
     const execute = vi.fn();
