@@ -58,10 +58,10 @@ describe('pass end emails', () => {
       const msg = lastMessage();
       expect(msg.subject).toBe('Your Week Pass ends tomorrow');
       expect(msg.text).toContain(
-        'Your Week Pass ends in about a day. Here is what happens to your account next, in two versions. Without a plan Tomorrow: the free limit is back. 100 cards a month.'
+        'Your Week Pass ends in about a day. Here is what happens to your account next, in two versions.\n\nWithout a plan\n\nTomorrow: the free limit is back. 100 cards a month.'
       );
       expect(msg.text).toContain(
-        'With Pro Tomorrow: same login, same decks, no gap. No card limit. Next week: every conversion comes out whole. Exam week: nothing to buy. To get the second version, start Pro before your pass ends. Cancel any time. Start Pro Prefer another pass? The pricing page has the Day Pass, Week Pass, and Semester Pass. Pay once, nothing recurring.'
+        'With Pro\n\nTomorrow: same login, same decks, no gap. No card limit.\n\nNext week: every conversion comes out whole.\n\nExam week: nothing to buy.\n\nTo get the second version, start Pro before your pass ends. Cancel any time.\n\nStart Pro: https://2anki.net/r/email?t=tok-week&c=pass_ending&to=/pricing\n\nPrefer another pass? The pricing page has the Day Pass, Week Pass, and Semester Pass. Pay once, nothing recurring.'
       );
       expect(msg.html).toContain(
         'href="https://2anki.net/r/email?t=tok-week&c=pass_ending&to=/pricing"'
@@ -118,13 +118,13 @@ describe('pass end emails', () => {
         'Renew your Semester Pass before it ends on 10 January 2027 at 23:30 UTC'
       );
       expect(msg.text).toContain(
-        'Your Semester Pass ends on 10 January 2027 at 23:30 UTC. Here is what happens to your account next, in two versions. Without a renewal After it ends: the free limit is back. 100 cards a month.'
+        'Your Semester Pass ends on 10 January 2027 at 23:30 UTC. Here is what happens to your account next, in two versions.\n\nWithout a renewal\n\nAfter it ends: the free limit is back. 100 cards a month.'
       );
       expect(msg.text).toContain(
-        'With a renewal After it ends: the next 120 days start. Same login, same decks, no gap.'
+        'With a renewal\n\nAfter it ends: the next 120 days start. Same login, same decks, no gap.'
       );
       expect(msg.text).toContain(
-        'Renew before your pass ends. The button opens your account page, where you start the renewal. A renewal is a one-time payment. Nothing renews by itself. Renew Semester Pass'
+        'Renew before your pass ends. The button opens your account page, where you start the renewal. A renewal is a one-time payment. Nothing renews by itself.\n\nRenew Semester Pass: https://2anki.net/r/email?t=tok-semester&c=pass_ending&to=/account'
       );
       expect(msg.text).toContain(
         'Prefer a plan with no end date? Pro has no card limit, and you can cancel any time. Start it from the pricing page.'

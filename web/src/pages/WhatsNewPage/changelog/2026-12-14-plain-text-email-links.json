@@ -1,0 +1,6 @@
+{
+  "id": "2026-12-14-plain-text-email-links",
+  "date": "2026-12-14",
+  "type": "fix",
+  "title": "Emails read as plain text now include their links, including unsubscribe"
+}
