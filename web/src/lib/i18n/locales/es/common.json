@@ -128,6 +128,8 @@
       "pdfFallbackPairsNote": "Cada 2 páginas son 1 tarjeta, como imágenes de las páginas.",
       "pdfFallbackSingleNote": "Cada página es 1 tarjeta, como imagen de la página.",
       "pdfFallbackAskAgain": "Preguntarme la próxima vez",
+      "pdfFallbackSwitchToSingle": "Hacer una tarjeta por página",
+      "pdfFallbackSwitchToPairs": "Hacer dos páginas por tarjeta",
       "waitingForDeck": "Se cortó tu conexión, pero seguimos creando tu mazo. Deja esta pestaña abierta y aparecerá aquí.",
       "waitingForDeckSignedIn": "Se cortó tu conexión, pero seguimos creando tu mazo. Deja esta pestaña abierta o búscalo en Mis mazos cuando termine.",
       "stopWaiting": "Dejar de esperar",

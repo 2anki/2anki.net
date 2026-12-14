@@ -661,6 +661,20 @@ function thinDeckNoticeReason(
 // a resumed upload can tell them from an upload that followed the settings.
 const CLAUDE_RESENDS = new WeakSet<FormData>();
 
+// Requests the PDF layout switch on a finished deck sent: the visitor picked
+// that layout, so the deck it makes offers no switch back.
+const PDF_LAYOUT_PICKS = new WeakSet<FormData>();
+
+// A visitor without an account gets a deck from a PDF with no question-and-
+// answer split instead of a question first; the finished deck offers the
+// other layout.
+const VISITOR_PDF_FALLBACK: PdfFallbackMode = 'pairs';
+
+const OTHER_PDF_LAYOUT = new Map<PdfFallbackMode, PdfFallbackMode>([
+  ['pairs', 'single'],
+  ['single', 'pairs'],
+]);
+
 // A resend names the account that first sent the kept files, so the server
 // refuses it under any other session: 'none' for a visitor who was signed
 // out. Files whose sender is unknown are never sent back.
@@ -851,6 +865,7 @@ function UploadForm({
   // so no button is offered for them. A PDF unlocked with its password clears
   // them too: sent back without the password, it fails.
   const [keptFiles, setKeptFiles] = useState<KeptFiles>(NO_KEPT_FILES);
+  const [pdfLayoutSwitchOffered, setPdfLayoutSwitchOffered] = useState(false);
   const [wordChoice, setWordChoice] = useState<WordLayoutPrompt | null>(null);
   const [wordLayoutMade, setWordLayoutMade] = useState<{
     layout: WordLayoutRule;
@@ -2450,6 +2465,12 @@ function UploadForm({
     return recoveryTokenRef.current;
   };
 
+  const pageSeesVisitorWithoutAccount = (): boolean =>
+    userLocals != null &&
+    !userLocalsFailed &&
+    !isAuthenticated &&
+    getStoredPassToken() == null;
+
   const pageSeesFreeAccount = (): boolean =>
     userLocals != null &&
     !userLocalsFailed &&
@@ -2507,14 +2528,22 @@ function UploadForm({
   ): Promise<boolean> => {
     setUploadingFiles(uploadedFiles);
     if (await refuseOversizedUpload(uploadedFiles)) return false;
-    // A PDF with no readable text is the one thing the server will not guess
-    // about: it asks which cards to make, unless this device already said.
+    // A PDF with no readable text makes no guess for an account: it asks
+    // which cards to make, unless this device already said. A visitor
+    // without an account gets the deck first and the other layout after.
+    const visitorWithoutAccount = pageSeesVisitorWithoutAccount();
     if (
       !formData.has(PDF_FALLBACK_OPTION) &&
       mayNeedPdfQuestion(uploadedFiles)
     ) {
-      formData.set(PDF_FALLBACK_OPTION, 'ask');
+      formData.set(
+        PDF_FALLBACK_OPTION,
+        visitorWithoutAccount ? VISITOR_PDF_FALLBACK : 'ask'
+      );
     }
+    setPdfLayoutSwitchOffered(
+      visitorWithoutAccount && !PDF_LAYOUT_PICKS.has(formData)
+    );
     if (asksWordLayout(formData, uploadedFiles)) {
       formData.set(ASK_WORD_LAYOUT_FIELD, 'true');
     }
@@ -3721,15 +3750,17 @@ function UploadForm({
                   : 'upload.form.pdfFallbackPairsNote'
               )}
             </p>
-            {readRememberedPdfFallback() != null && (
-              <button
-                type="button"
-                className={formStyles.resetLink}
-                onClick={handleForgetPdfFallback}
-              >
-                {t('upload.form.pdfFallbackAskAgain')}
-              </button>
-            )}
+            {pdfLayoutSwitchOffered && rescueFiles.length > 0
+              ? renderPdfLayoutSwitch(pdfFallbackMode)
+              : readRememberedPdfFallback() != null && (
+                  <button
+                    type="button"
+                    className={formStyles.resetLink}
+                    onClick={handleForgetPdfFallback}
+                  >
+                    {t('upload.form.pdfFallbackAskAgain')}
+                  </button>
+                )}
           </div>
         )}
       </div>
@@ -4958,6 +4989,55 @@ function UploadForm({
         return { formData: next, files, isRetry: false };
       },
       answersClaudeResend ? 'hold' : 'send'
+    );
+  };
+
+  const handlePdfLayoutSwitch = (mode: PdfFallbackMode) => {
+    const files = rescueFiles;
+    if (files.length === 0) return;
+    void resendKeptFiles(
+      `pdfSwitch:${mode}`,
+      () => {
+        track('pdf_fallback_switched', { mode });
+        const formData = new FormData();
+        for (const file of files) {
+          formData.append('pakker', file, file.name);
+        }
+        appendSavedCardSettings(formData);
+        formData.set(PDF_FALLBACK_OPTION, mode);
+        // The deck on screen came from the page images; never spend AI on it.
+        applyAnonymousAiFlag(formData, false);
+        PDF_LAYOUT_PICKS.add(formData);
+        setLocalError(null);
+        setZoneState('converting');
+        setProgressWidth(10);
+        setShowFallback(false);
+        return { formData, files, isRetry: false };
+      },
+      'send'
+    );
+  };
+
+  const renderPdfLayoutSwitch = (made: PdfFallbackMode) => {
+    const other = OTHER_PDF_LAYOUT.get(made) ?? 'single';
+    const tapped = `pdfSwitch:${other}`;
+    return (
+      <button
+        type="button"
+        className={formStyles.resetLink}
+        disabled={resendPending}
+        aria-busy={resendTapped === tapped}
+        onClick={() => handlePdfLayoutSwitch(other)}
+      >
+        {resendLabel(
+          tapped,
+          t(
+            other === 'single'
+              ? 'upload.form.pdfFallbackSwitchToSingle'
+              : 'upload.form.pdfFallbackSwitchToPairs'
+          )
+        )}
+      </button>
     );
   };
 

@@ -132,6 +132,8 @@
       "pdfFallbackPairsNote": "Każde 2 strony stały się 1 fiszką, jako obrazy stron.",
       "pdfFallbackSingleNote": "Każda strona stała się 1 fiszką, jako obraz strony.",
       "pdfFallbackAskAgain": "Pytaj mnie następnym razem",
+      "pdfFallbackSwitchToSingle": "Zrób jedną fiszkę na stronę",
+      "pdfFallbackSwitchToPairs": "Zrób dwie strony na fiszkę",
       "waitingForDeck": "Połączenie zostało przerwane, ale nadal tworzymy Twoją talię. Zostaw tę kartę otwartą, a talia pojawi się tutaj.",
       "waitingForDeckSignedIn": "Połączenie zostało przerwane, ale nadal tworzymy Twoją talię. Zostaw tę kartę otwartą albo poszukaj talii w Moich taliach, gdy będzie gotowa.",
       "stopWaiting": "Przestań czekać",

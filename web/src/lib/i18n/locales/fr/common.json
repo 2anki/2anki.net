@@ -128,6 +128,8 @@
       "pdfFallbackPairsNote": "Chaque paire de pages est devenue 1 carte, sous forme d'images des pages.",
       "pdfFallbackSingleNote": "Chaque page est devenue 1 carte, sous forme d'image de la page.",
       "pdfFallbackAskAgain": "Me demander la prochaine fois",
+      "pdfFallbackSwitchToSingle": "Faire plutôt une carte par page",
+      "pdfFallbackSwitchToPairs": "Faire plutôt deux pages par carte",
       "waitingForDeck": "Ta connexion s'est coupée, mais nous continuons à créer ton paquet. Laisse cet onglet ouvert et il apparaîtra ici.",
       "waitingForDeckSignedIn": "Ta connexion s'est coupée, mais nous continuons à créer ton paquet. Laisse cet onglet ouvert, ou retrouve-le dans Mes paquets quand il sera prêt.",
       "stopWaiting": "Arrêter d'attendre",

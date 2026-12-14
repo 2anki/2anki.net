@@ -15238,6 +15238,209 @@ describe('UploadForm PDF with no readable text', () => {
       screen.queryByRole('button', { name: 'Ask me next time' })
     ).toBeNull();
   });
+
+  describe('for a visitor without an account', () => {
+    const visitorWithoutAccount = {
+      user: null,
+      locals: { owner: 0, patreon: false, subscriber: false },
+      features: {},
+    };
+
+    beforeEach(() => {
+      mockUseUserLocals.mockReturnValue({
+        data: visitorWithoutAccount,
+        isLoading: false,
+        error: null,
+        isError: false,
+        refetch: vi.fn().mockResolvedValue({
+          data: visitorWithoutAccount,
+          status: 'success',
+          isError: false,
+        }),
+      } as unknown as ReturnType<typeof useUserLocals>);
+      mockGet2ankiApi.mockReturnValue({
+        startPassCheckout: vi.fn(),
+        getUploads: vi.fn().mockResolvedValue([]),
+        getHeldDeck: vi.fn().mockResolvedValue(null),
+      } as unknown as ReturnType<typeof get2ankiApi>);
+    });
+
+    it.each(['slides.pdf', 'lectures.zip'])(
+      'makes %s two pages per card without asking first',
+      async (name) => {
+        const fetchMock = vi
+          .fn()
+          .mockResolvedValue(deckResponse({ 'X-Pdf-Fallback': 'pairs' }));
+        vi.stubGlobal('fetch', fetchMock);
+        const trackMock = vi.mocked(track);
+        trackMock.mockClear();
+        const { container } = renderUploadForm(
+          <UploadForm setErrorMessage={vi.fn()} />
+        );
+        selectFile(container, name);
+        await submitForm(container);
+
+        expect(await screen.findByText(pagePairsNote)).toBeInTheDocument();
+        expect(sentFallback(fetchMock)).toBe('pairs');
+        expect(
+          screen.queryByRole('button', { name: 'Two pages per card' })
+        ).toBeNull();
+        expect(trackMock).not.toHaveBeenCalledWith(
+          'pdf_fallback_choice_shown',
+          expect.anything()
+        );
+      }
+    );
+
+    it('makes the same file one card per page when asked from the deck', async () => {
+      const fetchMock = vi
+        .fn()
+        .mockResolvedValueOnce(deckResponse({ 'X-Pdf-Fallback': 'pairs' }))
+        .mockResolvedValueOnce(deckResponse({ 'X-Pdf-Fallback': 'single' }));
+      vi.stubGlobal('fetch', fetchMock);
+      const trackMock = vi.mocked(track);
+      trackMock.mockClear();
+      const { container } = renderUploadForm(
+        <UploadForm setErrorMessage={vi.fn()} aiOn />
+      );
+      selectFile(container, 'slides.pdf');
+      await submitForm(container);
+
+      fireEvent.click(
+        await screen.findByRole('button', {
+          name: 'Make one card per page instead',
+        })
+      );
+
+      expect(await screen.findByText(singlePageNote)).toBeInTheDocument();
+      expect(trackMock).toHaveBeenCalledWith('pdf_fallback_switched', {
+        mode: 'single',
+      });
+      const resend = fetchMock.mock.calls[1][1].body as FormData;
+      expect((resend.get('pakker') as File).name).toBe('slides.pdf');
+      expect(resend.get('pdf-fallback')).toBe('single');
+      expect(resend.get('claude-ai-flashcards')).toBe('false');
+      expect(
+        screen.queryByRole('button', {
+          name: 'Make two pages per card instead',
+        })
+      ).toBeNull();
+    });
+
+    it('offers two pages per card when a remembered choice made one card per page', async () => {
+      globalThis.localStorage.setItem('pdf-fallback', 'single');
+      vi.stubGlobal(
+        'fetch',
+        vi.fn().mockResolvedValue(deckResponse({ 'X-Pdf-Fallback': 'single' }))
+      );
+      const { container } = renderUploadForm(
+        <UploadForm setErrorMessage={vi.fn()} />
+      );
+      selectFile(container, 'slides.pdf');
+      await submitForm(container);
+
+      expect(await screen.findByText(singlePageNote)).toBeInTheDocument();
+      expect(
+        screen.getByRole('button', { name: 'Make two pages per card instead' })
+      ).toBeInTheDocument();
+    });
+
+    it('asks a visitor who holds a pass', async () => {
+      storePassToken('cs_pass');
+      const fetchMock = vi.fn().mockResolvedValue(choiceResponse());
+      vi.stubGlobal('fetch', fetchMock);
+      const { container } = renderUploadForm(
+        <UploadForm setErrorMessage={vi.fn()} />
+      );
+      selectFile(container, 'slides.pdf');
+      await submitForm(container);
+
+      expect(
+        await screen.findByRole('button', { name: 'Two pages per card' })
+      ).toBeInTheDocument();
+      expect(sentFallback(fetchMock)).toBe('ask');
+    });
+
+    it('makes two pages per card after the AI preview, without asking', async () => {
+      const fetchMock = vi
+        .fn()
+        .mockResolvedValueOnce({
+          redirected: false,
+          status: 200,
+          headers: new Headers({
+            'Content-Type': 'application/json',
+            'X-Upload-Owner': 'none',
+          }),
+          json: () =>
+            Promise.resolve({
+              kind: 'ai_preview',
+              cardCount: 1,
+              cards: [{ front: 'What is osmosis?', back: 'Water moving' }],
+            }),
+        })
+        .mockResolvedValueOnce(deckResponse({ 'X-Pdf-Fallback': 'pairs' }));
+      vi.stubGlobal('fetch', fetchMock);
+      const { container } = renderUploadForm(
+        <UploadForm setErrorMessage={vi.fn()} aiOn />
+      );
+      selectFile(container, 'slides.pdf');
+      await submitForm(container);
+
+      fireEvent.click(
+        await screen.findByRole('button', { name: 'Continue without AI' })
+      );
+
+      expect(await screen.findByText(pagePairsNote)).toBeInTheDocument();
+      const afterGate = fetchMock.mock.calls[1][1].body as FormData;
+      expect(afterGate.get('claude-ai-flashcards')).toBe('false');
+      expect(afterGate.get('pdf-fallback')).toBe('pairs');
+      expect(
+        screen.getByRole('button', { name: 'Make one card per page instead' })
+      ).toBeInTheDocument();
+    });
+  });
+
+  it.each([
+    { who: 'a free account', locals: { subscriber: false } },
+    {
+      who: 'a paying account',
+      locals: { subscriber: true, passKind: '120d' },
+    },
+  ])('asks $who, and offers no switch on the deck', async ({ locals }) => {
+    mockUseUserLocals.mockReturnValue({
+      data: { user: { id: 7 }, locals },
+      isLoading: false,
+      error: null,
+      isError: false,
+      refetch: vi.fn(),
+    } as unknown as ReturnType<typeof useUserLocals>);
+    mockGet2ankiApi.mockReturnValue({
+      startPassCheckout: vi.fn(),
+      getUploads: vi.fn().mockResolvedValue([]),
+      getHeldDeck: vi.fn().mockResolvedValue(null),
+    } as unknown as ReturnType<typeof get2ankiApi>);
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(choiceResponse('no_text', '7'))
+      .mockResolvedValueOnce(
+        deckResponse({ 'X-Pdf-Fallback': 'pairs', 'X-Upload-Owner': '7' })
+      );
+    vi.stubGlobal('fetch', fetchMock);
+    const { container } = renderUploadForm(
+      <UploadForm setErrorMessage={vi.fn()} />
+    );
+    selectFile(container, 'lecture.pdf');
+    await submitForm(container);
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Two pages per card' })
+    );
+
+    expect(await screen.findByText(pagePairsNote)).toBeInTheDocument();
+    expect(sentFallback(fetchMock)).toBe('ask');
+    expect(
+      screen.queryByRole('button', { name: 'Make one card per page instead' })
+    ).toBeNull();
+  });
 });
 
 describe('UploadForm last deck for a signed-out pass holder', () => {

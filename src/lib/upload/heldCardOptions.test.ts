@@ -44,7 +44,6 @@ describe('allowedHeldCardOptions', () => {
     'user-instructions',
     'pdf-page-range',
     'parent-context',
-    'pdf-fallback',
   ])('never holds %s', (key) => {
     expect(
       allowedHeldCardOptions({ deckName: 'Biology', [key]: 'true' })
@@ -52,6 +51,24 @@ describe('allowedHeldCardOptions', () => {
       deckName: 'Biology',
     });
   });
+
+  it.each(['single', 'pairs'])(
+    'keeps the PDF layout %s the deck was made with',
+    (layout) => {
+      expect(
+        allowedHeldCardOptions({ deckName: 'Biology', 'pdf-fallback': layout })
+      ).toEqual({ deckName: 'Biology', 'pdf-fallback': layout });
+    }
+  );
+
+  it.each(['ask', 'true', 'SINGLE', ''])(
+    'drops a PDF layout of %j, which a claim with nobody on the page cannot use',
+    (value) => {
+      expect(
+        allowedHeldCardOptions({ deckName: 'Biology', 'pdf-fallback': value })
+      ).toEqual({ deckName: 'Biology' });
+    }
+  );
 
   it.each([
     ['deckName', 512],

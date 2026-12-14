@@ -24,7 +24,11 @@ const OTHER = 'anon-other-2';
 async function seedHold(
   repo: InMemoryHeldDeckRepository,
   anonId: string,
-  overrides: { expiresAt?: Date; storageKey?: string } = {}
+  overrides: {
+    expiresAt?: Date;
+    storageKey?: string;
+    cardOptions?: Record<string, string> | null;
+  } = {}
 ) {
   return repo.insert({
     storageKey: overrides.storageKey ?? `held/${anonId}`,
@@ -33,6 +37,7 @@ async function seedHold(
     cardCount: 21,
     cardsHeldBack: 129,
     expiresAt: overrides.expiresAt ?? new Date(Date.now() + 60_000),
+    cardOptions: overrides.cardOptions ?? null,
   });
 }
 
@@ -114,6 +119,53 @@ describe('ClaimHeldDeckWithPassUseCase', () => {
     const stored = repo.rows.find((row) => row.id === hold.id);
     expect(stored?.claimed_at).toBeInstanceOf(Date);
     expect(stored?.claimed_by).toBeNull();
+  });
+
+  it.each([
+    [
+      'rebuilds with the layout the held deck was made with',
+      { 'pdf-fallback': 'single' },
+      {},
+      { 'pdf-fallback': 'single' },
+    ],
+    [
+      "lets the held layout win over the browser's stored one",
+      { 'pdf-fallback': 'single', 'rescue-rule': 'headings' },
+      { 'pdf-fallback': 'pairs', 'basic-reversed': 'true' },
+      {
+        'pdf-fallback': 'single',
+        'rescue-rule': 'headings',
+        'basic-reversed': 'true',
+      },
+    ],
+    [
+      'passes the request options through for a hold with no saved options',
+      null,
+      { 'pdf-fallback': 'pairs', 'basic-reversed': 'true' },
+      { 'pdf-fallback': 'pairs', 'basic-reversed': 'true' },
+    ],
+  ])('%s', async (_label, heldOptions, requestOptions, expected) => {
+    const repo = new InMemoryHeldDeckRepository();
+    await seedHold(repo, BUYER, { cardOptions: heldOptions });
+    const passes = new InMemoryAnonymousPassRepository();
+    const passId = await seedPass(passes, 'cs_layout');
+    const { converter, convertHeldFileForPass } = fakeConverter();
+    const useCase = new ClaimHeldDeckWithPassUseCase(
+      repo,
+      fakeStore().store,
+      converter,
+      passes,
+      bindingReader({ cs_layout: boughtFromGate(BUYER) })
+    );
+
+    await useCase.execute({
+      anonymousPassId: passId,
+      anonId: BUYER,
+      cardOptions: requestOptions,
+      requestId: undefined,
+    });
+
+    expect(convertHeldFileForPass.mock.calls[0][2]).toEqual(expected);
   });
 
   it.each([
