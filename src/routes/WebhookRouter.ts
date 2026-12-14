@@ -740,7 +740,10 @@ const WebhooksRouter = () => {
                 });
               }
             } catch (creditsError) {
+              // The insert is keyed by session id, so a retry is safe.
               console.error('credits.webhook.grant_failed', creditsError);
+              response.status(500).send();
+              return;
             }
             await reportPurchaseToGa4();
             response.send();
@@ -844,6 +847,8 @@ const WebhooksRouter = () => {
                 '[webhook] checkout.session.completed: failed to unlock lifetime access',
                 error
               );
+              response.status(500).send();
+              return;
             }
           }
 
