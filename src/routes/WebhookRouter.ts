@@ -740,7 +740,10 @@ const WebhooksRouter = () => {
                 });
               }
             } catch (creditsError) {
+              // The insert is keyed by session id, so a retry is safe.
               console.error('credits.webhook.grant_failed', creditsError);
+              response.status(500).send();
+              return;
             }
             await reportPurchaseToGa4();
             response.send();
@@ -778,17 +781,26 @@ const WebhooksRouter = () => {
               );
 
               if (isAllowlistedProduct) {
-                const lifeTimeCustomer = await stripe.customers.retrieve(
-                  // @ts-ignore: session.customer is string here; Stripe types allow string | Stripe.Customer | Stripe.DeletedCustomer
-                  getCustomerId(session.customer)
-                );
-                const lifeTimeEmail =
-                  'email' in lifeTimeCustomer ? lifeTimeCustomer.email : null;
+                // A guest checkout has no customer record. Asking Stripe for
+                // one would fail on every redelivery, so use the payer email
+                // the session carries.
+                const customerId = getCustomerId(session.customer);
+                let lifeTimeEmail: string | null = null;
+                if (customerId == null) {
+                  lifeTimeEmail = session.customer_details?.email ?? null;
+                } else {
+                  const customer = await stripe.customers.retrieve(customerId);
+                  if ('email' in customer) {
+                    lifeTimeEmail = customer.email;
+                  }
+                }
+                const customerIdHash =
+                  customerId == null ? null : hashToken(customerId);
 
                 if (lifeTimeEmail == null) {
                   console.error(
                     '[webhook] checkout.session.completed: lifetime customer has no email; quota not unlocked',
-                    { customer_id_hash: hashToken(lifeTimeCustomer.id) }
+                    { customer_id_hash: customerIdHash }
                   );
                 } else {
                   const users = new UsersRepository(getDatabase());
@@ -803,7 +815,7 @@ const WebhooksRouter = () => {
                       code: 'unlinked_lifetime_payment',
                       context: {
                         email_hash: hashToken(lifeTimeEmail),
-                        customer_id_hash: hashToken(lifeTimeCustomer.id),
+                        customer_id_hash: customerIdHash,
                       },
                     });
                     console.error(
@@ -844,6 +856,8 @@ const WebhooksRouter = () => {
                 '[webhook] checkout.session.completed: failed to unlock lifetime access',
                 error
               );
+              response.status(500).send();
+              return;
             }
           }
 

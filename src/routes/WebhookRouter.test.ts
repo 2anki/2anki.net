@@ -642,6 +642,11 @@ describe('WebhookRouter — pass grant', () => {
       },
     };
 
+    mockSessionsRetrieve.mockResolvedValueOnce({
+      id: 'cs_lifetime',
+      line_items: { data: [] },
+    });
+
     const res = await postWebhook();
     expect(res.status).toBe(200);
     expect(mockUpsert).not.toHaveBeenCalled();
@@ -1497,6 +1502,23 @@ describe('WebhookRouter — credit pack grant', () => {
     ).toHaveLength(1);
   });
 
+  it('answers 500 when the grant fails so Stripe delivers again', async () => {
+    mockWebhookEvent = makeCreditPackEvent();
+    mockInsertPackGrant.mockRejectedValueOnce(new Error('db down'));
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+    const failed = await postWebhook();
+    const redelivered = await postWebhook();
+
+    expect(failed.status).toBe(500);
+    expect(redelivered.status).toBe(200);
+    expect(errorSpy).toHaveBeenCalledWith(
+      'credits.webhook.grant_failed',
+      expect.any(Error)
+    );
+    errorSpy.mockRestore();
+  });
+
   it('skips the grant when user_id metadata is missing', async () => {
     mockWebhookEvent = makeCreditPackEvent({ metadata: { credit_pack: '1' } });
     const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
@@ -1535,6 +1557,11 @@ describe('WebhookRouter — credit pack grant', () => {
         },
       },
     };
+
+    mockSessionsRetrieve.mockResolvedValueOnce({
+      id: 'cs_lifetime',
+      line_items: { data: [] },
+    });
 
     const res = await postWebhook();
     expect(res.status).toBe(200);
@@ -1711,6 +1738,88 @@ describe('WebhookRouter — lifetime product-ID allowlist', () => {
       'user@example.com',
       true
     );
+  });
+
+  it.each([
+    [
+      'the line items cannot be read',
+      () =>
+        mockSessionsRetrieve.mockRejectedValueOnce(new Error('stripe down')),
+    ],
+    [
+      'the account update fails',
+      () =>
+        mockUpdatePatreonByEmail.mockRejectedValueOnce(new Error('db down')),
+    ],
+  ])('answers 500 when %s so Stripe delivers again', async (_name, fail) => {
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    mockSessionsRetrieve.mockResolvedValue({
+      id: 'cs_lifetime_test',
+      line_items: { data: [{ price: { product: LIFETIME_PRODUCT_ID } }] },
+    });
+    mockWebhookEvent = makeLifetimeEvent(LIFETIME_PRODUCT_ID);
+    fail();
+
+    const failed = await postWebhookLifetime();
+    const redelivered = await postWebhookLifetime();
+
+    expect(failed.status).toBe(500);
+    expect(redelivered.status).toBe(200);
+    expect(mockUpdatePatreonByEmail).toHaveBeenLastCalledWith(
+      'user@example.com',
+      true
+    );
+    errorSpy.mockRestore();
+  });
+
+  it('unlocks a guest lifetime purchase from the session email', async () => {
+    const stripeIntegration = stripeIntegrationMock as unknown as {
+      getCustomerId: Mock;
+    };
+    stripeIntegration.getCustomerId.mockReturnValueOnce(undefined);
+    mockSessionsRetrieve.mockResolvedValue({
+      id: 'cs_lifetime_test',
+      line_items: { data: [{ price: { product: LIFETIME_PRODUCT_ID } }] },
+    });
+    const event = makeLifetimeEvent(LIFETIME_PRODUCT_ID);
+    Object.assign(event.data.object, {
+      customer: null,
+      customer_details: { email: 'guest@example.com' },
+    });
+    mockWebhookEvent = event;
+
+    const res = await postWebhookLifetime();
+
+    expect(res.status).toBe(200);
+    expect(mockCustomersRetrieve).not.toHaveBeenCalled();
+    expect(mockUpdatePatreonByEmail).toHaveBeenCalledWith(
+      'guest@example.com',
+      true
+    );
+  });
+
+  it('retries an unmatched high-value subscription checkout when Stripe cannot be read', async () => {
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    mockSessionsRetrieve
+      .mockRejectedValueOnce(new Error('stripe down'))
+      .mockResolvedValueOnce({
+        id: 'cs_lifetime_test',
+        line_items: { data: [{ price: { product: 'prod_annual' } }] },
+      });
+    const event = makeLifetimeEvent(undefined);
+    Object.assign(event.data.object, {
+      mode: 'subscription',
+      metadata: { user_id: '1', interval: 'year' },
+    });
+    mockWebhookEvent = event;
+
+    const failed = await postWebhookLifetime();
+    const redelivered = await postWebhookLifetime();
+
+    expect(failed.status).toBe(500);
+    expect(redelivered.status).toBe(200);
+    expect(mockUpdatePatreonByEmail).not.toHaveBeenCalled();
+    errorSpy.mockRestore();
   });
 
   it('logs an unlocked lifetime purchase without the payer address', async () => {
