@@ -4,6 +4,7 @@ import type { Knex } from 'knex';
 const holder = vi.hoisted(() => ({
   db: null as Knex | null,
   sendMagicLinkEmail: null as Mock | null,
+  isRecipientSuppressed: null as Mock | null,
 }));
 
 vi.mock('../lib/User/disposableEmail/lookupMailHosts', () => ({
@@ -17,6 +18,8 @@ vi.mock('../services/EmailService/EmailService', () => ({
   getDefaultEmailService: vi.fn(() => ({
     sendMagicLinkEmail: (...args: unknown[]) =>
       holder.sendMagicLinkEmail?.(...args),
+    isRecipientSuppressed: (...args: unknown[]) =>
+      holder.isRecipientSuppressed?.(...args),
   })),
 }));
 
@@ -192,6 +195,7 @@ beforeEach(async () => {
   vi.stubEnv('THE_HASHING_SECRET', 'route-test-hashing-secret');
   vi.stubEnv('NODE_ENV', 'test');
   holder.sendMagicLinkEmail = vi.fn().mockResolvedValue({ suppressed: false });
+  holder.isRecipientSuppressed = vi.fn().mockResolvedValue(false);
   holder.db = await makeDatabase();
   [userId] = await holder.db('users').insert({
     name: 'Learner',
@@ -255,6 +259,9 @@ async function send(
 const sentTokens = (): string[] =>
   (holder.sendMagicLinkEmail?.mock.calls ?? []).map(([, token]) => token);
 
+const waitForSends = (count: number) =>
+  vi.waitFor(() => expect(sentTokens()).toHaveLength(count));
+
 function requestLink(
   browser: Browser,
   email = EMAIL,
@@ -276,7 +283,9 @@ function requestLink(
 }
 
 async function issueLink(browser: Browser, email = EMAIL): Promise<string> {
+  const before = sentTokens().length;
   await requestLink(browser, email);
+  await waitForSends(before + 1);
   const tokens = sentTokens();
   return tokens[tokens.length - 1];
 }
@@ -435,7 +444,7 @@ describe('requesting a magic link', () => {
       purpose: 'password_reset',
     });
 
-    expect(holder.sendMagicLinkEmail).toHaveBeenCalledTimes(1);
+    await waitForSends(1);
     expect(suppressed.status).toBe(unknown.status);
     expect(await suppressed.json()).toEqual(await unknown.json());
     expect(cookieAttributes(bindingLine(suppressed))).toEqual(
@@ -444,7 +453,7 @@ describe('requesting a magic link', () => {
   });
 
   it('still tells a sign-in request that the address is suppressed', async () => {
-    holder.sendMagicLinkEmail = vi.fn().mockResolvedValue({ suppressed: true });
+    holder.isRecipientSuppressed = vi.fn().mockResolvedValue(true);
 
     const res = await requestLink(new Browser(), EMAIL);
 
@@ -464,7 +473,7 @@ describe('requesting a magic link', () => {
       purpose: 'password_reset',
     });
 
-    expect(sentTokens()).toHaveLength(1);
+    await waitForSends(1);
     expect(prober.get(BINDING)).toMatch(/^[0-9a-f]{64}$/);
     expect(prober.get(BINDING)).not.toBe(known);
     expect(cookieAttributes(bindingLine(unknown))).toEqual(
@@ -484,7 +493,7 @@ describe('requesting a magic link', () => {
     );
 
     expect(res.status).toBe(200);
-    expect(sentTokens()).toHaveLength(1);
+    await waitForSends(1);
     expect(cookieNames(res)).toEqual([]);
   });
 
@@ -509,6 +518,75 @@ describe('requesting a magic link', () => {
       expect(cookieNames(res)).toEqual([]);
     }
   );
+});
+
+describe('answering before the email goes out', () => {
+  it.each([
+    ['a reset for an account', EMAIL, 'password_reset'],
+    ['a sign-in for an account', EMAIL, 'login'],
+    ['a sign-in for a new address', 'newcomer@example.com', 'login'],
+  ])(
+    'answers %s while the send is still pending',
+    async (_label, email, purpose) => {
+      let finishSend: (value: { suppressed: boolean }) => void = () => {};
+      holder.sendMagicLinkEmail = vi.fn(
+        () =>
+          new Promise((resolve) => {
+            finishSend = resolve;
+          })
+      );
+
+      const res = await requestLink(new Browser(), email, { purpose });
+
+      expect(res.status).toBe(200);
+      expect(await res.json()).toEqual({ message: 'ok' });
+      await waitForSends(1);
+      finishSend({ suppressed: false });
+    }
+  );
+
+  it('answers a reset for an account the same as one for an unknown address', async () => {
+    const known = await requestLink(new Browser(), EMAIL, {
+      purpose: 'password_reset',
+    });
+    const unknown = await requestLink(new Browser(), 'nobody@example.com', {
+      purpose: 'password_reset',
+    });
+
+    expect(known.status).toBe(unknown.status);
+    expect(await known.json()).toEqual(await unknown.json());
+    expect(cookieAttributes(bindingLine(known))).toEqual(
+      cookieAttributes(bindingLine(unknown))
+    );
+    await waitForSends(1);
+  });
+
+  it('logs a send that failed after the answer, without the address or link', async () => {
+    const consoleError = vi
+      .spyOn(console, 'error')
+      .mockImplementation(() => {});
+    vi.spyOn(console, 'info').mockImplementation(() => {});
+    holder.sendMagicLinkEmail = vi
+      .fn()
+      .mockRejectedValue(new TypeError('SendGrid down'));
+
+    const res = await requestLink(new Browser(), EMAIL, {
+      purpose: 'password_reset',
+    });
+
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ message: 'ok' });
+    await vi.waitFor(() =>
+      expect(consoleError).toHaveBeenCalledWith('password_reset.magic_link', {
+        outcome: 'delivery_failed',
+        purpose: 'password_reset',
+        error: 'TypeError',
+      })
+    );
+    const logged = JSON.stringify(consoleError.mock.calls);
+    expect(logged).not.toContain(EMAIL);
+    expect(logged).not.toContain(sentTokens()[0]);
+  });
 });
 
 describe('opening a magic link in the browser that requested it', () => {
@@ -579,6 +657,7 @@ describe('opening a magic link in the browser that requested it', () => {
     'emails a sign-in link that returns to %s as %s',
     async (redirect, emailed) => {
       await requestLink(new Browser(), EMAIL, { redirect });
+      await waitForSends(1);
 
       const calls = holder.sendMagicLinkEmail?.mock.calls ?? [];
       expect(calls[calls.length - 1][3]).toBe(emailed);
@@ -1209,6 +1288,7 @@ describe('the address check on a sign-in link request', () => {
       const res = await requestLink(new Browser(), typed);
 
       expect(res.status).toBe(200);
+      await waitForSends(1);
       expect(holder.sendMagicLinkEmail).toHaveBeenCalledWith(
         'mixed.case@example.com',
         expect.any(String),
@@ -1225,6 +1305,7 @@ describe('the address check on a sign-in link request', () => {
     const res = await requestLink(new Browser(), '  Newcomer@Example.com ');
 
     expect(res.status).toBe(200);
+    await waitForSends(1);
     expect(holder.sendMagicLinkEmail).toHaveBeenCalledWith(
       'newcomer@example.com',
       expect.any(String),
@@ -1239,6 +1320,7 @@ describe('the address check on a sign-in link request', () => {
     const res = await requestLink(new Browser(), 'lærer@exämple.com');
 
     expect(res.status).toBe(200);
+    await waitForSends(1);
     expect(holder.sendMagicLinkEmail).toHaveBeenCalledWith(
       'lærer@exämple.com',
       expect.any(String),
@@ -1271,6 +1353,7 @@ describe('resetting a password', () => {
 
   it('sets a new password from a reset link and spends the reset token', async () => {
     await requestLink(new Browser(), EMAIL, { purpose: 'password_reset' });
+    await waitForSends(1);
     const [, token, purpose] = holder.sendMagicLinkEmail!.mock.calls[0];
     const confirmed = await confirm(new Browser(), { token });
     const { reset_token: resetToken } = await confirmed.json();

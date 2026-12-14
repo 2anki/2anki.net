@@ -107,10 +107,7 @@ vi.mock('../data_layer/UserPassRepository', async () => {
 
 import UsersController from './UsersControllers';
 import UsersRepositoryClass from '../data_layer/UsersRepository';
-import UsersService, {
-  MagicLinkRateLimitError,
-  MagicLinkSuppressedError,
-} from '../services/UsersService';
+import UsersService from '../services/UsersService';
 import AuthenticationService from '../services/AuthenticationService';
 import SubscriptionService from '../services/SubscriptionService';
 import OauthIdentitiesRepository from '../data_layer/OauthIdentitiesRepository';
@@ -734,10 +731,11 @@ describe('UsersController.verifyEmail', () => {
 });
 
 describe('UsersController.requestMagicLink', () => {
-  const buildMagicController = (overrides?: { requestMagicLink?: Mock }) => {
+  const STARTED = { token: 'a'.repeat(128), suppressed: false };
+  const buildMagicController = (overrides?: { startMagicLink?: Mock }) => {
     const userService = {
-      requestMagicLink:
-        overrides?.requestMagicLink ?? vi.fn().mockResolvedValue(undefined),
+      startMagicLink:
+        overrides?.startMagicLink ?? vi.fn().mockResolvedValue(STARTED),
     } as unknown as UsersService;
     const authService = {} as AuthenticationService;
     const controller = new UsersController(
@@ -763,8 +761,8 @@ describe('UsersController.requestMagicLink', () => {
   });
 
   it('defaults purpose to login when not provided', async () => {
-    const requestMagicLink = vi.fn().mockResolvedValue(undefined);
-    const { controller } = buildMagicController({ requestMagicLink });
+    const startMagicLink = vi.fn().mockResolvedValue(STARTED);
+    const { controller } = buildMagicController({ startMagicLink });
     const req = {
       body: { email: 'al@example.com' },
     } as express.Request;
@@ -773,7 +771,7 @@ describe('UsersController.requestMagicLink', () => {
 
     await controller.requestMagicLink(req, res, next);
 
-    expect(requestMagicLink).toHaveBeenCalledWith(
+    expect(startMagicLink).toHaveBeenCalledWith(
       'al@example.com',
       'login',
       null,
@@ -788,8 +786,8 @@ describe('UsersController.requestMagicLink', () => {
   ])(
     'hands the magic-link sign-up the anon id only when consent is %s',
     async (consent, expectedAnonymousId) => {
-      const requestMagicLink = vi.fn().mockResolvedValue(undefined);
-      const { controller } = buildMagicController({ requestMagicLink });
+      const startMagicLink = vi.fn().mockResolvedValue(STARTED);
+      const { controller } = buildMagicController({ startMagicLink });
       const req = {
         body: { email: 'al@example.com', purpose: 'login' },
         cookies: { anon_id: 'anon-magic', cookie_consent: consent },
@@ -797,7 +795,7 @@ describe('UsersController.requestMagicLink', () => {
 
       await controller.requestMagicLink(req, buildRes(), vi.fn());
 
-      expect(requestMagicLink).toHaveBeenCalledWith(
+      expect(startMagicLink).toHaveBeenCalledWith(
         'al@example.com',
         'login',
         null,
@@ -808,8 +806,8 @@ describe('UsersController.requestMagicLink', () => {
   );
 
   it('forwards a validated relative redirect to the service', async () => {
-    const requestMagicLink = vi.fn().mockResolvedValue(undefined);
-    const { controller } = buildMagicController({ requestMagicLink });
+    const startMagicLink = vi.fn().mockResolvedValue(STARTED);
+    const { controller } = buildMagicController({ startMagicLink });
     const req = {
       body: { email: 'al@example.com', purpose: 'login', redirect: '/upload' },
     } as express.Request;
@@ -818,7 +816,7 @@ describe('UsersController.requestMagicLink', () => {
 
     await controller.requestMagicLink(req, res, next);
 
-    expect(requestMagicLink).toHaveBeenCalledWith(
+    expect(startMagicLink).toHaveBeenCalledWith(
       'al@example.com',
       'login',
       null,
@@ -828,8 +826,8 @@ describe('UsersController.requestMagicLink', () => {
   });
 
   it('drops an unsafe redirect before calling the service', async () => {
-    const requestMagicLink = vi.fn().mockResolvedValue(undefined);
-    const { controller } = buildMagicController({ requestMagicLink });
+    const startMagicLink = vi.fn().mockResolvedValue(STARTED);
+    const { controller } = buildMagicController({ startMagicLink });
     const req = {
       body: {
         email: 'al@example.com',
@@ -842,7 +840,7 @@ describe('UsersController.requestMagicLink', () => {
 
     await controller.requestMagicLink(req, res, next);
 
-    expect(requestMagicLink).toHaveBeenCalledWith(
+    expect(startMagicLink).toHaveBeenCalledWith(
       'al@example.com',
       'login',
       null,
@@ -876,27 +874,11 @@ describe('UsersController.requestMagicLink', () => {
     expect(res.json).toHaveBeenCalledWith({ message: 'Invalid purpose' });
   });
 
-  it('returns 200 even when rate limited to prevent email enumeration', async () => {
-    const requestMagicLink = vi
-      .fn()
-      .mockRejectedValue(new MagicLinkRateLimitError());
-    const { controller } = buildMagicController({ requestMagicLink });
-    const req = {
-      body: { email: 'al@example.com', purpose: 'login' },
-    } as express.Request;
-    const res = buildRes();
-    const next = vi.fn();
-
-    await controller.requestMagicLink(req, res, next);
-
-    expect(res.status).toHaveBeenCalledWith(200);
-  });
-
   it('returns 200 with suppressed flag when the address is on the suppression list', async () => {
-    const requestMagicLink = vi
+    const startMagicLink = vi
       .fn()
-      .mockRejectedValue(new MagicLinkSuppressedError());
-    const { controller } = buildMagicController({ requestMagicLink });
+      .mockResolvedValue({ ...STARTED, suppressed: true });
+    const { controller } = buildMagicController({ startMagicLink });
     const req = {
       body: { email: 'blocked@example.com', purpose: 'login' },
     } as express.Request;
@@ -915,8 +897,8 @@ describe('UsersController.requestMagicLink', () => {
 
   it('forwards infrastructure errors to next() so ErrorHandler can surface them', async () => {
     const sendgridError = new Error('SendGrid down');
-    const requestMagicLink = vi.fn().mockRejectedValue(sendgridError);
-    const { controller } = buildMagicController({ requestMagicLink });
+    const startMagicLink = vi.fn().mockRejectedValue(sendgridError);
+    const { controller } = buildMagicController({ startMagicLink });
     const req = {
       body: { email: 'al@example.com', purpose: 'login' },
     } as express.Request;

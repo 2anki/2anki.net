@@ -95,7 +95,35 @@ export class MagicLinkSuppressedError extends Error {
   }
 }
 
+export type MagicLinkPurpose = 'login' | 'password_reset';
+
+export interface StartedMagicLink {
+  token: string;
+  suppressed: boolean;
+}
+
+const newMagicLinkToken = () => crypto.randomBytes(64).toString('hex');
+
+function logMagicLinkDeliveryFailure(
+  error: unknown,
+  purpose: MagicLinkPurpose
+): void {
+  if (
+    error instanceof MagicLinkRateLimitError ||
+    error instanceof MagicLinkSuppressedError
+  ) {
+    return;
+  }
+  console.error('password_reset.magic_link', {
+    outcome: 'delivery_failed',
+    purpose,
+    error: errorName(error),
+  });
+}
+
 class UsersService {
+  private readonly magicLinkDeliveries = new Map<string, Promise<void>>();
+
   constructor(
     private readonly repository: UsersRepository,
     private readonly emailService: IEmailService,
@@ -306,12 +334,55 @@ class UsersService {
     return result;
   }
 
-  async requestMagicLink(
+  async startMagicLink(
     email: string,
-    purpose: 'login' | 'password_reset',
+    purpose: MagicLinkPurpose,
     signupOrigin?: string | null,
     redirect?: string,
     telemetry?: Omit<RegisterTelemetry, 'method'>
+  ): Promise<StartedMagicLink> {
+    const token = newMagicLinkToken();
+    const suppressed =
+      purpose === 'login' &&
+      (await this.emailService.isRecipientSuppressed(email));
+    this.queueMagicLinkDelivery(normalizeEmail(email) ?? email, purpose, () =>
+      this.requestMagicLink(
+        email,
+        purpose,
+        signupOrigin,
+        redirect,
+        telemetry,
+        token
+      )
+    );
+    return { token, suppressed };
+  }
+
+  private queueMagicLinkDelivery(
+    address: string,
+    purpose: MagicLinkPurpose,
+    deliver: () => Promise<unknown>
+  ): void {
+    const previous = this.magicLinkDeliveries.get(address) ?? Promise.resolve();
+    const current = previous.then(deliver).then(
+      () => undefined,
+      (error: unknown) => logMagicLinkDeliveryFailure(error, purpose)
+    );
+    this.magicLinkDeliveries.set(address, current);
+    void current.then(() => {
+      if (this.magicLinkDeliveries.get(address) === current) {
+        this.magicLinkDeliveries.delete(address);
+      }
+    });
+  }
+
+  async requestMagicLink(
+    email: string,
+    purpose: MagicLinkPurpose,
+    signupOrigin?: string | null,
+    redirect?: string,
+    telemetry?: Omit<RegisterTelemetry, 'method'>,
+    token: string = newMagicLinkToken()
   ): Promise<string | undefined> {
     if (this.magicTokenRepository == null) {
       return undefined;
@@ -338,7 +409,7 @@ class UsersService {
         });
         return undefined;
       }
-      const placeholderPassword = bcrypt.hashSync(crypto.randomUUID(), 12);
+      const placeholderPassword = await bcrypt.hash(crypto.randomUUID(), 12);
       await this.registerVerifiedIdentity(
         '',
         placeholderPassword,
@@ -374,7 +445,6 @@ class UsersService {
       });
       throw new MagicLinkRateLimitError();
     }
-    const token = crypto.randomBytes(64).toString('hex');
     const expiresAt = new Date(Date.now() + MAGIC_LINK_EXPIRY_MS);
     await this.magicTokenRepository.create(token, user.id, purpose, expiresAt);
     let sendResult;

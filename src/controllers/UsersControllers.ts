@@ -18,7 +18,10 @@ const newPasswordRateLimiter = new InMemoryRateLimiter({
 import AuthenticationService, {
   UserWithOwner,
 } from '../services/AuthenticationService';
-import UsersService, { type MagicTokenClaim } from '../services/UsersService';
+import UsersService, {
+  type MagicTokenClaim,
+  type StartedMagicLink,
+} from '../services/UsersService';
 import { getRedirect, markConnectorReturn } from './helpers/getRedirect';
 import { recordUnverifiedSignin } from './helpers/recordUnverifiedSignin';
 import { sanitizeRelativeRedirect } from './helpers/sanitizeRelativeRedirect';
@@ -58,10 +61,6 @@ import { hasSessionCookie } from '../lib/http/sessionHint';
 import { getRandomUUID } from '../shared/helpers/getRandomUUID';
 import SubscriptionService from '../services/SubscriptionService';
 import { OPS_OWNER_EMAIL } from '../routes/middleware/RequireOpsAccess';
-import {
-  MagicLinkRateLimitError,
-  MagicLinkSuppressedError,
-} from '../services/UsersService';
 import { cardAllowanceFor, MONTHLY_CARD_LIMIT } from '../lib/limits';
 import {
   GetAiCreditsUseCase,
@@ -1595,10 +1594,10 @@ class UsersController {
       });
     }
 
-    let issuedToken: string | undefined;
+    let started: StartedMagicLink;
     try {
       requireMagicLinkSecret();
-      issuedToken = await this.userService.requestMagicLink(
+      started = await this.userService.startMagicLink(
         normalizedEmail,
         purpose,
         readFirstTouchCookie(req).signupOrigin,
@@ -1611,22 +1610,12 @@ class UsersController {
         }
       );
     } catch (error) {
-      if (error instanceof MagicLinkSuppressedError && purpose === 'login') {
-        rememberMagicLinkBinding(req, res, undefined);
-        return res
-          .status(200)
-          .json({ message: 'suppressed', suppressed: true });
-      }
-      if (
-        error instanceof MagicLinkRateLimitError ||
-        error instanceof MagicLinkSuppressedError
-      ) {
-        rememberMagicLinkBinding(req, res, undefined);
-        return res.status(200).json({ message: 'ok' });
-      }
       return next(error);
     }
-    rememberMagicLinkBinding(req, res, issuedToken);
+    rememberMagicLinkBinding(req, res, started.token);
+    if (started.suppressed) {
+      return res.status(200).json({ message: 'suppressed', suppressed: true });
+    }
     return res.status(200).json({ message: 'ok' });
   }
 

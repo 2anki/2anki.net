@@ -18,6 +18,7 @@ vi.mock('../services/EmailService/EmailService', () => ({
   getDefaultEmailService: vi.fn(() => ({
     sendMagicLinkEmail: (...args: unknown[]) =>
       holder.sendMagicLinkEmail?.(...args),
+    isRecipientSuppressed: async () => false,
   })),
 }));
 
@@ -387,6 +388,9 @@ describe('a locked-out payer who confirms with an emailed sign-in link', () => {
       }),
     });
     expect(requested.status).toBe(200);
+    await vi.waitFor(() =>
+      expect(holder.sendMagicLinkEmail).toHaveBeenCalledTimes(1)
+    );
     const [, linkToken] = holder.sendMagicLinkEmail!.mock.calls[0];
     const binding = requested.headers
       .getSetCookie()

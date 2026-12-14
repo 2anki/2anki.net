@@ -16,6 +16,7 @@ vi.mock('../services/EmailService/EmailService', () => ({
   getDefaultEmailService: vi.fn(() => ({
     sendMagicLinkEmail: (...args: unknown[]) =>
       holder.sendMagicLinkEmail?.(...args),
+    isRecipientSuppressed: async () => false,
   })),
 }));
 vi.mock('../services/events/track', () => ({ track: vi.fn() }));
@@ -146,6 +147,24 @@ const cookieAttributes = (res: Response): string[] =>
     .map((line) => line.split(';').slice(1).join(';').trim());
 
 describe('a rate-limited password reset', () => {
+  it('sends five links when eight requests arrive at once', async () => {
+    const info = vi.spyOn(console, 'info').mockImplementation(() => {});
+    const rateLimited = () =>
+      info.mock.calls.filter(
+        ([key, fields]) =>
+          key === 'password_reset.magic_link' &&
+          (fields as { outcome: string }).outcome === 'rate_limited'
+      );
+
+    const answers = await Promise.all(
+      Array.from({ length: 8 }, (_, attempt) => requestReset(EMAIL, attempt))
+    );
+
+    expect(answers.map((res) => res.status)).toEqual(Array(8).fill(200));
+    await vi.waitFor(() => expect(rateLimited()).toHaveLength(3));
+    expect(holder.sendMagicLinkEmail).toHaveBeenCalledTimes(5);
+  });
+
   it('answers exactly like a reset for an unknown address', async () => {
     const allowed: number[] = [];
     for (let attempt = 0; attempt < 5; attempt += 1) {
@@ -156,7 +175,9 @@ describe('a rate-limited password reset', () => {
     const limited = await requestReset(EMAIL, 6);
 
     expect(allowed).toEqual([200, 200, 200, 200, 200]);
-    expect(holder.sendMagicLinkEmail).toHaveBeenCalledTimes(5);
+    await vi.waitFor(() =>
+      expect(holder.sendMagicLinkEmail).toHaveBeenCalledTimes(5)
+    );
     expect(limited.status).toBe(unknown.status);
     expect(await limited.json()).toEqual(await unknown.json());
     expect(cookieAttributes(limited)).toEqual(cookieAttributes(unknown));
