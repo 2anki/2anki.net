@@ -2,14 +2,41 @@ import type {
   IPauseResumeWarningRepository,
   PausedSubscriptionRow,
 } from '../../data_layer/PauseResumeWarningRepository';
-import type { IEmailService } from '../../services/EmailService/EmailService';
+import type {
+  IEmailService,
+  ResumePrice,
+} from '../../services/EmailService/EmailService';
 
 const WARNING_WINDOW_DAYS = 3;
 
+const STRIPE_ZERO_DECIMAL_CURRENCIES = new Set([
+  'bif',
+  'clp',
+  'djf',
+  'gnf',
+  'jpy',
+  'kmf',
+  'krw',
+  'mga',
+  'pyg',
+  'rwf',
+  'vnd',
+  'vuv',
+  'xaf',
+  'xof',
+  'xpf',
+]);
+
+interface StripePlan {
+  amount?: number | null;
+  currency?: string | null;
+  interval?: string | null;
+  interval_count?: number | null;
+}
+
 interface ParsedPause {
   resumesAtSeconds: number;
-  amountCents: number | null;
-  currency: string;
+  plan: StripePlan | null;
 }
 
 function parsePayload(payload: unknown): ParsedPause | null {
@@ -23,7 +50,7 @@ function parsePayload(payload: unknown): ParsedPause | null {
   }
   const subscription = parsed as {
     pause_collection?: { resumes_at?: number | null } | null;
-    plan?: { amount?: number | null; currency?: string | null } | null;
+    plan?: StripePlan | null;
   } | null;
   const resumesAt = subscription?.pause_collection?.resumes_at;
   if (resumesAt == null) {
@@ -31,21 +58,51 @@ function parsePayload(payload: unknown): ParsedPause | null {
   }
   return {
     resumesAtSeconds: resumesAt,
-    amountCents: subscription?.plan?.amount ?? null,
-    currency: subscription?.plan?.currency ?? 'usd',
+    plan: subscription?.plan ?? null,
   };
 }
 
 export function formatAmount(
-  amountCents: number | null,
+  amountMinor: number | null,
   currency: string
 ): string | null {
-  if (amountCents == null) {
+  if (amountMinor == null) {
     return null;
   }
-  const major = (amountCents / 100).toFixed(2);
-  const symbol = currency.toLowerCase() === 'eur' ? '€' : '$';
-  return `${symbol}${major}`;
+  const code = currency.toLowerCase();
+  const major = STRIPE_ZERO_DECIMAL_CURRENCIES.has(code)
+    ? amountMinor
+    : amountMinor / 100;
+  try {
+    return new Intl.NumberFormat('en-US', {
+      style: 'currency',
+      currency: code.toUpperCase(),
+    }).format(major);
+  } catch {
+    return null;
+  }
+}
+
+function billingInterval(plan: StripePlan): ResumePrice['interval'] | null {
+  if ((plan.interval_count ?? 1) !== 1) {
+    return null;
+  }
+  if (plan.interval === 'month' || plan.interval === 'year') {
+    return plan.interval;
+  }
+  return null;
+}
+
+function resumePrice(plan: StripePlan | null): ResumePrice | null {
+  if (plan == null) {
+    return null;
+  }
+  const amount = formatAmount(plan.amount ?? null, plan.currency ?? 'usd');
+  const interval = billingInterval(plan);
+  if (amount == null || interval == null) {
+    return null;
+  }
+  return { amount, interval };
 }
 
 export class SendPauseResumeWarningsUseCase {
@@ -82,11 +139,15 @@ export class SendPauseResumeWarningsUseCase {
       return false;
     }
 
+    const price = resumePrice(pause.plan);
     try {
       await this.emailService.sendSubscriptionResumingSoonEmail(
         recipient,
         resumesAt,
-        formatAmount(pause.amountCents, pause.currency)
+        price
+      );
+      console.info(
+        `[pause-resume-warnings] sent a warning, billing interval: ${price?.interval ?? 'unknown'}`
       );
       return true;
     } catch (error) {

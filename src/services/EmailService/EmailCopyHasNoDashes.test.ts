@@ -187,9 +187,20 @@ const sends: Array<[string, (service: EmailService) => Promise<unknown>]> = [
       ),
   ],
   [
-    'subscription resuming, amount known',
+    'subscription resuming, monthly amount known',
     (s) =>
-      s.sendSubscriptionResumingSoonEmail('a@example.com', expiresAt, '$7.99'),
+      s.sendSubscriptionResumingSoonEmail('a@example.com', expiresAt, {
+        amount: '$7.99',
+        interval: 'month',
+      }),
+  ],
+  [
+    'subscription resuming, yearly amount known',
+    (s) =>
+      s.sendSubscriptionResumingSoonEmail('a@example.com', expiresAt, {
+        amount: '$64.00',
+        interval: 'year',
+      }),
   ],
   [
     'subscription resuming, regular price',

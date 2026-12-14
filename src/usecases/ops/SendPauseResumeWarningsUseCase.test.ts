@@ -14,15 +14,33 @@ const RESUMES_AT_SECONDS = Math.floor(
   new Date('2026-08-07T12:00:00Z').getTime() / 1000
 );
 
+const MONTHLY_PRICE = { amount: '$7.99', interval: 'month' };
+
 function makePayload(
   resumesAt: number | null,
-  amount: number | null = 799
+  amount: number | null = 799,
+  plan: { currency?: string; interval?: string; interval_count?: number } = {}
 ): string {
   return JSON.stringify({
     pause_collection:
       resumesAt == null ? null : { behavior: 'void', resumes_at: resumesAt },
-    plan: { amount, currency: 'usd' },
+    plan: {
+      amount,
+      currency: 'usd',
+      interval: 'month',
+      interval_count: 1,
+      ...plan,
+    },
   });
+}
+
+async function priceSentFor(payload: string): Promise<unknown> {
+  const repo = new FakeRepository();
+  repo.rows = [{ email: 'stripe@example.com', linked_email: null, payload }];
+  const emailService = makeEmailService();
+  await new SendPauseResumeWarningsUseCase(repo, emailService).execute(NOW);
+  return (emailService.sendSubscriptionResumingSoonEmail as Mock).mock
+    .calls[0][2];
 }
 
 class FakeRepository implements IPauseResumeWarningRepository {
@@ -78,7 +96,7 @@ describe('SendPauseResumeWarningsUseCase', () => {
     expect(emailService.sendSubscriptionResumingSoonEmail).toHaveBeenCalledWith(
       'stripe@example.com',
       new Date(RESUMES_AT_SECONDS * 1000),
-      '$7.99'
+      MONTHLY_PRICE
     );
     expect(repo.lastWindow).toEqual([
       Math.floor(NOW.getTime() / 1000),
@@ -103,7 +121,7 @@ describe('SendPauseResumeWarningsUseCase', () => {
     expect(emailService.sendSubscriptionResumingSoonEmail).toHaveBeenCalledWith(
       'account@example.com',
       expect.any(Date),
-      '$7.99'
+      MONTHLY_PRICE
     );
   });
 
@@ -155,7 +173,7 @@ describe('SendPauseResumeWarningsUseCase', () => {
     expect(emailService.sendSubscriptionResumingSoonEmail).toHaveBeenCalledWith(
       'account@example.com',
       new Date(RESUMES_AT_SECONDS * 1000),
-      '$7.99'
+      MONTHLY_PRICE
     );
     expect([...repo.claimed]).toEqual([
       `account@example.com|${new Date(RESUMES_AT_SECONDS * 1000).toISOString()}`,
@@ -242,7 +260,7 @@ describe('SendPauseResumeWarningsUseCase', () => {
     ).toHaveBeenLastCalledWith(
       'account@example.com',
       expect.any(Date),
-      '$7.99'
+      MONTHLY_PRICE
     );
   });
 
@@ -301,7 +319,11 @@ describe('SendPauseResumeWarningsUseCase', () => {
     ).toHaveBeenCalledTimes(3);
     expect(
       emailService.sendSubscriptionResumingSoonEmail
-    ).toHaveBeenLastCalledWith('first@example.com', expect.any(Date), '$7.99');
+    ).toHaveBeenLastCalledWith(
+      'first@example.com',
+      expect.any(Date),
+      MONTHLY_PRICE
+    );
   });
 
   it('logs the send failure, not the address, when releasing the claim also fails', async () => {
@@ -366,9 +388,73 @@ describe('SendPauseResumeWarningsUseCase', () => {
     ).not.toHaveBeenCalled();
   });
 
-  it('passes no amount when the plan amount is missing, so the email names the regular price', () => {
-    expect(formatAmount(null, 'usd')).toBeNull();
-    expect(formatAmount(200, 'eur')).toBe('€2.00');
-    expect(formatAmount(6400, 'usd')).toBe('$64.00');
+  it('announces a yearly plan at its yearly amount per year', async () => {
+    expect(
+      await priceSentFor(
+        makePayload(RESUMES_AT_SECONDS, 6400, { interval: 'year' })
+      )
+    ).toEqual({ amount: '$64.00', interval: 'year' });
+  });
+
+  it('logs the billing interval of each warning it sends', async () => {
+    const infoLog = vi.spyOn(console, 'info').mockImplementation(() => {});
+
+    await priceSentFor(
+      makePayload(RESUMES_AT_SECONDS, 6400, { interval: 'year' })
+    );
+
+    expect(infoLog).toHaveBeenCalledWith(
+      '[pause-resume-warnings] sent a warning, billing interval: year'
+    );
+  });
+
+  it('announces a monthly plan at its monthly amount per month', async () => {
+    expect(await priceSentFor(makePayload(RESUMES_AT_SECONDS, 799))).toEqual(
+      MONTHLY_PRICE
+    );
+  });
+
+  it.each([
+    [null, 'year', 1],
+    [799, null, 1],
+    [799, 'week', 1],
+    [799, 'month', 3],
+  ])(
+    'passes no price for amount %s every %s %s, so the email names the regular price',
+    async (amount, interval, intervalCount) => {
+      const payload = JSON.stringify({
+        pause_collection: { resumes_at: RESUMES_AT_SECONDS },
+        plan: {
+          amount,
+          currency: 'usd',
+          interval,
+          interval_count: intervalCount,
+        },
+      });
+
+      expect(await priceSentFor(payload)).toBeNull();
+    }
+  );
+
+  it.each([
+    [null, 'usd', null],
+    [200, 'eur', '€2.00'],
+    [6400, 'usd', '$64.00'],
+    [500, 'gbp', '£5.00'],
+    [9900, 'sek', 'SEK\u00a099.00'],
+    [500, 'jpy', '¥500'],
+  ])(
+    'formats %s minor units of %s as %s in the plan currency',
+    (amountMinor, currency, expected) => {
+      expect(formatAmount(amountMinor, currency)).toBe(expected);
+    }
+  );
+
+  it('passes no price when the plan currency is not a real currency code', async () => {
+    expect(
+      await priceSentFor(
+        makePayload(RESUMES_AT_SECONDS, 799, { currency: 'notacurrency' })
+      )
+    ).toBeNull();
   });
 });

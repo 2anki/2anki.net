@@ -106,7 +106,8 @@ export interface AiGiftReminderStrings {
 export interface SubscriptionResumingSoonStrings {
   subject: string;
   heading: string;
-  body: string;
+  bodyPerMonth: string;
+  bodyPerYear: string;
   bodyAtRegularPrice: string;
   nothingToDo: string;
   cancelPrefix: string;

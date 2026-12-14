@@ -158,7 +158,10 @@ export const de: DeepPartial<EmailStrings> = {
   subscriptionResumingSoon: {
     subject: 'Dein 2anki-Abo läuft ab dem {{resumeDate}} weiter',
     heading: 'Dein Abo läuft ab dem {{resumeDate}} weiter',
-    body: 'Die Pause deines 2anki.net-Abos endet am {{resumeDate}}. Ab dann werden automatisch wieder {{amount}} pro Monat abgebucht.',
+    bodyPerMonth:
+      'Die Pause deines 2anki.net-Abos endet am {{resumeDate}}. Ab dann werden automatisch wieder {{amount}} pro Monat abgebucht.',
+    bodyPerYear:
+      'Die Pause deines 2anki.net-Abos endet am {{resumeDate}}. Ab dann werden automatisch wieder {{amount}} pro Jahr abgebucht.',
     bodyAtRegularPrice:
       'Die Pause deines 2anki.net-Abos endet am {{resumeDate}}. Ab dann wird automatisch wieder dein regulärer Preis abgebucht.',
     nothingToDo:

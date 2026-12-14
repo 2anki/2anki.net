@@ -610,7 +610,7 @@ describe('EmailService tags every outgoing send with a template category', () =>
         s.sendSubscriptionResumingSoonEmail(
           'user@example.com',
           new Date('2026-10-01'),
-          '$7.99'
+          { amount: '$7.99', interval: 'month' }
         ),
     },
     {
