@@ -983,6 +983,7 @@
       "pass_still_active": "Je pas is nog actief. Koop de volgende wanneer deze afloopt.",
       "pass_still_active_until": "Je pas loopt tot {{date}}. Koop de volgende wanneer deze afloopt.",
       "lapsed_subscription": "De laatste betaling voor je huidige abonnement is niet gelukt. Betaal of beëindig het op je accountpagina en probeer het opnieuw.",
+      "claimed_account_covered": "Het account dat met je chat is verbonden, kan nu geen extra pas krijgen. Log in om te zien waarom.",
       "currency_conflict": "Je eerdere abonnement wordt in een andere valuta gefactureerd, dus dit kan nog niet starten. Beëindig het op je accountpagina, of mail support@2anki.net en we zetten je over."
     },
     "lapsed": {

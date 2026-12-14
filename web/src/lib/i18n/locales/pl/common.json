@@ -1041,6 +1041,7 @@
       "pass_still_active": "Twój pass jest wciąż aktywny. Kup kolejny, gdy wygaśnie.",
       "pass_still_active_until": "Twój pass jest ważny do {{date}}. Kup kolejny, gdy wygaśnie.",
       "lapsed_subscription": "Ostatnia płatność za twój obecny plan nie przeszła. Opłać go albo zakończ na stronie konta i spróbuj ponownie.",
+      "claimed_account_covered": "Konto połączone z czatem nie może teraz otrzymać kolejnej przepustki. Zaloguj się, aby zobaczyć dlaczego.",
       "currency_conflict": "Twój wcześniejszy plan jest rozliczany w innej walucie, więc ten nie może jeszcze wystartować. Zakończ go na stronie konta albo napisz na support@2anki.net, a przeniesiemy cię."
     },
     "lapsed": {

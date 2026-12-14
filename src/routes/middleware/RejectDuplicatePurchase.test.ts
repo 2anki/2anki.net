@@ -3,6 +3,7 @@ import { NextFunction, Request, Response } from 'express';
 import type { Knex } from 'knex';
 
 import {
+  CLAIMED_ACCOUNT_BLOCK,
   makeRejectDuplicatePurchase,
   PurchaseGuardDeps,
 } from './RejectDuplicatePurchase';
@@ -324,5 +325,26 @@ describe('RejectDuplicatePurchase Semester Pass renewal', () => {
         expiresAt: renewal.expires_at.toISOString(),
       })
     );
+  });
+});
+
+describe('a pass bought for an account named by a connector link', () => {
+  it('blocks without saying what the account holds', async () => {
+    const res = {
+      locals: { claimedOwner: 42 },
+      status: vi.fn().mockReturnThis(),
+      json: vi.fn(),
+    };
+    const next = vi.fn();
+
+    await makeRejectDuplicatePurchase('pass', makeDeps({ patreon: true }))(
+      {} as Request,
+      res as unknown as Response,
+      next
+    );
+
+    expect(next).not.toHaveBeenCalled();
+    expect(res.status).toHaveBeenCalledWith(409);
+    expect(res.json).toHaveBeenCalledWith(CLAIMED_ACCOUNT_BLOCK);
   });
 });

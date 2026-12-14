@@ -983,6 +983,7 @@
       "pass_still_active": "Ton pass est encore actif. Achète le suivant quand il expire.",
       "pass_still_active_until": "Ton pass est valable jusqu'au {{date}}. Achète le suivant quand il expire.",
       "lapsed_subscription": "Le dernier paiement de ton forfait actuel n'a pas abouti. Paie-le ou arrête-le sur ta page de compte, puis réessaie.",
+      "claimed_account_covered": "Le compte connecté à votre chat ne peut pas recevoir un autre pass pour le moment. Connectez-vous pour voir pourquoi.",
       "currency_conflict": "Ton ancien forfait est facturé dans une autre devise, donc celui-ci ne peut pas encore démarrer. Arrête-le sur ta page de compte, ou écris à support@2anki.net et on te fait passer."
     },
     "lapsed": {

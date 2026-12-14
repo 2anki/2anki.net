@@ -79,6 +79,12 @@ export const readHeldEntitlements = async (
 // could POST them and pay for a second one; only the UI stood in the way, and
 // the UI has been wrong before (#4620). Anonymous callers pass through — there
 // is no account to read an entitlement from.
+export const CLAIMED_ACCOUNT_BLOCK = {
+  code: 'claimed_account_covered',
+  message:
+    'The account connected to your chat cannot take another pass right now. Sign in to see why.',
+};
+
 export const makeRejectDuplicatePurchase = (
   kind: PurchaseKind,
   deps: PurchaseGuardDeps
@@ -94,7 +100,11 @@ export const makeRejectDuplicatePurchase = (
     if (blocked == null) {
       return next();
     }
-    return res.status(409).json(blocked);
+    // A link holder is not signed in, so the answer says nothing about which
+    // plan the account holds or when it ends.
+    return res
+      .status(409)
+      .json(res.locals.owner == null ? CLAIMED_ACCOUNT_BLOCK : blocked);
   };
 };
 

@@ -983,6 +983,7 @@
       "pass_still_active": "Dein Pass ist noch aktiv. Kaufe den nächsten, wenn er abläuft.",
       "pass_still_active_until": "Dein Pass läuft bis zum {{date}}. Kaufe den nächsten, wenn er abläuft.",
       "lapsed_subscription": "Die letzte Zahlung für deinen aktuellen Plan ist fehlgeschlagen. Bezahle oder beende ihn auf deiner Kontoseite und versuche es dann erneut.",
+      "claimed_account_covered": "Das mit deinem Chat verbundene Konto kann gerade keinen weiteren Pass erhalten. Melde dich an, um den Grund zu sehen.",
       "currency_conflict": "Dein bisheriger Plan wird in einer anderen Währung abgerechnet, deshalb kann dieser noch nicht starten. Beende ihn auf deiner Kontoseite oder schreib an support@2anki.net, dann stellen wir dich um."
     },
     "lapsed": {

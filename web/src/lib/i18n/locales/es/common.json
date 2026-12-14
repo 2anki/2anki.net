@@ -983,6 +983,7 @@
       "pass_still_active": "Tu pase sigue activo. Compra el siguiente cuando se acabe.",
       "pass_still_active_until": "Tu pase dura hasta el {{date}}. Compra el siguiente cuando se acabe.",
       "lapsed_subscription": "El último pago de tu plan actual no se completó. Págalo o cancélalo en tu página de cuenta y vuelve a intentarlo.",
+      "claimed_account_covered": "La cuenta conectada a tu chat no puede recibir otro pase ahora. Inicia sesión para ver el motivo.",
       "currency_conflict": "Tu plan anterior se factura en otra moneda, así que este aún no puede empezar. Cancélalo en tu página de cuenta o escribe a support@2anki.net y te cambiamos."
     },
     "lapsed": {

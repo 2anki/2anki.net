@@ -47,7 +47,7 @@ import {
   connectorLinkLabels,
 } from './connectorLinkLabels';
 import type { ConnectorCheckoutLabels } from '../../lib/interfaces/ConnectorCheckoutLabels';
-import { captureConnectorClaim } from './connectorClaim';
+import { captureConnectorClaim, forgetConnectorClaim } from './connectorClaim';
 
 interface PricingPageProps {
   isLoggedIn: boolean;
@@ -213,6 +213,12 @@ export default function PricingPage({
   const claim = connectorFirst && !isLoggedIn ? connectorClaim : null;
   const claimPaid =
     connectorFirst && !isLoggedIn && searchParams.get('paid') === '1';
+
+  useEffect(() => {
+    if (claimPaid) {
+      forgetConnectorClaim();
+    }
+  }, [claimPaid]);
 
   const connectorRefParams = () => {
     const params = new URLSearchParams();
