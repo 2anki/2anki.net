@@ -17,11 +17,6 @@ import BlockHandler from './BlockHandler';
 
 const stub = vi.hoisted(() => ({ origin: '', oversize: false }));
 
-vi.mock('../helpers/isTesting', () => ({
-  __esModule: true,
-  default: vi.fn(() => false),
-}));
-
 vi.mock('axios', async () => {
   const actual = await vi.importActual<typeof import('axios')>('axios');
   const real = (actual as unknown as { default: typeof actual }).default;

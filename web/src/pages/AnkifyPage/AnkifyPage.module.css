@@ -1,7 +1,3 @@
-.section {
-  margin-top: 2.5rem;
-}
-
 .sectionFlow {
   margin-top: 3.5rem;
   padding-top: 2.5rem;
@@ -11,31 +7,6 @@
 .sectionFlow + .sectionFlow {
   margin-top: 3rem;
   padding-top: 2.5rem;
-}
-
-.sectionHeader {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 1rem;
-  margin-bottom: 0.5rem;
-}
-
-.sectionHead {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 1rem;
-  margin-bottom: 1rem;
-  flex-wrap: wrap;
-}
-
-.sectionHeadMain {
-  display: flex;
-  align-items: flex-start;
-  gap: 0.875rem;
-  min-width: 0;
-  flex: 1;
 }
 
 .sectionIcon {
@@ -50,52 +21,12 @@
   color: var(--color-primary);
 }
 
-.sectionIconWarning {
-  composes: sectionIcon;
-  background: var(--color-bg-primary);
-  color: var(--color-warning);
-  border: 1px solid var(--color-warning-border);
-}
-
-.sectionHeadText {
-  display: flex;
-  flex-direction: column;
-  gap: 0.125rem;
-  min-width: 0;
-}
-
 .sectionTitle {
   font-size: var(--text-xl);
   font-weight: var(--font-semibold);
   color: var(--color-text-primary);
   margin: 0;
   letter-spacing: var(--tracking-tight);
-}
-
-.sectionTitleLg {
-  composes: sectionTitle;
-  font-size: var(--text-2xl);
-}
-
-.sectionLead {
-  font-size: var(--text-sm);
-  color: var(--color-text-secondary);
-  margin: 0 0 1.5rem;
-  line-height: var(--leading-relaxed);
-  max-width: 60ch;
-}
-
-.sectionDescription {
-  font-size: var(--text-sm);
-  color: var(--color-text-secondary);
-  margin: 0 0 1.25rem;
-  line-height: var(--leading-normal);
-}
-
-.alertInline {
-  font-size: var(--text-sm);
-  color: var(--color-danger);
-  margin: 0.75rem 0 0;
 }
 
 .provisionErrorBlock {
@@ -122,13 +53,6 @@
   color: var(--color-text-primary);
   line-height: var(--leading-normal);
   word-break: break-word;
-}
-
-.provisionErrorHint {
-  margin: 0;
-  font-size: var(--text-xs);
-  color: var(--color-text-secondary);
-  line-height: var(--leading-normal);
 }
 
 .trustNote {
@@ -403,20 +327,6 @@
   flex-wrap: wrap;
 }
 
-.formGrid {
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
-  max-width: 520px;
-}
-
-.exportCard {
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
-  padding: 1.5rem;
-  background: var(--color-bg-primary);
-}
-
 .emptyLine {
   font-size: var(--text-sm);
   color: var(--color-text-secondary);
@@ -658,25 +568,6 @@
   color: var(--color-primary);
   font-weight: var(--font-semibold);
   font-size: var(--text-sm);
-}
-
-.inactiveSummary {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  margin-top: 0.75rem;
-  padding: 0.625rem 0.875rem;
-  border: 1px solid var(--color-border-light);
-  border-radius: var(--radius-md);
-  background: var(--color-bg-secondary);
-  font-size: var(--text-xs);
-  color: var(--color-text-secondary);
-}
-
-.inactiveName {
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  color: var(--color-text-secondary);
 }
 
 .workspaceBar {
@@ -1145,22 +1036,6 @@
   }
 }
 
-.decksHeader {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-  margin-bottom: 0.75rem;
-  flex-wrap: wrap;
-}
-
-.decksHeading {
-  font-size: var(--text-lg);
-  font-weight: var(--font-semibold);
-  color: var(--color-text-primary);
-  margin: 0;
-}
-
 .decksHelper {
   font-size: var(--text-xs);
   color: var(--color-text-tertiary);
@@ -1371,10 +1246,6 @@
 .leechConfirmDanger:disabled {
   opacity: 0.6;
   cursor: not-allowed;
-}
-
-.addDeckDisclosure {
-  margin-top: 0.5rem;
 }
 
 .searchAbove {

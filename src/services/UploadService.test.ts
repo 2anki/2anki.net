@@ -290,6 +290,7 @@ function buildRepository(): IUploadRepository {
       Promise.resolve(null),
     insertNativeDeck: () =>
       Promise.reject(new Error('not implemented')) as Promise<Uploads>,
+    insertNotionDeck: vi.fn(),
     insertConvertedDeck: () =>
       Promise.reject(new Error('not implemented')) as Promise<Uploads>,
   };

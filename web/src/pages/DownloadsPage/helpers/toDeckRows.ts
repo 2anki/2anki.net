@@ -9,7 +9,7 @@ export type DeckRow =
   | { source: 'upload'; kind: 'job'; job: JobResponse; sortKey: Date }
   | { source: 'mcp'; kind: 'job'; job: JobResponse; sortKey: Date }
   | {
-      source: 'upload' | 'app';
+      source: 'upload' | 'app' | 'mcp';
       kind: 'file';
       upload: UserUpload;
       droppedImageCount: number;
@@ -37,8 +37,10 @@ function jobSource(
   return 'upload';
 }
 
-function uploadSource(source: string | null | undefined): 'upload' | 'app' {
-  if (source === 'app') return 'app';
+function uploadSource(
+  source: string | null | undefined
+): 'upload' | 'app' | 'mcp' {
+  if (source === 'app' || source === 'mcp') return source;
   return 'upload';
 }
 

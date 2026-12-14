@@ -41,6 +41,7 @@ function makeController(
     getLastReconvertibleUpload: vi.fn().mockResolvedValue(null),
     findByOwnerAndDedupeKey: vi.fn().mockResolvedValue(null),
     insertNativeDeck: vi.fn(),
+    insertNotionDeck: vi.fn(),
     insertConvertedDeck: vi.fn(),
   };
   const notionRepository: INotionRepository = {

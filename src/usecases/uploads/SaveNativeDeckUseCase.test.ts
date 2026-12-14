@@ -17,6 +17,7 @@ function makeRepository(): Mocked<IUploadRepository> {
     getLastReconvertibleUpload: vi.fn(),
     findByOwnerAndDedupeKey: vi.fn(),
     insertNativeDeck: vi.fn(),
+    insertNotionDeck: vi.fn(),
     insertConvertedDeck: vi.fn(),
   };
 }

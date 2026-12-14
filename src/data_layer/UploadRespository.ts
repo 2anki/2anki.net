@@ -6,7 +6,8 @@ import {
 import Uploads from './public/Uploads';
 import { UploadSource } from '../lib/upload/validateUploadSource';
 
-const CONVERTED_DECK_SOURCE = 'app';
+const CONNECTOR_DECK_SOURCE = 'mcp';
+const LEGACY_CONNECTOR_DECK_SOURCE = 'app';
 
 export interface LastUpload {
   filename: string;
@@ -77,6 +78,7 @@ export interface IUploadRepository {
   ): Promise<Uploads | null>;
   insertNativeDeck(row: NativeDeckInsert): Promise<Uploads>;
   insertConvertedDeck(row: ConvertedDeckInsert): Promise<Uploads>;
+  insertNotionDeck(row: ConvertedDeckInsert): Promise<void>;
 }
 class UploadRepository implements IUploadRepository {
   private readonly table = 'uploads';
@@ -131,7 +133,8 @@ class UploadRepository implements IUploadRepository {
     }
     const row = await this.database<Uploads>(this.table)
       .select('*')
-      .where({ object_id: objectId, source: CONVERTED_DECK_SOURCE })
+      .where({ object_id: objectId })
+      .whereIn('source', [CONNECTOR_DECK_SOURCE, LEGACY_CONNECTOR_DECK_SOURCE])
       .whereNotNull('key')
       .first();
     return row ?? null;
@@ -254,10 +257,20 @@ class UploadRepository implements IUploadRepository {
         key: row.key,
         filename: row.filename,
         size_mb: row.size_mb,
-        source: CONVERTED_DECK_SOURCE,
+        source: CONNECTOR_DECK_SOURCE,
       })
       .returning('*');
     return inserted;
+  }
+
+  async insertNotionDeck(row: ConvertedDeckInsert): Promise<void> {
+    await this.database<Uploads>(this.table).insert({
+      owner: row.owner,
+      object_id: row.object_id,
+      key: row.key,
+      filename: row.filename,
+      size_mb: row.size_mb,
+    });
   }
 }
 

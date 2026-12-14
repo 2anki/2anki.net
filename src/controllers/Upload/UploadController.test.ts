@@ -99,6 +99,7 @@ describe('Upload file', () => {
       insertNativeDeck: function (): Promise<Uploads> {
         return Promise.reject(new Error('not implemented'));
       },
+      insertNotionDeck: vi.fn(),
       insertConvertedDeck: function (): Promise<Uploads> {
         return Promise.reject(new Error('not implemented'));
       },
@@ -399,6 +400,7 @@ describe('Upload file — multer error handling', () => {
       getLastReconvertibleUpload: vi.fn().mockResolvedValue(null),
       findByOwnerAndDedupeKey: vi.fn().mockResolvedValue(null),
       insertNativeDeck: vi.fn(),
+      insertNotionDeck: vi.fn(),
       insertConvertedDeck: vi.fn(),
     };
     const notionRepository: INotionRepository = {
@@ -462,6 +464,7 @@ describe('UploadController.retryPdfWithCredential rate limit', () => {
       getLastReconvertibleUpload: vi.fn().mockResolvedValue(null),
       findByOwnerAndDedupeKey: vi.fn().mockResolvedValue(null),
       insertNativeDeck: vi.fn(),
+      insertNotionDeck: vi.fn(),
       insertConvertedDeck: vi.fn(),
     };
     const notionRepository: INotionRepository = {
@@ -544,6 +547,7 @@ describe('UploadController.retryPdfWithCredential rate limit', () => {
       getLastReconvertibleUpload: vi.fn().mockResolvedValue(null),
       findByOwnerAndDedupeKey: vi.fn().mockResolvedValue(null),
       insertNativeDeck: vi.fn(),
+      insertNotionDeck: vi.fn(),
       insertConvertedDeck: vi.fn(),
     };
     const notionRepository: INotionRepository = {
@@ -624,6 +628,7 @@ describe('UploadController.retryPdfWithCredential rate limit', () => {
       getLastReconvertibleUpload: vi.fn().mockResolvedValue(null),
       findByOwnerAndDedupeKey: vi.fn().mockResolvedValue(null),
       insertNativeDeck: vi.fn(),
+      insertNotionDeck: vi.fn(),
       insertConvertedDeck: vi.fn(),
     };
     const notionRepository: INotionRepository = {

@@ -103,6 +103,11 @@ describe('toDeckRows — source mapping', () => {
     expect(rows[0]).toMatchObject({ source: 'app', kind: 'file' });
   });
 
+  it('maps a UserUpload with source "mcp" to source: mcp, kind: file', () => {
+    const rows = toDeckRows([], [makeUpload({ source: 'mcp' })], [], []);
+    expect(rows[0]).toMatchObject({ source: 'mcp', kind: 'file' });
+  });
+
   it('maps DropboxUpload to source: dropbox, kind: dropbox', () => {
     const rows = toDeckRows([], [], [makeDropboxUpload()], []);
     expect(rows[0]).toMatchObject({ source: 'dropbox', kind: 'dropbox' });

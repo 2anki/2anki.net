@@ -175,6 +175,23 @@ describe('GET /api/mcp/decks/:objectId/download', () => {
     }
   });
 
+  it('still redirects a connector deck saved under the old marker', async () => {
+    await db('uploads').insert({
+      owner: 42,
+      object_id: CONNECTOR_OBJECT_ID,
+      key: '42-old-connector.apkg',
+      filename: 'Pharmacology.apkg',
+      source: 'app',
+    });
+    const { server, url } = await buildServer();
+    try {
+      const res = await download(url, CONNECTOR_OBJECT_ID);
+      expect(res.status).toBe(302);
+    } finally {
+      server.close();
+    }
+  });
+
   it('returns 404 when the connector row has no storage key', async () => {
     await db('uploads').insert({
       owner: 42,

@@ -32,11 +32,6 @@ vi.mock('dns', () => ({
   promises: { lookup: vi.fn() },
 }));
 
-vi.mock('../helpers/isTesting', () => ({
-  __esModule: true,
-  default: vi.fn(() => false),
-}));
-
 const mockedAxios = axios as Mocked<typeof axios>;
 const mockedLookup = dns.promises.lookup as Mock;
 

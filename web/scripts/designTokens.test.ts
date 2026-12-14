@@ -180,7 +180,7 @@ describe('findOrphanTokens', () => {
   });
 
   // Color tokens defined in base.css but referenced nowhere today. They are
-  // not deleted here: --color-gold-* and --color-indigo are documented in
+  // not deleted here: --color-gold-* are documented in
   // DESIGN.md as the Lifetime/Pro card palette, so removing them is a product
   // call, not a tooling one. This baseline is a ratchet — a NEW orphan fails
   // the suite, and wiring one up (or deleting it) requires trimming this list.
@@ -195,7 +195,6 @@ describe('findOrphanTokens', () => {
     '--color-gold-text-dark',
     '--color-gold-text-darker',
     '--color-gold-shadow',
-    '--color-indigo',
   ];
 
   it('introduces no orphaned color tokens beyond the known baseline', () => {

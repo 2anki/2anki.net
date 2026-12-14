@@ -12,14 +12,8 @@ import StorageHandler from '../../lib/storage/StorageHandler';
 import CardOption from '../../lib/parser/Settings';
 import CardGenerator from '../../lib/anki/CardGenerator';
 import fsPromises from 'node:fs/promises';
-import { getDatabase } from '../../data_layer';
 
 vi.mock('../../lib/anki/CardGenerator');
-vi.mock('../../data_layer', function () {
-  return {
-    getDatabase: vi.fn(),
-  };
-});
 vi.mock('node:fs/promises', function () {
   return {
     __esModule: true,
@@ -47,6 +41,7 @@ function buildUploadRepository(): Mocked<IUploadRepository> {
     findByOwnerAndDedupeKey: vi.fn().mockResolvedValue(null),
     insertNativeDeck: vi.fn(),
     insertConvertedDeck: vi.fn(),
+    insertNotionDeck: vi.fn(),
   };
 }
 
@@ -106,7 +101,6 @@ describe('BuildDeckForJobUseCase', () => {
       typeof CardGenerator
     >;
     const mockReadFile = fsPromises.readFile as Mock;
-    const mockGetDatabase = getDatabase as Mock;
 
     beforeEach(() => {
       MockCardGenerator.mockImplementation(function () {
@@ -115,11 +109,6 @@ describe('BuildDeckForJobUseCase', () => {
         } as unknown as InstanceType<typeof CardGenerator>;
       });
       mockReadFile.mockResolvedValue(Buffer.from('apkg-bytes'));
-      mockGetDatabase.mockReturnValue(function () {
-        return {
-          insert: vi.fn().mockResolvedValue(1),
-        };
-      });
     });
 
     it('deletes the S3 object and DB row for every prior upload after inserting the new one', async () => {
@@ -163,6 +152,36 @@ describe('BuildDeckForJobUseCase', () => {
         7,
         'old-2.apkg'
       );
+    });
+
+    it('saves the new deck through the repository under the page id', async () => {
+      const storage = {
+        uniqify: vi.fn().mockReturnValue('new-key.apkg'),
+        uploadFile: vi.fn().mockResolvedValue(undefined),
+        delete: vi.fn().mockResolvedValue(true),
+      } as unknown as StorageHandler;
+      const uploadRepository = buildUploadRepository();
+
+      await new BuildDeckForJobUseCase(jobRepository, uploadRepository).execute(
+        {
+          bl,
+          exporter,
+          decks: [{ cards: [{}] }] as unknown as Deck[],
+          ws,
+          settings,
+          storage,
+          id: 'page-x',
+          owner: '7',
+        }
+      );
+
+      expect(uploadRepository.insertNotionDeck).toHaveBeenCalledWith({
+        owner: 7,
+        object_id: 'page-x',
+        key: 'new-key.apkg',
+        filename: expect.any(String),
+        size_mb: 1,
+      });
     });
 
     it('makes no prune calls when there are no prior uploads', async () => {

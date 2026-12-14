@@ -251,6 +251,7 @@ function recordingUploads(): IUploadRepository {
     getLastReconvertibleUpload: () => Promise.resolve(null),
     findByOwnerAndDedupeKey: () => Promise.resolve(null),
     insertNativeDeck: unsupported,
+    insertNotionDeck: unsupported,
     insertConvertedDeck: unsupported,
   };
 }

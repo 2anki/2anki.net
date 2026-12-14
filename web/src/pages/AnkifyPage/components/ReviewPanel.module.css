@@ -52,7 +52,6 @@
   outline-offset: 2px;
 }
 
-.deckRowMuted .decksItemTitle,
 .deckRowMuted .deckCounts {
   color: var(--color-text-tertiary);
 }

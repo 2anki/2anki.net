@@ -13,11 +13,6 @@ import NotionAPIWrapper from '../NotionAPIWrapper';
 
 beforeEach(() => setupTests());
 
-vi.mock('../helpers/isTesting', () => ({
-  __esModule: true,
-  default: vi.fn(() => false),
-}));
-
 function baseBlock(id: string): Omit<BlockObjectResponse, 'type'> {
   return {
     object: 'block',
