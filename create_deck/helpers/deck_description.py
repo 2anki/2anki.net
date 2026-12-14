@@ -1,3 +1,5 @@
+"""The deck description written into exported decks."""
+
 FREE_EXPORT_DESCRIPTION = "Created with 2anki.net"
 
 
