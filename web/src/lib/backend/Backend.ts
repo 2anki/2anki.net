@@ -1715,6 +1715,33 @@ export class Backend {
   async dismissPitch(placement: string): Promise<void> {
     await post(`${this.baseURL}pitches/dismiss`, { placement });
   }
+
+  async getHeardAboutAsk(): Promise<boolean> {
+    const response = await fetch(`${this.baseURL}users/me/heard-about`, {
+      credentials: 'include',
+    });
+    if (!response.ok) return false;
+    const result: { ask?: unknown } = await response.json();
+    return result.ask === true;
+  }
+
+  async answerHeardAbout(source: string | null): Promise<void> {
+    const response = await post(`${this.baseURL}users/me/heard-about`, {
+      source,
+    });
+    if (!response.ok) {
+      throw new Error('Failed to save the answer');
+    }
+  }
+
+  async addHeardAboutDetail(detail: string): Promise<void> {
+    const response = await patch(`${this.baseURL}users/me/heard-about`, {
+      detail,
+    });
+    if (!response.ok) {
+      throw new Error('Failed to save the answer');
+    }
+  }
 }
 
 export interface PitchEligibility {

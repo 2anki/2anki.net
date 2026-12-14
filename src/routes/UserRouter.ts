@@ -28,6 +28,8 @@ import { PlanUnlockController } from '../controllers/PlanUnlockController';
 import { GetPlanUnlockUseCase } from '../usecases/users/GetPlanUnlockUseCase';
 import { isLockedOutOfPlan } from '../lib/subscriptions/payerAddressProof';
 import { addressProofMethods } from '../lib/auth/addressProofMethods';
+import { HeardAboutController } from '../controllers/HeardAboutController';
+import { createHeardAboutUseCases } from '../usecases/heardAbout/createHeardAboutUseCases';
 
 const isRegisterPagePath = (path: string) =>
   path === '/register' || path === '/register/';
@@ -73,6 +75,9 @@ const UserRouter = () => {
       (email) => isLockedOutOfPlan(database, email),
       () => addressProofMethods()
     )
+  );
+  const heardAboutController = new HeardAboutController(
+    createHeardAboutUseCases(database)
   );
 
   // No authentication required for new password since user has reset token
@@ -1262,6 +1267,94 @@ const UserRouter = () => {
    */
   router.patch('/api/users/me/onboarded', RequireAuthentication, (req, res) =>
     controller.markOnboarded(req, res)
+  );
+
+  /**
+   * @swagger
+   * /api/users/me/heard-about:
+   *   get:
+   *     summary: Whether to ask the signed-in account where it heard about 2anki
+   *     description: |
+   *       True for an account made in the last 30 days that has neither
+   *       answered nor closed the question.
+   *     tags: [Users]
+   *     security:
+   *       - bearerAuth: []
+   *       - cookieAuth: []
+   *     responses:
+   *       200:
+   *         description: Whether to ask
+   *         content:
+   *           application/json:
+   *             schema:
+   *               type: object
+   *               properties:
+   *                 ask:
+   *                   type: boolean
+   *       401:
+   *         description: Not authenticated
+   *   post:
+   *     summary: Answer or close the question
+   *     description: |
+   *       The first answer, or a null source for a closed question, is final;
+   *       later calls change nothing.
+   *     tags: [Users]
+   *     security:
+   *       - bearerAuth: []
+   *       - cookieAuth: []
+   *     requestBody:
+   *       required: true
+   *       content:
+   *         application/json:
+   *           schema:
+   *             type: object
+   *             required: [source]
+   *             properties:
+   *               source:
+   *                 type: string
+   *                 nullable: true
+   *                 enum: [friend_or_classmate, teacher_or_course, youtube_or_tiktok, search, ai_assistant, other]
+   *     responses:
+   *       204:
+   *         description: Recorded, or already recorded
+   *       400:
+   *         description: Not one of the listed answers
+   *       401:
+   *         description: Not authenticated
+   *   patch:
+   *     summary: Add optional free text to an answer
+   *     description: Kept on the account only, never sent to analytics. The first text is final.
+   *     tags: [Users]
+   *     security:
+   *       - bearerAuth: []
+   *       - cookieAuth: []
+   *     requestBody:
+   *       required: true
+   *       content:
+   *         application/json:
+   *           schema:
+   *             type: object
+   *             required: [detail]
+   *             properties:
+   *               detail:
+   *                 type: string
+   *                 maxLength: 200
+   *     responses:
+   *       204:
+   *         description: Recorded, or nothing to attach it to
+   *       400:
+   *         description: Empty or longer than 200 characters
+   *       401:
+   *         description: Not authenticated
+   */
+  router.get('/api/users/me/heard-about', RequireAuthentication, (req, res) =>
+    heardAboutController.getAsk(req, res)
+  );
+  router.post('/api/users/me/heard-about', RequireAuthentication, (req, res) =>
+    heardAboutController.answer(req, res)
+  );
+  router.patch('/api/users/me/heard-about', RequireAuthentication, (req, res) =>
+    heardAboutController.addDetail(req, res)
   );
 
   return router;

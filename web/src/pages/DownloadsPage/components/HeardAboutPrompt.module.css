@@ -1,0 +1,35 @@
+.card {
+  composes: card from './DeckFeedbackPrompt.module.css';
+}
+
+.close {
+  composes: close from './DeckFeedbackPrompt.module.css';
+}
+
+.prompt {
+  composes: prompt from './DeckFeedbackPrompt.module.css';
+}
+
+.choices {
+  composes: reasons from './DeckFeedbackPrompt.module.css';
+}
+
+.choice {
+  composes: reason from './DeckFeedbackPrompt.module.css';
+}
+
+.detail {
+  composes: email from './DeckFeedbackPrompt.module.css';
+}
+
+.actions {
+  composes: actions from './DeckFeedbackPrompt.module.css';
+}
+
+.primary {
+  composes: primary from './DeckFeedbackPrompt.module.css';
+}
+
+.status {
+  composes: status from './DeckFeedbackPrompt.module.css';
+}

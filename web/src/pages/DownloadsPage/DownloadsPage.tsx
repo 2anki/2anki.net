@@ -35,6 +35,8 @@ import {
   type DeckFeedbackContext,
 } from './components/DeckFeedbackPrompt';
 import { useActiveShares } from './hooks/useActiveShares';
+import { useHeardAboutAsk } from './hooks/useHeardAboutAsk';
+import { HeardAboutPrompt } from './components/HeardAboutPrompt';
 import { fireAnalyticsEvent } from '../../lib/analytics/fireAnalyticsEvent';
 import { track } from '../../lib/analytics/track';
 import type JobResponse from '@server/types/JobResponse';
@@ -417,6 +419,7 @@ export function DownloadsPage({ setError }: Readonly<DownloadsPageProps>) {
   >(undefined);
   const pageViewTracked = useRef(false);
   const navigate = useNavigate();
+  const heardAboutAsk = useHeardAboutAsk();
 
   useEffect(() => {
     if (pageViewTracked.current) return;
@@ -538,8 +541,10 @@ export function DownloadsPage({ setError }: Readonly<DownloadsPageProps>) {
   };
 
   const activeJobs = jobs.filter((j) => isActiveJob(j.status));
+  const askAfterDownload = hasDownloaded && !downloadedCutDeck;
+  const showHeardAbout = askAfterDownload && heardAboutAsk === 'ask';
   const showDeckFeedback =
-    hasDownloaded && !downloadedCutDeck && !isDeckFeedbackSuppressed();
+    askAfterDownload && heardAboutAsk === 'skip' && !isDeckFeedbackSuppressed();
 
   const markDownloaded = (row: DeckRow) => {
     setHasDownloaded(true);
@@ -1338,6 +1343,8 @@ export function DownloadsPage({ setError }: Readonly<DownloadsPageProps>) {
                   </button>
                 </div>
               )}
+
+              {showHeardAbout && <HeardAboutPrompt />}
 
               {showDeckFeedback && (
                 <DeckFeedbackPrompt context={ratedContext} />

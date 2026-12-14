@@ -1,0 +1,17 @@
+{
+  "ariaLabel": "Dónde conociste 2anki",
+  "prompt": "¿Dónde conociste 2anki?",
+  "close": "Cerrar",
+  "sourceFriend": "Un amigo o compañero de clase",
+  "sourceTeacher": "Un profesor o la página de un curso",
+  "sourceVideo": "YouTube o TikTok",
+  "sourceSearch": "Una búsqueda",
+  "sourceAi": "Un asistente de IA",
+  "sourceOther": "En otro sitio",
+  "detailLabel": "¿Algo que añadir? (opcional)",
+  "detailPlaceholder": "Por ejemplo: qué canal, curso o asistente",
+  "send": "Enviar",
+  "saved": "Respuesta guardada.",
+  "error": "No se pudo guardar.",
+  "tryAgain": "Reintentar"
+}

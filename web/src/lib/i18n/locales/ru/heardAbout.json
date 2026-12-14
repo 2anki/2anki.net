@@ -1,0 +1,17 @@
+{
+  "ariaLabel": "Откуда ты знаешь о 2anki",
+  "prompt": "Откуда ты знаешь о 2anki?",
+  "close": "Закрыть",
+  "sourceFriend": "Друг или однокурсник",
+  "sourceTeacher": "Преподаватель или страница курса",
+  "sourceVideo": "YouTube или TikTok",
+  "sourceSearch": "Поиск",
+  "sourceAi": "ИИ-ассистент",
+  "sourceOther": "Где-то ещё",
+  "detailLabel": "Хочешь что-то добавить? (необязательно)",
+  "detailPlaceholder": "Например: какой канал, курс или ассистент",
+  "send": "Отправить",
+  "saved": "Ответ сохранён.",
+  "error": "Не удалось сохранить.",
+  "tryAgain": "Попробовать снова"
+}

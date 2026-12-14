@@ -1,0 +1,17 @@
+{
+  "ariaLabel": "Wie du von 2anki erfahren hast",
+  "prompt": "Wie hast du von 2anki erfahren?",
+  "close": "Schließen",
+  "sourceFriend": "Von Freunden oder Mitstudierenden",
+  "sourceTeacher": "Von einer Lehrkraft oder Kursseite",
+  "sourceVideo": "YouTube oder TikTok",
+  "sourceSearch": "Über eine Suche",
+  "sourceAi": "Über einen KI-Assistenten",
+  "sourceOther": "Woanders",
+  "detailLabel": "Möchtest du etwas ergänzen? (optional)",
+  "detailPlaceholder": "Zum Beispiel: welcher Kanal, Kurs oder Assistent",
+  "send": "Senden",
+  "saved": "Antwort gespeichert.",
+  "error": "Konnte nicht gespeichert werden.",
+  "tryAgain": "Erneut versuchen"
+}
