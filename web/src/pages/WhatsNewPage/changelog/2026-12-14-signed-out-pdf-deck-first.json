@@ -2,5 +2,5 @@
   "id": "2026-12-14-signed-out-pdf-deck-first",
   "date": "2026-12-14",
   "type": "fix",
-  "title": "PDF uploads without an account go straight to a deck, with the other page layout one tap away"
+  "title": "Scanned and slide PDFs uploaded without an account become a deck at two pages per card, with one card per page a tap away"
 }
