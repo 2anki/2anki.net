@@ -11,6 +11,7 @@ import {
   isExpectedClientFault,
 } from '../../lib/misc/isExpectedClientFault';
 import { isEmptyPayload } from '../../lib/misc/isEmptyPayload';
+import { isDatabaseConnectionFault } from '../../lib/misc/isDatabaseConnectionFault';
 import { redactStripeIds } from '../../lib/log/redactStripeIds';
 import { isStripeAccessError } from '../../lib/misc/isStripeAccessError';
 import { preserveFilesForDebugging } from '../../lib/debug/preserveFilesForDebugging';
@@ -92,11 +93,12 @@ ${buildFileSnippets(uploadedFiles)}`,
   }
 }
 
-// A failed email send is always ours, even when its code (ECONNRESET) looks
-// like a client abort, and its message names the provider's account state.
+// A failed email send or a database socket reset is always ours, even when
+// its code (ECONNRESET) looks like a client abort.
 function isQuietError(err: Error): boolean {
   return (
     !(err instanceof EmailSendError) &&
+    !isDatabaseConnectionFault(err.message) &&
     (isLimitError(err) || isExpectedClientFault(err))
   );
 }
@@ -205,24 +207,6 @@ export function sendErrorResponse(res: express.Response, err: Error): void {
 }
 
 const SQLSTATE_RE = /^[0-9A-Z]{5}$/;
-
-// pg and knex raise these with no code when the database connection drops or
-// the pool cannot hand one out; knex prefixes a failed query's text and its
-// bound values as "<sql> - <message>".
-const DATABASE_CONNECTION_FAULTS = [
-  'Connection terminated unexpectedly',
-  'Connection terminated',
-  'Client has encountered a connection error and is not queryable',
-  'Client was closed and is not queryable',
-  'Query read timeout',
-  'Unable to acquire a connection',
-];
-
-function isDatabaseConnectionFault(message: string): boolean {
-  return DATABASE_CONNECTION_FAULTS.some(
-    (fault) => message === fault || message.endsWith(` - ${fault}`)
-  );
-}
 
 // An error that crossed the upload worker boundary is rebuilt as a plain
 // Error carrying the original name, so a crash there is named TypeError

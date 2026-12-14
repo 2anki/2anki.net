@@ -472,6 +472,40 @@ describe('makeErrorCaptureMiddleware', () => {
     expect(next).toHaveBeenCalledWith(abortError);
   });
 
+  it('records a database socket reset mid-query, which is our fault', async () => {
+    const repo = makeRepository();
+    const middleware = makeErrorCaptureMiddleware(repo);
+    const next = makeNext();
+    const socketReset = Object.assign(new Error('select 1 - read ECONNRESET'), {
+      code: 'ECONNRESET',
+      errno: -104,
+    });
+
+    await middleware(socketReset, makeReq('/api/upload'), makeRes(), next);
+
+    expect(repo.inserts).toHaveLength(1);
+    expect(repo.inserts[0]).toMatchObject({
+      source: 'server',
+      url: '/api/upload',
+    });
+    expect(next).toHaveBeenCalledWith(socketReset);
+  });
+
+  it('still skips a client abort whose message is a bare read ECONNRESET', async () => {
+    const repo = makeRepository();
+    const middleware = makeErrorCaptureMiddleware(repo);
+    const next = makeNext();
+    const abortError = Object.assign(new Error('read ECONNRESET'), {
+      code: 'ECONNRESET',
+      errno: -104,
+    });
+
+    await middleware(abortError, makeReq('/api/upload'), makeRes(), next);
+
+    expect(repo.inserts).toHaveLength(0);
+    expect(next).toHaveBeenCalledWith(abortError);
+  });
+
   it('records a 5xx HttpCodedError', async () => {
     const repo = makeRepository();
     const middleware = makeErrorCaptureMiddleware(repo);

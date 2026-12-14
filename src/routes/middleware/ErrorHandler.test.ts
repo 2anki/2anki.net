@@ -597,6 +597,72 @@ describe('ErrorHandler', () => {
     expect(res.statusCode).toBe(400);
   });
 
+  test('a database socket reset mid-query responds 500 without the query text and is logged', async () => {
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const res = makeResponse(false);
+    const socketReset = Object.assign(
+      new Error(
+        `select * from "users" where "email" = 'reader@example.com' limit 1 - read ECONNRESET`
+      ),
+      { code: 'ECONNRESET', errno: -104 }
+    );
+
+    await ErrorHandler(
+      res as unknown as express.Response,
+      makeRequest(),
+      socketReset
+    );
+
+    expect(res.statusCode).toBe(500);
+    expect(res.body).toEqual({
+      code: 'unknown',
+      message:
+        'Something broke on our end. Try again — if it keeps failing, email support@2anki.net.',
+    });
+    expect(errorSpy).toHaveBeenCalled();
+    errorSpy.mockRestore();
+  });
+
+  test('a database connection timeout responds 500 without the query text', async () => {
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const res = makeResponse(false);
+
+    await ErrorHandler(
+      res as unknown as express.Response,
+      makeRequest(),
+      new Error(
+        `select * from "users" where "email" = 'reader@example.com' - Connection terminated due to connection timeout`
+      )
+    );
+
+    expect(res.statusCode).toBe(500);
+    expect(JSON.stringify(res.body)).not.toContain('reader@example.com');
+    errorSpy.mockRestore();
+  });
+
+  test.each(['read ECONNRESET', 'aborted'])(
+    'a client abort (ECONNRESET, %s) stays quiet and keeps its 400',
+    async (message) => {
+      const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+      const res = makeResponse(false);
+      const abortError = Object.assign(new Error(message), {
+        code: 'ECONNRESET',
+        errno: -104,
+      });
+
+      await ErrorHandler(
+        res as unknown as express.Response,
+        makeRequest(),
+        abortError
+      );
+
+      expect(res.statusCode).toBe(400);
+      expect(res.body).toEqual({ code: 'unknown', message });
+      expect(errorSpy).not.toHaveBeenCalled();
+      errorSpy.mockRestore();
+    }
+  );
+
   test('a filesystem ENOENT error responds 500 without leaking the internal path', async () => {
     const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
     const res = makeResponse(false);

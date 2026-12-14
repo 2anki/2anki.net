@@ -9,6 +9,7 @@ import { resolveClientIp } from '../../lib/rateLimit/ipHelpers';
 import { buildUnknownPythonErrorContext } from '../../lib/anki/scrubPythonRawOutput';
 import { isLimitError } from '../../lib/misc/isLimitError';
 import { isExpectedClientFault } from '../../lib/misc/isExpectedClientFault';
+import { isDatabaseConnectionFault } from '../../lib/misc/isDatabaseConnectionFault';
 import { EmailSendError } from '../../services/EmailService/sendMail';
 import { isStripeAccessError } from '../../lib/misc/isStripeAccessError';
 import { redactConnectorDeckIds } from '../../lib/log/redactConnectorDeckIds';
@@ -117,10 +118,11 @@ export const makeErrorCaptureMiddleware = (
     res: Response,
     next: NextFunction
   ): Promise<void> => {
-    // A failed email send is ours even when its code (ECONNRESET) reads as a
-    // client abort or its message as a limit, matching ErrorHandler.
+    // A failed email send or a database socket reset is ours even when its
+    // code (ECONNRESET) reads as a client abort, matching ErrorHandler.
     const skipped =
       !(err instanceof EmailSendError) &&
+      !isDatabaseConnectionFault(err.message) &&
       (isLimitError(err) || isExpectedClientFault(err));
     if (isMalformedRequestBody(err) || skipped) {
       next(err);
