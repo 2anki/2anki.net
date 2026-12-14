@@ -813,6 +813,25 @@ describe('KnexOAuthProvider records a completed connection', () => {
     expect(connectionCalls()).toHaveLength(1);
   });
 
+  it('records nothing for an exchange that loses a concurrent claim', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const { provider, codeRepo, tokenRepo } = makeProvider();
+    seedCode(codeRepo, 'code');
+    vi.spyOn(tokenRepo, 'redeemAuthorizationCode').mockResolvedValue(false);
+
+    await expect(
+      provider.exchangeAuthorizationCode(
+        CLIENT,
+        'code',
+        undefined,
+        'https://claude.ai/api/mcp/auth_callback'
+      )
+    ).rejects.toThrow(/already used/);
+
+    expect(connectionCalls()).toEqual([]);
+    warn.mockRestore();
+  });
+
   it('does not record a refresh as a new connection', async () => {
     const { provider, codeRepo } = makeProvider();
     seedCode(codeRepo, 'code');
