@@ -2,14 +2,76 @@ import type {
   IPauseResumeWarningRepository,
   PausedSubscriptionRow,
 } from '../../data_layer/PauseResumeWarningRepository';
-import type { IEmailService } from '../../services/EmailService/EmailService';
+import type {
+  IEmailService,
+  ResumePrice,
+} from '../../services/EmailService/EmailService';
 
 const WARNING_WINDOW_DAYS = 3;
 
+const STRIPE_ZERO_DECIMAL_CURRENCIES = new Set([
+  'bif',
+  'clp',
+  'djf',
+  'gnf',
+  'jpy',
+  'kmf',
+  'krw',
+  'mga',
+  'pyg',
+  'rwf',
+  'vnd',
+  'vuv',
+  'xaf',
+  'xof',
+  'xpf',
+]);
+
+const STRIPE_THREE_DECIMAL_CURRENCIES = new Set([
+  'bhd',
+  'jod',
+  'kwd',
+  'omr',
+  'tnd',
+]);
+
+interface StripePlan {
+  amount?: unknown;
+  currency?: string | null;
+  interval?: string | null;
+  interval_count?: number | null;
+}
+
+interface StripeSubscription {
+  pause_collection?: { resumes_at?: number | null } | null;
+  plan?: StripePlan | null;
+  currency?: string | null;
+  quantity?: number | null;
+  discount?: unknown;
+  discounts?: unknown[] | null;
+}
+
 interface ParsedPause {
   resumesAtSeconds: number;
-  amountCents: number | null;
-  currency: string;
+  plan: StripePlan | null;
+  chargedAsListed: boolean;
+}
+
+function isChargedAsListed(subscription: StripeSubscription): boolean {
+  const plan = subscription.plan;
+  if (
+    subscription.currency != null &&
+    subscription.currency.toLowerCase() !== plan?.currency?.toLowerCase()
+  ) {
+    return false;
+  }
+  if (subscription.quantity != null && subscription.quantity !== 1) {
+    return false;
+  }
+  if (subscription.discount != null) {
+    return false;
+  }
+  return (subscription.discounts ?? []).length === 0;
 }
 
 function parsePayload(payload: unknown): ParsedPause | null {
@@ -21,31 +83,67 @@ function parsePayload(payload: unknown): ParsedPause | null {
       return null;
     }
   }
-  const subscription = parsed as {
-    pause_collection?: { resumes_at?: number | null } | null;
-    plan?: { amount?: number | null; currency?: string | null } | null;
-  } | null;
+  const subscription = parsed as StripeSubscription | null;
   const resumesAt = subscription?.pause_collection?.resumes_at;
-  if (resumesAt == null) {
+  if (subscription == null || resumesAt == null) {
     return null;
   }
   return {
     resumesAtSeconds: resumesAt,
-    amountCents: subscription?.plan?.amount ?? null,
-    currency: subscription?.plan?.currency ?? 'usd',
+    plan: subscription.plan ?? null,
+    chargedAsListed: isChargedAsListed(subscription),
   };
 }
 
 export function formatAmount(
-  amountCents: number | null,
-  currency: string
+  amountMinor: unknown,
+  currency: string | null
 ): string | null {
-  if (amountCents == null) {
+  if (
+    typeof amountMinor !== 'number' ||
+    !Number.isFinite(amountMinor) ||
+    currency == null
+  ) {
     return null;
   }
-  const major = (amountCents / 100).toFixed(2);
-  const symbol = currency.toLowerCase() === 'eur' ? '€' : '$';
-  return `${symbol}${major}`;
+  const code = currency.toLowerCase();
+  if (STRIPE_THREE_DECIMAL_CURRENCIES.has(code)) {
+    return null;
+  }
+  const major = STRIPE_ZERO_DECIMAL_CURRENCIES.has(code)
+    ? amountMinor
+    : amountMinor / 100;
+  try {
+    return new Intl.NumberFormat('en-US', {
+      style: 'currency',
+      currency: code.toUpperCase(),
+    }).format(major);
+  } catch {
+    return null;
+  }
+}
+
+function billingInterval(plan: StripePlan): ResumePrice['interval'] | null {
+  if ((plan.interval_count ?? 1) !== 1) {
+    return null;
+  }
+  if (plan.interval === 'month' || plan.interval === 'year') {
+    return plan.interval;
+  }
+  return null;
+}
+
+function resumePrice(pause: ParsedPause): ResumePrice | null {
+  const plan = pause.plan;
+  if (plan == null || !pause.chargedAsListed) {
+    return null;
+  }
+  const amount = formatAmount(plan.amount, plan.currency ?? null);
+  const interval = billingInterval(plan);
+  if (amount == null || interval == null) {
+    return null;
+  }
+  return { amount, interval };
 }
 
 export class SendPauseResumeWarningsUseCase {
@@ -82,11 +180,15 @@ export class SendPauseResumeWarningsUseCase {
       return false;
     }
 
+    const price = resumePrice(pause);
     try {
       await this.emailService.sendSubscriptionResumingSoonEmail(
         recipient,
         resumesAt,
-        formatAmount(pause.amountCents, pause.currency)
+        price
+      );
+      console.info(
+        `[pause-resume-warnings] sent a warning, billing interval: ${price?.interval ?? 'unknown'}`
       );
       return true;
     } catch (error) {

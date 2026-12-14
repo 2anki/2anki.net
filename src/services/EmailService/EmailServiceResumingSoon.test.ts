@@ -33,6 +33,8 @@ function serviceFor(language: string | null) {
 }
 
 const RESUMES_AT = new Date('2026-12-01T12:00:00.000Z');
+const MONTHLY = { amount: '$7.99', interval: 'month' } as const;
+const YEARLY = { amount: '$64.00', interval: 'year' } as const;
 
 describe('pause resume warning email', () => {
   beforeEach(() => {
@@ -44,7 +46,7 @@ describe('pause resume warning email', () => {
       await serviceFor(null).sendSubscriptionResumingSoonEmail(
         'paused@example.com',
         RESUMES_AT,
-        '$7.99'
+        MONTHLY
       );
 
       const msg = lastMessage();
@@ -68,6 +70,19 @@ describe('pause resume warning email', () => {
       ]);
     });
 
+    it('announces a yearly plan per year', async () => {
+      await serviceFor(null).sendSubscriptionResumingSoonEmail(
+        'paused@example.com',
+        RESUMES_AT,
+        YEARLY
+      );
+
+      expect(lastMessage().text).toContain(
+        'Billing resumes automatically at $64.00 per year from that date.'
+      );
+      expect(lastMessage().text).not.toContain('per month');
+    });
+
     it('names the regular price when the plan amount is unknown', async () => {
       await serviceFor(null).sendSubscriptionResumingSoonEmail(
         'paused@example.com',
@@ -87,7 +102,7 @@ describe('pause resume warning email', () => {
         await serviceFor(language).sendSubscriptionResumingSoonEmail(
           'paused@example.com',
           RESUMES_AT,
-          '$7.99'
+          MONTHLY
         );
 
         expect(lastMessage().subject).toBe(
@@ -102,7 +117,7 @@ describe('pause resume warning email', () => {
       await serviceFor('de').sendSubscriptionResumingSoonEmail(
         'pausiert@example.com',
         RESUMES_AT,
-        '$7.99'
+        MONTHLY
       );
 
       const msg = lastMessage();
@@ -122,6 +137,19 @@ describe('pause resume warning email', () => {
       expect(msg.html).not.toContain('{{');
       expect(msg.text).not.toMatch(/verlänger/i);
       expect(msg.text).not.toMatch(/Billing|cancel/);
+    });
+
+    it('announces a yearly plan per year', async () => {
+      await serviceFor('de').sendSubscriptionResumingSoonEmail(
+        'pausiert@example.com',
+        RESUMES_AT,
+        YEARLY
+      );
+
+      expect(lastMessage().text).toContain(
+        'Ab dann werden automatisch wieder $64.00 pro Jahr abgebucht.'
+      );
+      expect(lastMessage().text).not.toContain('pro Monat');
     });
 
     it('names the regular price when the plan amount is unknown', async () => {

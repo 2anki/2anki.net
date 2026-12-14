@@ -151,7 +151,10 @@ export const en: EmailStrings = {
   subscriptionResumingSoon: {
     subject: 'Your 2anki subscription resumes on {{resumeDate}}',
     heading: 'Your subscription resumes on {{resumeDate}}',
-    body: 'Your 2anki.net subscription pause ends on {{resumeDate}}. Billing resumes automatically at {{amount}} per month from that date.',
+    bodyPerMonth:
+      'Your 2anki.net subscription pause ends on {{resumeDate}}. Billing resumes automatically at {{amount}} per month from that date.',
+    bodyPerYear:
+      'Your 2anki.net subscription pause ends on {{resumeDate}}. Billing resumes automatically at {{amount}} per year from that date.',
     bodyAtRegularPrice:
       'Your 2anki.net subscription pause ends on {{resumeDate}}. Billing resumes automatically at your regular price from that date.',
     nothingToDo:

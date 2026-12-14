@@ -49,6 +49,7 @@ import {
   DeckReadyStrings,
   getEmailStrings,
   type PassEndingStrings,
+  type SubscriptionResumingSoonStrings,
 } from './i18n';
 
 type EmailResponse = { didSend: boolean; error?: Error };
@@ -56,6 +57,11 @@ type EmailResponse = { didSend: boolean; error?: Error };
 export type MagicLinkSendResult = { suppressed: boolean };
 
 export type CampaignSendResult = { suppressed: boolean };
+
+export interface ResumePrice {
+  amount: string;
+  interval: 'month' | 'year';
+}
 
 export type OpsAlertKind =
   | 'metric-tripwire'
@@ -112,7 +118,7 @@ export interface IEmailService {
   sendSubscriptionResumingSoonEmail(
     email: string,
     resumeDate: Date,
-    amount: string | null
+    price: ResumePrice | null
   ): Promise<void>;
   sendMagicLinkEmail(
     email: string,
@@ -206,6 +212,16 @@ type IsCampaignOptedOut = (email: string) => Promise<boolean>;
 type GetRecipientLanguage = (email: string) => Promise<string | null>;
 
 const THIN_SPACE = ' ';
+
+function resumingSoonBody(
+  copy: SubscriptionResumingSoonStrings,
+  price: ResumePrice | null
+): string {
+  if (price == null) {
+    return copy.bodyAtRegularPrice;
+  }
+  return price.interval === 'year' ? copy.bodyPerYear : copy.bodyPerMonth;
+}
 
 function formatCardCount(count: number, strings: DeckReadyStrings): string {
   const label = count === 1 ? strings.cardSingular : strings.cardPlural;
@@ -1248,7 +1264,7 @@ export class EmailService implements IEmailService, AiGiftReminderMailer {
   async sendSubscriptionResumingSoonEmail(
     email: string,
     resumeDate: Date,
-    amount: string | null
+    price: ResumePrice | null
   ): Promise<void> {
     const language = await this.resolveLanguage(email);
     const copy = getEmailStrings(language).subscriptionResumingSoon;
@@ -1263,8 +1279,8 @@ export class EmailService implements IEmailService, AiGiftReminderMailer {
     const fill = (line: string) =>
       line
         .replace(/{{resumeDate}}/g, () => formattedDate)
-        .replace(/{{amount}}/g, () => amount ?? '');
-    const body = amount == null ? copy.bodyAtRegularPrice : copy.body;
+        .replace(/{{amount}}/g, () => price?.amount ?? '');
+    const body = resumingSoonBody(copy, price);
     const subject = fill(copy.subject);
 
     const markup = SUBSCRIPTION_RESUMING_SOON_TEMPLATE.replace(
@@ -1612,13 +1628,13 @@ export class UnimplementedEmailService
   sendSubscriptionResumingSoonEmail(
     email: string,
     resumeDate: Date,
-    amount: string | null
+    price: ResumePrice | null
   ): Promise<void> {
     console.info(
       'sendSubscriptionResumingSoonEmail not handled',
       email,
       resumeDate,
-      amount
+      price
     );
     return Promise.resolve();
   }

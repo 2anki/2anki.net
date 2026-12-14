@@ -62,7 +62,7 @@ describe('EmailService send failures', () => {
         service.sendSubscriptionResumingSoonEmail(
           RECIPIENT,
           new Date('2026-11-01T00:00:00Z'),
-          '$7.99'
+          { amount: '$7.99', interval: 'month' }
         ),
     ],
     [

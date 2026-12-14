@@ -1,0 +1,6 @@
+{
+  "id": "2026-12-14-resume-email-yearly-price",
+  "date": "2026-12-14",
+  "type": "fix",
+  "title": "The email before a paused yearly plan resumes shows the price per year, in your plan's currency"
+}
