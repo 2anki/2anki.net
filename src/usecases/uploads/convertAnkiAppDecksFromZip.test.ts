@@ -43,7 +43,8 @@ describe('convertAnkiAppDecksFromZip', () => {
         { name: 'cards.xml', contents: DECK_XML },
         { name: 'blobs/a1b2c3', contents: Buffer.from([1, 2, 3]) },
       ],
-      workspace
+      workspace,
+      { isFree: false }
     );
 
     expect(result).not.toBeNull();
@@ -56,7 +57,8 @@ describe('convertAnkiAppDecksFromZip', () => {
   it('detects deck XML by content even when the entry is not named cards.xml', async () => {
     const result = await convertAnkiAppDecksFromZip(
       [{ name: 'export-2024', contents: DECK_XML }],
-      workspace
+      workspace,
+      { isFree: false }
     );
 
     expect(result).not.toBeNull();
@@ -67,7 +69,8 @@ describe('convertAnkiAppDecksFromZip', () => {
     await expect(
       convertAnkiAppDecksFromZip(
         [{ name: 'blobs/a1b2c3', contents: Buffer.from([1, 2, 3]) }],
-        workspace
+        workspace,
+        { isFree: false }
       )
     ).rejects.toThrow(ANKI_APP_ZIP_NO_DECK_MESSAGE);
   });
@@ -76,7 +79,8 @@ describe('convertAnkiAppDecksFromZip', () => {
     await expect(
       convertAnkiAppDecksFromZip(
         [{ name: 'cards.xml', contents: '<sitemap><url/></sitemap>' }],
-        workspace
+        workspace,
+        { isFree: false }
       )
     ).rejects.toThrow(ANKI_APP_MALFORMED_XML_MESSAGE);
   });
@@ -84,7 +88,8 @@ describe('convertAnkiAppDecksFromZip', () => {
   it('returns null for zips without any AnkiApp signature', async () => {
     const result = await convertAnkiAppDecksFromZip(
       [{ name: 'export/page.html', contents: '<html></html>' }],
-      workspace
+      workspace,
+      { isFree: false }
     );
 
     expect(result).toBeNull();
@@ -96,7 +101,8 @@ describe('convertAnkiAppDecksFromZip', () => {
         { name: 'notes/page.html', contents: '<html></html>' },
         { name: 'sitemap.xml', contents: '<sitemap><url/></sitemap>' },
       ],
-      workspace
+      workspace,
+      { isFree: false }
     );
 
     expect(result).toBeNull();

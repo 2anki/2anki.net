@@ -21,7 +21,8 @@ export function describeSkippedMediaOnlyCards(count: number): string {
 export async function convertAnkiAppExportToApkg(
   filename: string,
   content: Buffer | string,
-  outputDir: string
+  outputDir: string,
+  exportAs: { isFree: boolean }
 ): Promise<AnkiAppConversionResult> {
   const xml = typeof content === 'string' ? content : content.toString('utf-8');
   const parsed = parseAnkiAppXml(xml);
@@ -32,7 +33,7 @@ export async function convertAnkiAppExportToApkg(
   const deckInfo = buildMindmapDeckInfo(deckName, parsed.notes);
 
   const exporter = new CustomExporter(deckName, outputDir);
-  exporter.configure(deckInfo as never);
+  exporter.configure(deckInfo as never, exportAs);
   await exporter.save();
 
   console.info('[ankiapp] converted', {

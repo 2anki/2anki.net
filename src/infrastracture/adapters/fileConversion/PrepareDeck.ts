@@ -1499,7 +1499,7 @@ async function buildClaudeDeck(
       ? deckInfo[0].name
       : (input.name ?? deckInfo[0]?.name ?? 'Untitled Deck');
   const exporter = new CustomExporter(deckName, input.workspace.location);
-  exporter.configure(deckInfo);
+  exporter.configure(deckInfo, { isFree: !input.noLimits });
   const tExport = Date.now();
   const apkg = await exporter.save();
   const claudeCardCount = deckInfo.reduce((sum, d) => sum + d.cards.length, 0);

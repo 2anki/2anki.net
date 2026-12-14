@@ -34,6 +34,7 @@ interface ExportInput {
   userId: UsersId;
   deckName?: string;
   cardType?: MindmapCardType;
+  isPaying: boolean;
 }
 
 export interface ExportMindmapResult {
@@ -107,7 +108,7 @@ export class ExportMindmapUseCase {
       const deckInfo = buildMindmapDeckInfo(resolvedDeckName, notes);
 
       const exporter = new CustomExporter(resolvedDeckName, workspaceDir);
-      exporter.configure(deckInfo as never);
+      exporter.configure(deckInfo as never, { isFree: !input.isPaying });
 
       for (const img of collectedImages) {
         exporter.addMedia(img.filename, img.buffer);

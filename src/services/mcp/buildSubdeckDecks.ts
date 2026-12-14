@@ -32,10 +32,11 @@ export function buildSubdeckDecks(groups: SubdeckGroup[]): Deck[] {
 
 export function exportSubdeckApkg(
   title: string,
-  groups: SubdeckGroup[]
+  groups: SubdeckGroup[],
+  exportAs: { isFree: boolean }
 ): Promise<Buffer> {
   const workspace = new Workspace(true, 'fs');
   const exporter = new CustomExporter(title, workspace.location);
-  exporter.configure(buildSubdeckDecks(groups));
+  exporter.configure(buildSubdeckDecks(groups), exportAs);
   return exporter.save();
 }

@@ -24,6 +24,7 @@ import json
 import os
 import sys
 
+from helpers.deck_description import deck_description
 from helpers.get_model import get_model
 from helpers.get_model_id import get_model_id
 from helpers.guid import guid_for
@@ -102,7 +103,7 @@ if __name__ == "__main__":
             {
                 "notes": notes,
                 "id": deck_id,
-                "desc": "",
+                "desc": deck_description(info),
                 "name": deck_name,
             }
         ]

@@ -40,7 +40,8 @@ function findDeckXmlEntries(files: File[]): FileWithContents[] {
 
 export async function convertAnkiAppDecksFromZip(
   files: File[],
-  workspace: Workspace
+  workspace: Workspace,
+  exportAs: { isFree: boolean }
 ): Promise<PackageResult | null> {
   const deckXmlEntries = findDeckXmlEntries(files);
 
@@ -60,7 +61,8 @@ export async function convertAnkiAppDecksFromZip(
       typeof file.contents === 'string'
         ? file.contents
         : Buffer.from(file.contents),
-      workspace.location
+      workspace.location,
+      exportAs
     );
     const pkg = new Package(result.deckName, result.cardCount, 0, 0);
     pkg.apkgPath = result.apkgPath;

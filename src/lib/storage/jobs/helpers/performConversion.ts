@@ -441,6 +441,7 @@ export default async function performConversion(
       id,
       owner,
       type,
+      isPaying,
     });
 
     const completeJob = new CompleteJobUseCase(jobRepository, usersRepository);

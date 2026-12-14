@@ -238,7 +238,8 @@ async function processFile(
     const result = await convertAnkiAppExportToApkg(
       filename,
       fileContents,
-      workspace.location
+      workspace.location,
+      { isFree: !paying }
     );
     packages.push(
       withApkgPath(
@@ -258,7 +259,8 @@ async function processFile(
     const result = await convertMindmapFileToApkg(
       filename,
       fileContents,
-      workspace.location
+      workspace.location,
+      { isFree: !paying }
     );
     packages.push(
       withApkgPath(
@@ -274,6 +276,7 @@ async function processFile(
       file: { name: filename, contents: fileContents },
       settings,
       workspace,
+      isFree: !paying,
     });
     packages.push(
       withApkgPath(
@@ -289,6 +292,7 @@ async function processFile(
       file: { name: filename, contents: fileContents },
       settings,
       workspace,
+      isFree: !paying,
     });
     packages.push(
       withApkgPath(

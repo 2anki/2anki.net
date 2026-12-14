@@ -72,7 +72,12 @@ function buildUseCase(data: MindmapData) {
 function runExport(data: MindmapData, cardType: MindmapCardType) {
   const { useCase, storage } = buildUseCase(data);
   return useCase
-    .execute({ id: 'map-1' as MindmapsId, userId: 2 as UsersId, cardType })
+    .execute({
+      id: 'map-1' as MindmapsId,
+      userId: 2 as UsersId,
+      cardType,
+      isPaying: false,
+    })
     .then((result) => ({ result, storage }));
 }
 

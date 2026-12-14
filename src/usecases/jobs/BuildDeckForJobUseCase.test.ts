@@ -80,6 +80,7 @@ describe('BuildDeckForJobUseCase', () => {
 
     await expect(
       useCase.execute({
+        isPaying: false,
         bl,
         exporter,
         decks,
@@ -128,6 +129,7 @@ describe('BuildDeckForJobUseCase', () => {
         uploadRepository
       );
       await useCase.execute({
+        isPaying: false,
         bl,
         exporter,
         decks: [{ cards: [{}] }] as unknown as Deck[],
@@ -154,6 +156,36 @@ describe('BuildDeckForJobUseCase', () => {
       );
     });
 
+    it.each([
+      ['free', false],
+      ['paying', true],
+    ])('exports a %s account deck as such', async (_name, isPaying) => {
+      const storage = {
+        uniqify: vi.fn().mockReturnValue('new-key.apkg'),
+        uploadFile: vi.fn().mockResolvedValue(undefined),
+        delete: vi.fn().mockResolvedValue(true),
+      } as unknown as StorageHandler;
+
+      await new BuildDeckForJobUseCase(
+        jobRepository,
+        buildUploadRepository()
+      ).execute({
+        bl,
+        exporter,
+        decks: [{ cards: [{}] }] as unknown as Deck[],
+        ws,
+        settings,
+        storage,
+        id: 'page-x',
+        owner: '7',
+        isPaying,
+      });
+
+      expect(exporter.configure).toHaveBeenCalledWith(expect.any(Array), {
+        isFree: !isPaying,
+      });
+    });
+
     it('saves the new deck through the repository under the page id', async () => {
       const storage = {
         uniqify: vi.fn().mockReturnValue('new-key.apkg'),
@@ -172,6 +204,7 @@ describe('BuildDeckForJobUseCase', () => {
           storage,
           id: 'page-x',
           owner: '7',
+          isPaying: false,
         }
       );
 
@@ -197,6 +230,7 @@ describe('BuildDeckForJobUseCase', () => {
         uploadRepository
       );
       await useCase.execute({
+        isPaying: false,
         bl,
         exporter,
         decks: [{ cards: [{}] }] as unknown as Deck[],
@@ -234,6 +268,7 @@ describe('BuildDeckForJobUseCase', () => {
         uploadRepository
       );
       await useCase.execute({
+        isPaying: false,
         bl,
         exporter,
         decks: [{ cards: [{}] }] as unknown as Deck[],

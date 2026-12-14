@@ -932,7 +932,7 @@ export class PhotoToFlashcardsUseCase {
       }
       fs.writeFileSync(
         path.join(workspaceDir, 'deck_info.json'),
-        JSON.stringify([deckInfo]),
+        JSON.stringify([{ ...deckInfo, freeExport: !input.isPaying }]),
         'utf-8'
       );
       apkgPath = await runDeckBridge(workspaceDir);

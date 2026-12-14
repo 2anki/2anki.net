@@ -75,8 +75,11 @@ class CustomExporter {
     return abs;
   }
 
-  configure(payload: Deck[]) {
+  configure(payload: Deck[], { isFree }: { isFree: boolean }) {
     applyAutoDetectedLang(payload);
+    for (const deck of payload) {
+      deck.freeExport = isFree;
+    }
     let serialized: string;
     try {
       serialized = JSON.stringify(payload, null, 2);
