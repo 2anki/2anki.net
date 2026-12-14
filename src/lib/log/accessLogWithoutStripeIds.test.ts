@@ -98,6 +98,21 @@ describe('accessLogWithoutStripeIds', () => {
     expect(line).not.toContain(state);
   });
 
+  it("writes a connector deck download without the deck's id", async () => {
+    const objectId = '3f0c9a1e-7b2d-4c5e-9f80-1a2b3c4d5e6f';
+
+    const line = await logRequest(
+      `/api/mcp/decks/${objectId}/download`,
+      `https://2anki.net/api/mcp/decks/${objectId}/download`
+    );
+
+    expect(line).toContain('"GET /api/mcp/decks/<redacted>/download HTTP/1.1"');
+    expect(line).toContain(
+      '"https://2anki.net/api/mcp/decks/<redacted>/download"'
+    );
+    expect(line).not.toContain(objectId);
+  });
+
   it('writes a request without Stripe ids in the combined format', async () => {
     const line = await logRequest(
       '/api/checkout/receipt?ref=mcp',

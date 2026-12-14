@@ -42,6 +42,16 @@ describe('KnexConfig migrations validation', () => {
   );
 });
 
+describe('KnexConfig query errors', () => {
+  it('names the query with placeholders, never its bound values', async () => {
+    const config = (await loadWholeConfigWithoutDatabaseUrl()) as {
+      compileSqlOnError?: boolean;
+    };
+
+    expect(config.compileSqlOnError).toBe(false);
+  });
+});
+
 describe('KnexConfig local fallback connection', () => {
   // The fallback DSN once embedded a real username and password in a public
   // repo (CWE-798, secrets:S6698). It must stay credential-free.

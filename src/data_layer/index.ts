@@ -32,6 +32,7 @@ const poolConfig = resolvePoolConfig();
 const SINGLE_CONNECTION = knex({
   client: 'pg',
   connection: process.env.DATABASE_URL,
+  compileSqlOnError: false,
   ...(poolConfig ? { pool: poolConfig } : {}),
 });
 

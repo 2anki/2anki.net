@@ -63,6 +63,11 @@ describe('makeErrorCaptureMiddleware on the native Notion connect URLs', () => {
       `/api/notion/get-notion-link?client=native&challenge=${NATIVE_SECRET}`,
       '/api/notion/get-notion-link?client=native&challenge=<redacted>',
     ],
+    [
+      "the connector's deck download link",
+      '/api/mcp/decks/aB3_-cD4eF5gH6iJ7kL8mN9oP0qR1sT2uV3wX4yZ5a6/download',
+      '/api/mcp/decks/<redacted>/download',
+    ],
   ])(
     'stores the request URL without the secret for %s',
     async (_shape, url, stored) => {
