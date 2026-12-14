@@ -538,6 +538,65 @@ describe('ErrorHandler', () => {
     errorSpy.mockRestore();
   });
 
+  test.each([
+    'Connection terminated unexpectedly',
+    'Connection terminated',
+    'Client has encountered a connection error and is not queryable',
+    'Client was closed and is not queryable',
+    'Query read timeout',
+    'Unable to acquire a connection',
+  ])(
+    'a database error with no code (%s) responds 500 without the query text and is logged',
+    async (driverMessage) => {
+      const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+      const res = makeResponse(false);
+      const req = makeRequest();
+
+      await ErrorHandler(
+        res as unknown as express.Response,
+        req,
+        new Error(
+          `select * from "users" where "email" = 'reader@example.com' - ${driverMessage}`
+        )
+      );
+
+      expect(res.statusCode).toBe(500);
+      expect(res.body).toEqual({
+        code: 'unknown',
+        message:
+          'Something broke on our end. Try again — if it keeps failing, email support@2anki.net.',
+      });
+      expect(errorSpy).toHaveBeenCalled();
+      errorSpy.mockRestore();
+    }
+  );
+
+  test('a database error with no code raised outside a query responds 500', async () => {
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const res = makeResponse(false);
+
+    await ErrorHandler(
+      res as unknown as express.Response,
+      makeRequest(),
+      new Error('Connection terminated unexpectedly')
+    );
+
+    expect(res.statusCode).toBe(500);
+    errorSpy.mockRestore();
+  });
+
+  test('a deliberate message that only mentions a connection keeps its 400', async () => {
+    const res = makeResponse(false);
+
+    await ErrorHandler(
+      res as unknown as express.Response,
+      makeRequest(),
+      new Error('Connection terminated unexpectedly while reading your notes')
+    );
+
+    expect(res.statusCode).toBe(400);
+  });
+
   test('a filesystem ENOENT error responds 500 without leaking the internal path', async () => {
     const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
     const res = makeResponse(false);

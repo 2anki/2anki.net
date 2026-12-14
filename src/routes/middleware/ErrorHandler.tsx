@@ -206,6 +206,24 @@ export function sendErrorResponse(res: express.Response, err: Error): void {
 
 const SQLSTATE_RE = /^[0-9A-Z]{5}$/;
 
+// pg and knex raise these with no code when the database connection drops or
+// the pool cannot hand one out; knex prefixes a failed query's text and its
+// bound values as "<sql> - <message>".
+const DATABASE_CONNECTION_FAULTS = [
+  'Connection terminated unexpectedly',
+  'Connection terminated',
+  'Client has encountered a connection error and is not queryable',
+  'Client was closed and is not queryable',
+  'Query read timeout',
+  'Unable to acquire a connection',
+];
+
+function isDatabaseConnectionFault(message: string): boolean {
+  return DATABASE_CONNECTION_FAULTS.some(
+    (fault) => message === fault || message.endsWith(` - ${fault}`)
+  );
+}
+
 // An error that crossed the upload worker boundary is rebuilt as a plain
 // Error carrying the original name, so a crash there is named TypeError
 // rather than being an instance of it (#5139).
@@ -236,7 +254,11 @@ function isInternalFault(err: Error): boolean {
   ) {
     return true;
   }
-  if (err.message.startsWith('Knex:') || err.name === 'KnexTimeoutError') {
+  if (
+    err.message.startsWith('Knex:') ||
+    err.name === 'KnexTimeoutError' ||
+    isDatabaseConnectionFault(err.message)
+  ) {
     return true;
   }
   const code = (err as { code?: unknown }).code;

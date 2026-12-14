@@ -1,6 +1,7 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import morgan from 'morgan';
 
+import { redactConnectorDeckIds } from './redactConnectorDeckIds';
 import { redactNotionConnectSecrets } from './redactNotionConnectSecrets';
 import { redactStripeIds } from './redactStripeIds';
 
@@ -17,5 +18,5 @@ export function accessLogWithoutStripeIds(
   const line = combined(tokens, req, res);
   return line == null
     ? null
-    : redactNotionConnectSecrets(redactStripeIds(line));
+    : redactConnectorDeckIds(redactNotionConnectSecrets(redactStripeIds(line)));
 }
