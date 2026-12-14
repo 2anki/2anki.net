@@ -59,7 +59,7 @@ export interface LimitHandoff {
   fields: LimitHandoffFields;
 }
 
-const PLAIN_PLANS_LABEL = '2anki plans';
+const PLAIN_PLANS_LABEL = '2anki plans with no monthly card limit';
 const SHARE_LINK_LINE =
   'Show the link line above exactly as written, on its own line.';
 
@@ -128,9 +128,7 @@ function resetLine(
   if (fits == null) {
     return resets;
   }
-  return fits
-    ? `${resets} Ask your chat again after that and the full deck fits.`
-    : `${resets} ${tooBigAfterReset(terms)}`;
+  return fits ? resets : `${resets} ${tooBigAfterReset(terms)}`;
 }
 
 export function partialHandoff(

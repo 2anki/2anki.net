@@ -976,7 +976,8 @@ export class Backend {
     kind: '24h' | '7d' | '120d',
     variant?: string,
     surface?: string,
-    connector?: ConnectorCheckoutLabels
+    connector?: ConnectorCheckoutLabels,
+    claimUid?: string
   ): Promise<
     { url: string } | { status: 'unavailable' | 'error' } | CheckoutConflict
   > {
@@ -990,6 +991,7 @@ export class Backend {
         surface,
         campaign: landingCampaignParams(),
         ...(connector == null ? {} : { connector }),
+        ...(claimUid == null ? {} : { claim_uid: claimUid }),
       });
       if (response.status === 503) {
         return { status: 'unavailable' };

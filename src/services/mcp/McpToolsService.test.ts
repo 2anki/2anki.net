@@ -214,6 +214,7 @@ function basicPreview(cards: SampleInput[]): Partial<ApkgPreviewService> {
 vi.mock('../events/track', () => ({ track: vi.fn() }));
 import { track } from '../events/track';
 import { DAMAGED_ZIP_MESSAGE } from '../../lib/zip/damagedZipMessage';
+import { readConnectorClaim } from '../../lib/mcp/connectorClaim';
 const trackMock = track as Mock;
 
 describe('McpToolsService.listMyDecks', () => {
@@ -2758,6 +2759,21 @@ describe('McpToolsService at the monthly card limit', () => {
     );
   });
 
+  it('names the account for a pass only in the link fragment', async () => {
+    vi.stubEnv('SECRET', 'test-secret');
+    const { service } = makeService({ uploadEntry: overLimitRedirect(15) });
+
+    const result = await service.convertToDeck({ text: 'x' }, '42', {});
+
+    const found = /https:\/\/2anki\.net\/pricing[^\s"\\]+/.exec(
+      JSON.stringify(result)
+    );
+    const url = new URL(found?.[0] ?? '');
+    expect(url.search).not.toContain('claim_uid');
+    expect(readConnectorClaim(url.hash.replace('#claim_uid=', ''))).toBe(42);
+    vi.unstubAllEnvs();
+  });
+
   it('saves the whole deck for a plan when no free cards are left', async () => {
     const holdForPlan = vi.fn(async () => new Date('2026-11-09T12:00:00Z'));
     const { service, persist } = makeService({
@@ -3218,7 +3234,7 @@ describe('McpToolsService at the monthly card limit', () => {
         const result = await service.convertToDeck({ text: 'x' }, '42', {});
 
         expect(fitsOf(result)).toBe(true);
-        expect(noticeOf(result)).toContain('the full deck fits');
+        expect(noticeOf(result)).not.toContain("won't fit");
       }
     );
 
@@ -3363,7 +3379,7 @@ describe('McpToolsService at the monthly card limit', () => {
         [
           "This deck has 10 of its 15 cards, which is what was left of this month's free cards.",
           'The other 5 cards are saved on your 2anki account until November 9.',
-          'Free cards reset on December 1. Ask your chat again after that and the full deck fits.',
+          'Free cards reset on December 1.',
           `Plans for the 5 saved cards: ${url}`,
           SHARE_LINE,
         ].join('\n')
@@ -3414,7 +3430,7 @@ describe('McpToolsService at the monthly card limit', () => {
       [
         'says it fits when the left-out lines fit too',
         35,
-        'Free cards reset on December 1. Ask your chat again after that and the full deck fits.',
+        'Free cards reset on December 1.',
         { fits_free_after_reset: true },
       ],
       [
@@ -3482,8 +3498,8 @@ describe('McpToolsService at the monthly card limit', () => {
         [
           "This deck has 10 of its 15 cards, which is what was left of this month's free cards.",
           'The other 5 cards could not be saved this time.',
-          'Free cards reset on December 1. Ask your chat again after that and the full deck fits.',
-          `2anki plans: ${url}`,
+          'Free cards reset on December 1.',
+          `2anki plans with no monthly card limit: ${url}`,
           SHARE_LINE,
         ].join('\n')
       );
@@ -3493,7 +3509,7 @@ describe('McpToolsService at the monthly card limit', () => {
         cards_saved: 0,
         free_resets_on: '2026-12-01',
         fits_free_after_reset: true,
-        link: { label: '2anki plans', url },
+        link: { label: '2anki plans with no monthly card limit', url },
         plans_url: url,
         upgrade_url: url,
         cards_held_back: 5,
@@ -3537,7 +3553,7 @@ describe('McpToolsService at the monthly card limit', () => {
         plan_notice: [
           "No deck file was made, because this deck would go over this month's free cards.",
           'The 15 cards are saved on your 2anki account until November 9.',
-          'Free cards reset on December 1. Ask your chat again after that and the full deck fits.',
+          'Free cards reset on December 1.',
           `Plans for the 15 saved cards: ${url}`,
           SHARE_LINE,
         ].join('\n'),
@@ -3567,8 +3583,8 @@ describe('McpToolsService at the monthly card limit', () => {
         code: 'monthly_limit',
         message: [
           "This deck was not made or saved, because it would go over this month's free cards.",
-          'Free cards reset on December 1. Ask your chat again after that and the full deck fits.',
-          `2anki plans: ${url}`,
+          'Free cards reset on December 1.',
+          `2anki plans with no monthly card limit: ${url}`,
           SHARE_LINE,
         ].join('\n'),
         next_step: {
@@ -3577,7 +3593,7 @@ describe('McpToolsService at the monthly card limit', () => {
           cards_saved: 0,
           free_resets_on: '2026-12-01',
           fits_free_after_reset: true,
-          link: { label: '2anki plans', url },
+          link: { label: '2anki plans with no monthly card limit', url },
           plans_url: url,
           upgrade_url: url,
           cards_held_back: 15,
@@ -3627,7 +3643,7 @@ describe('McpToolsService at the monthly card limit', () => {
         [
           "This deck was not made or saved, because it would go over this month's free cards.",
           'Free cards reset on December 1.',
-          `2anki plans: ${url}`,
+          `2anki plans with no monthly card limit: ${url}`,
           SHARE_LINE,
         ].join('\n')
       );

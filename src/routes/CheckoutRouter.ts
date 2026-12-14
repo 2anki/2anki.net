@@ -2,6 +2,7 @@ import express from 'express';
 import RequireAuthentication from './middleware/RequireAuthentication';
 import { optionalAuthMiddleware } from './middleware/optionalAuthMiddleware';
 import { RejectDuplicatePurchase } from './middleware/RejectDuplicatePurchase';
+import { makeResolveConnectorClaim } from './middleware/ResolveConnectorClaim';
 import { resolveStripeCustomer } from './middleware/ResolveStripeCustomer';
 import PassCheckoutController from '../controllers/PassCheckoutController';
 import CheckoutReceiptController from '../controllers/CheckoutReceiptController';
@@ -42,6 +43,10 @@ const CheckoutRouter = () => {
   const lapsedSubscriptions = new StripeLapsedSubscriptions(
     getStripe(),
     (productId) => isDeveloperTierProduct(getDatabase(), productId)
+  );
+
+  const resolveConnectorClaim = makeResolveConnectorClaim(
+    () => new UsersRepository(getDatabase())
   );
 
   const creditPackPriceId = process.env.CREDIT_PACK_PRICE_ID ?? '';
@@ -141,6 +146,7 @@ const CheckoutRouter = () => {
   router.post(
     '/api/checkout/pass/24h',
     optionalAuthMiddleware,
+    resolveConnectorClaim,
     RejectDuplicatePurchase('pass'),
     async (req, res) => {
       const pass24hPriceId = await pricingService.resolvePriceId('24h');
@@ -169,6 +175,7 @@ const CheckoutRouter = () => {
   router.post(
     '/api/checkout/pass/7d',
     optionalAuthMiddleware,
+    resolveConnectorClaim,
     RejectDuplicatePurchase('pass'),
     async (req, res) => {
       const pass7dPriceId = await pricingService.resolvePriceId('7d');
@@ -197,6 +204,7 @@ const CheckoutRouter = () => {
   router.post(
     '/api/checkout/pass/120d',
     optionalAuthMiddleware,
+    resolveConnectorClaim,
     RejectDuplicatePurchase('semester_pass'),
     async (req, res) => {
       const pass120dPriceId = await pricingService.resolvePriceId('120d');

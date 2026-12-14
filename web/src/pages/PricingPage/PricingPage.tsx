@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Helmet } from 'react-helmet-async';
 import { useTranslation } from 'react-i18next';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import TopMessage from '../../components/TopMessage/TopMessage';
 import { firePaywallEvent } from '../../lib/analytics/firePaywallEvent';
 import { readPaywallSource } from '../../lib/analytics/paywallSource';
@@ -46,6 +46,8 @@ import {
   connectorCheckoutLabels,
   connectorLinkLabels,
 } from './connectorLinkLabels';
+import type { ConnectorCheckoutLabels } from '../../lib/interfaces/ConnectorCheckoutLabels';
+import { captureConnectorClaim } from './connectorClaim';
 
 interface PricingPageProps {
   isLoggedIn: boolean;
@@ -207,6 +209,11 @@ export default function PricingPage({
     ? connectorHeldUntil(searchParams.get('held_until'))
     : null;
 
+  const [connectorClaim] = useState(captureConnectorClaim);
+  const claim = connectorFirst && !isLoggedIn ? connectorClaim : null;
+  const claimPaid =
+    connectorFirst && !isLoggedIn && searchParams.get('paid') === '1';
+
   const connectorRefParams = () => {
     const params = new URLSearchParams();
     if (connectorFirst) {
@@ -251,17 +258,21 @@ export default function PricingPage({
     });
     // A pass bought without an account never reaches the deck the connector
     // saved on the account, so a signed-out visitor signs in first.
-    if (heldUntil != null && !isLoggedIn) {
+    if (heldUntil != null && !isLoggedIn && claim == null) {
       globalThis.location.href = `/login?redirect=${encodeURIComponent(pricingPath(connectorRefParams()))}`;
       return;
     }
     setConflict(null);
     setPassState('pending');
+    const passCheckoutArgs: [ConnectorCheckoutLabels?, string?] =
+      claim == null
+        ? [...connectorCheckoutArgs]
+        : [connectorCheckoutLabels(connectorLabels, heldUntil), claim];
     const result = await get2ankiApi().startPassCheckout(
       kind,
       pricingOrder,
       'pricing_page',
-      ...connectorCheckoutArgs
+      ...passCheckoutArgs
     );
     if ('url' in result) {
       globalThis.location.href = result.url;
@@ -344,6 +355,13 @@ export default function PricingPage({
     activePassKind(entitlement) == null;
 
   const connectorIntro = () => {
+    if (claim != null) {
+      return heldUntil == null
+        ? t('pricing.connectorIntroClaimed')
+        : t('pricing.connectorHeldIntroClaimed', {
+            date: formatHeldUntil(heldUntil, i18n.language),
+          });
+    }
     if (heldUntil == null) {
       return isLoggedIn
         ? t('pricing.connectorIntro')
@@ -464,7 +482,7 @@ export default function PricingPage({
   );
 
   const planSections = () => {
-    if (ownsOngoingAccess(entitlement)) return null;
+    if (claimPaid || ownsOngoingAccess(entitlement)) return null;
     if (connectorFirst) return connectorSections;
     if (sellersFirst) return sellersSections;
     if (unlimitedFirst) {
@@ -496,7 +514,15 @@ export default function PricingPage({
             {t('pricing.contextBanner')}
           </div>
         )}
-        {showConnectorIntro && (
+        {claimPaid && (
+          <p className={styles.intro} role="status">
+            {t('pricing.connectorClaimPaid')}{' '}
+            <Link to="/login?redirect=/upload">
+              {t('pricing.connectorClaimSignIn')}
+            </Link>
+          </p>
+        )}
+        {showConnectorIntro && !claimPaid && (
           <p className={styles.intro}>{connectorIntro()}</p>
         )}
         {!minimalHeader && (

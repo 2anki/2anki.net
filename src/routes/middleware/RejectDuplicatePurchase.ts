@@ -84,7 +84,7 @@ export const makeRejectDuplicatePurchase = (
   deps: PurchaseGuardDeps
 ) => {
   return async (_req: Request, res: Response, next: NextFunction) => {
-    const owner = res.locals.owner;
+    const owner = res.locals.owner ?? res.locals.claimedOwner;
     if (owner == null) {
       return next();
     }
