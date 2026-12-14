@@ -32,6 +32,30 @@ describe('ForgotPasswordForm', () => {
     expect(setError).not.toHaveBeenCalled();
   });
 
+  it('says a link is on its way only if the address has an account, and points to support', async () => {
+    mockRequestMagicLink.mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: () => Promise.resolve({ message: 'ok' }),
+    });
+    render(<ForgotPasswordForm setError={vi.fn()} />);
+
+    submit('reader@example.com');
+
+    expect(
+      await screen.findByText(
+        (_, element) =>
+          element?.tagName === 'P' &&
+          element.textContent ===
+            'If reader@example.com has a 2anki account, a password reset link is on its way. Click it to reset your password. It expires in 15 minutes.'
+      )
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/was sent to/)).not.toBeInTheDocument();
+    expect(
+      screen.getByRole('link', { name: 'support@2anki.net' })
+    ).toHaveAttribute('href', 'mailto:support@2anki.net');
+  });
+
   it('reports that the link could not be sent when the send fails', async () => {
     mockRequestMagicLink.mockResolvedValue({
       ok: false,

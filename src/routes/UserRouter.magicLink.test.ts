@@ -425,6 +425,36 @@ describe('requesting a magic link', () => {
     expect(bindingLine(res)).toMatch(/^magic_link_binding=[0-9a-f]{64}; /);
   });
 
+  it('answers a reset request for a suppressed address exactly like one for an unknown address', async () => {
+    const unknown = await requestLink(new Browser(), 'nobody@example.com', {
+      purpose: 'password_reset',
+    });
+    holder.sendMagicLinkEmail = vi.fn().mockResolvedValue({ suppressed: true });
+
+    const suppressed = await requestLink(new Browser(), EMAIL, {
+      purpose: 'password_reset',
+    });
+
+    expect(holder.sendMagicLinkEmail).toHaveBeenCalledTimes(1);
+    expect(suppressed.status).toBe(unknown.status);
+    expect(await suppressed.json()).toEqual(await unknown.json());
+    expect(cookieAttributes(bindingLine(suppressed))).toEqual(
+      cookieAttributes(bindingLine(unknown))
+    );
+  });
+
+  it('still tells a sign-in request that the address is suppressed', async () => {
+    holder.sendMagicLinkEmail = vi.fn().mockResolvedValue({ suppressed: true });
+
+    const res = await requestLink(new Browser(), EMAIL);
+
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({
+      message: 'suppressed',
+      suppressed: true,
+    });
+  });
+
   it('never echoes a binding the caller sends, so an unknown address looks like a known one', async () => {
     const issued = await requestLink(new Browser());
     const known = '0123456789abcdef'.repeat(4);

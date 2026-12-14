@@ -71,7 +71,9 @@ function MagicLinkVerification() {
     }
   });
   const [retrySending, setRetrySending] = useState(false);
-  const [retryDone, setRetryDone] = useState(false);
+  const [retryOutcome, setRetryOutcome] = useState<
+    'sent' | 'suppressed' | null
+  >(null);
   const [openAttempt, setOpenAttempt] = useState(0);
 
   const token = searchParams.get('token');
@@ -222,7 +224,7 @@ function MagicLinkVerification() {
   const handleResendLink = async (event: React.SyntheticEvent) => {
     event.preventDefault();
     setRetrySending(true);
-    setRetryDone(false);
+    setRetryOutcome(null);
     try {
       const response = await get2ankiApi().requestMagicLink(
         retryEmail,
@@ -232,7 +234,8 @@ function MagicLinkVerification() {
       if (!response.ok) {
         throw new Error('magic link not sent');
       }
-      setRetryDone(true);
+      const body = await response.json().catch(() => null);
+      setRetryOutcome(body?.suppressed === true ? 'suppressed' : 'sent');
     } catch {
       setState({
         status: 'error',
@@ -343,12 +346,26 @@ function MagicLinkVerification() {
         <div className={styles.formCard}>
           <h1 className={styles.formTitle}>{t('magicLink.expiredTitle')}</h1>
           <p className={sharedStyles.formDescription}>{state.message}</p>
-          {retryDone ? (
-            <p className={styles.helpSuccess}>
-              {t('magicLink.newLinkSent', { email: retryEmail })}
-            </p>
+          {retryOutcome === 'sent' ? (
+            <>
+              <p className={styles.helpSuccess}>
+                {t('magicLink.newLinkSent', { email: retryEmail })}
+              </p>
+              <p className={styles.helpMuted}>
+                {t('common:auth.checkEmail.stillNothingPrefix')}
+                <a href="mailto:support@2anki.net">support@2anki.net</a>
+                {t('common:auth.checkEmail.stillNothingSuffix')}
+              </p>
+            </>
           ) : (
             <form onSubmit={handleResendLink}>
+              {retryOutcome === 'suppressed' && (
+                <p className={styles.helpDanger} role="alert">
+                  {t('planUnlock:suppressedSupportOnly', {
+                    email: retryEmail,
+                  })}
+                </p>
+              )}
               <div className={styles.field}>
                 <label htmlFor="retry-email">
                   <span>{t('magicLink.emailLabel')}</span>
@@ -357,7 +374,10 @@ function MagicLinkVerification() {
                     name="email"
                     type="email"
                     value={retryEmail}
-                    onChange={(e) => setRetryEmail(e.target.value)}
+                    onChange={(e) => {
+                      setRetryEmail(e.target.value);
+                      setRetryOutcome(null);
+                    }}
                     placeholder={t('magicLink.emailPlaceholder')}
                     required
                   />

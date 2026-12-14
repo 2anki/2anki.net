@@ -1,0 +1,6 @@
+{
+  "id": "2026-12-14-new-link-blocked-address",
+  "date": "2026-12-14",
+  "type": "fix",
+  "title": "Sending a new sign-in link tells you when we can't email your address, and how to reach support"
+}

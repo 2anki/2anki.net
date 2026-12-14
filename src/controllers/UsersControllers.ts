@@ -1611,15 +1611,18 @@ class UsersController {
         }
       );
     } catch (error) {
-      if (error instanceof MagicLinkRateLimitError) {
-        rememberMagicLinkBinding(req, res, undefined);
-        return res.status(200).json({ message: 'ok' });
-      }
-      if (error instanceof MagicLinkSuppressedError) {
+      if (error instanceof MagicLinkSuppressedError && purpose === 'login') {
         rememberMagicLinkBinding(req, res, undefined);
         return res
           .status(200)
           .json({ message: 'suppressed', suppressed: true });
+      }
+      if (
+        error instanceof MagicLinkRateLimitError ||
+        error instanceof MagicLinkSuppressedError
+      ) {
+        rememberMagicLinkBinding(req, res, undefined);
+        return res.status(200).json({ message: 'ok' });
       }
       return next(error);
     }
