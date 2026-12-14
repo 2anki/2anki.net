@@ -23,11 +23,6 @@ import { RemoteMediaDeadlineError } from '../helpers/RemoteMediaDeadlineError';
 
 beforeEach(() => setupTests());
 
-vi.mock('../helpers/isTesting', () => ({
-  __esModule: true,
-  default: vi.fn(() => false),
-}));
-
 vi.mock('../helpers/downloadMediaOrSkip', () => ({
   __esModule: true,
   downloadMediaOrSkip: vi.fn(),

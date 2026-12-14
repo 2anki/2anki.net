@@ -116,7 +116,6 @@ import { getImageSourceType, getImageUrl } from '../helpers/getImageUrl';
 import { isNotionDatabaseNotPageError } from '../helpers/isNotionDatabaseNotPageError';
 import getInputCard from '../helpers/getInputCard';
 import isColumnList from '../helpers/isColumnList';
-import isTesting from '../helpers/isTesting';
 import perserveNewlinesIfApplicable from '../helpers/preserveNewlinesIfApplicable';
 import { renderBack, renderBackResilient } from '../helpers/renderBack';
 import {
@@ -612,12 +611,7 @@ class BlockHandler implements IBlockRenderer {
   async embedImage(c: BlockObjectResponse): Promise<string> {
     const image = c as ImageBlockObjectResponse;
     const url = getImageUrl(image);
-    if (
-      !this.settings.embedImages ||
-      this.settings.isTextOnlyBack ||
-      isTesting() ||
-      !url
-    ) {
+    if (!this.settings.embedImages || this.settings.isTextOnlyBack || !url) {
       return '';
     }
 
@@ -650,7 +644,7 @@ class BlockHandler implements IBlockRenderer {
 
   async embedAudioFile(c: AudioBlockObjectResponse): Promise<string> {
     const url = getAudioUrl(c);
-    if (this.settings.isTextOnlyBack || isTesting() || !url) {
+    if (this.settings.isTextOnlyBack || !url) {
       return '';
     }
     const newName = getUniqueFileName(url) + audioFileExtensionFromUrl(url);
@@ -679,7 +673,7 @@ class BlockHandler implements IBlockRenderer {
   // the file is bundled and played from the deck instead of embedded by link.
   async embedVideoFile(c: VideoBlockObjectResponse): Promise<string> {
     const url = getVideoUrl(c);
-    if (this.settings.isTextOnlyBack || isTesting() || !url) {
+    if (this.settings.isTextOnlyBack || !url) {
       return '';
     }
     const suffix = SuffixFrom(S3FileName(url));
@@ -708,7 +702,7 @@ class BlockHandler implements IBlockRenderer {
     block: FileBlockObjectResponse | PdfBlockObjectResponse
   ): Promise<string> {
     const url = getFileUrl(block);
-    if (this.settings.isTextOnlyBack || isTesting() || !url) {
+    if (this.settings.isTextOnlyBack || !url) {
       return '';
     }
     const newName = getUniqueFileName(url);

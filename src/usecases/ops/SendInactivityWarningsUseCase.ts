@@ -60,6 +60,12 @@ class NoOpUploadRepository implements IUploadRepository {
       new Error('NoOpUploadRepository does not support insertNativeDeck')
     );
   }
+  insertNotionDeck(): Promise<never> {
+    return Promise.reject(
+      new Error('NoOpUploadRepository does not support insertNotionDeck')
+    );
+  }
+
   insertConvertedDeck(): Promise<never> {
     return Promise.reject(
       new Error('NoOpUploadRepository does not support insertConvertedDeck')

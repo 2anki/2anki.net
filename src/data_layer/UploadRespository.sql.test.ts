@@ -124,7 +124,7 @@ function recordingDatabase() {
 }
 
 describe('UploadRepository.findConnectorDeckByObjectId generated SQL', () => {
-  it('matches only rows the connector saved, with an object id and a key', async () => {
+  it('matches connector rows, old marker included, with an object id and a key', async () => {
     const { database, issued } = recordingDatabase();
     const repo = new UploadRepository(database);
 
@@ -134,9 +134,57 @@ describe('UploadRepository.findConnectorDeckByObjectId generated SQL', () => {
     expect(issued).toEqual([
       {
         sql:
-          'select * from "uploads" where "object_id" = $1 and "source" = $2 ' +
-          'and "key" is not null limit $3',
-        bindings: ['abc-123', 'app', 1],
+          'select * from "uploads" where "object_id" = $1 and "source" in ($2, $3) ' +
+          'and "key" is not null limit $4',
+        bindings: ['abc-123', 'mcp', 'app', 1],
+      },
+    ]);
+  });
+});
+
+describe('UploadRepository.insertConvertedDeck generated SQL', () => {
+  it('marks a connector deck apart from a native app upload', async () => {
+    const { database, issued } = recordingDatabase();
+    const repo = new UploadRepository(database);
+
+    await repo.insertConvertedDeck({
+      owner: 7,
+      object_id: 'abc-123',
+      key: 'key/connector.apkg',
+      filename: 'connector.apkg',
+      size_mb: 1,
+    });
+
+    expect(issued[0].bindings).toEqual([
+      'connector.apkg',
+      'key/connector.apkg',
+      'abc-123',
+      7,
+      1,
+      'mcp',
+    ]);
+  });
+});
+
+describe('UploadRepository.insertNotionDeck generated SQL', () => {
+  it('stores the page id and no marker, so the connector lookup never matches', async () => {
+    const { database, issued } = recordingDatabase();
+    const repo = new UploadRepository(database);
+
+    await repo.insertNotionDeck({
+      owner: 7,
+      object_id: 'page-x',
+      key: 'key/notion.apkg',
+      filename: 'notion.apkg',
+      size_mb: 1,
+    });
+
+    expect(issued).toEqual([
+      {
+        sql:
+          'insert into "uploads" ("filename", "key", "object_id", "owner", ' +
+          '"size_mb") values ($1, $2, $3, $4, $5)',
+        bindings: ['notion.apkg', 'key/notion.apkg', 'page-x', 7, 1],
       },
     ]);
   });

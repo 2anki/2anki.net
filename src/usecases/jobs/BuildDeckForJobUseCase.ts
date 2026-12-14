@@ -15,7 +15,6 @@ import {
   isValidDeckName,
 } from '../../lib/anki/format';
 import { FileSizeInMegaBytes } from '../../lib/misc/file';
-import { getDatabase } from '../../data_layer';
 import { EmptyDeckError } from './EmptyDeckError';
 
 interface BuildDeckForJobUseCaseOutput {
@@ -85,9 +84,9 @@ export class BuildDeckForJobUseCase {
     const key = storage.uniqify(id, owner, 200, DECK_NAME_SUFFIX);
     await storage.uploadFile(key, apkg);
     const size = FileSizeInMegaBytes(payload);
-    await getDatabase()('uploads').insert({
+    await this.uploadRepository.insertNotionDeck({
+      owner: Number(owner),
       object_id: id,
-      owner,
       filename,
       key,
       size_mb: size,

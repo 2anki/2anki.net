@@ -418,6 +418,17 @@ describe('EmojiFeedbackController', () => {
     expect(inserted.inputFormat).toBe('upload');
   });
 
+  it('keeps the connector input format a connector deck row sends', async () => {
+    const { controller, req, res, repo } = buildMocks();
+    req.body = {
+      rating: 1,
+      page: 'downloads/deck_done',
+      input_format: 'mcp',
+    };
+    await controller.submit(req, res);
+    expect(repo.insert.mock.calls[0][0].inputFormat).toBe('mcp');
+  });
+
   it('stores a null input format when the body omits it', async () => {
     const { controller, req, res, repo } = buildMocks();
     req.body = { rating: 5, page: 'downloads/deck_done' };
