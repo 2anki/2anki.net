@@ -1,6 +1,6 @@
 """The deck description written into exported decks."""
 
-FREE_EXPORT_DESCRIPTION = "Created with 2anki.net"
+FREE_EXPORT_DESCRIPTION = 'Created with <a href="https://2anki.net/?ref=deck">2anki.net</a>'
 
 
 def deck_description(payload):

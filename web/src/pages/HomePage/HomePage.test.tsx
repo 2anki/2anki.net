@@ -139,6 +139,18 @@ describe('HomePage (anonymous)', () => {
     ).toEqual([['landing_page_viewed', { path: '/' }]]);
   });
 
+  it('tags the landing view with ref=deck for a visit from a free deck description', () => {
+    window.history.pushState({}, '', '/?ref=deck');
+    try {
+      renderHome();
+    } finally {
+      window.history.pushState({}, '', '/');
+    }
+    expect(
+      trackMock.mock.calls.filter(([name]) => name === 'landing_page_viewed')
+    ).toEqual([['landing_page_viewed', { path: '/', ref: 'deck' }]]);
+  });
+
   it('does not also fire the separate AI badge impression on the landing page', () => {
     renderHome();
     expect(

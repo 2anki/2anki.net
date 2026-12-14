@@ -1,5 +1,6 @@
 import json
 import os
+import re
 import sqlite3
 import subprocess
 import sys
@@ -13,7 +14,7 @@ REPO_ROOT = Path(__file__).parents[2]
 SCRIPT = REPO_ROOT / "create_deck" / "create_deck.py"
 IO_SCRIPT = REPO_ROOT / "create_deck" / "create_io_deck.py"
 TEMPLATE_DIR = str(REPO_ROOT / "src" / "templates") + os.sep
-CREDIT = "Created with 2anki.net"
+CREDIT = 'Created with <a href="https://2anki.net/?ref=deck">2anki.net</a>'
 PNG = bytes.fromhex(
     "89504e470d0a1a0a0000000d4948445200000001000000010806000000"
     "1f15c4890000000d49444154789c6360000002000154a24f5d0000000049454e44ae426082"
@@ -95,3 +96,38 @@ def test_paid_export_has_an_empty_deck_description(build):
 
 def test_a_payload_without_the_flag_has_an_empty_deck_description():
     assert list(_descriptions(_build(None)).values()) == [""]
+
+
+def _guids(apkg_path):
+    return sorted(r[0] for r in _collection(apkg_path).execute("select guid from notes"))
+
+
+def test_the_credit_is_one_link_to_the_tagged_home_page():
+    anchors = re.findall(r"<[^>]+>", list(_descriptions(_build(True)).values())[0])
+
+    assert anchors == ['<a href="https://2anki.net/?ref=deck">', "</a>"]
+
+
+@pytest.mark.parametrize("build", [_build, _build_occlusion])
+def test_the_credit_leaves_the_note_ids_as_a_paid_export_writes_them(build):
+    assert _guids(build(True)) == _guids(build(False))
+
+
+def test_a_paid_export_imported_over_a_free_one_adds_no_cards(tmp_path):
+    from anki.collection import Collection, ImportAnkiPackageRequest
+
+    collection = Collection(str(tmp_path / "collection.anki2"))
+    try:
+        first = collection.import_anki_package(
+            ImportAnkiPackageRequest(package_path=_build(True))
+        ).log
+        second = collection.import_anki_package(
+            ImportAnkiPackageRequest(package_path=_build(False))
+        ).log
+        description = collection.decks.by_name("Biology")["desc"]
+    finally:
+        collection.close()
+
+    assert len(first.new) == first.found_notes == 1
+    assert len(second.new) == 0
+    assert description == CREDIT
