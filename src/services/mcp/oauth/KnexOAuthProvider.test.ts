@@ -1,4 +1,4 @@
-import { vi } from 'vitest';
+import { vi, type Mock } from 'vitest';
 import express, { Response } from 'express';
 import http from 'node:http';
 import type { AddressInfo } from 'node:net';
@@ -41,8 +41,11 @@ import UsersController from '../../../controllers/UsersControllers';
 import type UsersService from '../../UsersService';
 import type AuthenticationService from '../../AuthenticationService';
 import { MCP_AUTHORIZE_PATH } from '../../../lib/mcp/loginReturn';
+import { track } from '../../events/track';
 
 vi.mock('../../events/track', () => ({ track: vi.fn() }));
+
+const trackMock = track as Mock;
 
 const RESOURCE = 'https://2anki.net/mcp';
 const TEST_CONSENT_SECRET = 'test-consent-secret';
@@ -684,6 +687,188 @@ describe('KnexOAuthProvider token exchange', () => {
         new URL('https://evil.example/mcp')
       )
     ).rejects.toThrow(/resource/);
+  });
+});
+
+describe('KnexOAuthProvider records a completed connection', () => {
+  beforeEach(() => {
+    trackMock.mockReset();
+  });
+
+  function seedCode(
+    codeRepo: FakeCodeRepo,
+    code: string,
+    redirectUri = 'https://claude.ai/api/mcp/auth_callback'
+  ) {
+    codeRepo.seed(hashSecret(code), {
+      client_id: 'client-1',
+      user_id: 42,
+      redirect_uri: redirectUri,
+      code_challenge: 'chal',
+      scopes: ['mcp'],
+      resource: RESOURCE,
+      expires_at: new Date('2026-07-18T00:04:00.000Z'),
+      consumed_at: null,
+    });
+  }
+
+  function connectionCalls() {
+    return trackMock.mock.calls.filter(
+      ([name]) => name === 'mcp_connection_completed'
+    );
+  }
+
+  it('records the account, the client and the assistant when a code is redeemed, and no token', async () => {
+    const { provider, codeRepo } = makeProvider();
+    seedCode(codeRepo, 'the-code');
+
+    const tokens = await provider.exchangeAuthorizationCode(
+      CLIENT,
+      'the-code',
+      undefined,
+      'https://claude.ai/api/mcp/auth_callback'
+    );
+
+    expect(connectionCalls()).toEqual([
+      [
+        'mcp_connection_completed',
+        {
+          userId: 42,
+          props: { assistant: 'claude', client_id: 'client-1' },
+        },
+      ],
+    ]);
+    const recorded = JSON.stringify(trackMock.mock.calls);
+    expect(recorded).not.toContain(tokens.access_token);
+    expect(recorded).not.toContain(tokens.refresh_token);
+    expect(recorded).not.toContain('the-code');
+    expect(recorded).not.toContain('auth_callback');
+  });
+
+  it.each([
+    ['https://claude.ai/api/mcp/auth_callback', 'claude'],
+    ['https://claude.com/api/mcp/auth_callback', 'claude'],
+    ['https://chatgpt.com/connector_platform_oauth_redirect', 'chatgpt'],
+    ['https://chat.openai.com/aip/callback', 'chatgpt'],
+    ['http://localhost:5000/callback', 'loopback'],
+    ['http://127.0.0.1:33418/callback', 'loopback'],
+    ['http://[::1]:8080/callback', 'loopback'],
+    ['https://cursor.example/oauth/callback', 'other'],
+    ['https://notclaude.ai/callback', 'other'],
+    ['https://claude.ai.evil.example/callback', 'other'],
+  ])('records a redirect to %s as %s', async (redirectUri, assistant) => {
+    const { provider, codeRepo } = makeProvider();
+    seedCode(codeRepo, 'code', redirectUri);
+
+    await provider.exchangeAuthorizationCode(
+      CLIENT,
+      'code',
+      undefined,
+      redirectUri
+    );
+
+    expect(connectionCalls()).toEqual([
+      [
+        'mcp_connection_completed',
+        { userId: 42, props: { assistant, client_id: 'client-1' } },
+      ],
+    ]);
+  });
+
+  it('records nothing when the exchange is refused', async () => {
+    const { provider, codeRepo } = makeProvider();
+    seedCode(codeRepo, 'code');
+
+    await expect(
+      provider.exchangeAuthorizationCode(
+        CLIENT,
+        'code',
+        undefined,
+        'https://evil.example/cb'
+      )
+    ).rejects.toThrow(InvalidGrantError);
+
+    expect(connectionCalls()).toEqual([]);
+  });
+
+  it('records a reused code once, for the exchange that got the tokens', async () => {
+    const { provider, codeRepo } = makeProvider();
+    seedCode(codeRepo, 'once');
+    await provider.exchangeAuthorizationCode(
+      CLIENT,
+      'once',
+      undefined,
+      'https://claude.ai/api/mcp/auth_callback'
+    );
+
+    await expect(
+      provider.exchangeAuthorizationCode(
+        CLIENT,
+        'once',
+        undefined,
+        'https://claude.ai/api/mcp/auth_callback'
+      )
+    ).rejects.toThrow(/already used/);
+
+    expect(connectionCalls()).toHaveLength(1);
+  });
+
+  it('records nothing for an exchange that loses a concurrent claim', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const { provider, codeRepo, tokenRepo } = makeProvider();
+    seedCode(codeRepo, 'code');
+    vi.spyOn(tokenRepo, 'redeemAuthorizationCode').mockResolvedValue(false);
+
+    await expect(
+      provider.exchangeAuthorizationCode(
+        CLIENT,
+        'code',
+        undefined,
+        'https://claude.ai/api/mcp/auth_callback'
+      )
+    ).rejects.toThrow(/already used/);
+
+    expect(connectionCalls()).toEqual([]);
+    warn.mockRestore();
+  });
+
+  it('does not record a refresh as a new connection', async () => {
+    const { provider, codeRepo } = makeProvider();
+    seedCode(codeRepo, 'code');
+    const tokens = await provider.exchangeAuthorizationCode(
+      CLIENT,
+      'code',
+      undefined,
+      'https://claude.ai/api/mcp/auth_callback'
+    );
+
+    await provider.exchangeRefreshToken(CLIENT, tokens.refresh_token!);
+
+    expect(connectionCalls()).toHaveLength(1);
+  });
+
+  it('still hands out the tokens when the event cannot be recorded', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    trackMock.mockImplementationOnce(() => {
+      throw new Error('events sink unavailable');
+    });
+    const { provider, codeRepo, tokenRepo } = makeProvider();
+    seedCode(codeRepo, 'code');
+
+    const tokens = await provider.exchangeAuthorizationCode(
+      CLIENT,
+      'code',
+      undefined,
+      'https://claude.ai/api/mcp/auth_callback'
+    );
+
+    expect(tokens).toMatchObject({ token_type: 'bearer' });
+    expect(tokenRepo.access.size).toBe(1);
+    expect(warn).toHaveBeenCalledWith(
+      '[mcp-oauth] could not record a completed connection',
+      { errorClass: 'Error' }
+    );
+    warn.mockRestore();
   });
 });
 
@@ -1712,6 +1897,42 @@ describe('Client ID Metadata Document clients', () => {
         'https://claude.ai/api/mcp/auth_callback'
       )
     ).resolves.toMatchObject({ token_type: 'bearer' });
+  });
+
+  it('records a metadata document client connection under its stored id', async () => {
+    const { provider } = makeCimdProvider([
+      'https://claude.ai/api/mcp/auth_callback',
+    ]);
+    const cimdClient = await provider.clientsStore.getClient(CIMD_ID);
+    const csrf = computeConsentToken('valid-session', TEST_CONSENT_SECRET);
+    const { res, calls } = fakeResponse('valid-session', {
+      method: 'POST',
+      body: { consent: 'approve', csrf },
+    });
+    await provider.authorize(
+      cimdClient!,
+      {
+        codeChallenge: CHALLENGE,
+        redirectUri: 'https://claude.ai/api/mcp/auth_callback',
+      },
+      res
+    );
+    const code = new URL(calls.redirectedTo!).searchParams.get('code')!;
+    trackMock.mockReset();
+
+    await provider.exchangeAuthorizationCode(
+      cimdClient!,
+      code,
+      undefined,
+      'https://claude.ai/api/mcp/auth_callback'
+    );
+
+    expect(trackMock.mock.calls).toEqual([
+      [
+        'mcp_connection_completed',
+        { userId: 42, props: { assistant: 'claude', client_id: STORAGE_ID } },
+      ],
+    ]);
   });
 });
 

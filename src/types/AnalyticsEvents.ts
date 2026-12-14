@@ -185,6 +185,7 @@ export const KNOWN_EVENTS = new Set([
   'subscription_ended_shown',
   'language_changed',
   'mcp_deck_download',
+  'mcp_connection_completed',
   'image_only_photo_deck_shown',
   'image_only_photo_deck_clicked',
   'photo_landing_start_clicked',

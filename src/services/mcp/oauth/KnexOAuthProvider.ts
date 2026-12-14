@@ -28,7 +28,11 @@ import {
 } from '../../../lib/mcp/loginReturn';
 import UsersRepository from '../../../data_layer/UsersRepository';
 import { IMcpOAuthClientRepository } from '../../../data_layer/McpOAuthClientRepository';
-import { IMcpAuthorizationCodeRepository } from '../../../data_layer/McpAuthorizationCodeRepository';
+import {
+  IMcpAuthorizationCodeRepository,
+  StoredAuthorizationCode,
+} from '../../../data_layer/McpAuthorizationCodeRepository';
+import { track } from '../../events/track';
 import {
   IMcpTokenRepository,
   NewTokenPair,
@@ -117,6 +121,54 @@ function grantedScopesFor(
     throw new InvalidScopeError('Requested scope was not granted');
   }
   return named;
+}
+
+type ConnectedAssistant = 'claude' | 'chatgpt' | 'loopback' | 'other';
+
+const LOOPBACK_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]']);
+
+function isHostOrSubdomain(hostname: string, domain: string): boolean {
+  return hostname === domain || hostname.endsWith(`.${domain}`);
+}
+
+function assistantForRedirectUri(redirectUri: string): ConnectedAssistant {
+  const { hostname } = new URL(redirectUri);
+  if (
+    isHostOrSubdomain(hostname, 'claude.ai') ||
+    isHostOrSubdomain(hostname, 'claude.com')
+  ) {
+    return 'claude';
+  }
+  if (
+    isHostOrSubdomain(hostname, 'chatgpt.com') ||
+    hostname === 'chat.openai.com'
+  ) {
+    return 'chatgpt';
+  }
+  if (LOOPBACK_HOSTS.has(hostname)) {
+    return 'loopback';
+  }
+  return 'other';
+}
+
+// Tokens expire and are pruned, so this event is the lasting record that an
+// account finished connecting an assistant. A failed write must not cost the
+// assistant its tokens.
+function recordCompletedConnection(grant: StoredAuthorizationCode): void {
+  try {
+    track('mcp_connection_completed', {
+      userId: grant.user_id,
+      props: {
+        assistant: assistantForRedirectUri(grant.redirect_uri),
+        client_id: grant.client_id,
+      },
+    });
+  } catch (error) {
+    console.warn('[mcp-oauth] could not record a completed connection', {
+      errorClass:
+        error instanceof Error ? error.constructor.name : typeof error,
+    });
+  }
 }
 
 function canonicalResource(value: URL): string {
@@ -484,6 +536,7 @@ export class KnexOAuthProvider implements OAuthServerProvider {
       });
       throw new InvalidGrantError('Authorization code already used');
     }
+    recordCompletedConnection(stored);
     return minted.tokens;
   }
 
