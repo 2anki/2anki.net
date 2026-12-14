@@ -51,9 +51,7 @@ describe('EmailService.sendNotionReconnectEmail', () => {
   it('loads the notion-reconnect template without error', () => {
     expect(NOTION_RECONNECT_TEMPLATE).toContain('Reconnect Notion');
     expect(NOTION_RECONNECT_TEMPLATE).toContain('{{ctaUrl}}');
-    expect(NOTION_RECONNECT_TEMPLATE).toContain(
-      '2anki.net/mascot/navbar-logo.png'
-    );
+    expect(NOTION_RECONNECT_TEMPLATE).toContain('>2anki</td>');
   });
 
   it('sends with the correct subject and recipient', async () => {
@@ -362,9 +360,7 @@ describe('EmailService.sendContactConfirmationEmail', () => {
   }
 
   it('loads the contact-confirmation template with the required blocks', () => {
-    expect(CONTACT_CONFIRMATION_TEMPLATE).toContain(
-      '2anki.net/mascot/navbar-logo.png'
-    );
+    expect(CONTACT_CONFIRMATION_TEMPLATE).toContain('>2anki</td>');
     expect(CONTACT_CONFIRMATION_TEMPLATE).toContain('prefers-color-scheme');
     expect(CONTACT_CONFIRMATION_TEMPLATE).toContain('The 2anki Team');
     expect(CONTACT_CONFIRMATION_TEMPLATE).toContain(

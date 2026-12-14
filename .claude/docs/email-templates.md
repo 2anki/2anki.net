@@ -4,11 +4,9 @@ All templates live in `src/services/EmailService/templates/`. The reference is `
 
 ## Required in every template
 
-**Header row** — mascot logo, identical in all templates:
+**Header row** — text wordmark, identical in all templates. No logo image: SpamAssassin scores a short HTML email that carries an image (`HTML_IMAGE_ONLY_*`):
 ```html
-<td class="email-header" style="text-align: center; padding: 24px; border-bottom: 1px solid #e5e7eb;">
-  <img src="https://2anki.net/mascot/navbar-logo.png" alt="2anki" width="120" style="display: block; margin: 0 auto; height: auto;" />
-</td>
+<td class="email-header" style="text-align: center; padding: 24px; border-bottom: 1px solid #e5e7eb; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size: 24px; font-weight: 700; color: #1f2937;">2anki</td>
 ```
 
 **Dark-mode block** (inside `<style>`):
@@ -79,6 +77,6 @@ The transactional templates (magic-link, reset, convert, convert-link, subscript
 ## What NOT to do
 
 - Do not introduce a template partials system or shared HTML fragments
-- Do not add inline images beyond the mascot header and content-specific images (e.g. YouTube thumbnail in re-engagement)
+- Do not add images to an email. The one exception is a content image in a long email (the YouTube thumbnail in re-engagement); `EmailServiceImageWeight.test.ts` enforces it
 - Do not change `inactivity-warning.html` without also updating this rule and all other templates to match
-- Do not add a new email template without the mascot header, dark-mode block, responsive block, and footer
+- Do not add a new email template without the wordmark header, dark-mode block, responsive block, and footer

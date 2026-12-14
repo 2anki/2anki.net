@@ -35,9 +35,7 @@ describe('EmailService.sendSubscriptionRecoveryEmail', () => {
   }
 
   it('loads the template with the shared structure and no unsubscribe link', () => {
-    expect(SUBSCRIPTION_RECOVERY_TEMPLATE).toContain(
-      '2anki.net/mascot/navbar-logo.png'
-    );
+    expect(SUBSCRIPTION_RECOVERY_TEMPLATE).toContain('>2anki</td>');
     expect(SUBSCRIPTION_RECOVERY_TEMPLATE).toContain(
       'Turn what you study into Anki flashcards.'
     );

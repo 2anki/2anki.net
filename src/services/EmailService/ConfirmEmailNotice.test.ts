@@ -14,7 +14,7 @@ import { CONFIRM_EMAIL_NOTICE_TEMPLATE, EMAIL_CATEGORIES } from './constants';
 
 describe('confirm email notice template', () => {
   it('has the shared header, footer and sign-in placeholder', () => {
-    expect(CONFIRM_EMAIL_NOTICE_TEMPLATE).toContain('mascot/navbar-logo.png');
+    expect(CONFIRM_EMAIL_NOTICE_TEMPLATE).toContain('>2anki</td>');
     expect(CONFIRM_EMAIL_NOTICE_TEMPLATE).toContain(
       'Turn what you study into Anki flashcards.'
     );
