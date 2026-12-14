@@ -141,7 +141,6 @@ afterEach(() => {
 });
 
 function testArmRefusal(plansUrl: string, cards?: number) {
-  const fits = cards == null ? '' : '';
   return {
     message: [
       "This deck was not made or saved, because it would go over this month's free cards.",

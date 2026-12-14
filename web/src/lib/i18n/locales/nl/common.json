@@ -534,9 +534,9 @@
     "connectorIntroSignedOut": "Het deck waar je Claude of ChatGPT om vroeg, overschreed de maandlimiet van het gratis plan en is daarom niet gemaakt. Elke optie hieronder heft de limiet op. Kies je een pass, vul dan bij het afrekenen het e-mailadres van je 2anki-account in, zodat hij bij het gekoppelde account terechtkomt. Vraag daarna opnieuw om het deck.",
     "connectorHeldIntro": "Het deck waar je Claude of ChatGPT om vroeg, staat tot {{date}} opgeslagen in je account bij 2anki. Elke optie hieronder ontgrendelt het volledige deck. Het staat klaar zodra je 2anki na het afrekenen weer opent, en verschijnt dan in Mijn decks.",
     "connectorHeldIntroSignedOut": "Het deck waar je Claude of ChatGPT om vroeg, staat tot {{date}} opgeslagen in je account bij 2anki. Log in met het account dat je hebt gekoppeld en kies daarna een optie hieronder om het volledige deck te ontgrendelen.",
-    "connectorIntroClaimed": "Het deck waar je Claude of ChatGPT om vroeg, ging over de maandlimiet van het gratis plan en is daarom niet gemaakt. Een pas die je hier koopt, gaat naar het 2anki-account dat met je chat is verbonden. Vraag daarna opnieuw om het deck.",
-    "connectorHeldIntroClaimed": "Het deck waar je Claude of ChatGPT om vroeg, staat tot {{date}} opgeslagen in je 2anki-account. Een pas die je hier koopt, gaat naar dat account en ontgrendelt het hele deck.",
-    "connectorClaimPaid": "Betaling ontvangen. Je pas gaat naar het 2anki-account dat met je chat is verbonden. Vraag opnieuw om het deck, of log in om je opgeslagen decks te zien.",
+    "connectorIntroClaimed": "Het deck waar je Claude of ChatGPT om vroeg, ging over de maandlimiet van het gratis plan en is daarom niet gemaakt. Een pass die je hier koopt, gaat naar het 2anki-account dat met je chat is verbonden. Koop een pass en vraag daarna opnieuw om het deck.",
+    "connectorHeldIntroClaimed": "Het deck waar je Claude of ChatGPT om vroeg, staat tot {{date}} opgeslagen in je 2anki-account. Een pass die je hier koopt, gaat naar dat account en ontgrendelt het hele deck.",
+    "connectorClaimPaid": "Betaling ontvangen. Je pass gaat naar het 2anki-account dat met je chat is verbonden. Vraag opnieuw om het deck, of log in om je opgeslagen decks te zien.",
     "connectorClaimSignIn": "Inloggen",
     "morePassesSection": "Langere passes",
     "pricesNote": "Prijzen in USD. Je kaart wordt bij het afrekenen in je lokale valuta belast.",
@@ -983,7 +983,7 @@
       "pass_still_active": "Je pas is nog actief. Koop de volgende wanneer deze afloopt.",
       "pass_still_active_until": "Je pas loopt tot {{date}}. Koop de volgende wanneer deze afloopt.",
       "lapsed_subscription": "De laatste betaling voor je huidige abonnement is niet gelukt. Betaal of beëindig het op je accountpagina en probeer het opnieuw.",
-      "claimed_account_covered": "Het account dat met je chat is verbonden, kan nu geen extra pas krijgen. Log in om te zien waarom.",
+      "claimed_account_covered": "Het account dat met je chat is verbonden, kan nu geen extra pass krijgen. Log in om te zien waarom.",
       "currency_conflict": "Je eerdere abonnement wordt in een andere valuta gefactureerd, dus dit kan nog niet starten. Beëindig het op je accountpagina, of mail support@2anki.net en we zetten je over."
     },
     "lapsed": {

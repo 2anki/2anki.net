@@ -7,10 +7,17 @@ export function forgetConnectorClaim(): void {
 
 // The claim travels in the fragment, which no server or page analytics reads.
 // It is taken out of the address at once so it is not copied or recorded.
+// An expired claim would be refused at checkout, so the page must not promise
+// that the pass reaches the connected account.
+function live(claim: string | null): string | null {
+  const expires = Number(claim?.split('.')[1]);
+  return expires * 1000 > Date.now() ? claim : null;
+}
+
 export function captureConnectorClaim(): string | null {
   const match = FRAGMENT.exec(globalThis.location.hash);
   if (match == null) {
-    return globalThis.sessionStorage.getItem(STORAGE_KEY);
+    return live(globalThis.sessionStorage.getItem(STORAGE_KEY));
   }
   const claim = match[1];
   globalThis.sessionStorage.setItem(STORAGE_KEY, claim);
@@ -19,5 +26,5 @@ export function captureConnectorClaim(): string | null {
     '',
     `${globalThis.location.pathname}${globalThis.location.search}`
   );
-  return claim;
+  return live(claim);
 }

@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 
 import { captureConnectorClaim } from './connectorClaim';
 
-const claim = '42.1800000000.abcDEF_-abcDEF_-abcDEF';
+const claim = '42.9999999999.abcDEF_-abcDEF_-abcDEF';
 
 describe('captureConnectorClaim', () => {
   beforeEach(() => {
@@ -17,6 +17,13 @@ describe('captureConnectorClaim', () => {
     expect(location.hash).toBe('');
     expect(location.search).toBe('?ref=mcp');
     expect(captureConnectorClaim()).toBe(claim);
+  });
+
+  it('drops an expired claim', () => {
+    history.replaceState(null, '', '/pricing#claim_uid=42.1000000000.abc');
+
+    expect(captureConnectorClaim()).toBeNull();
+    expect(location.hash).toBe('');
   });
 
   it('leaves another fragment alone', () => {

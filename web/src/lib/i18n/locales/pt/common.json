@@ -535,7 +535,7 @@
     "connectorHeldIntro": "O baralho que você pediu ao Claude ou ao ChatGPT está salvo na sua conta 2anki até {{date}}. Qualquer plano abaixo desbloqueia o baralho completo. Ele fica pronto na próxima vez que você abrir o 2anki após o pagamento e então aparece em Meus baralhos.",
     "connectorHeldIntroSignedOut": "O baralho que você pediu ao Claude ou ao ChatGPT está salvo na sua conta 2anki até {{date}}. Entre com a conta que você conectou e depois escolha qualquer plano abaixo para desbloquear o baralho completo.",
     "connectorIntroClaimed": "O baralho que você pediu ao Claude ou ao ChatGPT passou do limite mensal do plano gratuito, por isso não foi criado. Um passe comprado aqui vai para a conta 2anki conectada ao seu chat. Depois, peça o baralho de novo.",
-    "connectorHeldIntroClaimed": "O baralho que você pediu ao Claude ou ao ChatGPT está salvo na sua conta 2anki até {{date}}. Um passe comprado aqui vai para essa conta e libera o baralho completo.",
+    "connectorHeldIntroClaimed": "O baralho que você pediu ao Claude ou ao ChatGPT está salvo na sua conta 2anki até {{date}}. Um passe comprado aqui vai para essa conta e desbloqueia o baralho completo.",
     "connectorClaimPaid": "Pagamento recebido. Seu passe vai para a conta 2anki conectada ao seu chat. Peça o baralho de novo ou entre para ver seus baralhos salvos.",
     "connectorClaimSignIn": "Entrar",
     "morePassesSection": "Passes mais longos",

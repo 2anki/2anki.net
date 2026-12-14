@@ -534,9 +534,9 @@
     "connectorIntroSignedOut": "Le paquet que tu as demandé à Claude ou ChatGPT dépassait la limite mensuelle de l'offre gratuite, il n'a donc pas été créé. Chaque offre ci-dessous supprime la limite. Pour un pass, saisis l'e-mail de ton compte 2anki au paiement pour qu'il arrive sur le compte que tu as connecté. Redemande ensuite le paquet.",
     "connectorHeldIntro": "Le paquet que tu as demandé à Claude ou ChatGPT est enregistré sur ton compte 2anki jusqu'à la date du {{date}}. Chaque offre de cette page débloque le paquet complet. Il sera prêt la prochaine fois que tu ouvriras 2anki après le paiement, puis apparaîtra dans Mes paquets.",
     "connectorHeldIntroSignedOut": "Le paquet que tu as demandé à Claude ou ChatGPT est enregistré sur ton compte 2anki jusqu'à la date du {{date}}. Ouvre une session avec le compte que tu as connecté, puis choisis une offre de cette page pour débloquer le paquet complet.",
-    "connectorIntroClaimed": "Le paquet demandé à Claude ou ChatGPT dépassait la limite mensuelle de l'offre gratuite, il n'a donc pas été créé. Un pass acheté ici va au compte 2anki connecté à votre chat. Redemandez ensuite le paquet.",
-    "connectorHeldIntroClaimed": "Le paquet demandé à Claude ou ChatGPT est enregistré sur votre compte 2anki jusqu'au {{date}}. Un pass acheté ici va à ce compte et débloque le paquet complet.",
-    "connectorClaimPaid": "Paiement reçu. Votre pass va au compte 2anki connecté à votre chat. Redemandez le paquet, ou connectez-vous pour voir vos paquets enregistrés.",
+    "connectorIntroClaimed": "Le paquet que tu as demandé à Claude ou ChatGPT dépassait la limite mensuelle de l'offre gratuite, il n'a donc pas été créé. Un pass acheté ici va au compte 2anki connecté à ton chat. Achète un pass, puis redemande le paquet.",
+    "connectorHeldIntroClaimed": "Le paquet que tu as demandé à Claude ou ChatGPT est enregistré sur ton compte 2anki jusqu'au {{date}}. Un pass acheté ici va à ce compte et débloque le paquet complet.",
+    "connectorClaimPaid": "Paiement reçu. Ton pass va au compte 2anki connecté à ton chat. Redemande le paquet, ou connecte-toi pour voir tes paquets enregistrés.",
     "connectorClaimSignIn": "Se connecter",
     "morePassesSection": "Pass plus longs",
     "pricesNote": "Prix en USD. Ta carte est débitée dans ta devise locale au moment du paiement.",
@@ -983,7 +983,7 @@
       "pass_still_active": "Ton pass est encore actif. Achète le suivant quand il expire.",
       "pass_still_active_until": "Ton pass est valable jusqu'au {{date}}. Achète le suivant quand il expire.",
       "lapsed_subscription": "Le dernier paiement de ton forfait actuel n'a pas abouti. Paie-le ou arrête-le sur ta page de compte, puis réessaie.",
-      "claimed_account_covered": "Le compte connecté à votre chat ne peut pas recevoir un autre pass pour le moment. Connectez-vous pour voir pourquoi.",
+      "claimed_account_covered": "Le compte connecté à ton chat ne peut pas recevoir un autre pass pour le moment. Connecte-toi pour voir pourquoi.",
       "currency_conflict": "Ton ancien forfait est facturé dans une autre devise, donc celui-ci ne peut pas encore démarrer. Arrête-le sur ta page de compte, ou écris à support@2anki.net et on te fait passer."
     },
     "lapsed": {

@@ -23,7 +23,7 @@ vi.mock('../../lib/analytics/track', () => ({ track: vi.fn() }));
 
 vi.mock('../../lib/hooks/useCardUsage', () => ({ useCardUsage: () => null }));
 
-const claim = '42.1800000000.abcDEF_-abcDEF_-abcDEF';
+const claim = '42.9999999999.abcDEF_-abcDEF_-abcDEF';
 
 const renderAt = (path: string, hash: string) => {
   Object.defineProperty(globalThis, 'location', {
@@ -62,6 +62,25 @@ describe('PricingPage with a connector claim', () => {
         'mcp-day-first',
         'pricing_page',
         { held_until: '2099-01-01' },
+        claim
+      )
+    );
+  });
+
+  it('buys without the email step when nothing was saved', async () => {
+    renderAt('/pricing/?ref=mcp', `#claim_uid=${claim}`);
+
+    expect(
+      screen.getByText(/Buy a pass, then ask for the deck again/)
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getAllByRole('button', { name: /day pass/i })[0]);
+
+    await waitFor(() =>
+      expect(mockStartPassCheckout).toHaveBeenCalledWith(
+        '24h',
+        'mcp-day-first',
+        'pricing_page',
+        {},
         claim
       )
     );
