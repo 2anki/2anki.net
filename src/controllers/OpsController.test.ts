@@ -932,6 +932,9 @@ describe('OpsController.changeUserEmail', () => {
   it.each([
     [{ currentEmail: 'not-an-email', newEmail: 'new@example.com' }],
     [{ currentEmail: 'old@example.com', newEmail: 'not-an-email' }],
+    [{ currentEmail: 'old@example.com', newEmail: 'new@localhost' }],
+    [{ currentEmail: 'old@example.com', newEmail: 'jane doe@example.com' }],
+    [{ currentEmail: 'old@example.com', newEmail: '<new@example.com>' }],
     [{ newEmail: 'new@example.com' }],
   ])('returns 400 without calling the use case for body %o', async (body) => {
     const execute = vi.fn();

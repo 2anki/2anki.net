@@ -79,6 +79,15 @@ export class MagicLinkRateLimitError extends Error {
   }
 }
 
+export class InvalidEmailError extends Error {
+  readonly code = 'invalid_email';
+
+  constructor() {
+    super('Enter a full email address, like name@example.com.');
+    this.name = 'InvalidEmailError';
+  }
+}
+
 export class MagicLinkSuppressedError extends Error {
   constructor() {
     super('Recipient address is on the suppression list');
@@ -126,7 +135,13 @@ class UsersService {
     signupOrigin?: string | null,
     telemetry?: RegisterTelemetry
   ) {
-    const normalizedEmail = email.toLowerCase();
+    const normalizedEmail = normalizeEmail(email);
+    if (normalizedEmail == null) {
+      console.warn('[signup] refused an address that is not an email', {
+        method: telemetry?.method ?? 'unknown',
+      });
+      throw new InvalidEmailError();
+    }
     const trimmedName = name?.trim() ?? '';
     const resolvedName =
       trimmedName.length > 0 ? trimmedName : normalizedEmail.split('@')[0];
@@ -222,7 +237,7 @@ class UsersService {
         telemetry
       );
     } catch (error) {
-      if (isEmailTakenError(error)) {
+      if (isEmailTakenError(error) || error instanceof InvalidEmailError) {
         return [];
       }
       throw error;
