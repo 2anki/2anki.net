@@ -124,6 +124,14 @@ describe('DocsPage start', () => {
         slug !== 'start-here/what-is-2anki' && slug !== 'cards/image-occlusion'
     );
 
+  it('adds no start to the docs home', () => {
+    renderAt('/documentation/');
+    expect(document.querySelector('input[type="file"]')).toBeNull();
+    expect(
+      screen.queryByRole('link', { name: 'Open the image occlusion tool' })
+    ).toBeNull();
+  });
+
   it('checks a non-empty list of docs left without a start', () => {
     expect(DOCS_WITHOUT_A_START.length).toBeGreaterThan(20);
   });
