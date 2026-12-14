@@ -65,6 +65,9 @@
   },
   "answers": {
     "faqHeading": "Questions fréquentes",
+    "gemini-to-anki": {
+      "uploadPrompt": "Tu as enregistré la réponse de Gemini en fichier .md ou .csv ? Dépose-le ici et obtiens un paquet."
+    },
     "convert-notion-to-anki": {
       "h1": "Comment convertir Notion en cartes Anki",
       "intro": "Notion stocke tes notes. Anki les transforme en système de révision. 2anki fait le pont — tu obtiens un paquet .apkg à partir de n'importe quelle page Notion en moins d'une minute."

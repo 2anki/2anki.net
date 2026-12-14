@@ -65,6 +65,9 @@
   },
   "answers": {
     "faqHeading": "Preguntas frecuentes",
+    "gemini-to-anki": {
+      "uploadPrompt": "¿Guardaste la respuesta de Gemini como archivo .md o .csv? Suéltalo aquí y obtén un mazo."
+    },
     "convert-notion-to-anki": {
       "h1": "Cómo convertir Notion en tarjetas de Anki",
       "intro": "Notion guarda tus notas. Anki las convierte en un sistema de repaso. 2anki tiende el puente entre ambos — obtienes un mazo .apkg de cualquier página de Notion en menos de un minuto."

@@ -954,6 +954,8 @@ const geminiToAnki: AnswerConfig = {
   description:
     'Use Gemini to draft flashcards, then turn them into an Anki deck with 2anki — add the MCP connector if your Gemini client supports it, or upload the answer.',
   h1: 'Turn Gemini answers into Anki flashcards',
+  uploadPrompt:
+    "Saved Gemini's answer as a .md or .csv file? Drop it here and get a deck.",
   intro:
     "Gemini is good at drafting flashcards; 2anki turns them into a deck you study in Anki. If your Gemini client supports MCP servers, add https://2anki.net/mcp and ask for a deck directly. If it does not, copy Gemini's answer into a file and upload it to 2anki — either way you get a .apkg you open in Anki.",
   sections: [

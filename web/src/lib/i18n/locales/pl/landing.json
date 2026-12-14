@@ -65,6 +65,9 @@
   },
   "answers": {
     "faqHeading": "Najczęściej zadawane pytania",
+    "gemini-to-anki": {
+      "uploadPrompt": "Masz odpowiedź Gemini zapisaną w pliku .md lub .csv? Upuść go tutaj i odbierz talię."
+    },
     "convert-notion-to-anki": {
       "h1": "Jak przekonwertować Notion na fiszki Anki",
       "intro": "Notion przechowuje Twoje notatki. Anki zamienia je w system powtórek. 2anki wypełnia lukę — dostajesz talię .apkg z dowolnej strony Notion w niecałą minutę."

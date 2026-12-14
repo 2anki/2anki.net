@@ -56,6 +56,16 @@ describe('AnswersPage block languages under a Japanese app', () => {
     expect(langOf(screen.getByRole('heading', { level: 1 }))).toBe('ja');
   });
 
+  it('shows the Gemini upload prompt in the app language', () => {
+    renderAtSlug('gemini-to-anki');
+    const prompt = screen.getByRole('heading', {
+      name: i18n.t('answers.gemini-to-anki.uploadPrompt', { ns: 'landing' }),
+    });
+    expect(prompt.textContent).toContain('Gemini');
+    expect(prompt.textContent).not.toContain("Saved Gemini's answer");
+    expect(langOf(prompt)).toBe('ja');
+  });
+
   it('marks an untranslated heading and upload prompt as English', () => {
     const config = ANSWERS_PAGES.get('chatgpt-to-anki');
     renderAtSlug('chatgpt-to-anki');
