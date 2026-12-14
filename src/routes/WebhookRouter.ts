@@ -781,17 +781,27 @@ const WebhooksRouter = () => {
               );
 
               if (isAllowlistedProduct) {
-                const lifeTimeCustomer = await stripe.customers.retrieve(
-                  // @ts-ignore: session.customer is string here; Stripe types allow string | Stripe.Customer | Stripe.DeletedCustomer
-                  getCustomerId(session.customer)
-                );
+                // A guest checkout has no customer record. Asking Stripe for
+                // one would fail on every redelivery, so use the payer email
+                // the session carries.
+                const customerId = getCustomerId(session.customer);
+                const lifeTimeCustomer =
+                  customerId == null
+                    ? null
+                    : await stripe.customers.retrieve(customerId);
                 const lifeTimeEmail =
-                  'email' in lifeTimeCustomer ? lifeTimeCustomer.email : null;
+                  lifeTimeCustomer == null
+                    ? (session.customer_details?.email ?? null)
+                    : 'email' in lifeTimeCustomer
+                      ? lifeTimeCustomer.email
+                      : null;
+                const customerIdHash =
+                  customerId == null ? null : hashToken(customerId);
 
                 if (lifeTimeEmail == null) {
                   console.error(
                     '[webhook] checkout.session.completed: lifetime customer has no email; quota not unlocked',
-                    { customer_id_hash: hashToken(lifeTimeCustomer.id) }
+                    { customer_id_hash: customerIdHash }
                   );
                 } else {
                   const users = new UsersRepository(getDatabase());
@@ -806,7 +816,7 @@ const WebhooksRouter = () => {
                       code: 'unlinked_lifetime_payment',
                       context: {
                         email_hash: hashToken(lifeTimeEmail),
-                        customer_id_hash: hashToken(lifeTimeCustomer.id),
+                        customer_id_hash: customerIdHash,
                       },
                     });
                     console.error(

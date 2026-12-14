@@ -1772,6 +1772,56 @@ describe('WebhookRouter — lifetime product-ID allowlist', () => {
     errorSpy.mockRestore();
   });
 
+  it('unlocks a guest lifetime purchase from the session email', async () => {
+    const stripeIntegration = stripeIntegrationMock as unknown as {
+      getCustomerId: Mock;
+    };
+    stripeIntegration.getCustomerId.mockReturnValueOnce(undefined);
+    mockSessionsRetrieve.mockResolvedValue({
+      id: 'cs_lifetime_test',
+      line_items: { data: [{ price: { product: LIFETIME_PRODUCT_ID } }] },
+    });
+    const event = makeLifetimeEvent(LIFETIME_PRODUCT_ID);
+    Object.assign(event.data.object, {
+      customer: null,
+      customer_details: { email: 'guest@example.com' },
+    });
+    mockWebhookEvent = event;
+
+    const res = await postWebhookLifetime();
+
+    expect(res.status).toBe(200);
+    expect(mockCustomersRetrieve).not.toHaveBeenCalled();
+    expect(mockUpdatePatreonByEmail).toHaveBeenCalledWith(
+      'guest@example.com',
+      true
+    );
+  });
+
+  it('retries an unmatched high-value subscription checkout when Stripe cannot be read', async () => {
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    mockSessionsRetrieve
+      .mockRejectedValueOnce(new Error('stripe down'))
+      .mockResolvedValueOnce({
+        id: 'cs_lifetime_test',
+        line_items: { data: [{ price: { product: 'prod_annual' } }] },
+      });
+    const event = makeLifetimeEvent(undefined);
+    Object.assign(event.data.object, {
+      mode: 'subscription',
+      metadata: { user_id: '1', interval: 'year' },
+    });
+    mockWebhookEvent = event;
+
+    const failed = await postWebhookLifetime();
+    const redelivered = await postWebhookLifetime();
+
+    expect(failed.status).toBe(500);
+    expect(redelivered.status).toBe(200);
+    expect(mockUpdatePatreonByEmail).not.toHaveBeenCalled();
+    errorSpy.mockRestore();
+  });
+
   it('logs an unlocked lifetime purchase without the payer address', async () => {
     const infoSpy = vi.spyOn(console, 'info').mockImplementation(() => {});
     mockSessionsRetrieve.mockResolvedValue({

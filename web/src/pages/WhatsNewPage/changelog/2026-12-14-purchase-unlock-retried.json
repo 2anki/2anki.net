@@ -2,5 +2,5 @@
   "id": "2026-12-14-purchase-unlock-retried",
   "date": "2026-12-14",
   "type": "fix",
-  "title": "A credit pack or lifetime purchase that fails to unlock is retried until it does"
+  "title": "Credit packs and lifetime access reach your account even when the first try to add them fails"
 }
