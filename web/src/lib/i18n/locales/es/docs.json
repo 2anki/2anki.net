@@ -33,5 +33,8 @@
     "startHere": "Empieza aquí",
     "popular": "Páginas populares",
     "footer": "¿Atascado? Escribe a <email>support@2anki.net</email> o <issue>abre un issue en GitHub</issue>."
+  },
+  "start": {
+    "imageOcclusion": "Abrir la herramienta de oclusión de imágenes"
   }
 }

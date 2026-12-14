@@ -9,6 +9,7 @@ import { DocsSearchTrigger } from './DocsSearchTrigger';
 import { DocsSearch } from './DocsSearch';
 import { loadDoc, resolveSlug } from './loader';
 import { buildDocDescription, buildDocTitle } from './docMeta';
+import type { ErrorHandlerType } from '../../components/errors/helpers/getErrorMessage';
 import { canonicalUrl } from '../../lib/seo/canonicalUrl';
 import { useCanonicalLink } from '../../lib/seo/useCanonicalLink';
 import { pinDocumentLanguage } from '../../lib/i18n/documentLanguage';
@@ -33,7 +34,11 @@ function isTypingTarget(target: EventTarget | null): boolean {
   return tag === 'INPUT' || tag === 'TEXTAREA' || target.isContentEditable;
 }
 
-export default function DocsPage() {
+interface DocsPageProps {
+  setErrorMessage: ErrorHandlerType;
+}
+
+export default function DocsPage({ setErrorMessage }: Readonly<DocsPageProps>) {
   const params = useParams();
   const { i18n } = useTranslation();
   const appLanguage = useAppLanguage();
@@ -91,7 +96,11 @@ export default function DocsPage() {
       <DocsSearch isOpen={searchOpen} onClose={closeSearch} />
 
       <main className={styles.main}>
-        {slug ? <DocContent slug={slug} /> : <DocsHome />}
+        {slug ? (
+          <DocContent slug={slug} setErrorMessage={setErrorMessage} />
+        ) : (
+          <DocsHome />
+        )}
       </main>
     </div>
   );

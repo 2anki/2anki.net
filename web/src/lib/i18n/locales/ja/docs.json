@@ -33,5 +33,8 @@
     "startHere": "ここから始める",
     "popular": "人気のページ",
     "footer": "困ったときは <email>support@2anki.net</email> にメールするか、<issue>GitHub で Issue を開いてください</issue>。"
+  },
+  "start": {
+    "imageOcclusion": "画像で隠す問題のツールを開く"
   }
 }

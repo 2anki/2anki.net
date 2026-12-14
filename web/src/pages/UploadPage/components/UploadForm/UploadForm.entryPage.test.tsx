@@ -200,6 +200,7 @@ describe('UploadForm tells the server where an upload started', () => {
     ['/upload', 'upload'],
     ['/notion-to-anki', 'landing'],
     ['/answers/pdf-to-anki', 'answers'],
+    ['/documentation/start-here/what-is-2anki/', 'docs'],
   ])(
     'sends a file chosen on %s as chosen on the %s page',
     async (pathname, page) => {

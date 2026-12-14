@@ -12,6 +12,8 @@ import {
   buildDocTitle,
 } from '../src/pages/DocsPage/docMeta';
 import type { DocFrontmatter } from '../src/pages/DocsPage/loader';
+import { DOC_STARTS } from '../src/pages/DocsPage/docStarts';
+import englishDocsStrings from '../src/lib/i18n/locales/en/docs.json';
 import { rewriteHead } from './prerenderLandingPages';
 
 export const DOCS_CONTENT_DIR = join(
@@ -89,13 +91,28 @@ function renderMain(children: ReactNode[]): string {
   );
 }
 
-function docBody(doc: DocSource): string {
+function staticStart(slug: string): ReactNode {
+  const start = DOC_STARTS.get(slug);
+  if (start?.kind !== 'link') return null;
+  return createElement(
+    'p',
+    { key: 'start' },
+    createElement(
+      'a',
+      { href: start.href },
+      englishDocsStrings.start[start.labelKey]
+    )
+  );
+}
+
+function docBody(slug: string, doc: DocSource): string {
   const { title, description } = doc.frontmatter;
   return renderMain([
     title ? createElement('h1', { key: 'title' }, title) : null,
     description
       ? createElement('p', { key: 'description' }, description)
       : null,
+    staticStart(slug),
     createElement(
       Markdown,
       {
@@ -202,7 +219,7 @@ export function emitDocsPages(
             buildDocDescription(doc.frontmatter, doc.body) ??
             buildDocTitle(doc.frontmatter.title),
         },
-        docBody(doc)
+        docBody(slug, doc)
       )
     );
   }

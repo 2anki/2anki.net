@@ -114,6 +114,22 @@ describe('emitDocsPages', () => {
     expect(html).toContain('<strong>Embed images in cards</strong>');
   });
 
+  it('links the image occlusion doc to its tool before the video, before the app loads', () => {
+    const html = page('cards/image-occlusion');
+    const start = html.indexOf(
+      '<a href="/image-occlusion/">Open the image occlusion tool</a>'
+    );
+    expect(start).toBeGreaterThan(html.indexOf('<h1>Image occlusion</h1>'));
+    expect(start).toBeLessThan(html.indexOf('<iframe'));
+  });
+
+  it.each(docSlugs.filter((slug) => slug !== 'cards/image-occlusion'))(
+    'adds no start link to %s',
+    (slug) => {
+      expect(page(slug)).not.toContain('Open the image occlusion tool');
+    }
+  );
+
   it('drops callout fences instead of printing them as text', () => {
     const html = page('start-here/upload-a-file');
     expect(html).not.toContain(':::');

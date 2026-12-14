@@ -1,6 +1,7 @@
 import { render } from '@testing-library/react';
 import { HelmetProvider } from 'react-helmet-async';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { describe, expect, it } from 'vitest';
 import { answersWithRedirect } from '../../../scripts/internalLinkRedirects';
 import { DocContent } from './DocContent';
@@ -18,11 +19,18 @@ function redirectingHrefs(container: HTMLElement): string[] {
 
 function renderDoc(slug: string, entry = `/documentation/${slug}/`) {
   return render(
-    <MemoryRouter initialEntries={[entry]}>
-      <Routes>
-        <Route path="/documentation/*" element={<DocContent slug={slug} />} />
-      </Routes>
-    </MemoryRouter>
+    <QueryClientProvider client={new QueryClient()}>
+      <MemoryRouter initialEntries={[entry]}>
+        <Routes>
+          <Route
+            path="/documentation/*"
+            element={
+              <DocContent slug={slug} setErrorMessage={() => undefined} />
+            }
+          />
+        </Routes>
+      </MemoryRouter>
+    </QueryClientProvider>
   );
 }
 
@@ -48,7 +56,10 @@ describe('docs links point at the final URL', () => {
       <HelmetProvider>
         <MemoryRouter initialEntries={[entry]}>
           <Routes>
-            <Route path="/documentation/*" element={<DocsPage />} />
+            <Route
+              path="/documentation/*"
+              element={<DocsPage setErrorMessage={() => undefined} />}
+            />
           </Routes>
         </MemoryRouter>
       </HelmetProvider>

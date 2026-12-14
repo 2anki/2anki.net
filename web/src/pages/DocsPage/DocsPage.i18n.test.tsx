@@ -47,7 +47,12 @@ describe('Docs chrome in German', () => {
         <Routes>
           <Route
             path="/documentation/*"
-            element={<DocContent slug="unknown-slug-zzz" />}
+            element={
+              <DocContent
+                slug="unknown-slug-zzz"
+                setErrorMessage={() => undefined}
+              />
+            }
           />
         </Routes>
       </MemoryRouter>

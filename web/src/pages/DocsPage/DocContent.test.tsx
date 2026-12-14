@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { describe, expect, it } from 'vitest';
 import { DocContent } from './DocContent';
 
@@ -7,7 +8,10 @@ function renderAt(slug: string, path = '/documentation/*') {
   return render(
     <MemoryRouter initialEntries={[`/documentation/${slug}`]}>
       <Routes>
-        <Route path={path} element={<DocContent slug={slug} />} />
+        <Route
+          path={path}
+          element={<DocContent slug={slug} setErrorMessage={() => undefined} />}
+        />
       </Routes>
     </MemoryRouter>
   );
@@ -67,13 +71,22 @@ const wrapTextNodesInFont = (root: HTMLElement) => {
   }
 };
 
+const queryClient = new QueryClient();
+
 function docAt(slug: string) {
   return (
-    <MemoryRouter initialEntries={[`/documentation/${slug}`]}>
-      <Routes>
-        <Route path="/documentation/*" element={<DocContent slug={slug} />} />
-      </Routes>
-    </MemoryRouter>
+    <QueryClientProvider client={queryClient}>
+      <MemoryRouter initialEntries={[`/documentation/${slug}`]}>
+        <Routes>
+          <Route
+            path="/documentation/*"
+            element={
+              <DocContent slug={slug} setErrorMessage={() => undefined} />
+            }
+          />
+        </Routes>
+      </MemoryRouter>
+    </QueryClientProvider>
   );
 }
 
