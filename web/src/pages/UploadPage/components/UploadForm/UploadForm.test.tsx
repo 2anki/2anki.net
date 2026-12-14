@@ -15360,11 +15360,55 @@ describe('UploadForm PDF with no readable text', () => {
       ).toBeInTheDocument();
       expect(sentFallback(fetchMock)).toBe('ask');
     });
+
+    it('makes two pages per card after the AI preview, without asking', async () => {
+      const fetchMock = vi
+        .fn()
+        .mockResolvedValueOnce({
+          redirected: false,
+          status: 200,
+          headers: new Headers({
+            'Content-Type': 'application/json',
+            'X-Upload-Owner': 'none',
+          }),
+          json: () =>
+            Promise.resolve({
+              kind: 'ai_preview',
+              cardCount: 1,
+              cards: [{ front: 'What is osmosis?', back: 'Water moving' }],
+            }),
+        })
+        .mockResolvedValueOnce(deckResponse({ 'X-Pdf-Fallback': 'pairs' }));
+      vi.stubGlobal('fetch', fetchMock);
+      const { container } = renderUploadForm(
+        <UploadForm setErrorMessage={vi.fn()} aiOn />
+      );
+      selectFile(container, 'slides.pdf');
+      await submitForm(container);
+
+      fireEvent.click(
+        await screen.findByRole('button', { name: 'Continue without AI' })
+      );
+
+      expect(await screen.findByText(pagePairsNote)).toBeInTheDocument();
+      const afterGate = fetchMock.mock.calls[1][1].body as FormData;
+      expect(afterGate.get('claude-ai-flashcards')).toBe('false');
+      expect(afterGate.get('pdf-fallback')).toBe('pairs');
+      expect(
+        screen.getByRole('button', { name: 'Make one card per page instead' })
+      ).toBeInTheDocument();
+    });
   });
 
-  it('asks a signed-in free account, and offers no switch on the deck', async () => {
+  it.each([
+    { who: 'a free account', locals: { subscriber: false } },
+    {
+      who: 'a paying account',
+      locals: { subscriber: true, passKind: '120d' },
+    },
+  ])('asks $who, and offers no switch on the deck', async ({ locals }) => {
     mockUseUserLocals.mockReturnValue({
-      data: { user: { id: 7 }, locals: { subscriber: false } },
+      data: { user: { id: 7 }, locals },
       isLoading: false,
       error: null,
       isError: false,
