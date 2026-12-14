@@ -1,12 +1,15 @@
+const CLASSIFIED_LINE_CHARS = 300;
+const CLASSIFIED_LINES = 2000;
+
 const LINE_SHAPES = [
   ['heading', /^#{1,6}(\s|$)/],
   ['accepted', / - | = |\t/],
-  ['qa_label', /^(q|a|question|answer)\s*\d*\s*[:.)]/i],
+  ['qa_label', /^(?:q|a|question|answer)\s*(?:\d+\s*)?[:.)]/i],
   ['numbered', /^\(?\d{1,3}[.)]\s*\S/],
   ['bullet', /^[-*•]\s*\S/],
   ['colon', /^[^:]{1,80}:\s*\S/],
   ['arrow_or_pipe', /->|=>|→|\|/],
-  ['dash', /\S\s*[–—]\s*\S|\S -\S|\S- \S/],
+  ['dash', /\S\s{0,3}[–—]\s{0,3}\S|\S -\S|\S- \S/],
   ['question', /\?$/],
 ] as const;
 
@@ -18,7 +21,8 @@ export interface PlainTextLineShape {
 }
 
 function shapeOf(line: string): LineShape {
-  const match = LINE_SHAPES.find(([, pattern]) => pattern.test(line));
+  const prefix = line.slice(0, CLASSIFIED_LINE_CHARS);
+  const match = LINE_SHAPES.find(([, pattern]) => pattern.test(prefix));
   return match == null ? 'prose' : match[0];
 }
 
@@ -45,7 +49,7 @@ export function plainTextLineShape(text: string): PlainTextLineShape {
     return { text_line_shape: 'empty', text_line_count_bucket: '0' };
   }
   const counts = new Map<LineShape, number>();
-  for (const line of lines) {
+  for (const line of lines.slice(0, CLASSIFIED_LINES)) {
     const shape = shapeOf(line);
     counts.set(shape, (counts.get(shape) ?? 0) + 1);
   }

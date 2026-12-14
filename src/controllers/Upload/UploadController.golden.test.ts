@@ -2625,6 +2625,42 @@ describe('the connector at the monthly card limit', () => {
     expect(fromUtf16).toEqual(fromUtf8);
   }, 40_000);
 
+  it('records a text file fetched by link that makes no cards as one connector empty-deck failure', async () => {
+    atCardsUsed(0);
+    connectorFetch.body = Buffer.from(UPLOADS.colonList.body);
+    const server = buildMcpServer({
+      owner: String(OWNER),
+      locals: freeLocals,
+      toolsService: connector(),
+      recordToolCall: () => undefined,
+      recordToolResult: () => undefined,
+    });
+    const handler = (
+      server as unknown as {
+        _registeredTools: Record<
+          string,
+          { handler: (args: Record<string, unknown>) => Promise<unknown> }
+        >;
+      }
+    )._registeredTools.convert_to_deck.handler;
+
+    await handler({ url: 'https://example.com/Golden%20Colon.txt' });
+
+    expect(
+      recordedEvents.filter((event) => event.name === 'conversion_failed')
+    ).toEqual([
+      {
+        name: 'conversion_failed',
+        props: expect.objectContaining({
+          reason: 'empty_deck',
+          entry: 'mcp',
+          input_format: 'txt',
+          text_line_shape: 'colon',
+        }),
+      },
+    ]);
+  }, 20_000);
+
   it('keeps a signed-in Drive deck cut at the limit marked as not from the connector', async () => {
     const result = await driveImport('large', {
       ...signedInFree,
@@ -3007,6 +3043,11 @@ describe('a text upload the parser makes no cards from', () => {
     ['signed-in free', signedInFree],
     ['signed-in free with no cards left', { ...signedInFree, cardsUsed: 100 }],
     ['paying', payingAccount],
+    ['the native app', { ...signedInFree, fields: { source: 'app' } }],
+    [
+      'signed-out with AI on when no sample came back',
+      { ...signedOut, fields: AI_ON, previewReply: '[]' },
+    ],
   ] as [string, Population][])(
     'records one empty-deck failure with the line shape for %s',
     async (_label, who) => {

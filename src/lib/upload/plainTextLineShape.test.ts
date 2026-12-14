@@ -54,6 +54,30 @@ describe('plainTextLineShape', () => {
     ).toEqual({ text_line_shape: 'colon', text_line_count_bucket: '1' });
   });
 
+  it.each([
+    ['a', 'a' + ' '.repeat(200_000) + 'x'],
+    ['q', 'Question' + ' 1'.repeat(100_000) + 'x'],
+    ['dash', 'x' + ' '.repeat(200_000) + 'y'],
+  ])(
+    'reads a long whitespace line after %s in linear time',
+    (_label, line) => {
+      expect(plainTextLineShape(line).text_line_shape).toBe('prose');
+    },
+    1_000
+  );
+
+  it('names the shape from the first 2000 lines and counts them all', () => {
+    const text = [
+      ...Array.from({ length: 2000 }, (_, i) => `Term ${i}: meaning`),
+      ...Array.from({ length: 3000 }, (_, i) => `${i + 1}. A question`),
+    ].join('\n');
+
+    expect(plainTextLineShape(text)).toEqual({
+      text_line_shape: 'colon',
+      text_line_count_bucket: '200+',
+    });
+  });
+
   it('reads a file with no text as empty', () => {
     expect(plainTextLineShape(' \n\n\t\n')).toEqual({
       text_line_shape: 'empty',
