@@ -175,7 +175,10 @@ export async function gracefulShutdown(
 
   phase = 'Magic-link deliveries';
   await timedPhase('Magic-link deliveries', async () => {
-    await drainMagicLinkDeliveries(MAGIC_LINK_DRAIN_TIMEOUT_MS);
+    const untilDeadline = startedAt + HTTP_CLOSE_DEADLINE_MS - Date.now();
+    await drainMagicLinkDeliveries(
+      Math.max(0, Math.min(MAGIC_LINK_DRAIN_TIMEOUT_MS, untilDeadline))
+    );
   });
 
   // After the pool so the worker threads have finished flushing their own usage

@@ -335,6 +335,45 @@ describe('gracefulShutdown', () => {
     vi.useRealTimers();
   });
 
+  it('gives the magic-link drain only what is left before the deadline so the database still closes before the hard exit', async () => {
+    vi.useFakeTimers();
+    const warnSpy = vi
+      .spyOn(console, 'warn')
+      .mockImplementation(() => undefined);
+    let releasePool: (() => void) | undefined;
+    drainMock.mockReturnValue(
+      new Promise<void>((resolve) => {
+        releasePool = resolve;
+      })
+    );
+    const { server } = holdingServer();
+    const { db, destroyCalls } = fakeDatabase();
+
+    void gracefulShutdown('SIGINT', server, db);
+    await vi.advanceTimersByTimeAsync(POOL_DRAIN_TIMEOUT_MS);
+    queueMagicLinkDelivery(
+      'learner@example.com',
+      'login',
+      () => new Promise(() => undefined)
+    );
+    releasePool!();
+    await vi.advanceTimersByTimeAsync(
+      HTTP_CLOSE_DEADLINE_MS - POOL_DRAIN_TIMEOUT_MS + 1
+    );
+    await vi.advanceTimersByTimeAsync(
+      SHUTDOWN_TIMEOUT_MS - HTTP_CLOSE_DEADLINE_MS - 2
+    );
+
+    expect(infoSpy).toHaveBeenCalledWith(
+      expect.stringMatching(/^Magic-link deliveries drained in [01]ms$/)
+    );
+    expect(destroyCalls.count).toBe(1);
+    expect(exitSpy).toHaveBeenCalledWith(0);
+    expect(exitSpy).not.toHaveBeenCalledWith(1);
+    warnSpy.mockRestore();
+    vi.useRealTimers();
+  });
+
   it('does not warn about a sever when HTTP closed before the pool drained', async () => {
     vi.useFakeTimers();
     const warnSpy = vi

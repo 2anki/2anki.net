@@ -19,11 +19,13 @@ const logged = (spy: MockInstance, outcome: string) =>
   );
 
 let info: MockInstance;
+let warn: MockInstance;
 let error: MockInstance;
 
 beforeEach(() => {
   resetMagicLinkDeliveriesForTesting();
   info = vi.spyOn(console, 'info').mockImplementation(() => undefined);
+  warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
   error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
 });
 
@@ -78,7 +80,7 @@ describe('queueMagicLinkDelivery', () => {
     expect(accepted).toBe(false);
     await Promise.resolve();
     expect(delivered).toEqual([]);
-    expect(logged(info, 'queue_full')).toEqual([
+    expect(logged(warn, 'queue_full')).toEqual([
       [
         'password_reset.magic_link',
         { outcome: 'queue_full', purpose: 'password_reset' },

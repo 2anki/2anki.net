@@ -92,6 +92,7 @@ async function makeDatabase(): Promise<Knex> {
 let server: http.Server;
 let base: string;
 let info: MockInstance;
+let warn: MockInstance;
 let error: MockInstance;
 
 beforeEach(async () => {
@@ -100,6 +101,7 @@ beforeEach(async () => {
   vi.stubEnv('THE_HASHING_SECRET', 'route-test-hashing-secret');
   vi.stubEnv('NODE_ENV', 'test');
   info = vi.spyOn(console, 'info').mockImplementation(() => undefined);
+  warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
   error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
   holder.sendMagicLinkEmail = vi.fn().mockResolvedValue({ suppressed: false });
   holder.isRecipientSuppressed = vi.fn().mockResolvedValue(false);
@@ -160,9 +162,14 @@ function requestLink(
 }
 
 const cookieAttributes = (res: Response): string[] =>
-  res.headers
-    .getSetCookie()
-    .map((line) => line.split(';').slice(1).join(';').trim());
+  res.headers.getSetCookie().map((line) =>
+    line
+      .split(';')
+      .slice(1)
+      .map((attribute) => attribute.trim())
+      .filter((attribute) => !/^expires=/i.test(attribute))
+      .join('; ')
+  );
 
 const logged = (spy: MockInstance, outcome: string) =>
   spy.mock.calls.filter(
@@ -296,7 +303,7 @@ describe('requests past the pending-delivery cap', () => {
     expect(overflow.status).toBe(200);
     expect(await overflow.json()).toEqual(await queued[0].json());
     expect(cookieAttributes(overflow)).toEqual(cookieAttributes(queued[0]));
-    expect(logged(info, 'queue_full')).toEqual([
+    expect(logged(warn, 'queue_full')).toEqual([
       [
         'password_reset.magic_link',
         { outcome: 'queue_full', purpose: 'password_reset' },

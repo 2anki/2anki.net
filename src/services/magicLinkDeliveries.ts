@@ -40,7 +40,7 @@ export function queueMagicLinkDelivery(
 ): boolean {
   const owner = state;
   if (owner.pending >= MAX_PENDING_MAGIC_LINK_DELIVERIES) {
-    console.info('password_reset.magic_link', {
+    console.warn('password_reset.magic_link', {
       outcome: 'queue_full',
       purpose,
     });
