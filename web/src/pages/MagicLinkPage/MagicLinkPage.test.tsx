@@ -308,7 +308,7 @@ describe('MagicLinkPage', () => {
       ok: false,
       json: () => Promise.resolve({ message: 'Expired' }),
     });
-    mockRequestMagicLink.mockResolvedValue({ ok: true, status: 200 });
+    mockRequestMagicLink.mockResolvedValue(answer(200, { message: 'ok' }));
     renderMagicLinkPage(
       '?token=bad&redirect=%2Fmcp%2Fauthorize%3Fclient_id%3Dabc'
     );
@@ -326,6 +326,60 @@ describe('MagicLinkPage', () => {
       'login',
       '/mcp/authorize?client_id=abc'
     );
+  });
+
+  it('points to support under the sent confirmation in case nothing arrives', async () => {
+    mockValidateMagicToken.mockResolvedValue({
+      ok: false,
+      json: () => Promise.resolve({ message: 'Expired' }),
+    });
+    mockRequestMagicLink.mockResolvedValue(answer(200, { message: 'ok' }));
+    renderMagicLinkPage('?token=bad');
+
+    fireEvent.change(await screen.findByPlaceholderText('Email address'), {
+      target: { value: 'reader@example.com' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Send a new link' }));
+
+    expect(
+      await screen.findByText(
+        (_, element) =>
+          element?.tagName === 'P' &&
+          element.textContent ===
+            "Still nothing after checking spam? Email support@2anki.net — we'll get you in."
+      )
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('link', { name: 'support@2anki.net' })
+    ).toHaveAttribute('href', 'mailto:support@2anki.net');
+  });
+
+  it('says the address cannot be emailed when the resend is suppressed, instead of claiming it was sent', async () => {
+    mockValidateMagicToken.mockResolvedValue({
+      ok: false,
+      json: () => Promise.resolve({ message: 'Expired' }),
+    });
+    mockRequestMagicLink.mockResolvedValue(
+      answer(200, { message: 'suppressed', suppressed: true })
+    );
+    renderMagicLinkPage('?token=bad');
+
+    fireEvent.change(await screen.findByPlaceholderText('Email address'), {
+      target: { value: 'reader@example.com' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Send a new link' }));
+
+    expect(
+      await screen.findByText(
+        "We can't email reader@example.com: this address bounced an earlier email or unsubscribed. Write to support@2anki.net to restore it."
+      )
+    ).toHaveAttribute('role', 'alert');
+    expect(
+      screen.queryByText(/A new link has been sent/)
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Send a new link' })
+    ).toBeInTheDocument();
   });
 
   it('says a new link could not be sent when the resend fails', async () => {
