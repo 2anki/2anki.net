@@ -9,7 +9,10 @@ import { resolveClientIp } from '../../lib/rateLimit/ipHelpers';
 import { buildUnknownPythonErrorContext } from '../../lib/anki/scrubPythonRawOutput';
 import { isLimitError } from '../../lib/misc/isLimitError';
 import { isExpectedClientFault } from '../../lib/misc/isExpectedClientFault';
-import { isDatabaseConnectionFault } from '../../lib/misc/isDatabaseConnectionFault';
+import {
+  isDatabaseConnectionFault,
+  withoutQueryText,
+} from '../../lib/misc/isDatabaseConnectionFault';
 import { EmailSendError } from '../../services/EmailService/sendMail';
 import { isStripeAccessError } from '../../lib/misc/isStripeAccessError';
 import { redactConnectorDeckIds } from '../../lib/log/redactConnectorDeckIds';
@@ -55,8 +58,14 @@ export const makeServerErrorRecorder = (
   release: string | null = null
 ): ServerErrorRecorder => {
   return async (err: Error, req: Request, res: Response): Promise<void> => {
-    const message = redactStripeIds(err?.message ?? String(err));
-    const stack = err?.stack == null ? null : redactStripeIds(err.stack);
+    const loggable = err instanceof Error ? withoutQueryText(err) : err;
+    const message = redactConnectorDeckIds(
+      redactStripeIds(loggable?.message ?? String(err))
+    );
+    const stack =
+      loggable?.stack == null
+        ? null
+        : redactConnectorDeckIds(redactStripeIds(loggable.stack));
     try {
       const messageHash = sha256(message);
       const ipHash = sha256(resolveClientIp(req));

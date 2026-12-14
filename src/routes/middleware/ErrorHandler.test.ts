@@ -623,6 +623,56 @@ describe('ErrorHandler', () => {
     errorSpy.mockRestore();
   });
 
+  test('a database socket reset seen while writing responds 500 without the query text', async () => {
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const res = makeResponse(false);
+    const socketReset = Object.assign(
+      new Error(
+        `select * from "users" where "email" = 'reader@example.com' limit 1 - write ECONNRESET`
+      ),
+      { code: 'ECONNRESET', errno: -104 }
+    );
+
+    await ErrorHandler(
+      res as unknown as express.Response,
+      makeRequest(),
+      socketReset
+    );
+
+    expect(res.statusCode).toBe(500);
+    expect(res.body).toEqual({
+      code: 'unknown',
+      message:
+        'Something broke on our end. Try again — if it keeps failing, email support@2anki.net.',
+    });
+    expect(JSON.stringify(res.body)).not.toContain('select');
+    errorSpy.mockRestore();
+  });
+
+  test('logs a database connection fault without the query or its bound values', async () => {
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const infoSpy = vi.spyOn(console, 'info').mockImplementation(() => {});
+    const socketReset = Object.assign(
+      new Error(
+        `select * from "users" where "email" = 'reader@example.com' limit 1 - write ECONNRESET`
+      ),
+      { code: 'ECONNRESET', errno: -104 }
+    );
+
+    await ErrorHandler(
+      makeResponse(false) as unknown as express.Response,
+      makeRequest(),
+      socketReset
+    );
+
+    const logged = errorSpy.mock.calls.map((call) => call.join(' ')).join('\n');
+    expect(logged).toContain('write ECONNRESET');
+    expect(logged).not.toContain('reader@example.com');
+    expect(logged).not.toContain('select');
+    errorSpy.mockRestore();
+    infoSpy.mockRestore();
+  });
+
   test('a database connection timeout responds 500 without the query text', async () => {
     const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
     const res = makeResponse(false);

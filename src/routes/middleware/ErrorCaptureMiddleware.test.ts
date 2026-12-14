@@ -491,6 +491,77 @@ describe('makeErrorCaptureMiddleware', () => {
     expect(next).toHaveBeenCalledWith(socketReset);
   });
 
+  it('records a database socket reset seen while writing, which is our fault', async () => {
+    const repo = makeRepository();
+    const middleware = makeErrorCaptureMiddleware(repo);
+    const next = makeNext();
+    const socketReset = Object.assign(
+      new Error('select 1 - write ECONNRESET'),
+      { code: 'ECONNRESET', errno: -104 }
+    );
+
+    await middleware(socketReset, makeReq('/api/upload'), makeRes(), next);
+
+    expect(repo.inserts).toHaveLength(1);
+    expect(repo.inserts[0]).toMatchObject({
+      source: 'server',
+      url: '/api/upload',
+    });
+    expect(next).toHaveBeenCalledWith(socketReset);
+  });
+
+  it('stores only the fault of a database connection fault, not the query or its values', async () => {
+    const repo = makeRepository();
+    const middleware = makeErrorCaptureMiddleware(repo);
+    const next = makeNext();
+    const query = `select * from "users" where "email" = 'reader@example.com' limit 1 - write ECONNRESET`;
+    const socketReset = Object.assign(new Error(query), {
+      code: 'ECONNRESET',
+      errno: -104,
+    });
+
+    await middleware(socketReset, makeReq('/api/upload'), makeRes(), next);
+
+    expect(repo.inserts[0].message).toBe('write ECONNRESET');
+    expect(repo.inserts[0].stack).toContain('write ECONNRESET');
+    expect(repo.inserts[0].stack).not.toContain('reader@example.com');
+    expect(next).toHaveBeenCalledWith(socketReset);
+    expect(socketReset.message).toBe(query);
+  });
+
+  it('keeps the query out of the outage fallback payload', async () => {
+    const repo = makeRepository();
+    repo.existsWithinWindow = async () => {
+      throw new Error('db down');
+    };
+    const fallback: FallbackErrorPayload[] = [];
+    const middleware = makeErrorCaptureMiddleware(repo, (payload) =>
+      fallback.push(payload)
+    );
+    const socketReset = new Error(
+      `select * from "users" where "email" = 'reader@example.com' - Connection terminated unexpectedly`
+    );
+
+    await middleware(socketReset, makeReq(), makeRes(), makeNext());
+
+    expect(fallback[0].message).toBe('Connection terminated unexpectedly');
+    expect(fallback[0].stack).not.toContain('reader@example.com');
+  });
+
+  it('stores a connector deck id redacted in the message and stack', async () => {
+    const repo = makeRepository();
+    const middleware = makeErrorCaptureMiddleware(repo);
+    const err = new Error('Download failed for /api/mcp/decks/deck-secret-123');
+
+    await middleware(err, makeReq(), makeRes(), makeNext());
+
+    expect(repo.inserts[0].message).toBe(
+      'Download failed for /api/mcp/decks/<redacted>'
+    );
+    expect(repo.inserts[0].stack).toContain('/api/mcp/decks/<redacted>');
+    expect(repo.inserts[0].stack).not.toContain('deck-secret-123');
+  });
+
   it('still skips a client abort whose message is a bare read ECONNRESET', async () => {
     const repo = makeRepository();
     const middleware = makeErrorCaptureMiddleware(repo);

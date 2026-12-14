@@ -82,6 +82,40 @@ describe('ErrorHandler debug email', () => {
     expect(message.text).not.toContain('stored-opt-in-secret');
   });
 
+  it('keeps the query and its bound values out of a database fault email', async () => {
+    await ErrorHandler(
+      res(),
+      req({ 'share-files-for-debugging': 'true' }),
+      Object.assign(
+        new Error(
+          `select * from "users" where "email" = 'reader@example.com' - write ECONNRESET`
+        ),
+        { code: 'ECONNRESET', errno: -104 }
+      )
+    );
+
+    const message = sendMail.mock.calls[0][0] as {
+      subject: string;
+      text: string;
+    };
+    expect(message.subject).toContain('write ECONNRESET');
+    expect(message.text).toContain('write ECONNRESET');
+    expect(`${message.subject}\n${message.text}`).not.toContain(
+      'reader@example.com'
+    );
+  });
+
+  it('redacts a connector deck id in the request path', async () => {
+    const request = req({ 'share-files-for-debugging': 'true' });
+    Object.assign(request, { path: '/api/mcp/decks/deck-secret-123' });
+
+    await ErrorHandler(res(), request, new Error('conversion broke'));
+
+    const message = sendMail.mock.calls[0][0] as { text: string };
+    expect(message.text).toContain('Request path: /api/mcp/decks/<redacted>');
+    expect(message.text).not.toContain('deck-secret-123');
+  });
+
   it('sends nothing without the debugging opt-in', async () => {
     await ErrorHandler(
       res(),

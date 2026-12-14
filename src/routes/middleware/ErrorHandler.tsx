@@ -11,7 +11,11 @@ import {
   isExpectedClientFault,
 } from '../../lib/misc/isExpectedClientFault';
 import { isEmptyPayload } from '../../lib/misc/isEmptyPayload';
-import { isDatabaseConnectionFault } from '../../lib/misc/isDatabaseConnectionFault';
+import {
+  isDatabaseConnectionFault,
+  withoutQueryText,
+} from '../../lib/misc/isDatabaseConnectionFault';
+import { redactConnectorDeckIds } from '../../lib/log/redactConnectorDeckIds';
 import { redactStripeIds } from '../../lib/log/redactStripeIds';
 import { isStripeAccessError } from '../../lib/misc/isStripeAccessError';
 import { preserveFilesForDebugging } from '../../lib/debug/preserveFilesForDebugging';
@@ -66,7 +70,8 @@ async function sendErrorEmail(error: Error, req: express.Request) {
   if (process.env.NODE_ENV !== 'production') return;
   if (!shouldShareFilesForDebugging(req.body)) return;
 
-  const $ = cheerio.load(error.message);
+  const loggable = withoutQueryText(error);
+  const $ = cheerio.load(loggable.message);
   const plainTextMessage = $.root().text();
   const subject = `[ERROR] [2anki.net] - ${plainTextMessage}`;
   const uploadedFiles = req.files as UploadedFile[];
@@ -76,9 +81,9 @@ async function sendErrorEmail(error: Error, req: express.Request) {
     to: process.env.ERROR_RECEIVER_EMAIL ?? 'alexander@alemayhu.com',
     subject,
     text: `
-${error.stack}
+${loggable.stack}
 
-Request path: ${req.path}
+Request path: ${req.path == null ? req.path : redactConnectorDeckIds(req.path)}
 Method: ${req.method}
 Query: ${JSON.stringify(redactRequestBody(req.query))}
 Body: ${JSON.stringify(redactRequestBody(req.body))}
@@ -132,7 +137,7 @@ export default async function ErrorHandler(
 
   if (!quietError) {
     console.info('Send error');
-    console.error(redactStripeIds(inspect(err)));
+    console.error(redactStripeIds(inspect(withoutQueryText(err))));
     await shareErrorForDebugging(req, err);
   } else if (isLimitError(err)) {
     console.info('User no limit reached');
