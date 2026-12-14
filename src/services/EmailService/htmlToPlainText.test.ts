@@ -52,6 +52,31 @@ describe('htmlToPlainText', () => {
       '<p><a href="https://example.com/a">One</a><a href="https://example.com/b">Two</a></p>',
       'One (https://example.com/a) Two (https://example.com/b)',
     ],
+    [
+      'ignores raw marker characters around digits in text',
+      '<p>Deck \uE00099\uE001 ready. <a href="https://example.com/a">Open</a></p>',
+      'Deck 99 ready. Open (https://example.com/a)',
+    ],
+    [
+      'ignores raw marker characters with no digits in text',
+      '<p>Deck \uE000\uE001 ready. <a href="https://example.com/a">Open</a></p>',
+      'Deck ready. Open (https://example.com/a)',
+    ],
+    [
+      'ignores hex entity markers around digits in text',
+      '<p>Deck &#xE000;99&#xE001; ready. <a href="https://example.com/a">Open</a></p>',
+      'Deck 99 ready. Open (https://example.com/a)',
+    ],
+    [
+      'ignores decimal entity markers with no digits in text',
+      '<p>Deck &#57344;&#57345; ready. <a href="https://example.com/a">Open</a></p>',
+      'Deck ready. Open (https://example.com/a)',
+    ],
+    [
+      'does not repeat a link for marker characters that name it',
+      '<p>Deck &#xE000;0&#xE001; ready. <a href="https://example.com/a">Open</a></p>',
+      'Deck 0 ready. Open (https://example.com/a)',
+    ],
   ])('%s', (_name, html, expected) => {
     expect(htmlToPlainText(html)).toBe(expected);
   });
