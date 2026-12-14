@@ -414,6 +414,10 @@ function firstRecipient(to: SgMessage['to']): string | null {
   return to?.email ?? null;
 }
 
+const SUPPORT_NOTIFICATION_TRACKING = {
+  openTracking: { enable: false },
+};
+
 export class EmailService implements IEmailService, AiGiftReminderMailer {
   constructor(
     apiKey: string,
@@ -580,6 +584,7 @@ export class EmailService implements IEmailService, AiGiftReminderMailer {
       } <${email}>`,
       text: `Message: ${message}\n\n`,
       categories: [EMAIL_CATEGORIES.contactForm],
+      trackingSettings: SUPPORT_NOTIFICATION_TRACKING,
       attachments: attachments.map((file) => ({
         content: file.buffer.toString('base64'),
         filename: file.originalname,
@@ -1554,6 +1559,7 @@ export class EmailService implements IEmailService, AiGiftReminderMailer {
       text: textLines.join('\n'),
       html,
       categories: [EMAIL_CATEGORIES.lowRatingFeedback],
+      trackingSettings: SUPPORT_NOTIFICATION_TRACKING,
     };
 
     await sendWithRetry(() => sendMail(msg));

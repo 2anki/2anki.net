@@ -11,7 +11,7 @@ vi.mock('@sendgrid/mail', () => {
 import { EmailService } from './EmailService';
 import { DEFAULT_SENDER } from './constants';
 
-const MASCOT = '2anki.net/mascot/navbar-logo.png';
+const WORDMARK = '>2anki</td>';
 const FOOTER = 'Turn what you study into Anki flashcards.';
 
 function lastMessage() {
@@ -429,7 +429,7 @@ describe('EmailService renders copy in the recipient language', () => {
       expect(msg.html).toContain('Semester Pass verlängern');
       expect(msg.html).toContain('Das 2anki-Team');
       expect(msg.html).toContain('Keine E-Mails wie diese? Abmelden');
-      expect(msg.html).toContain(MASCOT);
+      expect(msg.html).toContain(WORDMARK);
       expect(msg.html).toContain(FOOTER);
     });
   });
@@ -475,7 +475,7 @@ describe('EmailService renders copy in the recipient language', () => {
   });
 
   describe('required structural blocks survive substitution', () => {
-    it('keeps the mascot header, support address, and footer in German', async () => {
+    it('keeps the wordmark header, support address, and footer in German', async () => {
       await serviceFor('de').sendConversionEmail(
         'de-user@example.com',
         'Biologie',
@@ -484,12 +484,12 @@ describe('EmailService renders copy in the recipient language', () => {
       );
 
       const msg = lastMessage();
-      expect(msg.html).toContain(MASCOT);
+      expect(msg.html).toContain(WORDMARK);
       expect(msg.html).toContain('support@2anki.net');
       expect(msg.html).toContain(FOOTER);
     });
 
-    it('keeps the mascot header and footer on the German reset email', async () => {
+    it('keeps the wordmark header and footer on the German reset email', async () => {
       await serviceFor('de').sendMagicLinkEmail(
         'de-user@example.com',
         'tok-5',
@@ -497,7 +497,7 @@ describe('EmailService renders copy in the recipient language', () => {
       );
 
       const msg = lastMessage();
-      expect(msg.html).toContain(MASCOT);
+      expect(msg.html).toContain(WORDMARK);
       expect(msg.html).toContain(FOOTER);
     });
   });
