@@ -6,9 +6,11 @@ import {
   within,
 } from '@testing-library/react';
 import '@testing-library/jest-dom';
-import { describe, expect, it, vi, beforeEach } from 'vitest';
+import { afterEach, describe, expect, it, vi, beforeEach } from 'vitest';
 import { MemoryRouter } from 'react-router-dom';
 import RegisterForm from './RegisterForm';
+import { mockDevice } from '../../test/mockDevice';
+import { forgetNoticesShownThisLoad } from '../../lib/analytics/trackNoticeOncePerLoad';
 import { UserNotice } from '../../lib/errors/UserNotice';
 import authStyles from '../../styles/auth.module.css';
 import pageStyles from '../AuthPageBackground/authForm.module.css';
@@ -650,6 +652,57 @@ describe('RegisterForm', () => {
       expect(
         screen.getByRole('button', { name: 'Create account' })
       ).not.toBeDisabled();
+    });
+  });
+
+  describe('inside an in-app browser', () => {
+    const NOTICE = /Google sign-in doesn't work in this app's built-in browser/;
+    let restoreDevice = () => {};
+
+    beforeEach(() => {
+      forgetNoticesShownThisLoad();
+    });
+
+    afterEach(() => {
+      restoreDevice();
+    });
+
+    it.each(['page', 'inline'] as const)(
+      'explains Google sign-in above the providers in the %s form',
+      (variant) => {
+        restoreDevice = mockDevice('androidWebview');
+        render(
+          <MemoryRouter initialEntries={['/register']}>
+            <RegisterForm
+              setErrorMessage={vi.fn()}
+              redirect="/card-options"
+              variant={variant}
+            />
+          </MemoryRouter>
+        );
+
+        const notice = screen.getByText(NOTICE);
+        const google = screen.getByText('Google').closest('a') as HTMLElement;
+        expect(
+          notice.compareDocumentPosition(google) &
+            Node.DOCUMENT_POSITION_FOLLOWING
+        ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+        expect(google).toHaveAttribute(
+          'href',
+          '/api/users/auth/google/init?redirect=%2Fcard-options'
+        );
+        expect(trackMock).toHaveBeenCalledWith('in_app_browser_notice_shown', {
+          surface: 'register',
+          platform: 'android',
+        });
+      }
+    );
+
+    it('shows no notice in Safari', () => {
+      restoreDevice = mockDevice('iphone');
+      renderForm();
+
+      expect(screen.queryByText(NOTICE)).toBeNull();
     });
   });
 });

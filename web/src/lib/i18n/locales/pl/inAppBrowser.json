@@ -1,0 +1,7 @@
+{
+  "body": "Logowanie przez Google nie działa we wbudowanej przeglądarce tej aplikacji. Otwórz tę stronę w {{browser}} z menu aplikacji albo skopiuj link. Logowanie przez e-mail działa tutaj.",
+  "linkLabel": "Link do tej strony",
+  "copy": "Kopiuj link",
+  "copied": "Link skopiowany. Wklej go w {{browser}}.",
+  "copyFailed": "Nie udało się skopiować linku. Zaznacz go w polu powyżej i skopiuj."
+}

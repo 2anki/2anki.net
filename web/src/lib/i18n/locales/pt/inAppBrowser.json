@@ -1,0 +1,7 @@
+{
+  "body": "O login com Google não funciona no navegador integrado deste app. Abra esta página no {{browser}} pelo menu do app ou copie o link. O login por e-mail funciona aqui.",
+  "linkLabel": "Link para esta página",
+  "copy": "Copiar link",
+  "copied": "Link copiado. Cole no {{browser}}.",
+  "copyFailed": "Não foi possível copiar o link. Selecione-o no campo acima e copie."
+}

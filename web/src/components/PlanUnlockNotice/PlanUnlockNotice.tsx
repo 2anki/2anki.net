@@ -11,6 +11,7 @@ import {
 } from '../../lib/backend/getPlanUnlock';
 import { WithAppleLink } from '../forms/WithAppleLink';
 import { WithGoogleLink } from '../forms/WithGoogleLink';
+import { InAppBrowserNotice } from '../InAppBrowserNotice/InAppBrowserNotice';
 import { WithMicrosoftLink } from '../forms/WithMicrosoftLink';
 import sharedStyles from '../../styles/shared.module.css';
 import styles from './PlanUnlockNotice.module.css';
@@ -123,6 +124,9 @@ export function PlanUnlockNotice() {
           <p className={styles.help} data-hj-suppress>
             {t('orProvider', { email })}
           </p>
+          {providers.includes('google') && (
+            <InAppBrowserNotice surface="plan_unlock" />
+          )}
           <div className={styles.providers}>
             {providers.includes('google') && (
               <WithGoogleLink

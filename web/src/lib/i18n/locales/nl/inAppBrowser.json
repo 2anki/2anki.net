@@ -1,0 +1,7 @@
+{
+  "body": "Inloggen met Google werkt niet in de ingebouwde browser van deze app. Open deze pagina in {{browser}} via het menu van de app, of kopieer de link. Inloggen met e-mail werkt hier wel.",
+  "linkLabel": "Link naar deze pagina",
+  "copy": "Link kopiëren",
+  "copied": "Link gekopieerd. Plak hem in {{browser}}.",
+  "copyFailed": "Kopiëren is niet gelukt. Selecteer de link in het veld hierboven en kopieer hem."
+}
