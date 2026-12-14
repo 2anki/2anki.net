@@ -43,6 +43,23 @@ describe('TopMessage', () => {
     ).toBeInTheDocument();
   });
 
+  it.each([
+    ['google_email_invalid', 'Google'],
+    ['microsoft_email_invalid', 'Microsoft'],
+    ['apple_email_invalid', 'Apple'],
+    ['notion_email_invalid', 'Notion'],
+  ])(
+    'tells a %s sign-up without an email address to use email instead',
+    (code, provider) => {
+      renderWithError(code);
+      expect(
+        screen.getByText(
+          `Your ${provider} account didn't give us an email address. Sign up with your email below instead.`
+        )
+      ).toBeInTheDocument();
+    }
+  );
+
   it('points a Notion sign-in with an unconfirmed address to the email link', () => {
     renderWithError('notion_email_unverified');
     expect(

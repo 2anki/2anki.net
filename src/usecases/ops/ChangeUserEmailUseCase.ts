@@ -1,5 +1,6 @@
 import type { EventsSink } from '../../services/events/EventsSink';
 import { isDisposableEmail } from '../../lib/User/disposableEmail/isDisposableEmail';
+import { normalizeEmail } from '../../lib/email/isValidEmailShape';
 
 export interface ChangeUserEmailRepository {
   getByEmail(email: string): Promise<{ id: number | string } | undefined>;
@@ -19,10 +20,14 @@ export type ChangeUserEmailOutcome =
   | { success: true; userId: number }
   | {
       success: false;
-      reason: 'user_not_found' | 'new_email_taken' | 'same_email';
+      reason:
+        | 'user_not_found'
+        | 'new_email_taken'
+        | 'same_email'
+        | 'invalid_email';
     };
 
-function normalizeEmail(email: string): string {
+function normalizeLookupEmail(email: string): string {
   return email.trim().toLowerCase();
 }
 
@@ -36,8 +41,11 @@ export class ChangeUserEmailUseCase {
     input: ChangeUserEmailInput,
     now: Date = new Date()
   ): Promise<ChangeUserEmailOutcome> {
-    const currentEmail = normalizeEmail(input.currentEmail);
+    const currentEmail = normalizeLookupEmail(input.currentEmail);
     const newEmail = normalizeEmail(input.newEmail);
+    if (newEmail == null) {
+      return { success: false, reason: 'invalid_email' };
+    }
 
     if (currentEmail === newEmail) {
       return { success: false, reason: 'same_email' };

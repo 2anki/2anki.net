@@ -518,7 +518,8 @@
       "googleExpired": "Questo accesso con Google è scaduto o è già stato usato. Riprova, oppure usa la tua email qui sotto.",
       "microsoftExpired": "Questo accesso con Microsoft è scaduto o è già stato usato. Riprova, oppure usa la tua email qui sotto.",
       "notionExpired": "Questo accesso con Notion è scaduto o è già stato usato. Riprova, oppure usa la tua email qui sotto.",
-      "notionEmailUnverified": "Notion non ha confermato questo indirizzo email, quindi non possiamo farti accedere con Notion. Usa invece il link via email qui sotto."
+      "notionEmailUnverified": "Notion non ha confermato questo indirizzo email, quindi non possiamo farti accedere con Notion. Usa invece il link via email qui sotto.",
+      "providerEmailInvalid": "Il tuo account {{provider}} non ci ha fornito un indirizzo email. Registrati invece con la tua email qui sotto."
     }
   },
   "pricing": {

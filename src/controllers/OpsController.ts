@@ -101,6 +101,10 @@ class OpsController {
         res.status(404).json({ message: 'No account found for that email.' });
         return;
       }
+      if (outcome.reason === 'invalid_email') {
+        res.status(400).json({ message: 'A valid new email is required.' });
+        return;
+      }
       if (outcome.reason === 'new_email_taken') {
         res
           .status(409)

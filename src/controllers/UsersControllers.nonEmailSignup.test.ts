@@ -17,6 +17,7 @@ import type AuthenticationService from '../services/AuthenticationService';
 import type { IEmailService } from '../services/EmailService/EmailService';
 import OauthIdentitiesRepository from '../data_layer/OauthIdentitiesRepository';
 import { InMemoryMagicTokenRepository } from '../data_layer/MagicTokenRepository';
+import type { RecordUserVisibleErrorUseCase } from '../usecases/observability/RecordUserVisibleErrorUseCase';
 
 const NON_EMAIL_VALUES = [
   '+1 555 0100',
@@ -113,12 +114,14 @@ function buildController(email: string) {
       accessData: {},
     }),
   } as unknown as AuthenticationService;
+  const recordError = { execute: vi.fn().mockResolvedValue(undefined) };
   const controller = new UsersController(
     userService,
     authService,
-    {} as ReturnType<typeof import('../data_layer').getDatabase>
+    {} as ReturnType<typeof import('../data_layer').getDatabase>,
+    recordError as unknown as RecordUserVisibleErrorUseCase
   );
-  return { controller, rows, persistToken };
+  return { controller, rows, persistToken, recordError };
 }
 
 type Controller = ReturnType<typeof buildController>['controller'];
@@ -224,6 +227,65 @@ describe('account creation refuses a value that is not an email', () => {
 
       expect(rows).toEqual([{ id: 1, email: VALID_EMAIL }]);
     });
+  });
+
+  describe.each([
+    ['Google', 'oauth_google', '/login?error=google_email_invalid'],
+    ['Microsoft', 'oauth_microsoft', '/login?error=microsoft_email_invalid'],
+    ['Apple', 'oauth_apple', '/login?error=apple_email_invalid'],
+    ['Notion', 'oauth_notion', '/login?error=notion_email_invalid'],
+  ])('%s web sign-in with a non-email address', (provider, surface, target) => {
+    const signIn = OAUTH_PATHS.find(([name]) => name === provider)![1];
+
+    it.each(NON_EMAIL_VALUES)(
+      'sends %j back to the login page with an email_invalid notice',
+      async (value) => {
+        const { controller } = buildController(value);
+        const res = buildRes();
+
+        await signIn(controller, res);
+
+        expect(res.redirect).toHaveBeenCalledWith(target);
+        expect(res.send).not.toHaveBeenCalled();
+      }
+    );
+
+    it('records oauth_email_invalid, not oauth_user_creation_failed', async () => {
+      const { controller, recordError } = buildController('Jane Doe');
+
+      await signIn(controller, buildRes());
+
+      expect(recordError.execute).toHaveBeenCalledWith({
+        userId: null,
+        surface,
+        code: 'oauth_email_invalid',
+      });
+      expect(recordError.execute).not.toHaveBeenCalledWith(
+        expect.objectContaining({ code: 'oauth_user_creation_failed' })
+      );
+    });
+  });
+
+  describe('native app Apple sign-in with a non-email address', () => {
+    const signIn = OAUTH_PATHS.find(
+      ([name]) => name === 'native app Apple'
+    )![1];
+
+    it.each(NON_EMAIL_VALUES)(
+      'still answers %j with 401 user_creation_failed',
+      async (value) => {
+        const { controller } = buildController(value);
+        const res = buildRes();
+
+        await signIn(controller, res);
+
+        expect(res.status).toHaveBeenCalledWith(401);
+        expect(res.json).toHaveBeenCalledWith({
+          error: 'user_creation_failed',
+        });
+        expect(res.redirect).not.toHaveBeenCalled();
+      }
+    );
   });
 
   describe('password sign-up', () => {

@@ -518,7 +518,8 @@
       "googleExpired": "Esse login com o Google expirou ou já foi usado. Tente de novo, ou use seu e-mail abaixo.",
       "microsoftExpired": "Esse login com a Microsoft expirou ou já foi usado. Tente de novo, ou use seu e-mail abaixo.",
       "notionExpired": "Esse login com o Notion expirou ou já foi usado. Tente de novo, ou use seu e-mail abaixo.",
-      "notionEmailUnverified": "O Notion não confirmou este endereço de e-mail, então não conseguimos fazer seu login com o Notion. Use o link por e-mail abaixo."
+      "notionEmailUnverified": "O Notion não confirmou este endereço de e-mail, então não conseguimos fazer seu login com o Notion. Use o link por e-mail abaixo.",
+      "providerEmailInvalid": "Sua conta do {{provider}} não nos passou um endereço de e-mail. Cadastre-se com seu e-mail abaixo."
     }
   },
   "pricing": {

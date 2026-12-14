@@ -13,6 +13,13 @@ const ERROR_MESSAGE_KEYS = new Map([
   ['notion_email_unverified', 'auth.topMessage.notionEmailUnverified'],
 ]);
 
+const EMAIL_INVALID_PROVIDERS = new Map([
+  ['google_email_invalid', 'Google'],
+  ['microsoft_email_invalid', 'Microsoft'],
+  ['apple_email_invalid', 'Apple'],
+  ['notion_email_invalid', 'Notion'],
+]);
+
 function TopMessage() {
   const { t } = useTranslation();
   const query = useQuery();
@@ -34,6 +41,19 @@ function TopMessage() {
           {t('auth.topMessage.limitPrefix')}
           <Link to="/pricing/">{t('auth.topMessage.upgrade')}</Link>
           {t('auth.topMessage.limitSuffix')}
+        </p>
+      </div>
+    );
+  }
+  const emailInvalidProvider =
+    errorCode == null ? undefined : EMAIL_INVALID_PROVIDERS.get(errorCode);
+  if (emailInvalidProvider != null) {
+    return (
+      <div className={styles.alertDanger}>
+        <p>
+          {t('auth.topMessage.providerEmailInvalid', {
+            provider: emailInvalidProvider,
+          })}
         </p>
       </div>
     );
