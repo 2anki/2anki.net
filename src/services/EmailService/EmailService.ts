@@ -673,8 +673,11 @@ export class EmailService implements IEmailService, AiGiftReminderMailer {
       text: [
         copy.text
           .replaceAll('{{ctaUrl}}', () => ctaUrl)
+          .replaceAll(
+            '{{videoLine}}',
+            () => `${copy.videoCaption}: ${RE_ENGAGEMENT_VIDEO_URL}`
+          )
           .replaceAll('{{name}}', () => greetingName),
-        `${copy.videoCaption}: ${RE_ENGAGEMENT_VIDEO_URL}`,
         `${strings.commercialShared.unsubscribe}: ${unsubscribeUrl}`,
       ].join('\n\n'),
       html: markup,
