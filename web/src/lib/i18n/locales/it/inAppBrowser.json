@@ -1,0 +1,7 @@
+{
+  "body": "L'accesso con Google non funziona nel browser integrato di questa app. Apri questa pagina in {{browser}} dal menu dell'app o copia il link. L'accesso via email funziona qui.",
+  "linkLabel": "Link a questa pagina",
+  "copy": "Copia link",
+  "copied": "Link copiato. Incollalo in {{browser}}.",
+  "copyFailed": "Impossibile copiare il link. Selezionalo nel campo qui sopra e copialo."
+}

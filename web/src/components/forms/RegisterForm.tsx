@@ -12,6 +12,7 @@ import TopMessage from '../TopMessage/TopMessage';
 import { ErrorHandlerType } from '../errors/helpers/getErrorMessage';
 import { get2ankiApi } from '../../lib/backend/get2ankiApi';
 import { WithGoogleLink } from './WithGoogleLink';
+import { InAppBrowserNotice } from '../InAppBrowserNotice/InAppBrowserNotice';
 import { WithNotionLink } from './WithNotionLink';
 import { WithAppleLink } from './WithAppleLink';
 import { WithMicrosoftLink } from './WithMicrosoftLink';
@@ -296,6 +297,7 @@ function RegisterForm({
           </p>
         </>
       )}
+      <InAppBrowserNotice surface="register" />
       <div className={inline ? styles.oauthGrid : pageStyles.providers}>
         <WithGoogleLink
           variant="card"

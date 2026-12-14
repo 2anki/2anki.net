@@ -1,0 +1,7 @@
+{
+  "body": "Google sign-in doesn't work in this app's built-in browser. Open this page in {{browser}} from the app's menu, or copy the link. Email sign-in works here.",
+  "linkLabel": "Link to this page",
+  "copy": "Copy link",
+  "copied": "Link copied. Paste it into {{browser}}.",
+  "copyFailed": "Couldn't copy the link. Select it in the field above and copy it."
+}

@@ -70,6 +70,8 @@ export const KNOWN_EVENTS = new Set([
   'signup_completed',
   'landing_page_viewed',
   'signup_started',
+  'in_app_browser_notice_shown',
+  'in_app_browser_link_copied',
   'signup_failed',
   'upload_page_viewed',
   'downloads_page_viewed',

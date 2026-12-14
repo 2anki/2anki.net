@@ -1,9 +1,10 @@
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import '@testing-library/jest-dom';
-import { describe, expect, it, vi, beforeEach } from 'vitest';
+import { afterEach, describe, expect, it, vi, beforeEach } from 'vitest';
 import { MemoryRouter } from 'react-router-dom';
 import { CookiesProvider } from 'react-cookie';
 import LoginForm from './index';
+import { mockDevice } from '../../../../test/mockDevice';
 
 const mockLogin = vi.fn();
 const mockRequestMagicLink = vi.fn();
@@ -567,5 +568,37 @@ describe('LoginForm', () => {
       'aria-describedby',
       'login-error'
     );
+  });
+
+  describe('inside an in-app browser', () => {
+    const NOTICE = /Google sign-in doesn't work in this app's built-in browser/;
+    let restoreDevice = () => {};
+
+    afterEach(() => {
+      restoreDevice();
+    });
+
+    it('explains Google sign-in above the providers and keeps the Google link as is', () => {
+      restoreDevice = mockDevice('instagramIphone');
+      renderLoginForm('/login?redirect=/upload');
+
+      const notice = screen.getByText(NOTICE);
+      const google = screen.getByText('Google').closest('a') as HTMLElement;
+      expect(
+        notice.compareDocumentPosition(google) &
+          Node.DOCUMENT_POSITION_FOLLOWING
+      ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+      expect(google).toHaveAttribute(
+        'href',
+        '/api/users/auth/google/init?redirect=%2Fupload'
+      );
+    });
+
+    it('shows no notice in Safari', () => {
+      restoreDevice = mockDevice('iphone');
+      renderLoginForm();
+
+      expect(screen.queryByText(NOTICE)).toBeNull();
+    });
   });
 });

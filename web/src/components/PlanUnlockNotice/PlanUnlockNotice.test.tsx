@@ -8,6 +8,7 @@ vi.mock('../../lib/analytics/track', () => ({ track: vi.fn() }));
 
 import { track } from '../../lib/analytics/track';
 import { PlanUnlockNotice } from './PlanUnlockNotice';
+import { mockDevice } from '../../test/mockDevice';
 
 const ADDRESS = 'payer@example.com';
 const TITLE = 'Unlock your plan';
@@ -222,5 +223,36 @@ describe('PlanUnlockNotice', () => {
     expect(
       await screen.findByText(/your password stops working/)
     ).toBeInTheDocument();
+  });
+
+  describe('inside an in-app browser', () => {
+    const NOTICE = /Google sign-in doesn't work in this app's built-in browser/;
+    let restoreDevice = () => {};
+
+    afterEach(() => {
+      restoreDevice();
+    });
+
+    test('explains Google sign-in when Google is offered', async () => {
+      restoreDevice = mockDevice('instagramIphone');
+      mockServer(locked(['email', 'google']));
+      renderNotice('/pricing');
+
+      await screen.findByText(TITLE);
+      expect(screen.getByText(NOTICE)).toBeInTheDocument();
+      expect(screen.getByRole('link', { name: /Google/ })).toHaveAttribute(
+        'href',
+        '/api/users/auth/google/init?redirect=%2Fpricing'
+      );
+    });
+
+    test('says nothing about Google when Google is not offered', async () => {
+      restoreDevice = mockDevice('instagramIphone');
+      mockServer(locked(['email', 'apple']));
+      renderNotice();
+
+      await screen.findByText(TITLE);
+      expect(screen.queryByText(NOTICE)).toBeNull();
+    });
   });
 });

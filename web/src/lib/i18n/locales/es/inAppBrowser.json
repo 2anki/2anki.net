@@ -1,0 +1,7 @@
+{
+  "body": "El inicio de sesión con Google no funciona en el navegador integrado de esta app. Abre esta página en {{browser}} desde el menú de la app o copia el enlace. El inicio de sesión con correo funciona aquí.",
+  "linkLabel": "Enlace a esta página",
+  "copy": "Copiar enlace",
+  "copied": "Enlace copiado. Pégalo en {{browser}}.",
+  "copyFailed": "No se pudo copiar el enlace. Selecciónalo en el campo de arriba y cópialo."
+}

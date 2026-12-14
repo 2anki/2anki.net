@@ -8,6 +8,7 @@ import { useHandleLoginSubmit } from './helpers/useHandleLoginSubmit';
 import { getVisibleText } from '../../../../lib/text/getVisibleText';
 import { STRIPE_CUSTOMER_PORTAL_URL } from '../../../../lib/stripePortal';
 import { WithGoogleLink } from '../../../../components/forms/WithGoogleLink';
+import { InAppBrowserNotice } from '../../../../components/InAppBrowserNotice/InAppBrowserNotice';
 import { WithNotionLink } from '../../../../components/forms/WithNotionLink';
 import { WithAppleLink } from '../../../../components/forms/WithAppleLink';
 import { WithMicrosoftLink } from '../../../../components/forms/WithMicrosoftLink';
@@ -174,6 +175,7 @@ function LoginForm() {
               {t('auth.login.orUseProvider')}
             </span>
           </div>
+          <InAppBrowserNotice surface="login" />
           <div className={pageStyles.providers}>
             <WithGoogleLink
               variant="card"

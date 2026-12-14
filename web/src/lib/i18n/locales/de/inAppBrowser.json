@@ -1,0 +1,7 @@
+{
+  "body": "Die Anmeldung mit Google funktioniert im eingebauten Browser dieser App nicht. Öffne diese Seite über das Menü der App in {{browser}} oder kopiere den Link. Die Anmeldung per E-Mail funktioniert hier.",
+  "linkLabel": "Link zu dieser Seite",
+  "copy": "Link kopieren",
+  "copied": "Link kopiert. Füge ihn in {{browser}} ein.",
+  "copyFailed": "Der Link konnte nicht kopiert werden. Markiere ihn im Feld oben und kopiere ihn."
+}
