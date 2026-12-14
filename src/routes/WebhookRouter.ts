@@ -785,16 +785,15 @@ const WebhooksRouter = () => {
                 // one would fail on every redelivery, so use the payer email
                 // the session carries.
                 const customerId = getCustomerId(session.customer);
-                const lifeTimeCustomer =
-                  customerId == null
-                    ? null
-                    : await stripe.customers.retrieve(customerId);
-                const lifeTimeEmail =
-                  lifeTimeCustomer == null
-                    ? (session.customer_details?.email ?? null)
-                    : 'email' in lifeTimeCustomer
-                      ? lifeTimeCustomer.email
-                      : null;
+                let lifeTimeEmail: string | null = null;
+                if (customerId == null) {
+                  lifeTimeEmail = session.customer_details?.email ?? null;
+                } else {
+                  const customer = await stripe.customers.retrieve(customerId);
+                  if ('email' in customer) {
+                    lifeTimeEmail = customer.email;
+                  }
+                }
                 const customerIdHash =
                   customerId == null ? null : hashToken(customerId);
 
