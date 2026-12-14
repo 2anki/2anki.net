@@ -128,6 +128,8 @@
       "pdfFallbackPairsNote": "Elke 2 pagina's zijn 1 kaart geworden, als afbeeldingen van de pagina's.",
       "pdfFallbackSingleNote": "Elke pagina is 1 kaart geworden, als afbeelding van de pagina.",
       "pdfFallbackAskAgain": "Vraag het me de volgende keer",
+      "pdfFallbackSwitchToSingle": "Maak liever één kaart per pagina",
+      "pdfFallbackSwitchToPairs": "Maak liever twee pagina's per kaart",
       "waitingForDeck": "Je verbinding viel weg, maar we maken je deck nog steeds. Laat dit tabblad open staan, dan verschijnt het hier.",
       "waitingForDeckSignedIn": "Je verbinding viel weg, maar we maken je deck nog steeds. Laat dit tabblad open staan, of vind het in Mijn decks als het klaar is.",
       "stopWaiting": "Stop met wachten",

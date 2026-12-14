@@ -128,6 +128,8 @@
       "pdfFallbackPairsNote": "Ogni 2 pagine sono diventate 1 scheda, come immagini delle pagine.",
       "pdfFallbackSingleNote": "Ogni pagina è diventata 1 scheda, come immagine della pagina.",
       "pdfFallbackAskAgain": "Chiedimelo la prossima volta",
+      "pdfFallbackSwitchToSingle": "Fai invece una scheda per pagina",
+      "pdfFallbackSwitchToPairs": "Fai invece due pagine per scheda",
       "waitingForDeck": "La connessione si è interrotta, ma stiamo ancora creando il tuo mazzo. Lascia aperta questa scheda e comparirà qui.",
       "waitingForDeckSignedIn": "La connessione si è interrotta, ma stiamo ancora creando il tuo mazzo. Lascia aperta questa scheda, oppure trovalo in I miei mazzi quando è pronto.",
       "stopWaiting": "Smetti di aspettare",

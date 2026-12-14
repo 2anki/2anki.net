@@ -128,6 +128,8 @@
       "pdfFallbackPairsNote": "Je 2 Seiten wurden als Bilder zu 1 Karte.",
       "pdfFallbackSingleNote": "Jede Seite wurde als Bild zu 1 Karte.",
       "pdfFallbackAskAgain": "Nächstes Mal fragen",
+      "pdfFallbackSwitchToSingle": "Stattdessen eine Karte pro Seite erstellen",
+      "pdfFallbackSwitchToPairs": "Stattdessen zwei Seiten pro Karte erstellen",
       "waitingForDeck": "Deine Verbindung ist abgebrochen, aber wir erstellen deinen Stapel weiter. Lass diesen Tab offen, dann erscheint er hier.",
       "waitingForDeckSignedIn": "Deine Verbindung ist abgebrochen, aber wir erstellen deinen Stapel weiter. Lass diesen Tab offen oder such ihn später unter Meine Stapel.",
       "stopWaiting": "Nicht mehr warten",

@@ -1,0 +1,6 @@
+{
+  "id": "2026-12-14-signed-out-pdf-deck-first",
+  "date": "2026-12-14",
+  "type": "fix",
+  "title": "PDF uploads without an account go straight to a deck, with the other page layout one tap away"
+}

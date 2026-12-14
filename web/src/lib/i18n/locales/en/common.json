@@ -128,6 +128,8 @@
       "pdfFallbackPairsNote": "Every 2 pages became 1 card, as pictures of the pages.",
       "pdfFallbackSingleNote": "Each page became 1 card, as a picture of the page.",
       "pdfFallbackAskAgain": "Ask me next time",
+      "pdfFallbackSwitchToSingle": "Make one card per page instead",
+      "pdfFallbackSwitchToPairs": "Make two pages per card instead",
       "waitingForDeck": "Your connection dropped, but we're still building your deck. Keep this tab open and it will appear here.",
       "waitingForDeckSignedIn": "Your connection dropped, but we're still building your deck. Keep this tab open, or find it in My decks when it's done.",
       "stopWaiting": "Stop waiting",

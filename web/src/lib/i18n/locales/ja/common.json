@@ -126,6 +126,8 @@
       "pdfFallbackPairsNote": "2ページごとに1枚のカードにしました。カードにはページが画像として入っています。",
       "pdfFallbackSingleNote": "1ページごとに1枚のカードにしました。カードにはページが画像として入っています。",
       "pdfFallbackAskAgain": "次回から確認する",
+      "pdfFallbackSwitchToSingle": "1ページを1枚のカードにして作り直す",
+      "pdfFallbackSwitchToPairs": "2ページを1枚のカードにして作り直す",
       "waitingForDeck": "接続が切れましたが、デッキの作成は続いています。このタブを開いたままにすると、ここに表示されます。",
       "waitingForDeckSignedIn": "接続が切れましたが、デッキの作成は続いています。このタブを開いたままにするか、完成後にマイデッキで探してください。",
       "stopWaiting": "待つのをやめる",

@@ -16,7 +16,7 @@ describe('UploadForm request bodies', () => {
 
   it('sends the saved settings from every request it builds', () => {
     expect(source.match(/appendSavedCardSettings\(formData\)/g)).toHaveLength(
-      11
+      12
     );
   });
 });

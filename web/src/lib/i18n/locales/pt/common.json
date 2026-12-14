@@ -128,6 +128,8 @@
       "pdfFallbackPairsNote": "Cada 2 páginas viraram 1 carta, como imagens das páginas.",
       "pdfFallbackSingleNote": "Cada página virou 1 carta, como imagem da página.",
       "pdfFallbackAskAgain": "Perguntar na próxima vez",
+      "pdfFallbackSwitchToSingle": "Fazer uma carta por página",
+      "pdfFallbackSwitchToPairs": "Fazer duas páginas por carta",
       "waitingForDeck": "Sua conexão caiu, mas ainda estamos criando seu baralho. Deixe esta aba aberta e ele aparecerá aqui.",
       "waitingForDeckSignedIn": "Sua conexão caiu, mas ainda estamos criando seu baralho. Deixe esta aba aberta ou procure em Meus baralhos quando ficar pronto.",
       "stopWaiting": "Parar de esperar",

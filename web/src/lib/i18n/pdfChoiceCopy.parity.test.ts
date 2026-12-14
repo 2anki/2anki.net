@@ -18,7 +18,12 @@ const BODY_KEYS = [
   'pdfChoiceBodyOverSplit',
 ];
 
-const NOTE_KEYS = ['pdfFallbackPairsNote', 'pdfFallbackSingleNote'];
+const NOTE_KEYS = [
+  'pdfFallbackPairsNote',
+  'pdfFallbackSingleNote',
+  'pdfFallbackSwitchToSingle',
+  'pdfFallbackSwitchToPairs',
+];
 
 function uploadForm(lang: string): Record<string, unknown> {
   const common = modules[`./locales/${lang}/common.json`].default;
