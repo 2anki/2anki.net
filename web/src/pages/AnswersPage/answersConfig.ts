@@ -812,10 +812,12 @@ const obsidianToAnki: AnswerConfig = {
 
 const claudeToAnki: AnswerConfig = {
   slug: 'claude-to-anki',
-  title: 'How to make Anki flashcards in Claude or ChatGPT | 2anki',
+  title: 'Can Claude make Anki cards? Connect Claude to Anki | 2anki',
   description:
-    "Connect 2anki from Claude's connector directory, ask for flashcards, and get a download link for a ready .apkg deck. Text, notes, and photos become cards.",
+    "Yes. Add 2anki from Claude's connector directory, ask for flashcards, and download a ready .apkg deck. Your text, notes, and photos become cards.",
   h1: 'Turn Claude conversations into Anki flashcards',
+  uploadPrompt:
+    'Already have notes? Drop a file here and get a deck without connecting anything.',
   intro:
     "2anki is in Claude's connector directory. Connect it once, ask for flashcards on any topic or paste in your notes, and Claude hands back a download link for a ready .apkg deck you open in Anki. In ChatGPT, add https://2anki.net/mcp as a connector instead.",
   sections: [
