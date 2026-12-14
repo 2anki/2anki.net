@@ -26,17 +26,6 @@ class DownloadRepository {
       .first();
     return row?.filename ?? null;
   }
-
-  deleteMissingFile(owner: string, key: string) {
-    if (owner == null) {
-      console.warn(
-        '[DownloadRepository] deleteMissingFile called with no owner'
-      );
-      return Promise.resolve(0);
-    }
-    console.warn(`Deleting missing file ${key} for ${owner}`);
-    return this.database.table('uploads').where({ owner, key }).delete();
-  }
 }
 
 export default DownloadRepository;

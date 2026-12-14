@@ -4,6 +4,7 @@ import fs from 'fs';
 import { randomUUID } from 'node:crypto';
 import type { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
+import { once } from 'node:events';
 import StorageHandler from '../lib/storage/StorageHandler';
 import DownloadService from '../services/DownloadService';
 import { canAccess } from '../lib/misc/canAccess';
@@ -114,7 +115,6 @@ class DownloadController {
       this.sendExpiredResponse(req, res);
     } catch (error) {
       if (this.service.isMissingDownloadError(error)) {
-        this.service.deleteMissingFile(owner, key);
         res.redirect('/downloads');
         return;
       }
@@ -388,15 +388,33 @@ class DownloadController {
       }
 
       const archive = createZipArchive({ zlib: { level: 9 } });
+      let archiveStopped = false;
+      const stopArchive = () => {
+        if (archiveStopped) {
+          return;
+        }
+        archiveStopped = true;
+        archive.unpipe(res);
+        archive.abort();
+        archive.resume();
+      };
 
       archive.on('error', (err) => {
         console.error('Archive error:', err);
+        stopArchive();
         if (res.headersSent) {
-          archive.abort();
           res.destroy(err);
           return;
         }
         res.status(500).send('Error creating bulk download');
+      });
+
+      res.on('close', () => {
+        if (res.writableFinished || archiveStopped) {
+          return;
+        }
+        console.info('Bulk download abandoned', { workspace_id: id });
+        stopArchive();
       });
 
       res.setHeader('Content-Type', 'application/zip');
@@ -420,7 +438,7 @@ class DownloadController {
         }
       });
 
-      await archive.finalize();
+      await Promise.race([archive.finalize(), once(res, 'close')]);
     } catch (err) {
       console.error('Bulk download failed:', err);
       if (!res.headersSent) {
