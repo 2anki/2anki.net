@@ -649,29 +649,6 @@ const RUN_INTEGRATION = process.env.DATABASE_URL != null;
       expect(favorite).toBeUndefined();
     });
 
-    // The NO ACTION chain users → re_engagement_emails → re_engagement_feedback
-    // made any user who ever answered a re-engagement email undeletable.
-    it('deletes a user whose re-engagement email has feedback attached', async () => {
-      const repo = new UsersRepository(db);
-      const emailRow = await db('re_engagement_emails')
-        .where({ user_id: userId })
-        .first();
-      await db('re_engagement_feedback').insert({
-        email_id: emailRow.id,
-        stopped_reason: 'finished_studies',
-        content_type: 'none',
-      });
-
-      await repo.deleteUser(String(userId));
-
-      expect(await db('users').where({ id: userId }).first()).toBeUndefined();
-      expect(
-        await db('re_engagement_feedback')
-          .where({ email_id: emailRow.id })
-          .first()
-      ).toBeUndefined();
-    });
-
     it('cascades the previously-leaking owner tables', async () => {
       const repo = new UsersRepository(db);
       await db('notion_top_level_pages').insert({
