@@ -65,6 +65,9 @@
   },
   "answers": {
     "faqHeading": "Frequently asked questions",
+    "gemini-to-anki": {
+      "uploadPrompt": "Saved Gemini's answer as a .md or .csv file? Drop it here and get a deck."
+    },
     "convert-notion-to-anki": {
       "h1": "How to convert Notion to Anki flashcards",
       "intro": "Notion stores your notes. Anki turns them into a review system. 2anki bridges the gap — you get a .apkg deck from any Notion page in under a minute."

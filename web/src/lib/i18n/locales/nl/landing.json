@@ -65,6 +65,9 @@
   },
   "answers": {
     "faqHeading": "Veelgestelde vragen",
+    "gemini-to-anki": {
+      "uploadPrompt": "Het antwoord van Gemini opgeslagen als .md- of .csv-bestand? Sleep het hierheen en krijg een deck."
+    },
     "convert-notion-to-anki": {
       "h1": "Zo zet je Notion om in Anki-flashcards",
       "intro": "Notion bewaart je notities. Anki maakt er een herhaalsysteem van. 2anki overbrugt het gat — je krijgt binnen een minuut een .apkg-deck van elke Notion-pagina."

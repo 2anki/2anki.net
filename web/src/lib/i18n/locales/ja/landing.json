@@ -65,6 +65,9 @@
   },
   "answers": {
     "faqHeading": "よくある質問",
+    "gemini-to-anki": {
+      "uploadPrompt": "Gemini の回答を .md または .csv ファイルに保存しましたか？ここにドロップすると、デッキが手に入ります。"
+    },
     "convert-notion-to-anki": {
       "h1": "Notion を Anki フラッシュカードに変換する方法",
       "intro": "Notion はノートを保管します。Anki はそれを復習システムに変えます。2anki がその隔たりを橋渡しします — どんな Notion ページからでも、1 分もかからず .apkg デッキが手に入ります。"

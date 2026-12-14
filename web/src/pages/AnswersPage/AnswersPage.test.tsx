@@ -125,6 +125,23 @@ describe('AnswersPage', () => {
     expect(screen.getByText(/Drop your files here/)).toBeInTheDocument();
   });
 
+  it('puts an upload box on the Gemini page before the article', () => {
+    const { container } = renderAtSlug('gemini-to-anki');
+    const prompt = screen.getByRole('heading', {
+      level: 2,
+      name: "Saved Gemini's answer as a .md or .csv file? Drop it here and get a deck.",
+    });
+    const firstSection = screen.getByRole('heading', {
+      level: 2,
+      name: 'What the MCP connector is',
+    });
+    expect(container.querySelector('input[type="file"]')).not.toBeNull();
+    expect(
+      prompt.compareDocumentPosition(firstSection) &
+        Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  });
+
   it('starts the handwritten notes page in Photo to Deck before the article', async () => {
     answerSignedOut();
     renderAtSlug('handwritten-notes-to-anki');

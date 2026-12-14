@@ -65,6 +65,9 @@
   },
   "answers": {
     "faqHeading": "Häufig gestellte Fragen",
+    "gemini-to-anki": {
+      "uploadPrompt": "Gemini-Antwort als .md- oder .csv-Datei gespeichert? Zieh sie hierher und erhalte einen Stapel."
+    },
     "convert-notion-to-anki": {
       "h1": "So wandelst du Notion in Anki-Karteikarten um",
       "intro": "Notion speichert deine Notizen. Anki macht daraus ein Wiederholungssystem. 2anki schließt die Lücke — aus jeder Notion-Seite erhältst du in unter einer Minute einen .apkg-Stapel."

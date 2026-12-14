@@ -76,8 +76,13 @@ function AnswersPage({ setErrorMessage }: Readonly<Props>) {
 
       {config.uploadPrompt != null && (
         <section className={styles.upload}>
-          <h2 className={styles.sectionHeading} lang="en">
-            {config.uploadPrompt}
+          <h2
+            className={styles.sectionHeading}
+            lang={languageOfKey(`answers.${config.slug}.uploadPrompt`)}
+          >
+            {t(`answers.${config.slug}.uploadPrompt`, {
+              defaultValue: config.uploadPrompt,
+            })}
           </h2>
           <UploadForm setErrorMessage={setErrorMessage} deckHeadingLevel={3} />
         </section>

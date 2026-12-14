@@ -65,6 +65,9 @@
   },
   "answers": {
     "faqHeading": "Perguntas frequentes",
+    "gemini-to-anki": {
+      "uploadPrompt": "Salvou a resposta do Gemini como arquivo .md ou .csv? Solte aqui e receba um baralho."
+    },
     "convert-notion-to-anki": {
       "h1": "Como converter o Notion em flashcards do Anki",
       "intro": "O Notion guarda suas anotações. O Anki as transforma em um sistema de revisão. O 2anki faz a ponte — você recebe um baralho .apkg de qualquer página do Notion em menos de um minuto."
