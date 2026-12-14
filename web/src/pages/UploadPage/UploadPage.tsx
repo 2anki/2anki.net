@@ -34,7 +34,6 @@ import styles from '../../styles/shared.module.css';
 import { AiCreditsReadout } from './components/AiCreditsReadout';
 import { BuyCreditsButton } from '../../components/BuyCreditsButton/BuyCreditsButton';
 import type { BoughtCreditsState } from '../../lib/backend/getAiCredits';
-import { DayPassCreditOffer } from '../../components/DayPassCreditOffer/DayPassCreditOffer';
 import { ExploreCard } from './components/ExploreCard/ExploreCard';
 import { RecentSources } from './components/RecentSources/RecentSources';
 import UploadForm from './components/UploadForm/UploadForm';
@@ -699,10 +698,6 @@ export function UploadPage({ setErrorMessage }: Readonly<Props>) {
             </a>
           </span>
         </p>
-        <DayPassCreditOffer
-          placement="upload"
-          enabled={userLocals?.locals?.passKind === '24h'}
-        />
         {isSignedIn && <RecentSources />}
         <section className={pageStyles.howItWorks}>
           <h2 className={pageStyles.sectionHeading}>

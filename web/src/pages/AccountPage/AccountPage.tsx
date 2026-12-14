@@ -20,7 +20,6 @@ import {
 import { LanguagePicker } from '../../components/LanguagePicker/LanguagePicker';
 import { CookieSettings } from './components/CookieSettings';
 import { SemesterRenewalBanner } from './components/SemesterRenewalBanner';
-import { DayPassCreditOffer } from '../../components/DayPassCreditOffer/DayPassCreditOffer';
 import sharedStyles from '../../styles/shared.module.css';
 import styles from './AccountPage.module.css';
 
@@ -193,15 +192,6 @@ export default function AccountPage() {
         locals={locals}
         hasActivePlan={hasActivePlan}
         onRefetch={refetch}
-      />
-
-      <DayPassCreditOffer
-        placement="account"
-        enabled={
-          !checkingPlan &&
-          lapsedSubscription == null &&
-          (plan === 'dayPass' || plan === 'free')
-        }
       />
 
       <LogOutEverywhere />
