@@ -166,6 +166,7 @@ describe('TrackEventUseCase', () => {
     'ai_usage_recorded',
     'mcp_tool_called',
     'mcp_tool_result',
+    'mcp_connection_completed',
     'connector_link_arrived',
     'signed_in_wall_split_exposed',
   ])(

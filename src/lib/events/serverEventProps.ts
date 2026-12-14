@@ -29,7 +29,9 @@ export const SERVER_ONLY_EVENT_PROP_KEYS: ReadonlySet<string> = new Set([
 // would skew the rates the tripwire and the ops funnel read, and a forged MCP
 // tool call would count as activity that keeps an account from inactivity
 // deletion, a forged usage record would change an account's AI credits, and
-// a forged connector arrival or wall split exposure would move that test's read.
+// a forged connector arrival or wall split exposure would move that test's read,
+// and a forged connector connection would count an assistant that never
+// connected.
 export const SERVER_ONLY_EVENT_NAMES: ReadonlySet<string> = new Set([
   'metric_tripwire_checked',
   'metric_tripwire_alert_sent',
@@ -44,6 +46,7 @@ export const SERVER_ONLY_EVENT_NAMES: ReadonlySet<string> = new Set([
   'ai_usage_recorded',
   'mcp_tool_called',
   'mcp_tool_result',
+  'mcp_connection_completed',
   'connector_link_arrived',
   'signed_in_wall_split_exposed',
 ]);

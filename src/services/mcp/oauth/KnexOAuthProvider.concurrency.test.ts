@@ -18,6 +18,8 @@ import type AuthenticationService from '../../AuthenticationService';
 import { KnexOAuthProvider } from './KnexOAuthProvider';
 import { REFRESH_TOKEN_REUSE_GRACE_SECONDS, hashSecret } from './tokens';
 
+vi.mock('../../events/track', () => ({ track: vi.fn() }));
+
 const RUN_INTEGRATION = process.env.DATABASE_URL != null;
 const RESOURCE = 'https://2anki.net/mcp';
 const REDIRECT_URI = 'https://claude.ai/callback';

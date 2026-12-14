@@ -8,6 +8,12 @@ The MCP server behind the 2anki connector: tool registration (`McpServerFactory.
 
 - The consent page (`oauth/consent.ts`), above the Allow and Cancel buttons, gives one first request to type in the chat: paste your notes and ask "Use 2anki to make Anki flashcards from these notes." It names 2anki so the assistant picks the connector rather than answering on its own. It is the same for every client, verified or not, and is the last screen 2anki shows before the person goes back to the chat.
 
+### A completed connection
+
+- Each authorization code redeemed for tokens (`KnexOAuthProvider.exchangeAuthorizationCode`) records one server-only `mcp_connection_completed` event: the account, `client_id` (the stored client id, never a token, code or secret) and `assistant`, read from the redirect host: `claude` (claude.ai, claude.com), `chatgpt` (chatgpt.com, chat.openai.com), `loopback`, or `other`. No client name or redirect URI is stored, since both are text the registering client chose.
+- Refreshes and refused exchanges record nothing. The first connection for an account and client is its earliest event; tokens expire and are pruned, so the token tables cannot answer that later.
+- A failed event write logs `[mcp-oauth] could not record a completed connection` and the tokens are still returned.
+
 ### An account with no decks yet
 
 - `list_my_decks` on an account with no decks returns a note: `create_deck` and `convert_to_deck` make a deck, and `photo_to_deck` reads cards from a photo. An assistant checking a fresh connection then has a next step to offer instead of an empty list. The note is a statement, not an instruction to the model.
