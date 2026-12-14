@@ -11,7 +11,9 @@ import { ALLOWED_CARD_OPTION_KEYS } from '../../data_layer/UserPreferencesReposi
 // user-instructions only steers Claude, which a claim never runs.
 // share-files-for-debugging is a consent given for one upload, not a deck
 // setting. rescue-rule is a closed enum the parser validates, and a deck
-// shipped through a chosen rescue is empty without it.
+// shipped through a chosen rescue is empty without it. pdf-fallback travels
+// only as a concrete layout, so the claim rebuilds the pages the visitor got;
+// 'ask' never does, as nobody is on the page to answer it.
 const NEVER_HELD = new Set([
   'claude-ai-flashcards',
   'ai-choice-at',
@@ -21,7 +23,7 @@ const NEVER_HELD = new Set([
   'user-instructions',
 ]);
 
-const HELD_ONLY_KEYS = ['global-tags', 'rescue-rule'];
+const HELD_ONLY_KEYS = ['global-tags', 'rescue-rule', 'pdf-fallback'];
 
 const HELD_KEYS: ReadonlySet<string> = new Set(
   [...ALLOWED_CARD_OPTION_KEYS, ...HELD_ONLY_KEYS].filter(
@@ -37,7 +39,12 @@ export const CLAIM_INFERENCE_OFF: Readonly<Record<string, string>> = {
   'image-quiz-html-to-anki': 'false',
 };
 
-function fitsLength(key: string, value: string): boolean {
+const HELD_PDF_LAYOUTS: ReadonlySet<string> = new Set(['single', 'pairs']);
+
+function isHeldValue(key: string, value: string): boolean {
+  if (key === 'pdf-fallback') {
+    return HELD_PDF_LAYOUTS.has(value);
+  }
   return (
     value.length <= (MAX_VALUE_LENGTH.get(key) ?? DEFAULT_MAX_VALUE_LENGTH)
   );
@@ -53,7 +60,7 @@ export function allowedHeldCardOptions(
     (entry): entry is [string, string] =>
       HELD_KEYS.has(entry[0]) &&
       typeof entry[1] === 'string' &&
-      fitsLength(entry[0], entry[1])
+      isHeldValue(entry[0], entry[1])
   );
   return kept.length === 0 ? null : Object.fromEntries(kept);
 }

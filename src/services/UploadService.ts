@@ -2915,9 +2915,14 @@ class UploadService {
         cardsHeldBack ?? 0,
         packages.length === 1 ? first.name : '',
         leftOut,
-        settings.pickedWordLayout == null
-          ? null
-          : { 'rescue-rule': settings.pickedWordLayout }
+        allowedHeldCardOptions({
+          ...(settings.pickedWordLayout == null
+            ? {}
+            : { 'rescue-rule': settings.pickedWordLayout }),
+          'pdf-fallback': (req.body as Record<string, unknown> | undefined)?.[
+            'pdf-fallback'
+          ],
+        })
       );
     }
     if (packages.length === 1) {

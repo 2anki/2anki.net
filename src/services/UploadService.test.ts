@@ -9045,6 +9045,80 @@ describe('UploadService.handleSyncUpload — anonymous partial delivery', () => 
     );
   });
 
+  function heldPdfRequest(pdfFallback: string): express.Request {
+    return buildRequest({
+      files: [
+        {
+          originalname: 'scanned-notes.pdf',
+          mimetype: 'application/pdf',
+          size: 1024,
+          path: '/tmp/scanned-notes.pdf',
+          buffer: Buffer.from('%PDF-1.4 scanned'),
+        },
+      ],
+      body: { 'pdf-fallback': pdfFallback },
+      cookies: { anon_id: TREATMENT_ID },
+    } as unknown as Partial<express.Request>);
+  }
+
+  it.each(['single', 'pairs'] as const)(
+    'holds a signed-out PDF made as %s with that layout, and the claim rebuilds it',
+    async (layout) => {
+      mockGetFeatureFlag.mockResolvedValue(false);
+      const execute = mockPartial([{ name: 'deck', cardCount: 21 }], 9);
+      const heldDeck = new InMemoryHeldDeckRepository();
+      const { res, capturedJson } = buildResponse();
+
+      await serviceUnderTest(heldDeck).handleUpload(
+        heldPdfRequest(layout),
+        res
+      );
+
+      expect(capturedJson()).toMatchObject({ kind: 'held' });
+      expect(heldDeck.rows).toHaveLength(1);
+      expect(heldDeck.rows[0].card_options).toEqual({ 'pdf-fallback': layout });
+
+      execute.mockClear();
+      await serviceUnderTest(heldDeck).convertHeldFileForOwner(
+        '4242',
+        heldSourceFile(),
+        false,
+        null,
+        'claim',
+        heldDeck.rows[0].card_options
+      );
+
+      expect(execute.mock.calls[0][2]).toMatchObject({
+        pdfFallback: layout,
+        claudeAIFlashcards: false,
+      });
+    }
+  );
+
+  it('never holds a PDF question, so the claim of a deck made while asking builds page pairs', async () => {
+    mockGetFeatureFlag.mockResolvedValue(false);
+    const execute = mockPartial([{ name: 'deck', cardCount: 21 }], 9);
+    const heldDeck = new InMemoryHeldDeckRepository();
+    const { res } = buildResponse();
+
+    await serviceUnderTest(heldDeck).handleUpload(heldPdfRequest('ask'), res);
+
+    expect(heldDeck.rows).toHaveLength(1);
+    expect(heldDeck.rows[0].card_options).toBeNull();
+
+    execute.mockClear();
+    await serviceUnderTest(heldDeck).convertHeldFileForOwner(
+      '4242',
+      heldSourceFile(),
+      false,
+      null,
+      'claim',
+      heldDeck.rows[0].card_options
+    );
+
+    expect(execute.mock.calls[0][2]).toMatchObject({ pdfFallback: 'pairs' });
+  });
+
   it('says how many answerless lines the cap left out and still marks the cut as partial', async () => {
     mockGetFeatureFlag.mockResolvedValue(true);
     mockPartial([{ name: 'deck', cardCount: 21, cardsLeftOut: 13 }], 0);
@@ -11079,6 +11153,40 @@ describe('UploadService.handleSyncUpload — signed-in monthly partial delivery'
     });
     expect(usersRepo.incrementCardUsage).toHaveBeenCalledWith(42, 10);
   });
+
+  it.each([
+    ['single', { 'pdf-fallback': 'single' }],
+    ['pairs', { 'pdf-fallback': 'pairs' }],
+    ['ask', null],
+  ])(
+    'holds a PDF answered as %s for a plan with only a concrete layout',
+    async (pdfFallback, heldOptions) => {
+      const usersRepo = usersRepoAt(MONTHLY_CARD_LIMIT - 10);
+      mockPartial([{ name: 'deck', cardCount: 10 }], 5);
+      const heldDeck = new InMemoryHeldDeckRepository();
+      const { res } = buildResponse();
+      (res.locals as Record<string, unknown>).owner = 42;
+
+      await serviceUnderTest(usersRepo, heldDeck).handleUpload(
+        buildRequest({
+          files: [
+            {
+              originalname: 'scanned-notes.pdf',
+              mimetype: 'application/pdf',
+              size: 1024,
+              path: '/tmp/scanned-notes.pdf',
+              buffer: Buffer.from('%PDF-1.4 scanned'),
+            },
+          ],
+          body: { 'pdf-fallback': pdfFallback },
+        } as unknown as Partial<express.Request>),
+        res
+      );
+
+      expect(heldDeck.rows).toHaveLength(1);
+      expect(heldDeck.rows[0].card_options).toEqual(heldOptions);
+    }
+  );
 
   it('holds the source file under the owner for a week so a plan can unlock the full deck', async () => {
     vi.useFakeTimers({ toFake: ['Date'] });
