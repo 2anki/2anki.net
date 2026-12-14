@@ -115,14 +115,15 @@ export async function shareErrorForDebugging(
   req: express.Request,
   err: Error
 ): Promise<void> {
+  const loggable = withoutQueryText(err);
   const uploadedFiles = req.files as UploadedFile[];
   const canShareFiles = shouldShareFilesForDebugging(req.body);
   if (canShareFiles && !isEmptyPayload(uploadedFiles)) {
-    preserveFilesForDebugging(req, uploadedFiles, err);
+    preserveFilesForDebugging(req, uploadedFiles, loggable);
   }
 
   try {
-    await sendErrorEmail(err, req);
+    await sendErrorEmail(loggable, req);
   } catch (emailErr) {
     console.error('Failed to send error email:', emailErr);
   }
@@ -137,7 +138,9 @@ export default async function ErrorHandler(
 
   if (!quietError) {
     console.info('Send error');
-    console.error(redactStripeIds(inspect(withoutQueryText(err))));
+    console.error(
+      redactConnectorDeckIds(redactStripeIds(inspect(withoutQueryText(err))))
+    );
     await shareErrorForDebugging(req, err);
   } else if (isLimitError(err)) {
     console.info('User no limit reached');

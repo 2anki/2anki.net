@@ -11,6 +11,7 @@ const LOCAL_FALLBACK_DATABASE_URL = 'postgresql://localhost:5432/n';
 const KnexConfig: Knex.Config = {
   client: 'pg',
   connection: process.env.DATABASE_URL || LOCAL_FALLBACK_DATABASE_URL,
+  compileSqlOnError: false,
   pool: {
     min: 2,
     max: 20,

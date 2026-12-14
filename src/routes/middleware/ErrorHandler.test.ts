@@ -673,6 +673,55 @@ describe('ErrorHandler', () => {
     infoSpy.mockRestore();
   });
 
+  test('logs a unique violation without the pg detail and keeps the error passed in intact', async () => {
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const infoSpy = vi.spyOn(console, 'info').mockImplementation(() => {});
+    const res = makeResponse(false);
+    const detail = 'Key (email)=(reader@example.com) already exists.';
+    const uniqueViolation = Object.assign(
+      new Error(
+        'insert into "users" ("email") values ($1) - duplicate key value violates unique constraint "users_email_unique"'
+      ),
+      { code: '23505', detail }
+    );
+
+    await ErrorHandler(
+      res as unknown as express.Response,
+      makeRequest(),
+      uniqueViolation
+    );
+
+    const logged = errorSpy.mock.calls.map((call) => call.join(' ')).join('\n');
+    expect(logged).toContain('users_email_unique');
+    expect(logged).not.toContain('reader@example.com');
+    expect(res.statusCode).toBe(500);
+    expect(res.body).toEqual({
+      code: 'unknown',
+      message:
+        'Something broke on our end. Try again — if it keeps failing, email support@2anki.net.',
+    });
+    expect(uniqueViolation.detail).toBe(detail);
+    errorSpy.mockRestore();
+    infoSpy.mockRestore();
+  });
+
+  test('logs an error without the connector deck id it names', async () => {
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const infoSpy = vi.spyOn(console, 'info').mockImplementation(() => {});
+
+    await ErrorHandler(
+      makeResponse(false) as unknown as express.Response,
+      makeRequest(),
+      new TypeError('Download failed for /api/mcp/decks/deck-secret-123')
+    );
+
+    const logged = errorSpy.mock.calls.map((call) => call.join(' ')).join('\n');
+    expect(logged).toContain('/api/mcp/decks/<redacted>');
+    expect(logged).not.toContain('deck-secret-123');
+    errorSpy.mockRestore();
+    infoSpy.mockRestore();
+  });
+
   test('a database connection timeout responds 500 without the query text', async () => {
     const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
     const res = makeResponse(false);

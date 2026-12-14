@@ -31,27 +31,46 @@ export function isDatabaseConnectionFault(message: string): boolean {
   return matchedFault(message) != null;
 }
 
-const FIRST_STACK_FRAME = /\n\s+at /;
+// V8 writes the stack heading from the message knex rewrote, so the query can
+// hold a line that looks like a frame; the frames start where the original
+// heading ends, never at the first "at".
+function framesAfterHeading(err: Error): string {
+  const heading = `${err.name}: ${err.message}`;
+  if (err.stack?.startsWith(heading)) return err.stack.slice(heading.length);
+  return '';
+}
 
-function stackWithMessage(
-  stack: string | undefined,
-  name: string,
-  message: string
-): string {
-  const heading = `${name}: ${message}`;
-  if (stack == null) return heading;
-  const frameStart = stack.search(FIRST_STACK_FRAME);
-  return frameStart === -1 ? heading : heading + stack.slice(frameStart);
+// Identifiers only: pg's detail, where, hint and internalQuery can carry
+// the row's values.
+const LOGGABLE_DATABASE_FIELDS = [
+  'code',
+  'errno',
+  'severity',
+  'schema',
+  'table',
+  'column',
+  'constraint',
+  'routine',
+] as const;
+
+function loggableFields(err: Error): Record<string, unknown> {
+  const source = err as unknown as Record<string, unknown>;
+  const fields: Record<string, unknown> = {};
+  for (const field of LOGGABLE_DATABASE_FIELDS) {
+    if (source[field] !== undefined) fields[field] = source[field];
+  }
+  return fields;
 }
 
 // knex puts the query and its bound values (emails, ids) in the message and
-// stack of a connection fault; logs and stored events keep only the fault.
+// stack of a connection fault, and pg puts a conflicting value in detail;
+// logs and stored events keep only the fault and the identifiers.
 export function withoutQueryText(err: Error): Error {
   const fault = matchedFault(err.message);
-  if (fault == null) return err;
-  const loggable = new Error(fault);
+  if (fault == null && !('detail' in err)) return err;
+  const message = fault ?? err.message;
+  const loggable = new Error(message);
   loggable.name = err.name;
-  loggable.stack = stackWithMessage(err.stack, err.name, fault);
-  const { code, errno } = err as { code?: unknown; errno?: unknown };
-  return Object.assign(loggable, { code, errno });
+  loggable.stack = `${err.name}: ${message}${framesAfterHeading(err)}`;
+  return Object.assign(loggable, loggableFields(err));
 }

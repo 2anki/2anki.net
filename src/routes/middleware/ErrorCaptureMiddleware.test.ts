@@ -529,6 +529,26 @@ describe('makeErrorCaptureMiddleware', () => {
     expect(socketReset.message).toBe(query);
   });
 
+  it('stores a unique violation without the pg detail and passes the error on intact', async () => {
+    const repo = makeRepository();
+    const middleware = makeErrorCaptureMiddleware(repo);
+    const next = makeNext();
+    const detail = 'Key (email)=(reader@example.com) already exists.';
+    const uniqueViolation = Object.assign(
+      new Error(
+        'insert into "users" ("email") values ($1) - duplicate key value violates unique constraint "users_email_unique"'
+      ),
+      { code: '23505', detail }
+    );
+
+    await middleware(uniqueViolation, makeReq(), makeRes(), next);
+
+    expect(JSON.stringify(repo.inserts[0])).not.toContain('reader@example.com');
+    expect(repo.inserts[0].message).toContain('users_email_unique');
+    expect(next).toHaveBeenCalledWith(uniqueViolation);
+    expect(uniqueViolation.detail).toBe(detail);
+  });
+
   it('keeps the query out of the outage fallback payload', async () => {
     const repo = makeRepository();
     repo.existsWithinWindow = async () => {
