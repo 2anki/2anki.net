@@ -27,16 +27,51 @@ const STRIPE_ZERO_DECIMAL_CURRENCIES = new Set([
   'xpf',
 ]);
 
+const STRIPE_THREE_DECIMAL_CURRENCIES = new Set([
+  'bhd',
+  'jod',
+  'kwd',
+  'omr',
+  'tnd',
+]);
+
 interface StripePlan {
-  amount?: number | null;
+  amount?: unknown;
   currency?: string | null;
   interval?: string | null;
   interval_count?: number | null;
 }
 
+interface StripeSubscription {
+  pause_collection?: { resumes_at?: number | null } | null;
+  plan?: StripePlan | null;
+  currency?: string | null;
+  quantity?: number | null;
+  discount?: unknown;
+  discounts?: unknown[] | null;
+}
+
 interface ParsedPause {
   resumesAtSeconds: number;
   plan: StripePlan | null;
+  chargedAsListed: boolean;
+}
+
+function isChargedAsListed(subscription: StripeSubscription): boolean {
+  const plan = subscription.plan;
+  if (
+    subscription.currency != null &&
+    subscription.currency.toLowerCase() !== plan?.currency?.toLowerCase()
+  ) {
+    return false;
+  }
+  if (subscription.quantity != null && subscription.quantity !== 1) {
+    return false;
+  }
+  if (subscription.discount != null) {
+    return false;
+  }
+  return (subscription.discounts ?? []).length === 0;
 }
 
 function parsePayload(payload: unknown): ParsedPause | null {
@@ -48,28 +83,33 @@ function parsePayload(payload: unknown): ParsedPause | null {
       return null;
     }
   }
-  const subscription = parsed as {
-    pause_collection?: { resumes_at?: number | null } | null;
-    plan?: StripePlan | null;
-  } | null;
+  const subscription = parsed as StripeSubscription | null;
   const resumesAt = subscription?.pause_collection?.resumes_at;
-  if (resumesAt == null) {
+  if (subscription == null || resumesAt == null) {
     return null;
   }
   return {
     resumesAtSeconds: resumesAt,
-    plan: subscription?.plan ?? null,
+    plan: subscription.plan ?? null,
+    chargedAsListed: isChargedAsListed(subscription),
   };
 }
 
 export function formatAmount(
-  amountMinor: number | null,
-  currency: string
+  amountMinor: unknown,
+  currency: string | null
 ): string | null {
-  if (amountMinor == null) {
+  if (
+    typeof amountMinor !== 'number' ||
+    !Number.isFinite(amountMinor) ||
+    currency == null
+  ) {
     return null;
   }
   const code = currency.toLowerCase();
+  if (STRIPE_THREE_DECIMAL_CURRENCIES.has(code)) {
+    return null;
+  }
   const major = STRIPE_ZERO_DECIMAL_CURRENCIES.has(code)
     ? amountMinor
     : amountMinor / 100;
@@ -93,11 +133,12 @@ function billingInterval(plan: StripePlan): ResumePrice['interval'] | null {
   return null;
 }
 
-function resumePrice(plan: StripePlan | null): ResumePrice | null {
-  if (plan == null) {
+function resumePrice(pause: ParsedPause): ResumePrice | null {
+  const plan = pause.plan;
+  if (plan == null || !pause.chargedAsListed) {
     return null;
   }
-  const amount = formatAmount(plan.amount ?? null, plan.currency ?? 'usd');
+  const amount = formatAmount(plan.amount, plan.currency ?? null);
   const interval = billingInterval(plan);
   if (amount == null || interval == null) {
     return null;
@@ -139,7 +180,7 @@ export class SendPauseResumeWarningsUseCase {
       return false;
     }
 
-    const price = resumePrice(pause.plan);
+    const price = resumePrice(pause);
     try {
       await this.emailService.sendSubscriptionResumingSoonEmail(
         recipient,

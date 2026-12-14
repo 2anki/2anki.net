@@ -443,6 +443,9 @@ describe('SendPauseResumeWarningsUseCase', () => {
     [500, 'gbp', '£5.00'],
     [9900, 'sek', 'SEK\u00a099.00'],
     [500, 'jpy', '¥500'],
+    [5000, 'kwd', null],
+    [5000, 'bhd', null],
+    [799, null, null],
   ])(
     'formats %s minor units of %s as %s in the plan currency',
     (amountMinor, currency, expected) => {
@@ -456,5 +459,66 @@ describe('SendPauseResumeWarningsUseCase', () => {
         makePayload(RESUMES_AT_SECONDS, 799, { currency: 'notacurrency' })
       )
     ).toBeNull();
+  });
+
+  it.each([
+    [
+      'a plan with no currency',
+      { plan: { amount: 799, interval: 'month', interval_count: 1 } },
+    ],
+    ['no plan, as on a multi-item subscription', { plan: null }],
+    ['a charge currency other than the plan currency', { currency: 'eur' }],
+    ['a quantity above one', { quantity: 2 }],
+    ['a discount', { discount: { id: 'di_test' } }],
+    ['a discount in the discounts list', { discounts: ['di_test'] }],
+    [
+      'an amount that is not a number',
+      {
+        plan: {
+          amount: '799',
+          currency: 'usd',
+          interval: 'month',
+          interval_count: 1,
+        },
+      },
+    ],
+  ])(
+    'passes no price for %s, so the email names the regular price',
+    async (_label, overrides) => {
+      const payload = JSON.stringify({
+        pause_collection: { resumes_at: RESUMES_AT_SECONDS },
+        currency: 'usd',
+        quantity: 1,
+        discount: null,
+        discounts: [],
+        plan: {
+          amount: 799,
+          currency: 'usd',
+          interval: 'month',
+          interval_count: 1,
+        },
+        ...overrides,
+      });
+
+      expect(await priceSentFor(payload)).toBeNull();
+    }
+  );
+
+  it('still prices a single-unit, undiscounted subscription charged in the plan currency', async () => {
+    const payload = JSON.stringify({
+      pause_collection: { resumes_at: RESUMES_AT_SECONDS },
+      currency: 'usd',
+      quantity: 1,
+      discount: null,
+      discounts: [],
+      plan: {
+        amount: 799,
+        currency: 'usd',
+        interval: 'month',
+        interval_count: 1,
+      },
+    });
+
+    expect(await priceSentFor(payload)).toEqual(MONTHLY_PRICE);
   });
 });
