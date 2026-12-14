@@ -170,10 +170,6 @@ class DownloadService {
     const socketCode = getSocketCode(error);
     return socketCode != null && TRANSIENT_SOCKET_CODES.has(socketCode);
   }
-
-  deleteMissingFile(owner: string, key: string) {
-    this.downloadRepository.deleteMissingFile(owner, key);
-  }
 }
 
 export default DownloadService;

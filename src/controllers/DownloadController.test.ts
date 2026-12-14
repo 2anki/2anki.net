@@ -5,8 +5,15 @@ import { Readable, Writable } from 'stream';
 import path from 'path';
 import os from 'os';
 import fs from 'fs';
-import type { EventEmitter } from 'node:events';
-import type DownloadService from '../services/DownloadService';
+import { once, type EventEmitter } from 'node:events';
+import http from 'node:http';
+import type { AddressInfo } from 'node:net';
+import { randomBytes } from 'node:crypto';
+import express from 'express';
+import type { Archiver } from 'archiver';
+import DownloadService from '../services/DownloadService';
+import DownloadRepository from '../data_layer/DownloadRepository';
+import knex from 'knex';
 import { track } from '../services/events/track';
 import { createZipArchive } from '../lib/archiver/createZipArchive';
 
@@ -97,7 +104,6 @@ function makeService(overrides: Record<string, unknown> = {}) {
     getFileStream: vi.fn().mockImplementation(async () => fakeApkgStream()),
     getFilename: vi.fn().mockResolvedValue(null),
     isMissingDownloadError: () => false,
-    deleteMissingFile: vi.fn(),
     ...overrides,
   };
 }
@@ -562,8 +568,140 @@ describe('DownloadController.getBulkDownload', () => {
       expect(res.send).toHaveBeenCalledTimes(1);
       expect(res.send).toHaveBeenCalledWith('Error creating bulk download');
     });
+
+    it('stops the archive after the 500 so nothing is written to the closed response', async () => {
+      workspaceWithDeck('bulk-early-failure-live');
+      fs.writeFileSync(
+        path.join(workspaceBase, 'bulk-early-failure-live', 'two.apkg'),
+        randomBytes(2 * 1024 * 1024)
+      );
+      await failZipModule('before-bytes');
+      const live = await serveBulkDownload();
+
+      try {
+        const reply = await getBody(
+          `${live.baseUrl}/download/bulk-early-failure-live/bulk`
+        );
+        await withinTimeout(lastArchiveEnded(), 'archive end');
+        await withinTimeout(live.handlerSettled(), 'handler settle');
+
+        expect(reply).toEqual({
+          status: 500,
+          body: 'Error creating bulk download',
+        });
+        expect(live.responseErrors).toEqual([]);
+      } finally {
+        await live.close();
+      }
+    });
+  });
+
+  describe('when the visitor abandons the download', () => {
+    it('stops reading the deck files and settles the request', async () => {
+      const id = 'bulk-abandoned';
+      const workspace = path.join(workspaceBase, id);
+      fs.mkdirSync(workspace);
+      fs.writeFileSync(
+        path.join(workspace, 'one.apkg'),
+        randomBytes(8 * 1024 * 1024)
+      );
+      fs.writeFileSync(
+        path.join(workspace, 'two.apkg'),
+        randomBytes(8 * 1024 * 1024)
+      );
+      const live = await serveBulkDownload();
+
+      try {
+        await abandonAfterFirstChunk(`${live.baseUrl}/download/${id}/bulk`);
+
+        await withinTimeout(live.handlerSettled(), 'handler settle');
+        await withinTimeout(lastArchiveEnded(), 'archive end');
+        expect(live.responseErrors).toEqual([]);
+      } finally {
+        await live.close();
+      }
+    });
   });
 });
+
+async function serveBulkDownload() {
+  const responseErrors: Error[] = [];
+  const handlerRuns: Promise<unknown>[] = [];
+  const controller = new DownloadController(
+    makeService() as unknown as DownloadService
+  );
+  const app = express();
+  app.get('/download/:id/bulk', (req, res) => {
+    res.on('error', (error) => responseErrors.push(error));
+    const run = controller.getBulkDownload(req, res);
+    handlerRuns.push(run);
+    return run;
+  });
+  const server = app.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  const { port } = server.address() as AddressInfo;
+  return {
+    baseUrl: `http://127.0.0.1:${port}`,
+    responseErrors,
+    handlerSettled: () => Promise.all(handlerRuns),
+    close: () => {
+      server.closeAllConnections();
+      return new Promise<void>((resolve) => server.close(() => resolve()));
+    },
+  };
+}
+
+function lastArchiveEnded(): Promise<void> {
+  const { results } = vi.mocked(createZipArchive).mock;
+  const archive = results[results.length - 1]?.value as Archiver;
+  if (archive.readableEnded) {
+    return Promise.resolve();
+  }
+  return once(archive, 'end').then(() => undefined);
+}
+
+function getBody(url: string): Promise<{ status: number; body: string }> {
+  return new Promise((resolve, reject) => {
+    http
+      .get(url, (response) => {
+        const chunks: Buffer[] = [];
+        response.on('data', (chunk: Buffer) => chunks.push(chunk));
+        response.on('end', () =>
+          resolve({
+            status: response.statusCode ?? 0,
+            body: Buffer.concat(chunks).toString(),
+          })
+        );
+        response.on('error', reject);
+      })
+      .on('error', reject);
+  });
+}
+
+function abandonAfterFirstChunk(url: string): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const request = http.get(url, (response) => {
+      response.once('data', () => {
+        request.destroy();
+        resolve();
+      });
+    });
+    request.on('error', (error: NodeJS.ErrnoException) => {
+      if (error.code !== 'ECONNRESET') {
+        reject(error);
+      }
+    });
+  });
+}
+
+function withinTimeout<T>(work: Promise<T>, label: string): Promise<T> {
+  return Promise.race([
+    work,
+    new Promise<T>((_resolve, reject) =>
+      setTimeout(() => reject(new Error(`${label} timed out`)), 3000)
+    ),
+  ]);
+}
 
 describe('DownloadController.getLocalFile', () => {
   let workspaceBase: string;
@@ -781,25 +919,47 @@ describe('DownloadController.getFile storage error handling', () => {
         .mockImplementation(
           (e: unknown) => (e as { transient?: boolean })?.transient === true
         ),
-      deleteMissingFile: vi.fn(),
       ...overrides,
     });
   }
 
-  it('redirects and drops the row when the object is gone (NoSuchKey)', async () => {
-    const error = Object.assign(new Error('not found'), { name: 'NoSuchKey' });
-    const service = makeServiceThatThrows(error);
-    const controller = new DownloadController(service as never);
-    const req = { params: { key: 'deck.apkg' } } as unknown as Request;
-    const res = mockResponse();
+  it('redirects to the downloads list and keeps the upload row when storage answers NoSuchKey', async () => {
+    const database = knex({
+      client: 'better-sqlite3',
+      connection: { filename: ':memory:' },
+      useNullAsDefault: true,
+    });
+    try {
+      await database.schema.createTable('uploads', (table) => {
+        table.text('key');
+        table.text('owner');
+        table.text('filename');
+      });
+      await database('uploads').insert({
+        key: 'deck.apkg',
+        owner: 'test-owner',
+        filename: 'Deck',
+      });
+      const missing = Object.assign(new Error('not found'), {
+        name: 'NoSuchKey',
+      });
+      const storage = { getFileStream: vi.fn().mockRejectedValue(missing) };
+      const controller = new DownloadController(
+        new DownloadService(new DownloadRepository(database))
+      );
+      const req = { params: { key: 'deck.apkg' } } as unknown as Request;
+      const res = mockResponse();
 
-    await controller.getFile(req, res, {} as never);
+      await controller.getFile(req, res, storage as never);
+      await settle();
 
-    expect(service.deleteMissingFile).toHaveBeenCalledWith(
-      'test-owner',
-      'deck.apkg'
-    );
-    expect(res.redirect).toHaveBeenCalledWith('/downloads');
+      expect(res.redirect).toHaveBeenCalledWith('/downloads');
+      expect(await database('uploads').select('key', 'owner')).toEqual([
+        { key: 'deck.apkg', owner: 'test-owner' },
+      ]);
+    } finally {
+      await database.destroy();
+    }
   });
 
   it('returns 503 with a retry message on a transient storage error', async () => {
