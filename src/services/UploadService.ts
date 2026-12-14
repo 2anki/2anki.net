@@ -253,7 +253,15 @@ import {
   paidWithCredits,
   type UploadCreditFunding,
 } from '../lib/claude/aiCredits/creditPaidUpload/creditPaidUpload';
-import { readEmptyUpload } from '../usecases/uploads/readEmptyUpload';
+import {
+  readEmptyUpload,
+  READING_MAX_BYTES,
+} from '../usecases/uploads/readEmptyUpload';
+import { readableTextBytes } from '../lib/rtf/readableUpload';
+import {
+  plainTextLineShape,
+  type PlainTextLineShape,
+} from '../lib/upload/plainTextLineShape';
 import type { EmptyUploadReading } from '../types/EmptyUploadReading';
 import type { RescueCandidate } from '../types/RescueCandidate';
 import { InMemoryRateLimiter } from '../lib/rateLimit/InMemoryRateLimiter';
@@ -587,6 +595,26 @@ async function readUploadBytes(file: {
     }
   }
   return null;
+}
+
+async function emptyTextLineShape(
+  files: UploadedFile[] | undefined
+): Promise<PlainTextLineShape | Record<string, never>> {
+  const file = files?.length === 1 ? files[0] : undefined;
+  if (
+    file == null ||
+    uploadInputFormat(files) !== 'txt' ||
+    file.size > READING_MAX_BYTES
+  ) {
+    return {};
+  }
+  const bytes = await readUploadBytes(file);
+  if (bytes == null) {
+    return {};
+  }
+  return plainTextLineShape(
+    readableTextBytes(file.originalname, bytes).toString('utf8')
+  );
 }
 
 function deckNameFromImageFilename(name: string): string {
@@ -2066,6 +2094,7 @@ class UploadService {
         const files = req.files as UploadedFile[] | undefined;
         const filename = files?.[0]?.originalname ?? 'your file';
         if (err.sourceFormat === 'markdown') {
+          await this.trackEmptyDeck(req, res, err);
           const body: MarkdownLossyResponse = {
             code: 'markdown_likely_lossy',
             message: MARKDOWN_LIKELY_LOSSY_REASON,
@@ -2082,6 +2111,7 @@ class UploadService {
         if (files?.length === 1 && isImageOnlyZip(reading)) {
           return this.respondImageOnlyNoText(req, res, files, 'zip');
         }
+        await this.trackEmptyDeck(req, res, err);
         const body: EmptyDeckResponse = {
           code: 'empty_export',
           message:
@@ -2852,16 +2882,6 @@ class UploadService {
         );
       }
       const resolvedEmptyReason = emptyReason ?? 'unknown';
-      track('conversion_failed', {
-        userId: ownerId,
-        anonymousId: this.trackedAnonId(req),
-        props: {
-          ...this.baseFunnelProps(req, res),
-          reason: 'empty_deck',
-          empty_reason: resolvedEmptyReason,
-          rescue_offered: (rescueCandidates ?? []).map((c) => c.rule),
-        },
-      });
       throw new EmptyDeckError(
         undefined,
         resolvedEmptyReason,
@@ -4202,6 +4222,25 @@ class UploadService {
       message: batch
         ? 'Your upload didn’t finish, so there was nothing to convert. Upload the files again, a few at a time.'
         : 'Your upload didn’t finish, so there was nothing to convert. Upload the file again.',
+    });
+  }
+
+  private async trackEmptyDeck(
+    req: express.Request,
+    res: express.Response,
+    err: EmptyDeckError
+  ): Promise<void> {
+    const owner = getOwner(res);
+    track('conversion_failed', {
+      userId: owner != null ? Number(owner) : null,
+      anonymousId: this.trackedAnonId(req),
+      props: {
+        ...this.baseFunnelProps(req, res),
+        reason: 'empty_deck',
+        empty_reason: err.reason,
+        rescue_offered: err.rescueCandidates.map((c) => c.rule),
+        ...(await emptyTextLineShape(req.files as UploadedFile[] | undefined)),
+      },
     });
   }
 

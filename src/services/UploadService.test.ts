@@ -866,6 +866,43 @@ describe('UploadService.handleUpload — error paths', () => {
     expect(body.empty_reason).toBe('all_filtered');
   });
 
+  it('records a build of zero-card packages as one empty-deck failure', async () => {
+    MockGeneratePackagesUseCase.mockImplementation(function () {
+      return {
+        execute: vi
+          .fn()
+          .mockResolvedValue({ packages: [], emptyReason: 'no_toggles' }),
+      } as unknown as InstanceType<typeof GeneratePackagesUseCase>;
+    });
+    const service = new UploadService(
+      buildRepository(),
+      {} as JobRepository,
+      buildUsersRepo(),
+      ...fakeUploadServiceDeps()
+    );
+    const req = buildRequest({
+      cookies: { anon_id: 'anon-once' },
+    } as Partial<express.Request>);
+    const { res } = buildResponse();
+
+    await service.handleUpload(req, res);
+
+    expect(
+      trackMock.mock.calls.filter(([name]) => name === 'conversion_failed')
+    ).toEqual([
+      [
+        'conversion_failed',
+        expect.objectContaining({
+          props: expect.objectContaining({
+            reason: 'empty_deck',
+            empty_reason: 'no_toggles',
+            rescue_offered: [],
+          }),
+        }),
+      ],
+    ]);
+  });
+
   it('falls back to unknown empty_reason when the worker classified nothing', async () => {
     MockGeneratePackagesUseCase.mockImplementation(function () {
       return {
@@ -7549,6 +7586,40 @@ describe('UploadService.handleUpload — image uploads route through vision', ()
       'conversion_succeeded',
       expect.objectContaining({ userId: 42 })
     );
+  });
+
+  it('records an image it cannot decode as one empty-deck failure', async () => {
+    const service = buildServiceWithVision(buildVisionUseCase(vi.fn()));
+    const { res } = signedInResponse();
+
+    await service.handleUpload(
+      buildImageRequest({
+        files: [
+          {
+            originalname: 'lecture-slide.png',
+            mimetype: 'image/png',
+            size: 16,
+            buffer: Buffer.from('not an image at all'),
+          },
+        ],
+      } as unknown as Partial<express.Request>),
+      res
+    );
+
+    const failures = trackMock.mock.calls.filter(
+      ([name]) => name === 'conversion_failed'
+    );
+    expect(failures).toEqual([
+      [
+        'conversion_failed',
+        expect.objectContaining({
+          props: expect.objectContaining({
+            reason: 'empty_deck',
+            empty_reason: 'no_content',
+          }),
+        }),
+      ],
+    ]);
   });
 
   it('names the deck as an attachment, which sets the streamed type, and sets no type of its own', async () => {

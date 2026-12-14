@@ -221,9 +221,15 @@ vi.mock(
   }
 );
 
+const recordedEvents = vi.hoisted(
+  () => [] as { name: string; props: Record<string, unknown> }[]
+);
+
 vi.mock('../../services/events/eventsSinkInstance', () => ({
   getEventsSink: () => ({
-    record: () => undefined,
+    record: (event: { name: string; props: Record<string, unknown> }) => {
+      recordedEvents.push({ name: event.name, props: event.props });
+    },
     flushDurable: () => Promise.resolve(),
   }),
   resetEventsSinkForTesting: () => undefined,
@@ -326,6 +332,16 @@ const UPLOADS = {
   prose: {
     filename: 'Golden Prose.txt',
     body: 'Osmosis moves water across a membrane toward the side with more solute, and it keeps going until both sides balance.',
+    type: 'text/plain',
+  },
+  proseMarkdown: {
+    filename: 'Golden Prose.md',
+    body: 'Osmosis moves water across a membrane toward the side with more solute, and it keeps going until both sides balance.',
+    type: 'text/markdown',
+  },
+  colonList: {
+    filename: 'Golden Colon.txt',
+    body: 'Osmosis: water moving toward more solute\nDiffusion: particles spreading out\nActive transport: moving against the gradient',
     type: 'text/plain',
   },
   photo: {
@@ -1169,6 +1185,7 @@ async function resetGoldenRun() {
   connectorFetch.body = null;
   cardUsageCharges.length = 0;
   jobTimelines.length = 0;
+  recordedEvents.length = 0;
 }
 
 afterEach(resetGoldenRun);
@@ -2971,4 +2988,107 @@ describe('a card list saved as UTF-16 behind a byte order mark', () => {
     expect(utf8.decks[0].cards).toHaveLength(LARGE_DECK_CARDS);
     expect(utf16).toEqual(utf8);
   }, 40_000);
+});
+
+describe('a text upload the parser makes no cards from', () => {
+  const payingAccount: Population = {
+    ...signedInFree,
+    locals: { owner: OWNER, patreon: false, subscriber: true },
+  };
+
+  function failures() {
+    return recordedEvents.filter((event) => event.name === 'conversion_failed');
+  }
+
+  it.each([
+    ['signed-out', signedOut],
+    ['signed-out with no anon id yet', { ...signedOut, cookies: {} }],
+    ['signed-out, pass-first arm', signedOutPassFirstArm],
+    ['signed-in free', signedInFree],
+    ['signed-in free with no cards left', { ...signedInFree, cardsUsed: 100 }],
+    ['paying', payingAccount],
+  ] as [string, Population][])(
+    'records one empty-deck failure with the line shape for %s',
+    async (_label, who) => {
+      const result = await upload('colonList', who);
+
+      expect(result.body).toMatchObject({ code: 'empty_export' });
+      expect(failures()).toEqual([
+        {
+          name: 'conversion_failed',
+          props: expect.objectContaining({
+            reason: 'empty_deck',
+            input_format: 'txt',
+            empty_reason: 'no_toggles',
+            text_line_shape: 'colon',
+            text_line_count_bucket: '2-9',
+          }),
+        },
+      ]);
+    },
+    20_000
+  );
+
+  it('records the prose shape of a paragraph', async () => {
+    await upload('prose', signedOut);
+
+    expect(failures()).toEqual([
+      {
+        name: 'conversion_failed',
+        props: expect.objectContaining({
+          reason: 'empty_deck',
+          text_line_shape: 'prose',
+          text_line_count_bucket: '1',
+        }),
+      },
+    ]);
+  }, 20_000);
+
+  it('records a Markdown file it makes no cards from without a line shape', async () => {
+    const result = await upload('proseMarkdown', signedOut);
+
+    expect(result.body).toMatchObject({ code: 'markdown_likely_lossy' });
+    expect(failures()).toEqual([
+      {
+        name: 'conversion_failed',
+        props: expect.objectContaining({
+          reason: 'empty_deck',
+          input_format: 'md',
+        }),
+      },
+    ]);
+    expect(failures()[0].props).not.toHaveProperty('text_line_shape');
+  }, 20_000);
+
+  it('records the line shape of a Google Drive import', async () => {
+    const result = await driveImport('colonList', signedOut);
+
+    expect(result.body).toMatchObject({ code: 'empty_export' });
+    expect(failures()).toEqual([
+      {
+        name: 'conversion_failed',
+        props: expect.objectContaining({
+          reason: 'empty_deck',
+          input_format: 'txt',
+          text_line_shape: 'colon',
+        }),
+      },
+    ]);
+  }, 20_000);
+
+  it('records the line shape of a Dropbox import', async () => {
+    const result = await dropboxImport('colonList', signedOut);
+
+    expect(result.body).toMatchObject({ code: 'empty_export' });
+    expect(failures()).toEqual([
+      {
+        name: 'conversion_failed',
+        props: expect.objectContaining({
+          reason: 'empty_deck',
+          input_format: 'txt',
+          text_line_shape: 'colon',
+        }),
+      },
+    ]);
+  }, 20_000);
 });
