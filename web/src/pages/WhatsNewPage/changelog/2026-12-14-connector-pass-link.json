@@ -1,0 +1,6 @@
+{
+  "id": "2026-12-14-connector-pass-link",
+  "date": "2026-12-14",
+  "type": "fix",
+  "title": "A pass bought from a link in Claude or ChatGPT goes to the connected account, even signed out"
+}

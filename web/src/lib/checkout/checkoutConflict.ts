@@ -7,6 +7,7 @@ export const PURCHASE_BLOCK_CODES = [
   'pass_still_active',
   'lapsed_subscription',
   'currency_conflict',
+  'claimed_account_covered',
 ] as const;
 
 export type PurchaseBlockCode = (typeof PURCHASE_BLOCK_CODES)[number];

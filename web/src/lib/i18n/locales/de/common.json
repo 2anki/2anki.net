@@ -534,6 +534,10 @@
     "connectorIntroSignedOut": "Der Stapel, den du bei Claude oder ChatGPT angefragt hast, lag über dem Monatslimit des kostenlosen Tarifs und wurde deshalb nicht erstellt. Jeder Tarif unten hebt das Limit auf. Gib bei einem Pass an der Kasse die E-Mail-Adresse deines 2anki-Kontos ein, damit er beim verbundenen Konto ankommt. Frag danach noch einmal nach dem Stapel.",
     "connectorHeldIntro": "Der Stapel, den du bei Claude oder ChatGPT angefragt hast, ist bis zum {{date}} in deinem Konto bei 2anki gespeichert. Jeder Tarif unten schaltet den ganzen Stapel frei. Er ist bereit, wenn du 2anki nach dem Bezahlen das nächste Mal öffnest, und erscheint dann in Meine Stapel.",
     "connectorHeldIntroSignedOut": "Der Stapel, den du bei Claude oder ChatGPT angefragt hast, ist bis zum {{date}} in deinem Konto bei 2anki gespeichert. Melde dich mit dem verbundenen Konto an und wähle dann einen Tarif unten, um den ganzen Stapel freizuschalten.",
+    "connectorIntroClaimed": "Der Stapel, den du bei Claude oder ChatGPT angefragt hast, lag über dem Monatslimit des kostenlosen Tarifs und wurde deshalb nicht erstellt. Ein hier gekaufter Pass geht an das 2anki-Konto, das mit deinem Chat verbunden ist. Kauf einen Pass und frag dann noch einmal nach dem Stapel.",
+    "connectorHeldIntroClaimed": "Der Stapel, den du bei Claude oder ChatGPT angefragt hast, ist bis zum {{date}} in deinem Konto bei 2anki gespeichert. Ein hier gekaufter Pass geht an dieses Konto und schaltet den ganzen Stapel frei.",
+    "connectorClaimPaid": "Zahlung erhalten. Dein Pass geht an das 2anki-Konto, das mit deinem Chat verbunden ist. Frag noch einmal nach dem Stapel oder melde dich an, um deine gespeicherten Stapel zu sehen.",
+    "connectorClaimSignIn": "Anmelden",
     "morePassesSection": "Längere Pässe",
     "pricesNote": "Preise in USD. Deine Karte wird beim Checkout in deiner lokalen Währung belastet.",
     "reassuranceCancel": "Jederzeit kündbar — ein Klick",
@@ -979,6 +983,7 @@
       "pass_still_active": "Dein Pass ist noch aktiv. Kaufe den nächsten, wenn er abläuft.",
       "pass_still_active_until": "Dein Pass läuft bis zum {{date}}. Kaufe den nächsten, wenn er abläuft.",
       "lapsed_subscription": "Die letzte Zahlung für deinen aktuellen Plan ist fehlgeschlagen. Bezahle oder beende ihn auf deiner Kontoseite und versuche es dann erneut.",
+      "claimed_account_covered": "Das mit deinem Chat verbundene Konto kann gerade keinen weiteren Pass erhalten. Melde dich an, um den Grund zu sehen.",
       "currency_conflict": "Dein bisheriger Plan wird in einer anderen Währung abgerechnet, deshalb kann dieser noch nicht starten. Beende ihn auf deiner Kontoseite oder schreib an support@2anki.net, dann stellen wir dich um."
     },
     "lapsed": {

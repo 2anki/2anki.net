@@ -534,6 +534,10 @@
     "connectorIntroSignedOut": "O baralho que você pediu ao Claude ou ao ChatGPT passou do limite mensal do plano gratuito, então não foi criado. Qualquer plano abaixo remove o limite. Se escolher um passe, informe o e-mail da sua conta 2anki no pagamento para que ele chegue à conta que você conectou. Depois, peça o baralho de novo.",
     "connectorHeldIntro": "O baralho que você pediu ao Claude ou ao ChatGPT está salvo na sua conta 2anki até {{date}}. Qualquer plano abaixo desbloqueia o baralho completo. Ele fica pronto na próxima vez que você abrir o 2anki após o pagamento e então aparece em Meus baralhos.",
     "connectorHeldIntroSignedOut": "O baralho que você pediu ao Claude ou ao ChatGPT está salvo na sua conta 2anki até {{date}}. Entre com a conta que você conectou e depois escolha qualquer plano abaixo para desbloquear o baralho completo.",
+    "connectorIntroClaimed": "O baralho que você pediu ao Claude ou ao ChatGPT passou do limite mensal do plano gratuito, por isso não foi criado. Um passe comprado aqui vai para a conta 2anki conectada ao seu chat. Depois, peça o baralho de novo.",
+    "connectorHeldIntroClaimed": "O baralho que você pediu ao Claude ou ao ChatGPT está salvo na sua conta 2anki até {{date}}. Um passe comprado aqui vai para essa conta e desbloqueia o baralho completo.",
+    "connectorClaimPaid": "Pagamento recebido. Seu passe vai para a conta 2anki conectada ao seu chat. Peça o baralho de novo ou entre para ver seus baralhos salvos.",
+    "connectorClaimSignIn": "Entrar",
     "morePassesSection": "Passes mais longos",
     "pricesNote": "Preços em USD. Seu cartão é cobrado na sua moeda local no checkout.",
     "reassuranceCancel": "Cancele quando quiser — em um clique",
@@ -979,6 +983,7 @@
       "pass_still_active": "Seu passe ainda está ativo. Compre o próximo quando ele acabar.",
       "pass_still_active_until": "Seu passe vale até {{date}}. Compre o próximo quando ele acabar.",
       "lapsed_subscription": "O último pagamento do seu plano atual não foi concluído. Pague ou encerre o plano na sua página de conta e tente de novo.",
+      "claimed_account_covered": "A conta conectada ao seu chat não pode receber outro passe agora. Entre para ver o motivo.",
       "currency_conflict": "Seu plano anterior é cobrado em outra moeda, então este ainda não pode começar. Encerre-o na sua página de conta ou escreva para support@2anki.net que fazemos a troca para você."
     },
     "lapsed": {

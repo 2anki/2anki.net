@@ -534,6 +534,10 @@
     "connectorIntroSignedOut": "The deck you asked Claude or ChatGPT for went over the free plan's monthly limit, so it wasn't made. Any plan below removes the limit. For a pass, enter your 2anki account email at checkout so it reaches the account you connected. Then ask for the deck again.",
     "connectorHeldIntro": "The deck you asked Claude or ChatGPT for is saved on your 2anki account until {{date}}. Any plan below unlocks the full deck. It is ready the next time you open 2anki after checkout, and then appears in My decks.",
     "connectorHeldIntroSignedOut": "The deck you asked Claude or ChatGPT for is saved on your 2anki account until {{date}}. Sign in with the account you connected, then choose any plan below to unlock the full deck.",
+    "connectorIntroClaimed": "The deck you asked Claude or ChatGPT for went over the free plan's monthly limit, so it wasn't made. A pass bought here goes to the 2anki account connected to your chat. Buy a pass, then ask for the deck again.",
+    "connectorHeldIntroClaimed": "The deck you asked Claude or ChatGPT for is saved on your 2anki account until {{date}}. A pass bought here goes to that account and unlocks the full deck.",
+    "connectorClaimPaid": "Payment received. Your pass goes to the 2anki account connected to your chat. Ask for the deck again, or sign in to see your saved decks.",
+    "connectorClaimSignIn": "Sign in",
     "morePassesSection": "Longer passes",
     "pricesNote": "Prices in USD. Your card is charged in your local currency at checkout.",
     "reassuranceCancel": "Cancel anytime — one click",
@@ -979,6 +983,7 @@
       "pass_still_active": "Your pass is still active. Buy the next one when it runs out.",
       "pass_still_active_until": "Your pass runs until {{date}}. Buy the next one when it runs out.",
       "lapsed_subscription": "Your current plan's last payment didn't go through. Pay it or end it on your account page, then try again.",
+      "claimed_account_covered": "The account connected to your chat cannot take another pass right now. Sign in to see why.",
       "currency_conflict": "Your earlier plan is billed in another currency, so this one can't start yet. End it on your account page, or email support@2anki.net and we'll switch you."
     },
     "lapsed": {

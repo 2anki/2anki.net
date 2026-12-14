@@ -8,6 +8,7 @@ import {
   connectorPricingReturnPath,
   type ConnectorCheckoutOrigin,
 } from '../../lib/mcp/connectorLink';
+import { CONNECTOR_CLAIM_PARAM } from '../../lib/mcp/connectorClaim';
 import type { PassFirstTestArm } from '../../lib/upload/passFirstArm';
 import {
   CheckoutCustomerRefresher,
@@ -39,13 +40,23 @@ export class CreatePassCheckoutUseCase {
     adClick?: AdClickAttribution;
     passFirstArm?: PassFirstTestArm;
     connector?: ConnectorCheckoutOrigin;
+    claimToken?: string;
   }): Promise<CreatePassCheckoutResult> {
     const appUrl = process.env.APP_URL ?? 'https://2anki.net';
     const isAnonymous = input.userId == null;
+    // Bought for the connector's account by a browser that is not signed in,
+    // so nothing about that account may show on the Stripe page.
+    const isClaimed = input.claimToken != null;
+    const cancelFragment = isClaimed
+      ? `#${CONNECTOR_CLAIM_PARAM}=${input.claimToken}`
+      : '';
 
-    const successUrl = isAnonymous
-      ? `${appUrl}/upload?pass_session={CHECKOUT_SESSION_ID}`
-      : `${appUrl}/upload?from=pass&session_id={CHECKOUT_SESSION_ID}`;
+    let successUrl = `${appUrl}/upload?from=pass&session_id={CHECKOUT_SESSION_ID}`;
+    if (isAnonymous) {
+      successUrl = `${appUrl}/upload?pass_session={CHECKOUT_SESSION_ID}`;
+    } else if (isClaimed) {
+      successUrl = `${appUrl}/pricing?ref=mcp&r=1&paid=1`;
+    }
 
     const metadata: Record<string, string> = { pass_kind: this.passKind };
     if (isAnonymous) {
@@ -73,7 +84,7 @@ export class CreatePassCheckoutUseCase {
       invoice_creation: { enabled: true },
       line_items: [{ price: this.priceId, quantity: 1 }],
       success_url: successUrl,
-      cancel_url: `${appUrl}${connectorPricingReturnPath(input.connector)}`,
+      cancel_url: `${appUrl}${connectorPricingReturnPath(input.connector)}${cancelFragment}`,
       after_expiration: { recovery: { enabled: true } },
       metadata,
     };
@@ -90,7 +101,7 @@ export class CreatePassCheckoutUseCase {
           optional: true,
         },
       ];
-    } else {
+    } else if (!isClaimed) {
       sessionParams.customer_email =
         input.stripeCustomerId == null ? input.userEmail : undefined;
       sessionParams.customer = input.stripeCustomerId ?? undefined;

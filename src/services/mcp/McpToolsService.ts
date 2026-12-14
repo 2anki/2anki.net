@@ -63,6 +63,10 @@ import {
   connectorArmForOwner,
   type ConnectorLimitKind,
 } from '../../lib/mcp/connectorLink';
+import {
+  CONNECTOR_CLAIM_PARAM,
+  createConnectorClaim,
+} from '../../lib/mcp/connectorClaim';
 import { DECK_CARD_CAP_HEADER } from '../../lib/User/monthlyLimitRefusal';
 import {
   allowanceUsedNotice,
@@ -109,7 +113,9 @@ function connectorPlansUrl(
 ): string {
   const arm = connectorArmFor(ownerToUserId(owner));
   const held = heldUntil == null ? '' : `&held_until=${isoDate(heldUntil)}`;
-  return `${PLANS_URL}&k=${kind}&a=${arm}${held}`;
+  const claim = createConnectorClaim(Number(owner));
+  const fragment = claim == null ? '' : `#${CONNECTOR_CLAIM_PARAM}=${claim}`;
+  return `${PLANS_URL}&k=${kind}&a=${arm}${held}${fragment}`;
 }
 
 // The free card counter resets on the first day of each calendar month (UTC).

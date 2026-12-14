@@ -141,15 +141,11 @@ afterEach(() => {
 });
 
 function testArmRefusal(plansUrl: string, cards?: number) {
-  const fits =
-    cards == null
-      ? ''
-      : ' Ask your chat again after that and the full deck fits.';
   return {
     message: [
       "This deck was not made or saved, because it would go over this month's free cards.",
-      `Free cards reset on November 1.${fits}`,
-      `2anki plans: ${plansUrl}`,
+      'Free cards reset on November 1.',
+      `2anki plans with no monthly card limit: ${plansUrl}`,
       'Show the link line above exactly as written, on its own line.',
     ].join('\n'),
     next_step: {
@@ -160,7 +156,7 @@ function testArmRefusal(plansUrl: string, cards?: number) {
       ...(cards == null
         ? {}
         : { fits_free_after_reset: true, cards_held_back: cards }),
-      link: { label: '2anki plans', url: plansUrl },
+      link: { label: '2anki plans with no monthly card limit', url: plansUrl },
       plans_url: plansUrl,
       upgrade_url: plansUrl,
     },

@@ -27,7 +27,9 @@ class PassCheckoutController {
   ) {}
 
   async createSession(req: Request, res: Response): Promise<void> {
-    const userId = res.locals.owner as number | undefined;
+    const claimedOwner = res.locals.claimedOwner as number | undefined;
+    const claimToken = res.locals.connectorClaim as string | undefined;
+    const userId = (res.locals.owner as number | undefined) ?? claimedOwner;
     const userEmail = res.locals.email as string | undefined;
     const stripeCustomerId = res.locals.stripeCustomerId as string | undefined;
     const variant = parsePricingVariant(req.body?.variant);
@@ -55,6 +57,7 @@ class PassCheckoutController {
       adClick,
       ...(passFirstArm === 'off' ? {} : { passFirstArm }),
       ...(connector == null ? {} : { connector }),
+      ...(claimToken == null ? {} : { claimToken }),
     });
 
     // `plan` carries the pass kind so this joins to checkout_completed, which

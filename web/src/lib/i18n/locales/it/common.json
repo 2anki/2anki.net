@@ -534,6 +534,10 @@
     "connectorIntroSignedOut": "Il mazzo che hai chiesto a Claude o ChatGPT superava il limite mensile del piano gratuito, quindi non è stato creato. Qualsiasi piano qui sotto rimuove il limite. Per un pass, inserisci l'email del tuo account 2anki al pagamento, così arriva all'account che hai collegato. Poi chiedi di nuovo il mazzo.",
     "connectorHeldIntro": "Il mazzo che hai chiesto a Claude o ChatGPT è salvato nel tuo account 2anki fino a {{date}}. Qualsiasi piano qui sotto sblocca il mazzo completo. Sarà pronto la prossima volta che apri 2anki dopo il pagamento, e poi comparirà tra I miei mazzi.",
     "connectorHeldIntroSignedOut": "Il mazzo che hai chiesto a Claude o ChatGPT è salvato nel tuo account 2anki fino a {{date}}. Accedi con l'account che hai collegato, poi scegli un piano qui sotto per sbloccare il mazzo completo.",
+    "connectorIntroClaimed": "Il mazzo che hai chiesto a Claude o ChatGPT superava il limite mensile del piano gratuito, quindi non è stato creato. Un pass acquistato qui va all'account 2anki collegato alla tua chat. Poi chiedi di nuovo il mazzo.",
+    "connectorHeldIntroClaimed": "Il mazzo che hai chiesto a Claude o ChatGPT è salvato nel tuo account 2anki fino al {{date}}. Un pass acquistato qui va a quell'account e sblocca il mazzo completo.",
+    "connectorClaimPaid": "Pagamento ricevuto. Il tuo pass va all'account 2anki collegato alla tua chat. Chiedi di nuovo il mazzo oppure accedi per vedere i mazzi salvati.",
+    "connectorClaimSignIn": "Accedi",
     "morePassesSection": "Pass più lunghi",
     "pricesNote": "Prezzi in USD. La tua carta viene addebitata nella valuta locale al momento del pagamento.",
     "reassuranceCancel": "Disdici quando vuoi — con un clic",
@@ -979,6 +983,7 @@
       "pass_still_active": "Il tuo pass è ancora attivo. Compra il prossimo quando scade.",
       "pass_still_active_until": "Il tuo pass è valido fino al {{date}}. Compra il prossimo quando scade.",
       "lapsed_subscription": "L'ultimo pagamento del tuo piano attuale non è andato a buon fine. Pagalo o chiudilo dalla pagina del tuo account, poi riprova.",
+      "claimed_account_covered": "L'account collegato alla tua chat non può ricevere un altro pass al momento. Accedi per vedere il motivo.",
       "currency_conflict": "Il tuo piano precedente è fatturato in un'altra valuta, quindi questo non può ancora partire. Chiudilo dalla pagina del tuo account, oppure scrivi a support@2anki.net e ti facciamo passare noi."
     },
     "lapsed": {

@@ -584,6 +584,10 @@
     "connectorIntroSignedOut": "Talia, o którą poproszono Claude lub ChatGPT, przekroczyła miesięczny limit darmowego planu, więc nie została utworzona. Każdy plan poniżej znosi limit. Przy karnecie podaj przy płatności e-mail swojego konta 2anki, aby trafił na połączone konto. Potem poproś o talię jeszcze raz.",
     "connectorHeldIntro": "Talia, o którą poproszono Claude lub ChatGPT, jest zapisana na Twoim koncie 2anki do {{date}}. Każdy plan poniżej odblokowuje całą talię. Będzie gotowa, gdy następnym razem otworzysz 2anki po płatności, a potem pojawi się w sekcji Moje talie.",
     "connectorHeldIntroSignedOut": "Talia, o którą poproszono Claude lub ChatGPT, jest zapisana na Twoim koncie 2anki do {{date}}. Zaloguj się na połączone konto, a potem wybierz dowolny plan poniżej, aby odblokować całą talię.",
+    "connectorIntroClaimed": "Talia, o którą poproszono Claude lub ChatGPT, przekroczyła miesięczny limit darmowego planu, więc nie została utworzona. Kupiony tutaj karnet trafi na konto 2anki połączone z czatem. Kup karnet, a potem poproś o talię jeszcze raz.",
+    "connectorHeldIntroClaimed": "Talia, o którą poproszono Claude lub ChatGPT, jest zapisana na Twoim koncie 2anki do {{date}}. Kupiony tutaj karnet trafi na to konto i odblokuje całą talię.",
+    "connectorClaimPaid": "Płatność przyjęta. Karnet trafi na konto 2anki połączone z czatem. Poproś o talię jeszcze raz albo zaloguj się, aby zobaczyć zapisane talie.",
+    "connectorClaimSignIn": "Zaloguj się",
     "morePassesSection": "Dłuższe karnety",
     "pricesNote": "Ceny w USD. Twoja karta zostanie obciążona w Twojej walucie lokalnej przy płatności.",
     "reassuranceCancel": "Anuluj w każdej chwili — jednym kliknięciem",
@@ -1037,6 +1041,7 @@
       "pass_still_active": "Twój pass jest wciąż aktywny. Kup kolejny, gdy wygaśnie.",
       "pass_still_active_until": "Twój pass jest ważny do {{date}}. Kup kolejny, gdy wygaśnie.",
       "lapsed_subscription": "Ostatnia płatność za twój obecny plan nie przeszła. Opłać go albo zakończ na stronie konta i spróbuj ponownie.",
+      "claimed_account_covered": "Konto połączone z czatem nie może teraz otrzymać kolejnego karnetu. Zaloguj się, aby zobaczyć dlaczego.",
       "currency_conflict": "Twój wcześniejszy plan jest rozliczany w innej walucie, więc ten nie może jeszcze wystartować. Zakończ go na stronie konta albo napisz na support@2anki.net, a przeniesiemy cię."
     },
     "lapsed": {

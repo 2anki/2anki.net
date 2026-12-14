@@ -17,6 +17,7 @@ import {
   reportDeclinedChunkRecovery,
 } from './lib/reportClientError';
 import { installUncaughtErrorReporting } from './lib/reportUncaughtError';
+import { captureConnectorClaim } from './pages/PricingPage/connectorClaim';
 
 installUncaughtErrorReporting(window);
 
@@ -55,6 +56,8 @@ function renderApp() {
 }
 
 function main() {
+  // Before window load, so no session recorder sees the claim in the address.
+  captureConnectorClaim();
   rememberLandingCampaign(window.location.search);
   initTheme();
   initI18n().then(renderApp);

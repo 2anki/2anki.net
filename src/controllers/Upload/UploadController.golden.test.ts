@@ -2199,7 +2199,11 @@ describe('the connector at the monthly card limit', () => {
       cards_delivered: 10,
       summary: 'Deck ready: Golden Connector Deck. 10 of 15 cards.',
       next_step: {
-        plans_url: `https://2anki.net/pricing/?ref=mcp&k=partial&a=b&held_until=${heldUntil}`,
+        plans_url: expect.stringMatching(
+          new RegExp(
+            `^https://2anki\\.net/pricing/\\?ref=mcp&k=partial&a=b&held_until=${heldUntil}#claim_uid=${OWNER}\\.\\d+\\.[\\w-]{22}$`
+          )
+        ),
         held_until: heldUntil,
       },
     });
@@ -2317,7 +2321,11 @@ describe('the connector at the monthly card limit', () => {
         cards_delivered: 10,
         summary: 'Deck ready: Golden Connector Deck. 10 of 15 cards.',
         next_step: {
-          plans_url: `https://2anki.net/pricing/?ref=mcp&k=partial&a=b&held_until=${heldUntil}`,
+          plans_url: expect.stringMatching(
+            new RegExp(
+              `^https://2anki\\.net/pricing/\\?ref=mcp&k=partial&a=b&held_until=${heldUntil}#claim_uid=${OWNER}\\.\\d+\\.[\\w-]{22}$`
+            )
+          ),
           held_until: heldUntil,
         },
       });
@@ -2724,7 +2732,7 @@ describe('the connector at the monthly card limit', () => {
 
     const message = result.content[0].text;
     expect(message).toMatch(
-      /^You've used all 5 free photos for this month\. The count resets on [A-Z][a-z]+ \d{1,2}\. Plan details: https:\/\/2anki\.net\/pricing\/\?ref=mcp&k=photo&a=b$/
+      /^You've used all 5 free photos for this month\. The count resets on [A-Z][a-z]+ \d{1,2}\. Plan details: https:\/\/2anki\.net\/pricing\/\?ref=mcp&k=photo&a=b#claim_uid=\d+\.\d+\.[\w-]{22}$/
     );
     expect(result.isError).toBeUndefined();
     expect(result.structuredContent).toEqual({
