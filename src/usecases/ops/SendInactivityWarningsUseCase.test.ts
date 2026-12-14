@@ -55,6 +55,7 @@ function makeEmailService(
     sendContactConfirmationEmail: vi.fn().mockResolvedValue(undefined),
     sendSubscriptionRecoveryEmail: vi.fn().mockResolvedValue(undefined),
     sendConfirmEmailNotice: vi.fn().mockResolvedValue(undefined),
+    isRecipientSuppressed: vi.fn().mockResolvedValue(false),
     sendEmailChangeConfirmationEmail: vi.fn().mockResolvedValue(undefined),
     sendEmailChangeNotificationEmail: vi.fn().mockResolvedValue(undefined),
     sendLowRatingFeedbackEmail: vi.fn().mockResolvedValue(undefined),

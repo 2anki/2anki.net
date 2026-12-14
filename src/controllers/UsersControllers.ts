@@ -18,7 +18,10 @@ const newPasswordRateLimiter = new InMemoryRateLimiter({
 import AuthenticationService, {
   UserWithOwner,
 } from '../services/AuthenticationService';
-import UsersService, { type MagicTokenClaim } from '../services/UsersService';
+import UsersService, {
+  type MagicTokenClaim,
+  type StartedMagicLink,
+} from '../services/UsersService';
 import { getRedirect, markConnectorReturn } from './helpers/getRedirect';
 import { recordUnverifiedSignin } from './helpers/recordUnverifiedSignin';
 import { sanitizeRelativeRedirect } from './helpers/sanitizeRelativeRedirect';
@@ -58,10 +61,6 @@ import { hasSessionCookie } from '../lib/http/sessionHint';
 import { getRandomUUID } from '../shared/helpers/getRandomUUID';
 import SubscriptionService from '../services/SubscriptionService';
 import { OPS_OWNER_EMAIL } from '../routes/middleware/RequireOpsAccess';
-import {
-  MagicLinkRateLimitError,
-  MagicLinkSuppressedError,
-} from '../services/UsersService';
 import { cardAllowanceFor, MONTHLY_CARD_LIMIT } from '../lib/limits';
 import {
   GetAiCreditsUseCase,
@@ -113,6 +112,12 @@ const MAGIC_LINK_ALREADY_SIGNED_IN = 409;
 const MAGIC_LINK_EXPIRED = {
   message: 'This link is invalid or has expired.',
   code: 'expired',
+} as const;
+
+const MAGIC_LINK_NETWORK_LIMITED = {
+  message:
+    'Too many sign-in links were asked for from this network. Try again in a few minutes.',
+  code: 'rate_limited',
 } as const;
 
 type MagicLinkOutcome =
@@ -1595,10 +1600,22 @@ class UsersController {
       });
     }
 
-    let issuedToken: string | undefined;
+    if (
+      !this.#magicLinkRequestLimiter.check(
+        hashIp(ipRateLimitBucket(resolveClientIp(req)))
+      )
+    ) {
+      console.info('password_reset.magic_link', {
+        outcome: 'ip_rate_limited',
+        purpose,
+      });
+      return res.status(429).json(MAGIC_LINK_NETWORK_LIMITED);
+    }
+
+    let started: StartedMagicLink;
     try {
       requireMagicLinkSecret();
-      issuedToken = await this.userService.requestMagicLink(
+      started = await this.userService.startMagicLink(
         normalizedEmail,
         purpose,
         readFirstTouchCookie(req).signupOrigin,
@@ -1611,22 +1628,12 @@ class UsersController {
         }
       );
     } catch (error) {
-      if (error instanceof MagicLinkSuppressedError && purpose === 'login') {
-        rememberMagicLinkBinding(req, res, undefined);
-        return res
-          .status(200)
-          .json({ message: 'suppressed', suppressed: true });
-      }
-      if (
-        error instanceof MagicLinkRateLimitError ||
-        error instanceof MagicLinkSuppressedError
-      ) {
-        rememberMagicLinkBinding(req, res, undefined);
-        return res.status(200).json({ message: 'ok' });
-      }
       return next(error);
     }
-    rememberMagicLinkBinding(req, res, issuedToken);
+    rememberMagicLinkBinding(req, res, started.token);
+    if (started.suppressed) {
+      return res.status(200).json({ message: 'suppressed', suppressed: true });
+    }
     return res.status(200).json({ message: 'ok' });
   }
 
@@ -1730,6 +1737,15 @@ class UsersController {
       next(error);
     }
   }
+
+  // A request answers before its account work runs, so without a per-network
+  // budget one client could queue that work for any number of addresses. 60 per
+  // 15 minutes lets a class of 30 behind one school NAT each ask twice.
+  readonly #magicLinkRequestLimiter = new InMemoryRateLimiter({
+    windowMs: 15 * 60 * 1000,
+    perKeyMax: 60,
+    globalMax: Number.POSITIVE_INFINITY,
+  });
 
   // Keyed per network (IPv6 /64, IPv4 address) with no global cap: tokens are
   // 512-bit, so guessing is not the threat, and a shared cap would let one

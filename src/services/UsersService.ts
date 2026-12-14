@@ -21,6 +21,7 @@ import { track } from './events/track';
 import { sendSignUpEvent } from './GA4Service';
 import { errorName } from '../lib/log/errorName';
 import { normalizeEmail } from '../lib/email/isValidEmailShape';
+import { queueMagicLinkDelivery } from './magicLinkDeliveries';
 import {
   isDisposableEmail,
   isDisposableEmailDomain,
@@ -94,6 +95,19 @@ export class MagicLinkSuppressedError extends Error {
     this.name = 'MagicLinkSuppressedError';
   }
 }
+
+export type MagicLinkPurpose = 'login' | 'password_reset';
+
+export interface StartedMagicLink {
+  token: string;
+  suppressed: boolean;
+}
+
+const newMagicLinkToken = () => crypto.randomBytes(64).toString('hex');
+
+const isExpectedMagicLinkRefusal = (error: unknown) =>
+  error instanceof MagicLinkRateLimitError ||
+  error instanceof MagicLinkSuppressedError;
 
 class UsersService {
   constructor(
@@ -306,12 +320,41 @@ class UsersService {
     return result;
   }
 
-  async requestMagicLink(
+  async startMagicLink(
     email: string,
-    purpose: 'login' | 'password_reset',
+    purpose: MagicLinkPurpose,
     signupOrigin?: string | null,
     redirect?: string,
     telemetry?: Omit<RegisterTelemetry, 'method'>
+  ): Promise<StartedMagicLink> {
+    const token = newMagicLinkToken();
+    const suppressed =
+      purpose === 'login' &&
+      (await this.emailService.isRecipientSuppressed(email));
+    queueMagicLinkDelivery(normalizeEmail(email) ?? email, purpose, () =>
+      this.requestMagicLink(
+        email,
+        purpose,
+        signupOrigin,
+        redirect,
+        telemetry,
+        token
+      ).catch((error: unknown) => {
+        if (!isExpectedMagicLinkRefusal(error)) {
+          throw error;
+        }
+      })
+    );
+    return { token, suppressed };
+  }
+
+  async requestMagicLink(
+    email: string,
+    purpose: MagicLinkPurpose,
+    signupOrigin?: string | null,
+    redirect?: string,
+    telemetry?: Omit<RegisterTelemetry, 'method'>,
+    token: string = newMagicLinkToken()
   ): Promise<string | undefined> {
     if (this.magicTokenRepository == null) {
       return undefined;
@@ -338,7 +381,7 @@ class UsersService {
         });
         return undefined;
       }
-      const placeholderPassword = bcrypt.hashSync(crypto.randomUUID(), 12);
+      const placeholderPassword = await bcrypt.hash(crypto.randomUUID(), 12);
       await this.registerVerifiedIdentity(
         '',
         placeholderPassword,
@@ -374,7 +417,6 @@ class UsersService {
       });
       throw new MagicLinkRateLimitError();
     }
-    const token = crypto.randomBytes(64).toString('hex');
     const expiresAt = new Date(Date.now() + MAGIC_LINK_EXPIRY_MS);
     await this.magicTokenRepository.create(token, user.id, purpose, expiresAt);
     let sendResult;

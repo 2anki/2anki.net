@@ -14,6 +14,7 @@ vi.mock('fs', async (importOriginal) => ({
 
 import * as fs from 'fs';
 import {
+  EmailService,
   getDefaultEmailService,
   IEmailService,
   UnimplementedEmailService,
@@ -447,6 +448,91 @@ describe('EmailService.sendConversionLinkEmail delivery contract', () => {
 
     await returned;
     expect(send).not.toHaveBeenCalled();
+  });
+});
+
+describe('UnimplementedEmailService logs', () => {
+  const SECRET = 'secret-token-5f1e';
+  const LINK = `https://2anki.net/api/download/u/${SECRET}`;
+  const service = new UnimplementedEmailService();
+  const deletesOn = new Date('2026-12-01T00:00:00Z');
+
+  it.each([
+    [
+      'sendConversionLinkEmail',
+      () => service.sendConversionLinkEmail('a@example.com', 'Deck', LINK, 2),
+    ],
+    [
+      'sendReEngagementEmail',
+      () => service.sendReEngagementEmail('a@example.com', 'Al', SECRET),
+    ],
+    [
+      'sendInactivityWarningEmail',
+      () =>
+        service.sendInactivityWarningEmail('a@example.com', SECRET, deletesOn),
+    ],
+    [
+      'sendAbandonedCheckoutRecoveryEmail',
+      () => service.sendAbandonedCheckoutRecoveryEmail('a@example.com', SECRET),
+    ],
+    [
+      'sendPassEndingEmail',
+      () => service.sendPassEndingEmail('a@example.com', SECRET, 'Week pass'),
+    ],
+    [
+      'sendSemesterPassEndingEmail',
+      () =>
+        service.sendSemesterPassEndingEmail('a@example.com', SECRET, deletesOn),
+    ],
+    [
+      'sendSemesterRenewalEmail',
+      () =>
+        service.sendSemesterRenewalEmail('a@example.com', SECRET, deletesOn),
+    ],
+    [
+      'sendMagicLinkEmail',
+      () => service.sendMagicLinkEmail('a@example.com', SECRET, 'login'),
+    ],
+  ])('%s logs no token or link', async (method, call) => {
+    const info = vi.spyOn(console, 'info').mockImplementation(() => {});
+
+    await call();
+
+    expect(info).toHaveBeenCalledWith(`${method} not handled`);
+    expect(JSON.stringify(info.mock.calls)).not.toContain(SECRET);
+    info.mockRestore();
+  });
+});
+
+describe('EmailService.isRecipientSuppressed', () => {
+  it('answers what the suppression lookup says', async () => {
+    const service = new EmailService(
+      'key',
+      'from@example.com',
+      async () => true
+    );
+
+    await expect(
+      service.isRecipientSuppressed('blocked@example.com')
+    ).resolves.toBe(true);
+  });
+
+  it('answers not suppressed when the lookup fails, as a send does', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const service = new EmailService('key', 'from@example.com', async () =>
+      Promise.reject(new Error('db down'))
+    );
+
+    await expect(
+      service.isRecipientSuppressed('blocked@example.com')
+    ).resolves.toBe(false);
+    error.mockRestore();
+  });
+
+  it('answers not suppressed without a mail transport', async () => {
+    await expect(
+      new UnimplementedEmailService().isRecipientSuppressed('a@example.com')
+    ).resolves.toBe(false);
   });
 });
 

@@ -30,11 +30,16 @@ import {
   gracefulShutdown,
   HTTP_CLOSE_DEADLINE_MS,
   HTTP_CLOSE_GRACE_MS,
+  MAGIC_LINK_DRAIN_TIMEOUT_MS,
   POOL_DRAIN_TIMEOUT_MS,
   SHUTDOWN_TIMEOUT_MS,
   PM2_KILL_TIMEOUT_MS,
   resetGracefulShutdownStateForTesting,
 } from './gracefulShutdown';
+import {
+  queueMagicLinkDelivery,
+  resetMagicLinkDeliveriesForTesting,
+} from '../services/magicLinkDeliveries';
 
 function fakeServer(): {
   server: http.Server;
@@ -81,6 +86,7 @@ describe('gracefulShutdown', () => {
     drainMock.mockReset();
     drainMock.mockResolvedValue(undefined);
     resetGracefulShutdownStateForTesting();
+    resetMagicLinkDeliveriesForTesting();
     exitSpy = vi
       .spyOn(process, 'exit')
       .mockImplementation(() => undefined as never);
@@ -89,6 +95,7 @@ describe('gracefulShutdown', () => {
   });
 
   afterEach(() => {
+    vi.useRealTimers();
     exitSpy.mockRestore();
     infoSpy.mockRestore();
     errorSpy.mockRestore();
@@ -107,6 +114,59 @@ describe('gracefulShutdown', () => {
     });
     expect(destroyCalls.count).toBe(1);
     expect(exitSpy).toHaveBeenCalledWith(0);
+  });
+
+  it('finishes a queued magic-link delivery before the database pool closes', async () => {
+    vi.useFakeTimers();
+    const order: string[] = [];
+    queueMagicLinkDelivery('learner@example.com', 'login', async () => {
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      order.push('delivered');
+    });
+    const { server } = fakeServer();
+    const { db } = fakeDatabase({
+      destroy: async () => {
+        order.push('database destroyed');
+      },
+    });
+
+    const done = gracefulShutdown('SIGINT', server, db);
+    await vi.advanceTimersByTimeAsync(20);
+    await done;
+
+    expect(order).toEqual(['delivered', 'database destroyed']);
+    expect(infoSpy).toHaveBeenCalledWith('password_reset.magic_link', {
+      outcome: 'shutdown_drain',
+      pending: 1,
+      still_pending: 0,
+    });
+  });
+
+  it('stops waiting on a hung magic-link delivery at its budget and still exits 0', async () => {
+    vi.useFakeTimers();
+    const warnSpy = vi
+      .spyOn(console, 'warn')
+      .mockImplementation(() => undefined);
+    queueMagicLinkDelivery(
+      'learner@example.com',
+      'login',
+      () => new Promise(() => undefined)
+    );
+    const { server } = fakeServer();
+    const { db, destroyCalls } = fakeDatabase();
+
+    const done = gracefulShutdown('SIGINT', server, db);
+    await vi.advanceTimersByTimeAsync(MAGIC_LINK_DRAIN_TIMEOUT_MS);
+    await done;
+
+    expect(destroyCalls.count).toBe(1);
+    expect(exitSpy).toHaveBeenCalledWith(0);
+    expect(warnSpy).toHaveBeenCalledWith('password_reset.magic_link', {
+      outcome: 'shutdown_drain',
+      pending: 1,
+      still_pending: 1,
+    });
+    warnSpy.mockRestore();
   });
 
   it('still exits 0 if the conversion pool drain throws', async () => {
@@ -224,7 +284,6 @@ describe('gracefulShutdown', () => {
     expect(destroyCalls.count).toBe(1);
     expect(exitSpy).toHaveBeenCalledWith(0);
     warnSpy.mockRestore();
-    vi.useRealTimers();
   });
 
   it('severs connections still open after the pool drained plus the grace so the exit still runs', async () => {
@@ -249,7 +308,6 @@ describe('gracefulShutdown', () => {
     expect(destroyCalls.count).toBe(1);
     expect(exitSpy).toHaveBeenCalledWith(0);
     warnSpy.mockRestore();
-    vi.useRealTimers();
   });
 
   it('severs at the deadline, not grace later, when the pool drain ran to its timeout', async () => {
@@ -279,7 +337,44 @@ describe('gracefulShutdown', () => {
     expect(exitSpy).toHaveBeenCalledWith(0);
     expect(exitSpy).not.toHaveBeenCalledWith(1);
     warnSpy.mockRestore();
-    vi.useRealTimers();
+  });
+
+  it('gives the magic-link drain only what is left before the deadline so the database still closes before the hard exit', async () => {
+    vi.useFakeTimers();
+    const warnSpy = vi
+      .spyOn(console, 'warn')
+      .mockImplementation(() => undefined);
+    let releasePool: (() => void) | undefined;
+    drainMock.mockReturnValue(
+      new Promise<void>((resolve) => {
+        releasePool = resolve;
+      })
+    );
+    const { server } = holdingServer();
+    const { db, destroyCalls } = fakeDatabase();
+
+    void gracefulShutdown('SIGINT', server, db);
+    await vi.advanceTimersByTimeAsync(POOL_DRAIN_TIMEOUT_MS);
+    queueMagicLinkDelivery(
+      'learner@example.com',
+      'login',
+      () => new Promise(() => undefined)
+    );
+    releasePool!();
+    await vi.advanceTimersByTimeAsync(
+      HTTP_CLOSE_DEADLINE_MS - POOL_DRAIN_TIMEOUT_MS + 1
+    );
+    await vi.advanceTimersByTimeAsync(
+      SHUTDOWN_TIMEOUT_MS - HTTP_CLOSE_DEADLINE_MS - 2
+    );
+
+    expect(infoSpy).toHaveBeenCalledWith(
+      expect.stringMatching(/^Magic-link deliveries drained in [01]ms$/)
+    );
+    expect(destroyCalls.count).toBe(1);
+    expect(exitSpy).toHaveBeenCalledWith(0);
+    expect(exitSpy).not.toHaveBeenCalledWith(1);
+    warnSpy.mockRestore();
   });
 
   it('does not warn about a sever when HTTP closed before the pool drained', async () => {
@@ -306,7 +401,6 @@ describe('gracefulShutdown', () => {
     expect(warnSpy).not.toHaveBeenCalled();
     expect(exitSpy).toHaveBeenCalledWith(0);
     warnSpy.mockRestore();
-    vi.useRealTimers();
   });
 
   it('names the stuck phase and the open resources when the hard exit fires', async () => {
@@ -342,7 +436,6 @@ describe('gracefulShutdown', () => {
       },
     });
     expect(details.activeResources).toEqual(expect.any(Object));
-    vi.useRealTimers();
     void done;
   });
 
@@ -360,7 +453,6 @@ describe('gracefulShutdown', () => {
       String(m).includes('forcing exit')
     ) as [string, Record<string, unknown>];
     expect(details.conversionPool).toBeNull();
-    vi.useRealTimers();
     void done;
   });
 
@@ -376,6 +468,7 @@ describe('gracefulShutdown', () => {
       expect.stringMatching(/^HTTP server drained in \d+ms$/),
     ]);
     expect(phases.slice(2)).toEqual([
+      expect.stringMatching(/^Magic-link deliveries drained in \d+ms$/),
       expect.stringMatching(/^Events sink drained in \d+ms$/),
       expect.stringMatching(/^Database pool drained in \d+ms$/),
     ]);

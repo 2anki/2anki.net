@@ -10,6 +10,7 @@ import { InMemoryMagicTokenRepository } from '../data_layer/MagicTokenRepository
 import { track as trackImport } from './events/track';
 import { sendSignUpEvent as sendSignUpEventImport } from './GA4Service';
 import { lookupMailHosts as lookupMailHostsImport } from '../lib/User/disposableEmail/lookupMailHosts';
+import { resetMagicLinkDeliveriesForTesting } from './magicLinkDeliveries';
 
 vi.mock('../lib/misc/hashToken', () => ({
   default: (s: string) => `hashed:${s}`,
@@ -40,6 +41,7 @@ function buildEmailService(
     sendMagicLinkEmail: vi.fn().mockResolvedValue({ suppressed: false }),
     sendReEngagementEmail: vi.fn().mockResolvedValue(undefined),
     sendInactivityWarningEmail: vi.fn().mockResolvedValue(undefined),
+    isRecipientSuppressed: vi.fn().mockResolvedValue(false),
     ...overrides,
   } as Mocked<IEmailService>;
 }
@@ -709,6 +711,142 @@ describe('UsersService.requestMagicLink', () => {
     await expect(
       service.requestMagicLink('rate@example.com', 'login')
     ).rejects.toThrow(MagicLinkRateLimitError);
+  });
+});
+
+describe('UsersService.startMagicLink', () => {
+  beforeEach(() => resetMagicLinkDeliveriesForTesting());
+  const knownUser = () =>
+    ({
+      getByEmail: vi.fn().mockResolvedValue({ id: 7, email: 'al@example.com' }),
+    }) as unknown as UsersRepository;
+
+  it('answers with the token before the link is mailed, then mails that token', async () => {
+    let finishSend: (value: { suppressed: boolean }) => void = () => {};
+    const emailService = buildEmailService({
+      sendMagicLinkEmail: vi.fn(
+        () =>
+          new Promise<{ suppressed: boolean }>((resolve) => {
+            finishSend = resolve;
+          })
+      ),
+    });
+    const service = new UsersService(
+      knownUser(),
+      emailService,
+      new InMemoryMagicTokenRepository()
+    );
+
+    const started = await service.startMagicLink(
+      'al@example.com',
+      'password_reset'
+    );
+
+    expect(started).toEqual({ token: expect.any(String), suppressed: false });
+    expect(started.token).toHaveLength(128);
+    await vi.waitFor(() =>
+      expect(emailService.sendMagicLinkEmail).toHaveBeenCalledWith(
+        'al@example.com',
+        started.token,
+        'password_reset',
+        undefined
+      )
+    );
+    finishSend({ suppressed: false });
+  });
+
+  it('answers a sign-in to a suppressed address without waiting on the account lookup', async () => {
+    const repository = {
+      getByEmail: vi.fn(() => new Promise(() => {})),
+    } as unknown as UsersRepository;
+    const emailService = buildEmailService({
+      isRecipientSuppressed: vi.fn().mockResolvedValue(true),
+    });
+    const service = new UsersService(
+      repository,
+      emailService,
+      new InMemoryMagicTokenRepository()
+    );
+
+    const started = await service.startMagicLink('al@example.com', 'login');
+
+    expect(started.suppressed).toBe(true);
+    expect(emailService.isRecipientSuppressed).toHaveBeenCalledWith(
+      'al@example.com'
+    );
+  });
+
+  it('never asks about suppression for a reset, so a reset answer says nothing of it', async () => {
+    const emailService = buildEmailService({
+      isRecipientSuppressed: vi.fn().mockResolvedValue(true),
+    });
+    const service = new UsersService(
+      knownUser(),
+      emailService,
+      new InMemoryMagicTokenRepository()
+    );
+
+    const started = await service.startMagicLink(
+      'al@example.com',
+      'password_reset'
+    );
+
+    expect(started.suppressed).toBe(false);
+    expect(emailService.isRecipientSuppressed).not.toHaveBeenCalled();
+  });
+
+  it('still mails five links an hour when eight requests overlap', async () => {
+    const info = vi.spyOn(console, 'info').mockImplementation(() => {});
+    const emailService = buildEmailService();
+    const service = new UsersService(
+      knownUser(),
+      emailService,
+      new InMemoryMagicTokenRepository()
+    );
+    const finished = () =>
+      info.mock.calls.filter(([key]) => key === 'password_reset.magic_link');
+
+    await Promise.all(
+      Array.from({ length: 8 }, () =>
+        service.startMagicLink('al@example.com', 'password_reset')
+      )
+    );
+
+    await vi.waitFor(() => expect(finished()).toHaveLength(8));
+    expect(emailService.sendMagicLinkEmail).toHaveBeenCalledTimes(5);
+    info.mockRestore();
+  });
+
+  it('logs a failed delivery by error class only', async () => {
+    const info = vi.spyOn(console, 'info').mockImplementation(() => {});
+    const consoleError = vi
+      .spyOn(console, 'error')
+      .mockImplementation(() => {});
+    const emailService = buildEmailService({
+      sendMagicLinkEmail: vi
+        .fn()
+        .mockRejectedValue(new TypeError('al@example.com unreachable')),
+    });
+    const service = new UsersService(
+      knownUser(),
+      emailService,
+      new InMemoryMagicTokenRepository()
+    );
+
+    const started = await service.startMagicLink('al@example.com', 'login');
+
+    await vi.waitFor(() =>
+      expect(consoleError).toHaveBeenCalledWith('password_reset.magic_link', {
+        outcome: 'delivery_failed',
+        purpose: 'login',
+        error: 'TypeError',
+      })
+    );
+    const logged = JSON.stringify(consoleError.mock.calls);
+    expect(logged).not.toContain('al@example.com');
+    expect(logged).not.toContain(started.token);
+    info.mockRestore();
+    consoleError.mockRestore();
   });
 });
 

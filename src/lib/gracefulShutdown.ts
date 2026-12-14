@@ -7,6 +7,7 @@ import {
 } from './conversionPool';
 import { clearSchedulerTimers } from './scheduling/timerRegistry';
 import { getEventsSink } from '../services/events/eventsSinkInstance';
+import { drainMagicLinkDeliveries } from '../services/magicLinkDeliveries';
 
 // pm2 sends SIGINT then escalates to SIGKILL after kill_timeout
 // (ecosystem.blue-green.config.js). Blue-green puts the new color live before
@@ -34,6 +35,10 @@ export const HTTP_CLOSE_GRACE_MS = 10_000;
 // grace says, so the events sink and the DB teardown keep a slice of the clock
 // after a pool drain that ran to its own timeout.
 export const HTTP_CLOSE_DEADLINE_MS = SHUTDOWN_TIMEOUT_MS - 2_000;
+// A magic-link request answers before its token is stored and mailed. Those
+// deliveries ran alongside the HTTP and pool drains, so whatever is left is a
+// slow send; this bounds the wait so it cannot eat the events sink's slice.
+export const MAGIC_LINK_DRAIN_TIMEOUT_MS = 5_000;
 
 let shuttingDown = false;
 
@@ -44,6 +49,7 @@ export function resetGracefulShutdownStateForTesting(): void {
 type DrainPhase =
   | 'HTTP server and conversion pool'
   | 'HTTP server'
+  | 'Magic-link deliveries'
   | 'Events sink'
   | 'Conversion pool'
   | 'Database pool';
@@ -166,6 +172,14 @@ export async function gracefulShutdown(
 
   phase = 'Conversion pool';
   await poolDrained;
+
+  phase = 'Magic-link deliveries';
+  await timedPhase('Magic-link deliveries', async () => {
+    const untilDeadline = startedAt + HTTP_CLOSE_DEADLINE_MS - Date.now();
+    await drainMagicLinkDeliveries(
+      Math.max(0, Math.min(MAGIC_LINK_DRAIN_TIMEOUT_MS, untilDeadline))
+    );
+  });
 
   // After the pool so the worker threads have finished flushing their own usage
   // rows into the main-thread sink; before the DB pool closes so the drained

@@ -186,6 +186,7 @@ export interface IEmailService {
   sendContactConfirmationEmail(to: string): Promise<void>;
   sendSubscriptionRecoveryEmail(to: string, paidEmail: string): Promise<void>;
   sendConfirmEmailNotice(to: string): Promise<boolean>;
+  isRecipientSuppressed(email: string): Promise<boolean>;
   sendEmailChangeConfirmationEmail(
     newEmail: string,
     confirmUrl: string
@@ -454,20 +455,24 @@ export class EmailService implements IEmailService, AiGiftReminderMailer {
     }
   }
 
+  async isRecipientSuppressed(recipient: string): Promise<boolean> {
+    try {
+      return await this.isEmailSuppressed(recipient);
+    } catch {
+      console.error('[email] suppression lookup failed, sending anyway', {
+        recipient_hash: emailHash(recipient),
+      });
+      return false;
+    }
+  }
+
   private async deliver(
     msg: SgMessage,
     category: string
   ): Promise<[ClientResponse, {}] | null> {
     const recipient = firstRecipient(msg.to);
     if (recipient != null) {
-      let suppressed = false;
-      try {
-        suppressed = await this.isEmailSuppressed(recipient);
-      } catch {
-        console.error('[email] suppression lookup failed, sending anyway', {
-          recipient_hash: emailHash(recipient),
-        });
-      }
+      const suppressed = await this.isRecipientSuppressed(recipient);
       if (suppressed) {
         console.info('email.send.suppressed', {
           recipient_hash: emailHash(recipient),
@@ -1579,13 +1584,7 @@ export class UnimplementedEmailService
     link: string,
     cardCount?: number
   ): Promise<void> {
-    console.info(
-      'sendConversionLinkEmail not handled',
-      email,
-      filename,
-      link,
-      cardCount
-    );
+    console.info('sendConversionLinkEmail not handled');
   }
 
   sendContactEmail(
@@ -1655,7 +1654,7 @@ export class UnimplementedEmailService
     name: string,
     token: string
   ): Promise<CampaignSendResult> {
-    console.info('sendReEngagementEmail not handled', to, name, token);
+    console.info('sendReEngagementEmail not handled');
     return { suppressed: false };
   }
 
@@ -1665,13 +1664,7 @@ export class UnimplementedEmailService
     deletesOn: Date,
     lastConversion?: { deckName: string } | null
   ): Promise<CampaignSendResult> {
-    console.info(
-      'sendInactivityWarningEmail not handled',
-      to,
-      token,
-      deletesOn,
-      lastConversion
-    );
+    console.info('sendInactivityWarningEmail not handled');
     return { suppressed: false };
   }
 
@@ -1679,7 +1672,7 @@ export class UnimplementedEmailService
     to: string,
     token: string
   ): Promise<CampaignSendResult> {
-    console.info('sendAbandonedCheckoutRecoveryEmail not handled', to, token);
+    console.info('sendAbandonedCheckoutRecoveryEmail not handled');
     return { suppressed: false };
   }
 
@@ -1688,7 +1681,7 @@ export class UnimplementedEmailService
     token: string,
     passLabel: string
   ): Promise<void> {
-    console.info('sendPassEndingEmail not handled', to, token, passLabel);
+    console.info('sendPassEndingEmail not handled');
   }
 
   async sendSemesterPassEndingEmail(
@@ -1696,12 +1689,7 @@ export class UnimplementedEmailService
     token: string,
     expiresAt: Date
   ): Promise<void> {
-    console.info(
-      'sendSemesterPassEndingEmail not handled',
-      to,
-      token,
-      expiresAt.toISOString()
-    );
+    console.info('sendSemesterPassEndingEmail not handled');
   }
 
   async sendSemesterRenewalEmail(
@@ -1709,12 +1697,7 @@ export class UnimplementedEmailService
     token: string,
     expiresAt: Date
   ): Promise<void> {
-    console.info(
-      'sendSemesterRenewalEmail not handled',
-      to,
-      token,
-      expiresAt.toISOString()
-    );
+    console.info('sendSemesterRenewalEmail not handled');
   }
 
   async sendParserCanaryAlert(to: string, summary: string): Promise<void> {
@@ -1800,6 +1783,10 @@ export class UnimplementedEmailService
 
   async sendConfirmEmailNotice(to: string): Promise<boolean> {
     console.info('sendConfirmEmailNotice not handled', to);
+    return false;
+  }
+
+  async isRecipientSuppressed(_email: string): Promise<boolean> {
     return false;
   }
 
