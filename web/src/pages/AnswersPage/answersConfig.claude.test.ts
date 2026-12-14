@@ -25,6 +25,18 @@ function everyClaim(): string[] {
 }
 
 describe('the Claude answer page leads with the connector directory', () => {
+  it('titles the page with the question searchers ask', () => {
+    expect(claude.title).toBe(
+      'Can Claude make Anki cards? Connect Claude to Anki | 2anki'
+    );
+  });
+
+  it('offers an upload on the page for people without the connector', () => {
+    expect(claude.uploadPrompt).toBe(
+      'Already have notes? Drop a file here and get a deck without connecting anything.'
+    );
+  });
+
   it('names the directory in the summary and the intro', () => {
     expect([claude.description, claude.intro]).toEqual([
       expect.stringContaining("Claude's connector directory"),
