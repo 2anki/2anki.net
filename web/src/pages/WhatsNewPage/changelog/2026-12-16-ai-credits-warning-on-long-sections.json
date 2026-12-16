@@ -1,0 +1,6 @@
+{
+  "id": "2026-12-16-ai-credits-warning-on-long-sections",
+  "date": "2026-12-16",
+  "type": "fix",
+  "title": "AI decks that stop because your credits ran out say so, even when it happens on a long section"
+}
