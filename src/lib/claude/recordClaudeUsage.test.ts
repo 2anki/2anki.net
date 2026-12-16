@@ -154,6 +154,34 @@ describe('recordClaudeUsage', () => {
     );
   });
 
+  it('logs the thinking tokens the response reports, after output', () => {
+    recordClaudeUsage({
+      surface: 'conversion',
+      model: 'claude-sonnet-5',
+      usage: {
+        input_tokens: 100,
+        output_tokens: 50,
+        output_tokens_details: { thinking_tokens: 30 },
+      },
+    });
+
+    expect(console.info).toHaveBeenCalledWith(
+      expect.stringContaining('input=100 output=50 thinking=30 cache_create=0')
+    );
+  });
+
+  it('leaves thinking off the line when the response reports no breakdown', () => {
+    recordClaudeUsage({
+      surface: 'conversion',
+      model: 'claude-sonnet-5',
+      usage: { input_tokens: 100, output_tokens: 50 },
+    });
+
+    expect(console.info).toHaveBeenCalledWith(
+      expect.stringContaining('output=50 cache_create=0')
+    );
+  });
+
   it('records nothing when usage is missing', () => {
     recordClaudeUsage({
       surface: 'chat',

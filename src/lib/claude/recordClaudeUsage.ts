@@ -34,6 +34,8 @@ export function recordClaudeUsage(options: RecordClaudeUsageOptions): void {
   const output = usage.output_tokens ?? 0;
   const cacheCreate = usage.cache_creation_input_tokens ?? 0;
   const cacheRead = usage.cache_read_input_tokens ?? 0;
+  const thinkingTokens = usage.output_tokens_details?.thinking_tokens;
+  const thinking = thinkingTokens == null ? '' : ` thinking=${thinkingTokens}`;
   const costUsd = computeUsageCostUsd(model, usage);
   const giftId = currentGiftId();
   if (giftId != null) noteGiftCharge();
@@ -46,7 +48,7 @@ export function recordClaudeUsage(options: RecordClaudeUsageOptions): void {
   const biller =
     userId ?? (anonymousPassId != null ? `pass:${anonymousPassId}` : 'anon');
   console.info(
-    `[claude-usage] surface=${surface} model=${model ?? 'unknown'} user=${biller}${request} input=${input} output=${output} cache_create=${cacheCreate} cache_read=${cacheRead} cost_usd=${costUsd}${billable ? '' : ' billable=false'}${giftId == null ? '' : ` gift=${giftId}`}${boughtCredits ? ' paid_with=bought_credits' : ''}`
+    `[claude-usage] surface=${surface} model=${model ?? 'unknown'} user=${biller}${request} input=${input} output=${output}${thinking} cache_create=${cacheCreate} cache_read=${cacheRead} cost_usd=${costUsd}${billable ? '' : ' billable=false'}${giftId == null ? '' : ` gift=${giftId}`}${boughtCredits ? ' paid_with=bought_credits' : ''}`
   );
   try {
     track('ai_usage_recorded', {
