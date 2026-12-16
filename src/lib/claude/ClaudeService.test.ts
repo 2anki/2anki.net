@@ -2923,6 +2923,50 @@ describe('generateDeckInfo — floor v1 (comprehensive CardOption)', () => {
     }
   });
 
+  it('comprehensive on — prices ai_conversion_completed cost_usd at the conversion model rate', async () => {
+    let call = 0;
+    mockStream.finalMessage.mockImplementation(async () =>
+      deckResponse(50, `C${call++}`)
+    );
+
+    const trackSpy = vi
+      .spyOn(trackModule, 'track')
+      .mockImplementation(() => undefined);
+
+    try {
+      await generateDeckInfo(
+        sixChunkHtml,
+        [],
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        {
+          isPaying: true,
+          userId: 42,
+          comprehensive: true,
+        }
+      );
+
+      const completedCall = trackSpy.mock.calls.find(
+        (c: unknown[]) => c[0] === 'ai_conversion_completed'
+      );
+      const props = (completedCall![1] as { props: { cost_usd: number } })
+        .props;
+      const sonnet5CostPerCall = (1000 * 2 + 500 * 10) / 1_000_000;
+      expect(props.cost_usd).toBe(
+        Math.round(
+          mockStream.finalMessage.mock.calls.length *
+            sonnet5CostPerCall *
+            10_000
+        ) / 10_000
+      );
+    } finally {
+      trackSpy.mockRestore();
+    }
+  });
+
   it('comprehensive off — does NOT emit ai_conversion_completed event', async () => {
     let call = 0;
     mockStream.finalMessage.mockImplementation(async () =>

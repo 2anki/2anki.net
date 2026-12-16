@@ -6,6 +6,7 @@ import {
   CREDITS_PER_TEXT_CHARACTER,
   MAX_TEXT_BYTES,
   claudeReadableText,
+  creditsForText,
   estimateGiftCredits,
 } from './estimateGiftCredits';
 import {
@@ -191,7 +192,12 @@ describe('estimateGiftCredits on real inputs', () => {
   it('reads plain notes as they are', async () => {
     const notes = new File(['x'.repeat(60_000)], 'notes.md');
 
-    expect(await estimateGiftCredits([notes])).toBe(20);
+    expect(await estimateGiftCredits([notes])).toBe(15);
+  });
+
+  it('prices one 40,000-character chunk at the Sonnet 5 rate, about 8 credits', () => {
+    expect(40_000 * CREDITS_PER_TEXT_CHARACTER).toBe(8);
+    expect(creditsForText(40_000)).toBe(10);
   });
 });
 

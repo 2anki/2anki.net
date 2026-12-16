@@ -10,16 +10,18 @@ export interface ClaudeUsage {
   cache_read_input_tokens?: number | null;
 }
 
-const SONNET_PRICING: ModelPricing = {
+const FALLBACK_PRICING: ModelPricing = {
   inputPerMillion: 3,
   outputPerMillion: 15,
 };
 
-const MODEL_PRICES: Record<string, ModelPricing> = {
-  'claude-sonnet-4-5': SONNET_PRICING,
-  'claude-sonnet-5': SONNET_PRICING,
-  'claude-haiku-4-5': { inputPerMillion: 1, outputPerMillion: 5 },
-};
+const MODEL_PRICES = new Map<string, ModelPricing>([
+  ['claude-sonnet-4-5', { inputPerMillion: 3, outputPerMillion: 15 }],
+  ['claude-sonnet-5', { inputPerMillion: 2, outputPerMillion: 10 }],
+  ['claude-haiku-4-5', { inputPerMillion: 1, outputPerMillion: 5 }],
+]);
+
+const DATED_SNAPSHOT_SUFFIX = /-\d{8}$/;
 
 const CACHE_READ_DISCOUNT = 0.1;
 const CACHE_WRITE_PREMIUM = 1.25;
@@ -27,11 +29,9 @@ const CACHE_WRITE_PREMIUM = 1.25;
 export function resolveModelPricing(
   model: string | undefined | null
 ): ModelPricing {
-  if (model == null) return SONNET_PRICING;
-  const match = Object.keys(MODEL_PRICES)
-    .sort((a, b) => b.length - a.length)
-    .find((prefix) => model.startsWith(prefix));
-  return match != null ? MODEL_PRICES[match] : SONNET_PRICING;
+  if (model == null) return FALLBACK_PRICING;
+  const baseModel = model.replace(DATED_SNAPSHOT_SUFFIX, '');
+  return MODEL_PRICES.get(baseModel) ?? FALLBACK_PRICING;
 }
 
 export function computeUsageCostUsd(
