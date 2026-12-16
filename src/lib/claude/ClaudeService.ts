@@ -1486,6 +1486,20 @@ function settledTrippedOnCredits<T>(
   );
 }
 
+function decksKeptAtTrip(result: PromiseSettledResult<DeckInfo[]>): DeckInfo[] {
+  if (result.status === 'fulfilled') return result.value;
+  if (result.reason instanceof AiCreditsTrippedWithSalvage) {
+    return result.reason.salvagedDecks;
+  }
+  return [];
+}
+
+function decksBeforeTrip(
+  results: PromiseSettledResult<DeckInfo[]>[]
+): DeckInfo[] {
+  return results.flatMap(decksKeptAtTrip);
+}
+
 function totalCardCount(decks: DeckInfo[]): number {
   return decks.reduce((sum, d) => sum + d.cards.length, 0);
 }
@@ -1806,7 +1820,8 @@ async function retryAsHalves(
       return [watchedResult(r.value, watch)];
     }
     if (
-      r.reason instanceof ClaudeTruncatedError &&
+      (r.reason instanceof ClaudeTruncatedError ||
+        r.reason instanceof AiCreditsTrippedWithSalvage) &&
       r.reason.salvagedDecks.length > 0
     ) {
       return [r.reason.salvagedDecks];
@@ -1818,6 +1833,12 @@ async function retryAsHalves(
   // loss — 53 cards shipped where 129 were parsed. Half a chunk beats none.
   const refused = refusalAmong(settled);
   if (refused) watch.onHalfRefused?.();
+  if (settledTrippedOnCredits(settled)) {
+    const kept = recovered.flat();
+    throw new AiCreditsTrippedWithSalvage(
+      totalCardCount(kept) > 0 ? kept : err.salvagedDecks
+    );
+  }
   const recoveredNothing =
     recovered.length === 0 ||
     (refused && totalCardCount(recovered.flat()) === 0);
@@ -1869,7 +1890,7 @@ async function runChunks(
   // A credit trip on any chunk must surface as a trip so the upload attaches the
   // credits warning; carry the chunks that finished so they still ship.
   if (settledTrippedOnCredits(settled)) {
-    throw new AiCreditsTrippedWithSalvage(succeeded.flat());
+    throw new AiCreditsTrippedWithSalvage(decksBeforeTrip(settled));
   }
 
   const decks = succeeded.flat();
@@ -2356,7 +2377,9 @@ async function runFloorV1(
   });
 
   if (settledTrippedOnCredits(firstRoundResults)) {
-    throw new AiCreditsTrippedWithSalvage(mergeDeckInfoArrays(initialDecks));
+    throw new AiCreditsTrippedWithSalvage(
+      mergeDeckInfoArrays(decksBeforeTrip(firstRoundResults))
+    );
   }
 
   let merged = mergeDeckInfoArrays(initialDecks);
@@ -2431,7 +2454,7 @@ async function runFloorV1(
 
     if (settledTrippedOnCredits(topUpResults)) {
       throw new AiCreditsTrippedWithSalvage(
-        mergeDeckInfoArrays([...initialDecks, ...newDecks])
+        mergeDeckInfoArrays([...initialDecks, ...decksBeforeTrip(topUpResults)])
       );
     }
 
