@@ -67,12 +67,33 @@ function readWorkbook(buffer: Buffer, fileName: string): XLSX.WorkBook {
 // range, filled or not, and a sheet formatted down to its last row declares
 // over a million: an 11 KB workbook became 132 MB of empty cards and ran the
 // conversion out of memory. Blank rows never made a card, so they are skipped
-// here rather than carried through the parser.
-function sheetRows(worksheet: XLSX.WorkSheet): TabularRow[] {
+// here rather than carried through the parser. SheetJS still visits every cell
+// of the declared range, so a sheet declared to the last column took minutes:
+// the range is cut down to the last filled row and column first. The start is
+// kept so leading empty columns stay where the header detection expects them.
+function filledRange(worksheet: XLSX.WorkSheet): XLSX.Range | undefined {
+  const declared = worksheet['!ref'];
+  if (declared == null || '!data' in worksheet) return undefined;
+  const range = XLSX.utils.decode_range(declared);
+  let lastRow = range.s.r;
+  let lastColumn = range.s.c;
+  for (const address of Object.keys(worksheet)) {
+    if (address.startsWith('!')) continue;
+    const cell = XLSX.utils.decode_cell(address);
+    lastRow = Math.max(lastRow, cell.r);
+    lastColumn = Math.max(lastColumn, cell.c);
+  }
+  range.e.r = Math.min(range.e.r, lastRow);
+  range.e.c = Math.min(range.e.c, lastColumn);
+  return range;
+}
+
+export function sheetRows(worksheet: XLSX.WorkSheet): TabularRow[] {
   return XLSX.utils.sheet_to_json(worksheet, {
     header: 1,
     raw: false,
     blankrows: false,
+    range: filledRange(worksheet),
   }) as TabularRow[];
 }
 
