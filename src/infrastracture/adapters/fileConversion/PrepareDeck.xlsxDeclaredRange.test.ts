@@ -70,4 +70,36 @@ describe('PrepareDeck: a spreadsheet whose declared range runs to the last row',
     expect(result?.cardCount).toBe(88);
     expect(result?.deck[0].cards[0].back).toContain('answer 0');
   });
+
+  it('keeps the cards on both sides of blank rows', async () => {
+    const workbook = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(
+      workbook,
+      XLSX.utils.aoa_to_sheet([
+        ['hola', 'hello'],
+        [],
+        [],
+        ['adios', 'goodbye'],
+      ]),
+      'Sheet1'
+    );
+    const result = await PrepareDeck({
+      name: 'gaps.xlsx',
+      files: [
+        {
+          name: 'gaps.xlsx',
+          contents: XLSX.write(workbook, { type: 'buffer', bookType: 'xlsx' }),
+        },
+      ],
+      settings: new CardOption({ ...CardOption.LoadDefaultOptions() }),
+      noLimits: true,
+      workspace,
+    });
+
+    expect(result?.cardCount).toBe(2);
+    expect(result?.deck[0].cards.map((card) => card.name)).toEqual([
+      expect.stringContaining('hola'),
+      expect.stringContaining('adios'),
+    ]);
+  });
 });
