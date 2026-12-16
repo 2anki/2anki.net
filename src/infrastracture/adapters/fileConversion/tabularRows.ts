@@ -68,33 +68,48 @@ function readWorkbook(buffer: Buffer, fileName: string): XLSX.WorkBook {
 // over a million: an 11 KB workbook became 132 MB of empty cards and ran the
 // conversion out of memory. Blank rows never made a card, so they are skipped
 // here rather than carried through the parser. SheetJS still visits every cell
-// of the declared range, so a sheet declared to the last column took minutes:
-// the range is cut down to the last filled row and column first. The start is
-// kept so leading empty columns stay where the header detection expects them.
-function filledRange(worksheet: XLSX.WorkSheet): XLSX.Range | undefined {
-  const declared = worksheet['!ref'];
-  if (declared == null || '!data' in worksheet) return undefined;
-  const range = XLSX.utils.decode_range(declared);
-  let lastRow = range.s.r;
-  let lastColumn = range.s.c;
-  for (const address of Object.keys(worksheet)) {
-    if (address.startsWith('!')) continue;
-    const cell = XLSX.utils.decode_cell(address);
-    lastRow = Math.max(lastRow, cell.r);
-    lastColumn = Math.max(lastColumn, cell.c);
-  }
-  range.e.r = Math.min(range.e.r, lastRow);
-  range.e.c = Math.min(range.e.c, lastColumn);
-  return range;
+// of the declared range, so a small sheet declared (or holding one cell) at the
+// last column took hours of CPU. The rows are built from the cells the file
+// stores instead, each converted by SheetJS on its own so its text matches
+// what sheet_to_json gives, at its column offset from the range start.
+const SHEET_ROW_OPTIONS = { header: 1, raw: false } as const;
+const SINGLE_CELL = 'A1';
+
+function convertedCell(cell: XLSX.CellObject): TabularRow {
+  const [row] = XLSX.utils.sheet_to_json<TabularRow>(
+    { '!ref': SINGLE_CELL, [SINGLE_CELL]: cell },
+    { ...SHEET_ROW_OPTIONS, blankrows: true }
+  );
+  return row;
 }
 
 export function sheetRows(worksheet: XLSX.WorkSheet): TabularRow[] {
-  return XLSX.utils.sheet_to_json(worksheet, {
-    header: 1,
-    raw: false,
-    blankrows: false,
-    range: filledRange(worksheet),
-  }) as TabularRow[];
+  const declared = worksheet['!ref'];
+  if (declared == null || worksheet['!data'] != null) {
+    return XLSX.utils.sheet_to_json<TabularRow>(worksheet, {
+      ...SHEET_ROW_OPTIONS,
+      blankrows: false,
+    });
+  }
+  const range = XLSX.utils.decode_range(declared);
+  const rows = new Map<number, TabularRow>();
+  const rowsWithText = new Set<number>();
+  for (const address of Object.keys(worksheet)) {
+    if (address.startsWith('!')) continue;
+    const { r, c } = XLSX.utils.decode_cell(address);
+    const insideRange =
+      r >= range.s.r && r <= range.e.r && c >= range.s.c && c <= range.e.c;
+    if (!insideRange || XLSX.utils.encode_cell({ r, c }) !== address) continue;
+    const converted = convertedCell(worksheet[address]);
+    if (!(0 in converted)) continue;
+    const row = rows.get(r) ?? [];
+    row[c - range.s.c] = converted[0];
+    rows.set(r, row);
+    if (converted[0] != null) rowsWithText.add(r);
+  }
+  return [...rowsWithText]
+    .sort((a, b) => a - b)
+    .map((r) => rows.get(r) as TabularRow);
 }
 
 const LESS_THAN = 0x3c;
