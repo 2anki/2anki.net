@@ -647,7 +647,7 @@ describe('the convert step for an account with gift credits', () => {
     ).toBeChecked();
     expect(
       screen.getByText(
-        'About 20 credits, 100 left. Claude stops when your credits run out.'
+        'About 15 credits, 100 left. Claude stops when your credits run out.'
       )
     ).toBeInTheDocument();
     expect(
@@ -659,7 +659,7 @@ describe('the convert step for an account with gift credits', () => {
         expect.objectContaining({
           surface: 'upload_card',
           on: true,
-          estimate: 20,
+          estimate: 15,
           fits: true,
           format: 'txt',
         }),
@@ -683,7 +683,7 @@ describe('the convert step for an account with gift credits', () => {
 
     expect(
       await screen.findByText(
-        'About 180 credits, more than the 100 you have left. Claude stops when your credits run out.'
+        'About 120 credits, more than the 100 you have left. Claude stops when your credits run out.'
       )
     ).toBeInTheDocument();
     expect(screen.getByRole('switch')).not.toBeChecked();

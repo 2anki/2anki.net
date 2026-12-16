@@ -4,9 +4,9 @@ import { giftFileKind } from './giftFileKinds';
 // No conversion has a cost check before it runs, so the convert step reads
 // the text Claude would get. Claude reads HTML in 40,000-character chunks
 // with styles and scripts removed; one chunk is about 10,000 input tokens and
-// a few thousand output tokens at Sonnet prices, roughly 12 credits (a credit
-// is one US cent).
-export const CREDITS_PER_TEXT_CHARACTER = 12 / 40_000;
+// a few thousand output tokens at Sonnet 5's $2/$10 per million, roughly 8
+// credits (a credit is one US cent).
+export const CREDITS_PER_TEXT_CHARACTER = 8 / 40_000;
 export const MIN_ESTIMATE_CREDITS = 5;
 
 // Reading is bounded for the whole estimate, every file and nested zip
