@@ -177,6 +177,7 @@ interface Surface {
   reply: string;
   run: () => Promise<unknown>;
   cacheMarkers: CacheMarker[];
+  outputConfig?: unknown;
 }
 
 const surfaces: Surface[] = [
@@ -191,6 +192,7 @@ const surfaces: Surface[] = [
     cacheMarkers: [
       { path: 'messages[0].content[0]', cache_control: EPHEMERAL },
     ],
+    outputConfig: { effort: 'low' },
   },
   {
     name: 'PDF page vision',
@@ -314,6 +316,15 @@ describe('Anthropic client requests at the HTTP edge', () => {
       const request = await firstRequestOf(surface);
 
       expect(cacheControlMarkers(request.body)).toEqual(surface.cacheMarkers);
+    }
+  );
+
+  it.each(surfaces)(
+    '$name sends only the output_config it asks for',
+    async (surface) => {
+      const request = await firstRequestOf(surface);
+
+      expect(request.body.output_config).toEqual(surface.outputConfig);
     }
   );
 });

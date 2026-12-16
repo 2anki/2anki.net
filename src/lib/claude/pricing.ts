@@ -8,6 +8,7 @@ export interface ClaudeUsage {
   output_tokens?: number | null;
   cache_creation_input_tokens?: number | null;
   cache_read_input_tokens?: number | null;
+  output_tokens_details?: { thinking_tokens?: number | null } | null;
 }
 
 const FALLBACK_PRICING: ModelPricing = {

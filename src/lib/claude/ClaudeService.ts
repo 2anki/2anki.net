@@ -186,6 +186,12 @@ function causeCode(err: unknown): string | undefined {
 // CHUNK_SIZE chunk while staying half of Sonnet 5's 64k output limit.
 export const CHUNK_MAX_TOKENS = 32768;
 
+// Sonnet 5 defaults to high effort, and its adaptive thinking spends from the
+// same max_tokens as the cards. On dense notes the thinking took over half of
+// CHUNK_MAX_TOKENS and the answer was cut off, which re-bills the chunk as
+// halves. At low effort the same chunk finished with about the same cards.
+const CONVERSION_OUTPUT_CONFIG = { effort: 'low' } as const;
+
 const MAX_CHUNK_API_ATTEMPTS = 2;
 const CHUNK_RETRY_BASE_DELAY_MS = 500;
 
@@ -1185,6 +1191,7 @@ async function generateDeckInfoFromChunk(
     const stream = (client.messages as any).stream({
       model: CONVERSION_MODEL,
       max_tokens: CHUNK_MAX_TOKENS,
+      output_config: CONVERSION_OUTPUT_CONFIG,
       system: [
         {
           type: 'text',

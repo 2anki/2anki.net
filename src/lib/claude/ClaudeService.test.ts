@@ -909,6 +909,20 @@ describe('generateDeckInfo — transient chunk retry', () => {
     await expect(generateDeckInfo(textHtml, [])).rejects.toThrow('boom');
     expect(mockStream.finalMessage).toHaveBeenCalledTimes(1);
   });
+
+  it('asks for low effort on the re-issued stream as on the first', async () => {
+    mockStream.finalMessage
+      .mockRejectedValueOnce(
+        new APIConnectionError({ message: 'socket hang up' })
+      )
+      .mockResolvedValueOnce(fakeResponse());
+
+    await generateDeckInfo(textHtml, []);
+
+    expect(
+      mockStreamFn.mock.calls.map(([params]) => params.output_config)
+    ).toEqual([{ effort: 'low' }, { effort: 'low' }]);
+  });
 });
 
 describe('SYSTEM_PROMPT — Anki math conventions', () => {
@@ -1898,6 +1912,16 @@ describe('generateDeckInfo — truncated chunk retry', () => {
       expect(mockStreamFn).toHaveBeenCalledTimes(7);
     });
 
+    it('asks every half and quarter for low effort', async () => {
+      answerBy({}, salvageableTruncatedResponse);
+
+      await generateDeckInfo(htmlFourBlocks, []);
+
+      expect(
+        mockStreamFn.mock.calls.map(([params]) => params.output_config)
+      ).toEqual(Array.from({ length: 7 }, () => ({ effort: 'low' })));
+    });
+
     it('logs the depth of each split so a second split can be counted', async () => {
       answerBy(
         {
@@ -2733,6 +2757,32 @@ describe('generateDeckInfo — floor v1 (comprehensive CardOption)', () => {
     );
 
     expect(mockStream.finalMessage).toHaveBeenCalledTimes(6 + 2 + 2);
+  });
+
+  it('comprehensive on — top-up rounds ask for low effort like the first round', async () => {
+    let call = 0;
+    mockStream.finalMessage.mockImplementation(async () =>
+      deckResponse(5, `Round${call++}`)
+    );
+
+    await generateDeckInfo(
+      sixChunkHtml,
+      [],
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      {
+        isPaying: true,
+        userId: 42,
+        comprehensive: true,
+      }
+    );
+
+    expect(
+      mockStreamFn.mock.calls.map(([params]) => params.output_config)
+    ).toEqual(Array.from({ length: 6 + 2 + 2 }, () => ({ effort: 'low' })));
   });
 
   it('comprehensive on but isPaying=false — no top-up, no floor enforcement', async () => {
