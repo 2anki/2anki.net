@@ -9,6 +9,7 @@ import type { AddressInfo } from 'node:net';
 const parseForPreview = vi.fn();
 const previewParsed = vi.fn();
 const execute = vi.fn();
+const session = { subscriber: false };
 
 vi.mock('../data_layer', () => ({
   getDatabase: vi.fn().mockReturnValue({}),
@@ -37,6 +38,7 @@ vi.mock('./middleware/RequireAuthentication', () => ({
     next: () => void
   ) => {
     res.locals.owner = 7;
+    res.locals.subscriber = session.subscriber;
     next();
   },
 }));
@@ -97,6 +99,7 @@ beforeEach(() => {
   parseForPreview.mockReset();
   previewParsed.mockReset();
   execute.mockReset();
+  session.subscriber = false;
 });
 
 afterEach(() => {
@@ -127,19 +130,25 @@ function captureWarnings() {
       .map(([, record]) => record as Record<string, unknown>);
 }
 
-function bytesOnDisk(): number {
-  return fs
-    .readdirSync(uploadBase)
-    .reduce(
-      (total, entry) => total + fs.statSync(path.join(uploadBase, entry)).size,
-      0
-    );
+function uploadsSince(before: Set<string>): string[] {
+  return fs.readdirSync(uploadBase).filter((entry) => !before.has(entry));
+}
+
+function bytesOnDisk(entries: string[]): number {
+  return entries.reduce(
+    (total, entry) =>
+      total +
+      (fs.statSync(path.join(uploadBase, entry), { throwIfNoEntry: false })
+        ?.size ?? 0),
+    0
+  );
 }
 
 async function leaveMidUpload(
   route: string
 ): Promise<Record<string, unknown>[]> {
   const clientLeftRecords = captureWarnings();
+  const before = new Set(fs.readdirSync(uploadBase));
   const request = http.request(`${baseUrl}${route}`, {
     method: 'POST',
     headers: {
@@ -150,9 +159,12 @@ async function leaveMidUpload(
   });
   request.on('error', () => undefined);
   request.write(FIRST_PART);
-  await until(() => fs.readdirSync(uploadBase).length > 0, 'the upload file');
+  await until(() => uploadsSince(before).length > 0, 'the upload file');
   request.write(MORE_BYTES);
-  await until(() => bytesOnDisk() >= MORE_BYTES.length / 2, 'the upload bytes');
+  await until(
+    () => bytesOnDisk(uploadsSince(before)) >= MORE_BYTES.length / 2,
+    'the upload bytes'
+  );
   vi.advanceTimersByTime(MS_BEFORE_LEAVING);
   request.destroy();
   await until(() => clientLeftRecords().length > 0, 'the log');
@@ -181,6 +193,14 @@ describe('what the log says when someone leaves an apkg tool mid-upload', () => 
       expect(record.bytesReceived).toBeLessThan(DECLARED_LENGTH);
     }
   );
+
+  it('records a paying user who leaves mid-upload on the full PDF', async () => {
+    session.subscriber = true;
+
+    const [record] = await leaveMidUpload('/api/apkg/pdf');
+
+    expect(record).toMatchObject({ route: '/api/apkg/pdf', phase: 'upload' });
+  });
 
   it('names no file in the record', async () => {
     const [record] = await leaveMidUpload('/api/apkg/pdf/preview');
