@@ -367,6 +367,29 @@ describe('FallbackParser CSV column mapping', () => {
     expect(decks[0].cards[0].back).toBe('Hello');
   });
 
+  it('keeps the cards on both sides of blank lines', () => {
+    const csv = 'Dog,Animal\n\n\nCat,Feline\n';
+    const parser = new FallbackParser([
+      { name: 'gaps.csv', contents: Buffer.from(csv) },
+    ]);
+    const decks = parser.run({} as any); // the parser reads no settings here
+    expect(decks[0].cards.map((card) => [card.name, card.back])).toEqual([
+      ['Dog', 'Animal'],
+      ['Cat', 'Feline'],
+    ]);
+  });
+
+  it('finds the header below a blank first line', () => {
+    const csv = '\nfront,back\nDog,Animal\n';
+    const parser = new FallbackParser([
+      { name: 'late-header.csv', contents: Buffer.from(csv) },
+    ]);
+    const decks = parser.run({} as any); // the parser reads no settings here
+    expect(decks[0].cards.map((card) => [card.name, card.back])).toEqual([
+      ['Dog', 'Animal'],
+    ]);
+  });
+
   it('detects a question/answer header and maps by name', () => {
     const csv = 'question,answer\nWhat is 2+2?,4';
     const parser = new FallbackParser([

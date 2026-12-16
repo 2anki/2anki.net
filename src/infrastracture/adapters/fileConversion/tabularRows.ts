@@ -63,10 +63,16 @@ function readWorkbook(buffer: Buffer, fileName: string): XLSX.WorkBook {
   });
 }
 
+// With header: 1 SheetJS emits a row for every line of the sheet's declared
+// range, filled or not, and a sheet formatted down to its last row declares
+// over a million: an 11 KB workbook became 132 MB of empty cards and ran the
+// conversion out of memory. Blank rows never made a card, so they are skipped
+// here rather than carried through the parser.
 function sheetRows(worksheet: XLSX.WorkSheet): TabularRow[] {
   return XLSX.utils.sheet_to_json(worksheet, {
     header: 1,
     raw: false,
+    blankrows: false,
   }) as TabularRow[];
 }
 

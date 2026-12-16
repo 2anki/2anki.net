@@ -1,0 +1,6 @@
+{
+  "id": "2026-12-16-spreadsheet-formatted-to-last-row",
+  "date": "2026-12-16",
+  "type": "fix",
+  "title": "Excel files with formatting down to the last row convert to a deck instead of failing as too large"
+}

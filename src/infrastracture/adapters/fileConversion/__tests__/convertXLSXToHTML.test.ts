@@ -259,3 +259,51 @@ describe('convertXLSXToHTML header-name mapping', () => {
     expect(html).not.toContain('Definition');
   });
 });
+
+const LAST_SHEET_ROW = 1048576;
+
+function buildXlsxDeclaredToLastRow(rows: unknown[][]): Buffer {
+  const worksheet = XLSX.utils.aoa_to_sheet(rows);
+  worksheet['!ref'] = `A1:B${LAST_SHEET_ROW}`;
+  const workbook = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(workbook, worksheet, 'Sheet1');
+  return XLSX.write(workbook, { type: 'buffer', bookType: 'xlsx' });
+}
+
+describe('convertXLSXToHTML blank rows', () => {
+  it('writes one toggle per filled row when the sheet declares every row to the bottom', () => {
+    const rows = Array.from({ length: 88 }, (_, index) => [
+      `question ${index}`,
+      `answer ${index}`,
+    ]);
+    const html = convertXLSXToHTML(buildXlsxDeclaredToLastRow(rows), 'Deck');
+    expect(html.match(/<ul class="toggle">/g)).toHaveLength(88);
+    expect(html.length).toBeLessThan(64 * 1024);
+  });
+
+  it('leaves out blank rows between cards', () => {
+    const html = convertXLSXToHTML(
+      buildXlsxBuffer([['hola', 'hello'], [], [], ['adios', 'goodbye']]),
+      'Deck'
+    );
+    expect(html.match(/<ul class="toggle">/g)).toHaveLength(2);
+    expect(html).not.toContain('<summary></summary>');
+  });
+
+  it('finds the header row below a blank first row', () => {
+    const worksheet = XLSX.utils.aoa_to_sheet([
+      [],
+      ['front', 'back'],
+      ['hola', 'hello'],
+    ]);
+    worksheet['!ref'] = 'A1:B3';
+    const workbook = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(workbook, worksheet, 'Sheet1');
+    const html = convertXLSXToHTML(
+      XLSX.write(workbook, { type: 'buffer', bookType: 'xlsx' }),
+      'Deck'
+    );
+    expect(html).not.toContain('<summary>front</summary>');
+    expect(html.match(/<ul class="toggle">/g)).toHaveLength(1);
+  });
+});
