@@ -39,7 +39,7 @@ describe('recordClaudeUsage', () => {
       props: {
         surface: 'chat',
         model: 'claude-sonnet-5',
-        cost_usd: 3 + 7.5 + 0.2 * 3 * 0.1,
+        cost_usd: 2 + 5 + 0.2 * 2 * 0.1,
         duration_ms: 1234,
         usage: {
           input_tokens: 1_000_000,

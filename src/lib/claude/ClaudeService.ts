@@ -1446,7 +1446,10 @@ interface ChunkUsage {
 }
 
 function computeCostUsd(usages: ChunkUsage[]): number {
-  const cost = usages.reduce((sum, u) => sum + computeUsageCostUsd(null, u), 0);
+  const cost = usages.reduce(
+    (sum, u) => sum + computeUsageCostUsd(CONVERSION_MODEL, u),
+    0
+  );
   return Math.round(cost * 10_000) / 10_000;
 }
 
