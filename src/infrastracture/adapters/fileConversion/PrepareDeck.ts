@@ -342,6 +342,7 @@ async function convertFile(
     console.log('[PrepareDeck] convertFile xlsx', {
       file: file.name,
       durationMs: Date.now() - t0,
+      htmlBytes: result.contents.length,
     });
     return result;
   }
