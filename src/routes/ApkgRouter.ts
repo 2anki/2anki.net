@@ -18,6 +18,7 @@ import UsersRepository from '../data_layer/UsersRepository';
 import { NotionService } from '../services/NotionService/NotionService';
 import { getDatabase } from '../data_layer';
 import { normalizeUploadFilenames } from './middleware/normalizeUploadFilenames';
+import { logClientLeft } from './middleware/logClientLeft';
 import { ErrorEventRepository } from '../data_layer/ErrorEventRepository';
 import { makeServerErrorRecorder } from './middleware/ErrorCaptureMiddleware';
 import { writeFallbackError } from '../lib/errorFallback';
@@ -266,6 +267,7 @@ const ApkgRouter = () => {
 
   router.post(
     '/api/apkg/pdf',
+    logClientLeft,
     RequireAllowedOrigin,
     RequireAuthentication,
     printQuotaMiddleware(usersRepository),
@@ -293,6 +295,7 @@ const ApkgRouter = () => {
   // never increments print usage.
   router.post(
     '/api/apkg/pdf/preview',
+    logClientLeft,
     RequireAllowedOrigin,
     RequireAuthentication,
     ipRateLimit(20),
@@ -315,6 +318,7 @@ const ApkgRouter = () => {
   // the upload before reading the deck.
   router.post(
     '/api/apkg/csv',
+    logClientLeft,
     RequireAllowedOrigin,
     ipRateLimit(20),
     csvUpload.single('file'),
