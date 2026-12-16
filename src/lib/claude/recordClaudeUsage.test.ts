@@ -170,6 +170,25 @@ describe('recordClaudeUsage', () => {
     );
   });
 
+  it('keeps the tracked usage to the four token counts when thinking is reported', () => {
+    recordClaudeUsage({
+      surface: 'conversion',
+      model: 'claude-sonnet-5',
+      usage: {
+        input_tokens: 100,
+        output_tokens: 50,
+        output_tokens_details: { thinking_tokens: 30 },
+      },
+    });
+
+    expect(trackMock.mock.calls[0][1].props.usage).toEqual({
+      input_tokens: 100,
+      output_tokens: 50,
+      cache_creation_input_tokens: 0,
+      cache_read_input_tokens: 0,
+    });
+  });
+
   it('leaves thinking off the line when the response reports no breakdown', () => {
     recordClaudeUsage({
       surface: 'conversion',
