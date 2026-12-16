@@ -1,4 +1,4 @@
-import { vi } from 'vitest';
+import { vi, type MockInstance } from 'vitest';
 import { APIConnectionError } from '@anthropic-ai/sdk';
 import * as trackModule from '../../services/events/track';
 import { createHash } from 'node:crypto';
@@ -1667,10 +1667,12 @@ describe('generateDeckInfo — truncated chunk retry', () => {
     expect(result[0].cards.length).toBeGreaterThan(0);
   });
 
-  it('one retried half truncates again → the half that parsed is kept', async () => {
+  it('one retried half and both its quarters truncate → the half that parsed is kept', async () => {
     mockStream.finalMessage
       .mockResolvedValueOnce(truncatedResponse())
       .mockResolvedValueOnce(fakeResponse())
+      .mockResolvedValueOnce(truncatedResponse())
+      .mockResolvedValueOnce(truncatedResponse())
       .mockResolvedValueOnce(truncatedResponse());
 
     const infoSpy = vi
@@ -1684,7 +1686,7 @@ describe('generateDeckInfo — truncated chunk retry', () => {
     }
   });
 
-  it('retried halves still truncate → chunk is dropped, sibling chunk survives', async () => {
+  it('retried halves and quarters still truncate → chunk is dropped, sibling chunk survives', async () => {
     const htmlTwoChunks =
       '<p>' +
       'a'.repeat(39_990) +
@@ -1695,11 +1697,10 @@ describe('generateDeckInfo — truncated chunk retry', () => {
       'c'.repeat(10_000) +
       '</details>';
 
-    mockStream.finalMessage
-      .mockResolvedValueOnce(fakeResponse())
-      .mockResolvedValueOnce(truncatedResponse())
-      .mockResolvedValueOnce(truncatedResponse())
-      .mockResolvedValueOnce(truncatedResponse());
+    mockStream.finalMessage.mockResolvedValueOnce(fakeResponse());
+    for (let call = 0; call < 7; call++) {
+      mockStream.finalMessage.mockResolvedValueOnce(truncatedResponse());
+    }
 
     const infoSpy = vi
       .spyOn(console, 'info')
@@ -1713,11 +1714,13 @@ describe('generateDeckInfo — truncated chunk retry', () => {
     }
   });
 
-  it('max_tokens with a salvageable partial and both halves truncate → keeps the salvaged cards instead of dropping the chunk', async () => {
-    mockStream.finalMessage
-      .mockResolvedValueOnce(salvageableTruncatedResponse())
-      .mockResolvedValueOnce(truncatedResponse())
-      .mockResolvedValueOnce(truncatedResponse());
+  it('max_tokens with a salvageable partial and every half and quarter truncates → keeps the salvaged cards instead of dropping the chunk', async () => {
+    mockStream.finalMessage.mockResolvedValueOnce(
+      salvageableTruncatedResponse()
+    );
+    for (let call = 0; call < 6; call++) {
+      mockStream.finalMessage.mockResolvedValueOnce(truncatedResponse());
+    }
 
     const infoSpy = vi
       .spyOn(console, 'info')
@@ -1732,6 +1735,190 @@ describe('generateDeckInfo — truncated chunk retry', () => {
     } finally {
       infoSpy.mockRestore();
     }
+  });
+
+  describe('a half that is cut off again', () => {
+    const blocks: Array<[string, number]> = [
+      ['MARKA', 10_000],
+      ['MARKB', 10_000],
+      ['MARKC', 12_000],
+      ['MARKD', 6_000],
+    ];
+    const htmlFourBlocks = blocks
+      .map(
+        ([marker, size]) =>
+          `<details>${marker}${'x'.repeat(size - marker.length)}</details>`
+      )
+      .join('');
+
+    function deckAnswer(front: string) {
+      return {
+        content: [
+          {
+            type: 'text',
+            text: JSON.stringify([
+              { deck: 'Test Deck', cards: [{ q: front, a: 'A' }] },
+            ]),
+          },
+        ],
+        stop_reason: 'end_turn',
+        usage: { input_tokens: 100, output_tokens: 50 },
+      };
+    }
+
+    function markersIn(params: { messages: unknown }): string {
+      const prompt = JSON.stringify(params.messages);
+      return blocks
+        .map(([marker]) => marker)
+        .filter((marker) => prompt.includes(marker))
+        .map((marker) => marker.slice(-1))
+        .join('');
+    }
+
+    function answerBy(
+      answers: Record<string, () => unknown>,
+      fallback: () => unknown
+    ) {
+      mockStreamFn.mockImplementation((params: { messages: unknown }) => ({
+        on: vi.fn().mockReturnThis(),
+        finalMessage: vi
+          .fn()
+          .mockResolvedValue((answers[markersIn(params)] ?? fallback)()),
+      }));
+    }
+
+    function frontsOf(result: DeckInfo[]): string[] {
+      return result.flatMap((deck) => deck.cards.map((card) => card.name));
+    }
+
+    let infoSpy: MockInstance<typeof console.info>;
+    beforeEach(() => {
+      infoSpy = vi.spyOn(console, 'info').mockImplementation(() => undefined);
+    });
+    afterEach(() => {
+      infoSpy.mockRestore();
+      mockStreamFn.mockReset();
+    });
+
+    it('is split again and both quarters are kept instead of its salvage', async () => {
+      answerBy(
+        {
+          ABCD: truncatedResponse,
+          AB: () => deckAnswer('from AB'),
+          CD: salvageableTruncatedResponse,
+          C: () => deckAnswer('from C'),
+          D: () => deckAnswer('from D'),
+        },
+        truncatedResponse
+      );
+
+      const result = await generateDeckInfo(htmlFourBlocks, []);
+
+      expect(frontsOf(result).sort()).toEqual(['from AB', 'from C', 'from D']);
+    });
+
+    it('is split again on the heading-driven path', async () => {
+      answerBy(
+        {
+          ABCD: truncatedResponse,
+          AB: () => deckAnswer('from AB'),
+          CD: salvageableTruncatedResponse,
+          C: () => deckAnswer('from C'),
+          D: () => deckAnswer('from D'),
+        },
+        truncatedResponse
+      );
+
+      const result = await generateDeckInfo(
+        `<h1>Cells</h1>${htmlFourBlocks}`,
+        [],
+        undefined,
+        undefined,
+        'heading-driven'
+      );
+
+      expect(frontsOf(result).sort()).toEqual(['from AB', 'from C', 'from D']);
+    });
+
+    it('is split again in comprehensive mode for a paying account', async () => {
+      answerBy(
+        {
+          ABCD: truncatedResponse,
+          AB: () => deckAnswer('from AB'),
+          CD: salvageableTruncatedResponse,
+          C: () => deckAnswer('from C'),
+          D: () => deckAnswer('from D'),
+        },
+        truncatedResponse
+      );
+
+      const result = await generateDeckInfo(
+        htmlFourBlocks,
+        [],
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        { comprehensive: true, isPaying: true }
+      );
+
+      expect([...new Set(frontsOf(result))].sort()).toEqual([
+        'from AB',
+        'from C',
+        'from D',
+      ]);
+    });
+
+    it('keeps its salvage when both of its quarters are cut off with nothing', async () => {
+      answerBy(
+        {
+          ABCD: truncatedResponse,
+          AB: () => deckAnswer('from AB'),
+          CD: salvageableTruncatedResponse,
+        },
+        truncatedResponse
+      );
+
+      const result = await generateDeckInfo(htmlFourBlocks, []);
+
+      expect(frontsOf(result).sort()).toEqual([
+        'SALVAGE-Q1',
+        'SALVAGE-Q2',
+        'SALVAGE-Q3',
+        'from AB',
+      ]);
+    });
+
+    it('stops at quarters, so a chunk that keeps being cut off costs at most seven calls', async () => {
+      answerBy({}, salvageableTruncatedResponse);
+
+      await generateDeckInfo(htmlFourBlocks, []);
+
+      expect(mockStreamFn).toHaveBeenCalledTimes(7);
+    });
+
+    it('logs the depth of each split so a second split can be counted', async () => {
+      answerBy(
+        {
+          ABCD: truncatedResponse,
+          AB: () => deckAnswer('from AB'),
+          CD: truncatedResponse,
+          C: () => deckAnswer('from C'),
+          D: () => deckAnswer('from D'),
+        },
+        truncatedResponse
+      );
+
+      await generateDeckInfo(htmlFourBlocks, []);
+
+      const depths = infoSpy.mock.calls
+        .filter(
+          ([msg]) => msg === '[Claude] Retrying truncated chunk as halves'
+        )
+        .map(([, detail]) => (detail as { depth: number }).depth);
+      expect(depths).toEqual([1, 2]);
+    });
   });
 
   it('a retried half truncates with a salvageable partial → its cards survive next to the clean half', async () => {
@@ -3389,6 +3576,8 @@ describe('generateDeckInfo — conversion result cache', () => {
       mockStream.finalMessage
         .mockResolvedValueOnce(truncatedResponse())
         .mockResolvedValueOnce(fakeResponse())
+        .mockResolvedValueOnce(truncatedResponse())
+        .mockResolvedValueOnce(truncatedResponse())
         .mockResolvedValueOnce(truncatedResponse());
 
       const { result, store } = await convert(htmlSplittable);
@@ -3400,8 +3589,7 @@ describe('generateDeckInfo — conversion result cache', () => {
     it('is not stored when a truncated chunk shipped only its salvaged cards', async () => {
       mockStream.finalMessage
         .mockResolvedValueOnce(salvageableTruncatedResponse())
-        .mockResolvedValueOnce(truncatedResponse())
-        .mockResolvedValueOnce(truncatedResponse());
+        .mockResolvedValue(truncatedResponse());
 
       const { result, store } = await convert(textHtml);
 

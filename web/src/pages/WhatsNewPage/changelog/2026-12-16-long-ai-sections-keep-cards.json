@@ -1,0 +1,6 @@
+{
+  "id": "2026-12-16-long-ai-sections-keep-cards",
+  "date": "2026-12-16",
+  "type": "fix",
+  "title": "AI decks from long, dense notes keep the cards from the end of each section instead of stopping partway"
+}

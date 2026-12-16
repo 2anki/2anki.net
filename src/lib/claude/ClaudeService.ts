@@ -1742,6 +1742,11 @@ type ChunkCall = (
   deckName: string | undefined
 ) => Promise<DeckInfo[]>;
 
+// Halves, then quarters: a chunk that keeps being cut off costs at most
+// 1 + 2 + 4 calls. A 20 KB half of dense notes still overran the output cap
+// (prod 2026-12-15) and kept only the cards written before the cut.
+const MAX_TRUNCATION_SPLIT_DEPTH = 2;
+
 async function runChunkWithTruncationRetry(
   content: string,
   call: ChunkCall,
@@ -1752,52 +1757,84 @@ async function runChunkWithTruncationRetry(
     return watchedResult(await call(content, names.chunk), watch);
   } catch (err) {
     if (!(err instanceof ClaudeTruncatedError)) throw err;
-    const halves = splitChunkInHalf(content);
-    if (halves.length < 2) return salvagePartial(err, watch);
-    console.info('[Claude] Retrying truncated chunk as halves', {
-      originalBytes: content.length,
-      halfBytes: halves.map((h) => h.length),
-    });
-    const settled = await Promise.allSettled(
-      halves.map((half) => call(half, names.halves))
-    );
-    let fulfilled = 0;
-    const recovered = settled.flatMap((r) => {
-      if (r.status === 'fulfilled') {
-        fulfilled += 1;
-        return [watchedResult(r.value, watch)];
-      }
-      if (
-        r.reason instanceof ClaudeTruncatedError &&
-        r.reason.salvagedDecks.length > 0
-      ) {
-        return [r.reason.salvagedDecks];
-      }
-      return [];
-    });
-    // Under Promise.all a second truncation on one half discarded the cards the
-    // other half had already produced, and the caller saw the chunk as a total
-    // loss — 53 cards shipped where 129 were parsed. Half a chunk beats none.
-    const refused = refusalAmong(settled);
-    if (refused) watch.onHalfRefused?.();
-    const recoveredNothing =
-      recovered.length === 0 ||
-      (refused && totalCardCount(recovered.flat()) === 0);
-    if (recoveredNothing) {
-      if (refused && err.salvagedDecks.length === 0) {
-        throw failureToShow(settled);
-      }
-      return salvagePartial(err, watch);
-    }
-    if (fulfilled < halves.length) {
-      watch.onPartial();
-      console.info('[Claude] Keeping the halves that parsed', {
-        ok: fulfilled,
-        total: halves.length,
-      });
-    }
-    return recovered.flat();
+    return retryAsHalves(content, err, call, watch, names.halves, 1);
   }
+}
+
+async function answerHalf(
+  half: string,
+  call: ChunkCall,
+  watch: ChunkWatch,
+  deckName: string | undefined,
+  depth: number
+): Promise<DeckInfo[]> {
+  try {
+    return await call(half, deckName);
+  } catch (err) {
+    if (
+      !(err instanceof ClaudeTruncatedError) ||
+      depth >= MAX_TRUNCATION_SPLIT_DEPTH
+    ) {
+      throw err;
+    }
+    return retryAsHalves(half, err, call, watch, deckName, depth + 1);
+  }
+}
+
+async function retryAsHalves(
+  content: string,
+  err: ClaudeTruncatedError,
+  call: ChunkCall,
+  watch: ChunkWatch,
+  deckName: string | undefined,
+  depth: number
+): Promise<DeckInfo[]> {
+  const halves = splitChunkInHalf(content);
+  if (halves.length < 2) return salvagePartial(err, watch);
+  console.info('[Claude] Retrying truncated chunk as halves', {
+    originalBytes: content.length,
+    halfBytes: halves.map((h) => h.length),
+    depth,
+  });
+  const settled = await Promise.allSettled(
+    halves.map((half) => answerHalf(half, call, watch, deckName, depth))
+  );
+  let fulfilled = 0;
+  const recovered = settled.flatMap((r) => {
+    if (r.status === 'fulfilled') {
+      fulfilled += 1;
+      return [watchedResult(r.value, watch)];
+    }
+    if (
+      r.reason instanceof ClaudeTruncatedError &&
+      r.reason.salvagedDecks.length > 0
+    ) {
+      return [r.reason.salvagedDecks];
+    }
+    return [];
+  });
+  // Under Promise.all a second truncation on one half discarded the cards the
+  // other half had already produced, and the caller saw the chunk as a total
+  // loss — 53 cards shipped where 129 were parsed. Half a chunk beats none.
+  const refused = refusalAmong(settled);
+  if (refused) watch.onHalfRefused?.();
+  const recoveredNothing =
+    recovered.length === 0 ||
+    (refused && totalCardCount(recovered.flat()) === 0);
+  if (recoveredNothing) {
+    if (refused && err.salvagedDecks.length === 0) {
+      throw failureToShow(settled);
+    }
+    return salvagePartial(err, watch);
+  }
+  if (fulfilled < halves.length) {
+    watch.onPartial();
+    console.info('[Claude] Keeping the halves that parsed', {
+      ok: fulfilled,
+      total: halves.length,
+    });
+  }
+  return recovered.flat();
 }
 
 async function runChunks(
