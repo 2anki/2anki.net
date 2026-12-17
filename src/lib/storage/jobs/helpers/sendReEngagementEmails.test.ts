@@ -50,6 +50,7 @@ function buildEmailService(): Mocked<IEmailService> {
     sendContactConfirmationEmail: vi.fn().mockResolvedValue(undefined),
     sendSubscriptionRecoveryEmail: vi.fn().mockResolvedValue(undefined),
     sendConfirmEmailNotice: vi.fn().mockResolvedValue(undefined),
+    sendConfirmEmailFollowUp: vi.fn().mockResolvedValue(undefined),
     isRecipientSuppressed: vi.fn().mockResolvedValue(false),
     sendEmailChangeConfirmationEmail: vi.fn().mockResolvedValue(undefined),
     sendEmailChangeNotificationEmail: vi.fn().mockResolvedValue(undefined),

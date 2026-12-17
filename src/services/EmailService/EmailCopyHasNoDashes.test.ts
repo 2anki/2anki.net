@@ -213,6 +213,10 @@ const sends: Array<[string, (service: EmailService) => Promise<unknown>]> = [
     (s) => s.sendSubscriptionRecoveryEmail('a@example.com', 'a@example.com'),
   ],
   ['confirm email notice', (s) => s.sendConfirmEmailNotice('a@example.com')],
+  [
+    'confirm email follow-up',
+    (s) => s.sendConfirmEmailFollowUp('a@example.com', 'sign-in-token'),
+  ],
 ];
 
 describe('email copy uses no dashes', () => {

@@ -37,6 +37,14 @@ import jwt from 'jsonwebtoken';
 import knex from 'knex';
 
 import UserRouter from './UserRouter';
+import UsersRepository from '../data_layer/UsersRepository';
+import { MagicTokenRepository } from '../data_layer/MagicTokenRepository';
+import { SubscriptionRecoveryNotificationsRepository } from '../data_layer/SubscriptionRecoveryNotificationsRepository';
+import { UnprovenPlanAccountsRepository } from '../data_layer/UnprovenPlanAccountsRepository';
+import { lockedOutAccountId } from '../lib/subscriptions/payerAddressProof';
+import { newMagicLinkToken } from '../services/UsersService';
+import { SendConfirmEmailFollowUpsUseCase } from '../usecases/ops/SendConfirmEmailFollowUpsUseCase';
+import { confirmEmailNoticeKey } from '../usecases/ops/SendConfirmEmailNoticesUseCase';
 import instrumentedAxios from '../services/observability/instrumentedAxios';
 import {
   __resetAppleJwksCacheForTests,
@@ -155,6 +163,13 @@ async function makeDatabase(): Promise<Knex> {
       t.timestamp(closedColumn);
     });
   }
+  await db.schema.createTable('subscription_recovery_notifications', (t) => {
+    t.string('email_hash');
+    t.timestamp('notified_at').defaultTo(db.fn.now());
+  });
+  await db.schema.createTable('pause_resume_warning_notices', (t) => {
+    t.string('subscription_email');
+  });
   await db.schema.createTable('user_passes', (t) => {
     t.increments('id');
     t.integer('user_id');
@@ -415,5 +430,123 @@ describe('a locked-out payer who confirms with an emailed sign-in link', () => {
       subscriber: true,
       planSource: 'stripe',
     });
+  });
+});
+
+async function sendFollowUps(): Promise<Map<string, string>> {
+  const db = holder.db!;
+  const mailed = new Map<string, string>();
+  await new SendConfirmEmailFollowUpsUseCase({
+    accounts: new UnprovenPlanAccountsRepository(db),
+    sent: new SubscriptionRecoveryNotificationsRepository(db),
+    emailService: {
+      sendConfirmEmailFollowUp: async (to, token) => {
+        mailed.set(to, token);
+        return true;
+      },
+    },
+    lockedOutAccountId: (email) => lockedOutAccountId(db, email),
+    signInLinks: new MagicTokenRepository(db),
+    lock: {
+      runExclusively: async (_key, fn) => {
+        await fn();
+        return true;
+      },
+    },
+    newToken: newMagicLinkToken,
+    now: () => new Date(),
+  }).execute(false);
+  return mailed;
+}
+
+async function addLockedPayerWhoGotTheFirstNotice(
+  email: string
+): Promise<number> {
+  await addPlan(email);
+  const owner = await addAccount(email, false);
+  await holder.db!('subscription_recovery_notifications').insert({
+    email_hash: confirmEmailNoticeKey(email),
+  });
+  return owner;
+}
+
+const confirmLink = (token: string, cookie = '') =>
+  fetch(`${base}/api/users/magic/confirm`, {
+    method: 'POST',
+    headers: {
+      cookie,
+      'content-type': 'application/json',
+      'sec-fetch-site': 'same-origin',
+      'user-agent': 'Mozilla/5.0',
+    },
+    body: JSON.stringify({ token, redirect: '/upload' }),
+  });
+
+const ownerOf = async (session: string) => {
+  const locals = await get('/api/users/debug/locals', session);
+  return (await locals.json()).locals.owner;
+};
+
+describe('a locked-out payer who opens the confirm email follow-up link', () => {
+  it('signs in, confirms the address and unlocks the plan from a browser that never asked for a link', async () => {
+    const owner = await addLockedPayerWhoGotTheFirstNotice(PAYER);
+    const token = (await sendFollowUps()).get(PAYER)!;
+
+    const opened = await get(`/api/users/magic/${token}`);
+    expect(opened.status).toBe(428);
+
+    const confirmed = await confirmLink(token);
+    expect(confirmed.status).toBe(200);
+    const session = cookiePair(confirmed.headers.getSetCookie(), 'token');
+    expect(session).toMatch(/^token=.+/);
+    expect(await ownerOf(session)).toBe(owner);
+    await expect(planUnlock(session)).resolves.toEqual({
+      status: 200,
+      body: { locked: false },
+    });
+  });
+
+  it('signs in only the account it was sent for, even from a browser signed in as someone else', async () => {
+    const payer = await addLockedPayerWhoGotTheFirstNotice(PAYER);
+    const other = await addLockedPayerWhoGotTheFirstNotice(OTHER_ADDRESS);
+    const mailed = await sendFollowUps();
+    const otherSession = await sessionFor(other);
+
+    const confirmed = await confirmLink(mailed.get(PAYER)!, otherSession);
+
+    const session = cookiePair(confirmed.headers.getSetCookie(), 'token');
+    expect(await ownerOf(session)).toBe(payer);
+    const otherAccount = await holder.db!('users').where({ id: other }).first();
+    expect(Boolean(otherAccount.email_verified)).toBe(false);
+    await expect(planUnlock(otherSession)).resolves.toMatchObject({
+      body: { locked: true, email: OTHER_ADDRESS },
+    });
+  });
+
+  it('works once', async () => {
+    await addLockedPayerWhoGotTheFirstNotice(PAYER);
+    const token = (await sendFollowUps()).get(PAYER)!;
+    await confirmLink(token);
+
+    const again = await confirmLink(token);
+
+    expect(again.status).toBe(400);
+    expect(cookiePair(again.headers.getSetCookie(), 'token')).toBe('');
+  });
+
+  it('is refused once the account has moved to another address', async () => {
+    const owner = await addLockedPayerWhoGotTheFirstNotice(PAYER);
+    const token = (await sendFollowUps()).get(PAYER)!;
+    await new UsersRepository(holder.db!).changeEmailAndRelinkSubscriptions(
+      PAYER,
+      'moved@example.com'
+    );
+
+    const confirmed = await confirmLink(token);
+
+    expect(confirmed.status).toBe(400);
+    expect(cookiePair(confirmed.headers.getSetCookie(), 'token')).toBe('');
+    const account = await holder.db!('users').where({ id: owner }).first();
+    expect(Boolean(account.email_verified)).toBe(false);
   });
 });

@@ -105,6 +105,11 @@ export const CONFIRM_EMAIL_NOTICE_TEMPLATE = fs.readFileSync(
   'utf8'
 );
 
+export const CONFIRM_EMAIL_FOLLOW_UP_TEMPLATE = fs.readFileSync(
+  path.join(EMAIL_TEMPLATES_DIRECTORY, 'confirm-email-follow-up.html'),
+  'utf8'
+);
+
 export const SUBSCRIPTION_RECOVERY_TEMPLATE = fs.readFileSync(
   path.join(EMAIL_TEMPLATES_DIRECTORY, 'subscription-recovery.html'),
   'utf8'
@@ -135,6 +140,7 @@ export const EMAIL_CATEGORIES = {
   notionReconnect: 'notion-reconnect',
   subscriptionRecovery: 'subscription-recovery',
   confirmEmailNotice: 'confirm-email-notice',
+  confirmEmailFollowUp: 'confirm-email-follow-up',
   emailChangeConfirmation: 'email-change-confirmation',
   emailChangeNotification: 'email-change-notification',
   lowRatingFeedback: 'low-rating-feedback',
