@@ -3773,20 +3773,6 @@
   {
     "type": "dependency",
     "from": "src/routes/WebhookRouter.ts",
-    "to": "src/data_layer/DayPassCreditRepository.ts",
-    "unresolvedTo": "../data_layer/DayPassCreditRepository",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "warn",
-      "name": "no-layer-skip-to-data-layer"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/routes/WebhookRouter.ts",
     "to": "src/data_layer/DeveloperSubscriptionsRepository.ts",
     "unresolvedTo": "../data_layer/DeveloperSubscriptionsRepository",
     "dependencyTypes": [
