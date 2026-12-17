@@ -102,6 +102,7 @@ import { TodaySnapshotService } from '../services/ops/TodaySnapshotService';
 import { GetTodaySnapshotUseCase } from '../usecases/ops/GetTodaySnapshotUseCase';
 import { PruneDeadUploadsUseCase } from '../usecases/ops/PruneDeadUploadsUseCase';
 import UploadRepository from '../data_layer/UploadRespository';
+import { createGetHeardAboutAnswersUseCase } from '../usecases/ops/createGetHeardAboutAnswersUseCase';
 
 const OpsRouter = () => {
   const router = express.Router();
@@ -262,7 +263,8 @@ const OpsRouter = () => {
       })
     ),
     new GetTodaySnapshotUseCase(todaySnapshotService),
-    new PruneDeadUploadsUseCase(new UploadRepository(database), storageHandler)
+    new PruneDeadUploadsUseCase(new UploadRepository(database), storageHandler),
+    createGetHeardAboutAnswersUseCase(database)
   );
 
   /**
@@ -1040,6 +1042,27 @@ const OpsRouter = () => {
     '/api/ops/growth/landing-page-yield',
     RequireOpsAccess,
     (req, res) => controller.getLandingPageYield(req, res)
+  );
+
+  /**
+   * @swagger
+   * /api/ops/growth/heard-about:
+   *   get:
+   *     summary: Answers to where an account heard about 2anki
+   *     description: |
+   *       Counts by UTC month of the answer, signup country of the account and
+   *       answer, plus the newest 200 written notes. A null source is a
+   *       question closed without an answer.
+   *       Internal endpoint locked to the ops owner — returns 404 for everyone else.
+   *     tags: [Ops]
+   *     responses:
+   *       200:
+   *         description: Counts and notes
+   *       404:
+   *         description: Not the ops owner
+   */
+  router.get('/api/ops/growth/heard-about', RequireOpsAccess, (req, res) =>
+    controller.getHeardAboutAnswers(req, res)
   );
 
   /**
