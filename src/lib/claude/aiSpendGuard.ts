@@ -41,6 +41,7 @@ import {
   boughtCreditsCover,
 } from './aiCredits/creditPaidUpload/boughtCredits';
 import { runOnBoughtCredits } from './aiCredits/creditPaidUpload/boughtCreditsFunding';
+import { conversionWasCancelled } from './conversionCancel';
 import {
   AI_GIFT_RESERVED_CREDITS_PER_CALL,
   giftExpiresAfterFirstUse,
@@ -70,6 +71,15 @@ export class AiCreditsExhaustedError extends HttpCodedError {
       402,
       'ai_credits_exhausted'
     );
+  }
+}
+
+// A cancelled job stops where a credit trip stops: no further calls, and the
+// cards already made are carried out as salvage, so it reuses that path.
+export class ConversionCancelledError extends AiCreditsExhaustedError {
+  constructor() {
+    super();
+    this.message = 'The conversion was cancelled.';
   }
 }
 
@@ -1216,6 +1226,9 @@ export async function withAiBudget<T>(
   run: () => Promise<T>,
   deps?: AiBudgetDeps
 ): Promise<T> {
+  if (await conversionWasCancelled()) {
+    throw new ConversionCancelledError();
+  }
   const normalized = normalizeSubject(subject);
   if (normalized.kind === 'none') {
     return run();

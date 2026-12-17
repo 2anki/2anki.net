@@ -21,6 +21,7 @@ import {
   WordLayoutChoiceError,
 } from '../../lib/upload/wordLayoutChoice';
 import { UploadFileUnavailableError } from './UploadFileUnavailableError';
+import type { CancellableJobRow } from '../../data_layer/createJobCancelReader';
 
 function findUnavailableUpload(
   files: UploadedFile[]
@@ -97,6 +98,7 @@ export interface GenerationContext {
   anonymousPassId?: number | null;
   aiGift?: AiGiftMode | null;
   boughtCredits?: boolean;
+  cancelWithJob?: CancellableJobRow;
 }
 
 class GeneratePackagesUseCase {
@@ -118,6 +120,7 @@ class GeneratePackagesUseCase {
       anonymousPassId,
       aiGift,
       boughtCredits,
+      cancelWithJob,
     } = context;
     ensureUploadBytes(files);
     const unavailable = findUnavailableUpload(files);
@@ -141,6 +144,7 @@ class GeneratePackagesUseCase {
         existingCardFingerprints,
         requestId,
         cardLimit,
+        cancelWithJob,
       },
       onProgress
     );

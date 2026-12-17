@@ -9,6 +9,7 @@ import type Workspace from '../../lib/parser/WorkSpace';
 import type { UploadedFile } from '../../lib/storage/types';
 import type { EmptyDeckReason } from '../jobs/EmptyDeckError';
 import type { AiGiftMode } from '../../lib/claude/aiCredits/gift/giftBalance';
+import type { CancellableJobRow } from '../../data_layer/createJobCancelReader';
 
 export interface UploadGenerationTask {
   paying: boolean;
@@ -25,6 +26,7 @@ export interface UploadGenerationTask {
   existingCardFingerprints?: string[];
   requestId?: string;
   cardLimit?: number;
+  cancelWithJob?: CancellableJobRow;
 }
 
 export interface UploadGenerationFailure {
