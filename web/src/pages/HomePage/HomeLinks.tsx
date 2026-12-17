@@ -5,6 +5,10 @@ import styles from './HomePage.module.css';
 const POPULAR_CONVERSIONS = [
   { href: '/notion-to-anki/', labelKey: 'home.popularConversions.notion' },
   { href: '/pdf-to-anki/', labelKey: 'home.popularConversions.pdf' },
+  {
+    href: '/ai-flashcard-generator/',
+    labelKey: 'home.popularConversions.ai',
+  },
   { href: '/convert/', labelKey: 'home.popularConversions.browseAll' },
 ] as const;
 

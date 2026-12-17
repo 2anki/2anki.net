@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
   emitAnswersPages,
+  emitConvertHubPage,
   emitLandingPages,
   emitMetaOnlyPages,
   emitNotionMarketplacePage,
@@ -24,6 +25,7 @@ import pdfZuAnkiCopy from '../src/pages/LandingPage/copy/pdf-zu-anki';
 import powerpointZuAnkiCopy from '../src/pages/LandingPage/copy/powerpoint-zu-anki';
 import { ANSWERS_PAGES } from '../src/pages/AnswersPage/answersConfig';
 import { CONVERT_LANDING_PAGES } from '../src/pages/ConvertLandingPage/convertLandingConfig';
+import { CONVERT_HUB_GROUPS } from '../src/pages/ConvertHubPage/convertHubGroups';
 import { FALLBACK_PASS_PRICES } from '../src/pages/PricingPage/payment.links';
 
 let buildDir: string;
@@ -724,6 +726,46 @@ describe('emitNotionMarketplacePage', () => {
     expect(html).toContain('>Your Notion notes become Anki cards</h1>');
     expect(html).not.toMatch(/automatic|sync/i);
     expect(html).not.toContain('$7.99');
+  });
+});
+
+describe('emitConvertHubPage', () => {
+  const readHubRoot = (): string => {
+    emitConvertHubPage(buildDir);
+    const html = readFileSync(join(buildDir, 'convert', 'index.html'), 'utf8');
+    return html.slice(html.indexOf('<div id="root">'));
+  };
+
+  it('serves every converter link the hub renders, so crawlers without JS can follow them', () => {
+    const root = readHubRoot();
+    const servedHrefs = Array.from(
+      root.matchAll(/<a href="([^"]+)">/g),
+      (match) => match[1]
+    );
+    const hubHrefs = CONVERT_HUB_GROUPS.flatMap((group) =>
+      group.entries.map((entry) => entry.href)
+    );
+
+    expect(servedHrefs).toEqual(hubHrefs);
+  });
+
+  it('serves each group heading and each converter blurb as body text', () => {
+    const root = readHubRoot();
+
+    for (const group of CONVERT_HUB_GROUPS) {
+      expect(root).toContain(`>${group.heading}</h2>`);
+      for (const entry of group.entries) {
+        expect(root).toContain(`>${entry.anchor}</a>`);
+        expect(root).toContain(entry.blurb);
+      }
+    }
+  });
+
+  it('leaves out the single-upload steps the hub page never shows', () => {
+    const root = readHubRoot();
+
+    expect(root).not.toContain('How it works');
+    expect(root).not.toContain('Supported formats');
   });
 });
 

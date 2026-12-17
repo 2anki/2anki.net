@@ -49,6 +49,22 @@ describe('ConvertHubPage', () => {
     }
   });
 
+  it.each([
+    '/quizlet-to-anki/',
+    '/powerpoint-to-anki/',
+    '/goodnotes-to-anki/',
+    '/ai-flashcard-generator/',
+  ])(
+    'links the %s converter page, which has no CONVERT_LANDING_PAGES entry',
+    (href) => {
+      renderHub();
+      const hrefs = Array.from(screen.getAllByRole('link')).map((link) =>
+        link.getAttribute('href')
+      );
+      expect(hrefs).toContain(href);
+    }
+  );
+
   it('links every converter at a URL the server answers without a redirect', () => {
     renderHub();
     const hrefs = Array.from(screen.getAllByRole('link')).map(
