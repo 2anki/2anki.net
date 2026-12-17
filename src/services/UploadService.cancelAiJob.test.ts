@@ -135,30 +135,40 @@ vi.mock(
   }
 );
 
-vi.mock('../data_layer/createAiCreditReaders', () => ({
-  createAiCreditReaders: () => ({
-    getPlanInputs: async () => ({
-      passes: [],
-      subscriptions: [],
-      patreon: false,
-      ankifyAccess: false,
-    }),
-    sumActiveCredits: async () => 250,
-    sumActivePurchasedCredits: async () => 250,
-    activeGrantsLeft: async () => [
-      { id: 1, expiresAt: new Date('2099-01-01'), creditsLeft: 250 },
-    ],
-    activePurchasedGrantsLeft: async () => [
-      { id: 1, expiresAt: new Date('2099-01-01'), creditsLeft: 250 },
-    ],
-    activeGrantWindow: async () => ({
-      windowStart: new Date('2026-11-20T00:00:00.000Z'),
-      windowEnd: new Date('2027-02-18T00:00:00.000Z'),
-    }),
-    userCostSince: async () => 0,
-    userCostSplitSince: async () => ({ costUsd: 0, boughtCredits: 0 }),
-  }),
+// Which credits a free account converts on: its bought pack, or the gift.
+const funding = vi.hoisted(() => ({ gift: false }));
+const GIFT = vi.hoisted(() => ({
+  id: 3,
+  userId: 42,
+  credits: 100,
+  claimedAt: new Date('2026-12-16T10:00:00.000Z'),
+  expiresAt: new Date('2099-01-01T00:00:00.000Z'),
+  firstUsedAt: null,
 }));
+
+vi.mock('../data_layer/createAiCreditReaders', () => {
+  const pack = [{ id: 1, expiresAt: new Date('2099-01-01'), creditsLeft: 250 }];
+  return {
+    createAiCreditReaders: () => ({
+      getPlanInputs: async () => ({
+        passes: [],
+        subscriptions: [],
+        patreon: false,
+        ankifyAccess: false,
+      }),
+      sumActiveCredits: async () => (funding.gift ? 0 : 250),
+      sumActivePurchasedCredits: async () => (funding.gift ? 0 : 250),
+      activeGrantsLeft: async () => (funding.gift ? [] : pack),
+      activePurchasedGrantsLeft: async () => (funding.gift ? [] : pack),
+      activeGrantWindow: async () => ({
+        windowStart: new Date('2026-11-20T00:00:00.000Z'),
+        windowEnd: new Date('2027-02-18T00:00:00.000Z'),
+      }),
+      userCostSince: async () => 0,
+      userCostSplitSince: async () => ({ costUsd: 0, boughtCredits: 0 }),
+    }),
+  };
+});
 
 vi.mock('../data_layer/AiUsageMetricsRepository', async (importActual) => {
   const actual =
@@ -180,8 +190,8 @@ vi.mock('../data_layer/createAiGiftReaders', async (importActual) => {
   return {
     ...actual,
     createAiGiftReaders: () => ({
-      isEnabled: async () => false,
-      findGrant: async () => null,
+      isEnabled: async () => funding.gift,
+      findGrant: async () => (funding.gift ? GIFT : null),
       giftCostSince: async () => 0,
     }),
   };
@@ -331,10 +341,10 @@ function recordingUploads(): IUploadRepository {
   };
 }
 
-function noGift(): UploadGiftModeDeps {
+function giftDeps(): UploadGiftModeDeps {
   return {
-    isEnabled: async () => false,
-    findGrant: async () => null,
+    isEnabled: async () => funding.gift,
+    findGrant: async () => (funding.gift ? GIFT : null),
     giftCostSince: async () => 0,
     now: () => new Date('2026-12-17T12:00:00.000Z'),
     planSpent: async () => true,
@@ -418,7 +428,7 @@ function serviceWith(
     users as unknown as UsersRepository,
     ...fakeUploadServiceDeps(),
     undefined,
-    noGift
+    giftDeps
   );
 }
 
@@ -443,9 +453,10 @@ function cardsInStoredDecks(): number {
   );
 }
 
-function billedCalls(): number {
-  return recordedEvents.filter((event) => event.name === 'ai_usage_recorded')
-    .length;
+function billedCalls(): Record<string, unknown>[] {
+  return recordedEvents
+    .filter((event) => event.name === 'ai_usage_recorded')
+    .map((event) => event.props);
 }
 
 let info: MockInstance<typeof console.info>;
@@ -496,6 +507,7 @@ beforeEach(() => {
   sdk.started = 0;
   sdk.emptyResponses = false;
   sdk.duringFirstCall = null;
+  funding.gift = false;
   storedBodies.length = 0;
   recordedEvents.length = 0;
   workspaceBase = fs.mkdtempSync(path.join(os.tmpdir(), 'cancel-ai-job-'));
@@ -532,41 +544,57 @@ describe.each([
     'a free account at the monthly limit on bought credits',
     FREE,
     MONTHLY_CARD_LIMIT,
+    false,
+    { paid_with: 'bought_credits' },
   ],
-  ['a paying account', PAYING, 40],
-])('Cancel on the running Claude job of %s', (_who, locals, cardsUsed) => {
-  it('makes no Claude call after the cancel and bills only the one made', async () => {
-    const { status } = await upload({
-      files: [htmlFile('alpha')],
-      cardsUsed,
-      locals,
-      cancel: true,
+  [
+    'a free account at the monthly limit on the gift',
+    FREE,
+    MONTHLY_CARD_LIMIT,
+    true,
+    { gift_id: 3 },
+  ],
+  ['a paying account', PAYING, 40, false, { surface: 'conversion' }],
+])(
+  'Cancel on the running Claude job of %s',
+  (_who, locals, cardsUsed, onGift, billedTo) => {
+    beforeEach(() => {
+      funding.gift = onGift;
     });
-    expect(status()).toBe(202);
-    await cancelledJobSettled();
 
-    expect(sdk.started).toBe(1);
-    expect(billedCalls()).toBe(1);
-  }, 20_000);
+    it('makes no Claude call after the cancel and bills only the one made', async () => {
+      const { status } = await upload({
+        files: [htmlFile('alpha')],
+        cardsUsed,
+        locals,
+        cancel: true,
+      });
+      expect(status()).toBe(202);
+      await cancelledJobSettled();
 
-  it('keeps the deck of what Claude made and counts none of its cards', async () => {
-    const { users } = await upload({
-      files: [htmlFile('alpha')],
-      cardsUsed,
-      locals,
-      cancel: true,
-    });
-    await cancelledJobSettled();
+      expect(sdk.started).toBe(1);
+      expect(billedCalls()).toEqual([expect.objectContaining(billedTo)]);
+    }, 20_000);
 
-    expect(cardsInStoredDecks()).toBe(CARDS_PER_RESPONSE);
-    expect(users.cardsUsed()).toBe(cardsUsed);
-    expect(info).toHaveBeenCalledWith(KEPT_LOG, {
-      jobId: expect.any(String),
-      decks: 1,
-      cards: CARDS_PER_RESPONSE,
-    });
-  }, 20_000);
-});
+    it('keeps the deck of what Claude made and counts none of its cards', async () => {
+      const { users } = await upload({
+        files: [htmlFile('alpha')],
+        cardsUsed,
+        locals,
+        cancel: true,
+      });
+      await cancelledJobSettled();
+
+      expect(cardsInStoredDecks()).toBe(CARDS_PER_RESPONSE);
+      expect(users.cardsUsed()).toBe(cardsUsed);
+      expect(info).toHaveBeenCalledWith(KEPT_LOG, {
+        jobId: expect.any(String),
+        decks: 1,
+        cards: CARDS_PER_RESPONSE,
+      });
+    }, 20_000);
+  }
+);
 
 describe('Cancel on a free account on bought credits, cards left this month', () => {
   it('drops a file the parser built beside the Claude file, so cancel ships no uncounted parser cards', async () => {
