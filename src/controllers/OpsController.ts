@@ -18,6 +18,7 @@ import {
 } from '../usecases/ops/SetFeatureFlagUseCase';
 import { GetUploadFunnelUseCase } from '../usecases/ops/GetUploadFunnelUseCase';
 import { GetCancelFunnelUseCase } from '../usecases/ops/GetCancelFunnelUseCase';
+import type { GetHeardAboutAnswersUseCase } from '../usecases/ops/GetHeardAboutAnswersUseCase';
 import { GetOrphanedSubscriptionsUseCase } from '../usecases/ops/GetOrphanedSubscriptionsUseCase';
 import { ReconcileOrphanedSubscriptionsUseCase } from '../usecases/ops/ReconcileOrphanedSubscriptionsUseCase';
 import { GetLandingPageYieldUseCase } from '../usecases/ops/GetLandingPageYieldUseCase';
@@ -65,7 +66,8 @@ class OpsController {
     private readonly changeUserEmailUseCase?: ChangeUserEmailUseCase,
     private readonly getEmailDeliveryMetricsUseCase?: GetEmailDeliveryMetricsUseCase,
     private readonly getTodaySnapshotUseCase?: GetTodaySnapshotUseCase,
-    private readonly pruneDeadUploadsUseCase?: PruneDeadUploadsUseCase
+    private readonly pruneDeadUploadsUseCase?: PruneDeadUploadsUseCase,
+    private readonly getHeardAboutAnswersUseCase?: GetHeardAboutAnswersUseCase
   ) {}
 
   async changeUserEmail(req: express.Request, res: express.Response) {
@@ -577,6 +579,20 @@ class OpsController {
     } catch (error) {
       console.error('[ops] getLandingPageYield failed', error);
       res.status(500).json({ message: 'Failed to load landing page yield' });
+    }
+  }
+
+  async getHeardAboutAnswers(_req: express.Request, res: express.Response) {
+    if (this.getHeardAboutAnswersUseCase == null) {
+      res.status(503).json({ message: 'Answers not configured' });
+      return;
+    }
+    try {
+      const result = await this.getHeardAboutAnswersUseCase.execute();
+      res.status(200).json(result);
+    } catch (error) {
+      console.error('[ops] getHeardAboutAnswers failed', error);
+      res.status(500).json({ message: 'Failed to load answers' });
     }
   }
 

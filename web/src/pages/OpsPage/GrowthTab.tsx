@@ -1,6 +1,7 @@
 import CollapsibleSection from './CollapsibleSection';
 import ConversionsTab from './ConversionsTab';
 import CustomerSignalsTab from './CustomerSignalsTab';
+import HeardAboutTab from './HeardAboutTab';
 import LandingPageYieldTab from './LandingPageYieldTab';
 import ReturnRateTab from './ReturnRateTab';
 import UploadFunnelTab from './UploadFunnelTab';
@@ -36,6 +37,9 @@ export default function GrowthTab() {
       </CollapsibleSection>
       <CollapsibleSection slug="return-rate" title="Return rate">
         <ReturnRateTab />
+      </CollapsibleSection>
+      <CollapsibleSection slug="heard-about" title="Where they heard about us">
+        <HeardAboutTab />
       </CollapsibleSection>
     </>
   );

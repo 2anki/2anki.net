@@ -45,12 +45,13 @@ describe('GrowthTab', () => {
       'Landing page yield',
       'Customer signals',
       'Return rate',
+      'Where they heard about us',
     ]) {
       expect(
         screen.getByRole('heading', { level: 2, name: title })
       ).toBeInTheDocument();
     }
-    expect(document.querySelectorAll('details')).toHaveLength(5);
+    expect(document.querySelectorAll('details')).toHaveLength(6);
     expect(document.querySelectorAll('details[open]')).toHaveLength(0);
     expect(screen.queryByText('Upload to download')).toBeNull();
   });
