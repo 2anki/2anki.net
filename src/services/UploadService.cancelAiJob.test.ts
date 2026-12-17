@@ -31,6 +31,8 @@ vi.mock('../lib/conversionPool', async (importActual) => {
   return { ...actual, runUploadGeneration: worker.runUploadGenerationInWorker };
 });
 
+const deckWriter = vi.hoisted(() => ({ broken: false }));
+
 vi.mock('../lib/anki/CardGenerator', async () => {
   const { PythonZeroCardsError } =
     await import('../lib/anki/PythonZeroCardsError');
@@ -39,6 +41,7 @@ vi.mock('../lib/anki/CardGenerator', async () => {
     default: class FakePythonCardGenerator {
       constructor(private readonly currentDirectory: string) {}
       async run(): Promise<string> {
+        if (deckWriter.broken) throw new Error('the deck writer broke');
         const deckInfo = JSON.parse(
           fs.readFileSync(
             path.join(this.currentDirectory, 'deck_info.json'),
@@ -135,8 +138,10 @@ vi.mock(
   }
 );
 
-// Which credits a free account converts on: its bought pack, or the gift.
-const funding = vi.hoisted(() => ({ gift: false }));
+// Which credits a free account converts on: its bought pack, the gift, or the
+// AI allowance of an Ankify comp with no pack.
+const funding = vi.hoisted(() => ({ gift: false, ankifyComp: false }));
+const hasPack = () => !funding.gift && !funding.ankifyComp;
 const GIFT = vi.hoisted(() => ({
   id: 3,
   userId: 42,
@@ -154,12 +159,12 @@ vi.mock('../data_layer/createAiCreditReaders', () => {
         passes: [],
         subscriptions: [],
         patreon: false,
-        ankifyAccess: false,
+        ankifyAccess: funding.ankifyComp,
       }),
-      sumActiveCredits: async () => (funding.gift ? 0 : 250),
-      sumActivePurchasedCredits: async () => (funding.gift ? 0 : 250),
-      activeGrantsLeft: async () => (funding.gift ? [] : pack),
-      activePurchasedGrantsLeft: async () => (funding.gift ? [] : pack),
+      sumActiveCredits: async () => (hasPack() ? 250 : 0),
+      sumActivePurchasedCredits: async () => (hasPack() ? 250 : 0),
+      activeGrantsLeft: async () => (hasPack() ? pack : []),
+      activePurchasedGrantsLeft: async () => (hasPack() ? pack : []),
       activeGrantWindow: async () => ({
         windowStart: new Date('2026-11-20T00:00:00.000Z'),
         windowEnd: new Date('2027-02-18T00:00:00.000Z'),
@@ -508,6 +513,8 @@ beforeEach(() => {
   sdk.emptyResponses = false;
   sdk.duringFirstCall = null;
   funding.gift = false;
+  funding.ankifyComp = false;
+  deckWriter.broken = false;
   storedBodies.length = 0;
   recordedEvents.length = 0;
   workspaceBase = fs.mkdtempSync(path.join(os.tmpdir(), 'cancel-ai-job-'));
@@ -576,7 +583,7 @@ describe.each([
       expect(billedCalls()).toEqual([expect.objectContaining(billedTo)]);
     }, 20_000);
 
-    it('keeps the deck of what Claude made and counts none of its cards', async () => {
+    it('keeps the deck of what Claude made, counted as an uncancelled job counts it', async () => {
       const { users } = await upload({
         files: [htmlFile('alpha')],
         cardsUsed,
@@ -585,8 +592,10 @@ describe.each([
       });
       await cancelledJobSettled();
 
+      const countedLikeAnUncancelledJob =
+        locals === PAYING ? CARDS_PER_RESPONSE : 0;
       expect(cardsInStoredDecks()).toBe(CARDS_PER_RESPONSE);
-      expect(users.cardsUsed()).toBe(cardsUsed);
+      expect(users.cardsUsed()).toBe(cardsUsed + countedLikeAnUncancelledJob);
       expect(info).toHaveBeenCalledWith(KEPT_LOG, {
         jobId: expect.any(String),
         decks: 1,
@@ -631,6 +640,66 @@ describe('Cancel on a free account on bought credits, cards left this month', ()
   }, 20_000);
 });
 
+describe('a conversion that fails after Cancel', () => {
+  it('writes no failed status and starts no AI retry', async () => {
+    deckWriter.broken = true;
+    const { jobs } = await upload({
+      files: [htmlFile('alpha')],
+      cardsUsed: 40,
+      locals: PAYING,
+      cancel: true,
+    });
+    await cancelledJobSettled();
+
+    expect(info).toHaveBeenCalledWith(NOTHING_KEPT_LOG, {
+      jobId: expect.any(String),
+      kind: expect.any(String),
+    });
+    expect(jobs.updateJobStatus).not.toHaveBeenCalledWith(
+      expect.anything(),
+      expect.anything(),
+      'failed',
+      expect.anything()
+    );
+    expect(jobs.create).toHaveBeenCalledTimes(1);
+    expect(sdk.started).toBe(1);
+  }, 20_000);
+});
+
+describe('a job that fails after its own promotion removed the job row', () => {
+  it('is reported as a failure, not as a cancel', async () => {
+    const error = vi
+      .spyOn(console, 'error')
+      .mockImplementation(() => undefined);
+    const jobs = fakeJobsTable();
+    const removeRow = jobs.deleteJob.getMockImplementation()!;
+    jobs.deleteJob.mockImplementation(async (id: string, owner: string) => {
+      await removeRow(id, owner);
+      throw new Error('the jobs table dropped the connection');
+    });
+    const service = serviceWith(jobs, usersWith(40), recordingUploads());
+    const req = {
+      files: [htmlFile('alpha')],
+      body: { ...claudeOn },
+      headers: {},
+      cookies: {},
+      path: '/api/upload/file',
+    } as unknown as express.Request;
+    await service.handleUpload(req, responseWith(PAYING).res);
+    await vi.waitFor(
+      () =>
+        expect(error).toHaveBeenCalledWith(
+          '[UploadService] async job failed',
+          expect.anything()
+        ),
+      { timeout: 15_000 }
+    );
+
+    expect(jobs.rows.size).toBe(0);
+    expect(info).not.toHaveBeenCalledWith(NOTHING_KEPT_LOG, expect.anything());
+  }, 20_000);
+});
+
 describe('a Claude job nobody cancels', () => {
   it('sends the halves of the truncated response and delivers their cards, counted for a paying account as before', async () => {
     const { jobs, users } = await upload({
@@ -650,10 +719,10 @@ describe('a Claude job nobody cancels', () => {
 });
 
 describe('Cancel on a restarted Claude job', () => {
-  async function restartThenCancel() {
+  async function restartThenCancel(cardsUsed = MONTHLY_CARD_LIMIT) {
     const jobs = fakeJobsTable();
     jobs.seed('job-ws', 'failed');
-    const users = usersWith(MONTHLY_CARD_LIMIT);
+    const users = usersWith(cardsUsed);
     const uploads = recordingUploads();
     const service = serviceWith(jobs, users, uploads);
     sdk.duringFirstCall = cancelFromMyDecks(jobs, service);
@@ -670,7 +739,7 @@ describe('Cancel on a restarted Claude job', () => {
       { params: { jobId: 'job-ws' } } as unknown as express.Request,
       response.res
     );
-    return { status: response.status(), users };
+    return { status: response.status(), users, uploads, jobs };
   }
 
   it('reads the next page with no Claude call and keeps the first page uncounted', async () => {
@@ -682,4 +751,37 @@ describe('Cancel on a restarted Claude job', () => {
     expect(cardsInStoredDecks()).toBe(CARDS_PER_RESPONSE);
     expect(users.cardsUsed()).toBe(MONTHLY_CARD_LIMIT);
   }, 20_000);
+
+  describe('of a free account converting on an AI allowance, not credits', () => {
+    beforeEach(() => {
+      funding.ankifyComp = true;
+    });
+
+    it('stores no cards past the monthly limit', async () => {
+      const { status, users, uploads, jobs } = await restartThenCancel();
+      expect(status).toBe(202);
+      await vi.waitFor(
+        () =>
+          expect(jobs.updateJobStatus).toHaveBeenCalledWith(
+            'job-ws',
+            String(OWNER),
+            'failed',
+            expect.anything()
+          ),
+        { timeout: 15_000 }
+      );
+
+      expect(storedBodies).toEqual([]);
+      expect(uploads.update).not.toHaveBeenCalled();
+      expect(users.cardsUsed()).toBe(MONTHLY_CARD_LIMIT);
+    }, 20_000);
+
+    it('counts the cards it keeps below the limit', async () => {
+      const { users } = await restartThenCancel(0);
+      await cancelledJobSettled();
+
+      expect(cardsInStoredDecks()).toBe(CARDS_PER_RESPONSE);
+      expect(users.cardsUsed()).toBe(CARDS_PER_RESPONSE);
+    }, 20_000);
+  });
 });

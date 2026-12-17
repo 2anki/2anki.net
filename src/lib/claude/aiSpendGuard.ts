@@ -1015,6 +1015,16 @@ async function runHoldingGift<T>(
   }
 }
 
+// A call that waited in line for a hold may be admitted long after its job was
+// cancelled, so it reads the job again once it holds; refusing here releases
+// the hold, which turns the next waiter away the same way.
+async function runUnlessCancelled<T>(run: () => Promise<T>): Promise<T> {
+  if (await conversionWasCancelled()) {
+    throw new ConversionCancelledError();
+  }
+  return run();
+}
+
 // A call paid with credits runs once the recorded balance covers it beside
 // the holds of calls already running; while it covers a hold but the holds
 // are all taken, it waits in line and reads again when its turn comes (after
@@ -1033,7 +1043,9 @@ async function runOnCreditsWhenHeld<T>(
   maybeNotifyAlertForSubject(deps, subject, arrivedAt);
   const line = joinCreditLine(subject.userId);
   try {
-    return await takeTurnAndRun(deps, subject, line, run);
+    return await takeTurnAndRun(deps, subject, line, () =>
+      runUnlessCancelled(run)
+    );
   } finally {
     leaveCreditLine(subject.userId, line);
   }

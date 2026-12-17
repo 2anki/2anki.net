@@ -8,7 +8,11 @@ const FIRST_ROUND = 8;
 
 const edge = vi.hoisted(() => {
   const events: { name: string; props: Record<string, unknown> }[] = [];
-  const state = { started: 0, finished: 0 };
+  const state = {
+    started: 0,
+    finished: 0,
+    gift: null as null | { id: number; credits: number },
+  };
   return { events, state };
 });
 
@@ -78,8 +82,18 @@ vi.mock('../../data_layer/createAiCreditReaders', () => ({
 
 vi.mock('../../data_layer/createAiGiftReaders', () => ({
   createAiGiftReaders: () => ({
-    isEnabled: async () => false,
-    findGrant: async () => null,
+    isEnabled: async () => edge.state.gift != null,
+    findGrant: async () =>
+      edge.state.gift == null
+        ? null
+        : {
+            id: edge.state.gift.id,
+            userId: 41,
+            credits: edge.state.gift.credits,
+            claimedAt: new Date('2026-11-28T10:00:00.000Z'),
+            expiresAt: new Date('2099-12-04T22:00:00.000Z'),
+            firstUsedAt: new Date('2026-11-28T10:30:00.000Z'),
+          },
     giftCostSince: async () => 0,
   }),
   markAiGiftFirstUse: async () => false,
@@ -154,6 +168,7 @@ beforeEach(() => {
   edge.events.length = 0;
   edge.state.started = 0;
   edge.state.finished = 0;
+  edge.state.gift = null;
   vi.spyOn(console, 'info').mockImplementation(() => undefined);
   vi.spyOn(console, 'log').mockImplementation(() => undefined);
   vi.spyOn(console, 'warn').mockImplementation(() => undefined);
@@ -161,46 +176,97 @@ beforeEach(() => {
 
 afterEach(() => vi.restoreAllMocks());
 
+function cancelledAfterFirstCallCameBack(options: Record<string, unknown>) {
+  return runCancellableConversion(
+    { jobId: 'job-ws', cancelled: async () => edge.state.finished >= 1 },
+    () => convert(options)
+  ).catch((caught: unknown) => caught);
+}
+
+describe('an 8-chunk document of a paying account cancelled after the first Claude call came back', () => {
+  const options = { isPaying: true };
+
+  it('sends none of the halves the truncated chunks would retry', async () => {
+    expect(chunkHtmlByDetails(EIGHT_CHUNKS)).toHaveLength(FIRST_ROUND);
+
+    await cancelledAfterFirstCallCameBack(options);
+
+    expect(edge.state.started).toBe(FIRST_ROUND);
+  });
+
+  it('bills only the calls that were made', async () => {
+    await cancelledAfterFirstCallCameBack(options);
+
+    expect(billedCalls()).toBe(FIRST_ROUND);
+  });
+
+  it('keeps the cards of the calls that finished', async () => {
+    const error = await cancelledAfterFirstCallCameBack(options);
+
+    expect(error).toBeInstanceOf(AiCreditsTrippedWithSalvage);
+    expect(cardsIn((error as AiCreditsTrippedWithSalvage).salvagedDecks)).toBe(
+      FIRST_ROUND
+    );
+  });
+});
+
 describe.each([
-  ['a paying account', { isPaying: true }],
   [
-    'an account with no plan on bought credits',
+    'bought credits (250 credits, 5 holds)',
     { isPaying: false, boughtCredits: true },
+    null,
+    5,
+  ],
+  [
+    'the gift (100 credits, 2 holds)',
+    { isPaying: false, aiGift: 'only' },
+    { id: 9, credits: 100 },
+    2,
   ],
 ])(
-  'an 8-chunk document of %s cancelled after the first Claude call came back',
-  (_who, options) => {
-    function convertCancelledAfterFirstCall() {
-      return runCancellableConversion(
-        { jobId: 'job-ws', cancelled: async () => edge.state.finished >= 1 },
-        () => convert(options)
-      ).catch((caught: unknown) => caught);
-    }
+  'an 8-chunk document on %s cancelled after the first Claude call came back',
+  (_who, options, gift, holds) => {
+    beforeEach(() => {
+      edge.state.gift = gift;
+    });
 
-    it('sends none of the halves the truncated chunks would retry', async () => {
-      expect(chunkHtmlByDetails(EIGHT_CHUNKS)).toHaveLength(FIRST_ROUND);
+    it('starts no call that was waiting for a hold when the job was cancelled', async () => {
+      await cancelledAfterFirstCallCameBack(options);
 
-      await convertCancelledAfterFirstCall();
-
-      expect(edge.state.started).toBe(FIRST_ROUND);
+      expect(edge.state.started).toBe(holds);
     });
 
     it('bills only the calls that were made', async () => {
-      await convertCancelledAfterFirstCall();
+      await cancelledAfterFirstCallCameBack(options);
 
-      expect(billedCalls()).toBe(FIRST_ROUND);
+      expect(billedCalls()).toBe(holds);
     });
 
     it('keeps the cards of the calls that finished', async () => {
-      const error = await convertCancelledAfterFirstCall();
+      const error = await cancelledAfterFirstCallCameBack(options);
 
       expect(error).toBeInstanceOf(AiCreditsTrippedWithSalvage);
       expect(
         cardsIn((error as AiCreditsTrippedWithSalvage).salvagedDecks)
-      ).toBe(FIRST_ROUND);
+      ).toBe(holds);
     });
   }
 );
+
+describe('two jobs of one account on bought credits, one cancelled', () => {
+  it('converts every chunk of the job that was not cancelled', async () => {
+    const [cancelled, kept] = await Promise.all([
+      cancelledAfterFirstCallCameBack({ isPaying: false, boughtCredits: true }),
+      runCancellableConversion(
+        { jobId: 'job-kept', cancelled: async () => false },
+        () => convert({ isPaying: false, boughtCredits: true })
+      ),
+    ]);
+
+    expect(cancelled).toBeInstanceOf(AiCreditsTrippedWithSalvage);
+    expect(cardsIn(kept)).toBeGreaterThanOrEqual(FIRST_ROUND);
+  });
+});
 
 describe('an 8-chunk document whose job is never cancelled', () => {
   it('sends the halves of every truncated chunk', async () => {
