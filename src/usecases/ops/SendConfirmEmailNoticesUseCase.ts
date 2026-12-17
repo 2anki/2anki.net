@@ -11,7 +11,7 @@ const MAX_FAILURES_IN_A_ROW = 3;
 
 // Sent once, ever. Shares the recovery table under its own key, so a recovery
 // email an address once received does not stop this one.
-const sentKey = (email: string): string =>
+export const confirmEmailNoticeKey = (email: string): string =>
   emailHash(`confirm-email-notice:${email}`);
 
 const EVER = new Date(0);
@@ -48,7 +48,7 @@ export class SendConfirmEmailNoticesUseCase {
     const recipients: string[] = [];
     for (const email of await this.accounts.findCandidateEmails()) {
       const alreadySent = await this.sent.wasNotifiedSince(
-        sentKey(email),
+        confirmEmailNoticeKey(email),
         EVER
       );
       if (!alreadySent && (await this.isLockedOut(email))) {
@@ -67,7 +67,7 @@ export class SendConfirmEmailNoticesUseCase {
       if (failuresInARow >= MAX_FAILURES_IN_A_ROW) {
         break;
       }
-      const key = sentKey(email);
+      const key = confirmEmailNoticeKey(email);
       await this.sent.recordNotified(key);
       try {
         if (await this.emailService.sendConfirmEmailNotice(email)) {

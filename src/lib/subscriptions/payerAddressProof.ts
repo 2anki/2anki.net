@@ -223,6 +223,17 @@ export const isLockedOutOfPlan = async (
   return !(await addressHasLinkedPlan(db, email));
 };
 
+export const lockedOutAccountId = async (
+  db: Knex,
+  email: string
+): Promise<number | null> => {
+  if (!(await isLockedOutOfPlan(db, email))) {
+    return null;
+  }
+  const account = await readAccount(db, normalizeAddress(email));
+  return account?.id ?? null;
+};
+
 export const addressHasLinkedPlan = async (
   db: Knex,
   email: string

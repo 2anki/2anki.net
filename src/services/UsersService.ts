@@ -103,7 +103,7 @@ export interface StartedMagicLink {
   suppressed: boolean;
 }
 
-const newMagicLinkToken = () => crypto.randomBytes(64).toString('hex');
+export const newMagicLinkToken = () => crypto.randomBytes(64).toString('hex');
 
 const isExpectedMagicLinkRefusal = (error: unknown) =>
   error instanceof MagicLinkRateLimitError ||

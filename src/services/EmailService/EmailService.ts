@@ -22,6 +22,7 @@ import {
   CONTACT_CONFIRMATION_TEMPLATE,
   PASS_CLAIM_CONFIRMATION_TEMPLATE,
   ANONYMOUS_PASS_CLAIM_TEMPLATE,
+  CONFIRM_EMAIL_FOLLOW_UP_TEMPLATE,
   CONFIRM_EMAIL_NOTICE_TEMPLATE,
   SUBSCRIPTION_RECOVERY_TEMPLATE,
   SUBSCRIPTION_SCHEDULED_CANCELLATION_TEMPLATE,
@@ -186,6 +187,7 @@ export interface IEmailService {
   sendContactConfirmationEmail(to: string): Promise<void>;
   sendSubscriptionRecoveryEmail(to: string, paidEmail: string): Promise<void>;
   sendConfirmEmailNotice(to: string): Promise<boolean>;
+  sendConfirmEmailFollowUp(to: string, signInToken: string): Promise<boolean>;
   isRecipientSuppressed(email: string): Promise<boolean>;
   sendEmailChangeConfirmationEmail(
     newEmail: string,
@@ -204,6 +206,8 @@ const RE_ENGAGEMENT_VIDEO_URL = 'https://www.youtube.com/watch?v=UnTo_fN1jpc';
 
 export const CONFIRM_EMAIL_NOTICE_SUBJECT =
   'Your 2anki plan needs one quick step';
+
+export const CONFIRM_EMAIL_FOLLOW_UP_SUBJECT = 'Sign in to use your 2anki plan';
 
 export const SUBSCRIPTION_RECOVERY_SUBJECT =
   "Your 2anki payment isn't linked to an account yet";
@@ -1482,6 +1486,42 @@ export class EmailService implements IEmailService, AiGiftReminderMailer {
     }
   }
 
+  async sendConfirmEmailFollowUp(
+    to: string,
+    signInToken: string
+  ): Promise<boolean> {
+    const domain = process.env.DOMAIN ?? 'https://2anki.net';
+    const signInUrl = `${domain}/auth/magic?token=${encodeURIComponent(signInToken)}&redirect=${encodeURIComponent('/upload')}`;
+    const markup = CONFIRM_EMAIL_FOLLOW_UP_TEMPLATE.replaceAll(
+      '{{signInUrl}}',
+      () => signInUrl
+    )
+      .replaceAll('{{loginUrl}}', () => `${domain}/login`)
+      .replaceAll('{{email}}', () => escapeHtml(to));
+    const text = htmlToPlainText(markup);
+
+    try {
+      const delivered = await this.deliver(
+        {
+          to,
+          from: this.defaultSender,
+          subject: CONFIRM_EMAIL_FOLLOW_UP_SUBJECT,
+          text,
+          html: markup,
+          replyTo: 'support@2anki.net',
+        },
+        EMAIL_CATEGORIES.confirmEmailFollowUp
+      );
+      return delivered != null;
+    } catch (error) {
+      console.error(
+        `Failed to send confirm email follow-up to ${emailHash(to)}:`,
+        error
+      );
+      throw error;
+    }
+  }
+
   async sendLowRatingFeedbackEmail(
     params: LowRatingFeedbackEmailParams
   ): Promise<void> {
@@ -1789,6 +1829,14 @@ export class UnimplementedEmailService
 
   async sendConfirmEmailNotice(to: string): Promise<boolean> {
     console.info('sendConfirmEmailNotice not handled', to);
+    return false;
+  }
+
+  async sendConfirmEmailFollowUp(
+    _to: string,
+    _signInToken: string
+  ): Promise<boolean> {
+    console.info('sendConfirmEmailFollowUp not handled');
     return false;
   }
 

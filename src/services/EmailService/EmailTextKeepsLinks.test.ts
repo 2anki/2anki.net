@@ -158,6 +158,11 @@ const sends: Array<[string, string, Send]> = [
     'confirm email notice',
     (s) => s.sendConfirmEmailNotice('a@example.com'),
   ],
+  [
+    'confirm-email-follow-up.html',
+    'confirm email follow-up',
+    (s) => s.sendConfirmEmailFollowUp('a@example.com', 'sign-in-token'),
+  ],
 ];
 
 function linksTheReaderNeeds(html: string): string[] {

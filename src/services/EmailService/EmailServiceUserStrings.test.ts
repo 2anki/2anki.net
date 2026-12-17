@@ -226,6 +226,11 @@ describe.each([
     'confirm email notice',
     (address: string) => serviceFor(null).sendConfirmEmailNotice(address),
   ],
+  [
+    'confirm email follow-up',
+    (address: string) =>
+      serviceFor(null).sendConfirmEmailFollowUp(address, 'sign-in-token'),
+  ],
 ])('%s address', (_name, deliver) => {
   it('shows markup in an address as text', async () => {
     await deliver('"<b>x</b>"@example.com');

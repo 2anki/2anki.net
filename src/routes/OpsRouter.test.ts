@@ -341,6 +341,7 @@ describe('OpsRouter access control', () => {
     ['GET', '/api/ops/subscriptions/orphaned', undefined],
     ['POST', '/api/ops/subscriptions/reconcile', undefined],
     ['POST', '/api/ops/send-confirm-email-notices', undefined],
+    ['POST', '/api/ops/send-confirm-email-follow-ups', undefined],
     ['POST', '/api/ops/send-ai-gift-reminder', undefined],
     ['POST', '/api/ops/send-ai-gift-reminder?dryRun=false', undefined],
   ];

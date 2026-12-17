@@ -714,6 +714,12 @@ describe('EmailService tags every outgoing send with a template category', () =>
         await s.sendConfirmEmailNotice('user@example.com');
       },
     },
+    {
+      category: EMAIL_CATEGORIES.confirmEmailFollowUp,
+      run: async (s) => {
+        await s.sendConfirmEmailFollowUp('user@example.com', 'sign-in-token');
+      },
+    },
   ];
 
   it('tags an AI spend alert with its own category', async () => {

@@ -30,6 +30,8 @@ import { DeleteAccountByEmailUseCase } from '../usecases/ops/DeleteAccountByEmai
 import OpsDeleteAccountController from '../controllers/OpsDeleteAccountController';
 import OpsConfirmEmailNoticesController from '../controllers/OpsConfirmEmailNoticesController';
 import { SendConfirmEmailNoticesUseCase } from '../usecases/ops/SendConfirmEmailNoticesUseCase';
+import OpsConfirmEmailFollowUpsController from '../controllers/OpsConfirmEmailFollowUpsController';
+import { createSendConfirmEmailFollowUpsUseCase } from '../usecases/ops/createSendConfirmEmailFollowUpsUseCase';
 import OpsAiGiftReminderController from '../controllers/OpsAiGiftReminderController';
 import { createSendAiGiftReminderUseCase } from '../usecases/ops/createSendAiGiftReminderUseCase';
 import { UnprovenPlanAccountsRepository } from '../data_layer/UnprovenPlanAccountsRepository';
@@ -444,6 +446,42 @@ const OpsRouter = () => {
     '/api/ops/send-confirm-email-notices',
     RequireOpsAccess,
     (req, res) => confirmEmailNoticesController.send(req, res)
+  );
+
+  const confirmEmailFollowUpsController =
+    new OpsConfirmEmailFollowUpsController(
+      createSendConfirmEmailFollowUpsUseCase(database, getDefaultEmailService())
+    );
+
+  /**
+   * @swagger
+   * /api/ops/send-confirm-email-follow-ups:
+   *   post:
+   *     summary: Send locked-out payers a second email with a sign-in link
+   *     description: |
+   *       For each address that got the confirm email notice and is still
+   *       locked out of its plan when the job runs, mints a single-use sign-in
+   *       link for that account, valid for 7 days, and emails it once ever.
+   *       Opening the link signs in and confirms the address.
+   *       Pass ?dryRun=false to send; omit or pass ?dryRun=true to count only.
+   *     tags: [Ops]
+   *     parameters:
+   *       - in: query
+   *         name: dryRun
+   *         schema:
+   *           type: string
+   *           enum: ['true', 'false']
+   *         description: Defaults to true. Pass false to actually send emails.
+   *     responses:
+   *       200:
+   *         description: Result with the count and dryRun flag
+   *       404:
+   *         description: Not the ops owner
+   */
+  router.post(
+    '/api/ops/send-confirm-email-follow-ups',
+    RequireOpsAccess,
+    (req, res) => confirmEmailFollowUpsController.send(req, res)
   );
 
   const aiGiftReminderController = new OpsAiGiftReminderController(

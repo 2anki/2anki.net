@@ -3,6 +3,7 @@ import knex, { Knex } from 'knex';
 import {
   holdsUnprovenPlan,
   isLockedOutOfPlan,
+  lockedOutAccountId,
   payerAddressIsProven,
   accountHoldsAddress,
   stripeReachOf,
@@ -332,6 +333,32 @@ describe('payerAddressIsProven', () => {
       });
 
       await expect(isLockedOutOfPlan(database, ADDRESS)).resolves.toBe(false);
+    });
+  });
+
+  describe('lockedOutAccountId', () => {
+    it('names the account the plan check reads on a locked-out address', async () => {
+      await addRow({ active: true, status: 'active' });
+      const first = await addAccount(false, AFTER);
+      await addAccount(false, AFTER, ' Payer@Example.com');
+
+      await expect(
+        lockedOutAccountId(database, 'PAYER@example.com ')
+      ).resolves.toBe(first);
+    });
+
+    it('names nobody once the address is no longer locked out', async () => {
+      await addRow({ active: true, status: 'active' });
+      await addAccount(true, AFTER);
+
+      await expect(lockedOutAccountId(database, ADDRESS)).resolves.toBeNull();
+    });
+
+    it('names nobody once the plan has ended', async () => {
+      await addRow({ active: false, status: 'canceled' });
+      await addAccount(false, AFTER);
+
+      await expect(lockedOutAccountId(database, ADDRESS)).resolves.toBeNull();
     });
   });
 

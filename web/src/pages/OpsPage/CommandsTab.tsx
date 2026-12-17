@@ -3,6 +3,7 @@ import { useState } from 'react';
 import sharedStyles from '../../styles/shared.module.css';
 import styles from './OpsPage.module.css';
 import AiGiftReminderCommand from './AiGiftReminderCommand';
+import ConfirmEmailFollowUpCommand from './ConfirmEmailFollowUpCommand';
 import { syncStripeSubscriptions } from './syncStripeSubscriptions';
 import { pruneDeadUploads } from './pruneDeadUploads';
 import {
@@ -301,6 +302,8 @@ export default function CommandsTab() {
           {confirmMessage}
         </div>
       )}
+
+      <ConfirmEmailFollowUpCommand />
 
       <AiGiftReminderCommand />
 
