@@ -80,28 +80,31 @@ function NotesTable({ notes }: Readonly<{ notes: HeardAboutNote[] }>) {
     return null;
   }
   return (
-    <div className={styles.tableScroll}>
-      <table className={styles.table}>
-        <thead>
-          <tr>
-            <th>Month</th>
-            <th>Country</th>
-            <th>Answer</th>
-            <th>In their words</th>
-          </tr>
-        </thead>
-        <tbody>
-          {notes.map((note, index) => (
-            <tr key={`${note.month}-${index}`}>
-              <td>{note.month}</td>
-              <td>{countryLabel(note.country)}</td>
-              <td>{sourceLabel(note.source)}</td>
-              <td data-hj-suppress>{note.detail}</td>
+    <>
+      <p className={styles.panelSubtitle}>Newest 200 written notes.</p>
+      <div className={styles.tableScroll}>
+        <table className={styles.table}>
+          <thead>
+            <tr>
+              <th>Month</th>
+              <th>Country</th>
+              <th>Answer</th>
+              <th>In their words</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+          </thead>
+          <tbody>
+            {notes.map((note, index) => (
+              <tr key={`${note.month}-${index}`}>
+                <td>{note.month}</td>
+                <td>{countryLabel(note.country)}</td>
+                <td>{sourceLabel(note.source)}</td>
+                <td data-hj-suppress>{note.detail}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </>
   );
 }
 
@@ -112,7 +115,7 @@ export default function HeardAboutTab() {
     <>
       <p className={styles.panelSubtitle}>
         Answers by month (UTC) and signup country. Closed means the question was
-        dismissed.
+        dismissed. Unknown means no signup country was recorded.
       </p>
 
       {error != null && (
