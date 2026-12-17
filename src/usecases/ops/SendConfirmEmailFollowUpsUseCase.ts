@@ -79,9 +79,12 @@ export class SendConfirmEmailFollowUpsUseCase {
 
   // The claim goes in before the send, so a crash can only cost an email, never
   // repeat one. A send that did not happen gives the claim back and spends the
-  // link, so no unsent sign-in link stays valid.
+  // link, so no unsent sign-in link stays valid. The owner is read again once
+  // the link exists: an email change before that point cancels no link, so a
+  // link for an account that has left this address must not go out.
   private async sendOne(recipient: Recipient, key: string): Promise<boolean> {
-    const { sent, signInLinks, emailService, newToken, now } = this.deps;
+    const { signInLinks, emailService, newToken, now, lockedOutAccountId } =
+      this.deps;
     const token = newToken();
     try {
       await signInLinks.create(
@@ -90,19 +93,26 @@ export class SendConfirmEmailFollowUpsUseCase {
         'login',
         new Date(now().getTime() + FOLLOW_UP_LINK_VALID_FOR_MS)
       );
-      const delivered = await emailService.sendConfirmEmailFollowUp(
-        recipient.email,
-        token
-      );
+      const stillOwner =
+        (await lockedOutAccountId(recipient.email)) === recipient.accountId;
+      const delivered =
+        stillOwner &&
+        (await emailService.sendConfirmEmailFollowUp(recipient.email, token));
       if (!delivered) {
-        await signInLinks.markUsed(token);
-        await sent.forgetNotified(key);
+        await this.giveBack(token, key);
       }
       return delivered;
     } catch (error) {
-      await signInLinks.markUsed(token);
-      await sent.forgetNotified(key);
+      await this.giveBack(token, key);
       throw error;
+    }
+  }
+
+  private async giveBack(token: string, key: string): Promise<void> {
+    try {
+      await this.deps.signInLinks.markUsed(token);
+    } finally {
+      await this.deps.sent.forgetNotified(key);
     }
   }
 

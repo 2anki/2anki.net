@@ -187,6 +187,47 @@ describe('SendConfirmEmailFollowUpsUseCase', () => {
     expect(second).toMatchObject({ count: 1, failed: 0 });
   });
 
+  it('spends the link and sends nothing when the account leaves the address while the link is made', async () => {
+    const lockedOut: Record<string, number> = { 'a@x.test': 1 };
+    const { useCase, send, links } = await build({
+      candidates: ['a@x.test'],
+      lockedOut,
+    });
+    const mint = links.create.getMockImplementation()!;
+    links.create.mockImplementation(async (...args) => {
+      await mint(...args);
+      lockedOut['a@x.test'] = 2;
+    });
+
+    await expect(useCase.execute(false)).resolves.toMatchObject({ count: 0 });
+    expect(send).not.toHaveBeenCalled();
+    expect(links.minted.get('token-1')).toMatchObject({
+      owner: 1,
+      used: true,
+    });
+  });
+
+  it('frees the address for a retry even when spending the link fails', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const send = vi
+      .fn()
+      .mockRejectedValueOnce(new Error('down'))
+      .mockResolvedValue(true);
+    const { useCase, links } = await build({
+      candidates: ['a@x.test'],
+      lockedOut: { 'a@x.test': 1 },
+      send,
+    });
+    links.markUsed.mockRejectedValueOnce(new Error('db down'));
+
+    const first = await useCase.execute(false);
+    const second = await useCase.execute(false);
+
+    expect(first).toMatchObject({ count: 0, failed: 1 });
+    expect(second).toMatchObject({ count: 1 });
+    expect(send).toHaveBeenLastCalledWith('a@x.test', 'token-2');
+  });
+
   it('stops after three failures in a row', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     const send = vi.fn().mockRejectedValue(new Error('down'));
