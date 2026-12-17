@@ -311,6 +311,7 @@ function payingResponse() {
 }
 
 const originalWorkspaceBase = process.env.WORKSPACE_BASE;
+const originalSkip = process.env.SKIP_CREATE_DECK;
 let workspaceBase: string;
 
 beforeEach(() => {
@@ -324,6 +325,7 @@ beforeEach(() => {
   process.env.WORKSPACE_BASE = workspaceBase;
   process.env.SPACES_ENDPOINT = 'https://cancel-storage.invalid';
   process.env.SPACES_DEFAULT_BUCKET_NAME = 'cancel-bucket';
+  delete process.env.SKIP_CREATE_DECK;
   const noFlags: IFeatureFlagsRepository = {
     getAll: () => Promise.resolve([]),
     get: () => Promise.resolve(null),
@@ -340,6 +342,11 @@ afterEach(() => {
   __resetFeatureFlagModuleForTests();
   jobsTable.current = null;
   process.env.WORKSPACE_BASE = originalWorkspaceBase;
+  if (originalSkip == null) {
+    delete process.env.SKIP_CREATE_DECK;
+  } else {
+    process.env.SKIP_CREATE_DECK = originalSkip;
+  }
   fs.rmSync(workspaceBase, { recursive: true, force: true });
 });
 
