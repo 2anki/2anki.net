@@ -20,6 +20,7 @@ import goodnotesCopy from '../src/pages/LandingPage/copy/goodnotes';
 import aiFlashcardGeneratorCopy from '../src/pages/LandingPage/copy/ai-flashcard-generator';
 import { CONVERT_LANDING_PAGES } from '../src/pages/ConvertLandingPage/convertLandingConfig';
 import { ANSWERS_PAGES } from '../src/pages/AnswersPage/answersConfig';
+import { CONVERT_HUB_GROUPS } from '../src/pages/ConvertHubPage/convertHubGroups';
 import {
   buildArticleJsonLd,
   buildFaqJsonLd,
@@ -353,6 +354,22 @@ const CONVERT_HUB_META = {
     'Pick your source. Every converter turns your notes, files, or flashcards into a clean .apkg deck you study in Anki.',
 };
 
+function buildConvertHubGroupsFragment(): string {
+  return CONVERT_HUB_GROUPS.map((group) =>
+    sectionFragment(
+      group.heading,
+      `<ul style="list-style:none;padding:0;margin:0;">${group.entries
+        .map(
+          (entry) =>
+            `<li><a href="${escapeHtml(entry.href)}">${escapeHtml(
+              entry.anchor
+            )}</a><p style="${BODY_TEXT_STYLE}">${escapeHtml(entry.blurb)}</p></li>`
+        )
+        .join('')}</ul>`
+    )
+  ).join('');
+}
+
 export function emitConvertHubPage(buildDir: string): string {
   const meta = CONVERT_HUB_META;
   const indexPath = join(buildDir, 'index.html');
@@ -369,7 +386,11 @@ export function emitConvertHubPage(buildDir: string): string {
   const outDir = join(buildDir, slug);
   const outPath = join(outDir, 'index.html');
   mkdirSync(dirname(outPath), { recursive: true });
-  const html = rewriteRoot(rewriteHead(source, copy), copy);
+  const body = buildHeroFragment(copy) + buildConvertHubGroupsFragment();
+  const html = rewriteHead(source, copy).replace(
+    /<div id="root"><\/div>/,
+    () => `<div id="root">${body}</div>`
+  );
   writeFileSync(outPath, html, 'utf8');
   return outPath;
 }

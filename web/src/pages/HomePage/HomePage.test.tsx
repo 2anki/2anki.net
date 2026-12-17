@@ -312,6 +312,21 @@ describe('HomePage (anonymous)', () => {
     ).toHaveAttribute('href', '/convert/');
   });
 
+  it('lists the AI flashcard generator among popular conversions', () => {
+    renderHome();
+    expect(
+      screen.getByRole('link', { name: 'Make flashcards with AI' })
+    ).toHaveAttribute('href', '/ai-flashcard-generator/');
+  });
+
+  it('sends a signed-in visitor to the upload page, which has no popular conversions list', () => {
+    renderHome(true);
+    expect(screen.getByText('upload page')).toBeInTheDocument();
+    expect(
+      screen.queryByRole('link', { name: 'Make flashcards with AI' })
+    ).toBeNull();
+  });
+
   it('keeps the study link list in the page, after the FAQ', () => {
     renderHome();
     const nav = screen.getByRole('navigation', {

@@ -18,6 +18,13 @@ interface RawEntry {
   blurb: string;
 }
 
+const LANDING_PAGE_HREFS: ReadonlyMap<string, string> = new Map([
+  ['quizlet-to-anki', '/quizlet-to-anki/'],
+  ['powerpoint-to-anki', '/powerpoint-to-anki/'],
+  ['goodnotes-to-anki', '/goodnotes-to-anki/'],
+  ['ai-flashcard-generator', '/ai-flashcard-generator/'],
+]);
+
 const NOTE_APPS: RawEntry[] = [
   {
     slug: 'notion-to-anki',
@@ -76,6 +83,12 @@ const NOTE_APPS: RawEntry[] = [
 
 const FLASHCARD_APPS: RawEntry[] = [
   {
+    slug: 'quizlet-to-anki',
+    anchor: 'Move Quizlet flashcards to Anki',
+    blurb:
+      'Export your Quizlet set and get an Anki deck with the same terms and definitions.',
+  },
+  {
     slug: 'brainscape-to-anki',
     anchor: 'Move Brainscape flashcards to Anki',
     blurb:
@@ -107,6 +120,22 @@ const FILE_FORMATS: RawEntry[] = [
     anchor: 'Convert a PDF to Anki',
     blurb:
       'Drop a PDF of lecture slides or a textbook chapter and get a .apkg deck.',
+  },
+  {
+    slug: 'ai-flashcard-generator',
+    anchor: 'Make flashcards from your notes with AI',
+    blurb:
+      'Drop a PDF or your notes and Claude writes the cards. AI cards come with a paid plan.',
+  },
+  {
+    slug: 'powerpoint-to-anki',
+    anchor: 'Convert a PowerPoint to Anki',
+    blurb: 'Drop a .pptx and the text on your slides becomes an Anki deck.',
+  },
+  {
+    slug: 'goodnotes-to-anki',
+    anchor: 'Convert GoodNotes notebooks to Anki',
+    blurb: 'Export a notebook as PDF and the text in your notes becomes cards.',
   },
   {
     slug: 'csv-to-anki',
@@ -201,6 +230,10 @@ const RAW_GROUPS: ReadonlyArray<{ heading: string; entries: RawEntry[] }> = [
 ];
 
 function resolveHref(slug: string): string {
+  const landingPageHref = LANDING_PAGE_HREFS.get(slug);
+  if (landingPageHref != null) {
+    return landingPageHref;
+  }
   const copy = CONVERT_LANDING_PAGES.get(slug);
   if (copy == null) {
     throw new Error(`Convert hub references unknown converter slug: ${slug}`);
