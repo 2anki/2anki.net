@@ -4238,7 +4238,7 @@ describe('UploadService.handleSyncUpload — zero-card Claude fallback', () => {
           }
           return Promise.resolve(undefined);
         }),
-      findJobById: vi.fn().mockResolvedValue(null),
+      findJobById: vi.fn().mockResolvedValue({ id: 7 }),
       deleteJob: vi.fn().mockResolvedValue(undefined),
     } as unknown as JobRepository;
   }
@@ -4828,7 +4828,7 @@ describe('UploadService.promoteClaudeJobToUpload — async fs reads', () => {
     const jobRepository = {
       create: vi.fn().mockResolvedValue(undefined),
       updateJobStatus: vi.fn().mockResolvedValue(undefined),
-      findJobById: vi.fn().mockResolvedValue(null),
+      findJobById: vi.fn().mockResolvedValue({ id: 7 }),
       deleteJob: vi.fn().mockResolvedValue(undefined),
     } as unknown as JobRepository;
 
@@ -4898,7 +4898,7 @@ describe('UploadService.promoteClaudeJobToUpload — async fs reads', () => {
     const jobRepository = {
       create: vi.fn().mockResolvedValue(undefined),
       updateJobStatus,
-      findJobById: vi.fn().mockResolvedValue(null),
+      findJobById: vi.fn().mockResolvedValue({ id: 7 }),
       deleteJob: vi.fn().mockResolvedValue(undefined),
     } as unknown as JobRepository;
     MockGeneratePackagesUseCase.mockImplementation(function () {
@@ -4952,7 +4952,7 @@ describe('UploadService.promoteClaudeJobToUpload — async fs reads', () => {
     const jobRepository = {
       create: vi.fn().mockResolvedValue(undefined),
       updateJobStatus,
-      findJobById: vi.fn().mockResolvedValue(null),
+      findJobById: vi.fn().mockResolvedValue({ id: 7 }),
       deleteJob: vi.fn().mockResolvedValue(undefined),
     } as unknown as JobRepository;
     MockGeneratePackagesUseCase.mockImplementation(function () {
@@ -5022,7 +5022,7 @@ describe('UploadService.promoteClaudeJobToUpload — async fs reads', () => {
     const jobRepository = {
       create: vi.fn().mockResolvedValue(undefined),
       updateJobStatus,
-      findJobById: vi.fn().mockResolvedValue(null),
+      findJobById: vi.fn().mockResolvedValue({ id: 7 }),
       deleteJob: vi.fn().mockResolvedValue(undefined),
     } as unknown as JobRepository;
     MockGeneratePackagesUseCase.mockImplementation(function () {
@@ -5072,11 +5072,11 @@ describe('UploadService.promoteClaudeJobToUpload — async fs reads', () => {
     const jobRepository = {
       create: vi.fn().mockResolvedValue(undefined),
       updateJobStatus: vi.fn().mockResolvedValue(undefined),
-      findJobById: vi.fn().mockImplementation(() => {
+      findJobById: vi.fn().mockResolvedValue({ id: 7 }),
+      deleteJob: vi.fn().mockImplementation(() => {
         resolveFind();
-        return Promise.resolve(null);
+        return Promise.resolve(undefined);
       }),
-      deleteJob: vi.fn().mockResolvedValue(undefined),
     } as unknown as JobRepository;
 
     MockGeneratePackagesUseCase.mockImplementation(function () {
@@ -5147,7 +5147,7 @@ describe('UploadService.promoteClaudeJobToUpload — async fs reads', () => {
     const jobRepository = {
       create: vi.fn().mockResolvedValue(undefined),
       updateJobStatus: vi.fn().mockResolvedValue(undefined),
-      findJobById: vi.fn().mockResolvedValue(null),
+      findJobById: vi.fn().mockResolvedValue({ id: 7 }),
       deleteJob: vi.fn().mockResolvedValue(undefined),
     } as unknown as JobRepository;
 
@@ -5219,7 +5219,7 @@ describe('UploadService.promoteClaudeJobToUpload — async fs reads', () => {
     const jobRepository = {
       create: vi.fn().mockResolvedValue(undefined),
       updateJobStatus: updateJobStatusMock,
-      findJobById: vi.fn().mockResolvedValue(null),
+      findJobById: vi.fn().mockResolvedValue({ id: 7 }),
       deleteJob: vi.fn().mockResolvedValue(undefined),
     } as unknown as JobRepository;
 
@@ -5285,7 +5285,7 @@ describe('UploadService.promoteClaudeJobToUpload — async fs reads', () => {
     const jobRepository = {
       create: vi.fn().mockResolvedValue(undefined),
       updateJobStatus: updateJobStatusMock,
-      findJobById: vi.fn().mockResolvedValue(null),
+      findJobById: vi.fn().mockResolvedValue({ id: 7 }),
       deleteJob: vi.fn().mockResolvedValue(undefined),
     } as unknown as JobRepository;
     const updateSpy = vi.fn().mockResolvedValue([]);
@@ -6542,7 +6542,7 @@ describe('UploadService.handleUpload — claude flag does not bypass the card li
       repo: {
         create,
         updateJobStatus: vi.fn().mockResolvedValue(undefined),
-        findJobById: vi.fn().mockResolvedValue(null),
+        findJobById: vi.fn().mockResolvedValue({ id: 7 }),
         deleteJob: vi.fn().mockResolvedValue(undefined),
       } as unknown as JobRepository,
       create,
@@ -12200,7 +12200,7 @@ describe('UploadService.handleUpload — the free AI credits gift', () => {
     return {
       create: vi.fn().mockResolvedValue(undefined),
       updateJobStatus: vi.fn().mockResolvedValue(undefined),
-      findJobById: vi.fn().mockResolvedValue(null),
+      findJobById: vi.fn().mockResolvedValue({ id: 7 }),
       deleteJob: vi.fn().mockResolvedValue(undefined),
     } as unknown as JobRepository;
   }

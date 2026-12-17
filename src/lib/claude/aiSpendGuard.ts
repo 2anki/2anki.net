@@ -41,6 +41,7 @@ import {
   boughtCreditsCover,
 } from './aiCredits/creditPaidUpload/boughtCredits';
 import { runOnBoughtCredits } from './aiCredits/creditPaidUpload/boughtCreditsFunding';
+import { conversionWasCancelled } from './conversionCancel';
 import {
   AI_GIFT_RESERVED_CREDITS_PER_CALL,
   giftExpiresAfterFirstUse,
@@ -70,6 +71,15 @@ export class AiCreditsExhaustedError extends HttpCodedError {
       402,
       'ai_credits_exhausted'
     );
+  }
+}
+
+// A cancelled job stops where a credit trip stops: no further calls, and the
+// cards already made are carried out as salvage, so it reuses that path.
+export class ConversionCancelledError extends AiCreditsExhaustedError {
+  constructor() {
+    super();
+    this.message = 'The conversion was cancelled.';
   }
 }
 
@@ -1005,6 +1015,16 @@ async function runHoldingGift<T>(
   }
 }
 
+// A call that waited in line for a hold may be admitted long after its job was
+// cancelled, so it reads the job again once it holds; refusing here releases
+// the hold, which turns the next waiter away the same way.
+async function runUnlessCancelled<T>(run: () => Promise<T>): Promise<T> {
+  if (await conversionWasCancelled()) {
+    throw new ConversionCancelledError();
+  }
+  return run();
+}
+
 // A call paid with credits runs once the recorded balance covers it beside
 // the holds of calls already running; while it covers a hold but the holds
 // are all taken, it waits in line and reads again when its turn comes (after
@@ -1023,7 +1043,9 @@ async function runOnCreditsWhenHeld<T>(
   maybeNotifyAlertForSubject(deps, subject, arrivedAt);
   const line = joinCreditLine(subject.userId);
   try {
-    return await takeTurnAndRun(deps, subject, line, run);
+    return await takeTurnAndRun(deps, subject, line, () =>
+      runUnlessCancelled(run)
+    );
   } finally {
     leaveCreditLine(subject.userId, line);
   }
@@ -1216,6 +1238,9 @@ export async function withAiBudget<T>(
   run: () => Promise<T>,
   deps?: AiBudgetDeps
 ): Promise<T> {
+  if (await conversionWasCancelled()) {
+    throw new ConversionCancelledError();
+  }
   const normalized = normalizeSubject(subject);
   if (normalized.kind === 'none') {
     return run();

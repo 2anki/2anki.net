@@ -1,6 +1,9 @@
 import { getEventsSink } from '../../services/events/eventsSinkInstance';
 import { WordLayoutChoiceError } from '../../lib/upload/wordLayoutChoice';
 import { takeCreditPaidStop } from '../../lib/claude/aiSpendGuard';
+import { runCancellableConversion } from '../../lib/claude/conversionCancel';
+import { getDatabase } from '../../data_layer';
+import { createJobCancelReader } from '../../data_layer/createJobCancelReader';
 import type { AiGiftMode } from '../../lib/claude/aiCredits/gift/giftBalance';
 import { filesLeftOutOfCreditPaidJob } from '../../lib/claude/aiCredits/creditPaidUpload/creditPaidMonthCards';
 import {
@@ -775,6 +778,21 @@ function pythonExitOf(err: unknown): UploadGenerationFailure['python'] {
   };
 }
 
+// A job row is what Cancel in My decks deletes, so a conversion run for a job
+// reads it before each Claude call; a conversion without one cannot be cancelled.
+function generationWorkOf(
+  task: UploadGenerationTask,
+  onProgress: (step: string) => void
+) {
+  const job = task.cancelWithJob;
+  if (job == null) return doGenerationWork(task, onProgress);
+  const jobCancelled = createJobCancelReader(getDatabase());
+  return runCancellableConversion(
+    { jobId: job.objectId, cancelled: () => jobCancelled(job) },
+    () => doGenerationWork(task, onProgress)
+  );
+}
+
 export async function runUploadGenerationInWorker(
   task: UploadGenerationTask,
   onProgress: (step: string) => void = () => {}
@@ -787,7 +805,7 @@ export async function runUploadGenerationInWorker(
       cardsHeldBack,
       emptyReason,
       rescueCandidates,
-    } = await doGenerationWork(task, onProgress);
+    } = await generationWorkOf(task, onProgress);
     return {
       ok: true,
       packages,

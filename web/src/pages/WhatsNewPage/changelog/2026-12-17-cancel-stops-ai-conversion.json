@@ -1,0 +1,6 @@
+{
+  "id": "2026-12-17-cancel-stops-ai-conversion",
+  "date": "2026-12-17",
+  "type": "fix",
+  "title": "Cancel in My decks stops an AI conversion and keeps the AI cards already made"
+}

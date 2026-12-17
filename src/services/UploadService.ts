@@ -56,6 +56,8 @@ import {
   decksToStore,
   type DeckToStore,
 } from '../lib/upload/decksToStore';
+import { runCancellableConversion } from '../lib/claude/conversionCancel';
+import type Package from '../lib/parser/Package';
 import {
   DUPLICATE_GUID_WARNING_RE,
   duplicateGuidWarning,
@@ -1744,20 +1746,35 @@ class UploadService {
     };
 
     const { deckInfoArrays, tripped, skippedFiles } =
-      await runClaudeRestartFiles(
-        htmlFiles,
-        mediaFiles,
-        workspaceDir,
-        fallbackNames,
-        settings,
-        generateOptions,
-        onProgress
+      await runCancellableConversion(
+        {
+          jobId: objectId,
+          cancelled: async () =>
+            (await this.jobRepository.findJobById(objectId, owner)) == null,
+        },
+        () =>
+          runClaudeRestartFiles(
+            htmlFiles,
+            mediaFiles,
+            workspaceDir,
+            fallbackNames,
+            settings,
+            generateOptions,
+            onProgress
+          )
       );
 
     const deckInfo = withUserNoteTypes(
       deckInfoArrays.flat().filter((d) => d.cards.length > 0),
       settings ?? new CardOption({})
     );
+    const cancelled = await this.jobWasCancelled(objectId, owner);
+    if (cancelled && deckInfo.length === 0) {
+      console.info('[UploadService] cancelled job ended with nothing kept', {
+        jobId: objectId,
+      });
+      return;
+    }
     if (deckInfo.length === 0) {
       throw tripped
         ? new AiCreditsExhaustedError()
@@ -1783,6 +1800,15 @@ class UploadService {
 
     await this.checkMonthlyCardLimit(owner, counted, paying);
     noteCardsLeftUncounted(objectId, decks, counted, funding);
+    if (cancelled) {
+      await this.promoteClaudeJobToUpload(objectId, owner, decks, counted);
+      console.info('[UploadService] cancelled job kept the cards Claude made', {
+        jobId: objectId,
+        decks: decks.length,
+        cards: cardsIn(decks),
+      });
+      return;
+    }
     // Credits with no plan ran out part-way: My decks says the deck covers
     // only part, as the first run does.
     const partOfJob =
@@ -2302,6 +2328,7 @@ class UploadService {
     }
     this.inFlightConversions.add(fingerprint);
     let retriedWithAi = false;
+    let jobRowRemovedHere = false;
     const title =
       files.length === 1 ? files[0].originalname : `${files.length} files`;
     try {
@@ -2351,9 +2378,21 @@ class UploadService {
           requestId: res.locals.requestId,
           anonymousPassId: getAnonymousPassId(res),
           ...creditContextOf(res),
+          cancelWithJob: { objectId: ws.id, owner },
         }
       )
       .then(async ({ packages, warnings, cardFingerprints }) => {
+        if (await this.jobWasCancelled(ws.id, owner)) {
+          await this.keepWhatClaudeMadeBeforeCancel(
+            ws,
+            { owner, ownerId, paying, funding },
+            settings,
+            packages,
+            cardFingerprints,
+            source
+          );
+          return;
+        }
         this.recordIssuedGuids(packages, ownerId, settings);
         this.recordUploadIdentityMetric(packages, ownerId);
         this.recordCardFingerprints(ownerId, cardFingerprints);
@@ -2412,6 +2451,7 @@ class UploadService {
           const counted = cardsCountedTowardMonth(admittedOnCredits, decks);
           await this.checkMonthlyCardLimit(owner, counted, paying);
           noteCardsLeftUncounted(ws.id, decks, counted, funding);
+          jobRowRemovedHere = true;
           await this.promoteClaudeJobToUpload(
             ws.id,
             owner,
@@ -2441,6 +2481,7 @@ class UploadService {
               source: this.resolveUploadSource(req),
             },
           });
+          jobRowRemovedHere = true;
           await this.jobRepository.deleteJob(ws.id, owner);
           this.inFlightConversions.delete(fingerprint);
           retriedWithAi = true;
@@ -2469,6 +2510,16 @@ class UploadService {
         }
       })
       .catch(async (err: unknown) => {
+        if (!jobRowRemovedHere && (await this.jobWasCancelled(ws.id, owner))) {
+          console.info(
+            '[UploadService] cancelled job ended with nothing kept',
+            {
+              jobId: ws.id,
+              kind: err instanceof Error ? err.name : 'unknown',
+            }
+          );
+          return;
+        }
         if (isWorkerTerminationError(err)) {
           console.info('[UploadService] async job interrupted by pool drain', {
             jobId: ws.id,
@@ -2521,6 +2572,72 @@ class UploadService {
       });
 
     return true;
+  }
+
+  // Cancel in My decks deletes the job row, from whichever process served it.
+  private async jobWasCancelled(objectId: string, owner: string) {
+    try {
+      return (await this.jobRepository.findJobById(objectId, owner)) == null;
+    } catch (error) {
+      console.warn(
+        '[UploadService] could not read whether the job was cancelled',
+        {
+          jobId: objectId,
+          name: error instanceof Error ? error.name : 'unknown',
+        }
+      );
+      return false;
+    }
+  }
+
+  // A cancelled job keeps the decks Claude made before the cancel, counted
+  // toward the month as an uncancelled job counts them. A deck the parser
+  // built is dropped, so cancelling never ships parser cards it did not ask
+  // for, and never starts the AI fallback.
+  private async keepWhatClaudeMadeBeforeCancel(
+    ws: Workspace,
+    account: {
+      owner: string;
+      ownerId: number | null;
+      paying: boolean;
+      funding: UploadCreditFunding;
+    },
+    settings: CardOption,
+    packages: Package[],
+    cardFingerprints: string[] | undefined,
+    source: UploadSource | null
+  ): Promise<void> {
+    const { owner, ownerId, paying, funding } = account;
+    const madeByClaude = packages.filter(
+      (p) => p.engine === 'claude' && (p.cardCount ?? 0) > 0
+    );
+    if (madeByClaude.length === 0) {
+      console.info('[UploadService] cancelled job ended with nothing kept', {
+        jobId: ws.id,
+      });
+      return;
+    }
+    this.recordIssuedGuids(madeByClaude, ownerId, settings);
+    this.recordUploadIdentityMetric(madeByClaude, ownerId);
+    this.recordCardFingerprints(ownerId, cardFingerprints);
+    const decks = await decksToStore(
+      ws.id,
+      ws.location,
+      madeByClaude.map((p) => ({
+        apkgPath: p.apkgPath,
+        cardCount: p.cardCount ?? 0,
+        engine: p.engine,
+      }))
+    );
+    const counted = cardsCountedTowardMonth(paidWithCredits(funding), decks);
+    await this.checkMonthlyCardLimit(owner, counted, paying);
+    noteCardsLeftUncounted(ws.id, decks, counted, funding);
+    await this.promoteClaudeJobToUpload(ws.id, owner, decks, counted, source);
+    console.info('[UploadService] cancelled job kept the cards Claude made', {
+      jobId: ws.id,
+      decks: decks.length,
+      cards: cardsIn(decks),
+    });
   }
 
   private canFallBackToClaude(
