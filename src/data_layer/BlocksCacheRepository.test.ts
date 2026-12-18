@@ -210,6 +210,27 @@ describe('BlocksCacheRepository', () => {
 
     expect(result).toBeUndefined();
   });
+
+  it.each([[''], ['not a date']])(
+    'get returns undefined when the lookup edit time %j cannot be read',
+    async (lastEditedAt) => {
+      await repo.save({
+        id: 'page-1',
+        owner: 'user-a',
+        payload,
+        createdAt: '2024-01-01',
+        lastEditedAt: '2024-01-02',
+      });
+
+      const result = await repo.get({
+        id: 'page-1',
+        owner: 'user-a',
+        lastEditedAt,
+      });
+
+      expect(result).toBeUndefined();
+    }
+  );
 });
 
 describe('BlocksCacheRepository fetch counter SQL', () => {
