@@ -84,6 +84,7 @@ export function DeckFeedbackPrompt({
   const [reason, setReason] = useState<ReasonTag | null>(null);
   const [dismissed, setDismissed] = useState(false);
   const tapSave = useRef<Promise<EmojiFeedbackReceipt | null> | null>(null);
+  const recordedReasons = useRef(new Set<ReasonTag>());
 
   const askedJobId = context?.jobId ?? null;
   const askedUploadId = context?.uploadId ?? null;
@@ -170,6 +171,8 @@ export function DeckFeedbackPrompt({
       return;
     }
     setReason(tag);
+    if (recordedReasons.current.has(tag)) return;
+    recordedReasons.current.add(tag);
     track(REASON_PICKED_EVENT, {
       reason: tag,
       job_id: askedJobId,

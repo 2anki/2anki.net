@@ -18,7 +18,7 @@
     "reasonWrongOrMissing": "Неверные или пропавшие карточки",
     "reasonEmptyDeck": "Пустая колода",
     "reasonSlow": "Слишком медленно",
-    "reasonLimit": "Упёрся в лимит",
+    "reasonLimit": "Достигнут лимит",
     "reasonOther": "Другое",
     "emailPlaceholder": "E-mail (необязательно)",
     "emailHint": "Используется только для ответа на этот отзыв.",

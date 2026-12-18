@@ -238,6 +238,11 @@ describe('EventsController', () => {
   it.each([
     ['a signed-in user', { userId: 5 }, 5],
     ['a signed-out visitor', { anonId: 'anon-x', consent: 'granted' }, null],
+    [
+      'a signed-out visitor without consent',
+      { anonId: 'anon-x', consent: 'denied' },
+      null,
+    ],
   ] as const)(
     'stores the low-rating reason from %s with its fixed tag',
     (_label, who, expectedUserId) => {

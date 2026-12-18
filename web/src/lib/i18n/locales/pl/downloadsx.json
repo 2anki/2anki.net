@@ -18,7 +18,7 @@
     "reasonWrongOrMissing": "Złe lub brakujące karty",
     "reasonEmptyDeck": "Pusta talia",
     "reasonSlow": "Za wolno",
-    "reasonLimit": "Trafiłem na limit",
+    "reasonLimit": "Osiągnięto limit",
     "reasonOther": "Coś innego",
     "emailPlaceholder": "E-mail (opcjonalnie)",
     "emailHint": "Używamy tylko po to, by wrócić do tej opinii.",

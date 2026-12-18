@@ -482,6 +482,15 @@ describe('DeckFeedbackPrompt — reason for a low tap', () => {
       ]);
     }
   );
+
+  it('records a reason once when the user unpicks and picks it again', () => {
+    render(<DeckFeedbackPrompt context={{ jobId: 9 }} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Something was off' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Empty deck' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Empty deck' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Empty deck' }));
+    expect(reasonEvents()).toHaveLength(1);
+  });
 });
 
 describe('DeckFeedbackPrompt — no upsell after feedback', () => {

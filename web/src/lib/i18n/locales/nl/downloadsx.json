@@ -16,7 +16,7 @@
     "error": "Kon dat niet verzenden.",
     "tryAgain": "Opnieuw proberen",
     "reasonWrongOrMissing": "Verkeerde of ontbrekende kaarten",
-    "reasonEmptyDeck": "Lege deck",
+    "reasonEmptyDeck": "Leeg deck",
     "reasonSlow": "Te traag",
     "reasonLimit": "Tegen een limiet aangelopen",
     "reasonOther": "Iets anders",
