@@ -3112,6 +3112,7 @@ class UploadService {
                 ...(totalEmptyBackCount > 0
                   ? { emptyBackCount: totalEmptyBackCount }
                   : {}),
+                ...((cardsHeldBack ?? 0) > 0 ? { cardsHeldBack } : {}),
               }
             );
       if (owner == null) {
@@ -4179,7 +4180,12 @@ class UploadService {
       deckName,
       apkg,
       source,
-      requestId
+      requestId,
+      {
+        droppedImageCount: 0,
+        imageDropReason: null,
+        ...((cardsHeldBack ?? 0) > 0 ? { cardsHeldBack } : {}),
+      }
     );
     if (downloadKey == null) {
       throw new Error('Could not persist the claimed deck');

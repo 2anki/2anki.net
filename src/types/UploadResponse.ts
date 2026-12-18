@@ -16,6 +16,7 @@ export interface UploadResponse {
   dropped_image_count: number | null;
   image_drop_reason: string | null;
   empty_back_count: number | null;
+  cards_held_back: number | null;
   skipped_ai_files: AiFileFailure[];
 }
 
@@ -32,6 +33,7 @@ export function toUploadResponse(row: Uploads): UploadResponse {
     dropped_image_count: row.dropped_image_count,
     image_drop_reason: row.image_drop_reason,
     empty_back_count: row.empty_back_count,
+    cards_held_back: row.cards_held_back,
     skipped_ai_files: parseStoredAiFileFailures(row.skipped_ai_files),
   };
 }

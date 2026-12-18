@@ -22,6 +22,7 @@ function makeRow(overrides: Partial<Uploads> = {}): Uploads {
     dropped_image_count: null,
     image_drop_reason: null,
     empty_back_count: null,
+    cards_held_back: null,
     skipped_ai_files: null,
     ...overrides,
   };

@@ -40,6 +40,7 @@ export interface UploadConversionMeta {
   droppedImageCount?: number;
   imageDropReason?: string | null;
   emptyBackCount?: number;
+  cardsHeldBack?: number;
   skippedAiFiles?: AiFileFailure[];
 }
 
@@ -180,6 +181,7 @@ class UploadRepository implements IUploadRepository {
       dropped_image_count: conversionMeta?.droppedImageCount ?? null,
       image_drop_reason: conversionMeta?.imageDropReason ?? null,
       empty_back_count: conversionMeta?.emptyBackCount ?? null,
+      cards_held_back: conversionMeta?.cardsHeldBack ?? null,
       skipped_ai_files: skippedAiFilesColumn(conversionMeta?.skippedAiFiles),
     });
   }

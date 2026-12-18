@@ -3651,6 +3651,50 @@ describe('UploadService.handleSyncUpload — card-limit enforcement', () => {
   });
 
   it.each([
+    { from: 'the web', body: {}, source: null },
+    { from: 'the iOS/Mac app', body: { source: 'app' }, source: 'app' },
+  ])(
+    'stores the held-back count on the My decks row of a signed-in upload from $from cut at the card limit',
+    async ({ body, source }) => {
+      const update = vi.fn().mockResolvedValue([] as Uploads[]);
+      MockGeneratePackagesUseCase.mockImplementation(function () {
+        return {
+          execute: vi.fn().mockResolvedValue({
+            packages: [
+              { name: 'deck', cardCount: 9, mcqCount: 0, mcqSkippedCount: 0 },
+            ],
+            warnings: [],
+            cardsHeldBack: 4,
+          }),
+        } as unknown as InstanceType<typeof GeneratePackagesUseCase>;
+      });
+
+      const service = new UploadService(
+        { ...buildRepository(), update },
+        {} as JobRepository,
+        buildUsersRepo(),
+        ...fakeUploadServiceDeps()
+      );
+      const { res } = buildResponse();
+      (res.locals as Record<string, unknown>).owner = 42;
+
+      await service.handleUpload(
+        buildRequest({ body } as Partial<express.Request>),
+        res
+      );
+
+      expect(update).toHaveBeenCalledWith(
+        42,
+        'deck',
+        expect.any(String),
+        expect.any(Number),
+        source,
+        { droppedImageCount: 0, imageDropReason: null, cardsHeldBack: 4 }
+      );
+    }
+  );
+
+  it.each([
     { notionEmptyBackCount: 3, expected: 'notion' },
     { notionEmptyBackCount: 1, expected: undefined },
   ])(
@@ -9165,6 +9209,35 @@ describe('UploadService.handleSyncUpload — anonymous partial delivery', () => 
       });
     }
   );
+
+  it('stores the held-back count on the My decks row of a claimed deck cut again', async () => {
+    mockPartial([{ name: 'deck', cardCount: 21 }], 9);
+    const update = vi.fn().mockResolvedValue([] as Uploads[]);
+    const service = new UploadService(
+      { ...buildRepository(), update },
+      {} as JobRepository,
+      buildUsersRepo(),
+      ...fakeUploadServiceDeps({ heldDeck: new InMemoryHeldDeckRepository() })
+    );
+
+    await service.convertHeldFileForOwner(
+      '4242',
+      heldSourceFile(),
+      true,
+      null,
+      'claim',
+      null
+    );
+
+    expect(update).toHaveBeenCalledWith(
+      4242,
+      'deck',
+      expect.any(String),
+      expect.any(Number),
+      null,
+      { droppedImageCount: 0, imageDropReason: null, cardsHeldBack: 9 }
+    );
+  });
 
   it('never holds a PDF question, so the claim of a deck made while asking builds page pairs', async () => {
     mockGetFeatureFlag.mockResolvedValue(false);

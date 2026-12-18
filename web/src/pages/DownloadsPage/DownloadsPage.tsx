@@ -131,6 +131,13 @@ function isStoppableStatus(status: string): boolean {
   return status !== 'started' && !status.startsWith('step');
 }
 
+function isCutDeckRow(row: DeckRow): boolean {
+  if (row.kind === 'job')
+    return parseMonthlyLimitPartialPayload(row.job) != null;
+  if (row.kind === 'file') return (row.upload.cards_held_back ?? 0) > 0;
+  return false;
+}
+
 function feedbackContextForRow(row: DeckRow): DeckFeedbackContext {
   if (row.kind === 'job') {
     return { jobId: row.job.id, inputFormat: row.source };
@@ -548,9 +555,7 @@ export function DownloadsPage({ setError }: Readonly<DownloadsPageProps>) {
 
   const markDownloaded = (row: DeckRow) => {
     setHasDownloaded(true);
-    setDownloadedCutDeck(
-      row.kind === 'job' && parseMonthlyLimitPartialPayload(row.job) != null
-    );
+    setDownloadedCutDeck(isCutDeckRow(row));
     setRatedContext(feedbackContextForRow(row));
   };
 
