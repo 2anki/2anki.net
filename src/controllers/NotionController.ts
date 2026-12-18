@@ -8,6 +8,7 @@ import {
 } from '../lib/workerTermination';
 import {
   CONVERSION_PROCESS_CRASHED_REASON,
+  jobFailureReasonCode,
   jobFailureReasonFromError,
 } from '../usecases/jobs/jobFailureReason';
 import {
@@ -572,12 +573,24 @@ class NotionController {
           pageId: id,
           error: err,
         });
-        await jobRepository.updateJobStatus(
+        const failedJob = await jobRepository.updateJobStatus(
           id,
           owner,
           'failed',
           jobFailureReasonFromError(err, id)
         );
+        if (failedJob == null) {
+          return;
+        }
+        track('conversion_failed', {
+          userId: funnelUserId(owner),
+          anonymousId: safeString(anonId) ?? null,
+          props: {
+            source: conversionSourceFromType(type),
+            signup_origin: parseFirstTouch(cookies?.first_touch).signupOrigin,
+            reason: jobFailureReasonCode(err),
+          },
+        });
       });
 
       return res.status(202).json({ jobId: job.id, restarted });

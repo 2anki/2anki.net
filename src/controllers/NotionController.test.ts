@@ -890,6 +890,70 @@ describe('NotionController', () => {
       consoleErrorSpy.mockRestore();
     });
 
+    it('tracks conversion_failed when an unexpected worker rejection marks the job failed', async () => {
+      setupConvertMocks();
+      res.locals = { owner: '42' };
+      const updateJobStatus = vi
+        .fn()
+        .mockResolvedValue({ id: 77, status: 'failed' });
+      (JobRepository as unknown as Mock).mockImplementation(function () {
+        return {
+          updateJobStatus,
+        };
+      });
+      const consoleErrorSpy = vi
+        .spyOn(console, 'error')
+        .mockImplementation(() => undefined);
+      (runConversion as Mock).mockRejectedValue(
+        Object.assign(new Error('worker timed out'), {
+          code: 'WORKER_TIMEOUT',
+        })
+      );
+
+      await controller.convert(req as express.Request, res as express.Response);
+
+      await new Promise((resolve) => setTimeout(resolve, 10));
+      expect(track).toHaveBeenCalledWith('conversion_failed', {
+        userId: 42,
+        anonymousId: null,
+        props: expect.objectContaining({
+          source: 'notion',
+          reason: 'worker_timeout',
+        }),
+      });
+      consoleErrorSpy.mockRestore();
+    });
+
+    it('tracks no conversion_failed when the rejected job had already finished', async () => {
+      setupConvertMocks();
+      res.locals = { owner: '42' };
+      const updateJobStatus = vi.fn().mockResolvedValue(undefined);
+      (JobRepository as unknown as Mock).mockImplementation(function () {
+        return {
+          updateJobStatus,
+        };
+      });
+      const consoleErrorSpy = vi
+        .spyOn(console, 'error')
+        .mockImplementation(() => undefined);
+      (runConversion as Mock).mockRejectedValue(new Error('late boom'));
+
+      await controller.convert(req as express.Request, res as express.Response);
+
+      await new Promise((resolve) => setTimeout(resolve, 10));
+      expect(updateJobStatus).toHaveBeenCalledWith(
+        'page-abc',
+        '42',
+        'failed',
+        expect.any(String)
+      );
+      expect(track).not.toHaveBeenCalledWith(
+        'conversion_failed',
+        expect.anything()
+      );
+      consoleErrorSpy.mockRestore();
+    });
+
     it('marks the job interrupted when the worker is killed by a pool drain', async () => {
       setupConvertMocks();
       const updateJobStatus = vi.fn().mockResolvedValue(undefined);
