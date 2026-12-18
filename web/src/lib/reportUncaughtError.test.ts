@@ -212,6 +212,57 @@ describe('unhandled promise rejections', () => {
   );
 });
 
+describe('browser network errors with no stack', () => {
+  function networkError(): Error {
+    const error = new Error('A network error occurred.');
+    error.name = 'NetworkError';
+    return error;
+  }
+
+  function stacklessNetworkError(): Error {
+    const error = networkError();
+    Object.defineProperty(error, 'stack', { value: '' });
+    return error;
+  }
+
+  it('skips a stack-less NetworkError rejection', () => {
+    rejectUnhandled(stacklessNetworkError());
+
+    expect(sentReports()).toEqual([]);
+  });
+
+  it('skips a stack-less rejection with the browser network message', () => {
+    const error = new Error('A network error occurred.');
+    Object.defineProperty(error, 'stack', { value: undefined });
+    rejectUnhandled(error);
+
+    expect(sentReports()).toEqual([]);
+  });
+
+  it('still reports a NetworkError whose stack runs through our code', () => {
+    rejectUnhandled(
+      withStack(
+        networkError(),
+        `NetworkError: A network error occurred.\n    at load (${ourScript()}:1:2)`
+      )
+    );
+
+    expect(sentReports()).toEqual([
+      expect.objectContaining({ message: 'A network error occurred.' }),
+    ]);
+  });
+
+  it('still reports a stack-less error with another message', () => {
+    const error = new Error('deck id missing');
+    Object.defineProperty(error, 'stack', { value: '' });
+    rejectUnhandled(error);
+
+    expect(sentReports()).toEqual([
+      expect.objectContaining({ message: 'deck id missing' }),
+    ]);
+  });
+});
+
 describe('the noise earlier changes stopped reporting stays out', () => {
   function tagged(message: string, status: number, method = 'POST') {
     return Object.assign(new Error(message), { status, method });

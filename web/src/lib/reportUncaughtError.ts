@@ -11,6 +11,7 @@ import { reportClientError } from './reportClientError';
 const MAX_REPORTS_PER_PAGE_LOAD = 5;
 const EXTENSION_URL = /\b[a-z-]*extension:\/\//i;
 const STACK_URL = /\b(https?:\/\/[^\s)'"]+)/g;
+const BROWSER_NETWORK_MESSAGE = 'A network error occurred.';
 const UNREPORTED_NAMES = new Set(['NotReadableError']);
 
 const reportedKeys = new Set<string>();
@@ -41,8 +42,16 @@ function stackRunsElsewhere(stack: string | undefined): boolean {
   return urls.length > 0 && !urls.some(fromOurOrigin);
 }
 
+function isBrowserNetworkNoise(error: Error): boolean {
+  if (error.stack != null && error.stack !== '') return false;
+  return (
+    error.name === 'NetworkError' || error.message === BROWSER_NETWORK_MESSAGE
+  );
+}
+
 function reportUncaught(error: Error, kind: UncaughtKind): void {
   if (UNREPORTED_NAMES.has(error.name)) return;
+  if (isBrowserNetworkNoise(error)) return;
   if (stackRunsElsewhere(error.stack)) return;
   const key = `${error.name}: ${error.message}`;
   if (reportedKeys.has(key)) return;
