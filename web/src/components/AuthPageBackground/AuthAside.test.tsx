@@ -41,4 +41,27 @@ describe('AuthPageBackground', () => {
     expect(screen.getByText('form')).toBeInTheDocument();
     expect(screen.getByRole('figure')).toBeInTheDocument();
   });
+
+  it('centres the form in a single column when there is no aside', () => {
+    const { container } = render(
+      <AuthPageBackground>
+        <p>form</p>
+      </AuthPageBackground>
+    );
+    expect(screen.getByText('form')).toBeInTheDocument();
+    expect(container.querySelector('[class*="aside"]')).toBeNull();
+    expect(container.querySelector('[class*="gridSingle"]')).not.toBeNull();
+  });
+
+  it('keeps the two-column grid when an aside is given', () => {
+    const { container } = render(
+      <AuthPageBackground aside={<SignUpBenefits />}>
+        <p>form</p>
+      </AuthPageBackground>
+    );
+    expect(
+      screen.getByRole('complementary', { name: 'With a free account' })
+    ).toBeInTheDocument();
+    expect(container.querySelector('[class*="gridSingle"]')).toBeNull();
+  });
 });

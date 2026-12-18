@@ -12,6 +12,11 @@
   align-items: start;
 }
 
+.gridSingle {
+  grid-template-columns: minmax(0, 440px);
+  justify-content: center;
+}
+
 .main {
   min-width: 0;
 }

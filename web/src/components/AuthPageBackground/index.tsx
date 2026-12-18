@@ -9,7 +9,11 @@ interface Props {
 export function AuthPageBackground({ children, aside }: Readonly<Props>) {
   return (
     <div className={styles.root}>
-      <div className={styles.grid}>
+      <div
+        className={
+          aside == null ? `${styles.grid} ${styles.gridSingle}` : styles.grid
+        }
+      >
         <div className={styles.main}>{children}</div>
         {aside != null && <div className={styles.aside}>{aside}</div>}
       </div>
