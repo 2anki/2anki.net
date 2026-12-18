@@ -9201,6 +9201,35 @@ describe('UploadService.handleSyncUpload — anonymous partial delivery', () => 
     }
   );
 
+  it('stores the held-back count on the My decks row of a claimed deck cut again', async () => {
+    mockPartial([{ name: 'deck', cardCount: 21 }], 9);
+    const update = vi.fn().mockResolvedValue([] as Uploads[]);
+    const service = new UploadService(
+      { ...buildRepository(), update },
+      {} as JobRepository,
+      buildUsersRepo(),
+      ...fakeUploadServiceDeps({ heldDeck: new InMemoryHeldDeckRepository() })
+    );
+
+    await service.convertHeldFileForOwner(
+      '4242',
+      heldSourceFile(),
+      true,
+      null,
+      'claim',
+      null
+    );
+
+    expect(update).toHaveBeenCalledWith(
+      4242,
+      'deck',
+      expect.any(String),
+      expect.any(Number),
+      null,
+      { droppedImageCount: 0, imageDropReason: null, cardsHeldBack: 9 }
+    );
+  });
+
   it('never holds a PDF question, so the claim of a deck made while asking builds page pairs', async () => {
     mockGetFeatureFlag.mockResolvedValue(false);
     const execute = mockPartial([{ name: 'deck', cardCount: 21 }], 9);

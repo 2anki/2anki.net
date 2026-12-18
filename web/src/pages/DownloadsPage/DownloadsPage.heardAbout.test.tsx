@@ -241,6 +241,15 @@ describe('DownloadsPage where-did-you-hear question', () => {
       expect(screen.queryByText(QUESTION)).not.toBeInTheDocument();
     });
 
+    it('does not show the deck rating after an upload cut at the card limit', async () => {
+      mockGetHeardAboutAsk.mockResolvedValue(false);
+      mockUploads = [buildUpload({ cards_held_back: 40 })];
+      await downloadUpload();
+
+      expect(screen.queryByText(FEEDBACK)).not.toBeInTheDocument();
+      expect(screen.queryByText(QUESTION)).not.toBeInTheDocument();
+    });
+
     it('still asks after an upload that was not cut', async () => {
       mockUploads = [buildUpload({ cards_held_back: null })];
       await downloadUpload();
