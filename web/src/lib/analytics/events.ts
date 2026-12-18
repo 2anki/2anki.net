@@ -1,6 +1,7 @@
 export const KNOWN_EVENTS = new Set([
   'happy_score_ask_shown',
   'deck_feedback_tapped',
+  'deck_feedback_reason_picked',
   'heard_about_asked',
   'upload_started',
   'upload_submitted',

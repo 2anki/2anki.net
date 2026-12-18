@@ -50,6 +50,7 @@ export const KNOWN_EVENTS = new Set([
   'vision_photo_converted',
   'happy_score_ask_shown',
   'deck_feedback_tapped',
+  'deck_feedback_reason_picked',
   'heard_about_asked',
   'heard_about_answered',
   'heard_about_dismissed',

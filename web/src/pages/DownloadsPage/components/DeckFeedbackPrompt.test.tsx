@@ -31,6 +31,7 @@ import {
   DeckFeedbackPrompt,
   DISMISSED_SUPPRESSION_MS,
   isDeckFeedbackSuppressed,
+  NEGATIVE_REASONS,
   tagComment,
 } from './DeckFeedbackPrompt';
 
@@ -189,7 +190,9 @@ describe('DeckFeedbackPrompt', () => {
   it('tags the comment with the reason chip the user picked', async () => {
     render(<DeckFeedbackPrompt />);
     fireEvent.click(screen.getByRole('button', { name: 'Something was off' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Images missing' }));
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Wrong or missing cards' })
+    );
     fireEvent.change(
       screen.getByRole('textbox', { name: 'What went wrong?' }),
       {
@@ -201,7 +204,7 @@ describe('DeckFeedbackPrompt', () => {
       expect(submitEmojiFeedback).toHaveBeenCalledWith(
         1,
         'downloads/deck_done',
-        '[images_missing] captions vanished',
+        '[wrong_or_missing_cards] captions vanished',
         'free@example.com',
         undefined
       );
@@ -211,7 +214,7 @@ describe('DeckFeedbackPrompt', () => {
   it('sends the reason tag alone when the user picks a chip and skips the text', async () => {
     render(<DeckFeedbackPrompt />);
     fireEvent.click(screen.getByRole('button', { name: 'Something was off' }));
-    const chip = screen.getByRole('button', { name: 'Too few cards' });
+    const chip = screen.getByRole('button', { name: 'Empty deck' });
     fireEvent.click(chip);
     expect(chip).toHaveAttribute('aria-pressed', 'true');
     fireEvent.click(screen.getByRole('button', { name: 'Skip' }));
@@ -219,7 +222,7 @@ describe('DeckFeedbackPrompt', () => {
       expect(submitEmojiFeedback).toHaveBeenCalledWith(
         1,
         'downloads/deck_done',
-        '[too_few_cards]',
+        '[empty_deck]',
         'free@example.com',
         undefined
       );
@@ -230,7 +233,7 @@ describe('DeckFeedbackPrompt', () => {
     render(<DeckFeedbackPrompt />);
     fireEvent.click(screen.getByRole('button', { name: 'Yes, it worked' }));
     expect(
-      screen.queryByRole('button', { name: 'Images missing' })
+      screen.queryByRole('button', { name: 'Wrong or missing cards' })
     ).not.toBeInTheDocument();
   });
 
@@ -258,8 +261,8 @@ describe('DeckFeedbackPrompt', () => {
   it('tagComment trims, caps, and prefixes', () => {
     expect(tagComment(null, '  hi  ')).toBe('hi');
     expect(tagComment('other', '')).toBe('[other]');
-    expect(tagComment('wrong_cards', 'x'.repeat(2500))).toHaveLength(
-      '[wrong_cards] '.length + 2000
+    expect(tagComment('slow', 'x'.repeat(2500))).toHaveLength(
+      '[slow] '.length + 2000
     );
   });
 
@@ -355,6 +358,109 @@ describe('DeckFeedbackPrompt — rating saved on the first tap', () => {
     expect(await screen.findByText('Feedback received.')).toBeInTheDocument();
     expect(followUpEmojiFeedback).not.toHaveBeenCalled();
     expect(submitEmojiFeedback).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('DeckFeedbackPrompt — reason for a low tap', () => {
+  const reasonEvents = () =>
+    mockTrack.mock.calls.filter(
+      ([name]) => name === 'deck_feedback_reason_picked'
+    );
+
+  it('offers the five fixed reasons after a low tap', () => {
+    render(<DeckFeedbackPrompt />);
+    fireEvent.click(screen.getByRole('button', { name: 'Something was off' }));
+    const labels = [
+      'Wrong or missing cards',
+      'Empty deck',
+      'Too slow',
+      'Hit a limit',
+      'Something else',
+    ];
+    for (const name of labels) {
+      expect(screen.getByRole('button', { name })).toHaveAttribute(
+        'aria-pressed',
+        'false'
+      );
+    }
+    expect(NEGATIVE_REASONS.map((item) => item.tag)).toEqual([
+      'wrong_or_missing_cards',
+      'empty_deck',
+      'slow',
+      'limit',
+      'other',
+    ]);
+  });
+
+  it.each([
+    ['Wrong or missing cards', 'wrong_or_missing_cards'],
+    ['Empty deck', 'empty_deck'],
+    ['Too slow', 'slow'],
+    ['Hit a limit', 'limit'],
+    ['Something else', 'other'],
+  ])('records the %s reason the moment it is picked', (label, tag) => {
+    render(<DeckFeedbackPrompt context={{ jobId: 12, uploadId: 4 }} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Something was off' }));
+    fireEvent.click(screen.getByRole('button', { name: label }));
+    expect(reasonEvents()).toEqual([
+      [
+        'deck_feedback_reason_picked',
+        { reason: tag, job_id: 12, upload_id: 4 },
+      ],
+    ]);
+  });
+
+  it('keeps the picked reason when the user closes the card instead of sending', () => {
+    render(<DeckFeedbackPrompt />);
+    fireEvent.click(screen.getByRole('button', { name: 'Something was off' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Hit a limit' }));
+    fireEvent.click(screen.getByLabelText('Dismiss'));
+    expect(reasonEvents()).toEqual([
+      [
+        'deck_feedback_reason_picked',
+        { reason: 'limit', job_id: null, upload_id: null },
+      ],
+    ]);
+    expect(followUpEmojiFeedback).not.toHaveBeenCalled();
+  });
+
+  it('records no free text with the reason', () => {
+    render(<DeckFeedbackPrompt />);
+    fireEvent.click(screen.getByRole('button', { name: 'Something was off' }));
+    fireEvent.change(screen.getByLabelText('What went wrong?'), {
+      target: { value: 'my private notes' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Too slow' }));
+    expect(JSON.stringify(reasonEvents())).not.toContain('my private notes');
+  });
+
+  it('records nothing when the user unpicks a reason', () => {
+    render(<DeckFeedbackPrompt />);
+    fireEvent.click(screen.getByRole('button', { name: 'Something was off' }));
+    const chip = screen.getByRole('button', { name: 'Empty deck' });
+    fireEvent.click(chip);
+    fireEvent.click(chip);
+    expect(chip).toHaveAttribute('aria-pressed', 'false');
+    expect(reasonEvents()).toHaveLength(1);
+  });
+
+  it('records no reason when the user skips without picking one', async () => {
+    render(<DeckFeedbackPrompt />);
+    fireEvent.click(screen.getByRole('button', { name: 'Something was off' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Skip' }));
+    expect(
+      await screen.findByText("We'll look at this deck.")
+    ).toBeInTheDocument();
+    expect(reasonEvents()).toEqual([]);
+  });
+
+  it('records no reason on the positive path', () => {
+    render(<DeckFeedbackPrompt />);
+    fireEvent.click(screen.getByRole('button', { name: 'Yes, it worked' }));
+    expect(
+      screen.queryByRole('button', { name: 'Too slow' })
+    ).not.toBeInTheDocument();
+    expect(reasonEvents()).toEqual([]);
   });
 });
 

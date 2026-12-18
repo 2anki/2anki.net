@@ -12,15 +12,17 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 export const DISMISSED_SUPPRESSION_MS = 90 * DAY_MS;
 export const ANSWERED_SUPPRESSION_MS = 180 * DAY_MS;
 export const HAPPY_SCORE_ASK_EVENT = 'happy_score_ask_shown';
+export const REASON_PICKED_EVENT = 'deck_feedback_reason_picked';
 const FEEDBACK_PAGE = 'downloads/deck_done';
 const POSITIVE_RATING = 5;
 const NEGATIVE_RATING = 1;
 const COMMENT_MAX = 2000;
 
 export const NEGATIVE_REASONS = [
-  { tag: 'images_missing', labelKey: 'feedback.reasonImagesMissing' },
-  { tag: 'wrong_cards', labelKey: 'feedback.reasonWrongCards' },
-  { tag: 'too_few_cards', labelKey: 'feedback.reasonTooFewCards' },
+  { tag: 'wrong_or_missing_cards', labelKey: 'feedback.reasonWrongOrMissing' },
+  { tag: 'empty_deck', labelKey: 'feedback.reasonEmptyDeck' },
+  { tag: 'slow', labelKey: 'feedback.reasonSlow' },
+  { tag: 'limit', labelKey: 'feedback.reasonLimit' },
   { tag: 'other', labelKey: 'feedback.reasonOther' },
 ] as const;
 
@@ -162,6 +164,19 @@ export function DeckFeedbackPrompt({
     setStage({ kind: 'follow-up', rating: NEGATIVE_RATING });
   };
 
+  const toggleReason = (tag: ReasonTag) => {
+    if (reason === tag) {
+      setReason(null);
+      return;
+    }
+    setReason(tag);
+    track(REASON_PICKED_EVENT, {
+      reason: tag,
+      job_id: askedJobId,
+      upload_id: askedUploadId,
+    });
+  };
+
   const reasonFor = (rating: number): ReasonTag | null =>
     rating === NEGATIVE_RATING ? reason : null;
 
@@ -221,11 +236,7 @@ export function DeckFeedbackPrompt({
                   type="button"
                   className={`${styles.reason} ${reason === item.tag ? styles.reasonSelected : ''}`}
                   aria-pressed={reason === item.tag}
-                  onClick={() =>
-                    setReason((current) =>
-                      current === item.tag ? null : item.tag
-                    )
-                  }
+                  onClick={() => toggleReason(item.tag)}
                 >
                   {t(item.labelKey)}
                 </button>
