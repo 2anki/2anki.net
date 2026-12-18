@@ -1,0 +1,6 @@
+{
+  "id": "2026-12-18-image-occlusion-notion-import-latest-page",
+  "date": "2026-12-18",
+  "type": "fix",
+  "title": "Image occlusion import from Notion shows your page as it is now, including edits made after an earlier conversion"
+}

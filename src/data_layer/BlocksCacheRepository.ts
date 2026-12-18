@@ -40,10 +40,14 @@ export class BlocksCacheRepository implements IBlocksCacheRepository {
     owner,
     lastEditedAt,
   }: BlocksCacheLookup): Promise<ListBlockChildrenResponse | undefined> {
+    const editedAt = new Date(lastEditedAt);
+    if (Number.isNaN(editedAt.getTime())) {
+      return undefined;
+    }
     const cache: Blocks = await this.database(this.table)
       .where({ object_id: id, owner })
       .first();
-    if (!cache || new Date(lastEditedAt) > new Date(cache.last_edited_time)) {
+    if (!cache || editedAt > new Date(cache.last_edited_time)) {
       return undefined;
     }
     this.bumpFetch(id, owner);
