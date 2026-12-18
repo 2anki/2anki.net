@@ -35,6 +35,8 @@ import {
   tagComment,
 } from './DeckFeedbackPrompt';
 
+import { VISITOR_STATES } from '../../../test/visitorStates';
+
 const SUPPRESSED_UNTIL_KEY = '2anki_deck_feedback_suppressed_until';
 
 const freeUser = {
@@ -462,6 +464,24 @@ describe('DeckFeedbackPrompt — reason for a low tap', () => {
     ).not.toBeInTheDocument();
     expect(reasonEvents()).toEqual([]);
   });
+
+  it.each(VISITOR_STATES.map((state) => [state.name, state] as const))(
+    'records the picked reason for %s',
+    (_name, state) => {
+      mockUseUserLocals.mockReturnValue({ data: state.userLocals });
+      render(<DeckFeedbackPrompt context={{ jobId: 9 }} />);
+      fireEvent.click(
+        screen.getByRole('button', { name: 'Something was off' })
+      );
+      fireEvent.click(screen.getByRole('button', { name: 'Empty deck' }));
+      expect(reasonEvents()).toEqual([
+        [
+          'deck_feedback_reason_picked',
+          { reason: 'empty_deck', job_id: 9, upload_id: null },
+        ],
+      ]);
+    }
+  );
 });
 
 describe('DeckFeedbackPrompt — no upsell after feedback', () => {
