@@ -235,6 +235,38 @@ describe('EventsController', () => {
     }
   );
 
+  it.each([
+    ['a signed-in user', { userId: 5 }, 5],
+    ['a signed-out visitor', { anonId: 'anon-x', consent: 'granted' }, null],
+    [
+      'a signed-out visitor without consent',
+      { anonId: 'anon-x', consent: 'denied' },
+      null,
+    ],
+  ] as const)(
+    'stores the low-rating reason from %s with its fixed tag',
+    (_label, who, expectedUserId) => {
+      const { controller, req, res, sink, executeSpy } = buildMocks(who);
+      const recordSpy = vi.spyOn(sink, 'record');
+      req.body = {
+        name: 'deck_feedback_reason_picked',
+        props: { reason: 'empty_deck', job_id: 12, upload_id: null },
+      };
+      controller.track(req, res);
+      expect(res.status).toHaveBeenCalledWith(202);
+      expect(executeSpy).toHaveBeenCalledWith(
+        expect.objectContaining({ unknown: false })
+      );
+      expect(recordSpy).toHaveBeenCalledWith(
+        expect.objectContaining({
+          name: 'deck_feedback_reason_picked',
+          user_id: expectedUserId,
+          props: { reason: 'empty_deck', job_id: 12, upload_id: null },
+        })
+      );
+    }
+  );
+
   it('known events are NOT tagged unknown', () => {
     const { controller, req, res, executeSpy } = buildMocks({ userId: 1 });
     req.body = { name: 'deck_downloaded' };
