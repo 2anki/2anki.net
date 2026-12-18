@@ -224,11 +224,11 @@ function slideListMarker(lines: PdfLine[], index: number): RegExp {
     : SLIDE_LIST_MARKER;
 }
 
-export function synthesizeCardsFromPdfHeadings(
-  pages: PdfPage[],
-  deckName: string
-): PdfCard[] {
-  const tag = deckName.replace(/\s+/g, '_');
+interface ClassifiedPdfLine extends PdfLine {
+  isHeading: boolean;
+}
+
+function classifyLines(pages: PdfPage[]): ClassifiedPdfLine[] {
   const slideDeck = isSlideDeck(pages);
   const lines: PdfLine[] = pages.flatMap((page, pageIndex) => {
     const textLines = pageLines(page);
@@ -239,46 +239,105 @@ export function synthesizeCardsFromPdfHeadings(
   const listMarker = (index: number): RegExp =>
     slideDeck ? slideListMarker(lines, index) : LIST_MARKER;
 
-  const cards: PdfCard[] = [];
-  let front: string | null = null;
-  let frontPageIndex = 0;
-  let body: string[] = [];
   let previousBodyLine: string | undefined;
+  return lines.map((line, index) => {
+    const isHeading = isHeadingLine(
+      line.text,
+      () => listMarker(index),
+      lines[index + 1]?.text,
+      lines[index - 1]?.text,
+      previousBodyLine
+    );
+    previousBodyLine = isHeading ? undefined : line.text;
+    return { ...line, isHeading };
+  });
+}
 
-  const flushCard = () => {
-    if (front != null && body.length > 0) {
+function deckTag(deckName: string): string {
+  return deckName.replace(/\s+/g, '_');
+}
+
+interface OpenCard {
+  front: string;
+  pageIndex: number;
+  lastPageIndex: number;
+  body: string[];
+}
+
+function collectCards(deckName: string) {
+  const tag = deckTag(deckName);
+  const cards: PdfCard[] = [];
+  const flush = (open: OpenCard | null) => {
+    if (open != null && open.body.length > 0) {
       cards.push({
-        front,
-        back: body.join('\n'),
+        front: open.front,
+        back: open.body.join('\n'),
         tags: [tag],
-        pageIndex: frontPageIndex,
+        pageIndex: open.pageIndex,
       });
     }
   };
+  return { cards, flush };
+}
 
-  lines.forEach(({ text, pageIndex }, index) => {
-    if (
-      isHeadingLine(
-        text,
-        () => listMarker(index),
-        lines[index + 1]?.text,
-        lines[index - 1]?.text,
-        previousBodyLine
-      )
-    ) {
-      flushCard();
-      front = text;
-      frontPageIndex = pageIndex;
-      body = [];
-      previousBodyLine = undefined;
-    } else {
-      if (front != null) {
-        body.push(text);
-      }
-      previousBodyLine = text;
+function openCard(front: string, pageIndex: number): OpenCard {
+  return { front, pageIndex, lastPageIndex: pageIndex, body: [] };
+}
+
+export function synthesizeCardsFromPdfHeadings(
+  pages: PdfPage[],
+  deckName: string
+): PdfCard[] {
+  const { cards, flush } = collectCards(deckName);
+  let open: OpenCard | null = null;
+
+  for (const { text, pageIndex, isHeading } of classifyLines(pages)) {
+    if (isHeading) {
+      flush(open);
+      open = openCard(text, pageIndex);
+    } else if (open != null) {
+      open.body.push(text);
     }
-  });
-  flushCard();
+  }
+  flush(open);
 
   return cards;
+}
+
+function pageFront(label: string, pageIndex: number): string {
+  return `${label} (page ${pageIndex + 1})`;
+}
+
+export function synthesizeCardsFromPdfPages(
+  pages: PdfPage[],
+  deckName: string
+): PdfCard[] {
+  const { cards, flush } = collectCards(deckName);
+  let open: OpenCard | null = null;
+  let heading: string | null = null;
+
+  for (const { text, pageIndex, isHeading } of classifyLines(pages)) {
+    if (isHeading) {
+      flush(open);
+      heading = text;
+      open = openCard(text, pageIndex);
+      continue;
+    }
+    if (
+      open == null ||
+      (open.lastPageIndex !== pageIndex && open.body.length > 0)
+    ) {
+      flush(open);
+      open = openCard(pageFront(heading ?? deckName, pageIndex), pageIndex);
+    }
+    open.body.push(text);
+    open.lastPageIndex = pageIndex;
+  }
+  flush(open);
+
+  return cards;
+}
+
+export function countPagesWithText(pages: PdfPage[]): number {
+  return pages.filter((page) => pageLines(page).length > 0).length;
 }
