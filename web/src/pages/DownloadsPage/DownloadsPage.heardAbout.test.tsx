@@ -1,4 +1,10 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react';
 import '@testing-library/jest-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MemoryRouter } from 'react-router-dom';
@@ -246,8 +252,18 @@ describe('DownloadsPage where-did-you-hear question', () => {
       mockUploads = [buildUpload({ cards_held_back: 40 })];
       await downloadUpload();
 
+      await act(async () => {});
+
       expect(screen.queryByText(FEEDBACK)).not.toBeInTheDocument();
       expect(screen.queryByText(QUESTION)).not.toBeInTheDocument();
+    });
+
+    it('still shows the deck rating after an upload that was not cut', async () => {
+      mockGetHeardAboutAsk.mockResolvedValue(false);
+      mockUploads = [buildUpload({ cards_held_back: null })];
+      await downloadUpload();
+
+      expect(await screen.findByText(FEEDBACK)).toBeInTheDocument();
     });
 
     it('still asks after an upload that was not cut', async () => {
