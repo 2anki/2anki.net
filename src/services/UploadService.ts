@@ -3112,6 +3112,7 @@ class UploadService {
                 ...(totalEmptyBackCount > 0
                   ? { emptyBackCount: totalEmptyBackCount }
                   : {}),
+                ...((cardsHeldBack ?? 0) > 0 ? { cardsHeldBack } : {}),
               }
             );
       if (owner == null) {

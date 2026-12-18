@@ -3650,6 +3650,41 @@ describe('UploadService.handleSyncUpload — card-limit enforcement', () => {
     );
   });
 
+  it('stores the held-back count on the My decks row of a signed-in upload cut at the card limit', async () => {
+    const update = vi.fn().mockResolvedValue([] as Uploads[]);
+    MockGeneratePackagesUseCase.mockImplementation(function () {
+      return {
+        execute: vi.fn().mockResolvedValue({
+          packages: [
+            { name: 'deck', cardCount: 9, mcqCount: 0, mcqSkippedCount: 0 },
+          ],
+          warnings: [],
+          cardsHeldBack: 4,
+        }),
+      } as unknown as InstanceType<typeof GeneratePackagesUseCase>;
+    });
+
+    const service = new UploadService(
+      { ...buildRepository(), update },
+      {} as JobRepository,
+      buildUsersRepo(),
+      ...fakeUploadServiceDeps()
+    );
+    const { res } = buildResponse();
+    (res.locals as Record<string, unknown>).owner = 42;
+
+    await service.handleUpload(buildRequest(), res);
+
+    expect(update).toHaveBeenCalledWith(
+      42,
+      'deck',
+      expect.any(String),
+      expect.any(Number),
+      null,
+      { droppedImageCount: 0, imageDropReason: null, cardsHeldBack: 4 }
+    );
+  });
+
   it.each([
     { notionEmptyBackCount: 3, expected: 'notion' },
     { notionEmptyBackCount: 1, expected: undefined },

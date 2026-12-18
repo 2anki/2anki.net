@@ -31,6 +31,8 @@ export default interface Uploads {
   empty_back_count: number | null;
 
   skipped_ai_files: unknown | null;
+
+  cards_held_back: number | null;
 }
 
 /** Represents the initializer for the table public.uploads */
@@ -62,6 +64,8 @@ export interface UploadsInitializer {
   empty_back_count?: number | null;
 
   skipped_ai_files?: unknown | null;
+
+  cards_held_back?: number | null;
 }
 
 /** Represents the mutator for the table public.uploads */
@@ -91,4 +95,6 @@ export interface UploadsMutator {
   empty_back_count?: number | null;
 
   skipped_ai_files?: unknown | null;
+
+  cards_held_back?: number | null;
 }

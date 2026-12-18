@@ -6,10 +6,12 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 import type JobResponse from '@server/types/JobResponse';
 import type { JobsId } from '@server/data_layer/public/Jobs';
+import type UserUpload from '../../lib/interfaces/UserUpload';
 
 const mockGetHeardAboutAsk = vi.fn();
 const mockUseUserLocals = vi.fn();
 let mockJobs: JobResponse[] = [];
+let mockUploads: UserUpload[] = [];
 
 vi.mock('./hooks/useJobs', () => ({
   default: () => ({
@@ -24,7 +26,7 @@ vi.mock('./hooks/useJobs', () => ({
 
 vi.mock('./hooks/useUploads', () => ({
   default: () => ({
-    uploads: [],
+    uploads: mockUploads,
     loading: false,
     error: null,
     deleteUpload: vi.fn(),
@@ -117,6 +119,7 @@ const renderPage = () =>
 beforeEach(() => {
   localStorage.clear();
   mockJobs = [buildJob()];
+  mockUploads = [];
   mockGetHeardAboutAsk.mockReset().mockResolvedValue(true);
   mockUseUserLocals.mockReset().mockReturnValue(signedIn);
   vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(null));
@@ -205,5 +208,51 @@ describe('DownloadsPage where-did-you-hear question', () => {
     fireEvent.click(screen.getByLabelText(DOWNLOAD));
 
     expect(screen.queryByText(QUESTION)).not.toBeInTheDocument();
+  });
+
+  describe('after an uploaded file', () => {
+    const buildUpload = (overrides: Partial<UserUpload> = {}): UserUpload => ({
+      id: '11',
+      size_mb: 1,
+      owner: 7,
+      key: 'upload-key.apkg',
+      filename: 'Anatomy Notes',
+      object_id: 'upload-object',
+      created_at: '2026-12-14T11:45:00Z',
+      source: null,
+      dropped_image_count: 0,
+      image_drop_reason: null,
+      empty_back_count: 0,
+      cards_held_back: null,
+      ...overrides,
+    });
+
+    const downloadUpload = async () => {
+      mockJobs = [];
+      renderPage();
+      await waitFor(() => expect(mockGetHeardAboutAsk).toHaveBeenCalled());
+      fireEvent.click(screen.getByLabelText('Download Anatomy Notes'));
+    };
+
+    it('does not ask after an upload that was cut at the card limit', async () => {
+      mockUploads = [buildUpload({ cards_held_back: 40 })];
+      await downloadUpload();
+
+      expect(screen.queryByText(QUESTION)).not.toBeInTheDocument();
+    });
+
+    it('still asks after an upload that was not cut', async () => {
+      mockUploads = [buildUpload({ cards_held_back: null })];
+      await downloadUpload();
+
+      expect(await screen.findByText(QUESTION)).toBeInTheDocument();
+    });
+
+    it('still asks after an upload from before the cut was recorded', async () => {
+      mockUploads = [buildUpload({ cards_held_back: undefined })];
+      await downloadUpload();
+
+      expect(await screen.findByText(QUESTION)).toBeInTheDocument();
+    });
   });
 });

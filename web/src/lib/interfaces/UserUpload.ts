@@ -15,6 +15,7 @@ interface UserUpload {
   dropped_image_count: number | null;
   image_drop_reason: string | null;
   empty_back_count: number | null;
+  cards_held_back?: number | null;
   skipped_ai_files?: SkippedAiFile[] | null;
 }
 

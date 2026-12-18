@@ -13,7 +13,7 @@ describe('UploadRepository.update generated SQL', () => {
     ).toString();
 
     expect(sql).toBe(
-      'insert into "uploads" ("dropped_image_count", "empty_back_count", "filename", "image_drop_reason", "key", "owner", "size_mb", "skipped_ai_files", "source") values (NULL, NULL, \'deck.apkg\', NULL, \'key/deck.apkg\', 7, 1.5, NULL, \'app\')'
+      'insert into "uploads" ("cards_held_back", "dropped_image_count", "empty_back_count", "filename", "image_drop_reason", "key", "owner", "size_mb", "skipped_ai_files", "source") values (NULL, NULL, NULL, \'deck.apkg\', NULL, \'key/deck.apkg\', 7, 1.5, NULL, \'app\')'
     );
   });
 
@@ -28,7 +28,7 @@ describe('UploadRepository.update generated SQL', () => {
     ).toString();
 
     expect(sql).toBe(
-      'insert into "uploads" ("dropped_image_count", "empty_back_count", "filename", "image_drop_reason", "key", "owner", "size_mb", "skipped_ai_files", "source") values (NULL, NULL, \'deck.apkg\', NULL, \'key/deck.apkg\', 7, 1.5, NULL, NULL)'
+      'insert into "uploads" ("cards_held_back", "dropped_image_count", "empty_back_count", "filename", "image_drop_reason", "key", "owner", "size_mb", "skipped_ai_files", "source") values (NULL, NULL, NULL, \'deck.apkg\', NULL, \'key/deck.apkg\', 7, 1.5, NULL, NULL)'
     );
   });
 
@@ -46,7 +46,7 @@ describe('UploadRepository.update generated SQL', () => {
     ).toString();
 
     expect(sql).toBe(
-      'insert into "uploads" ("dropped_image_count", "empty_back_count", "filename", "image_drop_reason", "key", "owner", "size_mb", "skipped_ai_files", "source") values (2, NULL, \'deck.apkg\', \'notion_html_no_folder\', \'key/deck.apkg\', 7, 1.5, NULL, NULL)'
+      'insert into "uploads" ("cards_held_back", "dropped_image_count", "empty_back_count", "filename", "image_drop_reason", "key", "owner", "size_mb", "skipped_ai_files", "source") values (NULL, 2, NULL, \'deck.apkg\', \'notion_html_no_folder\', \'key/deck.apkg\', 7, 1.5, NULL, NULL)'
     );
   });
 
@@ -63,7 +63,7 @@ describe('UploadRepository.update generated SQL', () => {
     ).toString();
 
     expect(sql).toBe(
-      'insert into "uploads" ("dropped_image_count", "empty_back_count", "filename", "image_drop_reason", "key", "owner", "size_mb", "skipped_ai_files", "source") values (NULL, 4, \'deck.apkg\', NULL, \'key/deck.apkg\', 7, 1.5, NULL, \'web\')'
+      'insert into "uploads" ("cards_held_back", "dropped_image_count", "empty_back_count", "filename", "image_drop_reason", "key", "owner", "size_mb", "skipped_ai_files", "source") values (NULL, NULL, 4, \'deck.apkg\', NULL, \'key/deck.apkg\', 7, 1.5, NULL, \'web\')'
     );
   });
 });
@@ -97,7 +97,7 @@ describe('UploadRepository.update stores the files Claude left out', () => {
     ).toString();
 
     expect(sql).toContain(
-      "values (NULL, NULL, 'deck.apkg', NULL, 'key/deck.apkg', 7, 1.5, NULL, NULL)"
+      "values (NULL, NULL, NULL, 'deck.apkg', NULL, 'key/deck.apkg', 7, 1.5, NULL, NULL)"
     );
   });
 });
