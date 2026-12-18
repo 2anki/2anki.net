@@ -1,0 +1,6 @@
+{
+  "id": "2026-12-18-short-pdf-card-per-page",
+  "date": "2026-12-18",
+  "type": "fix",
+  "title": "Text PDFs with few headings give a card for each page of text instead of one or two cards"
+}

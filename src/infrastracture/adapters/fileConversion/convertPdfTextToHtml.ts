@@ -1,7 +1,10 @@
 import { extractPdfText } from '../../../lib/parser/extractPdfText';
 import {
+  countPagesWithText,
   synthesizeCardsFromPdfHeadings,
+  synthesizeCardsFromPdfPages,
   PdfCard,
+  PdfPage,
 } from '../../../lib/parser/synthesizeCardsFromPdfHeadings';
 import { isTextShapedPdf } from '../../../lib/parser/isTextShapedPdf';
 import { ExtractedPdfImage } from '../../../lib/pdf/extractPdfImages';
@@ -84,6 +87,12 @@ export interface ConvertPdfTextToHtmlResult {
   coloredTextPageCount: number;
   images: PdfHtmlImage[];
   overSplit: boolean;
+  pageCards?: PdfPageCards;
+}
+
+export interface PdfPageCards {
+  html: string;
+  cardCount: number;
 }
 
 export interface ConvertPdfTextToHtmlAutoResult extends ConvertPdfTextToHtmlResult {
@@ -130,6 +139,23 @@ async function loadPlacedImages(
       name: `${mediaDir}/${image.name}`,
       contents: image.contents,
     })),
+  };
+}
+
+function buildPageCards(
+  pages: PdfPage[],
+  title: string,
+  headingCardCount: number,
+  images: PlacedPdfImage[]
+): { pageCards: PdfPageCards } | Record<string, never> {
+  if (headingCardCount >= countPagesWithText(pages)) return {};
+  const cards = synthesizeCardsFromPdfPages(pages, title);
+  if (cards.length <= headingCardCount) return {};
+  return {
+    pageCards: {
+      html: renderCardsAsHtml(title, cards, images),
+      cardCount: cards.length,
+    },
   };
 }
 
@@ -192,6 +218,7 @@ export async function convertPdfTextToHtml(
 
   return {
     html,
+    ...buildPageCards(extraction.pages, title, cards.length, placed),
     cardCount: cards.length,
     isDrmLocked: false,
     needsCredential: false,
@@ -284,6 +311,7 @@ export async function convertPdfTextToHtmlAuto(
 
   return {
     html,
+    ...buildPageCards(extraction.pages, title, cards.length, placed),
     cardCount: cards.length,
     isDrmLocked: false,
     needsCredential: false,

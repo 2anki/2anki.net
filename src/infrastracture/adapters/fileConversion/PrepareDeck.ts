@@ -24,7 +24,11 @@ import {
 } from '../../../lib/storage/checks';
 import { convertPPTToPDF } from './ConvertPPTToPDF';
 import { convertImageToHTML } from './convertImageToHTML';
-import { convertPDFToImages, renderPdfPageImages } from './convertPDFToImages';
+import {
+  convertPDFToImages,
+  PDF_FREE_MAX_PAGES,
+  renderPdfPageImages,
+} from './convertPDFToImages';
 import { extractPptxSourceUnits } from '../../../lib/parser/sourceUnits/extractPptxSourceUnits';
 import type { SlideUnit } from '../../../lib/parser/sourceUnits/extractPptxSourceUnits';
 import {
@@ -32,10 +36,12 @@ import {
   combineSlidesWithChromeIntoHTML,
 } from '../../../lib/pdf/combineSlidesIntoHTML';
 import {
+  ConvertPdfTextToHtmlAutoResult,
   convertPdfTextToHtml,
   convertPdfTextToHtmlAuto,
   LoadPdfImages,
   PdfHtmlImage,
+  PdfPageCards,
 } from './convertPdfTextToHtml';
 import { extractPdfImages } from '../../../lib/pdf/extractPdfImages';
 import {
@@ -453,7 +459,7 @@ async function convertFile(
     if (input.settings.pdfExtractText) {
       return convertPdfByManualTextFlag(file, input, t0);
     }
-    return convertPdfByAutoDetection(file, input, t0);
+    return convertPdfByAutoDetection(file, input, ai, t0);
   }
 
   return null;
@@ -680,11 +686,13 @@ async function convertPdfByManualTextFlag(
     console.log('[PrepareDeck] convertFile pdf→text→html', {
       file: file.name,
       cardCount: textResult.cardCount,
+      pageCardCount: textResult.pageCards?.cardCount,
       durationMs: Date.now() - t0,
     });
     return {
       name: `${file.name}.html`,
       contents: Buffer.from(textResult.html),
+      parserContents: pageCardsContents(textResult.pageCards),
       droppedImageCount: textResult.droppedImageCount,
       coloredTextPageCount: textResult.coloredTextPageCount,
       extraFiles: textResult.images,
@@ -704,9 +712,47 @@ async function convertPdfByManualTextFlag(
   });
 }
 
+function pageCardsContents(
+  pageCards: PdfPageCards | undefined
+): Buffer | undefined {
+  return pageCards == null ? undefined : Buffer.from(pageCards.html);
+}
+
+function parserBuildsDeck(
+  input: DeckParserInput,
+  ai: AiConversionState
+): boolean {
+  return !(
+    input.settings.claudeAIFlashcards &&
+    claudeCardsAllowed(input) &&
+    !ai.exhausted
+  );
+}
+
+function headinglessTextCards(
+  result: ConvertPdfTextToHtmlAutoResult,
+  input: DeckParserInput,
+  ai: AiConversionState
+): PdfPageCards | undefined {
+  if (
+    !result.isTextShaped ||
+    result.overSplit ||
+    result.cardCount > 0 ||
+    result.pageCards == null ||
+    !parserBuildsDeck(input, ai)
+  ) {
+    return undefined;
+  }
+  if (!input.noLimits && result.pageCount > PDF_FREE_MAX_PAGES) {
+    return undefined;
+  }
+  return result.pageCards;
+}
+
 async function convertPdfByAutoDetection(
   file: DeckParserInput['files'][number],
   input: DeckParserInput,
+  ai: AiConversionState,
   t0: number
 ) {
   const autoResult = await convertPdfTextToHtmlAuto(
@@ -733,6 +779,7 @@ async function convertPdfByAutoDetection(
     console.log('[PrepareDeck] convertFile pdf→text→html (auto)', {
       file: file.name,
       cardCount: autoResult.cardCount,
+      pageCardCount: autoResult.pageCards?.cardCount,
       pageCount: autoResult.pageCount,
       cardsPerPage,
       durationMs: Date.now() - t0,
@@ -740,6 +787,26 @@ async function convertPdfByAutoDetection(
     return {
       name: `${file.name}.html`,
       contents: Buffer.from(autoResult.html),
+      parserContents: pageCardsContents(autoResult.pageCards),
+      droppedImageCount: autoResult.droppedImageCount,
+      coloredTextPageCount: autoResult.coloredTextPageCount,
+      extraFiles: autoResult.images,
+      pdfPageCount: autoResult.pageCount,
+    };
+  }
+
+  const pageCards = headinglessTextCards(autoResult, input, ai);
+  if (pageCards != null) {
+    console.info('[PrepareDeck] convertFile pdf→text→html (auto, page cards)', {
+      file: logFileLabel(file.name),
+      cardCount: 0,
+      pageCardCount: pageCards.cardCount,
+      pageCount: autoResult.pageCount,
+      durationMs: Date.now() - t0,
+    });
+    return {
+      name: `${file.name}.html`,
+      contents: Buffer.from(pageCards.html),
       droppedImageCount: autoResult.droppedImageCount,
       coloredTextPageCount: autoResult.coloredTextPageCount,
       extraFiles: autoResult.images,
