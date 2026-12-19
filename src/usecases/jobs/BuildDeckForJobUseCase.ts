@@ -73,11 +73,6 @@ export class BuildDeckForJobUseCase {
       throw new EmptyDeckError(undefined, bl.emptyDeckReason());
     }
 
-    const priorUploads = await this.uploadRepository.findAllByObjectIdAndOwner(
-      id,
-      Number(owner)
-    );
-
     exporter.configure(filteredDecks, { isFree: !isPaying });
     const gen = new CardGenerator(ws.location, id);
     const payload = (await gen.run()) as string;
@@ -102,20 +97,6 @@ export class BuildDeckForJobUseCase {
       key,
       size_mb: size,
     });
-
-    for (const prior of priorUploads) {
-      try {
-        await storage.delete(prior.key);
-        await this.uploadRepository.deleteUpload(prior.owner, prior.key);
-      } catch (err) {
-        console.error('[BuildDeckForJobUseCase] prune prior upload failed', {
-          object_id: id,
-          owner,
-          key: prior.key,
-          err,
-        });
-      }
-    }
 
     return { size, key, apkg };
   }

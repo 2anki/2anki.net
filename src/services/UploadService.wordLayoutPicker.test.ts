@@ -150,6 +150,15 @@ function usersWith(cardsUsed: number, cardOptions: unknown = null) {
       month_started_at: new Date('2026-11-01T00:00:00Z'),
     })),
     incrementCardUsage: vi.fn().mockResolvedValue(1),
+    addCardUsageWithinLimit(
+      this: { incrementCardUsage: (owner: never, count: number) => unknown },
+      owner: never,
+      count: number
+    ) {
+      return Promise.resolve(this.incrementCardUsage(owner, count)).then(
+        () => true
+      );
+    },
   };
 }
 

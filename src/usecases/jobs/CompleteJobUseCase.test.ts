@@ -249,4 +249,52 @@ describe('CompleteJobUseCase', () => {
       unsupported_blocks: { child_database: 2 },
     });
   });
+  describe('for a free account, within the monthly card limit', () => {
+    function completeWithinLimit(jobId: string, cardCount: number) {
+      return useCase.execute(
+        jobId,
+        OWNER,
+        cardCount,
+        undefined,
+        0,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        0,
+        undefined,
+        0,
+        100
+      );
+    }
+
+    it('completes and counts cards that still fit the month', async () => {
+      await database('users')
+        .where({ id: Number(OWNER) })
+        .update({ cards_used_this_month: 40 });
+
+      expect(await completeWithinLimit('page-1', 60)).toBe('completed');
+      expect(await cardsUsed(database)).toBe(100);
+    });
+
+    it('reports over_limit and leaves the job open when the cards no longer fit', async () => {
+      await database('users')
+        .where({ id: Number(OWNER) })
+        .update({ cards_used_this_month: 41 });
+
+      expect(await completeWithinLimit('page-1', 60)).toBe('over_limit');
+      expect(await jobStatus(database, 'page-1')).toBe('step3_building_deck');
+      expect(await cardsUsed(database)).toBe(41);
+    });
+
+    it('still reports a cancelled job as cancelled', async () => {
+      await database('jobs')
+        .where({ object_id: 'page-1' })
+        .update({ status: 'cancelled' });
+
+      expect(await completeWithinLimit('page-1', 60)).toBe('cancelled');
+      expect(await cardsUsed(database)).toBe(0);
+    });
+  });
 });

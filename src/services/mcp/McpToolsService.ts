@@ -13,9 +13,9 @@ import { getSafeFilename } from '../../lib/getSafeFilename';
 import getDeckFilename from '../../lib/anki/getDeckFilename';
 import { isTypableAnswer } from '../../lib/parser/isTypableAnswer';
 import {
-  CheckMonthlyCardLimitUseCase,
   cardAllowanceFor,
   MONTHLY_CARD_LIMIT,
+  MonthlyCardReservation,
   MonthlyLimitError,
 } from '../../usecases/users/CheckMonthlyCardLimitUseCase';
 import { startOfNextMonthUtc } from '../../lib/User/startOfMonthUtc';
@@ -1131,8 +1131,33 @@ export class McpToolsService {
     }
 
     const groups = groupCardsBySubdeck(title, cards);
+    const cardReservation = new MonthlyCardReservation(this.usersRepository);
     try {
-      await new CheckMonthlyCardLimitUseCase(this.usersRepository).execute({
+      return await this.reserveAndBuildSubdeckDeck(
+        { title, cards, groups, options },
+        owner,
+        locals,
+        cardReservation
+      );
+    } finally {
+      cardReservation.release();
+    }
+  }
+
+  private async reserveAndBuildSubdeckDeck(
+    deck: {
+      title: string;
+      cards: McpCard[];
+      groups: SubdeckGroup[];
+      options: McpCreateDeckOptions | undefined;
+    },
+    owner: string,
+    locals: Record<string, unknown>,
+    cardReservation: MonthlyCardReservation
+  ): Promise<ConvertResult> {
+    const { title, cards, groups, options } = deck;
+    try {
+      await cardReservation.reserve({
         userId: owner,
         candidateCardCount: cards.length,
         isPaying: isPaying(locals),
@@ -1140,18 +1165,38 @@ export class McpToolsService {
     } catch (error) {
       if (error instanceof MonthlyLimitError) {
         return this.subdeckDeckOverLimit(
-          { title, cards, groups, options },
+          deck,
           owner,
           locals,
-          error
+          error,
+          cardReservation
         );
       }
       throw error;
     }
 
-    const built = await this.buildSubdeckDeck(title, groups, options, owner, {
-      isFree: !isPaying(locals),
-    });
+    let built: Awaited<ReturnType<McpToolsService['buildSubdeckDeck']>>;
+    try {
+      built = await this.buildSubdeckDeck(
+        title,
+        groups,
+        options,
+        owner,
+        { isFree: !isPaying(locals) },
+        cardReservation
+      );
+    } catch (error) {
+      if (error instanceof MonthlyLimitError) {
+        return this.subdeckDeckOverLimit(
+          deck,
+          owner,
+          locals,
+          error,
+          cardReservation
+        );
+      }
+      throw error;
+    }
     return this.withAllowanceUsedNotice(
       {
         ...built,
@@ -1173,7 +1218,8 @@ export class McpToolsService {
     },
     owner: string,
     locals: Record<string, unknown>,
-    limit: MonthlyLimitError
+    limit: MonthlyLimitError,
+    cardReservation: MonthlyCardReservation
   ): Promise<ConvertResult> {
     const { title, cards, groups, options } = deck;
     const totalCards = cards.length;
@@ -1182,7 +1228,7 @@ export class McpToolsService {
       typeof locals.requestId === 'string' ? locals.requestId : undefined;
     const fits = firstCardsInDeckOrder(groups, limit.remaining);
     const delivered = fits.reduce((sum, group) => sum + group.cards.length, 0);
-    if (delivered === 0) {
+    const holdWholeDeck = async (refusal: MonthlyLimitError) => {
       const heldUntil = await this.planHolds.holdForPlan(
         owner,
         heldFile,
@@ -1190,14 +1236,30 @@ export class McpToolsService {
         {},
         requestId
       );
-      const terms = await this.freeTermsFor(owner, limit.deck_cap);
+      const terms = await this.freeTermsFor(owner, refusal.deck_cap);
       return heldUntil == null
         ? monthlyLimitResult(owner, terms, totalCards)
         : heldForPlanResult(owner, title, totalCards, heldUntil, terms);
+    };
+    if (delivered === 0) {
+      return holdWholeDeck(limit);
     }
-    const built = await this.buildSubdeckDeck(title, fits, options, owner, {
-      isFree: !isPaying(locals),
-    });
+    let built: Awaited<ReturnType<McpToolsService['buildSubdeckDeck']>>;
+    try {
+      built = await this.buildSubdeckDeck(
+        title,
+        fits,
+        options,
+        owner,
+        { isFree: !isPaying(locals) },
+        cardReservation
+      );
+    } catch (error) {
+      if (error instanceof MonthlyLimitError) {
+        return holdWholeDeck(error);
+      }
+      throw error;
+    }
     const heldBack = totalCards - delivered;
     const heldUntil = await this.planHolds.holdPartForPlan(
       owner,
@@ -1226,7 +1288,8 @@ export class McpToolsService {
     groups: SubdeckGroup[],
     options: McpCreateDeckOptions | undefined,
     owner: string,
-    exportAs: { isFree: boolean }
+    exportAs: { isFree: boolean },
+    cardReservation: MonthlyCardReservation
   ) {
     const cardCount = groups.reduce(
       (sum, group) => sum + group.cards.length,
@@ -1236,8 +1299,13 @@ export class McpToolsService {
 
     const filename = getDeckFilename(title);
     const objectId = randomUUID();
-    await this.deckPersistence.persist(owner, objectId, filename, apkg);
-    await this.usersRepository.incrementCardUsage(owner, cardCount);
+    await cardReservation.count(owner, cardCount);
+    try {
+      await this.deckPersistence.persist(owner, objectId, filename, apkg);
+    } catch (error) {
+      await cardReservation.giveBack();
+      throw error;
+    }
 
     const preview = await this.previewFromBytes(apkg, `mcp:${objectId}`);
     const subdecks = groups
