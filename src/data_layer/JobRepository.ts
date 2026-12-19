@@ -6,6 +6,12 @@ export interface JobWithDownloadKey extends Jobs {
   upload_id: number | null;
 }
 
+export interface JobCompletion {
+  cardCount: number;
+  description?: string;
+  conversionReport?: unknown;
+}
+
 class JobRepository {
   tableName = 'jobs';
 
@@ -209,6 +215,48 @@ class JobRepository {
     if (isTerminal && status !== 'done') {
       query.whereNot('status', 'done');
     }
+    const rows = await query
+      .update(
+        JobRepository.statusUpdate(
+          status,
+          description,
+          cardCount,
+          conversionReport
+        )
+      )
+      .returning('*');
+    return rows[0] as Jobs | undefined;
+  }
+
+  // A compare-and-set: a job already done, or cancelled while it converted,
+  // matches no row, so the caller learns from undefined that this run did not
+  // finish the job and must not count, announce or email it.
+  async markDoneIfOpen(
+    id: string,
+    owner: string,
+    completion: JobCompletion
+  ): Promise<Jobs | undefined> {
+    const rows = await this.database(this.tableName)
+      .where({ object_id: id, owner })
+      .whereNotIn('status', ['done', 'cancelled'])
+      .update(
+        JobRepository.statusUpdate(
+          'done',
+          completion.description,
+          completion.cardCount,
+          completion.conversionReport
+        )
+      )
+      .returning('*');
+    return rows[0] as Jobs | undefined;
+  }
+
+  private static statusUpdate(
+    status: string,
+    description?: string,
+    cardCount?: number,
+    conversionReport?: unknown
+  ): Record<string, unknown> {
     const update: Record<string, unknown> = {
       status,
       job_reason_failure: description,
@@ -223,8 +271,7 @@ class JobRepository {
     if (conversionReport != null) {
       update.conversion_report = JSON.stringify(conversionReport);
     }
-    const rows = await query.update(update).returning('*');
-    return rows[0] as Jobs | undefined;
+    return update;
   }
 
   countJobsByType(owner: string, type: string): Promise<number> {

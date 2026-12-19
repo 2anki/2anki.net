@@ -328,7 +328,7 @@ describe('performConversion — heavy pipeline', () => {
       return { execute: vi.fn().mockResolvedValue(undefined) };
     });
     (CompleteJobUseCase as Mock).mockImplementation(function () {
-      return { execute: vi.fn().mockResolvedValue(undefined) };
+      return { execute: vi.fn().mockResolvedValue('completed') };
     });
 
     await performConversion(mockDatabase, {
@@ -387,7 +387,7 @@ describe('performConversion — heavy pipeline', () => {
         execute: vi.fn().mockResolvedValue(undefined),
       };
     });
-    const completeJobExecute = vi.fn().mockResolvedValue(undefined);
+    const completeJobExecute = vi.fn().mockResolvedValue('completed');
     (CompleteJobUseCase as Mock).mockImplementation(function () {
       return {
         execute: completeJobExecute,
@@ -476,7 +476,7 @@ describe('performConversion — heavy pipeline', () => {
     (NotifyUserUseCase as Mock).mockImplementation(function () {
       return { execute: vi.fn().mockResolvedValue(undefined) };
     });
-    const completeJobExecute = vi.fn().mockResolvedValue(undefined);
+    const completeJobExecute = vi.fn().mockResolvedValue('completed');
     (CompleteJobUseCase as Mock).mockImplementation(function () {
       return { execute: completeJobExecute };
     });
@@ -531,7 +531,7 @@ describe('performConversion — heavy pipeline', () => {
     (NotifyUserUseCase as Mock).mockImplementation(function () {
       return { execute: vi.fn().mockResolvedValue(undefined) };
     });
-    const completeJobExecute = vi.fn().mockResolvedValue(undefined);
+    const completeJobExecute = vi.fn().mockResolvedValue('completed');
     (CompleteJobUseCase as Mock).mockImplementation(function () {
       return { execute: completeJobExecute };
     });
@@ -877,7 +877,7 @@ describe('performConversion — heavy pipeline', () => {
     });
     (CompleteJobUseCase as Mock).mockImplementation(function () {
       return {
-        execute: vi.fn().mockResolvedValue(undefined),
+        execute: vi.fn().mockResolvedValue('completed'),
       };
     });
 
@@ -1110,7 +1110,7 @@ describe('performConversion — signed-in wall split', () => {
     (NotifyUserUseCase as Mock).mockImplementation(function () {
       return { execute: vi.fn().mockResolvedValue(undefined) };
     });
-    completeJobExecute = vi.fn().mockResolvedValue(undefined);
+    completeJobExecute = vi.fn().mockResolvedValue('completed');
     (CompleteJobUseCase as Mock).mockImplementation(function () {
       return { execute: completeJobExecute };
     });
@@ -1455,7 +1455,7 @@ describe('performConversion — signup_origin attribution', () => {
     });
     (CompleteJobUseCase as Mock).mockImplementation(function () {
       return {
-        execute: vi.fn().mockResolvedValue(undefined),
+        execute: vi.fn().mockResolvedValue('completed'),
       };
     });
   }
@@ -1579,7 +1579,7 @@ describe('performConversion — workspace cleanup', () => {
     });
     (CompleteJobUseCase as Mock).mockImplementation(function () {
       return {
-        execute: vi.fn().mockResolvedValue(undefined),
+        execute: vi.fn().mockResolvedValue('completed'),
       };
     });
 
@@ -1640,7 +1640,7 @@ describe('performConversion — workspace cleanup', () => {
     });
     (CompleteJobUseCase as Mock).mockImplementation(function () {
       return {
-        execute: vi.fn().mockResolvedValue(undefined),
+        execute: vi.fn().mockResolvedValue('completed'),
       };
     });
 
@@ -1692,7 +1692,7 @@ describe('performConversion — workspace cleanup', () => {
     });
     (CompleteJobUseCase as Mock).mockImplementation(function () {
       return {
-        execute: vi.fn().mockResolvedValue(undefined),
+        execute: vi.fn().mockResolvedValue('completed'),
       };
     });
 
@@ -1743,7 +1743,7 @@ describe('performConversion — workspace cleanup', () => {
         execute: vi.fn().mockResolvedValue(undefined),
       };
     });
-    const completeJobExecute = vi.fn().mockResolvedValue(undefined);
+    const completeJobExecute = vi.fn().mockResolvedValue('completed');
     (CompleteJobUseCase as Mock).mockImplementation(function () {
       return {
         execute: completeJobExecute,
@@ -1802,7 +1802,7 @@ describe('performConversion — workspace cleanup', () => {
     });
     (CompleteJobUseCase as Mock).mockImplementation(function () {
       return {
-        execute: vi.fn().mockResolvedValue(undefined),
+        execute: vi.fn().mockResolvedValue('completed'),
       };
     });
 
@@ -1863,7 +1863,7 @@ describe('performConversion — workspace cleanup', () => {
     });
     (CompleteJobUseCase as Mock).mockImplementation(function () {
       return {
-        execute: vi.fn().mockResolvedValue(undefined),
+        execute: vi.fn().mockResolvedValue('completed'),
       };
     });
 
@@ -1915,7 +1915,7 @@ describe('performConversion — workspace cleanup', () => {
       return { execute: vi.fn().mockResolvedValue(undefined) };
     });
     (CompleteJobUseCase as Mock).mockImplementation(function () {
-      return { execute: vi.fn().mockResolvedValue(undefined) };
+      return { execute: vi.fn().mockResolvedValue('completed') };
     });
 
     await performConversion(mockDatabase, {
@@ -1977,7 +1977,7 @@ describe('performConversion — workspace cleanup', () => {
         return { execute: vi.fn().mockResolvedValue(undefined) };
       });
       (CompleteJobUseCase as Mock).mockImplementation(function () {
-        return { execute: vi.fn().mockResolvedValue(undefined) };
+        return { execute: vi.fn().mockResolvedValue('completed') };
       });
 
       await performConversion(mockDatabase, {
@@ -2065,7 +2065,7 @@ describe('performConversion — log correlation', () => {
     });
     (CompleteJobUseCase as Mock).mockImplementation(function () {
       return {
-        execute: vi.fn().mockResolvedValue(undefined),
+        execute: vi.fn().mockResolvedValue('completed'),
       };
     });
   }
@@ -2197,7 +2197,7 @@ describe('performConversion — deck-ready email', () => {
     (SetJobFailedUseCase as Mock).mockImplementation(function () {
       return { execute: setJobFailedExecute };
     });
-    completeJobExecute = vi.fn().mockResolvedValue(undefined);
+    completeJobExecute = vi.fn().mockResolvedValue('completed');
     (CompleteJobUseCase as Mock).mockImplementation(function () {
       return { execute: completeJobExecute };
     });
