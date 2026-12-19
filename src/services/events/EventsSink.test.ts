@@ -1,5 +1,9 @@
 import { vi, type Mock } from 'vitest';
-import { EventsSink, EVENTS_FLUSH_THRESHOLD } from './EventsSink';
+import {
+  EventsSink,
+  EVENTS_FLUSH_THRESHOLD,
+  EVENTS_RETRY_BUFFER_CAP,
+} from './EventsSink';
 import { IEventsRepository, EventRow } from '../../data_layer/EventsRepository';
 
 function makeFakeRepository() {
@@ -152,9 +156,91 @@ describe('EventsSink', () => {
     sink.record(baseRow);
     sink.record({ ...baseRow, name: 'upload_started' });
     await expect(sink.waitForPendingFlush()).resolves.toBeUndefined();
+    await sink.flush();
 
     expect(inserted).toHaveLength(0);
     expect(repo.insertEvents).toHaveBeenCalledTimes(1);
+  });
+
+  describe('when the database connection drops mid-flush', () => {
+    function connectionError(code: string) {
+      return Object.assign(new Error('connect failed'), { code });
+    }
+
+    beforeEach(() => {
+      vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+      vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    });
+
+    afterEach(() => {
+      vi.restoreAllMocks();
+    });
+
+    it.each(['ECONNREFUSED', '57P01'])(
+      'keeps the batch after %s and writes it on the next flush',
+      async (code) => {
+        const { repo, inserted } = makeFakeRepository();
+        const fakeInsert = (repo.insertEvents as Mock).getMockImplementation();
+        (repo.insertEvents as Mock)
+          .mockRejectedValueOnce(connectionError(code))
+          .mockImplementation(fakeInsert!);
+        const sink = new EventsSink(repo, { flushThreshold: 100 });
+        sink.record({ ...baseRow, name: 'conversion_failed' });
+        sink.record({ ...baseRow, name: 'checkout_completed' });
+        await sink.flush();
+        expect(inserted).toEqual([]);
+
+        sink.record(baseRow);
+        await sink.flush();
+
+        expect(inserted.flat().map((row) => row.name)).toEqual([
+          'conversion_failed',
+          'checkout_completed',
+          'conversion_succeeded',
+        ]);
+      }
+    );
+
+    it('keeps retrying across several failed flushes until the database is back', async () => {
+      const { repo, inserted } = makeFakeRepository();
+      const fakeInsert = (repo.insertEvents as Mock).getMockImplementation();
+      (repo.insertEvents as Mock)
+        .mockRejectedValueOnce(connectionError('ECONNREFUSED'))
+        .mockRejectedValueOnce(connectionError('ECONNREFUSED'))
+        .mockImplementation(fakeInsert!);
+      const sink = new EventsSink(repo, { flushThreshold: 100 });
+      sink.record({ ...baseRow, name: 'checkout_completed' });
+      await sink.flush();
+      await sink.flush();
+      await sink.flush();
+
+      expect(inserted.flat().map((row) => row.name)).toEqual([
+        'checkout_completed',
+      ]);
+    });
+
+    it('holds at most EVENTS_RETRY_BUFFER_CAP rows, keeping the oldest', async () => {
+      const { repo, inserted } = makeFakeRepository();
+      const fakeInsert = (repo.insertEvents as Mock).getMockImplementation();
+      (repo.insertEvents as Mock)
+        .mockRejectedValueOnce(connectionError('ECONNREFUSED'))
+        .mockImplementation(fakeInsert!);
+      const sink = new EventsSink(repo, {
+        flushThreshold: EVENTS_RETRY_BUFFER_CAP + 10,
+      });
+      for (let i = 0; i < EVENTS_RETRY_BUFFER_CAP + 5; i++) {
+        sink.record({ ...baseRow, props: { seq: i } });
+      }
+      await sink.flush();
+      await sink.flush();
+
+      const landed = inserted.flat();
+      expect(landed).toHaveLength(EVENTS_RETRY_BUFFER_CAP);
+      expect(landed[0].props).toEqual({ seq: 0 });
+      expect(landed[landed.length - 1].props).toEqual({
+        seq: EVENTS_RETRY_BUFFER_CAP - 1,
+      });
+    });
   });
 
   it('writes ai_usage_recorded immediately instead of buffering it', async () => {

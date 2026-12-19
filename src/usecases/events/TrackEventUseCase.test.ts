@@ -136,7 +136,7 @@ describe('TrackEventUseCase', () => {
     const sink = new EventsSink(repo, { flushThreshold: 1 });
     const useCase = new TrackEventUseCase(sink);
     useCase.execute({
-      name: 'checkout_completed',
+      name: 'paywall_upgrade_clicked',
       unknown: false,
       userId: null,
       anonymousId: 'anon-attacker',
@@ -169,6 +169,7 @@ describe('TrackEventUseCase', () => {
     'mcp_connection_completed',
     'connector_link_arrived',
     'signed_in_wall_split_exposed',
+    'checkout_completed',
   ])(
     'drops a client-submitted %s so it cannot stand in for a server record',
     async (name) => {

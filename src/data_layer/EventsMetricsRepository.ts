@@ -143,7 +143,9 @@ export class EventsMetricsRepository
   buildPassSalesQuery(since: Date): Knex.QueryBuilder {
     return this.database('events')
       .select(this.database.raw("props->>'plan' as plan"))
-      .count('* as count')
+      .countDistinct({
+        count: this.database.raw("coalesce(props->>'order_id', id::text)"),
+      })
       .where('name', 'checkout_completed')
       .where('created_at', '>=', since)
       .whereRaw("props->>'plan' in ('24h', '7d', '120d')")

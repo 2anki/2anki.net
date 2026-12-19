@@ -115,7 +115,15 @@ describe('EventsMetricsRepository generated SQL', () => {
     expect(sql).toContain('"created_at" >=');
     expect(sql).toContain("props->>'plan' in ('24h', '7d', '120d')");
     expect(sql).toContain('group by "plan"');
-    expect(sql).toContain('count(*)');
+  });
+
+  it('counts each Stripe order once, so a redelivered webhook does not add a sale', () => {
+    const sql = repository.buildPassSalesQuery(sevenDaysAgo).toString();
+
+    expect(sql).toContain(
+      'count(distinct coalesce(props->>\'order_id\', id::text)) as "count"'
+    );
+    expect(sql).not.toContain('count(*)');
   });
 
   describe('conversion outcomes', () => {
