@@ -47,12 +47,12 @@ const mockUseUserLocals = vi.mocked(useUserLocals);
 
 type Account = 'anon' | 'free' | 'paying';
 
-function answerAs(account: Account) {
+function answerAs(account: Account, id = 7) {
   const data =
     account === 'anon'
       ? { user: { email_verified: false }, locals: {} }
       : {
-          user: { id: 7, email_verified: true },
+          user: { id, email_verified: true },
           locals: { subscriber: account === 'paying' },
         };
   mockUseUserLocals.mockReturnValue({
@@ -81,25 +81,35 @@ function emptyResponse(emptyReason: string) {
   };
 }
 
-function renderForm() {
+function renderForm(aiOn = false) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
-  return render(
+  const tree = (on: boolean) => (
     <MemoryRouter>
       <QueryClientProvider client={queryClient}>
-        <UploadForm setErrorMessage={vi.fn()} />
+        <UploadForm setErrorMessage={vi.fn()} aiOn={on} />
       </QueryClientProvider>
     </MemoryRouter>
   );
+  const result = render(tree(aiOn));
+  return {
+    ...result,
+    renderAgain: (on = aiOn) => result.rerender(tree(on)),
+  };
 }
 
-async function submitTxt(container: HTMLElement) {
+async function submitTxt(
+  container: HTMLElement,
+  names: string[] = ['notes.txt']
+) {
   const fileInput = container.querySelector(
     'input[type="file"]'
   ) as HTMLInputElement;
   Object.defineProperty(fileInput, 'files', {
-    value: [new File(['just prose'], 'notes.txt', { type: 'text/plain' })],
+    value: names.map(
+      (name) => new File(['just prose'], name, { type: 'text/plain' })
+    ),
     configurable: true,
   });
   await act(async () => {
@@ -184,7 +194,11 @@ describe('a prose .txt with no card shape', () => {
       expect(
         screen.queryByRole('button', { name: 'Make cards with AI' })
       ).toBeNull();
-      expect(emptyBodyText(container)).toContain('Make cards with AI');
+      expect(emptyBodyText(container)).toContain('No cards in this file');
+      expect(emptyBodyText(container)).not.toContain('Make cards with AI');
+      expect(emptyBodyText(container)).not.toContain(
+        i18n.t('upload.form.aiRescueUpgrade')
+      );
     }
   );
 
@@ -220,7 +234,7 @@ describe('a prose .txt with no card shape', () => {
           name: i18n.t('upload.form.aiRescueUpgrade'),
         });
         expect(link).toHaveAttribute('href', '/pricing/');
-        expect(emptyBodyText(container)).toContain('Make cards with AI');
+        expect(emptyBodyText(container)).not.toContain('Make cards with AI');
       } finally {
         delete (window as unknown as { Dropbox?: unknown }).Dropbox;
         process.env.REACT_APP_DROPBOX_APP_KEY = previousKey;
@@ -304,4 +318,92 @@ describe('a prose .txt with no card shape', () => {
       })
     ).toBeNull();
   });
+
+  async function expectPlainCopyAndNoOffer(container: HTMLElement) {
+    await waitFor(() => expect(emptyBodyText(container)).toMatch(/^No cards/));
+    expect(emptyBodyText(container)).not.toContain('Make cards with AI');
+    expect(
+      screen.queryByRole('button', { name: 'Make cards with AI' })
+    ).toBeNull();
+    expect(
+      screen.queryByRole('link', {
+        name: i18n.t('upload.form.aiRescueUpgrade'),
+      })
+    ).toBeNull();
+  }
+
+  it('names no button when a paying user submitted with AI on and got nothing', async () => {
+    answerAs('paying');
+    globalThis.localStorage.setItem('claude-ai-flashcards', 'true');
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(emptyResponse('no_toggles'))
+    );
+    try {
+      const { container } = renderForm();
+      await submitTxt(container);
+      await expectPlainCopyAndNoOffer(container);
+    } finally {
+      globalThis.localStorage.removeItem('claude-ai-flashcards');
+    }
+  });
+
+  it('drops the offer when AI is turned on while the empty screen shows', async () => {
+    answerAs('paying');
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(emptyResponse('no_toggles'))
+    );
+    const { container, renderAgain } = renderForm(false);
+    await submitTxt(container);
+    expect(
+      await screen.findByRole('button', { name: 'Make cards with AI' })
+    ).toBeInTheDocument();
+    renderAgain(true);
+    await expectPlainCopyAndNoOffer(container);
+  });
+
+  it('drops the offer when the account changed in another tab', async () => {
+    answerAs('paying', 7);
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(emptyResponse('no_toggles'))
+    );
+    const { container, renderAgain } = renderForm();
+    await submitTxt(container);
+    expect(
+      await screen.findByRole('button', { name: 'Make cards with AI' })
+    ).toBeInTheDocument();
+    answerAs('paying', 8);
+    renderAgain();
+    await expectPlainCopyAndNoOffer(container);
+  });
+
+  it('offers a paying user nothing when several files were submitted', async () => {
+    answerAs('paying');
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(emptyResponse('no_toggles'))
+    );
+    const { container } = renderForm();
+    await submitTxt(container, ['notes.txt', 'more.txt']);
+    await expectPlainCopyAndNoOffer(container);
+  });
+
+  it.each<Account>(['anon', 'free'])(
+    'keeps the %s upgrade link honest when several files were submitted',
+    async (account) => {
+      answerAs(account);
+      vi.stubGlobal(
+        'fetch',
+        vi.fn().mockResolvedValue(emptyResponse('no_toggles'))
+      );
+      const { container } = renderForm();
+      await submitTxt(container, ['notes.txt', 'more.txt']);
+      await screen.findByRole('link', {
+        name: i18n.t('upload.form.aiRescueUpgrade'),
+      });
+      expect(emptyBodyText(container)).not.toContain('Make cards with AI');
+    }
+  );
 });

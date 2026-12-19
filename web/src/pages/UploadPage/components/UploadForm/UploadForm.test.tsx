@@ -3882,7 +3882,7 @@ describe('UploadForm analytics events', () => {
     });
   });
 
-  it('points a prose .txt that has no card shape at Make cards with AI', async () => {
+  it('points a signed-out prose .txt at the paid plan without naming a missing button', async () => {
     const proseBody = {
       code: 'empty_export',
       message: 'No cards were found in this file.',
@@ -3919,9 +3919,12 @@ describe('UploadForm analytics events', () => {
     });
     await waitFor(() => {
       const body = container.querySelector('[class*="emptyBody"]');
-      expect(body?.textContent).toContain('Make cards with AI');
+      expect(body?.textContent).not.toContain('Make cards with AI');
       expect(body?.textContent).toContain('question - answer');
     });
+    expect(
+      screen.getByRole('link', { name: 'Get AI cards with a paid plan' })
+    ).toHaveAttribute('href', '/pricing/');
   });
 
   it('routes a 400 with code=empty_export into the emptyDeck info card', async () => {

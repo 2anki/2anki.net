@@ -3972,10 +3972,9 @@ function UploadForm({
     );
   };
 
-  const renderAiActions = () =>
+  const renderAiControl = () =>
     aiRescueState != null && (
-      <div className={formStyles.aiRescueActions}>
-        <p className={formStyles.rescueLead}>{t('upload.form.aiRescueLead')}</p>
+      <>
         {(aiRescueState === 'anon' || aiRescueState === 'free') && (
           <Link
             to="/pricing/"
@@ -3999,6 +3998,13 @@ function UploadForm({
           </button>
         )}
         {renderClaudeResendHeld()}
+      </>
+    );
+  const renderAiActions = () =>
+    aiRescueState != null && (
+      <div className={formStyles.aiRescueActions}>
+        <p className={formStyles.rescueLead}>{t('upload.form.aiRescueLead')}</p>
+        {renderAiControl()}
       </div>
     );
   const renderEmptyDeckBody = () => {
@@ -4042,27 +4048,43 @@ function UploadForm({
       );
     }
     if (/\.txt$/i.test(currentFilename())) {
-      const proseWithAi =
-        localError?.empty_reason === 'no_toggles' && aiRescueState != null;
+      const proseWithButton =
+        localError?.empty_reason === 'no_toggles' && aiRescueState === 'paying';
+      const proseWithUpgrade =
+        localError?.empty_reason === 'no_toggles' &&
+        (aiRescueState === 'anon' || aiRescueState === 'free');
       return (
         <>
           <p className={formStyles.emptyBody}>
-            <Trans
-              t={t}
-              i18nKey={
-                proseWithAi
-                  ? 'upload.form.emptyTextProse'
-                  : 'upload.form.emptyTextFile'
-              }
-              values={{ button: t('upload.form.aiRescueMake') }}
-              components={{
-                problemsLink: (
-                  <DocsLink href="/documentation/help/common-problems/" />
-                ),
-              }}
-            />
+            {proseWithButton ? (
+              <Trans
+                t={t}
+                i18nKey="upload.form.emptyTextProse"
+                values={{ button: t('upload.form.aiRescueMake') }}
+                components={{
+                  problemsLink: (
+                    <DocsLink href="/documentation/help/common-problems/" />
+                  ),
+                }}
+              />
+            ) : (
+              <Trans
+                t={t}
+                i18nKey="upload.form.emptyTextFile"
+                components={{
+                  problemsLink: (
+                    <DocsLink href="/documentation/help/common-problems/" />
+                  ),
+                }}
+              />
+            )}
           </p>
-          {proseWithAi && renderAiActions()}
+          {proseWithButton && (
+            <div className={formStyles.aiRescueActions}>
+              {renderAiControl()}
+            </div>
+          )}
+          {proseWithUpgrade && renderAiActions()}
         </>
       );
     }

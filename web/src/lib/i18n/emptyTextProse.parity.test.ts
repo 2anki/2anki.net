@@ -17,7 +17,7 @@ describe('upload.form.emptyTextProse', () => {
   });
 
   it.each(LANGS)('takes the button label as a placeholder in %s', (lang) => {
-    expect(emptyTextProse(lang)).toContain('{{button}}');
+    expect(emptyTextProse(lang).split('{{button}}')).toHaveLength(2);
     expect(emptyTextProse(lang)).not.toContain('Make cards with AI');
   });
 });
