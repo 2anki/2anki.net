@@ -18,6 +18,17 @@ class JobRepository {
   constructor(private readonly database: Knex) {}
 
   getJobsByOwner(owner: string): Promise<JobWithDownloadKey[]> {
+    return this.jobsWithDownloadKey(owner);
+  }
+
+  findJobWithDownloadKey(
+    id: number,
+    owner: string
+  ): Promise<JobWithDownloadKey | undefined> {
+    return this.jobsWithDownloadKey(owner).where({ 'jobs.id': id }).first();
+  }
+
+  private jobsWithDownloadKey(owner: string) {
     const latestUpload = this.database('uploads')
       .select('object_id')
       .max({ max_id: 'id' })
@@ -284,6 +295,15 @@ class JobRepository {
   countJobsByType(owner: string, type: string): Promise<number> {
     return this.database(this.tableName)
       .where({ owner, type })
+      .count('* as count')
+      .first()
+      .then((row) => Number((row as { count: string | number })?.count ?? 0));
+  }
+
+  countActiveJobsByOwner(owner: string): Promise<number> {
+    return this.database(this.tableName)
+      .where({ owner })
+      .whereNotIn('status', JobRepository.TERMINAL_STATUSES)
       .count('* as count')
       .first()
       .then((row) => Number((row as { count: string | number })?.count ?? 0));

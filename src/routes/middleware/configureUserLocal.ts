@@ -64,7 +64,8 @@ export async function applyUserLocals(
   res.locals.email = user.email;
   res.locals.patreon = user.patreon;
   res.locals.chat_consent_at = user.chat_consent_at ?? null;
-  const isSubscriber = await authService.getIsSubscriber(database, user.email);
+  const { isSubscriber, subscriptionInfo } =
+    await authService.getSubscriptionState(database, user.email);
   let activePass: UserPass | null = null;
   if (isSubscriber) {
     res.locals.subscriber = true;
@@ -93,10 +94,7 @@ export async function applyUserLocals(
     activePass,
     user.patreon === true
   );
-  res.locals.subscriptionInfo = await authService.getSubscriptionInfo(
-    database,
-    user.email
-  );
+  res.locals.subscriptionInfo = subscriptionInfo;
 }
 
 // The locals read sends the token as X-Pass-Claim, which only a signed-in

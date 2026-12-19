@@ -11,11 +11,8 @@ export class CheckJobLimitUseCase {
   async execute(input: CheckJobLimitUseCaseInput): Promise<boolean> {
     const { owner, maxJobs } = input;
 
-    const jobs = await this.jobRepository.getJobsByOwner(owner);
-    const activeJobs = jobs.filter(
-      (j) => !JobRepository.TERMINAL_STATUSES.includes(j.status)
-    );
+    const activeJobs = await this.jobRepository.countActiveJobsByOwner(owner);
 
-    return activeJobs.length <= maxJobs;
+    return activeJobs <= maxJobs;
   }
 }
