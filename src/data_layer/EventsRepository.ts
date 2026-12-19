@@ -1,5 +1,6 @@
 import type { Knex } from 'knex';
 
+import { PDF_CHOICE_PENDING_REASON } from '../lib/pdf/pdfFallbackChoice';
 import {
   EMPTY_REASON_PATTERNS,
   PAYWALL_REASON_PATTERNS,
@@ -322,7 +323,7 @@ export function buildConversionFailedByReasonQuery(
 ): Knex.QueryBuilder {
   const paywall = likeAnyCondition(PAYWALL_REASON_PATTERNS);
   const empty = likeAnyCondition(EMPTY_REASON_PATTERNS);
-  const technical = `(${REASON_PROP_EXPRESSION} IS NULL OR (NOT ${paywall} AND NOT ${empty}))`;
+  const technical = `(${REASON_PROP_EXPRESSION} IS NULL OR (NOT ${paywall} AND NOT ${empty} AND ${REASON_PROP_EXPRESSION} <> ?))`;
 
   return database('events')
     .where('name', 'conversion_failed')
@@ -337,6 +338,7 @@ export function buildConversionFailedByReasonQuery(
       database.raw(`${distinctIdentityWhen(technical)} as technical`, [
         ...PAYWALL_REASON_PATTERNS,
         ...EMPTY_REASON_PATTERNS,
+        PDF_CHOICE_PENDING_REASON,
       ])
     );
 }

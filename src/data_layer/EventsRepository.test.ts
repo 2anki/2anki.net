@@ -280,7 +280,7 @@ describe('EventsRepository SQL generation', () => {
       "count(distinct case when (props->>'reason' LIKE 'empty_deck' OR props->>'reason' LIKE 'no_decks_created' OR props->>'reason' LIKE 'No cards in this deck yet.%') then COALESCE(user_id::text, anonymous_id) end) as empty"
     );
     expect(sql).toContain(
-      "count(distinct case when (props->>'reason' IS NULL OR (NOT (props->>'reason' LIKE 'monthly_limit' OR props->>'reason' LIKE 'anonymous_cap' OR props->>'reason' LIKE '%\"code\":\"monthly_limit\"%') AND NOT (props->>'reason' LIKE 'empty_deck' OR props->>'reason' LIKE 'no_decks_created' OR props->>'reason' LIKE 'No cards in this deck yet.%'))) then COALESCE(user_id::text, anonymous_id) end) as technical"
+      "count(distinct case when (props->>'reason' IS NULL OR (NOT (props->>'reason' LIKE 'monthly_limit' OR props->>'reason' LIKE 'anonymous_cap' OR props->>'reason' LIKE '%\"code\":\"monthly_limit\"%') AND NOT (props->>'reason' LIKE 'empty_deck' OR props->>'reason' LIKE 'no_decks_created' OR props->>'reason' LIKE 'No cards in this deck yet.%') AND props->>'reason' <> 'pdf_choice_pending')) then COALESCE(user_id::text, anonymous_id) end) as technical"
     );
   });
 

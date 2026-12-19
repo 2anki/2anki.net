@@ -177,7 +177,7 @@ describe('EventsMetricsRepository generated SQL', () => {
         .toSQL();
 
       expect(sql).toContain(
-        "(props->>'reason' IS NULL OR (NOT (props->>'reason' LIKE ? OR props->>'reason' LIKE ? OR props->>'reason' LIKE ?) AND NOT (props->>'reason' LIKE ? OR props->>'reason' LIKE ? OR props->>'reason' LIKE ?)))"
+        "(props->>'reason' IS NULL OR (NOT (props->>'reason' LIKE ? OR props->>'reason' LIKE ? OR props->>'reason' LIKE ?) AND NOT (props->>'reason' LIKE ? OR props->>'reason' LIKE ? OR props->>'reason' LIKE ?) AND props->>'reason' <> ?))"
       );
     });
 
@@ -195,6 +195,7 @@ describe('EventsMetricsRepository generated SQL', () => {
         'empty_deck',
         'no_decks_created',
         'No cards in this deck yet.%',
+        'pdf_choice_pending',
         'conversion_failed',
         'monthly_limit',
         'anonymous_cap',

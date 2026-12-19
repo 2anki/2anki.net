@@ -6794,6 +6794,8 @@ describe('UploadService.handleUpload — a PDF from a pass holder without an acc
         'pdf-fallback': 'ask',
       });
 
+    trackMock.mockClear();
+
     await service.handleUpload(req, res);
 
     expect(capturedStatus()).toBe(409);
@@ -6808,6 +6810,12 @@ describe('UploadService.handleUpload — a PDF from a pass holder without an acc
     expect(settings.pdfFallback).toBe('ask');
     expect(create).not.toHaveBeenCalled();
     expect(mockGenerateAiPreview).not.toHaveBeenCalled();
+    expect(
+      trackMock.mock.calls.filter(([name]) => name === 'conversion_failed')
+    ).toHaveLength(1);
+    expect(
+      trackMock.mock.calls.find(([name]) => name === 'conversion_failed')?.[1]
+    ).toMatchObject({ props: { reason: 'pdf_choice_pending' } });
   });
 
   it.each([
