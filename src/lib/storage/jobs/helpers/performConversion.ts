@@ -55,9 +55,12 @@ import { ConversionOutputStatsRepository } from '../../../../data_layer/Conversi
 import { truncateDecksToCardLimit } from '../../../parser/truncateDecksToCardLimit';
 import { MonthlyLimitPartial } from '../../../../services/NotionService/helpers/conversionTruncation';
 import { toCardCountBucket } from '../../../analytics/cardCountBucket';
+import { startOfNextMonthUtc } from '../../../User/startOfMonthUtc';
 import type { ConversionWorkerRequest } from '../../../conversionRequestTypes';
 
 type ConversionSource = 'notion' | 'upload' | 'google_drive';
+
+const MAX_LIMIT_BUILDS = 6;
 
 export function toConversionSource(type?: string): ConversionSource {
   if (type === 'google_drive') return 'google_drive';
@@ -423,6 +426,25 @@ export default async function performConversion(
     }
 
     const checkMonthlyLimit = new CheckMonthlyCardLimitUseCase(usersRepository);
+    const refuseAtMonthlyLimit = async (refusal: {
+      cards_used: number;
+      limit: number;
+      reset_on: string;
+    }) => {
+      const setJobFailed = new SetJobFailedUseCase(jobRepository);
+      const payload = JSON.stringify({
+        code: 'monthly_limit',
+        cards_used: refusal.cards_used,
+        limit: refusal.limit,
+        reset_on: refusal.reset_on,
+      });
+      await setJobFailed.execute(id, owner, payload);
+      trackConversionFailed(owner, anonId, type, resolvedSignupOrigin, {
+        reason: 'monthly_limit',
+        cards_used: refusal.cards_used,
+        limit: refusal.limit,
+      });
+    };
     let cardLimitPartial: MonthlyLimitPartial | undefined;
     const fitDecksToMonthlyLimit = async (
       candidateCardCount: number
@@ -453,19 +475,7 @@ export default async function performConversion(
           );
         }
         if (remaining === 0 || refuseForSplit) {
-          const setJobFailed = new SetJobFailedUseCase(jobRepository);
-          const payload = JSON.stringify({
-            code: 'monthly_limit',
-            cards_used: error.cards_used,
-            limit: error.limit,
-            reset_on: error.reset_on,
-          });
-          await setJobFailed.execute(id, owner, payload);
-          trackConversionFailed(owner, anonId, type, resolvedSignupOrigin, {
-            reason: 'monthly_limit',
-            cards_used: error.cards_used,
-            limit: error.limit,
-          });
+          await refuseAtMonthlyLimit(error);
           if (refuseForSplit) {
             trackCardLimitPaywall(owner, anonId, type, wallSplitArm);
           }
@@ -506,7 +516,8 @@ export default async function performConversion(
     // A free deck is counted only if it still fits the month, on every attempt,
     // so parallel conversions cannot pass the limit together. Each lost attempt
     // means another conversion counted cards, and the month only fills up, so
-    // the loop ends with a deck that fits or a refusal once nothing is left.
+    // the loop ends with a deck that fits, or a refusal once nothing is left
+    // or after MAX_LIMIT_BUILDS builds, so a busy month cannot keep it building.
     for (let attempt = 1; ; attempt += 1) {
       deliveredCardCount = cardLimitPartial
         ? cardLimitPartial.cardsDelivered
@@ -570,6 +581,15 @@ export default async function performConversion(
         `${logPrefix} card limit reached by another conversion attempt=${attempt} cards=${deliveredCardCount}`
       );
       await discard(built.key);
+      if (attempt >= MAX_LIMIT_BUILDS) {
+        const usage = await usersRepository.getCardUsage(owner);
+        await refuseAtMonthlyLimit({
+          cards_used: usage.cards_used,
+          limit: MONTHLY_CARD_LIMIT,
+          reset_on: startOfNextMonthUtc(new Date()).toISOString(),
+        });
+        return;
+      }
       if ((await fitDecksToMonthlyLimit(deliveredCardCount)) === 'refused') {
         return;
       }

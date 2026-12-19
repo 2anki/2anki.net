@@ -290,6 +290,26 @@ describe('performConversion — parallel conversions and the monthly limit', () 
     expect(await cardsUsed(database)).toBe(MONTHLY_CARD_LIMIT);
   });
 
+  it('stops rebuilding a free deck after six builds and refuses it at the monthly limit', async () => {
+    const usedAfterEachBuild = [81, 85, 89, 93, 96, 98, 99];
+    let builds = 0;
+    deliverDeckOfCards(20, async () => {
+      const usedAfter = usedAfterEachBuild[builds];
+      builds += 1;
+      if (usedAfter != null) await setCardsUsed(usedAfter);
+    });
+
+    await performConversion(database, request(false));
+
+    expect(builtCardCounts).toHaveLength(6);
+    expect(await jobStatus(database, PAGE_ID)).toBe('failed');
+    expect(await failureReason(PAGE_ID)).toMatchObject({
+      code: 'monthly_limit',
+      limit: MONTHLY_CARD_LIMIT,
+    });
+    expect(mailer.sendConversionEmail).not.toHaveBeenCalled();
+  });
+
   it('removes the built deck when counting it fails', async () => {
     deliverDeckOfCards(10, storeBuiltDeck);
     await database.raw(
