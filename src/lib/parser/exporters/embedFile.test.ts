@@ -5,6 +5,7 @@ import path from 'path';
 import { zipSync } from 'fflate';
 import { setupTests } from '../../../test/configure-jest';
 import { embedFile } from './embedFile';
+import { EmbedFileSession } from './EmbedFileSession';
 import CustomExporter from './CustomExporter';
 import Workspace from '../WorkSpace';
 import { ZipHandler } from '../../zip/zip';
@@ -29,6 +30,7 @@ describe('embedFile — filename-only fallback', () => {
     const file = { name: 'chapter1/image.png', contents: 'img-data' };
 
     const result = embedFile({
+      session: new EmbedFileSession(),
       exporter,
       files: [file],
       filePath: 'chapter1/sub/image.png',
@@ -48,6 +50,7 @@ describe('embedFile — filename-only fallback', () => {
     const chapter2 = { name: 'chapter2/image.png', contents: 'chapter2-data' };
 
     embedFile({
+      session: new EmbedFileSession(),
       exporter,
       files: [chapter1, chapter2],
       // Does not suffix-match either file, so filename-only fallback is used.
@@ -69,6 +72,7 @@ describe('embedFile — filename-only fallback', () => {
 
     // filePath has no directory, so requestDir is '' and both score 0.
     embedFile({
+      session: new EmbedFileSession(),
       exporter,
       files: [fileA, fileB],
       filePath: 'image.png',
@@ -84,6 +88,7 @@ describe('embedFile — filename-only fallback', () => {
   it('returns null when no file matches', () => {
     const exporter = makeExporter();
     const result = embedFile({
+      session: new EmbedFileSession(),
       exporter,
       files: [{ name: 'other/thing.png', contents: 'data' }],
       filePath: 'missing.png',
@@ -96,6 +101,7 @@ describe('embedFile — filename-only fallback', () => {
   it('does not append the literal "null" for extensionless files', () => {
     const exporter = makeExporter();
     const result = embedFile({
+      session: new EmbedFileSession(),
       exporter,
       files: [{ name: 'attachment', contents: 'binary-data' }],
       filePath: 'attachment',
@@ -113,6 +119,7 @@ describe('embedFile — filename-only fallback', () => {
   it('returns null without referencing media when contents are empty', () => {
     const exporter = makeExporter();
     const result = embedFile({
+      session: new EmbedFileSession(),
       exporter,
       files: [{ name: 'image.png', contents: '' }],
       filePath: 'image.png',
@@ -151,6 +158,7 @@ describe('embedFile — disk-backed (spilled) zip entries', () => {
     } as unknown as CustomExporter;
 
     const result = embedFile({
+      session: new EmbedFileSession(),
       exporter,
       files: handler.files,
       filePath: 'chapter1/image.png',
@@ -178,6 +186,7 @@ describe('embedFile — workspace containment', () => {
     const exporter = makeExporter();
     try {
       const result = embedFile({
+        session: new EmbedFileSession(),
         exporter,
         files: [],
         filePath: '../ws-other/secret.png',
@@ -197,6 +206,7 @@ describe('embedFile — workspace containment', () => {
     const exporter = makeExporter();
     try {
       embedFile({
+        session: new EmbedFileSession(),
         exporter,
         files: [],
         filePath: 'figure.png',
@@ -210,5 +220,159 @@ describe('embedFile — workspace containment', () => {
     } finally {
       fs.rmSync(root, { recursive: true, force: true });
     }
+  });
+});
+
+describe('embedFile — one session per conversion', () => {
+  const countingFile = (name: string, bytes: string) => {
+    const reads = { count: 0 };
+    const file = { name } as { name: string; contents?: string };
+    Object.defineProperty(file, 'contents', {
+      enumerable: true,
+      get() {
+        reads.count++;
+        return bytes;
+      },
+    });
+    return { file, reads };
+  };
+
+  it('writes a repeated reference once and returns the same name each time', () => {
+    const session = new EmbedFileSession();
+    const exporter = makeExporter();
+    const files = [{ name: 'pics/a.png', contents: 'a-bytes' }];
+    const embed = () =>
+      embedFile({
+        session,
+        exporter,
+        files,
+        filePath: 'pics/a.png',
+        workspace: makeWorkspace(),
+      });
+
+    const first = embed();
+    const second = embed();
+
+    expect(second).toBe(first);
+    expect(exporter.addMedia).toHaveBeenCalledTimes(1);
+  });
+
+  it('embeds again for a different output workspace', () => {
+    const session = new EmbedFileSession();
+    const files = [{ name: 'pics/a.png', contents: 'a-bytes' }];
+    const first = makeExporter();
+    const second = {
+      ...makeExporter(),
+      workspace: '/tmp/batch-subdir',
+    } as unknown as CustomExporter;
+
+    for (const exporter of [first, second]) {
+      embedFile({
+        session,
+        exporter,
+        files,
+        filePath: 'pics/a.png',
+        workspace: makeWorkspace(),
+      });
+    }
+
+    expect(first.addMedia).toHaveBeenCalledTimes(1);
+    expect(second.addMedia).toHaveBeenCalledTimes(1);
+  });
+
+  it('picks the first of two entries with the same exact name', () => {
+    const exporter = makeExporter();
+
+    embedFile({
+      session: new EmbedFileSession(),
+      exporter,
+      files: [
+        { name: 'pics/a.png', contents: 'first-bytes' },
+        { name: 'pics/a.png', contents: 'second-bytes' },
+      ],
+      filePath: 'pics/a.png',
+      workspace: makeWorkspace(),
+    });
+
+    expect(exporter.addMedia).toHaveBeenCalledWith(
+      expect.any(String),
+      'first-bytes'
+    );
+  });
+
+  it('finds a file added to the list after the first lookup', () => {
+    const session = new EmbedFileSession();
+    const exporter = makeExporter();
+    const files = [{ name: 'pics/a.png', contents: 'a-bytes' }];
+    embedFile({
+      session,
+      exporter,
+      files,
+      filePath: 'pics/a.png',
+      workspace: makeWorkspace(),
+    });
+    files.push({ name: 'pics/b.png', contents: 'b-bytes' });
+
+    const result = embedFile({
+      session,
+      exporter,
+      files,
+      filePath: 'pics/b.png',
+      workspace: makeWorkspace(),
+    });
+
+    expect(result).toMatch(/\.png$/);
+    expect(exporter.addMedia).toHaveBeenLastCalledWith(
+      expect.any(String),
+      'b-bytes'
+    );
+  });
+
+  it('reads a lazily loaded entry once per embed', () => {
+    const { file, reads } = countingFile('pics/a.png', 'a-bytes');
+
+    embedFile({
+      session: new EmbedFileSession(),
+      exporter: makeExporter(),
+      files: [file],
+      filePath: 'pics/a.png',
+      workspace: makeWorkspace(),
+    });
+
+    expect(reads.count).toBe(1);
+  });
+
+  it('logs misses once with the count and the first five paths', () => {
+    const session = new EmbedFileSession();
+    for (let i = 0; i < 7; i++) {
+      embedFile({
+        session,
+        exporter: makeExporter(),
+        files: [{ name: 'pics/a.png', contents: 'a-bytes' }],
+        filePath: `gone-${i}.png`,
+        workspace: makeWorkspace(),
+      });
+    }
+    expect(console.debug).not.toHaveBeenCalled();
+
+    session.logMissing(1);
+    session.logMissing(1);
+
+    expect(vi.mocked(console.debug).mock.calls).toEqual([
+      [
+        JSON.stringify({
+          hint: 'Missing relative paths',
+          missingCount: 7,
+          missingSample: [
+            'gone-0.png',
+            'gone-1.png',
+            'gone-2.png',
+            'gone-3.png',
+            'gone-4.png',
+          ],
+          fileCount: 1,
+        }),
+      ],
+    ]);
   });
 });

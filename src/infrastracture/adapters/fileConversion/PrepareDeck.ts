@@ -192,6 +192,12 @@ function uploadIdentityStatsFor(
     : parser.uploadIdentityStats;
 }
 
+function readsContentsFromDisk(file: DeckParserInput['files'][number]) {
+  return (
+    typeof Object.getOwnPropertyDescriptor(file, 'contents')?.get === 'function'
+  );
+}
+
 function dedupeFilesByName(
   files: DeckParserInput['files']
 ): DeckParserInput['files'] {
@@ -329,7 +335,7 @@ async function convertFile(
   input: DeckParserInput,
   ai: AiConversionState
 ): Promise<ConvertedFile | null> {
-  if (!file.contents) return null;
+  if (!readsContentsFromDisk(file) && !file.contents) return null;
 
   console.info('[PrepareDeck] convertFile start', {
     file: logFileLabel(file.name),
@@ -354,7 +360,8 @@ async function convertFile(
   }
 
   if (isDocxFile(file.name)) {
-    refuseWordDocumentTooLong(file.contents as Buffer);
+    const docxBytes = file.contents as Buffer;
+    refuseWordDocumentTooLong(docxBytes);
     const mediaSink = createWorkspaceDocxImageMediaSink(
       input.workspace.location
     );
@@ -370,11 +377,9 @@ async function convertFile(
       },
     };
     const overlappingClozeOff = input.settings.overlappingCloze === 'off';
-    const html = await convertDocxToHTML(
-      file.contents as Buffer,
-      recordingSink,
-      { bulletFanOut: overlappingClozeOff }
-    );
+    const html = await convertDocxToHTML(docxBytes, recordingSink, {
+      bulletFanOut: overlappingClozeOff,
+    });
     const pairedHtml = overlappingClozeOff
       ? pairWordQuestionParagraphs(html)
       : html;
@@ -421,13 +426,14 @@ async function convertFile(
   if (!isPDFFile(file.name) && !isPPTFile(file.name)) return null;
 
   if (isPPTFile(file.name)) {
+    const pptBytes = file.contents as Buffer;
     const pdContents = await convertPPTToPDF(
       file.name,
-      file.contents as Buffer,
+      pptBytes,
       input.workspace
     );
     const slides = isPptxFile(file.name)
-      ? readSlidesOrFallBack(file.name, file.contents as Buffer)
+      ? readSlidesOrFallBack(file.name, pptBytes)
       : [];
     if (slides.some(hasSlideText)) {
       return convertSlidesToTextCards(file, input, pdContents, slides, t0);
@@ -1393,13 +1399,9 @@ async function buildClaudeDeck(
   const tWrite = Date.now();
   await Promise.all(
     allFiles
+      .map((file) => ({ name: file.name, contents: file.contents }))
       .filter((file) => file.contents)
-      .map((file) =>
-        writeWorkspaceFile(input.workspace.location, {
-          name: file.name,
-          contents: file.contents,
-        })
-      )
+      .map((file) => writeWorkspaceFile(input.workspace.location, file))
   );
   console.log('[PrepareDeck] Claude branch: files written', {
     durationMs: Date.now() - tWrite,

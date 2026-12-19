@@ -354,13 +354,14 @@ def _write_new_apkg(deck_payloads, media_files):
         deck_payloads (list): List of dictionaries containing deck information.
         media_files (list): List of media files to be included in the package.
     """
-    normalized = [_normalize_media_entry(entry) for entry in media_files]
-    missing = {source for source, _ in normalized if not os.path.exists(source)}
+    normalized = list(
+        dict.fromkeys(_normalize_media_entry(entry) for entry in media_files)
+    )
+    source_exists = {source: os.path.exists(source) for source, _ in normalized}
+    missing = {source for source, found in source_exists.items() if not found}
     if missing:
         print(f"Skipping {len(missing)} missing media file(s): {missing}", file=sys.stderr)
-    existing_media = list(
-        dict.fromkeys(pair for pair in normalized if os.path.exists(pair[0]))
-    )
+    existing_media = [pair for pair in normalized if source_exists[pair[0]]]
 
     sanitized_name = sanitize_filename(deck_payloads[0]["name"]) if deck_payloads else "default"
     first_deck_id = str(deck_payloads[0]["id"]) if deck_payloads else ""

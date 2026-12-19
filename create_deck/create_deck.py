@@ -381,7 +381,7 @@ def build_one_deck(data_file, template_dir):
                               guid=guid, mod=card.get("mod"))
             guid_records.append({"notionId": notion_id, "guid": guid})
             notes.append(my_note)
-            media_files = media_files + card["media"]
+            media_files.extend(card["media"])
 
         decks.append(
             {

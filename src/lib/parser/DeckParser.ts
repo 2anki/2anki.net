@@ -55,6 +55,7 @@ import get16DigitRandomId from '../../shared/helpers/get16DigitRandomId';
 import { isValidAudioFile } from '../anki/format';
 import FallbackParser from './experimental/FallbackParser';
 import { embedFile } from './exporters/embedFile';
+import { EmbedFileSession } from './exporters/EmbedFileSession';
 import { extractDataUriImages } from './extractDataUriImages';
 import { SPLIT_HTML_ABOVE_BYTES, splitLargeHtml } from './splitLargeHtml';
 import {
@@ -323,6 +324,8 @@ export class DeckParser {
 
   private readonly classifiedCardCounts = new WeakMap<Deck, number>();
 
+  private readonly embedSession = new EmbedFileSession();
+
   cardsHeldBack = 0;
 
   // Cards the card limit cut that had no answer, so nothing holds them: the
@@ -392,6 +395,7 @@ export class DeckParser {
           exporter: this.customExporter,
           workspace: this.workspace,
           files: this.files,
+          embedSession: this.embedSession,
         });
       }
       if (this.payload.every((d) => d.cards.length === 0)) {
@@ -426,8 +430,11 @@ export class DeckParser {
       return undefined;
     }
     const next = global.decodeURIComponent(href);
+    const nextPagePattern = new RegExp(
+      next.replace(/[#-.]|[[-^]|[?|{}]/g, '\\$&')
+    );
     const nextFile = this.files.find((file) =>
-      file.name.match(next.replace(/[#-.]|[[-^]|[?|{}]/g, '\\$&'))
+      file.name.match(nextPagePattern)
     );
     return nextFile?.contents?.toString();
   }
@@ -640,6 +647,7 @@ export class DeckParser {
           files: this.files,
           filePath: decodeURIComponent(src),
           workspace: this.workspace,
+          session: this.embedSession,
         });
         if (newName) {
           dom(elem).attr('src', newName);
@@ -655,6 +663,7 @@ export class DeckParser {
           files: this.files,
           filePath: zipFile.name,
           workspace: this.workspace,
+          session: this.embedSession,
         });
         if (newName) {
           dom(elem).attr('src', newName);
@@ -1300,6 +1309,7 @@ export class DeckParser {
         filePath: decodedPath,
         workspace: ws,
         fallbackWorkspaceLocation: this.workspace.location,
+        session: this.embedSession,
       });
       if (newName) {
         dom(elem).attr('src', newName);
@@ -1322,6 +1332,7 @@ export class DeckParser {
         filePath: zipFile.name,
         workspace: ws,
         fallbackWorkspaceLocation: this.workspace.location,
+        session: this.embedSession,
       });
       if (newName) {
         dom(elem).attr('src', newName);
@@ -1493,6 +1504,7 @@ export class DeckParser {
           filePath: global.decodeURIComponent(target),
           workspace: ws,
           fallbackWorkspaceLocation: this.workspace.location,
+          session: this.embedSession,
         });
         resolved.set(target, newFileName);
       }
@@ -1939,6 +1951,14 @@ export class DeckParser {
   }
 
   private async processPayload(ws: Workspace): Promise<void> {
+    try {
+      await this.buildPayload(ws);
+    } finally {
+      this.embedSession.logMissing(this.files.length);
+    }
+  }
+
+  private async buildPayload(ws: Workspace): Promise<void> {
     if (this.payload.length === 0) {
       const markdownSourced =
         isMarkdownFile(this.firstDeckName) ||
@@ -2482,13 +2502,14 @@ export class DeckParser {
 
     // Remove duplicate toggles caused by merged ul.toggle
     const uniqueToggles: Element[] = [];
-    const seen = new Set();
-    foundToggleLists.forEach((t, index) => {
+    const seenIds = new Set<string>();
+    foundToggleLists.forEach((t) => {
       const explicitId = dom(t).attr('id');
-      const key = explicitId ?? `${index}:${dom(t).html()}`;
-      if (!seen.has(key)) {
+      if (explicitId == null) {
         uniqueToggles.push(t);
-        seen.add(key);
+      } else if (!seenIds.has(explicitId)) {
+        uniqueToggles.push(t);
+        seenIds.add(explicitId);
       }
     });
 

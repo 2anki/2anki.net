@@ -6,6 +6,7 @@ import { SuffixFrom } from '../../misc/file';
 import getUniqueFileName from '../../misc/getUniqueFileName';
 import CustomExporter from './CustomExporter';
 import Workspace from '../WorkSpace';
+import { EmbedFileSession } from './EmbedFileSession';
 
 const readFromWorkspaceLocation = (
   location: string,
@@ -28,6 +29,7 @@ const getFile = (
   files: File[],
   filePath: string,
   workspace: Workspace,
+  session: EmbedFileSession,
   fallbackWorkspaceLocation?: string
 ): File | undefined => {
   const fromWorkspace = readFromWorkspaceLocation(workspace.location, filePath);
@@ -48,12 +50,12 @@ const getFile = (
     }
   }
 
-  const asRootFile = files.find((f) => f.name === filePath);
+  const asRootFile = session.findByExactName(files, filePath);
   if (asRootFile) {
     return asRootFile;
   }
   const parent = exporter.firstDeckName.replace(/.html /, '/');
-  const asChildFile = files.find((f) => f.name === `${parent}/${filePath}`);
+  const asChildFile = session.findByExactName(files, `${parent}/${filePath}`);
   if (asChildFile) {
     return asChildFile;
   }
@@ -127,12 +129,36 @@ interface EmbedFileInput {
   files: File[];
   filePath: string;
   workspace: Workspace;
+  session: EmbedFileSession;
   fallbackWorkspaceLocation?: string;
 }
 
+const embedKey = (input: EmbedFileInput): string =>
+  JSON.stringify([
+    input.exporter.workspace,
+    input.exporter.firstDeckName,
+    input.workspace.location,
+    input.fallbackWorkspaceLocation === input.workspace.location
+      ? ''
+      : (input.fallbackWorkspaceLocation ?? ''),
+    input.filePath,
+  ]);
+
 export const embedFile = (input: EmbedFileInput): string | null => {
-  const { exporter, files, filePath, workspace, fallbackWorkspaceLocation } =
-    input;
+  const {
+    exporter,
+    files,
+    filePath,
+    workspace,
+    session,
+    fallbackWorkspaceLocation,
+  } = input;
+
+  const key = embedKey(input);
+  const alreadyEmbedded = session.embeddedName(key);
+  if (alreadyEmbedded != null) {
+    return alreadyEmbedded;
+  }
 
   const suffix = SuffixFrom(filePath) ?? '';
   const file = getFile(
@@ -140,6 +166,7 @@ export const embedFile = (input: EmbedFileInput): string | null => {
     files,
     filePath,
     workspace,
+    session,
     fallbackWorkspaceLocation
   );
 
@@ -148,20 +175,14 @@ export const embedFile = (input: EmbedFileInput): string | null => {
    * The contents is used first to avoid name conflicts. URL can have conflicts but so far
    * no bug reports.
    */
-  if (file && file.contents) {
-    const contents = file.contents as string;
+  const contents = file?.contents as string | undefined;
+  if (contents) {
     const newName = getUniqueFileName(contents) + suffix;
     exporter.addMedia(newName, contents);
+    session.rememberEmbedded(key, newName);
     return newName;
   }
 
-  console.debug(
-    JSON.stringify({
-      hint: 'Missing relative path',
-      filePath: filePath,
-      fileNames: files.map((f) => f.name),
-    })
-  );
-
+  session.recordMissing(filePath);
   return null;
 };

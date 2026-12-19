@@ -22,6 +22,7 @@ import mammoth from 'mammoth';
 import { convertDocxToHTML } from './convertDocxToHTML';
 import { createWorkspaceDocxImageMediaSink } from './docxImageMediaSink';
 import { embedFile } from '../../../lib/parser/exporters/embedFile';
+import { EmbedFileSession } from '../../../lib/parser/exporters/EmbedFileSession';
 import CustomExporter from '../../../lib/parser/exporters/CustomExporter';
 import Workspace from '../../../lib/parser/WorkSpace';
 import { isImageFileEmbedable } from '../../../lib/storage/checks';
@@ -72,6 +73,7 @@ describe('docx heading image becomes front media', () => {
     const exporter = new CustomExporter('deck', workspaceDir);
 
     const packagedName = embedFile({
+      session: new EmbedFileSession(),
       exporter,
       files: [],
       filePath: summaryImg!,
