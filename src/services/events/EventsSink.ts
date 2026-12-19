@@ -5,7 +5,9 @@ export const EVENTS_FLUSH_THRESHOLD = 100;
 export const EVENTS_FLUSH_INTERVAL_MS = 5000;
 // A Postgres restart is a few seconds of refused connections. Rows from a
 // batch that hit one wait for the next flush instead of being dropped, up to
-// this many so a long outage cannot grow the heap without bound.
+// this many (enforced when a failed batch is put back) so a long outage cannot
+// grow the heap without bound. Until the next interval flush, a full buffer
+// does not start a threshold flush, so an outage costs one attempt per tick.
 export const EVENTS_RETRY_BUFFER_CAP = 1000;
 
 // Looks up users.signup_origin for a batch of user ids. Wired at the instance
@@ -35,6 +37,8 @@ export class EventsSink {
   private intervalHandle: NodeJS.Timeout | null = null;
 
   private pendingFlush: Promise<void> | null = null;
+
+  private waitingForInterval = false;
 
   private readonly pendingDurable = new Set<Promise<void>>();
 
@@ -120,6 +124,7 @@ export class EventsSink {
   }
 
   flush(): Promise<void> {
+    this.waitingForInterval = false;
     const flushing = this.writeBuffered().finally(() =>
       this.inFlightFlushes.delete(flushing)
     );
@@ -146,6 +151,7 @@ export class EventsSink {
   }
 
   private requeue(rows: EventRow[], error: unknown) {
+    this.waitingForInterval = true;
     const combined = [...rows, ...this.buffer];
     this.buffer = combined.slice(0, EVENTS_RETRY_BUFFER_CAP);
     const overflow = combined.length - this.buffer.length;
@@ -214,6 +220,7 @@ export class EventsSink {
     const threshold = this.options.flushThreshold ?? EVENTS_FLUSH_THRESHOLD;
     if (this.buffer.length < threshold) return;
     if (this.pendingFlush != null) return;
+    if (this.waitingForInterval) return;
     this.pendingFlush = this.flush().finally(() => {
       this.pendingFlush = null;
     });

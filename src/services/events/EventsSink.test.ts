@@ -242,6 +242,27 @@ describe('EventsSink', () => {
       });
     });
 
+    it('waits for the next interval flush instead of retrying on every record after a connection error', async () => {
+      const { repo } = makeFakeRepository();
+      (repo.insertEvents as Mock).mockRejectedValue(
+        connectionError('ECONNREFUSED')
+      );
+      const sink = new EventsSink(repo, { flushThreshold: 2 });
+      sink.record(baseRow);
+      sink.record(baseRow);
+      await sink.waitForPendingFlush();
+      expect(repo.insertEvents).toHaveBeenCalledTimes(1);
+
+      for (let i = 0; i < 5; i++) {
+        sink.record(baseRow);
+        await sink.waitForPendingFlush();
+      }
+      expect(repo.insertEvents).toHaveBeenCalledTimes(1);
+
+      await sink.flush();
+      expect(repo.insertEvents).toHaveBeenCalledTimes(2);
+    });
+
     it('lets a shutdown drain finish with one write attempt while the database is down', async () => {
       const { repo } = makeFakeRepository();
       (repo.insertEvents as Mock).mockRejectedValue(
