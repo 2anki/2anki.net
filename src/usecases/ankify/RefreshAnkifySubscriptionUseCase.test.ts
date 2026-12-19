@@ -1,5 +1,6 @@
 import { vi, type Mocked } from 'vitest';
 import {
+  AnkifySyncInProgressError,
   RefreshAnkifySubscriptionUseCase,
   RefreshCooldownError,
   SubscriptionNotFoundError,
@@ -7,6 +8,7 @@ import {
 import { AnkifyNotionSubscriptionsRepositoryInterface } from '../../data_layer/ankify/AnkifyNotionSubscriptionsRepository';
 import {
   AnkifyClientOfflineSkip,
+  AnkifySyncAlreadyRunning,
   SyncNotionPageToRacUseCase,
 } from './SyncNotionPageToRacUseCase';
 import { AnkiConnectUnreachableError } from '../../services/ankify/AnkiConnectClient';
@@ -120,6 +122,22 @@ describe('RefreshAnkifySubscriptionUseCase', () => {
 
     await expect(useCase.execute({ id: 7, owner: 42 })).rejects.toBeInstanceOf(
       AnkiConnectUnreachableError
+    );
+  });
+
+  it('throws AnkifySyncInProgressError when another sync of the subscription is already running', async () => {
+    const subscription = sampleSubscription({ id: 7, owner: 42 });
+    const subs = makeSubscriptionsRepo(subscription);
+    const sync = {
+      execute: vi.fn(async () => new AnkifySyncAlreadyRunning(7)),
+    };
+    const useCase = new RefreshAnkifySubscriptionUseCase(
+      subs,
+      sync as unknown as SyncNotionPageToRacUseCase
+    );
+
+    await expect(useCase.execute({ id: 7, owner: 42 })).rejects.toBeInstanceOf(
+      AnkifySyncInProgressError
     );
   });
 

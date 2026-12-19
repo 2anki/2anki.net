@@ -1,8 +1,10 @@
 import { vi, type Mock, type Mocked } from 'vitest';
 import {
-  AnkifyClientOfflineSkip,
   ANKI_OFFLINE_SKIP_MESSAGE,
+  AnkifySyncAlreadyRunning,
   isAnkifyClientOfflineSkip,
+  isAnkifySyncAlreadyRunning,
+  SyncNotionPageOutcome,
   SyncNotionPageResult,
   SyncNotionPageToRacUseCase,
 } from './SyncNotionPageToRacUseCase';
@@ -133,13 +135,19 @@ const makeSubscriptionsRepo = (
     deleteById: vi.fn(),
     recordPoll: vi.fn(),
     recordObjectType: vi.fn(),
+    runSyncExclusively: vi.fn(
+      async <T>(_subscriptionId: number, sync: () => Promise<T>) => ({
+        acquired: true as const,
+        value: await sync(),
+      })
+    ),
   }) as unknown as Mocked<AnkifyNotionSubscriptionsRepositoryInterface>;
 
 const expectSyncResult = (
-  result: SyncNotionPageResult | AnkifyClientOfflineSkip
+  result: SyncNotionPageOutcome
 ): SyncNotionPageResult => {
-  if (isAnkifyClientOfflineSkip(result)) {
-    throw new Error('expected a sync result, got an offline skip');
+  if (isAnkifyClientOfflineSkip(result) || isAnkifySyncAlreadyRunning(result)) {
+    throw new Error('expected a sync result, got a skip');
   }
   return result;
 };
@@ -2690,6 +2698,46 @@ describe('SyncNotionPageToRacUseCase', () => {
       });
       expect(repos.subscriptions.upsert).not.toHaveBeenCalled();
     });
+
+    test.each(['polling', 'manual', 'webhook'] as const)(
+      'skips a %s sync without touching Notion, Anki or the poll status when another sync of the subscription holds the lock',
+      async (trigger) => {
+        const repos = makeRepos();
+        const ac = makeAnkiConnectStub();
+        repos.subscriptions.upsert.mockResolvedValue(
+          sampleSubscription({ id: 91 })
+        );
+        repos.subscriptions.runSyncExclusively.mockResolvedValue({
+          acquired: false,
+        });
+        const useCase = new SyncNotionPageToRacUseCase(
+          repos.clients,
+          repos.mappings,
+          repos.conflicts,
+          repos.subscriptions,
+          repos.logs,
+          repos.notionRepo,
+          () => ac,
+          () => async () => []
+        );
+
+        const result = await useCase.execute({
+          owner: 42,
+          notionPageId: 'page-id',
+          trigger,
+        });
+
+        expect(result).toEqual(new AnkifySyncAlreadyRunning(91));
+        expect(repos.subscriptions.runSyncExclusively).toHaveBeenCalledWith(
+          91,
+          expect.any(Function)
+        );
+        expect(walkNotionPageForFlashcards).not.toHaveBeenCalled();
+        expect(ac.addNote).not.toHaveBeenCalled();
+        expect(repos.subscriptions.recordPoll).not.toHaveBeenCalled();
+        expect(repos.logs.log).not.toHaveBeenCalled();
+      }
+    );
 
     test('does not pre-empt a manual sync when AnkiConnect is offline — the sync proceeds and surfaces the error naturally', async () => {
       const repos = makeRepos();

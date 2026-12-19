@@ -1,0 +1,6 @@
+{
+  "id": "2026-12-19-auto-sync-no-duplicate-notes",
+  "date": "2026-12-19",
+  "type": "fix",
+  "title": "Auto Sync adds each Notion card to Anki once, even when you press Update while a sync is running"
+}

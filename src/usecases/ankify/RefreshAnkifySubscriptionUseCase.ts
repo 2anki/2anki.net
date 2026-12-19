@@ -2,6 +2,7 @@ import { AnkifyNotionSubscriptionsRepositoryInterface } from '../../data_layer/a
 import { AnkiConnectUnreachableError } from '../../services/ankify/AnkiConnectClient';
 import {
   isAnkifyClientOfflineSkip,
+  isAnkifySyncAlreadyRunning,
   SyncNotionPageResult,
   SyncNotionPageToRacUseCase,
 } from './SyncNotionPageToRacUseCase';
@@ -17,6 +18,13 @@ export class RefreshCooldownError extends Error {
   constructor(public readonly retryAfterSeconds: number) {
     super(`Refresh on cooldown — retry in ${retryAfterSeconds}s`);
     this.name = 'RefreshCooldownError';
+  }
+}
+
+export class AnkifySyncInProgressError extends Error {
+  constructor() {
+    super('A sync is already running for this deck.');
+    this.name = 'AnkifySyncInProgressError';
   }
 }
 
@@ -78,6 +86,9 @@ export class RefreshAnkifySubscriptionUseCase {
         input.ankiConnectHost ?? 'localhost',
         null
       );
+    }
+    if (isAnkifySyncAlreadyRunning(result)) {
+      throw new AnkifySyncInProgressError();
     }
     return result;
   }

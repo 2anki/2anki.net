@@ -79,13 +79,26 @@ export const ANKI_OFFLINE_SKIP_MESSAGE =
 
 export class AnkifyClientOfflineSkip {
   readonly skipped = true as const;
+  readonly reason = 'client_offline' as const;
   constructor(public readonly subscriptionId: number | null) {}
 }
 
 export function isAnkifyClientOfflineSkip(
-  value: SyncNotionPageResult | AnkifyClientOfflineSkip
+  value: SyncNotionPageOutcome
 ): value is AnkifyClientOfflineSkip {
   return value instanceof AnkifyClientOfflineSkip;
+}
+
+export class AnkifySyncAlreadyRunning {
+  readonly skipped = true as const;
+  readonly reason = 'sync_in_progress' as const;
+  constructor(public readonly subscriptionId: number) {}
+}
+
+export function isAnkifySyncAlreadyRunning(
+  value: SyncNotionPageOutcome
+): value is AnkifySyncAlreadyRunning {
+  return value instanceof AnkifySyncAlreadyRunning;
 }
 
 export interface NotionPageMeta {
@@ -116,6 +129,11 @@ export interface SyncNotionPageResult {
   ankiWebSyncError: string | null;
   diagnostic: SyncDiagnostic | null;
 }
+
+export type SyncNotionPageOutcome =
+  | SyncNotionPageResult
+  | AnkifyClientOfflineSkip
+  | AnkifySyncAlreadyRunning;
 
 interface ModTimePrefilter {
   mappingsByBlock: Map<string, AnkifySyncMapping>;
@@ -224,9 +242,7 @@ export class SyncNotionPageToRacUseCase {
     return cache;
   }
 
-  async execute(
-    input: SyncNotionPageInput
-  ): Promise<SyncNotionPageResult | AnkifyClientOfflineSkip> {
+  async execute(input: SyncNotionPageInput): Promise<SyncNotionPageOutcome> {
     const client = await this.clients.findActiveByOwner(input.owner);
     if (client == null) {
       if (input.trigger === 'polling') {
@@ -268,6 +284,27 @@ export class SyncNotionPageToRacUseCase {
       await this.rememberObjectType(subscription, resolvedObjectType);
     }
 
+    const run = await this.subscriptions.runSyncExclusively(
+      subscription.id,
+      () => this.syncHoldingLock({ input, token, client, subscription, ac })
+    );
+    if (run.acquired) {
+      return run.value;
+    }
+    console.info(
+      `[ankify-sync] subscription ${subscription.id} is already syncing; skipped ${input.trigger} sync`
+    );
+    return new AnkifySyncAlreadyRunning(subscription.id);
+  }
+
+  private async syncHoldingLock(args: {
+    input: SyncNotionPageInput;
+    token: string;
+    client: AnkifyClient;
+    subscription: AnkifyNotionSubscription;
+    ac: AnkiConnectClient;
+  }): Promise<SyncNotionPageResult> {
+    const { input, token, client, subscription, ac } = args;
     const result: SyncNotionPageResult = {
       client,
       subscription,

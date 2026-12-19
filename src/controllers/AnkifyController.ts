@@ -32,9 +32,11 @@ import ReissueAnkifySessionUrlUseCase from '../usecases/ankify/ReissueAnkifySess
 import { ValidateAnkifySessionTokenUseCase } from '../usecases/ankify/ValidateAnkifySessionTokenUseCase';
 import {
   isAnkifyClientOfflineSkip,
+  isAnkifySyncAlreadyRunning,
   SyncNotionPageToRacUseCase,
 } from '../usecases/ankify/SyncNotionPageToRacUseCase';
 import {
+  AnkifySyncInProgressError,
   RefreshAnkifySubscriptionUseCase,
   RefreshCooldownError,
   SubscriptionNotFoundError,
@@ -95,6 +97,13 @@ import {
 
 const ANKI_CONNECT_UNREACHABLE_MESSAGE =
   'AnkiConnect is unreachable. Make sure the hosted Anki container is healthy.';
+
+function respondSyncInProgress(res: Response): void {
+  res.status(409).json({
+    message: 'A sync is already running for this deck.',
+    code: 'sync_in_progress',
+  });
+}
 
 const todayUtcDayKey = (): string => new Date().toISOString().slice(0, 10);
 
@@ -451,6 +460,10 @@ class AnkifyController {
         res.status(503).json({ message: 'AnkiConnect is unreachable.' });
         return;
       }
+      if (isAnkifySyncAlreadyRunning(result)) {
+        respondSyncInProgress(res);
+        return;
+      }
       res.status(200).json({
         subscription: result.subscription,
         created: result.created,
@@ -520,6 +533,10 @@ class AnkifyController {
     } catch (error) {
       if (error instanceof SubscriptionNotFoundError) {
         res.status(404).json({ message: 'Subscription not found' });
+        return;
+      }
+      if (error instanceof AnkifySyncInProgressError) {
+        respondSyncInProgress(res);
         return;
       }
       if (error instanceof RefreshCooldownError) {

@@ -1,0 +1,144 @@
+import { vi } from 'vitest';
+import knex from 'knex';
+import {
+  ADVISORY_LOCK_NAMESPACES,
+  JobLockRepository,
+} from './JobLockRepository';
+
+const TRY_LOCK_SQL = 'select pg_try_advisory_lock($1, $2) as locked';
+const UNLOCK_SQL = 'select pg_advisory_unlock($1, $2) as locked';
+
+interface IssuedStatement {
+  connection: number;
+  sql: string;
+  bindings: unknown[];
+}
+
+function recordingDatabase(lockGranted: boolean, unlockFails = false) {
+  const database = knex({ client: 'pg' });
+  const issued: IssuedStatement[] = [];
+  const released: number[] = [];
+  const connections: object[] = [];
+  let nextConnection = 1;
+
+  Object.assign(database.client, {
+    acquireConnection: async () => {
+      const connection = nextConnection++;
+      const raw = {
+        connection,
+        query(
+          config: { text: string; values: unknown[] },
+          callback: (
+            err: Error | null,
+            response: { command: string; rows: unknown[] }
+          ) => void
+        ) {
+          issued.push({
+            connection,
+            sql: config.text,
+            bindings: config.values,
+          });
+          const isTryLock = config.text.startsWith(
+            'select pg_try_advisory_lock'
+          );
+          if (!isTryLock && unlockFails) {
+            callback(new Error('connection reset'), {
+              command: 'SELECT',
+              rows: [],
+            });
+            return;
+          }
+          const locked = isTryLock ? lockGranted : true;
+          callback(null, { command: 'SELECT', rows: [{ locked }] });
+        },
+      };
+      connections.push(raw);
+      return raw;
+    },
+    releaseConnection: async (raw: { connection: number }) => {
+      released.push(raw.connection);
+    },
+  });
+
+  return { database, issued, released, connections };
+}
+
+const NAMESPACE = ADVISORY_LOCK_NAMESPACES.ankifySync;
+
+describe('JobLockRepository.runExclusivelyForId — session lock SQL', () => {
+  it('locks, runs the work and unlocks on one connection outside a transaction, then returns it to the pool', async () => {
+    const { database, issued, released } = recordingDatabase(true);
+
+    const run = await new JobLockRepository(database).runExclusivelyForId(
+      NAMESPACE,
+      55,
+      async () => 'synced'
+    );
+
+    expect(run).toEqual({ acquired: true, value: 'synced' });
+    expect(issued).toEqual([
+      { connection: 1, sql: TRY_LOCK_SQL, bindings: [NAMESPACE, 55] },
+      { connection: 1, sql: UNLOCK_SQL, bindings: [NAMESPACE, 55] },
+    ]);
+    expect(released).toEqual([1]);
+  });
+
+  it('skips the work and returns the connection when another holder has the lock', async () => {
+    const { database, issued, released } = recordingDatabase(false);
+    const work = vi.fn(async () => 'synced');
+
+    const run = await new JobLockRepository(database).runExclusivelyForId(
+      NAMESPACE,
+      55,
+      work
+    );
+
+    expect(run).toEqual({ acquired: false });
+    expect(work).not.toHaveBeenCalled();
+    expect(issued).toEqual([
+      { connection: 1, sql: TRY_LOCK_SQL, bindings: [NAMESPACE, 55] },
+    ]);
+    expect(released).toEqual([1]);
+  });
+
+  it('unlocks and returns the connection when the work throws', async () => {
+    const { database, issued, released } = recordingDatabase(true);
+    const failure = new Error('notion down');
+
+    await expect(
+      new JobLockRepository(database).runExclusivelyForId(
+        NAMESPACE,
+        55,
+        async () => {
+          throw failure;
+        }
+      )
+    ).rejects.toBe(failure);
+
+    expect(issued.map(({ sql }) => sql)).toEqual([TRY_LOCK_SQL, UNLOCK_SQL]);
+    expect(released).toEqual([1]);
+  });
+
+  it('drops the connection from the pool when the unlock fails, so Postgres frees the lock, and still returns the result', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const { database, released, connections } = recordingDatabase(true, true);
+
+    const run = await new JobLockRepository(database).runExclusivelyForId(
+      NAMESPACE,
+      55,
+      async () => 'synced'
+    );
+
+    expect(run).toEqual({ acquired: true, value: 'synced' });
+    expect(connections[0]).toMatchObject({
+      __knex__disposed: 'advisory unlock failed',
+    });
+    expect(released).toEqual([1]);
+    warn.mockRestore();
+  });
+
+  it('gives the ankify sync lock a namespace no other lock uses', () => {
+    const namespaces = Object.values(ADVISORY_LOCK_NAMESPACES);
+    expect(new Set(namespaces).size).toBe(namespaces.length);
+  });
+});
