@@ -2756,6 +2756,82 @@ describe('UploadService.handleSyncUpload — card-limit enforcement', () => {
       expect(await cardsUsed(database)).toBe(50);
     });
 
+    function serviceCountingOnRealUsage() {
+      const uploads = buildRepository();
+      const removeSavedDeck = vi.spyOn(uploads, 'deleteUpload');
+      const usersRepo = buildUsersRepo({
+        getCardUsage: vi.fn((owner: string | number) =>
+          realUsers.getCardUsage(owner)
+        ),
+        incrementCardUsage: vi.fn((owner: string | number, count: number) =>
+          realUsers.incrementCardUsage(owner, count)
+        ),
+        addCardUsageWithinLimit: vi.fn(
+          (owner: string | number, count: number, limit: number) =>
+            realUsers.addCardUsageWithinLimit(owner, count, limit)
+        ),
+        giveBackCardUsage: vi.fn((owner: string | number, count: number) =>
+          realUsers.giveBackCardUsage(owner, count)
+        ),
+      });
+      const service = new UploadService(
+        uploads,
+        {} as JobRepository,
+        usersRepo,
+        ...fakeUploadServiceDeps()
+      );
+      return { service, removeSavedDeck };
+    }
+
+    it.each([
+      ['free', {}],
+      ['paying', { patreon: true }],
+    ])(
+      'gives a %s account its cards back and removes the saved copy when the deck cannot be sent',
+      async (_label, locals) => {
+        mockPackages([{ name: 'deck', cardCount: 10 }]);
+        await database('users')
+          .where({ id: Number(OWNER) })
+          .update({ cards_used_this_month: 30 });
+        mockStorageDelete.mockClear();
+        const { service, removeSavedDeck } = serviceCountingOnRealUsage();
+        const { res } = buildResponse();
+        Object.assign(res.locals, locals, { owner: Number(OWNER) });
+        (res.attachment as unknown as Mock).mockImplementation(() => {
+          throw new Error('response closed');
+        });
+
+        await service.handleUpload(buildRequest(), res);
+
+        expect(await cardsUsed(database)).toBe(30);
+        expect(removeSavedDeck).toHaveBeenCalledWith(
+          Number(OWNER),
+          'test-key.apkg'
+        );
+        expect(mockStorageDelete).toHaveBeenCalledWith('test-key.apkg');
+      }
+    );
+
+    it('gives a free account its cards back when a batch of decks cannot be sent', async () => {
+      mockPackages([
+        { name: 'first', cardCount: 10 },
+        { name: 'second', cardCount: 5 },
+      ]);
+      await database('users')
+        .where({ id: Number(OWNER) })
+        .update({ cards_used_this_month: 30 });
+      const { service } = serviceCountingOnRealUsage();
+      const { res } = buildResponse();
+      (res.locals as Record<string, unknown>).owner = Number(OWNER);
+      (res.json as unknown as Mock).mockImplementationOnce(() => {
+        throw new Error('response closed');
+      });
+
+      await service.handleUpload(buildRequest(), res);
+
+      expect(await cardsUsed(database)).toBe(30);
+    });
+
     const eachSignedIn = eachVisitor({
       'signed-out':
         'unreachable: no account, so nothing is counted against a month',

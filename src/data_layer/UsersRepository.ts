@@ -1007,6 +1007,23 @@ class UsersRepository {
       });
   }
 
+  giveBackCardUsage(id: string | number, cardCount: number) {
+    const monthStart = startOfMonthUtc(new Date());
+    return this.database(this.table)
+      .where({ id })
+      .where((current) =>
+        current
+          .whereNull('cards_month_started_at')
+          .orWhere('cards_month_started_at', '>=', monthStart)
+      )
+      .update({
+        cards_used_this_month: this.database.raw(
+          `CASE WHEN cards_used_this_month > ? THEN cards_used_this_month - ? ELSE 0 END`,
+          [cardCount, cardCount]
+        ),
+      });
+  }
+
   async addCardUsageWithinLimit(
     id: string | number,
     cardCount: number,

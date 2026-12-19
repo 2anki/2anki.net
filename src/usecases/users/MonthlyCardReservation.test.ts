@@ -220,4 +220,72 @@ describe('MonthlyCardReservation', () => {
     expect(holds.heldFor(OWNER)).toBe(0);
     expect(await cardsUsed(database)).toBe(0);
   });
+  describe('giving counted cards back when the deck is not delivered', () => {
+    it.each([
+      ['free', false],
+      ['paying', true],
+    ])(
+      'takes back only the cards a %s claim counted, leaving what others counted',
+      async (_label, isPaying) => {
+        await setCardsUsed(30);
+        const claim = reservation();
+        await claim.reserve({
+          userId: OWNER,
+          candidateCardCount: 10,
+          isPaying,
+        });
+        await claim.count(OWNER, 10);
+        await users.incrementCardUsage(OWNER, 5);
+
+        await claim.giveBack();
+
+        expect(await cardsUsed(database)).toBe(35);
+      }
+    );
+
+    it('gives the cards back once however often it is asked', async () => {
+      const claim = reservation();
+      await claim.reserve({
+        userId: OWNER,
+        candidateCardCount: 10,
+        isPaying: false,
+      });
+      await claim.count(OWNER, 10);
+      await setCardsUsed(25);
+
+      await claim.giveBack();
+      await claim.giveBack();
+
+      expect(await cardsUsed(database)).toBe(15);
+    });
+
+    it('gives nothing back when it counted nothing', async () => {
+      await setCardsUsed(40);
+      const claim = reservation();
+      await claim.reserve({
+        userId: OWNER,
+        candidateCardCount: 10,
+        isPaying: false,
+      });
+
+      await claim.giveBack();
+
+      expect(await cardsUsed(database)).toBe(40);
+    });
+
+    it('never takes the month below zero', async () => {
+      const claim = reservation();
+      await claim.reserve({
+        userId: OWNER,
+        candidateCardCount: 10,
+        isPaying: false,
+      });
+      await claim.count(OWNER, 10);
+      await setCardsUsed(3);
+
+      await claim.giveBack();
+
+      expect(await cardsUsed(database)).toBe(0);
+    });
+  });
 });

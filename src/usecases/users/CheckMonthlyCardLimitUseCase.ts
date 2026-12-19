@@ -120,6 +120,7 @@ type ReserveArgs = Omit<CheckArgs, 'ownHold'>;
 export class MonthlyCardReservation {
   private hold: CardHold | null = null;
   private countWithinLimit = false;
+  private counted: { userId: string | number; cards: number } | null = null;
 
   constructor(
     private readonly userRepository: UsersRepository,
@@ -161,6 +162,7 @@ export class MonthlyCardReservation {
       } finally {
         this.release();
       }
+      this.recordCounted(userId, cardCount);
       return;
     }
     await this.holds.oneAtATime(userId, async () => {
@@ -183,7 +185,38 @@ export class MonthlyCardReservation {
           startOfNextMonthUtc(new Date()).toISOString()
         );
       }
+      this.recordCounted(userId, cardCount);
     });
+  }
+
+  private recordCounted(userId: string | number, cardCount: number): void {
+    if (cardCount <= 0) {
+      return;
+    }
+    this.counted = {
+      userId,
+      cards: (this.counted?.cards ?? 0) + cardCount,
+    };
+  }
+
+  async giveBack(): Promise<void> {
+    const counted = this.counted;
+    if (counted == null) {
+      return;
+    }
+    this.counted = null;
+    try {
+      await this.userRepository.giveBackCardUsage(
+        counted.userId,
+        counted.cards
+      );
+    } catch (error) {
+      console.error('[MonthlyCardReservation] could not give cards back', {
+        userId: counted.userId,
+        cards: counted.cards,
+        error,
+      });
+    }
   }
 
   release(): void {

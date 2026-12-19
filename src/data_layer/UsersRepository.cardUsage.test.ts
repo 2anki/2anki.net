@@ -157,6 +157,44 @@ describe('UsersRepository card usage rollover (sqlite integration)', () => {
   });
 });
 
+describe('UsersRepository.giveBackCardUsage (sqlite integration)', () => {
+  let db: Knex;
+  let repo: UsersRepository;
+
+  beforeEach(async () => {
+    db = await makeDb();
+    repo = new UsersRepository(db);
+  });
+
+  afterEach(async () => {
+    await db.destroy();
+  });
+
+  it('takes the cards off the current month', async () => {
+    const id = await insertUser(db, 40, startOfMonthUtc(new Date()));
+
+    await repo.giveBackCardUsage(id, 15);
+
+    expect((await readRow(db, id)).cards_used_this_month).toBe(25);
+  });
+
+  it('stops at zero', async () => {
+    const id = await insertUser(db, 4, startOfMonthUtc(new Date()));
+
+    await repo.giveBackCardUsage(id, 15);
+
+    expect((await readRow(db, id)).cards_used_this_month).toBe(0);
+  });
+
+  it('leaves a previous month alone, since those cards were never in this month', async () => {
+    const id = await insertUser(db, 40, previousMonthUtc(new Date()));
+
+    await repo.giveBackCardUsage(id, 15);
+
+    expect((await readRow(db, id)).cards_used_this_month).toBe(40);
+  });
+});
+
 describe('UsersRepository.incrementCardUsage generated SQL (pg dialect)', () => {
   it('uses bound parameters for the UTC month boundary in a single atomic update', () => {
     const pg = knex({ client: 'pg' });
@@ -180,6 +218,16 @@ describe('UsersRepository.incrementCardUsage generated SQL (pg dialect)', () => 
 
     expect(sql).toMatch(
       /^update "users" set "cards_used_this_month" = CASE WHEN cards_month_started_at < '[^']+' THEN 30 ELSE cards_used_this_month \+ 30 END, "cards_month_started_at" = CASE WHEN cards_month_started_at < '[^']+' THEN '[^']+' ELSE cards_month_started_at END where "id" = 7 and \(CASE WHEN cards_month_started_at < '[^']+' THEN 0 ELSE cards_used_this_month END\) \+ 30 <= 100$/
+    );
+  });
+  it('gives cards back in one bounded update for the current month only', () => {
+    const pg = knex({ client: 'pg' });
+    const repo = new UsersRepository(pg);
+
+    const sql = repo.giveBackCardUsage(7, 30).toString();
+
+    expect(sql).toMatch(
+      /^update "users" set "cards_used_this_month" = CASE WHEN cards_used_this_month > 30 THEN cards_used_this_month - 30 ELSE 0 END where "id" = 7 and \("cards_month_started_at" is null or "cards_month_started_at" >= '[^']+'\)$/
     );
   });
 });

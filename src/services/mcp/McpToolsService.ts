@@ -1228,7 +1228,7 @@ export class McpToolsService {
       typeof locals.requestId === 'string' ? locals.requestId : undefined;
     const fits = firstCardsInDeckOrder(groups, limit.remaining);
     const delivered = fits.reduce((sum, group) => sum + group.cards.length, 0);
-    if (delivered === 0) {
+    const holdWholeDeck = async (refusal: MonthlyLimitError) => {
       const heldUntil = await this.planHolds.holdForPlan(
         owner,
         heldFile,
@@ -1236,19 +1236,30 @@ export class McpToolsService {
         {},
         requestId
       );
-      const terms = await this.freeTermsFor(owner, limit.deck_cap);
+      const terms = await this.freeTermsFor(owner, refusal.deck_cap);
       return heldUntil == null
         ? monthlyLimitResult(owner, terms, totalCards)
         : heldForPlanResult(owner, title, totalCards, heldUntil, terms);
+    };
+    if (delivered === 0) {
+      return holdWholeDeck(limit);
     }
-    const built = await this.buildSubdeckDeck(
-      title,
-      fits,
-      options,
-      owner,
-      { isFree: !isPaying(locals) },
-      cardReservation
-    );
+    let built: Awaited<ReturnType<McpToolsService['buildSubdeckDeck']>>;
+    try {
+      built = await this.buildSubdeckDeck(
+        title,
+        fits,
+        options,
+        owner,
+        { isFree: !isPaying(locals) },
+        cardReservation
+      );
+    } catch (error) {
+      if (error instanceof MonthlyLimitError) {
+        return holdWholeDeck(error);
+      }
+      throw error;
+    }
     const heldBack = totalCards - delivered;
     const heldUntil = await this.planHolds.holdPartForPlan(
       owner,
@@ -1289,7 +1300,12 @@ export class McpToolsService {
     const filename = getDeckFilename(title);
     const objectId = randomUUID();
     await cardReservation.count(owner, cardCount);
-    await this.deckPersistence.persist(owner, objectId, filename, apkg);
+    try {
+      await this.deckPersistence.persist(owner, objectId, filename, apkg);
+    } catch (error) {
+      await cardReservation.giveBack();
+      throw error;
+    }
 
     const preview = await this.previewFromBytes(apkg, `mcp:${objectId}`);
     const subdecks = groups

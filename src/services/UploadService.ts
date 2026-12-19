@@ -1887,6 +1887,18 @@ class UploadService {
     }
   }
 
+  private async discardSavedSyncDeck(
+    owner: string,
+    key: string
+  ): Promise<void> {
+    try {
+      await new StorageHandler().delete(key);
+      await this.uploadRepository.deleteUpload(Number(owner), key);
+    } catch (error) {
+      console.error('[UploadService] could not remove an unsent deck', error);
+    }
+  }
+
   saveRecoveredDeck(
     owner: string,
     deckName: string,
@@ -2070,6 +2082,9 @@ class UploadService {
           paying,
           cardReservation
         );
+      } catch (error) {
+        await cardReservation.giveBack();
+        throw error;
       } finally {
         cardReservation.release();
       }
@@ -3103,248 +3118,257 @@ class UploadService {
       if (owner != null) {
         await cardReservation.count(owner, totalCards);
       }
-      const plen = Buffer.byteLength(apkg);
-      const duplicateGuidCount = countDuplicateGuids(ws.location);
-      // Count only, never the colliding content itself. #4424 stopped
-      // counting a differing-back collision as a loss (it forks instead of
-      // collapsing now), so this rate should fall after that ships — the
-      // signal a day-7 read needs, since the count was never captured
-      // server-side before.
-      if (duplicateGuidCount > 0) {
-        track('upload_duplicate_guids_collapsed', {
+      let savedDeckKey: string | null = null;
+      try {
+        const plen = Buffer.byteLength(apkg);
+        const duplicateGuidCount = countDuplicateGuids(ws.location);
+        // Count only, never the colliding content itself. #4424 stopped
+        // counting a differing-back collision as a loss (it forks instead of
+        // collapsing now), so this rate should fall after that ships — the
+        // signal a day-7 read needs, since the count was never captured
+        // server-side before.
+        if (duplicateGuidCount > 0) {
+          track('upload_duplicate_guids_collapsed', {
+            userId: owner != null ? Number(owner) : null,
+            anonymousId: this.trackedAnonId(req),
+            props: { count: duplicateGuidCount },
+          });
+        }
+        const builtWarnings = [
+          apkgOversizeWarning(plen),
+          duplicateGuidWarning(duplicateGuidCount),
+        ].filter((w): w is string => w != null);
+        const syncWarnings =
+          builtWarnings.length > 0
+            ? [...(warnings ?? []), ...builtWarnings]
+            : warnings;
+        const totalDroppedImageCount = sumDroppedImages(packages);
+        const totalExpiredNotionImageCount = sumExpiredNotionImages(packages);
+        const totalColoredTextPageCount = sumColoredTextPages(packages);
+        const imageDropReason = resolveImageDropReason(
+          packages,
+          req.files as UploadedFile[]
+        );
+        const downloadKey =
+          owner == null
+            ? null
+            : await this.persistSyncDeck(
+                owner,
+                first.name,
+                apkg,
+                this.resolvePersistedSource(req),
+                res.locals.requestId,
+                {
+                  droppedImageCount: totalDroppedImageCount,
+                  imageDropReason,
+                  ...(totalEmptyBackCount > 0
+                    ? { emptyBackCount: totalEmptyBackCount }
+                    : {}),
+                  ...((cardsHeldBack ?? 0) > 0 ? { cardsHeldBack } : {}),
+                }
+              );
+        savedDeckKey = downloadKey;
+        if (owner == null) {
+          await this.storeAnonymousRecoveryCopy(req, apkg);
+        }
+        const totalMcqCount = packages.reduce(
+          (sum, p) => sum + (p.mcqCount ?? 0),
+          0
+        );
+        const totalMcqSkippedCount = packages.reduce(
+          (sum, p) => sum + (p.mcqSkippedCount ?? 0),
+          0
+        );
+        res.set('Content-Length', plen.toString());
+        res.set('X-Card-Count', totalCards.toString());
+        res.set('X-MCQ-Count', totalMcqCount.toString());
+        res.set('X-MCQ-Skipped-Count', totalMcqSkippedCount.toString());
+        const exposedHeaders = [
+          'File-Name',
+          'X-Card-Count',
+          'X-MCQ-Count',
+          'X-MCQ-Skipped-Count',
+        ];
+        if (res.locals.aiPreviewUnavailable === true) {
+          res.set('X-AI-Preview-Unavailable', '1');
+          exposedHeaders.push('X-AI-Preview-Unavailable');
+        }
+        if (mayReachClaude((req.files as UploadedFile[] | undefined) ?? [])) {
+          res.set('X-Claude-Eligible', '1');
+          exposedHeaders.push('X-Claude-Eligible');
+        }
+        if (totalDroppedImageCount > 0) {
+          res.set('X-Dropped-Assets', totalDroppedImageCount.toString());
+          exposedHeaders.push('X-Dropped-Assets');
+        }
+        if (imageDropReason != null) {
+          res.set('X-Image-Drop-Reason', imageDropReason);
+          exposedHeaders.push('X-Image-Drop-Reason');
+        }
+        if (totalExpiredNotionImageCount > 0) {
+          res.set(
+            'X-Expired-Notion-Assets',
+            totalExpiredNotionImageCount.toString()
+          );
+          exposedHeaders.push('X-Expired-Notion-Assets');
+        }
+        if (totalColoredTextPageCount > 0) {
+          res.set('X-Colored-Text-Pages', totalColoredTextPageCount.toString());
+          exposedHeaders.push('X-Colored-Text-Pages');
+        }
+        if (totalEmptyBackCount > 0) {
+          res.set('X-Empty-Back-Count', totalEmptyBackCount.toString());
+          exposedHeaders.push('X-Empty-Back-Count');
+        }
+        const totalBlankBackCount = packages.reduce(
+          (sum, p) => sum + (p.blankBackCount ?? 0),
+          0
+        );
+        if (totalBlankBackCount > 0) {
+          res.set('X-Blank-Back-Count', totalBlankBackCount.toString());
+          exposedHeaders.push('X-Blank-Back-Count');
+        }
+        const totalNotionEmptyBackCount = packages.reduce(
+          (sum, p) => sum + (p.notionEmptyBackCount ?? 0),
+          0
+        );
+        if (
+          totalEmptyBackCount > 0 &&
+          totalNotionEmptyBackCount === totalEmptyBackCount
+        ) {
+          res.set('X-Empty-Back-Source', 'notion');
+          exposedHeaders.push('X-Empty-Back-Source');
+        }
+        const totalCherrySkippedCount = packages.reduce(
+          (sum, p) => sum + (p.cherrySkippedCount ?? 0),
+          0
+        );
+        if (totalCherrySkippedCount > 0) {
+          res.set('X-Cherry-Skipped-Count', totalCherrySkippedCount.toString());
+          exposedHeaders.push('X-Cherry-Skipped-Count');
+        }
+        const totalFoldedToggleCount = packages.reduce(
+          (sum, p) => sum + (p.foldedToggleCount ?? 0),
+          0
+        );
+        if (totalFoldedToggleCount > 0) {
+          res.set('X-Folded-Toggle-Count', totalFoldedToggleCount.toString());
+          exposedHeaders.push('X-Folded-Toggle-Count');
+        }
+        const heldBack = cardsHeldBack ?? 0;
+        if (heldBack > 0) {
+          res.set('X-Cards-Held-Back', heldBack.toString());
+          exposedHeaders.push('X-Cards-Held-Back');
+          if (deckCardCap != null) {
+            res.set(DECK_CARD_CAP_HEADER, deckCardCap.toString());
+            exposedHeaders.push(DECK_CARD_CAP_HEADER);
+          }
+        }
+        if (leftOut > 0) {
+          res.set('X-Cards-Left-Out', leftOut.toString());
+          exposedHeaders.push('X-Cards-Left-Out');
+        }
+        const heldUntil =
+          owner != null && signedInMonthlyPartial && heldBack > 0
+            ? await this.holdDeckForPlan(req, res, owner, totalCards, heldBack)
+            : null;
+        if (heldUntil != null) {
+          res.set('X-Held-For-Plan', '1');
+          exposedHeaders.push('X-Held-For-Plan');
+          if (res.locals.mcp_auth === true) {
+            res.set('X-Held-Until', heldUntil.toISOString().slice(0, 10));
+          }
+        }
+        if (packages.some((p) => p.overSplit)) {
+          res.set('X-Over-Split', '1');
+          exposedHeaders.push('X-Over-Split');
+        }
+        const rescuedRule = shippedRescueRule(packages);
+        if (rescuedRule != null) {
+          res.set('X-Structure-Rescued', rescuedRule);
+          exposedHeaders.push('X-Structure-Rescued');
+        }
+        const pdfFallbackMode = packages.find(
+          (p) => p.pdfFallbackMode != null
+        )?.pdfFallbackMode;
+        if (pdfFallbackMode != null) {
+          res.set('X-Pdf-Fallback', pdfFallbackMode);
+          exposedHeaders.push('X-Pdf-Fallback');
+        }
+        const warningText = resolveUploadWarning(
+          syncWarnings,
+          await aiCreditsWarningAudience(
+            syncWarnings,
+            syncOwnerId,
+            readCreditWindowReset
+          )
+        );
+        if (warningText) {
+          res.set('X-Warning', latin1HeaderValue(warningText));
+          exposedHeaders.push('X-Warning');
+          const warningCode = uploadWarningCode(syncWarnings, warningText);
+          if (warningCode) {
+            res.set('X-Warning-Code', warningCode);
+            exposedHeaders.push('X-Warning-Code');
+          }
+        }
+        if (downloadKey != null) {
+          res.set('X-Download-Key', downloadKey);
+          exposedHeaders.push('X-Download-Key');
+        }
+        const creditsUsed = await this.resolveSyncCreditsUsed(
+          syncOwnerId,
+          res.locals.requestId,
+          conversionStart
+        );
+        if (creditsUsed > 0) {
+          res.set('X-Credits-Used', creditsUsed.toString());
+          exposedHeaders.push('X-Credits-Used');
+        }
+        res.set('Access-Control-Expose-Headers', exposedHeaders.join(', '));
+        first.name = toText(first.name);
+        try {
+          res.set('File-Name', encodeURIComponent(first.name));
+        } catch (err) {
+          console.info(`failed to set name ${first.name}`);
+          console.error(err);
+        }
+        res.attachment(`/${first.name}`);
+        const bucket = toCardCountBucket(
+          heldBack > 0 ? totalCards + heldBack : totalCards
+        );
+        const wordLayout = first.wordLayout;
+        track('conversion_succeeded', {
           userId: owner != null ? Number(owner) : null,
           anonymousId: this.trackedAnonId(req),
-          props: { count: duplicateGuidCount },
+          props: {
+            ...this.baseFunnelProps(req, res),
+            card_count_bucket: bucket,
+            ...this.pdfPageCountProps(packages),
+            ...(wordLayout == null
+              ? {}
+              : {
+                  word_layout: wordLayout.layout,
+                  word_layout_source: wordLayout.source,
+                  blank_backs_after: totalBlankBackCount > 0,
+                }),
+            ...(heldBack > 0 || leftOut > 0
+              ? {
+                  card_limit_partial: true,
+                  cards_held_back: heldBack,
+                  ...(leftOut > 0 ? { cards_left_out: leftOut } : {}),
+                  ...(heldUntil != null ? { held_for_plan: true } : {}),
+                }
+              : {}),
+          },
         });
-      }
-      const builtWarnings = [
-        apkgOversizeWarning(plen),
-        duplicateGuidWarning(duplicateGuidCount),
-      ].filter((w): w is string => w != null);
-      const syncWarnings =
-        builtWarnings.length > 0
-          ? [...(warnings ?? []), ...builtWarnings]
-          : warnings;
-      const totalDroppedImageCount = sumDroppedImages(packages);
-      const totalExpiredNotionImageCount = sumExpiredNotionImages(packages);
-      const totalColoredTextPageCount = sumColoredTextPages(packages);
-      const imageDropReason = resolveImageDropReason(
-        packages,
-        req.files as UploadedFile[]
-      );
-      const downloadKey =
-        owner == null
-          ? null
-          : await this.persistSyncDeck(
-              owner,
-              first.name,
-              apkg,
-              this.resolvePersistedSource(req),
-              res.locals.requestId,
-              {
-                droppedImageCount: totalDroppedImageCount,
-                imageDropReason,
-                ...(totalEmptyBackCount > 0
-                  ? { emptyBackCount: totalEmptyBackCount }
-                  : {}),
-                ...((cardsHeldBack ?? 0) > 0 ? { cardsHeldBack } : {}),
-              }
-            );
-      if (owner == null) {
-        await this.storeAnonymousRecoveryCopy(req, apkg);
-      }
-      const totalMcqCount = packages.reduce(
-        (sum, p) => sum + (p.mcqCount ?? 0),
-        0
-      );
-      const totalMcqSkippedCount = packages.reduce(
-        (sum, p) => sum + (p.mcqSkippedCount ?? 0),
-        0
-      );
-      res.set('Content-Length', plen.toString());
-      res.set('X-Card-Count', totalCards.toString());
-      res.set('X-MCQ-Count', totalMcqCount.toString());
-      res.set('X-MCQ-Skipped-Count', totalMcqSkippedCount.toString());
-      const exposedHeaders = [
-        'File-Name',
-        'X-Card-Count',
-        'X-MCQ-Count',
-        'X-MCQ-Skipped-Count',
-      ];
-      if (res.locals.aiPreviewUnavailable === true) {
-        res.set('X-AI-Preview-Unavailable', '1');
-        exposedHeaders.push('X-AI-Preview-Unavailable');
-      }
-      if (mayReachClaude((req.files as UploadedFile[] | undefined) ?? [])) {
-        res.set('X-Claude-Eligible', '1');
-        exposedHeaders.push('X-Claude-Eligible');
-      }
-      if (totalDroppedImageCount > 0) {
-        res.set('X-Dropped-Assets', totalDroppedImageCount.toString());
-        exposedHeaders.push('X-Dropped-Assets');
-      }
-      if (imageDropReason != null) {
-        res.set('X-Image-Drop-Reason', imageDropReason);
-        exposedHeaders.push('X-Image-Drop-Reason');
-      }
-      if (totalExpiredNotionImageCount > 0) {
-        res.set(
-          'X-Expired-Notion-Assets',
-          totalExpiredNotionImageCount.toString()
-        );
-        exposedHeaders.push('X-Expired-Notion-Assets');
-      }
-      if (totalColoredTextPageCount > 0) {
-        res.set('X-Colored-Text-Pages', totalColoredTextPageCount.toString());
-        exposedHeaders.push('X-Colored-Text-Pages');
-      }
-      if (totalEmptyBackCount > 0) {
-        res.set('X-Empty-Back-Count', totalEmptyBackCount.toString());
-        exposedHeaders.push('X-Empty-Back-Count');
-      }
-      const totalBlankBackCount = packages.reduce(
-        (sum, p) => sum + (p.blankBackCount ?? 0),
-        0
-      );
-      if (totalBlankBackCount > 0) {
-        res.set('X-Blank-Back-Count', totalBlankBackCount.toString());
-        exposedHeaders.push('X-Blank-Back-Count');
-      }
-      const totalNotionEmptyBackCount = packages.reduce(
-        (sum, p) => sum + (p.notionEmptyBackCount ?? 0),
-        0
-      );
-      if (
-        totalEmptyBackCount > 0 &&
-        totalNotionEmptyBackCount === totalEmptyBackCount
-      ) {
-        res.set('X-Empty-Back-Source', 'notion');
-        exposedHeaders.push('X-Empty-Back-Source');
-      }
-      const totalCherrySkippedCount = packages.reduce(
-        (sum, p) => sum + (p.cherrySkippedCount ?? 0),
-        0
-      );
-      if (totalCherrySkippedCount > 0) {
-        res.set('X-Cherry-Skipped-Count', totalCherrySkippedCount.toString());
-        exposedHeaders.push('X-Cherry-Skipped-Count');
-      }
-      const totalFoldedToggleCount = packages.reduce(
-        (sum, p) => sum + (p.foldedToggleCount ?? 0),
-        0
-      );
-      if (totalFoldedToggleCount > 0) {
-        res.set('X-Folded-Toggle-Count', totalFoldedToggleCount.toString());
-        exposedHeaders.push('X-Folded-Toggle-Count');
-      }
-      const heldBack = cardsHeldBack ?? 0;
-      if (heldBack > 0) {
-        res.set('X-Cards-Held-Back', heldBack.toString());
-        exposedHeaders.push('X-Cards-Held-Back');
-        if (deckCardCap != null) {
-          res.set(DECK_CARD_CAP_HEADER, deckCardCap.toString());
-          exposedHeaders.push(DECK_CARD_CAP_HEADER);
+        return res.status(200).send(apkg);
+      } catch (error) {
+        if (owner != null && savedDeckKey != null) {
+          await this.discardSavedSyncDeck(owner, savedDeckKey);
         }
+        throw error;
       }
-      if (leftOut > 0) {
-        res.set('X-Cards-Left-Out', leftOut.toString());
-        exposedHeaders.push('X-Cards-Left-Out');
-      }
-      const heldUntil =
-        owner != null && signedInMonthlyPartial && heldBack > 0
-          ? await this.holdDeckForPlan(req, res, owner, totalCards, heldBack)
-          : null;
-      if (heldUntil != null) {
-        res.set('X-Held-For-Plan', '1');
-        exposedHeaders.push('X-Held-For-Plan');
-        if (res.locals.mcp_auth === true) {
-          res.set('X-Held-Until', heldUntil.toISOString().slice(0, 10));
-        }
-      }
-      if (packages.some((p) => p.overSplit)) {
-        res.set('X-Over-Split', '1');
-        exposedHeaders.push('X-Over-Split');
-      }
-      const rescuedRule = shippedRescueRule(packages);
-      if (rescuedRule != null) {
-        res.set('X-Structure-Rescued', rescuedRule);
-        exposedHeaders.push('X-Structure-Rescued');
-      }
-      const pdfFallbackMode = packages.find(
-        (p) => p.pdfFallbackMode != null
-      )?.pdfFallbackMode;
-      if (pdfFallbackMode != null) {
-        res.set('X-Pdf-Fallback', pdfFallbackMode);
-        exposedHeaders.push('X-Pdf-Fallback');
-      }
-      const warningText = resolveUploadWarning(
-        syncWarnings,
-        await aiCreditsWarningAudience(
-          syncWarnings,
-          syncOwnerId,
-          readCreditWindowReset
-        )
-      );
-      if (warningText) {
-        res.set('X-Warning', latin1HeaderValue(warningText));
-        exposedHeaders.push('X-Warning');
-        const warningCode = uploadWarningCode(syncWarnings, warningText);
-        if (warningCode) {
-          res.set('X-Warning-Code', warningCode);
-          exposedHeaders.push('X-Warning-Code');
-        }
-      }
-      if (downloadKey != null) {
-        res.set('X-Download-Key', downloadKey);
-        exposedHeaders.push('X-Download-Key');
-      }
-      const creditsUsed = await this.resolveSyncCreditsUsed(
-        syncOwnerId,
-        res.locals.requestId,
-        conversionStart
-      );
-      if (creditsUsed > 0) {
-        res.set('X-Credits-Used', creditsUsed.toString());
-        exposedHeaders.push('X-Credits-Used');
-      }
-      res.set('Access-Control-Expose-Headers', exposedHeaders.join(', '));
-      first.name = toText(first.name);
-      try {
-        res.set('File-Name', encodeURIComponent(first.name));
-      } catch (err) {
-        console.info(`failed to set name ${first.name}`);
-        console.error(err);
-      }
-      res.attachment(`/${first.name}`);
-      const bucket = toCardCountBucket(
-        heldBack > 0 ? totalCards + heldBack : totalCards
-      );
-      const wordLayout = first.wordLayout;
-      track('conversion_succeeded', {
-        userId: owner != null ? Number(owner) : null,
-        anonymousId: this.trackedAnonId(req),
-        props: {
-          ...this.baseFunnelProps(req, res),
-          card_count_bucket: bucket,
-          ...this.pdfPageCountProps(packages),
-          ...(wordLayout == null
-            ? {}
-            : {
-                word_layout: wordLayout.layout,
-                word_layout_source: wordLayout.source,
-                blank_backs_after: totalBlankBackCount > 0,
-              }),
-          ...(heldBack > 0 || leftOut > 0
-            ? {
-                card_limit_partial: true,
-                cards_held_back: heldBack,
-                ...(leftOut > 0 ? { cards_left_out: leftOut } : {}),
-                ...(heldUntil != null ? { held_for_plan: true } : {}),
-              }
-            : {}),
-        },
-      });
-      return res.status(200).send(apkg);
     }
 
     if (owner != null) {
