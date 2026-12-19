@@ -6,6 +6,8 @@ export const RESTARTED_DURING_IMPORT_REASON =
 interface InProcessJob {
   objectId: string;
   owner: string;
+  statusAtShutdown: 'failed' | 'interrupted';
+  reasonAtShutdown: string;
 }
 
 const running = new Map<string, InProcessJob>();
@@ -27,20 +29,35 @@ export async function runInProcessJob(
   }
 }
 
+async function endAtShutdown(
+  jobRepository: JobRepository,
+  job: InProcessJob
+): Promise<boolean> {
+  try {
+    const row = await jobRepository.updateJobStatus(
+      job.objectId,
+      job.owner,
+      job.statusAtShutdown,
+      job.reasonAtShutdown
+    );
+    return row != null;
+  } catch (err) {
+    console.error('[shutdown] Could not end an in-process job', {
+      jobId: job.objectId,
+      err,
+    });
+    return false;
+  }
+}
+
 export async function failInProcessJobs(
   jobRepository: JobRepository
 ): Promise<number> {
   const jobs = [...running.values()];
   running.clear();
-  let failed = 0;
+  let ended = 0;
   for (const job of jobs) {
-    const row = await jobRepository.updateJobStatus(
-      job.objectId,
-      job.owner,
-      'failed',
-      RESTARTED_DURING_IMPORT_REASON
-    );
-    if (row != null) failed += 1;
+    if (await endAtShutdown(jobRepository, job)) ended += 1;
   }
-  return failed;
+  return ended;
 }

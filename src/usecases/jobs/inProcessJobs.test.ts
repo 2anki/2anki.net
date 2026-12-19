@@ -1,3 +1,4 @@
+import { vi } from 'vitest';
 import knex, { Knex } from 'knex';
 
 import JobRepository from '../../data_layer/JobRepository';
@@ -31,6 +32,15 @@ async function makeDb(): Promise<Knex> {
   return db;
 }
 
+function importJob(objectId: string) {
+  return {
+    objectId,
+    owner: '1',
+    statusAtShutdown: 'failed' as const,
+    reasonAtShutdown: RESTARTED_DURING_IMPORT_REASON,
+  };
+}
+
 describe('inProcessJobs', () => {
   let db: Knex;
   let repo: JobRepository;
@@ -42,6 +52,7 @@ describe('inProcessJobs', () => {
   });
 
   afterEach(async () => {
+    vi.restoreAllMocks();
     resetInProcessJobsForTesting();
     await db.destroy();
   });
@@ -52,10 +63,7 @@ describe('inProcessJobs', () => {
 
   it('fails a job whose run is still going, with the restart reason', async () => {
     await repo.create('job-1', '1', 'Deck', 'apkg_import');
-    void runInProcessJob(
-      { objectId: 'job-1', owner: '1' },
-      () => new Promise(() => {})
-    );
+    void runInProcessJob(importJob('job-1'), () => new Promise(() => {}));
 
     expect(await failInProcessJobs(repo)).toBe(1);
     expect(await rowOf('job-1')).toMatchObject({
@@ -67,7 +75,7 @@ describe('inProcessJobs', () => {
   it('forgets a job once its run rejects', async () => {
     await repo.create('job-1', '1', 'Deck', 'apkg_import');
     await expect(
-      runInProcessJob({ objectId: 'job-1', owner: '1' }, () =>
+      runInProcessJob(importJob('job-1'), () =>
         Promise.reject(new Error('boom'))
       )
     ).rejects.toThrow(Error);
@@ -79,12 +87,53 @@ describe('inProcessJobs', () => {
   it('does not count a job whose row already reads done', async () => {
     await repo.create('job-1', '1', 'Deck', 'apkg_import');
     await repo.updateJobStatus('job-1', '1', 'done', '');
-    void runInProcessJob(
-      { objectId: 'job-1', owner: '1' },
-      () => new Promise(() => {})
-    );
+    void runInProcessJob(importJob('job-1'), () => new Promise(() => {}));
 
     expect(await failInProcessJobs(repo)).toBe(0);
     expect((await rowOf('job-1')).status).toBe('done');
+  });
+
+  it('forgets a job once its run resolves', async () => {
+    await repo.create('job-1', '1', 'Deck', 'apkg_import');
+    await runInProcessJob(importJob('job-1'), () => Promise.resolve());
+
+    expect(await failInProcessJobs(repo)).toBe(0);
+    expect((await rowOf('job-1')).status).toBe('started');
+  });
+
+  it('marks a job registered as interrupted with its own reason', async () => {
+    await repo.create('job-1', '1', 'Deck', 'claude');
+    void runInProcessJob(
+      {
+        objectId: 'job-1',
+        owner: '1',
+        statusAtShutdown: 'interrupted',
+        reasonAtShutdown: 'restart it',
+      },
+      () => new Promise(() => {})
+    );
+
+    expect(await failInProcessJobs(repo)).toBe(1);
+    expect(await rowOf('job-1')).toMatchObject({
+      status: 'interrupted',
+      job_reason_failure: 'restart it',
+    });
+  });
+
+  it('ends the other jobs when one write fails', async () => {
+    await repo.create('job-1', '1', 'Deck', 'apkg_import');
+    await repo.create('job-2', '1', 'Deck', 'apkg_import');
+    void runInProcessJob(importJob('job-1'), () => new Promise(() => {}));
+    void runInProcessJob(importJob('job-2'), () => new Promise(() => {}));
+    const realUpdate = repo.updateJobStatus.bind(repo);
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    vi.spyOn(repo, 'updateJobStatus').mockImplementation((id, ...rest) =>
+      id === 'job-1'
+        ? Promise.reject(new Error('connection lost'))
+        : realUpdate(id, ...rest)
+    );
+
+    expect(await failInProcessJobs(repo)).toBe(1);
+    expect((await rowOf('job-2')).status).toBe('failed');
   });
 });

@@ -11,7 +11,10 @@ import JobRepository from '../../data_layer/JobRepository';
 import { BlockObjectRequest } from '@notionhq/client/build/src/api-endpoints';
 import { APIErrorCode, APIResponseError } from '@notionhq/client';
 import { getEventsSink } from '../../services/events/eventsSinkInstance';
-import { runInProcessJob } from '../jobs/inProcessJobs';
+import {
+  RESTARTED_DURING_IMPORT_REASON,
+  runInProcessJob,
+} from '../jobs/inProcessJobs';
 
 const BATCH_SIZE = 50;
 const THROTTLE_MS = 350;
@@ -105,15 +108,22 @@ export default class ImportApkgToNotionUseCase {
     jobId: string,
     options: { isPaying?: boolean; maxNotes: number }
   ): Promise<void> {
-    return runInProcessJob({ objectId: jobId, owner }, () =>
-      this.importDeck(
-        fileBuffer,
-        parentPageId,
+    return runInProcessJob(
+      {
+        objectId: jobId,
         owner,
-        notionApi,
-        jobId,
-        options
-      )
+        statusAtShutdown: 'failed',
+        reasonAtShutdown: RESTARTED_DURING_IMPORT_REASON,
+      },
+      () =>
+        this.importDeck(
+          fileBuffer,
+          parentPageId,
+          owner,
+          notionApi,
+          jobId,
+          options
+        )
     );
   }
 
