@@ -81,7 +81,7 @@ const makeBackend = (overrides: Partial<Backend> = {}): Backend =>
     ...overrides,
   }) as unknown as Backend;
 
-describe('AnkifySetupPage checkout return', () => {
+describe('AnkifySetupPage with a stale checkout return link', () => {
   beforeEach(() => {
     globalThis.localStorage?.removeItem(ANKI_WEB_ACK_KEY);
     reportPurchaseConversion.mockReset();
@@ -92,30 +92,16 @@ describe('AnkifySetupPage checkout return', () => {
     } as never);
   });
 
-  test('reports the Auto Sync purchase with the signed-in email', async () => {
+  test('reports no purchase and replays none', async () => {
     renderAt(
       '/ankify/setup?checkout=success&session_id=cs_auto',
       makeBackend()
     );
 
-    await waitFor(() =>
-      expect(reportPurchaseConversion).toHaveBeenCalledWith('cs_auto', {
-        id: 7,
-        email: 'buyer@example.com',
-      })
-    );
-  });
-
-  test('replays any purchase held across a reload on mount', async () => {
-    renderAt('/ankify/setup', makeBackend());
-
-    await waitFor(() =>
-      expect(replayPendingPurchaseConversions).toHaveBeenCalledWith({
-        id: 7,
-        email: 'buyer@example.com',
-      })
-    );
+    await waitFor(() => expect(getUserLocals).toHaveBeenCalled());
+    await new Promise((resolve) => setTimeout(resolve, 50));
     expect(reportPurchaseConversion).not.toHaveBeenCalled();
+    expect(replayPendingPurchaseConversions).not.toHaveBeenCalled();
   });
 });
 

@@ -1,9 +1,5 @@
 import { ReactNode, useEffect, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
-import {
-  replayPendingPurchaseConversions,
-  reportPurchaseConversion,
-} from '../../lib/analytics/reportPurchaseConversion';
+import { useNavigate } from 'react-router-dom';
 import { useUserLocals } from '../../lib/hooks/useUserLocals';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
@@ -11,7 +7,6 @@ import { useTranslation } from 'react-i18next';
 import sharedStyles from '../../styles/shared.module.css';
 import styles from './AnkifyPage.module.css';
 import { get2ankiApi } from '../../lib/backend/get2ankiApi';
-import { useClaimHeldDeckAfterCheckout } from '../../lib/hooks/useClaimHeldDeckAfterCheckout';
 import { Backend } from '../../lib/backend/Backend';
 import AnkifyClient from '../../lib/interfaces/AnkifyClient';
 import { Skeleton } from '../../components/Skeleton/Skeleton';
@@ -24,8 +19,6 @@ import { acknowledgeAnkiWeb } from '../../lib/data_layer/userPreferencesSync';
 const ANKI_WEB_ACK_KEY = 'ankify_anki_web_acknowledged';
 const SESSION_URL_PREFIX = 'ankify_session_url:';
 const STARTING_TIMEOUT_MS = 45_000;
-const CHECKOUT_POLL_MS = 2_000;
-const CHECKOUT_WAIT_MS = 60_000;
 
 const sessionUrlKey = (clientId: number) => `${SESSION_URL_PREFIX}${clientId}`;
 
@@ -96,88 +89,9 @@ export default function AnkifySetupPage({ backend }: Props) {
 
   const containerReady = readiness.data?.ready === true;
 
-  const [searchParams, setSearchParams] = useSearchParams();
-  const {
-    data: userLocals,
-    isLoading: userLocalsLoading,
-    refetch: refetchUserLocals,
-  } = useUserLocals();
-
-  const [checkoutSessionId] = useState<string | null>(() => {
-    const sessionId = searchParams.get('session_id');
-    return searchParams.get('checkout') === 'success' &&
-      sessionId != null &&
-      sessionId.length > 0
-      ? sessionId
-      : null;
-  });
-
-  const [returnedFromCheckout] = useState<boolean>(
-    () => searchParams.get('checkout') === 'success'
-  );
-  const [checkoutWaitTimedOut, setCheckoutWaitTimedOut] = useState(false);
+  const { data: userLocals, isLoading: userLocalsLoading } = useUserLocals();
 
   const hasAutoSyncAccess = userLocals?.autoSyncActive === true;
-  useClaimHeldDeckAfterCheckout(api, returnedFromCheckout && hasAutoSyncAccess);
-
-  useEffect(() => {
-    if (!returnedFromCheckout || hasAutoSyncAccess || checkoutWaitTimedOut) {
-      return;
-    }
-    const poll = setInterval(() => {
-      void refetchUserLocals();
-      queryClient.refetchQueries({ queryKey: QUERY_KEY });
-    }, CHECKOUT_POLL_MS);
-    const giveUp = setTimeout(
-      () => setCheckoutWaitTimedOut(true),
-      CHECKOUT_WAIT_MS
-    );
-    return () => {
-      clearInterval(poll);
-      clearTimeout(giveUp);
-    };
-  }, [
-    returnedFromCheckout,
-    hasAutoSyncAccess,
-    checkoutWaitTimedOut,
-    refetchUserLocals,
-    queryClient,
-  ]);
-
-  const buyerId = userLocals?.user?.id;
-  const buyerEmail = userLocals?.user?.email;
-
-  useEffect(() => {
-    if (userLocalsLoading) {
-      return;
-    }
-    replayPendingPurchaseConversions(
-      buyerId == null ? null : { id: buyerId, email: buyerEmail }
-    );
-  }, [buyerId, buyerEmail, userLocalsLoading]);
-
-  useEffect(() => {
-    if (userLocalsLoading || checkoutSessionId == null) {
-      return;
-    }
-    void reportPurchaseConversion(
-      checkoutSessionId,
-      buyerId == null ? null : { id: buyerId, email: buyerEmail }
-    );
-  }, [checkoutSessionId, buyerId, buyerEmail, userLocalsLoading]);
-
-  useEffect(() => {
-    if (checkoutSessionId == null) {
-      return;
-    }
-    const next = new URLSearchParams(searchParams);
-    if (!next.has('session_id') && !next.has('checkout')) {
-      return;
-    }
-    next.delete('session_id');
-    next.delete('checkout');
-    setSearchParams(next, { replace: true });
-  }, [checkoutSessionId, searchParams, setSearchParams]);
 
   useEffect(() => {
     if (!hasActiveClient || containerReady) {
@@ -316,31 +230,6 @@ export default function AnkifySetupPage({ backend }: Props) {
     (userLocals?.autoSyncActive === false ||
       isForbidden(clientsError) ||
       isForbidden(provision.error));
-
-  if (returnedFromCheckout && !hasAutoSyncAccess) {
-    const stuck = checkoutWaitTimedOut;
-    return (
-      <main className={styles.setupTakeover}>
-        <header className={styles.setupTakeoverHeading}>
-          <h1 className={styles.setupTakeoverTitle}>
-            {stuck ? t('setup.checkoutStuckTitle') : t('setup.activatingTitle')}
-          </h1>
-          <p className={styles.setupTakeoverSubtitle}>
-            {stuck ? t('setup.checkoutStuckHint') : t('setup.activatingHint')}
-          </p>
-        </header>
-        {!stuck && (
-          <div
-            className={styles.setupActiveStepActions}
-            role="status"
-            aria-live="polite"
-          >
-            <Skeleton width="11rem" height="2.25rem" radius="0.4rem" />
-          </div>
-        )}
-      </main>
-    );
-  }
 
   if (accessDenied) {
     if (userLocalsLoading) {

@@ -58,15 +58,11 @@ describe('HeldDeckClaimRedirect', () => {
     expect(await findByText('upload')).toBeInTheDocument();
   });
 
-  it('leaves an Auto Sync checkout return to claim in place on setup', async () => {
-    getHeldDeck.mockResolvedValue({ cardCount: 0, cardsHeldBack: 40 });
-    const { findByText } = renderAt('/ankify/setup?checkout=success', true);
-    expect(await findByText('setup')).toBeInTheDocument();
-    await new Promise((resolve) => setTimeout(resolve, 0));
-    expect(getHeldDeck).not.toHaveBeenCalled();
-  });
-
-  it.each(['/ankify/setup', '/ankify/setup?ref=ai'])(
+  it.each([
+    '/ankify/setup',
+    '/ankify/setup?ref=ai',
+    '/ankify/setup?checkout=success',
+  ])(
     'still sends a visitor with a waiting hold from %s to /upload',
     async (path) => {
       getHeldDeck.mockResolvedValue({ cardCount: 21, cardsHeldBack: 13 });
