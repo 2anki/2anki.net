@@ -241,6 +241,18 @@ describe('EventsSink', () => {
         seq: EVENTS_RETRY_BUFFER_CAP - 1,
       });
     });
+
+    it('lets a shutdown drain finish with one write attempt while the database is down', async () => {
+      const { repo } = makeFakeRepository();
+      (repo.insertEvents as Mock).mockRejectedValue(
+        connectionError('ECONNREFUSED')
+      );
+      const sink = new EventsSink(repo, { flushThreshold: 100 });
+      sink.record(baseRow);
+
+      await expect(sink.drain()).resolves.toBeUndefined();
+      expect(repo.insertEvents).toHaveBeenCalledTimes(1);
+    });
   });
 
   it('writes ai_usage_recorded immediately instead of buffering it', async () => {
