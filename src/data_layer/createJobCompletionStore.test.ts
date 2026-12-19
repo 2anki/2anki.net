@@ -125,3 +125,76 @@ describe('createJobCompletionStore.completeAndCountCards', () => {
     expect(await jobStatus(database, 'page-a')).toBe('step3_building_deck');
   });
 });
+
+describe('createJobCompletionStore.completeWithinCardLimit', () => {
+  let database: Knex;
+
+  async function setCardsUsed(count: number) {
+    await database('users')
+      .where({ id: Number(OWNER) })
+      .update({ cards_used_this_month: count });
+  }
+
+  beforeEach(async () => {
+    database = await createJobCompletionDatabase();
+  });
+
+  afterEach(async () => {
+    await database.destroy();
+  });
+
+  it('completes the job and counts cards that still fit the month', async () => {
+    await insertJob(database, 'page-a', 'step3_building_deck');
+    await setCardsUsed(40);
+
+    const result = await createJobCompletionStore(
+      database
+    ).completeWithinCardLimit('page-a', OWNER, { cardCount: 60 }, 100);
+
+    expect(result).toMatchObject({
+      overLimit: false,
+      job: { status: 'done', card_count: 60 },
+    });
+    expect(await cardsUsed(database)).toBe(100);
+  });
+
+  it('rolls the done write back and counts nothing when the cards no longer fit', async () => {
+    await insertJob(database, 'page-a', 'step3_building_deck');
+    await setCardsUsed(41);
+
+    const result = await createJobCompletionStore(
+      database
+    ).completeWithinCardLimit('page-a', OWNER, { cardCount: 60 }, 100);
+
+    expect(result).toEqual({ overLimit: true, job: undefined });
+    expect(await jobStatus(database, 'page-a')).toBe('step3_building_deck');
+    expect(await cardsUsed(database)).toBe(41);
+  });
+
+  it('counts nothing for a cancelled job and does not call it over the limit', async () => {
+    await insertJob(database, 'page-a', 'cancelled');
+    await setCardsUsed(99);
+
+    const result = await createJobCompletionStore(
+      database
+    ).completeWithinCardLimit('page-a', OWNER, { cardCount: 60 }, 100);
+
+    expect(result).toEqual({ overLimit: false, job: undefined });
+    expect(await jobStatus(database, 'page-a')).toBe('cancelled');
+    expect(await cardsUsed(database)).toBe(99);
+  });
+
+  it('counts two parallel jobs only while they fit together', async () => {
+    await insertJob(database, 'page-a', 'step3_building_deck');
+    await insertJob(database, 'page-b', 'step3_building_deck');
+    const store = createJobCompletionStore(database);
+
+    const results = await Promise.all([
+      store.completeWithinCardLimit('page-a', OWNER, { cardCount: 60 }, 100),
+      store.completeWithinCardLimit('page-b', OWNER, { cardCount: 60 }, 100),
+    ]);
+
+    expect(results.map((r) => r.overLimit).sort()).toEqual([false, true]);
+    expect(await cardsUsed(database)).toBe(60);
+  });
+});

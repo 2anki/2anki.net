@@ -229,6 +229,13 @@ import type StorageHandler from '../lib/storage/StorageHandler';
 
 const trackMock = track as Mock;
 import { IUploadRepository } from '../data_layer/UploadRespository';
+import {
+  OWNER,
+  cardsUsed,
+  createJobCompletionDatabase,
+} from '../test/fakes/jobCompletionDatabase';
+import { eachVisitor } from '../test/visitorStates';
+import { isPaying } from '../lib/isPaying';
 import JobRepository from '../data_layer/JobRepository';
 import UsersRepository from '../data_layer/UsersRepository';
 import { ISettingsRepository } from '../data_layer/SettingsRepository';
@@ -304,6 +311,15 @@ function buildUsersRepo(
       .fn()
       .mockResolvedValue({ cards_used: 0, month_started_at: new Date() }),
     incrementCardUsage: vi.fn().mockResolvedValue(1),
+    addCardUsageWithinLimit(
+      this: { incrementCardUsage: (owner: never, count: number) => unknown },
+      owner: never,
+      count: number
+    ) {
+      return Promise.resolve(this.incrementCardUsage(owner, count)).then(
+        () => true
+      );
+    },
     getCardOptions: vi.fn().mockResolvedValue(null),
     ...overrides,
   } as unknown as UsersRepository;
@@ -2691,6 +2707,111 @@ describe('UploadService.handleSyncUpload — card-limit enforcement', () => {
       (call) => call[0] === 'conversion_succeeded'
     );
     expect(successCall?.[1].props).not.toHaveProperty('entry');
+  });
+
+  describe('two uploads from one account at the same time', () => {
+    let database: Knex;
+    let realUsers: UsersRepository;
+
+    beforeEach(async () => {
+      database = await createJobCompletionDatabase();
+      realUsers = new UsersRepository(database);
+    });
+
+    afterEach(async () => {
+      await database.destroy();
+    });
+
+    it('sends a free upload to the limit wall, unsaved and uncounted, when another process filled the month before the count', async () => {
+      mockPackages([{ name: 'deck', cardCount: 60 }]);
+      const usersRepo = buildUsersRepo({
+        getCardUsage: vi.fn((owner: string | number) =>
+          realUsers.getCardUsage(owner)
+        ),
+        addCardUsageWithinLimit: vi.fn(
+          async (owner: string | number, count: number, limit: number) => {
+            await realUsers.incrementCardUsage(owner, 50);
+            return realUsers.addCardUsageWithinLimit(owner, count, limit);
+          }
+        ),
+      });
+      const uploads = buildRepository();
+      const saveDeck = vi.spyOn(uploads, 'update');
+      const service = new UploadService(
+        uploads,
+        {} as JobRepository,
+        usersRepo,
+        ...fakeUploadServiceDeps()
+      );
+      const { res, capturedSend, redirectedTo } = responseWithRedirect();
+      (res.locals as Record<string, unknown>).owner = Number(OWNER);
+
+      await service.handleUpload(buildRequest(), res);
+
+      expect(redirectedTo()).toMatch(
+        /^\/limit\?kind=card_count&used=50&limit=100&/
+      );
+      expect(capturedSend()).toBeNull();
+      expect(saveDeck).not.toHaveBeenCalled();
+      expect(await cardsUsed(database)).toBe(50);
+    });
+
+    const eachSignedIn = eachVisitor({
+      'signed-out':
+        'unreachable: no account, so nothing is counted against a month',
+    });
+
+    eachSignedIn(
+      'keeps %s within what the account may receive when two 60-card uploads overlap',
+      async (_name, state) => {
+        mockPackages([{ name: 'deck', cardCount: 60 }]);
+        await database('users')
+          .where({ id: Number(OWNER) })
+          .update({
+            cards_used_this_month: state.cardsUsedThisMonth,
+            disposable_email: state.user?.disposable_email === true,
+          });
+        const usersRepo = buildUsersRepo({
+          getCardUsage: vi.fn((owner: string | number) =>
+            realUsers.getCardUsage(owner)
+          ),
+          incrementCardUsage: vi.fn((owner: string | number, count: number) =>
+            realUsers.incrementCardUsage(owner, count)
+          ),
+          addCardUsageWithinLimit: vi.fn(
+            (owner: string | number, count: number, limit: number) =>
+              realUsers.addCardUsageWithinLimit(owner, count, limit)
+          ),
+        });
+        const service = new UploadService(
+          buildRepository(),
+          {} as JobRepository,
+          usersRepo,
+          ...fakeUploadServiceDeps()
+        );
+        const uploads = [responseWithRedirect(), responseWithRedirect()];
+        for (const { res } of uploads) {
+          Object.assign(res.locals, state.locals, { owner: Number(OWNER) });
+        }
+
+        await Promise.all(
+          uploads.map(({ res }) => service.handleUpload(buildRequest(), res))
+        );
+
+        const delivered = uploads.filter(
+          ({ capturedSend }) => capturedSend() != null
+        ).length;
+        const used = await cardsUsed(database);
+        if (isPaying(state.locals)) {
+          expect(delivered).toBe(2);
+          expect(used).toBe(state.cardsUsedThisMonth + 120);
+        } else {
+          expect(delivered).toBeLessThanOrEqual(1);
+          expect(used).toBe(state.cardsUsedThisMonth + 60 * delivered);
+          expect(used).toBeLessThanOrEqual(MONTHLY_CARD_LIMIT);
+        }
+      }
+    );
   });
 
   it('redirects a logged-in free user over the monthly limit to the card limit wall with their usage and does not send the deck', async () => {

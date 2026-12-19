@@ -983,6 +983,40 @@ class UsersRepository {
       });
   }
 
+  cardUsageWithinLimitUpdate(
+    id: string | number,
+    cardCount: number,
+    limit: number
+  ) {
+    const monthStart = startOfMonthUtc(new Date());
+    return this.database(this.table)
+      .where({ id })
+      .whereRaw(
+        `(CASE WHEN cards_month_started_at < ? THEN 0 ELSE cards_used_this_month END) + ? <= ?`,
+        [monthStart, cardCount, limit]
+      )
+      .update({
+        cards_used_this_month: this.database.raw(
+          `CASE WHEN cards_month_started_at < ? THEN ? ELSE cards_used_this_month + ? END`,
+          [monthStart, cardCount, cardCount]
+        ),
+        cards_month_started_at: this.database.raw(
+          `CASE WHEN cards_month_started_at < ? THEN ? ELSE cards_month_started_at END`,
+          [monthStart, monthStart]
+        ),
+      });
+  }
+
+  async addCardUsageWithinLimit(
+    id: string | number,
+    cardCount: number,
+    limit: number
+  ): Promise<boolean> {
+    if (cardCount <= 0) return true;
+    const updated = await this.cardUsageWithinLimitUpdate(id, cardCount, limit);
+    return updated === 1;
+  }
+
   async getPrintUsage(
     id: string | number
   ): Promise<{ prints_used: number; month_started_at: Date | null }> {

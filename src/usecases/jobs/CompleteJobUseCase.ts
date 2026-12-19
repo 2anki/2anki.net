@@ -13,7 +13,8 @@ export type CompleteJobOutcome =
   | 'completed'
   | 'cancelled'
   | 'deleted'
-  | 'already_done';
+  | 'already_done'
+  | 'over_limit';
 
 export class CompleteJobUseCase {
   constructor(private readonly completionStore: JobCompletionStore) {}
@@ -31,7 +32,8 @@ export class CompleteJobUseCase {
     structureRescuedRule?: string,
     forbiddenBlockCount = 0,
     conversionReport?: ConversionReport,
-    oversizedAssetCount = 0
+    oversizedAssetCount = 0,
+    freeCardLimit?: number
   ): Promise<CompleteJobOutcome> {
     const signalPayload =
       monthlyLimitPartial != null
@@ -47,13 +49,33 @@ export class CompleteJobUseCase {
             oversizedAssetCount
           );
 
-    const completed = await this.completionStore.completeAndCountCards(
-      jobId,
-      owner,
-      { cardCount, description: signalPayload, conversionReport }
-    );
-    if (completed != null) {
-      return 'completed';
+    const completion = {
+      cardCount,
+      description: signalPayload,
+      conversionReport,
+    };
+    if (freeCardLimit == null) {
+      const completed = await this.completionStore.completeAndCountCards(
+        jobId,
+        owner,
+        completion
+      );
+      if (completed != null) {
+        return 'completed';
+      }
+    } else {
+      const limited = await this.completionStore.completeWithinCardLimit(
+        jobId,
+        owner,
+        completion,
+        freeCardLimit
+      );
+      if (limited.overLimit) {
+        return 'over_limit';
+      }
+      if (limited.job != null) {
+        return 'completed';
+      }
     }
 
     const current = await this.completionStore.findJob(jobId, owner);

@@ -159,6 +159,7 @@ import {
 } from '../lib/upload/signedInWallArm';
 import {
   CheckMonthlyCardLimitUseCase,
+  MonthlyCardReservation,
   MonthlyLimitError,
   AnonymousCardCapError,
 } from '../usecases/users/CheckMonthlyCardLimitUseCase';
@@ -2059,7 +2060,19 @@ class UploadService {
         }
       }
 
-      return await this.handleSyncUpload(req, res, settings, ws, paying);
+      const cardReservation = new MonthlyCardReservation(this.usersRepository);
+      try {
+        return await this.handleSyncUpload(
+          req,
+          res,
+          settings,
+          ws,
+          paying,
+          cardReservation
+        );
+      } finally {
+        cardReservation.release();
+      }
     } catch (err) {
       if (err instanceof MonthlyLimitError) {
         const owner = getOwner(res);
@@ -2867,7 +2880,8 @@ class UploadService {
     res: express.Response,
     requestedSettings: CardOption,
     ws: Workspace,
-    paying: boolean
+    paying: boolean,
+    cardReservation: MonthlyCardReservation
   ) {
     let settings = requestedSettings;
     const owner = getOwner(res);
@@ -2913,9 +2927,9 @@ class UploadService {
       cardLimit == null &&
       isPartialDeliveryEligible(req.files as UploadedFile[] | undefined)
     ) {
-      const { remaining, deckCap } = cardAllowanceFor(
-        await this.usersRepository.getCardUsage(owner)
-      );
+      const { remaining, deckCap } = await new CheckMonthlyCardLimitUseCase(
+        this.usersRepository
+      ).allowance(owner);
       if (deckCap != null) {
         cardLimit = remaining;
         signedInMonthlyPartial = true;
@@ -3035,7 +3049,7 @@ class UploadService {
     const leftOut = packages.reduce((sum, p) => sum + (p.cardsLeftOut ?? 0), 0);
     if (owner != null) {
       try {
-        await new CheckMonthlyCardLimitUseCase(this.usersRepository).execute({
+        await cardReservation.reserve({
           userId: owner,
           candidateCardCount: totalCards,
           isPaying: paying,
@@ -3085,6 +3099,9 @@ class UploadService {
       if (!apkg) {
         const name = first ? first.name : 'untitled';
         throw new Error(`Could not produce APKG for ${name}`);
+      }
+      if (owner != null) {
+        await cardReservation.count(owner, totalCards);
       }
       const plen = Buffer.byteLength(apkg);
       const duplicateGuidCount = countDuplicateGuids(ws.location);
@@ -3327,12 +3344,12 @@ class UploadService {
             : {}),
         },
       });
-      if (owner != null) {
-        await this.usersRepository.incrementCardUsage(owner, totalCards);
-      }
       return res.status(200).send(apkg);
     }
 
+    if (owner != null) {
+      await cardReservation.count(owner, totalCards);
+    }
     track('conversion_succeeded', {
       userId: owner != null ? Number(owner) : null,
       anonymousId: this.trackedAnonId(req),
@@ -3345,9 +3362,6 @@ class UploadService {
         ...this.pdfPageCountProps(packages),
       },
     });
-    if (owner != null) {
-      await this.usersRepository.incrementCardUsage(owner, totalCards);
-    }
     const batchWarningAudience = await aiCreditsWarningAudience(
       warnings,
       syncOwnerIdOrNull,
