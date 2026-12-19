@@ -9,6 +9,7 @@ import CardOption from './Settings';
 import { embedFile } from './exporters/embedFile';
 import { isImageFileEmbedable } from '../storage/checks';
 import CustomExporter from './exporters/CustomExporter';
+import { EmbedFileSession } from './exporters/EmbedFileSession';
 import Workspace from './WorkSpace';
 
 import { File } from '../zip/zip';
@@ -45,6 +46,7 @@ function buildNoteFromBack(
   exporter: CustomExporter,
   files: File[],
   workspace: Workspace,
+  session: EmbedFileSession,
   mcqEnabled: boolean,
   embedImages: boolean
 ): BuildNoteResult {
@@ -61,6 +63,7 @@ function buildNoteFromBack(
           files,
           filePath: decodeURIComponent(src),
           workspace,
+          session,
         });
         if (newName) {
           dom(elem).attr('src', newName);
@@ -141,6 +144,7 @@ interface HandleNestedBulletPointsInMarkdownInput {
   exporter: CustomExporter;
   workspace: Workspace;
   files: File[];
+  embedSession: EmbedFileSession;
 }
 
 export const handleNestedBulletPointsInMarkdown = (
@@ -155,6 +159,7 @@ export const handleNestedBulletPointsInMarkdown = (
     exporter,
     workspace,
     files,
+    embedSession,
   } = input;
   const body = stripYamlFrontMatter(contents ?? '');
   const derivedName = getTitleFromMarkdown(body) ?? name;
@@ -192,6 +197,7 @@ export const handleNestedBulletPointsInMarkdown = (
       exporter,
       files,
       workspace,
+      embedSession,
       settings.mcqEnabled,
       settings.embedImages
     );

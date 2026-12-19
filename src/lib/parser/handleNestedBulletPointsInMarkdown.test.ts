@@ -1,6 +1,7 @@
 import { handleNestedBulletPointsInMarkdown } from './handleNestedBulletPointsInMarkdown';
 import CardOption from './Settings';
 import CustomExporter from './exporters/CustomExporter';
+import { EmbedFileSession } from './exporters/EmbedFileSession';
 import Workspace from './WorkSpace';
 import os from 'os';
 
@@ -25,6 +26,7 @@ describe('handleNestedBulletPointsInMarkdown', () => {
       exporter,
       workspace,
       files: [],
+      embedSession: new EmbedFileSession(),
     });
   }
 
@@ -125,6 +127,7 @@ describe('handleNestedBulletPointsInMarkdown', () => {
       exporter,
       workspace,
       files: files as any,
+      embedSession: new EmbedFileSession(),
     });
 
     const card = decks[0].cards[0];
@@ -173,6 +176,7 @@ describe('handleNestedBulletPointsInMarkdown', () => {
         exporter: new CustomExporter('test', workspace.location),
         workspace,
         files: [],
+        embedSession: new EmbedFileSession(),
       });
 
       expect(decks[0].name).not.toBe('---');

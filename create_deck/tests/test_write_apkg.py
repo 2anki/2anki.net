@@ -193,6 +193,30 @@ def test_repeated_media_paths_are_packaged_once(capsys):
     assert "Skipping 1 missing media file(s)" in capsys.readouterr().err
 
 
+def test_repeated_media_paths_are_checked_on_disk_once(monkeypatch):
+    workdir = tempfile.mkdtemp()
+    first = os.path.join(workdir, "first.png")
+    second = os.path.join(workdir, "second.png")
+    for path, payload in ((first, b"1"), (second, b"2")):
+        with open(path, "wb") as handle:
+            handle.write(payload)
+    checked = []
+    real_exists = os.path.exists
+
+    def counting_exists(path):
+        if path in (first, second):
+            checked.append(path)
+        return real_exists(path)
+
+    monkeypatch.setattr(os.path, "exists", counting_exists)
+    note = _note('<img src="second.png"><img src="first.png">', "")
+
+    apkg = _build([_deck(1, "Deck", [note])], [second, first, second, first, second], workdir)
+
+    assert checked == [second, first]
+    assert _media(apkg) == {"second.png": b"2", "first.png": b"1"}
+
+
 def test_object_media_entry_bundles_source_under_its_declared_name():
     workdir = tempfile.mkdtemp()
     os.makedirs(os.path.join(workdir, "folderA"))
