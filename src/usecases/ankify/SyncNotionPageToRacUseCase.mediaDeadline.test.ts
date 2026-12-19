@@ -500,7 +500,7 @@ describe('SyncNotionPageToRacUseCase media fetch limits', () => {
     await runManualSync(useCase);
 
     expect(repos.mappings.upsert).toHaveBeenCalledWith(
-      expect.objectContaining({ content_hash: `media-pending:${realHash}` })
+      expect.objectContaining({ content_hash: `media-pending:1:${realHash}` })
     );
 
     vi.setSystemTime(new Date('2026-06-01T01:00:00Z'));
@@ -588,6 +588,95 @@ describe('SyncNotionPageToRacUseCase media fetch limits', () => {
       })
     );
     expect(third).toMatchObject({ conflicts: 1, updated: 0 });
+  });
+
+  it('stops retrying pending media after N failed syncs', async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-06-01T00:00:00Z'));
+    withEditedEarlierMedia([
+      {
+        block_id: 'img-a',
+        url: 'https://slow-images.example.com/a.png',
+        filename: 'ankify-img-a.png',
+      },
+    ]);
+    mockAxiosGet.mockImplementation(() => new Promise(() => undefined));
+    const repos = makeRepos();
+    const stored = withMappingStore(repos);
+    const ac = makeAnkiConnectStub();
+    withModTimeAnki(ac);
+    const useCase = buildUseCase(repos, ac, new AnkifySyncSlots(1, 0));
+    const realHash = hashCardContent('Front text', 'Back text');
+
+    const syncWhileHostStalls = async (hour: number) => {
+      vi.setSystemTime(new Date(Date.UTC(2026, 5, 1, hour)));
+      const pending = runManualSync(useCase);
+      await vi.advanceTimersByTimeAsync(ANKIFY_SYNC_MEDIA_BUDGET_MS);
+      return expectSyncResult(await pending);
+    };
+
+    await syncWhileHostStalls(0);
+    expect(stored.get('block-1')?.content_hash).toBe(
+      `media-pending:1:${realHash}`
+    );
+    await syncWhileHostStalls(1);
+    expect(stored.get('block-1')?.content_hash).toBe(
+      `media-pending:2:${realHash}`
+    );
+    const third = await syncWhileHostStalls(2);
+
+    expect(mockAxiosGet).toHaveBeenCalledTimes(3);
+    expect(stored.get('block-1')?.content_hash).toBe(realHash);
+    expect(third.errors).toEqual([
+      'image img-a: skipped, this sync has used its media download time',
+      'Block block-1: media still missing after 3 syncs; it is fetched again when the card changes',
+    ]);
+
+    mockAxiosGet.mockClear();
+    const fourth = await syncWhileHostStalls(3);
+
+    expect(mockAxiosGet).not.toHaveBeenCalled();
+    expect(ac.addNote).toHaveBeenCalledTimes(1);
+    expect(fourth).toMatchObject({ created: 0, unchanged: 1, errors: [] });
+  });
+
+  it('counts an old-format pending hash as one failed sync', async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-06-01T00:00:00Z'));
+    withEditedEarlierMedia([
+      {
+        block_id: 'img-a',
+        url: 'https://slow-images.example.com/a.png',
+        filename: 'ankify-img-a.png',
+      },
+    ]);
+    const realHash = hashCardContent('Front text', 'Back text');
+    const repos = makeRepos();
+    const stored = withMappingStore(repos);
+    stored.set('block-1', {
+      id: 1,
+      ankify_client_id: 1,
+      source_id: 'block-1',
+      source_type: 'notion_block',
+      anki_note_id: 7,
+      deck_name: 'Default',
+      content_hash: `media-pending:${realHash}`,
+      last_synced_at: new Date('2026-05-31T00:00:00Z'),
+    });
+    mockAxiosGet.mockImplementation(() => new Promise(() => undefined));
+    const ac = makeAnkiConnectStub();
+    withModTimeAnki(ac);
+    const useCase = buildUseCase(repos, ac, new AnkifySyncSlots(1, 0));
+
+    const pending = runManualSync(useCase);
+    await vi.advanceTimersByTimeAsync(ANKIFY_SYNC_MEDIA_BUDGET_MS);
+    await pending;
+
+    expect(mockAxiosGet).toHaveBeenCalledTimes(1);
+    expect(ac.addNote).not.toHaveBeenCalled();
+    expect(stored.get('block-1')?.content_hash).toBe(
+      `media-pending:2:${realHash}`
+    );
   });
 
   it('does not fetch a 403 media file again for an unchanged card', async () => {

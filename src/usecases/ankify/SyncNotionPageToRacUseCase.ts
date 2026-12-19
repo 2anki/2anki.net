@@ -224,15 +224,48 @@ interface MediaBudget {
   readonly endsAt: number;
 }
 
-const MEDIA_PENDING_HASH_PREFIX = 'media-pending:';
+export const MAX_PENDING_MEDIA_SYNCS = 3;
 
-const storedContentHash = (renderHash: string, mediaPending: boolean) =>
-  mediaPending ? `${MEDIA_PENDING_HASH_PREFIX}${renderHash}` : renderHash;
+const MEDIA_PENDING_HASH_PATTERN = /^media-pending:(?:(\d{1,6}):)?([^:]+)$/;
+
+interface StoredContentHash {
+  renderHash: string | null;
+  failedMediaSyncs: number;
+}
+
+const parseStoredContentHash = (
+  contentHash: string | null
+): StoredContentHash => {
+  const match =
+    contentHash == null ? null : MEDIA_PENDING_HASH_PATTERN.exec(contentHash);
+  if (match == null) {
+    return { renderHash: contentHash, failedMediaSyncs: 0 };
+  }
+  const failedMediaSyncs = match[1] == null ? 1 : Number(match[1]);
+  return { renderHash: match[2], failedMediaSyncs };
+};
+
+const failedMediaSyncsAfter = (
+  previousContentHash: string | null,
+  renderHash: string,
+  mediaPending: boolean
+): number => {
+  if (!mediaPending) {
+    return 0;
+  }
+  const previous = parseStoredContentHash(previousContentHash);
+  const earlierFailures =
+    previous.renderHash === renderHash ? previous.failedMediaSyncs : 0;
+  return earlierFailures + 1;
+};
+
+const storedContentHash = (renderHash: string, failedMediaSyncs: number) =>
+  failedMediaSyncs > 0 && failedMediaSyncs < MAX_PENDING_MEDIA_SYNCS
+    ? `media-pending:${failedMediaSyncs}:${renderHash}`
+    : renderHash;
 
 const renderHashOf = (contentHash: string | null) =>
-  contentHash?.startsWith(MEDIA_PENDING_HASH_PREFIX)
-    ? contentHash.slice(MEDIA_PENDING_HASH_PREFIX.length)
-    : contentHash;
+  parseStoredContentHash(contentHash).renderHash;
 
 const isTransientMediaFailure = (error: unknown) =>
   error instanceof RemoteMediaDeadlineError || isRemoteFetchTimeout(error);
@@ -1137,6 +1170,18 @@ export class SyncNotionPageToRacUseCase {
         existingMediaNames,
         mediaBudget
       );
+      const renderHash = hashCardContent(card.front, card.back);
+      const failedMediaSyncs = failedMediaSyncsAfter(
+        existing?.content_hash ?? null,
+        renderHash,
+        mediaPending
+      );
+      if (failedMediaSyncs >= MAX_PENDING_MEDIA_SYNCS) {
+        result.errors.push(
+          `Block ${card.notion_block_id}: media still missing after ${failedMediaSyncs} syncs; it is fetched again when the card changes`
+        );
+      }
+      const contentHash = storedContentHash(renderHash, failedMediaSyncs);
       if (existing == null) {
         const ankiNoteId = await ac.addNote(
           this.buildBasicNote({
@@ -1152,10 +1197,7 @@ export class SyncNotionPageToRacUseCase {
           source_type: 'notion_block',
           anki_note_id: ankiNoteId,
           deck_name: deckName,
-          content_hash: storedContentHash(
-            hashCardContent(card.front, card.back),
-            mediaPending
-          ),
+          content_hash: contentHash,
         });
         result.created += 1;
         return;
@@ -1181,7 +1223,8 @@ export class SyncNotionPageToRacUseCase {
         deckName,
         overrides,
         prefetchedInfo,
-        mediaPending,
+        renderHash,
+        contentHash,
       });
     } catch (error) {
       result.errors.push(
@@ -1201,11 +1244,20 @@ export class SyncNotionPageToRacUseCase {
     deckName: string;
     overrides: AnkifyTemplateOverrides | null;
     prefetchedInfo: Map<number, AnkiNoteInfo>;
-    mediaPending: boolean;
+    renderHash: string;
+    contentHash: string;
   }): Promise<void> {
-    const { card, existing, client, ac, result, deckName, overrides } = args;
-    const renderHash = hashCardContent(card.front, card.back);
-    const contentHash = storedContentHash(renderHash, args.mediaPending);
+    const {
+      card,
+      existing,
+      client,
+      ac,
+      result,
+      deckName,
+      overrides,
+      renderHash,
+      contentHash,
+    } = args;
     const lastSyncedAt = existing.last_synced_at;
     const ankiNote =
       args.prefetchedInfo.get(existing.anki_note_id) ??
