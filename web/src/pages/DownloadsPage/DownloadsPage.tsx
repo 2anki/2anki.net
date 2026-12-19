@@ -2,6 +2,7 @@ import {
   Fragment,
   useCallback,
   useEffect,
+  useMemo,
   useRef,
   useState,
   type ReactNode,
@@ -573,18 +574,19 @@ export function DownloadsPage({ setError }: Readonly<DownloadsPageProps>) {
     await refreshJobs();
   };
 
+  const allRows = useMemo(
+    () => toDeckRows(jobs, uploads ?? [], dropboxUploads, googleDriveUploads),
+    [jobs, uploads, dropboxUploads, googleDriveUploads]
+  );
+  const filteredRows = useMemo(
+    () => applyFilter(allRows, activeFilter),
+    [allRows, activeFilter]
+  );
+
   if (error) {
     redirectOnError(error);
     return null;
   }
-
-  const allRows = toDeckRows(
-    jobs,
-    uploads ?? [],
-    dropboxUploads,
-    googleDriveUploads
-  );
-  const filteredRows = applyFilter(allRows, activeFilter);
 
   const totalCount = allRows.length;
   const hasActiveJobs = activeJobs.length > 0;

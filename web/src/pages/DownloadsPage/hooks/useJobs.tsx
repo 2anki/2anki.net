@@ -3,6 +3,11 @@ import { useTranslation } from 'react-i18next';
 import { ErrorHandlerType } from '../../../components/errors/helpers/getErrorMessage';
 
 import Backend from '../../../lib/backend';
+import {
+  isTabHidden,
+  keepIfUnchanged,
+  pollWhileVisible,
+} from '../../../lib/polling';
 import { UserNotice } from '../../../lib/errors/UserNotice';
 import { track } from '../../../lib/analytics/track';
 import {
@@ -105,7 +110,7 @@ export default function useJobs(
   async function fetchJobs() {
     try {
       const active = await backend.getJobs();
-      setJobs(active);
+      setJobs((previous) => keepIfUnchanged(previous, active));
       setLastFetchedAt(new Date());
       settleWatchedRestarts(active);
     } catch (error) {
@@ -182,10 +187,9 @@ export default function useJobs(
   );
 
   useEffect(() => {
-    fetchJobs();
+    if (!isTabHidden()) fetchJobs();
     const intervalMs = hasActiveJobs || isWarmup ? 3000 : 10000;
-    const intervalId = setInterval(fetchJobs, intervalMs);
-    return () => clearInterval(intervalId);
+    return pollWhileVisible(fetchJobs, intervalMs);
   }, [backend, hasActiveJobs, isWarmup]);
 
   return {

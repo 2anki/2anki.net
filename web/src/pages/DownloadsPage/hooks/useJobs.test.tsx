@@ -380,3 +380,115 @@ describe('useJobs restart guard', () => {
     expect(result.current.restartUi['obj-1']?.exhausted).not.toBe(true);
   });
 });
+
+describe('useJobs polling', () => {
+  function setVisibility(state: 'visible' | 'hidden') {
+    Object.defineProperty(document, 'visibilityState', {
+      configurable: true,
+      get: () => state,
+    });
+    document.dispatchEvent(new Event('visibilitychange'));
+  }
+
+  function claudeJob(status: string, reason: string | null): JobResponse {
+    return {
+      id: 21,
+      type: 'claude',
+      object_id: 'obj-2',
+      status,
+      title: 'Deck',
+      job_reason_failure: reason,
+      restartable: true,
+    } as unknown as JobResponse;
+  }
+
+  async function flush() {
+    await act(async () => {
+      await Promise.resolve();
+    });
+  }
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    Reflect.deleteProperty(document, 'visibilityState');
+  });
+
+  it('stops polling while the tab is hidden and fetches at once when it returns', async () => {
+    const backend = makeMockBackend();
+    renderHook(() => useJobs(backend, vi.fn()));
+    await flush();
+    expect(backend.getJobs).toHaveBeenCalledTimes(1);
+
+    act(() => setVisibility('hidden'));
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(30000);
+    });
+    expect(backend.getJobs).toHaveBeenCalledTimes(1);
+
+    await act(async () => {
+      setVisibility('visible');
+      await Promise.resolve();
+    });
+    expect(backend.getJobs).toHaveBeenCalledTimes(2);
+  });
+
+  it('keeps the same jobs array when a poll returns the same jobs', async () => {
+    const backend = makeMockBackend();
+    (backend.getJobs as ReturnType<typeof vi.fn>).mockImplementation(
+      async () => [claudeJob('done', null)]
+    );
+    const { result } = renderHook(() => useJobs(backend, vi.fn()));
+    await flush();
+    const firstJobs = result.current.jobs;
+    expect(firstJobs).toEqual([claudeJob('done', null)]);
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(3000);
+    });
+
+    expect(backend.getJobs).toHaveBeenCalledTimes(2);
+    expect(result.current.jobs).toBe(firstJobs);
+  });
+
+  it('settles a watched restart from the first poll after the tab returns', async () => {
+    const backend = makeMockBackend();
+    const failed = claudeJob('failed', 'same reason');
+    (backend.getJobs as ReturnType<typeof vi.fn>)
+      .mockResolvedValueOnce([failed])
+      .mockResolvedValueOnce([claudeJob('started', null)])
+      .mockResolvedValueOnce([claudeJob('started', null)])
+      .mockResolvedValue([claudeJob('failed', 'same reason')]);
+    (backend.restartClaudeJob as ReturnType<typeof vi.fn>).mockResolvedValue(
+      {}
+    );
+    const { result } = renderHook(() => useJobs(backend, vi.fn()));
+    await flush();
+
+    await act(async () => {
+      await result.current.restartJob(failed);
+    });
+    await flush();
+    expect(backend.getJobs).toHaveBeenCalledTimes(3);
+    expect(result.current.restartUi['obj-2']?.exhausted).toBe(false);
+
+    act(() => setVisibility('hidden'));
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(30000);
+    });
+    expect(result.current.restartUi['obj-2']?.exhausted).toBe(false);
+
+    await act(async () => {
+      setVisibility('visible');
+      await Promise.resolve();
+    });
+
+    expect(result.current.restartUi['obj-2']).toMatchObject({
+      exhausted: true,
+      inFlight: false,
+    });
+  });
+});
