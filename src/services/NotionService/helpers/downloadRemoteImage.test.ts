@@ -155,6 +155,16 @@ describe('createRemoteImageDownloader', () => {
     await endlessClosed;
   });
 
+  test('rejects a non-base64 SVG data URL over 50 MB without a request', async () => {
+    const download = createRemoteImageDownloader();
+    const url = `data:image/svg+xml,${'a'.repeat(MAX_REMOTE_IMAGE_BYTES + 1)}`;
+
+    await expect(
+      download(url, REMOTE_IMAGE_IDLE_TIMEOUT_MS)
+    ).rejects.toBeInstanceOf(RemoteMediaTooLargeError);
+    expect(stub.gets).toBe(0);
+  });
+
   test('starts a sixth download only once one of five in flight finishes', async () => {
     const urls = Array.from(
       { length: MAX_REMOTE_IMAGE_DOWNLOADS_IN_FLIGHT + 1 },

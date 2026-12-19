@@ -10,7 +10,13 @@ import {
   SyncNotionPageResult,
   SyncNotionPageToRacUseCase,
 } from './SyncNotionPageToRacUseCase';
-import { AnkifyClient, AnkifyNotionSubscription } from '../../entities/ankify';
+import {
+  AnkifyClient,
+  AnkifyNotionSubscription,
+  AnkifySyncMapping,
+  NewAnkifySyncMapping,
+} from '../../entities/ankify';
+import { hashCardContent } from '../../lib/ankify/hashCardContent';
 import { AnkifyClientsRepositoryInterface } from '../../data_layer/ankify/AnkifyClientsRepository';
 import { AnkifySyncMappingsRepositoryInterface } from '../../data_layer/ankify/AnkifySyncMappingsRepository';
 import { AnkifySyncConflictsRepositoryInterface } from '../../data_layer/ankify/AnkifySyncConflictsRepository';
@@ -300,10 +306,153 @@ describe('SyncNotionPageToRacUseCase media fetch limits', () => {
     expect(ac.storeMediaFile).not.toHaveBeenCalled();
     expect(ac.addNote).toHaveBeenCalled();
     expect(result.errors).toEqual([
-      `image img-a: a remote file took longer than its ${ANKIFY_SYNC_MEDIA_BUDGET_MS} ms download limit`,
+      'image img-a: skipped, this sync has used its media download time',
       'image img-b: skipped, this sync has used its media download time',
     ]);
     expect(slots.tryTake({ owner: OWNER, background: false }).taken).toBe(true);
+  });
+
+  const withMappingStore = (repos: ReturnType<typeof makeRepos>) => {
+    const stored = new Map<string, AnkifySyncMapping>();
+    (repos.mappings.findBySourceId as Mock).mockImplementation(
+      async (_clientId: number, sourceId: string) =>
+        stored.get(sourceId) ?? null
+    );
+    (repos.mappings.upsert as Mock).mockImplementation(
+      async (input: NewAnkifySyncMapping) => {
+        const mapping: AnkifySyncMapping = {
+          id: 1,
+          ankify_client_id: input.ankify_client_id,
+          source_id: input.source_id,
+          source_type: input.source_type,
+          anki_note_id: input.anki_note_id,
+          deck_name: input.deck_name,
+          content_hash: input.content_hash ?? null,
+          last_synced_at: new Date(Date.now()),
+        };
+        stored.set(input.source_id, mapping);
+        return mapping;
+      }
+    );
+    return stored;
+  };
+
+  const withModTimeAnki = (ac: AnkiConnectClient) => {
+    const stub = ac as unknown as Record<string, Mock>;
+    stub.apiReflect.mockResolvedValue(['notesModTime']);
+    stub.notesModTime.mockImplementation(async (ids: number[]) =>
+      ids.map((noteId) => ({ noteId, mod: 0 }))
+    );
+    stub.notesInfo.mockImplementation(async (ids: number[]) =>
+      ids.map((noteId) => ({
+        noteId,
+        mod: 0,
+        fields: {
+          Front: { value: 'Front text' },
+          Back: { value: 'Back text' },
+        },
+      }))
+    );
+  };
+
+  const withEditedEarlierMedia = (
+    media: { block_id: string; url: string; filename: string }[]
+  ) =>
+    (walkNotionPageForFlashcards as Mock).mockResolvedValue({
+      cards: [
+        {
+          notion_block_id: 'block-1',
+          front: 'Front text',
+          back: 'Back text',
+          notion_last_edited_at: new Date('2026-01-01T00:00:00Z'),
+          media: media.map((m) => ({
+            ...m,
+            kind: 'image',
+            source: 'external',
+          })),
+        },
+      ],
+      diagnostic: {
+        blocks_scanned: 1,
+        blocks_matched: 1,
+        pattern_hits: { toggle: 1 },
+      },
+    });
+
+  it('fetches budget-skipped media again on the next sync', async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-06-01T00:00:00Z'));
+    withEditedEarlierMedia([
+      {
+        block_id: 'img-a',
+        url: 'https://slow-images.example.com/a.png',
+        filename: 'ankify-img-a.png',
+      },
+      {
+        block_id: 'img-b',
+        url: 'https://slow-images.example.com/b.png',
+        filename: 'ankify-img-b.png',
+      },
+    ]);
+    mockAxiosGet.mockImplementation(() => new Promise(() => undefined));
+    const repos = makeRepos();
+    withMappingStore(repos);
+    const ac = makeAnkiConnectStub();
+    withModTimeAnki(ac);
+    const useCase = buildUseCase(repos, ac, new AnkifySyncSlots(1, 0));
+
+    const first = runManualSync(useCase);
+    await vi.advanceTimersByTimeAsync(ANKIFY_SYNC_MEDIA_BUDGET_MS);
+    await first;
+    vi.setSystemTime(new Date('2026-06-01T01:00:00Z'));
+    mockAxiosGet.mockReset();
+    mockAxiosGet.mockResolvedValue({ status: 200, data: Buffer.from('PNG') });
+
+    const second = expectSyncResult(await runManualSync(useCase));
+
+    expect(mockAxiosGet).toHaveBeenCalledWith(
+      'https://slow-images.example.com/b.png',
+      expect.anything()
+    );
+    expect(ac.storeMediaFile).toHaveBeenCalledWith({
+      filename: 'ankify-img-b.png',
+      data: Buffer.from('PNG').toString('base64'),
+    });
+    expect(ac.addNote).toHaveBeenCalledTimes(1);
+    expect(second).toMatchObject({ created: 0, unchanged: 1, errors: [] });
+    expect(repos.mappings.upsert).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        anki_note_id: 7,
+        content_hash: hashCardContent('Front text', 'Back text'),
+      })
+    );
+  });
+
+  it('does not fetch a 403 media file again for an unchanged card', async () => {
+    withEditedEarlierMedia([
+      {
+        block_id: 'img-ext',
+        url: EXTERNAL_IMAGE_URL,
+        filename: 'ankify-img-ext.png',
+      },
+    ]);
+    const expired = Object.assign(
+      new Error('Request failed with status code 403'),
+      { isAxiosError: true, response: { status: 403 } }
+    );
+    mockAxiosGet.mockRejectedValue(expired);
+    const repos = makeRepos();
+    withMappingStore(repos);
+    const ac = makeAnkiConnectStub();
+    withModTimeAnki(ac);
+    const useCase = buildUseCase(repos, ac, new AnkifySyncSlots(1, 0));
+
+    await runManualSync(useCase);
+    const second = expectSyncResult(await runManualSync(useCase));
+
+    expect(mockAxiosGet).toHaveBeenCalledTimes(1);
+    expect(ac.addNote).toHaveBeenCalledTimes(1);
+    expect(second).toMatchObject({ created: 0, unchanged: 1, errors: [] });
   });
 
   it('passes an idle timeout to the media request by default', async () => {
