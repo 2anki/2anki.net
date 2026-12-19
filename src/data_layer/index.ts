@@ -3,7 +3,6 @@ import path from 'path';
 
 import knex, { Knex } from 'knex';
 
-import JobRepository from './JobRepository';
 import {
   BOOT_MIGRATIONS_DIRECTORY,
   BOOT_MIGRATIONS_TABLE,
@@ -69,12 +68,6 @@ export const setupDatabase = async (database: Knex) => {
       directory: BOOT_MIGRATIONS_DIRECTORY,
       disableMigrationsListValidation: tolerated,
     });
-
-    // Completed jobs become uploads. Any left during startup means they failed.
-    // Claude AND Notion job types are excluded — their markInterrupted* methods
-    // in server.ts own those rows so they surface as restartable 'interrupted',
-    // not 'failed' with no reason (#4176).
-    await new JobRepository(database).failStrandedLegacyJobs();
   } catch (error) {
     console.error(error);
     process.exit(1);

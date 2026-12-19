@@ -470,6 +470,7 @@ describe('gracefulShutdown', () => {
     expect(phases.slice(2)).toEqual([
       expect.stringMatching(/^Magic-link deliveries drained in \d+ms$/),
       expect.stringMatching(/^Events sink drained in \d+ms$/),
+      expect.stringMatching(/^In-process jobs drained in \d+ms$/),
       expect.stringMatching(/^Database pool drained in \d+ms$/),
     ]);
   });

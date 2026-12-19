@@ -603,6 +603,9 @@ describe('JobRepository.findConversionReportRow', () => {
 describe('JobRepository boot-time stranded-job handling', () => {
   let db: Knex;
   let repo: JobRepository;
+  const bootedAt = new Date('2026-12-19T10:00:00.000Z');
+  const beforeBoot = new Date('2026-12-19T09:58:00.000Z');
+  const afterBoot = new Date('2026-12-19T10:00:30.000Z');
 
   beforeEach(async () => {
     db = await makeDb();
@@ -613,19 +616,24 @@ describe('JobRepository boot-time stranded-job handling', () => {
     await db.destroy();
   });
 
+  async function statusOf(objectId: string) {
+    const row = await db('jobs').where({ object_id: objectId }).first();
+    return row.status;
+  }
+
   it('leaves in-flight Notion jobs for markInterruptedNotionJobs', async () => {
     await insertJob(db, {
       owner: '1',
       object_id: 'notion-1',
       status: 'step1_started',
       type: 'page',
+      last_edited_time: beforeBoot,
     });
 
-    await repo.failStrandedLegacyJobs();
-    await repo.markInterruptedNotionJobs();
+    await repo.failStrandedLegacyJobs(bootedAt);
+    await repo.markInterruptedNotionJobs(bootedAt);
 
-    const row = await db('jobs').where({ object_id: 'notion-1' }).first();
-    expect(row.status).toBe('interrupted');
+    expect(await statusOf('notion-1')).toBe('interrupted');
   });
 
   it('leaves in-flight claude jobs for markInterruptedClaudeJobs', async () => {
@@ -634,13 +642,77 @@ describe('JobRepository boot-time stranded-job handling', () => {
       object_id: 'claude-1',
       status: 'step1_started',
       type: 'claude',
+      last_edited_time: beforeBoot,
     });
 
-    await repo.failStrandedLegacyJobs();
+    await repo.failStrandedLegacyJobs(bootedAt);
 
-    const row = await db('jobs').where({ object_id: 'claude-1' }).first();
-    expect(row.status).toBe('step1_started');
+    expect(await statusOf('claude-1')).toBe('step1_started');
   });
+
+  it.each(['claude', 'upload'])(
+    'marks a %s job last edited before boot interrupted',
+    async (type) => {
+      await insertJob(db, {
+        owner: '1',
+        object_id: 'ai-1',
+        status: 'step2_converting',
+        type,
+        last_edited_time: beforeBoot,
+      });
+
+      expect(await repo.markInterruptedClaudeJobs(bootedAt)).toBe(1);
+      expect(await statusOf('ai-1')).toBe('interrupted');
+    }
+  );
+
+  it.each(['claude', 'upload'])(
+    'leaves a %s job edited after boot running',
+    async (type) => {
+      await insertJob(db, {
+        owner: '1',
+        object_id: 'ai-1',
+        status: 'step2_converting',
+        type,
+        last_edited_time: afterBoot,
+      });
+
+      expect(await repo.markInterruptedClaudeJobs(bootedAt)).toBe(0);
+      expect(await statusOf('ai-1')).toBe('step2_converting');
+    }
+  );
+
+  it.each(['page', 'database', 'conversion'])(
+    'marks a %s job last edited before boot interrupted',
+    async (type) => {
+      await insertJob(db, {
+        owner: '1',
+        object_id: 'notion-1',
+        status: 'step1_started',
+        type,
+        last_edited_time: beforeBoot,
+      });
+
+      expect(await repo.markInterruptedNotionJobs(bootedAt)).toBe(1);
+      expect(await statusOf('notion-1')).toBe('interrupted');
+    }
+  );
+
+  it.each(['page', 'database', 'conversion'])(
+    'leaves a %s job edited after boot running',
+    async (type) => {
+      await insertJob(db, {
+        owner: '1',
+        object_id: 'notion-1',
+        status: 'step1_started',
+        type,
+        last_edited_time: afterBoot,
+      });
+
+      expect(await repo.markInterruptedNotionJobs(bootedAt)).toBe(0);
+      expect(await statusOf('notion-1')).toBe('step1_started');
+    }
+  );
 
   it('fails an in-flight job of unknown or missing type', async () => {
     await insertJob(db, {
@@ -648,6 +720,7 @@ describe('JobRepository boot-time stranded-job handling', () => {
       object_id: 'legacy-1',
       status: 'step1_started',
       type: 'apkg_import',
+      last_edited_time: beforeBoot,
     });
     await db('jobs').insert({
       owner: '1',
@@ -655,15 +728,43 @@ describe('JobRepository boot-time stranded-job handling', () => {
       status: 'step1_started',
       title: 'Deck',
       type: null,
-      last_edited_time: new Date(),
+      last_edited_time: beforeBoot,
     });
 
-    await repo.failStrandedLegacyJobs();
+    await repo.failStrandedLegacyJobs(bootedAt);
 
-    const one = await db('jobs').where({ object_id: 'legacy-1' }).first();
-    const two = await db('jobs').where({ object_id: 'legacy-2' }).first();
-    expect(one.status).toBe('failed');
-    expect(two.status).toBe('failed');
+    expect(await statusOf('legacy-1')).toBe('failed');
+    expect(await statusOf('legacy-2')).toBe('failed');
+  });
+
+  it.each(['apkg_import', 'mcp'])(
+    'leaves a %s job edited after boot running',
+    async (type) => {
+      await insertJob(db, {
+        owner: '1',
+        object_id: 'legacy-1',
+        status: 'step1_started',
+        type,
+        last_edited_time: afterBoot,
+      });
+
+      expect(await repo.failStrandedLegacyJobs(bootedAt)).toBe(0);
+      expect(await statusOf('legacy-1')).toBe('step1_started');
+    }
+  );
+
+  it('sweeps an in-flight job with no last edit time', async () => {
+    await db('jobs').insert({
+      owner: '1',
+      object_id: 'claude-null',
+      status: 'step1_started',
+      title: 'Deck',
+      type: 'claude',
+      last_edited_time: null,
+    });
+
+    expect(await repo.markInterruptedClaudeJobs(bootedAt)).toBe(1);
+    expect(await statusOf('claude-null')).toBe('interrupted');
   });
 
   it('never touches terminal rows', async () => {
@@ -672,12 +773,12 @@ describe('JobRepository boot-time stranded-job handling', () => {
       object_id: 'done-1',
       status: 'done',
       type: 'apkg_import',
+      last_edited_time: beforeBoot,
     });
 
-    await repo.failStrandedLegacyJobs();
+    await repo.failStrandedLegacyJobs(bootedAt);
 
-    const row = await db('jobs').where({ object_id: 'done-1' }).first();
-    expect(row.status).toBe('done');
+    expect(await statusOf('done-1')).toBe('done');
   });
 });
 

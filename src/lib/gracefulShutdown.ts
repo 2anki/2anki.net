@@ -8,6 +8,8 @@ import {
 import { clearSchedulerTimers } from './scheduling/timerRegistry';
 import { getEventsSink } from '../services/events/eventsSinkInstance';
 import { drainMagicLinkDeliveries } from '../services/magicLinkDeliveries';
+import JobRepository from '../data_layer/JobRepository';
+import { failInProcessJobs } from '../usecases/jobs/inProcessJobs';
 
 // pm2 sends SIGINT then escalates to SIGKILL after kill_timeout
 // (ecosystem.blue-green.config.js). Blue-green puts the new color live before
@@ -51,6 +53,7 @@ type DrainPhase =
   | 'HTTP server'
   | 'Magic-link deliveries'
   | 'Events sink'
+  | 'In-process jobs'
   | 'Conversion pool'
   | 'Database pool';
 
@@ -190,6 +193,21 @@ export async function gracefulShutdown(
       await getEventsSink().drain();
     } catch (err) {
       console.error('Events sink drain failed:', err);
+    }
+  });
+
+  // An .apkg import into Notion runs in this process, outside the pool, so the
+  // pool drain never ends it, and its progress writes keep it newer than the
+  // next color's boot, so that color's sweep never fails it either.
+  phase = 'In-process jobs';
+  await timedPhase('In-process jobs', async () => {
+    try {
+      const failed = await failInProcessJobs(new JobRepository(database));
+      if (failed > 0) {
+        console.info(`[shutdown] Failed ${failed} in-process job(s)`);
+      }
+    } catch (err) {
+      console.error('Failing in-process jobs failed:', err);
     }
   });
 

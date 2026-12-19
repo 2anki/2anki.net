@@ -57,6 +57,7 @@ import {
   type DeckToStore,
 } from '../lib/upload/decksToStore';
 import { runCancellableConversion } from '../lib/claude/conversionCancel';
+import { runInProcessJob } from '../usecases/jobs/inProcessJobs';
 import type Package from '../lib/parser/Package';
 import {
   DUPLICATE_GUID_WARNING_RE,
@@ -1543,16 +1544,29 @@ class UploadService {
       return;
     }
 
-    this.runClaudeRestart(
-      job.object_id,
-      owner,
-      workspaceDir,
-      paying,
-      { gift: restartGift, boughtCredits: restartBought },
-      res.locals.requestId,
-      async (step) => {
-        await this.jobRepository.updateJobStatus(job.object_id, owner, step);
-      }
+    runInProcessJob(
+      {
+        objectId: job.object_id,
+        owner,
+        statusAtShutdown: 'interrupted',
+        reasonAtShutdown: WORKER_INTERRUPTED_REASON,
+      },
+      () =>
+        this.runClaudeRestart(
+          job.object_id,
+          owner,
+          workspaceDir,
+          paying,
+          { gift: restartGift, boughtCredits: restartBought },
+          res.locals.requestId,
+          async (step) => {
+            await this.jobRepository.updateJobStatus(
+              job.object_id,
+              owner,
+              step
+            );
+          }
+        )
     )
       .catch(async (err: Error) => {
         if (isWorkerTerminationError(err)) {
