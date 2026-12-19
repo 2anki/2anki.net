@@ -17,7 +17,11 @@ interface IssuedStatement {
   bindings: unknown[];
 }
 
-function recordingDatabase(lockGranted: boolean, unlockFails = false) {
+function recordingDatabase(
+  lockGranted: boolean,
+  unlockFails = false,
+  tryLockFails = false
+) {
   const database = knex({ client: 'pg' });
   const issued: IssuedStatement[] = [];
   const released: number[] = [];
@@ -44,7 +48,7 @@ function recordingDatabase(lockGranted: boolean, unlockFails = false) {
           const isTryLock = config.text.startsWith(
             'select pg_try_advisory_lock'
           );
-          if (!isTryLock && unlockFails) {
+          if (isTryLock ? tryLockFails : unlockFails) {
             callback(new Error('connection reset'), {
               command: 'SELECT',
               rows: [],
@@ -138,6 +142,29 @@ describe('JobLockRepository.runExclusivelyForId — session lock SQL', () => {
     });
     expect(released).toEqual([1]);
     warn.mockRestore();
+  });
+
+  it('drops the connection, frees the slot and rethrows when the try-lock query fails', async () => {
+    const { database, issued, released, connections } = recordingDatabase(
+      true,
+      false,
+      true
+    );
+    const slots = new SessionLockSlots(1);
+    const repo = new JobLockRepository(database, slots);
+    const work = vi.fn(async () => 'synced');
+
+    await expect(
+      repo.runExclusivelyForId(NAMESPACE, 55, work)
+    ).rejects.toThrow();
+
+    expect(work).not.toHaveBeenCalled();
+    expect(issued.map(({ sql }) => sql)).toEqual([TRY_LOCK_SQL]);
+    expect(connections[0]).toMatchObject({
+      __knex__disposed: 'advisory lock failed',
+    });
+    expect(released).toEqual([1]);
+    expect(slots.tryTake()).toBe(true);
   });
 
   it('skips without taking a pooled connection once the per-process cap of held locks is reached, and frees the slot when a run ends', async () => {

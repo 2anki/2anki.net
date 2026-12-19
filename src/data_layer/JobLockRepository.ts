@@ -121,7 +121,10 @@ export class JobLockRepository implements IJobLockRepository {
         TRY_SESSION_LOCK,
         namespace,
         id
-      );
+      ).catch((error: unknown) => {
+        Object.assign(connection, { __knex__disposed: 'advisory lock failed' });
+        throw error;
+      });
       if (!locked) {
         return { acquired: false, reason: 'held' };
       }

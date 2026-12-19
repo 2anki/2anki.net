@@ -2794,6 +2794,34 @@ describe('SyncNotionPageToRacUseCase', () => {
         }
       );
 
+      test('saves the deck location before refusing a manual subscribe while the owner has a sync running', async () => {
+        const repos = makeRepos();
+        const ac = makeAnkiConnectStub();
+        repos.subscriptions.upsert.mockResolvedValue(
+          sampleSubscription({ id: 96, target_deck: 'Biology::Cells' })
+        );
+        const slots = new AnkifySyncSlots(4, 1);
+        slots.tryTake({ owner: 42, background: true });
+
+        const result = await makeSlotUseCase(repos, ac, slots).execute({
+          owner: 42,
+          notionPageId: 'page-id',
+          targetDeck: 'Biology::Cells',
+          trigger: 'manual',
+        });
+
+        expect(result).toEqual(new AnkifySyncAlreadyRunning(96));
+        expect(repos.subscriptions.upsert).toHaveBeenCalledWith(
+          expect.objectContaining({
+            owner: 42,
+            notion_page_id: 'page-id',
+            target_deck: 'Biology::Cells',
+            enabled: true,
+          })
+        );
+        expect(repos.subscriptions.runSyncExclusively).not.toHaveBeenCalled();
+      });
+
       test('refuses a manual sync but runs a polling sync when only the slot reserved for background syncs is free', async () => {
         const repos = makeRepos();
         const ac = makeAnkiConnectStub();
