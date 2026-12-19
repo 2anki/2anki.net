@@ -1,5 +1,6 @@
 import { vi, type Mocked } from 'vitest';
 import {
+  AnkifySyncAtCapacityError,
   AnkifySyncInProgressError,
   RefreshAnkifySubscriptionUseCase,
   RefreshCooldownError,
@@ -9,6 +10,7 @@ import { AnkifyNotionSubscriptionsRepositoryInterface } from '../../data_layer/a
 import {
   AnkifyClientOfflineSkip,
   AnkifySyncAlreadyRunning,
+  AnkifySyncAtCapacity,
   SyncNotionPageToRacUseCase,
 } from './SyncNotionPageToRacUseCase';
 import { AnkiConnectUnreachableError } from '../../services/ankify/AnkiConnectClient';
@@ -139,6 +141,26 @@ describe('RefreshAnkifySubscriptionUseCase', () => {
     await expect(useCase.execute({ id: 7, owner: 42 })).rejects.toBeInstanceOf(
       AnkifySyncInProgressError
     );
+  });
+
+  it('throws AnkifySyncAtCapacityError and lets the user retry at once when the process is at its sync cap', async () => {
+    const subscription = sampleSubscription({ id: 7, owner: 42 });
+    const subs = makeSubscriptionsRepo(subscription);
+    const sync = {
+      execute: vi.fn(async () => new AnkifySyncAtCapacity(7)),
+    };
+    const useCase = new RefreshAnkifySubscriptionUseCase(
+      subs,
+      sync as unknown as SyncNotionPageToRacUseCase
+    );
+
+    await expect(useCase.execute({ id: 7, owner: 42 })).rejects.toBeInstanceOf(
+      AnkifySyncAtCapacityError
+    );
+    await expect(useCase.execute({ id: 7, owner: 42 })).rejects.toBeInstanceOf(
+      AnkifySyncAtCapacityError
+    );
+    expect(sync.execute).toHaveBeenCalledTimes(2);
   });
 
   it('throws RefreshCooldownError on a second call inside the cooldown window', async () => {

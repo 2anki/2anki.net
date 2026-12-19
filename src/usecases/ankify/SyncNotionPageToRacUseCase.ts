@@ -101,6 +101,18 @@ export function isAnkifySyncAlreadyRunning(
   return value instanceof AnkifySyncAlreadyRunning;
 }
 
+export class AnkifySyncAtCapacity {
+  readonly skipped = true as const;
+  readonly reason = 'sync_capacity' as const;
+  constructor(public readonly subscriptionId: number) {}
+}
+
+export function isAnkifySyncAtCapacity(
+  value: SyncNotionPageOutcome
+): value is AnkifySyncAtCapacity {
+  return value instanceof AnkifySyncAtCapacity;
+}
+
 export interface NotionPageMeta {
   title: string | null;
   url: string | null;
@@ -133,7 +145,8 @@ export interface SyncNotionPageResult {
 export type SyncNotionPageOutcome =
   | SyncNotionPageResult
   | AnkifyClientOfflineSkip
-  | AnkifySyncAlreadyRunning;
+  | AnkifySyncAlreadyRunning
+  | AnkifySyncAtCapacity;
 
 interface ModTimePrefilter {
   mappingsByBlock: Map<string, AnkifySyncMapping>;
@@ -290,6 +303,12 @@ export class SyncNotionPageToRacUseCase {
     );
     if (run.acquired) {
       return run.value;
+    }
+    if (run.reason === 'at_capacity') {
+      console.warn(
+        `[ankify-sync] too many syncs running in this process; skipped ${input.trigger} sync of subscription ${subscription.id}`
+      );
+      return new AnkifySyncAtCapacity(subscription.id);
     }
     console.info(
       `[ankify-sync] subscription ${subscription.id} is already syncing; skipped ${input.trigger} sync`

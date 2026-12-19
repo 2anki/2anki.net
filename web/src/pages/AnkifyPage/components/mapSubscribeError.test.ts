@@ -61,6 +61,17 @@ describe('mapSubscribeError', () => {
     );
   });
 
+  it.each([
+    [409, 'A sync is already running for this deck.'],
+    [503, 'Too many syncs are running right now. Try again in a moment.'],
+  ])(
+    '%d from a sync that could not start → try-again key (no link)',
+    (status, message) => {
+      const result = mapSubscribeError(makeError(message, status));
+      expect(result).toEqual({ textKey: 'subscriptions.flash.updateFailed' });
+    }
+  );
+
   it('409 with unknown message → default fallback (no link)', () => {
     const result = mapSubscribeError(makeError('Some other 409 reason', 409));
     expect(result.textKey).toBe(FALLBACK_KEY);

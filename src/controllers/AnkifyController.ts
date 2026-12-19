@@ -33,9 +33,11 @@ import { ValidateAnkifySessionTokenUseCase } from '../usecases/ankify/ValidateAn
 import {
   isAnkifyClientOfflineSkip,
   isAnkifySyncAlreadyRunning,
+  isAnkifySyncAtCapacity,
   SyncNotionPageToRacUseCase,
 } from '../usecases/ankify/SyncNotionPageToRacUseCase';
 import {
+  AnkifySyncAtCapacityError,
   AnkifySyncInProgressError,
   RefreshAnkifySubscriptionUseCase,
   RefreshCooldownError,
@@ -102,6 +104,13 @@ function respondSyncInProgress(res: Response): void {
   res.status(409).json({
     message: 'A sync is already running for this deck.',
     code: 'sync_in_progress',
+  });
+}
+
+function respondSyncAtCapacity(res: Response): void {
+  res.status(503).json({
+    message: 'Too many syncs are running right now. Try again in a moment.',
+    code: 'sync_capacity',
   });
 }
 
@@ -464,6 +473,10 @@ class AnkifyController {
         respondSyncInProgress(res);
         return;
       }
+      if (isAnkifySyncAtCapacity(result)) {
+        respondSyncAtCapacity(res);
+        return;
+      }
       res.status(200).json({
         subscription: result.subscription,
         created: result.created,
@@ -537,6 +550,10 @@ class AnkifyController {
       }
       if (error instanceof AnkifySyncInProgressError) {
         respondSyncInProgress(res);
+        return;
+      }
+      if (error instanceof AnkifySyncAtCapacityError) {
+        respondSyncAtCapacity(res);
         return;
       }
       if (error instanceof RefreshCooldownError) {

@@ -31,7 +31,29 @@ export const ADVISORY_LOCK_NAMESPACES = {
 
 export type ExclusiveRun<T> =
   | { acquired: true; value: T }
-  | { acquired: false };
+  | { acquired: false; reason: 'held' | 'at_capacity' };
+
+export const MAX_HELD_SESSION_LOCKS = 4;
+
+export class SessionLockSlots {
+  private held = 0;
+
+  constructor(private readonly limit: number) {}
+
+  tryTake(): boolean {
+    if (this.held >= this.limit) {
+      return false;
+    }
+    this.held += 1;
+    return true;
+  }
+
+  give(): void {
+    this.held = Math.max(0, this.held - 1);
+  }
+}
+
+const processSessionLockSlots = new SessionLockSlots(MAX_HELD_SESSION_LOCKS);
 
 export interface IJobLockRepository {
   runExclusively(lockKey: number, fn: () => Promise<void>): Promise<boolean>;
@@ -49,7 +71,10 @@ const RELEASE_SESSION_LOCK = 'pg_advisory_unlock(?, ?) as locked';
  * and the batch was skipped.
  */
 export class JobLockRepository implements IJobLockRepository {
-  constructor(private readonly database: Knex) {}
+  constructor(
+    private readonly database: Knex,
+    private readonly sessionLockSlots: SessionLockSlots = processSessionLockSlots
+  ) {}
 
   async runExclusively(
     lockKey: number,
@@ -74,6 +99,21 @@ export class JobLockRepository implements IJobLockRepository {
     id: number,
     fn: () => Promise<T>
   ): Promise<ExclusiveRun<T>> {
+    if (!this.sessionLockSlots.tryTake()) {
+      return { acquired: false, reason: 'at_capacity' };
+    }
+    try {
+      return await this.runHoldingSlot(namespace, id, fn);
+    } finally {
+      this.sessionLockSlots.give();
+    }
+  }
+
+  private async runHoldingSlot<T>(
+    namespace: number,
+    id: number,
+    fn: () => Promise<T>
+  ): Promise<ExclusiveRun<T>> {
     const connection: object = await this.database.client.acquireConnection();
     try {
       const locked = await this.sessionLock(
@@ -83,7 +123,7 @@ export class JobLockRepository implements IJobLockRepository {
         id
       );
       if (!locked) {
-        return { acquired: false };
+        return { acquired: false, reason: 'held' };
       }
       try {
         return { acquired: true, value: await fn() };

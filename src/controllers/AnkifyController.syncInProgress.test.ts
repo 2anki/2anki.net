@@ -4,9 +4,11 @@ import { Request, Response } from 'express';
 import AnkifyController from './AnkifyController';
 import {
   AnkifySyncAlreadyRunning,
+  AnkifySyncAtCapacity,
   SyncNotionPageToRacUseCase,
 } from '../usecases/ankify/SyncNotionPageToRacUseCase';
 import {
+  AnkifySyncAtCapacityError,
   AnkifySyncInProgressError,
   RefreshAnkifySubscriptionUseCase,
 } from '../usecases/ankify/RefreshAnkifySubscriptionUseCase';
@@ -14,6 +16,11 @@ import {
 const SYNC_IN_PROGRESS_BODY = {
   message: 'A sync is already running for this deck.',
   code: 'sync_in_progress',
+};
+
+const SYNC_CAPACITY_BODY = {
+  message: 'Too many syncs are running right now. Try again in a moment.',
+  code: 'sync_capacity',
 };
 
 const makeResponse = () => {
@@ -48,7 +55,7 @@ const makeController = (
   );
 };
 
-describe('AnkifyController when a sync of the subscription is already running', () => {
+describe('AnkifyController when a sync cannot start', () => {
   test('subscribeNotionPage answers 409 sync_in_progress', async () => {
     const controller = makeController(
       { execute: vi.fn(async () => new AnkifySyncAlreadyRunning(7)) },
@@ -81,5 +88,39 @@ describe('AnkifyController when a sync of the subscription is already running', 
     );
 
     expect(captured).toEqual({ status: 409, body: SYNC_IN_PROGRESS_BODY });
+  });
+
+  test('subscribeNotionPage answers 503 sync_capacity when the process is at its sync cap', async () => {
+    const controller = makeController(
+      { execute: vi.fn(async () => new AnkifySyncAtCapacity(7)) },
+      { execute: vi.fn() }
+    );
+    const { res, captured } = makeResponse();
+
+    await controller.subscribeNotionPage(
+      { body: { notion_page_id: 'page-abc' } } as unknown as Request,
+      res
+    );
+
+    expect(captured).toEqual({ status: 503, body: SYNC_CAPACITY_BODY });
+  });
+
+  test('refreshSubscription answers 503 sync_capacity when the process is at its sync cap', async () => {
+    const controller = makeController(
+      { execute: vi.fn() },
+      {
+        execute: vi.fn(async () => {
+          throw new AnkifySyncAtCapacityError();
+        }),
+      }
+    );
+    const { res, captured } = makeResponse();
+
+    await controller.refreshSubscription(
+      { params: { id: '7' } } as unknown as Request,
+      res
+    );
+
+    expect(captured).toEqual({ status: 503, body: SYNC_CAPACITY_BODY });
   });
 });

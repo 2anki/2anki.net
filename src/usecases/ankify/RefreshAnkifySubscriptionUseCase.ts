@@ -3,6 +3,7 @@ import { AnkiConnectUnreachableError } from '../../services/ankify/AnkiConnectCl
 import {
   isAnkifyClientOfflineSkip,
   isAnkifySyncAlreadyRunning,
+  isAnkifySyncAtCapacity,
   SyncNotionPageResult,
   SyncNotionPageToRacUseCase,
 } from './SyncNotionPageToRacUseCase';
@@ -25,6 +26,13 @@ export class AnkifySyncInProgressError extends Error {
   constructor() {
     super('A sync is already running for this deck.');
     this.name = 'AnkifySyncInProgressError';
+  }
+}
+
+export class AnkifySyncAtCapacityError extends Error {
+  constructor() {
+    super('Too many syncs are running right now. Try again in a moment.');
+    this.name = 'AnkifySyncAtCapacityError';
   }
 }
 
@@ -89,6 +97,10 @@ export class RefreshAnkifySubscriptionUseCase {
     }
     if (isAnkifySyncAlreadyRunning(result)) {
       throw new AnkifySyncInProgressError();
+    }
+    if (isAnkifySyncAtCapacity(result)) {
+      this.lastRunAtBySubscription.delete(subscription.id);
+      throw new AnkifySyncAtCapacityError();
     }
     return result;
   }

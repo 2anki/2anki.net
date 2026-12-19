@@ -1,8 +1,11 @@
 import { vi } from 'vitest';
 import knex from 'knex';
+import KnexConfig from '../KnexConfig';
 import {
   ADVISORY_LOCK_NAMESPACES,
   JobLockRepository,
+  MAX_HELD_SESSION_LOCKS,
+  SessionLockSlots,
 } from './JobLockRepository';
 
 const TRY_LOCK_SQL = 'select pg_try_advisory_lock($1, $2) as locked';
@@ -93,7 +96,7 @@ describe('JobLockRepository.runExclusivelyForId — session lock SQL', () => {
       work
     );
 
-    expect(run).toEqual({ acquired: false });
+    expect(run).toEqual({ acquired: false, reason: 'held' });
     expect(work).not.toHaveBeenCalled();
     expect(issued).toEqual([
       { connection: 1, sql: TRY_LOCK_SQL, bindings: [NAMESPACE, 55] },
@@ -135,6 +138,57 @@ describe('JobLockRepository.runExclusivelyForId — session lock SQL', () => {
     });
     expect(released).toEqual([1]);
     warn.mockRestore();
+  });
+
+  it('skips without taking a pooled connection once the per-process cap of held locks is reached, and frees the slot when a run ends', async () => {
+    const { database, issued, released } = recordingDatabase(true);
+    const repo = new JobLockRepository(database, new SessionLockSlots(1));
+    let finishFirst: () => void = () => undefined;
+    const firstHolding = new Promise<void>((resolve) => {
+      finishFirst = resolve;
+    });
+
+    const first = repo.runExclusivelyForId(NAMESPACE, 55, async () => {
+      await firstHolding;
+      return 'first';
+    });
+    const second = await repo.runExclusivelyForId(
+      NAMESPACE,
+      56,
+      async () => 'second'
+    );
+    finishFirst();
+    const third = await (async () => {
+      await first;
+      return repo.runExclusivelyForId(NAMESPACE, 57, async () => 'third');
+    })();
+
+    expect(second).toEqual({ acquired: false, reason: 'at_capacity' });
+    expect(await first).toEqual({ acquired: true, value: 'first' });
+    expect(third).toEqual({ acquired: true, value: 'third' });
+    expect(issued.map(({ bindings }) => bindings[1])).toEqual([55, 55, 57, 57]);
+    expect(released).toEqual([1, 2]);
+  });
+
+  it('frees the slot when the work throws', async () => {
+    const { database } = recordingDatabase(true);
+    const repo = new JobLockRepository(database, new SessionLockSlots(1));
+
+    await expect(
+      repo.runExclusivelyForId(NAMESPACE, 55, async () => {
+        throw new Error('notion down');
+      })
+    ).rejects.toThrow();
+
+    expect(
+      await repo.runExclusivelyForId(NAMESPACE, 55, async () => 'next')
+    ).toEqual({ acquired: true, value: 'next' });
+  });
+
+  it('leaves at least three quarters of the connection pool to requests', () => {
+    const poolMax = KnexConfig.pool?.max ?? 0;
+    expect(poolMax).toBeGreaterThan(0);
+    expect(MAX_HELD_SESSION_LOCKS).toBeLessThanOrEqual(poolMax / 4);
   });
 
   it('gives the ankify sync lock a namespace no other lock uses', () => {

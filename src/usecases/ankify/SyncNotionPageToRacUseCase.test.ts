@@ -2,8 +2,10 @@ import { vi, type Mock, type Mocked } from 'vitest';
 import {
   ANKI_OFFLINE_SKIP_MESSAGE,
   AnkifySyncAlreadyRunning,
+  AnkifySyncAtCapacity,
   isAnkifyClientOfflineSkip,
   isAnkifySyncAlreadyRunning,
+  isAnkifySyncAtCapacity,
   SyncNotionPageOutcome,
   SyncNotionPageResult,
   SyncNotionPageToRacUseCase,
@@ -146,7 +148,11 @@ const makeSubscriptionsRepo = (
 const expectSyncResult = (
   result: SyncNotionPageOutcome
 ): SyncNotionPageResult => {
-  if (isAnkifyClientOfflineSkip(result) || isAnkifySyncAlreadyRunning(result)) {
+  if (
+    isAnkifyClientOfflineSkip(result) ||
+    isAnkifySyncAlreadyRunning(result) ||
+    isAnkifySyncAtCapacity(result)
+  ) {
     throw new Error('expected a sync result, got a skip');
   }
   return result;
@@ -2709,6 +2715,7 @@ describe('SyncNotionPageToRacUseCase', () => {
         );
         repos.subscriptions.runSyncExclusively.mockResolvedValue({
           acquired: false,
+          reason: 'held',
         });
         const useCase = new SyncNotionPageToRacUseCase(
           repos.clients,
@@ -2736,6 +2743,46 @@ describe('SyncNotionPageToRacUseCase', () => {
         expect(ac.addNote).not.toHaveBeenCalled();
         expect(repos.subscriptions.recordPoll).not.toHaveBeenCalled();
         expect(repos.logs.log).not.toHaveBeenCalled();
+      }
+    );
+
+    test.each(['polling', 'manual', 'webhook'] as const)(
+      'skips a %s sync without touching Notion or Anki when this process already holds its cap of sync locks',
+      async (trigger) => {
+        const repos = makeRepos();
+        const ac = makeAnkiConnectStub();
+        const warn = vi
+          .spyOn(console, 'warn')
+          .mockImplementation(() => undefined);
+        repos.subscriptions.upsert.mockResolvedValue(
+          sampleSubscription({ id: 92 })
+        );
+        repos.subscriptions.runSyncExclusively.mockResolvedValue({
+          acquired: false,
+          reason: 'at_capacity',
+        });
+        const useCase = new SyncNotionPageToRacUseCase(
+          repos.clients,
+          repos.mappings,
+          repos.conflicts,
+          repos.subscriptions,
+          repos.logs,
+          repos.notionRepo,
+          () => ac,
+          () => async () => []
+        );
+
+        const result = await useCase.execute({
+          owner: 42,
+          notionPageId: 'page-id',
+          trigger,
+        });
+
+        expect(result).toEqual(new AnkifySyncAtCapacity(92));
+        expect(walkNotionPageForFlashcards).not.toHaveBeenCalled();
+        expect(ac.addNote).not.toHaveBeenCalled();
+        expect(repos.subscriptions.recordPoll).not.toHaveBeenCalled();
+        warn.mockRestore();
       }
     );
 

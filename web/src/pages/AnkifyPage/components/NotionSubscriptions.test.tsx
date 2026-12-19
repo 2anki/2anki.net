@@ -530,6 +530,36 @@ describe('NotionSubscriptions sync copy', () => {
     expect(await screen.findByText(/try again in 22s/i)).toBeInTheDocument();
   });
 
+  test.each([
+    [409, 'A sync is already running for this deck.'],
+    [503, 'Too many syncs are running right now. Try again in a moment.'],
+  ])(
+    'a %i from a refresh that could not start renders the try-again flash',
+    async (status, message) => {
+      const backend = makeBackend({
+        listAnkifySubscriptions: vi.fn(async () => [
+          sampleSubscription({ id: 15, notion_page_id: 'e'.repeat(32) }),
+        ]),
+        refreshAnkifySubscription: vi.fn(async () => {
+          throw Object.assign(new Error(message), { status });
+        }),
+      });
+
+      renderSubs(backend);
+
+      fireEvent.click(
+        await screen.findByRole('button', { name: /options for my deck/i })
+      );
+      fireEvent.click(
+        await screen.findByRole('menuitem', { name: /update my deck now/i })
+      );
+
+      expect(
+        await screen.findByText("Couldn't update. Try again in a moment.")
+      ).toBeInTheDocument();
+    }
+  );
+
   test('a refresh that produced conflicts points the user at the banner above', async () => {
     const backend = makeBackend({
       listAnkifySubscriptions: vi.fn(async () => [
