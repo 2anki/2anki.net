@@ -2,5 +2,5 @@
   "id": "2026-12-19-cancelled-notion-conversion-not-counted",
   "date": "2026-12-19",
   "type": "fix",
-  "title": "A Notion conversion you cancel sends no deck email and uses none of your monthly cards, and a deck is counted once"
+  "title": "A Notion conversion you cancel sends no deck email and uses no monthly cards, and a page that runs twice counts once"
 }
