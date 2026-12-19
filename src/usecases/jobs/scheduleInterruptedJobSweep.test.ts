@@ -7,6 +7,11 @@ import JobRepository from '../../data_layer/JobRepository';
 import { clearSchedulerTimers } from '../../lib/scheduling/timerRegistry';
 import { PM2_KILL_TIMEOUT_MS } from '../../lib/gracefulShutdown';
 import {
+  CONVERSION_TIMEOUT_MS,
+  DEPLOY_SMOKE_PAGES,
+  PAGE_TIMEOUT_MS,
+} from '../../lib/deploySmoke/runDeploySmoke';
+import {
   INTERRUPTED_JOB_SWEEP_DELAY_MS,
   scheduleInterruptedJobSweep,
 } from './scheduleInterruptedJobSweep';
@@ -180,7 +185,7 @@ describe('scheduleInterruptedJobSweep', () => {
     db = await makeDb();
   });
 
-  it('outlasts the old color on a deploy: both health checks, the Apache drain and pm2 kill_timeout', () => {
+  it('outlasts the old color on a deploy: both health checks, the smoke check, the Apache drain and pm2 kill_timeout', () => {
     const deployScript = fs.readFileSync(
       path.join(REPO_ROOT, 'scripts/deploy-blue-green.sh'),
       'utf8'
@@ -200,13 +205,20 @@ describe('scheduleInterruptedJobSweep', () => {
     );
     const killTimeoutMs = Number(/kill_timeout: (\d+)/.exec(ecosystem)?.[1]);
 
+    const smokeBudgetMs =
+      (DEPLOY_SMOKE_PAGES.length + 1) * PAGE_TIMEOUT_MS + CONVERSION_TIMEOUT_MS;
+
     expect(killTimeoutMs).toBe(PM2_KILL_TIMEOUT_MS);
+    expect(deployScript).toMatch(/run_smoke "http/);
     const oldColorLifetimeMs =
       2 * healthTries * healthSleepSeconds * 1000 +
+      smokeBudgetMs +
       drainSeconds * 1000 +
       killTimeoutMs;
     expect(Number.isNaN(oldColorLifetimeMs)).toBe(false);
-    expect(INTERRUPTED_JOB_SWEEP_DELAY_MS).toBeGreaterThan(oldColorLifetimeMs);
+    expect(INTERRUPTED_JOB_SWEEP_DELAY_MS).toBeGreaterThan(
+      oldColorLifetimeMs + 60_000
+    );
   });
 
   it('server.ts schedules the sweep once, against a boot time taken before it listens, and sweeps nothing at boot', () => {
@@ -227,8 +239,21 @@ describe('scheduleInterruptedJobSweep', () => {
     expect(source).toContain(
       'scheduleInterruptedJobSweep(new JobRepository(database), bootedAt)'
     );
+    const sweepIndex = source.indexOf(
+      'scheduleInterruptedJobSweep(new',
+      serveStart
+    );
+    const signalHandlersIndex = source.indexOf(
+      'registerSignalHandlers(server, database);',
+      serveStart
+    );
+
     expect(bootedAtIndex).toBeGreaterThan(serveStart);
     expect(bootedAtIndex).toBeLessThan(listenIndex);
+    expect(sweepIndex).toBeGreaterThan(signalHandlersIndex);
+    expect(sweepIndex).toBeLessThan(
+      source.indexOf('await setupDatabase(', serveStart)
+    );
     expect(source).not.toMatch(/markInterrupted\w+Jobs|failStrandedLegacyJobs/);
   });
 });

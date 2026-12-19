@@ -36,8 +36,8 @@ export const DEPLOY_SMOKE_PAGES: PageExpectation[] = [
   },
 ];
 
-const PAGE_TIMEOUT_MS = 15_000;
-const CONVERSION_TIMEOUT_MS = 120_000;
+export const PAGE_TIMEOUT_MS = 15_000;
+export const CONVERSION_TIMEOUT_MS = 120_000;
 const SMOKE_ORIGIN = 'https://2anki.net';
 const SMOKE_USER_AGENT = '2anki-deploy-smoke';
 

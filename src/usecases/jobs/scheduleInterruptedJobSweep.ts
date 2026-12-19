@@ -1,7 +1,7 @@
 import JobRepository from '../../data_layer/JobRepository';
 import { registerSchedulerTimer } from '../../lib/scheduling/timerRegistry';
 
-export const INTERRUPTED_JOB_SWEEP_DELAY_MS = 5 * 60 * 1000;
+export const INTERRUPTED_JOB_SWEEP_DELAY_MS = 10 * 60 * 1000;
 
 async function sweepJobsOrphanedBefore(
   jobRepository: JobRepository,

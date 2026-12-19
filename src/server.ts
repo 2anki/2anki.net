@@ -282,6 +282,7 @@ const serve = async () => {
     console.info(`Running on http://localhost:${port}`);
   });
   registerSignalHandlers(server, database);
+  scheduleInterruptedJobSweep(new JobRepository(database), bootedAt);
 
   await setupDatabase(database);
   await bootstrapBackgroundJobs(database);
@@ -292,8 +293,6 @@ const serve = async () => {
       `[startup] Drained ${drainedCount} error(s) from fallback file into error_events`
     );
   }
-
-  scheduleInterruptedJobSweep(new JobRepository(database), bootedAt);
 
   const CONVERSION_TASK_MAX_AGE_MS = 24 * 60 * 60 * 1000;
   const stalePinnedTaskDirs = await clearStaleConversionTaskDirs(
