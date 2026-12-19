@@ -1,5 +1,7 @@
 import { vi, type Mocked } from 'vitest';
 import {
+  AnkifySyncAtCapacityError,
+  AnkifySyncInProgressError,
   RefreshAnkifySubscriptionUseCase,
   RefreshCooldownError,
   SubscriptionNotFoundError,
@@ -7,6 +9,8 @@ import {
 import { AnkifyNotionSubscriptionsRepositoryInterface } from '../../data_layer/ankify/AnkifyNotionSubscriptionsRepository';
 import {
   AnkifyClientOfflineSkip,
+  AnkifySyncAlreadyRunning,
+  AnkifySyncAtCapacity,
   SyncNotionPageToRacUseCase,
 } from './SyncNotionPageToRacUseCase';
 import { AnkiConnectUnreachableError } from '../../services/ankify/AnkiConnectClient';
@@ -121,6 +125,46 @@ describe('RefreshAnkifySubscriptionUseCase', () => {
     await expect(useCase.execute({ id: 7, owner: 42 })).rejects.toBeInstanceOf(
       AnkiConnectUnreachableError
     );
+  });
+
+  it('throws AnkifySyncInProgressError and lets the user retry once it ends when another sync is already running', async () => {
+    const subscription = sampleSubscription({ id: 7, owner: 42 });
+    const subs = makeSubscriptionsRepo(subscription);
+    const sync = {
+      execute: vi.fn(async () => new AnkifySyncAlreadyRunning(7)),
+    };
+    const useCase = new RefreshAnkifySubscriptionUseCase(
+      subs,
+      sync as unknown as SyncNotionPageToRacUseCase
+    );
+
+    await expect(useCase.execute({ id: 7, owner: 42 })).rejects.toBeInstanceOf(
+      AnkifySyncInProgressError
+    );
+    await expect(useCase.execute({ id: 7, owner: 42 })).rejects.toBeInstanceOf(
+      AnkifySyncInProgressError
+    );
+    expect(sync.execute).toHaveBeenCalledTimes(2);
+  });
+
+  it('throws AnkifySyncAtCapacityError and lets the user retry at once when the process is at its sync cap', async () => {
+    const subscription = sampleSubscription({ id: 7, owner: 42 });
+    const subs = makeSubscriptionsRepo(subscription);
+    const sync = {
+      execute: vi.fn(async () => new AnkifySyncAtCapacity(7)),
+    };
+    const useCase = new RefreshAnkifySubscriptionUseCase(
+      subs,
+      sync as unknown as SyncNotionPageToRacUseCase
+    );
+
+    await expect(useCase.execute({ id: 7, owner: 42 })).rejects.toBeInstanceOf(
+      AnkifySyncAtCapacityError
+    );
+    await expect(useCase.execute({ id: 7, owner: 42 })).rejects.toBeInstanceOf(
+      AnkifySyncAtCapacityError
+    );
+    expect(sync.execute).toHaveBeenCalledTimes(2);
   });
 
   it('throws RefreshCooldownError on a second call inside the cooldown window', async () => {

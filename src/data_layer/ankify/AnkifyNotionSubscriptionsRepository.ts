@@ -5,6 +5,11 @@ import {
   NotionObjectType,
   UpsertAnkifyNotionSubscription,
 } from '../../entities/ankify';
+import {
+  ADVISORY_LOCK_NAMESPACES,
+  ExclusiveRun,
+  JobLockRepository,
+} from '../JobLockRepository';
 
 const TABLE = 'ankify_notion_subscriptions';
 
@@ -27,6 +32,10 @@ export interface AnkifyNotionSubscriptionsRepositoryInterface {
     options: { synced?: boolean; error?: string | null }
   ): Promise<void>;
   recordObjectType(id: number, objectType: NotionObjectType): Promise<void>;
+  runSyncExclusively<T>(
+    subscriptionId: number,
+    sync: () => Promise<T>
+  ): Promise<ExclusiveRun<T>>;
 }
 
 export class AnkifyNotionSubscriptionsRepository implements AnkifyNotionSubscriptionsRepositoryInterface {
@@ -150,5 +159,16 @@ export class AnkifyNotionSubscriptionsRepository implements AnkifyNotionSubscrip
         updated_at: this.database.fn.now() as unknown as Date,
       })
       .where({ id });
+  }
+
+  runSyncExclusively<T>(
+    subscriptionId: number,
+    sync: () => Promise<T>
+  ): Promise<ExclusiveRun<T>> {
+    return new JobLockRepository(this.database).runExclusivelyForId(
+      ADVISORY_LOCK_NAMESPACES.ankifySync,
+      subscriptionId,
+      sync
+    );
   }
 }

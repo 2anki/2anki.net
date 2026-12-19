@@ -21,7 +21,11 @@ export async function downloadMediaOrSkip(
     if (commaIndex < 0) return null;
     const payload = url.slice(commaIndex + 1);
     const isBase64 = url.slice(0, commaIndex).includes(';base64');
-    return Buffer.from(payload, isBase64 ? 'base64' : 'utf-8');
+    const decoded = Buffer.from(payload, isBase64 ? 'base64' : 'utf-8');
+    if (decoded.length > limits.maxBytes) {
+      throw new RemoteMediaTooLargeError(limits.maxBytes);
+    }
+    return decoded;
   }
 
   const deadline = new AbortController();

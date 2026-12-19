@@ -32,9 +32,13 @@ import ReissueAnkifySessionUrlUseCase from '../usecases/ankify/ReissueAnkifySess
 import { ValidateAnkifySessionTokenUseCase } from '../usecases/ankify/ValidateAnkifySessionTokenUseCase';
 import {
   isAnkifyClientOfflineSkip,
+  isAnkifySyncAlreadyRunning,
+  isAnkifySyncAtCapacity,
   SyncNotionPageToRacUseCase,
 } from '../usecases/ankify/SyncNotionPageToRacUseCase';
 import {
+  AnkifySyncAtCapacityError,
+  AnkifySyncInProgressError,
   RefreshAnkifySubscriptionUseCase,
   RefreshCooldownError,
   SubscriptionNotFoundError,
@@ -95,6 +99,20 @@ import {
 
 const ANKI_CONNECT_UNREACHABLE_MESSAGE =
   'AnkiConnect is unreachable. Make sure the hosted Anki container is healthy.';
+
+function respondSyncInProgress(res: Response): void {
+  res.status(409).json({
+    message: 'A sync is already running. Try again in a moment.',
+    code: 'sync_in_progress',
+  });
+}
+
+function respondSyncAtCapacity(res: Response): void {
+  res.status(503).json({
+    message: 'Too many syncs are running right now. Try again in a moment.',
+    code: 'sync_capacity',
+  });
+}
 
 const todayUtcDayKey = (): string => new Date().toISOString().slice(0, 10);
 
@@ -451,6 +469,14 @@ class AnkifyController {
         res.status(503).json({ message: 'AnkiConnect is unreachable.' });
         return;
       }
+      if (isAnkifySyncAlreadyRunning(result)) {
+        respondSyncInProgress(res);
+        return;
+      }
+      if (isAnkifySyncAtCapacity(result)) {
+        respondSyncAtCapacity(res);
+        return;
+      }
       res.status(200).json({
         subscription: result.subscription,
         created: result.created,
@@ -520,6 +546,14 @@ class AnkifyController {
     } catch (error) {
       if (error instanceof SubscriptionNotFoundError) {
         res.status(404).json({ message: 'Subscription not found' });
+        return;
+      }
+      if (error instanceof AnkifySyncInProgressError) {
+        respondSyncInProgress(res);
+        return;
+      }
+      if (error instanceof AnkifySyncAtCapacityError) {
+        respondSyncAtCapacity(res);
         return;
       }
       if (error instanceof RefreshCooldownError) {

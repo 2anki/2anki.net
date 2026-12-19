@@ -26,11 +26,41 @@ export const JOB_LOCK_KEYS = {
 export const ADVISORY_LOCK_NAMESPACES = {
   userPassGrants: 21008,
   aiUsageSettlement: 21011,
+  ankifySync: 21013,
 } as const;
+
+export type ExclusiveRun<T> =
+  | { acquired: true; value: T }
+  | { acquired: false; reason: 'held' | 'at_capacity' };
+
+export const MAX_HELD_SESSION_LOCKS = 4;
+
+export class SessionLockSlots {
+  private held = 0;
+
+  constructor(private readonly limit: number) {}
+
+  tryTake(): boolean {
+    if (this.held >= this.limit) {
+      return false;
+    }
+    this.held += 1;
+    return true;
+  }
+
+  give(): void {
+    this.held = Math.max(0, this.held - 1);
+  }
+}
+
+const processSessionLockSlots = new SessionLockSlots(MAX_HELD_SESSION_LOCKS);
 
 export interface IJobLockRepository {
   runExclusively(lockKey: number, fn: () => Promise<void>): Promise<boolean>;
 }
+
+const TRY_SESSION_LOCK = 'pg_try_advisory_lock(?, ?) as locked';
+const RELEASE_SESSION_LOCK = 'pg_advisory_unlock(?, ?) as locked';
 
 /**
  * Cross-instance mutual exclusion for background batch jobs. During a
@@ -41,7 +71,10 @@ export interface IJobLockRepository {
  * and the batch was skipped.
  */
 export class JobLockRepository implements IJobLockRepository {
-  constructor(private readonly database: Knex) {}
+  constructor(
+    private readonly database: Knex,
+    private readonly sessionLockSlots: SessionLockSlots = processSessionLockSlots
+  ) {}
 
   async runExclusively(
     lockKey: number,
@@ -59,5 +92,81 @@ export class JobLockRepository implements IJobLockRepository {
       await fn();
       return true;
     });
+  }
+
+  async runExclusivelyForId<T>(
+    namespace: number,
+    id: number,
+    fn: () => Promise<T>
+  ): Promise<ExclusiveRun<T>> {
+    if (!this.sessionLockSlots.tryTake()) {
+      return { acquired: false, reason: 'at_capacity' };
+    }
+    try {
+      return await this.runHoldingSlot(namespace, id, fn);
+    } finally {
+      this.sessionLockSlots.give();
+    }
+  }
+
+  private async runHoldingSlot<T>(
+    namespace: number,
+    id: number,
+    fn: () => Promise<T>
+  ): Promise<ExclusiveRun<T>> {
+    const connection: object = await this.database.client.acquireConnection();
+    try {
+      const locked = await this.sessionLock(
+        connection,
+        TRY_SESSION_LOCK,
+        namespace,
+        id
+      ).catch((error: unknown) => {
+        Object.assign(connection, { __knex__disposed: 'advisory lock failed' });
+        throw error;
+      });
+      if (!locked) {
+        return { acquired: false, reason: 'held' };
+      }
+      try {
+        return { acquired: true, value: await fn() };
+      } finally {
+        await this.releaseSessionLock(connection, namespace, id);
+      }
+    } finally {
+      await this.database.client.releaseConnection(connection);
+    }
+  }
+
+  private async releaseSessionLock(
+    connection: object,
+    namespace: number,
+    id: number
+  ): Promise<void> {
+    const released = await this.sessionLock(
+      connection,
+      RELEASE_SESSION_LOCK,
+      namespace,
+      id
+    ).catch(() => false);
+    if (released) {
+      return;
+    }
+    Object.assign(connection, { __knex__disposed: 'advisory unlock failed' });
+    console.warn(
+      `[job-lock] could not release advisory lock ${namespace}/${id}; dropping its connection so Postgres frees the lock`
+    );
+  }
+
+  private async sessionLock(
+    connection: object,
+    sql: string,
+    namespace: number,
+    id: number
+  ): Promise<boolean> {
+    const rows: Array<{ locked?: unknown }> = await this.database
+      .select(this.database.raw(sql, [namespace, id]))
+      .connection(connection);
+    return rows[0]?.locked === true;
   }
 }

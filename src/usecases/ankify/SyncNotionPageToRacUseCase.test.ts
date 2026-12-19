@@ -1,8 +1,12 @@
 import { vi, type Mock, type Mocked } from 'vitest';
 import {
-  AnkifyClientOfflineSkip,
   ANKI_OFFLINE_SKIP_MESSAGE,
+  AnkifySyncAlreadyRunning,
+  AnkifySyncAtCapacity,
   isAnkifyClientOfflineSkip,
+  isAnkifySyncAlreadyRunning,
+  isAnkifySyncAtCapacity,
+  SyncNotionPageOutcome,
   SyncNotionPageResult,
   SyncNotionPageToRacUseCase,
 } from './SyncNotionPageToRacUseCase';
@@ -15,6 +19,7 @@ import { AnkifySyncConflictsRepositoryInterface } from '../../data_layer/ankify/
 import { AnkifyNotionSubscriptionsRepositoryInterface } from '../../data_layer/ankify/AnkifyNotionSubscriptionsRepository';
 import { AnkifySyncLogsRepositoryInterface } from '../../data_layer/ankify/AnkifySyncLogsRepository';
 import { INotionRepository } from '../../data_layer/NotionRespository';
+import { AnkifySyncSlots } from '../../lib/ankify/AnkifySyncSlots';
 import { AnkiConnectClient } from '../../services/ankify/AnkiConnectClient';
 import { WalkedNotionFlashcard } from '../../services/ankify/notionPageWalker';
 import { hashCardContent } from '../../lib/ankify/hashCardContent';
@@ -108,6 +113,7 @@ const makeMappings = (): Mocked<AnkifySyncMappingsRepositoryInterface> =>
   ({
     findBySourceId: vi.fn(async () => null),
     upsert: vi.fn(),
+    updateContentHash: vi.fn(),
     listByClient: vi.fn(),
     findByAnkiNoteId: vi.fn(),
     deleteByAnkiNoteId: vi.fn(),
@@ -133,13 +139,23 @@ const makeSubscriptionsRepo = (
     deleteById: vi.fn(),
     recordPoll: vi.fn(),
     recordObjectType: vi.fn(),
+    runSyncExclusively: vi.fn(
+      async <T>(_subscriptionId: number, sync: () => Promise<T>) => ({
+        acquired: true as const,
+        value: await sync(),
+      })
+    ),
   }) as unknown as Mocked<AnkifyNotionSubscriptionsRepositoryInterface>;
 
 const expectSyncResult = (
-  result: SyncNotionPageResult | AnkifyClientOfflineSkip
+  result: SyncNotionPageOutcome
 ): SyncNotionPageResult => {
-  if (isAnkifyClientOfflineSkip(result)) {
-    throw new Error('expected a sync result, got an offline skip');
+  if (
+    isAnkifyClientOfflineSkip(result) ||
+    isAnkifySyncAlreadyRunning(result) ||
+    isAnkifySyncAtCapacity(result)
+  ) {
+    throw new Error('expected a sync result, got a skip');
   }
   return result;
 };
@@ -1681,7 +1697,10 @@ describe('SyncNotionPageToRacUseCase', () => {
       trigger: 'manual',
     });
 
-    expect(externalFetch).toHaveBeenCalledWith('https://cdn.example.com/x.png');
+    expect(externalFetch).toHaveBeenCalledWith(
+      'https://cdn.example.com/x.png',
+      expect.any(Number)
+    );
     expect(ac.storeMediaFile).toHaveBeenCalledWith(
       expect.objectContaining({
         filename: 'ankify-img-ext.png',
@@ -1798,7 +1817,8 @@ describe('SyncNotionPageToRacUseCase', () => {
     });
 
     expect(sampleFetcher).toHaveBeenCalledWith(
-      'https://prod-files.notion.so/new.png?signed=1'
+      'https://prod-files.notion.so/new.png?signed=1',
+      expect.any(Number)
     );
     expect(ac.storeMediaFile).toHaveBeenCalledWith(
       expect.objectContaining({ filename: 'ankify-new.png' })
@@ -1859,7 +1879,8 @@ describe('SyncNotionPageToRacUseCase', () => {
     );
 
     expect(sampleFetcher).toHaveBeenCalledWith(
-      'https://prod-files.notion.so/fallback.png?signed=1'
+      'https://prod-files.notion.so/fallback.png?signed=1',
+      expect.any(Number)
     );
     expect(ac.storeMediaFile).toHaveBeenCalledWith(
       expect.objectContaining({ filename: 'ankify-fallback.png' })
@@ -2690,6 +2711,213 @@ describe('SyncNotionPageToRacUseCase', () => {
       });
       expect(repos.subscriptions.upsert).not.toHaveBeenCalled();
     });
+
+    test.each(['polling', 'manual', 'webhook'] as const)(
+      'skips a %s sync without touching Notion, Anki or the poll status when another sync of the subscription holds the lock',
+      async (trigger) => {
+        const repos = makeRepos();
+        const ac = makeAnkiConnectStub();
+        repos.subscriptions.upsert.mockResolvedValue(
+          sampleSubscription({ id: 91 })
+        );
+        repos.subscriptions.runSyncExclusively.mockResolvedValue({
+          acquired: false,
+          reason: 'held',
+        });
+        const useCase = new SyncNotionPageToRacUseCase(
+          repos.clients,
+          repos.mappings,
+          repos.conflicts,
+          repos.subscriptions,
+          repos.logs,
+          repos.notionRepo,
+          () => ac,
+          () => async () => []
+        );
+
+        const result = await useCase.execute({
+          owner: 42,
+          notionPageId: 'page-id',
+          trigger,
+        });
+
+        expect(result).toEqual(new AnkifySyncAlreadyRunning(91));
+        expect(repos.subscriptions.runSyncExclusively).toHaveBeenCalledWith(
+          91,
+          expect.any(Function)
+        );
+        expect(walkNotionPageForFlashcards).not.toHaveBeenCalled();
+        expect(ac.addNote).not.toHaveBeenCalled();
+        expect(repos.subscriptions.recordPoll).not.toHaveBeenCalled();
+        expect(repos.logs.log).not.toHaveBeenCalled();
+      }
+    );
+
+    describe('per-process sync slots', () => {
+      const makeSlotUseCase = (
+        repos: ReturnType<typeof makeRepos>,
+        ac: ReturnType<typeof makeAnkiConnectStub>,
+        slots: AnkifySyncSlots
+      ) =>
+        new SyncNotionPageToRacUseCase(
+          repos.clients,
+          repos.mappings,
+          repos.conflicts,
+          repos.subscriptions,
+          repos.logs,
+          repos.notionRepo,
+          () => ac,
+          () => async () => [],
+          undefined,
+          undefined,
+          undefined,
+          undefined,
+          undefined,
+          undefined,
+          slots
+        );
+
+      test.each(['polling', 'manual', 'webhook'] as const)(
+        'skips a %s sync before taking a lock when the same owner already has a sync running',
+        async (trigger) => {
+          const repos = makeRepos();
+          const ac = makeAnkiConnectStub();
+          repos.subscriptions.upsert.mockResolvedValue(
+            sampleSubscription({ id: 93 })
+          );
+          const slots = new AnkifySyncSlots(4, 1);
+          slots.tryTake({ owner: 42, background: false });
+
+          const result = await makeSlotUseCase(repos, ac, slots).execute({
+            owner: 42,
+            notionPageId: 'page-id',
+            trigger,
+          });
+
+          expect(result).toEqual(new AnkifySyncAlreadyRunning(93));
+          expect(repos.subscriptions.runSyncExclusively).not.toHaveBeenCalled();
+          expect(ac.addNote).not.toHaveBeenCalled();
+        }
+      );
+
+      test('saves the deck location before refusing a manual subscribe while the owner has a sync running', async () => {
+        const repos = makeRepos();
+        const ac = makeAnkiConnectStub();
+        repos.subscriptions.upsert.mockResolvedValue(
+          sampleSubscription({ id: 96, target_deck: 'Biology::Cells' })
+        );
+        const slots = new AnkifySyncSlots(4, 1);
+        slots.tryTake({ owner: 42, background: true });
+
+        const result = await makeSlotUseCase(repos, ac, slots).execute({
+          owner: 42,
+          notionPageId: 'page-id',
+          targetDeck: 'Biology::Cells',
+          trigger: 'manual',
+        });
+
+        expect(result).toEqual(new AnkifySyncAlreadyRunning(96));
+        expect(repos.subscriptions.upsert).toHaveBeenCalledWith(
+          expect.objectContaining({
+            owner: 42,
+            notion_page_id: 'page-id',
+            target_deck: 'Biology::Cells',
+            enabled: true,
+          })
+        );
+        expect(repos.subscriptions.runSyncExclusively).not.toHaveBeenCalled();
+      });
+
+      test('refuses a manual sync but runs a polling sync when only the slot reserved for background syncs is free', async () => {
+        const repos = makeRepos();
+        const ac = makeAnkiConnectStub();
+        repos.subscriptions.upsert.mockResolvedValue(
+          sampleSubscription({ id: 94 })
+        );
+        const slots = new AnkifySyncSlots(2, 1);
+        slots.tryTake({ owner: 7, background: false });
+        const useCase = makeSlotUseCase(repos, ac, slots);
+
+        const manual = await useCase.execute({
+          owner: 42,
+          notionPageId: 'page-id',
+          trigger: 'manual',
+        });
+        const polling = await useCase.execute({
+          owner: 42,
+          notionPageId: 'page-id',
+          trigger: 'polling',
+        });
+
+        expect(manual).toEqual(new AnkifySyncAtCapacity(94));
+        expect(polling).not.toBeInstanceOf(AnkifySyncAtCapacity);
+        expect(repos.subscriptions.runSyncExclusively).toHaveBeenCalledTimes(1);
+      });
+
+      test('frees the owner slot when the sync ends, even when it throws', async () => {
+        const repos = makeRepos();
+        const ac = makeAnkiConnectStub();
+        repos.subscriptions.upsert.mockResolvedValue(
+          sampleSubscription({ id: 95 })
+        );
+        repos.subscriptions.runSyncExclusively.mockRejectedValueOnce(
+          new Error('lock connection lost')
+        );
+        const slots = new AnkifySyncSlots(4, 1);
+
+        await expect(
+          makeSlotUseCase(repos, ac, slots).execute({
+            owner: 42,
+            notionPageId: 'page-id',
+            trigger: 'manual',
+          })
+        ).rejects.toThrow();
+
+        expect(slots.tryTake({ owner: 42, background: false }).taken).toBe(
+          true
+        );
+      });
+    });
+
+    test.each(['polling', 'manual', 'webhook'] as const)(
+      'skips a %s sync without touching Notion or Anki when this process already holds its cap of sync locks',
+      async (trigger) => {
+        const repos = makeRepos();
+        const ac = makeAnkiConnectStub();
+        const warn = vi
+          .spyOn(console, 'warn')
+          .mockImplementation(() => undefined);
+        repos.subscriptions.upsert.mockResolvedValue(
+          sampleSubscription({ id: 92 })
+        );
+        repos.subscriptions.runSyncExclusively.mockResolvedValue({
+          acquired: false,
+          reason: 'at_capacity',
+        });
+        const useCase = new SyncNotionPageToRacUseCase(
+          repos.clients,
+          repos.mappings,
+          repos.conflicts,
+          repos.subscriptions,
+          repos.logs,
+          repos.notionRepo,
+          () => ac,
+          () => async () => []
+        );
+
+        const result = await useCase.execute({
+          owner: 42,
+          notionPageId: 'page-id',
+          trigger,
+        });
+
+        expect(result).toEqual(new AnkifySyncAtCapacity(92));
+        expect(walkNotionPageForFlashcards).not.toHaveBeenCalled();
+        expect(ac.addNote).not.toHaveBeenCalled();
+        expect(repos.subscriptions.recordPoll).not.toHaveBeenCalled();
+        warn.mockRestore();
+      }
+    );
 
     test('does not pre-empt a manual sync when AnkiConnect is offline — the sync proceeds and surfaces the error naturally', async () => {
       const repos = makeRepos();

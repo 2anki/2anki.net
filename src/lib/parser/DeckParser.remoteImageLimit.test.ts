@@ -8,6 +8,7 @@ import { setupTests } from '../../test/configure-jest';
 import CardOption from './Settings/CardOption';
 import { DeckParser } from './DeckParser';
 import Workspace from './WorkSpace';
+import { downloadMediaOrSkip } from '../../services/NotionService/helpers/downloadMediaOrSkip';
 
 const stub = vi.hoisted(() => ({ origin: '' }));
 
@@ -82,17 +83,20 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-function buildParser(imageUrl: string, noLimits: boolean) {
-  const html = `<html><head><title>Deck</title></head><body><article>
+function toggleWithImage(imageUrl: string) {
+  return `<html><head><title>Deck</title></head><body><article>
 <ul class="toggle"><li><details open="">
   <summary>Question</summary>
   <div><img src="${imageUrl}" /></div>
 </details></li></ul>
 </article></body></html>`;
+}
+
+function buildParser(imageUrl: string, noLimits: boolean) {
   return new DeckParser({
     name: 'deck.html',
     settings: new CardOption({ cherry: 'false' }),
-    files: [{ name: 'deck.html', contents: html }],
+    files: [{ name: 'deck.html', contents: toggleWithImage(imageUrl) }],
     noLimits,
     workspace: new Workspace(true, 'fs'),
   });
@@ -139,6 +143,37 @@ describe('remote image size limit', () => {
 
     expect(parser.droppedImageCount).toBe(1);
     expect(parser.expiredNotionImageCount).toBe(0);
+  });
+});
+
+describe('inline data URL image over the size limit', () => {
+  test('keeps a non-base64 SVG data URL inline on the card and builds it', async () => {
+    const maxBytes = 1024;
+    const url = `data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22%3E${'a'.repeat(maxBytes)}`;
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const parser = new DeckParser({
+      name: 'deck.html',
+      settings: new CardOption({ cherry: 'false' }),
+      files: [{ name: 'deck.html', contents: toggleWithImage(url) }],
+      noLimits: true,
+      workspace: new Workspace(true, 'fs'),
+      remoteImageDownloads: (imageUrl, idleTimeoutMs) =>
+        downloadMediaOrSkip(imageUrl, {
+          maxBytes,
+          deadlineMs: 60_000,
+          idleTimeoutMs,
+        }),
+    });
+
+    await parser.writeDeckInfo(new Workspace(true, 'fs'));
+
+    const card = parser.payload[0].cards[0];
+    expect(card.back).toContain(`src="${url}"`);
+    expect(card.media).toHaveLength(0);
+    expect(parser.droppedImageCount).toBe(1);
+    expect(warn.mock.calls.map((call) => String(call[0]))).toContain(
+      '[remote-images] an image is over the 50 MB limit; the card keeps its link'
+    );
   });
 });
 

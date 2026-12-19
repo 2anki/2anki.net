@@ -16,6 +16,10 @@ const FALLBACK: MappedError = {
   textKey: `${KEY_PREFIX}.fallback`,
 };
 
+const SYNC_COULD_NOT_START: MappedError = {
+  textKey: 'subscriptions.flash.updateFailed',
+};
+
 export function mapSubscribeError(error: SubscribeError): MappedError {
   const { status, message } = error;
 
@@ -27,6 +31,9 @@ export function mapSubscribeError(error: SubscribeError): MappedError {
   }
 
   if (status === 409) {
+    if (message.includes('A sync is already running')) {
+      return SYNC_COULD_NOT_START;
+    }
     if (message.includes('Notion is not connected')) {
       return {
         textKey: `${KEY_PREFIX}.notionDisconnected`,
@@ -46,6 +53,9 @@ export function mapSubscribeError(error: SubscribeError): MappedError {
   }
 
   if (status === 503) {
+    if (message.includes('Too many syncs are running')) {
+      return SYNC_COULD_NOT_START;
+    }
     return { textKey: `${KEY_PREFIX}.ankiUnreachable` };
   }
 

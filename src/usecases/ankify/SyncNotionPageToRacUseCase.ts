@@ -1,5 +1,13 @@
 import crypto from 'node:crypto';
-import instrumentedAxios from '../../services/observability/instrumentedAxios';
+import {
+  downloadMediaOrSkip,
+  isRemoteFetchTimeout,
+} from '../../services/NotionService/helpers/downloadMediaOrSkip';
+import { RemoteMediaDeadlineError } from '../../services/NotionService/helpers/RemoteMediaDeadlineError';
+import {
+  MediaDownloadLimits,
+  NOTION_FILE_DOWNLOAD_LIMITS,
+} from '../../services/NotionService/helpers/mediaDownloadLimits';
 import { AnkifyClientsRepositoryInterface } from '../../data_layer/ankify/AnkifyClientsRepository';
 import { AnkifySyncMappingsRepositoryInterface } from '../../data_layer/ankify/AnkifySyncMappingsRepository';
 import { AnkifySyncConflictsRepositoryInterface } from '../../data_layer/ankify/AnkifySyncConflictsRepository';
@@ -60,7 +68,16 @@ import {
 } from '../../lib/ankify/transforms/deckName';
 import type { AnkiWebSyncStatus } from '../../types/ankify/AnkiWebSyncStatus';
 
+import { AnkifySyncSlots } from '../../lib/ankify/AnkifySyncSlots';
+import { MAX_HELD_SESSION_LOCKS } from '../../data_layer/JobLockRepository';
+
 export { NotionNotConnectedError } from './ExportReviewDataToNotionUseCase';
+
+const SLOTS_RESERVED_FOR_BACKGROUND_SYNCS = 1;
+const processAnkifySyncSlots = new AnkifySyncSlots(
+  MAX_HELD_SESSION_LOCKS,
+  SLOTS_RESERVED_FOR_BACKGROUND_SYNCS
+);
 
 export interface SyncNotionPageInput {
   owner: number;
@@ -79,13 +96,38 @@ export const ANKI_OFFLINE_SKIP_MESSAGE =
 
 export class AnkifyClientOfflineSkip {
   readonly skipped = true as const;
+  readonly reason = 'client_offline' as const;
   constructor(public readonly subscriptionId: number | null) {}
 }
 
 export function isAnkifyClientOfflineSkip(
-  value: SyncNotionPageResult | AnkifyClientOfflineSkip
+  value: SyncNotionPageOutcome
 ): value is AnkifyClientOfflineSkip {
   return value instanceof AnkifyClientOfflineSkip;
+}
+
+export class AnkifySyncAlreadyRunning {
+  readonly skipped = true as const;
+  readonly reason = 'sync_in_progress' as const;
+  constructor(public readonly subscriptionId: number) {}
+}
+
+export function isAnkifySyncAlreadyRunning(
+  value: SyncNotionPageOutcome
+): value is AnkifySyncAlreadyRunning {
+  return value instanceof AnkifySyncAlreadyRunning;
+}
+
+export class AnkifySyncAtCapacity {
+  readonly skipped = true as const;
+  readonly reason = 'sync_capacity' as const;
+  constructor(public readonly subscriptionId: number) {}
+}
+
+export function isAnkifySyncAtCapacity(
+  value: SyncNotionPageOutcome
+): value is AnkifySyncAtCapacity {
+  return value instanceof AnkifySyncAtCapacity;
 }
 
 export interface NotionPageMeta {
@@ -117,6 +159,12 @@ export interface SyncNotionPageResult {
   diagnostic: SyncDiagnostic | null;
 }
 
+export type SyncNotionPageOutcome =
+  | SyncNotionPageResult
+  | AnkifyClientOfflineSkip
+  | AnkifySyncAlreadyRunning
+  | AnkifySyncAtCapacity;
+
 interface ModTimePrefilter {
   mappingsByBlock: Map<string, AnkifySyncMapping>;
   skipBlockIds: Set<string>;
@@ -142,14 +190,98 @@ export interface AnkifyMediaResponse {
   data: Buffer;
 }
 
-export type AnkifyMediaFetcher = (url: string) => Promise<AnkifyMediaResponse>;
+export type AnkifyMediaFetcher = (
+  url: string,
+  remainingBudgetMs: number
+) => Promise<AnkifyMediaResponse>;
 
-const guardedMediaFetcher: AnkifyMediaFetcher = async (url) => {
-  const response = await instrumentedAxios.get<Buffer>('notion', url, {
-    responseType: 'arraybuffer',
-  });
-  return { status: response.status, data: Buffer.from(response.data) };
+export const ANKIFY_MEDIA_IDLE_TIMEOUT_MS = 30_000;
+
+export const ANKIFY_SYNC_MEDIA_BUDGET_MS = 3 * 60 * 1000;
+
+const MEDIA_BUDGET_SPENT_MESSAGE =
+  'skipped, this sync has used its media download time';
+
+export const createGuardedMediaFetcher =
+  (limits: MediaDownloadLimits): AnkifyMediaFetcher =>
+  async (url, remainingBudgetMs) => {
+    const data = await downloadMediaOrSkip(url, {
+      ...limits,
+      deadlineMs: Math.min(limits.deadlineMs, remainingBudgetMs),
+    });
+    if (data == null) {
+      throw new Error('media file expired or missing (HTTP 403/404)');
+    }
+    return { status: 200, data };
+  };
+
+const guardedMediaFetcher = createGuardedMediaFetcher({
+  ...NOTION_FILE_DOWNLOAD_LIMITS,
+  idleTimeoutMs: ANKIFY_MEDIA_IDLE_TIMEOUT_MS,
+});
+
+interface MediaBudget {
+  readonly endsAt: number;
+}
+
+export const MAX_PENDING_MEDIA_SYNCS = 3;
+
+const MEDIA_PENDING_HASH_PATTERN = /^media-pending:(?:(\d{1,6}):)?([^:]+)$/;
+
+interface StoredContentHash {
+  renderHash: string | null;
+  failedMediaSyncs: number;
+}
+
+const parseStoredContentHash = (
+  contentHash: string | null
+): StoredContentHash => {
+  const match =
+    contentHash == null ? null : MEDIA_PENDING_HASH_PATTERN.exec(contentHash);
+  if (match == null) {
+    return { renderHash: contentHash, failedMediaSyncs: 0 };
+  }
+  const failedMediaSyncs = match[1] == null ? 1 : Number(match[1]);
+  return { renderHash: match[2], failedMediaSyncs };
 };
+
+const failedMediaSyncsAfter = (
+  previousContentHash: string | null,
+  renderHash: string,
+  mediaPending: boolean
+): number => {
+  if (!mediaPending) {
+    return 0;
+  }
+  const previous = parseStoredContentHash(previousContentHash);
+  const earlierFailures =
+    previous.renderHash === renderHash ? previous.failedMediaSyncs : 0;
+  return Math.min(earlierFailures + 1, MAX_PENDING_MEDIA_SYNCS);
+};
+
+const hasGivenUpOnMedia = (
+  contentHash: string | null,
+  renderHash: string
+): boolean => {
+  const stored = parseStoredContentHash(contentHash);
+  return (
+    stored.renderHash === renderHash &&
+    stored.failedMediaSyncs >= MAX_PENDING_MEDIA_SYNCS
+  );
+};
+
+const storedContentHash = (renderHash: string, failedMediaSyncs: number) =>
+  failedMediaSyncs > 0
+    ? `media-pending:${failedMediaSyncs}:${renderHash}`
+    : renderHash;
+
+const renderHashOf = (contentHash: string | null) =>
+  parseStoredContentHash(contentHash).renderHash;
+
+const isTransientMediaFailure = (error: unknown) =>
+  error instanceof RemoteMediaDeadlineError || isRemoteFetchTimeout(error);
+
+type MediaUploadOutcome = 'stored' | 'failed' | 'retry_next_sync';
 
 export type AnkifyZeroReasonCode =
   | 'empty_page'
@@ -212,7 +344,8 @@ export class SyncNotionPageToRacUseCase {
     private readonly onTokenInvalid?: OnTokenInvalidFn,
     private readonly templateOverridesProvider?: AnkifyTemplateOverridesProvider,
     private readonly databasePagesFetcher: NotionDatabasePagesFetcherFactory = notionDatabasePagesFetcherFactory,
-    private readonly unsupportedBlockRepo?: IUnsupportedNotionBlockRepository
+    private readonly unsupportedBlockRepo?: IUnsupportedNotionBlockRepository,
+    private readonly syncSlots: AnkifySyncSlots = processAnkifySyncSlots
   ) {}
 
   private modelCache(clientId: number): Set<string> {
@@ -224,9 +357,7 @@ export class SyncNotionPageToRacUseCase {
     return cache;
   }
 
-  async execute(
-    input: SyncNotionPageInput
-  ): Promise<SyncNotionPageResult | AnkifyClientOfflineSkip> {
+  async execute(input: SyncNotionPageInput): Promise<SyncNotionPageOutcome> {
     const client = await this.clients.findActiveByOwner(input.owner);
     if (client == null) {
       if (input.trigger === 'polling') {
@@ -268,6 +399,58 @@ export class SyncNotionPageToRacUseCase {
       await this.rememberObjectType(subscription, resolvedObjectType);
     }
 
+    const slot = this.syncSlots.tryTake({
+      owner: input.owner,
+      background: input.trigger !== 'manual',
+    });
+    if (!slot.taken) {
+      return this.skipWithoutSlot(input, subscription.id, slot.reason);
+    }
+    const run = await this.subscriptions
+      .runSyncExclusively(subscription.id, () =>
+        this.syncHoldingLock({ input, token, client, subscription, ac })
+      )
+      .finally(slot.release);
+    if (run.acquired) {
+      return run.value;
+    }
+    if (run.reason === 'at_capacity') {
+      console.warn(
+        `[ankify-sync] too many syncs running in this process; skipped ${input.trigger} sync of subscription ${subscription.id}`
+      );
+      return new AnkifySyncAtCapacity(subscription.id);
+    }
+    console.info(
+      `[ankify-sync] subscription ${subscription.id} is already syncing; skipped ${input.trigger} sync`
+    );
+    return new AnkifySyncAlreadyRunning(subscription.id);
+  }
+
+  private skipWithoutSlot(
+    input: SyncNotionPageInput,
+    subscriptionId: number,
+    reason: 'owner_busy' | 'at_capacity'
+  ): AnkifySyncAlreadyRunning | AnkifySyncAtCapacity {
+    if (reason === 'owner_busy') {
+      console.info(
+        `[ankify-sync] owner of subscription ${subscriptionId} has another sync running; skipped ${input.trigger} sync`
+      );
+      return new AnkifySyncAlreadyRunning(subscriptionId);
+    }
+    console.warn(
+      `[ankify-sync] too many syncs running in this process; skipped ${input.trigger} sync of subscription ${subscriptionId}`
+    );
+    return new AnkifySyncAtCapacity(subscriptionId);
+  }
+
+  private async syncHoldingLock(args: {
+    input: SyncNotionPageInput;
+    token: string;
+    client: AnkifyClient;
+    subscription: AnkifyNotionSubscription;
+    ac: AnkiConnectClient;
+  }): Promise<SyncNotionPageResult> {
+    const { input, token, client, subscription, ac } = args;
     const result: SyncNotionPageResult = {
       client,
       subscription,
@@ -460,6 +643,9 @@ export class SyncNotionPageToRacUseCase {
 
     const existingMediaNames = await this.loadExistingMediaNames(ac);
     const prefilter = await this.buildModTimePrefilter(ac, client, cards);
+    const mediaBudget: MediaBudget = {
+      endsAt: Date.now() + ANKIFY_SYNC_MEDIA_BUDGET_MS,
+    };
 
     for (const card of cards) {
       await this.processCard({
@@ -470,6 +656,7 @@ export class SyncNotionPageToRacUseCase {
         input,
         result,
         existingMediaNames,
+        mediaBudget,
         deckName: this.cardDeckName(parentDeckName, card),
         overrides: this.overridesForCard(
           overridesByPage,
@@ -584,8 +771,10 @@ export class SyncNotionPageToRacUseCase {
     const notionUnchanged =
       card.notion_last_edited_at.getTime() <= mapping.last_synced_at.getTime();
     const ankiUnchanged = ankiMod <= lastSyncedSeconds;
+    const renderHash = hashCardContent(card.front, card.back);
     const renderUnchanged =
-      mapping.content_hash === hashCardContent(card.front, card.back);
+      mapping.content_hash === renderHash ||
+      hasGivenUpOnMedia(mapping.content_hash, renderHash);
     return notionUnchanged && ankiUnchanged && renderUnchanged;
   }
 
@@ -834,8 +1023,10 @@ export class SyncNotionPageToRacUseCase {
     ac: AnkiConnectClient,
     card: WalkedNotionFlashcard,
     result: SyncNotionPageResult,
-    existingMediaNames: Set<string>
-  ): Promise<void> {
+    existingMediaNames: Set<string>,
+    mediaBudget: MediaBudget
+  ): Promise<boolean> {
+    let mediaPending = false;
     for (const ref of card.media) {
       if (ref.filename == null) {
         continue;
@@ -843,32 +1034,54 @@ export class SyncNotionPageToRacUseCase {
       if (existingMediaNames.has(ref.filename)) {
         continue;
       }
-      await this.uploadSingleMediaRef(ac, ref, result);
-      existingMediaNames.add(ref.filename);
+      const outcome = await this.uploadSingleMediaRef(
+        ac,
+        ref,
+        ref.filename,
+        result,
+        mediaBudget
+      );
+      if (outcome === 'retry_next_sync') {
+        mediaPending = true;
+      } else {
+        existingMediaNames.add(ref.filename);
+      }
     }
+    return mediaPending;
   }
 
   private async uploadSingleMediaRef(
     ac: AnkiConnectClient,
     ref: WalkedNotionMediaRef,
-    result: SyncNotionPageResult
-  ): Promise<void> {
-    if (ref.filename == null) {
-      return;
+    filename: string,
+    result: SyncNotionPageResult,
+    mediaBudget: MediaBudget
+  ): Promise<MediaUploadOutcome> {
+    const remainingBudgetMs = mediaBudget.endsAt - Date.now();
+    if (remainingBudgetMs <= 0) {
+      result.errors.push(
+        `${ref.kind} ${ref.block_id}: ${MEDIA_BUDGET_SPENT_MESSAGE}`
+      );
+      return 'retry_next_sync';
     }
     try {
-      const response = await this.mediaFetcher(ref.url);
+      const response = await this.mediaFetcher(ref.url, remainingBudgetMs);
       if (response.status < 200 || response.status >= 300) {
         throw new Error(`HTTP ${response.status}`);
       }
       await ac.storeMediaFile({
-        filename: ref.filename,
+        filename,
         data: response.data.toString('base64'),
       });
+      return 'stored';
     } catch (error) {
-      result.errors.push(
-        `${ref.kind} ${ref.block_id}: ${(error as Error).message}`
-      );
+      const budgetSpent = Date.now() >= mediaBudget.endsAt;
+      const message =
+        budgetSpent && error instanceof RemoteMediaDeadlineError
+          ? MEDIA_BUDGET_SPENT_MESSAGE
+          : (error as Error).message;
+      result.errors.push(`${ref.kind} ${ref.block_id}: ${message}`);
+      return isTransientMediaFailure(error) ? 'retry_next_sync' : 'failed';
     }
   }
 
@@ -936,6 +1149,7 @@ export class SyncNotionPageToRacUseCase {
     input: SyncNotionPageInput;
     result: SyncNotionPageResult;
     existingMediaNames: Set<string>;
+    mediaBudget: MediaBudget;
     deckName: string;
     overrides: AnkifyTemplateOverrides | null;
     existing: AnkifySyncMapping | null;
@@ -950,6 +1164,7 @@ export class SyncNotionPageToRacUseCase {
       input,
       result,
       existingMediaNames,
+      mediaBudget,
       deckName,
       overrides,
       existing,
@@ -961,7 +1176,26 @@ export class SyncNotionPageToRacUseCase {
       return;
     }
     try {
-      await this.uploadCardMedia(ac, card, result, existingMediaNames);
+      if (
+        existing != null &&
+        (await this.conflicts.hasPending(client.id, card.notion_block_id))
+      ) {
+        result.conflicts += 1;
+        return;
+      }
+      const renderHash = hashCardContent(card.front, card.back);
+      const previousContentHash = existing?.content_hash ?? null;
+      const contentHash = hasGivenUpOnMedia(previousContentHash, renderHash)
+        ? storedContentHash(renderHash, MAX_PENDING_MEDIA_SYNCS)
+        : await this.contentHashAfterMediaUpload({
+            ac,
+            card,
+            result,
+            existingMediaNames,
+            mediaBudget,
+            previousContentHash,
+            renderHash,
+          });
       if (existing == null) {
         const ankiNoteId = await ac.addNote(
           this.buildBasicNote({
@@ -977,18 +1211,9 @@ export class SyncNotionPageToRacUseCase {
           source_type: 'notion_block',
           anki_note_id: ankiNoteId,
           deck_name: deckName,
-          content_hash: hashCardContent(card.front, card.back),
+          content_hash: contentHash,
         });
         result.created += 1;
-        return;
-      }
-
-      const hasOpenConflict = await this.conflicts.hasPending(
-        client.id,
-        card.notion_block_id
-      );
-      if (hasOpenConflict) {
-        result.conflicts += 1;
         return;
       }
 
@@ -1003,12 +1228,44 @@ export class SyncNotionPageToRacUseCase {
         deckName,
         overrides,
         prefetchedInfo,
+        renderHash,
+        contentHash,
       });
     } catch (error) {
       result.errors.push(
         `Block ${card.notion_block_id}: ${(error as Error).message}`
       );
     }
+  }
+
+  private async contentHashAfterMediaUpload(args: {
+    ac: AnkiConnectClient;
+    card: WalkedNotionFlashcard;
+    result: SyncNotionPageResult;
+    existingMediaNames: Set<string>;
+    mediaBudget: MediaBudget;
+    previousContentHash: string | null;
+    renderHash: string;
+  }): Promise<string> {
+    const { card, result, renderHash } = args;
+    const mediaPending = await this.uploadCardMedia(
+      args.ac,
+      card,
+      result,
+      args.existingMediaNames,
+      args.mediaBudget
+    );
+    const failedMediaSyncs = failedMediaSyncsAfter(
+      args.previousContentHash,
+      renderHash,
+      mediaPending
+    );
+    if (failedMediaSyncs >= MAX_PENDING_MEDIA_SYNCS) {
+      result.errors.push(
+        `Block ${card.notion_block_id}: media still missing after ${failedMediaSyncs} syncs; it is fetched again only when the card's text changes in Notion`
+      );
+    }
+    return storedContentHash(renderHash, failedMediaSyncs);
   }
 
   private async reconcileExistingCard(args: {
@@ -1022,8 +1279,20 @@ export class SyncNotionPageToRacUseCase {
     deckName: string;
     overrides: AnkifyTemplateOverrides | null;
     prefetchedInfo: Map<number, AnkiNoteInfo>;
+    renderHash: string;
+    contentHash: string;
   }): Promise<void> {
-    const { card, existing, client, ac, result, deckName, overrides } = args;
+    const {
+      card,
+      existing,
+      client,
+      ac,
+      result,
+      deckName,
+      overrides,
+      renderHash,
+      contentHash,
+    } = args;
     const lastSyncedAt = existing.last_synced_at;
     const ankiNote =
       args.prefetchedInfo.get(existing.anki_note_id) ??
@@ -1045,7 +1314,7 @@ export class SyncNotionPageToRacUseCase {
         source_type: existing.source_type,
         anki_note_id: ankiNoteId,
         deck_name: deckName,
-        content_hash: hashCardContent(card.front, card.back),
+        content_hash: contentHash,
       });
       result.created += 1;
       return;
@@ -1057,10 +1326,9 @@ export class SyncNotionPageToRacUseCase {
     const lastSyncedSeconds = Math.floor(lastSyncedAt.getTime() / 1000);
     const { subscription, input } = args;
 
-    const renderHash = hashCardContent(card.front, card.back);
     const notionChanged =
       card.notion_last_edited_at.getTime() > lastSyncedAt.getTime();
-    const renderChanged = existing.content_hash !== renderHash;
+    const renderChanged = renderHashOf(existing.content_hash) !== renderHash;
     const ankiChanged = ankiMod != null && ankiMod > lastSyncedSeconds;
     const ankiContentDiffers =
       ankiFront !== card.front || ankiBack !== card.back;
@@ -1093,20 +1361,26 @@ export class SyncNotionPageToRacUseCase {
         source_type: existing.source_type,
         anki_note_id: existing.anki_note_id,
         deck_name: existing.deck_name,
-        content_hash: renderHash,
+        content_hash: contentHash,
       });
       result.updated += 1;
       return;
     }
 
-    if (renderChanged) {
+    if (existing.content_hash !== contentHash && ankiContentDiffers) {
+      await this.mappings.updateContentHash(
+        client.id,
+        card.notion_block_id,
+        contentHash
+      );
+    } else if (existing.content_hash !== contentHash) {
       await this.mappings.upsert({
         ankify_client_id: client.id,
         source_id: card.notion_block_id,
         source_type: existing.source_type,
         anki_note_id: existing.anki_note_id,
         deck_name: existing.deck_name,
-        content_hash: renderHash,
+        content_hash: contentHash,
       });
     }
 
