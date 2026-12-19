@@ -8,6 +8,13 @@ export interface NotionPageMeta {
   url: string | null;
   icon: string | null;
   objectType?: NotionObjectType | null;
+  lastEditedTime?: Date | null;
+}
+
+interface NotionPageEditState {
+  last_edited_time?: string;
+  archived?: boolean;
+  in_trash?: boolean;
 }
 
 type NotionPageIconBlock =
@@ -72,6 +79,17 @@ const extractNotionPageIcon = (icon: NotionPageIconBlock): string | null => {
   }
 };
 
+const readPageLastEditedTime = (page: NotionPageEditState): Date | null => {
+  if (page.archived === true || page.in_trash === true) {
+    return null;
+  }
+  if (typeof page.last_edited_time !== 'string') {
+    return null;
+  }
+  const editedAt = new Date(page.last_edited_time);
+  return Number.isNaN(editedAt.getTime()) ? null : editedAt;
+};
+
 const fetchDatabaseMeta = async (
   client: NotionMetaClient,
   databaseId: string
@@ -86,7 +104,7 @@ const fetchDatabaseMeta = async (
   const icon = extractNotionPageIcon(
     (database as { icon?: NotionPageIconBlock }).icon
   );
-  return { title, url, icon, objectType: 'database' };
+  return { title, url, icon, objectType: 'database', lastEditedTime: null };
 };
 
 const fetchPageMeta = async (
@@ -101,7 +119,13 @@ const fetchPageMeta = async (
   const icon = extractNotionPageIcon(
     (page as { icon?: NotionPageIconBlock }).icon
   );
-  return { title, url, icon, objectType: 'page' };
+  return {
+    title,
+    url,
+    icon,
+    objectType: 'page',
+    lastEditedTime: readPageLastEditedTime(page as NotionPageEditState),
+  };
 };
 
 export const buildNotionPageMetaFetcher =

@@ -90,20 +90,63 @@ const sampleSubscription = (): AnkifyNotionSubscription => ({
   updated_at: new Date(),
 });
 
+const delegatingSourceIdLookups = <
+  M extends {
+    findBySourceId: (
+      clientId: number,
+      sourceId: string
+    ) => Promise<AnkifySyncMapping | null>;
+  },
+>(
+  mappings: M
+) =>
+  Object.assign(mappings, {
+    findBySourceIds: vi.fn(async (clientId: number, sourceIds: string[]) => {
+      const found = await Promise.all(
+        sourceIds.map((id) => mappings.findBySourceId(clientId, id))
+      );
+      return found.filter(
+        (mapping): mapping is AnkifySyncMapping => mapping != null
+      );
+    }),
+  });
+
+const delegatingPendingLookups = <
+  C extends {
+    hasPending: (clientId: number, sourceId: string) => Promise<boolean>;
+  },
+>(
+  conflicts: C
+) =>
+  Object.assign(conflicts, {
+    pendingSourceIds: vi.fn(async (clientId: number, sourceIds: string[]) => {
+      const pending = new Set<string>();
+      for (const id of sourceIds) {
+        if (await conflicts.hasPending(clientId, id)) {
+          pending.add(id);
+        }
+      }
+      return pending;
+    }),
+  });
+
 const makeRepos = () => ({
   clients: {
     findActiveByOwner: vi.fn(async () => sampleClient()),
     touchLastActiveAt: vi.fn(),
   } as unknown as Mocked<AnkifyClientsRepositoryInterface>,
-  mappings: {
-    findBySourceId: vi.fn(async () => null),
+  mappings: delegatingSourceIdLookups({
+    findBySourceId: vi.fn(
+      async (_clientId: number, _sourceId: string) =>
+        null as AnkifySyncMapping | null
+    ),
     upsert: vi.fn(),
     updateContentHash: vi.fn(),
-  } as unknown as Mocked<AnkifySyncMappingsRepositoryInterface>,
-  conflicts: {
-    hasPending: vi.fn(async () => false),
+  }) as unknown as Mocked<AnkifySyncMappingsRepositoryInterface>,
+  conflicts: delegatingPendingLookups({
+    hasPending: vi.fn(async (_clientId: number, _sourceId: string) => false),
     recordOrFindPending: vi.fn(),
-  } as unknown as Mocked<AnkifySyncConflictsRepositoryInterface>,
+  }) as unknown as Mocked<AnkifySyncConflictsRepositoryInterface>,
   subscriptions: {
     upsert: vi.fn(async () => sampleSubscription()),
     findByOwnerAndPageId: vi.fn(async () => sampleSubscription()),

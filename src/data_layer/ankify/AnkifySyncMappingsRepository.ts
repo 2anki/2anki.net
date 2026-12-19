@@ -1,6 +1,7 @@
 import { Knex } from 'knex';
 
 import { AnkifySyncMapping, NewAnkifySyncMapping } from '../../entities/ankify';
+import { sourceIdChunks } from './sourceIdChunks';
 
 const TABLE = 'ankify_sync_mappings';
 
@@ -9,11 +10,25 @@ const fromRow = (row: AnkifySyncMapping): AnkifySyncMapping => ({
   anki_note_id: Number(row.anki_note_id),
 });
 
+export const findBySourceIdsQuery = (
+  database: Knex,
+  ankifyClientId: number,
+  sourceIds: string[]
+) =>
+  database<AnkifySyncMapping>(TABLE)
+    .select('*')
+    .where({ ankify_client_id: ankifyClientId })
+    .whereIn('source_id', sourceIds);
+
 export interface AnkifySyncMappingsRepositoryInterface {
   findBySourceId(
     ankifyClientId: number,
     sourceId: string
   ): Promise<AnkifySyncMapping | null>;
+  findBySourceIds(
+    ankifyClientId: number,
+    sourceIds: string[]
+  ): Promise<AnkifySyncMapping[]>;
   upsert(input: NewAnkifySyncMapping): Promise<AnkifySyncMapping>;
   updateContentHash(
     ankifyClientId: number,
@@ -40,6 +55,22 @@ export class AnkifySyncMappingsRepository implements AnkifySyncMappingsRepositor
       .where({ ankify_client_id: ankifyClientId, source_id: sourceId })
       .first();
     return row == null ? null : fromRow(row);
+  }
+
+  async findBySourceIds(
+    ankifyClientId: number,
+    sourceIds: string[]
+  ): Promise<AnkifySyncMapping[]> {
+    const found: AnkifySyncMapping[] = [];
+    for (const chunk of sourceIdChunks(sourceIds)) {
+      const rows = await findBySourceIdsQuery(
+        this.database,
+        ankifyClientId,
+        chunk
+      );
+      found.push(...rows.map(fromRow));
+    }
+    return found;
   }
 
   async upsert(input: NewAnkifySyncMapping): Promise<AnkifySyncMapping> {

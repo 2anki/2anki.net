@@ -39,6 +39,7 @@ describe('buildNotionPageMetaFetcher', () => {
       url: 'https://www.notion.so/page-1',
       icon: '📘',
       objectType: 'page',
+      lastEditedTime: null,
     });
   });
 
@@ -64,6 +65,7 @@ describe('buildNotionPageMetaFetcher', () => {
       url: 'https://www.notion.so/db-1',
       icon: '🧪',
       objectType: 'database',
+      lastEditedTime: null,
     });
   });
 
@@ -88,6 +90,7 @@ describe('buildNotionPageMetaFetcher', () => {
       url: 'https://www.notion.so/db-1',
       icon: '🧪',
       objectType: 'database',
+      lastEditedTime: null,
     });
   });
 
@@ -99,5 +102,60 @@ describe('buildNotionPageMetaFetcher', () => {
     await expect(
       buildNotionPageMetaFetcher('token', () => client)('page-1')
     ).rejects.toThrow('boom');
+  });
+
+  test('reads the page last edited time so an unchanged page can skip its walk', async () => {
+    const client = makeNotionClient({
+      pagesRetrieve: vi.fn().mockResolvedValue({
+        last_edited_time: '2026-12-19T10:31:00.000Z',
+        properties: {},
+      }),
+    });
+
+    const meta = await buildNotionPageMetaFetcher(
+      'token',
+      () => client
+    )('page-1');
+
+    expect(meta.lastEditedTime).toEqual(new Date('2026-12-19T10:31:00.000Z'));
+  });
+
+  test.each([
+    ['archived', { archived: true }],
+    ['in the trash', { in_trash: true }],
+  ])(
+    'reports no last edited time for a page %s, so the sync walks it',
+    async (_label, flags) => {
+      const client = makeNotionClient({
+        pagesRetrieve: vi.fn().mockResolvedValue({
+          last_edited_time: '2026-12-19T10:31:00.000Z',
+          properties: {},
+          ...flags,
+        }),
+      });
+
+      const meta = await buildNotionPageMetaFetcher(
+        'token',
+        () => client
+      )('page-1');
+
+      expect(meta.lastEditedTime).toBeNull();
+    }
+  );
+
+  test('reports no last edited time for an unparseable value', async () => {
+    const client = makeNotionClient({
+      pagesRetrieve: vi.fn().mockResolvedValue({
+        last_edited_time: 'not a date',
+        properties: {},
+      }),
+    });
+
+    const meta = await buildNotionPageMetaFetcher(
+      'token',
+      () => client
+    )('page-1');
+
+    expect(meta.lastEditedTime).toBeNull();
   });
 });

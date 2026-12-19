@@ -12,7 +12,11 @@ import {
 } from './SyncNotionPageToRacUseCase';
 import { NoActiveAnkifyClientError } from './SendUploadToRacUseCase';
 import { AnkiConnectUnreachableError } from '../../services/ankify/AnkiConnectClient';
-import { AnkifyClient, AnkifyNotionSubscription } from '../../entities/ankify';
+import {
+  AnkifyClient,
+  AnkifyNotionSubscription,
+  AnkifySyncMapping,
+} from '../../entities/ankify';
 import { AnkifyClientsRepositoryInterface } from '../../data_layer/ankify/AnkifyClientsRepository';
 import { AnkifySyncMappingsRepositoryInterface } from '../../data_layer/ankify/AnkifySyncMappingsRepository';
 import { AnkifySyncConflictsRepositoryInterface } from '../../data_layer/ankify/AnkifySyncConflictsRepository';
@@ -109,9 +113,52 @@ const makeClients = (): Mocked<AnkifyClientsRepositoryInterface> =>
     listIdleSince: vi.fn(),
   }) as unknown as Mocked<AnkifyClientsRepositoryInterface>;
 
+const delegatingSourceIdLookups = <
+  M extends {
+    findBySourceId: (
+      clientId: number,
+      sourceId: string
+    ) => Promise<AnkifySyncMapping | null>;
+  },
+>(
+  mappings: M
+) =>
+  Object.assign(mappings, {
+    findBySourceIds: vi.fn(async (clientId: number, sourceIds: string[]) => {
+      const found = await Promise.all(
+        sourceIds.map((id) => mappings.findBySourceId(clientId, id))
+      );
+      return found.filter(
+        (mapping): mapping is AnkifySyncMapping => mapping != null
+      );
+    }),
+  });
+
+const delegatingPendingLookups = <
+  C extends {
+    hasPending: (clientId: number, sourceId: string) => Promise<boolean>;
+  },
+>(
+  conflicts: C
+) =>
+  Object.assign(conflicts, {
+    pendingSourceIds: vi.fn(async (clientId: number, sourceIds: string[]) => {
+      const pending = new Set<string>();
+      for (const id of sourceIds) {
+        if (await conflicts.hasPending(clientId, id)) {
+          pending.add(id);
+        }
+      }
+      return pending;
+    }),
+  });
+
 const makeMappings = (): Mocked<AnkifySyncMappingsRepositoryInterface> =>
-  ({
-    findBySourceId: vi.fn(async () => null),
+  delegatingSourceIdLookups({
+    findBySourceId: vi.fn(
+      async (_clientId: number, _sourceId: string) =>
+        null as AnkifySyncMapping | null
+    ),
     upsert: vi.fn(),
     updateContentHash: vi.fn(),
     listByClient: vi.fn(),
@@ -120,8 +167,8 @@ const makeMappings = (): Mocked<AnkifySyncMappingsRepositoryInterface> =>
   }) as unknown as Mocked<AnkifySyncMappingsRepositoryInterface>;
 
 const makeConflicts = (): Mocked<AnkifySyncConflictsRepositoryInterface> =>
-  ({
-    hasPending: vi.fn(async () => false),
+  delegatingPendingLookups({
+    hasPending: vi.fn(async (_clientId: number, _sourceId: string) => false),
     recordOrFindPending: vi.fn(),
   }) as unknown as Mocked<AnkifySyncConflictsRepositoryInterface>;
 
@@ -3668,6 +3715,130 @@ describe('SyncNotionPageToRacUseCase', () => {
       expect(recordFailureLogs).toHaveLength(1);
       expect(recordFailureLogs[0][1]).toBe(failure);
       errorSpy.mockRestore();
+    });
+  });
+
+  describe('skipping the walk of an unchanged page on a poll', () => {
+    const walkedAnHourAgo = () => new Date(Date.now() - 60 * 60 * 1000);
+
+    const pageWalk = (readsOtherPages: boolean) => ({
+      ...emptyWalkResult(),
+      cards: [sampleCard()],
+      readsOtherPages,
+    });
+
+    const buildUseCase = (
+      objectType: 'page' | 'database',
+      lastEditedTime: () => Date | null
+    ) => {
+      const subscriptions = makeSubscriptionsRepo(
+        sampleSubscription({ notion_object_type: objectType })
+      );
+      const logs = makeLogs();
+      const useCase = new SyncNotionPageToRacUseCase(
+        makeClients(),
+        makeMappings(),
+        makeConflicts(),
+        subscriptions,
+        logs,
+        makeNotionRepo(),
+        () => makeAnkiConnectStub(),
+        () => async () => [],
+        (_token: string) => async (_pageId: string) => ({
+          title: 'Algebra',
+          url: 'https://www.notion.so/algebra',
+          icon: null,
+          objectType,
+          lastEditedTime: lastEditedTime(),
+        })
+      );
+      return { useCase, subscriptions, logs };
+    };
+
+    const poll = {
+      owner: 42,
+      notionPageId: 'page-id',
+      trigger: 'polling' as const,
+    };
+
+    test('does not walk a page that has not changed since the last clean walk', async () => {
+      (walkNotionPageForFlashcards as Mock).mockResolvedValue(pageWalk(false));
+      const { useCase, subscriptions, logs } = buildUseCase(
+        'page',
+        walkedAnHourAgo
+      );
+
+      await useCase.execute(poll);
+      await useCase.execute(poll);
+
+      expect(walkNotionPageForFlashcards).toHaveBeenCalledTimes(1);
+      expect(subscriptions.recordPoll).toHaveBeenLastCalledWith(1, {
+        synced: true,
+        error: null,
+      });
+      expect(logs.log.mock.calls.map((call) => call[0].payload)).toEqual([
+        expect.objectContaining({ walk: 'full' }),
+        expect.objectContaining({ walk: 'skipped' }),
+      ]);
+    });
+
+    test.each([['manual' as const], ['webhook' as const]])(
+      'walks an unchanged page on a %s sync',
+      async (trigger) => {
+        (walkNotionPageForFlashcards as Mock).mockResolvedValue(
+          pageWalk(false)
+        );
+        const { useCase } = buildUseCase('page', walkedAnHourAgo);
+
+        await useCase.execute(poll);
+        await useCase.execute({ ...poll, trigger });
+
+        expect(walkNotionPageForFlashcards).toHaveBeenCalledTimes(2);
+      }
+    );
+
+    test('walks a page edited after the last walk started', async () => {
+      (walkNotionPageForFlashcards as Mock).mockResolvedValue(pageWalk(false));
+      let editedAt = walkedAnHourAgo();
+      const { useCase } = buildUseCase('page', () => editedAt);
+
+      await useCase.execute(poll);
+      editedAt = new Date();
+      await useCase.execute(poll);
+
+      expect(walkNotionPageForFlashcards).toHaveBeenCalledTimes(2);
+    });
+
+    test('walks a page that shows other pages on every poll', async () => {
+      (walkNotionPageForFlashcards as Mock).mockResolvedValue(pageWalk(true));
+      const { useCase } = buildUseCase('page', walkedAnHourAgo);
+
+      await useCase.execute(poll);
+      await useCase.execute(poll);
+
+      expect(walkNotionPageForFlashcards).toHaveBeenCalledTimes(2);
+    });
+
+    test('walks a database subscription on every poll', async () => {
+      (walkNotionDatabaseForFlashcards as Mock).mockResolvedValue(
+        pageWalk(false)
+      );
+      const { useCase } = buildUseCase('database', walkedAnHourAgo);
+
+      await useCase.execute(poll);
+      await useCase.execute(poll);
+
+      expect(walkNotionDatabaseForFlashcards).toHaveBeenCalledTimes(2);
+    });
+
+    test('walks again when the page edit time is unknown', async () => {
+      (walkNotionPageForFlashcards as Mock).mockResolvedValue(pageWalk(false));
+      const { useCase } = buildUseCase('page', () => null);
+
+      await useCase.execute(poll);
+      await useCase.execute(poll);
+
+      expect(walkNotionPageForFlashcards).toHaveBeenCalledTimes(2);
     });
   });
 });
