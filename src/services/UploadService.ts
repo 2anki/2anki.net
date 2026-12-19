@@ -211,7 +211,10 @@ import {
   isPdfPasswordSentinel,
   parsePdfPasswordSentinel,
 } from '../lib/pdf/pdfPasswordSentinel';
-import { parsePdfFallbackChoiceSentinel } from '../lib/pdf/pdfFallbackChoice';
+import {
+  PDF_CHOICE_PENDING_REASON,
+  parsePdfFallbackChoiceSentinel,
+} from '../lib/pdf/pdfFallbackChoice';
 import {
   blankShareBucket,
   toWordLayoutChoiceResponse,
@@ -2221,6 +2224,7 @@ class UploadService {
         parsePdfFallbackChoiceSentinel(err.message) != null
       ) {
         const choice = parsePdfFallbackChoiceSentinel(err.message);
+        this.trackUploadFailed(req, res, PDF_CHOICE_PENDING_REASON);
         return res.status(409).json({
           code: 'choose_pdf_mode',
           reason: choice?.reason,

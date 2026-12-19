@@ -59,7 +59,8 @@ describe('MetricTripwireRepository generated SQL', () => {
         'count(*) filter (where name = ?) as failed, ' +
         "count(*) filter (where name = ? and props->>'card_count_bucket' is not null) as bucketed, " +
         "count(*) filter (where name = ? and props->>'card_count_bucket' <> ?) as with_cards " +
-        'from "events" where "name" in (?, ?) and "created_at" >= ? and "created_at" < ?'
+        'from "events" where "name" in (?, ?) and "created_at" >= ? and "created_at" < ? ' +
+        "and not (name = ? and props->>'reason' is not distinct from ?)"
     );
     expect(bindings).toEqual([
       'conversion_succeeded',
@@ -71,6 +72,8 @@ describe('MetricTripwireRepository generated SQL', () => {
       'conversion_failed',
       start,
       end,
+      'conversion_failed',
+      'pdf_choice_pending',
     ]);
   });
 

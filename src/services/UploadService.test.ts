@@ -2329,7 +2329,7 @@ describe('UploadService.handleUpload — error paths', () => {
     );
   });
 
-  it('answers 409 choose_pdf_mode, without a failure event, when a PDF needs the person to choose', async () => {
+  it('answers 409 choose_pdf_mode and records pdf_choice_pending as the only failure reason when a PDF needs the person to choose', async () => {
     MockGeneratePackagesUseCase.mockImplementation(function () {
       return {
         execute: vi.fn().mockRejectedValue(
@@ -2361,10 +2361,13 @@ describe('UploadService.handleUpload — error paths', () => {
       reason: 'no_text',
       page_count: 31,
     });
-    expect(trackMock).not.toHaveBeenCalledWith(
-      'conversion_failed',
-      expect.anything()
+    const failures = trackMock.mock.calls.filter(
+      ([name]) => name === 'conversion_failed'
     );
+    expect(failures).toHaveLength(1);
+    expect(failures[0][1]).toMatchObject({
+      props: { reason: 'pdf_choice_pending' },
+    });
   });
 
   it('answers 400 upload_incomplete when the uploaded file is gone and the client is still waiting', async () => {
