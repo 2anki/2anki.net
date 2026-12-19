@@ -531,3 +531,87 @@ describe('walkNotionDatabaseForFlashcards', () => {
     expect(diagnostic.blocks_matched).toBe(0);
   });
 });
+
+describe('walkNotionPageForFlashcards readsOtherPages', () => {
+  const walkWithBack = async (
+    back: unknown[],
+    front: Record<string, unknown> = toggleBlock()
+  ) => {
+    const fetchChildren = vi.fn(async (blockId: string) =>
+      blockId === 'page-id' ? [front] : back
+    );
+    return walkNotionPageForFlashcards('page-id', fetchChildren as never);
+  };
+
+  test('is false when every card renders only content stored in the page', async () => {
+    const { readsOtherPages } = await walkWithBack([
+      paragraphChild('Spaced repetition.'),
+    ]);
+
+    expect(readsOtherPages).toBe(false);
+  });
+
+  test('is false when other pages sit outside every toggle', async () => {
+    const fetchChildren = vi.fn(async (blockId: string) =>
+      blockId === 'page-id'
+        ? [
+            { id: 'sub-1', type: 'child_page', child_page: { title: 'Sub' } },
+            toggleBlock(),
+          ]
+        : [paragraphChild('Spaced repetition.')]
+    );
+
+    const { readsOtherPages } = await walkNotionPageForFlashcards(
+      'page-id',
+      fetchChildren as never
+    );
+
+    expect(readsOtherPages).toBe(false);
+  });
+
+  test.each([
+    [
+      'a child page',
+      { id: 'sub-1', type: 'child_page', child_page: { title: 'Sub' } },
+    ],
+    [
+      'a child database',
+      { id: 'db-1', type: 'child_database', child_database: { title: 'DB' } },
+    ],
+    [
+      'a page mention',
+      {
+        type: 'paragraph',
+        paragraph: {
+          rich_text: [{ type: 'mention', plain_text: 'Other page' }],
+        },
+      },
+    ],
+    [
+      'a mention inside a table cell',
+      {
+        type: 'table_row',
+        table_row: {
+          cells: [[{ type: 'mention', plain_text: 'Other page' }]],
+        },
+      },
+    ],
+  ])('is true when a card back contains %s', async (_label, block) => {
+    const { readsOtherPages } = await walkWithBack([block]);
+
+    expect(readsOtherPages).toBe(true);
+  });
+
+  test('is true when a card front mentions another page', async () => {
+    const { readsOtherPages } = await walkWithBack(
+      [paragraphChild('Back.')],
+      toggleBlock({
+        toggle: {
+          rich_text: [{ type: 'mention', plain_text: 'Other page' }],
+        },
+      })
+    );
+
+    expect(readsOtherPages).toBe(true);
+  });
+});

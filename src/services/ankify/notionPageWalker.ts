@@ -44,6 +44,7 @@ export interface WalkNotionPageResult {
   cards: WalkedNotionFlashcard[];
   diagnostic: SyncDiagnostic;
   unsupportedTypes: string[];
+  readsOtherPages: boolean;
 }
 
 export type NotionBlockChildrenFetcher = (
@@ -62,6 +63,45 @@ export type NotionDatabasePagesFetcher = (
 const MAX_BLOCKS_SCANNED = 1000;
 const MAX_UNMATCHED_SAMPLES = 3;
 const MAX_DATABASE_PAGES = 250;
+
+const BLOCK_TYPES_SHOWING_OTHER_PAGES = new Set([
+  'child_page',
+  'child_database',
+  'link_to_page',
+  'synced_block',
+]);
+
+const isMention = (value: unknown): boolean =>
+  value != null &&
+  typeof value === 'object' &&
+  (value as { type?: unknown }).type === 'mention';
+
+const holdsMention = (value: unknown): boolean =>
+  Array.isArray(value) &&
+  value.some((item) => isMention(item) || holdsMention(item));
+
+const blockShowsOtherPages = (block: NotionRenderableBlock): boolean => {
+  if (BLOCK_TYPES_SHOWING_OTHER_PAGES.has(block.type)) {
+    return true;
+  }
+  const typeData = (block as unknown as Record<string, unknown>)[block.type];
+  if (typeData == null || typeof typeData !== 'object') {
+    return false;
+  }
+  return Object.values(typeData).some(holdsMention);
+};
+
+const watchingForOtherPages = (fetchChildren: NotionBlockChildrenFetcher) => {
+  const seen = { readsOtherPages: false };
+  const fetch: NotionBlockChildrenFetcher = async (blockId) => {
+    const children = await fetchChildren(blockId);
+    if (children.some(blockShowsOtherPages)) {
+      seen.readsOtherPages = true;
+    }
+    return children;
+  };
+  return { fetch, seen };
+};
 
 const renderToggleBack = async (
   toggle: NotionToggleBlock,
@@ -106,6 +146,8 @@ export const walkNotionPageForFlashcards = async (
   const patternHits: Record<string, number> = {};
   const unmatchedSamples: string[] = [];
   const unsupportedTypes: string[] = [];
+  const backFetcher = watchingForOtherPages(fetchChildren);
+  let frontReadsOtherPages = false;
 
   const limit = Math.min(topLevel.length, MAX_BLOCKS_SCANNED);
 
@@ -133,7 +175,10 @@ export const walkNotionPageForFlashcards = async (
       renderRichText(toggle.toggle.rich_text)
     );
     patternHits['toggle'] = (patternHits['toggle'] ?? 0) + 1;
-    const back = await renderToggleBack(toggle, fetchChildren);
+    if (holdsMention(toggle.toggle.rich_text)) {
+      frontReadsOtherPages = true;
+    }
+    const back = await renderToggleBack(toggle, backFetcher.fetch);
     unsupportedTypes.push(...back.unsupportedTypes);
     cards.push({
       notion_block_id: toggle.id,
@@ -154,7 +199,12 @@ export const walkNotionPageForFlashcards = async (
     diagnostic.unmatched_samples = unmatchedSamples;
   }
 
-  return { cards, diagnostic, unsupportedTypes };
+  return {
+    cards,
+    diagnostic,
+    unsupportedTypes,
+    readsOtherPages: frontReadsOtherPages || backFetcher.seen.readsOtherPages,
+  };
 };
 
 export const walkNotionDatabaseForFlashcards = async (
@@ -170,6 +220,7 @@ export const walkNotionDatabaseForFlashcards = async (
   const unmatchedSamples: string[] = [];
   const unsupportedTypes: string[] = [];
   let blocksScanned = 0;
+  let readsOtherPages = false;
 
   for (let i = 0; i < limit; i++) {
     const page = await walkNotionPageForFlashcards(pages[i].id, fetchChildren);
@@ -181,6 +232,7 @@ export const walkNotionDatabaseForFlashcards = async (
       });
     }
     unsupportedTypes.push(...page.unsupportedTypes);
+    readsOtherPages = readsOtherPages || page.readsOtherPages;
     blocksScanned += page.diagnostic.blocks_scanned;
     for (const [pattern, count] of Object.entries(
       page.diagnostic.pattern_hits
@@ -204,5 +256,5 @@ export const walkNotionDatabaseForFlashcards = async (
     diagnostic.unmatched_samples = unmatchedSamples;
   }
 
-  return { cards, diagnostic, unsupportedTypes };
+  return { cards, diagnostic, unsupportedTypes, readsOtherPages };
 };

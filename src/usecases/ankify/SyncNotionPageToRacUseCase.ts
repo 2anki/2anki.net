@@ -69,6 +69,10 @@ import {
 import type { AnkiWebSyncStatus } from '../../types/ankify/AnkiWebSyncStatus';
 
 import { AnkifySyncSlots } from '../../lib/ankify/AnkifySyncSlots';
+import {
+  PageWalkRecord,
+  shouldSkipPageWalk,
+} from '../../lib/ankify/pageWalkSkip';
 import { MAX_HELD_SESSION_LOCKS } from '../../data_layer/JobLockRepository';
 
 export { NotionNotConnectedError } from './ExportReviewDataToNotionUseCase';
@@ -135,6 +139,7 @@ export interface NotionPageMeta {
   url: string | null;
   icon: string | null;
   objectType?: NotionObjectType | null;
+  lastEditedTime?: Date | null;
 }
 
 export type NotionPageMetaFetcher = (
@@ -180,6 +185,52 @@ export type AnkiConnectFactory = (
 export type NotionFetcherFactory = (
   token: string
 ) => NotionBlockChildrenFetcher;
+
+const ANKI_CLIENT_FACTS_TTL_MS = 24 * 60 * 60 * 1000;
+
+interface AnkiClientFacts {
+  models: Set<string>;
+  stylingAppliedAt: Map<string, number>;
+  actions: { names: Set<string>; probedAt: number } | null;
+}
+
+const isFresh = (recordedAt: number | undefined): boolean =>
+  recordedAt != null && Date.now() - recordedAt < ANKI_CLIENT_FACTS_TTL_MS;
+
+interface DeckCreator {
+  ensure(deckName: string): Promise<void>;
+}
+
+const deckCreatorFor = (ac: AnkiConnectClient): DeckCreator => {
+  const created = new Set<string>();
+  return {
+    async ensure(deckName) {
+      if (created.has(deckName)) {
+        return;
+      }
+      await ac.createDeck(deckName);
+      created.add(deckName);
+    },
+  };
+};
+
+interface ExistingMediaNames {
+  load(): Promise<Set<string>>;
+}
+
+const loadedOnFirstUse = (
+  loadNames: () => Promise<Set<string>>
+): ExistingMediaNames => {
+  let names: Promise<Set<string>> | null = null;
+  return {
+    load() {
+      names ??= loadNames();
+      return names;
+    },
+  };
+};
+
+type SyncWalk = 'full' | 'skipped';
 
 const FRONT_FIELD_BASIC = 'Front';
 const BACK_FIELD_BASIC = 'Back';
@@ -328,7 +379,9 @@ function isNotionUnauthorizedError(error: unknown): boolean {
 }
 
 export class SyncNotionPageToRacUseCase {
-  private readonly modelCacheByClient = new Map<number, Set<string>>();
+  private readonly factsByClient = new Map<number, AnkiClientFacts>();
+
+  private readonly pageWalksBySubscription = new Map<number, PageWalkRecord>();
 
   constructor(
     private readonly clients: AnkifyClientsRepositoryInterface,
@@ -348,13 +401,13 @@ export class SyncNotionPageToRacUseCase {
     private readonly syncSlots: AnkifySyncSlots = processAnkifySyncSlots
   ) {}
 
-  private modelCache(clientId: number): Set<string> {
-    let cache = this.modelCacheByClient.get(clientId);
-    if (cache == null) {
-      cache = new Set<string>();
-      this.modelCacheByClient.set(clientId, cache);
+  private clientFacts(clientId: number): AnkiClientFacts {
+    let facts = this.factsByClient.get(clientId);
+    if (facts == null) {
+      facts = { models: new Set(), stylingAppliedAt: new Map(), actions: null };
+      this.factsByClient.set(clientId, facts);
     }
-    return cache;
+    return facts;
   }
 
   async execute(input: SyncNotionPageInput): Promise<SyncNotionPageOutcome> {
@@ -381,8 +434,13 @@ export class SyncNotionPageToRacUseCase {
       throw new NotionNotConnectedError();
     }
 
-    const { pageTitle, pageUrl, pageIcon, resolvedObjectType } =
-      await this.resolvePageMeta(token, input);
+    const {
+      pageTitle,
+      pageUrl,
+      pageIcon,
+      resolvedObjectType,
+      pageLastEditedAt,
+    } = await this.resolvePageMeta(token, input);
 
     const subscription = await this.subscriptions.upsert({
       owner: input.owner,
@@ -408,7 +466,14 @@ export class SyncNotionPageToRacUseCase {
     }
     const run = await this.subscriptions
       .runSyncExclusively(subscription.id, () =>
-        this.syncHoldingLock({ input, token, client, subscription, ac })
+        this.syncHoldingLock({
+          input,
+          token,
+          client,
+          subscription,
+          ac,
+          pageLastEditedAt,
+        })
       )
       .finally(slot.release);
     if (run.acquired) {
@@ -449,6 +514,7 @@ export class SyncNotionPageToRacUseCase {
     client: AnkifyClient;
     subscription: AnkifyNotionSubscription;
     ac: AnkiConnectClient;
+    pageLastEditedAt: Date | null;
   }): Promise<SyncNotionPageResult> {
     const { input, token, client, subscription, ac } = args;
     const result: SyncNotionPageResult = {
@@ -464,13 +530,56 @@ export class SyncNotionPageToRacUseCase {
       diagnostic: null,
     };
 
+    const fingerprint = await this.pageWalkFingerprint(
+      input,
+      client,
+      subscription
+    );
+    if (
+      fingerprint != null &&
+      shouldSkipPageWalk({
+        trigger: input.trigger,
+        objectType: subscription.notion_object_type,
+        pageLastEditedAt: args.pageLastEditedAt,
+        lastError: subscription.last_error,
+        fingerprint,
+        lastWalk: this.pageWalksBySubscription.get(subscription.id) ?? null,
+        now: Date.now(),
+      })
+    ) {
+      await this.subscriptions.recordPoll(subscription.id, {
+        synced: true,
+        error: null,
+      });
+      await this.persistSyncLog(input, client, result, 'skipped');
+      return result;
+    }
+
+    const walkStartedAt = Date.now();
     try {
-      await this.runSync({ input, token, client, subscription, result, ac });
+      const { readsOtherPages } = await this.runSync({
+        input,
+        token,
+        client,
+        subscription,
+        result,
+        ac,
+      });
       await this.subscriptions.recordPoll(subscription.id, {
         synced: true,
         error: summarizeCardErrors(result.errors),
       });
+      this.rememberWalk({
+        subscription,
+        client,
+        result,
+        fingerprint,
+        startedAt: walkStartedAt,
+        readsOtherPages,
+      });
     } catch (error) {
+      this.pageWalksBySubscription.delete(subscription.id);
+      this.factsByClient.delete(client.id);
       const message = (error as Error).message;
       result.errors.push(message);
       await this.subscriptions.recordPoll(subscription.id, {
@@ -492,10 +601,62 @@ export class SyncNotionPageToRacUseCase {
       }
       throw error;
     } finally {
-      await this.persistSyncLog(input, client, result);
+      await this.persistSyncLog(input, client, result, 'full');
     }
 
     return result;
+  }
+
+  private async pageWalkFingerprint(
+    input: SyncNotionPageInput,
+    client: AnkifyClient,
+    subscription: AnkifyNotionSubscription
+  ): Promise<string | null> {
+    if (input.trigger !== 'polling') {
+      return null;
+    }
+    const rootOverrides =
+      (await this.templateOverridesProvider?.(
+        input.owner,
+        input.notionPageId
+      )) ?? null;
+    return crypto
+      .createHash('sha256')
+      .update(
+        JSON.stringify([
+          client.id,
+          buildDeckName(
+            subscription.target_deck,
+            subscription.notion_page_title
+          ),
+          rootOverrides,
+        ])
+      )
+      .digest('hex');
+  }
+
+  private rememberWalk(args: {
+    subscription: AnkifyNotionSubscription;
+    client: AnkifyClient;
+    result: SyncNotionPageResult;
+    fingerprint: string | null;
+    startedAt: number;
+    readsOtherPages: boolean;
+  }): void {
+    const { subscription, result, fingerprint } = args;
+    const clean = result.errors.length === 0 && result.conflicts === 0;
+    if (!clean) {
+      this.factsByClient.delete(args.client.id);
+    }
+    if (clean && fingerprint != null) {
+      this.pageWalksBySubscription.set(subscription.id, {
+        startedAt: args.startedAt,
+        fingerprint,
+        readsOtherPages: args.readsOtherPages,
+      });
+      return;
+    }
+    this.pageWalksBySubscription.delete(subscription.id);
   }
 
   private buildAnkiConnect(
@@ -549,12 +710,19 @@ export class SyncNotionPageToRacUseCase {
     pageUrl: string | null | undefined;
     pageIcon: string | null | undefined;
     resolvedObjectType: NotionObjectType | null;
+    pageLastEditedAt: Date | null;
   }> {
     let pageTitle: string | null | undefined = input.notionPageTitle;
     let pageUrl: string | null | undefined = input.notionPageUrl;
     let pageIcon: string | null | undefined = input.notionPageIcon;
     if (this.notionPageMeta == null) {
-      return { pageTitle, pageUrl, pageIcon, resolvedObjectType: null };
+      return {
+        pageTitle,
+        pageUrl,
+        pageIcon,
+        resolvedObjectType: null,
+        pageLastEditedAt: null,
+      };
     }
     try {
       const meta = await this.notionPageMeta(token)(
@@ -569,9 +737,16 @@ export class SyncNotionPageToRacUseCase {
         pageUrl,
         pageIcon,
         resolvedObjectType: meta.objectType ?? null,
+        pageLastEditedAt: meta.lastEditedTime ?? null,
       };
     } catch {
-      return { pageTitle, pageUrl, pageIcon, resolvedObjectType: null };
+      return {
+        pageTitle,
+        pageUrl,
+        pageIcon,
+        resolvedObjectType: null,
+        pageLastEditedAt: null,
+      };
     }
   }
 
@@ -605,7 +780,7 @@ export class SyncNotionPageToRacUseCase {
     subscription: AnkifyNotionSubscription;
     result: SyncNotionPageResult;
     ac: AnkiConnectClient;
-  }): Promise<void> {
+  }): Promise<{ readsOtherPages: boolean }> {
     const { input, token, client, subscription, result, ac } = args;
     const fetchChildren = this.notionFetcher(token);
     const walkResult = await this.walkSource(
@@ -626,12 +801,9 @@ export class SyncNotionPageToRacUseCase {
       subscription.target_deck,
       subscription.notion_page_title
     );
-    const deckNames = new Set<string>([parentDeckName]);
-    for (const card of cards) {
-      deckNames.add(this.cardDeckName(parentDeckName, card));
-    }
-    for (const name of deckNames) {
-      await ac.createDeck(name);
+    const decks = deckCreatorFor(ac);
+    if (subscription.last_synced_at == null) {
+      await decks.ensure(parentDeckName);
     }
 
     const overridesByPage = await this.resolveCardOverrides(
@@ -641,8 +813,12 @@ export class SyncNotionPageToRacUseCase {
     );
     await this.ensureModelsForOverrides(ac, client, overridesByPage);
 
-    const existingMediaNames = await this.loadExistingMediaNames(ac);
+    const existingMediaNames = loadedOnFirstUse(() =>
+      this.loadExistingMediaNames(ac)
+    );
     const prefilter = await this.buildModTimePrefilter(ac, client, cards);
+    const pendingConflicts = await this.loadPendingConflicts(client, prefilter);
+    const placedBlockIds = new Set<string>();
     const mediaBudget: MediaBudget = {
       endsAt: Date.now() + ANKIFY_SYNC_MEDIA_BUDGET_MS,
     };
@@ -666,6 +842,9 @@ export class SyncNotionPageToRacUseCase {
         existing: prefilter.mappingsByBlock.get(card.notion_block_id) ?? null,
         unchangedByModTime: prefilter.skipBlockIds.has(card.notion_block_id),
         prefetchedInfo: prefilter.infoByNoteId,
+        pendingConflicts,
+        decks,
+        placedBlockIds,
       });
     }
 
@@ -677,17 +856,42 @@ export class SyncNotionPageToRacUseCase {
       input,
       result,
       parentDeckName,
+      mappingsByBlock: prefilter.mappingsByBlock,
+      placedBlockIds,
+      decks,
     });
 
     await this.runFinalAnkiWebSync(ac, result);
+    return { readsOtherPages: walkResult.readsOtherPages };
+  }
+
+  private async loadPendingConflicts(
+    client: AnkifyClient,
+    prefilter: ModTimePrefilter
+  ): Promise<Set<string>> {
+    const changedBlockIds = [...prefilter.mappingsByBlock.keys()].filter(
+      (blockId) => !prefilter.skipBlockIds.has(blockId)
+    );
+    if (changedBlockIds.length === 0) {
+      return new Set();
+    }
+    return this.conflicts.pendingSourceIds(client.id, changedBlockIds);
   }
 
   private async probeAnkiConnectActions(
-    ac: AnkiConnectClient
+    ac: AnkiConnectClient,
+    client: AnkifyClient
   ): Promise<Set<string>> {
+    const facts = this.clientFacts(client.id);
+    if (facts.actions != null && isFresh(facts.actions.probedAt)) {
+      return facts.actions.names;
+    }
     try {
-      const actions = await ac.apiReflect();
-      return new Set(actions);
+      const names = new Set(await ac.apiReflect());
+      if (names.size > 0) {
+        facts.actions = { names, probedAt: Date.now() };
+      }
+      return names;
     } catch {
       return new Set<string>();
     }
@@ -705,7 +909,7 @@ export class SyncNotionPageToRacUseCase {
       return { mappingsByBlock, skipBlockIds, infoByNoteId };
     }
 
-    const actions = await this.probeAnkiConnectActions(ac);
+    const actions = await this.probeAnkiConnectActions(ac, client);
     if (!actions.has('notesModTime')) {
       return { mappingsByBlock, skipBlockIds, infoByNoteId };
     }
@@ -743,17 +947,11 @@ export class SyncNotionPageToRacUseCase {
     client: AnkifyClient,
     cards: WalkedNotionFlashcard[]
   ): Promise<Map<string, AnkifySyncMapping>> {
-    const mappingsByBlock = new Map<string, AnkifySyncMapping>();
-    for (const card of cards) {
-      const mapping = await this.mappings.findBySourceId(
-        client.id,
-        card.notion_block_id
-      );
-      if (mapping != null) {
-        mappingsByBlock.set(card.notion_block_id, mapping);
-      }
-    }
-    return mappingsByBlock;
+    const found = await this.mappings.findBySourceIds(
+      client.id,
+      cards.map((card) => card.notion_block_id)
+    );
+    return new Map(found.map((mapping) => [mapping.source_id, mapping]));
   }
 
   private isUnchangedSinceLastSync(
@@ -832,28 +1030,33 @@ export class SyncNotionPageToRacUseCase {
         continue;
       }
       seenModels.add(modelName);
-      await ensureAnkifyModels(ac, this.modelCache(client.id), overrides);
-      await this.refreshAnkifyModelStyling(ac, overrides);
+      await ensureAnkifyModels(
+        ac,
+        this.clientFacts(client.id).models,
+        overrides
+      );
+      await this.refreshAnkifyModelStyling(ac, client, overrides);
     }
   }
 
-  private async findMisplacedMappingsByDeck(args: {
+  private findMisplacedMappingsByDeck(args: {
     cards: WalkedNotionFlashcard[];
-    client: AnkifyClient;
     parentDeckName: string;
     targetDeckSet: boolean;
-  }): Promise<Map<string, AnkifySyncMapping[]>> {
-    const { cards, client, parentDeckName, targetDeckSet } = args;
+    mappingsByBlock: Map<string, AnkifySyncMapping>;
+    placedBlockIds: Set<string>;
+  }): Map<string, AnkifySyncMapping[]> {
+    const { cards, parentDeckName, targetDeckSet } = args;
     const misplacedByDeck = new Map<string, AnkifySyncMapping[]>();
     for (const card of cards) {
-      if (card.notion_page_id == null && !targetDeckSet) {
+      if (
+        (card.notion_page_id == null && !targetDeckSet) ||
+        args.placedBlockIds.has(card.notion_block_id)
+      ) {
         continue;
       }
       const expectedDeck = this.cardDeckName(parentDeckName, card);
-      const mapping = await this.mappings.findBySourceId(
-        client.id,
-        card.notion_block_id
-      );
+      const mapping = args.mappingsByBlock.get(card.notion_block_id);
       if (mapping == null || mapping.deck_name === expectedDeck) {
         continue;
       }
@@ -872,16 +1075,20 @@ export class SyncNotionPageToRacUseCase {
     input: SyncNotionPageInput;
     result: SyncNotionPageResult;
     parentDeckName: string;
+    mappingsByBlock: Map<string, AnkifySyncMapping>;
+    placedBlockIds: Set<string>;
+    decks: DeckCreator;
   }): Promise<void> {
     const { cards, client, subscription, ac, input, result, parentDeckName } =
       args;
     const targetDeckSet = sanitizeDeckPath(subscription.target_deck).length > 0;
 
-    const misplacedByDeck = await this.findMisplacedMappingsByDeck({
+    const misplacedByDeck = this.findMisplacedMappingsByDeck({
       cards,
-      client,
       parentDeckName,
       targetDeckSet,
+      mappingsByBlock: args.mappingsByBlock,
+      placedBlockIds: args.placedBlockIds,
     });
 
     for (const [deckName, misplaced] of misplacedByDeck) {
@@ -889,6 +1096,7 @@ export class SyncNotionPageToRacUseCase {
       const info = await ac.notesInfo(noteIds);
       const cardIds = info.flatMap((note) => note.cards ?? []);
       if (cardIds.length > 0) {
+        await args.decks.ensure(deckName);
         await ac.changeDeck(cardIds, deckName);
       }
 
@@ -1023,7 +1231,7 @@ export class SyncNotionPageToRacUseCase {
     ac: AnkiConnectClient,
     card: WalkedNotionFlashcard,
     result: SyncNotionPageResult,
-    existingMediaNames: Set<string>,
+    existingMediaNames: ExistingMediaNames,
     mediaBudget: MediaBudget
   ): Promise<boolean> {
     let mediaPending = false;
@@ -1031,7 +1239,8 @@ export class SyncNotionPageToRacUseCase {
       if (ref.filename == null) {
         continue;
       }
-      if (existingMediaNames.has(ref.filename)) {
+      const knownNames = await existingMediaNames.load();
+      if (knownNames.has(ref.filename)) {
         continue;
       }
       const outcome = await this.uploadSingleMediaRef(
@@ -1044,7 +1253,7 @@ export class SyncNotionPageToRacUseCase {
       if (outcome === 'retry_next_sync') {
         mediaPending = true;
       } else {
-        existingMediaNames.add(ref.filename);
+        knownNames.add(ref.filename);
       }
     }
     return mediaPending;
@@ -1087,6 +1296,7 @@ export class SyncNotionPageToRacUseCase {
 
   private async refreshAnkifyModelStyling(
     ac: AnkiConnectClient,
+    client: AnkifyClient,
     overrides: AnkifyTemplateOverrides | null
   ): Promise<void> {
     const basic = overrides
@@ -1096,26 +1306,34 @@ export class SyncNotionPageToRacUseCase {
         )
       : ankifyBasicCreateModelParams();
     const cloze = ankifyClozeCreateModelParams();
-    await ac.updateModelStyling({ name: basic.modelName, css: basic.css });
-    await ac.updateModelStyling({ name: cloze.modelName, css: cloze.css });
-    await ac.updateModelTemplates({
-      name: basic.modelName,
+    const stylings = [basic, cloze].map((model) => ({
+      name: model.modelName,
+      css: model.css,
+    }));
+    const templates = [basic, cloze].map((model) => ({
+      name: model.modelName,
       templates: Object.fromEntries(
-        basic.cardTemplates.map((t) => [
+        model.cardTemplates.map((t) => [
           t.Name,
           { Front: t.Front, Back: t.Back },
         ])
       ),
-    });
-    await ac.updateModelTemplates({
-      name: cloze.modelName,
-      templates: Object.fromEntries(
-        cloze.cardTemplates.map((t) => [
-          t.Name,
-          { Front: t.Front, Back: t.Back },
-        ])
-      ),
-    });
+    }));
+    const stylingHash = crypto
+      .createHash('sha256')
+      .update(JSON.stringify([stylings, templates]))
+      .digest('hex');
+    const facts = this.clientFacts(client.id);
+    if (isFresh(facts.stylingAppliedAt.get(stylingHash))) {
+      return;
+    }
+    for (const styling of stylings) {
+      await ac.updateModelStyling(styling);
+    }
+    for (const template of templates) {
+      await ac.updateModelTemplates(template);
+    }
+    facts.stylingAppliedAt.set(stylingHash, Date.now());
   }
 
   private buildBasicNote(args: {
@@ -1148,13 +1366,16 @@ export class SyncNotionPageToRacUseCase {
     ac: AnkiConnectClient;
     input: SyncNotionPageInput;
     result: SyncNotionPageResult;
-    existingMediaNames: Set<string>;
+    existingMediaNames: ExistingMediaNames;
     mediaBudget: MediaBudget;
     deckName: string;
     overrides: AnkifyTemplateOverrides | null;
     existing: AnkifySyncMapping | null;
     unchangedByModTime: boolean;
     prefetchedInfo: Map<number, AnkiNoteInfo>;
+    pendingConflicts: Set<string>;
+    decks: DeckCreator;
+    placedBlockIds: Set<string>;
   }): Promise<void> {
     const {
       card,
@@ -1176,10 +1397,7 @@ export class SyncNotionPageToRacUseCase {
       return;
     }
     try {
-      if (
-        existing != null &&
-        (await this.conflicts.hasPending(client.id, card.notion_block_id))
-      ) {
+      if (existing != null && args.pendingConflicts.has(card.notion_block_id)) {
         result.conflicts += 1;
         return;
       }
@@ -1197,6 +1415,7 @@ export class SyncNotionPageToRacUseCase {
             renderHash,
           });
       if (existing == null) {
+        await args.decks.ensure(deckName);
         const ankiNoteId = await ac.addNote(
           this.buildBasicNote({
             deckName,
@@ -1213,6 +1432,7 @@ export class SyncNotionPageToRacUseCase {
           deck_name: deckName,
           content_hash: contentHash,
         });
+        args.placedBlockIds.add(card.notion_block_id);
         result.created += 1;
         return;
       }
@@ -1230,6 +1450,8 @@ export class SyncNotionPageToRacUseCase {
         prefetchedInfo,
         renderHash,
         contentHash,
+        decks: args.decks,
+        placedBlockIds: args.placedBlockIds,
       });
     } catch (error) {
       result.errors.push(
@@ -1242,7 +1464,7 @@ export class SyncNotionPageToRacUseCase {
     ac: AnkiConnectClient;
     card: WalkedNotionFlashcard;
     result: SyncNotionPageResult;
-    existingMediaNames: Set<string>;
+    existingMediaNames: ExistingMediaNames;
     mediaBudget: MediaBudget;
     previousContentHash: string | null;
     renderHash: string;
@@ -1281,6 +1503,8 @@ export class SyncNotionPageToRacUseCase {
     prefetchedInfo: Map<number, AnkiNoteInfo>;
     renderHash: string;
     contentHash: string;
+    decks: DeckCreator;
+    placedBlockIds: Set<string>;
   }): Promise<void> {
     const {
       card,
@@ -1300,6 +1524,7 @@ export class SyncNotionPageToRacUseCase {
 
     if (ankiNote?.noteId == null) {
       await this.mappings.deleteByAnkiNoteId(client.id, existing.anki_note_id);
+      await args.decks.ensure(deckName);
       const ankiNoteId = await ac.addNote(
         this.buildBasicNote({
           deckName,
@@ -1316,6 +1541,7 @@ export class SyncNotionPageToRacUseCase {
         deck_name: deckName,
         content_hash: contentHash,
       });
+      args.placedBlockIds.add(card.notion_block_id);
       result.created += 1;
       return;
     }
@@ -1415,7 +1641,8 @@ export class SyncNotionPageToRacUseCase {
   private async persistSyncLog(
     input: SyncNotionPageInput,
     client: AnkifyClient,
-    result: SyncNotionPageResult
+    result: SyncNotionPageResult,
+    walk: SyncWalk
   ): Promise<void> {
     await this.logs
       .log({
@@ -1433,6 +1660,7 @@ export class SyncNotionPageToRacUseCase {
           unchanged: result.unchanged,
           errors: result.errors,
           diagnostic: result.diagnostic,
+          walk,
         },
       })
       .catch((e) => {

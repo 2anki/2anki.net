@@ -5,8 +5,19 @@ import {
   AnkifySyncConflict,
   NewAnkifySyncConflict,
 } from '../../entities/ankify';
+import { sourceIdChunks } from './sourceIdChunks';
 
 const TABLE = 'ankify_sync_conflicts';
+
+export const pendingSourceIdsQuery = (
+  database: Knex,
+  ankifyClientId: number,
+  sourceIds: string[]
+) =>
+  database(TABLE)
+    .distinct('source_id')
+    .where({ ankify_client_id: ankifyClientId, status: 'pending' })
+    .whereIn('source_id', sourceIds);
 
 const fromRow = (row: AnkifySyncConflict): AnkifySyncConflict => ({
   ...row,
@@ -30,6 +41,10 @@ export interface AnkifySyncConflictsRepositoryInterface {
     resolution: AnkifyConflictResolution
   ): Promise<void>;
   hasPending(ankifyClientId: number, sourceId: string): Promise<boolean>;
+  pendingSourceIds(
+    ankifyClientId: number,
+    sourceIds: string[]
+  ): Promise<Set<string>>;
 }
 
 export class AnkifySyncConflictsRepository implements AnkifySyncConflictsRepositoryInterface {
@@ -120,5 +135,23 @@ export class AnkifySyncConflictsRepository implements AnkifySyncConflictsReposit
       })
       .first();
     return row != null;
+  }
+
+  async pendingSourceIds(
+    ankifyClientId: number,
+    sourceIds: string[]
+  ): Promise<Set<string>> {
+    const pending = new Set<string>();
+    for (const chunk of sourceIdChunks(sourceIds)) {
+      const rows: { source_id: string }[] = await pendingSourceIdsQuery(
+        this.database,
+        ankifyClientId,
+        chunk
+      );
+      for (const row of rows) {
+        pending.add(row.source_id);
+      }
+    }
+    return pending;
   }
 }

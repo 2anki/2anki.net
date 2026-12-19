@@ -72,6 +72,7 @@ vi.mock('../data_layer/ankify/AnkifySyncMappingsRepository', () => ({
   AnkifySyncMappingsRepository: vi.fn().mockImplementation(function () {
     return {
       findBySourceId: vi.fn().mockResolvedValue(null),
+      findBySourceIds: vi.fn().mockResolvedValue([]),
       upsert: vi.fn().mockResolvedValue({}),
     };
   }),
