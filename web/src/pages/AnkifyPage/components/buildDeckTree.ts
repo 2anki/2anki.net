@@ -1,5 +1,4 @@
 import { AnkifyStatsDeck } from '../stats/types';
-import { isSelfOrDescendantDeck } from '../lib/deckName';
 
 export interface DeckTreeNode {
   deck: AnkifyStatsDeck;
@@ -10,22 +9,53 @@ export interface DeckTreeNode {
   aggregateNew: number;
 }
 
-export const buildDeckTree = (decks: AnkifyStatsDeck[]): DeckTreeNode[] =>
-  [...decks]
+interface DeckTotals {
+  due: number;
+  learning: number;
+  new: number;
+}
+
+const DECK_SEPARATOR = '::';
+
+const strictAncestorNames = (fullName: string): string[] => {
+  const names: string[] = [];
+  let index = fullName.indexOf(DECK_SEPARATOR);
+  while (index !== -1) {
+    names.push(fullName.slice(0, index));
+    index = fullName.indexOf(DECK_SEPARATOR, index + 1);
+  }
+  return names;
+};
+
+export const buildDeckTree = (decks: AnkifyStatsDeck[]): DeckTreeNode[] => {
+  const totalsByName = new Map<string, DeckTotals>();
+  const namesWithChildren = new Set<string>();
+
+  for (const deck of decks) {
+    const ancestors = strictAncestorNames(deck.fullName);
+    for (const name of ancestors) {
+      namesWithChildren.add(name);
+    }
+    for (const name of [deck.fullName, ...ancestors]) {
+      const totals = totalsByName.get(name) ?? { due: 0, learning: 0, new: 0 };
+      totals.due += deck.review;
+      totals.learning += deck.learning;
+      totals.new += deck.new;
+      totalsByName.set(name, totals);
+    }
+  }
+
+  return [...decks]
     .sort((a, b) => a.fullName.localeCompare(b.fullName))
     .map((deck) => {
-      const descendants = decks.filter((other) =>
-        isSelfOrDescendantDeck(other.fullName, deck.fullName)
-      );
-      const hasChildren = decks.some((other) =>
-        other.fullName.startsWith(`${deck.fullName}::`)
-      );
+      const totals = totalsByName.get(deck.fullName);
       return {
         deck,
         depth: deck.depth,
-        hasChildren,
-        aggregateDue: descendants.reduce((sum, d) => sum + d.review, 0),
-        aggregateLearning: descendants.reduce((sum, d) => sum + d.learning, 0),
-        aggregateNew: descendants.reduce((sum, d) => sum + d.new, 0),
+        hasChildren: namesWithChildren.has(deck.fullName),
+        aggregateDue: totals?.due ?? 0,
+        aggregateLearning: totals?.learning ?? 0,
+        aggregateNew: totals?.new ?? 0,
       };
     });
+};
