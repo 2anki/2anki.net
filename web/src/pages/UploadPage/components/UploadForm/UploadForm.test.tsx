@@ -3882,6 +3882,48 @@ describe('UploadForm analytics events', () => {
     });
   });
 
+  it('points a prose .txt that has no card shape at Make cards with AI', async () => {
+    const proseBody = {
+      code: 'empty_export',
+      message: 'No cards were found in this file.',
+      filename: 'notes.txt',
+      docsLink: '/documentation/help/common-problems',
+      empty_reason: 'no_toggles',
+    };
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue({
+        redirected: false,
+        status: 400,
+        clone: () => ({ json: () => Promise.resolve(proseBody) }),
+        text: () => Promise.resolve(JSON.stringify(proseBody)),
+        headers: new Headers({ 'Content-Type': 'application/json' }),
+      })
+    );
+    const { container } = renderUploadForm(
+      <UploadForm setErrorMessage={vi.fn()} />
+    );
+    const fileInput = container.querySelector(
+      'input[type="file"]'
+    ) as HTMLInputElement;
+    Object.defineProperty(fileInput, 'files', {
+      value: [new File(['just prose'], 'notes.txt', { type: 'text/plain' })],
+      configurable: true,
+    });
+    await act(async () => {
+      container
+        .querySelector('form')!
+        .dispatchEvent(
+          new Event('submit', { bubbles: true, cancelable: true })
+        );
+    });
+    await waitFor(() => {
+      const body = container.querySelector('[class*="emptyBody"]');
+      expect(body?.textContent).toContain('Make cards with AI');
+      expect(body?.textContent).toContain('question - answer');
+    });
+  });
+
   it('routes a 400 with code=empty_export into the emptyDeck info card', async () => {
     const jsonBody = {
       code: 'empty_export',

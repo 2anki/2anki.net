@@ -4008,7 +4008,11 @@ function UploadForm({
         <p className={formStyles.emptyBody}>
           <Trans
             t={t}
-            i18nKey="upload.form.emptyTextFile"
+            i18nKey={
+              localError?.empty_reason === 'no_toggles'
+                ? 'upload.form.emptyTextProse'
+                : 'upload.form.emptyTextFile'
+            }
             components={{
               problemsLink: (
                 <DocsLink href="/documentation/help/common-problems/" />

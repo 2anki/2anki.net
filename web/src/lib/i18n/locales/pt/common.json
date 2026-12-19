@@ -221,6 +221,7 @@
       "emptySheet": "Planilhas precisam de uma coluna de perguntas e uma de respostas. Confirme que sua Planilha tem pelo menos duas colunas e tente de novo.",
       "emptySlides": "Slides precisam de um título e marcadores em cada slide para gerar cartões. Adicione títulos e marcadores aos seus slides e tente de novo.",
       "emptyTextFile": "Nenhum cartão neste arquivo. Em um arquivo de texto, coloque um cartão por linha como pergunta - resposta ou pergunta = resposta, separe os dois com uma tabulação, ou use uma lista com marcadores. Veja <problemsLink>problemas comuns</problemsLink> para os formatos que funcionam.",
+      "emptyTextProse": "Nenhum cartão neste arquivo. Ele se lê como texto corrido, sem pergunta e resposta para formar um par. Escolha Make cards with AI e o Claude escreve os cartões a partir dele. Ou coloque um cartão por linha como pergunta - resposta ou pergunta = resposta. Veja <problemsLink>problemas comuns</problemsLink> para os formatos que funcionam.",
       "lockedBadge": "Bloqueado",
       "lockedHeadline": "Este PDF está protegido por senha",
       "passwordPlaceholder": "Digite a senha",
