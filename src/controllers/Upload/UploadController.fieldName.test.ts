@@ -110,6 +110,7 @@ function inMemoryUsers(): UsersRepository {
         month_started_at: new Date('2026-11-01T00:00:00Z'),
       }),
     incrementCardUsage: () => Promise.resolve(1),
+    addCardUsageWithinLimit: () => Promise.resolve(true),
     getCardOptions: () => Promise.resolve(null),
   } as unknown as UsersRepository;
 }

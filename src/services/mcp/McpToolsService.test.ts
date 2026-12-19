@@ -58,6 +58,7 @@ function makeService(overrides: {
   generateCards?: Mock;
   getCardUsage?: Mock;
   incrementCardUsage?: Mock;
+  addCardUsageWithinLimit?: Mock;
   holdForPlan?: Mock;
   hasWaitingHold?: Mock;
   holdPartForPlan?: Mock;
@@ -116,9 +117,16 @@ function makeService(overrides: {
   const getCardUsage =
     overrides.getCardUsage ?? vi.fn(async () => ({ cards_used: 0 }));
   const incrementCardUsage = overrides.incrementCardUsage ?? vi.fn();
+  const addCardUsageWithinLimit =
+    overrides.addCardUsageWithinLimit ??
+    vi.fn(async (owner: string, count: number) => {
+      await incrementCardUsage(owner, count);
+      return true;
+    });
   const usersRepository = {
     getCardUsage,
     incrementCardUsage,
+    addCardUsageWithinLimit,
   } as unknown as UsersRepository;
   const service = new McpToolsService(
     jobLister,
@@ -1951,6 +1959,10 @@ describe('McpToolsService.createDeck with subdecks', () => {
         incrementCardUsage: vi.fn((owner: string, count: number) =>
           users.incrementCardUsage(owner, count)
         ),
+        addCardUsageWithinLimit: vi.fn(
+          (owner: string, count: number, limit: number) =>
+            users.addCardUsageWithinLimit(owner, count, limit)
+        ),
       }).service;
     }
 
@@ -1967,6 +1979,34 @@ describe('McpToolsService.createDeck with subdecks', () => {
 
     it('splits a free month between them instead of passing the limit', async () => {
       expect(await twoParallelDecks({})).toEqual([40, 60]);
+      expect(await cardsUsed(database)).toBe(MONTHLY_CARD_LIMIT);
+    });
+
+    it('cuts a free deck to what is left, saving only that, when another process counted first', async () => {
+      let otherProcessCounted = false;
+      const { service, persist } = makeService({
+        getCardUsage: vi.fn((owner: string) => users.getCardUsage(owner)),
+        addCardUsageWithinLimit: vi.fn(
+          async (owner: string, count: number, limit: number) => {
+            if (!otherProcessCounted) {
+              otherProcessCounted = true;
+              await users.incrementCardUsage(owner, 50);
+            }
+            return users.addCardUsageWithinLimit(owner, count, limit);
+          }
+        ),
+      });
+
+      const result = await service.createDeck(
+        vocabularyCards(60),
+        'A',
+        undefined,
+        OWNER,
+        {}
+      );
+
+      expect(result).toMatchObject({ kind: 'deck', cardCount: 50 });
+      expect(persist).toHaveBeenCalledTimes(1);
       expect(await cardsUsed(database)).toBe(MONTHLY_CARD_LIMIT);
     });
 

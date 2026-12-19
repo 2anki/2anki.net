@@ -152,6 +152,15 @@ function inMemoryUsers(cardsUsed: number): UsersRepository {
       cardsCharged.push(count);
       return Promise.resolve(1);
     },
+    addCardUsageWithinLimit(
+      this: { incrementCardUsage: (owner: never, count: number) => unknown },
+      owner: never,
+      count: number
+    ) {
+      return Promise.resolve(this.incrementCardUsage(owner, count)).then(
+        () => true
+      );
+    },
     getCardOptions: () => Promise.resolve(null),
   } as unknown as UsersRepository;
 }

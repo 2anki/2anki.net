@@ -3100,6 +3100,9 @@ class UploadService {
         const name = first ? first.name : 'untitled';
         throw new Error(`Could not produce APKG for ${name}`);
       }
+      if (owner != null) {
+        await cardReservation.count(owner, totalCards);
+      }
       const plen = Buffer.byteLength(apkg);
       const duplicateGuidCount = countDuplicateGuids(ws.location);
       // Count only, never the colliding content itself. #4424 stopped
@@ -3341,12 +3344,12 @@ class UploadService {
             : {}),
         },
       });
-      if (owner != null) {
-        await cardReservation.count(owner, totalCards);
-      }
       return res.status(200).send(apkg);
     }
 
+    if (owner != null) {
+      await cardReservation.count(owner, totalCards);
+    }
     track('conversion_succeeded', {
       userId: owner != null ? Number(owner) : null,
       anonymousId: this.trackedAnonId(req),
@@ -3359,9 +3362,6 @@ class UploadService {
         ...this.pdfPageCountProps(packages),
       },
     });
-    if (owner != null) {
-      await cardReservation.count(owner, totalCards);
-    }
     const batchWarningAudience = await aiCreditsWarningAudience(
       warnings,
       syncOwnerIdOrNull,

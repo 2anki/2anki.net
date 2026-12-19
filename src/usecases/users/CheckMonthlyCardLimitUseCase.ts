@@ -119,6 +119,7 @@ type ReserveArgs = Omit<CheckArgs, 'ownHold'>;
 // its capped delivery keeps that share. A paying account never holds anything.
 export class MonthlyCardReservation {
   private hold: CardHold | null = null;
+  private countWithinLimit = false;
 
   constructor(
     private readonly userRepository: UsersRepository,
@@ -126,6 +127,7 @@ export class MonthlyCardReservation {
   ) {}
 
   async reserve(args: ReserveArgs): Promise<void> {
+    this.countWithinLimit = !args.isPaying;
     if (args.isPaying || args.candidateCardCount <= 0) {
       return;
     }
@@ -150,17 +152,36 @@ export class MonthlyCardReservation {
     this.hold = cards > 0 ? this.holds.hold(userId, cards) : null;
   }
 
+  // The database checks the limit again as it counts, because the claims above
+  // live in one process and another process may have counted in between.
   async count(userId: string | number, cardCount: number): Promise<void> {
-    const held = this.hold;
-    if (held == null) {
-      await this.userRepository.incrementCardUsage(userId, cardCount);
-      return;
-    }
-    await this.holds.oneAtATime(userId, async () => {
+    if (!this.countWithinLimit) {
       try {
         await this.userRepository.incrementCardUsage(userId, cardCount);
       } finally {
         this.release();
+      }
+      return;
+    }
+    await this.holds.oneAtATime(userId, async () => {
+      let fits: boolean;
+      try {
+        fits = await this.userRepository.addCardUsageWithinLimit(
+          userId,
+          cardCount,
+          MONTHLY_CARD_LIMIT
+        );
+      } finally {
+        this.release();
+      }
+      if (!fits) {
+        const usage = await this.userRepository.getCardUsage(userId);
+        throw new MonthlyLimitError(
+          usage.cards_used,
+          MONTHLY_CARD_LIMIT,
+          cardCount,
+          startOfNextMonthUtc(new Date()).toISOString()
+        );
       }
     });
   }

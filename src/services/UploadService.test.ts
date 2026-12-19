@@ -311,6 +311,15 @@ function buildUsersRepo(
       .fn()
       .mockResolvedValue({ cards_used: 0, month_started_at: new Date() }),
     incrementCardUsage: vi.fn().mockResolvedValue(1),
+    addCardUsageWithinLimit(
+      this: { incrementCardUsage: (owner: never, count: number) => unknown },
+      owner: never,
+      count: number
+    ) {
+      return Promise.resolve(this.incrementCardUsage(owner, count)).then(
+        () => true
+      );
+    },
     getCardOptions: vi.fn().mockResolvedValue(null),
     ...overrides,
   } as unknown as UsersRepository;
@@ -2713,6 +2722,40 @@ describe('UploadService.handleSyncUpload — card-limit enforcement', () => {
       await database.destroy();
     });
 
+    it('sends a free upload to the limit wall, unsaved and uncounted, when another process filled the month before the count', async () => {
+      mockPackages([{ name: 'deck', cardCount: 60 }]);
+      const usersRepo = buildUsersRepo({
+        getCardUsage: vi.fn((owner: string | number) =>
+          realUsers.getCardUsage(owner)
+        ),
+        addCardUsageWithinLimit: vi.fn(
+          async (owner: string | number, count: number, limit: number) => {
+            await realUsers.incrementCardUsage(owner, 50);
+            return realUsers.addCardUsageWithinLimit(owner, count, limit);
+          }
+        ),
+      });
+      const uploads = buildRepository();
+      const saveDeck = vi.spyOn(uploads, 'update');
+      const service = new UploadService(
+        uploads,
+        {} as JobRepository,
+        usersRepo,
+        ...fakeUploadServiceDeps()
+      );
+      const { res, capturedSend, redirectedTo } = responseWithRedirect();
+      (res.locals as Record<string, unknown>).owner = Number(OWNER);
+
+      await service.handleUpload(buildRequest(), res);
+
+      expect(redirectedTo()).toMatch(
+        /^\/limit\?kind=card_count&used=50&limit=100&/
+      );
+      expect(capturedSend()).toBeNull();
+      expect(saveDeck).not.toHaveBeenCalled();
+      expect(await cardsUsed(database)).toBe(50);
+    });
+
     const eachSignedIn = eachVisitor({
       'signed-out':
         'unreachable: no account, so nothing is counted against a month',
@@ -2734,6 +2777,10 @@ describe('UploadService.handleSyncUpload — card-limit enforcement', () => {
           ),
           incrementCardUsage: vi.fn((owner: string | number, count: number) =>
             realUsers.incrementCardUsage(owner, count)
+          ),
+          addCardUsageWithinLimit: vi.fn(
+            (owner: string | number, count: number, limit: number) =>
+              realUsers.addCardUsageWithinLimit(owner, count, limit)
           ),
         });
         const service = new UploadService(

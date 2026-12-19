@@ -266,8 +266,6 @@ function trackWallSplitExposure(
   });
 }
 
-const MAX_LIMITED_COMPLETION_ATTEMPTS = 3;
-
 async function discardBuiltDeck(
   storage: StorageHandler,
   uploadRepository: UploadRepository,
@@ -279,7 +277,7 @@ async function discardBuiltDeck(
     await storage.delete(key);
     await uploadRepository.deleteUpload(Number(owner), key);
   } catch (error) {
-    console.error(`${logPrefix} failed to discard a refused deck`, error);
+    console.error(`${logPrefix} failed to discard an uncounted deck`, error);
   }
 }
 
@@ -466,6 +464,12 @@ export default async function performConversion(
     let deliveredCardCount = cardCount;
     let built: Awaited<ReturnType<BuildDeckForJobUseCase['execute']>>;
     let completion: CompleteJobOutcome;
+    const discard = (key: string) =>
+      discardBuiltDeck(storage, uploadRepository, owner, key, logPrefix);
+    // A free deck is counted only if it still fits the month, on every attempt,
+    // so parallel conversions cannot pass the limit together. Each lost attempt
+    // means another conversion counted cards, and the month only fills up, so
+    // the loop ends with a deck that fits or a refusal once nothing is left.
     for (let attempt = 1; ; attempt += 1) {
       deliveredCardCount = cardLimitPartial
         ? cardLimitPartial.cardsDelivered
@@ -482,67 +486,63 @@ export default async function performConversion(
         type,
         isPaying,
       });
-      // A free deck is counted only if it still fits the month, so parallel
-      // conversions cannot pass the limit together. After a few rebuilds lost
-      // to other conversions the count goes through unchecked: failing open
-      // beats refusing a deck that is already built.
-      const countWithinLimit =
-        !isPaying && attempt <= MAX_LIMITED_COMPLETION_ATTEMPTS;
-      completion = await completeJob.execute(
-        id,
-        owner,
-        deliveredCardCount,
-        bl.truncation,
-        bl.droppedAssetCount,
-        bl.guessedColumnMapping,
-        cardLimitPartial,
-        bl.resolvedDatabasePath,
-        bl.unsupportedBlockTypeCounts
-          ? Object.fromEntries(bl.unsupportedBlockTypeCounts)
-          : undefined,
-        bl.inducedRule?.outcome === 'rescue_shipped'
-          ? bl.inducedRule.rule
-          : undefined,
-        api.forbiddenBlockCount,
-        buildConversionReport({
-          blocksSeen: bl.blocksSeen,
-          cardsCreated: deliveredCardCount,
-          emptyBackCount: bl.emptyBackCount,
-          cherrySkippedCount: bl.cherrySkippedCount,
-          droppedImageAssetCount: bl.droppedImageAssetCount,
-          droppedAudioAssetCount: bl.droppedAudioAssetCount,
-          droppedFileAssetCount: bl.droppedFileAssetCount,
-          oversizedAssetCount: bl.oversizedAssetCount,
-          forbiddenBlockCount: api.forbiddenBlockCount,
-          unsupportedBlockTypeCounts: bl.unsupportedBlockTypeCounts,
-          truncation: bl.truncation,
-          apkgSizeMegabytes: built.size,
-          duplicateGuidCount: countDuplicateGuids(ws.location),
-          rowPagesSkipped: bl.resolvedDatabasePath?.rowPagesSkipped,
-        }),
-        bl.oversizedAssetCount,
-        countWithinLimit ? MONTHLY_CARD_LIMIT : undefined
-      );
+      try {
+        completion = await completeJob.execute(
+          id,
+          owner,
+          deliveredCardCount,
+          bl.truncation,
+          bl.droppedAssetCount,
+          bl.guessedColumnMapping,
+          cardLimitPartial,
+          bl.resolvedDatabasePath,
+          bl.unsupportedBlockTypeCounts
+            ? Object.fromEntries(bl.unsupportedBlockTypeCounts)
+            : undefined,
+          bl.inducedRule?.outcome === 'rescue_shipped'
+            ? bl.inducedRule.rule
+            : undefined,
+          api.forbiddenBlockCount,
+          buildConversionReport({
+            blocksSeen: bl.blocksSeen,
+            cardsCreated: deliveredCardCount,
+            emptyBackCount: bl.emptyBackCount,
+            cherrySkippedCount: bl.cherrySkippedCount,
+            droppedImageAssetCount: bl.droppedImageAssetCount,
+            droppedAudioAssetCount: bl.droppedAudioAssetCount,
+            droppedFileAssetCount: bl.droppedFileAssetCount,
+            oversizedAssetCount: bl.oversizedAssetCount,
+            forbiddenBlockCount: api.forbiddenBlockCount,
+            unsupportedBlockTypeCounts: bl.unsupportedBlockTypeCounts,
+            truncation: bl.truncation,
+            apkgSizeMegabytes: built.size,
+            duplicateGuidCount: countDuplicateGuids(ws.location),
+            rowPagesSkipped: bl.resolvedDatabasePath?.rowPagesSkipped,
+          }),
+          bl.oversizedAssetCount,
+          isPaying ? undefined : MONTHLY_CARD_LIMIT
+        );
+      } catch (error) {
+        await discard(built.key);
+        throw error;
+      }
       if (completion !== 'over_limit') {
         break;
       }
       console.info(
         `${logPrefix} card limit reached by another conversion attempt=${attempt} cards=${deliveredCardCount}`
       );
+      await discard(built.key);
       if ((await fitDecksToMonthlyLimit(deliveredCardCount)) === 'refused') {
-        await discardBuiltDeck(
-          storage,
-          uploadRepository,
-          owner,
-          built.key,
-          logPrefix
-        );
         return;
       }
     }
     const { size, key, apkg } = built;
     if (completion !== 'completed') {
       console.info(`${logPrefix} completion skipped reason=${completion}`);
+      if (completion === 'cancelled' || completion === 'deleted') {
+        await discard(key);
+      }
       return;
     }
 

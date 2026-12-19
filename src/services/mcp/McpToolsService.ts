@@ -1175,14 +1175,28 @@ export class McpToolsService {
       throw error;
     }
 
-    const built = await this.buildSubdeckDeck(
-      title,
-      groups,
-      options,
-      owner,
-      { isFree: !isPaying(locals) },
-      cardReservation
-    );
+    let built: Awaited<ReturnType<McpToolsService['buildSubdeckDeck']>>;
+    try {
+      built = await this.buildSubdeckDeck(
+        title,
+        groups,
+        options,
+        owner,
+        { isFree: !isPaying(locals) },
+        cardReservation
+      );
+    } catch (error) {
+      if (error instanceof MonthlyLimitError) {
+        return this.subdeckDeckOverLimit(
+          deck,
+          owner,
+          locals,
+          error,
+          cardReservation
+        );
+      }
+      throw error;
+    }
     return this.withAllowanceUsedNotice(
       {
         ...built,
@@ -1274,8 +1288,8 @@ export class McpToolsService {
 
     const filename = getDeckFilename(title);
     const objectId = randomUUID();
-    await this.deckPersistence.persist(owner, objectId, filename, apkg);
     await cardReservation.count(owner, cardCount);
+    await this.deckPersistence.persist(owner, objectId, filename, apkg);
 
     const preview = await this.previewFromBytes(apkg, `mcp:${objectId}`);
     const subdecks = groups

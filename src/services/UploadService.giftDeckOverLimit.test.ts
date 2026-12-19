@@ -288,6 +288,15 @@ function usersWith(cardsUsed: number) {
       month.used += Math.max(0, cards);
       return 1;
     }),
+    addCardUsageWithinLimit(
+      this: { incrementCardUsage: (owner: never, count: number) => unknown },
+      owner: never,
+      count: number
+    ) {
+      return Promise.resolve(this.incrementCardUsage(owner, count)).then(
+        () => true
+      );
+    },
     cardsUsed: () => month.used,
   };
 }

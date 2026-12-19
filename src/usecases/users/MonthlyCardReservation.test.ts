@@ -79,6 +79,37 @@ describe('MonthlyCardReservation', () => {
     expect(holds.heldFor(OWNER)).toBe(0);
   });
 
+  it('refuses a free count that another process made no longer fit, counting nothing', async () => {
+    const claim = reservation();
+    await claim.reserve({
+      userId: OWNER,
+      candidateCardCount: 60,
+      isPaying: false,
+    });
+    await setCardsUsed(50);
+
+    const refusal = await claim.count(OWNER, 60).catch((error) => error);
+
+    expect(refusal).toBeInstanceOf(MonthlyLimitError);
+    expect(refusal).toMatchObject({ cards_used: 50, remaining: 50 });
+    expect(await cardsUsed(database)).toBe(50);
+    expect(holds.heldFor(OWNER)).toBe(0);
+  });
+
+  it('counts a paying deck in full even when another process filled the month first', async () => {
+    const claim = reservation();
+    await claim.reserve({
+      userId: OWNER,
+      candidateCardCount: 60,
+      isPaying: true,
+    });
+    await setCardsUsed(MONTHLY_CARD_LIMIT);
+
+    await claim.count(OWNER, 60);
+
+    expect(await cardsUsed(database)).toBe(MONTHLY_CARD_LIMIT + 60);
+  });
+
   it('shows a reserved claim to every other check until it is counted', async () => {
     const claim = reservation();
     await claim.reserve({

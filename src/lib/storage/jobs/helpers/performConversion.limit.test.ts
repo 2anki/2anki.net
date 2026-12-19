@@ -249,6 +249,82 @@ describe('performConversion — parallel conversions and the monthly limit', () 
     expect(mailer.sendConversionEmail).not.toHaveBeenCalled();
   });
 
+  async function storeBuiltDeck() {
+    await database('uploads').insert({ owner: Number(OWNER), key: 'deck-key' });
+  }
+
+  async function storedDecks(): Promise<unknown> {
+    return database('uploads').count('* as n').first();
+  }
+
+  it('removes the built deck that was not counted before building the smaller one', async () => {
+    let builds = 0;
+    deliverDeckOfCards(60, async () => {
+      builds += 1;
+      await storeBuiltDeck();
+      if (builds === 1) await setCardsUsed(60);
+    });
+
+    await performConversion(database, request(false));
+
+    expect(builtCardCounts).toEqual([60, 40]);
+    expect(storage.delete).toHaveBeenCalledTimes(1);
+    expect(await storedDecks()).toEqual({ n: 1 });
+    expect(await cardsUsed(database)).toBe(MONTHLY_CARD_LIMIT);
+  });
+
+  it('never passes the limit for a free deck however many times another conversion counts first', async () => {
+    const usedAfterEachBuild = [50, 70, 85, 95, 99];
+    let builds = 0;
+    deliverDeckOfCards(60, async () => {
+      const usedAfter = usedAfterEachBuild[builds];
+      builds += 1;
+      if (usedAfter != null) await setCardsUsed(usedAfter);
+    });
+
+    await performConversion(database, request(false));
+
+    expect(builtCardCounts).toEqual([60, 50, 30, 15, 5, 1]);
+    expect(await jobStatus(database, PAGE_ID)).toBe('done');
+    expect(await cardsUsed(database)).toBe(MONTHLY_CARD_LIMIT);
+  });
+
+  it('removes the built deck when counting it fails', async () => {
+    deliverDeckOfCards(10, storeBuiltDeck);
+    await database.raw(
+      "create trigger refuse_card_usage before update of cards_used_this_month on users begin select raise(abort, 'card usage write refused'); end"
+    );
+
+    await performConversion(database, request(false));
+
+    expect(await jobStatus(database, PAGE_ID)).toBe('failed');
+    expect(storage.delete).toHaveBeenCalledWith('deck-key');
+    expect(await storedDecks()).toEqual({ n: 0 });
+    expect(await cardsUsed(database)).toBe(0);
+  });
+
+  it.each([
+    ['free', false],
+    ['paying', true],
+  ])(
+    'removes the uncounted deck of a %s conversion cancelled during the build',
+    async (_label, paying) => {
+      deliverDeckOfCards(10, async () => {
+        await storeBuiltDeck();
+        await database('jobs')
+          .where({ object_id: PAGE_ID })
+          .update({ status: 'cancelled' });
+      });
+
+      await performConversion(database, request(paying));
+
+      expect(await jobStatus(database, PAGE_ID)).toBe('cancelled');
+      expect(storage.delete).toHaveBeenCalledWith('deck-key');
+      expect(await storedDecks()).toEqual({ n: 0 });
+      expect(await cardsUsed(database)).toBe(0);
+    }
+  );
+
   it('counts the whole deck of a paying user however much another conversion counted', async () => {
     deliverDeckOfCards(60, countOnceDuringBuild(MONTHLY_CARD_LIMIT));
 
