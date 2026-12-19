@@ -357,19 +357,19 @@ const customTemplate: AnkifyTemplateOverrides = {
         expect(notion.fetchedBlockIds).toContain(PAGE_ID);
       });
 
-      it('walks again a day after the last full walk even when the page is unchanged', async () => {
+      it('walks again an hour after the last full walk even when the page is unchanged', async () => {
         vi.useFakeTimers({ toFake: ['Date'] });
         const { notion, useCase, input } = await setup();
         await useCase.execute(input('polling'));
         notion.fetchedBlockIds.length = 0;
 
-        vi.setSystemTime(Date.now() + 24 * HOUR + 1000);
+        vi.setSystemTime(Date.now() + HOUR + 1000);
         await useCase.execute(input('polling'));
 
         expect(notion.fetchedBlockIds).toContain(PAGE_ID);
       });
 
-      it('re-adds a note deleted in Anki on the daily walk', async () => {
+      it('re-adds a note deleted in Anki on the hourly walk', async () => {
         vi.useFakeTimers({ toFake: ['Date'] });
         const { anki, useCase, input } = await setup();
         await useCase.execute(input('polling'));
@@ -378,7 +378,7 @@ const customTemplate: AnkifyTemplateOverrides = {
         await useCase.execute(input('polling'));
         expect(anki.notes.size).toBe(0);
 
-        vi.setSystemTime(Date.now() + 24 * HOUR + 1000);
+        vi.setSystemTime(Date.now() + HOUR + 1000);
         await useCase.execute(input('polling'));
         expect(anki.notes.size).toBe(1);
       });

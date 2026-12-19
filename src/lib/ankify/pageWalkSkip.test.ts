@@ -96,7 +96,22 @@ describe('shouldSkipPageWalk', () => {
     ).toBe(false);
   });
 
-  it('walks once a day even when the page is unchanged', () => {
+  it('still skips an unchanged page 30 minutes after the last clean walk', () => {
+    expect(
+      shouldSkipPageWalk(
+        unchangedPagePoll({
+          pageLastEditedAt: new Date(NOW - 30 * 24 * 60 * MINUTE),
+          lastWalk: {
+            startedAt: NOW - 30 * MINUTE,
+            fingerprint: 'deck-a|template-a',
+            readsOtherPages: false,
+          },
+        })
+      )
+    ).toBe(true);
+  });
+
+  it('walks once an hour even when the page is unchanged', () => {
     expect(
       shouldSkipPageWalk(
         unchangedPagePoll({

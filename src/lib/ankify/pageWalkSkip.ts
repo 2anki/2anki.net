@@ -1,6 +1,6 @@
 export const PAGE_EDIT_SAFETY_MARGIN_MS = 10 * 60 * 1000;
 
-export const FULL_WALK_INTERVAL_MS = 24 * 60 * 60 * 1000;
+export const FULL_WALK_INTERVAL_MS = 60 * 60 * 1000;
 
 export interface PageWalkRecord {
   startedAt: number;
