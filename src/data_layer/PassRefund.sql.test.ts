@@ -64,6 +64,47 @@ describe('ending a refunded pass — generated SQL', () => {
     expect(bindings).toEqual([now, later, 5, now]);
   });
 
+  const refundAwareSql =
+    'case when exists (select 1 from "refunded_payment_intents" where "payment_intent_id" = ?) then least(?::timestamptz, now()) else ?::timestamptz end';
+
+  it('writes an anonymous pass once per checkout session, refund-aware, and returns only a row it wrote', () => {
+    const later = new Date(now.getTime() + 86_400_000);
+    const { sql, bindings } = new AnonymousPassRepository(pg)
+      .buildInsertQuery({
+        stripeSessionId: 'cs_1',
+        kind: '24h',
+        expiresAt: later,
+        paymentIntentId: 'pi_1',
+        buyerEmailHash: 'hash',
+      })
+      .toSQL();
+
+    expect(sql).toBe(
+      `insert into "anonymous_passes" ("buyer_email_hash", "expires_at", "kind", "payment_intent_id", "stripe_session_id") values (?, ${refundAwareSql}, ?, ?, ?) on conflict ("stripe_session_id") do nothing returning *`
+    );
+    expect(bindings).toEqual([
+      'hash',
+      'pi_1',
+      later,
+      later,
+      '24h',
+      'pi_1',
+      'cs_1',
+    ]);
+  });
+
+  it('grants a claimed pass once per payment intent, refund-aware, without aborting a surrounding transaction', () => {
+    const later = new Date(now.getTime() + 86_400_000);
+    const { sql, bindings } = new UserPassRepository(pg)
+      .buildInsertWithAbsoluteExpiryQuery(42, '24h', later, 'pi_1')
+      .toSQL();
+
+    expect(sql).toBe(
+      `insert into "user_passes" ("expires_at", "kind", "stripe_payment_intent_id", "user_id") values (${refundAwareSql}, ?, ?, ?) on conflict ("stripe_payment_intent_id") do nothing returning *`
+    );
+    expect(bindings).toEqual(['pi_1', later, later, '24h', 'pi_1', 42]);
+  });
+
   it('records a refunded payment intent idempotently', () => {
     const { sql, bindings } = new RefundedPaymentIntentsRepository(pg)
       .buildMarkRefundedQuery('pi_refund', now)

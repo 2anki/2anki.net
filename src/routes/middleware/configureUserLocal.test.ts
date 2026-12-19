@@ -442,7 +442,7 @@ describe('configureUserLocal — pass bought before signing up', () => {
   }
 
   async function seedActivePass(anonRepo: InMemoryAnonymousPassRepository) {
-    const pass = await anonRepo.insert({
+    const { pass } = await anonRepo.insert({
       stripeSessionId: 'cs_bought_anon',
       kind: '24h',
       expiresAt: new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000),
@@ -510,7 +510,7 @@ describe('configureUserLocal — pass bought before signing up', () => {
 
   it('ignores the claim header without an account, so a page view starts no pass clock', async () => {
     const { anonRepo, userPassRepo, claimPass } = build();
-    const pass = await anonRepo.insert({
+    const { pass } = await anonRepo.insert({
       stripeSessionId: 'cs_not_started',
       kind: '24h',
       expiresAt: new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000),

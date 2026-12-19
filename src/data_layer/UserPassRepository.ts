@@ -34,7 +34,8 @@ export interface IUserPassRepository {
     userId: number,
     kind: PassKind,
     expiresAt: Date,
-    stripePaymentIntentId: string
+    stripePaymentIntentId: string,
+    trx?: Knex.Transaction
   ): Promise<UserPass>;
 }
 
@@ -220,43 +221,54 @@ export class UserPassRepository implements IUserPassRepository {
     return toUserPass(row);
   }
 
+  buildInsertWithAbsoluteExpiryQuery(
+    userId: number,
+    kind: PassKind,
+    expiresAt: Date,
+    stripePaymentIntentId: string,
+    executor: Knex = this.database
+  ) {
+    return executor<UserPassRow>(this.table)
+      .insert({
+        user_id: userId,
+        kind,
+        expires_at: refundAwareExpiry(
+          executor,
+          stripePaymentIntentId,
+          expiresAt
+        ) as unknown as Date,
+        stripe_payment_intent_id: stripePaymentIntentId,
+      })
+      .onConflict('stripe_payment_intent_id')
+      .ignore()
+      .returning('*');
+  }
+
   async upsertWithAbsoluteExpiry(
     userId: number,
     kind: PassKind,
     expiresAt: Date,
-    stripePaymentIntentId: string
+    stripePaymentIntentId: string,
+    trx?: Knex.Transaction
   ): Promise<UserPass> {
-    const existing = await this.database<UserPassRow>(this.table)
+    const executor = trx ?? this.database;
+    const [row]: UserPassRow[] = await this.buildInsertWithAbsoluteExpiryQuery(
+      userId,
+      kind,
+      expiresAt,
+      stripePaymentIntentId,
+      executor
+    );
+    if (row != null) {
+      return toUserPass(row);
+    }
+    const existing = await executor<UserPassRow>(this.table)
       .where('stripe_payment_intent_id', stripePaymentIntentId)
       .first();
-    if (existing) {
-      return toUserPass(existing);
+    if (existing == null) {
+      throw new Error('user pass insert conflicted but no row was found');
     }
-
-    try {
-      const [row] = await this.database<UserPassRow>(this.table)
-        .insert({
-          user_id: userId,
-          kind,
-          expires_at: refundAwareExpiry(
-            this.database,
-            stripePaymentIntentId,
-            expiresAt
-          ) as unknown as Date,
-          stripe_payment_intent_id: stripePaymentIntentId,
-        })
-        .returning('*');
-      return toUserPass(row);
-    } catch (err: unknown) {
-      const pgErr = err as { code?: string };
-      if (pgErr.code === '23505') {
-        const idempotent = await this.database<UserPassRow>(this.table)
-          .where('stripe_payment_intent_id', stripePaymentIntentId)
-          .first();
-        if (idempotent) return toUserPass(idempotent);
-      }
-      throw err;
-    }
+    return toUserPass(existing);
   }
 }
 

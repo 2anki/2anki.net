@@ -22,7 +22,7 @@ const NOW = new Date('2026-08-20T12:00:00Z');
 describe('GrantUnclaimedPassUseCase', () => {
   it('claims the pass to the user and grants a fresh window from now', async () => {
     const anonRepo = new InMemoryAnonymousPassRepository();
-    const pass = await anonRepo.insert({
+    const { pass } = await anonRepo.insert({
       stripeSessionId: 'cs_1',
       kind: '24h',
       expiresAt: new Date('2026-08-01T00:00:00Z'),
@@ -65,7 +65,7 @@ describe('GrantUnclaimedPassUseCase', () => {
 
   it('claims an anonymous Semester Pass (120d) to the user', async () => {
     const anonRepo = new InMemoryAnonymousPassRepository();
-    const pass = await anonRepo.insert({
+    const { pass } = await anonRepo.insert({
       stripeSessionId: 'cs_semester',
       kind: '120d',
       expiresAt: new Date('2026-08-01T00:00:00Z'),
@@ -111,7 +111,7 @@ describe('GrantUnclaimedPassUseCase', () => {
 
   it('returns user_not_found when no account matches the email', async () => {
     const anonRepo = new InMemoryAnonymousPassRepository();
-    const pass = await anonRepo.insert({
+    const { pass } = await anonRepo.insert({
       stripeSessionId: 'cs_2',
       kind: '7d',
       expiresAt: new Date('2026-08-01T00:00:00Z'),
@@ -133,7 +133,7 @@ describe('GrantUnclaimedPassUseCase', () => {
 
   it('returns already_claimed when the pass belongs to a different user', async () => {
     const anonRepo = new InMemoryAnonymousPassRepository();
-    const pass = await anonRepo.insert({
+    const { pass } = await anonRepo.insert({
       stripeSessionId: 'cs_3',
       kind: '24h',
       expiresAt: new Date('2026-08-01T00:00:00Z'),
@@ -156,7 +156,7 @@ describe('GrantUnclaimedPassUseCase', () => {
 
   it('refuses to grant a pass whose payment was refunded', async () => {
     const anonRepo = new InMemoryAnonymousPassRepository(new Set(['pi_r']));
-    const pass = await anonRepo.insert({
+    const { pass } = await anonRepo.insert({
       stripeSessionId: 'cs_r',
       kind: '24h',
       expiresAt: new Date('2026-08-01T00:00:00Z'),

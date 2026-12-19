@@ -113,7 +113,7 @@ describe('ClaimPassUseCase', () => {
 
   it('ignores claimed and expired passes', async () => {
     const anonRepo = new InMemoryAnonymousPassRepository();
-    const claimed = await anonRepo.insert({
+    const { pass: claimed } = await anonRepo.insert({
       stripeSessionId: 'cs_claimed',
       kind: '7d',
       expiresAt: FUTURE,

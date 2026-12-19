@@ -530,9 +530,6 @@ const WebhooksRouter = () => {
                   session.customer_details?.email ??
                   session.customer_email ??
                   null;
-                const alreadyGranted = await anonRepo.findBySessionId(
-                  session.id
-                );
                 // A refund Stripe delivered before this event: the insert
                 // below lands the pass already ended (checked inside the
                 // INSERT), and no claim email or account link goes out. Read
@@ -542,7 +539,7 @@ const WebhooksRouter = () => {
                   await new RefundedPaymentIntentsRepository(
                     getDatabase()
                   ).isRefunded(paymentIntentId);
-                const granted = await anonRepo.insert({
+                const { pass: granted, inserted } = await anonRepo.insert({
                   stripeSessionId: session.id,
                   kind: passKind,
                   expiresAt,
@@ -565,7 +562,7 @@ const WebhooksRouter = () => {
                 }
 
                 let autoLinked = false;
-                if (alreadyGranted == null && !endedByRefund) {
+                if (inserted && !endedByRefund) {
                   const accountEmail = session.custom_fields
                     ?.find((field) => field.key === 'account_email')
                     ?.text?.value?.trim();
@@ -599,7 +596,7 @@ const WebhooksRouter = () => {
                 if (
                   !autoLinked &&
                   !endedByRefund &&
-                  alreadyGranted == null &&
+                  inserted &&
                   buyerEmail != null
                 ) {
                   try {

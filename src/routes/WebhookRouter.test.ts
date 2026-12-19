@@ -19,7 +19,6 @@ const inMemoryRepo = new InMemoryUserPassRepository(
 );
 
 const mockAnonInsert = vi.fn();
-const mockAnonFindBySessionId = vi.fn().mockResolvedValue(null);
 const mockAnonFindById = vi.fn().mockResolvedValue(null);
 const mockAnonClaim = vi.fn().mockResolvedValue(true);
 const mockUpsertAbsolute = vi.fn();
@@ -153,7 +152,6 @@ vi.mock('../data_layer/AnonymousPassRepository', async () => {
     default: vi.fn().mockImplementation(function () {
       return {
         insert: mockAnonInsert,
-        findBySessionId: mockAnonFindBySessionId,
         findById: mockAnonFindById,
         claim: mockAnonClaim,
         findByPaymentIntentId: (paymentIntentId: string) =>
@@ -618,11 +616,14 @@ describe('WebhookRouter — pass grant', () => {
       },
     };
     mockAnonInsert.mockResolvedValue({
-      id: 1,
-      stripe_session_id: 'cs_anon_test',
-      kind: '24h',
-      expires_at: new Date(Date.now() + 24 * 60 * 60 * 1000),
-      payment_intent_id: 'pi_anon_456',
+      pass: {
+        id: 1,
+        stripe_session_id: 'cs_anon_test',
+        kind: '24h',
+        expires_at: new Date(Date.now() + 24 * 60 * 60 * 1000),
+        payment_intent_id: 'pi_anon_456',
+      },
+      inserted: true,
     });
 
     const res = await postWebhook();
@@ -662,13 +663,15 @@ describe('WebhookRouter — pass grant', () => {
         },
       },
     };
-    mockAnonFindBySessionId.mockResolvedValueOnce(null);
     mockAnonInsert.mockResolvedValue({
-      id: 55,
-      stripe_session_id: 'cs_anon_email',
-      kind: '7d',
-      expires_at: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
-      payment_intent_id: 'pi_anon_email',
+      pass: {
+        id: 55,
+        stripe_session_id: 'cs_anon_email',
+        kind: '7d',
+        expires_at: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
+        payment_intent_id: 'pi_anon_email',
+      },
+      inserted: true,
     });
 
     const res = await postWebhook();
@@ -698,27 +701,51 @@ describe('WebhookRouter — pass grant', () => {
         },
       },
     };
-    mockAnonFindBySessionId.mockResolvedValueOnce({
-      id: 55,
-      stripe_session_id: 'cs_anon_retry',
-      kind: '24h',
-      expires_at: new Date(Date.now() + 24 * 60 * 60 * 1000),
-      payment_intent_id: 'pi_anon_retry',
-      claimed_by_user_id: null,
-      buyer_email_hash: null,
-    });
     mockAnonInsert.mockResolvedValue({
-      id: 55,
-      stripe_session_id: 'cs_anon_retry',
-      kind: '24h',
-      expires_at: new Date(Date.now() + 24 * 60 * 60 * 1000),
-      payment_intent_id: 'pi_anon_retry',
+      pass: {
+        id: 55,
+        stripe_session_id: 'cs_anon_retry',
+        kind: '24h',
+        expires_at: new Date(Date.now() + 24 * 60 * 60 * 1000),
+        payment_intent_id: 'pi_anon_retry',
+      },
+      inserted: false,
     });
 
     const res = await postWebhook();
     expect(res.status).toBe(200);
     expect(mockSendAnonymousPassClaimEmail).not.toHaveBeenCalled();
     expect(mockPassClaimTokenInsert).not.toHaveBeenCalled();
+  });
+
+  it('sends one claim email when Stripe delivers the same checkout twice at once', async () => {
+    inMemoryAnonRepo.clear();
+    mockAnonInsert.mockImplementation(
+      (params: Parameters<typeof inMemoryAnonRepo.insert>[0]) =>
+        inMemoryAnonRepo.insert(params)
+    );
+    mockWebhookEvent = {
+      type: 'checkout.session.completed',
+      data: {
+        object: {
+          id: 'cs_anon_twice',
+          amount_total: 400,
+          currency: 'usd',
+          customer: null,
+          payment_intent: 'pi_anon_twice',
+          customer_details: { email: 'buyer@example.com' },
+          metadata: { pass_kind: '24h', pass_anonymous: '1' },
+        },
+      },
+    };
+
+    const responses = await Promise.all([postWebhook(), postWebhook()]);
+
+    expect(responses.map((r) => r.status)).toEqual([200, 200]);
+    expect(mockAnonInsert).toHaveBeenCalledTimes(2);
+    expect(mockSendAnonymousPassClaimEmail).toHaveBeenCalledTimes(1);
+    expect(mockPassClaimTokenInsert).toHaveBeenCalledTimes(1);
+    mockAnonInsert.mockReset();
   });
 
   it('returns 200 and skips anonymous insert when payment_intent is missing', async () => {
@@ -784,8 +811,10 @@ describe('WebhookRouter — pass grant', () => {
 
     it('links the pass to a matching account and skips the claim email', async () => {
       mockWebhookEvent = makeAnonPassWithAccountEmail('  Owner@Example.com  ');
-      mockAnonFindBySessionId.mockResolvedValueOnce(null);
-      mockAnonInsert.mockResolvedValue(grantedAnonPass);
+      mockAnonInsert.mockResolvedValue({
+        pass: grantedAnonPass,
+        inserted: true,
+      });
       mockAnonFindById.mockResolvedValue(grantedAnonPass);
       mockGetByEmail.mockResolvedValue({ id: 501 });
       mockAnonClaim.mockResolvedValue(true);
@@ -817,8 +846,10 @@ describe('WebhookRouter — pass grant', () => {
 
     it('falls back to the claim email when the account email matches no user', async () => {
       mockWebhookEvent = makeAnonPassWithAccountEmail('nobody@example.com');
-      mockAnonFindBySessionId.mockResolvedValueOnce(null);
-      mockAnonInsert.mockResolvedValue(grantedAnonPass);
+      mockAnonInsert.mockResolvedValue({
+        pass: grantedAnonPass,
+        inserted: true,
+      });
       mockAnonFindById.mockResolvedValue(grantedAnonPass);
       mockGetByEmail.mockResolvedValue(null);
 
@@ -839,8 +870,10 @@ describe('WebhookRouter — pass grant', () => {
 
     it('ignores a blank account email and keeps the existing claim flow', async () => {
       mockWebhookEvent = makeAnonPassWithAccountEmail('   ');
-      mockAnonFindBySessionId.mockResolvedValueOnce(null);
-      mockAnonInsert.mockResolvedValue(grantedAnonPass);
+      mockAnonInsert.mockResolvedValue({
+        pass: grantedAnonPass,
+        inserted: true,
+      });
 
       const res = await postWebhook();
       expect(res.status).toBe(200);
@@ -851,10 +884,9 @@ describe('WebhookRouter — pass grant', () => {
 
     it('links exactly once when the webhook is delivered twice', async () => {
       mockWebhookEvent = makeAnonPassWithAccountEmail('owner@example.com');
-      mockAnonFindBySessionId
-        .mockResolvedValueOnce(null)
-        .mockResolvedValueOnce(grantedAnonPass);
-      mockAnonInsert.mockResolvedValue(grantedAnonPass);
+      mockAnonInsert
+        .mockResolvedValueOnce({ pass: grantedAnonPass, inserted: true })
+        .mockResolvedValueOnce({ pass: grantedAnonPass, inserted: false });
       mockAnonFindById.mockResolvedValue(grantedAnonPass);
       mockGetByEmail.mockResolvedValue({ id: 501 });
       mockAnonClaim.mockResolvedValue(true);
@@ -952,11 +984,14 @@ describe('WebhookRouter — checkout_completed funnel join', () => {
         },
       };
       mockAnonInsert.mockResolvedValue({
-        id: 1,
-        stripe_session_id: 'cs_anon_join',
-        kind: '24h',
-        expires_at: new Date(Date.now() + 24 * 60 * 60 * 1000),
-        payment_intent_id: 'pi_anon_join',
+        pass: {
+          id: 1,
+          stripe_session_id: 'cs_anon_join',
+          kind: '24h',
+          expires_at: new Date(Date.now() + 24 * 60 * 60 * 1000),
+          payment_intent_id: 'pi_anon_join',
+        },
+        inserted: true,
       });
 
       const res = await postWebhook();

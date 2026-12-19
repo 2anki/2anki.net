@@ -49,7 +49,7 @@ describe('ValidateAnonymousPassUseCase', () => {
       checkout: { sessions: { retrieve } },
     } as never);
     const expiresAt = new Date(now.getTime() + 24 * 60 * 60 * 1000);
-    const pass = await repo.insert({
+    const { pass } = await repo.insert({
       stripeSessionId: 'cs_claimed',
       kind: '7d',
       expiresAt,
@@ -92,7 +92,7 @@ describe('ValidateAnonymousPassUseCase', () => {
   });
 
   it('does not restart the window for an already-activated pass', async () => {
-    const pass = await repo.insert({
+    const { pass } = await repo.insert({
       stripeSessionId: 'cs_used',
       kind: '24h',
       expiresAt: new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000),

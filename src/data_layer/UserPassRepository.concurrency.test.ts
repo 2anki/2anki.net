@@ -137,6 +137,46 @@ const RUN_INTEGRATION = process.env.DATABASE_URL != null;
       expect(await latestExpiry(userId)).toBe(NOW.getTime() + DURATION_7D);
     });
 
+    it('an absolute-expiry grant replayed for the same payment returns the first row unchanged', async () => {
+      const userId = await createUser();
+      const repo = new UserPassRepository(db);
+      const intent = nextIntent();
+      const firstEnd = new Date(NOW.getTime() + DAY_MS);
+      const first = await repo.upsertWithAbsoluteExpiry(
+        userId,
+        '24h',
+        firstEnd,
+        intent
+      );
+
+      const replay = await repo.upsertWithAbsoluteExpiry(
+        userId,
+        '24h',
+        new Date(NOW.getTime() + 2 * DAY_MS),
+        intent
+      );
+
+      expect(replay).toEqual(first);
+      expect(await passesFor(userId)).toHaveLength(1);
+      expect(await latestExpiry(userId)).toBe(firstEnd.getTime());
+    });
+
+    it('absolute-expiry grants for one payment arriving at once write one row', async () => {
+      const userId = await createUser();
+      const repo = new UserPassRepository(db);
+      const intent = nextIntent();
+      const end = new Date(NOW.getTime() + DAY_MS);
+
+      const results = await Promise.all(
+        Array.from({ length: 4 }, () =>
+          repo.upsertWithAbsoluteExpiry(userId, '24h', end, intent)
+        )
+      );
+
+      expect(new Set(results.map((r) => r.id)).size).toBe(1);
+      expect(await passesFor(userId)).toHaveLength(1);
+    });
+
     it('a grant waits while its user is locked, and another user is not held up', async () => {
       const lockedUser = await createUser();
       const otherUser = await createUser();
