@@ -127,7 +127,7 @@ describe('RefreshAnkifySubscriptionUseCase', () => {
     );
   });
 
-  it('throws AnkifySyncInProgressError when another sync of the subscription is already running', async () => {
+  it('throws AnkifySyncInProgressError and lets the user retry once it ends when another sync is already running', async () => {
     const subscription = sampleSubscription({ id: 7, owner: 42 });
     const subs = makeSubscriptionsRepo(subscription);
     const sync = {
@@ -141,6 +141,10 @@ describe('RefreshAnkifySubscriptionUseCase', () => {
     await expect(useCase.execute({ id: 7, owner: 42 })).rejects.toBeInstanceOf(
       AnkifySyncInProgressError
     );
+    await expect(useCase.execute({ id: 7, owner: 42 })).rejects.toBeInstanceOf(
+      AnkifySyncInProgressError
+    );
+    expect(sync.execute).toHaveBeenCalledTimes(2);
   });
 
   it('throws AnkifySyncAtCapacityError and lets the user retry at once when the process is at its sync cap', async () => {

@@ -62,7 +62,7 @@ describe('mapSubscribeError', () => {
   });
 
   it.each([
-    [409, 'A sync is already running for this deck.'],
+    [409, 'A sync is already running. Try again in a moment.'],
     [503, 'Too many syncs are running right now. Try again in a moment.'],
   ])(
     '%d from a sync that could not start → try-again key (no link)',

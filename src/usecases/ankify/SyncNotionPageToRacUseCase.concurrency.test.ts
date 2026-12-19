@@ -1,3 +1,4 @@
+import { AnkifySyncSlots } from '../../lib/ankify/AnkifySyncSlots';
 import { vi } from 'vitest';
 import type { Request, Response as ExpressResponse } from 'express';
 import Knex from 'knex';
@@ -178,7 +179,10 @@ function controllerWith(
       return { owner: user.id, clientId: client.id };
     }
 
-    function buildUseCase(anki: ReturnType<typeof fakeAnkiConnect>) {
+    function buildUseCase(
+      anki: ReturnType<typeof fakeAnkiConnect>,
+      processSlots: AnkifySyncSlots = new AnkifySyncSlots(4, 1)
+    ) {
       return new SyncNotionPageToRacUseCase(
         new AnkifyClientsRepository(db),
         new AnkifySyncMappingsRepository(db),
@@ -187,7 +191,14 @@ function controllerWith(
         new AnkifySyncLogsRepository(db),
         new NotionRepository(db),
         anki.factory,
-        fakeNotion()
+        fakeNotion(),
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        processSlots
       );
     }
 
@@ -206,7 +217,27 @@ function controllerWith(
       await db.destroy();
     });
 
-    it('two overlapping syncs of one subscription add the note once and the second reports it was already running', async () => {
+    it('two overlapping syncs of one subscription in one process add the note once and the second reports it was already running', async () => {
+      const { owner, clientId } = await seedOwnerWithClient();
+      const anki = fakeAnkiConnect();
+      const sharedSlots = new AnkifySyncSlots(4, 1);
+      const input = (
+        trigger: SyncNotionPageInput['trigger']
+      ): SyncNotionPageInput => ({ owner, notionPageId: PAGE_ID, trigger });
+
+      const results = await Promise.all([
+        buildUseCase(anki, sharedSlots).execute(input('polling')),
+        buildUseCase(anki, sharedSlots).execute(input('manual')),
+      ]);
+
+      expect(anki.addedNotes).toHaveLength(1);
+      expect(
+        await db('ankify_sync_mappings').where({ ankify_client_id: clientId })
+      ).toHaveLength(1);
+      expect(results.filter(isAnkifySyncAlreadyRunning)).toHaveLength(1);
+    });
+
+    it('two overlapping syncs of one subscription from two processes add the note once and the second reports it was already running', async () => {
       const { owner, clientId } = await seedOwnerWithClient();
       const anki = fakeAnkiConnect();
       const input = (
@@ -280,7 +311,7 @@ function controllerWith(
         expect(captured).toEqual({
           status: 409,
           body: {
-            message: 'A sync is already running for this deck.',
+            message: 'A sync is already running. Try again in a moment.',
             code: 'sync_in_progress',
           },
         });
@@ -309,7 +340,7 @@ function controllerWith(
         expect(captured).toEqual({
           status: 409,
           body: {
-            message: 'A sync is already running for this deck.',
+            message: 'A sync is already running. Try again in a moment.',
             code: 'sync_in_progress',
           },
         });

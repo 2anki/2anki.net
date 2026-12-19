@@ -60,7 +60,16 @@ import {
 } from '../../lib/ankify/transforms/deckName';
 import type { AnkiWebSyncStatus } from '../../types/ankify/AnkiWebSyncStatus';
 
+import { AnkifySyncSlots } from '../../lib/ankify/AnkifySyncSlots';
+import { MAX_HELD_SESSION_LOCKS } from '../../data_layer/JobLockRepository';
+
 export { NotionNotConnectedError } from './ExportReviewDataToNotionUseCase';
+
+const SLOTS_RESERVED_FOR_BACKGROUND_SYNCS = 1;
+const processAnkifySyncSlots = new AnkifySyncSlots(
+  MAX_HELD_SESSION_LOCKS,
+  SLOTS_RESERVED_FOR_BACKGROUND_SYNCS
+);
 
 export interface SyncNotionPageInput {
   owner: number;
@@ -243,7 +252,8 @@ export class SyncNotionPageToRacUseCase {
     private readonly onTokenInvalid?: OnTokenInvalidFn,
     private readonly templateOverridesProvider?: AnkifyTemplateOverridesProvider,
     private readonly databasePagesFetcher: NotionDatabasePagesFetcherFactory = notionDatabasePagesFetcherFactory,
-    private readonly unsupportedBlockRepo?: IUnsupportedNotionBlockRepository
+    private readonly unsupportedBlockRepo?: IUnsupportedNotionBlockRepository,
+    private readonly syncSlots: AnkifySyncSlots = processAnkifySyncSlots
   ) {}
 
   private modelCache(clientId: number): Set<string> {
@@ -297,10 +307,18 @@ export class SyncNotionPageToRacUseCase {
       await this.rememberObjectType(subscription, resolvedObjectType);
     }
 
-    const run = await this.subscriptions.runSyncExclusively(
-      subscription.id,
-      () => this.syncHoldingLock({ input, token, client, subscription, ac })
-    );
+    const slot = this.syncSlots.tryTake({
+      owner: input.owner,
+      background: input.trigger !== 'manual',
+    });
+    if (!slot.taken) {
+      return this.skipWithoutSlot(input, subscription.id, slot.reason);
+    }
+    const run = await this.subscriptions
+      .runSyncExclusively(subscription.id, () =>
+        this.syncHoldingLock({ input, token, client, subscription, ac })
+      )
+      .finally(slot.release);
     if (run.acquired) {
       return run.value;
     }
@@ -314,6 +332,23 @@ export class SyncNotionPageToRacUseCase {
       `[ankify-sync] subscription ${subscription.id} is already syncing; skipped ${input.trigger} sync`
     );
     return new AnkifySyncAlreadyRunning(subscription.id);
+  }
+
+  private skipWithoutSlot(
+    input: SyncNotionPageInput,
+    subscriptionId: number,
+    reason: 'owner_busy' | 'at_capacity'
+  ): AnkifySyncAlreadyRunning | AnkifySyncAtCapacity {
+    if (reason === 'owner_busy') {
+      console.info(
+        `[ankify-sync] owner of subscription ${subscriptionId} has another sync running; skipped ${input.trigger} sync`
+      );
+      return new AnkifySyncAlreadyRunning(subscriptionId);
+    }
+    console.warn(
+      `[ankify-sync] too many syncs running in this process; skipped ${input.trigger} sync of subscription ${subscriptionId}`
+    );
+    return new AnkifySyncAtCapacity(subscriptionId);
   }
 
   private async syncHoldingLock(args: {

@@ -102,7 +102,7 @@ const ANKI_CONNECT_UNREACHABLE_MESSAGE =
 
 function respondSyncInProgress(res: Response): void {
   res.status(409).json({
-    message: 'A sync is already running for this deck.',
+    message: 'A sync is already running. Try again in a moment.',
     code: 'sync_in_progress',
   });
 }

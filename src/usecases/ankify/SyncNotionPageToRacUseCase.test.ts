@@ -19,6 +19,7 @@ import { AnkifySyncConflictsRepositoryInterface } from '../../data_layer/ankify/
 import { AnkifyNotionSubscriptionsRepositoryInterface } from '../../data_layer/ankify/AnkifyNotionSubscriptionsRepository';
 import { AnkifySyncLogsRepositoryInterface } from '../../data_layer/ankify/AnkifySyncLogsRepository';
 import { INotionRepository } from '../../data_layer/NotionRespository';
+import { AnkifySyncSlots } from '../../lib/ankify/AnkifySyncSlots';
 import { AnkiConnectClient } from '../../services/ankify/AnkiConnectClient';
 import { WalkedNotionFlashcard } from '../../services/ankify/notionPageWalker';
 import { hashCardContent } from '../../lib/ankify/hashCardContent';
@@ -2745,6 +2746,104 @@ describe('SyncNotionPageToRacUseCase', () => {
         expect(repos.logs.log).not.toHaveBeenCalled();
       }
     );
+
+    describe('per-process sync slots', () => {
+      const makeSlotUseCase = (
+        repos: ReturnType<typeof makeRepos>,
+        ac: ReturnType<typeof makeAnkiConnectStub>,
+        slots: AnkifySyncSlots
+      ) =>
+        new SyncNotionPageToRacUseCase(
+          repos.clients,
+          repos.mappings,
+          repos.conflicts,
+          repos.subscriptions,
+          repos.logs,
+          repos.notionRepo,
+          () => ac,
+          () => async () => [],
+          undefined,
+          undefined,
+          undefined,
+          undefined,
+          undefined,
+          undefined,
+          slots
+        );
+
+      test.each(['polling', 'manual', 'webhook'] as const)(
+        'skips a %s sync before taking a lock when the same owner already has a sync running',
+        async (trigger) => {
+          const repos = makeRepos();
+          const ac = makeAnkiConnectStub();
+          repos.subscriptions.upsert.mockResolvedValue(
+            sampleSubscription({ id: 93 })
+          );
+          const slots = new AnkifySyncSlots(4, 1);
+          slots.tryTake({ owner: 42, background: false });
+
+          const result = await makeSlotUseCase(repos, ac, slots).execute({
+            owner: 42,
+            notionPageId: 'page-id',
+            trigger,
+          });
+
+          expect(result).toEqual(new AnkifySyncAlreadyRunning(93));
+          expect(repos.subscriptions.runSyncExclusively).not.toHaveBeenCalled();
+          expect(ac.addNote).not.toHaveBeenCalled();
+        }
+      );
+
+      test('refuses a manual sync but runs a polling sync when only the slot reserved for background syncs is free', async () => {
+        const repos = makeRepos();
+        const ac = makeAnkiConnectStub();
+        repos.subscriptions.upsert.mockResolvedValue(
+          sampleSubscription({ id: 94 })
+        );
+        const slots = new AnkifySyncSlots(2, 1);
+        slots.tryTake({ owner: 7, background: false });
+        const useCase = makeSlotUseCase(repos, ac, slots);
+
+        const manual = await useCase.execute({
+          owner: 42,
+          notionPageId: 'page-id',
+          trigger: 'manual',
+        });
+        const polling = await useCase.execute({
+          owner: 42,
+          notionPageId: 'page-id',
+          trigger: 'polling',
+        });
+
+        expect(manual).toEqual(new AnkifySyncAtCapacity(94));
+        expect(polling).not.toBeInstanceOf(AnkifySyncAtCapacity);
+        expect(repos.subscriptions.runSyncExclusively).toHaveBeenCalledTimes(1);
+      });
+
+      test('frees the owner slot when the sync ends, even when it throws', async () => {
+        const repos = makeRepos();
+        const ac = makeAnkiConnectStub();
+        repos.subscriptions.upsert.mockResolvedValue(
+          sampleSubscription({ id: 95 })
+        );
+        repos.subscriptions.runSyncExclusively.mockRejectedValueOnce(
+          new Error('lock connection lost')
+        );
+        const slots = new AnkifySyncSlots(4, 1);
+
+        await expect(
+          makeSlotUseCase(repos, ac, slots).execute({
+            owner: 42,
+            notionPageId: 'page-id',
+            trigger: 'manual',
+          })
+        ).rejects.toThrow();
+
+        expect(slots.tryTake({ owner: 42, background: false }).taken).toBe(
+          true
+        );
+      });
+    });
 
     test.each(['polling', 'manual', 'webhook'] as const)(
       'skips a %s sync without touching Notion or Anki when this process already holds its cap of sync locks',

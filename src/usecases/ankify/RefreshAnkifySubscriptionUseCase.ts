@@ -24,7 +24,7 @@ export class RefreshCooldownError extends Error {
 
 export class AnkifySyncInProgressError extends Error {
   constructor() {
-    super('A sync is already running for this deck.');
+    super('A sync is already running. Try again in a moment.');
     this.name = 'AnkifySyncInProgressError';
   }
 }
@@ -96,6 +96,7 @@ export class RefreshAnkifySubscriptionUseCase {
       );
     }
     if (isAnkifySyncAlreadyRunning(result)) {
+      this.lastRunAtBySubscription.delete(subscription.id);
       throw new AnkifySyncInProgressError();
     }
     if (isAnkifySyncAtCapacity(result)) {

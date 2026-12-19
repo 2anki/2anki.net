@@ -14,7 +14,7 @@ import {
 } from '../usecases/ankify/RefreshAnkifySubscriptionUseCase';
 
 const SYNC_IN_PROGRESS_BODY = {
-  message: 'A sync is already running for this deck.',
+  message: 'A sync is already running. Try again in a moment.',
   code: 'sync_in_progress',
 };
 
