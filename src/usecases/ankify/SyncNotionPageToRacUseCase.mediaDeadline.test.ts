@@ -631,7 +631,7 @@ describe('SyncNotionPageToRacUseCase media fetch limits', () => {
     );
     expect(third.errors).toEqual([
       'image img-a: skipped, this sync has used its media download time',
-      "Block block-1: media still missing after 3 syncs; it is fetched again only when the card's content changes in Notion",
+      "Block block-1: media still missing after 3 syncs; it is fetched again only when the card's text changes in Notion",
     ]);
 
     mockAxiosGet.mockClear();
@@ -757,6 +757,45 @@ describe('SyncNotionPageToRacUseCase media fetch limits', () => {
     expect(mockAxiosGet).toHaveBeenCalledTimes(1);
     expect(stored.get('block-1')?.content_hash).toBe(
       hashCardContent('Front text', 'Back text changed')
+    );
+  });
+
+  it('keeps given-up media skipped when only the image changes in Notion', async () => {
+    const { stored, syncAtHour } = stallingMediaSetup();
+    for (const hour of [0, 1, 2]) {
+      await syncAtHour(hour);
+    }
+    mockAxiosGet.mockReset();
+    (walkNotionPageForFlashcards as Mock).mockResolvedValue({
+      cards: [
+        {
+          notion_block_id: 'block-1',
+          front: 'Front text',
+          back: 'Back text',
+          notion_last_edited_at: new Date('2026-06-01T03:30:00Z'),
+          media: [
+            {
+              block_id: 'img-a',
+              kind: 'image',
+              source: 'external',
+              url: 'https://slow-images.example.com/replaced.png',
+              filename: 'ankify-img-a.png',
+            },
+          ],
+        },
+      ],
+      diagnostic: {
+        blocks_scanned: 1,
+        blocks_matched: 1,
+        pattern_hits: { toggle: 1 },
+      },
+    });
+
+    await syncAtHour(4);
+
+    expect(mockAxiosGet).not.toHaveBeenCalled();
+    expect(stored.get('block-1')?.content_hash).toBe(
+      `media-pending:3:${hashCardContent('Front text', 'Back text')}`
     );
   });
 

@@ -1262,7 +1262,7 @@ export class SyncNotionPageToRacUseCase {
     );
     if (failedMediaSyncs >= MAX_PENDING_MEDIA_SYNCS) {
       result.errors.push(
-        `Block ${card.notion_block_id}: media still missing after ${failedMediaSyncs} syncs; it is fetched again only when the card's content changes in Notion`
+        `Block ${card.notion_block_id}: media still missing after ${failedMediaSyncs} syncs; it is fetched again only when the card's text changes in Notion`
       );
     }
     return storedContentHash(renderHash, failedMediaSyncs);
