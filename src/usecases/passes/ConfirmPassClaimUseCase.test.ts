@@ -246,7 +246,7 @@ describe('ConfirmPassClaimUseCase', () => {
     expect(outcome).toEqual({ success: false, reason: 'pass_expired' });
   });
 
-  it('claims, activates, grants and spends the link inside one transaction, so a failed grant rolls the claim back', async () => {
+  it('passes one transaction to claim, activate and grant, and rethrows a failed grant', async () => {
     const trx = { fn: { now: () => new Date() } };
     const db = {
       transaction: async (cb: (t: unknown) => Promise<unknown>) => cb(trx),
