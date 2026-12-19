@@ -1,5 +1,9 @@
 import crypto from 'node:crypto';
-import instrumentedAxios from '../../services/observability/instrumentedAxios';
+import { downloadMediaOrSkip } from '../../services/NotionService/helpers/downloadMediaOrSkip';
+import {
+  MediaDownloadLimits,
+  NOTION_FILE_DOWNLOAD_LIMITS,
+} from '../../services/NotionService/helpers/mediaDownloadLimits';
 import { AnkifyClientsRepositoryInterface } from '../../data_layer/ankify/AnkifyClientsRepository';
 import { AnkifySyncMappingsRepositoryInterface } from '../../data_layer/ankify/AnkifySyncMappingsRepository';
 import { AnkifySyncConflictsRepositoryInterface } from '../../data_layer/ankify/AnkifySyncConflictsRepository';
@@ -184,12 +188,19 @@ export interface AnkifyMediaResponse {
 
 export type AnkifyMediaFetcher = (url: string) => Promise<AnkifyMediaResponse>;
 
-const guardedMediaFetcher: AnkifyMediaFetcher = async (url) => {
-  const response = await instrumentedAxios.get<Buffer>('notion', url, {
-    responseType: 'arraybuffer',
-  });
-  return { status: response.status, data: Buffer.from(response.data) };
-};
+export const createGuardedMediaFetcher =
+  (limits: MediaDownloadLimits): AnkifyMediaFetcher =>
+  async (url) => {
+    const data = await downloadMediaOrSkip(url, limits);
+    if (data == null) {
+      throw new Error('media file expired or missing (HTTP 403/404)');
+    }
+    return { status: 200, data: Buffer.from(data) };
+  };
+
+const guardedMediaFetcher = createGuardedMediaFetcher(
+  NOTION_FILE_DOWNLOAD_LIMITS
+);
 
 export type AnkifyZeroReasonCode =
   | 'empty_page'

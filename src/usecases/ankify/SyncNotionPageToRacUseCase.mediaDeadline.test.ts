@@ -1,0 +1,293 @@
+import { vi, type Mock, type Mocked } from 'vitest';
+import {
+  createGuardedMediaFetcher,
+  isAnkifyClientOfflineSkip,
+  isAnkifySyncAlreadyRunning,
+  isAnkifySyncAtCapacity,
+  SyncNotionPageOutcome,
+  SyncNotionPageResult,
+  SyncNotionPageToRacUseCase,
+} from './SyncNotionPageToRacUseCase';
+import { AnkifyClient, AnkifyNotionSubscription } from '../../entities/ankify';
+import { AnkifyClientsRepositoryInterface } from '../../data_layer/ankify/AnkifyClientsRepository';
+import { AnkifySyncMappingsRepositoryInterface } from '../../data_layer/ankify/AnkifySyncMappingsRepository';
+import { AnkifySyncConflictsRepositoryInterface } from '../../data_layer/ankify/AnkifySyncConflictsRepository';
+import { AnkifyNotionSubscriptionsRepositoryInterface } from '../../data_layer/ankify/AnkifyNotionSubscriptionsRepository';
+import { AnkifySyncLogsRepositoryInterface } from '../../data_layer/ankify/AnkifySyncLogsRepository';
+import { INotionRepository } from '../../data_layer/NotionRespository';
+import { AnkifySyncSlots } from '../../lib/ankify/AnkifySyncSlots';
+import { AnkiConnectClient } from '../../services/ankify/AnkiConnectClient';
+import { NOTION_FILE_DOWNLOAD_LIMITS } from '../../services/NotionService/helpers/mediaDownloadLimits';
+
+vi.mock('../../services/ankify/notionPageWalker', () => ({
+  walkNotionPageForFlashcards: vi.fn(),
+  walkNotionDatabaseForFlashcards: vi.fn(),
+}));
+
+vi.mock('../../services/events/track', () => ({
+  track: vi.fn(),
+}));
+
+vi.mock('axios', async () => {
+  const actual = await vi.importActual<typeof import('axios')>('axios');
+  return {
+    __esModule: true,
+    default: { isAxiosError: actual.isAxiosError, get: vi.fn() },
+  };
+});
+
+vi.mock('node:dns', () => {
+  const promises = { lookup: vi.fn() };
+  return { default: { promises }, promises };
+});
+
+import axios from 'axios';
+import dns from 'node:dns';
+import { walkNotionPageForFlashcards } from '../../services/ankify/notionPageWalker';
+
+const mockAxiosGet = axios.get as Mock;
+const mockDnsLookup = dns.promises.lookup as Mock;
+
+const OWNER = 42;
+const EXTERNAL_IMAGE_URL = 'https://slow-images.example.com/stall.png';
+
+const sampleClient = (): AnkifyClient => ({
+  id: 1,
+  owner: OWNER,
+  container_id: 'c',
+  container_name: null,
+  anki_port: 20000,
+  vnc_port: 21000,
+  novnc_port: 22000,
+  anki_connect_api_key: null,
+  status: 'active',
+  created_at: new Date(),
+  last_active_at: new Date(),
+});
+
+const sampleSubscription = (): AnkifyNotionSubscription => ({
+  id: 1,
+  owner: OWNER,
+  ankify_client_id: 1,
+  notion_page_id: 'page-id',
+  notion_page_title: null,
+  notion_page_url: null,
+  notion_page_icon: null,
+  target_deck: null,
+  enabled: true,
+  last_polled_at: null,
+  last_synced_at: null,
+  last_error: null,
+  created_at: new Date(),
+  updated_at: new Date(),
+});
+
+const makeRepos = () => ({
+  clients: {
+    findActiveByOwner: vi.fn(async () => sampleClient()),
+    touchLastActiveAt: vi.fn(),
+  } as unknown as Mocked<AnkifyClientsRepositoryInterface>,
+  mappings: {
+    findBySourceId: vi.fn(async () => null),
+    upsert: vi.fn(),
+  } as unknown as Mocked<AnkifySyncMappingsRepositoryInterface>,
+  conflicts: {
+    hasPending: vi.fn(async () => false),
+    recordOrFindPending: vi.fn(),
+  } as unknown as Mocked<AnkifySyncConflictsRepositoryInterface>,
+  subscriptions: {
+    upsert: vi.fn(async () => sampleSubscription()),
+    findByOwnerAndPageId: vi.fn(async () => sampleSubscription()),
+    recordPoll: vi.fn(),
+    recordObjectType: vi.fn(),
+    runSyncExclusively: vi.fn(
+      async <T>(_subscriptionId: number, sync: () => Promise<T>) => ({
+        acquired: true as const,
+        value: await sync(),
+      })
+    ),
+  } as unknown as Mocked<AnkifyNotionSubscriptionsRepositoryInterface>,
+  logs: {
+    log: vi.fn(async () => undefined),
+  } as unknown as Mocked<AnkifySyncLogsRepositoryInterface>,
+  notionRepo: {
+    getNotionToken: vi.fn(async () => 'notion-token'),
+  } as unknown as Mocked<INotionRepository>,
+});
+
+const makeAnkiConnectStub = () =>
+  ({
+    ping: vi.fn(async () => 6),
+    createDeck: vi.fn(async () => 1),
+    addNote: vi.fn(async () => 7),
+    notesInfo: vi.fn(async () => []),
+    changeDeck: vi.fn(async () => null),
+    updateNoteFields: vi.fn(async () => null),
+    sync: vi.fn(async () => null),
+    modelNames: vi.fn(async () => [] as string[]),
+    getMediaFilesNames: vi.fn(async () => [] as string[]),
+    createModel: vi.fn(async (_p: unknown) => ({ id: 1 })),
+    updateModelStyling: vi.fn(async () => null),
+    updateModelTemplates: vi.fn(async () => null),
+    storeMediaFile: vi.fn(async () => 'stored.png'),
+    apiReflect: vi.fn(async () => [] as string[]),
+    notesModTime: vi.fn(async () => [] as { noteId: number; mod: number }[]),
+    multi: vi.fn(async () => [] as unknown[]),
+  }) as unknown as AnkiConnectClient & { [k: string]: Mock };
+
+const expectSyncResult = (
+  result: SyncNotionPageOutcome
+): SyncNotionPageResult => {
+  if (
+    isAnkifyClientOfflineSkip(result) ||
+    isAnkifySyncAlreadyRunning(result) ||
+    isAnkifySyncAtCapacity(result)
+  ) {
+    throw new Error('expected a sync result, got a skip');
+  }
+  return result;
+};
+
+const buildUseCase = (
+  repos: ReturnType<typeof makeRepos>,
+  ac: AnkiConnectClient,
+  slots: AnkifySyncSlots,
+  mediaFetcher?: ReturnType<typeof createGuardedMediaFetcher>
+) =>
+  new SyncNotionPageToRacUseCase(
+    repos.clients,
+    repos.mappings,
+    repos.conflicts,
+    repos.subscriptions,
+    repos.logs,
+    repos.notionRepo,
+    () => ac,
+    () => async () => [],
+    undefined,
+    mediaFetcher,
+    undefined,
+    undefined,
+    undefined,
+    undefined,
+    slots
+  );
+
+describe('SyncNotionPageToRacUseCase media fetch limits', () => {
+  beforeEach(() => {
+    mockAxiosGet.mockReset();
+    mockDnsLookup.mockReset();
+    mockDnsLookup.mockResolvedValue([{ address: '93.184.216.34', family: 4 }]);
+    (walkNotionPageForFlashcards as Mock).mockResolvedValue({
+      cards: [
+        {
+          notion_block_id: 'block-1',
+          front: 'Front text',
+          back: '<img src="ankify-img-ext.png">',
+          notion_last_edited_at: new Date(),
+          media: [
+            {
+              block_id: 'img-ext',
+              kind: 'image',
+              source: 'external',
+              url: EXTERNAL_IMAGE_URL,
+              filename: 'ankify-img-ext.png',
+            },
+          ],
+        },
+      ],
+      diagnostic: {
+        blocks_scanned: 1,
+        blocks_matched: 1,
+        pattern_hits: { toggle: 1 },
+      },
+    });
+  });
+
+  it('gives up on a media host that never answers, finishes the sync and frees its slot', async () => {
+    mockAxiosGet.mockImplementation(() => new Promise(() => undefined));
+    const repos = makeRepos();
+    const ac = makeAnkiConnectStub();
+    const slots = new AnkifySyncSlots(1, 0);
+    const useCase = buildUseCase(
+      repos,
+      ac,
+      slots,
+      createGuardedMediaFetcher({ maxBytes: 1024, deadlineMs: 50 })
+    );
+
+    const result = expectSyncResult(
+      await useCase.execute({
+        owner: OWNER,
+        notionPageId: 'page-id',
+        trigger: 'manual',
+      })
+    );
+
+    expect(ac.storeMediaFile).not.toHaveBeenCalled();
+    expect(ac.addNote).toHaveBeenCalled();
+    expect(result.errors).toEqual([
+      'image img-ext: a remote file took longer than its 50 ms download limit',
+    ]);
+    expect(slots.tryTake({ owner: OWNER, background: false }).taken).toBe(true);
+  });
+
+  it('records an oversized media file as an error and stores nothing', async () => {
+    const tooBig = Object.assign(
+      new Error('maxContentLength size of 1024 exceeded'),
+      { isAxiosError: true }
+    );
+    mockAxiosGet.mockRejectedValue(tooBig);
+    const repos = makeRepos();
+    const ac = makeAnkiConnectStub();
+    const useCase = buildUseCase(
+      repos,
+      ac,
+      new AnkifySyncSlots(1, 0),
+      createGuardedMediaFetcher({ maxBytes: 1024, deadlineMs: 60_000 })
+    );
+
+    const result = expectSyncResult(
+      await useCase.execute({
+        owner: OWNER,
+        notionPageId: 'page-id',
+        trigger: 'manual',
+      })
+    );
+
+    expect(ac.storeMediaFile).not.toHaveBeenCalled();
+    expect(result.errors).toHaveLength(1);
+    expect(result.errors[0]).toMatch(/^image img-ext: /);
+    expect(result.errors[0]).toMatch(/1024/);
+  });
+
+  it('applies the Notion file size cap and an abort signal by default', async () => {
+    mockAxiosGet.mockResolvedValue({
+      status: 200,
+      data: Buffer.from('PNGDATA'),
+    });
+    const repos = makeRepos();
+    const ac = makeAnkiConnectStub();
+
+    const result = expectSyncResult(
+      await buildUseCase(repos, ac, new AnkifySyncSlots(1, 0)).execute({
+        owner: OWNER,
+        notionPageId: 'page-id',
+        trigger: 'manual',
+      })
+    );
+
+    expect(mockAxiosGet).toHaveBeenCalledWith(
+      EXTERNAL_IMAGE_URL,
+      expect.objectContaining({
+        responseType: 'arraybuffer',
+        maxContentLength: NOTION_FILE_DOWNLOAD_LIMITS.maxBytes,
+        signal: expect.any(AbortSignal),
+      })
+    );
+    expect(ac.storeMediaFile).toHaveBeenCalledWith({
+      filename: 'ankify-img-ext.png',
+      data: Buffer.from('PNGDATA').toString('base64'),
+    });
+    expect(result.errors).toEqual([]);
+  });
+});
