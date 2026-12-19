@@ -197,4 +197,32 @@ describe('createJobCompletionStore.completeWithinCardLimit', () => {
     expect(results.map((r) => r.overLimit).sort()).toEqual([false, true]);
     expect(await cardsUsed(database)).toBe(60);
   });
+
+  it('reports a failed commit itself, not the rollback attempted after it', async () => {
+    await insertJob(database, 'page-a', 'step3_building_deck');
+    const commitFailure = new Error('commit lost');
+    const openTransaction = database.transaction.bind(database);
+    vi.spyOn(database, 'transaction').mockImplementation((async () => {
+      const trx = await openTransaction();
+      const commit = trx.commit.bind(trx);
+      trx.commit = (async () => {
+        await commit();
+        throw commitFailure;
+      }) as unknown as typeof trx.commit;
+      trx.rollback = (async () => {
+        throw new Error('nothing left to roll back');
+      }) as unknown as typeof trx.rollback;
+      return trx;
+    }) as unknown as typeof database.transaction);
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+
+    await expect(
+      createJobCompletionStore(database).completeWithinCardLimit(
+        'page-a',
+        OWNER,
+        { cardCount: 10 },
+        100
+      )
+    ).rejects.toBe(commitFailure);
+  });
 });

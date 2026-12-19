@@ -70,7 +70,14 @@ export function createJobCompletionStore(database: Knex): JobCompletionStore {
         await trx.rollback();
         return { job: undefined, overLimit: true };
       } catch (error) {
-        await trx.rollback();
+        try {
+          await trx.rollback();
+        } catch (rollbackError) {
+          console.error(
+            '[createJobCompletionStore] rollback after a failed completion also failed',
+            rollbackError
+          );
+        }
         throw error;
       }
     },
