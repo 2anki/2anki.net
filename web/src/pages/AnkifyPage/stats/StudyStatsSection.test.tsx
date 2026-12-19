@@ -87,7 +87,7 @@ describe('StudyStatsSection', () => {
     expect(screen.getByText('daily average')).toBeVisible();
     expect(screen.getByText('60')).toBeVisible();
     expect(screen.getByText('reviews this year')).toBeVisible();
-    expect(screen.getByText('By deck')).toBeVisible();
+    expect(await screen.findByText('By deck')).toBeVisible();
     expect(screen.queryByText(/No reviews yet/)).not.toBeInTheDocument();
     expect(screen.queryByText('reviewed today')).not.toBeInTheDocument();
   });

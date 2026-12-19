@@ -1,4 +1,4 @@
-import { Fragment } from 'react';
+import { Fragment, Suspense } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import sharedStyles from '../../../styles/shared.module.css';
@@ -6,8 +6,13 @@ import styles from './StudyStatsSection.module.css';
 import { Backend } from '../../../lib/backend/Backend';
 import { useAnkifyStats } from './useAnkifyStats';
 import ReviewStreakHeatmap from './ReviewStreakHeatmap';
-import DeckBreakdownChart from './DeckBreakdownChart';
 import { AnkifyStatsConnected } from './types';
+import { lazyWithRetry } from '../../../lib/chunkReload';
+
+const DeckBreakdownChart = lazyWithRetry(
+  () => import('./DeckBreakdownChart'),
+  './pages/AnkifyPage/stats/DeckBreakdownChart'
+);
 
 const THIN_SPACE = ' ';
 
@@ -89,7 +94,11 @@ function ConnectedStats({ stats }: Readonly<{ stats: AnkifyStatsConnected }>) {
         )}
       </div>
       <div className={sharedStyles.surfaceDivider} />
-      <DeckBreakdownChart decks={stats.decks} />
+      <Suspense
+        fallback={<p className={styles.stateText}>{t('stats.reading')}</p>}
+      >
+        <DeckBreakdownChart decks={stats.decks} />
+      </Suspense>
     </>
   );
 }
