@@ -281,6 +281,43 @@ async function discardBuiltDeck(
   }
 }
 
+async function replaceEarlierDecksOfPage(
+  storage: StorageHandler,
+  uploadRepository: UploadRepository,
+  pageId: string,
+  owner: string | number,
+  keptKey: string,
+  logPrefix: string
+): Promise<void> {
+  let earlierDecks: { key: string }[];
+  try {
+    earlierDecks = await uploadRepository.findAllByObjectIdAndOwner(
+      pageId,
+      Number(owner)
+    );
+  } catch (error) {
+    console.error(
+      `${logPrefix} failed to find earlier decks of the page`,
+      error
+    );
+    return;
+  }
+  for (const earlier of earlierDecks) {
+    if (earlier.key === keptKey) {
+      continue;
+    }
+    try {
+      await storage.delete(earlier.key);
+      await uploadRepository.deleteUpload(Number(owner), earlier.key);
+    } catch (error) {
+      console.error(`${logPrefix} failed to remove an earlier deck`, {
+        key: earlier.key,
+        error,
+      });
+    }
+  }
+}
+
 export default async function performConversion(
   database: Knex,
   {
@@ -545,6 +582,14 @@ export default async function performConversion(
       }
       return;
     }
+    await replaceEarlierDecksOfPage(
+      storage,
+      uploadRepository,
+      id,
+      owner,
+      key,
+      logPrefix
+    );
 
     void recordConversionTelemetry(
       database,

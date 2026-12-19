@@ -94,10 +94,9 @@ describe('BuildDeckForJobUseCase', () => {
 
     expect(CardGenerator).not.toHaveBeenCalled();
     expect(exporter.configure).not.toHaveBeenCalled();
-    expect(uploadRepository.findAllByObjectIdAndOwner).not.toHaveBeenCalled();
   });
 
-  describe('prior-upload prune on re-conversion', () => {
+  describe('saving the built deck', () => {
     const MockCardGenerator = CardGenerator as MockedClass<
       typeof CardGenerator
     >;
@@ -112,7 +111,7 @@ describe('BuildDeckForJobUseCase', () => {
       mockReadFile.mockResolvedValue(Buffer.from('apkg-bytes'));
     });
 
-    it('deletes the S3 object and DB row for every prior upload after inserting the new one', async () => {
+    it('leaves earlier decks of the page in place, since the new one is not counted yet', async () => {
       const storage = {
         uniqify: vi.fn().mockReturnValue('new-key.apkg'),
         uploadFile: vi.fn().mockResolvedValue(undefined),
@@ -121,39 +120,24 @@ describe('BuildDeckForJobUseCase', () => {
       const uploadRepository = buildUploadRepository();
       uploadRepository.findAllByObjectIdAndOwner.mockResolvedValue([
         { id: 1, owner: 7, key: 'old-1.apkg', object_id: 'page-x' } as Uploads,
-        { id: 2, owner: 7, key: 'old-2.apkg', object_id: 'page-x' } as Uploads,
       ]);
 
-      const useCase = new BuildDeckForJobUseCase(
-        jobRepository,
-        uploadRepository
+      await new BuildDeckForJobUseCase(jobRepository, uploadRepository).execute(
+        {
+          isPaying: false,
+          bl,
+          exporter,
+          decks: [{ cards: [{}] }] as unknown as Deck[],
+          ws,
+          settings,
+          storage,
+          id: 'page-x',
+          owner: '7',
+        }
       );
-      await useCase.execute({
-        isPaying: false,
-        bl,
-        exporter,
-        decks: [{ cards: [{}] }] as unknown as Deck[],
-        ws,
-        settings,
-        storage,
-        id: 'page-x',
-        owner: '7',
-      });
 
-      expect(uploadRepository.findAllByObjectIdAndOwner).toHaveBeenCalledWith(
-        'page-x',
-        7
-      );
-      expect(storage.delete).toHaveBeenCalledWith('old-1.apkg');
-      expect(storage.delete).toHaveBeenCalledWith('old-2.apkg');
-      expect(uploadRepository.deleteUpload).toHaveBeenCalledWith(
-        7,
-        'old-1.apkg'
-      );
-      expect(uploadRepository.deleteUpload).toHaveBeenCalledWith(
-        7,
-        'old-2.apkg'
-      );
+      expect(storage.delete).not.toHaveBeenCalled();
+      expect(uploadRepository.deleteUpload).not.toHaveBeenCalled();
     });
 
     it.each([
@@ -215,76 +199,6 @@ describe('BuildDeckForJobUseCase', () => {
         filename: expect.any(String),
         size_mb: 1,
       });
-    });
-
-    it('makes no prune calls when there are no prior uploads', async () => {
-      const storage = {
-        uniqify: vi.fn().mockReturnValue('new-key.apkg'),
-        uploadFile: vi.fn().mockResolvedValue(undefined),
-        delete: vi.fn().mockResolvedValue(true),
-      } as unknown as StorageHandler;
-      const uploadRepository = buildUploadRepository();
-
-      const useCase = new BuildDeckForJobUseCase(
-        jobRepository,
-        uploadRepository
-      );
-      await useCase.execute({
-        isPaying: false,
-        bl,
-        exporter,
-        decks: [{ cards: [{}] }] as unknown as Deck[],
-        ws,
-        settings,
-        storage,
-        id: 'page-x',
-        owner: '7',
-      });
-
-      expect(storage.delete).not.toHaveBeenCalled();
-      expect(uploadRepository.deleteUpload).not.toHaveBeenCalled();
-    });
-
-    it('keeps going when a prune step throws (best-effort cleanup)', async () => {
-      const storage = {
-        uniqify: vi.fn().mockReturnValue('new-key.apkg'),
-        uploadFile: vi.fn().mockResolvedValue(undefined),
-        delete: vi
-          .fn()
-          .mockRejectedValueOnce(new Error('s3 boom'))
-          .mockResolvedValue(true),
-      } as unknown as StorageHandler;
-      const uploadRepository = buildUploadRepository();
-      uploadRepository.findAllByObjectIdAndOwner.mockResolvedValue([
-        { id: 1, owner: 7, key: 'old-1.apkg', object_id: 'page-x' } as Uploads,
-        { id: 2, owner: 7, key: 'old-2.apkg', object_id: 'page-x' } as Uploads,
-      ]);
-      const consoleErr = vi
-        .spyOn(console, 'error')
-        .mockImplementation(() => undefined);
-
-      const useCase = new BuildDeckForJobUseCase(
-        jobRepository,
-        uploadRepository
-      );
-      await useCase.execute({
-        isPaying: false,
-        bl,
-        exporter,
-        decks: [{ cards: [{}] }] as unknown as Deck[],
-        ws,
-        settings,
-        storage,
-        id: 'page-x',
-        owner: '7',
-      });
-
-      expect(storage.delete).toHaveBeenCalledWith('old-2.apkg');
-      expect(uploadRepository.deleteUpload).toHaveBeenCalledWith(
-        7,
-        'old-2.apkg'
-      );
-      consoleErr.mockRestore();
     });
   });
 });

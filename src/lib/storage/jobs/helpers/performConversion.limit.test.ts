@@ -38,6 +38,7 @@ import {
   OWNER,
   cardsUsed,
   createJobCompletionDatabase,
+  failCardUsageWrites,
   insertJob,
   jobStatus,
 } from '../../../../test/fakes/jobCompletionDatabase';
@@ -372,6 +373,117 @@ describe('performConversion — parallel conversions and the monthly limit', () 
           )
         );
       }
+    }
+  );
+});
+
+describe('performConversion — re-converting a page keeps the earlier deck until the new one is counted', () => {
+  let database: Knex;
+  const EARLIER_KEY = 'earlier-deck-key';
+
+  async function setCardsUsed(count: number) {
+    await database('users')
+      .where({ id: Number(OWNER) })
+      .update({ cards_used_this_month: count });
+  }
+
+  async function storeBuiltDeck() {
+    await database('uploads').insert({
+      owner: Number(OWNER),
+      object_id: PAGE_ID,
+      key: 'deck-key',
+    });
+  }
+
+  async function storedKeys(): Promise<string[]> {
+    const rows = await database('uploads').orderBy('id').select('key');
+    return rows.map((row: { key: string }) => row.key);
+  }
+
+  beforeEach(async () => {
+    vi.clearAllMocks();
+    vi.spyOn(console, 'info').mockImplementation(() => undefined);
+    vi.spyOn(console, 'debug').mockImplementation(() => undefined);
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    database = await createJobCompletionDatabase();
+    await database.schema.createTable('uploads', (t) => {
+      t.increments('id');
+      t.integer('owner');
+      t.string('object_id');
+      t.string('key');
+    });
+    await database('uploads').insert({
+      owner: Number(OWNER),
+      object_id: PAGE_ID,
+      key: EARLIER_KEY,
+    });
+    await insertJob(database, PAGE_ID, 'started');
+  });
+
+  afterEach(async () => {
+    vi.restoreAllMocks();
+    await database.destroy();
+  });
+
+  it.each([
+    ['free', false],
+    ['paying', true],
+  ])(
+    'replaces the earlier deck of a %s user once the new one is counted',
+    async (_label, paying) => {
+      deliverDeckOfCards(10, storeBuiltDeck);
+
+      await performConversion(database, request(paying));
+
+      expect(await jobStatus(database, PAGE_ID)).toBe('done');
+      expect(await storedKeys()).toEqual(['deck-key']);
+      expect(storage.delete).toHaveBeenCalledWith(EARLIER_KEY);
+      expect(storage.delete).not.toHaveBeenCalledWith('deck-key');
+    }
+  );
+
+  it('keeps the earlier deck when another conversion used the rest of the month during the build', async () => {
+    deliverDeckOfCards(60, async () => {
+      await storeBuiltDeck();
+      await setCardsUsed(MONTHLY_CARD_LIMIT);
+    });
+
+    await performConversion(database, request(false));
+
+    expect(await jobStatus(database, PAGE_ID)).toBe('failed');
+    expect(await storedKeys()).toEqual([EARLIER_KEY]);
+    expect(storage.delete).not.toHaveBeenCalledWith(EARLIER_KEY);
+  });
+
+  it('keeps the earlier deck when counting the new one fails', async () => {
+    deliverDeckOfCards(10, storeBuiltDeck);
+    await failCardUsageWrites(database);
+
+    await performConversion(database, request(false));
+
+    expect(await jobStatus(database, PAGE_ID)).toBe('failed');
+    expect(await storedKeys()).toEqual([EARLIER_KEY]);
+    expect(storage.delete).not.toHaveBeenCalledWith(EARLIER_KEY);
+  });
+
+  it.each([
+    ['free', false],
+    ['paying', true],
+  ])(
+    'keeps the earlier deck of a %s user who cancels the re-conversion',
+    async (_label, paying) => {
+      deliverDeckOfCards(10, async () => {
+        await storeBuiltDeck();
+        await database('jobs')
+          .where({ object_id: PAGE_ID })
+          .update({ status: 'cancelled' });
+      });
+
+      await performConversion(database, request(paying));
+
+      expect(await jobStatus(database, PAGE_ID)).toBe('cancelled');
+      expect(await storedKeys()).toEqual([EARLIER_KEY]);
+      expect(storage.delete).not.toHaveBeenCalledWith(EARLIER_KEY);
     }
   );
 });
