@@ -1,78 +1,114 @@
 import { vi, type Mocked } from 'vitest';
+import knex, { Knex } from 'knex';
 import JobService from './JobService';
-import JobRepository, { JobWithDownloadKey } from '../data_layer/JobRepository';
+import JobRepository from '../data_layer/JobRepository';
 
-function makeJob(
-  overrides: Partial<JobWithDownloadKey> = {}
-): JobWithDownloadKey {
-  return {
-    id: 42,
-    owner: '1',
-    object_id: 'obj',
-    status: 'done',
-    created_at: new Date(),
-    last_edited_time: new Date(),
-    title: 'Deck',
-    type: 'page',
-    job_reason_failure: '',
-    card_count: 1,
-    download_key: null,
-    upload_id: null,
-    ...overrides,
-  } as unknown as JobWithDownloadKey;
+async function makeDb(): Promise<Knex> {
+  const db = knex({
+    client: 'better-sqlite3',
+    connection: { filename: ':memory:' },
+    useNullAsDefault: true,
+  });
+  await db.schema.createTable('jobs', (t) => {
+    t.increments('id');
+    t.string('owner').notNullable();
+    t.string('object_id').notNullable();
+    t.string('title');
+    t.string('type');
+    t.string('status').notNullable();
+    t.timestamp('created_at');
+    t.timestamp('last_edited_time');
+    t.string('job_reason_failure');
+    t.integer('card_count');
+    t.text('conversion_report');
+    t.unique(['object_id', 'owner']);
+  });
+  await db.schema.createTable('uploads', (t) => {
+    t.increments('id');
+    t.integer('owner').notNullable();
+    t.string('key').notNullable();
+    t.string('object_id');
+  });
+  return db;
 }
 
 describe('JobService.deleteJobById', () => {
-  let repository: Mocked<JobRepository>;
+  let db: Knex;
   let service: JobService;
 
-  beforeEach(() => {
-    repository = {
-      getJobsByOwner: vi.fn(),
-      deleteJob: vi.fn().mockResolvedValue(1),
-    } as unknown as Mocked<JobRepository>;
-    service = new JobService(repository);
+  beforeEach(async () => {
+    db = await makeDb();
+    service = new JobService(new JobRepository(db));
+    await db('jobs').insert([
+      { id: 42, owner: '1', object_id: 'page-a', status: 'done', title: 'A' },
+      { id: 43, owner: '1', object_id: 'page-b', status: 'started' },
+      {
+        id: 44,
+        owner: '1',
+        object_id: 'page-c',
+        status: 'step2_extracting',
+      },
+      { id: 50, owner: '2', object_id: 'page-a', status: 'done' },
+    ]);
+    await db('uploads').insert([
+      { id: 1, owner: 1, key: 'a-1.apkg', object_id: 'page-a' },
+      { id: 2, owner: 1, key: 'a-2.apkg', object_id: 'page-a' },
+      { id: 3, owner: 2, key: 'other.apkg', object_id: 'page-a' },
+    ]);
   });
 
-  it('returns the job (with download_key) after deleting it', async () => {
-    const job = makeJob({ download_key: 'k.apkg' });
-    repository.getJobsByOwner.mockResolvedValue([job]);
+  afterEach(async () => {
+    await db.destroy();
+  });
+
+  const remainingIds = async () =>
+    (await db('jobs').select('id').orderBy('id')).map((row) => row.id);
+
+  it('deletes the job and returns it with its latest download key', async () => {
+    const listed = (await service.getJobsByOwner('1')).find(
+      (job) => job.id === 42
+    );
 
     const result = await service.deleteJobById('42', '1');
 
-    expect(repository.deleteJob).toHaveBeenCalledWith('42', '1');
-    expect(result).toBe(job);
+    expect(result).toEqual(listed);
+    expect(result).toMatchObject({
+      id: 42,
+      download_key: 'a-2.apkg',
+      upload_id: 2,
+    });
+    expect(await remainingIds()).toEqual([43, 44, 50]);
   });
 
-  it('returns null when no matching job is found', async () => {
-    repository.getJobsByOwner.mockResolvedValue([]);
+  it("returns null and keeps another owner's job", async () => {
+    const result = await service.deleteJobById('50', '1');
 
-    const result = await service.deleteJobById('42', '1');
-
-    expect(repository.deleteJob).not.toHaveBeenCalled();
     expect(result).toBeNull();
+    expect(await remainingIds()).toEqual([42, 43, 44, 50]);
   });
 
-  it('throws when the job is still in progress', async () => {
-    repository.getJobsByOwner.mockResolvedValue([
-      makeJob({ status: 'started' }),
-    ]);
+  it.each([
+    '999',
+    '042',
+    ' 42',
+    '42.0',
+    '4.2e1',
+    '-42',
+    'abc',
+    '',
+    '99999999999',
+  ])('returns null and deletes nothing for id %j', async (id) => {
+    const result = await service.deleteJobById(id, '1');
 
-    await expect(service.deleteJobById('42', '1')).rejects.toThrow(
-      'Cannot delete job while it is in progress'
-    );
-    expect(repository.deleteJob).not.toHaveBeenCalled();
+    expect(result).toBeNull();
+    expect(await remainingIds()).toEqual([42, 43, 44, 50]);
   });
 
-  it('throws when the job is in a step status', async () => {
-    repository.getJobsByOwner.mockResolvedValue([
-      makeJob({ status: 'step2_extracting' }),
-    ]);
-
-    await expect(service.deleteJobById('42', '1')).rejects.toThrow(
+  it.each(['43', '44'])('refuses to delete in-progress job %s', async (id) => {
+    await expect(service.deleteJobById(id, '1')).rejects.toThrow(
       'Cannot delete job while it is in progress'
     );
-    expect(repository.deleteJob).not.toHaveBeenCalled();
+    expect(await remainingIds()).toEqual([42, 43, 44, 50]);
   });
 });
 
