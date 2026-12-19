@@ -186,21 +186,39 @@ export interface AnkifyMediaResponse {
   data: Buffer;
 }
 
-export type AnkifyMediaFetcher = (url: string) => Promise<AnkifyMediaResponse>;
+export type AnkifyMediaFetcher = (
+  url: string,
+  remainingBudgetMs: number
+) => Promise<AnkifyMediaResponse>;
+
+export const ANKIFY_MEDIA_IDLE_TIMEOUT_MS = 30_000;
+
+export const ANKIFY_SYNC_MEDIA_BUDGET_MS = 3 * 60 * 1000;
+
+const MEDIA_BUDGET_SPENT_MESSAGE =
+  'skipped, this sync has used its media download time';
 
 export const createGuardedMediaFetcher =
   (limits: MediaDownloadLimits): AnkifyMediaFetcher =>
-  async (url) => {
-    const data = await downloadMediaOrSkip(url, limits);
+  async (url, remainingBudgetMs) => {
+    const data = await downloadMediaOrSkip(url, {
+      ...limits,
+      deadlineMs: Math.min(limits.deadlineMs, remainingBudgetMs),
+    });
     if (data == null) {
       throw new Error('media file expired or missing (HTTP 403/404)');
     }
-    return { status: 200, data: Buffer.from(data) };
+    return { status: 200, data };
   };
 
-const guardedMediaFetcher = createGuardedMediaFetcher(
-  NOTION_FILE_DOWNLOAD_LIMITS
-);
+const guardedMediaFetcher = createGuardedMediaFetcher({
+  ...NOTION_FILE_DOWNLOAD_LIMITS,
+  idleTimeoutMs: ANKIFY_MEDIA_IDLE_TIMEOUT_MS,
+});
+
+interface MediaBudget {
+  readonly endsAt: number;
+}
 
 export type AnkifyZeroReasonCode =
   | 'empty_page'
@@ -561,6 +579,9 @@ export class SyncNotionPageToRacUseCase {
     await this.ensureModelsForOverrides(ac, client, overridesByPage);
 
     const existingMediaNames = await this.loadExistingMediaNames(ac);
+    const mediaBudget: MediaBudget = {
+      endsAt: Date.now() + ANKIFY_SYNC_MEDIA_BUDGET_MS,
+    };
     const prefilter = await this.buildModTimePrefilter(ac, client, cards);
 
     for (const card of cards) {
@@ -572,6 +593,7 @@ export class SyncNotionPageToRacUseCase {
         input,
         result,
         existingMediaNames,
+        mediaBudget,
         deckName: this.cardDeckName(parentDeckName, card),
         overrides: this.overridesForCard(
           overridesByPage,
@@ -936,7 +958,8 @@ export class SyncNotionPageToRacUseCase {
     ac: AnkiConnectClient,
     card: WalkedNotionFlashcard,
     result: SyncNotionPageResult,
-    existingMediaNames: Set<string>
+    existingMediaNames: Set<string>,
+    mediaBudget: MediaBudget
   ): Promise<void> {
     for (const ref of card.media) {
       if (ref.filename == null) {
@@ -945,7 +968,7 @@ export class SyncNotionPageToRacUseCase {
       if (existingMediaNames.has(ref.filename)) {
         continue;
       }
-      await this.uploadSingleMediaRef(ac, ref, result);
+      await this.uploadSingleMediaRef(ac, ref, result, mediaBudget);
       existingMediaNames.add(ref.filename);
     }
   }
@@ -953,13 +976,21 @@ export class SyncNotionPageToRacUseCase {
   private async uploadSingleMediaRef(
     ac: AnkiConnectClient,
     ref: WalkedNotionMediaRef,
-    result: SyncNotionPageResult
+    result: SyncNotionPageResult,
+    mediaBudget: MediaBudget
   ): Promise<void> {
     if (ref.filename == null) {
       return;
     }
+    const remainingBudgetMs = mediaBudget.endsAt - Date.now();
+    if (remainingBudgetMs <= 0) {
+      result.errors.push(
+        `${ref.kind} ${ref.block_id}: ${MEDIA_BUDGET_SPENT_MESSAGE}`
+      );
+      return;
+    }
     try {
-      const response = await this.mediaFetcher(ref.url);
+      const response = await this.mediaFetcher(ref.url, remainingBudgetMs);
       if (response.status < 200 || response.status >= 300) {
         throw new Error(`HTTP ${response.status}`);
       }
@@ -1038,6 +1069,7 @@ export class SyncNotionPageToRacUseCase {
     input: SyncNotionPageInput;
     result: SyncNotionPageResult;
     existingMediaNames: Set<string>;
+    mediaBudget: MediaBudget;
     deckName: string;
     overrides: AnkifyTemplateOverrides | null;
     existing: AnkifySyncMapping | null;
@@ -1052,6 +1084,7 @@ export class SyncNotionPageToRacUseCase {
       input,
       result,
       existingMediaNames,
+      mediaBudget,
       deckName,
       overrides,
       existing,
@@ -1063,7 +1096,13 @@ export class SyncNotionPageToRacUseCase {
       return;
     }
     try {
-      await this.uploadCardMedia(ac, card, result, existingMediaNames);
+      await this.uploadCardMedia(
+        ac,
+        card,
+        result,
+        existingMediaNames,
+        mediaBudget
+      );
       if (existing == null) {
         const ankiNoteId = await ac.addNote(
           this.buildBasicNote({

@@ -1,5 +1,7 @@
 import { vi, type Mock, type Mocked } from 'vitest';
 import {
+  ANKIFY_MEDIA_IDLE_TIMEOUT_MS,
+  ANKIFY_SYNC_MEDIA_BUDGET_MS,
   createGuardedMediaFetcher,
   isAnkifyClientOfflineSkip,
   isAnkifySyncAlreadyRunning,
@@ -203,7 +205,43 @@ describe('SyncNotionPageToRacUseCase media fetch limits', () => {
     });
   });
 
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  const runManualSync = (useCase: SyncNotionPageToRacUseCase) =>
+    useCase.execute({
+      owner: OWNER,
+      notionPageId: 'page-id',
+      trigger: 'manual',
+    });
+
+  const withMedia = (
+    media: { block_id: string; url: string; filename: string }[]
+  ) =>
+    (walkNotionPageForFlashcards as Mock).mockResolvedValue({
+      cards: [
+        {
+          notion_block_id: 'block-1',
+          front: 'Front text',
+          back: 'Back text',
+          notion_last_edited_at: new Date(),
+          media: media.map((m) => ({
+            ...m,
+            kind: 'image',
+            source: 'external',
+          })),
+        },
+      ],
+      diagnostic: {
+        blocks_scanned: 1,
+        blocks_matched: 1,
+        pattern_hits: { toggle: 1 },
+      },
+    });
+
   it('gives up on a media host that never answers, finishes the sync and frees its slot', async () => {
+    vi.useFakeTimers();
     mockAxiosGet.mockImplementation(() => new Promise(() => undefined));
     const repos = makeRepos();
     const ac = makeAnkiConnectStub();
@@ -215,13 +253,9 @@ describe('SyncNotionPageToRacUseCase media fetch limits', () => {
       createGuardedMediaFetcher({ maxBytes: 1024, deadlineMs: 50 })
     );
 
-    const result = expectSyncResult(
-      await useCase.execute({
-        owner: OWNER,
-        notionPageId: 'page-id',
-        trigger: 'manual',
-      })
-    );
+    const pending = runManualSync(useCase);
+    await vi.advanceTimersByTimeAsync(50);
+    const result = expectSyncResult(await pending);
 
     expect(ac.storeMediaFile).not.toHaveBeenCalled();
     expect(ac.addNote).toHaveBeenCalled();
@@ -229,6 +263,103 @@ describe('SyncNotionPageToRacUseCase media fetch limits', () => {
       'image img-ext: a remote file took longer than its 50 ms download limit',
     ]);
     expect(slots.tryTake({ owner: OWNER, background: false }).taken).toBe(true);
+  });
+
+  it('stops fetching stalled media once the per-sync media budget is spent', async () => {
+    vi.useFakeTimers();
+    withMedia([
+      {
+        block_id: 'img-a',
+        url: 'https://slow-images.example.com/a.png',
+        filename: 'ankify-img-a.png',
+      },
+      {
+        block_id: 'img-b',
+        url: 'https://slow-images.example.com/b.png',
+        filename: 'ankify-img-b.png',
+      },
+    ]);
+    const signals: AbortSignal[] = [];
+    mockAxiosGet.mockImplementation(
+      (_url: string, config: { signal: AbortSignal }) => {
+        signals.push(config.signal);
+        return new Promise(() => undefined);
+      }
+    );
+    const repos = makeRepos();
+    const ac = makeAnkiConnectStub();
+    const slots = new AnkifySyncSlots(1, 0);
+    const useCase = buildUseCase(repos, ac, slots);
+
+    const pending = runManualSync(useCase);
+    await vi.advanceTimersByTimeAsync(ANKIFY_SYNC_MEDIA_BUDGET_MS);
+    const result = expectSyncResult(await pending);
+
+    expect(mockAxiosGet).toHaveBeenCalledTimes(1);
+    expect(signals[0].aborted).toBe(true);
+    expect(ac.storeMediaFile).not.toHaveBeenCalled();
+    expect(ac.addNote).toHaveBeenCalled();
+    expect(result.errors).toEqual([
+      `image img-a: a remote file took longer than its ${ANKIFY_SYNC_MEDIA_BUDGET_MS} ms download limit`,
+      'image img-b: skipped, this sync has used its media download time',
+    ]);
+    expect(slots.tryTake({ owner: OWNER, background: false }).taken).toBe(true);
+  });
+
+  it('passes an idle timeout to the media request by default', async () => {
+    mockAxiosGet.mockResolvedValue({ status: 200, data: Buffer.from('PNG') });
+    const ac = makeAnkiConnectStub();
+
+    await runManualSync(
+      buildUseCase(makeRepos(), ac, new AnkifySyncSlots(1, 0))
+    );
+
+    expect(mockAxiosGet).toHaveBeenCalledWith(
+      EXTERNAL_IMAGE_URL,
+      expect.objectContaining({ timeout: ANKIFY_MEDIA_IDLE_TIMEOUT_MS })
+    );
+  });
+
+  it('records an expired Notion file (403) as an error and still adds the note', async () => {
+    const expired = Object.assign(
+      new Error('Request failed with status code 403'),
+      { isAxiosError: true, response: { status: 403 } }
+    );
+    mockAxiosGet.mockRejectedValue(expired);
+    const ac = makeAnkiConnectStub();
+
+    const result = expectSyncResult(
+      await runManualSync(
+        buildUseCase(makeRepos(), ac, new AnkifySyncSlots(1, 0))
+      )
+    );
+
+    expect(ac.addNote).toHaveBeenCalled();
+    expect(ac.storeMediaFile).not.toHaveBeenCalled();
+    expect(result.errors).toEqual([
+      'image img-ext: media file expired or missing (HTTP 403/404)',
+    ]);
+  });
+
+  it('stores a data: URL image without a network request', async () => {
+    const dataUrl = `data:image/png;base64,${Buffer.from('PNGDATA').toString('base64')}`;
+    withMedia([
+      { block_id: 'img-data', url: dataUrl, filename: 'ankify-img-data.png' },
+    ]);
+    const ac = makeAnkiConnectStub();
+
+    const result = expectSyncResult(
+      await runManualSync(
+        buildUseCase(makeRepos(), ac, new AnkifySyncSlots(1, 0))
+      )
+    );
+
+    expect(mockAxiosGet).not.toHaveBeenCalled();
+    expect(ac.storeMediaFile).toHaveBeenCalledWith({
+      filename: 'ankify-img-data.png',
+      data: Buffer.from('PNGDATA').toString('base64'),
+    });
+    expect(result.errors).toEqual([]);
   });
 
   it('records an oversized media file as an error and stores nothing', async () => {
@@ -255,9 +386,9 @@ describe('SyncNotionPageToRacUseCase media fetch limits', () => {
     );
 
     expect(ac.storeMediaFile).not.toHaveBeenCalled();
-    expect(result.errors).toHaveLength(1);
-    expect(result.errors[0]).toMatch(/^image img-ext: /);
-    expect(result.errors[0]).toMatch(/1024/);
+    expect(result.errors).toEqual([
+      'image img-ext: a remote file is over its 1024 byte download limit',
+    ]);
   });
 
   it('applies the Notion file size cap and an abort signal by default', async () => {

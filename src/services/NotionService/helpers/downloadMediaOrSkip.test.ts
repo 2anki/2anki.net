@@ -165,6 +165,15 @@ describe('downloadMediaOrSkip', () => {
     expect(mockedAxios.get).not.toHaveBeenCalled();
   });
 
+  test('rejects a data URI whose decoded bytes exceed maxBytes', async () => {
+    const payload = Buffer.from('eleven byte').toString('base64');
+
+    await expect(
+      downloadMediaOrSkip(`data:image/png;base64,${payload}`, LIMITS)
+    ).rejects.toBeInstanceOf(RemoteMediaTooLargeError);
+    expect(mockedAxios.get).not.toHaveBeenCalled();
+  });
+
   test('returns null for a data URI with no comma', async () => {
     const result = await downloadMediaOrSkip('data:image/png;base64', LIMITS);
     expect(result).toBeNull();

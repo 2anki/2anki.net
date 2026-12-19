@@ -1696,7 +1696,10 @@ describe('SyncNotionPageToRacUseCase', () => {
       trigger: 'manual',
     });
 
-    expect(externalFetch).toHaveBeenCalledWith('https://cdn.example.com/x.png');
+    expect(externalFetch).toHaveBeenCalledWith(
+      'https://cdn.example.com/x.png',
+      expect.any(Number)
+    );
     expect(ac.storeMediaFile).toHaveBeenCalledWith(
       expect.objectContaining({
         filename: 'ankify-img-ext.png',
@@ -1813,7 +1816,8 @@ describe('SyncNotionPageToRacUseCase', () => {
     });
 
     expect(sampleFetcher).toHaveBeenCalledWith(
-      'https://prod-files.notion.so/new.png?signed=1'
+      'https://prod-files.notion.so/new.png?signed=1',
+      expect.any(Number)
     );
     expect(ac.storeMediaFile).toHaveBeenCalledWith(
       expect.objectContaining({ filename: 'ankify-new.png' })
@@ -1874,7 +1878,8 @@ describe('SyncNotionPageToRacUseCase', () => {
     );
 
     expect(sampleFetcher).toHaveBeenCalledWith(
-      'https://prod-files.notion.so/fallback.png?signed=1'
+      'https://prod-files.notion.so/fallback.png?signed=1',
+      expect.any(Number)
     );
     expect(ac.storeMediaFile).toHaveBeenCalledWith(
       expect.objectContaining({ filename: 'ankify-fallback.png' })
