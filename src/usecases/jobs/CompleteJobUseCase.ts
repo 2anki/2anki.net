@@ -1,6 +1,4 @@
-import JobRepository from '../../data_layer/JobRepository';
-import Jobs from '../../data_layer/public/Jobs';
-import UsersRepository from '../../data_layer/UsersRepository';
+import type { JobCompletionStore } from '../../data_layer/createJobCompletionStore';
 import type { ConversionReport } from '../../services/NotionService/helpers/buildConversionReport';
 import {
   buildMonthlyLimitPartialPayload,
@@ -11,11 +9,14 @@ import {
   ResolvedDatabasePath,
 } from '../../services/NotionService/helpers/conversionTruncation';
 
+export type CompleteJobOutcome =
+  | 'completed'
+  | 'cancelled'
+  | 'deleted'
+  | 'already_done';
+
 export class CompleteJobUseCase {
-  constructor(
-    private readonly jobRepository: JobRepository,
-    private readonly usersRepository?: UsersRepository
-  ) {}
+  constructor(private readonly completionStore: JobCompletionStore) {}
 
   async execute(
     jobId: string,
@@ -31,17 +32,7 @@ export class CompleteJobUseCase {
     forbiddenBlockCount = 0,
     conversionReport?: ConversionReport,
     oversizedAssetCount = 0
-  ): Promise<Jobs | undefined> {
-    const job = await this.jobRepository.findJobById(jobId, owner);
-
-    if (!job) {
-      throw new Error('Job not found');
-    }
-
-    if (job.status === 'cancelled') {
-      return job;
-    }
-
+  ): Promise<CompleteJobOutcome> {
     const signalPayload =
       monthlyLimitPartial != null
         ? buildMonthlyLimitPartialPayload(monthlyLimitPartial)
@@ -56,19 +47,19 @@ export class CompleteJobUseCase {
             oversizedAssetCount
           );
 
-    const updated = await this.jobRepository.updateJobStatus(
+    const completed = await this.completionStore.completeAndCountCards(
       jobId,
       owner,
-      'done',
-      signalPayload,
-      cardCount,
-      conversionReport
+      { cardCount, description: signalPayload, conversionReport }
     );
-
-    if (this.usersRepository && cardCount > 0) {
-      await this.usersRepository.incrementCardUsage(owner, cardCount);
+    if (completed != null) {
+      return 'completed';
     }
 
-    return updated;
+    const current = await this.completionStore.findJob(jobId, owner);
+    if (current == null) {
+      return 'deleted';
+    }
+    return current.status === 'cancelled' ? 'cancelled' : 'already_done';
   }
 }

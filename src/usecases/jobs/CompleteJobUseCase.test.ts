@@ -1,63 +1,101 @@
-import { vi, type Mock } from 'vitest';
+import type { Knex } from 'knex';
 import { CompleteJobUseCase } from './CompleteJobUseCase';
-import JobRepository from '../../data_layer/JobRepository';
-import UsersRepository from '../../data_layer/UsersRepository';
+import { createJobCompletionStore } from '../../data_layer/createJobCompletionStore';
+import {
+  OWNER,
+  cardsUsed,
+  createJobCompletionDatabase,
+  insertJob,
+  jobStatus,
+} from '../../test/fakes/jobCompletionDatabase';
 
 describe('CompleteJobUseCase', () => {
-  it('marks the job as done instead of deleting it', async () => {
-    const updatedJob = {
-      id: 1,
-      object_id: 'page-1',
-      owner: 'user-a',
-      status: 'done',
-    };
+  let database: Knex;
+  let useCase: CompleteJobUseCase;
 
-    const jobRepository = {
-      findJobById: vi.fn().mockResolvedValue({
-        id: 1,
-        object_id: 'page-1',
-        owner: 'user-a',
-        status: 'started',
-      }),
-      updateJobStatus: vi.fn().mockResolvedValue(updatedJob),
-      deleteJob: vi.fn(),
-    } as unknown as JobRepository;
-
-    const useCase = new CompleteJobUseCase(jobRepository);
-    const result = await useCase.execute('page-1', 'user-a');
-
-    expect(jobRepository.updateJobStatus).toHaveBeenCalledWith(
-      'page-1',
-      'user-a',
-      'done',
-      undefined,
-      0,
-      undefined
-    );
-    expect(jobRepository.deleteJob).not.toHaveBeenCalled();
-    expect(result).toEqual(updatedJob);
+  beforeEach(async () => {
+    database = await createJobCompletionDatabase();
+    useCase = new CompleteJobUseCase(createJobCompletionStore(database));
+    await insertJob(database, 'page-1', 'step3_building_deck');
   });
 
-  it('passes the conversion report through to the done write', async () => {
-    const jobRepository = {
-      findJobById: vi.fn().mockResolvedValue({
-        id: 1,
-        object_id: 'page-1',
-        owner: 'user-a',
-        status: 'started',
-      }),
-      updateJobStatus: vi.fn().mockResolvedValue({ status: 'done' }),
-      deleteJob: vi.fn(),
-    } as unknown as JobRepository;
+  afterEach(async () => {
+    await database.destroy();
+  });
+
+  async function storedJob() {
+    return database('jobs')
+      .where({ object_id: 'page-1', owner: OWNER })
+      .first();
+  }
+
+  async function storedReason(): Promise<unknown> {
+    const row = await storedJob();
+    return JSON.parse(row.job_reason_failure);
+  }
+
+  it('marks the job as done with its card count and reports it completed', async () => {
+    const outcome = await useCase.execute('page-1', OWNER, 42);
+
+    expect(outcome).toBe('completed');
+    expect(await storedJob()).toMatchObject({
+      status: 'done',
+      card_count: 42,
+      job_reason_failure: null,
+    });
+  });
+
+  it('counts the delivered cards against the monthly allowance', async () => {
+    await useCase.execute('page-1', OWNER, 42);
+
+    expect(await cardsUsed(database)).toBe(42);
+  });
+
+  it('does not count anything for a deck with no cards', async () => {
+    await useCase.execute('page-1', OWNER, 0);
+
+    expect(await cardsUsed(database)).toBe(0);
+  });
+
+  it('counts the cards of a job completed twice only once', async () => {
+    const first = await useCase.execute('page-1', OWNER, 30);
+    const second = await useCase.execute('page-1', OWNER, 30);
+
+    expect(first).toBe('completed');
+    expect(second).toBe('already_done');
+    expect(await cardsUsed(database)).toBe(30);
+  });
+
+  it('leaves a cancelled job cancelled and counts nothing', async () => {
+    await database('jobs')
+      .where({ object_id: 'page-1' })
+      .update({ status: 'cancelled' });
+
+    const outcome = await useCase.execute('page-1', OWNER, 50);
+
+    expect(outcome).toBe('cancelled');
+    expect(await jobStatus(database, 'page-1')).toBe('cancelled');
+    expect(await cardsUsed(database)).toBe(0);
+  });
+
+  it('reports a job deleted from My decks as deleted and counts nothing', async () => {
+    await database('jobs').where({ object_id: 'page-1' }).delete();
+
+    const outcome = await useCase.execute('page-1', OWNER, 50);
+
+    expect(outcome).toBe('deleted');
+    expect(await cardsUsed(database)).toBe(0);
+  });
+
+  it('stores the conversion report with the done write', async () => {
     const report = {
       summary: { blocks_seen: 52, cards_created: 34, blocks_skipped: 3 },
       entries: [],
     };
 
-    const useCase = new CompleteJobUseCase(jobRepository);
     await useCase.execute(
       'page-1',
-      'user-a',
+      OWNER,
       34,
       undefined,
       0,
@@ -70,47 +108,23 @@ describe('CompleteJobUseCase', () => {
       report
     );
 
-    const reportArg = (jobRepository.updateJobStatus as Mock).mock.calls[0][5];
-    expect(reportArg).toEqual(report);
+    const row = await storedJob();
+    expect(JSON.parse(row.conversion_report)).toEqual(report);
   });
 
-  it('persists a dropped-assets signal payload when images were dropped', async () => {
-    const jobRepository = {
-      findJobById: vi.fn().mockResolvedValue({
-        id: 1,
-        object_id: 'page-1',
-        owner: 'user-a',
-        status: 'started',
-      }),
-      updateJobStatus: vi.fn().mockResolvedValue({ status: 'done' }),
-      deleteJob: vi.fn(),
-    } as unknown as JobRepository;
+  it('stores a dropped-assets signal when images were dropped', async () => {
+    await useCase.execute('page-1', OWNER, 12, undefined, 3);
 
-    const useCase = new CompleteJobUseCase(jobRepository);
-    await useCase.execute('page-1', 'user-a', 12, undefined, 3);
-
-    const payload = (jobRepository.updateJobStatus as Mock).mock.calls[0][3];
-    expect(JSON.parse(payload)).toEqual({
+    expect(await storedReason()).toEqual({
       code: 'notion_assets_dropped',
       dropped_assets: 3,
     });
   });
 
-  it('persists how many dropped assets were over a download limit', async () => {
-    const jobRepository = {
-      findJobById: vi.fn().mockResolvedValue({
-        id: 1,
-        object_id: 'page-1',
-        owner: 'user-a',
-        status: 'started',
-      }),
-      updateJobStatus: vi.fn().mockResolvedValue({ status: 'done' }),
-    } as unknown as JobRepository;
-
-    const useCase = new CompleteJobUseCase(jobRepository);
+  it('stores how many dropped assets were over a download limit', async () => {
     await useCase.execute(
       'page-1',
-      'user-a',
+      OWNER,
       12,
       undefined,
       3,
@@ -124,189 +138,43 @@ describe('CompleteJobUseCase', () => {
       2
     );
 
-    const payload = (jobRepository.updateJobStatus as Mock).mock.calls[0][3];
-    expect(JSON.parse(payload)).toEqual({
+    expect(await storedReason()).toEqual({
       code: 'notion_assets_dropped',
       dropped_assets: 3,
       oversized_assets: 2,
     });
   });
 
-  it('persists a guessed-columns signal payload when the mapping was inferred', async () => {
-    const jobRepository = {
-      findJobById: vi.fn().mockResolvedValue({
-        id: 1,
-        object_id: 'page-1',
-        owner: 'user-a',
-        status: 'started',
-      }),
-      updateJobStatus: vi.fn().mockResolvedValue({ status: 'done' }),
-      deleteJob: vi.fn(),
-    } as unknown as JobRepository;
-
-    const useCase = new CompleteJobUseCase(jobRepository);
-    await useCase.execute('page-1', 'user-a', 12, undefined, 0, {
+  it('stores a guessed-columns signal when the mapping was inferred', async () => {
+    await useCase.execute('page-1', OWNER, 12, undefined, 0, {
       frontField: 'Notes',
       backField: 'Tags',
     });
 
-    const payload = (jobRepository.updateJobStatus as Mock).mock.calls[0][3];
-    expect(JSON.parse(payload)).toEqual({
+    expect(await storedReason()).toEqual({
       code: 'notion_columns_guessed',
       front_field: 'Notes',
       back_field: 'Tags',
     });
   });
 
-  it('increments the user card counter when usersRepository is provided', async () => {
-    const jobRepository = {
-      findJobById: vi.fn().mockResolvedValue({
-        id: 1,
-        object_id: 'page-1',
-        owner: 'user-a',
-        status: 'started',
-      }),
-      updateJobStatus: vi.fn().mockResolvedValue({ status: 'done' }),
-    } as unknown as JobRepository;
-    const usersRepository = {
-      incrementCardUsage: vi.fn().mockResolvedValue(1),
-    } as unknown as UsersRepository;
-
-    const useCase = new CompleteJobUseCase(jobRepository, usersRepository);
-    await useCase.execute('page-1', 'user-a', 42);
-
-    expect(usersRepository.incrementCardUsage).toHaveBeenCalledWith(
-      'user-a',
-      42
-    );
-  });
-
-  it('does not increment when card count is zero', async () => {
-    const jobRepository = {
-      findJobById: vi.fn().mockResolvedValue({
-        id: 1,
-        object_id: 'page-1',
-        owner: 'user-a',
-        status: 'started',
-      }),
-      updateJobStatus: vi.fn().mockResolvedValue({ status: 'done' }),
-    } as unknown as JobRepository;
-    const usersRepository = {
-      incrementCardUsage: vi.fn(),
-    } as unknown as UsersRepository;
-
-    const useCase = new CompleteJobUseCase(jobRepository, usersRepository);
-    await useCase.execute('page-1', 'user-a', 0);
-
-    expect(usersRepository.incrementCardUsage).not.toHaveBeenCalled();
-  });
-
-  it('does not increment when the job was already cancelled', async () => {
-    const cancelled = {
-      id: 1,
-      object_id: 'page-1',
-      owner: 'user-a',
-      status: 'cancelled',
-    };
-    const jobRepository = {
-      findJobById: vi.fn().mockResolvedValue(cancelled),
-      updateJobStatus: vi.fn(),
-    } as unknown as JobRepository;
-    const usersRepository = {
-      incrementCardUsage: vi.fn(),
-    } as unknown as UsersRepository;
-
-    const useCase = new CompleteJobUseCase(jobRepository, usersRepository);
-    await useCase.execute('page-1', 'user-a', 50);
-
-    expect(usersRepository.incrementCardUsage).not.toHaveBeenCalled();
-  });
-
-  it('returns the job unchanged when already cancelled', async () => {
-    const cancelledJob = {
-      id: 1,
-      object_id: 'page-1',
-      owner: 'user-a',
-      status: 'cancelled',
-    };
-
-    const jobRepository = {
-      findJobById: vi.fn().mockResolvedValue(cancelledJob),
-      updateJobStatus: vi.fn(),
-    } as unknown as JobRepository;
-
-    const useCase = new CompleteJobUseCase(jobRepository);
-    const result = await useCase.execute('page-1', 'user-a');
-
-    expect(jobRepository.updateJobStatus).not.toHaveBeenCalled();
-    expect(result).toEqual(cancelledJob);
-  });
-
-  it('persists a namespaced truncation payload on done', async () => {
-    const jobRepository = {
-      findJobById: vi.fn().mockResolvedValue({
-        id: 1,
-        object_id: 'page-1',
-        owner: 'user-a',
-        status: 'started',
-      }),
-      updateJobStatus: vi.fn().mockResolvedValue({ status: 'done' }),
-    } as unknown as JobRepository;
-
-    const useCase = new CompleteJobUseCase(jobRepository);
-    await useCase.execute('page-1', 'user-a', 42, {
+  it('stores a namespaced truncation signal', async () => {
+    await useCase.execute('page-1', OWNER, 42, {
       blocksConverted: 100,
       subDeckRulesSkipped: true,
     });
 
-    const description = (jobRepository.updateJobStatus as Mock).mock
-      .calls[0][3];
-    expect(JSON.parse(description)).toEqual({
+    expect(await storedReason()).toEqual({
       code: 'notion_truncated',
       blocks_converted: 100,
       sub_deck_rules_skipped: true,
     });
   });
 
-  it('leaves the failure reason untouched when there is no truncation', async () => {
-    const jobRepository = {
-      findJobById: vi.fn().mockResolvedValue({
-        id: 1,
-        object_id: 'page-1',
-        owner: 'user-a',
-        status: 'started',
-      }),
-      updateJobStatus: vi.fn().mockResolvedValue({ status: 'done' }),
-    } as unknown as JobRepository;
-
-    const useCase = new CompleteJobUseCase(jobRepository);
-    await useCase.execute('page-1', 'user-a', 42);
-
-    expect(jobRepository.updateJobStatus).toHaveBeenCalledWith(
-      'page-1',
-      'user-a',
-      'done',
-      undefined,
-      42,
-      undefined
-    );
-  });
-
-  it('persists a monthly_limit_partial payload that takes precedence over the notion signal', async () => {
-    const jobRepository = {
-      findJobById: vi.fn().mockResolvedValue({
-        id: 1,
-        object_id: 'page-1',
-        owner: 'user-a',
-        status: 'started',
-      }),
-      updateJobStatus: vi.fn().mockResolvedValue({ status: 'done' }),
-    } as unknown as JobRepository;
-
-    const useCase = new CompleteJobUseCase(jobRepository);
+  it('stores a monthly_limit_partial signal that takes precedence over the notion signal', async () => {
     await useCase.execute(
       'page-1',
-      'user-a',
+      OWNER,
       100,
       { blocksConverted: 40, subDeckRulesSkipped: true },
       0,
@@ -319,8 +187,7 @@ describe('CompleteJobUseCase', () => {
       }
     );
 
-    const payload = (jobRepository.updateJobStatus as Mock).mock.calls[0][3];
-    expect(JSON.parse(payload)).toEqual({
+    expect(await storedReason()).toEqual({
       code: 'monthly_limit_partial',
       cards_delivered: 100,
       cards_held_back: 25,
@@ -329,35 +196,16 @@ describe('CompleteJobUseCase', () => {
     });
   });
 
-  it('names the per-deck cap in the partial payload of a throwaway-email deck', async () => {
-    const jobRepository = {
-      findJobById: vi.fn().mockResolvedValue({
-        id: 1,
-        object_id: 'page-1',
-        owner: 'user-a',
-        status: 'started',
-      }),
-      updateJobStatus: vi.fn().mockResolvedValue({ status: 'done' }),
-    } as unknown as JobRepository;
+  it('names the per-deck cap in the partial signal of a throwaway-email deck', async () => {
+    await useCase.execute('page-1', OWNER, 21, undefined, 0, undefined, {
+      cardsDelivered: 21,
+      cardsHeldBack: 9,
+      limit: 100,
+      resetOn: '2026-08-01T00:00:00.000Z',
+      deckCap: 21,
+    });
 
-    await new CompleteJobUseCase(jobRepository).execute(
-      'page-1',
-      'user-a',
-      21,
-      undefined,
-      0,
-      undefined,
-      {
-        cardsDelivered: 21,
-        cardsHeldBack: 9,
-        limit: 100,
-        resetOn: '2026-08-01T00:00:00.000Z',
-        deckCap: 21,
-      }
-    );
-
-    const payload = (jobRepository.updateJobStatus as Mock).mock.calls[0][3];
-    expect(JSON.parse(payload)).toMatchObject({
+    expect(await storedReason()).toMatchObject({
       code: 'monthly_limit_partial',
       cards_delivered: 21,
       cards_held_back: 9,
@@ -365,21 +213,10 @@ describe('CompleteJobUseCase', () => {
     });
   });
 
-  it('persists a resolved-database-path signal payload when no other signal fires', async () => {
-    const jobRepository = {
-      findJobById: vi.fn().mockResolvedValue({
-        id: 1,
-        object_id: 'page-1',
-        owner: 'user-a',
-        status: 'started',
-      }),
-      updateJobStatus: vi.fn().mockResolvedValue({ status: 'done' }),
-    } as unknown as JobRepository;
-
-    const useCase = new CompleteJobUseCase(jobRepository);
+  it('stores a resolved-database-path signal when no other signal fires', async () => {
     await useCase.execute(
       'page-1',
-      'user-a',
+      OWNER,
       12,
       undefined,
       0,
@@ -388,28 +225,16 @@ describe('CompleteJobUseCase', () => {
       { viaPageLinkSelfHeal: true }
     );
 
-    const payload = (jobRepository.updateJobStatus as Mock).mock.calls[0][3];
-    expect(JSON.parse(payload)).toEqual({
+    expect(await storedReason()).toEqual({
       code: 'notion_database_resolved',
       via_page_link_selfheal: true,
     });
   });
 
-  it('persists an unsupported-blocks signal payload when block types were skipped', async () => {
-    const jobRepository = {
-      findJobById: vi.fn().mockResolvedValue({
-        id: 1,
-        object_id: 'page-1',
-        owner: 'user-a',
-        status: 'started',
-      }),
-      updateJobStatus: vi.fn().mockResolvedValue({ status: 'done' }),
-    } as unknown as JobRepository;
-
-    const useCase = new CompleteJobUseCase(jobRepository);
+  it('stores an unsupported-blocks signal when block types were skipped', async () => {
     await useCase.execute(
       'page-1',
-      'user-a',
+      OWNER,
       12,
       undefined,
       0,
@@ -419,21 +244,9 @@ describe('CompleteJobUseCase', () => {
       { child_database: 2 }
     );
 
-    const payload = (jobRepository.updateJobStatus as Mock).mock.calls[0][3];
-    expect(JSON.parse(payload)).toEqual({
+    expect(await storedReason()).toEqual({
       code: 'notion_unsupported_blocks',
       unsupported_blocks: { child_database: 2 },
     });
-  });
-
-  it('throws when the job does not exist', async () => {
-    const jobRepository = {
-      findJobById: vi.fn().mockResolvedValue(null),
-    } as unknown as JobRepository;
-
-    const useCase = new CompleteJobUseCase(jobRepository);
-    await expect(useCase.execute('missing', 'user-a')).rejects.toThrow(
-      'Job not found'
-    );
   });
 });

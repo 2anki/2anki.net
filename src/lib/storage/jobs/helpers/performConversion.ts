@@ -17,6 +17,7 @@ import { SetJobFailedUseCase } from '../../../../usecases/jobs/SetJobFailedUseCa
 import { persistJobFailureWithRetry } from './persistJobFailureWithRetry';
 import { BuildDeckForJobUseCase } from '../../../../usecases/jobs/BuildDeckForJobUseCase';
 import { CompleteJobUseCase } from '../../../../usecases/jobs/CompleteJobUseCase';
+import { createJobCompletionStore } from '../../../../data_layer/createJobCompletionStore';
 import { buildConversionReport } from '../../../../services/NotionService/helpers/buildConversionReport';
 import { countDuplicateGuids } from '../../../anki/countDuplicateGuids';
 import { NotifyUserUseCase } from '../../../../usecases/jobs/NotifyUserUseCase';
@@ -444,8 +445,10 @@ export default async function performConversion(
       isPaying,
     });
 
-    const completeJob = new CompleteJobUseCase(jobRepository, usersRepository);
-    await completeJob.execute(
+    const completeJob = new CompleteJobUseCase(
+      createJobCompletionStore(database)
+    );
+    const completion = await completeJob.execute(
       id,
       owner,
       deliveredCardCount,
@@ -479,6 +482,10 @@ export default async function performConversion(
       }),
       bl.oversizedAssetCount
     );
+    if (completion !== 'completed') {
+      console.info(`${logPrefix} completion skipped reason=${completion}`);
+      return;
+    }
 
     void recordConversionTelemetry(
       database,

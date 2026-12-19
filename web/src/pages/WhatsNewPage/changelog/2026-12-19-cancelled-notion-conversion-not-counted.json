@@ -1,0 +1,6 @@
+{
+  "id": "2026-12-19-cancelled-notion-conversion-not-counted",
+  "date": "2026-12-19",
+  "type": "fix",
+  "title": "A Notion conversion you cancel sends no deck email and uses no monthly cards, and one conversion never counts twice"
+}
