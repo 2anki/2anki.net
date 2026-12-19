@@ -129,3 +129,21 @@ describe('AnkifySyncMappingsRepository — upsert carries content_hash', () => {
     );
   });
 });
+
+describe('AnkifySyncMappingsRepository — updateContentHash', () => {
+  test('writes only content_hash for the one mapping, leaving last_synced_at alone', async () => {
+    const where = vi.fn().mockResolvedValue(1);
+    const update = vi.fn().mockReturnValue({ where });
+    const knex = vi.fn().mockReturnValue({ update });
+    const repo = new AnkifySyncMappingsRepository(knex as never);
+
+    await repo.updateContentHash(17, 'block-1', 'abc123');
+
+    expect(knex).toHaveBeenCalledWith('ankify_sync_mappings');
+    expect(update).toHaveBeenCalledWith({ content_hash: 'abc123' });
+    expect(where).toHaveBeenCalledWith({
+      ankify_client_id: 17,
+      source_id: 'block-1',
+    });
+  });
+});

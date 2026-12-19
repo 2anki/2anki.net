@@ -1280,7 +1280,13 @@ export class SyncNotionPageToRacUseCase {
       return;
     }
 
-    if (existing.content_hash !== contentHash) {
+    if (existing.content_hash !== contentHash && ankiContentDiffers) {
+      await this.mappings.updateContentHash(
+        client.id,
+        card.notion_block_id,
+        contentHash
+      );
+    } else if (existing.content_hash !== contentHash) {
       await this.mappings.upsert({
         ankify_client_id: client.id,
         source_id: card.notion_block_id,

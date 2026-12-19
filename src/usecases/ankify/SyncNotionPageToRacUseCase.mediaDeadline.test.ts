@@ -98,6 +98,7 @@ const makeRepos = () => ({
   mappings: {
     findBySourceId: vi.fn(async () => null),
     upsert: vi.fn(),
+    updateContentHash: vi.fn(),
   } as unknown as Mocked<AnkifySyncMappingsRepositoryInterface>,
   conflicts: {
     hasPending: vi.fn(async () => false),
@@ -334,8 +335,40 @@ describe('SyncNotionPageToRacUseCase media fetch limits', () => {
         return mapping;
       }
     );
+    (repos.mappings.updateContentHash as Mock).mockImplementation(
+      async (_clientId: number, sourceId: string, contentHash: string) => {
+        const mapping = stored.get(sourceId);
+        if (mapping != null) {
+          stored.set(sourceId, { ...mapping, content_hash: contentHash });
+        }
+      }
+    );
     return stored;
   };
+
+  const ankiNoteWith = (back: string, mod: number) => ({
+    fields: {
+      Front: { value: 'Front text' },
+      Back: { value: back },
+    },
+    mod,
+  });
+
+  const withAnkiNote = (
+    ac: AnkiConnectClient,
+    note: ReturnType<typeof ankiNoteWith>
+  ) => {
+    const stub = ac as unknown as Record<string, Mock>;
+    stub.apiReflect.mockResolvedValue(['notesModTime']);
+    stub.notesModTime.mockImplementation(async (ids: number[]) =>
+      ids.map((noteId) => ({ noteId, mod: note.mod }))
+    );
+    stub.notesInfo.mockImplementation(async (ids: number[]) =>
+      ids.map((noteId) => ({ noteId, ...note }))
+    );
+  };
+
+  const secondsAt = (iso: string) => Math.floor(new Date(iso).getTime() / 1000);
 
   const withModTimeAnki = (ac: AnkiConnectClient) => {
     const stub = ac as unknown as Record<string, Mock>;
@@ -426,6 +459,135 @@ describe('SyncNotionPageToRacUseCase media fetch limits', () => {
         content_hash: hashCardContent('Front text', 'Back text'),
       })
     );
+
+    vi.setSystemTime(new Date('2026-06-01T02:00:00Z'));
+    mockAxiosGet.mockReset();
+    (ac.notesInfo as Mock).mockClear();
+
+    const third = expectSyncResult(await runManualSync(useCase));
+
+    expect(mockAxiosGet).not.toHaveBeenCalled();
+    expect(ac.notesInfo).not.toHaveBeenCalled();
+    expect(ac.addNote).toHaveBeenCalledTimes(1);
+    expect(third).toMatchObject({ created: 0, unchanged: 1, errors: [] });
+  });
+
+  it('fetches idle-timed-out media again on the next sync', async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-06-01T00:00:00Z'));
+    withEditedEarlierMedia([
+      {
+        block_id: 'img-a',
+        url: 'https://slow-images.example.com/a.png',
+        filename: 'ankify-img-a.png',
+      },
+    ]);
+    const idleTimeout = Object.assign(
+      new Error('timeout of 30000ms exceeded'),
+      {
+        isAxiosError: true,
+        code: 'ECONNABORTED',
+      }
+    );
+    mockAxiosGet.mockRejectedValue(idleTimeout);
+    const repos = makeRepos();
+    withMappingStore(repos);
+    const ac = makeAnkiConnectStub();
+    withModTimeAnki(ac);
+    const useCase = buildUseCase(repos, ac, new AnkifySyncSlots(1, 0));
+    const realHash = hashCardContent('Front text', 'Back text');
+
+    await runManualSync(useCase);
+
+    expect(repos.mappings.upsert).toHaveBeenCalledWith(
+      expect.objectContaining({ content_hash: `media-pending:${realHash}` })
+    );
+
+    vi.setSystemTime(new Date('2026-06-01T01:00:00Z'));
+    mockAxiosGet.mockReset();
+    mockAxiosGet.mockResolvedValue({ status: 200, data: Buffer.from('PNG') });
+
+    const second = expectSyncResult(await runManualSync(useCase));
+
+    expect(mockAxiosGet).toHaveBeenCalledWith(
+      'https://slow-images.example.com/a.png',
+      expect.anything()
+    );
+    expect(ac.storeMediaFile).toHaveBeenCalledWith({
+      filename: 'ankify-img-a.png',
+      data: Buffer.from('PNG').toString('base64'),
+    });
+    expect(ac.addNote).toHaveBeenCalledTimes(1);
+    expect(second).toMatchObject({ created: 0, unchanged: 1, errors: [] });
+  });
+
+  it('keeps an Anki edit made while media was pending and records a conflict when Notion changes', async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-06-01T00:00:00Z'));
+    const media = [
+      {
+        block_id: 'img-a',
+        url: 'https://slow-images.example.com/a.png',
+        filename: 'ankify-img-a.png',
+      },
+    ];
+    withEditedEarlierMedia(media);
+    mockAxiosGet.mockImplementation(() => new Promise(() => undefined));
+    const repos = makeRepos();
+    const stored = withMappingStore(repos);
+    const ac = makeAnkiConnectStub();
+    withModTimeAnki(ac);
+    const useCase = buildUseCase(repos, ac, new AnkifySyncSlots(1, 0));
+
+    const first = runManualSync(useCase);
+    await vi.advanceTimersByTimeAsync(ANKIFY_SYNC_MEDIA_BUDGET_MS);
+    await first;
+    const firstSyncedAt = stored.get('block-1')?.last_synced_at;
+
+    withAnkiNote(
+      ac,
+      ankiNoteWith('Edited in Anki', secondsAt('2026-06-01T00:30:00Z'))
+    );
+    vi.setSystemTime(new Date('2026-06-01T01:00:00Z'));
+    mockAxiosGet.mockReset();
+    mockAxiosGet.mockResolvedValue({ status: 200, data: Buffer.from('PNG') });
+
+    await runManualSync(useCase);
+
+    expect(stored.get('block-1')).toMatchObject({
+      content_hash: hashCardContent('Front text', 'Back text'),
+      last_synced_at: firstSyncedAt,
+    });
+
+    (walkNotionPageForFlashcards as Mock).mockResolvedValue({
+      cards: [
+        {
+          notion_block_id: 'block-1',
+          front: 'Front text',
+          back: 'Edited in Notion',
+          notion_last_edited_at: new Date('2026-06-01T01:30:00Z'),
+          media: [],
+        },
+      ],
+      diagnostic: {
+        blocks_scanned: 1,
+        blocks_matched: 1,
+        pattern_hits: { toggle: 1 },
+      },
+    });
+    vi.setSystemTime(new Date('2026-06-01T02:00:00Z'));
+
+    const third = expectSyncResult(await runManualSync(useCase));
+
+    expect(ac.updateNoteFields).not.toHaveBeenCalled();
+    expect(repos.conflicts.recordOrFindPending).toHaveBeenCalledWith(
+      expect.objectContaining({
+        kind: 'both_edited',
+        anki_snapshot: { front: 'Front text', back: 'Edited in Anki' },
+        notion_snapshot: { front: 'Front text', back: 'Edited in Notion' },
+      })
+    );
+    expect(third).toMatchObject({ conflicts: 1, updated: 0 });
   });
 
   it('does not fetch a 403 media file again for an unchanged card', async () => {

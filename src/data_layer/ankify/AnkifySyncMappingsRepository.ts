@@ -15,6 +15,11 @@ export interface AnkifySyncMappingsRepositoryInterface {
     sourceId: string
   ): Promise<AnkifySyncMapping | null>;
   upsert(input: NewAnkifySyncMapping): Promise<AnkifySyncMapping>;
+  updateContentHash(
+    ankifyClientId: number,
+    sourceId: string,
+    contentHash: string
+  ): Promise<void>;
   listByClient(ankifyClientId: number): Promise<AnkifySyncMapping[]>;
   findByAnkiNoteId(
     ankifyClientId: number,
@@ -57,6 +62,16 @@ export class AnkifySyncMappingsRepository implements AnkifySyncMappingsRepositor
       })
       .returning('*');
     return fromRow(row);
+  }
+
+  async updateContentHash(
+    ankifyClientId: number,
+    sourceId: string,
+    contentHash: string
+  ): Promise<void> {
+    await this.database(TABLE)
+      .update({ content_hash: contentHash })
+      .where({ ankify_client_id: ankifyClientId, source_id: sourceId });
   }
 
   async listByClient(ankifyClientId: number): Promise<AnkifySyncMapping[]> {
