@@ -290,6 +290,9 @@ function fakeJobsTable() {
     getJobsByOwner: vi.fn(async (owner: string) =>
       [...rows.values()].filter((row) => row.owner === owner)
     ),
+    findJobWithDownloadKey: vi.fn(async (id: number, owner: string) =>
+      [...rows.values()].find((row) => row.id === id && row.owner === owner)
+    ),
     deleteJob: vi.fn(async (id: string, owner: string) => {
       for (const [objectId, row] of rows) {
         if (String(row.id) === String(id) && row.owner === owner) {

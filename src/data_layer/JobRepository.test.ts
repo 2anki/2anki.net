@@ -811,3 +811,63 @@ describe('JobRepository.existsByIdAndOwner', () => {
     expect(await repo.existsByIdAndOwner(123456, '21770')).toBe(false);
   });
 });
+
+describe('JobRepository.countActiveJobsByOwner', () => {
+  let db: Knex;
+
+  beforeEach(async () => {
+    db = await makeDb();
+  });
+
+  afterEach(async () => {
+    await db.destroy();
+  });
+
+  it("counts the owner's non-terminal jobs only", async () => {
+    await insertJob(db, { owner: '1', object_id: 'a', status: 'started' });
+    await insertJob(db, { owner: '1', object_id: 'b', status: 'step1' });
+    await insertJob(db, { owner: '1', object_id: 'c', status: 'done' });
+    await insertJob(db, { owner: '1', object_id: 'd', status: 'cancelled' });
+    await insertJob(db, { owner: '2', object_id: 'a', status: 'started' });
+
+    await expect(
+      new JobRepository(db).countActiveJobsByOwner('1')
+    ).resolves.toBe(2);
+  });
+});
+
+describe('JobRepository.findJobWithDownloadKey', () => {
+  let db: Knex;
+
+  beforeEach(async () => {
+    db = await makeDb();
+  });
+
+  afterEach(async () => {
+    await db.destroy();
+  });
+
+  it('returns the same row the owner list returns', async () => {
+    await insertJob(db, { owner: '1', object_id: 'page-a' });
+    await insertJob(db, { owner: '1', object_id: 'page-b' });
+    await insertUpload(db, { owner: 1, object_id: 'page-a', key: 'a-1.apkg' });
+    await insertUpload(db, { owner: 1, object_id: 'page-a', key: 'a-2.apkg' });
+    const repo = new JobRepository(db);
+    const listed = (await repo.getJobsByOwner('1')).find(
+      (job) => job.object_id === 'page-a'
+    );
+
+    await expect(repo.findJobWithDownloadKey(listed!.id, '1')).resolves.toEqual(
+      listed
+    );
+  });
+
+  it("does not return another owner's job", async () => {
+    await insertJob(db, { owner: '2', object_id: 'page-a' });
+    const [other] = await db('jobs').select('id');
+
+    await expect(
+      new JobRepository(db).findJobWithDownloadKey(other.id, '1')
+    ).resolves.toBeUndefined();
+  });
+});

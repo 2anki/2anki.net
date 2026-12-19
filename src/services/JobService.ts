@@ -7,6 +7,11 @@ export interface ConversionReportLookup {
   report: ConversionReport | null;
 }
 
+const MAX_JOB_ID = 2_147_483_647;
+
+const isStoredJobId = (id: number): boolean =>
+  Number.isInteger(id) && id > 0 && id <= MAX_JOB_ID;
+
 class JobService {
   constructor(private readonly repository: JobRepository) {}
 
@@ -18,8 +23,11 @@ class JobService {
     id: string,
     owner: string
   ): Promise<JobWithDownloadKey | null> {
-    const jobs = await this.repository.getJobsByOwner(owner);
-    const job = jobs.find((j) => j.id.toString() === id);
+    const jobId = Number(id);
+    if (!isStoredJobId(jobId) || String(jobId) !== id) {
+      return null;
+    }
+    const job = await this.repository.findJobWithDownloadKey(jobId, owner);
 
     if (!job) {
       return null;
