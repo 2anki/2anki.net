@@ -1,5 +1,6 @@
 import type { Knex } from 'knex';
 
+import { PDF_CHOICE_PENDING_REASON } from '../lib/pdf/pdfFallbackChoice';
 import {
   EMPTY_REASON_PATTERNS,
   PAYWALL_REASON_PATTERNS,
@@ -266,7 +267,7 @@ export class EventsMetricsRepository
   ): Knex.QueryBuilder {
     const paywall = likeAnyReason(PAYWALL_REASON_PATTERNS);
     const empty = likeAnyReason(EMPTY_REASON_PATTERNS);
-    const technical = `(${REASON_PROP_EXPRESSION} IS NULL OR (NOT ${paywall} AND NOT ${empty}))`;
+    const technical = `(${REASON_PROP_EXPRESSION} IS NULL OR (NOT ${paywall} AND NOT ${empty} AND ${REASON_PROP_EXPRESSION} <> ?))`;
 
     return this.database('events')
       .leftJoin('users', 'users.id', 'events.user_id')
@@ -284,6 +285,7 @@ export class EventsMetricsRepository
             'conversion_failed',
             ...PAYWALL_REASON_PATTERNS,
             ...EMPTY_REASON_PATTERNS,
+            PDF_CHOICE_PENDING_REASON,
           ]
         ),
         this.database.raw(

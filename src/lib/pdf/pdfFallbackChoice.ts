@@ -35,3 +35,5 @@ export function parsePdfFallbackChoiceSentinel(
 export function isPdfFallbackChoiceSentinel(message: string): boolean {
   return message.startsWith(`${SENTINEL_PREFIX}${SEPARATOR}`);
 }
+
+export const PDF_CHOICE_PENDING_REASON = 'pdf_choice_pending';

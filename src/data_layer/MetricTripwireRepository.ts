@@ -1,5 +1,6 @@
 import type { Knex } from 'knex';
 
+import { PDF_CHOICE_PENDING_REASON } from '../lib/pdf/pdfFallbackChoice';
 import { SERVER_MARKER_PROP } from '../lib/events/serverEventProps';
 import type { KnownEvent } from '../types/AnalyticsEvents';
 
@@ -100,7 +101,11 @@ export function buildConversionOutcomeQuery(
     )
     .whereIn('name', ['conversion_succeeded', 'conversion_failed'])
     .where('created_at', '>=', start)
-    .where('created_at', '<', end);
+    .where('created_at', '<', end)
+    .whereRaw("not (name = ? and props->>'reason' is not distinct from ?)", [
+      'conversion_failed',
+      PDF_CHOICE_PENDING_REASON,
+    ]);
 }
 
 function identityDaysQuery(
