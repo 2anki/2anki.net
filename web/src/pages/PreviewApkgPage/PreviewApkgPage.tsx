@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { EmptyState } from '../../components/EmptyState/EmptyState';
@@ -33,6 +33,58 @@ function deckLeaf(card: ApkgPreviewCard): string {
   }
   return card.deckName.split('::').pop() ?? card.deckName;
 }
+
+const listTextByCard = new WeakMap<ApkgPreviewCard, string>();
+
+function listTextOf(card: ApkgPreviewCard): string {
+  const cached = listTextByCard.get(card);
+  if (cached !== undefined) return cached;
+  const text = cardListText(card.front);
+  listTextByCard.set(card, text);
+  return text;
+}
+
+interface CardListRowProps {
+  card: ApkgPreviewCard;
+  position: number;
+  isCurrent: boolean;
+  leftOut: boolean;
+  onPick: (cardId: number) => void;
+}
+
+const CardListRow = memo(function CardListRow({
+  card,
+  position,
+  isCurrent,
+  leftOut,
+  onPick,
+}: Readonly<CardListRowProps>) {
+  const { t } = useTranslation('previews');
+  const frontClass = leftOut
+    ? `${styles.cardRowFront} ${styles.cardRowLeftOut}`
+    : styles.cardRowFront;
+  return (
+    <li>
+      <button
+        type="button"
+        className={styles.cardRow}
+        aria-current={isCurrent ? 'true' : undefined}
+        onClick={() => onPick(card.id)}
+      >
+        <span className={styles.cardRowNumber}>{position}</span>
+        <span className={styles.cardRowText}>
+          <span className={frontClass} data-hj-suppress>
+            {listTextOf(card) || t('apkg.noFrontText')}
+          </span>
+          <span className={styles.cardRowMeta}>
+            {deckLeaf(card)} · {card.templateName}
+            {leftOut && ` · ${t('apkg.leftOut')}`}
+          </span>
+        </span>
+      </button>
+    </li>
+  );
+});
 
 interface PreviewApkgPageProps {
   setError: ErrorHandlerType;
@@ -99,11 +151,6 @@ export default function PreviewApkgPage({
     [stream.data]
   );
 
-  const listLabels = useMemo(
-    () => cards.map((card) => cardListText(card.front)),
-    [cards]
-  );
-
   const deletedCount = useMemo(
     () => Array.from(editMap.values()).filter((state) => state.deleted).length,
     [editMap]
@@ -111,6 +158,16 @@ export default function PreviewApkgPage({
 
   const handleEdit = useCallback((cardId: number, state: CardEditState) => {
     setEditMap((prev) => withEditMapEntry(prev, cardId, state));
+  }, []);
+
+  const pickFromList = useCallback((cardId: number) => {
+    setSelectedId(cardId);
+    const panel = detailRef.current;
+    if (panel == null) return;
+    const { top } = panel.getBoundingClientRect();
+    if (top >= 0 && top < globalThis.innerHeight) return;
+    panel.scrollIntoView({ block: 'start' });
+    panel.focus({ preventScroll: true });
   }, []);
 
   const handleRestoreAll = useCallback(() => {
@@ -176,16 +233,6 @@ export default function PreviewApkgPage({
   const selectAt = (index: number) => {
     const card = cards[index];
     if (card != null) setSelectedId(card.id);
-  };
-
-  const pickFromList = (cardId: number) => {
-    setSelectedId(cardId);
-    const panel = detailRef.current;
-    if (panel == null) return;
-    const { top } = panel.getBoundingClientRect();
-    if (top >= 0 && top < globalThis.innerHeight) return;
-    panel.scrollIntoView({ block: 'start' });
-    panel.focus({ preventScroll: true });
   };
 
   return (
@@ -280,37 +327,16 @@ export default function PreviewApkgPage({
           {cards.length > 0 && (
             <div className={styles.listBox}>
               <ul className={styles.cardList} aria-label={t('apkg.cardList')}>
-                {cards.map((card, index) => {
-                  const leftOut = editMap.get(card.id)?.deleted === true;
-                  const frontClass = leftOut
-                    ? `${styles.cardRowFront} ${styles.cardRowLeftOut}`
-                    : styles.cardRowFront;
-                  return (
-                    <li key={card.id}>
-                      <button
-                        type="button"
-                        className={styles.cardRow}
-                        aria-current={
-                          index === selectedIndex ? 'true' : undefined
-                        }
-                        onClick={() => pickFromList(card.id)}
-                      >
-                        <span className={styles.cardRowNumber}>
-                          {index + 1}
-                        </span>
-                        <span className={styles.cardRowText}>
-                          <span className={frontClass} data-hj-suppress>
-                            {listLabels[index] || t('apkg.noFrontText')}
-                          </span>
-                          <span className={styles.cardRowMeta}>
-                            {deckLeaf(card)} · {card.templateName}
-                            {leftOut && ` · ${t('apkg.leftOut')}`}
-                          </span>
-                        </span>
-                      </button>
-                    </li>
-                  );
-                })}
+                {cards.map((card, index) => (
+                  <CardListRow
+                    key={card.id}
+                    card={card}
+                    position={index + 1}
+                    isCurrent={index === selectedIndex}
+                    leftOut={editMap.get(card.id)?.deleted === true}
+                    onPick={pickFromList}
+                  />
+                ))}
               </ul>
               <p className={styles.loadedNote}>
                 {t('apkg.cardsLoaded', {

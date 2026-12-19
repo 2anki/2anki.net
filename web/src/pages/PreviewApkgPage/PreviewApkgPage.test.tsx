@@ -354,6 +354,65 @@ describe('PreviewApkgPage', () => {
     });
   });
 
+  it('reads each card front once as more pages of the list arrive', async () => {
+    let revealSentinel: () => void = () => {};
+    class TriggerableIntersectionObserver {
+      constructor(callback: IntersectionObserverCallback) {
+        revealSentinel = () =>
+          callback(
+            [{ isIntersecting: true } as IntersectionObserverEntry],
+            this as unknown as IntersectionObserver
+          );
+      }
+      observe() {}
+      disconnect() {}
+      unobserve() {}
+    }
+    vi.stubGlobal('IntersectionObserver', TriggerableIntersectionObserver);
+    const cardFor = (id: number) => ({
+      id,
+      ord: 0,
+      templateName: 'Card 1',
+      deckName: 'Pharmacology',
+      deckPath: ['Pharmacology'],
+      noteTypeName: 'Basic',
+      css: '',
+      front: '<div>Question ' + id + '</div>',
+      back: '<div>Question ' + id + '</div><hr>answer',
+    });
+    fetchMock.mockImplementation(async (url: string) => {
+      const secondPage = url.includes('cursor=3');
+      const body = url.includes('/meta')
+        ? { totalCards: 6, decks: [] }
+        : {
+            cards: (secondPage ? [4, 5, 6] : [1, 2, 3]).map(cardFor),
+            nextCursor: secondPage ? null : 3,
+            total: 6,
+          };
+      return new Response(JSON.stringify(body), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    });
+    const parse = vi.spyOn(DOMParser.prototype, 'parseFromString');
+    renderPage();
+
+    expect(
+      await screen.findByRole('button', { name: /Question 3/ })
+    ).toBeInTheDocument();
+    revealSentinel();
+    expect(
+      await screen.findByRole('button', { name: /Question 6/ })
+    ).toBeInTheDocument();
+
+    const parsesOf = (id: number) =>
+      parse.mock.calls.filter(
+        ([html]) => html === '<div>Question ' + id + '</div>'
+      ).length;
+    expect([1, 2, 3, 4, 5, 6].map(parsesOf)).toEqual([1, 1, 1, 1, 1, 1]);
+    parse.mockRestore();
+  });
+
   it('keeps retrying a network failure and offers to try again', async () => {
     fetchMock.mockRejectedValue(new TypeError('Failed to fetch'));
     renderPage();
