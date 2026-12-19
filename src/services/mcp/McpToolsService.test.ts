@@ -11,6 +11,14 @@ import os from 'node:os';
 import path from 'node:path';
 
 import type UsersRepository from '../../data_layer/UsersRepository';
+import RealUsersRepository from '../../data_layer/UsersRepository';
+import type { Knex } from 'knex';
+import {
+  OWNER,
+  cardsUsed,
+  createJobCompletionDatabase,
+} from '../../test/fakes/jobCompletionDatabase';
+import { MONTHLY_CARD_LIMIT } from '../../usecases/users/CheckMonthlyCardLimitUseCase';
 import {
   McpToolsService,
   UploadEntrypoint,
@@ -1922,6 +1930,54 @@ describe('McpToolsService.createDeck with subdecks', () => {
       {}
     );
     expect(incrementCardUsage).toHaveBeenCalledWith('owner-9', 3);
+  });
+
+  describe('two subdeck decks built in parallel', () => {
+    let database: Knex;
+    let users: RealUsersRepository;
+
+    beforeEach(async () => {
+      database = await createJobCompletionDatabase();
+      users = new RealUsersRepository(database);
+    });
+
+    afterEach(async () => {
+      await database.destroy();
+    });
+
+    function serviceOnRealUsage() {
+      return makeService({
+        getCardUsage: vi.fn((owner: string) => users.getCardUsage(owner)),
+        incrementCardUsage: vi.fn((owner: string, count: number) =>
+          users.incrementCardUsage(owner, count)
+        ),
+      }).service;
+    }
+
+    async function twoParallelDecks(locals: Record<string, unknown>) {
+      const service = serviceOnRealUsage();
+      const results = await Promise.all([
+        service.createDeck(vocabularyCards(60), 'A', undefined, OWNER, locals),
+        service.createDeck(vocabularyCards(60), 'B', undefined, OWNER, locals),
+      ]);
+      return results
+        .map((result) => (result.kind === 'deck' ? (result.cardCount ?? 0) : 0))
+        .sort((a, b) => a - b);
+    }
+
+    it('splits a free month between them instead of passing the limit', async () => {
+      expect(await twoParallelDecks({})).toEqual([40, 60]);
+      expect(await cardsUsed(database)).toBe(MONTHLY_CARD_LIMIT);
+    });
+
+    it('builds both in full for a paying account and counts every card', async () => {
+      await database('users')
+        .where({ id: Number(OWNER) })
+        .update({ cards_used_this_month: MONTHLY_CARD_LIMIT });
+
+      expect(await twoParallelDecks({ patreon: true })).toEqual([60, 60]);
+      expect(await cardsUsed(database)).toBe(MONTHLY_CARD_LIMIT + 120);
+    });
   });
 
   describe('over the free allowance', () => {

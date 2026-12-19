@@ -419,7 +419,8 @@ describe('performConversion — heavy pipeline', () => {
         summary: { blocks_seen: 0, cards_created: 1, blocks_skipped: 0 },
         entries: [],
       },
-      undefined
+      undefined,
+      100
     );
     expect(track).toHaveBeenCalledWith(
       'paywall_shown',
