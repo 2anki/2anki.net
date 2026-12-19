@@ -1,0 +1,6 @@
+{
+  "id": "2026-12-19-decks-keep-converting-through-updates",
+  "date": "2026-12-19",
+  "type": "fix",
+  "title": "Decks still being made in My decks keep going while 2anki.net updates, with no Restart prompt mid-conversion"
+}

@@ -1,0 +1,234 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import knex, { Knex } from 'knex';
+import { vi } from 'vitest';
+
+import JobRepository from '../../data_layer/JobRepository';
+import { clearSchedulerTimers } from '../../lib/scheduling/timerRegistry';
+import { PM2_KILL_TIMEOUT_MS } from '../../lib/gracefulShutdown';
+import {
+  INTERRUPTED_JOB_SWEEP_DELAY_MS,
+  scheduleInterruptedJobSweep,
+} from './scheduleInterruptedJobSweep';
+
+const REPO_ROOT = path.resolve(__dirname, '../../..');
+
+async function makeDb(): Promise<Knex> {
+  const db = knex({
+    client: 'better-sqlite3',
+    connection: { filename: ':memory:' },
+    useNullAsDefault: true,
+  });
+  await db.schema.createTable('jobs', (t) => {
+    t.increments('id');
+    t.string('owner').notNullable();
+    t.string('object_id').notNullable();
+    t.string('title');
+    t.string('type');
+    t.string('status');
+    t.timestamp('created_at').defaultTo(db.fn.now());
+    t.timestamp('last_edited_time');
+    t.string('job_reason_failure');
+    t.integer('card_count');
+    t.text('conversion_report');
+    t.unique(['object_id', 'owner']);
+  });
+  return db;
+}
+
+describe('scheduleInterruptedJobSweep', () => {
+  const bootedAt = new Date('2026-12-19T10:00:00.000Z');
+  let db: Knex;
+  let repo: JobRepository;
+
+  async function insertRunningJob(
+    objectId: string,
+    type: string,
+    lastEditedTime: Date
+  ) {
+    await db('jobs').insert({
+      owner: '1',
+      object_id: objectId,
+      title: 'Deck',
+      type,
+      status: 'step2_converting',
+      last_edited_time: lastEditedTime,
+    });
+  }
+
+  async function statusOf(objectId: string) {
+    const row = await db('jobs').where({ object_id: objectId }).first();
+    return row.status;
+  }
+
+  beforeEach(async () => {
+    db = await makeDb();
+    repo = new JobRepository(db);
+    vi.useFakeTimers({
+      toFake: ['setTimeout', 'clearTimeout', 'clearInterval', 'Date'],
+    });
+    vi.setSystemTime(bootedAt);
+  });
+
+  afterEach(async () => {
+    clearSchedulerTimers();
+    vi.useRealTimers();
+    await db.destroy();
+  });
+
+  it('does not sweep at boot', async () => {
+    await insertRunningJob(
+      'claude-old',
+      'claude',
+      new Date(bootedAt.getTime() - 60_000)
+    );
+
+    scheduleInterruptedJobSweep(repo, bootedAt);
+    await vi.advanceTimersByTimeAsync(INTERRUPTED_JOB_SWEEP_DELAY_MS - 1);
+
+    expect(await statusOf('claude-old')).toBe('step2_converting');
+  });
+
+  it.each([
+    ['claude', 'interrupted'],
+    ['upload', 'interrupted'],
+    ['page', 'interrupted'],
+    ['database', 'interrupted'],
+    ['conversion', 'interrupted'],
+    ['apkg_import', 'failed'],
+    ['mcp', 'failed'],
+  ])(
+    'sweeps a %s job last edited before boot once the delay passes',
+    async (type, expected) => {
+      await insertRunningJob(
+        'orphan',
+        type,
+        new Date(bootedAt.getTime() - 60_000)
+      );
+
+      scheduleInterruptedJobSweep(repo, bootedAt);
+      await vi.advanceTimersByTimeAsync(INTERRUPTED_JOB_SWEEP_DELAY_MS);
+
+      expect(await statusOf('orphan')).toBe(expected);
+    }
+  );
+
+  it.each([
+    'claude',
+    'upload',
+    'page',
+    'database',
+    'conversion',
+    'apkg_import',
+    'mcp',
+  ])(
+    'leaves a %s job edited after boot running after the delay',
+    async (type) => {
+      scheduleInterruptedJobSweep(repo, bootedAt);
+      vi.setSystemTime(new Date(bootedAt.getTime() + 30_000));
+      await insertRunningJob('live', type, new Date());
+
+      await vi.advanceTimersByTimeAsync(INTERRUPTED_JOB_SWEEP_DELAY_MS);
+
+      expect(await statusOf('live')).toBe('step2_converting');
+    }
+  );
+
+  it('logs how many jobs of each kind it swept', async () => {
+    const info = vi.spyOn(console, 'info').mockImplementation(() => {});
+    const earlier = new Date(bootedAt.getTime() - 60_000);
+    await insertRunningJob('claude-old', 'claude', earlier);
+    await insertRunningJob('page-old', 'page', earlier);
+    await insertRunningJob('import-old', 'apkg_import', earlier);
+
+    scheduleInterruptedJobSweep(repo, bootedAt);
+    await vi.advanceTimersByTimeAsync(INTERRUPTED_JOB_SWEEP_DELAY_MS);
+
+    expect(info).toHaveBeenCalledWith(
+      '[startup] Swept jobs orphaned before boot',
+      { bootedAt: bootedAt.toISOString(), claude: 1, notion: 1, legacy: 1 }
+    );
+    info.mockRestore();
+  });
+
+  it('never runs once graceful shutdown has cleared the scheduler timers', async () => {
+    await insertRunningJob(
+      'claude-old',
+      'claude',
+      new Date(bootedAt.getTime() - 60_000)
+    );
+
+    scheduleInterruptedJobSweep(repo, bootedAt);
+    expect(clearSchedulerTimers()).toBe(1);
+    await vi.advanceTimersByTimeAsync(INTERRUPTED_JOB_SWEEP_DELAY_MS * 2);
+
+    expect(await statusOf('claude-old')).toBe('step2_converting');
+  });
+
+  it('logs and keeps the process up when the sweep fails', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    await db.destroy();
+
+    scheduleInterruptedJobSweep(repo, bootedAt);
+    await vi.advanceTimersByTimeAsync(INTERRUPTED_JOB_SWEEP_DELAY_MS);
+
+    expect(error).toHaveBeenCalledWith(
+      '[startup] Sweep of jobs orphaned before boot failed',
+      expect.any(Error)
+    );
+    error.mockRestore();
+    db = await makeDb();
+  });
+
+  it('outlasts the old color on a deploy: both health checks, the Apache drain and pm2 kill_timeout', () => {
+    const deployScript = fs.readFileSync(
+      path.join(REPO_ROOT, 'scripts/deploy-blue-green.sh'),
+      'utf8'
+    );
+    const ecosystem = fs.readFileSync(
+      path.join(REPO_ROOT, 'ecosystem.blue-green.config.js'),
+      'utf8'
+    );
+    const drainSeconds = Number(
+      /OLD_COLOR_DRAIN_SECONDS:-(\d+)/.exec(deployScript)?.[1]
+    );
+    const healthTries = Number(
+      /for _ in \$\(seq 1 (\d+)\)/.exec(deployScript)?.[1]
+    );
+    const healthSleepSeconds = Number(
+      /seq 1 \d+\); do[\s\S]*?sleep (\d+)/.exec(deployScript)?.[1]
+    );
+    const killTimeoutMs = Number(/kill_timeout: (\d+)/.exec(ecosystem)?.[1]);
+
+    expect(killTimeoutMs).toBe(PM2_KILL_TIMEOUT_MS);
+    const oldColorLifetimeMs =
+      2 * healthTries * healthSleepSeconds * 1000 +
+      drainSeconds * 1000 +
+      killTimeoutMs;
+    expect(Number.isNaN(oldColorLifetimeMs)).toBe(false);
+    expect(INTERRUPTED_JOB_SWEEP_DELAY_MS).toBeGreaterThan(oldColorLifetimeMs);
+  });
+
+  it('server.ts schedules the sweep once, against a boot time taken before it listens, and sweeps nothing at boot', () => {
+    const source = fs.readFileSync(
+      path.join(REPO_ROOT, 'src/server.ts'),
+      'utf8'
+    );
+    const serveStart = source.indexOf('const serve = async () => {');
+    const bootedAtIndex = source.indexOf(
+      'const bootedAt = new Date();',
+      serveStart
+    );
+    const listenIndex = source.indexOf('server.listen(', serveStart);
+
+    expect(source.match(/scheduleInterruptedJobSweep\(/g) ?? []).toHaveLength(
+      1
+    );
+    expect(source).toContain(
+      'scheduleInterruptedJobSweep(new JobRepository(database), bootedAt)'
+    );
+    expect(bootedAtIndex).toBeGreaterThan(serveStart);
+    expect(bootedAtIndex).toBeLessThan(listenIndex);
+    expect(source).not.toMatch(/markInterrupted\w+Jobs|failStrandedLegacyJobs/);
+  });
+});

@@ -139,6 +139,7 @@ import { clearStaleConversionTaskDirs } from './lib/conversionTaskInput';
 import { assertBootConfig } from './lib/config';
 import { registerSchedulerTimer } from './lib/scheduling/timerRegistry';
 import { gracefulShutdown } from './lib/gracefulShutdown';
+import { scheduleInterruptedJobSweep } from './usecases/jobs/scheduleInterruptedJobSweep';
 
 function registerSignalHandlers(server: http.Server, database: Knex) {
   process.on('uncaughtException', (error) => {
@@ -177,6 +178,7 @@ function registerSignalHandlers(server: http.Server, database: Knex) {
 }
 
 const serve = async () => {
+  const bootedAt = new Date();
   const templateDir = path.join(__dirname, 'templates');
   const app = express();
   // nginx on the same box terminates SSL and forwards over loopback; trust exactly one hop.
@@ -291,19 +293,7 @@ const serve = async () => {
     );
   }
 
-  const jobRepo = new JobRepository(database);
-  const interruptedClaudeCount = await jobRepo.markInterruptedClaudeJobs();
-  if (interruptedClaudeCount > 0) {
-    console.info(
-      `[startup] Marked ${interruptedClaudeCount} Claude job(s) as interrupted`
-    );
-  }
-  const interruptedNotionCount = await jobRepo.markInterruptedNotionJobs();
-  if (interruptedNotionCount > 0) {
-    console.info(
-      `[startup] Marked ${interruptedNotionCount} Notion job(s) as interrupted`
-    );
-  }
+  scheduleInterruptedJobSweep(new JobRepository(database), bootedAt);
 
   const CONVERSION_TASK_MAX_AGE_MS = 24 * 60 * 60 * 1000;
   const stalePinnedTaskDirs = await clearStaleConversionTaskDirs(

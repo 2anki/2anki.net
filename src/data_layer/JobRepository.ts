@@ -106,28 +106,35 @@ class JobRepository {
       .first();
   }
 
-  markInterruptedClaudeJobs() {
+  private inFlightLastEditedBefore(editedBefore: Date) {
     return this.database(this.tableName)
       .whereNotIn('status', ['done', 'failed', 'cancelled', 'interrupted'])
+      .where((qb) =>
+        qb
+          .where('last_edited_time', '<', editedBefore)
+          .orWhereNull('last_edited_time')
+      );
+  }
+
+  markInterruptedClaudeJobs(editedBefore: Date): Promise<number> {
+    return this.inFlightLastEditedBefore(editedBefore)
       .whereIn('type', ['claude', 'upload'])
       .update({ status: 'interrupted', last_edited_time: new Date() });
   }
 
-  markInterruptedNotionJobs() {
-    return this.database(this.tableName)
-      .whereNotIn('status', ['done', 'failed', 'cancelled', 'interrupted'])
+  markInterruptedNotionJobs(editedBefore: Date): Promise<number> {
+    return this.inFlightLastEditedBefore(editedBefore)
       .whereIn('type', ['page', 'database', 'conversion'])
       .update({ status: 'interrupted', last_edited_time: new Date() });
   }
 
-  // Boot-time sweep for job types with no interrupted-marking of their own.
+  // Sweep for job types with no interrupted-marking of their own.
   // Claude and Notion types are excluded: their markInterrupted* methods above
   // own those rows, and this sweep used to run first and convert every
   // in-flight Notion job to 'failed' with no reason, making
   // markInterruptedNotionJobs dead code (#4176).
-  failStrandedLegacyJobs() {
-    return this.database(this.tableName)
-      .whereNotIn('status', ['done', 'failed', 'cancelled', 'interrupted'])
+  failStrandedLegacyJobs(editedBefore: Date): Promise<number> {
+    return this.inFlightLastEditedBefore(editedBefore)
       .where((qb) =>
         qb
           .whereNull('type')

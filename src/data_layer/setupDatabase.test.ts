@@ -69,6 +69,18 @@ describe('setupDatabase migration list drift', () => {
     }
   });
 
+  it('leaves an in-flight job of the still-live color untouched at boot', async () => {
+    await setupDatabase(database);
+    await database('jobs').insert({
+      status: 'step1_started',
+      type: 'apkg_import',
+    });
+
+    await setupDatabase(database);
+
+    expect(await database('jobs').pluck('status')).toEqual(['step1_started']);
+  });
+
   it('boots when the database records a migration this build has no file for, and warns with its name', async () => {
     await setupDatabase(database);
     fs.rmSync(path.join(migrationsDir, EXTRA_MIGRATION));
