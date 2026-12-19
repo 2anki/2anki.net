@@ -3882,6 +3882,51 @@ describe('UploadForm analytics events', () => {
     });
   });
 
+  it('points a signed-out prose .txt at the paid plan without naming a missing button', async () => {
+    const proseBody = {
+      code: 'empty_export',
+      message: 'No cards were found in this file.',
+      filename: 'notes.txt',
+      docsLink: '/documentation/help/common-problems',
+      empty_reason: 'no_toggles',
+    };
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue({
+        redirected: false,
+        status: 400,
+        clone: () => ({ json: () => Promise.resolve(proseBody) }),
+        text: () => Promise.resolve(JSON.stringify(proseBody)),
+        headers: new Headers({ 'Content-Type': 'application/json' }),
+      })
+    );
+    const { container } = renderUploadForm(
+      <UploadForm setErrorMessage={vi.fn()} />
+    );
+    const fileInput = container.querySelector(
+      'input[type="file"]'
+    ) as HTMLInputElement;
+    Object.defineProperty(fileInput, 'files', {
+      value: [new File(['just prose'], 'notes.txt', { type: 'text/plain' })],
+      configurable: true,
+    });
+    await act(async () => {
+      container
+        .querySelector('form')!
+        .dispatchEvent(
+          new Event('submit', { bubbles: true, cancelable: true })
+        );
+    });
+    await waitFor(() => {
+      const body = container.querySelector('[class*="emptyBody"]');
+      expect(body?.textContent).not.toContain('Make cards with AI');
+      expect(body?.textContent).toContain('question - answer');
+    });
+    expect(
+      screen.getByRole('link', { name: 'Get AI cards with a paid plan' })
+    ).toHaveAttribute('href', '/pricing/');
+  });
+
   it('routes a 400 with code=empty_export into the emptyDeck info card', async () => {
     const jsonBody = {
       code: 'empty_export',
@@ -4341,10 +4386,11 @@ describe('UploadForm analytics events', () => {
       expect(container.textContent).not.toContain('Make cards with AI');
     });
 
-    it('offers nothing and counts nothing on the .txt empty state', async () => {
+    it('offers nothing and counts nothing on a .txt empty state that is not prose', async () => {
       const txtBody = {
         ...emptyBody,
         filename: 'notes.txt',
+        empty_reason: 'other',
         rescue: [{ rule: 'heading', cards: 2 }],
       };
       vi.stubGlobal(

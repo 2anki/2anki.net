@@ -221,6 +221,7 @@
       "emptySheet": "Los Sheets necesitan una columna de preguntas y una columna de respuestas. Asegúrate de que tu Sheet tenga al menos dos columnas e inténtalo de nuevo.",
       "emptySlides": "Slides necesita un título y viñetas en cada diapositiva para crear tarjetas. Añade títulos y viñetas a tus diapositivas e inténtalo de nuevo.",
       "emptyTextFile": "No hay tarjetas en este archivo. En un archivo de texto, pon una tarjeta por línea como pregunta - respuesta o pregunta = respuesta, separa las dos con un tabulador, o usa una lista con viñetas. Consulta los <problemsLink>problemas habituales</problemsLink> para ver los formatos que funcionan.",
+      "emptyTextProse": "No hay tarjetas en este archivo. Se lee como texto corrido, sin preguntas y respuestas que emparejar. Elige {{button}} y Claude escribe las tarjetas a partir de este archivo. O pon una tarjeta por línea como pregunta - respuesta o pregunta = respuesta. Consulta los <problemsLink>problemas habituales</problemsLink> para ver los formatos que funcionan.",
       "lockedBadge": "Bloqueado",
       "lockedHeadline": "Este PDF está protegido con contraseña",
       "passwordPlaceholder": "Introduce la contraseña",

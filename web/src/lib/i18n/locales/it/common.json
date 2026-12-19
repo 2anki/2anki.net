@@ -221,6 +221,7 @@
       "emptySheet": "Un Foglio ha bisogno di una colonna di domande e di una colonna di risposte. Assicurati che il tuo Foglio abbia almeno due colonne, poi riprova.",
       "emptySlides": "Le Presentazioni hanno bisogno di un titolo e di punti elenco per ogni slide per produrre carte. Aggiungi titoli e punti elenco alle tue slide, poi riprova.",
       "emptyTextFile": "Nessuna carta in questo file. Per un file di testo, metti una carta per riga come domanda - risposta oppure domanda = risposta, separa le due con un tab, o usa un elenco puntato. Vedi i <problemsLink>problemi comuni</problemsLink> per i formati che funzionano.",
+      "emptyTextProse": "Nessuna carta in questo file. Si legge come testo semplice, senza domande e risposte da abbinare. Scegli {{button}} e Claude scrive le carte da questo file. Oppure metti una carta per riga come domanda - risposta oppure domanda = risposta. Vedi i <problemsLink>problemi comuni</problemsLink> per i formati che funzionano.",
       "lockedBadge": "Bloccato",
       "lockedHeadline": "Questo PDF è protetto da password",
       "passwordPlaceholder": "Inserisci la password",

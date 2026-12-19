@@ -221,6 +221,7 @@
       "emptySheet": "Sheets brauchen eine Spalte mit Fragen und eine Spalte mit Antworten. Prüfe, ob dein Sheet mindestens zwei Spalten hat, und versuche es dann erneut.",
       "emptySlides": "Slides brauchen pro Folie einen Titel und Aufzählungspunkte, damit Karten entstehen. Füge deinen Folien Titel und Aufzählungspunkte hinzu und versuche es dann erneut.",
       "emptyTextFile": "Keine Karten in dieser Datei. Schreibe bei einer Textdatei eine Karte pro Zeile als Frage - Antwort oder Frage = Antwort, trenne beides mit einem Tabulator, oder nutze eine Aufzählungsliste. Siehe <problemsLink>häufige Probleme</problemsLink> für die Formate, die funktionieren.",
+      "emptyTextProse": "Keine Karten in dieser Datei. Sie liest sich als reiner Text, ohne Frage und Antwort, die sich zuordnen lassen. Wähle {{button}}, dann schreibt Claude die Karten aus dieser Datei. Oder schreibe eine Karte pro Zeile als Frage - Antwort oder Frage = Antwort. Siehe <problemsLink>häufige Probleme</problemsLink> für die Formate, die funktionieren.",
       "lockedBadge": "Gesperrt",
       "lockedHeadline": "Dieses PDF ist passwortgeschützt",
       "passwordPlaceholder": "Passwort eingeben",

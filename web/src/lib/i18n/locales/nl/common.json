@@ -221,6 +221,7 @@
       "emptySheet": "Voor Sheets zijn een kolom met vragen en een kolom met antwoorden nodig. Zorg dat je Sheet minstens twee kolommen heeft en probeer het opnieuw.",
       "emptySlides": "Voor Slides zijn een titel en bullets per slide nodig om kaarten te maken. Voeg titels en bullets toe aan je slides en probeer het opnieuw.",
       "emptyTextFile": "Geen kaarten in dit bestand. Zet bij een tekstbestand één kaart per regel als vraag - antwoord of vraag = antwoord, scheid de twee met een tab, of gebruik een bulletlijst. Zie <problemsLink>veelvoorkomende problemen</problemsLink> voor de formaten die werken.",
+      "emptyTextProse": "Geen kaarten in dit bestand. Het leest als gewone tekst, zonder vraag en antwoord die bij elkaar horen. Kies {{button}} en Claude schrijft de kaarten uit dit bestand. Of zet één kaart per regel als vraag - antwoord of vraag = antwoord. Zie <problemsLink>veelvoorkomende problemen</problemsLink> voor de formaten die werken.",
       "lockedBadge": "Vergrendeld",
       "lockedHeadline": "Deze PDF is met een wachtwoord beveiligd",
       "passwordPlaceholder": "Voer wachtwoord in",
