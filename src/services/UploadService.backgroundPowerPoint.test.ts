@@ -659,8 +659,10 @@ async function signedInLocals(
       chat_consent_at: null,
     } as unknown as UserWithOwner,
     {
-      getIsSubscriber: async () => false,
-      getSubscriptionInfo: async () => null,
+      getSubscriptionState: async () => ({
+        isSubscriber: false,
+        subscriptionInfo: null,
+      }),
     } as unknown as AuthenticationService,
     {} as Knex,
     SIGNED_IN_AT,

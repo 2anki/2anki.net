@@ -36,9 +36,11 @@ async function localsFromMiddleware(state: ServerVisitorState) {
     passRepo.seed({ user_id: user.owner, ...state.activePass });
   }
   const authService = {
-    getIsSubscriber: async () => state.stripeSubscriber,
+    getSubscriptionState: async () => ({
+      isSubscriber: state.stripeSubscriber,
+      subscriptionInfo: null,
+    }),
     holdsUnprovenPlan: async () => false,
-    getSubscriptionInfo: async () => null,
   } as never;
   const res = { locals: {} } as Response;
   await applyUserLocals(

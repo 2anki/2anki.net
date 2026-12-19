@@ -473,6 +473,35 @@ describe('applyUserLocals per population, against the real subscriptions reads',
     ).resolves.toEqual(population.subscriptionInfo);
   });
 
+  it.each([
+    { name: 'free account with no plan rows', queries: 1 },
+    { name: 'recipient of an active plan linked by another payer', queries: 1 },
+    { name: 'monthly subscriber paying from a verified address', queries: 3 },
+    {
+      name: 'unverified payer who signed up after the plan (unproven)',
+      queries: 3,
+    },
+  ])(
+    '$name: reads plan state in $queries queries',
+    async ({ name, queries }) => {
+      const population = POPULATIONS.find((entry) => entry.name === name)!;
+      const { passes, user } = await seed(database, population);
+      const sql: string[] = [];
+      database.on('query', (query: { sql: string }) => sql.push(query.sql));
+
+      await applyUserLocals(
+        { locals: {} } as Response,
+        user,
+        authService,
+        database,
+        NOW,
+        passes
+      );
+
+      expect(sql).toHaveLength(queries);
+    }
+  );
+
   it('signed-out visitor: sets no locals', async () => {
     const res = { locals: {} } as Response;
 

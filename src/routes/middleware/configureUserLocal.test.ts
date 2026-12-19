@@ -20,8 +20,10 @@ function makeReq(
 
 const noOpAuthService = {
   getUserFrom: async () => null,
-  getIsSubscriber: async () => false,
-  getSubscriptionInfo: async () => null,
+  getSubscriptionState: async () => ({
+    isSubscriber: false,
+    subscriptionInfo: null,
+  }),
 } as never;
 
 const noDatabase = {} as never;
@@ -117,8 +119,10 @@ describe('configureUserLocal — planSource', () => {
         patreon: opts.patreon,
         chat_consent_at: null,
       }),
-      getIsSubscriber: async () => opts.isSubscriber,
-      getSubscriptionInfo: async () => null,
+      getSubscriptionState: async () => ({
+        isSubscriber: opts.isSubscriber,
+        subscriptionInfo: null,
+      }),
       holdsUnprovenPlan: async () => opts.holdsUnprovenPlan === true,
     } as never;
   }
@@ -217,8 +221,10 @@ describe('configureUserLocal — planSource', () => {
         patreon: false,
         chat_consent_at: null,
       }),
-      getIsSubscriber: async () => isSubscriber,
-      getSubscriptionInfo: async () => null,
+      getSubscriptionState: async () => ({
+        isSubscriber: isSubscriber,
+        subscriptionInfo: null,
+      }),
       holdsUnprovenPlan,
     } as never;
     const res = makeRes();
@@ -425,8 +431,10 @@ describe('configureUserLocal — pass bought before signing up', () => {
       patreon: false,
       chat_consent_at: null,
     }),
-    getIsSubscriber: async () => false,
-    getSubscriptionInfo: async () => null,
+    getSubscriptionState: async () => ({
+      isSubscriber: false,
+      subscriptionInfo: null,
+    }),
   } as never;
 
   function build() {

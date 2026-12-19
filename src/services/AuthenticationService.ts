@@ -27,6 +27,87 @@ const OAUTH_TOKEN_EXCHANGE_RETRY: WithRetryOptions = {
   baseDelayMs: 300,
 };
 
+interface SubscriptionRow {
+  active: boolean;
+  email: string;
+  linked_email: string | null;
+}
+
+export interface SubscriptionInfo {
+  active: boolean;
+  email: string | undefined;
+  linked_email: string | null | undefined;
+}
+
+export interface SubscriptionState {
+  isSubscriber: boolean;
+  subscriptionInfo: SubscriptionInfo;
+}
+
+interface SubscriptionRows {
+  linkedRows: SubscriptionRow[];
+  payerRows: SubscriptionRow[];
+  payerAddressIsProven: () => Promise<boolean>;
+}
+
+// One read for both answers. The payer-address proof costs two more reads, so
+// it runs at most once and only when a row is paid from this address.
+const readSubscriptionRows = async (
+  db: Knex,
+  email: string
+): Promise<SubscriptionRows> => {
+  const normalized = email.toLowerCase();
+  const rows: SubscriptionRow[] = await db('subscriptions')
+    .select(['active', 'email', 'linked_email'])
+    .where({ linked_email: normalized })
+    .orWhere({ email: normalized });
+  let proof: Promise<boolean> | undefined;
+  return {
+    linkedRows: rows.filter((row) => row.linked_email === normalized),
+    payerRows: rows.filter((row) => row.email === normalized),
+    payerAddressIsProven: () =>
+      (proof ??= payerAddressIsProven(db, normalized)),
+  };
+};
+
+// Any active payer row counts: a user can have an old cancelled row and a new
+// active one under the same payer email, and reading only the first can return
+// the stale row while Stripe still bills them.
+const isSubscriberFrom = async (rows: SubscriptionRows): Promise<boolean> => {
+  if (rows.linkedRows.some((row) => row.active)) {
+    return true;
+  }
+  if (rows.payerRows.some((row) => row.active)) {
+    return rows.payerAddressIsProven();
+  }
+  return false;
+};
+
+const subscriptionInfoFrom = async (
+  rows: SubscriptionRows
+): Promise<SubscriptionInfo> => {
+  const linked =
+    rows.linkedRows.find((row) => row.active) ?? rows.linkedRows[0];
+  if (linked?.active) {
+    return {
+      active: true,
+      email: linked.email,
+      linked_email: linked.linked_email,
+    };
+  }
+  const payerRow = rows.payerRows[0];
+  const payer =
+    payerRow != null && (await rows.payerAddressIsProven())
+      ? payerRow
+      : undefined;
+  const fallback = payer ?? linked;
+  return {
+    active: Boolean(fallback?.active),
+    email: fallback?.email,
+    linked_email: fallback?.linked_email,
+  };
+};
+
 interface RsaJwk {
   kid: string;
   kty: string;
@@ -346,62 +427,28 @@ class AuthenticationService {
     return { kept: false, currentPassword };
   }
 
-  async getIsSubscriber(db: Knex, email: string) {
-    const linkedEmail = await db('subscriptions')
-      .select('active')
-      .where({ linked_email: email.toLowerCase() })
-      .andWhere({ active: true })
-      .first();
-
-    if (linkedEmail?.active) {
-      return true;
-    }
-
-    // Filter on active here: a user can have an old cancelled row and a new
-    // active one under the same payer email, and an unfiltered .first() can
-    // return the stale row — hiding the whole subscription UI while Stripe
-    // still bills them.
-    const result = await db('subscriptions')
-      .select('active')
-      .where({ email: email.toLowerCase(), active: true })
-      .first();
-
-    return result != null && payerAddressIsProven(db, email);
+  async getIsSubscriber(db: Knex, email: string): Promise<boolean> {
+    return isSubscriberFrom(await readSubscriptionRows(db, email));
   }
 
   holdsUnprovenPlan(db: Knex, email: string) {
     return holdsUnprovenPlan(db, email);
   }
 
-  async getSubscriptionInfo(db: Knex, email: string) {
-    const normalized = email.toLowerCase();
-    const linked = await db('subscriptions')
-      .select(['active', 'email', 'linked_email'])
-      .where({ linked_email: normalized })
-      .orderBy('active', 'desc')
-      .first();
+  async getSubscriptionInfo(
+    db: Knex,
+    email: string
+  ): Promise<SubscriptionInfo> {
+    return subscriptionInfoFrom(await readSubscriptionRows(db, email));
+  }
 
-    if (linked?.active) {
-      return {
-        active: true,
-        email: linked.email,
-        linked_email: linked.linked_email,
-      };
-    }
-
-    const payer = (await payerAddressIsProven(db, normalized))
-      ? await db('subscriptions')
-          .select(['active', 'email', 'linked_email'])
-          .where({ email: normalized })
-          .first()
-      : undefined;
-
-    const fallback = payer ?? linked;
-    return {
-      active: Boolean(fallback?.active),
-      email: fallback?.email,
-      linked_email: fallback?.linked_email,
-    };
+  async getSubscriptionState(
+    db: Knex,
+    email: string
+  ): Promise<SubscriptionState> {
+    const rows = await readSubscriptionRows(db, email);
+    const isSubscriber = await isSubscriberFrom(rows);
+    return { isSubscriber, subscriptionInfo: await subscriptionInfoFrom(rows) };
   }
 
   async loginWithNotion(code: string): Promise<{
