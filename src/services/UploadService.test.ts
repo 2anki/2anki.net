@@ -253,6 +253,7 @@ import {
   MONTHLY_CARD_LIMIT,
   MonthlyLimitError,
 } from '../usecases/users/CheckMonthlyCardLimitUseCase';
+import { processCardHolds } from '../lib/User/CardHoldLedger';
 import {
   DAMAGED_ZIP_MESSAGE,
   ZIP_PARTLY_RECOVERED_WARNING,
@@ -2754,6 +2755,52 @@ describe('UploadService.handleSyncUpload — card-limit enforcement', () => {
       expect(capturedSend()).toBeNull();
       expect(saveDeck).not.toHaveBeenCalled();
       expect(await cardsUsed(database)).toBe(50);
+    });
+
+    it('sends a free partial-arm upload to the limit wall, uncounted, when a parallel upload in this process claimed the room during its build', async () => {
+      let parallelHold: ReturnType<typeof processCardHolds.hold> | null = null;
+      MockGeneratePackagesUseCase.mockImplementation(function () {
+        return {
+          execute: vi.fn(() => {
+            parallelHold = processCardHolds.hold(Number(OWNER), 60);
+            return Promise.resolve({
+              packages: [{ name: 'deck', cardCount: 60 }],
+              warnings: undefined,
+            });
+          }),
+        } as unknown as InstanceType<typeof GeneratePackagesUseCase>;
+      });
+      const usersRepo = buildUsersRepo({
+        getCardUsage: vi.fn((owner: string | number) =>
+          realUsers.getCardUsage(owner)
+        ),
+        addCardUsageWithinLimit: vi.fn(
+          (owner: string | number, count: number, limit: number) =>
+            realUsers.addCardUsageWithinLimit(owner, count, limit)
+        ),
+      });
+      const service = new UploadService(
+        buildRepository(),
+        {} as JobRepository,
+        usersRepo,
+        ...fakeUploadServiceDeps()
+      );
+      const { res, capturedSend, redirectedTo } = responseWithRedirect();
+      (res.locals as Record<string, unknown>).owner = Number(OWNER);
+
+      try {
+        await service.handleUpload(buildRequest(), res);
+      } finally {
+        processCardHolds.release(parallelHold);
+      }
+
+      expect(redirectedTo()).toMatch(
+        /^\/limit\?kind=card_count&used=60&limit=100&/
+      );
+      expect(capturedSend()).toBeNull();
+      expect(usersRepo.addCardUsageWithinLimit).not.toHaveBeenCalled();
+      expect(await cardsUsed(database)).toBe(0);
+      expect(processCardHolds.heldFor(Number(OWNER))).toBe(0);
     });
 
     function serviceCountingOnRealUsage() {
