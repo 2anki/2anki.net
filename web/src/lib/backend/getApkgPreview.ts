@@ -53,7 +53,7 @@ export async function getApkgPreviewBatch(
   cursor: number | null,
   options: { pageSize?: number; deckId?: number | null } = {}
 ): Promise<ApkgPreviewBatch> {
-  const { pageSize = 20, deckId = null } = options;
+  const { pageSize = 100, deckId = null } = options;
   const params = new URLSearchParams();
   if (cursor) params.set('cursor', String(cursor));
   params.set('page_size', String(pageSize));
