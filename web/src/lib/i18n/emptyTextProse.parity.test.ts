@@ -16,7 +16,8 @@ describe('upload.form.emptyTextProse', () => {
     expect(emptyTextProse(lang)).toMatch(/<problemsLink>.+<\/problemsLink>/);
   });
 
-  it.each(LANGS)('names the AI button verbatim in %s', (lang) => {
-    expect(emptyTextProse(lang)).toContain('Make cards with AI');
+  it.each(LANGS)('takes the button label as a placeholder in %s', (lang) => {
+    expect(emptyTextProse(lang)).toContain('{{button}}');
+    expect(emptyTextProse(lang)).not.toContain('Make cards with AI');
   });
 });

@@ -221,7 +221,7 @@
       "emptySheet": "Les Feuilles ont besoin d'une colonne de questions et d'une colonne de réponses. Vérifie que ta Feuille a au moins deux colonnes, puis réessaie.",
       "emptySlides": "Les Présentations ont besoin d'un titre et de puces par diapositive pour produire des cartes. Ajoute des titres et des puces à tes diapositives, puis réessaie.",
       "emptyTextFile": "Aucune carte dans ce fichier. Pour un fichier texte, mets une carte par ligne sous la forme question - réponse ou question = réponse, sépare les deux par une tabulation, ou utilise une liste à puces. Consulte les <problemsLink>problèmes courants</problemsLink> pour connaître les formats qui fonctionnent.",
-      "emptyTextProse": "Aucune carte dans ce fichier. Il se lit comme du texte continu, sans question ni réponse à associer. Choisis Make cards with AI et Claude écrit les cartes à partir de lui. Ou mets une carte par ligne sous la forme question - réponse ou question = réponse. Consulte les <problemsLink>problèmes courants</problemsLink> pour connaître les formats qui fonctionnent.",
+      "emptyTextProse": "Aucune carte dans ce fichier. Il se lit comme du texte continu, sans question ni réponse à associer. Choisis {{button}} et Claude écrit les cartes à partir de ce fichier. Ou mets une carte par ligne sous la forme question - réponse ou question = réponse. Consulte les <problemsLink>problèmes courants</problemsLink> pour connaître les formats qui fonctionnent.",
       "lockedBadge": "Verrouillé",
       "lockedHeadline": "Ce PDF est protégé par mot de passe",
       "passwordPlaceholder": "Saisis le mot de passe",

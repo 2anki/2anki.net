@@ -4383,10 +4383,11 @@ describe('UploadForm analytics events', () => {
       expect(container.textContent).not.toContain('Make cards with AI');
     });
 
-    it('offers nothing and counts nothing on the .txt empty state', async () => {
+    it('offers nothing and counts nothing on a .txt empty state that is not prose', async () => {
       const txtBody = {
         ...emptyBody,
         filename: 'notes.txt',
+        empty_reason: 'other',
         rescue: [{ rule: 'heading', cards: 2 }],
       };
       vi.stubGlobal(

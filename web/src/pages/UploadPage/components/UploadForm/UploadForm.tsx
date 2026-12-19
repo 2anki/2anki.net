@@ -1637,6 +1637,15 @@ function UploadForm({
     !/\.txt$/i.test(
       driveFilename ?? dropboxFilename ?? displayFilename(fileInputRef.current)
     );
+  const proseTextEmpty =
+    zoneState === 'emptyDeck' &&
+    localError?.code === 'empty_export' &&
+    localError.empty_reason === 'no_toggles' &&
+    !lastSubmitUsedAi &&
+    /\.txt$/i.test(
+      driveFilename ?? dropboxFilename ?? displayFilename(fileInputRef.current)
+    );
+  const emptyStateOffersAi = emptyStateUsesDefaultBody || proseTextEmpty;
   const offeredRescue =
     emptyStateUsesDefaultBody && rescueFiles.length === 1
       ? localError?.rescue
@@ -1774,7 +1783,7 @@ function UploadForm({
   // free AI run; a paying account with AI off spends its own credits on a
   // click; one with AI on already had Claude try, so nothing is offered.
   const aiRescuePayingSlot =
-    emptyStateUsesDefaultBody &&
+    emptyStateOffersAi &&
     isAuthenticated &&
     isPaying &&
     !(aiOn || lastSubmitUsedAi) &&
@@ -1795,10 +1804,10 @@ function UploadForm({
   }, [zoneState, emptyOfferOnScreen]);
   const emptySignInChanged =
     keptFilesBelongElsewhere &&
-    emptyStateUsesDefaultBody &&
+    emptyStateOffersAi &&
     (emptyOfferShown || emptyResendSlot);
   const aiRescueState = (() => {
-    if (!emptyStateUsesDefaultBody || emptySignInChanged) {
+    if (!emptyStateOffersAi || emptySignInChanged) {
       return null;
     }
     if (!isAuthenticated) return 'anon';
@@ -3963,6 +3972,35 @@ function UploadForm({
     );
   };
 
+  const renderAiActions = () =>
+    aiRescueState != null && (
+      <div className={formStyles.aiRescueActions}>
+        <p className={formStyles.rescueLead}>{t('upload.form.aiRescueLead')}</p>
+        {(aiRescueState === 'anon' || aiRescueState === 'free') && (
+          <Link
+            to="/pricing/"
+            className={formStyles.aiRescueButton}
+            onClick={() =>
+              track('upload_ai_rescue_clicked', { state: aiRescueState })
+            }
+          >
+            {t('upload.form.aiRescueUpgrade')}
+          </Link>
+        )}
+        {aiRescueState === 'paying' && (
+          <button
+            type="button"
+            className={formStyles.aiRescueButton}
+            disabled={resendPending}
+            aria-busy={resendTapped === 'aiRescue'}
+            onClick={() => handleAiRescue('aiRescue')}
+          >
+            {resendLabel('aiRescue', t('upload.form.aiRescueMake'))}
+          </button>
+        )}
+        {renderClaudeResendHeld()}
+      </div>
+    );
   const renderEmptyDeckBody = () => {
     if (localError?.code === 'markdown_likely_lossy') {
       return (
@@ -4004,22 +4042,28 @@ function UploadForm({
       );
     }
     if (/\.txt$/i.test(currentFilename())) {
+      const proseWithAi =
+        localError?.empty_reason === 'no_toggles' && aiRescueState != null;
       return (
-        <p className={formStyles.emptyBody}>
-          <Trans
-            t={t}
-            i18nKey={
-              localError?.empty_reason === 'no_toggles'
-                ? 'upload.form.emptyTextProse'
-                : 'upload.form.emptyTextFile'
-            }
-            components={{
-              problemsLink: (
-                <DocsLink href="/documentation/help/common-problems/" />
-              ),
-            }}
-          />
-        </p>
+        <>
+          <p className={formStyles.emptyBody}>
+            <Trans
+              t={t}
+              i18nKey={
+                proseWithAi
+                  ? 'upload.form.emptyTextProse'
+                  : 'upload.form.emptyTextFile'
+              }
+              values={{ button: t('upload.form.aiRescueMake') }}
+              components={{
+                problemsLink: (
+                  <DocsLink href="/documentation/help/common-problems/" />
+                ),
+              }}
+            />
+          </p>
+          {proseWithAi && renderAiActions()}
+        </>
       );
     }
     const commonProblems = (
@@ -4031,34 +4075,7 @@ function UploadForm({
         {t('upload.form.seeCommonProblemsSuffix')}
       </>
     );
-    const aiActions = aiRescueState != null && (
-      <div className={formStyles.aiRescueActions}>
-        <p className={formStyles.rescueLead}>{t('upload.form.aiRescueLead')}</p>
-        {(aiRescueState === 'anon' || aiRescueState === 'free') && (
-          <Link
-            to="/pricing/"
-            className={formStyles.aiRescueButton}
-            onClick={() =>
-              track('upload_ai_rescue_clicked', { state: aiRescueState })
-            }
-          >
-            {t('upload.form.aiRescueUpgrade')}
-          </Link>
-        )}
-        {aiRescueState === 'paying' && (
-          <button
-            type="button"
-            className={formStyles.aiRescueButton}
-            disabled={resendPending}
-            aria-busy={resendTapped === 'aiRescue'}
-            onClick={() => handleAiRescue('aiRescue')}
-          >
-            {resendLabel('aiRescue', t('upload.form.aiRescueMake'))}
-          </button>
-        )}
-        {renderClaudeResendHeld()}
-      </div>
-    );
+    const aiActions = renderAiActions();
     const rescueSlot =
       rescueFiles.length === 1 ? (localError?.rescue ?? []) : [];
     const signInChanged = switchLineShown ? renderSignInChanged() : null;

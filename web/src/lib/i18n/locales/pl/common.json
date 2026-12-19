@@ -233,7 +233,7 @@
       "emptySheet": "Arkusz potrzebuje kolumny z pytaniami i kolumny z odpowiedziami. Upewnij się, że Twój arkusz ma co najmniej dwie kolumny, i spróbuj ponownie.",
       "emptySlides": "Prezentacja potrzebuje tytułu i punktów na każdym slajdzie, aby powstały karty. Dodaj tytuły i punkty do slajdów i spróbuj ponownie.",
       "emptyTextFile": "W tym pliku nie ma kart. W pliku tekstowym umieść jedną kartę w wierszu jako pytanie - odpowiedź lub pytanie = odpowiedź, oddziel obie części tabulatorem albo użyj listy wypunktowanej. Zobacz <problemsLink>typowe problemy</problemsLink>, aby poznać działające formaty.",
-      "emptyTextProse": "W tym pliku nie ma kart. Czyta się go jak zwykły tekst, bez pytania i odpowiedzi do sparowania. Wybierz Make cards with AI, a Claude napisze z niego karty. Albo umieść jedną kartę w wierszu jako pytanie - odpowiedź lub pytanie = odpowiedź. Zobacz <problemsLink>typowe problemy</problemsLink>, aby poznać działające formaty.",
+      "emptyTextProse": "W tym pliku nie ma kart. Czyta się go jak zwykły tekst, bez pytania i odpowiedzi do sparowania. Wybierz {{button}}, a Claude napisze karty z tego pliku. Albo umieść jedną kartę w wierszu jako pytanie - odpowiedź lub pytanie = odpowiedź. Zobacz <problemsLink>typowe problemy</problemsLink>, aby poznać działające formaty.",
       "lockedBadge": "Zablokowany",
       "lockedHeadline": "Ten PDF jest chroniony hasłem",
       "passwordPlaceholder": "Wprowadź hasło",

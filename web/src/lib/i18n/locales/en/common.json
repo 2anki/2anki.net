@@ -221,7 +221,7 @@
       "emptySheet": "Sheets need a column of questions and a column of answers. Make sure your Sheet has at least two columns, then try again.",
       "emptySlides": "Slides need a title and bullets per slide to produce cards. Add titles and bullet points to your slides, then try again.",
       "emptyTextFile": "No cards in this file. For a text file, put one card per line as question - answer or question = answer, separate the two with a tab, or use a bullet list. See <problemsLink>common problems</problemsLink> for the formats that work.",
-      "emptyTextProse": "No cards in this file. It reads as plain text, with no question and answer to pair up. Choose Make cards with AI and Claude writes the cards from it. Or put one card per line as question - answer or question = answer. See <problemsLink>common problems</problemsLink> for the formats that work.",
+      "emptyTextProse": "No cards in this file. It reads as plain text, with no question and answer to pair up. Choose {{button}} and Claude writes the cards from this file. Or put one card per line as question - answer or question = answer. See <problemsLink>common problems</problemsLink> for the formats that work.",
       "lockedBadge": "Locked",
       "lockedHeadline": "This PDF is password-protected",
       "passwordPlaceholder": "Enter password",
