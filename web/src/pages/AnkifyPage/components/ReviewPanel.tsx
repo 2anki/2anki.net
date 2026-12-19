@@ -3,6 +3,7 @@ import {
   ReactNode,
   useCallback,
   useEffect,
+  useMemo,
   useRef,
   useState,
 } from 'react';
@@ -75,7 +76,7 @@ export function DeckPicker({
   readonly onReview: (deckName: string) => void;
 }) {
   const { t } = useTranslation('ankify');
-  const tree = buildDeckTree(decks);
+  const tree = useMemo(() => buildDeckTree(decks), [decks]);
   const [collapsed, setCollapsed] = useState<Set<string>>(() =>
     getStoredCollapsedDecks()
   );

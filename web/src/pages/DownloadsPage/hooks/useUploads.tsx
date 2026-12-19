@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 
 import Backend from '../../../lib/backend';
 import UserUpload from '../../../lib/interfaces/UserUpload';
+import { keepIfUnchanged, pollWhileVisible } from '../../../lib/polling';
 
 interface UseUploads {
   error: unknown;
@@ -53,15 +54,13 @@ export default function useUploads(backend: Backend): UseUploads {
       setLoading(false);
     });
 
-    const intervalId = setInterval(() => {
+    return pollWhileVisible(() => {
       fetchUploads().then((data) => {
         if (data) {
-          setUploads(data);
+          setUploads((previous) => keepIfUnchanged(previous, data));
         }
       });
     }, 10000);
-
-    return () => clearInterval(intervalId);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [backend]);
 

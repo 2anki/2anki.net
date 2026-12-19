@@ -13,7 +13,13 @@ import {
   useEdgesState,
   useNodesState,
 } from '@xyflow/react';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import { Link, useParams } from 'react-router-dom';
@@ -26,7 +32,11 @@ import shared from '../../styles/shared.module.css';
 import { layoutGraph, NODE_HEIGHT } from './layoutGraph';
 import styles from './MindmapEditor.module.css';
 import { MindmapMarkdownModal } from './MindmapMarkdownModal';
-import { MindmapNode } from './MindmapNode';
+import {
+  type MindmapNodeActions,
+  MindmapNodeActionsContext,
+  mindmapNodeTypes,
+} from './mindmapNodeTypes';
 import type { MindmapData } from './useMindmap';
 import {
   exportMindmap,
@@ -662,38 +672,6 @@ export function MindmapEditor() {
     [setNodes, persistData, edges]
   );
 
-  const nodeTypes = useMemo(
-    () => ({
-      mindmap: (props: Parameters<typeof MindmapNode>[0]) => (
-        <MindmapNode
-          {...props}
-          data={{
-            ...props.data,
-            onCommit: (label: string) => commitLabel(props.id, label),
-            onCancel: () => cancelEdit(props.id),
-            onStartRename: () => startRename(props.id),
-            onCenter: () => centerOnNode(props.id),
-            onSetColor: (color: string | null) => setNodeColor(props.id, color),
-            onDelete: () => deleteNode(props.id),
-            onResizeEnd: (width: number, height: number) =>
-              setNodeSize(props.id, width, height),
-            onReplaceImage: (file: File) => replaceNodeImage(props.id, file),
-          }}
-        />
-      ),
-    }),
-    [
-      commitLabel,
-      cancelEdit,
-      centerOnNode,
-      setNodeColor,
-      setNodeSize,
-      startRename,
-      deleteNode,
-      replaceNodeImage,
-    ]
-  );
-
   const onConnect = useCallback(
     (connection: Connection) => {
       setEdges((es) => {
@@ -829,6 +807,20 @@ export function MindmapEditor() {
       })
     );
   }
+
+  const latestNodeActions = useRef<MindmapNodeActions | null>(null);
+  useLayoutEffect(() => {
+    latestNodeActions.current = {
+      commitLabel,
+      cancelEdit,
+      startRename,
+      centerOnNode,
+      setNodeColor,
+      deleteNode,
+      setNodeSize,
+      replaceNodeImage,
+    };
+  });
 
   function handleTidy() {
     if (nodes.length === 0) return;
@@ -1214,95 +1206,97 @@ export function MindmapEditor() {
             <ChevronRightIcon />
           </button>
         )}
-        <ReactFlow
-          nodes={nodes}
-          edges={edges}
-          nodeTypes={nodeTypes}
-          onInit={setRfInstance}
-          onNodesChange={onNodesChange}
-          onEdgesChange={onEdgesChange}
-          onEdgesDelete={onEdgesDelete}
-          onConnect={onConnect}
-          onEdgeContextMenu={(e, edge) => {
-            e.preventDefault();
-            setContextMenu({
-              x: e.clientX,
-              y: e.clientY,
-              nodeId: null,
-              edgeId: edge.id,
-            });
-          }}
-          onEdgeClick={(e, edge) => {
-            setContextMenu({
-              x: e.clientX,
-              y: e.clientY,
-              nodeId: null,
-              edgeId: edge.id,
-            });
-          }}
-          onConnectEnd={(e, connectionState) => {
-            if (connectionState.toNode != null) return;
-            if (rfInstance == null) return;
-            const fromNodeId = connectionState.fromNode?.id;
-            if (fromNodeId == null) return;
-            const mouse =
-              'changedTouches' in e ? e.changedTouches[0] : (e as MouseEvent);
-            const flow = rfInstance.screenToFlowPosition({
-              x: mouse.clientX,
-              y: mouse.clientY,
-            });
-            createNodeAt(flow, fromNodeId);
-          }}
-          onNodeClick={(_e, node) => setSelectedNodeId(node.id)}
-          onNodeDoubleClick={(e, node) => {
-            const wrapper = (e.target as HTMLElement).closest(
-              '.react-flow__node'
-            ) as HTMLElement | null;
-            if (wrapper != null) {
-              const rect = wrapper.getBoundingClientRect();
-              const borderZone = 6;
-              const nearBorder =
-                e.clientX - rect.left < borderZone ||
-                rect.right - e.clientX < borderZone ||
-                e.clientY - rect.top < borderZone ||
-                rect.bottom - e.clientY < borderZone;
-              if (nearBorder) {
-                autoSizeNode(node.id);
-                return;
+        <MindmapNodeActionsContext.Provider value={latestNodeActions}>
+          <ReactFlow
+            nodes={nodes}
+            edges={edges}
+            nodeTypes={mindmapNodeTypes}
+            onInit={setRfInstance}
+            onNodesChange={onNodesChange}
+            onEdgesChange={onEdgesChange}
+            onEdgesDelete={onEdgesDelete}
+            onConnect={onConnect}
+            onEdgeContextMenu={(e, edge) => {
+              e.preventDefault();
+              setContextMenu({
+                x: e.clientX,
+                y: e.clientY,
+                nodeId: null,
+                edgeId: edge.id,
+              });
+            }}
+            onEdgeClick={(e, edge) => {
+              setContextMenu({
+                x: e.clientX,
+                y: e.clientY,
+                nodeId: null,
+                edgeId: edge.id,
+              });
+            }}
+            onConnectEnd={(e, connectionState) => {
+              if (connectionState.toNode != null) return;
+              if (rfInstance == null) return;
+              const fromNodeId = connectionState.fromNode?.id;
+              if (fromNodeId == null) return;
+              const mouse =
+                'changedTouches' in e ? e.changedTouches[0] : (e as MouseEvent);
+              const flow = rfInstance.screenToFlowPosition({
+                x: mouse.clientX,
+                y: mouse.clientY,
+              });
+              createNodeAt(flow, fromNodeId);
+            }}
+            onNodeClick={(_e, node) => setSelectedNodeId(node.id)}
+            onNodeDoubleClick={(e, node) => {
+              const wrapper = (e.target as HTMLElement).closest(
+                '.react-flow__node'
+              ) as HTMLElement | null;
+              if (wrapper != null) {
+                const rect = wrapper.getBoundingClientRect();
+                const borderZone = 6;
+                const nearBorder =
+                  e.clientX - rect.left < borderZone ||
+                  rect.right - e.clientX < borderZone ||
+                  e.clientY - rect.top < borderZone ||
+                  rect.bottom - e.clientY < borderZone;
+                if (nearBorder) {
+                  autoSizeNode(node.id);
+                  return;
+                }
               }
-            }
-            startRename(node.id);
-          }}
-          onNodeDragStop={() => persistData(nodes, edges)}
-          onNodeContextMenu={(e, node) => {
-            e.preventDefault();
-            setSelectedNodeId(node.id);
-            setContextMenu({ x: e.clientX, y: e.clientY, nodeId: node.id });
-          }}
-          onPaneContextMenu={(e) => {
-            e.preventDefault();
-            if (rfInstance == null) return;
-            const flow = rfInstance.screenToFlowPosition({
-              x: (e as MouseEvent).clientX,
-              y: (e as MouseEvent).clientY,
-            });
-            setContextMenu({
-              x: (e as MouseEvent).clientX,
-              y: (e as MouseEvent).clientY,
-              nodeId: null,
-              flowX: flow.x,
-              flowY: flow.y,
-            });
-          }}
-          proOptions={{ hideAttribution: true }}
-          forceColorMode={canvasColorMode}
-          connectionMode={ConnectionMode.Loose}
-          snapToGrid
-          snapGrid={[20, 20]}
-        >
-          <Controls />
-          <Background />
-        </ReactFlow>
+              startRename(node.id);
+            }}
+            onNodeDragStop={() => persistData(nodes, edges)}
+            onNodeContextMenu={(e, node) => {
+              e.preventDefault();
+              setSelectedNodeId(node.id);
+              setContextMenu({ x: e.clientX, y: e.clientY, nodeId: node.id });
+            }}
+            onPaneContextMenu={(e) => {
+              e.preventDefault();
+              if (rfInstance == null) return;
+              const flow = rfInstance.screenToFlowPosition({
+                x: (e as MouseEvent).clientX,
+                y: (e as MouseEvent).clientY,
+              });
+              setContextMenu({
+                x: (e as MouseEvent).clientX,
+                y: (e as MouseEvent).clientY,
+                nodeId: null,
+                flowX: flow.x,
+                flowY: flow.y,
+              });
+            }}
+            proOptions={{ hideAttribution: true }}
+            forceColorMode={canvasColorMode}
+            connectionMode={ConnectionMode.Loose}
+            snapToGrid
+            snapGrid={[20, 20]}
+          >
+            <Controls />
+            <Background />
+          </ReactFlow>
+        </MindmapNodeActionsContext.Provider>
         <button
           type="button"
           onClick={handleTidy}

@@ -2,6 +2,7 @@ import { describe, expect, test } from 'vitest';
 
 import { buildDeckTree } from './buildDeckTree';
 import { AnkifyStatsDeck } from '../stats/types';
+import { isSelfOrDescendantDeck } from '../lib/deckName';
 
 const deck = (
   fullName: string,
@@ -105,5 +106,59 @@ describe('buildDeckTree', () => {
       (node) => node.deck.fullName === 'Spanish Advanced'
     );
     expect(sibling?.aggregateDue).toBe(100);
+  });
+
+  test('matches a pairwise scan on duplicate names, colon runs and deep trees', () => {
+    const decks = [
+      deck('A', { review: 1, learning: 2, new: 3 }),
+      deck('A', { review: 10, learning: 20, new: 30 }),
+      deck('A:', { review: 100 }),
+      deck('A:::B', { review: 1000, new: 1 }),
+      deck('A::B', { learning: 5 }),
+      deck('A::B::C', { review: 7, learning: 7, new: 7 }),
+      deck('A::B::C::D', { new: 9 }),
+      deck('AB', { review: 50 }),
+      deck('::Rootless', { review: 3 }),
+      deck('', { learning: 4 }),
+    ];
+    const pairwise = [...decks]
+      .sort((a, b) => a.fullName.localeCompare(b.fullName))
+      .map((owned) => {
+        const descendants = decks.filter((other) =>
+          isSelfOrDescendantDeck(other.fullName, owned.fullName)
+        );
+        return {
+          deck: owned,
+          depth: owned.depth,
+          hasChildren: decks.some((other) =>
+            other.fullName.startsWith(`${owned.fullName}::`)
+          ),
+          aggregateDue: descendants.reduce((sum, d) => sum + d.review, 0),
+          aggregateLearning: descendants.reduce(
+            (sum, d) => sum + d.learning,
+            0
+          ),
+          aggregateNew: descendants.reduce((sum, d) => sum + d.new, 0),
+        };
+      });
+
+    expect(buildDeckTree(decks)).toEqual(pairwise);
+  });
+
+  test('sums a parent with a thousand children exactly', () => {
+    const children = Array.from({ length: 1000 }, (_, i) =>
+      deck(`Big::Child ${i}`, { review: i, learning: 1, new: 2 })
+    );
+
+    const parent = buildDeckTree([deck('Big'), ...children]).find(
+      (node) => node.deck.fullName === 'Big'
+    );
+
+    expect(parent).toMatchObject({
+      hasChildren: true,
+      aggregateDue: 499500,
+      aggregateLearning: 1000,
+      aggregateNew: 2000,
+    });
   });
 });
