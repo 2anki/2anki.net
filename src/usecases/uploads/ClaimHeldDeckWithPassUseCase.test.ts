@@ -45,7 +45,7 @@ async function seedPass(
   passes: InMemoryAnonymousPassRepository,
   sessionId: string
 ) {
-  const pass = await passes.insert({
+  const { pass } = await passes.insert({
     stripeSessionId: sessionId,
     kind: '24h',
     expiresAt: new Date(Date.now() + 60_000),
@@ -178,7 +178,7 @@ describe('ClaimHeldDeckWithPassUseCase', () => {
       const repo = new InMemoryHeldDeckRepository();
       await seedHold(repo, BUYER);
       const passes = new InMemoryAnonymousPassRepository();
-      const pass = await passes.insert({
+      const { pass } = await passes.insert({
         stripeSessionId: sessionId,
         kind,
         expiresAt: new Date(Date.now() + 60_000),

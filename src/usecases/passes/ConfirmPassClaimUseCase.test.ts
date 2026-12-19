@@ -65,13 +65,14 @@ function makeUserPassRepo(
 }
 
 async function seedPass(anonRepo: InMemoryAnonymousPassRepository) {
-  return anonRepo.insert({
+  const { pass } = await anonRepo.insert({
     stripeSessionId: 'cs_1',
     kind: '7d',
     expiresAt: FUTURE,
     paymentIntentId: 'pi_1',
     buyerEmailHash: 'hash',
   });
+  return pass;
 }
 
 describe('ConfirmPassClaimUseCase', () => {
@@ -109,7 +110,8 @@ describe('ConfirmPassClaimUseCase', () => {
       42,
       '7d',
       expected,
-      'pi_1'
+      'pi_1',
+      expect.anything()
     );
     const row = await anonRepo.findById(1);
     expect(row?.claimed_by_user_id).toBe(42);
@@ -124,7 +126,7 @@ describe('ConfirmPassClaimUseCase', () => {
     vi.setSystemTime(new Date('2026-09-01T00:00:00.000Z'));
     const now = Date.now();
     const anonRepo = new InMemoryAnonymousPassRepository();
-    const pass = await anonRepo.insert({
+    const { pass } = await anonRepo.insert({
       stripeSessionId: 'cs_2',
       kind: '7d',
       expiresAt: new Date(now + 30 * 24 * 60 * 60 * 1000),
@@ -157,7 +159,8 @@ describe('ConfirmPassClaimUseCase', () => {
       42,
       '7d',
       remaining,
-      'pi_1'
+      'pi_1',
+      expect.anything()
     );
     vi.useRealTimers();
   });
@@ -243,25 +246,73 @@ describe('ConfirmPassClaimUseCase', () => {
     expect(outcome).toEqual({ success: false, reason: 'pass_expired' });
   });
 
-  it('unclaims the anon row when the user-pass insert fails', async () => {
+  it('passes one transaction to claim, activate and grant, and rethrows a failed grant', async () => {
+    const trx = { fn: { now: () => new Date() } };
+    const db = {
+      transaction: async (cb: (t: unknown) => Promise<unknown>) => cb(trx),
+    } as unknown as Knex;
     const anonRepo = new InMemoryAnonymousPassRepository();
     await seedPass(anonRepo);
+    const claim = vi.spyOn(anonRepo, 'claim');
+    const activate = vi.spyOn(anonRepo, 'activate');
+    const grantFailure = new Error('db down');
     const userPassRepo = makeUserPassRepo({
-      upsertWithAbsoluteExpiry: vi.fn().mockRejectedValue(new Error('db down')),
+      upsertWithAbsoluteExpiry: vi.fn().mockRejectedValue(grantFailure),
     });
     const useCase = new ConfirmPassClaimUseCase(
-      makeDb(),
+      db,
       makeTokensRepo(),
       anonRepo,
       userPassRepo,
       makeAuditRepo()
     );
 
-    await expect(useCase.execute(42, RAW_TOKEN, 'ip', 'eh')).rejects.toThrow(
-      'db down'
+    await expect(useCase.execute(42, RAW_TOKEN, 'ip', 'eh')).rejects.toBe(
+      grantFailure
     );
-    const row = await anonRepo.findById(1);
-    expect(row?.claimed_by_user_id).toBeNull();
+    expect(claim).toHaveBeenCalledWith(1, 42, trx);
+    expect(activate).toHaveBeenCalledWith(
+      1,
+      expect.any(Date),
+      expect.any(Date),
+      trx
+    );
+    expect(userPassRepo.upsertWithAbsoluteExpiry).toHaveBeenCalledWith(
+      42,
+      '7d',
+      expect.any(Date),
+      'pi_1',
+      trx
+    );
+  });
+
+  it('spends the link with the same transaction that granted the pass', async () => {
+    const trx = { fn: { now: () => new Date() } };
+    const db = {
+      transaction: async (cb: (t: unknown) => Promise<unknown>) => cb(trx),
+    } as unknown as Knex;
+    const anonRepo = new InMemoryAnonymousPassRepository();
+    await seedPass(anonRepo);
+    const tokensRepo = makeTokensRepo();
+    const userPassRepo = makeUserPassRepo();
+    const useCase = new ConfirmPassClaimUseCase(
+      db,
+      tokensRepo,
+      anonRepo,
+      userPassRepo,
+      makeAuditRepo()
+    );
+
+    await useCase.execute(42, RAW_TOKEN, 'ip', 'eh');
+
+    expect(userPassRepo.upsertWithAbsoluteExpiry).toHaveBeenCalledWith(
+      42,
+      '7d',
+      expect.any(Date),
+      'pi_1',
+      trx
+    );
+    expect(tokensRepo.markConsumed).toHaveBeenCalledWith(10, trx);
   });
 
   describe('refunded payment', () => {

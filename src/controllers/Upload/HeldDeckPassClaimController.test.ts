@@ -163,7 +163,7 @@ describe('HeldDeckPassClaimController through the pass middleware', () => {
     async (_label, consent, expectedAnonymousId) => {
       const { passes, holds, hold, convertHeldFileForPass, request } =
         await setup();
-      const pass = await passes.insert({
+      const { pass } = await passes.insert({
         stripeSessionId: 'cs_paid',
         kind: '24h',
         expiresAt: new Date(Date.now() + 60_000),

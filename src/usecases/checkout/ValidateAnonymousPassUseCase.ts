@@ -107,7 +107,7 @@ export class ValidateAnonymousPassUseCase {
         return { valid: false };
       }
 
-      const pass = await this.anonPassRepo.insert({
+      const { pass } = await this.anonPassRepo.insert({
         stripeSessionId,
         kind: passKind,
         expiresAt,

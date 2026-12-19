@@ -20,6 +20,11 @@ export type ConfirmPassOutcome =
       reason: 'invalid_token' | 'already_claimed' | 'pass_expired';
     };
 
+type ClaimAndGrantResult =
+  | { outcome: 'granted'; expiresAt: Date }
+  | { outcome: 'not_claimed' }
+  | { outcome: 'ended' };
+
 export class ConfirmPassClaimUseCase {
   constructor(
     private readonly db: Knex,
@@ -77,8 +82,11 @@ export class ConfirmPassClaimUseCase {
       return { success: false, reason: 'pass_expired' };
     }
 
-    const claimed = await this.anonPassRepo.claim(pass.id, userId);
-    if (!claimed) {
+    const grant = await this.db.transaction((trx) =>
+      this.claimAndGrant(trx, pass, userId, tokenRow.id)
+    );
+
+    if (grant.outcome === 'not_claimed') {
       // claim() refuses a refunded pass in the same UPDATE; a row that is
       // still unclaimed afterwards was refused for that, not lost to a race.
       const current = await this.anonPassRepo.findById(pass.id);
@@ -90,42 +98,60 @@ export class ConfirmPassClaimUseCase {
       return { success: false, reason: 'already_claimed' };
     }
 
-    const grantExpiry = await this.resolveGrantExpiry(pass);
-    if (grantExpiry.getTime() <= Date.now()) {
-      // The pass ended between the expiry check and activation — a refund
-      // landed in between. Release the claim rather than grant nothing.
-      await this.anonPassRepo.unclaim(pass.id);
+    if (grant.outcome === 'ended') {
       await audit('pass_confirm_pass_expired');
       return { success: false, reason: 'pass_expired' };
     }
 
-    try {
-      await this.userPassRepo.upsertWithAbsoluteExpiry(
-        userId,
-        pass.kind,
-        grantExpiry,
-        pass.payment_intent_id
-      );
-    } catch (error) {
-      await this.anonPassRepo.unclaim(pass.id);
-      throw error;
-    }
-
-    await this.db.transaction(async (trx) => {
-      await this.tokensRepo.markConsumed(tokenRow.id, trx);
-    });
     await audit('pass_confirm_success');
-
-    return { success: true, passKind: pass.kind, expiresAt: grantExpiry };
+    return { success: true, passKind: pass.kind, expiresAt: grant.expiresAt };
   }
 
-  private async resolveGrantExpiry(pass: AnonymousPass): Promise<Date> {
+  private async claimAndGrant(
+    trx: Knex.Transaction,
+    pass: AnonymousPass,
+    userId: number,
+    tokenId: number
+  ): Promise<ClaimAndGrantResult> {
+    const claimed = await this.anonPassRepo.claim(pass.id, userId, trx);
+    if (!claimed) {
+      return { outcome: 'not_claimed' };
+    }
+
+    const grantExpiry = await this.resolveGrantExpiry(pass, trx);
+    if (grantExpiry.getTime() <= Date.now()) {
+      // The pass ended between the expiry check and activation — a refund
+      // landed in between. Release the claim rather than grant nothing.
+      await this.anonPassRepo.unclaim(pass.id, trx);
+      return { outcome: 'ended' };
+    }
+
+    await this.userPassRepo.upsertWithAbsoluteExpiry(
+      userId,
+      pass.kind,
+      grantExpiry,
+      pass.payment_intent_id,
+      trx
+    );
+    await this.tokensRepo.markConsumed(tokenId, trx);
+    return { outcome: 'granted', expiresAt: grantExpiry };
+  }
+
+  private async resolveGrantExpiry(
+    pass: AnonymousPass,
+    trx: Knex.Transaction
+  ): Promise<Date> {
     if (pass.activated_at != null || !isAnonymousPassKind(pass.kind)) {
       return pass.expires_at;
     }
     const now = new Date();
     const expiresAt = new Date(now.getTime() + PASS_DURATION_MS[pass.kind]);
-    const activated = await this.anonPassRepo.activate(pass.id, now, expiresAt);
+    const activated = await this.anonPassRepo.activate(
+      pass.id,
+      now,
+      expiresAt,
+      trx
+    );
     return activated?.expires_at ?? expiresAt;
   }
 }

@@ -24,29 +24,37 @@ export interface AnonymousPassWindowRow {
   claimedByUserId: number | null;
 }
 
+export interface AnonymousPassInsert {
+  stripeSessionId: string;
+  kind: PassKind;
+  expiresAt: Date;
+  paymentIntentId: string;
+  buyerEmailHash?: string | null;
+}
+
+export interface AnonymousPassInsertResult {
+  pass: AnonymousPass;
+  inserted: boolean;
+}
+
 export interface IAnonymousPassRepository {
   findBySessionId(stripeSessionId: string): Promise<AnonymousPass | null>;
   findActive(stripeSessionId: string, now: Date): Promise<AnonymousPass | null>;
-  insert(params: {
-    stripeSessionId: string;
-    kind: PassKind;
-    expiresAt: Date;
-    paymentIntentId: string;
-    buyerEmailHash?: string | null;
-  }): Promise<AnonymousPass>;
-  findById(id: number): Promise<AnonymousPass | null>;
+  insert(params: AnonymousPassInsert): Promise<AnonymousPassInsertResult>;
+  findById(id: number, trx?: Knex.Transaction): Promise<AnonymousPass | null>;
   findUnclaimedByBuyerEmailHash(
     buyerEmailHash: string,
     now: Date
   ): Promise<AnonymousPass[]>;
   findUnclaimedWithoutEmailHash(now: Date): Promise<AnonymousPass[]>;
   setBuyerEmailHash(id: number, buyerEmailHash: string): Promise<void>;
-  claim(id: number, userId: number): Promise<boolean>;
-  unclaim(id: number): Promise<void>;
+  claim(id: number, userId: number, trx?: Knex.Transaction): Promise<boolean>;
+  unclaim(id: number, trx?: Knex.Transaction): Promise<void>;
   activate(
     id: number,
     activatedAt: Date,
-    expiresAt: Date
+    expiresAt: Date,
+    trx?: Knex.Transaction
   ): Promise<AnonymousPass | null>;
 }
 
@@ -108,45 +116,36 @@ export class AnonymousPassRepository implements IAnonymousPassRepository {
     return row ? toAnonymousPass(row) : null;
   }
 
-  async insert(params: {
-    stripeSessionId: string;
-    kind: PassKind;
-    expiresAt: Date;
-    paymentIntentId: string;
-    buyerEmailHash?: string | null;
-  }): Promise<AnonymousPass> {
-    const existing = await this.database<AnonymousPassRow>(this.table)
-      .where('stripe_session_id', params.stripeSessionId)
-      .first();
-    if (existing) {
-      return toAnonymousPass(existing);
-    }
+  buildInsertQuery(params: AnonymousPassInsert) {
+    return this.database<AnonymousPassRow>(this.table)
+      .insert({
+        stripe_session_id: params.stripeSessionId,
+        kind: params.kind,
+        expires_at: refundAwareExpiry(
+          this.database,
+          params.paymentIntentId,
+          params.expiresAt
+        ) as unknown as Date,
+        payment_intent_id: params.paymentIntentId,
+        buyer_email_hash: params.buyerEmailHash ?? null,
+      })
+      .onConflict('stripe_session_id')
+      .ignore()
+      .returning('*');
+  }
 
-    try {
-      const [row] = await this.database<AnonymousPassRow>(this.table)
-        .insert({
-          stripe_session_id: params.stripeSessionId,
-          kind: params.kind,
-          expires_at: refundAwareExpiry(
-            this.database,
-            params.paymentIntentId,
-            params.expiresAt
-          ) as unknown as Date,
-          payment_intent_id: params.paymentIntentId,
-          buyer_email_hash: params.buyerEmailHash ?? null,
-        })
-        .returning('*');
-      return toAnonymousPass(row);
-    } catch (err: unknown) {
-      const pgErr = err as { code?: string };
-      if (pgErr.code === '23505') {
-        const idempotent = await this.database<AnonymousPassRow>(this.table)
-          .where('stripe_session_id', params.stripeSessionId)
-          .first();
-        if (idempotent) return toAnonymousPass(idempotent);
-      }
-      throw err;
+  async insert(
+    params: AnonymousPassInsert
+  ): Promise<AnonymousPassInsertResult> {
+    const [row]: AnonymousPassRow[] = await this.buildInsertQuery(params);
+    if (row != null) {
+      return { pass: toAnonymousPass(row), inserted: true };
     }
+    const existing = await this.findBySessionId(params.stripeSessionId);
+    if (existing == null) {
+      throw new Error('anonymous pass insert conflicted but no row was found');
+    }
+    return { pass: existing, inserted: false };
   }
 
   async findByPaymentIntentId(
@@ -232,9 +231,9 @@ export class AnonymousPassRepository implements IAnonymousPassRepository {
       .update({ buyer_email_hash: buyerEmailHash });
   }
 
-  buildClaimQuery(id: number, userId: number) {
+  buildClaimQuery(id: number, userId: number, executor: Knex = this.database) {
     return whereNotRefunded(
-      this.database(this.table).where({ id }).whereNull('claimed_by_user_id'),
+      executor(this.table).where({ id }).whereNull('claimed_by_user_id'),
       `${this.table}.payment_intent_id`
     ).update({ claimed_by_user_id: userId });
   }
@@ -242,20 +241,29 @@ export class AnonymousPassRepository implements IAnonymousPassRepository {
   // A refunded pass cannot be claimed: the refund check sits in the same
   // UPDATE, so a claim racing the refund webhook either lands first (and the
   // refund then ends the claimed pass) or is refused.
-  async claim(id: number, userId: number): Promise<boolean> {
-    const updated = await this.buildClaimQuery(id, userId);
+  async claim(
+    id: number,
+    userId: number,
+    trx?: Knex.Transaction
+  ): Promise<boolean> {
+    const updated = await this.buildClaimQuery(id, userId, trx);
     return updated === 1;
   }
 
-  async unclaim(id: number): Promise<void> {
-    await this.database(this.table)
+  async unclaim(id: number, trx?: Knex.Transaction): Promise<void> {
+    await (trx ?? this.database)(this.table)
       .where({ id })
       .update({ claimed_by_user_id: null });
   }
 
-  buildActivateQuery(id: number, activatedAt: Date, expiresAt: Date) {
+  buildActivateQuery(
+    id: number,
+    activatedAt: Date,
+    expiresAt: Date,
+    executor: Knex = this.database
+  ) {
     return whereNotRefunded(
-      this.database(this.table)
+      executor(this.table)
         .where({ id })
         .whereNull('activated_at')
         .where('expires_at', '>', activatedAt),
@@ -269,14 +277,18 @@ export class AnonymousPassRepository implements IAnonymousPassRepository {
   async activate(
     id: number,
     activatedAt: Date,
-    expiresAt: Date
+    expiresAt: Date,
+    trx?: Knex.Transaction
   ): Promise<AnonymousPass | null> {
-    await this.buildActivateQuery(id, activatedAt, expiresAt);
-    return this.findById(id);
+    await this.buildActivateQuery(id, activatedAt, expiresAt, trx);
+    return this.findById(id, trx);
   }
 
-  async findById(id: number): Promise<AnonymousPass | null> {
-    const row = await this.database<AnonymousPassRow>(this.table)
+  async findById(
+    id: number,
+    trx?: Knex.Transaction
+  ): Promise<AnonymousPass | null> {
+    const row = await (trx ?? this.database)<AnonymousPassRow>(this.table)
       .where({ id })
       .first();
     return row ? toAnonymousPass(row) : null;
@@ -313,17 +325,13 @@ export class InMemoryAnonymousPassRepository implements IAnonymousPassRepository
     return row ?? null;
   }
 
-  async insert(params: {
-    stripeSessionId: string;
-    kind: PassKind;
-    expiresAt: Date;
-    paymentIntentId: string;
-    buyerEmailHash?: string | null;
-  }): Promise<AnonymousPass> {
+  async insert(
+    params: AnonymousPassInsert
+  ): Promise<AnonymousPassInsertResult> {
     const existing = this.rows.find(
       (r) => r.stripe_session_id === params.stripeSessionId
     );
-    if (existing) return existing;
+    if (existing) return { pass: existing, inserted: false };
 
     const entry: AnonymousPass = {
       id: this.nextId++,
@@ -338,7 +346,7 @@ export class InMemoryAnonymousPassRepository implements IAnonymousPassRepository
       activated_at: null,
     };
     this.rows.push(entry);
-    return entry;
+    return { pass: entry, inserted: true };
   }
 
   async findByPaymentIntentId(

@@ -29,7 +29,7 @@ async function insertActivePass(
   paymentIntentId: string,
   buyerEmail: string | null = BUYER_EMAIL
 ) {
-  const pass = await anonRepo.insert({
+  const { pass } = await anonRepo.insert({
     stripeSessionId: sessionId,
     kind: '24h',
     expiresAt: new Date(NOW.getTime() + 30 * DAY_MS),
@@ -111,7 +111,7 @@ describe('ClaimPassFromTokenUseCase', () => {
 
   it('leaves an unstarted pass unstarted when the account email does not match', async () => {
     const { anonRepo, useCase } = build();
-    const pass = await anonRepo.insert({
+    const { pass } = await anonRepo.insert({
       stripeSessionId: 'cs_unstarted',
       kind: '24h',
       expiresAt: new Date(NOW.getTime() + 30 * DAY_MS),

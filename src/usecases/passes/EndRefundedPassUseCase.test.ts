@@ -103,7 +103,7 @@ describe('EndRefundedPassUseCase', () => {
 
   it('ends both rows of a claimed anonymous pass and attributes the claimer', async () => {
     const { userPassRepo, anonPassRepo, eventsSink, useCase } = setup();
-    const anon = await anonPassRepo.insert({
+    const { pass: anon } = await anonPassRepo.insert({
       stripeSessionId: 'cs_claimed',
       kind: '120d',
       expiresAt: new Date(NOW.getTime() + 120 * DAY_MS),
@@ -282,7 +282,7 @@ describe('EndRefundedPassUseCase', () => {
       const { anonPassRepo, useCase } = setup();
       await useCase.execute(fullRefund('pi_early'), NOW);
 
-      const granted = await anonPassRepo.insert({
+      const { pass: granted } = await anonPassRepo.insert({
         stripeSessionId: 'cs_early',
         kind: '24h',
         expiresAt: new Date(Date.now() + DAY_MS),
