@@ -256,11 +256,22 @@ const failedMediaSyncsAfter = (
   const previous = parseStoredContentHash(previousContentHash);
   const earlierFailures =
     previous.renderHash === renderHash ? previous.failedMediaSyncs : 0;
-  return earlierFailures + 1;
+  return Math.min(earlierFailures + 1, MAX_PENDING_MEDIA_SYNCS);
+};
+
+const hasGivenUpOnMedia = (
+  contentHash: string | null,
+  renderHash: string
+): boolean => {
+  const stored = parseStoredContentHash(contentHash);
+  return (
+    stored.renderHash === renderHash &&
+    stored.failedMediaSyncs >= MAX_PENDING_MEDIA_SYNCS
+  );
 };
 
 const storedContentHash = (renderHash: string, failedMediaSyncs: number) =>
-  failedMediaSyncs > 0 && failedMediaSyncs < MAX_PENDING_MEDIA_SYNCS
+  failedMediaSyncs > 0
     ? `media-pending:${failedMediaSyncs}:${renderHash}`
     : renderHash;
 
@@ -760,8 +771,10 @@ export class SyncNotionPageToRacUseCase {
     const notionUnchanged =
       card.notion_last_edited_at.getTime() <= mapping.last_synced_at.getTime();
     const ankiUnchanged = ankiMod <= lastSyncedSeconds;
+    const renderHash = hashCardContent(card.front, card.back);
     const renderUnchanged =
-      mapping.content_hash === hashCardContent(card.front, card.back);
+      mapping.content_hash === renderHash ||
+      hasGivenUpOnMedia(mapping.content_hash, renderHash);
     return notionUnchanged && ankiUnchanged && renderUnchanged;
   }
 
@@ -1163,25 +1176,26 @@ export class SyncNotionPageToRacUseCase {
       return;
     }
     try {
-      const mediaPending = await this.uploadCardMedia(
-        ac,
-        card,
-        result,
-        existingMediaNames,
-        mediaBudget
-      );
-      const renderHash = hashCardContent(card.front, card.back);
-      const failedMediaSyncs = failedMediaSyncsAfter(
-        existing?.content_hash ?? null,
-        renderHash,
-        mediaPending
-      );
-      if (failedMediaSyncs >= MAX_PENDING_MEDIA_SYNCS) {
-        result.errors.push(
-          `Block ${card.notion_block_id}: media still missing after ${failedMediaSyncs} syncs; it is fetched again when the card changes`
-        );
+      if (
+        existing != null &&
+        (await this.conflicts.hasPending(client.id, card.notion_block_id))
+      ) {
+        result.conflicts += 1;
+        return;
       }
-      const contentHash = storedContentHash(renderHash, failedMediaSyncs);
+      const renderHash = hashCardContent(card.front, card.back);
+      const previousContentHash = existing?.content_hash ?? null;
+      const contentHash = hasGivenUpOnMedia(previousContentHash, renderHash)
+        ? storedContentHash(renderHash, MAX_PENDING_MEDIA_SYNCS)
+        : await this.contentHashAfterMediaUpload({
+            ac,
+            card,
+            result,
+            existingMediaNames,
+            mediaBudget,
+            previousContentHash,
+            renderHash,
+          });
       if (existing == null) {
         const ankiNoteId = await ac.addNote(
           this.buildBasicNote({
@@ -1200,15 +1214,6 @@ export class SyncNotionPageToRacUseCase {
           content_hash: contentHash,
         });
         result.created += 1;
-        return;
-      }
-
-      const hasOpenConflict = await this.conflicts.hasPending(
-        client.id,
-        card.notion_block_id
-      );
-      if (hasOpenConflict) {
-        result.conflicts += 1;
         return;
       }
 
@@ -1231,6 +1236,36 @@ export class SyncNotionPageToRacUseCase {
         `Block ${card.notion_block_id}: ${(error as Error).message}`
       );
     }
+  }
+
+  private async contentHashAfterMediaUpload(args: {
+    ac: AnkiConnectClient;
+    card: WalkedNotionFlashcard;
+    result: SyncNotionPageResult;
+    existingMediaNames: Set<string>;
+    mediaBudget: MediaBudget;
+    previousContentHash: string | null;
+    renderHash: string;
+  }): Promise<string> {
+    const { card, result, renderHash } = args;
+    const mediaPending = await this.uploadCardMedia(
+      args.ac,
+      card,
+      result,
+      args.existingMediaNames,
+      args.mediaBudget
+    );
+    const failedMediaSyncs = failedMediaSyncsAfter(
+      args.previousContentHash,
+      renderHash,
+      mediaPending
+    );
+    if (failedMediaSyncs >= MAX_PENDING_MEDIA_SYNCS) {
+      result.errors.push(
+        `Block ${card.notion_block_id}: media still missing after ${failedMediaSyncs} syncs; it is fetched again only when the card's content changes in Notion`
+      );
+    }
+    return storedContentHash(renderHash, failedMediaSyncs);
   }
 
   private async reconcileExistingCard(args: {

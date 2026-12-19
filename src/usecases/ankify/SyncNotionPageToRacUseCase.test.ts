@@ -113,6 +113,7 @@ const makeMappings = (): Mocked<AnkifySyncMappingsRepositoryInterface> =>
   ({
     findBySourceId: vi.fn(async () => null),
     upsert: vi.fn(),
+    updateContentHash: vi.fn(),
     listByClient: vi.fn(),
     findByAnkiNoteId: vi.fn(),
     deleteByAnkiNoteId: vi.fn(),

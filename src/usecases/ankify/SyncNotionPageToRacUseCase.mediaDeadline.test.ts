@@ -626,18 +626,166 @@ describe('SyncNotionPageToRacUseCase media fetch limits', () => {
     const third = await syncWhileHostStalls(2);
 
     expect(mockAxiosGet).toHaveBeenCalledTimes(3);
-    expect(stored.get('block-1')?.content_hash).toBe(realHash);
+    expect(stored.get('block-1')?.content_hash).toBe(
+      `media-pending:3:${realHash}`
+    );
     expect(third.errors).toEqual([
       'image img-a: skipped, this sync has used its media download time',
-      'Block block-1: media still missing after 3 syncs; it is fetched again when the card changes',
+      "Block block-1: media still missing after 3 syncs; it is fetched again only when the card's content changes in Notion",
     ]);
 
     mockAxiosGet.mockClear();
+    (ac.notesInfo as Mock).mockClear();
     const fourth = await syncWhileHostStalls(3);
 
     expect(mockAxiosGet).not.toHaveBeenCalled();
+    expect(ac.notesInfo).not.toHaveBeenCalled();
     expect(ac.addNote).toHaveBeenCalledTimes(1);
     expect(fourth).toMatchObject({ created: 0, unchanged: 1, errors: [] });
+  });
+
+  const stallingMediaSetup = () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-06-01T00:00:00Z'));
+    withEditedEarlierMedia([
+      {
+        block_id: 'img-a',
+        url: 'https://slow-images.example.com/a.png',
+        filename: 'ankify-img-a.png',
+      },
+    ]);
+    mockAxiosGet.mockImplementation(() => new Promise(() => undefined));
+    const repos = makeRepos();
+    const stored = withMappingStore(repos);
+    const ac = makeAnkiConnectStub();
+    withModTimeAnki(ac);
+    const useCase = buildUseCase(repos, ac, new AnkifySyncSlots(1, 0));
+    const syncAtHour = async (hour: number) => {
+      vi.setSystemTime(new Date(Date.UTC(2026, 5, 1, hour)));
+      const pending = runManualSync(useCase);
+      await vi.advanceTimersByTimeAsync(ANKIFY_SYNC_MEDIA_BUDGET_MS);
+      return expectSyncResult(await pending);
+    };
+    return { repos, stored, ac, syncAtHour };
+  };
+
+  it('stops retrying pending media after N failed syncs when the card was edited in Anki', async () => {
+    const { repos, stored, ac, syncAtHour } = stallingMediaSetup();
+    const realHash = hashCardContent('Front text', 'Back text');
+
+    await syncAtHour(0);
+    withAnkiNote(
+      ac,
+      ankiNoteWith('Edited in Anki', secondsAt('2026-06-01T00:30:00Z'))
+    );
+    await syncAtHour(1);
+    await syncAtHour(2);
+    expect(mockAxiosGet).toHaveBeenCalledTimes(3);
+    expect(stored.get('block-1')?.content_hash).toBe(
+      `media-pending:3:${realHash}`
+    );
+
+    mockAxiosGet.mockClear();
+    const later = [
+      await syncAtHour(3),
+      await syncAtHour(4),
+      await syncAtHour(5),
+    ];
+
+    expect(mockAxiosGet).not.toHaveBeenCalled();
+    expect(stored.get('block-1')?.content_hash).toBe(
+      `media-pending:3:${realHash}`
+    );
+    expect(ac.addNote).toHaveBeenCalledTimes(1);
+    expect(ac.updateNoteFields).not.toHaveBeenCalled();
+    expect(repos.mappings.updateContentHash).toHaveBeenCalled();
+    for (const result of later) {
+      expect(result).toMatchObject({ created: 0, unchanged: 1, errors: [] });
+    }
+  });
+
+  it('stops retrying pending media after N failed syncs when Anki cannot report note mod times', async () => {
+    const { stored, ac, syncAtHour } = stallingMediaSetup();
+    (ac as unknown as Record<string, Mock>).apiReflect.mockResolvedValue([]);
+    const realHash = hashCardContent('Front text', 'Back text');
+
+    for (const hour of [0, 1, 2, 3, 4, 5]) {
+      await syncAtHour(hour);
+    }
+
+    expect(mockAxiosGet).toHaveBeenCalledTimes(3);
+    expect(ac.addNote).toHaveBeenCalledTimes(1);
+    expect(stored.get('block-1')?.content_hash).toBe(
+      `media-pending:3:${realHash}`
+    );
+  });
+
+  it('fetches given-up media again once the card content changes', async () => {
+    const { stored, syncAtHour } = stallingMediaSetup();
+    for (const hour of [0, 1, 2]) {
+      await syncAtHour(hour);
+    }
+    mockAxiosGet.mockReset();
+    mockAxiosGet.mockResolvedValue({ status: 200, data: Buffer.from('PNG') });
+    (walkNotionPageForFlashcards as Mock).mockResolvedValue({
+      cards: [
+        {
+          notion_block_id: 'block-1',
+          front: 'Front text',
+          back: 'Back text changed',
+          notion_last_edited_at: new Date('2026-06-01T03:30:00Z'),
+          media: [
+            {
+              block_id: 'img-a',
+              kind: 'image',
+              source: 'external',
+              url: 'https://slow-images.example.com/a.png',
+              filename: 'ankify-img-a.png',
+            },
+          ],
+        },
+      ],
+      diagnostic: {
+        blocks_scanned: 1,
+        blocks_matched: 1,
+        pattern_hits: { toggle: 1 },
+      },
+    });
+
+    await syncAtHour(4);
+
+    expect(mockAxiosGet).toHaveBeenCalledTimes(1);
+    expect(stored.get('block-1')?.content_hash).toBe(
+      hashCardContent('Front text', 'Back text changed')
+    );
+  });
+
+  it('does not fetch media for a card with an open conflict', async () => {
+    const { repos, stored, ac, syncAtHour } = stallingMediaSetup();
+    const realHash = hashCardContent('Front text', 'Back text');
+    stored.set('block-1', {
+      id: 1,
+      ankify_client_id: 1,
+      source_id: 'block-1',
+      source_type: 'notion_block',
+      anki_note_id: 7,
+      deck_name: 'Default',
+      content_hash: `media-pending:1:${realHash}`,
+      last_synced_at: new Date('2026-05-31T00:00:00Z'),
+    });
+    (repos.conflicts.hasPending as Mock).mockResolvedValue(true);
+
+    const results = [
+      await syncAtHour(0),
+      await syncAtHour(1),
+      await syncAtHour(2),
+    ];
+
+    expect(mockAxiosGet).not.toHaveBeenCalled();
+    expect(ac.storeMediaFile).not.toHaveBeenCalled();
+    for (const result of results) {
+      expect(result).toMatchObject({ conflicts: 1, errors: [] });
+    }
   });
 
   it('counts an old-format pending hash as one failed sync', async () => {
