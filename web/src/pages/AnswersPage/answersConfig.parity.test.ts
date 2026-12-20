@@ -49,10 +49,22 @@ describe('answers slug parity', () => {
     expect(orphaned).toEqual([]);
   });
 
-  it('every answers page is in the sitemap', () => {
+  it('every self-canonical answers page is in the sitemap', () => {
     const sitemapSlugs = readSitemapAnswersSlugs();
-    const missing = [...configSlugs].filter((slug) => !sitemapSlugs.has(slug));
+    const missing = [...ANSWERS_PAGES.values()]
+      .filter((page) => page.canonicalPathname == null)
+      .map((page) => page.slug)
+      .filter((slug) => !sitemapSlugs.has(slug));
     expect(missing).toEqual([]);
+  });
+
+  it('the sitemap lists no answers page that is canonical elsewhere', () => {
+    const sitemapSlugs = readSitemapAnswersSlugs();
+    const listed = [...ANSWERS_PAGES.values()]
+      .filter((page) => page.canonicalPathname != null)
+      .map((page) => page.slug)
+      .filter((slug) => sitemapSlugs.has(slug));
+    expect(listed).toEqual([]);
   });
 
   it('the sitemap lists no answers URL without a page', () => {

@@ -38,7 +38,11 @@ function AnswersPage({ setErrorMessage }: Readonly<Props>) {
     return <NotFoundPage />;
   }
 
-  const canonical = canonicalUrl(`/answers/${config.slug}`);
+  const pageUrl = canonicalUrl(`/answers/${config.slug}`);
+  const canonical =
+    config.canonicalPathname == null
+      ? pageUrl
+      : canonicalUrl(config.canonicalPathname);
 
   const articleJsonLd = buildArticleJsonLd(config);
   const faqJsonLd = buildFaqJsonLd(config);
@@ -51,7 +55,7 @@ function AnswersPage({ setErrorMessage }: Readonly<Props>) {
         <link rel="canonical" href={canonical} />
         <meta property="og:title" content={config.title} />
         <meta property="og:description" content={config.description} />
-        <meta property="og:url" content={canonical} />
+        <meta property="og:url" content={pageUrl} />
         <meta property="og:type" content="article" />
         <script type="application/ld+json">{articleJsonLd}</script>
         {faqJsonLd && <script type="application/ld+json">{faqJsonLd}</script>}

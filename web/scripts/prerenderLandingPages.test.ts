@@ -828,11 +828,26 @@ describe('emitAnswersPages', () => {
   it('sets the canonical link to the answers path', () => {
     emitAnswersPages(buildDir);
     const html = readFileSync(
-      join(buildDir, 'answers', 'pdf-to-anki', 'index.html'),
+      join(buildDir, 'answers', 'quizlet-to-anki', 'index.html'),
       'utf8'
     );
     expect(html).toContain(
-      '<link rel="canonical" href="https://2anki.net/answers/pdf-to-anki/">'
+      '<link rel="canonical" href="https://2anki.net/answers/quizlet-to-anki/">'
+    );
+  });
+
+  it('points the PDF answers page canonical at the PDF converter page', () => {
+    emitAnswersPages(buildDir);
+    const html = readFileSync(
+      join(buildDir, 'answers', 'pdf-to-anki', 'index.html'),
+      'utf8'
+    );
+    expect(countMatches(html, /<link\s+rel="canonical"/g)).toBe(1);
+    expect(html).toContain(
+      '<link rel="canonical" href="https://2anki.net/pdf-to-anki/">'
+    );
+    expect(html).toContain(
+      '<meta property="og:url" content="https://2anki.net/answers/pdf-to-anki/">'
     );
   });
 
