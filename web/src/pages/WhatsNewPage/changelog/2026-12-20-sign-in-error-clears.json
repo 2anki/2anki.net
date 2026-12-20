@@ -1,0 +1,6 @@
+{
+  "id": "2026-12-20-sign-in-error-clears",
+  "date": "2026-12-20",
+  "type": "fix",
+  "title": "Sign in clears the old error message when you try your password again"
+}
