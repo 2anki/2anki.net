@@ -48,7 +48,7 @@ description: Connect the 2anki MCP server and build Anki decks straight from a c
 </li>
 <li>
 
-**Connect.** Choose **Connect** on the listing.
+**Connect.** Connect 2anki from its listing.
 
 </li>
 <li>

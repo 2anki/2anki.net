@@ -894,11 +894,11 @@ const chatgptToAnki: AnswerConfig = {
   sections: [
     {
       heading: 'What the MCP connector is',
-      body: "2anki runs a hosted MCP connector, listed in ChatGPT's plugin directory. From then on you ask ChatGPT for flashcards the same way you ask it anything else, and it builds the deck through 2anki and returns a download link. Nothing runs on your machine; the connector talks to 2anki directly. The same connector works in Claude and in Gemini clients that support MCP servers — see those guides.",
+      body: "2anki runs a hosted MCP connector, listed in ChatGPT's plugin directory. Connect it once, and from then on you ask ChatGPT for flashcards the same way you ask it anything else, and it builds the deck through 2anki and returns a download link. Nothing runs on your machine; the connector talks to 2anki directly. The same connector works in Claude and in Gemini clients that support MCP servers — see those guides.",
     },
     {
       heading: 'Add the connector and ask for cards',
-      body: 'Open the 2anki listing at https://chatgpt.com/plugins/plugin_asdk_app_6ade511a47408191aa79055227166afe or search Plugins in ChatGPT for 2anki, and choose Connect. There is no server address to copy. Sign in when prompted so the deck lands in your account. Then ask ChatGPT to use 2anki, such as "use 2anki to make 20 cards on the Krebs cycle", and download the .apkg it links back. The full walkthrough is in the docs guide.',
+      body: 'Open the 2anki listing at https://chatgpt.com/plugins/plugin_asdk_app_6ade511a47408191aa79055227166afe or search ChatGPT\'s plugin directory for 2anki, and connect it. There is no server address to copy. Sign in when prompted so the deck lands in your account. Then ask ChatGPT to use 2anki, such as "use 2anki to make 20 cards on the Krebs cycle", and download the .apkg it links back. The full walkthrough is in the docs guide.',
     },
     {
       heading: 'What you can ask for',
