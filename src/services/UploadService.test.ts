@@ -2803,6 +2803,168 @@ describe('UploadService.handleSyncUpload — card-limit enforcement', () => {
       expect(processCardHolds.heldFor(Number(OWNER))).toBe(0);
     });
 
+    describe('two overlapping connector calls for a deck bigger than the free cards left', () => {
+      const DECK_CARDS = 120;
+      const CARDS_USED = 30;
+      const FREE_CARDS_LEFT = MONTHLY_CARD_LIMIT - CARDS_USED;
+      const EVEN_OWNER = 8;
+      const arms = [
+        ['the control arm, an odd user id', Number(OWNER)],
+        ['the test arm, an even user id', EVEN_OWNER],
+      ] as const;
+
+      beforeEach(async () => {
+        await database('users').insert({
+          id: EVEN_OWNER,
+          email: 'second-learner@example.invalid',
+        });
+        await database('users').update({ cards_used_this_month: CARDS_USED });
+      });
+
+      function buildDecksCutToTheCardLimitOnceBothAreBuilding() {
+        let building = 0;
+        let releaseBuilds: () => void = () => {};
+        const bothBuilding = new Promise<void>((resolve) => {
+          releaseBuilds = resolve;
+        });
+        MockGeneratePackagesUseCase.mockImplementation(function () {
+          return {
+            execute: vi.fn(
+              async (
+                ...args: Parameters<GeneratePackagesUseCase['execute']>
+              ) => {
+                const cardLimit = args[6]?.cardLimit ?? DECK_CARDS;
+                building += 1;
+                if (building === 2) {
+                  releaseBuilds();
+                }
+                await bothBuilding;
+                const delivered = Math.min(DECK_CARDS, cardLimit);
+                return {
+                  packages: [{ name: 'deck', cardCount: delivered }],
+                  warnings: undefined,
+                  cardsHeldBack: DECK_CARDS - delivered,
+                };
+              }
+            ),
+          } as unknown as InstanceType<typeof GeneratePackagesUseCase>;
+        });
+      }
+
+      async function twoOverlappingConvertToDeckCalls(owner: number) {
+        buildDecksCutToTheCardLimitOnceBothAreBuilding();
+        const usersRepo = buildUsersRepo({
+          getCardUsage: vi.fn((id: string | number) =>
+            realUsers.getCardUsage(id)
+          ),
+          incrementCardUsage: vi.fn((id: string | number, count: number) =>
+            realUsers.incrementCardUsage(id, count)
+          ),
+          addCardUsageWithinLimit: vi.fn(
+            (id: string | number, count: number, limit: number) =>
+              realUsers.addCardUsageWithinLimit(id, count, limit)
+          ),
+          giveBackCardUsage: vi.fn((id: string | number, count: number) =>
+            realUsers.giveBackCardUsage(id, count)
+          ),
+        });
+        const uploadService = new UploadService(
+          buildRepository(),
+          {} as JobRepository,
+          usersRepo,
+          ...fakeUploadServiceDeps({
+            heldDeck: new InMemoryHeldDeckRepository(),
+          })
+        );
+        const tools = new McpToolsService(
+          { getJobsByOwner: vi.fn(async () => []) },
+          {} as DownloadService,
+          {} as ApkgPreviewService,
+          (req, res) => uploadService.handleUpload(req, res),
+          {} as StorageHandler,
+          { persist: vi.fn() } as unknown as DeckPersistence,
+          {} as PhotoToFlashcardsUseCase,
+          usersRepo,
+          {
+            holdForPlan: (holder, file, cardCount, cardOptions, requestId) =>
+              uploadService.holdConnectorDeckForPlan(
+                holder,
+                file,
+                cardCount,
+                cardOptions,
+                requestId
+              ),
+            hasWaitingHold: (holder) =>
+              uploadService.hasConnectorPlanHold(holder),
+            holdPartForPlan: async () => null,
+          },
+          'https://mcp.test'
+        );
+        const convert = () =>
+          tools.convertToDeck(
+            { text: 'Some notes to study', filename: 'notes.md' },
+            String(owner),
+            { owner }
+          );
+        const results = await Promise.all([convert(), convert()]);
+        return {
+          delivered: results.find((result) => result.kind === 'deck'),
+          held: results.find((result) => result.kind === 'held'),
+        };
+      }
+
+      it.each(arms)(
+        'delivers the free cards left from one call and holds the other for a plan in %s',
+        async (_arm, owner) => {
+          const { delivered, held } =
+            await twoOverlappingConvertToDeckCalls(owner);
+
+          expect(delivered).toMatchObject({
+            cardCount: FREE_CARDS_LEFT,
+            cards_held_back: DECK_CARDS - FREE_CARDS_LEFT,
+          });
+          expect(held).toMatchObject({ kind: 'held', cards_delivered: 0 });
+          expect(processCardHolds.heldFor(owner)).toBe(0);
+        }
+      );
+
+      it.fails.each(arms)(
+        // Known bug, fix not shipped: the losing call reports only its cut count.
+        'tells the call that got no cards that all of its deck is held in %s',
+        async (_arm, owner) => {
+          const { held } = await twoOverlappingConvertToDeckCalls(owner);
+
+          expect(held).toMatchObject({ cards_held_back: DECK_CARDS });
+        }
+      );
+
+      it.fails(
+        // Known bug, fix not shipped: the cut count always fits after the reset.
+        'says a deck over the free monthly limit will not fit after the reset in the test arm',
+        async () => {
+          const { held } = await twoOverlappingConvertToDeckCalls(EVEN_OWNER);
+
+          expect(held).toMatchObject({
+            next_step: { fits_free_after_reset: false },
+          });
+        }
+      );
+
+      it.fails(
+        // Known bug, fix not shipped: the cut count drops the over-limit sentence.
+        'tells the test arm a deck this size is over the free monthly limit',
+        async () => {
+          const { held } = await twoOverlappingConvertToDeckCalls(EVEN_OWNER);
+
+          expect(held).toMatchObject({
+            plan_notice: expect.stringContaining(
+              `A deck this size is over the free monthly limit of ${MONTHLY_CARD_LIMIT} cards.`
+            ),
+          });
+        }
+      );
+    });
+
     function serviceCountingOnRealUsage() {
       const uploads = buildRepository();
       const removeSavedDeck = vi.spyOn(uploads, 'deleteUpload');
