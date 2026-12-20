@@ -105,7 +105,6 @@
   "nativeApp": {
     "metaTitle": "2anki для iPhone, iPad и Mac",
     "metaDescription": "Превращай свои заметки и файлы в колоды Anki на iPhone, iPad и Mac. Markdown, PDF, Notion, CSV, OPML, Kindle — разбираются на твоём устройстве. В App Store для iPhone, iPad и Mac.",
-    "pill": "Теперь на iPhone, iPad и Mac",
     "heroBody": "Превращай свои заметки в колоды Anki на устройстве, с которым учишься, браузер не нужен.",
     "caption": "В App Store для iPhone, iPad и Mac.",
     "comingSoonTitle": "Скоро в App Store",
@@ -140,7 +139,6 @@
     "faq5Q": "Работает ли оно на Mac и iPhone?",
     "faq5A": "Одно приложение работает на iPhone, iPad и Mac. На Mac установи его из Mac App Store. Подписка Pro привязана к твоему аккаунту Apple и работает на каждом устройстве.",
     "finalTitle": "Преврати свои файлы в колоды Anki",
-    "finalBody": "Бесплатное начало — конвертируй свой первый файл за секунды.",
     "heroShotAlt": "2anki на iPhone: главный экран «Создать карточки»",
     "iphoneShot1Alt": "2anki на iPhone: главный экран «Создать карточки» с загрузкой файла перетаскиванием",
     "iphoneShot2Alt": "2anki на iPhone: ИИ-чат предлагает собрать колоду из темы или твоих заметок",

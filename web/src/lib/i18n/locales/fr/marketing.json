@@ -99,7 +99,6 @@
   "nativeApp": {
     "metaTitle": "2anki pour iPhone, iPad et Mac",
     "metaDescription": "Convertis tes notes et fichiers en paquets Anki sur iPhone, iPad et Mac. Markdown, PDF, Notion, CSV, OPML, Kindle — analysés sur ton appareil. Sur l'App Store pour iPhone, iPad et Mac.",
-    "pill": "Maintenant sur iPhone, iPad et Mac",
     "heroBody": "Convertis tes notes en paquets Anki sur l'appareil avec lequel tu étudies, sans navigateur.",
     "caption": "Sur l'App Store pour iPhone, iPad et Mac.",
     "comingSoonTitle": "Bientôt sur l'App Store",
@@ -134,7 +133,6 @@
     "faq5Q": "Fonctionne-t-elle sur Mac et iPhone ?",
     "faq5A": "Une seule appli couvre iPhone, iPad et Mac. Sur Mac, installe-la depuis le Mac App Store. Un abonnement Pro te suit sur chaque appareil avec ton compte Apple.",
     "finalTitle": "Transforme tes fichiers en paquets Anki",
-    "finalBody": "Gratuit pour commencer — convertis ton premier fichier en quelques secondes.",
     "heroShotAlt": "2anki sur iPhone : l'écran d'accueil Créer des cartes",
     "iphoneShot1Alt": "2anki sur iPhone : écran d'accueil Créer des cartes avec téléversement de fichier par glisser-déposer",
     "iphoneShot2Alt": "2anki sur iPhone : le chat IA propose de créer un paquet à partir d'un sujet ou de tes notes",

@@ -53,7 +53,10 @@ describe('NativeAppPage in German', () => {
 
   it('keeps format names untranslated', () => {
     renderPage();
-    expect(screen.getByText('Markdown')).toBeInTheDocument();
-    expect(screen.getByText('.apkg')).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        /^Markdown, PDF, Notion-Exporte.*bestehende \.apkg-Dateien/
+      )
+    ).toBeInTheDocument();
   });
 });
