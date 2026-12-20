@@ -34,19 +34,21 @@ description: Den 2anki-MCP-Server verbinden und Anki-Decks direkt aus einem Gesp
 </li>
 </ol>
 
-**Du nutzt einen anderen MCP-Client als die Apps von Claude?** Füge `https://2anki.net/mcp` als Custom Connector oder Remote-MCP-Server hinzu; die Anmeldung läuft über OAuth. Die [MCP-Connector-Referenz](/documentation/reference/mcp/) listet Tools und Limits auf.
+**Du nutzt einen anderen MCP-Client als Claude oder ChatGPT?** Füge `https://2anki.net/mcp` als Custom Connector oder Remote-MCP-Server hinzu; die Anmeldung läuft über OAuth. Die [MCP-Connector-Referenz](/documentation/reference/mcp/) listet Tools und Limits auf.
 
 ## Mit ChatGPT verbinden
+
+2anki steht im Plugin-Verzeichnis von ChatGPT, du musst also keine Serveradresse kopieren.
 
 <ol class="steps">
 <li>
 
-**Developer mode aktivieren.** Geh in ChatGPT zu **Settings → Apps & Connectors → Advanced settings** und schalte **Developer mode** ein (setzt einen bezahlten ChatGPT-Plan voraus).
+**2anki finden.** Öffne [2anki im Plugin-Verzeichnis von ChatGPT](https://chatgpt.com/plugins/plugin_asdk_app_6ade511a47408191aa79055227166afe) oder such unter Plugins nach „2anki".
 
 </li>
 <li>
 
-**Den Connector anlegen.** Wähle unter **Apps & Connectors** den Punkt **Create**, gib `https://2anki.net/mcp` als MCP-Server-URL ein und wähle **OAuth** als Anmeldemethode.
+**Verbinden.** Verbinde 2anki über seinen Eintrag im Verzeichnis.
 
 </li>
 <li>
@@ -56,7 +58,7 @@ description: Den 2anki-MCP-Server verbinden und Anki-Decks direkt aus einem Gesp
 </li>
 <li>
 
-**Nutzen.** Beginne eine Nachricht, füge den 2anki-Connector über das Tool-Menü des Eingabefelds hinzu und frag nach einem Deck.
+**Nutzen.** Bitte ChatGPT in einem Chat, 2anki zu verwenden, etwa „mach mit 2anki aus diesen Notizen ein Anki-Deck". Die Antwort enthält einen Download-Link für die `.apkg`.
 
 </li>
 </ol>
@@ -73,6 +75,6 @@ Kostenlose Konten behalten ihr normales monatliches Kartenlimit; bezahlte Pläne
 
 ## Wenn etwas fehlschlägt
 
-- Wenn die Anmeldung in einer Schleife hängt oder der Assistent meldet, dass er sich nicht anmelden kann: Stell sicher, dass du auf [2anki.net](https://2anki.net/) angemeldet bist, und verbinde 2anki dann erneut: in Claude über [seinen Eintrag im Verzeichnis](https://claude.ai/directory/ea082a6a-58ae-49d8-a8f2-c3d72fa8af35), in anderen Clients, indem du den Connector erneut hinzufügst.
+- Wenn die Anmeldung in einer Schleife hängt oder der Assistent meldet, dass er sich nicht anmelden kann: Stell sicher, dass du auf [2anki.net](https://2anki.net/) angemeldet bist, und verbinde 2anki dann erneut: in Claude über [seinen Eintrag im Verzeichnis](https://claude.ai/directory/ea082a6a-58ae-49d8-a8f2-c3d72fa8af35), in ChatGPT über [seinen Eintrag im Plugin-Verzeichnis](https://chatgpt.com/plugins/plugin_asdk_app_6ade511a47408191aa79055227166afe), in anderen Clients, indem du den Connector erneut hinzufügst.
 - Wenn die Verbindung nicht mehr funktioniert: Trenne 2anki in den Connector-Einstellungen deines Assistenten und verbinde es dann erneut, um die Anmeldung neu zu starten.
 - Alles andere: Schreib an [support@2anki.net](mailto:support@2anki.net).
