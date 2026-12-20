@@ -43,7 +43,7 @@ description: Den 2anki-MCP-Server verbinden und Anki-Decks direkt aus einem Gesp
 <ol class="steps">
 <li>
 
-**2anki finden.** Öffne [2anki im Plugin-Verzeichnis von ChatGPT](https://chatgpt.com/plugins/plugin_asdk_app_6ade511a47408191aa79055227166afe) oder such unter Plugins nach „2anki".
+**2anki finden.** Öffne [2anki im Plugin-Verzeichnis von ChatGPT](https://chatgpt.com/plugins/plugin_asdk_app_6ade511a47408191aa79055227166afe) oder such im Plugin-Verzeichnis nach „2anki".
 
 </li>
 <li>

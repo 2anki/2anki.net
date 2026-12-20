@@ -43,7 +43,7 @@ description: Connect the 2anki MCP server and build Anki decks straight from a c
 <ol class="steps">
 <li>
 
-**Find 2anki.** Open [2anki in ChatGPT's plugin directory](https://chatgpt.com/plugins/plugin_asdk_app_6ade511a47408191aa79055227166afe), or search Plugins for "2anki".
+**Find 2anki.** Open [2anki in ChatGPT's plugin directory](https://chatgpt.com/plugins/plugin_asdk_app_6ade511a47408191aa79055227166afe), or search the plugin directory for "2anki".
 
 </li>
 <li>
