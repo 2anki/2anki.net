@@ -21,11 +21,17 @@ export interface IEmailDeliveryMetricsRepository {
 export function mapEmailDeliveryRows(
   rows: EmailDeliveryRow[]
 ): EmailDeliveryCount[] {
-  return rows.map((row) => ({
-    category: row.category ?? 'uncategorized',
-    event_type: row.event_type ?? 'unknown',
-    count: Number(row.count ?? 0),
-  }));
+  return rows.flatMap((row) =>
+    row.category == null
+      ? []
+      : [
+          {
+            category: row.category,
+            event_type: row.event_type ?? 'unknown',
+            count: Number(row.count ?? 0),
+          },
+        ]
+  );
 }
 
 export class EmailDeliveryMetricsRepository implements IEmailDeliveryMetricsRepository {
@@ -35,6 +41,7 @@ export class EmailDeliveryMetricsRepository implements IEmailDeliveryMetricsRepo
     return this.database('events')
       .where('name', EMAIL_DELIVERY_EVENT)
       .where('created_at', '>=', since)
+      .whereRaw("props->>'category' is not null")
       .select(
         this.database.raw("props->>'category' as category"),
         this.database.raw("props->>'event_type' as event_type"),
