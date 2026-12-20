@@ -91,7 +91,11 @@ function isDeckFilename(filename: string): boolean {
 }
 
 function isRegularFile(filePath: string): boolean {
-  return fs.lstatSync(filePath, { throwIfNoEntry: false })?.isFile() === true;
+  try {
+    return fs.lstatSync(filePath, { throwIfNoEntry: false })?.isFile() === true;
+  } catch {
+    return false;
+  }
 }
 
 class DownloadController {
