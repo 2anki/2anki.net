@@ -36,7 +36,7 @@ const NOTE_APPS: RawEntry[] = [
     slug: 'notion-tables-to-anki',
     anchor: 'Convert Notion tables to Anki',
     blurb:
-      'Turn a Notion table into cards — one row per card, column 1 front, column 2 back.',
+      'Turn a Notion table into cards. One row per card, column 1 front, column 2 back.',
   },
   {
     slug: 'notion-toggles-to-anki',
@@ -54,13 +54,13 @@ const NOTE_APPS: RawEntry[] = [
     slug: 'markdown-to-anki',
     anchor: 'Convert Markdown and Obsidian notes to Anki',
     blurb:
-      'Drop a .md file — bullets, Q/A pairs, and code blocks all become cards.',
+      'Drop a .md file. Bullets, Q/A pairs, and code blocks all become cards.',
   },
   {
     slug: 'obsidian-to-anki',
     anchor: 'Convert Obsidian notes to Anki',
     blurb:
-      'Drop a vault note or export — Markdown headings and links become cards, no plugin.',
+      'Drop a vault note or export. Markdown headings and links become cards, no plugin.',
   },
   {
     slug: 'onenote-to-anki',
@@ -72,7 +72,7 @@ const NOTE_APPS: RawEntry[] = [
     slug: 'evernote-to-anki',
     anchor: 'Convert Evernote notes to Anki',
     blurb:
-      'Export Evernote notes as HTML — your headings and lists become cards.',
+      'Export Evernote notes as HTML. Your headings and lists become cards.',
   },
   {
     slug: 'google-docs-to-anki',
@@ -98,7 +98,7 @@ const FLASHCARD_APPS: RawEntry[] = [
     slug: 'lingvist-to-anki',
     anchor: 'Move Lingvist flashcards to Anki',
     blurb:
-      'Export your Lingvist vocabulary as CSV — words and translations become cards.',
+      'Export your Lingvist vocabulary as CSV. Words and translations become cards.',
   },
   {
     slug: 'studystack-to-anki',
@@ -110,7 +110,7 @@ const FLASHCARD_APPS: RawEntry[] = [
     slug: 'zorbi-to-anki',
     anchor: 'Move Zorbi flashcards to Anki',
     blurb:
-      'Export your Zorbi deck as CSV — questions and answers become Anki cards.',
+      'Export your Zorbi deck as CSV. Questions and answers become Anki cards.',
   },
 ];
 
@@ -140,26 +140,24 @@ const FILE_FORMATS: RawEntry[] = [
   {
     slug: 'csv-to-anki',
     anchor: 'Convert a CSV or Excel sheet to Anki',
-    blurb:
-      'Drop a .csv or .xlsx — one row per card, ready to import into Anki.',
+    blurb: 'Drop a .csv or .xlsx. One row per card, ready to import into Anki.',
   },
   {
     slug: 'html-to-anki',
     anchor: 'Convert an HTML file to Anki',
-    blurb:
-      'Drop a saved web page — headings, bullets, and tables become cards.',
+    blurb: 'Drop a saved web page. Headings, bullets, and tables become cards.',
   },
   {
     slug: 'epub-to-anki',
     anchor: 'Convert EPUB highlights to Anki',
     blurb:
-      'Drop a DRM-free .epub — each passage you highlighted becomes a card.',
+      'Drop a DRM-free .epub. Each passage you highlighted becomes a card.',
   },
   {
     slug: 'kindle-to-anki',
     anchor: 'Convert Kindle highlights to Anki',
     blurb:
-      'Upload My Clippings.txt — every Kindle highlight and note becomes a card.',
+      'Upload My Clippings.txt. Every Kindle highlight and note becomes a card.',
   },
   {
     slug: 'apkg-to-csv',
@@ -170,40 +168,39 @@ const FILE_FORMATS: RawEntry[] = [
   {
     slug: 'excel-to-anki',
     anchor: 'Convert an Excel .xlsx to Anki',
-    blurb:
-      'Drop an .xlsx — one row per card, column 1 front and column 2 back.',
+    blurb: 'Drop an .xlsx. One row per card, column 1 front and column 2 back.',
   },
   {
     slug: 'word-to-anki',
     anchor: 'Convert a Word document to Anki',
     blurb:
-      'Drop a .docx — headings become card fronts and the body becomes the back.',
+      'Drop a .docx. Headings become card fronts and the body becomes the back.',
   },
   {
     slug: 'google-sheets-to-anki',
     anchor: 'Convert Google Sheets to Anki',
-    blurb: 'Download a sheet as .csv or .xlsx — each row becomes a card.',
+    blurb: 'Download a sheet as .csv or .xlsx. Each row becomes a card.',
   },
   {
     slug: 'txt-to-anki',
     anchor: 'Convert a text file to Anki',
-    blurb: 'Drop a plain .txt list — question and answer lines become cards.',
+    blurb: 'Drop a plain .txt list. Question and answer lines become cards.',
   },
   {
     slug: 'photo-to-anki',
     anchor: 'Convert a photo of notes to Anki',
     blurb:
-      'Upload a photo of your notes — AI writes question-and-answer cards you can edit.',
+      'Upload a photo of your notes. AI writes question-and-answer cards you can edit.',
   },
   {
     slug: 'screenshot-to-anki',
     anchor: 'Convert a screenshot to Anki',
-    blurb: 'Upload a screenshot of a slide or page — AI turns it into a card.',
+    blurb: 'Upload a screenshot of a slide or page. AI turns it into a card.',
   },
   {
     slug: 'google-slides-to-anki',
     anchor: 'Convert Google Slides to Anki',
-    blurb: 'Export slides to PDF — each slide becomes a card front.',
+    blurb: 'Export slides to PDF. Each slide becomes a card front.',
   },
 ];
 
@@ -212,13 +209,13 @@ const LANGUAGE_TOOLS: RawEntry[] = [
     slug: 'pleco-to-anki',
     anchor: 'Move Pleco flashcards to Anki',
     blurb:
-      'Export your Pleco userdict as .txt — hanzi, pinyin, and definitions become cards.',
+      'Export your Pleco userdict as .txt. Hanzi, pinyin, and definitions become cards.',
   },
   {
     slug: 'language-reactor-to-anki',
     anchor: 'Move Language Reactor saves to Anki',
     blurb:
-      'Drop the Language Reactor export zip — phrases, images, and audio come across.',
+      'Drop the Language Reactor export zip. Phrases, images, and audio come across.',
   },
 ];
 

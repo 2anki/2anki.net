@@ -70,7 +70,7 @@
     },
     "convert-notion-to-anki": {
       "h1": "Como converter o Notion em flashcards do Anki",
-      "intro": "O Notion guarda suas anotações. O Anki as transforma em um sistema de revisão. O 2anki faz a ponte — você recebe um baralho .apkg de qualquer página do Notion em menos de um minuto."
+      "intro": "O Notion guarda suas anotações. O Anki as transforma em um sistema de revisão. O 2anki faz a ponte: você recebe um baralho .apkg de qualquer página do Notion em menos de um minuto."
     },
     "notion-to-anki-sync": {
       "h1": "Sincronização automática de Notion para Anki",
@@ -86,11 +86,11 @@
     },
     "fsrs-explained": {
       "h1": "FSRS no Anki — o que é e por que sua próxima revisão parece errada",
-      "intro": "O FSRS é o algoritmo moderno de repetição espaçada que o Anki oferece desde a versão 23.10 (novembro de 2023). Ainda é opcional — o SM-2 continua sendo o padrão — mas é amplamente recomendado pela comunidade e o manual do Anki o apresenta como mais preciso que o SM-2. O FSRS prevê por quanto tempo você vai lembrar de um cartão e agenda a próxima revisão no ponto em que sua probabilidade de lembrança cai para 90%. Para um cartão que você responde com facilidade, esse ponto pode estar a um ano ou mais de distância — o que é a origem da pergunta \"por que minha próxima revisão é daqui a 17 meses\" que enche o r/Anki toda semana."
+      "intro": "O FSRS é o algoritmo moderno de repetição espaçada que o Anki oferece desde a versão 23.10 (novembro de 2023). Ainda é opcional: o SM-2 continua sendo o padrão, mas é amplamente recomendado pela comunidade e o manual do Anki o apresenta como mais preciso que o SM-2. O FSRS prevê por quanto tempo você vai lembrar de um cartão e agenda a próxima revisão no ponto em que sua probabilidade de lembrança cai para 90%. Para um cartão que você responde com facilidade, esse ponto pode estar a um ano ou mais de distância, o que é a origem da pergunta \"por que minha próxima revisão é daqui a 17 meses\" que enche o r/Anki toda semana."
     },
     "lecture-notes-to-anki": {
       "h1": "Como transformar anotações de aula em flashcards do Anki",
-      "intro": "Suas anotações de aula já estão em algum lugar — PDFs de slides, um documento do Word ou Google, uma página do Notion, ou uma foto que você tirou na aula. O 2anki lê cada uma dessas fontes e te dá um baralho .apkg que você abre no Anki. Escolha a fonte que combina com suas anotações e comece a revisar no mesmo dia."
+      "intro": "Suas anotações de aula já estão em algum lugar: PDFs de slides, um documento do Word ou Google, uma página do Notion, ou uma foto que você tirou na aula. O 2anki lê cada uma dessas fontes e te dá um baralho .apkg que você abre no Anki. Escolha a fonte que combina com suas anotações e comece a revisar no mesmo dia."
     },
     "word-to-anki": {
       "h1": "Como converter um documento do Word em Anki",
@@ -98,7 +98,7 @@
     },
     "image-occlusion-anki": {
       "h1": "Como fazer cartões de oclusão de imagem no Anki",
-      "intro": "Cartões de oclusão de imagem escondem parte de um diagrama e pedem que você lembre o que está por baixo — a forma mais rápida de memorizar anatomia, estruturas, mapas e figuras rotuladas. Envie uma imagem para o 2anki, cubra as partes que quer testar e baixe um baralho do Anki."
+      "intro": "Cartões de oclusão de imagem escondem parte de um diagrama e pedem que você lembre o que está por baixo, a forma mais rápida de memorizar anatomia, estruturas, mapas e figuras rotuladas. Envie uma imagem para o 2anki, cubra as partes que quer testar e baixe um baralho do Anki."
     },
     "google-docs-to-anki": {
       "h1": "Como converter o Google Docs em flashcards do Anki",

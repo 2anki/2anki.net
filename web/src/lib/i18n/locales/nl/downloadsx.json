@@ -37,13 +37,13 @@
     "tryAgain": "Opnieuw proberen",
     "sendToAnki": "Naar Anki sturen",
     "setupHint": "Stel je Anki eerst in op de Ankify-pagina",
-    "syncFailedTitle": "AnkiWeb accepteerde de synchronisatie niet — open Anki in je browser en meld je aan bij AnkiWeb. {{error}}",
+    "syncFailedTitle": "AnkiWeb accepteerde de synchronisatie niet. Open Anki in je browser en meld je aan bij AnkiWeb. {{error}}",
     "sendingTitle": "Je verstuurt {{deck}} naar je gehoste Anki en AnkiWeb. Dit duurt even.",
     "thisDeck": "dit pakket"
   },
   "producer": {
     "title": "Maak je pakketten voor anderen?",
-    "body": "Je hebt veel pakketten gemaakt. Als je ze maakt voor studenten, een klas of klanten, horen we graag wat zou helpen. Er is hier nog geen product voor — we bepalen wat we bouwen.",
+    "body": "Je hebt veel pakketten gemaakt. Als je ze maakt voor studenten, een klas of klanten, horen we graag wat zou helpen. Er is hier nog geen product voor. We bepalen wat we bouwen.",
     "cta": "Vertel ons wat je nodig hebt",
     "dismiss": "Niet nu"
   },
@@ -60,10 +60,10 @@
     "uploadMultiDeck_other": "{{count}} afbeeldingen konden niet worden gedownload en zitten niet in je pakketten. Je bestand linkt ernaar op andere sites die we niet konden bereiken. Sla de afbeeldingen op in het bestand zelf en upload opnieuw.",
     "pdf_one": "{{count}} afbeelding uit je PDF zit niet in dit pakket. We nemen de afbeeldingen over die we uit een PDF kunnen lezen, maar deze kwam er niet door. Als de PDF uit Notion komt, exporteer die pagina als HTML en upload die om alle afbeeldingen te behouden.",
     "pdf_other": "{{count}} afbeeldingen uit je PDF zitten niet in dit pakket. We nemen de afbeeldingen over die we uit een PDF kunnen lezen, maar deze kwamen er niet door. Als de PDF uit Notion komt, exporteer die pagina als HTML en upload die om alle afbeeldingen te behouden.",
-    "notionExportExpired_one": "{{count}} afbeelding kon niet worden gedownload en zit niet in dit pakket. De afbeeldingslink in deze Notion-export is verlopen — deze links blijven ongeveer een uur geldig. Exporteer de pagina opnieuw en upload het nieuwe bestand kort daarna.",
-    "notionExportExpired_other": "{{count}} afbeeldingen konden niet worden gedownload en zitten niet in dit pakket. De afbeeldingslinks in deze Notion-export zijn verlopen — deze links blijven ongeveer een uur geldig. Exporteer de pagina opnieuw en upload het nieuwe bestand kort daarna.",
-    "notionExportExpiredMultiDeck_one": "{{count}} afbeelding kon niet worden gedownload en zit niet in je pakketten. De afbeeldingslink in deze Notion-export is verlopen — deze links blijven ongeveer een uur geldig. Exporteer de pagina opnieuw en upload het nieuwe bestand kort daarna.",
-    "notionExportExpiredMultiDeck_other": "{{count}} afbeeldingen konden niet worden gedownload en zitten niet in je pakketten. De afbeeldingslinks in deze Notion-export zijn verlopen — deze links blijven ongeveer een uur geldig. Exporteer de pagina opnieuw en upload het nieuwe bestand kort daarna.",
+    "notionExportExpired_one": "{{count}} afbeelding kon niet worden gedownload en zit niet in dit pakket. De afbeeldingslink in deze Notion-export is verlopen. Deze links blijven ongeveer een uur geldig. Exporteer de pagina opnieuw en upload het nieuwe bestand kort daarna.",
+    "notionExportExpired_other": "{{count}} afbeeldingen konden niet worden gedownload en zitten niet in dit pakket. De afbeeldingslinks in deze Notion-export zijn verlopen. Deze links blijven ongeveer een uur geldig. Exporteer de pagina opnieuw en upload het nieuwe bestand kort daarna.",
+    "notionExportExpiredMultiDeck_one": "{{count}} afbeelding kon niet worden gedownload en zit niet in je pakketten. De afbeeldingslink in deze Notion-export is verlopen. Deze links blijven ongeveer een uur geldig. Exporteer de pagina opnieuw en upload het nieuwe bestand kort daarna.",
+    "notionExportExpiredMultiDeck_other": "{{count}} afbeeldingen konden niet worden gedownload en zitten niet in je pakketten. De afbeeldingslinks in deze Notion-export zijn verlopen. Deze links blijven ongeveer een uur geldig. Exporteer de pagina opnieuw en upload het nieuwe bestand kort daarna.",
     "notionHtmlUpload_one": "{{count}} afbeelding ontbreekt in dit deck. Het bestand dat je hebt geüpload is de HTML-pagina uit een Notion-export, zonder de bijbehorende afbeeldingenmap. Upload in plaats daarvan de volledige .zip van je Notion-export om de afbeeldingen te behouden.",
     "notionHtmlUpload_other": "{{count}} afbeeldingen ontbreken in dit deck. Het bestand dat je hebt geüpload is de HTML-pagina uit een Notion-export, zonder de bijbehorende afbeeldingenmap. Upload in plaats daarvan de volledige .zip van je Notion-export om de afbeeldingen te behouden.",
     "plainTextFallback_one": "{{count}} afbeelding ontbreekt in dit deck. Dit bestand had geen kaartstructuur, dus hebben we het als platte tekst gelezen, en platte tekst kan geen afbeeldingen bevatten. Om ze te behouden, zet je elk antwoord onder zijn vraag en upload je de pagina en de afbeeldingen samen in één .zip.",
@@ -105,10 +105,10 @@
     "deleteInProgress": "Deze taak wordt nog uitgevoerd. Wacht tot deze klaar is."
   },
   "colorFlattened": {
-    "uploadSingleDeck_one": "Tekstkleuren op {{count}} pagina van je PDF zitten niet in dit pakket — de tekst staat er volledig in, maar in de standaardkleur.",
-    "uploadSingleDeck_other": "Tekstkleuren op {{count}} pagina's van je PDF zitten niet in dit pakket — de tekst staat er volledig in, maar in de standaardkleur.",
-    "uploadMultiDeck_one": "Tekstkleuren op {{count}} pagina van je PDF's zitten niet in je pakketten — de tekst staat er volledig in, maar in de standaardkleur.",
-    "uploadMultiDeck_other": "Tekstkleuren op {{count}} pagina's van je PDF's zitten niet in je pakketten — de tekst staat er volledig in, maar in de standaardkleur."
+    "uploadSingleDeck_one": "Tekstkleuren op {{count}} pagina van je PDF zitten niet in dit pakket. De tekst staat er volledig in, maar in de standaardkleur.",
+    "uploadSingleDeck_other": "Tekstkleuren op {{count}} pagina's van je PDF zitten niet in dit pakket. De tekst staat er volledig in, maar in de standaardkleur.",
+    "uploadMultiDeck_one": "Tekstkleuren op {{count}} pagina van je PDF's zitten niet in je pakketten. De tekst staat er volledig in, maar in de standaardkleur.",
+    "uploadMultiDeck_other": "Tekstkleuren op {{count}} pagina's van je PDF's zitten niet in je pakketten. De tekst staat er volledig in, maar in de standaardkleur."
   },
   "cherrySkipped": {
     "count_one": "Cherry-pick staat aan, dus {{count}} toggle zonder 🍒 is niet in dit pakket opgenomen.",
@@ -142,7 +142,7 @@
     "skipped_other": "{{count}} overgeslagen",
     "summary_one": "{{count}} kaart gemaakt, uit {{blocks}} blokken",
     "summary_other": "{{count}} kaarten gemaakt, uit {{blocks}} blokken",
-    "clean": "Er is niets overgeslagen — de hele pagina is geconverteerd.",
+    "clean": "Er is niets overgeslagen: de hele pagina is geconverteerd.",
     "toneNote": "Opmerking",
     "toneSkipped": "Overgeslagen",
     "toneFailed": "Kon niet converteren",
@@ -153,7 +153,7 @@
     "reasonTruncated": "De conversie stopte voor het einde van de pagina.",
     "reasonRowPagesSkipped_one": "1 databaserij is weggelaten omdat de conversie zijn rijlimiet bereikte.",
     "reasonRowPagesSkipped_other": "{{count}} databaserijen zijn weggelaten omdat de conversie zijn rijlimiet bereikte.",
-    "reasonOversize": "Dit pakket is groter dan 100 MB. AnkiWeb synchroniseert geen zulke grote bestanden — het importeert nog wel in Anki op je computer.",
+    "reasonOversize": "Dit pakket is groter dan 100 MB. AnkiWeb synchroniseert geen zulke grote bestanden. Het importeert nog wel in Anki op je computer.",
     "reasonUnsupported_one": "{{count}} {{type}}-blok kan nog geen kaarten worden.",
     "reasonUnsupported_other": "{{count}} {{type}}-blokken kunnen nog geen kaarten worden.",
     "omitted_one": "{{count}} ander blok is om andere redenen overgeslagen.",
@@ -164,10 +164,10 @@
     "reasonFilesDropped_other": "{{count}} bestanden konden niet worden gedownload en zitten niet in dit pakket. De links ernaar in Notion zijn waarschijnlijk verlopen. Converteer de pagina opnieuw om ze op te halen."
   },
   "thinDeck": {
-    "emptyToggles_one": "Er kwam maar {{count}} kaart uit deze pagina. {{skipped}} toggles hadden binnenin geen antwoord en zijn overgeslagen — voeg in elk een antwoord toe en converteer opnieuw.",
-    "emptyToggles_other": "Er kwamen maar {{count}} kaarten uit deze pagina. {{skipped}} toggles hadden binnenin geen antwoord en zijn overgeslagen — voeg in elk een antwoord toe en converteer opnieuw.",
-    "notConnected_one": "Er kwam maar {{count}} kaart uit deze pagina. {{skipped}} delen zijn niet met 2anki verbonden en zijn overgeslagen — voeg 2anki in Notion onder Connections toe aan deze pagina en de subpagina's en converteer opnieuw.",
-    "notConnected_other": "Er kwamen maar {{count}} kaarten uit deze pagina. {{skipped}} delen zijn niet met 2anki verbonden en zijn overgeslagen — voeg 2anki in Notion onder Connections toe aan deze pagina en de subpagina's en converteer opnieuw.",
+    "emptyToggles_one": "Er kwam maar {{count}} kaart uit deze pagina. {{skipped}} toggles hadden binnenin geen antwoord en zijn overgeslagen. Voeg in elk een antwoord toe en converteer opnieuw.",
+    "emptyToggles_other": "Er kwamen maar {{count}} kaarten uit deze pagina. {{skipped}} toggles hadden binnenin geen antwoord en zijn overgeslagen. Voeg in elk een antwoord toe en converteer opnieuw.",
+    "notConnected_one": "Er kwam maar {{count}} kaart uit deze pagina. {{skipped}} delen zijn niet met 2anki verbonden en zijn overgeslagen. Voeg 2anki in Notion onder Connections toe aan deze pagina en de subpagina's en converteer opnieuw.",
+    "notConnected_other": "Er kwamen maar {{count}} kaarten uit deze pagina. {{skipped}} delen zijn niet met 2anki verbonden en zijn overgeslagen. Voeg 2anki in Notion onder Connections toe aan deze pagina en de subpagina's en converteer opnieuw.",
     "generic_one": "Er kwam maar {{count}} kaart uit deze pagina en {{skipped}} delen zijn overgeslagen. Open het rapport om te zien waarom.",
     "generic_other": "Er kwamen maar {{count}} kaarten uit deze pagina en {{skipped}} delen zijn overgeslagen. Open het rapport om te zien waarom.",
     "fewCards_one": "Er kwam maar {{count}} kaart uit dit bestand. Schakel Claude-kaarten hierboven in en converteer opnieuw om er meer te krijgen.",

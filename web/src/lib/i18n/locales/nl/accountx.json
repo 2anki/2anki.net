@@ -40,7 +40,7 @@
     "passExpiredBody": "Je {{passKind}} was al verlopen voordat de claim rond was, dus er valt niets meer te koppelen. Koop een nieuwe pass of stap over op het maandabonnement."
   },
   "profile": {
-    "hideMyEmailNote": "Hide My Email — Apple stuurt berichten door naar je echte inbox."
+    "hideMyEmailNote": "Hide My Email: Apple stuurt berichten door naar je echte inbox."
   },
   "deleteAccount": {
     "delete": "Verwijderen",
@@ -56,7 +56,7 @@
   "cardOptions": {
     "back": "← Terug",
     "title": "Instellingen",
-    "subtitle": "Bepaal hoe 2anki je inhoud omzet in Anki-kaarten — decknamen, sjablonen, kaarttypes en meer. Wijzigingen hier gelden voor elke nieuwe conversie.",
+    "subtitle": "Bepaal hoe 2anki je inhoud omzet in Anki-kaarten: decknamen, sjablonen, kaarttypes en meer. Wijzigingen hier gelden voor elke nieuwe conversie.",
     "subtitleNotion": "Om instellingen voor één Notion-pagina aan te passen, open je die in de lijst hieronder.",
     "readDocs": "Lees de documentatie",
     "readDocsSuffix": "voor een volledige uitleg van elke optie.",
@@ -83,7 +83,7 @@
     "defaultOptions": "Standaardopties",
     "defaultOptionsWithOverrides": "Gebruikt voor elke bestandsupload en elke Notion-pagina zonder opgeslagen overschrijvingen.",
     "defaultOptionsUpload": "Gebruikt voor elke bestandsupload.",
-    "bulkResetError": "Kon niet alle pagina's resetten. Sommige zijn mogelijk gereset — vernieuw om te controleren.",
+    "bulkResetError": "Kon niet alle pagina's resetten. Sommige zijn mogelijk gereset. Vernieuw om te controleren.",
     "resetAllTitle": "Alle aangepaste instellingen resetten?",
     "close": "Sluiten",
     "bulkBody_one": "{{count}} pagina gaat terug naar je standaardopties. De aangepaste opties en parserregels die voor deze pagina's zijn opgeslagen, worden verwijderd. Je kunt later voor elke pagina nieuwe opties opslaan.",
@@ -103,7 +103,7 @@
     "anonSubheading": "Zonder account kun je tot {{cap}} kaarten per keer downloaden. Een gratis account verhoogt dat naar {{monthly}} kaarten per maand — of meld je aan bij het account dat je al hebt.",
     "freeBenefitCards": "Converteer tot {{monthly}} kaarten per maand",
     "signUpFree": "Gratis account aanmaken",
-    "browserNote": "We hebben je bestand niet bewaard — sleep het na het aanmelden opnieuw hierheen.",
+    "browserNote": "We hebben je bestand niet bewaard. Sleep het na het aanmelden opnieuw hierheen.",
     "signIn": "Aanmelden",
     "subheading": "Je maandlimiet: {{limit}} kaarten. Neem een pass om nu verder te converteren.",
     "disposableEmail_one": "Met een wegwerp-e-mailadres kun je tot {{count}} kaart in één keer converteren. <email>Wijzig je e-mailadres</email> om meer te converteren, of <plans>bekijk de abonnementen</plans>.",
@@ -131,7 +131,7 @@
     "sending": "Versturen",
     "cancel": "Annuleren",
     "pendingTitle": "Controleer je nieuwe inbox",
-    "pendingBody": "We hebben een bevestigingslink naar {{email}} gestuurd. Hij verloopt over 30 minuten — open hem om de wijziging af te ronden.",
+    "pendingBody": "We hebben een bevestigingslink naar {{email}} gestuurd. Hij verloopt over 30 minuten. Open hem om de wijziging af te ronden.",
     "useDifferent": "Ander e-mailadres gebruiken",
     "cancelChange": "Wijziging annuleren",
     "errorGeneric": "Er ging iets mis. Probeer het zo opnieuw.",
@@ -139,7 +139,7 @@
   },
   "emailChangeConfirm": {
     "successTitle": "E-mailadres bijgewerkt.",
-    "successBody": "Je aanmeld-e-mailadres is gewijzigd. Voor je veiligheid hebben we je overal afgemeld — meld je aan met het nieuwe e-mailadres om verder te gaan.",
+    "successBody": "Je aanmeld-e-mailadres is gewijzigd. Voor je veiligheid hebben we je overal afgemeld. Meld je aan met het nieuwe e-mailadres om verder te gaan.",
     "invalidTitle": "Link verlopen of ongeldig.",
     "invalidBody": "Deze bevestigingslink is niet meer geldig. Start een nieuwe e-mailwijziging vanuit je account.",
     "takenTitle": "Dat e-mailadres is al in gebruik.",

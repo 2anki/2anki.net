@@ -34,7 +34,7 @@
   },
   "cloze": {
     "previewAlt": "Anteprima: ogni carta nasconde una riga dell'elenco",
-    "caption": "5 righe diventano 5 carte — ognuna ne nasconde una"
+    "caption": "5 righe diventano 5 carte, ognuna ne nasconde una"
   },
   "textColor": {
     "label": "Colore del testo",
@@ -42,7 +42,7 @@
   },
   "textAlign": {
     "label": "Allineamento del testo",
-    "description": "Imposta l'allineamento del testo sulle carte generate. Il valore predefinito mantiene l'allineamento del modello — scegli Sinistra per adattarlo al testo di Notion."
+    "description": "Imposta l'allineamento del testo sulle carte generate. Il valore predefinito mantiene l'allineamento del modello. Scegli Sinistra per adattarlo al testo di Notion."
   },
   "fontSize": {
     "label": "Dimensione del carattere",

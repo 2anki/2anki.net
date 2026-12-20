@@ -9,11 +9,11 @@ The Generate Flashcards with Claude AI option sends your source to an AI model i
 
 ## When to use this
 
-- Your source is a PDF that's all prose — a textbook chapter, an article, lecture notes — and there are no toggles or bullets to convert.
+- Your source is a PDF that's all prose: a textbook chapter, an article, lecture notes. There are no toggles or bullets to convert.
 - You've tried the standard parser and it produced too few cards, or none.
 - You have a specific angle you want the cards to take ("focus on dates and names", "use clinical vignettes", "skip the introduction").
 
-If your source is already structured — Notion toggles, Obsidian bullets, a spreadsheet with question and answer columns — the standard parser will be faster and more accurate. Skip AI for those.
+Notion toggles, Obsidian bullets, a spreadsheet with question and answer columns: if your source is already structured like this, the standard parser will be faster and more accurate. Skip AI for those.
 
 ## Generate Flashcards with Claude AI
 
@@ -22,11 +22,11 @@ The general-purpose option. Sends your content to Anthropic's Claude and uses th
 1. On the upload screen, open the settings panel.
 2. Switch **Generate Flashcards with Claude AI** on.
 3. (Optional) Open **User instructions** and write a sentence or two about the kind of cards you want.
-4. Upload your file. The job runs in the background — you can leave the page and come back to **My decks** to download.
+4. Upload your file. The job runs in the background. You can leave the page and come back to **My decks** to download.
 
-The result is a normal `.apkg`. Cards arrive pre-tagged with 1–3 topic tags drawn from the content — you can filter or browse by tag in Anki's tag browser the moment the deck opens. You can re-download the deck from **My decks** for as long as your plan keeps it (see [Limits and quotas](/documentation/help/limits/) for storage windows).
+The result is a normal `.apkg`. Cards arrive pre-tagged with 1–3 topic tags drawn from the content. You can filter or browse by tag in Anki's tag browser the moment the deck opens. You can re-download the deck from **My decks** for as long as your plan keeps it (see [Limits and quotas](/documentation/help/limits/) for storage windows).
 
-**Card volume — Comprehensive AI mode.** Subscription and Lifetime plans get a **Comprehensive AI mode** toggle on the Card options page under **PDF & AI**. Turn it on to target 200–500 cards per upload for chapter-scale material: the converter splits long uploads into chunks, runs them in parallel, and follows up on the thinnest chunks with a top-up pass so a 50-page chapter lands as one full deck instead of a sparse sample. The total is capped at 500 to keep the deck reviewable. Conversions take longer than the default mode. Leave the toggle off if you want the faster default volume. Free accounts don't see the toggle — the standard AI conversion runs at the default volume.
+**Card volume: Comprehensive AI mode.** Subscription and Lifetime plans get a **Comprehensive AI mode** toggle on the Card options page under **PDF & AI**. Turn it on to target 200–500 cards per upload for chapter-scale material: the converter splits long uploads into chunks, runs them in parallel, and follows up on the thinnest chunks with a top-up pass so a 50-page chapter lands as one full deck instead of a sparse sample. The total is capped at 500 to keep the deck reviewable. Conversions take longer than the default mode. Leave the toggle off if you want the faster default volume. Free accounts don't see the toggle. The standard AI conversion runs at the default volume.
 
 ### Writing good user instructions
 
@@ -39,13 +39,13 @@ Useful instructions:
 - "Use the exact wording from the source on the back."
 - "Mostly cloze deletions, with a few multiple-choice for the key facts."
 
-Skip instructions like "make great flashcards" or "explain everything" — the model already tries to do that.
+Skip instructions like "make great flashcards" or "explain everything". The model already tries to do that.
 
 PDFs work the same way: switch Generate Flashcards with Claude AI on, upload the PDF, and the model reads it and drafts the cards. There is no separate PDF-only toggle.
 
 ## Storage and privacy
 
-AI conversions take longer than the standard parser — the deck builds in the background and is stored in your account so you can re-download it. Plan windows:
+AI conversions take longer than the standard parser. The deck builds in the background and is stored in your account so you can re-download it. Plan windows:
 
 | Plan         | How long the AI deck is kept           |
 | ------------ | -------------------------------------- |
@@ -57,12 +57,12 @@ We send the content to the model only to build your deck. We don't train on it. 
 
 ## Common mistakes
 
-- **Empty PDF.** If the model can't find anything to turn into a card, the conversion fails with _Claude couldn't find any content to turn into flashcards in this Notion page_ (the same message fires for PDFs). Check that the PDF has selectable text — scanned images won't work without OCR first.
+- **Empty PDF.** If the model can't find anything to turn into a card, the conversion fails with _Claude couldn't find any content to turn into flashcards in this Notion page_ (the same message fires for PDFs). Check that the PDF has selectable text. Scanned images won't work without OCR first.
 - **Conflicting options.** Turning on both **Generate Flashcards with Claude AI** and the standard toggle options doesn't double the cards. Claude takes over for the whole document.
 - **Cost expectation.** Each AI conversion uses model credits on our end. We don't pass per-card pricing through, but very large PDFs may take several minutes to finish.
 
 ## Related
 
-- [Card options](/documentation/cards/card-options/) — the rest of the toggles
-- [File formats](/documentation/reference/file-formats/) — what PDFs we accept
-- [Limits and quotas](/documentation/help/limits/) — Claude AI is a paid option
+- [Card options](/documentation/cards/card-options/): the rest of the toggles
+- [File formats](/documentation/reference/file-formats/): what PDFs we accept
+- [Limits and quotas](/documentation/help/limits/): Claude AI is a paid option

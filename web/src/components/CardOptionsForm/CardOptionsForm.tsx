@@ -1458,15 +1458,15 @@ export const CardOptionsForm = forwardRef<CardOptionsFormHandle, Props>(
                   </p>
                   <ul className={fieldStyles.bulletList}>
                     <li>
-                      <strong>{t('cardOptions.cardSize.short')}</strong> —{' '}
+                      <strong>{t('cardOptions.cardSize.short')}</strong>:{' '}
                       {t('cardOptions.cardSize.shortDesc')}
                     </li>
                     <li>
-                      <strong>{t('cardOptions.cardSize.medium')}</strong> —{' '}
+                      <strong>{t('cardOptions.cardSize.medium')}</strong>:{' '}
                       {t('cardOptions.cardSize.mediumDesc')}
                     </li>
                     <li>
-                      <strong>{t('cardOptions.cardSize.detailed')}</strong> —{' '}
+                      <strong>{t('cardOptions.cardSize.detailed')}</strong>:{' '}
                       {t('cardOptions.cardSize.detailedDesc')}
                     </li>
                   </ul>
@@ -1656,14 +1656,14 @@ export const CardOptionsForm = forwardRef<CardOptionsFormHandle, Props>(
                         <li>
                           <strong>
                             {t('cardOptions.overlappingCloze.showAll')}
-                          </strong>{' '}
-                          — {t('cardOptions.overlappingCloze.showAllDesc')}
+                          </strong>
+                          : {t('cardOptions.overlappingCloze.showAllDesc')}
                         </li>
                         <li>
                           <strong>
                             {t('cardOptions.overlappingCloze.windowed')}
-                          </strong>{' '}
-                          — {t('cardOptions.overlappingCloze.windowedDesc')}
+                          </strong>
+                          : {t('cardOptions.overlappingCloze.windowedDesc')}
                         </li>
                       </ul>
                       {overlappingCloze !== 'off' && (

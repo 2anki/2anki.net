@@ -10,7 +10,7 @@
     "step2Title": "Exporteer en upload naar 2anki.net",
     "step2Body": "Sleep je geëxporteerde zip hierheen of verbind je Notion-workspace rechtstreeks.",
     "step3Title": "Download en importeer in Anki",
-    "step3Body": "Je deck is klaar — embeds, audio, afbeeldingen en cloze-verwijderingen inbegrepen.",
+    "step3Body": "Je deck is klaar: embeds, audio, afbeeldingen en cloze-verwijderingen inbegrepen.",
     "walkthroughPrefix": "Wil je de volledige uitleg?",
     "walkthroughLink": "Lees onze gids",
     "philosophyTitle": "Onze filosofie",
@@ -28,15 +28,15 @@
     "scopeIn": "Binnen scope: 2anki.net en zijn subdomeinen, de API, authenticatieflows, bestandsupload en -conversie, gebruikersgegevens en de 2anki/server GitHub-repository.",
     "scopeOut": "Buiten scope: derde-partijdiensten waarmee we integreren (Notion, Stripe, Anthropic, AnkiWeb), social engineering, fysieke aanvallen, denial of service zonder werkende amplification-proof-of-concept, geautomatiseerde scanneruitvoer zonder reproduceerbare exploit, ontbrekende beveiligingsheaders of versie-onthulling zonder aangetoonde impact, en bevindingen op forks of preview-deploys.",
     "responseTitle": "Reactietijd",
-    "responseBody": "We bevestigen meldingen binnen 5 werkdagen. We streven ernaar kritieke problemen binnen 30 dagen op te lossen. Dit is naar beste vermogen — 2anki is een klein team. Als je binnen een week niets hebt gehoord, stuur dan een herinnering naar hetzelfde adres.",
+    "responseBody": "We bevestigen meldingen binnen 5 werkdagen. We streven ernaar kritieke problemen binnen 30 dagen op te lossen. Dit is naar beste vermogen: 2anki is een klein team. Als je binnen een week niets hebt gehoord, stuur dan een herinnering naar hetzelfde adres.",
     "rewardsTitle": "Beloningen",
     "rewardsBody": "Geen geldelijke beloning. Wil je vermeld worden, geef dat dan aan in je melding en we voegen je naam toe aan de dankbetuigingen hieronder zodra het probleem is opgelost.",
     "ackTitle": "Dankbetuigingen",
-    "ackItem1": " — server-side request forgery in het ophalen van Notion-bookmarks en -media. Opgelost mei 2026."
+    "ackItem1": ": server-side request forgery in het ophalen van Notion-bookmarks en -media. Opgelost mei 2026."
   },
   "status": {
     "title": "Status",
-    "fallbackPrefix": "API onbereikbaar — check ",
+    "fallbackPrefix": "API onbereikbaar. Check ",
     "fallbackSuffix": " voor community-updates.",
     "services": "Services",
     "api": "API",
@@ -72,7 +72,7 @@
     "subtitle": "Meld een probleem met een conversie, stel een vraag over facturering of stuur feedback.",
     "sendTitle": "Stuur ons een bericht",
     "formLead": "We reageren meestal binnen 24–48 uur.",
-    "sentAlert": "Bericht verzonden. Check je inbox voor een bevestiging — beantwoord die op elk moment om iets toe te voegen.",
+    "sentAlert": "Bericht verzonden. Check je inbox voor een bevestiging. Beantwoord die op elk moment om iets toe te voegen.",
     "errorPrefix": "Er is iets misgegaan. Mail ons rechtstreeks op ",
     "errorSuffix": ".",
     "nameLabel": "Naam",
@@ -94,13 +94,13 @@
     "tip3": "Eventuele screenshots of foutmeldingen",
     "shareTitle": "Deel je workflow",
     "sharePrefix": "Een video of tutorial gemaakt over hoe je 2anki gebruikt? Stuur hem naar ",
-    "shareSuffix": " en we tonen hem op de homepage. We laten al walkthroughs zien in het Engels, Duits, Frans en Spaans — elke taal is welkom."
+    "shareSuffix": " en we tonen hem op de homepage. We laten al walkthroughs zien in het Engels, Duits, Frans en Spaans. Elke taal is welkom."
   },
   "nativeApp": {
     "metaTitle": "2anki voor iPhone, iPad en Mac",
     "metaDescription": "Zet je notities en bestanden om in Anki-decks op iPhone, iPad en Mac. Markdown, PDF, Notion, CSV, OPML, Kindle — verwerkt op je apparaat. In de App Store voor iPhone, iPad en Mac.",
     "pill": "Nu op iPhone, iPad en Mac",
-    "heroBody": "Zet je notities om in Anki-decks op het apparaat waarmee je leert — geen browser nodig.",
+    "heroBody": "Zet je notities om in Anki-decks op het apparaat waarmee je leert, geen browser nodig.",
     "caption": "In de App Store voor iPhone, iPad en Mac.",
     "comingSoonTitle": "Binnenkort in de App Store",
     "comingSoonBody": "De app komt binnenkort in de App Store. Zet je notities intussen om op het web.",
@@ -116,7 +116,7 @@
     "feature3Body": "Markdown, PDF, Notion-exports, CSV, OPML en Kindle-markeringen komen allemaal binnen als een nette .apkg die je meteen in Anki opent.",
     "stepsHeading": "Van bestand naar deck in drie stappen",
     "step1Title": "Sleep een bestand of plak notities",
-    "step1Body": "Kies een Markdown-bestand, PDF, Notion-export, CSV of Kindle-clipping — of plak gewoon tekst.",
+    "step1Body": "Kies een Markdown-bestand, PDF, Notion-export, CSV of Kindle-clipping, of plak gewoon tekst.",
     "step2Title": "Bekijk de kaarten",
     "step2Body": "Zie elke gegenereerde voor- en achterkant. Werk ze bij voordat ze de app verlaten.",
     "step3Title": "Openen in Anki",
@@ -135,14 +135,14 @@
     "faq5A": "Eén app werkt op iPhone, iPad en Mac. Op een Mac installeer je hem via de Mac App Store. Een Pro-abonnement volgt je Apple Account naar elk apparaat.",
     "finalTitle": "Zet je bestanden om in Anki-decks",
     "finalBody": "Gratis om te beginnen — zet je eerste bestand in seconden om.",
-    "heroShotAlt": "2anki op iPhone — het startscherm Flashcards maken",
-    "iphoneShot1Alt": "2anki op iPhone — startscherm Flashcards maken met sleep-en-neerzet bestandsupload",
-    "iphoneShot2Alt": "2anki op iPhone — AI-chat vraagt om een deck te bouwen van een onderwerp of je notities",
-    "iphoneShot3Alt": "2anki op iPhone — gegenereerde kaarten bekijken voordat de .apkg wordt opgeslagen",
-    "iphoneShot4Alt": "2anki op iPhone — chatgeschiedenis van eerdere decks",
-    "ipadShot1Alt": "2anki op iPad — Flashcards maken met de volledige zijbalk aan conversietools",
-    "ipadShot2Alt": "2anki op iPad — AI-chat genereert een deck met Europese hoofdsteden",
-    "ipadShot3Alt": "2anki op iPad — AI-chat promptstarters"
+    "heroShotAlt": "2anki op iPhone: het startscherm Flashcards maken",
+    "iphoneShot1Alt": "2anki op iPhone: startscherm Flashcards maken met sleep-en-neerzet bestandsupload",
+    "iphoneShot2Alt": "2anki op iPhone: AI-chat vraagt om een deck te bouwen van een onderwerp of je notities",
+    "iphoneShot3Alt": "2anki op iPhone: gegenereerde kaarten bekijken voordat de .apkg wordt opgeslagen",
+    "iphoneShot4Alt": "2anki op iPhone: chatgeschiedenis van eerdere decks",
+    "ipadShot1Alt": "2anki op iPad: Flashcards maken met de volledige zijbalk aan conversietools",
+    "ipadShot2Alt": "2anki op iPad: AI-chat genereert een deck met Europese hoofdsteden",
+    "ipadShot3Alt": "2anki op iPad: AI-chat promptstarters"
   },
   "notionLanding": {
     "metaTitle": "Zet Notion-pagina's om in Anki-flashcards | 2anki",
@@ -174,12 +174,12 @@
     "manageSubscription": "Beheer of zeg je abonnement op"
   },
   "trustNote": {
-    "compact": "Onafhankelijk en open source sinds 2020, gebouwd door zijn bijdragers — gefinancierd door abonnees, niet door investeerders.",
+    "compact": "Onafhankelijk en open source sinds 2020, gebouwd door zijn bijdragers, gefinancierd door abonnees, niet door investeerders.",
     "fullPrefix": "Onafhankelijk sinds 2020. Gebouwd door ",
-    "fullSuffix": " en zijn bijdragers, en gefinancierd door de mensen die het gebruiken — niet door investeerders."
+    "fullSuffix": " en zijn bijdragers, en gefinancierd door de mensen die het gebruiken, niet door investeerders."
   },
   "feedback": {
-    "thanks": "Bedankt — feedback ontvangen.",
+    "thanks": "Bedankt. Feedback ontvangen.",
     "prompt": "Hoe is je ervaring?",
     "ratingEnraged": "Woedend",
     "ratingSkeptical": "Sceptisch",
@@ -197,8 +197,8 @@
     "dismiss": "Sluiten",
     "useThis": "Ik zou dit gebruiken",
     "recording": "Je interesse vastleggen",
-    "noted": "Genoteerd — we laten het je weten als we het bouwen.",
-    "thanksAdded": "Bedankt — toegevoegd aan de notitie.",
+    "noted": "Genoteerd. We laten het je weten als we het bouwen.",
+    "thanksAdded": "Bedankt. Toegevoegd aan de notitie.",
     "whatUseful": "Wat zou het nuttig maken?",
     "inputPlaceholder": "Eén regel is genoeg.",
     "send": "Versturen",

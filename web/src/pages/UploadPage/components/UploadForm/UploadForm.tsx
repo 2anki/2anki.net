@@ -3600,7 +3600,7 @@ function UploadForm({
                 className={formStyles.mcqSkipped}
                 title={t('upload.form.mcqSkippedHint')}
               >
-                &nbsp;&mdash;&nbsp;
+                ,&nbsp;
                 {t('upload.form.mcqSkipped', { count: mcqSkippedCount })}
               </span>
             )}
@@ -4296,7 +4296,7 @@ function UploadForm({
           >
             {displayedFilename}
             {isFileSize && limitInfo?.fileSizeBytes != null && (
-              <> &mdash; {formatFileSize(limitInfo.fileSizeBytes)}</>
+              <>, {formatFileSize(limitInfo.fileSizeBytes)}</>
             )}
           </span>
         )}

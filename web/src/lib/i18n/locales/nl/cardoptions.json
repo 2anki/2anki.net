@@ -47,11 +47,11 @@
     },
     "group-cloze-per-toggle": {
       "label": "Groepeer cloze-lacunes per toggle",
-      "description": "Als één Notion-toggle meerdere :: lacunes bevat, zet ze dan allemaal op één kaart en onthul ze samen. Standaard uit — elke :: maakt zijn eigen kaart."
+      "description": "Als één Notion-toggle meerdere :: lacunes bevat, zet ze dan allemaal op één kaart en onthul ze samen. Standaard uit: elke :: maakt zijn eigen kaart."
     },
     "remove-deck-name-numbering": {
       "label": "Nummering uit decknamen verwijderen",
-      "description": "Verwijdert een voorloopnummer zoals \"3. \" of \"03 - \" uit deck- en subdecknamen. Standaard uit — titels zoals 3D Anatomy die alleen met een cijfer beginnen, worden nooit gewijzigd."
+      "description": "Verwijdert een voorloopnummer zoals \"3. \" of \"03 - \" uit deck- en subdecknamen. Standaard uit. Titels zoals 3D Anatomy die alleen met een cijfer beginnen, worden nooit gewijzigd."
     },
     "enable-input": {
       "label": "Vetgedrukte tekst als getypt antwoord behandelen",
@@ -95,7 +95,7 @@
     },
     "pdf-page-pairs": {
       "label": "Twee pagina's maken één kaart",
-      "description": "Voor PDF's met eerst de voorkant en dan de achterkant — pagina 1 is de voorkant van de kaart, pagina 2 de achterkant. 2anki maakt van elke 2 pagina's één afbeeldingskaart."
+      "description": "Voor PDF's met eerst de voorkant en dan de achterkant: pagina 1 is de voorkant van de kaart, pagina 2 de achterkant. 2anki maakt van elke 2 pagina's één afbeeldingskaart."
     },
     "download-pdfs": {
       "label": "PDF's downloaden als Anki-media",

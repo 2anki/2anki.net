@@ -10,7 +10,7 @@
     "step2Title": "Exporte et téléverse sur 2anki.net",
     "step2Body": "Dépose ton zip exporté ou connecte directement ton espace de travail Notion.",
     "step3Title": "Télécharge et importe dans Anki",
-    "step3Body": "Ton paquet est prêt — intégrations, audio, images et textes à trous inclus.",
+    "step3Body": "Ton paquet est prêt : intégrations, audio, images et textes à trous inclus.",
     "walkthroughPrefix": "Tu veux le guide complet ?",
     "walkthroughLink": "Lis notre guide",
     "philosophyTitle": "Notre philosophie",
@@ -28,15 +28,15 @@
     "scopeIn": "Dans le périmètre : 2anki.net et ses sous-domaines, l'API, les flux d'authentification, le téléversement et la conversion de fichiers, les données utilisateur, et le dépôt GitHub 2anki/server.",
     "scopeOut": "Hors périmètre : les services tiers que nous intégrons (Notion, Stripe, Anthropic, AnkiWeb), l'ingénierie sociale, les attaques physiques, le déni de service sans preuve de concept d'amplification fonctionnelle, les résultats de scanners automatisés sans exploit reproductible, les en-têtes de sécurité manquants ou la divulgation de version sans impact démontré, et les découvertes sur des forks ou des déploiements de prévisualisation.",
     "responseTitle": "Délai de réponse",
-    "responseBody": "Nous accusons réception des signalements sous 5 jours ouvrés. Nous visons à résoudre les problèmes critiques sous 30 jours. C'est au mieux de nos possibilités — 2anki est une petite équipe. Si tu n'as pas de nouvelles sous une semaine, relance à la même adresse.",
+    "responseBody": "Nous accusons réception des signalements sous 5 jours ouvrés. Nous visons à résoudre les problèmes critiques sous 30 jours. C'est au mieux de nos possibilités : 2anki est une petite équipe. Si tu n'as pas de nouvelles sous une semaine, relance à la même adresse.",
     "rewardsTitle": "Récompenses",
     "rewardsBody": "Pas de prime monétaire. Si tu souhaites être crédité, dis-le dans ton signalement et nous ajouterons ton nom aux remerciements ci-dessous une fois le problème résolu.",
     "ackTitle": "Remerciements",
-    "ackItem1": " — falsification de requête côté serveur dans la récupération de signets et de médias Notion. Corrigé en mai 2026."
+    "ackItem1": " : falsification de requête côté serveur dans la récupération de signets et de médias Notion. Corrigé en mai 2026."
   },
   "status": {
     "title": "Statut",
-    "fallbackPrefix": "API injoignable — consulte ",
+    "fallbackPrefix": "API injoignable. Consulte ",
     "fallbackSuffix": " pour les mises à jour de la communauté.",
     "services": "Services",
     "api": "API",
@@ -72,7 +72,7 @@
     "subtitle": "Signale un problème de conversion, pose une question sur la facturation ou envoie un retour.",
     "sendTitle": "Envoie-nous un message",
     "formLead": "Nous répondons généralement sous 24 à 48 heures.",
-    "sentAlert": "Message envoyé. Une confirmation arrive dans ta boîte mail — réponds-y à tout moment pour ajouter quelque chose.",
+    "sentAlert": "Message envoyé. Une confirmation arrive dans ta boîte mail. Réponds-y à tout moment pour ajouter quelque chose.",
     "errorPrefix": "Une erreur est survenue. Essaie de nous écrire directement à ",
     "errorSuffix": ".",
     "nameLabel": "Nom",
@@ -94,13 +94,13 @@
     "tip3": "Des captures d'écran ou messages d'erreur",
     "shareTitle": "Partage ton flux de travail",
     "sharePrefix": "Tu as fait une vidéo ou un tutoriel sur ta façon d'utiliser 2anki ? Envoie-le à ",
-    "shareSuffix": " et nous le mettrons en avant sur la page d'accueil. Nous présentons déjà des tutoriels en anglais, allemand, français et espagnol — toutes les langues sont les bienvenues."
+    "shareSuffix": " et nous le mettrons en avant sur la page d'accueil. Nous présentons déjà des tutoriels en anglais, allemand, français et espagnol. Toutes les langues sont les bienvenues."
   },
   "nativeApp": {
     "metaTitle": "2anki pour iPhone, iPad et Mac",
     "metaDescription": "Convertis tes notes et fichiers en paquets Anki sur iPhone, iPad et Mac. Markdown, PDF, Notion, CSV, OPML, Kindle — analysés sur ton appareil. Sur l'App Store pour iPhone, iPad et Mac.",
     "pill": "Maintenant sur iPhone, iPad et Mac",
-    "heroBody": "Convertis tes notes en paquets Anki sur l'appareil avec lequel tu étudies — sans navigateur.",
+    "heroBody": "Convertis tes notes en paquets Anki sur l'appareil avec lequel tu étudies, sans navigateur.",
     "caption": "Sur l'App Store pour iPhone, iPad et Mac.",
     "comingSoonTitle": "Bientôt sur l'App Store",
     "comingSoonBody": "L'appli arrive bientôt sur l'App Store. En attendant, convertis tes notes sur le web.",
@@ -116,7 +116,7 @@
     "feature3Body": "Markdown, PDF, exports Notion, CSV, OPML et surlignages Kindle arrivent tous sous forme d'un .apkg propre que tu ouvres directement dans Anki.",
     "stepsHeading": "Du fichier au paquet en trois étapes",
     "step1Title": "Dépose un fichier ou colle des notes",
-    "step1Body": "Choisis un fichier Markdown, un PDF, un export Notion, un CSV ou un extrait Kindle — ou colle simplement du texte.",
+    "step1Body": "Choisis un fichier Markdown, un PDF, un export Notion, un CSV ou un extrait Kindle, ou colle simplement du texte.",
     "step2Title": "Prévisualise les cartes",
     "step2Body": "Vois chaque recto et verso généré. Peaufine-les avant qu'ils ne quittent l'appli.",
     "step3Title": "Ouvre dans Anki",
@@ -135,14 +135,14 @@
     "faq5A": "Une seule appli couvre iPhone, iPad et Mac. Sur Mac, installe-la depuis le Mac App Store. Un abonnement Pro te suit sur chaque appareil avec ton compte Apple.",
     "finalTitle": "Transforme tes fichiers en paquets Anki",
     "finalBody": "Gratuit pour commencer — convertis ton premier fichier en quelques secondes.",
-    "heroShotAlt": "2anki sur iPhone — l'écran d'accueil Créer des cartes",
-    "iphoneShot1Alt": "2anki sur iPhone — écran d'accueil Créer des cartes avec téléversement de fichier par glisser-déposer",
-    "iphoneShot2Alt": "2anki sur iPhone — le chat IA propose de créer un paquet à partir d'un sujet ou de tes notes",
-    "iphoneShot3Alt": "2anki sur iPhone — prévisualisation des cartes générées avant d'enregistrer le .apkg",
-    "iphoneShot4Alt": "2anki sur iPhone — historique des conversations des paquets passés",
-    "ipadShot1Alt": "2anki sur iPad — Créer des cartes avec la barre latérale complète d'outils de conversion",
-    "ipadShot2Alt": "2anki sur iPad — le chat IA génère un paquet de capitales européennes",
-    "ipadShot3Alt": "2anki sur iPad — suggestions de démarrage du chat IA"
+    "heroShotAlt": "2anki sur iPhone : l'écran d'accueil Créer des cartes",
+    "iphoneShot1Alt": "2anki sur iPhone : écran d'accueil Créer des cartes avec téléversement de fichier par glisser-déposer",
+    "iphoneShot2Alt": "2anki sur iPhone : le chat IA propose de créer un paquet à partir d'un sujet ou de tes notes",
+    "iphoneShot3Alt": "2anki sur iPhone : prévisualisation des cartes générées avant d'enregistrer le .apkg",
+    "iphoneShot4Alt": "2anki sur iPhone : historique des conversations des paquets passés",
+    "ipadShot1Alt": "2anki sur iPad : Créer des cartes avec la barre latérale complète d'outils de conversion",
+    "ipadShot2Alt": "2anki sur iPad : le chat IA génère un paquet de capitales européennes",
+    "ipadShot3Alt": "2anki sur iPad : suggestions de démarrage du chat IA"
   },
   "notionLanding": {
     "metaTitle": "Transforme tes pages Notion en cartes Anki | 2anki",
@@ -174,12 +174,12 @@
     "manageSubscription": "Gérer ou résilier ton abonnement"
   },
   "trustNote": {
-    "compact": "Indépendant et open source depuis 2020, construit par ses contributeurs — financé par les abonnés, pas par des investisseurs.",
+    "compact": "Indépendant et open source depuis 2020, construit par ses contributeurs, financé par les abonnés, pas par des investisseurs.",
     "fullPrefix": "Indépendant depuis 2020. Construit par ",
-    "fullSuffix": " et ses contributeurs, et financé par les personnes qui l'utilisent — pas par des investisseurs."
+    "fullSuffix": " et ses contributeurs, et financé par les personnes qui l'utilisent, pas par des investisseurs."
   },
   "feedback": {
-    "thanks": "Merci — avis reçu.",
+    "thanks": "Merci. Avis reçu.",
     "prompt": "Comment se passe ton expérience ?",
     "ratingEnraged": "Furieux",
     "ratingSkeptical": "Sceptique",
@@ -197,8 +197,8 @@
     "dismiss": "Ignorer",
     "useThis": "Je l'utiliserais",
     "recording": "Enregistrement de ton intérêt",
-    "noted": "Noté — on te préviendra si on le construit.",
-    "thanksAdded": "Merci — ajouté à la note.",
+    "noted": "Noté. On te préviendra si on le construit.",
+    "thanksAdded": "Merci. Ajouté à la note.",
     "whatUseful": "Qu'est-ce qui le rendrait utile ?",
     "inputPlaceholder": "Une ligne suffit.",
     "send": "Envoyer",

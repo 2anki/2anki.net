@@ -29,13 +29,13 @@
     "scopeGeneric": "in deinem Notion-Workspace",
     "noMatch": "Keine Seiten passen zu „{{query}}“ {{scope}}",
     "noneFound": "Keine Seiten gefunden {{scope}}",
-    "emptyBodyPrefix": "Versuche einen anderen Suchbegriff oder stelle sicher, dass die Seite mit der 2anki-Integration geteilt ist — siehe ",
+    "emptyBodyPrefix": "Versuche einen anderen Suchbegriff oder stelle sicher, dass die Seite mit der 2anki-Integration geteilt ist. Siehe ",
     "sharingLink": "Notions Freigabeeinstellungen",
     "emptyBodySuffix": "."
   },
   "entry": {
-    "remaking": "Dein Stapel wird neu erstellt — ",
-    "added": "Zu Meine Stapel hinzugefügt — ",
+    "remaking": "Dein Stapel wird neu erstellt: ",
+    "added": "Zu Meine Stapel hinzugefügt: ",
     "view": "ansehen",
     "paywallText": "Kostenloser Tarif — eine Konvertierung gleichzeitig.",
     "upgrade": "Upgrade",

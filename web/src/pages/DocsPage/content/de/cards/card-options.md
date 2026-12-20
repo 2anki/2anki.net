@@ -3,13 +3,13 @@ title: Kartenoptionen
 description: Jedes Kästchen auf dem Upload-Bildschirm, was es macht und wann du es einschaltest.
 ---
 
-Kartenoptionen ändern, wie 2anki deine Quelle in Karteikarten verwandelt. Die meisten sind Aus-oder-Ein-Schalter. Die Standardwerte sind so abgestimmt, dass ein frischer Upload "einfach funktioniert" — fass sie an, wenn du eine andere Deck-Form willst.
+Kartenoptionen ändern, wie 2anki deine Quelle in Karteikarten verwandelt. Die meisten sind Aus-oder-Ein-Schalter. Die Standardwerte sind so abgestimmt, dass ein frischer Upload "einfach funktioniert". Fass sie an, wenn du eine andere Deck-Form willst.
 
 ## Wie du Optionen setzt
 
-- **Auf dem Upload-Bildschirm** — klick auf das Einstellungssymbol neben dem Upload-Bereich, um jede Option für diese Konvertierung zu sehen.
-- **In den Kontoeinstellungen** — `Settings → Card options` speichert Standardwerte, die für jeden neuen Upload gelten. Du kannst sie pro Upload trotzdem überschreiben.
-- **Pro Notion-Seite** — wenn du über die Notion-Integration konvertierst, werden Optionen gegen die Seite gespeichert, sodass der nächste Sync dieselbe Form nutzt.
+- **Auf dem Upload-Bildschirm**: klick auf das Einstellungssymbol neben dem Upload-Bereich, um jede Option für diese Konvertierung zu sehen.
+- **In den Kontoeinstellungen**: `Settings → Card options` speichert Standardwerte, die für jeden neuen Upload gelten. Du kannst sie pro Upload trotzdem überschreiben.
+- **Pro Notion-Seite**: wenn du über die Notion-Integration konvertierst, werden Optionen gegen die Seite gespeichert, sodass der nächste Sync dieselbe Form nutzt.
 
 ## Deck-Form
 
@@ -20,7 +20,7 @@ Kartenoptionen ändern, wie 2anki deine Quelle in Karteikarten verwandelt. Die m
 | Text color      | Default              | Wähle aus einer Menge lesbarer Farben oder behalte Default, um Ankis Theme zu folgen, damit Text im hellen und Nachtmodus lesbar bleibt.   |
 | Text alignment  | Default              | Zwing Kartentext nach links, in die Mitte oder nach rechts. Behalte Default, um die eigene Ausrichtung der Vorlage unangetastet zu lassen. |
 | Toggle mode     | Close nested toggles | Steuert, ob verschachtelte Toggles auf der Kartenrückseite offen oder geschlossen gerendert werden.                                        |
-| Page emoji      | Icon first           | Wo das Seiten-Emoji im Deck-Titel erscheint — zuerst, zuletzt oder deaktiviert.                                                            |
+| Page emoji      | Icon first           | Wo das Seiten-Emoji im Deck-Titel erscheint: zuerst, zuletzt oder deaktiviert.                                                             |
 | Basic note type | `n2a-basic`          | Der Anki-Notiztyp-Name, den 2anki für Basic-Karten nutzt. Ändere ihn, um deine eigene Vorlage einzuklinken.                                |
 | Cloze note type | `n2a-cloze`          | Dasselbe, für Cloze-Karten.                                                                                                                |
 | Input note type | `n2a-input`          | Dasselbe, für Karten mit getippter Eingabe.                                                                                                |
@@ -66,9 +66,9 @@ Ein Toggle, der in einem anderen verschachtelt ist, zählt als Antworttext der �
 
 ## Codeblöcke
 
-| Option     | Standard | Was sie macht                                                                                                                                                                                                                                                                                                                                                                          |
-| ---------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Code theme | GitHub   | Setzt die Syntaxhervorhebungsfarben für Code in deinen Karten. Wähle GitHub, One Dark, Solarized oder Dracula. Jedes wechselt zwischen einer hellen und dunklen Palette, um zu deinem Anki-Theme zu passen. Volle Färbung braucht die Notion-Verbindung — HTML- und ZIP-Uploads verlieren die Sprache, sodass hochgeladener Code den gefärbten Container ohne Farben pro Token behält. |
+| Option     | Standard | Was sie macht                                                                                                                                                                                                                                                                                                                                                                         |
+| ---------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Code theme | GitHub   | Setzt die Syntaxhervorhebungsfarben für Code in deinen Karten. Wähle GitHub, One Dark, Solarized oder Dracula. Jedes wechselt zwischen einer hellen und dunklen Palette, um zu deinem Anki-Theme zu passen. Volle Färbung braucht die Notion-Verbindung. HTML- und ZIP-Uploads verlieren die Sprache, sodass hochgeladener Code den gefärbten Container ohne Farben pro Token behält. |
 
 ## PDF und KI
 
@@ -81,18 +81,18 @@ Ein Toggle, der in einem anderen verschachtelt ist, zählt als Antworttext der �
 
 ## Medien
 
-| Option                | Standard | Was sie macht                                                                                                                                                                                                                                              |
-| --------------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Embed images in cards | On       | Packt Bild-Bytes ins Deck, sodass Karten offline rendern. Ausschalten, um das Deck klein zu halten — Karten verweisen weiter über den Namen auf die Bilder, aber die Bytes werden nicht mitgeliefert. Nutze das, wenn ein Upload das Größenlimit erreicht. |
+| Option                | Standard | Was sie macht                                                                                                                                                                                                                                             |
+| --------------------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Embed images in cards | On       | Packt Bild-Bytes ins Deck, sodass Karten offline rendern. Ausschalten, um das Deck klein zu halten. Karten verweisen weiter über den Namen auf die Bilder, aber die Bytes werden nicht mitgeliefert. Nutze das, wenn ein Upload das Größenlimit erreicht. |
 
 ## Audio
 
-Anki liest Karten mit seiner Stimme auf dem Gerät vor. Es wird keine Audiodatei zum Deck hinzugefügt — die Stimme spielt beim Lernen ab, und die Sprache muss auf dem Gerät installiert sein.
+Anki liest Karten mit seiner Stimme auf dem Gerät vor. Es wird keine Audiodatei zum Deck hinzugefügt. Die Stimme spielt beim Lernen ab, und die Sprache muss auf dem Gerät installiert sein.
 
-| Option                | Standard    | Was sie macht                                                                                                                                                                                                                                                                                         |
-| --------------------- | ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Read cards aloud      | Off         | Erkennt die Sprache der Vorderseite automatisch. Japanisch, Koreanisch und Chinesisch werden erkannt; alles andere wird auf Englisch gelesen.                                                                                                                                                         |
-| Pick a voice yourself | Don't speak | Wähle eine Sprache und welche Seite Anki liest — Vorderseite, Rückseite oder beide. Gilt für Basic-, Input- und Cloze-Karten. Eine Wahl hier hat Vorrang vor der automatischen Erkennung oben. Sprachen: English (US), Spanish, French, German, Japanese, Mandarin (Simplified), Portuguese (Brazil). |
+| Option                | Standard    | Was sie macht                                                                                                                                                                                                                                                                                        |
+| --------------------- | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Read cards aloud      | Off         | Erkennt die Sprache der Vorderseite automatisch. Japanisch, Koreanisch und Chinesisch werden erkannt; alles andere wird auf Englisch gelesen.                                                                                                                                                        |
+| Pick a voice yourself | Don't speak | Wähle eine Sprache und welche Seite Anki liest: Vorderseite, Rückseite oder beide. Gilt für Basic-, Input- und Cloze-Karten. Eine Wahl hier hat Vorrang vor der automatischen Erkennung oben. Sprachen: English (US), Spanish, French, German, Japanese, Mandarin (Simplified), Portuguese (Brazil). |
 
 Wenn die gewählte Sprache keine installierte Stimme auf dem Anki-Gerät hat, bleibt das Audio still.
 

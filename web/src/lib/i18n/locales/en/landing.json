@@ -70,7 +70,7 @@
     },
     "convert-notion-to-anki": {
       "h1": "How to convert Notion to Anki flashcards",
-      "intro": "Notion stores your notes. Anki turns them into a review system. 2anki bridges the gap — you get a .apkg deck from any Notion page in under a minute."
+      "intro": "Notion stores your notes. Anki turns them into a review system. 2anki bridges the gap: you get a .apkg deck from any Notion page in under a minute."
     },
     "notion-to-anki-sync": {
       "h1": "Notion to Anki automatic sync",
@@ -86,11 +86,11 @@
     },
     "fsrs-explained": {
       "h1": "FSRS in Anki — what it is and why your next review looks wrong",
-      "intro": "FSRS is the modern spaced repetition algorithm Anki has shipped since version 23.10 (November 2023). It is still opt-in — SM-2 remains the default — but it is widely recommended in the community and the Anki manual presents it as more accurate than SM-2. FSRS predicts how long you will remember a card and schedules the next review at the point your recall probability drops to 90%. For a card you answer easily, that point can be a year or more away — which is the source of the \"why is my next review in 17 months\" question that fills r/Anki every week."
+      "intro": "FSRS is the modern spaced repetition algorithm Anki has shipped since version 23.10 (November 2023). It is still opt-in: SM-2 remains the default, but it is widely recommended in the community and the Anki manual presents it as more accurate than SM-2. FSRS predicts how long you will remember a card and schedules the next review at the point your recall probability drops to 90%. For a card you answer easily, that point can be a year or more away, which is the source of the \"why is my next review in 17 months\" question that fills r/Anki every week."
     },
     "lecture-notes-to-anki": {
       "h1": "How to turn lecture notes into Anki flashcards",
-      "intro": "Your lecture notes are already somewhere — slide PDFs, a Word or Google doc, a Notion page, or a photo you took in class. 2anki reads each of those and gives you a .apkg deck you open in Anki. Pick the source that matches your notes and start reviewing the same day."
+      "intro": "Your lecture notes are already somewhere: slide PDFs, a Word or Google doc, a Notion page, or a photo you took in class. 2anki reads each of those and gives you a .apkg deck you open in Anki. Pick the source that matches your notes and start reviewing the same day."
     },
     "word-to-anki": {
       "h1": "How to convert a Word document to Anki",
@@ -98,7 +98,7 @@
     },
     "image-occlusion-anki": {
       "h1": "How to make image occlusion cards in Anki",
-      "intro": "Image occlusion cards hide part of a diagram and ask you to recall what's underneath — the fastest way to memorize anatomy, structures, maps, and labeled figures. Upload an image to 2anki, mask the parts you want to test, and download an Anki deck."
+      "intro": "Image occlusion cards hide part of a diagram and ask you to recall what's underneath, the fastest way to memorize anatomy, structures, maps, and labeled figures. Upload an image to 2anki, mask the parts you want to test, and download an Anki deck."
     },
     "google-docs-to-anki": {
       "h1": "How to convert Google Docs to Anki flashcards",

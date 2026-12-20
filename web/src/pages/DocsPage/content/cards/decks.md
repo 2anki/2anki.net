@@ -3,7 +3,7 @@ title: What is a deck?
 description: How 2anki turns a Notion page or database into an Anki deck, and how to change which blocks create one.
 ---
 
-A **deck** is a bag of flashcards in Anki. Every card you study lives in exactly one deck. When 2anki reads a Notion page, it has to decide where one deck ends and the next one begins — that's a _deck boundary_.
+A **deck** is a bag of flashcards in Anki. Every card you study lives in exactly one deck. When 2anki reads a Notion page, it has to decide where one deck ends and the next one begins. That's a _deck boundary_.
 
 **Plan:** Free
 
@@ -11,8 +11,8 @@ A **deck** is a bag of flashcards in Anki. Every card you study lives in exactly
 
 By default, two Notion block types create a deck boundary:
 
-- **page** — every Notion page is its own deck.
-- **database** — every Notion database is its own deck.
+- **page**: every Notion page is its own deck.
+- **database**: every Notion database is its own deck.
 
 So if you point 2anki at a page called _Pharmacology_ that contains a sub-page _Antibiotics_, you'll get a deck named _Pharmacology_ and a sub-deck named _Antibiotics_. Cards under each heading or toggle end up in the matching deck.
 
@@ -26,7 +26,7 @@ Rules apply to **one Notion page** at a time. To change the deck boundaries:
 2. Click the **Settings** (gear) icon next to it.
 3. Under **Decks and sub-decks → Deck boundaries**, toggle the block types.
 
-The supported boundary types are `page` and `database`. Pick at least one — if you deselect both, 2anki uses the default to avoid an empty deck.
+The supported boundary types are `page` and `database`. Pick at least one. If you deselect both, 2anki uses the default to avoid an empty deck.
 
 | Selection                     | What you get                                                        |
 | ----------------------------- | ------------------------------------------------------------------- |

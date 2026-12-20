@@ -47,11 +47,11 @@
     },
     "group-cloze-per-toggle": {
       "label": "Agrupar los huecos de cloze por alternancia",
-      "description": "Cuando una alternancia de Notion contiene varios huecos ::, ponlos todos en una sola tarjeta y revélalos juntos. Desactivado por defecto — cada :: crea su propia tarjeta."
+      "description": "Cuando una alternancia de Notion contiene varios huecos ::, ponlos todos en una sola tarjeta y revélalos juntos. Desactivado por defecto: cada :: crea su propia tarjeta."
     },
     "remove-deck-name-numbering": {
       "label": "Quitar la numeración de los nombres de mazos",
-      "description": "Quita un número inicial como \"3. \" o \"03 - \" de los nombres de mazos y submazos. Desactivado por defecto — los títulos como 3D Anatomy que solo empiezan por un número nunca se cambian."
+      "description": "Quita un número inicial como \"3. \" o \"03 - \" de los nombres de mazos y submazos. Desactivado por defecto. Los títulos como 3D Anatomy que solo empiezan por un número nunca se cambian."
     },
     "enable-input": {
       "label": "Tratar el texto en negrita como respuesta escrita",
@@ -95,7 +95,7 @@
     },
     "pdf-page-pairs": {
       "label": "Dos páginas forman una tarjeta",
-      "description": "Para PDF organizados con anverso y luego reverso — la página 1 es el anverso de la tarjeta y la página 2 su reverso. 2anki convierte cada 2 páginas en una tarjeta de imagen."
+      "description": "Para PDF organizados con anverso y luego reverso: la página 1 es el anverso de la tarjeta y la página 2 su reverso. 2anki convierte cada 2 páginas en una tarjeta de imagen."
     },
     "download-pdfs": {
       "label": "Descargar los PDF como multimedia de Anki",

@@ -670,7 +670,7 @@
       "blocksSkipped_other": "{{count}} bloques omitidos",
       "structureGuessed": "Estructura deducida",
       "columnsGuessed": "Columnas deducidas",
-      "sharedTooltip": "Compartido — haz clic para abrir la vista previa",
+      "sharedTooltip": "Compartido: haz clic para abrir la vista previa",
       "imagesMissing": "Faltan imágenes"
     },
     "done": "Listo",
@@ -736,9 +736,9 @@
     },
     "notionExpired": "La conexión con Notion caducó. Reconéctate para seguir convirtiendo páginas.",
     "reconnectNotion": "Reconectar Notion",
-    "emptyDeckTeaching": "2anki crea una tarjeta a partir de cada alternancia de Notion — el título de la alternancia pasa a la pregunta, lo que hay dentro pasa a la respuesta. Envuelve tus términos clave en alternancias y convierte de nuevo.",
+    "emptyDeckTeaching": "2anki crea una tarjeta a partir de cada alternancia de Notion: el título de la alternancia pasa a la pregunta, lo que hay dentro pasa a la respuesta. Envuelve tus términos clave en alternancias y convierte de nuevo.",
     "togglesDocs": "Descubre cómo las alternancias se convierten en tarjetas",
-    "emptyDeckTeachingUpload": "De este archivo no salió ninguna tarjeta. 2anki crea una tarjeta allí donde encuentra un anverso y un reverso claros, así que un documento sin separación entre pregunta y respuesta — o un PDF escaneado sin texto legible — no le da nada que emparejar. Estructura tu fuente en pares de anverso y reverso y convierte de nuevo.",
+    "emptyDeckTeachingUpload": "De este archivo no salió ninguna tarjeta. 2anki crea una tarjeta allí donde encuentra un anverso y un reverso claros, así que un documento sin separación entre pregunta y respuesta, o un PDF escaneado sin texto legible, no le da nada que emparejar. Estructura tu fuente en pares de anverso y reverso y convierte de nuevo.",
     "uploadFormatsDocs": "Ver formatos compatibles",
     "ambiguousColumns": "Esta base de datos tiene más de dos columnas. Elige qué columna debe ser el anverso y el reverso de cada tarjeta.",
     "mapColumns": "Asignar columnas",
@@ -785,15 +785,15 @@
     },
     "producer": {
       "title": "Cuéntanos qué necesitas",
-      "lead": "Estamos explorando herramientas para quienes crean mazos de Anki para otros. Aún no hay nada que comprar — responde dos preguntas y, si lo creamos, iremos a por ti primero.",
+      "lead": "Estamos explorando herramientas para quienes crean mazos de Anki para otros. Aún no hay nada que comprar. Responde dos preguntas y, si lo creamos, iremos a por ti primero.",
       "purposeLabel": "¿Para qué creas mazos?",
       "purposePlaceholder": "p. ej. tutoría de MCAT, un curso de español que vendo, mi clase de biología",
       "teamLabel": "¿Cuántas personas los usarán?",
       "submit": "Unirme a la lista de acceso anticipado",
       "thanksTitle": "Estás en la lista",
-      "thanksBody": "Gracias. Todavía no hay un producto para equipos — aún estamos decidiendo si lo creamos. Si lo hacemos, serás de los primeros en probarlo.",
+      "thanksBody": "Gracias. Todavía no hay un producto para equipos. Aún estamos decidiendo si lo creamos. Si lo hacemos, serás de los primeros en probarlo.",
       "done": "Listo",
-      "errSubmit": "No se pudo guardar — comprueba tu conexión e inténtalo de nuevo.",
+      "errSubmit": "No se pudo guardar. Comprueba tu conexión e inténtalo de nuevo.",
       "close": "Cerrar",
       "chooseOne": "Elige una",
       "teamJustMe": "Solo yo",
@@ -890,7 +890,7 @@
       "aria": "Activar preguntas tipo test",
       "off": "Desactivado",
       "on": "Activado",
-      "introPrefix": "Foto a mazo y el chat de IA generan preguntas tipo test cuando esto está activado. También puedes escribirlas tú con la sintaxis MCQ — consulta la ",
+      "introPrefix": "Foto a mazo y el chat de IA generan preguntas tipo test cuando esto está activado. También puedes escribirlas tú con la sintaxis MCQ. Consulta la ",
       "introDocs": "documentación",
       "introSuffix": ".",
       "readAloud": "Leer en voz alta",
@@ -907,13 +907,13 @@
       "off": "Desactivado",
       "showAll": "Mostrar toda la lista",
       "windowed": "Mostrar solo las líneas cercanas",
-      "intro": "Convierte una lista, un poema o una cita en un conjunto de tarjetas que ocultan una línea cada vez. Ideal para cosas ordenadas que recitas — pasos, letras de canciones o un pasaje que aprendes de memoria.",
+      "intro": "Convierte una lista, un poema o una cita en un conjunto de tarjetas que ocultan una línea cada vez. Ideal para cosas ordenadas que recitas: pasos, letras de canciones o un pasaje que aprendes de memoria.",
       "showAllDesc": "cada tarjeta oculta un elemento; el resto permanece visible como contexto.",
       "windowedDesc": "cada tarjeta oculta un elemento; solo permanecen visibles las líneas justo antes y después."
     },
     "gated": {
       "groupClozeHeading": "Agrupar los huecos de cloze por alternancia",
-      "groupClozeHelp": "Cuando una alternancia de Notion contiene varios huecos ::, ponlos todos en una sola tarjeta y revélalos juntos. Desactivado por defecto — cada :: crea su propia tarjeta.",
+      "groupClozeHelp": "Cuando una alternancia de Notion contiene varios huecos ::, ponlos todos en una sola tarjeta y revélalos juntos. Desactivado por defecto: cada :: crea su propia tarjeta.",
       "inlineCodeHeading": "El código en línea de las alternancias se convierte en cloze",
       "inlineCodeHelp": "Cuando el contenido de una alternancia contiene código en línea, oculta el código como un cloze y usa el encabezado de la alternancia como pista. Solo funciona cuando el borrado por oclusión (Cloze) está activado.",
       "nestedClozeHeading": "Las alternancias anidadas con código en línea se convierten en tarjetas propias",
@@ -934,7 +934,7 @@
       "sideBoth": "Ambos",
       "noVoiceHint": "Si tu dispositivo de Anki no tiene una voz instalada para el idioma elegido, el audio permanece en silencio.",
       "removeMp3": "Quitar los enlaces MP3 de los archivos de audio",
-      "removeMp3Hint": "Oculta las URL de MP3 sin procesar que aparecen como texto visible en las tarjetas. El audio incrustado sigue reproduciéndose — solo se elimina el enlace visible."
+      "removeMp3Hint": "Oculta las URL de MP3 sin procesar que aparecen como texto visible en las tarjetas. El audio incrustado sigue reproduciéndose: solo se elimina el enlace visible."
     },
     "tts": {
       "dontSpeak": "No leer"

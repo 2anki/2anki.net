@@ -34,7 +34,7 @@
   },
   "cloze": {
     "previewAlt": "Prévia: cada cartão oculta uma linha da lista",
-    "caption": "5 linhas viram 5 cartões — cada um oculta uma"
+    "caption": "5 linhas viram 5 cartões, cada um oculta uma"
   },
   "textColor": {
     "label": "Cor do texto",
@@ -42,7 +42,7 @@
   },
   "textAlign": {
     "label": "Alinhamento do texto",
-    "description": "Define o alinhamento do texto nos cartões gerados. O padrão mantém o alinhamento do modelo — escolha Esquerda para combinar com o texto do Notion."
+    "description": "Define o alinhamento do texto nos cartões gerados. O padrão mantém o alinhamento do modelo. Escolha Esquerda para combinar com o texto do Notion."
   },
   "fontSize": {
     "label": "Tamanho da fonte",

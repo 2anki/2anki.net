@@ -3,7 +3,7 @@ title: Multiple choice questions
 description: Author MCQ-shaped toggles in Notion and get interactive multiple-choice cards in Anki.
 ---
 
-2anki detects multiple-choice questions directly from your notes — no plugins, no extra steps. Structure a toggle correctly and you get an interactive MCQ card in Anki instead of a basic front/back card.
+2anki detects multiple-choice questions directly from your notes, no plugins, no extra steps. Structure a toggle correctly and you get an interactive MCQ card in Anki instead of a basic front/back card.
 
 **Plan:** Free
 
@@ -15,9 +15,9 @@ Multiple choice is opt-in. Go to [Card options](/card-options), expand the **Mul
 
 A toggle whose **title is the question stem** and whose **children are the answer options**. One option is marked as correct using either of two methods.
 
-## Method 1 — Notion to-do blocks (recommended)
+## Method 1: Notion to-do blocks (recommended)
 
-Create a toggle (type `>` followed by a space, then the question stem). Inside the toggle, add one to-do block per option (`/to-do`) and check exactly one — the checked option is the correct answer.
+Create a toggle (type `>` followed by a space, then the question stem). Inside the toggle, add one to-do block per option (`/to-do`) and check exactly one: the checked option is the correct answer.
 
 The shape, written in Notion's markdown shortcuts:
 
@@ -35,7 +35,7 @@ What you get in Anki:
 - Front: the question stem with the options listed and labelled A–D
 - Back: the same layout with the correct option's row highlighted green and a checkmark
 
-## Method 2 — Bulleted list with one option fully bolded
+## Method 2: Bulleted list with one option fully bolded
 
 Useful when you've pasted content from Word or Google Docs and the options are already a bulleted list. Inside the toggle, add a bulleted list (`/bulleted list`) and bold the full text of exactly one option (select the text, press Cmd/Ctrl+B).
 
@@ -57,7 +57,7 @@ What you get in Anki:
 
 ## Adding an explanation
 
-Anything inside the toggle that isn't a to-do or a bullet becomes the explanation on the card back — a paragraph, a quote, or a callout works. Put it below the options.
+Anything inside the toggle that isn't a to-do or a bullet becomes the explanation on the card back: a paragraph, a quote, or a callout works. Put it below the options.
 
 ```markdown
 > Which finding is most specific for PE on ECG?
@@ -88,4 +88,4 @@ If the parser can't determine a single correct answer, it creates a standard tog
 
 ## Scope
 
-MCQ detection runs on Notion HTML exports (`.zip` or `.html`) and on plain markdown uploads — the same `- Question / - [x] Option` shape works in both. XLSX, PPTX, and Google Docs uploads use the existing basic/cloze pipeline — see [Card types](/documentation/cards/card-types/) for those.
+MCQ detection runs on Notion HTML exports (`.zip` or `.html`) and on plain markdown uploads: the same `- Question / - [x] Option` shape works in both. XLSX, PPTX, and Google Docs uploads use the existing basic/cloze pipeline. See [Card types](/documentation/cards/card-types/) for those.

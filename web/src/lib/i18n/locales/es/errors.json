@@ -11,7 +11,7 @@
     },
     "serviceUnavailable": {
       "title": "El servicio no está disponible ahora mismo.",
-      "detail": "Suele ser temporal — inténtalo de nuevo en un momento."
+      "detail": "Suele ser temporal. Inténtalo de nuevo en un momento."
     },
     "rateLimited": {
       "title": "Demasiadas solicitudes.",
@@ -93,11 +93,11 @@
       "detail": "Comprueba que la página tenga texto o bloques de alternancia y expórtala de nuevo."
     },
     "markdown_likely_lossy": {
-      "title": "Las exportaciones en Markdown de Notion aplanan las alternancias — vuelve a exportar esta página como HTML y las alternancias se convierten en tarjetas."
+      "title": "Las exportaciones en Markdown de Notion aplanan las alternancias. Vuelve a exportar esta página como HTML y las alternancias se convierten en tarjetas."
     },
     "claude_parse_failed": {
       "title": "Algo salió mal al crear tus tarjetas.",
-      "detail": "Inténtalo de nuevo — si persiste, escribe a support@2anki.net."
+      "detail": "Inténtalo de nuevo. Si persiste, escribe a support@2anki.net."
     },
     "parser_crash": {
       "title": "No se pudo leer este archivo.",

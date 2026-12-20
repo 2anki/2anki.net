@@ -40,7 +40,7 @@
     "passExpiredBody": "Twój {{passKind}} wygasł, zanim odbiór został ukończony, więc nie ma już nic do przypisania. Kup nowy karnet albo przejdź na abonament miesięczny."
   },
   "profile": {
-    "hideMyEmailNote": "Hide My Email — Apple przekazuje wiadomości do Twojej prawdziwej skrzynki odbiorczej."
+    "hideMyEmailNote": "Hide My Email: Apple przekazuje wiadomości do Twojej prawdziwej skrzynki odbiorczej."
   },
   "deleteAccount": {
     "delete": "Usuń",
@@ -56,7 +56,7 @@
   "cardOptions": {
     "back": "← Wstecz",
     "title": "Ustawienia",
-    "subtitle": "Kontroluj, jak 2anki przekształca Twoje treści w karty Anki — nazwy talii, szablony, typy kart i więcej. Zmiany tutaj dotyczą każdej nowej konwersji.",
+    "subtitle": "Kontroluj, jak 2anki przekształca Twoje treści w karty Anki: nazwy talii, szablony, typy kart i więcej. Zmiany tutaj dotyczą każdej nowej konwersji.",
     "subtitleNotion": "Aby dostosować ustawienia pojedynczej strony Notion, otwórz ją z listy poniżej.",
     "readDocs": "Przeczytaj dokumentację",
     "readDocsSuffix": "aby uzyskać pełne wyjaśnienie każdej opcji.",
@@ -83,7 +83,7 @@
     "defaultOptions": "Opcje domyślne",
     "defaultOptionsWithOverrides": "Używane przy każdym przesłaniu pliku i każdej stronie Notion bez zapisanych nadpisań.",
     "defaultOptionsUpload": "Używane przy każdym przesłaniu pliku.",
-    "bulkResetError": "Nie udało się zresetować wszystkich stron. Niektóre mogły zostać zresetowane — odśwież, aby sprawdzić.",
+    "bulkResetError": "Nie udało się zresetować wszystkich stron. Niektóre mogły zostać zresetowane. Odśwież, aby sprawdzić.",
     "resetAllTitle": "Zresetować wszystkie niestandardowe ustawienia?",
     "close": "Zamknij",
     "bulkBody_one": "{{count}} strona wróci do Twoich domyślnych opcji. Niestandardowe opcje i reguły parsera zapisane dla tych stron zostaną usunięte. Możesz później zapisać nowe opcje dla dowolnej strony.",
@@ -107,7 +107,7 @@
     "anonSubheading": "Bez konta możesz pobrać do {{cap}} kart naraz. Darmowe konto podnosi limit do {{monthly}} kart miesięcznie — albo zaloguj się na konto, które już masz.",
     "freeBenefitCards": "Konwertuj do {{monthly}} kart miesięcznie",
     "signUpFree": "Utwórz darmowe konto",
-    "browserNote": "Nie zachowaliśmy Twojego pliku — po zalogowaniu upuść go jeszcze raz.",
+    "browserNote": "Nie zachowaliśmy Twojego pliku. Po zalogowaniu upuść go jeszcze raz.",
     "signIn": "Zaloguj się",
     "subheading": "Twój miesięczny limit: {{limit}} kart. Kup karnet, aby konwertować dalej już teraz.",
     "disposableEmail_one": "Z jednorazowym adresem e-mail możesz przekonwertować naraz najwyżej {{count}} kartę. <email>Zmień adres e-mail</email>, aby konwertować więcej, albo <plans>zobacz plany</plans>.",
@@ -137,7 +137,7 @@
     "sending": "Wysyłanie",
     "cancel": "Anuluj",
     "pendingTitle": "Sprawdź swoją nową skrzynkę",
-    "pendingBody": "Wysłaliśmy link potwierdzający na {{email}}. Wygasa za 30 minut — otwórz go, aby zakończyć zmianę.",
+    "pendingBody": "Wysłaliśmy link potwierdzający na {{email}}. Wygasa za 30 minut. Otwórz go, aby zakończyć zmianę.",
     "useDifferent": "Użyj innego adresu e-mail",
     "cancelChange": "Anuluj zmianę",
     "errorGeneric": "Coś poszło nie tak. Spróbuj ponownie za chwilę.",
@@ -145,7 +145,7 @@
   },
   "emailChangeConfirm": {
     "successTitle": "Adres e-mail zaktualizowany.",
-    "successBody": "Twój adres e-mail do logowania został zmieniony. Dla bezpieczeństwa wylogowaliśmy Cię wszędzie — zaloguj się nowym adresem, aby kontynuować.",
+    "successBody": "Twój adres e-mail do logowania został zmieniony. Dla bezpieczeństwa wylogowaliśmy Cię wszędzie. Zaloguj się nowym adresem, aby kontynuować.",
     "invalidTitle": "Link wygasł lub jest nieprawidłowy.",
     "invalidBody": "Ten link potwierdzający już nie działa. Rozpocznij nową zmianę adresu e-mail w swoim koncie.",
     "takenTitle": "Ten adres e-mail jest zajęty.",

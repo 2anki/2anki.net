@@ -40,7 +40,7 @@
     "passExpiredBody": "Il tuo {{passKind}} è scaduto prima che il riscatto fosse completato, quindi non c'è più nulla da collegare. Acquista un nuovo pass o passa all'abbonamento mensile."
   },
   "profile": {
-    "hideMyEmailNote": "Hide My Email — Apple inoltra i messaggi alla tua casella di posta reale."
+    "hideMyEmailNote": "Hide My Email: Apple inoltra i messaggi alla tua casella di posta reale."
   },
   "deleteAccount": {
     "delete": "Elimina",
@@ -56,7 +56,7 @@
   "cardOptions": {
     "back": "← Indietro",
     "title": "Impostazioni",
-    "subtitle": "Controlla come 2anki converte i tuoi contenuti in carte Anki — nomi dei mazzi, modelli, tipi di carta e altro. Le modifiche qui si applicano a ogni nuova conversione.",
+    "subtitle": "Controlla come 2anki converte i tuoi contenuti in carte Anki: nomi dei mazzi, modelli, tipi di carta e altro. Le modifiche qui si applicano a ogni nuova conversione.",
     "subtitleNotion": "Per regolare le impostazioni di una singola pagina Notion, aprila dall'elenco qui sotto.",
     "readDocs": "Leggi la documentazione",
     "readDocsSuffix": "per una spiegazione completa di ogni opzione.",
@@ -83,7 +83,7 @@
     "defaultOptions": "Opzioni predefinite",
     "defaultOptionsWithOverrides": "Usate per ogni caricamento di file e ogni pagina Notion senza override salvati.",
     "defaultOptionsUpload": "Usate per ogni caricamento di file.",
-    "bulkResetError": "Impossibile ripristinare tutte le pagine. Alcune potrebbero essere state ripristinate — aggiorna per controllare.",
+    "bulkResetError": "Impossibile ripristinare tutte le pagine. Alcune potrebbero essere state ripristinate. Aggiorna per controllare.",
     "resetAllTitle": "Ripristinare tutte le impostazioni personalizzate?",
     "close": "Chiudi",
     "bulkBody_one": "{{count}} pagina tornerà alle tue opzioni predefinite. Le opzioni personalizzate e le regole del parser salvate per queste pagine vengono rimosse. Potrai salvare nuove opzioni per qualsiasi pagina in seguito.",
@@ -103,7 +103,7 @@
     "anonSubheading": "Senza account puoi scaricare fino a {{cap}} carte alla volta. Un account gratuito porta il limite a {{monthly}} carte al mese — oppure accedi a quello che hai già.",
     "freeBenefitCards": "Converti fino a {{monthly}} carte al mese",
     "signUpFree": "Crea un account gratuito",
-    "browserNote": "Non abbiamo conservato il tuo file — trascinalo di nuovo dopo l'accesso.",
+    "browserNote": "Non abbiamo conservato il tuo file. Trascinalo di nuovo dopo l'accesso.",
     "signIn": "Accedi",
     "subheading": "Il tuo limite mensile: {{limit}} carte. Prendi un pass per continuare a convertire adesso.",
     "disposableEmail_one": "Con un indirizzo email usa e getta, puoi convertire fino a {{count}} carta in una volta. <email>Cambia la tua email</email> per convertirne di più, o <plans>guarda i piani</plans>.",

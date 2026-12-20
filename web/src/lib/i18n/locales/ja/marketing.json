@@ -10,7 +10,7 @@
     "step2Title": "エクスポートして 2anki.net にアップロード",
     "step2Body": "エクスポートした zip をドロップするか、Notion ワークスペースを直接接続してください。",
     "step3Title": "ダウンロードして Anki に取り込む",
-    "step3Body": "デッキの準備完了 — 埋め込み、音声、画像、クローズ削除も含まれています。",
+    "step3Body": "デッキの準備完了：埋め込み、音声、画像、クローズ削除も含まれています。",
     "walkthroughPrefix": "詳しい手順を知りたいですか？",
     "walkthroughLink": "ガイドを読む",
     "philosophyTitle": "私たちの理念",
@@ -28,15 +28,15 @@
     "scopeIn": "対象内: 2anki.net とそのサブドメイン、API、認証フロー、ファイルのアップロードと変換、ユーザーデータ、および 2anki/server の GitHub リポジトリ。",
     "scopeOut": "対象外: 連携する第三者サービス（Notion、Stripe、Anthropic、AnkiWeb）、ソーシャルエンジニアリング、物理的攻撃、動作する増幅の概念実証を伴わないサービス拒否、再現可能なエクスプロイトを伴わない自動スキャナーの出力、実証された影響のないセキュリティヘッダーの欠如やバージョン情報の開示、そしてフォークやプレビューデプロイ上の発見。",
     "responseTitle": "対応時間",
-    "responseBody": "報告は 5 営業日以内に確認します。重大な問題は 30 日以内の解決を目指します。これはベストエフォートです — 2anki は小さなチームです。1 週間経っても返信がない場合は、同じアドレスまで再度ご連絡ください。",
+    "responseBody": "報告は 5 営業日以内に確認します。重大な問題は 30 日以内の解決を目指します。これはベストエフォートです：2anki は小さなチームです。1 週間経っても返信がない場合は、同じアドレスまで再度ご連絡ください。",
     "rewardsTitle": "報奨",
     "rewardsBody": "金銭的な報奨はありません。クレジットの掲載を希望される場合は報告内でお知らせください。問題が解決した後、下記の謝辞にお名前を追加します。",
     "ackTitle": "謝辞",
-    "ackItem1": " — Notion のブックマークとメディア取得におけるサーバーサイドリクエストフォージェリ。2026 年 5 月に修正。"
+    "ackItem1": "：Notion のブックマークとメディア取得におけるサーバーサイドリクエストフォージェリ。2026 年 5 月に修正。"
   },
   "status": {
     "title": "ステータス",
-    "fallbackPrefix": "API に接続できません — コミュニティの最新情報は ",
+    "fallbackPrefix": "API に接続できません。コミュニティの最新情報は ",
     "fallbackSuffix": " をご確認ください。",
     "services": "サービス",
     "api": "API",
@@ -91,13 +91,13 @@
     "tip3": "スクリーンショットやエラーメッセージ",
     "shareTitle": "ワークフローを共有",
     "sharePrefix": "2anki の使い方について動画やチュートリアルを作りましたか？次のアドレスまでお送りください: ",
-    "shareSuffix": " ホームページでご紹介します。すでに英語、ドイツ語、フランス語、スペイン語の解説を掲載しています — どの言語でも歓迎です。"
+    "shareSuffix": " ホームページでご紹介します。すでに英語、ドイツ語、フランス語、スペイン語の解説を掲載しています。どの言語でも歓迎です。"
   },
   "nativeApp": {
     "metaTitle": "iPhone、iPad、Mac 版 2anki",
     "metaDescription": "iPhone、iPad、Mac でノートやファイルを Anki デッキに変換。Markdown、PDF、Notion、CSV、OPML、Kindle をデバイス上で解析。iPhone、iPad、Mac 向けに App Store で提供中。",
     "pill": "iPhone、iPad、Mac に登場",
-    "heroBody": "学習に使うデバイスでノートを Anki デッキに変換 — ブラウザは不要です。",
+    "heroBody": "学習に使うデバイスでノートを Anki デッキに変換、ブラウザは不要です。",
     "caption": "iPhone、iPad、Mac 向けに App Store で。",
     "comingSoonTitle": "まもなく App Store に登場",
     "comingSoonBody": "アプリはまもなく App Store に登場します。それまではウェブでノートを変換しましょう。",
@@ -113,7 +113,7 @@
     "feature3Body": "Markdown、PDF、Notion エクスポート、CSV、OPML、Kindle のハイライトが、すべて Anki で直接開けるきれいな .apkg になります。",
     "stepsHeading": "3 ステップでファイルからデッキへ",
     "step1Title": "ファイルをドロップ、またはノートを貼り付け",
-    "step1Body": "Markdown ファイル、PDF、Notion エクスポート、CSV、Kindle のクリッピングを選ぶ — あるいはテキストを貼り付けるだけ。",
+    "step1Body": "Markdown ファイル、PDF、Notion エクスポート、CSV、Kindle のクリッピングを選ぶ、あるいはテキストを貼り付けるだけ。",
     "step2Title": "カードをプレビュー",
     "step2Body": "生成されたすべての表と裏を確認。アプリを離れる前に整えましょう。",
     "step3Title": "Anki で開く",
@@ -132,14 +132,14 @@
     "faq5A": "1 つのアプリで iPhone、iPad、Mac に対応します。Mac では Mac App Store からインストールしてください。Pro サブスクリプションは Apple アカウントで各デバイスに引き継がれます。",
     "finalTitle": "ファイルを Anki デッキに変換",
     "finalBody": "無料で始められます — 最初のファイルを数秒で変換。",
-    "heroShotAlt": "iPhone 版 2anki — フラッシュカードを作るホーム画面",
-    "iphoneShot1Alt": "iPhone 版 2anki — ドラッグ＆ドロップのファイルアップロードがあるフラッシュカード作成ホーム画面",
-    "iphoneShot2Alt": "iPhone 版 2anki — トピックやノートからデッキを作る AI チャットのプロンプト",
-    "iphoneShot3Alt": "iPhone 版 2anki — .apkg を保存する前に生成されたカードをプレビュー",
-    "iphoneShot4Alt": "iPhone 版 2anki — 過去のデッキのチャット履歴",
-    "ipadShot1Alt": "iPad 版 2anki — 変換ツールのフルサイドバーがあるフラッシュカード作成",
-    "ipadShot2Alt": "iPad 版 2anki — ヨーロッパの首都のデッキを生成する AI チャット",
-    "ipadShot3Alt": "iPad 版 2anki — AI チャットのプロンプトのきっかけ"
+    "heroShotAlt": "iPhone 版 2anki：フラッシュカードを作るホーム画面",
+    "iphoneShot1Alt": "iPhone 版 2anki：ドラッグ＆ドロップのファイルアップロードがあるフラッシュカード作成ホーム画面",
+    "iphoneShot2Alt": "iPhone 版 2anki：トピックやノートからデッキを作る AI チャットのプロンプト",
+    "iphoneShot3Alt": "iPhone 版 2anki：.apkg を保存する前に生成されたカードをプレビュー",
+    "iphoneShot4Alt": "iPhone 版 2anki：過去のデッキのチャット履歴",
+    "ipadShot1Alt": "iPad 版 2anki：変換ツールのフルサイドバーがあるフラッシュカード作成",
+    "ipadShot2Alt": "iPad 版 2anki：ヨーロッパの首都のデッキを生成する AI チャット",
+    "ipadShot3Alt": "iPad 版 2anki：AI チャットのプロンプトのきっかけ"
   },
   "notionLanding": {
     "metaTitle": "Notion ページを Anki フラッシュカードに | 2anki",
@@ -171,12 +171,12 @@
     "manageSubscription": "サブスクリプションを管理・解約する"
   },
   "trustNote": {
-    "compact": "2020 年から独立したオープンソース、貢献者によって作られ — 投資家ではなく、購読者によって支えられています。",
+    "compact": "2020 年から独立したオープンソース、貢献者によって作られ、投資家ではなく、購読者によって支えられています。",
     "fullPrefix": "2020 年から独立。",
     "fullSuffix": " とその貢献者によって作られ、投資家ではなく、使う人々によって支えられています。"
   },
   "feedback": {
-    "thanks": "ありがとうございます — フィードバックを受け取りました。",
+    "thanks": "ありがとうございます。フィードバックを受け取りました。",
     "prompt": "使い心地はいかがですか？",
     "ratingEnraged": "とても不満",
     "ratingSkeptical": "半信半疑",
@@ -194,8 +194,8 @@
     "dismiss": "閉じる",
     "useThis": "これを使いたい",
     "recording": "関心を記録しています",
-    "noted": "記録しました — 実装したらお知らせします。",
-    "thanksAdded": "ありがとうございます — メモに追加しました。",
+    "noted": "記録しました。実装したらお知らせします。",
+    "thanksAdded": "ありがとうございます。メモに追加しました。",
     "whatUseful": "どうすれば役立ちますか？",
     "inputPlaceholder": "一言で十分です。",
     "send": "送信",

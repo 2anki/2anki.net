@@ -40,7 +40,7 @@
     "passExpiredBody": "Dein {{passKind}} ist abgelaufen, bevor die Verknüpfung abgeschlossen war — es gibt nichts mehr zu übertragen. Kauf einen neuen Pass oder wechsle zum Monatsabo."
   },
   "profile": {
-    "hideMyEmailNote": "Hide My Email — Apple leitet Nachrichten an dein echtes Postfach weiter."
+    "hideMyEmailNote": "Hide My Email: Apple leitet Nachrichten an dein echtes Postfach weiter."
   },
   "deleteAccount": {
     "delete": "Löschen",
@@ -56,7 +56,7 @@
   "cardOptions": {
     "back": "← Zurück",
     "title": "Einstellungen",
-    "subtitle": "Steuere, wie 2anki deine Inhalte in Anki-Karten umwandelt — Deck-Namen, Vorlagen, Kartentypen und mehr. Änderungen hier gelten für jede neue Konvertierung.",
+    "subtitle": "Steuere, wie 2anki deine Inhalte in Anki-Karten umwandelt: Deck-Namen, Vorlagen, Kartentypen und mehr. Änderungen hier gelten für jede neue Konvertierung.",
     "subtitleNotion": "Um Einstellungen für eine einzelne Notion-Seite anzupassen, öffne sie aus der Liste unten.",
     "readDocs": "Dokumentation lesen",
     "readDocsSuffix": "für eine vollständige Erklärung jeder Option.",
@@ -83,7 +83,7 @@
     "defaultOptions": "Standardoptionen",
     "defaultOptionsWithOverrides": "Wird für jeden Datei-Upload und jede Notion-Seite ohne gespeicherte Überschreibungen verwendet.",
     "defaultOptionsUpload": "Wird für jeden Datei-Upload verwendet.",
-    "bulkResetError": "Es konnten nicht alle Seiten zurückgesetzt werden. Einige wurden möglicherweise zurückgesetzt — aktualisiere zum Prüfen.",
+    "bulkResetError": "Es konnten nicht alle Seiten zurückgesetzt werden. Einige wurden möglicherweise zurückgesetzt. Aktualisiere zum Prüfen.",
     "resetAllTitle": "Alle eigenen Einstellungen zurücksetzen?",
     "close": "Schließen",
     "bulkBody_one": "{{count}} Seite wird auf deine Standardoptionen zurückgesetzt. Die für diese Seiten gespeicherten eigenen Optionen und Parser-Regeln werden entfernt. Du kannst später für jede Seite neue Optionen speichern.",
@@ -103,7 +103,7 @@
     "anonSubheading": "Ohne Konto kannst du bis zu {{cap}} Karten auf einmal herunterladen. Ein kostenloses Konto hebt das auf {{monthly}} Karten im Monat an — oder melde dich in deinem bestehenden Konto an.",
     "freeBenefitCards": "Bis zu {{monthly}} Karten im Monat konvertieren",
     "signUpFree": "Kostenloses Konto erstellen",
-    "browserNote": "Wir haben deine Datei nicht behalten — lege sie nach der Anmeldung noch einmal ab.",
+    "browserNote": "Wir haben deine Datei nicht behalten. Lege sie nach der Anmeldung noch einmal ab.",
     "signIn": "Anmelden",
     "subheading": "Dein monatliches Limit: {{limit}} Karten. Hol dir einen Pass, um jetzt weiter zu konvertieren.",
     "disposableEmail_one": "Mit einer Wegwerf-E-Mail-Adresse kannst du bis zu {{count}} Karte auf einmal konvertieren. <email>Ändere deine E-Mail-Adresse</email>, um mehr zu konvertieren, oder <plans>sieh dir die Pläne an</plans>.",
@@ -131,7 +131,7 @@
     "sending": "Senden",
     "cancel": "Abbrechen",
     "pendingTitle": "Sieh in deinem neuen Postfach nach",
-    "pendingBody": "Wir haben einen Bestätigungslink an {{email}} gesendet. Er läuft in 30 Minuten ab — öffne ihn, um die Änderung abzuschließen.",
+    "pendingBody": "Wir haben einen Bestätigungslink an {{email}} gesendet. Er läuft in 30 Minuten ab. Öffne ihn, um die Änderung abzuschließen.",
     "useDifferent": "Andere E-Mail-Adresse verwenden",
     "cancelChange": "Änderung abbrechen",
     "errorGeneric": "Etwas ist schiefgelaufen. Versuche es gleich noch einmal.",
@@ -139,7 +139,7 @@
   },
   "emailChangeConfirm": {
     "successTitle": "E-Mail-Adresse aktualisiert.",
-    "successBody": "Deine Anmelde-E-Mail wurde geändert. Zu deiner Sicherheit haben wir dich überall abgemeldet — melde dich mit der neuen E-Mail-Adresse an, um fortzufahren.",
+    "successBody": "Deine Anmelde-E-Mail wurde geändert. Zu deiner Sicherheit haben wir dich überall abgemeldet. Melde dich mit der neuen E-Mail-Adresse an, um fortzufahren.",
     "invalidTitle": "Link abgelaufen oder ungültig.",
     "invalidBody": "Dieser Bestätigungslink ist nicht mehr gültig. Starte die E-Mail-Änderung erneut über dein Konto.",
     "takenTitle": "Diese E-Mail-Adresse ist vergeben.",

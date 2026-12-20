@@ -394,7 +394,7 @@ describe('classifyUploadError', () => {
     const result = classifyUploadError(body);
     expect(result.title).toBe('Something went wrong while making your cards.');
     expect(result.detail).toBe(
-      'Try again — if it keeps happening, email support@2anki.net.'
+      'Try again. If it keeps happening, email support@2anki.net.'
     );
   });
 
@@ -405,7 +405,7 @@ describe('classifyUploadError', () => {
     };
     const result = classifyUploadError(body);
     expect(result.title).toBe(
-      'Notion Markdown exports flatten toggles — re-export this page as HTML and the toggles become flashcards.'
+      'Notion Markdown exports flatten toggles. Re-export this page as HTML and the toggles become flashcards.'
     );
     expect(result.detail).toBeUndefined();
   });

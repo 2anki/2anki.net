@@ -14,7 +14,7 @@ You edited a Notion page. The deck in Anki didn't update. Try, in order:
 1. **Wait five minutes.** Sync polls on a five-minute cadence to stay inside Notion's free-tier rate limits. If you just edited, it might not have run yet.
 2. **Open the Ankify dashboard.** Each subscribed page shows the last run time and any error from that run. If you see an error, it usually points right at the cause.
 3. **Check the page is still shared with the 2anki integration.** Notion sometimes drops the connection after a workspace change. Open the page in Notion, click **Share → Add connections**, and re-add 2anki.
-4. **Check Anki is open with AnkiConnect running.** Sync writes to Anki through AnkiConnect — if Anki isn't open on the device that holds the deck, the run completes on our side but the deck doesn't change.
+4. **Check Anki is open with AnkiConnect running.** Sync writes to Anki through AnkiConnect. If Anki isn't open on the device that holds the deck, the run completes on our side but the deck doesn't change.
 
 If the dashboard shows runs are succeeding but the deck still isn't updating, it's almost always AnkiConnect. Restart Anki, then trigger a manual sync from the dashboard.
 
@@ -41,7 +41,7 @@ If both copies have review history you care about, [contact us](/documentation/h
 If you removed 2anki from your Notion workspace, sync stops running and the dashboard shows an authentication error. To restore:
 
 1. Go to [2anki.net](https://2anki.net/) and sign in again with Notion.
-2. Re-share the pages you want to sync — open each in Notion, click **Share → Add connections**, and pick 2anki.
+2. Re-share the pages you want to sync. Open each in Notion, click **Share → Add connections**, and pick 2anki.
 3. Existing subscriptions resume on the next run. You don't need to re-subscribe.
 
 Your card history isn't lost. The dashboard remembers which Notion pages mapped to which Anki decks.
@@ -51,4 +51,4 @@ Your card history isn't lost. The dashboard remembers which Notion pages mapped 
 If none of the above helped:
 
 - Check [Common problems](/documentation/help/common-problems/) for any error message you're seeing.
-- [Contact us](/documentation/help/contact/) — include the Notion page name, the Ankify run timestamp, and the error message from the dashboard.
+- [Contact us](/documentation/help/contact/): include the Notion page name, the Ankify run timestamp, and the error message from the dashboard.

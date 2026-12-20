@@ -166,16 +166,14 @@ export default function StatusPage() {
                     })}
                     {incident.end == null ? (
                       <>
-                        {' '}
-                        &mdash;{' '}
+                        ,{' '}
                         <span className={pageStyles.incidentOpen}>
                           {t('status.ongoing')}
                         </span>
                       </>
                     ) : (
                       <>
-                        {' '}
-                        &mdash;{' '}
+                        ,{' '}
                         {t('status.resolved', {
                           time: relativeFromIso(incident.end, t),
                         })}

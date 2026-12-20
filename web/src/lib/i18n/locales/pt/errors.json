@@ -11,7 +11,7 @@
     },
     "serviceUnavailable": {
       "title": "O serviço está inacessível agora.",
-      "detail": "Isso costuma ser temporário — tente de novo em um instante."
+      "detail": "Isso costuma ser temporário. Tente de novo em um instante."
     },
     "rateLimited": {
       "title": "Requisições demais.",
@@ -93,11 +93,11 @@
       "detail": "Confira se a página tem texto ou blocos toggle e exporte de novo."
     },
     "markdown_likely_lossy": {
-      "title": "Exportações em Markdown do Notion achatam os toggles — exporte esta página como HTML e os toggles viram flashcards."
+      "title": "Exportações em Markdown do Notion achatam os toggles. Exporte esta página como HTML e os toggles viram flashcards."
     },
     "claude_parse_failed": {
       "title": "Algo deu errado ao criar seus cartões.",
-      "detail": "Tente de novo — se continuar acontecendo, envie um e-mail para support@2anki.net."
+      "detail": "Tente de novo. Se continuar acontecendo, envie um e-mail para support@2anki.net."
     },
     "parser_crash": {
       "title": "Não foi possível ler este arquivo.",

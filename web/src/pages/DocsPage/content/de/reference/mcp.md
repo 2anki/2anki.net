@@ -1,24 +1,24 @@
 ---
 title: MCP-Connector
-description: Der gehostete 2anki-MCP-Server — Tools, Limits und Anmeldung.
+description: Der gehostete 2anki-MCP-Server. Tools, Limits und Anmeldung.
 ---
 
-2anki betreibt einen gehosteten MCP-Server (Model Context Protocol), damit KI-Assistenten Anki-Decks auf deinem Konto bauen können. Einmal verbinden und mitten im Gespräch nach Karteikarten fragen — der Assistent ruft 2anki auf und liefert einen Download-Link für eine fertige `.apkg`.
+2anki betreibt einen gehosteten MCP-Server (Model Context Protocol), damit KI-Assistenten Anki-Decks auf deinem Konto bauen können. Einmal verbinden und mitten im Gespräch nach Karteikarten fragen, der Assistent ruft 2anki auf und liefert einen Download-Link für eine fertige `.apkg`.
 
 **Server-URL:** `https://2anki.net/mcp`
 
-Schritt-für-Schritt-Anleitungen für Claude und ChatGPT findest du unter [2anki in Claude oder ChatGPT nutzen](/documentation/start-here/use-in-claude/). Der Connector steht jedem angemeldeten Konto offen — keine Freischaltung nötig.
+Schritt-für-Schritt-Anleitungen für Claude und ChatGPT findest du unter [2anki in Claude oder ChatGPT nutzen](/documentation/start-here/use-in-claude/). Der Connector steht jedem angemeldeten Konto offen. Keine Freischaltung nötig.
 
 ## Tools
 
-| Tool                | Was es macht                                                                     |
-| ------------------- | -------------------------------------------------------------------------------- |
-| `convert_to_deck`   | Text, Markdown, CSV/TSV oder eine URL in ein fertiges Deck verwandeln            |
-| `create_deck`       | Ein Deck aus strukturierten Karten bauen — Subdecks über ein Deck-Feld pro Karte |
-| `photo_to_deck`     | Ein Foto von Notizen, einer Buchseite oder einer Folie in Karten verwandeln      |
-| `get_deck_preview`  | Die Karten eines Decks vor dem Download anzeigen                                 |
-| `list_my_decks`     | Die Decks auf deinem Konto auflisten                                             |
-| `deck_capabilities` | Verfügbare Notiztypen und Karten-Optionen entdecken                              |
+| Tool                | Was es macht                                                                    |
+| ------------------- | ------------------------------------------------------------------------------- |
+| `convert_to_deck`   | Text, Markdown, CSV/TSV oder eine URL in ein fertiges Deck verwandeln           |
+| `create_deck`       | Ein Deck aus strukturierten Karten bauen, Subdecks über ein Deck-Feld pro Karte |
+| `photo_to_deck`     | Ein Foto von Notizen, einer Buchseite oder einer Folie in Karten verwandeln     |
+| `get_deck_preview`  | Die Karten eines Decks vor dem Download anzeigen                                |
+| `list_my_decks`     | Die Decks auf deinem Konto auflisten                                            |
+| `deck_capabilities` | Verfügbare Notiztypen und Karten-Optionen entdecken                             |
 
 ## Anmeldung
 

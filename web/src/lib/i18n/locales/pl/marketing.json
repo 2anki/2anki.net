@@ -10,7 +10,7 @@
     "step2Title": "Wyeksportuj i prześlij do 2anki.net",
     "step2Body": "Upuść wyeksportowany plik zip albo połącz przestrzeń roboczą Notion bezpośrednio.",
     "step3Title": "Pobierz i zaimportuj do Anki",
-    "step3Body": "Twoja talia jest gotowa — z osadzeniami, dźwiękiem, obrazami i lukami cloze.",
+    "step3Body": "Twoja talia jest gotowa: z osadzeniami, dźwiękiem, obrazami i lukami cloze.",
     "walkthroughPrefix": "Chcesz pełny przewodnik?",
     "walkthroughLink": "Przeczytaj nasz poradnik",
     "philosophyTitle": "Nasza filozofia",
@@ -28,15 +28,15 @@
     "scopeIn": "W zakresie: 2anki.net i jego subdomeny, API, procesy uwierzytelniania, przesyłanie i konwersja plików, dane użytkowników oraz repozytorium GitHub 2anki/server.",
     "scopeOut": "Poza zakresem: usługi zewnętrzne, z którymi się integrujemy (Notion, Stripe, Anthropic, AnkiWeb), socjotechnika, ataki fizyczne, odmowa usługi bez działającego proof of concept z amplifikacją, wynik automatycznego skanera bez powtarzalnego exploita, brakujące nagłówki bezpieczeństwa lub ujawnienie wersji bez wykazanego wpływu oraz znaleziska na forkach lub wdrożeniach podglądowych.",
     "responseTitle": "Czas odpowiedzi",
-    "responseBody": "Potwierdzamy zgłoszenia w ciągu 5 dni roboczych. Dążymy do rozwiązania krytycznych problemów w ciągu 30 dni. To działanie w miarę możliwości — 2anki to mały zespół. Jeśli nie dostałeś odpowiedzi w ciągu tygodnia, napisz ponownie na ten sam adres.",
+    "responseBody": "Potwierdzamy zgłoszenia w ciągu 5 dni roboczych. Dążymy do rozwiązania krytycznych problemów w ciągu 30 dni. To działanie w miarę możliwości: 2anki to mały zespół. Jeśli nie dostałeś odpowiedzi w ciągu tygodnia, napisz ponownie na ten sam adres.",
     "rewardsTitle": "Nagrody",
     "rewardsBody": "Brak nagród pieniężnych. Jeśli chcesz zostać wymieniony, napisz o tym w zgłoszeniu, a dodamy Twoje imię do podziękowań poniżej po rozwiązaniu problemu.",
     "ackTitle": "Podziękowania",
-    "ackItem1": " — server-side request forgery przy pobieraniu zakładek i mediów Notion. Naprawione w maju 2026."
+    "ackItem1": ": server-side request forgery przy pobieraniu zakładek i mediów Notion. Naprawione w maju 2026."
   },
   "status": {
     "title": "Status",
-    "fallbackPrefix": "API niedostępne — sprawdź ",
+    "fallbackPrefix": "API niedostępne. Sprawdź ",
     "fallbackSuffix": ", aby zobaczyć aktualności od społeczności.",
     "services": "Usługi",
     "api": "API",
@@ -78,7 +78,7 @@
     "subtitle": "Zgłoś problem z konwersją, zadaj pytanie o płatności albo wyślij opinię.",
     "sendTitle": "Wyślij nam wiadomość",
     "formLead": "Zwykle odpowiadamy w ciągu 24–48 godzin.",
-    "sentAlert": "Wiadomość wysłana. Sprawdź potwierdzenie w skrzynce — odpowiedz na nie w każdej chwili, aby coś dodać.",
+    "sentAlert": "Wiadomość wysłana. Sprawdź potwierdzenie w skrzynce. Odpowiedz na nie w każdej chwili, aby coś dodać.",
     "errorPrefix": "Coś poszło nie tak. Napisz do nas bezpośrednio na ",
     "errorSuffix": ".",
     "nameLabel": "Imię",
@@ -100,13 +100,13 @@
     "tip3": "Zrzuty ekranu lub komunikaty o błędach",
     "shareTitle": "Podziel się swoim sposobem pracy",
     "sharePrefix": "Nagrałeś film lub poradnik o tym, jak korzystasz z 2anki? Wyślij go na ",
-    "shareSuffix": ", a pokażemy go na stronie głównej. Prezentujemy już poradniki po angielsku, niemiecku, francusku i hiszpańsku — każdy język jest mile widziany."
+    "shareSuffix": ", a pokażemy go na stronie głównej. Prezentujemy już poradniki po angielsku, niemiecku, francusku i hiszpańsku. Każdy język jest mile widziany."
   },
   "nativeApp": {
     "metaTitle": "2anki na iPhone, iPad i Mac",
     "metaDescription": "Zamień notatki i pliki w talie Anki na iPhone, iPad i Mac. Markdown, PDF, Notion, CSV, OPML, Kindle — przetwarzane na Twoim urządzeniu. W App Store na iPhone, iPad i Mac.",
     "pill": "Teraz na iPhone, iPad i Mac",
-    "heroBody": "Zamień notatki w talie Anki na urządzeniu, na którym się uczysz — bez przeglądarki.",
+    "heroBody": "Zamień notatki w talie Anki na urządzeniu, na którym się uczysz, bez przeglądarki.",
     "caption": "W App Store na iPhone, iPad i Mac.",
     "comingSoonTitle": "Wkrótce w App Store",
     "comingSoonBody": "Aplikacja wkrótce trafi do App Store. W międzyczasie konwertuj notatki w wersji webowej.",
@@ -122,7 +122,7 @@
     "feature3Body": "Markdown, PDF, eksporty Notion, CSV, OPML i zaznaczenia z Kindle trafiają jako czysty .apkg, który otwierasz prosto w Anki.",
     "stepsHeading": "Od pliku do talii w trzech krokach",
     "step1Title": "Upuść plik lub wklej notatki",
-    "step1Body": "Wybierz plik Markdown, PDF, eksport Notion, CSV lub zaznaczenie z Kindle — albo po prostu wklej tekst.",
+    "step1Body": "Wybierz plik Markdown, PDF, eksport Notion, CSV lub zaznaczenie z Kindle, albo po prostu wklej tekst.",
     "step2Title": "Obejrzyj karty",
     "step2Body": "Zobacz każdy wygenerowany przód i tył. Dopracuj je, zanim opuszczą aplikację.",
     "step3Title": "Otwórz w Anki",
@@ -141,14 +141,14 @@
     "faq5A": "Jedna aplikacja działa na iPhonie, iPadzie i Macu. Na Macu zainstaluj ją z Mac App Store. Subskrypcja Pro działa na każdym urządzeniu z Twoim kontem Apple.",
     "finalTitle": "Zamień swoje pliki w talie Anki",
     "finalBody": "Za darmo na start — przekonwertuj pierwszy plik w kilka sekund.",
-    "heroShotAlt": "2anki na iPhone — ekran główny Twórz fiszki",
-    "iphoneShot1Alt": "2anki na iPhone — ekran główny Twórz fiszki z przeciąganiem i upuszczaniem plików",
-    "iphoneShot2Alt": "2anki na iPhone — czat AI podpowiada, jak zbudować talię z tematu lub notatek",
-    "iphoneShot3Alt": "2anki na iPhone — podgląd wygenerowanych kart przed zapisaniem .apkg",
-    "iphoneShot4Alt": "2anki na iPhone — historia czatu z poprzednimi taliami",
-    "ipadShot1Alt": "2anki na iPad — Twórz fiszki z pełnym paskiem bocznym narzędzi konwersji",
-    "ipadShot2Alt": "2anki na iPad — czat AI generujący talię europejskich stolic",
-    "ipadShot3Alt": "2anki na iPad — podpowiedzi startowe czatu AI"
+    "heroShotAlt": "2anki na iPhone: ekran główny Twórz fiszki",
+    "iphoneShot1Alt": "2anki na iPhone: ekran główny Twórz fiszki z przeciąganiem i upuszczaniem plików",
+    "iphoneShot2Alt": "2anki na iPhone: czat AI podpowiada, jak zbudować talię z tematu lub notatek",
+    "iphoneShot3Alt": "2anki na iPhone: podgląd wygenerowanych kart przed zapisaniem .apkg",
+    "iphoneShot4Alt": "2anki na iPhone: historia czatu z poprzednimi taliami",
+    "ipadShot1Alt": "2anki na iPad: Twórz fiszki z pełnym paskiem bocznym narzędzi konwersji",
+    "ipadShot2Alt": "2anki na iPad: czat AI generujący talię europejskich stolic",
+    "ipadShot3Alt": "2anki na iPad: podpowiedzi startowe czatu AI"
   },
   "notionLanding": {
     "metaTitle": "Zamień strony Notion w fiszki Anki | 2anki",
@@ -180,12 +180,12 @@
     "manageSubscription": "Zarządzaj subskrypcją lub ją anuluj"
   },
   "trustNote": {
-    "compact": "Niezależne i na otwartym kodzie od 2020, tworzone przez współtwórców — finansowane przez subskrybentów, nie inwestorów.",
+    "compact": "Niezależne i na otwartym kodzie od 2020, tworzone przez współtwórców, finansowane przez subskrybentów, nie inwestorów.",
     "fullPrefix": "Niezależne od 2020. Tworzone przez ",
-    "fullSuffix": " i jego współtwórców, finansowane przez ludzi, którzy z niego korzystają — nie inwestorów."
+    "fullSuffix": " i jego współtwórców, finansowane przez ludzi, którzy z niego korzystają, nie inwestorów."
   },
   "feedback": {
-    "thanks": "Dzięki — opinia przyjęta.",
+    "thanks": "Dzięki. Opinia przyjęta.",
     "prompt": "Jak Ci się korzysta?",
     "ratingEnraged": "Wściekły",
     "ratingSkeptical": "Sceptyczny",
@@ -203,8 +203,8 @@
     "dismiss": "Zamknij",
     "useThis": "Skorzystałbym z tego",
     "recording": "Zapisywanie Twojego zainteresowania",
-    "noted": "Zanotowane — damy znać, jeśli to zbudujemy.",
-    "thanksAdded": "Dzięki — dodano do notatki.",
+    "noted": "Zanotowane. Damy znać, jeśli to zbudujemy.",
+    "thanksAdded": "Dzięki. Dodano do notatki.",
     "whatUseful": "Co uczyniłoby to przydatnym?",
     "inputPlaceholder": "Jedno zdanie wystarczy.",
     "send": "Wyślij",

@@ -34,7 +34,7 @@
   },
   "cloze": {
     "previewAlt": "Podgląd: każda karta ukrywa jeden wiersz listy",
-    "caption": "5 wierszy staje się 5 kartami — każda ukrywa jeden"
+    "caption": "5 wierszy staje się 5 kartami, każda ukrywa jeden"
   },
   "textColor": {
     "label": "Kolor tekstu",
@@ -42,7 +42,7 @@
   },
   "textAlign": {
     "label": "Wyrównanie tekstu",
-    "description": "Ustawia wyrównanie tekstu na wygenerowanych kartach. Domyślnie zachowuje wyrównanie szablonu — wybierz Do lewej, aby dopasować do tekstu z Notion."
+    "description": "Ustawia wyrównanie tekstu na wygenerowanych kartach. Domyślnie zachowuje wyrównanie szablonu. Wybierz Do lewej, aby dopasować do tekstu z Notion."
   },
   "fontSize": {
     "label": "Rozmiar czcionki",

@@ -5,7 +5,7 @@ description: HTML-Uploads auf 2anki.net
 
 Beim Hochladen von HTML bleiben Farben, Schriften und Hintergründe erhalten. 2anki.net ist rund um Notion-Exporte gebaut, akzeptiert aber handgeschriebenes HTML genauso.
 
-Standardmäßig wird jedes Toggle auf oberster Ebene (`<details>`) zu einer Karteikarte — das `<summary>` ist die Vorderseite und der Rest des Elements ist die Rückseite.
+Standardmäßig wird jedes Toggle auf oberster Ebene (`<details>`) zu einer Karteikarte: das `<summary>` ist die Vorderseite und der Rest des Elements ist die Rückseite.
 
 ## Einfache Karteikarte
 
@@ -48,4 +48,4 @@ Fetter Text auf der Rückseite macht keine Eingabekarte, solange **Cloze Deletio
 
 ## Medien
 
-Bilder, Audio und andere Assets, auf die dein HTML verweist, werden im Deck eingebettet. Wenn du einen Notion-Export hochlädst, sende das ursprüngliche `.zip` ein, damit das HTML und sein `assets/`-Ordner zusammenbleiben — siehe [Dateiformate](/documentation/reference/file-formats/).
+Bilder, Audio und andere Assets, auf die dein HTML verweist, werden im Deck eingebettet. Wenn du einen Notion-Export hochlädst, sende das ursprüngliche `.zip` ein, damit das HTML und sein `assets/`-Ordner zusammenbleiben. Siehe [Dateiformate](/documentation/reference/file-formats/).

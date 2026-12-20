@@ -11,7 +11,7 @@
     },
     "serviceUnavailable": {
       "title": "Usługa jest teraz niedostępna.",
-      "detail": "Zwykle to chwilowe — spróbuj ponownie za moment."
+      "detail": "Zwykle to chwilowe. Spróbuj ponownie za moment."
     },
     "rateLimited": {
       "title": "Za dużo żądań.",
@@ -99,11 +99,11 @@
       "detail": "Sprawdź, czy strona ma tekst lub bloki list rozwijanych, a potem wyeksportuj ponownie."
     },
     "markdown_likely_lossy": {
-      "title": "Eksporty Markdown z Notion spłaszczają listy rozwijane — wyeksportuj tę stronę jako HTML, a listy staną się fiszkami."
+      "title": "Eksporty Markdown z Notion spłaszczają listy rozwijane. Wyeksportuj tę stronę jako HTML, a listy staną się fiszkami."
     },
     "claude_parse_failed": {
       "title": "Coś poszło nie tak przy tworzeniu Twoich kart.",
-      "detail": "Spróbuj ponownie — jeśli to się powtarza, napisz na support@2anki.net."
+      "detail": "Spróbuj ponownie. Jeśli to się powtarza, napisz na support@2anki.net."
     },
     "parser_crash": {
       "title": "Nie udało się odczytać tego pliku.",

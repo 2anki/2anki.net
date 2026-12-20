@@ -3,7 +3,7 @@ title: Kartentypen
 description: Die vier Kartenformen, die 2anki macht, und wann jede greift.
 ---
 
-2anki erzeugt vier Kartenformen. Welche du bekommst, hängt davon ab, was in deiner Quelle steht — fetter Text im Titel eines Toggles wird zu einer getippten Antwort, Code wird zu einer Cloze, eine abgehakte Option in einem Toggle wird zu einem MCQ, und alles andere bleibt eine einfache Vorder-/Rückseiten-Karte.
+2anki erzeugt vier Kartenformen. Welche du bekommst, hängt davon ab, was in deiner Quelle steht: fetter Text im Titel eines Toggles wird zu einer getippten Antwort, Code wird zu einer Cloze, eine abgehakte Option in einem Toggle wird zu einem MCQ, und alles andere bleibt eine einfache Vorder-/Rückseiten-Karte.
 
 **Plan:** Kostenlos (alle drei Kartentypen funktionieren in jedem Plan)
 
@@ -31,7 +31,7 @@ In HTML:
 </details>
 ```
 
-Du bekommst außerdem **Basic and Reversed** als Kartenoption — das erzeugt die Vorder-/Rückseiten-Karte und eine zweite Karte mit vertauschter Vorder- und Rückseite. Nützlich für Vokabeln. Siehe [Kartenoptionen](/documentation/cards/card-options/).
+Du bekommst außerdem **Basic and Reversed** als Kartenoption, das erzeugt die Vorder-/Rückseiten-Karte und eine zweite Karte mit vertauschter Vorder- und Rückseite. Nützlich für Vokabeln. Siehe [Kartenoptionen](/documentation/cards/card-options/).
 
 ### Nur einzelne Karten umkehren
 
@@ -83,7 +83,7 @@ Code im Inhalt des Toggles kann auch zur Cloze werden. Wenn die Marker im Inhalt
 </details>
 ```
 
-Tabellen und Aufzählungslisten im Toggle behalten ihre Struktur in der resultierenden Karte. Das wird von der Kartenoption **Inline code toggles become cloze** gesteuert, die standardmäßig aus ist und **Cloze Deletion** eingeschaltet braucht. Lass sie aus, und ein Toggle mit Inline-Code in seinem Körper bleibt eine Basic-Karte — Überschrift auf der Vorderseite, Inhalt auf der Rückseite.
+Tabellen und Aufzählungslisten im Toggle behalten ihre Struktur in der resultierenden Karte. Das wird von der Kartenoption **Inline code toggles become cloze** gesteuert, die standardmäßig aus ist und **Cloze Deletion** eingeschaltet braucht. Lass sie aus, und ein Toggle mit Inline-Code in seinem Körper bleibt eine Basic-Karte: Überschrift auf der Vorderseite, Inhalt auf der Rückseite.
 
 Ein Toggle, der in einem anderen Toggle verschachtelt ist, zählt normalerweise als Antworttext der übergeordneten Karte. Inline-Code in seinem Titel erscheint dann als Code auf deren Rückseite, statt zu einem Cloze zu werden. Schalte **Nested toggles with inline code become their own cards** ein (standardmäßig aus, braucht **Cloze Deletion**), und jeder verschachtelte Toggle mit Inline-Code im Titel wird zu einer eigenen Cloze-Karte, während die übergeordnete Karte den Titel als fetten Text behält:
 
@@ -109,7 +109,7 @@ Du kannst auch Ankis native Cloze-Syntax direkt nutzen, wenn du explizite Nummer
 {{c1::Canberra::city}} was founded in {{c2::1913::year}}
 ```
 
-Die Kartenoption **Cloze Deletion** steuert, ob Code-als-Cloze greift — sie ist standardmäßig ein. Siehe [HTML](/documentation/cards/html/) und [Markdown und Obsidian](/documentation/cards/markdown/) für weitere Beispiele.
+Die Kartenoption **Cloze Deletion** steuert, ob Code-als-Cloze greift. Sie ist standardmäßig ein. Siehe [HTML](/documentation/cards/html/) und [Markdown und Obsidian](/documentation/cards/markdown/) für weitere Beispiele.
 
 ## Input
 
@@ -129,13 +129,13 @@ Schalte **Treat Bold Text as Input** in den Kartenoptionen ein. Dann wird fetter
 
 Fetter Text auf der Rückseite macht keine getippte Antwort: Mit **Cloze Deletion** an, der Standardeinstellung, bleibt die Karte eine einfache Karte. Eine Ausnahme gilt für hochgeladene Dateien: Schalte **Cloze Deletion** aus, dann wird eine kurze Rückseite in einer Zeile mit höchstens 40 Zeichen zur Antwort, die du tippst, fett oder nicht.
 
-Am besten für Fakten, bei denen die exakte Schreibweise zählt — Daten, Namen, Gleichungsergebnisse. Überspringe es für Definitionen oder alles, wo die Formulierung variieren kann.
+Am besten für Fakten, bei denen die exakte Schreibweise zählt: Daten, Namen, Gleichungsergebnisse. Überspringe es für Definitionen oder alles, wo die Formulierung variieren kann.
 
 ## Multiple Choice
 
 MCQ-Karten zeigen eine Vignette plus 2–7 Optionen; auf der Rückseite hebt sich die richtige Option grün hervor und die Erklärung wird aufgedeckt.
 
-Verfasse eine, indem du ein Notion-Toggle machst, dessen Titel die Frage ist. Füge im Toggle einen To-do-Block pro Option hinzu (`/to-do`) und hake genau einen ab — oder füge eine Aufzählungsliste hinzu und setz den vollen Text genau einer Option fett. Die abgehakte oder fettgedruckte Option ist die richtige Antwort.
+Verfasse eine, indem du ein Notion-Toggle machst, dessen Titel die Frage ist. Füge im Toggle einen To-do-Block pro Option hinzu (`/to-do`) und hake genau einen ab, oder füge eine Aufzählungsliste hinzu und setz den vollen Text genau einer Option fett. Die abgehakte oder fettgedruckte Option ist die richtige Antwort.
 
 In Notions Markdown-Kürzeln:
 

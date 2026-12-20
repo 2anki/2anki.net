@@ -726,7 +726,7 @@
       "blocksSkipped_other": "Pominięto {{count}} bloku",
       "structureGuessed": "Odgadnięto strukturę",
       "columnsGuessed": "Odgadnięto kolumny",
-      "sharedTooltip": "Udostępnione — kliknij, aby otworzyć podgląd",
+      "sharedTooltip": "Udostępnione: kliknij, aby otworzyć podgląd",
       "imagesMissing": "Brak obrazów"
     },
     "done": "Gotowe",
@@ -764,7 +764,7 @@
       "collapseImageNote": "Zwiń notatkę o obrazach",
       "showImageNote": "Pokaż notatkę o obrazach"
     },
-    "restartExhausted": "Ponowne uruchomienie nie pomogło — konwersja wciąż kończy się tym samym błędem. Prześlij plik ponownie, aby zacząć od nowa.",
+    "restartExhausted": "Ponowne uruchomienie nie pomogło. Konwersja wciąż kończy się tym samym błędem. Prześlij plik ponownie, aby zacząć od nowa.",
     "restartUploadAgain": "Prześlij ponownie",
     "workspaceExpired": "Przesłane pliki przechowujemy tylko przez 2 godziny, więc ten wygasł. Prześlij go ponownie, aby go przekonwertować.",
     "emailSupport": "Napisz do pomocy"
@@ -794,9 +794,9 @@
     },
     "notionExpired": "Połączenie z Notion wygasło. Połącz ponownie, aby dalej konwertować strony.",
     "reconnectNotion": "Połącz ponownie z Notion",
-    "emptyDeckTeaching": "2anki tworzy kartę z każdej listy rozwijanej Notion — tytuł listy staje się pytaniem, a jej zawartość odpowiedzią. Zamknij kluczowe pojęcia w listach rozwijanych, a potem przekonwertuj ponownie.",
+    "emptyDeckTeaching": "2anki tworzy kartę z każdej listy rozwijanej Notion: tytuł listy staje się pytaniem, a jej zawartość odpowiedzią. Zamknij kluczowe pojęcia w listach rozwijanych, a potem przekonwertuj ponownie.",
     "togglesDocs": "Zobacz, jak listy rozwijane stają się kartami",
-    "emptyDeckTeachingUpload": "Z tego pliku nie powstały żadne karty. 2anki tworzy kartę wszędzie tam, gdzie znajdzie wyraźny przód i tył, więc dokument bez podziału na pytanie i odpowiedź — albo zeskanowany PDF bez czytelnego tekstu — nie daje niczego do sparowania. Uporządkuj źródło w pary przód-tył i przekonwertuj ponownie.",
+    "emptyDeckTeachingUpload": "Z tego pliku nie powstały żadne karty. 2anki tworzy kartę wszędzie tam, gdzie znajdzie wyraźny przód i tył, więc dokument bez podziału na pytanie i odpowiedź, albo zeskanowany PDF bez czytelnego tekstu, nie daje niczego do sparowania. Uporządkuj źródło w pary przód-tył i przekonwertuj ponownie.",
     "uploadFormatsDocs": "Zobacz obsługiwane formaty",
     "ambiguousColumns": "Ta baza danych ma więcej niż dwie kolumny. Wybierz, która kolumna ma być przodem, a która tyłem każdej karty.",
     "mapColumns": "Zmapuj kolumny",
@@ -843,15 +843,15 @@
     },
     "producer": {
       "title": "Powiedz nam, czego potrzebujesz",
-      "lead": "Rozważamy narzędzia dla osób, które tworzą talie Anki dla innych. Nie ma jeszcze nic do kupienia — odpowiedz na dwa pytania, a jeśli to zbudujemy, zgłosimy się do Ciebie w pierwszej kolejności.",
+      "lead": "Rozważamy narzędzia dla osób, które tworzą talie Anki dla innych. Nie ma jeszcze nic do kupienia. Odpowiedz na dwa pytania, a jeśli to zbudujemy, zgłosimy się do Ciebie w pierwszej kolejności.",
       "purposeLabel": "Do czego robisz talie?",
       "purposePlaceholder": "np. korepetycje MCAT, kurs hiszpańskiego, który sprzedaję, moja klasa biologii",
       "teamLabel": "Ile osób z nich skorzysta?",
       "submit": "Dołącz do listy wczesnego dostępu",
       "thanksTitle": "Jesteś na liście",
-      "thanksBody": "Dzięki. Nie ma jeszcze produktu dla zespołów — wciąż decydujemy, czy go zbudować. Jeśli tak, będziesz wśród pierwszych, którzy go wypróbują.",
+      "thanksBody": "Dzięki. Nie ma jeszcze produktu dla zespołów. Wciąż decydujemy, czy go zbudować. Jeśli tak, będziesz wśród pierwszych, którzy go wypróbują.",
       "done": "Gotowe",
-      "errSubmit": "Nie udało się tego zapisać — sprawdź połączenie i spróbuj ponownie.",
+      "errSubmit": "Nie udało się tego zapisać. Sprawdź połączenie i spróbuj ponownie.",
       "close": "Zamknij",
       "chooseOne": "Wybierz jedno",
       "teamJustMe": "Tylko ja",
@@ -903,7 +903,7 @@
       "toggleOpen": "Otwórz zagnieżdżone listy",
       "toggleClose": "Zamknij zagnieżdżone listy",
       "removeNumberingLabel": "Usuń numerację z nazw talii",
-      "removeNumberingHelp": "Usuwa początkowy numer, np. “3. ” lub “03 - ”, z nazw talii i podtalii. Domyślnie wyłączone — tytuły takie jak 3D Anatomy, które zaczynają się tylko od cyfry, nigdy nie są zmieniane."
+      "removeNumberingHelp": "Usuwa początkowy numer, np. “3. ” lub “03 - ”, z nazw talii i podtalii. Domyślnie wyłączone. Tytuły takie jak 3D Anatomy, które zaczynają się tylko od cyfry, nigdy nie są zmieniane."
     },
     "groups": {
       "content": "Treść",
@@ -948,7 +948,7 @@
       "aria": "Włącz pytania wielokrotnego wyboru",
       "off": "Wył.",
       "on": "Wł.",
-      "introPrefix": "Zdjęcie na talię i czat AI generują MCQ, gdy to jest włączone. Możesz też napisać je samodzielnie, używając składni MCQ — zobacz ",
+      "introPrefix": "Zdjęcie na talię i czat AI generują MCQ, gdy to jest włączone. Możesz też napisać je samodzielnie, używając składni MCQ. Zobacz ",
       "introDocs": "dokumentację",
       "introSuffix": ".",
       "readAloud": "Czytaj na głos",
@@ -965,13 +965,13 @@
       "off": "Wył.",
       "showAll": "Pokaż całą listę",
       "windowed": "Pokaż tylko pobliskie wiersze",
-      "intro": "Zamień listę, wiersz lub cytat w zestaw kart, które ukrywają po jednym wierszu naraz. Najlepsze do rzeczy w kolejności, które recytujesz — kroki, teksty piosenek albo fragment uczony na pamięć.",
+      "intro": "Zamień listę, wiersz lub cytat w zestaw kart, które ukrywają po jednym wierszu naraz. Najlepsze do rzeczy w kolejności, które recytujesz: kroki, teksty piosenek albo fragment uczony na pamięć.",
       "showAllDesc": "każda karta ukrywa jeden element; reszta pozostaje widoczna jako kontekst.",
       "windowedDesc": "każda karta ukrywa jeden element; widoczne pozostają tylko wiersze tuż przed i po nim."
     },
     "gated": {
       "groupClozeHeading": "Grupuj luki cloze według listy rozwijanej",
-      "groupClozeHelp": "Gdy jedna lista rozwijana Notion zawiera kilka luk ::, umieść je wszystkie na jednej karcie i odsłaniaj razem. Domyślnie wyłączone — każde :: tworzy własną kartę.",
+      "groupClozeHelp": "Gdy jedna lista rozwijana Notion zawiera kilka luk ::, umieść je wszystkie na jednej karcie i odsłaniaj razem. Domyślnie wyłączone: każde :: tworzy własną kartę.",
       "inlineCodeHeading": "Listy z kodem w linii stają się cloze",
       "inlineCodeHelp": "Gdy zawartość listy rozwijanej zawiera kod w linii, ukryj kod jako lukę cloze i użyj nagłówka listy jako wskazówki. Działa tylko przy włączonych lukach cloze.",
       "nestedClozeHeading": "Zagnieżdżone listy z kodem w linii stają się osobnymi kartami",
@@ -992,7 +992,7 @@
       "sideBoth": "Obie",
       "noVoiceHint": "Jeśli Twoje urządzenie Anki nie ma zainstalowanego głosu dla wybranego języka, dźwięk pozostanie cichy.",
       "removeMp3": "Usuń linki MP3 z plików dźwiękowych",
-      "removeMp3Hint": "Ukrywa surowe adresy MP3, które pojawiają się jako widoczny tekst na kartach. Osadzony dźwięk nadal się odtwarza — usuwany jest tylko widoczny link."
+      "removeMp3Hint": "Ukrywa surowe adresy MP3, które pojawiają się jako widoczny tekst na kartach. Osadzony dźwięk nadal się odtwarza: usuwany jest tylko widoczny link."
     },
     "tts": {
       "dontSpeak": "Nie czytaj"

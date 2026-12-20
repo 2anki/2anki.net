@@ -29,13 +29,13 @@
     "scopeGeneric": "あなたの Notion ワークスペース内",
     "noMatch": "「{{query}}」に一致するページはありません（{{scope}}）",
     "noneFound": "ページが見つかりません（{{scope}}）",
-    "emptyBodyPrefix": "別の検索語を試すか、そのページが 2anki 連携と共有されているか確認してください — ",
+    "emptyBodyPrefix": "別の検索語を試すか、そのページが 2anki 連携と共有されているか確認してください。",
     "sharingLink": "Notion の共有設定",
     "emptyBodySuffix": " をご覧ください。"
   },
   "entry": {
-    "remaking": "デッキを作り直しています — ",
-    "added": "マイデッキに追加しました — ",
+    "remaking": "デッキを作り直しています：",
+    "added": "マイデッキに追加しました：",
     "view": "表示",
     "paywallText": "無料プラン — 一度に 1 件の変換まで。",
     "upgrade": "アップグレード",

@@ -3,7 +3,7 @@ title: Review your synced decks in the browser
 description: Pick a synced deck on the Ankify page and grade its due cards without opening Anki.
 ---
 
-The Review tab lets you study your synced decks' due cards straight in 2anki — on a phone, a borrowed laptop, anywhere your hosted Anki is running. No desktop window to launch.
+The Review tab lets you study your synced decks' due cards straight in 2anki, on a phone, a borrowed laptop, anywhere your hosted Anki is running. No desktop window to launch.
 
 **Plan:** Available to Auto Sync subscribers and Lifetime members. The Review tab sits alongside Decks, Find pages, and Leeches on the Ankify page.
 
@@ -12,7 +12,7 @@ The Review tab lets you study your synced decks' due cards straight in 2anki —
 1. Open the **Review** tab. Each synced deck shows its due, learning, and new counts.
 2. Pick a deck and choose **Review**. Decks with nothing due are dimmed.
 3. The card front shows first. Choose **Show answer** (or press space) to reveal the back.
-4. Grade the card — **Again**, **Hard**, **Good**, or **Easy** (keys 1 to 4). The grade schedules the card in Anki exactly as the desktop app would.
+4. Grade the card: **Again**, **Hard**, **Good**, or **Easy** (keys 1 to 4). The grade schedules the card in Anki exactly as the desktop app would.
 5. The next card appears. A counter at the top tracks your progress through the session.
 6. When the queue is empty you see a done-summary and your review streak moves forward.
 
@@ -22,8 +22,8 @@ Tapped the wrong button? Choose **Undo last grade** to bring the previous card b
 
 ## Keyboard shortcuts
 
-- **Space** — reveal the answer, then advance.
-- **1 / 2 / 3 / 4** — grade Again / Hard / Good / Easy once the answer is showing.
+- **Space**: reveal the answer, then advance.
+- **1 / 2 / 3 / 4**: grade Again / Hard / Good / Easy once the answer is showing.
 
 ## When the queue won't load
 

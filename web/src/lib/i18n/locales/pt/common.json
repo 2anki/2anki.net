@@ -670,7 +670,7 @@
       "blocksSkipped_other": "{{count}} blocos ignorados",
       "structureGuessed": "Estrutura deduzida",
       "columnsGuessed": "Colunas deduzidas",
-      "sharedTooltip": "Compartilhado — clique para abrir a prévia",
+      "sharedTooltip": "Compartilhado: clique para abrir a prévia",
       "imagesMissing": "Imagens ausentes"
     },
     "done": "Pronto",
@@ -708,7 +708,7 @@
       "collapseImageNote": "Recolher nota da imagem",
       "showImageNote": "Mostrar nota da imagem"
     },
-    "restartExhausted": "Reiniciar não resolveu — continua falhando do mesmo jeito. Envie o arquivo de novo para começar do zero.",
+    "restartExhausted": "Reiniciar não resolveu. Continua falhando do mesmo jeito. Envie o arquivo de novo para começar do zero.",
     "restartUploadAgain": "Enviar de novo",
     "workspaceExpired": "Guardamos os arquivos enviados por apenas 2 horas, então este expirou. Envie-o de novo para convertê-lo.",
     "emailSupport": "Enviar e-mail ao suporte"
@@ -736,9 +736,9 @@
     },
     "notionExpired": "A conexão com o Notion expirou. Reconecte para continuar convertendo páginas.",
     "reconnectNotion": "Reconectar o Notion",
-    "emptyDeckTeaching": "O 2anki cria um cartão a partir de cada toggle do Notion — o título do toggle vira a pergunta, o conteúdo interno vira a resposta. Coloque seus termos-chave em toggles e converta de novo.",
+    "emptyDeckTeaching": "O 2anki cria um cartão a partir de cada toggle do Notion: o título do toggle vira a pergunta, o conteúdo interno vira a resposta. Coloque seus termos-chave em toggles e converta de novo.",
     "togglesDocs": "Veja como toggles viram cartões",
-    "emptyDeckTeachingUpload": "Nenhum cartão saiu deste arquivo. O 2anki cria um cartão onde encontra uma frente e um verso claros, então um documento sem separação entre pergunta e resposta — ou um PDF digitalizado sem texto legível — não dá nada para parear. Organize sua fonte em pares de frente e verso e converta de novo.",
+    "emptyDeckTeachingUpload": "Nenhum cartão saiu deste arquivo. O 2anki cria um cartão onde encontra uma frente e um verso claros, então um documento sem separação entre pergunta e resposta, ou um PDF digitalizado sem texto legível, não dá nada para parear. Organize sua fonte em pares de frente e verso e converta de novo.",
     "uploadFormatsDocs": "Ver formatos compatíveis",
     "ambiguousColumns": "Esta base de dados tem mais de duas colunas. Escolha qual coluna deve ser a frente e o verso de cada cartão.",
     "mapColumns": "Mapear colunas",
@@ -785,15 +785,15 @@
     },
     "producer": {
       "title": "Conte o que você precisa",
-      "lead": "Estamos explorando ferramentas para quem cria baralhos do Anki para outras pessoas. Ainda não há nada para comprar — responda duas perguntas e vamos falar com você primeiro se construirmos isso.",
+      "lead": "Estamos explorando ferramentas para quem cria baralhos do Anki para outras pessoas. Ainda não há nada para comprar. Responda duas perguntas e vamos falar com você primeiro se construirmos isso.",
       "purposeLabel": "Para que você está criando baralhos?",
       "purposePlaceholder": "ex.: preparatório para o MCAT, um curso de espanhol que eu vendo, minha turma de biologia",
       "teamLabel": "Quantas pessoas vão usá-los?",
       "submit": "Entrar na lista de acesso antecipado",
       "thanksTitle": "Você está na lista",
-      "thanksBody": "Obrigado. Ainda não existe um produto para equipes — estamos decidindo se vamos construí-lo. Se construirmos, você estará entre os primeiros a testar.",
+      "thanksBody": "Obrigado. Ainda não existe um produto para equipes. Estamos decidindo se vamos construí-lo. Se construirmos, você estará entre os primeiros a testar.",
       "done": "Pronto",
-      "errSubmit": "Não foi possível salvar — verifique sua conexão e tente de novo.",
+      "errSubmit": "Não foi possível salvar. Verifique sua conexão e tente de novo.",
       "close": "Fechar",
       "chooseOne": "Escolha uma",
       "teamJustMe": "Só eu",
@@ -845,7 +845,7 @@
       "toggleOpen": "Abrir toggles aninhados",
       "toggleClose": "Fechar toggles aninhados",
       "removeNumberingLabel": "Remover a numeração dos nomes dos baralhos",
-      "removeNumberingHelp": "Remove um número inicial como “3. ” ou “03 - ” dos nomes de baralhos e sub-baralhos. Desativado por padrão — títulos como 3D Anatomy que apenas começam com um número nunca são alterados."
+      "removeNumberingHelp": "Remove um número inicial como “3. ” ou “03 - ” dos nomes de baralhos e sub-baralhos. Desativado por padrão. Títulos como 3D Anatomy que apenas começam com um número nunca são alterados."
     },
     "groups": {
       "content": "Conteúdo",
@@ -890,7 +890,7 @@
       "aria": "Ativar perguntas de múltipla escolha",
       "off": "Desligado",
       "on": "Ligado",
-      "introPrefix": "O foto para baralho e o chat com IA geram MCQ quando isto está ligado. Você também pode escrevê-las você mesmo com a sintaxe de MCQ — veja a ",
+      "introPrefix": "O foto para baralho e o chat com IA geram MCQ quando isto está ligado. Você também pode escrevê-las você mesmo com a sintaxe de MCQ. Veja a ",
       "introDocs": "documentação",
       "introSuffix": ".",
       "readAloud": "Ler em voz alta",
@@ -907,13 +907,13 @@
       "off": "Desligado",
       "showAll": "Mostrar a lista inteira",
       "windowed": "Mostrar apenas as linhas próximas",
-      "intro": "Transforme uma lista, poema ou citação em um conjunto de cartões que escondem uma linha de cada vez. Melhor para coisas em ordem que você recita — passos, letras de música ou uma passagem que você está decorando.",
+      "intro": "Transforme uma lista, poema ou citação em um conjunto de cartões que escondem uma linha de cada vez. Melhor para coisas em ordem que você recita: passos, letras de música ou uma passagem que você está decorando.",
       "showAllDesc": "cada cartão esconde um item; o resto fica visível como contexto.",
       "windowedDesc": "cada cartão esconde um item; só as linhas imediatamente antes e depois ficam visíveis."
     },
     "gated": {
       "groupClozeHeading": "Agrupar lacunas cloze por toggle",
-      "groupClozeHelp": "Quando um único toggle do Notion tem várias lacunas ::, coloque todas em um só cartão e revele-as juntas. Desligado por padrão — cada :: cria seu próprio cartão.",
+      "groupClozeHelp": "Quando um único toggle do Notion tem várias lacunas ::, coloque todas em um só cartão e revele-as juntas. Desligado por padrão: cada :: cria seu próprio cartão.",
       "inlineCodeHeading": "Código inline em toggles vira cloze",
       "inlineCodeHelp": "Quando o conteúdo de um toggle contém código inline, esconda o código como cloze e use o cabeçalho do toggle como dica. Funciona apenas quando a omissão cloze está ligada.",
       "nestedClozeHeading": "Toggles aninhados com código inline viram cartões próprios",
@@ -934,7 +934,7 @@
       "sideBoth": "Ambos",
       "noVoiceHint": "Se o seu dispositivo Anki não tiver uma voz instalada para o idioma escolhido, o áudio fica em silêncio.",
       "removeMp3": "Remover links de MP3 dos arquivos de áudio",
-      "removeMp3Hint": "Esconde URLs de MP3 brutas que aparecem como texto visível nos cartões. O áudio embutido continua tocando — só o link visível é removido."
+      "removeMp3Hint": "Esconde URLs de MP3 brutas que aparecem como texto visível nos cartões. O áudio embutido continua tocando: só o link visível é removido."
     },
     "tts": {
       "dontSpeak": "Não falar"

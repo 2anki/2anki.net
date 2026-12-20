@@ -1,14 +1,14 @@
 ---
 title: Edit cards before downloading
-description: Remove or edit cards directly in the preview — before the .apkg file leaves your browser.
+description: Remove or edit cards directly in the preview, before the .apkg file leaves your browser.
 ---
 
-When you preview a converted deck, you can edit or delete any card before downloading. Changes apply only to the downloaded file — they don't affect your original source.
+When you preview a converted deck, you can edit or delete any card before downloading. Changes apply only to the downloaded file. They don't affect your original source.
 
 ## What you can do
 
-- **Edit front or back text** — click "Edit front" or "Edit back" on any card, type your changes, then press Enter or click outside to save. Press Escape to cancel.
-- **Delete a card** — click "Delete" to exclude it from the downloaded deck. The card is dimmed but not gone until you download. Click "Restore" to bring it back.
+- **Edit front or back text**: click "Edit front" or "Edit back" on any card, type your changes, then press Enter or click outside to save. Press Escape to cancel.
+- **Delete a card**: click "Delete" to exclude it from the downloaded deck. The card is dimmed but not gone until you download. Click "Restore" to bring it back.
 
 ## The header strip
 
@@ -24,7 +24,7 @@ The "Restore all" button reverts every edit and deletion in the current session.
 
 ## Edits don't persist
 
-Edits live in the page until you close or reload the tab. If you have unsaved edits and try to leave, your browser will warn you. After you download, the original source file on 2anki is unchanged — re-open the preview to start fresh or try different edits.
+Edits live in the page until you close or reload the tab. If you have unsaved edits and try to leave, your browser will warn you. After you download, the original source file on 2anki is unchanged. Re-open the preview to start fresh or try different edits.
 
 ## Importing the edited deck into Anki
 

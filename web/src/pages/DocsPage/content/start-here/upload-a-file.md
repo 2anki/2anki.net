@@ -6,7 +6,7 @@ description: For PDFs, slides, spreadsheets, or a Notion HTML export.
 <figure>
   <iframe
     src="https://www.youtube.com/embed/y3Fcx-WGWnA"
-    title="2anki — make Anki cards from your Notion toggles in 30 seconds"
+    title="2anki: make Anki cards from your Notion toggles in 30 seconds"
     allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
     allowfullscreen
     width="100%"
@@ -34,16 +34,16 @@ Use [Connect Notion](/documentation/start-here/connect-notion/) when the source 
 
 1. Go to [2anki.net/upload](https://2anki.net/upload/).
 2. Drag your file onto the drop area, or click to pick one.
-3. Open the settings panel if you want to change card options. Defaults are tuned for first-time use — see [Card options](/documentation/cards/card-options/) for what each one does.
+3. Open the settings panel if you want to change card options. Defaults are tuned for first-time use. See [Card options](/documentation/cards/card-options/) for what each one does.
 4. Click **Convert**. When it finishes, click **Download** to grab the `.apkg`.
-5. Open the file in Anki — see [Open your deck in Anki](/documentation/start-here/open-in-anki/).
+5. Open the file in Anki. See [Open your deck in Anki](/documentation/start-here/open-in-anki/).
 
 ## Upload from Dropbox or Google Drive
 
 If your file lives in cloud storage, you don't have to download it first.
 
-- **Dropbox** — click **Choose from Dropbox** on the upload screen, sign in once, and pick the file. The chooser supports the same formats as the regular upload.
-- **Google Drive** — click **Choose from Google Drive**. You can pick any file 2anki accepts, plus native Google Docs, Sheets, and Slides. Native Google files are converted to a bulleted outline first — see [Common problems](/documentation/help/common-problems/#my-google-doc-converted-to-0-cards) for the shape that produces cards.
+- **Dropbox**: click **Choose from Dropbox** on the upload screen, sign in once, and pick the file. The chooser supports the same formats as the regular upload.
+- **Google Drive**: click **Choose from Google Drive**. You can pick any file 2anki accepts, plus native Google Docs, Sheets, and Slides. Native Google files are converted to a bulleted outline first. See [Common problems](/documentation/help/common-problems/#my-google-doc-converted-to-0-cards) for the shape that produces cards.
 
 Both buttons are visible only when the integration is configured for the page you're on. If you don't see them, drag the file in from your computer instead.
 
@@ -55,12 +55,12 @@ Toggle lists make the cleanest cards. If your source is plain prose, the convers
 
 The full table of formats and limits is on [File formats](/documentation/reference/file-formats/). Short version:
 
-- **Notion HTML export** (`.zip`) — the `.zip` Notion gives you when you export with "HTML" + "Include subpages".
-- **HTML** — a single `.html` file or a folder of them.
-- **Markdown** — `.md`, including Obsidian vaults.
-- **CSV / XLSX** — one row per card.
-- **PDF** — one card per heading when the PDF is mostly text. When 2anki can't make cards that way (a scan, slides with little text or a picture on every page, or text that splits into lots of tiny cards), the upload page asks you to pick: **Two pages per card**, **One card per page**, or, for one file on a paid plan, **Make cards with AI**. Turn on **Extract text from PDFs** to get one card per heading from slides with text.
-- **PPT / PPTX** — a `.pptx` makes one card per slide: the slide title is the front; the bullets, slide image, and speaker notes are the back. A deck with no slide text at all, or an older `.ppt` file, becomes image cards: slide 1 is the front, slide 2 the back, and so on.
+- **Notion HTML export** (`.zip`): the `.zip` Notion gives you when you export with "HTML" + "Include subpages".
+- **HTML**: a single `.html` file or a folder of them.
+- **Markdown**: `.md`, including Obsidian vaults.
+- **CSV / XLSX**: one row per card.
+- **PDF**: one card per heading when the PDF is mostly text. When 2anki can't make cards that way (a scan, slides with little text or a picture on every page, or text that splits into lots of tiny cards), the upload page asks you to pick: **Two pages per card**, **One card per page**, or, for one file on a paid plan, **Make cards with AI**. Turn on **Extract text from PDFs** to get one card per heading from slides with text.
+- **PPT / PPTX**: a `.pptx` makes one card per slide: the slide title is the front; the bullets, slide image, and speaker notes are the back. A deck with no slide text at all, or an older `.ppt` file, becomes image cards: slide 1 is the front, slide 2 the back, and so on.
 
 Drop the wrong format and 2anki tells you. The error message names the supported types so you don't have to guess.
 
@@ -68,7 +68,7 @@ Drop the wrong format and 2anki tells you. The error message names the supported
 
 We need the file long enough to convert it. After that:
 
-- **Anonymous and Free account file uploads** — the temporary working files are wiped within two hours. The `.apkg` is sent straight back as the response, so we don't keep a copy.
+- **Anonymous and Free account file uploads**: the temporary working files are wiped within two hours. The `.apkg` is sent straight back as the response, so we don't keep a copy.
 - **Claude AI uploads and Notion conversions** are stored in your account so you can re-download from **My decks**. Free accounts: removed within 24 hours. Subscription: kept while your sub is active. Lifetime: kept indefinitely.
 - We don't read your content for any reason other than building your deck. We don't train models on it.
 

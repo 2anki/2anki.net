@@ -47,11 +47,11 @@
     },
     "group-cloze-per-toggle": {
       "label": "Agrupar lacunas cloze por toggle",
-      "description": "Quando um único toggle do Notion tem várias lacunas ::, coloca todas em um só cartão e as revela juntas. Desligado por padrão — cada :: cria seu próprio cartão."
+      "description": "Quando um único toggle do Notion tem várias lacunas ::, coloca todas em um só cartão e as revela juntas. Desligado por padrão: cada :: cria seu próprio cartão."
     },
     "remove-deck-name-numbering": {
       "label": "Remover a numeração dos nomes dos baralhos",
-      "description": "Remove um número inicial como \"3. \" ou \"03 - \" dos nomes de baralhos e sub-baralhos. Desligado por padrão — títulos como 3D Anatomy que apenas começam com um número nunca são alterados."
+      "description": "Remove um número inicial como \"3. \" ou \"03 - \" dos nomes de baralhos e sub-baralhos. Desligado por padrão. Títulos como 3D Anatomy que apenas começam com um número nunca são alterados."
     },
     "enable-input": {
       "label": "Tratar texto em negrito como digitar-a-resposta",
@@ -95,7 +95,7 @@
     },
     "pdf-page-pairs": {
       "label": "Duas páginas formam um cartão",
-      "description": "Para PDFs organizados como frente e depois verso — a página 1 é a frente do cartão, a página 2 o verso. O 2anki transforma cada 2 páginas em um cartão de imagem."
+      "description": "Para PDFs organizados como frente e depois verso: a página 1 é a frente do cartão, a página 2 o verso. O 2anki transforma cada 2 páginas em um cartão de imagem."
     },
     "download-pdfs": {
       "label": "Baixar PDFs como mídia do Anki",

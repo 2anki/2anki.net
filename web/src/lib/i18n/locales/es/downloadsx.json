@@ -37,13 +37,13 @@
     "tryAgain": "Intentar de nuevo",
     "sendToAnki": "Enviar a Anki",
     "setupHint": "Configura tu Anki primero en la página de Ankify",
-    "syncFailedTitle": "AnkiWeb no aceptó la sincronización — abre Anki en tu navegador e inicia sesión en AnkiWeb. {{error}}",
+    "syncFailedTitle": "AnkiWeb no aceptó la sincronización. Abre Anki en tu navegador e inicia sesión en AnkiWeb. {{error}}",
     "sendingTitle": "Estás enviando {{deck}} a tu Anki alojado y a AnkiWeb. Tarda un momento.",
     "thisDeck": "este mazo"
   },
   "producer": {
     "title": "¿Creas mazos para otras personas?",
-    "body": "Has creado muchos mazos. Si los haces para estudiantes, una clase o clientes, queremos saber qué te ayudaría. Todavía no hay un producto para esto — estamos decidiendo qué construir.",
+    "body": "Has creado muchos mazos. Si los haces para estudiantes, una clase o clientes, queremos saber qué te ayudaría. Todavía no hay un producto para esto. Estamos decidiendo qué construir.",
     "cta": "Dinos qué necesitas",
     "dismiss": "Ahora no"
   },
@@ -60,10 +60,10 @@
     "uploadMultiDeck_other": "No se pudieron descargar {{count}} imágenes y no están en tus mazos. Tu archivo enlaza a ellas en otros sitios que no pudimos alcanzar. Guarda las imágenes en el archivo y súbelo de nuevo.",
     "pdf_one": "{{count}} imagen de tu PDF no está en este mazo. Incluimos las imágenes que podemos leer de un PDF, pero esta no se pudo incorporar. Si el PDF viene de Notion, exporta esa página como HTML y súbela para conservar todas las imágenes.",
     "pdf_other": "{{count}} imágenes de tu PDF no están en este mazo. Incluimos las imágenes que podemos leer de un PDF, pero estas no se pudieron incorporar. Si el PDF viene de Notion, exporta esa página como HTML y súbela para conservar todas las imágenes.",
-    "notionExportExpired_one": "No se pudo descargar {{count}} imagen y no está en este mazo. El enlace a la imagen en esta exportación de Notion caducó — estos enlaces duran alrededor de una hora. Exporta la página de nuevo y sube el archivo nuevo poco después.",
-    "notionExportExpired_other": "No se pudieron descargar {{count}} imágenes y no están en este mazo. Los enlaces a las imágenes en esta exportación de Notion caducaron — estos enlaces duran alrededor de una hora. Exporta la página de nuevo y sube el archivo nuevo poco después.",
-    "notionExportExpiredMultiDeck_one": "No se pudo descargar {{count}} imagen y no está en tus mazos. El enlace a la imagen en esta exportación de Notion caducó — estos enlaces duran alrededor de una hora. Exporta la página de nuevo y sube el archivo nuevo poco después.",
-    "notionExportExpiredMultiDeck_other": "No se pudieron descargar {{count}} imágenes y no están en tus mazos. Los enlaces a las imágenes en esta exportación de Notion caducaron — estos enlaces duran alrededor de una hora. Exporta la página de nuevo y sube el archivo nuevo poco después.",
+    "notionExportExpired_one": "No se pudo descargar {{count}} imagen y no está en este mazo. El enlace a la imagen en esta exportación de Notion caducó. Estos enlaces duran alrededor de una hora. Exporta la página de nuevo y sube el archivo nuevo poco después.",
+    "notionExportExpired_other": "No se pudieron descargar {{count}} imágenes y no están en este mazo. Los enlaces a las imágenes en esta exportación de Notion caducaron. Estos enlaces duran alrededor de una hora. Exporta la página de nuevo y sube el archivo nuevo poco después.",
+    "notionExportExpiredMultiDeck_one": "No se pudo descargar {{count}} imagen y no está en tus mazos. El enlace a la imagen en esta exportación de Notion caducó. Estos enlaces duran alrededor de una hora. Exporta la página de nuevo y sube el archivo nuevo poco después.",
+    "notionExportExpiredMultiDeck_other": "No se pudieron descargar {{count}} imágenes y no están en tus mazos. Los enlaces a las imágenes en esta exportación de Notion caducaron. Estos enlaces duran alrededor de una hora. Exporta la página de nuevo y sube el archivo nuevo poco después.",
     "notionHtmlUpload_one": "{{count}} imagen no está en este mazo. El archivo que subiste es la página HTML de una exportación de Notion, sin su carpeta de imágenes. Sube el .zip completo de tu exportación de Notion para conservar las imágenes.",
     "notionHtmlUpload_other": "{{count}} imágenes no están en este mazo. El archivo que subiste es la página HTML de una exportación de Notion, sin su carpeta de imágenes. Sube el .zip completo de tu exportación de Notion para conservar las imágenes.",
     "plainTextFallback_one": "{{count}} imagen no está en este mazo. Este archivo no tenía estructura de tarjetas, así que lo leímos como texto plano, y el texto plano no puede llevar imágenes. Para conservarlas, pon cada respuesta debajo de su pregunta y sube la página y sus imágenes juntas en un solo .zip.",
@@ -105,10 +105,10 @@
     "deleteInProgress": "Este trabajo aún está en curso. Espera a que termine."
   },
   "colorFlattened": {
-    "uploadSingleDeck_one": "Los colores del texto en {{count}} página de tu PDF no están en este mazo — el texto está completo, pero en el color predeterminado.",
-    "uploadSingleDeck_other": "Los colores del texto en {{count}} páginas de tu PDF no están en este mazo — el texto está completo, pero en el color predeterminado.",
-    "uploadMultiDeck_one": "Los colores del texto en {{count}} página de tus PDF no están en tus mazos — el texto está completo, pero en el color predeterminado.",
-    "uploadMultiDeck_other": "Los colores del texto en {{count}} páginas de tus PDF no están en tus mazos — el texto está completo, pero en el color predeterminado."
+    "uploadSingleDeck_one": "Los colores del texto en {{count}} página de tu PDF no están en este mazo. El texto está completo, pero en el color predeterminado.",
+    "uploadSingleDeck_other": "Los colores del texto en {{count}} páginas de tu PDF no están en este mazo. El texto está completo, pero en el color predeterminado.",
+    "uploadMultiDeck_one": "Los colores del texto en {{count}} página de tus PDF no están en tus mazos. El texto está completo, pero en el color predeterminado.",
+    "uploadMultiDeck_other": "Los colores del texto en {{count}} páginas de tus PDF no están en tus mazos. El texto está completo, pero en el color predeterminado."
   },
   "cherrySkipped": {
     "count_one": "La selección manual está activada, así que {{count}} alternancia sin 🍒 se dejó fuera de este mazo.",
@@ -142,7 +142,7 @@
     "skipped_other": "{{count}} omitidos",
     "summary_one": "{{count}} tarjeta creada, de {{blocks}} bloques",
     "summary_other": "{{count}} tarjetas creadas, de {{blocks}} bloques",
-    "clean": "No se omitió nada — toda la página se convirtió.",
+    "clean": "No se omitió nada: toda la página se convirtió.",
     "toneNote": "Nota",
     "toneSkipped": "Omitido",
     "toneFailed": "No se pudo convertir",
@@ -153,7 +153,7 @@
     "reasonTruncated": "La conversión se detuvo antes del final de la página.",
     "reasonRowPagesSkipped_one": "Se omitió 1 fila de la base de datos porque la conversión alcanzó su límite de filas.",
     "reasonRowPagesSkipped_other": "Se omitieron {{count}} filas de la base de datos porque la conversión alcanzó su límite de filas.",
-    "reasonOversize": "Este mazo pesa más de 100 MB. AnkiWeb no sincroniza archivos tan grandes — aun así se puede importar en Anki en tu computadora.",
+    "reasonOversize": "Este mazo pesa más de 100 MB. AnkiWeb no sincroniza archivos tan grandes. Aun así se puede importar en Anki en tu computadora.",
     "reasonUnsupported_one": "{{count}} bloque {{type}} aún no puede convertirse en tarjetas.",
     "reasonUnsupported_other": "{{count}} bloques {{type}} aún no pueden convertirse en tarjetas.",
     "omitted_one": "{{count}} bloque más se omitió por otros motivos.",
@@ -164,10 +164,10 @@
     "reasonFilesDropped_other": "No se pudieron descargar {{count}} archivos y no están en este mazo. Los enlaces a ellos en Notion probablemente caducaron. Convierte la página de nuevo para intentar obtenerlos."
   },
   "thinDeck": {
-    "emptyToggles_one": "Solo salió {{count}} tarjeta de esta página. {{skipped}} alternadores no tenían respuesta dentro y se omitieron — añade una respuesta dentro de cada uno y vuelve a convertir.",
-    "emptyToggles_other": "Solo salieron {{count}} tarjetas de esta página. {{skipped}} alternadores no tenían respuesta dentro y se omitieron — añade una respuesta dentro de cada uno y vuelve a convertir.",
-    "notConnected_one": "Solo salió {{count}} tarjeta de esta página. {{skipped}} partes no están conectadas a 2anki y se omitieron — en Notion, añade 2anki a esta página y sus subpáginas en Connections y vuelve a convertir.",
-    "notConnected_other": "Solo salieron {{count}} tarjetas de esta página. {{skipped}} partes no están conectadas a 2anki y se omitieron — en Notion, añade 2anki a esta página y sus subpáginas en Connections y vuelve a convertir.",
+    "emptyToggles_one": "Solo salió {{count}} tarjeta de esta página. {{skipped}} alternadores no tenían respuesta dentro y se omitieron. Añade una respuesta dentro de cada uno y vuelve a convertir.",
+    "emptyToggles_other": "Solo salieron {{count}} tarjetas de esta página. {{skipped}} alternadores no tenían respuesta dentro y se omitieron. Añade una respuesta dentro de cada uno y vuelve a convertir.",
+    "notConnected_one": "Solo salió {{count}} tarjeta de esta página. {{skipped}} partes no están conectadas a 2anki y se omitieron. En Notion, añade 2anki a esta página y sus subpáginas en Connections y vuelve a convertir.",
+    "notConnected_other": "Solo salieron {{count}} tarjetas de esta página. {{skipped}} partes no están conectadas a 2anki y se omitieron. En Notion, añade 2anki a esta página y sus subpáginas en Connections y vuelve a convertir.",
     "generic_one": "Solo salió {{count}} tarjeta de esta página y se omitieron {{skipped}} partes. Abre el informe para ver por qué.",
     "generic_other": "Solo salieron {{count}} tarjetas de esta página y se omitieron {{skipped}} partes. Abre el informe para ver por qué.",
     "fewCards_one": "Solo salió {{count}} tarjeta de este archivo. Activa arriba las tarjetas de Claude y vuelve a convertir para obtener más.",

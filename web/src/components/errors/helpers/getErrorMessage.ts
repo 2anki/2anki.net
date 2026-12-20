@@ -120,7 +120,7 @@ export function classifyError(error: unknown): FriendlyError {
       ),
       detail: tr(
         'messages.serviceUnavailable.detail',
-        'This is usually temporary — try again in a moment.'
+        'This is usually temporary. Try again in a moment.'
       ),
     };
   }
@@ -272,11 +272,11 @@ const UPLOAD_CODE_DEFAULTS: Partial<
   },
   markdown_likely_lossy: {
     title:
-      'Notion Markdown exports flatten toggles — re-export this page as HTML and the toggles become flashcards.',
+      'Notion Markdown exports flatten toggles. Re-export this page as HTML and the toggles become flashcards.',
   },
   claude_parse_failed: {
     title: 'Something went wrong while making your cards.',
-    detail: 'Try again — if it keeps happening, email support@2anki.net.',
+    detail: 'Try again. If it keeps happening, email support@2anki.net.',
   },
   parser_crash: {
     title: "Couldn't read this file.",

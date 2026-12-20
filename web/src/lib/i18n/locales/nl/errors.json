@@ -11,7 +11,7 @@
     },
     "serviceUnavailable": {
       "title": "De service is nu onbereikbaar.",
-      "detail": "Dit is meestal tijdelijk — probeer het zo weer."
+      "detail": "Dit is meestal tijdelijk. Probeer het zo weer."
     },
     "rateLimited": {
       "title": "Te veel verzoeken.",
@@ -93,11 +93,11 @@
       "detail": "Controleer of de pagina tekst of toggle-blokken bevat en exporteer opnieuw."
     },
     "markdown_likely_lossy": {
-      "title": "Notion Markdown-exports maken toggles plat — exporteer deze pagina als HTML en de toggles worden flashcards."
+      "title": "Notion Markdown-exports maken toggles plat. Exporteer deze pagina als HTML en de toggles worden flashcards."
     },
     "claude_parse_failed": {
       "title": "Er ging iets mis bij het maken van je kaarten.",
-      "detail": "Probeer het opnieuw — als het blijft gebeuren, mail support@2anki.net."
+      "detail": "Probeer het opnieuw. Als het blijft gebeuren, mail support@2anki.net."
     },
     "parser_crash": {
       "title": "Kon dit bestand niet lezen.",

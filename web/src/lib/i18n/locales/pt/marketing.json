@@ -10,7 +10,7 @@
     "step2Title": "Exporte e envie para o 2anki.net",
     "step2Body": "Solte seu zip exportado ou conecte seu workspace do Notion diretamente.",
     "step3Title": "Baixe e importe no Anki",
-    "step3Body": "Seu baralho está pronto — embeds, áudio, imagens e omissões cloze incluídos.",
+    "step3Body": "Seu baralho está pronto: embeds, áudio, imagens e omissões cloze incluídos.",
     "walkthroughPrefix": "Quer o passo a passo completo?",
     "walkthroughLink": "Leia nosso guia",
     "philosophyTitle": "Nossa filosofia",
@@ -28,15 +28,15 @@
     "scopeIn": "No escopo: 2anki.net e seus subdomínios, a API, os fluxos de autenticação, o upload e a conversão de arquivos, os dados dos usuários e o repositório 2anki/server no GitHub.",
     "scopeOut": "Fora do escopo: serviços de terceiros com que integramos (Notion, Stripe, Anthropic, AnkiWeb), engenharia social, ataques físicos, negação de serviço sem uma prova de conceito de amplificação funcional, saída de scanners automáticos sem um exploit reproduzível, cabeçalhos de segurança ausentes ou divulgação de versão sem impacto demonstrado, e achados em forks ou deploys de prévia.",
     "responseTitle": "Tempo de resposta",
-    "responseBody": "Confirmamos o recebimento de relatos em até 5 dias úteis. Buscamos resolver problemas críticos em até 30 dias. Isso é o nosso melhor esforço — o 2anki é uma equipe pequena. Se você não tiver retorno em uma semana, faça um acompanhamento no mesmo endereço.",
+    "responseBody": "Confirmamos o recebimento de relatos em até 5 dias úteis. Buscamos resolver problemas críticos em até 30 dias. Isso é o nosso melhor esforço: o 2anki é uma equipe pequena. Se você não tiver retorno em uma semana, faça um acompanhamento no mesmo endereço.",
     "rewardsTitle": "Recompensas",
     "rewardsBody": "Sem recompensa em dinheiro. Se você quiser ser creditado, diga isso no seu relato e adicionaremos seu nome aos agradecimentos abaixo quando o problema for resolvido.",
     "ackTitle": "Agradecimentos",
-    "ackItem1": " — server-side request forgery na busca de bookmark e mídia do Notion. Corrigido em maio de 2026."
+    "ackItem1": ": server-side request forgery na busca de bookmark e mídia do Notion. Corrigido em maio de 2026."
   },
   "status": {
     "title": "Status",
-    "fallbackPrefix": "API inacessível — verifique ",
+    "fallbackPrefix": "API inacessível. Verifique ",
     "fallbackSuffix": " para atualizações da comunidade.",
     "services": "Serviços",
     "api": "API",
@@ -72,7 +72,7 @@
     "subtitle": "Relate um problema de conversão, tire uma dúvida sobre cobrança ou envie feedback.",
     "sendTitle": "Envie uma mensagem",
     "formLead": "Normalmente respondemos em 24–48 horas.",
-    "sentAlert": "Mensagem enviada. Confira a confirmação na sua caixa de entrada — responda a ela quando quiser para acrescentar algo.",
+    "sentAlert": "Mensagem enviada. Confira a confirmação na sua caixa de entrada. Responda a ela quando quiser para acrescentar algo.",
     "errorPrefix": "Algo deu errado. Tente nos enviar um e-mail diretamente para ",
     "errorSuffix": ".",
     "nameLabel": "Nome",
@@ -94,13 +94,13 @@
     "tip3": "Quaisquer capturas de tela ou mensagens de erro",
     "shareTitle": "Compartilhe seu fluxo de trabalho",
     "sharePrefix": "Fez um vídeo ou tutorial sobre como você usa o 2anki? Envie para ",
-    "shareSuffix": " e vamos destacá-lo na página inicial. Já mostramos tutoriais em inglês, alemão, francês e espanhol — qualquer idioma é bem-vindo."
+    "shareSuffix": " e vamos destacá-lo na página inicial. Já mostramos tutoriais em inglês, alemão, francês e espanhol. Qualquer idioma é bem-vindo."
   },
   "nativeApp": {
     "metaTitle": "2anki para iPhone, iPad e Mac",
     "metaDescription": "Converta suas anotações e arquivos em baralhos do Anki no iPhone, iPad e Mac. Markdown, PDF, Notion, CSV, OPML, Kindle — processados no seu dispositivo. Na App Store para iPhone, iPad e Mac.",
     "pill": "Agora no iPhone, iPad e Mac",
-    "heroBody": "Converta suas anotações em baralhos do Anki no dispositivo em que você estuda — sem precisar de navegador.",
+    "heroBody": "Converta suas anotações em baralhos do Anki no dispositivo em que você estuda, sem precisar de navegador.",
     "caption": "Na App Store para iPhone, iPad e Mac.",
     "comingSoonTitle": "Em breve na App Store",
     "comingSoonBody": "O app chega à App Store em breve. Converta suas anotações na web enquanto isso.",
@@ -116,7 +116,7 @@
     "feature3Body": "Markdown, PDF, exportações do Notion, CSV, OPML e destaques do Kindle chegam todos como um .apkg limpo que você abre direto no Anki.",
     "stepsHeading": "Do arquivo ao baralho em três passos",
     "step1Title": "Solte um arquivo ou cole anotações",
-    "step1Body": "Escolha um arquivo Markdown, PDF, exportação do Notion, CSV ou recorte do Kindle — ou apenas cole texto.",
+    "step1Body": "Escolha um arquivo Markdown, PDF, exportação do Notion, CSV ou recorte do Kindle, ou apenas cole texto.",
     "step2Title": "Veja a prévia dos cartões",
     "step2Body": "Veja cada frente e verso gerados. Ajuste-os antes que saiam do app.",
     "step3Title": "Abra no Anki",
@@ -135,14 +135,14 @@
     "faq5A": "Um só app funciona no iPhone, iPad e Mac. No Mac, instale pela Mac App Store. Uma assinatura Pro acompanha sua Conta Apple em cada dispositivo.",
     "finalTitle": "Transforme seus arquivos em baralhos do Anki",
     "finalBody": "Grátis para começar — converta seu primeiro arquivo em segundos.",
-    "heroShotAlt": "2anki no iPhone — a tela inicial Criar flashcards",
-    "iphoneShot1Alt": "2anki no iPhone — tela inicial Criar flashcards com upload de arquivo por arrastar e soltar",
-    "iphoneShot2Alt": "2anki no iPhone — prompts de chat de IA para criar um baralho a partir de um tema ou das suas anotações",
-    "iphoneShot3Alt": "2anki no iPhone — prévia dos cartões gerados antes de salvar o .apkg",
-    "iphoneShot4Alt": "2anki no iPhone — histórico de conversas de baralhos anteriores",
-    "ipadShot1Alt": "2anki no iPad — Criar flashcards com a barra lateral completa de ferramentas de conversão",
-    "ipadShot2Alt": "2anki no iPad — chat de IA gerando um baralho de capitais europeias",
-    "ipadShot3Alt": "2anki no iPad — sugestões de prompts para o chat de IA"
+    "heroShotAlt": "2anki no iPhone: a tela inicial Criar flashcards",
+    "iphoneShot1Alt": "2anki no iPhone: tela inicial Criar flashcards com upload de arquivo por arrastar e soltar",
+    "iphoneShot2Alt": "2anki no iPhone: prompts de chat de IA para criar um baralho a partir de um tema ou das suas anotações",
+    "iphoneShot3Alt": "2anki no iPhone: prévia dos cartões gerados antes de salvar o .apkg",
+    "iphoneShot4Alt": "2anki no iPhone: histórico de conversas de baralhos anteriores",
+    "ipadShot1Alt": "2anki no iPad: Criar flashcards com a barra lateral completa de ferramentas de conversão",
+    "ipadShot2Alt": "2anki no iPad: chat de IA gerando um baralho de capitais europeias",
+    "ipadShot3Alt": "2anki no iPad: sugestões de prompts para o chat de IA"
   },
   "notionLanding": {
     "metaTitle": "Transforme páginas do Notion em flashcards do Anki | 2anki",
@@ -174,12 +174,12 @@
     "manageSubscription": "Gerencie ou cancele sua assinatura"
   },
   "trustNote": {
-    "compact": "Independente e open source desde 2020, construído por seus colaboradores — financiado por assinantes, não por investidores.",
+    "compact": "Independente e open source desde 2020, construído por seus colaboradores, financiado por assinantes, não por investidores.",
     "fullPrefix": "Independente desde 2020. Construído por ",
-    "fullSuffix": " e seus colaboradores, e financiado por quem usa — não por investidores."
+    "fullSuffix": " e seus colaboradores, e financiado por quem usa, não por investidores."
   },
   "feedback": {
-    "thanks": "Obrigado — feedback recebido.",
+    "thanks": "Obrigado. Feedback recebido.",
     "prompt": "Como está sua experiência?",
     "ratingEnraged": "Furioso",
     "ratingSkeptical": "Cético",
@@ -197,8 +197,8 @@
     "dismiss": "Dispensar",
     "useThis": "Eu usaria isto",
     "recording": "Registrando seu interesse",
-    "noted": "Anotado — avisamos você se construirmos.",
-    "thanksAdded": "Obrigado — adicionado à nota.",
+    "noted": "Anotado. Avisamos você se construirmos.",
+    "thanksAdded": "Obrigado. Adicionado à nota.",
     "whatUseful": "O que tornaria isto útil?",
     "inputPlaceholder": "Uma linha já basta.",
     "send": "Enviar",

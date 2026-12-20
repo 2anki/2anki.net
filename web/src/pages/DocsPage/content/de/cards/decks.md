@@ -3,7 +3,7 @@ title: Was ist ein Deck?
 description: Wie 2anki eine Notion-Seite oder -Datenbank in ein Anki-Deck verwandelt und wie du änderst, welche Blöcke eins erzeugen.
 ---
 
-Ein **Deck** ist ein Beutel voller Karteikarten in Anki. Jede Karte, die du lernst, liegt in genau einem Deck. Wenn 2anki eine Notion-Seite liest, muss es entscheiden, wo ein Deck endet und das nächste beginnt — das ist eine _Deck-Grenze_.
+Ein **Deck** ist ein Beutel voller Karteikarten in Anki. Jede Karte, die du lernst, liegt in genau einem Deck. Wenn 2anki eine Notion-Seite liest, muss es entscheiden, wo ein Deck endet und das nächste beginnt. Das ist eine _Deck-Grenze_.
 
 **Plan:** Kostenlos
 
@@ -11,8 +11,8 @@ Ein **Deck** ist ein Beutel voller Karteikarten in Anki. Jede Karte, die du lern
 
 Standardmäßig erzeugen zwei Notion-Blocktypen eine Deck-Grenze:
 
-- **page** — jede Notion-Seite ist ihr eigenes Deck.
-- **database** — jede Notion-Datenbank ist ihr eigenes Deck.
+- **page**: jede Notion-Seite ist ihr eigenes Deck.
+- **database**: jede Notion-Datenbank ist ihr eigenes Deck.
 
 Wenn du 2anki also auf eine Seite namens _Pharmacology_ zeigst, die eine Unterseite _Antibiotics_ enthält, bekommst du ein Deck namens _Pharmacology_ und ein Unterdeck namens _Antibiotics_. Karten unter jeder Überschrift oder jedem Toggle landen im passenden Deck.
 
@@ -26,7 +26,7 @@ Regeln gelten jeweils für **eine Notion-Seite**. Um die Deck-Grenzen zu ändern
 2. Klick auf das **Settings** (Zahnrad)-Symbol daneben.
 3. Unter **Decks and sub-decks → Deck boundaries** schaltest du die Blocktypen um.
 
-Die unterstützten Grenztypen sind `page` und `database`. Wähle mindestens einen — wenn du beide abwählst, nutzt 2anki den Standard, um ein leeres Deck zu vermeiden.
+Die unterstützten Grenztypen sind `page` und `database`. Wähle mindestens einen. Wenn du beide abwählst, nutzt 2anki den Standard, um ein leeres Deck zu vermeiden.
 
 | Auswahl                        | Was du bekommst                                                           |
 | ------------------------------ | ------------------------------------------------------------------------- |

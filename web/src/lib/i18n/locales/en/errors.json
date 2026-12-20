@@ -11,7 +11,7 @@
     },
     "serviceUnavailable": {
       "title": "The service is unreachable right now.",
-      "detail": "This is usually temporary — try again in a moment."
+      "detail": "This is usually temporary. Try again in a moment."
     },
     "rateLimited": {
       "title": "Too many requests.",
@@ -93,11 +93,11 @@
       "detail": "Check the page has text or toggle blocks, then export again."
     },
     "markdown_likely_lossy": {
-      "title": "Notion Markdown exports flatten toggles — re-export this page as HTML and the toggles become flashcards."
+      "title": "Notion Markdown exports flatten toggles. Re-export this page as HTML and the toggles become flashcards."
     },
     "claude_parse_failed": {
       "title": "Something went wrong while making your cards.",
-      "detail": "Try again — if it keeps happening, email support@2anki.net."
+      "detail": "Try again. If it keeps happening, email support@2anki.net."
     },
     "parser_crash": {
       "title": "Couldn't read this file.",

@@ -3,7 +3,7 @@ title: Card types
 description: The four card shapes 2anki makes, and when each fires.
 ---
 
-2anki produces four card shapes. Which one you get depends on what's in your source — bold text in a toggle's title becomes a typed answer, code becomes a cloze, a checked option in a toggle becomes an MCQ, and everything else stays as a basic front/back card.
+2anki produces four card shapes. Which one you get depends on what's in your source: bold text in a toggle's title becomes a typed answer, code becomes a cloze, a checked option in a toggle becomes an MCQ, and everything else stays as a basic front/back card.
 
 **Plan:** Free (all four card types work on every plan)
 
@@ -31,7 +31,7 @@ In HTML:
 </details>
 ```
 
-You also get **Basic and Reversed** as a card option — that creates the front/back card and a second card with front and back swapped. Useful for vocabulary. See [Card options](/documentation/cards/card-options/).
+You also get **Basic and Reversed** as a card option, that creates the front/back card and a second card with front and back swapped. Useful for vocabulary. See [Card options](/documentation/cards/card-options/).
 
 ### Reverse only some cards
 
@@ -83,7 +83,7 @@ Code inside the toggle's content can become the cloze too. When the markers are 
 </details>
 ```
 
-Tables and bulleted lists inside the toggle keep their structure in the resulting card. This is controlled by the **Inline code toggles become cloze** card option, which is off by default and needs **Cloze Deletion** turned on. Leave it off and a toggle with inline code in its body stays a basic card — heading on the front, content on the back.
+Tables and bulleted lists inside the toggle keep their structure in the resulting card. This is controlled by the **Inline code toggles become cloze** card option, which is off by default and needs **Cloze Deletion** turned on. Leave it off and a toggle with inline code in its body stays a basic card: heading on the front, content on the back.
 
 A toggle nested inside another toggle is normally answer text for the parent card, so inline code in its title shows as code on the parent's back rather than becoming a cloze. Turn on **Nested toggles with inline code become their own cards** (off by default, needs **Cloze Deletion**) and each nested toggle whose title has inline code becomes its own cloze card, while the parent card keeps that title as bold text:
 
@@ -109,7 +109,7 @@ You can also use Anki's native cloze syntax directly when you want explicit numb
 {{c1::Canberra::city}} was founded in {{c2::1913::year}}
 ```
 
-The **Cloze Deletion** card option controls whether code-as-cloze fires — it's on by default. See [HTML](/documentation/cards/html/) and [Markdown and Obsidian](/documentation/cards/markdown/) for more examples.
+The **Cloze Deletion** card option controls whether code-as-cloze fires. It's on by default. See [HTML](/documentation/cards/html/) and [Markdown and Obsidian](/documentation/cards/markdown/) for more examples.
 
 ## Input
 
@@ -129,13 +129,13 @@ Turn on **Treat Bold Text as Input** in card options. Then bold text in the togg
 
 Bold text on the back doesn't make a typed answer: with **Cloze Deletion** on, the default, the card stays basic. One exception, for uploaded files: turn **Cloze Deletion** off and a short back on one line, 40 characters or fewer, becomes the answer to type, bold or not.
 
-Best for facts where exact spelling matters — dates, names, equation results. Skip it for definitions or anything where wording can vary.
+Best for facts where exact spelling matters: dates, names, equation results. Skip it for definitions or anything where wording can vary.
 
 ## Multiple choice
 
 MCQ cards show a vignette plus 2–7 options; on the back, the correct option highlights green and the explanation reveals.
 
-Author one by making a Notion toggle whose title is the question. Inside the toggle, add a to-do block per option (`/to-do`) and check exactly one — or add a bulleted list and bold exactly one option's full text. The checked or bolded option is the correct answer.
+Author one by making a Notion toggle whose title is the question. Inside the toggle, add a to-do block per option (`/to-do`) and check exactly one, or add a bulleted list and bold exactly one option's full text. The checked or bolded option is the correct answer.
 
 In Notion's markdown shortcuts:
 
