@@ -12,14 +12,17 @@ import {
   MemoryRouter,
   Route,
   Routes,
+  useLocation,
   useNavigate,
   type NavigateFunction,
 } from 'react-router-dom';
+import { HelmetProvider } from 'react-helmet-async';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import '@testing-library/jest-dom';
 import { vi, type Mock } from 'vitest';
 
 import { HomePage } from './HomePage';
+import { UploadPage } from '../UploadPage/UploadPage';
 import { getAiGift, type AiGiftStatus } from '../../lib/backend/aiGift';
 import { getUserLocals } from '../../lib/backend/getUserLocals';
 import { mockDevice } from '../../test/mockDevice';
@@ -1116,5 +1119,89 @@ describe('HomePage canonical', () => {
       navigate(-1);
     });
     expect(canonicalHrefs()).toEqual(['https://2anki.net/']);
+  });
+});
+
+describe('HomePage canonical for a signed-in visitor', () => {
+  withPrerenderedCanonical(canonicalUrl('/app'));
+
+  beforeEach(() => {
+    vi.mocked(getUserLocals).mockResolvedValue({
+      ...SIGNED_OUT_LOCALS,
+      user: {
+        id: 1,
+        name: 'Test learner',
+        email: 'learner@example.com',
+        patreon: false,
+      },
+    } as Awaited<ReturnType<typeof getUserLocals>>);
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => Promise.reject(new TypeError('offline')))
+    );
+  });
+
+  afterEach(() => {
+    vi.mocked(getUserLocals).mockResolvedValue(SIGNED_OUT_LOCALS);
+    vi.unstubAllGlobals();
+  });
+
+  it('redirects to upload and leaves only the upload canonical', async () => {
+    const canonicalCounts: number[] = [];
+    const observer = new MutationObserver(() => {
+      canonicalCounts.push(canonicalHrefs().length);
+    });
+    observer.observe(document.head, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+    });
+    let pathname = '';
+    function LocationProbe() {
+      pathname = useLocation().pathname;
+      return null;
+    }
+
+    const { unmount } = render(
+      <HelmetProvider>
+        <QueryClientProvider
+          client={
+            new QueryClient({ defaultOptions: { queries: { retry: false } } })
+          }
+        >
+          <MemoryRouter initialEntries={['/']}>
+            <LocationProbe />
+            <Routes>
+              <Route
+                path="/"
+                element={
+                  <HomePage setErrorMessage={vi.fn()} isLoggedIn={true} />
+                }
+              />
+              <Route
+                path="/upload"
+                element={<UploadPage setErrorMessage={vi.fn()} />}
+              />
+            </Routes>
+          </MemoryRouter>
+        </QueryClientProvider>
+      </HelmetProvider>
+    );
+
+    await screen.findByRole('heading', {
+      level: 1,
+      name: 'Turn your notes into Anki flashcards',
+    });
+    await waitFor(() =>
+      expect(canonicalHrefs()).toEqual(['https://2anki.net/upload/'])
+    );
+    expect(pathname).toBe('/upload/');
+    await act(async () => {});
+    observer.disconnect();
+    expect(canonicalCounts.length).toBeGreaterThan(0);
+    expect(Math.max(...canonicalCounts)).toBeLessThanOrEqual(1);
+
+    unmount();
+    expect(canonicalHrefs()).toEqual([]);
   });
 });

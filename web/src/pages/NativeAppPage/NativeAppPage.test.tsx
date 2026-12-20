@@ -165,7 +165,7 @@ describe('NativeAppPage', () => {
       const ogUrls = Array.from(
         document.head.querySelectorAll('meta[property="og:url"]')
       ).map((meta) => meta.getAttribute('content'));
-      expect(new Set(ogUrls)).toEqual(new Set([PRERENDERED_URL]));
+      expect(ogUrls).toEqual([PRERENDERED_URL]);
     });
   });
 
