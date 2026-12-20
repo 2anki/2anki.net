@@ -36,6 +36,7 @@ const makeRepo = (
     touchLastActiveAt: vi.fn(async () => undefined),
     reservedPorts: vi.fn(async () => []),
     listIdleSince: vi.fn(async () => []),
+    replaceContainer: vi.fn(async () => undefined),
     ...overrides,
   }) as Mocked<AnkifyClientsRepositoryInterface>;
 
@@ -360,6 +361,153 @@ describe('RacService.respin', () => {
 
     expect(client.session_url).not.toBeNull();
     expect(tokens.insert).toHaveBeenCalledTimes(1);
+  });
+});
+
+const deadClient = (): AnkifyClient => ({
+  id: 5,
+  owner: 42,
+  container_id: 'container-old',
+  container_name: 'old',
+  anki_port: 20007,
+  vnc_port: 0,
+  novnc_port: 22007,
+  anki_connect_api_key: 'old-key',
+  status: 'active',
+  created_at: new Date(),
+  last_active_at: new Date(),
+});
+
+const oldContainer = (
+  inspect: () => Promise<unknown>
+): Mocked<DockerContainerLike> =>
+  ({
+    id: 'container-old',
+    start: vi.fn(async () => undefined),
+    inspect: vi.fn(inspect),
+    stop: vi.fn(async () => undefined),
+    remove: vi.fn(async () => undefined),
+  }) as unknown as Mocked<DockerContainerLike>;
+
+const dockerWith = (
+  old: DockerContainerLike,
+  fresh: DockerContainerLike = makeContainer('container-new', '/fresh')
+): Mocked<DockerLike> =>
+  makeDocker(
+    {
+      getContainer: vi.fn((id: string) =>
+        id === old.id ? old : fresh
+      ) as Mocked<DockerLike>['getContainer'],
+    },
+    fresh
+  );
+
+const goneError = () =>
+  Object.assign(new Error('no such container'), {
+    statusCode: 404,
+  });
+
+describe('RacService.restartStoppedContainer', () => {
+  test('leaves a running container alone even when AnkiConnect did not answer', async () => {
+    const old = oldContainer(async () => ({ State: { Running: true } }));
+    const repo = makeRepo();
+    const docker = dockerWith(old);
+    const { service } = makeService(repo, docker);
+
+    const outcome = await service.restartStoppedContainer(deadClient());
+
+    expect(outcome).toBe('running');
+    expect(old.stop).not.toHaveBeenCalled();
+    expect(old.remove).not.toHaveBeenCalled();
+    expect(docker.createContainer).not.toHaveBeenCalled();
+    expect(repo.replaceContainer).not.toHaveBeenCalled();
+  });
+
+  test('starts a new container on the same row, ports and data volume when the old one is gone', async () => {
+    const old = oldContainer(async () => {
+      throw goneError();
+    });
+    const repo = makeRepo();
+    const docker = dockerWith(old);
+    const { service } = makeService(repo, docker);
+
+    const outcome = await service.restartStoppedContainer(deadClient());
+
+    expect(outcome).toBe('restarted');
+    const args = (docker.createContainer as Mock).mock.calls[0][0] as {
+      Env: string[];
+      HostConfig: {
+        AutoRemove: boolean;
+        Memory: number;
+        Mounts: { Type: string; Source: string; Target: string }[];
+        PortBindings: Record<string, { HostIp: string; HostPort: string }[]>;
+      };
+    };
+    expect(args.HostConfig.Mounts).toEqual([
+      { Type: 'volume', Source: 'ankify-rac-owner-42-data', Target: '/data' },
+    ]);
+    expect(args.HostConfig.Memory).toBe(1536 * 1024 * 1024);
+    expect(args.HostConfig.PortBindings['8765/tcp'][0].HostPort).toBe('20007');
+    expect(args.HostConfig.PortBindings['6081/tcp'][0].HostPort).toBe('22007');
+    const envKey = args.Env[0].split('=', 2)[1];
+    expect(envKey).toMatch(/^[A-Za-z0-9_-]{43}$/);
+    expect(repo.replaceContainer).toHaveBeenCalledWith(5, {
+      container_id: 'container-new',
+      container_name: 'fresh',
+      anki_connect_api_key: envKey,
+    });
+    expect(repo.deleteById).not.toHaveBeenCalled();
+    expect(repo.create).not.toHaveBeenCalled();
+    expect(old.remove).not.toHaveBeenCalled();
+  });
+
+  test('removes a stopped container without its volumes before starting the new one', async () => {
+    const old = oldContainer(async () => ({ State: { Running: false } }));
+    const repo = makeRepo();
+    const docker = dockerWith(old);
+    const { service } = makeService(repo, docker);
+
+    const outcome = await service.restartStoppedContainer(deadClient());
+
+    expect(outcome).toBe('restarted');
+    expect(old.remove).toHaveBeenCalledWith({ force: true });
+    expect(old.remove.mock.invocationCallOrder[0]).toBeLessThan(
+      (docker.createContainer as Mock).mock.invocationCallOrder[0]
+    );
+  });
+
+  test('does not touch the container when Docker cannot say whether it runs', async () => {
+    const old = oldContainer(async () => {
+      throw Object.assign(new Error('socket hang up'), { statusCode: 500 });
+    });
+    const repo = makeRepo();
+    const docker = dockerWith(old);
+    const { service } = makeService(repo, docker);
+
+    await expect(
+      service.restartStoppedContainer(deadClient())
+    ).rejects.toBeInstanceOf(DockerUnavailableError);
+    expect(old.remove).not.toHaveBeenCalled();
+    expect(docker.createContainer).not.toHaveBeenCalled();
+  });
+
+  test('removes the new container when the row cannot be updated', async () => {
+    const old = oldContainer(async () => {
+      throw goneError();
+    });
+    const fresh = makeContainer('container-new', '/fresh');
+    const repo = makeRepo({
+      replaceContainer: vi.fn(async () => {
+        throw new Error('db down');
+      }),
+    });
+    const docker = dockerWith(old, fresh);
+    const { service } = makeService(repo, docker);
+
+    await expect(service.restartStoppedContainer(deadClient())).rejects.toThrow(
+      'db down'
+    );
+    expect(fresh.remove).toHaveBeenCalledWith({ force: true });
   });
 });
 

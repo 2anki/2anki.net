@@ -1,6 +1,9 @@
 import { AnkifyNotionSubscriptionsRepositoryInterface } from '../../../data_layer/ankify/AnkifyNotionSubscriptionsRepository';
 import { NoActiveAnkifyClientError } from '../../../usecases/ankify/SendUploadToRacUseCase';
-import { SyncNotionPageToRacUseCase } from '../../../usecases/ankify/SyncNotionPageToRacUseCase';
+import {
+  SyncNotionPageToRacUseCase,
+  isAnkifyClientOfflineSkip,
+} from '../../../usecases/ankify/SyncNotionPageToRacUseCase';
 import { shouldSkipLapsedOfflinePoll } from '../offlineBackoff';
 
 export const ANKIFY_POLLING_INTERVAL_MS = 5 * 60 * 1000;
@@ -17,12 +20,17 @@ export const scheduleAnkifyPolling = (
     intervalMs?: number;
     noClientRetryIntervalMs?: number;
     refreshTopLevelPagesForOwner?: (owner: number) => Promise<void> | void;
+    restartStoppedClient?: (
+      owner: number,
+      subscriptionId: number
+    ) => Promise<unknown>;
   } = {}
 ): NodeJS.Timeout => {
   const intervalMs = options.intervalMs ?? ANKIFY_POLLING_INTERVAL_MS;
   const noClientRetryIntervalMs =
     options.noClientRetryIntervalMs ?? NO_CLIENT_RETRY_INTERVAL_MS;
   const refreshTopLevelPagesForOwner = options.refreshTopLevelPagesForOwner;
+  const restartStoppedClient = options.restartStoppedClient;
   // A subscription with no provisioned Anki client fails every 5-minute tick
   // the same way until someone provisions one — a state, not an incident.
   // One info line per subscription per boot instead of an error per tick
@@ -78,13 +86,33 @@ export const scheduleAnkifyPolling = (
     ) {
       return 'skipped';
     }
-    await useCase.execute({
+    const outcome = await useCase.execute({
       owner: sub.owner,
       notionPageId: sub.notion_page_id,
       knownObjectType: current.notion_object_type ?? null,
       trigger: 'polling',
     });
+    if (outcome != null && isAnkifyClientOfflineSkip(outcome)) {
+      await restartIfStopped(sub.owner, outcome.subscriptionId);
+    }
     return 'attempted';
+  };
+
+  const restartIfStopped = async (
+    owner: number,
+    subscriptionId: number | null
+  ): Promise<void> => {
+    if (restartStoppedClient == null || subscriptionId == null) {
+      return;
+    }
+    try {
+      await restartStoppedClient(owner, subscriptionId);
+    } catch (error) {
+      console.error(
+        `[ankify-polling] restart check failed for subscription ${subscriptionId}`,
+        error
+      );
+    }
   };
 
   const refreshOwnerOnce = async (

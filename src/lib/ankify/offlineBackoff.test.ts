@@ -1,4 +1,6 @@
 import {
+  ANKI_CLIENT_RESTARTING_MESSAGE,
+  ANKI_CLIENT_RESTART_FAILED_MESSAGE,
   LAPSED_RETRY_INTERVAL_MS,
   OFFLINE_LAPSE_MS,
   shouldSkipLapsedOfflinePoll,
@@ -77,5 +79,21 @@ describe('shouldSkipLapsedOfflinePoll', () => {
   it('polls when the subscription was never polled before', () => {
     const sub = { ...lapsedSubscription(), last_polled_at: null };
     expect(shouldSkipLapsedOfflinePoll(sub, NOW)).toBe(false);
+  });
+
+  it('polls on the next tick after a restart so the new container stays in use', () => {
+    const sub = {
+      ...lapsedSubscription(),
+      last_error: ANKI_CLIENT_RESTARTING_MESSAGE,
+    };
+    expect(shouldSkipLapsedOfflinePoll(sub, NOW)).toBe(false);
+  });
+
+  it('keeps the hourly backoff after a failed restart', () => {
+    const sub = {
+      ...lapsedSubscription(),
+      last_error: ANKI_CLIENT_RESTART_FAILED_MESSAGE,
+    };
+    expect(shouldSkipLapsedOfflinePoll(sub, NOW)).toBe(true);
   });
 });

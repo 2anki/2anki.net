@@ -27,6 +27,7 @@ export const ADVISORY_LOCK_NAMESPACES = {
   userPassGrants: 21008,
   aiUsageSettlement: 21011,
   ankifySync: 21013,
+  ankifyClientRestart: 21014,
 } as const;
 
 export type ExclusiveRun<T> =

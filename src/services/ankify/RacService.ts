@@ -45,7 +45,7 @@ interface DockerContainerSummary {
 export interface DockerContainerLike {
   id: string;
   start(): Promise<unknown>;
-  inspect(): Promise<{ Name?: string } | { Name: string }>;
+  inspect(): Promise<{ Name?: string; State?: { Running?: boolean } }>;
   stop(): Promise<unknown>;
   remove(opts?: { force?: boolean }): Promise<unknown>;
 }
@@ -77,6 +77,10 @@ export interface AnkifyClientView extends AnkifyClient {
   session_url: string | null;
   has_active_session: boolean;
 }
+
+export type ContainerRestart = 'running' | 'restarted';
+
+type ContainerState = 'running' | 'stopped' | 'gone';
 
 export interface ProvisionResult {
   client: AnkifyClientView;
@@ -269,6 +273,60 @@ export class RacService {
       client: { ...client, session_url: sessionUrl, has_active_session: true },
       created: true,
     };
+  }
+
+  async restartStoppedContainer(
+    client: AnkifyClient
+  ): Promise<ContainerRestart> {
+    const old = this.docker.getContainer(client.container_id);
+    const state = await this.containerState(old);
+    if (state === 'running') {
+      return 'running';
+    }
+    if (state === 'stopped') {
+      await old.remove({ force: true }).catch(() => undefined);
+    }
+
+    const ankiConnectApiKey = generateAnkiConnectApiKey();
+    const container = await this.createAndStartContainer(
+      client.anki_port,
+      client.novnc_port,
+      ankifyVolumeNameForOwner(client.owner),
+      ankiConnectApiKey
+    );
+    const inspect = await container
+      .inspect()
+      .catch(() => ({ Name: undefined }));
+    try {
+      await this.repo.replaceContainer(client.id, {
+        container_id: container.id,
+        container_name: stripLeadingSlash(inspect.Name),
+        anki_connect_api_key: ankiConnectApiKey,
+      });
+    } catch (error) {
+      await container.remove({ force: true }).catch(() => undefined);
+      throw error;
+    }
+    console.info(
+      '[ankify-restart] restarted stopped container for client id=%d container=%s',
+      client.id,
+      container.id
+    );
+    return 'restarted';
+  }
+
+  private async containerState(
+    container: DockerContainerLike
+  ): Promise<ContainerState> {
+    try {
+      const inspect = await container.inspect();
+      return inspect.State?.Running === false ? 'stopped' : 'running';
+    } catch (error) {
+      if ((error as { statusCode?: number }).statusCode === 404) {
+        return 'gone';
+      }
+      throw new DockerUnavailableError(error);
+    }
   }
 
   async reapIdle(thresholdMs: number): Promise<{ stopped: number[] }> {

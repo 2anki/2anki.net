@@ -2,7 +2,11 @@ import { vi, type Mocked } from 'vitest';
 import { scheduleAnkifyPolling } from './scheduleAnkifyPolling';
 import { AnkifyNotionSubscriptionsRepositoryInterface } from '../../../data_layer/ankify/AnkifyNotionSubscriptionsRepository';
 import { NoActiveAnkifyClientError } from '../../../usecases/ankify/SendUploadToRacUseCase';
-import { SyncNotionPageToRacUseCase } from '../../../usecases/ankify/SyncNotionPageToRacUseCase';
+import {
+  AnkifyClientOfflineSkip,
+  SyncNotionPageToRacUseCase,
+} from '../../../usecases/ankify/SyncNotionPageToRacUseCase';
+import { ANKI_CLIENT_RESTARTING_MESSAGE } from '../offlineBackoff';
 import { AnkifyNotionSubscription } from '../../../entities/ankify';
 
 const sampleSubscription = (
@@ -407,5 +411,108 @@ describe('scheduleAnkifyPolling', () => {
     clearInterval(timer);
     errorSpy.mockRestore();
     infoSpy.mockRestore();
+  });
+
+  test('asks for a restart when a poll finds the Anki client offline', async () => {
+    const subscriptions = makeSubscriptions();
+    const useCase = makeUseCase();
+    const sub = sampleSubscription({ id: 11, notion_page_id: 'offline' });
+    subscriptions.listEnabled.mockResolvedValue([sub]);
+    subscriptions.findByOwnerAndPageId.mockResolvedValue(sub);
+    useCase.execute.mockResolvedValue(new AnkifyClientOfflineSkip(11));
+    const restartStoppedClient = vi.fn(async () => undefined);
+
+    const timer = scheduleAnkifyPolling(
+      subscriptions,
+      useCase as unknown as SyncNotionPageToRacUseCase,
+      { intervalMs: 5, restartStoppedClient }
+    );
+
+    await waitForTick();
+
+    expect(restartStoppedClient).toHaveBeenCalledWith(42, 11);
+    clearInterval(timer);
+  });
+
+  test('does not ask for a restart after a poll that reached Anki', async () => {
+    const subscriptions = makeSubscriptions();
+    const useCase = makeUseCase();
+    const sub = sampleSubscription({ id: 12, notion_page_id: 'online' });
+    subscriptions.listEnabled.mockResolvedValue([sub]);
+    subscriptions.findByOwnerAndPageId.mockResolvedValue(sub);
+    const restartStoppedClient = vi.fn(async () => undefined);
+
+    const timer = scheduleAnkifyPolling(
+      subscriptions,
+      useCase as unknown as SyncNotionPageToRacUseCase,
+      { intervalMs: 5, restartStoppedClient }
+    );
+
+    await waitForTick();
+
+    expect(useCase.execute).toHaveBeenCalled();
+    expect(restartStoppedClient).not.toHaveBeenCalled();
+    clearInterval(timer);
+  });
+
+  test('a restart that throws is logged and the tick moves on to the next subscription', async () => {
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const subscriptions = makeSubscriptions();
+    const useCase = makeUseCase();
+    const first = sampleSubscription({ id: 13, notion_page_id: 'first' });
+    const second = sampleSubscription({ id: 14, notion_page_id: 'second' });
+    subscriptions.listEnabled.mockResolvedValue([first, second]);
+    subscriptions.findByOwnerAndPageId.mockImplementation(
+      async (_owner, pageId) => (pageId === 'first' ? first : second)
+    );
+    useCase.execute.mockResolvedValueOnce(new AnkifyClientOfflineSkip(13));
+    const restartStoppedClient = vi.fn(async () => {
+      throw new Error('db down');
+    });
+
+    const timer = scheduleAnkifyPolling(
+      subscriptions,
+      useCase as unknown as SyncNotionPageToRacUseCase,
+      { intervalMs: 5, restartStoppedClient }
+    );
+
+    await waitForTick();
+
+    expect(useCase.execute).toHaveBeenCalledWith(
+      expect.objectContaining({ notionPageId: 'second' })
+    );
+    expect(errorSpy).toHaveBeenCalledWith(
+      '[ankify-polling] restart check failed for subscription 13',
+      expect.any(Error)
+    );
+    clearInterval(timer);
+    errorSpy.mockRestore();
+  });
+
+  test('polls a lapsed subscription on the next tick after its client was restarted', async () => {
+    const subscriptions = makeSubscriptions();
+    const useCase = makeUseCase();
+    const restarted = sampleSubscription({
+      id: 15,
+      notion_page_id: 'restarted',
+      last_error: ANKI_CLIENT_RESTARTING_MESSAGE,
+      last_synced_at: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000),
+      last_polled_at: new Date(Date.now() - 5 * 60 * 1000),
+    });
+    subscriptions.listEnabled.mockResolvedValue([restarted]);
+    subscriptions.findByOwnerAndPageId.mockResolvedValue(restarted);
+
+    const timer = scheduleAnkifyPolling(
+      subscriptions,
+      useCase as unknown as SyncNotionPageToRacUseCase,
+      { intervalMs: 5 }
+    );
+
+    await waitForTick();
+
+    expect(useCase.execute).toHaveBeenCalledWith(
+      expect.objectContaining({ notionPageId: 'restarted' })
+    );
+    clearInterval(timer);
   });
 });

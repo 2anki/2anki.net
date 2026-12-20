@@ -44,6 +44,8 @@
       "updateFailed": "Kon niet bijwerken. Probeer het zo weer."
     },
     "offlineError": "Anki-client offline — probeert het bij de volgende tick opnieuw",
+    "offlineRestarting": "Anki is gestopt, we starten het opnieuw. Je volgende synchronisatie loopt over een paar minuten.",
+    "offlineRestartFailed": "Anki is gestopt en we konden het niet opnieuw starten. We proberen het over ongeveer een uur opnieuw.",
     "lastCheckFailed": "Laatste check mislukt — we proberen het zo weer",
     "reconnectNeeded": "Gepauzeerd: Notion moet opnieuw worden gekoppeld",
     "reconnectNotion": "Notion opnieuw koppelen",

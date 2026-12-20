@@ -44,6 +44,8 @@
       "updateFailed": "Couldn't update. Try again in a moment."
     },
     "offlineError": "Anki client offline — will retry next tick",
+    "offlineRestarting": "Anki stopped, so we're restarting it. Your next sync runs in a few minutes.",
+    "offlineRestartFailed": "Anki stopped and we couldn't restart it. We'll try again in about an hour.",
     "lastCheckFailed": "Last check failed — we'll try again soon",
     "reconnectNeeded": "Paused — Notion needs to be reconnected",
     "reconnectNotion": "Reconnect Notion",

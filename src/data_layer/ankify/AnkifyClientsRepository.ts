@@ -18,6 +18,13 @@ export interface AnkifyClientsRepositoryInterface {
   touchLastActiveAt(id: number): Promise<void>;
   reservedPorts(): Promise<number[]>;
   listIdleSince(cutoff: Date): Promise<AnkifyClient[]>;
+  replaceContainer(id: number, container: ReplacementContainer): Promise<void>;
+}
+
+export interface ReplacementContainer {
+  container_id: string;
+  container_name: string | null;
+  anki_connect_api_key: string;
 }
 
 export class AnkifyClientsRepository implements AnkifyClientsRepositoryInterface {
@@ -94,5 +101,19 @@ export class AnkifyClientsRepository implements AnkifyClientsRepositoryInterface
       .select('*')
       .where({ status: 'active' })
       .andWhere('last_active_at', '<', cutoff);
+  }
+
+  async replaceContainer(
+    id: number,
+    container: ReplacementContainer
+  ): Promise<void> {
+    await this.database(TABLE)
+      .update({
+        container_id: container.container_id,
+        container_name: container.container_name,
+        anki_connect_api_key: container.anki_connect_api_key,
+        last_active_at: this.database.fn.now(),
+      })
+      .where({ id, status: 'active' });
   }
 }

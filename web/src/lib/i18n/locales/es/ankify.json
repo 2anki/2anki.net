@@ -44,6 +44,8 @@
       "updateFailed": "No se pudo actualizar. Inténtalo de nuevo en un momento."
     },
     "offlineError": "Cliente de Anki sin conexión — se reintentará en el próximo ciclo",
+    "offlineRestarting": "Anki se detuvo, así que lo estamos reiniciando. Tu próxima sincronización será en unos minutos.",
+    "offlineRestartFailed": "Anki se detuvo y no pudimos reiniciarlo. Lo volveremos a intentar en aproximadamente una hora.",
     "lastCheckFailed": "La última comprobación falló — lo intentaremos pronto",
     "reconnectNeeded": "En pausa: hay que volver a conectar Notion",
     "reconnectNotion": "Volver a conectar Notion",

@@ -1,0 +1,6 @@
+{
+  "id": "2026-12-20-ankify-restart-stopped-anki",
+  "date": "2026-12-20",
+  "type": "fix",
+  "title": "Auto Sync restarts your hosted Anki on its own after it stops, keeping your collection"
+}
