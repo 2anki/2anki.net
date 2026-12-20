@@ -35,8 +35,10 @@ export interface DownloadPageViewModel {
 
 const WORKSPACE_ID_PATTERN = /^[A-Za-z0-9_-]{1,64}$/;
 
+const SPOOL_DIR_NAME = 'download-spool';
+
 function isValidWorkspaceId(id: string): boolean {
-  return WORKSPACE_ID_PATTERN.test(id);
+  return WORKSPACE_ID_PATTERN.test(id) && id !== SPOOL_DIR_NAME;
 }
 
 const withApkgExtension = (name: string): string =>
@@ -218,7 +220,7 @@ class DownloadController {
     res: Response,
     owner: unknown
   ) {
-    const spoolDir = path.join(process.env.WORKSPACE_BASE!, 'download-spool');
+    const spoolDir = path.join(process.env.WORKSPACE_BASE!, SPOOL_DIR_NAME);
     const spoolPath = path.join(spoolDir, `${randomUUID()}.apkg`);
     const discardSpool = () =>
       fs.promises.rm(spoolPath, { force: true }).catch(() => undefined);

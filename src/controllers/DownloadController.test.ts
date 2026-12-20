@@ -1266,3 +1266,49 @@ describe('DownloadController.getAnonymousRecovery', () => {
     expect(res.status).toHaveBeenCalledWith(503);
   });
 });
+
+describe('DownloadController workspace routes and the download spool', () => {
+  let workspaceBase: string;
+  let originalWorkspaceBase: string | undefined;
+
+  beforeEach(() => {
+    workspaceBase = fs.mkdtempSync(path.join(os.tmpdir(), 'reserved-test-'));
+    originalWorkspaceBase = process.env.WORKSPACE_BASE;
+    process.env.WORKSPACE_BASE = workspaceBase;
+    const spool = path.join(workspaceBase, 'download-spool');
+    fs.mkdirSync(spool);
+    fs.writeFileSync(path.join(spool, 'in-flight.apkg'), 'private deck');
+  });
+
+  afterEach(() => {
+    fs.rmSync(workspaceBase, { recursive: true, force: true });
+    if (originalWorkspaceBase === undefined) {
+      delete process.env.WORKSPACE_BASE;
+    } else {
+      process.env.WORKSPACE_BASE = originalWorkspaceBase;
+    }
+  });
+
+  it.each(['getDownloadPage', 'getLocalFile', 'getBulkDownload'] as const)(
+    '%s answers 404 for the spool folder',
+    async (handler) => {
+      const controller = new DownloadController(makeService() as never);
+      const req = {
+        params: { id: 'download-spool', filename: 'in-flight.apkg' },
+      } as unknown as Request;
+      const res = {
+        send: vi.fn(),
+        sendFile: vi.fn(),
+        setHeader: vi.fn(),
+        status: vi.fn().mockReturnThis(),
+        end: vi.fn(),
+      } as unknown as Response;
+
+      await controller[handler](req, res);
+
+      expect(res.status).toHaveBeenCalledWith(404);
+      expect(res.send).not.toHaveBeenCalled();
+      expect(res.sendFile).not.toHaveBeenCalled();
+    }
+  );
+});
