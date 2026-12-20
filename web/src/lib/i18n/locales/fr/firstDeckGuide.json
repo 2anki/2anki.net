@@ -1,0 +1,13 @@
+{
+  "title": "Crée ton premier paquet",
+  "intro": "Pars d'un fichier que tu as déjà ou d'une page Notion.",
+  "step1Title": "Ajoute tes notes",
+  "step1Body": "Téléverse un fichier (PDF, Word, Markdown, CSV ou un export Notion), ou choisis une page dans Notion.",
+  "step2Title": "Télécharge le paquet",
+  "step2Body": "Quand le paquet est prêt, tu obtiens un fichier .apkg à télécharger.",
+  "step3Title": "Importe-le dans Anki",
+  "step3Body": "Ouvre le fichier .apkg dans Anki ou AnkiDroid pour ajouter les cartes à ta collection.",
+  "uploadFile": "Téléverser un fichier",
+  "pickNotionPage": "Choisir une page Notion",
+  "exportHelp": "Comment exporter des pages depuis Notion"
+}

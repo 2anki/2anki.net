@@ -1,0 +1,13 @@
+{
+  "title": "Maak je eerste deck",
+  "intro": "Begin met een bestand dat je al hebt of met een pagina in Notion.",
+  "step1Title": "Voeg je notities toe",
+  "step1Body": "Upload een bestand (PDF, Word, Markdown, CSV of een Notion-export) of kies een pagina uit Notion.",
+  "step2Title": "Download het deck",
+  "step2Body": "Zodra het deck klaar is, krijg je een .apkg-bestand om te downloaden.",
+  "step3Title": "Importeer het in Anki",
+  "step3Body": "Open het .apkg-bestand in Anki of AnkiDroid om de kaarten aan je collectie toe te voegen.",
+  "uploadFile": "Een bestand uploaden",
+  "pickNotionPage": "Een Notion-pagina kiezen",
+  "exportHelp": "Zo exporteer je pagina's uit Notion"
+}

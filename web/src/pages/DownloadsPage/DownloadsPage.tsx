@@ -17,6 +17,7 @@ import useDropboxUploads from './hooks/useDropboxUploads';
 import useGoogleDriveUploads from './hooks/useGoogleDriveUploads';
 import { SkeletonList } from '../../components/Skeleton/Skeleton';
 import { EmptyDownloadsSection } from './components/EmptyDownloadsSection';
+import { FirstDeckGuide } from './components/FirstDeckGuide';
 import { redirectOnError } from '../../components/shared/redirectOnError';
 import { ErrorHandlerType } from '../../components/errors/helpers/getErrorMessage';
 import { get2ankiApi } from '../../lib/backend/get2ankiApi';
@@ -40,6 +41,7 @@ import { useHeardAboutAsk } from './hooks/useHeardAboutAsk';
 import { HeardAboutPrompt } from './components/HeardAboutPrompt';
 import { fireAnalyticsEvent } from '../../lib/analytics/fireAnalyticsEvent';
 import { track } from '../../lib/analytics/track';
+import { useUserLocals } from '../../lib/hooks/useUserLocals';
 import type JobResponse from '@server/types/JobResponse';
 import type { RescueCandidate } from '../../lib/upload/isRescueCandidate';
 import {
@@ -428,6 +430,8 @@ export function DownloadsPage({ setError }: Readonly<DownloadsPageProps>) {
   const pageViewTracked = useRef(false);
   const navigate = useNavigate();
   const heardAboutAsk = useHeardAboutAsk();
+  const { data: userLocals } = useUserLocals();
+  const firstDeckGuideOn = userLocals?.features?.firstDeckGuide === true;
 
   useEffect(() => {
     if (pageViewTracked.current) return;
@@ -591,6 +595,7 @@ export function DownloadsPage({ setError }: Readonly<DownloadsPageProps>) {
   const totalCount = allRows.length;
   const hasActiveJobs = activeJobs.length > 0;
   const isGloballyEmpty = totalCount === 0 && !hasActiveJobs;
+  const showsEmptyState = isGloballyEmpty && activeFilter === 'all';
 
   return (
     <div className={sharedStyles.page}>
@@ -622,9 +627,11 @@ export function DownloadsPage({ setError }: Readonly<DownloadsPageProps>) {
         <SkeletonList count={4} />
       ) : (
         <>
-          <EmptyDownloadsSection
-            isEmpty={isGloballyEmpty && activeFilter === 'all'}
-          />
+          {firstDeckGuideOn && showsEmptyState ? (
+            <FirstDeckGuide />
+          ) : (
+            <EmptyDownloadsSection isEmpty={showsEmptyState} />
+          )}
 
           {(!isGloballyEmpty || activeFilter !== 'all') && (
             <div className={styles.section}>

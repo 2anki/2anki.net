@@ -1,0 +1,13 @@
+{
+  "title": "最初のデッキを作りましょう",
+  "intro": "手元のファイルか、Notion のページから始められます。",
+  "step1Title": "ノートを追加する",
+  "step1Body": "ファイル（PDF、Word、Markdown、CSV、または Notion のエクスポート）をアップロードするか、Notion のページを選びます。",
+  "step2Title": "デッキをダウンロードする",
+  "step2Body": "デッキの準備ができると、.apkg ファイルをダウンロードできます。",
+  "step3Title": "Anki にインポートする",
+  "step3Body": ".apkg ファイルを Anki または AnkiDroid で開くと、カードがコレクションに追加されます。",
+  "uploadFile": "ファイルをアップロード",
+  "pickNotionPage": "Notion のページを選ぶ",
+  "exportHelp": "Notion からページをエクスポートする方法"
+}

@@ -1,0 +1,13 @@
+{
+  "title": "Erstelle deinen ersten Stapel",
+  "intro": "Starte mit einer Datei, die du schon hast, oder mit einer Seite in Notion.",
+  "step1Title": "Notizen hinzufügen",
+  "step1Body": "Lade eine Datei hoch (PDF, Word, Markdown, CSV oder einen Notion-Export) oder wähle eine Seite in Notion aus.",
+  "step2Title": "Stapel herunterladen",
+  "step2Body": "Sobald der Stapel fertig ist, bekommst du eine .apkg-Datei zum Herunterladen.",
+  "step3Title": "In Anki importieren",
+  "step3Body": "Öffne die .apkg-Datei in Anki oder AnkiDroid, um die Karten zu deiner Sammlung hinzuzufügen.",
+  "uploadFile": "Datei hochladen",
+  "pickNotionPage": "Notion-Seite auswählen",
+  "exportHelp": "So exportierst du Seiten aus Notion"
+}
