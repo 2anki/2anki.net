@@ -28,16 +28,18 @@ export const handleUploadLimitError = async (
   const kind = determineLimitKind(error);
 
   if (owner) {
-    const database = getDatabase();
-    const emailService = getDefaultEmailService();
-    const usersService = new UsersService(
-      new UsersRepository(database),
-      emailService
-    );
+    // Callers fire this without awaiting it, and an unhandled rejection exits
+    // the process, so a failed lookup must end at the limit wall, not throw.
+    try {
+      const database = getDatabase();
+      const emailService = getDefaultEmailService();
+      const usersService = new UsersService(
+        new UsersRepository(database),
+        emailService
+      );
 
-    const user = await usersService.getUserById(response.locals.owner);
-    if (user) {
-      try {
+      const user = await usersService.getUserById(response.locals.owner);
+      if (user) {
         const activeSubs =
           await SubscriptionService.findActiveStripeSubscriptions(user.email);
         if (activeSubs.length > 0) {
@@ -50,10 +52,9 @@ export const handleUploadLimitError = async (
           }
           return response.redirect('/upload');
         }
-      } catch (err) {
-        console.error('[handleUploadLimitError] Stripe sync failed:', err);
       }
-      return response.redirect(`/limit?kind=${kind}`);
+    } catch (err) {
+      console.error('[handleUploadLimitError] Subscription check failed:', err);
     }
   }
 

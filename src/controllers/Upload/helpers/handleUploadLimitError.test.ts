@@ -136,4 +136,17 @@ describe('handleUploadLimitError', () => {
 
     expect(res.redirect).toHaveBeenCalledWith('/limit?kind=file_size');
   });
+
+  it('still shows the limit wall when the user lookup throws', async () => {
+    (UsersService as MockedClass<typeof UsersService>).prototype.getUserById =
+      vi.fn().mockRejectedValue(new Error('connection terminated'));
+
+    const res = mockResponse('owner-1');
+    await expect(
+      handleUploadLimitError(mockRequest(), res, new Error('File too large'))
+    ).resolves.toBeUndefined();
+
+    expect(res.redirect).toHaveBeenCalledWith('/limit?kind=file_size');
+    expect(mockedFindActive).not.toHaveBeenCalled();
+  });
 });
