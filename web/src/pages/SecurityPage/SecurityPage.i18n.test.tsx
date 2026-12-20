@@ -28,6 +28,14 @@ describe('SecurityPage in German', () => {
     ).toBeInTheDocument();
   });
 
+  it('credits the researcher with the link they approved', () => {
+    render(<SecurityPage />);
+    expect(
+      screen.getByRole('link', { name: 'Ugur Celik (ucsurf)' })
+    ).toHaveAttribute('href', 'https://uc.surf');
+    expect(screen.getByText(/Behoben im Dezember 2026/i)).toBeInTheDocument();
+  });
+
   it('keeps the acknowledgement contributor link', () => {
     render(<SecurityPage />);
     expect(

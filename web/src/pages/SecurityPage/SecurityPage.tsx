@@ -48,6 +48,12 @@ export default function SecurityPage() {
             </a>
             {t('security.ackItem1')}
           </li>
+          <li>
+            <a href="https://uc.surf" target="_blank" rel="noopener noreferrer">
+              Ugur Celik (ucsurf)
+            </a>
+            {t('security.ackItem2')}
+          </li>
         </ul>
       </section>
     </div>

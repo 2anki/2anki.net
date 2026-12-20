@@ -32,7 +32,8 @@
     "rewardsTitle": "Nagrody",
     "rewardsBody": "Brak nagród pieniężnych. Jeśli chcesz zostać wymieniony, napisz o tym w zgłoszeniu, a dodamy Twoje imię do podziękowań poniżej po rozwiązaniu problemu.",
     "ackTitle": "Podziękowania",
-    "ackItem1": ": server-side request forgery przy pobieraniu zakładek i mediów Notion. Naprawione w maju 2026."
+    "ackItem1": ": server-side request forgery przy pobieraniu zakładek i mediów Notion. Naprawione w maju 2026.",
+    "ackItem2": ": cross-site scripting w sposobie udostępniania przesłanych plików. Naprawione w grudniu 2026."
   },
   "status": {
     "title": "Status",

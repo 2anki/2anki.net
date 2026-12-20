@@ -32,7 +32,8 @@
     "rewardsTitle": "Beloningen",
     "rewardsBody": "Geen geldelijke beloning. Wil je vermeld worden, geef dat dan aan in je melding en we voegen je naam toe aan de dankbetuigingen hieronder zodra het probleem is opgelost.",
     "ackTitle": "Dankbetuigingen",
-    "ackItem1": ": server-side request forgery in het ophalen van Notion-bookmarks en -media. Opgelost mei 2026."
+    "ackItem1": ": server-side request forgery in het ophalen van Notion-bookmarks en -media. Opgelost mei 2026.",
+    "ackItem2": ": cross-site scripting in de manier waarop geüploade bestanden werden aangeboden. Opgelost december 2026."
   },
   "status": {
     "title": "Status",
