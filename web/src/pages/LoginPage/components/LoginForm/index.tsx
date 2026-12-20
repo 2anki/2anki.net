@@ -208,9 +208,20 @@ function LoginForm() {
                 id="email"
                 name="email"
                 value={email}
+                onChange={(event) => {
+                  setEmail(event.target.value);
+                  setError(null);
+                }}
+                onBlur={(event) => {
+                  if (event.target.value.includes('@')) {
+                    localStorage.setItem('email', event.target.value);
+                  }
+                }}
                 type="email"
                 autoComplete="email"
-                readOnly
+                inputMode="email"
+                required
+                autoFocus={!isValidEmailShape(email)}
               />
             </label>
             <p className={styles.helpMuted}>
@@ -240,7 +251,7 @@ function LoginForm() {
                 type="password"
                 autoComplete="current-password"
                 placeholder={t('auth.common.password')}
-                autoFocus
+                autoFocus={isValidEmailShape(email)}
               />
             </label>
           </div>
