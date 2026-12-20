@@ -25,6 +25,30 @@ const powerpointCopy: LandingCopy = {
   h1: 'Make Anki flashcards from a PowerPoint',
   subhead:
     'Drop a .pptx and 2anki reads the text on your slides and builds an Anki deck you can edit.',
+  steps: [
+    {
+      title: 'Drop your .pptx',
+      body: 'A PowerPoint file, or a Google Slides export saved as .pptx.',
+    },
+    {
+      title: '2anki builds your deck',
+      body: 'Usually a few seconds. Bigger files take a minute.',
+    },
+    {
+      title: 'Open it in Anki',
+      body: 'Double-click the .apkg file. Your cards are ready to study.',
+    },
+  ],
+  formats: [
+    'PowerPoint',
+    'Notion',
+    'PDF',
+    'Markdown',
+    'HTML',
+    'CSV',
+    'Word',
+    'Quizlet',
+  ],
   faqs: [
     {
       q: 'Which slide content becomes a card?',
