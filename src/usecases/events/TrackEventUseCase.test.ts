@@ -156,6 +156,7 @@ describe('TrackEventUseCase', () => {
   it.each([
     'metric_tripwire_checked',
     'metric_tripwire_alert_sent',
+    'weekly_ops_email_sent',
     'conversion_succeeded',
     'conversion_failed',
     'upload_started',
