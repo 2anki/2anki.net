@@ -158,7 +158,7 @@ describe('DownloadsPage first deck guide', () => {
     expect(heading).toBeInTheDocument();
     expect(screen.queryByText('No decks yet')).not.toBeInTheDocument();
     const upload = screen.getByRole('link', { name: 'Upload a file' });
-    expect(upload).toHaveAttribute('href', '/upload');
+    expect(upload).toHaveAttribute('href', '/upload/');
   });
 
   it('shows no guide to an account that has a deck, flag on', () => {

@@ -38,7 +38,7 @@ export function FirstDeckGuide() {
       </ol>
       <div className={styles.actions}>
         <Link
-          to="/upload"
+          to="/upload/"
           className={`${sharedStyles.btnPrimary} ${sharedStyles.btnInline}`}
         >
           {t('uploadFile')}

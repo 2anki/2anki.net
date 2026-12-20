@@ -50,7 +50,7 @@ describe('FirstDeckGuide', () => {
     renderGuide();
     const first = screen.getAllByRole('link')[0];
     expect(first).toHaveAccessibleName('Upload a file');
-    expect(first).toHaveAttribute('href', '/upload');
+    expect(first).toHaveAttribute('href', '/upload/');
   });
 
   it('offers a Notion page as the second way in', () => {
@@ -90,6 +90,6 @@ describe('FirstDeckGuide', () => {
     const name = 'Erstelle deinen ersten Stapel';
     expect(await screen.findByRole('heading', { name })).toBeInTheDocument();
     const upload = screen.getByRole('link', { name: 'Datei hochladen' });
-    expect(upload).toHaveAttribute('href', '/upload');
+    expect(upload).toHaveAttribute('href', '/upload/');
   });
 });
