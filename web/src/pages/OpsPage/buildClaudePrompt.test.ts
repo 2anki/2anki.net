@@ -151,8 +151,18 @@ function makeUploadFunnel(
         upload_to_download_rate_pct: 82.5,
         download_to_signup_rate_pct: 31.8,
         download_to_paid_rate_pct: 7.3,
+        reach: {
+          upload_to_download: { from: 8000, reached: 6600 },
+          download_to_signup: { from: 6600, reached: 2100 },
+          download_to_paid: { from: 6600, reached: 480 },
+        },
       },
     ],
+    reach: {
+      upload_to_download: { from: 12450, reached: 7200 },
+      download_to_signup: { from: 10300, reached: 3100 },
+      download_to_paid: { from: 10300, reached: 620 },
+    },
     upload_to_download_rate_pct: 57.8,
     download_to_signup_rate_pct: 30.1,
     download_to_paid_rate_pct: 6.0,

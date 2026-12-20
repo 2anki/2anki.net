@@ -14,9 +14,21 @@ export interface UploadFunnelRates {
   download_to_paid_rate_pct: number;
 }
 
+export interface UploadFunnelStepReach {
+  from: number;
+  reached: number;
+}
+
+export interface UploadFunnelReach {
+  upload_to_download: UploadFunnelStepReach;
+  download_to_signup: UploadFunnelStepReach;
+  download_to_paid: UploadFunnelStepReach;
+}
+
 export interface UploadFunnelOriginBreakdown extends UploadFunnelRates {
   origin: string | null;
   stages: UploadFunnelStages;
+  reach: UploadFunnelReach;
 }
 
 export interface ConversionFailedByReason {
@@ -28,6 +40,7 @@ export interface ConversionFailedByReason {
 export interface UploadFunnelResponse extends UploadFunnelRates {
   stages: UploadFunnelStages | null;
   by_origin: UploadFunnelOriginBreakdown[];
+  reach: UploadFunnelReach;
   conversion_failed_by_reason: ConversionFailedByReason;
   signup_reliable: boolean;
   since: string;

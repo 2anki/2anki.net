@@ -7,6 +7,16 @@ import {
   REASON_PROP_EXPRESSION,
 } from './classifyFailureReason';
 import { withServerMarker } from '../lib/events/serverEventProps';
+import {
+  buildFunnelReachByOriginQuery,
+  buildFunnelReachQuery,
+  FunnelReachByOriginCounts,
+  FunnelReachCounts,
+  FunnelReachRow,
+  FunnelStep,
+  mapFunnelReachByOriginRows,
+  mapFunnelReachRow,
+} from './funnelReachQuery';
 
 // Job run records trust rows carrying the server marker once any exist. Until
 // a job writes its first marked row, its unmarked server-shaped rows from
@@ -108,7 +118,17 @@ export interface IEventsRepository {
   ): Promise<ConversionFailedByReasonRow>;
 }
 
-export class EventsRepository implements IEventsRepository {
+export interface IUploadFunnelReachRepository {
+  funnelReach(step: FunnelStep, since: Date): Promise<FunnelReachCounts>;
+  funnelReachByOrigin(
+    step: FunnelStep,
+    since: Date
+  ): Promise<FunnelReachByOriginCounts[]>;
+}
+
+export class EventsRepository
+  implements IEventsRepository, IUploadFunnelReachRepository
+{
   private readonly table = 'events';
 
   constructor(private readonly database: Knex) {}
@@ -283,6 +303,27 @@ export class EventsRepository implements IEventsRepository {
       stage: r.stage,
       distinct_identities: Number(r.distinct_identities),
     }));
+  }
+
+  async funnelReach(step: FunnelStep, since: Date): Promise<FunnelReachCounts> {
+    const row = (await buildFunnelReachQuery(
+      this.database,
+      step,
+      since
+    ).first()) as FunnelReachRow | undefined;
+    return mapFunnelReachRow(row);
+  }
+
+  async funnelReachByOrigin(
+    step: FunnelStep,
+    since: Date
+  ): Promise<FunnelReachByOriginCounts[]> {
+    const rows = (await buildFunnelReachByOriginQuery(
+      this.database,
+      step,
+      since
+    )) as Array<FunnelReachRow & { origin: string | null }>;
+    return mapFunnelReachByOriginRows(rows);
   }
 
   async groupConversionFailedByReason(

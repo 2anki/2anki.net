@@ -2,10 +2,32 @@ import { vi, type Mock } from 'vitest';
 import { UploadFunnelService } from './UploadFunnelService';
 import type {
   IEventsRepository,
+  IUploadFunnelReachRepository,
   UploadFunnelStageRow,
   UploadFunnelStageByOriginRow,
   ConversionFailedByReasonRow,
 } from '../../data_layer/EventsRepository';
+import type {
+  FunnelReachByOriginCounts,
+  FunnelReachCounts,
+  FunnelStep,
+} from '../../data_layer/funnelReachQuery';
+
+type ReachByTarget = Partial<
+  Record<
+    'deck_downloaded' | 'account_created' | 'checkout_completed',
+    FunnelReachCounts
+  >
+>;
+
+type ReachByOriginByTarget = Partial<
+  Record<
+    'deck_downloaded' | 'account_created' | 'checkout_completed',
+    FunnelReachByOriginCounts[]
+  >
+>;
+
+const NO_REACH: FunnelReachCounts = { from_identities: 0, reached: 0 };
 
 const NO_FAILURES: ConversionFailedByReasonRow = {
   paywall: 0,
@@ -16,9 +38,19 @@ const NO_FAILURES: ConversionFailedByReasonRow = {
 function makeRepo(
   rows: UploadFunnelStageRow[],
   originRows: UploadFunnelStageByOriginRow[] = [],
-  failedByReason: ConversionFailedByReasonRow = NO_FAILURES
-): IEventsRepository {
+  failedByReason: ConversionFailedByReasonRow = NO_FAILURES,
+  reach: ReachByTarget = {},
+  reachByOrigin: ReachByOriginByTarget = {}
+): IEventsRepository & IUploadFunnelReachRepository {
   return {
+    funnelReach: vi.fn(
+      async (step: FunnelStep) =>
+        reach[step.to as keyof ReachByTarget] ?? NO_REACH
+    ),
+    funnelReachByOrigin: vi.fn(
+      async (step: FunnelStep) =>
+        reachByOrigin[step.to as keyof ReachByOriginByTarget] ?? []
+    ),
     insertEvents: vi.fn(),
     countByName: vi.fn(),
     countDistinctUsers: vi.fn(),
@@ -70,11 +102,16 @@ describe('UploadFunnelService', () => {
     expect(result.stages?.signup).toBe(18);
   });
 
-  it('computes the download to signup conversion rate', async () => {
-    const repo = makeRepo([
-      { stage: 'deck_downloaded', distinct_identities: 80 },
-      { stage: 'account_created', distinct_identities: 20 },
-    ]);
+  it('computes the download to signup rate from downloaders who also signed up', async () => {
+    const repo = makeRepo(
+      [
+        { stage: 'deck_downloaded', distinct_identities: 80 },
+        { stage: 'account_created', distinct_identities: 20 },
+      ],
+      [],
+      NO_FAILURES,
+      { account_created: { from_identities: 80, reached: 20 } }
+    );
     const service = new UploadFunnelService({ eventsRepo: repo });
 
     const result = await service.getMetrics(since);
@@ -109,11 +146,16 @@ describe('UploadFunnelService', () => {
     expect(result.stages?.paid).toBe(12);
   });
 
-  it('computes the download to paid conversion rate', async () => {
-    const repo = makeRepo([
-      { stage: 'deck_downloaded', distinct_identities: 80 },
-      { stage: 'checkout_completed', distinct_identities: 20 },
-    ]);
+  it('computes the download to paid rate from downloaders who also paid', async () => {
+    const repo = makeRepo(
+      [
+        { stage: 'deck_downloaded', distinct_identities: 80 },
+        { stage: 'checkout_completed', distinct_identities: 20 },
+      ],
+      [],
+      NO_FAILURES,
+      { checkout_completed: { from_identities: 80, reached: 20 } }
+    );
     const service = new UploadFunnelService({ eventsRepo: repo });
 
     const result = await service.getMetrics(since);
@@ -133,16 +175,71 @@ describe('UploadFunnelService', () => {
     expect(result.download_to_paid_rate_pct).toBe(0);
   });
 
-  it('computes the true upload to download success rate', async () => {
-    const repo = makeRepo([
-      { stage: 'upload_started', distinct_identities: 200 },
-      { stage: 'deck_downloaded', distinct_identities: 50 },
-    ]);
+  it('computes the upload to download rate from uploaders who also downloaded', async () => {
+    const repo = makeRepo(
+      [
+        { stage: 'upload_started', distinct_identities: 200 },
+        { stage: 'deck_downloaded', distinct_identities: 50 },
+      ],
+      [],
+      NO_FAILURES,
+      { deck_downloaded: { from_identities: 200, reached: 50 } }
+    );
     const service = new UploadFunnelService({ eventsRepo: repo });
 
     const result = await service.getMetrics(since);
 
     expect(result.upload_to_download_rate_pct).toBe(25);
+  });
+
+  it('keeps every rate at or below 100% when a later stage holds identities that skipped the earlier one', async () => {
+    const repo = makeRepo(
+      [
+        { stage: 'upload_started', distinct_identities: 10 },
+        { stage: 'deck_downloaded', distinct_identities: 20 },
+        { stage: 'account_created', distinct_identities: 30 },
+        { stage: 'checkout_completed', distinct_identities: 25 },
+      ],
+      [],
+      NO_FAILURES,
+      {
+        deck_downloaded: { from_identities: 10, reached: 6 },
+        account_created: { from_identities: 20, reached: 5 },
+        checkout_completed: { from_identities: 20, reached: 2 },
+      }
+    );
+    const service = new UploadFunnelService({ eventsRepo: repo });
+
+    const result = await service.getMetrics(since);
+
+    expect(result.upload_to_download_rate_pct).toBe(60);
+    expect(result.download_to_signup_rate_pct).toBe(25);
+    expect(result.download_to_paid_rate_pct).toBe(10);
+    expect(result.reach).toEqual({
+      upload_to_download: { from: 10, reached: 6 },
+      download_to_signup: { from: 20, reached: 5 },
+      download_to_paid: { from: 20, reached: 2 },
+    });
+  });
+
+  it('asks the repository for the three funnel steps over the same window', async () => {
+    const repo = makeRepo([]);
+    const service = new UploadFunnelService({ eventsRepo: repo });
+
+    await service.getMetrics(since);
+
+    expect(repo.funnelReach).toHaveBeenCalledWith(
+      { from: 'upload_started', to: 'deck_downloaded' },
+      since
+    );
+    expect(repo.funnelReach).toHaveBeenCalledWith(
+      { from: 'deck_downloaded', to: 'account_created' },
+      since
+    );
+    expect(repo.funnelReach).toHaveBeenCalledWith(
+      { from: 'deck_downloaded', to: 'checkout_completed' },
+      since
+    );
   });
 
   it('reports a zero rate when no uploads started', async () => {
@@ -170,7 +267,18 @@ describe('UploadFunnelService', () => {
         },
         { origin: '/mcat', stage: 'upload_started', distinct_identities: 50 },
         { origin: null, stage: 'upload_started', distinct_identities: 25 },
-      ]
+      ],
+      NO_FAILURES,
+      {},
+      {
+        deck_downloaded: [
+          { origin: '/nclex', from_identities: 100, reached: 40 },
+          { origin: '/mcat', from_identities: 50, reached: 5 },
+        ],
+        checkout_completed: [
+          { origin: '/nclex', from_identities: 40, reached: 8 },
+        ],
+      }
     );
     const service = new UploadFunnelService({ eventsRepo: repo });
 
@@ -187,6 +295,12 @@ describe('UploadFunnelService', () => {
     expect(nclex.stages.paid).toBe(8);
     expect(nclex.upload_to_download_rate_pct).toBe(40);
     expect(nclex.download_to_paid_rate_pct).toBe(20);
+    expect(nclex.reach.download_to_paid).toEqual({ from: 40, reached: 8 });
+    expect(result.by_origin[1].upload_to_download_rate_pct).toBe(10);
+    expect(result.by_origin[2].reach.upload_to_download).toEqual({
+      from: 0,
+      reached: 0,
+    });
   });
 
   it('returns an empty per-origin breakdown when there are no events', async () => {

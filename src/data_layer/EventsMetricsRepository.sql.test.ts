@@ -55,29 +55,27 @@ describe('EventsMetricsRepository generated SQL', () => {
     expect(sql.match(/\?/g)).toHaveLength(bindings.length);
   });
 
-  it('counts distinct coalesced actors per funnel stage for the upload-to-download rate', () => {
-    const { sql } = repository
+  it('reads the upload-to-download rate from the shared funnel reach query', () => {
+    const { sql, bindings } = repository
       .buildUploadToDownloadRateQuery(sevenDaysAgo)
       .toSQL();
 
-    expect(sql).toBe(
-      'select count(distinct case when name = ? then COALESCE(user_id::text, anonymous_id) end) as uploaders, ' +
-        'count(distinct case when name = ? then COALESCE(user_id::text, anonymous_id) end) as downloaders ' +
-        'from "events" where "created_at" >= ? and "name" in (?, ?)'
+    expect(sql).toContain(
+      'count(distinct COALESCE(user_id::text, anonymous_id)) as from_identities'
     );
-  });
-
-  it('binds the stage names and window into the rate query', () => {
-    const { bindings } = repository
-      .buildUploadToDownloadRateQuery(sevenDaysAgo)
-      .toSQL();
-
+    expect(sql).toContain(
+      'case when user_id in (select user_id from events where name = ? and created_at >= ? and user_id is not null)'
+    );
+    expect(sql).toContain(
+      'from "events" where "name" = ? and "created_at" >= ?'
+    );
     expect(bindings).toEqual([
-      'upload_started',
+      'deck_downloaded',
+      sevenDaysAgo,
       'deck_downloaded',
       sevenDaysAgo,
       'upload_started',
-      'deck_downloaded',
+      sevenDaysAgo,
     ]);
   });
 
@@ -306,13 +304,13 @@ describe('mapUploadToDownloadRateRow', () => {
 
   it('returns null when there are no uploaders', () => {
     expect(
-      mapUploadToDownloadRateRow({ uploaders: '0', downloaders: '0' })
+      mapUploadToDownloadRateRow({ from_identities: '0', reached: '0' })
     ).toBeNull();
   });
 
-  it('returns the rate as a percentage of distinct actors', () => {
+  it('returns the share of uploaders who also downloaded', () => {
     expect(
-      mapUploadToDownloadRateRow({ uploaders: '80', downloaders: '20' })
+      mapUploadToDownloadRateRow({ from_identities: '80', reached: '20' })
     ).toBe(25);
   });
 });

@@ -6,6 +6,12 @@ import {
   PAYWALL_REASON_PATTERNS,
   REASON_PROP_EXPRESSION,
 } from './classifyFailureReason';
+import {
+  buildFunnelReachQuery,
+  FunnelReachRow,
+  mapFunnelReachRow,
+  UPLOAD_TO_DOWNLOAD,
+} from './funnelReachQuery';
 import type { PassSalesCounts } from '../types/ops/BusinessMetrics';
 import type { ConversionErrorCount } from '../types/ops/ConversionMetrics';
 import { PDF_EXPORT_FAILURE_REASONS } from '../types/PdfExportFailureReason';
@@ -84,10 +90,7 @@ const HELD_DECK_DOWNLOAD_MINUTES = 10;
 // unexpected reason explosion cannot blow up the ops payload.
 const PDF_EXPORT_FAILURE_REASON_LIMIT = 10;
 
-export interface UploadToDownloadRateRow {
-  uploaders: number | string;
-  downloaders: number | string;
-}
+export type UploadToDownloadRateRow = FunnelReachRow;
 
 export interface ConversionOutcomesRow {
   succeeded: PostgresNumeric;
@@ -135,8 +138,9 @@ export function mapNewAccountDownloadsRow(
 export function mapUploadToDownloadRateRow(
   row: UploadToDownloadRateRow | undefined
 ): number | null {
-  if (row == null || Number(row.uploaders) === 0) return null;
-  return (Number(row.downloaders) / Number(row.uploaders)) * 100;
+  const { from_identities, reached } = mapFunnelReachRow(row);
+  if (from_identities === 0) return null;
+  return (reached / from_identities) * 100;
 }
 
 export function mapPdfExportFailureRows(
@@ -252,19 +256,7 @@ export class EventsMetricsRepository
   }
 
   buildUploadToDownloadRateQuery(since: Date): Knex.QueryBuilder {
-    return this.database('events')
-      .where('created_at', '>=', since)
-      .whereIn('name', ['upload_started', 'deck_downloaded'])
-      .select(
-        this.database.raw(
-          'count(distinct case when name = ? then COALESCE(user_id::text, anonymous_id) end) as uploaders',
-          ['upload_started']
-        ),
-        this.database.raw(
-          'count(distinct case when name = ? then COALESCE(user_id::text, anonymous_id) end) as downloaders',
-          ['deck_downloaded']
-        )
-      );
+    return buildFunnelReachQuery(this.database, UPLOAD_TO_DOWNLOAD, since);
   }
 
   async uploadToDownloadRate(since: Date): Promise<number | null> {
