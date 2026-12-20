@@ -18,7 +18,7 @@ import DownloadRouter from './DownloadRouter';
 import { securityHeaders } from './middleware/securityHeaders';
 
 describe('DownloadRouter single deck download over HTTP', () => {
-  const WORKSPACE_ID = 'local-file-workspace';
+  const WORKSPACE_ID = '6f1c2a52-3b0e-4b7a-9d55-0c5e8f2a1b01';
   let workspaceBase: string;
   let workspace: string;
   let server: http.Server;

@@ -8,7 +8,7 @@ import fs from 'fs';
 import { once, type EventEmitter } from 'node:events';
 import http from 'node:http';
 import type { AddressInfo } from 'node:net';
-import { randomBytes } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 import express from 'express';
 import type { Archiver } from 'archiver';
 import DownloadService from '../services/DownloadService';
@@ -434,7 +434,7 @@ describe('DownloadController.getBulkDownload', () => {
   ])(
     'serves the bulk zip to a visitor who %s, with the anonymous id on deck_downloaded only under consent',
     async (_label, consent, expectedAnonymousId) => {
-      const id = `bulk-consent-workspace-${consent}`;
+      const id = randomUUID();
       const workspace = path.join(workspaceBase, id);
       fs.mkdirSync(workspace);
       fs.writeFileSync(path.join(workspace, 'one.apkg'), 'a');
@@ -572,7 +572,11 @@ describe('DownloadController.getBulkDownload', () => {
     it('stops the archive after the 500 so nothing is written to the closed response', async () => {
       workspaceWithDeck('c0e02541-92e1-50f2-9c23-dea980dc0c5c');
       fs.writeFileSync(
-        path.join(workspaceBase, 'c0e02541-92e1-50f2-9c23-dea980dc0c5c', 'two.apkg'),
+        path.join(
+          workspaceBase,
+          'c0e02541-92e1-50f2-9c23-dea980dc0c5c',
+          'two.apkg'
+        ),
         randomBytes(2 * 1024 * 1024)
       );
       await failZipModule('before-bytes');
@@ -824,7 +828,7 @@ describe('DownloadController.getLocalFile', () => {
   ])(
     'records the signed-in user the route resolved on a download, with the anonymous id only when the visitor %s',
     (_label, slug, consentCookies, ip, expectedAnonymousId) => {
-      const id = `local-signed-in-workspace-${slug}`;
+      const id = randomUUID();
       const workspace = path.join(workspaceBase, id);
       fs.mkdirSync(workspace);
       fs.writeFileSync(path.join(workspace, 'one.apkg'), 'a');

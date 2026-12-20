@@ -153,7 +153,7 @@ describe('DownloadRouter anonymous recovery over HTTP', () => {
 });
 
 describe('DownloadRouter failures over HTTP', () => {
-  const WORKSPACE_ID = 'workspace-1';
+  const WORKSPACE_ID = '6f1c2a52-3b0e-4b7a-9d55-0c5e8f2a1b02';
   let workspaceBase: string;
   let workspace: string;
   let server: http.Server;
