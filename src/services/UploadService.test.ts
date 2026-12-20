@@ -2990,6 +2990,8 @@ describe('UploadService.handleSyncUpload — card-limit enforcement', () => {
       let otherProcess: ServerProcess;
 
       beforeAll(async () => {
+        mockFirstApkg = Buffer.from('fake-apkg');
+        mockWorkspaceId = 'test-ws-id';
         vi.resetModules();
         const [uploadModule, mcpModule, generateModule, ledgerModule] =
           await Promise.all([
@@ -3008,15 +3010,72 @@ describe('UploadService.handleSyncUpload — card-limit enforcement', () => {
         };
       });
 
-      beforeEach(async () => {
-        await database('users').insert({
-          id: EVEN_OWNER,
-          email: 'second-learner@example.invalid',
-        });
-        await database('users').update({ cards_used_this_month: CARDS_USED });
-      });
+      const COORDINATION_TIMEOUT_MS = 1000;
 
-      function whenBothArrive() {
+      class CoordinationTimeoutError extends Error {
+        name = 'CoordinationTimeoutError';
+      }
+
+      function coordinatedRun() {
+        let timedOut: CoordinationTimeoutError | undefined;
+        return {
+          async within<T>(promise: Promise<T>, waitingFor: string) {
+            let timer: ReturnType<typeof setTimeout> | undefined;
+            const deadline = new Promise<never>((_resolve, reject) => {
+              timer = setTimeout(() => {
+                timedOut ??= new CoordinationTimeoutError(
+                  `coordination timeout: ${waitingFor}`
+                );
+                reject(timedOut);
+              }, COORDINATION_TIMEOUT_MS);
+            });
+            try {
+              return await Promise.race([promise, deadline]);
+            } finally {
+              clearTimeout(timer);
+            }
+          },
+          async both<A, B>(
+            first: Promise<A>,
+            second: Promise<B>
+          ): Promise<[A, B]> {
+            const [firstSettled, secondSettled] = await Promise.allSettled([
+              first,
+              second,
+            ]);
+            if (timedOut !== undefined) {
+              throw timedOut;
+            }
+            if (firstSettled.status === 'rejected') {
+              throw firstSettled.reason;
+            }
+            if (secondSettled.status === 'rejected') {
+              throw secondSettled.reason;
+            }
+            return [firstSettled.value, secondSettled.value];
+          },
+        };
+      }
+
+      type CoordinatedRun = ReturnType<typeof coordinatedRun>;
+
+      async function onAFreshMonth<T>(
+        scenario: (users: UsersRepository) => Promise<T>
+      ): Promise<T> {
+        const month = await createJobCompletionDatabase();
+        try {
+          await month('users').insert({
+            id: EVEN_OWNER,
+            email: 'second-learner@example.invalid',
+          });
+          await month('users').update({ cards_used_this_month: CARDS_USED });
+          return await scenario(new UsersRepository(month));
+        } finally {
+          await month.destroy();
+        }
+      }
+
+      function whenBothArrive(run: CoordinatedRun, waitingFor: string) {
         let arrived = 0;
         let open: () => void = () => {};
         const opened = new Promise<void>((resolve) => {
@@ -3027,7 +3086,7 @@ describe('UploadService.handleSyncUpload — card-limit enforcement', () => {
           if (arrived === 2) {
             open();
           }
-          await opened;
+          await run.within(opened, waitingFor);
         };
       }
 
@@ -3064,19 +3123,18 @@ describe('UploadService.handleSyncUpload — card-limit enforcement', () => {
 
       function connectorIn(
         server: ServerProcess,
+        users: UsersRepository,
         heldDeck: InMemoryHeldDeckRepository,
         countWithinLimit: UsersRepository['addCardUsageWithinLimit']
       ) {
         const usersRepo = buildUsersRepo({
-          getCardUsage: vi.fn((id: string | number) =>
-            realUsers.getCardUsage(id)
-          ),
+          getCardUsage: vi.fn((id: string | number) => users.getCardUsage(id)),
           incrementCardUsage: vi.fn((id: string | number, count: number) =>
-            realUsers.incrementCardUsage(id, count)
+            users.incrementCardUsage(id, count)
           ),
           addCardUsageWithinLimit: vi.fn(countWithinLimit),
           giveBackCardUsage: vi.fn((id: string | number, count: number) =>
-            realUsers.giveBackCardUsage(id, count)
+            users.giveBackCardUsage(id, count)
           ),
         });
         const uploadService = new server.UploadService(
@@ -3112,45 +3170,58 @@ describe('UploadService.handleSyncUpload — card-limit enforcement', () => {
       }
 
       async function overlappingCallsInTwoProcesses(
+        users: UsersRepository,
         owner: number,
         deck: { cards: number; leftOut: number }
       ) {
-        const bothBuilding = whenBothArrive();
-        const bothCounting = whenBothArrive();
+        const run = coordinatedRun();
+        const bothBuilding = whenBothArrive(
+          run,
+          'both calls never reached the build'
+        );
+        const bothCounting = whenBothArrive(
+          run,
+          'both calls never reached the count'
+        );
         const countAttempts: number[] = [];
         const heldDeck = new InMemoryHeldDeckRepository();
-        const servers = [thisProcess, otherProcess];
-        for (const server of servers) {
+        for (const server of [thisProcess, otherProcess]) {
           server.GeneratePackages.mockImplementation(
             deckCutToTheCardLimit(deck.cards, deck.leftOut, bothBuilding)
           );
         }
-        const results = await Promise.all(
-          servers.map((server) =>
-            connectorIn(server, heldDeck, async (id, count, limit) => {
-              countAttempts.push(count);
-              await bothCounting();
-              return realUsers.addCardUsageWithinLimit(id, count, limit);
-            }).convertToDeck(
-              { text: 'Some notes to study', filename: 'notes.md' },
-              String(owner),
-              { owner }
-            )
-          )
+        const convertIn = (server: ServerProcess) =>
+          connectorIn(server, users, heldDeck, async (id, count, limit) => {
+            countAttempts.push(count);
+            await bothCounting();
+            return users.addCardUsageWithinLimit(id, count, limit);
+          }).convertToDeck(
+            { text: 'Some notes to study', filename: 'notes.md' },
+            String(owner),
+            { owner }
+          );
+        const results = await run.both(
+          convertIn(thisProcess),
+          convertIn(otherProcess)
         );
         return {
           delivered: results.find((result) => result.kind === 'deck'),
           held: results.find((result) => result.kind === 'held'),
           wholeDeckHold: heldDeck.rows.find((row) => row.card_count === 0),
           countAttempts,
+          cardsUsed: (await users.getCardUsage(owner)).cards_used,
+          heldInThisProcess: thisProcess.cardHolds.heldFor(owner),
+          heldInOtherProcess: otherProcess.cardHolds.heldFor(owner),
         };
       }
 
       async function secondCallClaimingAfterTheFirstCounted(
+        users: UsersRepository,
         owner: number,
         secondStarts: 'before the first counts' | 'after the first finished'
       ) {
         const deckCards = 120;
+        const run = coordinatedRun();
         let secondBuilding: () => void = () => {};
         const secondIsBuilding = new Promise<void>((resolve) => {
           secondBuilding = resolve;
@@ -3164,7 +3235,10 @@ describe('UploadService.handleSyncUpload — card-limit enforcement', () => {
           builds += 1;
           if (secondStarts === 'before the first counts' && builds === 1) {
             secondBuilding();
-            await firstHasCounted;
+            await run.within(
+              firstHasCounted,
+              'the first call never reached the count'
+            );
           }
         };
         for (const server of [thisProcess, otherProcess]) {
@@ -3178,55 +3252,80 @@ describe('UploadService.handleSyncUpload — card-limit enforcement', () => {
         }
         const countAttempts: number[] = [];
         const heldDeck = new InMemoryHeldDeckRepository();
-        const countingIn = (server: ServerProcess, name: string) =>
-          connectorIn(server, heldDeck, async (id, count, limit) => {
+        const convertIn = (server: ServerProcess, name: 'first' | 'second') =>
+          connectorIn(server, users, heldDeck, async (id, count, limit) => {
             countAttempts.push(count);
-            const fits = await realUsers.addCardUsageWithinLimit(
-              id,
-              count,
-              limit
-            );
+            const fits = await users.addCardUsageWithinLimit(id, count, limit);
             if (name === 'first') {
               firstCounted();
             }
             return fits;
-          });
-        const convertIn = (server: ServerProcess, name: string) =>
-          countingIn(server, name).convertToDeck(
+          }).convertToDeck(
             { text: 'Some notes to study', filename: 'notes.md' },
             String(owner),
             { owner }
           );
-        let first: ConvertResult;
-        let second: ConvertResult;
+        let calls: [Promise<ConvertResult>, Promise<ConvertResult>];
         if (secondStarts === 'before the first counts') {
           const secondCall = convertIn(otherProcess, 'second');
-          await secondIsBuilding;
-          first = await convertIn(thisProcess, 'first');
-          second = await secondCall;
+          const firstCall = run
+            .within(secondIsBuilding, 'the second call never started building')
+            .then(() => convertIn(thisProcess, 'first'));
+          calls = [firstCall, secondCall];
         } else {
-          first = await convertIn(thisProcess, 'first');
-          second = await convertIn(otherProcess, 'second');
+          const firstCall = convertIn(thisProcess, 'first');
+          calls = [
+            firstCall,
+            firstCall.then(() => convertIn(otherProcess, 'second')),
+          ];
         }
+        const [first, second] = await run.both(...calls);
         return {
           deckCards,
           first,
           second,
           wholeDeckHold: heldDeck.rows.find((row) => row.card_count === 0),
           countAttempts,
+          cardsUsed: (await users.getCardUsage(owner)).cards_used,
+        };
+      }
+
+      type OverlapOutcome = Awaited<
+        ReturnType<typeof overlappingCallsInTwoProcesses>
+      >;
+      type ClaimOutcome = Awaited<
+        ReturnType<typeof secondCallClaimingAfterTheFirstCounted>
+      >;
+
+      function overlapInEachArm(deck: { cards: number; leftOut: number }) {
+        const outcomes = new Map<number, OverlapOutcome>();
+        beforeAll(async () => {
+          for (const [, owner] of arms) {
+            outcomes.set(
+              owner,
+              await onAFreshMonth((users) =>
+                overlappingCallsInTwoProcesses(users, owner, deck)
+              )
+            );
+          }
+        });
+        return (owner: number) => {
+          const outcome = outcomes.get(owner);
+          if (outcome === undefined) {
+            throw new Error(`no overlap outcome recorded for user ${owner}`);
+          }
+          return outcome;
         };
       }
 
       describe('a 120-card deck with no lines left out', () => {
         const deck = { cards: 120, leftOut: 0 };
+        const outcomeFor = overlapInEachArm(deck);
 
         it.each(arms)(
           'delivers the free cards left from one call and holds the other for a plan in %s',
-          async (_arm, owner) => {
-            const { delivered, held } = await overlappingCallsInTwoProcesses(
-              owner,
-              deck
-            );
+          (_arm, owner) => {
+            const { delivered, held } = outcomeFor(owner);
 
             expect(delivered).toMatchObject({
               cardCount: FREE_CARDS_LEFT,
@@ -3236,38 +3335,34 @@ describe('UploadService.handleSyncUpload — card-limit enforcement', () => {
           }
         );
 
-        it('lets both calls past their own process claim and counts the month only once', async () => {
-          const { countAttempts } = await overlappingCallsInTwoProcesses(
-            Number(OWNER),
-            deck
-          );
+        it('lets both calls past their own process claim and counts the month only once', () => {
+          const outcome = outcomeFor(Number(OWNER));
 
-          expect(countAttempts).toEqual([FREE_CARDS_LEFT, FREE_CARDS_LEFT]);
-          expect(await cardsUsed(database)).toBe(MONTHLY_CARD_LIMIT);
-          expect(thisProcess.cardHolds.heldFor(Number(OWNER))).toBe(0);
-          expect(otherProcess.cardHolds.heldFor(Number(OWNER))).toBe(0);
+          expect(outcome.countAttempts).toEqual([
+            FREE_CARDS_LEFT,
+            FREE_CARDS_LEFT,
+          ]);
+          expect(outcome.cardsUsed).toBe(MONTHLY_CARD_LIMIT);
+          expect(outcome.heldInThisProcess).toBe(0);
+          expect(outcome.heldInOtherProcess).toBe(0);
+          expect(outcome.wholeDeckHold).toMatchObject({ card_count: 0 });
         });
 
         it.fails.each(arms)(
           // Known bug, fix not shipped: the recount refusal carries only the cut count.
           'tells the call refused at the count that all of its deck is held in %s',
-          async (_arm, owner) => {
-            const { held } = await overlappingCallsInTwoProcesses(owner, deck);
-
-            expect(held).toMatchObject({ cards_held_back: deck.cards });
+          (_arm, owner) => {
+            expect(outcomeFor(owner).held).toMatchObject({
+              cards_held_back: deck.cards,
+            });
           }
         );
 
         it.fails(
           // Known bug, fix not shipped: the saved plan hold records only the cut count.
           'saves the whole deck for a plan when the count refuses the call',
-          async () => {
-            const { wholeDeckHold } = await overlappingCallsInTwoProcesses(
-              Number(OWNER),
-              deck
-            );
-
-            expect(wholeDeckHold).toMatchObject({
+          () => {
+            expect(outcomeFor(Number(OWNER)).wholeDeckHold).toMatchObject({
               card_count: 0,
               cards_held_back: deck.cards,
             });
@@ -3277,13 +3372,8 @@ describe('UploadService.handleSyncUpload — card-limit enforcement', () => {
         it.fails(
           // Known bug, fix not shipped: the cut count always fits after the reset.
           'says a deck over the free monthly limit will not fit after the reset in the test arm',
-          async () => {
-            const { held } = await overlappingCallsInTwoProcesses(
-              EVEN_OWNER,
-              deck
-            );
-
-            expect(held).toMatchObject({
+          () => {
+            expect(outcomeFor(EVEN_OWNER).held).toMatchObject({
               next_step: { fits_free_after_reset: false },
             });
           }
@@ -3292,106 +3382,113 @@ describe('UploadService.handleSyncUpload — card-limit enforcement', () => {
 
       describe('a 90-card deck with 20 lines left out for having no answer', () => {
         const deck = { cards: 90, leftOut: 20 };
+        const outcomeFor = overlapInEachArm(deck);
 
-        it('tells the call that got cards how many were held back and left out', async () => {
-          const { delivered } = await overlappingCallsInTwoProcesses(
-            EVEN_OWNER,
-            deck
-          );
-
-          expect(delivered).toMatchObject({
+        it('tells the call that got cards how many were held back and left out', () => {
+          expect(outcomeFor(EVEN_OWNER).delivered).toMatchObject({
             cardCount: FREE_CARDS_LEFT,
             cards_held_back: deck.cards - FREE_CARDS_LEFT,
             cards_left_out: deck.leftOut,
           });
         });
 
-        it.fails.each(arms)(
-          // Known bug, fix not shipped: the held count drops the cards held back.
-          'tells the call refused at the count that all 90 cards are held in %s',
-          async (_arm, owner) => {
-            const { held } = await overlappingCallsInTwoProcesses(owner, deck);
+        it.each(arms)(
+          'holds the other call for a plan in %s',
+          (_arm, owner) => {
+            expect(outcomeFor(owner).held).toMatchObject({
+              kind: 'held',
+              cards_delivered: 0,
+            });
+          }
+        );
 
-            expect(held).toMatchObject({ cards_held_back: deck.cards });
+        it.fails.each(arms)(
+          // Known bug, fix not shipped: the count is short; 90 or 110 is an open product question.
+          'tells the call refused at the count that all 90 cards are held in %s',
+          (_arm, owner) => {
+            expect(outcomeFor(owner).held).toMatchObject({
+              cards_held_back: deck.cards,
+            });
           }
         );
       });
 
       describe('a 120-card deck whose second call read its allowance before the first counted', () => {
-        it('refuses the second call at its claim, so only the first reaches the count', async () => {
-          const { first, second, countAttempts } =
-            await secondCallClaimingAfterTheFirstCounted(
+        let outcome: ClaimOutcome;
+
+        beforeAll(async () => {
+          outcome = await onAFreshMonth((users) =>
+            secondCallClaimingAfterTheFirstCounted(
+              users,
               Number(OWNER),
               'before the first counts'
-            );
+            )
+          );
+        });
 
-          expect(first).toMatchObject({
+        it('refuses the second call at its claim, so only the first reaches the count', () => {
+          expect(outcome.first).toMatchObject({
             kind: 'deck',
             cardCount: FREE_CARDS_LEFT,
           });
-          expect(second).toMatchObject({ kind: 'held', cards_delivered: 0 });
-          expect(countAttempts).toEqual([FREE_CARDS_LEFT]);
-          expect(await cardsUsed(database)).toBe(MONTHLY_CARD_LIMIT);
+          expect(outcome.second).toMatchObject({
+            kind: 'held',
+            cards_delivered: 0,
+          });
+          expect(outcome.countAttempts).toEqual([FREE_CARDS_LEFT]);
+          expect(outcome.cardsUsed).toBe(MONTHLY_CARD_LIMIT);
+          expect(outcome.wholeDeckHold).toMatchObject({ card_count: 0 });
         });
 
         it.fails(
           // Known bug, fix not shipped: the claim refusal carries only the cut count.
           'tells the second call that all of its deck is held',
-          async () => {
-            const { deckCards, second } =
-              await secondCallClaimingAfterTheFirstCounted(
-                Number(OWNER),
-                'before the first counts'
-              );
-
-            expect(second).toMatchObject({ cards_held_back: deckCards });
+          () => {
+            expect(outcome.second).toMatchObject({
+              cards_held_back: outcome.deckCards,
+            });
           }
         );
 
         it.fails(
           // Known bug, fix not shipped: the saved plan hold records only the cut count.
           'saves the whole deck for a plan when the claim refuses the second call',
-          async () => {
-            const { deckCards, wholeDeckHold } =
-              await secondCallClaimingAfterTheFirstCounted(
-                Number(OWNER),
-                'before the first counts'
-              );
-
-            expect(wholeDeckHold).toMatchObject({
+          () => {
+            expect(outcome.wholeDeckHold).toMatchObject({
               card_count: 0,
-              cards_held_back: deckCards,
+              cards_held_back: outcome.deckCards,
             });
           }
         );
       });
 
       describe('a 120-card deck whose second call starts after the first finished', () => {
-        it('tells the second call that all of its deck is held', async () => {
-          const { deckCards, second, countAttempts } =
-            await secondCallClaimingAfterTheFirstCounted(
+        let outcome: ClaimOutcome;
+
+        beforeAll(async () => {
+          outcome = await onAFreshMonth((users) =>
+            secondCallClaimingAfterTheFirstCounted(
+              users,
               Number(OWNER),
               'after the first finished'
-            );
-
-          expect(second).toMatchObject({
-            kind: 'held',
-            cards_held_back: deckCards,
-            cards_delivered: 0,
-          });
-          expect(countAttempts).toEqual([FREE_CARDS_LEFT]);
+            )
+          );
         });
 
-        it('saves the whole deck for a plan', async () => {
-          const { deckCards, wholeDeckHold } =
-            await secondCallClaimingAfterTheFirstCounted(
-              Number(OWNER),
-              'after the first finished'
-            );
+        it('tells the second call that all of its deck is held', () => {
+          expect(outcome.second).toMatchObject({
+            kind: 'held',
+            cards_held_back: outcome.deckCards,
+            cards_delivered: 0,
+          });
+          expect(outcome.countAttempts).toEqual([FREE_CARDS_LEFT]);
+          expect(outcome.wholeDeckHold).toMatchObject({ card_count: 0 });
+        });
 
-          expect(wholeDeckHold).toMatchObject({
+        it('saves the whole deck for a plan', () => {
+          expect(outcome.wholeDeckHold).toMatchObject({
             card_count: 0,
-            cards_held_back: deckCards,
+            cards_held_back: outcome.deckCards,
           });
         });
       });
