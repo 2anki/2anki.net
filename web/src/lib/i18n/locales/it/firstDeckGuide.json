@@ -1,0 +1,13 @@
+{
+  "title": "Crea il tuo primo mazzo",
+  "intro": "Parti da un file che hai già o da una pagina di Notion.",
+  "step1Title": "Aggiungi i tuoi appunti",
+  "step1Body": "Carica un file (PDF, Word, Markdown, CSV o un export di Notion) oppure scegli una pagina da Notion.",
+  "step2Title": "Scarica il mazzo",
+  "step2Body": "Quando il mazzo è pronto, ricevi un file .apkg da scaricare.",
+  "step3Title": "Importalo in Anki",
+  "step3Body": "Apri il file .apkg in Anki o AnkiDroid per aggiungere le carte alla tua collezione.",
+  "uploadFile": "Carica un file",
+  "pickNotionPage": "Scegli una pagina di Notion",
+  "exportHelp": "Come esportare le pagine da Notion"
+}

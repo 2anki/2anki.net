@@ -1,0 +1,13 @@
+{
+  "title": "Make your first deck",
+  "intro": "Start from a file you already have or from a page in Notion.",
+  "step1Title": "Add your notes",
+  "step1Body": "Upload a file (PDF, Word, Markdown, CSV or a Notion export), or pick a page from Notion.",
+  "step2Title": "Download the deck",
+  "step2Body": "When the deck is ready, you get an .apkg file to download.",
+  "step3Title": "Import it into Anki",
+  "step3Body": "Open the .apkg file in Anki or AnkiDroid to add the cards to your collection.",
+  "uploadFile": "Upload a file",
+  "pickNotionPage": "Pick a Notion page",
+  "exportHelp": "How to export pages from Notion"
+}

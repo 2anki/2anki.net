@@ -1,0 +1,13 @@
+{
+  "title": "Crea tu primer mazo",
+  "intro": "Empieza con un archivo que ya tengas o con una página de Notion.",
+  "step1Title": "Añade tus notas",
+  "step1Body": "Sube un archivo (PDF, Word, Markdown, CSV o una exportación de Notion) o elige una página de Notion.",
+  "step2Title": "Descarga el mazo",
+  "step2Body": "Cuando el mazo esté listo, tendrás un archivo .apkg para descargar.",
+  "step3Title": "Impórtalo en Anki",
+  "step3Body": "Abre el archivo .apkg en Anki o AnkiDroid para añadir las tarjetas a tu colección.",
+  "uploadFile": "Subir un archivo",
+  "pickNotionPage": "Elegir una página de Notion",
+  "exportHelp": "Cómo exportar páginas de Notion"
+}

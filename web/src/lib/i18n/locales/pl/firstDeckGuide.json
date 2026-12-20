@@ -1,0 +1,13 @@
+{
+  "title": "Utwórz swoją pierwszą talię",
+  "intro": "Zacznij od pliku, który już masz, albo od strony w Notion.",
+  "step1Title": "Dodaj notatki",
+  "step1Body": "Prześlij plik (PDF, Word, Markdown, CSV lub eksport z Notion) albo wybierz stronę z Notion.",
+  "step2Title": "Pobierz talię",
+  "step2Body": "Gdy talia będzie gotowa, dostaniesz plik .apkg do pobrania.",
+  "step3Title": "Zaimportuj ją do Anki",
+  "step3Body": "Otwórz plik .apkg w Anki lub AnkiDroid, aby dodać karty do swojej kolekcji.",
+  "uploadFile": "Prześlij plik",
+  "pickNotionPage": "Wybierz stronę z Notion",
+  "exportHelp": "Jak wyeksportować strony z Notion"
+}

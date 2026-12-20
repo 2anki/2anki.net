@@ -34,6 +34,7 @@ interface GetUserLocalsResponse {
     kiUI: boolean;
     ops?: boolean;
     limitWallPassFirst?: boolean;
+    firstDeckGuide?: boolean;
   };
   autoSyncActive?: boolean;
   freePrintAvailable?: boolean | null;

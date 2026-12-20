@@ -1,0 +1,13 @@
+{
+  "title": "Crie seu primeiro baralho",
+  "intro": "Comece com um arquivo que você já tem ou com uma página do Notion.",
+  "step1Title": "Adicione suas anotações",
+  "step1Body": "Envie um arquivo (PDF, Word, Markdown, CSV ou uma exportação do Notion) ou escolha uma página do Notion.",
+  "step2Title": "Baixe o baralho",
+  "step2Body": "Quando o baralho estiver pronto, você recebe um arquivo .apkg para baixar.",
+  "step3Title": "Importe no Anki",
+  "step3Body": "Abra o arquivo .apkg no Anki ou AnkiDroid para adicionar os cartões à sua coleção.",
+  "uploadFile": "Enviar um arquivo",
+  "pickNotionPage": "Escolher uma página do Notion",
+  "exportHelp": "Como exportar páginas do Notion"
+}
