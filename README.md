@@ -44,6 +44,10 @@ Every change that touches user-facing behavior goes through a **product trio** â
 
 The trio is powered by Claude subagents in `.claude/agents/`. Use `/trio <task>` to invoke all three in parallel on any prompt.
 
+### Codex and ChatGPT
+
+This repository also supports Codex and ChatGPT coding workflows. Start with the root [`AGENTS.md`](./AGENTS.md), which provides shared repository instructions and points to the relevant architecture and feature docs. Codex loads `AGENTS.md` as project guidance; no repo-specific Codex settings or credentials are required. Claude users can continue using `CLAUDE.md` and `.claude/` unchanged.
+
 ## Contributing
 
 We'd love your help! See [CONTRIBUTING.md](./CONTRIBUTING.md) for how to get started, run the test gate, and submit a PR.
