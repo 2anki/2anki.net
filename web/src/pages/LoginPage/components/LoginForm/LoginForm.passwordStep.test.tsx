@@ -105,6 +105,34 @@ describe('LoginForm password step', () => {
     );
   });
 
+  it('logs in with the corrected email from the MCP connector redirect', async () => {
+    globalThis.history.pushState(
+      {},
+      '',
+      '/login?redirect=%2Fmcp%2Fauthorize%3Fclient_id%3Dabc'
+    );
+    try {
+      const input = openPasswordStep('some');
+      fireEvent.change(input, { target: { value: 'someone@example.com' } });
+      fireEvent.change(
+        document.getElementById('password') as HTMLInputElement,
+        { target: { value: typedSecret } }
+      );
+      fireEvent.click(screen.getByRole('button', { name: /log in/i }));
+
+      await waitFor(() => expect(fetchSpy).toHaveBeenCalled());
+      const [url, init] = fetchSpy.mock.calls[0];
+      expect(String(url)).toContain(
+        '?redirect=%2Fmcp%2Fauthorize%3Fclient_id%3Dabc'
+      );
+      expect(JSON.parse(String(init?.body))).toMatchObject({
+        email: 'someone@example.com',
+      });
+    } finally {
+      globalThis.history.pushState({}, '', '/');
+    }
+  });
+
   it('sends the sign-in link to the corrected email', async () => {
     const input = openPasswordStep('some');
     fireEvent.change(input, { target: { value: 'someone@example.com' } });
