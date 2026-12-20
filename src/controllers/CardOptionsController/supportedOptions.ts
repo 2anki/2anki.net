@@ -75,13 +75,13 @@ const supportedOptions = (): CardOptionDetail[] => {
     new CardOptionDetail(
       'group-cloze-per-toggle',
       'Group cloze blanks per toggle',
-      'When one Notion toggle holds several :: blanks, put them all on a single card and reveal them together. Off by default — each :: makes its own card.',
+      'When one Notion toggle holds several :: blanks, put them all on a single card and reveal them together. Off by default: each :: makes its own card.',
       defaultFor('group-cloze-per-toggle')
     ),
     new CardOptionDetail(
       'remove-deck-name-numbering',
       'Remove numbering from deck names',
-      'Removes a leading number like "3. " or "03 - " from deck and sub-deck names. Off by default — titles like 3D Anatomy that only start with a number are never changed.',
+      'Removes a leading number like "3. " or "03 - " from deck and sub-deck names. Off by default. Titles like 3D Anatomy that only start with a number are never changed.',
       defaultFor('remove-deck-name-numbering')
     ),
     new CardOptionDetail(
@@ -147,7 +147,7 @@ const supportedOptions = (): CardOptionDetail[] => {
     new CardOptionDetail(
       'pdf-page-pairs',
       'Two pages make one card',
-      'For PDFs laid out front then back — page 1 is the card front, page 2 its back. 2anki turns every 2 pages into one image card.',
+      'For PDFs laid out front then back: page 1 is the card front, page 2 its back. 2anki turns every 2 pages into one image card.',
       defaultFor('pdf-page-pairs')
     ),
     new CardOptionDetail(

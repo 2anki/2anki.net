@@ -29,7 +29,7 @@ describe('ThinDeckNotice', () => {
 
     expect(
       screen.getByText(
-        'Only 9 cards came from this page. 14 toggles had no answer inside and were skipped — add an answer inside each, then convert again.'
+        'Only 9 cards came from this page. 14 toggles had no answer inside and were skipped. Add an answer inside each, then convert again.'
       )
     ).toBeInTheDocument();
   });
@@ -46,7 +46,7 @@ describe('ThinDeckNotice', () => {
 
     expect(
       screen.getByText(
-        "Only 2 cards came from this page. 6 parts aren't connected to 2anki and were skipped — in Notion, add 2anki to this page and its sub-pages under Connections, then convert again."
+        "Only 2 cards came from this page. 6 parts aren't connected to 2anki and were skipped. In Notion, add 2anki to this page and its sub-pages under Connections, then convert again."
       )
     ).toBeInTheDocument();
   });
@@ -80,7 +80,7 @@ describe('ThinDeckNotice', () => {
 
     expect(
       screen.getByText(
-        'Only 1 card came from this page. 5 toggles had no answer inside and were skipped — add an answer inside each, then convert again.'
+        'Only 1 card came from this page. 5 toggles had no answer inside and were skipped. Add an answer inside each, then convert again.'
       )
     ).toBeInTheDocument();
   });

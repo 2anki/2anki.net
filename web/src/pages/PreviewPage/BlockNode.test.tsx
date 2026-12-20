@@ -94,7 +94,7 @@ describe('BlockNode — child_page with childPageId', () => {
     };
     const { container } = renderBlock(block);
     const row = container.firstChild as HTMLElement;
-    expect(row.title).toBe('Opens as a sub-page — click to explore');
+    expect(row.title).toBe('Opens as a sub-page: click to explore');
   });
 });
 
@@ -142,7 +142,7 @@ describe('BlockNode — gutter stripe classes', () => {
     const block: PreviewBlock = { ...base, decision: 'skip' };
     const { container } = renderBlock(block);
     const div = container.firstChild as HTMLElement;
-    expect(div.title).toBe('Skipped — not converted');
+    expect(div.title).toBe('Skipped: not converted');
   });
 });
 

@@ -1577,7 +1577,7 @@ describe('DownloadsPage truncation notice', () => {
     renderAt('/downloads');
     fireEvent.click(screen.getByRole('button', { name: 'Conversion report' }));
     expect(
-      await screen.findByText('Nothing was skipped — the whole page converted.')
+      await screen.findByText('Nothing was skipped: the whole page converted.')
     ).toBeInTheDocument();
   });
 
@@ -1595,7 +1595,7 @@ describe('DownloadsPage truncation notice', () => {
     renderAt('/downloads');
     expect(
       screen.getByText(
-        'Only 9 cards came from this page. 14 toggles had no answer inside and were skipped — add an answer inside each, then convert again.'
+        'Only 9 cards came from this page. 14 toggles had no answer inside and were skipped. Add an answer inside each, then convert again.'
       )
     ).toBeInTheDocument();
     expect(
@@ -1730,7 +1730,7 @@ describe('DownloadsPage truncation notice', () => {
     expect(screen.getByText('3 skipped')).toBeInTheDocument();
     expect(
       screen.getByText(
-        "Only 2 cards came from this page. 3 parts aren't connected to 2anki and were skipped — in Notion, add 2anki to this page and its sub-pages under Connections, then convert again."
+        "Only 2 cards came from this page. 3 parts aren't connected to 2anki and were skipped. In Notion, add 2anki to this page and its sub-pages under Connections, then convert again."
       )
     ).toBeInTheDocument();
   });
@@ -1859,7 +1859,7 @@ describe('DownloadsPage conversion note toggles', () => {
     expect(screen.queryByText(/skipped/)).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Conversion report' }));
     expect(
-      await screen.findByText('Nothing was skipped — the whole page converted.')
+      await screen.findByText('Nothing was skipped: the whole page converted.')
     ).toBeInTheDocument();
   });
 

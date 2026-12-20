@@ -1600,7 +1600,7 @@ describe('ChatPanel — regenerate with attachments', () => {
     await waitFor(() => {
       expect(
         screen.getByText(
-          "Regenerate can't reuse attached files — attachments are kept for 90 days. Re-attach the file and send a new message."
+          "Regenerate can't reuse attached files: attachments are kept for 90 days. Re-attach the file and send a new message."
         )
       ).toBeInTheDocument();
     });

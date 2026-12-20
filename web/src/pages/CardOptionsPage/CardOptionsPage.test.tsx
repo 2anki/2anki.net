@@ -429,7 +429,7 @@ describe('CardOptionsPage per-page list', () => {
     await waitFor(() => {
       expect(
         screen.getByText(
-          "Couldn't reset all pages. Some may have been reset — refresh to check."
+          "Couldn't reset all pages. Some may have been reset. Refresh to check."
         )
       ).toBeInTheDocument();
     });
