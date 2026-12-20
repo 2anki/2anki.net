@@ -209,7 +209,7 @@ function LoginForm() {
                 name="email"
                 value={email}
                 onChange={(event) => {
-                  setEmail(event.target.value);
+                  setEmail(event.target.value.trim());
                   setError(null);
                 }}
                 onBlur={(event) => {
@@ -217,7 +217,9 @@ function LoginForm() {
                     localStorage.setItem('email', event.target.value);
                   }
                 }}
-                type="email"
+                type="text"
+                autoCapitalize="none"
+                spellCheck={false}
                 autoComplete="email"
                 inputMode="email"
                 required
