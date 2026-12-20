@@ -999,6 +999,25 @@ const wasActiveOn = (sub: NormalizedSubscription, atMs: number): boolean => {
   return isPayingHistorical(sub.status);
 };
 
+// Churn's base: a cancel still running is a paying subscriber until ended_at,
+// so it stays in the denominator the way it stays out of the numerator.
+const isChurnBase = (
+  sub: NormalizedSubscription,
+  atMs: number,
+  statusCounts: (status: string) => boolean
+): boolean => {
+  if (sub.createdMs > atMs) return false;
+  if (sub.endedMs != null && sub.endedMs <= atMs) return false;
+  if (sub.paused) return false;
+  return statusCounts(sub.status);
+};
+
+const isChurnBaseToday = (sub: NormalizedSubscription, nowMs: number) =>
+  isChurnBase(sub, nowMs, isActiveNow);
+
+const wasChurnBaseOn = (sub: NormalizedSubscription, atMs: number) =>
+  isChurnBase(sub, atMs, isPayingHistorical);
+
 const isPayingToday = (sub: NormalizedSubscription, nowMs: number): boolean =>
   sub.status === 'active' && isActiveToday(sub, nowMs);
 
@@ -1078,7 +1097,7 @@ const computeChurn30dPct = (
     if (sub.endedMs != null && sub.endedMs >= sinceMs) {
       canceled += 1;
     }
-    if (isActiveToday(sub, now.getTime())) {
+    if (isChurnBaseToday(sub, now.getTime())) {
       active += 1;
     }
   }
@@ -1109,8 +1128,10 @@ const scheduledInWindow = (
       sub.canceledMs < endMs
   );
 
-const activeCountAt = (subs: NormalizedSubscription[], atMs: number): number =>
-  subs.filter((sub) => wasActiveOn(sub, atMs)).length;
+const churnBaseCountAt = (
+  subs: NormalizedSubscription[],
+  atMs: number
+): number => subs.filter((sub) => wasChurnBaseOn(sub, atMs)).length;
 
 const ratePct = (churned: number, active: number): number | null =>
   active === 0 ? null : (churned / active) * 100;
@@ -1126,7 +1147,7 @@ const computeChurnBreakdown = (
 
   const byTier = new Map<string, ChurnTierPoint>();
   for (const sub of subs) {
-    if (!isActiveToday(sub, nowMs)) continue;
+    if (!isChurnBaseToday(sub, nowMs)) continue;
     const point = byTier.get(sub.tier) ?? {
       tier: sub.tier,
       churned: 0,
@@ -1168,11 +1189,11 @@ const computeChurnBreakdown = (
     ).length,
     trailing_90d_avg_pct: ratePct(
       trailingChurned / 3,
-      activeCountAt(subs, windowStart)
+      churnBaseCountAt(subs, windowStart)
     ),
     same_period_last_year_pct: ratePct(
       lastYearChurned,
-      activeCountAt(subs, lastYearEnd)
+      churnBaseCountAt(subs, lastYearEnd)
     ),
     by_tier: [...byTier.values()].sort((a, b) => b.churned - a.churned),
   };

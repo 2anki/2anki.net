@@ -91,6 +91,9 @@ export default function CollapsibleSection({
             </span>
             <span className={styles.scoreValue} title={SNAPSHOT_VALUE_TITLE}>
               {formatScoreValue(summary)}
+              <span className={sharedStyles.srOnly}>
+                , {SNAPSHOT_VALUE_TITLE}
+              </span>
             </span>
             <span
               className={styles.scoreDelta}
