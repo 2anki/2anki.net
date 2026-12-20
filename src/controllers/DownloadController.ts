@@ -86,6 +86,18 @@ async function pruneStaleSpoolFiles(spoolDir: string): Promise<void> {
   }
 }
 
+function isDeckFilename(filename: string): boolean {
+  return filename.endsWith('.apkg') && path.basename(filename) === filename;
+}
+
+function isRegularFile(filePath: string): boolean {
+  try {
+    return fs.lstatSync(filePath, { throwIfNoEntry: false })?.isFile() === true;
+  } catch {
+    return false;
+  }
+}
+
 class DownloadController {
   constructor(
     private readonly service: DownloadService,
@@ -344,14 +356,14 @@ class DownloadController {
 
   getLocalFile(req: Request, res: Response) {
     const { id, filename } = req.params;
-    if (!isValidWorkspaceId(id)) {
+    if (!isValidWorkspaceId(id) || !isDeckFilename(filename)) {
       return res.status(404).end();
     }
     const workspaceBase = process.env.WORKSPACE_BASE!;
     const workspace = path.join(workspaceBase, id);
     const filePath = path.join(workspace, filename);
 
-    if (!canAccess(filePath, workspace) || !fs.existsSync(filePath)) {
+    if (!canAccess(filePath, workspace) || !isRegularFile(filePath)) {
       return res.status(404).end();
     }
     const identity = resolveDownloadIdentity(req, res);
@@ -360,6 +372,8 @@ class DownloadController {
       anonymousId: analyticsAnonId(req, identity.anonymousId),
       props: { workspace_id: id, bulk: false },
     });
+    res.setHeader('Content-Type', 'application/octet-stream');
+    res.setHeader('Content-Disposition', buildContentDisposition(filename));
     return res.sendFile(filePath);
   }
 
