@@ -3,8 +3,11 @@ import crypto from 'node:crypto';
 import { AnkifyClient } from '../../entities/ankify';
 import { AnkifyClientsRepositoryInterface } from '../../data_layer/ankify/AnkifyClientsRepository';
 import { AnkifySessionTokensRepositoryInterface } from '../../data_layer/ankify/AnkifySessionTokensRepository';
+import { HttpCodedError } from '../../lib/errors/HttpCodedError';
 
 export const ANKIFY_RAC_BASE_IMAGE = 'remote-anki-client:latest';
+
+export const LIST_RESTART_COOLDOWN_MS = 5 * 60 * 1000;
 
 const ANKI_PORT_RANGE: PortRange = { start: 20000, end: 21000 };
 const NOVNC_PORT_RANGE: PortRange = { start: 22000, end: 23000 };
@@ -75,6 +78,16 @@ export class AnkifyClientChangedError extends Error {
   }
 }
 
+export class AnkifyClientStopConflictError extends HttpCodedError {
+  constructor() {
+    super(
+      'Your Anki client changed while we were stopping it. Try again.',
+      409,
+      'client_changed'
+    );
+  }
+}
+
 export class NoAvailablePortError extends Error {
   constructor() {
     super('No available port in the configured range');
@@ -97,6 +110,10 @@ export interface ProvisionResult {
 }
 
 export class RacService {
+  private readonly listRestartsInFlight = new Map<number, Promise<void>>();
+
+  private readonly listRestartFailedAt = new Map<number, number>();
+
   constructor(
     private readonly repo: AnkifyClientsRepositoryInterface,
     private readonly docker: DockerLike,
@@ -402,7 +419,10 @@ export class RacService {
       } catch (error) {
         const statusCode = (error as { statusCode?: number }).statusCode;
         if (statusCode === 404) {
-          reconciled.push(await this.restartGoneForList(client));
+          const current = await this.restartGoneForList(client);
+          if (current != null) {
+            reconciled.push(current);
+          }
         } else {
           console.warn(
             `[ankify] reconcile skipped for container ${client.container_id}:`,
@@ -422,20 +442,56 @@ export class RacService {
 
   private async restartGoneForList(
     client: AnkifyClient
-  ): Promise<AnkifyClientView> {
-    let current = client;
-    try {
-      await this.restartStoppedContainer(client);
-      current =
-        (await this.repo.findActiveById(client.id, client.owner)) ?? client;
-    } catch (error) {
-      console.warn(
-        `[ankify-restart] could not restart the gone container of client ${client.id} from the list:`,
-        (error as Error).message ?? error
-      );
+  ): Promise<AnkifyClientView | null> {
+    if (this.isListRestartCoolingDown(client.owner)) {
+      return this.viewWithoutSessionUrl(client);
     }
-    const hasActive = await this.hasActiveSession(current.id);
-    return { ...current, session_url: null, has_active_session: hasActive };
+    await this.restartOncePerOwner(client);
+    const current = await this.repo.findActiveById(client.id, client.owner);
+    if (current == null) {
+      return null;
+    }
+    return this.viewWithoutSessionUrl(current);
+  }
+
+  private isListRestartCoolingDown(owner: number): boolean {
+    const failedAt = this.listRestartFailedAt.get(owner);
+    return (
+      failedAt != null &&
+      this.clock().getTime() - failedAt < LIST_RESTART_COOLDOWN_MS
+    );
+  }
+
+  private restartOncePerOwner(client: AnkifyClient): Promise<void> {
+    const inFlight = this.listRestartsInFlight.get(client.owner);
+    if (inFlight != null) {
+      return inFlight;
+    }
+    const attempt = this.restartStoppedContainer(client)
+      .then(() => {
+        this.listRestartFailedAt.delete(client.owner);
+      })
+      .catch((error: unknown) => {
+        console.warn(
+          `[ankify-restart] could not restart the gone container of client ${client.id} from the list:`,
+          (error as Error).message ?? error
+        );
+        if (!(error instanceof AnkifyClientChangedError)) {
+          this.listRestartFailedAt.set(client.owner, this.clock().getTime());
+        }
+      })
+      .finally(() => {
+        this.listRestartsInFlight.delete(client.owner);
+      });
+    this.listRestartsInFlight.set(client.owner, attempt);
+    return attempt;
+  }
+
+  private async viewWithoutSessionUrl(
+    client: AnkifyClient
+  ): Promise<AnkifyClientView> {
+    const hasActive = await this.hasActiveSession(client.id);
+    return { ...client, session_url: null, has_active_session: hasActive };
   }
 
   async reissueSessionUrl(
@@ -456,20 +512,25 @@ export class RacService {
   }
 
   async stop(id: number, owner: number): Promise<void> {
+    let client = await this.repo.findActiveById(id, owner);
+    if (client == null) {
+      return;
+    }
+    await this.tokens.revokeByClientId(client.id);
     const attempts = 2;
-    for (let attempt = 0; attempt < attempts; attempt++) {
-      const client = await this.repo.findActiveById(id, owner);
-      if (client == null) {
-        return;
-      }
+    for (let attempt = 0; attempt < attempts && client != null; attempt++) {
       if (await this.stopAndDelete(client)) {
-        await this.tokens.revokeByClientId(client.id);
         return;
       }
+      client = await this.repo.findActiveById(id, owner);
+    }
+    if (client == null) {
+      return;
     }
     console.warn(
       `[ankify] stop left client ${id} in place: its container kept changing`
     );
+    throw new AnkifyClientStopConflictError();
   }
 
   private async stopAndDelete(client: AnkifyClient): Promise<boolean> {

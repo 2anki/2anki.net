@@ -829,8 +829,8 @@ describe('NotionSubscriptions sync copy', () => {
 
   test.each([
     [
-      'Anki client offline — restarting it, next sync in a few minutes',
-      /anki stopped, so we're restarting it/i,
+      'Anki client offline — restarted it, waiting for it to come back',
+      /anki stopped, so we restarted it\. waiting for it to come back/i,
     ],
     [
       'Anki client offline — could not restart it, trying again in about an hour',

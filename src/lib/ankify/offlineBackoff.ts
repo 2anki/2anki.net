@@ -3,7 +3,7 @@ export const LAPSED_RETRY_INTERVAL_MS = 60 * 60 * 1000;
 
 const OFFLINE_ERROR_PREFIX = 'Anki client offline';
 
-export const ANKI_CLIENT_RESTARTING_MESSAGE = `${OFFLINE_ERROR_PREFIX} — restarting it, next sync in a few minutes`;
+export const ANKI_CLIENT_RESTARTING_MESSAGE = `${OFFLINE_ERROR_PREFIX} — restarted it, waiting for it to come back`;
 
 export const ANKI_CLIENT_RESTART_FAILED_MESSAGE = `${OFFLINE_ERROR_PREFIX} — could not restart it, trying again in about an hour`;
 

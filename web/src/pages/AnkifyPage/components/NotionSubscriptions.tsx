@@ -212,7 +212,7 @@ const isCalmOfflineError = (lastError: string | null | undefined): boolean =>
   lastError != null && lastError.startsWith('Anki client offline');
 
 const offlineLineKeyFor = (lastError: string): string => {
-  if (lastError.startsWith('Anki client offline — restarting it')) {
+  if (lastError.startsWith('Anki client offline — restarted it')) {
     return 'subscriptions.offlineRestarting';
   }
   if (lastError.startsWith('Anki client offline — could not restart it')) {

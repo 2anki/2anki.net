@@ -42,7 +42,7 @@
       "updateFailed": "更新できませんでした。少し待ってからお試しください。"
     },
     "offlineError": "Anki クライアントがオフラインです — 次回のチェックで再試行します",
-    "offlineRestarting": "Anki が停止したため、再起動しています。次の同期は数分後に行われます。",
+    "offlineRestarting": "Anki が停止したため、再起動しました。復帰を待っています。",
     "offlineRestartFailed": "Anki が停止し、再起動できませんでした。約1時間後にもう一度試します。",
     "lastCheckFailed": "前回のチェックに失敗しました — まもなく再試行します",
     "reconnectNeeded": "一時停止中：Notion の再接続が必要です",

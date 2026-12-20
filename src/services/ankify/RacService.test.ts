@@ -1,144 +1,31 @@
 import { vi, type Mock, type Mocked } from 'vitest';
 import {
   AnkifyClientChangedError,
+  AnkifyClientStopConflictError,
   AnkifyClientView,
   DockerContainerLike,
   DockerLike,
   DockerUnavailableError,
+  LIST_RESTART_COOLDOWN_MS,
   NoAvailablePortError,
   RacService,
   hashToken,
 } from './RacService';
-import { AnkifyClientsRepositoryInterface } from '../../data_layer/ankify/AnkifyClientsRepository';
-import { AnkifySessionTokensRepositoryInterface } from '../../data_layer/ankify/AnkifySessionTokensRepository';
+import { AnkifyClient } from '../../entities/ankify';
 import {
-  AnkifyClient,
-  AnkifySessionToken,
-  NewAnkifyClient,
-  NewAnkifySessionToken,
-} from '../../entities/ankify';
-
-const makeRepo = (
-  overrides: Partial<AnkifyClientsRepositoryInterface> = {}
-): Mocked<AnkifyClientsRepositoryInterface> =>
-  ({
-    create: vi.fn(async (input: NewAnkifyClient): Promise<AnkifyClient> => ({
-      id: 1,
-      status: 'active',
-      created_at: new Date(),
-      last_active_at: new Date(),
-      ...input,
-    })),
-    listByOwner: vi.fn(async () => []),
-    findActiveById: vi.fn(async () => null),
-    findActiveByOwner: vi.fn(async () => null),
-    setStatus: vi.fn(async () => undefined),
-    deleteByIdAndContainer: vi.fn(async () => 1),
-    touchLastActiveAt: vi.fn(async () => undefined),
-    reservedPorts: vi.fn(async () => []),
-    listIdleSince: vi.fn(async () => []),
-    replaceContainer: vi.fn(async () => 1),
-    ...overrides,
-  }) as Mocked<AnkifyClientsRepositoryInterface>;
-
-interface TokenStore {
-  rows: AnkifySessionToken[];
-  nextId: number;
-}
-
-const makeTokens = (
-  overrides: Partial<AnkifySessionTokensRepositoryInterface> = {}
-): Mocked<AnkifySessionTokensRepositoryInterface> & {
-  store: TokenStore;
-} => {
-  const store: TokenStore = { rows: [], nextId: 1 };
-  const insert = vi.fn(
-    async (input: NewAnkifySessionToken): Promise<AnkifySessionToken> => {
-      const row: AnkifySessionToken = {
-        id: store.nextId++,
-        ankify_client_id: input.ankify_client_id,
-        owner: input.owner,
-        token_hash: input.token_hash,
-        expires_at: input.expires_at,
-        last_used_at: null,
-        revoked_at: null,
-        created_at: new Date(),
-      };
-      store.rows.push(row);
-      return row;
-    }
-  );
-  const findActiveByHash = vi.fn(
-    async (tokenHash: string) =>
-      store.rows.find(
-        (row) =>
-          row.token_hash === tokenHash &&
-          row.revoked_at == null &&
-          row.expires_at.getTime() > Date.now()
-      ) ?? null
-  );
-  const findActiveByClientId = vi.fn(
-    async (ankifyClientId: number) =>
-      store.rows.find(
-        (row) =>
-          row.ankify_client_id === ankifyClientId &&
-          row.revoked_at == null &&
-          row.expires_at.getTime() > Date.now()
-      ) ?? null
-  );
-  const touchLastUsed = vi.fn(async (id: number) => {
-    const row = store.rows.find((r) => r.id === id);
-    if (row != null) row.last_used_at = new Date();
-  });
-  const revokeByClientId = vi.fn(async (ankifyClientId: number) => {
-    for (const row of store.rows) {
-      if (row.ankify_client_id === ankifyClientId && row.revoked_at == null) {
-        row.revoked_at = new Date();
-      }
-    }
-  });
-  return Object.assign(
-    {
-      insert,
-      findActiveByHash,
-      findActiveByClientId,
-      touchLastUsed,
-      revokeByClientId,
-      ...overrides,
-    } as Mocked<AnkifySessionTokensRepositoryInterface>,
-    { store }
-  );
-};
-
-const makeContainer = (
-  id: string,
-  name = '/test-container'
-): DockerContainerLike =>
-  ({
-    id,
-    start: vi.fn(async () => undefined),
-    inspect: vi.fn(async () => ({ Name: name })),
-    stop: vi.fn(async () => undefined),
-    remove: vi.fn(async () => undefined),
-  }) as unknown as DockerContainerLike;
-
-const makeDocker = (
-  overrides: Partial<DockerLike> = {},
-  createdContainer: DockerContainerLike = makeContainer('container-abc')
-): Mocked<DockerLike> =>
-  ({
-    listContainers: vi.fn(async () => []),
-    createContainer: vi.fn(async () => createdContainer),
-    getContainer: vi.fn(() => createdContainer),
-    ...overrides,
-  }) as Mocked<DockerLike>;
+  makeContainer,
+  makeDocker,
+  makeRepo,
+  makeTokens,
+} from '../../test/fakes/ankifyRac';
 
 const makeService = (
   repo = makeRepo(),
   docker = makeDocker(),
-  tokens = makeTokens()
+  tokens = makeTokens(),
+  clock: () => Date = () => new Date()
 ) => ({
-  service: new RacService(repo, docker, tokens),
+  service: new RacService(repo, docker, tokens, undefined, clock),
   repo,
   docker,
   tokens,
@@ -648,7 +535,10 @@ describe('RacService.list', () => {
     const fresh = makeContainer('container-new', '/fresh');
     (fresh.start as Mock).mockRejectedValueOnce(new Error('port is taken'));
     const ghost = ghostClient();
-    const repo = makeRepo({ listByOwner: vi.fn(async () => [ghost]) });
+    const repo = makeRepo({
+      listByOwner: vi.fn(async () => [ghost]),
+      findActiveById: vi.fn(async () => ghost),
+    });
     const { service } = makeService(repo, ghostDocker(fresh));
 
     const result = await service.list(7);
@@ -657,6 +547,134 @@ describe('RacService.list', () => {
     expect(result).toEqual([
       { ...ghost, session_url: null, has_active_session: false },
     ]);
+    warn.mockRestore();
+  });
+
+  test('leaves out a row that went inactive while its restart failed', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const ghost = ghostClient();
+    const repo = makeRepo({
+      listByOwner: vi.fn(async () => [ghost]),
+      findActiveById: vi.fn(async () => null),
+      replaceContainer: vi.fn(async () => 0),
+    });
+    const { service } = makeService(repo, ghostDocker());
+
+    const result = await service.list(7);
+
+    expect(repo.replaceContainer).toHaveBeenCalledTimes(1);
+    expect(result).toEqual([]);
+    warn.mockRestore();
+  });
+
+  test('two page loads at once on a gone container start one container', async () => {
+    const ghost = ghostClient();
+    const restarted = { ...ghost, container_id: 'container-new' };
+    const repo = makeRepo({
+      listByOwner: vi.fn(async () => [ghost]),
+      findActiveById: vi.fn(async () => restarted),
+    });
+    const docker = ghostDocker();
+    const { service } = makeService(repo, docker);
+
+    const [first, second] = await Promise.all([
+      service.list(7),
+      service.list(7),
+    ]);
+
+    expect(docker.createContainer).toHaveBeenCalledTimes(1);
+    expect(first[0].container_id).toBe('container-new');
+    expect(second[0].container_id).toBe('container-new');
+  });
+
+  test('a page load right after a failed restart does not try again until the cooldown ends', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    let now = new Date('2026-12-20T10:00:00Z').getTime();
+    const fresh = makeContainer('container-new', '/fresh');
+    (fresh.start as Mock).mockRejectedValue(new Error('image not found'));
+    const ghost = ghostClient();
+    const repo = makeRepo({
+      listByOwner: vi.fn(async () => [ghost]),
+      findActiveById: vi.fn(async () => ghost),
+    });
+    const docker = ghostDocker(fresh);
+    const { service } = makeService(
+      repo,
+      docker,
+      makeTokens(),
+      () => new Date(now)
+    );
+
+    await service.list(7);
+    const second = await service.list(7);
+    now += LIST_RESTART_COOLDOWN_MS - 1;
+    await service.list(7);
+    expect(docker.createContainer).toHaveBeenCalledTimes(1);
+    expect(second).toEqual([
+      { ...ghost, session_url: null, has_active_session: false },
+    ]);
+
+    now += 1;
+    await service.list(7);
+    expect(docker.createContainer).toHaveBeenCalledTimes(2);
+    warn.mockRestore();
+  });
+
+  test('a page load and a poll restart racing on one gone client keep the winner and remove the loser', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const ghost = ghostClient();
+    const row = { ...ghost };
+    const winner = makeContainer('container-winner', '/winner');
+    const loser = makeContainer('container-loser', '/loser');
+    (loser.start as Mock).mockRejectedValue(
+      new Error('Bind for 127.0.0.1:20004 failed: port is already allocated')
+    );
+    const created = [winner, loser];
+    const ghostContainer = Object.assign(
+      oldContainer(async () => {
+        throw goneError();
+      }),
+      { id: 'container-ghost' }
+    );
+    const docker = makeDocker({
+      createContainer: vi.fn(async () => created.shift()!),
+      getContainer: vi.fn((id: string) =>
+        id === 'container-ghost' ? ghostContainer : winner
+      ) as Mocked<DockerLike>['getContainer'],
+    });
+    const repo = makeRepo({
+      listByOwner: vi.fn(async () => [ghost]),
+      findActiveById: vi.fn(async () => ({ ...row })),
+      replaceContainer: vi.fn(
+        async (
+          _id: number,
+          currentContainerId: string,
+          next: { container_id: string }
+        ) => {
+          if (row.container_id !== currentContainerId) {
+            return 0;
+          }
+          row.container_id = next.container_id;
+          return 1;
+        }
+      ),
+    });
+    const { service } = makeService(repo, docker);
+
+    const [listed] = await Promise.allSettled([
+      service.list(7),
+      service.restartStoppedContainer(ghost),
+    ]);
+
+    expect(docker.createContainer).toHaveBeenCalledTimes(2);
+    expect(loser.remove).toHaveBeenCalledWith({ force: true });
+    expect(winner.remove).not.toHaveBeenCalled();
+    expect(row.container_id).toBe('container-winner');
+    expect(repo.replaceContainer).toHaveBeenCalledTimes(1);
+    expect(listed).toMatchObject({
+      status: 'fulfilled',
+      value: [expect.objectContaining({ container_id: 'container-winner' })],
+    });
     warn.mockRestore();
   });
 
@@ -848,19 +866,46 @@ describe('RacService.stop', () => {
     expect(tokens.revokeByClientId).toHaveBeenCalledTimes(1);
   });
 
-  test('leaves a row it could not delete in place after the second try', async () => {
+  test('revokes the session tokens even when the row keeps changing under the delete', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const repo = makeRepo({
       findActiveById: vi.fn(async () => deadClient()),
       deleteByIdAndContainer: vi.fn(async () => 0),
     });
     const { service, tokens } = makeService(repo);
+    tokens.store.rows.push({
+      id: 1,
+      ankify_client_id: 5,
+      owner: 42,
+      token_hash: 'live',
+      expires_at: new Date(Date.now() + 60 * 60 * 1000),
+      last_used_at: null,
+      revoked_at: null,
+      created_at: new Date(),
+    });
 
-    await service.stop(5, 42);
+    await service.stop(5, 42).catch(() => undefined);
 
     expect(repo.deleteByIdAndContainer).toHaveBeenCalledTimes(2);
-    expect(tokens.revokeByClientId).not.toHaveBeenCalled();
-    expect(warn).toHaveBeenCalledTimes(1);
+    expect(tokens.revokeByClientId).toHaveBeenCalledWith(5);
+    expect(tokens.store.rows[0].revoked_at).not.toBeNull();
+    warn.mockRestore();
+  });
+
+  test('reports a 409 to the caller when the row could not be deleted after the second try', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const repo = makeRepo({
+      findActiveById: vi.fn(async () => deadClient()),
+      deleteByIdAndContainer: vi.fn(async () => 0),
+    });
+    const { service } = makeService(repo);
+
+    const failure = await service.stop(5, 42).catch((error: unknown) => error);
+
+    expect(failure).toBeInstanceOf(AnkifyClientStopConflictError);
+    expect(failure).toMatchObject({ status: 409, code: 'client_changed' });
+    expect(repo.deleteByIdAndContainer).toHaveBeenCalledTimes(2);
+    expect(repo.deleteByIdAndContainer).not.toHaveBeenCalledWith(5);
     warn.mockRestore();
   });
 });

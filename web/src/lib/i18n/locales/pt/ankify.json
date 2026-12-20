@@ -44,7 +44,7 @@
       "updateFailed": "Não foi possível atualizar. Tente de novo em um instante."
     },
     "offlineError": "Cliente do Anki offline — vamos tentar de novo no próximo ciclo",
-    "offlineRestarting": "O Anki parou, então estamos reiniciando. Sua próxima sincronização acontece em alguns minutos.",
+    "offlineRestarting": "O Anki parou, então o reiniciamos. Aguardando ele voltar.",
     "offlineRestartFailed": "O Anki parou e não conseguimos reiniciá-lo. Vamos tentar de novo em cerca de uma hora.",
     "lastCheckFailed": "A última verificação falhou — vamos tentar de novo em breve",
     "reconnectNeeded": "Pausado: o Notion precisa ser reconectado",
