@@ -1,5 +1,5 @@
-import { openVerifiedCiDatabase, requireVerified } from './ciDatabaseGuard';
-import { type CiKnexHandle, openCiKnex } from './ciMigrate';
+import { requireVerified } from './ciDatabaseGuard';
+import { type CiKnexHandle, openCiKnex, openCiTestDatabase } from './ciMigrate';
 import type { PassKind } from './UserPassRepository';
 import { PassEndingRepository } from './PassEndingRepository';
 
@@ -112,7 +112,7 @@ const inCase = (email: string, emailCase: EmailCase) =>
     }
 
     beforeAll(async () => {
-      const opened = await openVerifiedCiDatabase(process.env, openCiKnex);
+      const opened = await openCiTestDatabase(process.env, openCiKnex);
       handle = opened;
       verified = true;
       repository = new PassEndingRepository(opened.database);

@@ -1,27 +1,99 @@
 import {
   type CiDatabaseHandle,
+  type CiServiceTarget,
   type ConnectedDatabaseIdentity,
-  assertConnectedToCiDatabase,
-  assertIsolatedCiDatabase,
+  type RawCiConnection,
+  CI_IDENTITY_QUERY,
+  CI_SERVICE_MAX_AGE_SECONDS,
   openVerifiedCiDatabase,
   requireVerified,
+  resolveCiServiceTarget,
   UnsafeTestDatabaseError,
+  verifyCiDatabase,
+  verifyEachConnection,
 } from './ciDatabaseGuard';
 
-const CI_URL = 'postgresql://ci:ci@localhost:5432/ci';
-const CI_ENV = { RUN_PG_TESTS: 'true', GITHUB_ACTIONS: 'true', CI: 'true' };
-const CI_ENV_WITH_URL = { ...CI_ENV, DATABASE_URL: CI_URL };
-const PRIMARY_CI: ConnectedDatabaseIdentity = {
-  database: 'ci',
-  in_recovery: false,
+const RUN_DATABASE = 'ci_9876543210_2';
+const SYSTEM_IDENTIFIER = '7412345678901234567';
+const CI_URL = `postgresql://ci:ci@127.0.0.1:49153/${RUN_DATABASE}`;
+const CI_ENV = {
+  RUN_PG_TESTS: 'true',
+  GITHUB_ACTIONS: 'true',
+  CI: 'true',
+  GITHUB_RUN_ID: '9876543210',
+  GITHUB_RUN_ATTEMPT: '2',
+  CI_PG_SYSTEM_IDENTIFIER: SYSTEM_IDENTIFIER,
+  DATABASE_URL: CI_URL,
 };
+const TARGET: CiServiceTarget = {
+  connection: CI_URL,
+  database: RUN_DATABASE,
+  systemIdentifier: SYSTEM_IDENTIFIER,
+};
+const FRESH_SERVICE: ConnectedDatabaseIdentity = {
+  database: RUN_DATABASE,
+  user_name: 'ci',
+  server_version_num: '140019',
+  in_recovery: false,
+  system_identifier: SYSTEM_IDENTIFIER,
+  uptime_seconds: 120,
+  has_migrations_table: false,
+  has_users_table: false,
+  databases: ['postgres', RUN_DATABASE, 'template0', 'template1'],
+  roles: ['ci'],
+};
+const MIGRATED_SERVICE: ConnectedDatabaseIdentity = {
+  ...FRESH_SERVICE,
+  has_migrations_table: true,
+  has_users_table: true,
+};
+
+type Env = Record<string, string | undefined>;
+
+const WRONG_IDENTITIES: [string, Partial<ConnectedDatabaseIdentity>][] = [
+  ['another system_identifier', { system_identifier: '7412345678901234568' }],
+  ['a numeric system_identifier', { system_identifier: 7 as never }],
+  ['another database', { database: 'ci' }],
+  ['the postgres database', { database: 'postgres' }],
+  ['a replica', { in_recovery: true }],
+  ['a missing recovery flag', { in_recovery: undefined }],
+  ['another role', { user_name: 'postgres' }],
+  ['PostgreSQL 15', { server_version_num: '150004' }],
+  ['PostgreSQL 13', { server_version_num: '130015' }],
+  [
+    'a postmaster older than the job',
+    { uptime_seconds: CI_SERVICE_MAX_AGE_SECONDS + 1 },
+  ],
+  ['a postmaster started in the future', { uptime_seconds: -1 }],
+  ['an uptime that is not an integer', { uptime_seconds: '120' as never }],
+  [
+    'an extra database',
+    { databases: [...FRESH_SERVICE.databases, 'production'] },
+  ],
+  [
+    'a missing run database',
+    { databases: ['postgres', 'template0', 'template1'] },
+  ],
+  ['an extra role', { roles: ['ci', 'app'] }],
+  ['no roles list', { roles: undefined }],
+];
+
+function messageOf(run: () => unknown): string {
+  try {
+    run();
+  } catch (error) {
+    return (error as Error).message;
+  }
+  return '';
+}
 
 function recordingOpen(
   events: string[],
-  readIdentity: () => Promise<ConnectedDatabaseIdentity | undefined>
+  readIdentity: () => Promise<ConnectedDatabaseIdentity | undefined>,
+  destroy: () => Promise<void> = async () => undefined
 ) {
-  return (connection: string): CiDatabaseHandle => {
-    events.push(`open ${connection}`);
+  return (target: CiServiceTarget): CiDatabaseHandle => {
+    events.push(`open ${target.connection}`);
     return {
       readIdentity: async () => {
         events.push('identity');
@@ -29,165 +101,243 @@ function recordingOpen(
       },
       destroy: async () => {
         events.push('destroy');
+        return destroy();
       },
     };
   };
 }
 
-describe('assertIsolatedCiDatabase', () => {
-  it.each([
-    'postgresql://ci:ci@localhost:5432/ci',
-    'postgresql://ci:ci@127.0.0.1:5432/ci',
-    'postgres://ci:ci@localhost:5432/ci',
-    'postgres://ci:ci@127.0.0.1:5432/ci',
-  ])('accepts %s inside the CI job', (url) => {
-    expect(assertIsolatedCiDatabase(url, CI_ENV)).toBe(url);
+describe('resolveCiServiceTarget', () => {
+  it('returns the run database, the expected cluster and the URL', () => {
+    expect(resolveCiServiceTarget(CI_ENV)).toEqual(TARGET);
   });
 
-  it.each<[string, string | undefined]>([
-    ['a missing URL', undefined],
-    ['an empty URL', ''],
-    ['a MySQL URL', 'mysql://ci:ci@localhost:5432/ci'],
-    ['an HTTP URL', 'http://ci:ci@localhost:5432/ci'],
-    ['a remote IP', 'postgresql://ci:ci@10.0.0.5:5432/ci'],
-    ['a production-like host', 'postgresql://ci:ci@prod-db.internal:5432/ci'],
-    ['IPv6 loopback', 'postgresql://ci:ci@[::1]:5432/ci'],
-    ['another port', 'postgresql://ci:ci@localhost:5433/ci'],
-    ['no port', 'postgresql://ci:ci@localhost/ci'],
-    ['another user', 'postgresql://postgres:ci@localhost:5432/ci'],
-    ['another password', 'postgresql://ci:secret@localhost:5432/ci'],
-    ['no password', 'postgresql://ci@localhost:5432/ci'],
-    ['a database called ci2', 'postgresql://ci:ci@localhost:5432/ci2'],
-    ['a database called Ci', 'postgresql://ci:ci@localhost:5432/Ci'],
-    ['the postgres database', 'postgresql://ci:ci@localhost:5432/postgres'],
-    ['an extra path segment', 'postgresql://ci:ci@localhost:5432/ci/extra'],
-    ['a trailing slash', 'postgresql://ci:ci@localhost:5432/ci/'],
-    [
-      'a host= parameter',
-      'postgresql://ci:ci@localhost:5432/ci?host=/var/run/postgresql',
-    ],
-    [
-      'an options= parameter',
-      'postgresql://ci:ci@localhost:5432/ci?options=-csearch_path=evil',
-    ],
-    [
-      'an sslmode parameter',
-      'postgresql://ci:ci@localhost:5432/ci?sslmode=disable',
-    ],
-    ['an empty query string', 'postgresql://ci:ci@localhost:5432/ci?'],
-    ['a fragment', 'postgresql://ci:ci@localhost:5432/ci#ci'],
-    ['a percent-encoded host', 'postgresql://ci:ci@%6cocalhost:5432/ci'],
-    ['a percent-encoded database', 'postgresql://ci:ci@localhost:5432/%63i'],
-    ['leading whitespace', ' postgresql://ci:ci@localhost:5432/ci'],
-    ['a trailing newline', 'postgresql://ci:ci@localhost:5432/ci\n'],
-    ['an upper-case scheme', 'POSTGRESQL://ci:ci@localhost:5432/ci'],
-    ['an upper-case host', 'postgresql://ci:ci@LOCALHOST:5432/ci'],
-    [
-      'a second @ in userinfo',
-      'postgresql://ci:ci@evil.example@localhost:5432/ci',
-    ],
-    ['not a URL', 'ci'],
-  ])('refuses %s', (_label, url) => {
-    expect(() => assertIsolatedCiDatabase(url, CI_ENV)).toThrow(
-      UnsafeTestDatabaseError
-    );
-  });
-
-  it.each<[string, Record<string, string | undefined>]>([
+  it.each<[string, Env]>([
     ['RUN_PG_TESTS is missing', { ...CI_ENV, RUN_PG_TESTS: undefined }],
     ['RUN_PG_TESTS is TRUE', { ...CI_ENV, RUN_PG_TESTS: 'TRUE' }],
     ['RUN_PG_TESTS is 1', { ...CI_ENV, RUN_PG_TESTS: '1' }],
     ['GITHUB_ACTIONS is missing', { ...CI_ENV, GITHUB_ACTIONS: undefined }],
     ['CI is missing', { ...CI_ENV, CI: undefined }],
-  ])('refuses the CI URL when %s', (_label, env) => {
-    expect(() => assertIsolatedCiDatabase(CI_URL, env)).toThrow(
-      UnsafeTestDatabaseError
-    );
+    ['PGHOST is set', { ...CI_ENV, PGHOST: '127.0.0.1' }],
+    ['PGOPTIONS is set', { ...CI_ENV, PGOPTIONS: '-csearch_path=evil' }],
+    ['PGSSLMODE is set', { ...CI_ENV, PGSSLMODE: 'disable' }],
+    ['PGAPPNAME is set', { ...CI_ENV, PGAPPNAME: 'x' }],
+    ['PGPASSWORD is set to empty', { ...CI_ENV, PGPASSWORD: '' }],
+    ['GITHUB_RUN_ID is missing', { ...CI_ENV, GITHUB_RUN_ID: undefined }],
+    ['GITHUB_RUN_ID is empty', { ...CI_ENV, GITHUB_RUN_ID: '' }],
+    ['GITHUB_RUN_ID is 0', { ...CI_ENV, GITHUB_RUN_ID: '0' }],
+    ['GITHUB_RUN_ID has a leading zero', { ...CI_ENV, GITHUB_RUN_ID: '09876' }],
+    ['GITHUB_RUN_ID is not a number', { ...CI_ENV, GITHUB_RUN_ID: 'abc' }],
+    ['GITHUB_RUN_ID is negative', { ...CI_ENV, GITHUB_RUN_ID: '-1' }],
+    ['GITHUB_RUN_ID has a newline', { ...CI_ENV, GITHUB_RUN_ID: '98\n' }],
+    ['GITHUB_RUN_ID is too long', { ...CI_ENV, GITHUB_RUN_ID: '1'.repeat(21) }],
+    [
+      'GITHUB_RUN_ATTEMPT is missing',
+      { ...CI_ENV, GITHUB_RUN_ATTEMPT: undefined },
+    ],
+    ['GITHUB_RUN_ATTEMPT is 0', { ...CI_ENV, GITHUB_RUN_ATTEMPT: '0' }],
+    ['GITHUB_RUN_ATTEMPT is 1000', { ...CI_ENV, GITHUB_RUN_ATTEMPT: '1000' }],
+    ['GITHUB_RUN_ATTEMPT is a word', { ...CI_ENV, GITHUB_RUN_ATTEMPT: 'two' }],
+    [
+      'CI_PG_SYSTEM_IDENTIFIER is missing',
+      { ...CI_ENV, CI_PG_SYSTEM_IDENTIFIER: undefined },
+    ],
+    [
+      'CI_PG_SYSTEM_IDENTIFIER is empty',
+      { ...CI_ENV, CI_PG_SYSTEM_IDENTIFIER: '' },
+    ],
+    [
+      'CI_PG_SYSTEM_IDENTIFIER is not a number',
+      { ...CI_ENV, CI_PG_SYSTEM_IDENTIFIER: 'unknown' },
+    ],
+    [
+      'CI_PG_SYSTEM_IDENTIFIER has a leading zero',
+      { ...CI_ENV, CI_PG_SYSTEM_IDENTIFIER: '0741' },
+    ],
+    [
+      'CI_PG_SYSTEM_IDENTIFIER has surrounding whitespace',
+      { ...CI_ENV, CI_PG_SYSTEM_IDENTIFIER: ` ${SYSTEM_IDENTIFIER}` },
+    ],
+  ])('refuses before connecting when %s', (_label, env) => {
+    expect(() => resolveCiServiceTarget(env)).toThrow(UnsafeTestDatabaseError);
   });
 
-  it('never puts the password or the URL in the error message', () => {
-    const url = 'postgresql://ci:hunter2-secret@prod-db.internal:5432/ci';
+  it.each<[string, string | undefined]>([
+    ['a missing URL', undefined],
+    ['an empty URL', ''],
+    ['leading whitespace', ` ${CI_URL}`],
+    ['a trailing newline', `${CI_URL}\n`],
+    ['a tab inside', CI_URL.replace('ci:ci', 'ci:\tci')],
+    ['a query string', `${CI_URL}?sslmode=disable`],
+    ['an options= parameter', `${CI_URL}?options=-csearch_path=evil`],
+    ['a host= parameter', `${CI_URL}?host=/var/run/postgresql`],
+    ['an empty query string', `${CI_URL}?`],
+    ['a fragment', `${CI_URL}#ci`],
+    ['a percent-encoded database', CI_URL.replace('ci_', '%63i_')],
+    ['the postgres: scheme', CI_URL.replace('postgresql:', 'postgres:')],
+    ['an upper-case scheme', CI_URL.replace('postgresql:', 'POSTGRESQL:')],
+    ['a MySQL URL', CI_URL.replace('postgresql:', 'mysql:')],
+    ['localhost', CI_URL.replace('127.0.0.1', 'localhost')],
+    ['upper-case LOCALHOST', CI_URL.replace('127.0.0.1', 'LOCALHOST')],
+    ['IPv6 loopback', CI_URL.replace('127.0.0.1', '[::1]')],
+    ['another loopback address', CI_URL.replace('127.0.0.1', '127.0.0.2')],
+    ['0.0.0.0', CI_URL.replace('127.0.0.1', '0.0.0.0')],
+    ['a remote IP', CI_URL.replace('127.0.0.1', '10.0.0.5')],
+    ['a production-like host', CI_URL.replace('127.0.0.1', 'prod-db.internal')],
+    ['the default port 5432', CI_URL.replace('49153', '5432')],
+    ['no port', CI_URL.replace(':49153', '')],
+    ['an empty port', CI_URL.replace('49153', '')],
+    ['a privileged port', CI_URL.replace('49153', '80')],
+    ['a port above 65535', CI_URL.replace('49153', '65536')],
+    ['a port with a leading zero', CI_URL.replace('49153', '049153')],
+    ['another user', CI_URL.replace('ci:ci@', 'postgres:ci@')],
+    ['another password', CI_URL.replace('ci:ci@', 'ci:secret@')],
+    ['no password', CI_URL.replace('ci:ci@', 'ci@')],
+    ['no credentials', CI_URL.replace('ci:ci@', '')],
+    ['a second @ in userinfo', CI_URL.replace('ci:ci@', 'ci:ci@evil.example@')],
+    ['the fixed database ci', CI_URL.replace(RUN_DATABASE, 'ci')],
+    ['another run', CI_URL.replace(RUN_DATABASE, 'ci_1234567890_2')],
+    ['another attempt', CI_URL.replace(RUN_DATABASE, 'ci_9876543210_1')],
+    ['an upper-case database', CI_URL.replace(RUN_DATABASE, 'CI_9876543210_2')],
+    ['a trailing slash', `${CI_URL}/`],
+    ['an extra path segment', `${CI_URL}/extra`],
+    ['not a URL', 'ci'],
+  ])('refuses %s in DATABASE_URL', (_label, url) => {
+    expect(() =>
+      resolveCiServiceTarget({ ...CI_ENV, DATABASE_URL: url })
+    ).toThrow(UnsafeTestDatabaseError);
+  });
 
-    let message = '';
-    try {
-      assertIsolatedCiDatabase(url, CI_ENV);
-    } catch (error) {
-      message = (error as Error).message;
-    }
+  it.each([
+    'postgresql://ci:hunter2-secret@prod-db.internal:5432/ci_9876543210_2',
+    'postgresql://ci:hunter2-secret@127.0.0.1:49153/ci_9876543210_2',
+    'postgresql://ci:ci@127.0.0.1:49153/ci_9876543210_2?password=hunter2-secret',
+    ' postgresql://ci:hunter2-secret@localhost:5432/prod',
+  ])('never puts the URL or the password in the message for %s', (url) => {
+    const message = messageOf(() =>
+      resolveCiServiceTarget({ ...CI_ENV, DATABASE_URL: url })
+    );
 
-    expect(message).toContain('Refusing to run the Postgres integration suite');
+    expect(message).toContain('Refusing to use the CI Postgres service');
     expect(message).not.toContain('hunter2-secret');
-    expect(message).not.toContain(url);
+    expect(message).not.toContain(url.trim());
   });
 });
 
-describe('assertConnectedToCiDatabase', () => {
-  it('accepts the primary database named ci', () => {
-    const identity = { database: 'ci', in_recovery: false };
-
-    expect(assertConnectedToCiDatabase(identity)).toBeUndefined();
+describe('verifyCiDatabase', () => {
+  it('accepts a fresh service on a new connection and before migrating', () => {
+    expect(verifyCiDatabase(FRESH_SERVICE, TARGET, 'new-connection')).toBe(
+      undefined
+    );
+    expect(verifyCiDatabase(FRESH_SERVICE, TARGET, 'before-migrate')).toBe(
+      undefined
+    );
   });
 
-  it.each<[string, ConnectedDatabaseIdentity | undefined]>([
-    ['no identity row', undefined],
-    ['a database called ci2', { database: 'ci2', in_recovery: false }],
-    ['a database called Ci', { database: 'Ci', in_recovery: false }],
-    ['a replica', { database: 'ci', in_recovery: true }],
-  ])('refuses %s', (_label, identity) => {
-    expect(() => assertConnectedToCiDatabase(identity)).toThrow(
+  it('accepts the migrated service before test writes', () => {
+    expect(
+      verifyCiDatabase(MIGRATED_SERVICE, TARGET, 'before-test-writes')
+    ).toBe(undefined);
+  });
+
+  it('accepts the run database in any order the server lists it', () => {
+    const reordered = {
+      ...FRESH_SERVICE,
+      databases: ['template1', RUN_DATABASE, 'template0', 'postgres'],
+    };
+
+    expect(verifyCiDatabase(reordered, TARGET, 'before-migrate')).toBe(
+      undefined
+    );
+  });
+
+  it('refuses when the server returns no identity row', () => {
+    expect(() => verifyCiDatabase(undefined, TARGET, 'new-connection')).toThrow(
       UnsafeTestDatabaseError
     );
+  });
+
+  it.each(WRONG_IDENTITIES)(
+    'refuses %s at every checkpoint',
+    (_label, change) => {
+      for (const [identity, checkpoint] of [
+        [{ ...FRESH_SERVICE, ...change }, 'new-connection'],
+        [{ ...FRESH_SERVICE, ...change }, 'before-migrate'],
+        [{ ...MIGRATED_SERVICE, ...change }, 'before-test-writes'],
+      ] as const) {
+        expect(() => verifyCiDatabase(identity, TARGET, checkpoint)).toThrow(
+          UnsafeTestDatabaseError
+        );
+      }
+    }
+  );
+
+  it.each<[string, Partial<ConnectedDatabaseIdentity>]>([
+    ['knex_migrations exists', { has_migrations_table: true }],
+    ['users exists', { has_users_table: true }],
+  ])('refuses to migrate when %s already', (_label, change) => {
+    expect(() =>
+      verifyCiDatabase(
+        { ...FRESH_SERVICE, ...change },
+        TARGET,
+        'before-migrate'
+      )
+    ).toThrow(UnsafeTestDatabaseError);
+  });
+
+  it.each<[string, Partial<ConnectedDatabaseIdentity>]>([
+    ['knex_migrations is missing', { has_migrations_table: false }],
+    ['users is missing', { has_users_table: false }],
+  ])('refuses test writes when %s', (_label, change) => {
+    expect(() =>
+      verifyCiDatabase(
+        { ...MIGRATED_SERVICE, ...change },
+        TARGET,
+        'before-test-writes'
+      )
+    ).toThrow(UnsafeTestDatabaseError);
   });
 });
 
 describe('openVerifiedCiDatabase', () => {
-  it.each<[string, Record<string, string | undefined>]>([
-    ['DATABASE_URL is missing', CI_ENV],
+  it.each<[string, Env]>([
+    ['DATABASE_URL is missing', { ...CI_ENV, DATABASE_URL: undefined }],
     [
-      'DATABASE_URL is a production-like host',
-      {
-        ...CI_ENV,
-        DATABASE_URL: 'postgresql://ci:ci@prod-db.internal:5432/ci',
-      },
+      'the port is 5432',
+      { ...CI_ENV, DATABASE_URL: CI_URL.replace('49153', '5432') },
     ],
-    [
-      'RUN_PG_TESTS is missing',
-      { ...CI_ENV_WITH_URL, RUN_PG_TESTS: undefined },
-    ],
-    [
-      'GITHUB_ACTIONS is missing',
-      { ...CI_ENV_WITH_URL, GITHUB_ACTIONS: undefined },
-    ],
+    ['PGOPTIONS is set', { ...CI_ENV, PGOPTIONS: '-cx=y' }],
+    ['GITHUB_RUN_ID is missing', { ...CI_ENV, GITHUB_RUN_ID: undefined }],
+    ['RUN_PG_TESTS is missing', { ...CI_ENV, RUN_PG_TESTS: undefined }],
   ])('never opens a connection when %s', async (_label, env) => {
     const events: string[] = [];
-    const open = recordingOpen(events, async () => PRIMARY_CI);
+    const open = recordingOpen(events, async () => FRESH_SERVICE);
 
-    await expect(openVerifiedCiDatabase(env, open)).rejects.toThrow(
-      UnsafeTestDatabaseError
-    );
+    await expect(
+      openVerifiedCiDatabase(env, 'before-migrate', open)
+    ).rejects.toThrow(UnsafeTestDatabaseError);
     expect(events).toEqual([]);
   });
 
-  it('opens the exact guarded URL and checks its identity first', async () => {
+  it('opens the resolved URL and checks its identity before returning', async () => {
     const events: string[] = [];
-    const open = recordingOpen(events, async () => PRIMARY_CI);
+    const open = recordingOpen(events, async () => FRESH_SERVICE);
 
-    await openVerifiedCiDatabase(CI_ENV_WITH_URL, open);
+    await openVerifiedCiDatabase(CI_ENV, 'before-migrate', open);
 
     expect(events).toEqual([`open ${CI_URL}`, 'identity']);
   });
 
-  it.each<[string, ConnectedDatabaseIdentity | undefined]>([
-    ['no identity row', undefined],
-    ['a database called ci2', { database: 'ci2', in_recovery: false }],
-    ['a replica', { database: 'ci', in_recovery: true }],
-  ])('closes the connection and refuses on %s', async (_label, identity) => {
+  it('closes the connection and refuses on a wrong identity', async () => {
     const events: string[] = [];
-    const open = recordingOpen(events, async () => identity);
+    const open = recordingOpen(events, async () => ({
+      ...FRESH_SERVICE,
+      system_identifier: '1',
+    }));
 
-    const opening = openVerifiedCiDatabase(CI_ENV_WITH_URL, open);
-
-    await expect(opening).rejects.toThrow(UnsafeTestDatabaseError);
+    await expect(
+      openVerifiedCiDatabase(CI_ENV, 'before-migrate', open)
+    ).rejects.toThrow(UnsafeTestDatabaseError);
     expect(events).toEqual([`open ${CI_URL}`, 'identity', 'destroy']);
   });
 
@@ -198,10 +348,113 @@ describe('openVerifiedCiDatabase', () => {
       throw queryError;
     });
 
-    const opening = openVerifiedCiDatabase(CI_ENV_WITH_URL, open);
-
-    await expect(opening).rejects.toBe(queryError);
+    await expect(
+      openVerifiedCiDatabase(CI_ENV, 'before-migrate', open)
+    ).rejects.toBe(queryError);
     expect(events).toEqual([`open ${CI_URL}`, 'identity', 'destroy']);
+  });
+
+  it('keeps the refusal reason when closing the connection also fails', async () => {
+    const events: string[] = [];
+    const errorLog = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const open = recordingOpen(
+      events,
+      async () => ({ ...FRESH_SERVICE, in_recovery: true }),
+      async () => {
+        throw new Error(`close failed for ${CI_URL}`);
+      }
+    );
+
+    const opening = openVerifiedCiDatabase(CI_ENV, 'before-migrate', open);
+
+    await expect(opening).rejects.toMatchObject({
+      name: 'UnsafeTestDatabaseError',
+      rule: 'the connected server is a replica',
+    });
+    expect(events).toEqual([`open ${CI_URL}`, 'identity', 'destroy']);
+    expect(errorLog).toHaveBeenCalledTimes(1);
+    expect(String(errorLog.mock.calls[0][0])).not.toContain(CI_URL);
+    errorLog.mockRestore();
+  });
+});
+
+describe('verifyEachConnection', () => {
+  function fakeConnection(
+    events: string[],
+    query: () => Promise<{ rows: ConnectedDatabaseIdentity[] }>,
+    end: () => Promise<void> = async () => undefined
+  ): RawCiConnection {
+    return {
+      query: async (sql) => {
+        events.push(sql === CI_IDENTITY_QUERY ? 'identity' : `query ${sql}`);
+        return query();
+      },
+      end: async () => {
+        events.push('end');
+        return end();
+      },
+    };
+  }
+
+  function runHook(connection: RawCiConnection): Promise<Error | null> {
+    return new Promise((resolve) => {
+      verifyEachConnection(TARGET)(connection, (error) => resolve(error));
+    });
+  }
+
+  it('hands back a connection whose first query proves the service', async () => {
+    const events: string[] = [];
+    const connection = fakeConnection(events, async () => ({
+      rows: [MIGRATED_SERVICE],
+    }));
+
+    expect(await runHook(connection)).toBe(null);
+    expect(events).toEqual(['identity']);
+  });
+
+  it.each(WRONG_IDENTITIES)(
+    'ends the connection and fails on %s',
+    async (_label, change) => {
+      const events: string[] = [];
+      const connection = fakeConnection(events, async () => ({
+        rows: [{ ...FRESH_SERVICE, ...change }],
+      }));
+
+      expect(await runHook(connection)).toBeInstanceOf(UnsafeTestDatabaseError);
+      expect(events).toEqual(['identity', 'end']);
+    }
+  );
+
+  it('ends the connection and fails when the identity query fails', async () => {
+    const events: string[] = [];
+    const queryError = new Error('identity query failed');
+    const connection = fakeConnection(events, async () => {
+      throw queryError;
+    });
+
+    expect(await runHook(connection)).toBe(queryError);
+    expect(events).toEqual(['identity', 'end']);
+  });
+
+  it('keeps the refusal when ending the connection also fails', async () => {
+    const events: string[] = [];
+    const errorLog = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const connection = fakeConnection(
+      events,
+      async () => ({ rows: [] }),
+      async () => {
+        throw new Error('end failed');
+      }
+    );
+
+    const error = await runHook(connection);
+
+    expect(error).toMatchObject({
+      name: 'UnsafeTestDatabaseError',
+      rule: 'the server returned no identity row',
+    });
+    expect(events).toEqual(['identity', 'end']);
+    errorLog.mockRestore();
   });
 });
 
