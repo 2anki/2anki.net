@@ -122,9 +122,10 @@ interface NormalizedSubscription {
   id: string;
   status: string;
   createdMs: number;
-  endedAtMs: number | null;
+  inactiveFromMs: number | null;
   // ended_at alone: null while a cancel is only scheduled for period end.
   endedMs: number | null;
+  canceledMs: number | null;
   cancelReason: string | null;
   tier: string;
   monthlyCents: number;
@@ -937,8 +938,9 @@ const normalizeSubscription = (
     id: sub.id,
     status: sub.status,
     createdMs: sub.created * 1000,
-    endedAtMs: effectiveEnd != null ? effectiveEnd * 1000 : null,
+    inactiveFromMs: effectiveEnd != null ? effectiveEnd * 1000 : null,
     endedMs: endedAt != null ? endedAt * 1000 : null,
+    canceledMs: canceledAt != null ? canceledAt * 1000 : null,
     cancelReason: sub.cancellation_details?.reason ?? null,
     tier: tierLabelForSubscription(sub),
     monthlyCents: monthlyCentsForSubscription(sub),
@@ -985,17 +987,36 @@ const isActiveNow = (status: string): boolean =>
 
 const isActiveToday = (sub: NormalizedSubscription, nowMs: number): boolean => {
   if (sub.createdMs > nowMs) return false;
-  if (sub.endedAtMs != null && sub.endedAtMs <= nowMs) return false;
+  if (sub.inactiveFromMs != null && sub.inactiveFromMs <= nowMs) return false;
   if (sub.paused) return false;
   return isActiveNow(sub.status);
 };
 
 const wasActiveOn = (sub: NormalizedSubscription, atMs: number): boolean => {
   if (sub.createdMs > atMs) return false;
-  if (sub.endedAtMs != null && sub.endedAtMs <= atMs) return false;
+  if (sub.inactiveFromMs != null && sub.inactiveFromMs <= atMs) return false;
   if (sub.paused) return false;
   return isPayingHistorical(sub.status);
 };
+
+// Churn's base: a cancel still running is a paying subscriber until ended_at,
+// so it stays in the denominator the way it stays out of the numerator.
+const isChurnBase = (
+  sub: NormalizedSubscription,
+  atMs: number,
+  statusCounts: (status: string) => boolean
+): boolean => {
+  if (sub.createdMs > atMs) return false;
+  if (sub.endedMs != null && sub.endedMs <= atMs) return false;
+  if (sub.paused) return false;
+  return statusCounts(sub.status);
+};
+
+const isChurnBaseToday = (sub: NormalizedSubscription, nowMs: number) =>
+  isChurnBase(sub, nowMs, isActiveNow);
+
+const wasChurnBaseOn = (sub: NormalizedSubscription, atMs: number) =>
+  isChurnBase(sub, atMs, isPayingHistorical);
 
 const isPayingToday = (sub: NormalizedSubscription, nowMs: number): boolean =>
   sub.status === 'active' && isActiveToday(sub, nowMs);
@@ -1073,10 +1094,10 @@ const computeChurn30dPct = (
   let canceled = 0;
   let active = 0;
   for (const sub of subs) {
-    if (sub.endedAtMs != null && sub.endedAtMs >= sinceMs) {
+    if (sub.endedMs != null && sub.endedMs >= sinceMs) {
       canceled += 1;
     }
-    if (isActiveToday(sub, now.getTime())) {
+    if (isChurnBaseToday(sub, now.getTime())) {
       active += 1;
     }
   }
@@ -1091,11 +1112,26 @@ const churnedInWindow = (
 ): NormalizedSubscription[] =>
   subs.filter(
     (sub) =>
-      sub.endedAtMs != null && sub.endedAtMs >= startMs && sub.endedAtMs < endMs
+      sub.endedMs != null && sub.endedMs >= startMs && sub.endedMs < endMs
   );
 
-const activeCountAt = (subs: NormalizedSubscription[], atMs: number): number =>
-  subs.filter((sub) => wasActiveOn(sub, atMs)).length;
+const scheduledInWindow = (
+  subs: NormalizedSubscription[],
+  startMs: number,
+  endMs: number
+): NormalizedSubscription[] =>
+  subs.filter(
+    (sub) =>
+      sub.endedMs == null &&
+      sub.canceledMs != null &&
+      sub.canceledMs >= startMs &&
+      sub.canceledMs < endMs
+  );
+
+const churnBaseCountAt = (
+  subs: NormalizedSubscription[],
+  atMs: number
+): number => subs.filter((sub) => wasChurnBaseOn(sub, atMs)).length;
 
 const ratePct = (churned: number, active: number): number | null =>
   active === 0 ? null : (churned / active) * 100;
@@ -1111,7 +1147,7 @@ const computeChurnBreakdown = (
 
   const byTier = new Map<string, ChurnTierPoint>();
   for (const sub of subs) {
-    if (!isActiveToday(sub, nowMs)) continue;
+    if (!isChurnBaseToday(sub, nowMs)) continue;
     const point = byTier.get(sub.tier) ?? {
       tier: sub.tier,
       churned: 0,
@@ -1144,8 +1180,8 @@ const computeChurnBreakdown = (
 
   return {
     churned: churned.length,
-    ended: churned.filter((sub) => sub.endedMs != null).length,
-    scheduled: churned.filter((sub) => sub.endedMs == null).length,
+    ended: churned.length,
+    scheduled: scheduledInWindow(subs, windowStart, nowMs + 1).length,
     voluntary: churned.filter((sub) => sub.cancelReason !== 'payment_failed')
       .length,
     payment_failed: churned.filter(
@@ -1153,11 +1189,11 @@ const computeChurnBreakdown = (
     ).length,
     trailing_90d_avg_pct: ratePct(
       trailingChurned / 3,
-      activeCountAt(subs, windowStart)
+      churnBaseCountAt(subs, windowStart)
     ),
     same_period_last_year_pct: ratePct(
       lastYearChurned,
-      activeCountAt(subs, lastYearEnd)
+      churnBaseCountAt(subs, lastYearEnd)
     ),
     by_tier: [...byTier.values()].sort((a, b) => b.churned - a.churned),
   };
@@ -1243,26 +1279,24 @@ const computeConversionsChurnWeekly = (
       if (row != null) row.new_paying += 1;
     }
     if (
-      sub.endedAtMs != null &&
-      sub.endedAtMs >= earliestStart &&
-      sub.endedAtMs < weekEnd
-    ) {
-      const bucket = isoWeekStartUtcMs(sub.endedAtMs);
-      const row = weekIndex.get(bucket);
-      if (row != null) {
-        row.churned += 1;
-        if (sub.endedMs == null) {
-          row.scheduled = (row.scheduled ?? 0) + 1;
-        }
-      }
-    }
-    if (
       sub.endedMs != null &&
       sub.endedMs >= earliestStart &&
       sub.endedMs < weekEnd
     ) {
       const row = weekIndex.get(isoWeekStartUtcMs(sub.endedMs));
-      if (row != null) row.ended = (row.ended ?? 0) + 1;
+      if (row != null) {
+        row.churned += 1;
+        row.ended = (row.ended ?? 0) + 1;
+      }
+    }
+    if (
+      sub.endedMs == null &&
+      sub.canceledMs != null &&
+      sub.canceledMs >= earliestStart &&
+      sub.canceledMs < weekEnd
+    ) {
+      const row = weekIndex.get(isoWeekStartUtcMs(sub.canceledMs));
+      if (row != null) row.scheduled = (row.scheduled ?? 0) + 1;
     }
   }
 

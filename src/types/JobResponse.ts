@@ -6,9 +6,13 @@ import type { RescueCandidate } from './RescueCandidate';
  * server-side (restartable, download_key, upload_id, empty_back_count) that are
  * not stored columns, so kanel can regenerate Jobs freely. conversion_report is
  * omitted: the polled jobs list never carries it, the report is fetched lazily
- * per job (#4211).
+ * per job (#4211). started_at is omitted: it times a run for the ops pages and
+ * no client reads it.
  */
-export default interface JobResponse extends Omit<Jobs, 'conversion_report'> {
+export default interface JobResponse extends Omit<
+  Jobs,
+  'conversion_report' | 'started_at'
+> {
   restartable: boolean;
   download_key: string | null;
   upload_id: number | null;

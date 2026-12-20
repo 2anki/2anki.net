@@ -6,6 +6,7 @@ import { useOpsWindow } from './opsWindow';
 import { useUploadFunnel } from './useUploadFunnel';
 import {
   UploadFunnelOriginBreakdown,
+  UploadFunnelReach,
   UploadFunnelStages,
 } from './uploadFunnelTypes';
 
@@ -46,8 +47,8 @@ function renderOriginRows(
             <th>Downloaded</th>
             <th>Signed up</th>
             <th>Purchased</th>
-            <th>Upload \u2192 download</th>
-            <th>Download \u2192 paid</th>
+            <th>Upload → download</th>
+            <th>Download → paid</th>
           </tr>
         </thead>
         <tbody>
@@ -110,24 +111,26 @@ const COUNT_TILES: CountTile[] = [
 interface RateHero {
   label: string;
   rate: number;
-  numerator: keyof UploadFunnelStages;
-  denominator: keyof UploadFunnelStages;
-  numeratorNoun: string;
-  denominatorNoun: string;
+  step: keyof UploadFunnelReach;
+  unreliable: boolean;
+  fromNoun: string;
+  reachedVerb: string;
   emptyFootnote: string;
 }
 
+const EMPTY_STEP_REACH = { from: 0, reached: 0 };
+
 function renderRateFootnote(
   hero: RateHero,
-  denominatorCount: number,
-  numeratorCount: number,
-  unreliable: boolean
+  reach: UploadFunnelReach | undefined,
+  window: string
 ): string {
-  if (unreliable) {
+  if (hero.unreliable) {
     return SIGNUP_UNRELIABLE_FOOTNOTE;
   }
-  if (denominatorCount > 0) {
-    return `${formatCount(numeratorCount)} of ${formatCount(denominatorCount)} ${hero.denominatorNoun} reached ${hero.numeratorNoun}`;
+  const step = reach?.[hero.step] ?? EMPTY_STEP_REACH;
+  if (step.from > 0) {
+    return `${formatCount(step.reached)} of ${formatCount(step.from)} ${hero.fromNoun} also ${hero.reachedVerb} · ${window}`;
   }
   return hero.emptyFootnote;
 }
@@ -143,28 +146,28 @@ export default function UploadFunnelTab() {
     {
       label: 'Upload to download',
       rate: data?.upload_to_download_rate_pct ?? 0,
-      numerator: 'deck_downloaded',
-      denominator: 'upload_started',
-      numeratorNoun: 'a download',
-      denominatorNoun: 'uploads',
+      step: 'upload_to_download',
+      unreliable: false,
+      fromNoun: 'uploaders',
+      reachedVerb: 'downloaded',
       emptyFootnote: 'No uploads in this window',
     },
     {
       label: 'Download to signup',
       rate: data?.download_to_signup_rate_pct ?? 0,
-      numerator: 'signup',
-      denominator: 'deck_downloaded',
-      numeratorNoun: 'signup',
-      denominatorNoun: 'downloads',
+      step: 'download_to_signup',
+      unreliable: !signupReliable,
+      fromNoun: 'downloaders',
+      reachedVerb: 'signed up',
       emptyFootnote: 'No downloads in this window',
     },
     {
       label: 'Download to paid',
       rate: data?.download_to_paid_rate_pct ?? 0,
-      numerator: 'paid',
-      denominator: 'deck_downloaded',
-      numeratorNoun: 'a paid plan',
-      denominatorNoun: 'downloads',
+      step: 'download_to_paid',
+      unreliable: false,
+      fromNoun: 'downloaders',
+      reachedVerb: 'paid',
       emptyFootnote: 'No downloads in this window',
     },
   ];
@@ -173,6 +176,8 @@ export default function UploadFunnelTab() {
     <>
       <p className={styles.panelSubtitle}>
         Distinct-identity counts per stage, from upload through signup to paid.
+        Each rate counts only identities from the earlier stage that also
+        reached the next one in the same window.
       </p>
 
       <div className={styles.tabHeader}>
@@ -206,30 +211,20 @@ export default function UploadFunnelTab() {
 
       {stages != null && (
         <>
-          {rateHeroes.map((hero) => {
-            const denominatorCount = stages[hero.denominator];
-            const numeratorCount = stages[hero.numerator];
-            const unreliable = hero.numerator === 'signup' && !signupReliable;
-            return (
-              <div
-                key={hero.label}
-                className={`${sharedStyles.surface} ${styles.rateHero}`}
-              >
-                <p className={styles.rateHeroLabel}>{hero.label}</p>
-                <p className={styles.rateHeroValue}>
-                  {unreliable ? UNRELIABLE_VALUE : formatRate(hero.rate)}
-                </p>
-                <p className={styles.rateHeroFootnote}>
-                  {renderRateFootnote(
-                    hero,
-                    denominatorCount,
-                    numeratorCount,
-                    unreliable
-                  )}
-                </p>
-              </div>
-            );
-          })}
+          {rateHeroes.map((hero) => (
+            <div
+              key={hero.label}
+              className={`${sharedStyles.surface} ${styles.rateHero}`}
+            >
+              <p className={styles.rateHeroLabel}>{hero.label}</p>
+              <p className={styles.rateHeroValue}>
+                {hero.unreliable ? UNRELIABLE_VALUE : formatRate(hero.rate)}
+              </p>
+              <p className={styles.rateHeroFootnote}>
+                {renderRateFootnote(hero, data?.reach, window)}
+              </p>
+            </div>
+          ))}
 
           <div className={styles.cardGrid}>
             {COUNT_TILES.map((tile) => {

@@ -68,6 +68,7 @@ class JobRepository {
     title?: string | null,
     type?: string
   ): Promise<Jobs | undefined> {
+    const now = new Date();
     const rows = await this.database(this.tableName)
       .insert({
         type,
@@ -75,7 +76,8 @@ class JobRepository {
         object_id: id,
         owner,
         status: 'started',
-        last_edited_time: new Date(),
+        last_edited_time: now,
+        started_at: now,
       })
       .onConflict(['object_id', 'owner'])
       .ignore()
@@ -174,13 +176,15 @@ class JobRepository {
   ];
 
   async restartJob(id: string, owner: string): Promise<Jobs | undefined> {
+    const now = new Date();
     const rows = await this.database(this.tableName)
       .where({ object_id: id, owner })
       .whereIn('status', JobRepository.TERMINAL_STATUSES)
       .update({
         status: 'started',
         job_reason_failure: '',
-        last_edited_time: new Date(),
+        last_edited_time: now,
+        started_at: now,
       })
       .returning('*');
     return rows[0] as Jobs | undefined;
@@ -208,6 +212,7 @@ class JobRepository {
         status: 'started',
         job_reason_failure: '',
         last_edited_time: now,
+        started_at: now,
       })
       .returning('*');
     return rows[0] as Jobs | undefined;

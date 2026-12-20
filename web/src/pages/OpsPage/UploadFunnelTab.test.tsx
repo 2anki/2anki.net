@@ -22,6 +22,12 @@ const renderTab = (window: OpsWindow = '30d') => {
 
 const THIN_SPACE = '\u2009';
 
+const ZERO_REACH = {
+  upload_to_download: { from: 0, reached: 0 },
+  download_to_signup: { from: 0, reached: 0 },
+  download_to_paid: { from: 0, reached: 0 },
+};
+
 const spaceNormalizer = (text: string) =>
   text.replace(/[\u2009\u202f]/g, ' ').trim();
 
@@ -89,11 +95,21 @@ describe('UploadFunnelTab', () => {
             signup: 2100,
             paid: 480,
           },
+          reach: {
+            upload_to_download: { from: 8000, reached: 6600 },
+            download_to_signup: { from: 6600, reached: 2100 },
+            download_to_paid: { from: 6600, reached: 480 },
+          },
           upload_to_download_rate_pct: 82.5,
           download_to_signup_rate_pct: 31.8,
           download_to_paid_rate_pct: 7.3,
         },
       ],
+      reach: {
+        upload_to_download: { from: 12450, reached: 7200 },
+        download_to_signup: { from: 10300, reached: 3100 },
+        download_to_paid: { from: 10300, reached: 620 },
+      },
       upload_to_download_rate_pct: 57.83,
       download_to_signup_rate_pct: 30.1,
       download_to_paid_rate_pct: 6.02,
@@ -143,6 +159,97 @@ describe('UploadFunnelTab', () => {
     expect(screen.getByText('6.0%')).toBeInTheDocument();
   });
 
+  test('renders the arrow in the by-origin rate headers, not its escape code', async () => {
+    mockFetch({
+      stages: {
+        upload_started: 10,
+        conversion_succeeded: 8,
+        conversion_failed: 1,
+        deck_downloaded: 6,
+        paywall_shown: 2,
+        signup: 1,
+        paid: 1,
+      },
+      by_origin: [
+        {
+          origin: '/nclex',
+          stages: {
+            upload_started: 10,
+            conversion_succeeded: 8,
+            conversion_failed: 1,
+            deck_downloaded: 6,
+            paywall_shown: 2,
+            signup: 1,
+            paid: 1,
+          },
+          reach: ZERO_REACH,
+          upload_to_download_rate_pct: 60,
+          download_to_signup_rate_pct: 16.7,
+          download_to_paid_rate_pct: 16.7,
+        },
+      ],
+      reach: ZERO_REACH,
+      upload_to_download_rate_pct: 60,
+      download_to_signup_rate_pct: 16.7,
+      download_to_paid_rate_pct: 16.7,
+      conversion_failed_by_reason: { paywall: 0, empty: 0, technical: 0 },
+      signup_reliable: true,
+      since: '2026-05-01T00:00:00.000Z',
+      as_of: '2026-05-30T00:00:00.000Z',
+    });
+
+    renderTab();
+
+    expect(
+      await screen.findByRole('columnheader', {
+        name: 'Upload \u2192 download',
+      })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('columnheader', { name: 'Download \u2192 paid' })
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/\\u2192/)).toBeNull();
+  });
+
+  test('footnotes each rate with the earlier-stage identities that reached the next stage and the window', async () => {
+    mockFetch({
+      stages: {
+        upload_started: 10,
+        conversion_succeeded: 8,
+        conversion_failed: 1,
+        deck_downloaded: 20,
+        paywall_shown: 2,
+        signup: 30,
+        paid: 25,
+      },
+      by_origin: [],
+      reach: {
+        upload_to_download: { from: 10, reached: 6 },
+        download_to_signup: { from: 20, reached: 5 },
+        download_to_paid: { from: 20, reached: 2 },
+      },
+      upload_to_download_rate_pct: 60,
+      download_to_signup_rate_pct: 25,
+      download_to_paid_rate_pct: 10,
+      conversion_failed_by_reason: { paywall: 0, empty: 0, technical: 0 },
+      signup_reliable: true,
+      since: '2026-05-01T00:00:00.000Z',
+      as_of: '2026-05-30T00:00:00.000Z',
+    });
+
+    renderTab('7d');
+
+    expect(
+      await screen.findByText('6 of 10 uploaders also downloaded · 7d')
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText('5 of 20 downloaders also signed up · 7d')
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText('2 of 20 downloaders also paid · 7d')
+    ).toBeInTheDocument();
+  });
+
   test('shows the zero state and an honest 0% rate when there are no uploads', async () => {
     mockFetch({
       stages: {
@@ -155,6 +262,7 @@ describe('UploadFunnelTab', () => {
         paid: 0,
       },
       by_origin: [],
+      reach: ZERO_REACH,
       upload_to_download_rate_pct: 0,
       download_to_signup_rate_pct: 0,
       download_to_paid_rate_pct: 0,
@@ -177,6 +285,7 @@ describe('UploadFunnelTab', () => {
     mockFetch({
       stages: null,
       by_origin: [],
+      reach: ZERO_REACH,
       upload_to_download_rate_pct: 0,
       download_to_signup_rate_pct: 0,
       download_to_paid_rate_pct: 0,
@@ -202,6 +311,7 @@ describe('UploadFunnelTab', () => {
     mockFetch({
       stages: null,
       by_origin: [],
+      reach: ZERO_REACH,
       upload_to_download_rate_pct: 0,
       download_to_signup_rate_pct: 0,
       download_to_paid_rate_pct: 0,
@@ -245,11 +355,13 @@ describe('UploadFunnelTab', () => {
             signup: 3,
             paid: 4,
           },
+          reach: ZERO_REACH,
           upload_to_download_rate_pct: 66.7,
           download_to_signup_rate_pct: 7.5,
           download_to_paid_rate_pct: 10,
         },
       ],
+      reach: ZERO_REACH,
       upload_to_download_rate_pct: 60,
       download_to_signup_rate_pct: 6.7,
       download_to_paid_rate_pct: 10,

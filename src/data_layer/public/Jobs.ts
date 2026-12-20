@@ -27,6 +27,8 @@ export default interface Jobs {
   card_count: number | null;
 
   conversion_report: unknown | null;
+
+  started_at: Date | null;
 }
 
 /** Represents the initializer for the table public.jobs */
@@ -56,6 +58,8 @@ export interface JobsInitializer {
   card_count?: number | null;
 
   conversion_report?: unknown | null;
+
+  started_at?: Date | null;
 }
 
 /** Represents the mutator for the table public.jobs */
@@ -81,4 +85,6 @@ export interface JobsMutator {
   card_count?: number | null;
 
   conversion_report?: unknown | null;
+
+  started_at?: Date | null;
 }

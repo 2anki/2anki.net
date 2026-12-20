@@ -39,11 +39,11 @@ export function capSignupCountries(rows: SignupCountryBreakdownItem[]): {
 const TERMINAL_STATUSES = ['done', 'failed', 'cancelled', 'interrupted'];
 
 const DURATION_MS_SQL =
-  'EXTRACT(EPOCH FROM (last_edited_time - created_at)) * 1000';
+  'EXTRACT(EPOCH FROM (last_edited_time - started_at)) * 1000';
 
 const DONE_JOBS_SINCE_SQL = `status = 'done'
   AND last_edited_time >= NOW() - (? * INTERVAL '1 day')
-  AND created_at IS NOT NULL
+  AND started_at IS NOT NULL
   AND type IS DISTINCT FROM 'mcp'`;
 
 export function buildDurationPercentilesSql(): string {

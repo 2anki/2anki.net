@@ -766,13 +766,13 @@ describe('BusinessMetricsService', () => {
     const result = await service.getMetrics();
     const breakdown = result.churn_30d_breakdown!;
 
-    expect(breakdown.churned).toBe(3);
+    expect(breakdown.churned).toBe(2);
     expect(breakdown.ended).toBe(2);
     expect(breakdown.scheduled).toBe(1);
-    expect(breakdown.voluntary).toBe(2);
+    expect(breakdown.voluntary).toBe(1);
     expect(breakdown.payment_failed).toBe(1);
     expect(breakdown.by_tier).toEqual([
-      { tier: '$7.99/mo', churned: 2, active: 1 },
+      { tier: '$7.99/mo', churned: 1, active: 2 },
       { tier: '$2/mo', churned: 1, active: 2 },
     ]);
     // One cancel in the 90 days before this window, over the 6 subs that
@@ -780,9 +780,72 @@ describe('BusinessMetricsService', () => {
     expect(breakdown.trailing_90d_avg_pct).toBeCloseTo((1 / 3 / 6) * 100, 5);
     // Same 30-day window a year ago: one cancel, one sub active at its end.
     expect(breakdown.same_period_last_year_pct).toBeCloseTo(100, 5);
-    expect(breakdown.churned).toBe(
-      Math.round((result.churn_30d_pct! * result.active_paying_subs!) / 100)
-    );
+    // Two ended over the four still subscribed, the running cancel included.
+    expect(result.churn_30d_pct).toBeCloseTo((2 / 4) * 100, 5);
+  });
+
+  it('dates churn by ended_at, so a pending cancellation is scheduled and not yet churned', async () => {
+    const oneWeek = 7 * SECONDS_PER_DAY;
+    const { service } = buildService({
+      allSubs: [
+        sub('steady', [monthly(799)], { created: daysAgoEpoch(200) }),
+        sub('pending', [monthly(799)], {
+          created: daysAgoEpoch(200),
+          status: 'active',
+          canceled_at: daysAgoEpoch(2),
+          ended_at: null,
+        }),
+        sub('ended_late', [monthly(799)], {
+          created: daysAgoEpoch(200),
+          status: 'canceled',
+          canceled_at: daysAgoEpoch(2) - 4 * oneWeek,
+          ended_at: daysAgoEpoch(2),
+        }),
+      ],
+    });
+
+    const result = await service.getMetrics();
+    const breakdown = result.churn_30d_breakdown!;
+    const weekly = result.conversions_vs_churn_weekly!;
+    const last = weekly[weekly.length - 1];
+    const prev = weekly[weekly.length - 2];
+
+    expect(breakdown.churned).toBe(1);
+    expect(breakdown.ended).toBe(1);
+    expect(breakdown.scheduled).toBe(1);
+    // The running cancel still pays, so it stays in the base: 1 ended / 2.
+    expect(result.churn_30d_pct).toBeCloseTo(50, 5);
+    expect(weekly.reduce((acc, w) => acc + w.churned, 0)).toBe(1);
+    expect(last.churned + prev.churned).toBe(1);
+  });
+
+  it('keeps a cancel still running in the 90-day average base and out of its churn', async () => {
+    const { service } = buildService({
+      allSubs: [
+        sub('steady', [monthly(799)], { created: daysAgoEpoch(200) }),
+        sub('long_running_cancel', [monthly(799)], {
+          created: daysAgoEpoch(200),
+          status: 'active',
+          canceled_at: daysAgoEpoch(60),
+          ended_at: null,
+        }),
+        sub('ended_in_trailing', [monthly(799)], {
+          created: daysAgoEpoch(200),
+          status: 'canceled',
+          canceled_at: daysAgoEpoch(70),
+          ended_at: daysAgoEpoch(50),
+        }),
+      ],
+    });
+
+    const result = await service.getMetrics();
+    const breakdown = result.churn_30d_breakdown!;
+
+    // One ended in the 90 days before the window, over the two still
+    // subscribed when it opened (steady and the running cancel): (1/3) / 2.
+    expect(breakdown.trailing_90d_avg_pct).toBeCloseTo((1 / 3 / 2) * 100, 5);
+    expect(breakdown.churned).toBe(0);
+    expect(result.churn_30d_pct).toBe(0);
   });
 
   it('reports null baselines when no subscription existed then', async () => {
@@ -1118,7 +1181,7 @@ describe('BusinessMetricsService', () => {
       expect(activeToday?.active_paying_subs).toBe(1);
     });
 
-    it('splits each week of churn into subscriptions that ended and cancels still running', async () => {
+    it('counts only ended subscriptions as weekly churn and lists running cancels as scheduled', async () => {
       const { service } = buildService({
         allSubs: [
           sub('sub_ended', [monthly(500)], {
@@ -1142,7 +1205,7 @@ describe('BusinessMetricsService', () => {
       expect(lastCompleteWeek).toEqual({
         week: '2026-04-27',
         new_paying: 0,
-        churned: 2,
+        churned: 1,
         ended: 1,
         scheduled: 1,
       });

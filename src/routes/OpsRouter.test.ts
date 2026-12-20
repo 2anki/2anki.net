@@ -275,6 +275,20 @@ vi.mock('../data_layer/EventsRepository', () => {
       groupConversionFailedByReason() {
         return Promise.resolve({ paywall: 8, empty: 5, technical: 7 });
       }
+      funnelReach(step: { to: string }) {
+        return Promise.resolve(
+          step.to === 'deck_downloaded'
+            ? { from_identities: 100, reached: 60 }
+            : { from_identities: 60, reached: 0 }
+        );
+      }
+      funnelReachByOrigin(step: { to: string }) {
+        return Promise.resolve(
+          step.to === 'deck_downloaded'
+            ? [{ origin: '/nclex', from_identities: 60, reached: 40 }]
+            : []
+        );
+      }
     },
   };
 });

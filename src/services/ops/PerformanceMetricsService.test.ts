@@ -22,14 +22,15 @@ describe('PerformanceMetricsService generated SQL', () => {
     (sql.match(/\?/g) ?? []).length;
 
   describe('duration percentiles', () => {
-    it('times done jobs created-to-last-edited, dropping untimed and MCP rows', () => {
+    it('times one run, started_at to last edit, dropping untimed and MCP rows', () => {
       const { sql } = pg.raw(buildDurationPercentilesSql(), [1]).toSQL();
 
       expect(sql).toContain(
-        'EXTRACT(EPOCH FROM (last_edited_time - created_at)) * 1000'
+        'EXTRACT(EPOCH FROM (last_edited_time - started_at)) * 1000'
       );
+      expect(sql).not.toContain('created_at');
       expect(sql).toContain("status = 'done'");
-      expect(sql).toContain('created_at IS NOT NULL');
+      expect(sql).toContain('started_at IS NOT NULL');
       expect(sql).toContain('last_edited_time IS NOT NULL');
       expect(sql).toContain("type IS DISTINCT FROM 'mcp'");
     });
@@ -60,6 +61,16 @@ describe('PerformanceMetricsService generated SQL', () => {
       expect(sql).toContain("type IS DISTINCT FROM 'mcp'");
       expect(sql).toContain('last_edited_time AS completed_at');
       expect(sql).toContain('ORDER BY duration_ms DESC NULLS LAST');
+    });
+
+    it('times one run from started_at and drops rows that predate it', () => {
+      const { sql } = pg.raw(buildSlowestJobsSql(), [1, 20]).toSQL();
+
+      expect(sql).toContain(
+        'EXTRACT(EPOCH FROM (last_edited_time - started_at)) * 1000'
+      );
+      expect(sql).toContain('started_at IS NOT NULL');
+      expect(sql).not.toContain('created_at');
     });
 
     it('binds the window and the limit, matching the placeholder count', () => {

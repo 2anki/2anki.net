@@ -24,6 +24,7 @@ async function makeDb(): Promise<Knex> {
     t.string('status');
     t.timestamp('created_at').defaultTo(db.fn.now());
     t.timestamp('last_edited_time');
+    t.timestamp('started_at');
     t.string('job_reason_failure');
     t.integer('card_count');
     t.text('conversion_report');

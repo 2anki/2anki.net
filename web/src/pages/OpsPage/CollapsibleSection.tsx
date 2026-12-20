@@ -24,6 +24,9 @@ interface CollapsibleSectionProps {
   children: ReactNode;
 }
 
+const SNAPSHOT_VALUE_TITLE =
+  'From the Today snapshot, cached for a few minutes. The cards below can be newer.';
+
 export default function CollapsibleSection({
   slug,
   title,
@@ -86,8 +89,11 @@ export default function CollapsibleSection({
               <span className={sharedStyles.srOnly}>, </span>
               {summary.window_label}
             </span>
-            <span className={styles.scoreValue}>
+            <span className={styles.scoreValue} title={SNAPSHOT_VALUE_TITLE}>
               {formatScoreValue(summary)}
+              <span className={sharedStyles.srOnly}>
+                , {SNAPSHOT_VALUE_TITLE}
+              </span>
             </span>
             <span
               className={styles.scoreDelta}

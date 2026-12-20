@@ -40,6 +40,21 @@ describe('CollapsibleSection', () => {
     HTMLElement.prototype.scrollIntoView = originalScrollIntoView;
   });
 
+  test('labels the summary value as the cached Today snapshot', () => {
+    renderAt('/ops/growth', { summary });
+    expect(screen.getByText('61.5%')).toHaveAttribute(
+      'title',
+      'From the Today snapshot, cached for a few minutes. The cards below can be newer.'
+    );
+  });
+
+  test('reads the snapshot note to screen readers and keyboard users, not only on hover', () => {
+    renderAt('/ops/growth', { summary });
+    expect(screen.getByText('61.5%')).toHaveTextContent(
+      '61.5%, From the Today snapshot, cached for a few minutes. The cards below can be newer.'
+    );
+  });
+
   test('starts collapsed and does not mount its body', () => {
     renderAt('/ops/growth');
     expect(screen.getByText('Upload funnel')).toBeInTheDocument();
