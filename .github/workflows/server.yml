@@ -91,26 +91,7 @@ jobs:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
       - name: Apply migrations
-        run: |
-          cat > ci-migrate.ts <<'SCRIPT'
-          import knex from 'knex';
-          import KnexConfig from './src/KnexConfig';
-
-          const database = knex(KnexConfig);
-          database.migrate
-            .latest()
-            .then(([batch, applied]: [number, string[]]) => {
-              console.info(`[ci-migrate] batch ${batch}: applied ${applied.length} migrations`);
-              return database.destroy();
-            })
-            .catch(async (error: unknown) => {
-              console.error(error);
-              await database.destroy();
-              process.exit(1);
-            });
-          SCRIPT
-          pnpm exec tsx ci-migrate.ts
-          rm ci-migrate.ts
+        run: pnpm exec tsx scripts/ci-migrate.ts
       - name: Renewal audience integration test
         run: >-
           pnpm exec vitest run

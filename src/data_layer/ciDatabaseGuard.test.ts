@@ -1,12 +1,38 @@
 import {
+  type CiDatabaseHandle,
   type ConnectedDatabaseIdentity,
   assertConnectedToCiDatabase,
   assertIsolatedCiDatabase,
+  openVerifiedCiDatabase,
+  requireVerified,
   UnsafeTestDatabaseError,
 } from './ciDatabaseGuard';
 
 const CI_URL = 'postgresql://ci:ci@localhost:5432/ci';
 const CI_ENV = { RUN_PG_TESTS: 'true', GITHUB_ACTIONS: 'true', CI: 'true' };
+const CI_ENV_WITH_URL = { ...CI_ENV, DATABASE_URL: CI_URL };
+const PRIMARY_CI: ConnectedDatabaseIdentity = {
+  database: 'ci',
+  in_recovery: false,
+};
+
+function recordingOpen(
+  events: string[],
+  readIdentity: () => Promise<ConnectedDatabaseIdentity | undefined>
+) {
+  return (connection: string): CiDatabaseHandle => {
+    events.push(`open ${connection}`);
+    return {
+      readIdentity: async () => {
+        events.push('identity');
+        return readIdentity();
+      },
+      destroy: async () => {
+        events.push('destroy');
+      },
+    };
+  };
+}
 
 describe('assertIsolatedCiDatabase', () => {
   it.each([
@@ -109,6 +135,89 @@ describe('assertConnectedToCiDatabase', () => {
     ['a replica', { database: 'ci', in_recovery: true }],
   ])('refuses %s', (_label, identity) => {
     expect(() => assertConnectedToCiDatabase(identity)).toThrow(
+      UnsafeTestDatabaseError
+    );
+  });
+});
+
+describe('openVerifiedCiDatabase', () => {
+  it.each<[string, Record<string, string | undefined>]>([
+    ['DATABASE_URL is missing', CI_ENV],
+    [
+      'DATABASE_URL is a production-like host',
+      {
+        ...CI_ENV,
+        DATABASE_URL: 'postgresql://ci:ci@prod-db.internal:5432/ci',
+      },
+    ],
+    [
+      'RUN_PG_TESTS is missing',
+      { ...CI_ENV_WITH_URL, RUN_PG_TESTS: undefined },
+    ],
+    [
+      'GITHUB_ACTIONS is missing',
+      { ...CI_ENV_WITH_URL, GITHUB_ACTIONS: undefined },
+    ],
+  ])('never opens a connection when %s', async (_label, env) => {
+    const events: string[] = [];
+    const open = recordingOpen(events, async () => PRIMARY_CI);
+
+    await expect(openVerifiedCiDatabase(env, open)).rejects.toThrow(
+      UnsafeTestDatabaseError
+    );
+    expect(events).toEqual([]);
+  });
+
+  it('opens the exact guarded URL and checks its identity first', async () => {
+    const events: string[] = [];
+    const open = recordingOpen(events, async () => PRIMARY_CI);
+
+    await openVerifiedCiDatabase(CI_ENV_WITH_URL, open);
+
+    expect(events).toEqual([`open ${CI_URL}`, 'identity']);
+  });
+
+  it.each<[string, ConnectedDatabaseIdentity | undefined]>([
+    ['no identity row', undefined],
+    ['a database called ci2', { database: 'ci2', in_recovery: false }],
+    ['a replica', { database: 'ci', in_recovery: true }],
+  ])('closes the connection and refuses on %s', async (_label, identity) => {
+    const events: string[] = [];
+    const open = recordingOpen(events, async () => identity);
+
+    const opening = openVerifiedCiDatabase(CI_ENV_WITH_URL, open);
+
+    await expect(opening).rejects.toThrow(UnsafeTestDatabaseError);
+    expect(events).toEqual([`open ${CI_URL}`, 'identity', 'destroy']);
+  });
+
+  it('closes the connection when the identity query fails', async () => {
+    const events: string[] = [];
+    const queryError = new Error('identity query failed');
+    const open = recordingOpen(events, async () => {
+      throw queryError;
+    });
+
+    const opening = openVerifiedCiDatabase(CI_ENV_WITH_URL, open);
+
+    await expect(opening).rejects.toBe(queryError);
+    expect(events).toEqual([`open ${CI_URL}`, 'identity', 'destroy']);
+  });
+});
+
+describe('requireVerified', () => {
+  const connection = { name: 'verified connection' };
+
+  it('returns the connection once it is open and verified', () => {
+    expect(requireVerified(connection, true)).toBe(connection);
+  });
+
+  it.each<[string, { name: string } | undefined, boolean]>([
+    ['no connection was opened', undefined, false],
+    ['the flag is set but no connection is open', undefined, true],
+    ['the connection is open but was not verified', connection, false],
+  ])('refuses when %s', (_label, value, verified) => {
+    expect(() => requireVerified(value, verified)).toThrow(
       UnsafeTestDatabaseError
     );
   });

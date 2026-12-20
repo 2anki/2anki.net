@@ -11,11 +11,19 @@ const CI_USER = 'ci';
 const CI_PASSWORD = 'ci';
 const CI_DATABASE = 'ci';
 
+export const CI_IDENTITY_QUERY =
+  'select current_database() as database, pg_is_in_recovery() as in_recovery';
+
 export type GuardEnv = Readonly<Record<string, string | undefined>>;
 
 export interface ConnectedDatabaseIdentity {
   database: string;
   in_recovery: boolean;
+}
+
+export interface CiDatabaseHandle {
+  readIdentity(): Promise<ConnectedDatabaseIdentity | undefined>;
+  destroy(): Promise<void>;
 }
 
 export class UnsafeTestDatabaseError extends Error {
@@ -102,4 +110,29 @@ export function assertConnectedToCiDatabase(
   if (identity.in_recovery !== false) {
     return refuse('the connected server is a replica');
   }
+}
+
+export async function openVerifiedCiDatabase<T extends CiDatabaseHandle>(
+  env: GuardEnv,
+  open: (connection: string) => T
+): Promise<T> {
+  const connection = assertIsolatedCiDatabase(env.DATABASE_URL, env);
+  const handle = open(connection);
+  try {
+    assertConnectedToCiDatabase(await handle.readIdentity());
+  } catch (error) {
+    await handle.destroy();
+    throw error;
+  }
+  return handle;
+}
+
+export function requireVerified<T>(value: T | undefined, verified: boolean): T {
+  if (value == null) {
+    return refuse('no verified connection is open');
+  }
+  if (!verified) {
+    return refuse('the connected database was not verified');
+  }
+  return value;
 }

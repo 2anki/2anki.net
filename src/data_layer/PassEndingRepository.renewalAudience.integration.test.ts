@@ -1,10 +1,5 @@
-import knex, { Knex } from 'knex';
-
-import KnexConfig from '../KnexConfig';
-import {
-  assertConnectedToCiDatabase,
-  assertIsolatedCiDatabase,
-} from './ciDatabaseGuard';
+import { openVerifiedCiDatabase, requireVerified } from './ciDatabaseGuard';
+import { type CiKnexHandle, openCiKnex } from './ciMigrate';
 import type { PassKind } from './UserPassRepository';
 import { PassEndingRepository } from './PassEndingRepository';
 
@@ -29,22 +24,26 @@ const inCase = (email: string, emailCase: EmailCase) =>
 (RUN_PG_TESTS ? describe : describe.skip)(
   'PassEndingRepository audiences against Postgres (integration)',
   () => {
-    let db: Knex;
-    let repo: PassEndingRepository;
+    let handle: CiKnexHandle | undefined;
+    let repository: PassEndingRepository | undefined;
+    let verified = false;
     const runTag = `${process.pid}-${Date.now()}`;
     const createdUserIds: number[] = [];
     const createdPassIds: number[] = [];
     const createdSubscriptionIds: number[] = [];
     let sequence = 0;
 
+    const db = () => requireVerified(handle, verified).database;
+    const repo = () => requireVerified(repository, verified);
+
     const uniqueEmail = (label: string) =>
       `renewal-${label}-${runTag}-${sequence++}@example.com`;
 
     const hoursFromNow = (hours: number) =>
-      db.raw('now() + make_interval(hours => ?)', [hours]);
+      db().raw('now() + make_interval(hours => ?)', [hours]);
 
     async function createUser(email: string): Promise<number> {
-      const [row] = await db('users')
+      const [row] = await db()('users')
         .insert({ name: 'renewal-audience-test', email, password: SAMPLE_HASH })
         .returning('id');
       createdUserIds.push(row.id);
@@ -56,7 +55,7 @@ const inCase = (email: string, emailCase: EmailCase) =>
       kind: PassKind,
       hoursUntilEnd: number
     ): Promise<number> {
-      const [row] = await db('user_passes')
+      const [row] = await db()('user_passes')
         .insert({
           user_id: userId,
           kind,
@@ -73,7 +72,7 @@ const inCase = (email: string, emailCase: EmailCase) =>
       linkedEmail: string | null,
       active: boolean
     ): Promise<void> {
-      const [row] = await db('subscriptions')
+      const [row] = await db()('subscriptions')
         .insert({
           email: payerEmail,
           linked_email: linkedEmail,
@@ -94,7 +93,7 @@ const inCase = (email: string, emailCase: EmailCase) =>
     }
 
     async function renewalPassIds(): Promise<number[]> {
-      const passes = await repo.getSemesterPassesUpForRenewal(AUDIENCE_LIMIT);
+      const passes = await repo().getSemesterPassesUpForRenewal(AUDIENCE_LIMIT);
       return passes
         .filter((pass) => createdUserIds.includes(pass.userId))
         .map((pass) => pass.passId)
@@ -102,7 +101,7 @@ const inCase = (email: string, emailCase: EmailCase) =>
     }
 
     async function endingSoonPassIds(windowHours: number): Promise<number[]> {
-      const passes = await repo.getPassesEndingSoon(
+      const passes = await repo().getPassesEndingSoon(
         windowHours,
         AUDIENCE_LIMIT
       );
@@ -113,33 +112,43 @@ const inCase = (email: string, emailCase: EmailCase) =>
     }
 
     beforeAll(async () => {
-      const databaseUrl = assertIsolatedCiDatabase(
-        process.env.DATABASE_URL,
-        process.env
-      );
-      db = knex({ ...KnexConfig, connection: databaseUrl });
-      const identity = await db.raw(
-        'select current_database() as database, pg_is_in_recovery() as in_recovery'
-      );
-      assertConnectedToCiDatabase(identity.rows[0]);
-      repo = new PassEndingRepository(db);
+      const opened = await openVerifiedCiDatabase(process.env, openCiKnex);
+      handle = opened;
+      verified = true;
+      repository = new PassEndingRepository(opened.database);
     });
 
     afterEach(async () => {
-      await db('pass_winback_notifications')
+      const createdRows =
+        createdUserIds.length +
+        createdPassIds.length +
+        createdSubscriptionIds.length;
+      if (createdRows === 0) {
+        return;
+      }
+      const database = db();
+      await database('pass_winback_notifications')
         .whereIn('user_id', createdUserIds)
         .del();
-      await db('email_preferences').whereIn('user_id', createdUserIds).del();
-      await db('user_passes').whereIn('id', createdPassIds).del();
-      await db('subscriptions').whereIn('id', createdSubscriptionIds).del();
-      await db('users').whereIn('id', createdUserIds).del();
+      await database('email_preferences')
+        .whereIn('user_id', createdUserIds)
+        .del();
+      await database('user_passes').whereIn('id', createdPassIds).del();
+      await database('subscriptions')
+        .whereIn('id', createdSubscriptionIds)
+        .del();
+      await database('users').whereIn('id', createdUserIds).del();
       createdUserIds.length = 0;
       createdPassIds.length = 0;
       createdSubscriptionIds.length = 0;
     });
 
     afterAll(async () => {
-      await db?.destroy();
+      const opened = handle;
+      handle = undefined;
+      verified = false;
+      repository = undefined;
+      await opened?.destroy();
     });
 
     it.each([167, 25])(
@@ -167,7 +176,7 @@ const inCase = (email: string, emailCase: EmailCase) =>
     it('leaves out a holder who opted out of marketing email', async () => {
       const control = await semesterHolder(uniqueEmail('control'));
       const optedOut = await semesterHolder(uniqueEmail('opted-out'));
-      await db('email_preferences').insert({
+      await db()('email_preferences').insert({
         user_id: optedOut.userId,
         marketing_opt_out: true,
       });
@@ -249,7 +258,9 @@ const inCase = (email: string, emailCase: EmailCase) =>
     it('leaves out a lifetime holder', async () => {
       const control = await semesterHolder(uniqueEmail('control'));
       const lifetime = await semesterHolder(uniqueEmail('lifetime'));
-      await db('users').where('id', lifetime.userId).update({ patreon: true });
+      await db()('users')
+        .where('id', lifetime.userId)
+        .update({ patreon: true });
 
       expect(await renewalPassIds()).toEqual([control.passId]);
     });
@@ -276,13 +287,13 @@ const inCase = (email: string, emailCase: EmailCase) =>
     it('refuses a second renewal claim for the same pass and drops it from the audience', async () => {
       const holder = await semesterHolder(uniqueEmail('claimed'));
 
-      const first = await repo.claimNotification(
+      const first = await repo().claimNotification(
         holder.userId,
         holder.passId,
         `renewal-token-${runTag}-${sequence++}`,
         'pass_renewal'
       );
-      const second = await repo.claimNotification(
+      const second = await repo().claimNotification(
         holder.userId,
         holder.passId,
         `renewal-token-${runTag}-${sequence++}`,
