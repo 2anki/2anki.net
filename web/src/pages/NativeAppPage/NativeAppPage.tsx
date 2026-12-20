@@ -7,11 +7,10 @@ import { get2ankiApi } from '../../lib/backend/get2ankiApi';
 import { AppStoreLinks } from '../../lib/interfaces/AppStoreLinks';
 import styles from './NativeAppPage.module.css';
 import sharedStyles from '../../styles/shared.module.css';
+import { Question } from '../HomePage/HomeFaq';
 
 const CANONICAL = 'https://2anki.net/app';
 const SMART_BANNER = 'app-id=6775249373';
-
-const FORMATS = ['Markdown', 'PDF', 'Notion', 'CSV', 'OPML', 'Kindle', '.apkg'];
 
 const FEATURE_KEYS = [
   { title: 'nativeApp.feature1Title', body: 'nativeApp.feature1Body' },
@@ -20,9 +19,9 @@ const FEATURE_KEYS = [
 ];
 
 const STEP_KEYS = [
-  { n: '1', title: 'nativeApp.step1Title', body: 'nativeApp.step1Body' },
-  { n: '2', title: 'nativeApp.step2Title', body: 'nativeApp.step2Body' },
-  { n: '3', title: 'nativeApp.step3Title', body: 'nativeApp.step3Body' },
+  { title: 'nativeApp.step1Title', body: 'nativeApp.step1Body' },
+  { title: 'nativeApp.step2Title', body: 'nativeApp.step2Body' },
+  { title: 'nativeApp.step3Title', body: 'nativeApp.step3Body' },
 ];
 
 const FAQ_KEYS = [
@@ -147,19 +146,9 @@ export default function NativeAppPage() {
       </Helmet>
 
       <section className={styles.hero}>
-        <div className={styles.heroCopy}>
-          {links?.available ? (
-            <span className={styles.pill}>{t('nativeApp.pill')}</span>
-          ) : (
-            <span
-              className={`${styles.pill} ${styles.pillReserved}`}
-              aria-hidden="true"
-            >
-              {' '}
-            </span>
-          )}
-          <h1 className={styles.title}>{metaTitle}</h1>
-          <p className={styles.body}>{t('nativeApp.heroBody')}</p>
+        <div className={styles.heroMain}>
+          <h1 className={styles.heroTitle}>{metaTitle}</h1>
+          <p className={styles.heroSubtitle}>{t('nativeApp.heroBody')}</p>
           {downloadCta('hero')}
           {links?.available && (
             <p className={styles.caption}>{t('nativeApp.caption')}</p>
@@ -183,78 +172,82 @@ export default function NativeAppPage() {
         </div>
       </section>
 
-      <section className={styles.formats}>
-        <p className={styles.formatsLabel}>{t('nativeApp.formatsLabel')}</p>
-        <div className={styles.formatsRow}>
-          {FORMATS.map((f) => (
-            <span key={f} className={styles.formatChip}>
-              {f}
-            </span>
-          ))}
+      <section className={styles.sectionAlt}>
+        <div className={styles.split}>
+          <h2 className={styles.splitTitle}>
+            {t('nativeApp.featuresHeading')}
+          </h2>
+          <dl className={styles.featureList}>
+            {FEATURE_KEYS.map((feature) => (
+              <div key={feature.title} className={styles.featureRow}>
+                <dt className={styles.featureName}>{t(feature.title)}</dt>
+                <dd className={styles.featureDetail}>{t(feature.body)}</dd>
+              </div>
+            ))}
+          </dl>
         </div>
       </section>
 
-      <section className={styles.features}>
-        {FEATURE_KEYS.map((feature) => (
-          <div key={feature.title} className={styles.featureCard}>
-            <h2 className={styles.featureTitle}>{t(feature.title)}</h2>
-            <p className={styles.featureBody}>{t(feature.body)}</p>
+      <section className={styles.section}>
+        <div className={styles.container}>
+          <h2 className={styles.sectionTitle}>{t('nativeApp.stepsHeading')}</h2>
+          <ol className={styles.steps}>
+            {STEP_KEYS.map((step, index) => (
+              <li key={step.title} className={styles.step}>
+                <span className={styles.stepNumber} aria-hidden="true">
+                  {index + 1}
+                </span>
+                <h3 className={styles.stepTitle}>{t(step.title)}</h3>
+                <p className={styles.stepBody}>{t(step.body)}</p>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </section>
+
+      <section className={styles.sectionAlt}>
+        <div className={styles.container}>
+          <h2 className={styles.sectionTitle}>
+            {t('nativeApp.screenshotsHeading')}
+          </h2>
+          <div className={styles.phoneGallery}>
+            {IPHONE_SHOTS.map((shot) => (
+              <PhoneFrame key={shot.src} src={shot.src} alt={t(shot.altKey)} />
+            ))}
           </div>
-        ))}
-      </section>
-
-      <section className={styles.steps}>
-        <h2 className={styles.sectionHeading}>{t('nativeApp.stepsHeading')}</h2>
-        <div className={styles.stepsRow}>
-          {STEP_KEYS.map((step) => (
-            <div key={step.n} className={styles.stepCard}>
-              <span className={styles.stepNumber}>{step.n}</span>
-              <h3 className={styles.stepTitle}>{t(step.title)}</h3>
-              <p className={styles.stepBody}>{t(step.body)}</p>
-            </div>
-          ))}
+          <div className={styles.ipadGallery}>
+            {IPAD_SHOTS.map((shot) => (
+              <div key={shot.src} className={styles.ipadCard}>
+                <img src={shot.src} alt={t(shot.altKey)} loading="lazy" />
+              </div>
+            ))}
+          </div>
         </div>
       </section>
 
-      <section className={styles.screenshots}>
-        <h2 className={styles.sectionHeading}>
-          {t('nativeApp.screenshotsHeading')}
-        </h2>
-        <div className={styles.phoneGallery}>
-          {IPHONE_SHOTS.map((shot) => (
-            <PhoneFrame key={shot.src} src={shot.src} alt={t(shot.altKey)} />
-          ))}
-        </div>
-        <div className={styles.ipadGallery}>
-          {IPAD_SHOTS.map((shot) => (
-            <div key={shot.src} className={styles.ipadCard}>
-              <img src={shot.src} alt={t(shot.altKey)} loading="lazy" />
-            </div>
-          ))}
+      <section className={styles.section}>
+        <div className={styles.split}>
+          <h2 className={styles.splitTitle}>{t('nativeApp.faqHeading')}</h2>
+          <div className={styles.faqList}>
+            {FAQ_KEYS.map((faq) => (
+              <Question key={faq.q} question={t(faq.q)}>
+                {t(faq.a)}
+              </Question>
+            ))}
+          </div>
         </div>
       </section>
 
-      <section className={styles.faq}>
-        <h2 className={styles.sectionHeading}>{t('nativeApp.faqHeading')}</h2>
-        <div className={styles.faqList}>
-          {FAQ_KEYS.map((faq) => (
-            <details key={faq.q} className={styles.faqItem}>
-              <summary className={styles.faqQuestion}>{t(faq.q)}</summary>
-              <p className={styles.faqAnswer}>{t(faq.a)}</p>
-            </details>
-          ))}
+      <section className={styles.sectionAlt}>
+        <div className={styles.final}>
+          <h2 className={styles.sectionTitle}>{t('nativeApp.finalTitle')}</h2>
+          {downloadCta('footer')}
+          {links?.available === false && (
+            <Link to="/" className={sharedStyles.btnPrimary}>
+              {t('nativeApp.convertWeb')}
+            </Link>
+          )}
         </div>
-      </section>
-
-      <section className={styles.finalCta}>
-        <h2 className={styles.finalTitle}>{t('nativeApp.finalTitle')}</h2>
-        <p className={styles.finalBody}>{t('nativeApp.finalBody')}</p>
-        {downloadCta('footer')}
-        {links?.available === false && (
-          <Link to="/" className={sharedStyles.btnPrimary}>
-            {t('nativeApp.convertWeb')}
-          </Link>
-        )}
       </section>
     </div>
   );

@@ -166,50 +166,45 @@ describe('NativeAppPage', () => {
     ]);
   });
 
-  it('shows the availability pill once the App Store links resolve', async () => {
+  it('does not repeat the title in an availability pill', async () => {
     getAppStoreLinksMock.mockResolvedValue(links);
     renderPage();
 
-    expect(
-      await screen.findByText('Now on iPhone, iPad & Mac')
-    ).toBeInTheDocument();
-  });
-
-  it('hides the availability pill while the app is coming soon', async () => {
-    getAppStoreLinksMock.mockResolvedValue({ available: false });
-    renderPage();
-
-    await screen.findByText('Coming soon to the App Store');
+    await screen.findByText('On the App Store for iPhone, iPad, and Mac.');
     expect(screen.queryByText('Now on iPhone, iPad & Mac')).toBeNull();
-  });
-
-  it('hides the availability pill before the App Store links load', () => {
-    getAppStoreLinksMock.mockReturnValue(new Promise(() => {}));
-    renderPage();
-
-    expect(screen.queryByText('Now on iPhone, iPad & Mac')).toBeNull();
-  });
-
-  it('keeps a hidden pill slot above the title while the links load', () => {
-    getAppStoreLinksMock.mockReturnValue(new Promise(() => {}));
-    renderPage();
-
-    const slot = screen.getByRole('heading', {
-      level: 1,
-    }).previousElementSibling;
-    expect(slot).toHaveAttribute('aria-hidden', 'true');
-    expect(slot).not.toBeVisible();
-  });
-
-  it('fills the same pill slot above the title once the app is available', async () => {
-    getAppStoreLinksMock.mockResolvedValue(links);
-    renderPage();
-
-    const pill = await screen.findByText('Now on iPhone, iPad & Mac');
     expect(
       screen.getByRole('heading', { level: 1 }).previousElementSibling
-    ).toBe(pill);
-    expect(pill).not.toHaveAttribute('aria-hidden');
+    ).toBeNull();
+  });
+
+  it('lists the three features as rows under one heading', () => {
+    renderPage();
+    expect(
+      screen.getByRole('heading', {
+        level: 2,
+        name: 'What the app does',
+      })
+    ).toBeInTheDocument();
+    expect(screen.getAllByRole('term').map((term) => term.textContent)).toEqual(
+      [
+        'Parsed on your device',
+        'Build decks with AI chat',
+        'Your files in, an .apkg out',
+      ]
+    );
+  });
+
+  it('numbers the three steps as an ordered list', () => {
+    renderPage();
+    expect(
+      screen
+        .getAllByRole('listitem')
+        .map((item) => item.querySelector('h3')?.textContent)
+    ).toEqual([
+      'Drop a file or paste notes',
+      'Preview the cards',
+      'Open in Anki',
+    ]);
   });
 
   it('shows the coming-soon notice card with a web CTA when unavailable', async () => {

@@ -24,7 +24,7 @@ function ChevronDown() {
   );
 }
 
-function Question({
+export function Question({
   question,
   children,
   open = false,
