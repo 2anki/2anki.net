@@ -297,6 +297,15 @@
   box-shadow: none;
 }
 
+.submitButtonLegible:disabled {
+  opacity: 0.85;
+}
+
+.submitButtonLegible:disabled:hover {
+  background: var(--color-primary);
+  box-shadow: none;
+}
+
 .helpDanger {
   font-size: var(--text-xs);
   color: var(--color-danger);

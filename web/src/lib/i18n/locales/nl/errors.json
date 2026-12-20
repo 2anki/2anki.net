@@ -198,7 +198,9 @@
     "pageTitle": "Pagina niet gevonden — 2anki",
     "title": "Pagina niet gevonden",
     "description": "Deze pagina bestaat niet of is mogelijk verplaatst.",
-    "cta": "Naar de homepage"
+    "cta": "Naar de homepage",
+    "upload": "Flashcards maken",
+    "docs": "Lees de documentatie"
   },
   "stepIndicator": {
     "progress": "Conversievoortgang",

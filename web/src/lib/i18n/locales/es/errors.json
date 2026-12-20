@@ -198,7 +198,9 @@
     "pageTitle": "Página no encontrada — 2anki",
     "title": "Página no encontrada",
     "description": "Esta página no existe o puede que se haya movido.",
-    "cta": "Ir a la página de inicio"
+    "cta": "Ir a la página de inicio",
+    "upload": "Crear tarjetas",
+    "docs": "Leer la documentación"
   },
   "stepIndicator": {
     "progress": "Progreso de la conversión",

@@ -149,7 +149,7 @@
 
 .toast {
   position: fixed;
-  bottom: 2rem;
+  bottom: calc(2rem + var(--cookie-banner-reserve, 0px));
   left: 50%;
   transform: translateX(-50%);
   background: var(--color-text-primary);

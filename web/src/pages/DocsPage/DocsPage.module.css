@@ -13,7 +13,7 @@
   position: sticky;
   top: 1.5rem;
   align-self: start;
-  max-height: calc(100vh - 3rem);
+  max-height: calc(100vh - 3rem - var(--cookie-banner-reserve, 0px));
   overflow-y: auto;
   padding-right: 0.5rem;
 }

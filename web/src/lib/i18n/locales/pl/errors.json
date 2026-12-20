@@ -204,7 +204,9 @@
     "pageTitle": "Nie znaleziono strony — 2anki",
     "title": "Nie znaleziono strony",
     "description": "Ta strona nie istnieje albo mogła zostać przeniesiona.",
-    "cta": "Przejdź na stronę główną"
+    "cta": "Przejdź na stronę główną",
+    "upload": "Twórz fiszki",
+    "docs": "Przeczytaj dokumentację"
   },
   "stepIndicator": {
     "progress": "Postęp konwersji",

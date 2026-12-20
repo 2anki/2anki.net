@@ -111,7 +111,6 @@ describe('CookieBanner page space', () => {
   let bannerHeight = 0;
   let resizeBanner: (() => void) | null = null;
   let observersCreated = 0;
-  let phoneLayout = true;
 
   function reservedOnRoot(): string {
     return document.documentElement.style.getPropertyValue(
@@ -138,13 +137,6 @@ describe('CookieBanner page space', () => {
     bannerHeight = 172;
     resizeBanner = null;
     observersCreated = 0;
-    phoneLayout = true;
-    vi.stubGlobal('matchMedia', (query: string) => ({
-      matches: query === '(max-width: 480px)' && phoneLayout,
-      media: query,
-      addEventListener: () => {},
-      removeEventListener: () => {},
-    }));
     vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(
       function (this: HTMLElement) {
         return this.dataset.testid === 'cookie-banner'
@@ -248,20 +240,20 @@ describe('CookieBanner page space', () => {
     expect(observersCreated).toBe(0);
   });
 
-  it('reserves nothing while the banner is in its desktop layout', () => {
-    phoneLayout = false;
+  it('reserves the bar height for a slim bar', () => {
+    bannerHeight = 58;
 
     renderBanner();
 
-    expect(document.body.style.paddingBottom).toBe('');
-    expect(reservedOnRoot()).toBe('');
+    expect(document.body.style.paddingBottom).toBe('58px');
+    expect(reservedOnRoot()).toBe('58px');
   });
 
-  it('reserves space once the window narrows to the phone layout', () => {
-    phoneLayout = false;
+  it('follows the bar when a window resize changes its height', () => {
+    bannerHeight = 58;
     renderBanner();
 
-    phoneLayout = true;
+    bannerHeight = 172;
     fireEvent(globalThis as unknown as Window, new Event('resize'));
 
     expect(document.body.style.paddingBottom).toBe('172px');

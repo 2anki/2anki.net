@@ -198,7 +198,9 @@
     "pageTitle": "Seite nicht gefunden — 2anki",
     "title": "Seite nicht gefunden",
     "description": "Diese Seite existiert nicht oder wurde verschoben.",
-    "cta": "Zur Startseite"
+    "cta": "Zur Startseite",
+    "upload": "Karteikarten erstellen",
+    "docs": "Dokumentation lesen"
   },
   "stepIndicator": {
     "progress": "Konvertierungsfortschritt",
