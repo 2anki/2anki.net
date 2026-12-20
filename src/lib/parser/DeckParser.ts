@@ -96,6 +96,7 @@ import { buildDeckStyle } from './buildDeckStyle';
 import { highlightCode } from '../notion-render/highlightCode';
 import { transformDetailsTagToNotionToggleList } from './transformDetailsTagToNotionToggleList';
 import { findNotionToggleLists, isMCQ } from './findNotionToggleLists';
+import { detachedOutermostToggles } from './detachedOutermostToggles';
 import {
   ancestorSectionTags,
   collectAndStripSectionMarkers,
@@ -2601,8 +2602,14 @@ export class DeckParser {
 
     if (toggleList.length > 0) {
       this.applyToggleMode(dom('details'));
-      for (const toggle of toggleList) {
-        this.applyToggleMode(dom(toggle).find('details'));
+      // dom('details') already reached every toggle still in the page. Only
+      // wrappers built outside it (bare details) hold details it cannot see,
+      // and a nested listed toggle sits inside its outermost wrapper's scan.
+      for (const wrapper of detachedOutermostToggles(
+        dom.root()[0],
+        toggleList
+      )) {
+        this.applyToggleMode(dom(wrapper).find('details'));
       }
     }
 
