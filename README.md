@@ -46,7 +46,7 @@ The trio is powered by Claude subagents in `.claude/agents/`. Use `/trio <task>`
 
 ### Codex and ChatGPT
 
-This repository also supports Codex and ChatGPT coding workflows. Start with the root [`AGENTS.md`](./AGENTS.md), which provides shared repository instructions and points to the relevant architecture and feature docs. Codex loads `AGENTS.md` as project guidance; no repo-specific Codex settings or credentials are required. Claude users can continue using `CLAUDE.md` and `.claude/` unchanged.
+This repository also supports Codex and ChatGPT coding workflows. Start with the root [`AGENTS.md`](./AGENTS.md), which provides shared repository instructions and points to the relevant architecture and feature docs. For non-trivial work, follow [`CODEX_WORKFLOW.md`](./CODEX_WORKFLOW.md) for task routing and verification. Codex loads `AGENTS.md` as project guidance; no repo-specific Codex settings or credentials are required. Claude users can continue using `CLAUDE.md` and `.claude/` unchanged.
 
 ## Contributing
 
