@@ -250,7 +250,7 @@ function buildConversionStarters(): Starter[] {
       id: 'official-n2a-basic',
       name: 'Default (Basic)',
       description:
-        'The classic 2anki look — Notion-styled basic note type, used by every standard conversion',
+        'Notion-styled front and back. Standard conversions use this note type.',
       baseType: 'basic',
       ankiType: 0,
       previewData: BASIC_PREVIEW,
@@ -303,8 +303,7 @@ function buildConversionStarters(): Starter[] {
     styledFromJson({
       id: 'official-only-notion-basic',
       name: 'Only Notion (Basic)',
-      description:
-        'Notion-flavoured CSS only — strips the 2anki additions for a minimal Notion-native look',
+      description: 'Notion CSS only, without the 2anki additions.',
       baseType: 'basic',
       ankiType: 0,
       jsonFile: 'n2a-basic.json',
@@ -326,8 +325,7 @@ function buildConversionStarters(): Starter[] {
     styledFromJson({
       id: 'official-no-style-basic',
       name: 'Raw Note (no style)',
-      description:
-        'The bare note structure with no CSS applied — handy if you want to style it yourself',
+      description: 'Front and back with no CSS, ready for your own styling.',
       baseType: 'basic',
       ankiType: 0,
       jsonFile: 'n2a-basic.json',
@@ -377,7 +375,7 @@ function buildConversionStarters(): Starter[] {
     variantStarter({
       id: 'official-alex-deluxe-basic',
       name: 'Alexander Deluxe (Blue)',
-      description: 'A blue, deluxe basic template by Alexander',
+      description: 'White text on blue, by Alexander.',
       baseType: 'basic',
       ankiType: 0,
       qfmtFile: 'alex_deluxe_basic_front.html',
@@ -409,7 +407,7 @@ function buildConversionStarters(): Starter[] {
       id: 'official-material-basic',
       name: 'Material (Basic)',
       description:
-        'Clean Material Design card — elevated surface, Roboto type, primary-blue answer accent. Light and dark ready',
+        'Material Design card with Roboto type and a blue answer accent. Works in light and dark mode.',
       baseType: 'basic',
       ankiType: 0,
       qfmtFile: 'material_basic_front.html',
@@ -429,7 +427,7 @@ function buildConversionStarters(): Starter[] {
       id: 'official-material-cloze',
       name: 'Material (Cloze)',
       description:
-        'Material Design cloze deletion — blanks highlighted in primary blue, readable on light and dark backgrounds',
+        'Material Design cloze with blue blanks. Works in light and dark mode.',
       baseType: 'cloze',
       ankiType: 1,
       qfmtFile: 'material_cloze_front.html',
@@ -510,9 +508,7 @@ function getBasicNoteType(): StarterNoteType {
   font-size: 20px;
   text-align: center;
   color: #1f2937;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  background-size: cover;
-  background-repeat: no-repeat;
+  background: #4c51bf;
   min-height: 100vh;
   padding: 40px;
   margin: 0;
@@ -581,7 +577,7 @@ function getClozeNoteType(): StarterNoteType {
   font-size: 20px;
   text-align: center;
   color: #ffffff;
-  background: linear-gradient(135deg, #1e3a5f 0%, #0f2027 100%);
+  background: #1e3a5f;
   min-height: 100%;
   padding: 40px;
   margin: 0;
@@ -1094,7 +1090,7 @@ function getMathNoteType(): StarterNoteType {
     ],
     css: `.card {
   font-family: 'Inter', -apple-system, sans-serif;
-  background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+  background: #0f172a;
   min-height: 100%;
   margin: 0;
   padding: 32px 24px;
@@ -1409,7 +1405,7 @@ function buildEditorStarters(): Starter[] {
     {
       id: 'basic-clean',
       name: 'Clean Basic',
-      description: 'A minimal, clean basic note type',
+      description: 'Front and back in white text on an indigo card.',
       baseType: 'basic',
       noteType: getBasicNoteType(),
       previewData: { Front: 'What is the capital of France?', Back: 'Paris' },
@@ -1419,7 +1415,8 @@ function buildEditorStarters(): Starter[] {
     {
       id: 'cloze-modern',
       name: 'Modern Cloze',
-      description: 'A stylish cloze deletion template',
+      description:
+        'Cloze deletion on a navy card, with extra notes shown on the back.',
       baseType: 'cloze',
       noteType: getClozeNoteType(),
       previewData: {
@@ -1433,7 +1430,7 @@ function buildEditorStarters(): Starter[] {
       id: 'vocab-language',
       name: 'Vocabulary Card',
       description:
-        'Language learning — word, reading, meaning, example sentence',
+        'Word and reading on the front, meaning and example sentence on the back.',
       baseType: 'basic',
       noteType: getVocabNoteType(),
       previewData: {
@@ -1449,7 +1446,7 @@ function buildEditorStarters(): Starter[] {
     {
       id: 'medical-term',
       name: 'Medical Term',
-      description: 'Anatomy / medical — term, definition, mnemonic',
+      description: 'Term on the front, definition and mnemonic on the back.',
       baseType: 'basic',
       noteType: getMedicalNoteType(),
       previewData: {
@@ -1465,7 +1462,7 @@ function buildEditorStarters(): Starter[] {
     {
       id: 'programming-snippet',
       name: 'Code Card',
-      description: 'Programming — question with code block answer',
+      description: 'Question on the front, code block answer on the back.',
       baseType: 'basic',
       noteType: getProgrammingNoteType(),
       previewData: {
@@ -1481,7 +1478,7 @@ function buildEditorStarters(): Starter[] {
     {
       id: 'minimal-white',
       name: 'Minimal',
-      description: 'Clean white card — distraction-free reading',
+      description: 'Front and back in dark text on a white card.',
       baseType: 'basic',
       noteType: getMinimalNoteType(),
       previewData: {
@@ -1526,8 +1523,7 @@ function buildEditorStarters(): Starter[] {
     {
       id: 'basic-reversed',
       name: 'Basic (Reversed)',
-      description:
-        'One note, two cards — forward and reverse. Standard for bidirectional language drills.',
+      description: 'One note, two cards: front to back and back to front.',
       baseType: 'basic',
       noteType: getBasicReversedNoteType(),
       previewData: { Front: '勉強', Back: 'study; to study' },
@@ -1538,7 +1534,7 @@ function buildEditorStarters(): Starter[] {
       id: 'input-type-the-answer',
       name: 'Type the answer',
       description:
-        'Type your answer — Anki diffs it against the expected value. Standard for spelling and recall drills.',
+        'Type your answer and Anki compares it with the expected one. For spelling and recall drills.',
       baseType: 'basic',
       noteType: getInputNoteType(),
       previewData: { Front: 'Capital of France?', Back: 'Paris' },
@@ -1549,7 +1545,7 @@ function buildEditorStarters(): Starter[] {
       id: 'hierarchy',
       name: 'Hierarchy',
       description:
-        'Question with its H1 › H2 › H3 breadcrumb — heading context on every card.',
+        'Question and answer with an H1 › H2 › H3 breadcrumb on both sides.',
       baseType: 'basic',
       noteType: getHierarchyNoteType(),
       previewData: {

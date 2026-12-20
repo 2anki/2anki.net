@@ -95,6 +95,20 @@ function findStarter(id: string): Starter {
   return starter;
 }
 
+describe('starter presentation', () => {
+  it('uses flat colours on the built-in editor note types', () => {
+    for (const starter of listEditorStarters()) {
+      expect(starter.noteType.css).not.toContain('gradient(');
+    }
+  });
+
+  it('writes descriptions without em dashes', () => {
+    for (const starter of getStarters()) {
+      expect(starter.description).not.toContain('\u2014');
+    }
+  });
+});
+
 describe('conversion starters', () => {
   it('wires the Material basic template with its files', () => {
     const material = findStarter('official-material-basic');
