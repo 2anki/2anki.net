@@ -1,17 +1,14 @@
-import Knex from 'knex';
+import knex, { Knex } from 'knex';
 
 import KnexConfig from '../KnexConfig';
+import {
+  assertConnectedToCiDatabase,
+  assertIsolatedCiDatabase,
+} from './ciDatabaseGuard';
 import type { PassKind } from './UserPassRepository';
 import { PassEndingRepository } from './PassEndingRepository';
 
 const RUN_PG_TESTS = process.env.RUN_PG_TESTS === 'true';
-const RUN_INTEGRATION = RUN_PG_TESTS || process.env.DATABASE_URL != null;
-
-if (RUN_PG_TESTS && process.env.DATABASE_URL == null) {
-  throw new Error(
-    'RUN_PG_TESTS=true needs DATABASE_URL, or the renewal audience suite would skip'
-  );
-}
 
 const AUDIENCE_LIMIT = 10_000;
 const SAMPLE_HASH = 'hashed-pw';
@@ -29,14 +26,15 @@ interface SubscriberCase {
 const inCase = (email: string, emailCase: EmailCase) =>
   emailCase === 'upper' ? email.toUpperCase() : email;
 
-(RUN_INTEGRATION ? describe : describe.skip)(
+(RUN_PG_TESTS ? describe : describe.skip)(
   'PassEndingRepository audiences against Postgres (integration)',
   () => {
-    const db = Knex(KnexConfig);
-    const repo = new PassEndingRepository(db);
+    let db: Knex;
+    let repo: PassEndingRepository;
     const runTag = `${process.pid}-${Date.now()}`;
     const createdUserIds: number[] = [];
-    const createdSubscriptionEmails: string[] = [];
+    const createdPassIds: number[] = [];
+    const createdSubscriptionIds: number[] = [];
     let sequence = 0;
 
     const uniqueEmail = (label: string) =>
@@ -66,6 +64,7 @@ const inCase = (email: string, emailCase: EmailCase) =>
           stripe_payment_intent_id: `pi_renewal_test_${runTag}_${sequence++}`,
         })
         .returning('id');
+      createdPassIds.push(row.id);
       return row.id;
     }
 
@@ -74,13 +73,15 @@ const inCase = (email: string, emailCase: EmailCase) =>
       linkedEmail: string | null,
       active: boolean
     ): Promise<void> {
-      await db('subscriptions').insert({
-        email: payerEmail,
-        linked_email: linkedEmail,
-        active,
-        payload: JSON.stringify({}),
-      });
-      createdSubscriptionEmails.push(payerEmail);
+      const [row] = await db('subscriptions')
+        .insert({
+          email: payerEmail,
+          linked_email: linkedEmail,
+          active,
+          payload: JSON.stringify({}),
+        })
+        .returning('id');
+      createdSubscriptionIds.push(row.id);
     }
 
     async function semesterHolder(
@@ -112,7 +113,16 @@ const inCase = (email: string, emailCase: EmailCase) =>
     }
 
     beforeAll(async () => {
-      await db.raw('select 1');
+      const databaseUrl = assertIsolatedCiDatabase(
+        process.env.DATABASE_URL,
+        process.env
+      );
+      db = knex({ ...KnexConfig, connection: databaseUrl });
+      const identity = await db.raw(
+        'select current_database() as database, pg_is_in_recovery() as in_recovery'
+      );
+      assertConnectedToCiDatabase(identity.rows[0]);
+      repo = new PassEndingRepository(db);
     });
 
     afterEach(async () => {
@@ -120,16 +130,17 @@ const inCase = (email: string, emailCase: EmailCase) =>
         .whereIn('user_id', createdUserIds)
         .del();
       await db('email_preferences').whereIn('user_id', createdUserIds).del();
-      await db('user_passes').whereIn('user_id', createdUserIds).del();
-      await db('subscriptions')
-        .whereIn('email', createdSubscriptionEmails)
-        .del();
+      await db('user_passes').whereIn('id', createdPassIds).del();
+      await db('subscriptions').whereIn('id', createdSubscriptionIds).del();
       await db('users').whereIn('id', createdUserIds).del();
       createdUserIds.length = 0;
-      createdSubscriptionEmails.length = 0;
+      createdPassIds.length = 0;
+      createdSubscriptionIds.length = 0;
     });
 
-    afterAll(() => db.destroy());
+    afterAll(async () => {
+      await db?.destroy();
+    });
 
     it.each([167, 25])(
       'selects a Semester Pass ending %i hours from now',
