@@ -62,3 +62,62 @@ jobs:
           CI: true
           NOTION_KEY: ${{ secrets.NOTION_KEY }}
           SKIP_CREATE_DECK: true
+
+  test-pg:
+    name: test pg integration (22.20.0)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    services:
+      postgres:
+        image: postgres:14
+        env:
+          POSTGRES_USER: ci
+          POSTGRES_PASSWORD: ci
+          POSTGRES_DB: ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U ci -d ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    env:
+      CI: true
+      DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+      RUN_PG_TESTS: 'true'
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+      - name: Apply migrations
+        run: |
+          cat > ci-migrate.ts <<'SCRIPT'
+          import knex from 'knex';
+          import KnexConfig from './src/KnexConfig';
+
+          const database = knex(KnexConfig);
+          database.migrate
+            .latest()
+            .then(([batch, applied]: [number, string[]]) => {
+              console.info(`[ci-migrate] batch ${batch}: applied ${applied.length} migrations`);
+              return database.destroy();
+            })
+            .catch(async (error: unknown) => {
+              console.error(error);
+              await database.destroy();
+              process.exit(1);
+            });
+          SCRIPT
+          pnpm exec tsx ci-migrate.ts
+          rm ci-migrate.ts
+      - name: Renewal audience integration test
+        run: >-
+          pnpm exec vitest run
+          src/data_layer/PassEndingRepository.renewalAudience.integration.test.ts
+          --reporter=default --reporter=json
+          --outputFile.json=pg-integration-results.json
+      - name: Refuse a skipped or empty run
+        run: |
+          jq -r '"pg integration: total=\(.numTotalTests) passed=\(.numPassedTests) failed=\(.numFailedTests) skipped=\(.numPendingTests) todo=\(.numTodoTests)"' pg-integration-results.json
+          jq -e '.numTotalTests > 0 and .numPassedTests == .numTotalTests and .numPendingTests == 0 and .numTodoTests == 0' pg-integration-results.json > /dev/null
