@@ -297,8 +297,9 @@ export class RacService {
     const inspect = await container
       .inspect()
       .catch(() => ({ Name: undefined }));
+    let updatedRows: number;
     try {
-      await this.repo.replaceContainer(client.id, {
+      updatedRows = await this.repo.replaceContainer(client.id, {
         container_id: container.id,
         container_name: stripLeadingSlash(inspect.Name),
         anki_connect_api_key: ankiConnectApiKey,
@@ -306,6 +307,12 @@ export class RacService {
     } catch (error) {
       await container.remove({ force: true }).catch(() => undefined);
       throw error;
+    }
+    if (updatedRows === 0) {
+      await container.remove({ force: true }).catch(() => undefined);
+      throw new Error(
+        `Ankify client ${client.id} is no longer active; removed the restarted container`
+      );
     }
     console.info(
       '[ankify-restart] restarted stopped container for client id=%d container=%s',

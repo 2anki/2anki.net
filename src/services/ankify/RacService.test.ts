@@ -36,7 +36,7 @@ const makeRepo = (
     touchLastActiveAt: vi.fn(async () => undefined),
     reservedPorts: vi.fn(async () => []),
     listIdleSince: vi.fn(async () => []),
-    replaceContainer: vi.fn(async () => undefined),
+    replaceContainer: vi.fn(async () => 1),
     ...overrides,
   }) as Mocked<AnkifyClientsRepositoryInterface>;
 
@@ -508,6 +508,24 @@ describe('RacService.restartStoppedContainer', () => {
       'db down'
     );
     expect(fresh.remove).toHaveBeenCalledWith({ force: true });
+  });
+
+  test('removes the new container when the row stopped being active meanwhile', async () => {
+    const old = oldContainer(async () => {
+      throw goneError();
+    });
+    const fresh = makeContainer('container-new', '/fresh');
+    const repo = makeRepo({
+      replaceContainer: vi.fn(async () => 0),
+    });
+    const docker = dockerWith(old, fresh);
+    const { service } = makeService(repo, docker);
+
+    await expect(
+      service.restartStoppedContainer(deadClient())
+    ).rejects.toBeInstanceOf(Error);
+    expect(fresh.remove).toHaveBeenCalledWith({ force: true });
+    expect(repo.deleteById).not.toHaveBeenCalled();
   });
 });
 

@@ -18,7 +18,10 @@ export interface AnkifyClientsRepositoryInterface {
   touchLastActiveAt(id: number): Promise<void>;
   reservedPorts(): Promise<number[]>;
   listIdleSince(cutoff: Date): Promise<AnkifyClient[]>;
-  replaceContainer(id: number, container: ReplacementContainer): Promise<void>;
+  replaceContainer(
+    id: number,
+    container: ReplacementContainer
+  ): Promise<number>;
 }
 
 export interface ReplacementContainer {
@@ -106,8 +109,8 @@ export class AnkifyClientsRepository implements AnkifyClientsRepositoryInterface
   async replaceContainer(
     id: number,
     container: ReplacementContainer
-  ): Promise<void> {
-    await this.database(TABLE)
+  ): Promise<number> {
+    return this.database(TABLE)
       .update({
         container_id: container.container_id,
         container_name: container.container_name,
