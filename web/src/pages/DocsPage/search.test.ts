@@ -27,6 +27,12 @@ describe('searchDocs', () => {
     expect(searchDocs('')).toEqual([]);
   });
 
+  it('keeps embedded player markup out of the search text', () => {
+    expect(searchDocs('object-fit')).toEqual([]);
+    expect(searchDocs('srcdoc')).toEqual([]);
+    expect(searchDocs('autoplay')).toEqual([]);
+  });
+
   it('ranks a title match above body matches', () => {
     const results = searchDocs('image occlusion');
     expect(results[0].slug).toBe('cards/image-occlusion');

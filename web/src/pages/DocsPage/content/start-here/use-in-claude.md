@@ -11,6 +11,17 @@ description: Connect the 2anki MCP server and build Anki decks straight from a c
 
 2anki is listed in Claude's connector directory, so there is no server address to copy.
 
+<figure>
+  <iframe
+    srcdoc="<style>html,body{margin:0;height:100%;overflow:hidden}a,img{display:block;width:100%;height:100%}img{object-fit:cover}a:focus-visible{outline:3px solid #fff;outline-offset:-3px}</style><a href='https://www.youtube.com/embed/XKSDJBa8zas?autoplay=1'><img src='/docs-assets/claude-video-thumbnail.jpg' alt='Play video'></a>"
+    title="2anki: how to teach claude.ai to make Anki flashcards"
+    allow="autoplay *; fullscreen *; encrypted-media *; picture-in-picture *; clipboard-write *"
+    allowfullscreen
+    width="100%"
+    style="aspect-ratio: 16 / 9; border: 0; border-radius: var(--radius-md);"
+  ></iframe>
+</figure>
+
 <ol class="steps">
 <li>
 

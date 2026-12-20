@@ -42,6 +42,7 @@ function stripMarkdown(body: string): string {
     .replaceAll(/`([^`]{1,500})`/g, '$1')
     .replaceAll(/!\[[^\]]{0,300}]\([^)]{0,1000}\)/g, ' ')
     .replaceAll(/\[([^\]]{1,300})]\([^)]{0,1000}\)/g, '$1')
+    .replaceAll(/<iframe[\s\S]{0,3000}?<\/iframe>/g, ' ')
     .replaceAll(/<[^>]{1,500}>/g, ' ')
     .replaceAll(/^[>#\-*+]+\s?/gm, '')
     .replaceAll(/[*_~]/g, '')
