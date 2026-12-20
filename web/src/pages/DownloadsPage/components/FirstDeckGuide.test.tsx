@@ -53,6 +53,28 @@ describe('FirstDeckGuide', () => {
     expect(first).toHaveAttribute('href', '/upload/');
   });
 
+  it('keeps the upload and Notion choices inside step 1', () => {
+    renderGuide();
+    const [first, second, third] = stepItems();
+    const upload = screen.getByRole('link', { name: 'Upload a file' });
+    const notion = screen.getByRole('link', { name: 'Pick a Notion page' });
+    expect(first).toContainElement(upload);
+    expect(first).toContainElement(notion);
+    expect(second).not.toContainElement(upload);
+    expect(third).not.toContainElement(notion);
+  });
+
+  it('tabs from upload to Notion to the export help in reading order', () => {
+    renderGuide();
+    const links = screen.getAllByRole('link');
+    const names = links.map((link) => link.textContent);
+    expect(names).toEqual([
+      'Upload a file',
+      'Pick a Notion page',
+      'How to export pages from Notion',
+    ]);
+  });
+
   it('offers a Notion page as the second way in', () => {
     renderGuide();
     const notion = screen.getByRole('link', { name: 'Pick a Notion page' });

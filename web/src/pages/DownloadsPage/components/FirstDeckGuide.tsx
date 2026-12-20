@@ -33,20 +33,22 @@ export function FirstDeckGuide() {
             </span>
             <p className={styles.stepTitle}>{t(step.title)}</p>
             <p className={styles.stepBody}>{t(step.body)}</p>
+            {step.number === '1' && (
+              <div className={styles.actions}>
+                <Link
+                  to="/upload/"
+                  className={`${sharedStyles.btnPrimary} ${sharedStyles.btnInline}`}
+                >
+                  {t('uploadFile')}
+                </Link>
+                <Link to="/notion" className={sharedStyles.btnSecondary}>
+                  {t('pickNotionPage')}
+                </Link>
+              </div>
+            )}
           </li>
         ))}
       </ol>
-      <div className={styles.actions}>
-        <Link
-          to="/upload/"
-          className={`${sharedStyles.btnPrimary} ${sharedStyles.btnInline}`}
-        >
-          {t('uploadFile')}
-        </Link>
-        <Link to="/notion" className={sharedStyles.btnSecondary}>
-          {t('pickNotionPage')}
-        </Link>
-      </div>
       <p className={styles.help}>
         <a href={NOTION_EXPORT_HELP_HREF}>{t('exportHelp')}</a>
       </p>
