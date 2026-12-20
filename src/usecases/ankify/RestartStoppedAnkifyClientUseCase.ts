@@ -14,7 +14,11 @@ import {
   ANKI_CLIENT_RESTART_FAILED_MESSAGE,
 } from '../../lib/ankify/offlineBackoff';
 import { AnkifyClient } from '../../entities/ankify';
-import { ContainerRestart } from '../../services/ankify/RacService';
+import {
+  AnkifyClientChangedError,
+  ContainerRestart,
+  DockerUnavailableError,
+} from '../../services/ankify/RacService';
 
 export const CLIENT_RESTART_COOLDOWN_MS = 60 * 60 * 1000;
 
@@ -26,6 +30,8 @@ export type ClientRestartOutcome =
   | 'running'
   | 'cooling_down'
   | 'busy'
+  | 'docker_unavailable'
+  | 'client_changed'
   | 'no_client'
   | 'not_eligible';
 
@@ -33,6 +39,11 @@ type RememberedOutcome = Extract<
   ClientRestartOutcome,
   'restarted' | 'restart_failed' | 'no_client' | 'not_eligible'
 >;
+
+const COOLDOWN_MESSAGES = new Map<RememberedOutcome, string>([
+  ['restarted', ANKI_CLIENT_RESTARTING_MESSAGE],
+  ['restart_failed', ANKI_CLIENT_RESTART_FAILED_MESSAGE],
+]);
 
 export interface AnkifyOwnerReader {
   getById(
@@ -79,10 +90,9 @@ export class RestartStoppedAnkifyClientUseCase {
   ): Promise<ClientRestartOutcome> {
     const recent = this.lastOutcomeByOwner.get(owner);
     if (recent != null && this.now() - recent.at < CLIENT_RESTART_COOLDOWN_MS) {
-      if (recent.outcome === 'restart_failed') {
-        await this.subscriptions.recordPoll(subscriptionId, {
-          error: ANKI_CLIENT_RESTART_FAILED_MESSAGE,
-        });
+      const message = COOLDOWN_MESSAGES.get(recent.outcome);
+      if (message != null) {
+        await this.subscriptions.recordPoll(subscriptionId, { error: message });
       }
       return 'cooling_down';
     }
@@ -99,6 +109,18 @@ export class RestartStoppedAnkifyClientUseCase {
         () => this.restartIfStopped(owner)
       );
     } catch (error) {
+      if (error instanceof DockerUnavailableError) {
+        console.warn(
+          `[ankify-restart] Docker unavailable while checking the Anki client for owner ${owner}; retrying next tick`
+        );
+        return 'docker_unavailable';
+      }
+      if (error instanceof AnkifyClientChangedError) {
+        console.info(
+          `[ankify-restart] Anki client for owner ${owner} changed during the restart; retrying next tick`
+        );
+        return 'client_changed';
+      }
       console.warn(
         `[ankify-restart] could not restart the Anki client for owner ${owner}`,
         error

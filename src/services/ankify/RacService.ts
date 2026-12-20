@@ -66,6 +66,15 @@ export class DockerUnavailableError extends Error {
   }
 }
 
+export class AnkifyClientChangedError extends Error {
+  constructor(clientId: number) {
+    super(
+      `Ankify client ${clientId} changed or went inactive meanwhile; removed the restarted container`
+    );
+    this.name = 'AnkifyClientChangedError';
+  }
+}
+
 export class NoAvailablePortError extends Error {
   constructor() {
     super('No available port in the configured range');
@@ -239,7 +248,13 @@ export class RacService {
     } catch {
       // Container might already be gone; proceed to create the new one.
     }
-    await this.repo.deleteById(existing.id);
+    const deleted = await this.repo.deleteByIdAndContainer(
+      existing.id,
+      existing.container_id
+    );
+    if (deleted === 0) {
+      return this.provision(owner);
+    }
 
     const usedPorts = await this.collectUsedPorts();
     const ankiPort = pickPort(ANKI_PORT_RANGE, usedPorts);
@@ -299,20 +314,22 @@ export class RacService {
       .catch(() => ({ Name: undefined }));
     let updatedRows: number;
     try {
-      updatedRows = await this.repo.replaceContainer(client.id, {
-        container_id: container.id,
-        container_name: stripLeadingSlash(inspect.Name),
-        anki_connect_api_key: ankiConnectApiKey,
-      });
+      updatedRows = await this.repo.replaceContainer(
+        client.id,
+        client.container_id,
+        {
+          container_id: container.id,
+          container_name: stripLeadingSlash(inspect.Name),
+          anki_connect_api_key: ankiConnectApiKey,
+        }
+      );
     } catch (error) {
       await container.remove({ force: true }).catch(() => undefined);
       throw error;
     }
     if (updatedRows === 0) {
       await container.remove({ force: true }).catch(() => undefined);
-      throw new Error(
-        `Ankify client ${client.id} is no longer active; removed the restarted container`
-      );
+      throw new AnkifyClientChangedError(client.id);
     }
     console.info(
       '[ankify-restart] restarted stopped container for client id=%d container=%s',
@@ -345,8 +362,13 @@ export class RacService {
         const container = this.docker.getContainer(client.container_id);
         await container.stop().catch(() => undefined);
         await container.remove({ force: true }).catch(() => undefined);
-        await this.repo.deleteById(client.id);
-        stopped.push(client.id);
+        const deleted = await this.repo.deleteByIdAndContainer(
+          client.id,
+          client.container_id
+        );
+        if (deleted > 0) {
+          stopped.push(client.id);
+        }
       } catch (error) {
         if (error instanceof DockerUnavailableError) {
           break;
@@ -380,7 +402,7 @@ export class RacService {
       } catch (error) {
         const statusCode = (error as { statusCode?: number }).statusCode;
         if (statusCode === 404) {
-          await this.repo.deleteById(client.id);
+          reconciled.push(await this.restartGoneForList(client));
         } else {
           console.warn(
             `[ankify] reconcile skipped for container ${client.container_id}:`,
@@ -396,6 +418,24 @@ export class RacService {
       }
     }
     return reconciled;
+  }
+
+  private async restartGoneForList(
+    client: AnkifyClient
+  ): Promise<AnkifyClientView> {
+    let current = client;
+    try {
+      await this.restartStoppedContainer(client);
+      current =
+        (await this.repo.findActiveById(client.id, client.owner)) ?? client;
+    } catch (error) {
+      console.warn(
+        `[ankify-restart] could not restart the gone container of client ${client.id} from the list:`,
+        (error as Error).message ?? error
+      );
+    }
+    const hasActive = await this.hasActiveSession(current.id);
+    return { ...current, session_url: null, has_active_session: hasActive };
   }
 
   async reissueSessionUrl(
@@ -416,11 +456,23 @@ export class RacService {
   }
 
   async stop(id: number, owner: number): Promise<void> {
-    const client = await this.repo.findActiveById(id, owner);
-    if (client == null) {
-      return;
+    const attempts = 2;
+    for (let attempt = 0; attempt < attempts; attempt++) {
+      const client = await this.repo.findActiveById(id, owner);
+      if (client == null) {
+        return;
+      }
+      if (await this.stopAndDelete(client)) {
+        await this.tokens.revokeByClientId(client.id);
+        return;
+      }
     }
+    console.warn(
+      `[ankify] stop left client ${id} in place: its container kept changing`
+    );
+  }
 
+  private async stopAndDelete(client: AnkifyClient): Promise<boolean> {
     const container = this.docker.getContainer(client.container_id);
     try {
       await container.stop();
@@ -432,9 +484,11 @@ export class RacService {
     } catch {
       // Same as above; AutoRemove may have already cleaned up.
     }
-
-    await this.tokens.revokeByClientId(client.id);
-    await this.repo.deleteById(id);
+    const deleted = await this.repo.deleteByIdAndContainer(
+      client.id,
+      client.container_id
+    );
+    return deleted > 0;
   }
 
   async resolveTokenForProxy(plaintext: string): Promise<{
@@ -581,6 +635,7 @@ export class RacService {
       console.info('[ankify-provision] container.start ok');
     } catch (error) {
       console.error('[ankify-provision] container.start threw:', error);
+      await container.remove({ force: true }).catch(() => undefined);
       throw error;
     }
     return container;

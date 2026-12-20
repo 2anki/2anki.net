@@ -1,5 +1,6 @@
 import { vi, type Mock, type Mocked } from 'vitest';
 import {
+  AnkifyClientChangedError,
   AnkifyClientView,
   DockerContainerLike,
   DockerLike,
@@ -32,7 +33,7 @@ const makeRepo = (
     findActiveById: vi.fn(async () => null),
     findActiveByOwner: vi.fn(async () => null),
     setStatus: vi.fn(async () => undefined),
-    deleteById: vi.fn(async () => undefined),
+    deleteByIdAndContainer: vi.fn(async () => 1),
     touchLastActiveAt: vi.fn(async () => undefined),
     reservedPorts: vi.fn(async () => []),
     listIdleSince: vi.fn(async () => []),
@@ -451,12 +452,12 @@ describe('RacService.restartStoppedContainer', () => {
     expect(args.HostConfig.PortBindings['6081/tcp'][0].HostPort).toBe('22007');
     const envKey = args.Env[0].split('=', 2)[1];
     expect(envKey).toMatch(/^[A-Za-z0-9_-]{43}$/);
-    expect(repo.replaceContainer).toHaveBeenCalledWith(5, {
+    expect(repo.replaceContainer).toHaveBeenCalledWith(5, 'container-old', {
       container_id: 'container-new',
       container_name: 'fresh',
       anki_connect_api_key: envKey,
     });
-    expect(repo.deleteById).not.toHaveBeenCalled();
+    expect(repo.deleteByIdAndContainer).not.toHaveBeenCalled();
     expect(repo.create).not.toHaveBeenCalled();
     expect(old.remove).not.toHaveBeenCalled();
   });
@@ -523,9 +524,38 @@ describe('RacService.restartStoppedContainer', () => {
 
     await expect(
       service.restartStoppedContainer(deadClient())
-    ).rejects.toBeInstanceOf(Error);
+    ).rejects.toBeInstanceOf(AnkifyClientChangedError);
     expect(fresh.remove).toHaveBeenCalledWith({ force: true });
-    expect(repo.deleteById).not.toHaveBeenCalled();
+    expect(repo.deleteByIdAndContainer).not.toHaveBeenCalled();
+  });
+
+  test('removes a created container without its volumes when it fails to start', async () => {
+    const old = oldContainer(async () => {
+      throw goneError();
+    });
+    const fresh = makeContainer('container-new', '/fresh');
+    (fresh.start as Mock).mockRejectedValueOnce(new Error('port is taken'));
+    const repo = makeRepo();
+    const docker = dockerWith(old, fresh);
+    const { service } = makeService(repo, docker);
+
+    await expect(service.restartStoppedContainer(deadClient())).rejects.toThrow(
+      'port is taken'
+    );
+    expect(fresh.remove).toHaveBeenCalledWith({ force: true });
+    expect(repo.replaceContainer).not.toHaveBeenCalled();
+  });
+});
+
+describe('RacService.provision start failure', () => {
+  test('removes the created container without its volumes and rethrows', async () => {
+    const fresh = makeContainer('container-new');
+    (fresh.start as Mock).mockRejectedValueOnce(new Error('image missing'));
+    const { service, repo } = makeService(makeRepo(), makeDocker({}, fresh));
+
+    await expect(service.provision(42)).rejects.toThrow('image missing');
+    expect(fresh.remove).toHaveBeenCalledWith({ force: true });
+    expect(repo.create).not.toHaveBeenCalled();
   });
 });
 
@@ -556,32 +586,78 @@ describe('RacService.list', () => {
     expect(repo.listByOwner).toHaveBeenCalledWith(7);
   });
 
-  test('reconciles active rows whose container is gone in Docker', async () => {
-    const ghost: AnkifyClient = {
-      id: 9,
-      owner: 7,
-      container_id: 'container-ghost',
-      container_name: 'naughty_keller',
-      anki_port: 20000,
-      vnc_port: 0,
-      novnc_port: 22000,
-      anki_connect_api_key: null,
-      status: 'active' as const,
-      created_at: new Date(),
-      last_active_at: new Date(),
-    };
-    const ghostContainer = makeContainer('container-ghost');
-    (ghostContainer.inspect as Mock).mockRejectedValueOnce(
-      Object.assign(new Error('No such container'), { statusCode: 404 })
+  const ghostClient = (): AnkifyClient => ({
+    id: 9,
+    owner: 7,
+    container_id: 'container-ghost',
+    container_name: 'naughty_keller',
+    anki_port: 20004,
+    vnc_port: 0,
+    novnc_port: 22004,
+    anki_connect_api_key: null,
+    status: 'active' as const,
+    created_at: new Date(),
+    last_active_at: new Date(),
+  });
+
+  const ghostDocker = (fresh = makeContainer('container-new', '/fresh')) =>
+    dockerWith(
+      Object.assign(
+        oldContainer(async () => {
+          throw goneError();
+        }),
+        { id: 'container-ghost' }
+      ),
+      fresh
     );
-    const repo = makeRepo({ listByOwner: vi.fn(async () => [ghost]) });
-    const docker = makeDocker({ getContainer: vi.fn(() => ghostContainer) });
+
+  test('restarts a gone container on the same row instead of deleting it and its mappings', async () => {
+    const ghost = ghostClient();
+    const restarted = { ...ghost, container_id: 'container-new' };
+    const repo = makeRepo({
+      listByOwner: vi.fn(async () => [ghost]),
+      findActiveById: vi.fn(async () => restarted),
+    });
+    const docker = ghostDocker();
     const { service } = makeService(repo, docker);
 
     const result = await service.list(7);
 
-    expect(repo.deleteById).toHaveBeenCalledWith(9);
-    expect(result).toHaveLength(0);
+    expect(repo.deleteByIdAndContainer).not.toHaveBeenCalled();
+    expect(repo.create).not.toHaveBeenCalled();
+    const args = (docker.createContainer as Mock).mock.calls[0][0] as {
+      HostConfig: {
+        Mounts: { Source: string }[];
+        PortBindings: Record<string, { HostPort: string }[]>;
+      };
+    };
+    expect(args.HostConfig.Mounts[0].Source).toBe('ankify-rac-owner-7-data');
+    expect(args.HostConfig.PortBindings['8765/tcp'][0].HostPort).toBe('20004');
+    expect(repo.replaceContainer).toHaveBeenCalledWith(
+      9,
+      'container-ghost',
+      expect.objectContaining({ container_id: 'container-new' })
+    );
+    expect(result).toEqual([
+      { ...restarted, session_url: null, has_active_session: false },
+    ]);
+  });
+
+  test('keeps the row on the page when the restart of a gone container fails', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const fresh = makeContainer('container-new', '/fresh');
+    (fresh.start as Mock).mockRejectedValueOnce(new Error('port is taken'));
+    const ghost = ghostClient();
+    const repo = makeRepo({ listByOwner: vi.fn(async () => [ghost]) });
+    const { service } = makeService(repo, ghostDocker(fresh));
+
+    const result = await service.list(7);
+
+    expect(repo.deleteByIdAndContainer).not.toHaveBeenCalled();
+    expect(result).toEqual([
+      { ...ghost, session_url: null, has_active_session: false },
+    ]);
+    warn.mockRestore();
   });
 
   test('has_active_session reflects whether a non-expired token exists for the client', async () => {
@@ -701,7 +777,10 @@ describe('RacService.stop', () => {
     expect(tokens.revokeByClientId).toHaveBeenCalledWith(5);
     expect(container.stop).toHaveBeenCalled();
     expect(container.remove).toHaveBeenCalledWith({ force: true });
-    expect(repo.deleteById).toHaveBeenCalledWith(5);
+    expect(repo.deleteByIdAndContainer).toHaveBeenCalledWith(
+      5,
+      'container-xyz'
+    );
   });
 
   test('still revokes tokens and deletes when docker stop throws', async () => {
@@ -729,7 +808,82 @@ describe('RacService.stop', () => {
     await service.stop(5, 42);
 
     expect(tokens.revokeByClientId).toHaveBeenCalledWith(5);
-    expect(repo.deleteById).toHaveBeenCalledWith(5);
+    expect(repo.deleteByIdAndContainer).toHaveBeenCalledWith(
+      5,
+      'container-xyz'
+    );
+  });
+
+  test('stops the restarted container too when a restart replaced it before the delete', async () => {
+    const stale = { ...deadClient(), container_id: 'container-old' };
+    const current = { ...deadClient(), container_id: 'container-new' };
+    const old = makeContainer('container-old');
+    const fresh = makeContainer('container-new');
+    const repo = makeRepo({
+      findActiveById: vi
+        .fn()
+        .mockResolvedValueOnce(stale)
+        .mockResolvedValueOnce(current),
+      deleteByIdAndContainer: vi
+        .fn()
+        .mockResolvedValueOnce(0)
+        .mockResolvedValueOnce(1),
+    });
+    const docker = makeDocker({
+      getContainer: vi.fn((id: string) =>
+        id === 'container-old' ? old : fresh
+      ),
+    });
+    const { service, tokens } = makeService(repo, docker);
+
+    await service.stop(5, 42);
+
+    expect(old.stop).toHaveBeenCalled();
+    expect(fresh.stop).toHaveBeenCalled();
+    expect(fresh.remove).toHaveBeenCalledWith({ force: true });
+    expect(repo.deleteByIdAndContainer).toHaveBeenLastCalledWith(
+      5,
+      'container-new'
+    );
+    expect(tokens.revokeByClientId).toHaveBeenCalledTimes(1);
+  });
+
+  test('leaves a row it could not delete in place after the second try', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const repo = makeRepo({
+      findActiveById: vi.fn(async () => deadClient()),
+      deleteByIdAndContainer: vi.fn(async () => 0),
+    });
+    const { service, tokens } = makeService(repo);
+
+    await service.stop(5, 42);
+
+    expect(repo.deleteByIdAndContainer).toHaveBeenCalledTimes(2);
+    expect(tokens.revokeByClientId).not.toHaveBeenCalled();
+    expect(warn).toHaveBeenCalledTimes(1);
+    warn.mockRestore();
+  });
+});
+
+describe('RacService.respin racing a restart', () => {
+  test('returns the restarted container instead of creating a second one on a new row', async () => {
+    const stale = deadClient();
+    const current = { ...deadClient(), container_id: 'container-new' };
+    const repo = makeRepo({
+      findActiveByOwner: vi
+        .fn()
+        .mockResolvedValueOnce(stale)
+        .mockResolvedValueOnce(current),
+      deleteByIdAndContainer: vi.fn(async () => 0),
+    });
+    const { service, docker } = makeService(repo);
+
+    const { client, created } = await service.respin(42);
+
+    expect(created).toBe(false);
+    expect(client.container_id).toBe('container-new');
+    expect(docker.createContainer).not.toHaveBeenCalled();
+    expect(repo.create).not.toHaveBeenCalled();
   });
 });
 
@@ -882,8 +1036,24 @@ describe('RacService.reapIdle', () => {
     expect(stopped).toEqual([1, 2]);
     expect(a.stop).toHaveBeenCalled();
     expect(b.stop).toHaveBeenCalled();
-    expect(repo.deleteById).toHaveBeenCalledWith(1);
-    expect(repo.deleteById).toHaveBeenCalledWith(2);
+    expect(repo.deleteByIdAndContainer).toHaveBeenCalledWith(1, 'container-a');
+    expect(repo.deleteByIdAndContainer).toHaveBeenCalledWith(2, 'container-b');
+  });
+
+  test('skips a client whose container a restart replaced after the idle read', async () => {
+    const repo = makeRepo({
+      listIdleSince: vi.fn(async () => [deadClient()]),
+      deleteByIdAndContainer: vi.fn(async () => 0),
+    });
+    const { service } = makeService(repo);
+
+    const { stopped } = await service.reapIdle(60_000);
+
+    expect(stopped).toEqual([]);
+    expect(repo.deleteByIdAndContainer).toHaveBeenCalledWith(
+      5,
+      'container-old'
+    );
   });
 });
 

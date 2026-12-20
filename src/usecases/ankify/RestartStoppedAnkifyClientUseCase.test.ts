@@ -16,7 +16,11 @@ import {
   ANKI_CLIENT_RESTARTING_MESSAGE,
   ANKI_CLIENT_RESTART_FAILED_MESSAGE,
 } from '../../lib/ankify/offlineBackoff';
-import { ContainerRestart } from '../../services/ankify/RacService';
+import {
+  AnkifyClientChangedError,
+  ContainerRestart,
+  DockerUnavailableError,
+} from '../../services/ankify/RacService';
 
 const OWNER = 42;
 const AUTO_SYNC_PRODUCT = 'prod_auto_sync';
@@ -255,5 +259,45 @@ describe('RestartStoppedAnkifyClientUseCase', () => {
     expect(await useCase.execute(OWNER, 7)).toBe('restart_failed');
     expect(restartStoppedContainer).toHaveBeenCalledTimes(2);
     expect(warn).toHaveBeenCalledTimes(2);
+  });
+
+  test('Docker unreachable leaves last_error alone and retries next tick', async () => {
+    const { useCase, restartStoppedContainer, recordPoll } = build({
+      restart: async () => {
+        throw new DockerUnavailableError(new Error('socket hang up'));
+      },
+    });
+
+    expect(await useCase.execute(OWNER, 7)).toBe('docker_unavailable');
+    expect(await useCase.execute(OWNER, 7)).toBe('docker_unavailable');
+    expect(restartStoppedContainer).toHaveBeenCalledTimes(2);
+    expect(recordPoll).not.toHaveBeenCalled();
+  });
+
+  test('a client row that changed meanwhile leaves last_error alone and retries next tick', async () => {
+    const { useCase, restartStoppedContainer, recordPoll } = build({
+      restart: async () => {
+        throw new AnkifyClientChangedError(5);
+      },
+    });
+
+    expect(await useCase.execute(OWNER, 7)).toBe('client_changed');
+    expect(await useCase.execute(OWNER, 7)).toBe('client_changed');
+    expect(restartStoppedContainer).toHaveBeenCalledTimes(2);
+    expect(recordPoll).not.toHaveBeenCalled();
+  });
+
+  test('keeps the restarting message through the cooldown so a still-booting Anki stays exempt from the lapse backoff', async () => {
+    const { useCase, restartStoppedContainer, recordPoll, advance } = build();
+
+    expect(await useCase.execute(OWNER, 7)).toBe('restarted');
+    advance(5 * 60 * 1000);
+    expect(await useCase.execute(OWNER, 7)).toBe('cooling_down');
+
+    expect(recordPoll).toHaveBeenCalledTimes(2);
+    expect(recordPoll).toHaveBeenLastCalledWith(7, {
+      error: ANKI_CLIENT_RESTARTING_MESSAGE,
+    });
+    expect(restartStoppedContainer).toHaveBeenCalledTimes(1);
   });
 });
