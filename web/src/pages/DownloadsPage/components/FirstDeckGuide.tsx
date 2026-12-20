@@ -25,9 +25,9 @@ export function FirstDeckGuide() {
         {t('title')}
       </h2>
       <p className={styles.intro}>{t('intro')}</p>
-      <ol className={styles.steps}>
+      <ol className={styles.steps} role="list">
         {STEPS.map((step) => (
-          <li key={step.number} className={styles.step}>
+          <li key={step.number} className={styles.step} role="listitem">
             <span className={styles.stepNumber} aria-hidden="true">
               {step.number}
             </span>

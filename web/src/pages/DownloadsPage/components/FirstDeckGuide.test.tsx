@@ -40,6 +40,17 @@ describe('FirstDeckGuide', () => {
     expect(items[2]).toHaveTextContent('Import it into Anki');
   });
 
+  it('keeps list semantics explicit for Safari, which drops them with list-style none', () => {
+    renderGuide();
+    const list = screen.getByRole('list');
+    expect(list.tagName).toBe('OL');
+    expect(list).toHaveAttribute('role', 'list');
+    for (const item of stepItems()) {
+      expect(item.tagName).toBe('LI');
+      expect(item).toHaveAttribute('role', 'listitem');
+    }
+  });
+
   it('hides step numbers from screen readers, which read list order', () => {
     renderGuide();
     const number = within(stepItems()[0]).getByText('1');
