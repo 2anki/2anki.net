@@ -13,8 +13,6 @@ import {
 } from '../../lib/backend/templates';
 import { useDialog } from '../../lib/hooks/useDialog';
 import sharedStyles from '../../styles/shared.module.css';
-import DownloadIcon from '../../components/icons/DownloadIcon';
-import EyeIcon from '../../components/icons/EyeIcon';
 import PencilIcon from '../../components/icons/PencilIcon';
 import TrashIcon from '../../components/icons/TrashIcon';
 import styles from './TemplatesPage.module.css';
@@ -41,7 +39,7 @@ async function triggerDownload(starter: NoteTypeStarter): Promise<void> {
   URL.revokeObjectURL(url);
 }
 
-interface NoteTypeCardProps {
+interface NoteTypeRowProps {
   starter: NoteTypeStarter;
   busy: boolean;
   ownedByUser: boolean;
@@ -50,14 +48,14 @@ interface NoteTypeCardProps {
   onDelete?: (starter: NoteTypeStarter) => void;
 }
 
-function NoteTypeCard({
+function NoteTypeRow({
   starter,
   busy,
   ownedByUser,
   onDownload,
   onPreview,
   onDelete,
-}: Readonly<NoteTypeCardProps>) {
+}: Readonly<NoteTypeRowProps>) {
   const { t } = useTranslation('tools');
   const previewDoc = useMemo(
     () => buildPreviewDocument(starter.noteType, starter.previewData, 'front'),
@@ -66,7 +64,7 @@ function NoteTypeCard({
   const editHref = `/templates/edit/${encodeURIComponent(starter.id)}`;
 
   return (
-    <article className={styles.card}>
+    <li className={styles.row}>
       <div className={styles.previewWrap}>
         <iframe
           title={t('templates.previewTitle', { name: starter.name })}
@@ -76,7 +74,7 @@ function NoteTypeCard({
         />
       </div>
       <div className={styles.body}>
-        <h2 className={styles.name} lang="en">
+        <h3 className={styles.name} lang="en">
           <button
             type="button"
             className={styles.nameButton}
@@ -84,64 +82,63 @@ function NoteTypeCard({
           >
             {starter.name}
           </button>
-        </h2>
+        </h3>
         <p className={styles.description} lang="en">
           {starter.description}
         </p>
-        <div className={styles.actions}>
-          <button
-            type="button"
-            className={styles.downloadBtn}
-            onClick={() => onDownload(starter)}
-            disabled={busy}
+        <p className={styles.fields} lang="en">
+          {starter.noteType.flds.map((field) => field.name).join(' · ')}
+        </p>
+      </div>
+      <div className={styles.actions}>
+        <button
+          type="button"
+          className={styles.textAction}
+          onClick={() => onPreview(starter)}
+          aria-label={t('templates.previewAria', { name: starter.name })}
+        >
+          {t('templates.preview')}
+        </button>
+        <button
+          type="button"
+          className={styles.textAction}
+          onClick={() => onDownload(starter)}
+          disabled={busy}
+          aria-label={
+            busy
+              ? t('templates.preparingApkg')
+              : t('templates.downloadAsApkg', { name: starter.name })
+          }
+        >
+          {busy ? t('templates.preparing') : t('templates.download')}
+        </button>
+        <div className={styles.secondaryActions}>
+          <Link
+            to={editHref}
+            className={styles.ghostIconBtn}
             aria-label={
-              busy
-                ? t('templates.preparingApkg')
-                : t('templates.downloadAsApkg', { name: starter.name })
+              ownedByUser
+                ? t('templates.editAria', { name: starter.name })
+                : t('templates.customizeAria', { name: starter.name })
             }
+            title={ownedByUser ? t('templates.edit') : t('templates.customize')}
           >
-            <DownloadIcon width={14} height={14} />
-            {busy ? t('templates.preparing') : t('templates.download')}
-          </button>
-          <button
-            type="button"
-            className={styles.previewBtn}
-            onClick={() => onPreview(starter)}
-            aria-label={t('templates.previewAria', { name: starter.name })}
-          >
-            <EyeIcon width={14} height={14} />
-            {t('templates.preview')}
-          </button>
-          <div className={styles.secondaryActions}>
-            <Link
-              to={editHref}
-              className={styles.ghostIconBtn}
-              aria-label={
-                ownedByUser
-                  ? t('templates.editAria', { name: starter.name })
-                  : t('templates.customizeAria', { name: starter.name })
-              }
-              title={
-                ownedByUser ? t('templates.edit') : t('templates.customize')
-              }
+            <PencilIcon width={16} height={16} />
+          </Link>
+          {ownedByUser && onDelete && (
+            <button
+              type="button"
+              className={`${styles.ghostIconBtn} ${styles.ghostIconBtnDanger}`}
+              onClick={() => onDelete(starter)}
+              aria-label={t('templates.deleteAria', { name: starter.name })}
+              title={t('templates.delete')}
             >
-              <PencilIcon width={16} height={16} />
-            </Link>
-            {ownedByUser && onDelete && (
-              <button
-                type="button"
-                className={`${styles.ghostIconBtn} ${styles.ghostIconBtnDanger}`}
-                onClick={() => onDelete(starter)}
-                aria-label={t('templates.deleteAria', { name: starter.name })}
-                title={t('templates.delete')}
-              >
-                <TrashIcon width={16} height={16} />
-              </button>
-            )}
-          </div>
+              <TrashIcon width={16} height={16} />
+            </button>
+          )}
         </div>
       </div>
-    </article>
+    </li>
   );
 }
 
@@ -383,9 +380,9 @@ export function TemplatesPage() {
           <h2 id="your-note-types-heading" className={styles.sectionHeading}>
             {t('templates.yourNoteTypes')}
           </h2>
-          <div className={styles.grid}>
+          <ul className={styles.list}>
             {ownedStarters.map((starter) => (
-              <NoteTypeCard
+              <NoteTypeRow
                 key={starter.id}
                 starter={starter}
                 ownedByUser
@@ -395,7 +392,7 @@ export function TemplatesPage() {
                 onDelete={handleDelete}
               />
             ))}
-          </div>
+          </ul>
         </section>
       )}
       {defaultStarters.length > 0 && (
@@ -406,9 +403,9 @@ export function TemplatesPage() {
           <h2 id="starter-note-types-heading" className={styles.sectionHeading}>
             {t('templates.starterNoteTypes')}
           </h2>
-          <div className={styles.grid}>
+          <ul className={styles.list}>
             {defaultStarters.map((starter) => (
-              <NoteTypeCard
+              <NoteTypeRow
                 key={starter.id}
                 starter={starter}
                 ownedByUser={false}
@@ -417,7 +414,7 @@ export function TemplatesPage() {
                 onPreview={setPreviewed}
               />
             ))}
-          </div>
+          </ul>
         </section>
       )}
       {officialStarters.length > 0 && (
@@ -431,9 +428,9 @@ export function TemplatesPage() {
           >
             {t('templates.officialTemplates')}
           </h2>
-          <div className={styles.grid}>
+          <ul className={styles.list}>
             {officialStarters.map((starter) => (
-              <NoteTypeCard
+              <NoteTypeRow
                 key={starter.id}
                 starter={starter}
                 ownedByUser={false}
@@ -442,7 +439,7 @@ export function TemplatesPage() {
                 onPreview={setPreviewed}
               />
             ))}
-          </div>
+          </ul>
         </section>
       )}
 

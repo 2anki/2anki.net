@@ -141,6 +141,15 @@ describe('TemplatesPage', () => {
     ).toBeInTheDocument();
   });
 
+  it('lists each note type as a row with its field names', async () => {
+    getDefaults.mockResolvedValue([sampleStarter, clozeStarter]);
+    renderPage();
+
+    expect(await screen.findByText('Front · Back')).toBeInTheDocument();
+    expect(screen.getByText('Text · Extra')).toBeInTheDocument();
+    expect(screen.getAllByRole('listitem')).toHaveLength(2);
+  });
+
   it('shows a load error when the API fails', async () => {
     getDefaults.mockRejectedValue(new Error('network down'));
     renderPage();

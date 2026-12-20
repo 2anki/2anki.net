@@ -95,6 +95,14 @@ function findStarter(id: string): Starter {
   return starter;
 }
 
+describe('starter presentation', () => {
+  it('writes descriptions without em dashes', () => {
+    for (const starter of getStarters()) {
+      expect(starter.description).not.toContain('\u2014');
+    }
+  });
+});
+
 describe('conversion starters', () => {
   it('wires the Material basic template with its files', () => {
     const material = findStarter('official-material-basic');
