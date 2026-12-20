@@ -9,6 +9,8 @@ import { track } from '../../lib/analytics/track';
 import { landingViewProps } from '../../lib/adClick';
 import { useUserLocals } from '../../lib/hooks/useUserLocals';
 import { useAiGift } from '../../lib/hooks/useAiGift';
+import { canonicalUrl } from '../../lib/seo/canonicalUrl';
+import { useCanonicalLink } from '../../lib/seo/useCanonicalLink';
 import { hasSessionHint } from '../../lib/sessionHint';
 import { saveValueInLocalStorage } from '../../lib/data_layer/saveValueInLocalStorage';
 import { AiChoice } from '../../components/AiChoice/AiChoice';
@@ -87,6 +89,7 @@ export function HomePage({
   isLoggedIn,
 }: Readonly<HomePageProps>) {
   useSettingsCardsOptions(null);
+  useCanonicalLink(canonicalUrl('/'));
   const { t } = useTranslation(['homepage', 'common']);
   const landingViewedRef = useRef(false);
   const giftModeTracked = useRef(false);

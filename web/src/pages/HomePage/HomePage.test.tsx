@@ -8,7 +8,13 @@ import {
 } from '@testing-library/react';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import {
+  MemoryRouter,
+  Route,
+  Routes,
+  useNavigate,
+  type NavigateFunction,
+} from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import '@testing-library/jest-dom';
 import { vi, type Mock } from 'vitest';
@@ -17,6 +23,12 @@ import { HomePage } from './HomePage';
 import { getAiGift, type AiGiftStatus } from '../../lib/backend/aiGift';
 import { getUserLocals } from '../../lib/backend/getUserLocals';
 import { mockDevice } from '../../test/mockDevice';
+import {
+  canonicalHrefs,
+  withPrerenderedCanonical,
+} from '../../test/prerenderedCanonical';
+import { canonicalUrl } from '../../lib/seo/canonicalUrl';
+import { useCanonicalLink } from '../../lib/seo/useCanonicalLink';
 import { ACCEPTED_EXTENSIONS } from '../UploadPage/helpers/getAcceptedContentTypes';
 import { ANONYMOUS_CARD_CAP, FREE_MONTHLY_CARDS } from '../LimitPage/LimitWall';
 import giftCardStyles from '../UploadPage/components/AiGiftUploadCard/AiGiftUploadCard.module.css';
@@ -1044,4 +1056,65 @@ describe('the home page copy', () => {
       ).toEqual([]);
     }
   );
+});
+
+describe('HomePage canonical', () => {
+  withPrerenderedCanonical(canonicalUrl('/app'));
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('owns one canonical, the home URL, over a stale prerendered one', () => {
+    renderHome();
+    expect(canonicalHrefs()).toEqual(['https://2anki.net/']);
+  });
+
+  it('gets the home canonical back after navigating to /app and back', () => {
+    let navigate: NavigateFunction = () => Promise.resolve();
+    function CaptureNavigate() {
+      navigate = useNavigate();
+      return null;
+    }
+    function AppPageCanonical() {
+      useCanonicalLink(canonicalUrl('/app'));
+      return <p>app page</p>;
+    }
+    render(
+      <QueryClientProvider
+        client={
+          new QueryClient({ defaultOptions: { queries: { retry: false } } })
+        }
+      >
+        <MemoryRouter initialEntries={['/app/']}>
+          <CaptureNavigate />
+          <Routes>
+            <Route path="/app" element={<AppPageCanonical />} />
+            <Route
+              path="/"
+              element={
+                <HomePage setErrorMessage={vi.fn()} isLoggedIn={false} />
+              }
+            />
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>
+    );
+    expect(canonicalHrefs()).toEqual(['https://2anki.net/app/']);
+
+    act(() => {
+      navigate('/');
+    });
+    expect(canonicalHrefs()).toEqual(['https://2anki.net/']);
+
+    act(() => {
+      navigate('/app/');
+    });
+    expect(canonicalHrefs()).toEqual(['https://2anki.net/app/']);
+
+    act(() => {
+      navigate(-1);
+    });
+    expect(canonicalHrefs()).toEqual(['https://2anki.net/']);
+  });
 });

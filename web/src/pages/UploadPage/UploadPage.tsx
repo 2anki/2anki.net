@@ -21,6 +21,8 @@ import {
 } from '../../lib/data_layer/aiChoice';
 import useQuery from '../../lib/hooks/useQuery';
 import { useUserLocals } from '../../lib/hooks/useUserLocals';
+import { canonicalUrl } from '../../lib/seo/canonicalUrl';
+import { useCanonicalLink } from '../../lib/seo/useCanonicalLink';
 import { useAiGift, AI_GIFT_QUERY_KEY } from '../../lib/hooks/useAiGift';
 import { activeGiftBalance } from '../../components/AiGift/useAiGiftBalanceLine';
 import { useSignedOutGiftHelp } from '../../components/AiChoice/useSignedOutGiftHelp';
@@ -169,6 +171,7 @@ function isFreshSignup(
 }
 
 export function UploadPage({ setErrorMessage }: Readonly<Props>) {
+  useCanonicalLink(canonicalUrl('/upload'));
   const { t } = useTranslation();
   const { t: tCredits, i18n } = useTranslation('aicredits');
   const { t: tPass } = useTranslation('anonymousPass');
