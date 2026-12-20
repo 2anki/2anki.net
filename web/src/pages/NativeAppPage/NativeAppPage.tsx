@@ -4,12 +4,14 @@ import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { track } from '../../lib/analytics/track';
 import { get2ankiApi } from '../../lib/backend/get2ankiApi';
+import { canonicalUrl } from '../../lib/seo/canonicalUrl';
+import { useCanonicalLink } from '../../lib/seo/useCanonicalLink';
 import { AppStoreLinks } from '../../lib/interfaces/AppStoreLinks';
 import styles from './NativeAppPage.module.css';
 import sharedStyles from '../../styles/shared.module.css';
 import { Question } from '../HomePage/HomeFaq';
 
-const CANONICAL = 'https://2anki.net/app';
+const CANONICAL = canonicalUrl('/app');
 const SMART_BANNER = 'app-id=6775249373';
 
 const FEATURE_KEYS = [
@@ -67,6 +69,7 @@ export default function NativeAppPage() {
   const { t } = useTranslation('marketing');
   const pageViewTracked = useRef(false);
   const [links, setLinks] = useState<AppStoreLinks | null>(null);
+  useCanonicalLink(CANONICAL);
 
   useEffect(() => {
     if (pageViewTracked.current) return;
@@ -137,7 +140,6 @@ export default function NativeAppPage() {
       <Helmet>
         <title>{metaTitle}</title>
         <meta name="description" content={metaDescription} />
-        <link rel="canonical" href={CANONICAL} />
         <meta property="og:title" content={metaTitle} />
         <meta property="og:description" content={metaDescription} />
         <meta property="og:url" content={CANONICAL} />

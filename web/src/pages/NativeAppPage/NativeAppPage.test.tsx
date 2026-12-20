@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import '@testing-library/jest-dom';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { HelmetProvider } from 'react-helmet-async';
 import { MemoryRouter } from 'react-router-dom';
 import NativeAppPage from './NativeAppPage';
@@ -128,6 +128,45 @@ describe('NativeAppPage', () => {
         document.head.querySelector('meta[name="apple-itunes-app"]')
       ).toHaveAttribute('content', 'app-id=6775249373')
     );
+  });
+
+  describe('over the prerendered /app/ head', () => {
+    const PRERENDERED_URL = 'https://2anki.net/app/';
+
+    let prerenderedCanonical: HTMLLinkElement;
+
+    beforeEach(() => {
+      prerenderedCanonical = document.createElement('link');
+      prerenderedCanonical.setAttribute('rel', 'canonical');
+      prerenderedCanonical.setAttribute('href', PRERENDERED_URL);
+      document.head.appendChild(prerenderedCanonical);
+    });
+
+    afterEach(() => {
+      prerenderedCanonical.remove();
+    });
+
+    it('keeps exactly one canonical, the trailing-slash URL served without a redirect', async () => {
+      renderPage();
+      await screen.findByRole('heading', { level: 1 });
+      const canonicals = Array.from(
+        document.head.querySelectorAll('link[rel="canonical"]')
+      ).map((link) => link.getAttribute('href'));
+      expect(canonicals).toEqual([PRERENDERED_URL]);
+    });
+
+    it('points og:url at the same trailing-slash URL', async () => {
+      renderPage();
+      await waitFor(() =>
+        expect(
+          document.head.querySelector('meta[property="og:url"]')
+        ).not.toBeNull()
+      );
+      const ogUrls = Array.from(
+        document.head.querySelectorAll('meta[property="og:url"]')
+      ).map((meta) => meta.getAttribute('content'));
+      expect(new Set(ogUrls)).toEqual(new Set([PRERENDERED_URL]));
+    });
   });
 
   it('fires native_app_store_clicked with placement on a badge click', async () => {
