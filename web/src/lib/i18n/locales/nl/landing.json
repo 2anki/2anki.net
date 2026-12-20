@@ -86,7 +86,7 @@
     },
     "fsrs-explained": {
       "h1": "FSRS in Anki — wat het is en waarom je volgende herhaling er vreemd uitziet",
-      "intro": "FSRS is het moderne spaced-repetition-algoritme dat Anki sinds versie 23.10 (november 2023) meelevert. Het is nog steeds opt-in: SM-2 blijft de standaard, maar het wordt breed aanbevolen in de community en de Anki-handleiding presenteert het als nauwkeuriger dan SM-2. FSRS voorspelt hoe lang je een kaart onthoudt en plant de volgende herhaling op het punt waarop je herinneringskans tot 90% zakt. Voor een kaart die je makkelijk beantwoordt, kan dat punt een jaar of meer weg liggen, de bron van de vraag \"waarom is mijn volgende herhaling over 17 maanden\" die elke week r/Anki vult."
+      "intro": "FSRS is het moderne spaced-repetition-algoritme dat Anki sinds versie 23.10 (november 2023) meelevert. Het is nog steeds opt-in, en SM-2 blijft de standaard. Toch wordt FSRS breed aanbevolen in de community en de Anki-handleiding presenteert het als nauwkeuriger dan SM-2. FSRS voorspelt hoe lang je een kaart onthoudt en plant de volgende herhaling op het punt waarop je herinneringskans tot 90% zakt. Voor een kaart die je makkelijk beantwoordt, kan dat punt een jaar of meer weg liggen, de bron van de vraag \"waarom is mijn volgende herhaling over 17 maanden\" die elke week r/Anki vult."
     },
     "lecture-notes-to-anki": {
       "h1": "Zo maak je Anki-flashcards van collegeaantekeningen",

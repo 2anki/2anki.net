@@ -189,7 +189,7 @@ const fsrsExplained: AnswerConfig = {
     'FSRS is the modern spaced repetition algorithm available in Anki since 23.10. If a card you just answered is scheduled 17 months out, that is FSRS — not a bug. Here is what it is, why the interval looks wrong, and what to do about it.',
   h1: 'FSRS in Anki — what it is and why your next review looks wrong',
   intro:
-    'FSRS is the modern spaced repetition algorithm Anki has shipped since version 23.10 (November 2023). It is still opt-in: SM-2 remains the default, but it is widely recommended in the community and the Anki manual presents it as more accurate than SM-2. FSRS predicts how long you will remember a card and schedules the next review at the point your recall probability drops to 90%. For a card you answer easily, that point can be a year or more away, which is the source of the "why is my next review in 17 months" question that fills r/Anki every week.',
+    'FSRS is the modern spaced repetition algorithm Anki has shipped since version 23.10 (November 2023). It is still opt-in, and SM-2 remains the default. Even so, FSRS is widely recommended in the community, and the Anki manual presents it as more accurate than SM-2. FSRS predicts how long you will remember a card and schedules the next review at the point your recall probability drops to 90%. For a card you answer easily, that point can be a year or more away, which is the source of the "why is my next review in 17 months" question that fills r/Anki every week.',
   sections: [
     {
       heading: 'What FSRS does',

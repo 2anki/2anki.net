@@ -86,7 +86,7 @@
     },
     "fsrs-explained": {
       "h1": "FSRS no Anki — o que é e por que sua próxima revisão parece errada",
-      "intro": "O FSRS é o algoritmo moderno de repetição espaçada que o Anki oferece desde a versão 23.10 (novembro de 2023). Ainda é opcional: o SM-2 continua sendo o padrão, mas é amplamente recomendado pela comunidade e o manual do Anki o apresenta como mais preciso que o SM-2. O FSRS prevê por quanto tempo você vai lembrar de um cartão e agenda a próxima revisão no ponto em que sua probabilidade de lembrança cai para 90%. Para um cartão que você responde com facilidade, esse ponto pode estar a um ano ou mais de distância, o que é a origem da pergunta \"por que minha próxima revisão é daqui a 17 meses\" que enche o r/Anki toda semana."
+      "intro": "O FSRS é o algoritmo moderno de repetição espaçada que o Anki oferece desde a versão 23.10 (novembro de 2023). Ainda é opcional, e o SM-2 continua sendo o padrão. Mesmo assim, o FSRS é amplamente recomendado pela comunidade e o manual do Anki o apresenta como mais preciso que o SM-2. O FSRS prevê por quanto tempo você vai lembrar de um cartão e agenda a próxima revisão no ponto em que sua probabilidade de lembrança cai para 90%. Para um cartão que você responde com facilidade, esse ponto pode estar a um ano ou mais de distância, o que é a origem da pergunta \"por que minha próxima revisão é daqui a 17 meses\" que enche o r/Anki toda semana."
     },
     "lecture-notes-to-anki": {
       "h1": "Como transformar anotações de aula em flashcards do Anki",

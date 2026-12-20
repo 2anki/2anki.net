@@ -86,7 +86,7 @@
     },
     "fsrs-explained": {
       "h1": "FSRS w Anki — czym jest i dlaczego Twoja następna powtórka wygląda źle",
-      "intro": "FSRS to nowoczesny algorytm powtórek rozłożonych w czasie, który Anki dostarcza od wersji 23.10 (listopad 2023). Wciąż jest opcjonalny: SM-2 pozostaje domyślny, ale jest szeroko polecany w społeczności, a podręcznik Anki przedstawia go jako dokładniejszy niż SM-2. FSRS przewiduje, jak długo zapamiętasz kartę, i planuje kolejną powtórkę w chwili, gdy prawdopodobieństwo przypomnienia spada do 90%. Dla karty, którą odpowiadasz z łatwością, ten moment może być za rok lub później, stąd pytanie „dlaczego moja następna powtórka jest za 17 miesięcy”, które co tydzień zalewa r/Anki."
+      "intro": "FSRS to nowoczesny algorytm powtórek rozłożonych w czasie, który Anki dostarcza od wersji 23.10 (listopad 2023). Wciąż jest opcjonalny, a SM-2 pozostaje domyślny. Mimo to FSRS jest szeroko polecany w społeczności, a podręcznik Anki przedstawia go jako dokładniejszy niż SM-2. FSRS przewiduje, jak długo zapamiętasz kartę, i planuje kolejną powtórkę w chwili, gdy prawdopodobieństwo przypomnienia spada do 90%. Dla karty, którą odpowiadasz z łatwością, ten moment może być za rok lub później, stąd pytanie „dlaczego moja następna powtórka jest za 17 miesięcy”, które co tydzień zalewa r/Anki."
     },
     "lecture-notes-to-anki": {
       "h1": "Jak zamienić notatki z wykładów w fiszki Anki",
