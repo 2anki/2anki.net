@@ -174,7 +174,9 @@ export default function NativeAppPage() {
 
       <section className={styles.sectionAlt}>
         <div className={styles.split}>
-          <h2 className={styles.splitTitle}>{t('nativeApp.formatsLabel')}</h2>
+          <h2 className={styles.splitTitle}>
+            {t('nativeApp.featuresHeading')}
+          </h2>
           <dl className={styles.featureList}>
             {FEATURE_KEYS.map((feature) => (
               <div key={feature.title} className={styles.featureRow}>

@@ -106,7 +106,7 @@
     "convertWeb": "Convert a deck on the web",
     "downloadAria": "Download on the App Store",
     "alsoMac": "Also on the Mac App Store",
-    "formatsLabel": "Converts the files you already have",
+    "featuresHeading": "What the app does",
     "feature1Title": "Parsed on your device",
     "feature1Body": "Markdown files, PDFs, Notion exports, CSV, OPML, and Kindle highlights are turned into cards on your Mac, iPhone, or iPad. They never leave the device.",
     "feature2Title": "Build decks with AI chat",

@@ -182,7 +182,7 @@ describe('NativeAppPage', () => {
     expect(
       screen.getByRole('heading', {
         level: 2,
-        name: 'Converts the files you already have',
+        name: 'What the app does',
       })
     ).toBeInTheDocument();
     expect(screen.getAllByRole('term').map((term) => term.textContent)).toEqual(
