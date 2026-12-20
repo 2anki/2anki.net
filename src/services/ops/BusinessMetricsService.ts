@@ -146,6 +146,7 @@ const SUBS_DERIVED_METRICS: BusinessMetricKey[] = [
   'active_paying_subs',
   'net_new_mrr_mtd_usd',
   'new_paid_conversions_7d',
+  'new_paid_conversions_prior_28d',
   'churn_30d_pct',
   'churn_30d_breakdown',
   'mrr_timeseries',
@@ -294,8 +295,14 @@ export class BusinessMetricsService {
       new_paid_conversions_7d: fromSubs((s) =>
         computeNewPaidConversions7d(s, now)
       ),
+      new_paid_conversions_prior_28d: fromSubs((s) =>
+        computeNewPaidConversionsPrior28d(s, now)
+      ),
       pass_sales_7d: dbValueByKey.has('pass_sales_7d')
         ? (dbValueByKey.get('pass_sales_7d') as PassSalesCounts | null)
+        : null,
+      pass_sales_prior_28d: dbValueByKey.has('pass_sales_prior_28d')
+        ? (dbValueByKey.get('pass_sales_prior_28d') as PassSalesCounts | null)
         : null,
       mrr_timeseries: fromSubs((s) => computeMrrTimeseries(s, now)),
       active_subs_timeseries: fromSubs((s) =>
@@ -448,13 +455,22 @@ export class BusinessMetricsService {
     ];
 
     if (this.passSalesRepository != null) {
-      tasks.push({
-        key: 'pass_sales_7d',
-        fetch: () =>
-          this.passSalesRepository!.passSalesSince(
-            new Date(now.getTime() - 7 * SECONDS_PER_DAY * 1000)
-          ),
-      });
+      const passSales = this.passSalesRepository;
+      const windowStart = new Date(now.getTime() - 7 * SECONDS_PER_DAY * 1000);
+      tasks.push(
+        {
+          key: 'pass_sales_7d',
+          fetch: () => passSales.passSalesSince(windowStart),
+        },
+        {
+          key: 'pass_sales_prior_28d',
+          fetch: () =>
+            passSales.passSalesBetween(
+              new Date(windowStart.getTime() - 28 * SECONDS_PER_DAY * 1000),
+              windowStart
+            ),
+        }
+      );
     }
 
     if (this.signupCountryRepository != null) {
@@ -1035,6 +1051,20 @@ const computeNewPaidConversions7d = (
   return count;
 };
 
+const computeNewPaidConversionsPrior28d = (
+  subs: NormalizedSubscription[],
+  now: Date
+): number => {
+  const untilMs = now.getTime() - 7 * SECONDS_PER_DAY * 1000;
+  const sinceMs = untilMs - 28 * SECONDS_PER_DAY * 1000;
+  return subs.filter(
+    (sub) =>
+      sub.createdMs >= sinceMs &&
+      sub.createdMs < untilMs &&
+      isPayingHistorical(sub.status)
+  ).length;
+};
+
 const computeChurn30dPct = (
   subs: NormalizedSubscription[],
   now: Date
@@ -1194,6 +1224,8 @@ const computeConversionsChurnWeekly = (
       week: isoDate(startMs),
       new_paying: 0,
       churned: 0,
+      ended: 0,
+      scheduled: 0,
     });
   }
   const earliestStart = weekStarts[0];
@@ -1217,7 +1249,20 @@ const computeConversionsChurnWeekly = (
     ) {
       const bucket = isoWeekStartUtcMs(sub.endedAtMs);
       const row = weekIndex.get(bucket);
-      if (row != null) row.churned += 1;
+      if (row != null) {
+        row.churned += 1;
+        if (sub.endedMs == null) {
+          row.scheduled = (row.scheduled ?? 0) + 1;
+        }
+      }
+    }
+    if (
+      sub.endedMs != null &&
+      sub.endedMs >= earliestStart &&
+      sub.endedMs < weekEnd
+    ) {
+      const row = weekIndex.get(isoWeekStartUtcMs(sub.endedMs));
+      if (row != null) row.ended = (row.ended ?? 0) + 1;
     }
   }
 
@@ -1313,7 +1358,7 @@ const lastNDayBucketsUtc = (now: Date, n: number): number[] => {
 
 const isoDate = (ms: number): string => new Date(ms).toISOString().slice(0, 10);
 
-const isoWeekStartUtcMs = (atMs: number): number => {
+export const isoWeekStartUtcMs = (atMs: number): number => {
   const dayStart = startOfDayUtcMs(atMs);
   const dow = new Date(dayStart).getUTCDay();
   const daysSinceMonday = (dow + 6) % 7;

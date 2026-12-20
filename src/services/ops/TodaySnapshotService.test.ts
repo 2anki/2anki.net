@@ -22,7 +22,23 @@ const business = (
     churn_30d_pct: 9.1,
     failed_payments_7d: 4,
     new_paid_conversions_7d: 15,
+    new_paid_conversions_prior_28d: 84,
     pass_sales_7d: { day_passes: 10, week_passes: 8, semester_passes: 5 },
+    pass_sales_prior_28d: {
+      day_passes: 40,
+      week_passes: 32,
+      semester_passes: 16,
+    },
+    churn_30d_breakdown: {
+      churned: 9,
+      ended: 6,
+      scheduled: 3,
+      voluntary: 8,
+      payment_failed: 1,
+      trailing_90d_avg_pct: 7.5,
+      same_period_last_year_pct: null,
+      by_tier: [],
+    },
     mrr_timeseries: null,
     active_subs_timeseries: null,
     conversions_vs_churn_weekly: null,
@@ -147,19 +163,63 @@ describe('buildScoreRows', () => {
     }
   });
 
-  it('scores new paid against the 70/wk target as red at the baseline', () => {
+  it('scores new paid against its own average week of the 28 days before', () => {
     expect(byId.new_paid_7d).toMatchObject({
       value: 15,
-      target: 70,
+      target: 21,
       target_direction: 'at_least',
       status: 'red',
+      delta: -6,
+      delta_good: false,
       link: '/ops/business#revenue',
     });
   });
 
-  it('sums the three pass kinds and meets the pass-sales hold target', () => {
-    expect(byId.pass_sales_7d).toMatchObject({ value: 23, status: 'green' });
+  it('sums the three pass kinds and scores them against their own average week', () => {
+    expect(byId.pass_sales_7d).toMatchObject({
+      value: 23,
+      target: 22,
+      target_direction: 'at_least',
+      status: 'green',
+      delta: 1,
+    });
   });
+
+  it('scores 30-day churn against its own trailing 90-day average', () => {
+    expect(byId.churn_30d_pct).toMatchObject({
+      value: 9.1,
+      target: 7.5,
+      target_direction: 'at_most',
+      status: 'amber',
+    });
+  });
+
+  it.each([
+    ['missing', undefined, null],
+    ['zero', 0, null],
+  ])(
+    'leaves new paid, pass sales and churn unscored when the baseline is %s',
+    (_label, baseline, breakdown) => {
+      const rows = buildScoreRows({
+        business: business({
+          new_paid_conversions_prior_28d: baseline,
+          pass_sales_prior_28d:
+            baseline == null
+              ? baseline
+              : { day_passes: 0, week_passes: 0, semester_passes: 0 },
+          churn_30d_breakdown: breakdown,
+        }),
+        conversion: null,
+        unresolvedErrorGroups: null,
+        passUnlock: null,
+        paidValue: null,
+      });
+      const unscored = Object.fromEntries(rows.map((row) => [row.id, row]));
+      for (const id of ['new_paid_7d', 'pass_sales_7d', 'churn_30d_pct']) {
+        expect(unscored[id]).toMatchObject({ target: null, status: 'none' });
+      }
+    }
+  );
 
   it('uses the lower of free and paid success rates', () => {
     expect(byId.conversion_success_7d_pct).toMatchObject({

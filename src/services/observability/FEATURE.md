@@ -44,6 +44,14 @@ A daily check that compares yesterday's user-outcome rates (UTC) with the seven 
 - **Forgery:** clients can write to `events` through `/api/events/track`, so both bookkeeping names go in `SERVER_ONLY_EVENT_NAMES` (`src/lib/events/serverEventProps.ts`), and `TrackEventUseCase` drops them. Every bookkeeping read also requires `user_id` and `anonymous_id` to be null, plus `server_marker: true`, a key in `SERVER_ONLY_EVENT_PROP_KEYS` that the ingest strips from any client event. Forging a row would mean getting past both checks. Of the metric inputs, `conversion_succeeded`, `conversion_failed` and `upload_started` are only ever emitted by the server, and the same list rejects client copies. The inputs a client can send are `deck_downloaded` (also written by the server download routes), `upload_page_viewed` and the two partial-notice events. Forged volume on those can skew their rate, and the power gate and the once-per-day dedup limit the damage to a missed or spurious email.
 - **Reading it:** each run logs `[metric-tripwire] day=… metric=… verdict=…` per metric to the pm2 out log. A regression that persists stops alerting once it has rolled into the 7-day baseline.
 
+## Weekly ops email
+
+A Monday email to `SUPPORT_CC_ADDRESS` (`sendOpsAlertEmail('weekly-ops', …)`) for the last complete ISO week, Monday to Sunday UTC. Each number sits beside the average of the 4 weeks before it: new paying subscriptions, subscriptions that ended (`ended_at` only; cancels still running to period end are their own line), sales this month against last month by the same day, pass sales, and paid users with no successful deck (tried and failed, never tried). One "Do this next" line comes from a fixed rule in `src/services/ops/weeklyOpsReport.ts`.
+
+- **Sources:** `WeeklyOpsFiguresService` settles each source on its own, so a failed one renders as `unavailable (<source>: <reason>)` and the next-step line says to find out why. Business metrics are read through a fresh `BusinessMetricsService` with no DB cache, so the email never carries a stale cached week.
+- **Scheduling and dedup:** `scheduleWeeklyOpsEmail` ticks on boot and hourly. From Monday 06:00 UTC, a tick claims the week by inserting a `weekly_ops_email_sent` events row `{week, server_marker}` under advisory lock `JOB_LOCK_KEYS.weeklyOpsEmail` (`WeeklyOpsEmailRepository`). A failed send deletes the claim, so the next hourly tick retries. Both blue-green colors tick, and only one claim succeeds.
+- **Reading it:** a sent email logs `[weekly-ops] sent week=… next_step="…"` to the pm2 out log; a failure logs `[weekly-ops] send failed:` to the error log.
+
 ## Adding a new service
 
 1. Append the service name to `OBSERVABILITY_SERVICES`.

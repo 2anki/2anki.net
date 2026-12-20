@@ -45,4 +45,15 @@ describe('ops alert senders', () => {
     expect(server).toMatch(/sendOpsAlertEmail\(\s*'conversion-long-task'/);
     expect(stripe).toMatch(/sendOpsAlertEmail\(\s*'stripe-access'/);
   });
+
+  it('sends the weekly ops email as an ops alert to the ops recipient', () => {
+    const weekly = fs.readFileSync(
+      path.join(SRC, 'usecases', 'ops', 'createSendWeeklyOpsEmailUseCase.ts'),
+      'utf8'
+    );
+
+    expect(weekly).toMatch(
+      /sendOpsAlertEmail\(\s*'weekly-ops',\s*SUPPORT_CC_ADDRESS,/
+    );
+  });
 });

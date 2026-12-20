@@ -15,6 +15,7 @@ export const JOB_LOCK_KEYS = {
   aiGiftClaims: 21009,
   aiGiftReminder: 21010,
   confirmEmailFollowUps: 21012,
+  weeklyOpsEmail: 21015,
 } as const;
 
 /**

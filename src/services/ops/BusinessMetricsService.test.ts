@@ -192,9 +192,14 @@ describe('BusinessMetricsService', () => {
     const passSalesSince = vi
       .fn()
       .mockResolvedValue({ day_passes: 5, week_passes: 2 });
+    const passSalesBetween = vi.fn().mockResolvedValue({
+      day_passes: 0,
+      week_passes: 0,
+      semester_passes: 0,
+    });
     const { service } = buildService(
       {},
-      { passSalesRepository: { passSalesSince } }
+      { passSalesRepository: { passSalesSince, passSalesBetween } }
     );
 
     const response = await service.getMetrics();
@@ -328,6 +333,39 @@ describe('BusinessMetricsService', () => {
     const { service } = buildService();
     const response = await service.getMetrics();
     expect(response.pass_sales_7d).toBeNull();
+    expect(response.pass_sales_prior_28d).toBeNull();
+  });
+
+  it('reads pass sales for the 28 days before the 7-day window as its baseline', async () => {
+    const passSalesBetween = vi.fn().mockResolvedValue({
+      day_passes: 30,
+      week_passes: 12,
+      semester_passes: 6,
+    });
+    const { service } = buildService(
+      {},
+      {
+        passSalesRepository: {
+          passSalesSince: vi.fn().mockResolvedValue({
+            day_passes: 0,
+            week_passes: 0,
+            semester_passes: 0,
+          }),
+          passSalesBetween,
+        },
+      }
+    );
+
+    const response = await service.getMetrics();
+
+    expect(response.pass_sales_prior_28d).toEqual({
+      day_passes: 30,
+      week_passes: 12,
+      semester_passes: 6,
+    });
+    const [start, end] = passSalesBetween.mock.calls[0] as [Date, Date];
+    expect(Date.now() - start.getTime()).toBe(35 * SECONDS_PER_DAY * 1000);
+    expect(Date.now() - end.getTime()).toBe(7 * SECONDS_PER_DAY * 1000);
   });
 
   it('returns the full response shape on first call', async () => {
@@ -1078,6 +1116,56 @@ describe('BusinessMetricsService', () => {
       expect(result.active_paying_subs).toBe(1);
       expect(mrrToday?.mrr_usd).toBeCloseTo(10, 5);
       expect(activeToday?.active_paying_subs).toBe(1);
+    });
+
+    it('splits each week of churn into subscriptions that ended and cancels still running', async () => {
+      const { service } = buildService({
+        allSubs: [
+          sub('sub_ended', [monthly(500)], {
+            canceled_at: daysAgoEpoch(8),
+            ended_at: daysAgoEpoch(8),
+            status: 'canceled',
+          }),
+          sub('sub_pending', [monthly(500)], {
+            canceled_at: daysAgoEpoch(8),
+            ended_at: null,
+            status: 'active',
+          }),
+        ],
+      });
+
+      const result = await service.getMetrics();
+      const lastCompleteWeek = result.conversions_vs_churn_weekly!.find(
+        (point) => point.week === '2026-04-27'
+      );
+
+      expect(lastCompleteWeek).toEqual({
+        week: '2026-04-27',
+        new_paying: 0,
+        churned: 2,
+        ended: 1,
+        scheduled: 1,
+      });
+    });
+
+    it('counts paying subscriptions created in the 28 days before the 7-day window', async () => {
+      const { service } = buildService({
+        allSubs: [
+          sub('sub_this_week', [monthly(500)], { created: daysAgoEpoch(3) }),
+          sub('sub_prior_a', [monthly(500)], { created: daysAgoEpoch(10) }),
+          sub('sub_prior_b', [monthly(500)], { created: daysAgoEpoch(30) }),
+          sub('sub_prior_trial', [monthly(500)], {
+            created: daysAgoEpoch(12),
+            status: 'trialing',
+          }),
+          sub('sub_too_old', [monthly(500)], { created: daysAgoEpoch(40) }),
+        ],
+      });
+
+      const result = await service.getMetrics();
+
+      expect(result.new_paid_conversions_7d).toBe(1);
+      expect(result.new_paid_conversions_prior_28d).toBe(2);
     });
 
     it('conversions_vs_churn_weekly bins by ISO week', async () => {

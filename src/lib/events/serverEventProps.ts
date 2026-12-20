@@ -36,6 +36,7 @@ export const SERVER_ONLY_EVENT_PROP_KEYS: ReadonlySet<string> = new Set([
 export const SERVER_ONLY_EVENT_NAMES: ReadonlySet<string> = new Set([
   'metric_tripwire_checked',
   'metric_tripwire_alert_sent',
+  'weekly_ops_email_sent',
   'conversion_succeeded',
   'conversion_failed',
   'upload_started',

@@ -737,6 +737,7 @@ describe('EmailService tags every outgoing send with a template category', () =>
     'conversion-stall',
     'conversion-long-task',
     'stripe-access',
+    'weekly-ops',
   ] as const)('tags a %s alert as an ops alert of that kind', async (kind) => {
     await getDefaultEmailService().sendOpsAlertEmail(
       kind,

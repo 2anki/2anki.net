@@ -33,8 +33,20 @@ export interface IEventsMetricsRepository {
   pdfExportFailuresByReason(since: Date): Promise<ConversionErrorCount[]>;
 }
 
+function toPassSalesCounts(
+  rows: Array<{ plan: string; count: string | number }>
+): PassSalesCounts {
+  const byPlan = new Map(rows.map((r) => [r.plan, Number(r.count)]));
+  return {
+    day_passes: byPlan.get('24h') ?? 0,
+    week_passes: byPlan.get('7d') ?? 0,
+    semester_passes: byPlan.get('120d') ?? 0,
+  };
+}
+
 export interface IPassSalesRepository {
   passSalesSince(since: Date): Promise<PassSalesCounts>;
+  passSalesBetween(start: Date, end: Date): Promise<PassSalesCounts>;
 }
 
 export const PAID_VALUE_EVENT_NAMES = [
@@ -152,17 +164,16 @@ export class EventsMetricsRepository
       .groupBy('plan');
   }
 
+  buildPassSalesBetweenQuery(start: Date, end: Date): Knex.QueryBuilder {
+    return this.buildPassSalesQuery(start).where('created_at', '<', end);
+  }
+
   async passSalesSince(since: Date): Promise<PassSalesCounts> {
-    const rows = (await this.buildPassSalesQuery(since)) as Array<{
-      plan: string;
-      count: string | number;
-    }>;
-    const byPlan = new Map(rows.map((r) => [r.plan, Number(r.count)]));
-    return {
-      day_passes: byPlan.get('24h') ?? 0,
-      week_passes: byPlan.get('7d') ?? 0,
-      semester_passes: byPlan.get('120d') ?? 0,
-    };
+    return toPassSalesCounts(await this.buildPassSalesQuery(since));
+  }
+
+  async passSalesBetween(start: Date, end: Date): Promise<PassSalesCounts> {
+    return toPassSalesCounts(await this.buildPassSalesBetweenQuery(start, end));
   }
 
   buildPdfExportFailuresByReasonQuery(since: Date): Knex.QueryBuilder {

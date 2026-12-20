@@ -68,7 +68,8 @@ export type OpsAlertKind =
   | 'metric-tripwire'
   | 'conversion-stall'
   | 'conversion-long-task'
-  | 'stripe-access';
+  | 'stripe-access'
+  | 'weekly-ops';
 
 export interface LowRatingFeedbackEmailParams {
   rating: number;

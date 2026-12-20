@@ -12,6 +12,7 @@ import {
   RED_MISS_RATIO,
   TODAY_SNAPSHOT_TTL_MS,
   TODAY_TARGETS,
+  TRAILING_WEEKS,
   TodayTarget,
 } from './todayThresholds';
 
@@ -173,6 +174,18 @@ const sumPassSales = (
     ? null
     : sales.day_passes + sales.week_passes + (sales.semester_passes ?? 0);
 
+const averageWeek = (total: number | null | undefined): number | null =>
+  total == null ? null : total / TRAILING_WEEKS;
+
+const positiveOrNull = (value: number | null | undefined): number | null =>
+  value != null && value > 0 ? value : null;
+
+const atLeastBaseline = (baseline: number | null): TodayTarget | null =>
+  baseline == null ? null : { at_least: baseline };
+
+const atMostBaseline = (baseline: number | null): TodayTarget | null =>
+  baseline == null ? null : { at_most: baseline };
+
 const zeroValuePaid = (
   paidValue: PaidValueMonitorResponse | null
 ): number | null => {
@@ -190,6 +203,15 @@ const zeroValuePaid = (
 
 export function buildScoreRows(inputs: TodaySnapshotInputs): ScoreRow[] {
   const { business, conversion } = inputs;
+  const newPaidBaseline = positiveOrNull(
+    averageWeek(business?.new_paid_conversions_prior_28d)
+  );
+  const passSalesBaseline = positiveOrNull(
+    averageWeek(sumPassSales(business?.pass_sales_prior_28d ?? null))
+  );
+  const churnBaseline = positiveOrNull(
+    business?.churn_30d_breakdown?.trailing_90d_avg_pct
+  );
   const specs: RowSpec[] = [
     {
       id: 'signups_7d',
@@ -218,7 +240,8 @@ export function buildScoreRows(inputs: TodaySnapshotInputs): ScoreRow[] {
       format: 'count',
       window_label: '7d',
       value: business?.new_paid_conversions_7d ?? null,
-      target: TODAY_TARGETS.new_paid_7d,
+      prior: newPaidBaseline,
+      target: atLeastBaseline(newPaidBaseline),
       link: '/ops/business#revenue',
     },
     {
@@ -228,7 +251,8 @@ export function buildScoreRows(inputs: TodaySnapshotInputs): ScoreRow[] {
       format: 'count',
       window_label: '7d',
       value: sumPassSales(business?.pass_sales_7d ?? null),
-      target: TODAY_TARGETS.pass_sales_7d,
+      prior: passSalesBaseline,
+      target: atLeastBaseline(passSalesBaseline),
       link: '/ops/business#revenue',
     },
     failedPaymentsSpec(business),
@@ -239,7 +263,8 @@ export function buildScoreRows(inputs: TodaySnapshotInputs): ScoreRow[] {
       format: 'percent',
       window_label: '30d',
       value: business?.churn_30d_pct ?? null,
-      target: TODAY_TARGETS.churn_30d_pct,
+      prior: churnBaseline,
+      target: atMostBaseline(churnBaseline),
       link: '/ops/business#cancellations',
     },
     {

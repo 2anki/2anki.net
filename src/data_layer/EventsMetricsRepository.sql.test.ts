@@ -117,6 +117,21 @@ describe('EventsMetricsRepository generated SQL', () => {
     expect(sql).toContain('group by "plan"');
   });
 
+  it('bounds pass checkouts to a closed window for a past week', () => {
+    const weekEnd = new Date('2026-06-05T00:00:00.000Z');
+    const { sql, bindings } = repository
+      .buildPassSalesBetweenQuery(sevenDaysAgo, weekEnd)
+      .toSQL();
+
+    expect(sql).toContain('"created_at" >= ?');
+    expect(sql).toContain('"created_at" < ?');
+    expect(sql).toContain(
+      'count(distinct coalesce(props->>\'order_id\', id::text)) as "count"'
+    );
+    expect(sql).toContain("props->>'plan' in ('24h', '7d', '120d')");
+    expect(bindings).toEqual(['checkout_completed', sevenDaysAgo, weekEnd]);
+  });
+
   it('counts each Stripe order once, so a redelivered webhook does not add a sale', () => {
     const sql = repository.buildPassSalesQuery(sevenDaysAgo).toString();
 
