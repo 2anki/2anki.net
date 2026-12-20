@@ -2,5 +2,5 @@
   "id": "2026-12-20-login-email-editable",
   "date": "2026-12-20",
   "type": "fix",
-  "title": "Log in with a password without the email field locking before you finish typing it"
+  "title": "Password sign-in — the email field stays editable so you can finish your address"
 }
