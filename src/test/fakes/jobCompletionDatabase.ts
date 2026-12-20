@@ -17,6 +17,7 @@ export async function createJobCompletionDatabase(): Promise<Knex> {
     t.string('status');
     t.timestamp('created_at').defaultTo(database.fn.now());
     t.timestamp('last_edited_time');
+    t.timestamp('started_at');
     t.text('job_reason_failure');
     t.integer('card_count');
     t.text('conversion_report');

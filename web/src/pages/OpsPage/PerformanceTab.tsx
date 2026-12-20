@@ -189,7 +189,7 @@ export default function PerformanceTab() {
       <div className={styles.grid}>
         <ChartPanel
           title="Job duration percentiles"
-          subtitle="Created → last done update, excluding MCP saves. Restarts and re-syncs reuse the row, so the tail is an upper bound, not a per-run duration."
+          subtitle="Start of the latest run → its done update, excluding MCP saves. Jobs that finished before run start times were recorded are left out."
           isLoading={isInitial}
           isEmpty={(data?.durations.length ?? 0) === 0}
           emptyText="No completed jobs yet."

@@ -5986,6 +5986,7 @@ describe('UploadService.restartClaudeJob — concurrent restart guard', () => {
       t.string('status');
       t.timestamp('created_at').defaultTo(db.fn.now());
       t.timestamp('last_edited_time');
+      t.timestamp('started_at');
       t.string('job_reason_failure');
       t.integer('card_count');
     });
@@ -6229,6 +6230,7 @@ describe('UploadService.restartClaudeJob — replays original conversion setting
       t.string('status');
       t.timestamp('created_at').defaultTo(db.fn.now());
       t.timestamp('last_edited_time');
+      t.timestamp('started_at');
       t.string('job_reason_failure');
       t.integer('card_count');
     });
@@ -6539,6 +6541,7 @@ describe('UploadService.restartClaudeJob — a saved PowerPoint conversion', () 
       t.string('status');
       t.timestamp('created_at').defaultTo(db.fn.now());
       t.timestamp('last_edited_time');
+      t.timestamp('started_at');
       t.string('job_reason_failure');
       t.integer('card_count');
     });
@@ -6647,6 +6650,7 @@ describe('UploadService.restartClaudeJob — replays the PDF-image-fallback flag
       t.string('status');
       t.timestamp('created_at').defaultTo(db.fn.now());
       t.timestamp('last_edited_time');
+      t.timestamp('started_at');
       t.string('job_reason_failure');
       t.integer('card_count');
     });
@@ -7155,6 +7159,7 @@ describe('UploadService.restartClaudeJob — card-limit enforcement', () => {
       t.string('status');
       t.timestamp('created_at').defaultTo(db.fn.now());
       t.timestamp('last_edited_time');
+      t.timestamp('started_at');
       t.string('job_reason_failure');
       t.integer('card_count');
     });
@@ -7271,6 +7276,7 @@ describe('UploadService.restartClaudeJob — mid-loop credit trip with salvage',
       t.string('status');
       t.timestamp('created_at').defaultTo(db.fn.now());
       t.timestamp('last_edited_time');
+      t.timestamp('started_at');
       t.string('job_reason_failure');
       t.integer('card_count');
     });
@@ -7368,6 +7374,7 @@ describe('UploadService.restartClaudeJob — a file Claude declined', () => {
       t.string('status');
       t.timestamp('created_at').defaultTo(db.fn.now());
       t.timestamp('last_edited_time');
+      t.timestamp('started_at');
       t.string('job_reason_failure');
       t.integer('card_count');
     });

@@ -102,6 +102,28 @@ describe('JobController', () => {
     expect(sent).not.toHaveProperty('conversion_report');
   });
 
+  it('keeps the run start time out of the jobs list', async () => {
+    (jobService.getJobsByOwner as Mock).mockResolvedValue([
+      {
+        id: 8,
+        title: 'Rerun deck',
+        object_id: 'notion-page-uuid',
+        status: 'done',
+        owner: 'owner1',
+        type: 'page',
+        download_key: 'rerun.apkg',
+        started_at: new Date('2026-06-10T12:00:00.000Z'),
+      },
+    ]);
+    await jobController.getJobsByOwner(
+      req as express.Request,
+      res as express.Response
+    );
+    const [sent] = (res.send as Mock).mock.calls[0][0];
+    expect(sent).toMatchObject({ id: 8, status: 'done' });
+    expect(sent).not.toHaveProperty('started_at');
+  });
+
   it('serves the rescue offer stored on a failed Notion job', async () => {
     const offer = {
       rule: 'paragraphs',

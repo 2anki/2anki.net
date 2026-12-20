@@ -16,6 +16,7 @@ async function makeDb(): Promise<Knex> {
     t.string('status');
     t.timestamp('created_at').defaultTo(db.fn.now());
     t.timestamp('last_edited_time');
+    t.timestamp('started_at');
     t.string('job_reason_failure');
     t.integer('card_count');
     t.text('conversion_report');
@@ -71,6 +72,60 @@ async function insertUpload(
     size_mb: 1,
   });
 }
+
+describe('JobRepository — started_at marks the start of the current run', () => {
+  let db: Knex;
+  const EARLIER_RUN = new Date('2026-01-05T08:00:00.000Z');
+  const NOW = new Date('2026-06-10T12:00:00.000Z');
+  const STALE_MS = 15 * 60 * 1000;
+
+  const startedAtOf = async (objectId: string): Promise<number> => {
+    const row = await db('jobs').where({ object_id: objectId }).first();
+    return new Date(row.started_at).getTime();
+  };
+
+  beforeEach(async () => {
+    db = await makeDb();
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(NOW);
+  });
+
+  afterEach(async () => {
+    vi.useRealTimers();
+    await db.destroy();
+  });
+
+  it('create stamps started_at with the time the run began', async () => {
+    const repo = new JobRepository(db);
+
+    await repo.create('page-a', '1', 'Deck', 'page');
+
+    expect(await startedAtOf('page-a')).toBe(NOW.getTime());
+  });
+
+  it.each(['restartJob', 'claimStaleOrTerminalJob'] as const)(
+    '%s resets started_at so a rerun is timed from its own start',
+    async (method) => {
+      await db('jobs').insert({
+        owner: '1',
+        object_id: 'page-a',
+        status: 'done',
+        type: 'page',
+        last_edited_time: EARLIER_RUN,
+        started_at: EARLIER_RUN,
+      });
+      const repo = new JobRepository(db);
+
+      const claimed =
+        method === 'restartJob'
+          ? await repo.restartJob('page-a', '1')
+          : await repo.claimStaleOrTerminalJob('page-a', '1', STALE_MS);
+
+      expect(claimed).toMatchObject({ status: 'started' });
+      expect(await startedAtOf('page-a')).toBe(NOW.getTime());
+    }
+  );
+});
 
 describe('JobRepository.getJobsByOwner', () => {
   let db: Knex;
