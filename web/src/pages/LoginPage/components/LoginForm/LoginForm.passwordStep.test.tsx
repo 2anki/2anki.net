@@ -51,6 +51,21 @@ describe('LoginForm password step', () => {
     fetchSpy.mockRestore();
   });
 
+  it('does not let the browser refuse a non-ASCII address', () => {
+    const input = openPasswordStep('bjørn@example.com');
+
+    expect(input.checkValidity()).toBe(true);
+    expect(input).toHaveAttribute('inputmode', 'email');
+  });
+
+  it('drops stray spaces around a corrected address', () => {
+    const input = openPasswordStep('some');
+
+    fireEvent.change(input, { target: { value: ' someone@example.com ' } });
+
+    expect(input).toHaveValue('someone@example.com');
+  });
+
   it('lets a half-typed email be finished', () => {
     const input = openPasswordStep('some');
 

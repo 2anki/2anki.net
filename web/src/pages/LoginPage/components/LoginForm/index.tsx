@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { FormEventHandler, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router-dom';
 import TopMessage from '../../../../components/TopMessage/TopMessage';
@@ -39,6 +39,15 @@ function LoginForm() {
   const [magicLinkLoading, setMagicLinkLoading] = useState(false);
   const { email, password, loading, onSubmit, setEmail, setPassword } =
     useHandleLoginSubmit((e) => setError((e as Error).message));
+
+  const handlePasswordSubmit: FormEventHandler<HTMLFormElement> = (event) => {
+    if (isValidEmailShape(email)) {
+      onSubmit(event);
+      return;
+    }
+    event.preventDefault();
+    setError(t('auth.register.errorInvalidEmail'));
+  };
 
   const registerHref = buildRegisterHref(searchParams);
   const pageRedirect = sanitizeRelativeRedirect(searchParams.get('redirect'));
@@ -200,7 +209,7 @@ function LoginForm() {
           </div>
         </>
       ) : (
-        <form onSubmit={onSubmit}>
+        <form onSubmit={handlePasswordSubmit}>
           <div className={styles.field}>
             <label htmlFor="email">
               <span>{t('auth.common.email')}</span>
@@ -209,7 +218,7 @@ function LoginForm() {
                 name="email"
                 value={email}
                 onChange={(event) => {
-                  setEmail(event.target.value);
+                  setEmail(event.target.value.trim());
                   setError(null);
                 }}
                 onBlur={(event) => {
@@ -217,7 +226,9 @@ function LoginForm() {
                     localStorage.setItem('email', event.target.value);
                   }
                 }}
-                type="email"
+                type="text"
+                autoCapitalize="none"
+                spellCheck={false}
                 autoComplete="email"
                 inputMode="email"
                 required

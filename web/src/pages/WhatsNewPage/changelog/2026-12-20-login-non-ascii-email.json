@@ -1,0 +1,6 @@
+{
+  "id": "2026-12-20-login-non-ascii-email",
+  "date": "2026-12-20",
+  "type": "fix",
+  "title": "Password sign-in works with email addresses that have letters like ø or é"
+}
