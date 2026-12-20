@@ -112,7 +112,7 @@ export interface ProvisionResult {
 export class RacService {
   private readonly listRestartsInFlight = new Map<number, Promise<void>>();
 
-  private readonly listRestartFailedAt = new Map<number, number>();
+  private readonly listRestartAttemptedAt = new Map<number, number>();
 
   constructor(
     private readonly repo: AnkifyClientsRepositoryInterface,
@@ -455,10 +455,10 @@ export class RacService {
   }
 
   private isListRestartCoolingDown(owner: number): boolean {
-    const failedAt = this.listRestartFailedAt.get(owner);
+    const attemptedAt = this.listRestartAttemptedAt.get(owner);
     return (
-      failedAt != null &&
-      this.clock().getTime() - failedAt < LIST_RESTART_COOLDOWN_MS
+      attemptedAt != null &&
+      this.clock().getTime() - attemptedAt < LIST_RESTART_COOLDOWN_MS
     );
   }
 
@@ -469,7 +469,7 @@ export class RacService {
     }
     const attempt = this.restartStoppedContainer(client)
       .then(() => {
-        this.listRestartFailedAt.delete(client.owner);
+        this.listRestartAttemptedAt.set(client.owner, this.clock().getTime());
       })
       .catch((error: unknown) => {
         console.warn(
@@ -477,7 +477,7 @@ export class RacService {
           (error as Error).message ?? error
         );
         if (!(error instanceof AnkifyClientChangedError)) {
-          this.listRestartFailedAt.set(client.owner, this.clock().getTime());
+          this.listRestartAttemptedAt.set(client.owner, this.clock().getTime());
         }
       })
       .finally(() => {

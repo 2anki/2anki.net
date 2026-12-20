@@ -620,6 +620,32 @@ describe('RacService.list', () => {
     warn.mockRestore();
   });
 
+  test('a container that dies again right after a page-load restart is not recreated until the cooldown ends', async () => {
+    let now = new Date('2026-12-20T10:00:00Z').getTime();
+    const fresh = makeContainer('container-new', '/fresh');
+    const ghost = ghostClient();
+    const repo = makeRepo({
+      listByOwner: vi.fn(async () => [ghost]),
+      findActiveById: vi.fn(async () => ghost),
+    });
+    const docker = ghostDocker(fresh);
+    const { service } = makeService(
+      repo,
+      docker,
+      makeTokens(),
+      () => new Date(now)
+    );
+
+    await service.list(7);
+    now += LIST_RESTART_COOLDOWN_MS - 1;
+    await service.list(7);
+    expect(docker.createContainer).toHaveBeenCalledTimes(1);
+
+    now += 1;
+    await service.list(7);
+    expect(docker.createContainer).toHaveBeenCalledTimes(2);
+  });
+
   test('a page load and a poll restart racing on one gone client keep the winner and remove the loser', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const ghost = ghostClient();
