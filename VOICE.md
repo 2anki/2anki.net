@@ -2,7 +2,7 @@
 
 Source of truth for every user-facing string in 2anki. If a copy decision isn't covered here, default to the shortest sentence that gives the user what they need.
 
-**Register:** Stripe/Linear, not Muji/MoMA. This is a productivity tool — the voice is understated in *tone* (no performing, no cheering) but generous with *context* (counts, names, next steps). A quiet tool that tells you exactly what happened. Muji would say "Done"; we say "Done — 34 cards in Pharmacology." The restraint is emotional, not informational.
+**Register:** Stripe/Linear, not Muji/MoMA. This is a productivity tool — the voice is understated in *tone* (no performing, no cheering) but generous with *context* (counts, names, next steps). A quiet tool that tells you exactly what happened. Muji would say "Done"; we say "Done: 34 cards in Pharmacology." The restraint is emotional, not informational.
 
 ---
 
@@ -45,7 +45,7 @@ Say what to do. Don't pad with qualifiers, apologies, or softeners. The user cam
 Every error and warning answers two questions: what went wrong, and what the user should do next. One without the other is incomplete.
 
 - **No:** "Upload failed"
-- **Yes:** "Upload failed — file is over the 50 MB limit. Try splitting it."
+- **Yes:** "Upload failed: file is over the 50 MB limit. Try splitting it."
 - **No:** "Invalid format"
 - **Yes:** "This file type isn't supported. Use .zip, .html, .md, .csv, or .apkg."
 - **No:** "Connection error"
@@ -173,6 +173,6 @@ These words are banned from product UI copy. Marketing pages get slightly more l
 
 - **Periods** on full sentences in helper text, descriptions, error messages, and empty states.
 - **No periods** on button labels, menu items, headings, or short labels.
-- **Em dashes** for asides — like this — not parentheticals where a dash flows better. Not in emails: product emails use no em dash or en dash anywhere, because the owner reads them there as machine-written. Write two short sentences, or a question and an answer, instead.
+- **No em dashes.** Use a full stop, comma or colon instead. They read as machine-written. Product emails use no en dash either. Write two short sentences, or a question and an answer.
 - **No ellipsis** for loading states. Write a real sentence: "Reading your export" not "Loading..."
 - **Oxford comma** in lists: ".zip, .html, .md, and .csv".
