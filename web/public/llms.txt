@@ -75,6 +75,8 @@ HTTP). Connect it to Claude or ChatGPT to turn conversation text or photos into
 downloadable Anki decks — tools cover convert, create with subdecks, photo to
 deck, preview, and deck listing. In Claude, connect it from the connector
 directory: https://claude.ai/directory/ea082a6a-58ae-49d8-a8f2-c3d72fa8af35
+In ChatGPT, connect it from the plugin
+directory: https://chatgpt.com/plugins/plugin_asdk_app_6ade511a47408191aa79055227166afe
 Setup guide: https://2anki.net/documentation/start-here/use-in-claude
 
 ## Canonical URLs

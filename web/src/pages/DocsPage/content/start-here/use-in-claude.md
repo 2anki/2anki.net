@@ -34,19 +34,21 @@ description: Connect the 2anki MCP server and build Anki decks straight from a c
 </li>
 </ol>
 
-**Using an MCP client other than Claude's own apps?** Add `https://2anki.net/mcp` as a custom connector or remote MCP server; it signs in with OAuth. The [MCP connector reference](/documentation/reference/mcp/) lists the tools and limits.
+**Using an MCP client other than Claude or ChatGPT?** Add `https://2anki.net/mcp` as a custom connector or remote MCP server; it signs in with OAuth. The [MCP connector reference](/documentation/reference/mcp/) lists the tools and limits.
 
 ## Connect to ChatGPT
+
+2anki is listed in ChatGPT's plugin directory, so there is no server address to copy.
 
 <ol class="steps">
 <li>
 
-**Enable developer mode.** In ChatGPT, go to **Settings → Apps & Connectors → Advanced settings** and turn on **Developer mode** (requires a paid ChatGPT plan).
+**Find 2anki.** Open [2anki in ChatGPT's plugin directory](https://chatgpt.com/plugins/plugin_asdk_app_6ade511a47408191aa79055227166afe), or search the plugin directory for "2anki".
 
 </li>
 <li>
 
-**Create the connector.** Under **Apps & Connectors**, choose **Create**, enter `https://2anki.net/mcp` as the MCP server URL, and pick **OAuth** as the authentication method.
+**Connect.** Connect 2anki from its listing.
 
 </li>
 <li>
@@ -56,7 +58,7 @@ description: Connect the 2anki MCP server and build Anki decks straight from a c
 </li>
 <li>
 
-**Use it.** Start a message, add the 2anki connector from the composer's tools menu, and ask for a deck.
+**Use it.** In a chat, ask ChatGPT to use 2anki, such as "use 2anki to turn these notes into an Anki deck". The reply has a download link for the `.apkg`.
 
 </li>
 </ol>
@@ -73,6 +75,6 @@ Free accounts keep their normal monthly card limit; paid plans have no monthly c
 
 ## If something fails
 
-- If the sign-in loops or the assistant reports it can't authenticate, make sure you're signed in at [2anki.net](https://2anki.net/), then connect 2anki again: in Claude from [its directory listing](https://claude.ai/directory/ea082a6a-58ae-49d8-a8f2-c3d72fa8af35), in other clients by adding the connector again.
+- If the sign-in loops or the assistant reports it can't authenticate, make sure you're signed in at [2anki.net](https://2anki.net/), then connect 2anki again: in Claude from [its directory listing](https://claude.ai/directory/ea082a6a-58ae-49d8-a8f2-c3d72fa8af35), in ChatGPT from [its plugin listing](https://chatgpt.com/plugins/plugin_asdk_app_6ade511a47408191aa79055227166afe), in other clients by adding the connector again.
 - If the connection stops working, disconnect 2anki in your assistant's connector settings, then connect it again to re-run the sign-in.
 - Anything else: email [support@2anki.net](mailto:support@2anki.net).

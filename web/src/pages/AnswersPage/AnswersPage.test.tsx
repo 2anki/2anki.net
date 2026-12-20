@@ -119,7 +119,7 @@ describe('AnswersPage', () => {
     renderAtSlug('chatgpt-to-anki');
     expect(
       screen.getByRole('heading', {
-        name: 'No ChatGPT developer mode? Drop a PDF or your notes here and get a deck now.',
+        name: 'Already have notes? Drop a file here and get a deck without connecting anything.',
       })
     ).toBeInTheDocument();
     expect(screen.getByText(/Drop your files here/)).toBeInTheDocument();

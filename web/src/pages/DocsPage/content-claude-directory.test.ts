@@ -97,3 +97,28 @@ describe('llms.txt points assistants at the Claude directory listing', () => {
     ]).toEqual([true, true]);
   });
 });
+
+const CHATGPT_LISTING =
+  'https://chatgpt.com/plugins/plugin_asdk_app_6ade511a47408191aa79055227166afe';
+
+describe('the ChatGPT setup steps lead with the plugin listing', () => {
+  it.each(Object.entries(guides))(
+    '%s links the listing and drops developer mode',
+    (_path, body) => {
+      const start = body.search(
+        /^## (Connect to ChatGPT|Mit ChatGPT verbinden)$/m
+      );
+      const section = body.slice(start, body.indexOf('\n## ', start + 3));
+      expect(section).toContain(CHATGPT_LISTING);
+      expect(body).not.toMatch(/developer mode|Entwicklermodus/i);
+    }
+  );
+
+  it('names the listing in llms.txt', () => {
+    const llms = readFileSync(
+      resolve(__dirname, '../../../public/llms.txt'),
+      'utf8'
+    );
+    expect(llms).toContain(CHATGPT_LISTING);
+  });
+});
