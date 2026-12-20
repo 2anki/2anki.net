@@ -2601,7 +2601,9 @@ export class DeckParser {
 
     if (toggleList.length > 0) {
       this.applyToggleMode(dom('details'));
-      this.applyToggleMode(dom(toggleList).find('details'));
+      for (const toggle of toggleList) {
+        this.applyToggleMode(dom(toggle).find('details'));
+      }
     }
 
     toggleList.forEach((t) => {
