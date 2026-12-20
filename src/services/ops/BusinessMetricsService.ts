@@ -1262,22 +1262,20 @@ const computeConversionsChurnWeekly = (
       sub.endedMs >= earliestStart &&
       sub.endedMs < weekEnd
     ) {
-      const bucket = isoWeekStartUtcMs(sub.endedMs);
-      const row = weekIndex.get(bucket);
+      const row = weekIndex.get(isoWeekStartUtcMs(sub.endedMs));
       if (row != null) {
         row.churned += 1;
-        if (sub.endedMs == null) {
-          row.scheduled = (row.scheduled ?? 0) + 1;
-        }
+        row.ended = (row.ended ?? 0) + 1;
       }
     }
     if (
-      sub.endedMs != null &&
-      sub.endedMs >= earliestStart &&
-      sub.endedMs < weekEnd
+      sub.endedMs == null &&
+      sub.canceledMs != null &&
+      sub.canceledMs >= earliestStart &&
+      sub.canceledMs < weekEnd
     ) {
-      const row = weekIndex.get(isoWeekStartUtcMs(sub.endedMs));
-      if (row != null) row.ended = (row.ended ?? 0) + 1;
+      const row = weekIndex.get(isoWeekStartUtcMs(sub.canceledMs));
+      if (row != null) row.scheduled = (row.scheduled ?? 0) + 1;
     }
   }
 

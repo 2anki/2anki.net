@@ -1152,7 +1152,7 @@ describe('BusinessMetricsService', () => {
       expect(activeToday?.active_paying_subs).toBe(1);
     });
 
-    it('splits each week of churn into subscriptions that ended and cancels still running', async () => {
+    it('counts only ended subscriptions as weekly churn and lists running cancels as scheduled', async () => {
       const { service } = buildService({
         allSubs: [
           sub('sub_ended', [monthly(500)], {
@@ -1176,7 +1176,7 @@ describe('BusinessMetricsService', () => {
       expect(lastCompleteWeek).toEqual({
         week: '2026-04-27',
         new_paying: 0,
-        churned: 2,
+        churned: 1,
         ended: 1,
         scheduled: 1,
       });
