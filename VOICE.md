@@ -173,6 +173,6 @@ These words are banned from product UI copy. Marketing pages get slightly more l
 
 - **Periods** on full sentences in helper text, descriptions, error messages, and empty states.
 - **No periods** on button labels, menu items, headings, or short labels.
-- **No em dashes.** Use a full stop, comma or colon instead. They read as machine-written. Product emails use no en dash either. Write two short sentences, or a question and an answer.
+- **No em dashes in user-facing copy.** They read as machine-written. Use a period, comma, or colon instead. Product emails use no en dash either. Write two short sentences, or a question and an answer. The rule covers the strings users read, not this guide's own prose.
 - **No ellipsis** for loading states. Write a real sentence: "Reading your export" not "Loading..."
 - **Oxford comma** in lists: ".zip, .html, .md, and .csv".
