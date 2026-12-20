@@ -11,6 +11,17 @@ description: Den 2anki-MCP-Server verbinden und Anki-Decks direkt aus einem Gesp
 
 2anki steht im Connector-Verzeichnis von Claude, du musst also keine Serveradresse kopieren.
 
+<figure>
+  <iframe
+    srcdoc="<style>html,body{margin:0;height:100%;overflow:hidden}a,img{display:block;width:100%;height:100%}img{object-fit:cover}</style><a href='https://www.youtube.com/embed/XKSDJBa8zas?autoplay=1'><img src='/docs-assets/claude-video-thumbnail.jpg' alt='Video abspielen'></a>"
+    title="2anki: so bringst du claude.ai bei, Anki-Karteikarten zu erstellen (Video auf Englisch)"
+    allow="autoplay *; fullscreen *; encrypted-media *; picture-in-picture *; clipboard-write *"
+    allowfullscreen
+    width="100%"
+    style="aspect-ratio: 16 / 9; border: 0; border-radius: var(--radius-md);"
+  ></iframe>
+</figure>
+
 <ol class="steps">
 <li>
 
