@@ -108,6 +108,21 @@ describe('AnswersPage', () => {
     vi.mocked(track).mockClear();
   });
 
+  it.each([
+    ['pdf-to-anki', 'https://2anki.net/pdf-to-anki/'],
+    ['quizlet-to-anki', 'https://2anki.net/answers/quizlet-to-anki/'],
+  ])('declares the canonical of /answers/%s as %s', (slug, canonical) => {
+    renderAtSlug(slug);
+
+    const links = document.querySelectorAll('link[rel="canonical"]');
+    expect([...links].map((link) => link.getAttribute('href'))).toEqual([
+      canonical,
+    ]);
+    expect(
+      document.querySelector('meta[property="og:url"]')?.getAttribute('content')
+    ).toBe(`https://2anki.net/answers/${slug}/`);
+  });
+
   it('records the page view with its answers path', () => {
     renderAtSlug('pdf-to-anki');
     expect(track).toHaveBeenCalledWith('landing_page_viewed', {

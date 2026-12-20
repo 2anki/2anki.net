@@ -638,6 +638,7 @@ export function emitAnswersPages(buildDir: string): string[] {
     const pathname = `/answers/${config.slug}`;
     const copy: LandingCopy = {
       pathname,
+      canonicalPathname: config.canonicalPathname,
       title: config.title,
       description: config.description,
       h1: config.h1,

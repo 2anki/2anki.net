@@ -18,6 +18,7 @@ export interface AnswerFaq {
 
 export interface AnswerConfig {
   slug: string;
+  canonicalPathname?: string;
   title: string;
   description: string;
   h1: string;
@@ -110,6 +111,7 @@ const notionToAnkiSync: AnswerConfig = {
 
 const pdfToAnki: AnswerConfig = {
   slug: 'pdf-to-anki',
+  canonicalPathname: '/pdf-to-anki',
   title: 'How to convert a PDF to Anki flashcards | 2anki',
   description:
     'Upload a PDF and get an Anki deck. Each heading becomes a card front and the text under it the answer. In a text slide PDF, each slide becomes one card.',
