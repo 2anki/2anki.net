@@ -766,13 +766,13 @@ describe('BusinessMetricsService', () => {
     const result = await service.getMetrics();
     const breakdown = result.churn_30d_breakdown!;
 
-    expect(breakdown.churned).toBe(3);
+    expect(breakdown.churned).toBe(2);
     expect(breakdown.ended).toBe(2);
     expect(breakdown.scheduled).toBe(1);
-    expect(breakdown.voluntary).toBe(2);
+    expect(breakdown.voluntary).toBe(1);
     expect(breakdown.payment_failed).toBe(1);
     expect(breakdown.by_tier).toEqual([
-      { tier: '$7.99/mo', churned: 2, active: 1 },
+      { tier: '$7.99/mo', churned: 1, active: 1 },
       { tier: '$2/mo', churned: 1, active: 2 },
     ]);
     // One cancel in the 90 days before this window, over the 6 subs that
@@ -783,6 +783,40 @@ describe('BusinessMetricsService', () => {
     expect(breakdown.churned).toBe(
       Math.round((result.churn_30d_pct! * result.active_paying_subs!) / 100)
     );
+  });
+
+  it('dates churn by ended_at, so a pending cancellation is scheduled and not yet churned', async () => {
+    const oneWeek = 7 * SECONDS_PER_DAY;
+    const { service } = buildService({
+      allSubs: [
+        sub('steady', [monthly(799)], { created: daysAgoEpoch(200) }),
+        sub('pending', [monthly(799)], {
+          created: daysAgoEpoch(200),
+          status: 'active',
+          canceled_at: daysAgoEpoch(2),
+          ended_at: null,
+        }),
+        sub('ended_late', [monthly(799)], {
+          created: daysAgoEpoch(200),
+          status: 'canceled',
+          canceled_at: daysAgoEpoch(2) - 4 * oneWeek,
+          ended_at: daysAgoEpoch(2),
+        }),
+      ],
+    });
+
+    const result = await service.getMetrics();
+    const breakdown = result.churn_30d_breakdown!;
+    const weekly = result.conversions_vs_churn_weekly!;
+    const last = weekly[weekly.length - 1];
+    const prev = weekly[weekly.length - 2];
+
+    expect(breakdown.churned).toBe(1);
+    expect(breakdown.ended).toBe(1);
+    expect(breakdown.scheduled).toBe(1);
+    expect(result.churn_30d_pct).toBeCloseTo(100, 5);
+    expect(weekly.reduce((acc, w) => acc + w.churned, 0)).toBe(1);
+    expect(last.churned + prev.churned).toBe(1);
   });
 
   it('reports null baselines when no subscription existed then', async () => {
