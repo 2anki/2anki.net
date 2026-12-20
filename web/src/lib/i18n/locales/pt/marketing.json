@@ -32,7 +32,8 @@
     "rewardsTitle": "Recompensas",
     "rewardsBody": "Sem recompensa em dinheiro. Se você quiser ser creditado, diga isso no seu relato e adicionaremos seu nome aos agradecimentos abaixo quando o problema for resolvido.",
     "ackTitle": "Agradecimentos",
-    "ackItem1": ": server-side request forgery na busca de bookmark e mídia do Notion. Corrigido em maio de 2026."
+    "ackItem1": ": server-side request forgery na busca de bookmark e mídia do Notion. Corrigido em maio de 2026.",
+    "ackItem2": ": cross-site scripting na forma como os arquivos enviados eram servidos. Corrigido em dezembro de 2026."
   },
   "status": {
     "title": "Status",

@@ -32,7 +32,8 @@
     "rewardsTitle": "Récompenses",
     "rewardsBody": "Pas de prime monétaire. Si tu souhaites être crédité, dis-le dans ton signalement et nous ajouterons ton nom aux remerciements ci-dessous une fois le problème résolu.",
     "ackTitle": "Remerciements",
-    "ackItem1": " : falsification de requête côté serveur dans la récupération de signets et de médias Notion. Corrigé en mai 2026."
+    "ackItem1": " : falsification de requête côté serveur dans la récupération de signets et de médias Notion. Corrigé en mai 2026.",
+    "ackItem2": " : cross-site scripting dans la façon dont les fichiers importés étaient servis. Corrigé en décembre 2026."
   },
   "status": {
     "title": "Statut",
