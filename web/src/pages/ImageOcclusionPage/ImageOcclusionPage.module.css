@@ -1,7 +1,7 @@
 .pageRoot {
   display: flex;
   flex-direction: column;
-  height: calc(100vh - 56px - var(--cookie-banner-reserve, 0px));
+  height: calc(100vh - 56px);
   overflow: hidden;
 }
 

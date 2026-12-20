@@ -40,8 +40,8 @@ describe('NotFoundPage', () => {
   });
 
   it.each([
-    ['Make flashcards', '/upload'],
-    ['Read the docs', '/documentation'],
+    ['Make flashcards', '/upload/'],
+    ['Read the docs', '/documentation/'],
     ['Go to homepage', '/'],
   ])('offers "%s" as a next step', (name, href) => {
     renderPage();
