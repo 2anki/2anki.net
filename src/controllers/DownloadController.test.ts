@@ -725,10 +725,63 @@ describe('DownloadController.getLocalFile', () => {
   function fileResponse() {
     return {
       sendFile: vi.fn(),
+      setHeader: vi.fn(),
       status: vi.fn().mockReturnThis(),
       end: vi.fn(),
     } as unknown as Response;
   }
+
+  it('sends a deck as a download, never for the browser to display', () => {
+    const id = 'local-attachment-workspace';
+    const workspace = path.join(workspaceBase, id);
+    fs.mkdirSync(workspace);
+    fs.writeFileSync(path.join(workspace, 'one.apkg'), 'a');
+
+    const controller = new DownloadController(makeService() as never);
+    const req = { params: { id, filename: 'one.apkg' } } as unknown as Request;
+    const res = fileResponse();
+
+    controller.getLocalFile(req, res);
+
+    expect(res.setHeader).toHaveBeenCalledWith(
+      'Content-Type',
+      'application/octet-stream'
+    );
+    expect(res.setHeader).toHaveBeenCalledWith(
+      'Content-Disposition',
+      expect.stringMatching(/^attachment; filename="one\.apkg"/)
+    );
+  });
+
+  it.each([
+    'page.svg',
+    'page.xhtml',
+    'page.js',
+    'nested/one.apkg',
+    'folder.apkg',
+  ])('answers 404 for %s from a workspace', (filename) => {
+    const id = 'local-refused-workspace';
+    const workspace = path.join(workspaceBase, id);
+    fs.mkdirSync(path.join(workspace, 'nested'), { recursive: true });
+    fs.mkdirSync(path.join(workspace, 'folder.apkg'));
+    for (const name of [
+      'page.svg',
+      'page.xhtml',
+      'page.js',
+      'nested/one.apkg',
+    ]) {
+      fs.writeFileSync(path.join(workspace, name), 'a');
+    }
+
+    const controller = new DownloadController(makeService() as never);
+    const req = { params: { id, filename } } as unknown as Request;
+    const res = fileResponse();
+
+    controller.getLocalFile(req, res);
+
+    expect(res.sendFile).not.toHaveBeenCalled();
+    expect(res.status).toHaveBeenCalledWith(404);
+  });
 
   it('fires deck_downloaded once with bulk:false on a successful send', () => {
     const id = 'local-event-workspace';
