@@ -28,8 +28,13 @@ export interface WeeklyOpsSources {
 
 type Settled<T> = { ok: true; value: T } | { ok: false; reason: string };
 
-const reasonOf = (error: unknown): string =>
-  error instanceof Error ? error.message : String(error);
+const reasonOf = (error: unknown): string => {
+  if (!(error instanceof Error)) {
+    return 'unknown error';
+  }
+  const { code } = error as { code?: unknown };
+  return typeof code === 'string' ? `${error.name} ${code}` : error.name;
+};
 
 async function settle<T>(work: () => Promise<T>): Promise<Settled<T>> {
   try {

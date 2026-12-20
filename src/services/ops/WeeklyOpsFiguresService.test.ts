@@ -9,6 +9,10 @@ import {
 const WEEK_START = new Date('2026-11-30T00:00:00.000Z');
 const DAY_MS = 24 * 60 * 60 * 1000;
 
+class KnexTimeoutError extends Error {
+  name = 'KnexTimeoutError';
+}
+
 const salesPeriod = (start: string, end: string, usdCents: number) => ({
   start,
   end,
@@ -184,7 +188,7 @@ describe('WeeklyOpsFiguresService', () => {
     );
   });
 
-  it('marks each source it could not read as unavailable, with the reason', async () => {
+  it('marks each source it could not read as unavailable, naming the error class and code but not its message', async () => {
     const figures = await new WeeklyOpsFiguresService(
       sources({
         businessMetrics: async () =>
@@ -200,10 +204,13 @@ describe('WeeklyOpsFiguresService', () => {
             ],
           }),
         passSalesBetween: async () => {
-          throw new Error('connection refused');
+          throw Object.assign(
+            new Error("select * from events where email = 'a@example.com'"),
+            { code: 'ECONNREFUSED' }
+          );
         },
         paidValue: async () => {
-          throw new Error('pool exhausted');
+          throw new KnexTimeoutError('Knex: Timeout acquiring a connection');
         },
       })
     ).collect(WEEK_START);
@@ -223,12 +230,12 @@ describe('WeeklyOpsFiguresService', () => {
       passSales: {
         available: false,
         source: 'pass sales',
-        reason: 'connection refused',
+        reason: 'Error ECONNREFUSED',
       },
       paidNoDeck: {
         available: false,
         source: 'paid value monitor',
-        reason: 'pool exhausted',
+        reason: 'KnexTimeoutError',
       },
     });
   });
@@ -237,7 +244,7 @@ describe('WeeklyOpsFiguresService', () => {
     const figures = await new WeeklyOpsFiguresService(
       sources({
         businessMetrics: async () => {
-          throw new Error('cache read failed');
+          throw new TypeError('cache read failed');
         },
       })
     ).collect(WEEK_START);
@@ -245,12 +252,12 @@ describe('WeeklyOpsFiguresService', () => {
     expect(figures.subscriptions).toEqual({
       available: false,
       source: 'business metrics',
-      reason: 'cache read failed',
+      reason: 'TypeError',
     });
     expect(figures.sales).toEqual({
       available: false,
       source: 'business metrics',
-      reason: 'cache read failed',
+      reason: 'TypeError',
     });
   });
 

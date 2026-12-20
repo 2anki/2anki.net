@@ -45,10 +45,23 @@ export interface WeeklyOpsFigures {
   paidNoDeck: Figure<PaidNoDeckFigures>;
 }
 
+export type NextStepRule =
+  | 'source_unavailable'
+  | 'subscriptions_ended'
+  | 'new_paying'
+  | 'pass_sales'
+  | 'monthly_sales'
+  | 'none';
+
+export interface NextStep {
+  rule: NextStepRule;
+  text: string;
+}
+
 export interface WeeklyOpsEmail {
   subject: string;
   body: string;
-  nextStep: string;
+  nextStep: NextStep;
 }
 
 type Direction = 'higher_is_better' | 'lower_is_better';
@@ -87,7 +100,7 @@ const salesBehind = (row: CurrencySales): boolean =>
   row.lastMonthToDateCents - row.thisMonthCents >
     row.lastMonthToDateCents * RED_MISS_RATIO;
 
-export function nextStepFor(figures: WeeklyOpsFigures): string {
+export function nextStepFor(figures: WeeklyOpsFigures): NextStep {
   const missing = [
     figures.subscriptions,
     figures.sales,
@@ -95,48 +108,54 @@ export function nextStepFor(figures: WeeklyOpsFigures): string {
     figures.paidNoDeck,
   ].find((figure) => !figure.available);
   if (missing != null && !missing.available) {
-    return `Find out why ${missing.source} was unavailable (${missing.reason}). The numbers below are incomplete until it is back.`;
+    return {
+      rule: 'source_unavailable',
+      text: `Find out why ${missing.source} was unavailable (${missing.reason}). The numbers below are incomplete until it is back.`,
+    };
   }
 
-  const { subscriptions, sales, passSales, paidNoDeck } = figures;
-  if (
-    paidNoDeck.available &&
-    isQuarterOff(paidNoDeck.value.triedAndFailed, 'lower_is_better')
-  ) {
-    return `Paid users who tried and got no deck: ${againstAverage(paidNoDeck.value.triedAndFailed)}. Read their failed conversions: ${OPS_BASE_URL}/business#paid-value`;
-  }
+  const { subscriptions, sales, passSales } = figures;
   if (
     subscriptions.available &&
     isQuarterOff(subscriptions.value.ended, 'lower_is_better')
   ) {
-    return `Ended subscriptions: ${againstAverage(subscriptions.value.ended)}. Read the cancellation reasons: ${OPS_BASE_URL}/business#cancellations`;
+    return {
+      rule: 'subscriptions_ended',
+      text: `Ended subscriptions: ${againstAverage(subscriptions.value.ended)}. Read the cancellation reasons: ${OPS_BASE_URL}/business#cancellations`,
+    };
   }
   if (
     subscriptions.available &&
     isQuarterOff(subscriptions.value.newPaying, 'higher_is_better')
   ) {
-    return `New paying subscriptions: ${againstAverage(subscriptions.value.newPaying)}. Check the subscription checkout: ${OPS_BASE_URL}/business#revenue`;
+    return {
+      rule: 'new_paying',
+      text: `New paying subscriptions: ${againstAverage(subscriptions.value.newPaying)}. Check the subscription checkout: ${OPS_BASE_URL}/business#revenue`,
+    };
   }
   if (
     passSales.available &&
     isQuarterOff(passSales.value, 'higher_is_better')
   ) {
-    return `Pass sales: ${againstAverage(passSales.value)}. Check the pass checkout: ${OPS_BASE_URL}/business#revenue`;
+    return {
+      rule: 'pass_sales',
+      text: `Pass sales: ${againstAverage(passSales.value)}. Check the pass checkout: ${OPS_BASE_URL}/business#revenue`,
+    };
   }
   const usd =
     sales.available && sales.value.daysIntoMonth >= MIN_SALES_DAYS
       ? primarySales(sales.value.currencies)
       : undefined;
   if (usd != null && salesBehind(usd)) {
-    return `Sales this month are more than a quarter behind last month by the same day. Read the revenue breakdown: ${OPS_BASE_URL}/business#revenue`;
+    return {
+      rule: 'monthly_sales',
+      text: `Sales this month are more than a quarter behind last month by the same day. Read the revenue breakdown: ${OPS_BASE_URL}/business#revenue`,
+    };
   }
-  if (
-    paidNoDeck.available &&
-    isQuarterOff(paidNoDeck.value.neverTried, 'lower_is_better')
-  ) {
-    return `Paid users who never tried a conversion: ${againstAverage(paidNoDeck.value.neverTried)}. Check what a new paid user sees first: ${OPS_BASE_URL}/business#paid-value`;
-  }
-  return 'Nothing is more than a quarter off its average. No ops action this week.';
+  return {
+    rule: 'none',
+    text: 'Nothing is more than a quarter off its average. No ops action this week.',
+  };
 }
 
 const salesChange = (row: CurrencySales): string => {
@@ -207,7 +226,7 @@ export function renderWeeklyOpsEmail(
   const body = [
     `Week of ${figures.week}, Monday to Sunday UTC. Averages are the ${TRAILING_WEEKS} weeks before it.`,
     '',
-    `Do this next: ${nextStep}`,
+    `Do this next: ${nextStep.text}`,
     '',
     'Subscriptions',
     ...subscriptionLines(figures.subscriptions),
@@ -217,6 +236,7 @@ export function renderWeeklyOpsEmail(
     passSalesLine,
     '',
     'Paid users with no successful deck',
+    'Counts every pass running during the week, so a long pass repeats each week. This line never sets the next step.',
     ...paidNoDeckLines(figures.paidNoDeck),
     '',
     'The 2anki Team',

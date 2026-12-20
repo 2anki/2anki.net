@@ -79,6 +79,7 @@ describe('renderWeeklyOpsEmail', () => {
       'Pass sales: 20 (average 18.5)',
       '',
       'Paid users with no successful deck',
+      'Counts every pass running during the week, so a long pass repeats each week. This line never sets the next step.',
       'Tried and failed: 2 (average 1.8)',
       'Never tried: 5 (average 5)',
       '',
@@ -103,9 +104,10 @@ describe('renderWeeklyOpsEmail', () => {
     expect(email.body).toContain(
       'Ended: unavailable (Stripe subscriptions: timed out)'
     );
-    expect(email.nextStep).toBe(
-      'Find out why Stripe subscriptions was unavailable (timed out). The numbers below are incomplete until it is back.'
-    );
+    expect(email.nextStep).toEqual({
+      rule: 'source_unavailable',
+      text: 'Find out why Stripe subscriptions was unavailable (timed out). The numbers below are incomplete until it is back.',
+    });
   });
 
   it('writes a sales drop in words, so the copy carries no dash', () => {
@@ -135,17 +137,7 @@ describe('renderWeeklyOpsEmail', () => {
 });
 
 describe('nextStepFor', () => {
-  const offs: Array<[string, Partial<WeeklyOpsFigures>, string]> = [
-    [
-      'paid users who tried and got no deck',
-      {
-        paidNoDeck: {
-          available: true,
-          value: { triedAndFailed: steady(9, 3), neverTried: steady(20, 4) },
-        },
-      },
-      'Paid users who tried and got no deck: 9 (average 3). Read their failed conversions: https://2anki.net/ops/business#paid-value',
-    ],
+  const offs: Array<[string, Partial<WeeklyOpsFigures>, string, string]> = [
     [
       'ended subscriptions',
       {
@@ -158,6 +150,7 @@ describe('nextStepFor', () => {
           },
         },
       },
+      'subscriptions_ended',
       'Ended subscriptions: 11 (average 5). Read the cancellation reasons: https://2anki.net/ops/business#cancellations',
     ],
     [
@@ -173,11 +166,13 @@ describe('nextStepFor', () => {
         },
         passSales: { available: true, value: steady(1, 20) },
       },
+      'new_paying',
       'New paying subscriptions: 2 (average 10). Check the subscription checkout: https://2anki.net/ops/business#revenue',
     ],
     [
       'pass sales',
       { passSales: { available: true, value: steady(10, 20) } },
+      'pass_sales',
       'Pass sales: 10 (average 20). Check the pass checkout: https://2anki.net/ops/business#revenue',
     ],
     [
@@ -196,31 +191,34 @@ describe('nextStepFor', () => {
             ],
           },
         },
-        paidNoDeck: {
-          available: true,
-          value: { triedAndFailed: steady(1, 1), neverTried: steady(20, 4) },
-        },
       },
+      'monthly_sales',
       'Sales this month are more than a quarter behind last month by the same day. Read the revenue breakdown: https://2anki.net/ops/business#revenue',
-    ],
-    [
-      'paid users who never tried',
-      {
-        paidNoDeck: {
-          available: true,
-          value: { triedAndFailed: steady(1, 1), neverTried: steady(20, 4) },
-        },
-      },
-      'Paid users who never tried a conversion: 20 (average 4). Check what a new paid user sees first: https://2anki.net/ops/business#paid-value',
     ],
   ];
 
   it.each(offs)(
     'picks %s when it is the first rule that is a quarter off',
-    (_label, overrides, expected) => {
-      expect(nextStepFor(figures(overrides))).toBe(expected);
+    (_label, overrides, rule, text) => {
+      expect(nextStepFor(figures(overrides))).toEqual({ rule, text });
     }
   );
+
+  it('never lets the overlapping paid-no-deck counts set the next step', () => {
+    expect(
+      nextStepFor(
+        figures({
+          paidNoDeck: {
+            available: true,
+            value: { triedAndFailed: steady(9, 3), neverTried: steady(20, 4) },
+          },
+        })
+      )
+    ).toEqual({
+      rule: 'none',
+      text: 'Nothing is more than a quarter off its average. No ops action this week.',
+    });
+  });
 
   it('leaves the sales comparison out of the rule in the first week of a month', () => {
     expect(
@@ -241,9 +239,10 @@ describe('nextStepFor', () => {
           },
         })
       )
-    ).toBe(
-      'Nothing is more than a quarter off its average. No ops action this week.'
-    );
+    ).toEqual({
+      rule: 'none',
+      text: 'Nothing is more than a quarter off its average. No ops action this week.',
+    });
   });
 
   it('reports an unavailable source before any number that is off', () => {
@@ -261,8 +260,9 @@ describe('nextStepFor', () => {
           },
         })
       )
-    ).toBe(
-      'Find out why pass sales was unavailable (connection refused). The numbers below are incomplete until it is back.'
-    );
+    ).toEqual({
+      rule: 'source_unavailable',
+      text: 'Find out why pass sales was unavailable (connection refused). The numbers below are incomplete until it is back.',
+    });
   });
 });

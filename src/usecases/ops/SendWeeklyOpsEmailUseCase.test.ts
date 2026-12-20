@@ -1,28 +1,47 @@
 import { vi } from 'vitest';
+import type { Knex } from 'knex';
 
-import type { IWeeklyOpsEmailClaims } from '../../data_layer/WeeklyOpsEmailRepository';
+import {
+  CLAIM_WEEK_SQL,
+  WeeklyOpsEmailRepository,
+} from '../../data_layer/WeeklyOpsEmailRepository';
 import type { WeeklyOpsFigures } from '../../services/ops/weeklyOpsReport';
 import { SendWeeklyOpsEmailUseCase } from './SendWeeklyOpsEmailUseCase';
 
 const MONDAY_SEND = new Date('2026-12-07T06:00:00.000Z');
 
-class InMemoryClaims implements IWeeklyOpsEmailClaims {
-  readonly rows = new Map<string, string>();
-
-  private nextId = 1;
-
-  async claim(week: string): Promise<string | null> {
-    if ([...this.rows.values()].includes(week)) {
-      return null;
+function stubEventsTable() {
+  const claimRows = new Map<number, string>();
+  let nextId = 1;
+  const trx = {
+    raw: async (sql: string, bindings: unknown[]) => {
+      if (sql !== CLAIM_WEEK_SQL) {
+        return { rows: [] };
+      }
+      const props = String(bindings[1]);
+      if ([...claimRows.values()].includes(props)) {
+        return { rows: [] };
+      }
+      const id = nextId++;
+      claimRows.set(id, props);
+      return { rows: [{ id }] };
+    },
+  };
+  const database = Object.assign(
+    (table: string) => ({
+      where: (match: { id: string }) => ({
+        del: async () => {
+          expect(table).toBe('events');
+          return claimRows.delete(Number(match.id)) ? 1 : 0;
+        },
+      }),
+    }),
+    {
+      transaction: async (work: (t: typeof trx) => Promise<unknown>) =>
+        work(trx),
     }
-    const id = String(this.nextId++);
-    this.rows.set(id, week);
-    return id;
-  }
-
-  async release(claimId: string): Promise<void> {
-    this.rows.delete(claimId);
-  }
+  ) as unknown as Knex;
+  return { database, claimRows };
 }
 
 const figuresFor = (weekStart: Date): WeeklyOpsFigures => ({
@@ -55,14 +74,14 @@ const setup = (
     async () => undefined
   )
 ) => {
-  const claims = new InMemoryClaims();
+  const { database, claimRows } = stubEventsTable();
   const collect = vi.fn(async (weekStart: Date) => figuresFor(weekStart));
   const useCase = new SendWeeklyOpsEmailUseCase({
-    claims,
+    claims: new WeeklyOpsEmailRepository(database),
     figures: { collect },
     send,
   });
-  return { claims, collect, send, useCase };
+  return { claimRows, collect, send, useCase };
 };
 
 describe('SendWeeklyOpsEmailUseCase', () => {
@@ -74,8 +93,7 @@ describe('SendWeeklyOpsEmailUseCase', () => {
     expect(outcome).toEqual({
       status: 'sent',
       week: '2026-11-30',
-      nextStep:
-        'Find out why Stripe sales was unavailable (rate limited). The numbers below are incomplete until it is back.',
+      rule: 'source_unavailable',
     });
     expect(collect).toHaveBeenCalledWith(new Date('2026-11-30T00:00:00.000Z'));
     expect(send).toHaveBeenCalledWith(
@@ -127,33 +145,44 @@ describe('SendWeeklyOpsEmailUseCase', () => {
     expect(send).toHaveBeenCalledTimes(2);
   });
 
-  it('lets a parallel tick from the other deploy colour skip while one claim holds', async () => {
-    const { useCase, send } = setup();
+  it('keeps the claim when the provider call fails, so a send that may have gone out is never repeated', async () => {
+    const send = vi
+      .fn<(subject: string, body: string) => Promise<void>>()
+      .mockRejectedValueOnce(
+        Object.assign(new Error('socket hang up after 202'), {
+          code: 'ETIMEDOUT',
+        })
+      )
+      .mockResolvedValue(undefined);
+    const { useCase, claimRows } = setup(send);
 
-    const outcomes = await Promise.all([
-      useCase.execute(MONDAY_SEND),
-      useCase.execute(MONDAY_SEND),
-    ]);
+    const failed = await useCase.execute(MONDAY_SEND);
+    const nextTick = await useCase.execute(
+      new Date('2026-12-07T07:00:00.000Z')
+    );
 
-    expect(outcomes.map((outcome) => outcome.status).sort()).toEqual([
-      'already_sent',
-      'sent',
-    ]);
+    expect(failed).toEqual({
+      status: 'send_failed',
+      week: '2026-11-30',
+      error: 'Error ETIMEDOUT',
+    });
+    expect(nextTick).toEqual({ status: 'already_sent', week: '2026-11-30' });
+    expect(claimRows.size).toBe(1);
     expect(send).toHaveBeenCalledTimes(1);
   });
 
-  it('gives the claim back when the send fails, so the next tick retries', async () => {
-    const send = vi
-      .fn<(subject: string, body: string) => Promise<void>>()
-      .mockRejectedValueOnce(new Error('sendgrid down'))
-      .mockResolvedValue(undefined);
-    const { useCase, claims } = setup(send);
+  it('gives the claim back when the figures fail before any send, so the next tick retries', async () => {
+    const { useCase, collect, send, claimRows } = setup();
+    collect.mockRejectedValueOnce(new Error('pool exhausted'));
 
-    await expect(useCase.execute(MONDAY_SEND)).rejects.toThrow('sendgrid down');
-    expect(claims.rows.size).toBe(0);
+    await expect(useCase.execute(MONDAY_SEND)).rejects.toThrow(
+      'pool exhausted'
+    );
+    expect(claimRows.size).toBe(0);
+    expect(send).not.toHaveBeenCalled();
 
     const retry = await useCase.execute(new Date('2026-12-07T07:00:00.000Z'));
     expect(retry).toMatchObject({ status: 'sent', week: '2026-11-30' });
-    expect(send).toHaveBeenCalledTimes(2);
+    expect(send).toHaveBeenCalledTimes(1);
   });
 });

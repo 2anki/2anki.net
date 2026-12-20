@@ -5,11 +5,21 @@ import type {
 
 export const WEEKLY_OPS_EMAIL_INTERVAL_MS = 60 * 60 * 1000;
 
+export function weeklyOpsEmailEnabled(env: {
+  NODE_ENV?: string;
+  INSTANCE_ID?: string;
+}): boolean {
+  return env.NODE_ENV === 'production' && env.INSTANCE_ID !== 'singapore';
+}
+
 export function describeWeeklyOpsOutcome(
   outcome: WeeklyOpsEmailOutcome
 ): string {
   if (outcome.status === 'sent') {
-    return `[weekly-ops] sent week=${outcome.week} next_step="${outcome.nextStep}"`;
+    return `[weekly-ops] sent week=${outcome.week} rule=${outcome.rule}`;
+  }
+  if (outcome.status === 'send_failed') {
+    return `[weekly-ops] send_failed week=${outcome.week} error="${outcome.error}" claim kept, not retried this week`;
   }
   return `[weekly-ops] ${outcome.status} week=${outcome.week}`;
 }
@@ -29,9 +39,12 @@ export const scheduleWeeklyOpsEmail = (
       const outcome = await useCase.execute(new Date());
       if (outcome.status === 'sent') {
         log(describeWeeklyOpsOutcome(outcome));
+      } else if (outcome.status === 'send_failed') {
+        console.error(describeWeeklyOpsOutcome(outcome));
       }
     } catch (error) {
-      console.error('[weekly-ops] send failed:', error);
+      const errorClass = error instanceof Error ? error.name : 'unknown error';
+      console.error(`[weekly-ops] tick failed: ${errorClass}`);
     }
   };
 
