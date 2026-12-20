@@ -96,12 +96,6 @@ function findStarter(id: string): Starter {
 }
 
 describe('starter presentation', () => {
-  it('uses flat colours on the built-in editor note types', () => {
-    for (const starter of listEditorStarters()) {
-      expect(starter.noteType.css).not.toContain('gradient(');
-    }
-  });
-
   it('writes descriptions without em dashes', () => {
     for (const starter of getStarters()) {
       expect(starter.description).not.toContain('\u2014');

@@ -508,7 +508,9 @@ function getBasicNoteType(): StarterNoteType {
   font-size: 20px;
   text-align: center;
   color: #1f2937;
-  background: #4c51bf;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  background-size: cover;
+  background-repeat: no-repeat;
   min-height: 100vh;
   padding: 40px;
   margin: 0;
@@ -577,7 +579,7 @@ function getClozeNoteType(): StarterNoteType {
   font-size: 20px;
   text-align: center;
   color: #ffffff;
-  background: #1e3a5f;
+  background: linear-gradient(135deg, #1e3a5f 0%, #0f2027 100%);
   min-height: 100%;
   padding: 40px;
   margin: 0;
@@ -1090,7 +1092,7 @@ function getMathNoteType(): StarterNoteType {
     ],
     css: `.card {
   font-family: 'Inter', -apple-system, sans-serif;
-  background: #0f172a;
+  background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
   min-height: 100%;
   margin: 0;
   padding: 32px 24px;
