@@ -44,6 +44,8 @@
       "updateFailed": "Impossible de mettre à jour. Réessaie dans un instant."
     },
     "offlineError": "Client Anki hors ligne — nouvel essai au prochain cycle",
+    "offlineRestarting": "Anki s'est arrêté, nous l'avons redémarré. En attente de son retour.",
+    "offlineRestartFailed": "Anki s'est arrêté et nous n'avons pas pu le redémarrer. Nous réessaierons dans environ une heure.",
     "lastCheckFailed": "Dernière vérification échouée — nouvel essai bientôt",
     "reconnectNeeded": "En pause : Notion doit être reconnecté",
     "reconnectNotion": "Reconnecter Notion",

@@ -35,6 +35,9 @@ import { setAnkifyExportScheduler } from '../lib/ankify/scheduler/instance';
 import UsersRepository from '../data_layer/UsersRepository';
 import { getDefaultEmailService } from '../services/EmailService/EmailService';
 import { MarkNotionTokenInvalidUseCase } from '../usecases/notion/MarkNotionTokenInvalidUseCase';
+import { RestartStoppedAnkifyClientUseCase } from '../usecases/ankify/RestartStoppedAnkifyClientUseCase';
+import { JobLockRepository } from '../data_layer/JobLockRepository';
+import SubscriptionService from '../services/SubscriptionService';
 
 export const bootstrapBackgroundJobs = async (database: Knex) => {
   if (process.env.INSTANCE_ID === 'singapore') {
@@ -164,7 +167,18 @@ export const bootstrapBackgroundJobs = async (database: Knex) => {
     topLevelPagesRepo,
     blocksCacheRepo
   );
+  const restartStoppedClient = new RestartStoppedAnkifyClientUseCase(
+    ankifyRepo,
+    subscriptionsRepo,
+    new UsersRepository(database),
+    (email) => SubscriptionService.getUserActiveSubscriptions(email),
+    ankifyRac,
+    new JobLockRepository(database),
+    process.env.AUTO_SYNC_PRODUCT_ID ?? ''
+  );
   const pollingHandle = scheduleAnkifyPolling(subscriptionsRepo, syncUseCase, {
+    restartStoppedClient: (owner, subscriptionId) =>
+      restartStoppedClient.execute(owner, subscriptionId),
     refreshTopLevelPagesForOwner: async (owner) => {
       const newest = await topLevelPagesRepo.newestCachedAt(owner);
       if (

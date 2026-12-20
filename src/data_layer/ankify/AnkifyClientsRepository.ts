@@ -14,10 +14,21 @@ export interface AnkifyClientsRepositoryInterface {
   findActiveById(id: number, owner: number): Promise<AnkifyClient | null>;
   findActiveByOwner(owner: number): Promise<AnkifyClient | null>;
   setStatus(id: number, status: AnkifyClientStatus): Promise<void>;
-  deleteById(id: number): Promise<void>;
+  deleteByIdAndContainer(id: number, containerId: string): Promise<number>;
   touchLastActiveAt(id: number): Promise<void>;
   reservedPorts(): Promise<number[]>;
   listIdleSince(cutoff: Date): Promise<AnkifyClient[]>;
+  replaceContainer(
+    id: number,
+    currentContainerId: string,
+    container: ReplacementContainer
+  ): Promise<number>;
+}
+
+export interface ReplacementContainer {
+  container_id: string;
+  container_name: string | null;
+  anki_connect_api_key: string;
 }
 
 export class AnkifyClientsRepository implements AnkifyClientsRepositoryInterface {
@@ -68,10 +79,6 @@ export class AnkifyClientsRepository implements AnkifyClientsRepositoryInterface
     await this.database(TABLE).update({ status }).where({ id });
   }
 
-  async deleteById(id: number): Promise<void> {
-    await this.database(TABLE).delete().where({ id });
-  }
-
   async touchLastActiveAt(id: number): Promise<void> {
     await this.database(TABLE)
       .update({ last_active_at: this.database.fn.now() })
@@ -94,5 +101,44 @@ export class AnkifyClientsRepository implements AnkifyClientsRepositoryInterface
       .select('*')
       .where({ status: 'active' })
       .andWhere('last_active_at', '<', cutoff);
+  }
+
+  async replaceContainer(
+    id: number,
+    currentContainerId: string,
+    container: ReplacementContainer
+  ): Promise<number> {
+    return this.buildReplaceContainerQuery(id, currentContainerId, container);
+  }
+
+  buildReplaceContainerQuery(
+    id: number,
+    currentContainerId: string,
+    container: ReplacementContainer
+  ): Knex.QueryBuilder<AnkifyClient, number> {
+    return this.database<AnkifyClient, number>(TABLE)
+      .update({
+        container_id: container.container_id,
+        container_name: container.container_name,
+        anki_connect_api_key: container.anki_connect_api_key,
+        last_active_at: this.database.fn.now(),
+      })
+      .where({ id, status: 'active', container_id: currentContainerId });
+  }
+
+  async deleteByIdAndContainer(
+    id: number,
+    containerId: string
+  ): Promise<number> {
+    return this.buildDeleteByIdAndContainerQuery(id, containerId);
+  }
+
+  buildDeleteByIdAndContainerQuery(
+    id: number,
+    containerId: string
+  ): Knex.QueryBuilder<AnkifyClient, number> {
+    return this.database<AnkifyClient, number>(TABLE)
+      .delete()
+      .where({ id, container_id: containerId });
   }
 }

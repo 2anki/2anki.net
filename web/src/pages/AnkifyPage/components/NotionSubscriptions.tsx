@@ -211,6 +211,16 @@ const normalizeId = (id: string): string =>
 const isCalmOfflineError = (lastError: string | null | undefined): boolean =>
   lastError != null && lastError.startsWith('Anki client offline');
 
+const offlineLineKeyFor = (lastError: string): string => {
+  if (lastError.startsWith('Anki client offline — restarted it')) {
+    return 'subscriptions.offlineRestarting';
+  }
+  if (lastError.startsWith('Anki client offline — could not restart it')) {
+    return 'subscriptions.offlineRestartFailed';
+  }
+  return 'subscriptions.offlineError';
+};
+
 const isReconnectNeeded = (lastError: string | null | undefined): boolean =>
   lastError === NOTION_RECONNECT_NEEDED;
 
@@ -238,9 +248,9 @@ const renderSecondLine = (
   nextExportLabel: string | null,
   t: TFunction
 ): ReactNode => {
-  if (isCalmOfflineError(lastError)) {
+  if (lastError != null && isCalmOfflineError(lastError)) {
     return (
-      <p className={styles.decksItemError}>{t('subscriptions.offlineError')}</p>
+      <p className={styles.decksItemError}>{t(offlineLineKeyFor(lastError))}</p>
     );
   }
   if (isReconnectNeeded(lastError)) {

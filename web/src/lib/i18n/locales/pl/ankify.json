@@ -48,6 +48,8 @@
       "updateFailed": "Nie udało się zaktualizować. Spróbuj ponownie za moment."
     },
     "offlineError": "Klient Anki offline — spróbujemy przy następnym cyklu",
+    "offlineRestarting": "Anki się zatrzymało, więc uruchomiliśmy je ponownie. Czekamy, aż wróci.",
+    "offlineRestartFailed": "Anki się zatrzymało i nie udało się go ponownie uruchomić. Spróbujemy ponownie za około godzinę.",
     "lastCheckFailed": "Ostatnie sprawdzenie nieudane — spróbujemy wkrótce ponownie",
     "reconnectNeeded": "Wstrzymano: trzeba ponownie połączyć Notion",
     "reconnectNotion": "Połącz Notion ponownie",

@@ -827,6 +827,40 @@ describe('NotionSubscriptions sync copy', () => {
     expect(screen.queryByText(/last check failed/i)).not.toBeInTheDocument();
   });
 
+  test.each([
+    [
+      'Anki client offline — restarted it, waiting for it to come back',
+      /anki stopped, so we restarted it\. waiting for it to come back/i,
+    ],
+    [
+      'Anki client offline — could not restart it, trying again in about an hour',
+      /anki stopped and we couldn't restart it/i,
+    ],
+  ])(
+    'the restart state %s renders its own muted line',
+    async (lastError, expected) => {
+      const backend = makeBackend({
+        listAnkifySubscriptions: vi.fn(async () => [
+          sampleSubscription({
+            id: 1,
+            notion_page_id: 'a'.repeat(32),
+            last_error: lastError,
+          }),
+        ]),
+      });
+
+      renderSubs(backend);
+
+      await waitFor(() =>
+        expect(screen.getByText(expected)).toBeInTheDocument()
+      );
+      expect(
+        screen.queryByText(/will retry next tick/i)
+      ).not.toBeInTheDocument();
+      expect(screen.queryByText(/last check failed/i)).not.toBeInTheDocument();
+    }
+  );
+
   test('a genuine last_error renders the "last check failed" line', async () => {
     const backend = makeBackend({
       listAnkifySubscriptions: vi.fn(async () => [

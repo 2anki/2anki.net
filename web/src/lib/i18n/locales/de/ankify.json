@@ -44,6 +44,8 @@
       "updateFailed": "Aktualisieren fehlgeschlagen. Versuch es gleich noch einmal."
     },
     "offlineError": "Anki-Client offline — nächster Durchlauf versucht es erneut",
+    "offlineRestarting": "Anki wurde beendet, wir haben es neu gestartet. Wir warten, bis es wieder da ist.",
+    "offlineRestartFailed": "Anki wurde beendet und ließ sich nicht neu starten. Wir versuchen es in etwa einer Stunde erneut.",
     "lastCheckFailed": "Letzte Prüfung fehlgeschlagen — wir versuchen es bald erneut",
     "reconnectNeeded": "Pausiert – Notion muss neu verbunden werden",
     "reconnectNotion": "Notion neu verbinden",

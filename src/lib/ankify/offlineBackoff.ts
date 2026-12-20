@@ -3,6 +3,10 @@ export const LAPSED_RETRY_INTERVAL_MS = 60 * 60 * 1000;
 
 const OFFLINE_ERROR_PREFIX = 'Anki client offline';
 
+export const ANKI_CLIENT_RESTARTING_MESSAGE = `${OFFLINE_ERROR_PREFIX} — restarted it, waiting for it to come back`;
+
+export const ANKI_CLIENT_RESTART_FAILED_MESSAGE = `${OFFLINE_ERROR_PREFIX} — could not restart it, trying again in about an hour`;
+
 export interface OfflineBackoffSubscription {
   last_error: string | null;
   last_synced_at: Date | null;
@@ -17,6 +21,9 @@ export function shouldSkipLapsedOfflinePoll(
   const { last_error, last_synced_at, last_polled_at, created_at } =
     subscription;
   if (!last_error?.startsWith(OFFLINE_ERROR_PREFIX)) {
+    return false;
+  }
+  if (last_error === ANKI_CLIENT_RESTARTING_MESSAGE) {
     return false;
   }
   const offlineAnchor = last_synced_at ?? created_at;
