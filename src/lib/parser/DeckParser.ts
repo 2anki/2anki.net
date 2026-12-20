@@ -2600,7 +2600,8 @@ export class DeckParser {
     };
 
     if (toggleList.length > 0) {
-      this.applyToggleMode(dom);
+      this.applyToggleMode(dom('details'));
+      this.applyToggleMode(dom(toggleList).find('details'));
     }
 
     toggleList.forEach((t) => {
@@ -2735,11 +2736,11 @@ export class DeckParser {
     };
   }
 
-  private applyToggleMode(dom: cheerio.CheerioAPI): void {
+  private applyToggleMode(details: cheerio.Cheerio<Element>): void {
     if (this.settings.toggleMode === 'open_toggle') {
-      dom('details').attr('open', '');
+      details.attr('open', '');
     } else if (this.settings.toggleMode === 'close_toggle') {
-      dom('details').removeAttr('open');
+      details.removeAttr('open');
     }
   }
 

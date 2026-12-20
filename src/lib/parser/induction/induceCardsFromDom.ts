@@ -233,6 +233,7 @@ const VOID_TAGS = new Set([
   'iframe',
   'svg',
   'picture',
+  'object',
 ]);
 
 interface WrapperScan {
