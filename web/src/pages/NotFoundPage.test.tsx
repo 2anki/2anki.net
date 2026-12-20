@@ -38,4 +38,14 @@ describe('NotFoundPage', () => {
       expect(document.title).toBe('Page not found — 2anki');
     });
   });
+
+  it.each([
+    ['Make flashcards', '/upload'],
+    ['Read the docs', '/documentation'],
+    ['Go to homepage', '/'],
+  ])('offers "%s" as a next step', (name, href) => {
+    renderPage();
+
+    expect(screen.getByRole('link', { name })).toHaveAttribute('href', href);
+  });
 });

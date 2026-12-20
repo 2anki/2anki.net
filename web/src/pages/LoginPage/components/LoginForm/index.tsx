@@ -138,7 +138,7 @@ function LoginForm() {
           <div className={styles.field}>
             <button
               type="button"
-              className={styles.submitButton}
+              className={`${styles.submitButton} ${styles.submitButtonLegible}`}
               disabled={email.length === 0 || magicLinkLoading}
               onClick={handleSendMagicLink}
               aria-describedby={error ? 'login-error' : undefined}

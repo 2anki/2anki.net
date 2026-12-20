@@ -15,9 +15,18 @@ function NotFoundPage() {
         <h1 className={styles.title}>{t('notFound.title')}</h1>
         <p className={styles.secondaryText}>{t('notFound.description')}</p>
         <p>
-          <a href="/" className={`${styles.btnPrimary} ${styles.btnInline}`}>
-            {t('notFound.cta')}
+          <a
+            href="/upload"
+            className={`${styles.btnPrimary} ${styles.btnInline}`}
+          >
+            {t('notFound.upload')}
           </a>
+        </p>
+        <p>
+          <a href="/documentation">{t('notFound.docs')}</a>
+        </p>
+        <p>
+          <a href="/">{t('notFound.cta')}</a>
         </p>
       </div>
     </div>

@@ -177,14 +177,19 @@ export function ComparisonTable({
         {t('heading')}
       </h2>
       <div className={styles.scroll}>
-        <table className={styles.table}>
-          <thead>
-            <tr>
-              <th scope="col" className={styles.cornerCell}>
+        <table className={styles.table} role="table">
+          <thead role="rowgroup">
+            <tr role="row">
+              <th scope="col" role="columnheader" className={styles.cornerCell}>
                 <span className={styles.srOnly}>{t('srFeature')}</span>
               </th>
               {PLANS.map((plan, i) => (
-                <th key={plan} scope="col" className={styles.planCell}>
+                <th
+                  key={plan}
+                  scope="col"
+                  role="columnheader"
+                  className={styles.planCell}
+                >
                   <span className={styles.planName} lang="en">
                     {plan}
                   </span>
@@ -193,12 +198,13 @@ export function ComparisonTable({
               ))}
             </tr>
           </thead>
-          <tbody>
+          <tbody role="rowgroup">
             {groups.map((group) => (
               <Fragment key={group.name}>
-                <tr className={styles.groupRow}>
+                <tr className={styles.groupRow} role="row">
                   <th
                     scope="colgroup"
+                    role="columnheader"
                     colSpan={PLANS.length + 1}
                     className={styles.groupCell}
                   >
@@ -206,12 +212,20 @@ export function ComparisonTable({
                   </th>
                 </tr>
                 {group.rows.map((row) => (
-                  <tr key={row.label} className={styles.row}>
-                    <th scope="row" className={styles.rowLabel}>
+                  <tr key={row.label} className={styles.row} role="row">
+                    <th
+                      scope="row"
+                      role="rowheader"
+                      className={styles.rowLabel}
+                    >
                       {row.label}
                     </th>
                     {row.values.map((value, i) => (
-                      <td key={PLANS[i]} className={styles.valueCell}>
+                      <td
+                        key={PLANS[i]}
+                        role="cell"
+                        className={styles.valueCell}
+                      >
                         {renderCell(value)}
                       </td>
                     ))}

@@ -20,7 +20,7 @@
   display: flex;
   flex-direction: column;
   width: 240px;
-  height: 100vh;
+  height: calc(100vh - var(--cookie-banner-reserve, 0px));
   position: sticky;
   top: 0;
   overflow-y: auto;

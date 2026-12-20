@@ -198,7 +198,9 @@
     "pageTitle": "Page not found — 2anki",
     "title": "Page not found",
     "description": "This page doesn't exist or may have moved.",
-    "cta": "Go to homepage"
+    "cta": "Go to homepage",
+    "upload": "Make flashcards",
+    "docs": "Read the docs"
   },
   "stepIndicator": {
     "progress": "Conversion progress",

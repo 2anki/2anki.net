@@ -266,20 +266,25 @@ test.describe('fixed bars and full-height layouts at 360px', () => {
 test.describe('cookie banner on desktop at 1280px', () => {
   test.use({ viewport: { width: 1280, height: 800 } });
 
-  test('reserves nothing and leaves the /card-options save bar at the bottom edge', async ({
+  test('reserves the bar height and keeps the /card-options save bar above it', async ({
     page,
   }) => {
     await mockBackend(page, false);
     await page.goto('/card-options');
-    await expect(page.getByTestId('cookie-banner')).toBeVisible();
+    const banner = page.getByTestId('cookie-banner');
+    await expect(banner).toBeVisible();
 
     await page.getByRole('textbox', { name: 'Deck name' }).fill('Changed deck');
     const saveBar = page.locator('[class*="saveBar"]').first();
     await expect(saveBar).toBeVisible();
 
-    expect(await reserveProperty(page)).toBe('');
-    expect(await bodyPaddingBottom(page)).toBe(0);
-    const barBox = await boxOf(saveBar);
-    expect(barBox.y + barBox.height).toBeCloseTo(800, 0);
+    const bannerBox = await boxOf(banner);
+    expect(bannerBox.y + bannerBox.height).toBeCloseTo(800, 0);
+    expect(bannerBox.width).toBeCloseTo(1280, 0);
+    expect(bannerBox.height).toBeLessThanOrEqual(80);
+    expect(
+      Math.abs((await bodyPaddingBottom(page)) - bannerBox.height)
+    ).toBeLessThanOrEqual(1);
+    await expectAboveBanner(saveBar, banner);
   });
 });

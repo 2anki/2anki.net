@@ -1,0 +1,6 @@
+{
+  "id": "2026-12-20-cookie-bar",
+  "date": "2026-12-20",
+  "type": "fix",
+  "title": "The cookie notice is a slim bar at the bottom, and pages scroll clear of it"
+}

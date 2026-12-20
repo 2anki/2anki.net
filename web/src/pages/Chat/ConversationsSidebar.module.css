@@ -196,7 +196,7 @@
     position: fixed;
     top: 0;
     left: 0;
-    bottom: 0;
+    bottom: var(--cookie-banner-reserve, 0px);
     z-index: 30;
     width: 280px;
     max-width: 85vw;

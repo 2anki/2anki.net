@@ -198,7 +198,9 @@
     "pageTitle": "Page introuvable — 2anki",
     "title": "Page introuvable",
     "description": "Cette page n'existe pas ou a peut-être été déplacée.",
-    "cta": "Aller à l'accueil"
+    "cta": "Aller à l'accueil",
+    "upload": "Créer des cartes",
+    "docs": "Lire la documentation"
   },
   "stepIndicator": {
     "progress": "Progression de la conversion",

@@ -122,7 +122,52 @@
 }
 
 @media (max-width: 600px) {
+  .scroll {
+    overflow-x: visible;
+  }
+
+  .table,
+  .table thead,
+  .table tbody {
+    display: block;
+    min-width: 0;
+  }
+
+  .table tr {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .cornerCell {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+  }
+
+  .groupCell,
   .rowLabel {
-    min-width: 160px;
+    grid-column: 1 / -1;
+  }
+
+  .groupCell {
+    padding-inline: 0.75rem;
+  }
+
+  .rowLabel {
+    position: static;
+    min-width: 0;
+    padding: 0.75rem 0.75rem 0;
+    font-weight: var(--font-medium);
+    background: transparent;
+  }
+
+  .planCell,
+  .valueCell {
+    min-width: 0;
+    padding: 0.5rem 0.75rem;
+    overflow-wrap: anywhere;
+    white-space: normal;
   }
 }

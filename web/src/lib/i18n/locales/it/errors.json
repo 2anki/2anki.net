@@ -198,7 +198,9 @@
     "pageTitle": "Pagina non trovata — 2anki",
     "title": "Pagina non trovata",
     "description": "Questa pagina non esiste o potrebbe essere stata spostata.",
-    "cta": "Vai alla homepage"
+    "cta": "Vai alla homepage",
+    "upload": "Crea flashcard",
+    "docs": "Leggi la documentazione"
   },
   "stepIndicator": {
     "progress": "Avanzamento della conversione",
