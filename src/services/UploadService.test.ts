@@ -2965,6 +2965,310 @@ describe('UploadService.handleSyncUpload — card-limit enforcement', () => {
       );
     });
 
+    describe('two overlapping connector calls landing in two server processes', () => {
+      const CARDS_USED = 30;
+      const FREE_CARDS_LEFT = MONTHLY_CARD_LIMIT - CARDS_USED;
+      const EVEN_OWNER = 8;
+      const arms = [
+        ['the control arm, an odd user id', Number(OWNER)],
+        ['the test arm, an even user id', EVEN_OWNER],
+      ] as const;
+
+      interface ServerProcess {
+        UploadService: typeof UploadService;
+        McpToolsService: typeof McpToolsService;
+        GeneratePackages: MockedClass<typeof GeneratePackagesUseCase>;
+        cardHolds: typeof processCardHolds;
+      }
+
+      const thisProcess: ServerProcess = {
+        UploadService,
+        McpToolsService,
+        GeneratePackages: MockGeneratePackagesUseCase,
+        cardHolds: processCardHolds,
+      };
+      let otherProcess: ServerProcess;
+
+      beforeAll(async () => {
+        vi.resetModules();
+        const [uploadModule, mcpModule, generateModule, ledgerModule] =
+          await Promise.all([
+            import('./UploadService'),
+            import('./mcp/McpToolsService'),
+            import('../usecases/uploads/GeneratePackagesUseCase'),
+            import('../lib/User/CardHoldLedger'),
+          ]);
+        otherProcess = {
+          UploadService: uploadModule.default,
+          McpToolsService: mcpModule.McpToolsService,
+          GeneratePackages: generateModule.default as MockedClass<
+            typeof GeneratePackagesUseCase
+          >,
+          cardHolds: ledgerModule.processCardHolds,
+        };
+      });
+
+      beforeEach(async () => {
+        await database('users').insert({
+          id: EVEN_OWNER,
+          email: 'second-learner@example.invalid',
+        });
+        await database('users').update({ cards_used_this_month: CARDS_USED });
+      });
+
+      function whenBothArrive() {
+        let arrived = 0;
+        let open: () => void = () => {};
+        const opened = new Promise<void>((resolve) => {
+          open = resolve;
+        });
+        return async () => {
+          arrived += 1;
+          if (arrived === 2) {
+            open();
+          }
+          await opened;
+        };
+      }
+
+      function deckCutToTheCardLimit(
+        deckCards: number,
+        leftOut: number,
+        bothBuilding: () => Promise<void>
+      ) {
+        return function () {
+          return {
+            execute: vi.fn(
+              async (
+                ...args: Parameters<GeneratePackagesUseCase['execute']>
+              ) => {
+                const cardLimit = args[6]?.cardLimit ?? deckCards;
+                await bothBuilding();
+                const delivered = Math.min(deckCards, cardLimit);
+                return {
+                  packages: [
+                    {
+                      name: 'deck',
+                      cardCount: delivered,
+                      ...(leftOut > 0 ? { cardsLeftOut: leftOut } : {}),
+                    },
+                  ],
+                  warnings: undefined,
+                  cardsHeldBack: deckCards - delivered,
+                };
+              }
+            ),
+          } as unknown as InstanceType<typeof GeneratePackagesUseCase>;
+        };
+      }
+
+      function connectorIn(
+        server: ServerProcess,
+        heldDeck: InMemoryHeldDeckRepository,
+        bothCounting: () => Promise<void>,
+        countAttempts: number[]
+      ) {
+        const usersRepo = buildUsersRepo({
+          getCardUsage: vi.fn((id: string | number) =>
+            realUsers.getCardUsage(id)
+          ),
+          incrementCardUsage: vi.fn((id: string | number, count: number) =>
+            realUsers.incrementCardUsage(id, count)
+          ),
+          addCardUsageWithinLimit: vi.fn(
+            async (id: string | number, count: number, limit: number) => {
+              countAttempts.push(count);
+              await bothCounting();
+              return realUsers.addCardUsageWithinLimit(id, count, limit);
+            }
+          ),
+          giveBackCardUsage: vi.fn((id: string | number, count: number) =>
+            realUsers.giveBackCardUsage(id, count)
+          ),
+        });
+        const uploadService = new server.UploadService(
+          buildRepository(),
+          {} as JobRepository,
+          usersRepo,
+          ...fakeUploadServiceDeps({ heldDeck })
+        );
+        return new server.McpToolsService(
+          { getJobsByOwner: vi.fn(async () => []) },
+          {} as DownloadService,
+          {} as ApkgPreviewService,
+          (req, res) => uploadService.handleUpload(req, res),
+          {} as StorageHandler,
+          { persist: vi.fn() } as unknown as DeckPersistence,
+          {} as PhotoToFlashcardsUseCase,
+          usersRepo,
+          {
+            holdForPlan: (holder, file, cardCount, cardOptions, requestId) =>
+              uploadService.holdConnectorDeckForPlan(
+                holder,
+                file,
+                cardCount,
+                cardOptions,
+                requestId
+              ),
+            hasWaitingHold: (holder) =>
+              uploadService.hasConnectorPlanHold(holder),
+            holdPartForPlan: async () => null,
+          },
+          'https://mcp.test'
+        );
+      }
+
+      async function overlappingCallsInTwoProcesses(
+        owner: number,
+        deck: { cards: number; leftOut: number }
+      ) {
+        const bothBuilding = whenBothArrive();
+        const bothCounting = whenBothArrive();
+        const countAttempts: number[] = [];
+        const heldDeck = new InMemoryHeldDeckRepository();
+        const servers = [thisProcess, otherProcess];
+        for (const server of servers) {
+          server.GeneratePackages.mockImplementation(
+            deckCutToTheCardLimit(deck.cards, deck.leftOut, bothBuilding)
+          );
+        }
+        const results = await Promise.all(
+          servers.map((server) =>
+            connectorIn(
+              server,
+              heldDeck,
+              bothCounting,
+              countAttempts
+            ).convertToDeck(
+              { text: 'Some notes to study', filename: 'notes.md' },
+              String(owner),
+              { owner }
+            )
+          )
+        );
+        return {
+          delivered: results.find((result) => result.kind === 'deck'),
+          held: results.find((result) => result.kind === 'held'),
+          wholeDeckHold: heldDeck.rows.find((row) => row.card_count === 0),
+          countAttempts,
+        };
+      }
+
+      describe('a 120-card deck with no lines left out', () => {
+        const deck = { cards: 120, leftOut: 0 };
+
+        it.each(arms)(
+          'delivers the free cards left from one call and holds the other for a plan in %s',
+          async (_arm, owner) => {
+            const { delivered, held } = await overlappingCallsInTwoProcesses(
+              owner,
+              deck
+            );
+
+            expect(delivered).toMatchObject({
+              cardCount: FREE_CARDS_LEFT,
+              cards_held_back: deck.cards - FREE_CARDS_LEFT,
+            });
+            expect(held).toMatchObject({ kind: 'held', cards_delivered: 0 });
+          }
+        );
+
+        it('lets both calls past their own process claim and counts the month only once', async () => {
+          const { countAttempts } = await overlappingCallsInTwoProcesses(
+            Number(OWNER),
+            deck
+          );
+
+          expect(countAttempts).toEqual([FREE_CARDS_LEFT, FREE_CARDS_LEFT]);
+          expect(await cardsUsed(database)).toBe(MONTHLY_CARD_LIMIT);
+          expect(thisProcess.cardHolds.heldFor(Number(OWNER))).toBe(0);
+          expect(otherProcess.cardHolds.heldFor(Number(OWNER))).toBe(0);
+        });
+
+        it.fails.each(arms)(
+          // Known bug, fix not shipped: the recount refusal carries only the cut count.
+          'tells the call refused at the count that all of its deck is held in %s',
+          async (_arm, owner) => {
+            const { held } = await overlappingCallsInTwoProcesses(owner, deck);
+
+            expect(held).toMatchObject({ cards_held_back: deck.cards });
+          }
+        );
+
+        it.fails(
+          // Known bug, fix not shipped: the saved plan hold records only the cut count.
+          'saves the whole deck for a plan when the count refuses the call',
+          async () => {
+            const { wholeDeckHold } = await overlappingCallsInTwoProcesses(
+              Number(OWNER),
+              deck
+            );
+
+            expect(wholeDeckHold).toMatchObject({
+              card_count: 0,
+              cards_held_back: deck.cards,
+            });
+          }
+        );
+
+        it.fails(
+          // Known bug, fix not shipped: the cut count always fits after the reset.
+          'says a deck over the free monthly limit will not fit after the reset in the test arm',
+          async () => {
+            const { held } = await overlappingCallsInTwoProcesses(
+              EVEN_OWNER,
+              deck
+            );
+
+            expect(held).toMatchObject({
+              next_step: { fits_free_after_reset: false },
+            });
+          }
+        );
+      });
+
+      describe('a 90-card deck with 20 lines left out for having no answer', () => {
+        const deck = { cards: 90, leftOut: 20 };
+
+        it('tells the call that got cards how many were held back and left out', async () => {
+          const { delivered } = await overlappingCallsInTwoProcesses(
+            EVEN_OWNER,
+            deck
+          );
+
+          expect(delivered).toMatchObject({
+            cardCount: FREE_CARDS_LEFT,
+            cards_held_back: deck.cards - FREE_CARDS_LEFT,
+            cards_left_out: deck.leftOut,
+          });
+        });
+
+        it.fails.each(arms)(
+          // Known bug, fix not shipped: the held count drops the cards held back.
+          'tells the call refused at the count that all 90 cards are held in %s',
+          async (_arm, owner) => {
+            const { held } = await overlappingCallsInTwoProcesses(owner, deck);
+
+            expect(held).toMatchObject({ cards_held_back: deck.cards });
+          }
+        );
+
+        it.fails(
+          // Known bug, fix not shipped: the held path never counts the lines left out.
+          'does not promise the test arm the deck fits after the reset when the left-out lines push it over',
+          async () => {
+            const { held } = await overlappingCallsInTwoProcesses(
+              EVEN_OWNER,
+              deck
+            );
+
+            expect(held).toMatchObject({ kind: 'held' });
+            expect(held).not.toHaveProperty('next_step.fits_free_after_reset');
+          }
+        );
+      });
+    });
+
     function serviceCountingOnRealUsage() {
       const uploads = buildRepository();
       const removeSavedDeck = vi.spyOn(uploads, 'deleteUpload');
