@@ -112,7 +112,7 @@ export class PassEndingRepository implements IPassEndingRepository {
         this.database('subscriptions')
           .where('subscriptions.active', true)
           .whereRaw(
-            '(subscriptions.email = users.email OR subscriptions.linked_email = users.email)'
+            '(lower(subscriptions.email) = lower(users.email) OR lower(subscriptions.linked_email) = lower(users.email))'
           )
           .limit(1)
       )
