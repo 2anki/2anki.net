@@ -39,6 +39,16 @@ describe('the Claude setup guide leads with the connector directory', () => {
     expect(entries).toHaveLength(2);
   });
 
+  it.each(entries)(
+    '%s shows the setup video with its poster in the Claude section only',
+    (_path, body) => {
+      const section = claudeSection(body);
+      expect(section).toContain('https://www.youtube.com/embed/XKSDJBa8zas');
+      expect(section).toContain('/docs-assets/claude-video-thumbnail.jpg');
+      expect(body.match(/<iframe/g)).toHaveLength(1);
+    }
+  );
+
   it.each(entries)('%s links the 2anki directory listing', (_path, body) => {
     expect(claudeSection(body)).toContain(CLAUDE_DIRECTORY_LISTING);
   });
