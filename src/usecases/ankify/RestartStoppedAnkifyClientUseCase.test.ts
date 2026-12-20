@@ -300,4 +300,16 @@ describe('RestartStoppedAnkifyClientUseCase', () => {
     });
     expect(restartStoppedContainer).toHaveBeenCalledTimes(1);
   });
+
+  test('a stopped client in the cooldown hour does not claim a restart', async () => {
+    const setup: Setup = {};
+    const { useCase, recordPoll, advance } = build(setup);
+
+    expect(await useCase.execute(OWNER, 7)).toBe('restarted');
+    setup.clientRow = null;
+    advance(5 * 60 * 1000);
+    expect(await useCase.execute(OWNER, 7)).toBe('cooling_down');
+
+    expect(recordPoll).toHaveBeenCalledTimes(1);
+  });
 });

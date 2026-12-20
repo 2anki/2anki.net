@@ -91,7 +91,10 @@ export class RestartStoppedAnkifyClientUseCase {
     const recent = this.lastOutcomeByOwner.get(owner);
     if (recent != null && this.now() - recent.at < CLIENT_RESTART_COOLDOWN_MS) {
       const message = COOLDOWN_MESSAGES.get(recent.outcome);
-      if (message != null) {
+      if (
+        message != null &&
+        (await this.clients.findActiveByOwner(owner)) != null
+      ) {
         await this.subscriptions.recordPoll(subscriptionId, { error: message });
       }
       return 'cooling_down';
