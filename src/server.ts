@@ -112,8 +112,13 @@ import { scheduleMemoryUsageLog } from './lib/observability/jobs/scheduleMemoryU
 import { scheduleConversionStallWatch } from './lib/observability/jobs/conversionStallWatch';
 import { scheduleConversionLongTaskWatch } from './lib/observability/jobs/conversionLongTaskWatch';
 import { scheduleMetricTripwire } from './lib/observability/jobs/scheduleMetricTripwire';
+import {
+  scheduleWeeklyOpsEmail,
+  weeklyOpsEmailEnabled,
+} from './lib/observability/jobs/scheduleWeeklyOpsEmail';
 import { MetricTripwireRepository } from './data_layer/MetricTripwireRepository';
 import { RunMetricTripwireUseCase } from './usecases/ops/RunMetricTripwireUseCase';
+import { createSendWeeklyOpsEmailUseCase } from './usecases/ops/createSendWeeklyOpsEmailUseCase';
 import { scheduleMcpOAuthReaper } from './lib/mcp/jobs/scheduleMcpOAuthReaper';
 import { McpAuthorizationCodeRepository } from './data_layer/McpAuthorizationCodeRepository';
 import { McpTokenRepository } from './data_layer/McpTokenRepository';
@@ -490,6 +495,14 @@ const serve = async () => {
     .catch((error) => {
       console.error('[metric-tripwire] failed to schedule:', error);
     });
+
+  if (weeklyOpsEmailEnabled(process.env)) {
+    registerSchedulerTimer(
+      scheduleWeeklyOpsEmail(
+        createSendWeeklyOpsEmailUseCase(database, emailService)
+      )
+    );
+  }
 
   registerSchedulerTimer(
     scheduleMcpOAuthReaper({

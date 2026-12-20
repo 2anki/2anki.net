@@ -19,9 +19,16 @@ describe('todayThresholds', () => {
     }
   });
 
-  it('keeps the CLAUDE.md targets for new paid and conversion success', () => {
-    expect(TODAY_TARGETS.new_paid_7d).toEqual({ at_least: 70 });
+  it('keeps the conversion success target', () => {
     expect(TODAY_TARGETS.conversion_success_7d_pct).toEqual({ at_least: 90 });
+  });
+
+  it('has no fixed target for new paid, pass sales or churn, which score against their own trailing average', () => {
+    for (const id of ['new_paid_7d', 'pass_sales_7d', 'churn_30d_pct']) {
+      expect(Object.prototype.hasOwnProperty.call(TODAY_TARGETS, id)).toBe(
+        false
+      );
+    }
   });
 
   it('treats revenue leaks as zero-tolerance and no-deck paid users as amber', () => {

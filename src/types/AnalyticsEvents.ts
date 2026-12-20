@@ -215,6 +215,7 @@ export const KNOWN_EVENTS = new Set([
   'stripe_access_alert_sent',
   'metric_tripwire_checked',
   'metric_tripwire_alert_sent',
+  'weekly_ops_email_sent',
   'ai_credits_exhausted',
   'pass_claim_email_sent',
   'anonymous_pass_claimed',

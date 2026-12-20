@@ -64,7 +64,9 @@ export type BusinessMetricKey =
   | 'total_users'
   | 'signups_24h'
   | 'signups_7d'
-  | 'pass_sales_7d';
+  | 'pass_sales_7d'
+  | 'new_paid_conversions_prior_28d'
+  | 'pass_sales_prior_28d';
 
 export interface BusinessMetricError {
   metric: BusinessMetricKey;
@@ -85,6 +87,8 @@ export interface ConversionsChurnWeekPoint {
   week: string;
   new_paying: number;
   churned: number;
+  ended?: number;
+  scheduled?: number;
 }
 
 export interface FailedPaymentsWeekPoint {
@@ -122,7 +126,9 @@ export interface BusinessMetricsResponse {
   churn_30d_breakdown: ChurnBreakdown | null;
   failed_payments_7d: number | null;
   new_paid_conversions_7d: number | null;
+  new_paid_conversions_prior_28d?: number | null;
   pass_sales_7d: PassSalesCounts | null;
+  pass_sales_prior_28d?: PassSalesCounts | null;
   mrr_timeseries: MrrTimeseriesPoint[] | null;
   active_subs_timeseries: ActiveSubsTimeseriesPoint[] | null;
   conversions_vs_churn_weekly: ConversionsChurnWeekPoint[] | null;
