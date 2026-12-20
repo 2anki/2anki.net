@@ -5,7 +5,7 @@ description: HTML uploads on 2anki.net
 
 Uploading HTML preserves colours, fonts, and backgrounds. 2anki.net is built around Notion exports but accepts hand-written HTML just the same.
 
-By default each top-level toggle (`<details>`) becomes a flashcard — the `<summary>` is the front and the rest of the element is the back.
+By default each top-level toggle (`<details>`) becomes a flashcard: the `<summary>` is the front and the rest of the element is the back.
 
 ## Basic flashcard
 
@@ -48,4 +48,4 @@ Bold text on the back doesn't make an input card while **Cloze Deletion** is on,
 
 ## Media
 
-Images, audio, and other assets referenced from your HTML are embedded in the deck. If you're uploading a Notion export, submit the original `.zip` so the HTML and its `assets/` folder stay together — see [File formats](/documentation/reference/file-formats/).
+Images, audio, and other assets referenced from your HTML are embedded in the deck. If you're uploading a Notion export, submit the original `.zip` so the HTML and its `assets/` folder stay together. See [File formats](/documentation/reference/file-formats/).

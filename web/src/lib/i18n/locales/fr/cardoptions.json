@@ -47,11 +47,11 @@
     },
     "group-cloze-per-toggle": {
       "label": "Grouper les trous de cloze par bascule",
-      "description": "Quand une bascule Notion contient plusieurs trous ::, mets-les tous sur une seule carte et révèle-les ensemble. Désactivé par défaut — chaque :: crée sa propre carte."
+      "description": "Quand une bascule Notion contient plusieurs trous ::, mets-les tous sur une seule carte et révèle-les ensemble. Désactivé par défaut : chaque :: crée sa propre carte."
     },
     "remove-deck-name-numbering": {
       "label": "Supprimer la numérotation des noms de paquets",
-      "description": "Supprime un numéro en début de nom comme \"3. \" ou \"03 - \" dans les noms de paquets et de sous-paquets. Désactivé par défaut — les titres comme 3D Anatomy qui commencent seulement par un chiffre ne sont jamais modifiés."
+      "description": "Supprime un numéro en début de nom comme \"3. \" ou \"03 - \" dans les noms de paquets et de sous-paquets. Désactivé par défaut. Les titres comme 3D Anatomy qui commencent seulement par un chiffre ne sont jamais modifiés."
     },
     "enable-input": {
       "label": "Traiter le gras comme saisie",
@@ -95,7 +95,7 @@
     },
     "pdf-page-pairs": {
       "label": "Deux pages font une carte",
-      "description": "Pour les PDF organisés recto puis verso — la page 1 est le recto de la carte, la page 2 son verso. 2anki transforme toutes les 2 pages en une carte image."
+      "description": "Pour les PDF organisés recto puis verso : la page 1 est le recto de la carte, la page 2 son verso. 2anki transforme toutes les 2 pages en une carte image."
     },
     "download-pdfs": {
       "label": "Télécharger les PDF comme médias Anki",

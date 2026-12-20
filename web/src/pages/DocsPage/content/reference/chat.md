@@ -5,16 +5,16 @@ description: Paste notes or attach a file, ask for cards, work through a concept
 
 Chat is a study assistant built on Claude. Paste your notes or attach a file, then ask it to make cards, explain something, or work through a topic by going back and forth. Open it at [2anki.net/chat](https://2anki.net/chat). Sign-in required.
 
-**Plan:** Part of every paid plan — Subscription, Day Pass, Week Pass, Semester Pass, and Lifetime. On a free account you can read your past conversations and download decks you already made, but sending messages requires a plan.
+**Plan:** Part of every paid plan: Subscription, Day Pass, Week Pass, Semester Pass, and Lifetime. On a free account you can read your past conversations and download decks you already made, but sending messages requires a plan.
 
 ## When to use this
 
 - Your source isn't structured enough for the standard parser and you want to turn it into cards interactively.
 - A standard upload returned too few cards (or none) and you want a second pass with a different angle.
-- You want to think through a concept before making cards — explanation first, cards second.
+- You want to think through a concept before making cards: explanation first, cards second.
 - You're stuck on a specific upload error and want help working out why a file isn't converting.
 
-Chat handles files directly now — attach a PDF, an image, a Notion export, or a document and it works from the content. For bulk conversion, or a Notion page whose toggles already map cleanly to cards, the standard [upload flow](/documentation/start-here/upload-a-file/) is still faster and deterministic. Reach for chat when you want to shape the cards interactively.
+Chat handles files directly now: attach a PDF, an image, a Notion export, or a document and it works from the content. For bulk conversion, or a Notion page whose toggles already map cleanly to cards, the standard [upload flow](/documentation/start-here/upload-a-file/) is still faster and deterministic. Reach for chat when you want to shape the cards interactively.
 
 ## Start a conversation
 
@@ -27,11 +27,11 @@ Past conversations stay in the sidebar on the left. Click any to reopen. You can
 
 ## Attach files
 
-Attach study material straight to a message — you don't need the upload page for a single file. Click the attach button, pick your files, and send with or without a prompt. With no prompt, chat makes cards from what you attached.
+Attach study material straight to a message. You don't need the upload page for a single file. Click the attach button, pick your files, and send with or without a prompt. With no prompt, chat makes cards from what you attached.
 
 What you can attach:
 
-- PDFs and images (PNG, JPEG, GIF, WebP) go to the model as-is — it reads the pages or the picture directly.
+- PDFs and images (PNG, JPEG, GIF, WebP) go to the model as-is: it reads the pages or the picture directly.
 - Notion exports (.zip), Word documents (.docx), Markdown (.md), and plain text (.txt) are read into text before the model sees them.
 
 Limits per message:
@@ -48,13 +48,13 @@ Go over any limit and the message is rejected before it sends, with a note sayin
 
 A clear prompt beats a long one. Three patterns that work:
 
-**Paste your notes, then ask.** "Here are my notes on the citric acid cycle. Make 12 cards focused on enzymes and their products." — paste the notes after.
+**Paste your notes, then ask.** "Here are my notes on the citric acid cycle. Make 12 cards focused on enzymes and their products." Paste the notes after.
 
-**Ask for explanation first.** "Explain why beta-blockers work in heart failure. Then make 5 cards from your explanation." — useful when you're not sure what the right questions are yet.
+**Ask for explanation first.** "Explain why beta-blockers work in heart failure. Then make 5 cards from your explanation." This is useful when you're not sure what the right questions are yet.
 
 **Hand off a stuck upload.** If the upload page told you 0 cards were created, click **Open in chat** from the error. The conversation prefills with the filename and you can describe what's in the file.
 
-The same advice that works for [AI flashcards](/documentation/cards/ai-flashcards/) works here — be specific about what to focus on, what to skip, and what tone you want.
+The same advice that works for [AI flashcards](/documentation/cards/ai-flashcards/) works here. Be specific about what to focus on, what to skip, and what tone you want.
 
 ## Conversation limits
 
@@ -70,9 +70,9 @@ See [Limits and quotas](/documentation/help/limits/) for the full plan table.
 - The text of every message in every conversation (so you can reopen them). A Notion export, document, Markdown, or plain-text file you attach becomes part of that message text.
 - Any PDF or image you attach, kept for 90 days so you can regenerate the turn, then deleted.
 - The user account that owns the conversation.
-- Nothing else — we don't run analytics on what you ask, and we don't train models on your conversations.
+- Nothing else: we don't run analytics on what you ask, and we don't train models on your conversations.
 
-Delete a conversation any time using the trash icon in the sidebar. Deletion is immediate and final — the conversation can't be restored. For the full data picture, see the [privacy policy](/documentation/reference/privacy).
+Delete a conversation any time using the trash icon in the sidebar. Deletion is immediate and final. The conversation can't be restored. For the full data picture, see the [privacy policy](/documentation/reference/privacy).
 
 ## Common mistakes
 
@@ -82,6 +82,6 @@ Delete a conversation any time using the trash icon in the sidebar. Deletion is 
 
 ## Related
 
-- [AI flashcards](/documentation/cards/ai-flashcards/) — automatic Claude generation as part of upload, for files instead of pasted text
-- [Limits and quotas](/documentation/help/limits/) — message quotas by plan
-- [Privacy policy](/documentation/reference/privacy) — what we store, what we don't
+- [AI flashcards](/documentation/cards/ai-flashcards/): automatic Claude generation as part of upload, for files instead of pasted text
+- [Limits and quotas](/documentation/help/limits/): message quotas by plan
+- [Privacy policy](/documentation/reference/privacy): what we store, what we don't

@@ -670,7 +670,7 @@
       "blocksSkipped_other": "{{count}} blokken overgeslagen",
       "structureGuessed": "Structuur geraden",
       "columnsGuessed": "Kolommen geraden",
-      "sharedTooltip": "Gedeeld — klik om het voorbeeld te openen",
+      "sharedTooltip": "Gedeeld: klik om het voorbeeld te openen",
       "imagesMissing": "Afbeeldingen ontbreken"
     },
     "done": "Klaar",
@@ -708,7 +708,7 @@
       "collapseImageNote": "Afbeeldingsnotitie inklappen",
       "showImageNote": "Afbeeldingsnotitie tonen"
     },
-    "restartExhausted": "Opnieuw starten hielp niet — het blijft op dezelfde manier mislukken. Upload het bestand opnieuw om overnieuw te beginnen.",
+    "restartExhausted": "Opnieuw starten hielp niet. Het blijft op dezelfde manier mislukken. Upload het bestand opnieuw om overnieuw te beginnen.",
     "restartUploadAgain": "Opnieuw uploaden",
     "workspaceExpired": "We bewaren geüploade bestanden maar 2 uur, dus dit bestand is verlopen. Upload het opnieuw om het te converteren.",
     "emailSupport": "Mail de support"
@@ -736,9 +736,9 @@
     },
     "notionExpired": "Notion-verbinding verlopen. Verbind opnieuw om pagina's te blijven omzetten.",
     "reconnectNotion": "Notion opnieuw verbinden",
-    "emptyDeckTeaching": "2anki maakt van elke Notion-toggle een kaart — de togglenaam wordt de vraag, wat erin staat wordt het antwoord. Zet je kernbegrippen in toggles en zet het opnieuw om.",
+    "emptyDeckTeaching": "2anki maakt van elke Notion-toggle een kaart: de togglenaam wordt de vraag, wat erin staat wordt het antwoord. Zet je kernbegrippen in toggles en zet het opnieuw om.",
     "togglesDocs": "Zie hoe toggles kaarten worden",
-    "emptyDeckTeachingUpload": "Uit dit bestand kwamen geen kaarten. 2anki maakt een kaart overal waar het een duidelijke voor- en achterkant vindt, dus een document zonder scheiding tussen vraag en antwoord — of een gescande PDF zonder leesbare tekst — geeft niets om te koppelen. Zet je bron om in voor- en achterkantparen en zet het opnieuw om.",
+    "emptyDeckTeachingUpload": "Uit dit bestand kwamen geen kaarten. 2anki maakt een kaart overal waar het een duidelijke voor- en achterkant vindt, dus een document zonder scheiding tussen vraag en antwoord, of een gescande PDF zonder leesbare tekst, geeft niets om te koppelen. Zet je bron om in voor- en achterkantparen en zet het opnieuw om.",
     "uploadFormatsDocs": "Bekijk ondersteunde formaten",
     "ambiguousColumns": "Deze database heeft meer dan twee kolommen. Kies welke kolom de voorkant en welke de achterkant van elke kaart wordt.",
     "mapColumns": "Kolommen toewijzen",
@@ -785,15 +785,15 @@
     },
     "producer": {
       "title": "Vertel ons wat je nodig hebt",
-      "lead": "We verkennen tools voor mensen die Anki-decks voor anderen maken. Er valt nog niks te kopen — beantwoord twee vragen en we komen als eerste bij jou terug als we het bouwen.",
+      "lead": "We verkennen tools voor mensen die Anki-decks voor anderen maken. Er valt nog niks te kopen. Beantwoord twee vragen en we komen als eerste bij jou terug als we het bouwen.",
       "purposeLabel": "Waarvoor maak je decks?",
       "purposePlaceholder": "bijv. MCAT-bijles, een Spaanse cursus die ik verkoop, mijn biologieklas",
       "teamLabel": "Hoeveel mensen gaan ze gebruiken?",
       "submit": "Aanmelden voor early access",
       "thanksTitle": "Je staat op de lijst",
-      "thanksBody": "Bedankt. Er is nog geen teamsproduct — we beslissen nog of we het bouwen. Als we dat doen, ben je een van de eersten die het mag proberen.",
+      "thanksBody": "Bedankt. Er is nog geen teamsproduct. We beslissen nog of we het bouwen. Als we dat doen, ben je een van de eersten die het mag proberen.",
       "done": "Klaar",
-      "errSubmit": "Kon dat niet opslaan — check je verbinding en probeer het opnieuw.",
+      "errSubmit": "Kon dat niet opslaan. Check je verbinding en probeer het opnieuw.",
       "close": "Sluiten",
       "chooseOne": "Kies er een",
       "teamJustMe": "Alleen ik",
@@ -845,7 +845,7 @@
       "toggleOpen": "Geneste toggles openen",
       "toggleClose": "Geneste toggles sluiten",
       "removeNumberingLabel": "Nummering uit decknamen verwijderen",
-      "removeNumberingHelp": "Verwijdert een voorloopnummer zoals “3. ” of “03 - ” uit deck- en subdecknamen. Standaard uit — titels zoals 3D Anatomy die alleen met een cijfer beginnen, worden nooit gewijzigd."
+      "removeNumberingHelp": "Verwijdert een voorloopnummer zoals “3. ” of “03 - ” uit deck- en subdecknamen. Standaard uit. Titels zoals 3D Anatomy die alleen met een cijfer beginnen, worden nooit gewijzigd."
     },
     "groups": {
       "content": "Inhoud",
@@ -890,7 +890,7 @@
       "aria": "Meerkeuzevragen inschakelen",
       "off": "Uit",
       "on": "Aan",
-      "introPrefix": "Foto naar deck en de AI-chat genereren MCQ als dit aan staat. Je kunt ze ook zelf schrijven met de MCQ-syntax — zie de ",
+      "introPrefix": "Foto naar deck en de AI-chat genereren MCQ als dit aan staat. Je kunt ze ook zelf schrijven met de MCQ-syntax. Zie de ",
       "introDocs": "documentatie",
       "introSuffix": ".",
       "readAloud": "Voorlezen",
@@ -907,13 +907,13 @@
       "off": "Uit",
       "showAll": "Toon de hele lijst",
       "windowed": "Toon alleen nabije regels",
-      "intro": "Zet een lijst, gedicht of citaat om in een set kaarten die één regel per keer verbergen. Het best voor geordende dingen die je opzegt — stappen, songteksten of een passage die je uit je hoofd leert.",
+      "intro": "Zet een lijst, gedicht of citaat om in een set kaarten die één regel per keer verbergen. Het best voor geordende dingen die je opzegt: stappen, songteksten of een passage die je uit je hoofd leert.",
       "showAllDesc": "elke kaart verbergt één item; de rest blijft zichtbaar als context.",
       "windowedDesc": "elke kaart verbergt één item; alleen de regels ervoor en erna blijven zichtbaar."
     },
     "gated": {
       "groupClozeHeading": "Groepeer cloze-lacunes per toggle",
-      "groupClozeHelp": "Als één Notion-toggle meerdere :: lacunes bevat, zet ze dan allemaal op één kaart en onthul ze samen. Standaard uit — elke :: maakt zijn eigen kaart.",
+      "groupClozeHelp": "Als één Notion-toggle meerdere :: lacunes bevat, zet ze dan allemaal op één kaart en onthul ze samen. Standaard uit: elke :: maakt zijn eigen kaart.",
       "inlineCodeHeading": "Inline code-toggles worden cloze",
       "inlineCodeHelp": "Als de inhoud van een toggle inline code bevat, verberg de code dan als cloze en gebruik de toggletitel als hint. Werkt alleen als Cloze-verwijdering aan staat.",
       "nestedClozeHeading": "Geneste toggles met inline code worden eigen kaarten",
@@ -934,7 +934,7 @@
       "sideBoth": "Beide",
       "noVoiceHint": "Als je Anki-apparaat geen geïnstalleerde stem heeft voor de gekozen taal, blijft de audio stil.",
       "removeMp3": "MP3-links uit audiobestanden verwijderen",
-      "removeMp3Hint": "Verbergt ruwe MP3-URL's die als zichtbare tekst op kaarten verschijnen. Ingebedde audio speelt nog steeds — alleen de zichtbare link wordt verwijderd."
+      "removeMp3Hint": "Verbergt ruwe MP3-URL's die als zichtbare tekst op kaarten verschijnen. Ingebedde audio speelt nog steeds: alleen de zichtbare link wordt verwijderd."
     },
     "tts": {
       "dontSpeak": "Niet uitspreken"

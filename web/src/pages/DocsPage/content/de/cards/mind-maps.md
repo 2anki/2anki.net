@@ -3,7 +3,7 @@ title: Mindmaps
 description: Baue einen Baum in deinem Browser und lade ihn als Anki-Deck herunter.
 ---
 
-Der Mindmap-Editor unter [2anki.net/mindmaps](https://2anki.net/mindmaps) lässt dich eine Hierarchie in deinem Browser skizzieren — Themen, Unterthemen, verschachtelte Konzepte — und als `.apkg`-Deck exportieren. Im Export-Dialog kannst du vor dem Herunterladen einen Kartentyp wählen.
+Der Mindmap-Editor unter [2anki.net/mindmaps](https://2anki.net/mindmaps) lässt dich eine Hierarchie aus Themen, Unterthemen und verschachtelten Konzepten in deinem Browser skizzieren und als `.apkg`-Deck exportieren. Im Export-Dialog kannst du vor dem Herunterladen einen Kartentyp wählen.
 
 **Plan:** Kostenlose Konten können 3 gespeicherte Maps und 50 Knoten pro Map haben. Abonnenten bekommen 25 Maps und 250 Knoten pro Map. Lifetime und Auto-Sync geben unbegrenzte Maps und Knoten.
 
@@ -31,7 +31,7 @@ Der Export-Dialog bietet drei Kartentypen. **Cloze** ist der Standard.
 
 ### Cloze (Standard)
 
-Jeder Pfad von der Wurzel zum Blatt wird zu einer Cloze-Karte. Jeder Knoten entlang des Pfades — außer dem letzten Blatt — wird in eine Cloze-Löschung gehüllt. Das Blatt ist der Kontextanker, der den Pfad zusammenhält.
+Jeder Pfad von der Wurzel zum Blatt wird zu einer Cloze-Karte. Jeder Knoten entlang des Pfades, außer dem letzten Blatt, wird in eine Cloze-Löschung gehüllt. Das Blatt ist der Kontextanker, der den Pfad zusammenhält.
 
 Eine Map mit der Wurzel **Science → Biology → Genetics** erzeugt eine Karte:
 
@@ -39,7 +39,7 @@ Eine Map mit der Wurzel **Science → Biology → Genetics** erzeugt eine Karte:
 {{c1::Science}} → {{c2::Biology}} → Genetics
 ```
 
-Eine Stern-Map — **Anatomy → Bone** und **Anatomy → Muscle** — erzeugt zwei Karten:
+Eine Stern-Map, **Anatomy → Bone** und **Anatomy → Muscle**, erzeugt zwei Karten:
 
 ```
 {{c1::Anatomy}} → Bone
@@ -52,7 +52,7 @@ Die im Dialog gezeigte Kartenzahl entspricht der Zahl der Blattknoten (Knoten oh
 
 Jede **Kante** (Eltern-→-Kind-Verbindung) wird zu einer Basic-Karte: Die Elternbeschriftung ist die Vorderseite, die Kindbeschriftung die Rückseite.
 
-Eine einfache Stern-Map — eine Wurzel mit drei Kindern — erzeugt drei Karten:
+Eine einfache Stern-Map, eine Wurzel mit drei Kindern, erzeugt drei Karten:
 
 - Root → Child A
 - Root → Child B
@@ -64,7 +64,7 @@ Knoten ohne Kanten (isolierte Knoten) erzeugen in keinem Modus Karten.
 
 ### Whole map
 
-Der ganze Baum wird zu einer einzelnen Karte. Die Rückseite der Karte zeigt eine interaktive, einklappbare Mindmap, direkt in Anki gerendert — keine Internetverbindung nötig. Schwenke und zoome, um den Baum beim Lernen zu erkunden.
+Der ganze Baum wird zu einer einzelnen Karte. Die Rückseite der Karte zeigt eine interaktive, einklappbare Mindmap, direkt in Anki gerendert, keine Internetverbindung nötig. Schwenke und zoome, um den Baum beim Lernen zu erkunden.
 
 ## Grenzen im kostenlosen Plan
 
@@ -73,7 +73,7 @@ Der ganze Baum wird zu einer einzelnen Karte. Die Rückseite der Karte zeigt ein
 
 ## Bilder in Knoten
 
-Du kannst jedem Knoten ein Bild hinzufügen. Beim Export wird das Bild in die `.apkg` eingebettet, sodass Anki es auf der Karte zeigt — keine Internetverbindung während des Lernens nötig.
+Du kannst jedem Knoten ein Bild hinzufügen. Beim Export wird das Bild in die `.apkg` eingebettet, sodass Anki es auf der Karte zeigt, keine Internetverbindung während des Lernens nötig.
 
 **Ein Bild einfügen (Cmd/Strg+V):** klick irgendwo auf das Canvas (nicht in ein Texteingabefeld), dann einfügen. Ein neuer Knoten erscheint in der Mitte des sichtbaren Canvas mit dem Bild als Inhalt.
 
@@ -89,10 +89,10 @@ Du kannst jedem Knoten ein Bild hinzufügen. Beim Export wird das Bild in die `.
 
 ## Import aus OPML oder Brainstorms
 
-Du kannst bestehende Gliederungen auch direkt unter [2anki.net/upload](https://2anki.net/upload/) konvertieren — ohne deinen Inhalt im Editor neu einzugeben.
+Du kannst bestehende Gliederungen auch direkt unter [2anki.net/upload](https://2anki.net/upload/) konvertieren, ohne deinen Inhalt im Editor neu einzugeben.
 
-- **OPML** (`.opml`) — exportiert aus OmniOutliner, iThoughtsX oder jedem Outliner, der OPML unterstützt. Leg die Datei auf der Upload-Seite ab.
-- **Brainstorms JSON** (`.brainstorms.json`) — exportiert aus Brainstorms (iOS/macOS) über die JSON-Export-Option. Der Dateiname muss auf `.brainstorms.json` enden.
+- **OPML** (`.opml`): exportiert aus OmniOutliner, iThoughtsX oder jedem Outliner, der OPML unterstützt. Leg die Datei auf der Upload-Seite ab.
+- **Brainstorms JSON** (`.brainstorms.json`): exportiert aus Brainstorms (iOS/macOS) über die JSON-Export-Option. Der Dateiname muss auf `.brainstorms.json` enden.
 
 Jede Eltern-→-Kind-Verbindung wird zu einer Basic-Karte, nach derselben Regel wie im Editor.
 
@@ -100,10 +100,10 @@ Jede Eltern-→-Kind-Verbindung wird zu einer Basic-Karte, nach derselben Regel 
 
 - Der Editor ist nur für Desktop. Auf einem Handy oder Tablet erklärt ein Banner das, und es lädt kein Canvas.
 - Maps sind privat. Es gibt in v1 keine Funktionen zum Teilen, Einbetten oder für Zusammenarbeit.
-- Das native `.xmind`-Format von XMind wird nicht unterstützt — exportiere zuerst aus XMind nach OPML.
+- Das native `.xmind`-Format von XMind wird nicht unterstützt. Exportiere zuerst aus XMind nach OPML.
 - KI-Erstellung (Map aus einem Thema, Karten aus einer Map) ist in v1 nicht verfügbar.
 
 ## Verwandt
 
-- [Kartentypen](/documentation/cards/card-types/) — basic, cloze, input, MCQ
-- [Grenzen und Kontingente](/documentation/help/limits/) — was jeder Plan enthält
+- [Kartentypen](/documentation/cards/card-types/): basic, cloze, input, MCQ
+- [Grenzen und Kontingente](/documentation/help/limits/): was jeder Plan enthält

@@ -34,7 +34,7 @@
   },
   "cloze": {
     "previewAlt": "Voorbeeld: elke kaart verbergt één regel van de lijst",
-    "caption": "5 regels worden 5 kaarten — elke verbergt er één"
+    "caption": "5 regels worden 5 kaarten, elke verbergt er één"
   },
   "textColor": {
     "label": "Tekstkleur",
@@ -42,7 +42,7 @@
   },
   "textAlign": {
     "label": "Tekstuitlijning",
-    "description": "Stelt de tekstuitlijning op je gegenereerde kaarten in. De standaard behoudt de uitlijning van het sjabloon — kies Links om aan te sluiten op je Notion-tekst."
+    "description": "Stelt de tekstuitlijning op je gegenereerde kaarten in. De standaard behoudt de uitlijning van het sjabloon. Kies Links om aan te sluiten op je Notion-tekst."
   },
   "fontSize": {
     "label": "Lettergrootte",

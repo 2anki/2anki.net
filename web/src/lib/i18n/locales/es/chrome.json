@@ -34,7 +34,7 @@
   },
   "cloze": {
     "previewAlt": "Vista previa: cada tarjeta oculta una línea de la lista",
-    "caption": "5 líneas se convierten en 5 tarjetas — cada una oculta una"
+    "caption": "5 líneas se convierten en 5 tarjetas, cada una oculta una"
   },
   "textColor": {
     "label": "Color del texto",
@@ -42,7 +42,7 @@
   },
   "textAlign": {
     "label": "Alineación del texto",
-    "description": "Define la alineación del texto en las tarjetas generadas. El valor predeterminado mantiene la alineación de la plantilla — elige Izquierda para que coincida con tu prosa de Notion."
+    "description": "Define la alineación del texto en las tarjetas generadas. El valor predeterminado mantiene la alineación de la plantilla. Elige Izquierda para que coincida con tu prosa de Notion."
   },
   "fontSize": {
     "label": "Tamaño de fuente",

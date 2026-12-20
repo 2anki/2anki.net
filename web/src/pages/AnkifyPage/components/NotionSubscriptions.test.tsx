@@ -150,7 +150,7 @@ describe('NotionSubscriptions sync copy', () => {
 
     await waitFor(() =>
       expect(
-        screen.getByText(/last check failed — we'll try again soon/i)
+        screen.getByText(/last check failed\. we'll try again soon/i)
       ).toBeInTheDocument()
     );
   });
@@ -171,7 +171,7 @@ describe('NotionSubscriptions sync copy', () => {
 
     await waitFor(() =>
       expect(
-        screen.getByText(/paused — notion needs to be reconnected/i)
+        screen.getByText(/paused: notion needs to be reconnected/i)
       ).toBeInTheDocument()
     );
     expect(
@@ -587,7 +587,7 @@ describe('NotionSubscriptions sync copy', () => {
     );
 
     expect(
-      await screen.findByText(/needs a decision — see banner above/i)
+      await screen.findByText(/needs a decision\. see banner above/i)
     ).toBeInTheDocument();
   });
 
@@ -821,7 +821,7 @@ describe('NotionSubscriptions sync copy', () => {
 
     await waitFor(() =>
       expect(
-        screen.getByText(/anki client offline — will retry next tick/i)
+        screen.getByText(/anki client offline\. will retry next tick/i)
       ).toBeInTheDocument()
     );
     expect(screen.queryByText(/last check failed/i)).not.toBeInTheDocument();
@@ -876,7 +876,7 @@ describe('NotionSubscriptions sync copy', () => {
 
     await waitFor(() =>
       expect(
-        screen.getByText(/last check failed — we'll try again soon/i)
+        screen.getByText(/last check failed\. we'll try again soon/i)
       ).toBeInTheDocument()
     );
     expect(screen.queryByText(/anki client offline/i)).not.toBeInTheDocument();
@@ -901,7 +901,7 @@ describe('NotionSubscriptions sync copy', () => {
 
     await waitFor(() =>
       expect(
-        screen.getByText(/last check failed — we'll try again soon/i)
+        screen.getByText(/last check failed\. we'll try again soon/i)
       ).toBeInTheDocument()
     );
     expect(screen.queryByText(/next export at/i)).not.toBeInTheDocument();

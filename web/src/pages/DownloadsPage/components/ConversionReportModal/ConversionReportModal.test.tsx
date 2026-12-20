@@ -114,7 +114,7 @@ describe('ConversionReportModal', () => {
 
     expect(
       await screen.findByText(
-        "This deck is over 100 MB. AnkiWeb won't sync files that large — it still imports into Anki on your computer."
+        "This deck is over 100 MB. AnkiWeb won't sync files that large. It still imports into Anki on your computer."
       )
     ).toBeInTheDocument();
     expect(screen.getByText('Note')).toBeInTheDocument();
@@ -247,7 +247,7 @@ describe('ConversionReportModal', () => {
     render(<ConversionReportModal job={buildJob()} onClose={vi.fn()} />);
 
     expect(
-      await screen.findByText('Nothing was skipped — the whole page converted.')
+      await screen.findByText('Nothing was skipped: the whole page converted.')
     ).toBeInTheDocument();
   });
 
@@ -288,7 +288,7 @@ describe('ConversionReportModal', () => {
     render(<ConversionReportModal job={buildJob()} onClose={vi.fn()} />);
 
     expect(
-      await screen.findByText('Nothing was skipped — the whole page converted.')
+      await screen.findByText('Nothing was skipped: the whole page converted.')
     ).toBeInTheDocument();
   });
 

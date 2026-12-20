@@ -29,13 +29,13 @@
     "scopeGeneric": "no seu workspace do Notion",
     "noMatch": "Nenhuma página corresponde a “{{query}}” {{scope}}",
     "noneFound": "Nenhuma página encontrada {{scope}}",
-    "emptyBodyPrefix": "Tente outro termo de busca, ou confira se a página está compartilhada com a integração do 2anki — veja as ",
+    "emptyBodyPrefix": "Tente outro termo de busca, ou confira se a página está compartilhada com a integração do 2anki. Veja as ",
     "sharingLink": "configurações de compartilhamento do Notion",
     "emptyBodySuffix": "."
   },
   "entry": {
-    "remaking": "Refazendo seu baralho — ",
-    "added": "Adicionado a Meus baralhos — ",
+    "remaking": "Refazendo seu baralho: ",
+    "added": "Adicionado a Meus baralhos: ",
     "view": "ver",
     "paywallText": "Plano grátis — uma conversão por vez.",
     "upgrade": "Fazer upgrade",

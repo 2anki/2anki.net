@@ -670,7 +670,7 @@
       "blocksSkipped_other": "{{count}} blocks skipped",
       "structureGuessed": "Structure guessed",
       "columnsGuessed": "Columns guessed",
-      "sharedTooltip": "Shared — click to open preview",
+      "sharedTooltip": "Shared: click to open preview",
       "imagesMissing": "Images missing"
     },
     "done": "Done",
@@ -708,7 +708,7 @@
       "collapseImageNote": "Collapse image note",
       "showImageNote": "Show image note"
     },
-    "restartExhausted": "Restarting didn't fix it — this keeps failing the same way. Upload the file again to start over.",
+    "restartExhausted": "Restarting didn't fix it. This keeps failing the same way. Upload the file again to start over.",
     "restartUploadAgain": "Upload again",
     "workspaceExpired": "We only keep uploaded files for 2 hours, so this one has expired. Upload it again to convert it.",
     "emailSupport": "Email support"
@@ -736,9 +736,9 @@
     },
     "notionExpired": "Notion connection expired. Reconnect to keep converting pages.",
     "reconnectNotion": "Reconnect Notion",
-    "emptyDeckTeaching": "2anki makes a card from every Notion toggle — the toggle title becomes the question, what's inside becomes the answer. Wrap your key terms in toggles, then convert again.",
+    "emptyDeckTeaching": "2anki makes a card from every Notion toggle: the toggle title becomes the question, what's inside becomes the answer. Wrap your key terms in toggles, then convert again.",
     "togglesDocs": "See how toggles become cards",
-    "emptyDeckTeachingUpload": "No cards came out of this file. 2anki makes a card wherever it finds a clear front and back, so a document with no question-and-answer split — or a scanned PDF with no readable text — gives it nothing to pair. Structure your source into front-and-back pairs and convert again.",
+    "emptyDeckTeachingUpload": "No cards came out of this file. 2anki makes a card wherever it finds a clear front and back, so a document with no question-and-answer split, or a scanned PDF with no readable text, gives it nothing to pair. Structure your source into front-and-back pairs and convert again.",
     "uploadFormatsDocs": "See supported formats",
     "ambiguousColumns": "This database has more than two columns. Pick which column should be the front and back of each card.",
     "mapColumns": "Map columns",
@@ -785,15 +785,15 @@
     },
     "producer": {
       "title": "Tell us what you need",
-      "lead": "We're exploring tools for people who make Anki decks for others. There's nothing to buy yet — answer two questions and we'll come to you first if we build it.",
+      "lead": "We're exploring tools for people who make Anki decks for others. There's nothing to buy yet. Answer two questions and we'll come to you first if we build it.",
       "purposeLabel": "What are you making decks for?",
       "purposePlaceholder": "e.g. MCAT tutoring, a Spanish course I sell, my biology class",
       "teamLabel": "How many people will use them?",
       "submit": "Join the early-access list",
       "thanksTitle": "You're on the list",
-      "thanksBody": "Thanks. There's no teams product yet — we're still deciding whether to build it. If we do, you'll be among the first to try it.",
+      "thanksBody": "Thanks. There's no teams product yet. We're still deciding whether to build it. If we do, you'll be among the first to try it.",
       "done": "Done",
-      "errSubmit": "Couldn't save that — check your connection and try again.",
+      "errSubmit": "Couldn't save that. Check your connection and try again.",
       "close": "Close",
       "chooseOne": "Choose one",
       "teamJustMe": "Just me",
@@ -845,7 +845,7 @@
       "toggleOpen": "Open nested toggles",
       "toggleClose": "Close nested toggles",
       "removeNumberingLabel": "Remove numbering from deck names",
-      "removeNumberingHelp": "Removes a leading number like “3. ” or “03 - ” from deck and sub-deck names. Off by default — titles like 3D Anatomy that only start with a number are never changed."
+      "removeNumberingHelp": "Removes a leading number like “3. ” or “03 - ” from deck and sub-deck names. Off by default. Titles like 3D Anatomy that only start with a number are never changed."
     },
     "groups": {
       "content": "Content",
@@ -871,7 +871,7 @@
       "intro": "Controls how much AI puts on each card. Bigger cards mean fewer cards from the same material.",
       "shortDesc": "1 fact per card, ~80 characters per answer. Best for vocabulary, dates, formulas.",
       "mediumDesc": "1–2 facts per card, ~160 characters per answer. Good default for most notes.",
-      "detailedDesc": "3–4 facts per card, ~320 characters per answer. Fewer, fuller cards — good for concepts you want to review together."
+      "detailedDesc": "3–4 facts per card, ~320 characters per answer. Fewer, fuller cards, good for concepts you want to review together."
     },
     "cardStyle": {
       "heading": "Card style",
@@ -890,7 +890,7 @@
       "aria": "Enable multiple choice questions",
       "off": "Off",
       "on": "On",
-      "introPrefix": "Photo to deck and the AI chat generate MCQ when this is on. You can also write them yourself with the MCQ syntax — see the ",
+      "introPrefix": "Photo to deck and the AI chat generate MCQ when this is on. You can also write them yourself with the MCQ syntax. See the ",
       "introDocs": "docs",
       "introSuffix": ".",
       "readAloud": "Read aloud",
@@ -907,13 +907,13 @@
       "off": "Off",
       "showAll": "Show the whole list",
       "windowed": "Show nearby lines only",
-      "intro": "Turn a list, poem, or quote into a set of cards that hide one line at a time. Best for ordered things you recite — steps, lyrics, or a passage you're learning by heart.",
+      "intro": "Turn a list, poem, or quote into a set of cards that hide one line at a time. Best for ordered things you recite: steps, lyrics, or a passage you're learning by heart.",
       "showAllDesc": "each card hides one item; the rest stays visible as context.",
       "windowedDesc": "each card hides one item; only the lines just before and after stay visible."
     },
     "gated": {
       "groupClozeHeading": "Group cloze blanks per toggle",
-      "groupClozeHelp": "When one Notion toggle holds several :: blanks, put them all on a single card and reveal them together. Off by default — each :: makes its own card.",
+      "groupClozeHelp": "When one Notion toggle holds several :: blanks, put them all on a single card and reveal them together. Off by default: each :: makes its own card.",
       "inlineCodeHeading": "Inline code toggles become cloze",
       "inlineCodeHelp": "When a toggle's contents contain inline code, hide the code as a cloze and use the toggle header as the hint. Works only when Cloze deletion is on.",
       "nestedClozeHeading": "Nested toggles with inline code become their own cards",
@@ -934,7 +934,7 @@
       "sideBoth": "Both",
       "noVoiceHint": "If your Anki device has no installed voice for the picked language, the audio stays silent.",
       "removeMp3": "Remove MP3 links from audio files",
-      "removeMp3Hint": "Hides raw MP3 URLs that appear as visible text on cards. Embedded audio still plays — only the visible link is stripped."
+      "removeMp3Hint": "Hides raw MP3 URLs that appear as visible text on cards. Embedded audio still plays: only the visible link is stripped."
     },
     "tts": {
       "dontSpeak": "Don't speak"

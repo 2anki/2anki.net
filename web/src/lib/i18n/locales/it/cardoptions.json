@@ -47,11 +47,11 @@
     },
     "group-cloze-per-toggle": {
       "label": "Raggruppa le cloze per toggle",
-      "description": "Quando un toggle di Notion contiene più spazi ::, mettili tutti su un'unica carta e rivelali insieme. Disattivato di default — ogni :: crea la sua carta."
+      "description": "Quando un toggle di Notion contiene più spazi ::, mettili tutti su un'unica carta e rivelali insieme. Disattivato di default: ogni :: crea la sua carta."
     },
     "remove-deck-name-numbering": {
       "label": "Rimuovi la numerazione dai nomi dei mazzi",
-      "description": "Rimuove un numero iniziale come \"3. \" o \"03 - \" dai nomi di mazzi e sotto-mazzi. Disattivato di default — i titoli come 3D Anatomy che iniziano solo con un numero non vengono mai modificati."
+      "description": "Rimuove un numero iniziale come \"3. \" o \"03 - \" dai nomi di mazzi e sotto-mazzi. Disattivato di default. I titoli come 3D Anatomy che iniziano solo con un numero non vengono mai modificati."
     },
     "enable-input": {
       "label": "Tratta il grassetto come risposta da digitare",
@@ -95,7 +95,7 @@
     },
     "pdf-page-pairs": {
       "label": "Due pagine fanno una carta",
-      "description": "Per i PDF impaginati con prima il fronte e poi il retro — la pagina 1 è il fronte della carta, la pagina 2 il retro. 2anki trasforma ogni 2 pagine in una carta immagine."
+      "description": "Per i PDF impaginati con prima il fronte e poi il retro: la pagina 1 è il fronte della carta, la pagina 2 il retro. 2anki trasforma ogni 2 pagine in una carta immagine."
     },
     "download-pdfs": {
       "label": "Scarica i PDF come media di Anki",

@@ -34,7 +34,7 @@
   },
   "cloze": {
     "previewAlt": "Aperçu : chaque carte masque une ligne de la liste",
-    "caption": "5 lignes deviennent 5 cartes — chacune en masque une"
+    "caption": "5 lignes deviennent 5 cartes, chacune en masque une"
   },
   "textColor": {
     "label": "Couleur du texte",
@@ -42,7 +42,7 @@
   },
   "textAlign": {
     "label": "Alignement du texte",
-    "description": "Définit l'alignement du texte sur vos cartes générées. La valeur par défaut conserve l'alignement du modèle — choisissez Gauche pour correspondre à votre prose Notion."
+    "description": "Définit l'alignement du texte sur vos cartes générées. La valeur par défaut conserve l'alignement du modèle. Choisissez Gauche pour correspondre à votre prose Notion."
   },
   "fontSize": {
     "label": "Taille de police",

@@ -128,9 +128,9 @@ function RetentionWorkload() {
   const curve = `M ${points.join(' L ')}`;
 
   const markers: { r: number; label: string }[] = [
-    { r: 0.85, label: '0.85 — lighter' },
-    { r: 0.9, label: '0.90 — default' },
-    { r: 0.95, label: '0.95 — heavier' },
+    { r: 0.85, label: '0.85, lighter' },
+    { r: 0.9, label: '0.90, default' },
+    { r: 0.95, label: '0.95, heavier' },
   ];
 
   return (

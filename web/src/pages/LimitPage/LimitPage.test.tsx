@@ -617,7 +617,7 @@ describe('LimitPage — anonymous variant', () => {
     renderPage(['/limit?kind=anonymous']);
     expect(
       screen.getByText(
-        "We didn't keep your file — drop it in again after signing in."
+        "We didn't keep your file. Drop it in again after signing in."
       )
     ).toBeInTheDocument();
     expect(screen.queryByText(/wasn't uploaded/)).not.toBeInTheDocument();
@@ -674,7 +674,7 @@ describe('LimitPage — anonymous Day Pass card variant', () => {
     ).toBeInTheDocument();
     expect(
       screen.getByText(
-        "We didn't keep your file — drop it in again after signing in."
+        "We didn't keep your file. Drop it in again after signing in."
       )
     ).toBeInTheDocument();
   });
@@ -831,7 +831,7 @@ describe('LimitPage — pass-first wall', () => {
     renderPage(['/limit?kind=anonymous&cards=184']);
     expect(
       screen.getByText(
-        "We didn't keep your file — drop it in again after signing in."
+        "We didn't keep your file. Drop it in again after signing in."
       )
     ).toBeInTheDocument();
   });

@@ -7,7 +7,7 @@ Hilf uns, 2anki.net zu verbessern, indem du einen Fehlerbericht einreichst. Du k
 
 ## Bevor du meldest
 
-Wenn der Fehler eine fehlgeschlagene Konvertierung ist, besuche die [/debug](/debug)-Seite und aktiviere **Share files when a conversion fails**. Das ist standardmäßig aus, um deine Notizen privat zu halten, aber mit aktivierter Option schickt der nächste fehlgeschlagene Upload die Datei und die Fehlerdetails direkt an unser Postfach — kein Hin und Her nötig. Schalte es wieder aus, sobald das Problem behoben ist.
+Wenn der Fehler eine fehlgeschlagene Konvertierung ist, besuche die [/debug](/debug)-Seite und aktiviere **Share files when a conversion fails**. Das ist standardmäßig aus, um deine Notizen privat zu halten, aber mit aktivierter Option schickt der nächste fehlgeschlagene Upload die Datei und die Fehlerdetails direkt an unser Postfach, kein Hin und Her nötig. Schalte es wieder aus, sobald das Problem behoben ist.
 
 Nutze die Vorlage unten.
 
@@ -47,4 +47,4 @@ Falls zutreffend, füge Screenshots oder eine kurze Bildschirmaufnahme bei.
 
 ## Zusätzlicher Kontext
 
-Alles andere, was uns helfen könnte, das Problem zu reproduzieren — Upload-IDs, Dateigrößen, ob die Claude-KI-Generierung aktiviert war, usw.
+Alles andere, was uns helfen könnte, das Problem zu reproduzieren: Upload-IDs, Dateigrößen, ob die Claude-KI-Generierung aktiviert war, usw.

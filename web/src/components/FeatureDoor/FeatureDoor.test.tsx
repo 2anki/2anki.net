@@ -36,14 +36,14 @@ describe('FeatureDoor', () => {
       expect(recordFeatureInterest).toHaveBeenCalledWith('study_reminders');
     });
     expect(
-      await screen.findByText("Noted — we'll tell you if we build it.")
+      await screen.findByText("Noted. We'll tell you if we build it.")
     ).toBeInTheDocument();
   });
 
   it('posts the optional comment as a second interest record', async () => {
     render(<FeatureDoor featureKey="deck_folders" title="Deck folders" />);
     fireEvent.click(screen.getByRole('button', { name: "I'd use this" }));
-    await screen.findByText("Noted — we'll tell you if we build it.");
+    await screen.findByText("Noted. We'll tell you if we build it.");
     fireEvent.change(screen.getByLabelText('What would make it useful?'), {
       target: { value: 'nesting by course' },
     });
@@ -55,7 +55,7 @@ describe('FeatureDoor', () => {
       );
     });
     expect(
-      await screen.findByText('Thanks — added to the note.')
+      await screen.findByText('Thanks. Added to the note.')
     ).toBeInTheDocument();
   });
 
@@ -64,9 +64,9 @@ describe('FeatureDoor', () => {
       <FeatureDoor featureKey="study_reminders" title="Study reminders" />
     );
     fireEvent.click(screen.getByRole('button', { name: "I'd use this" }));
-    await screen.findByText("Noted — we'll tell you if we build it.");
+    await screen.findByText("Noted. We'll tell you if we build it.");
     fireEvent.click(screen.getByRole('button', { name: 'Send' }));
-    await screen.findByText('Thanks — added to the note.');
+    await screen.findByText('Thanks. Added to the note.');
     expect(recordFeatureInterest).toHaveBeenCalledTimes(1);
   });
 
@@ -91,7 +91,7 @@ describe('FeatureDoor', () => {
       expect(recordFeatureInterest).toHaveBeenCalledTimes(2);
     });
     expect(
-      await screen.findByText("Noted — we'll tell you if we build it.")
+      await screen.findByText("Noted. We'll tell you if we build it.")
     ).toBeInTheDocument();
   });
 });

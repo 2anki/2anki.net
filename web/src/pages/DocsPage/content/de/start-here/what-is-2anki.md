@@ -18,7 +18,7 @@ Die vollständige Liste mit Grenzen und Eigenheiten findest du unter [Dateiforma
 
 ## Was du zurückbekommst
 
-Eine standardmäßige Anki-`.apkg`-Datei. Öffne sie auf Anki Desktop, AnkiMobile, AnkiDroid oder AnkiWeb — siehe [Öffne dein Deck in Anki](/documentation/start-here/open-in-anki/).
+Eine standardmäßige Anki-`.apkg`-Datei. Öffne sie auf Anki Desktop, AnkiMobile, AnkiDroid oder AnkiWeb. Siehe [Öffne dein Deck in Anki](/documentation/start-here/open-in-anki/).
 
 2anki funktioniert in jedem Browser, und es gibt eine native App für iPhone, iPad und Mac. Sie ist im App Store kostenlos herunterzuladen, bietet In-App-Käufe und konvertiert Markdown-Dateien, PDFs, Notion-Exporte, CSV, OPML und Kindle-Markierungen auf dem Gerät. Siehe [2anki für iPhone, iPad und Mac](/app/).
 
@@ -34,7 +34,7 @@ Im Deck:
 
 **Datei hochladen.** Kein Konto nötig. Gut für PDFs, Foliensammlungen, Markdown-Vaults oder eine einmalige CSV. Anleitung: [Stattdessen eine Datei hochladen](/documentation/start-here/upload-a-file/).
 
-**Auto Sync.** Kostenpflichtig und gerade nicht erhältlich. Verbinde Notion einmal, und 2anki prüft deine Seiten alle 5 Minuten — Änderungen in Notion fließen automatisch in einen gehosteten Anki-Container, ohne manuellen Re-Export. Nutze das, wenn du täglich lernst und deine Notizen zwischen den Sitzungen aktualisierst. Anleitung: [Wie Sync funktioniert](/documentation/sync/how-it-works/).
+**Auto Sync.** Kostenpflichtig und gerade nicht erhältlich. Verbinde Notion einmal, und 2anki prüft deine Seiten alle 5 Minuten. Änderungen in Notion fließen automatisch in einen gehosteten Anki-Container, ohne manuellen Re-Export. Nutze das, wenn du täglich lernst und deine Notizen zwischen den Sitzungen aktualisierst. Anleitung: [Wie Sync funktioniert](/documentation/sync/how-it-works/).
 
 ## Kostenlos und kostenpflichtig
 

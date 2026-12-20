@@ -7,7 +7,7 @@ Help us improve 2anki.net by filing a bug report. You can submit it publicly on 
 
 ## Before you report
 
-If the bug is a failed conversion, visit the [/debug](/debug) page and enable **Share files when a conversion fails**. This is off by default to keep your notes private, but with it enabled the next failed upload will send the file and error details straight to our inbox — no back-and-forth needed. Turn it back off once the issue is fixed.
+If the bug is a failed conversion, visit the [/debug](/debug) page and enable **Share files when a conversion fails**. This is off by default to keep your notes private, but with it enabled the next failed upload will send the file and error details straight to our inbox. No back-and-forth needed. Turn it back off once the issue is fixed.
 
 Use the template below.
 
@@ -47,4 +47,4 @@ If applicable, attach screenshots or a short screen recording.
 
 ## Additional context
 
-Anything else that might help us reproduce the issue — upload IDs, file sizes, whether Claude AI generation was enabled, etc.
+Anything else that might help us reproduce the issue: upload IDs, file sizes, whether Claude AI generation was enabled, etc.

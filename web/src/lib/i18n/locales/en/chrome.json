@@ -34,7 +34,7 @@
   },
   "cloze": {
     "previewAlt": "Preview: each card hides one line of the list",
-    "caption": "5 lines become 5 cards — each hides one"
+    "caption": "5 lines become 5 cards, each hides one"
   },
   "textColor": {
     "label": "Text color",
@@ -42,7 +42,7 @@
   },
   "textAlign": {
     "label": "Text alignment",
-    "description": "Sets the text alignment on your generated cards. Default keeps the template alignment — pick Left to match your Notion prose."
+    "description": "Sets the text alignment on your generated cards. Default keeps the template alignment. Pick Left to match your Notion prose."
   },
   "fontSize": {
     "label": "Font size",

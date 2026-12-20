@@ -670,7 +670,7 @@
       "blocksSkipped_other": "{{count}} blocs ignorés",
       "structureGuessed": "Structure devinée",
       "columnsGuessed": "Colonnes devinées",
-      "sharedTooltip": "Partagé — clique pour ouvrir l'aperçu",
+      "sharedTooltip": "Partagé : clique pour ouvrir l'aperçu",
       "imagesMissing": "Images manquantes"
     },
     "done": "Terminé",
@@ -708,7 +708,7 @@
       "collapseImageNote": "Réduire la note sur les images",
       "showImageNote": "Afficher la note sur les images"
     },
-    "restartExhausted": "Le redémarrage n'a rien changé — la conversion échoue toujours de la même façon. Téléverse à nouveau le fichier pour repartir de zéro.",
+    "restartExhausted": "Le redémarrage n'a rien changé. La conversion échoue toujours de la même façon. Téléverse à nouveau le fichier pour repartir de zéro.",
     "restartUploadAgain": "Téléverser à nouveau",
     "workspaceExpired": "Nous ne conservons les fichiers téléversés que 2 heures, celui-ci a donc expiré. Téléverse-le à nouveau pour le convertir.",
     "emailSupport": "Écrire au support"
@@ -736,9 +736,9 @@
     },
     "notionExpired": "La connexion Notion a expiré. Reconnecte-toi pour continuer à convertir des pages.",
     "reconnectNotion": "Reconnecter Notion",
-    "emptyDeckTeaching": "2anki crée une carte à partir de chaque bascule Notion — le titre de la bascule devient la question, le contenu devient la réponse. Enveloppe tes termes clés dans des bascules, puis convertis à nouveau.",
+    "emptyDeckTeaching": "2anki crée une carte à partir de chaque bascule Notion : le titre de la bascule devient la question, le contenu devient la réponse. Enveloppe tes termes clés dans des bascules, puis convertis à nouveau.",
     "togglesDocs": "Découvre comment les bascules deviennent des cartes",
-    "emptyDeckTeachingUpload": "Aucune carte n'est sortie de ce fichier. 2anki crée une carte partout où il trouve un recto et un verso clairs : un document sans séparation question-réponse — ou un PDF scanné sans texte lisible — ne lui donne rien à associer. Structure ta source en paires recto-verso, puis convertis à nouveau.",
+    "emptyDeckTeachingUpload": "Aucune carte n'est sortie de ce fichier. 2anki crée une carte partout où il trouve un recto et un verso clairs : un document sans séparation question-réponse, ou un PDF scanné sans texte lisible, ne lui donne rien à associer. Structure ta source en paires recto-verso, puis convertis à nouveau.",
     "uploadFormatsDocs": "Voir les formats pris en charge",
     "ambiguousColumns": "Cette base de données a plus de deux colonnes. Choisis quelle colonne doit être le recto et le verso de chaque carte.",
     "mapColumns": "Associer les colonnes",
@@ -785,15 +785,15 @@
     },
     "producer": {
       "title": "Dis-nous ce dont tu as besoin",
-      "lead": "Nous explorons des outils pour les personnes qui créent des paquets Anki pour les autres. Il n'y a rien à acheter pour l'instant — réponds à deux questions et nous viendrons te voir en premier si nous le construisons.",
+      "lead": "Nous explorons des outils pour les personnes qui créent des paquets Anki pour les autres. Il n'y a rien à acheter pour l'instant. Réponds à deux questions et nous viendrons te voir en premier si nous le construisons.",
       "purposeLabel": "Pour quoi crées-tu des paquets ?",
       "purposePlaceholder": "ex. tutorat MCAT, un cours d'espagnol que je vends, ma classe de biologie",
       "teamLabel": "Combien de personnes les utiliseront ?",
       "submit": "Rejoindre la liste d'accès anticipé",
       "thanksTitle": "Tu es sur la liste",
-      "thanksBody": "Merci. Il n'y a pas encore de produit pour les équipes — nous hésitons encore à le construire. Si nous le faisons, tu seras parmi les premiers à l'essayer.",
+      "thanksBody": "Merci. Il n'y a pas encore de produit pour les équipes. Nous hésitons encore à le construire. Si nous le faisons, tu seras parmi les premiers à l'essayer.",
       "done": "Terminé",
-      "errSubmit": "Impossible d'enregistrer — vérifie ta connexion et réessaie.",
+      "errSubmit": "Impossible d'enregistrer. Vérifie ta connexion et réessaie.",
       "close": "Fermer",
       "chooseOne": "Choisis-en un",
       "teamJustMe": "Juste moi",
@@ -845,7 +845,7 @@
       "toggleOpen": "Ouvrir les bascules imbriquées",
       "toggleClose": "Fermer les bascules imbriquées",
       "removeNumberingLabel": "Supprimer la numérotation des noms de paquets",
-      "removeNumberingHelp": "Supprime un numéro en début de nom comme “3. ” ou “03 - ” dans les noms de paquets et de sous-paquets. Désactivé par défaut — les titres comme 3D Anatomy qui commencent seulement par un chiffre ne sont jamais modifiés."
+      "removeNumberingHelp": "Supprime un numéro en début de nom comme “3. ” ou “03 - ” dans les noms de paquets et de sous-paquets. Désactivé par défaut. Les titres comme 3D Anatomy qui commencent seulement par un chiffre ne sont jamais modifiés."
     },
     "groups": {
       "content": "Contenu",
@@ -890,7 +890,7 @@
       "aria": "Activer les questions à choix multiple",
       "off": "Désactivé",
       "on": "Activé",
-      "introPrefix": "Photo vers paquet et le chat IA génèrent des QCM quand c'est activé. Tu peux aussi les écrire toi-même avec la syntaxe QCM — voir les ",
+      "introPrefix": "Photo vers paquet et le chat IA génèrent des QCM quand c'est activé. Tu peux aussi les écrire toi-même avec la syntaxe QCM. Voir les ",
       "introDocs": "docs",
       "introSuffix": ".",
       "readAloud": "Lecture à voix haute",
@@ -907,13 +907,13 @@
       "off": "Désactivé",
       "showAll": "Afficher toute la liste",
       "windowed": "Afficher seulement les lignes voisines",
-      "intro": "Transforme une liste, un poème ou une citation en un jeu de cartes qui masquent une ligne à la fois. Idéal pour les choses ordonnées que tu récites — étapes, paroles, ou un passage que tu apprends par cœur.",
+      "intro": "Transforme une liste, un poème ou une citation en un jeu de cartes qui masquent une ligne à la fois. Idéal pour les choses ordonnées que tu récites : étapes, paroles, ou un passage que tu apprends par cœur.",
       "showAllDesc": "chaque carte masque un élément ; le reste reste visible comme contexte.",
       "windowedDesc": "chaque carte masque un élément ; seules les lignes juste avant et après restent visibles."
     },
     "gated": {
       "groupClozeHeading": "Grouper les trous de cloze par bascule",
-      "groupClozeHelp": "Quand une bascule Notion contient plusieurs trous ::, mets-les tous sur une seule carte et révèle-les ensemble. Désactivé par défaut — chaque :: crée sa propre carte.",
+      "groupClozeHelp": "Quand une bascule Notion contient plusieurs trous ::, mets-les tous sur une seule carte et révèle-les ensemble. Désactivé par défaut : chaque :: crée sa propre carte.",
       "inlineCodeHeading": "Les bascules de code en ligne deviennent des cloze",
       "inlineCodeHelp": "Quand le contenu d'une bascule contient du code en ligne, masque le code comme un cloze et utilise l'en-tête de la bascule comme indice. Fonctionne uniquement quand le Cloze est activé.",
       "nestedClozeHeading": "Les bascules imbriquées avec du code en ligne deviennent leurs propres cartes",
@@ -934,7 +934,7 @@
       "sideBoth": "Les deux",
       "noVoiceHint": "Si ton appareil Anki n'a aucune voix installée pour la langue choisie, l'audio reste silencieux.",
       "removeMp3": "Retirer les liens MP3 des fichiers audio",
-      "removeMp3Hint": "Masque les URL MP3 brutes qui apparaissent en texte visible sur les cartes. L'audio intégré continue de jouer — seul le lien visible est retiré."
+      "removeMp3Hint": "Masque les URL MP3 brutes qui apparaissent en texte visible sur les cartes. L'audio intégré continue de jouer : seul le lien visible est retiré."
     },
     "tts": {
       "dontSpeak": "Ne pas lire"

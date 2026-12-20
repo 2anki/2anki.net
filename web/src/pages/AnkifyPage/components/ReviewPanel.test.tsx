@@ -240,7 +240,7 @@ describe('ReviewPanel', () => {
 
     expect(
       await screen.findByText(
-        'Nothing to study in this deck right now — no due or new cards.'
+        'Nothing to study in this deck right now: no due or new cards.'
       )
     ).toBeInTheDocument();
   });
@@ -258,7 +258,7 @@ describe('ReviewPanel', () => {
 
     fireEvent.click(await screen.findByRole('button', { name: 'Review' }));
     await screen.findByText(
-      'Nothing to study in this deck right now — no due or new cards.'
+      'Nothing to study in this deck right now: no due or new cards.'
     );
 
     fireEvent.click(screen.getByRole('button', { name: 'Back to decks' }));

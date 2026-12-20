@@ -670,7 +670,7 @@
       "blocksSkipped_other": "{{count}} blocchi saltati",
       "structureGuessed": "Struttura dedotta",
       "columnsGuessed": "Colonne dedotte",
-      "sharedTooltip": "Condiviso — clicca per aprire l'anteprima",
+      "sharedTooltip": "Condiviso: clicca per aprire l'anteprima",
       "imagesMissing": "Immagini mancanti"
     },
     "done": "Fatto",
@@ -736,9 +736,9 @@
     },
     "notionExpired": "La connessione a Notion è scaduta. Riconnettiti per continuare a convertire le pagine.",
     "reconnectNotion": "Riconnetti Notion",
-    "emptyDeckTeaching": "2anki crea una carta da ogni toggle di Notion — il titolo del toggle diventa la domanda, il contenuto diventa la risposta. Racchiudi i termini chiave nei toggle, poi converti di nuovo.",
+    "emptyDeckTeaching": "2anki crea una carta da ogni toggle di Notion: il titolo del toggle diventa la domanda, il contenuto diventa la risposta. Racchiudi i termini chiave nei toggle, poi converti di nuovo.",
     "togglesDocs": "Scopri come i toggle diventano carte",
-    "emptyDeckTeachingUpload": "Da questo file non è uscita nessuna carta. 2anki crea una carta ovunque trovi un fronte e un retro chiari, quindi un documento senza separazione tra domanda e risposta — o un PDF scansionato senza testo leggibile — non gli dà niente da abbinare. Struttura la tua fonte in coppie fronte-retro e converti di nuovo.",
+    "emptyDeckTeachingUpload": "Da questo file non è uscita nessuna carta. 2anki crea una carta ovunque trovi un fronte e un retro chiari, quindi un documento senza separazione tra domanda e risposta, o un PDF scansionato senza testo leggibile, non gli dà niente da abbinare. Struttura la tua fonte in coppie fronte-retro e converti di nuovo.",
     "uploadFormatsDocs": "Vedi i formati supportati",
     "ambiguousColumns": "Questo database ha più di due colonne. Scegli quale colonna deve essere il fronte e quale il retro di ogni carta.",
     "mapColumns": "Mappa le colonne",
@@ -785,15 +785,15 @@
     },
     "producer": {
       "title": "Dicci di cosa hai bisogno",
-      "lead": "Stiamo esplorando strumenti per chi crea mazzi Anki per gli altri. Non c'è ancora niente da acquistare — rispondi a due domande e ti contatteremo per primo se lo realizziamo.",
+      "lead": "Stiamo esplorando strumenti per chi crea mazzi Anki per gli altri. Non c'è ancora niente da acquistare. Rispondi a due domande e ti contatteremo per primo se lo realizziamo.",
       "purposeLabel": "Per cosa stai creando i mazzi?",
       "purposePlaceholder": "es. ripetizioni per l'MCAT, un corso di spagnolo che vendo, la mia classe di biologia",
       "teamLabel": "Quante persone li useranno?",
       "submit": "Iscriviti alla lista per l'accesso anticipato",
       "thanksTitle": "Sei nella lista",
-      "thanksBody": "Grazie. Non esiste ancora un prodotto per i team — stiamo ancora decidendo se realizzarlo. Se lo faremo, sarai tra i primi a provarlo.",
+      "thanksBody": "Grazie. Non esiste ancora un prodotto per i team. Stiamo ancora decidendo se realizzarlo. Se lo faremo, sarai tra i primi a provarlo.",
       "done": "Fatto",
-      "errSubmit": "Non siamo riusciti a salvarlo — controlla la connessione e riprova.",
+      "errSubmit": "Non siamo riusciti a salvarlo. Controlla la connessione e riprova.",
       "close": "Chiudi",
       "chooseOne": "Scegline una",
       "teamJustMe": "Solo io",
@@ -845,7 +845,7 @@
       "toggleOpen": "Apri i toggle annidati",
       "toggleClose": "Chiudi i toggle annidati",
       "removeNumberingLabel": "Rimuovi la numerazione dai nomi dei mazzi",
-      "removeNumberingHelp": "Rimuove un numero iniziale come “3. ” o “03 - ” dai nomi dei mazzi e dei sottomazzi. Disattivato per impostazione predefinita — i titoli come 3D Anatomy che iniziano solo con un numero non vengono mai modificati."
+      "removeNumberingHelp": "Rimuove un numero iniziale come “3. ” o “03 - ” dai nomi dei mazzi e dei sottomazzi. Disattivato per impostazione predefinita. I titoli come 3D Anatomy che iniziano solo con un numero non vengono mai modificati."
     },
     "groups": {
       "content": "Contenuto",
@@ -890,7 +890,7 @@
       "aria": "Attiva le domande a scelta multipla",
       "off": "Off",
       "on": "On",
-      "introPrefix": "Da foto a mazzo e la chat IA generano MCQ quando questa opzione è attiva. Puoi anche scriverle da solo con la sintassi MCQ — vedi la ",
+      "introPrefix": "Da foto a mazzo e la chat IA generano MCQ quando questa opzione è attiva. Puoi anche scriverle da solo con la sintassi MCQ. Vedi la ",
       "introDocs": "documentazione",
       "introSuffix": ".",
       "readAloud": "Leggi ad alta voce",
@@ -907,13 +907,13 @@
       "off": "Off",
       "showAll": "Mostra l'intero elenco",
       "windowed": "Mostra solo le righe vicine",
-      "intro": "Trasforma un elenco, una poesia o una citazione in una serie di carte che nascondono una riga alla volta. Ideale per cose in ordine che reciti — passaggi, testi di canzoni o un brano che stai imparando a memoria.",
+      "intro": "Trasforma un elenco, una poesia o una citazione in una serie di carte che nascondono una riga alla volta. Ideale per cose in ordine che reciti: passaggi, testi di canzoni o un brano che stai imparando a memoria.",
       "showAllDesc": "ogni carta nasconde un elemento; il resto resta visibile come contesto.",
       "windowedDesc": "ogni carta nasconde un elemento; restano visibili solo le righe subito prima e dopo."
     },
     "gated": {
       "groupClozeHeading": "Raggruppa le cloze per toggle",
-      "groupClozeHelp": "Quando un toggle di Notion contiene più spazi ::, mettili tutti su un'unica carta e rivelali insieme. Disattivato di default — ogni :: crea la sua carta.",
+      "groupClozeHelp": "Quando un toggle di Notion contiene più spazi ::, mettili tutti su un'unica carta e rivelali insieme. Disattivato di default: ogni :: crea la sua carta.",
       "inlineCodeHeading": "Il codice in linea nei toggle diventa cloze",
       "inlineCodeHelp": "Quando il contenuto di un toggle contiene codice in linea, nascondilo come cloze e usa l'intestazione del toggle come suggerimento. Funziona solo con la cancellazione cloze attiva.",
       "nestedClozeHeading": "I toggle annidati con codice in linea diventano schede a sé",
@@ -934,7 +934,7 @@
       "sideBoth": "Entrambi",
       "noVoiceHint": "Se il tuo dispositivo Anki non ha una voce installata per la lingua scelta, l'audio resta muto.",
       "removeMp3": "Rimuovi i link MP3 dai file audio",
-      "removeMp3Hint": "Nasconde gli URL MP3 grezzi che appaiono come testo visibile sulle carte. L'audio incorporato continua a suonare — viene rimosso solo il link visibile."
+      "removeMp3Hint": "Nasconde gli URL MP3 grezzi che appaiono come testo visibile sulle carte. L'audio incorporato continua a suonare: viene rimosso solo il link visibile."
     },
     "tts": {
       "dontSpeak": "Non leggere"

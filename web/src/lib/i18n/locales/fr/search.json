@@ -29,13 +29,13 @@
     "scopeGeneric": "dans ton espace de travail Notion",
     "noMatch": "Aucune page ne correspond à « {{query}} » {{scope}}",
     "noneFound": "Aucune page trouvée {{scope}}",
-    "emptyBodyPrefix": "Essaie un autre terme de recherche, ou vérifie que la page est partagée avec l'intégration 2anki — voir ",
+    "emptyBodyPrefix": "Essaie un autre terme de recherche, ou vérifie que la page est partagée avec l'intégration 2anki. Voir ",
     "sharingLink": "les paramètres de partage de Notion",
     "emptyBodySuffix": "."
   },
   "entry": {
-    "remaking": "Recréation de ton paquet — ",
-    "added": "Ajouté à Mes paquets — ",
+    "remaking": "Recréation de ton paquet : ",
+    "added": "Ajouté à Mes paquets : ",
     "view": "voir",
     "paywallText": "Offre gratuite — une conversion à la fois.",
     "upgrade": "Mettre à niveau",

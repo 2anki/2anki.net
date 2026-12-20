@@ -11,7 +11,7 @@
     },
     "serviceUnavailable": {
       "title": "Le service est injoignable pour le moment.",
-      "detail": "C'est généralement temporaire — réessaie dans un instant."
+      "detail": "C'est généralement temporaire. Réessaie dans un instant."
     },
     "rateLimited": {
       "title": "Trop de requêtes.",
@@ -93,11 +93,11 @@
       "detail": "Vérifie que la page contient du texte ou des blocs à bascule, puis exporte à nouveau."
     },
     "markdown_likely_lossy": {
-      "title": "Les exports Markdown de Notion aplatissent les bascules — ré-exporte cette page en HTML et les bascules deviennent des cartes."
+      "title": "Les exports Markdown de Notion aplatissent les bascules. Ré-exporte cette page en HTML et les bascules deviennent des cartes."
     },
     "claude_parse_failed": {
       "title": "Une erreur est survenue lors de la création de tes cartes.",
-      "detail": "Réessaie — si le problème persiste, écris à support@2anki.net."
+      "detail": "Réessaie. Si le problème persiste, écris à support@2anki.net."
     },
     "parser_crash": {
       "title": "Impossible de lire ce fichier.",

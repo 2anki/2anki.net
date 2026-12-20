@@ -1,6 +1,6 @@
 ---
 title: Drucken oder als PDF exportieren
-description: Verwandle eine .apkg in ein druckbares PDF — für Papierlernen, zum Teilen oder als Sicherung.
+description: Verwandle eine .apkg in ein druckbares PDF, für Papierlernen, zum Teilen oder als Sicherung.
 ---
 
 Das Druck-Tool unter [2anki.net/print](https://2anki.net/print/) nimmt ein bestehendes Anki-Deck (`.apkg`) und verwandelt es in ein PDF, das du drucken oder jemandem geben kannst. Nützlich für Papierlernen, zum Teilen mit einer Kommilitonin, die Anki nicht nutzt, oder um eine Papierkopie eines Decks zu behalten.
@@ -20,18 +20,18 @@ Dieses Tool liest ein Deck, nicht deine Quelle. Wenn du noch keine `.apkg` hast,
 1. Öffne [2anki.net/print](https://2anki.net/print/).
 2. Zieh deine `.apkg` auf den Ablagebereich oder klick, um eine auszuwählen.
 3. Öffne das Layout-Panel und passe das Aussehen an:
-   - **Paper size** — A4, Letter oder Legal.
-   - **Orientation** — Hoch- oder Querformat.
-   - **Margins** — Narrow, Normal oder Wide.
-   - **Background colour** — wähle eine Farbe, wenn deine Karten ein dunkles Theme nutzen und du einen hellen Druck willst, oder umgekehrt.
+   - **Paper size**: A4, Letter oder Legal.
+   - **Orientation**: Hoch- oder Querformat.
+   - **Margins**: Narrow, Normal oder Wide.
+   - **Background colour**: wähle eine Farbe, wenn deine Karten ein dunkles Theme nutzen und du einen hellen Druck willst, oder umgekehrt.
 4. Das PDF lädt herunter, sobald es fertig ist. Der Dateiname entspricht dem Deck (`MyDeck.apkg` → `MyDeck.pdf`).
 5. Öffne das PDF und drucke oder teile es.
 
 ## Was im PDF steht
 
-Das PDF zeigt die Karten in Deck-Reihenfolge. Jede Karte rendert Vorder- und Rückseite gestapelt auf der Seite, mit demselben HTML und CSS, das Anki nutzen würde. Medien (Bilder, Audio) rendern als Bild — Audio ist im Druck still, denn Papier spielt keinen Ton.
+Das PDF zeigt die Karten in Deck-Reihenfolge. Jede Karte rendert Vorder- und Rückseite gestapelt auf der Seite, mit demselben HTML und CSS, das Anki nutzen würde. Medien (Bilder, Audio) rendern als Bild: Audio ist im Druck still, denn Papier spielt keinen Ton.
 
-Kartenvorlagen mit sehr komplexem CSS rendern womöglich nicht genau so wie in Anki. Wenn eine Karte schräg aussieht, probier für den Druck eine unserer [Start-Vorlagen](/documentation/cards/templates/) — sie sind darauf ausgelegt, auf Papier sauber zu rendern.
+Kartenvorlagen mit sehr komplexem CSS rendern womöglich nicht genau so wie in Anki. Wenn eine Karte schräg aussieht, probier für den Druck eine unserer [Start-Vorlagen](/documentation/cards/templates/). Sie sind darauf ausgelegt, auf Papier sauber zu rendern.
 
 ## Datenschutz
 
@@ -45,6 +45,6 @@ Hochgeladene `.apkg`-Dateien werden innerhalb von **2 Stunden** nach dem Export 
 
 ## Verwandt
 
-- [Notiztypen und Vorlagen](/documentation/cards/templates/) — Vorlagen, die gut drucken
-- [Grenzen und Kontingente](/documentation/help/limits/) — Pläne und Speicherfenster
-- [Pläne und Pässe](/documentation/reference/plans/) — einmaliger Zugang für einen einzelnen Export
+- [Notiztypen und Vorlagen](/documentation/cards/templates/): Vorlagen, die gut drucken
+- [Grenzen und Kontingente](/documentation/help/limits/): Pläne und Speicherfenster
+- [Pläne und Pässe](/documentation/reference/plans/): einmaliger Zugang für einen einzelnen Export

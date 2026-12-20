@@ -27,8 +27,8 @@
   },
   "block": {
     "tooltipCard": "このブロックはカードになります",
-    "tooltipSkip": "スキップ — 変換されません",
-    "tooltipRecurse": "サブページとして開きます — クリックして表示",
+    "tooltipSkip": "スキップ：変換されません",
+    "tooltipRecurse": "サブページとして開きます：クリックして表示",
     "subPage": "サブページ",
     "loading": "読み込み中…",
     "loadChildrenFailed": "子要素を読み込めませんでした。",

@@ -38,7 +38,7 @@ const convertNotionToAnki: AnswerConfig = {
     'Step-by-step guide to converting Notion pages into Anki flashcard decks. Connect Notion once, paste a page link, download a .apkg file.',
   h1: 'How to convert Notion to Anki flashcards',
   intro:
-    'Notion stores your notes. Anki turns them into a review system. 2anki bridges the gap — you get a .apkg deck from any Notion page in under a minute.',
+    'Notion stores your notes. Anki turns them into a review system. 2anki bridges the gap: you get a .apkg deck from any Notion page in under a minute.',
   sections: [
     {
       heading: 'Format your Notion page for cards',
@@ -46,7 +46,7 @@ const convertNotionToAnki: AnswerConfig = {
     },
     {
       heading: 'Connect Notion and convert',
-      body: 'Sign in to 2anki, go to the upload page, and click "Connect Notion". Authorise read access once — 2anki only reads pages you select. Paste a Notion page URL, click Convert, and download the .apkg file. Open it in Anki with a double-click.',
+      body: 'Sign in to 2anki, go to the upload page, and click "Connect Notion". Authorise read access once. 2anki only reads pages you select. Paste a Notion page URL, click Convert, and download the .apkg file. Open it in Anki with a double-click.',
     },
     {
       heading: 'What comes across',
@@ -63,7 +63,7 @@ const convertNotionToAnki: AnswerConfig = {
   ],
   relatedLinks: [
     {
-      label: 'Auto Sync — automatic Notion to Anki sync',
+      label: 'Auto Sync: automatic Notion to Anki sync',
       href: '/answers/notion-to-anki-sync/?ref=ai',
     },
     { label: 'Pricing', href: '/pricing/?ref=ai' },
@@ -121,7 +121,7 @@ const pdfToAnki: AnswerConfig = {
   sections: [
     {
       heading: 'What the converter needs',
-      body: 'The PDF must have a text layer — most modern textbook exports, slide PDFs exported from PowerPoint or Keynote, and lecture notes do. Scanned images with no text layer will not produce cards. Run a scanned PDF through OCR in macOS Preview or Adobe Acrobat first.',
+      body: 'The PDF must have a text layer. Most modern textbook exports, slide PDFs exported from PowerPoint or Keynote, and lecture notes do. Scanned images with no text layer will not produce cards. Run a scanned PDF through OCR in macOS Preview or Adobe Acrobat first.',
     },
     {
       heading: 'How cards are built',
@@ -133,7 +133,7 @@ const pdfToAnki: AnswerConfig = {
     },
     {
       heading: 'Large PDFs and textbooks',
-      body: 'Large PDFs work — a whole textbook uploads fine. Big files take longer and create large decks. Uploading one chapter at a time keeps decks easier to review and share. The free plan covers 100 cards per month; the Pro plan has no card limit.',
+      body: 'Large PDFs work. A whole textbook uploads fine. Big files take longer and create large decks. Uploading one chapter at a time keeps decks easier to review and share. The free plan covers 100 cards per month; the Pro plan has no card limit.',
     },
   ],
   relatedLinks: [
@@ -157,7 +157,7 @@ const quizletToAnki: AnswerConfig = {
   sections: [
     {
       heading: 'Export your Quizlet set',
-      body: 'Open the set in Quizlet. Click the three-dot menu and choose Export. Select the tab-separated format (TSV). Save the file — it downloads as a .txt file.',
+      body: 'Open the set in Quizlet. Click the three-dot menu and choose Export. Select the tab-separated format (TSV). Save the file. It downloads as a .txt file.',
     },
     {
       heading: 'Convert and import',
@@ -165,11 +165,11 @@ const quizletToAnki: AnswerConfig = {
     },
     {
       heading: 'What carries over',
-      body: 'Terms and definitions carry over as card fronts and backs. Images embedded in a Quizlet set do not export in the standard TSV format — only text transfers. For image-heavy sets, copy the images manually into the Anki card editor after import.',
+      body: 'Terms and definitions carry over as card fronts and backs. Images embedded in a Quizlet set do not export in the standard TSV format: only text transfers. For image-heavy sets, copy the images manually into the Anki card editor after import.',
     },
     {
       heading: 'Why Anki over Quizlet',
-      body: 'Anki uses the SM-2 spaced repetition algorithm, which schedules cards based on how well you remember them. This means you review difficult cards more often and easy cards less often — more efficient than fixed review cycles. Anki works offline, syncs across devices via AnkiWeb, and the core app is free.',
+      body: 'Anki uses the SM-2 spaced repetition algorithm, which schedules cards based on how well you remember them. This means you review difficult cards more often and easy cards less often, more efficient than fixed review cycles. Anki works offline, syncs across devices via AnkiWeb, and the core app is free.',
     },
   ],
   relatedLinks: [
@@ -189,24 +189,24 @@ const fsrsExplained: AnswerConfig = {
     'FSRS is the modern spaced repetition algorithm available in Anki since 23.10. If a card you just answered is scheduled 17 months out, that is FSRS — not a bug. Here is what it is, why the interval looks wrong, and what to do about it.',
   h1: 'FSRS in Anki — what it is and why your next review looks wrong',
   intro:
-    'FSRS is the modern spaced repetition algorithm Anki has shipped since version 23.10 (November 2023). It is still opt-in — SM-2 remains the default — but it is widely recommended in the community and the Anki manual presents it as more accurate than SM-2. FSRS predicts how long you will remember a card and schedules the next review at the point your recall probability drops to 90%. For a card you answer easily, that point can be a year or more away — which is the source of the "why is my next review in 17 months" question that fills r/Anki every week.',
+    'FSRS is the modern spaced repetition algorithm Anki has shipped since version 23.10 (November 2023). It is still opt-in, and SM-2 remains the default. Even so, FSRS is widely recommended in the community, and the Anki manual presents it as more accurate than SM-2. FSRS predicts how long you will remember a card and schedules the next review at the point your recall probability drops to 90%. For a card you answer easily, that point can be a year or more away, which is the source of the "why is my next review in 17 months" question that fills r/Anki every week.',
   sections: [
     {
       heading: 'What FSRS does',
-      body: 'FSRS — Free Spaced Repetition Scheduler — is an alternative to SM-2, the SuperMemo 2 algorithm Anki has used since 2006 (nearly two decades). FSRS models your forgetting curve from your actual review history and picks the next interval to land at your desired retention. By default that target is 90% — every interval is chosen so that, when the card comes back, you have a 90% chance of remembering it. Hit Good on a card you know well and FSRS calculates: "to drop from near-certain to 90% recall, we can wait a long time."',
+      body: 'FSRS, Free Spaced Repetition Scheduler, is an alternative to SM-2, the SuperMemo 2 algorithm Anki has used since 2006 (nearly two decades). FSRS models your forgetting curve from your actual review history and picks the next interval to land at your desired retention. By default that target is 90%: every interval is chosen so that, when the card comes back, you have a 90% chance of remembering it. Hit Good on a card you know well and FSRS calculates: "to drop from near-certain to 90% recall, we can wait a long time."',
       figure: {
         kind: 'forgetting-curve',
         caption:
-          'Recall probability decays over time. FSRS schedules the next review at the point you cross 90% — the default desired retention.',
+          'Recall probability decays over time. FSRS schedules the next review at the point you cross 90%, the default desired retention.',
       },
     },
     {
       heading: 'Why your next review is 17 months out',
-      body: 'Two reasons. First, if you have not yet run the FSRS optimizer, you are using the generic default weights — these are tuned to a population average across hundreds of millions of reviews, so they are accurate for an average user but may not match how fast or slowly you personally forget. Second, the algorithm responds aggressively to Easy on early reviews; rating an early card Easy can make the next interval grow dramatically. The 17-month number is not a bug — it is FSRS doing exactly what the math says, with not enough data about you to be conservative.',
+      body: 'Two reasons. First, if you have not yet run the FSRS optimizer, you are using the generic default weights: these are tuned to a population average across hundreds of millions of reviews, so they are accurate for an average user but may not match how fast or slowly you personally forget. Second, the algorithm responds aggressively to Easy on early reviews; rating an early card Easy can make the next interval grow dramatically. The 17-month number is not a bug: it is FSRS doing exactly what the math says, with not enough data about you to be conservative.',
     },
     {
       heading: 'What to do about it',
-      body: 'The simplest fix: lower the desired retention. Open the deck options (click the gear icon on the Decks screen and choose Options, or press O while reviewing), scroll to FSRS, and drop Desired retention from 0.90 to 0.85. Intervals shorten across the board, in exchange for slightly more reviews per day. The other thing worth getting right is grading: on early reviews, Good is the right answer unless you genuinely already knew the material. The Anki manual is most emphatic about one specific bad habit — pressing Hard instead of Again when you actually forgot. Hard tells FSRS you remembered with effort; Again tells it you forgot. The two send opposite signals, and Hard-instead-of-Again is the one mistake the algorithm cannot recover from cleanly.',
+      body: 'The simplest fix: lower the desired retention. Open the deck options (click the gear icon on the Decks screen and choose Options, or press O while reviewing), scroll to FSRS, and drop Desired retention from 0.90 to 0.85. Intervals shorten across the board, in exchange for slightly more reviews per day. The other thing worth getting right is grading: on early reviews, Good is the right answer unless you genuinely already knew the material. The Anki manual is most emphatic about one specific bad habit: pressing Hard instead of Again when you actually forgot. Hard tells FSRS you remembered with effort; Again tells it you forgot. The two send opposite signals, and Hard-instead-of-Again is the one mistake the algorithm cannot recover from cleanly.',
       figure: {
         kind: 'retention-workload',
         caption:
@@ -215,15 +215,15 @@ const fsrsExplained: AnswerConfig = {
     },
     {
       heading: 'When to optimize FSRS weights',
-      body: 'Once you have some review history — a few hundred reviews on a deck is enough today — open the deck options the same way (gear icon → Options) and click Optimize under FSRS parameters. This replaces the generic weights with weights derived from your own forgetting pattern. The Anki manual recommends running the optimizer about once a month; more often than that is overkill, and over time, with enough review history, the parameters stabilise and re-optimizing stops moving them much.',
+      body: 'Once you have some review history: a few hundred reviews on a deck is enough today: open the deck options the same way (gear icon → Options) and click Optimize under FSRS parameters. This replaces the generic weights with weights derived from your own forgetting pattern. The Anki manual recommends running the optimizer about once a month; more often than that is overkill, and over time, with enough review history, the parameters stabilise and re-optimizing stops moving them much.',
     },
     {
       heading: 'Should you go back to SM-2',
-      body: 'Probably not. SM-2 adjusts intervals through an ease factor that moves with how you grade each card, but it does not model your forgetting curve mathematically — so it cannot target a specific retention rate the way FSRS does. FSRS, even with the generic weights, schedules more accurately because it is actually predicting recall probability instead of applying heuristic multipliers. The 17-month interval that looks wrong on day one is in fact closer to your true forgetting curve than the SM-2 interval would have been. Lower the desired retention rather than switch algorithms.',
+      body: 'Probably not. SM-2 adjusts intervals through an ease factor that moves with how you grade each card, but it does not model your forgetting curve mathematically, so it cannot target a specific retention rate the way FSRS does. FSRS, even with the generic weights, schedules more accurately because it is actually predicting recall probability instead of applying heuristic multipliers. The 17-month interval that looks wrong on day one is in fact closer to your true forgetting curve than the SM-2 interval would have been. Lower the desired retention rather than switch algorithms.',
     },
     {
       heading: 'Where 2anki fits in',
-      body: '2anki converts your notes into Anki decks — Notion, PDF, EPUB, Kindle highlights, Markdown, HTML, CSV, and Quizlet exports. The cards 2anki produces work with whichever scheduling algorithm you have enabled in Anki; FSRS and SM-2 both use the same card data. Tuning your scheduling is something you do once in Anki itself, not per-deck.',
+      body: '2anki converts your notes into Anki decks: Notion, PDF, EPUB, Kindle highlights, Markdown, HTML, CSV, and Quizlet exports. The cards 2anki produces work with whichever scheduling algorithm you have enabled in Anki; FSRS and SM-2 both use the same card data. Tuning your scheduling is something you do once in Anki itself, not per-deck.',
     },
   ],
   relatedLinks: [
@@ -243,7 +243,7 @@ const lectureNotesToAnki: AnswerConfig = {
     "Turn lecture notes into Anki cards, whatever form they're in — PDF slides, Word, Notion, Markdown, or a photo. Pick your source, upload, download a .apkg deck.",
   h1: 'How to turn lecture notes into Anki flashcards',
   intro:
-    'Your lecture notes are already somewhere — slide PDFs, a Word or Google doc, a Notion page, or a photo you took in class. 2anki reads each of those and gives you a .apkg deck you open in Anki. Pick the source that matches your notes and start reviewing the same day.',
+    'Your lecture notes are already somewhere: slide PDFs, a Word or Google doc, a Notion page, or a photo you took in class. 2anki reads each of those and gives you a .apkg deck you open in Anki. Pick the source that matches your notes and start reviewing the same day.',
   sections: [
     {
       heading: 'Start from lecture slides (PDF or PowerPoint)',
@@ -252,15 +252,15 @@ const lectureNotesToAnki: AnswerConfig = {
     {
       heading:
         'Start from typed notes (Word, Google Docs, Notion, or Markdown)',
-      body: 'If you type your notes, 2anki reads the structure directly. Word (.docx) and Google Docs exports keep headings, images, and formatting. Notion toggles become cards — heading on the front, body on the back. Markdown from Obsidian or a plain editor works the same way. Strikethrough text on a card becomes a tag on that card.',
+      body: 'If you type your notes, 2anki reads the structure directly. Word (.docx) and Google Docs exports keep headings, images, and formatting. Notion toggles become cards: heading on the front, body on the back. Markdown from Obsidian or a plain editor works the same way. Strikethrough text on a card becomes a tag on that card.',
     },
     {
       heading: 'Start from a photo of handwritten notes',
-      body: 'Took the photo in class? Upload it and 2anki turns the page into cards you can edit. Diagrams you want to quiz yourself on — anatomy, circuits, maps — go through image occlusion, where you mask the parts to recall.',
+      body: 'Took the photo in class? Upload it and 2anki turns the page into cards you can edit. Anatomy, circuits, maps: diagrams you want to quiz yourself on go through image occlusion, where you mask the parts to recall.',
     },
     {
       heading: 'Format your notes so they make good cards',
-      body: 'One idea per card beats a wall of text. Keep questions short, put each one in a heading or a slide title, and let 2anki pair it with the text underneath. You can edit every card in Anki afterward — nothing is locked down.',
+      body: 'One idea per card beats a wall of text. Keep questions short, put each one in a heading or a slide title, and let 2anki pair it with the text underneath. You can edit every card in Anki afterward: nothing is locked down.',
     },
     {
       heading: 'Free for your first 100 cards a month',
@@ -330,13 +330,13 @@ const wordToAnki: AnswerConfig = {
     },
     {
       heading: 'Tables and two-column notes',
-      body: 'In a document with no headings, a two-column table — term on the left, definition on the right — converts cleanly, with each row becoming a card, so the whole document turns into a deck in one pass. A table under a heading goes on the back of that heading card instead.',
+      body: 'In a document with no headings, a two-column table, term on the left, definition on the right, converts cleanly, with each row becoming a card, so the whole document turns into a deck in one pass. A table under a heading goes on the back of that heading card instead.',
     },
   ],
   faqs: [
     {
       q: 'Does 2anki keep images from my Word document?',
-      a: "Yes. Images in the .docx file embed directly in the cards — you don't attach them separately.",
+      a: "Yes. Images in the .docx file embed directly in the cards. You don't attach them separately.",
     },
     {
       q: 'How does 2anki decide what becomes a card?',
@@ -348,7 +348,7 @@ const wordToAnki: AnswerConfig = {
     },
     {
       q: 'Do I need to install anything in Anki?',
-      a: 'No. 2anki produces a standard .apkg file. Double-click it in Anki and the deck imports — no add-on required.',
+      a: 'No. 2anki produces a standard .apkg file. Double-click it in Anki and the deck imports, no add-on required.',
     },
   ],
   relatedLinks: [
@@ -368,7 +368,7 @@ const imageOcclusionAnki: AnswerConfig = {
     'Make image occlusion cards from any diagram. Upload an image, mask the labels you want to recall, and download an Anki deck. Rectangle, ellipse, and polygon tools.',
   h1: 'How to make image occlusion cards in Anki',
   intro:
-    "Image occlusion cards hide part of a diagram and ask you to recall what's underneath — the fastest way to memorize anatomy, structures, maps, and labeled figures. Upload an image to 2anki, mask the parts you want to test, and download an Anki deck.",
+    "Image occlusion cards hide part of a diagram and ask you to recall what's underneath, the fastest way to memorize anatomy, structures, maps, and labeled figures. Upload an image to 2anki, mask the parts you want to test, and download an Anki deck.",
   sections: [
     {
       heading: 'What image occlusion is good for',
@@ -380,7 +380,7 @@ const imageOcclusionAnki: AnswerConfig = {
     },
     {
       heading: 'Mask the parts you want to recall',
-      body: 'Draw over each label with the rectangle, ellipse, or polygon tool — polygon handles irregular shapes like an organ outline. Hide and show the masks as you work to check your coverage, and undo or duplicate a mask to move fast across a busy figure.',
+      body: 'Draw over each label with the rectangle, ellipse, or polygon tool. Polygon handles irregular shapes like an organ outline. Hide and show the masks as you work to check your coverage, and undo or duplicate a mask to move fast across a busy figure.',
     },
     {
       heading: 'Download and study in Anki',
@@ -394,7 +394,7 @@ const imageOcclusionAnki: AnswerConfig = {
   faqs: [
     {
       q: 'What image formats can I use?',
-      a: 'Standard image files — screenshots, textbook figures, or photos of a printed diagram. You can also import an image directly from a Notion page.',
+      a: 'Standard image files: screenshots, textbook figures, or photos of a printed diagram. You can also import an image directly from a Notion page.',
     },
     {
       q: 'Does each mask become its own card?',
@@ -402,7 +402,7 @@ const imageOcclusionAnki: AnswerConfig = {
     },
     {
       q: 'Do I need the Anki image occlusion add-on?',
-      a: 'No. 2anki produces a standard .apkg deck that opens in Anki with a double-click — no add-on to install or configure.',
+      a: 'No. 2anki produces a standard .apkg deck that opens in Anki with a double-click, no add-on to install or configure.',
     },
     {
       q: 'Can I mask irregular shapes?',
@@ -438,21 +438,21 @@ const googleDocsToAnki: AnswerConfig = {
     },
     {
       heading: 'Format your doc for clean cards',
-      body: 'Put each question or term in a heading and its answer under it. Use a bulleted list under a heading when each point should be its own card. A two-column table — term on the left, definition on the right — converts cleanly, one card per row, in a document with no headings. Short prompts make better cards than paragraphs, and you can edit every card in Anki afterward.',
+      body: 'Put each question or term in a heading and its answer under it. Use a bulleted list under a heading when each point should be its own card. A two-column table, term on the left, definition on the right, converts cleanly, one card per row, in a document with no headings. Short prompts make better cards than paragraphs, and you can edit every card in Anki afterward.',
     },
     {
       heading: 'Convert your file',
       body: 'Go to 2anki.net, drag your .docx or .md file onto the upload area, and click Convert. Download the .apkg file and open it in Anki with a double-click. Your cards appear as a new deck. The free plan covers your first 100 cards a month.',
     },
     {
-      heading: 'Markdown or Word — which export',
+      heading: 'Markdown or Word: which export',
       body: 'Both upload the same way. Choose Word if your doc has images, tables, or heavy formatting you want preserved. Choose Markdown if your notes are plain headings and text and you want the smallest, cleanest file. When in doubt, Word carries the most across.',
     },
   ],
   faqs: [
     {
       q: 'Can I connect Google Docs to 2anki directly?',
-      a: 'No. Download the doc as Word (.docx) or Markdown first — File → Download in Google Docs — then upload the file. It converts the same way as any Word or Markdown upload.',
+      a: 'No. Download the doc as Word (.docx) or Markdown first, File → Download in Google Docs, then upload the file. It converts the same way as any Word or Markdown upload.',
     },
     {
       q: 'Do images from my Google Doc come across?',
@@ -464,7 +464,7 @@ const googleDocsToAnki: AnswerConfig = {
     },
     {
       q: 'Do I need to install anything in Anki?',
-      a: 'No. 2anki produces a standard .apkg file. Double-click it in Anki and the deck imports — no add-on required.',
+      a: 'No. 2anki produces a standard .apkg file. Double-click it in Anki and the deck imports, no add-on required.',
     },
   ],
   relatedLinks: [
@@ -496,7 +496,7 @@ const handwrittenNotesToAnki: AnswerConfig = {
   sections: [
     {
       heading: 'Take a clear photo',
-      body: 'Lay the page flat, light it evenly, and fill the frame with one page per photo. Legible handwriting reads best. Photos up to 10 MB work, in the usual formats — JPEG, PNG, WebP, GIF, or HEIC straight from an iPhone.',
+      body: 'Lay the page flat, light it evenly, and fill the frame with one page per photo. Legible handwriting reads best. Photos up to 10 MB work, in the usual formats: JPEG, PNG, WebP, GIF, or HEIC straight from an iPhone.',
     },
     {
       heading: 'How photo-to-deck works',
@@ -504,11 +504,11 @@ const handwrittenNotesToAnki: AnswerConfig = {
     },
     {
       heading: 'Review every card before you study',
-      body: "AI drafts are a starting point, not the final deck. Every card is editable — fix a misread word, tighten a question, or drop a card you don't need. Reviewing the draft once is faster than typing the deck from scratch.",
+      body: "AI drafts are a starting point, not the final deck. Every card is editable: fix a misread word, tighten a question, or drop a card you don't need. Reviewing the draft once is faster than typing the deck from scratch.",
     },
     {
       heading: 'Diagrams and labeled figures',
-      body: 'For a hand-drawn diagram where the labels are the point — an anatomy sketch, a circuit, a labeled map — use image occlusion instead. You mask each label and Anki asks you to recall it one region at a time.',
+      body: 'An anatomy sketch, a circuit, a labeled map: for a hand-drawn diagram where the labels are the point, use image occlusion instead. You mask each label and Anki asks you to recall it one region at a time.',
     },
     {
       heading: 'What it costs',
@@ -530,7 +530,7 @@ const handwrittenNotesToAnki: AnswerConfig = {
     },
     {
       q: 'What about diagrams I want to memorize?',
-      a: 'Use image occlusion for labeled diagrams. You mask each label and recall it one at a time — better than a single front-and-back card for a busy figure.',
+      a: 'Use image occlusion for labeled diagrams. You mask each label and recall it one at a time, better than a single front-and-back card for a busy figure.',
     },
   ],
   relatedLinks: [
@@ -558,7 +558,7 @@ const textbookToAnki: AnswerConfig = {
   sections: [
     {
       heading: 'Get the chapter as a PDF with a text layer',
-      body: 'The PDF needs a real text layer — most publisher e-textbooks and exported chapters have one. A scanned photocopy with no text layer will not produce text cards; run it through OCR in macOS Preview or Adobe Acrobat first, or use the page-image option below.',
+      body: 'The PDF needs a real text layer. Most publisher e-textbooks and exported chapters have one. A scanned photocopy with no text layer will not produce text cards; run it through OCR in macOS Preview or Adobe Acrobat first, or use the page-image option below.',
     },
     {
       heading: 'How cards are built',
@@ -566,7 +566,7 @@ const textbookToAnki: AnswerConfig = {
     },
     {
       heading: 'Include the page image',
-      body: 'You can opt in to attach the source page image to its cards. That keeps the original layout and any figure the text layer misses within reach while you review — useful for dense, diagram-heavy chapters where the words alone lose context.',
+      body: 'You can opt in to attach the source page image to its cards. That keeps the original layout and any figure the text layer misses within reach while you review, useful for dense, diagram-heavy chapters where the words alone lose context.',
     },
     {
       heading: 'AI cards for prose-heavy chapters',
@@ -584,7 +584,7 @@ const textbookToAnki: AnswerConfig = {
     },
     {
       q: 'My textbook is a scan with no text layer. Will it work?',
-      a: 'Not for text cards — 2anki needs a real text layer. Run the scan through OCR first (macOS Preview or Adobe Acrobat), or use the page-image option to attach the page to each card.',
+      a: 'Not for text cards: 2anki needs a real text layer. Run the scan through OCR first (macOS Preview or Adobe Acrobat), or use the page-image option to attach the page to each card.',
     },
     {
       q: 'Do figures and diagrams come across?',
@@ -620,7 +620,7 @@ const kindleHighlightsToAnki: AnswerConfig = {
   sections: [
     {
       heading: 'Find My Clippings.txt on your Kindle',
-      body: 'Connect your Kindle to your computer with a USB cable. Open the device in your file browser and go to the documents folder — My Clippings.txt sits there. That one file holds every highlight, note, and bookmark across all your books, so you only need to copy it once. Copy it to your computer.',
+      body: 'Connect your Kindle to your computer with a USB cable. Open the device in your file browser and go to the documents folder. My Clippings.txt sits there. That one file holds every highlight, note, and bookmark across all your books, so you only need to copy it once. Copy it to your computer.',
     },
     {
       heading: 'Upload it and convert',
@@ -628,21 +628,21 @@ const kindleHighlightsToAnki: AnswerConfig = {
     },
     {
       heading: 'What becomes a card',
-      body: 'Each highlight and each note you typed becomes one card — the passage on the front, the book title and author on the back so you remember where it came from. Bookmarks are skipped, since they mark a location rather than text. You review exactly what you chose to mark while reading.',
+      body: 'Each highlight and each note you typed becomes one card: the passage on the front, the book title and author on the back so you remember where it came from. Bookmarks are skipped, since they mark a location rather than text. You review exactly what you chose to mark while reading.',
     },
     {
       heading: 'Which Kindle languages are recognized',
-      body: 'The file uses language-specific markers to label each highlight and note, and 2anki reads them for Kindles set to English, German, Spanish, or French. A Kindle set to one of those four is picked up cleanly. A device set to another language may not be recognized — switch the Kindle language or email support@2anki.net if a file does not convert.',
+      body: 'The file uses language-specific markers to label each highlight and note, and 2anki reads them for Kindles set to English, German, Spanish, or French. A Kindle set to one of those four is picked up cleanly. A device set to another language may not be recognized. Switch the Kindle language or email support@2anki.net if a file does not convert.',
     },
     {
       heading: 'Highlights from a DRM-free ebook instead',
-      body: 'If you read the book as a DRM-free EPUB rather than on a Kindle, upload the .epub file directly. Each passage you highlighted becomes a card the same way, with the book title and author on the back. DRM-locked files cannot be opened — use a DRM-free copy.',
+      body: 'If you read the book as a DRM-free EPUB rather than on a Kindle, upload the .epub file directly. Each passage you highlighted becomes a card the same way, with the book title and author on the back. DRM-locked files cannot be opened. Use a DRM-free copy.',
     },
   ],
   faqs: [
     {
       q: 'Where do I find My Clippings.txt?',
-      a: 'Connect your Kindle by USB, open the device in your file browser, and go to the documents folder. My Clippings.txt is there — it holds every highlight and note across all your books in one file.',
+      a: 'Connect your Kindle by USB, open the device in your file browser, and go to the documents folder. My Clippings.txt is there. It holds every highlight and note across all your books in one file.',
     },
     {
       q: 'Can I convert highlights from several books at once?',
@@ -654,7 +654,7 @@ const kindleHighlightsToAnki: AnswerConfig = {
     },
     {
       q: 'Do I need an Anki add-on?',
-      a: 'No. 2anki produces a standard .apkg file. Double-click it in Anki and the deck imports — nothing to install.',
+      a: 'No. 2anki produces a standard .apkg file. Double-click it in Anki and the deck imports, nothing to install.',
     },
   ],
   relatedLinks: [
@@ -685,37 +685,37 @@ const languageAppToAnki: AnswerConfig = {
   sections: [
     {
       heading: 'The pattern behind every language app',
-      body: 'Almost every language app can export your saved words as a file — usually a CSV, a tab-separated text file, or a zip. 2anki reads that file and builds a deck: the target word on the front, the translation and any context on the back. You do not retype anything. Export from your app, drag the file onto 2anki.net, click Convert, and open the .apkg in Anki.',
+      body: 'Almost every language app can export your saved words as a file, usually a CSV, a tab-separated text file, or a zip. 2anki reads that file and builds a deck: the target word on the front, the translation and any context on the back. You do not retype anything. Export from your app, drag the file onto 2anki.net, click Convert, and open the .apkg in Anki.',
     },
     {
-      heading: 'Language Reactor — phrases with images and audio',
-      body: 'Language Reactor captures phrases from video with a screenshot and the sentence audio. Export the ZIP from the extension and upload it — the phrases become cards with the image and audio embedded, so each card keeps its screenshot and plays the original line. See the Language Reactor converter for the full export steps and a note on mobile thumbnails.',
+      heading: 'Language Reactor: phrases with images and audio',
+      body: 'Language Reactor captures phrases from video with a screenshot and the sentence audio. Export the ZIP from the extension and upload it. The phrases become cards with the image and audio embedded, so each card keeps its screenshot and plays the original line. See the Language Reactor converter for the full export steps and a note on mobile thumbnails.',
     },
     {
-      heading: 'Pleco — Chinese vocabulary',
-      body: 'Pleco exports your flashcards as a userdict. Use the tab-separated .txt export, not the XML one — the XML carries Pleco-specific scheduling metadata that does not map to cards. Each row becomes a card with the hanzi on the front and pinyin plus the definition on the back. Tone marks and traditional or simplified characters are preserved. See the Pleco converter for the in-app export path.',
+      heading: 'Pleco: Chinese vocabulary',
+      body: 'Pleco exports your flashcards as a userdict. Use the tab-separated .txt export, not the XML one. The XML carries Pleco-specific scheduling metadata that does not map to cards. Each row becomes a card with the hanzi on the front and pinyin plus the definition on the back. Tone marks and traditional or simplified characters are preserved. See the Pleco converter for the in-app export path.',
     },
     {
       heading: 'Lingvist and other CSV apps',
-      body: 'Lingvist and most other apps offer a data download that includes a CSV of your vocabulary. Column A becomes the card front, column B becomes the back. Any app that gives you a two-column CSV — word and translation — converts the same way through the CSV path. Rename the file before uploading and the deck name matches.',
+      body: 'Lingvist and most other apps offer a data download that includes a CSV of your vocabulary. Column A becomes the card front, column B becomes the back. Any app that gives you a two-column CSV, word and translation, converts the same way through the CSV path. Rename the file before uploading and the deck name matches.',
     },
     {
       heading: 'What transfers and what stays behind',
-      body: 'Card content transfers — the words, translations, and context. Review history, streaks, and scheduling stay in the original app, because each app uses its own algorithm; Anki reschedules the imported cards from scratch with spaced repetition. The free plan converts 100 cards a month, enough to move one course of vocabulary; Pro removes the cap for a full library.',
+      body: 'Card content transfers: the words, translations, and context. Review history, streaks, and scheduling stay in the original app, because each app uses its own algorithm; Anki reschedules the imported cards from scratch with spaced repetition. The free plan converts 100 cards a month, enough to move one course of vocabulary; Pro removes the cap for a full library.',
     },
   ],
   faqs: [
     {
       q: 'My app is not listed. Can I still move my cards?',
-      a: 'Probably. If the app exports a CSV or a tab-separated text file with your words and translations, upload it — 2anki reads it through the CSV path. Column A becomes the front, everything after A becomes the back.',
+      a: 'Probably. If the app exports a CSV or a tab-separated text file with your words and translations, upload it. 2anki reads it through the CSV path. Column A becomes the front, everything after A becomes the back.',
     },
     {
       q: 'Will my images and audio come across?',
-      a: 'It depends on the export. Language Reactor bundles images and audio in its zip, so those come across embedded. Most CSV exports (Lingvist, Pleco text export, and similar) are text-only — the word and translation transfer, media stays in the app.',
+      a: 'It depends on the export. Language Reactor bundles images and audio in its zip, so those come across embedded. Most CSV exports (Lingvist, Pleco text export, and similar) are text-only: the word and translation transfer, media stays in the app.',
     },
     {
       q: 'Will my streak and review history transfer?',
-      a: 'No. Content transfers; progress does not. Every app schedules cards differently, so Anki starts the imported cards fresh with its own spaced repetition algorithm. Your words are preserved — the review clock restarts.',
+      a: 'No. Content transfers; progress does not. Every app schedules cards differently, so Anki starts the imported cards fresh with its own spaced repetition algorithm. Your words are preserved: the review clock restarts.',
     },
     {
       q: 'Is there a limit on how many words I can move?',
@@ -754,7 +754,7 @@ const obsidianToAnki: AnswerConfig = {
   sections: [
     {
       heading: 'Locate the Markdown file in your vault',
-      body: 'An Obsidian vault is a folder of .md files on disk — each note is a plain Markdown file you can upload directly. Open your vault folder in your file browser and find the note you want to convert. No export step is needed; the .md file in the vault is the file you upload.',
+      body: 'An Obsidian vault is a folder of .md files on disk: each note is a plain Markdown file you can upload directly. Open your vault folder in your file browser and find the note you want to convert. No export step is needed; the .md file in the vault is the file you upload.',
     },
     {
       heading: 'How Markdown becomes cards',
@@ -762,11 +762,11 @@ const obsidianToAnki: AnswerConfig = {
     },
     {
       heading: 'Write question-and-answer pairs directly',
-      body: 'If you prefer explicit cards, write a line starting with "Q:" for the question and the next line starting with "A:" for the answer — 2anki detects the pattern automatically. You can mix Q/A cards and bullet-style cards in the same file, so a mixed note still converts in one upload.',
+      body: 'If you prefer explicit cards, write a line starting with "Q:" for the question and the next line starting with "A:" for the answer. 2anki detects the pattern automatically. You can mix Q/A cards and bullet-style cards in the same file, so a mixed note still converts in one upload.',
     },
     {
       heading: 'Obsidian-specific syntax and LaTeX',
-      body: 'Standard formatting — bullets, headings, bold, italic, and triple-backtick code blocks — converts cleanly, with code blocks kept as text inside the card. Obsidian-specific syntax like block embeds and graph links is ignored rather than erroring, so it never breaks the conversion. LaTeX inside $...$ and $$...$$ renders if MathJax is enabled in your Anki card template.',
+      body: 'Standard formatting converts cleanly: bullets, headings, bold, italic, and triple-backtick code blocks, with code blocks kept as text inside the card. Obsidian-specific syntax like block embeds and graph links is ignored rather than erroring, so it never breaks the conversion. LaTeX inside $...$ and $$...$$ renders if MathJax is enabled in your Anki card template.',
     },
     {
       heading: 'Convert your note',
@@ -776,7 +776,7 @@ const obsidianToAnki: AnswerConfig = {
   faqs: [
     {
       q: 'Do I need an Obsidian plugin to make Anki cards?',
-      a: 'No. Obsidian notes are already plain Markdown files. Upload the .md file to 2anki and download a .apkg deck — nothing to install in Obsidian or Anki.',
+      a: 'No. Obsidian notes are already plain Markdown files. Upload the .md file to 2anki and download a .apkg deck, nothing to install in Obsidian or Anki.',
     },
     {
       q: 'How does 2anki decide what becomes a card?',
@@ -784,7 +784,7 @@ const obsidianToAnki: AnswerConfig = {
     },
     {
       q: 'What happens to my [[wikilinks]] and block embeds?',
-      a: 'Obsidian-specific syntax like block embeds and graph links is ignored rather than converted — it does not break the upload. The text of the note converts normally around it.',
+      a: 'Obsidian-specific syntax like block embeds and graph links is ignored rather than converted. It does not break the upload. The text of the note converts normally around it.',
     },
     {
       q: 'Will my LaTeX math render?',
@@ -896,7 +896,7 @@ const chatgptToAnki: AnswerConfig = {
   sections: [
     {
       heading: 'What the MCP connector is',
-      body: "2anki runs a hosted MCP connector, listed in ChatGPT's plugin directory. Connect it once, and from then on you ask ChatGPT for flashcards the same way you ask it anything else, and it builds the deck through 2anki and returns a download link. Nothing runs on your machine; the connector talks to 2anki directly. The same connector works in Claude and in Gemini clients that support MCP servers — see those guides.",
+      body: "2anki runs a hosted MCP connector, listed in ChatGPT's plugin directory. Connect it once, and from then on you ask ChatGPT for flashcards the same way you ask it anything else, and it builds the deck through 2anki and returns a download link. Nothing runs on your machine; the connector talks to 2anki directly. The same connector works in Claude and in Gemini clients that support MCP servers. See those guides.",
     },
     {
       heading: 'Add the connector and ask for cards',
@@ -904,11 +904,11 @@ const chatgptToAnki: AnswerConfig = {
     },
     {
       heading: 'What you can ask for',
-      body: 'Text and notes become a deck — paste a chapter, a list of terms, or a summary and get question-and-answer cards. A photo becomes cards — attach an image of your notes and ChatGPT reads the page. You can ask for specific note types, including cloze deletions, and organise a large topic into subdecks. Preview the cards in the chat before you download the .apkg, so nothing lands in Anki that you did not check.',
+      body: 'Text and notes become a deck: paste a chapter, a list of terms, or a summary and get question-and-answer cards. A photo becomes cards: attach an image of your notes and ChatGPT reads the page. You can ask for specific note types, including cloze deletions, and organise a large topic into subdecks. Preview the cards in the chat before you download the .apkg, so nothing lands in Anki that you did not check.',
     },
     {
       heading: 'Connector access',
-      body: 'The hosted connector is open to every signed-in 2anki account — connect it and approve the consent screen once, no request needed. It builds decks through the same 2anki account, so anything you make in the connector shows up alongside your uploads.',
+      body: 'The hosted connector is open to every signed-in 2anki account: connect it and approve the consent screen once, no request needed. It builds decks through the same 2anki account, so anything you make in the connector shows up alongside your uploads.',
     },
     {
       heading: 'What it costs',
@@ -926,7 +926,7 @@ const chatgptToAnki: AnswerConfig = {
     },
     {
       q: 'What do I get back?',
-      a: 'A download link for a standard .apkg deck. Open it in Anki with a double-click — no add-on required. The cards work with FSRS or SM-2, whichever scheduling you have enabled.',
+      a: 'A download link for a standard .apkg deck. Open it in Anki with a double-click, no add-on required. The cards work with FSRS or SM-2, whichever scheduling you have enabled.',
     },
   ],
   relatedLinks: [
@@ -959,23 +959,23 @@ const geminiToAnki: AnswerConfig = {
   uploadPrompt:
     "Saved Gemini's answer as a .md or .csv file? Drop it here and get a deck.",
   intro:
-    "Gemini is good at drafting flashcards; 2anki turns them into a deck you study in Anki. If your Gemini client supports MCP servers, add https://2anki.net/mcp and ask for a deck directly. If it does not, copy Gemini's answer into a file and upload it to 2anki — either way you get a .apkg you open in Anki.",
+    "Gemini is good at drafting flashcards; 2anki turns them into a deck you study in Anki. If your Gemini client supports MCP servers, add https://2anki.net/mcp and ask for a deck directly. If it does not, copy Gemini's answer into a file and upload it to 2anki. Either way you get a .apkg you open in Anki.",
   sections: [
     {
       heading: 'What the MCP connector is',
-      body: '2anki runs a hosted MCP connector at https://2anki.net/mcp that any AI assistant with MCP support can reach: sign in once and it builds decks through your 2anki account. Claude and ChatGPT have step-by-step guides today — see those. Whether Gemini can add the connector depends on the client you use, which the next section covers; the URL is the same for every assistant that can add it.',
+      body: '2anki runs a hosted MCP connector at https://2anki.net/mcp that any AI assistant with MCP support can reach: sign in once and it builds decks through your 2anki account. Claude and ChatGPT have step-by-step guides today. See those. Whether Gemini can add the connector depends on the client you use, which the next section covers; the URL is the same for every assistant that can add it.',
     },
     {
       heading: 'If your Gemini client supports MCP servers',
-      body: 'Some Gemini clients can add a custom MCP server. If yours does, add https://2anki.net/mcp as the server, sign in to 2anki, and approve the consent screen once. Then ask Gemini for flashcards — "make 20 cards on the Krebs cycle" or "turn these notes into cloze cards" — and it hands back a download link for the .apkg. If you cannot find where to add an MCP server in your Gemini app, use the copy-and-upload path below instead.',
+      body: 'Some Gemini clients can add a custom MCP server. If yours does, add https://2anki.net/mcp as the server, sign in to 2anki, and approve the consent screen once. Then ask Gemini for flashcards: "make 20 cards on the Krebs cycle" or "turn these notes into cloze cards", and it hands back a download link for the .apkg. If you cannot find where to add an MCP server in your Gemini app, use the copy-and-upload path below instead.',
     },
     {
       heading: 'The copy-and-upload path that always works',
-      body: 'This path works with any version of Gemini. Ask Gemini to write your cards as a Markdown list or a two-column table — the question, then the answer. Copy its reply into a plain text file, save it as .md or .csv, and upload it at 2anki.net. 2anki reads the structure and hands back a .apkg deck. It is a step longer than a connector, but it needs nothing beyond a Gemini answer and one file upload.',
+      body: 'This path works with any version of Gemini. Ask Gemini to write your cards as a Markdown list or a two-column table: the question, then the answer. Copy its reply into a plain text file, save it as .md or .csv, and upload it at 2anki.net. 2anki reads the structure and hands back a .apkg deck. It is a step longer than a connector, but it needs nothing beyond a Gemini answer and one file upload.',
     },
     {
       heading: 'What you can ask Gemini for',
-      body: 'Ask for a specific count, a specific note type, or cloze deletions — "40 basic cards", "cloze cards", or "one card per key term". For clean uploads, ask Gemini to format the answer as a Markdown list or a term-and-definition table. Paste in a chapter, a list of terms, or a summary and let Gemini shape it into question-and-answer pairs before you convert.',
+      body: 'Ask for a specific count, a specific note type, or cloze deletions: "40 basic cards", "cloze cards", or "one card per key term". For clean uploads, ask Gemini to format the answer as a Markdown list or a term-and-definition table. Paste in a chapter, a list of terms, or a summary and let Gemini shape it into question-and-answer pairs before you convert.',
     },
     {
       heading: 'What it costs',
@@ -985,7 +985,7 @@ const geminiToAnki: AnswerConfig = {
   faqs: [
     {
       q: 'Does the 2anki connector work in Gemini?',
-      a: 'It depends on your Gemini client. If your version of Gemini can add a custom MCP server, add https://2anki.net/mcp and ask for flashcards directly. If it cannot, ask Gemini to write the cards as a Markdown list or a table and upload that file to 2anki — that path works with any version.',
+      a: 'It depends on your Gemini client. If your version of Gemini can add a custom MCP server, add https://2anki.net/mcp and ask for flashcards directly. If it cannot, ask Gemini to write the cards as a Markdown list or a table and upload that file to 2anki. That path works with any version.',
     },
     {
       q: 'Can Gemini turn a photo of my notes into cards?',
@@ -993,7 +993,7 @@ const geminiToAnki: AnswerConfig = {
     },
     {
       q: 'What do I get back?',
-      a: 'A .apkg deck — as a download link from a connector, or as a finished deck from the upload. Open it in Anki with a double-click, no add-on required. The cards work with FSRS or SM-2, whichever scheduling you have enabled.',
+      a: 'A .apkg deck: as a download link from a connector, or as a finished deck from the upload. Open it in Anki with a double-click, no add-on required. The cards work with FSRS or SM-2, whichever scheduling you have enabled.',
     },
   ],
   relatedLinks: [

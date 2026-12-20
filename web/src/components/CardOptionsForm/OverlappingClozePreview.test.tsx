@@ -95,7 +95,7 @@ describe('OverlappingClozePreview', () => {
       screen.getByLabelText('Preview: each card hides one line of the list')
     ).toBeInTheDocument();
     expect(
-      screen.getByText('5 lines become 5 cards — each hides one')
+      screen.getByText('5 lines become 5 cards, each hides one')
     ).toBeInTheDocument();
   });
 });

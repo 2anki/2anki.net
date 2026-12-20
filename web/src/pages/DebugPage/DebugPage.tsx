@@ -153,8 +153,8 @@ export function DebugPage() {
             }`}
           >
             {shareFiles
-              ? 'On — files will be sent on failure'
-              : 'Off — nothing is sent'}
+              ? 'On: files will be sent on failure'
+              : 'Off: nothing is sent'}
           </span>
         </div>
       </section>

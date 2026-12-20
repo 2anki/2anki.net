@@ -37,13 +37,13 @@
     "tryAgain": "Try again",
     "sendToAnki": "Send to Anki",
     "setupHint": "Set up your Anki on the Ankify page first",
-    "syncFailedTitle": "AnkiWeb didn't accept the sync — open Anki in your browser and sign in to AnkiWeb. {{error}}",
+    "syncFailedTitle": "AnkiWeb didn't accept the sync. Open Anki in your browser and sign in to AnkiWeb. {{error}}",
     "sendingTitle": "You're sending {{deck}} to your hosted Anki and AnkiWeb. Takes a moment.",
     "thisDeck": "this deck"
   },
   "producer": {
     "title": "Making decks for other people?",
-    "body": "You've built a lot of decks. If you're making them for students, a class, or customers, we want to hear what would help. There's no product for this yet — we're deciding what to build.",
+    "body": "You've built a lot of decks. If you're making them for students, a class, or customers, we want to hear what would help. There's no product for this yet. We're deciding what to build.",
     "cta": "Tell us what you need",
     "dismiss": "Not now"
   },
@@ -60,10 +60,10 @@
     "uploadMultiDeck_other": "{{count}} images couldn't be downloaded and aren't in your decks. Your file links to them on other sites we couldn't reach. Save the images into the file itself, then upload again.",
     "pdf_one": "{{count}} image from your PDF isn't in this deck. We include the images we can read from a PDF, but this one wouldn't come through. If the PDF came from Notion, export that page as HTML and upload it to keep every image.",
     "pdf_other": "{{count}} images from your PDF aren't in this deck. We include the images we can read from a PDF, but these wouldn't come through. If the PDF came from Notion, export that page as HTML and upload it to keep every image.",
-    "notionExportExpired_one": "{{count}} image couldn't be downloaded and isn't in this deck. The image link in this Notion export expired — these links last about an hour. Export the page again and upload the new file soon after.",
-    "notionExportExpired_other": "{{count}} images couldn't be downloaded and aren't in this deck. The image links in this Notion export expired — these links last about an hour. Export the page again and upload the new file soon after.",
-    "notionExportExpiredMultiDeck_one": "{{count}} image couldn't be downloaded and isn't in your decks. The image link in this Notion export expired — these links last about an hour. Export the page again and upload the new file soon after.",
-    "notionExportExpiredMultiDeck_other": "{{count}} images couldn't be downloaded and aren't in your decks. The image links in this Notion export expired — these links last about an hour. Export the page again and upload the new file soon after.",
+    "notionExportExpired_one": "{{count}} image couldn't be downloaded and isn't in this deck. The image link in this Notion export expired. These links last about an hour. Export the page again and upload the new file soon after.",
+    "notionExportExpired_other": "{{count}} images couldn't be downloaded and aren't in this deck. The image links in this Notion export expired. These links last about an hour. Export the page again and upload the new file soon after.",
+    "notionExportExpiredMultiDeck_one": "{{count}} image couldn't be downloaded and isn't in your decks. The image link in this Notion export expired. These links last about an hour. Export the page again and upload the new file soon after.",
+    "notionExportExpiredMultiDeck_other": "{{count}} images couldn't be downloaded and aren't in your decks. The image links in this Notion export expired. These links last about an hour. Export the page again and upload the new file soon after.",
     "notionHtmlUpload_one": "{{count}} image isn't in this deck. The file you uploaded is the HTML page from a Notion export, without its image folder. Upload the whole .zip from your Notion export instead to keep images.",
     "notionHtmlUpload_other": "{{count}} images aren't in this deck. The file you uploaded is the HTML page from a Notion export, without its image folder. Upload the whole .zip from your Notion export instead to keep images.",
     "plainTextFallback_one": "{{count}} image isn't in this deck. This file had no card structure, so we read it as plain text, and plain text can't carry images. To keep them, put each answer under its question and upload the page and its images together in one .zip.",
@@ -105,10 +105,10 @@
     "deleteInProgress": "This job is still running. Wait for it to finish."
   },
   "colorFlattened": {
-    "uploadSingleDeck_one": "Text colors on {{count}} page of your PDF aren't in this deck — the text is all there, shown in the default color.",
-    "uploadSingleDeck_other": "Text colors on {{count}} pages of your PDF aren't in this deck — the text is all there, shown in the default color.",
-    "uploadMultiDeck_one": "Text colors on {{count}} page of your PDFs aren't in your decks — the text is all there, shown in the default color.",
-    "uploadMultiDeck_other": "Text colors on {{count}} pages of your PDFs aren't in your decks — the text is all there, shown in the default color."
+    "uploadSingleDeck_one": "Text colors on {{count}} page of your PDF aren't in this deck. The text is all there, shown in the default color.",
+    "uploadSingleDeck_other": "Text colors on {{count}} pages of your PDF aren't in this deck. The text is all there, shown in the default color.",
+    "uploadMultiDeck_one": "Text colors on {{count}} page of your PDFs aren't in your decks. The text is all there, shown in the default color.",
+    "uploadMultiDeck_other": "Text colors on {{count}} pages of your PDFs aren't in your decks. The text is all there, shown in the default color."
   },
   "cherrySkipped": {
     "count_one": "Cherry-pick is on, so {{count}} toggle without a 🍒 was left out of this deck.",
@@ -142,7 +142,7 @@
     "skipped_other": "{{count}} skipped",
     "summary_one": "{{count}} card created, from {{blocks}} blocks",
     "summary_other": "{{count}} cards created, from {{blocks}} blocks",
-    "clean": "Nothing was skipped — the whole page converted.",
+    "clean": "Nothing was skipped: the whole page converted.",
     "toneNote": "Note",
     "toneSkipped": "Skipped",
     "toneFailed": "Couldn't convert",
@@ -153,7 +153,7 @@
     "reasonTruncated": "The conversion stopped before the end of the page.",
     "reasonRowPagesSkipped_one": "1 database row was left out because the conversion reached its row limit.",
     "reasonRowPagesSkipped_other": "{{count}} database rows were left out because the conversion reached its row limit.",
-    "reasonOversize": "This deck is over 100 MB. AnkiWeb won't sync files that large — it still imports into Anki on your computer.",
+    "reasonOversize": "This deck is over 100 MB. AnkiWeb won't sync files that large. It still imports into Anki on your computer.",
     "reasonUnsupported_one": "{{count}} {{type}} block can't become cards yet.",
     "reasonUnsupported_other": "{{count}} {{type}} blocks can't become cards yet.",
     "omitted_one": "{{count}} more block was skipped for other reasons.",
@@ -164,10 +164,10 @@
     "reasonFilesDropped_other": "{{count}} files couldn't be downloaded and aren't in this deck. The links to them in Notion most likely expired. Convert the page again to try fetching them."
   },
   "thinDeck": {
-    "emptyToggles_one": "Only {{count}} card came from this page. {{skipped}} toggles had no answer inside and were skipped — add an answer inside each, then convert again.",
-    "emptyToggles_other": "Only {{count}} cards came from this page. {{skipped}} toggles had no answer inside and were skipped — add an answer inside each, then convert again.",
-    "notConnected_one": "Only {{count}} card came from this page. {{skipped}} parts aren't connected to 2anki and were skipped — in Notion, add 2anki to this page and its sub-pages under Connections, then convert again.",
-    "notConnected_other": "Only {{count}} cards came from this page. {{skipped}} parts aren't connected to 2anki and were skipped — in Notion, add 2anki to this page and its sub-pages under Connections, then convert again.",
+    "emptyToggles_one": "Only {{count}} card came from this page. {{skipped}} toggles had no answer inside and were skipped. Add an answer inside each, then convert again.",
+    "emptyToggles_other": "Only {{count}} cards came from this page. {{skipped}} toggles had no answer inside and were skipped. Add an answer inside each, then convert again.",
+    "notConnected_one": "Only {{count}} card came from this page. {{skipped}} parts aren't connected to 2anki and were skipped. In Notion, add 2anki to this page and its sub-pages under Connections, then convert again.",
+    "notConnected_other": "Only {{count}} cards came from this page. {{skipped}} parts aren't connected to 2anki and were skipped. In Notion, add 2anki to this page and its sub-pages under Connections, then convert again.",
     "generic_one": "Only {{count}} card came from this page, and {{skipped}} parts were skipped. Open the report to see why.",
     "generic_other": "Only {{count}} cards came from this page, and {{skipped}} parts were skipped. Open the report to see why.",
     "fewCards_one": "Only {{count}} card came from this file. Turn on Claude cards above and convert again to get more.",

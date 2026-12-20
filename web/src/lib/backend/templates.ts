@@ -178,7 +178,7 @@ interface AiErrorBody {
 
 function fallbackMessageFor(status: number): string {
   if (status >= 500) {
-    return 'The AI is briefly unavailable — try again in a moment.';
+    return 'The AI is briefly unavailable. Try again in a moment.';
   }
   return "The change couldn't be applied. Try rephrasing your request.";
 }

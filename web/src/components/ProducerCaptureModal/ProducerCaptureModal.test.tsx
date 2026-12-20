@@ -140,7 +140,7 @@ describe('ProducerCaptureModal', () => {
     submit();
     expect(
       await screen.findByText(
-        "Couldn't save that — check your connection and try again."
+        "Couldn't save that. Check your connection and try again."
       )
     ).toBeInTheDocument();
     submit();
@@ -163,7 +163,7 @@ describe('ProducerCaptureModal', () => {
     );
     expect(
       await screen.findByText(
-        "Couldn't save that — check your connection and try again."
+        "Couldn't save that. Check your connection and try again."
       )
     ).toBeInTheDocument();
     expect(screen.getByLabelText('What are you making decks for?')).toHaveValue(

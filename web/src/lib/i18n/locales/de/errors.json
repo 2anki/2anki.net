@@ -11,7 +11,7 @@
     },
     "serviceUnavailable": {
       "title": "Der Dienst ist gerade nicht erreichbar.",
-      "detail": "Das ist meist vorübergehend — versuch es gleich noch einmal."
+      "detail": "Das ist meist vorübergehend. Versuch es gleich noch einmal."
     },
     "rateLimited": {
       "title": "Zu viele Anfragen.",
@@ -93,11 +93,11 @@
       "detail": "Prüfe, ob die Seite Text oder Toggle-Blöcke enthält, und exportiere dann erneut."
     },
     "markdown_likely_lossy": {
-      "title": "Notion-Markdown-Exporte flachen Toggles ab — exportiere diese Seite erneut als HTML, dann werden die Toggles zu Karteikarten."
+      "title": "Notion-Markdown-Exporte flachen Toggles ab. Exportiere diese Seite erneut als HTML, dann werden die Toggles zu Karteikarten."
     },
     "claude_parse_failed": {
       "title": "Beim Erstellen deiner Karten ist etwas schiefgelaufen.",
-      "detail": "Versuch es erneut — wenn es weiter passiert, schreib an support@2anki.net."
+      "detail": "Versuch es erneut. Wenn es weiter passiert, schreib an support@2anki.net."
     },
     "parser_crash": {
       "title": "Diese Datei konnte nicht gelesen werden.",

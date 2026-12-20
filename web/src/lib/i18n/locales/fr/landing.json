@@ -70,7 +70,7 @@
     },
     "convert-notion-to-anki": {
       "h1": "Comment convertir Notion en cartes Anki",
-      "intro": "Notion stocke tes notes. Anki les transforme en système de révision. 2anki fait le pont — tu obtiens un paquet .apkg à partir de n'importe quelle page Notion en moins d'une minute."
+      "intro": "Notion stocke tes notes. Anki les transforme en système de révision. 2anki fait le pont : tu obtiens un paquet .apkg à partir de n'importe quelle page Notion en moins d'une minute."
     },
     "notion-to-anki-sync": {
       "h1": "Synchronisation automatique Notion vers Anki",
@@ -86,11 +86,11 @@
     },
     "fsrs-explained": {
       "h1": "FSRS dans Anki — ce que c'est et pourquoi ta prochaine révision semble erronée",
-      "intro": "FSRS est l'algorithme moderne de répétition espacée qu'Anki propose depuis la version 23.10 (novembre 2023). Il reste optionnel — SM-2 demeure la valeur par défaut — mais il est largement recommandé par la communauté et le manuel d'Anki le présente comme plus précis que SM-2. FSRS prédit combien de temps tu retiendras une carte et programme la prochaine révision au moment où ta probabilité de rappel descend à 90 %. Pour une carte à laquelle tu réponds facilement, ce moment peut être à un an ou plus — c'est la source de la question « pourquoi ma prochaine révision est-elle dans 17 mois » qui remplit r/Anki chaque semaine."
+      "intro": "FSRS est l'algorithme moderne de répétition espacée qu'Anki propose depuis la version 23.10 (novembre 2023). Il reste optionnel, et SM-2 demeure la valeur par défaut. FSRS est pourtant largement recommandé par la communauté et le manuel d'Anki le présente comme plus précis que SM-2. FSRS prédit combien de temps tu retiendras une carte et programme la prochaine révision au moment où ta probabilité de rappel descend à 90 %. Pour une carte à laquelle tu réponds facilement, ce moment peut être à un an ou plus, c'est la source de la question « pourquoi ma prochaine révision est-elle dans 17 mois » qui remplit r/Anki chaque semaine."
     },
     "lecture-notes-to-anki": {
       "h1": "Comment transformer tes notes de cours en cartes Anki",
-      "intro": "Tes notes de cours sont déjà quelque part — des PDF de diapos, un document Word ou Google, une page Notion, ou une photo prise en cours. 2anki lit chacun d'eux et te donne un paquet .apkg que tu ouvres dans Anki. Choisis la source qui correspond à tes notes et commence à réviser le jour même."
+      "intro": "Tes notes de cours sont déjà quelque part : des PDF de diapos, un document Word ou Google, une page Notion, ou une photo prise en cours. 2anki lit chacun d'eux et te donne un paquet .apkg que tu ouvres dans Anki. Choisis la source qui correspond à tes notes et commence à réviser le jour même."
     },
     "word-to-anki": {
       "h1": "Comment convertir un document Word en Anki",
@@ -98,7 +98,7 @@
     },
     "image-occlusion-anki": {
       "h1": "Comment créer des cartes d'occlusion d'image dans Anki",
-      "intro": "Les cartes d'occlusion d'image cachent une partie d'un schéma et te demandent de retrouver ce qui se trouve dessous — la façon la plus rapide de mémoriser l'anatomie, les structures, les cartes et les figures légendées. Téléverse une image sur 2anki, masque les parties à tester, et télécharge un paquet Anki."
+      "intro": "Les cartes d'occlusion d'image cachent une partie d'un schéma et te demandent de retrouver ce qui se trouve dessous, la façon la plus rapide de mémoriser l'anatomie, les structures, les cartes et les figures légendées. Téléverse une image sur 2anki, masque les parties à tester, et télécharge un paquet Anki."
     },
     "google-docs-to-anki": {
       "h1": "Comment convertir Google Docs en cartes Anki",

@@ -47,11 +47,11 @@
     },
     "group-cloze-per-toggle": {
       "label": "Grupuj luki cloze w liście rozwijanej",
-      "description": "Gdy jedna lista rozwijana Notion zawiera kilka luk ::, umieść je wszystkie na jednej karcie i odsłaniaj razem. Domyślnie wyłączone — każde :: tworzy osobną kartę."
+      "description": "Gdy jedna lista rozwijana Notion zawiera kilka luk ::, umieść je wszystkie na jednej karcie i odsłaniaj razem. Domyślnie wyłączone: każde :: tworzy osobną kartę."
     },
     "remove-deck-name-numbering": {
       "label": "Usuń numerację z nazw talii",
-      "description": "Usuwa początkowy numer, taki jak \"3. \" lub \"03 - \", z nazw talii i podtalii. Domyślnie wyłączone — tytuły takie jak 3D Anatomy, które tylko zaczynają się od liczby, nigdy nie są zmieniane."
+      "description": "Usuwa początkowy numer, taki jak \"3. \" lub \"03 - \", z nazw talii i podtalii. Domyślnie wyłączone. Tytuły takie jak 3D Anatomy, które tylko zaczynają się od liczby, nigdy nie są zmieniane."
     },
     "enable-input": {
       "label": "Traktuj pogrubiony tekst jako odpowiedź do wpisania",
@@ -95,7 +95,7 @@
     },
     "pdf-page-pairs": {
       "label": "Dwie strony tworzą jedną kartę",
-      "description": "Dla plików PDF ułożonych jako przód, potem tył — strona 1 to przód karty, strona 2 to jej tył. 2anki zamienia każde 2 strony w jedną kartę z obrazem."
+      "description": "Dla plików PDF ułożonych jako przód, potem tył: strona 1 to przód karty, strona 2 to jej tył. 2anki zamienia każde 2 strony w jedną kartę z obrazem."
     },
     "download-pdfs": {
       "label": "Pobieraj pliki PDF jako multimedia Anki",

@@ -3,7 +3,7 @@ export function getEmptyDeckChatPrompt(
   filename: string | null
 ): string {
   if (driveMimeType === 'application/pdf') {
-    return 'My PDF converted but produced 0 cards. The PDF has [describe layout — bulleted, prose, tables]. What should I change?';
+    return 'My PDF converted but produced 0 cards. The PDF has [describe layout: bulleted, prose, tables]. What should I change?';
   }
 
   if (driveMimeType != null && driveMimeType.length > 0) {
@@ -14,7 +14,7 @@ export function getEmptyDeckChatPrompt(
     filename == null ? '' : (filename.split('.').pop()?.toLowerCase() ?? '');
 
   if (ext === 'pdf') {
-    return 'My PDF converted but produced 0 cards. The PDF has [describe layout — bulleted, prose, tables]. What should I change?';
+    return 'My PDF converted but produced 0 cards. The PDF has [describe layout: bulleted, prose, tables]. What should I change?';
   }
 
   if (ext === 'zip') {
@@ -26,7 +26,7 @@ export function getEmptyDeckChatPrompt(
   }
 
   if (ext === 'md') {
-    return 'My markdown file converted but produced 0 cards. The file is a flat outline — should I use a specific heading or list pattern?';
+    return 'My markdown file converted but produced 0 cards. The file is a flat outline. Should I use a specific heading or list pattern?';
   }
 
   const label = ext === '' ? 'file' : ext;

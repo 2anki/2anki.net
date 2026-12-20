@@ -22,7 +22,7 @@ describe('TrustNote', () => {
 
     expect(
       screen.getByText(
-        /Independent and open source since 2020, built by its contributors — funded by subscribers, not investors\./
+        /Independent and open source since 2020, built by its contributors, funded by subscribers, not investors\./
       )
     ).toBeInTheDocument();
     expect(screen.queryByText('Alexander Alemayhu')).toBeNull();

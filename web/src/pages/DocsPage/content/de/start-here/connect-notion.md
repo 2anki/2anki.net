@@ -8,7 +8,7 @@ Das ist der schnellste Weg, deine Notion-Notizen in Anki zu bekommen. Du verbind
 <ol class="steps">
 <li>
 
-**Mit Notion anmelden.** Geh zu [2anki.net](https://2anki.net/), klick auf **Sign up with Notion** und gib 2anki Zugriff auf die Seiten, die du konvertieren möchtest. Du kannst bestimmte Seiten statt deines ganzen Workspace wählen — nur was du teilst, ist für 2anki sichtbar.
+**Mit Notion anmelden.** Geh zu [2anki.net](https://2anki.net/), klick auf **Sign up with Notion** und gib 2anki Zugriff auf die Seiten, die du konvertieren möchtest. Du kannst bestimmte Seiten statt deines ganzen Workspace wählen: nur was du teilst, ist für 2anki sichtbar.
 
 </li>
 <li>
@@ -40,4 +40,4 @@ Wenn eine Seite auftaucht, aber die Konvertierung fehlschlägt, siehe [Häufige 
 
 ## Notion vs. eine Datei hochladen
 
-Notion zu verbinden ist der empfohlene Weg, weil Änderungen in Notion in dein Anki-Deck zurückfließen können — siehe [Wie Sync funktioniert](/documentation/sync/how-it-works/). Wenn du lieber ein PDF oder einen Notion-HTML-Export hineinwirfst, siehe [Stattdessen eine Datei hochladen](/documentation/start-here/upload-a-file/).
+Notion zu verbinden ist der empfohlene Weg, weil Änderungen in Notion in dein Anki-Deck zurückfließen können. Siehe [Wie Sync funktioniert](/documentation/sync/how-it-works/). Wenn du lieber ein PDF oder einen Notion-HTML-Export hineinwirfst, siehe [Stattdessen eine Datei hochladen](/documentation/start-here/upload-a-file/).

@@ -1,6 +1,6 @@
 ---
 title: Share a deck with a link
-description: Turn any converted deck into a link anyone can open — no account needed.
+description: Turn any converted deck into a link anyone can open. No account needed.
 ---
 
 Open a converted deck in **Deck preview** and click **Share** in the top-right corner, then **Create share link**.
@@ -20,7 +20,7 @@ Open the preview page, click **Share**, then **Stop sharing**. The link stops wo
 
 The share link is not indexed by search engines and does not appear on 2anki.net. Only people you send the link to can reach it.
 
-Be careful with decks that contain personal notes — anyone with the link can read the cards.
+Be careful with decks that contain personal notes: anyone with the link can read the cards.
 
 ## My decks
 

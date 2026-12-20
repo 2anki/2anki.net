@@ -3,13 +3,13 @@ title: Card options
 description: Every checkbox on the upload screen, what it does, and when to turn it on.
 ---
 
-Card options change how 2anki turns your source into flashcards. Most are off-or-on toggles. Defaults are tuned so a fresh upload "just works" — touch them when you want a different shape of deck.
+Card options change how 2anki turns your source into flashcards. Most are off-or-on toggles. Defaults are tuned so a fresh upload "just works". Touch them when you want a different shape of deck.
 
 ## How to set options
 
-- **On the upload screen** — click the settings icon next to the upload area to see every option for that conversion.
-- **In account settings** — `Settings → Card options` saves defaults that apply to every new upload. You can still override per upload.
-- **Per Notion page** — when you convert through the Notion integration, options are saved against the page so the next sync uses the same shape.
+- **On the upload screen**: click the settings icon next to the upload area to see every option for that conversion.
+- **In account settings**: `Settings → Card options` saves defaults that apply to every new upload. You can still override per upload.
+- **Per Notion page**: when you convert through the Notion integration, options are saved against the page so the next sync uses the same shape.
 
 ## Deck shape
 
@@ -20,7 +20,7 @@ Card options change how 2anki turns your source into flashcards. Most are off-or
 | Text color      | Default              | Pick from a set of readable colors, or keep Default to follow Anki's theme so text stays legible in light and night mode. |
 | Text alignment  | Default              | Force card text left, center, or right. Keep Default to leave the template's own alignment untouched.                     |
 | Toggle mode     | Close nested toggles | Controls whether nested toggles render open or closed on the card back.                                                   |
-| Page emoji      | Icon first           | Where the page emoji shows up in the deck title — first, last, or disabled.                                               |
+| Page emoji      | Icon first           | Where the page emoji shows up in the deck title: first, last, or disabled.                                                |
 | Basic note type | `n2a-basic`          | The Anki note type name 2anki uses for basic cards. Change it to plug your own template in.                               |
 | Cloze note type | `n2a-cloze`          | Same, for cloze cards.                                                                                                    |
 | Input note type | `n2a-input`          | Same, for typed-input cards.                                                                                              |
@@ -66,9 +66,9 @@ A toggle nested inside another is answer text for its parent, so it stays on the
 
 ## Code blocks
 
-| Option     | Default | What it does                                                                                                                                                                                                                                                                                                                                   |
-| ---------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Code theme | GitHub  | Sets the syntax-highlighting colors for code in your cards. Choose GitHub, One Dark, Solarized, or Dracula. Each switches between a light and dark palette to match your Anki theme. Full coloring needs the Notion connection — HTML and ZIP uploads drop the language, so uploaded code keeps the themed container without per-token colors. |
+| Option     | Default | What it does                                                                                                                                                                                                                                                                                                                                  |
+| ---------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Code theme | GitHub  | Sets the syntax-highlighting colors for code in your cards. Choose GitHub, One Dark, Solarized, or Dracula. Each switches between a light and dark palette to match your Anki theme. Full coloring needs the Notion connection. HTML and ZIP uploads drop the language, so uploaded code keeps the themed container without per-token colors. |
 
 ## PDF and AI
 
@@ -81,18 +81,18 @@ A toggle nested inside another is answer text for its parent, so it stays on the
 
 ## Media
 
-| Option                | Default | What it does                                                                                                                                                                                                   |
-| --------------------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Embed images in cards | On      | Pack image bytes into the deck so cards render offline. Turn off to keep the deck small — cards still reference the images by name, but the bytes don't ship. Use this when an upload is hitting the size cap. |
+| Option                | Default | What it does                                                                                                                                                                                                  |
+| --------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Embed images in cards | On      | Pack image bytes into the deck so cards render offline. Turn off to keep the deck small. Cards still reference the images by name, but the bytes don't ship. Use this when an upload is hitting the size cap. |
 
 ## Audio
 
-Anki reads cards aloud with its on-device voice. No audio file is added to the deck — the voice plays at review time, and the language needs to be installed on the device.
+Anki reads cards aloud with its on-device voice. No audio file is added to the deck. The voice plays at review time, and the language needs to be installed on the device.
 
-| Option                | Default     | What it does                                                                                                                                                                                                                                                                           |
-| --------------------- | ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Read cards aloud      | Off         | Detects the front language automatically. Japanese, Korean, and Chinese are detected; everything else reads in English.                                                                                                                                                                |
-| Pick a voice yourself | Don't speak | Choose a language and which side Anki reads — front, back, or both. Applies to basic, input, and cloze cards. A pick here takes precedence over the automatic detection above. Languages: English (US), Spanish, French, German, Japanese, Mandarin (Simplified), Portuguese (Brazil). |
+| Option                | Default     | What it does                                                                                                                                                                                                                                                                          |
+| --------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Read cards aloud      | Off         | Detects the front language automatically. Japanese, Korean, and Chinese are detected; everything else reads in English.                                                                                                                                                               |
+| Pick a voice yourself | Don't speak | Choose a language and which side Anki reads: front, back, or both. Applies to basic, input, and cloze cards. A pick here takes precedence over the automatic detection above. Languages: English (US), Spanish, French, German, Japanese, Mandarin (Simplified), Portuguese (Brazil). |
 
 If the picked language has no installed voice on the Anki device, the audio stays silent.
 

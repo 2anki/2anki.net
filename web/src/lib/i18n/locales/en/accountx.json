@@ -40,7 +40,7 @@
     "passExpiredBody": "Your {{passKind}} ran out before the claim went through, so there's nothing left to attach. Buy a new pass or go monthly for uninterrupted access."
   },
   "profile": {
-    "hideMyEmailNote": "Hide My Email — Apple forwards messages to your real inbox."
+    "hideMyEmailNote": "Hide My Email: Apple forwards messages to your real inbox."
   },
   "emailChange": {
     "toggle": "Change email",
@@ -52,7 +52,7 @@
     "sending": "Sending",
     "cancel": "Cancel",
     "pendingTitle": "Check your new inbox",
-    "pendingBody": "We sent a confirmation link to {{email}}. It expires in 30 minutes — open it to finish the change.",
+    "pendingBody": "We sent a confirmation link to {{email}}. It expires in 30 minutes. Open it to finish the change.",
     "useDifferent": "Use a different email",
     "cancelChange": "Cancel change",
     "errorGeneric": "Something went wrong. Try again in a moment.",
@@ -60,7 +60,7 @@
   },
   "emailChangeConfirm": {
     "successTitle": "Email updated.",
-    "successBody": "Your sign-in email is changed. For your security we signed you out everywhere — sign in with the new email to continue.",
+    "successBody": "Your sign-in email is changed. For your security we signed you out everywhere. Sign in with the new email to continue.",
     "invalidTitle": "Link expired or invalid.",
     "invalidBody": "This confirmation link is no longer valid. Start a new email change from your account.",
     "takenTitle": "That email is taken.",
@@ -80,7 +80,7 @@
   "cardOptions": {
     "back": "← Back",
     "title": "Settings",
-    "subtitle": "Control how 2anki converts your content into Anki cards — deck names, templates, card types, and more. Changes here apply to every new conversion.",
+    "subtitle": "Control how 2anki converts your content into Anki cards: deck names, templates, card types, and more. Changes here apply to every new conversion.",
     "subtitleNotion": "To adjust settings for a single Notion page, open it from the list below.",
     "readDocs": "Read the docs",
     "readDocsSuffix": "for a full explanation of each option.",
@@ -107,7 +107,7 @@
     "defaultOptions": "Default options",
     "defaultOptionsWithOverrides": "Used for every file upload and any Notion page without saved overrides.",
     "defaultOptionsUpload": "Used for every file upload.",
-    "bulkResetError": "Couldn't reset all pages. Some may have been reset — refresh to check.",
+    "bulkResetError": "Couldn't reset all pages. Some may have been reset. Refresh to check.",
     "resetAllTitle": "Reset all custom settings?",
     "close": "Close",
     "bulkBody_one": "{{count}} page will go back to your default options. The custom options and parser rules saved for these pages are removed. You can save new options for any page later.",
@@ -127,7 +127,7 @@
     "anonSubheading": "Without an account, you can download up to {{cap}} cards at a time. A free account raises that to {{monthly}} cards a month — or sign in to the one you have.",
     "freeBenefitCards": "Convert up to {{monthly}} cards a month",
     "signUpFree": "Create a free account",
-    "browserNote": "We didn't keep your file — drop it in again after signing in.",
+    "browserNote": "We didn't keep your file. Drop it in again after signing in.",
     "signIn": "Sign in",
     "subheading": "Your monthly limit: {{limit}} cards. Get a pass to keep converting now.",
     "disposableEmail_one": "On a throwaway email address, you can convert up to {{count}} card at once. <email>Change your email</email> to convert more, or <plans>see the plans</plans>.",

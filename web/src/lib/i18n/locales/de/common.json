@@ -670,7 +670,7 @@
       "blocksSkipped_other": "{{count}} Blöcke übersprungen",
       "structureGuessed": "Struktur geraten",
       "columnsGuessed": "Spalten geraten",
-      "sharedTooltip": "Geteilt — klicken, um die Vorschau zu öffnen",
+      "sharedTooltip": "Geteilt: klicken, um die Vorschau zu öffnen",
       "imagesMissing": "Bilder fehlen"
     },
     "done": "Fertig",
@@ -708,7 +708,7 @@
       "collapseImageNote": "Bildhinweis einklappen",
       "showImageNote": "Bildhinweis anzeigen"
     },
-    "restartExhausted": "Der Neustart hat nichts geändert — die Konvertierung schlägt immer mit demselben Fehler fehl. Lade die Datei erneut hoch, um von vorn zu beginnen.",
+    "restartExhausted": "Der Neustart hat nichts geändert. Die Konvertierung schlägt immer mit demselben Fehler fehl. Lade die Datei erneut hoch, um von vorn zu beginnen.",
     "restartUploadAgain": "Erneut hochladen",
     "workspaceExpired": "Wir bewahren hochgeladene Dateien nur 2 Stunden auf, diese ist also abgelaufen. Lade sie erneut hoch, um sie zu konvertieren.",
     "emailSupport": "E-Mail an den Support"
@@ -736,9 +736,9 @@
     },
     "notionExpired": "Notion-Verbindung abgelaufen. Verbinde neu, um weiter Seiten zu konvertieren.",
     "reconnectNotion": "Notion neu verbinden",
-    "emptyDeckTeaching": "2anki erstellt aus jedem Notion-Toggle eine Karte — der Toggle-Titel wird zur Frage, der Inhalt zur Antwort. Verpacke deine Schlüsselbegriffe in Toggles und konvertiere erneut.",
+    "emptyDeckTeaching": "2anki erstellt aus jedem Notion-Toggle eine Karte: der Toggle-Titel wird zur Frage, der Inhalt zur Antwort. Verpacke deine Schlüsselbegriffe in Toggles und konvertiere erneut.",
     "togglesDocs": "So werden Toggles zu Karten",
-    "emptyDeckTeachingUpload": "Aus dieser Datei sind keine Karten entstanden. 2anki erstellt eine Karte überall dort, wo es eine klare Vorder- und Rückseite findet — ein Dokument ohne Frage-Antwort-Trennung oder ein gescanntes PDF ohne lesbaren Text gibt nichts her. Gliedere deine Quelle in Vorder- und Rückseiten-Paare und konvertiere erneut.",
+    "emptyDeckTeachingUpload": "Aus dieser Datei sind keine Karten entstanden. 2anki erstellt eine Karte überall dort, wo es eine klare Vorder- und Rückseite findet. Ein Dokument ohne Frage-Antwort-Trennung oder ein gescanntes PDF ohne lesbaren Text gibt nichts her. Gliedere deine Quelle in Vorder- und Rückseiten-Paare und konvertiere erneut.",
     "uploadFormatsDocs": "Unterstützte Formate ansehen",
     "ambiguousColumns": "Diese Datenbank hat mehr als zwei Spalten. Wähle, welche Spalte die Vorder- und welche die Rückseite jeder Karte sein soll.",
     "mapColumns": "Spalten zuordnen",
@@ -785,15 +785,15 @@
     },
     "producer": {
       "title": "Sag uns, was du brauchst",
-      "lead": "Wir erproben Werkzeuge für Menschen, die Anki-Stapel für andere erstellen. Es gibt noch nichts zu kaufen — beantworte zwei Fragen und wir kommen zuerst auf dich zu, falls wir es bauen.",
+      "lead": "Wir erproben Werkzeuge für Menschen, die Anki-Stapel für andere erstellen. Es gibt noch nichts zu kaufen. Beantworte zwei Fragen und wir kommen zuerst auf dich zu, falls wir es bauen.",
       "purposeLabel": "Wofür erstellst du Stapel?",
       "purposePlaceholder": "z. B. MCAT-Nachhilfe, ein Spanischkurs, den ich verkaufe, meine Biologieklasse",
       "teamLabel": "Wie viele Personen werden sie nutzen?",
       "submit": "Auf die Early-Access-Liste",
       "thanksTitle": "Du bist auf der Liste",
-      "thanksBody": "Danke. Es gibt noch kein Team-Produkt — wir entscheiden noch, ob wir es bauen. Falls ja, gehörst du zu den Ersten, die es ausprobieren.",
+      "thanksBody": "Danke. Es gibt noch kein Team-Produkt. Wir entscheiden noch, ob wir es bauen. Falls ja, gehörst du zu den Ersten, die es ausprobieren.",
       "done": "Fertig",
-      "errSubmit": "Das konnte nicht gespeichert werden — prüfe deine Verbindung und versuch es erneut.",
+      "errSubmit": "Das konnte nicht gespeichert werden. Prüfe deine Verbindung und versuch es erneut.",
       "close": "Schließen",
       "chooseOne": "Wähle eine Option",
       "teamJustMe": "Nur ich",
@@ -845,7 +845,7 @@
       "toggleOpen": "Verschachtelte Toggles öffnen",
       "toggleClose": "Verschachtelte Toggles schließen",
       "removeNumberingLabel": "Nummerierung aus Stapelnamen entfernen",
-      "removeNumberingHelp": "Entfernt eine führende Zahl wie “3. ” oder “03 - ” aus Stapel- und Unterstapelnamen. Standardmäßig aus — Titel wie 3D Anatomy, die nur mit einer Zahl beginnen, werden nie geändert."
+      "removeNumberingHelp": "Entfernt eine führende Zahl wie “3. ” oder “03 - ” aus Stapel- und Unterstapelnamen. Standardmäßig aus. Titel wie 3D Anatomy, die nur mit einer Zahl beginnen, werden nie geändert."
     },
     "groups": {
       "content": "Inhalt",
@@ -890,7 +890,7 @@
       "aria": "Multiple-Choice-Fragen aktivieren",
       "off": "Aus",
       "on": "An",
-      "introPrefix": "Foto zu Stapel und der KI-Chat erzeugen MCQ, wenn dies aktiviert ist. Du kannst sie auch selbst mit der MCQ-Syntax schreiben — siehe die ",
+      "introPrefix": "Foto zu Stapel und der KI-Chat erzeugen MCQ, wenn dies aktiviert ist. Du kannst sie auch selbst mit der MCQ-Syntax schreiben. Siehe die ",
       "introDocs": "Doku",
       "introSuffix": ".",
       "readAloud": "Vorlesen",
@@ -907,13 +907,13 @@
       "off": "Aus",
       "showAll": "Ganze Liste zeigen",
       "windowed": "Nur nahe Zeilen zeigen",
-      "intro": "Verwandle eine Liste, ein Gedicht oder ein Zitat in Karten, die eine Zeile nach der anderen verdecken. Am besten für geordnete Dinge, die du aufsagst — Schritte, Liedtexte oder eine Passage, die du auswendig lernst.",
+      "intro": "Verwandle eine Liste, ein Gedicht oder ein Zitat in Karten, die eine Zeile nach der anderen verdecken. Am besten für geordnete Dinge, die du aufsagst: Schritte, Liedtexte oder eine Passage, die du auswendig lernst.",
       "showAllDesc": "Jede Karte verdeckt ein Element; der Rest bleibt als Kontext sichtbar.",
       "windowedDesc": "Jede Karte verdeckt ein Element; nur die Zeilen direkt davor und danach bleiben sichtbar."
     },
     "gated": {
       "groupClozeHeading": "Cloze-Lücken pro Toggle gruppieren",
-      "groupClozeHelp": "Wenn ein Notion-Toggle mehrere ::-Lücken enthält, packe sie alle auf eine Karte und decke sie zusammen auf. Standardmäßig aus — jedes :: erzeugt eine eigene Karte.",
+      "groupClozeHelp": "Wenn ein Notion-Toggle mehrere ::-Lücken enthält, packe sie alle auf eine Karte und decke sie zusammen auf. Standardmäßig aus: jedes :: erzeugt eine eigene Karte.",
       "inlineCodeHeading": "Inline-Code-Toggles werden zu Cloze",
       "inlineCodeHelp": "Wenn der Inhalt eines Toggles Inline-Code enthält, verdecke den Code als Cloze und nutze die Toggle-Überschrift als Hinweis. Funktioniert nur, wenn Cloze-Löschung aktiv ist.",
       "nestedClozeHeading": "Verschachtelte Toggles mit Inline-Code werden eigene Karten",
@@ -934,7 +934,7 @@
       "sideBoth": "Beide",
       "noVoiceHint": "Wenn auf deinem Anki-Gerät keine Stimme für die gewählte Sprache installiert ist, bleibt der Ton stumm.",
       "removeMp3": "MP3-Links aus Audiodateien entfernen",
-      "removeMp3Hint": "Verbirgt rohe MP3-URLs, die als sichtbarer Text auf Karten erscheinen. Eingebettetes Audio wird weiterhin abgespielt — nur der sichtbare Link wird entfernt."
+      "removeMp3Hint": "Verbirgt rohe MP3-URLs, die als sichtbarer Text auf Karten erscheinen. Eingebettetes Audio wird weiterhin abgespielt: nur der sichtbare Link wird entfernt."
     },
     "tts": {
       "dontSpeak": "Nicht sprechen"

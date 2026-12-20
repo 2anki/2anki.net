@@ -70,7 +70,7 @@
     },
     "convert-notion-to-anki": {
       "h1": "Jak przekonwertować Notion na fiszki Anki",
-      "intro": "Notion przechowuje Twoje notatki. Anki zamienia je w system powtórek. 2anki wypełnia lukę — dostajesz talię .apkg z dowolnej strony Notion w niecałą minutę."
+      "intro": "Notion przechowuje Twoje notatki. Anki zamienia je w system powtórek. 2anki wypełnia lukę: dostajesz talię .apkg z dowolnej strony Notion w niecałą minutę."
     },
     "notion-to-anki-sync": {
       "h1": "Automatyczna synchronizacja Notion z Anki",
@@ -86,11 +86,11 @@
     },
     "fsrs-explained": {
       "h1": "FSRS w Anki — czym jest i dlaczego Twoja następna powtórka wygląda źle",
-      "intro": "FSRS to nowoczesny algorytm powtórek rozłożonych w czasie, który Anki dostarcza od wersji 23.10 (listopad 2023). Wciąż jest opcjonalny — SM-2 pozostaje domyślny — ale jest szeroko polecany w społeczności, a podręcznik Anki przedstawia go jako dokładniejszy niż SM-2. FSRS przewiduje, jak długo zapamiętasz kartę, i planuje kolejną powtórkę w chwili, gdy prawdopodobieństwo przypomnienia spada do 90%. Dla karty, którą odpowiadasz z łatwością, ten moment może być za rok lub później — stąd pytanie „dlaczego moja następna powtórka jest za 17 miesięcy”, które co tydzień zalewa r/Anki."
+      "intro": "FSRS to nowoczesny algorytm powtórek rozłożonych w czasie, który Anki dostarcza od wersji 23.10 (listopad 2023). Wciąż jest opcjonalny, a SM-2 pozostaje domyślny. Mimo to FSRS jest szeroko polecany w społeczności, a podręcznik Anki przedstawia go jako dokładniejszy niż SM-2. FSRS przewiduje, jak długo zapamiętasz kartę, i planuje kolejną powtórkę w chwili, gdy prawdopodobieństwo przypomnienia spada do 90%. Dla karty, którą odpowiadasz z łatwością, ten moment może być za rok lub później, stąd pytanie „dlaczego moja następna powtórka jest za 17 miesięcy”, które co tydzień zalewa r/Anki."
     },
     "lecture-notes-to-anki": {
       "h1": "Jak zamienić notatki z wykładów w fiszki Anki",
-      "intro": "Twoje notatki z wykładów już gdzieś są — slajdy PDF, dokument Word lub Google, strona Notion albo zdjęcie zrobione na zajęciach. 2anki odczytuje każde z nich i daje Ci talię .apkg, którą otwierasz w Anki. Wybierz źródło pasujące do Twoich notatek i zacznij powtarzać jeszcze tego samego dnia."
+      "intro": "Twoje notatki z wykładów już gdzieś są: slajdy PDF, dokument Word lub Google, strona Notion albo zdjęcie zrobione na zajęciach. 2anki odczytuje każde z nich i daje Ci talię .apkg, którą otwierasz w Anki. Wybierz źródło pasujące do Twoich notatek i zacznij powtarzać jeszcze tego samego dnia."
     },
     "word-to-anki": {
       "h1": "Jak przekonwertować dokument Word na Anki",
@@ -98,7 +98,7 @@
     },
     "image-occlusion-anki": {
       "h1": "Jak tworzyć karty z zasłanianiem obrazu w Anki",
-      "intro": "Karty z zasłanianiem obrazu ukrywają część diagramu i proszą, byś przypomniał sobie, co jest pod spodem — najszybszy sposób na zapamiętanie anatomii, struktur, map i opisanych rysunków. Prześlij obraz do 2anki, zamaskuj części, które chcesz sprawdzić, i pobierz talię Anki."
+      "intro": "Karty z zasłanianiem obrazu ukrywają część diagramu i proszą, byś przypomniał sobie, co jest pod spodem, najszybszy sposób na zapamiętanie anatomii, struktur, map i opisanych rysunków. Prześlij obraz do 2anki, zamaskuj części, które chcesz sprawdzić, i pobierz talię Anki."
     },
     "google-docs-to-anki": {
       "h1": "Jak przekonwertować Google Docs na fiszki Anki",
@@ -122,7 +122,7 @@
     },
     "obsidian-to-anki": {
       "h1": "Jak przekonwertować notatki Obsidian na fiszki Anki",
-      "intro": "Notatki Obsidian to zwykłe pliki Markdown, co oznacza, że konwertują się do Anki bez wtyczki. Prześlij plik .md do 2anki i pobierz talię .apkg, która otwiera się w Anki. Punkty, pary pytanie-odpowiedź, nagłówki i bloki kodu — wszystko przechodzi razem."
+      "intro": "Notatki Obsidian to zwykłe pliki Markdown, co oznacza, że konwertują się do Anki bez wtyczki. Prześlij plik .md do 2anki i pobierz talię .apkg, która otwiera się w Anki. Punkty, pary pytanie-odpowiedź, nagłówki i bloki kodu: wszystko przechodzi razem."
     }
   },
   "pages": {

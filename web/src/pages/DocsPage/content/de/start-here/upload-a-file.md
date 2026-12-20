@@ -6,7 +6,7 @@ description: Für PDFs, Folien, Tabellen oder einen Notion-HTML-Export.
 <figure>
   <iframe
     src="https://www.youtube.com/embed/y3Fcx-WGWnA"
-    title="2anki — make Anki cards from your Notion toggles in 30 seconds"
+    title="2anki: make Anki cards from your Notion toggles in 30 seconds"
     allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
     allowfullscreen
     width="100%"
@@ -34,16 +34,16 @@ Nutze [Notion verbinden](/documentation/start-here/connect-notion/), wenn die Qu
 
 1. Geh zu [2anki.net/upload](https://2anki.net/upload/).
 2. Zieh deine Datei auf den Ablagebereich, oder klick, um eine auszuwählen.
-3. Öffne das Einstellungspanel, wenn du Kartenoptionen ändern möchtest. Die Standardwerte sind für die erste Nutzung abgestimmt — siehe [Kartenoptionen](/documentation/cards/card-options/) für die Bedeutung jeder Option.
+3. Öffne das Einstellungspanel, wenn du Kartenoptionen ändern möchtest. Die Standardwerte sind für die erste Nutzung abgestimmt: siehe [Kartenoptionen](/documentation/cards/card-options/) für die Bedeutung jeder Option.
 4. Klick auf **Convert**. Wenn es fertig ist, klick auf **Download**, um die `.apkg` zu holen.
-5. Öffne die Datei in Anki — siehe [Öffne dein Deck in Anki](/documentation/start-here/open-in-anki/).
+5. Öffne die Datei in Anki. Siehe [Öffne dein Deck in Anki](/documentation/start-here/open-in-anki/).
 
 ## Von Dropbox oder Google Drive hochladen
 
 Wenn deine Datei in einem Cloud-Speicher liegt, musst du sie nicht erst herunterladen.
 
-- **Dropbox** — klick auf **Choose from Dropbox** im Upload-Bildschirm, melde dich einmal an, und wähle die Datei. Die Auswahl unterstützt dieselben Formate wie der reguläre Upload.
-- **Google Drive** — klick auf **Choose from Google Drive**. Du kannst jede Datei wählen, die 2anki akzeptiert, plus native Google Docs, Sheets und Slides. Native Google-Dateien werden zuerst in eine Aufzählungs-Gliederung umgewandelt — siehe [Häufige Probleme](/documentation/help/common-problems/#my-google-doc-converted-to-0-cards) für die Struktur, die Karten erzeugt.
+- **Dropbox**: klick auf **Choose from Dropbox** im Upload-Bildschirm, melde dich einmal an, und wähle die Datei. Die Auswahl unterstützt dieselben Formate wie der reguläre Upload.
+- **Google Drive**: klick auf **Choose from Google Drive**. Du kannst jede Datei wählen, die 2anki akzeptiert, plus native Google Docs, Sheets und Slides. Native Google-Dateien werden zuerst in eine Aufzählungs-Gliederung umgewandelt. Siehe [Häufige Probleme](/documentation/help/common-problems/#my-google-doc-converted-to-0-cards) für die Struktur, die Karten erzeugt.
 
 Beide Schaltflächen sind nur sichtbar, wenn die Integration für die Seite, auf der du bist, konfiguriert ist. Wenn du sie nicht siehst, zieh die Datei stattdessen von deinem Computer hinein.
 
@@ -55,12 +55,12 @@ Toggle-Listen ergeben die saubersten Karten. Wenn deine Quelle einfacher Fließt
 
 Die vollständige Tabelle der Formate und Grenzen findest du unter [Dateiformate](/documentation/reference/file-formats/). Kurzfassung:
 
-- **Notion-HTML-Export** (`.zip`) — das `.zip`, das Notion dir gibt, wenn du mit „HTML“ + „Include subpages“ exportierst.
-- **HTML** — eine einzelne `.html`-Datei oder ein Ordner davon.
-- **Markdown** — `.md`, einschließlich Obsidian-Vaults.
-- **CSV / XLSX** — eine Zeile pro Karte.
-- **PDF** — eine Karte pro Überschrift, wenn das PDF vor allem aus Text besteht. Kann 2anki so keine Karten machen (bei einem Scan, Folien mit wenig Text oder einem Bild auf jeder Seite oder Text, der in sehr viele winzige Karten zerfällt), lässt dich die Upload-Seite wählen: **Zwei Seiten pro Karte**, **Eine Karte pro Seite** oder, für eine einzelne Datei im kostenpflichtigen Plan, **Karten mit KI erstellen**. Schalte **Text aus PDFs extrahieren** ein, damit auch Folien mit Text eine Karte pro Überschrift ergeben.
-- **PPT / PPTX** — eine `.pptx` ergibt eine Karte pro Folie: Der Folientitel ist die Vorderseite; Stichpunkte, Folienbild und Notizen die Rückseite. Eine Präsentation ganz ohne Text oder eine ältere `.ppt`-Datei wird zu Bildkarten: Folie 1 ist die Vorderseite, Folie 2 die Rückseite und so weiter.
+- **Notion-HTML-Export** (`.zip`): das `.zip`, das Notion dir gibt, wenn du mit „HTML“ + „Include subpages“ exportierst.
+- **HTML**: eine einzelne `.html`-Datei oder ein Ordner davon.
+- **Markdown**: `.md`, einschließlich Obsidian-Vaults.
+- **CSV / XLSX**: eine Zeile pro Karte.
+- **PDF**: eine Karte pro Überschrift, wenn das PDF vor allem aus Text besteht. Kann 2anki so keine Karten machen (bei einem Scan, Folien mit wenig Text oder einem Bild auf jeder Seite oder Text, der in sehr viele winzige Karten zerfällt), lässt dich die Upload-Seite wählen: **Zwei Seiten pro Karte**, **Eine Karte pro Seite** oder, für eine einzelne Datei im kostenpflichtigen Plan, **Karten mit KI erstellen**. Schalte **Text aus PDFs extrahieren** ein, damit auch Folien mit Text eine Karte pro Überschrift ergeben.
+- **PPT / PPTX**: eine `.pptx` ergibt eine Karte pro Folie: Der Folientitel ist die Vorderseite; Stichpunkte, Folienbild und Notizen die Rückseite. Eine Präsentation ganz ohne Text oder eine ältere `.ppt`-Datei wird zu Bildkarten: Folie 1 ist die Vorderseite, Folie 2 die Rückseite und so weiter.
 
 Wirf das falsche Format hinein, und 2anki sagt es dir. Die Fehlermeldung nennt die unterstützten Typen, damit du nicht raten musst.
 
@@ -68,7 +68,7 @@ Wirf das falsche Format hinein, und 2anki sagt es dir. Die Fehlermeldung nennt d
 
 Wir brauchen die Datei nur so lange, um sie zu konvertieren. Danach:
 
-- **Anonyme und kostenlose Konto-Uploads** — die temporären Arbeitsdateien werden innerhalb von zwei Stunden gelöscht. Die `.apkg` wird direkt als Antwort zurückgeschickt, wir behalten also keine Kopie.
+- **Anonyme und kostenlose Konto-Uploads**: die temporären Arbeitsdateien werden innerhalb von zwei Stunden gelöscht. Die `.apkg` wird direkt als Antwort zurückgeschickt, wir behalten also keine Kopie.
 - **Claude-KI-Uploads und Notion-Konvertierungen** werden in deinem Konto gespeichert, damit du sie unter **Meine Stapel** erneut herunterladen kannst. Kostenlose Konten: innerhalb von 24 Stunden entfernt. Abo: behalten, solange dein Abo aktiv ist. Lifetime: unbegrenzt behalten.
 - Wir lesen deine Inhalte aus keinem anderen Grund als dem Bau deines Decks. Wir trainieren keine Modelle damit.
 

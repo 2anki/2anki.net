@@ -70,7 +70,7 @@
     },
     "convert-notion-to-anki": {
       "h1": "So wandelst du Notion in Anki-Karteikarten um",
-      "intro": "Notion speichert deine Notizen. Anki macht daraus ein Wiederholungssystem. 2anki schließt die Lücke — aus jeder Notion-Seite erhältst du in unter einer Minute einen .apkg-Stapel."
+      "intro": "Notion speichert deine Notizen. Anki macht daraus ein Wiederholungssystem. 2anki schließt die Lücke: aus jeder Notion-Seite erhältst du in unter einer Minute einen .apkg-Stapel."
     },
     "notion-to-anki-sync": {
       "h1": "Automatische Synchronisierung von Notion zu Anki",
@@ -86,11 +86,11 @@
     },
     "fsrs-explained": {
       "h1": "FSRS in Anki — was es ist und warum deine nächste Wiederholung falsch wirkt",
-      "intro": "FSRS ist der moderne Algorithmus fürs verteilte Lernen, den Anki seit Version 23.10 (November 2023) mitbringt. Er ist weiterhin optional — SM-2 bleibt die Voreinstellung —, wird aber in der Community breit empfohlen, und das Anki-Handbuch stellt ihn als genauer als SM-2 dar. FSRS sagt vorher, wie lange du dir eine Karte merkst, und plant die nächste Wiederholung an dem Punkt, an dem deine Erinnerungswahrscheinlichkeit auf 90 % fällt. Bei einer Karte, die du leicht beantwortest, kann dieser Punkt ein Jahr oder mehr entfernt sein — daher stammt die Frage „Warum ist meine nächste Wiederholung in 17 Monaten?“, die r/Anki jede Woche füllt."
+      "intro": "FSRS ist der moderne Algorithmus fürs verteilte Lernen, den Anki seit Version 23.10 (November 2023) mitbringt. Er ist weiterhin optional, und SM-2 bleibt die Voreinstellung. Trotzdem wird FSRS in der Community breit empfohlen, und das Anki-Handbuch stellt ihn als genauer als SM-2 dar. FSRS sagt vorher, wie lange du dir eine Karte merkst, und plant die nächste Wiederholung an dem Punkt, an dem deine Erinnerungswahrscheinlichkeit auf 90 % fällt. Bei einer Karte, die du leicht beantwortest, kann dieser Punkt ein Jahr oder mehr entfernt sein, daher stammt die Frage „Warum ist meine nächste Wiederholung in 17 Monaten?“, die r/Anki jede Woche füllt."
     },
     "lecture-notes-to-anki": {
       "h1": "So machst du aus Vorlesungsnotizen Anki-Karteikarten",
-      "intro": "Deine Vorlesungsnotizen liegen schon irgendwo — Folien-PDFs, ein Word- oder Google-Dokument, eine Notion-Seite oder ein Foto aus der Vorlesung. 2anki liest jede davon und gibt dir einen .apkg-Stapel, den du in Anki öffnest. Wähle die Quelle, die zu deinen Notizen passt, und lerne noch am selben Tag."
+      "intro": "Deine Vorlesungsnotizen liegen schon irgendwo: Folien-PDFs, ein Word- oder Google-Dokument, eine Notion-Seite oder ein Foto aus der Vorlesung. 2anki liest jede davon und gibt dir einen .apkg-Stapel, den du in Anki öffnest. Wähle die Quelle, die zu deinen Notizen passt, und lerne noch am selben Tag."
     },
     "word-to-anki": {
       "h1": "So wandelst du ein Word-Dokument in Anki um",
@@ -98,7 +98,7 @@
     },
     "image-occlusion-anki": {
       "h1": "So erstellst du Bildverdeckungskarten in Anki",
-      "intro": "Bildverdeckungskarten verbergen einen Teil eines Diagramms und fragen ab, was darunter liegt — der schnellste Weg, Anatomie, Strukturen, Karten und beschriftete Abbildungen zu lernen. Lade ein Bild zu 2anki hoch, verdecke die Teile, die du abfragen willst, und lade einen Anki-Stapel herunter."
+      "intro": "Bildverdeckungskarten verbergen einen Teil eines Diagramms und fragen ab, was darunter liegt, der schnellste Weg, Anatomie, Strukturen, Karten und beschriftete Abbildungen zu lernen. Lade ein Bild zu 2anki hoch, verdecke die Teile, die du abfragen willst, und lade einen Anki-Stapel herunter."
     },
     "google-docs-to-anki": {
       "h1": "So wandelst du Google Docs in Anki-Karteikarten um",

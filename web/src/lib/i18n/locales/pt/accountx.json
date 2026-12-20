@@ -40,7 +40,7 @@
     "passExpiredBody": "Seu {{passKind}} expirou antes de o resgate ser concluído, então não há mais nada para vincular. Compre um novo passe ou mude para o plano mensal."
   },
   "profile": {
-    "hideMyEmailNote": "Hide My Email — a Apple encaminha as mensagens para a sua caixa de entrada real."
+    "hideMyEmailNote": "Hide My Email: a Apple encaminha as mensagens para a sua caixa de entrada real."
   },
   "deleteAccount": {
     "delete": "Excluir",
@@ -56,7 +56,7 @@
   "cardOptions": {
     "back": "← Voltar",
     "title": "Configurações",
-    "subtitle": "Controle como o 2anki converte seu conteúdo em cartões do Anki — nomes de baralhos, modelos, tipos de cartão e mais. As alterações aqui se aplicam a cada nova conversão.",
+    "subtitle": "Controle como o 2anki converte seu conteúdo em cartões do Anki: nomes de baralhos, modelos, tipos de cartão e mais. As alterações aqui se aplicam a cada nova conversão.",
     "subtitleNotion": "Para ajustar as configurações de uma única página do Notion, abra-a na lista abaixo.",
     "readDocs": "Ler a documentação",
     "readDocsSuffix": "para uma explicação completa de cada opção.",
@@ -83,7 +83,7 @@
     "defaultOptions": "Opções padrão",
     "defaultOptionsWithOverrides": "Usadas para cada envio de arquivo e qualquer página do Notion sem substituições salvas.",
     "defaultOptionsUpload": "Usadas para cada envio de arquivo.",
-    "bulkResetError": "Não foi possível redefinir todas as páginas. Algumas podem ter sido redefinidas — atualize para verificar.",
+    "bulkResetError": "Não foi possível redefinir todas as páginas. Algumas podem ter sido redefinidas. Atualize para verificar.",
     "resetAllTitle": "Redefinir todas as configurações personalizadas?",
     "close": "Fechar",
     "bulkBody_one": "{{count}} página voltará às suas opções padrão. As opções personalizadas e as regras do analisador salvas para essas páginas são removidas. Você pode salvar novas opções para qualquer página mais tarde.",
@@ -103,7 +103,7 @@
     "anonSubheading": "Sem conta, você pode baixar até {{cap}} cartões por vez. Uma conta gratuita aumenta isso para {{monthly}} cartões por mês — ou faça login na conta que você já tem.",
     "freeBenefitCards": "Converta até {{monthly}} cartões por mês",
     "signUpFree": "Criar uma conta gratuita",
-    "browserNote": "Não salvamos seu arquivo — solte-o de novo depois de fazer login.",
+    "browserNote": "Não salvamos seu arquivo. Solte-o de novo depois de fazer login.",
     "signIn": "Fazer login",
     "subheading": "Seu limite mensal: {{limit}} cartões. Compre um passe para continuar convertendo agora.",
     "disposableEmail_one": "Com um e-mail descartável, você pode converter até {{count}} cartão de uma vez. <email>Altere seu e-mail</email> para converter mais ou <plans>veja os planos</plans>.",
@@ -131,7 +131,7 @@
     "sending": "Enviando",
     "cancel": "Cancelar",
     "pendingTitle": "Verifique sua nova caixa de entrada",
-    "pendingBody": "Enviamos um link de confirmação para {{email}}. Ele expira em 30 minutos — abra-o para concluir a alteração.",
+    "pendingBody": "Enviamos um link de confirmação para {{email}}. Ele expira em 30 minutos. Abra-o para concluir a alteração.",
     "useDifferent": "Usar outro e-mail",
     "cancelChange": "Cancelar alteração",
     "errorGeneric": "Algo deu errado. Tente novamente em instantes.",
@@ -139,7 +139,7 @@
   },
   "emailChangeConfirm": {
     "successTitle": "E-mail atualizado.",
-    "successBody": "Seu e-mail de login foi alterado. Por segurança, desconectamos você de todos os lugares — entre com o novo e-mail para continuar.",
+    "successBody": "Seu e-mail de login foi alterado. Por segurança, desconectamos você de todos os lugares. Entre com o novo e-mail para continuar.",
     "invalidTitle": "Link expirado ou inválido.",
     "invalidBody": "Este link de confirmação não é mais válido. Inicie uma nova alteração de e-mail na sua conta.",
     "takenTitle": "Esse e-mail já está em uso.",

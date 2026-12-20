@@ -92,7 +92,7 @@ html, body { margin: 0 !important; padding: 0 !important; max-width: none !impor
 body { display: flex !important; }
 #image-occlusion-canvas, #image-occlusion-container > script { display: none !important; }
 #image-occlusion-container::after {
-  content: 'Image occlusion preview — install in Anki to see masks';
+  content: 'Image occlusion preview: install in Anki to see masks';
   display: block;
   padding: 12px;
   color: #6b7280;

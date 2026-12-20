@@ -37,13 +37,13 @@
     "tryAgain": "Erneut versuchen",
     "sendToAnki": "An Anki senden",
     "setupHint": "Richte dein Anki zuerst auf der Ankify-Seite ein",
-    "syncFailedTitle": "AnkiWeb hat die Synchronisierung nicht angenommen — öffne Anki in deinem Browser und melde dich bei AnkiWeb an. {{error}}",
+    "syncFailedTitle": "AnkiWeb hat die Synchronisierung nicht angenommen. Öffne Anki in deinem Browser und melde dich bei AnkiWeb an. {{error}}",
     "sendingTitle": "Du sendest {{deck}} an dein gehostetes Anki und AnkiWeb. Dauert einen Moment.",
     "thisDeck": "diesen Stapel"
   },
   "producer": {
     "title": "Erstellst du Stapel für andere?",
-    "body": "Du hast viele Stapel erstellt. Wenn du sie für Studierende, einen Kurs oder Kunden erstellst, möchten wir hören, was helfen würde. Dafür gibt es noch kein Produkt — wir entscheiden gerade, was wir bauen.",
+    "body": "Du hast viele Stapel erstellt. Wenn du sie für Studierende, einen Kurs oder Kunden erstellst, möchten wir hören, was helfen würde. Dafür gibt es noch kein Produkt. Wir entscheiden gerade, was wir bauen.",
     "cta": "Sag uns, was du brauchst",
     "dismiss": "Nicht jetzt"
   },
@@ -60,10 +60,10 @@
     "uploadMultiDeck_other": "{{count}} Bilder konnten nicht heruntergeladen werden und sind nicht in deinen Stapeln. Deine Datei verweist darauf auf anderen Seiten, die wir nicht erreichen konnten. Speichere die Bilder in der Datei selbst und lade sie erneut hoch.",
     "pdf_one": "{{count}} Bild aus deinem PDF ist nicht in diesem Stapel. Wir übernehmen die Bilder, die wir aus einem PDF lesen können, aber dieses ließ sich nicht übernehmen. Wenn das PDF aus Notion stammt, exportiere die Seite als HTML und lade sie hoch, um alle Bilder zu behalten.",
     "pdf_other": "{{count}} Bilder aus deinem PDF sind nicht in diesem Stapel. Wir übernehmen die Bilder, die wir aus einem PDF lesen können, aber diese ließen sich nicht übernehmen. Wenn das PDF aus Notion stammt, exportiere die Seite als HTML und lade sie hoch, um alle Bilder zu behalten.",
-    "notionExportExpired_one": "{{count}} Bild konnte nicht heruntergeladen werden und ist nicht in diesem Stapel. Der Bildlink in diesem Notion-Export ist abgelaufen — diese Links gelten nur etwa eine Stunde. Exportiere die Seite erneut und lade die neue Datei kurz danach hoch.",
-    "notionExportExpired_other": "{{count}} Bilder konnten nicht heruntergeladen werden und sind nicht in diesem Stapel. Die Bildlinks in diesem Notion-Export sind abgelaufen — diese Links gelten nur etwa eine Stunde. Exportiere die Seite erneut und lade die neue Datei kurz danach hoch.",
-    "notionExportExpiredMultiDeck_one": "{{count}} Bild konnte nicht heruntergeladen werden und ist nicht in deinen Stapeln. Der Bildlink in diesem Notion-Export ist abgelaufen — diese Links gelten nur etwa eine Stunde. Exportiere die Seite erneut und lade die neue Datei kurz danach hoch.",
-    "notionExportExpiredMultiDeck_other": "{{count}} Bilder konnten nicht heruntergeladen werden und sind nicht in deinen Stapeln. Die Bildlinks in diesem Notion-Export sind abgelaufen — diese Links gelten nur etwa eine Stunde. Exportiere die Seite erneut und lade die neue Datei kurz danach hoch.",
+    "notionExportExpired_one": "{{count}} Bild konnte nicht heruntergeladen werden und ist nicht in diesem Stapel. Der Bildlink in diesem Notion-Export ist abgelaufen. Diese Links gelten nur etwa eine Stunde. Exportiere die Seite erneut und lade die neue Datei kurz danach hoch.",
+    "notionExportExpired_other": "{{count}} Bilder konnten nicht heruntergeladen werden und sind nicht in diesem Stapel. Die Bildlinks in diesem Notion-Export sind abgelaufen. Diese Links gelten nur etwa eine Stunde. Exportiere die Seite erneut und lade die neue Datei kurz danach hoch.",
+    "notionExportExpiredMultiDeck_one": "{{count}} Bild konnte nicht heruntergeladen werden und ist nicht in deinen Stapeln. Der Bildlink in diesem Notion-Export ist abgelaufen. Diese Links gelten nur etwa eine Stunde. Exportiere die Seite erneut und lade die neue Datei kurz danach hoch.",
+    "notionExportExpiredMultiDeck_other": "{{count}} Bilder konnten nicht heruntergeladen werden und sind nicht in deinen Stapeln. Die Bildlinks in diesem Notion-Export sind abgelaufen. Diese Links gelten nur etwa eine Stunde. Exportiere die Seite erneut und lade die neue Datei kurz danach hoch.",
     "notionHtmlUpload_one": "{{count}} Bild fehlt in diesem Deck. Die Datei, die du hochgeladen hast, ist die HTML-Seite aus einem Notion-Export, ohne den dazugehörigen Bilderordner. Lade stattdessen die komplette .zip aus deinem Notion-Export hoch, um die Bilder zu behalten.",
     "notionHtmlUpload_other": "{{count}} Bilder fehlen in diesem Deck. Die Datei, die du hochgeladen hast, ist die HTML-Seite aus einem Notion-Export, ohne den dazugehörigen Bilderordner. Lade stattdessen die komplette .zip aus deinem Notion-Export hoch, um die Bilder zu behalten.",
     "plainTextFallback_one": "{{count}} Bild fehlt in diesem Deck. Diese Datei hatte keine Kartenstruktur, deshalb haben wir sie als reinen Text gelesen, und reiner Text kann keine Bilder enthalten. Damit sie erhalten bleiben, setze jede Antwort unter ihre Frage und lade die Seite und ihre Bilder zusammen in einer .zip hoch.",
@@ -105,10 +105,10 @@
     "deleteInProgress": "Dieser Auftrag läuft noch. Warte, bis er fertig ist."
   },
   "colorFlattened": {
-    "uploadSingleDeck_one": "Textfarben auf {{count}} Seite deines PDFs sind nicht in diesem Stapel — der Text ist vollständig vorhanden, aber in der Standardfarbe.",
-    "uploadSingleDeck_other": "Textfarben auf {{count}} Seiten deines PDFs sind nicht in diesem Stapel — der Text ist vollständig vorhanden, aber in der Standardfarbe.",
-    "uploadMultiDeck_one": "Textfarben auf {{count}} Seite deiner PDFs sind nicht in deinen Stapeln — der Text ist vollständig vorhanden, aber in der Standardfarbe.",
-    "uploadMultiDeck_other": "Textfarben auf {{count}} Seiten deiner PDFs sind nicht in deinen Stapeln — der Text ist vollständig vorhanden, aber in der Standardfarbe."
+    "uploadSingleDeck_one": "Textfarben auf {{count}} Seite deines PDFs sind nicht in diesem Stapel. Der Text ist vollständig vorhanden, aber in der Standardfarbe.",
+    "uploadSingleDeck_other": "Textfarben auf {{count}} Seiten deines PDFs sind nicht in diesem Stapel. Der Text ist vollständig vorhanden, aber in der Standardfarbe.",
+    "uploadMultiDeck_one": "Textfarben auf {{count}} Seite deiner PDFs sind nicht in deinen Stapeln. Der Text ist vollständig vorhanden, aber in der Standardfarbe.",
+    "uploadMultiDeck_other": "Textfarben auf {{count}} Seiten deiner PDFs sind nicht in deinen Stapeln. Der Text ist vollständig vorhanden, aber in der Standardfarbe."
   },
   "cherrySkipped": {
     "count_one": "Cherry-Pick ist an, deshalb wurde {{count}} Toggle ohne 🍒 nicht in dieses Deck übernommen.",
@@ -142,7 +142,7 @@
     "skipped_other": "{{count}} übersprungen",
     "summary_one": "{{count}} Karte erstellt, aus {{blocks}} Blöcken",
     "summary_other": "{{count}} Karten erstellt, aus {{blocks}} Blöcken",
-    "clean": "Nichts wurde übersprungen — die ganze Seite wurde umgewandelt.",
+    "clean": "Nichts wurde übersprungen: die ganze Seite wurde umgewandelt.",
     "toneNote": "Hinweis",
     "toneSkipped": "Übersprungen",
     "toneFailed": "Nicht umwandelbar",
@@ -153,7 +153,7 @@
     "reasonTruncated": "Die Umwandlung endete vor dem Ende der Seite.",
     "reasonRowPagesSkipped_one": "1 Datenbankzeile wurde ausgelassen, weil die Umwandlung ihr Zeilenlimit erreicht hat.",
     "reasonRowPagesSkipped_other": "{{count}} Datenbankzeilen wurden ausgelassen, weil die Umwandlung ihr Zeilenlimit erreicht hat.",
-    "reasonOversize": "Dieser Stapel ist über 100 MB groß. AnkiWeb synchronisiert keine so großen Dateien — auf deinem Computer lässt er sich trotzdem in Anki importieren.",
+    "reasonOversize": "Dieser Stapel ist über 100 MB groß. AnkiWeb synchronisiert keine so großen Dateien. Auf deinem Computer lässt er sich trotzdem in Anki importieren.",
     "reasonUnsupported_one": "{{count}} {{type}}-Block kann noch nicht zu Karten werden.",
     "reasonUnsupported_other": "{{count}} {{type}}-Blöcke können noch nicht zu Karten werden.",
     "omitted_one": "{{count}} weiterer Block wurde aus anderen Gründen übersprungen.",
@@ -164,10 +164,10 @@
     "reasonFilesDropped_other": "{{count}} Dateien konnten nicht heruntergeladen werden und sind nicht in diesem Stapel. Die Links dazu in Notion sind höchstwahrscheinlich abgelaufen. Konvertiere die Seite erneut, um sie abzurufen."
   },
   "thinDeck": {
-    "emptyToggles_one": "Nur {{count}} Karte ist aus dieser Seite entstanden. {{skipped}} Toggles hatten innen keine Antwort und wurden übersprungen — füge in jedes eine Antwort ein und konvertiere erneut.",
-    "emptyToggles_other": "Nur {{count}} Karten sind aus dieser Seite entstanden. {{skipped}} Toggles hatten innen keine Antwort und wurden übersprungen — füge in jedes eine Antwort ein und konvertiere erneut.",
-    "notConnected_one": "Nur {{count}} Karte ist aus dieser Seite entstanden. {{skipped}} Teile sind nicht mit 2anki verbunden und wurden übersprungen — füge 2anki in Notion unter Connections zu dieser Seite und ihren Unterseiten hinzu und konvertiere erneut.",
-    "notConnected_other": "Nur {{count}} Karten sind aus dieser Seite entstanden. {{skipped}} Teile sind nicht mit 2anki verbunden und wurden übersprungen — füge 2anki in Notion unter Connections zu dieser Seite und ihren Unterseiten hinzu und konvertiere erneut.",
+    "emptyToggles_one": "Nur {{count}} Karte ist aus dieser Seite entstanden. {{skipped}} Toggles hatten innen keine Antwort und wurden übersprungen. Füge in jedes eine Antwort ein und konvertiere erneut.",
+    "emptyToggles_other": "Nur {{count}} Karten sind aus dieser Seite entstanden. {{skipped}} Toggles hatten innen keine Antwort und wurden übersprungen. Füge in jedes eine Antwort ein und konvertiere erneut.",
+    "notConnected_one": "Nur {{count}} Karte ist aus dieser Seite entstanden. {{skipped}} Teile sind nicht mit 2anki verbunden und wurden übersprungen. Füge 2anki in Notion unter Connections zu dieser Seite und ihren Unterseiten hinzu und konvertiere erneut.",
+    "notConnected_other": "Nur {{count}} Karten sind aus dieser Seite entstanden. {{skipped}} Teile sind nicht mit 2anki verbunden und wurden übersprungen. Füge 2anki in Notion unter Connections zu dieser Seite und ihren Unterseiten hinzu und konvertiere erneut.",
     "generic_one": "Nur {{count}} Karte ist aus dieser Seite entstanden, und {{skipped}} Teile wurden übersprungen. Öffne den Bericht, um zu sehen, warum.",
     "generic_other": "Nur {{count}} Karten sind aus dieser Seite entstanden, und {{skipped}} Teile wurden übersprungen. Öffne den Bericht, um zu sehen, warum.",
     "fewCards_one": "Nur {{count}} Karte ist aus dieser Datei entstanden. Aktiviere oben Claude-Karten und konvertiere erneut, um mehr zu erhalten.",

@@ -29,13 +29,13 @@
     "scopeGeneric": "in your Notion workspace",
     "noMatch": "No pages match “{{query}}” {{scope}}",
     "noneFound": "No pages found {{scope}}",
-    "emptyBodyPrefix": "Try a different search term, or make sure the page is shared with the 2anki integration — see ",
+    "emptyBodyPrefix": "Try a different search term, or make sure the page is shared with the 2anki integration. See ",
     "sharingLink": "Notion's sharing settings",
     "emptyBodySuffix": "."
   },
   "entry": {
-    "remaking": "Re-making your deck — ",
-    "added": "Added to My decks — ",
+    "remaking": "Re-making your deck: ",
+    "added": "Added to My decks: ",
     "view": "view",
     "paywallText": "Free plan — one conversion at a time.",
     "upgrade": "Upgrade",

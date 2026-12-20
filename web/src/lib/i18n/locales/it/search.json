@@ -29,13 +29,13 @@
     "scopeGeneric": "nel tuo workspace Notion",
     "noMatch": "Nessuna pagina corrisponde a “{{query}}” {{scope}}",
     "noneFound": "Nessuna pagina trovata {{scope}}",
-    "emptyBodyPrefix": "Prova un altro termine di ricerca, oppure assicurati che la pagina sia condivisa con l'integrazione 2anki — vedi le ",
+    "emptyBodyPrefix": "Prova un altro termine di ricerca, oppure assicurati che la pagina sia condivisa con l'integrazione 2anki. Vedi le ",
     "sharingLink": "impostazioni di condivisione di Notion",
     "emptyBodySuffix": "."
   },
   "entry": {
-    "remaking": "Sto ricreando il tuo mazzo — ",
-    "added": "Aggiunto a I miei mazzi — ",
+    "remaking": "Sto ricreando il tuo mazzo: ",
+    "added": "Aggiunto a I miei mazzi: ",
     "view": "visualizza",
     "paywallText": "Piano gratuito — una conversione alla volta.",
     "upgrade": "Fai l'upgrade",

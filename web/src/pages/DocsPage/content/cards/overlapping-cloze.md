@@ -3,9 +3,9 @@ title: Overlapping cloze
 description: Turn a list or a paragraph into a set of cards that hide one item at a time.
 ---
 
-When you're memorizing an ordered sequence — the steps of a process, the cranial nerves, the lines of a poem — you want to drill it line by line: hide one item, recall it with the surrounding lines in view, then move to the next. Overlapping cloze turns a single list into exactly that set of cards.
+The steps of a process, the cranial nerves, the lines of a poem: when you're memorizing an ordered sequence, you want to drill it line by line. Hide one item, recall it with the surrounding lines in view, then move to the next. Overlapping cloze turns a single list into exactly that set of cards.
 
-Each card hides one item with a cloze deletion. One cloze per card, so Anki schedules each line on its own — no waiting a day between siblings.
+Each card hides one item with a cloze deletion. One cloze per card, so Anki schedules each line on its own: no waiting a day between siblings.
 
 ## Turn it on
 
@@ -49,7 +49,7 @@ A five-line list, cycling through its cards:
 > [...]
 > and to the republic for which it stands
 
-The first line is gone — you recall the hidden line from its immediate neighbours, not the whole list. Show the whole list is best when the full sequence jogs your memory; show nearby lines only is closer to true recitation.
+The first line is gone. You recall the hidden line from its immediate neighbours, not the whole list. Show the whole list is best when the full sequence jogs your memory; show nearby lines only is closer to true recitation.
 
 ## Works on a single paragraph too
 
@@ -57,12 +57,12 @@ If a page is one paragraph or quote instead of a list, overlapping cloze splits 
 
 A quote like «You should not bother others, you should be kind, and otherwise do as you like» becomes 3 cards, each hiding one clause.
 
-The same goes for a song or poem whose lines sit in separate blocks — each line becomes its own card.
+The same goes for a song or poem whose lines sit in separate blocks: each line becomes its own card.
 
 ## What fires it
 
 Overlapping cloze fires when a card's answer is a list of 2 or more items, or when a page is a single paragraph that splits into 2 or more sentences or clauses. A single item or clause stays a normal card. Other cards are untouched.
 
-This includes Word documents. A .docx section — a heading followed by a bullet list — normally converts to one card per bullet, with the heading on each front. With overlapping cloze on, that list becomes one cloze card per bullet instead, each hiding its own bullet.
+This includes Word documents. A .docx section, a heading followed by a bullet list, normally converts to one card per bullet, with the heading on each front. With overlapping cloze on, that list becomes one cloze card per bullet instead, each hiding its own bullet.
 
-The result is a standard Cloze deck — it downloads, syncs, and studies like any other.
+The result is a standard Cloze deck: it downloads, syncs, and studies like any other.

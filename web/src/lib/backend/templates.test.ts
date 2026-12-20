@@ -60,7 +60,7 @@ describe('aiModifyNoteType error handling', () => {
       );
 
       await expect(aiModifyNoteType(starter, 'change it', [])).rejects.toThrow(
-        'The AI is briefly unavailable — try again in a moment.'
+        'The AI is briefly unavailable. Try again in a moment.'
       );
     }
   );

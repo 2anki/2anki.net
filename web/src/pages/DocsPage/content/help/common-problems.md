@@ -7,7 +7,7 @@ If you saw an error and want the fix, find the heading below that matches what y
 
 ## Is 2anki down?
 
-Check the [status page](/status) — it shows whether the API, database, and Notion connection are healthy. If the page itself is unreachable, the server is likely down; check the community on Reddit for updates.
+Check the [status page](/status): it shows whether the API, database, and Notion connection are healthy. If the page itself is unreachable, the server is likely down; check the community on Reddit for updates.
 
 ## "Please select a file to upload."
 
@@ -29,7 +29,7 @@ Check the [status page](/status) — it shows whether the API, database, and Not
 
 **What you saw.** The upload returns this message with the name of your file.
 
-**Why it happened.** The file is 0 bytes — usually because an export failed silently or the file copied while the source app was still writing.
+**Why it happened.** The file is 0 bytes, usually because an export failed silently or the file copied while the source app was still writing.
 
 **How to fix it.** Re-export from the source (Notion, Obsidian, Excel, etc.). Confirm the file has content by opening it locally before uploading.
 
@@ -39,7 +39,7 @@ Check the [status page](/status) — it shows whether the API, database, and Not
 
 **Why it happened.** 2anki creates Anki decks; it doesn't read them. Uploading an existing `.apkg` isn't a flow we support.
 
-**How to fix it.** Upload the source you used to make the deck (HTML export, Markdown, PDF, CSV) — not the deck itself. To open an `.apkg` you already have, see [Open your deck in Anki](/documentation/start-here/open-in-anki/). To print or share it as a PDF, use [Print Decks](/print/).
+**How to fix it.** Upload the source you used to make the deck (HTML export, Markdown, PDF, CSV), not the deck itself. To open an `.apkg` you already have, see [Open your deck in Anki](/documentation/start-here/open-in-anki/). To print or share it as a PDF, use [Print Decks](/print/).
 
 ## "This file has more than 100 pages, over the limit without a plan."
 
@@ -53,15 +53,15 @@ Check the [status page](/status) — it shows whether the API, database, and Not
 
 **What you saw.** You uploaded a PDF and the upload area switched to a password input with the file name shown above it.
 
-**Why it happened.** The PDF was created with an open password — Anki can't read it, and neither can 2anki, until you unlock it.
+**Why it happened.** The PDF was created with an open password. Anki can't read it, and neither can 2anki, until you unlock it.
 
-**How to fix it.** Type the password into the input and click **Unlock**. The file is decrypted in memory, converted, and the password is discarded — we don't store it. If you don't know the password, ask whoever shared the PDF, or remove the password in your PDF reader (most readers have a **File → Save as → Properties → Security → No Security** option) and re-upload.
+**How to fix it.** Type the password into the input and click **Unlock**. The file is decrypted in memory, converted, and the password is discarded. We don't store it. If you don't know the password, ask whoever shared the PDF, or remove the password in your PDF reader (most readers have a **File → Save as → Properties → Security → No Security** option) and re-upload.
 
-If you click anywhere else and the input goes away, drop the file in again — the password prompt comes back.
+If you click anywhere else and the input goes away, drop the file in again. The password prompt comes back.
 
 ## Notion Markdown export produces 0 cards
 
-**What you saw.** You exported a Notion page as Markdown and uploaded it, but got 0 cards — even though the page has toggles.
+**What you saw.** You exported a Notion page as Markdown and uploaded it, but got 0 cards, even though the page has toggles.
 
 **Why it happened.** Notion's Markdown export flattens toggle blocks into plain text. The toggles that 2anki turns into flashcards are stripped from the file before it reaches the converter.
 
@@ -71,15 +71,15 @@ If you click anywhere else and the input goes away, drop the file in again — t
 
 **What you saw.** The upload finishes but produces no deck.
 
-**Why it happened.** 2anki couldn't find anything that looks like a flashcard. By default it looks for toggle blocks. When there are no toggles, 2anki now falls back to the document's own structure — headings with their content, bulleted or numbered lists, two-column tables, and question-and-answer text — and ships the best match if it's good enough. This message means none of those cleared the quality bar either, so no deck was built rather than a low-quality one.
+**Why it happened.** 2anki couldn't find anything that looks like a flashcard. By default it looks for toggle blocks. When there are no toggles, 2anki now falls back to the document's own structure (headings with their content, bulleted or numbered lists, two-column tables, and question-and-answer text) and ships the best match if it's good enough. This message means none of those cleared the quality bar either, so no deck was built rather than a low-quality one.
 
-**How to fix it.** Give the page a clearer structure: a heading followed by its explanation, a two-column table of terms and definitions, or lines marked `Q:` and `A:`. Then convert again. You can also open [Card options](/documentation/cards/card-options/) and turn on the option that matches your source — for Markdown bullet hierarchies, **Markdown Nested Bullet Points** — or [contact us](/documentation/help/contact/) with an example.
+**How to fix it.** Give the page a clearer structure: a heading followed by its explanation, a two-column table of terms and definitions, or lines marked `Q:` and `A:`. Then convert again. You can also open [Card options](/documentation/cards/card-options/) and turn on the option that matches your source: for Markdown bullet hierarchies, **Markdown Nested Bullet Points**, or [contact us](/documentation/help/contact/) with an example.
 
 ## "Claude couldn't find any content to turn into flashcards in this Notion page."
 
 **What you saw.** You enabled Claude AI generation and the conversion failed with this message.
 
-**Why it happened.** The page Claude received was empty or only contained layout elements (buttons, placeholders) — nothing it could turn into a question.
+**Why it happened.** The page Claude received was empty or only contained layout elements (buttons, placeholders): nothing it could turn into a question.
 
 **How to fix it.** Add headings with explanations, toggle lists, or question-and-answer text to the page, then convert again.
 
@@ -105,4 +105,4 @@ If you click anywhere else and the input goes away, drop the file in again — t
 
 **Why it happened.** You probably uploaded a single `.html` file instead of the full `.zip`. Notion's HTML export references images in an `assets/` folder, and uploading just the `.html` leaves the images behind.
 
-**How to fix it.** Upload the original `.zip` instead. If your browser auto-extracts zips, turn that off — in Safari, **Preferences → General**, uncheck **Open "safe" files after downloading**.
+**How to fix it.** Upload the original `.zip` instead. If your browser auto-extracts zips, turn that off. In Safari, **Preferences → General**, uncheck **Open "safe" files after downloading**.

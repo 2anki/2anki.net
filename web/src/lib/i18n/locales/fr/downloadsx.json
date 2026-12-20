@@ -37,13 +37,13 @@
     "tryAgain": "Réessayer",
     "sendToAnki": "Envoyer vers Anki",
     "setupHint": "Configurez d'abord votre Anki sur la page Ankify",
-    "syncFailedTitle": "AnkiWeb n'a pas accepté la synchronisation — ouvrez Anki dans votre navigateur et connectez-vous à AnkiWeb. {{error}}",
+    "syncFailedTitle": "AnkiWeb n'a pas accepté la synchronisation. Ouvrez Anki dans votre navigateur et connectez-vous à AnkiWeb. {{error}}",
     "sendingTitle": "Vous envoyez {{deck}} vers votre Anki hébergé et AnkiWeb. Cela prend un instant.",
     "thisDeck": "ce paquet"
   },
   "producer": {
     "title": "Vous créez des paquets pour d'autres personnes ?",
-    "body": "Vous avez créé beaucoup de paquets. Si vous les faites pour des étudiants, une classe ou des clients, nous voulons savoir ce qui vous aiderait. Il n'existe pas encore de produit pour cela — nous décidons quoi construire.",
+    "body": "Vous avez créé beaucoup de paquets. Si vous les faites pour des étudiants, une classe ou des clients, nous voulons savoir ce qui vous aiderait. Il n'existe pas encore de produit pour cela. Nous décidons quoi construire.",
     "cta": "Dites-nous ce dont vous avez besoin",
     "dismiss": "Pas maintenant"
   },
@@ -60,10 +60,10 @@
     "uploadMultiDeck_other": "{{count}} images n'ont pas pu être téléchargées et ne sont pas dans vos paquets. Votre fichier renvoie vers celles-ci sur d'autres sites que nous n'avons pas pu atteindre. Enregistrez les images dans le fichier, puis téléversez à nouveau.",
     "pdf_one": "{{count}} image de votre PDF n'est pas dans ce paquet. Nous intégrons les images que nous pouvons lire d'un PDF, mais celle-ci n'a pas pu être récupérée. Si le PDF vient de Notion, exportez cette page au format HTML et téléversez-la pour conserver toutes les images.",
     "pdf_other": "{{count}} images de votre PDF ne sont pas dans ce paquet. Nous intégrons les images que nous pouvons lire d'un PDF, mais celles-ci n'ont pas pu être récupérées. Si le PDF vient de Notion, exportez cette page au format HTML et téléversez-la pour conserver toutes les images.",
-    "notionExportExpired_one": "{{count}} image n'a pas pu être téléchargée et n'est pas dans ce paquet. Le lien vers l'image dans cet export Notion a expiré — ces liens ne durent qu'environ une heure. Exportez à nouveau la page et téléversez le nouveau fichier peu après.",
-    "notionExportExpired_other": "{{count}} images n'ont pas pu être téléchargées et ne sont pas dans ce paquet. Les liens vers les images dans cet export Notion ont expiré — ces liens ne durent qu'environ une heure. Exportez à nouveau la page et téléversez le nouveau fichier peu après.",
-    "notionExportExpiredMultiDeck_one": "{{count}} image n'a pas pu être téléchargée et n'est pas dans vos paquets. Le lien vers l'image dans cet export Notion a expiré — ces liens ne durent qu'environ une heure. Exportez à nouveau la page et téléversez le nouveau fichier peu après.",
-    "notionExportExpiredMultiDeck_other": "{{count}} images n'ont pas pu être téléchargées et ne sont pas dans vos paquets. Les liens vers les images dans cet export Notion ont expiré — ces liens ne durent qu'environ une heure. Exportez à nouveau la page et téléversez le nouveau fichier peu après.",
+    "notionExportExpired_one": "{{count}} image n'a pas pu être téléchargée et n'est pas dans ce paquet. Le lien vers l'image dans cet export Notion a expiré. Ces liens ne durent qu'environ une heure. Exportez à nouveau la page et téléversez le nouveau fichier peu après.",
+    "notionExportExpired_other": "{{count}} images n'ont pas pu être téléchargées et ne sont pas dans ce paquet. Les liens vers les images dans cet export Notion ont expiré. Ces liens ne durent qu'environ une heure. Exportez à nouveau la page et téléversez le nouveau fichier peu après.",
+    "notionExportExpiredMultiDeck_one": "{{count}} image n'a pas pu être téléchargée et n'est pas dans vos paquets. Le lien vers l'image dans cet export Notion a expiré. Ces liens ne durent qu'environ une heure. Exportez à nouveau la page et téléversez le nouveau fichier peu après.",
+    "notionExportExpiredMultiDeck_other": "{{count}} images n'ont pas pu être téléchargées et ne sont pas dans vos paquets. Les liens vers les images dans cet export Notion ont expiré. Ces liens ne durent qu'environ une heure. Exportez à nouveau la page et téléversez le nouveau fichier peu après.",
     "notionHtmlUpload_one": "{{count}} image ne figure pas dans ce paquet. Le fichier que tu as importé est la page HTML d'un export Notion, sans son dossier d'images. Importe plutôt le .zip complet de ton export Notion pour conserver les images.",
     "notionHtmlUpload_other": "{{count}} images ne figurent pas dans ce paquet. Le fichier que tu as importé est la page HTML d'un export Notion, sans son dossier d'images. Importe plutôt le .zip complet de ton export Notion pour conserver les images.",
     "plainTextFallback_one": "{{count}} image ne figure pas dans ce paquet. Ce fichier n'avait aucune structure de cartes, nous l'avons donc lu comme du texte brut, et le texte brut ne peut pas contenir d'images. Pour les conserver, place chaque réponse sous sa question et importe la page et ses images ensemble dans un seul .zip.",
@@ -105,10 +105,10 @@
     "deleteInProgress": "Cette tâche est toujours en cours. Attendez qu'elle se termine."
   },
   "colorFlattened": {
-    "uploadSingleDeck_one": "Les couleurs du texte sur {{count}} page de votre PDF ne sont pas dans ce paquet — le texte est bien présent, mais dans la couleur par défaut.",
-    "uploadSingleDeck_other": "Les couleurs du texte sur {{count}} pages de votre PDF ne sont pas dans ce paquet — le texte est bien présent, mais dans la couleur par défaut.",
-    "uploadMultiDeck_one": "Les couleurs du texte sur {{count}} page de vos PDF ne sont pas dans vos paquets — le texte est bien présent, mais dans la couleur par défaut.",
-    "uploadMultiDeck_other": "Les couleurs du texte sur {{count}} pages de vos PDF ne sont pas dans vos paquets — le texte est bien présent, mais dans la couleur par défaut."
+    "uploadSingleDeck_one": "Les couleurs du texte sur {{count}} page de votre PDF ne sont pas dans ce paquet. Le texte est bien présent, mais dans la couleur par défaut.",
+    "uploadSingleDeck_other": "Les couleurs du texte sur {{count}} pages de votre PDF ne sont pas dans ce paquet. Le texte est bien présent, mais dans la couleur par défaut.",
+    "uploadMultiDeck_one": "Les couleurs du texte sur {{count}} page de vos PDF ne sont pas dans vos paquets. Le texte est bien présent, mais dans la couleur par défaut.",
+    "uploadMultiDeck_other": "Les couleurs du texte sur {{count}} pages de vos PDF ne sont pas dans vos paquets. Le texte est bien présent, mais dans la couleur par défaut."
   },
   "cherrySkipped": {
     "count_one": "Cherry-pick est activé, donc {{count}} bascule sans 🍒 a été laissée de côté dans ce paquet.",
@@ -142,7 +142,7 @@
     "skipped_other": "{{count}} ignorés",
     "summary_one": "{{count}} carte créée, à partir de {{blocks}} blocs",
     "summary_other": "{{count}} cartes créées, à partir de {{blocks}} blocs",
-    "clean": "Rien n'a été ignoré — toute la page a été convertie.",
+    "clean": "Rien n'a été ignoré : toute la page a été convertie.",
     "toneNote": "Note",
     "toneSkipped": "Ignoré",
     "toneFailed": "Conversion impossible",
@@ -153,7 +153,7 @@
     "reasonTruncated": "La conversion s'est arrêtée avant la fin de la page.",
     "reasonRowPagesSkipped_one": "1 ligne de la base de données a été ignorée car la conversion a atteint sa limite de lignes.",
     "reasonRowPagesSkipped_other": "{{count}} lignes de la base de données ont été ignorées car la conversion a atteint sa limite de lignes.",
-    "reasonOversize": "Ce paquet dépasse 100 Mo. AnkiWeb ne synchronise pas les fichiers aussi volumineux — il s'importe quand même dans Anki sur ton ordinateur.",
+    "reasonOversize": "Ce paquet dépasse 100 Mo. AnkiWeb ne synchronise pas les fichiers aussi volumineux. Il s'importe quand même dans Anki sur ton ordinateur.",
     "reasonUnsupported_one": "{{count}} bloc {{type}} ne peut pas encore devenir des cartes.",
     "reasonUnsupported_other": "{{count}} blocs {{type}} ne peuvent pas encore devenir des cartes.",
     "omitted_one": "{{count}} bloc de plus a été ignoré pour d'autres raisons.",
@@ -164,10 +164,10 @@
     "reasonFilesDropped_other": "{{count}} fichiers n'ont pas pu être téléchargés et ne sont pas dans ce paquet. Les liens vers ceux-ci dans Notion ont probablement expiré. Convertissez à nouveau la page pour tenter de les récupérer."
   },
   "thinDeck": {
-    "emptyToggles_one": "Seulement {{count}} carte est issue de cette page. {{skipped}} bascules n'avaient pas de réponse à l'intérieur et ont été ignorées — ajoute une réponse dans chacune, puis relance la conversion.",
-    "emptyToggles_other": "Seulement {{count}} cartes sont issues de cette page. {{skipped}} bascules n'avaient pas de réponse à l'intérieur et ont été ignorées — ajoute une réponse dans chacune, puis relance la conversion.",
-    "notConnected_one": "Seulement {{count}} carte est issue de cette page. {{skipped}} parties ne sont pas connectées à 2anki et ont été ignorées — dans Notion, ajoute 2anki à cette page et à ses sous-pages sous Connections, puis relance la conversion.",
-    "notConnected_other": "Seulement {{count}} cartes sont issues de cette page. {{skipped}} parties ne sont pas connectées à 2anki et ont été ignorées — dans Notion, ajoute 2anki à cette page et à ses sous-pages sous Connections, puis relance la conversion.",
+    "emptyToggles_one": "Seulement {{count}} carte est issue de cette page. {{skipped}} bascules n'avaient pas de réponse à l'intérieur et ont été ignorées. Ajoute une réponse dans chacune, puis relance la conversion.",
+    "emptyToggles_other": "Seulement {{count}} cartes sont issues de cette page. {{skipped}} bascules n'avaient pas de réponse à l'intérieur et ont été ignorées. Ajoute une réponse dans chacune, puis relance la conversion.",
+    "notConnected_one": "Seulement {{count}} carte est issue de cette page. {{skipped}} parties ne sont pas connectées à 2anki et ont été ignorées. Dans Notion, ajoute 2anki à cette page et à ses sous-pages sous Connections, puis relance la conversion.",
+    "notConnected_other": "Seulement {{count}} cartes sont issues de cette page. {{skipped}} parties ne sont pas connectées à 2anki et ont été ignorées. Dans Notion, ajoute 2anki à cette page et à ses sous-pages sous Connections, puis relance la conversion.",
     "generic_one": "Seulement {{count}} carte est issue de cette page, et {{skipped}} parties ont été ignorées. Ouvre le rapport pour voir pourquoi.",
     "generic_other": "Seulement {{count}} cartes sont issues de cette page, et {{skipped}} parties ont été ignorées. Ouvre le rapport pour voir pourquoi.",
     "fewCards_one": "Seulement {{count}} carte est issue de ce fichier. Active les cartes Claude ci-dessus et relance la conversion pour en obtenir plus.",

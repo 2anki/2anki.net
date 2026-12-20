@@ -70,7 +70,7 @@
     },
     "convert-notion-to-anki": {
       "h1": "Zo zet je Notion om in Anki-flashcards",
-      "intro": "Notion bewaart je notities. Anki maakt er een herhaalsysteem van. 2anki overbrugt het gat — je krijgt binnen een minuut een .apkg-deck van elke Notion-pagina."
+      "intro": "Notion bewaart je notities. Anki maakt er een herhaalsysteem van. 2anki overbrugt het gat: je krijgt binnen een minuut een .apkg-deck van elke Notion-pagina."
     },
     "notion-to-anki-sync": {
       "h1": "Notion naar Anki automatische sync",
@@ -86,11 +86,11 @@
     },
     "fsrs-explained": {
       "h1": "FSRS in Anki — wat het is en waarom je volgende herhaling er vreemd uitziet",
-      "intro": "FSRS is het moderne spaced-repetition-algoritme dat Anki sinds versie 23.10 (november 2023) meelevert. Het is nog steeds opt-in — SM-2 blijft de standaard — maar het wordt breed aanbevolen in de community en de Anki-handleiding presenteert het als nauwkeuriger dan SM-2. FSRS voorspelt hoe lang je een kaart onthoudt en plant de volgende herhaling op het punt waarop je herinneringskans tot 90% zakt. Voor een kaart die je makkelijk beantwoordt, kan dat punt een jaar of meer weg liggen — de bron van de vraag \"waarom is mijn volgende herhaling over 17 maanden\" die elke week r/Anki vult."
+      "intro": "FSRS is het moderne spaced-repetition-algoritme dat Anki sinds versie 23.10 (november 2023) meelevert. Het is nog steeds opt-in, en SM-2 blijft de standaard. Toch wordt FSRS breed aanbevolen in de community en de Anki-handleiding presenteert het als nauwkeuriger dan SM-2. FSRS voorspelt hoe lang je een kaart onthoudt en plant de volgende herhaling op het punt waarop je herinneringskans tot 90% zakt. Voor een kaart die je makkelijk beantwoordt, kan dat punt een jaar of meer weg liggen, de bron van de vraag \"waarom is mijn volgende herhaling over 17 maanden\" die elke week r/Anki vult."
     },
     "lecture-notes-to-anki": {
       "h1": "Zo maak je Anki-flashcards van collegeaantekeningen",
-      "intro": "Je collegeaantekeningen staan al ergens — slide-PDF's, een Word- of Google-document, een Notion-pagina of een foto die je in de les maakte. 2anki leest elk daarvan en geeft je een .apkg-deck dat je in Anki opent. Kies de bron die bij je notities past en begin dezelfde dag met leren."
+      "intro": "Je collegeaantekeningen staan al ergens: slide-PDF's, een Word- of Google-document, een Notion-pagina of een foto die je in de les maakte. 2anki leest elk daarvan en geeft je een .apkg-deck dat je in Anki opent. Kies de bron die bij je notities past en begin dezelfde dag met leren."
     },
     "word-to-anki": {
       "h1": "Zo zet je een Word-document om in Anki",
@@ -98,7 +98,7 @@
     },
     "image-occlusion-anki": {
       "h1": "Zo maak je image occlusion-kaarten in Anki",
-      "intro": "Image occlusion-kaarten verbergen een deel van een diagram en vragen je te herinneren wat eronder zit — de snelste manier om anatomie, structuren, kaarten en gelabelde figuren te onthouden. Upload een afbeelding naar 2anki, maskeer de delen die je wilt testen en download een Anki-deck."
+      "intro": "Image occlusion-kaarten verbergen een deel van een diagram en vragen je te herinneren wat eronder zit, de snelste manier om anatomie, structuren, kaarten en gelabelde figuren te onthouden. Upload een afbeelding naar 2anki, maskeer de delen die je wilt testen en download een Anki-deck."
     },
     "google-docs-to-anki": {
       "h1": "Zo zet je Google Docs om in Anki-flashcards",

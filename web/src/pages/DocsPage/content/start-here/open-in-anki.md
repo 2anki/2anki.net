@@ -3,13 +3,13 @@ title: Open your deck in Anki
 description: Get the .apkg you downloaded into Anki on any device.
 ---
 
-Anki opens `.apkg` files on every platform — desktop, iPhone, iPad, Android, and the web. The flow is slightly different on each. Pick yours below.
+Anki opens `.apkg` files on every platform: desktop, iPhone, iPad, Android, and the web. The flow is slightly different on each. Pick yours below.
 
 **Plan:** Free (Anki itself is free on every platform except iOS)
 
 ## Anki desktop (Windows, macOS, Linux)
 
-1. Make sure Anki is installed — [download it from ankiweb.net](https://apps.ankiweb.net/).
+1. Make sure Anki is installed. [Download it from ankiweb.net](https://apps.ankiweb.net/).
 2. Double-click the `.apkg` file you downloaded. Anki opens and imports it.
 3. The new deck appears in your deck list, ready to study.
 
@@ -17,7 +17,7 @@ If double-click doesn't work, open Anki and use **File → Import**, then pick t
 
 ## AnkiMobile (iPhone, iPad)
 
-AnkiMobile is a paid app from the official Anki team — buying it directly funds Anki's development.
+AnkiMobile is a paid app from the official Anki team. Buying it directly funds Anki's development.
 
 1. Save the `.apkg` to the Files app (e.g. via AirDrop, Mail, or iCloud Drive).
 2. Open Files, tap the `.apkg`, and pick **Open in AnkiMobile**.
@@ -29,7 +29,7 @@ If the file opens in a preview app instead, use the **Share** button and pick An
 
 AnkiDroid is free on Google Play.
 
-1. Save the `.apkg` to your phone — direct download from Chrome or Firefox works.
+1. Save the `.apkg` to your phone: direct download from Chrome or Firefox works.
 2. Open the file from your notifications or the Files app.
 3. Pick **AnkiDroid** when Android asks how to open it. The deck imports automatically.
 
@@ -38,11 +38,11 @@ AnkiDroid is free on Google Play.
 AnkiWeb is the official sync service. You can study in the browser, but it's mainly used to keep desktop and mobile in sync.
 
 1. Sign in at [ankiweb.net](https://ankiweb.net/).
-2. AnkiWeb itself doesn't import `.apkg` files directly — import on desktop or mobile, then let Anki sync the deck up to AnkiWeb.
+2. AnkiWeb itself doesn't import `.apkg` files directly. Import on desktop or mobile, then let Anki sync the deck up to AnkiWeb.
 
 ## Updating an existing deck
 
-If you re-convert the same Notion page or file, 2anki keeps the card IDs stable. Re-importing the new `.apkg` updates existing cards in place — your review history stays intact, you don't get duplicates.
+If you re-convert the same Notion page or file, 2anki keeps the card IDs stable. Re-importing the new `.apkg` updates existing cards in place. Your review history stays intact, you don't get duplicates.
 
 :::note
 Signed in, 2anki remembers your cards under your account, so re-imports update in place with no duplicate prompt. Signed out, a re-upload after Notion changes its export format can create a fresh set, which you clear once. See [Update your deck, keep your reviews](/documentation/cards/duplicate-cards/).
@@ -61,4 +61,4 @@ The card ID is anchored to the Notion block ID of the toggle. Notion preserves t
 
 If you re-import and see duplicate cards, the most likely cause is a cut-and-paste or duplicate-and-edit during the edit pass.
 
-**Workflow that avoids the duplicates:** edit toggle text in place. Restructure the page before the first conversion if you can — once a deck is live in Anki, treat the toggle layout as the anchor and change the contents, not the positions.
+**Workflow that avoids the duplicates:** edit toggle text in place. Restructure the page before the first conversion if you can, once a deck is live in Anki, treat the toggle layout as the anchor and change the contents, not the positions.

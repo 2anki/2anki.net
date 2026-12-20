@@ -18,7 +18,7 @@ The full list with limits and quirks is on [File formats](/documentation/referen
 
 ## What you get back
 
-A standard Anki `.apkg` file. Open it on Anki desktop, AnkiMobile, AnkiDroid, or AnkiWeb — see [Open your deck in Anki](/documentation/start-here/open-in-anki/).
+A standard Anki `.apkg` file. Open it on Anki desktop, AnkiMobile, AnkiDroid, or AnkiWeb. See [Open your deck in Anki](/documentation/start-here/open-in-anki/).
 
 2anki works in any browser, and there's a native app for iPhone, iPad, and Mac. It is free to download on the App Store, has in-app purchases, and converts Markdown files, PDFs, Notion exports, CSV, OPML, and Kindle highlights on the device. See [2anki for iPhone, iPad, and Mac](/app/).
 
@@ -34,7 +34,7 @@ Inside the deck:
 
 **Upload a file.** No account needed. Good for PDFs, slide decks, Markdown vaults, or a one-off CSV. Walkthrough: [Upload a file instead](/documentation/start-here/upload-a-file/).
 
-**Auto Sync.** Paid, and not on sale right now. Connect Notion once and 2anki checks your pages every 5 minutes — edits in Notion flow into a hosted Anki container automatically, no manual re-export. Use this if you study daily and update your notes between sessions. Walkthrough: [How sync works](/documentation/sync/how-it-works/).
+**Auto Sync.** Paid, and not on sale right now. Connect Notion once and 2anki checks your pages every 5 minutes. Edits in Notion flow into a hosted Anki container automatically, no manual re-export. Use this if you study daily and update your notes between sessions. Walkthrough: [How sync works](/documentation/sync/how-it-works/).
 
 ## Free and paid
 

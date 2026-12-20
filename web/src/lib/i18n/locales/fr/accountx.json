@@ -40,7 +40,7 @@
     "passExpiredBody": "Ton {{passKind}} a expiré avant la fin de la récupération, il n'y a donc plus rien à rattacher. Achète un nouveau pass ou passe à l'abonnement mensuel."
   },
   "profile": {
-    "hideMyEmailNote": "Hide My Email — Apple transfère les messages vers votre vraie boîte de réception."
+    "hideMyEmailNote": "Hide My Email : Apple transfère les messages vers votre vraie boîte de réception."
   },
   "deleteAccount": {
     "delete": "Supprimer",
@@ -56,7 +56,7 @@
   "cardOptions": {
     "back": "← Retour",
     "title": "Paramètres",
-    "subtitle": "Contrôlez la façon dont 2anki convertit votre contenu en cartes Anki — noms des paquets, modèles, types de cartes et plus. Les changements ici s'appliquent à chaque nouvelle conversion.",
+    "subtitle": "Contrôlez la façon dont 2anki convertit votre contenu en cartes Anki : noms des paquets, modèles, types de cartes et plus. Les changements ici s'appliquent à chaque nouvelle conversion.",
     "subtitleNotion": "Pour ajuster les paramètres d'une seule page Notion, ouvrez-la depuis la liste ci-dessous.",
     "readDocs": "Lire la documentation",
     "readDocsSuffix": "pour une explication complète de chaque option.",
@@ -83,7 +83,7 @@
     "defaultOptions": "Options par défaut",
     "defaultOptionsWithOverrides": "Utilisées pour chaque import de fichier et toute page Notion sans remplacements enregistrés.",
     "defaultOptionsUpload": "Utilisées pour chaque import de fichier.",
-    "bulkResetError": "Impossible de réinitialiser toutes les pages. Certaines l'ont peut-être été — actualisez pour vérifier.",
+    "bulkResetError": "Impossible de réinitialiser toutes les pages. Certaines l'ont peut-être été. Actualisez pour vérifier.",
     "resetAllTitle": "Réinitialiser tous les paramètres personnalisés ?",
     "close": "Fermer",
     "bulkBody_one": "{{count}} page reviendra à vos options par défaut. Les options personnalisées et les règles d'analyse enregistrées pour ces pages sont supprimées. Vous pourrez enregistrer de nouvelles options pour n'importe quelle page plus tard.",
@@ -103,7 +103,7 @@
     "anonSubheading": "Sans compte, vous pouvez télécharger jusqu'à {{cap}} cartes à la fois. Un compte gratuit fait passer la limite à {{monthly}} cartes par mois — ou connectez-vous à celui que vous avez déjà.",
     "freeBenefitCards": "Convertissez jusqu'à {{monthly}} cartes par mois",
     "signUpFree": "Créer un compte gratuit",
-    "browserNote": "Nous n'avons pas conservé votre fichier — déposez-le à nouveau après la connexion.",
+    "browserNote": "Nous n'avons pas conservé votre fichier. Déposez-le à nouveau après la connexion.",
     "signIn": "Se connecter",
     "subheading": "Ta limite mensuelle : {{limit}} cartes. Prends un pass pour continuer à convertir maintenant.",
     "disposableEmail_one": "Avec une adresse e-mail jetable, tu peux convertir jusqu'à {{count}} carte en une fois. <email>Change ton adresse e-mail</email> pour en convertir plus, ou <plans>consulte les offres</plans>.",
@@ -131,7 +131,7 @@
     "sending": "Envoi",
     "cancel": "Annuler",
     "pendingTitle": "Vérifie ta nouvelle boîte de réception",
-    "pendingBody": "Nous avons envoyé un lien de confirmation à {{email}}. Il expire dans 30 minutes — ouvre-le pour terminer le changement.",
+    "pendingBody": "Nous avons envoyé un lien de confirmation à {{email}}. Il expire dans 30 minutes. Ouvre-le pour terminer le changement.",
     "useDifferent": "Utiliser un autre e-mail",
     "cancelChange": "Annuler le changement",
     "errorGeneric": "Une erreur s'est produite. Réessaie dans un instant.",
@@ -139,7 +139,7 @@
   },
   "emailChangeConfirm": {
     "successTitle": "E-mail mis à jour.",
-    "successBody": "Ton e-mail de connexion a été changé. Pour ta sécurité, nous t'avons déconnecté partout — connecte-toi avec le nouvel e-mail pour continuer.",
+    "successBody": "Ton e-mail de connexion a été changé. Pour ta sécurité, nous t'avons déconnecté partout. Connecte-toi avec le nouvel e-mail pour continuer.",
     "invalidTitle": "Lien expiré ou invalide.",
     "invalidBody": "Ce lien de confirmation n'est plus valide. Relance un changement d'e-mail depuis ton compte.",
     "takenTitle": "Cet e-mail est déjà pris.",

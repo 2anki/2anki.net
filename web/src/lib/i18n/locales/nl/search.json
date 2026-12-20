@@ -29,13 +29,13 @@
     "scopeGeneric": "in je Notion-workspace",
     "noMatch": "Geen pagina's komen overeen met “{{query}}” {{scope}}",
     "noneFound": "Geen pagina's gevonden {{scope}}",
-    "emptyBodyPrefix": "Probeer een andere zoekterm, of zorg dat de pagina met de 2anki-integratie is gedeeld — zie ",
+    "emptyBodyPrefix": "Probeer een andere zoekterm, of zorg dat de pagina met de 2anki-integratie is gedeeld. Zie ",
     "sharingLink": "Notion's deelinstellingen",
     "emptyBodySuffix": "."
   },
   "entry": {
-    "remaking": "Je deck opnieuw maken — ",
-    "added": "Toegevoegd aan Mijn decks — ",
+    "remaking": "Je deck opnieuw maken: ",
+    "added": "Toegevoegd aan Mijn decks: ",
     "view": "bekijken",
     "paywallText": "Gratis abonnement — één conversie tegelijk.",
     "upgrade": "Upgraden",

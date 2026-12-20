@@ -3,7 +3,7 @@ title: Multiple-Choice-Fragen
 description: Verfasse MCQ-geformte Toggles in Notion und bekomme interaktive Multiple-Choice-Karten in Anki.
 ---
 
-2anki erkennt Multiple-Choice-Fragen direkt aus deinen Notizen — keine Plugins, keine Extraschritte. Strukturiere ein Toggle richtig, und du bekommst eine interaktive MCQ-Karte in Anki statt einer einfachen Vorder-/Rückseiten-Karte.
+2anki erkennt Multiple-Choice-Fragen direkt aus deinen Notizen: keine Plugins, keine Extraschritte. Strukturiere ein Toggle richtig, und du bekommst eine interaktive MCQ-Karte in Anki statt einer einfachen Vorder-/Rückseiten-Karte.
 
 **Plan:** Kostenlos
 
@@ -15,9 +15,9 @@ Multiple Choice ist opt-in. Geh zu [Kartenoptionen](/card-options), klapp die Gr
 
 Ein Toggle, dessen **Titel die Fragestellung** ist und dessen **untergeordnete Blöcke die Antwortoptionen** sind. Eine Option wird mit einer von zwei Methoden als richtig markiert.
 
-## Methode 1 — Notion-To-do-Blöcke (empfohlen)
+## Methode 1: Notion-To-do-Blöcke (empfohlen)
 
-Erstelle ein Toggle (tippe `>` gefolgt von einem Leerzeichen, dann die Fragestellung). Füge im Toggle einen To-do-Block pro Option hinzu (`/to-do`) und hake genau einen ab — die abgehakte Option ist die richtige Antwort.
+Erstelle ein Toggle (tippe `>` gefolgt von einem Leerzeichen, dann die Fragestellung). Füge im Toggle einen To-do-Block pro Option hinzu (`/to-do`) und hake genau einen ab: die abgehakte Option ist die richtige Antwort.
 
 Die Form, geschrieben in Notions Markdown-Kürzeln:
 
@@ -35,7 +35,7 @@ Was du in Anki bekommst:
 - Vorderseite: die Fragestellung mit den aufgelisteten und A–D beschrifteten Optionen
 - Rückseite: dasselbe Layout, wobei die Zeile der richtigen Option grün hervorgehoben ist und einen Haken trägt
 
-## Methode 2 — Aufzählungsliste mit einer voll fettgedruckten Option
+## Methode 2: Aufzählungsliste mit einer voll fettgedruckten Option
 
 Nützlich, wenn du Inhalt aus Word oder Google Docs eingefügt hast und die Optionen schon eine Aufzählungsliste sind. Füge im Toggle eine Aufzählungsliste hinzu (`/bulleted list`) und setz den vollen Text von genau einer Option fett (markiere den Text, drück Cmd/Strg+B).
 
@@ -57,7 +57,7 @@ Was du in Anki bekommst:
 
 ## Eine Erklärung hinzufügen
 
-Alles im Toggle, das kein To-do und keine Aufzählung ist, wird zur Erklärung auf der Kartenrückseite — ein Absatz, ein Zitat oder ein Callout funktioniert. Setz es unter die Optionen.
+Alles im Toggle, das kein To-do und keine Aufzählung ist, wird zur Erklärung auf der Kartenrückseite: ein Absatz, ein Zitat oder ein Callout funktioniert. Setz es unter die Optionen.
 
 ```markdown
 > Which finding is most specific for PE on ECG?
@@ -88,4 +88,4 @@ Wenn der Parser keine einzelne richtige Antwort bestimmen kann, erstellt er stat
 
 ## Geltungsbereich
 
-MCQ-Erkennung läuft auf Notion-HTML-Exporten (`.zip` oder `.html`) und auf reinen Markdown-Uploads — dieselbe `- Question / - [x] Option`-Form funktioniert in beiden. XLSX-, PPTX- und Google-Docs-Uploads nutzen die bestehende Basic-/Cloze-Pipeline — siehe [Kartentypen](/documentation/cards/card-types/) für diese.
+MCQ-Erkennung läuft auf Notion-HTML-Exporten (`.zip` oder `.html`) und auf reinen Markdown-Uploads: dieselbe `- Question / - [x] Option`-Form funktioniert in beiden. XLSX-, PPTX- und Google-Docs-Uploads nutzen die bestehende Basic-/Cloze-Pipeline. Siehe [Kartentypen](/documentation/cards/card-types/) für diese.

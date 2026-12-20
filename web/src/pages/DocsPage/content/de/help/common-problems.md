@@ -9,7 +9,7 @@ Die Fehlermeldungen unten sind in Anführungszeichen genau so belassen, wie 2ank
 
 ## Is 2anki down?
 
-Prüfe die [Statusseite](/status) — sie zeigt, ob API, Datenbank und Notion-Verbindung gesund sind. Wenn die Seite selbst nicht erreichbar ist, ist der Server wahrscheinlich down; sieh in der Community auf Reddit nach Updates.
+Prüfe die [Statusseite](/status): sie zeigt, ob API, Datenbank und Notion-Verbindung gesund sind. Wenn die Seite selbst nicht erreichbar ist, ist der Server wahrscheinlich down; sieh in der Community auf Reddit nach Updates.
 
 ## "Please select a file to upload."
 
@@ -31,7 +31,7 @@ Prüfe die [Statusseite](/status) — sie zeigt, ob API, Datenbank und Notion-Ve
 
 **Was du gesehen hast.** Der Upload gibt diese Meldung mit dem Namen deiner Datei zurück.
 
-**Warum es passiert ist.** Die Datei hat 0 Byte — meist, weil ein Export stillschweigend fehlgeschlagen ist oder die Datei kopiert wurde, während die Quell-App noch schrieb.
+**Warum es passiert ist.** Die Datei hat 0 Byte, meist, weil ein Export stillschweigend fehlgeschlagen ist oder die Datei kopiert wurde, während die Quell-App noch schrieb.
 
 **Wie du es behebst.** Exportiere erneut aus der Quelle (Notion, Obsidian, Excel usw.). Bestätige, dass die Datei Inhalt hat, indem du sie vor dem Hochladen lokal öffnest.
 
@@ -41,7 +41,7 @@ Prüfe die [Statusseite](/status) — sie zeigt, ob API, Datenbank und Notion-Ve
 
 **Warum es passiert ist.** 2anki erstellt Anki-Decks; es liest sie nicht. Eine bestehende `.apkg` hochzuladen ist kein Weg, den wir unterstützen.
 
-**Wie du es behebst.** Lade die Quelle hoch, aus der du das Deck gemacht hast (HTML-Export, Markdown, PDF, CSV) — nicht das Deck selbst. Um eine `.apkg` zu öffnen, die du schon hast, siehe [Öffne dein Deck in Anki](/documentation/start-here/open-in-anki/). Um es als PDF zu drucken oder zu teilen, nutze [Print Decks](/print/).
+**Wie du es behebst.** Lade die Quelle hoch, aus der du das Deck gemacht hast (HTML-Export, Markdown, PDF, CSV), nicht das Deck selbst. Um eine `.apkg` zu öffnen, die du schon hast, siehe [Öffne dein Deck in Anki](/documentation/start-here/open-in-anki/). Um es als PDF zu drucken oder zu teilen, nutze [Print Decks](/print/).
 
 ## "Diese Datei hat mehr als 100 Seiten und liegt damit ohne Tarif über dem Limit."
 
@@ -55,15 +55,15 @@ Prüfe die [Statusseite](/status) — sie zeigt, ob API, Datenbank und Notion-Ve
 
 **Was du gesehen hast.** Du hast ein PDF hochgeladen, und der Upload-Bereich wechselte zu einem Passwortfeld mit dem Dateinamen darüber.
 
-**Warum es passiert ist.** Das PDF wurde mit einem Öffnen-Passwort erstellt — Anki kann es nicht lesen, und 2anki auch nicht, bis du es entsperrst.
+**Warum es passiert ist.** Das PDF wurde mit einem Öffnen-Passwort erstellt. Anki kann es nicht lesen, und 2anki auch nicht, bis du es entsperrst.
 
-**Wie du es behebst.** Tipp das Passwort ins Feld und klick auf **Unlock**. Die Datei wird im Speicher entschlüsselt, konvertiert, und das Passwort wird verworfen — wir speichern es nicht. Wenn du das Passwort nicht kennst, frag denjenigen, der das PDF geteilt hat, oder entferne das Passwort in deinem PDF-Reader (die meisten Reader haben eine Option **File → Save as → Properties → Security → No Security**) und lade erneut hoch.
+**Wie du es behebst.** Tipp das Passwort ins Feld und klick auf **Unlock**. Die Datei wird im Speicher entschlüsselt, konvertiert, und das Passwort wird verworfen. Wir speichern es nicht. Wenn du das Passwort nicht kennst, frag denjenigen, der das PDF geteilt hat, oder entferne das Passwort in deinem PDF-Reader (die meisten Reader haben eine Option **File → Save as → Properties → Security → No Security**) und lade erneut hoch.
 
-Wenn du irgendwo anders klickst und das Feld verschwindet, wirf die Datei erneut hinein — die Passwortabfrage kommt zurück.
+Wenn du irgendwo anders klickst und das Feld verschwindet, wirf die Datei erneut hinein. Die Passwortabfrage kommt zurück.
 
 ## Notion Markdown export produces 0 cards
 
-**Was du gesehen hast.** Du hast eine Notion-Seite als Markdown exportiert und hochgeladen, aber 0 Karten bekommen — obwohl die Seite Toggles hat.
+**Was du gesehen hast.** Du hast eine Notion-Seite als Markdown exportiert und hochgeladen, aber 0 Karten bekommen, obwohl die Seite Toggles hat.
 
 **Warum es passiert ist.** Notions Markdown-Export flacht Toggle-Blöcke in einfachen Text ab. Die Toggles, die 2anki in Karteikarten verwandelt, werden aus der Datei entfernt, bevor sie den Konverter erreicht.
 
@@ -75,13 +75,13 @@ Wenn du irgendwo anders klickst und das Feld verschwindet, wirf die Datei erneut
 
 **Warum es passiert ist.** 2anki konnte nichts finden, das wie eine Karteikarte aussieht. Standardmäßig sucht es nach Toggle-Blöcken; ohne Toggles musst du eine andere Option aktivieren.
 
-**Wie du es behebst.** Öffne [Kartenoptionen](/documentation/cards/card-options/) und schalte die Option ein, die zu deiner Quelle passt — für Markdown-Aufzählungshierarchien **Markdown Nested Bullet Points**; für Notion-Exporte ohne Toggles strukturiere deine Quelle um, oder [kontaktiere uns](/documentation/help/contact/) mit einem Beispiel.
+**Wie du es behebst.** Öffne [Kartenoptionen](/documentation/cards/card-options/) und schalte die Option ein, die zu deiner Quelle passt: für Markdown-Aufzählungshierarchien **Markdown Nested Bullet Points**; für Notion-Exporte ohne Toggles strukturiere deine Quelle um, oder [kontaktiere uns](/documentation/help/contact/) mit einem Beispiel.
 
 ## "Claude couldn't find any content to turn into flashcards in this Notion page."
 
 **Was du gesehen hast.** Du hast die Claude-KI-Generierung aktiviert, und die Konvertierung schlug mit dieser Meldung fehl.
 
-**Warum es passiert ist.** Die Seite, die Claude erhalten hat, war leer oder enthielt nur Layout-Elemente (Buttons, Platzhalter) — nichts, das es in eine Frage verwandeln konnte.
+**Warum es passiert ist.** Die Seite, die Claude erhalten hat, war leer oder enthielt nur Layout-Elemente (Buttons, Platzhalter), nichts, das es in eine Frage verwandeln konnte.
 
 **Wie du es behebst.** Füge der Seite Überschriften mit Erklärungen, Toggle-Listen oder Frage-und-Antwort-Text hinzu, und konvertiere dann erneut.
 
@@ -107,4 +107,4 @@ Wenn du irgendwo anders klickst und das Feld verschwindet, wirf die Datei erneut
 
 **Warum es passiert ist.** Du hast wahrscheinlich eine einzelne `.html`-Datei statt des vollständigen `.zip` hochgeladen. Notions HTML-Export verweist auf Bilder in einem `assets/`-Ordner, und wenn du nur die `.html` hochlädst, bleiben die Bilder zurück.
 
-**Wie du es behebst.** Lade stattdessen das originale `.zip` hoch. Wenn dein Browser Zips automatisch entpackt, schalte das aus — in Safari, **Preferences → General**, deaktiviere **Open "safe" files after downloading**.
+**Wie du es behebst.** Lade stattdessen das originale `.zip` hoch. Wenn dein Browser Zips automatisch entpackt, schalte das aus. In Safari, **Preferences → General**, deaktiviere **Open "safe" files after downloading**.

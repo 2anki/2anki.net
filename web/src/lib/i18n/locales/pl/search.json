@@ -29,13 +29,13 @@
     "scopeGeneric": "w Twojej przestrzeni roboczej Notion",
     "noMatch": "Żadna strona nie pasuje do „{{query}}” {{scope}}",
     "noneFound": "Nie znaleziono stron {{scope}}",
-    "emptyBodyPrefix": "Spróbuj innego wyrażenia albo upewnij się, że strona jest udostępniona integracji 2anki — zobacz ",
+    "emptyBodyPrefix": "Spróbuj innego wyrażenia albo upewnij się, że strona jest udostępniona integracji 2anki. Zobacz ",
     "sharingLink": "ustawienia udostępniania Notion",
     "emptyBodySuffix": "."
   },
   "entry": {
-    "remaking": "Ponowne tworzenie Twojej talii — ",
-    "added": "Dodano do sekcji Moje talie — ",
+    "remaking": "Ponowne tworzenie Twojej talii: ",
+    "added": "Dodano do sekcji Moje talie: ",
     "view": "zobacz",
     "paywallText": "Plan darmowy — jedna konwersja naraz.",
     "upgrade": "Ulepsz plan",

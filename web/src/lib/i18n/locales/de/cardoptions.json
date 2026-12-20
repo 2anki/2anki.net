@@ -47,11 +47,11 @@
     },
     "group-cloze-per-toggle": {
       "label": "Cloze-Lücken pro Toggle gruppieren",
-      "description": "Wenn ein Notion-Toggle mehrere ::-Lücken enthält, kommen alle auf eine einzelne Karte und werden zusammen aufgedeckt. Standardmäßig aus — jedes :: erzeugt eine eigene Karte."
+      "description": "Wenn ein Notion-Toggle mehrere ::-Lücken enthält, kommen alle auf eine einzelne Karte und werden zusammen aufgedeckt. Standardmäßig aus: jedes :: erzeugt eine eigene Karte."
     },
     "remove-deck-name-numbering": {
       "label": "Nummerierung aus Stapelnamen entfernen",
-      "description": "Entfernt eine führende Zahl wie “3. ” oder “03 - ” aus Stapel- und Unterstapelnamen. Standardmäßig aus — Titel wie 3D Anatomy, die nur mit einer Zahl beginnen, werden nie geändert."
+      "description": "Entfernt eine führende Zahl wie “3. ” oder “03 - ” aus Stapel- und Unterstapelnamen. Standardmäßig aus. Titel wie 3D Anatomy, die nur mit einer Zahl beginnen, werden nie geändert."
     },
     "enable-input": {
       "label": "Fetten Text zum Eintippen nutzen",
@@ -95,7 +95,7 @@
     },
     "pdf-page-pairs": {
       "label": "Zwei Seiten ergeben eine Karte",
-      "description": "Für PDFs mit erst Vorder-, dann Rückseite — Seite 1 ist die Kartenvorderseite, Seite 2 ihre Rückseite. 2anki macht aus je 2 Seiten eine Bildkarte."
+      "description": "Für PDFs mit erst Vorder-, dann Rückseite: Seite 1 ist die Kartenvorderseite, Seite 2 ihre Rückseite. 2anki macht aus je 2 Seiten eine Bildkarte."
     },
     "download-pdfs": {
       "label": "PDFs als Anki-Medien herunterladen",
