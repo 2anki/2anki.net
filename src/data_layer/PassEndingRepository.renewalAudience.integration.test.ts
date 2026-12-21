@@ -8,7 +8,7 @@ const RUN_PG_TESTS = process.env.RUN_PG_TESTS === 'true';
 const AUDIENCE_LIMIT = 10_000;
 const SAMPLE_HASH = 'hashed-pw';
 
-type EmailCase = 'lower' | 'upper';
+type EmailCase = 'lower' | 'upper' | 'padded';
 type SubscriptionMatch = 'payer' | 'linked';
 
 interface SubscriberCase {
@@ -18,8 +18,15 @@ interface SubscriberCase {
   subscriptionCase: EmailCase;
 }
 
-const inCase = (email: string, emailCase: EmailCase) =>
-  emailCase === 'upper' ? email.toUpperCase() : email;
+function inCase(email: string, emailCase: EmailCase): string {
+  if (emailCase === 'upper') {
+    return email.toUpperCase();
+  }
+  if (emailCase === 'padded') {
+    return `  ${email} `;
+  }
+  return email;
+}
 
 (RUN_PG_TESTS ? describe : describe.skip)(
   'PassEndingRepository audiences against Postgres (integration)',
@@ -221,6 +228,24 @@ const inCase = (email: string, emailCase: EmailCase) =>
         match: 'linked',
         subscriptionCase: 'lower',
       },
+      {
+        name: 'payer email padded with whitespace on the subscription',
+        accountCase: 'lower',
+        match: 'payer',
+        subscriptionCase: 'padded',
+      },
+      {
+        name: 'account email padded with whitespace on the user',
+        accountCase: 'padded',
+        match: 'payer',
+        subscriptionCase: 'lower',
+      },
+      {
+        name: 'linked_email padded with whitespace on the subscription',
+        accountCase: 'lower',
+        match: 'linked',
+        subscriptionCase: 'padded',
+      },
     ])(
       'leaves out an active subscriber matched by $name',
       async ({ accountCase, match, subscriptionCase }) => {
@@ -304,15 +329,18 @@ const inCase = (email: string, emailCase: EmailCase) =>
       expect(await renewalPassIds()).toEqual([]);
     });
 
-    it('leaves a mixed-case active subscriber out of the pass-ending audience too', async () => {
-      const controlId = await createUser(uniqueEmail('ending-control'));
-      const controlPassId = await grantPass(controlId, '7d', 10);
-      const email = uniqueEmail('ending-subscriber');
-      const subscriberId = await createUser(email);
-      await grantPass(subscriberId, '7d', 10);
-      await subscribe(email.toUpperCase(), null, true);
+    it.each<EmailCase>(['upper', 'padded'])(
+      'leaves an active subscriber on the %s address out of the pass-ending audience too',
+      async (subscriptionCase) => {
+        const controlId = await createUser(uniqueEmail('ending-control'));
+        const controlPassId = await grantPass(controlId, '7d', 10);
+        const email = uniqueEmail('ending-subscriber');
+        const subscriberId = await createUser(email);
+        await grantPass(subscriberId, '7d', 10);
+        await subscribe(inCase(email, subscriptionCase), null, true);
 
-      expect(await endingSoonPassIds(24)).toEqual([controlPassId]);
-    });
+        expect(await endingSoonPassIds(24)).toEqual([controlPassId]);
+      }
+    );
   }
 );

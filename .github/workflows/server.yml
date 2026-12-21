@@ -116,4 +116,4 @@ jobs:
       - name: Refuse a skipped or empty run
         run: |
           jq -r '"pg integration: total=\(.numTotalTests) passed=\(.numPassedTests) failed=\(.numFailedTests) skipped=\(.numPendingTests) todo=\(.numTodoTests)"' pg-integration-results.json
-          jq -e '.numTotalTests == 20 and .numPassedTests == 20 and .numFailedTests == 0 and .numPendingTests == 0 and .numTodoTests == 0' pg-integration-results.json > /dev/null
+          jq -e '.numTotalTests == 24 and .numPassedTests == 24 and .numFailedTests == 0 and .numPendingTests == 0 and .numTodoTests == 0' pg-integration-results.json > /dev/null

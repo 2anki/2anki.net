@@ -7,7 +7,7 @@ const WORKFLOW = readFileSync(
   'utf8'
 );
 const MIGRATE_ENTRY = 'src/data_layer/ciMigrate.ts';
-const INTEGRATION_TEST_COUNT = 20;
+const INTEGRATION_TEST_COUNT = 24;
 const RUN_DATABASE = 'ci_${{ github.run_id }}_${{ github.run_attempt }}';
 const SERVICE_URL = `postgresql://ci:ci@127.0.0.1:\${{ job.services.postgres.ports['5432'] }}/${RUN_DATABASE}`;
 
