@@ -1,4 +1,11 @@
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import {
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type ReactNode,
+} from 'react';
 import { useTranslation } from 'react-i18next';
 import { track } from '../../../../lib/analytics/track';
 import type {
@@ -151,6 +158,25 @@ export default function WordLayoutPicker({
     onMake(chosen, remembered);
   };
 
+  // The picker sits inside the upload form, so Enter on an option would
+  // otherwise submit that form and send the original upload again. Enter on a
+  // radio does what "Make my deck" does instead, but only on the layout that
+  // is chosen. Enter on the remember box or the Claude option only stops the
+  // submit: saving a preference or spending credits takes the explicit button.
+  // make() acts on `chosen`, so the focused radio must be that same layout.
+  const makeOnEnter = (event: KeyboardEvent<HTMLFieldSetElement>) => {
+    if (event.key !== 'Enter') return;
+    const target = event.target;
+    if (!(target instanceof HTMLInputElement)) return;
+    if (target.type !== 'radio' && target.type !== 'checkbox') return;
+    event.preventDefault();
+    if (event.repeat || event.nativeEvent.isComposing) return;
+    if (target.type !== 'radio') return;
+    if (target.value === 'claude' || chosen === 'claude') return;
+    if (target.value !== chosen) return;
+    make();
+  };
+
   const optionRow = (
     pick: WordLayoutPick,
     hint: ReactNode,
@@ -207,7 +233,7 @@ export default function WordLayoutPicker({
       {plan === 'free' && (
         <p className={formStyles.emptyBody}>{t('freeLimit')}</p>
       )}
-      <fieldset className={styles.picker}>
+      <fieldset className={styles.picker} onKeyDown={makeOnEnter}>
         <legend className={styles.legend}>{t('legend')}</legend>
         <div className={styles.options}>
           {layouts.map((offer) =>
