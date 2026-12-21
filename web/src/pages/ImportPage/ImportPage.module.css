@@ -284,8 +284,6 @@
   padding: 0 0.75rem;
   font-size: var(--text-xs);
   color: var(--color-text-tertiary);
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
 }
 
 .pagePickerBlock {

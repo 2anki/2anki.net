@@ -95,8 +95,6 @@
 .table th {
   color: var(--color-text-secondary);
   font-weight: var(--font-medium);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
   font-size: var(--text-xs);
 }
 

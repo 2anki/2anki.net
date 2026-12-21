@@ -299,8 +299,6 @@
 
 .conflictSide {
   font-size: var(--text-xs);
-  text-transform: uppercase;
-  letter-spacing: var(--tracking-wider);
   font-weight: var(--font-semibold);
   color: var(--color-text-secondary);
   margin: 0 0 0.375rem;
@@ -365,8 +363,6 @@
 
 .trackerSummaryLabel {
   font-size: var(--text-xs);
-  text-transform: uppercase;
-  letter-spacing: var(--tracking-wider);
   color: var(--color-text-secondary);
   font-weight: var(--font-semibold);
   margin: 0 0 0.25rem;
@@ -445,8 +441,6 @@
 .errorListHeading {
   margin: 0;
   font-size: var(--text-xs);
-  text-transform: uppercase;
-  letter-spacing: var(--tracking-wider);
   color: var(--color-text-secondary);
   font-weight: var(--font-semibold);
 }
@@ -475,8 +469,6 @@
 
 .trackerStepLabel {
   font-size: var(--text-xs);
-  text-transform: uppercase;
-  letter-spacing: var(--tracking-wider);
   color: var(--color-text-secondary);
   font-weight: var(--font-semibold);
   margin: 0;
@@ -930,8 +922,6 @@
 
 .setupActiveStepLabel {
   font-size: var(--text-xs);
-  text-transform: uppercase;
-  letter-spacing: var(--tracking-wider);
   color: var(--color-text-secondary);
   font-weight: var(--font-semibold);
   margin: 0;

@@ -53,8 +53,6 @@
   margin: 1.5rem 0;
   color: var(--color-text-secondary);
   font-size: var(--text-xs);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
 }
 
 .divider::before,

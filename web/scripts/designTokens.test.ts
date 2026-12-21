@@ -69,6 +69,16 @@ describe('parseThemeTokens', () => {
     ]);
     expect(themes[0].tokens['--color-bg-primary']).toBe('#ffffff');
   });
+
+  it('resolves a token that aliases another token in the same theme', () => {
+    const themes = parseThemeTokens(BASE_CSS);
+    for (const { tokens } of themes) {
+      expect(tokens['--color-text-tertiary']).toBe(
+        tokens['--color-text-tertiary-accessible']
+      );
+      expect(tokens['--color-text-tertiary']).toMatch(/^#[0-9a-f]{6}$/i);
+    }
+  });
 });
 
 describe('base.css contrast (WCAG AA, every theme)', () => {
