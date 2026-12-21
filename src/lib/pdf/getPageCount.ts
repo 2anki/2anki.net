@@ -3,6 +3,7 @@ import path from 'path';
 import fs from 'fs/promises';
 import { passwordArgs } from './convertPage';
 import { killOnTimeout } from '../subprocess/killOnTimeout';
+import { logToolDuration } from '../subprocess/logToolDuration';
 
 const DIAGNOSTIC_LOG_BASENAME_MAX = 80;
 
@@ -31,6 +32,7 @@ export function getPageCount(
 
     const pdfinfoProcess = spawn(pdfinfoBin, args);
     killOnTimeout(pdfinfoProcess, 'pdfinfo');
+    logToolDuration(pdfinfoProcess, 'pdfinfo');
 
     let stdout = '';
     let stderr = '';

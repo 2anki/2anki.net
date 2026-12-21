@@ -5,6 +5,7 @@ import { execFileSync, spawn } from 'node:child_process';
 import { homedir } from 'node:os';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
+import { logToolDuration } from '../subprocess/logToolDuration';
 
 import {
   CREATE_DECK_DIR,
@@ -113,6 +114,7 @@ class CardGenerator {
         cwd: this.currentDirectory,
         env: deckWriterEnv(this.jobId),
       });
+      logToolDuration(process, 'python_deck');
 
       process.on('error', (err) => {
         console.info('Create deck failed');
@@ -184,6 +186,7 @@ class CardGenerator {
         cwd: this.currentDirectory,
         env: deckWriterEnv(this.jobId),
       });
+      logToolDuration(proc, 'python_deck');
 
       proc.on('error', (err) => {
         reject(err);

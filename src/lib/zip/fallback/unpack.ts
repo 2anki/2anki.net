@@ -6,6 +6,8 @@ import {
 } from 'node:fs';
 import { join } from 'node:path';
 
+import { markTimedOut } from '../../subprocess/killOnTimeout';
+import { logToolDuration } from '../../subprocess/logToolDuration';
 import { MAX_EXTRACTED_BYTES, MAX_RECOVERY_MS } from '../zipLimits';
 import { excludeExtractionArtifacts } from './excludeExtractionArtifacts';
 import { listFiles } from './listFiles';
@@ -83,6 +85,7 @@ export function unpack(
     const decompressProcess = spawn(limits.tarPath, ['xvf', filePath], {
       cwd: workspace,
     });
+    logToolDuration(decompressProcess, 'tar');
 
     decompressProcess.stdout.pipe(stdoutStream);
     decompressProcess.stderr.pipe(stderrStream);
@@ -97,9 +100,20 @@ export function unpack(
         .then(fail, fail);
     };
 
-    const abort = () => {
+    const abort = (reason: 'size' | 'deadline') => {
       if (settled) return;
       settled = true;
+      // Only the deadline counts as a timeout in the duration log, and only
+      // while the tool is still running; a size abort, or a tool that already
+      // exited and is only waiting for its pipes, stays what it was. The kill
+      // below is unchanged.
+      if (
+        reason === 'deadline' &&
+        decompressProcess.exitCode === null &&
+        decompressProcess.signalCode === null
+      ) {
+        markTimedOut(decompressProcess);
+      }
       clearInterval(sizeCheck);
       clearTimeout(deadline);
       // A killed tool normally closes at once. The grace period covers one
@@ -115,7 +129,7 @@ export function unpack(
     const abortIfTooLarge = async () => {
       try {
         const bytes = await extractedBytes(workspace, filePath);
-        if (bytes > limits.maxBytes) abort();
+        if (bytes > limits.maxBytes) abort('size');
       } finally {
         checking = false;
       }
@@ -127,7 +141,7 @@ export function unpack(
       void abortIfTooLarge();
     }, limits.checkIntervalMs);
 
-    const deadline = setTimeout(abort, limits.timeoutMs);
+    const deadline = setTimeout(() => abort('deadline'), limits.timeoutMs);
 
     decompressProcess.on('error', (error) => {
       if (settled) return;
