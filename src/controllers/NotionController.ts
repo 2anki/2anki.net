@@ -1,11 +1,14 @@
 import { Request, Response } from 'express';
 
 import { runConversion } from '../lib/conversionPool';
+import type { ConversionWorkerRequest } from '../lib/conversionRequestTypes';
 import {
   isConversionChildCrashedError,
   isWorkerTerminationError,
+  NOTION_RESUMING_REASON,
   WORKER_INTERRUPTED_REASON,
 } from '../lib/workerTermination';
+import { isResumableNotionRequest } from '../usecases/jobs/ResumeInterruptedNotionJobsUseCase';
 import {
   CONVERSION_PROCESS_CRASHED_REASON,
   jobFailureReasonCode,
@@ -510,7 +513,7 @@ class NotionController {
           ? 'off'
           : await signedInWallArmFor(owner);
 
-      runConversion({
+      const conversionRequest: ConversionWorkerRequest = {
         id,
         type,
         owner,
@@ -524,17 +527,20 @@ class NotionController {
         signupOrigin: parseFirstTouch(cookies?.first_touch).signupOrigin,
         requestId: safeString(res.locals.requestId),
         ...(wallSplitArm === 'off' ? {} : { wallSplitArm }),
-      }).catch(async (err: unknown) => {
+      };
+      runConversion(conversionRequest).catch(async (err: unknown) => {
         if (isWorkerTerminationError(err)) {
+          const resumable = isResumableNotionRequest(conversionRequest);
           console.info('[notion/convert] worker interrupted by pool drain', {
             ...correlation,
             pageId: id,
+            resumable,
           });
           await jobRepository.updateJobStatus(
             id,
             owner,
             'interrupted',
-            WORKER_INTERRUPTED_REASON
+            resumable ? NOTION_RESUMING_REASON : WORKER_INTERRUPTED_REASON
           );
           return;
         }

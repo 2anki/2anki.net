@@ -89,6 +89,13 @@ export class ErrorEventRepository implements IErrorEventRepository {
     await this.database(this.table).insert(row);
   }
 
+  async deleteOlderThan(days: number): Promise<number> {
+    const cutoff = this.database.raw('NOW() - make_interval(days => ?)', [
+      days,
+    ]);
+    return this.database(this.table).where('created_at', '<', cutoff).del();
+  }
+
   async existsWithinWindow(
     messageHash: string,
     ipHash: string,

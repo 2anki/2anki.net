@@ -40,20 +40,6 @@ export const en: EmailStrings = {
     cta: 'Download deck',
     textLinkPrefix: '. Download it here: ',
   },
-  reEngagement: {
-    subject: 'Still making cards by hand?',
-    title: 'Still making cards by hand?',
-    heading: 'Still making cards by hand?',
-    body: "Hi {{name}}, you signed up for 2anki a few days ago but haven't made a deck yet. Typing out flashcards is the slow part. 2anki turns a Notion page or an uploaded file into an Anki deck in under a minute.",
-    videoCaption: 'Watch how it works (60 sec)',
-    bodyPaste:
-      'Paste a Notion page URL or upload a file at 2anki.net to try it.',
-    bodyReply:
-      'Stuck on something? Reply to this email. Alexander reads every one.',
-    cta: 'Make your first deck',
-    text: "Hi {{name}},\n\nYou signed up for 2anki a few days ago but haven't made a deck yet. Typing out flashcards is the slow part. 2anki turns a Notion page or an uploaded file into an Anki deck in under a minute.\n\n{{videoLine}}\n\nPaste a Notion page URL or upload a file at https://2anki.net to try it.\n\nStuck on something? Reply to this email. Alexander reads every one.\n\nMake your first deck: {{ctaUrl}}\n\nThe 2anki Team",
-    namelessRecipient: 'there',
-  },
   inactivityWarning: {
     subject: 'Your 2anki account will be deleted on {{date}}',
     bodyWithConversion:

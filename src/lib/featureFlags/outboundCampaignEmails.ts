@@ -2,7 +2,7 @@ import { getFeatureFlag } from './getFeatureFlag';
 
 export const OUTBOUND_CAMPAIGN_EMAILS_FLAG = 'outbound_campaign_emails';
 
-// Gates the automated campaign drips (inactivity warnings, re-engagement).
+// Gates the automated campaign drips (inactivity warnings).
 // Default OFF: sending resumed only by an explicit /ops flip. The drips target
 // the stalest addresses in the database, and their bounces — not volume — are
 // what tripped SendGrid's bounce-rate limitation in 2026-09. Transactional

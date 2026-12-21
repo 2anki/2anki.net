@@ -24,6 +24,7 @@ import { getLastStripeWebhookAt } from '../services/stripeWebhookTimestamp';
 const ENDPOINT_SECRET = 'whsec_fake_secret_for_signature_tests_only';
 const WRONG_SECRET = 'whsec_fake_other_secret_not_the_endpoint';
 const UNHANDLED_EVENT_TYPE = 'customer.created';
+const GENERIC_FAILURE_BODY = { message: 'invalid signature' };
 
 const signer = new Stripe('sk_test_fake_key_for_signature_tests');
 
@@ -153,18 +154,29 @@ describe('Stripe webhook signature verification over HTTP', () => {
       body: eventPayload,
       signature: () => null,
     },
-  ])('rejects $name with 400', async ({ body, signature }) => {
+  ])('rejects $name with 401', async ({ body, signature }) => {
     const before = getLastStripeWebhookAt();
     vi.setSystemTime(new Date('2026-12-09T11:00:00Z'));
 
     const result = await post(body(), signature());
 
-    expect(result.status).toBe(400);
-    expect(result.body).toMatch(/^Webhook Error: /);
+    expect(result.status).toBe(401);
+    expect(JSON.parse(result.body)).toEqual(GENERIC_FAILURE_BODY);
     expect(getLastStripeWebhookAt()).toBe(before);
     expect(await recordedErrorCodes()).toEqual([
       'stripe_webhook:stripe_webhook_signature_invalid',
     ]);
+  });
+
+  it('keeps the library error text and the endpoint secret out of the failure response', async () => {
+    const payload = eventPayload();
+
+    const result = await post(payload, signatureFor(payload, WRONG_SECRET));
+
+    expect(result.body).not.toContain('Webhook Error');
+    expect(result.body).not.toContain('No signatures found');
+    expect(result.body).not.toContain(ENDPOINT_SECRET);
+    expect(result.body).not.toContain(WRONG_SECRET);
   });
 
   it('rejects a correctly signed payload once JSON parsing runs before the router', async () => {
@@ -184,9 +196,11 @@ describe('Stripe webhook signature verification over HTTP', () => {
       },
       body: payload,
     });
+    const body = await response.text();
     await new Promise<void>((resolve) => misordered.close(() => resolve()));
 
-    expect(response.status).toBe(400);
+    expect(response.status).toBe(401);
+    expect(JSON.parse(body)).toEqual(GENERIC_FAILURE_BODY);
     expect(await recordedErrorCodes()).toEqual([
       'stripe_webhook:stripe_webhook_signature_invalid',
     ]);

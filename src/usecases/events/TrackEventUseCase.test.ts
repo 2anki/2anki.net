@@ -171,6 +171,7 @@ describe('TrackEventUseCase', () => {
     'connector_link_arrived',
     'signed_in_wall_split_exposed',
     'checkout_completed',
+    'checkout_expired',
   ])(
     'drops a client-submitted %s so it cannot stand in for a server record',
     async (name) => {

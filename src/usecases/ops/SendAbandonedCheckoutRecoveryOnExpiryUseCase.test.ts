@@ -58,7 +58,6 @@ function makeEmailService(): Mocked<IEmailService> {
     sendSubscriptionScheduledCancellationEmail: vi.fn(),
     sendSubscriptionResumingSoonEmail: vi.fn().mockResolvedValue(undefined),
     sendMagicLinkEmail: vi.fn(),
-    sendReEngagementEmail: vi.fn(),
     sendInactivityWarningEmail: vi.fn(),
     sendAbandonedCheckoutRecoveryEmail: vi
       .fn()
@@ -571,6 +570,19 @@ describe('SendAbandonedCheckoutRecoveryOnExpiryUseCase: signed-in pass holders',
     );
   });
 
+  it('reports the active pass as the reason the recovery email was skipped', async () => {
+    seedPass(new Date(NOW.getTime() + 24 * HOUR_MS));
+
+    const outcome = await useCase.execute(
+      'cs_holder',
+      ACCOUNT_EMAIL,
+      null,
+      markedPassCheckout
+    );
+
+    expect(outcome).toEqual({ recovery: 'skipped', skipReason: 'active_pass' });
+  });
+
   it('matches the account email after trimming and lowercasing the recipient', async () => {
     seedPass(new Date(NOW.getTime() + 24 * HOUR_MS));
 
@@ -773,5 +785,73 @@ describe('SendAbandonedCheckoutRecoveryOnExpiryUseCase: signed-in pass holders',
     );
 
     expect(sentTo()).toEqual([ACCOUNT_EMAIL]);
+  });
+});
+
+describe('SendAbandonedCheckoutRecoveryOnExpiryUseCase: reported outcome', () => {
+  beforeEach(() => {
+    vi.spyOn(console, 'info').mockImplementation(() => {});
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('reports a sent recovery email', async () => {
+    const useCase = new SendAbandonedCheckoutRecoveryOnExpiryUseCase(
+      makeRepo(true),
+      makeEmailService()
+    );
+
+    const outcome = await useCase.execute('cs_sent', 'alice@example.com');
+
+    expect(outcome).toEqual({ recovery: 'sent' });
+  });
+
+  it.each<[string, Parameters<typeof makeRepo>, string]>([
+    ['the claim was already taken', [false], 'already_claimed'],
+    ['the address opted out of marketing', [true, true], 'opted_out'],
+    ['the address already pays', [true, false, true], 'already_paying'],
+    [
+      'a recovery email went out recently',
+      [true, false, false, true],
+      'recently_sent',
+    ],
+  ])('reports a skip when %s', async (_label, repoFlags, skipReason) => {
+    const useCase = new SendAbandonedCheckoutRecoveryOnExpiryUseCase(
+      makeRepo(...repoFlags),
+      makeEmailService()
+    );
+
+    const outcome = await useCase.execute('cs_skip', 'alice@example.com');
+
+    expect(outcome).toEqual({ recovery: 'skipped', skipReason });
+  });
+
+  it('reports a skip when the session has no email', async () => {
+    const useCase = new SendAbandonedCheckoutRecoveryOnExpiryUseCase(
+      makeRepo(true),
+      makeEmailService()
+    );
+
+    const outcome = await useCase.execute('cs_no_email', null);
+
+    expect(outcome).toEqual({ recovery: 'skipped', skipReason: 'no_email' });
+  });
+
+  it('reports a skip when the address is suppressed', async () => {
+    const emailService = makeEmailService();
+    emailService.sendAbandonedCheckoutRecoveryEmail.mockResolvedValue({
+      suppressed: true,
+    });
+    const useCase = new SendAbandonedCheckoutRecoveryOnExpiryUseCase(
+      makeRepo(true),
+      emailService
+    );
+
+    const outcome = await useCase.execute('cs_suppressed', 'gone@example.com');
+
+    expect(outcome).toEqual({ recovery: 'skipped', skipReason: 'suppressed' });
   });
 });

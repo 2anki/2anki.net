@@ -39,7 +39,6 @@ function buildEmailService(
     sendSubscriptionCancelledEmail: vi.fn(),
     sendSubscriptionScheduledCancellationEmail: vi.fn(),
     sendMagicLinkEmail: vi.fn().mockResolvedValue({ suppressed: false }),
-    sendReEngagementEmail: vi.fn().mockResolvedValue(undefined),
     sendInactivityWarningEmail: vi.fn().mockResolvedValue(undefined),
     isRecipientSuppressed: vi.fn().mockResolvedValue(false),
     ...overrides,
