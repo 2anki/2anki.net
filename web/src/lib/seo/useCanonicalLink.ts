@@ -1,6 +1,14 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 
 const CANONICAL_SELECTOR = 'link[rel="canonical"]';
+
+const ownedCanonicals = new WeakSet<HTMLLinkElement>();
+
+function canonicalLinks(): HTMLLinkElement[] {
+  return Array.from(
+    document.head.querySelectorAll<HTMLLinkElement>(CANONICAL_SELECTOR)
+  );
+}
 
 // A prerendered page ships its canonical in the HTML. A lazily loaded page that
 // renders one through Helmet gets a second tag beside it, because React only
@@ -11,9 +19,7 @@ export function useCanonicalLink(href: string | undefined): void {
     if (href == null) {
       return undefined;
     }
-    const [existing, ...stale] = Array.from(
-      document.head.querySelectorAll<HTMLLinkElement>(CANONICAL_SELECTOR)
-    );
+    const [existing, ...stale] = canonicalLinks();
     for (const link of stale) {
       link.remove();
     }
@@ -23,6 +29,28 @@ export function useCanonicalLink(href: string | undefined): void {
     if (existing == null) {
       document.head.appendChild(link);
     }
-    return () => link.remove();
+    ownedCanonicals.add(link);
+    return () => {
+      ownedCanonicals.delete(link);
+      link.remove();
+    };
   }, [href]);
+}
+
+export function useReleasePrerenderedCanonical(pathname: string): void {
+  const [prerendered] = useState(() => ({
+    pathname,
+    links: canonicalLinks(),
+  }));
+
+  useEffect(() => {
+    if (pathname === prerendered.pathname) {
+      return;
+    }
+    for (const link of prerendered.links) {
+      if (!ownedCanonicals.has(link)) {
+        link.remove();
+      }
+    }
+  }, [pathname, prerendered]);
 }

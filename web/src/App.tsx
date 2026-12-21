@@ -33,6 +33,7 @@ import i18n from './lib/i18n';
 import { useUserLocals } from './lib/hooks/useUserLocals';
 import isOfflineMode from './lib/isOfflineMode';
 import { reportClientError } from './lib/reportClientError';
+import { useReleasePrerenderedCanonical } from './lib/seo/useCanonicalLink';
 import AboutPage from './pages/AboutPage/AboutPage';
 import { ContactPage } from './pages/ContactPage/ContactPage';
 import DebugPage from './pages/DebugPage';
@@ -392,6 +393,12 @@ function RouteRecoveryBoundary({
   );
 }
 
+function PrerenderedCanonicalRelease() {
+  const { pathname } = useLocation();
+  useReleasePrerenderedCanonical(pathname);
+  return null;
+}
+
 function RequireAuth({
   isLoggedIn,
   isLoading,
@@ -435,6 +442,7 @@ function AppContent({
   return (
     <BrowserRouter>
       <RouteDocumentLanguage />
+      <PrerenderedCanonicalRelease />
       <AppShell
         error={error}
         isLoggedIn={isLoggedIn}
