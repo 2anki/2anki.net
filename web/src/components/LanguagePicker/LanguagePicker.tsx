@@ -7,6 +7,7 @@ import {
   type SupportedLanguage,
 } from '../../lib/i18n';
 import { scheduleSync } from '../../lib/data_layer/userPreferencesSync';
+import GlobeIcon from '../icons/GlobeIcon';
 import styles from './LanguagePicker.module.css';
 
 interface LanguagePickerProps {
@@ -48,7 +49,7 @@ export function LanguagePicker({ variant = 'compact' }: LanguagePickerProps) {
         <p className={styles.rowDescription}>{t('language.description')}</p>
         <div className={styles.selectWrap}>
           <span className={styles.globe} aria-hidden="true">
-            🌐
+            <GlobeIcon width={14} height={14} />
           </span>
           <select
             id={selectId}
@@ -70,7 +71,7 @@ export function LanguagePicker({ variant = 'compact' }: LanguagePickerProps) {
   return (
     <div className={`${styles.selectWrap} ${styles.compact}`}>
       <span className={styles.globe} aria-hidden="true">
-        🌐
+        <GlobeIcon width={13} height={13} />
       </span>
       <select
         className={styles.select}

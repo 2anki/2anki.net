@@ -69,6 +69,27 @@ describe('LanguagePicker', () => {
     expect(track).toHaveBeenCalledWith('language_changed', { language: 'de' });
   });
 
+  it('draws the globe as a hidden svg, not an emoji', () => {
+    const { container } = render(<LanguagePicker />);
+    const svg = container.querySelector('svg');
+    expect(svg?.getAttribute('aria-hidden')).toBe('true');
+    expect(container.textContent).not.toContain('🌐');
+    expect(
+      screen.getByRole('combobox', { name: 'Language' })
+    ).toBeInTheDocument();
+  });
+
+  it('keeps the labeled variant named and draws its globe as an svg', () => {
+    const { container } = render(<LanguagePicker variant="labeled" />);
+    expect(container.querySelector('svg')?.getAttribute('aria-hidden')).toBe(
+      'true'
+    );
+    expect(container.textContent).not.toContain('🌐');
+    expect(
+      screen.getByLabelText('Language', { selector: 'select' })
+    ).toBeInTheDocument();
+  });
+
   it('renders a labeled row with an associated label in the labeled variant', () => {
     render(<LanguagePicker variant="labeled" />);
     expect(
