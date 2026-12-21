@@ -104,7 +104,7 @@ function resolverSurfaces(): ResolverSurface[] {
   ];
 }
 
-function isNameQuery(name: string): boolean {
+export function isNameQuery(name: string): boolean {
   return (
     name === 'lookup' ||
     name === 'lookupService' ||
