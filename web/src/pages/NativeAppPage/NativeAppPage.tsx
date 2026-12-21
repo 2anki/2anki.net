@@ -6,6 +6,7 @@ import { track } from '../../lib/analytics/track';
 import { get2ankiApi } from '../../lib/backend/get2ankiApi';
 import { canonicalUrl } from '../../lib/seo/canonicalUrl';
 import { useCanonicalLink } from '../../lib/seo/useCanonicalLink';
+import { useOgUrlMeta } from '../../lib/seo/useOgUrlMeta';
 import { AppStoreLinks } from '../../lib/interfaces/AppStoreLinks';
 import styles from './NativeAppPage.module.css';
 import sharedStyles from '../../styles/shared.module.css';
@@ -70,6 +71,7 @@ export default function NativeAppPage() {
   const pageViewTracked = useRef(false);
   const [links, setLinks] = useState<AppStoreLinks | null>(null);
   useCanonicalLink(CANONICAL);
+  useOgUrlMeta(CANONICAL);
 
   useEffect(() => {
     if (pageViewTracked.current) return;
@@ -142,7 +144,6 @@ export default function NativeAppPage() {
         <meta name="description" content={metaDescription} />
         <meta property="og:title" content={metaTitle} />
         <meta property="og:description" content={metaDescription} />
-        <meta property="og:url" content={CANONICAL} />
         <meta property="og:type" content="website" />
         <meta name="apple-itunes-app" content={SMART_BANNER} />
       </Helmet>

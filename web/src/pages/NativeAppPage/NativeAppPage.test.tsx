@@ -1,10 +1,16 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import '@testing-library/jest-dom';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { HelmetProvider } from 'react-helmet-async';
 import { MemoryRouter } from 'react-router-dom';
 import NativeAppPage from './NativeAppPage';
 import { AppStoreLinks } from '../../lib/interfaces/AppStoreLinks';
+import { emitMetaOnlyPages } from '../../../scripts/prerenderLandingPages';
+import {
+  headValues,
+  prerenderOnlyMeta,
+  withPrerenderedHead,
+} from '../../test/prerenderedHead';
 
 const trackMock = vi.fn();
 vi.mock('../../lib/analytics/track', () => ({
@@ -132,40 +138,28 @@ describe('NativeAppPage', () => {
 
   describe('over the prerendered /app/ head', () => {
     const PRERENDERED_URL = 'https://2anki.net/app/';
-
-    let prerenderedCanonical: HTMLLinkElement;
-
-    beforeEach(() => {
-      prerenderedCanonical = document.createElement('link');
-      prerenderedCanonical.setAttribute('rel', 'canonical');
-      prerenderedCanonical.setAttribute('href', PRERENDERED_URL);
-      document.head.appendChild(prerenderedCanonical);
-    });
-
-    afterEach(() => {
-      prerenderedCanonical.remove();
-    });
+    const prerenderedHead = withPrerenderedHead('/app', emitMetaOnlyPages);
 
     it('keeps exactly one canonical, the trailing-slash URL served without a redirect', async () => {
       renderPage();
       await screen.findByRole('heading', { level: 1 });
-      const canonicals = Array.from(
-        document.head.querySelectorAll('link[rel="canonical"]')
-      ).map((link) => link.getAttribute('href'));
-      expect(canonicals).toEqual([PRERENDERED_URL]);
+      expect(headValues('link[rel="canonical"]', 'href')).toEqual([
+        PRERENDERED_URL,
+      ]);
     });
 
-    it('points og:url at the same trailing-slash URL', async () => {
+    it('keeps exactly one og:url, the same trailing-slash URL', async () => {
       renderPage();
-      await waitFor(() =>
-        expect(
-          document.head.querySelector('meta[property="og:url"]')
-        ).not.toBeNull()
-      );
-      const ogUrls = Array.from(
-        document.head.querySelectorAll('meta[property="og:url"]')
-      ).map((meta) => meta.getAttribute('content'));
-      expect(ogUrls).toEqual([PRERENDERED_URL]);
+      await screen.findByRole('heading', { level: 1 });
+      expect(headValues('meta[property="og:url"]', 'content')).toEqual([
+        PRERENDERED_URL,
+      ]);
+    });
+
+    it('keeps the one copy of each tag only the prerender writes', async () => {
+      renderPage();
+      await screen.findByRole('heading', { level: 1 });
+      expect(prerenderOnlyMeta()).toEqual(prerenderOnlyMeta(prerenderedHead()));
     });
   });
 
