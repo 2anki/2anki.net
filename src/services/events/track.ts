@@ -46,10 +46,17 @@ function fitsProps(props: Record<string, unknown>): boolean {
   return JSON.stringify(props).length <= PROPS_MAX_BYTES;
 }
 
-function warnStepDown(name: KnownEvent, step: string) {
-  console.warn(
-    `[events] "${name}" props over ${PROPS_MAX_BYTES} bytes: ${step}`
-  );
+function warnIfShrunk(
+  name: KnownEvent,
+  before: Record<string, unknown>,
+  after: Record<string, unknown>,
+  step: string
+) {
+  if (Object.keys(after).length < Object.keys(before).length) {
+    console.warn(
+      `[events] "${name}" props over ${PROPS_MAX_BYTES} bytes: ${step}`
+    );
+  }
 }
 
 // A paid purchase must reach the funnel and the Google Ads feed, so an
@@ -66,12 +73,12 @@ function fitAttribution(
     return null;
   }
   const withoutTags = withoutCampaign(props);
-  warnStepDown(name, 'dropped utm tags');
+  warnIfShrunk(name, props, withoutTags, 'dropped utm tags');
   if (fitsProps(withoutTags)) {
     return withoutTags;
   }
   const oneClickId = withFirstClickIdOnly(withoutTags);
-  warnStepDown(name, 'dropped extra click ids');
+  warnIfShrunk(name, withoutTags, oneClickId, 'dropped extra click ids');
   return fitsProps(oneClickId) ? oneClickId : null;
 }
 
