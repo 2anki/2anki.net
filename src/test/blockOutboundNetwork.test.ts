@@ -12,6 +12,7 @@ import {
   failOnBlockedConnections,
   installOutboundNetworkGuard,
   isAllowedHost,
+  isNameQuery,
   takeBlockedConnections,
 } from './blockOutboundNetwork';
 
@@ -85,12 +86,7 @@ function dnsSurfaces(): DnsSurface[] {
 
 function everyQueryMethodName(surface: DnsSurface): string[] {
   const exposed = Object.getOwnPropertyNames(surface.table).filter(
-    (name) =>
-      typeof surface.table[name] === 'function' &&
-      (name === 'lookup' ||
-        name === 'lookupService' ||
-        name === 'reverse' ||
-        name.startsWith('resolve'))
+    (name) => isNameQuery(name) && typeof surface.table[name] === 'function'
   );
   return [...new Set([...surface.methods, ...exposed])];
 }
@@ -487,6 +483,7 @@ describe('outbound network guard over name resolution', () => {
     await expect(dns.promises.lookup('localhost.')).rejects.toMatchObject({
       code: BLOCKED_CONNECTION_CODE,
     });
+    expect(stubbed('dns.promises.lookup')).not.toHaveBeenCalled();
     expect(takeBlockedConnections()).toEqual([
       'dns.promises.lookup(localhost.)',
     ]);
