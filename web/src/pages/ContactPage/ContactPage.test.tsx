@@ -1,5 +1,5 @@
 import { render } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
 import { canonicalUrl } from '../../lib/seo/canonicalUrl';
 import {
@@ -7,10 +7,6 @@ import {
   withPrerenderedCanonical,
 } from '../../test/prerenderedCanonical';
 import { ContactPage } from './ContactPage';
-
-vi.mock('../../lib/backend/get2ankiApi', () => ({
-  get2ankiApi: () => ({ contactUs: vi.fn() }),
-}));
 
 describe('ContactPage canonical', () => {
   withPrerenderedCanonical(canonicalUrl('/app'));
