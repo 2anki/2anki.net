@@ -54,6 +54,34 @@ describe('leaving a prerendered page before its lazy page mounts', () => {
   );
 });
 
+describe('leaving a prerendered Helmet page', () => {
+  withPrerenderedCanonical('https://2anki.net/convert/');
+
+  it.each([
+    ['/about', 'https://2anki.net/about/'],
+    ['/notion-marketplace', 'https://2anki.net/notion-marketplace/'],
+  ])(
+    'leaves only the %s canonical',
+    async (pathname, canonical) => {
+      window.history.replaceState(null, '', '/convert');
+      render(<App />);
+      await waitFor(
+        () =>
+          expect(
+            document.head.querySelector('meta[property="og:url"]')
+          ).not.toBeNull(),
+        { timeout: 15000 }
+      );
+
+      navigateInApp(pathname);
+
+      await settleOn(canonical);
+      expect(canonicalHrefs()).toEqual([canonical]);
+    },
+    20000
+  );
+});
+
 describe('moving between a prerendered page and a Helmet page', () => {
   withPrerenderedCanonical('https://2anki.net/about/');
 

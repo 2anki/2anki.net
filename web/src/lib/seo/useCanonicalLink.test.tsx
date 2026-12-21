@@ -1,4 +1,5 @@
 import { render } from '@testing-library/react';
+import { StrictMode } from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
 import {
   useCanonicalLink,
@@ -159,5 +160,43 @@ describe('useReleasePrerenderedCanonical', () => {
     rerender(<Shell pathname="/notion-marketplace" />);
 
     expect(canonicalHrefs()).toEqual(['https://2anki.net/convert/']);
+  });
+});
+
+function StrictShell(props: Readonly<{ pathname: string; href?: string }>) {
+  return (
+    <StrictMode>
+      <Shell {...props} />
+    </StrictMode>
+  );
+}
+
+describe('under StrictMode, as production renders the app', () => {
+  it('leaves one canonical on a prerendered page', () => {
+    addStaticCanonical('https://2anki.net/app/');
+    render(<StrictShell pathname="/app" href="https://2anki.net/app/" />);
+    expect(canonicalHrefs()).toEqual(['https://2anki.net/app/']);
+  });
+
+  it('keeps the owned canonical when only the path changes', () => {
+    addStaticCanonical('https://2anki.net/app/');
+    const { rerender } = render(
+      <StrictShell pathname="/app" href="https://2anki.net/app/" />
+    );
+
+    rerender(<StrictShell pathname="/app/" href="https://2anki.net/app/" />);
+
+    expect(canonicalHrefs()).toEqual(['https://2anki.net/app/']);
+  });
+
+  it('removes the canonical when the page goes away', () => {
+    addStaticCanonical('https://2anki.net/app/');
+    const { unmount } = render(
+      <StrictShell pathname="/app" href="https://2anki.net/app/" />
+    );
+
+    unmount();
+
+    expect(canonicalHrefs()).toEqual([]);
   });
 });
