@@ -1535,6 +1535,20 @@ describe('ChatPanel — file-only send', () => {
     );
   });
 
+  it('draws the attachment icon as a hidden svg and keeps the chip controls named', async () => {
+    renderChatPanel();
+    attachPdf('notes.pdf');
+    const remove = await screen.findByRole('button', {
+      name: 'Remove notes.pdf',
+    });
+    const chip = remove.closest('li, div') as HTMLElement;
+    const icon = chip.querySelector('svg');
+    expect(icon).not.toBeNull();
+    expect(icon?.getAttribute('aria-hidden')).toBe('true');
+    expect(chip.textContent).not.toMatch(/📄|🖼/);
+    expect(screen.getByText('notes.pdf')).toBeInTheDocument();
+  });
+
   it('shows the retention hint while a file is attached', async () => {
     renderChatPanel();
     expect(

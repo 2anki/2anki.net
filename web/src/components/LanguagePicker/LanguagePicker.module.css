@@ -33,7 +33,7 @@
 }
 
 .globe {
-  font-size: 14px;
+  display: inline-flex;
   line-height: 1;
   pointer-events: none;
 }
@@ -52,10 +52,6 @@
 .compact {
   gap: 6px;
   padding: 6px var(--space-3);
-}
-
-.compact .globe {
-  font-size: 13px;
 }
 
 .compact .select {

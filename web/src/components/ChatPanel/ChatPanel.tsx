@@ -17,6 +17,8 @@ import {
   monthlyLimitRefusalFromBody,
   type MonthlyLimitRefusal,
 } from '../../lib/limits/monthlyLimitRefusal';
+import DocumentIcon from '../icons/DocumentIcon';
+import PhotoIcon from '../icons/PhotoIcon';
 import { BuyCreditsButton } from '../BuyCreditsButton/BuyCreditsButton';
 import { isPayingUser } from '../NavigationBar/helpers/getPlanLabel';
 import { aiCreditsExhaustedCopyKey } from './aiCreditsExhaustedCopy';
@@ -229,8 +231,12 @@ function visibleStreamingText(text: string): string {
   return rawArrayIndex === -1 ? text : text.slice(0, rawArrayIndex);
 }
 
-function chipIcon(mimeType: string): string {
-  return mimeType === 'application/pdf' ? '📄' : '🖼';
+function ChipIcon({ mimeType }: Readonly<{ mimeType: string }>) {
+  return mimeType === 'application/pdf' ? (
+    <DocumentIcon width={14} height={14} />
+  ) : (
+    <PhotoIcon width={14} height={14} />
+  );
 }
 
 function truncateName(name: string, max: number): string {
@@ -466,8 +472,8 @@ function ComposerPill({
               key={chip.id}
               className={`${styles.chip} ${chip.state === 'failed' ? styles.chipError : ''}`}
             >
-              <span className={styles.chipIcon}>
-                {chipIcon(chip.file.type)}
+              <span className={styles.chipIcon} aria-hidden="true">
+                <ChipIcon mimeType={chip.file.type} />
               </span>
               <span className={styles.chipName} title={chip.file.name}>
                 {truncateName(chip.file.name, 32)}

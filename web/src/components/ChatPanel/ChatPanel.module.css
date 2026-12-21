@@ -378,9 +378,9 @@
 }
 
 .chipIcon {
+  display: inline-flex;
   flex-shrink: 0;
   color: var(--color-text-tertiary);
-  font-size: 0.75rem;
 }
 
 .chipName {
