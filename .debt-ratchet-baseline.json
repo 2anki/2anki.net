@@ -57,7 +57,7 @@
   },
   "ts-ignore": {
     "src/controllers/Upload/helpers/handleDropbox.ts": 1,
-    "src/routes/WebhookRouter.ts": 3,
+    "src/routes/WebhookRouter.ts": 2,
     "web/src/components/errors/helpers/useDismissed.ts": 1
   },
   "disable-directive": {

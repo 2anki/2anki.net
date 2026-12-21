@@ -57,6 +57,7 @@ import { track } from '../services/events/track';
 import { getEventsSink } from '../services/events/eventsSinkInstance';
 import AbandonedCheckoutRecoveryRepository from '../data_layer/AbandonedCheckoutRecoveryRepository';
 import { SendAbandonedCheckoutRecoveryOnExpiryUseCase } from '../usecases/ops/SendAbandonedCheckoutRecoveryOnExpiryUseCase';
+import { RecordCheckoutExpiredUseCase } from '../usecases/checkout/RecordCheckoutExpiredUseCase';
 import { UserVisibleErrorsRepository } from '../data_layer/UserVisibleErrorsRepository';
 import { RecordUserVisibleErrorUseCase } from '../usecases/observability/RecordUserVisibleErrorUseCase';
 import { recordStripeWebhook } from '../services/stripeWebhookTimestamp';
@@ -100,6 +101,9 @@ const WebhooksRouter = () => {
       getEventsSink(),
       { users: usersRepository, passes: new UserPassRepository(database) }
     );
+  const recordCheckoutExpiredUseCase = new RecordCheckoutExpiredUseCase(
+    getEventsSink()
+  );
   const recordErrorUseCase = new RecordUserVisibleErrorUseCase(
     new UserVisibleErrorsRepository(database)
   );
@@ -155,13 +159,13 @@ const WebhooksRouter = () => {
    *     responses:
    *       200:
    *         description: Webhook processed successfully
-   *       400:
-   *         description: Invalid webhook signature or payload
+   *       401:
+   *         description: Invalid or missing webhook signature
    *         content:
-   *           text/plain:
+   *           application/json:
    *             schema:
-   *               type: string
-   *               example: "Webhook Error: Invalid signature"
+   *               type: object
+   *               example: { "message": "invalid signature" }
    *     security: []
    *     x-webhook-events:
    *       - customer.subscription.updated
@@ -199,8 +203,7 @@ const WebhooksRouter = () => {
           code: 'stripe_webhook_signature_invalid',
           context: { message: truncatedMessage },
         });
-        // @ts-ignore
-        response.status(400).send(`Webhook Error: ${err.message}`);
+        response.status(401).json({ message: 'invalid signature' });
         console.error(err);
         return;
       }
@@ -856,6 +859,7 @@ const WebhooksRouter = () => {
         case 'checkout.session.expired': {
           const expiredSession = event.data.object as {
             id: string;
+            mode?: string | null;
             customer_details?: { email?: string | null } | null;
             customer_email?: string | null;
             metadata?: Record<string, string> | null;
@@ -878,14 +882,20 @@ const WebhooksRouter = () => {
             recoveryExpiresAtSeconds == null
               ? null
               : new Date(recoveryExpiresAtSeconds * 1000);
-          await abandonedCheckoutRecoveryUseCase.execute(
-            expiredSession.id,
-            sessionEmail,
-            recoveryUrl == null
-              ? null
-              : { url: recoveryUrl, expiresAt: recoveryExpiresAt },
-            expiredSession.metadata ?? null
-          );
+          const recoveryOutcome =
+            await abandonedCheckoutRecoveryUseCase.execute(
+              expiredSession.id,
+              sessionEmail,
+              recoveryUrl == null
+                ? null
+                : { url: recoveryUrl, expiresAt: recoveryExpiresAt },
+              expiredSession.metadata ?? null
+            );
+          recordCheckoutExpiredUseCase.execute({
+            metadata: expiredSession.metadata ?? null,
+            mode: expiredSession.mode ?? null,
+            outcome: recoveryOutcome,
+          });
           break;
         }
         case 'charge.refunded': {

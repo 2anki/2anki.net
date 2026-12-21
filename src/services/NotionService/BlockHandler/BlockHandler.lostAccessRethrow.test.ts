@@ -1,3 +1,4 @@
+import fs from 'node:fs';
 import { vi } from 'vitest';
 import { APIErrorCode, APIResponseError } from '@notionhq/client';
 import {
@@ -13,7 +14,16 @@ import CardOption from '../../../lib/parser/Settings/CardOption';
 import BlockHandler from './BlockHandler';
 import NotionAPIWrapper from '../NotionAPIWrapper';
 
+const workspaceLocations: string[] = [];
+
 beforeEach(() => setupTests());
+
+afterEach(() => {
+  vi.restoreAllMocks();
+  for (const location of workspaceLocations.splice(0)) {
+    fs.rmSync(location, { recursive: true, force: true });
+  }
+});
 
 const ROOT_ID = '0f3c2b1a9d8e4f7a8b6c5d4e3f2a1b0c';
 
@@ -63,11 +73,15 @@ function toggle(id: string, question: string): BlockObjectResponse {
   } as unknown as BlockObjectResponse;
 }
 
-function childPage(id: string, title: string): BlockObjectResponse {
+function childPage(
+  id: string,
+  parentId: string,
+  title: string
+): BlockObjectResponse {
   return {
     object: 'block',
     id,
-    parent: { type: 'block_id', block_id: 'toggle' },
+    parent: { type: 'block_id', block_id: parentId },
     created_time: '',
     last_edited_time: '',
     created_by: { object: 'user', id: 'u' },
@@ -130,7 +144,9 @@ function newHandler(
   api: NotionAPIWrapper,
   options: Record<string, string> = {}
 ): BlockHandler {
-  const exporter = new CustomExporter('', new Workspace(true, 'fs').location);
+  const { location } = new Workspace(true, 'fs');
+  workspaceLocations.push(location);
+  const exporter = new CustomExporter('', location);
   return new BlockHandler(exporter, api, new CardOption(options));
 }
 
@@ -196,7 +212,7 @@ describe('BlockHandler back side render when the page is confirmed lost', () => 
       blocks: {
         [ROOT_ID]: [toggle('chapter', 'Chapter 1')],
         chapter: [
-          childPage('sub-page', 'Sub page'),
+          childPage('sub-page', 'chapter', 'Sub page'),
           toggle('nested', 'What is recall?'),
         ],
       },

@@ -162,6 +162,57 @@ class JobRepository {
       .update({ status: 'failed' });
   }
 
+  static readonly NOTION_JOB_TYPES = ['page', 'database', 'conversion'];
+
+  resumableNotionJobClaimQuery(
+    resumableReason: string,
+    interruptedSince: Date,
+    now: Date
+  ) {
+    const oldestResumable = this.database(this.tableName)
+      .select('id')
+      .where({ status: 'interrupted', job_reason_failure: resumableReason })
+      .whereIn('type', JobRepository.NOTION_JOB_TYPES)
+      .where('last_edited_time', '>=', interruptedSince)
+      .orderBy('last_edited_time', 'asc')
+      .limit(1);
+    return this.database(this.tableName)
+      .where('id', oldestResumable)
+      .where({ status: 'interrupted', job_reason_failure: resumableReason })
+      .update({
+        status: 'started',
+        job_reason_failure: '',
+        last_edited_time: now,
+        started_at: now,
+      })
+      .returning('*');
+  }
+
+  async claimResumableNotionJob(
+    resumableReason: string,
+    interruptedSince: Date,
+    now: Date
+  ): Promise<Jobs | undefined> {
+    const rows = await this.resumableNotionJobClaimQuery(
+      resumableReason,
+      interruptedSince,
+      now
+    );
+    return rows[0] as Jobs | undefined;
+  }
+
+  expireResumableNotionJobs(
+    resumableReason: string,
+    terminalReason: string,
+    editedBefore: Date
+  ): Promise<number> {
+    return this.database(this.tableName)
+      .where({ status: 'interrupted', job_reason_failure: resumableReason })
+      .whereIn('type', JobRepository.NOTION_JOB_TYPES)
+      .where('last_edited_time', '<', editedBefore)
+      .update({ job_reason_failure: terminalReason });
+  }
+
   static readonly TERMINAL_STATUSES = [
     'done',
     'failed',
