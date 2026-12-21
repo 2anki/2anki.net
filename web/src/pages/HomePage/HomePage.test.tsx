@@ -434,7 +434,7 @@ describe('HomePage (anonymous)', () => {
     try {
       renderHome();
       const link = screen.getByRole('link', {
-        name: 'On iPhone or iPad? Build decks on your device with the 2anki app →',
+        name: 'On iPhone or iPad? Build decks on your device with the 2anki app',
       });
       expect(link).toHaveAttribute('href', '/app/');
       fireEvent.click(link);

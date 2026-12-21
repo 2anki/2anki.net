@@ -73,7 +73,7 @@
     "openInNotion": "Open in Notion",
     "importAnother": "Import another deck",
     "partialProgress": "Imported {{imported}} of {{totalNotes}} notes before something went wrong. The notes already created are still in your Notion page.",
-    "genericError": "Something went wrong.",
+    "genericError": "The import didn't finish. Try again.",
     "viewPlans": "View plans",
     "tryAgain": "Try again",
     "trySmallerDeck": "Try a smaller deck",
