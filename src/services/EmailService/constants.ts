@@ -116,6 +116,8 @@ export const EMAIL_CATEGORIES = {
   contactForm: 'contact-form',
   magicLinkLogin: 'magic-link-login',
   magicLinkPasswordReset: 'magic-link-password-reset',
+  // Retired sender: kept so late SendGrid bounce and spam events for day-three emails already delivered still reach suppression.
+  reEngagement: 're-engagement',
   inactivityWarning: 'inactivity-warning',
   abandonedCheckoutRecovery: 'abandoned-checkout-recovery',
   passEnding: 'pass-ending',
