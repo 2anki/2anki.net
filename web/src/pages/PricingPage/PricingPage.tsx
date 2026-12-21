@@ -536,9 +536,6 @@ export default function PricingPage({
             {isUS ? t('pricing.introUS') : t('pricing.introDefault')}
           </p>
         )}
-        {!minimalHeader && (
-          <p className={styles.socialProof}>{t('pricing.socialProof')}</p>
-        )}
       </div>
 
       <OwnedPlanNotice entitlement={entitlement} />

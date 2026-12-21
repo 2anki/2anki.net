@@ -24,7 +24,7 @@
     "notionGallery": "Listed in the <galleryLink>Notion Integration Gallery</galleryLink>."
   },
   "hero": {
-    "freeQuota": "Free · up to 1 000 cards per import",
+    "freeQuota": "Free for up to 1,000 cards per import",
     "orPrefix": "or ",
     "signUpFree": "sign up free",
     "getDayPass": "get a Day Pass for {{price}}"
@@ -70,7 +70,7 @@
     },
     "convert-notion-to-anki": {
       "h1": "How to convert Notion to Anki flashcards",
-      "intro": "Notion stores your notes. Anki turns them into a review system. 2anki bridges the gap: you get a .apkg deck from any Notion page in under a minute."
+      "intro": "Export a Notion page and get a .apkg deck in under a minute. Anki turns that deck into a review system."
     },
     "notion-to-anki-sync": {
       "h1": "Notion to Anki automatic sync",
@@ -82,7 +82,7 @@
     },
     "quizlet-to-anki": {
       "h1": "How to move from Quizlet to Anki",
-      "intro": "Quizlet stores your sets. Anki gives you a proper spaced repetition algorithm. 2anki converts a Quizlet export into a .apkg deck you can open in Anki directly."
+      "intro": "Export your Quizlet set and 2anki converts it into a .apkg deck you can open in Anki directly. Anki then handles the spaced repetition."
     },
     "fsrs-explained": {
       "h1": "FSRS in Anki — what it is and why your next review looks wrong",
@@ -118,7 +118,7 @@
     },
     "language-app-to-anki": {
       "h1": "How to move your flashcards from a language app to Anki",
-      "intro": "Language apps are good at capturing vocabulary but weak at long-term review. Anki gives you a proper spaced repetition algorithm. Whichever app you started in, the path is the same: export a file, upload it to 2anki, and download a .apkg deck you study on any device. Here is how each common app fits that path."
+      "intro": "Export a file from your language app and 2anki turns it into a .apkg deck for Anki. Language apps are good at capturing vocabulary but weak at long-term review. Whichever app you started in, the path is the same: export a file, upload it to 2anki, and download a .apkg deck you study on any device. Here is how each common app fits that path."
     },
     "obsidian-to-anki": {
       "h1": "How to convert Obsidian notes to Anki flashcards",
