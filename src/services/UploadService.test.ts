@@ -2914,18 +2914,34 @@ describe('UploadService.handleSyncUpload — card-limit enforcement', () => {
       };
     }
 
-    function whenBothArrive(run: CoordinatedRun, waitingFor: string) {
-      let arrived = 0;
-      let open: () => void = () => {};
-      const opened = new Promise<void>((resolve) => {
-        open = resolve;
-      });
-      return async () => {
-        arrived += 1;
-        if (arrived === 2) {
-          open();
+    function namedPoints(run: CoordinatedRun) {
+      const order: string[] = [];
+      const points = new Map<
+        string,
+        { reached: Promise<void>; reach: () => void }
+      >();
+      const point = (name: string) => {
+        const known = points.get(name);
+        if (known !== undefined) {
+          return known;
         }
-        await run.within(opened, waitingFor);
+        let reach: () => void = () => {};
+        const reached = new Promise<void>((resolve) => {
+          reach = resolve;
+        });
+        const created = { reached, reach };
+        points.set(name, created);
+        return created;
+      };
+      return {
+        order,
+        reach(name: string) {
+          order.push(name);
+          point(name).reach();
+        },
+        waitFor(name: string) {
+          return run.within(point(name).reached, `${name} never happened`);
+        },
       };
     }
 
@@ -3012,40 +3028,75 @@ describe('UploadService.handleSyncUpload — card-limit enforcement', () => {
     describe('two overlapping connector calls for a deck bigger than the free cards left', () => {
       const DECK_CARDS = 120;
 
+      const ONE_PROCESS_ORDER = [
+        'first built',
+        'second built',
+        'first released from the build',
+        'first reached the count',
+        'second released from the build',
+        'first released to count',
+        'first counts',
+        'first counted',
+      ];
+
       async function twoOverlappingConvertToDeckCalls(
         users: UsersRepository,
         owner: number
       ) {
         const run = coordinatedRun();
-        const bothBuilding = whenBothArrive(
-          run,
-          'both calls never reached the build'
-        );
+        const points = namedPoints(run);
         const allowedAtBuild: number[] = [];
         MockGeneratePackagesUseCase.mockImplementation(
-          deckCutToTheCardLimit(DECK_CARDS, 0, async (_files, cardLimit) => {
+          deckCutToTheCardLimit(DECK_CARDS, 0, async (files, cardLimit) => {
+            const name = path.parse(files[0].originalname).name;
             allowedAtBuild.push(cardLimit);
-            await bothBuilding();
+            points.reach(`${name} built`);
+            await points.waitFor(`${name} released from the build`);
           })
         );
         const countAttempts: number[] = [];
-        const tools = connectorIn(
-          thisProcess,
-          users,
-          new InMemoryHeldDeckRepository(),
-          (id, count, limit) => {
-            countAttempts.push(count);
-            return users.addCardUsageWithinLimit(id, count, limit);
-          }
-        );
-        const convert = () =>
-          tools.convertToDeck(
-            { text: 'Some notes to study', filename: 'notes.md' },
+        const heldDeck = new InMemoryHeldDeckRepository();
+        const convert = (name: 'first' | 'second') =>
+          connectorIn(
+            thisProcess,
+            users,
+            heldDeck,
+            async (id, count, limit) => {
+              countAttempts.push(count);
+              points.reach(`${name} reached the count`);
+              await points.waitFor(`${name} released to count`);
+              points.reach(`${name} counts`);
+              const fits = await users.addCardUsageWithinLimit(
+                id,
+                count,
+                limit
+              );
+              points.reach(`${name} counted`);
+              return fits;
+            }
+          ).convertToDeck(
+            { text: 'Some notes to study', filename: `${name}.md` },
             String(owner),
             { owner }
           );
-        const results = await run.both(convert(), convert());
+        const conductor = async () => {
+          await points.waitFor('first built');
+          await points.waitFor('second built');
+          points.reach('first released from the build');
+          await points.waitFor('first reached the count');
+          points.reach('second released from the build');
+          points.reach('first released to count');
+        };
+        const firstCall = convert('first');
+        const secondCall = points
+          .waitFor('first built')
+          .then(() => convert('second'));
+        const results = await run.both(
+          firstCall,
+          Promise.all([secondCall, conductor()]).then(([result]) => result)
+        );
         return {
+          order: points.order,
           delivered: results.find((result) => result.kind === 'deck'),
           held: results.find((result) => result.kind === 'held'),
           heldInThisProcess: processCardHolds.heldFor(owner),
@@ -3055,6 +3106,13 @@ describe('UploadService.handleSyncUpload — card-limit enforcement', () => {
       }
 
       const outcomeFor = outcomeInEachArm(twoOverlappingConvertToDeckCalls);
+
+      it.each(arms)(
+        'holds both calls at the build until both arrive, and lets only the first reach the count after both leave it in %s',
+        (_arm, owner) => {
+          expect(outcomeFor(owner).order).toEqual(ONE_PROCESS_ORDER);
+        }
+      );
 
       it.each(arms)(
         'builds both decks with the free cards left, then lets only one call reach the count in %s',
@@ -3157,37 +3215,6 @@ describe('UploadService.handleSyncUpload — card-limit enforcement', () => {
           cardHolds: ledgerModule.processCardHolds,
         };
       });
-
-      function namedPoints(run: CoordinatedRun) {
-        const order: string[] = [];
-        const points = new Map<
-          string,
-          { reached: Promise<void>; reach: () => void }
-        >();
-        const point = (name: string) => {
-          const known = points.get(name);
-          if (known !== undefined) {
-            return known;
-          }
-          let reach: () => void = () => {};
-          const reached = new Promise<void>((resolve) => {
-            reach = resolve;
-          });
-          const created = { reached, reach };
-          points.set(name, created);
-          return created;
-        };
-        return {
-          order,
-          reach(name: string) {
-            order.push(name);
-            point(name).reach();
-          },
-          waitFor(name: string) {
-            return run.within(point(name).reached, `${name} never happened`);
-          },
-        };
-      }
 
       const OVERLAP_ORDER = [
         'first built',
