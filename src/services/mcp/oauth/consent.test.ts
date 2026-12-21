@@ -83,6 +83,32 @@ describe('renderConsentPage', () => {
     );
   });
 
+  it('tells the user that a photo is sent to Claude before they connect', () => {
+    const html = renderConsentPage({
+      actionPath: '/authorize',
+      clientName: 'ChatGPT',
+      redirectUri: 'https://chatgpt.com/connector/oauth/abc',
+      scopes: ['mcp'],
+      csrf: 'x',
+      fields: {},
+    });
+    expect(html).toContain(
+      'Read photos you send into cards (a photo is sent to Claude, by Anthropic)'
+    );
+  });
+
+  it('does not mention photos for an unknown scope', () => {
+    const html = renderConsentPage({
+      actionPath: '/authorize',
+      clientName: 'Claude',
+      redirectUri: 'https://claude.ai/api/mcp/auth_callback',
+      scopes: ['unknown-scope'],
+      csrf: 'x',
+      fields: {},
+    });
+    expect(html).not.toContain('photo');
+  });
+
   it('falls back to a generic scope line for an unknown scope', () => {
     const html = renderConsentPage({
       actionPath: '/authorize',

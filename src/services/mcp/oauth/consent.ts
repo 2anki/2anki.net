@@ -85,6 +85,7 @@ const SCOPE_LINES: Record<string, string[]> = {
     'List your decks',
     "Preview a deck's cards",
     'Create decks from your content',
+    'Read photos you send into cards (a photo is sent to Claude, by Anthropic)',
   ],
 };
 
