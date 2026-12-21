@@ -108,6 +108,7 @@ import { JobLockRepository } from './data_layer/JobLockRepository';
 import { scheduleParserCanary } from './lib/parser/canary/scheduleParserCanary';
 import { scheduleExportDriftCanary } from './lib/parser/canary/scheduleExportDriftCanary';
 import { scheduleObservabilityCleanup } from './lib/observability/jobs/scheduleObservabilityCleanup';
+import { scheduleErrorEventCleanup } from './lib/observability/jobs/scheduleErrorEventCleanup';
 import { scheduleMemoryUsageLog } from './lib/observability/jobs/scheduleMemoryUsageLog';
 import { scheduleConversionStallWatch } from './lib/observability/jobs/conversionStallWatch';
 import { scheduleConversionLongTaskWatch } from './lib/observability/jobs/conversionLongTaskWatch';
@@ -434,6 +435,10 @@ const serve = async () => {
 
   registerSchedulerTimer(
     scheduleObservabilityCleanup(new ObservabilityRepository(database))
+  );
+
+  registerSchedulerTimer(
+    scheduleErrorEventCleanup(new ErrorEventRepository(database))
   );
 
   registerSchedulerTimer(
