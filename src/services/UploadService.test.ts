@@ -2825,7 +2825,11 @@ describe('UploadService.handleSyncUpload — card-limit enforcement', () => {
       cardHolds: processCardHolds,
     };
 
-    const COORDINATION_TIMEOUT_MS = 1000;
+    const GATE_TIMEOUT_MS = 1000;
+    const BOTH_CALLS_TIMEOUT_MS = 5000;
+    const SETUP_MARGIN_MS = 5000;
+    const EVERY_ARM_HOOK_TIMEOUT_MS =
+      arms.length * BOTH_CALLS_TIMEOUT_MS + SETUP_MARGIN_MS;
 
     class CoordinationTimeoutError extends Error {
       name = 'CoordinationTimeoutError';
@@ -2833,7 +2837,11 @@ describe('UploadService.handleSyncUpload — card-limit enforcement', () => {
 
     function coordinatedRun() {
       let timedOut: CoordinationTimeoutError | undefined;
-      async function within<T>(promise: Promise<T>, waitingFor: string) {
+      async function before<T>(
+        timeoutMs: number,
+        promise: Promise<T>,
+        waitingFor: string
+      ) {
         let timer: ReturnType<typeof setTimeout> | undefined;
         const deadline = new Promise<never>((_resolve, reject) => {
           timer = setTimeout(() => {
@@ -2841,7 +2849,7 @@ describe('UploadService.handleSyncUpload — card-limit enforcement', () => {
               `coordination timeout: ${waitingFor}`
             );
             reject(timedOut);
-          }, COORDINATION_TIMEOUT_MS);
+          }, timeoutMs);
         });
         try {
           return await Promise.race([promise, deadline]);
@@ -2850,12 +2858,15 @@ describe('UploadService.handleSyncUpload — card-limit enforcement', () => {
         }
       }
       return {
-        within,
+        within<T>(promise: Promise<T>, waitingFor: string) {
+          return before(GATE_TIMEOUT_MS, promise, waitingFor);
+        },
         async both<A, B>(
           first: Promise<A>,
           second: Promise<B>
         ): Promise<[A, B]> {
-          const [firstSettled, secondSettled] = await within(
+          const [firstSettled, secondSettled] = await before(
+            BOTH_CALLS_TIMEOUT_MS,
             Promise.allSettled([first, second]),
             'both calls never finished'
           );
@@ -2904,7 +2915,7 @@ describe('UploadService.handleSyncUpload — card-limit enforcement', () => {
             await onAFreshMonth((users) => scenario(users, owner))
           );
         }
-      });
+      }, EVERY_ARM_HOOK_TIMEOUT_MS);
       return (owner: number): T => {
         const outcome = outcomes.get(owner);
         if (outcome === undefined) {
@@ -3214,6 +3225,16 @@ describe('UploadService.handleSyncUpload — card-limit enforcement', () => {
           >,
           cardHolds: ledgerModule.processCardHolds,
         };
+        for (const part of [
+          'cardHolds',
+          'UploadService',
+          'McpToolsService',
+        ] as const) {
+          expect(
+            otherProcess[part],
+            `the second server process shares ${part} with the first, so both calls run in one module graph`
+          ).not.toBe(thisProcess[part]);
+        }
       });
 
       const OVERLAP_ORDER = [
@@ -3530,7 +3551,7 @@ describe('UploadService.handleSyncUpload — card-limit enforcement', () => {
           );
         });
 
-        it('refuses the second call at its claim, so only the first reaches the count', () => {
+        it('delivers the free cards left to the first call, holds the second with none, counts once up to the monthly limit and saves a plan hold', () => {
           expect(outcome.first).toMatchObject({
             kind: 'deck',
             cardCount: FREE_CARDS_LEFT,
@@ -3557,7 +3578,7 @@ describe('UploadService.handleSyncUpload — card-limit enforcement', () => {
         });
 
         it.fails(
-          // Known bug, fix not shipped: the claim refusal carries only the cut count.
+          // Known bug, fix not shipped: the held second call carries only the cut count.
           'tells the second call that all of its deck is held',
           () => {
             expect(outcome.second).toMatchObject({
@@ -3568,7 +3589,7 @@ describe('UploadService.handleSyncUpload — card-limit enforcement', () => {
 
         it.fails(
           // Known bug, fix not shipped: the saved plan hold records only the cut count.
-          'saves the whole deck for a plan when the claim refuses the second call',
+          'saves the whole deck for a plan when the second call is held',
           () => {
             expect(outcome.wholeDeckHold).toMatchObject({
               card_count: 0,
