@@ -18,6 +18,23 @@ import { resolvePurchaseBlock } from '../checkout/resolvePurchaseBlock';
 const RECENT_SEND_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
 const USER_ID_SHAPE = /^[1-9]\d*$/;
 
+export type CheckoutRecoverySkipReason =
+  | 'no_email'
+  | 'opted_out'
+  | 'already_paying'
+  | 'active_pass'
+  | 'recently_sent'
+  | 'already_claimed'
+  | 'suppressed';
+
+export type CheckoutRecoveryOutcome =
+  | { recovery: 'sent' }
+  | { recovery: 'skipped'; skipReason: CheckoutRecoverySkipReason };
+
+const skipped = (
+  skipReason: CheckoutRecoverySkipReason
+): CheckoutRecoveryOutcome => ({ recovery: 'skipped', skipReason });
+
 export interface ActivePassHolderLookup {
   users: {
     getById(id: string): Promise<{ email: string } | null | undefined>;
@@ -90,12 +107,12 @@ export class SendAbandonedCheckoutRecoveryOnExpiryUseCase {
     email: string | null,
     recovery: CheckoutRecoveryDetails | null = null,
     sessionMetadata: Record<string, string> | null = null
-  ): Promise<void> {
+  ): Promise<CheckoutRecoveryOutcome> {
     if (email == null) {
       console.warn('checkout.session.expired.no_email', {
         session_id_hash: hashToken(sessionId),
       });
-      return;
+      return skipped('no_email');
     }
 
     console.info('checkout.session.expired.recovery_url', {
@@ -108,7 +125,7 @@ export class SendAbandonedCheckoutRecoveryOnExpiryUseCase {
       console.info('checkout.session.expired.opted_out', {
         session_id_hash: hashToken(sessionId),
       });
-      return;
+      return skipped('opted_out');
     }
 
     const alreadyPaying =
@@ -117,7 +134,7 @@ export class SendAbandonedCheckoutRecoveryOnExpiryUseCase {
       console.info('checkout.session.expired.already_paying', {
         session_id_hash: hashToken(sessionId),
       });
-      return;
+      return skipped('already_paying');
     }
 
     const activePassHolder = await this.isSignedInActivePassHolder(
@@ -129,7 +146,7 @@ export class SendAbandonedCheckoutRecoveryOnExpiryUseCase {
       console.info('checkout.session.expired.active_pass', {
         session_id_hash: hashToken(sessionId),
       });
-      return;
+      return skipped('active_pass');
     }
 
     const cutoff = new Date(Date.now() - RECENT_SEND_WINDOW_MS);
@@ -138,7 +155,7 @@ export class SendAbandonedCheckoutRecoveryOnExpiryUseCase {
       console.info('checkout.session.expired.recently_sent', {
         session_id_hash: hashToken(sessionId),
       });
-      return;
+      return skipped('recently_sent');
     }
 
     const token = crypto.randomUUID();
@@ -159,7 +176,7 @@ export class SendAbandonedCheckoutRecoveryOnExpiryUseCase {
         console.info('checkout.session.expired.suppressed', {
           session_id_hash: hashToken(sessionId),
         });
-        return;
+        return skipped('suppressed');
       }
       console.info('checkout.session.expired.recovery_sent', {
         session_id_hash: hashToken(sessionId),
@@ -168,6 +185,8 @@ export class SendAbandonedCheckoutRecoveryOnExpiryUseCase {
         name: 'email_batch_sent',
         props: withServerMarker({ campaign: 'abandoned_checkout', count: 1 }),
       });
+      return { recovery: 'sent' };
     }
+    return skipped('already_claimed');
   }
 }
