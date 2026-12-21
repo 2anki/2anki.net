@@ -101,13 +101,18 @@ function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
+function readRetryAfterHeader(headers: unknown): string | undefined {
+  if (headers instanceof Headers) {
+    return headers.get('retry-after') ?? undefined;
+  }
+  return (headers as Record<string, string> | undefined)?.['retry-after'];
+}
+
 function parseRetryAfterMs(error: unknown): number | null {
   if (!(error instanceof APIResponseError)) {
     return null;
   }
-  const raw = (error.headers as Record<string, string> | undefined)?.[
-    'retry-after'
-  ];
+  const raw = readRetryAfterHeader(error.headers);
   if (!raw) {
     return null;
   }
