@@ -87,6 +87,7 @@ const mockClaimSession = vi.fn().mockResolvedValue(true);
 const mockIsMarketingOptedOut = vi.fn().mockResolvedValue(false);
 const mockHasLifetimeOrActiveSubscription = vi.fn().mockResolvedValue(false);
 const mockHasSendSince = vi.fn().mockResolvedValue(false);
+const mockReleaseSession = vi.fn().mockResolvedValue(undefined);
 vi.mock('../data_layer/AbandonedCheckoutRecoveryRepository', () => ({
   __esModule: true,
   default: vi.fn().mockImplementation(function () {
@@ -95,6 +96,7 @@ vi.mock('../data_layer/AbandonedCheckoutRecoveryRepository', () => ({
       isMarketingOptedOut: mockIsMarketingOptedOut,
       hasLifetimeOrActiveSubscription: mockHasLifetimeOrActiveSubscription,
       hasSendSince: mockHasSendSince,
+      releaseSession: mockReleaseSession,
     };
   }),
 }));
@@ -2442,6 +2444,61 @@ describe('WebhookRouter — checkout.session.expired', () => {
           buyer_signed_in: false,
           recovery: 'skipped',
           skip_reason: 'already_claimed',
+        },
+      ]);
+    });
+
+    it('records a Stripe redelivery after a sent email as recently_sent and sends once', async () => {
+      mockSendAbandonedCheckoutRecoveryEmail.mockClear();
+      const session = {
+        mode: 'payment',
+        metadata: { pass_kind: '24h', pass_anonymous: '1' },
+      };
+
+      const first = await expireSession(session);
+      mockHasSendSince.mockResolvedValueOnce(true);
+      const redelivered = await expireSession(session);
+
+      expect([first.status, redelivered.status]).toEqual([200, 200]);
+      expect(mockSendAbandonedCheckoutRecoveryEmail).toHaveBeenCalledTimes(1);
+      expect(checkoutExpiredProps()).toEqual([
+        {
+          kind: 'pass',
+          pass_kind: '24h',
+          buyer_signed_in: false,
+          recovery: 'sent',
+          skip_reason: null,
+        },
+        {
+          kind: 'pass',
+          pass_kind: '24h',
+          buyer_signed_in: false,
+          recovery: 'skipped',
+          skip_reason: 'recently_sent',
+        },
+      ]);
+    });
+
+    it('records the skip when the recovery email is suppressed', async () => {
+      vi.spyOn(console, 'info').mockImplementation(() => {});
+      mockSendAbandonedCheckoutRecoveryEmail.mockResolvedValueOnce({
+        suppressed: true,
+      });
+
+      const res = await expireSession({
+        mode: 'subscription',
+        metadata: { user_id: '42', interval: 'month' },
+      });
+
+      expect(res.status).toBe(200);
+      expect(mockReleaseSession).toHaveBeenCalledWith('cs_expired_event');
+      expect(checkoutExpiredProps()).toEqual([
+        {
+          kind: 'subscription',
+          pass_kind: null,
+          buyer_signed_in: true,
+          recovery: 'skipped',
+          skip_reason: 'suppressed',
         },
       ]);
     });
