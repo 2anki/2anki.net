@@ -31,7 +31,7 @@ const DEBT_CEILINGS = {
   'console-log': 98,
   debugger: 0,
   'explicit-any': 239,
-  'ts-ignore': 5,
+  'ts-ignore': 4,
   'disable-directive': 12,
   'string-replacement': 94,
 };
