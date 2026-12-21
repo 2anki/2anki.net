@@ -245,7 +245,7 @@ const CONSENT_STYLES = `
       color: #6b7280;
     }
     @media (prefers-color-scheme: dark) {
-      body { background-color: #111827; color: #e5e7eb; }
+      body { background-color: #1f2937; color: #e5e7eb; }
       .consent-card { background-color: #111827; border-color: #374151; }
       .consent-title, .consent-ask, .consent-scopes li { color: #e5e7eb; }
       .consent-check { color: #60a5fa; }

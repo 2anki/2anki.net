@@ -2,5 +2,5 @@
   "id": "2026-12-22-connector-consent-page",
   "date": "2026-12-22",
   "type": "style",
-  "title": "The connector approval page matches the 2anki.net look, with one short note on what connecting means"
+  "title": "The Claude connector approval page uses 2anki colors and groups the connection notes under the buttons"
 }
