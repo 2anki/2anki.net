@@ -343,6 +343,7 @@ class RecordGroupingTest(unittest.TestCase):
         errors = [f"{ts(5, 1)}: Error: no frame here", f"{ts(5, 2)}: Error: last line, no frame"]
         out = run("2026-01-31T10:05", out=[access(ts(5), "GET", "/", 200)], error=errors)
 
+        self.assertEqual(out.returncode, 0, out.stderr)
         self.assertCountEqual(
             section(out.stdout, "error log, collapsed"),
             ["1 Error: no frame here", "1 Error: last line, no frame"],

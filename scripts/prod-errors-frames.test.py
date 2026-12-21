@@ -119,6 +119,15 @@ class FrameTest(unittest.TestCase):
 
         self.assertCountEqual(collapsed(errors), ["1 Error: A | at a (/app/src/a.ts:N:N)", "1 >> weird line"])
 
+    def test_a_header_whose_frames_carry_no_timestamp_prints_alone(self):
+        errors = [
+            f"{helpers.ts(5, 1)}: Error: X",
+            "    at f (/app/src/a.ts:1:1)",
+            "    at g (/app/src/b.ts:2:2)",
+        ]
+
+        self.assertEqual(collapsed(errors), ["1 Error: X"])
+
     def test_a_long_header_is_cut_before_the_frame_is_added(self):
         long_message = "Error: " + "x" * 300
         errors = [f"{helpers.ts(5, 1)}: {long_message}", f"{helpers.ts(5, 1)}:     at run (/app/src/run.ts:1:1)"]
