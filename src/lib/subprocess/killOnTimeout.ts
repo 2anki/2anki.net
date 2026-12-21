@@ -12,6 +12,18 @@ const PKILL = '/usr/bin/pkill';
 
 const PKILL_TIMEOUT_MS = 5000;
 
+// Children this module killed for running past the limit, so a duration log
+// can tell a timeout from a crash. Read-only for everything else.
+const timedOut = new WeakSet<ChildProcess>();
+
+export function markTimedOut(child: ChildProcess): void {
+  timedOut.add(child);
+}
+
+export function hasTimedOut(child: ChildProcess): boolean {
+  return timedOut.has(child);
+}
+
 function stillRunning(child: ChildProcess): boolean {
   return child.exitCode === null && child.signalCode === null;
 }
@@ -29,6 +41,7 @@ function arm(
     // another process's, and nothing is sent to it.
     if (child.pid != null && stillRunning(child)) {
       console.warn(`${tool}, killing it`);
+      markTimedOut(child);
       killChildren(child.pid);
       child.kill('SIGKILL');
     } else {

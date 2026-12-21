@@ -6,6 +6,7 @@ import { spawn } from 'child_process';
 import { getRandomUUID } from '../../../shared/helpers/getRandomUUID';
 import { createWorkerTerminationError } from '../../../lib/workerTermination';
 import { killTreeOnTimeout } from '../../../lib/subprocess/killOnTimeout';
+import { logToolDuration } from '../../../lib/subprocess/logToolDuration';
 
 // A deploy's graceful shutdown reaches LibreOffice through pm2's tree kill, so
 // it dies with SIGINT/SIGTERM mid-conversion. That is a restart, not a bad file:
@@ -60,6 +61,7 @@ export function convertPPTToPDF(
           }
         );
         killTreeOnTimeout(sofficeProcess, 'soffice');
+        logToolDuration(sofficeProcess, 'soffice');
 
         let stdout = '';
         let stderr = '';

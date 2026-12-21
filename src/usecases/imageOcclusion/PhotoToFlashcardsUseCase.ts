@@ -10,6 +10,7 @@ import {
   normalizeTag,
 } from '../../lib/claude/ClaudeService';
 import { PythonExitError } from '../../lib/anki/buildPythonExitError';
+import { logToolDuration } from '../../lib/subprocess/logToolDuration';
 import { ANKI_MATH_FRAGMENT } from '../../lib/claude/ankiMathFragment';
 import {
   AiCreditsExhaustedError,
@@ -294,6 +295,7 @@ function runDeckBridge(workspaceDir: string): Promise<string> {
       [CREATE_DECK_SCRIPT_PATH, deckInfoPath, TEMPLATE_DIR + path.sep],
       { cwd: workspaceDir }
     );
+    logToolDuration(proc, 'python_photo');
     const stdoutChunks: string[] = [];
     const stderrChunks: string[] = [];
     proc.stdout.on('data', (chunk) => stdoutChunks.push(chunk.toString()));

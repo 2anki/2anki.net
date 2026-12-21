@@ -148,4 +148,48 @@ describe('unpack', () => {
       fs.rmSync(attemptWorkspace, { recursive: true });
     }
   });
+
+  describe('duration line', () => {
+    async function toolLines(run: () => Promise<unknown>): Promise<string[]> {
+      const info = vi.spyOn(console, 'info').mockImplementation(() => {});
+      try {
+        await run().catch(() => undefined);
+        // the line is written when the killed tool closes
+        await vi.waitFor(() =>
+          expect(
+            info.mock.calls.filter((c) => String(c[0]).startsWith('[tool]'))
+          ).toHaveLength(1)
+        );
+        return info.mock.calls
+          .map((c) => String(c[0]))
+          .filter((l) => l.startsWith('[tool]'));
+      } finally {
+        info.mockRestore();
+      }
+    }
+
+    it('reports the deadline kill as a timeout', async () => {
+      const tarPath = fakeTar('exec sleep 30');
+      const lines = await toolLines(() =>
+        unpack(archive, workspace, limits({ tarPath, timeoutMs: 100 }))
+      );
+      expect(lines).toEqual([
+        expect.stringMatching(
+          /^\[tool\] name=tar outcome=timeout run_ms=\d+ exit_ms=\d+$/
+        ),
+      ]);
+    });
+
+    it('reports the size-limit kill as a failure, not a timeout', async () => {
+      const tarPath = fakeTar('head -c 5000 /dev/zero > big.bin\nexec sleep 30');
+      const lines = await toolLines(() =>
+        unpack(archive, workspace, limits({ tarPath, maxBytes: 1000 }))
+      );
+      expect(lines).toEqual([
+        expect.stringMatching(
+          /^\[tool\] name=tar outcome=failed run_ms=\d+ exit_ms=\d+$/
+        ),
+      ]);
+    });
+  });
 });

@@ -5,6 +5,8 @@ import path from 'node:path';
 
 import { CREATE_DECK_DIR } from '../constants';
 import { PYTHON } from './CardGenerator';
+import { markTimedOut } from '../subprocess/killOnTimeout';
+import { logToolDuration } from '../subprocess/logToolDuration';
 
 const PIN_SCRIPT_PATH = path.join(CREATE_DECK_DIR, 'pin_shared_notetypes.py');
 const NOTHING_TO_PIN = 3;
@@ -16,7 +18,16 @@ function runPin(source: string, destination: string): Promise<boolean> {
       cwd: CREATE_DECK_DIR,
       stdio: 'ignore',
     });
-    const timer = setTimeout(() => child.kill('SIGKILL'), PIN_TIMEOUT_MS);
+    logToolDuration(child, 'python_pin');
+    const timer = setTimeout(() => {
+      // Only the duration log's label depends on this check: a child that
+      // already exited is not a timeout, whatever the timer does next. The
+      // kill below is unchanged.
+      if (child.exitCode === null && child.signalCode === null) {
+        markTimedOut(child);
+      }
+      child.kill('SIGKILL');
+    }, PIN_TIMEOUT_MS);
     child.on('error', (error) => {
       clearTimeout(timer);
       reject(error);

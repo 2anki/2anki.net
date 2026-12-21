@@ -216,3 +216,18 @@ describe('runImageTool', () => {
     ).rejects.toThrow('exited with code 3');
   });
 });
+
+describe('runImageTool duration logging', () => {
+  it('adds no [tool] line, because extractPdfImages already logs [pdf] pdfimages', async () => {
+    const info = vi.spyOn(console, 'info').mockImplementation(() => {});
+    try {
+      await runImageTool(process.execPath, ['-e', '0']);
+      await expect(
+        runImageTool(process.execPath, ['-e', 'process.exit(4)'])
+      ).rejects.toThrow(/exited with code 4/);
+      expect(info.mock.calls.map((c) => String(c[0]))).toEqual([]);
+    } finally {
+      info.mockRestore();
+    }
+  });
+});

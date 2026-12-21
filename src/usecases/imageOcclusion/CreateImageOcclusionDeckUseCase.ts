@@ -1,5 +1,6 @@
 import { HttpCodedError } from '../../lib/errors/HttpCodedError';
 import { deckWriterEnv } from '../../lib/anki/deckWriterEnv';
+import { logToolDuration } from '../../lib/subprocess/logToolDuration';
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync, spawn } from 'node:child_process';
@@ -218,6 +219,7 @@ export class CreateImageOcclusionDeckUseCase {
         cwd: workspaceDir,
         env: deckWriterEnv(requestId),
       });
+      logToolDuration(proc, 'python_occlusion');
 
       const stdoutChunks: string[] = [];
       const stderrChunks: string[] = [];
