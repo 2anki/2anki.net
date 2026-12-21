@@ -18,10 +18,19 @@ export function makeNotionClientLogger(base: Logger = consoleLogger): Logger {
     ) {
       return;
     }
+    base(level, message, extraInfo);
+  };
+}
+
+export function makeWithRetryNotionClientLogger(
+  base: Logger = consoleLogger
+): Logger {
+  const logger = makeNotionClientLogger(base);
+  return (level, message, extraInfo) => {
     if (isRateLimitedFailure(extraInfo)) {
       base(LogLevel.DEBUG, message, extraInfo);
       return;
     }
-    base(level, message, extraInfo);
+    logger(level, message, extraInfo);
   };
 }

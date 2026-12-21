@@ -1,11 +1,11 @@
 import { Client as NotionClient } from '@notionhq/client';
 import { withRetry } from '../NotionService/helpers/withRetry';
-import { makeNotionClientLogger } from '../NotionService/helpers/notionClientLogger';
+import { makeWithRetryNotionClientLogger } from '../NotionService/helpers/notionClientLogger';
 
 export const notionBlockChildrenFetcherFactory = (token: string) => {
   const notion = new NotionClient({
     auth: token,
-    logger: makeNotionClientLogger(),
+    logger: makeWithRetryNotionClientLogger(),
     retry: false,
   });
   return async (blockId: string) => {

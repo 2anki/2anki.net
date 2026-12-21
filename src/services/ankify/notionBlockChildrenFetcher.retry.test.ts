@@ -19,13 +19,15 @@ function rateLimitedResponse(): Response {
 
 describe('notionBlockChildrenFetcherFactory retry ownership', () => {
   let fetchMock: ReturnType<typeof vi.fn>;
+  let warn: ReturnType<typeof vi.spyOn>;
+  let debug: ReturnType<typeof vi.spyOn>;
 
   beforeEach(() => {
     vi.useFakeTimers();
     fetchMock = vi.fn(async () => rateLimitedResponse());
     vi.stubGlobal('fetch', fetchMock);
-    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-    vi.spyOn(console, 'debug').mockImplementation(() => undefined);
+    warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    debug = vi.spyOn(console, 'debug').mockImplementation(() => undefined);
   });
 
   afterEach(() => {
@@ -43,5 +45,24 @@ describe('notionBlockChildrenFetcherFactory retry ownership', () => {
 
     expect(result.status).toBe('rejected');
     expect(fetchMock).toHaveBeenCalledTimes(3);
+  });
+
+  it('logs the rate_limited request failure at debug, since withRetry warns per retry', async () => {
+    const fetchChildren = notionBlockChildrenFetcherFactory('token');
+
+    const settled = Promise.allSettled([fetchChildren('block-1')]);
+    await vi.advanceTimersByTimeAsync(120_000);
+    await settled;
+
+    const sdkWarns = warn.mock.calls.filter(
+      ([first]: unknown[]) =>
+        typeof first === 'string' && first.startsWith('@notionhq')
+    );
+    expect(sdkWarns).toEqual([]);
+    expect(debug).toHaveBeenCalledWith(
+      '@notionhq/client debug:',
+      'request fail',
+      expect.objectContaining({ code: 'rate_limited' })
+    );
   });
 });
