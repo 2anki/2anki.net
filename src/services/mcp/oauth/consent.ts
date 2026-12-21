@@ -98,6 +98,9 @@ function scopeLinesFor(scopes: string[]): string[] {
   return lines.length > 0 ? lines : [FALLBACK_SCOPE_LINE];
 }
 
+const CHECK_ICON =
+  '<svg class="consent-check" aria-hidden="true" focusable="false" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5l3.5 3.5L13 4.5" /></svg>';
+
 function hiddenInput(name: string, value: string): string {
   return `<input type="hidden" name="${escapeHtml(name)}" value="${escapeHtml(
     value
@@ -114,9 +117,9 @@ const CONSENT_STYLES = `
       align-items: center;
       justify-content: center;
       padding: 24px 16px;
-      background-color: #f5f5f5;
-      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-      color: #374151;
+      background-color: #f9fafb;
+      font-family: 'Inter', 'Inter Fallback', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      color: #1f2937;
       -webkit-font-smoothing: antialiased;
     }
     .consent-card {
@@ -137,14 +140,14 @@ const CONSENT_STYLES = `
       font-size: 20px;
       font-weight: 600;
       text-align: center;
-      color: #374151;
+      color: #1f2937;
     }
     .consent-ask {
       margin: 0 0 20px;
       font-size: 15px;
       line-height: 1.5;
       text-align: center;
-      color: #374151;
+      color: #1f2937;
     }
     .consent-scopes {
       list-style: none;
@@ -158,13 +161,15 @@ const CONSENT_STYLES = `
       margin: 0 0 12px;
       font-size: 15px;
       line-height: 1.45;
-      color: #374151;
+      color: #1f2937;
     }
     .consent-scopes li:last-child { margin-bottom: 0; }
     .consent-check {
       flex: 0 0 auto;
-      color: #3b82f6;
-      font-weight: 700;
+      width: 16px;
+      height: 16px;
+      margin-top: 2px;
+      color: #2563eb;
     }
     .consent-actions {
       display: flex;
@@ -187,7 +192,7 @@ const CONSENT_STYLES = `
     }
     .consent-btn-secondary {
       background-color: transparent;
-      color: #374151;
+      color: #1f2937;
       border: 1px solid #e5e7eb;
     }
     .consent-btn:focus-visible {
@@ -217,6 +222,8 @@ const CONSENT_STYLES = `
       text-align: center;
       color: #6b7280;
     }
+    .consent-reassure p { margin: 0 0 6px; }
+    .consent-reassure p:last-child { margin-bottom: 0; }
     .consent-next {
       margin: 20px 0;
       padding: 12px 14px;
@@ -238,7 +245,7 @@ const CONSENT_STYLES = `
       color: #6b7280;
     }
     @media (prefers-color-scheme: dark) {
-      body { background-color: #1a1a1a; color: #e5e7eb; }
+      body { background-color: #111827; color: #e5e7eb; }
       .consent-card { background-color: #111827; border-color: #374151; }
       .consent-title, .consent-ask, .consent-scopes li { color: #e5e7eb; }
       .consent-check { color: #60a5fa; }
@@ -254,12 +261,7 @@ export function renderConsentPage(input: ConsentPageInput): string {
     .map(([name, value]) => hiddenInput(name, value as string))
     .join('\n      ');
   const scopeList = scopeLinesFor(input.scopes)
-    .map(
-      (line) =>
-        `<li><span class="consent-check" aria-hidden="true">✓</span><span>${escapeHtml(
-          line
-        )}</span></li>`
-    )
+    .map((line) => `<li>${CHECK_ICON}<span>${escapeHtml(line)}</span></li>`)
     .join('\n        ');
   const identity = describeClient(input.clientName, input.redirectUri);
   const clientName = escapeHtml(identity.label);
@@ -274,7 +276,7 @@ export function renderConsentPage(input: ConsentPageInput): string {
   const clientIdentity =
     input.clientHost == null
       ? ''
-      : `<p class="consent-reassure">${clientName} is identified by <strong>${escapeHtml(
+      : `<p>${clientName} is identified by <strong>${escapeHtml(
           input.clientHost
         )}</strong>.</p>`;
   return `<!doctype html>
@@ -297,8 +299,6 @@ export function renderConsentPage(input: ConsentPageInput): string {
       <ul class="consent-scopes">
         ${scopeList}
       </ul>
-      ${clientIdentity}
-      <p class="consent-reassure">New decks count toward your monthly card limit, the same as on the web.</p>
       <div class="consent-next">
         <p>Once connected, paste your notes into a chat and ask:</p>
         <p class="consent-next-ask"><q>Use 2anki to make Anki flashcards from these notes.</q></p>
@@ -311,8 +311,12 @@ export function renderConsentPage(input: ConsentPageInput): string {
           <button type="submit" name="consent" value="deny" class="consent-btn consent-btn-secondary">Cancel</button>
         </div>
       </form>
-      <p class="consent-reassure">You can disconnect ${clientName} anytime in your account settings.</p>
-      <p class="consent-footer">2anki.net — Turn what you study into Anki flashcards</p>
+      <div class="consent-reassure">
+        ${clientIdentity}
+        <p>New decks count toward your monthly card limit, the same as on the web.</p>
+        <p>You can disconnect ${clientName} anytime in your account settings.</p>
+      </div>
+      <p class="consent-footer">2anki.net</p>
     </main>
   </body>
 </html>`;

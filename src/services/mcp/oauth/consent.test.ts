@@ -78,9 +78,7 @@ describe('renderConsentPage', () => {
     expect(html).toContain('List your decks');
     expect(html).toContain('Preview a deck&#39;s cards');
     expect(html).toContain('Create decks from your content');
-    expect(html).not.toContain(
-      '<li><span class="consent-check" aria-hidden="true">✓</span><span>mcp</span></li>'
-    );
+    expect(html).not.toMatch(/<span>mcp<\/span>/);
   });
 
   it('tells the user that a photo is sent to Claude before they connect', () => {
@@ -265,6 +263,67 @@ describe('renderConsentPage', () => {
         expect(hint).toBeLessThan(html.indexOf('<form'));
       }
     );
+  });
+
+  describe('design-system alignment', () => {
+    const html = renderConsentPage({
+      actionPath: '/authorize',
+      clientName: 'Claude',
+      redirectUri: 'https://claude.ai/api/mcp/auth_callback',
+      clientHost: 'claude.ai',
+      scopes: ['mcp'],
+      csrf: 'x',
+      fields: {},
+    });
+
+    it('uses an svg check rather than a ✓ glyph, still hidden from assistive tech', () => {
+      expect(html).not.toContain('✓');
+      expect(html).toContain('<svg class="consent-check" aria-hidden="true"');
+      expect(html.match(/<svg class="consent-check"/g)).toHaveLength(4);
+    });
+
+    it('renders exactly one reassure block, below the buttons, with every fact', () => {
+      expect(html.match(/class="consent-reassure"/g)).toHaveLength(1);
+      const at = html.indexOf('class="consent-reassure"');
+      expect(at).toBeGreaterThan(html.indexOf('</form>'));
+      const block = html.slice(at);
+      expect(block).toContain(
+        'Claude is identified by <strong>claude.ai</strong>'
+      );
+      expect(block).toContain(
+        'New decks count toward your monthly card limit, the same as on the web.'
+      );
+      expect(block).toContain(
+        'You can disconnect Claude anytime in your account settings.'
+      );
+    });
+
+    it('uses the short footer', () => {
+      expect(html).toContain('<p class="consent-footer">2anki.net</p>');
+      expect(html).not.toContain('Turn what you study');
+    });
+
+    it('uses the web design tokens and font stack', () => {
+      expect(html).toContain('background-color: #f9fafb');
+      expect(html).toContain("font-family: 'Inter'");
+      expect(html).not.toContain('#f5f5f5');
+      expect(html).not.toContain('#1a1a1a');
+    });
+
+    it('still escapes user-controlled strings in the reassure block', () => {
+      const evil = renderConsentPage({
+        actionPath: '/authorize',
+        clientName: '<img src=x onerror=1>',
+        redirectUri: 'https://claude.ai/cb',
+        clientHost: '<script>1</script>',
+        scopes: ['mcp'],
+        csrf: 'x',
+        fields: {},
+      });
+      expect(evil).not.toContain('<img src=x');
+      expect(evil).not.toContain('<script>1</script>');
+      expect(evil).toContain('&lt;img src=x onerror=1&gt;');
+    });
   });
 
   it('omits the client host line for registered clients', () => {
