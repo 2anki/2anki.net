@@ -1,8 +1,13 @@
 import { Client as NotionClient } from '@notionhq/client';
 import { withRetry } from '../NotionService/helpers/withRetry';
+import { makeWithRetryNotionClientLogger } from '../NotionService/helpers/notionClientLogger';
 
 export const notionBlockChildrenFetcherFactory = (token: string) => {
-  const notion = new NotionClient({ auth: token });
+  const notion = new NotionClient({
+    auth: token,
+    logger: makeWithRetryNotionClientLogger(),
+    retry: false,
+  });
   return async (blockId: string) => {
     const aggregated: unknown[] = [];
     let cursor: string | undefined;

@@ -24,14 +24,14 @@ describe('JobLockRepository', () => {
     const repo = new JobLockRepository(database);
     const fn = vi.fn().mockResolvedValue(undefined);
 
-    const ran = await repo.runExclusively(JOB_LOCK_KEYS.reEngagementEmails, fn);
+    const ran = await repo.runExclusively(JOB_LOCK_KEYS.inactivityWarnings, fn);
 
     expect(ran).toBe(true);
     expect(fn).toHaveBeenCalledTimes(1);
     expect(rawCalls).toEqual([
       {
         sql: 'select pg_try_advisory_xact_lock(?) as locked',
-        bindings: [JOB_LOCK_KEYS.reEngagementEmails],
+        bindings: [JOB_LOCK_KEYS.inactivityWarnings],
       },
     ]);
   });

@@ -29,7 +29,7 @@ describe('PassEndingRepository generated SQL (postgres dialect)', () => {
     );
     expect(sql).toContain('users.patreon IS NOT TRUE');
     expect(sql).toContain(
-      'subscriptions.email = users.email OR subscriptions.linked_email = users.email'
+      'lower(trim(subscriptions.email)) = lower(trim(users.email)) OR lower(trim(subscriptions.linked_email)) = lower(trim(users.email))'
     );
     expect(sql).toContain('email_preferences.user_id = users.id');
     expect(sql).toContain(
@@ -96,7 +96,7 @@ describe('PassEndingRepository renewal audience SQL (postgres dialect)', () => {
     );
     expect(sql).toContain('users.patreon IS NOT TRUE');
     expect(sql).toContain(
-      'subscriptions.email = users.email OR subscriptions.linked_email = users.email'
+      'lower(trim(subscriptions.email)) = lower(trim(users.email)) OR lower(trim(subscriptions.linked_email)) = lower(trim(users.email))'
     );
     expect(sql).toContain('"email_preferences"."marketing_opt_out" = true');
     expect(sql).toContain('later_passes.expires_at > user_passes.expires_at');

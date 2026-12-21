@@ -15,6 +15,7 @@ import {
   type IAbandonedCheckoutRecoveryRepository,
 } from '../../data_layer/AbandonedCheckoutRecoveryRepository';
 import { InMemorySuppressionEventsRepository } from '../../data_layer/SuppressionEventsRepository';
+import { InMemoryUserPassRepository } from '../../data_layer/UserPassRepository';
 import {
   EmailService,
   type IEmailService,
@@ -57,7 +58,6 @@ function makeEmailService(): Mocked<IEmailService> {
     sendSubscriptionScheduledCancellationEmail: vi.fn(),
     sendSubscriptionResumingSoonEmail: vi.fn().mockResolvedValue(undefined),
     sendMagicLinkEmail: vi.fn(),
-    sendReEngagementEmail: vi.fn(),
     sendInactivityWarningEmail: vi.fn(),
     sendAbandonedCheckoutRecoveryEmail: vi
       .fn()
@@ -500,5 +500,358 @@ describe('SendAbandonedCheckoutRecoveryOnExpiryUseCase: suppressed addresses', (
       'buyer@example.com'
     );
     expect([...repo.getClaimedSessions()]).toEqual(['cs_ok']);
+  });
+});
+
+describe('SendAbandonedCheckoutRecoveryOnExpiryUseCase: signed-in pass holders', () => {
+  const NOW = new Date('2026-12-21T12:00:00.000Z');
+  const HOUR_MS = 60 * 60 * 1000;
+  const ACCOUNT_EMAIL = 'holder@example.com';
+  const markedPassCheckout = {
+    pass_kind: '7d',
+    user_id: '42',
+    pass_buyer_authenticated: '1',
+  };
+
+  let repo: InMemoryAbandonedCheckoutRecoveryRepository;
+  let passes: InMemoryUserPassRepository;
+  let users: { getById: Mock };
+  let useCase: SendAbandonedCheckoutRecoveryOnExpiryUseCase;
+
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(NOW);
+    vi.spyOn(console, 'info').mockImplementation(() => {});
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    sgSend.mockClear();
+    repo = new InMemoryAbandonedCheckoutRecoveryRepository();
+    passes = new InMemoryUserPassRepository();
+    users = {
+      getById: vi.fn(async (id: string) =>
+        id === '42' ? { id: 42, email: ACCOUNT_EMAIL } : undefined
+      ),
+    };
+    useCase = new SendAbandonedCheckoutRecoveryOnExpiryUseCase(
+      repo,
+      new EmailService('test-key', DEFAULT_SENDER, async () => false),
+      undefined,
+      { users, passes }
+    );
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
+
+  function seedPass(expiresAt: Date, paymentIntentId = 'pi_holder') {
+    passes.seed({
+      user_id: 42,
+      kind: '7d',
+      expires_at: expiresAt,
+      stripe_payment_intent_id: paymentIntentId,
+    });
+  }
+
+  function sentTo(): string[] {
+    return sgSend.mock.calls.map((call) => (call[0] as { to: string }).to);
+  }
+
+  it('does not send the recovery email to a signed-in buyer who holds an active pass', async () => {
+    seedPass(new Date(NOW.getTime() + 24 * HOUR_MS));
+
+    await useCase.execute('cs_holder', ACCOUNT_EMAIL, null, markedPassCheckout);
+
+    expect(sentTo()).toEqual([]);
+    expect([...repo.getClaimedSessions()]).toEqual([]);
+    expect(console.info).toHaveBeenCalledWith(
+      'checkout.session.expired.active_pass',
+      { session_id_hash: expect.any(String) }
+    );
+  });
+
+  it('reports the active pass as the reason the recovery email was skipped', async () => {
+    seedPass(new Date(NOW.getTime() + 24 * HOUR_MS));
+
+    const outcome = await useCase.execute(
+      'cs_holder',
+      ACCOUNT_EMAIL,
+      null,
+      markedPassCheckout
+    );
+
+    expect(outcome).toEqual({ recovery: 'skipped', skipReason: 'active_pass' });
+  });
+
+  it('matches the account email after trimming and lowercasing the recipient', async () => {
+    seedPass(new Date(NOW.getTime() + 24 * HOUR_MS));
+
+    await useCase.execute(
+      'cs_holder_case',
+      '  Holder@Example.COM ',
+      null,
+      markedPassCheckout
+    );
+
+    expect(sentTo()).toEqual([]);
+  });
+
+  it.each<[string, Record<string, string> | null]>([
+    ['the session has no metadata', null],
+    [
+      'the session is unmarked (legacy or connector claim)',
+      { pass_kind: '7d', user_id: '42' },
+    ],
+    [
+      'the marker is not exactly "1"',
+      { ...markedPassCheckout, pass_buyer_authenticated: 'true' },
+    ],
+    ['the session is anonymous', { pass_kind: '24h', pass_anonymous: '1' }],
+    [
+      'the session is a subscription checkout',
+      {
+        plan: 'unlimited',
+        interval: 'month',
+        user_id: '42',
+        pass_buyer_authenticated: '1',
+      },
+    ],
+    [
+      'the session is a credit pack',
+      { credit_pack: '1', user_id: '42', pass_buyer_authenticated: '1' },
+    ],
+    [
+      'the marked session has no user id',
+      { pass_kind: '7d', pass_buyer_authenticated: '1' },
+    ],
+    ['the user id is not numeric', { ...markedPassCheckout, user_id: '42abc' }],
+    ['the user id names no account', { ...markedPassCheckout, user_id: '7' }],
+  ])(
+    'still sends to an active pass holder when %s',
+    async (_label, metadata) => {
+      seedPass(new Date(NOW.getTime() + 24 * HOUR_MS));
+
+      await useCase.execute('cs_other', ACCOUNT_EMAIL, null, metadata);
+
+      expect(sentTo()).toEqual([ACCOUNT_EMAIL]);
+    }
+  );
+
+  it('still sends when the recipient email differs from the account email', async () => {
+    seedPass(new Date(NOW.getTime() + 24 * HOUR_MS));
+
+    await useCase.execute(
+      'cs_other_email',
+      'someone-else@example.com',
+      null,
+      markedPassCheckout
+    );
+
+    expect(sentTo()).toEqual(['someone-else@example.com']);
+  });
+
+  it('still sends when the account holds no pass', async () => {
+    await useCase.execute(
+      'cs_no_pass',
+      ACCOUNT_EMAIL,
+      null,
+      markedPassCheckout
+    );
+
+    expect(sentTo()).toEqual([ACCOUNT_EMAIL]);
+  });
+
+  it('still sends when the pass has expired', async () => {
+    seedPass(new Date(NOW.getTime() - HOUR_MS));
+
+    await useCase.execute(
+      'cs_expired_pass',
+      ACCOUNT_EMAIL,
+      null,
+      markedPassCheckout
+    );
+
+    expect(sentTo()).toEqual([ACCOUNT_EMAIL]);
+  });
+
+  it('still sends when the pass was refunded', async () => {
+    seedPass(new Date(NOW.getTime() + 24 * HOUR_MS), 'pi_refunded');
+    await passes.endByPaymentIntentId('pi_refunded', NOW);
+
+    await useCase.execute(
+      'cs_refunded_pass',
+      ACCOUNT_EMAIL,
+      null,
+      markedPassCheckout
+    );
+
+    expect(sentTo()).toEqual([ACCOUNT_EMAIL]);
+  });
+
+  it('fails open and logs without the email when the account lookup throws', async () => {
+    seedPass(new Date(NOW.getTime() + 24 * HOUR_MS));
+    users.getById.mockRejectedValueOnce(new TypeError('connection reset'));
+
+    await useCase.execute(
+      'cs_lookup_error',
+      ACCOUNT_EMAIL,
+      null,
+      markedPassCheckout
+    );
+
+    expect(sentTo()).toEqual([ACCOUNT_EMAIL]);
+    expect(console.warn).toHaveBeenCalledWith(
+      'checkout.session.expired.pass_holder_lookup_failed',
+      { session_id_hash: expect.any(String), error: 'TypeError' }
+    );
+  });
+
+  function seedSemesterPass(expiresAt: Date) {
+    passes.seed({
+      user_id: 42,
+      kind: '120d',
+      expires_at: expiresAt,
+      stripe_payment_intent_id: 'pi_semester',
+    });
+  }
+
+  const semesterCheckout = { ...markedPassCheckout, pass_kind: '120d' };
+
+  it('still sends when a semester holder in the renewal window abandons a renewal', async () => {
+    seedSemesterPass(new Date(NOW.getTime() + 5 * 24 * HOUR_MS));
+
+    await useCase.execute(
+      'cs_semester_renewal',
+      ACCOUNT_EMAIL,
+      null,
+      semesterCheckout
+    );
+
+    expect(sentTo()).toEqual([ACCOUNT_EMAIL]);
+  });
+
+  it('does not send when a semester holder outside the renewal window abandons another semester pass', async () => {
+    seedSemesterPass(new Date(NOW.getTime() + 30 * 24 * HOUR_MS));
+
+    await useCase.execute(
+      'cs_semester_early',
+      ACCOUNT_EMAIL,
+      null,
+      semesterCheckout
+    );
+
+    expect(sentTo()).toEqual([]);
+  });
+
+  it('does not send when a semester holder in the renewal window abandons a shorter pass', async () => {
+    seedSemesterPass(new Date(NOW.getTime() + 5 * 24 * HOUR_MS));
+
+    await useCase.execute(
+      'cs_semester_short',
+      ACCOUNT_EMAIL,
+      null,
+      markedPassCheckout
+    );
+
+    expect(sentTo()).toEqual([]);
+  });
+
+  it('does not send a semester renewal reminder when another non-semester pass is also active', async () => {
+    seedSemesterPass(new Date(NOW.getTime() + 5 * 24 * HOUR_MS));
+    seedPass(new Date(NOW.getTime() + 2 * 24 * HOUR_MS));
+
+    await useCase.execute(
+      'cs_semester_mixed',
+      ACCOUNT_EMAIL,
+      null,
+      semesterCheckout
+    );
+
+    expect(sentTo()).toEqual([]);
+  });
+
+  it('still sends when no pass-holder lookup is wired', async () => {
+    seedPass(new Date(NOW.getTime() + 24 * HOUR_MS));
+    const unwired = new SendAbandonedCheckoutRecoveryOnExpiryUseCase(
+      repo,
+      new EmailService('test-key', DEFAULT_SENDER, async () => false)
+    );
+
+    await unwired.execute(
+      'cs_unwired',
+      ACCOUNT_EMAIL,
+      null,
+      markedPassCheckout
+    );
+
+    expect(sentTo()).toEqual([ACCOUNT_EMAIL]);
+  });
+});
+
+describe('SendAbandonedCheckoutRecoveryOnExpiryUseCase: reported outcome', () => {
+  beforeEach(() => {
+    vi.spyOn(console, 'info').mockImplementation(() => {});
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('reports a sent recovery email', async () => {
+    const useCase = new SendAbandonedCheckoutRecoveryOnExpiryUseCase(
+      makeRepo(true),
+      makeEmailService()
+    );
+
+    const outcome = await useCase.execute('cs_sent', 'alice@example.com');
+
+    expect(outcome).toEqual({ recovery: 'sent' });
+  });
+
+  it.each<[string, Parameters<typeof makeRepo>, string]>([
+    ['the claim was already taken', [false], 'already_claimed'],
+    ['the address opted out of marketing', [true, true], 'opted_out'],
+    ['the address already pays', [true, false, true], 'already_paying'],
+    [
+      'a recovery email went out recently',
+      [true, false, false, true],
+      'recently_sent',
+    ],
+  ])('reports a skip when %s', async (_label, repoFlags, skipReason) => {
+    const useCase = new SendAbandonedCheckoutRecoveryOnExpiryUseCase(
+      makeRepo(...repoFlags),
+      makeEmailService()
+    );
+
+    const outcome = await useCase.execute('cs_skip', 'alice@example.com');
+
+    expect(outcome).toEqual({ recovery: 'skipped', skipReason });
+  });
+
+  it('reports a skip when the session has no email', async () => {
+    const useCase = new SendAbandonedCheckoutRecoveryOnExpiryUseCase(
+      makeRepo(true),
+      makeEmailService()
+    );
+
+    const outcome = await useCase.execute('cs_no_email', null);
+
+    expect(outcome).toEqual({ recovery: 'skipped', skipReason: 'no_email' });
+  });
+
+  it('reports a skip when the address is suppressed', async () => {
+    const emailService = makeEmailService();
+    emailService.sendAbandonedCheckoutRecoveryEmail.mockResolvedValue({
+      suppressed: true,
+    });
+    const useCase = new SendAbandonedCheckoutRecoveryOnExpiryUseCase(
+      makeRepo(true),
+      emailService
+    );
+
+    const outcome = await useCase.execute('cs_suppressed', 'gone@example.com');
+
+    expect(outcome).toEqual({ recovery: 'skipped', skipReason: 'suppressed' });
   });
 });

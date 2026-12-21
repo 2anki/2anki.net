@@ -126,8 +126,10 @@ const EVENT_KEYS = [
 /**
  * The subset worth carrying on funnel events. The events sink strips any key
  * matching /content/ (so utm_content would vanish) and drops a whole event
- * whose props pass 1 KB, so the free-text utm_term / utm_content and the
- * landing path stay in Stripe metadata and on the user row only.
+ * whose props pass 1 KB. checkout_completed first sheds the utm tags, then
+ * every click id but the first, before it is dropped. So the free-text
+ * utm_term / utm_content and the landing path stay in Stripe metadata and on
+ * the user row only.
  */
 export function adClickEventProps(
   attribution: AdClickAttribution

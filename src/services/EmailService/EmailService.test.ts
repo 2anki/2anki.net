@@ -459,10 +459,6 @@ describe('UnimplementedEmailService logs', () => {
       () => service.sendConversionLinkEmail('a@example.com', 'Deck', LINK, 2),
     ],
     [
-      'sendReEngagementEmail',
-      () => service.sendReEngagementEmail('a@example.com', 'Al', SECRET),
-    ],
-    [
       'sendInactivityWarningEmail',
       () =>
         service.sendInactivityWarningEmail('a@example.com', SECRET, deletesOn),
@@ -606,10 +602,6 @@ describe('EmailService tags every outgoing send with a template category', () =>
       run: async (s) => {
         await s.sendMagicLinkEmail('user@example.com', 'tok', 'password_reset');
       },
-    },
-    {
-      category: EMAIL_CATEGORIES.reEngagement,
-      run: (s) => s.sendReEngagementEmail('user@example.com', 'Ada', 'tok'),
     },
     {
       category: EMAIL_CATEGORIES.inactivityWarning,

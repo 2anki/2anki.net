@@ -62,3 +62,58 @@ jobs:
           CI: true
           NOTION_KEY: ${{ secrets.NOTION_KEY }}
           SKIP_CREATE_DECK: true
+
+  test-pg:
+    name: test pg integration (22.20.0)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    services:
+      postgres:
+        image: postgres:14
+        env:
+          POSTGRES_USER: ci
+          POSTGRES_PASSWORD: ci
+          POSTGRES_DB: ci_${{ github.run_id }}_${{ github.run_attempt }}
+        ports:
+          - 5432
+        options: >-
+          --health-cmd "pg_isready -h 127.0.0.1 -p 5432 -U ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    env:
+      CI: true
+      RUN_PG_TESTS: 'true'
+    steps:
+      - name: Read the service cluster identity
+        env:
+          SERVICE_CONTAINER: ${{ job.services.postgres.id }}
+          SERVICE_DATABASE: ci_${{ github.run_id }}_${{ github.run_attempt }}
+        run: |
+          identifier=$(docker exec "$SERVICE_CONTAINER" psql -X -A -t -v ON_ERROR_STOP=1 -U ci -d "$SERVICE_DATABASE" -c 'select system_identifier from pg_control_system()')
+          if ! printf '%s' "$identifier" | grep -Eqx -- '-?[1-9][0-9]{0,18}'; then
+            echo "The service container did not return a system identifier"
+            exit 1
+          fi
+          echo "service system_identifier=$identifier"
+          echo "CI_PG_SYSTEM_IDENTIFIER=$identifier" >> "$GITHUB_ENV"
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+      - name: Apply migrations
+        env:
+          DATABASE_URL: postgresql://ci:ci@127.0.0.1:${{ job.services.postgres.ports['5432'] }}/ci_${{ github.run_id }}_${{ github.run_attempt }}
+        run: pnpm exec tsx src/data_layer/ciMigrate.ts
+      - name: Renewal audience integration test
+        env:
+          DATABASE_URL: postgresql://ci:ci@127.0.0.1:${{ job.services.postgres.ports['5432'] }}/ci_${{ github.run_id }}_${{ github.run_attempt }}
+        run: >-
+          pnpm exec vitest run
+          src/data_layer/PassEndingRepository.renewalAudience.integration.test.ts
+          --reporter=default --reporter=json
+          --outputFile.json=pg-integration-results.json
+      - name: Refuse a skipped or empty run
+        run: |
+          jq -r '"pg integration: total=\(.numTotalTests) passed=\(.numPassedTests) failed=\(.numFailedTests) skipped=\(.numPendingTests) todo=\(.numTodoTests)"' pg-integration-results.json
+          jq -e '.numTotalTests == 26 and .numPassedTests == 26 and .numFailedTests == 0 and .numPendingTests == 0 and .numTodoTests == 0' pg-integration-results.json > /dev/null

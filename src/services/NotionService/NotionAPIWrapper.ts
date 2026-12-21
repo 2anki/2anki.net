@@ -34,7 +34,10 @@ import { isValidNotionId } from './isValidNotionId';
 import { ValidNotionType } from './types';
 import { notionCallRingBuffer } from './NotionCallRingBuffer';
 import { sanitizeForLog } from '../../lib/log/sanitizeForLog';
-import { makeNotionClientLogger } from './helpers/notionClientLogger';
+import {
+  makeNotionClientLogger,
+  makeWithRetryNotionClientLogger,
+} from './helpers/notionClientLogger';
 
 const DEFAULT_PAGE_SIZE_LIMIT = 100 * 2;
 const SEARCH_MAX_PAGES = 20;
@@ -67,6 +70,8 @@ export interface GetBlockParams {
 class NotionAPIWrapper {
   private notion: Client;
 
+  private notionWithSdkRetry: Client;
+
   page?: GetPageResponse;
 
   private owner: string;
@@ -86,7 +91,15 @@ class NotionAPIWrapper {
     owner: string,
     blocksCache?: IBlocksCacheRepository
   ) {
-    this.notion = new Client({ auth: key, logger: makeNotionClientLogger() });
+    this.notion = new Client({
+      auth: key,
+      logger: makeWithRetryNotionClientLogger(),
+      retry: false,
+    });
+    this.notionWithSdkRetry = new Client({
+      auth: key,
+      logger: makeNotionClientLogger(),
+    });
     this.owner = owner;
     this.blocksCache = blocksCache;
   }
@@ -315,7 +328,7 @@ class NotionAPIWrapper {
   }
 
   deleteBlock(id: string): Promise<GetBlockResponse> {
-    return this.notion.blocks.delete({
+    return this.notionWithSdkRetry.blocks.delete({
       block_id: id,
     });
   }
@@ -324,7 +337,7 @@ class NotionAPIWrapper {
     parent: string,
     newBlock: BlockObjectRequest
   ): Promise<ListBlockChildrenResponse> {
-    return this.notion.blocks.children.append({
+    return this.notionWithSdkRetry.blocks.children.append({
       block_id: parent,
       children: [newBlock],
     });
@@ -365,7 +378,7 @@ class NotionAPIWrapper {
     contentType: string,
     data: Buffer
   ): Promise<string> {
-    const created = await this.notion.fileUploads.create({
+    const created = await this.notionWithSdkRetry.fileUploads.create({
       mode: 'single_part',
       filename,
       content_type: contentType,
@@ -373,7 +386,7 @@ class NotionAPIWrapper {
 
     const blob = new Blob([new Uint8Array(data)], { type: contentType });
 
-    await this.notion.fileUploads.send({
+    await this.notionWithSdkRetry.fileUploads.send({
       file_upload_id: created.id,
       file: { data: blob, filename },
     });

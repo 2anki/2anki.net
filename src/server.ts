@@ -91,12 +91,10 @@ import JobRepository from './data_layer/JobRepository';
 import { MagicTokenRepository } from './data_layer/MagicTokenRepository';
 import TokenRepository from './data_layer/TokenRepository';
 import { NotionNativeConnectRepository } from './data_layer/NotionNativeConnectRepository';
-import ReEngagementRepository from './data_layer/ReEngagementRepository';
 import InactivityEmailRepository from './data_layer/InactivityEmailRepository';
 import UploadRepository from './data_layer/UploadRespository';
 import { updateStripeSubscriptions } from './lib/storage/jobs/helpers/updateStripeSubscriptions';
 import { ScheduleCleanup } from './lib/storage/jobs/ScheduleCleanup';
-import { scheduleReEngagementEmails } from './lib/reengagement/jobs/scheduleReEngagementEmails';
 import { scheduleInactivityWarnings } from './lib/inactivity/jobs/scheduleInactivityWarnings';
 import { schedulePassEndingEmails } from './lib/passes/jobs/schedulePassEndingEmails';
 import { schedulePauseResumeWarnings } from './lib/subscriptions/jobs/schedulePauseResumeWarnings';
@@ -108,6 +106,7 @@ import { JobLockRepository } from './data_layer/JobLockRepository';
 import { scheduleParserCanary } from './lib/parser/canary/scheduleParserCanary';
 import { scheduleExportDriftCanary } from './lib/parser/canary/scheduleExportDriftCanary';
 import { scheduleObservabilityCleanup } from './lib/observability/jobs/scheduleObservabilityCleanup';
+import { scheduleErrorEventCleanup } from './lib/observability/jobs/scheduleErrorEventCleanup';
 import { scheduleMemoryUsageLog } from './lib/observability/jobs/scheduleMemoryUsageLog';
 import { scheduleConversionStallWatch } from './lib/observability/jobs/conversionStallWatch';
 import { scheduleConversionLongTaskWatch } from './lib/observability/jobs/conversionLongTaskWatch';
@@ -145,6 +144,10 @@ import { assertBootConfig } from './lib/config';
 import { registerSchedulerTimer } from './lib/scheduling/timerRegistry';
 import { gracefulShutdown } from './lib/gracefulShutdown';
 import { scheduleInterruptedJobSweep } from './usecases/jobs/scheduleInterruptedJobSweep';
+import {
+  createResumeInterruptedNotionJobsUseCase,
+  scheduleInterruptedNotionJobResume,
+} from './usecases/jobs/scheduleInterruptedNotionJobResume';
 
 function registerSignalHandlers(server: http.Server, database: Knex) {
   process.on('uncaughtException', (error) => {
@@ -288,6 +291,9 @@ const serve = async () => {
   });
   registerSignalHandlers(server, database);
   scheduleInterruptedJobSweep(new JobRepository(database), bootedAt);
+  scheduleInterruptedNotionJobResume(
+    createResumeInterruptedNotionJobsUseCase(database)
+  );
 
   await setupDatabase(database);
   await bootstrapBackgroundJobs(database);
@@ -351,17 +357,7 @@ const serve = async () => {
   const eventsSink = getEventsSink();
   const eventsRepo = new EventsRepository(database);
   const jobLock = new JobLockRepository(database);
-  const reEngagementRepo = new ReEngagementRepository(database);
   const emailService = getDefaultEmailService();
-  scheduleReEngagementEmails(reEngagementRepo, emailService, eventsSink, {
-    lastRunAt: () => eventsRepo.lastEventAt('email_batch_sent', 'reengagement'),
-    lock: jobLock,
-  })
-    .then(registerSchedulerTimer)
-    .catch((error) => {
-      console.error('[re-engagement] failed to schedule:', error);
-    });
-
   const inactivityEmailRepo = new InactivityEmailRepository(database);
   const uploadRepo = new UploadRepository(database);
   const sendInactivityWarningsUseCase = new SendInactivityWarningsUseCase(
@@ -434,6 +430,10 @@ const serve = async () => {
 
   registerSchedulerTimer(
     scheduleObservabilityCleanup(new ObservabilityRepository(database))
+  );
+
+  registerSchedulerTimer(
+    scheduleErrorEventCleanup(new ErrorEventRepository(database))
   );
 
   registerSchedulerTimer(

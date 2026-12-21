@@ -59,11 +59,6 @@ describe('getDefaultEmailService suppression wiring', () => {
 
   it.each([
     [
-      'day-three email',
-      (to: string) =>
-        getDefaultEmailService().sendReEngagementEmail(to, 'Ada', 'tok-1'),
-    ],
-    [
       'inactivity warning',
       (to: string) =>
         getDefaultEmailService().sendInactivityWarningEmail(
@@ -98,15 +93,14 @@ describe('getDefaultEmailService suppression wiring', () => {
   it('logs the category of a skipped send so each campaign can be counted', async () => {
     const info = vi.spyOn(console, 'info').mockImplementation(() => {});
 
-    await getDefaultEmailService().sendReEngagementEmail(
+    await getDefaultEmailService().sendAbandonedCheckoutRecoveryEmail(
       'gone@example.com',
-      'Ada',
       'tok-4'
     );
 
     expect(info).toHaveBeenCalledWith('email.send.suppressed', {
       recipient_hash: emailHash('gone@example.com'),
-      category: 're-engagement',
+      category: 'abandoned-checkout-recovery',
     });
     info.mockRestore();
   });
