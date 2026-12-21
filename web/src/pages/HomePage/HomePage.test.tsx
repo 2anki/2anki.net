@@ -8,15 +8,30 @@ import {
 } from '@testing-library/react';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import {
+  MemoryRouter,
+  Route,
+  Routes,
+  useLocation,
+  useNavigate,
+  type NavigateFunction,
+} from 'react-router-dom';
+import { HelmetProvider } from 'react-helmet-async';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import '@testing-library/jest-dom';
 import { vi, type Mock } from 'vitest';
 
 import { HomePage } from './HomePage';
+import { UploadPage } from '../UploadPage/UploadPage';
 import { getAiGift, type AiGiftStatus } from '../../lib/backend/aiGift';
 import { getUserLocals } from '../../lib/backend/getUserLocals';
 import { mockDevice } from '../../test/mockDevice';
+import {
+  canonicalHrefs,
+  withPrerenderedCanonical,
+} from '../../test/prerenderedCanonical';
+import { canonicalUrl } from '../../lib/seo/canonicalUrl';
+import { useCanonicalLink } from '../../lib/seo/useCanonicalLink';
 import { ACCEPTED_EXTENSIONS } from '../UploadPage/helpers/getAcceptedContentTypes';
 import { ANONYMOUS_CARD_CAP, FREE_MONTHLY_CARDS } from '../LimitPage/LimitWall';
 import giftCardStyles from '../UploadPage/components/AiGiftUploadCard/AiGiftUploadCard.module.css';
@@ -419,7 +434,7 @@ describe('HomePage (anonymous)', () => {
     try {
       renderHome();
       const link = screen.getByRole('link', {
-        name: 'On iPhone or iPad? Build decks on your device with the 2anki app →',
+        name: 'On iPhone or iPad? Build decks on your device with the 2anki app',
       });
       expect(link).toHaveAttribute('href', '/app/');
       fireEvent.click(link);
@@ -1044,4 +1059,149 @@ describe('the home page copy', () => {
       ).toEqual([]);
     }
   );
+});
+
+describe('HomePage canonical', () => {
+  withPrerenderedCanonical(canonicalUrl('/app'));
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('owns one canonical, the home URL, over a stale prerendered one', () => {
+    renderHome();
+    expect(canonicalHrefs()).toEqual(['https://2anki.net/']);
+  });
+
+  it('gets the home canonical back after navigating to /app and back', () => {
+    let navigate: NavigateFunction = () => Promise.resolve();
+    function CaptureNavigate() {
+      navigate = useNavigate();
+      return null;
+    }
+    function AppPageCanonical() {
+      useCanonicalLink(canonicalUrl('/app'));
+      return <p>app page</p>;
+    }
+    render(
+      <QueryClientProvider
+        client={
+          new QueryClient({ defaultOptions: { queries: { retry: false } } })
+        }
+      >
+        <MemoryRouter initialEntries={['/app/']}>
+          <CaptureNavigate />
+          <Routes>
+            <Route path="/app" element={<AppPageCanonical />} />
+            <Route
+              path="/"
+              element={
+                <HomePage setErrorMessage={vi.fn()} isLoggedIn={false} />
+              }
+            />
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>
+    );
+    expect(canonicalHrefs()).toEqual(['https://2anki.net/app/']);
+
+    act(() => {
+      navigate('/');
+    });
+    expect(canonicalHrefs()).toEqual(['https://2anki.net/']);
+
+    act(() => {
+      navigate('/app/');
+    });
+    expect(canonicalHrefs()).toEqual(['https://2anki.net/app/']);
+
+    act(() => {
+      navigate(-1);
+    });
+    expect(canonicalHrefs()).toEqual(['https://2anki.net/']);
+  });
+});
+
+describe('HomePage canonical for a signed-in visitor', () => {
+  withPrerenderedCanonical(canonicalUrl('/app'));
+
+  beforeEach(() => {
+    vi.mocked(getUserLocals).mockResolvedValue({
+      ...SIGNED_OUT_LOCALS,
+      user: {
+        id: 1,
+        name: 'Test learner',
+        email: 'learner@example.com',
+        patreon: false,
+      },
+    } as Awaited<ReturnType<typeof getUserLocals>>);
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => Promise.reject(new TypeError('offline')))
+    );
+  });
+
+  afterEach(() => {
+    vi.mocked(getUserLocals).mockResolvedValue(SIGNED_OUT_LOCALS);
+    vi.unstubAllGlobals();
+  });
+
+  it('redirects to upload and leaves only the upload canonical', async () => {
+    const canonicalCounts: number[] = [];
+    const observer = new MutationObserver(() => {
+      canonicalCounts.push(canonicalHrefs().length);
+    });
+    observer.observe(document.head, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+    });
+    let pathname = '';
+    function LocationProbe() {
+      pathname = useLocation().pathname;
+      return null;
+    }
+
+    const { unmount } = render(
+      <HelmetProvider>
+        <QueryClientProvider
+          client={
+            new QueryClient({ defaultOptions: { queries: { retry: false } } })
+          }
+        >
+          <MemoryRouter initialEntries={['/']}>
+            <LocationProbe />
+            <Routes>
+              <Route
+                path="/"
+                element={
+                  <HomePage setErrorMessage={vi.fn()} isLoggedIn={true} />
+                }
+              />
+              <Route
+                path="/upload"
+                element={<UploadPage setErrorMessage={vi.fn()} />}
+              />
+            </Routes>
+          </MemoryRouter>
+        </QueryClientProvider>
+      </HelmetProvider>
+    );
+
+    await screen.findByRole('heading', {
+      level: 1,
+      name: 'Turn your notes into Anki flashcards',
+    });
+    await waitFor(() =>
+      expect(canonicalHrefs()).toEqual(['https://2anki.net/upload/'])
+    );
+    expect(pathname).toBe('/upload/');
+    await act(async () => {});
+    observer.disconnect();
+    expect(canonicalCounts.length).toBeGreaterThan(0);
+    expect(Math.max(...canonicalCounts)).toBeLessThanOrEqual(1);
+
+    unmount();
+    expect(canonicalHrefs()).toEqual([]);
+  });
 });

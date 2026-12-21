@@ -129,7 +129,7 @@ describe('PricingPage for a connector visitor (ref=mcp)', () => {
   it('drops the default pay-once section label', () => {
     renderAt('/pricing/?ref=mcp');
     expect(
-      screen.queryByText('Pay once — no subscription')
+      screen.queryByText('Pay once, no subscription')
     ).not.toBeInTheDocument();
   });
 
@@ -207,7 +207,7 @@ describe('PricingPage for a connector visitor (ref=mcp)', () => {
     renderAt('/pricing/?ref=mcp');
 
     fireEvent.click(
-      screen.getByRole('button', { name: 'Get Pro — billed monthly' })
+      screen.getByRole('button', { name: 'Get Pro, billed monthly' })
     );
 
     expect(globalThis.location.href).toBe(
@@ -221,7 +221,7 @@ describe('PricingPage for a connector visitor (ref=mcp)', () => {
 
     fireEvent.click(screen.getByRole('radio', { name: /^Yearly/ }));
     fireEvent.click(
-      screen.getByRole('button', { name: 'Get Pro — billed yearly' })
+      screen.getByRole('button', { name: 'Get Pro, billed yearly' })
     );
 
     expect(globalThis.location.href).toBe(
@@ -236,7 +236,7 @@ describe('PricingPage for a connector visitor (ref=mcp)', () => {
     renderAt('/pricing/?ref=mcp', true);
 
     fireEvent.click(
-      screen.getByRole('button', { name: 'Get Pro — billed monthly' })
+      screen.getByRole('button', { name: 'Get Pro, billed monthly' })
     );
 
     await waitFor(() =>
@@ -395,7 +395,7 @@ describe('PricingPage without a connector ref', () => {
         screen.getByRole('button', { name: /^Get Semester Pass · / })
       );
       fireEvent.click(
-        screen.getByRole('button', { name: 'Get Pro — billed monthly' })
+        screen.getByRole('button', { name: 'Get Pro, billed monthly' })
       );
 
       await waitFor(() =>
@@ -451,7 +451,7 @@ describe('PricingPage without a connector ref', () => {
     renderAt('/pricing?source=paywall-cancel');
 
     fireEvent.click(
-      screen.getByRole('button', { name: 'Get Pro — billed monthly' })
+      screen.getByRole('button', { name: 'Get Pro, billed monthly' })
     );
 
     expect(globalThis.location.href).toBe(
@@ -527,7 +527,7 @@ describe('PricingPage for a connector visitor whose deck is saved', () => {
 
     fireEvent.click(screen.getByRole('radio', { name: /^Yearly/ }));
     fireEvent.click(
-      screen.getByRole('button', { name: 'Get Pro — billed yearly' })
+      screen.getByRole('button', { name: 'Get Pro, billed yearly' })
     );
 
     expect(globalThis.location.href).toBe(
@@ -563,7 +563,7 @@ describe('PricingPage for a connector visitor whose deck is saved', () => {
     renderAt(HELD);
 
     fireEvent.click(
-      screen.getByRole('button', { name: 'Get Pro — billed monthly' })
+      screen.getByRole('button', { name: 'Get Pro, billed monthly' })
     );
 
     expect(globalThis.location.href).toBe(
@@ -639,7 +639,7 @@ describe('PricingPage for a connector link that names its limit and arm', () => 
     renderAt(LINK);
 
     fireEvent.click(
-      screen.getByRole('button', { name: 'Get Pro — billed monthly' })
+      screen.getByRole('button', { name: 'Get Pro, billed monthly' })
     );
 
     expect(globalThis.location.href).toBe(
@@ -668,7 +668,7 @@ describe('PricingPage for a connector link that names its limit and arm', () => 
     renderAt('/pricing/?ref=mcp&k=partial&a=b&r=1');
 
     fireEvent.click(
-      screen.getByRole('button', { name: 'Get Pro — billed monthly' })
+      screen.getByRole('button', { name: 'Get Pro, billed monthly' })
     );
 
     expect(globalThis.location.href).toBe(
@@ -717,7 +717,7 @@ describe('PricingPage for a connector link that names its limit and arm', () => 
     renderAt(LINK, true, { subscriber: false });
 
     fireEvent.click(
-      screen.getByRole('button', { name: 'Get Pro — billed monthly' })
+      screen.getByRole('button', { name: 'Get Pro, billed monthly' })
     );
 
     await waitFor(() =>
@@ -752,7 +752,7 @@ describe('PricingPage for a connector link that names its limit and arm', () => 
     renderAt('/pricing/?ref=mcp&k=partial%26next%3D%2F%2Fevil.com&a=z');
 
     fireEvent.click(
-      screen.getByRole('button', { name: 'Get Pro — billed monthly' })
+      screen.getByRole('button', { name: 'Get Pro, billed monthly' })
     );
 
     expect(globalThis.location.href).toBe(

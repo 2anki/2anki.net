@@ -129,11 +129,13 @@ describe('NotionAPIWrapper retry ownership', () => {
 
       await settle(call(api));
 
-      expect(warn).toHaveBeenCalledWith(
-        '@notionhq/client warn:',
-        'request fail',
-        expect.objectContaining({ code: 'rate_limited' })
+      const rateLimitedWarns = warn.mock.calls.filter(
+        ([first, second, third]: unknown[]) =>
+          first === '@notionhq/client warn:' &&
+          second === 'request fail' &&
+          (third as { code?: string }).code === 'rate_limited'
       );
+      expect(rateLimitedWarns).toHaveLength(1);
     }
   );
 

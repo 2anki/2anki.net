@@ -6,6 +6,12 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { NotionLandingPage } from './NotionLandingPage';
+import { emitNotionMarketplacePage } from '../../../scripts/prerenderLandingPages';
+import {
+  headValues,
+  prerenderOnlyMeta,
+  withPrerenderedHead,
+} from '../../test/prerenderedHead';
 
 vi.mock('../../lib/analytics/track', () => ({
   track: vi.fn(),
@@ -117,5 +123,31 @@ describe('NotionLandingPage', () => {
     expect(track).toHaveBeenCalledWith('paywall_shown', {
       surface: 'notion-marketplace',
     });
+  });
+});
+
+describe('NotionLandingPage over the prerendered /notion-marketplace/ head', () => {
+  const URL = 'https://2anki.net/notion-marketplace/';
+  const prerenderedHead = withPrerenderedHead(
+    '/notion-marketplace',
+    emitNotionMarketplacePage
+  );
+
+  it('keeps exactly one canonical', async () => {
+    renderPage();
+    await screen.findByRole('heading', { level: 1 });
+    expect(headValues('link[rel="canonical"]', 'href')).toEqual([URL]);
+  });
+
+  it('keeps exactly one og:url', async () => {
+    renderPage();
+    await screen.findByRole('heading', { level: 1 });
+    expect(headValues('meta[property="og:url"]', 'content')).toEqual([URL]);
+  });
+
+  it('keeps the one copy of each tag only the prerender writes', async () => {
+    renderPage();
+    await screen.findByRole('heading', { level: 1 });
+    expect(prerenderOnlyMeta()).toEqual(prerenderOnlyMeta(prerenderedHead()));
   });
 });

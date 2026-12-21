@@ -12,6 +12,7 @@ import {
   failOnBlockedConnections,
   installOutboundNetworkGuard,
   isAllowedHost,
+  isNameQuery,
   takeBlockedConnections,
 } from './blockOutboundNetwork';
 
@@ -83,6 +84,13 @@ function dnsSurfaces(): DnsSurface[] {
   ];
 }
 
+function everyQueryMethodName(surface: DnsSurface): string[] {
+  const exposed = Object.getOwnPropertyNames(surface.table).filter(
+    (name) => isNameQuery(name) && typeof surface.table[name] === 'function'
+  );
+  return [...new Set([...surface.methods, ...exposed])];
+}
+
 function currentQueryMethods(): Map<string, unknown> {
   return new Map(
     dnsSurfaces().flatMap((surface) =>
@@ -117,7 +125,7 @@ function swapInStubbedResolvers(): () => void {
   const savedState = guardedGlobal[GUARD_STATE];
   const savedConnect = net.Socket.prototype.connect;
   const saved = dnsSurfaces().flatMap((surface) =>
-    surface.methods.map((name) => ({
+    everyQueryMethodName(surface).map((name) => ({
       surface,
       name,
       value: surface.table[name] as object,
@@ -461,6 +469,24 @@ describe('outbound network guard over name resolution', () => {
       address: STUB_ADDRESS,
       family: 4,
     });
+  });
+
+  it('refuses util.promisify(dns.lookup) of a public name', async () => {
+    await expect(promisify(dns.lookup)(BLOCKED_NAME)).rejects.toMatchObject({
+      code: BLOCKED_CONNECTION_CODE,
+    });
+    expect(stubbed('dns.lookup')).not.toHaveBeenCalled();
+    expect(takeBlockedConnections()).toEqual([`dns.lookup(${BLOCKED_NAME})`]);
+  });
+
+  it('refuses localhost with a trailing dot, which is not the loopback name', async () => {
+    await expect(dns.promises.lookup('localhost.')).rejects.toMatchObject({
+      code: BLOCKED_CONNECTION_CODE,
+    });
+    expect(stubbed('dns.promises.lookup')).not.toHaveBeenCalled();
+    expect(takeBlockedConnections()).toEqual([
+      'dns.promises.lookup(localhost.)',
+    ]);
   });
 
   it('hands the guarded lookup to named imports of node:dns/promises', () => {

@@ -137,7 +137,7 @@ async function expectTheSamePlansAndCheckout() {
   const variant = mockPricingVariant.current;
   await expectTheSamePassCheckout();
   fireEvent.click(
-    screen.getByRole('button', { name: 'Get Pro — billed monthly' })
+    screen.getByRole('button', { name: 'Get Pro, billed monthly' })
   );
   expect(track).toHaveBeenCalledWith('paywall_upgrade_clicked', {
     surface: 'pricing_page',

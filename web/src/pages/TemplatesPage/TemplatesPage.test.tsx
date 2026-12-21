@@ -8,6 +8,11 @@ import TemplatesPage from './TemplatesPage';
 import i18n from '../../lib/i18n';
 import * as templatesApi from '../../lib/backend/templates';
 import { NoteTypeStarter } from '../../lib/backend/templates';
+import { canonicalUrl } from '../../lib/seo/canonicalUrl';
+import {
+  canonicalHrefs,
+  withPrerenderedCanonical,
+} from '../../test/prerenderedCanonical';
 
 const sampleStarter: NoteTypeStarter = {
   id: 'basic-clean',
@@ -272,5 +277,23 @@ describe('TemplatesPage', () => {
     await waitFor(() => {
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     });
+  });
+});
+
+describe('TemplatesPage canonical', () => {
+  withPrerenderedCanonical(canonicalUrl('/app'));
+
+  beforeEach(() => {
+    vi.spyOn(templatesApi, 'getDefaultNoteTypes').mockResolvedValue([]);
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('owns one canonical, the templates URL, over a stale prerendered one', async () => {
+    renderPage();
+    await screen.findByRole('heading', { level: 1 });
+    expect(canonicalHrefs()).toEqual(['https://2anki.net/templates/']);
   });
 });

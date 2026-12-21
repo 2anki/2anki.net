@@ -1,10 +1,13 @@
 import { useTranslation } from 'react-i18next';
 import styles from '../../styles/shared.module.css';
 import { useUserLocals } from '../../lib/hooks/useUserLocals';
+import { canonicalUrl } from '../../lib/seo/canonicalUrl';
+import { useCanonicalLink } from '../../lib/seo/useCanonicalLink';
 import { isPayingUser } from '../../components/NavigationBar/helpers/getPlanLabel';
 import PrintForm from './components/PrintForm';
 
 export function PrintPage() {
+  useCanonicalLink(canonicalUrl('/print'));
   const { t } = useTranslation('tools');
   const { data } = useUserLocals();
   const paying = isPayingUser(data?.locals);

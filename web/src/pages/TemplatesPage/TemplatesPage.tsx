@@ -12,6 +12,8 @@ import {
   getUserTemplates,
 } from '../../lib/backend/templates';
 import { useDialog } from '../../lib/hooks/useDialog';
+import { canonicalUrl } from '../../lib/seo/canonicalUrl';
+import { useCanonicalLink } from '../../lib/seo/useCanonicalLink';
 import sharedStyles from '../../styles/shared.module.css';
 import PencilIcon from '../../components/icons/PencilIcon';
 import TrashIcon from '../../components/icons/TrashIcon';
@@ -212,6 +214,7 @@ function PreviewModal({ starter, onClose }: Readonly<PreviewModalProps>) {
 }
 
 export function TemplatesPage() {
+  useCanonicalLink(canonicalUrl('/templates'));
   const { t } = useTranslation('tools');
   const [starters, setStarters] = useState<NoteTypeStarter[] | null>(null);
   const [userIds, setUserIds] = useState<Set<string>>(new Set());

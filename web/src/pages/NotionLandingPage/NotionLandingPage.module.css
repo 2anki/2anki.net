@@ -59,8 +59,6 @@
   font-size: var(--text-sm);
   font-weight: var(--font-semibold);
   color: var(--color-text-secondary);
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
   margin: 0 0 1.5rem;
 }
 

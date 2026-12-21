@@ -12,7 +12,7 @@
   "content": {
     "notFoundTitle": "Not found",
     "notFoundBody": "The page you are looking for does not exist. <back>Back to documentation</back>.",
-    "editOnGitHub": "Edit this page on GitHub →",
+    "editOnGitHub": "Edit this page on GitHub",
     "pagerLabel": "Pager",
     "previous": "Previous",
     "next": "Next"
@@ -28,7 +28,7 @@
   "home": {
     "title": "2anki documentation",
     "tagline": "The simplest way to turn what you're studying into Anki cards.",
-    "connectCta": "Connect Notion in 5 min →",
+    "connectCta": "Connect Notion in 5 min",
     "uploadCta": "Upload a file",
     "startHere": "Start here",
     "popular": "Popular pages",

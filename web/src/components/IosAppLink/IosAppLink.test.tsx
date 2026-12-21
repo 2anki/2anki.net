@@ -30,7 +30,7 @@ describe('IosAppLink', () => {
     renderLink();
     expect(
       screen.getByRole('link', {
-        name: 'On iPhone or iPad? Build decks on your device with the 2anki app →',
+        name: 'On iPhone or iPad? Build decks on your device with the 2anki app',
       })
     ).toHaveAttribute('href', '/app/');
   });
@@ -40,7 +40,7 @@ describe('IosAppLink', () => {
     renderLink('tooLarge');
     expect(
       screen.getByRole('link', {
-        name: 'On iPhone or iPad? The 2anki app converts Markdown, PDF, and Notion exports on your device, with nothing to upload →',
+        name: 'On iPhone or iPad? The 2anki app converts Markdown, PDF, and Notion exports on your device, with nothing to upload',
       })
     ).toHaveAttribute('href', '/app/');
   });

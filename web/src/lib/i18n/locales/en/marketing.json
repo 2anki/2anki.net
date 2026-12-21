@@ -74,7 +74,7 @@
     "sendTitle": "Send us a message",
     "formLead": "We typically reply within 24–48 hours.",
     "sentAlert": "Message sent. Check your inbox for a confirmation. Reply to it any time to add more.",
-    "errorPrefix": "Something went wrong. Please try emailing us directly at ",
+    "errorPrefix": "Your message didn't send. Email us at ",
     "errorSuffix": ".",
     "nameLabel": "Name",
     "namePlaceholder": "Your name",
@@ -188,7 +188,7 @@
     "emailHint": "Only used to follow up on this feedback.",
     "sending": "Sending",
     "send": "Send feedback",
-    "error": "Something went wrong. Try again?"
+    "error": "Feedback didn't send. Try again."
   },
   "featureDoor": {
     "defaultQuestion": "Would you use this?",
