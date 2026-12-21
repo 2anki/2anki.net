@@ -3,7 +3,6 @@ import { getEventsSink } from './eventsSinkInstance';
 
 const PII_KEY_PATTERN = /email|token|password|filename|content|title/i;
 const PROPS_MAX_BYTES = 1024;
-const CLICK_ID_MAX_LENGTH = 100;
 const CLICK_ID_KEYS = ['gclid', 'gbraid', 'wbraid'] as const;
 const CAMPAIGN_KEYS = ['utm_source', 'utm_medium', 'utm_campaign'] as const;
 
@@ -32,24 +31,30 @@ function withoutCampaign(props: Record<string, unknown>) {
   return kept;
 }
 
-function withShortClickIds(props: Record<string, unknown>) {
-  const shortened = { ...props };
+function withFirstClickIdOnly(props: Record<string, unknown>) {
+  const kept = { ...props };
+  const firstPresent = CLICK_ID_KEYS.find((key) => kept[key] != null);
   for (const key of CLICK_ID_KEYS) {
-    const value = shortened[key];
-    if (typeof value === 'string') {
-      shortened[key] = value.slice(0, CLICK_ID_MAX_LENGTH);
+    if (key !== firstPresent) {
+      delete kept[key];
     }
   }
-  return shortened;
+  return kept;
 }
 
 function fitsProps(props: Record<string, unknown>): boolean {
   return JSON.stringify(props).length <= PROPS_MAX_BYTES;
 }
 
+function warnStepDown(name: KnownEvent, step: string) {
+  console.warn(
+    `[events] "${name}" props over ${PROPS_MAX_BYTES} bytes: ${step}`
+  );
+}
+
 // A paid purchase must reach the funnel and the Google Ads feed, so an
-// oversized checkout_completed sheds the campaign tags first and cuts click
-// ids only if that is not enough.
+// oversized checkout_completed sheds the campaign tags first, then keeps only
+// the first click id whole. A cut id would never match a Google click.
 function fitAttribution(
   name: KnownEvent,
   props: Record<string, unknown>
@@ -61,11 +66,13 @@ function fitAttribution(
     return null;
   }
   const withoutTags = withoutCampaign(props);
+  warnStepDown(name, 'dropped utm tags');
   if (fitsProps(withoutTags)) {
     return withoutTags;
   }
-  const shortened = withShortClickIds(withoutTags);
-  return fitsProps(shortened) ? shortened : null;
+  const oneClickId = withFirstClickIdOnly(withoutTags);
+  warnStepDown(name, 'dropped extra click ids');
+  return fitsProps(oneClickId) ? oneClickId : null;
 }
 
 export function track(name: KnownEvent, options: TrackOptions = {}): void {

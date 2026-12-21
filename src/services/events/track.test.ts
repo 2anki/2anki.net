@@ -103,16 +103,69 @@ describe('track (server helper)', () => {
       expect(recorded).not.toHaveProperty('utm_campaign');
     });
 
-    it('cuts the click ids only when dropping the campaign tags is not enough', () => {
-      const hugeClickId = 'h'.repeat(700);
-      track('checkout_completed', {
-        userId: 42,
-        props: { ...props, gclid: hugeClickId },
+    describe('when dropping the campaign tags is not enough', () => {
+      const gclid = 'g'.repeat(200);
+      const gbraid = 'b'.repeat(200);
+      const wbraid = 'w'.repeat(200);
+      const crowdedProps = {
+        ...props,
+        order_source: 'stripe_webhook',
+        price_id: 'p'.repeat(350),
+        gclid,
+        gbraid,
+        wbraid,
+      };
+
+      it('keeps the gclid whole and drops the other click ids', () => {
+        track('checkout_completed', { userId: 42, props: crowdedProps });
+        const recorded = (
+          getRecorded()[0] as { props: Record<string, unknown> }
+        ).props;
+        expect(recorded).toEqual({
+          plan: '24h',
+          order_id: 'cs_test_123',
+          value_cents: 600,
+          currency: 'usd',
+          order_source: 'stripe_webhook',
+          price_id: 'p'.repeat(350),
+          gclid,
+        });
       });
-      const recorded = (getRecorded()[0] as { props: Record<string, unknown> })
-        .props;
-      expect(recorded.gclid).toBe(hugeClickId.slice(0, 100));
-      expect(recorded.gbraid).toBe(longClickId.slice(0, 100));
+
+      it('keeps the gbraid whole when there is no gclid', () => {
+        const { gclid: _omitted, ...withoutGclid } = crowdedProps;
+        track('checkout_completed', {
+          userId: 42,
+          props: { ...withoutGclid, price_id: 'p'.repeat(600) },
+        });
+        const recorded = (
+          getRecorded()[0] as { props: Record<string, unknown> }
+        ).props;
+        expect(recorded.gbraid).toBe(gbraid);
+        expect(recorded).not.toHaveProperty('wbraid');
+      });
+
+      it('drops the event when one click id still does not fit', () => {
+        track('checkout_completed', {
+          userId: 42,
+          props: { ...crowdedProps, price_id: 'p'.repeat(800) },
+        });
+        expect(getRecorded()).toHaveLength(0);
+      });
+
+      it('warns at each step down without logging prop values', () => {
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        track('checkout_completed', { userId: 42, props: crowdedProps });
+        expect(warn.mock.calls).toEqual([
+          [
+            '[events] "checkout_completed" props over 1024 bytes: dropped utm tags',
+          ],
+          [
+            '[events] "checkout_completed" props over 1024 bytes: dropped extra click ids',
+          ],
+        ]);
+        warn.mockRestore();
+      });
     });
 
     it('leaves the campaign tags alone when the props already fit', () => {
