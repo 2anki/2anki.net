@@ -5,6 +5,12 @@ import { HelmetProvider } from 'react-helmet-async';
 import { MemoryRouter } from 'react-router-dom';
 import NativeAppPage from './NativeAppPage';
 import { AppStoreLinks } from '../../lib/interfaces/AppStoreLinks';
+import { emitMetaOnlyPages } from '../../../scripts/prerenderLandingPages';
+import {
+  headValues,
+  prerenderOnlyMeta,
+  withPrerenderedHead,
+} from '../../test/prerenderedHead';
 
 const trackMock = vi.fn();
 vi.mock('../../lib/analytics/track', () => ({
@@ -128,6 +134,33 @@ describe('NativeAppPage', () => {
         document.head.querySelector('meta[name="apple-itunes-app"]')
       ).toHaveAttribute('content', 'app-id=6775249373')
     );
+  });
+
+  describe('over the prerendered /app/ head', () => {
+    const PRERENDERED_URL = 'https://2anki.net/app/';
+    const prerenderedHead = withPrerenderedHead('/app', emitMetaOnlyPages);
+
+    it('keeps exactly one canonical, the trailing-slash URL served without a redirect', async () => {
+      renderPage();
+      await screen.findByRole('heading', { level: 1 });
+      expect(headValues('link[rel="canonical"]', 'href')).toEqual([
+        PRERENDERED_URL,
+      ]);
+    });
+
+    it('keeps exactly one og:url, the same trailing-slash URL', async () => {
+      renderPage();
+      await screen.findByRole('heading', { level: 1 });
+      expect(headValues('meta[property="og:url"]', 'content')).toEqual([
+        PRERENDERED_URL,
+      ]);
+    });
+
+    it('keeps the one copy of each tag only the prerender writes', async () => {
+      renderPage();
+      await screen.findByRole('heading', { level: 1 });
+      expect(prerenderOnlyMeta()).toEqual(prerenderOnlyMeta(prerenderedHead()));
+    });
   });
 
   it('fires native_app_store_clicked with placement on a badge click', async () => {

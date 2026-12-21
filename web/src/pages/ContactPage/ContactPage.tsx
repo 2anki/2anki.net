@@ -2,12 +2,15 @@ import { FormEvent, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { get2ankiApi } from '../../lib/backend/get2ankiApi';
+import { canonicalUrl } from '../../lib/seo/canonicalUrl';
+import { useCanonicalLink } from '../../lib/seo/useCanonicalLink';
 import styles from '../../styles/shared.module.css';
 import contactStyles from './ContactPage.module.css';
 
 type FormStatus = 'idle' | 'sending' | 'sent' | 'error';
 
 export function ContactPage() {
+  useCanonicalLink(canonicalUrl('/contact'));
   const { t } = useTranslation('marketing');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');

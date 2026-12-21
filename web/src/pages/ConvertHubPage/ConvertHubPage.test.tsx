@@ -6,6 +6,12 @@ import { CONVERT_LANDING_PAGES } from '../ConvertLandingPage/convertLandingConfi
 import { answersWithRedirect } from '../../../scripts/internalLinkRedirects';
 import ConvertHubPage from './ConvertHubPage';
 import i18n from '../../lib/i18n';
+import { emitConvertHubPage } from '../../../scripts/prerenderLandingPages';
+import {
+  headValues,
+  prerenderOnlyMeta,
+  withPrerenderedHead,
+} from '../../test/prerenderedHead';
 
 function renderHub() {
   return render(
@@ -79,5 +85,28 @@ describe('ConvertHubPage', () => {
     for (const link of screen.getAllByRole('link')) {
       expect(link.textContent?.toLowerCase()).not.toContain('click here');
     }
+  });
+});
+
+describe('ConvertHubPage over the prerendered /convert/ head', () => {
+  const URL = 'https://2anki.net/convert/';
+  const prerenderedHead = withPrerenderedHead('/convert', emitConvertHubPage);
+
+  it('keeps exactly one canonical', async () => {
+    renderHub();
+    await screen.findByRole('heading', { level: 1 });
+    expect(headValues('link[rel="canonical"]', 'href')).toEqual([URL]);
+  });
+
+  it('keeps exactly one og:url', async () => {
+    renderHub();
+    await screen.findByRole('heading', { level: 1 });
+    expect(headValues('meta[property="og:url"]', 'content')).toEqual([URL]);
+  });
+
+  it('keeps the one copy of each tag only the prerender writes', async () => {
+    renderHub();
+    await screen.findByRole('heading', { level: 1 });
+    expect(prerenderOnlyMeta()).toEqual(prerenderOnlyMeta(prerenderedHead()));
   });
 });
