@@ -97,52 +97,6 @@ describe('inactivity warning deck name', () => {
   });
 });
 
-describe('re-engagement name', () => {
-  async function greet(name: string, language: string | null = null) {
-    await serviceFor(language).sendReEngagementEmail(
-      'reader@example.com',
-      name,
-      'tok'
-    );
-    return lastMessage();
-  }
-
-  it('shows markup in a name as text', async () => {
-    const message = await greet(INJECTED);
-
-    expect(message.html).not.toContain('<img src=x');
-    expect(message.html).toContain('Hi &lt;img src=x onerror=alert(1)&gt;,');
-  });
-
-  it('keeps a domain in a name from becoming a link', async () => {
-    const message = await greet('evil.example');
-
-    expect(message.text).toContain('Hi evil. example,');
-    expect(message.html).not.toContain('evil.example');
-  });
-
-  it.each([
-    [null, 'Hi there,'],
-    ['de', 'Hallo du,'],
-  ])('greets a URL name without it (%s)', async (language, greeting) => {
-    const message = await greet('https://evil.example', language);
-
-    expect(message.text).toContain(greeting);
-    expect(rendered(message.html)).toContain(greeting);
-    expect(message.html).not.toContain('evil');
-  });
-
-  it.each(['Sam', "Siobhan O'Brien", 'Dr. Ng', 'A$$ & $&'])(
-    'reads the ordinary name %s as written',
-    async (name) => {
-      const message = await greet(name);
-
-      expect(message.text).toContain(`Hi ${name},`);
-      expect(rendered(message.html)).toContain(`Hi ${name},`);
-    }
-  );
-});
-
 describe.each([
   [
     'subscription cancelled',

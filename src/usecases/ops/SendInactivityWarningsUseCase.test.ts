@@ -35,7 +35,6 @@ function makeEmailService(
     sendSubscriptionScheduledCancellationEmail: vi.fn(),
     sendSubscriptionResumingSoonEmail: vi.fn().mockResolvedValue(undefined),
     sendMagicLinkEmail: vi.fn(),
-    sendReEngagementEmail: vi.fn(),
     sendInactivityWarningEmail: vi
       .fn()
       .mockResolvedValue({ suppressed: false }),

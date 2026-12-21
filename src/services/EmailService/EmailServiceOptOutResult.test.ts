@@ -27,7 +27,6 @@ function serviceWithOptOut(optedOut: boolean) {
 const SENDS: Array<
   [string, (service: EmailService) => Promise<CampaignSendResult>]
 > = [
-  ['day-three', (s) => s.sendReEngagementEmail(TO, 'Reader', 'tok-1')],
   [
     'abandoned checkout',
     (s) => s.sendAbandonedCheckoutRecoveryEmail(TO, 'tok-1'),

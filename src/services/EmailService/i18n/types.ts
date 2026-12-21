@@ -30,19 +30,6 @@ export interface DeckReadyStrings {
   textLinkPrefix: string;
 }
 
-export interface ReEngagementStrings {
-  subject: string;
-  title: string;
-  heading: string;
-  body: string;
-  videoCaption: string;
-  bodyPaste: string;
-  bodyReply: string;
-  cta: string;
-  text: string;
-  namelessRecipient: string;
-}
-
 export interface InactivityWarningStrings {
   subject: string;
   bodyWithConversion: string;
@@ -125,7 +112,6 @@ export interface EmailStrings {
   magicLinkReset: MagicLinkVariantStrings;
   magicLinkShared: MagicLinkSharedStrings;
   deckReady: DeckReadyStrings;
-  reEngagement: ReEngagementStrings;
   inactivityWarning: InactivityWarningStrings;
   abandonedCheckout: AbandonedCheckoutStrings;
   passEnding: PassEndingStrings;

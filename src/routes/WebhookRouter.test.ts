@@ -112,7 +112,6 @@ vi.mock('../services/EmailService/EmailService', () => ({
     sendSubscriptionCancelledEmail: vi.fn(),
     sendSubscriptionScheduledCancellationEmail: vi.fn(),
     sendMagicLinkEmail: vi.fn(),
-    sendReEngagementEmail: vi.fn(),
     sendInactivityWarningEmail: vi.fn(),
     sendParserCanaryAlert: vi.fn(),
     sendNotionReconnectEmail: vi.fn().mockResolvedValue(undefined),

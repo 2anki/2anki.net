@@ -21,7 +21,6 @@ function makeEmailService(
     sendSubscriptionCancelledEmail: vi.fn(),
     sendSubscriptionScheduledCancellationEmail: vi.fn(),
     sendMagicLinkEmail: vi.fn(),
-    sendReEngagementEmail: vi.fn(),
     sendInactivityWarningEmail: vi.fn(),
     sendAbandonedCheckoutRecoveryEmail: vi.fn(),
     sendParserCanaryAlert: vi.fn().mockResolvedValue(undefined),

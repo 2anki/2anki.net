@@ -91,12 +91,10 @@ import JobRepository from './data_layer/JobRepository';
 import { MagicTokenRepository } from './data_layer/MagicTokenRepository';
 import TokenRepository from './data_layer/TokenRepository';
 import { NotionNativeConnectRepository } from './data_layer/NotionNativeConnectRepository';
-import ReEngagementRepository from './data_layer/ReEngagementRepository';
 import InactivityEmailRepository from './data_layer/InactivityEmailRepository';
 import UploadRepository from './data_layer/UploadRespository';
 import { updateStripeSubscriptions } from './lib/storage/jobs/helpers/updateStripeSubscriptions';
 import { ScheduleCleanup } from './lib/storage/jobs/ScheduleCleanup';
-import { scheduleReEngagementEmails } from './lib/reengagement/jobs/scheduleReEngagementEmails';
 import { scheduleInactivityWarnings } from './lib/inactivity/jobs/scheduleInactivityWarnings';
 import { schedulePassEndingEmails } from './lib/passes/jobs/schedulePassEndingEmails';
 import { schedulePauseResumeWarnings } from './lib/subscriptions/jobs/schedulePauseResumeWarnings';
@@ -351,17 +349,7 @@ const serve = async () => {
   const eventsSink = getEventsSink();
   const eventsRepo = new EventsRepository(database);
   const jobLock = new JobLockRepository(database);
-  const reEngagementRepo = new ReEngagementRepository(database);
   const emailService = getDefaultEmailService();
-  scheduleReEngagementEmails(reEngagementRepo, emailService, eventsSink, {
-    lastRunAt: () => eventsRepo.lastEventAt('email_batch_sent', 'reengagement'),
-    lock: jobLock,
-  })
-    .then(registerSchedulerTimer)
-    .catch((error) => {
-      console.error('[re-engagement] failed to schedule:', error);
-    });
-
   const inactivityEmailRepo = new InactivityEmailRepository(database);
   const uploadRepo = new UploadRepository(database);
   const sendInactivityWarningsUseCase = new SendInactivityWarningsUseCase(

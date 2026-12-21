@@ -58,7 +58,6 @@ function makeEmailService(): Mocked<IEmailService> {
     sendSubscriptionScheduledCancellationEmail: vi.fn(),
     sendSubscriptionResumingSoonEmail: vi.fn().mockResolvedValue(undefined),
     sendMagicLinkEmail: vi.fn(),
-    sendReEngagementEmail: vi.fn(),
     sendInactivityWarningEmail: vi.fn(),
     sendAbandonedCheckoutRecoveryEmail: vi
       .fn()
