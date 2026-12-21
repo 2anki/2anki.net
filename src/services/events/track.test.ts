@@ -155,16 +155,32 @@ describe('track (server helper)', () => {
 
       it('warns at each step down without logging prop values', () => {
         const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-        track('checkout_completed', { userId: 42, props: crowdedProps });
-        expect(warn.mock.calls).toEqual([
-          [
-            '[events] "checkout_completed" props over 1024 bytes: dropped utm tags',
-          ],
-          [
-            '[events] "checkout_completed" props over 1024 bytes: dropped extra click ids',
-          ],
-        ]);
-        warn.mockRestore();
+        try {
+          track('checkout_completed', { userId: 42, props: crowdedProps });
+          expect(warn.mock.calls).toEqual([
+            [
+              '[events] "checkout_completed" props over 1024 bytes: dropped utm tags',
+            ],
+            [
+              '[events] "checkout_completed" props over 1024 bytes: dropped extra click ids',
+            ],
+          ]);
+        } finally {
+          warn.mockRestore();
+        }
+      });
+
+      it('does not warn about steps that dropped nothing', () => {
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        try {
+          track('checkout_completed', {
+            userId: 42,
+            props: { plan: '24h', price_id: 'p'.repeat(1100) },
+          });
+          expect(warn).not.toHaveBeenCalled();
+        } finally {
+          warn.mockRestore();
+        }
       });
     });
 
