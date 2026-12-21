@@ -57,6 +57,7 @@ import { track } from '../services/events/track';
 import { getEventsSink } from '../services/events/eventsSinkInstance';
 import AbandonedCheckoutRecoveryRepository from '../data_layer/AbandonedCheckoutRecoveryRepository';
 import { SendAbandonedCheckoutRecoveryOnExpiryUseCase } from '../usecases/ops/SendAbandonedCheckoutRecoveryOnExpiryUseCase';
+import { RecordCheckoutExpiredUseCase } from '../usecases/checkout/RecordCheckoutExpiredUseCase';
 import { UserVisibleErrorsRepository } from '../data_layer/UserVisibleErrorsRepository';
 import { RecordUserVisibleErrorUseCase } from '../usecases/observability/RecordUserVisibleErrorUseCase';
 import { recordStripeWebhook } from '../services/stripeWebhookTimestamp';
@@ -100,6 +101,9 @@ const WebhooksRouter = () => {
       getEventsSink(),
       { users: usersRepository, passes: new UserPassRepository(database) }
     );
+  const recordCheckoutExpiredUseCase = new RecordCheckoutExpiredUseCase(
+    getEventsSink()
+  );
   const recordErrorUseCase = new RecordUserVisibleErrorUseCase(
     new UserVisibleErrorsRepository(database)
   );
@@ -855,6 +859,7 @@ const WebhooksRouter = () => {
         case 'checkout.session.expired': {
           const expiredSession = event.data.object as {
             id: string;
+            mode?: string | null;
             customer_details?: { email?: string | null } | null;
             customer_email?: string | null;
             metadata?: Record<string, string> | null;
@@ -877,14 +882,20 @@ const WebhooksRouter = () => {
             recoveryExpiresAtSeconds == null
               ? null
               : new Date(recoveryExpiresAtSeconds * 1000);
-          await abandonedCheckoutRecoveryUseCase.execute(
-            expiredSession.id,
-            sessionEmail,
-            recoveryUrl == null
-              ? null
-              : { url: recoveryUrl, expiresAt: recoveryExpiresAt },
-            expiredSession.metadata ?? null
-          );
+          const recoveryOutcome =
+            await abandonedCheckoutRecoveryUseCase.execute(
+              expiredSession.id,
+              sessionEmail,
+              recoveryUrl == null
+                ? null
+                : { url: recoveryUrl, expiresAt: recoveryExpiresAt },
+              expiredSession.metadata ?? null
+            );
+          recordCheckoutExpiredUseCase.execute({
+            metadata: expiredSession.metadata ?? null,
+            mode: expiredSession.mode ?? null,
+            outcome: recoveryOutcome,
+          });
           break;
         }
         case 'charge.refunded': {
