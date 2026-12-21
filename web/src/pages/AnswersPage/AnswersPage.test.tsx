@@ -14,6 +14,12 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { track } from '../../lib/analytics/track';
 import AnswersPage, { buildArticleJsonLd, buildFaqJsonLd } from './AnswersPage';
 import { ANSWERS_PAGES } from './answersConfig';
+import { emitAnswersPages } from '../../../scripts/prerenderLandingPages';
+import {
+  headValues,
+  prerenderOnlyMeta,
+  withPrerenderedHead,
+} from '../../test/prerenderedHead';
 
 vi.mock('../../lib/analytics/track', () => ({ track: vi.fn() }));
 vi.mock('../UploadPage/components/UploadForm/helpers/sendUpload');
@@ -387,3 +393,42 @@ describe('AnswersPage', () => {
     );
   });
 });
+
+describe.each([
+  [
+    'pdf-to-anki',
+    'https://2anki.net/pdf-to-anki/',
+    'https://2anki.net/answers/pdf-to-anki/',
+  ],
+  [
+    'quizlet-to-anki',
+    'https://2anki.net/answers/quizlet-to-anki/',
+    'https://2anki.net/answers/quizlet-to-anki/',
+  ],
+])(
+  'AnswersPage over the prerendered /answers/%s/ head',
+  (slug, canonical, ogUrl) => {
+    const prerenderedHead = withPrerenderedHead(
+      `/answers/${slug}`,
+      emitAnswersPages
+    );
+
+    it('keeps exactly one canonical', async () => {
+      renderAtSlug(slug);
+      await screen.findByRole('heading', { level: 1 });
+      expect(headValues('link[rel="canonical"]', 'href')).toEqual([canonical]);
+    });
+
+    it('keeps exactly one og:url', async () => {
+      renderAtSlug(slug);
+      await screen.findByRole('heading', { level: 1 });
+      expect(headValues('meta[property="og:url"]', 'content')).toEqual([ogUrl]);
+    });
+
+    it('keeps the one copy of each tag only the prerender writes', async () => {
+      renderAtSlug(slug);
+      await screen.findByRole('heading', { level: 1 });
+      expect(prerenderOnlyMeta()).toEqual(prerenderOnlyMeta(prerenderedHead()));
+    });
+  }
+);

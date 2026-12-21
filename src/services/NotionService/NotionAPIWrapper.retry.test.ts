@@ -97,7 +97,7 @@ describe('NotionAPIWrapper retry ownership', () => {
     expect(sdkWarns).toEqual([]);
   });
 
-  it.each([
+  const unwrappedCalls = [
     {
       name: 'deleteBlock',
       call: (api: NotionAPIWrapper): Promise<unknown> =>
@@ -115,7 +115,31 @@ describe('NotionAPIWrapper retry ownership', () => {
       call: (api: NotionAPIWrapper): Promise<unknown> =>
         api.uploadFile('a.png', 'image/png', Buffer.from('png')),
     },
-  ])(
+  ];
+
+  it.each(unwrappedCalls)(
+    'logs the rate_limited request failure at warn on $name, which withRetry does not wrap',
+    async ({ call }) => {
+      fetchMock
+        .mockResolvedValueOnce(rateLimitedResponse('1'))
+        .mockImplementation(async () =>
+          okResponse({ object: 'block', id: PAGE_ID })
+        );
+      const api = new NotionAPIWrapper('test-token', '1');
+
+      await settle(call(api));
+
+      const rateLimitedWarns = warn.mock.calls.filter(
+        ([first, second, third]: unknown[]) =>
+          first === '@notionhq/client warn:' &&
+          second === 'request fail' &&
+          (third as { code?: string }).code === 'rate_limited'
+      );
+      expect(rateLimitedWarns).toHaveLength(1);
+    }
+  );
+
+  it.each(unwrappedCalls)(
     'keeps the SDK retry on $name, which withRetry does not wrap',
     async ({ call }) => {
       fetchMock

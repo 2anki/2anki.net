@@ -1,9 +1,12 @@
 import { useTranslation } from 'react-i18next';
 
+import { canonicalUrl } from '../../lib/seo/canonicalUrl';
+import { useCanonicalLink } from '../../lib/seo/useCanonicalLink';
 import styles from '../../styles/shared.module.css';
 import pageStyles from './AboutPage.module.css';
 
 export default function AboutPage() {
+  useCanonicalLink(canonicalUrl('/about'));
   const { t } = useTranslation('marketing');
   return (
     <div className={styles.page}>

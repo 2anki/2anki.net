@@ -12,6 +12,11 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 import PricingPage from './PricingPage';
 import { getSubscriptionStatus } from '../../lib/backend/getSubscriptionStatus';
+import { canonicalUrl } from '../../lib/seo/canonicalUrl';
+import {
+  canonicalHrefs,
+  withPrerenderedCanonical,
+} from '../../test/prerenderedCanonical';
 
 const mockStartPassCheckout = vi.fn();
 const mockStartUnlimitedCheckout = vi.fn();
@@ -1418,4 +1423,17 @@ describe('PricingPage seller disclosure link', () => {
       ).toHaveAttribute('href', '/tokushoho/');
     }
   );
+});
+
+describe('PricingPage canonical', () => {
+  withPrerenderedCanonical(canonicalUrl('/app'));
+
+  beforeEach(() => {
+    mockUseCardUsage.mockReturnValue(null);
+  });
+
+  it('owns one canonical, the pricing URL, over a stale prerendered one', () => {
+    renderAt('/pricing');
+    expect(canonicalHrefs()).toEqual(['https://2anki.net/pricing/']);
+  });
 });

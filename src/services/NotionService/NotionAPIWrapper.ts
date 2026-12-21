@@ -34,7 +34,10 @@ import { isValidNotionId } from './isValidNotionId';
 import { ValidNotionType } from './types';
 import { notionCallRingBuffer } from './NotionCallRingBuffer';
 import { sanitizeForLog } from '../../lib/log/sanitizeForLog';
-import { makeNotionClientLogger } from './helpers/notionClientLogger';
+import {
+  makeNotionClientLogger,
+  makeWithRetryNotionClientLogger,
+} from './helpers/notionClientLogger';
 
 const DEFAULT_PAGE_SIZE_LIMIT = 100 * 2;
 const SEARCH_MAX_PAGES = 20;
@@ -90,7 +93,7 @@ class NotionAPIWrapper {
   ) {
     this.notion = new Client({
       auth: key,
-      logger: makeNotionClientLogger(),
+      logger: makeWithRetryNotionClientLogger(),
       retry: false,
     });
     this.notionWithSdkRetry = new Client({

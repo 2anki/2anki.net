@@ -30,6 +30,12 @@ import {
   getLastDeckStore,
   resetLastDeckStoreForTests,
 } from '../../lib/upload/lastDeck';
+import { emitLandingPages } from '../../../scripts/prerenderLandingPages';
+import {
+  headValues,
+  prerenderOnlyMeta,
+  withPrerenderedHead,
+} from '../../test/prerenderedHead';
 
 vi.mock('../../lib/analytics/track', () => ({
   track: vi.fn(),
@@ -649,3 +655,48 @@ describe('LandingPage last deck for a signed-out pass holder', () => {
     expect(screen.getByRole('button', { name: 'Download' })).toBeVisible();
   });
 });
+
+describe.each([
+  [
+    '/notion-to-anki',
+    notionCopy,
+    'https://2anki.net/notion-to-anki/',
+    'https://2anki.net/notion-to-anki/',
+  ],
+  [
+    '/convert/pdf-to-anki',
+    CONVERT_LANDING_PAGES.get('pdf-to-anki')!,
+    'https://2anki.net/pdf-to-anki/',
+    'https://2anki.net/convert/pdf-to-anki/',
+  ],
+])(
+  'LandingPage over the prerendered %s head',
+  (pathname, copy, canonical, ogUrl) => {
+    const prerenderedHead = withPrerenderedHead(pathname, emitLandingPages);
+
+    beforeEach(() => {
+      mockUserLocals = undefined;
+      mockUserLocalsLoading = false;
+    });
+
+    async function renderOverPrerenderedHead() {
+      renderLandingPage(<LandingPage copy={copy} setErrorMessage={vi.fn()} />);
+      await screen.findByRole('heading', { level: 1 });
+    }
+
+    it('keeps exactly one canonical', async () => {
+      await renderOverPrerenderedHead();
+      expect(headValues('link[rel="canonical"]', 'href')).toEqual([canonical]);
+    });
+
+    it('keeps exactly one og:url', async () => {
+      await renderOverPrerenderedHead();
+      expect(headValues('meta[property="og:url"]', 'content')).toEqual([ogUrl]);
+    });
+
+    it('keeps the one copy of each tag only the prerender writes', async () => {
+      await renderOverPrerenderedHead();
+      expect(prerenderOnlyMeta()).toEqual(prerenderOnlyMeta(prerenderedHead()));
+    });
+  }
+);

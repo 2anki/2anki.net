@@ -3,6 +3,8 @@ import { Helmet } from 'react-helmet-async';
 import { useTranslation } from 'react-i18next';
 import { track } from '../../lib/analytics/track';
 import { canonicalUrl } from '../../lib/seo/canonicalUrl';
+import { useCanonicalLink } from '../../lib/seo/useCanonicalLink';
+import { useOgUrlMeta } from '../../lib/seo/useOgUrlMeta';
 import { PricingCard } from '../PricingPage/components/PricingCard';
 import { usePassPrices } from '../../lib/hooks/usePassPrices';
 import styles from './NotionLandingPage.module.css';
@@ -33,6 +35,9 @@ export function NotionLandingPage() {
   const metaTitle = t('notionLanding.metaTitle');
   const metaDescription = t('notionLanding.metaDescription');
 
+  useCanonicalLink(CANONICAL);
+  useOgUrlMeta(CANONICAL);
+
   useEffect(() => {
     track('paywall_shown', { surface: REF });
   }, []);
@@ -50,10 +55,8 @@ export function NotionLandingPage() {
       <Helmet>
         <title>{metaTitle}</title>
         <meta name="description" content={metaDescription} />
-        <link rel="canonical" href={CANONICAL} />
         <meta property="og:title" content={metaTitle} />
         <meta property="og:description" content={metaDescription} />
-        <meta property="og:url" content={CANONICAL} />
         <meta property="og:type" content="website" />
       </Helmet>
 
