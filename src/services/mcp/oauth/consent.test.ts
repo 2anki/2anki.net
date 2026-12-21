@@ -282,20 +282,27 @@ describe('renderConsentPage', () => {
       expect(html.match(/<svg class="consent-check"/g)).toHaveLength(4);
     });
 
-    it('renders exactly one reassure block, below the buttons, with every fact', () => {
+    it('renders exactly one reassure block, below the buttons', () => {
       expect(html.match(/class="consent-reassure"/g)).toHaveLength(1);
       const at = html.indexOf('class="consent-reassure"');
       expect(at).toBeGreaterThan(html.indexOf('</form>'));
-      const block = html.slice(at);
-      expect(block).toContain(
-        'Claude is identified by <strong>claude.ai</strong>'
+    });
+
+    it.each([
+      'Claude is identified by <strong>claude.ai</strong>',
+      'New decks count toward your monthly card limit, the same as on the web.',
+      'You can disconnect Claude anytime in your account settings.',
+    ])('puts "%s" in the reassure block', (line) => {
+      const block = html.slice(html.indexOf('class="consent-reassure"'));
+      expect(block).toContain(line);
+    });
+
+    it('sets the dark page behind the dark card, as the web does', () => {
+      const dark = html.slice(
+        html.indexOf('@media (prefers-color-scheme: dark)')
       );
-      expect(block).toContain(
-        'New decks count toward your monthly card limit, the same as on the web.'
-      );
-      expect(block).toContain(
-        'You can disconnect Claude anytime in your account settings.'
-      );
+      expect(dark).toContain('body { background-color: #1f2937;');
+      expect(dark).toContain('.consent-card { background-color: #111827;');
     });
 
     it('uses the short footer', () => {
@@ -323,6 +330,37 @@ describe('renderConsentPage', () => {
       expect(evil).not.toContain('<img src=x');
       expect(evil).not.toContain('<script>1</script>');
       expect(evil).toContain('&lt;img src=x onerror=1&gt;');
+      expect(evil).toContain(
+        'is identified by <strong>&lt;script&gt;1&lt;/script&gt;</strong>.'
+      );
+    });
+
+    describe('for a registered client', () => {
+      const registered = renderConsentPage({
+        actionPath: '/authorize',
+        clientName: 'Claude',
+        redirectUri: 'https://claude.ai/api/mcp/auth_callback',
+        scopes: ['mcp'],
+        csrf: 'x',
+        fields: {},
+      });
+
+      it('renders one reassure block after the buttons', () => {
+        expect(registered.match(/class="consent-reassure"/g)).toHaveLength(1);
+        expect(registered.indexOf('class="consent-reassure"')).toBeGreaterThan(
+          registered.indexOf('</form>')
+        );
+      });
+
+      it.each([
+        'New decks count toward your monthly card limit, the same as on the web.',
+        'You can disconnect Claude anytime in your account settings.',
+      ])('keeps "%s" in the reassure block', (line) => {
+        const block = registered.slice(
+          registered.indexOf('class="consent-reassure"')
+        );
+        expect(block).toContain(line);
+      });
     });
   });
 
