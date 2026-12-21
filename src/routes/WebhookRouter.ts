@@ -155,13 +155,13 @@ const WebhooksRouter = () => {
    *     responses:
    *       200:
    *         description: Webhook processed successfully
-   *       400:
-   *         description: Invalid webhook signature or payload
+   *       401:
+   *         description: Invalid or missing webhook signature
    *         content:
-   *           text/plain:
+   *           application/json:
    *             schema:
-   *               type: string
-   *               example: "Webhook Error: Invalid signature"
+   *               type: object
+   *               example: { "message": "invalid signature" }
    *     security: []
    *     x-webhook-events:
    *       - customer.subscription.updated
@@ -199,8 +199,7 @@ const WebhooksRouter = () => {
           code: 'stripe_webhook_signature_invalid',
           context: { message: truncatedMessage },
         });
-        // @ts-ignore
-        response.status(400).send(`Webhook Error: ${err.message}`);
+        response.status(401).json({ message: 'invalid signature' });
         console.error(err);
         return;
       }

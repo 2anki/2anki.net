@@ -2312,7 +2312,7 @@ describe('WebhookRouter — checkout.session.expired', () => {
     warnSpy.mockRestore();
   });
 
-  it('returns 400 when Stripe signature verification fails', async () => {
+  it('returns 401 when Stripe signature verification fails', async () => {
     const { getStripe } = stripeIntegrationMock as unknown as {
       getStripe: Mock;
     };
@@ -2327,7 +2327,7 @@ describe('WebhookRouter — checkout.session.expired', () => {
     });
 
     const res = await postWebhook();
-    expect(res.status).toBe(400);
+    expect(res.status).toBe(401);
     expect(mockClaimSession).not.toHaveBeenCalled();
     expect(mockSendAbandonedCheckoutRecoveryEmail).not.toHaveBeenCalled();
   });
@@ -2396,7 +2396,7 @@ describe('WebhookRouter — stripe signature invalid error recording', () => {
       body: JSON.stringify({}),
     });
 
-    expect(res.status).toBe(400);
+    expect(res.status).toBe(401);
     expect(mockRecordError).toHaveBeenCalledWith({
       userId: null,
       surface: 'stripe_webhook',
@@ -3253,7 +3253,7 @@ describe('WebhookRouter — charge.refunded', () => {
 
     const res = await postWebhook();
 
-    expect(res.status).toBe(400);
+    expect(res.status).toBe(401);
     const pass = await inMemoryRepo.findActive(42, new Date());
     expect(pass?.expires_at).toEqual(expiresAt);
     expect(await inMemoryRefundedRepo.isRefunded('pi_refund')).toBe(false);
