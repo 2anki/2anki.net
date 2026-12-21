@@ -50,11 +50,6 @@ const sends: Array<[string, string, Send]> = [
     (s) => s.sendMagicLinkEmail('a@example.com', 'tok', 'password_reset'),
   ],
   [
-    're-engagement.html',
-    're-engagement',
-    (s) => s.sendReEngagementEmail('a@example.com', 'Sam', 'tok'),
-  ],
-  [
     'inactivity-warning.html',
     'inactivity warning',
     (s) => s.sendInactivityWarningEmail('a@example.com', 'tok', expiresAt),

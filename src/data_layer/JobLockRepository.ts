@@ -5,7 +5,7 @@ import type { Knex } from 'knex';
  * keys are a global namespace per database; allocate new ones here only.
  */
 export const JOB_LOCK_KEYS = {
-  reEngagementEmails: 21001,
+  // 21001: retired (day-three re-engagement email), do not reuse.
   inactivityWarnings: 21002,
   pauseResumeWarnings: 21003,
   inactiveUserDeletions: 21004,

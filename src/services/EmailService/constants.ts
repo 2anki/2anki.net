@@ -45,11 +45,6 @@ export const MAGIC_LINK_TEMPLATE = fs.readFileSync(
   'utf8'
 );
 
-export const RE_ENGAGEMENT_TEMPLATE = fs.readFileSync(
-  path.join(EMAIL_TEMPLATES_DIRECTORY, 're-engagement.html'),
-  'utf8'
-);
-
 export const INACTIVITY_WARNING_TEMPLATE = fs.readFileSync(
   path.join(EMAIL_TEMPLATES_DIRECTORY, 'inactivity-warning.html'),
   'utf8'
@@ -121,6 +116,7 @@ export const EMAIL_CATEGORIES = {
   contactForm: 'contact-form',
   magicLinkLogin: 'magic-link-login',
   magicLinkPasswordReset: 'magic-link-password-reset',
+  // Retired sender: kept so late SendGrid bounce and spam events for day-three emails already delivered still reach suppression.
   reEngagement: 're-engagement',
   inactivityWarning: 'inactivity-warning',
   abandonedCheckoutRecovery: 'abandoned-checkout-recovery',

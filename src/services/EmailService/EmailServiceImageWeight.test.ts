@@ -41,17 +41,8 @@ describe('email header', () => {
     expect(readTemplate(name)).toMatch(WORDMARK);
   });
 
-  it.each(templates.filter((name) => name !== 're-engagement.html'))(
-    '%s carries no image',
-    (name) => {
-      expect(imageSources(readTemplate(name))).toEqual([]);
-    }
-  );
-
-  it('leaves the re-engagement email only its video thumbnail', () => {
-    expect(imageSources(readTemplate('re-engagement.html'))).toEqual([
-      'https://img.youtube.com/vi/UnTo_fN1jpc/maxresdefault.jpg',
-    ]);
+  it.each(templates)('%s carries no image', (name) => {
+    expect(imageSources(readTemplate(name))).toEqual([]);
   });
 });
 
