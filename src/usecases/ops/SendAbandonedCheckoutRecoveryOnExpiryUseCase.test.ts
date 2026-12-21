@@ -694,6 +694,70 @@ describe('SendAbandonedCheckoutRecoveryOnExpiryUseCase: signed-in pass holders',
     );
   });
 
+  function seedSemesterPass(expiresAt: Date) {
+    passes.seed({
+      user_id: 42,
+      kind: '120d',
+      expires_at: expiresAt,
+      stripe_payment_intent_id: 'pi_semester',
+    });
+  }
+
+  const semesterCheckout = { ...markedPassCheckout, pass_kind: '120d' };
+
+  it('still sends when a semester holder in the renewal window abandons a renewal', async () => {
+    seedSemesterPass(new Date(NOW.getTime() + 5 * 24 * HOUR_MS));
+
+    await useCase.execute(
+      'cs_semester_renewal',
+      ACCOUNT_EMAIL,
+      null,
+      semesterCheckout
+    );
+
+    expect(sentTo()).toEqual([ACCOUNT_EMAIL]);
+  });
+
+  it('does not send when a semester holder outside the renewal window abandons another semester pass', async () => {
+    seedSemesterPass(new Date(NOW.getTime() + 30 * 24 * HOUR_MS));
+
+    await useCase.execute(
+      'cs_semester_early',
+      ACCOUNT_EMAIL,
+      null,
+      semesterCheckout
+    );
+
+    expect(sentTo()).toEqual([]);
+  });
+
+  it('does not send when a semester holder in the renewal window abandons a shorter pass', async () => {
+    seedSemesterPass(new Date(NOW.getTime() + 5 * 24 * HOUR_MS));
+
+    await useCase.execute(
+      'cs_semester_short',
+      ACCOUNT_EMAIL,
+      null,
+      markedPassCheckout
+    );
+
+    expect(sentTo()).toEqual([]);
+  });
+
+  it('does not send a semester renewal reminder when another non-semester pass is also active', async () => {
+    seedSemesterPass(new Date(NOW.getTime() + 5 * 24 * HOUR_MS));
+    seedPass(new Date(NOW.getTime() + 2 * 24 * HOUR_MS));
+
+    await useCase.execute(
+      'cs_semester_mixed',
+      ACCOUNT_EMAIL,
+      null,
+      semesterCheckout
+    );
+
+    expect(sentTo()).toEqual([]);
+  });
+
   it('still sends when no pass-holder lookup is wired', async () => {
     seedPass(new Date(NOW.getTime() + 24 * HOUR_MS));
     const unwired = new SendAbandonedCheckoutRecoveryOnExpiryUseCase(

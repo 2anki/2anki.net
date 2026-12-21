@@ -9,6 +9,11 @@ import type { IEmailService } from '../../services/EmailService/EmailService';
 import type { EventsSink } from '../../services/events/EventsSink';
 import { normalizeEmail } from '../../lib/email/isValidEmailShape';
 import { errorName } from '../../lib/log/errorName';
+import {
+  holdsOnlySemesterPasses,
+  isInSemesterRenewalWindow,
+} from '../../lib/passes/semesterRenewal';
+import { resolvePurchaseBlock } from '../checkout/resolvePurchaseBlock';
 
 const RECENT_SEND_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
 const USER_ID_SHAPE = /^[1-9]\d*$/;
@@ -17,7 +22,7 @@ export interface ActivePassHolderLookup {
   users: {
     getById(id: string): Promise<{ email: string } | null | undefined>;
   };
-  passes: Pick<IUserPassRepository, 'findActive'>;
+  passes: Pick<IUserPassRepository, 'findActive' | 'findActivePasses'>;
 }
 
 export class SendAbandonedCheckoutRecoveryOnExpiryUseCase {
@@ -46,11 +51,31 @@ export class SendAbandonedCheckoutRecoveryOnExpiryUseCase {
       if (accountEmail == null || accountEmail !== normalizeEmail(email)) {
         return false;
       }
-      const activePass = await this.passHolders.passes.findActive(
-        Number(userId),
-        new Date()
-      );
-      return activePass != null;
+      const owner = Number(userId);
+      const now = new Date();
+      const activePass = await this.passHolders.passes.findActive(owner, now);
+      if (activePass == null) return false;
+      const semesterRenewalOpen =
+        isInSemesterRenewalWindow(
+          activePass.kind,
+          activePass.expires_at,
+          now
+        ) &&
+        holdsOnlySemesterPasses(
+          await this.passHolders.passes.findActivePasses(owner, now)
+        );
+      const purchaseKind =
+        sessionMetadata.pass_kind === '120d' ? 'semester_pass' : 'pass';
+      const purchaseBlock = resolvePurchaseBlock(purchaseKind, {
+        lifetime: false,
+        activeSubscription: false,
+        unprovenSubscription: false,
+        billedThroughApple: false,
+        activePassKind: activePass.kind,
+        activePassExpiresAt: activePass.expires_at,
+        semesterRenewalOpen,
+      });
+      return purchaseBlock != null;
     } catch (error) {
       console.warn('checkout.session.expired.pass_holder_lookup_failed', {
         session_id_hash: hashToken(sessionId),
