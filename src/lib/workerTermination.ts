@@ -16,7 +16,7 @@ export const WORKER_INTERRUPTED_REASON =
   'The server restarted while converting this file. Upload it again to retry.';
 
 export const NOTION_RESUMING_REASON =
-  'The server restarted while converting this page. It will start again on its own in a few minutes.';
+  'The server restarted while converting this page. It starts again on its own within 10 minutes.';
 
 // A conversion child that dies mid-task (OOM kill, segfault in Python/Chromium,
 // an uncaught exception that exits the process) rejects its task with this so

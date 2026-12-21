@@ -811,6 +811,40 @@ describe('NotionController', () => {
           WORKER_INTERRUPTED_REASON
         );
       });
+
+      it.each([
+        ['a native app job', NATIVE_APP, {}],
+        ['a paying browser job', BROWSER, { subscriber: true }],
+      ])(
+        'marks %s the pool drain interrupted to start again on its own',
+        async (_label, userAgent, locals) => {
+          splitFlag(true);
+          setupConvertMocks();
+          req.headers = { 'user-agent': userAgent };
+          res.locals = { owner: '42', ...locals };
+          const updateJobStatus = vi.fn().mockResolvedValue(undefined);
+          (JobRepository as unknown as Mock).mockImplementation(function () {
+            return { updateJobStatus };
+          });
+          vi.spyOn(console, 'info').mockImplementation(() => undefined);
+          (runConversion as Mock).mockRejectedValue(
+            new Error('Terminating worker thread')
+          );
+
+          await controller.convert(
+            req as express.Request,
+            res as express.Response
+          );
+          await new Promise((resolve) => setTimeout(resolve, 10));
+
+          expect(updateJobStatus).toHaveBeenCalledWith(
+            'page-abc',
+            '42',
+            'interrupted',
+            NOTION_RESUMING_REASON
+          );
+        }
+      );
     });
 
     it('emits upload_started so the Notion path enters the upload→download funnel', async () => {

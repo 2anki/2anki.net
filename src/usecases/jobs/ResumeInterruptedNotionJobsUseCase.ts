@@ -107,7 +107,14 @@ export class ResumeInterruptedNotionJobsUseCase {
         jobId: job.id,
         error,
       });
-      await this.refuse(job, 'error');
+      try {
+        await this.refuse(job, 'error');
+      } catch (writeError) {
+        console.error(`${LOG_PREFIX} could not record the refusal`, {
+          jobId: job.id,
+          error: writeError,
+        });
+      }
       return false;
     }
   }

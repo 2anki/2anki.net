@@ -354,6 +354,74 @@ describe('ResumeInterruptedNotionJobsUseCase', () => {
     }
   );
 
+  it('refuses a subscriber who cancelled since the drain and is over the free card limit', async () => {
+    await db('subscriptions')
+      .where({ linked_email: 'subscriber@example.com' })
+      .update({ active: false });
+    await db('users')
+      .where({ id: 2 })
+      .update({ cards_used_this_month: MONTHLY_CARD_LIMIT });
+    await insertJob({ object_id: 'page-a', owner: SUBSCRIBER_OWNER });
+
+    const summary = await buildUseCase().execute(NOW);
+
+    expect(dispatch).not.toHaveBeenCalled();
+    expect(summary).toEqual({ resumed: 0, refused: 1, expired: 0 });
+    expect(await rowOf('page-a')).toMatchObject({
+      status: 'interrupted',
+      job_reason_failure: WORKER_INTERRUPTED_REASON,
+    });
+  });
+
+  it('keeps going when a job cannot be resumed and its refusal cannot be written', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    await insertJob({
+      object_id: 'broken',
+      owner: FREE_OWNER,
+      last_edited_time: new Date(NOW.getTime() - 120_000),
+    });
+    await insertJob({
+      object_id: 'page-b',
+      last_edited_time: new Date(NOW.getTime() - 60_000),
+    });
+    await insertJob({
+      object_id: 'old',
+      last_edited_time: new Date(NOW.getTime() - RESUME_WINDOW_MS - 1),
+    });
+    const users = new UsersRepository(db);
+    const realPaying = new ResolveOwnerPayingUseCase(
+      users,
+      new AuthenticationService(new TokenRepository(db), users),
+      new UserPassRepository(db),
+      db
+    );
+    const jobs = new JobRepository(db);
+    vi.spyOn(jobs, 'updateJobStatus').mockRejectedValueOnce(
+      new Error('database unavailable')
+    );
+
+    const summary = await new ResumeInterruptedNotionJobsUseCase({
+      jobs,
+      users,
+      paying: {
+        execute: (owner, now) =>
+          owner === FREE_OWNER
+            ? Promise.reject(new Error('lookup failed'))
+            : realPaying.execute(owner, now),
+      },
+      dispatch,
+    }).execute(NOW);
+
+    expect(summary).toEqual({ resumed: 1, refused: 1, expired: 1 });
+    expect(dispatch).toHaveBeenCalledWith(
+      expect.objectContaining({ id: 'page-b' })
+    );
+    expect(await rowOf('old')).toMatchObject({
+      status: 'interrupted',
+      job_reason_failure: WORKER_INTERRUPTED_REASON,
+    });
+  });
+
   it('treats an expired pass as free', async () => {
     await db('user_passes')
       .where({ user_id: 3 })
