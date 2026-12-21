@@ -159,24 +159,41 @@ read_headers() {
   local file
   for file in "$@"; do
     awk -v s="$start" '
+      function flush() {
+        if (pending != "") {
+          print pending
+          if (repo != "") print ">>" repo
+          else if (first != "") print ">>" first
+        }
+        pending = ""
+        first = ""
+        repo = ""
+      }
       /^[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]T[0-9][0-9]:[0-9][0-9]/ {
         rest = $0
         sub(/^[^ \t]*[ \t]?/, "", rest)
         if (rest ~ /^[ \t]/) {
           if (pending != "" && rest ~ /^[ \t]+at /) {
             sub(/^[ \t]+/, "", rest)
-            print pending " | " rest
-            pending = ""
+            if (first == "") first = rest
+            if (repo == "" && rest !~ /node_modules\/|node:|\(internal\/|\(native\)/) repo = rest
           }
         } else {
-          if (pending != "") print pending
-          pending = ""
+          flush()
           if (substr($0, 1, length(s)) >= s) pending = $0
         }
       }
-      END { if (pending != "") print pending }
+      END { flush() }
     ' < "$file"
   done
+}
+
+join_frames() {
+  awk '
+    substr($0, 1, 2) == ">>" { if (have) line = line " | " substr($0, 3); next }
+    { if (have) print line; line = substr($0, 1, 140); have = 1 }
+    END { if (have) print line }
+  '
 }
 
 count_matching() {
@@ -241,7 +258,7 @@ main() {
   perl "$filter" status-mix < "$work/out" | sort | uniq -c
 
   echo "== error log, collapsed (top 30)"
-  perl "$filter" message < "$work/error-headers" | cut -c1-220 | sort | uniq -c | sort -rn | awk 'NR <= 30'
+  perl "$filter" message < "$work/error-headers" | join_frames | cut -c1-260 | sort | uniq -c | sort -rn | awk 'NR <= 30'
 
   echo "== checkout, pass, webhook and credit events"
   perl "$filter" events < "$work/all" | sort | uniq -c | sort -rn | awk 'NR <= 25'
