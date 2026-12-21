@@ -4,6 +4,7 @@ import http from 'node:http';
 import { AddressInfo } from 'node:net';
 import { clearResolvedPriceIdCache } from '../services/StripePriceResolver';
 import { defaultJsonBody } from './middleware/jsonBodyLimits';
+import { createConnectorClaim } from '../lib/mcp/connectorClaim';
 
 const mockStripeCreate = vi.fn();
 const mockStripeRetrieve = vi.fn();
@@ -483,6 +484,104 @@ describe('CheckoutRouter — pass routes', () => {
       const body = await res.json();
       expect(body.passes).toEqual({});
     });
+  });
+
+  describe('the signed-in buyer marker', () => {
+    const secret = process.env.SECRET;
+    const passRoutes = [
+      ['24h', 'PASS_24H_PRICE_ID'],
+      ['7d', 'PASS_7D_PRICE_ID'],
+      ['120d', 'PASS_120D_PRICE_ID'],
+    ] as const;
+
+    const buyPass = async (
+      kind: string,
+      body: Record<string, unknown> = {}
+    ) => {
+      const res = await fetch(`${url}/api/checkout/pass/${kind}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      });
+      expect(res.status).toBe(200);
+      return mockStripeCreate.mock.calls[0][0].metadata as Record<
+        string,
+        string
+      >;
+    };
+
+    beforeEach(() => {
+      process.env.SECRET = 'test-secret';
+      mockStripeCreate.mockResolvedValue({
+        url: 'https://checkout.stripe.com/marker',
+      });
+    });
+
+    afterAll(() => {
+      if (secret == null) {
+        delete process.env.SECRET;
+      } else {
+        process.env.SECRET = secret;
+      }
+    });
+
+    it.each(passRoutes)(
+      'marks a %s pass bought from a signed-in session',
+      async (kind, priceEnv) => {
+        process.env[priceEnv] = `price_${kind}_test`;
+        mockOptionalOwner = 42;
+        mockOptionalEmail = 'test@example.com';
+
+        const metadata = await buyPass(kind);
+
+        expect(metadata.user_id).toBe('42');
+        expect(metadata.pass_buyer_authenticated).toBe('1');
+      }
+    );
+
+    it.each(passRoutes)(
+      'leaves a signed-out %s pass from a connector claim unmarked',
+      async (kind, priceEnv) => {
+        process.env[priceEnv] = `price_${kind}_test`;
+
+        const metadata = await buyPass(kind, {
+          claim_uid: createConnectorClaim(42),
+        });
+
+        expect(metadata.user_id).toBe('42');
+        expect(metadata).not.toHaveProperty('pass_buyer_authenticated');
+        expect(metadata).not.toHaveProperty('pass_anonymous');
+      }
+    );
+
+    it.each(passRoutes)(
+      'leaves an anonymous %s pass unmarked',
+      async (kind, priceEnv) => {
+        process.env[priceEnv] = `price_${kind}_test`;
+
+        const metadata = await buyPass(kind);
+
+        expect(metadata.pass_anonymous).toBe('1');
+        expect(metadata).not.toHaveProperty('user_id');
+        expect(metadata).not.toHaveProperty('pass_buyer_authenticated');
+      }
+    );
+
+    it.each(passRoutes)(
+      'marks a %s pass for the session account when the browser also carries a claim',
+      async (kind, priceEnv) => {
+        process.env[priceEnv] = `price_${kind}_test`;
+        mockOptionalOwner = 7;
+        mockOptionalEmail = 'browser@example.com';
+
+        const metadata = await buyPass(kind, {
+          claim_uid: createConnectorClaim(42),
+        });
+
+        expect(metadata.user_id).toBe('7');
+        expect(metadata.pass_buyer_authenticated).toBe('1');
+      }
+    );
   });
 });
 

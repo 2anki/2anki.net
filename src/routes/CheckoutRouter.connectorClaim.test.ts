@@ -13,14 +13,18 @@ const getById = vi.fn();
 
 async function postPass(
   body: Record<string, unknown>,
-  signedIn?: { owner: number; email: string }
+  signedIn?: { owner: number; email: string },
+  cookies?: Record<string, string>
 ) {
   const app = express();
   app.use(express.json());
   app.post(
     '/pass',
-    (_req, res, next) => {
+    (req, res, next) => {
       Object.assign(res.locals, signedIn ?? {});
+      if (cookies != null) {
+        req.cookies = cookies;
+      }
       next();
     },
     makeResolveConnectorClaim(() => ({ getById })),
@@ -115,5 +119,68 @@ describe('a pass bought from a connector link', () => {
     const session = await postPass({ claim_uid: createConnectorClaim(42) });
 
     expect(session.metadata.pass_anonymous).toBe('1');
+  });
+
+  describe('the signed-in buyer marker', () => {
+    const forgedMarker = { pass_buyer_authenticated: '1' };
+    const attributionCookies = {
+      cookie_consent: 'granted',
+      ad_click: encodeURIComponent(
+        JSON.stringify({ gclid: 'Cj0abc', ...forgedMarker })
+      ),
+    };
+    const attributionBody = {
+      ...forgedMarker,
+      campaign: { utm_source: 'google', ...forgedMarker },
+    };
+
+    it('leaves the connector purchase metadata exactly as before', async () => {
+      const session = await postPass({ claim_uid: createConnectorClaim(42) });
+
+      expect(session.metadata).toEqual({ user_id: '42', pass_kind: '24h' });
+    });
+
+    it('marks the session account when the browser also carries a claim', async () => {
+      const session = await postPass(
+        { claim_uid: createConnectorClaim(42) },
+        { owner: 7, email: 'browser@example.com' }
+      );
+
+      expect(session.metadata).toEqual({
+        user_id: '7',
+        pass_kind: '24h',
+        pass_buyer_authenticated: '1',
+      });
+    });
+
+    it('drops a marker sent in ad click attribution by a connector claim', async () => {
+      const session = await postPass(
+        { claim_uid: createConnectorClaim(42), ...attributionBody },
+        undefined,
+        attributionCookies
+      );
+
+      expect(session.metadata).toMatchObject({
+        user_id: '42',
+        gclid: 'Cj0abc',
+        utm_source: 'google',
+      });
+      expect(session.metadata).not.toHaveProperty('pass_buyer_authenticated');
+    });
+
+    it('drops a marker sent in ad click attribution by an anonymous buyer', async () => {
+      const session = await postPass(
+        attributionBody,
+        undefined,
+        attributionCookies
+      );
+
+      expect(session.metadata).toMatchObject({
+        pass_anonymous: '1',
+        gclid: 'Cj0abc',
+        utm_source: 'google',
+      });
+      expect(session.metadata).not.toHaveProperty('pass_buyer_authenticated');
+    });
   });
 });

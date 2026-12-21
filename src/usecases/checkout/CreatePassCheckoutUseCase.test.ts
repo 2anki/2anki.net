@@ -28,7 +28,11 @@ describe('CreatePassCheckoutUseCase', () => {
       expect.objectContaining({
         mode: 'payment',
         line_items: [{ price: 'price_24h', quantity: 1 }],
-        metadata: { user_id: '7', pass_kind: '24h' },
+        metadata: {
+          user_id: '7',
+          pass_kind: '24h',
+          pass_buyer_authenticated: '1',
+        },
         success_url: expect.stringContaining('/upload?from=pass'),
         cancel_url: expect.stringContaining('/pricing'),
       })
@@ -49,7 +53,11 @@ describe('CreatePassCheckoutUseCase', () => {
     expect(result).toEqual({ url: 'https://checkout.stripe.com/7d' });
     expect(mockStripeCreateSession).toHaveBeenCalledWith(
       expect.objectContaining({
-        metadata: { user_id: '8', pass_kind: '7d' },
+        metadata: {
+          user_id: '8',
+          pass_kind: '7d',
+          pass_buyer_authenticated: '1',
+        },
       })
     );
   });
@@ -161,6 +169,7 @@ describe('CreatePassCheckoutUseCase', () => {
             user_id: '7',
             pass_kind: '24h',
             pricing_variant: 'minimal',
+            pass_buyer_authenticated: '1',
           },
         })
       );
@@ -228,6 +237,7 @@ describe('CreatePassCheckoutUseCase', () => {
             user_id: '7',
             pass_kind: '24h',
             anon_id: 'anon-uuid-123',
+            pass_buyer_authenticated: '1',
           },
         })
       );
@@ -322,7 +332,12 @@ describe('CreatePassCheckoutUseCase', () => {
 
       expect(mockStripeCreateSession).toHaveBeenCalledWith(
         expect.objectContaining({
-          metadata: { user_id: '7', pass_kind: '24h', surface: 'limit-wall' },
+          metadata: {
+            user_id: '7',
+            pass_kind: '24h',
+            surface: 'limit-wall',
+            pass_buyer_authenticated: '1',
+          },
         })
       );
     });
@@ -537,6 +552,7 @@ describe('CreatePassCheckoutUseCase ad-click attribution', () => {
           pricing_variant: 'mcp-day-first',
           connector_kind: 'held',
           connector_arm: 'b',
+          pass_buyer_authenticated: '1',
         },
       })
     );
@@ -558,5 +574,99 @@ describe('CreatePassCheckoutUseCase ad-click attribution', () => {
     expect(params.cancel_url).toBe('https://2anki.net/pricing');
     expect(params.metadata).not.toHaveProperty('connector_kind');
     expect(params.metadata).not.toHaveProperty('connector_arm');
+  });
+});
+
+describe('CreatePassCheckoutUseCase signed-in buyer marker', () => {
+  const STRIPE_MAX_METADATA_KEYS = 50;
+  const STRIPE_MAX_KEY_LENGTH = 40;
+  const STRIPE_MAX_VALUE_LENGTH = 500;
+
+  const sessionMetadata = () =>
+    mockStripeCreateSession.mock.calls[0][0].metadata as Record<string, string>;
+
+  beforeEach(() => {
+    mockStripeCreateSession.mockResolvedValue({ url: 'https://s' });
+  });
+
+  it.each(['24h', '7d', '120d'] as const)(
+    'marks a %s pass bought by a signed-in account',
+    async (kind) => {
+      const uc = new CreatePassCheckoutUseCase(makeStripe(), 'price', kind);
+
+      await uc.execute({ userEmail: 'user@example.com', userId: 7 });
+
+      expect(sessionMetadata()).toEqual({
+        user_id: '7',
+        pass_kind: kind,
+        pass_buyer_authenticated: '1',
+      });
+    }
+  );
+
+  it.each(['24h', '7d', '120d'] as const)(
+    'leaves a %s pass bought from a connector claim unmarked',
+    async (kind) => {
+      const uc = new CreatePassCheckoutUseCase(makeStripe(), 'price', kind);
+
+      await uc.execute({ userId: 42, claimToken: '42.1999999999.claim' });
+
+      expect(sessionMetadata()).toEqual({ user_id: '42', pass_kind: kind });
+    }
+  );
+
+  it.each(['24h', '7d', '120d'] as const)(
+    'leaves an anonymous %s pass unmarked',
+    async (kind) => {
+      const uc = new CreatePassCheckoutUseCase(makeStripe(), 'price', kind);
+
+      await uc.execute({});
+
+      expect(sessionMetadata()).toEqual({
+        pass_kind: kind,
+        pass_anonymous: '1',
+      });
+    }
+  );
+
+  it('keeps every ad click field beside the marker within Stripe metadata limits', async () => {
+    const adClick = {
+      gclid: 'g'.repeat(200),
+      gbraid: 'b'.repeat(200),
+      wbraid: 'w'.repeat(200),
+      utm_source: 's'.repeat(100),
+      utm_medium: 'm'.repeat(100),
+      utm_campaign: 'c'.repeat(100),
+      utm_term: 't'.repeat(100),
+      utm_content: 'o'.repeat(100),
+      landing: `/${'l'.repeat(198)}/`,
+    };
+    const uc = new CreatePassCheckoutUseCase(makeStripe(), 'price', '120d');
+
+    await uc.execute({
+      userEmail: 'user@example.com',
+      userId: 9999999999,
+      variant: 'semester-first',
+      anonId: '123e4567-e89b-12d3-a456-426614174000',
+      anonIdTrackingAllowed: true,
+      surface: 'x'.repeat(40),
+      gaClientId: '1234567890.1234567890',
+      gaSessionId: '12345678901234567890',
+      passFirstArm: 'pass_first',
+      connector: { kind: 'partial', arm: 'b', heldUntil: null },
+      adClick,
+    });
+
+    const metadata = sessionMetadata();
+    expect(metadata).toMatchObject(adClick);
+    expect(metadata.pass_buyer_authenticated).toBe('1');
+    expect(Object.keys(metadata)).toHaveLength(21);
+    expect(Object.keys(metadata).length).toBeLessThanOrEqual(
+      STRIPE_MAX_METADATA_KEYS
+    );
+    for (const [key, value] of Object.entries(metadata)) {
+      expect(key.length).toBeLessThanOrEqual(STRIPE_MAX_KEY_LENGTH);
+      expect(value.length).toBeLessThanOrEqual(STRIPE_MAX_VALUE_LENGTH);
+    }
   });
 });
