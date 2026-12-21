@@ -329,14 +329,19 @@ function inCase(email: string, emailCase: EmailCase): string {
       expect(await renewalPassIds()).toEqual([]);
     });
 
-    it.each<EmailCase>(['upper', 'padded'])(
-      'leaves an active subscriber on the %s address out of the pass-ending audience too',
-      async (subscriptionCase) => {
+    it.each<[EmailCase, PassKind]>([
+      ['upper', '7d'],
+      ['padded', '7d'],
+      ['upper', '120d'],
+      ['padded', '120d'],
+    ])(
+      'leaves an active subscriber on the %s address out of the %s pass-ending audience too',
+      async (subscriptionCase, kind) => {
         const controlId = await createUser(uniqueEmail('ending-control'));
-        const controlPassId = await grantPass(controlId, '7d', 10);
+        const controlPassId = await grantPass(controlId, kind, 10);
         const email = uniqueEmail('ending-subscriber');
         const subscriberId = await createUser(email);
-        await grantPass(subscriberId, '7d', 10);
+        await grantPass(subscriberId, kind, 10);
         await subscribe(inCase(email, subscriptionCase), null, true);
 
         expect(await endingSoonPassIds(24)).toEqual([controlPassId]);
