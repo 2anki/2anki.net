@@ -13,6 +13,7 @@ import {
   openCiTestDatabase,
   runCiMigration,
 } from './ciMigrate';
+import { emptyDatabaseMigrationSource } from './ciMigrationOrder';
 
 const RUN_DATABASE = 'ci_9876543210_1';
 const SYSTEM_IDENTIFIER = '7412345678901234567';
@@ -430,6 +431,21 @@ describe('openCiKnex', () => {
       expect(connection.password).toBe('ci');
       expect(config.version).toBe(CI_KNEX_SERVER_VERSION);
       expect(typeof config.pool?.afterCreate).toBe('function');
+    } finally {
+      await handle.destroy();
+    }
+  });
+
+  it('migrates in empty-database order, not from the migrations directory', async () => {
+    const handle = openCiKnex(target);
+    const migrations = handle.database.client.config.migrations;
+
+    try {
+      expect(migrations?.directory).toBeUndefined();
+      expect(migrations?.tableName).toBe('knex_migrations');
+      expect(await migrations?.migrationSource?.getMigrations([])).toEqual(
+        await emptyDatabaseMigrationSource().getMigrations([])
+      );
     } finally {
       await handle.destroy();
     }

@@ -11,6 +11,7 @@ import {
   openVerifiedCiDatabase,
   verifyEachConnection,
 } from './ciDatabaseGuard';
+import { emptyDatabaseMigrationSource } from './ciMigrationOrder';
 
 export interface CiMigrationHandle extends CiDatabaseHandle {
   migrateToLatest(): Promise<number>;
@@ -28,6 +29,10 @@ export function openCiKnex(target: CiServiceTarget): CiKnexHandle {
     connection: target.connection,
     version: CI_KNEX_SERVER_VERSION,
     pool: { ...KnexConfig.pool, afterCreate: verifyEachConnection(target) },
+    migrations: {
+      tableName: KnexConfig.migrations?.tableName,
+      migrationSource: emptyDatabaseMigrationSource(),
+    },
   });
   return {
     database,
