@@ -18,6 +18,7 @@ import { IEmailService } from '../services/EmailService/EmailService';
 import UsersRepository from '../data_layer/UsersRepository';
 import {
   ConversionChildCrashedError,
+  NOTION_RESUMING_REASON,
   WORKER_INTERRUPTED_REASON,
 } from '../lib/workerTermination';
 import { CONVERSION_PROCESS_CRASHED_REASON } from '../usecases/jobs/jobFailureReason';
@@ -782,6 +783,68 @@ describe('NotionController', () => {
 
         expect(queued).not.toHaveProperty('wallSplitArm');
       });
+
+      it('asks a job in an arm to start over after a pool drain, since the job row does not keep the arm', async () => {
+        splitFlag(true);
+        setupConvertMocks();
+        req.headers = { 'user-agent': BROWSER };
+        res.locals = { owner: '42' };
+        const updateJobStatus = vi.fn().mockResolvedValue(undefined);
+        (JobRepository as unknown as Mock).mockImplementation(function () {
+          return { updateJobStatus };
+        });
+        vi.spyOn(console, 'info').mockImplementation(() => undefined);
+        (runConversion as Mock).mockRejectedValue(
+          new Error('Terminating worker thread')
+        );
+
+        await controller.convert(
+          req as express.Request,
+          res as express.Response
+        );
+        await new Promise((resolve) => setTimeout(resolve, 10));
+
+        expect(updateJobStatus).toHaveBeenCalledWith(
+          'page-abc',
+          '42',
+          'interrupted',
+          WORKER_INTERRUPTED_REASON
+        );
+      });
+
+      it.each([
+        ['a native app job', NATIVE_APP, {}],
+        ['a paying browser job', BROWSER, { subscriber: true }],
+      ])(
+        'marks %s the pool drain interrupted to start again on its own',
+        async (_label, userAgent, locals) => {
+          splitFlag(true);
+          setupConvertMocks();
+          req.headers = { 'user-agent': userAgent };
+          res.locals = { owner: '42', ...locals };
+          const updateJobStatus = vi.fn().mockResolvedValue(undefined);
+          (JobRepository as unknown as Mock).mockImplementation(function () {
+            return { updateJobStatus };
+          });
+          vi.spyOn(console, 'info').mockImplementation(() => undefined);
+          (runConversion as Mock).mockRejectedValue(
+            new Error('Terminating worker thread')
+          );
+
+          await controller.convert(
+            req as express.Request,
+            res as express.Response
+          );
+          await new Promise((resolve) => setTimeout(resolve, 10));
+
+          expect(updateJobStatus).toHaveBeenCalledWith(
+            'page-abc',
+            '42',
+            'interrupted',
+            NOTION_RESUMING_REASON
+          );
+        }
+      );
     });
 
     it('emits upload_started so the Notion path enters the upload→download funnel', async () => {
@@ -953,8 +1016,7 @@ describe('NotionController', () => {
       consoleErrorSpy.mockRestore();
     });
 
-    it('marks the job interrupted when the worker is killed by a pool drain', async () => {
-      setupConvertMocks();
+    async function drainInterruptedReason(): Promise<unknown> {
       const updateJobStatus = vi.fn().mockResolvedValue(undefined);
       (JobRepository as unknown as Mock).mockImplementation(function () {
         return {
@@ -971,16 +1033,36 @@ describe('NotionController', () => {
       await controller.convert(req as express.Request, res as express.Response);
 
       expect(res.status).toHaveBeenCalledWith(202);
-
       await new Promise((resolve) => setTimeout(resolve, 10));
+      consoleInfoSpy.mockRestore();
       expect(updateJobStatus).toHaveBeenCalledWith(
         'page-abc',
         'owner1',
         'interrupted',
-        WORKER_INTERRUPTED_REASON
+        expect.any(String)
       );
-      consoleInfoSpy.mockRestore();
+      return updateJobStatus.mock.calls[0][3];
+    }
+
+    it('marks a page the pool drain interrupted to start again on its own', async () => {
+      setupConvertMocks();
+
+      expect(await drainInterruptedReason()).toBe(NOTION_RESUMING_REASON);
     });
+
+    it.each([
+      ['a chosen front field', { frontField: 'Term' }],
+      ['a chosen back field', { backField: 'Definition' }],
+      ['a rescue rule', { rescueRule: 'paragraphs' }],
+    ])(
+      'asks the user to start over when the drained request had %s, which the job row does not keep',
+      async (_label, extra) => {
+        setupConvertMocks();
+        req.body = { ...req.body, ...extra };
+
+        expect(await drainInterruptedReason()).toBe(WORKER_INTERRUPTED_REASON);
+      }
+    );
 
     it('marks the job failed and tracks the loss when the conversion process crashes', async () => {
       setupConvertMocks();
