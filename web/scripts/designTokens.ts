@@ -193,6 +193,14 @@ export function parseThemeTokens(css: string): ThemeTokens[] {
     while ((match = tokenRe.exec(block[1])) !== null) {
       tokens[match[1]] = match[2].trim();
     }
+    // A token may alias another in the same block (var(--x)); resolve it
+    // so the contrast audit sees the colour the browser will use.
+    for (const [name, value] of Object.entries(tokens)) {
+      const alias = /^var\((--[\w-]+)\)$/.exec(value);
+      if (alias && tokens[alias[1]] != null) {
+        tokens[name] = tokens[alias[1]];
+      }
+    }
     results.push({ theme, tokens });
   }
   return results;
