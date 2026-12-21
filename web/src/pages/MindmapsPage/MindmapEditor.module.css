@@ -191,8 +191,6 @@
   font-size: var(--text-xs);
   font-weight: var(--font-medium);
   color: var(--color-text-tertiary);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
   margin: 0.75rem 0 0.125rem;
 }
 
