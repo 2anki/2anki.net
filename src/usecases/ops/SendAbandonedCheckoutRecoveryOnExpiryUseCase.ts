@@ -4,22 +4,67 @@ import type {
   CheckoutRecoveryDetails,
   IAbandonedCheckoutRecoveryRepository,
 } from '../../data_layer/AbandonedCheckoutRecoveryRepository';
+import type { IUserPassRepository } from '../../data_layer/UserPassRepository';
 import type { IEmailService } from '../../services/EmailService/EmailService';
 import type { EventsSink } from '../../services/events/EventsSink';
+import { normalizeEmail } from '../../lib/email/isValidEmailShape';
+import { errorName } from '../../lib/log/errorName';
 
 const RECENT_SEND_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
+const USER_ID_SHAPE = /^[1-9]\d*$/;
+
+export interface ActivePassHolderLookup {
+  users: {
+    getById(id: string): Promise<{ email: string } | null | undefined>;
+  };
+  passes: Pick<IUserPassRepository, 'findActive'>;
+}
 
 export class SendAbandonedCheckoutRecoveryOnExpiryUseCase {
   constructor(
     private readonly repository: IAbandonedCheckoutRecoveryRepository,
     private readonly emailService: IEmailService,
-    private readonly eventsSink?: Pick<EventsSink, 'record'>
+    private readonly eventsSink?: Pick<EventsSink, 'record'>,
+    private readonly passHolders?: ActivePassHolderLookup
   ) {}
+
+  private async isSignedInActivePassHolder(
+    sessionId: string,
+    email: string,
+    sessionMetadata: Record<string, string> | null
+  ): Promise<boolean> {
+    if (this.passHolders == null || sessionMetadata == null) return false;
+    const isPassCheckout = sessionMetadata.pass_kind != null;
+    const buyerAuthenticated = sessionMetadata.pass_buyer_authenticated === '1';
+    const userId = sessionMetadata.user_id;
+    if (!isPassCheckout || !buyerAuthenticated) return false;
+    if (userId == null || !USER_ID_SHAPE.test(userId)) return false;
+
+    try {
+      const user = await this.passHolders.users.getById(userId);
+      const accountEmail = normalizeEmail(user?.email);
+      if (accountEmail == null || accountEmail !== normalizeEmail(email)) {
+        return false;
+      }
+      const activePass = await this.passHolders.passes.findActive(
+        Number(userId),
+        new Date()
+      );
+      return activePass != null;
+    } catch (error) {
+      console.warn('checkout.session.expired.pass_holder_lookup_failed', {
+        session_id_hash: hashToken(sessionId),
+        error: errorName(error),
+      });
+      return false;
+    }
+  }
 
   async execute(
     sessionId: string,
     email: string | null,
-    recovery: CheckoutRecoveryDetails | null = null
+    recovery: CheckoutRecoveryDetails | null = null,
+    sessionMetadata: Record<string, string> | null = null
   ): Promise<void> {
     if (email == null) {
       console.warn('checkout.session.expired.no_email', {
@@ -45,6 +90,18 @@ export class SendAbandonedCheckoutRecoveryOnExpiryUseCase {
       await this.repository.hasLifetimeOrActiveSubscription(email);
     if (alreadyPaying) {
       console.info('checkout.session.expired.already_paying', {
+        session_id_hash: hashToken(sessionId),
+      });
+      return;
+    }
+
+    const activePassHolder = await this.isSignedInActivePassHolder(
+      sessionId,
+      email,
+      sessionMetadata
+    );
+    if (activePassHolder) {
+      console.info('checkout.session.expired.active_pass', {
         session_id_hash: hashToken(sessionId),
       });
       return;
