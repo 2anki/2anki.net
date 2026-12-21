@@ -150,6 +150,52 @@ read_window() {
     | sort
 }
 
+read_headers() {
+  local start="$1"
+  shift
+  if [ "$#" -eq 0 ]; then
+    return 0
+  fi
+  local file
+  for file in "$@"; do
+    awk -v s="$start" '
+      function flush() {
+        if (pending != "") {
+          print pending
+          if (repo != "") print "\001" repo
+          else if (first != "") print "\001" first
+        }
+        pending = ""
+        first = ""
+        repo = ""
+      }
+      /^[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]T[0-9][0-9]:[0-9][0-9]/ {
+        rest = $0
+        sub(/^[^ \t]*[ \t]?/, "", rest)
+        if (rest ~ /^[ \t]/) {
+          if (pending != "" && rest ~ /^[ \t]+at /) {
+            sub(/^[ \t]+/, "", rest)
+            if (first == "") first = rest
+            if (repo == "" && rest ~ /\// && rest !~ /node_modules\/|node:|\(internal\//) repo = rest
+          }
+        } else {
+          flush()
+          if (substr($0, 1, length(s)) >= s) pending = $0
+        }
+      }
+      END { flush() }
+    ' < "$file"
+  done
+}
+
+join_frames() {
+  awk '
+    substr($0, 1, 1) == "\001" { if (have) line = line " | " substr($0, 2); next }
+    { if (have) print line; line = substr($0, 1, 140); have = 1 }
+    END { if (have) print line }
+  '
+}
+
 count_matching() {
   grep -ac "$@" || true
 }
@@ -182,6 +228,7 @@ main() {
   shopt -u nullglob
   read_window "$since" ${out_files[@]+"${out_files[@]}"} > "$work/out"
   read_window "$since" ${error_files[@]+"${error_files[@]}"} > "$work/error"
+  read_headers "$since" ${error_files[@]+"${error_files[@]}"} > "$work/error-headers"
   sort -m "$work/out" "$work/error" > "$work/all"
 
   out_lines=$(wc -l < "$work/out" | tr -d ' ')
@@ -211,7 +258,7 @@ main() {
   perl "$filter" status-mix < "$work/out" | sort | uniq -c
 
   echo "== error log, collapsed (top 30)"
-  perl "$filter" message < "$work/error" | cut -c1-140 | sort | uniq -c | sort -rn | awk 'NR <= 30'
+  perl "$filter" message < "$work/error-headers" | join_frames | cut -c1-260 | sort | uniq -c | sort -rn | awk 'NR <= 30'
 
   echo "== checkout, pass, webhook and credit events"
   perl "$filter" events < "$work/all" | sort | uniq -c | sort -rn | awk 'NR <= 25'
