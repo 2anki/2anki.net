@@ -3,6 +3,8 @@ import { useTranslation } from 'react-i18next';
 import styles from './ConvertHubPage.module.css';
 import { CONVERT_HUB_GROUPS } from './convertHubGroups';
 import { canonicalUrl } from '../../lib/seo/canonicalUrl';
+import { useCanonicalLink } from '../../lib/seo/useCanonicalLink';
+import { useOgUrlMeta } from '../../lib/seo/useOgUrlMeta';
 
 function groupKey(heading: string): string {
   return heading.toLowerCase().replace(/\s+/g, '-');
@@ -18,16 +20,16 @@ const SUBHEAD =
 function ConvertHubPage() {
   const { t } = useTranslation('landing');
   const canonical = canonicalUrl('/convert');
+  useCanonicalLink(canonical);
+  useOgUrlMeta(canonical);
 
   return (
     <div className={styles.page}>
       <Helmet>
         <title>{TITLE}</title>
         <meta name="description" content={DESCRIPTION} />
-        <link rel="canonical" href={canonical} />
         <meta property="og:title" content={TITLE} />
         <meta property="og:description" content={DESCRIPTION} />
-        <meta property="og:url" content={canonical} />
         <meta property="og:type" content="website" />
         <meta name="twitter:title" content={TITLE} />
         <meta name="twitter:description" content={DESCRIPTION} />

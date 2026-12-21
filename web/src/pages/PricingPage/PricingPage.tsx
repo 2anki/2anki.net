@@ -13,6 +13,8 @@ import { purchaseConflictMessage } from '../../lib/checkout/purchaseConflictMess
 import { useCardUsage } from '../../lib/hooks/useCardUsage';
 import { mayHaveLapsedPayment } from '../../lib/hooks/useLapsedPayment';
 import { usePricingOrderVariant } from '../../lib/hooks/usePricingOrderVariant';
+import { canonicalUrl } from '../../lib/seo/canonicalUrl';
+import { useCanonicalLink } from '../../lib/seo/useCanonicalLink';
 import { ComparisonTable } from './components/ComparisonTable';
 import { FeatureGrid } from './components/FeatureGrid';
 import {
@@ -64,6 +66,7 @@ export default function PricingPage({
   signupCountry,
   entitlement,
 }: Readonly<PricingPageProps>) {
+  useCanonicalLink(canonicalUrl('/pricing'));
   const { t, i18n } = useTranslation();
   const isUS = signupCountry === 'US';
   const [conflict, setConflict] = useState<CheckoutConflict | null>(null);
@@ -535,9 +538,6 @@ export default function PricingPage({
           <p className={styles.intro}>
             {isUS ? t('pricing.introUS') : t('pricing.introDefault')}
           </p>
-        )}
-        {!minimalHeader && (
-          <p className={styles.socialProof}>{t('pricing.socialProof')}</p>
         )}
       </div>
 

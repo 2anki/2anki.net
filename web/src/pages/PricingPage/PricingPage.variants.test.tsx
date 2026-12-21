@@ -188,7 +188,7 @@ describe.each(VARIANTS)(
     it('sends a Pro click to the same event and checkout', async () => {
       renderPricing(true);
       fireEvent.click(
-        screen.getByRole('button', { name: 'Get Pro — billed monthly' })
+        screen.getByRole('button', { name: 'Get Pro, billed monthly' })
       );
       expect(track).toHaveBeenCalledWith('paywall_upgrade_clicked', {
         surface: 'pricing_page',

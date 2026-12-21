@@ -9,6 +9,8 @@ import { ErrorHandlerType } from '../../components/errors/helpers/getErrorMessag
 import { track } from '../../lib/analytics/track';
 import { landingViewProps } from '../../lib/adClick';
 import { canonicalUrl } from '../../lib/seo/canonicalUrl';
+import { useCanonicalLink } from '../../lib/seo/useCanonicalLink';
+import { useOgUrlMeta } from '../../lib/seo/useOgUrlMeta';
 import { useAppLanguage } from '../../lib/i18n/useAppLanguage';
 import { AnswerFigure } from './AnswerFigures';
 import { ANSWERS_PAGES } from './answersConfig';
@@ -34,15 +36,18 @@ function AnswersPage({ setErrorMessage }: Readonly<Props>) {
     track('landing_page_viewed', landingViewProps(`/answers/${config.slug}`));
   }, [config]);
 
+  const pageUrl =
+    config == null ? undefined : canonicalUrl(`/answers/${config.slug}`);
+  const canonical =
+    config?.canonicalPathname == null
+      ? pageUrl
+      : canonicalUrl(config.canonicalPathname);
+  useCanonicalLink(canonical);
+  useOgUrlMeta(pageUrl);
+
   if (config == null) {
     return <NotFoundPage />;
   }
-
-  const pageUrl = canonicalUrl(`/answers/${config.slug}`);
-  const canonical =
-    config.canonicalPathname == null
-      ? pageUrl
-      : canonicalUrl(config.canonicalPathname);
 
   const articleJsonLd = buildArticleJsonLd(config);
   const faqJsonLd = buildFaqJsonLd(config);
@@ -52,10 +57,8 @@ function AnswersPage({ setErrorMessage }: Readonly<Props>) {
       <Helmet>
         <title>{config.title}</title>
         <meta name="description" content={config.description} />
-        <link rel="canonical" href={canonical} />
         <meta property="og:title" content={config.title} />
         <meta property="og:description" content={config.description} />
-        <meta property="og:url" content={pageUrl} />
         <meta property="og:type" content="article" />
         <script type="application/ld+json">{articleJsonLd}</script>
         {faqJsonLd && <script type="application/ld+json">{faqJsonLd}</script>}

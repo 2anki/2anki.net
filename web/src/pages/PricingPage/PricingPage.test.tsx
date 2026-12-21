@@ -12,6 +12,11 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 import PricingPage from './PricingPage';
 import { getSubscriptionStatus } from '../../lib/backend/getSubscriptionStatus';
+import { canonicalUrl } from '../../lib/seo/canonicalUrl';
+import {
+  canonicalHrefs,
+  withPrerenderedCanonical,
+} from '../../test/prerenderedCanonical';
 
 const mockStartPassCheckout = vi.fn();
 const mockStartUnlimitedCheckout = vi.fn();
@@ -228,7 +233,7 @@ describe('PricingPage layout', () => {
 
   it('shows the Pay once section label', () => {
     renderAt('/pricing');
-    expect(screen.getByText('Pay once — no subscription')).toBeInTheDocument();
+    expect(screen.getByText('Pay once, no subscription')).toBeInTheDocument();
   });
 
   it('shows the subscription section label', () => {
@@ -238,7 +243,7 @@ describe('PricingPage layout', () => {
 
   it('leads with the pay-once passes above the monthly plans', () => {
     renderAt('/pricing');
-    const passLabel = screen.getByText('Pay once — no subscription');
+    const passLabel = screen.getByText('Pay once, no subscription');
     const monthlyLabel = screen.getByText('Prefer a subscription?');
     expect(
       passLabel.compareDocumentPosition(monthlyLabel) &
@@ -250,7 +255,7 @@ describe('PricingPage layout', () => {
     mockPricingVariant.current = 'unlimited-first';
     renderAt('/pricing');
     const monthlyLabel = screen.getByText('Prefer a subscription?');
-    const passLabel = screen.getByText('Pay once — no subscription');
+    const passLabel = screen.getByText('Pay once, no subscription');
     expect(
       monthlyLabel.compareDocumentPosition(passLabel) &
         Node.DOCUMENT_POSITION_FOLLOWING
@@ -262,8 +267,13 @@ describe('PricingPage layout', () => {
     mockPricingVariant.current = 'unlimited-first';
     renderAt('/pricing');
     expect(screen.getByRole('heading', { level: 1 })).toBeInTheDocument();
-    expect(screen.getByText(/no account needed to start/)).toBeInTheDocument();
+    expect(screen.getByText(/No account needed to start/)).toBeInTheDocument();
     expect(screen.queryByText('Plans')).not.toBeInTheDocument();
+  });
+
+  it('makes no unverifiable learner-count claim', () => {
+    renderAt('/pricing');
+    expect(screen.queryByText(/learners worldwide/i)).not.toBeInTheDocument();
   });
 
   it('drops the kicker, intro, and social proof in the minimal variant', () => {
@@ -274,7 +284,7 @@ describe('PricingPage layout', () => {
       screen.queryByText('Trusted by 19,000+ learners worldwide')
     ).not.toBeInTheDocument();
     expect(
-      screen.queryByText(/no account needed to start/)
+      screen.queryByText(/No account needed to start/)
     ).not.toBeInTheDocument();
     expect(
       screen.getByRole('button', { name: /^Get Day Pass · / })
@@ -303,7 +313,7 @@ describe('PricingPage layout', () => {
       'cardPro'
     );
     expect(screen.queryByText('Plans')).not.toBeInTheDocument();
-    const passLabel = screen.getByText('Pay once — no subscription');
+    const passLabel = screen.getByText('Pay once, no subscription');
     const monthlyLabel = screen.getByText('Prefer a subscription?');
     expect(
       passLabel.compareDocumentPosition(monthlyLabel) &
@@ -337,7 +347,7 @@ describe('PricingPage layout', () => {
     mockPricingVariant.current = 'sellers-first';
     renderAt('/pricing');
     expect(
-      screen.queryByText('Pay once — no subscription')
+      screen.queryByText('Pay once, no subscription')
     ).not.toBeInTheDocument();
     expect(
       screen.queryByText('Prefer a subscription?')
@@ -346,10 +356,10 @@ describe('PricingPage layout', () => {
 
   it('shows the risk-reversal reassurance strip', () => {
     renderAt('/pricing');
-    expect(screen.getByText('Cancel anytime — one click')).toBeInTheDocument();
+    expect(screen.getByText('Cancel anytime in one click')).toBeInTheDocument();
     expect(
       screen.getByText(
-        'Your decks are yours — native .apkg, works in any Anki client'
+        'Your decks are yours: native .apkg that works in any Anki client'
       )
     ).toBeInTheDocument();
   });
@@ -587,7 +597,7 @@ describe('PricingPage internal event tracking', () => {
 
     renderAt('/pricing', { isLoggedIn: true });
     fireEvent.click(
-      screen.getByRole('button', { name: 'Get Pro — billed monthly' })
+      screen.getByRole('button', { name: 'Get Pro, billed monthly' })
     );
 
     await waitFor(() => {
@@ -628,7 +638,7 @@ describe('PricingPage duplicate-purchase conflict', () => {
     });
     renderAt('/pricing', { isLoggedIn: true });
     fireEvent.click(
-      screen.getByRole('button', { name: 'Get Pro — billed monthly' })
+      screen.getByRole('button', { name: 'Get Pro, billed monthly' })
     );
     const alert = await screen.findByRole('alert');
     expect(alert.textContent).toContain(
@@ -663,7 +673,7 @@ describe('PricingPage with an unpaid earlier plan', () => {
     renderAt('/pricing', { isLoggedIn: true });
 
     fireEvent.click(
-      screen.getByRole('button', { name: 'Get Pro — billed monthly' })
+      screen.getByRole('button', { name: 'Get Pro, billed monthly' })
     );
 
     expect(
@@ -696,7 +706,7 @@ describe('PricingPage with an unpaid earlier plan', () => {
     renderAt('/pricing', { isLoggedIn: true });
 
     fireEvent.click(
-      screen.getByRole('button', { name: 'Get Pro — billed monthly' })
+      screen.getByRole('button', { name: 'Get Pro, billed monthly' })
     );
     fireEvent.click(
       await screen.findByRole('button', { name: 'End it and switch to Pro' })
@@ -723,7 +733,7 @@ describe('PricingPage with an unpaid earlier plan', () => {
     renderAt('/pricing', { isLoggedIn: true });
 
     fireEvent.click(
-      screen.getByRole('button', { name: 'Get Pro — billed monthly' })
+      screen.getByRole('button', { name: 'Get Pro, billed monthly' })
     );
 
     expect(
@@ -740,7 +750,7 @@ describe('PricingPage with an unpaid earlier plan', () => {
     renderAt('/pricing', { isLoggedIn: true });
 
     fireEvent.click(
-      screen.getByRole('button', { name: 'Get Pro — billed monthly' })
+      screen.getByRole('button', { name: 'Get Pro, billed monthly' })
     );
 
     const alert = await screen.findByRole('alert');
@@ -833,7 +843,7 @@ describe('PricingPage anonymous upgrade-click tracking', () => {
 
     renderAt('/pricing', { isLoggedIn: false });
     fireEvent.click(
-      screen.getByRole('button', { name: 'Get Pro — billed monthly' })
+      screen.getByRole('button', { name: 'Get Pro, billed monthly' })
     );
 
     expect(trackMock).toHaveBeenCalledWith('paywall_upgrade_clicked', {
@@ -1012,7 +1022,7 @@ describe('PricingPage Pro billing toggle', () => {
 
     renderAt('/pricing', { isLoggedIn: true });
     fireEvent.click(
-      screen.getByRole('button', { name: 'Get Pro — billed monthly' })
+      screen.getByRole('button', { name: 'Get Pro, billed monthly' })
     );
 
     await waitFor(() => {
@@ -1037,7 +1047,7 @@ describe('PricingPage Pro billing toggle', () => {
     renderAt('/pricing', { isLoggedIn: true });
     fireEvent.click(screen.getByRole('radio', { name: 'Yearly · save 33%' }));
     fireEvent.click(
-      screen.getByRole('button', { name: 'Get Pro — billed yearly' })
+      screen.getByRole('button', { name: 'Get Pro, billed yearly' })
     );
 
     await waitFor(() => {
@@ -1057,7 +1067,7 @@ describe('PricingPage Pro billing toggle', () => {
     });
     renderAt('/pricing', { isLoggedIn: false });
     fireEvent.click(
-      screen.getByRole('button', { name: 'Get Pro — billed monthly' })
+      screen.getByRole('button', { name: 'Get Pro, billed monthly' })
     );
     expect(globalThis.location.href).toBe(
       `/login?redirect=${encodeURIComponent('/pricing')}`
@@ -1413,4 +1423,17 @@ describe('PricingPage seller disclosure link', () => {
       ).toHaveAttribute('href', '/tokushoho/');
     }
   );
+});
+
+describe('PricingPage canonical', () => {
+  withPrerenderedCanonical(canonicalUrl('/app'));
+
+  beforeEach(() => {
+    mockUseCardUsage.mockReturnValue(null);
+  });
+
+  it('owns one canonical, the pricing URL, over a stale prerendered one', () => {
+    renderAt('/pricing');
+    expect(canonicalHrefs()).toEqual(['https://2anki.net/pricing/']);
+  });
 });

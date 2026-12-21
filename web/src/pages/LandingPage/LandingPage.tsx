@@ -10,6 +10,8 @@ import { saveValueInLocalStorage } from '../../lib/data_layer/saveValueInLocalSt
 import { landingViewProps } from '../../lib/adClick';
 import { persistSignupOrigin } from '../../lib/signupOrigin';
 import { canonicalUrl } from '../../lib/seo/canonicalUrl';
+import { useCanonicalLink } from '../../lib/seo/useCanonicalLink';
+import { useOgUrlMeta } from '../../lib/seo/useOgUrlMeta';
 import { useAppLanguage } from '../../lib/i18n/useAppLanguage';
 import { usePassPrices } from '../../lib/hooks/usePassPrices';
 import { TrustNote } from '../../components/TrustNote/TrustNote';
@@ -98,7 +100,7 @@ function HeroAction({
         </a>
         <p className={styles.limitsLine}>
           {t('hero.freeQuota', {
-            defaultValue: 'Free · up to 1 000 cards per import',
+            defaultValue: 'Free for up to 1,000 cards per import',
           })}
         </p>
       </div>
@@ -163,6 +165,8 @@ function LandingPage({
 
   const pageUrl = canonicalUrl(copy.pathname);
   const canonical = canonicalUrl(copy.canonicalPathname ?? copy.pathname);
+  useCanonicalLink(canonical);
+  useOgUrlMeta(pageUrl);
   const registerHref = `/register?source=${encodeURIComponent(copy.pathname)}`;
   const pageKey = pageKeyFromPathname(copy.pathname);
 
@@ -176,10 +180,8 @@ function LandingPage({
       <Helmet>
         <title>{copy.title}</title>
         <meta name="description" content={copy.description} />
-        <link rel="canonical" href={canonical} />
         <meta property="og:title" content={copy.title} />
         <meta property="og:description" content={copy.description} />
-        <meta property="og:url" content={pageUrl} />
         <meta property="og:type" content="website" />
         <meta name="twitter:title" content={copy.title} />
         <meta name="twitter:description" content={copy.description} />

@@ -55,7 +55,7 @@
     "title": "What's new",
     "subtitle": "Everything we've shipped, newest first.",
     "ratingPrompt": "How's 2anki working for you?",
-    "reportIssue": "Report an issue →",
+    "reportIssue": "Report an issue",
     "empty": "Nothing shipped yet.",
     "badgeNew": "New",
     "badgeFix": "Fix",

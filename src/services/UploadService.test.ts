@@ -3174,6 +3174,7 @@ describe('UploadService.handleSyncUpload — card-limit enforcement', () => {
       });
 
       it.fails.each(arms)(
+        // https://github.com/2anki/2anki.net/issues/5774
         // Known bug, fix not shipped: the losing call reports only its cut count.
         'tells the call that got no cards that all of its deck is held in %s',
         (_arm, owner) => {
@@ -3184,6 +3185,7 @@ describe('UploadService.handleSyncUpload — card-limit enforcement', () => {
       );
 
       it.fails(
+        // https://github.com/2anki/2anki.net/issues/5776
         // Known bug, fix not shipped: the cut count always fits after the reset.
         'says a deck over the free monthly limit will not fit after the reset in the test arm',
         () => {
@@ -3194,6 +3196,7 @@ describe('UploadService.handleSyncUpload — card-limit enforcement', () => {
       );
 
       it.fails(
+        // https://github.com/2anki/2anki.net/issues/5777
         // Known bug, fix not shipped: the cut count drops the over-limit sentence.
         'tells the test arm a deck this size is over the free monthly limit',
         () => {
@@ -3459,6 +3462,7 @@ describe('UploadService.handleSyncUpload — card-limit enforcement', () => {
         });
 
         it.fails.each(arms)(
+          // https://github.com/2anki/2anki.net/issues/5774
           // Known bug, fix not shipped: the recount refusal carries only the cut count.
           'tells the call refused at the count that all of its deck is held in %s',
           (_arm, owner) => {
@@ -3469,6 +3473,7 @@ describe('UploadService.handleSyncUpload — card-limit enforcement', () => {
         );
 
         it.fails(
+          // https://github.com/2anki/2anki.net/issues/5775
           // Known bug, fix not shipped: the saved plan hold records only the cut count.
           'saves the whole deck for a plan when the count refuses the call',
           () => {
@@ -3480,6 +3485,7 @@ describe('UploadService.handleSyncUpload — card-limit enforcement', () => {
         );
 
         it.fails(
+          // https://github.com/2anki/2anki.net/issues/5776
           // Known bug, fix not shipped: the cut count always fits after the reset.
           'says a deck over the free monthly limit will not fit after the reset in the test arm',
           () => {
@@ -3581,6 +3587,7 @@ describe('UploadService.handleSyncUpload — card-limit enforcement', () => {
         });
 
         it.fails(
+          // https://github.com/2anki/2anki.net/issues/5774
           // Known bug, fix not shipped: the held second call carries only the cut count.
           'tells the second call that all of its deck is held',
           () => {
@@ -3591,6 +3598,7 @@ describe('UploadService.handleSyncUpload — card-limit enforcement', () => {
         );
 
         it.fails(
+          // https://github.com/2anki/2anki.net/issues/5775
           // Known bug, fix not shipped: the saved plan hold records only the cut count.
           'saves the whole deck for a plan when the second call is held',
           () => {

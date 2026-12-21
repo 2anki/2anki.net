@@ -78,7 +78,7 @@ describe('UploadPage how it works before Make better decks', () => {
     try {
       renderPage();
       const link = screen.getByRole('link', {
-        name: 'On iPhone or iPad? Build decks on your device with the 2anki app →',
+        name: 'On iPhone or iPad? Build decks on your device with the 2anki app',
       });
       expect(link).toHaveAttribute('href', '/app/');
       fireEvent.click(link);
@@ -104,7 +104,7 @@ describe('UploadPage how it works before Make better decks', () => {
         const step = screen.getByText('Open in Anki').parentElement!;
         expect(
           within(step).getByRole('link', {
-            name: 'On iPhone or iPad? Build decks on your device with the 2anki app →',
+            name: 'On iPhone or iPad? Build decks on your device with the 2anki app',
           })
         ).toHaveAttribute('href', '/app/');
       } finally {

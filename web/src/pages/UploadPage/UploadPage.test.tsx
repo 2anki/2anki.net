@@ -17,6 +17,11 @@ import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 
 import i18n from '../../lib/i18n';
 import { formatGiftDate } from '../../components/AiGift/formatGiftDate';
+import { canonicalUrl } from '../../lib/seo/canonicalUrl';
+import {
+  canonicalHrefs,
+  withPrerenderedCanonical,
+} from '../../test/prerenderedCanonical';
 import { UploadPage } from './UploadPage';
 import pageStyles from './UploadPage.module.css';
 import giftCardStyles from './components/AiGiftUploadCard/AiGiftUploadCard.module.css';
@@ -2370,5 +2375,14 @@ describe('UploadPage gift card frame', () => {
     const card = screen.getByTestId('upload-card');
     expect(card).toHaveClass(giftCardStyles.passThrough);
     expect(card).not.toHaveClass(giftCardStyles.card);
+  });
+});
+
+describe('UploadPage canonical', () => {
+  withPrerenderedCanonical(canonicalUrl('/app'));
+
+  it('owns one canonical, the upload URL, over a stale prerendered one', () => {
+    renderPage();
+    expect(canonicalHrefs()).toEqual(['https://2anki.net/upload/']);
   });
 });
