@@ -52,6 +52,18 @@ describe('leaving a prerendered page before its lazy page mounts', () => {
     },
     20000
   );
+
+  it('drops the prerendered canonical when the next page sets none', async () => {
+    window.history.replaceState(null, '', '/pricing');
+    render(<App />);
+    expect(canonicalHrefs()).toEqual(['https://2anki.net/pricing/']);
+
+    navigateInApp('/login');
+
+    await waitFor(() => expect(canonicalHrefs()).toEqual([]), {
+      timeout: 15000,
+    });
+  }, 20000);
 });
 
 describe('leaving a prerendered Helmet page', () => {
