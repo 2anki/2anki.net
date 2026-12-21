@@ -97,7 +97,8 @@ const WebhooksRouter = () => {
     new SendAbandonedCheckoutRecoveryOnExpiryUseCase(
       new AbandonedCheckoutRecoveryRepository(database),
       getDefaultEmailService(),
-      getEventsSink()
+      getEventsSink(),
+      { users: usersRepository, passes: new UserPassRepository(database) }
     );
   const recordErrorUseCase = new RecordUserVisibleErrorUseCase(
     new UserVisibleErrorsRepository(database)
@@ -882,7 +883,8 @@ const WebhooksRouter = () => {
             sessionEmail,
             recoveryUrl == null
               ? null
-              : { url: recoveryUrl, expiresAt: recoveryExpiresAt }
+              : { url: recoveryUrl, expiresAt: recoveryExpiresAt },
+            expiredSession.metadata ?? null
           );
           break;
         }
