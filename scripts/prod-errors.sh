@@ -150,6 +150,27 @@ read_window() {
     | sort
 }
 
+read_headers() {
+  local start="$1"
+  shift
+  if [ "$#" -eq 0 ]; then
+    return 0
+  fi
+  local file
+  for file in "$@"; do
+    awk -v s="$start" '
+      /^[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]T[0-9][0-9]:[0-9][0-9]/ {
+        rest = $0
+        sub(/^[^ ]* ?/, "", rest)
+        header = rest !~ /^[ \t]/
+        keep = header && substr($0, 1, length(s)) >= s
+        if (keep) print
+        next
+      }
+    ' "$file"
+  done
+}
+
 count_matching() {
   grep -ac "$@" || true
 }
@@ -182,6 +203,7 @@ main() {
   shopt -u nullglob
   read_window "$since" ${out_files[@]+"${out_files[@]}"} > "$work/out"
   read_window "$since" ${error_files[@]+"${error_files[@]}"} > "$work/error"
+  read_headers "$since" ${error_files[@]+"${error_files[@]}"} > "$work/error-headers"
   sort -m "$work/out" "$work/error" > "$work/all"
 
   out_lines=$(wc -l < "$work/out" | tr -d ' ')
@@ -211,7 +233,7 @@ main() {
   perl "$filter" status-mix < "$work/out" | sort | uniq -c
 
   echo "== error log, collapsed (top 30)"
-  perl "$filter" message < "$work/error" | cut -c1-140 | sort | uniq -c | sort -rn | awk 'NR <= 30'
+  perl "$filter" message < "$work/error-headers" | cut -c1-140 | sort | uniq -c | sort -rn | awk 'NR <= 30'
 
   echo "== checkout, pass, webhook and credit events"
   perl "$filter" events < "$work/all" | sort | uniq -c | sort -rn | awk 'NR <= 25'

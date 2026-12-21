@@ -294,5 +294,36 @@ class ArgumentTest(unittest.TestCase):
                 self.assertIn("usage:", out.stderr)
 
 
+class RecordGroupingTest(unittest.TestCase):
+    def test_collapsed_errors_count_each_record_by_its_header_line(self):
+        shared_frame = "    at runJob (/app/job.js:10:5)"
+        errors = [
+            f"{ts(5, 1)}: Error: alpha sync failed",
+            f"{ts(5, 1)}: {shared_frame}",
+            "    at untimestamped frame",
+            f"{ts(5, 1)}: Error: beta export failed",
+            f"{ts(5, 1)}: {shared_frame}",
+            "    at another untimestamped frame",
+            f"{ts(5, 2)}: Error: beta export failed",
+            f"{ts(5, 2)}: {shared_frame}",
+            f"{ts(1, 0)}: Error: before the window",
+            f"{ts(1, 0)}: {shared_frame}",
+            "    at stale frame",
+        ]
+        out = run("2026-01-31T10:05", out=[access(ts(5), "GET", "/", 200)], error=errors)
+
+        self.assertEqual(out.returncode, 0, out.stderr)
+        self.assertEqual(
+            section(out.stdout, "error log, collapsed"),
+            ["2 Error: beta export failed", "1 Error: alpha sync failed"],
+        )
+
+    def test_the_error_line_count_still_counts_every_timestamped_line(self):
+        errors = [f"{ts(5, 1)}: Error: alpha sync failed", f"{ts(5, 1)}:     at runJob (/app/job.js:10:5)"]
+        out = run("2026-01-31T10:05", out=[access(ts(5), "GET", "/", 200)], error=errors)
+
+        self.assertIn("1 out lines, 2 error lines", out.stdout)
+
+
 if __name__ == "__main__":
     unittest.main()
