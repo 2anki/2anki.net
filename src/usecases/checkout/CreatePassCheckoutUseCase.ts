@@ -78,6 +78,9 @@ export class CreatePassCheckoutUseCase {
       }),
       anonIdConsentMetadata(input.anonIdTrackingAllowed === true)
     );
+    if (!isAnonymous && !isClaimed) {
+      metadata.pass_buyer_authenticated = '1';
+    }
 
     const sessionParams: StripeTypes.Checkout.SessionCreateParams = {
       mode: 'payment',
