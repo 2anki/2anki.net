@@ -75,6 +75,83 @@ describe('track (server helper)', () => {
     expect(getRecorded()).toHaveLength(0);
   });
 
+  describe('checkout_completed with long attribution props', () => {
+    const longClickId = 'c'.repeat(200);
+    const longUtm = 'u'.repeat(100);
+    const props = {
+      plan: '24h',
+      order_id: 'cs_test_123',
+      value_cents: 600,
+      currency: 'usd',
+      gclid: longClickId,
+      gbraid: longClickId,
+      wbraid: longClickId,
+      utm_source: longUtm,
+      utm_medium: longUtm,
+      utm_campaign: longUtm,
+    };
+
+    it('records the event without the campaign tags and keeps the click ids whole', () => {
+      track('checkout_completed', { userId: 42, props });
+      expect(getRecorded()).toHaveLength(1);
+      const recorded = (getRecorded()[0] as { props: Record<string, unknown> })
+        .props;
+      expect(JSON.stringify(recorded).length).toBeLessThanOrEqual(1024);
+      expect(recorded.gclid).toBe(longClickId);
+      expect(recorded).not.toHaveProperty('utm_source');
+      expect(recorded).not.toHaveProperty('utm_medium');
+      expect(recorded).not.toHaveProperty('utm_campaign');
+    });
+
+    it('cuts the click ids only when dropping the campaign tags is not enough', () => {
+      const hugeClickId = 'h'.repeat(700);
+      track('checkout_completed', {
+        userId: 42,
+        props: { ...props, gclid: hugeClickId },
+      });
+      const recorded = (getRecorded()[0] as { props: Record<string, unknown> })
+        .props;
+      expect(recorded.gclid).toBe(hugeClickId.slice(0, 100));
+      expect(recorded.gbraid).toBe(longClickId.slice(0, 100));
+    });
+
+    it('leaves the campaign tags alone when the props already fit', () => {
+      track('checkout_completed', {
+        userId: 42,
+        props: { plan: '24h', gclid: 'abc', utm_source: 'google' },
+      });
+      const recorded = (getRecorded()[0] as { props: Record<string, unknown> })
+        .props;
+      expect(recorded).toEqual({
+        plan: '24h',
+        gclid: 'abc',
+        utm_source: 'google',
+      });
+    });
+
+    it('keeps the short identifying props untouched', () => {
+      track('checkout_completed', { userId: 42, props });
+      const recorded = (getRecorded()[0] as { props: Record<string, unknown> })
+        .props;
+      expect(recorded).toMatchObject({
+        plan: '24h',
+        order_id: 'cs_test_123',
+        value_cents: 600,
+        currency: 'usd',
+      });
+    });
+
+    it('still drops the event when short props alone pass the cap', () => {
+      track('checkout_completed', { props: { plan: 'x'.repeat(1025) } });
+      expect(getRecorded()).toHaveLength(0);
+    });
+
+    it('leaves another event with the same oversized props dropped', () => {
+      track('conversion_succeeded', { props });
+      expect(getRecorded()).toHaveLength(0);
+    });
+  });
+
   it('falls back to null when userId and anonymousId are omitted', () => {
     track('deck_downloaded');
     const row = getRecorded()[0] as Record<string, unknown>;
