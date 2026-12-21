@@ -54,7 +54,10 @@ describe('unpack duration label around its deadline', () => {
   beforeEach(() => {
     fakes.length = 0;
     workspace = fs.mkdtempSync(path.join(os.tmpdir(), 'unpack-order-'));
-    fs.writeFileSync(path.join(workspace, 'upload-copy'), 'the uploaded archive');
+    fs.writeFileSync(
+      path.join(workspace, 'upload-copy'),
+      'the uploaded archive'
+    );
     fireDeadline = () => {
       throw new Error('deadline timer was not armed');
     };

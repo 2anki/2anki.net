@@ -76,7 +76,8 @@ export function logToolDuration(child: ChildProcess, name: ToolName): void {
         const closedAt = performance.now();
         const outcome = outcomeOf(child, code, signal);
         const runMs = elapsed(closedAt);
-        const exitMs = exitedAt === null ? runMs : Math.min(elapsed(exitedAt), runMs);
+        const exitMs =
+          exitedAt === null ? runMs : Math.min(elapsed(exitedAt), runMs);
         console.info(
           `[tool] name=${category} outcome=${outcome} run_ms=${runMs} exit_ms=${exitMs}`
         );

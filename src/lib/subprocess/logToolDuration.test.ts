@@ -43,7 +43,9 @@ describe('logToolDuration', () => {
     logToolDuration(child, 'pdfinfo');
     await closed(child);
     expect(lines()).toHaveLength(1);
-    expect(lines()[0]).toMatch(/^\[tool\] name=pdfinfo outcome=ok run_ms=\d+ exit_ms=\d+$/);
+    expect(lines()[0]).toMatch(
+      /^\[tool\] name=pdfinfo outcome=ok run_ms=\d+ exit_ms=\d+$/
+    );
   });
 
   it('logs outcome=failed for a non-zero exit', async () => {
@@ -51,7 +53,9 @@ describe('logToolDuration', () => {
     logToolDuration(child, 'tar');
     await closed(child);
     expect(lines()).toEqual([
-      expect.stringMatching(/^\[tool\] name=tar outcome=failed run_ms=\d+ exit_ms=\d+$/),
+      expect.stringMatching(
+        /^\[tool\] name=tar outcome=failed run_ms=\d+ exit_ms=\d+$/
+      ),
     ]);
   });
 
@@ -61,7 +65,9 @@ describe('logToolDuration', () => {
     child.kill('SIGKILL');
     await closed(child);
     expect(lines()).toEqual([
-      expect.stringMatching(/^\[tool\] name=soffice outcome=failed run_ms=\d+ exit_ms=\d+$/),
+      expect.stringMatching(
+        /^\[tool\] name=soffice outcome=failed run_ms=\d+ exit_ms=\d+$/
+      ),
     ]);
   });
 
@@ -71,11 +77,15 @@ describe('logToolDuration', () => {
     killOnTimeout(child, 'pdftoppm', 40);
     await closed(child);
     expect(lines()).toEqual([
-      expect.stringMatching(/^\[tool\] name=pdftoppm outcome=timeout run_ms=\d+ exit_ms=\d+$/),
+      expect.stringMatching(
+        /^\[tool\] name=pdftoppm outcome=timeout run_ms=\d+ exit_ms=\d+$/
+      ),
     ]);
     // the existing warning is still written, unchanged
     expect(warn).toHaveBeenCalledWith(
-      expect.stringMatching(/^\[subprocess\] pdftoppm pid=\d+ timed out after 0s, killing it$/)
+      expect.stringMatching(
+        /^\[subprocess\] pdftoppm pid=\d+ timed out after 0s, killing it$/
+      )
     );
   });
 
@@ -95,7 +105,9 @@ describe('logToolDuration', () => {
     fake.emit('close', 0, null);
     expect(kill).not.toHaveBeenCalled();
     expect(lines()).toEqual([
-      expect.stringMatching(/^\[tool\] name=pdfinfo outcome=ok run_ms=\d+ exit_ms=\d+$/),
+      expect.stringMatching(
+        /^\[tool\] name=pdfinfo outcome=ok run_ms=\d+ exit_ms=\d+$/
+      ),
     ]);
   });
 
@@ -115,7 +127,9 @@ describe('logToolDuration', () => {
     expect(seen[0].message).toBe(controlError.message);
     expect((seen[0] as NodeJS.ErrnoException).code).toBe('ENOENT');
     expect(lines()).toEqual([
-      expect.stringMatching(/^\[tool\] name=python_deck outcome=error run_ms=\d+ exit_ms=\d+$/),
+      expect.stringMatching(
+        /^\[tool\] name=python_deck outcome=error run_ms=\d+ exit_ms=\d+$/
+      ),
     ]);
   });
 
@@ -128,13 +142,18 @@ describe('logToolDuration', () => {
   });
 
   it('logs exactly one line when both exit and close fire', () => {
-    const fake = Object.assign(new EventEmitter(), {}) as unknown as ChildProcess;
+    const fake = Object.assign(
+      new EventEmitter(),
+      {}
+    ) as unknown as ChildProcess;
     logToolDuration(fake, 'pdfimages');
     fake.emit('exit', 0, null);
     fake.emit('close', 0, null);
     fake.emit('exit', 0, null);
     expect(lines()).toHaveLength(1);
-    expect(lines()[0]).toMatch(/^\[tool\] name=pdfimages outcome=ok run_ms=\d+ exit_ms=\d+$/);
+    expect(lines()[0]).toMatch(
+      /^\[tool\] name=pdfimages outcome=ok run_ms=\d+ exit_ms=\d+$/
+    );
   });
 
   it('measures run_ms with a monotonic clock', () => {
@@ -180,7 +199,8 @@ describe('logToolDuration', () => {
     // for end-of-input on fd 3, which only this test can send. So 'exit' is
     // observed first and 'close' cannot happen until the test releases it: no
     // wall-clock threshold, and the clock is driven by hand.
-    const grandchild = "process.stdin.resume();process.stdin.on('end',()=>process.exit(0))";
+    const grandchild =
+      "process.stdin.resume();process.stdin.on('end',()=>process.exit(0))";
     const script = `require('child_process').spawn(process.execPath,['-e',${JSON.stringify(
       grandchild
     )}],{stdio:[3,'inherit','inherit']}).unref();process.exit(0)`;
@@ -273,14 +293,21 @@ describe('logToolDuration', () => {
   });
 
   it('logs an unknown category as unknown and never echoes it', async () => {
-    for (const hostile of [`${SENTINEL} rm -rf`, 'constructor', '__proto__', 'pdfinfo\nfake']) {
+    for (const hostile of [
+      `${SENTINEL} rm -rf`,
+      'constructor',
+      '__proto__',
+      'pdfinfo\nfake',
+    ]) {
       const fake = new EventEmitter() as unknown as ChildProcess;
       logToolDuration(fake, hostile as ToolName);
       fake.emit('close', 0, null);
     }
     expect(lines()).toHaveLength(4);
     for (const l of lines()) {
-      expect(l).toMatch(/^\[tool\] name=unknown outcome=ok run_ms=\d+ exit_ms=\d+$/);
+      expect(l).toMatch(
+        /^\[tool\] name=unknown outcome=ok run_ms=\d+ exit_ms=\d+$/
+      );
     }
   });
 

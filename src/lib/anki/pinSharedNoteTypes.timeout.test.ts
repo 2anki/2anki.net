@@ -28,7 +28,11 @@ vi.mock('node:child_process', async (importOriginal) => {
   return {
     ...actual,
     spawn: vi.fn((...args: unknown[]) => {
-      if (String(args[1] && (args[1] as string[])[0]).includes('pin_shared_notetypes')) {
+      if (
+        String(args[1] && (args[1] as string[])[0]).includes(
+          'pin_shared_notetypes'
+        )
+      ) {
         const child = new FakeChild();
         fakes.push(child);
         return child;

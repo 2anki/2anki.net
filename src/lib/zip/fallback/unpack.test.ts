@@ -181,7 +181,9 @@ describe('unpack', () => {
     });
 
     it('reports the size-limit kill as a failure, not a timeout', async () => {
-      const tarPath = fakeTar('head -c 5000 /dev/zero > big.bin\nexec sleep 30');
+      const tarPath = fakeTar(
+        'head -c 5000 /dev/zero > big.bin\nexec sleep 30'
+      );
       const lines = await toolLines(() =>
         unpack(archive, workspace, limits({ tarPath, maxBytes: 1000 }))
       );
