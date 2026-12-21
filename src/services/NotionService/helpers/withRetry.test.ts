@@ -248,6 +248,17 @@ describe('withRetry', () => {
       expect(sleepFn).toHaveBeenCalledWith(7000);
     });
 
+    it('reads Retry-After from the Headers object a fetch response carries', async () => {
+      const sleepFn = vi.fn().mockResolvedValue(undefined);
+      const err = makeApiError(APIErrorCode.RateLimited, 429);
+      Object.assign(err, { headers: new Headers({ 'Retry-After': '4' }) });
+      const fn = vi.fn().mockRejectedValueOnce(err).mockResolvedValueOnce('ok');
+
+      await withRetry(fn, { maxAttempts: 3, baseDelayMs: 1000, sleepFn });
+
+      expect(sleepFn).toHaveBeenCalledWith(4000);
+    });
+
     it('falls through to exponential backoff when Retry-After header is missing', async () => {
       const sleepFn = vi.fn().mockResolvedValue(undefined);
       const err = makeApiError(APIErrorCode.RateLimited, 429);

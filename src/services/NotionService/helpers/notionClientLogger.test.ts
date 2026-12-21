@@ -18,12 +18,30 @@ describe('makeNotionClientLogger', () => {
     expect(base).not.toHaveBeenCalled();
   });
 
-  it('passes every other request failure through', () => {
+  it('logs a rate_limited request failure at debug, since withRetry reports the retry', () => {
     const base = vi.fn();
     const logger = makeNotionClientLogger(base);
     const extraInfo = {
       code: 'rate_limited',
       message: 'You have been rate limited. Please try again later.',
+      attempt: 0,
+    };
+
+    logger(LogLevel.WARN, 'request fail', extraInfo);
+
+    expect(base).toHaveBeenCalledWith(
+      LogLevel.DEBUG,
+      'request fail',
+      extraInfo
+    );
+  });
+
+  it('passes every other request failure through', () => {
+    const base = vi.fn();
+    const logger = makeNotionClientLogger(base);
+    const extraInfo = {
+      code: 'internal_server_error',
+      message: 'Something went wrong.',
     };
 
     logger(LogLevel.WARN, 'request fail', extraInfo);
