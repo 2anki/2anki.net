@@ -44,6 +44,13 @@ const mockedUpdateStoreSubscription = updateStoreSubscription as MockedFunction<
 >;
 const mockedStripe = getStripe() as any;
 
+// A partial Stripe subscription: only the fields the handler reads.
+function activeSubscription(id: string, customer: string) {
+  return { id, customer, status: 'active' } as unknown as Awaited<
+    ReturnType<typeof SubscriptionService.findActiveStripeSubscriptions>
+  >[number];
+}
+
 function mockResponse(owner?: string): express.Response {
   return {
     locals: { owner },
@@ -199,7 +206,7 @@ describe('handleUploadLimitError', () => {
       (UsersService as MockedClass<typeof UsersService>).prototype.getUserById =
         vi.fn().mockResolvedValue({ id: '1', email: 'user@example.com' });
       mockedFindActive.mockResolvedValue([
-        { id: 'sub_123', customer: 'cus_123', status: 'active' } as any,
+        activeSubscription('sub_123', 'cus_123'),
       ]);
       mockedStripe.customers.retrieve.mockResolvedValue({ id: 'cus_123' });
       const res = throwingResponse('owner-1');
@@ -411,8 +418,7 @@ describe('handleUploadLimitError', () => {
       consoleError.mockRestore();
     });
 
-    const sub = (id: string, customer: string) =>
-      ({ id, customer, status: 'active' }) as any;
+    const sub = activeSubscription;
 
     it('shows the limit wall when the owner has no user row, without a Stripe lookup', async () => {
       (UsersService as MockedClass<typeof UsersService>).prototype.getUserById =
