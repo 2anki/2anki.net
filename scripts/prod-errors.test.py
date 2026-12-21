@@ -315,8 +315,56 @@ class RecordGroupingTest(unittest.TestCase):
         self.assertEqual(out.returncode, 0, out.stderr)
         self.assertEqual(
             section(out.stdout, "error log, collapsed"),
-            ["2 Error: beta export failed", "1 Error: alpha sync failed"],
+            [
+                "2 Error: beta export failed | at runJob (/app/job.js:N:N)",
+                "1 Error: alpha sync failed | at runJob (/app/job.js:N:N)",
+            ],
         )
+
+    def test_one_message_from_two_call_sites_stays_two_lines(self):
+        errors = [
+            f"{ts(5, 1)}: Error: Request failed with status code 500",
+            f"{ts(5, 1)}:     at notionSync (/app/src/lib/notion.ts:10:5)",
+            f"{ts(5, 2)}: Error: Request failed with status code 500",
+            f"{ts(5, 2)}:     at stripeSync (/app/src/lib/stripe.ts:20:7)",
+        ]
+        out = run("2026-01-31T10:05", out=[access(ts(5), "GET", "/", 200)], error=errors)
+
+        self.assertEqual(out.returncode, 0, out.stderr)
+        self.assertCountEqual(
+            section(out.stdout, "error log, collapsed"),
+            [
+                "1 Error: Request failed with status code N | at notionSync (/app/src/lib/notion.ts:N:N)",
+                "1 Error: Request failed with status code N | at stripeSync (/app/src/lib/stripe.ts:N:N)",
+            ],
+        )
+
+    def test_a_header_with_no_frame_prints_alone(self):
+        errors = [f"{ts(5, 1)}: Error: no frame here", f"{ts(5, 2)}: Error: last line, no frame"]
+        out = run("2026-01-31T10:05", out=[access(ts(5), "GET", "/", 200)], error=errors)
+
+        self.assertCountEqual(
+            section(out.stdout, "error log, collapsed"),
+            ["1 Error: no frame here", "1 Error: last line, no frame"],
+        )
+
+    def test_counts_the_same_record_across_error_files(self):
+        record = [f"{ts(5, 1)}: Error: shared failure", f"{ts(5, 1)}:     at run (/app/run.js:1:1)"]
+        rotated = ("server-green-error.log", record)
+        out = run("2026-01-31T10:05", out=[access(ts(5), "GET", "/", 200)], error=record, extra_files=(rotated,))
+
+        self.assertEqual(section(out.stdout, "error log, collapsed"), ["2 Error: shared failure | at run (/app/run.js:N:N)"])
+
+    def test_a_start_to_the_second_drops_earlier_headers_and_their_frames(self):
+        errors = [
+            f"{ts(5, 20)}: Error: too early",
+            f"{ts(5, 20)}:     at early (/app/a.js:1:1)",
+            f"{ts(5, 40)}: Error: in the window",
+            f"{ts(5, 40)}:     at late (/app/b.js:1:1)",
+        ]
+        out = run("2026-01-31T10:05:30Z", out=[access(ts(6), "GET", "/", 200)], error=errors)
+
+        self.assertEqual(section(out.stdout, "error log, collapsed"), ["1 Error: in the window | at late (/app/b.js:N:N)"])
 
     def test_the_error_line_count_still_counts_every_timestamped_line(self):
         errors = [f"{ts(5, 1)}: Error: alpha sync failed", f"{ts(5, 1)}:     at runJob (/app/job.js:10:5)"]

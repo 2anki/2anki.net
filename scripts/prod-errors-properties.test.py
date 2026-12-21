@@ -46,7 +46,9 @@ class ErrorWithPropertiesTest(unittest.TestCase):
         self.assertFalse(any("code:" in line or "errno:" in line for line in collapsed), collapsed)
 
     def test_the_closing_brace_counts_as_its_own_record(self):
-        self.assertCountEqual(self.collapsed(), ["2 Error: upstream reset", "2 }"])
+        self.assertCountEqual(
+            self.collapsed(), ["2 Error: upstream reset | at runJob (/app/job.js:N:N) {", "2 }"]
+        )
 
 
 class CrashSectionTest(unittest.TestCase):
@@ -63,7 +65,10 @@ class CrashSectionTest(unittest.TestCase):
         crashes = helpers.section(out.stdout, "crashes")
         self.assertEqual(len(crashes), 1, crashes)
         self.assertIn("uncaught", crashes[0])
-        self.assertNotIn("uncaught", " ".join(helpers.section(out.stdout, "error log, collapsed")))
+        self.assertEqual(
+            helpers.section(out.stdout, "error log, collapsed"),
+            ["1 Error: worker died | at process.<anonymous> (/app/index.js:N:N) uncaught"],
+        )
 
 
 if __name__ == "__main__":

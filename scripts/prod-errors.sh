@@ -161,13 +161,21 @@ read_headers() {
     awk -v s="$start" '
       /^[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]T[0-9][0-9]:[0-9][0-9]/ {
         rest = $0
-        sub(/^[^ ]* ?/, "", rest)
-        header = rest !~ /^[ \t]/
-        keep = header && substr($0, 1, length(s)) >= s
-        if (keep) print
-        next
+        sub(/^[^ \t]*[ \t]?/, "", rest)
+        if (rest ~ /^[ \t]/) {
+          if (pending != "" && rest ~ /^[ \t]+at /) {
+            sub(/^[ \t]+/, "", rest)
+            print pending " | " rest
+            pending = ""
+          }
+        } else {
+          if (pending != "") print pending
+          pending = ""
+          if (substr($0, 1, length(s)) >= s) pending = $0
+        }
       }
-    ' "$file"
+      END { if (pending != "") print pending }
+    ' < "$file"
   done
 }
 
@@ -233,7 +241,7 @@ main() {
   perl "$filter" status-mix < "$work/out" | sort | uniq -c
 
   echo "== error log, collapsed (top 30)"
-  perl "$filter" message < "$work/error-headers" | cut -c1-140 | sort | uniq -c | sort -rn | awk 'NR <= 30'
+  perl "$filter" message < "$work/error-headers" | cut -c1-220 | sort | uniq -c | sort -rn | awk 'NR <= 30'
 
   echo "== checkout, pass, webhook and credit events"
   perl "$filter" events < "$work/all" | sort | uniq -c | sort -rn | awk 'NR <= 25'
