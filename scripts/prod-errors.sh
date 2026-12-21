@@ -162,8 +162,8 @@ read_headers() {
       function flush() {
         if (pending != "") {
           print pending
-          if (repo != "") print ">>" repo
-          else if (first != "") print ">>" first
+          if (repo != "") print "\001" repo
+          else if (first != "") print "\001" first
         }
         pending = ""
         first = ""
@@ -176,7 +176,7 @@ read_headers() {
           if (pending != "" && rest ~ /^[ \t]+at /) {
             sub(/^[ \t]+/, "", rest)
             if (first == "") first = rest
-            if (repo == "" && rest !~ /node_modules\/|node:|\(internal\/|\(native\)/) repo = rest
+            if (repo == "" && rest ~ /\// && rest !~ /node_modules\/|node:|\(internal\//) repo = rest
           }
         } else {
           flush()
@@ -190,7 +190,7 @@ read_headers() {
 
 join_frames() {
   awk '
-    substr($0, 1, 2) == ">>" { if (have) line = line " | " substr($0, 3); next }
+    substr($0, 1, 1) == "\001" { if (have) line = line " | " substr($0, 2); next }
     { if (have) print line; line = substr($0, 1, 140); have = 1 }
     END { if (have) print line }
   '

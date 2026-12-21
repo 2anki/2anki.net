@@ -68,6 +68,57 @@ class FrameTest(unittest.TestCase):
             ["1 Error: write EPIPE | at afterWriteDispatched (node:internal/stream_base_commons:N:N)"],
         )
 
+    def test_built_in_frames_with_no_path_give_way_to_the_first_repo_frame(self):
+        errors = []
+        for second, (builtin, caller) in enumerate(
+            [
+                ("at JSON.parse (<anonymous>)", "at loadA (/app/src/a.ts:1:1)"),
+                ("at JSON.parse (<anonymous>)", "at loadB (/app/src/b.ts:2:2)"),
+                ("at async Promise.all (index 0)", "at async syncA (/app/src/c.ts:3:3)"),
+            ],
+            start=1,
+        ):
+            stamp = helpers.ts(5, second)
+            errors += [f"{stamp}: SyntaxError: bad input", f"{stamp}:     {builtin}", f"{stamp}:     {caller}"]
+
+        self.assertCountEqual(
+            collapsed(errors),
+            [
+                "1 SyntaxError: bad input | at loadA (/app/src/a.ts:N:N)",
+                "1 SyntaxError: bad input | at loadB (/app/src/b.ts:N:N)",
+                "1 SyntaxError: bad input | at async syncA (/app/src/c.ts:N:N)",
+            ],
+        )
+
+    def test_an_anonymous_function_in_a_repo_file_is_a_repo_frame(self):
+        errors = [
+            f"{helpers.ts(5, 1)}: Error: boot failed",
+            f"{helpers.ts(5, 1)}:     at Object.<anonymous> (/app/src/x.ts:1:1)",
+            f"{helpers.ts(5, 1)}:     at run (/app/src/y.ts:2:2)",
+        ]
+
+        self.assertEqual(collapsed(errors), ["1 Error: boot failed | at Object.<anonymous> (/app/src/x.ts:N:N)"])
+
+    def test_the_frame_is_masked(self):
+        errors = [
+            f"{helpers.ts(5, 1)}: Error: sync failed",
+            f"{helpers.ts(5, 1)}:     at sync (/app/src/x.ts:1:1) ada.lovelace@example.com token=abc123",
+        ]
+
+        line = " ".join(collapsed(errors))
+        self.assertNotIn("ada.lovelace@example.com", line)
+        self.assertNotIn("abc123", line)
+        self.assertIn("| at sync (/app/src/x.ts:N:N) <email> token=<secret>", line)
+
+    def test_a_header_that_starts_like_a_marker_stays_its_own_record(self):
+        errors = [
+            f"{helpers.ts(5, 1)}: Error: A",
+            f"{helpers.ts(5, 1)}:     at a (/app/src/a.ts:1:1)",
+            f"{helpers.ts(5, 2)}: >> weird line",
+        ]
+
+        self.assertCountEqual(collapsed(errors), ["1 Error: A | at a (/app/src/a.ts:N:N)", "1 >> weird line"])
+
     def test_a_long_header_is_cut_before_the_frame_is_added(self):
         long_message = "Error: " + "x" * 300
         errors = [f"{helpers.ts(5, 1)}: {long_message}", f"{helpers.ts(5, 1)}:     at run (/app/src/run.ts:1:1)"]
