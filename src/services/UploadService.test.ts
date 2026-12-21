@@ -2828,8 +2828,11 @@ describe('UploadService.handleSyncUpload — card-limit enforcement', () => {
     const GATE_TIMEOUT_MS = 1000;
     const BOTH_CALLS_TIMEOUT_MS = 5000;
     const SETUP_MARGIN_MS = 5000;
-    const EVERY_ARM_HOOK_TIMEOUT_MS =
-      arms.length * BOTH_CALLS_TIMEOUT_MS + SETUP_MARGIN_MS;
+    function hookTimeoutForScenarios(scenarios: number) {
+      return scenarios * BOTH_CALLS_TIMEOUT_MS + SETUP_MARGIN_MS;
+    }
+    const EVERY_ARM_HOOK_TIMEOUT_MS = hookTimeoutForScenarios(arms.length);
+    const ONE_SCENARIO_HOOK_TIMEOUT_MS = hookTimeoutForScenarios(1);
 
     class CoordinationTimeoutError extends Error {
       name = 'CoordinationTimeoutError';
@@ -3549,7 +3552,7 @@ describe('UploadService.handleSyncUpload — card-limit enforcement', () => {
               'before the first counts'
             )
           );
-        });
+        }, ONE_SCENARIO_HOOK_TIMEOUT_MS);
 
         it('delivers the free cards left to the first call, holds the second with none, counts once up to the monthly limit and saves a plan hold', () => {
           expect(outcome.first).toMatchObject({
@@ -3610,7 +3613,7 @@ describe('UploadService.handleSyncUpload — card-limit enforcement', () => {
               'after the first finished'
             )
           );
-        });
+        }, ONE_SCENARIO_HOOK_TIMEOUT_MS);
 
         it('tells the second call that all of its deck is held', () => {
           expect(outcome.second).toMatchObject({
