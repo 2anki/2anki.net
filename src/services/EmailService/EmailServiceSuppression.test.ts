@@ -88,10 +88,6 @@ describe('EmailService suppression gate', () => {
     (service: EmailService, to: string) => Promise<{ suppressed: boolean }>,
   ][] = [
     [
-      'day-three email',
-      (service, to) => service.sendReEngagementEmail(to, 'Ada', 'tok-5'),
-    ],
-    [
       'inactivity warning',
       (service, to) =>
         service.sendInactivityWarningEmail(

@@ -15,7 +15,6 @@ import {
   NOTION_RECONNECT_TEMPLATE,
   PASS_ENDING_TEMPLATE,
   SEMESTER_RENEWAL_TEMPLATE,
-  RE_ENGAGEMENT_TEMPLATE,
   SUBSCRIPTION_CANCELLED_TEMPLATE,
   SUBSCRIPTION_CANCELLATIONS_LOG_PATH,
   SUBSCRIPTION_CLAIM_CONFIRMATION_TEMPLATE,
@@ -128,11 +127,6 @@ export interface IEmailService {
     purpose: 'login' | 'password_reset',
     redirect?: string
   ): Promise<MagicLinkSendResult>;
-  sendReEngagementEmail(
-    to: string,
-    name: string,
-    token: string
-  ): Promise<CampaignSendResult>;
   sendInactivityWarningEmail(
     to: string,
     token: string,
@@ -202,8 +196,6 @@ export interface IEmailService {
     params: LowRatingFeedbackEmailParams
   ): Promise<void>;
 }
-
-const RE_ENGAGEMENT_VIDEO_URL = 'https://www.youtube.com/watch?v=UnTo_fN1jpc';
 
 export const CONFIRM_EMAIL_NOTICE_SUBJECT =
   'Your 2anki plan needs one quick step';
@@ -649,61 +641,6 @@ export class EmailService implements IEmailService, AiGiftReminderMailer {
       return { suppressed: result == null };
     } catch (error) {
       console.error('Failed to send magic link email:', error);
-      throw error;
-    }
-  }
-
-  async sendReEngagementEmail(
-    to: string,
-    name: string,
-    token: string
-  ): Promise<CampaignSendResult> {
-    const domain = process.env.DOMAIN ?? 'https://2anki.net';
-    const ctaUrl = `${domain}/r/email?t=${encodeURIComponent(token)}&c=reengagement&to=/upload`;
-    const unsubscribeUrl = `${domain}/unsubscribe?uid=${token}`;
-    if (await this.optedOutOfCampaigns(to, EMAIL_CATEGORIES.reEngagement)) {
-      return { suppressed: true };
-    }
-    const strings = getEmailStrings(await this.resolveLanguage(to));
-    const copy = strings.reEngagement;
-    const greetingName = cleanDeckName(name) ?? copy.namelessRecipient;
-    const markup = RE_ENGAGEMENT_TEMPLATE.replace('{{title}}', copy.title)
-      .replace('{{heading}}', copy.heading)
-      .replace('{{body}}', copy.body)
-      .replace('{{videoCaption}}', copy.videoCaption)
-      .replace('{{bodyPaste}}', copy.bodyPaste)
-      .replace('{{bodyReply}}', copy.bodyReply)
-      .replace('{{cta}}', copy.cta)
-      .replace('{{unsubscribe}}', strings.commercialShared.unsubscribe)
-      .replaceAll('{{ctaUrl}}', ctaUrl)
-      .replaceAll('{{videoUrl}}', () => RE_ENGAGEMENT_VIDEO_URL)
-      .replaceAll('{{unsubscribeUrl}}', unsubscribeUrl)
-      .replaceAll('{{name}}', () => escapeHtml(greetingName));
-
-    const msg = {
-      to,
-      headers: oneClickUnsubscribeHeaders(unsubscribeUrl),
-      from: this.defaultSender,
-      subject: copy.subject,
-      text: [
-        copy.text
-          .replaceAll('{{ctaUrl}}', () => ctaUrl)
-          .replaceAll(
-            '{{videoLine}}',
-            () => `${copy.videoCaption}: ${RE_ENGAGEMENT_VIDEO_URL}`
-          )
-          .replaceAll('{{name}}', () => greetingName),
-        `${strings.commercialShared.unsubscribe}: ${unsubscribeUrl}`,
-      ].join('\n\n'),
-      html: markup,
-      replyTo: 'support@2anki.net',
-    };
-
-    try {
-      const delivered = await this.deliver(msg, EMAIL_CATEGORIES.reEngagement);
-      return { suppressed: delivered == null };
-    } catch (error) {
-      console.error('Failed to send re-engagement email:', error);
       throw error;
     }
   }
@@ -1693,15 +1630,6 @@ export class UnimplementedEmailService
     redirect?: string
   ): Promise<MagicLinkSendResult> {
     console.info('sendMagicLinkEmail not handled');
-    return { suppressed: false };
-  }
-
-  async sendReEngagementEmail(
-    to: string,
-    name: string,
-    token: string
-  ): Promise<CampaignSendResult> {
-    console.info('sendReEngagementEmail not handled');
     return { suppressed: false };
   }
 

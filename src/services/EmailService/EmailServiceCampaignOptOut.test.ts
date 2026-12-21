@@ -28,7 +28,6 @@ const INACTIVITY_WARNING: CampaignSend = (s) =>
   s.sendInactivityWarningEmail(TO, TOKEN, ENDS_AT);
 
 const CAMPAIGN_SENDS: Array<[string, CampaignSend]> = [
-  ['day-three', (s) => s.sendReEngagementEmail(TO, 'Reader', TOKEN)],
   [
     'abandoned checkout',
     (s) => s.sendAbandonedCheckoutRecoveryEmail(TO, TOKEN),

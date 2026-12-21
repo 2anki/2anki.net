@@ -81,10 +81,6 @@ const sends: Array<[string, (service: EmailService) => Promise<unknown>]> = [
     (s) => s.sendMagicLinkEmail('a@example.com', 'tok', 'password_reset'),
   ],
   [
-    're-engagement',
-    (s) => s.sendReEngagementEmail('a@example.com', 'Sam', 'tok'),
-  ],
-  [
     'inactivity, has a deck',
     (s) =>
       s.sendInactivityWarningEmail(
