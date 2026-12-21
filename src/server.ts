@@ -143,6 +143,10 @@ import { assertBootConfig } from './lib/config';
 import { registerSchedulerTimer } from './lib/scheduling/timerRegistry';
 import { gracefulShutdown } from './lib/gracefulShutdown';
 import { scheduleInterruptedJobSweep } from './usecases/jobs/scheduleInterruptedJobSweep';
+import {
+  createResumeInterruptedNotionJobsUseCase,
+  scheduleInterruptedNotionJobResume,
+} from './usecases/jobs/scheduleInterruptedNotionJobResume';
 
 function registerSignalHandlers(server: http.Server, database: Knex) {
   process.on('uncaughtException', (error) => {
@@ -286,6 +290,9 @@ const serve = async () => {
   });
   registerSignalHandlers(server, database);
   scheduleInterruptedJobSweep(new JobRepository(database), bootedAt);
+  scheduleInterruptedNotionJobResume(
+    createResumeInterruptedNotionJobsUseCase(database)
+  );
 
   await setupDatabase(database);
   await bootstrapBackgroundJobs(database);

@@ -926,3 +926,162 @@ describe('JobRepository.findJobWithDownloadKey', () => {
     ).resolves.toBeUndefined();
   });
 });
+
+describe('JobRepository — resuming Notion jobs a restart interrupted', () => {
+  const RESUMABLE = 'resumable reason';
+  const TERMINAL = 'terminal reason';
+  const NOW = new Date('2026-12-21T10:00:00.000Z');
+  const WINDOW_START = new Date(NOW.getTime() - 2 * 60 * 60 * 1000);
+  let db: Knex;
+  let repo: JobRepository;
+
+  async function insertInterrupted(attrs: {
+    object_id: string;
+    owner?: string;
+    type?: string;
+    status?: string;
+    reason?: string | null;
+    last_edited_time?: Date;
+  }) {
+    await db('jobs').insert({
+      owner: attrs.owner ?? '1',
+      object_id: attrs.object_id,
+      title: 'Deck',
+      type: attrs.type ?? 'page',
+      status: attrs.status ?? 'interrupted',
+      job_reason_failure: attrs.reason === undefined ? RESUMABLE : attrs.reason,
+      last_edited_time:
+        attrs.last_edited_time ?? new Date(NOW.getTime() - 5 * 60 * 1000),
+    });
+  }
+
+  async function rowOf(objectId: string) {
+    return db('jobs').where({ object_id: objectId }).first();
+  }
+
+  beforeEach(async () => {
+    db = await makeDb();
+    repo = new JobRepository(db);
+  });
+
+  afterEach(async () => {
+    await db.destroy();
+  });
+
+  it.each(['page', 'database', 'conversion'])(
+    'claims a %s job interrupted with the resumable reason and starts it',
+    async (type) => {
+      await insertInterrupted({ object_id: 'notion-a', type });
+
+      const claimed = await repo.claimResumableNotionJob(
+        RESUMABLE,
+        WINDOW_START,
+        NOW
+      );
+
+      expect(claimed).toMatchObject({
+        object_id: 'notion-a',
+        status: 'started',
+        job_reason_failure: '',
+      });
+      expect(await rowOf('notion-a')).toMatchObject({ status: 'started' });
+    }
+  );
+
+  it.each([
+    ['a cancelled job', { status: 'cancelled' }],
+    ['a failed job', { status: 'failed' }],
+    ['a done job', { status: 'done' }],
+    ['an uploaded file', { type: 'upload' }],
+    ['a Claude job', { type: 'claude' }],
+    ['a job swept after a hard kill', { reason: null }],
+    ['a job already resumed once', { reason: TERMINAL }],
+    [
+      'a job interrupted before the window',
+      { last_edited_time: new Date(WINDOW_START.getTime() - 1) },
+    ],
+  ])('does not claim %s', async (_label, attrs) => {
+    await insertInterrupted({ object_id: 'other', ...attrs });
+    const before = await rowOf('other');
+
+    await expect(
+      repo.claimResumableNotionJob(RESUMABLE, WINDOW_START, NOW)
+    ).resolves.toBeUndefined();
+    expect(await rowOf('other')).toEqual(before);
+  });
+
+  it('claims one job per call, oldest interruption first', async () => {
+    await insertInterrupted({
+      object_id: 'newer',
+      last_edited_time: new Date(NOW.getTime() - 60_000),
+    });
+    await insertInterrupted({
+      object_id: 'older',
+      last_edited_time: new Date(NOW.getTime() - 120_000),
+    });
+
+    const first = await repo.claimResumableNotionJob(
+      RESUMABLE,
+      WINDOW_START,
+      NOW
+    );
+
+    expect(first?.object_id).toBe('older');
+    expect((await rowOf('newer')).status).toBe('interrupted');
+  });
+
+  it('only one of two concurrent claims gets the job', async () => {
+    await insertInterrupted({ object_id: 'notion-a' });
+    const otherProcess = new JobRepository(db);
+
+    const results = await Promise.all([
+      repo.claimResumableNotionJob(RESUMABLE, WINDOW_START, NOW),
+      otherProcess.claimResumableNotionJob(RESUMABLE, WINDOW_START, NOW),
+    ]);
+
+    expect(results.filter((row) => row != null)).toHaveLength(1);
+  });
+
+  it('expires the resumable reason on jobs left unclaimed before the pass', async () => {
+    await insertInterrupted({ object_id: 'left-over' });
+    await insertInterrupted({ object_id: 'upload', type: 'upload' });
+    await insertInterrupted({
+      object_id: 'written-during-pass',
+      last_edited_time: new Date(NOW.getTime() + 1_000),
+    });
+
+    const expired = await repo.expireResumableNotionJobs(
+      RESUMABLE,
+      TERMINAL,
+      NOW
+    );
+
+    expect(expired).toBe(1);
+    expect(await rowOf('left-over')).toMatchObject({
+      status: 'interrupted',
+      job_reason_failure: TERMINAL,
+    });
+    expect((await rowOf('upload')).job_reason_failure).toBe(RESUMABLE);
+    expect((await rowOf('written-during-pass')).job_reason_failure).toBe(
+      RESUMABLE
+    );
+  });
+
+  it('builds the claim as one UPDATE guarded on the interrupted state in PG', () => {
+    const pgKnex = knex({ client: 'pg' });
+
+    const sql = new JobRepository(pgKnex)
+      .resumableNotionJobClaimQuery(RESUMABLE, WINDOW_START, NOW)
+      .toString();
+
+    expect(sql).toMatch(/^update "jobs" set /);
+    expect(sql).toContain(
+      `"id" = (select "id" from "jobs" where "status" = 'interrupted' and "job_reason_failure" = '${RESUMABLE}' and "type" in ('page', 'database', 'conversion') and "last_edited_time" >=`
+    );
+    expect(sql).toContain('order by "last_edited_time" asc limit 1)');
+    expect(sql).toMatch(
+      /\) and "status" = 'interrupted' and "job_reason_failure" = 'resumable reason' returning \*$/
+    );
+    pgKnex.destroy();
+  });
+});
