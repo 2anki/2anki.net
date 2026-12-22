@@ -18,6 +18,23 @@ export const WORKER_INTERRUPTED_REASON =
 export const NOTION_RESUMING_REASON =
   'The server restarted while converting this page. It starts again on its own within 10 minutes.';
 
+// An upload conversion the pool stopped at its run limit. The code is the one
+// jobFailureReason already answers with the time-budget copy.
+export class ConversionTimedOutError extends Error {
+  readonly code = 'WORKER_TIMEOUT';
+
+  constructor(readonly runMs: number) {
+    super(`Conversion stopped at its run limit (run_ms=${runMs})`);
+    this.name = 'ConversionTimedOutError';
+  }
+}
+
+export function isConversionTimedOutError(
+  err: unknown
+): err is ConversionTimedOutError {
+  return err instanceof ConversionTimedOutError;
+}
+
 // A conversion child that dies mid-task (OOM kill, segfault in Python/Chromium,
 // an uncaught exception that exits the process) rejects its task with this so
 // the pool can spawn a replacement and the caller can mark the job failed with a

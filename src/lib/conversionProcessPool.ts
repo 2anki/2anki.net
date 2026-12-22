@@ -9,6 +9,7 @@ import {
 import { CONVERSION_CHILD_MAX_OLD_SPACE_ARG } from './conversionMemoryLimits';
 import {
   ConversionChildCrashedError,
+  ConversionTimedOutError,
   createWorkerTerminationError,
 } from './workerTermination';
 
@@ -60,6 +61,7 @@ export interface ProcessPoolDeps extends Partial<TimerApi> {
   guardRssBytes: number;
   killGraceMs?: number;
   rssPollMs?: number;
+  uploadRunLimitMs?: number;
   readChildRss?: (pid: number) => number | null;
   killGroupFn?: (pid: number, signal: NodeJS.Signals) => void;
   log?: (line: string) => void;
@@ -78,6 +80,15 @@ export interface ProcessPoolDeps extends Partial<TimerApi> {
 // children are free: its conversions share one Notion token and its rate limit,
 // and the remaining background children stay open for other owners.
 export const BACKGROUND_TASKS_PER_OWNER = 3;
+
+// The longest an upload may hold a child, counted from dispatch so queue time
+// does not eat into it. About twice the longest healthy upload measured on prod
+// (564 s, week of 2026-12-02). Background work has no limit: healthy Notion
+// conversions run far longer and their maximum is still rising. A browser
+// waiting on /api/upload gives up first: Apache answers 502 after 900 s
+// (UPLOAD_PROXY_TIMEOUT_SECONDS in scripts/deploy-blue-green.sh), so for those
+// this frees the child, and the time-budget answer reaches background jobs.
+export const UPLOAD_RUN_LIMIT_MS = 20 * 60 * 1000;
 
 export interface BackgroundLane {
   kind: 'background';
@@ -159,6 +170,8 @@ export class ConversionProcessPool {
 
   private readonly rssPollMs: number;
 
+  private readonly uploadRunLimitMs: number;
+
   private readonly readChildRss: (pid: number) => number | null;
 
   private readonly killGroup: (pid: number, signal: NodeJS.Signals) => void;
@@ -192,6 +205,7 @@ export class ConversionProcessPool {
     };
     this.killGraceMs = deps.killGraceMs ?? DEFAULT_KILL_GRACE_MS;
     this.rssPollMs = deps.rssPollMs ?? DEFAULT_RSS_POLL_MS;
+    this.uploadRunLimitMs = deps.uploadRunLimitMs ?? UPLOAD_RUN_LIMIT_MS;
     this.readChildRss = deps.readChildRss ?? readProcRss;
     this.killGroup = deps.killGroupFn ?? defaultKillGroup;
     this.log = deps.log ?? ((line) => console.info(line));
@@ -464,7 +478,8 @@ export class ConversionProcessPool {
 
   // One line per task that ran, so a kill deadline can be set from measured
   // durations per lane instead of from the once-a-minute busy samples. A task
-  // cut off by the drain deadline is logged too: those are the longest ones.
+  // cut off by the run limit or the drain deadline is logged too: those are
+  // the longest ones.
   private logTaskEnd(
     task: QueuedTask,
     outcome: 'ok' | 'error' | 'crashed' | 'terminated'
@@ -581,7 +596,26 @@ export class ConversionProcessPool {
     }
   }
 
+  private stopOverdueUploads(): void {
+    const at = this.now();
+    for (const record of [...this.children]) {
+      const task = record.current;
+      if (task?.startedAt == null || task.lane != null) continue;
+      const runMs = at - task.startedAt;
+      if (runMs < this.uploadRunLimitMs) continue;
+      this.warn(
+        `[conversion-pool] run-limit pid=${record.pid ?? 'unknown'} lane=upload run_ms=${runMs} limit_ms=${this.uploadRunLimitMs}, killing it`
+      );
+      this.logTaskEnd(task, 'terminated');
+      this.settle(task, 'reject', new ConversionTimedOutError(runMs));
+      record.current = null;
+      record.status = 'retiring';
+      this.forceKill(record);
+    }
+  }
+
   private maintenanceTick(): void {
+    this.stopOverdueUploads();
     for (const record of this.children) {
       if (record.pid == null) continue;
       const rss = this.readChildRss(record.pid);

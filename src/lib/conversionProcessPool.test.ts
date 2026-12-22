@@ -7,13 +7,17 @@ import {
   ProcessPoolDeps,
   buildChildEnv,
   resolveConversionChildEntry,
+  UPLOAD_RUN_LIMIT_MS,
 } from './conversionProcessPool';
 import {
   ChildMemorySample,
   ParentToChildMessage,
   SerializedTaskError,
 } from './conversionChildProtocol';
-import { ConversionChildCrashedError } from './workerTermination';
+import {
+  ConversionChildCrashedError,
+  ConversionTimedOutError,
+} from './workerTermination';
 
 class FakeChild extends EventEmitter {
   pid: number;
@@ -758,5 +762,93 @@ describe('ConversionProcessPool scheduling', () => {
       childrenRssMb: 200,
     });
     expect(snapshot.utilization).toBe(1);
+  });
+});
+
+describe('ConversionProcessPool upload run limit', () => {
+  function clockedPool() {
+    const clock = { at: 1_000 };
+    const ctx = makePool({ maxChildren: 1, now: () => clock.at });
+    ctx.pool.start();
+    return { ...ctx, clock };
+  }
+
+  it('is 20 minutes', () => {
+    expect(UPLOAD_RUN_LIMIT_MS).toBe(20 * 60 * 1000);
+  });
+
+  it('kills the process group of an upload that has run for 20 minutes and fails it', async () => {
+    const { pool, created, timers, warns, logs, killGroupFn, clock } =
+      clockedPool();
+    const task = pool.runTask('upload-1');
+    const failure = task.catch((error: unknown) => error);
+    created[0].ready();
+
+    clock.at += UPLOAD_RUN_LIMIT_MS;
+    timers.tickIntervals();
+
+    const error = await failure;
+    expect(error).toBeInstanceOf(ConversionTimedOutError);
+    expect(error).toMatchObject({ code: 'WORKER_TIMEOUT' });
+    expect(killGroupFn).toHaveBeenCalledWith(created[0].pid, 'SIGKILL');
+    expect(created[0].killed).toBe('SIGKILL');
+    expect(warns).toEqual([
+      `[conversion-pool] run-limit pid=${created[0].pid} lane=upload run_ms=1200000 limit_ms=1200000, killing it`,
+    ]);
+    expect(taskLines(logs)).toEqual([
+      '[conversion-pool] task lane=upload outcome=terminated run_ms=1200000 wait_ms=0',
+    ]);
+  });
+
+  it('hands the next queued upload to a replacement child', async () => {
+    const { pool, created, timers, clock } = clockedPool();
+    pool.runTask('upload-1').catch(() => {});
+    const second = pool.runTask('upload-2');
+    created[0].ready();
+
+    clock.at += UPLOAD_RUN_LIMIT_MS;
+    timers.tickIntervals();
+
+    expect(created).toHaveLength(2);
+    created[1].ready();
+    created[1].result(2, 'r2');
+    await expect(second).resolves.toBe('r2');
+  });
+
+  it('leaves an upload running just under the limit', () => {
+    const { pool, created, timers, killGroupFn, clock } = clockedPool();
+    pool.runTask('upload-1');
+    created[0].ready();
+
+    clock.at += UPLOAD_RUN_LIMIT_MS - 1;
+    timers.tickIntervals();
+
+    expect(killGroupFn).not.toHaveBeenCalled();
+    expect(pool.describe().uploadRuns).toHaveLength(1);
+  });
+
+  it('counts from run start, not from when the upload queued', () => {
+    const { pool, created, timers, killGroupFn, clock } = clockedPool();
+    pool.runTask('upload-1');
+
+    clock.at += UPLOAD_RUN_LIMIT_MS;
+    created[0].ready();
+    clock.at += 60_000;
+    timers.tickIntervals();
+
+    expect(killGroupFn).not.toHaveBeenCalled();
+    expect(pool.describe().uploadRuns).toHaveLength(1);
+  });
+
+  it('sets no limit on a background conversion', () => {
+    const { pool, created, timers, killGroupFn, clock } = clockedPool();
+    pool.runTask('notion-a', undefined, { kind: 'background', owner: 'a' });
+    created[0].ready();
+
+    clock.at += 12 * UPLOAD_RUN_LIMIT_MS;
+    timers.tickIntervals();
+
+    expect(killGroupFn).not.toHaveBeenCalled();
+    expect(pool.describe().backgroundRuns).toHaveLength(1);
   });
 });

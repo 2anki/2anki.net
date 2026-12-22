@@ -182,6 +182,7 @@ import { buildPdfPasswordSentinel } from '../lib/pdf/pdfPasswordSentinel';
 import {
   ConversionChildCrashedError,
   createWorkerTerminationError,
+  ConversionTimedOutError,
   WORKER_INTERRUPTED_REASON,
 } from '../lib/workerTermination';
 import {
@@ -2040,6 +2041,39 @@ describe('UploadService.handleUpload — error paths', () => {
       'conversion_failed',
       expect.anything()
     );
+  });
+
+  it('answers a sync upload stopped at the run limit with the time-budget code', async () => {
+    MockGeneratePackagesUseCase.mockImplementation(function () {
+      return {
+        execute: vi.fn().mockRejectedValue(new ConversionTimedOutError(1)),
+      } as unknown as InstanceType<typeof GeneratePackagesUseCase>;
+    });
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+    const service = new UploadService(
+      buildRepository(),
+      {} as JobRepository,
+      buildUsersRepo(),
+      ...fakeUploadServiceDeps()
+    );
+    const { res, capturedStatus, capturedJson } = buildResponse();
+
+    await service.handleUpload(buildRequest(), res);
+
+    expect(capturedStatus()).toBe(400);
+    expect(capturedJson()).toEqual({
+      code: 'worker_timeout',
+      message:
+        'This conversion took longer than the time budget. Try splitting the file into smaller pieces, or remove very large embedded images.',
+    });
+    expect(trackMock).toHaveBeenCalledWith(
+      'conversion_failed',
+      expect.objectContaining({
+        props: expect.objectContaining({ reason: 'worker_timeout' }),
+      })
+    );
+    errorSpy.mockRestore();
   });
 
   describe('a sync upload whose conversion process died', () => {
@@ -10071,6 +10105,25 @@ describe('UploadService.handleUpload — failure events for the success-rate til
         CONVERSION_OUT_OF_MEMORY_REASON
       );
       expect(conversionFailedReasons()).toEqual(['conversion_out_of_memory']);
+    });
+
+    it('fails a background job stopped at the run limit with the time-budget copy', async () => {
+      failWith(new ConversionTimedOutError(1));
+      const jobRepository = buildJobRepo();
+      const { res } = buildPayingResponse();
+      const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+      await buildService(jobRepository).handleUpload(buildAiRequest(), res);
+      await settle();
+      errorSpy.mockRestore();
+
+      expect(jobRepository.updateJobStatus).toHaveBeenCalledWith(
+        expect.any(String),
+        expect.anything(),
+        'failed',
+        'This conversion took longer than the time budget. Try splitting the file into smaller pieces, or remove very large embedded images.'
+      );
+      expect(conversionFailedReasons()).toEqual(['worker_timeout']);
     });
 
     it('records a credits error that lost its class across the worker boundary as ai_credits_exhausted', async () => {

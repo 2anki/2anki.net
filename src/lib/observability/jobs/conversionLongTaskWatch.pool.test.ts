@@ -65,6 +65,7 @@ function setup(recycleTasks = 50) {
     guardRssBytes: 16_000_000_000,
     readChildRss: () => null,
     killGroupFn: () => {},
+    uploadRunLimitMs: Number.POSITIVE_INFINITY,
     log: (line) => poolLogs.push(line),
     warn: () => {},
   });

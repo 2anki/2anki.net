@@ -196,6 +196,7 @@ import { isConnectorPlanHoldEligible } from '../lib/upload/isConnectorPlanHoldEl
 import { BytesToMegaBytes, FileSizeInMegaBytes } from '../lib/misc/file';
 import {
   isConversionChildCrashedError,
+  isConversionTimedOutError,
   isConversionOutOfMemoryError,
   isWorkerTerminationError,
   WORKER_INTERRUPTED_REASON,
@@ -2212,6 +2213,16 @@ class UploadService {
         return res.status(503).json({
           code: 'unknown',
           message: WORKER_INTERRUPTED_REASON,
+        });
+      } else if (isConversionTimedOutError(err)) {
+        console.error('[UploadService] sync upload stopped at the run limit', {
+          runMs: err.runMs,
+        });
+        this.trackUploadFailed(req, res, uploadFailureReason(err));
+        await shareErrorForDebugging(req, err);
+        return res.status(400).json({
+          code: 'worker_timeout',
+          message: jobFailureReasonFromError(err),
         });
       } else if (isConversionChildCrashedError(err)) {
         const outOfMemory = isConversionOutOfMemoryError(err);
