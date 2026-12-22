@@ -62,6 +62,38 @@ describe('chunkHtmlByDetails', () => {
     }
   });
 
+  it.each([
+    ['a paragraph end', paragraph(400).repeat(5)],
+    [
+      'a heading',
+      `${paragraph(400).repeat(3)}<h3>Detail</h3>${paragraph(400).repeat(2)}`,
+    ],
+  ])(
+    'ends a chunk after an earlier toggle rather than at %s inside the next toggle',
+    (_boundary, longAnswer) => {
+      const firstCard = toggle(paragraph(500));
+      const longCard = toggle(longAnswer);
+      const html = firstCard + longCard + togglesOfLength(11_000);
+
+      const chunks = chunkHtmlByDetails(html);
+
+      expect(chunks[0]).toBe(firstCard);
+      expect(chunks[1].startsWith(longCard)).toBe(true);
+    }
+  );
+
+  it('reads an upper-case toggle close as a close, so the next long toggle is still kept whole', () => {
+    const upperCaseCard = `<DETAILS><summary>Q</summary>${paragraph(100)}</DETAILS>`;
+    const firstCard = toggle(paragraph(300));
+    const longCard = toggle(paragraph(400).repeat(5));
+    const html = upperCaseCard + firstCard + longCard + togglesOfLength(11_000);
+
+    const chunks = chunkHtmlByDetails(html);
+
+    expect(chunks[0]).toBe(upperCaseCard + firstCard);
+    expect(chunks[1].startsWith(longCard)).toBe(true);
+  });
+
   it('starts every later chunk of a document with headings at a heading', () => {
     const chunks = chunkHtmlByDetails(sectionsOfLength(70_000));
     expect(chunks.length).toBeGreaterThan(3);

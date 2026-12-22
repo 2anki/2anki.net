@@ -150,6 +150,11 @@ const ELEVEN_CHUNKS =
     Math.ceil((CHUNK_SIZE * 10.3) / 290)
   );
 
+const THIRTY_TWO_CHUNKS =
+  `<p>${'The heart has four chambers. '.repeat(10)}</p>`.repeat(
+    Math.ceil((CHUNK_SIZE * 30.3) / 290)
+  );
+
 type Payer = 'plan' | 'pass';
 
 function subjectOf(payer: Payer): Record<string, unknown> {
@@ -168,12 +173,16 @@ interface Outcome {
   cards: number;
 }
 
-async function convert(payer: Payer, comprehensive: boolean): Promise<Outcome> {
+async function convert(
+  payer: Payer,
+  comprehensive: boolean,
+  html: string = ELEVEN_CHUNKS
+): Promise<Outcome> {
   const cardsIn = (decks: DeckInfo[]) =>
     decks.reduce((sum, deck) => sum + deck.cards.length, 0);
   try {
     const decks = await generateDeckInfo(
-      ELEVEN_CHUNKS,
+      html,
       [],
       undefined,
       undefined,
@@ -292,4 +301,25 @@ describe('a long document for a paying account with few credits left', () => {
     expect(reservedCreditsFor(USER)).toBe(0);
     expect(edge.state.running).toBe(0);
   });
+});
+
+describe('a long document for a paying account with its whole allowance left', () => {
+  it('cuts the document into 32 chunks, more than the 30 holds 300 credits cover at once', () => {
+    expect(chunkHtmlByDetails(THIRTY_TWO_CHUNKS)).toHaveLength(32);
+  });
+
+  it.each<Payer>(['plan', 'pass'])(
+    'converts every chunk for a %s whose first 30 calls are all still running, waiting for a hold instead of stopping',
+    async (payer) => {
+      startWith(payer, 300);
+      edge.state.outputTokens = 500;
+
+      const outcome = await convert(payer, false, THIRTY_TWO_CHUNKS);
+
+      expect(outcome.tripped).toBe(false);
+      expect(chunkCalls()).toBe(32);
+      expect(reservedCreditsFor(USER)).toBe(0);
+      expect(reservedCreditsForPass(PASS)).toBe(0);
+    }
+  );
 });

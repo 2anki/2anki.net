@@ -43,6 +43,17 @@ function pack(credits: number): AiCreditBalance {
   );
 }
 
+function planBalance(credits: number): AiCreditBalance {
+  return buildBalance(
+    300,
+    0,
+    (300 - credits) * CREDIT_UNIT_USD,
+    new Date('2026-11-01T00:00:00.000Z'),
+    new Date('2026-12-01T00:00:00.000Z'),
+    'month'
+  );
+}
+
 function gift(credits: number, expiresAt: Date): AiGiftBalance {
   return {
     giftId: 9,
@@ -514,6 +525,40 @@ describe('a provider outage, every call failing', () => {
 
     expect(results).toHaveLength(1024);
     expect(book.state.ran).toBe(CREDIT_LINE_MAX_ATTEMPTS_WITHOUT_SUCCESS);
+  }, 30_000);
+
+  it('tries 30 calls on a plan with 40 credits left, though every call joined the line before the count was reached', async () => {
+    vi.useFakeTimers();
+    const book = ledger({ pack: 0, callMs: 30 });
+    book.deps.computeBalance = async () => planBalance(40);
+
+    const results = await runAllWithFakeTimers(
+      Array.from({ length: 1024 }, () =>
+        settledOf(withAiBudget(USER, book.call(0, 'c', 'fail'), book.deps))
+      ),
+      10
+    );
+
+    expect(results).toHaveLength(1024);
+    expect(book.state.ran).toBe(CREDIT_LINE_MAX_ATTEMPTS_WITHOUT_SUCCESS);
+  }, 30_000);
+
+  it('keeps a plan line waiting after 29 failures, so the 30th call succeeding lets the 31st run', async () => {
+    vi.useFakeTimers();
+    const book = ledger({ pack: 0, callMs: 30 });
+    book.deps.computeBalance = async () => planBalance(300);
+    const failingUntilThirtieth = () =>
+      book.call(0, 'c', book.state.ran < 29 ? 'fail' : 'ok')();
+
+    const results = await runAllWithFakeTimers(
+      Array.from({ length: 31 }, () =>
+        settledOf(withAiBudget(USER, failingUntilThirtieth, book.deps))
+      ),
+      10
+    );
+
+    expect(book.state.ran).toBe(31);
+    expect(results.filter((r) => r.status === 'rejected')).toHaveLength(29);
   }, 30_000);
 
   it('keeps going while some calls succeed', async () => {
