@@ -55,13 +55,14 @@ describe('TokushohoPage', () => {
     expect(row).toHaveTextContent('Alexander Alemayhu');
   });
 
-  it('gives the city and discloses the full address on request', () => {
+  it('gives the full street address', () => {
     renderPage();
     const row = screen.getByRole('row', { name: /所在地/ });
     expect(row).toHaveTextContent('ノルウェー王国 オスロ');
     expect(row).toHaveTextContent(
-      '番地を含む住所は、請求があった場合、遅滞なく開示します。'
+      'c/o Alexander Alemayhu, Bukken Bruses vei 3, 0851 Oslo, Norway'
     );
+    expect(row).not.toHaveTextContent('請求があった場合');
   });
 
   it('states that passes are not refunded after purchase', () => {
