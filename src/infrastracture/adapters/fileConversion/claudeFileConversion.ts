@@ -1,7 +1,10 @@
 import type Anthropic from '@anthropic-ai/sdk';
 
 import { recordClaudeUsage } from '../../../lib/claude/recordClaudeUsage';
-import { withAiBudget } from '../../../lib/claude/aiSpendGuard';
+import {
+  runAsDocumentPart,
+  withAiBudget,
+} from '../../../lib/claude/aiSpendGuard';
 import { ClaudeRefusalError } from '../../../lib/claude/ClaudeService';
 
 const DEFAULT_MODEL = 'claude-sonnet-5';
@@ -76,48 +79,51 @@ export async function convertWithClaude(
   // conversions (PrepareDeck fans these out at FILE_CONVERSION_CONCURRENCY)
   // coordinate through the in-flight ledger instead of all passing on the same
   // pre-call balance, mirroring the chunk and PDF-page fan-outs.
-  return withAiBudget(
-    { userId: options.userId, anonymousPassId: options.anonymousPassId },
-    async () => {
-      try {
-        const response = await client.messages
-          .stream({
-            model: getModel(),
-            max_tokens: MAX_TOKENS,
-            system: [systemBlock],
-            messages: [{ role: 'user', content: userContent }],
-          })
-          .finalMessage();
-        const text = joinTextBlocks(response.content);
-        // What Claude wrote before declining still converts, as on the text
-        // and page paths; a refusal with nothing written says so and is
-        // recorded without being billed.
-        const declinedWithNothing =
-          response.stop_reason === 'refusal' && text.trim() === '';
-        recordClaudeUsage({
-          surface: 'file_conversion',
-          model: response.model,
-          usage: response.usage,
-          userId: options.userId,
-          anonymousPassId: options.anonymousPassId,
-          requestId: options.requestId,
-          billable: !declinedWithNothing,
-        });
-        assertNotTruncated(response.stop_reason);
-        if (declinedWithNothing) {
-          throw new ClaudeRefusalError();
+  return runAsDocumentPart(() =>
+    withAiBudget(
+      { userId: options.userId, anonymousPassId: options.anonymousPassId },
+      async () => {
+        try {
+          const response = await client.messages
+            .stream({
+              model: getModel(),
+              max_tokens: MAX_TOKENS,
+              system: [systemBlock],
+              messages: [{ role: 'user', content: userContent }],
+            })
+            .finalMessage();
+          const text = joinTextBlocks(response.content);
+          // What Claude wrote before declining still converts, as on the text
+          // and page paths; a refusal with nothing written says so and is
+          // recorded without being billed.
+          const declinedWithNothing =
+            response.stop_reason === 'refusal' && text.trim() === '';
+          recordClaudeUsage({
+            surface: 'file_conversion',
+            model: response.model,
+            usage: response.usage,
+            userId: options.userId,
+            anonymousPassId: options.anonymousPassId,
+            requestId: options.requestId,
+            billable: !declinedWithNothing,
+          });
+          assertNotTruncated(response.stop_reason);
+          if (declinedWithNothing) {
+            throw new ClaudeRefusalError();
+          }
+          return text;
+        } catch (error) {
+          if (
+            error instanceof FileConversionError ||
+            error instanceof ClaudeRefusalError
+          ) {
+            throw error;
+          }
+          const message =
+            error instanceof Error ? error.message : String(error);
+          throw new FileConversionError(message);
         }
-        return text;
-      } catch (error) {
-        if (
-          error instanceof FileConversionError ||
-          error instanceof ClaudeRefusalError
-        ) {
-          throw error;
-        }
-        const message = error instanceof Error ? error.message : String(error);
-        throw new FileConversionError(message);
       }
-    }
+    )
   );
 }

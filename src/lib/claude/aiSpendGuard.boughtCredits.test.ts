@@ -327,7 +327,7 @@ describe('calls that find every hold taken wait instead of being refused', () =>
     expect(ledger.spent.pack).toBe(80);
   });
 
-  it('keeps a plan account refusing a call once its holds are taken, as before', async () => {
+  it('makes a plan account wait for a hold too, running once the first call releases it', async () => {
     const deps = makeDeps({ balance: allowanceBalance(8) });
     let release!: () => void;
     const first = withAiBudget(
@@ -337,11 +337,14 @@ describe('calls that find every hold taken wait instead of being refused', () =>
     );
     await new Promise((resolve) => setImmediate(resolve));
 
-    await expect(withAiBudget(USER, vi.fn(), deps)).rejects.toBeInstanceOf(
-      AiCreditsExhaustedError
-    );
+    const second = vi.fn().mockResolvedValue('second');
+    const waiting = withAiBudget(USER, second, deps);
+    await new Promise((resolve) => setImmediate(resolve));
+    expect(second).not.toHaveBeenCalled();
+
     release();
     await first;
+    await expect(waiting).resolves.toBe('second');
   });
 });
 

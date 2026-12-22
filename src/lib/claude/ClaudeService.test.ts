@@ -44,7 +44,10 @@ import {
   countOfferedImagesNotUsed,
   type DeckInfo,
   type CardInfo,
+  CHUNK_SIZE,
 } from './ClaudeService';
+
+const QUARTER_CHUNK = CHUNK_SIZE / 4 - 20;
 
 const FAKE_DECK_JSON = JSON.stringify([
   { deck: 'Test Deck', cards: [{ q: 'Q1', a: 'A1' }] },
@@ -1094,7 +1097,7 @@ function salvageableTruncatedResponse() {
 }
 
 describe('generateDeckInfo — partial chunk success (default)', () => {
-  const htmlTwoChunks = '<p>' + 'x'.repeat(39_990) + '</p><p>y</p>';
+  const htmlTwoChunks = '<p>' + 'x'.repeat(CHUNK_SIZE - 10) + '</p><p>y</p>';
 
   beforeEach(() => {
     vi.clearAllMocks();
@@ -1214,7 +1217,7 @@ function refusedResponse() {
 describe('generateDeckInfo — Claude declines a chunk', () => {
   const htmlOneChunk =
     '<html><body><h1>Cells</h1><p>The cell is the basic unit of life.</p></body></html>';
-  const htmlTwoChunks = '<p>' + 'x'.repeat(39_990) + '</p><p>y</p>';
+  const htmlTwoChunks = '<p>' + 'x'.repeat(CHUNK_SIZE - 10) + '</p><p>y</p>';
 
   beforeEach(() => {
     vi.clearAllMocks();
@@ -1265,9 +1268,9 @@ describe('generateDeckInfo — Claude declines a chunk', () => {
   it('keeps the refusal when a truncated chunk is split and both halves are declined', async () => {
     const htmlSplittable =
       '<details>' +
-      'x'.repeat(10_000) +
+      'x'.repeat(QUARTER_CHUNK) +
       '</details><details>' +
-      'y'.repeat(10_000) +
+      'y'.repeat(QUARTER_CHUNK) +
       '</details>';
     mockStream.finalMessage
       .mockResolvedValueOnce(truncatedResponse())
@@ -1467,9 +1470,9 @@ describe('generateDeckInfo — Claude declines a chunk', () => {
   it('answers with the passing failure when one split half is declined and the other fails for a moment', async () => {
     const htmlSplittable =
       '<details>' +
-      'x'.repeat(10_000) +
+      'x'.repeat(QUARTER_CHUNK) +
       '</details><details>' +
-      'y'.repeat(10_000) +
+      'y'.repeat(QUARTER_CHUNK) +
       '</details>';
     mockStream.finalMessage
       .mockResolvedValueOnce(truncatedResponse())
@@ -1492,9 +1495,9 @@ describe('generateDeckInfo — Claude declines a chunk', () => {
   it('keeps the refusal when one split half is declined and the other truncates again', async () => {
     const htmlSplittable =
       '<details>' +
-      'x'.repeat(10_000) +
+      'x'.repeat(QUARTER_CHUNK) +
       '</details><details>' +
-      'y'.repeat(10_000) +
+      'y'.repeat(QUARTER_CHUNK) +
       '</details>';
     mockStream.finalMessage
       .mockResolvedValueOnce(truncatedResponse())
@@ -1518,9 +1521,9 @@ describe('generateDeckInfo — Claude declines a chunk', () => {
   it('answers with the refusal when one split half is declined and the other holds no cards', async () => {
     const htmlSplittable =
       '<details>' +
-      'x'.repeat(10_000) +
+      'x'.repeat(QUARTER_CHUNK) +
       '</details><details>' +
-      'y'.repeat(10_000) +
+      'y'.repeat(QUARTER_CHUNK) +
       '</details>';
     mockStream.finalMessage
       .mockResolvedValueOnce(truncatedResponse())
@@ -1633,9 +1636,9 @@ describe('generateDeckInfo — Claude declines a chunk', () => {
 describe('generateDeckInfo — truncated chunk retry', () => {
   const htmlOneChunk =
     '<details>' +
-    'x'.repeat(10_000) +
+    'x'.repeat(QUARTER_CHUNK) +
     '</details><details>' +
-    'y'.repeat(10_000) +
+    'y'.repeat(QUARTER_CHUNK) +
     '</details>';
 
   beforeEach(() => {
@@ -1703,12 +1706,12 @@ describe('generateDeckInfo — truncated chunk retry', () => {
   it('retried halves and quarters still truncate → chunk is dropped, sibling chunk survives', async () => {
     const htmlTwoChunks =
       '<p>' +
-      'a'.repeat(39_990) +
+      'a'.repeat(CHUNK_SIZE - 10) +
       '</p>' +
       '<details>' +
-      'b'.repeat(10_000) +
+      'b'.repeat(QUARTER_CHUNK) +
       '</details><details>' +
-      'c'.repeat(10_000) +
+      'c'.repeat(QUARTER_CHUNK) +
       '</details>';
 
     mockStream.finalMessage.mockResolvedValueOnce(fakeResponse());
@@ -1752,11 +1755,12 @@ describe('generateDeckInfo — truncated chunk retry', () => {
   });
 
   describe('a half that is cut off again', () => {
+    const unit = CHUNK_SIZE / 40;
     const blocks: Array<[string, number]> = [
-      ['MARKA', 10_000],
-      ['MARKB', 10_000],
-      ['MARKC', 12_000],
-      ['MARKD', 6_000],
+      ['MARKA', 10 * unit],
+      ['MARKB', 10 * unit],
+      ['MARKC', 12 * unit],
+      ['MARKD', 6 * unit],
     ];
     const htmlFourBlocks = blocks
       .map(
@@ -2325,7 +2329,7 @@ describe('cross-deck dedup (historical seed)', () => {
 });
 
 describe('generateDeckInfo — floor v1 (comprehensive CardOption)', () => {
-  const sixChunkHtml = '<p>' + 'x'.repeat(40_000 * 5 + 100) + '</p>';
+  const sixChunkHtml = '<p>' + 'x'.repeat(CHUNK_SIZE * 5 + 100) + '</p>';
 
   function deckResponse(
     cardCount: number,
@@ -2396,6 +2400,47 @@ describe('generateDeckInfo — floor v1 (comprehensive CardOption)', () => {
       }
     } finally {
       info.mockRestore();
+    }
+  });
+
+  it('gives every chunk call of one document the same document id, and the next document a new one', async () => {
+    let call = 0;
+    mockStream.finalMessage.mockImplementation(async () =>
+      deckResponse(5, `C${call++}`)
+    );
+    const trackSpy = vi
+      .spyOn(trackModule, 'track')
+      .mockImplementation(() => undefined);
+    const info = vi.spyOn(console, 'info').mockImplementation(() => undefined);
+    const log = vi.spyOn(console, 'log').mockImplementation(() => undefined);
+    const documentIds = () =>
+      trackSpy.mock.calls
+        .filter(([name]) => name === 'ai_usage_recorded')
+        .map(([, event]) => event?.props?.document_id);
+
+    try {
+      await generateDeckInfo(sixChunkHtml, []);
+      const first = documentIds();
+      trackSpy.mockClear();
+      await generateDeckInfo(sixChunkHtml, []);
+      const second = documentIds();
+
+      expect(first).toHaveLength(6);
+      expect(new Set(first).size).toBe(1);
+      expect(first[0]).toMatch(/^[0-9a-f-]{36}$/);
+      expect(new Set(second).size).toBe(1);
+      expect(second[0]).not.toBe(first[0]);
+      const doneLines = log.mock.calls.filter(
+        ([msg]) => msg === '[Claude] All chunks done'
+      );
+      expect(doneLines.map(([, meta]) => meta.documentId)).toEqual([
+        first[0],
+        second[0],
+      ]);
+    } finally {
+      trackSpy.mockRestore();
+      info.mockRestore();
+      log.mockRestore();
     }
   });
 
@@ -2624,14 +2669,17 @@ describe('generateDeckInfo — floor v1 (comprehensive CardOption)', () => {
       fullCalls++ === 0
         ? truncatedResponse()
         : deckResponse(5, 'C' + fullCalls);
-    mockStreamFn.mockImplementation((params: unknown) => {
-      const isHalf = JSON.stringify(params).length < 30_000;
-      const response = isHalf ? respondToHalf() : respondToFullChunk();
-      return {
-        ...mockStream,
-        finalMessage: vi.fn().mockResolvedValue(response),
-      };
-    });
+    mockStreamFn.mockImplementation(
+      (params: { messages: Array<{ content: Array<{ text: string }> }> }) => {
+        const isHalf =
+          params.messages[0].content[0].text.length < CHUNK_SIZE * 0.6;
+        const response = isHalf ? respondToHalf() : respondToFullChunk();
+        return {
+          ...mockStream,
+          finalMessage: vi.fn().mockResolvedValue(response),
+        };
+      }
+    );
     const log = vi.spyOn(console, 'log').mockImplementation(() => undefined);
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     const info = vi.spyOn(console, 'info').mockImplementation(() => undefined);
@@ -3067,7 +3115,7 @@ describe('generateDeckInfo — floor v1 (comprehensive CardOption)', () => {
 });
 
 describe('floor v1 — card-size scaled bounds', () => {
-  const sixChunkHtml = '<p>' + 'x'.repeat(40_000 * 5 + 100) + '</p>';
+  const sixChunkHtml = '<p>' + 'x'.repeat(CHUNK_SIZE * 5 + 100) + '</p>';
   const comprehensiveOpts = { isPaying: true, userId: 42, comprehensive: true };
 
   function deckResponse(cardCount: number, frontPrefix = 'Card') {
@@ -3560,12 +3608,12 @@ describe('generateDeckInfo — conversion result cache', () => {
   });
 
   describe('a result with missing sections', () => {
-    const htmlTwoChunks = '<p>' + 'x'.repeat(39_990) + '</p><p>y</p>';
+    const htmlTwoChunks = '<p>' + 'x'.repeat(CHUNK_SIZE - 10) + '</p><p>y</p>';
     const htmlSplittable =
       '<details>' +
-      'x'.repeat(10_000) +
+      'x'.repeat(QUARTER_CHUNK) +
       '</details><details>' +
-      'y'.repeat(10_000) +
+      'y'.repeat(QUARTER_CHUNK) +
       '</details>';
     let quiet: Array<{ mockRestore: () => void }>;
 
