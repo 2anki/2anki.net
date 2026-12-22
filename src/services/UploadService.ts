@@ -2118,7 +2118,7 @@ class UploadService {
           owner != null &&
           isConnectorPlanHoldEligible(req.files as UploadedFile[] | undefined)
         ) {
-          res.set('X-Cards-Over-Limit', err.candidate.toString());
+          res.set('X-Cards-Over-Limit', err.whole_deck.toString());
           if (err.deck_cap != null) {
             res.set(DECK_CARD_CAP_HEADER, err.deck_cap.toString());
           }
@@ -3062,6 +3062,8 @@ class UploadService {
     logEmptyBackAttribution(packages, this.resolveUploadSource(req));
 
     const leftOut = packages.reduce((sum, p) => sum + (p.cardsLeftOut ?? 0), 0);
+    const wholeDeckCards =
+      leftOut === 0 ? totalCards + (cardsHeldBack ?? 0) : totalCards;
     if (owner != null) {
       try {
         await cardReservation.reserve({
@@ -3072,6 +3074,7 @@ class UploadService {
       } catch (error) {
         if (error instanceof MonthlyLimitError) {
           this.trackWallSplitExposure(req, owner, wallSplitArm, 'wall');
+          throw error.forWholeDeck(wholeDeckCards);
         }
         throw error;
       }
@@ -3116,7 +3119,14 @@ class UploadService {
         throw new Error(`Could not produce APKG for ${name}`);
       }
       if (owner != null) {
-        await cardReservation.count(owner, totalCards);
+        try {
+          await cardReservation.count(owner, totalCards);
+        } catch (error) {
+          if (error instanceof MonthlyLimitError) {
+            throw error.forWholeDeck(wholeDeckCards);
+          }
+          throw error;
+        }
       }
       let savedDeckKey: string | null = null;
       try {

@@ -50,7 +50,8 @@ export class MonthlyLimitError extends Error {
     public readonly limit: number,
     public readonly candidate: number,
     public readonly reset_on: string,
-    public readonly deck_cap: number | null = null
+    public readonly deck_cap: number | null = null,
+    public readonly whole_deck: number = candidate
   ) {
     super(
       `Monthly card limit reached (${cards_used}/${limit}); job would add ${candidate}`
@@ -60,6 +61,17 @@ export class MonthlyLimitError extends Error {
 
   get remaining(): number {
     return this.deck_cap ?? Math.max(0, this.limit - this.cards_used);
+  }
+
+  forWholeDeck(wholeDeck: number): MonthlyLimitError {
+    return new MonthlyLimitError(
+      this.cards_used,
+      this.limit,
+      this.candidate,
+      this.reset_on,
+      this.deck_cap,
+      wholeDeck
+    );
   }
 }
 
