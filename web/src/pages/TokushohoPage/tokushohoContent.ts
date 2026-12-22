@@ -30,8 +30,7 @@ export const TOKUSHOHO_ROWS: readonly TokushohoRow[] = [
   {
     term: '所在地',
     details: [
-      'ノルウェー王国 オスロ',
-      '番地を含む住所は、請求があった場合、遅滞なく開示します。',
+      'c/o Alexander Alemayhu, Bukken Bruses vei 3, 0851 Oslo, Norway（ノルウェー王国 オスロ）',
     ],
   },
   {
