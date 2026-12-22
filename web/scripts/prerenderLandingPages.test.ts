@@ -1057,3 +1057,27 @@ describe('prerendered convert hub layout', () => {
     );
   });
 });
+
+describe('prerendered pricing, answer and shared page layouts', () => {
+  const read = (slug: string) =>
+    readFileSync(join(buildDir, slug, 'index.html'), 'utf8');
+
+  it.each([
+    ['pricing', 'pre-pricing'],
+    ['templates', 'pre-shared'],
+    ['print', 'pre-shared'],
+    ['security', 'pre-shared'],
+    ['tokushoho', 'pre-shared'],
+    ['answers/fsrs-explained', 'pre-answer'],
+  ])('puts the %s heading where the mounted page has it', (slug, layout) => {
+    emitMetaOnlyPages(buildDir);
+    emitTokushohoPage(buildDir);
+    emitAnswersPages(buildDir);
+
+    expect(read(slug)).toMatch(
+      new RegExp(
+        `<div id="root"><style>.*</style><div class="pre-nav"></div><\\w+ class="${layout}"><h1 class="${layout}-title">`
+      )
+    );
+  });
+});

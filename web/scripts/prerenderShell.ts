@@ -1,5 +1,6 @@
 // Placeholders for what React paints over the prerendered page. The sizes mirror
-// LandingPage.module.css, ConvertHubPage.module.css, DocsPage.module.css and the
+// LandingPage.module.css, ConvertHubPage.module.css, DocsPage.module.css,
+// PricingPage.module.css, AnswersPage.module.css, shared.module.css and the
 // navigation bar, so the heading does not move when the app mounts. CSS module
 // class names are hashed at build time, hence the separate pre- classes.
 const NAV_CSS =
@@ -45,6 +46,22 @@ const DOCS_CSS =
   '@media(min-width:640px){.pre-docs{grid-template-columns:200px minmax(0,1fr);gap:2rem}.pre-docs-search{display:none}.pre-docs-side{display:block}}' +
   '@media(min-width:901px){.pre-docs{grid-template-columns:240px minmax(0,1fr);gap:3rem;padding:2rem 1.5rem 4rem}.pre-docs-home-title{font-size:var(--text-4xl)}}';
 
+const PRICING_CSS =
+  '.pre-pricing{box-sizing:border-box;max-width:1120px;margin:0 auto;padding:4rem 2rem 6rem}' +
+  '.pre-pricing-title{font-family:var(--font-display);font-size:clamp(2.5rem,5vw,3.5rem);font-weight:500;letter-spacing:-0.02em;line-height:1.1;color:var(--color-text-primary);max-width:780px;margin:0 0 1rem;text-wrap:balance}' +
+  '@media(max-width:900px){.pre-pricing{padding:2.5rem 1rem 4rem}.pre-pricing-title{font-size:2.5rem}}';
+
+const ANSWER_CSS =
+  '.pre-answer{max-width:720px;margin:0 auto;padding:3rem 1.5rem 5rem}' +
+  '.pre-answer-title{font-size:2rem;font-weight:600;line-height:1.2;color:var(--color-text-primary);margin:0 0 1rem}' +
+  '.pre-answer-intro{font-size:1.125rem;color:var(--color-text-secondary);line-height:1.6;margin:0 0 2.5rem}';
+
+const SHARED_PAGE_CSS =
+  '.pre-shared{max-width:1200px;margin:0 auto;padding:3rem 1.5rem}' +
+  '.pre-shared-title{font-size:var(--text-3xl);font-weight:var(--font-semibold);letter-spacing:var(--tracking-tight);color:var(--color-text-primary);margin:0 0 .5rem}' +
+  '.pre-shared-intro{font-size:var(--text-sm);color:var(--color-text-secondary);line-height:var(--leading-normal);margin:0}' +
+  '@media(max-width:768px){.pre-shared{padding:2rem 1rem}}';
+
 export const NAV_PLACEHOLDER = '<div class="pre-nav"></div>';
 
 const styleTag = (css: string): string => `<style>${NAV_CSS}${css}</style>`;
@@ -52,3 +69,6 @@ const styleTag = (css: string): string => `<style>${NAV_CSS}${css}</style>`;
 export const HERO_STYLE_TAG = styleTag(HERO_CSS);
 export const HUB_STYLE_TAG = styleTag(HUB_CSS);
 export const DOCS_STYLE_TAG = styleTag(DOCS_CSS);
+export const PRICING_STYLE_TAG = styleTag(PRICING_CSS);
+export const ANSWER_STYLE_TAG = styleTag(ANSWER_CSS);
+export const SHARED_PAGE_STYLE_TAG = styleTag(SHARED_PAGE_CSS);
