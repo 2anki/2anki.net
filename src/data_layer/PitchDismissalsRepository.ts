@@ -1,11 +1,6 @@
 import { Knex } from 'knex';
 
-export const PITCH_PLACEMENTS = [
-  'convert_success',
-  'account_banner',
-  'producer_prompt',
-  'post_download_nudge',
-] as const;
+export const PITCH_PLACEMENTS = ['producer_prompt'] as const;
 
 export type PitchPlacement = (typeof PITCH_PLACEMENTS)[number];
 

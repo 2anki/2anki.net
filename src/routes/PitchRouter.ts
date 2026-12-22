@@ -32,7 +32,7 @@ const PitchRouter = () => {
    *             properties:
    *               placement:
    *                 type: string
-   *                 enum: [convert_success, account_banner, producer_prompt, post_download_nudge]
+   *                 enum: [producer_prompt]
    *     responses:
    *       204:
    *         description: Dismissal recorded
