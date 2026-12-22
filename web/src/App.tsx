@@ -9,6 +9,7 @@ import {
   Route,
   Routes,
   useLocation,
+  matchPath,
 } from 'react-router-dom';
 import { AppShell } from './components/AppShell/AppShell';
 import { ChunkReloadOverlay } from './components/ChunkReloadOverlay/ChunkReloadOverlay';
@@ -22,6 +23,7 @@ import {
   isReloadingForFreshChunks,
   lazyWithRetry,
 } from './lib/chunkReload';
+import { lazyPreloadable } from './lib/lazyPreloadable';
 import { captureFirstTouch } from './lib/firstTouch';
 import {
   captureAdClick,
@@ -68,7 +70,7 @@ const ForgotPasswordPage = lazyWithRetry(
   () => import('./pages/ForgotPasswordPage'),
   './pages/ForgotPasswordPage'
 );
-const PricingPage = lazyWithRetry(
+const PricingPage = lazyPreloadable(
   () => import('./pages/PricingPage'),
   './pages/PricingPage'
 );
@@ -112,7 +114,7 @@ const PrintPreviewPage = import.meta.env.DEV
 const PricingPreviewPage = import.meta.env.DEV
   ? lazy(() => import('./pages/PricingPreviewPage/PricingPreviewPage'))
   : null;
-const DocsPage = lazyWithRetry(
+const DocsPage = lazyPreloadable(
   () => import('./pages/DocsPage/DocsPage'),
   './pages/DocsPage/DocsPage'
 );
@@ -120,7 +122,7 @@ const CardOptionsPage = lazyWithRetry(
   () => import('./pages/CardOptionsPage'),
   './pages/CardOptionsPage'
 );
-const TemplatesPage = lazyWithRetry(
+const TemplatesPage = lazyPreloadable(
   () => import('./pages/TemplatesPage'),
   './pages/TemplatesPage'
 );
@@ -204,83 +206,83 @@ const ContactMessagesTab = lazyWithRetry(
   () => import('./pages/OpsPage/ContactMessagesTab'),
   './pages/OpsPage/ContactMessagesTab'
 );
-const NotionToAnki = lazyWithRetry(
+const NotionToAnki = lazyPreloadable(
   () => import('./pages/LandingPage/NotionToAnki'),
   './pages/LandingPage/NotionToAnki'
 );
-const NotionZuAnki = lazyWithRetry(
+const NotionZuAnki = lazyPreloadable(
   () => import('./pages/LandingPage/NotionZuAnki'),
   './pages/LandingPage/NotionZuAnki'
 );
-const PdfZuAnki = lazyWithRetry(
+const PdfZuAnki = lazyPreloadable(
   () => import('./pages/LandingPage/PdfZuAnki'),
   './pages/LandingPage/PdfZuAnki'
 );
-const PowerpointZuAnki = lazyWithRetry(
+const PowerpointZuAnki = lazyPreloadable(
   () => import('./pages/LandingPage/PowerpointZuAnki'),
   './pages/LandingPage/PowerpointZuAnki'
 );
-const AnkiToNotion = lazyWithRetry(
+const AnkiToNotion = lazyPreloadable(
   () => import('./pages/LandingPage/AnkiToNotion'),
   './pages/LandingPage/AnkiToNotion'
 );
-const QuizletToAnki = lazyWithRetry(
+const QuizletToAnki = lazyPreloadable(
   () => import('./pages/LandingPage/QuizletToAnki'),
   './pages/LandingPage/QuizletToAnki'
 );
-const MarkdownToAnki = lazyWithRetry(
+const MarkdownToAnki = lazyPreloadable(
   () => import('./pages/LandingPage/MarkdownToAnki'),
   './pages/LandingPage/MarkdownToAnki'
 );
-const PdfToAnki = lazyWithRetry(
+const PdfToAnki = lazyPreloadable(
   () => import('./pages/LandingPage/PdfToAnki'),
   './pages/LandingPage/PdfToAnki'
 );
-const UsmleAnki = lazyWithRetry(
+const UsmleAnki = lazyPreloadable(
   () => import('./pages/LandingPage/UsmleAnki'),
   './pages/LandingPage/UsmleAnki'
 );
-const NursingFlashcards = lazyWithRetry(
+const NursingFlashcards = lazyPreloadable(
   () => import('./pages/LandingPage/NursingFlashcards'),
   './pages/LandingPage/NursingFlashcards'
 );
-const Step1Anki = lazyWithRetry(
+const Step1Anki = lazyPreloadable(
   () => import('./pages/LandingPage/Step1Anki'),
   './pages/LandingPage/Step1Anki'
 );
-const NclexAnki = lazyWithRetry(
+const NclexAnki = lazyPreloadable(
   () => import('./pages/LandingPage/NclexAnki'),
   './pages/LandingPage/NclexAnki'
 );
-const McatAnki = lazyWithRetry(
+const McatAnki = lazyPreloadable(
   () => import('./pages/LandingPage/McatAnki'),
   './pages/LandingPage/McatAnki'
 );
-const Japanese = lazyWithRetry(
+const Japanese = lazyPreloadable(
   () => import('./pages/LandingPage/Japanese'),
   './pages/LandingPage/Japanese'
 );
-const AnkiFromMedicalLectureSlides = lazyWithRetry(
+const AnkiFromMedicalLectureSlides = lazyPreloadable(
   () => import('./pages/LandingPage/AnkiFromMedicalLectureSlides'),
   './pages/LandingPage/AnkiFromMedicalLectureSlides'
 );
-const PowerpointToAnki = lazyWithRetry(
+const PowerpointToAnki = lazyPreloadable(
   () => import('./pages/LandingPage/PowerpointToAnki'),
   './pages/LandingPage/PowerpointToAnki'
 );
-const GoodnotesToAnki = lazyWithRetry(
+const GoodnotesToAnki = lazyPreloadable(
   () => import('./pages/LandingPage/GoodnotesToAnki'),
   './pages/LandingPage/GoodnotesToAnki'
 );
-const AiFlashcardGenerator = lazyWithRetry(
+const AiFlashcardGenerator = lazyPreloadable(
   () => import('./pages/LandingPage/AiFlashcardGenerator'),
   './pages/LandingPage/AiFlashcardGenerator'
 );
-const ConvertHubPage = lazyWithRetry(
+const ConvertHubPage = lazyPreloadable(
   () => import('./pages/ConvertHubPage/ConvertHubPage'),
   './pages/ConvertHubPage/ConvertHubPage'
 );
-const ConvertLandingPage = lazyWithRetry(
+const ConvertLandingPage = lazyPreloadable(
   () => import('./pages/ConvertLandingPage/ConvertLandingPage'),
   './pages/ConvertLandingPage/ConvertLandingPage'
 );
@@ -292,7 +294,7 @@ const UnsubscribedPage = lazyWithRetry(
   () => import('./pages/UnsubscribedPage/UnsubscribedPage'),
   './pages/UnsubscribedPage/UnsubscribedPage'
 );
-const PrintPage = lazyWithRetry(
+const PrintPage = lazyPreloadable(
   () => import('./pages/PrintPage'),
   './pages/PrintPage'
 );
@@ -322,11 +324,11 @@ const ChatPage = lazyWithRetry(
   () => import('./pages/Chat/ChatPage'),
   './pages/Chat/ChatPage'
 );
-const NotionLandingPage = lazyWithRetry(
+const NotionLandingPage = lazyPreloadable(
   () => import('./pages/NotionLandingPage/NotionLandingPage'),
   './pages/NotionLandingPage/NotionLandingPage'
 );
-const AnswersPage = lazyWithRetry(
+const AnswersPage = lazyPreloadable(
   () => import('./pages/AnswersPage/AnswersPage'),
   './pages/AnswersPage/AnswersPage'
 );
@@ -342,11 +344,11 @@ const MindmapsPage = lazyWithRetry(
   () => import('./pages/MindmapsPage'),
   './pages/MindmapsPage'
 );
-const SecurityPage = lazyWithRetry(
+const SecurityPage = lazyPreloadable(
   () => import('./pages/SecurityPage/SecurityPage'),
   './pages/SecurityPage/SecurityPage'
 );
-const TokushohoPage = lazyWithRetry(
+const TokushohoPage = lazyPreloadable(
   () => import('./pages/TokushohoPage/TokushohoPage'),
   './pages/TokushohoPage/TokushohoPage'
 );
@@ -354,10 +356,50 @@ const StatusPage = lazyWithRetry(
   () => import('./pages/StatusPage/StatusPage'),
   './pages/StatusPage/StatusPage'
 );
-const NativeAppPage = lazyWithRetry(
+const NativeAppPage = lazyPreloadable(
   () => import('./pages/NativeAppPage/NativeAppPage'),
   './pages/NativeAppPage/NativeAppPage'
 );
+
+const PRERENDERED_LAZY_ROUTES: ReadonlyArray<
+  readonly [string, { preload: () => Promise<void> }]
+> = [
+  ['/documentation/*', DocsPage],
+  ['/pricing', PricingPage],
+  ['/templates', TemplatesPage],
+  ['/print', PrintPage],
+  ['/app', NativeAppPage],
+  ['/security', SecurityPage],
+  ['/tokushoho', TokushohoPage],
+  ['/notion-marketplace', NotionLandingPage],
+  ['/answers/:slug', AnswersPage],
+  ['/convert', ConvertHubPage],
+  ['/convert/:slug', ConvertLandingPage],
+  ['/notion-to-anki', NotionToAnki],
+  ['/notion-zu-anki', NotionZuAnki],
+  ['/pdf-zu-anki', PdfZuAnki],
+  ['/powerpoint-zu-anki', PowerpointZuAnki],
+  ['/anki-to-notion', AnkiToNotion],
+  ['/quizlet-to-anki', QuizletToAnki],
+  ['/markdown-to-anki', MarkdownToAnki],
+  ['/pdf-to-anki', PdfToAnki],
+  ['/usmle-anki', UsmleAnki],
+  ['/nursing-flashcards', NursingFlashcards],
+  ['/step1-anki', Step1Anki],
+  ['/nclex-anki', NclexAnki],
+  ['/mcat-anki', McatAnki],
+  ['/anki-for-japanese', Japanese],
+  ['/anki-from-medical-lecture-slides', AnkiFromMedicalLectureSlides],
+  ['/powerpoint-to-anki', PowerpointToAnki],
+  ['/goodnotes-to-anki', GoodnotesToAnki],
+  ['/ai-flashcard-generator', AiFlashcardGenerator],
+];
+
+export function findRoutePreload(pathname: string) {
+  return PRERENDERED_LAZY_ROUTES.find(
+    ([pattern]) => matchPath(pattern, pathname) != null
+  )?.[1].preload;
+}
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { retry: shouldRetryQuery } },

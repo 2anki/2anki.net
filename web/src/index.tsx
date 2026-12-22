@@ -2,7 +2,7 @@ import React, { Suspense } from 'react';
 import { createRoot } from 'react-dom/client';
 import './styles/base.css';
 
-import App from './App';
+import App, { findRoutePreload } from './App';
 
 import { SkeletonPage } from './components/Skeleton/Skeleton';
 import { RootErrorBoundary } from './components/RootErrorBoundary/RootErrorBoundary';
@@ -30,9 +30,14 @@ window.addEventListener('vite:preloadError', (event) => {
   recoverFromChunkError(preloadError);
 });
 
-function renderApp() {
-  const container = document.getElementById('root');
-  const root = createRoot(container!);
+async function renderApp() {
+  const container = document.getElementById('root')!;
+  // createRoot clears the prerendered page on its first commit, so that commit
+  // has to be the real page and not the route's loading skeleton.
+  if (container.hasChildNodes()) {
+    await findRoutePreload(window.location.pathname)?.();
+  }
+  const root = createRoot(container);
 
   root.render(
     <React.StrictMode>

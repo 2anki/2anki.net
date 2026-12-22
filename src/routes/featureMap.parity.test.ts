@@ -92,7 +92,7 @@ const readAppRoutes = (source: string): AppRoute[] => {
 const readAppImports = (source: string): Map<string, string> => {
   const imports = new Map<string, string>();
   const patterns = [
-    /const (\w+) = lazyWithRetry\(\s*\(\)\s*=>\s*import\('(\.\/[^']+)'\)/g,
+    /const (\w+) = lazy(?:WithRetry|Preloadable)\(\s*\(\)\s*=>\s*import\('(\.\/[^']+)'\)/g,
     /import (\w+) from '(\.\/[^']+)'/g,
     /import \{ (\w+) \} from '(\.\/[^']+)'/g,
   ];

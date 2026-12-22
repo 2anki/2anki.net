@@ -1,0 +1,6 @@
+{
+  "id": "2026-12-22-landing-docs-no-flicker",
+  "date": "2026-12-22",
+  "type": "fix",
+  "title": "Landing and docs pages stay in place while they load, without a grey flash or a jumping headline"
+}

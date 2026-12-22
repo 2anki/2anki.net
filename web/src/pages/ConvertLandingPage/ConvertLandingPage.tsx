@@ -6,17 +6,13 @@ import LandingPage from '../LandingPage/LandingPage';
 import NotFoundPage from '../NotFoundPage';
 import ApkgCsvExportForm from './ApkgCsvExportForm';
 import { CONVERT_LANDING_PAGES } from './convertLandingConfig';
-
-const IMAGE_PAGES = new Set([
-  '/convert/photo-to-anki',
-  '/convert/screenshot-to-anki',
-]);
+import { APKG_CSV_PATHNAME, IMAGE_PATHNAMES } from './toolHeroPathnames';
 
 function heroSlotFor(pathname: string): ReactNode {
-  if (pathname === '/convert/apkg-to-csv') {
+  if (pathname === APKG_CSV_PATHNAME) {
     return <ApkgCsvExportForm />;
   }
-  if (IMAGE_PAGES.has(pathname)) {
+  if (IMAGE_PATHNAMES.has(pathname)) {
     return <PhotoToDeckStart source={pathname} />;
   }
   return undefined;

@@ -40,6 +40,12 @@ import {
   DEFAULT_LANDING_FORMATS,
   DEFAULT_LANDING_STEPS,
 } from '../src/pages/LandingPage/landingDefaults';
+import {
+  HERO_STYLE_TAG,
+  HUB_STYLE_TAG,
+  NAV_PLACEHOLDER,
+} from './prerenderShell';
+import { TOOL_HERO_PATHNAMES } from '../src/pages/ConvertLandingPage/toolHeroPathnames';
 
 const LANDING_COPIES: LandingCopy[] = [
   notionCopy,
@@ -71,18 +77,40 @@ const escapeHtml = (value: string): string =>
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;');
 
+function heroActionPlaceholder(copy: LandingCopy): string {
+  if (TOOL_HERO_PATHNAMES.has(copy.pathname)) return '';
+  if (copy.ctaHref != null) return '<div class="pre-cta"></div>';
+  return '<div class="pre-ai"></div><div class="pre-upload"></div>';
+}
+
 function buildHeroFragment(copy: LandingCopy): string {
+  const tool = TOOL_HERO_PATHNAMES.has(copy.pathname) ? ' pre-hero-tool' : '';
+  const gallery =
+    copy.galleryBadge === true ? '<div class="pre-gallery"></div>' : '';
   return [
-    '<section id="upload" style="background:var(--color-bg-secondary);padding:4rem 1.5rem 3rem;">',
-    '<div style="max-width:640px;margin:0 auto;">',
-    `<h1 style="font-family:var(--font-display);font-size:clamp(2.25rem, 6vw, 3.5rem);font-weight:var(--font-bold);letter-spacing:-0.03em;line-height:1.1;color:var(--color-text-primary);margin:0 0 1rem;max-width:16ch;">${escapeHtml(
-      copy.h1
-    )}</h1>`,
-    `<p style="font-size:var(--text-lg);color:var(--color-text-secondary);margin:0 0 2rem;line-height:var(--leading-relaxed);max-width:42ch;">${escapeHtml(
-      copy.subhead
-    )}</p>`,
-    '</div>',
+    HERO_STYLE_TAG,
+    '<div class="pre-page">',
+    NAV_PLACEHOLDER,
+    `<section id="upload" class="pre-hero${tool}">`,
+    '<div class="pre-grid"><div>',
+    `<h1 class="pre-title">${escapeHtml(copy.h1)}</h1>`,
+    `<p class="pre-subhead">${escapeHtml(copy.subhead)}</p>`,
+    gallery,
+    heroActionPlaceholder(copy),
+    '</div></div>',
     '</section>',
+    '</div>',
+  ].join('');
+}
+
+function buildHubHeroFragment(h1: string, subhead: string): string {
+  return [
+    HUB_STYLE_TAG,
+    NAV_PLACEHOLDER,
+    '<div class="pre-hub"><header class="pre-hub-hero">',
+    `<h1 class="pre-hub-title">${escapeHtml(h1)}</h1>`,
+    `<p class="pre-hub-subhead">${escapeHtml(subhead)}</p>`,
+    '</header></div>',
   ].join('');
 }
 
@@ -386,7 +414,9 @@ export function emitConvertHubPage(buildDir: string): string {
   const outDir = join(buildDir, slug);
   const outPath = join(outDir, 'index.html');
   mkdirSync(dirname(outPath), { recursive: true });
-  const body = buildHeroFragment(copy) + buildConvertHubGroupsFragment();
+  const body =
+    buildHubHeroFragment(meta.h1, meta.subhead) +
+    buildConvertHubGroupsFragment();
   const html = rewriteHead(source, copy).replace(
     /<div id="root"><\/div>/,
     () => `<div id="root">${body}</div>`

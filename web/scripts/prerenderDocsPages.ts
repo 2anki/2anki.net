@@ -15,6 +15,7 @@ import type { DocFrontmatter } from '../src/pages/DocsPage/loader';
 import { DOC_STARTS } from '../src/pages/DocsPage/docStarts';
 import englishDocsStrings from '../src/lib/i18n/locales/en/docs.json';
 import { rewriteHead } from './prerenderLandingPages';
+import { DOCS_STYLE_TAG, NAV_PLACEHOLDER } from './prerenderShell';
 
 export const DOCS_CONTENT_DIR = join(
   __dirname,
@@ -34,15 +35,6 @@ const FRONTMATTER = /^---\r?\n([\s\S]*?)\r?\n---\r?\n/;
 const FRONTMATTER_LINE = /^([A-Za-z_][\w-]*)\s*:\s*(.*)$/;
 const CALLOUT_FENCE = /^:::/;
 const ASSET_PATH = /\]\((?:\.\.\/){1,8}assets\/([^)\s]{1,256})\)/g;
-
-// Visible only until React mounts and replaces the root, so it stays plain.
-const PRERENDER_STYLE = {
-  maxWidth: '48rem',
-  margin: '0 auto',
-  padding: '1rem',
-  fontFamily: 'system-ui, sans-serif',
-  lineHeight: 1.5,
-};
 
 interface DocSource {
   frontmatter: DocFrontmatter;
@@ -81,13 +73,34 @@ function toStaticMarkdown(body: string): string {
     .replaceAll(ASSET_PATH, '](/docs-assets/$1)');
 }
 
+// Visible only until React mounts and replaces the root, so it stays plain.
 function renderMain(children: ReactNode[]): string {
-  return ReactDOMServer.renderToStaticMarkup(
-    createElement(
-      'main',
-      { className: 'docs-prerender', style: PRERENDER_STYLE },
-      ...children
-    )
+  const main = ReactDOMServer.renderToStaticMarkup(
+    createElement('main', { className: 'docs-prerender' }, ...children)
+  );
+  return [
+    DOCS_STYLE_TAG,
+    NAV_PLACEHOLDER,
+    '<div class="pre-docs">',
+    '<div class="pre-docs-search"></div>',
+    '<div class="pre-docs-side"></div>',
+    main,
+    '</div>',
+  ].join('');
+}
+
+function docHeader(
+  titleClass: string,
+  title: string | undefined,
+  description: string | undefined
+): ReactNode {
+  return createElement(
+    'header',
+    { key: 'header', className: 'pre-docs-header' },
+    title ? createElement('h1', { className: titleClass }, title) : null,
+    description
+      ? createElement('p', { className: 'pre-docs-lead' }, description)
+      : null
   );
 }
 
@@ -108,10 +121,7 @@ function staticStart(slug: string): ReactNode {
 function docBody(slug: string, doc: DocSource): string {
   const { title, description } = doc.frontmatter;
   return renderMain([
-    title ? createElement('h1', { key: 'title' }, title) : null,
-    description
-      ? createElement('p', { key: 'description' }, description)
-      : null,
+    docHeader('pre-docs-title', title, description),
     staticStart(slug),
     createElement(
       Markdown,
@@ -149,10 +159,11 @@ function docsHomeBody(doc: DocSource): string {
     )
   );
   return renderMain([
-    createElement('h1', { key: 'title' }, doc.frontmatter.title ?? ''),
-    doc.frontmatter.description
-      ? createElement('p', { key: 'description' }, doc.frontmatter.description)
-      : null,
+    docHeader(
+      'pre-docs-home-title',
+      doc.frontmatter.title,
+      doc.frontmatter.description
+    ),
     ...groups,
   ]);
 }
