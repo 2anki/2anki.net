@@ -21,14 +21,16 @@ in_window() {
 }
 
 pool_tasks() {
-  awk 'match($0, /\[conversion-pool\] task lane=(upload|background) outcome=[a-z]+ run_ms=[0-9]+ /) {
-         split(substr($0, RSTART, RLENGTH), f, /[ =]/)
+  awk '{ line = $0; sub(/^[^ ]* /, "", line) }
+       match(line, /^\[conversion-pool\] task lane=(upload|background) outcome=[a-z]+ run_ms=[0-9]+ /) {
+         split(substr(line, RSTART, RLENGTH), f, /[ =]/)
          print f[4], f[6], f[8] }'
 }
 
 tool_runs() {
-  awk 'match($0, /\[tool\] name=[a-z_]+ (lane=(upload|background|none) )?outcome=[a-z]+ run_ms=[0-9]+ /) {
-         n = split(substr($0, RSTART, RLENGTH), f, /[ =]/)
+  awk '{ line = $0; sub(/^[^ ]* /, "", line) }
+       match(line, /^\[tool\] name=[a-z_]+ (lane=(upload|background|none) )?outcome=[a-z]+ run_ms=[0-9]+ /) {
+         n = split(substr(line, RSTART, RLENGTH), f, /[ =]/)
          if (n == 10) print f[5], f[3], f[7], f[9]
          else print "unknown", f[3], f[5], f[7] }'
 }
@@ -112,8 +114,10 @@ main() {
   awk '{ print $1, $3 }' "$work/tasks" | sort -k1,1 -k2,2n | percentiles 1
 
   echo "== long-task alert lines by lane"
-  grep -aoE '\[conversion-pool\] long-task lane=(upload|background) ' "$work/window" \
-    | awk '{ sub(/lane=/, "", $3); print $3 }' | sort | uniq -c | awk '{ print $2, $1 }'
+  awk '{ line = $0; sub(/^[^ ]* /, "", line) }
+       match(line, /^\[conversion-pool\] long-task lane=(upload|background) /) {
+         split(substr(line, RSTART, RLENGTH), f, /[ =]/)
+         print f[4] }' "$work/window" | sort | uniq -c | awk '{ print $2, $1 }'
 
   echo "== pool tasks past the long-task threshold by lane (upload ${UPLOAD_LONG_MS} ms, background ${BACKGROUND_LONG_MS} ms)"
   awk -v up="$UPLOAD_LONG_MS" -v bg="$BACKGROUND_LONG_MS" '
