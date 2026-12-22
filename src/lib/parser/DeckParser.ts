@@ -96,6 +96,7 @@ import { buildDeckStyle } from './buildDeckStyle';
 import { highlightCode } from '../notion-render/highlightCode';
 import { transformDetailsTagToNotionToggleList } from './transformDetailsTagToNotionToggleList';
 import { findNotionToggleLists, isMCQ } from './findNotionToggleLists';
+import { detachedOutermostToggles } from './detachedOutermostToggles';
 import {
   ancestorSectionTags,
   collectAndStripSectionMarkers,
@@ -2600,7 +2601,16 @@ export class DeckParser {
     };
 
     if (toggleList.length > 0) {
-      this.applyToggleMode(dom);
+      this.applyToggleMode(dom('details'));
+      // dom('details') already reached every toggle still in the page. Only
+      // wrappers built outside it (bare details) hold details it cannot see,
+      // and a nested listed toggle sits inside its outermost wrapper's scan.
+      for (const wrapper of detachedOutermostToggles(
+        dom.root()[0],
+        toggleList
+      )) {
+        this.applyToggleMode(dom(wrapper).find('details'));
+      }
     }
 
     toggleList.forEach((t) => {
@@ -2735,11 +2745,11 @@ export class DeckParser {
     };
   }
 
-  private applyToggleMode(dom: cheerio.CheerioAPI): void {
+  private applyToggleMode(details: cheerio.Cheerio<Element>): void {
     if (this.settings.toggleMode === 'open_toggle') {
-      dom('details').attr('open', '');
+      details.attr('open', '');
     } else if (this.settings.toggleMode === 'close_toggle') {
-      dom('details').removeAttr('open');
+      details.removeAttr('open');
     }
   }
 

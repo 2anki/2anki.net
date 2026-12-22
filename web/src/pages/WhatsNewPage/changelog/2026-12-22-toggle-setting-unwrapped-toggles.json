@@ -1,0 +1,6 @@
+{
+  "id": "2026-12-22-toggle-setting-unwrapped-toggles",
+  "date": "2026-12-22",
+  "type": "fix",
+  "title": "Toggles inside an answer follow your open or closed toggle setting in HTML files with plain details toggles"
+}

@@ -234,6 +234,7 @@ const VOID_TAGS = new Set([
   'svg',
   'picture',
 ]);
+const VOID_TAGS_IN_TEXTLESS_SLICE = new Set([...VOID_TAGS, 'object']);
 
 interface WrapperScan {
   textBlank: boolean;
@@ -243,7 +244,8 @@ interface WrapperScan {
 
 function scanForEmptyWrappers(
   node: ParentNode,
-  emptied: Element[]
+  emptied: Element[],
+  voidTags: Set<string>
 ): WrapperScan {
   const scan: WrapperScan = {
     textBlank: true,
@@ -259,13 +261,13 @@ function scanForEmptyWrappers(
     if (!('children' in child)) {
       continue;
     }
-    const inner = scanForEmptyWrappers(child, emptied);
+    const inner = scanForEmptyWrappers(child, emptied, voidTags);
     scan.textBlank &&= inner.textBlank;
     if (!isElementNode(child)) {
       scan.voidAnywhere ||= inner.voidAnywhere;
       continue;
     }
-    const isVoid = VOID_TAGS.has(child.name);
+    const isVoid = voidTags.has(child.name);
     const voidSeen = underElement
       ? inner.voidThroughElements
       : inner.voidAnywhere;
@@ -285,16 +287,22 @@ function scanForEmptyWrappers(
 
 // Removes inline formatting wrappers left empty after a slice, so a front cut at
 // a boundary reads `Osmosis` rather than `Osmosis<strong></strong>`. Void
-// content (an image, a line break) inside the wrapper keeps it. Template
+// content (an image, a line break) inside the wrapper keeps it; an embedded
+// object keeps it only when the slice has no text, so an object-only answer
+// survives while a front beside one reads as it did before. Template
 // content counts as text but not as void content, and its own wrappers are
 // cleaned too, as cheerio's find did on the detached slice.
-function removeEmptyInlineWrappers(clone: Cheerio<Element>): void {
+function removeEmptyInlineWrappers(
+  clone: Cheerio<Element>,
+  sliceHasText: boolean
+): void {
   const root = clone.get(0);
   if (root == null || root.children.some((child) => child.type === 'root')) {
     return;
   }
   const emptied: Element[] = [];
-  scanForEmptyWrappers(root, emptied);
+  const voidTags = sliceHasText ? VOID_TAGS : VOID_TAGS_IN_TEXTLESS_SLICE;
+  scanForEmptyWrappers(root, emptied, voidTags);
   if (emptied.length === 0) {
     return;
   }
@@ -337,6 +345,7 @@ export function sliceElementHtml(
     return '';
   }
   let offset = 0;
+  let sliceHasText = false;
   const walk = (node: AnyNode) => {
     if (node.type === 'text') {
       const textNode = node as Text;
@@ -350,6 +359,7 @@ export function sliceElementHtml(
         overlapFrom < overlapTo
           ? data.slice(overlapFrom - start, overlapTo - start)
           : '';
+      sliceHasText ||= textNode.data.trim() !== '';
       return;
     }
     for (const child of (node as Element).children ?? []) {
@@ -359,7 +369,7 @@ export function sliceElementHtml(
   for (const child of root.children ?? []) {
     walk(child);
   }
-  removeEmptyInlineWrappers(clone);
+  removeEmptyInlineWrappers(clone, sliceHasText);
   return (clone.html() ?? '').trim();
 }
 
