@@ -13,7 +13,7 @@ git fetch --prune origin
 
 ## 0. Board — archive finished items
 
-Archive `Done` items on the private Follow-ups board that are older than 7 days, with `gh project item-archive 4 --owner Laer-Smart --id <item-id>`. List them with `gh project item-list 4 --owner Laer-Smart --limit 400 --format json` (recipe: `.claude/docs/follow-ups-project.md`). A board failure is a warning in the report, never a stop.
+Archive `Done` items on the private Follow-ups board that are older than 7 days, with `gh project item-archive 4 --owner Laer-Smart --id <item-id>`. `gh project item-list` returns no dates, so find them with the read-only GraphQL age query in "Keep the board current" in `.claude/docs/follow-ups-project.md` (age is the item's `updatedAt`). A board failure is a warning in the report, never a stop.
 
 ## 1. Branches — verify, then delete
 

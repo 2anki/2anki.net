@@ -42,13 +42,40 @@ Put the read date in the title too (`Adoption review (by 2026-11-24): <surface>,
 ## Keep the board current
 
 - A read is set `Done` the moment it is taken, in the same run that reads it. An item whose Due has passed and whose Status is not `Done` is listed by title in the daily-errors email (`.claude/commands/daily-errors.md`).
-- `/cleanup` archives `Done` items older than 7 days, so the board shows live work only.
+- `/cleanup` archives `Done` items older than 7 days, so the board shows live work only. `gh project item-list` returns no dates, so the age is the item's `updatedAt` (setting `Done` updates it), read with GraphQL. Write this query with the Write tool to a scratchpad file, here `done-age.graphql` (the `$endCursor` lives in the file, never in the command):
+
+  ```graphql
+  query($endCursor: String) {
+    organization(login: "Laer-Smart") {
+      projectV2(number: 4) {
+        items(first: 100, after: $endCursor) {
+          pageInfo { hasNextPage endCursor }
+          nodes {
+            id
+            updatedAt
+            status: fieldValueByName(name: "Status") {
+              ... on ProjectV2ItemFieldSingleSelectValue { name }
+            }
+          }
+        }
+      }
+    }
+  }
+  ```
+
+  Then write this line, with the cutoff (the run date minus 7 days) typed in, to a second scratchpad file with the Write tool and run it with `bash <file>`. Typed as a Bash command it is refused: a `gh` command reading a file (`query=@`) may not share the call with `|` or `<`, and the jq filter needs both.
+
+  ```bash
+  cd <scratchpad> && gh api graphql --paginate -F query=@done-age.graphql --jq '.data.organization.projectV2.items.nodes[] | select(.status.name=="Done" and .updatedAt < "<YYYY-MM-DD>") | .id'
+  ```
+
+  Each id it prints goes to `gh project item-archive 4 --owner Laer-Smart --id <item-id>`.
 
 ## Agent work on the board
 
 A PR an agent opens is an item on the board, so Alexander sees what agents work on. Values: Status `In Progress`, Area `2anki web`, Owner `Claude`. The builder adds it right after `gh pr create`; the shipper sets it `Done` after the post-deploy check, or when the PR closes unmerged. A failure to update the board never blocks a build or a ship: warn in the report and continue.
 
-The first command prints the item id; paste it in place of `<item-id>` (no `$( )`). Use the PR's full URL. Hook rules: no `$` or backtick after a `gh` command except a plain read, so a loop or variable goes in a script file written with the Write tool and run with `bash <file>`.
+The first command prints the item id; paste it in place of `<item-id>` (no `$( )`). Use the PR's canonical URL, `https://github.com/2anki/2anki.net/pull/<n>`: the board stores PR items under that name, not `2anki/server`. Hook rules: no `$` or backtick after a `gh` command except a plain read, so a loop or variable goes in a script file written with the Write tool and run with `bash <file>`.
 
 ```bash
 gh project item-add 4 --owner Laer-Smart --url <pr url> --format json --jq .id
@@ -57,7 +84,7 @@ gh project item-edit --project-id PVT_kwDOC1YeNs4Bo_mp --id <item-id> --field-id
 gh project item-edit --project-id PVT_kwDOC1YeNs4Bo_mp --id <item-id> --field-id PVTSSF_lADOC1YeNs4Bo_mpzhndKqk --single-select-option-id f01b09b7
 ```
 
-The shipper finds the item again with `gh project item-list 4 --owner Laer-Smart --limit 400 --format json --jq '.items[] | select(.content.url=="<pr url>") | .id'`, then sets Status `Done` (`98236657`) with the first `item-edit` shape above.
+The shipper finds the item again with `gh project item-list 4 --owner Laer-Smart --limit 400 --format json --jq '.items[] | select(.content.type=="PullRequest" and .content.number==<n>) | .id'` (match the number: a `.content.url` compare against a `2anki/server` URL finds nothing), then sets Status `Done` (`98236657`) with the first `item-edit` shape above.
 
 ## Recipe
 
