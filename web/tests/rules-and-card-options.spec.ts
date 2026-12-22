@@ -122,7 +122,7 @@ test.describe('RulesPage', () => {
       'Rules for My Notion Page'
     );
     await expect(
-      page.getByRole('button', { name: 'Back', exact: true })
+      page.getByRole('button', { name: /^Back( |$)/ })
     ).toBeVisible();
     await expect(
       page.getByRole('button', { name: /Save changes/ })
@@ -198,9 +198,9 @@ test.describe('RulesPage', () => {
     page,
   }) => {
     await page.goto('/rules/page-1?title=My%20Page&returnTo=/notion?q=notion');
-    await page.getByRole('button', { name: 'Back', exact: true }).waitFor();
+    await page.getByRole('button', { name: /^Back( |$)/ }).waitFor();
 
-    await page.getByRole('button', { name: 'Back', exact: true }).click();
+    await page.getByRole('button', { name: /^Back( |$)/ }).click();
 
     await page.waitForURL('**/notion?q=notion');
     expect(page.url()).toContain('/notion?q=notion');
@@ -227,7 +227,7 @@ test.describe('RulesPage', () => {
       dialog.dismiss();
     });
 
-    await page.getByRole('button', { name: 'Back', exact: true }).click();
+    await page.getByRole('button', { name: /^Back( |$)/ }).click();
 
     // Still on the rules page.
     await expect(page).toHaveURL(/\/rules\/page-1/);
@@ -271,9 +271,9 @@ test.describe('CardOptionsPage', () => {
     await page.goto(
       '/card-options?pageId=page-1&title=Any&returnTo=/rules/page-1'
     );
-    await page.getByRole('button', { name: 'Back', exact: true }).waitFor();
+    await page.getByRole('button', { name: /^Back( |$)/ }).waitFor();
 
-    await page.getByRole('button', { name: 'Back', exact: true }).click();
+    await page.getByRole('button', { name: /^Back( |$)/ }).click();
     await page.waitForURL('**/rules/page-1');
 
     expect(page.url()).toContain('/rules/page-1');
