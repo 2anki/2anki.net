@@ -187,39 +187,39 @@
       "subhead": "Upload lecture slides, First Aid exports, or any PDF. In a text slide PDF, each slide becomes a card, with the slide title on the front and its bullets on the back."
     },
     "convert-notion-to-anki": {
-      "h1": "Notion to Anki — turn your notes into flashcards",
+      "h1": "Notion to Anki: turn your notes into flashcards",
       "subhead": "Connect Notion once, paste any page link, get a .apkg deck. Toggles become cards. No add-on, no copy-pasting."
     },
     "convert-pdf-to-anki": {
-      "h1": "Convert PDF to Anki — flashcards from lecture slides and textbook chapters",
+      "h1": "Convert PDF to Anki: flashcards from lecture slides and textbook chapters",
       "subhead": "Drop a lecture PDF, slide export, or textbook chapter and download a .apkg deck. 2anki reads the text into question-and-answer cards, asks what to make when a PDF has no text it can use, and can write cards with AI when the PDF is dense."
     },
     "convert-markdown-to-anki": {
-      "h1": "Markdown to Anki — convert .md files and Obsidian notes",
-      "subhead": "Drop a .md file and download a deck — bullets, Q/A pairs, and code blocks all come across."
+      "h1": "Markdown to Anki: convert .md files and Obsidian notes",
+      "subhead": "Drop a .md file and download a deck. Bullets, Q/A pairs, and code blocks all come across."
     },
     "convert-csv-to-anki": {
-      "h1": "CSV to Anki — import spreadsheets as flashcard decks",
+      "h1": "CSV to Anki: import spreadsheets as flashcard decks",
       "subhead": "Drop a .csv file and get a .apkg deck. Column A becomes the front, everything after A joins into the back. Works with Excel exports too."
     },
     "convert-html-to-anki": {
-      "h1": "HTML to Anki — turn web pages into flashcard decks",
+      "h1": "HTML to Anki: turn web pages into flashcard decks",
       "subhead": "Drop an .html file and download a .apkg deck. Headings, bullets, and tables all come across."
     },
     "convert-apkg-to-csv": {
-      "h1": "Anki deck to CSV — export cards to a spreadsheet",
+      "h1": "Anki deck to CSV: export cards to a spreadsheet",
       "subhead": "Drop an .apkg file and download a CSV. Every card front, back, and tag in one spreadsheet you can edit."
     },
     "convert-notion-tables-to-anki": {
-      "h1": "Notion tables to Anki — one row, one card",
+      "h1": "Notion tables to Anki: one row, one card",
       "subhead": "Paste a Notion page with a table. Column 1 becomes the front, column 2 becomes the back."
     },
     "convert-notion-toggles-to-anki": {
-      "h1": "Notion toggles to Anki — one toggle, one card",
+      "h1": "Notion toggles to Anki: one toggle, one card",
       "subhead": "Write your notes as toggles in Notion. The heading becomes the front, the hidden content becomes the back. Connect, paste a link, get a .apkg."
     },
     "convert-notion-export-to-anki": {
-      "h1": "Notion export to Anki — upload a .zip, get a deck",
+      "h1": "Notion export to Anki: upload a .zip, get a deck",
       "subhead": "Already exported your Notion page? Drop the .zip or HTML file and download a .apkg. No connection, no reformatting."
     },
     "convert-brainscape-to-anki": {
@@ -244,15 +244,15 @@
     },
     "convert-language-reactor-to-anki": {
       "h1": "Move your Language Reactor saves to Anki",
-      "subhead": "Drop the export zip from Language Reactor — your saved phrases, images, and audio come across as a clean .apkg you can study on any device."
+      "subhead": "Drop the export zip from Language Reactor. Your saved phrases, images, and audio come across as a clean .apkg you can study on any device."
     },
     "convert-epub-to-anki": {
-      "h1": "EPUB highlights to Anki — from ebook highlights to cards",
+      "h1": "EPUB highlights to Anki: from ebook highlights to cards",
       "subhead": "Drop a DRM-free .epub and download a .apkg. Each passage you highlighted becomes a card, with the book title and author on the back."
     },
     "convert-kindle-to-anki": {
-      "h1": "Kindle highlights to Anki — from My Clippings.txt to a deck",
-      "subhead": "Copy My Clippings.txt off your Kindle, drop it here, and download a .apkg. Each passage you highlighted — and any note you typed — becomes a card."
+      "h1": "Kindle highlights to Anki: from My Clippings.txt to a deck",
+      "subhead": "Copy My Clippings.txt off your Kindle, drop it here, and download a .apkg. Each passage you highlighted, and any note you typed, becomes a card."
     }
   }
 }

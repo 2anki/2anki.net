@@ -2393,7 +2393,16 @@ describe('the connector at the monthly card limit', () => {
         >;
         return { next_step, plan_notice, summary };
       };
-      expect(shown(subdeck)).toEqual(shown(flat));
+      // claim_uid is `<owner>.<unix seconds>.<random>`, minted per response, so
+      // two responses built a moment apart never share it. Mask it on both
+      // sides and compare everything else exactly.
+      const withoutClaimUid = (value: unknown) =>
+        JSON.parse(
+          JSON.stringify(value).replace(/claim_uid=[\w.-]+/g, 'claim_uid=<uid>')
+        );
+      expect(withoutClaimUid(shown(subdeck))).toEqual(
+        withoutClaimUid(shown(flat))
+      );
     }, 20_000);
 
     it('releases the whole deck with its subdecks once a plan is bought', async () => {
