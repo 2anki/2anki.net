@@ -46,6 +46,8 @@ paths:
 
 - **dependency-cruiser** gets its own TypeScript 6 through `pnpm.packageExtensions` in `package.json`. dependency-cruiser 18 supports `typescript >=2.0.0 <7.0.0`, and the repo runs TypeScript 7, so without the extension it prints `missing-tsc-transpiler`, cruises 0 modules and exits 0 (#5048). `scripts/arch.sh` fails that run. Drop the extension when a dependency-cruiser release supports TypeScript 7.
 
+- **mammoth** has its private XML reader replaced while the app runs. `readMammothXmlWithoutDom` in `src/infrastracture/adapters/fileConversion/officeXmlTreeReader.ts` loads mammoth's `lib/xml` and its own `@xmldom/xmldom`, then swaps `xml.readString` for a reader that builds mammoth's tree without a DOM (falling back to the original reader for a DTD, a parse error or any shape it does not handle). Every mammoth or `@xmldom/xmldom` bump must diff mammoth's `lib/xml/reader.js` and `lib/xml/xmldom.js`, since a hardening there (a DOCTYPE refusal, a depth limit) is skipped for every input the swapped reader accepts, and must run `officeXmlTreeReader.test.ts` (output identity against the original reader, and that the reader is found), `officeXmlTreeReaderFallback.test.ts` (hostile DTDs, mammoth's files moved) and `convertDocxToHTMLMemory.test.ts` (mammoth still reads through `xml.readString`).
+
 ## Held bumps — do not retry without clearing the blocker
 
 None at the moment. The sanitize-html hold (ESM-only `htmlparser2@12`, #4002/#4025) cleared once the server suite moved to Vitest (#4695).
