@@ -84,7 +84,9 @@ describe('emitDocsPages', () => {
   it('renders the markdown body into the root so crawlers without JS read it', () => {
     const html = page('start-here/connect-notion');
     expect(html).not.toContain('<div id="root"></div>');
-    expect(html).toContain('<h1>Connect Notion in 5 minutes</h1>');
+    expect(html).toContain(
+      '<h1 class="pre-docs-title">Connect Notion in 5 minutes</h1>'
+    );
     expect(html).toContain(
       '<h2 id="what-if-a-page-wont-show-up">What if a page won&#x27;t show up?</h2>'
     );
@@ -179,5 +181,30 @@ describe('emitDocsPages with copy that looks like a replacement pattern', () => 
     expect(html).toContain(
       'Math $$x^2$$, match $&amp;, group $1, before $` and after $&#x27;.'
     );
+  });
+});
+
+describe('prerendered docs layout', () => {
+  it.each(['start-here/upload-a-file', ''])(
+    'holds the navigation, search and sidebar space around "%s"',
+    (slug) => {
+      const html = readFileSync(
+        join(buildDir, 'documentation', slug, 'index.html'),
+        'utf8'
+      );
+      expect(html).toContain('<div class="pre-nav"></div>');
+      expect(html).toContain('<div class="pre-docs-search"></div>');
+      expect(html).toContain('<div class="pre-docs-side"></div>');
+      expect(html).toContain('<main class="docs-prerender">');
+    }
+  );
+
+  it('gives the doc title and the home title their real sizes', () => {
+    expect(page('start-here/upload-a-file')).toContain(
+      '<h1 class="pre-docs-title">'
+    );
+    expect(
+      readFileSync(join(buildDir, 'documentation', 'index.html'), 'utf8')
+    ).toContain('<h1 class="pre-docs-home-title">');
   });
 });

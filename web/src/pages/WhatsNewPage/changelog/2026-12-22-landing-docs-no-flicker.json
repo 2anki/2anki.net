@@ -1,0 +1,6 @@
+{
+  "id": "2026-12-22-landing-docs-no-flicker",
+  "date": "2026-12-22",
+  "type": "fix",
+  "title": "Landing, docs and pricing pages show their text while they load, instead of a grey placeholder"
+}

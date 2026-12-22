@@ -11,6 +11,7 @@ import {
   emitTokushohoPage,
   rewriteHead,
 } from './prerenderLandingPages';
+import { HUB_STYLE_TAG } from './prerenderShell';
 import { TOKUSHOHO_ROWS } from '../src/pages/TokushohoPage/tokushohoContent';
 import markdownCopy from '../src/pages/LandingPage/copy/markdown';
 import { buildFaqJsonLd as buildLandingFaqJsonLd } from '../src/pages/LandingPage/landingJsonLd';
@@ -993,5 +994,90 @@ describe('copy that looks like a replacement pattern', () => {
     }
     expect(html).toContain(buildArticleJsonLd(config));
     expect(html).toContain(buildAnswersFaqJsonLd(config)!);
+  });
+});
+
+describe('prerendered hero layout', () => {
+  const heroOf = (slug: string) => {
+    const html = readFileSync(join(buildDir, slug, 'index.html'), 'utf8');
+    return html.slice(
+      html.indexOf('<section id="upload"'),
+      html.indexOf('</section>')
+    );
+  };
+
+  beforeEach(() => {
+    emitLandingPages(buildDir);
+    emitConvertHubPage(buildDir);
+  });
+
+  it('holds the navigation bar height above the hero', () => {
+    for (const slug of ['pdf-to-anki', 'convert']) {
+      const html = readFileSync(join(buildDir, slug, 'index.html'), 'utf8');
+      expect(html).toMatch(/<div class="pre-nav"[^>]*><\/div>.*<h1/s);
+    }
+  });
+
+  it('reserves the upload zone and the AI choice on upload pages', () => {
+    const hero = heroOf('pdf-to-anki');
+    expect(hero).toContain('<div class="pre-ai"></div>');
+    expect(hero).toContain('<div class="pre-upload"></div>');
+    expect(hero).not.toContain('pre-gallery');
+  });
+
+  it('keeps room for the gallery note on the Notion page', () => {
+    expect(heroOf('notion-to-anki')).toContain('<div class="pre-gallery">');
+  });
+
+  it('reserves a button instead of an upload zone on a link-out page', () => {
+    const hero = heroOf('anki-to-notion');
+    expect(hero).toContain('<div class="pre-cta"></div>');
+    expect(hero).not.toContain('pre-upload');
+  });
+
+  it('leaves the upload zone out where the page shows its own tool', () => {
+    const hero = heroOf('convert/apkg-to-csv');
+    expect(hero).toContain('pre-hero pre-hero-tool');
+    expect(hero).not.toContain('pre-upload');
+    expect(hero).not.toContain('pre-ai');
+  });
+
+  it('keeps the placeholder styles inside the root React replaces', () => {
+    const file = join(buildDir, 'pdf-to-anki', 'index.html');
+    expect(readFileSync(file, 'utf8')).toMatch(
+      /<div id="root"><style>.*\.pre-upload\{/s
+    );
+  });
+});
+
+describe('prerendered convert hub layout', () => {
+  it('narrows the hero padding on phones like the mounted page', () => {
+    expect(HUB_STYLE_TAG).toContain(
+      '@media(max-width:639px){.pre-hub{padding:0 1rem}.pre-hub-hero{padding:2.5rem 0 2rem}}'
+    );
+  });
+});
+
+describe('prerendered pricing, answer and shared page layouts', () => {
+  const read = (slug: string) =>
+    readFileSync(join(buildDir, slug, 'index.html'), 'utf8');
+
+  it.each([
+    ['pricing', 'pre-pricing'],
+    ['templates', 'pre-shared'],
+    ['print', 'pre-shared'],
+    ['security', 'pre-shared'],
+    ['tokushoho', 'pre-shared'],
+    ['answers/fsrs-explained', 'pre-answer'],
+  ])('puts the %s heading where the mounted page has it', (slug, layout) => {
+    emitMetaOnlyPages(buildDir);
+    emitTokushohoPage(buildDir);
+    emitAnswersPages(buildDir);
+
+    expect(read(slug)).toMatch(
+      new RegExp(
+        `<div id="root"><style>.*</style><div class="pre-nav"></div><\\w+ class="${layout}"><h1 class="${layout}-title">`
+      )
+    );
   });
 });

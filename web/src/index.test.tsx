@@ -185,6 +185,70 @@ describe('app entry', () => {
     30000
   );
 
+  describe('on a prerendered page', () => {
+    const PAGE = './pages/LandingPage/PdfToAnki';
+
+    beforeEach(() => {
+      rootElement().innerHTML = '<h1>Prerendered</h1>';
+    });
+
+    afterEach(() => {
+      vi.doUnmock(PAGE);
+    });
+
+    function holdPageChunk(): () => void {
+      let release: () => void = () => {};
+      const arrives = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      vi.doMock(PAGE, async () => {
+        await arrives;
+        return { default: () => <h1>Mounted</h1> };
+      });
+      return release;
+    }
+
+    it('keeps the prerendered page until the page chunk has loaded', async () => {
+      const releasePage = holdPageChunk();
+
+      await startEntryAt('/pdf-to-anki/');
+      await new Promise((resolve) => setTimeout(resolve, 300));
+      expect(mountedRoots).toEqual([]);
+      expect(rootElement().innerHTML).toBe('<h1>Prerendered</h1>');
+
+      releasePage();
+
+      await waitFor(
+        () =>
+          expect(rootElement().querySelector('h1')?.textContent).toBe(
+            'Mounted'
+          ),
+        RENDER_TIMEOUT
+      );
+    }, 30000);
+
+    it('mounts the navigation when the page chunk stalls, then the late page', async () => {
+      const releasePage = holdPageChunk();
+
+      await startEntryAt('/pdf-to-anki/');
+      await waitFor(
+        () => expect(rootElement().textContent).toContain('Print Decks'),
+        RENDER_TIMEOUT
+      );
+      expect(rootElement().querySelector('h1')).toBeNull();
+
+      releasePage();
+
+      await waitFor(
+        () =>
+          expect(rootElement().querySelector('h1')?.textContent).toBe(
+            'Mounted'
+          ),
+        RENDER_TIMEOUT
+      );
+    }, 30000);
+  });
+
   it('renders English when the German chunk fails to load', async () => {
     setNavigatorLanguage('de-DE');
     mockGermanChunk(() => Promise.reject(new TypeError(STALE_CHUNK_ERROR)));

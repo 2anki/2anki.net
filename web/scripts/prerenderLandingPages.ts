@@ -40,6 +40,15 @@ import {
   DEFAULT_LANDING_FORMATS,
   DEFAULT_LANDING_STEPS,
 } from '../src/pages/LandingPage/landingDefaults';
+import {
+  ANSWER_STYLE_TAG,
+  HERO_STYLE_TAG,
+  HUB_STYLE_TAG,
+  NAV_PLACEHOLDER,
+  PRICING_STYLE_TAG,
+  SHARED_PAGE_STYLE_TAG,
+} from './prerenderShell';
+import { TOOL_HERO_PATHNAMES } from '../src/pages/ConvertLandingPage/toolHeroPathnames';
 
 const LANDING_COPIES: LandingCopy[] = [
   notionCopy,
@@ -71,18 +80,40 @@ const escapeHtml = (value: string): string =>
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;');
 
+function heroActionPlaceholder(copy: LandingCopy): string {
+  if (TOOL_HERO_PATHNAMES.has(copy.pathname)) return '';
+  if (copy.ctaHref != null) return '<div class="pre-cta"></div>';
+  return '<div class="pre-ai"></div><div class="pre-upload"></div>';
+}
+
 function buildHeroFragment(copy: LandingCopy): string {
+  const tool = TOOL_HERO_PATHNAMES.has(copy.pathname) ? ' pre-hero-tool' : '';
+  const gallery =
+    copy.galleryBadge === true ? '<div class="pre-gallery"></div>' : '';
   return [
-    '<section id="upload" style="background:var(--color-bg-secondary);padding:4rem 1.5rem 3rem;">',
-    '<div style="max-width:640px;margin:0 auto;">',
-    `<h1 style="font-family:var(--font-display);font-size:clamp(2.25rem, 6vw, 3.5rem);font-weight:var(--font-bold);letter-spacing:-0.03em;line-height:1.1;color:var(--color-text-primary);margin:0 0 1rem;max-width:16ch;">${escapeHtml(
-      copy.h1
-    )}</h1>`,
-    `<p style="font-size:var(--text-lg);color:var(--color-text-secondary);margin:0 0 2rem;line-height:var(--leading-relaxed);max-width:42ch;">${escapeHtml(
-      copy.subhead
-    )}</p>`,
-    '</div>',
+    HERO_STYLE_TAG,
+    '<div class="pre-page">',
+    NAV_PLACEHOLDER,
+    `<section id="upload" class="pre-hero${tool}">`,
+    '<div class="pre-grid"><div>',
+    `<h1 class="pre-title">${escapeHtml(copy.h1)}</h1>`,
+    `<p class="pre-subhead">${escapeHtml(copy.subhead)}</p>`,
+    gallery,
+    heroActionPlaceholder(copy),
+    '</div></div>',
     '</section>',
+    '</div>',
+  ].join('');
+}
+
+function buildHubHeroFragment(h1: string, subhead: string): string {
+  return [
+    HUB_STYLE_TAG,
+    NAV_PLACEHOLDER,
+    '<div class="pre-hub"><header class="pre-hub-hero">',
+    `<h1 class="pre-hub-title">${escapeHtml(h1)}</h1>`,
+    `<p class="pre-hub-subhead">${escapeHtml(subhead)}</p>`,
+    '</header></div>',
   ].join('');
 }
 
@@ -386,7 +417,9 @@ export function emitConvertHubPage(buildDir: string): string {
   const outDir = join(buildDir, slug);
   const outPath = join(outDir, 'index.html');
   mkdirSync(dirname(outPath), { recursive: true });
-  const body = buildHeroFragment(copy) + buildConvertHubGroupsFragment();
+  const body =
+    buildHubHeroFragment(meta.h1, meta.subhead) +
+    buildConvertHubGroupsFragment();
   const html = rewriteHead(source, copy).replace(
     /<div id="root"><\/div>/,
     () => `<div id="root">${body}</div>`
@@ -427,6 +460,7 @@ export interface MetaOnlyPageMeta {
   h1: string;
   intro: string;
   smartBannerAppId?: string;
+  layout?: 'pricing' | 'shared';
 }
 
 const META_ONLY_PAGES: MetaOnlyPageMeta[] = [
@@ -441,6 +475,7 @@ const META_ONLY_PAGES: MetaOnlyPageMeta[] = [
   },
   {
     pathname: '/pricing',
+    layout: 'pricing',
     title: 'Pricing — Free, Pro, and one-time passes | 2anki',
     description: `Compare 2anki plans. Free converts 100 cards a month. Pro at $7.99/mo or $64/yr. One-time passes from ${FALLBACK_PASS_PRICES['24h']}.`,
     h1: 'Pricing',
@@ -467,6 +502,7 @@ const META_ONLY_PAGES: MetaOnlyPageMeta[] = [
   },
   {
     pathname: '/print',
+    layout: 'shared',
     title: 'Print Anki flashcards — turn a deck into a PDF | 2anki',
     description:
       'Drop an Anki deck (.apkg) and get a PDF of its cards you can print or share. Study on paper, hand out to a study group, or keep an offline copy.',
@@ -476,6 +512,7 @@ const META_ONLY_PAGES: MetaOnlyPageMeta[] = [
   },
   {
     pathname: '/templates',
+    layout: 'shared',
     title: 'Anki note types: starter templates to import | 2anki',
     description:
       'Starter Anki note types you can drop in or customize: preview the front and back, then open the .apkg in Anki to import the template.',
@@ -485,6 +522,7 @@ const META_ONLY_PAGES: MetaOnlyPageMeta[] = [
   },
   {
     pathname: '/security',
+    layout: 'shared',
     title: 'Report a security vulnerability — 2anki',
     description:
       'How to report a security issue in 2anki: what to include, what is in scope, and how fast we respond. Covers 2anki.net, the API, and the open-source repository.',
@@ -502,6 +540,37 @@ const META_ONLY_PAGES: MetaOnlyPageMeta[] = [
       'Report a conversion problem, ask a billing question, or send feedback. Messages go straight to the maintainer.',
   },
 ];
+
+function metaOnlyFragment(meta: MetaOnlyPageMeta): string {
+  const h1 = escapeHtml(meta.h1);
+  const intro = escapeHtml(meta.intro);
+  if (meta.layout === 'pricing') {
+    return [
+      PRICING_STYLE_TAG,
+      NAV_PLACEHOLDER,
+      '<section class="pre-pricing">',
+      `<h1 class="pre-pricing-title">${h1}</h1>`,
+      `<p style="${BODY_TEXT_STYLE}">${intro}</p>`,
+      '</section>',
+    ].join('');
+  }
+  if (meta.layout === 'shared') {
+    return [
+      SHARED_PAGE_STYLE_TAG,
+      NAV_PLACEHOLDER,
+      '<section class="pre-shared">',
+      `<h1 class="pre-shared-title">${h1}</h1>`,
+      `<p class="pre-shared-intro">${intro}</p>`,
+      '</section>',
+    ].join('');
+  }
+  return [
+    '<section style="max-width:720px;margin:0 auto;padding:3rem 1.5rem;">',
+    `<h1 style="font-family:var(--font-display);font-size:clamp(2rem, 5vw, 2.75rem);line-height:1.15;margin:0 0 1rem;">${h1}</h1>`,
+    `<p style="${BODY_TEXT_STYLE}">${intro}</p>`,
+    '</section>',
+  ].join('');
+}
 
 export function emitMetaOnlyPages(buildDir: string): string[] {
   const indexPath = join(buildDir, 'index.html');
@@ -540,12 +609,7 @@ export function emitMetaOnlyPages(buildDir: string): string[] {
     html = stripExistingMeta(html);
     html = html.replace(/<\/head>/, () => `  ${ogTags}\n</head>`);
     html = html.replace(/<div id="root"><\/div>/, () =>
-      [
-        '<div id="root"><section style="max-width:720px;margin:0 auto;padding:3rem 1.5rem;">',
-        `<h1 style="font-family:var(--font-display);font-size:clamp(2rem, 5vw, 2.75rem);line-height:1.15;margin:0 0 1rem;">${escapeHtml(meta.h1)}</h1>`,
-        `<p style="${BODY_TEXT_STYLE}">${escapeHtml(meta.intro)}</p>`,
-        '</section></div>',
-      ].join('')
+      ['<div id="root">', metaOnlyFragment(meta), '</div>'].join('')
     );
 
     writeFileSync(outPath, html, 'utf8');
@@ -592,8 +656,8 @@ export function emitTokushohoPage(buildDir: string): string {
   html = html.replace(/<html lang="en">/, '<html lang="ja">');
   html = html.replace(/<div id="root"><\/div>/, () =>
     [
-      '<div id="root"><section style="max-width:720px;margin:0 auto;padding:3rem 1.5rem;">',
-      `<h1 style="font-family:var(--font-display);font-size:clamp(2rem, 5vw, 2.75rem);line-height:1.15;margin:0 0 1rem;">${escapeHtml(TOKUSHOHO_TITLE)}</h1>`,
+      `<div id="root">${SHARED_PAGE_STYLE_TAG}${NAV_PLACEHOLDER}<section class="pre-shared">`,
+      `<h1 class="pre-shared-title">${escapeHtml(TOKUSHOHO_TITLE)}</h1>`,
       `<table style="${BODY_TEXT_STYLE}border-collapse:collapse;text-align:left;vertical-align:top;"><tbody>`,
       TOKUSHOHO_ROWS.map(tokushohoRowFragment).join(''),
       '</tbody></table></section></div>',
@@ -612,17 +676,17 @@ function buildAnswersBodyFragment(config: {
   const sections = config.sections
     .map(
       (section) =>
-        `<section style="${SECTION_STYLE}"><h2 style="font-weight:var(--font-semibold);margin:0 0 0.5rem;">${escapeHtml(
+        `<section style="margin-bottom:2rem;"><h2 style="font-size:1.125rem;font-weight:var(--font-semibold);margin:0 0 0.5rem;">${escapeHtml(
           section.heading
         )}</h2><p style="${BODY_TEXT_STYLE}">${escapeHtml(section.body)}</p></section>`
     )
     .join('');
   return [
-    `<article style="max-width:720px;margin:0 auto;padding:3rem 1.5rem;">`,
-    `<h1 style="font-family:var(--font-display);font-size:clamp(2rem, 5vw, 2.75rem);line-height:1.15;margin:0 0 1rem;">${escapeHtml(
-      config.h1
-    )}</h1>`,
-    `<p style="${BODY_TEXT_STYLE}">${escapeHtml(config.intro)}</p>`,
+    ANSWER_STYLE_TAG,
+    NAV_PLACEHOLDER,
+    '<article class="pre-answer">',
+    `<h1 class="pre-answer-title">${escapeHtml(config.h1)}</h1>`,
+    `<p class="pre-answer-intro">${escapeHtml(config.intro)}</p>`,
     sections,
     faqFragment(config.faqs ?? []),
     '</article>',
