@@ -1,0 +1,6 @@
+{
+  "id": "2026-12-22-connector-held-deck-count",
+  "date": "2026-12-22",
+  "type": "fix",
+  "title": "A deck saved for a plan from Claude or ChatGPT shows its full card count, even when two requests ran at once"
+}

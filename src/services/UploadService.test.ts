@@ -3173,9 +3173,7 @@ describe('UploadService.handleSyncUpload — card-limit enforcement', () => {
         });
       });
 
-      it.fails.each(arms)(
-        // https://github.com/2anki/2anki.net/issues/5774
-        // Known bug, fix not shipped: the losing call reports only its cut count.
+      it.each(arms)(
         'tells the call that got no cards that all of its deck is held in %s',
         (_arm, owner) => {
           expect(outcomeFor(owner).held).toMatchObject({
@@ -3184,29 +3182,19 @@ describe('UploadService.handleSyncUpload — card-limit enforcement', () => {
         }
       );
 
-      it.fails(
-        // https://github.com/2anki/2anki.net/issues/5776
-        // Known bug, fix not shipped: the cut count always fits after the reset.
-        'says a deck over the free monthly limit will not fit after the reset in the test arm',
-        () => {
-          expect(outcomeFor(EVEN_OWNER).held).toMatchObject({
-            next_step: { fits_free_after_reset: false },
-          });
-        }
-      );
+      it('says a deck over the free monthly limit will not fit after the reset in the test arm', () => {
+        expect(outcomeFor(EVEN_OWNER).held).toMatchObject({
+          next_step: { fits_free_after_reset: false },
+        });
+      });
 
-      it.fails(
-        // https://github.com/2anki/2anki.net/issues/5777
-        // Known bug, fix not shipped: the cut count drops the over-limit sentence.
-        'tells the test arm a deck this size is over the free monthly limit',
-        () => {
-          expect(outcomeFor(EVEN_OWNER).held).toMatchObject({
-            plan_notice: expect.stringContaining(
-              `A deck this size is over the free monthly limit of ${MONTHLY_CARD_LIMIT} cards.`
-            ),
-          });
-        }
-      );
+      it('tells the test arm a deck this size is over the free monthly limit', () => {
+        expect(outcomeFor(EVEN_OWNER).held).toMatchObject({
+          plan_notice: expect.stringContaining(
+            `A deck this size is over the free monthly limit of ${MONTHLY_CARD_LIMIT} cards.`
+          ),
+        });
+      });
     });
 
     describe('two overlapping connector calls landing in two server processes', () => {
@@ -3461,9 +3449,7 @@ describe('UploadService.handleSyncUpload — card-limit enforcement', () => {
           });
         });
 
-        it.fails.each(arms)(
-          // https://github.com/2anki/2anki.net/issues/5774
-          // Known bug, fix not shipped: the recount refusal carries only the cut count.
+        it.each(arms)(
           'tells the call refused at the count that all of its deck is held in %s',
           (_arm, owner) => {
             expect(outcomeFor(owner).held).toMatchObject({
@@ -3472,28 +3458,18 @@ describe('UploadService.handleSyncUpload — card-limit enforcement', () => {
           }
         );
 
-        it.fails(
-          // https://github.com/2anki/2anki.net/issues/5775
-          // Known bug, fix not shipped: the saved plan hold records only the cut count.
-          'saves the whole deck for a plan when the count refuses the call',
-          () => {
-            expect(outcomeFor(Number(OWNER)).wholeDeckHold).toMatchObject({
-              card_count: 0,
-              cards_held_back: deck.cards,
-            });
-          }
-        );
+        it('saves the whole deck for a plan when the count refuses the call', () => {
+          expect(outcomeFor(Number(OWNER)).wholeDeckHold).toMatchObject({
+            card_count: 0,
+            cards_held_back: deck.cards,
+          });
+        });
 
-        it.fails(
-          // https://github.com/2anki/2anki.net/issues/5776
-          // Known bug, fix not shipped: the cut count always fits after the reset.
-          'says a deck over the free monthly limit will not fit after the reset in the test arm',
-          () => {
-            expect(outcomeFor(EVEN_OWNER).held).toMatchObject({
-              next_step: { fits_free_after_reset: false },
-            });
-          }
-        );
+        it('says a deck over the free monthly limit will not fit after the reset in the test arm', () => {
+          expect(outcomeFor(EVEN_OWNER).held).toMatchObject({
+            next_step: { fits_free_after_reset: false },
+          });
+        });
       });
 
       describe('a 90-card deck with 20 lines left out for having no answer', () => {
@@ -3586,28 +3562,18 @@ describe('UploadService.handleSyncUpload — card-limit enforcement', () => {
           });
         });
 
-        it.fails(
-          // https://github.com/2anki/2anki.net/issues/5774
-          // Known bug, fix not shipped: the held second call carries only the cut count.
-          'tells the second call that all of its deck is held',
-          () => {
-            expect(outcome.second).toMatchObject({
-              cards_held_back: outcome.deckCards,
-            });
-          }
-        );
+        it('tells the second call that all of its deck is held', () => {
+          expect(outcome.second).toMatchObject({
+            cards_held_back: outcome.deckCards,
+          });
+        });
 
-        it.fails(
-          // https://github.com/2anki/2anki.net/issues/5775
-          // Known bug, fix not shipped: the saved plan hold records only the cut count.
-          'saves the whole deck for a plan when the second call is held',
-          () => {
-            expect(outcome.wholeDeckHold).toMatchObject({
-              card_count: 0,
-              cards_held_back: outcome.deckCards,
-            });
-          }
-        );
+        it('saves the whole deck for a plan when the second call is held', () => {
+          expect(outcome.wholeDeckHold).toMatchObject({
+            card_count: 0,
+            cards_held_back: outcome.deckCards,
+          });
+        });
       });
 
       describe('a 120-card deck whose second call starts after the first finished', () => {
