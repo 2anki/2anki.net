@@ -16,6 +16,7 @@ import DownloadRepository from '../data_layer/DownloadRepository';
 import knex from 'knex';
 import { track } from '../services/events/track';
 import { createZipArchive } from '../lib/archiver/createZipArchive';
+import Workspace from '../lib/parser/WorkSpace';
 
 vi.mock('../services/events/track', () => ({ track: vi.fn() }));
 
@@ -1337,5 +1338,47 @@ describe('DownloadController workspace id format', () => {
 
     expect(res.status).toHaveBeenCalledWith(404);
     expect(res.send).not.toHaveBeenCalled();
+  });
+});
+
+describe('DownloadController and the workspaces conversions create', () => {
+  let workspaceBase: string;
+  let originalWorkspaceBase: string | undefined;
+
+  beforeEach(() => {
+    workspaceBase = fs.mkdtempSync(path.join(os.tmpdir(), 'real-ws-test-'));
+    originalWorkspaceBase = process.env.WORKSPACE_BASE;
+    process.env.WORKSPACE_BASE = workspaceBase;
+  });
+
+  afterEach(() => {
+    fs.rmSync(workspaceBase, { recursive: true, force: true });
+    if (originalWorkspaceBase === undefined) {
+      delete process.env.WORKSPACE_BASE;
+    } else {
+      process.env.WORKSPACE_BASE = originalWorkspaceBase;
+    }
+  });
+
+  it('serves a deck from a workspace the converter created', () => {
+    const workspace = new Workspace(true, 'fs');
+    fs.writeFileSync(path.join(workspace.location, 'one.apkg'), 'a');
+    const controller = new DownloadController(makeService() as never);
+    const req = {
+      params: { id: workspace.id, filename: 'one.apkg' },
+    } as unknown as Request;
+    const res = {
+      sendFile: vi.fn(),
+      setHeader: vi.fn(),
+      status: vi.fn().mockReturnThis(),
+      end: vi.fn(),
+    } as unknown as Response;
+
+    controller.getLocalFile(req, res);
+
+    expect(res.status).not.toHaveBeenCalled();
+    expect(res.sendFile).toHaveBeenCalledWith(
+      path.join(workspace.location, 'one.apkg')
+    );
   });
 });
