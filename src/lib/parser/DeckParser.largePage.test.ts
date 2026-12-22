@@ -72,8 +72,14 @@ describe('DeckParser on a large page held in one wrapper', () => {
 
   it('gives the same cards as the same page parsed whole', () => {
     const html = wrapped(padding);
-    const whole = parse(wrapped(2)).payload[0].cards.map((card) => card.name);
-    const parts = parse(html).payload[0].cards.map((card) => card.name);
+    const cardsOf = (parser: DeckParser) =>
+      parser.payload[0].cards.map((card) => [
+        card.name,
+        card.back,
+        card.notionId,
+      ]);
+    const whole = cardsOf(parse(wrapped(2)));
+    const parts = cardsOf(parse(html));
 
     expect(html.length).toBeGreaterThan(SPLIT_HTML_ABOVE_BYTES);
     expect(whole).toHaveLength(cardCount);

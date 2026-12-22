@@ -177,9 +177,20 @@ interface Piece {
   wrappers: Wrapper[];
 }
 
-function isCuttable(element: TopLevelElement, chunkBytes: number): boolean {
+// Each level a wrapper is cut at rescans its content, so the depth bound keeps
+// the work at a few passes over the page; a real page nests far less deep.
+const MAX_CUT_DEPTH = 8;
+const MAX_OPEN_TAG_BYTES = 64_000;
+
+function isCuttable(
+  element: TopLevelElement,
+  depth: number,
+  chunkBytes: number
+): boolean {
   return (
+    depth < MAX_CUT_DEPTH &&
     element.end - element.start > chunkBytes &&
+    element.openEnd - element.start <= MAX_OPEN_TAG_BYTES &&
     CUTTABLE_WRAPPERS.has(element.name) &&
     element.closeName === element.name
   );
@@ -189,35 +200,38 @@ function collectPieces(
   html: string,
   contentStart: number,
   wrappers: Wrapper[],
-  chunkBytes: number
-): { pieces: Piece[]; contentEnd: number } | null {
+  chunkBytes: number,
+  pieces: Piece[]
+): number | null {
   const scan = scanTopLevelElements(html, contentStart);
   if (scan == null) {
     return null;
   }
-  const pieces: Piece[] = [];
   let cursor = contentStart;
   for (const element of scan.elements) {
-    const inner = isCuttable(element, chunkBytes)
-      ? collectPieces(
-          html,
-          element.openEnd,
-          [
-            ...wrappers,
-            {
-              openTag: html.slice(element.start, element.openEnd),
-              name: element.name,
-              start: element.start,
-            },
-          ],
-          chunkBytes
-        )
-      : null;
-    if (inner?.contentEnd === element.closeStart) {
+    if (isCuttable(element, wrappers.length, chunkBytes)) {
+      const piecesBefore = pieces.length;
       if (element.start > cursor) {
         pieces.push({ start: cursor, end: element.start, wrappers });
       }
-      pieces.push(...inner.pieces);
+      const innerEnd = collectPieces(
+        html,
+        element.openEnd,
+        [
+          ...wrappers,
+          {
+            openTag: html.slice(element.start, element.openEnd),
+            name: element.name,
+            start: element.start,
+          },
+        ],
+        chunkBytes,
+        pieces
+      );
+      if (innerEnd !== element.closeStart) {
+        pieces.length = piecesBefore;
+        pieces.push({ start: cursor, end: element.end, wrappers });
+      }
     } else {
       pieces.push({ start: cursor, end: element.end, wrappers });
     }
@@ -226,7 +240,7 @@ function collectPieces(
   if (scan.contentEnd > cursor) {
     pieces.push({ start: cursor, end: scan.contentEnd, wrappers });
   }
-  return { pieces, contentEnd: scan.contentEnd };
+  return scan.contentEnd;
 }
 
 function renderSlice(html: string, pieces: Piece[]): string {
@@ -274,19 +288,20 @@ export function splitLargeHtml(
   if (contentStart == null) {
     return null;
   }
-  const collected = collectPieces(html, contentStart, [], chunkBytes);
-  if (collected == null) {
+  const pieces: Piece[] = [];
+  const contentEnd = collectPieces(html, contentStart, [], chunkBytes, pieces);
+  if (contentEnd == null) {
     return null;
   }
   const prefix = html.slice(0, contentStart);
-  const suffix = html.slice(collected.contentEnd);
+  const suffix = html.slice(contentEnd);
   if (suffix.length > MAX_SUFFIX_BYTES) {
     return null;
   }
   const slices: Piece[][] = [];
   let slice: Piece[] = [];
   let sliceBytes = 0;
-  for (const piece of collected.pieces) {
+  for (const piece of pieces) {
     slice.push(piece);
     sliceBytes += piece.end - piece.start;
     if (sliceBytes >= chunkBytes) {
