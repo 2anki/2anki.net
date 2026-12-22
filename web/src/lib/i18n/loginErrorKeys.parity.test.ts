@@ -16,12 +16,13 @@ function loginKeys(lang: string): Record<string, unknown> {
 
 describe('login password-error i18n key parity', () => {
   it.each(LANGS.filter((lang) => lang !== 'en'))(
-    '%s translates both password-error sentences',
+    '%s translates every password-error sentence',
     (lang) => {
       for (const key of [
         'wrongCredentials',
         'googleAccountHint',
         'passwordRetiredHint',
+        'tooManyAttempts',
       ]) {
         expect(loginKeys(lang)[key]).toEqual(expect.stringMatching(/\S/));
         expect(loginKeys(lang)[key]).not.toBe(loginKeys('en')[key]);

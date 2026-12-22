@@ -439,6 +439,7 @@
       "magicLinkSuppressed": "Non possiamo scrivere a questo indirizzo — ha rimbalzato o è stato disiscritto. Contatta support@2anki.net per ripristinarlo, oppure usa la password qui sotto.",
       "magicLinkError": "Non siamo riusciti a inviare il link di accesso ora. Riprova tra un minuto, oppure usa la password qui sotto.",
       "wrongCredentials": "Email o password errate. Riprova oppure reimposta la password.",
+      "tooManyAttempts": "Troppi tentativi di accesso. Riprova tra 15 minuti oppure fatti inviare un link di accesso.",
       "googleAccountHint": "Questo account usa l'accesso con Google — usa \"Sign in with Google\" oppure invia un link di accesso.",
       "passwordRetiredHint": "Questa password non funziona più da quando l'indirizzo email è stato confermato. Usa \"Hai dimenticato la password?\" oppure invia un link di accesso.",
       "usePassword": "Usa la password invece",

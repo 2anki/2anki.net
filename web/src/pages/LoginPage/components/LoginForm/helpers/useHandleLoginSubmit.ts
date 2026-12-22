@@ -70,6 +70,8 @@ export const useHandleLoginSubmit = (onError: ErrorHandlerType): LoginState => {
           hint?: string;
         };
         onError(new Error(wrongPasswordMessage(data.hint, t)));
+      } else if (res.status === 429) {
+        onError(new Error(t('auth.login.tooManyAttempts')));
       } else {
         onError(new Error(t('auth.login.wrongCredentials')));
       }

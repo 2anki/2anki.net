@@ -54,6 +54,10 @@ import { readAdClickCookie } from '../lib/attribution/adClick';
 import { readGaMeasurement } from '../usecases/checkout/gaClientId';
 import { sessionCookieOptions } from '../shared/session';
 import { loginFailureHint } from '../lib/User/retiredPassword';
+import {
+  PasswordLoginThrottle,
+  passwordLoginAttempt,
+} from '../lib/auth/passwordLoginThrottle';
 
 import { sendIndex } from './IndexController/sendIndex';
 import { consentRegionForRequest } from '../lib/http/consentRegion';
@@ -112,6 +116,12 @@ const MAGIC_LINK_ALREADY_SIGNED_IN = 409;
 const MAGIC_LINK_EXPIRED = {
   message: 'This link is invalid or has expired.',
   code: 'expired',
+} as const;
+
+const PASSWORD_LOGIN_THROTTLED = {
+  message:
+    'Too many sign-in attempts. Try again in 15 minutes, or sign in with an email link.',
+  code: 'rate_limited',
 } as const;
 
 const MAGIC_LINK_NETWORK_LIMITED = {
@@ -294,14 +304,24 @@ class UsersController {
       });
     }
 
+    const attempt = passwordLoginAttempt(email, resolveClientIp(req));
+    const verdict = this.#passwordLoginThrottle.verdict(attempt);
+    if (!verdict.allowed) {
+      console.info('auth.password_login', { outcome: verdict.reason });
+      res.set('Retry-After', String(verdict.retryAfterSeconds));
+      return res.status(429).json(PASSWORD_LOGIN_THROTTLED);
+    }
+
     try {
       const user = await this.userService.getUserFrom(email);
       if (!user) {
+        this.#passwordLoginThrottle.recordFailure(attempt);
         return res.status(401).json({ message: 'Wrong email or password.' });
       }
 
       const isMatch = this.authService.comparePassword(password, user.password);
       if (!isMatch) {
+        this.#passwordLoginThrottle.recordFailure(attempt);
         return this.refuseLogin(res, user.password, password);
       }
 
@@ -314,8 +334,10 @@ class UsersController {
           user.password
         );
         if (!session.kept) {
+          this.#passwordLoginThrottle.recordFailure(attempt);
           return this.refuseLogin(res, session.currentPassword, password);
         }
+        this.#passwordLoginThrottle.recordSuccess(attempt);
         await this.userService.updateLastLoginAt(user.id.toString());
         res.cookie('token', token, sessionCookieOptions());
         const redirect = await this.landingForUser(
@@ -1750,6 +1772,8 @@ class UsersController {
   // Keyed per network (IPv6 /64, IPv4 address) with no global cap: tokens are
   // 512-bit, so guessing is not the threat, and a shared cap would let one
   // network block every other-device sign-in for the window.
+  readonly #passwordLoginThrottle = new PasswordLoginThrottle();
+
   readonly #magicConfirmLimiter = new InMemoryRateLimiter({
     windowMs: 15 * 60 * 1000,
     perKeyMax: 10,
