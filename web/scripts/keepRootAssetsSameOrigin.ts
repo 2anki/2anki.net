@@ -14,7 +14,8 @@ export function keepRootAssetsSameOrigin(html: string): string {
     }
     return linkTag.replace(
       /(\bhref=")([^"]*)(")/,
-      (_full, prefix, href, suffix) => `${prefix}/${filenameFromHref(href)}${suffix}`
+      (_full, prefix, href, suffix) =>
+        `${prefix}/${filenameFromHref(href)}${suffix}`
     );
   });
 }

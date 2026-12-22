@@ -3,12 +3,12 @@ import { buildDocDescription, buildDocTitle } from './docMeta';
 
 describe('buildDocTitle', () => {
   it('appends the docs suffix to the frontmatter title', () => {
-    expect(buildDocTitle('Connect Notion')).toBe('Connect Notion — 2anki docs');
+    expect(buildDocTitle('Connect Notion')).toBe('Connect Notion | 2anki docs');
   });
 
   it('falls back to a generic title when no frontmatter title exists', () => {
-    expect(buildDocTitle(undefined)).toBe('Documentation — 2anki docs');
-    expect(buildDocTitle('')).toBe('Documentation — 2anki docs');
+    expect(buildDocTitle(undefined)).toBe('Documentation | 2anki docs');
+    expect(buildDocTitle('')).toBe('Documentation | 2anki docs');
   });
 });
 

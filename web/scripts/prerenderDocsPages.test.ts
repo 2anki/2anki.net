@@ -70,7 +70,7 @@ describe('emitDocsPages', () => {
   it('gives a doc its own title, description and self canonical', () => {
     const html = page('start-here/connect-notion');
     expect(html).toContain(
-      '<title>Connect Notion in 5 minutes — 2anki docs</title>'
+      '<title>Connect Notion in 5 minutes | 2anki docs</title>'
     );
     expect(html).toContain(
       '<meta name="description" content="From signing in to your first deck downloaded.">'
@@ -140,7 +140,7 @@ describe('emitDocsPages', () => {
       join(buildDir, 'documentation', 'index.html'),
       'utf8'
     );
-    expect(html).toContain('<title>Documentation — 2anki docs</title>');
+    expect(html).toContain('<title>Documentation | 2anki docs</title>');
     expect(html).toContain(
       '<link rel="canonical" href="https://2anki.net/documentation/">'
     );
@@ -153,8 +153,8 @@ describe('emitDocsPages', () => {
     '%s has its own docs title, not the generic one',
     (slug) => {
       const title = /<title>([^<]*)<\/title>/.exec(page(slug))?.[1];
-      expect(title).toMatch(/ — 2anki docs$/);
-      expect(title).not.toBe('Documentation — 2anki docs');
+      expect(title).toMatch(/ \| 2anki docs$/);
+      expect(title).not.toBe('Documentation | 2anki docs');
     }
   );
 });

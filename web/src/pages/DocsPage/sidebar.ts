@@ -87,7 +87,7 @@ export const sidebar: SidebarGroup[] = [
       { label: 'Glossary', slug: 'reference/glossary' },
       { label: 'File formats', slug: 'reference/file-formats' },
       { label: 'Plans and passes', slug: 'reference/plans' },
-      { label: 'Chat — study assistant', slug: 'reference/chat' },
+      { label: 'Chat study assistant', slug: 'reference/chat' },
       { label: 'Print or export to PDF', slug: 'reference/print-export' },
       { label: 'Self-hosting', slug: 'reference/self-hosting' },
       { label: 'MCP connector', slug: 'reference/mcp' },

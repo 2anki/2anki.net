@@ -297,11 +297,7 @@ describe.each([
   });
 });
 
-const PRICING_KEYS = [
-  'pricing.title',
-  'pricing.socialProof',
-  'pricing.contextBanner',
-];
+const PRICING_KEYS = ['pricing.title', 'pricing.contextBanner'];
 
 describe.each(SUPPORTED_LANGUAGES)('PricingPage in %s', (language) => {
   beforeEach(async () => {

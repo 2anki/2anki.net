@@ -12,7 +12,7 @@
 .h1 {
   font-size: clamp(2.25rem, 6vw, 3.25rem);
   font-weight: var(--font-bold);
-  letter-spacing: -0.03em;
+  letter-spacing: var(--tracking-tight);
   line-height: 1.1;
   color: var(--color-text-primary);
   margin: 0 0 1rem;

@@ -1,5 +1,5 @@
 ---
-title: Chat — study assistant
+title: Chat study assistant
 description: Paste notes or attach a file, ask for cards, work through a concept. Conversations are saved.
 ---
 

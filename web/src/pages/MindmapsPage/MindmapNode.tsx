@@ -257,7 +257,8 @@ export function MindmapNode({ data, selected }: NodeProps) {
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            background: 'rgba(255,255,255,0.7)',
+            background:
+              'color-mix(in srgb, var(--color-bg-primary) 70%, transparent)',
             borderRadius: 'var(--radius-md)',
             fontSize: 'var(--text-xs)',
             color: 'var(--color-text-secondary)',

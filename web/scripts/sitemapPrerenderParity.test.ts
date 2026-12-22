@@ -11,10 +11,7 @@ import {
   emitNotionMarketplacePage,
   emitTokushohoPage,
 } from './prerenderLandingPages';
-import {
-  emitDocsPages,
-  SERVER_RENDERED_DOC_SLUGS,
-} from './prerenderDocsPages';
+import { emitDocsPages, SERVER_RENDERED_DOC_SLUGS } from './prerenderDocsPages';
 
 // The real shell, so a canonical added back to it or a renamed shell title
 // shows up here rather than in Search Console.

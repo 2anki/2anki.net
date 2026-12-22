@@ -239,7 +239,7 @@ describe('MindmapEditor', () => {
   it('renders a back link to /mindmaps as the first sidebar child', async () => {
     const { MindmapEditor } = await import('./MindmapEditor');
     render(createElement(MindmapEditor), { wrapper });
-    const link = screen.getByRole('link', { name: /mindmaps/i });
+    const link = screen.getByRole('link', { name: /mind maps/i });
     expect(link).toBeDefined();
     expect(link.getAttribute('href')).toBe('/mindmaps');
     const sidebar = screen.getByTestId('editor-sidebar');

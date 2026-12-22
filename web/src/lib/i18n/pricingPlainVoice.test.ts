@@ -23,7 +23,6 @@ describe('English pricing copy', () => {
 
   it('uses no em-dash as a clause joiner', () => {
     const offenders = strings
-      .filter(([key]) => key !== 'pricing.socialProof')
       .filter(([, text]) => text.includes(' — ') || text.startsWith('— '))
       .map(([key]) => key);
     expect(offenders).toEqual([]);

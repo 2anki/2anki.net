@@ -54,38 +54,22 @@
   padding: 0.375rem;
   margin-right: 0.625rem;
   cursor: pointer;
-  color: var(--color-text-tertiary);
+  color: var(--color-text-secondary);
   display: inline-flex;
   align-items: center;
   justify-content: center;
   border-radius: var(--radius-sm);
   flex-shrink: 0;
-  opacity: 0.55;
   transition:
     color var(--transition-fast),
-    background var(--transition-fast),
-    opacity var(--transition-fast);
+    background var(--transition-fast);
   font-size: var(--text-sm);
-}
-
-@media (hover: hover) {
-  .mapRow:hover .deleteBtn,
-  .mapRow:focus-within .deleteBtn {
-    opacity: 1;
-  }
-}
-
-@media (hover: none) {
-  .deleteBtn {
-    opacity: 1;
-  }
 }
 
 .deleteBtn:hover,
 .deleteBtn:focus-visible {
   color: var(--color-danger);
   background: var(--color-danger-light);
-  opacity: 1;
 }
 
 .deleteBtn:focus-visible {

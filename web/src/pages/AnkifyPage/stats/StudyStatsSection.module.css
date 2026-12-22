@@ -35,7 +35,7 @@
 }
 
 .summaryValue {
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
   font-size: var(--text-base);
   font-weight: var(--font-semibold);

@@ -87,7 +87,7 @@ function PresetPicker({
   return (
     <div className={sharedStyles.page}>
       <Helmet>
-        <title>{t('templates.newPageTitle')} — 2anki</title>
+        <title>{t('templates.newPageTitle')} | 2anki</title>
       </Helmet>
       <header className={sharedStyles.pageHeader}>
         <h1 className={sharedStyles.title}>{t('templates.startNew')}</h1>
@@ -834,7 +834,7 @@ export function EditorPage({ mode }: Readonly<EditorPageProps>) {
           {mode === 'new'
             ? t('templates.newPageTitle')
             : t('templates.editTitle', { name: initial.name })}{' '}
-          — 2anki
+          | 2anki
         </title>
       </Helmet>
       <EditorBody initialStarter={initial} shouldFork={shouldFork} />
