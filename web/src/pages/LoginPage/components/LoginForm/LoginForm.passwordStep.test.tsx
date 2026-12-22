@@ -105,6 +105,20 @@ describe('LoginForm password step', () => {
     expect(document.getElementById('password')).toBeNull();
   });
 
+  it('clears the previous error while a new sign-in is in flight', async () => {
+    openPasswordStep('someone@example.com');
+    fireEvent.change(document.getElementById('password') as HTMLInputElement, {
+      target: { value: typedSecret },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /log in/i }));
+    await screen.findByRole('alert');
+
+    fetchSpy.mockReturnValue(new Promise<Response>(() => {}));
+    fireEvent.click(screen.getByRole('button', { name: /log in/i }));
+
+    await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
+  });
+
   it('logs in with the corrected email', async () => {
     const input = openPasswordStep('some');
     fireEvent.change(input, { target: { value: 'someone@example.com' } });

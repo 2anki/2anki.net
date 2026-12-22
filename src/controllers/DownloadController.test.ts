@@ -8,7 +8,7 @@ import fs from 'fs';
 import { once, type EventEmitter } from 'node:events';
 import http from 'node:http';
 import type { AddressInfo } from 'node:net';
-import { randomBytes } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 import express from 'express';
 import type { Archiver } from 'archiver';
 import DownloadService from '../services/DownloadService';
@@ -16,6 +16,7 @@ import DownloadRepository from '../data_layer/DownloadRepository';
 import knex from 'knex';
 import { track } from '../services/events/track';
 import { createZipArchive } from '../lib/archiver/createZipArchive';
+import Workspace from '../lib/parser/WorkSpace';
 
 vi.mock('../services/events/track', () => ({ track: vi.fn() }));
 
@@ -383,7 +384,7 @@ describe('DownloadController.getBulkDownload', () => {
   }
 
   it('streams a zip archive of the .apkg files in the workspace', async () => {
-    const id = 'workspace-with-decks';
+    const id = '2d995070-367c-5bc6-b041-e5a9aed657eb';
     const workspace = path.join(workspaceBase, id);
     fs.mkdirSync(workspace);
     fs.writeFileSync(path.join(workspace, 'deck-one.apkg'), 'fake-apkg-one');
@@ -406,7 +407,7 @@ describe('DownloadController.getBulkDownload', () => {
   });
 
   it('fires deck_downloaded once with bulk:true and file_count', async () => {
-    const id = 'bulk-event-workspace';
+    const id = 'd800d652-9ce8-5f19-a18b-ccea28fe1041';
     const workspace = path.join(workspaceBase, id);
     fs.mkdirSync(workspace);
     fs.writeFileSync(path.join(workspace, 'one.apkg'), 'a');
@@ -434,7 +435,7 @@ describe('DownloadController.getBulkDownload', () => {
   ])(
     'serves the bulk zip to a visitor who %s, with the anonymous id on deck_downloaded only under consent',
     async (_label, consent, expectedAnonymousId) => {
-      const id = `bulk-consent-workspace-${consent}`;
+      const id = randomUUID();
       const workspace = path.join(workspaceBase, id);
       fs.mkdirSync(workspace);
       fs.writeFileSync(path.join(workspace, 'one.apkg'), 'a');
@@ -459,7 +460,7 @@ describe('DownloadController.getBulkDownload', () => {
   );
 
   it('does not fire deck_downloaded when the workspace has no .apkg files', async () => {
-    const id = 'bulk-empty-workspace';
+    const id = '9c739379-9a55-5a7e-b633-0fdb88ff7e66';
     const workspace = path.join(workspaceBase, id);
     fs.mkdirSync(workspace);
 
@@ -534,13 +535,13 @@ describe('DownloadController.getBulkDownload', () => {
     });
 
     it('cuts the connection and settles the request when the zip breaks mid-stream', async () => {
-      workspaceWithDeck('bulk-mid-stream-failure');
+      workspaceWithDeck('49190775-05d7-5bc1-a103-e4d890d5307c');
       await failZipModule('after-first-bytes');
       const controller = new DownloadController(
         makeService() as unknown as DownloadService
       );
       const req = {
-        params: { id: 'bulk-mid-stream-failure' },
+        params: { id: '49190775-05d7-5bc1-a103-e4d890d5307c' },
       } as unknown as Request;
       const res = trackedResponse();
 
@@ -551,13 +552,13 @@ describe('DownloadController.getBulkDownload', () => {
     });
 
     it('answers one 500 when the zip breaks before any bytes go out', async () => {
-      workspaceWithDeck('bulk-early-failure');
+      workspaceWithDeck('7ff0bf96-a225-55d2-994d-587d66401d3f');
       await failZipModule('before-bytes');
       const controller = new DownloadController(
         makeService() as unknown as DownloadService
       );
       const req = {
-        params: { id: 'bulk-early-failure' },
+        params: { id: '7ff0bf96-a225-55d2-994d-587d66401d3f' },
       } as unknown as Request;
       const res = trackedResponse();
 
@@ -570,9 +571,13 @@ describe('DownloadController.getBulkDownload', () => {
     });
 
     it('stops the archive after the 500 so nothing is written to the closed response', async () => {
-      workspaceWithDeck('bulk-early-failure-live');
+      workspaceWithDeck('c0e02541-92e1-50f2-9c23-dea980dc0c5c');
       fs.writeFileSync(
-        path.join(workspaceBase, 'bulk-early-failure-live', 'two.apkg'),
+        path.join(
+          workspaceBase,
+          'c0e02541-92e1-50f2-9c23-dea980dc0c5c',
+          'two.apkg'
+        ),
         randomBytes(2 * 1024 * 1024)
       );
       await failZipModule('before-bytes');
@@ -580,7 +585,7 @@ describe('DownloadController.getBulkDownload', () => {
 
       try {
         const reply = await getBody(
-          `${live.baseUrl}/download/bulk-early-failure-live/bulk`
+          `${live.baseUrl}/download/c0e02541-92e1-50f2-9c23-dea980dc0c5c/bulk`
         );
         await withinTimeout(lastArchiveEnded(), 'archive end');
         await withinTimeout(live.handlerSettled(), 'handler settle');
@@ -598,7 +603,7 @@ describe('DownloadController.getBulkDownload', () => {
 
   describe('when the visitor abandons the download', () => {
     it('stops reading the deck files and settles the request', async () => {
-      const id = 'bulk-abandoned';
+      const id = 'b715eb27-62f6-5461-a31d-02f6b3866413';
       const workspace = path.join(workspaceBase, id);
       fs.mkdirSync(workspace);
       fs.writeFileSync(
@@ -732,7 +737,7 @@ describe('DownloadController.getLocalFile', () => {
   }
 
   it('sends a deck as a download, never for the browser to display', () => {
-    const id = 'local-attachment-workspace';
+    const id = '22929386-c83e-563a-9d61-76be0019b02d';
     const workspace = path.join(workspaceBase, id);
     fs.mkdirSync(workspace);
     fs.writeFileSync(path.join(workspace, 'one.apkg'), 'a');
@@ -760,7 +765,7 @@ describe('DownloadController.getLocalFile', () => {
     'nested/one.apkg',
     'folder.apkg',
   ])('answers 404 for %s from a workspace', (filename) => {
-    const id = 'local-refused-workspace';
+    const id = 'facdb949-4acd-5539-b3fe-9b6c071c4182';
     const workspace = path.join(workspaceBase, id);
     fs.mkdirSync(path.join(workspace, 'nested'), { recursive: true });
     fs.mkdirSync(path.join(workspace, 'folder.apkg'));
@@ -784,7 +789,7 @@ describe('DownloadController.getLocalFile', () => {
   });
 
   it('fires deck_downloaded once with bulk:false on a successful send', () => {
-    const id = 'local-event-workspace';
+    const id = '004464cc-cbd6-5f23-8c71-1d79a6d68b34';
     const workspace = path.join(workspaceBase, id);
     fs.mkdirSync(workspace);
     fs.writeFileSync(path.join(workspace, 'one.apkg'), 'a');
@@ -824,7 +829,7 @@ describe('DownloadController.getLocalFile', () => {
   ])(
     'records the signed-in user the route resolved on a download, with the anonymous id only when the visitor %s',
     (_label, slug, consentCookies, ip, expectedAnonymousId) => {
-      const id = `local-signed-in-workspace-${slug}`;
+      const id = randomUUID();
       const workspace = path.join(workspaceBase, id);
       fs.mkdirSync(workspace);
       fs.writeFileSync(path.join(workspace, 'one.apkg'), 'a');
@@ -851,7 +856,7 @@ describe('DownloadController.getLocalFile', () => {
   );
 
   it('does not fire deck_downloaded when the file is missing', () => {
-    const id = 'local-missing-workspace';
+    const id = 'ad5c7386-1074-58d2-9ac7-471484ad1c86';
     const workspace = path.join(workspaceBase, id);
     fs.mkdirSync(workspace);
 
@@ -896,7 +901,7 @@ describe('DownloadController.getDownloadPage view model', () => {
   }
 
   it('renders page HTML with displayName for each .apkg file', async () => {
-    const id = 'ws-view-model';
+    const id = '0a875ee9-77b9-5ee7-9a49-b87da38f6441';
     const workspace = path.join(workspaceBase, id);
     fs.mkdirSync(workspace);
     fs.writeFileSync(
@@ -920,7 +925,7 @@ describe('DownloadController.getDownloadPage view model', () => {
   });
 
   it('renders without subhead when jobs row is missing', async () => {
-    const id = 'ws-no-job';
+    const id = '302abfbf-dd00-5e16-9c7f-af93bf95c57f';
     const workspace = path.join(workspaceBase, id);
     fs.mkdirSync(workspace);
     fs.writeFileSync(path.join(workspace, 'Deck-A.apkg'), 'data');
@@ -940,7 +945,7 @@ describe('DownloadController.getDownloadPage view model', () => {
   });
 
   it('renders empty state when workspace has no .apkg files', async () => {
-    const id = 'ws-empty';
+    const id = '0f56176e-4a3e-5377-b571-52e4e2705b87';
     const workspace = path.join(workspaceBase, id);
     fs.mkdirSync(workspace);
 
@@ -1311,4 +1316,69 @@ describe('DownloadController workspace routes and the download spool', () => {
       expect(res.sendFile).not.toHaveBeenCalled();
     }
   );
+});
+
+describe('DownloadController workspace id format', () => {
+  it.each([
+    'workspace-with-decks',
+    'download-spool',
+    '..',
+    '123e4567-e89b-12d3-a456-42661417400',
+    '123e4567-e89b-12d3-a456-4266141740000',
+  ])('answers 404 for %s', async (id) => {
+    const controller = new DownloadController(makeService() as never);
+    const req = { params: { id } } as unknown as Request;
+    const res = {
+      send: vi.fn(),
+      status: vi.fn().mockReturnThis(),
+      end: vi.fn(),
+    } as unknown as Response;
+
+    await controller.getDownloadPage(req, res);
+
+    expect(res.status).toHaveBeenCalledWith(404);
+    expect(res.send).not.toHaveBeenCalled();
+  });
+});
+
+describe('DownloadController and the workspaces conversions create', () => {
+  let workspaceBase: string;
+  let originalWorkspaceBase: string | undefined;
+
+  beforeEach(() => {
+    workspaceBase = fs.mkdtempSync(path.join(os.tmpdir(), 'real-ws-test-'));
+    originalWorkspaceBase = process.env.WORKSPACE_BASE;
+    process.env.WORKSPACE_BASE = workspaceBase;
+  });
+
+  afterEach(() => {
+    fs.rmSync(workspaceBase, { recursive: true, force: true });
+    if (originalWorkspaceBase === undefined) {
+      delete process.env.WORKSPACE_BASE;
+    } else {
+      process.env.WORKSPACE_BASE = originalWorkspaceBase;
+    }
+  });
+
+  it('serves a deck from a workspace the converter created', () => {
+    const workspace = new Workspace(true, 'fs');
+    fs.writeFileSync(path.join(workspace.location, 'one.apkg'), 'a');
+    const controller = new DownloadController(makeService() as never);
+    const req = {
+      params: { id: workspace.id, filename: 'one.apkg' },
+    } as unknown as Request;
+    const res = {
+      sendFile: vi.fn(),
+      setHeader: vi.fn(),
+      status: vi.fn().mockReturnThis(),
+      end: vi.fn(),
+    } as unknown as Response;
+
+    controller.getLocalFile(req, res);
+
+    expect(res.status).not.toHaveBeenCalled();
+    expect(res.sendFile).toHaveBeenCalledWith(
+      path.join(workspace.location, 'one.apkg')
+    );
+  });
 });

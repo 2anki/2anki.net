@@ -2084,3 +2084,20 @@ describe('confirmSessionPassword', () => {
     await expect(tokens()).resolves.toEqual(['other-device']);
   });
 });
+
+describe('isValidLogin', () => {
+  it.each([
+    ['a@example.com', 'long-enough-1', true],
+    ['legacy-username', 'long-enough-1', true],
+    ['a@example.com', '12345678', true],
+    ['a@example.com', '1234567', false],
+    ['a@example.com', 'short', false],
+    ['', 'long-enough-1', false],
+    [{ $ne: '' }, 'long-enough-1', false],
+    [['a@example.com'], 'long-enough-1', false],
+    ['a@example.com', 12345678, false],
+    [undefined, 'long-enough-1', false],
+  ])('for %j and %j answers %s', (email, password, expected) => {
+    expect(createService().isValidLogin(email, password)).toBe(expected);
+  });
+});

@@ -395,8 +395,13 @@ class AuthenticationService {
     return this.tokenRepository.deleteAllForOwner(user.id.toString());
   }
 
-  isValidLogin(email: string, password: string) {
-    return email && password && password.length >= 8;
+  isValidLogin(email: unknown, password: unknown): boolean {
+    return (
+      typeof email === 'string' &&
+      email !== '' &&
+      typeof password === 'string' &&
+      password.length >= 8
+    );
   }
 
   getHashPassword(password: string) {

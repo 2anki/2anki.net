@@ -42,6 +42,7 @@ function LoginForm() {
 
   const handlePasswordSubmit: FormEventHandler<HTMLFormElement> = (event) => {
     if (isValidEmailShape(email)) {
+      setError(null);
       onSubmit(event);
       return;
     }

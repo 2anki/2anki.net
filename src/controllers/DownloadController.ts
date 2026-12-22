@@ -33,12 +33,13 @@ export interface DownloadPageViewModel {
   totalSizeBytes: number;
 }
 
-const WORKSPACE_ID_PATTERN = /^[A-Za-z0-9_-]{1,64}$/;
+const WORKSPACE_ID_PATTERN =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const SPOOL_DIR_NAME = 'download-spool';
 
 function isValidWorkspaceId(id: string): boolean {
-  return WORKSPACE_ID_PATTERN.test(id) && id !== SPOOL_DIR_NAME;
+  return WORKSPACE_ID_PATTERN.test(id);
 }
 
 const withApkgExtension = (name: string): string =>
