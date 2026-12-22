@@ -7,17 +7,17 @@ interface Chain {
   documentRoot: Document;
   wrapper: Element;
   toggles: Element[];
-  parentReads: () => number;
+  mostReadsOfOneParent: () => number;
 }
 
 function detachedChain(depth: number): Chain {
-  let reads = 0;
+  const reads = new Map<Element, number>();
   const watch = (node: Element) => {
     let parent: ParentNode | null = node.parent;
     Object.defineProperty(node, 'parent', {
       configurable: true,
       get() {
-        reads += 1;
+        reads.set(node, (reads.get(node) ?? 0) + 1);
         return parent;
       },
       set(next: ParentNode | null) {
@@ -37,12 +37,12 @@ function detachedChain(depth: number): Chain {
     parent = toggle;
   }
   toggles.forEach(watch);
-  reads = 0;
+  reads.clear();
   return {
     documentRoot: new Document([]),
     wrapper,
     toggles,
-    parentReads: () => reads,
+    mostReadsOfOneParent: () => Math.max(0, ...reads.values()),
   };
 }
 
@@ -53,8 +53,7 @@ describe('detachedOutermostToggles parent reads', () => {
       const chain = detachedChain(depth);
       const found = detachedOutermostToggles(chain.documentRoot, chain.toggles);
       expect(found).toEqual([chain.wrapper]);
-      expect(chain.parentReads()).toBeGreaterThan(0);
-      expect(chain.parentReads()).toBeLessThanOrEqual(chain.toggles.length);
+      expect(chain.mostReadsOfOneParent()).toBe(1);
     }
   );
 
@@ -65,7 +64,6 @@ describe('detachedOutermostToggles parent reads', () => {
       [...chain.toggles].reverse()
     );
     expect(found).toEqual([chain.wrapper]);
-    expect(chain.parentReads()).toBeGreaterThan(0);
-    expect(chain.parentReads()).toBeLessThanOrEqual(chain.toggles.length);
+    expect(chain.mostReadsOfOneParent()).toBe(1);
   });
 });
