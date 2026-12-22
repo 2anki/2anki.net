@@ -17,6 +17,8 @@ import {
 } from './landingDefaults';
 import powerpointCopy from './copy/powerpoint';
 
+vi.mock('../../lib/analytics/track', () => ({ track: vi.fn() }));
+
 function renderPowerpointToAnki() {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
