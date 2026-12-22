@@ -6,9 +6,10 @@ import os from 'node:os';
 import path from 'node:path';
 import { logToolDuration, type ToolName } from './logToolDuration';
 import { killOnTimeout, markTimedOut } from './killOnTimeout';
+import { runInToolLane } from './toolLane';
 
 const LINE =
-  /^\[tool\] name=[a-z_]+ outcome=(ok|failed|timeout|error) run_ms=\d+ exit_ms=\d+$/;
+  /^\[tool\] name=[a-z_]+ lane=(none|upload|background) outcome=(ok|failed|timeout|error) run_ms=\d+ exit_ms=\d+$/;
 const SENTINEL = 'SENTINEL_9f3a';
 const NODE = process.execPath;
 const HANG = 'setTimeout(()=>{},60000)';
@@ -44,7 +45,7 @@ describe('logToolDuration', () => {
     await closed(child);
     expect(lines()).toHaveLength(1);
     expect(lines()[0]).toMatch(
-      /^\[tool\] name=pdfinfo outcome=ok run_ms=\d+ exit_ms=\d+$/
+      /^\[tool\] name=pdfinfo lane=none outcome=ok run_ms=\d+ exit_ms=\d+$/
     );
   });
 
@@ -54,7 +55,7 @@ describe('logToolDuration', () => {
     await closed(child);
     expect(lines()).toEqual([
       expect.stringMatching(
-        /^\[tool\] name=tar outcome=failed run_ms=\d+ exit_ms=\d+$/
+        /^\[tool\] name=tar lane=none outcome=failed run_ms=\d+ exit_ms=\d+$/
       ),
     ]);
   });
@@ -66,7 +67,7 @@ describe('logToolDuration', () => {
     await closed(child);
     expect(lines()).toEqual([
       expect.stringMatching(
-        /^\[tool\] name=soffice outcome=failed run_ms=\d+ exit_ms=\d+$/
+        /^\[tool\] name=soffice lane=none outcome=failed run_ms=\d+ exit_ms=\d+$/
       ),
     ]);
   });
@@ -78,7 +79,7 @@ describe('logToolDuration', () => {
     await closed(child);
     expect(lines()).toEqual([
       expect.stringMatching(
-        /^\[tool\] name=pdftoppm outcome=timeout run_ms=\d+ exit_ms=\d+$/
+        /^\[tool\] name=pdftoppm lane=none outcome=timeout run_ms=\d+ exit_ms=\d+$/
       ),
     ]);
     // the existing warning is still written, unchanged
@@ -106,7 +107,7 @@ describe('logToolDuration', () => {
     expect(kill).not.toHaveBeenCalled();
     expect(lines()).toEqual([
       expect.stringMatching(
-        /^\[tool\] name=pdfinfo outcome=ok run_ms=\d+ exit_ms=\d+$/
+        /^\[tool\] name=pdfinfo lane=none outcome=ok run_ms=\d+ exit_ms=\d+$/
       ),
     ]);
   });
@@ -128,7 +129,7 @@ describe('logToolDuration', () => {
     expect((seen[0] as NodeJS.ErrnoException).code).toBe('ENOENT');
     expect(lines()).toEqual([
       expect.stringMatching(
-        /^\[tool\] name=python_deck outcome=error run_ms=\d+ exit_ms=\d+$/
+        /^\[tool\] name=python_deck lane=none outcome=error run_ms=\d+ exit_ms=\d+$/
       ),
     ]);
   });
@@ -152,7 +153,7 @@ describe('logToolDuration', () => {
     fake.emit('exit', 0, null);
     expect(lines()).toHaveLength(1);
     expect(lines()[0]).toMatch(
-      /^\[tool\] name=pdfimages outcome=ok run_ms=\d+ exit_ms=\d+$/
+      /^\[tool\] name=pdfimages lane=none outcome=ok run_ms=\d+ exit_ms=\d+$/
     );
   });
 
@@ -164,7 +165,7 @@ describe('logToolDuration', () => {
     now.mockReturnValueOnce(1250.7);
     fake.emit('close', 0, null);
     expect(lines()).toEqual([
-      '[tool] name=pdfinfo outcome=ok run_ms=250 exit_ms=250',
+      '[tool] name=pdfinfo lane=none outcome=ok run_ms=250 exit_ms=250',
     ]);
   });
 
@@ -183,7 +184,7 @@ describe('logToolDuration', () => {
     now.mockReturnValueOnce(1900.2);
     fake.emit('close', 0, null);
     expect(lines()).toEqual([
-      '[tool] name=soffice outcome=ok run_ms=900 exit_ms=100',
+      '[tool] name=soffice lane=none outcome=ok run_ms=900 exit_ms=100',
     ]);
   });
 
@@ -225,7 +226,7 @@ describe('logToolDuration', () => {
       await closedP;
 
       expect(lines()).toEqual([
-        '[tool] name=soffice outcome=ok run_ms=900 exit_ms=100',
+        '[tool] name=soffice lane=none outcome=ok run_ms=900 exit_ms=100',
       ]);
     } finally {
       // Release the grandchild even if an assertion above failed, so it never
@@ -306,9 +307,35 @@ describe('logToolDuration', () => {
     expect(lines()).toHaveLength(4);
     for (const l of lines()) {
       expect(l).toMatch(
-        /^\[tool\] name=unknown outcome=ok run_ms=\d+ exit_ms=\d+$/
+        /^\[tool\] name=unknown lane=none outcome=ok run_ms=\d+ exit_ms=\d+$/
       );
     }
+  });
+
+  it.each(['upload', 'background'] as const)(
+    'names the %s lane for a tool started inside that pool task',
+    (lane) => {
+      const fake = new EventEmitter() as unknown as ChildProcess;
+      runInToolLane(lane, () => logToolDuration(fake, 'pdftoppm'));
+      fake.emit('close', 0, null);
+      expect(lines()).toEqual([
+        expect.stringMatching(
+          new RegExp(
+            `^\\[tool\\] name=pdftoppm lane=${lane} outcome=ok run_ms=\\d+ exit_ms=\\d+$`
+          )
+        ),
+      ]);
+    }
+  );
+
+  it('keeps the lane of the task that started the tool when it closes after the task', async () => {
+    const fake = new EventEmitter() as unknown as ChildProcess;
+    await runInToolLane('upload', async () => {
+      await Promise.resolve();
+      logToolDuration(fake, 'soffice');
+    });
+    runInToolLane('background', () => fake.emit('close', 0, null));
+    expect(lines()[0]).toMatch(/ lane=upload /);
   });
 
   it('never throws into the caller when the child cannot be observed', () => {

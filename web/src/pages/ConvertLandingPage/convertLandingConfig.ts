@@ -16,17 +16,17 @@ const notionToAnki: LandingCopy = {
   ],
   pathname: '/convert/notion-to-anki',
   canonicalPathname: '/notion-to-anki',
-  title: 'Notion to Anki — decks that open clean in Anki | 2anki',
+  title: 'Notion to Anki: decks that open clean in Anki | 2anki',
   description:
-    'Convert any Notion page to an Anki deck that opens clean — cloze stays clickable, images render, toggles become cards. Paste a link, get a .apkg.',
-  h1: 'Notion to Anki — turn your notes into flashcards',
+    'Convert any Notion page to an Anki deck that opens clean. Cloze stays clickable, images render, and toggles become cards. Paste a link, get a .apkg.',
+  h1: 'Notion to Anki: turn your notes into flashcards',
   subhead:
     'Connect Notion once, paste any page link, get a .apkg deck. Toggles become cards. No add-on, no copy-pasting.',
   whatComesAcross: ankiFidelityProof,
   faqs: [
     {
       q: 'How do I connect my Notion workspace?',
-      a: 'Sign in to 2anki, go to the upload page, and click "Connect Notion". You authorise read access once — we use it only to read pages you select.',
+      a: 'Sign in to 2anki, go to the upload page, and click "Connect Notion". You authorise read access once. We use it only to read pages you select.',
     },
     {
       q: 'Which Notion block types become cards?',
@@ -38,7 +38,7 @@ const notionToAnki: LandingCopy = {
     },
     {
       q: 'Can I re-convert a page after editing it in Notion?',
-      a: 'Yes — paste the same link again to get a fresh deck with your edits.',
+      a: 'Yes. Paste the same link again to get a fresh deck with your edits.',
     },
   ],
 };
@@ -60,17 +60,17 @@ const pdfToAnki: LandingCopy = {
   ],
   pathname: '/convert/pdf-to-anki',
   canonicalPathname: '/pdf-to-anki',
-  title: 'Convert PDF to Anki — flashcards that work in Anki | 2anki',
+  title: 'Convert PDF to Anki: flashcards that work in Anki | 2anki',
   description:
     'Convert a lecture PDF, slide export, or textbook chapter into a .apkg deck. Text becomes question-and-answer cards, scanned pages become image cards, and AI mode handles dense chapters.',
-  h1: 'Convert PDF to Anki — flashcards from lecture slides and textbook chapters',
+  h1: 'Convert PDF to Anki: flashcards from lecture slides and textbook chapters',
   subhead:
     'Drop a lecture PDF, slide export, or textbook chapter and download a .apkg deck. 2anki reads the text into question-and-answer cards, asks what to make when a PDF has no text it can use, and can write cards with AI when the PDF is dense.',
   whatComesAcross: ankiFidelityProof,
   faqs: [
     {
       q: 'How do text PDFs become cards?',
-      a: 'When a PDF is mostly text, 2anki reads it and makes one card per heading — the heading becomes the front, the text under it becomes the back. You get editable text cards you can fix in Anki in seconds, not flattened images.',
+      a: 'When a PDF is mostly text, 2anki reads it and makes one card per heading. The heading becomes the front and the text under it becomes the back. You get editable text cards you can fix in Anki in seconds, not flattened images.',
     },
     {
       q: 'What about scanned PDFs and slide decks?',
@@ -100,12 +100,12 @@ const markdownToAnki: LandingCopy = {
   ],
   pathname: '/convert/markdown-to-anki',
   canonicalPathname: '/markdown-to-anki',
-  title: 'Markdown to Anki — decks that open clean in Anki | 2anki',
+  title: 'Markdown to Anki: decks that open clean in Anki | 2anki',
   description:
-    'Convert Markdown or Obsidian notes to an Anki deck that opens clean — code blocks intact, cloze clickable, bullets become cards.',
-  h1: 'Markdown to Anki — convert .md files and Obsidian notes',
+    'Convert Markdown or Obsidian notes to an Anki deck that opens clean. Code blocks stay intact, cloze stays clickable, and bullets become cards.',
+  h1: 'Markdown to Anki: convert .md files and Obsidian notes',
   subhead:
-    'Drop a .md file and download a deck — bullets, Q/A pairs, and code blocks all come across.',
+    'Drop a .md file and download a deck. Bullets, Q/A pairs, and code blocks all come across.',
   whatComesAcross: ankiFidelityProof,
   faqs: [
     {
@@ -114,11 +114,11 @@ const markdownToAnki: LandingCopy = {
     },
     {
       q: 'Can I write Q/A pairs instead of using bullet nesting?',
-      a: "Yes — write 'Q: question' followed by 'A: answer' on the next line and we detect the pattern automatically. Mix Q/A and bullet-style cards in the same file.",
+      a: "Yes. Write 'Q: question' followed by 'A: answer' on the next line and we detect the pattern automatically. Mix Q/A and bullet-style cards in the same file.",
     },
     {
       q: 'Does Obsidian-flavoured Markdown work?',
-      a: 'Standard Obsidian formatting — bullets, headings, bold, italic, code blocks — converts cleanly. Obsidian-specific syntax like block embeds and graph links is ignored rather than erroring.',
+      a: 'Standard Obsidian formatting converts cleanly: bullets, headings, bold, italic, and code blocks. Obsidian-specific syntax like block embeds and graph links is ignored rather than erroring.',
     },
     {
       q: 'What about LaTeX and code blocks?',
@@ -139,10 +139,10 @@ const csvToAnki: LandingCopy = {
     { label: 'Browse every converter', href: '/convert/' },
   ],
   pathname: '/convert/csv-to-anki',
-  title: 'CSV to Anki — spreadsheets to clean Anki decks | 2anki',
+  title: 'CSV to Anki: spreadsheets to clean Anki decks | 2anki',
   description:
-    'Import a CSV or Excel sheet as an Anki deck that opens clean — correct fields, one row per card.',
-  h1: 'CSV to Anki — import spreadsheets as flashcard decks',
+    'Import a CSV or Excel sheet as an Anki deck that opens clean, with correct fields and one row per card.',
+  h1: 'CSV to Anki: import spreadsheets as flashcard decks',
   subhead:
     'Drop a .csv file and get a .apkg deck. Column A becomes the front, everything after A joins into the back. Works with Excel exports too.',
   whatComesAcross: ankiFidelityProof,
@@ -157,7 +157,7 @@ const csvToAnki: LandingCopy = {
     },
     {
       q: 'How do I name the deck?',
-      a: 'The deck name comes from the filename — rename the file before uploading and the deck will match. You can also rename the deck inside Anki after importing.',
+      a: 'The deck name comes from the filename. Rename the file before uploading and the deck will match. You can also rename the deck inside Anki after importing.',
     },
     {
       q: 'Where do tags come from?',
@@ -181,10 +181,10 @@ const htmlToAnki: LandingCopy = {
     { label: 'Browse every converter', href: '/convert/' },
   ],
   pathname: '/convert/html-to-anki',
-  title: 'HTML to Anki — web pages to clean Anki decks | 2anki',
+  title: 'HTML to Anki: web pages to clean Anki decks | 2anki',
   description:
-    'Convert an HTML file to an Anki deck that opens clean — images embedded, tables row by row, headings as decks.',
-  h1: 'HTML to Anki — turn web pages into flashcard decks',
+    'Convert an HTML file to an Anki deck that opens clean: images embedded, tables row by row, headings as decks.',
+  h1: 'HTML to Anki: turn web pages into flashcard decks',
   subhead:
     'Drop an .html file and download a .apkg deck. Headings, bullets, and tables all come across.',
   whatComesAcross: ankiFidelityProof,
@@ -199,7 +199,7 @@ const htmlToAnki: LandingCopy = {
     },
     {
       q: 'Do inline styles and images survive?',
-      a: "Images embedded in the page come across. Most inline styles are stripped — the cards use Anki's own card template styling instead.",
+      a: "Images embedded in the page come across. Most inline styles are stripped. The cards use Anki's own card template styling instead.",
     },
     {
       q: 'Can I use a Notion HTML export?',
@@ -219,10 +219,10 @@ const apkgToCsv: LandingCopy = {
     { label: 'Browse every converter', href: '/convert/' },
   ],
   pathname: '/convert/apkg-to-csv',
-  title: 'Anki deck to CSV — export cards to a spreadsheet | 2anki',
+  title: 'Anki deck to CSV: export cards to a spreadsheet | 2anki',
   description:
     'Upload an .apkg file and download a CSV with every card. Edit in Excel or Google Sheets, then import back into Anki.',
-  h1: 'Anki deck to CSV — export cards to a spreadsheet',
+  h1: 'Anki deck to CSV: export cards to a spreadsheet',
   subhead:
     'Drop an .apkg file and download a CSV. Every card front, back, and tag in one spreadsheet you can edit.',
   // This page runs the opposite direction to the rest of the site: a deck goes
@@ -232,7 +232,7 @@ const apkgToCsv: LandingCopy = {
   steps: [
     {
       title: 'Choose your .apkg',
-      body: 'Any Anki deck file — your own, or one you downloaded.',
+      body: 'Any Anki deck file, your own or one you downloaded.',
     },
     {
       title: '2anki reads every card',
@@ -247,7 +247,7 @@ const apkgToCsv: LandingCopy = {
   faqs: [
     {
       q: 'Why would I export to CSV?',
-      a: "To bulk-edit cards in a spreadsheet, share the deck content with someone who doesn't use Anki, or migrate cards to another tool. The CSV is plain text — any spreadsheet app opens it.",
+      a: "To bulk-edit cards in a spreadsheet, share the deck content with someone who doesn't use Anki, or migrate cards to another tool. The CSV is plain text, so any spreadsheet app opens it.",
     },
     {
       q: 'What columns does the CSV have?',
@@ -259,7 +259,7 @@ const apkgToCsv: LandingCopy = {
     },
     {
       q: 'Does it work with shared and downloaded decks?',
-      a: 'Any .apkg file works — decks you made yourself, decks from AnkiWeb, or decks shared by others. We read the file; there is no connection to AnkiWeb.',
+      a: 'Any .apkg file works, whether you made it yourself, downloaded it from AnkiWeb, or got it from someone else. We read the file; there is no connection to AnkiWeb.',
     },
   ],
 };
@@ -282,10 +282,10 @@ const notionTablesToAnki: LandingCopy = {
     { label: 'Browse every converter', href: '/convert/' },
   ],
   pathname: '/convert/notion-tables-to-anki',
-  title: 'Notion tables to Anki — one row, one card | 2anki',
+  title: 'Notion tables to Anki: one row, one card | 2anki',
   description:
     'Convert a Notion table into Anki flashcards. Column 1 becomes the front, column 2 becomes the back. Download a .apkg deck.',
-  h1: 'Notion tables to Anki — one row, one card',
+  h1: 'Notion tables to Anki: one row, one card',
   subhead:
     'Paste a Notion page with a table. Column 1 becomes the front, column 2 becomes the back.',
   faqs: [
@@ -295,7 +295,7 @@ const notionTablesToAnki: LandingCopy = {
     },
     {
       q: 'Does the header row become a card?',
-      a: 'If Notion\'s "header row" toggle is on for that table, we skip it. Otherwise the first row becomes a card like the rest — you can delete it in Anki.',
+      a: 'If Notion\'s "header row" toggle is on for that table, we skip it. Otherwise the first row becomes a card like the rest. You can delete it in Anki.',
     },
     {
       q: 'Can I keep using toggles too?',
@@ -303,7 +303,7 @@ const notionTablesToAnki: LandingCopy = {
     },
     {
       q: 'Will images inside cells convert?',
-      a: 'Not yet — image-in-cell support is on the roadmap. For now, cells with only an image render as empty; cells with text + image keep the text.',
+      a: 'Not yet. Image-in-cell support is on the roadmap. For now, cells with only an image render as empty; cells with text + image keep the text.',
     },
   ],
 };
@@ -326,10 +326,10 @@ const notionTogglesToAnki: LandingCopy = {
     { label: 'Browse every converter', href: '/convert/' },
   ],
   pathname: '/convert/notion-toggles-to-anki',
-  title: 'Notion toggles to Anki — toggle lists into cards | 2anki',
+  title: 'Notion toggles to Anki: toggle lists into cards | 2anki',
   description:
     'Turn Notion toggle lists into Anki flashcards. The toggle heading becomes the front, the content inside becomes the back. Paste a link, get a .apkg.',
-  h1: 'Notion toggles to Anki — one toggle, one card',
+  h1: 'Notion toggles to Anki: one toggle, one card',
   subhead:
     'Write your notes as toggles in Notion. The heading becomes the front, the hidden content becomes the back. Connect, paste a link, get a .apkg.',
   steps: [
@@ -387,10 +387,10 @@ const notionExportToAnki: LandingCopy = {
     { label: 'Browse every converter', href: '/convert/' },
   ],
   pathname: '/convert/notion-export-to-anki',
-  title: 'Notion export to Anki — .zip or HTML into a deck | 2anki',
+  title: 'Notion export to Anki: .zip or HTML into a deck | 2anki',
   description:
     'Exported a Notion page as a .zip or HTML? Upload it and get an Anki deck, no connection needed. Toggles become cards, images embed, cloze stays clickable.',
-  h1: 'Notion export to Anki — upload a .zip, get a deck',
+  h1: 'Notion export to Anki: upload a .zip, get a deck',
   subhead:
     'Already exported your Notion page? Drop the .zip or HTML file and download a .apkg. No connection, no reformatting.',
   steps: [
@@ -444,7 +444,7 @@ const brainscapeToAnki: LandingCopy = {
     { label: 'Browse every converter', href: '/convert/' },
   ],
   pathname: '/convert/brainscape-to-anki',
-  title: 'Brainscape to Anki — move your flashcards to Anki | 2anki',
+  title: 'Brainscape to Anki: move your flashcards to Anki | 2anki',
   description:
     'Move your Brainscape flashcards to Anki. Export your deck as a CSV, upload it here, and download a .apkg deck that opens clean.',
   h1: 'Move your Brainscape flashcards to Anki',
@@ -454,7 +454,7 @@ const brainscapeToAnki: LandingCopy = {
   faqs: [
     {
       q: 'How do I get a CSV out of Brainscape?',
-      a: 'Open the deck you own, click the deck options menu, and pick Export. Brainscape has historically gated export behind a Pro plan — confirm in your account before you rely on it.',
+      a: 'Open the deck you own, click the deck options menu, and pick Export. Brainscape has historically gated export behind a Pro plan, so confirm in your account before you rely on it.',
     },
     {
       q: 'Does this work for decks I did not make?',
@@ -462,11 +462,11 @@ const brainscapeToAnki: LandingCopy = {
     },
     {
       q: 'What gets carried across?',
-      a: 'Whatever sits in the CSV columns. Brainscape exports the question and answer text by default — those become the card front and back. Extra columns map to extra fields if your CSV has them.',
+      a: 'Whatever sits in the CSV columns. Brainscape exports the question and answer text by default. Those become the card front and back. Extra columns map to extra fields if your CSV has them.',
     },
     {
       q: 'Do images come across?',
-      a: "No. Brainscape's CSV export is text-only — images and audio stay in Brainscape. Re-add any visuals in Anki after import, or paste the image link if the CSV captured one.",
+      a: "No. Brainscape's CSV export is text-only. Images and audio stay in Brainscape. Re-add any visuals in Anki after import, or paste the image link if the CSV captured one.",
     },
   ],
 };
@@ -486,7 +486,7 @@ const lingvistToAnki: LandingCopy = {
     { label: 'Browse every converter', href: '/convert/' },
   ],
   pathname: '/convert/lingvist-to-anki',
-  title: 'Lingvist to Anki — move your flashcards to Anki | 2anki',
+  title: 'Lingvist to Anki: move your flashcards to Anki | 2anki',
   description:
     'Move your Lingvist flashcards to Anki. Export your vocabulary as a CSV, upload it here, and download a .apkg deck that opens clean.',
   h1: 'Move your Lingvist flashcards to Anki',
@@ -496,7 +496,7 @@ const lingvistToAnki: LandingCopy = {
   faqs: [
     {
       q: 'How do I export from Lingvist?',
-      a: 'Lingvist offers an account-data download — search Lingvist\'s help center at help.lingvist.com for "data export" to find the current path. The download includes a CSV of your vocabulary that you can upload here.',
+      a: 'Lingvist offers an account-data download. Search Lingvist\'s help center at help.lingvist.com for "data export" to find the current path. The download includes a CSV of your vocabulary that you can upload here.',
     },
     {
       q: 'Which columns does Lingvist export?',
@@ -504,7 +504,7 @@ const lingvistToAnki: LandingCopy = {
     },
     {
       q: 'Will my progress and statistics transfer?',
-      a: 'Card content transfers — the word and translation. Lingvist progress data stays in Lingvist. Anki will schedule the imported cards from scratch using its own spaced repetition algorithm.',
+      a: 'Card content transfers: the word and translation. Lingvist progress data stays in Lingvist. Anki will schedule the imported cards from scratch using its own spaced repetition algorithm.',
     },
     {
       q: 'Can I keep using Lingvist and Anki together?',
@@ -528,7 +528,7 @@ const studystackToAnki: LandingCopy = {
     { label: 'Browse every converter', href: '/convert/' },
   ],
   pathname: '/convert/studystack-to-anki',
-  title: 'StudyStack to Anki — move your flashcards to Anki | 2anki',
+  title: 'StudyStack to Anki: move your flashcards to Anki | 2anki',
   description:
     'Move your StudyStack flashcards to Anki. Export your stack as a CSV or text file, upload it here, and download a .apkg deck.',
   h1: 'Move your StudyStack flashcards to Anki',
@@ -542,7 +542,7 @@ const studystackToAnki: LandingCopy = {
     },
     {
       q: 'What format does the exported file use?',
-      a: 'StudyStack exports a two-column file — term in the first column, definition in the second. That maps directly to card front and back.',
+      a: 'StudyStack exports a two-column file with the term in the first column and the definition in the second. That maps directly to card front and back.',
     },
     {
       q: 'Do images and audio come across?',
@@ -550,7 +550,7 @@ const studystackToAnki: LandingCopy = {
     },
     {
       q: 'How many cards can I import?',
-      a: 'Free 2anki accounts convert up to 100 cards per month — this is the 2anki limit, not a StudyStack restriction. Pro removes the cap — see the pricing page.',
+      a: 'Free 2anki accounts convert up to 100 cards per month. That is the 2anki limit, not a StudyStack restriction. Pro removes the cap; see the pricing page.',
     },
   ],
 };
@@ -576,7 +576,7 @@ const plecoToAnki: LandingCopy = {
     { label: 'Browse every converter', href: '/convert/' },
   ],
   pathname: '/convert/pleco-to-anki',
-  title: 'Pleco to Anki — move your flashcards to Anki | 2anki',
+  title: 'Pleco to Anki: move your flashcards to Anki | 2anki',
   description:
     'Move your Pleco flashcards to Anki. Export your userdict as a .txt file, upload it here, and download a .apkg deck with your Chinese vocabulary.',
   h1: 'Move your Pleco flashcards to Anki',
@@ -586,7 +586,7 @@ const plecoToAnki: LandingCopy = {
   faqs: [
     {
       q: 'Which Pleco export format works?',
-      a: 'The tab-separated .txt userdict export works through our CSV pipeline. The XML userdict export does not — it carries Pleco-specific scheduling and category metadata we do not parse. Export as .txt and you are set.',
+      a: 'The tab-separated .txt userdict export works through our CSV pipeline. The XML userdict export does not. It carries Pleco-specific scheduling and category metadata we do not parse. Export as .txt and you are set.',
     },
     {
       q: 'How do I export the .txt file from Pleco?',
@@ -598,7 +598,7 @@ const plecoToAnki: LandingCopy = {
     },
     {
       q: 'Will my SRS progress and custom categories transfer?',
-      a: 'Card content transfers — the words and definitions. Pleco review history, scheduling, and custom categories stay in Pleco; Anki schedules the imported cards from scratch with its own algorithm.',
+      a: 'Card content transfers: the words and definitions. Pleco review history, scheduling, and custom categories stay in Pleco; Anki schedules the imported cards from scratch with its own algorithm.',
     },
   ],
 };
@@ -617,7 +617,7 @@ const zorbiToAnki: LandingCopy = {
     { label: 'Browse every converter', href: '/convert/' },
   ],
   pathname: '/convert/zorbi-to-anki',
-  title: 'Zorbi to Anki — move your flashcards to Anki | 2anki',
+  title: 'Zorbi to Anki: move your flashcards to Anki | 2anki',
   description:
     'Move your Zorbi flashcards to Anki. Export your deck as a CSV, upload it here, and download a .apkg deck that opens clean.',
   h1: 'Move your Zorbi flashcards to Anki',
@@ -635,11 +635,11 @@ const zorbiToAnki: LandingCopy = {
     },
     {
       q: 'Will my review history carry over?',
-      a: 'Card content transfers — the question and answer. Review history and scheduling data stays in Zorbi. Anki reschedules imported cards from the beginning.',
+      a: 'Card content transfers: the question and answer. Review history and scheduling data stays in Zorbi. Anki reschedules imported cards from the beginning.',
     },
     {
       q: 'Can I import a Zorbi deck shared by someone else?',
-      a: "Yes, if you have access to export the shared deck. Download the CSV from Zorbi, then upload it here. The deck name comes from the filename — rename it before uploading if you'd like a different name.",
+      a: "Yes, if you have access to export the shared deck. Download the CSV from Zorbi, then upload it here. The deck name comes from the filename, so rename it before uploading if you'd like a different name.",
     },
   ],
 };
@@ -656,18 +656,18 @@ const languageReactorToAnki: LandingCopy = {
       href: '/convert/epub-to-anki/',
     },
     {
-      label: 'Anki for Japanese — JLPT, kanji, vocab',
+      label: 'Anki for Japanese: JLPT, kanji, vocab',
       href: '/anki-for-japanese/',
     },
     { label: 'Browse every converter', href: '/convert/' },
   ],
   pathname: '/convert/language-reactor-to-anki',
-  title: 'Language Reactor to Anki — move your saved phrases to Anki | 2anki',
+  title: 'Language Reactor to Anki: move your saved phrases to Anki | 2anki',
   description:
     'Move your Language Reactor saves to Anki. Export the zip from Language Reactor, upload it here, and download a .apkg deck with your phrases, images, and audio.',
   h1: 'Move your Language Reactor saves to Anki',
   subhead:
-    'Drop the export zip from Language Reactor — your saved phrases, images, and audio come across as a clean .apkg you can study on any device.',
+    'Drop the export zip from Language Reactor. Your saved phrases, images, and audio come across as a clean .apkg you can study on any device.',
   whatComesAcross: ankiFidelityProof,
   faqs: [
     {
@@ -676,11 +676,11 @@ const languageReactorToAnki: LandingCopy = {
     },
     {
       q: "What's in the export?",
-      a: 'Your saved phrases become cards — the phrase on the front, the translation and context on the back. Images and audio captured from the source video come across embedded so each card keeps its sentence audio and screenshot.',
+      a: 'Your saved phrases become cards, with the phrase on the front and the translation and context on the back. Images and audio captured from the source video come across embedded so each card keeps its sentence audio and screenshot.',
     },
     {
       q: 'Why do the thumbnails look blank in Anki on my phone?',
-      a: 'Language Reactor stores card thumbnails using CSS background-image URLs. Anki desktop renders these; Anki mobile on iOS and Android does not. The phrase, translation, and audio still work — only the thumbnail image is missing on mobile. Workaround: study these cards on desktop, or wait for the automatic rewrite that turns background-image into a regular img tag (planned).',
+      a: 'Language Reactor stores card thumbnails using CSS background-image URLs. Anki desktop renders these; Anki mobile on iOS and Android does not. The phrase, translation, and audio still work. Only the thumbnail image is missing on mobile. Workaround: study these cards on desktop, or wait for the automatic rewrite that turns background-image into a regular img tag (planned).',
     },
     {
       q: 'Does the sentence audio stay paired with the right card?',
@@ -703,20 +703,20 @@ const epubToAnki: LandingCopy = {
     { label: 'Browse every converter', href: '/convert/' },
   ],
   pathname: '/convert/epub-to-anki',
-  title: 'EPUB highlights to Anki — turn ebook highlights into cards | 2anki',
+  title: 'EPUB highlights to Anki: turn ebook highlights into cards | 2anki',
   description:
-    'Turn the passages you highlighted in a DRM-free EPUB into an Anki deck. Upload the file and get a .apkg — each highlight on a card, with the book and author on the back.',
-  h1: 'EPUB highlights to Anki — from ebook highlights to cards',
+    'Turn the passages you highlighted in a DRM-free EPUB into an Anki deck. Upload the file and get a .apkg with each highlight on a card and the book and author on the back.',
+  h1: 'EPUB highlights to Anki: from ebook highlights to cards',
   subhead:
     'Drop a DRM-free .epub and download a .apkg. Each passage you highlighted becomes a card, with the book title and author on the back.',
   faqs: [
     {
       q: 'Which EPUB files work?',
-      a: 'DRM-free EPUBs — the kind from Project Gutenberg, Standard Ebooks, or a publisher who sells unlocked files. DRM-locked files can’t be opened; use a DRM-free copy instead.',
+      a: 'DRM-free EPUBs, the kind from Project Gutenberg, Standard Ebooks, or a publisher who sells unlocked files. DRM-locked files can’t be opened; use a DRM-free copy instead.',
     },
     {
       q: 'How does an ebook become flashcards?',
-      a: 'Each passage you highlighted in the ebook becomes one card — the highlight on the front, the book title and author on the back so you remember where it came from.',
+      a: 'Each passage you highlighted in the ebook becomes one card, with the highlight on the front and the book title and author on the back so you remember where it came from.',
     },
     {
       q: 'Where does the deck name come from?',
@@ -743,12 +743,12 @@ const kindleToAnki: LandingCopy = {
     { label: 'Browse every converter', href: '/convert/' },
   ],
   pathname: '/convert/kindle-to-anki',
-  title: 'Kindle highlights to Anki — My Clippings.txt to a deck | 2anki',
+  title: 'Kindle highlights to Anki: My Clippings.txt to a deck | 2anki',
   description:
-    'Turn your Kindle My Clippings.txt into an Anki deck. Copy the file off your Kindle, upload it, and get a .apkg — each highlight and note on a card, with the book and author on the back.',
-  h1: 'Kindle highlights to Anki — from My Clippings.txt to a deck',
+    'Turn your Kindle My Clippings.txt into an Anki deck. Copy the file off your Kindle, upload it, and get a .apkg with each highlight and note on a card and the book and author on the back.',
+  h1: 'Kindle highlights to Anki: from My Clippings.txt to a deck',
   subhead:
-    'Copy My Clippings.txt off your Kindle, drop it here, and download a .apkg. Each passage you highlighted — and any note you typed — becomes a card.',
+    'Copy My Clippings.txt off your Kindle, drop it here, and download a .apkg. Each passage you highlighted, and any note you typed, becomes a card.',
   faqs: [
     {
       q: 'Where do I find My Clippings.txt?',
@@ -756,7 +756,7 @@ const kindleToAnki: LandingCopy = {
     },
     {
       q: 'What becomes a card?',
-      a: 'Every highlight and note becomes one card — the passage on the front, the book title and author on the back. Bookmarks are skipped. You review exactly what you marked while reading.',
+      a: 'Every highlight and note becomes one card, with the passage on the front and the book title and author on the back. Bookmarks are skipped. You review exactly what you marked while reading.',
     },
     {
       q: 'Which Kindle languages are recognized?',
@@ -780,18 +780,18 @@ const excelToAnki: LandingCopy = {
       href: '/convert/notion-tables-to-anki/',
     },
     {
-      label: 'Word to Anki — a step-by-step guide',
+      label: 'Word to Anki: a step-by-step guide',
       href: '/answers/word-to-anki/',
     },
     { label: 'Browse every converter', href: '/convert/' },
   ],
   pathname: '/convert/excel-to-anki',
-  title: 'Excel to Anki — turn a spreadsheet into cards | 2anki',
+  title: 'Excel to Anki: turn a spreadsheet into cards | 2anki',
   description:
-    'Upload an .xlsx spreadsheet and download an Anki deck. Each row becomes a card — one column front, one column back. No add-on, no copy-paste.',
-  h1: 'Excel to Anki — turn a spreadsheet into flashcards',
+    'Upload an .xlsx spreadsheet and download an Anki deck. Each row becomes a card: one column front, one column back. No add-on, no copy-paste.',
+  h1: 'Excel to Anki: turn a spreadsheet into flashcards',
   subhead:
-    'Drop an .xlsx file and download a .apkg deck. Each row becomes a card — first column front, second column back.',
+    'Drop an .xlsx file and download a .apkg deck. Each row becomes a card: first column front, second column back.',
   whatComesAcross: ankiFidelityProof,
   faqs: [
     {
@@ -804,15 +804,15 @@ const excelToAnki: LandingCopy = {
     },
     {
       q: 'Do images or cell formatting carry over from Excel?',
-      a: 'No. Text converts cleanly, including line breaks inside a cell, but embedded images, charts, colors, fonts, and formulas are dropped — a formula cell exports as its text result. For cards with images, use the HTML or Notion upload path.',
+      a: 'No. Text converts cleanly, including line breaks inside a cell, but embedded images, charts, colors, fonts, and formulas are dropped. A formula cell exports as its text result. For cards with images, use the HTML or Notion upload path.',
     },
     {
-      q: 'My workbook has several tabs — will all of them convert?',
+      q: 'My workbook has several tabs: will all of them convert?',
       a: 'Yes. Every visible sheet converts into the same deck, so you can keep all your tabs in one file. Hidden tabs, like lookup tables and helper sheets, are skipped.',
     },
     {
       q: 'What if my file is a .csv instead of an .xlsx?',
-      a: 'Use the CSV to Anki path — it follows the same two-column layout, first column front and second column back. Both .csv and .xlsx are supported upload formats.',
+      a: 'Use the CSV to Anki path. It follows the same two-column layout, first column front and second column back. Both .csv and .xlsx are supported upload formats.',
     },
   ],
 };
@@ -820,7 +820,7 @@ const excelToAnki: LandingCopy = {
 const wordToAnki: LandingCopy = {
   relatedLinks: [
     {
-      label: 'Word to Anki — a step-by-step guide',
+      label: 'Word to Anki: a step-by-step guide',
       href: '/answers/word-to-anki/',
     },
     { label: 'Convert a PDF to Anki', href: '/pdf-to-anki/' },
@@ -831,21 +831,21 @@ const wordToAnki: LandingCopy = {
     { label: 'Browse every converter', href: '/convert/' },
   ],
   pathname: '/convert/word-to-anki',
-  title: 'Word to Anki — convert a .docx to flashcards | 2anki',
+  title: 'Word to Anki: convert a .docx to flashcards | 2anki',
   description:
     'Upload a Word .docx and download an Anki deck. Headings become card fronts, the text under them becomes the back. No add-on required.',
-  h1: 'Word to Anki — convert a Word document into flashcards',
+  h1: 'Word to Anki: convert a Word document into flashcards',
   subhead:
     'Upload a .docx and download a .apkg deck. Headings become card fronts, the text beneath becomes the back. No add-on.',
   whatComesAcross: ankiFidelityProof,
   faqs: [
     {
       q: 'Do I need an Anki add-on to convert a Word document?',
-      a: 'No. The conversion runs in your browser on 2anki — you upload the .docx and download a .apkg file. Import that into Anki the normal way. Nothing to install in Anki itself.',
+      a: 'No. The conversion runs in your browser on 2anki. You upload the .docx and download a .apkg file. Import that into Anki the normal way. Nothing to install in Anki itself.',
     },
     {
       q: 'What in my document becomes the front of the card?',
-      a: 'Headings. Each heading (H1 through H6) starts a new card and becomes its front; the paragraphs and images beneath it — up to the next heading — become the back. A list under a heading, or 4 or more short paragraphs, becomes one card per item instead, with the heading on each front. If your notes have no headings, add them where each card should begin.',
+      a: 'Headings. Each heading (H1 through H6) starts a new card and becomes its front; the paragraphs and images beneath it, up to the next heading, become the back. A list under a heading, or 4 or more short paragraphs, becomes one card per item instead, with the heading on each front. If your notes have no headings, add them where each card should begin.',
     },
     {
       q: 'Can I convert a Google Doc to Anki this way?',
@@ -853,7 +853,7 @@ const wordToAnki: LandingCopy = {
     },
     {
       q: "Why won't my .docx upload?",
-      a: 'The most common cause is a file renamed from another format rather than exported as a real .docx — for example a .pages or old .doc file given a .docx extension. Open it in Word or Google Docs and re-save or re-download as .docx, then upload again.',
+      a: 'The most common cause is a file renamed from another format rather than exported as a real .docx, for example a .pages or old .doc file given a .docx extension. Open it in Word or Google Docs and re-save or re-download as .docx, then upload again.',
     },
     {
       q: 'Do images and formatting survive the conversion?',
@@ -865,7 +865,7 @@ const wordToAnki: LandingCopy = {
 const obsidianToAnki: LandingCopy = {
   relatedLinks: [
     {
-      label: 'Obsidian to Anki — a step-by-step guide',
+      label: 'Obsidian to Anki: a step-by-step guide',
       href: '/answers/obsidian-to-anki/',
     },
     {
@@ -876,10 +876,10 @@ const obsidianToAnki: LandingCopy = {
     { label: 'Browse every converter', href: '/convert/' },
   ],
   pathname: '/convert/obsidian-to-anki',
-  title: 'Obsidian to Anki — export notes to a deck | 2anki',
+  title: 'Obsidian to Anki: export notes to a deck | 2anki',
   description:
     'Convert Obsidian Markdown notes into an Anki .apkg deck without a plugin. Upload a note or a vault export and download cards that open clean.',
-  h1: 'Obsidian to Anki — turn your vault notes into flashcards',
+  h1: 'Obsidian to Anki: turn your vault notes into flashcards',
   subhead:
     'Upload a Markdown note or a zipped vault folder and download a .apkg deck. No plugin, no code pasted into your notes.',
   whatComesAcross: ankiFidelityProof,
@@ -933,11 +933,11 @@ const IMAGE_FORMATS: LandingCopy['formats'] = [
 const photoToAnki: LandingCopy = {
   relatedLinks: [
     {
-      label: 'Handwritten notes to Anki — a guide',
+      label: 'Handwritten notes to Anki: a guide',
       href: '/answers/handwritten-notes-to-anki/',
     },
     {
-      label: 'Image occlusion in Anki — a guide',
+      label: 'Image occlusion in Anki: a guide',
       href: '/answers/image-occlusion-anki/',
     },
     { label: 'Convert a PDF to Anki', href: '/pdf-to-anki/' },
@@ -946,10 +946,10 @@ const photoToAnki: LandingCopy = {
   pathname: '/convert/photo-to-anki',
   steps: IMAGE_STEPS,
   formats: IMAGE_FORMATS,
-  title: 'Photo to Anki — snap notes into flashcards | 2anki',
+  title: 'Photo to Anki: snap notes into flashcards | 2anki',
   description:
     'Upload a photo of your notes or a textbook page and get an Anki deck. AI reads the image and writes question-and-answer cards you can edit.',
-  h1: 'Photo to Anki — turn a picture of your notes into flashcards',
+  h1: 'Photo to Anki: turn a picture of your notes into flashcards',
   subhead:
     'Upload a photo of your notes or a textbook page. AI reads the image and drafts question-and-answer cards you review before download.',
   whatComesAcross: ankiFidelityProof,
@@ -960,7 +960,7 @@ const photoToAnki: LandingCopy = {
     },
     {
       q: 'What photo formats can I upload?',
-      a: 'JPEG, PNG, WebP, GIF, and HEIC/HEIF — the format an iPhone shoots by default — up to 10 MB per photo. You can take the photo with your camera or pick one from your library.',
+      a: 'JPEG, PNG, WebP, GIF, and HEIC/HEIF (the format an iPhone shoots by default), up to 10 MB per photo. You can take the photo with your camera or pick one from your library.',
     },
     {
       q: 'Do I get to check the cards before they go into Anki?',
@@ -968,11 +968,11 @@ const photoToAnki: LandingCopy = {
     },
     {
       q: 'How many photos can I turn into cards?',
-      a: 'Add several photos at once — one per page, or a few pages of the same topic in one go. The free plan covers 5 photos a month. Paid plans include a monthly AI credit allowance for photos.',
+      a: 'Add several photos at once: one per page, or a few pages of the same topic in one go. The free plan covers 5 photos a month. Paid plans include a monthly AI credit allowance for photos.',
     },
     {
       q: 'I have the notes as a PDF, not a photo. What then?',
-      a: 'Use PDF to Anki instead — it reads a whole chapter in one upload, which is faster than photographing each page. Photo to Anki is for pictures: handwritten notes, a single textbook page, or a lecture slide you snapped.',
+      a: 'Use PDF to Anki instead. It reads a whole chapter in one upload, which is faster than photographing each page. Photo to Anki is for pictures: handwritten notes, a single textbook page, or a lecture slide you snapped.',
     },
   ],
 };
@@ -991,17 +991,17 @@ const googleSlidesToAnki: LandingCopy = {
     { label: 'Browse every converter', href: '/convert/' },
   ],
   pathname: '/convert/google-slides-to-anki',
-  title: 'Google Slides to Anki — slides into cards | 2anki',
+  title: 'Google Slides to Anki: slides into cards | 2anki',
   description:
     'Export Google Slides to PDF, upload it, and download an Anki deck. Each slide becomes a card front, speaker notes or the next slide the back.',
-  h1: 'Google Slides to Anki — turn a lecture deck into flashcards',
+  h1: 'Google Slides to Anki: turn a lecture deck into flashcards',
   subhead:
     'Export your Slides deck to PDF, upload it, and download a .apkg. Each slide becomes a card you can edit before download.',
   whatComesAcross: ankiFidelityProof,
   faqs: [
     {
       q: 'Can I convert Google Slides to Anki directly, without exporting?',
-      a: 'Not directly — export the deck to PDF first (File, Download, PDF Document). 2anki reads the PDF and turns each slide into a card. The export takes a few seconds and keeps images and diagrams intact.',
+      a: 'Not directly. Export the deck to PDF first (File, Download, PDF Document). 2anki reads the PDF and turns each slide into a card. The export takes a few seconds and keeps images and diagrams intact.',
     },
     {
       q: 'How does 2anki decide the front and back of each card?',
@@ -1009,7 +1009,7 @@ const googleSlidesToAnki: LandingCopy = {
     },
     {
       q: 'Will images and diagrams from my slides come through?',
-      a: 'Yes. Anything visible on the slide when you export to PDF — charts, diagrams, images — comes through on the card. Staged animations flatten to their final state in the export.',
+      a: 'Yes. Anything visible on the slide when you export to PDF, such as charts, diagrams, and images, comes through on the card. Staged animations flatten to their final state in the export.',
     },
     {
       q: 'What file do I get back, and how do I open it?',
@@ -1017,7 +1017,7 @@ const googleSlidesToAnki: LandingCopy = {
     },
     {
       q: 'My slides are in PowerPoint, not Google Slides. Does that work?',
-      a: 'Yes — use the PowerPoint to Anki page for .pptx files. The result is the same: one card per slide, downloadable as an Anki deck.',
+      a: 'Yes. Use the PowerPoint to Anki page for .pptx files. The result is the same: one card per slide, downloadable as an Anki deck.',
     },
   ],
 };
@@ -1029,7 +1029,7 @@ const screenshotToAnki: LandingCopy = {
       href: '/convert/photo-to-anki/',
     },
     {
-      label: 'Image occlusion in Anki — a guide',
+      label: 'Image occlusion in Anki: a guide',
       href: '/answers/image-occlusion-anki/',
     },
     { label: 'AI flashcard generator', href: '/ai-flashcard-generator/' },
@@ -1038,17 +1038,17 @@ const screenshotToAnki: LandingCopy = {
   pathname: '/convert/screenshot-to-anki',
   steps: IMAGE_STEPS,
   formats: IMAGE_FORMATS,
-  title: 'Screenshot to Anki — clip to flashcards | 2anki',
+  title: 'Screenshot to Anki: clip to flashcards | 2anki',
   description:
     'Upload a screenshot of a slide, chart, or page and get an Anki card. AI reads the image and writes a question and answer you can edit.',
-  h1: 'Screenshot to Anki — turn a captured slide into flashcards',
+  h1: 'Screenshot to Anki: turn a captured slide into flashcards',
   subhead:
     'Upload a screenshot of a slide, chart, or page. AI reads the image and writes a question and answer you can edit.',
   whatComesAcross: ankiFidelityProof,
   faqs: [
     {
-      q: 'Screenshot vs photo — which page do I want?',
-      a: 'A screenshot is a digital capture — a slide, a webpage, a PDF on your screen. A photo is taken with your camera — a textbook page, a whiteboard, handwritten notes. Both work here; the camera path lives on the photo to Anki page.',
+      q: 'Screenshot vs photo: which page do I want?',
+      a: 'A screenshot is a digital capture: a slide, a webpage, a PDF on your screen. A photo is taken with your camera: a textbook page, a whiteboard, handwritten notes. Both work here; the camera path lives on the photo to Anki page.',
     },
     {
       q: 'Do I have to retype anything?',
@@ -1060,7 +1060,7 @@ const screenshotToAnki: LandingCopy = {
     },
     {
       q: 'What if the card comes out wrong?',
-      a: 'Edit it before downloading. The question and answer are text fields — rewrite them, and re-upload a cleaner crop if the AI misread the image.',
+      a: 'Edit it before downloading. The question and answer are text fields, so rewrite them, and re-upload a cleaner crop if the AI misread the image.',
     },
     {
       q: 'Is it free?',
@@ -1086,10 +1086,10 @@ const googleSheetsToAnki: LandingCopy = {
     { label: 'Browse every converter', href: '/convert/' },
   ],
   pathname: '/convert/google-sheets-to-anki',
-  title: 'Google Sheets to Anki — rows into cards | 2anki',
+  title: 'Google Sheets to Anki: rows into cards | 2anki',
   description:
-    'Download a Google Sheet as .csv or .xlsx, upload it, and get an Anki deck. Each row becomes a card — pick which columns are front and back.',
-  h1: 'Google Sheets to Anki — turn spreadsheet rows into flashcards',
+    'Download a Google Sheet as .csv or .xlsx, upload it, and get an Anki deck. Each row becomes a card. Pick which columns are front and back.',
+  h1: 'Google Sheets to Anki: turn spreadsheet rows into flashcards',
   subhead:
     'Download your sheet as .csv or .xlsx, upload it, and download a .apkg deck. Each row becomes a card, columns you pick.',
   whatComesAcross: ankiFidelityProof,
@@ -1100,7 +1100,7 @@ const googleSheetsToAnki: LandingCopy = {
     },
     {
       q: 'Which export format should I choose, .csv or .xlsx?',
-      a: "Either works. .csv is the simplest — plain text, one row per card. Choose .xlsx if your sheet already has the columns arranged the way you want and you'd rather keep the spreadsheet structure. Both land as the same deck.",
+      a: "Either works. .csv is the simplest: plain text, one row per card. Choose .xlsx if your sheet already has the columns arranged the way you want and you'd rather keep the spreadsheet structure. Both land as the same deck.",
     },
     {
       q: 'Can I pick which columns become the front and back?',
@@ -1108,7 +1108,7 @@ const googleSheetsToAnki: LandingCopy = {
     },
     {
       q: 'Does each row really become one card?',
-      a: 'Yes — one row in, one card out. A 200-row vocabulary sheet gives you a 200-card deck.',
+      a: 'Yes. One row in, one card out. A 200-row vocabulary sheet gives you a 200-card deck.',
     },
     {
       q: 'Can I convert an Excel file the same way?',
@@ -1128,16 +1128,16 @@ const txtToAnki: LandingCopy = {
       href: '/convert/csv-to-anki/',
     },
     {
-      label: 'Lecture notes to Anki — a guide',
+      label: 'Lecture notes to Anki: a guide',
       href: '/answers/lecture-notes-to-anki/',
     },
     { label: 'Browse every converter', href: '/convert/' },
   ],
   pathname: '/convert/txt-to-anki',
-  title: 'Text file to Anki — .txt into flashcards | 2anki',
+  title: 'Text file to Anki: .txt into flashcards | 2anki',
   description:
     'Upload a plain text or Markdown file and download an Anki deck. Question-and-answer lines become cards you can edit in Anki in seconds.',
-  h1: 'Text file to Anki — turn a plain .txt list into flashcards',
+  h1: 'Text file to Anki: turn a plain .txt list into flashcards',
   subhead:
     'Upload a plain .txt or .md file and download a .apkg deck. Term-and-definition lines become cards you can edit in Anki.',
   whatComesAcross: ankiFidelityProof,
@@ -1177,23 +1177,23 @@ const onenoteToAnki: LandingCopy = {
     },
     { label: 'Convert a PDF to Anki', href: '/pdf-to-anki/' },
     {
-      label: 'Handwritten notes to Anki — a guide',
+      label: 'Handwritten notes to Anki: a guide',
       href: '/answers/handwritten-notes-to-anki/',
     },
     { label: 'Browse every converter', href: '/convert/' },
   ],
   pathname: '/convert/onenote-to-anki',
-  title: 'OneNote to Anki — notebook into cards | 2anki',
+  title: 'OneNote to Anki: notebook into cards | 2anki',
   description:
     'Export a OneNote page to PDF or Word, upload it, and get an Anki deck. Headings become card fronts and the body becomes the back.',
-  h1: 'OneNote to Anki — turn a notebook page into flashcards',
+  h1: 'OneNote to Anki: turn a notebook page into flashcards',
   subhead:
     'Export a OneNote page to PDF or Word, upload it, and download a .apkg deck. Headings become card fronts, the body the back.',
   whatComesAcross: ankiFidelityProof,
   faqs: [
     {
       q: 'Can I export directly from OneNote to Anki?',
-      a: "Not directly — OneNote has no Anki export. Export the page to PDF or Word first, then upload that file to 2anki to get an Anki deck. It's one extra step and takes a few seconds in OneNote's File menu.",
+      a: "Not directly. OneNote has no Anki export. Export the page to PDF or Word first, then upload that file to 2anki to get an Anki deck. It's one extra step and takes a few seconds in OneNote's File menu.",
     },
     {
       q: 'Should I export as PDF or Word?',
@@ -1209,7 +1209,7 @@ const onenoteToAnki: LandingCopy = {
     },
     {
       q: 'What file do I get back?',
-      a: 'An .apkg file. Open it in Anki on desktop or mobile, or sync it through AnkiWeb. No manual card entry — the deck is ready to study.',
+      a: 'An .apkg file. Open it in Anki on desktop or mobile, or sync it through AnkiWeb. No manual card entry. The deck is ready to study.',
     },
   ],
 };
@@ -1225,10 +1225,10 @@ const evernoteToAnki: LandingCopy = {
     { label: 'Browse every converter', href: '/convert/' },
   ],
   pathname: '/convert/evernote-to-anki',
-  title: 'Evernote to Anki — notes into flashcards | 2anki',
+  title: 'Evernote to Anki: notes into flashcards | 2anki',
   description:
     'Export Evernote notes to HTML, upload the file, and download an Anki deck. Your headings and lists become cards that open clean in Anki.',
-  h1: 'Evernote to Anki — turn exported notes into flashcards',
+  h1: 'Evernote to Anki: turn exported notes into flashcards',
   subhead:
     'Export your Evernote notes to HTML, upload the file, and download a .apkg deck. Headings and lists become cards.',
   whatComesAcross: ankiFidelityProof,
@@ -1239,11 +1239,11 @@ const evernoteToAnki: LandingCopy = {
     },
     {
       q: "Does 2anki read Evernote's .enex export?",
-      a: "Not directly — the .enex format isn't supported. Export your notes as HTML instead. If your Evernote version only offers ENEX, open the note in the web view and save it as HTML from your browser, then upload that file.",
+      a: "Not directly. The .enex format isn't supported. Export your notes as HTML instead. If your Evernote version only offers ENEX, open the note in the web view and save it as HTML from your browser, then upload that file.",
     },
     {
       q: 'Will images from my Evernote notes come across?',
-      a: 'Yes, when you upload them with the HTML. Exporting a note with images gives you an .html file plus an attachments folder — zip them together and upload the zip, and the images embed in the cards.',
+      a: 'Yes, when you upload them with the HTML. Exporting a note with images gives you an .html file plus an attachments folder. Zip them together and upload the zip, and the images embed in the cards.',
     },
     {
       q: 'Why did my note become one card instead of many?',
@@ -1259,7 +1259,7 @@ const evernoteToAnki: LandingCopy = {
 const googleDocsToAnki: LandingCopy = {
   relatedLinks: [
     {
-      label: 'Google Docs to Anki — a step-by-step guide',
+      label: 'Google Docs to Anki: a step-by-step guide',
       href: '/answers/google-docs-to-anki/',
     },
     {
@@ -1273,17 +1273,17 @@ const googleDocsToAnki: LandingCopy = {
     { label: 'Browse every converter', href: '/convert/' },
   ],
   pathname: '/convert/google-docs-to-anki',
-  title: 'Google Docs to Anki — docs to a deck | 2anki',
+  title: 'Google Docs to Anki: docs to a deck | 2anki',
   description:
-    'Turn a Google Doc into an Anki deck. Download as Word or Markdown, upload, and get a .apkg — headings name decks, images embed, tables become cards.',
-  h1: 'Google Docs to Anki — convert docs to flashcards',
+    'Turn a Google Doc into an Anki deck. Download as Word or Markdown, upload, and get a .apkg. Headings name decks, images embed, and tables become cards.',
+  h1: 'Google Docs to Anki: convert docs to flashcards',
   subhead:
     'Download your doc as Word or Markdown, upload it, and download a .apkg deck. Headings name decks, images embed, tables become cards.',
   whatComesAcross: ankiFidelityProof,
   faqs: [
     {
       q: 'Can I connect Google Docs to 2anki directly?',
-      a: 'No. Download the doc as Word (.docx) or Markdown first — File → Download in Google Docs — then upload the file. It converts the same way as any Word or Markdown upload.',
+      a: 'No. Download the doc as Word (.docx) or Markdown first (File → Download in Google Docs), then upload the file. It converts the same way as any Word or Markdown upload.',
     },
     {
       q: 'Do images from my Google Doc come across?',
@@ -1291,11 +1291,11 @@ const googleDocsToAnki: LandingCopy = {
     },
     {
       q: 'Will a two-column table become flashcards?',
-      a: 'Yes. A term-and-definition table converts one card per row — term on the front, definition on the back. Export as Word to keep the table structure intact.',
+      a: 'Yes. A term-and-definition table converts one card per row, with the term on the front and the definition on the back. Export as Word to keep the table structure intact.',
     },
     {
       q: 'Do I need to install an add-on in Anki?',
-      a: 'No. 2anki produces a standard .apkg file. Double-click it in Anki and the deck imports — no add-on required.',
+      a: 'No. 2anki produces a standard .apkg file. Double-click it in Anki and the deck imports. No add-on is required.',
     },
     {
       q: 'Is Google Docs to Anki free?',
