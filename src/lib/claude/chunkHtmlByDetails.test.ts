@@ -82,6 +82,18 @@ describe('chunkHtmlByDetails', () => {
     }
   );
 
+  it('reads an upper-case toggle close as a close, so the next long toggle is still kept whole', () => {
+    const upperCaseCard = `<DETAILS><summary>Q</summary>${paragraph(100)}</DETAILS>`;
+    const firstCard = toggle(paragraph(300));
+    const longCard = toggle(paragraph(400).repeat(5));
+    const html = upperCaseCard + firstCard + longCard + togglesOfLength(11_000);
+
+    const chunks = chunkHtmlByDetails(html);
+
+    expect(chunks[0]).toBe(upperCaseCard + firstCard);
+    expect(chunks[1].startsWith(longCard)).toBe(true);
+  });
+
   it('starts every later chunk of a document with headings at a heading', () => {
     const chunks = chunkHtmlByDetails(sectionsOfLength(70_000));
     expect(chunks.length).toBeGreaterThan(3);

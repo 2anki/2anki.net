@@ -584,7 +584,7 @@ const TOGGLE_TAG = /<details[\s>]|<\/details>/gi;
 function insideToggle(html: string, offset: number, at: number): boolean {
   let depth = 0;
   for (const match of html.slice(offset, at).matchAll(TOGGLE_TAG)) {
-    depth = match[0] === TOGGLE_END ? Math.max(0, depth - 1) : depth + 1;
+    depth = match[0].startsWith('</') ? Math.max(0, depth - 1) : depth + 1;
   }
   return depth > 0;
 }
@@ -599,8 +599,10 @@ function outsideAnyTag(window: string, start: number): number {
 // is one card, so the end of a toggle comes first; then the start of a heading,
 // so a section stays with its heading; then the end of a paragraph, list item
 // or row; then a line or sentence end. A cut inside the second half of the
-// chunk is preferred, so that no chunk comes out tiny. Every search stays inside
-// the chunk's own window, so a long document is still cut in linear time.
+// chunk is preferred, so that no chunk comes out tiny. A heading or block cut
+// that would land inside a toggle gives way to the end of an earlier toggle in
+// the chunk, so a long toggle starts the next chunk whole. Every search stays
+// inside the chunk's own window, so a long document is still cut in linear time.
 function chunkEnd(html: string, offset: number, limit: number): number {
   const half = offset + Math.floor((limit - offset) / 2);
   const whole = html.slice(offset, limit);

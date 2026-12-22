@@ -91,6 +91,46 @@ function heldCall(
 
 const flush = () => new Promise((resolve) => setImmediate(resolve));
 
+function heldDocumentParts(
+  subject: Parameters<typeof withAiBudget>[0],
+  deps: AiBudgetDeps,
+  count: number
+): { settled: Promise<unknown>[]; finish: (outcome: 'ok' | 'fail') => void } {
+  const gates = Array.from({ length: count }, () => gate());
+  const outcomes: ('ok' | 'fail')[] = [];
+  const settled = gates.map((g, index) =>
+    runAsDocumentPart(() =>
+      withAiBudget(
+        subject,
+        async () => {
+          await g.wait;
+          if (outcomes[index] === 'fail') throw new Error('the call failed');
+          return 'cards';
+        },
+        deps
+      )
+    ).catch((error: unknown) => error)
+  );
+  let next = 0;
+  const finish = (outcome: 'ok' | 'fail') => {
+    outcomes[next] = outcome;
+    gates[next].open();
+    next += 1;
+  };
+  return { settled, finish };
+}
+
+async function finishAll(
+  parts: ReturnType<typeof heldDocumentParts>,
+  outcomeOf: (index: number) => 'ok' | 'fail'
+): Promise<void> {
+  for (let index = 0; index < parts.settled.length; index += 1) {
+    parts.finish(outcomeOf(index));
+    await parts.settled[index];
+    await flush();
+  }
+}
+
 beforeEach(() => {
   resetAiSpendClaims();
   resetInflightReservations();
@@ -169,6 +209,77 @@ describe('plan hold line: a waiter whose job is cancelled', () => {
 
     expect(await outcome).toBeInstanceOf(ConversionCancelledError);
     expect(claudeCall).not.toHaveBeenCalled();
+  });
+});
+
+describe('plan hold line: a call after 30 document parts that may all fail', () => {
+  const PLAN_HOLDS = 30;
+
+  it('keeps a chat reply waiting while the parts run, then refuses it without a call once all of them failed', async () => {
+    const deps = makeDeps(
+      balanceWith(PLAN_HOLDS * RESERVED_CREDITS_PER_INFLIGHT_CALL)
+    );
+    const parts = heldDocumentParts(USER, deps, PLAN_HOLDS);
+    await flush();
+    const chatReply = vi.fn().mockResolvedValue('reply');
+    const chat = withAiBudget(USER, chatReply, deps).catch(
+      (error: unknown) => error
+    );
+    await flush();
+    expect(planHoldWaitersFor(USER)).toBe(1);
+
+    for (let index = 0; index < PLAN_HOLDS - 1; index += 1) {
+      parts.finish('fail');
+      await parts.settled[index];
+      await flush();
+      expect(planHoldWaitersFor(USER)).toBe(1);
+    }
+    parts.finish('fail');
+
+    expect(await chat).toBeInstanceOf(AiCreditsExhaustedError);
+    expect(chatReply).not.toHaveBeenCalled();
+    expect(reservedCreditsFor(USER)).toBe(0);
+  });
+
+  it('runs the chat reply once one of the parts succeeds', async () => {
+    const deps = makeDeps(
+      balanceWith(PLAN_HOLDS * RESERVED_CREDITS_PER_INFLIGHT_CALL)
+    );
+    const parts = heldDocumentParts(USER, deps, PLAN_HOLDS);
+    await flush();
+    const chatReply = vi.fn().mockResolvedValue('reply');
+    const chat = withAiBudget(USER, chatReply, deps);
+    await flush();
+
+    await finishAll(parts, (index) =>
+      index === PLAN_HOLDS - 1 ? 'ok' : 'fail'
+    );
+
+    await expect(chat).resolves.toBe('reply');
+    expect(chatReply).toHaveBeenCalledTimes(1);
+  });
+
+  it('refuses a gift-fallback call whose plan ran out while it waited on 30 failures, leaving the gift untouched', async () => {
+    const subject = { userId: USER, aiGift: 'fallback' as const };
+    const deps = makeDeps(
+      balanceWith(PLAN_HOLDS * RESERVED_CREDITS_PER_INFLIGHT_CALL),
+      giftWith(100)
+    );
+    const parts = heldDocumentParts(subject, deps, PLAN_HOLDS);
+    await flush();
+    const claudeCall = vi.fn().mockResolvedValue('cards');
+    const waiting = runAsDocumentPart(() =>
+      withAiBudget(subject, claudeCall, deps)
+    ).catch((error: unknown) => error);
+    await flush();
+    expect(planHoldWaitersFor(subject)).toBe(1);
+
+    deps.computeBalance.mockResolvedValue(balanceWith(0));
+    await finishAll(parts, () => 'fail');
+
+    expect(await waiting).toBeInstanceOf(AiCreditsExhaustedError);
+    expect(claudeCall).not.toHaveBeenCalled();
+    expect(deps.computeGiftBalance).not.toHaveBeenCalled();
   });
 });
 

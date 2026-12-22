@@ -1420,7 +1420,6 @@ async function runOnPlanWhenHeld<T>(
   const line = joinPlanHoldLine(key);
   const waitEndsAt = planWaitEndFor(Date.now());
   let waited = false;
-  let waitedOnOutcomes = false;
   let passedOn = false;
   try {
     let read = await readPlanStatus(deps, subject, line);
@@ -1434,7 +1433,7 @@ async function runOnPlanWhenHeld<T>(
         continue;
       }
       const status = read.status;
-      const holdingForOutcomes = waitedOnOutcomes && planLineInOutage(line);
+      const holdingForOutcomes = waited && planLineInOutage(line);
       if (!holdingForOutcomes && !isBudgetSpent(status, subject)) {
         passedOn = true;
         return await runHoldingPlanCredits(
@@ -1464,7 +1463,6 @@ async function runOnPlanWhenHeld<T>(
         }
       }
       if (!mayWaitForPlanHold(status, subject, line)) break;
-      waitedOnOutcomes = planLineInOutage(line);
       const verdict = await waitForPlanHold(
         line,
         waited ? 'front' : 'back',

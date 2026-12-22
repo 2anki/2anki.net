@@ -2,5 +2,5 @@
   "id": "2026-12-22-ai-very-long-documents-whole-toggles",
   "date": "2026-12-22",
   "type": "fix",
-  "title": "AI flashcards from very long documents cover the whole document, and each toggle stays one card"
+  "title": "AI flashcards on a plan convert very long documents in full while credits last, keeping each toggle in one piece"
 }
