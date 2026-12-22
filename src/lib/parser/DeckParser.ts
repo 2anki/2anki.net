@@ -97,6 +97,7 @@ import { highlightCode } from '../notion-render/highlightCode';
 import { transformDetailsTagToNotionToggleList } from './transformDetailsTagToNotionToggleList';
 import { findNotionToggleLists, isMCQ } from './findNotionToggleLists';
 import { detachedOutermostToggles } from './detachedOutermostToggles';
+import { splitMultiToggleLists } from './splitMultiToggleLists';
 import {
   ancestorSectionTags,
   collectAndStripSectionMarkers,
@@ -2335,6 +2336,7 @@ export class DeckParser {
     fillCalloutIcons(dom);
     unwrapNotionDefaultHighlights(dom);
     this.reshapeBareToggleDetails(dom);
+    splitMultiToggleLists(dom);
     const isNewFormat = this.hasNotionNewExportFormat(dom);
     this.normalizeNotionNewExportFormat(dom);
     this.expandToggleHeadingSections(dom);
