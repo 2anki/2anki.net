@@ -154,7 +154,9 @@ down, and a secret exposure or auth bypass.
 3. If the send fails, send a push notification that says so, and write on the card that the
    email did not go out.
 
-On a day with nothing for him, send no email. When the run starts on a Monday (UTC), send the
+Past due on the board: before sending, read the board with `gh project item-list 4 --owner Laer-Smart --limit 400 --format json` (a plain read; fields in `.claude/docs/follow-ups-project.md`) and list every item whose Status is not `Done` and whose Due is before the run date, as a short "Past due on the board" section at the end of the email body: titles and due dates only, no board body text, no figures. Such an item also makes the email worth sending on a day with nothing else.
+
+On a day with nothing for him and nothing past due, send no email. When the run starts on a Monday (UTC), send the
 email anyway, as one summary of the past seven days: the runs that completed (the dated notes
 in `~/2anki-reads/daily-errors/`), the PRs those notes list, and the cards still open with
 Owner `Alexander`. A routine that has stopped running then shows up as a missing Monday email.
