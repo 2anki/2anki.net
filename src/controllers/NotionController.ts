@@ -527,6 +527,7 @@ class NotionController {
         signupOrigin: parseFirstTouch(cookies?.first_touch).signupOrigin,
         requestId: safeString(res.locals.requestId),
         ...(wallSplitArm === 'off' ? {} : { wallSplitArm }),
+        ...(req.body.source === 'app' ? { client: 'app' as const } : {}),
       };
       runConversion(conversionRequest).catch(async (err: unknown) => {
         if (isWorkerTerminationError(err)) {

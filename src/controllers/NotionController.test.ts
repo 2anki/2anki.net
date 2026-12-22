@@ -654,6 +654,27 @@ describe('NotionController', () => {
       );
     });
 
+    it('marks the runConversion payload when the app sends source=app', async () => {
+      setupConvertMocks();
+      req.body = { ...req.body, source: 'app' };
+
+      await controller.convert(req as express.Request, res as express.Response);
+
+      expect(runConversion).toHaveBeenCalledWith(
+        expect.objectContaining({ client: 'app' })
+      );
+    });
+
+    it('leaves a web conversion unmarked', async () => {
+      setupConvertMocks();
+
+      await controller.convert(req as express.Request, res as express.Response);
+
+      expect((runConversion as Mock).mock.calls[0][0]).not.toHaveProperty(
+        'client'
+      );
+    });
+
     it('threads a picked rescue rule into the runConversion payload', async () => {
       setupConvertMocks();
       req.body = { ...req.body, rescueRule: 'paragraphs' };

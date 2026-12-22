@@ -338,6 +338,7 @@ export default async function performConversion(
     signupOrigin,
     requestId,
     wallSplitArm: queuedWallSplitArm,
+    client,
   }: ConversionRequest
 ) {
   const wallSplitArm: SignedInWallArm = queuedWallSplitArm ?? 'off';
@@ -639,6 +640,7 @@ export default async function performConversion(
         source: toConversionSource(type),
         card_count_bucket: toCardCountBucket(deliveredCardCount),
         signup_origin: resolvedSignupOrigin,
+        ...(client ? { client } : {}),
         ...(cardLimitPartial
           ? {
               card_limit_partial: true,

@@ -162,13 +162,14 @@ describe('MetricTripwireRepository generated SQL', () => {
 
     expect(sql).toContain(
       'and not (props @> ?::jsonb) and not (props @> ?::jsonb) ' +
-        'and "user_id" is not null)'
+        'and not (props @> ?::jsonb) and "user_id" is not null)'
     );
     expect(bindings).toEqual([
       'conversion_succeeded',
       start,
       end,
       JSON.stringify({ source: 'app' }),
+      JSON.stringify({ client: 'app' }),
       JSON.stringify({ entry: 'mcp' }),
       'deck_downloaded',
       start,
