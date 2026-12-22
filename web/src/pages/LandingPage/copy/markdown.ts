@@ -9,12 +9,12 @@ const markdownCopy: LandingCopy = {
     { label: 'Browse every converter', href: '/convert/' },
   ],
   pathname: '/markdown-to-anki',
-  title: 'Markdown to Anki — decks that open clean in Anki | 2anki',
+  title: 'Markdown to Anki: decks that open clean in Anki | 2anki',
   description:
-    'Convert Markdown or Obsidian notes to an Anki deck that opens clean — code blocks intact, cloze clickable, bullets become cards.',
+    'Convert Markdown or Obsidian notes to an Anki deck that opens clean. Code blocks intact, cloze clickable, bullets become cards.',
   h1: 'Turn Markdown notes into Anki cards',
   subhead:
-    'Drop a .md file and download a deck — bullets and Q/A pairs come across.',
+    'Drop a .md file and download a deck. Bullets and Q/A pairs come across.',
   whatComesAcross: ankiFidelityProof,
   faqs: [
     {

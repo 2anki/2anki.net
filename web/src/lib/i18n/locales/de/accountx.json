@@ -54,7 +54,7 @@
     "disconnectLink": "2anki aus deinem Notion-Workspace trennen"
   },
   "cardOptions": {
-    "back": "← Zurück",
+    "back": "Zurück",
     "title": "Einstellungen",
     "subtitle": "Steuere, wie 2anki deine Inhalte in Anki-Karten umwandelt: Deck-Namen, Vorlagen, Kartentypen und mehr. Änderungen hier gelten für jede neue Konvertierung.",
     "subtitleNotion": "Um Einstellungen für eine einzelne Notion-Seite anzupassen, öffne sie aus der Liste unten.",

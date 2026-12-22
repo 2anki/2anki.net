@@ -27,6 +27,7 @@
     "freeQuota": "Gratis · tot 1 000 kaarten per import",
     "orPrefix": "of ",
     "signUpFree": "meld je gratis aan",
+    "upsellSeparator": " — ",
     "getDayPass": "koop een Day Pass voor {{price}}"
   },
   "limits": {

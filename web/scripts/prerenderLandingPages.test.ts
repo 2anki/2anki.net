@@ -155,7 +155,7 @@ describe('emitLandingPages', () => {
       'utf8'
     );
     expect(html).toContain(
-      '<title>Notion to Anki — decks that open clean in Anki | 2anki</title>'
+      '<title>Notion to Anki: decks that open clean in Anki | 2anki</title>'
     );
   });
 
@@ -524,7 +524,7 @@ describe.each([
 describe('emitMetaOnlyPages', () => {
   it.each([
     ['print', 'Print Anki flashcards — turn a deck into a PDF | 2anki'],
-    ['templates', 'Anki note types — starter templates to import | 2anki'],
+    ['templates', 'Anki note types: starter templates to import | 2anki'],
   ])(
     'gives /%s its own title and a self-referencing canonical',
     (slug, title) => {

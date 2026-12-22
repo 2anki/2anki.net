@@ -54,7 +54,7 @@
     "disconnectLink": "2anki loskoppelen van je Notion-werkruimte"
   },
   "cardOptions": {
-    "back": "← Terug",
+    "back": "Terug",
     "title": "Instellingen",
     "subtitle": "Bepaal hoe 2anki je inhoud omzet in Anki-kaarten: decknamen, sjablonen, kaarttypes en meer. Wijzigingen hier gelden voor elke nieuwe conversie.",
     "subtitleNotion": "Om instellingen voor één Notion-pagina aan te passen, open je die in de lijst hieronder.",

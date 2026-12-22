@@ -54,7 +54,7 @@
     "disconnectLink": "déconnecter 2anki de votre espace de travail Notion"
   },
   "cardOptions": {
-    "back": "← Retour",
+    "back": "Retour",
     "title": "Paramètres",
     "subtitle": "Contrôlez la façon dont 2anki convertit votre contenu en cartes Anki : noms des paquets, modèles, types de cartes et plus. Les changements ici s'appliquent à chaque nouvelle conversion.",
     "subtitleNotion": "Pour ajuster les paramètres d'une seule page Notion, ouvrez-la depuis la liste ci-dessous.",

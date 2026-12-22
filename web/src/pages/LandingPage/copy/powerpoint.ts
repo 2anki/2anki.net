@@ -19,7 +19,7 @@ const powerpointCopy: LandingCopy = {
     { label: 'Browse every converter', href: '/convert/' },
   ],
   pathname: '/powerpoint-to-anki',
-  title: 'PowerPoint to Anki — turn slides into flashcards | 2anki',
+  title: 'PowerPoint to Anki: turn slides into flashcards | 2anki',
   description:
     'Upload a .pptx and 2anki turns the text on your slides into an Anki deck. Works with Google Slides exports too.',
   h1: 'Make Anki flashcards from a PowerPoint',

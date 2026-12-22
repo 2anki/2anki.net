@@ -1283,6 +1283,9 @@
 }
 
 .changeSourceLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
   align-self: flex-start;
   font-size: var(--text-sm);
   color: var(--color-text-secondary);

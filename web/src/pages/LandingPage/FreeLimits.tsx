@@ -20,11 +20,11 @@ export function FreeLimitsLine({
       <a href={registerHref}>
         {t('hero.signUpFree', { defaultValue: 'sign up free' })}
       </a>
-      {' — '}
+      {t('hero.upsellSeparator', { defaultValue: '. ' })}
       <a href="/pricing/">
         {t('hero.getDayPass', {
           price: dayPassPrice,
-          defaultValue: 'get a Day Pass for {{price}}',
+          defaultValue: 'Get a Day Pass for {{price}}.',
         })}
       </a>
     </p>

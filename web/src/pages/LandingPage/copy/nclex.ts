@@ -17,7 +17,7 @@ const nclexCopy: LandingCopy = {
   pathname: '/nclex-anki',
   title: 'NCLEX Anki cards from your review notes — 2anki',
   description:
-    'Turn your Saunders and UWorld notes, lab values, and med lists into clean NCLEX Anki cards. Built from your own material — no invented facts, no junk. | 2anki',
+    'Turn your Saunders and UWorld notes, lab values, and med lists into clean NCLEX Anki cards. Built from your own material. No invented facts, no junk. | 2anki',
   h1: 'Turn your NCLEX review notes into Anki cards you control',
   subhead:
     'Drop a PDF or Notion export of your Saunders, UWorld, or ATI notes — lab values, med suffixes, priority and delegation. Each Notion toggle becomes a card, and a Notion page that is a two-column table of lab values becomes a card for each row.',

@@ -187,7 +187,7 @@
       "chatPanelAriaNoFile": "Mit Claude über diese Datei sprechen",
       "chatPrompt": "Ich wollte {{filename}} konvertieren und komme nicht weiter. Was kann ich tun?",
       "chatPromptNoFile": "Ich wollte eine Datei konvertieren und komme nicht weiter. Was kann ich tun?",
-      "changeSource": "← Quelle ändern",
+      "changeSource": "Quelle ändern",
       "dropboxPrompt": "Wähle eine Datei aus deiner Dropbox, um sie in einen Stapel zu konvertieren",
       "chooseFromDropbox": "Aus Dropbox wählen",
       "openingDropbox": "Dropbox wird geöffnet",

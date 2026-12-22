@@ -6,6 +6,7 @@ import { useQuery } from '@tanstack/react-query';
 import { EmptyState } from '../../components/EmptyState/EmptyState';
 import { ErrorPresenter } from '../../components/errors/ErrorPresenter';
 import { ErrorHandlerType } from '../../components/errors/helpers/getErrorMessage';
+import ArrowLeftIcon from '../../components/icons/ArrowLeftIcon';
 import ExternalLinkIcon from '../../components/icons/ExternalLinkIcon';
 import { get2ankiApi } from '../../lib/backend/get2ankiApi';
 import { DatabasePreviewResponse } from '../../lib/backend/Backend';
@@ -176,6 +177,7 @@ export default function DatabasePreviewPage({
           />
           <p>
             <Link to="/notion" className={sharedStyles.btnSecondary}>
+              <ArrowLeftIcon width={14} height={14} />
               {t('database.backToNotionSearch')}
             </Link>
           </p>
@@ -238,6 +240,7 @@ export default function DatabasePreviewPage({
     <div className={sharedStyles.pageWide}>
       <div className={styles.backRow}>
         <Link to="/notion" className={styles.backLink}>
+          <ArrowLeftIcon width={14} height={14} />
           {t('database.backToNotionSearch')}
         </Link>
       </div>

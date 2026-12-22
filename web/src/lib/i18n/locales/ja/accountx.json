@@ -54,7 +54,7 @@
     "disconnectLink": "Notion ワークスペースから 2anki を切断する"
   },
   "cardOptions": {
-    "back": "← 戻る",
+    "back": "戻る",
     "title": "設定",
     "subtitle": "2anki がコンテンツを Anki カードに変換する方法を管理します：デッキ名、テンプレート、カードの種類など。ここでの変更はすべての新しい変換に適用されます。",
     "subtitleNotion": "単一の Notion ページの設定を調整するには、下のリストから開いてください。",

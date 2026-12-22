@@ -24,9 +24,9 @@ const pdfCopy: LandingCopy = {
     { label: 'Browse every converter', href: '/convert/' },
   ],
   pathname: '/pdf-to-anki',
-  title: 'PDF to Anki — flashcards that work in Anki | 2anki',
+  title: 'PDF to Anki: flashcards that work in Anki | 2anki',
   description:
-    'Turn a PDF into an Anki deck that imports clean — one card per heading, images embedded, correct note types. Drop a file, get a .apkg.',
+    'Turn a PDF into an Anki deck that imports clean. One card per heading, images embedded, correct note types. Drop a file, get a .apkg.',
   h1: 'Make Anki flashcards from a PDF',
   subhead: "Drop a PDF and we'll pull out the text you can turn into cards.",
   whatComesAcross: ankiFidelityProof,

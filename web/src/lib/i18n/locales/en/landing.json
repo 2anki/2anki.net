@@ -27,7 +27,8 @@
     "freeQuota": "Free for up to 1,000 cards per import",
     "orPrefix": "or ",
     "signUpFree": "sign up free",
-    "getDayPass": "get a Day Pass for {{price}}"
+    "upsellSeparator": ". ",
+    "getDayPass": "Get a Day Pass for {{price}}."
   },
   "limits": {
     "heading": "Limits for free use",
@@ -85,7 +86,7 @@
       "intro": "Export your Quizlet set and 2anki converts it into a .apkg deck you can open in Anki directly. Anki then handles the spaced repetition."
     },
     "fsrs-explained": {
-      "h1": "FSRS in Anki — what it is and why your next review looks wrong",
+      "h1": "FSRS in Anki: what it is and why your next review looks wrong",
       "intro": "FSRS is the modern spaced repetition algorithm Anki has shipped since version 23.10 (November 2023). It is still opt-in, and SM-2 remains the default. Even so, FSRS is widely recommended in the community, and the Anki manual presents it as more accurate than SM-2. FSRS predicts how long you will remember a card and schedules the next review at the point your recall probability drops to 90%. For a card you answer easily, that point can be a year or more away, which is the source of the \"why is my next review in 17 months\" question that fills r/Anki every week."
     },
     "lecture-notes-to-anki": {
@@ -144,7 +145,7 @@
     },
     "markdown-to-anki": {
       "h1": "Turn Markdown notes into Anki cards",
-      "subhead": "Drop a .md file and download a deck — bullets and Q/A pairs come across."
+      "subhead": "Drop a .md file and download a deck. Bullets and Q/A pairs come across."
     },
     "mcat-anki": {
       "h1": "Turn your MCAT content review into Anki cards you control",
@@ -159,7 +160,7 @@
       "subhead": "Drop a PDF or Notion export of your Saunders, UWorld, or ATI notes — lab values, med suffixes, priority and delegation. Each Notion toggle becomes a card, and a Notion page that is a two-column table of lab values becomes a card for each row."
     },
     "notion-to-anki": {
-      "h1": "Notion to Anki — turn pages, toggles, and tables into cards",
+      "h1": "Notion to Anki: turn pages, toggles, and tables into cards",
       "subhead": "Connect Notion and paste a page link, or upload an export. Toggles become front-and-back cards. Download a .apkg."
     },
     "nursing-flashcards": {

@@ -476,7 +476,7 @@ const META_ONLY_PAGES: MetaOnlyPageMeta[] = [
   },
   {
     pathname: '/templates',
-    title: 'Anki note types — starter templates to import | 2anki',
+    title: 'Anki note types: starter templates to import | 2anki',
     description:
       'Starter Anki note types you can drop in or customize: preview the front and back, then open the .apkg in Anki to import the template.',
     h1: 'Note types',

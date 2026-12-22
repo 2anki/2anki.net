@@ -78,7 +78,7 @@
     "disconnectLink": "disconnect 2anki from your Notion workspace"
   },
   "cardOptions": {
-    "back": "← Back",
+    "back": "Back",
     "title": "Settings",
     "subtitle": "Control how 2anki converts your content into Anki cards: deck names, templates, card types, and more. Changes here apply to every new conversion.",
     "subtitleNotion": "To adjust settings for a single Notion page, open it from the list below.",
