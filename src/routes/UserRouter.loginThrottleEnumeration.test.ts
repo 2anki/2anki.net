@@ -30,6 +30,7 @@ import bcrypt from 'bcryptjs';
 import knex from 'knex';
 
 import UserRouter from './UserRouter';
+import { answerDummyPasswordComparesInstantly } from '../test/fastDummyPasswordCompare';
 import ErrorHandler from './middleware/ErrorHandler';
 
 const KNOWN_PLAIN = 'victim@example.com';
@@ -125,6 +126,7 @@ beforeEach(async () => {
   vi.stubEnv('NODE_ENV', 'test');
   vi.spyOn(console, 'info').mockImplementation(() => {});
   vi.spyOn(console, 'debug').mockImplementation(() => {});
+  answerDummyPasswordComparesInstantly();
   holder.db = await makeDatabase();
   await holder.db('users').insert({
     name: 'Victim',

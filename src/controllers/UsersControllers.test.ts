@@ -2510,6 +2510,7 @@ describe('UsersController.login — Notion-aware redirect', () => {
       } as unknown as UsersService,
       {
         isValidLogin: vi.fn().mockReturnValue(true),
+        comparePassword: vi.fn().mockReturnValue(false),
       } as unknown as AuthenticationService,
       {} as ReturnType<typeof import('../data_layer').getDatabase>
     );

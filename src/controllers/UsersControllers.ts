@@ -55,6 +55,10 @@ import { readGaMeasurement } from '../usecases/checkout/gaClientId';
 import { sessionCookieOptions } from '../shared/session';
 import { loginFailureHint } from '../lib/User/retiredPassword';
 import {
+  DUMMY_PASSWORD_HASH,
+  failedSignInComparesAStoredHash,
+} from '../lib/auth/evenSignInCost';
+import {
   PasswordLoginThrottle,
   knownAccountLoginAttempt,
   unknownAccountLoginAttempt,
@@ -322,12 +326,16 @@ class UsersController {
       }
 
       if (!user) {
+        this.authService.comparePassword(password, DUMMY_PASSWORD_HASH);
         this.#passwordLoginThrottle.recordFailure(attempt);
         return res.status(401).json({ message: 'Wrong email or password.' });
       }
 
       const isMatch = this.authService.comparePassword(password, user.password);
       if (!isMatch) {
+        if (!failedSignInComparesAStoredHash(user.password)) {
+          this.authService.comparePassword(password, DUMMY_PASSWORD_HASH);
+        }
         this.#passwordLoginThrottle.recordFailure(attempt);
         return this.refuseLogin(res, user.password, password);
       }

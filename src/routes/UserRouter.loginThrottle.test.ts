@@ -32,6 +32,7 @@ import bcrypt from 'bcryptjs';
 import knex from 'knex';
 
 import UserRouter from './UserRouter';
+import { answerDummyPasswordComparesInstantly } from '../test/fastDummyPasswordCompare';
 import ErrorHandler from './middleware/ErrorHandler';
 
 const EMAIL = 'learner@example.com';
@@ -109,6 +110,7 @@ beforeEach(async () => {
   holder.sendMagicLinkEmail = vi.fn().mockResolvedValue({ suppressed: false });
   vi.spyOn(console, 'info').mockImplementation(() => {});
   vi.spyOn(console, 'debug').mockImplementation(() => {});
+  answerDummyPasswordComparesInstantly();
   holder.db = await makeDatabase();
   const hash = bcrypt.hashSync(SAMPLE_PW, 4);
   await holder.db('users').insert([

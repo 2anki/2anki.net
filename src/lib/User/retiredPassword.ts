@@ -14,12 +14,16 @@ export function isRetiredPassword(stored: unknown): stored is string {
   );
 }
 
+export function earlierHashOf(retired: string): string {
+  return retired.slice(RETIRED_PASSWORD_PREFIX.length);
+}
+
 function typedTheRetiredPassword(
   stored: string,
   attempted: string,
   compare: (plain: string, hash: string) => boolean
 ): boolean {
-  const earlierHash = stored.slice(RETIRED_PASSWORD_PREFIX.length);
+  const earlierHash = earlierHashOf(stored);
   return earlierHash.length > 0 && compare(attempted, earlierHash);
 }
 
