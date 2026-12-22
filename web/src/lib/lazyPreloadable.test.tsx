@@ -56,4 +56,18 @@ describe('lazyPreloadable', () => {
     expect(screen.getByRole('heading').textContent).toBe('Notion to Anki');
     expect(factory).toHaveBeenCalledTimes(2);
   });
+
+  it('leaves a chunk the preload error handler swallowed to the lazy load', async () => {
+    const factory = vi
+      .fn<() => Promise<{ default: typeof Page }>>()
+      .mockResolvedValueOnce(undefined as never)
+      .mockResolvedValue({ default: Page });
+    const Route = lazyPreloadable(factory, './pages/Swallowed');
+
+    await expect(Route.preload()).resolves.toBeUndefined();
+    renderInSuspense(Route);
+    await act(async () => {});
+
+    expect(screen.getByRole('heading').textContent).toBe('Notion to Anki');
+  });
 });

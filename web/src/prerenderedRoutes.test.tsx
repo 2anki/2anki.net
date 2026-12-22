@@ -48,6 +48,15 @@ describe('findRoutePreload', () => {
     );
   });
 
+  it.each([
+    '/documentation/reference/privacy',
+    '/documentation/reference/terms',
+    '/documentation/misc/privacy-policy',
+    '/documentation/misc/terms-of-service',
+  ])('covers the legal page the server fills in at %s', (pathname) => {
+    expect(findRoutePreload(pathname)).toBeTypeOf('function');
+  });
+
   it('has nothing to load for an app page that is not prerendered', () => {
     expect(findRoutePreload('/downloads')).toBeUndefined();
   });

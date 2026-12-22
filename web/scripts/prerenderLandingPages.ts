@@ -676,7 +676,7 @@ function buildAnswersBodyFragment(config: {
   const sections = config.sections
     .map(
       (section) =>
-        `<section style="${SECTION_STYLE}"><h2 style="font-weight:var(--font-semibold);margin:0 0 0.5rem;">${escapeHtml(
+        `<section style="margin-bottom:2rem;"><h2 style="font-size:1.125rem;font-weight:var(--font-semibold);margin:0 0 0.5rem;">${escapeHtml(
           section.heading
         )}</h2><p style="${BODY_TEXT_STYLE}">${escapeHtml(section.body)}</p></section>`
     )
