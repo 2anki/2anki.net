@@ -4,6 +4,7 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 
+import { InvalidApkgError, UNREADABLE_APKG_MESSAGE } from './extractApkg';
 import { readString, readVarint } from './protobuf';
 import { Card, Deck, NormalizedCollection, Note, NoteType } from './types';
 
@@ -35,6 +36,19 @@ export class NoteLimitExceededError extends Error {
     super(`${noteCount} notes exceeds the ${noteLimit} note limit.`);
     this.name = 'NoteLimitExceededError';
   }
+}
+
+function parseColJson<T>(text: string): Record<string, T> {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(text);
+  } catch {
+    throw new InvalidApkgError(UNREADABLE_APKG_MESSAGE);
+  }
+  if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) {
+    throw new InvalidApkgError(UNREADABLE_APKG_MESSAGE);
+  }
+  return parsed as Record<string, T>;
 }
 
 function patchUnicaseCollation(buffer: Buffer): Buffer {
@@ -92,7 +106,7 @@ function loadLegacyNoteTypes(db: Database.Database): Map<number, NoteType> {
     | { models: string }
     | undefined;
   if (!row) return new Map();
-  const parsed = JSON.parse(row.models) as Record<string, LegacyModelJson>;
+  const parsed = parseColJson<LegacyModelJson>(row.models);
   const map = new Map<number, NoteType>();
   for (const value of Object.values(parsed)) {
     const id = Number(value.id);
@@ -122,7 +136,7 @@ function loadLegacyDecks(db: Database.Database): Map<number, Deck> {
     | undefined;
   const map = new Map<number, Deck>();
   if (!row) return map;
-  const parsed = JSON.parse(row.decks) as Record<string, LegacyDeckJson>;
+  const parsed = parseColJson<LegacyDeckJson>(row.decks);
   for (const value of Object.values(parsed)) {
     const id = Number(value.id);
     map.set(id, { id, name: value.name });

@@ -1,0 +1,6 @@
+{
+  "id": "2026-12-22-damaged-apkg-message",
+  "date": "2026-12-22",
+  "type": "fix",
+  "title": "A damaged .apkg file says to export the deck from Anki again on preview, shared links, CSV, PDF and Notion import"
+}

@@ -22,7 +22,11 @@ import ExportApkgToCsvUseCase, {
 import { track } from '../services/events/track';
 import { readFile } from 'node:fs/promises';
 import { strToU8, zipSync } from 'fflate';
-import { InvalidApkgError } from '../services/ApkgPreviewService/extractApkg';
+import {
+  InvalidApkgError,
+  UNREADABLE_APKG_MESSAGE,
+} from '../services/ApkgPreviewService/extractApkg';
+import { buildLegacyApkg } from '../test/fixtures/apkg/buildLegacyCollection';
 import { ConcurrencyLimiter } from '../lib/rateLimit/ConcurrencyLimiter';
 import {
   resetPreviewMemoryLimitsForTesting,
@@ -179,6 +183,26 @@ describe('ApkgController.downloadEdited', () => {
       return {
         execute: executeMock,
       };
+    });
+  });
+
+  it('answers 400 with what to do when the stored deck cannot be read', async () => {
+    executeMock.mockRejectedValueOnce(
+      new InvalidApkgError(UNREADABLE_APKG_MESSAGE)
+    );
+    const { controller } = makeEditedDownloadController(
+      Buffer.from('stored-deck')
+    );
+    const res = makeSendableRes();
+
+    await controller.downloadEdited(
+      makeReq({ params: { key: 'deck.apkg' }, body: { edits: [] } }) as Request,
+      res
+    );
+
+    expect(res.status).toHaveBeenCalledWith(400);
+    expect(res.json).toHaveBeenCalledWith({
+      message: UNREADABLE_APKG_MESSAGE,
     });
   });
 
@@ -345,6 +369,36 @@ describe('ApkgController.downloadEdited', () => {
     expect(res.status).toHaveBeenCalledWith(500);
     expect(sharedPreviewLimits().coldLoads.inUse).toBe(0);
   });
+});
+
+describe('ApkgController preview of a deck whose note types are damaged', () => {
+  beforeEach(() => {
+    resetPreviewMemoryLimitsForTesting();
+  });
+
+  it.each(['getMeta', 'getCards', 'getMedia'] as const)(
+    'answers 400 with what to do on %s instead of a server error',
+    async (route) => {
+      const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+      const { controller } = makeEditedDownloadController(
+        buildLegacyApkg(undefined, { modelsText: '{"1": ' })
+      );
+      const res = makeSendableRes();
+
+      await controller[route](
+        makeReq({ params: { key: 'deck.apkg', name: 'a.png' } }) as Request,
+        res
+      );
+      const logged = errorSpy.mock.calls.length;
+      errorSpy.mockRestore();
+
+      expect(res.status).toHaveBeenCalledWith(400);
+      expect(res.json).toHaveBeenCalledWith({
+        message: UNREADABLE_APKG_MESSAGE,
+      });
+      expect(logged).toBe(0);
+    }
+  );
 });
 
 describe('ApkgController.importToNotion', () => {
@@ -1009,6 +1063,21 @@ describe('ApkgController.exportCsv', () => {
       expect.objectContaining({ code: 'not_a_deck' })
     );
     expect(executeMock).not.toHaveBeenCalled();
+  });
+
+  it('answers 400 when the deck file cannot be read', async () => {
+    executeMock.mockRejectedValueOnce(
+      new InvalidApkgError(UNREADABLE_APKG_MESSAGE)
+    );
+    const controller = makeController();
+    const res = makeCsvRes();
+
+    await controller.exportCsv(makeReq() as Request, res);
+
+    expect(res.status).toHaveBeenCalledWith(400);
+    expect(res.json).toHaveBeenCalledWith({
+      message: "Couldn't read this file as an .apkg deck.",
+    });
   });
 
   it('sends CSV bytes with attachment headers on success', async () => {

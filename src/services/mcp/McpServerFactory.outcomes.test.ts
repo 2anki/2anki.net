@@ -5,7 +5,9 @@ import { vi } from 'vitest';
 
 import type UsersRepository from '../../data_layer/UsersRepository';
 import type { JobWithDownloadKey } from '../../data_layer/JobRepository';
-import type ApkgPreviewService from '../ApkgPreviewService/ApkgPreviewService';
+import ApkgPreviewService from '../ApkgPreviewService/ApkgPreviewService';
+import { UNREADABLE_APKG_MESSAGE } from '../ApkgPreviewService/extractApkg';
+import { buildLegacyApkg } from '../../test/fixtures/apkg/buildLegacyCollection';
 import type DownloadService from '../DownloadService';
 import type StorageHandler from '../../lib/storage/StorageHandler';
 import type { IEventsRepository } from '../../data_layer/EventsRepository';
@@ -47,6 +49,7 @@ interface ToolsServiceFakes {
   uploadEntry?: UploadEntrypoint;
   photoToFlashcards?: PhotoToFlashcardsUseCase;
   heldDeck?: boolean;
+  storedDeck?: Buffer;
 }
 
 function job(overrides: Partial<JobWithDownloadKey>): JobWithDownloadKey {
@@ -63,6 +66,17 @@ function job(overrides: Partial<JobWithDownloadKey>): JobWithDownloadKey {
   } as JobWithDownloadKey;
 }
 
+function storedDeckReader(storedDeck: Buffer | undefined): DownloadService {
+  if (storedDeck == null) return {} as DownloadService;
+  return {
+    findStoredKey: async (_owner: string, key: string) => key,
+    storedDeckSource: () => ({
+      storedSize: async () => storedDeck.length,
+      read: async () => storedDeck,
+    }),
+  } as unknown as DownloadService;
+}
+
 function realToolsService(fakes: ToolsServiceFakes): McpToolsService {
   const uploadEntry: UploadEntrypoint =
     fakes.uploadEntry ??
@@ -71,8 +85,10 @@ function realToolsService(fakes: ToolsServiceFakes): McpToolsService {
     });
   return new McpToolsService(
     { getJobsByOwner: fakes.jobs ?? (async () => []) },
-    {} as DownloadService,
-    {} as ApkgPreviewService,
+    storedDeckReader(fakes.storedDeck),
+    fakes.storedDeck == null
+      ? ({} as ApkgPreviewService)
+      : new ApkgPreviewService(),
     uploadEntry,
     {} as StorageHandler,
     { persist: vi.fn() } as unknown as DeckPersistence,
@@ -422,6 +438,30 @@ describe('get_deck_preview over the connector', () => {
       expectNoModelCall();
     }
   );
+
+  it('tells the host a deck with damaged note types cannot be opened', async () => {
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { client, results } = await connect({
+      jobs: async () => [
+        job({ status: 'completed', download_key: 'deck.apkg' }),
+      ],
+      storedDeck: buildLegacyApkg(undefined, { modelsText: '{"1": ' }),
+    });
+
+    const result = await call(client, 'get_deck_preview', { jobId: 'job-1' });
+    errorSpy.mockRestore();
+
+    expect(result.isError).toBe(true);
+    expect(result.content[0].text).toBe(UNREADABLE_APKG_MESSAGE);
+    expect(results).toEqual([
+      {
+        tool: 'get_deck_preview',
+        success: false,
+        errorCode: 'preview_failed',
+        props: { returned_as_error: true },
+      },
+    ]);
+  });
 
   it('keeps an unknown deck a tool error and records it', async () => {
     const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
