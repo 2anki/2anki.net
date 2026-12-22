@@ -41,13 +41,12 @@ function LoginForm() {
     useHandleLoginSubmit((e) => setError((e as Error).message));
 
   const handlePasswordSubmit: FormEventHandler<HTMLFormElement> = (event) => {
-    if (isValidEmailShape(email)) {
+    if (isValidCredentials(email, password)) {
       setError(null);
       onSubmit(event);
       return;
     }
     event.preventDefault();
-    setError(t('auth.register.errorInvalidEmail'));
   };
 
   const registerHref = buildRegisterHref(searchParams);

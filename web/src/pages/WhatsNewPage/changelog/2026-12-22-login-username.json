@@ -1,0 +1,6 @@
+{
+  "id": "2026-12-22-login-username",
+  "date": "2026-12-22",
+  "type": "fix",
+  "title": "Password sign-in on the web works again for accounts created with a username instead of an email address"
+}
