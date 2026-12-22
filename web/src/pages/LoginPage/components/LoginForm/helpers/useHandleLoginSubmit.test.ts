@@ -243,3 +243,27 @@ describe('useHandleLoginSubmit wrong-password hints', () => {
     );
   });
 });
+
+describe('useHandleLoginSubmit throttled sign-in', () => {
+  it('tells a throttled learner to wait or send a login link, not that the password was wrong', async () => {
+    mockLogin.mockResolvedValue({
+      status: 429,
+      json: () =>
+        Promise.resolve({
+          message: 'Too many sign-in attempts.',
+          code: 'rate_limited',
+        }),
+    });
+    const onError = vi.fn();
+    const { result } = renderHook(() => useHandleLoginSubmit(onError));
+
+    await act(async () => {
+      await result.current.onSubmit(fakeSubmitEvent);
+    });
+
+    expect((onError.mock.calls[0][0] as Error).message).toBe(
+      'Too many sign-in attempts. Try again in 15 minutes, or send a login link instead.'
+    );
+    expect(result.current.loading).toBe(false);
+  });
+});

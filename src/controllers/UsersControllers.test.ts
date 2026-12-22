@@ -2506,6 +2506,7 @@ describe('UsersController.login — Notion-aware redirect', () => {
     const unknownAddressController = new UsersController(
       {
         getUserFrom: vi.fn().mockResolvedValue(undefined),
+        foldedLoginIdentifier: vi.fn().mockResolvedValue('nobody@example.com'),
       } as unknown as UsersService,
       {
         isValidLogin: vi.fn().mockReturnValue(true),

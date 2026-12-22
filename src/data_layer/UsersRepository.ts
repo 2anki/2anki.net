@@ -164,6 +164,20 @@ class UsersRepository {
       .first();
   }
 
+  buildFoldedLoginIdentifierQuery(email: string) {
+    return this.database
+      .select(
+        this.database.raw('LOWER(?) AS folded_identifier', [email.trim()])
+      )
+      .first();
+  }
+
+  async foldedLoginIdentifier(email: string): Promise<string> {
+    const row: { folded_identifier: string } | undefined =
+      await this.buildFoldedLoginIdentifierQuery(email);
+    return row?.folded_identifier ?? email.trim();
+  }
+
   async getLanguageByEmail(email: string): Promise<string | null> {
     const row = await this.database(this.table)
       .whereRaw('LOWER(TRIM(email)) = LOWER(?)', [email.trim()])

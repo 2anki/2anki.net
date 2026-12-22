@@ -439,6 +439,7 @@
       "magicLinkSuppressed": "No podemos enviar correos a esta dirección — rebotó o se dio de baja anteriormente. Escribe a support@2anki.net para restaurarla, o usa tu contraseña abajo.",
       "magicLinkError": "No pudimos enviar tu enlace de acceso ahora mismo. Inténtalo de nuevo en un minuto, o usa tu contraseña abajo.",
       "wrongCredentials": "Correo o contraseña incorrectos. Inténtalo de nuevo o restablece tu contraseña.",
+      "tooManyAttempts": "Demasiados intentos de inicio de sesión. Vuelve a intentarlo en 15 minutos o envíate un enlace de acceso.",
       "googleAccountHint": "Esta cuenta usa el inicio de sesión con Google — usa \"Sign in with Google\" o envía un enlace de acceso.",
       "passwordRetiredHint": "Esta contraseña dejó de funcionar cuando se confirmó la dirección de correo. Usa \"¿Olvidaste tu contraseña?\" o envía un enlace de acceso.",
       "usePassword": "Usar contraseña en su lugar",
