@@ -211,6 +211,24 @@ describe('ShareController - a shared deck whose note types are damaged', () => {
       });
     }
   });
+
+  it('answers 400 with what to do on the meta route when the stored file is not a zip', async () => {
+    const controller = buildController({
+      previewService: new ApkgPreviewService(),
+      downloadService: makeDownloadService({
+        readStoredBody: vi.fn().mockResolvedValue(Buffer.from('not a zip')),
+      }),
+    });
+    const res = mockResponse();
+
+    await controller.getMeta(
+      { params: { token: 'abc-token' }, query: {} } as unknown as Request,
+      res
+    );
+
+    expect(res.status).toHaveBeenCalledWith(400);
+    expect(res.json).toHaveBeenCalledWith({ message: UNREADABLE_APKG_MESSAGE });
+  });
 });
 
 describe('ShareController - GET /api/shares/:token/download', () => {

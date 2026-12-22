@@ -32,6 +32,11 @@
       "detail": "Scaricalo e aprilo in Anki per vederne le carte.",
       "action": "Torna a I miei mazzi"
     },
+    "apkgUnreadable": {
+      "title": "Impossibile leggere questo file .apkg.",
+      "detail": "Esportalo di nuovo da Anki, poi carica il nuovo file.",
+      "action": "Torna a I miei mazzi"
+    },
     "notionPageNotFound": {
       "title": "Non siamo riusciti ad aprire quella pagina di Notion.",
       "detail": "Potrebbe essere stata eliminata, oppure non è più condivisa con 2anki. Condividila di nuovo in Notion, oppure scegli un'altra pagina.",

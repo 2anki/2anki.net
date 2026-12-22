@@ -66,6 +66,24 @@ describe('classifyError', () => {
     });
   });
 
+  test('a 400 from the .apkg preview endpoint says the file is unreadable, not the debug line', () => {
+    const err = Object.assign(
+      new Error(
+        "HTTP error! GET /api/apkg/deck-abc123.apkg/meta status: 400, message: Couldn't read this .apkg file. Export it again from Anki."
+      ),
+      {
+        status: 400,
+        url: '/api/apkg/deck-abc123.apkg/meta',
+      }
+    );
+    const result = classifyError(err);
+    expect(result).toEqual({
+      title: "Couldn't read this .apkg file.",
+      detail: 'Export it again from Anki, then upload the new file.',
+      actionLink: { text: 'Back to My decks', to: '/downloads' },
+    });
+  });
+
   test('a 404 from a non-apkg endpoint keeps the Notion-page copy', () => {
     const err = Object.assign(
       new Error(

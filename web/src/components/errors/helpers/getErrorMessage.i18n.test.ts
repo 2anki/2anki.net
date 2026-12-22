@@ -39,6 +39,19 @@ describe('classifyError in German', () => {
     expect(result.detail).toContain('support@2anki.net');
   });
 
+  it('renders the unreadable .apkg copy in German while keeping the /downloads target', () => {
+    const err = Object.assign(new Error('status: 400'), {
+      status: 400,
+      url: '/api/apkg/deck.apkg/meta',
+    });
+    const result = classifyError(err);
+    expect(result.title).toBe('Diese .apkg-Datei konnte nicht gelesen werden.');
+    expect(result.actionLink).toEqual({
+      text: 'Zurück zu Meine Stapel',
+      to: '/downloads',
+    });
+  });
+
   it('does not translate a raw server message', () => {
     const result = classifyError(new Error('No active subscription.'));
     expect(result.title).toBe('No active subscription.');

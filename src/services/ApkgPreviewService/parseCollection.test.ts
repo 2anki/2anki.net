@@ -86,6 +86,24 @@ describe('parseCollection — damaged col row', () => {
     ['note types that are JSON null', { modelsText: 'null' }],
     ['a deck list that is not JSON', { decksText: '{"2": ' }],
     ['a deck list that is a JSON number', { decksText: '7' }],
+    ['a note type that is null', { modelsText: '{"1": null}' }],
+    ['a deck that is null', { decksText: '{"2": null}' }],
+    [
+      'note type fields that are not a list',
+      { modelsText: '{"1": {"flds": 5}}' },
+    ],
+    [
+      'a note type field that is null',
+      { modelsText: '{"1": {"flds": [null]}}' },
+    ],
+    [
+      'note type templates that are not a list',
+      { modelsText: '{"1": {"tmpls": "x"}}' },
+    ],
+    [
+      'a note type template that is null',
+      { modelsText: '{"1": {"tmpls": [null]}}' },
+    ],
   ])('refuses %s as an invalid deck file', (_label, options) => {
     const collection = buildLegacyCollection(undefined, options);
 

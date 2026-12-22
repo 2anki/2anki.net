@@ -207,9 +207,11 @@ describe('PrintForm', () => {
     ).not.toBeInTheDocument();
   });
 
-  test('shows a friendly corrupted message with no payment ask when preview reports Invalid .apkg', async () => {
+  test('shows a friendly corrupted message with no payment ask when preview reports an unreadable .apkg', async () => {
     routeFetch({
-      preview: jsonResponse(400, { message: 'Invalid .apkg file' }),
+      preview: jsonResponse(400, {
+        message: "Couldn't read this .apkg file. Export it again from Anki.",
+      }),
     });
 
     renderForm();
@@ -715,7 +717,9 @@ describe('PrintForm preview failures', () => {
     ],
     [
       'an invalid deck',
-      jsonResponse(400, { message: 'Invalid .apkg file' }),
+      jsonResponse(400, {
+        message: "Couldn't read this .apkg file. Export it again from Anki.",
+      }),
       "Couldn't read this file. Make sure it's a valid Anki deck (.apkg) and try again.",
     ],
     [
@@ -799,7 +803,9 @@ describe('PrintForm preview failures', () => {
 
   test('offers no retry for an invalid deck', async () => {
     routeFetch({
-      preview: jsonResponse(400, { message: 'Invalid .apkg file' }),
+      preview: jsonResponse(400, {
+        message: "Couldn't read this .apkg file. Export it again from Anki.",
+      }),
     });
     renderForm();
 

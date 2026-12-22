@@ -508,6 +508,78 @@ describe('ApkgController.importToNotion', () => {
   });
 });
 
+describe('ApkgController preview of an upload that is not a zip', () => {
+  beforeEach(() => {
+    resetPreviewMemoryLimitsForTesting();
+  });
+
+  it('answers 400 with what to do on getMeta', async () => {
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { controller } = makeEditedDownloadController(
+      Buffer.from('not a zip')
+    );
+    const res = makeSendableRes();
+
+    await controller.getMeta(
+      makeReq({ params: { key: 'deck.apkg' } }) as Request,
+      res
+    );
+    const logged = errorSpy.mock.calls.length;
+    errorSpy.mockRestore();
+
+    expect(res.status).toHaveBeenCalledWith(400);
+    expect(res.json).toHaveBeenCalledWith({ message: UNREADABLE_APKG_MESSAGE });
+    expect(logged).toBe(0);
+  });
+});
+
+describe('ApkgController PDF tools fed a deck whose note types are damaged', () => {
+  beforeEach(async () => {
+    resetPreviewMemoryLimitsForTesting();
+    const actual = await vi.importActual<
+      typeof import('../usecases/apkg/ExportApkgToPdfUseCase')
+    >('../usecases/apkg/ExportApkgToPdfUseCase');
+    (ExportApkgToPdfUseCase as Mock).mockImplementation(function (
+      previewService: ApkgPreviewService,
+      pdfRenderService: PdfRenderService
+    ) {
+      return new actual.default(previewService, pdfRenderService);
+    });
+    (readFile as Mock).mockResolvedValueOnce(
+      buildLegacyApkg(undefined, { modelsText: '{"1": ' })
+    );
+  });
+
+  function makeRealPreviewController() {
+    return new ApkgController(
+      {} as DownloadService,
+      new ApkgPreviewService(),
+      {} as PdfRenderService
+    );
+  }
+
+  it.each(['exportPdf', 'previewPdf'] as const)(
+    'answers 400 with what to do on %s',
+    async (route) => {
+      const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+      const res = makeSendableRes();
+
+      await makeRealPreviewController()[route](
+        makeReq({ body: {} }) as Request,
+        res
+      );
+      const logged = errorSpy.mock.calls.length;
+      errorSpy.mockRestore();
+
+      expect(res.status).toHaveBeenCalledWith(400);
+      expect(res.json).toHaveBeenCalledWith({
+        message: UNREADABLE_APKG_MESSAGE,
+      });
+      expect(logged).toBe(0);
+    }
+  );
+});
+
 describe('ApkgController.exportPdf — pdf_print_options_used event', () => {
   beforeEach(() => {
     trackMock.mockClear();
@@ -532,7 +604,7 @@ describe('ApkgController.exportPdf — pdf_print_options_used event', () => {
     return res as Response;
   }
 
-  it('answers 400 Invalid .apkg file when the upload is not a zip at all', async () => {
+  it('answers 400 with what to do when the upload is not a zip at all', async () => {
     // extractApkg wraps yauzl's "End of central directory…" for a renamed
     // PDF/HTML; this used to fall through to a logged 500 (prod, 2026-08-27).
     (ExportApkgToPdfUseCase as Mock).mockImplementation(function () {
@@ -554,7 +626,9 @@ describe('ApkgController.exportPdf — pdf_print_options_used event', () => {
     await controller.exportPdf(req, res);
 
     expect(res.status).toHaveBeenCalledWith(400);
-    expect(res.json).toHaveBeenCalledWith({ message: 'Invalid .apkg file' });
+    expect(res.json).toHaveBeenCalledWith({
+      message: UNREADABLE_APKG_MESSAGE,
+    });
     expect(errorSpy).not.toHaveBeenCalled();
     errorSpy.mockRestore();
   });
@@ -1076,7 +1150,7 @@ describe('ApkgController.exportCsv', () => {
 
     expect(res.status).toHaveBeenCalledWith(400);
     expect(res.json).toHaveBeenCalledWith({
-      message: "Couldn't read this file as an .apkg deck.",
+      message: UNREADABLE_APKG_MESSAGE,
     });
   });
 
@@ -1335,7 +1409,7 @@ describe('ApkgController.previewPdf', () => {
     });
   });
 
-  it('answers 400 Invalid .apkg file for a corrupted upload', async () => {
+  it('answers 400 with what to do for a corrupted upload', async () => {
     parseMock.mockRejectedValueOnce(
       new InvalidApkgError(
         'End of central directory record signature not found'
@@ -1347,7 +1421,9 @@ describe('ApkgController.previewPdf', () => {
     await controller.previewPdf(makeReq({ body: {} }) as Request, res);
 
     expect(res.status).toHaveBeenCalledWith(400);
-    expect(res.json).toHaveBeenCalledWith({ message: 'Invalid .apkg file' });
+    expect(res.json).toHaveBeenCalledWith({
+      message: UNREADABLE_APKG_MESSAGE,
+    });
   });
 
   it('answers 400 with the render message when the preview render fails', async () => {

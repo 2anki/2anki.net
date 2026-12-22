@@ -69,7 +69,7 @@ interface PreviewError {
 }
 
 const CARD_LIMIT_PATTERN = /PDF export supports up to/i;
-const INVALID_DECK_PATTERN = /Invalid .apkg/i;
+const INVALID_DECK_PATTERN = /Couldn't read this \.apkg file/i;
 const SIGN_IN_RETURN = '/print';
 
 function optionsKey(options: PrintOptions): string {

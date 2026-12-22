@@ -942,7 +942,7 @@ describe('sendErrorResponse', () => {
     });
   });
 
-  test('answers an unreadable deck rethrown by the Ankify send route with what to do', () => {
+  test('answers an unreadable deck that reaches it with what to do', () => {
     const res = makeResponse(false);
 
     sendErrorResponse(

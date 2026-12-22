@@ -32,6 +32,11 @@
       "detail": "Lade ihn herunter und öffne ihn in Anki, um seine Karten zu sehen.",
       "action": "Zurück zu Meine Stapel"
     },
+    "apkgUnreadable": {
+      "title": "Diese .apkg-Datei konnte nicht gelesen werden.",
+      "detail": "Exportiere sie erneut aus Anki und lade die neue Datei hoch.",
+      "action": "Zurück zu Meine Stapel"
+    },
     "notionPageNotFound": {
       "title": "Wir konnten diese Notion-Seite nicht öffnen.",
       "detail": "Sie wurde vielleicht gelöscht oder ist nicht mehr mit 2anki geteilt. Teile sie erneut in Notion oder wähle eine andere Seite.",

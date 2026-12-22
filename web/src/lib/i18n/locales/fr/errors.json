@@ -32,6 +32,11 @@
       "detail": "Télécharge-le et ouvre-le dans Anki pour voir ses cartes.",
       "action": "Retour à Mes paquets"
     },
+    "apkgUnreadable": {
+      "title": "Impossible de lire ce fichier .apkg.",
+      "detail": "Exporte-le à nouveau depuis Anki, puis téléverse le nouveau fichier.",
+      "action": "Retour à Mes paquets"
+    },
     "notionPageNotFound": {
       "title": "Nous n'avons pas pu ouvrir cette page Notion.",
       "detail": "Elle a peut-être été supprimée, ou elle n'est plus partagée avec 2anki. Partage-la à nouveau dans Notion, ou choisis une autre page.",

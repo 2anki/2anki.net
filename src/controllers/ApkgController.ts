@@ -766,7 +766,7 @@ async function sendPdfExportError(
   }
   if (isInvalidApkgError(error)) {
     trackPdfExportFailed(res, 'invalid_apkg');
-    res.status(400).json({ message: 'Invalid .apkg file' });
+    res.status(400).json({ message: UNREADABLE_APKG_MESSAGE });
     return;
   }
   console.error(error);
@@ -797,7 +797,7 @@ async function sendPdfPreviewError(
     return;
   }
   if (isInvalidApkgError(error)) {
-    res.status(400).json({ message: 'Invalid .apkg file' });
+    res.status(400).json({ message: UNREADABLE_APKG_MESSAGE });
     return;
   }
   console.error(error);
@@ -871,9 +871,7 @@ function sendCsvExportError(
     return;
   }
   if (isInvalidApkgError(error)) {
-    res.status(400).json({
-      message: "Couldn't read this file as an .apkg deck.",
-    });
+    res.status(400).json({ message: UNREADABLE_APKG_MESSAGE });
     return;
   }
   console.error(error);

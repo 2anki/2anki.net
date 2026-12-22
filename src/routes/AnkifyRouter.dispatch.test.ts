@@ -108,6 +108,8 @@ vi.mock('../services/ankify/buildAnkiConnectClient', () => {
 });
 
 import AnkifyRouter from './AnkifyRouter';
+import ErrorHandler from './middleware/ErrorHandler';
+import { UNREADABLE_APKG_MESSAGE } from '../services/ApkgPreviewService/extractApkg';
 import { AnkiConnectTimeoutError } from '../services/ankify/AnkiConnectClient';
 import { SEND_DEADLINE_MS } from '../usecases/ankify/SendUploadToRacUseCase';
 import {
@@ -146,6 +148,16 @@ async function withServer<T>(run: (base: string) => Promise<T>): Promise<T> {
   const app = express();
   app.use(express.json());
   app.use(AnkifyRouter());
+  app.use(
+    (
+      err: Error,
+      req: express.Request,
+      res: express.Response,
+      _next: express.NextFunction
+    ) => {
+      ErrorHandler(res, req, err);
+    }
+  );
   const server = http.createServer(app);
   await new Promise<void>((resolve) => server.listen(0, resolve));
   const { port } = server.address() as AddressInfo;
@@ -207,6 +219,22 @@ describe('AnkifyRouter sending an upload to Ankify', () => {
     expect(addNote.mock.calls[0][0]).toMatchObject({
       fields: { Front: 'hello', Back: 'world' },
     });
+  });
+
+  it.each([
+    [
+      'whose note types are damaged',
+      buildLegacyApkg(undefined, { modelsText: '{"1": ' }),
+    ],
+    ['that is not a zip', Buffer.from('not a zip')],
+  ])('answers an upload %s with 400 and what to do', async (_label, bytes) => {
+    storageReports(MIB, bytes);
+
+    const res = await dispatch();
+
+    expect(res.status).toBe(400);
+    expect(await res.json()).toEqual({ message: UNREADABLE_APKG_MESSAGE });
+    expect(addNote).not.toHaveBeenCalled();
   });
 
   it('sends an upload at the size limit after checking its size', async () => {

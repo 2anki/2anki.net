@@ -186,6 +186,23 @@ export function classifyError(error: unknown): FriendlyError {
     };
   }
 
+  if (status === 400 && url?.startsWith('/api/apkg/')) {
+    return {
+      title: tr(
+        'messages.apkgUnreadable.title',
+        "Couldn't read this .apkg file."
+      ),
+      detail: tr(
+        'messages.apkgUnreadable.detail',
+        'Export it again from Anki, then upload the new file.'
+      ),
+      actionLink: {
+        text: tr('messages.apkgUnreadable.action', 'Back to My decks'),
+        to: '/downloads',
+      },
+    };
+  }
+
   if (lower.includes('object_not_found') || lower.includes('404')) {
     return {
       title: tr(

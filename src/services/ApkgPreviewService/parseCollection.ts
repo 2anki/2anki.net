@@ -51,6 +51,24 @@ function parseColJson<T>(text: string): Record<string, T> {
   return parsed as Record<string, T>;
 }
 
+function isObject(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === 'object' && !Array.isArray(value);
+}
+
+function readObjectList<T>(value: unknown): T[] {
+  if (value == null) return [];
+  if (!Array.isArray(value) || !value.every(isObject)) {
+    throw new InvalidApkgError(UNREADABLE_APKG_MESSAGE);
+  }
+  return value as T[];
+}
+
+function requireObject(value: unknown): void {
+  if (!isObject(value)) {
+    throw new InvalidApkgError(UNREADABLE_APKG_MESSAGE);
+  }
+}
+
 function patchUnicaseCollation(buffer: Buffer): Buffer {
   const UNICASE = Buffer.from('COLLATE unicase');
   const REPLACE = Buffer.from('COLLATE BINARY ');
@@ -109,17 +127,25 @@ function loadLegacyNoteTypes(db: Database.Database): Map<number, NoteType> {
   const parsed = parseColJson<LegacyModelJson>(row.models);
   const map = new Map<number, NoteType>();
   for (const value of Object.values(parsed)) {
+    requireObject(value);
     const id = Number(value.id);
+    const fields = readObjectList<{ name: string; ord: number }>(value.flds);
+    const templates = readObjectList<{
+      name: string;
+      ord: number;
+      qfmt: string;
+      afmt: string;
+    }>(value.tmpls);
     map.set(id, {
       id,
       name: value.name ?? '',
       type: value.type === 1 ? 1 : 0,
       css: value.css ?? '',
-      fields: (value.flds ?? []).map((field) => ({
+      fields: fields.map((field) => ({
         name: field.name,
         ord: field.ord,
       })),
-      templates: (value.tmpls ?? []).map((tmpl) => ({
+      templates: templates.map((tmpl) => ({
         name: tmpl.name,
         ord: tmpl.ord,
         qfmt: tmpl.qfmt,
@@ -138,6 +164,7 @@ function loadLegacyDecks(db: Database.Database): Map<number, Deck> {
   if (!row) return map;
   const parsed = parseColJson<LegacyDeckJson>(row.decks);
   for (const value of Object.values(parsed)) {
+    requireObject(value);
     const id = Number(value.id);
     map.set(id, { id, name: value.name });
   }
