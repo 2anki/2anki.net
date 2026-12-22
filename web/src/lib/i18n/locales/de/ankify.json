@@ -7,7 +7,7 @@
     "new": "+{{count}} neu",
     "review": "Wiederholen",
     "backToDecks": "Zurück zu den Stapeln",
-    "decksNav": "← Stapel",
+    "decksNav": "Stapel",
     "loadingCards": "Deine Karten werden geladen.",
     "showAnswer": "Antwort zeigen",
     "spaceHint": "Leertaste",
@@ -188,7 +188,7 @@
     "syncingStatus": "Wird mit AnkiWeb synchronisiert…",
     "syncedStatus": "Mit AnkiWeb synchronisiert",
     "syncErrorStatus": "AnkiWeb nicht erreichbar. Versuch es gleich noch einmal.",
-    "backLink": "← Arbeitsbereich"
+    "backLink": "Arbeitsbereich"
   },
   "pagePicker": {
     "searchLabel": "Deine Notion-Seiten durchsuchen",

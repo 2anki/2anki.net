@@ -19,6 +19,7 @@ export default function ChevronRightIcon({
       width={width}
       height={height}
       className={className}
+      aria-hidden="true"
     >
       <path strokeLinecap="round" strokeLinejoin="round" d="m9 5 7 7-7 7" />
     </svg>

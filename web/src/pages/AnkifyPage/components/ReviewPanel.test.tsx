@@ -520,6 +520,11 @@ describe('ReviewPanel', () => {
 
     const collapse = screen.getByRole('button', { name: 'Collapse Spanish' });
     expect(collapse).toHaveAttribute('aria-expanded', 'true');
+    expect(collapse.textContent).not.toMatch(/[▸▾]/);
+    expect(collapse.querySelector('svg')).toHaveAttribute(
+      'aria-hidden',
+      'true'
+    );
     fireEvent.click(collapse);
 
     expect(screen.getAllByRole('listitem')).toHaveLength(1);

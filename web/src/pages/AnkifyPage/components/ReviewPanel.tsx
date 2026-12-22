@@ -17,6 +17,8 @@ import sharedStyles from '../../../styles/shared.module.css';
 import { get2ankiApi } from '../../../lib/backend/get2ankiApi';
 import { Backend, ReviewCard } from '../../../lib/backend/Backend';
 import { AnkifyStatsDeck } from '../stats/types';
+import ArrowLeftIcon from '../../../components/icons/ArrowLeftIcon';
+import ChevronRightIcon from '../../../components/icons/ChevronRightIcon';
 import { buildDeckTree } from './buildDeckTree';
 import { track } from '../../../lib/analytics/track';
 import {
@@ -139,7 +141,15 @@ export function DeckPicker({
                     }
                     onClick={() => toggle(node.deck.fullName)}
                   >
-                    <span aria-hidden="true">{isCollapsed ? '▸' : '▾'}</span>
+                    <ChevronRightIcon
+                      width={12}
+                      height={12}
+                      className={
+                        isCollapsed
+                          ? reviewStyles.deckChevron
+                          : `${reviewStyles.deckChevron} ${reviewStyles.deckChevronOpen}`
+                      }
+                    />
                   </button>
                 ) : (
                   <span
@@ -380,6 +390,7 @@ export function Reviewer({
             onExit();
           }}
         >
+          <ArrowLeftIcon width={12} height={12} />
           {t('reviewer.decksNav')}
         </button>
         <p className={reviewStyles.progressLabel}>
@@ -566,6 +577,7 @@ export default function ReviewPanel({ backend }: Props) {
         aria-label={t('reviewer.backToDecks')}
         onClick={() => setStage({ kind: 'picker' })}
       >
+        <ArrowLeftIcon width={12} height={12} />
         {t('reviewer.decksNav')}
       </button>
     </div>

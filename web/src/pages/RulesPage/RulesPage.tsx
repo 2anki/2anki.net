@@ -12,6 +12,7 @@ import {
   CardOptionsFormHandle,
 } from '../../components/CardOptionsForm/CardOptionsForm';
 import { ErrorHandlerType } from '../../components/errors/helpers/getErrorMessage';
+import ArrowLeftIcon from '../../components/icons/ArrowLeftIcon';
 import { FieldHint } from '../../components/FieldHint';
 import Switch from '../../components/input/Switch';
 import TemplateSelect from '../../components/TemplateSelect';
@@ -339,6 +340,7 @@ export default function RulesPage({ setErrorMessage }: Readonly<Props>) {
               onClick={handleBack}
               className={styles.backLink}
             >
+              <ArrowLeftIcon width={14} height={14} />
               {backLabel}
             </button>
             <div className={styles.headerRow}>

@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 
 import sharedStyles from '../../../styles/shared.module.css';
 import styles from '../AnkifyPage.module.css';
+import CheckIcon from '../../../components/icons/CheckIcon';
 import { Backend } from '../../../lib/backend/Backend';
 import NotionObject from '../../../lib/interfaces/NotionObject';
 import { BlockIcon } from '../../SearchPage/components/BlockIcon';
@@ -142,7 +143,7 @@ export default function TrackerParentPicker({
                   </span>
                   {isSelected && (
                     <span className={styles.selectableCheck} aria-hidden="true">
-                      ✓
+                      <CheckIcon width={14} height={14} />
                     </span>
                   )}
                 </button>

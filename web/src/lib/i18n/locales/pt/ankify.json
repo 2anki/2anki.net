@@ -7,7 +7,7 @@
     "new": "+{{count}} novos",
     "review": "Revisar",
     "backToDecks": "Voltar para os baralhos",
-    "decksNav": "← Baralhos",
+    "decksNav": "Baralhos",
     "loadingCards": "Carregando seus cartões.",
     "showAnswer": "Mostrar resposta",
     "spaceHint": "Espaço",
@@ -188,7 +188,7 @@
     "syncingStatus": "Sincronizando com o AnkiWeb…",
     "syncedStatus": "Sincronizado com o AnkiWeb",
     "syncErrorStatus": "Não foi possível conectar ao AnkiWeb. Tente de novo em um instante.",
-    "backLink": "← Área de trabalho"
+    "backLink": "Área de trabalho"
   },
   "pagePicker": {
     "searchLabel": "Buscar suas páginas do Notion",

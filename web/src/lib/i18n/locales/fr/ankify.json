@@ -7,7 +7,7 @@
     "new": "+{{count}} nouvelles",
     "review": "Réviser",
     "backToDecks": "Retour aux paquets",
-    "decksNav": "← Paquets",
+    "decksNav": "Paquets",
     "loadingCards": "Chargement de tes cartes.",
     "showAnswer": "Afficher la réponse",
     "spaceHint": "Espace",
@@ -188,7 +188,7 @@
     "syncingStatus": "Synchronisation avec AnkiWeb…",
     "syncedStatus": "Synchronisé avec AnkiWeb",
     "syncErrorStatus": "Impossible de joindre AnkiWeb. Réessaie dans un instant.",
-    "backLink": "← Espace de travail"
+    "backLink": "Espace de travail"
   },
   "pagePicker": {
     "searchLabel": "Rechercher dans tes pages Notion",

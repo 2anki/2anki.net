@@ -7,7 +7,7 @@
     "new": "+{{count}} 新規",
     "review": "復習",
     "backToDecks": "デッキに戻る",
-    "decksNav": "← デッキ",
+    "decksNav": "デッキ",
     "loadingCards": "カードを読み込んでいます。",
     "showAnswer": "答えを表示",
     "spaceHint": "スペース",
@@ -185,7 +185,7 @@
     "syncingStatus": "AnkiWeb に同期中…",
     "syncedStatus": "AnkiWeb に同期済み",
     "syncErrorStatus": "AnkiWeb に接続できませんでした。少し待ってからお試しください。",
-    "backLink": "← ワークスペース"
+    "backLink": "ワークスペース"
   },
   "pagePicker": {
     "searchLabel": "Notion ページを検索",

@@ -7,7 +7,7 @@
     "new": "+{{count}} new",
     "review": "Review",
     "backToDecks": "Back to decks",
-    "decksNav": "← Decks",
+    "decksNav": "Decks",
     "loadingCards": "Loading your cards.",
     "showAnswer": "Show answer",
     "spaceHint": "Space",
@@ -188,7 +188,7 @@
     "syncingStatus": "Syncing to AnkiWeb…",
     "syncedStatus": "Synced to AnkiWeb",
     "syncErrorStatus": "Couldn't reach AnkiWeb. Try again in a moment.",
-    "backLink": "← Workspace"
+    "backLink": "Workspace"
   },
   "pagePicker": {
     "searchLabel": "Search your Notion pages",

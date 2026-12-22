@@ -283,7 +283,7 @@ export default function LeechesPanel({ backend }: Props) {
                   {title}
                   {back.length > 0 && (
                     <span className={styles.leechBack} title={back}>
-                      → {truncate(back)}
+                      {truncate(back)}
                     </span>
                   )}
                 </span>

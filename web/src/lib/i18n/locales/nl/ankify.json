@@ -7,7 +7,7 @@
     "new": "+{{count}} nieuw",
     "review": "Herhalen",
     "backToDecks": "Terug naar decks",
-    "decksNav": "← Decks",
+    "decksNav": "Decks",
     "loadingCards": "Je kaarten laden.",
     "showAnswer": "Toon antwoord",
     "spaceHint": "Spatie",
@@ -188,7 +188,7 @@
     "syncingStatus": "Synchroniseren naar AnkiWeb…",
     "syncedStatus": "Gesynct naar AnkiWeb",
     "syncErrorStatus": "Kon AnkiWeb niet bereiken. Probeer het zo weer.",
-    "backLink": "← Workspace"
+    "backLink": "Workspace"
   },
   "pagePicker": {
     "searchLabel": "Zoek in je Notion-pagina's",

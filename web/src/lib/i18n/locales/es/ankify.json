@@ -7,7 +7,7 @@
     "new": "+{{count}} nuevas",
     "review": "Repasar",
     "backToDecks": "Volver a los mazos",
-    "decksNav": "← Mazos",
+    "decksNav": "Mazos",
     "loadingCards": "Cargando tus tarjetas.",
     "showAnswer": "Mostrar respuesta",
     "spaceHint": "Espacio",
@@ -188,7 +188,7 @@
     "syncingStatus": "Sincronizando con AnkiWeb…",
     "syncedStatus": "Sincronizado con AnkiWeb",
     "syncErrorStatus": "No se pudo conectar con AnkiWeb. Inténtalo de nuevo en un momento.",
-    "backLink": "← Espacio de trabajo"
+    "backLink": "Espacio de trabajo"
   },
   "pagePicker": {
     "searchLabel": "Buscar en tus páginas de Notion",

@@ -25,6 +25,9 @@
 }
 
 .backLink {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
   font-size: var(--text-sm);
   color: var(--color-text-secondary);
   text-decoration: none;
@@ -331,7 +334,9 @@
 }
 
 .presetBack {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
   margin-top: 2rem;
   font-size: var(--text-sm);
   color: var(--color-text-secondary);

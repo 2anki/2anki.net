@@ -16,6 +16,7 @@ export default function ArrowLeftIcon({
       stroke="currentColor"
       width={width}
       height={height}
+      aria-hidden="true"
     >
       <path
         strokeLinecap="round"

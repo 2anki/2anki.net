@@ -19,6 +19,20 @@
   outline-offset: 2px;
 }
 
+.deckChevron {
+  transition: transform 0.15s ease;
+}
+
+.deckChevronOpen {
+  transform: rotate(90deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .deckChevron {
+    transition: none;
+  }
+}
+
 .deckDisclosureSpacer {
   display: inline-block;
   width: 1rem;
@@ -97,6 +111,9 @@
 }
 
 .exitButton {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
   font-size: var(--text-xs);
   color: var(--color-text-link);
   background: none;

@@ -10,6 +10,7 @@ import AnkifyClient from '../../../lib/interfaces/AnkifyClient';
 import ExternalLinkIcon from '../../../components/icons/ExternalLinkIcon';
 import PowerIcon from '../../../components/icons/PowerIcon';
 import ArrowRightOnRectangleIcon from '../../../components/icons/ArrowRightOnRectangleIcon';
+import ArrowLeftIcon from '../../../components/icons/ArrowLeftIcon';
 import CloudArrowUpIcon from '../../../components/icons/CloudArrowUpIcon';
 import DotsHorizontal from '../../../components/icons/DotsHorizontal';
 import { track } from '../../../lib/analytics/track';
@@ -472,9 +473,6 @@ export default function WorkspaceBar({
       <header className={styles.workspaceHeader}>
         <div className={styles.workspaceHeaderLeft}>
           <h1 className={styles.workspaceHeaderTitle}>{title}</h1>
-          <span className={styles.workspaceHeaderDash} aria-hidden="true">
-            —
-          </span>
           {status}
         </div>
         {actions}
@@ -487,6 +485,7 @@ export default function WorkspaceBar({
     <div className={styles.workspaceBar}>
       {showWorkspaceLink && (
         <Link to="/ankify" className={styles.workspaceBarBackLink}>
+          <ArrowLeftIcon width={14} height={14} />
           {t('workspace.backLink')}
         </Link>
       )}

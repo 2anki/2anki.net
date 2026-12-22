@@ -7,7 +7,7 @@
     "new": "+{{count}} nowych",
     "review": "Powtórka",
     "backToDecks": "Wróć do talii",
-    "decksNav": "← Talie",
+    "decksNav": "Talie",
     "loadingCards": "Wczytywanie Twoich kart.",
     "showAnswer": "Pokaż odpowiedź",
     "spaceHint": "Spacja",
@@ -194,7 +194,7 @@
     "syncingStatus": "Synchronizowanie z AnkiWeb…",
     "syncedStatus": "Zsynchronizowano z AnkiWeb",
     "syncErrorStatus": "Nie udało się połączyć z AnkiWeb. Spróbuj ponownie za moment.",
-    "backLink": "← Przestrzeń robocza"
+    "backLink": "Przestrzeń robocza"
   },
   "pagePicker": {
     "searchLabel": "Szukaj wśród swoich stron Notion",
