@@ -346,7 +346,7 @@ export function emitNotionMarketplacePage(buildDir: string): string {
 
 const CONVERT_HUB_META = {
   pathname: '/convert',
-  title: 'Convert anything to Anki — every converter | 2anki',
+  title: 'Convert anything to Anki: every converter | 2anki',
   description:
     'Browse every 2anki converter in one place. Turn Notion, Markdown, PDF, CSV, Quizlet, Brainscape, Pleco, and more into Anki flashcard decks.',
   h1: 'Convert anything to Anki',
