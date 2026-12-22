@@ -1,0 +1,6 @@
+{
+  "id": "2026-12-22-legacy-joiner-deck-names",
+  "date": "2026-12-22",
+  "type": "fix",
+  "title": "Deck names from long Malayalam and Bengali documents keep older letter forms"
+}

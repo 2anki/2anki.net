@@ -1043,3 +1043,63 @@ describe('generateDeckInfo — connector text with a placeholder file name', () 
     ]);
   });
 });
+
+describe('generateDeckInfo — a name that ends in a legacy joiner', () => {
+  const withJoiner = String.fromCodePoint(0xd05, 0xd35, 0xd28, 0xd4d, 0x200d);
+  const withoutJoiner = withJoiner.slice(0, -1);
+
+  it.each([
+    ['default', {}],
+    ['comprehensive', { isPaying: true, comprehensive: true }],
+  ])(
+    'keeps the joiner on the one deck of a %s document whose chunks drop it',
+    async (_path, options) => {
+      answerChunksByMarker({
+        MARKONE: [{ deck: withoutJoiner, q: 'Q1' }],
+        MARKTWO: [{ deck: withJoiner, q: 'Q2' }],
+        MARKTHREE: [{ deck: withoutJoiner, q: 'Q3' }],
+      });
+
+      const decks = await run(
+        threeChunkDocument('', `<h1>${withJoiner}</h1>`),
+        options
+      );
+
+      expect(decks.map((d) => d.name)).toEqual([withJoiner]);
+    }
+  );
+
+  it('keeps the joiner of a name that comes from the source file', async () => {
+    answerChunksByMarker({
+      MARKONE: [{ deck: withoutJoiner, q: 'Q1' }],
+      MARKTWO: [{ deck: withoutJoiner, q: 'Q2' }],
+      MARKTHREE: [{ deck: withoutJoiner, q: 'Q3' }],
+    });
+
+    const decks = await run(threeChunkDocument('', ''), {
+      sourceFileName: `${withJoiner}.html`,
+    });
+
+    expect(decks.map((d) => d.name)).toEqual([withJoiner]);
+  });
+
+  it('keeps a heading-driven section whose answer drops the joiner', async () => {
+    answerChunksByMarker({
+      'One fact': [{ deck: `${withoutJoiner}::Sub`, q: 'Q1' }],
+      'Another fact': [{ deck: 'Second section', q: 'Q2' }],
+    });
+
+    const decks = await generateDeckInfo(
+      `<html><body><h1>Photosynthesis</h1><h2>${withJoiner}</h2><p>One fact.</p><h2>Second section</h2><p>Another fact.</p></body></html>`,
+      [],
+      undefined,
+      undefined,
+      'heading-driven'
+    );
+
+    expect(decks.map((d) => d.name).sort()).toEqual([
+      'Photosynthesis::Second section',
+      `Photosynthesis::${withJoiner}::Sub`,
+    ]);
+  });
+});
