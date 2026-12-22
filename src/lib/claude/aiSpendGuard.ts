@@ -255,6 +255,7 @@ export function resetAiSpendClaims(): void {
   alertClaims.clear();
   creditLines.clear();
   creditPaidStops.clear();
+  planHoldLines.clear();
 }
 
 // A call paid with credits (the gift or bought credits) that finds the
@@ -436,6 +437,105 @@ function stopCreditLine(line: CreditLine, userId: number): void {
   while (line.waiters.length > 0) {
     line.waiters.shift()!.wake('refused');
   }
+}
+
+// Plan and pass calls that found credits left but every hold taken, waiting
+// for a running call of the same account or pass to release one. A release
+// wakes one waiter, which reads the balance again; a woken waiter that leaves
+// without a hold wakes the next. Only subjects with a call in the guard are
+// tracked; the entry goes when the last one leaves.
+interface PlanHoldLine {
+  waiters: Array<() => void>;
+  lastProgressAt: number;
+  members: number;
+  attemptsSinceSuccess: number;
+}
+
+const planHoldLines = new Map<string, PlanHoldLine>();
+
+function planHoldKey(subject: NormalizedSubject): string {
+  return subject.kind === 'pass'
+    ? `pass:${subject.anonymousPassId}`
+    : `user:${subject.userId}`;
+}
+
+function joinPlanHoldLine(key: string): PlanHoldLine {
+  const line = planHoldLines.get(key) ?? {
+    waiters: [],
+    lastProgressAt: Date.now(),
+    members: 0,
+    attemptsSinceSuccess: 0,
+  };
+  line.members += 1;
+  planHoldLines.set(key, line);
+  return line;
+}
+
+function leavePlanHoldLine(key: string, line: PlanHoldLine): void {
+  line.members -= 1;
+  if (line.members <= 0 && line.waiters.length === 0) {
+    if (planHoldLines.get(key) === line) planHoldLines.delete(key);
+  }
+}
+
+function wakeNextPlanWaiter(line: PlanHoldLine): void {
+  line.waiters.shift()?.();
+}
+
+function notePlanHoldReleased(subject: NormalizedSubject): void {
+  if (subject.kind === 'none') return;
+  const line = planHoldLines.get(planHoldKey(subject));
+  if (line == null) return;
+  line.lastProgressAt = Date.now();
+  wakeNextPlanWaiter(line);
+}
+
+// Waiting needs a call still running to release a hold: the check and the
+// enqueue run in one synchronous step, so that release cannot be missed.
+function mayWaitForPlanHold(
+  status: AiBudgetStatus,
+  subject: NormalizedSubject,
+  line: PlanHoldLine
+): boolean {
+  return (
+    status.balance != null &&
+    status.balance.credits > 0 &&
+    reservedForSubject(subject) > 0 &&
+    line.attemptsSinceSuccess < CREDIT_LINE_MAX_ATTEMPTS_WITHOUT_SUCCESS
+  );
+}
+
+function waitForPlanHold(
+  line: PlanHoldLine,
+  position: 'front' | 'back'
+): Promise<'woken' | 'timeout'> {
+  return new Promise((resolve) => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const waiter = () => {
+      if (timer != null) clearTimeout(timer);
+      resolve('woken');
+    };
+    const arm = () => {
+      const left = line.lastProgressAt + CREDIT_HOLD_WAIT_MAX_MS - Date.now();
+      if (left > 0) {
+        timer = setTimeout(arm, left);
+        timer.unref?.();
+        return;
+      }
+      const at = line.waiters.indexOf(waiter);
+      if (at >= 0) line.waiters.splice(at, 1);
+      resolve('timeout');
+    };
+    if (position === 'front') line.waiters.unshift(waiter);
+    else line.waiters.push(waiter);
+    arm();
+  });
+}
+
+export function planHoldWaitersFor(subject: AiSpendSubject): number {
+  const normalized = normalizeSubject(subject);
+  if (normalized.kind === 'none') return 0;
+  return planHoldLines.get(planHoldKey(normalized))?.waiters.length ?? 0;
 }
 
 export function creditHoldWaitersFor(userId: number): number {
@@ -884,11 +984,10 @@ function reserveForSubject(subject: NormalizedSubject, credits: number): void {
 function releaseForSubject(subject: NormalizedSubject, credits: number): void {
   if (subject.kind === 'user') {
     releaseInflightCredits(subject.userId, credits);
-    return;
-  }
-  if (subject.kind === 'pass') {
+  } else if (subject.kind === 'pass') {
     releaseInflightCreditsForPass(subject.anonymousPassId, credits);
   }
+  notePlanHoldReleased(subject);
 }
 
 // The caller has no capacity for another metered call when the recorded
@@ -1262,30 +1361,94 @@ export async function withAiBudget<T>(
   }
   const status = await budgetStatusFor(normalized, resolved);
   maybeNotifyAlertForSubject(resolved, normalized, now);
-  if (isBudgetSpent(status, normalized)) {
-    // The gift is drawn only once the plan's recorded balance is spent, not
-    // while plan credits are merely reserved by calls still running.
-    if (normalized.aiGift === 'fallback' && status.exhausted) {
-      const gift = await giftBalanceFor(resolved, normalized, now);
-      if (giftHasHeadroom(gift)) {
-        return runOnGift(resolved, normalized, gift, now, run);
+  return runOnPlanWhenHeld(resolved, normalized, now, status, run);
+}
+
+// A plan or pass call runs while the recorded balance, less the holds of
+// calls already running, covers it. While the recorded balance has credits
+// but every hold is taken, it waits for a running call to finish and reads
+// again, so a document cut into many chunks converts as far as the credits
+// truly go instead of stopping with credits left. Calls in flight never
+// exceed the holds the balance covers, so the overshoot bound is the one
+// refusing gave. It is refused once the recorded balance is spent, after
+// CREDIT_HOLD_WAIT_MAX_MS with no hold released, or once the one-wave count of
+// calls has run without a success.
+async function runOnPlanWhenHeld<T>(
+  deps: AiBudgetDeps,
+  subject: NormalizedSubject,
+  arrivedAt: Date,
+  firstStatus: AiBudgetStatus,
+  run: () => Promise<T>
+): Promise<T> {
+  const key = planHoldKey(subject);
+  const line = joinPlanHoldLine(key);
+  let status = firstStatus;
+  let waited = false;
+  let passedOn = false;
+  try {
+    for (;;) {
+      if (!isBudgetSpent(status, subject)) {
+        passedOn = true;
+        return await runHoldingPlanCredits(
+          subject,
+          line,
+          waited ? () => runUnlessCancelled(run) : run
+        );
       }
+      // The gift is drawn only once the plan's recorded balance is spent, not
+      // while plan credits are merely reserved by calls still running.
+      if (subject.aiGift === 'fallback' && status.exhausted) {
+        const gift = await giftBalanceFor(deps, subject, currentTime(deps));
+        if (giftHasHeadroom(gift)) {
+          if (waited) wakeNextPlanWaiter(line);
+          passedOn = true;
+          return await runOnGift(
+            deps,
+            subject,
+            gift,
+            waited ? currentTime(deps) : arrivedAt,
+            run
+          );
+        }
+      }
+      if (!mayWaitForPlanHold(status, subject, line)) break;
+      const verdict = await waitForPlanHold(line, waited ? 'front' : 'back');
+      if (verdict === 'timeout') break;
+      waited = true;
+      await settleRecordedSpend(deps);
+      status = await budgetStatusFor(subject, deps);
     }
     // budgetStatusFor already fires the event when the raw balance is spent;
-    // the reservation-throttled stop (positive balance, no headroom left) is
-    // the case it never sees, so record it here.
+    // the stop with a positive balance is the case it never sees, so record it
+    // here.
     if (status.balance != null && status.balance.credits > 0) {
-      fireExhaustedOnce(resolved, normalized, status.balance.windowStart);
+      fireExhaustedOnce(deps, subject, status.balance.windowStart);
     }
     throw new AiCreditsExhaustedError();
-  }
-  reserveForSubject(normalized, RESERVED_CREDITS_PER_INFLIGHT_CALL);
-  try {
-    return await run();
   } finally {
-    releaseForSubject(normalized, RESERVED_CREDITS_PER_INFLIGHT_CALL);
+    // A woken call that leaves without a hold passes its turn on, so the next
+    // waiter reads for itself instead of waiting for a release that already
+    // came.
+    if (waited && !passedOn) wakeNextPlanWaiter(line);
+    leavePlanHoldLine(key, line);
+  }
+}
+
+async function runHoldingPlanCredits<T>(
+  subject: NormalizedSubject,
+  line: PlanHoldLine,
+  run: () => Promise<T>
+): Promise<T> {
+  reserveForSubject(subject, RESERVED_CREDITS_PER_INFLIGHT_CALL);
+  line.attemptsSinceSuccess += 1;
+  try {
+    const result = await run();
+    line.attemptsSinceSuccess = 0;
+    return result;
+  } finally {
+    releaseForSubject(subject, RESERVED_CREDITS_PER_INFLIGHT_CALL);
     // The account's credit-paid waiters share the user ledger with this call,
     // so its release lets the next of them read again.
-    if (normalized.kind === 'user') noteHoldReleased(normalized.userId);
+    if (subject.kind === 'user') noteHoldReleased(subject.userId);
   }
 }

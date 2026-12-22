@@ -2,5 +2,5 @@
   "id": "2026-12-22-ai-long-documents-faster",
   "date": "2026-12-22",
   "type": "fix",
-  "title": "Long documents with AI flashcards come back sooner, still as one deck"
+  "title": "AI flashcards from long documents come back sooner, as one deck even without a title"
 }

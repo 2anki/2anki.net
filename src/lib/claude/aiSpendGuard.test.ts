@@ -3,8 +3,10 @@ import {
   AI_SPEND_ALERT_THRESHOLD_USD,
   AiBudgetDeps,
   AiCreditsExhaustedError,
+  CREDIT_HOLD_WAIT_MAX_MS,
   assertAiBudget,
   getAiBudgetStatus,
+  planHoldWaitersFor,
   resetAiSpendClaims,
   withAiBudget,
 } from './aiSpendGuard';
@@ -375,7 +377,7 @@ describe('withAiBudget', () => {
     expect(exhaustedEvents()).toEqual([]);
   });
 
-  it('bounds concurrency: a second call is refused while the balance is fully reserved', async () => {
+  it('bounds concurrency: a second call waits while the balance is fully reserved, then runs once the first releases', async () => {
     const deps = makeDeps({
       balance: balanceWith(RESERVED_CREDITS_PER_INFLIGHT_CALL),
     });
@@ -396,14 +398,107 @@ describe('withAiBudget', () => {
     expect(reservedCreditsFor(42)).toBe(RESERVED_CREDITS_PER_INFLIGHT_CALL);
 
     const second = vi.fn().mockResolvedValue('second');
-    await expect(withAiBudget(42, second, deps)).rejects.toBeInstanceOf(
-      AiCreditsExhaustedError
-    );
+    const waiting = withAiBudget(42, second, deps);
+    await flush();
     expect(second).not.toHaveBeenCalled();
+    expect(planHoldWaitersFor(42)).toBe(1);
 
     release();
     await expect(first).resolves.toBe('first');
+    await expect(waiting).resolves.toBe('second');
     expect(reservedCreditsFor(42)).toBe(0);
+    expect(planHoldWaitersFor(42)).toBe(0);
+  });
+
+  it('refuses a waiting call once the call it waited on spent the balance', async () => {
+    const deps = makeDeps({
+      balance: balanceWith(RESERVED_CREDITS_PER_INFLIGHT_CALL),
+    });
+    let release: () => void = () => undefined;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const first = withAiBudget(
+      42,
+      async () => {
+        await gate;
+        return 'first';
+      },
+      deps
+    );
+    await flush();
+    const second = vi.fn().mockResolvedValue('second');
+    const third = vi.fn().mockResolvedValue('third');
+    const waitingSecond = withAiBudget(42, second, deps);
+    const waitingThird = withAiBudget(42, third, deps);
+    await flush();
+    expect(planHoldWaitersFor(42)).toBe(2);
+
+    deps.computeBalance = vi.fn().mockResolvedValue(balanceWith(0));
+    release();
+
+    await expect(first).resolves.toBe('first');
+    await expect(waitingSecond).rejects.toBeInstanceOf(AiCreditsExhaustedError);
+    await expect(waitingThird).rejects.toBeInstanceOf(AiCreditsExhaustedError);
+    expect(second).not.toHaveBeenCalled();
+    expect(third).not.toHaveBeenCalled();
+    expect(planHoldWaitersFor(42)).toBe(0);
+  });
+
+  it('lets the next waiter read when the call it waited on fails', async () => {
+    const deps = makeDeps({
+      balance: balanceWith(RESERVED_CREDITS_PER_INFLIGHT_CALL),
+    });
+    let fail: (error: Error) => void = () => undefined;
+    const gate = new Promise<void>((_, reject) => {
+      fail = reject;
+    });
+    const first = withAiBudget(
+      42,
+      async () => {
+        await gate;
+        return 'first';
+      },
+      deps
+    );
+    await flush();
+    const waiting = withAiBudget(42, async () => 'second', deps);
+    await flush();
+
+    fail(new Error('boom'));
+
+    await expect(first).rejects.toThrow('boom');
+    await expect(waiting).resolves.toBe('second');
+    expect(reservedCreditsFor(42)).toBe(0);
+  });
+
+  it('stops waiting when no hold is released for the whole ceiling', async () => {
+    vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'] });
+    try {
+      const deps = makeDeps({
+        balance: balanceWith(RESERVED_CREDITS_PER_INFLIGHT_CALL),
+      });
+      const first = withAiBudget(
+        42,
+        () => new Promise<string>(() => undefined),
+        deps
+      );
+      await vi.advanceTimersByTimeAsync(0);
+      const second = vi.fn().mockResolvedValue('second');
+      const waiting = withAiBudget(42, second, deps);
+      const outcome = waiting.catch((error: unknown) => error);
+      await vi.advanceTimersByTimeAsync(0);
+      expect(planHoldWaitersFor(42)).toBe(1);
+
+      await vi.advanceTimersByTimeAsync(CREDIT_HOLD_WAIT_MAX_MS);
+
+      expect(await outcome).toBeInstanceOf(AiCreditsExhaustedError);
+      expect(second).not.toHaveBeenCalled();
+      expect(planHoldWaitersFor(42)).toBe(0);
+      void first;
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('releases the reservation when the call throws', async () => {
@@ -437,7 +532,7 @@ describe('withAiBudget', () => {
     );
   });
 
-  it('records the exhausted event when a call is refused by the reservation', async () => {
+  it('records the exhausted event when a waiting call is refused once the balance is spent', async () => {
     const deps = makeDeps({
       balance: balanceWith(RESERVED_CREDITS_PER_INFLIGHT_CALL),
     });
@@ -457,17 +552,17 @@ describe('withAiBudget', () => {
     await flush();
 
     const second = vi.fn().mockResolvedValue('second');
-    await expect(withAiBudget(42, second, deps)).rejects.toBeInstanceOf(
-      AiCreditsExhaustedError
-    );
+    const waiting = withAiBudget(42, second, deps);
+    await flush();
+    deps.computeBalance = vi.fn().mockResolvedValue(balanceWith(0));
+    release();
+    await first;
+    await expect(waiting).rejects.toBeInstanceOf(AiCreditsExhaustedError);
     await flush();
     expect(trackMock).toHaveBeenCalledWith('ai_credits_exhausted', {
       userId: 42,
       props: { server_marker: true },
     });
-
-    release();
-    await first;
   });
 });
 
@@ -850,7 +945,7 @@ describe('anonymous pass metering', () => {
     ).rejects.toBeInstanceOf(AiCreditsExhaustedError);
   });
 
-  it('refuses a pass call while the pass balance is fully reserved (matches the signed-in guard)', async () => {
+  it('makes a pass call wait while the pass balance is fully reserved, then run (matches the signed-in guard)', async () => {
     const deps = makePassDeps({
       balance: passBalanceWith(RESERVED_CREDITS_PER_INFLIGHT_CALL),
     });
@@ -871,13 +966,15 @@ describe('anonymous pass metering', () => {
     expect(reservedCreditsForPass(7)).toBe(RESERVED_CREDITS_PER_INFLIGHT_CALL);
 
     const second = vi.fn().mockResolvedValue('second');
-    await expect(
-      withAiBudget({ anonymousPassId: 7 }, second, deps)
-    ).rejects.toBeInstanceOf(AiCreditsExhaustedError);
+    const waiting = withAiBudget({ anonymousPassId: 7 }, second, deps);
+    await flushAsync();
     expect(second).not.toHaveBeenCalled();
+    expect(planHoldWaitersFor({ anonymousPassId: 7 })).toBe(1);
+    expect(planHoldWaitersFor(7)).toBe(0);
 
     release();
     await expect(first).resolves.toBe('first');
+    await expect(waiting).resolves.toBe('second');
     expect(reservedCreditsForPass(7)).toBe(0);
   });
 

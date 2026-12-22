@@ -821,6 +821,47 @@ describe('generateDeckInfo — credit trip mid-document', () => {
         .sort()
     ).toEqual(['Photosynthesis', 'Photosynthesis::Calvin']);
   });
+
+  it.each([
+    ['default', undefined],
+    ['comprehensive (floor v1)', { isPaying: true, comprehensive: true }],
+  ])(
+    'ships one deck when an unnamed document trips on its third chunk (%s)',
+    async (_path, options) => {
+      mockStreamFn.mockImplementation((params: StreamParams) => {
+        const text = userText(params);
+        if (text.includes('MARKTHREE')) {
+          return {
+            on: vi.fn().mockReturnThis(),
+            finalMessage: vi
+              .fn()
+              .mockRejectedValue(new AiCreditsExhaustedError()),
+          };
+        }
+        return streamOf(
+          answerWith([
+            {
+              deck: text.includes('MARKONE') ? 'Cells' : 'Genes',
+              q: text.includes('MARKONE') ? 'Q1' : 'Q2',
+            },
+          ])
+        );
+      });
+
+      const caught = await run(threeChunkDocument('', ''), options).catch(
+        (err: unknown) => err
+      );
+
+      expect(caught).toBeInstanceOf(AiCreditsTrippedWithSalvage);
+      const salvaged = (caught as AiCreditsTrippedWithSalvage).salvagedDecks;
+      expect(new Set(salvaged.map((d) => d.name.split('::')[0]))).toEqual(
+        new Set(['Cells'])
+      );
+      expect(
+        salvaged.flatMap((d) => d.cards.map((c) => c.name)).sort()
+      ).toEqual(['Q1', 'Q2']);
+    }
+  );
 });
 
 describe('generateDeckInfo — heading-driven sections keep their sub-deck', () => {

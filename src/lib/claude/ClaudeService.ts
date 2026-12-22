@@ -1917,6 +1917,34 @@ async function retryAsHalves(
   return recovered.flat();
 }
 
+// A trip ships the chunks that finished, so they are named as one finished
+// document would be: an unnamed document stays one deck at a trip too.
+function rootedSalvage(
+  naming: DocumentDeckNaming,
+  decks: DeckInfo[]
+): AiCreditsTrippedWithSalvage {
+  return new AiCreditsTrippedWithSalvage(
+    mergeDeckInfoArrays(naming.rooting.finish(decks))
+  );
+}
+
+async function runRootedChunks(
+  naming: DocumentDeckNaming,
+  thunks: Array<() => Promise<DeckInfo[]>>,
+  onPartial: () => void
+): Promise<DeckInfo[]> {
+  try {
+    return mergeDeckInfoArrays(
+      naming.rooting.finish(await runChunks(thunks, onPartial))
+    );
+  } catch (error) {
+    if (error instanceof AiCreditsTrippedWithSalvage) {
+      throw rootedSalvage(naming, error.salvagedDecks);
+    }
+    throw error;
+  }
+}
+
 async function runChunks(
   thunks: Array<() => Promise<DeckInfo[]>>,
   onPartial: () => void
@@ -2268,7 +2296,8 @@ async function generateDeckInfoUncached(
       headingCount: plan.headingCount,
       chunkCount: chunks.length,
     });
-    const chunkResults = await runChunks(
+    const deckInfo = await runRootedChunks(
+      naming,
       chunks.map(
         (chunk, i) => () =>
           runChunkWithTruncationRetry(
@@ -2280,7 +2309,6 @@ async function generateDeckInfoUncached(
       ),
       onPartial
     );
-    const deckInfo = mergeDeckInfoArrays(naming.rooting.finish(chunkResults));
     console.log('[Claude] All heading-driven chunks done', {
       documentId: attribution.documentId,
       totalDecks: deckInfo.length,
@@ -2345,7 +2373,8 @@ async function generateDeckInfoUncached(
     return deckInfo;
   }
 
-  const chunkResults = await runChunks(
+  const deckInfo = await runRootedChunks(
+    naming,
     chunks.map(
       (chunk, i) => () =>
         runChunkWithTruncationRetry(
@@ -2357,8 +2386,6 @@ async function generateDeckInfoUncached(
     ),
     onPartial
   );
-
-  const deckInfo = mergeDeckInfoArrays(naming.rooting.finish(chunkResults));
   console.log('[Claude] All chunks done', {
     documentId: attribution.documentId,
     totalDecks: deckInfo.length,
@@ -2446,9 +2473,7 @@ async function runFloorV1(
   });
 
   if (settledTrippedOnCredits(firstRoundResults)) {
-    throw new AiCreditsTrippedWithSalvage(
-      mergeDeckInfoArrays(decksBeforeTrip(firstRoundResults))
-    );
+    throw rootedSalvage(naming, decksBeforeTrip(firstRoundResults));
   }
 
   let merged = mergeDeckInfoArrays(initialDecks);
@@ -2522,9 +2547,10 @@ async function runFloorV1(
     });
 
     if (settledTrippedOnCredits(topUpResults)) {
-      throw new AiCreditsTrippedWithSalvage(
-        mergeDeckInfoArrays([...initialDecks, ...decksBeforeTrip(topUpResults)])
-      );
+      throw rootedSalvage(naming, [
+        ...initialDecks,
+        ...decksBeforeTrip(topUpResults),
+      ]);
     }
 
     merged = mergeDeckInfoArrays([...initialDecks, ...newDecks]);
