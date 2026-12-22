@@ -1,14 +1,8 @@
 {
-  "hero": {
-    "headlineNotes": "ノートを入れると、",
-    "headlineDeck": "Anki デッキが出てきます。"
-  },
   "example": {
     "label": "Notion のトグルが Anki のカードになる例",
-    "notesStep": "Notion のノート",
     "pageTitle": "上肢：神経",
     "firstQuestion": "三角筋を支配する神経は？",
-    "firstAnswer": "腋窩神経、C5 と C6 の神経根。上腕骨外科頸骨折で損傷のおそれがあります。",
     "secondQuestion": "上腕骨骨幹部骨折で損傷のおそれがある神経は？",
     "thirdQuestion": "筋皮神経が支配するのは？",
     "readStep": "2anki は各トグルを読み取ります。タイトルが表面、中身が裏面です。",
@@ -17,7 +11,11 @@
     "answer": "腋窩神経",
     "answerDetail": "C5 と C6 の神経根。上腕骨外科頸骨折で損傷のおそれがあります。",
     "fileName": "上肢の神経",
-    "fileLine_other": "{{name}}.apkg · {{count}} 枚のカード"
+    "fileLine_other": "{{name}}.apkg · {{count}} 枚のカード",
+    "front": "表面",
+    "back": "裏面",
+    "secondAnswer": "橈骨神経",
+    "thirdAnswer": "上腕の屈筋群"
   },
   "formats": {
     "heading": "アップロードできるもの",
@@ -35,16 +33,13 @@
   "steps": {
     "heading": "ページがデッキになるまで",
     "drop": {
-      "title": "ノートをアップロード",
-      "body": "パソコンやスマートフォンのファイルを使えます。トグル、見出し、質問と答えのペアが、各カードの始まりを 2anki に伝えます。"
+      "title": "ノートをアップロード"
     },
     "build": {
-      "title": "2anki がカードを作成",
-      "body": "トグルのタイトルが表面に、中身が裏面になります。画像、音声、コードブロックもそのまま入り、穴埋め、入力式、多肢選択にも対応しています。"
+      "title": "2anki がカードを作成"
     },
     "open": {
-      "title": "Anki でデッキを開く",
-      "body": ".apkg をダウンロードして、Anki、AnkiDroid、または任意の Anki クライアントで開いてください。すぐに復習を始められます。"
+      "title": "Anki でデッキを開く"
     }
   },
   "plans": {
@@ -96,8 +91,10 @@
     "cancelAnswer": "はい、アカウントからワンクリックで解約できます。パスは 1 回払いなので、解約するものはありません。"
   },
   "final": {
-    "heading": "次の講義からデッキを作りましょう",
     "body_other": "アカウントなしでも、1 回の変換につき {{count}} 枚まで作れます。",
     "cta": "ファイルを変換"
+  },
+  "hero": {
+    "heading": "ノートから Anki カードを作成"
   }
 }

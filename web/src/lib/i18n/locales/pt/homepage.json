@@ -1,14 +1,8 @@
 {
-  "hero": {
-    "headlineNotes": "Entram suas anotações.",
-    "headlineDeck": "Sai um baralho do Anki."
-  },
   "example": {
     "label": "Um toggle do Notion virando um cartão do Anki",
-    "notesStep": "Suas anotações no Notion",
     "pageTitle": "Membro superior: nervos",
     "firstQuestion": "Qual nervo inerva o deltoide?",
-    "firstAnswer": "Nervo axilar, raízes C5 e C6. Em risco numa fratura do colo cirúrgico do úmero.",
     "secondQuestion": "Qual nervo está em risco numa fratura da diáfise do úmero?",
     "thirdQuestion": "O que o nervo musculocutâneo inerva?",
     "readStep": "O 2anki lê cada toggle: o título é a frente e o conteúdo é o verso.",
@@ -18,7 +12,11 @@
     "answerDetail": "Raízes C5 e C6. Em risco numa fratura do colo cirúrgico do úmero.",
     "fileName": "Nervos do membro superior",
     "fileLine_one": "{{name}}.apkg · {{count}} cartão",
-    "fileLine_other": "{{name}}.apkg · {{count}} cartões"
+    "fileLine_other": "{{name}}.apkg · {{count}} cartões",
+    "front": "Frente",
+    "back": "Verso",
+    "secondAnswer": "Nervo radial",
+    "thirdAnswer": "Os músculos flexores do braço"
   },
   "formats": {
     "heading": "O que você pode enviar",
@@ -36,16 +34,13 @@
   "steps": {
     "heading": "Como uma página vira um baralho",
     "drop": {
-      "title": "Envie suas anotações",
-      "body": "Um arquivo do seu computador ou celular. Toggles, títulos e pares de pergunta e resposta mostram ao 2anki onde cada cartão começa."
+      "title": "Envie suas anotações"
     },
     "build": {
-      "title": "O 2anki cria os cartões",
-      "body": "O título de um toggle vira a frente e o conteúdo vira o verso. Imagens, áudio e blocos de código vêm junto, e cloze, respostas digitadas e múltipla escolha também funcionam."
+      "title": "O 2anki cria os cartões"
     },
     "open": {
-      "title": "Abra o baralho no Anki",
-      "body": "Baixe o .apkg e abra no Anki, AnkiDroid ou qualquer cliente do Anki. Os cartões estão prontos para revisar."
+      "title": "Abra o baralho no Anki"
     }
   },
   "plans": {
@@ -99,9 +94,11 @@
     "cancelAnswer": "Sim, com um clique na sua conta. Os passes são um pagamento único, então não há nada para cancelar."
   },
   "final": {
-    "heading": "Faça um baralho da sua próxima aula",
     "body_one": "Sem conta, até {{count}} cartão por conversão.",
     "body_other": "Sem conta, até {{count}} cartões por conversão.",
     "cta": "Converter um arquivo"
+  },
+  "hero": {
+    "heading": "Crie cartões do Anki com suas anotações"
   }
 }

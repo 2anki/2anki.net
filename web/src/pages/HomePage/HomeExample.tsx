@@ -1,122 +1,103 @@
 import { useTranslation } from 'react-i18next';
+import { IosAppLink } from '../../components/IosAppLink/IosAppLink';
 import styles from './HomeExample.module.css';
 
-const TOGGLE_COUNT = 3;
-
-function ChevronDown() {
-  return (
-    <svg
-      aria-hidden="true"
-      width="16"
-      height="16"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.5"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className={styles.icon}
-    >
-      <path d="M19.5 8.25 12 15.75 4.5 8.25" />
-    </svg>
-  );
-}
-
-function ChevronRight() {
-  return (
-    <svg
-      aria-hidden="true"
-      width="16"
-      height="16"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.5"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className={styles.icon}
-    >
-      <path d="m8.25 4.5 7.5 7.5-7.5 7.5" />
-    </svg>
-  );
-}
-
-function ArrowDown() {
-  return (
-    <svg
-      aria-hidden="true"
-      width="20"
-      height="20"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.5"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className={styles.arrow}
-    >
-      <path d="M12 4.5v15" />
-      <path d="m18.75 12.75-6.75 6.75-6.75-6.75" />
-    </svg>
-  );
-}
+const CARDS = [
+  { question: 'firstQuestion', answer: 'answer' },
+  { question: 'secondQuestion', answer: 'secondAnswer' },
+  { question: 'thirdQuestion', answer: 'thirdAnswer' },
+] as const;
 
 export function HomeExample() {
   const { t } = useTranslation('homepage');
+
   return (
-    <figure className={styles.example} aria-label={t('example.label')}>
-      <p className={styles.stepLabel}>
-        <span className={styles.stepNumber}>1</span>
-        {t('example.notesStep')}
-      </p>
-      <div className={styles.notes}>
-        <p className={styles.pageTitle}>{t('example.pageTitle')}</p>
-        <div className={styles.openToggle}>
-          <p className={styles.toggleTitleOpen}>
-            <ChevronDown />
-            <span>{t('example.firstQuestion')}</span>
-          </p>
-          <p className={styles.toggleBody}>{t('example.firstAnswer')}</p>
+    <section className={styles.example} aria-labelledby="home-steps-title">
+      <h2 id="home-steps-title" className={styles.heading}>
+        {t('steps.heading')}
+      </h2>
+      <figure className={styles.figure} aria-label={t('example.label')}>
+        <div className={styles.source}>
+          <p className={styles.pageTitle}>{t('example.pageTitle')}</p>
+          <ul className={styles.toggles} aria-hidden="true">
+            {CARDS.map((card, index) => (
+              <li key={card.question}>
+                {t(`example.${card.question}`)}
+                {index === 0 && (
+                  <div className={styles.toggleContent}>
+                    <span className={styles.answer}>{t('example.answer')}</span>
+                    <span className={styles.detail}>
+                      {t('example.answerDetail')}
+                    </span>
+                  </div>
+                )}
+              </li>
+            ))}
+          </ul>
         </div>
-        <p className={styles.toggleTitle}>
-          <ChevronRight />
-          <span>{t('example.secondQuestion')}</span>
+        <p id="home-example-mapping" className={styles.explanation}>
+          {t('example.readStep')}
         </p>
-        <p className={styles.toggleTitle}>
-          <ChevronRight />
-          <span>{t('example.thirdQuestion')}</span>
-        </p>
-      </div>
-
-      <div className={styles.read}>
-        <ArrowDown />
-        <p className={styles.readText}>
-          <span className={styles.stepNumber}>2</span>
-          <span>{t('example.readStep')}</span>
-        </p>
-      </div>
-
-      <p className={styles.stepLabel}>
-        <span className={styles.stepNumber}>3</span>
-        {t('example.cardStep')}
-      </p>
-      <div className={styles.card}>
-        <div className={styles.cardMeta}>
+        <table className={styles.table} aria-describedby="home-example-mapping">
+          <caption className={styles.caption}>{t('example.cardStep')}</caption>
+          <thead>
+            <tr>
+              <th scope="col">{t('example.front')}</th>
+              <th scope="col">{t('example.back')}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {CARDS.map((card, index) => (
+              <tr key={card.question}>
+                <th scope="row">{t(`example.${card.question}`)}</th>
+                <td>
+                  <span className={styles.answer}>
+                    {t(`example.${card.answer}`)}
+                  </span>
+                  {index === 0 && (
+                    <span className={styles.detail}>
+                      {t('example.answerDetail')}
+                    </span>
+                  )}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <figcaption className={styles.readout}>
           <span>{t('example.deckName')}</span>
           <span>Basic</span>
-        </div>
-        <p className={styles.cardFront}>{t('example.firstQuestion')}</p>
-        <div className={styles.cardBack}>
-          <p className={styles.cardAnswer}>{t('example.answer')}</p>
-          <p className={styles.cardDetail}>{t('example.answerDetail')}</p>
-        </div>
-      </div>
-      <p className={styles.fileLine}>
-        {t('example.fileLine', {
-          name: t('example.fileName'),
-          count: TOGGLE_COUNT,
-        })}
-      </p>
-    </figure>
+          <span className={styles.fileLine}>
+            {t('example.fileLine', {
+              name: t('example.fileName'),
+              count: CARDS.length,
+            })}
+          </span>
+        </figcaption>
+      </figure>
+      <ol className={styles.steps} role="list">
+        <li>
+          <span className={styles.index} aria-hidden="true">
+            1
+          </span>
+          <h3 className={styles.stepTitle}>{t('steps.drop.title')}</h3>
+        </li>
+        <li>
+          <span className={styles.index} aria-hidden="true">
+            2
+          </span>
+          <h3 className={styles.stepTitle}>{t('steps.build.title')}</h3>
+        </li>
+        <li>
+          <span className={styles.index} aria-hidden="true">
+            3
+          </span>
+          <div>
+            <h3 className={styles.stepTitle}>{t('steps.open.title')}</h3>
+            <IosAppLink placement="home_study_step" copy="study" />
+          </div>
+        </li>
+      </ol>
+    </section>
   );
 }

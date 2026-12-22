@@ -1,14 +1,8 @@
 {
-  "hero": {
-    "headlineNotes": "Deine Notizen rein.",
-    "headlineDeck": "Ein Anki-Stapel raus."
-  },
   "example": {
     "label": "Ein Notion-Toggle wird zu einer Anki-Karte",
-    "notesStep": "Deine Notizen in Notion",
     "pageTitle": "Obere Extremität: Nerven",
     "firstQuestion": "Welcher Nerv versorgt den M. deltoideus?",
-    "firstAnswer": "N. axillaris, Wurzeln C5 und C6. Gefährdet bei einer Fraktur des Collum chirurgicum des Humerus.",
     "secondQuestion": "Welcher Nerv ist bei einer Humerusschaftfraktur gefährdet?",
     "thirdQuestion": "Was versorgt der N. musculocutaneus?",
     "readStep": "2anki liest jedes Toggle: Der Titel ist die Vorderseite, der Inhalt die Rückseite.",
@@ -18,7 +12,11 @@
     "answerDetail": "Wurzeln C5 und C6. Gefährdet bei einer Fraktur des Collum chirurgicum des Humerus.",
     "fileName": "Nerven obere Extremität",
     "fileLine_one": "{{name}}.apkg · {{count}} Karte",
-    "fileLine_other": "{{name}}.apkg · {{count}} Karten"
+    "fileLine_other": "{{name}}.apkg · {{count}} Karten",
+    "front": "Vorderseite",
+    "back": "Rückseite",
+    "secondAnswer": "Nervus radialis",
+    "thirdAnswer": "Die Beugemuskeln des Oberarms"
   },
   "formats": {
     "heading": "Was du hochladen kannst",
@@ -36,16 +34,13 @@
   "steps": {
     "heading": "Wie aus einer Seite ein Stapel wird",
     "drop": {
-      "title": "Notizen hochladen",
-      "body": "Eine Datei von deinem Computer oder Handy. Toggles, Überschriften und Frage-Antwort-Paare zeigen 2anki, wo jede Karte beginnt."
+      "title": "Notizen hochladen"
     },
     "build": {
-      "title": "2anki baut die Karten",
-      "body": "Der Titel eines Toggles wird zur Vorderseite, der Inhalt zur Rückseite. Bilder, Audio und Codeblöcke kommen mit, und Lückentext, Eingabekarten und Multiple Choice funktionieren auch."
+      "title": "2anki baut die Karten"
     },
     "open": {
-      "title": "Stapel in Anki öffnen",
-      "body": "Lade die .apkg herunter und öffne sie in Anki, AnkiDroid oder einem anderen Anki-Client. Die Karten sind bereit zum Lernen."
+      "title": "Stapel in Anki öffnen"
     }
   },
   "plans": {
@@ -99,9 +94,11 @@
     "cancelAnswer": "Ja, mit einem Klick in deinem Konto. Pässe sind eine einmalige Zahlung, da gibt es nichts zu kündigen."
   },
   "final": {
-    "heading": "Mach einen Stapel aus deiner nächsten Vorlesung",
     "body_one": "Ohne Konto bis zu {{count}} Karte pro Umwandlung.",
     "body_other": "Ohne Konto bis zu {{count}} Karten pro Umwandlung.",
     "cta": "Datei umwandeln"
+  },
+  "hero": {
+    "heading": "Anki-Karten aus deinen Notizen erstellen"
   }
 }

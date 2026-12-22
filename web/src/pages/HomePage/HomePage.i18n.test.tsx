@@ -43,22 +43,25 @@ describe('HomePage in German', () => {
 
   it('renders the hero headline in German', () => {
     renderHome();
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
     expect(
       screen.getByRole('heading', {
         level: 1,
-        name: 'Deine Notizen rein. Ein Anki-Stapel raus.',
+        name: 'Anki-Karten aus deinen Notizen erstellen',
       })
     ).toBeInTheDocument();
   });
 
   it('translates the hero line once, with no create-account link after it', () => {
     renderHome();
-    expect(screen.getAllByText(/atomare/)).toHaveLength(1);
+    const subtitle = i18n.t('common:home.hero.subtitle', { lng: 'de' });
+    expect(subtitle).not.toBe(
+      i18n.t('common:home.hero.subtitle', { lng: 'en' })
+    );
+    expect(screen.getAllByText(subtitle)).toHaveLength(1);
     expect(
-      screen.getByText(
-        /sauberes Cloze, atomare Karten, die richtigen Notiztypen/
-      )
-    ).toBeInTheDocument();
+      screen.getByRole('heading', { level: 1 }).nextElementSibling
+    ).toHaveTextContent(subtitle);
     expect(
       screen.queryByRole('link', { name: 'Konto erstellen' })
     ).not.toBeInTheDocument();
@@ -79,12 +82,11 @@ describe('HomePage in German', () => {
         .getAllByRole('heading', { level: 2 })
         .map((heading) => heading.textContent)
     ).toEqual([
-      'Was du hochladen kannst',
       'Wie aus einer Seite ein Stapel wird',
+      'Was du hochladen kannst',
       'Was kostenlos ist und was Bezahlen dazugibt',
       'Auf dem Handy oder in deinem KI-Chat',
       'Was Leute zuerst fragen',
-      'Mach einen Stapel aus deiner nächsten Vorlesung',
       'Beliebte Konvertierungen',
       'Für dein Studium gemacht',
     ]);
@@ -94,6 +96,20 @@ describe('HomePage in German', () => {
     renderHome();
     expect(
       screen.getByText('Nerven obere Extremität.apkg · 3 Karten')
+    ).toBeInTheDocument();
+  });
+
+  it('translates the example table and its answers', () => {
+    renderHome();
+    expect(
+      screen.getByRole('columnheader', { name: 'Vorderseite' })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('columnheader', { name: 'Rückseite' })
+    ).toBeInTheDocument();
+    expect(screen.getByText('Nervus radialis')).toBeInTheDocument();
+    expect(
+      screen.getByText('Die Beugemuskeln des Oberarms')
     ).toBeInTheDocument();
   });
 });

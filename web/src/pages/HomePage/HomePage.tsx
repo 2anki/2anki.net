@@ -15,7 +15,6 @@ import { hasSessionHint } from '../../lib/sessionHint';
 import { saveValueInLocalStorage } from '../../lib/data_layer/saveValueInLocalStorage';
 import { AiChoice } from '../../components/AiChoice/AiChoice';
 import { useSignedOutGiftHelp } from '../../components/AiChoice/useSignedOutGiftHelp';
-import { IosAppLink } from '../../components/IosAppLink/IosAppLink';
 import { ANONYMOUS_CARD_CAP } from '../LimitPage/LimitWall';
 import { HomeExample } from './HomeExample';
 import { HomeFormats } from './HomeFormats';
@@ -32,56 +31,6 @@ const DROP_PANEL_ID = 'home-drop';
 interface HomePageProps {
   setErrorMessage: ErrorHandlerType;
   isLoggedIn: boolean;
-}
-
-const STEPS = ['drop', 'build', 'open'] as const;
-
-function HomeSteps() {
-  const { t } = useTranslation('homepage');
-  return (
-    <section className={styles.section} aria-labelledby="home-steps-title">
-      <div className={styles.container}>
-        <h2 id="home-steps-title" className={styles.sectionTitle}>
-          {t('steps.heading')}
-        </h2>
-        <ol className={styles.steps}>
-          {STEPS.map((step, index) => (
-            <li key={step} className={styles.step}>
-              <span className={styles.stepNumber} aria-hidden="true">
-                {index + 1}
-              </span>
-              <h3 className={styles.stepTitle}>{t(`steps.${step}.title`)}</h3>
-              <p className={styles.stepBody}>{t(`steps.${step}.body`)}</p>
-              {step === 'open' && (
-                <IosAppLink placement="home_study_step" copy="study" />
-              )}
-            </li>
-          ))}
-        </ol>
-      </div>
-    </section>
-  );
-}
-
-function HomeFinal() {
-  const { t } = useTranslation('homepage');
-  return (
-    <section className={styles.section} aria-labelledby="home-final-title">
-      <div className={`${styles.container} ${styles.final}`}>
-        <div className={styles.finalText}>
-          <h2 id="home-final-title" className={styles.sectionTitle}>
-            {t('final.heading')}
-          </h2>
-          <p className={styles.sectionIntro}>
-            {t('final.body', { count: ANONYMOUS_CARD_CAP })}
-          </p>
-        </div>
-        <a href={`#${DROP_PANEL_ID}`} className={styles.primaryLink}>
-          {t('final.cta')}
-        </a>
-      </div>
-    </section>
-  );
 }
 
 export function HomePage({
@@ -130,14 +79,15 @@ export function HomePage({
   return (
     <div className={styles.page}>
       <section className={styles.hero} aria-labelledby="home-hero-title">
-        <div className={styles.heroMain}>
+        <header className={styles.heroHeader}>
           <h1 id="home-hero-title" className={styles.heroTitle}>
-            <span className={styles.heroLine}>{t('hero.headlineNotes')}</span>{' '}
-            <span className={styles.heroLine}>{t('hero.headlineDeck')}</span>
+            {t('hero.heading')}
           </h1>
           <p className={styles.heroSubtitle}>
             {t('common:home.hero.subtitle')}
           </p>
+        </header>
+        <div className={styles.heroGrid}>
           <div id={DROP_PANEL_ID} className={styles.dropPanel} tabIndex={-1}>
             <AiGiftUploadCard signedIn={false} aiChosen={aiOn} frame="host">
               {(holdChosenFiles) => (
@@ -149,26 +99,31 @@ export function HomePage({
                 />
               )}
             </AiGiftUploadCard>
-            {aiChoiceShown && (
-              <div className={styles.claudeChoice}>
+            <div className={styles.claudeChoice}>
+              {aiChoiceShown && (
                 <AiChoice
                   aiOn={aiChoiceOn}
                   onChange={setAi}
                   giftHelp={giftHelp}
                 />
-              </div>
-            )}
+              )}
+            </div>
           </div>
+          <HomeExample />
         </div>
-        <HomeExample />
       </section>
-
       <HomeFormats />
-      <HomeSteps />
       <HomePlans pricesEnabled={signedOutKnown} />
       <HomeElsewhere />
       <HomeFaq />
-      <HomeFinal />
+      <div className={`${styles.container} ${styles.returnRow}`}>
+        <a href={`#${DROP_PANEL_ID}`} className={styles.textLink}>
+          {t('final.cta')}
+        </a>
+        <p className={styles.returnNote}>
+          {t('final.body', { count: ANONYMOUS_CARD_CAP })}
+        </p>
+      </div>
       <HomeLinks />
     </div>
   );

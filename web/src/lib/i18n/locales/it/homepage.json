@@ -1,14 +1,8 @@
 {
-  "hero": {
-    "headlineNotes": "Dentro i tuoi appunti.",
-    "headlineDeck": "Fuori un mazzo Anki."
-  },
   "example": {
     "label": "Un toggle di Notion che diventa una carta Anki",
-    "notesStep": "I tuoi appunti in Notion",
     "pageTitle": "Arto superiore: nervi",
     "firstQuestion": "Quale nervo innerva il deltoide?",
-    "firstAnswer": "Nervo ascellare, radici C5 e C6. A rischio in una frattura del collo chirurgico dell'omero.",
     "secondQuestion": "Quale nervo è a rischio in una frattura della diafisi omerale?",
     "thirdQuestion": "Cosa innerva il nervo muscolocutaneo?",
     "readStep": "2anki legge ogni toggle: il titolo è il fronte, il contenuto è il retro.",
@@ -18,7 +12,11 @@
     "answerDetail": "Radici C5 e C6. A rischio in una frattura del collo chirurgico dell'omero.",
     "fileName": "Nervi dell'arto superiore",
     "fileLine_one": "{{name}}.apkg · {{count}} carta",
-    "fileLine_other": "{{name}}.apkg · {{count}} carte"
+    "fileLine_other": "{{name}}.apkg · {{count}} carte",
+    "front": "Fronte",
+    "back": "Retro",
+    "secondAnswer": "Nervo radiale",
+    "thirdAnswer": "I muscoli flessori del braccio"
   },
   "formats": {
     "heading": "Cosa puoi caricare",
@@ -36,16 +34,13 @@
   "steps": {
     "heading": "Come una pagina diventa un mazzo",
     "drop": {
-      "title": "Carica i tuoi appunti",
-      "body": "Un file dal computer o dal telefono. Toggle, titoli e coppie domanda e risposta dicono a 2anki dove inizia ogni carta."
+      "title": "Carica i tuoi appunti"
     },
     "build": {
-      "title": "2anki crea le carte",
-      "body": "Il titolo di un toggle diventa il fronte e il contenuto il retro. Immagini, audio e blocchi di codice vengono inclusi, e funzionano anche cloze, risposte digitate e scelta multipla."
+      "title": "2anki crea le carte"
     },
     "open": {
-      "title": "Apri il mazzo in Anki",
-      "body": "Scarica il .apkg e aprilo in Anki, AnkiDroid o qualsiasi client Anki. Le carte sono pronte per il ripasso."
+      "title": "Apri il mazzo in Anki"
     }
   },
   "plans": {
@@ -99,9 +94,11 @@
     "cancelAnswer": "Sì, con un clic dal tuo account. I pass sono un pagamento unico, quindi non c'è niente da annullare."
   },
   "final": {
-    "heading": "Crea un mazzo dalla tua prossima lezione",
     "body_one": "Senza account, fino a {{count}} carta per conversione.",
     "body_other": "Senza account, fino a {{count}} carte per conversione.",
     "cta": "Converti un file"
+  },
+  "hero": {
+    "heading": "Crea carte Anki dai tuoi appunti"
   }
 }

@@ -199,7 +199,7 @@ describe('HomePage (anonymous)', () => {
     expect(
       screen.getByRole('heading', {
         level: 1,
-        name: 'Your notes in. An Anki deck out.',
+        name: 'Make Anki cards from your notes',
       })
     ).toBeInTheDocument();
   });

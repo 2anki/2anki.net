@@ -1,14 +1,8 @@
 {
-  "hero": {
-    "headlineNotes": "Entran tus apuntes.",
-    "headlineDeck": "Sale un mazo de Anki."
-  },
   "example": {
     "label": "Un toggle de Notion que se convierte en una tarjeta de Anki",
-    "notesStep": "Tus apuntes en Notion",
     "pageTitle": "Miembro superior: nervios",
     "firstQuestion": "¿Qué nervio inerva el deltoides?",
-    "firstAnswer": "Nervio axilar, raíces C5 y C6. En riesgo en una fractura del cuello quirúrgico del húmero.",
     "secondQuestion": "¿Qué nervio está en riesgo en una fractura de la diáfisis humeral?",
     "thirdQuestion": "¿Qué inerva el nervio musculocutáneo?",
     "readStep": "2anki lee cada toggle: el título es el anverso y lo que hay dentro es el reverso.",
@@ -18,7 +12,11 @@
     "answerDetail": "Raíces C5 y C6. En riesgo en una fractura del cuello quirúrgico del húmero.",
     "fileName": "Nervios del miembro superior",
     "fileLine_one": "{{name}}.apkg · {{count}} tarjeta",
-    "fileLine_other": "{{name}}.apkg · {{count}} tarjetas"
+    "fileLine_other": "{{name}}.apkg · {{count}} tarjetas",
+    "front": "Anverso",
+    "back": "Reverso",
+    "secondAnswer": "Nervio radial",
+    "thirdAnswer": "Los músculos flexores del brazo"
   },
   "formats": {
     "heading": "Lo que puedes subir",
@@ -36,16 +34,13 @@
   "steps": {
     "heading": "Cómo una página se convierte en un mazo",
     "drop": {
-      "title": "Sube tus apuntes",
-      "body": "Un archivo de tu ordenador o tu móvil. Los toggles, los encabezados y los pares de pregunta y respuesta le indican a 2anki dónde empieza cada tarjeta."
+      "title": "Sube tus apuntes"
     },
     "build": {
-      "title": "2anki crea las tarjetas",
-      "body": "El título de un toggle se convierte en el anverso y lo de dentro en el reverso. Las imágenes, el audio y los bloques de código se conservan, y también funcionan cloze, respuestas escritas y opción múltiple."
+      "title": "2anki crea las tarjetas"
     },
     "open": {
-      "title": "Abre el mazo en Anki",
-      "body": "Descarga el .apkg y ábrelo en Anki, AnkiDroid o cualquier cliente de Anki. Las tarjetas están listas para repasar."
+      "title": "Abre el mazo en Anki"
     }
   },
   "plans": {
@@ -99,9 +94,11 @@
     "cancelAnswer": "Sí, con un clic desde tu cuenta. Los pases son un solo pago, así que no hay nada que cancelar."
   },
   "final": {
-    "heading": "Haz un mazo con tu próxima clase",
     "body_one": "Sin cuenta, hasta {{count}} tarjeta por conversión.",
     "body_other": "Sin cuenta, hasta {{count}} tarjetas por conversión.",
     "cta": "Convertir un archivo"
+  },
+  "hero": {
+    "heading": "Crea tarjetas de Anki a partir de tus apuntes"
   }
 }

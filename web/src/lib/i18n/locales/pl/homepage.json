@@ -1,14 +1,8 @@
 {
-  "hero": {
-    "headlineNotes": "Wrzucasz notatki.",
-    "headlineDeck": "Dostajesz talię Anki."
-  },
   "example": {
     "label": "Toggle z Notion zamieniony w fiszkę Anki",
-    "notesStep": "Twoje notatki w Notion",
     "pageTitle": "Kończyna górna: nerwy",
     "firstQuestion": "Który nerw unerwia mięsień naramienny?",
-    "firstAnswer": "Nerw pachowy, korzenie C5 i C6. Zagrożony przy złamaniu szyjki chirurgicznej kości ramiennej.",
     "secondQuestion": "Który nerw jest zagrożony przy złamaniu trzonu kości ramiennej?",
     "thirdQuestion": "Co unerwia nerw mięśniowo-skórny?",
     "readStep": "2anki czyta każdy toggle: tytuł to przód, a zawartość to tył.",
@@ -20,7 +14,11 @@
     "fileLine_one": "{{name}}.apkg · {{count}} fiszka",
     "fileLine_few": "{{name}}.apkg · {{count}} fiszki",
     "fileLine_many": "{{name}}.apkg · {{count}} fiszek",
-    "fileLine_other": "{{name}}.apkg · {{count}} fiszki"
+    "fileLine_other": "{{name}}.apkg · {{count}} fiszki",
+    "front": "Przód",
+    "back": "Tył",
+    "secondAnswer": "Nerw promieniowy",
+    "thirdAnswer": "Mięśnie zginacze ramienia"
   },
   "formats": {
     "heading": "Co możesz wgrać",
@@ -38,16 +36,13 @@
   "steps": {
     "heading": "Jak strona staje się talią",
     "drop": {
-      "title": "Wgraj notatki",
-      "body": "Plik z komputera lub telefonu. Toggle, nagłówki oraz pary pytanie i odpowiedź pokazują 2anki, gdzie zaczyna się każda fiszka."
+      "title": "Wgraj notatki"
     },
     "build": {
-      "title": "2anki tworzy fiszki",
-      "body": "Tytuł toggle staje się przodem, a jego zawartość tyłem. Obrazy, dźwięk i bloki kodu przechodzą razem z nimi, a luki, wpisywane odpowiedzi i pytania wielokrotnego wyboru też działają."
+      "title": "2anki tworzy fiszki"
     },
     "open": {
-      "title": "Otwórz talię w Anki",
-      "body": "Pobierz plik .apkg i otwórz go w Anki, AnkiDroid lub dowolnym kliencie Anki. Fiszki są gotowe do powtórek."
+      "title": "Otwórz talię w Anki"
     }
   },
   "plans": {
@@ -105,11 +100,13 @@
     "cancelAnswer": "Tak, jednym kliknięciem na koncie. Passy to jednorazowa płatność, więc nie ma czego anulować."
   },
   "final": {
-    "heading": "Zrób talię z następnego wykładu",
     "body_one": "Bez konta do {{count}} fiszki na konwersję.",
     "body_few": "Bez konta do {{count}} fiszek na konwersję.",
     "body_many": "Bez konta do {{count}} fiszek na konwersję.",
     "body_other": "Bez konta do {{count}} fiszki na konwersję.",
     "cta": "Konwertuj plik"
+  },
+  "hero": {
+    "heading": "Twórz fiszki Anki ze swoich notatek"
   }
 }

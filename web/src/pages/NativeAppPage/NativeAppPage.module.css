@@ -1,21 +1,21 @@
 .page {
-  composes: page from '../HomePage/HomePage.module.css';
+  composes: page from './NativeAppLayout.module.css';
 }
 
 .hero {
-  composes: hero from '../HomePage/HomePage.module.css';
+  composes: hero from './NativeAppLayout.module.css';
 }
 
 .heroMain {
-  composes: heroMain from '../HomePage/HomePage.module.css';
+  composes: heroMain from './NativeAppLayout.module.css';
 }
 
 .heroTitle {
-  composes: heroTitle from '../HomePage/HomePage.module.css';
+  composes: heroTitle from './NativeAppLayout.module.css';
 }
 
 .heroSubtitle {
-  composes: heroSubtitle from '../HomePage/HomePage.module.css';
+  composes: heroSubtitle from './NativeAppLayout.module.css';
 }
 
 .heroMain {
@@ -113,71 +113,71 @@
 }
 
 .section {
-  composes: section from '../HomePage/HomePage.module.css';
+  composes: section from './NativeAppLayout.module.css';
 }
 
 .sectionAlt {
-  composes: section sectionAlt from '../HomePage/HomePage.module.css';
+  composes: section sectionAlt from './NativeAppLayout.module.css';
 }
 
 .container {
-  composes: container from '../HomePage/HomePage.module.css';
+  composes: container from './NativeAppLayout.module.css';
 }
 
 .split {
-  composes: container split from '../HomePage/HomePage.module.css';
+  composes: container split from './NativeAppLayout.module.css';
 }
 
 .sectionTitle {
-  composes: sectionTitle from '../HomePage/HomePage.module.css';
+  composes: sectionTitle from './NativeAppLayout.module.css';
 }
 
 .splitTitle {
-  composes: sectionTitle splitLead from '../HomePage/HomePage.module.css';
+  composes: sectionTitle splitLead from './NativeAppLayout.module.css';
 }
 
 .featureList {
-  composes: formatList from '../HomePage/HomePage.module.css';
+  composes: formatList from './NativeAppLayout.module.css';
 }
 
 .featureRow {
-  composes: formatRow from '../HomePage/HomePage.module.css';
+  composes: formatRow from './NativeAppLayout.module.css';
 }
 
 .featureName {
-  composes: formatName from '../HomePage/HomePage.module.css';
+  composes: formatName from './NativeAppLayout.module.css';
 }
 
 .featureDetail {
-  composes: formatDetail from '../HomePage/HomePage.module.css';
+  composes: formatDetail from './NativeAppLayout.module.css';
 }
 
 .steps {
-  composes: steps from '../HomePage/HomePage.module.css';
+  composes: steps from './NativeAppLayout.module.css';
 }
 
 .step {
-  composes: step from '../HomePage/HomePage.module.css';
+  composes: step from './NativeAppLayout.module.css';
 }
 
 .stepNumber {
-  composes: stepNumber from '../HomePage/HomePage.module.css';
+  composes: stepNumber from './NativeAppLayout.module.css';
 }
 
 .stepTitle {
-  composes: stepTitle from '../HomePage/HomePage.module.css';
+  composes: stepTitle from './NativeAppLayout.module.css';
 }
 
 .stepBody {
-  composes: stepBody from '../HomePage/HomePage.module.css';
+  composes: stepBody from './NativeAppLayout.module.css';
 }
 
 .faqList {
-  composes: faqList from '../HomePage/HomePage.module.css';
+  composes: faqList from './NativeAppLayout.module.css';
 }
 
 .final {
-  composes: container final from '../HomePage/HomePage.module.css';
+  composes: container final from './NativeAppLayout.module.css';
 }
 
 .phoneGallery {

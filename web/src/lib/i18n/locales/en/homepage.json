@@ -1,14 +1,8 @@
 {
-  "hero": {
-    "headlineNotes": "Your notes in.",
-    "headlineDeck": "An Anki deck out."
-  },
   "example": {
     "label": "A Notion toggle turning into an Anki card",
-    "notesStep": "Your notes in Notion",
     "pageTitle": "Upper limb: nerves",
     "firstQuestion": "Which nerve supplies the deltoid?",
-    "firstAnswer": "Axillary nerve, roots C5 and C6. At risk in a fracture of the surgical neck of the humerus.",
     "secondQuestion": "Which nerve is at risk in a midshaft humerus fracture?",
     "thirdQuestion": "What does the musculocutaneous nerve supply?",
     "readStep": "2anki reads each toggle: the title is the front, what is inside is the back.",
@@ -18,7 +12,11 @@
     "answerDetail": "Roots C5 and C6. At risk in a fracture of the surgical neck of the humerus.",
     "fileName": "Upper limb nerves",
     "fileLine_one": "{{name}}.apkg · {{count}} card",
-    "fileLine_other": "{{name}}.apkg · {{count}} cards"
+    "fileLine_other": "{{name}}.apkg · {{count}} cards",
+    "front": "Front",
+    "back": "Back",
+    "secondAnswer": "Radial nerve",
+    "thirdAnswer": "The flexor muscles of the upper arm"
   },
   "formats": {
     "heading": "What you can drop in",
@@ -36,16 +34,13 @@
   "steps": {
     "heading": "How a page becomes a deck",
     "drop": {
-      "title": "Drop your notes",
-      "body": "A file from your computer or phone. Toggles, headings, and question and answer pairs tell 2anki where each card starts."
+      "title": "Drop your notes"
     },
     "build": {
-      "title": "2anki builds the cards",
-      "body": "A toggle's title becomes the front and what is inside becomes the back. Images, audio, and code blocks come along, and cloze, typed answers, and multiple choice work too."
+      "title": "2anki builds the cards"
     },
     "open": {
-      "title": "Open the deck in Anki",
-      "body": "Download the .apkg and open it in Anki, AnkiDroid, or any Anki client. The cards are ready to review."
+      "title": "Open the deck in Anki"
     }
   },
   "plans": {
@@ -99,9 +94,11 @@
     "cancelAnswer": "Yes, in one click from your account. Passes are one payment, so there is nothing to cancel."
   },
   "final": {
-    "heading": "Make a deck from your next lecture",
     "body_one": "No account needed for up to {{count}} card per conversion.",
     "body_other": "No account needed for up to {{count}} cards per conversion.",
     "cta": "Convert a file"
+  },
+  "hero": {
+    "heading": "Make Anki cards from your notes"
   }
 }

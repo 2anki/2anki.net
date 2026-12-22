@@ -1,14 +1,8 @@
 {
-  "hero": {
-    "headlineNotes": "Je aantekeningen erin.",
-    "headlineDeck": "Een Anki-deck eruit."
-  },
   "example": {
     "label": "Een Notion-toggle die een Anki-kaart wordt",
-    "notesStep": "Je aantekeningen in Notion",
     "pageTitle": "Bovenste extremiteit: zenuwen",
     "firstQuestion": "Welke zenuw innerveert de deltaspier?",
-    "firstAnswer": "Nervus axillaris, wortels C5 en C6. Kwetsbaar bij een fractuur van het collum chirurgicum van de humerus.",
     "secondQuestion": "Welke zenuw is kwetsbaar bij een humerusschachtfractuur?",
     "thirdQuestion": "Wat innerveert de nervus musculocutaneus?",
     "readStep": "2anki leest elke toggle: de titel is de voorkant, de inhoud de achterkant.",
@@ -18,7 +12,11 @@
     "answerDetail": "Wortels C5 en C6. Kwetsbaar bij een fractuur van het collum chirurgicum van de humerus.",
     "fileName": "Zenuwen bovenste extremiteit",
     "fileLine_one": "{{name}}.apkg · {{count}} kaart",
-    "fileLine_other": "{{name}}.apkg · {{count}} kaarten"
+    "fileLine_other": "{{name}}.apkg · {{count}} kaarten",
+    "front": "Voorkant",
+    "back": "Achterkant",
+    "secondAnswer": "Nervus radialis",
+    "thirdAnswer": "De buigspieren van de bovenarm"
   },
   "formats": {
     "heading": "Wat je kunt uploaden",
@@ -36,16 +34,13 @@
   "steps": {
     "heading": "Hoe een pagina een deck wordt",
     "drop": {
-      "title": "Upload je aantekeningen",
-      "body": "Een bestand van je computer of telefoon. Toggles, koppen en vraag-en-antwoordparen laten 2anki zien waar elke kaart begint."
+      "title": "Upload je aantekeningen"
     },
     "build": {
-      "title": "2anki maakt de kaarten",
-      "body": "De titel van een toggle wordt de voorkant en de inhoud de achterkant. Afbeeldingen, audio en codeblokken gaan mee, en cloze, getypte antwoorden en meerkeuze werken ook."
+      "title": "2anki maakt de kaarten"
     },
     "open": {
-      "title": "Open het deck in Anki",
-      "body": "Download de .apkg en open hem in Anki, AnkiDroid of een andere Anki-client. De kaarten zijn klaar om te leren."
+      "title": "Open het deck in Anki"
     }
   },
   "plans": {
@@ -99,9 +94,11 @@
     "cancelAnswer": "Ja, met één klik vanuit je account. Passes zijn een eenmalige betaling, dus er valt niets op te zeggen."
   },
   "final": {
-    "heading": "Maak een deck van je volgende college",
     "body_one": "Zonder account tot {{count}} kaart per conversie.",
     "body_other": "Zonder account tot {{count}} kaarten per conversie.",
     "cta": "Bestand converteren"
+  },
+  "hero": {
+    "heading": "Maak Anki-kaarten van je aantekeningen"
   }
 }
