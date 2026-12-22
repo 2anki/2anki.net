@@ -587,7 +587,9 @@ describe('NotionSubscriptions sync copy', () => {
     );
 
     expect(
-      await screen.findByText(/needs a decision\. see banner above/i)
+      await screen.findByText(
+        /needs a decision\. review it in the banner above/i
+      )
     ).toBeInTheDocument();
   });
 
@@ -821,7 +823,9 @@ describe('NotionSubscriptions sync copy', () => {
 
     await waitFor(() =>
       expect(
-        screen.getByText(/anki client offline\. will retry next tick/i)
+        screen.getByText(
+          /anki isn't connected\. we'll try again in a few minutes/i
+        )
       ).toBeInTheDocument()
     );
     expect(screen.queryByText(/last check failed/i)).not.toBeInTheDocument();

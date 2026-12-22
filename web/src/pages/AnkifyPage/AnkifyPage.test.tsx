@@ -204,9 +204,7 @@ describe('AnkifySetupPage', () => {
     btn.click();
 
     expect(
-      await screen.findByText(
-        /anki couldn't start, usually a temporary infra issue/i
-      )
+      await screen.findByText(/anki couldn't start\. try again in a moment/i)
     ).toBeInTheDocument();
   });
 

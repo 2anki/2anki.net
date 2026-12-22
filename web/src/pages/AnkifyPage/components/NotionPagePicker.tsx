@@ -76,9 +76,7 @@ export default function NotionPagePicker({
         <p className={styles.pickerStatus}>{t('pagePicker.looking')}</p>
       )}
       {error != null && (
-        <p className={sharedStyles.helpDanger}>
-          {t('pagePicker.loadError', { error })}
-        </p>
+        <p className={sharedStyles.helpDanger}>{t('pagePicker.loadError')}</p>
       )}
 
       {(() => {

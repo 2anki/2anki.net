@@ -210,7 +210,9 @@ describe('EditorPage (edit)', () => {
   it('shows a not-found message when the id is missing', async () => {
     vi.spyOn(templatesApi, 'getDefaultNoteTypes').mockResolvedValue([]);
     renderEditor('edit', '/templates/edit/missing-id');
-    expect(await screen.findByText(/template not found/i)).toBeInTheDocument();
+    expect(
+      await screen.findByText(/this note type no longer exists/i)
+    ).toBeInTheDocument();
   });
 
   it('loads a starter that lives only in the official set', async () => {
@@ -324,6 +326,21 @@ describe('EditorPage chat (modify path)', () => {
     expect(modifySpy).toHaveBeenCalledTimes(2);
     expect(modifySpy.mock.calls[0][1]).toBe('add a hint field');
     expect(modifySpy.mock.calls[1][1]).toBe('add a hint field');
+  });
+
+  it('does not show the raw error text when Claude fails', async () => {
+    vi.spyOn(templatesApi, 'aiModifyNoteType').mockRejectedValueOnce(
+      new Error('upstream 502 raw detail')
+    );
+
+    const input = await openChatReady();
+    fireEvent.change(input, { target: { value: 'add a hint field' } });
+    fireEvent.click(screen.getByRole('button', { name: /^send$/i }));
+
+    expect(
+      await screen.findByText(/claude didn't answer/i)
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/upstream 502 raw detail/i)).toBeNull();
   });
 
   it('replaces the Ask Claude rail with the upgrade panel for a free user', async () => {

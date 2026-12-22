@@ -238,9 +238,7 @@ export default function ReviewDataExport({ backend }: Props) {
     }
     return (
       <p role="alert" className={sharedStyles.helpDanger}>
-        {t('export.updateError', {
-          error: (exportMutation.error as Error).message,
-        })}
+        {t('export.updateError')}
       </p>
     );
   };
@@ -361,9 +359,7 @@ export default function ReviewDataExport({ backend }: Props) {
         <p className={styles.trackerStepHint}>{t('export.confirmHint')}</p>
         {createTracker.isError && (
           <p role="alert" className={sharedStyles.helpDanger}>
-            {t('export.createError', {
-              error: (createTracker.error as Error).message,
-            })}
+            {t('export.createError')}
           </p>
         )}
         <div className={styles.trackerStepActions}>

@@ -160,9 +160,9 @@ describe('TemplatesPage', () => {
     renderPage();
 
     expect(
-      await screen.findByText(/could not load note types/i)
+      await screen.findByText(/couldn't load your note types/i)
     ).toBeInTheDocument();
-    expect(screen.getByText(/network down/i)).toBeInTheDocument();
+    expect(screen.queryByText(/network down/i)).not.toBeInTheDocument();
   });
 
   it('shows an empty state when no starters are returned', async () => {
@@ -207,7 +207,10 @@ describe('TemplatesPage', () => {
     });
     fireEvent.click(button);
 
-    expect(await screen.findByText(/wasm missing/i)).toBeInTheDocument();
+    expect(
+      await screen.findByText(/could not generate \.apkg/i)
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/wasm missing/i)).not.toBeInTheDocument();
   });
 
   it('opens a preview dialog when the name is clicked', async () => {
