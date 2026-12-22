@@ -82,6 +82,32 @@ export function branchedListPage(depth: number): string {
   return page(`<h1>Notes</h1>${branchedList(depth, '')}`);
 }
 
+function imageToggleChainPage(depth: number): string {
+  let body = '<p>deepest <img src="x.png"></p>';
+  for (let level = depth; level > 0; level--) {
+    body = `<ul class="toggle"><li><details open=""><summary>Level ${level} <img src="x.png"></summary><div class="indented">${body}</div></details></li></ul>`;
+  }
+  return page(body);
+}
+
+function imageBranchedList(depth: number, path: string): string {
+  if (depth === 0) {
+    return '';
+  }
+  const tag = depth % 2 === 0 ? 'ol' : 'ul';
+  const items = ['a', 'b']
+    .map(
+      (branch) =>
+        `<li>Point ${path}${branch} <img src="x.png">${imageBranchedList(depth - 1, `${path}${branch}`)}</li>`
+    )
+    .join('');
+  return `<${tag}>${items}</${tag}>`;
+}
+
+function imageBranchedListPage(depth: number): string {
+  return page(`<h1>Notes</h1>${imageBranchedList(depth, '')}`);
+}
+
 export const LIST_FALLBACK_CASES: {
   name: string;
   html: () => string;
@@ -109,6 +135,16 @@ export const LIST_FALLBACK_CASES: {
     html: () => alternatingListChainPage(depth),
     settings: {},
   })),
+  ...[4, 32].map((depth) => ({
+    name: `toggle chain of depth ${depth} with images, cherry pick with no cherry`,
+    html: () => imageToggleChainPage(depth),
+    settings: { cherry: 'true' },
+  })),
+  {
+    name: 'branched lists of depth 4 with images',
+    html: () => imageBranchedListPage(4),
+    settings: {},
+  },
   {
     name: 'menu chain of depth 6',
     html: () => menuChainPage(6),

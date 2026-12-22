@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import fs from 'fs';
 import path from 'path';
 import { vi } from 'vitest';
@@ -91,6 +92,28 @@ describe('the unclassified list fallback on deeply nested lists', () => {
       expect(fallbackNotes(toggleChainPage(depth))).toHaveLength(expected);
     }
   );
+
+  it('keeps the cards main made for lists and items up to 32 deep on a chain 40 deep, in the same order', () => {
+    const mainKept = JSON.parse(
+      fs.readFileSync(
+        path.join(
+          __dirname,
+          '__fixtures__',
+          'listFallback-depth40-golden.json'
+        ),
+        'utf8'
+      )
+    );
+    const kept = fallbackNotes(toggleChainPage(40)).map((note) => ({
+      name: note.name,
+      back: note.back,
+    }));
+
+    expect(kept).toHaveLength(mainKept.keptCount);
+    expect(
+      createHash('sha256').update(JSON.stringify(kept)).digest('hex')
+    ).toBe(mainKept.keptSha256);
+  });
 
   it('keeps items deeper than 32 lists inside the card of the item that holds them', () => {
     const fronts = fallbackNotes(toggleChainPage(40)).map((note) => note.name);

@@ -94,5 +94,17 @@
   "branched lists of depth 4 with indented bullets off": {
     "cardCount": 10,
     "deckInfoSha256": "d561fa6554d87c2e42107f7e2a10a4dcaa3d2269f1e9e59e60109be48985bfba"
+  },
+  "toggle chain of depth 4 with images, cherry pick with no cherry": {
+    "cardCount": 11,
+    "deckInfoSha256": "d120c5c31488c49f0dce2110d6136b4bca1a4262936cacb4d1aa9d90194ec5ca"
+  },
+  "toggle chain of depth 32 with images, cherry pick with no cherry": {
+    "cardCount": 529,
+    "deckInfoSha256": "9629ec3072631e382d0c12686552d70d8c0e6b6ba8307a7f24c78a5278015a4b"
+  },
+  "branched lists of depth 4 with images": {
+    "cardCount": 4,
+    "deckInfoSha256": "ef24a7fd10a50be19f1456ffd7464d1a0820023a8b11db99e908b02c6d7ed358"
   }
 }

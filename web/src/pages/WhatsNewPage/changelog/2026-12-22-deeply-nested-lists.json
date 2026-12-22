@@ -2,5 +2,5 @@
   "id": "2026-12-22-deeply-nested-lists",
   "date": "2026-12-22",
   "type": "fix",
-  "title": "Uploaded pages with lists or toggles nested hundreds of levels deep convert instead of running out of memory"
+  "title": "Lists and toggles nested more than 32 levels deep now convert, with the deeper text kept in the card at level 32"
 }

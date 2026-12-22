@@ -3060,15 +3060,19 @@ export class DeckParser {
       itemHtml.set(item, html);
       return html;
     };
+    const makesCardPerList = (item: Element): boolean =>
+      listDepth(item) <= MAX_LIST_FALLBACK_DEPTH &&
+      itemDepth(item) <= MAX_LIST_FALLBACK_DEPTH;
+    const isTopItemPastCap = (item: Element, list: Element): boolean =>
+      itemDepth(item) === 1 &&
+      listDepth(item) > MAX_LIST_FALLBACK_DEPTH &&
+      listDepth(list) === MAX_LIST_FALLBACK_DEPTH;
     lists.forEach((list) => {
       if (disableIndentedBullets) {
         cards.push(new Note(dom(list).html() ?? '', ''));
       } else if (listDepth(list) <= MAX_LIST_FALLBACK_DEPTH) {
         for (const child of dom(list).find('li')) {
-          if (
-            listDepth(child) <= MAX_LIST_FALLBACK_DEPTH &&
-            itemDepth(child) <= MAX_LIST_FALLBACK_DEPTH
-          ) {
+          if (makesCardPerList(child) || isTopItemPastCap(child, list)) {
             cards.push(new Note(htmlOfItem(child), ''));
           }
         }
