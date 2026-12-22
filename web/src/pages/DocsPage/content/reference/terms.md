@@ -44,3 +44,11 @@ We grant you a limited license to access and make personal use of this website. 
 If you are an owner of an account on this website, you are solely responsible for maintaining the confidentiality of your private user details (username and password). You are responsible for all activities that occur under your account or password.
 
 We reserve all rights to terminate accounts, edit or remove content and cancel orders in their sole discretion.
+
+## Legal notice
+
+2anki.net is operated by Lær Smart AS, a Norwegian private limited company.
+
+- Organisation number: 933 898 253
+- Business address: c/o Alexander Alemayhu, Bukken Bruses vei 3, 0851 Oslo, Norway
+- Email: [support@2anki.net](mailto:support@2anki.net)
