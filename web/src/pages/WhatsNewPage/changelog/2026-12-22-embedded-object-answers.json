@@ -1,0 +1,6 @@
+{
+  "id": "2026-12-22-embedded-object-answers",
+  "date": "2026-12-22",
+  "type": "fix",
+  "title": "Answers that are only an embedded file keep it on the back of the card in uploaded HTML"
+}

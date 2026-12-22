@@ -1,6 +1,0 @@
-{
-  "id": "2026-12-20-toggle-setting-unwrapped-toggles",
-  "date": "2026-12-20",
-  "type": "fix",
-  "title": "Toggles inside an answer follow your open or closed toggle setting in plain HTML files and newer Notion exports"
-}
