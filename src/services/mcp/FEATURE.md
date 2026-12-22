@@ -48,3 +48,7 @@ The limit message is split by user id parity (`connectorArmFor` in `src/lib/mcp/
 - The delivered deck keeps its subdecks for the cards it holds.
 - Every card is saved for a plan as a card list (`subdeckCardList.ts`) with its subdeck, as a flat deck's source is. Saving is best effort: when it fails, the cards that fit are still delivered and the message says the rest could not be saved. With no free cards left the whole list is saved and nothing is built, and a failed save refuses the deck as before.
 - A plan claim builds the full deck from that list with the create_deck builder, so its subdecks come back as they were asked for. Only a plan hold the connector saved (`source = 'mcp'`) under the card list filename is built this way; any other hold goes through the upload pipeline whatever its filename. The card list takes at most the create_deck card limit (`createDeckCardLimit.ts`).
+
+### HTML in create_deck cards
+
+- Cards are written as markdown and rendered by `src/lib/markdown.ts`, which escapes raw HTML except for a closed set. Bare formatting tags (`b`, `br`, `code` and the rest of `CARD_SAFE_TAGS`), `img` with `src` and `alt`, and `div`, `p`, `span` and `pre` render (#5812). The last four keep only the attributes `sanitizeCardHtml` allows (`class`, `style`, `dir`, `lang`); event handlers and every other tag, `script` included, stay escaped. Markup inside inline code or a fenced code block stays text. The same renderer serves markdown uploads on the web and in the app, so they get the same rendering.

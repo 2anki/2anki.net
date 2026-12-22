@@ -399,6 +399,87 @@ describe('markdownToHTML', () => {
     });
   });
 
+  describe('styled div, p, span and pre tags (regression: #5812)', () => {
+    it.each(['div', 'p', 'span', 'pre'])(
+      'restores a styled %s instead of escaping it into text',
+      (tag) => {
+        const result = markdownToHTML(
+          `<${tag} style='color:red'>styled</${tag}>`
+        );
+        expect(result).toContain(`<${tag} style="color:red">styled</${tag}>`);
+        expect(result).not.toContain(`&lt;${tag}`);
+        expect(result).not.toContain(`&lt;/${tag}`);
+      }
+    );
+
+    it('restores a bare tag with no attributes', () => {
+      const result = markdownToHTML('<div>plain</div>');
+      expect(result).toContain('<div>plain</div>');
+    });
+
+    it('keeps class, dir and lang and drops event handlers and other attributes', () => {
+      const result = markdownToHTML(
+        '<span class="hint" dir="rtl" lang="ar" id="x" onmouseover="alert(1)" style="color:red">t</span>'
+      );
+      expect(result).toContain(
+        '<span class="hint" dir="rtl" lang="ar" style="color:red">t</span>'
+      );
+      expect(result).not.toContain('onmouseover');
+      expect(result).not.toContain('id="x"');
+    });
+
+    it('drops an unquoted event handler', () => {
+      const result = markdownToHTML('<div onclick=alert(1)>t</div>');
+      expect(result).toContain('<div>t</div>');
+      expect(result).not.toContain('onclick');
+    });
+
+    it('cannot break out of the style value into a new attribute', () => {
+      const result = markdownToHTML(
+        '<span style=\'color:red" onclick="alert(1)\'>t</span>'
+      );
+      expect(result).toContain(
+        '<span style="color:red&quot; onclick=&quot;alert(1)">t</span>'
+      );
+      expect(result).not.toContain('onclick="');
+    });
+
+    it('still escapes a script next to a styled tag', () => {
+      const result = markdownToHTML(
+        '<div style="color:red">a</div><script>alert(1)</script>'
+      );
+      expect(result).toContain('<div style="color:red">a</div>');
+      expect(result).not.toContain('<script');
+      expect(result).toContain('&lt;script&gt;');
+    });
+
+    it('does not restore a tag that merely starts with an allowed name', () => {
+      const result = markdownToHTML(
+        '<divider>a</divider><preview>b</preview><spanner>c</spanner>'
+      );
+      expect(result).not.toMatch(/<(divider|preview|spanner)/);
+      expect(result).toContain('&lt;divider&gt;');
+    });
+
+    it('keeps markup written inside inline code as text', () => {
+      const result = markdownToHTML('Use `<div style="color:red">` here');
+      expect(result).toContain(
+        '<code>&lt;div style=&quot;color:red&quot;&gt;</code>'
+      );
+    });
+
+    it('keeps markup written inside a fenced code block as text', () => {
+      const result = markdownToHTML('```\n<span>x</span>\n```');
+      expect(result).toContain('&lt;span&gt;x&lt;/span&gt;');
+      expect(result).not.toContain('<span>');
+    });
+
+    it('restores styled tags in the inline (front) render too', () => {
+      const result = markdownToInlineHTML('<span style="color:red">t</span>');
+      expect(result).toContain('<span style="color:red">t</span>');
+    });
+  });
+
   describe('raw <img> tags in markdown (regression: #4403)', () => {
     it('restores an inline base64 image instead of escaping it into text', () => {
       const src = 'data:image/png;base64,iVBORw0KGgo=';
