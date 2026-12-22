@@ -1477,6 +1477,19 @@ describe('performConversion — signup_origin attribution', () => {
     );
   });
 
+  it('stamps client on conversion_succeeded for a job the app queued', async () => {
+    mockSuccessfulPipeline();
+
+    await performConversion(mockDatabase, { ...baseRequest, client: 'app' });
+
+    expect(track).toHaveBeenCalledWith(
+      'conversion_succeeded',
+      expect.objectContaining({
+        props: expect.objectContaining({ client: 'app' }),
+      })
+    );
+  });
+
   it('stamps signup_origin on conversion_failed from the job payload', async () => {
     (CreateJobWorkSpaceUseCase as Mock).mockImplementation(function () {
       return {

@@ -35,6 +35,7 @@ const PARTIAL_UPLOAD_PROPS = { card_limit_partial: true, source: 'upload' };
 // download path (#5057).
 const CALLERS_WITHOUT_WEB_DOWNLOAD: Record<string, string>[] = [
   { source: 'app' },
+  { client: 'app' },
   { entry: 'mcp' },
 ];
 const PARTIAL_NOTICE_EVENTS: KnownEvent[] = [

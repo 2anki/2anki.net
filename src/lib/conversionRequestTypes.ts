@@ -17,4 +17,7 @@ export interface ConversionWorkerRequest {
   // Set by the request that queued the job while the signed-in wall split
   // runs (src/lib/upload/signedInWallArm.ts); absent outside the test.
   wallSplitArm?: SignedInWallTestArm;
+  // Set when the native app queued the job. It takes the deck through the job
+  // download, so no web deck_downloaded ever follows.
+  client?: 'app';
 }
