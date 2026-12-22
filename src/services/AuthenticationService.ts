@@ -412,6 +412,10 @@ class AuthenticationService {
     return bcrypt.compareSync(password, hash);
   }
 
+  comparePasswordYielding(password: string, hash: string): Promise<boolean> {
+    return bcrypt.compare(password, hash);
+  }
+
   persistToken(token: string, id: string) {
     return this.tokenRepository.updateAccessToken(token, id);
   }

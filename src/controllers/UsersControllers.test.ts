@@ -2315,7 +2315,7 @@ describe('UsersController.login — Notion-aware redirect', () => {
   });
 
   const buildLoginController = (overrides?: {
-    comparePassword?: Mock;
+    comparePasswordYielding?: Mock;
     newJWTToken?: Mock;
     persistToken?: Mock;
     confirmSessionPassword?: Mock;
@@ -2332,8 +2332,8 @@ describe('UsersController.login — Notion-aware redirect', () => {
     } as unknown as UsersService;
     const authService = {
       isValidLogin: vi.fn().mockReturnValue(true),
-      comparePassword:
-        overrides?.comparePassword ?? vi.fn().mockReturnValue(true),
+      comparePasswordYielding:
+        overrides?.comparePasswordYielding ?? vi.fn().mockResolvedValue(true),
       newJWTToken:
         overrides?.newJWTToken ?? vi.fn().mockResolvedValue('login-jwt'),
       persistToken:
@@ -2455,14 +2455,14 @@ describe('UsersController.login — Notion-aware redirect', () => {
   const EARLIER_HASH = '$2b$12$earlier';
   const matchesEarlierPassword = () =>
     vi.fn(
-      (plain: string, hash: string) =>
+      async (plain: string, hash: string) =>
         plain === SAMPLE_PW &&
         (hash === EARLIER_HASH || hash === '$2b$12$stored')
     );
 
   it('refuses the login without a cookie when a confirmation retired the password while it ran', async () => {
     const { controller } = buildLoginController({
-      comparePassword: matchesEarlierPassword(),
+      comparePasswordYielding: matchesEarlierPassword(),
       confirmSessionPassword: vi.fn().mockResolvedValue({
         kept: false,
         currentPassword: retiredPassword('$2b$12$stored'),
@@ -2482,7 +2482,7 @@ describe('UsersController.login — Notion-aware redirect', () => {
 
   it('tells someone who typed the password that confirmation retired how to get back in', async () => {
     const { controller } = buildLoginController({
-      comparePassword: matchesEarlierPassword(),
+      comparePasswordYielding: matchesEarlierPassword(),
       storedPassword: retiredPassword(EARLIER_HASH),
     });
     const res = buildLoginRes();
@@ -2499,7 +2499,7 @@ describe('UsersController.login — Notion-aware redirect', () => {
 
   it('answers any other password on an account with a retired one exactly as it answers an unknown address', async () => {
     const { controller } = buildLoginController({
-      comparePassword: vi.fn().mockReturnValue(false),
+      comparePasswordYielding: vi.fn().mockResolvedValue(false),
       storedPassword: retiredPassword(EARLIER_HASH),
     });
     const res = buildLoginRes();
@@ -2510,7 +2510,7 @@ describe('UsersController.login — Notion-aware redirect', () => {
       } as unknown as UsersService,
       {
         isValidLogin: vi.fn().mockReturnValue(true),
-        comparePassword: vi.fn().mockReturnValue(false),
+        comparePasswordYielding: vi.fn().mockResolvedValue(false),
       } as unknown as AuthenticationService,
       {} as ReturnType<typeof import('../data_layer').getDatabase>
     );
@@ -2535,7 +2535,7 @@ describe('UsersController.login — Notion-aware redirect', () => {
 
   it('keeps the Google hint for a stored password that is not a bcrypt hash', async () => {
     const { controller } = buildLoginController({
-      comparePassword: vi.fn().mockReturnValue(false),
+      comparePasswordYielding: vi.fn().mockResolvedValue(false),
       storedPassword: 'legacy-google-password',
     });
     const res = buildLoginRes();
@@ -3077,7 +3077,7 @@ describe('UsersController cookie options — 30-day persistent session', () => {
     } as unknown as UsersService;
     const authService = {
       isValidLogin: vi.fn().mockReturnValue(true),
-      comparePassword: vi.fn().mockReturnValue(true),
+      comparePasswordYielding: vi.fn().mockResolvedValue(true),
       newJWTToken: vi.fn().mockResolvedValue('login-jwt'),
       persistToken: vi.fn().mockResolvedValue(undefined),
       confirmSessionPassword: vi.fn().mockResolvedValue({ kept: true }),
@@ -4769,7 +4769,7 @@ describe('UsersController — sign-in returns a connector to the authorize scree
     } as unknown as UsersService;
     const authService = {
       isValidLogin: vi.fn().mockReturnValue(true),
-      comparePassword: vi.fn().mockReturnValue(true),
+      comparePasswordYielding: vi.fn().mockResolvedValue(true),
       newJWTToken: vi.fn().mockResolvedValue('session-jwt'),
       persistToken: vi.fn().mockResolvedValue(undefined),
       confirmSessionPassword: vi.fn().mockResolvedValue({ kept: true }),

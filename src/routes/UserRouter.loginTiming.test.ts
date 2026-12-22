@@ -191,16 +191,45 @@ function login(email: string, secret: string) {
 }
 
 function countFullPasswordCompares(run: () => Promise<unknown>) {
-  const compareSync = vi.spyOn(bcrypt, 'compareSync');
+  const compare = vi.spyOn(bcrypt, 'compare');
   return run().then(
     () =>
-      compareSync.mock.calls.filter(
+      compare.mock.calls.filter(
         ([, hash]) => hash.length === BCRYPTJS_HASHES_ONLY_AT_LENGTH
       ).length
   );
 }
 
 const refused = { message: 'Wrong email or password.' };
+
+describe('POST /api/users/login compares passwords without blocking the event loop', () => {
+  it.each([
+    ['an unknown address', UNKNOWN_PLAIN, WRONG_PW, 401],
+    ['a known account, wrong password', KNOWN_PLAIN, WRONG_PW, 401],
+    ['a legacy Google account', LEGACY_GOOGLE, WRONG_PW, 401],
+    ['a retired password, typed again', RETIRED_WITH_EARLIER, SAMPLE_PW, 401],
+    [
+      'a retired account with no earlier password',
+      RETIRED_WITHOUT_EARLIER,
+      WRONG_PW,
+      401,
+    ],
+    ['a known account, right password', KNOWN_PLAIN, SAMPLE_PW, 200],
+  ])(
+    'answers %s with the yielding compare and never compareSync',
+    async (_label, email, secret, expectedStatus) => {
+      const blockingCompare = vi.spyOn(bcrypt, 'compareSync');
+      const yieldingCompare = vi.spyOn(bcrypt, 'compare');
+
+      const response = await login(email, secret);
+      await response.json();
+
+      expect(response.status).toBe(expectedStatus);
+      expect(blockingCompare).not.toHaveBeenCalled();
+      expect(yieldingCompare.mock.calls.length).toBeGreaterThan(0);
+    }
+  );
+});
 
 describe('POST /api/users/login costs one full password compare whether or not the account exists', () => {
   it.each([
