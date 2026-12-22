@@ -5,6 +5,7 @@ import {
   PreprocessDocxOptions,
 } from './preprocessDocxHTML';
 import { DocxImageMediaSink } from './docxImageMediaSink';
+import { readMammothXmlWithoutDom } from './officeXmlTreeReader';
 
 const STRIKETHROUGH_TO_TAG_STYLE_MAP = ['strike => del'];
 
@@ -22,6 +23,7 @@ export async function convertDocxToHTML(
   preprocessOptions: PreprocessDocxOptions = {}
 ): Promise<string> {
   let result;
+  readMammothXmlWithoutDom();
   try {
     const options = mediaSink
       ? {

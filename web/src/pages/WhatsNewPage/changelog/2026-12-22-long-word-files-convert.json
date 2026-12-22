@@ -1,0 +1,6 @@
+{
+  "id": "2026-12-22-long-word-files-convert",
+  "date": "2026-12-22",
+  "type": "fix",
+  "title": "Long Word files full of lecture notes or bullet points convert instead of failing partway"
+}

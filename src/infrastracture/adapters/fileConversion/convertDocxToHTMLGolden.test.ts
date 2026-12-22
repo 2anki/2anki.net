@@ -1,4 +1,10 @@
+import { createRequire } from 'node:module';
+
 import { convertDocxToHTML } from './convertDocxToHTML';
+import {
+  readOfficeXmlTree,
+  readOfficeXmlWithMammothDom,
+} from './officeXmlTreeReader';
 import type { DocxImageMediaSink } from './docxImageMediaSink';
 import {
   STUDY_NOTES_FAN_OUT_HTML,
@@ -11,6 +17,13 @@ import {
 } from '../../../test/fakes/wordQuestionAnswerDocx';
 
 const figureSink: DocxImageMediaSink = { write: () => 'figure.png' };
+
+function xmlModuleOfficeXmlReaderUses(): unknown {
+  const officeXmlReader = createRequire(__filename).resolve(
+    'mammoth/lib/docx/office-xml-reader'
+  );
+  return createRequire(officeXmlReader)('../xml');
+}
 
 describe('convertDocxToHTML output', () => {
   it('converts short study notes to the same HTML as before', async () => {
@@ -34,4 +47,19 @@ describe('convertDocxToHTML output', () => {
         .join('')
     );
   });
+
+  it.each([
+    ['a deck upload', figureSink],
+    ['a chat attachment', undefined],
+  ])(
+    'reads the Word XML of %s without building a DOM',
+    async (_caller, sink) => {
+      const xml = xmlModuleOfficeXmlReaderUses();
+      Reflect.set(xml as object, 'readString', readOfficeXmlWithMammothDom);
+
+      await convertDocxToHTML(studyNotes(), sink);
+
+      expect(xml).toHaveProperty('readString', readOfficeXmlTree);
+    }
+  );
 });
