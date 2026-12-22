@@ -401,6 +401,11 @@ describe('UploadForm while a slow upload is being sent', () => {
     await waitFor(() =>
       expect(liveRegion(container)?.textContent).toBe('Upload cancelled.')
     );
+    // The form reads its zone state from a ref that a passive effect keeps in
+    // step with the render. The message above appears with that render, so the
+    // effect can still be pending; a click now would find the zone 'converting'
+    // and the sample would be ignored. Flush it first.
+    await act(async () => {});
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: 'Try a sample' }));
     });
