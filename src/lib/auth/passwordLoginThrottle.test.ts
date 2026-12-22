@@ -1,7 +1,8 @@
 import {
   ACCOUNT_FAILURE_LIMIT,
   PasswordLoginThrottle,
-  passwordLoginAttempt,
+  knownAccountLoginAttempt,
+  unknownAccountLoginAttempt,
 } from './passwordLoginThrottle';
 
 function failAccount(
@@ -10,27 +11,48 @@ function failAccount(
   ip: string
 ) {
   for (let i = 0; i < ACCOUNT_FAILURE_LIMIT; i += 1) {
-    throttle.recordFailure(passwordLoginAttempt(identifier, ip));
+    throttle.recordFailure(unknownAccountLoginAttempt(identifier, ip));
   }
 }
 
-describe('passwordLoginAttempt', () => {
+describe('unknownAccountLoginAttempt', () => {
   it('shares one account key across addresses in the same IPv6 /64', () => {
     expect(
-      passwordLoginAttempt('learner@example.com', '2001:db8:1:2::a')
-    ).toEqual(passwordLoginAttempt('learner@example.com', '2001:db8:1:2::b'));
+      unknownAccountLoginAttempt('learner@example.com', '2001:db8:1:2::a')
+    ).toEqual(
+      unknownAccountLoginAttempt('learner@example.com', '2001:db8:1:2::b')
+    );
   });
 
   it('shares one key between an IPv4 address and its IPv4-mapped IPv6 form', () => {
-    expect(passwordLoginAttempt('learner@example.com', '203.0.113.7')).toEqual(
-      passwordLoginAttempt('learner@example.com', '::ffff:203.0.113.7')
+    expect(
+      unknownAccountLoginAttempt('learner@example.com', '203.0.113.7')
+    ).toEqual(
+      unknownAccountLoginAttempt('learner@example.com', '::ffff:203.0.113.7')
     );
   });
 
   it('keeps neither the identifier nor the address in the keys', () => {
-    const attempt = passwordLoginAttempt('learner@example.com', '203.0.113.7');
+    const attempt = unknownAccountLoginAttempt(
+      'learner@example.com',
+      '203.0.113.7'
+    );
 
     expect(JSON.stringify(attempt)).not.toMatch(/learner|203\.0\.113/);
+  });
+});
+
+describe('knownAccountLoginAttempt', () => {
+  it('shares one account key across addresses in the same IPv6 /64', () => {
+    expect(knownAccountLoginAttempt(42, '2001:db8:1:2::a')).toEqual(
+      knownAccountLoginAttempt(42, '2001:db8:1:2::b')
+    );
+  });
+
+  it('keeps an account apart from an unknown identifier that spells its id', () => {
+    expect(knownAccountLoginAttempt(42, '203.0.113.7').accountKey).not.toBe(
+      unknownAccountLoginAttempt('user:42', '203.0.113.7').accountKey
+    );
   });
 });
 
@@ -41,7 +63,7 @@ describe('PasswordLoginThrottle', () => {
 
     expect(
       throttle.verdict(
-        passwordLoginAttempt('learner@example.com', '2001:db8:1:2::ffff')
+        unknownAccountLoginAttempt('learner@example.com', '2001:db8:1:2::ffff')
       )
     ).toEqual({
       allowed: false,
@@ -57,7 +79,9 @@ describe('PasswordLoginThrottle', () => {
     }
 
     expect(
-      throttle.verdict(passwordLoginAttempt('new@example.com', '203.0.113.7'))
+      throttle.verdict(
+        unknownAccountLoginAttempt('new@example.com', '203.0.113.7')
+      )
     ).toEqual({
       allowed: false,
       reason: 'throttled_network',

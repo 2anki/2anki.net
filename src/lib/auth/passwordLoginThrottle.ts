@@ -23,15 +23,26 @@ function sha256(value: string): string {
   return crypto.createHash('sha256').update(value).digest('hex');
 }
 
-export function passwordLoginAttempt(
+function attemptFor(accountSubject: string, clientIp: string) {
+  const network = ipRateLimitBucket(clientIp);
+  return {
+    accountKey: sha256(`${accountSubject}\n${network}`),
+    networkKey: sha256(network),
+  };
+}
+
+export function knownAccountLoginAttempt(
+  userId: number,
+  clientIp: string
+): PasswordLoginAttempt {
+  return attemptFor(`user:${userId}`, clientIp);
+}
+
+export function unknownAccountLoginAttempt(
   identifier: string,
   clientIp: string
 ): PasswordLoginAttempt {
-  const network = ipRateLimitBucket(clientIp);
-  return {
-    accountKey: sha256(`${identifier.trim().toLowerCase()}\n${network}`),
-    networkKey: sha256(network),
-  };
+  return attemptFor(`identifier:${identifier.trim().toLowerCase()}`, clientIp);
 }
 
 export class PasswordLoginThrottle {

@@ -56,7 +56,8 @@ import { sessionCookieOptions } from '../shared/session';
 import { loginFailureHint } from '../lib/User/retiredPassword';
 import {
   PasswordLoginThrottle,
-  passwordLoginAttempt,
+  knownAccountLoginAttempt,
+  unknownAccountLoginAttempt,
 } from '../lib/auth/passwordLoginThrottle';
 
 import { sendIndex } from './IndexController/sendIndex';
@@ -304,16 +305,19 @@ class UsersController {
       });
     }
 
-    const attempt = passwordLoginAttempt(email, resolveClientIp(req));
-    const verdict = this.#passwordLoginThrottle.verdict(attempt);
-    if (!verdict.allowed) {
-      console.info('auth.password_login', { outcome: verdict.reason });
-      res.set('Retry-After', String(verdict.retryAfterSeconds));
-      return res.status(429).json(PASSWORD_LOGIN_THROTTLED);
-    }
-
+    const clientIp = resolveClientIp(req);
     try {
       const user = await this.userService.getUserFrom(email);
+      const attempt = user
+        ? knownAccountLoginAttempt(user.id, clientIp)
+        : unknownAccountLoginAttempt(email, clientIp);
+      const verdict = this.#passwordLoginThrottle.verdict(attempt);
+      if (!verdict.allowed) {
+        console.info('auth.password_login', { outcome: verdict.reason });
+        res.set('Retry-After', String(verdict.retryAfterSeconds));
+        return res.status(429).json(PASSWORD_LOGIN_THROTTLED);
+      }
+
       if (!user) {
         this.#passwordLoginThrottle.recordFailure(attempt);
         return res.status(401).json({ message: 'Wrong email or password.' });
