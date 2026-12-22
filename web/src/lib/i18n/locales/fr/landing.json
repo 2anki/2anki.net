@@ -173,7 +173,21 @@
     },
     "powerpoint-to-anki": {
       "h1": "Crée des cartes Anki à partir d'un PowerPoint",
-      "subhead": "Dépose un .pptx et 2anki lit le texte de tes diapos et crée un paquet Anki que tu peux modifier."
+      "subhead": "Dépose un .pptx et 2anki lit le texte de tes diapos et crée un paquet Anki que tu peux modifier.",
+      "steps": {
+        "0": {
+          "title": "Dépose ton .pptx",
+          "body": "Un fichier PowerPoint, ou un export Google Slides enregistré en .pptx."
+        },
+        "1": {
+          "title": "2anki crée ton paquet",
+          "body": "Généralement quelques secondes. Les fichiers plus gros prennent une minute."
+        },
+        "2": {
+          "title": "Ouvre-le dans Anki",
+          "body": "Double-clique sur le fichier .apkg. Tes cartes sont prêtes à étudier."
+        }
+      }
     },
     "quizlet-to-anki": {
       "h1": "Transfère ton ensemble Quizlet vers Anki",

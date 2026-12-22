@@ -173,7 +173,21 @@
     },
     "powerpoint-to-anki": {
       "h1": "Erstelle Anki-Karteikarten aus einer PowerPoint",
-      "subhead": "Leg eine .pptx-Datei ab und 2anki liest den Text auf deinen Folien und baut einen Anki-Stapel, den du bearbeiten kannst."
+      "subhead": "Leg eine .pptx-Datei ab und 2anki liest den Text auf deinen Folien und baut einen Anki-Stapel, den du bearbeiten kannst.",
+      "steps": {
+        "0": {
+          "title": "Leg deine .pptx ab",
+          "body": "Eine PowerPoint-Datei oder ein als .pptx gespeicherter Google-Slides-Export."
+        },
+        "1": {
+          "title": "2anki erstellt deinen Stapel",
+          "body": "Meist ein paar Sekunden. Größere Dateien dauern eine Minute."
+        },
+        "2": {
+          "title": "Öffne ihn in Anki",
+          "body": "Doppelklicke die .apkg-Datei. Deine Karten sind bereit zum Lernen."
+        }
+      }
     },
     "quizlet-to-anki": {
       "h1": "Übertrage dein Quizlet-Set zu Anki",

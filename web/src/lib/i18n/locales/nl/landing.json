@@ -173,7 +173,21 @@
     },
     "powerpoint-to-anki": {
       "h1": "Maak Anki-flashcards van een PowerPoint",
-      "subhead": "Sleep een .pptx hierheen en 2anki leest de tekst op je slides en bouwt een Anki-deck dat je kunt bewerken."
+      "subhead": "Sleep een .pptx hierheen en 2anki leest de tekst op je slides en bouwt een Anki-deck dat je kunt bewerken.",
+      "steps": {
+        "0": {
+          "title": "Sleep je .pptx hierheen",
+          "body": "Een PowerPoint-bestand, of een Google Slides-export opgeslagen als .pptx."
+        },
+        "1": {
+          "title": "2anki bouwt je deck",
+          "body": "Meestal een paar seconden. Grotere bestanden duren een minuut."
+        },
+        "2": {
+          "title": "Open het in Anki",
+          "body": "Dubbelklik op het .apkg-bestand. Je kaarten zijn klaar om te leren."
+        }
+      }
     },
     "quizlet-to-anki": {
       "h1": "Verplaats je Quizlet-set naar Anki",

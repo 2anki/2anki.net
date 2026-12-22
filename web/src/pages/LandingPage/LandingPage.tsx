@@ -257,11 +257,19 @@ function LandingPage({
                   <li
                     key={step.title}
                     className={styles.step}
-                    lang={copyLanguage}
+                    lang={languageOfKey(`pages.${pageKey}.steps.${idx}.title`)}
                   >
                     <span className={styles.stepNumber}>{idx + 1}</span>
-                    <p className={styles.stepTitle}>{step.title}</p>
-                    <p className={styles.stepBody}>{step.body}</p>
+                    <p className={styles.stepTitle}>
+                      {t(`pages.${pageKey}.steps.${idx}.title`, {
+                        defaultValue: step.title,
+                      })}
+                    </p>
+                    <p className={styles.stepBody}>
+                      {t(`pages.${pageKey}.steps.${idx}.body`, {
+                        defaultValue: step.body,
+                      })}
+                    </p>
                   </li>
                 ))
               : STEP_KEYS.map((key, idx) => (

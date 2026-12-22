@@ -8,6 +8,7 @@ import i18n from '../../lib/i18n';
 import LandingPage from './LandingPage';
 import pdfCopy from './copy/pdf';
 import pdfZuAnkiCopy from './copy/pdf-zu-anki';
+import ankiToNotionCopy from './copy/ankiToNotion';
 import type { LandingCopy } from './types';
 import { CONVERT_LANDING_PAGES } from '../ConvertLandingPage/convertLandingConfig';
 
@@ -61,6 +62,20 @@ describe('LandingPage block languages under a Japanese app', () => {
     expect(
       langOf(screen.getByRole('heading', { level: 1, name: excel.h1 }))
     ).toBe('en');
+  });
+
+  it('keeps the German steps of a German landing page in German', () => {
+    renderLanding(pdfZuAnkiCopy);
+    const step = pdfZuAnkiCopy.steps?.[0];
+    expect(langOf(screen.getByText(step?.title ?? ''))).toBe('de');
+    expect(langOf(screen.getByText(step?.body ?? ''))).toBe('de');
+  });
+
+  it('keeps untranslated English page steps in English', () => {
+    renderLanding(ankiToNotionCopy);
+    const step = ankiToNotionCopy.steps?.[0];
+    expect(langOf(screen.getByText(step?.title ?? ''))).toBe('en');
+    expect(langOf(screen.getByText(step?.body ?? ''))).toBe('en');
   });
 
   it('marks the German copy of a German landing page as German', () => {
