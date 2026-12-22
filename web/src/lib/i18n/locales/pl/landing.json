@@ -173,7 +173,21 @@
     },
     "powerpoint-to-anki": {
       "h1": "Twórz fiszki Anki z prezentacji PowerPoint",
-      "subhead": "Upuść plik .pptx, a 2anki odczyta tekst z Twoich slajdów i zbuduje talię Anki, którą możesz edytować."
+      "subhead": "Upuść plik .pptx, a 2anki odczyta tekst z Twoich slajdów i zbuduje talię Anki, którą możesz edytować.",
+      "steps": {
+        "0": {
+          "title": "Upuść plik .pptx",
+          "body": "Plik PowerPoint albo eksport z Google Slides zapisany jako .pptx."
+        },
+        "1": {
+          "title": "2anki tworzy Twoją talię",
+          "body": "Zwykle kilka sekund. Większe pliki zajmują minutę."
+        },
+        "2": {
+          "title": "Otwórz ją w Anki",
+          "body": "Kliknij dwukrotnie plik .apkg. Twoje karty są gotowe do nauki."
+        }
+      }
     },
     "quizlet-to-anki": {
       "h1": "Przenieś swój zestaw Quizlet do Anki",

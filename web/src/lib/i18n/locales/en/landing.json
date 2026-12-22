@@ -173,7 +173,21 @@
     },
     "powerpoint-to-anki": {
       "h1": "Make Anki flashcards from a PowerPoint",
-      "subhead": "Drop a .pptx and 2anki reads the text on your slides and builds an Anki deck you can edit."
+      "subhead": "Drop a .pptx and 2anki reads the text on your slides and builds an Anki deck you can edit.",
+      "steps": {
+        "0": {
+          "title": "Drop your .pptx",
+          "body": "A PowerPoint file, or a Google Slides export saved as .pptx."
+        },
+        "1": {
+          "title": "2anki builds your deck",
+          "body": "Usually a few seconds. Bigger files take a minute."
+        },
+        "2": {
+          "title": "Open it in Anki",
+          "body": "Double-click the .apkg file. Your cards are ready to study."
+        }
+      }
     },
     "quizlet-to-anki": {
       "h1": "Move your Quizlet set to Anki",

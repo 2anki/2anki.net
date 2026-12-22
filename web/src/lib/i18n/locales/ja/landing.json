@@ -173,7 +173,21 @@
     },
     "powerpoint-to-anki": {
       "h1": "PowerPoint から Anki フラッシュカードを作る",
-      "subhead": ".pptx をドロップすれば、2anki がスライドのテキストを読み取り、編集できる Anki デッキを作ります。"
+      "subhead": ".pptx をドロップすれば、2anki がスライドのテキストを読み取り、編集できる Anki デッキを作ります。",
+      "steps": {
+        "0": {
+          "title": ".pptx をドロップ",
+          "body": "PowerPoint ファイル、または .pptx で保存した Google Slides のエクスポート。"
+        },
+        "1": {
+          "title": "2anki がデッキを作成",
+          "body": "通常は数秒です。大きなファイルは 1 分ほどかかります。"
+        },
+        "2": {
+          "title": "Anki で開く",
+          "body": ".apkg ファイルをダブルクリック。カードはすぐに学習できます。"
+        }
+      }
     },
     "quizlet-to-anki": {
       "h1": "Quizlet のセットを Anki に移す",
