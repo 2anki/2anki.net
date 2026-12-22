@@ -310,7 +310,10 @@ class UsersController {
       const user = await this.userService.getUserFrom(email);
       const attempt = user
         ? knownAccountLoginAttempt(user.id, clientIp)
-        : unknownAccountLoginAttempt(email, clientIp);
+        : unknownAccountLoginAttempt(
+            await this.userService.foldedLoginIdentifier(email),
+            clientIp
+          );
       const verdict = this.#passwordLoginThrottle.verdict(attempt);
       if (!verdict.allowed) {
         console.info('auth.password_login', { outcome: verdict.reason });
@@ -1773,11 +1776,11 @@ class UsersController {
     globalMax: Number.POSITIVE_INFINITY,
   });
 
+  readonly #passwordLoginThrottle = new PasswordLoginThrottle();
+
   // Keyed per network (IPv6 /64, IPv4 address) with no global cap: tokens are
   // 512-bit, so guessing is not the threat, and a shared cap would let one
   // network block every other-device sign-in for the window.
-  readonly #passwordLoginThrottle = new PasswordLoginThrottle();
-
   readonly #magicConfirmLimiter = new InMemoryRateLimiter({
     windowMs: 15 * 60 * 1000,
     perKeyMax: 10,

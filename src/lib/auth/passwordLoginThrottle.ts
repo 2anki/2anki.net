@@ -39,10 +39,10 @@ export function knownAccountLoginAttempt(
 }
 
 export function unknownAccountLoginAttempt(
-  identifier: string,
+  foldedIdentifier: string,
   clientIp: string
 ): PasswordLoginAttempt {
-  return attemptFor(`identifier:${identifier.trim().toLowerCase()}`, clientIp);
+  return attemptFor(`identifier:${foldedIdentifier}`, clientIp);
 }
 
 export class PasswordLoginThrottle {

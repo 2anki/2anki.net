@@ -358,7 +358,7 @@ const UserRouter = () => {
    *             schema:
    *               $ref: '#/components/schemas/Error'
    *       429:
-   *         description: Too many failed attempts, 10 per address per network (IPv4 address or IPv6 /64) or 200 per network, each per 15 minutes. Retry-After gives the seconds left; a successful sign-in clears the address count.
+   *         description: Too many failed attempts, 10 per account (or unknown address) per network (IPv4 address or IPv6 /64) or 200 per network, each per 15 minutes. Retry-After gives the seconds left; a successful sign-in clears the address count.
    *         content:
    *           application/json:
    *             schema:

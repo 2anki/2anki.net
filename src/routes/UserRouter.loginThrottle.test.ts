@@ -215,6 +215,13 @@ describe('POST /api/users/login throttling', () => {
     expect((await login(LEGACY_USERNAME, SAMPLE_PW)).status).toBe(429);
   });
 
+  it('shares one count across the case of a legacy username', async () => {
+    await failTimes(5, 'OldLearner');
+    await failTimes(5, LEGACY_USERNAME);
+
+    expect((await login('OldLearner', SAMPLE_PW)).status).toBe(429);
+  });
+
   it('counts an unknown address like a known one', async () => {
     expect(await failTimes(10, 'nobody@example.com')).toEqual(
       Array(10).fill(401)

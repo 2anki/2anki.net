@@ -73,4 +73,35 @@ describe('FailureCounter', () => {
 
     expect(counter.trackedKeys()).toBe(1);
   });
+
+  describe('with a ceiling on tracked keys', () => {
+    function cappedCounter() {
+      return new FailureCounter({
+        windowMs: WINDOW_MS,
+        maxFailures: 3,
+        maxKeys: 2,
+        now: () => 0,
+      });
+    }
+
+    it('stays at the ceiling and keeps counting the newest key', () => {
+      const counter = cappedCounter();
+      counter.recordFailure('a');
+      counter.recordFailure('b');
+      for (let i = 0; i < 3; i += 1) counter.recordFailure('c');
+
+      expect(counter.trackedKeys()).toBe(2);
+      expect(counter.msUntilAllowed('c')).toBe(WINDOW_MS);
+    });
+
+    it('evicts the oldest key to make room', () => {
+      const counter = cappedCounter();
+      for (let i = 0; i < 3; i += 1) counter.recordFailure('a');
+      for (let i = 0; i < 3; i += 1) counter.recordFailure('b');
+      counter.recordFailure('c');
+
+      expect(counter.msUntilAllowed('a')).toBe(0);
+      expect(counter.msUntilAllowed('b')).toBe(WINDOW_MS);
+    });
+  });
 });

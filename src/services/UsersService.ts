@@ -142,6 +142,10 @@ class UsersService {
     return this.repository.getByEmail(email);
   }
 
+  foldedLoginIdentifier(email: string) {
+    return this.repository.foldedLoginIdentifier(email);
+  }
+
   async register(
     name: string,
     password: string,

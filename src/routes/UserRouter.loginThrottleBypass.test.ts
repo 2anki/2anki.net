@@ -231,6 +231,23 @@ describe('POST /api/users/login account key', () => {
     expect((await login(DOTTED_ACCOUNT, SAMPLE_PW)).status).toBe(429);
   });
 
+  it('counts a sign-in whose password changed mid-check as a failure and keeps the count', async () => {
+    const database = holder.db as Knex;
+    await failTimes(9, EMAIL);
+    await database.raw(
+      'CREATE TRIGGER rotate_on_session AFTER INSERT ON access_tokens BEGIN UPDATE users SET password = NEW.token WHERE id = NEW.owner; END'
+    );
+
+    expect((await login(EMAIL, SAMPLE_PW)).status).toBe(401);
+
+    await database.raw('DROP TRIGGER rotate_on_session');
+    await database('users')
+      .where({ email: EMAIL })
+      .update({ password: bcrypt.hashSync(SAMPLE_PW, 4) });
+
+    expect((await login(EMAIL, SAMPLE_PW)).status).toBe(429);
+  });
+
   it('throttles an unknown address at the same count with the same response as a known one', async () => {
     expect(await failTimes(10, UNKNOWN_EMAIL)).toEqual(Array(10).fill(401));
     expect(await failTimes(10, EMAIL)).toEqual(Array(10).fill(401));
