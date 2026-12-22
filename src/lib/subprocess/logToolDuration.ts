@@ -1,6 +1,7 @@
 import { performance } from 'node:perf_hooks';
 import type { ChildProcess } from 'node:child_process';
 import { hasTimedOut } from './killOnTimeout';
+import { currentToolLane } from './toolLane';
 
 // The closed set of tool categories. A line carries one of these and nothing
 // else that names the tool, so a log reader can group durations by tool
@@ -43,8 +44,9 @@ function outcomeOf(
   return 'failed';
 }
 
-// Logs one `[tool] name=<category> outcome=<...> run_ms=<n> exit_ms=<n>` line
-// when the tool is done, so deadlines can later be set from measured
+// Logs one `[tool] name=<category> lane=<upload|background|none> outcome=<...>
+// run_ms=<n> exit_ms=<n>` line when the tool is done, with the pool lane of the
+// task that started it, so deadlines can later be set from measured
 // durations. run_ms runs to 'close', the point the caller waits for, so a tool
 // whose output pipes are held open after it exited still shows its full wait.
 // exit_ms runs to 'exit'; the gap between the two is the pipe-hold time. A tool
@@ -58,6 +60,7 @@ function outcomeOf(
 export function logToolDuration(child: ChildProcess, name: ToolName): void {
   try {
     const category = categoryOf(name);
+    const lane = currentToolLane();
     const startedAt = performance.now();
     let logged = false;
     let exitedAt: number | null = null;
@@ -79,7 +82,7 @@ export function logToolDuration(child: ChildProcess, name: ToolName): void {
         const exitMs =
           exitedAt === null ? runMs : Math.min(elapsed(exitedAt), runMs);
         console.info(
-          `[tool] name=${category} outcome=${outcome} run_ms=${runMs} exit_ms=${exitMs}`
+          `[tool] name=${category} lane=${lane} outcome=${outcome} run_ms=${runMs} exit_ms=${exitMs}`
         );
       } catch {
         // Measuring must never affect the caller.

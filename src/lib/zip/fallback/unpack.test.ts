@@ -175,7 +175,7 @@ describe('unpack', () => {
       );
       expect(lines).toEqual([
         expect.stringMatching(
-          /^\[tool\] name=tar outcome=timeout run_ms=\d+ exit_ms=\d+$/
+          /^\[tool\] name=tar lane=none outcome=timeout run_ms=\d+ exit_ms=\d+$/
         ),
       ]);
     });
@@ -189,7 +189,7 @@ describe('unpack', () => {
       );
       expect(lines).toEqual([
         expect.stringMatching(
-          /^\[tool\] name=tar outcome=failed run_ms=\d+ exit_ms=\d+$/
+          /^\[tool\] name=tar lane=none outcome=failed run_ms=\d+ exit_ms=\d+$/
         ),
       ]);
     });
