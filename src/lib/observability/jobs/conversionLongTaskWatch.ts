@@ -5,8 +5,9 @@ import type { RunningTask } from '../../conversionProcessPool';
 // children sat like that for 18 hours and were found only because two reads of
 // the pm2 [memory] lines, hours apart, showed the same busy count. This watch
 // emails ops once a task has run far longer than any healthy one. It only
-// reports and kills nothing. The pool stops an upload at UPLOAD_RUN_LIMIT_MS, so
-// the upload threshold here fires only if that stop fails. Notion work has no
+// reports and kills nothing. The pool stops an upload at UPLOAD_RUN_LIMIT_MS and
+// drops it from uploadRuns before the kill, so the upload threshold here fires
+// only if the pool's own check stops running. Notion work has no
 // limit, because the longest healthy conversion on record is long enough that a
 // deadline could cut real work.
 //

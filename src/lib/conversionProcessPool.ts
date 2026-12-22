@@ -84,7 +84,10 @@ export const BACKGROUND_TASKS_PER_OWNER = 3;
 // The longest an upload may hold a child, counted from dispatch so queue time
 // does not eat into it. About twice the longest healthy upload measured on prod
 // (564 s, week of 2026-12-02). Background work has no limit: healthy Notion
-// conversions run far longer and their maximum is still rising.
+// conversions run far longer and their maximum is still rising. A browser
+// waiting on /api/upload gives up first: Apache answers 502 after 900 s
+// (UPLOAD_PROXY_TIMEOUT_SECONDS in scripts/deploy-blue-green.sh), so for those
+// this frees the child, and the time-budget answer reaches background jobs.
 export const UPLOAD_RUN_LIMIT_MS = 20 * 60 * 1000;
 
 export interface BackgroundLane {

@@ -67,6 +67,7 @@ const DAMAGED_ZIP_MARKER = 'Part of this zip file is damaged';
 const INCOMPLETE_ZIP_MARKER = 'This zip file is incomplete';
 const ZIP_TOO_LARGE_MARKER = 'too large to process. Split';
 const PDF_PAGE_LIMIT_MARKER = 'pages, over the limit without a plan';
+const TIME_BUDGET_MARKER = 'longer than the time budget';
 const TOGGLES_DOCS_HREF = '/documentation/cards/notion-blocks/';
 const FILE_FORMATS_DOCS_HREF = '/documentation/reference/file-formats/';
 const CONNECT_NOTION_DOCS_HREF = '/documentation/start-here/connect-notion/';
@@ -83,6 +84,9 @@ function reasonCode(failureReason: string): UploadErrorCode {
   }
   if (failureReason.includes(PDF_PAGE_LIMIT_MARKER)) {
     return 'pdf_page_limit';
+  }
+  if (failureReason.includes(TIME_BUDGET_MARKER)) {
+    return 'worker_timeout';
   }
   const isTooLarge =
     failureReason.includes('too large') ||

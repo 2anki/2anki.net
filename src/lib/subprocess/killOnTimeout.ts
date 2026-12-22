@@ -1,7 +1,8 @@
 import { spawnSync, type ChildProcess } from 'node:child_process';
 
-// The conversion pool has no per-job deadline, so a tool that never exits holds
-// its worker until the server restarts (2026-11-14: 18 hours). Across 3,298
+// The conversion pool stops an upload only after 20 minutes and a background
+// conversion never, so a tool that never exits could hold a background worker
+// until the server restarts (2026-11-14: 18 hours). Across 3,298
 // conversions on prod (2026-11-05..16) the whole tool phase of one upload, every
 // call to every tool together, took under 10 seconds in 3,239 and 216 seconds
 // at most, apart from the two that hung. Ten minutes for a single call is

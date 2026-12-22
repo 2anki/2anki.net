@@ -10107,6 +10107,25 @@ describe('UploadService.handleUpload — failure events for the success-rate til
       expect(conversionFailedReasons()).toEqual(['conversion_out_of_memory']);
     });
 
+    it('fails a background job stopped at the run limit with the time-budget copy', async () => {
+      failWith(new ConversionTimedOutError(1));
+      const jobRepository = buildJobRepo();
+      const { res } = buildPayingResponse();
+      const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+      await buildService(jobRepository).handleUpload(buildAiRequest(), res);
+      await settle();
+      errorSpy.mockRestore();
+
+      expect(jobRepository.updateJobStatus).toHaveBeenCalledWith(
+        expect.any(String),
+        expect.anything(),
+        'failed',
+        'This conversion took longer than the time budget. Try splitting the file into smaller pieces, or remove very large embedded images.'
+      );
+      expect(conversionFailedReasons()).toEqual(['worker_timeout']);
+    });
+
     it('records a credits error that lost its class across the worker boundary as ai_credits_exhausted', async () => {
       failWith(
         Object.assign(new Error("You're out of AI credits."), {

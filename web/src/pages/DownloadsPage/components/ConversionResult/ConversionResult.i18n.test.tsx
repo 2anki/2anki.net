@@ -68,6 +68,22 @@ describe('ConversionResult in German', () => {
     expect(screen.queryByText(/over the limit without a plan/)).toBeNull();
   });
 
+  it('translates the time-limit failure the server stores in English', () => {
+    renderResult(
+      <ConversionResult
+        variant="failed"
+        title={null}
+        failureReason="This conversion took longer than the time budget. Try splitting the file into smaller pieces, or remove very large embedded images."
+        source="upload"
+        onMapColumns={vi.fn()}
+      />
+    );
+    expect(
+      screen.getByText(/länger gedauert als das Zeitlimit/)
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/time budget/)).toBeNull();
+  });
+
   it('translates the paywall headline for an exhausted free limit', () => {
     renderResult(
       <ConversionResult

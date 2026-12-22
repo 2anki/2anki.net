@@ -945,6 +945,22 @@ describe('McpToolsService.convertToDeck', () => {
     expect(persist).not.toHaveBeenCalled();
   });
 
+  it('passes the split-the-file sentence for an upload stopped at the run limit', async () => {
+    const message =
+      'This conversion took longer than the time budget. Try splitting the file into smaller pieces, or remove very large embedded images.';
+    const uploadEntry: UploadEntrypoint = (_req, res) => {
+      res.status(400).json({ code: 'worker_timeout', message });
+    };
+    const { service, persist } = makeService({ uploadEntry });
+    const result = await service.convertToDeck({ text: 'x' }, 'owner', {});
+    expect(result).toMatchObject({
+      kind: 'error',
+      code: 'worker_timeout',
+      message,
+    });
+    expect(persist).not.toHaveBeenCalled();
+  });
+
   it.each(['convert_to_deck', 'create_deck'] as const)(
     'passes the generic support line, not a JavaScript message, when %s hits a crash on our side',
     async (tool) => {
