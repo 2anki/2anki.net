@@ -12,6 +12,7 @@ import { recordClaudeUsage } from './recordClaudeUsage';
 import {
   AiCreditsExhaustedError,
   assertAiBudget,
+  runAsDocumentPart,
   withAiBudget,
 } from './aiSpendGuard';
 import type { AiGiftMode } from './aiCredits/gift/giftBalance';
@@ -2130,10 +2131,18 @@ async function generateDeckInfoFromPdfImagesFor(
   );
 }
 
+// Every chunk and page of a document is a document part, so it keeps waiting
+// for a hold while the account's calls keep finishing.
+export function generateDeckInfo(
+  ...args: Parameters<typeof generateDocumentDeckInfo>
+): Promise<DeckInfo[]> {
+  return runAsDocumentPart(() => generateDocumentDeckInfo(...args));
+}
+
 // The vision path reads image bytes off disk that the cache key does not
 // capture, so it is never cached — only the text path, whose entire input is
 // the HTML plus the settings folded into the key, is safe to serve from cache.
-export async function generateDeckInfo(
+async function generateDocumentDeckInfo(
   htmlContent: string,
   availableMediaFiles: string[],
   userInstructions?: string,

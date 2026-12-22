@@ -11,6 +11,7 @@ const edge = vi.hoisted(() => {
     priorSpendUsd: 0,
     outputTokens: 3000,
     failCalls: false,
+    callMs: 3,
   };
   const charged = () =>
     events
@@ -31,27 +32,27 @@ vi.mock('@anthropic-ai/sdk', async () => {
     edge.state.running += 1;
     edge.state.mostAtOnce = Math.max(edge.state.mostAtOnce, edge.state.running);
     const index = call++;
-    const message = new Promise((resolve) => setTimeout(resolve, 3)).then(
-      () => {
-        edge.state.running -= 1;
-        if (edge.state.failCalls) {
-          throw new Error('the model is unavailable');
-        }
-        return {
-          id: `msg_${index}`,
-          content: [
-            {
-              type: 'text',
-              text: JSON.stringify([
-                { deck: 'D', cards: [{ q: `Front ${index}`, a: 'Back' }] },
-              ]),
-            },
-          ],
-          stop_reason: 'end_turn',
-          usage: { input_tokens: 1000, output_tokens: edge.state.outputTokens },
-        };
+    const message = new Promise((resolve) =>
+      setTimeout(resolve, edge.state.callMs)
+    ).then(() => {
+      edge.state.running -= 1;
+      if (edge.state.failCalls) {
+        throw new Error('the model is unavailable');
       }
-    );
+      return {
+        id: `msg_${index}`,
+        content: [
+          {
+            type: 'text',
+            text: JSON.stringify([
+              { deck: 'D', cards: [{ q: `Front ${index}`, a: 'Back' }] },
+            ]),
+          },
+        ],
+        stop_reason: 'end_turn',
+        usage: { input_tokens: 1000, output_tokens: edge.state.outputTokens },
+      };
+    });
     return { on: () => undefined, finalMessage: () => message };
   };
   return {
@@ -131,7 +132,7 @@ import {
   generateDeckInfo,
   type DeckInfo,
 } from './ClaudeService';
-import { resetAiSpendClaims } from './aiSpendGuard';
+import { CREDIT_HOLD_WAIT_MAX_MS, resetAiSpendClaims } from './aiSpendGuard';
 import {
   reservedCreditsFor,
   reservedCreditsForPass,
@@ -209,6 +210,7 @@ beforeEach(() => {
   edge.state.mostAtOnce = 0;
   edge.state.outputTokens = 3000;
   edge.state.failCalls = false;
+  edge.state.callMs = 3;
   vi.spyOn(console, 'info').mockImplementation(() => undefined);
   vi.spyOn(console, 'log').mockImplementation(() => undefined);
   vi.spyOn(console, 'warn').mockImplementation(() => undefined);
@@ -256,6 +258,29 @@ describe('a long document for a paying account with few credits left', () => {
       expect(reservedCreditsFor(USER)).toBe(0);
       expect(reservedCreditsForPass(PASS)).toBe(0);
     });
+  });
+
+  it('keeps chunks waiting past five minutes in line while calls keep finishing, since they are parts of a document', async () => {
+    vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'] });
+    vi.setSystemTime(NOW);
+    startWith('plan', 40);
+    edge.state.outputTokens = 500;
+    edge.state.callMs = 3 * 60 * 1000;
+    const startedAt = Date.now();
+
+    let settled = false;
+    const converting = convert('plan', false).finally(() => {
+      settled = true;
+    });
+    while (!settled) {
+      await vi.advanceTimersByTimeAsync(10 * 1000);
+    }
+    const outcome = await converting;
+
+    expect(Date.now() - startedAt).toBeGreaterThan(CREDIT_HOLD_WAIT_MAX_MS);
+    expect(outcome.tripped).toBe(false);
+    expect(chunkCalls()).toBe(11);
+    expect(reservedCreditsFor(USER)).toBe(0);
   });
 
   it('does not wait forever when every call fails: the document fails and every hold is released', async () => {

@@ -41,6 +41,7 @@ import {
   boughtCreditsCover,
 } from './aiCredits/creditPaidUpload/boughtCredits';
 import { runOnBoughtCredits } from './aiCredits/creditPaidUpload/boughtCreditsFunding';
+import { AsyncLocalStorage } from 'node:async_hooks';
 import { conversionWasCancelled } from './conversionCancel';
 import {
   AI_GIFT_RESERVED_CREDITS_PER_CALL,
@@ -446,9 +447,25 @@ function stopCreditLine(line: CreditLine, userId: number): void {
 // tracked; the entry goes when the last one leaves.
 interface PlanHoldLine {
   waiters: Array<() => void>;
+  releases: number;
   lastProgressAt: number;
   members: number;
   attemptsSinceSuccess: number;
+}
+
+// A chunk, page or file of a document waits as long as the account keeps
+// releasing holds, so a long document converts as far as its credits go. Any
+// other call (a chat reply, a photo, a note type) answers a person waiting on
+// a request, so it waits at most CREDIT_HOLD_WAIT_MAX_MS in all, however many
+// document parts are ahead of it.
+const documentParts = new AsyncLocalStorage<true>();
+
+export function runAsDocumentPart<T>(run: () => Promise<T>): Promise<T> {
+  return documentParts.run(true, run);
+}
+
+function isDocumentPart(): boolean {
+  return documentParts.getStore() === true;
 }
 
 const planHoldLines = new Map<string, PlanHoldLine>();
@@ -462,6 +479,7 @@ function planHoldKey(subject: NormalizedSubject): string {
 function joinPlanHoldLine(key: string): PlanHoldLine {
   const line = planHoldLines.get(key) ?? {
     waiters: [],
+    releases: 0,
     lastProgressAt: Date.now(),
     members: 0,
     attemptsSinceSuccess: 0,
@@ -486,6 +504,7 @@ function notePlanHoldReleased(subject: NormalizedSubject): void {
   if (subject.kind === 'none') return;
   const line = planHoldLines.get(planHoldKey(subject));
   if (line == null) return;
+  line.releases += 1;
   line.lastProgressAt = Date.now();
   wakeNextPlanWaiter(line);
 }
@@ -505,9 +524,23 @@ function mayWaitForPlanHold(
   );
 }
 
+type PlanWaitEnd = (line: PlanHoldLine) => number;
+
+// A document part stops once no hold was released for the ceiling, counted
+// from its own arrival at the latest; any other call stops once it has waited
+// the ceiling in all. Read when the call joins, in the caller's context.
+function planWaitEndFor(joinedAt: number): PlanWaitEnd {
+  if (isDocumentPart()) {
+    return (line) =>
+      Math.max(line.lastProgressAt, joinedAt) + CREDIT_HOLD_WAIT_MAX_MS;
+  }
+  return () => joinedAt + CREDIT_HOLD_WAIT_MAX_MS;
+}
+
 function waitForPlanHold(
   line: PlanHoldLine,
-  position: 'front' | 'back'
+  position: 'front' | 'back',
+  waitEndsAt: PlanWaitEnd
 ): Promise<'woken' | 'timeout'> {
   return new Promise((resolve) => {
     let timer: ReturnType<typeof setTimeout> | undefined;
@@ -516,7 +549,7 @@ function waitForPlanHold(
       resolve('woken');
     };
     const arm = () => {
-      const left = line.lastProgressAt + CREDIT_HOLD_WAIT_MAX_MS - Date.now();
+      const left = waitEndsAt(line) - Date.now();
       if (left > 0) {
         timer = setTimeout(arm, left);
         timer.unref?.();
@@ -1359,9 +1392,7 @@ export async function withAiBudget<T>(
   if (paidWithCreditsAlone(normalized)) {
     return runOnCreditsWhenHeld(resolved, normalized, now, run);
   }
-  const status = await budgetStatusFor(normalized, resolved);
-  maybeNotifyAlertForSubject(resolved, normalized, now);
-  return runOnPlanWhenHeld(resolved, normalized, now, status, run);
+  return runOnPlanWhenHeld(resolved, normalized, now, run);
 }
 
 // A plan or pass call runs while the recorded balance, less the holds of
@@ -1377,16 +1408,25 @@ async function runOnPlanWhenHeld<T>(
   deps: AiBudgetDeps,
   subject: NormalizedSubject,
   arrivedAt: Date,
-  firstStatus: AiBudgetStatus,
   run: () => Promise<T>
 ): Promise<T> {
   const key = planHoldKey(subject);
   const line = joinPlanHoldLine(key);
-  let status = firstStatus;
+  const waitEndsAt = planWaitEndFor(Date.now());
   let waited = false;
   let passedOn = false;
   try {
+    let read = await readPlanStatus(deps, subject, line);
+    maybeNotifyAlertForSubject(deps, subject, arrivedAt);
     for (;;) {
+      // Checked here, after the await, so a release that landed while this
+      // call resumed is read again too. From here to the hold the decision is
+      // synchronous, so a later release wakes the line.
+      if (line.releases !== read.releasesBefore) {
+        read = await readPlanStatus(deps, subject, line);
+        continue;
+      }
+      const status = read.status;
       if (!isBudgetSpent(status, subject)) {
         passedOn = true;
         return await runHoldingPlanCredits(
@@ -1407,22 +1447,26 @@ async function runOnPlanWhenHeld<T>(
             subject,
             gift,
             waited ? currentTime(deps) : arrivedAt,
-            run
+            waited ? () => runUnlessCancelled(run) : run
           );
         }
       }
       if (!mayWaitForPlanHold(status, subject, line)) break;
-      const verdict = await waitForPlanHold(line, waited ? 'front' : 'back');
+      const verdict = await waitForPlanHold(
+        line,
+        waited ? 'front' : 'back',
+        waitEndsAt
+      );
       if (verdict === 'timeout') break;
       waited = true;
-      await settleRecordedSpend(deps);
-      status = await budgetStatusFor(subject, deps);
+      read = await readPlanStatus(deps, subject, line);
     }
     // budgetStatusFor already fires the event when the raw balance is spent;
     // the stop with a positive balance is the case it never sees, so record it
     // here.
-    if (status.balance != null && status.balance.credits > 0) {
-      fireExhaustedOnce(deps, subject, status.balance.windowStart);
+    const lastBalance = read.status.balance;
+    if (lastBalance != null && lastBalance.credits > 0) {
+      fireExhaustedOnce(deps, subject, lastBalance.windowStart);
     }
     throw new AiCreditsExhaustedError();
   } finally {
@@ -1431,6 +1475,21 @@ async function runOnPlanWhenHeld<T>(
     // came.
     if (waited && !passedOn) wakeNextPlanWaiter(line);
     leavePlanHoldLine(key, line);
+  }
+}
+
+// Reads until no hold of the line was released during the read, so a call
+// that finished meanwhile is in the balance as well as gone from the holds.
+async function readPlanStatus(
+  deps: AiBudgetDeps,
+  subject: NormalizedSubject,
+  line: PlanHoldLine
+): Promise<{ status: AiBudgetStatus; releasesBefore: number }> {
+  for (;;) {
+    const releasesBefore = line.releases;
+    await settleRecordedSpend(deps);
+    const status = await budgetStatusFor(subject, deps);
+    if (line.releases === releasesBefore) return { status, releasesBefore };
   }
 }
 
