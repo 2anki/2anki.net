@@ -35,7 +35,10 @@ const makeBackend = (overrides: Partial<Backend> = {}): Backend =>
     ...overrides,
   }) as unknown as Backend;
 
-const renderBar = (backend: Backend, props: { title?: string } = {}) => {
+const renderBar = (
+  backend: Backend,
+  props: { title?: string; showWorkspaceLink?: boolean } = {}
+) => {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
@@ -49,6 +52,21 @@ const renderBar = (backend: Backend, props: { title?: string } = {}) => {
 };
 
 describe('WorkspaceBar', () => {
+  test('the back link is a Workspace link with a hidden arrow icon', async () => {
+    renderBar(makeBackend(), { showWorkspaceLink: true });
+
+    const link = await screen.findByRole('link', { name: 'Workspace' });
+    expect(link.textContent).not.toContain('←');
+    expect(link.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
+  });
+
+  test('uses spacing, not a dash glyph, between title and status', async () => {
+    renderBar(makeBackend(), { title: 'Ankify' });
+
+    const heading = await screen.findByRole('heading', { level: 1 });
+    expect(heading.parentElement?.textContent).not.toContain('—');
+  });
+
   test('renders the title as an h1 when the title prop is passed', async () => {
     renderBar(makeBackend(), { title: 'Ankify' });
 

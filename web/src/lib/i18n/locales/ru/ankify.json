@@ -7,7 +7,7 @@
     "new": "+{{count}} новых",
     "review": "Повторять",
     "backToDecks": "Назад к колодам",
-    "decksNav": "← Колоды",
+    "decksNav": "Колоды",
     "loadingCards": "Загружаем твои карты.",
     "showAnswer": "Показать ответ",
     "spaceHint": "Пробел",
@@ -194,7 +194,7 @@
     "syncingStatus": "Синхронизация с AnkiWeb…",
     "syncedStatus": "Синхронизировано с AnkiWeb",
     "syncErrorStatus": "Не удалось связаться с AnkiWeb. Попробуй ещё раз через мгновение.",
-    "backLink": "← Рабочее пространство"
+    "backLink": "Рабочее пространство"
   },
   "pagePicker": {
     "searchLabel": "Искать среди твоих страниц Notion",

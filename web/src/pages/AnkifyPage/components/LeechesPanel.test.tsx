@@ -63,6 +63,8 @@ describe('LeechesPanel', () => {
     expect(screen.queryByText(/<b>/)).not.toBeInTheDocument();
     expect(screen.getByText('Notion Sync::Pharmacology')).toBeInTheDocument();
     expect(screen.getByText('⌗9')).toBeInTheDocument();
+    expect(screen.getByText('About 6 hours')).toBeInTheDocument();
+    expect(screen.queryByText(/→/)).not.toBeInTheDocument();
   });
 
   test('empty list shows the calm empty state', async () => {

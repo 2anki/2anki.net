@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import CloseIcon from '../../../components/icons/CloseIcon';
 import styles from '../AnkifyPage.module.css';
 import { Backend } from '../../../lib/backend/Backend';
 import SyncConflicts from './SyncConflicts';
@@ -41,7 +42,7 @@ export default function ConflictsModal({ open, onClose, backend }: Props) {
             onClick={onClose}
             aria-label={t('conflicts.closeModal')}
           >
-            ×
+            <CloseIcon />
           </button>
         </div>
         <SyncConflicts backend={backend} embedded />

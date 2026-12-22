@@ -18,6 +18,7 @@ import {
 } from '../../lib/backend/templates';
 import { track } from '../../lib/analytics/track';
 import { useUserLocals } from '../../lib/hooks/useUserLocals';
+import ArrowLeftIcon from '../../components/icons/ArrowLeftIcon';
 import { isPayingUser } from '../../components/NavigationBar/helpers/getPlanLabel';
 import sharedStyles from '../../styles/shared.module.css';
 import editorStyles from './EditorPage.module.css';
@@ -170,7 +171,8 @@ function PresetPicker({
       </section>
 
       <Link to="/templates/" className={editorStyles.presetBack}>
-        {t('templates.backToNoteTypesArrow')}
+        <ArrowLeftIcon width={14} height={14} />
+        {t('templates.backToNoteTypes')}
       </Link>
     </div>
   );
@@ -222,7 +224,7 @@ function AIGenerateSection({ onGenerated }: Readonly<AIGenerateSectionProps>) {
     try {
       const result = await aiGenerateNoteType(prompt);
       onGenerated(result.starter);
-    } catch (err: unknown) {
+    } catch {
       setError(t('templates.couldNotGenerateShort'));
     } finally {
       setBusy(false);
@@ -378,7 +380,7 @@ function EditorBody({ initialStarter, shouldFork }: Readonly<EditorBodyProps>) {
           replace: true,
         });
       }
-    } catch (error: unknown) {
+    } catch {
       setSaveError(t('templates.couldNotSave'));
     } finally {
       setSaving(false);
@@ -418,7 +420,7 @@ function EditorBody({ initialStarter, shouldFork }: Readonly<EditorBodyProps>) {
         { role: 'assistant', content: reply },
       ]);
       setLastAttempt(null);
-    } catch (error: unknown) {
+    } catch {
       setChatError(t('templates.claudeNoResponse'));
     } finally {
       setChatBusy(false);
@@ -456,7 +458,7 @@ function EditorBody({ initialStarter, shouldFork }: Readonly<EditorBodyProps>) {
       anchor.click();
       anchor.remove();
       URL.revokeObjectURL(url);
-    } catch (error: unknown) {
+    } catch {
       setSaveError(t('templates.couldNotGenerate'));
     }
   };
@@ -483,6 +485,7 @@ function EditorBody({ initialStarter, shouldFork }: Readonly<EditorBodyProps>) {
       <header className={editorStyles.header}>
         <div className={editorStyles.headerLeft}>
           <Link to="/templates/" className={editorStyles.backLink}>
+            <ArrowLeftIcon width={14} height={14} />
             {t('templates.noteTypesBack')}
           </Link>
           <input

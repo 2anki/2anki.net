@@ -301,7 +301,7 @@ export function TemplatesPage() {
           next.delete(starter.id);
           return next;
         });
-      } catch (error: unknown) {
+      } catch {
         setDownloadError(t('templates.couldNotDelete'));
       }
     },
@@ -314,7 +314,7 @@ export function TemplatesPage() {
       setBusyId(starter.id);
       try {
         await triggerDownload(starter);
-      } catch (error: unknown) {
+      } catch {
         setDownloadError(t('templates.couldNotGenerate'));
       } finally {
         setBusyId(null);

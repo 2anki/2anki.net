@@ -192,8 +192,6 @@
 .pickerType {
   font-size: var(--text-xs);
   color: var(--color-text-tertiary);
-  text-transform: uppercase;
-  letter-spacing: var(--tracking-wider);
 }
 
 .pickerNotionLink {
@@ -557,9 +555,8 @@
 }
 
 .selectableCheck {
+  display: inline-flex;
   color: var(--color-primary);
-  font-weight: var(--font-semibold);
-  font-size: var(--text-sm);
 }
 
 .workspaceBar {
@@ -576,6 +573,9 @@
 }
 
 .workspaceBarBackLink {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
   font-size: var(--text-sm);
   color: var(--color-text-secondary);
   text-decoration: none;
@@ -685,7 +685,7 @@
 .workspaceHeaderLeft {
   display: flex;
   align-items: baseline;
-  gap: 0.75rem;
+  gap: var(--space-2);
   min-width: 0;
   flex-wrap: wrap;
 }
@@ -696,11 +696,6 @@
   color: var(--color-text-primary);
   margin: 0;
   letter-spacing: var(--tracking-tight);
-}
-
-.workspaceHeaderDash {
-  color: var(--color-text-tertiary);
-  font-size: var(--text-lg);
 }
 
 .workspaceBarActions {
@@ -1324,9 +1319,11 @@
 }
 
 .conflictsModalClose {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   background: transparent;
   border: none;
-  font-size: var(--text-xl);
   line-height: 1;
   cursor: pointer;
   color: var(--color-text-secondary);
