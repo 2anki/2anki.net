@@ -11,6 +11,10 @@ import { EmailSendError } from '../../services/EmailService/sendMail';
 import { DAMAGED_ZIP_MESSAGE } from '../../lib/zip/damagedZipMessage';
 import { INCOMPLETE_ZIP_MESSAGE } from '../../lib/zip/zip';
 import { RECOVERY_TOO_LARGE_MESSAGE } from '../../lib/zip/fallback/ZipRecoveryTooLargeError';
+import {
+  InvalidApkgError,
+  UNREADABLE_APKG_MESSAGE,
+} from '../../services/ApkgPreviewService/extractApkg';
 
 const makeAPIResponseError = (
   code: string,
@@ -935,6 +939,21 @@ describe('sendErrorResponse', () => {
     expect(res.body).toEqual({
       code: 'unknown',
       message: 'This zip is already an Anki deck.',
+    });
+  });
+
+  test('answers an unreadable deck rethrown by the Ankify send route with what to do', () => {
+    const res = makeResponse(false);
+
+    sendErrorResponse(
+      res as unknown as express.Response,
+      new InvalidApkgError(UNREADABLE_APKG_MESSAGE)
+    );
+
+    expect(res.statusCode).toBe(400);
+    expect(res.body).toEqual({
+      code: 'unknown',
+      message: UNREADABLE_APKG_MESSAGE,
     });
   });
 
