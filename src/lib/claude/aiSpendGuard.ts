@@ -450,6 +450,7 @@ interface PlanHoldLine {
   releases: number;
   lastProgressAt: number;
   members: number;
+  running: number;
   attemptsSinceSuccess: number;
 }
 
@@ -482,6 +483,7 @@ function joinPlanHoldLine(key: string): PlanHoldLine {
     releases: 0,
     lastProgressAt: Date.now(),
     members: 0,
+    running: 0,
     attemptsSinceSuccess: 0,
   };
   line.members += 1;
@@ -520,8 +522,12 @@ function mayWaitForPlanHold(
     status.balance != null &&
     status.balance.credits > 0 &&
     reservedForSubject(subject) > 0 &&
-    line.attemptsSinceSuccess < CREDIT_LINE_MAX_ATTEMPTS_WITHOUT_SUCCESS
+    (!planLineInOutage(line) || line.running > 0)
   );
+}
+
+function planLineInOutage(line: PlanHoldLine): boolean {
+  return line.attemptsSinceSuccess >= CREDIT_LINE_MAX_ATTEMPTS_WITHOUT_SUCCESS;
 }
 
 type PlanWaitEnd = (line: PlanHoldLine) => number;
@@ -1414,6 +1420,7 @@ async function runOnPlanWhenHeld<T>(
   const line = joinPlanHoldLine(key);
   const waitEndsAt = planWaitEndFor(Date.now());
   let waited = false;
+  let waitedOnOutcomes = false;
   let passedOn = false;
   try {
     let read = await readPlanStatus(deps, subject, line);
@@ -1427,7 +1434,8 @@ async function runOnPlanWhenHeld<T>(
         continue;
       }
       const status = read.status;
-      if (!isBudgetSpent(status, subject)) {
+      const holdingForOutcomes = waitedOnOutcomes && planLineInOutage(line);
+      if (!holdingForOutcomes && !isBudgetSpent(status, subject)) {
         passedOn = true;
         return await runHoldingPlanCredits(
           subject,
@@ -1437,7 +1445,11 @@ async function runOnPlanWhenHeld<T>(
       }
       // The gift is drawn only once the plan's recorded balance is spent, not
       // while plan credits are merely reserved by calls still running.
-      if (subject.aiGift === 'fallback' && status.exhausted) {
+      if (
+        !holdingForOutcomes &&
+        subject.aiGift === 'fallback' &&
+        status.exhausted
+      ) {
         const gift = await giftBalanceFor(deps, subject, currentTime(deps));
         if (giftHasHeadroom(gift)) {
           if (waited) wakeNextPlanWaiter(line);
@@ -1452,6 +1464,7 @@ async function runOnPlanWhenHeld<T>(
         }
       }
       if (!mayWaitForPlanHold(status, subject, line)) break;
+      waitedOnOutcomes = planLineInOutage(line);
       const verdict = await waitForPlanHold(
         line,
         waited ? 'front' : 'back',
@@ -1499,12 +1512,14 @@ async function runHoldingPlanCredits<T>(
   run: () => Promise<T>
 ): Promise<T> {
   reserveForSubject(subject, RESERVED_CREDITS_PER_INFLIGHT_CALL);
+  line.running += 1;
   line.attemptsSinceSuccess += 1;
   try {
     const result = await run();
     line.attemptsSinceSuccess = 0;
     return result;
   } finally {
+    line.running -= 1;
     releaseForSubject(subject, RESERVED_CREDITS_PER_INFLIGHT_CALL);
     // The account's credit-paid waiters share the user ledger with this call,
     // so its release lets the next of them read again.

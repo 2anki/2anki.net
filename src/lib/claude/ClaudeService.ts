@@ -579,6 +579,16 @@ function lastHeadingIn(window: string, start: number): number {
   return found;
 }
 
+const TOGGLE_TAG = /<details[\s>]|<\/details>/gi;
+
+function insideToggle(html: string, offset: number, at: number): boolean {
+  let depth = 0;
+  for (const match of html.slice(offset, at).matchAll(TOGGLE_TAG)) {
+    depth = match[0] === TOGGLE_END ? Math.max(0, depth - 1) : depth + 1;
+  }
+  return depth > 0;
+}
+
 function outsideAnyTag(window: string, start: number): number {
   const open = window.lastIndexOf('<');
   const close = window.lastIndexOf('>');
@@ -597,13 +607,17 @@ function chunkEnd(html: string, offset: number, limit: number): number {
   const secondHalf = html.slice(half, limit);
   const toggle = lastEndIn(secondHalf, half, TOGGLE_END);
   if (toggle > half) return toggle;
+  const earlyToggle = lastEndIn(whole, offset, TOGGLE_END);
+  const keepsToggleWhole = (cut: number) =>
+    earlyToggle <= offset ||
+    !insideToggle(html, offset, cut) ||
+    insideToggle(html, offset, earlyToggle);
   const heading = lastHeadingIn(secondHalf, half);
-  if (heading > offset) return heading;
+  if (heading > offset && keepsToggleWhole(heading)) return heading;
   const block = Math.max(
     ...BLOCK_ENDS.map((marker) => lastEndIn(secondHalf, half, marker))
   );
-  if (block > half) return block;
-  const earlyToggle = lastEndIn(whole, offset, TOGGLE_END);
+  if (block > half && keepsToggleWhole(block)) return block;
   if (earlyToggle > offset) return earlyToggle;
   const line = lastEndIn(secondHalf, half, '\n');
   if (line > half) return line;
