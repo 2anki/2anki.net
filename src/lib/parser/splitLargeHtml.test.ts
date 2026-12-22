@@ -109,6 +109,72 @@ describe('splitLargeHtml', () => {
     expect(countOf(parts!, 'Front 9<')).toBe(1);
   });
 
+  describe('a top level wrapper that holds most of the page', () => {
+    const toggles = Array.from({ length: 12 }, (_, i) => toggle(i)).join('');
+    const wrapped = (open: string, close: string) =>
+      page(
+        `${toggle(100)}${open}${toggles}${close}${toggle(101)}${toggle(102)}`
+      );
+    const bodyOf = (part: string) =>
+      part.slice(
+        part.indexOf('<div class="page-body">') +
+          '<div class="page-body">'.length,
+        part.lastIndexOf('</div></article>')
+      );
+
+    it.each([
+      ['div', '<div class="wrapper">', '</div>'],
+      ['section', '<section>', '</section>'],
+      ['nested div', '<div class="outer"><div class="inner">', '</div></div>'],
+    ])('cuts inside a %s so no slice holds it whole', (_label, open, close) => {
+      const parts = splitLargeHtml(wrapped(open, close), small);
+
+      expect(parts).not.toBeNull();
+      expect(parts!.length).toBeGreaterThan(2);
+      for (const part of parts!) {
+        const body = bodyOf(part);
+        expect(body.length).toBeLessThan(small.chunkBytes * 2 + open.length);
+        expect(body.split('<div').length).toBe(body.split('</div>').length);
+        expect(body.split('<section').length).toBe(
+          body.split('</section>').length
+        );
+        expect(body.split('<details>').length).toBe(
+          body.split('</details>').length
+        );
+      }
+      for (const n of [
+        100,
+        101,
+        102,
+        ...Array.from({ length: 12 }, (_, i) => i),
+      ]) {
+        expect(countOf(parts!, `Front ${n}<`)).toBe(1);
+      }
+    });
+
+    it('reopens the wrapper with its attributes in every slice it spans', () => {
+      const parts = splitLargeHtml(
+        wrapped('<div class="wrapper" id="w">', '</div>'),
+        small
+      )!;
+
+      const spanning = parts.filter((part) => part.includes('Front 11<'));
+      expect(spanning).toHaveLength(1);
+      expect(
+        bodyOf(spanning[0]).startsWith('<div class="wrapper" id="w">')
+      ).toBe(true);
+      expect(bodyOf(spanning[0])).toContain(`${toggle(11)}</div>`);
+    });
+
+    it('keeps a wrapper whole when its closing tag names another element', () => {
+      const parts = splitLargeHtml(wrapped('<div>', '</section>'), small)!;
+
+      const holding = parts.filter((part) => part.includes('Front 0<'));
+      expect(holding).toHaveLength(1);
+      expect(holding[0]).toContain(`<div>${toggles}</section>`);
+    });
+  });
+
   it('declines when a stray closing tag would repeat the rest of the page', () => {
     const html = page(`${toggle(1)}</div>${toggle(2).repeat(2000)}`);
 

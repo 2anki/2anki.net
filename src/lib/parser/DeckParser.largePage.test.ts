@@ -58,6 +58,29 @@ describe('DeckParser on a page above the split size', () => {
   });
 });
 
+describe('DeckParser on a large page held in one wrapper', () => {
+  const cardCount = 40;
+  const padding = Math.ceil(SPLIT_HTML_ABOVE_BYTES / (cardCount - 1) / 27) + 10;
+
+  function wrapped(pad: number): string {
+    const filler = `<p>${'lorem ipsum dolor sit amet '.repeat(pad)}</p>`;
+    const children = Array.from({ length: cardCount }, (_, i) =>
+      toggle(i)
+    ).join(filler);
+    return `<!DOCTYPE html><html><head><title>Wrapped page</title></head><body><article class="page sans"><header><h1 class="page-title">Wrapped page</h1></header><div class="page-body"><p>intro</p><div class="column-list"><div class="column">${children}</div></div><p>outro</p></div></article></body></html>`;
+  }
+
+  it('gives the same cards as the same page parsed whole', () => {
+    const html = wrapped(padding);
+    const whole = parse(wrapped(2)).payload[0].cards.map((card) => card.name);
+    const parts = parse(html).payload[0].cards.map((card) => card.name);
+
+    expect(html.length).toBeGreaterThan(SPLIT_HTML_ABOVE_BYTES);
+    expect(whole).toHaveLength(cardCount);
+    expect(parts).toEqual(whole);
+  });
+});
+
 describe(
   'DeckParser on a large page whose slices differ',
   { timeout: 60_000 },

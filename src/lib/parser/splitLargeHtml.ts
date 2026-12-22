@@ -65,8 +65,17 @@ function readTag(html: string, start: number): Tag | null {
   return null;
 }
 
+interface TopLevelElement {
+  name: string;
+  start: number;
+  openEnd: number;
+  closeName: string | null;
+  closeStart: number;
+  end: number;
+}
+
 interface ContainerScan {
-  boundaries: number[];
+  elements: TopLevelElement[];
   contentEnd: number;
 }
 
@@ -74,7 +83,8 @@ function scanTopLevelElements(
   html: string,
   contentStart: number
 ): ContainerScan | null {
-  const boundaries: number[] = [];
+  const elements: TopLevelElement[] = [];
+  let open: TopLevelElement | null = null;
   let depth = 0;
   let cursor = contentStart;
   while (cursor < html.length) {
@@ -101,17 +111,40 @@ function scanTopLevelElements(
     cursor = tag.end;
     if (tag.closing) {
       if (depth === 0) {
-        return { boundaries, contentEnd: lt };
+        return { elements, contentEnd: lt };
       }
       depth--;
-      if (depth === 0) {
-        boundaries.push(tag.end);
+      if (depth === 0 && open != null) {
+        elements.push({
+          ...open,
+          closeName: tag.name,
+          closeStart: lt,
+          end: tag.end,
+        });
+        open = null;
       }
     } else if (VOID_TAGS.has(tag.name) || tag.selfClosing) {
       if (depth === 0) {
-        boundaries.push(tag.end);
+        elements.push({
+          name: tag.name,
+          start: lt,
+          openEnd: tag.end,
+          closeName: null,
+          closeStart: tag.end,
+          end: tag.end,
+        });
       }
     } else {
+      if (depth === 0) {
+        open = {
+          name: tag.name,
+          start: lt,
+          openEnd: tag.end,
+          closeName: null,
+          closeStart: tag.end,
+          end: tag.end,
+        };
+      }
       depth++;
       if (RAW_TEXT_TAGS.has(tag.name)) {
         const closeTag = new RegExp(`</${tag.name}`, 'gi');
@@ -125,6 +158,102 @@ function scanTopLevelElements(
     }
   }
   return null;
+}
+
+// Wrappers that carry no card of their own, so their children can sit in
+// different slices. A toggle, list item or table stays whole: cutting one
+// would split a card's back or a table's rows.
+const CUTTABLE_WRAPPERS = new Set(['div', 'section', 'article', 'main']);
+
+interface Wrapper {
+  openTag: string;
+  name: string;
+  start: number;
+}
+
+interface Piece {
+  start: number;
+  end: number;
+  wrappers: Wrapper[];
+}
+
+function isCuttable(element: TopLevelElement, chunkBytes: number): boolean {
+  return (
+    element.end - element.start > chunkBytes &&
+    CUTTABLE_WRAPPERS.has(element.name) &&
+    element.closeName === element.name
+  );
+}
+
+function collectPieces(
+  html: string,
+  contentStart: number,
+  wrappers: Wrapper[],
+  chunkBytes: number
+): { pieces: Piece[]; contentEnd: number } | null {
+  const scan = scanTopLevelElements(html, contentStart);
+  if (scan == null) {
+    return null;
+  }
+  const pieces: Piece[] = [];
+  let cursor = contentStart;
+  for (const element of scan.elements) {
+    const inner = isCuttable(element, chunkBytes)
+      ? collectPieces(
+          html,
+          element.openEnd,
+          [
+            ...wrappers,
+            {
+              openTag: html.slice(element.start, element.openEnd),
+              name: element.name,
+              start: element.start,
+            },
+          ],
+          chunkBytes
+        )
+      : null;
+    if (inner?.contentEnd === element.closeStart) {
+      if (element.start > cursor) {
+        pieces.push({ start: cursor, end: element.start, wrappers });
+      }
+      pieces.push(...inner.pieces);
+    } else {
+      pieces.push({ start: cursor, end: element.end, wrappers });
+    }
+    cursor = element.end;
+  }
+  if (scan.contentEnd > cursor) {
+    pieces.push({ start: cursor, end: scan.contentEnd, wrappers });
+  }
+  return { pieces, contentEnd: scan.contentEnd };
+}
+
+function renderSlice(html: string, pieces: Piece[]): string {
+  let out = '';
+  let open: Wrapper[] = [];
+  for (const piece of pieces) {
+    let shared = 0;
+    while (
+      shared < open.length &&
+      shared < piece.wrappers.length &&
+      open[shared].start === piece.wrappers[shared].start
+    ) {
+      shared++;
+    }
+    for (let i = open.length - 1; i >= shared; i--) {
+      out += `</${open[i].name}>`;
+    }
+    for (let i = shared; i < piece.wrappers.length; i++) {
+      out += piece.wrappers[i].openTag;
+    }
+    out += html.slice(piece.start, piece.end);
+    open = piece.wrappers;
+  }
+  for (let i = open.length - 1; i >= 0; i--) {
+    out += `</${open[i].name}>`;
+  }
+  return out;
 }
 
 function findContainerStart(html: string): number | null {
@@ -145,28 +274,34 @@ export function splitLargeHtml(
   if (contentStart == null) {
     return null;
   }
-  const scan = scanTopLevelElements(html, contentStart);
-  if (scan == null) {
+  const collected = collectPieces(html, contentStart, [], chunkBytes);
+  if (collected == null) {
     return null;
   }
   const prefix = html.slice(0, contentStart);
-  const suffix = html.slice(scan.contentEnd);
+  const suffix = html.slice(collected.contentEnd);
   if (suffix.length > MAX_SUFFIX_BYTES) {
     return null;
   }
-  const parts: string[] = [];
-  let partStart = contentStart;
-  for (const boundary of scan.boundaries) {
-    if (boundary - partStart >= chunkBytes) {
-      parts.push(html.slice(partStart, boundary));
-      partStart = boundary;
+  const slices: Piece[][] = [];
+  let slice: Piece[] = [];
+  let sliceBytes = 0;
+  for (const piece of collected.pieces) {
+    slice.push(piece);
+    sliceBytes += piece.end - piece.start;
+    if (sliceBytes >= chunkBytes) {
+      slices.push(slice);
+      slice = [];
+      sliceBytes = 0;
     }
   }
-  if (scan.contentEnd > partStart) {
-    parts.push(html.slice(partStart, scan.contentEnd));
+  if (slice.length > 0) {
+    slices.push(slice);
   }
-  if (parts.length < 2) {
+  if (slices.length < 2) {
     return null;
   }
-  return parts.map((part) => `${prefix}${part}${suffix}`);
+  return slices.map(
+    (pieces) => `${prefix}${renderSlice(html, pieces)}${suffix}`
+  );
 }

@@ -1,0 +1,6 @@
+{
+  "id": "2026-12-22-large-html-one-wrapper-converts",
+  "date": "2026-12-22",
+  "type": "fix",
+  "title": "Very large HTML pages convert when most of the page sits inside one container"
+}
