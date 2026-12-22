@@ -1,5 +1,6 @@
 import { buildLegacyCollection } from '../../test/fixtures/apkg/buildLegacyCollection';
 import { buildModernCollection } from '../../test/fixtures/apkg/buildModernCollection';
+import { InvalidApkgError, UNREADABLE_APKG_MESSAGE } from './extractApkg';
 import { NoteLimitExceededError, parseCollection } from './parseCollection';
 
 describe('parseCollection — note limit', () => {
@@ -76,6 +77,40 @@ describe('parseCollection — legacy schema', () => {
       templates: [],
     });
     expect(result.notes.get(10)?.fields).toEqual(['hello', 'world']);
+  });
+});
+
+describe('parseCollection — damaged col row', () => {
+  it.each([
+    ['note types that are not JSON', { modelsText: '{"1": {"id": 1,' }],
+    ['note types that are JSON null', { modelsText: 'null' }],
+    ['a deck list that is not JSON', { decksText: '{"2": ' }],
+    ['a deck list that is a JSON number', { decksText: '7' }],
+    ['a note type that is null', { modelsText: '{"1": null}' }],
+    ['a deck that is null', { decksText: '{"2": null}' }],
+    [
+      'note type fields that are not a list',
+      { modelsText: '{"1": {"flds": 5}}' },
+    ],
+    [
+      'a note type field that is null',
+      { modelsText: '{"1": {"flds": [null]}}' },
+    ],
+    [
+      'note type templates that are not a list',
+      { modelsText: '{"1": {"tmpls": "x"}}' },
+    ],
+    [
+      'a note type template that is null',
+      { modelsText: '{"1": {"tmpls": [null]}}' },
+    ],
+  ])('refuses %s as an invalid deck file', (_label, options) => {
+    const collection = buildLegacyCollection(undefined, options);
+
+    expect(() => parseCollection(collection)).toThrow(
+      new InvalidApkgError(UNREADABLE_APKG_MESSAGE)
+    );
+    expect(() => parseCollection(collection)).toThrow(InvalidApkgError);
   });
 });
 

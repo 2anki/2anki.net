@@ -25,6 +25,8 @@ const BASIC_MODELS = {
 export interface LegacyCollectionOptions {
   fields?: string | null;
   notesWithoutNoteType?: number;
+  modelsText?: string;
+  decksText?: string;
 }
 
 export function buildLegacyCollection(
@@ -87,8 +89,8 @@ export function buildLegacyCollection(
     '2': { id: 2, name: 'Demo' },
   };
   db.prepare('INSERT INTO col (id, models, decks) VALUES (1, ?, ?)').run(
-    JSON.stringify(models),
-    JSON.stringify(decks)
+    options.modelsText ?? JSON.stringify(models),
+    options.decksText ?? JSON.stringify(decks)
   );
   db.prepare(
     "INSERT INTO notes (id, guid, mid, tags, flds, sfld) VALUES (10, 'g', 1, ' ', ?, 'hello')"

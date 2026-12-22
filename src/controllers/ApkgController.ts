@@ -33,6 +33,7 @@ import { parseCardEdits } from './helpers/parseCardEdits';
 import {
   ApkgTooLargeError,
   InvalidApkgError,
+  UNREADABLE_APKG_MESSAGE,
 } from '../services/ApkgPreviewService/extractApkg';
 import { NotionService } from '../services/NotionService/NotionService';
 import { ConcurrencyLimiter } from '../lib/rateLimit/ConcurrencyLimiter';
@@ -260,6 +261,7 @@ class ApkgController {
     } catch (error) {
       if (error instanceof WaitAbandonedError) return;
       if (sendApkgTooLarge(res, error)) return;
+      if (sendUnreadableApkg(res, error)) return;
       if (this.downloadService.isMissingStoredDeckError(error)) {
         res.status(404).json({ message: 'Upload is no longer available.' });
         return;
@@ -292,6 +294,7 @@ class ApkgController {
     } catch (error) {
       if (error instanceof WaitAbandonedError) return;
       if (sendApkgTooLarge(res, error)) return;
+      if (sendUnreadableApkg(res, error)) return;
       if (this.downloadService.isMissingStoredDeckError(error)) {
         res.status(404).json({ message: 'Upload is no longer available.' });
         return;
@@ -322,6 +325,7 @@ class ApkgController {
     } catch (error) {
       if (error instanceof WaitAbandonedError) return;
       if (sendApkgTooLarge(res, error)) return;
+      if (sendUnreadableApkg(res, error)) return;
       if (this.downloadService.isMissingStoredDeckError(error)) {
         res.status(404).send();
         return;
@@ -590,6 +594,7 @@ class ApkgController {
     } catch (error) {
       if (error instanceof WaitAbandonedError) return;
       if (sendApkgTooLarge(res, error)) return;
+      if (sendUnreadableApkg(res, error)) return;
       if (this.downloadService.isMissingStoredDeckError(error)) {
         res.status(404).json({ message: 'Upload is no longer available.' });
         return;
@@ -761,7 +766,7 @@ async function sendPdfExportError(
   }
   if (isInvalidApkgError(error)) {
     trackPdfExportFailed(res, 'invalid_apkg');
-    res.status(400).json({ message: 'Invalid .apkg file' });
+    res.status(400).json({ message: UNREADABLE_APKG_MESSAGE });
     return;
   }
   console.error(error);
@@ -792,7 +797,7 @@ async function sendPdfPreviewError(
     return;
   }
   if (isInvalidApkgError(error)) {
-    res.status(400).json({ message: 'Invalid .apkg file' });
+    res.status(400).json({ message: UNREADABLE_APKG_MESSAGE });
     return;
   }
   console.error(error);
@@ -820,6 +825,14 @@ function sendImportStartError(res: Response, error: unknown): void {
   }
   console.error(error);
   res.status(500).json({ message: 'Import failed to start.' });
+}
+
+function sendUnreadableApkg(res: Response, error: unknown): boolean {
+  if (isInvalidApkgError(error)) {
+    res.status(400).json({ message: UNREADABLE_APKG_MESSAGE });
+    return true;
+  }
+  return false;
 }
 
 function sendApkgTooLarge(res: Response, error: unknown): boolean {
@@ -858,9 +871,7 @@ function sendCsvExportError(
     return;
   }
   if (isInvalidApkgError(error)) {
-    res.status(400).json({
-      message: "Couldn't read this file as an .apkg deck.",
-    });
+    res.status(400).json({ message: UNREADABLE_APKG_MESSAGE });
     return;
   }
   console.error(error);

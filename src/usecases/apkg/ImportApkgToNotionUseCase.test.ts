@@ -10,6 +10,10 @@ vi.mock('../../services/events/eventsSinkInstance', () => {
 });
 
 import ImportApkgToNotionUseCase from './ImportApkgToNotionUseCase';
+import {
+  InvalidApkgError,
+  UNREADABLE_APKG_MESSAGE,
+} from '../../services/ApkgPreviewService/extractApkg';
 import ApkgPreviewService from '../../services/ApkgPreviewService/ApkgPreviewService';
 import ApkgToNotionBlocksService from '../../services/ApkgToNotionBlocksService';
 import NotionAPIWrapper from '../../services/NotionService/NotionAPIWrapper';
@@ -531,9 +535,27 @@ describe('ImportApkgToNotionUseCase', () => {
     const failCall = jobRepository.updateJobStatus.mock.calls.find(
       (c) => c[2] === 'failed'
     );
-    expect(failCall![3]).toBe(
-      "Couldn't read this .apkg file. Export it again from Anki."
+    expect(failCall![3]).toBe(UNREADABLE_APKG_MESSAGE);
+  });
+
+  it('surfaces a parse-error message when the deck file is damaged', async () => {
+    previewService.parse.mockRejectedValue(
+      new InvalidApkgError('the note types are not JSON')
     );
+
+    await useCase.execute(
+      Buffer.from('fake'),
+      'parent-page',
+      'user-1',
+      notionApi,
+      'job-1',
+      { maxNotes: 10000 }
+    );
+
+    const failCall = jobRepository.updateJobStatus.mock.calls.find(
+      (c) => c[2] === 'failed'
+    );
+    expect(failCall![3]).toBe(UNREADABLE_APKG_MESSAGE);
   });
 
   it('surfaces a parse-error message when previewService.parse throws a generic parse error', async () => {
@@ -555,9 +577,7 @@ describe('ImportApkgToNotionUseCase', () => {
     const failCall = jobRepository.updateJobStatus.mock.calls.find(
       (c) => c[2] === 'failed'
     );
-    expect(failCall![3]).toBe(
-      "Couldn't read this .apkg file. Export it again from Anki."
-    );
+    expect(failCall![3]).toBe(UNREADABLE_APKG_MESSAGE);
   });
 
   it('handles sub-decks by creating nested pages', async () => {

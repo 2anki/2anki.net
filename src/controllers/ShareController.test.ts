@@ -1,6 +1,9 @@
 import { vi } from 'vitest';
 import { Request, Response } from 'express';
 import ShareController from './ShareController';
+import ApkgPreviewService from '../services/ApkgPreviewService/ApkgPreviewService';
+import { UNREADABLE_APKG_MESSAGE } from '../services/ApkgPreviewService/extractApkg';
+import { buildLegacyApkg } from '../test/fixtures/apkg/buildLegacyCollection';
 
 function mockResponse(locals: Record<string, unknown> = {}): Response {
   const headers: Record<string, string> = {};
@@ -176,6 +179,55 @@ describe('ShareController - GET /api/shares/:token/meta', () => {
 
     expect(res.json).toHaveBeenCalledWith({ totalCards: 5, decks: [] });
     expect(shareService.recordView).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('ShareController - a shared deck whose note types are damaged', () => {
+  it('answers 400 with what to do on the meta, cards and media routes', async () => {
+    const controller = buildController({
+      previewService: new ApkgPreviewService(),
+      downloadService: makeDownloadService({
+        readStoredBody: vi
+          .fn()
+          .mockResolvedValue(
+            buildLegacyApkg(undefined, { modelsText: '{"1": ' })
+          ),
+      }),
+    });
+
+    for (const route of ['getMeta', 'getCards', 'getMedia'] as const) {
+      const res = mockResponse();
+      await controller[route](
+        {
+          params: { token: 'abc-token', name: 'a.png' },
+          query: {},
+        } as unknown as Request,
+        res
+      );
+
+      expect(res.status).toHaveBeenCalledWith(400);
+      expect(res.json).toHaveBeenCalledWith({
+        message: UNREADABLE_APKG_MESSAGE,
+      });
+    }
+  });
+
+  it('answers 400 with what to do on the meta route when the stored file is not a zip', async () => {
+    const controller = buildController({
+      previewService: new ApkgPreviewService(),
+      downloadService: makeDownloadService({
+        readStoredBody: vi.fn().mockResolvedValue(Buffer.from('not a zip')),
+      }),
+    });
+    const res = mockResponse();
+
+    await controller.getMeta(
+      { params: { token: 'abc-token' }, query: {} } as unknown as Request,
+      res
+    );
+
+    expect(res.status).toHaveBeenCalledWith(400);
+    expect(res.json).toHaveBeenCalledWith({ message: UNREADABLE_APKG_MESSAGE });
   });
 });
 

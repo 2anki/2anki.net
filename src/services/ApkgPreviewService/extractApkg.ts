@@ -49,6 +49,9 @@ export class InvalidApkgError extends Error {
   }
 }
 
+export const UNREADABLE_APKG_MESSAGE =
+  "Couldn't read this .apkg file. Export it again from Anki.";
+
 const COLLECTION_CANDIDATES = [
   'collection.anki21b',
   'collection.anki21',

@@ -6,6 +6,7 @@ import Database from 'better-sqlite3';
 import PackEditedApkgUseCase, { CardEdit } from './PackEditedApkgUseCase';
 import {
   extractApkg,
+  InvalidApkgError,
   parseMediaManifest,
 } from '../../services/ApkgPreviewService/extractApkg';
 import { parseCollection } from '../../services/ApkgPreviewService/parseCollection';
@@ -315,6 +316,18 @@ describe('PackEditedApkgUseCase with a new-format deck', () => {
 });
 
 describe('PackEditedApkgUseCase with a legacy-format deck', () => {
+  it('refuses a deck whose note types are not JSON as an invalid deck file', async () => {
+    const sourceBytes = buildLegacyApkg(undefined, { modelsText: '{"1": ' });
+
+    await expect(
+      new PackEditedApkgUseCase().execute({
+        sourceBytes,
+        filename: 'deck.apkg',
+        edits: [],
+      })
+    ).rejects.toBeInstanceOf(InvalidApkgError);
+  });
+
   it.each([
     {
       layout: 'collection.anki2 only, as 2anki generates',

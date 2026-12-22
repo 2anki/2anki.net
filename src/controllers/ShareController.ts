@@ -10,7 +10,11 @@ import DownloadService from '../services/DownloadService';
 import { buildContentDisposition } from '../lib/buildContentDisposition';
 import { getSafeFilename } from '../lib/getSafeFilename';
 import { pinSharedNoteTypes } from '../lib/anki/pinSharedNoteTypes';
-import { ApkgTooLargeError } from '../services/ApkgPreviewService/extractApkg';
+import {
+  ApkgTooLargeError,
+  InvalidApkgError,
+  UNREADABLE_APKG_MESSAGE,
+} from '../services/ApkgPreviewService/extractApkg';
 import { WaitAbandonedError } from '../lib/rateLimit/WeightedSemaphore';
 import { clientGoneSignal } from '../lib/http/clientGoneSignal';
 
@@ -184,6 +188,10 @@ class ShareController {
       }
       if (error instanceof ApkgTooLargeError) {
         res.status(413).json({ message: error.message });
+        return null;
+      }
+      if (error instanceof InvalidApkgError) {
+        res.status(400).json({ message: UNREADABLE_APKG_MESSAGE });
         return null;
       }
       throw error;

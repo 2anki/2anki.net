@@ -1,6 +1,7 @@
 import { strToU8, zipSync } from 'fflate';
 import { buildLegacyApkg } from '../../test/fixtures/apkg/buildLegacyCollection';
 import { buildModernCollection } from '../../test/fixtures/apkg/buildModernCollection';
+import { InvalidApkgError } from '../../services/ApkgPreviewService/extractApkg';
 import ExportApkgToCsvUseCase from './ExportApkgToCsvUseCase';
 
 function csvText(csv: Buffer): string {
@@ -16,6 +17,14 @@ describe('ExportApkgToCsvUseCase on a real deck file', () => {
     expect(csvText(result.csv)).toBe(
       'Model,Field 1,Field 2,Tags\r\n,hello,world,\r\n'
     );
+  });
+
+  it('refuses a deck whose note types are not JSON as an invalid deck file', async () => {
+    const apkg = buildLegacyApkg(undefined, { modelsText: '{"1": ' });
+
+    await expect(
+      new ExportApkgToCsvUseCase().execute(apkg, null)
+    ).rejects.toBeInstanceOf(InvalidApkgError);
   });
 
   it('refuses a deck over the note limit before reading its notes', async () => {

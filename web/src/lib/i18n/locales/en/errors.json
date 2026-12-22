@@ -32,6 +32,11 @@
       "detail": "Download it and open it in Anki to see its cards.",
       "action": "Back to My decks"
     },
+    "apkgUnreadable": {
+      "title": "Couldn't read this .apkg file.",
+      "detail": "Export it again from Anki, then upload the new file.",
+      "action": "Back to My decks"
+    },
     "notionPageNotFound": {
       "title": "We couldn't open that Notion page.",
       "detail": "It may have been deleted, or it's no longer shared with 2anki. Share it again in Notion, or pick a different page.",

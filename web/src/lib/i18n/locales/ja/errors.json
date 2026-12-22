@@ -32,6 +32,11 @@
       "detail": "ダウンロードして Anki で開くと、カードを確認できます。",
       "action": "マイデッキへ戻る"
     },
+    "apkgUnreadable": {
+      "title": "この .apkg ファイルを読み込めませんでした。",
+      "detail": "Anki からもう一度エクスポートして、新しいファイルをアップロードしてください。",
+      "action": "マイデッキへ戻る"
+    },
     "notionPageNotFound": {
       "title": "その Notion ページを開けませんでした。",
       "detail": "削除されたか、2anki と共有されていない可能性があります。Notion で再度共有するか、別のページを選んでください。",
