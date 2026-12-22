@@ -6,9 +6,11 @@ import {
   ConversionProcessPool,
   ForkFn,
   PooledChild,
+  ProcessPoolDeps,
 } from './conversionProcessPool';
 import {
   ConversionChildCrashedError,
+  ConversionTimedOutError,
   isConversionOutOfMemoryError,
 } from './workerTermination';
 
@@ -22,7 +24,11 @@ const fixturePath = path.join(
 const realFork: ForkFn = (modulePath, args, options) =>
   fork(modulePath, args, options) as unknown as PooledChild;
 
-function makeRealPool(maxChildren = 2, heapArgs: string[] = []) {
+function makeRealPool(
+  maxChildren = 2,
+  heapArgs: string[] = [],
+  overrides: Partial<ProcessPoolDeps> = {}
+) {
   return new ConversionProcessPool({
     forkFn: realFork,
     childModulePath: fixturePath,
@@ -34,6 +40,7 @@ function makeRealPool(maxChildren = 2, heapArgs: string[] = []) {
     guardRssBytes: 16_000_000_000,
     killGraceMs: 2_000,
     rssPollMs: 60_000,
+    ...overrides,
   });
 }
 
@@ -131,6 +138,29 @@ describe('conversion child out of memory', () => {
         .catch((e) => e);
       expect(error).toBeInstanceOf(ConversionChildCrashedError);
       expect(isConversionOutOfMemoryError(error)).toBe(true);
+    } finally {
+      await pool.shutdown(2_000);
+    }
+  });
+});
+
+describe('conversion child upload run limit (real fork)', () => {
+  it('fails a hung upload and reaps what it spawned', async () => {
+    const pool = makeRealPool(1, [], {
+      uploadRunLimitMs: 2_000,
+      rssPollMs: 100,
+    });
+    pool.start();
+    try {
+      const grandchildPid = (await pool.runTask({
+        type: 'spawn-grandchild',
+      })) as number;
+
+      await expect(pool.runTask({ type: 'hang' })).rejects.toBeInstanceOf(
+        ConversionTimedOutError
+      );
+
+      expect(await waitUntil(() => !isAlive(grandchildPid), 8_000)).toBe(true);
     } finally {
       await pool.shutdown(2_000);
     }

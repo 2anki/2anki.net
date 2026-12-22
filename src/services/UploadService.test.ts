@@ -182,6 +182,7 @@ import { buildPdfPasswordSentinel } from '../lib/pdf/pdfPasswordSentinel';
 import {
   ConversionChildCrashedError,
   createWorkerTerminationError,
+  ConversionTimedOutError,
   WORKER_INTERRUPTED_REASON,
 } from '../lib/workerTermination';
 import {
@@ -2040,6 +2041,39 @@ describe('UploadService.handleUpload — error paths', () => {
       'conversion_failed',
       expect.anything()
     );
+  });
+
+  it('answers a sync upload stopped at the run limit with the time-budget code', async () => {
+    MockGeneratePackagesUseCase.mockImplementation(function () {
+      return {
+        execute: vi.fn().mockRejectedValue(new ConversionTimedOutError(1)),
+      } as unknown as InstanceType<typeof GeneratePackagesUseCase>;
+    });
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+    const service = new UploadService(
+      buildRepository(),
+      {} as JobRepository,
+      buildUsersRepo(),
+      ...fakeUploadServiceDeps()
+    );
+    const { res, capturedStatus, capturedJson } = buildResponse();
+
+    await service.handleUpload(buildRequest(), res);
+
+    expect(capturedStatus()).toBe(400);
+    expect(capturedJson()).toEqual({
+      code: 'worker_timeout',
+      message:
+        'This conversion took longer than the time budget. Try splitting the file into smaller pieces, or remove very large embedded images.',
+    });
+    expect(trackMock).toHaveBeenCalledWith(
+      'conversion_failed',
+      expect.objectContaining({
+        props: expect.objectContaining({ reason: 'worker_timeout' }),
+      })
+    );
+    errorSpy.mockRestore();
   });
 
   describe('a sync upload whose conversion process died', () => {
