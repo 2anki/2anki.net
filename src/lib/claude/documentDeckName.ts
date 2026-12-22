@@ -29,10 +29,14 @@ const MAX_RAW_CANDIDATE_LENGTH = 512;
 const MIN_CUT_NAME_LENGTH = 3;
 const WORD_JOINERS = String.fromCodePoint(0x200c, 0x200d);
 const FULLWIDTH_COLON = String.fromCodePoint(0xff1a);
+const ZERO_WIDTH_JOINER = String.fromCodePoint(0x200d);
+const BENGALI_VIRAMA = String.fromCodePoint(0x9cd);
+const MALAYALAM_VIRAMA = String.fromCodePoint(0xd4d);
 const INVISIBLE_CHARS = new RegExp(
   `(?![${WORD_JOINERS}])[\\p{Cf}\\p{Default_Ignorable_Code_Point}]`,
   'gu'
 );
+const WORD_JOINER_CHARACTER = new RegExp(`[${WORD_JOINERS}]`);
 const WORD_JOINER_RUN = new RegExp(`[${WORD_JOINERS}]+`, 'g');
 const WHITESPACE = /\s/;
 const LONE_SURROGATES = /[\uD800-\uDFFF]/gu;
@@ -70,12 +74,34 @@ function endsAWord(character: string | undefined): boolean {
   );
 }
 
-function withoutStrayJoiners(text: string): string {
-  return text.replace(WORD_JOINER_RUN, (run: string, offset: number) =>
-    endsAWord(text[offset - 1]) || endsAWord(text[offset + run.length])
-      ? ''
-      : run
+function isLegacyFinalLetterJoiner(
+  run: string,
+  before: string | undefined
+): boolean {
+  return (
+    run.startsWith(ZERO_WIDTH_JOINER) &&
+    (before === BENGALI_VIRAMA || before === MALAYALAM_VIRAMA)
   );
+}
+
+function isAtWordEdge(run: string, text: string, offset: number): boolean {
+  return endsAWord(text[offset - 1]) || endsAWord(text[offset + run.length]);
+}
+
+function withoutStrayJoiners(text: string): string {
+  return text.replace(WORD_JOINER_RUN, (run: string, offset: number) => {
+    if (isLegacyFinalLetterJoiner(run, text[offset - 1])) return run;
+    return isAtWordEdge(run, text, offset) ? '' : run;
+  });
+}
+
+function comparisonKey(name: string): string {
+  if (!WORD_JOINER_CHARACTER.test(name)) return name.toLocaleLowerCase();
+  return name
+    .replace(WORD_JOINER_RUN, (run: string, offset: number) =>
+      isAtWordEdge(run, name, offset) ? '' : run
+    )
+    .toLocaleLowerCase();
 }
 
 function cleanText(text: string): string {
@@ -186,7 +212,7 @@ export function sectionDeckName(root: string, section: string): string {
 }
 
 function sameName(a: string, b: string): boolean {
-  return a.toLocaleLowerCase() === b.toLocaleLowerCase();
+  return comparisonKey(a) === comparisonKey(b);
 }
 
 function deckNameParts(name: string): string[] {

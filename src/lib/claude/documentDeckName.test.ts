@@ -301,6 +301,183 @@ describe('chooseDocumentDeckName — joiners that spell words', () => {
   });
 });
 
+describe('chooseDocumentDeckName — joiner before a space or colon', () => {
+  const ZWNJ = String.fromCodePoint(0x200c);
+  const ZWJ = String.fromCodePoint(0x200d);
+  const FULLWIDTH_COLON = String.fromCodePoint(0xff1a);
+  const DEVANAGARI_KA = String.fromCodePoint(0x915);
+  const DEVANAGARI_VIRAMA = String.fromCodePoint(0x94d);
+  const MALAYALAM_NA = String.fromCodePoint(0xd28);
+  const MALAYALAM_KA = String.fromCodePoint(0xd15);
+  const MALAYALAM_VIRAMA = String.fromCodePoint(0xd4d);
+  const SYNTHETIC_MALAYALAM_N_VIRAMA_WORD = `${String.fromCodePoint(0xd05, 0xd35)}${MALAYALAM_NA}${MALAYALAM_VIRAMA}${ZWJ}`;
+  const MALAYALAM_NEXT = String.fromCodePoint(0xd2a, 0xd3e, 0xd20, 0xd02);
+  const SYNTHETIC_BENGALI_TA_VIRAMA_WORD = `${String.fromCodePoint(0x9b9, 0x99f, 0x9be, 0x9a4, 0x9cd)}${ZWJ}`;
+  const BENGALI_NEXT = String.fromCodePoint(0x9aa, 0x9be, 0x9a0);
+  const BENGALI_TA = String.fromCodePoint(0x9a4);
+  const BENGALI_VIRAMA = String.fromCodePoint(0x9cd);
+
+  it.each([
+    [
+      'legacy Malayalam chillu',
+      SYNTHETIC_MALAYALAM_N_VIRAMA_WORD,
+      MALAYALAM_NEXT,
+    ],
+    [
+      'legacy Bengali khanda ta',
+      SYNTHETIC_BENGALI_TA_VIRAMA_WORD,
+      BENGALI_NEXT,
+    ],
+  ])(
+    'keeps the joiner that ends a %s before a space',
+    (_script, word, next) => {
+      expect(
+        deriveDocumentDeckName(`<h1>${word} ${next}</h1>`, undefined)
+      ).toBe(`${word} ${next}`);
+    }
+  );
+
+  it.each([
+    ['legacy Malayalam chillu', SYNTHETIC_MALAYALAM_N_VIRAMA_WORD],
+    ['legacy Bengali khanda ta', SYNTHETIC_BENGALI_TA_VIRAMA_WORD],
+  ])('keeps the joiner that ends a %s at the end of the name', (_s, word) => {
+    expect(deriveDocumentDeckName(`<h1>${word}</h1>`, undefined)).toBe(word);
+  });
+
+  it.each([
+    ['a Latin letter', `Cells${ZWJ} Mitosis`, 'Cells Mitosis'],
+    ['a Malayalam letter', `${MALAYALAM_NA}${ZWJ} x`, `${MALAYALAM_NA} x`],
+    [
+      'a virama and a ZWNJ',
+      `${MALAYALAM_NA}${MALAYALAM_VIRAMA}${ZWNJ} x`,
+      `${MALAYALAM_NA}${MALAYALAM_VIRAMA} x`,
+    ],
+    [
+      'a virama and a ZWNJ then a ZWJ',
+      `${MALAYALAM_NA}${MALAYALAM_VIRAMA}${ZWNJ}${ZWJ} x`,
+      `${MALAYALAM_NA}${MALAYALAM_VIRAMA} x`,
+    ],
+    [
+      'a Bengali virama and a ZWNJ',
+      `${BENGALI_TA}${BENGALI_VIRAMA}${ZWNJ} x`,
+      `${BENGALI_TA}${BENGALI_VIRAMA} x`,
+    ],
+    [
+      'a Devanagari virama',
+      `${DEVANAGARI_KA}${DEVANAGARI_VIRAMA}${ZWJ} x`,
+      `${DEVANAGARI_KA}${DEVANAGARI_VIRAMA} x`,
+    ],
+    ['a space', `x ${ZWJ} ${MALAYALAM_NEXT}`, `x ${MALAYALAM_NEXT}`],
+    [
+      'a virama and a leading space',
+      `${MALAYALAM_VIRAMA} ${ZWJ}x`,
+      `${MALAYALAM_VIRAMA} x`,
+    ],
+  ])(
+    'still drops a joiner after %s before a space',
+    (_after, heading, expected) => {
+      expect(deriveDocumentDeckName(`<h1>${heading}</h1>`, undefined)).toBe(
+        expected
+      );
+    }
+  );
+
+  it.each([
+    [
+      'a Malayalam consonant the standard does not list',
+      `${MALAYALAM_KA}${MALAYALAM_VIRAMA}${ZWJ} x`,
+    ],
+    ['a virama with no consonant before it', `${MALAYALAM_VIRAMA}${ZWJ} x`],
+    [
+      'a Bengali virama with no consonant before it',
+      `${BENGALI_VIRAMA}${ZWJ} x`,
+    ],
+  ])('keeps a joiner after %s', (_after, heading) => {
+    expect(deriveDocumentDeckName(`<h1>${heading}</h1>`, undefined)).toBe(
+      heading
+    );
+  });
+
+  it('keeps a non-joiner that follows the joiner of a legacy chillu', () => {
+    const heading = `${SYNTHETIC_MALAYALAM_N_VIRAMA_WORD}${ZWNJ} x`;
+
+    expect(deriveDocumentDeckName(`<h1>${heading}</h1>`, undefined)).toBe(
+      heading
+    );
+  });
+
+  it.each([
+    ['legacy Malayalam chillu', SYNTHETIC_MALAYALAM_N_VIRAMA_WORD],
+    ['legacy Bengali khanda ta', SYNTHETIC_BENGALI_TA_VIRAMA_WORD],
+  ])('keeps the joiner that ends a %s before a colon', (_script, word) => {
+    expect(deriveDocumentDeckName(`<h1>${word}: x</h1>`, undefined)).toBe(
+      `${word}: x`
+    );
+  });
+
+  it('keeps the joiner that ends a legacy chillu when it is the 120th code point', () => {
+    const heading = `${'x'.repeat(115)}${SYNTHETIC_MALAYALAM_N_VIRAMA_WORD}${'y'.repeat(10)}`;
+
+    expect(deriveDocumentDeckName(`<h1>${heading}</h1>`, undefined)).toBe(
+      `${'x'.repeat(115)}${SYNTHETIC_MALAYALAM_N_VIRAMA_WORD}`
+    );
+  });
+
+  it('cuts a legacy chillu between its virama and joiner when the joiner is the 121st code point', () => {
+    const heading = `${'x'.repeat(116)}${SYNTHETIC_MALAYALAM_N_VIRAMA_WORD}${'y'.repeat(10)}`;
+
+    expect(deriveDocumentDeckName(`<h1>${heading}</h1>`, undefined)).toBe(
+      `${'x'.repeat(116)}${SYNTHETIC_MALAYALAM_N_VIRAMA_WORD.slice(0, -1)}`
+    );
+  });
+
+  it('keeps the joiner that ends a legacy chillu when the name is cut at the cap', () => {
+    const heading = `${'x'.repeat(100)}${SYNTHETIC_MALAYALAM_N_VIRAMA_WORD} ${'y'.repeat(30)}`;
+
+    expect(deriveDocumentDeckName(`<h1>${heading}</h1>`, undefined)).toBe(
+      `${'x'.repeat(100)}${SYNTHETIC_MALAYALAM_N_VIRAMA_WORD}`
+    );
+  });
+
+  it.each([
+    [
+      'before a fullwidth colon',
+      `Cells${ZWJ}${FULLWIDTH_COLON}Mitosis`,
+      `Cells${FULLWIDTH_COLON}Mitosis`,
+    ],
+    [
+      'after a fullwidth colon',
+      `Cells${FULLWIDTH_COLON}${ZWJ}Mitosis`,
+      `Cells${FULLWIDTH_COLON}Mitosis`,
+    ],
+    [
+      'between two fullwidth colons',
+      `Cells${FULLWIDTH_COLON}${ZWNJ}${FULLWIDTH_COLON}Mitosis`,
+      'Cells: Mitosis',
+    ],
+    [
+      'before a run of fullwidth colons',
+      `Cells${ZWJ}${FULLWIDTH_COLON}${FULLWIDTH_COLON}Mitosis`,
+      'Cells: Mitosis',
+    ],
+  ])('drops a joiner %s', (_where, heading, expected) => {
+    expect(deriveDocumentDeckName(`<h1>${heading}</h1>`, undefined)).toBe(
+      expected
+    );
+  });
+
+  it('keeps a joiner inside a word that sits beside a fullwidth colon', () => {
+    const word = `${String.fromCodePoint(0x62f, 0x631, 0x633)}${ZWNJ}${String.fromCodePoint(0x647, 0x627)}`;
+
+    expect(
+      deriveDocumentDeckName(
+        `<h1>${word}${FULLWIDTH_COLON}${word}</h1>`,
+        undefined
+      )
+    ).toBe(`${word}${FULLWIDTH_COLON}${word}`);
+  });
+});
+
 describe('deckNameFromFileName', () => {
   it.each([
     ['photo.png.html', 'photo'],
