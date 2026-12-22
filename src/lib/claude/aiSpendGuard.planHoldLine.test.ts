@@ -383,3 +383,68 @@ describe('plan hold line: how long a call waits', () => {
     await longCall.done;
   });
 });
+
+describe('plan hold line: a document whose every part fails', () => {
+  const DOCUMENT_PARTS = 1024;
+
+  async function convertDocument(
+    deps: AiBudgetDeps,
+    workers: number,
+    outcome: () => Promise<string>
+  ): Promise<number> {
+    let calls = 0;
+    let cursor = 0;
+    const call = async () => {
+      calls += 1;
+      await flush();
+      return outcome();
+    };
+    await runAsDocumentPart(async () => {
+      const worker = async () => {
+        for (;;) {
+          const index = cursor;
+          cursor += 1;
+          if (index >= DOCUMENT_PARTS) return;
+          await withAiBudget(USER, call, deps).catch(() => undefined);
+        }
+      };
+      await Promise.all(Array.from({ length: workers }, worker));
+    });
+    return calls;
+  }
+
+  const failing = async (): Promise<string> => {
+    throw new Error('529 overloaded');
+  };
+
+  it.each([
+    [300, 4],
+    [40, 4],
+    [300, 1],
+    [40, 1],
+  ])(
+    'on a %i-credit plan with %i at a time, stops after 30 calls',
+    async (credits, workers) => {
+      const deps = makeDeps(balanceWith(credits));
+
+      const calls = await convertDocument(deps, workers, failing);
+
+      expect(calls).toBe(30);
+      expect(reservedCreditsFor(USER)).toBe(0);
+    }
+  );
+
+  it.each([
+    ['a new document', runAsDocumentPart],
+    ['a call outside a document', <T>(run: () => Promise<T>) => run()],
+  ])('runs %s after a document stopped by an outage', async (_label, wrap) => {
+    const deps = makeDeps(balanceWith(300));
+    await convertDocument(deps, 4, failing);
+
+    const next = vi.fn().mockResolvedValue('cards');
+    await expect(wrap(() => withAiBudget(USER, next, deps))).resolves.toBe(
+      'cards'
+    );
+    expect(next).toHaveBeenCalledTimes(1);
+  });
+});

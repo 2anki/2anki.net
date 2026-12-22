@@ -459,14 +459,24 @@ interface PlanHoldLine {
 // other call (a chat reply, a photo, a note type) answers a person waiting on
 // a request, so it waits at most CREDIT_HOLD_WAIT_MAX_MS in all, however many
 // document parts are ahead of it.
-const documentParts = new AsyncLocalStorage<true>();
+//
+// A document also counts its own calls since its last success, so it stops on
+// the one-wave count however its parts arrive: four at a time or one by one,
+// each part comes fresh to a line that ends whenever none is in it. A new
+// document starts its own count.
+interface DocumentAttempts {
+  attemptsSinceSuccess: number;
+}
+
+const documentParts = new AsyncLocalStorage<DocumentAttempts>();
 
 export function runAsDocumentPart<T>(run: () => Promise<T>): Promise<T> {
-  return documentParts.run(true, run);
+  const attempts = documentParts.getStore() ?? { attemptsSinceSuccess: 0 };
+  return documentParts.run(attempts, run);
 }
 
 function isDocumentPart(): boolean {
-  return documentParts.getStore() === true;
+  return documentParts.getStore() != null;
 }
 
 const planHoldLines = new Map<string, PlanHoldLine>();
@@ -516,18 +526,28 @@ function notePlanHoldReleased(subject: NormalizedSubject): void {
 function mayWaitForPlanHold(
   status: AiBudgetStatus,
   subject: NormalizedSubject,
-  line: PlanHoldLine
+  line: PlanHoldLine,
+  document: DocumentAttempts | undefined
 ): boolean {
   return (
     status.balance != null &&
     status.balance.credits > 0 &&
     reservedForSubject(subject) > 0 &&
-    (!planLineInOutage(line) || line.running > 0)
+    (!planCallsInOutage(line, document) || line.running > 0)
   );
 }
 
-function planLineInOutage(line: PlanHoldLine): boolean {
-  return line.attemptsSinceSuccess >= CREDIT_LINE_MAX_ATTEMPTS_WITHOUT_SUCCESS;
+function reachedOneWave(attempts: { attemptsSinceSuccess: number }): boolean {
+  return (
+    attempts.attemptsSinceSuccess >= CREDIT_LINE_MAX_ATTEMPTS_WITHOUT_SUCCESS
+  );
+}
+
+function planCallsInOutage(
+  line: PlanHoldLine,
+  document: DocumentAttempts | undefined
+): boolean {
+  return reachedOneWave(line) || (document != null && reachedOneWave(document));
 }
 
 type PlanWaitEnd = (line: PlanHoldLine) => number;
@@ -1409,7 +1429,10 @@ export async function withAiBudget<T>(
 // exceed the holds the balance covers, so the overshoot bound is the one
 // refusing gave. It is refused once the recorded balance is spent, after
 // CREDIT_HOLD_WAIT_MAX_MS with no hold released, or once the one-wave count of
-// calls has run without a success.
+// calls has run without a success, in the line or in its document. A document
+// part checks the count when it arrives too, since a document sends every part
+// fresh; any other call checks it only after waiting, so a chat reply is never
+// refused for a line it found free.
 async function runOnPlanWhenHeld<T>(
   deps: AiBudgetDeps,
   subject: NormalizedSubject,
@@ -1419,6 +1442,7 @@ async function runOnPlanWhenHeld<T>(
   const key = planHoldKey(subject);
   const line = joinPlanHoldLine(key);
   const waitEndsAt = planWaitEndFor(Date.now());
+  const document = documentParts.getStore();
   let waited = false;
   let passedOn = false;
   try {
@@ -1433,12 +1457,14 @@ async function runOnPlanWhenHeld<T>(
         continue;
       }
       const status = read.status;
-      const holdingForOutcomes = waited && planLineInOutage(line);
+      const holdingForOutcomes =
+        (waited || document != null) && planCallsInOutage(line, document);
       if (!holdingForOutcomes && !isBudgetSpent(status, subject)) {
         passedOn = true;
         return await runHoldingPlanCredits(
           subject,
           line,
+          document,
           waited ? () => runUnlessCancelled(run) : run
         );
       }
@@ -1462,7 +1488,7 @@ async function runOnPlanWhenHeld<T>(
           );
         }
       }
-      if (!mayWaitForPlanHold(status, subject, line)) break;
+      if (!mayWaitForPlanHold(status, subject, line, document)) break;
       const verdict = await waitForPlanHold(
         line,
         waited ? 'front' : 'back',
@@ -1507,14 +1533,17 @@ async function readPlanStatus(
 async function runHoldingPlanCredits<T>(
   subject: NormalizedSubject,
   line: PlanHoldLine,
+  document: DocumentAttempts | undefined,
   run: () => Promise<T>
 ): Promise<T> {
   reserveForSubject(subject, RESERVED_CREDITS_PER_INFLIGHT_CALL);
   line.running += 1;
   line.attemptsSinceSuccess += 1;
+  if (document != null) document.attemptsSinceSuccess += 1;
   try {
     const result = await run();
     line.attemptsSinceSuccess = 0;
+    if (document != null) document.attemptsSinceSuccess = 0;
     return result;
   } finally {
     line.running -= 1;
