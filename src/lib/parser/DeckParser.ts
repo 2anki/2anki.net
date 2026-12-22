@@ -3049,7 +3049,9 @@ export class DeckParser {
       : [...dom('ul').toArray(), ...dom('ol').toArray()];
 
     const listDepth = createNestingCounter(isListElement);
-    const itemDepth = createNestingCounter(isListItem);
+    const itemDepth = createNestingCounter(
+      (node) => isListItem(node) && listDepth(node) > 0
+    );
     const itemHtml = new Map<Element, string>();
     const htmlOfItem = (item: Element): string => {
       const known = itemHtml.get(item);
