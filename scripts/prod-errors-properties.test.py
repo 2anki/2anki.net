@@ -5,8 +5,8 @@ Run: python3 scripts/prod-errors-properties.test.py
 Node's console.error(err) prints an error that carries properties as the
 message, the stack, then `{`, indented `key: value` lines and a closing `}`.
 The indented lines are continuation lines and never count as a record. The
-closing `}` starts at column one after the stamp, so the header rule counts it
-as a record of its own; the old script counted it too. These tests pin both.
+closing `}` starts at column one after the stamp, but it belongs to the record
+before it and is never counted as a record of its own. These tests pin both.
 """
 
 import importlib.util
@@ -45,9 +45,9 @@ class ErrorWithPropertiesTest(unittest.TestCase):
 
         self.assertFalse(any("code:" in line or "errno:" in line for line in collapsed), collapsed)
 
-    def test_the_closing_brace_counts_as_its_own_record(self):
-        self.assertCountEqual(
-            self.collapsed(), ["2 Error: upstream reset | at runJob (/app/job.js:N:N) {", "2 }"]
+    def test_the_closing_brace_stays_with_its_record(self):
+        self.assertEqual(
+            self.collapsed(), ["2 Error: upstream reset | at runJob (/app/job.js:N:N) {"]
         )
 
 
