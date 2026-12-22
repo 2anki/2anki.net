@@ -4,7 +4,7 @@ import type { PitchPlacement } from '../../data_layer/PitchDismissalsRepository'
 function makeDismissalRepo(
   dismissals: Array<{
     user_id: string;
-    placement: PitchPlacement;
+    placement: string;
     dismissed_at: Date;
   }>
 ) {
@@ -46,7 +46,7 @@ describe('ShouldShowProducerPromptUseCase', () => {
     expect(await useCase.execute('u1')).toEqual({ producerPrompt: false });
   });
 
-  it('keeps showing it to a user whose dismissal was for another placement', async () => {
+  it('keeps showing it to a user whose stored dismissal is for a retired placement', async () => {
     const useCase = new ShouldShowProducerPromptUseCase(
       makeDismissalRepo([
         {
