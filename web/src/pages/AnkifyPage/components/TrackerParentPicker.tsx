@@ -103,7 +103,7 @@ export default function TrackerParentPicker({
 
       {error != null && (
         <p role="alert" className={sharedStyles.helpDanger}>
-          {t('trackerPicker.loadError', { error })}
+          {t('trackerPicker.loadError')}
         </p>
       )}
 

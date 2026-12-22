@@ -137,9 +137,7 @@ export default function NotionDatabasePicker({
           className={sharedStyles.helpDanger}
           style={{ marginTop: '0.4rem' }}
         >
-          {t('databasePicker.loadError', {
-            error: (databases.error as Error).message,
-          })}
+          {t('databasePicker.loadError')}
         </p>
       )}
 

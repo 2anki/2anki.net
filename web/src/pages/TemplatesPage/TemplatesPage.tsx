@@ -253,11 +253,9 @@ export function TemplatesPage() {
         setOfficialIds(officialIdSet);
         setUserIds(new Set(user.templates.map((t) => t.id)));
       })
-      .catch((error: unknown) => {
+      .catch(() => {
         if (cancelled) return;
-        setLoadError(
-          error instanceof Error ? error.message : t('templates.couldNotLoad')
-        );
+        setLoadError(t('templates.couldNotLoad'));
       });
     return () => {
       cancelled = true;
@@ -304,9 +302,7 @@ export function TemplatesPage() {
           return next;
         });
       } catch (error: unknown) {
-        setDownloadError(
-          error instanceof Error ? error.message : t('templates.couldNotDelete')
-        );
+        setDownloadError(t('templates.couldNotDelete'));
       }
     },
     [t]
@@ -319,11 +315,7 @@ export function TemplatesPage() {
       try {
         await triggerDownload(starter);
       } catch (error: unknown) {
-        setDownloadError(
-          error instanceof Error
-            ? error.message
-            : t('templates.couldNotGenerate')
-        );
+        setDownloadError(t('templates.couldNotGenerate'));
       } finally {
         setBusyId(null);
       }

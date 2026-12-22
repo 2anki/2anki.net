@@ -223,11 +223,7 @@ function AIGenerateSection({ onGenerated }: Readonly<AIGenerateSectionProps>) {
       const result = await aiGenerateNoteType(prompt);
       onGenerated(result.starter);
     } catch (err: unknown) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : t('templates.couldNotGenerateShort')
-      );
+      setError(t('templates.couldNotGenerateShort'));
     } finally {
       setBusy(false);
     }
@@ -383,9 +379,7 @@ function EditorBody({ initialStarter, shouldFork }: Readonly<EditorBodyProps>) {
         });
       }
     } catch (error: unknown) {
-      setSaveError(
-        error instanceof Error ? error.message : t('templates.couldNotSave')
-      );
+      setSaveError(t('templates.couldNotSave'));
     } finally {
       setSaving(false);
     }
@@ -425,9 +419,7 @@ function EditorBody({ initialStarter, shouldFork }: Readonly<EditorBodyProps>) {
       ]);
       setLastAttempt(null);
     } catch (error: unknown) {
-      setChatError(
-        error instanceof Error ? error.message : t('templates.claudeNoResponse')
-      );
+      setChatError(t('templates.claudeNoResponse'));
     } finally {
       setChatBusy(false);
     }
@@ -465,9 +457,7 @@ function EditorBody({ initialStarter, shouldFork }: Readonly<EditorBodyProps>) {
       anchor.remove();
       URL.revokeObjectURL(url);
     } catch (error: unknown) {
-      setSaveError(
-        error instanceof Error ? error.message : t('templates.couldNotGenerate')
-      );
+      setSaveError(t('templates.couldNotGenerate'));
     }
   };
 
@@ -794,13 +784,9 @@ export function EditorPage({ mode }: Readonly<EditorPageProps>) {
         setShouldFork(!owned);
         setInitial(starter);
       })
-      .catch((error: unknown) => {
+      .catch(() => {
         if (cancelled) return;
-        setLoadError(
-          error instanceof Error
-            ? error.message
-            : t('templates.couldNotLoadTemplate')
-        );
+        setLoadError(t('templates.couldNotLoadTemplate'));
       });
     return () => {
       cancelled = true;
