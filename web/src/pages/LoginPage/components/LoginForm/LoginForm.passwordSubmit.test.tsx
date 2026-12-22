@@ -52,13 +52,49 @@ describe('LoginForm password step submit', () => {
     fetchSpy.mockRestore();
   });
 
-  it('asks for a full address instead of calling the server', async () => {
-    openPasswordStep('someone@example');
+  it.each([
+    ['a legacy username', 'legacy-username'],
+    ['a stored address without a dot after the @', 'someone@example'],
+    ['a 255-character stored address', `${'x'.repeat(243)}@example.com`],
+  ])('sends %s to the login request', async (_label, identifier) => {
+    openPasswordStep(identifier);
     submitWithPassword();
 
+    await waitFor(() => expect(fetchSpy).toHaveBeenCalled());
+    const [url, init] = fetchSpy.mock.calls[0];
+    expect(String(url)).toContain('/api/users/login');
+    expect(init?.method).toBe('POST');
+    expect(JSON.parse(String(init?.body))).toMatchObject({
+      email: identifier,
+    });
+  });
+
+  it('shows the wrong-credentials answer when a legacy username is refused', async () => {
+    fetchSpy.mockResolvedValue(
+      new Response(JSON.stringify({ message: 'Wrong email or password.' }), {
+        status: 401,
+      })
+    );
+    openPasswordStep('legacy-username');
+    submitWithPassword();
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      /wrong email or password/i
+    );
     expect(
-      await screen.findByText(/enter a full email address/i)
-    ).toBeInTheDocument();
+      screen.queryByText(/enter a full email address/i)
+    ).not.toBeInTheDocument();
+  });
+
+  it('does not send an empty identifier to the login request', () => {
+    openPasswordStep('');
+    fireEvent.change(document.getElementById('password') as HTMLInputElement, {
+      target: { value: typedSecret },
+    });
+    const logIn = screen.getByRole('button', { name: /log in/i });
+
+    expect(logIn).toBeDisabled();
+    fireEvent.submit(logIn.closest('form') as HTMLFormElement);
     expect(fetchSpy).not.toHaveBeenCalled();
   });
 
