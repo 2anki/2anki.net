@@ -106,7 +106,7 @@ describe('pinSharedNoteTypes duration label around its timer', () => {
     await expect(done).rejects.toThrow('pin_shared_notetypes ended: SIGKILL');
     expect(toolLines()).toEqual([
       expect.stringMatching(
-        /^\[tool\] name=python_pin outcome=timeout run_ms=\d+ exit_ms=\d+$/
+        /^\[tool\] name=python_pin lane=none outcome=timeout run_ms=\d+ exit_ms=\d+$/
       ),
     ]);
   });
@@ -124,7 +124,7 @@ describe('pinSharedNoteTypes duration label around its timer', () => {
     await done.catch(() => undefined);
     expect(toolLines()).toEqual([
       expect.stringMatching(
-        /^\[tool\] name=python_pin outcome=ok run_ms=\d+ exit_ms=\d+$/
+        /^\[tool\] name=python_pin lane=none outcome=ok run_ms=\d+ exit_ms=\d+$/
       ),
     ]);
   });
@@ -139,7 +139,7 @@ describe('pinSharedNoteTypes duration label around its timer', () => {
     await expect(done).rejects.toThrow('pin_shared_notetypes ended: SIGTERM');
     expect(toolLines()).toEqual([
       expect.stringMatching(
-        /^\[tool\] name=python_pin outcome=failed run_ms=\d+ exit_ms=\d+$/
+        /^\[tool\] name=python_pin lane=none outcome=failed run_ms=\d+ exit_ms=\d+$/
       ),
     ]);
   });

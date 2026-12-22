@@ -10,7 +10,7 @@ function groupKey(heading: string): string {
   return heading.toLowerCase().replace(/\s+/g, '-');
 }
 
-const TITLE = 'Convert anything to Anki — every converter | 2anki';
+const TITLE = 'Convert anything to Anki: every converter | 2anki';
 const DESCRIPTION =
   'Browse every 2anki converter in one place. Turn Notion, Markdown, PDF, CSV, Quizlet, Brainscape, Pleco, and more into Anki flashcard decks.';
 const H1 = 'Convert anything to Anki';

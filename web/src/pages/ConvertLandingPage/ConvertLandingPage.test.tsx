@@ -92,7 +92,7 @@ describe('ConvertLandingPage', () => {
     expect(
       screen.getByRole('heading', {
         level: 1,
-        name: 'Convert PDF to Anki — flashcards from lecture slides and textbook chapters',
+        name: 'Convert PDF to Anki: flashcards from lecture slides and textbook chapters',
       })
     ).toBeInTheDocument();
   });
@@ -200,10 +200,10 @@ describe('ConvertLandingPage', () => {
 
   it('keeps the apkg-to-csv and notion-tables-to-anki titles unchanged', () => {
     expect(CONVERT_LANDING_PAGES.get('apkg-to-csv')?.title).toBe(
-      'Anki deck to CSV — export cards to a spreadsheet | 2anki'
+      'Anki deck to CSV: export cards to a spreadsheet | 2anki'
     );
     expect(CONVERT_LANDING_PAGES.get('notion-tables-to-anki')?.title).toBe(
-      'Notion tables to Anki — one row, one card | 2anki'
+      'Notion tables to Anki: one row, one card | 2anki'
     );
   });
 
@@ -225,9 +225,9 @@ describe('ConvertLandingPage', () => {
   it('gives the Notion toggles page its own title and H1', () => {
     const copy = CONVERT_LANDING_PAGES.get('notion-toggles-to-anki');
     expect(copy?.title).toBe(
-      'Notion toggles to Anki — toggle lists into cards | 2anki'
+      'Notion toggles to Anki: toggle lists into cards | 2anki'
     );
-    expect(copy?.h1).toBe('Notion toggles to Anki — one toggle, one card');
+    expect(copy?.h1).toBe('Notion toggles to Anki: one toggle, one card');
     renderAtSlug('notion-toggles-to-anki');
     expect(
       screen.getByRole('heading', { level: 1, name: copy?.h1 })
@@ -238,9 +238,9 @@ describe('ConvertLandingPage', () => {
   it('gives the Notion export page its own title and H1', () => {
     const copy = CONVERT_LANDING_PAGES.get('notion-export-to-anki');
     expect(copy?.title).toBe(
-      'Notion export to Anki — .zip or HTML into a deck | 2anki'
+      'Notion export to Anki: .zip or HTML into a deck | 2anki'
     );
-    expect(copy?.h1).toBe('Notion export to Anki — upload a .zip, get a deck');
+    expect(copy?.h1).toBe('Notion export to Anki: upload a .zip, get a deck');
     renderAtSlug('notion-export-to-anki');
     expect(
       screen.getByRole('heading', { level: 1, name: copy?.h1 })
@@ -298,10 +298,10 @@ describe('ConvertLandingPage', () => {
 
   it('serves dedicated EPUB and Kindle highlight converter pages', () => {
     expect(CONVERT_LANDING_PAGES.get('epub-to-anki')?.title).toBe(
-      'EPUB highlights to Anki — turn ebook highlights into cards | 2anki'
+      'EPUB highlights to Anki: turn ebook highlights into cards | 2anki'
     );
     expect(CONVERT_LANDING_PAGES.get('kindle-to-anki')?.title).toBe(
-      'Kindle highlights to Anki — My Clippings.txt to a deck | 2anki'
+      'Kindle highlights to Anki: My Clippings.txt to a deck | 2anki'
     );
   });
 

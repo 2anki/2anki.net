@@ -114,7 +114,7 @@ describe('unpack duration label around its deadline', () => {
     await expect(done).rejects.toThrow(RECOVERY_TOO_LARGE_MESSAGE);
     expect(toolLines()).toEqual([
       expect.stringMatching(
-        /^\[tool\] name=tar outcome=timeout run_ms=\d+ exit_ms=\d+$/
+        /^\[tool\] name=tar lane=none outcome=timeout run_ms=\d+ exit_ms=\d+$/
       ),
     ]);
   });
@@ -133,7 +133,7 @@ describe('unpack duration label around its deadline', () => {
     await expect(done).rejects.toThrow(RECOVERY_TOO_LARGE_MESSAGE);
     expect(toolLines()).toEqual([
       expect.stringMatching(
-        /^\[tool\] name=tar outcome=ok run_ms=\d+ exit_ms=\d+$/
+        /^\[tool\] name=tar lane=none outcome=ok run_ms=\d+ exit_ms=\d+$/
       ),
     ]);
   });
