@@ -12,6 +12,7 @@ export interface RecordClaudeUsageOptions {
   userId?: number | null;
   anonymousPassId?: number | null;
   requestId?: string;
+  documentId?: string;
   durationMs?: number;
   // False for a call Claude declined without writing anything usable: its cost
   // is still recorded for ops, but never counted against anyone's AI credits.
@@ -26,6 +27,7 @@ export function recordClaudeUsage(options: RecordClaudeUsageOptions): void {
     userId,
     anonymousPassId,
     requestId,
+    documentId,
     durationMs,
     billable: billableByCaller = true,
   } = options;
@@ -59,6 +61,7 @@ export function recordClaudeUsage(options: RecordClaudeUsageOptions): void {
         model: model ?? 'unknown',
         cost_usd: costUsd,
         ...(requestId != null ? { request_id: requestId } : {}),
+        ...(documentId != null ? { document_id: documentId } : {}),
         ...(durationMs != null ? { duration_ms: durationMs } : {}),
         ...(billable ? {} : { billable: false }),
         ...(giftId == null ? {} : { gift_id: giftId }),

@@ -19,9 +19,7 @@ describe('limits catalog', () => {
       100 * 1024 * 1024,
     ],
     ['PDF_FREE_MAX_PAGES', limits.PDF_FREE_MAX_PAGES, 100],
-    ['CHUNK_SIZE', limits.CHUNK_SIZE, 40_000],
-    ['GIANT_INPUT_THRESHOLD', limits.GIANT_INPUT_THRESHOLD, 300_000],
-    ['GIANT_INPUT_CHUNK_SIZE', limits.GIANT_INPUT_CHUNK_SIZE, 20_000],
+    ['CHUNK_SIZE', limits.CHUNK_SIZE, 15_000],
     ['CHUNK_MAX_TOKENS', limits.CHUNK_MAX_TOKENS, 32_768],
   ])('re-exports %s verbatim', (_name, actual, expected) => {
     expect(actual).toBe(expected);

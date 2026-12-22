@@ -320,6 +320,47 @@ export function createDocumentDeckRooting(): DocumentDeckRooting {
   };
 }
 
+// A document with no name of its own sent as several chunks would come back
+// as one top-level deck per chunk, each named by its chunk alone. The first
+// chunk's choice names the whole document, as one request would have.
+// An answer with several top-level decks of its own (a deck per chapter) was
+// split on purpose, so every other top-level deck nests under the root
+// instead of folding into it.
+export function createUnnamedDocumentRooting(): DocumentDeckRooting {
+  let answerSplitIntoDecks = false;
+  return {
+    root(decks) {
+      if (new Set(decks.map(chosenTopLevel).filter(Boolean)).size > 1) {
+        answerSplitIntoDecks = true;
+      }
+      return decks;
+    },
+    finish(decks) {
+      const root = decks.map(chosenTopLevel).find(Boolean);
+      if (root == null || !answerSplitIntoDecks) {
+        return rootUnderDocumentDeck(decks, root);
+      }
+      return decks.map((deck) => nestedUnderRoot(deck, root));
+    },
+  };
+}
+
+function chosenTopLevel(deck: DeckInfo): string | undefined {
+  const top = deckNameParts(deck.name)[0];
+  return top == null || GENERIC_DECK_NAMES.has(top.toLocaleLowerCase())
+    ? undefined
+    : top;
+}
+
+function nestedUnderRoot(deck: DeckInfo, root: string): DeckInfo {
+  const top = chosenTopLevel(deck);
+  const parts = deckNameParts(deck.name);
+  if (top == null || rootRunLength(parts, root) > 0) {
+    return renamed(deck, rootedName(deck.name, root, ''));
+  }
+  return renamed(deck, [root, ...parts].join(DECK_SEPARATOR));
+}
+
 export function buildDocumentDeckInstruction(documentDeckName: string): string {
   return `Deck: put every card in the deck ${JSON.stringify(documentDeckName)}; a sub-deck name must start with ${JSON.stringify(`${documentDeckName}${DECK_SEPARATOR}`)}.`;
 }

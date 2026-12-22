@@ -51,12 +51,7 @@ export { PDF_FREE_MAX_PAGES } from '../infrastracture/adapters/fileConversion/co
 export { AI_SPEND_ALERT_THRESHOLD_USD } from './claude/aiSpendGuard';
 
 // Claude input-chunk budgets — enforced in ClaudeService.chunkHtmlByDetails.
-// CHUNK_SIZE is the default HTML chunk length; past GIANT_INPUT_THRESHOLD the
-// chunks drop to GIANT_INPUT_CHUNK_SIZE; CHUNK_MAX_TOKENS caps each chunk's
-// generated output. The why-behind-each-value comments live in ClaudeService.
-export {
-  CHUNK_SIZE,
-  GIANT_INPUT_THRESHOLD,
-  GIANT_INPUT_CHUNK_SIZE,
-  CHUNK_MAX_TOKENS,
-} from './claude/ClaudeService';
+// CHUNK_SIZE is the longest HTML chunk sent in one call; CHUNK_MAX_TOKENS caps
+// each chunk's generated output. The why-behind-each-value comments live in
+// ClaudeService.
+export { CHUNK_SIZE, CHUNK_MAX_TOKENS } from './claude/ClaudeService';

@@ -2,6 +2,7 @@ import { vi } from 'vitest';
 import { AiCreditsExhaustedError } from './aiSpendGuard';
 import {
   AiCreditsTrippedWithSalvage,
+  CHUNK_SIZE,
   generateDeckInfo,
   type DeckInfo,
   type GenerateDeckInfoOptions,
@@ -23,11 +24,12 @@ vi.mock('@anthropic-ai/sdk', async () => {
   };
 });
 
+const unit = CHUNK_SIZE / 40;
 const blocks: Array<[string, number]> = [
-  ['MARKA', 10_000],
-  ['MARKB', 10_000],
-  ['MARKC', 12_000],
-  ['MARKD', 6_000],
+  ['MARKA', 10 * unit],
+  ['MARKB', 10 * unit],
+  ['MARKC', 12 * unit],
+  ['MARKD', 6 * unit],
 ];
 const htmlFourBlocks = blocks
   .map(

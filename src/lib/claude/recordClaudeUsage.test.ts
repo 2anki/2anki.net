@@ -127,6 +127,36 @@ describe('recordClaudeUsage', () => {
     expect(props).not.toHaveProperty('request_id');
   });
 
+  it('persists the document id so the cost of one document can be summed', () => {
+    recordClaudeUsage({
+      surface: 'conversion',
+      model: 'claude-sonnet-5',
+      usage: { input_tokens: 100, output_tokens: 50 },
+      userId: 42,
+      documentId: '7c9e6679-7425-40de-944b-e07fc1f90ae7',
+    });
+
+    expect(trackMock).toHaveBeenCalledWith('ai_usage_recorded', {
+      userId: 42,
+      anonymousPassId: null,
+      props: expect.objectContaining({
+        document_id: '7c9e6679-7425-40de-944b-e07fc1f90ae7',
+      }),
+    });
+  });
+
+  it('omits document_id from the tracked props when none is known', () => {
+    recordClaudeUsage({
+      surface: 'chat',
+      model: 'claude-sonnet-5',
+      usage: { input_tokens: 100, output_tokens: 50 },
+      userId: 42,
+    });
+
+    const props = trackMock.mock.calls[0][1].props as Record<string, unknown>;
+    expect(props).not.toHaveProperty('document_id');
+  });
+
   it('logs a claude-usage line with surface, model, user, and cost', () => {
     recordClaudeUsage({
       surface: 'file_conversion',
