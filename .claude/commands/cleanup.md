@@ -1,6 +1,6 @@
 ---
 description: Prune merged/superseded local branches, audit done specs, clear dead worktrees
-allowed-tools: Bash
+allowed-tools: Bash, Write
 ---
 
 Post-wave housekeeping for the local checkout and `Documentation/specs/`. The hard part is **knowing what's safe to delete** — a branch tip whose subject reads "preserve interrupted work" can still be a zombie whose real fix shipped under a different branch. Verify before deleting; never `git branch -D` on a hunch.
@@ -10,6 +10,10 @@ Run from the repo root. Start by syncing refs:
 ```bash
 git fetch --prune origin
 ```
+
+## 0. Board — archive finished items
+
+Archive `Done` items on the private Follow-ups board that are older than 7 days, with `gh project item-archive 4 --owner Laer-Smart --id <item-id>`. `gh project item-list` returns no dates, so find them with the read-only GraphQL age query in "Keep the board current" in `.claude/docs/follow-ups-project.md` (age is the item's `updatedAt`). A board failure is a warning in the report, never a stop.
 
 ## 1. Branches — verify, then delete
 
@@ -73,8 +77,8 @@ git worktree list          # anything other than the main checkout?
 git worktree remove <path> # for each stale one (git worktree prune if the dir is already gone)
 ```
 
-`git fetch --prune` (step 0) already dropped stale remote-tracking refs.
+`git fetch --prune` (the sync at the top) already dropped stale remote-tracking refs.
 
 ## Report
 
-End with: branches deleted (and the PR that superseded each), specs removed (and the PR opened to do it), worktrees cleared, and anything **kept** because it held unaccounted-for unmerged work.
+End with: board items archived (or the board warning), branches deleted (and the PR that superseded each), specs removed (and the PR opened to do it), worktrees cleared, and anything **kept** because it held unaccounted-for unmerged work.
