@@ -168,6 +168,18 @@ class ProdLaneReadTest(unittest.TestCase):
             ],
         )
 
+    def test_ignores_a_marker_that_only_appears_mid_line(self):
+        embedded = f"{stamp(1, 20)}: [upload] note [conversion-pool] task lane=upload outcome=ok run_ms=5 wait_ms=0"
+        embedded_tool = f"{stamp(1, 21)}: [upload] note [tool] name=tar lane=upload outcome=ok run_ms=3 exit_ms=3"
+        embedded_long = f"{stamp(1, 22)}: [upload] note [conversion-pool] long-task lane=upload tasks=1 longest_min=31"
+        out = run([memory(stamp(1)), embedded, embedded_tool, task(stamp(1, 1), "upload", "ok", 5)], [embedded_long])
+
+        self.assertEqual(out.returncode, 0, out.stderr)
+        self.assertEqual(section(out.stdout, "pool tasks by lane and outcome"), ["upload ok 1"])
+        self.assertEqual(section(out.stdout, "tool runs by lane, tool and outcome"), [])
+        self.assertEqual(section(out.stdout, "long-task alert lines by lane"), [])
+        self.assertIn("1 pool task lines, 0 tool lines", out.stdout.splitlines()[0])
+
     def test_header_counts_the_lines_it_read(self):
         out = run([memory(stamp(1)), task(stamp(1, 1), "upload", "ok", 5), tool(stamp(1, 2), "tar", "ok", 3, lane="upload")])
 

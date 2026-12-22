@@ -178,6 +178,8 @@ read_headers() {
             if (first == "") first = rest
             if (repo == "" && rest ~ /\// && rest !~ /node_modules\/|node:|\(internal\//) repo = rest
           }
+        } else if (rest ~ /^[]})]+[,;]*[ \t]*$/) {
+          next
         } else {
           flush()
           if (substr($0, 1, length(s)) >= s) pending = $0

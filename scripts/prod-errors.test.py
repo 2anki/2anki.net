@@ -367,6 +367,29 @@ class RecordGroupingTest(unittest.TestCase):
 
         self.assertEqual(section(out.stdout, "error log, collapsed"), ["1 Error: in the window | at late (/app/b.js:N:N)"])
 
+    def test_a_lone_closing_brace_line_belongs_to_the_record_before_it(self):
+        errors = [
+            f"{ts(5, 1)}: Error: sync failed {{",
+            f"{ts(5, 1)}:   code: 'E_SYNC'",
+            f"{ts(5, 1)}: }}",
+            f"{ts(5, 1)}:     at runJob (/app/job.js:10:5)",
+            f"{ts(5, 2)}: Error: export failed [",
+            f"{ts(5, 2)}: ]",
+            f"{ts(5, 3)}: Error: last one {{",
+            f"{ts(5, 3)}: }}",
+        ]
+        out = run("2026-01-31T10:05", out=[access(ts(5), "GET", "/", 200)], error=errors)
+
+        self.assertEqual(out.returncode, 0, out.stderr)
+        self.assertCountEqual(
+            section(out.stdout, "error log, collapsed"),
+            [
+                "1 Error: sync failed { | at runJob (/app/job.js:N:N)",
+                "1 Error: export failed [",
+                "1 Error: last one {",
+            ],
+        )
+
     def test_the_error_line_count_still_counts_every_timestamped_line(self):
         errors = [f"{ts(5, 1)}: Error: alpha sync failed", f"{ts(5, 1)}:     at runJob (/app/job.js:10:5)"]
         out = run("2026-01-31T10:05", out=[access(ts(5), "GET", "/", 200)], error=errors)
