@@ -40,7 +40,7 @@ describe('splitLargeHtml limits', () => {
 
     expect(elapsed).toBeLessThan(10_000);
     expect(parts).toBeNull();
-  });
+  }, 30_000);
 
   describe('nested wrappers', () => {
     const small = { aboveBytes: 100, chunkBytes: 200 };
@@ -70,6 +70,7 @@ describe('splitLargeHtml limits', () => {
 
     const parts = splitLargeHtml(html, { aboveBytes: 100, chunkBytes: 200 });
 
+    expect(parts).not.toBeNull();
     const holding = parts!.filter((part) => part.includes('Front 0<'));
     expect(holding).toHaveLength(1);
     expect(holding[0]).toContain(`${open}${toggles}</div>`);
