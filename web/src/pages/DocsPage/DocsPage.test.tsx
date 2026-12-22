@@ -46,9 +46,9 @@ describe('DocsPage metadata', () => {
   it('sets a per-doc title and a self-referencing canonical', async () => {
     renderAt('/documentation/start-here/connect-notion');
     await waitFor(() => {
-      expect(document.title.endsWith(' — 2anki docs')).toBe(true);
+      expect(document.title.endsWith(' | 2anki docs')).toBe(true);
     });
-    expect(document.title).not.toBe('Documentation — 2anki docs');
+    expect(document.title).not.toBe('Documentation | 2anki docs');
     const canonical = document.head.querySelector('link[rel="canonical"]');
     expect(canonical).toHaveAttribute(
       'href',
@@ -83,7 +83,7 @@ describe('DocsPage metadata', () => {
   it('sets no canonical on a doc that does not exist', async () => {
     renderAt('/documentation/not-a-real/page');
     await waitFor(() => {
-      expect(document.title).toBe('Documentation — 2anki docs');
+      expect(document.title).toBe('Documentation | 2anki docs');
     });
     expect(document.head.querySelector('link[rel="canonical"]')).toBeNull();
   });
@@ -91,7 +91,7 @@ describe('DocsPage metadata', () => {
   it('uses the generic docs title on the documentation home', async () => {
     renderAt('/documentation');
     await waitFor(() => {
-      expect(document.title).toBe('Documentation — 2anki docs');
+      expect(document.title).toBe('Documentation | 2anki docs');
     });
     const canonical = document.head.querySelector('link[rel="canonical"]');
     expect(canonical).toHaveAttribute(

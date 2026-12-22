@@ -326,7 +326,7 @@ export function TemplatesPage() {
   return (
     <div className={sharedStyles.page}>
       <Helmet>
-        <title>{t('templates.pageTitle')} — 2anki</title>
+        <title>{t('templates.pageTitle')} | 2anki</title>
       </Helmet>
       <header className={`${sharedStyles.pageHeader} ${styles.pageHeaderRow}`}>
         <div>

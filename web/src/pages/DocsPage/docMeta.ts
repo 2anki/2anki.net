@@ -1,6 +1,6 @@
 import type { DocFrontmatter } from './loader';
 
-const TITLE_SUFFIX = ' — 2anki docs';
+const TITLE_SUFFIX = ' | 2anki docs';
 const DEFAULT_TITLE = `Documentation${TITLE_SUFFIX}`;
 const DESCRIPTION_MAX = 155;
 

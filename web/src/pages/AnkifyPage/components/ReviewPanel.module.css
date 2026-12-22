@@ -74,7 +74,7 @@
   display: flex;
   align-items: center;
   gap: 1rem;
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
   font-size: var(--text-xs);
   color: var(--color-text-tertiary);
@@ -128,7 +128,7 @@
 }
 
 .progressLabel {
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
   font-size: var(--text-xs);
   color: var(--color-text-tertiary);
@@ -229,14 +229,14 @@
 }
 
 .gradeInterval {
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-family: var(--font-mono);
   font-size: var(--text-xs);
   font-weight: var(--font-normal);
   opacity: 0.8;
 }
 
 .gradeShortcut {
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
   font-size: var(--text-xs);
   color: var(--color-text-tertiary);
@@ -244,7 +244,7 @@
 
 .shortcutHint {
   margin-left: 0.5rem;
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
   font-size: var(--text-xs);
   color: var(--color-text-tertiary);

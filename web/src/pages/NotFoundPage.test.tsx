@@ -35,7 +35,7 @@ describe('NotFoundPage', () => {
   it('sets the page title', async () => {
     renderPage();
     await waitFor(() => {
-      expect(document.title).toBe('Page not found — 2anki');
+      expect(document.title).toBe('Page not found | 2anki');
     });
   });
 

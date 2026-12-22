@@ -532,7 +532,6 @@
     "contextBanner": "You're on the free plan: 100 cards per month.",
     "introUS": "For MCAT, USMLE, bar exam and language prep. Turn Notion pages, PDFs and photos into Anki decks. No account needed to start.",
     "introDefault": "Turn Notion pages, PDFs and photos into Anki decks. No account needed to start. Sign up free for 100 cards per month, then pay once by the day or week.",
-    "socialProof": "Trusted by 15,000+ learners worldwide",
     "payOnceSection": "Pay once, no subscription",
     "monthlySection": "Prefer a subscription?",
     "connectorIntro": "The deck you asked Claude or ChatGPT for went over the free plan's monthly limit, so it wasn't made. Any plan below removes the limit. Then ask for the deck again.",

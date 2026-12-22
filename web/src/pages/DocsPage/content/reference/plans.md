@@ -3,7 +3,7 @@ title: Plans and passes
 description: Day Pass, Week Pass, and Semester Pass — when a one-time pass makes sense.
 ---
 
-Most people use Free or a monthly Subscription. But 3 one-time passes exist for when neither fits — a deck for the weekend, a one-off cram session, or a whole term.
+Most people use Free or a monthly Subscription. But 3 one-time passes exist for when neither fits: a deck for the weekend, a one-off cram session, or a whole term.
 
 For the full plan list and prices, see the [pricing page](/pricing/).
 
@@ -66,6 +66,6 @@ New pauses are no longer available. If your subscription is already paused, you 
 
 ## Related
 
-- [Pricing](/pricing/) — current plan list and purchase links
-- [Limits and quotas](/documentation/help/limits/) — what's in each plan
-- [Privacy policy](/documentation/reference/privacy) — payment processing and data
+- [Pricing](/pricing/): current plan list and purchase links
+- [Limits and quotas](/documentation/help/limits/): what's in each plan
+- [Privacy policy](/documentation/reference/privacy): payment processing and data

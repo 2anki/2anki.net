@@ -30,7 +30,7 @@
   justify-content: center;
   min-height: 2.75rem;
   padding: 0.625rem 1rem;
-  border: 1px dashed var(--color-border, #d1d5db);
+  border: 1px dashed var(--color-border);
   border-radius: var(--radius-md);
   font-size: var(--text-sm);
   font-weight: var(--font-medium);
