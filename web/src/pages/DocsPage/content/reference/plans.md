@@ -1,6 +1,6 @@
 ---
 title: Plans and passes
-description: Day Pass, Week Pass, and Semester Pass — when a one-time pass makes sense.
+description: Day Pass, Week Pass, and Semester Pass: when a one-time pass makes sense.
 ---
 
 Most people use Free or a monthly Subscription. But 3 one-time passes exist for when neither fits: a deck for the weekend, a one-off cram session, or a whole term.

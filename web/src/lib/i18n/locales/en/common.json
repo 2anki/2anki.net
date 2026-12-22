@@ -187,7 +187,7 @@
       "chatPanelAriaNoFile": "Talk to Claude about this file",
       "chatPrompt": "I tried to convert {{filename}} and got stuck. What can I do?",
       "chatPromptNoFile": "I tried to convert a file and got stuck. What can I do?",
-      "changeSource": "← Change source",
+      "changeSource": "Change source",
       "dropboxPrompt": "Pick a file from your Dropbox to convert it into a deck",
       "chooseFromDropbox": "Choose from Dropbox",
       "openingDropbox": "Opening Dropbox",

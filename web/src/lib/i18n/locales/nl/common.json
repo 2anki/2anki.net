@@ -187,7 +187,7 @@
       "chatPanelAriaNoFile": "Praat met Claude over dit bestand",
       "chatPrompt": "Ik probeerde {{filename}} te converteren en loop vast. Wat kan ik doen?",
       "chatPromptNoFile": "Ik probeerde een bestand te converteren en loop vast. Wat kan ik doen?",
-      "changeSource": "← Bron wijzigen",
+      "changeSource": "Bron wijzigen",
       "dropboxPrompt": "Kies een bestand uit je Dropbox om het naar een deck om te zetten",
       "chooseFromDropbox": "Kies uit Dropbox",
       "openingDropbox": "Dropbox openen",

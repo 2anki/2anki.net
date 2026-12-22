@@ -1,6 +1,7 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
+import ArrowLeftIcon from '../../components/icons/ArrowLeftIcon';
 import { EmptyState } from '../../components/EmptyState/EmptyState';
 import { ErrorPresenter } from '../../components/errors/ErrorPresenter';
 import { ErrorHandlerType } from '../../components/errors/helpers/getErrorMessage';
@@ -198,6 +199,8 @@ export default function PreviewApkgPage({
     return (
       <div className={styles.page}>
         <Link to="/downloads" className={styles.backLink}>
+          <ArrowLeftIcon width={14} height={14} />
+          <ArrowLeftIcon width={14} height={14} />
           {t('apkg.backToDownloads')}
         </Link>
         <h1 className={styles.title}>{t('apkg.previewTitle')}</h1>

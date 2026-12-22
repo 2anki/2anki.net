@@ -14,7 +14,7 @@ const mcatCopy: LandingCopy = {
   pathname: '/mcat-anki',
   title: 'MCAT Anki cards from your content review — 2anki',
   description:
-    'Turn your content-review notes, amino acid sheets, and orgo reactions into clean MCAT Anki cards. Built from your own material — no invented facts. | 2anki',
+    'Turn your content-review notes, amino acid sheets, and orgo reactions into clean MCAT Anki cards. Built from your own material. No invented facts. | 2anki',
   h1: 'Turn your MCAT content review into Anki cards you control',
   subhead:
     'Drop a PDF or Notion export of your content-review notes — amino acids, orgo reactions, psych and soc terms. Each Notion toggle becomes a card, and in a text PDF each heading goes on the front with the text under it on the back.',

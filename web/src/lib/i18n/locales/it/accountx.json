@@ -54,7 +54,7 @@
     "disconnectLink": "disconnettere 2anki dal tuo spazio di lavoro Notion"
   },
   "cardOptions": {
-    "back": "← Indietro",
+    "back": "Indietro",
     "title": "Impostazioni",
     "subtitle": "Controlla come 2anki converte i tuoi contenuti in carte Anki: nomi dei mazzi, modelli, tipi di carta e altro. Le modifiche qui si applicano a ogni nuova conversione.",
     "subtitleNotion": "Per regolare le impostazioni di una singola pagina Notion, aprila dall'elenco qui sotto.",

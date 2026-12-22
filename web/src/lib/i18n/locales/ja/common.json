@@ -183,7 +183,7 @@
       "chatPanelAriaNoFile": "このファイルについて Claude と話す",
       "chatPrompt": "{{filename}} を変換しようとしましたが、うまくいきませんでした。どうすればよいですか？",
       "chatPromptNoFile": "ファイルを変換しようとしましたが、うまくいきませんでした。どうすればよいですか？",
-      "changeSource": "← ソースを変更",
+      "changeSource": "ソースを変更",
       "dropboxPrompt": "Dropbox からファイルを選んで、デッキに変換しましょう",
       "chooseFromDropbox": "Dropbox から選ぶ",
       "openingDropbox": "Dropbox を開いています",

@@ -54,7 +54,7 @@
     "disconnectLink": "odłączyć 2anki od swojej przestrzeni Notion"
   },
   "cardOptions": {
-    "back": "← Wstecz",
+    "back": "Wstecz",
     "title": "Ustawienia",
     "subtitle": "Kontroluj, jak 2anki przekształca Twoje treści w karty Anki: nazwy talii, szablony, typy kart i więcej. Zmiany tutaj dotyczą każdej nowej konwersji.",
     "subtitleNotion": "Aby dostosować ustawienia pojedynczej strony Notion, otwórz ją z listy poniżej.",

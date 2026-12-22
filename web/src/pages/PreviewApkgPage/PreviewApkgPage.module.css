@@ -162,6 +162,9 @@
 }
 
 .backLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
   align-self: flex-start;
   font-size: var(--text-sm);
   font-weight: var(--font-medium);

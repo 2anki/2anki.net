@@ -34,10 +34,10 @@ const notionCopy: LandingCopy = {
     { label: 'Browse every converter', href: '/convert/' },
   ],
   pathname: '/notion-to-anki',
-  title: 'Notion to Anki — decks that open clean in Anki | 2anki',
+  title: 'Notion to Anki: decks that open clean in Anki | 2anki',
   description:
-    'Convert any Notion page to an Anki deck that opens clean — cloze stays clickable, images render, toggles become cards. Paste a link, get a .apkg.',
-  h1: 'Notion to Anki — turn pages, toggles, and tables into cards',
+    'Convert any Notion page to an Anki deck that opens clean. Cloze stays clickable, images render, toggles become cards. Paste a link, get a .apkg.',
+  h1: 'Notion to Anki: turn pages, toggles, and tables into cards',
   subhead:
     'Connect Notion and paste a page link, or upload an export. Toggles become front-and-back cards. Download a .apkg.',
   whatComesAcross: ankiFidelityProof,

@@ -187,7 +187,7 @@
       "chatPanelAriaNoFile": "Parler à Claude de ce fichier",
       "chatPrompt": "J'ai essayé de convertir {{filename}} et je suis bloqué. Que puis-je faire ?",
       "chatPromptNoFile": "J'ai essayé de convertir un fichier et je suis bloqué. Que puis-je faire ?",
-      "changeSource": "← Changer de source",
+      "changeSource": "Changer de source",
       "dropboxPrompt": "Choisis un fichier dans ton Dropbox pour le convertir en paquet",
       "chooseFromDropbox": "Choisir depuis Dropbox",
       "openingDropbox": "Ouverture de Dropbox",

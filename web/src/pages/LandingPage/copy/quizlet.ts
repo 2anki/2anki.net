@@ -18,9 +18,9 @@ const quizletCopy: LandingCopy = {
     { label: 'Browse every converter', href: '/convert/' },
   ],
   pathname: '/quizlet-to-anki',
-  title: 'Quizlet to Anki — sets that open clean in Anki | 2anki',
+  title: 'Quizlet to Anki: sets that open clean in Anki | 2anki',
   description:
-    'Move a Quizlet set into an Anki deck that opens clean — correct fields, no copy-paste. Upload your export, get a .apkg.',
+    'Move a Quizlet set into an Anki deck that opens clean. Correct fields, no copy-paste. Upload your export, get a .apkg.',
   h1: 'Move your Quizlet set to Anki',
   subhead:
     'Export from Quizlet, drop the file here, and download an Anki deck.',

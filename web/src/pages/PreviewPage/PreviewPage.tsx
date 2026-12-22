@@ -11,6 +11,7 @@ import sharedStyles from '../../styles/shared.module.css';
 import styles from './PreviewPage.module.css';
 import { usePreviewStream } from './usePreviewStream';
 import { BlockNode } from './BlockNode';
+import ArrowLeftIcon from '../../components/icons/ArrowLeftIcon';
 import InfoIcon from '../../components/icons/InfoIcon';
 import LayersIcon from '../../components/icons/LayersIcon';
 import ExternalLinkIcon from '../../components/icons/ExternalLinkIcon';
@@ -188,10 +189,12 @@ export default function PreviewPage({ setError }: Readonly<PreviewPageProps>) {
                 onClick={() => navigate(-1)}
                 className={styles.backLink}
               >
+                <ArrowLeftIcon width={14} height={14} />
                 {backLabel}
               </button>
             ) : (
               <Link to="/notion" className={styles.backLink}>
+                <ArrowLeftIcon width={14} height={14} />
                 {backLabel}
               </Link>
             )}

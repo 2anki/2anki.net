@@ -5,6 +5,7 @@
 .backLink {
   display: inline-flex;
   align-items: center;
+  gap: 0.375rem;
   background: var(--color-bg-secondary);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-sm);

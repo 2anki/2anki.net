@@ -27,6 +27,7 @@
     "freeQuota": "Gratis · fino a 1 000 carte per importazione",
     "orPrefix": "oppure ",
     "signUpFree": "registrati gratis",
+    "upsellSeparator": " — ",
     "getDayPass": "prendi un Day Pass a {{price}}"
   },
   "limits": {

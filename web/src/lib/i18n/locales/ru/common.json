@@ -195,7 +195,7 @@
       "chatPanelAriaNoFile": "Обсудить с Claude этот файл",
       "chatPrompt": "Я пытался конвертировать файл {{filename}} и застрял. Что можно сделать?",
       "chatPromptNoFile": "Я пытался конвертировать файл и застрял. Что можно сделать?",
-      "changeSource": "← Сменить источник",
+      "changeSource": "Сменить источник",
       "dropboxPrompt": "Выбери файл из Dropbox, чтобы превратить его в колоду",
       "chooseFromDropbox": "Выбрать из Dropbox",
       "openingDropbox": "Открываем Dropbox",

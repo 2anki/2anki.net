@@ -54,7 +54,7 @@
     "disconnectLink": "desconectar 2anki de tu espacio de Notion"
   },
   "cardOptions": {
-    "back": "← Atrás",
+    "back": "Atrás",
     "title": "Ajustes",
     "subtitle": "Controla cómo 2anki convierte tu contenido en tarjetas de Anki: nombres de mazos, plantillas, tipos de tarjeta y más. Los cambios aquí se aplican a cada conversión nueva.",
     "subtitleNotion": "Para ajustar la configuración de una sola página de Notion, ábrela desde la lista de abajo.",

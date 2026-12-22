@@ -6,6 +6,7 @@ import {
   useRef,
   useState,
 } from 'react';
+import ArrowLeftIcon from '../../../../components/icons/ArrowLeftIcon';
 import { appendSavedCardSettings } from '../../../../lib/upload/savedCardSettings';
 import { purchaseConflictMessage } from '../../../../lib/checkout/purchaseConflictMessage';
 import { flushSync } from 'react-dom';
@@ -5797,6 +5798,7 @@ function UploadForm({
                 aria-label={t('upload.form.changeSourceAria')}
                 onClick={() => handleSourceChange('local')}
               >
+                <ArrowLeftIcon width={14} height={14} />
                 {t('upload.form.changeSource')}
               </button>
               <DropboxIcon className={formStyles.dropboxIconLarge} />
@@ -5838,6 +5840,7 @@ function UploadForm({
                 aria-label={t('upload.form.changeSourceAria')}
                 onClick={() => handleSourceChange('local')}
               >
+                <ArrowLeftIcon width={14} height={14} />
                 {t('upload.form.changeSource')}
               </button>
               <GoogleDriveIcon className={formStyles.dropboxIconLarge} />

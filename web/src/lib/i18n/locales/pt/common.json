@@ -187,7 +187,7 @@
       "chatPanelAriaNoFile": "Conversar com o Claude sobre este arquivo",
       "chatPrompt": "Tentei converter {{filename}} e travei. O que posso fazer?",
       "chatPromptNoFile": "Tentei converter um arquivo e travei. O que posso fazer?",
-      "changeSource": "← Trocar fonte",
+      "changeSource": "Trocar fonte",
       "dropboxPrompt": "Escolha um arquivo do seu Dropbox para convertê-lo em um baralho",
       "chooseFromDropbox": "Escolher do Dropbox",
       "openingDropbox": "Abrindo o Dropbox",

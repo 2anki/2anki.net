@@ -7,6 +7,7 @@ import {
   useSearchParams,
 } from 'react-router-dom';
 import { CardOptionsForm } from '../../components/CardOptionsForm/CardOptionsForm';
+import ArrowLeftIcon from '../../components/icons/ArrowLeftIcon';
 import { SessionCta } from '../../components/SessionCta/SessionCta';
 import { ErrorHandlerType } from '../../components/errors/helpers/getErrorMessage';
 import { get2ankiApi } from '../../lib/backend/get2ankiApi';
@@ -169,6 +170,7 @@ export default function CardOptionsPage({ setErrorMessage }: Readonly<Props>) {
         <header className={sharedStyles.pageHeader}>
           {pageId != null && (
             <button type="button" onClick={goBack} className={styles.backLink}>
+              <ArrowLeftIcon width={14} height={14} />
               {t('cardOptions.back')}
             </button>
           )}

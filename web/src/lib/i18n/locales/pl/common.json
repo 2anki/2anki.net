@@ -195,7 +195,7 @@
       "chatPanelAriaNoFile": "Porozmawiaj z Claude o tym pliku",
       "chatPrompt": "Próbowałem przekonwertować plik {{filename}} i utknąłem. Co mogę zrobić?",
       "chatPromptNoFile": "Próbowałem przekonwertować plik i utknąłem. Co mogę zrobić?",
-      "changeSource": "← Zmień źródło",
+      "changeSource": "Zmień źródło",
       "dropboxPrompt": "Wybierz plik z Dropbox, aby przekonwertować go na talię",
       "chooseFromDropbox": "Wybierz z Dropbox",
       "openingDropbox": "Otwieranie Dropbox",

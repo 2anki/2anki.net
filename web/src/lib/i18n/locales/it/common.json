@@ -187,7 +187,7 @@
       "chatPanelAriaNoFile": "Parla con Claude di questo file",
       "chatPrompt": "Ho provato a convertire {{filename}} e mi sono bloccato. Cosa posso fare?",
       "chatPromptNoFile": "Ho provato a convertire un file e mi sono bloccato. Cosa posso fare?",
-      "changeSource": "← Cambia sorgente",
+      "changeSource": "Cambia sorgente",
       "dropboxPrompt": "Scegli un file dal tuo Dropbox per convertirlo in un mazzo",
       "chooseFromDropbox": "Scegli da Dropbox",
       "openingDropbox": "Sto aprendo Dropbox",

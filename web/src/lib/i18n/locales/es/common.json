@@ -187,7 +187,7 @@
       "chatPanelAriaNoFile": "Hablar con Claude sobre este archivo",
       "chatPrompt": "Intenté convertir {{filename}} y me quedé atascado. ¿Qué puedo hacer?",
       "chatPromptNoFile": "Intenté convertir un archivo y me quedé atascado. ¿Qué puedo hacer?",
-      "changeSource": "← Cambiar origen",
+      "changeSource": "Cambiar origen",
       "dropboxPrompt": "Elige un archivo de tu Dropbox para convertirlo en un mazo",
       "chooseFromDropbox": "Elegir de Dropbox",
       "openingDropbox": "Abriendo Dropbox",

@@ -54,7 +54,7 @@
     "disconnectLink": "desconectar o 2anki do seu espaço de trabalho do Notion"
   },
   "cardOptions": {
-    "back": "← Voltar",
+    "back": "Voltar",
     "title": "Configurações",
     "subtitle": "Controle como o 2anki converte seu conteúdo em cartões do Anki: nomes de baralhos, modelos, tipos de cartão e mais. As alterações aqui se aplicam a cada nova conversão.",
     "subtitleNotion": "Para ajustar as configurações de uma única página do Notion, abra-a na lista abaixo.",

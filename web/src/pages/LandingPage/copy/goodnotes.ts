@@ -14,7 +14,7 @@ const goodnotesCopy: LandingCopy = {
     { label: 'Browse every converter', href: '/convert/' },
   ],
   pathname: '/goodnotes-to-anki',
-  title: 'GoodNotes to Anki — turn notebooks into flashcards | 2anki',
+  title: 'GoodNotes to Anki: turn notebooks into flashcards | 2anki',
   description:
     'Export your GoodNotes notebook as PDF and get an Anki deck. The text in your notes becomes cards. No copy-pasting.',
   h1: 'Turn GoodNotes into Anki flashcards',
