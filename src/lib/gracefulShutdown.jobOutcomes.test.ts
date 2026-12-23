@@ -75,6 +75,7 @@ import {
   SHUTDOWN_TIMEOUT_MS,
 } from './gracefulShutdown';
 import {
+  createWorkerTerminationError,
   NOTION_RESUMING_REASON,
   WORKER_INTERRUPTED_REASON,
 } from './workerTermination';
@@ -384,6 +385,56 @@ describe('gracefulShutdown with conversions the pool drain cut off', () => {
     await done;
 
     expect(recorded).toBe(true);
+    expect(process.exit).toHaveBeenCalledExactlyOnceWith(0);
+  });
+
+  it('records every Notion conversion a full pool drain cuts off, though they outnumber the connections', async () => {
+    const pageIds = ['page-1', 'page-2', 'page-3', 'page-4'];
+    expect(pageIds.length).toBeGreaterThan(db.client.pool.max);
+    for (const id of pageIds) {
+      const response = respond();
+      await new NotionController({
+        getNotionAPI: vi.fn(),
+      } as unknown as NotionService).convert(
+        {
+          body: { id, type: 'page', title: 'Deck' },
+          headers: {},
+          cookies: {},
+        } as unknown as express.Request,
+        response.res
+      );
+      expect(response.status()).toBe(202);
+    }
+    vi.useFakeTimers();
+    const rejectStragglers = vi.mocked(shutdownConversionPool);
+    rejectStragglers.mockImplementationOnce(async () => {
+      await new Promise((resolve) =>
+        setTimeout(resolve, POOL_DRAIN_TIMEOUT_MS)
+      );
+      for (const reject of pool.stragglers.splice(0)) {
+        reject(createWorkerTerminationError());
+      }
+    });
+    const unhandled: unknown[] = [];
+    const noteUnhandled = (reason: unknown) => unhandled.push(reason);
+    process.on('unhandledRejection', noteUnhandled);
+
+    const done = gracefulShutdown('SIGINT', fakeServer, db);
+    await vi.advanceTimersByTimeAsync(SHUTDOWN_TIMEOUT_MS - 1);
+    await done;
+    vi.useRealTimers();
+    process.off('unhandledRejection', noteUnhandled);
+
+    const rows = await db('jobs')
+      .whereIn('object_id', pageIds)
+      .select('status', 'job_reason_failure');
+    expect(rows).toEqual(
+      pageIds.map(() => ({
+        status: 'interrupted',
+        job_reason_failure: NOTION_RESUMING_REASON,
+      }))
+    );
+    expect(unhandled).toEqual([]);
     expect(process.exit).toHaveBeenCalledExactlyOnceWith(0);
   });
 
