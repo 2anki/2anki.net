@@ -80,10 +80,13 @@ describe('PrepareDeck: several toggles in one ul.toggle', () => {
   const workspaces: Workspace[] = [];
   beforeEach(() => {
     setupTests();
+    // CI sets SKIP_CREATE_DECK, which bypasses the card generator these tests read from.
+    vi.stubEnv('SKIP_CREATE_DECK', '');
     builtDeckInfos.length = 0;
   });
 
   afterEach(() => {
+    vi.unstubAllEnvs();
     for (const used of workspaces.splice(0)) {
       fs.rmSync(used.location, { recursive: true, force: true });
     }
