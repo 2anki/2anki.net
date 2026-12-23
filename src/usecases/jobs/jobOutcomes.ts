@@ -26,10 +26,17 @@ export function trackJobOutcome(outcome: Promise<unknown>): void {
 export async function drainJobOutcomes(timeoutMs: number): Promise<number> {
   if (recording.size === 0) return 0;
   let timer: NodeJS.Timeout | undefined;
+  let expired = false;
   const deadline = new Promise<void>((resolve) => {
-    timer = setTimeout(resolve, timeoutMs);
+    timer = setTimeout(() => {
+      expired = true;
+      resolve();
+    }, timeoutMs);
   });
-  await Promise.race([Promise.allSettled([...recording]), deadline]);
+  // A tracked chain can register another, so one snapshot is not enough.
+  while (recording.size > 0 && !expired) {
+    await Promise.race([Promise.allSettled([...recording]), deadline]);
+  }
   clearTimeout(timer);
   return recording.size;
 }

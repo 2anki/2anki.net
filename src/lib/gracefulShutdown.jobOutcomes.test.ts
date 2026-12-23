@@ -42,6 +42,12 @@ vi.mock('../data_layer', async () => ({
 }));
 
 vi.mock('../services/events/track', () => ({ track: vi.fn() }));
+vi.mock('./storage/StorageHandler', () => ({
+  default: class {
+    uniqify = (name: string) => `${name}.apkg`;
+    uploadFile = async () => {};
+  },
+}));
 
 import JobRepository from '../data_layer/JobRepository';
 import type { IUploadRepository } from '../data_layer/UploadRespository';
@@ -56,7 +62,12 @@ import {
   trackJobOutcome,
 } from '../usecases/jobs/jobOutcomes';
 import { ResumeInterruptedNotionJobsUseCase } from '../usecases/jobs/ResumeInterruptedNotionJobsUseCase';
-import { runConversion, shutdownConversionPool } from './conversionPool';
+import {
+  runConversion,
+  runUploadGeneration,
+  shutdownConversionPool,
+} from './conversionPool';
+import type Package from './parser/Package';
 import {
   gracefulShutdown,
   POOL_DRAIN_TIMEOUT_MS,
@@ -259,6 +270,96 @@ describe('gracefulShutdown with conversions the pool drain cut off', () => {
       status: 'interrupted',
       job_reason_failure: WORKER_INTERRUPTED_REASON,
     });
+  });
+
+  it('stores a background upload that finishes as the pool drains', async () => {
+    let finish: () => void = () => {};
+    vi.mocked(runUploadGeneration).mockImplementationOnce(
+      (task) =>
+        new Promise((resolve) => {
+          finish = () => {
+            const apkgPath = path.join(task.workspace.location, 'Deck.apkg');
+            fs.writeFileSync(apkgPath, 'apkg');
+            resolve({
+              ok: true,
+              packages: [{ name: 'Deck', cardCount: 1, apkgPath } as Package],
+              warnings: [],
+              cardFingerprints: [],
+            });
+          };
+        })
+    );
+    vi.mocked(shutdownConversionPool).mockImplementationOnce(async () => {
+      finish();
+    });
+    let storedBeforeClose = false;
+    const update = vi.fn(async () => {
+      await new Promise((resolve) =>
+        setTimeout(resolve, DATABASE_ROUND_TRIP_MS)
+      );
+      storedBeforeClose = !databaseClosed;
+    });
+    const response = respond();
+    const service = new UploadService(
+      { update } as unknown as IUploadRepository,
+      new JobRepository(db),
+      {
+        getCardOptions: vi.fn().mockResolvedValue(null),
+        latestAiToggleEventName: vi
+          .fn()
+          .mockResolvedValue('upload_ai_turned_off'),
+        incrementCardUsage: vi.fn(),
+      } as unknown as UsersRepository,
+      ...fakeUploadServiceDeps()
+    );
+    const buffer = Buffer.from('slides');
+    await service.handleUpload(
+      {
+        files: [
+          {
+            originalname: 'lecture.pptx',
+            mimetype:
+              'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+            buffer,
+            size: buffer.length,
+          },
+        ],
+        body: {},
+        headers: {},
+        cookies: {},
+        path: '/api/upload/file',
+      } as unknown as express.Request,
+      response.res
+    );
+    const { jobId } = response.body() as { jobId: string };
+    await vi.waitFor(() =>
+      expect(runUploadGeneration).toHaveBeenCalledTimes(1)
+    );
+
+    await gracefulShutdown('SIGINT', fakeServer, db);
+
+    expect(storedBeforeClose).toBe(true);
+    expect(await rowOf(jobId)).toBeUndefined();
+  });
+
+  it('waits for an outcome that a tracked chain registers during the wait', async () => {
+    const roundTrip = () =>
+      new Promise<void>((resolve) =>
+        setTimeout(resolve, DATABASE_ROUND_TRIP_MS)
+      );
+    let written = false;
+    trackJobOutcome(
+      roundTrip().then(() => {
+        trackJobOutcome(
+          roundTrip().then(() => {
+            written = true;
+          })
+        );
+      })
+    );
+
+    expect(await drainJobOutcomes(5_000)).toBe(0);
+    expect(written).toBe(true);
   });
 
   it('still leaves the write time when the pool drain ran to its own timeout', async () => {
