@@ -1157,6 +1157,12 @@
   content: attr(data-reserve-active);
 }
 
+@media (hover: none) and (pointer: coarse) {
+  .dropZoneInline .pointerOnly {
+    display: none;
+  }
+}
+
 .dropZoneInline .chooseButton {
   min-height: 56px;
   padding: 0 1.75rem;
