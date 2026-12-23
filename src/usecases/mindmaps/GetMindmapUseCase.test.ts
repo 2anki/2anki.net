@@ -157,4 +157,34 @@ describe('GetMindmapUseCase', () => {
     expect(nodes[0].image?.url).toBeNull();
     expect(storage.getPresignedUrl).not.toHaveBeenCalled();
   });
+
+  it('does not presign a key that climbs out of the map folder', async () => {
+    const data: MindmapData = {
+      nodes: [
+        {
+          id: 'e',
+          label: 'Node',
+          image: {
+            url: 'mindmaps/1/map-1/../../99/other-map/uuid.png',
+            width: 10,
+            height: 10,
+          },
+        },
+      ],
+      edges: [],
+    };
+    const storage = makeStorage();
+    const useCase = new GetMindmapUseCase(makeRepo(makeMap(data)), storage);
+
+    const result = await useCase.execute('map-1' as MindmapsId, 1 as UsersId);
+
+    const nodes = (result!.data as MindmapData).nodes;
+    expect(nodes[0].image).toEqual({
+      url: null,
+      width: 10,
+      height: 10,
+      missing: true,
+    });
+    expect(storage.getPresignedUrl).not.toHaveBeenCalled();
+  });
 });
