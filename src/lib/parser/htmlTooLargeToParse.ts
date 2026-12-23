@@ -26,13 +26,16 @@ export const HEAP_BYTES_PER_WIDE_LONG_RUN_CHARACTER = 24;
 export const HEAP_BYTES_PER_WIDE_PIECE_CHARACTER =
   HEAP_BYTES_PER_LONG_RUN_CHARACTER + HEAP_BYTES_PER_WIDE_LONG_RUN_CHARACTER;
 export const HEAP_BYTES_PER_TAG_BYTE = 2;
-// A reopened or cloned formatting element copies every attribute into three
-// fresh dictionaries (attribs and the two namespace maps). 20 bold tags of 1
-// to 301 attributes, reopened 20,000 and 40,000 times: two attributes a copy
-// cost nothing past HEAP_BYTES_PER_ELEMENT, and each one past those held at
-// most 220 bytes a copy, just past a dictionary doubling.
-export const HEAP_BYTES_PER_COPIED_ATTRIBUTE = 240;
-export const ATTRIBUTES_A_COPY_HOLDS_FREE = 2;
+// Every element cheerio builds, a new one or a reopened or cloned formatting
+// element, puts its attributes into three dictionaries (attribs and the two
+// namespace maps). 20 bold tags of 1 to 301 attributes, reopened 20,000 and
+// 40,000 times: two attributes a copy cost nothing past
+// HEAP_BYTES_PER_ELEMENT, and each one past those held at most 220 bytes a
+// copy, just past a dictionary doubling. New elements of 702 one- and
+// two-letter names held 210 bytes an attribute, of 1,500 names 196, so a new
+// element pays this rate past the free ones on top of its attribute tokens.
+export const HEAP_BYTES_PER_DICTIONARY_ATTRIBUTE = 240;
+export const ATTRIBUTES_AN_ELEMENT_HOLDS_FREE = 2;
 export const MAX_PARSE_HEAP_BYTES = 960_000_000;
 export const MAX_PARSABLE_ELEMENTS = 900_000;
 
@@ -62,7 +65,7 @@ export interface MarkupTally {
   longRunCharacters: number;
   wideLongRunCharacters: number;
   tagBytes: number;
-  copiedAttributes: number;
+  dictionaryAttributes: number;
 }
 
 export function heapBytesOf(tally: MarkupTally): number {
@@ -75,7 +78,7 @@ export function heapBytesOf(tally: MarkupTally): number {
     tally.longRunCharacters * HEAP_BYTES_PER_LONG_RUN_CHARACTER +
     tally.wideLongRunCharacters * HEAP_BYTES_PER_WIDE_LONG_RUN_CHARACTER +
     tally.tagBytes * HEAP_BYTES_PER_TAG_BYTE +
-    tally.copiedAttributes * HEAP_BYTES_PER_COPIED_ATTRIBUTE
+    tally.dictionaryAttributes * HEAP_BYTES_PER_DICTIONARY_ATTRIBUTE
   );
 }
 
@@ -244,19 +247,18 @@ class ParseCounter {
     longRunCharacters: 0,
     wideLongRunCharacters: 0,
     tagBytes: 0,
-    copiedAttributes: 0,
+    dictionaryAttributes: 0,
   };
 
   private readonly attributeListsSeen = new WeakSet<Token.Attribute[]>();
 
   element(tagName: string, attrs: Token.Attribute[]): void {
     this.tally.elements++;
-    if (attrs.length > 0 && this.attributeListsSeen.has(attrs)) {
-      this.tally.copiedAttributes += Math.max(
-        0,
-        attrs.length - ATTRIBUTES_A_COPY_HOLDS_FREE
-      );
-    } else {
+    this.tally.dictionaryAttributes += Math.max(
+      0,
+      attrs.length - ATTRIBUTES_AN_ELEMENT_HOLDS_FREE
+    );
+    if (attrs.length === 0 || !this.attributeListsSeen.has(attrs)) {
       if (attrs.length > 0) this.attributeListsSeen.add(attrs);
       this.tally.tagBytes += 2 * tagName.length + START_AND_END_TAG_PUNCTUATION;
       this.attributes(attrs);

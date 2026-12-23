@@ -1,7 +1,7 @@
 import * as cheerio from 'cheerio';
 
 import {
-  ATTRIBUTES_A_COPY_HOLDS_FREE,
+  ATTRIBUTES_AN_ELEMENT_HOLDS_FREE,
   HEAP_BYTES_PER_SHORT_RUN_CHARACTER,
   HtmlTooLargeToParseError,
   MAX_PARSABLE_ELEMENTS,
@@ -130,6 +130,23 @@ function attributesCheerioBuildsOnBolds(html: string): {
       0
     ),
   };
+}
+
+function tagsWithShortAttributeNames(tags: number): string {
+  const letters = [...'abcdefghijklmnopqrstuvwxyz'];
+  const names = [
+    ...letters,
+    ...letters.flatMap((first) => letters.map((second) => first + second)),
+  ];
+  return `<i ${names.join(' ')}></i>`.repeat(tags);
+}
+
+function tenAttributeSpans(count: number): string {
+  return Array.from(
+    { length: count },
+    (_, n) =>
+      `<span id="s${n}" class="c" title="t" data-a="1" data-b="2" data-c="3" lang="en" dir="ltr" role="note" tabindex="0">w</span>`
+  ).join('');
 }
 
 interface CharactersRead {
@@ -455,21 +472,26 @@ a[href^="http"] { color: inherit; }
       ).toMatchObject({ attributes: 1, longRunCharacters: 8 });
     });
 
-    it('charges the attributes every reopened formatting element copies', () => {
+    it('charges the dictionaries of a new element past its free attributes', () => {
+      expect(
+        tallyMarkupUpToLimit('<p><i a b c d e></i></p>').dictionaryAttributes
+      ).toBe(5 - ATTRIBUTES_AN_ELEMENT_HOLDS_FREE);
+    });
+
+    it('charges the attributes every bold and reopened copy holds past the free ones', () => {
       const page = boldsWithAttributes(100, 500);
       const built = attributesCheerioBuildsOnBolds(page);
-      const copies = built.bolds - 20;
-      const copiedPastTheFreeOnes =
-        built.attributes - 20 * 101 - copies * ATTRIBUTES_A_COPY_HOLDS_FREE;
+      const pastTheFreeOnes =
+        built.attributes - built.bolds * ATTRIBUTES_AN_ELEMENT_HOLDS_FREE;
 
-      expect(tallyMarkupUpToLimit(page).copiedAttributes).toBe(
-        copiedPastTheFreeOnes
+      expect(tallyMarkupUpToLimit(page).dictionaryAttributes).toBe(
+        pastTheFreeOnes
       );
     });
 
-    it('charges nothing for copies of bolds with only an id', () => {
+    it('charges no dictionaries for bolds with only an id', () => {
       expect(
-        tallyMarkupUpToLimit(boldsWithAttributes(0, 500)).copiedAttributes
+        tallyMarkupUpToLimit(boldsWithAttributes(0, 500)).dictionaryAttributes
       ).toBe(0);
     });
 
@@ -478,8 +500,10 @@ a[href^="http"] { color: inherit; }
       const page = `<a href=1 ${names}><div><p>x</a>`.repeat(50);
 
       expect(
-        tallyMarkupUpToLimit(page).copiedAttributes
-      ).toBeGreaterThanOrEqual(50 * (101 - ATTRIBUTES_A_COPY_HOLDS_FREE));
+        tallyMarkupUpToLimit(page).dictionaryAttributes
+      ).toBeGreaterThanOrEqual(
+        2 * 50 * (101 - ATTRIBUTES_AN_ELEMENT_HOLDS_FREE)
+      );
     });
 
     it('counts text and comments as their own nodes', () => {
@@ -595,6 +619,20 @@ describe(
       expect(page.length).toBeLessThan(30_000);
 
       expect(refusalOf(page)).toBeInstanceOf(HtmlTooLargeToParseError);
+    });
+
+    it('refuses a 16.7 MB page of 8,000 tags with 702 short attribute names each', () => {
+      const page = `<p>${tagsWithShortAttributeNames(8_000)}</p>`;
+      expect(page.length).toBeLessThan(17_000_000);
+
+      expect(refusalOf(page)).toBeInstanceOf(HtmlTooLargeToParseError);
+    });
+
+    it('lets through a 25 MB page of ordinary ten-attribute tags', () => {
+      const page = `<p>${tenAttributeSpans(200_000)}</p>`;
+      expect(page.length).toBeGreaterThan(24_000_000);
+
+      expect(refusalOf(page)).toBeNull();
     });
 
     it('refuses a page whose text is one long unbroken run', () => {
