@@ -1,7 +1,10 @@
 import os from 'os';
 import * as cheerio from 'cheerio';
 import { isTag } from 'domhandler';
-import { uploadIdentityKey } from '../anki/uploadCardIdentity';
+import {
+  uploadIdentityFingerprint,
+  uploadIdentityKey,
+} from '../anki/uploadCardIdentity';
 import { guessMarkdownCards } from './guessMarkdownCards';
 import { handleNestedBulletPointsInMarkdown } from './handleNestedBulletPointsInMarkdown';
 import { parseAnkiAppXml } from './parsers/parseAnkiAppXml';
@@ -68,6 +71,54 @@ describe('styled tags in upload formats that share the markdown renderer', () =>
     const back = decks[0].cards[0].back;
     expect(styledElements(back)).toEqual([]);
     expect(load(back).root().text()).toContain(STYLED_SPAN);
+  });
+});
+
+describe('an image with a query string on a Q:/A: back', () => {
+  const card = () =>
+    guessMarkdownCards(
+      'Q: What is shown?\nA: <img src="https://host/i.png?a=1&b=2">\n'
+    )?.notes[0];
+  const mainEraBack = '<p><img src="https://host/i.png?a=1&b=2"></p>\n';
+
+  it('writes the ampersand in src as an entity', () => {
+    expect(card()?.back).toBe(
+      '<p><img src="https://host/i.png?a=1&amp;b=2"></p>\n'
+    );
+  });
+
+  it('keeps the upload fingerprint main gave it, so a re-upload is no edit', () => {
+    const note = card();
+
+    expect(
+      uploadIdentityFingerprint({ name: note?.name ?? '', back: note?.back })
+    ).toBe(
+      uploadIdentityFingerprint({
+        name: '<p>What is shown?</p>\n',
+        back: mainEraBack,
+      })
+    );
+  });
+});
+
+describe('a markdown front with more typed openers than the limit', () => {
+  const rubyWord = '<ruby>漢<rt>かん</rt></ruby>';
+  const words = 300;
+  const front = () =>
+    guessMarkdownCards(`## ${rubyWord.repeat(words)}\n\nAnswer\n`)?.notes[0]
+      .name ?? '';
+  const mainEraFront = `<p>${rubyWord.repeat(words)}</p>\n`;
+
+  it('keeps the words past the limit as text on the front', () => {
+    expect(front()).toBe(
+      `<p>${rubyWord.repeat(256)}${'&lt;ruby&gt;漢&lt;rt&gt;かん&lt;/rt&gt;&lt;/ruby&gt;'.repeat(words - 256)}</p>\n`
+    );
+  });
+
+  it('gets a new identity key, so its first re-upload adds a new card', () => {
+    expect(uploadIdentityKey({ name: front(), back: '' })).not.toBe(
+      uploadIdentityKey({ name: mainEraFront, back: '' })
+    );
   });
 });
 

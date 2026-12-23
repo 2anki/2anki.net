@@ -106,23 +106,47 @@ const rebuildAllowedTag = (match: RegExpExecArray): string | null => {
 };
 
 const MAX_ELEMENTS_OPENED_FROM_TEXT = 512;
+const MAX_UNMATCHED_CLOSERS_FROM_TEXT = 512;
 const VOID_TAGS = new Set(['br', 'img']);
 const TYPED_TAG_BUDGET = Symbol('typedTagBudget');
 
 class TypedTagBudget {
   private elementsOpened = 0;
-  private spent = false;
+  private unmatchedClosersKept = 0;
+  private openerRefused = false;
+  private readonly openElementsByName = new Map<string, number>();
 
   allows(match: RegExpExecArray): boolean {
-    if (VOID_TAGS.has(match[2].toLowerCase())) return true;
-    if (this.spent) return false;
-    if (match[1] === '/') return true;
+    const name = match[2].toLowerCase();
+    if (VOID_TAGS.has(name)) return true;
+    if (match[1] === '/') return this.closes(name);
     if (this.elementsOpened >= MAX_ELEMENTS_OPENED_FROM_TEXT) {
-      this.spent = true;
+      this.openerRefused = true;
       return false;
     }
     this.elementsOpened += 1;
+    this.openElementsByName.set(name, this.openCount(name) + 1);
     return true;
+  }
+
+  private closes(name: string): boolean {
+    const open = this.openCount(name);
+    if (open > 0) {
+      this.openElementsByName.set(name, open - 1);
+      return true;
+    }
+    if (
+      this.openerRefused ||
+      this.unmatchedClosersKept >= MAX_UNMATCHED_CLOSERS_FROM_TEXT
+    ) {
+      return false;
+    }
+    this.unmatchedClosersKept += 1;
+    return true;
+  }
+
+  private openCount(name: string): number {
+    return this.openElementsByName.get(name) ?? 0;
   }
 }
 
@@ -132,7 +156,8 @@ const newRenderEnv = (): Env => ({
 
 const typedTagBudgetOf = (env: Env | undefined): TypedTagBudget => {
   const budget = env?.[TYPED_TAG_BUDGET];
-  return budget instanceof TypedTagBudget ? budget : new TypedTagBudget();
+  if (budget instanceof TypedTagBudget) return budget;
+  throw new TypeError('markdown render env is missing its typed tag budget');
 };
 
 const renderTextWithAllowedTags = (

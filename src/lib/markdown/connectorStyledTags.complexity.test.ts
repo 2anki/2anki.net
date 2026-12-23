@@ -261,6 +261,79 @@ describe('typed tags past the open-element limit', () => {
     expect(output).toContain('a<br>b');
   });
 
+  it('closes a details opened at the limit before the next paragraph', () => {
+    const output = markdownToHTML(
+      `${'<b>x</b>'.repeat(TYPED_TAG_BUDGET - 1)}<details><summary>S</summary>body</details>\n\nafter`
+    );
+    const $ = load(output);
+
+    expect($('details').length).toBe(1);
+    expect($('summary').length).toBe(0);
+    expect($('details').text()).toBe('<summary>S</summary>body');
+    expect($('details p, details:contains("after")').length).toBe(0);
+    expect($('p').last().text()).toBe('after');
+  });
+
+  it('keeps details and summary live when both fit the limit', () => {
+    const output = markdownToHTML(
+      `${'<b>x</b>'.repeat(TYPED_TAG_BUDGET - 2)}<details><summary>S</summary>body</details>\n\nafter`
+    );
+    const $ = load(output);
+
+    expect($('details > summary').text()).toBe('S');
+    expect($('details').text()).toBe('Sbody');
+    expect($('details:contains("after")').length).toBe(0);
+    expect($('p').last().text()).toBe('after');
+  });
+
+  it('closes a ruby word that starts at the last opener and keeps the rest as text', () => {
+    const output = markdownToHTML(
+      `${'<b>x</b>'.repeat(TYPED_TAG_BUDGET - 1)}${rubyWord}<i>later</i>`
+    );
+    const $ = load(output);
+
+    expect($('ruby').length).toBe(1);
+    expect($('ruby').text()).toBe('漢<rt>かん</rt>');
+    expect($('rt').length).toBe(0);
+    expect($('i').length).toBe(0);
+    expect($('ruby:contains("later")').length).toBe(0);
+    expect(visibleText(output)).toContain('<i>later</i>');
+  });
+
+  it('keeps a few stray closers live as main did', () => {
+    const output = markdownToHTML('A</summary>B');
+
+    expect(output).toBe('<p>A</summary>B</p>\n');
+  });
+
+  it('keeps stray closers past 512 as text in linear time', () => {
+    const strayClosers = 640_000;
+    const input =
+      '<ruby>'.repeat(TYPED_TAG_BUDGET - 1) + '</mark>'.repeat(strayClosers);
+    const { output, elapsedMs } = timed(() => markdownToHTML(input));
+
+    expect(countMatches(output, /<ruby>/g)).toBe(TYPED_TAG_BUDGET - 1);
+    expect(countMatches(output, /<\/mark>/g)).toBe(TYPED_TAG_BUDGET);
+    expect(countMatches(output, /&lt;\/mark&gt;/g)).toBe(
+      strayClosers - TYPED_TAG_BUDGET
+    );
+    expect(elapsedMs).toBeLessThan(GENEROUS_BOUND_MS);
+  }, 60_000);
+
+  it('renders ruby words in a mindmap label up to the limit', () => {
+    const output = markdownToInlineHTML(rubyWord.repeat(300));
+
+    expect(countMatches(output, /<ruby>漢<rt>かん<\/rt><\/ruby>/g)).toBe(
+      wordsWithinBudget
+    );
+    expect(
+      countMatches(
+        output,
+        /&lt;ruby&gt;漢&lt;rt&gt;かん&lt;\/rt&gt;&lt;\/ruby&gt;/g
+      )
+    ).toBe(300 - wordsWithinBudget);
+  });
+
   it('keeps event handlers out past the limit', () => {
     const output = markdownToHTML(
       `${rubyWord.repeat(300)}<span class="x" onclick="alert(1)">t</span>`
