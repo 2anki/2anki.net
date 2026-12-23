@@ -9,6 +9,7 @@ export interface CreateTokenInput {
   scopes: string[];
   resource: string | null;
   expires_at: Date;
+  family_id: string | null;
 }
 
 export interface NewTokenPair {
@@ -24,7 +25,10 @@ export interface StoredToken {
   resource: string | null;
   expires_at: Date;
   revoked_at: Date | null;
+  family_id: string | null;
 }
+
+export type TokenTable = 'mcp_access_tokens' | 'mcp_refresh_tokens';
 
 export interface IMcpTokenRepository {
   rotateRefreshToken(
@@ -42,6 +46,11 @@ export interface IMcpTokenRepository {
   revokeAccessTokenByHash(tokenHash: string): Promise<void>;
   revokeRefreshTokenByHash(tokenHash: string): Promise<void>;
   revokeAllForUserClient(userId: number, clientId: string): Promise<void>;
+  revokeFamily(
+    userId: number,
+    clientId: string,
+    familyId: string
+  ): Promise<void>;
   deleteExpiredAccessTokens(now: Date): Promise<number>;
   deleteExpiredRefreshTokens(now: Date): Promise<number>;
 }
@@ -55,12 +64,13 @@ function toStored(row: McpAccessTokens | McpRefreshTokens): StoredToken {
     resource: row.resource,
     expires_at: row.expires_at,
     revoked_at: row.revoked_at,
+    family_id: row.family_id,
   };
 }
 
 export class McpTokenRepository implements IMcpTokenRepository {
-  private readonly accessTable = 'mcp_access_tokens';
-  private readonly refreshTable = 'mcp_refresh_tokens';
+  private readonly accessTable: TokenTable = 'mcp_access_tokens';
+  private readonly refreshTable: TokenTable = 'mcp_refresh_tokens';
 
   constructor(private readonly database: Knex) {}
 
@@ -76,6 +86,7 @@ export class McpTokenRepository implements IMcpTokenRepository {
       scopes: JSON.stringify(input.scopes),
       resource: input.resource,
       expires_at: input.expires_at,
+      family_id: input.family_id,
     });
   }
 
@@ -200,6 +211,48 @@ export class McpTokenRepository implements IMcpTokenRepository {
         .whereNull('revoked_at')
         .update({ revoked_at: now });
       await this.buildConsumeCodesOfGrantQuery(trx, userId, clientId, now);
+    });
+  }
+
+  buildRevokeFamilyQuery(
+    queryable: Knex | Knex.Transaction,
+    table: TokenTable,
+    userId: number,
+    clientId: string,
+    familyId: string,
+    now: Date
+  ) {
+    return queryable(table)
+      .where({ user_id: userId })
+      .where((family) =>
+        family
+          .where({ family_id: familyId })
+          .orWhere((written) =>
+            written.whereNull('family_id').where({ client_id: clientId })
+          )
+      )
+      .whereNull('revoked_at')
+      .update({ revoked_at: now });
+  }
+
+  revokeFamily(
+    userId: number,
+    clientId: string,
+    familyId: string
+  ): Promise<void> {
+    return this.database.transaction(async (trx) => {
+      await this.buildLockOwnerForRevocationQuery(trx, userId);
+      const now = new Date();
+      for (const table of [this.accessTable, this.refreshTable]) {
+        await this.buildRevokeFamilyQuery(
+          trx,
+          table,
+          userId,
+          clientId,
+          familyId,
+          now
+        );
+      }
     });
   }
 

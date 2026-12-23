@@ -42,6 +42,7 @@ type Confirmation =
         scopes: ['mcp'],
         resource: 'https://2anki.net/mcp',
         expires_at: LATER,
+        family_id: '6f1c2b8e-3d4a-4f5b-9c6d-7e8f9a0b1c2d',
       };
       return {
         access: { ...shared, token_hash: unique(`${label}-at`) },

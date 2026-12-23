@@ -1,3 +1,4 @@
+import crypto from 'crypto';
 import { Response } from 'express';
 import type { OAuthRegisteredClientsStore } from '@modelcontextprotocol/sdk/server/auth/clients.js';
 import type {
@@ -523,7 +524,8 @@ export class KnexOAuthProvider implements OAuthServerProvider {
     const minted = this.newTokenPair(
       stored.client_id,
       stored.user_id,
-      stored.scopes
+      stored.scopes,
+      crypto.randomUUID()
     );
     const issued = await this.deps.tokenRepo.redeemAuthorizationCode(
       stored.id,
@@ -578,7 +580,8 @@ export class KnexOAuthProvider implements OAuthServerProvider {
     const minted = this.newTokenPair(
       stored.client_id,
       stored.user_id,
-      nextScopes
+      nextScopes,
+      stored.family_id
     );
     const issued = await this.deps.tokenRepo.rotateRefreshToken(
       hashSecret(refreshToken),
@@ -597,7 +600,12 @@ export class KnexOAuthProvider implements OAuthServerProvider {
   // RFC 9700 section 4.14.2: a rotated refresh token coming back means two
   // parties hold it, so the grant is revoked. A retry or a parallel refresh
   // from the same client lands within the grace window and is only refused,
-  // which leaves the pair the first request received working.
+  // which leaves the pair the first request received working. The grant is the
+  // token's family, every pair issued from one authorization code. A token
+  // with no family was issued before families existed, or rotated by a build
+  // that did not carry them, so its user and client stand in; a family's
+  // revocation also takes that client's familyless tokens, which may descend
+  // from it.
   private async answerRevokedRefreshToken(
     stored: StoredToken,
     revokedAt: Date
@@ -608,14 +616,24 @@ export class KnexOAuthProvider implements OAuthServerProvider {
         grantType: 'refresh_token',
         withinGrace: true,
       });
-    } else {
+    } else if (stored.family_id == null) {
       await this.deps.tokenRepo.revokeAllForUserClient(
         stored.user_id,
         stored.client_id
       );
       console.warn(
         '[mcp-oauth] revoked refresh token presented again; revoked the grant',
-        { grantType: 'refresh_token' }
+        { grantType: 'refresh_token', revoked: 'user_client' }
+      );
+    } else {
+      await this.deps.tokenRepo.revokeFamily(
+        stored.user_id,
+        stored.client_id,
+        stored.family_id
+      );
+      console.warn(
+        '[mcp-oauth] revoked refresh token presented again; revoked the grant',
+        { grantType: 'refresh_token', revoked: 'family' }
       );
     }
     throw new InvalidGrantError('Refresh token revoked');
@@ -719,7 +737,8 @@ export class KnexOAuthProvider implements OAuthServerProvider {
   private newTokenPair(
     clientId: string,
     userId: number,
-    scopes: string[]
+    scopes: string[],
+    familyId: string | null
   ): { rows: NewTokenPair; tokens: OAuthTokens } {
     const accessToken = generateAccessToken();
     const refreshToken = generateRefreshToken();
@@ -729,6 +748,7 @@ export class KnexOAuthProvider implements OAuthServerProvider {
       user_id: userId,
       scopes,
       resource: canonicalResource(this.deps.config.resourceUrl),
+      family_id: familyId,
     };
     return {
       rows: {

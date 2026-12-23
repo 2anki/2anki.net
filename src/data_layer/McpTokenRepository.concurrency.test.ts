@@ -9,6 +9,7 @@ const LATER = new Date('2030-02-01T12:00:00.000Z');
 const SAMPLE_HASH = 'hashed-pw';
 const LOCK_WAIT_POLL_MS = 20;
 const LOCK_WAIT_LIMIT_MS = 5000;
+const FAMILY = '6f1c2b8e-3d4a-4f5b-9c6d-7e8f9a0b1c2d';
 
 (RUN_INTEGRATION ? describe : describe.skip)(
   'McpTokenRepository minting while a first email confirmation is in flight (integration)',
@@ -37,6 +38,7 @@ const LOCK_WAIT_LIMIT_MS = 5000;
         scopes: ['mcp'],
         resource: 'https://2anki.net/mcp',
         expires_at: LATER,
+        family_id: FAMILY,
       };
       return {
         access: { ...shared, token_hash: unique(`${label}-at`) },
@@ -218,6 +220,50 @@ const LOCK_WAIT_LIMIT_MS = 5000;
 
       expect(outcome.issued).toBe(true);
       expect(await liveTokenCount()).toBe(0);
+    });
+
+    it('a refresh that rotates first leaves a pair the family revocation then revokes', async () => {
+      const previous = pairFor('previous');
+      await seedRefreshToken(previous);
+
+      const outcome = await mintHeldBehind(
+        (pair) =>
+          tokens.rotateRefreshToken(previous.refresh.token_hash, pair, NOW),
+        () => tokens.revokeFamily(userId, clientId, FAMILY)
+      );
+
+      expect(outcome.issued).toBe(true);
+      expect(await liveTokenCount()).toBe(0);
+    });
+
+    it('a family revocation leaves another family of the same user and client live', async () => {
+      const other = pairFor('other');
+      await seedRefreshToken(pairFor('revoked'));
+      await seedRefreshToken({
+        ...other,
+        refresh: {
+          ...other.refresh,
+          family_id: '0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d',
+        },
+      });
+
+      await tokens.revokeFamily(userId, clientId, FAMILY);
+
+      expect(await liveTokenCount()).toBe(1);
+      expect(
+        (await tokens.findRefreshTokenByHash(other.refresh.token_hash))
+          ?.revoked_at
+      ).toBeNull();
+    });
+
+    it('a family revocation leaves the outstanding codes of that client redeemable', async () => {
+      const codeId = await seedCode();
+
+      await tokens.revokeFamily(userId, clientId, FAMILY);
+
+      expect(
+        await tokens.redeemAuthorizationCode(codeId, pairFor('late'), NOW)
+      ).toBe(true);
     });
 
     it('a grant revocation consumes the outstanding codes of that client', async () => {
