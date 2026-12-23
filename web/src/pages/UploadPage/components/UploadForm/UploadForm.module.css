@@ -1102,6 +1102,105 @@
   }
 }
 
+.dropZoneInline {
+  min-height: auto;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-md);
+  background: transparent;
+  box-shadow: none;
+}
+
+.dropZoneInline.dropZoneActive {
+  background: var(--color-primary-light);
+}
+
+.dropZoneInline.dropZoneActive .dropText {
+  color: var(--color-text-primary);
+}
+
+.dropZoneInline .iconTile {
+  display: none;
+}
+
+.dropZoneInline .idleContent {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 1.25rem;
+}
+
+.dropZoneInline .dropText {
+  display: inline-flex;
+  flex-direction: column;
+  font-size: var(--text-sm);
+  font-weight: var(--font-medium);
+  color: var(--color-text-secondary);
+  text-align: end;
+}
+
+.dropZoneInline .dropText::before,
+.dropZoneInline .dropText::after {
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
+}
+
+.dropZoneInline .dropText::before {
+  content: attr(data-reserve-idle);
+}
+
+.dropZoneInline .dropText::after {
+  content: attr(data-reserve-active);
+}
+
+@media (hover: none) and (pointer: coarse) {
+  .dropZoneInline .pointerOnly {
+    display: none;
+  }
+}
+
+.dropZoneInline .chooseButton {
+  min-height: 56px;
+  padding: 0 1.75rem;
+  font-size: var(--text-lg);
+}
+
+.dropZoneInline .formatsLine {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+}
+
+.idleNotes {
+  display: contents;
+}
+
+.idleNotes .finePrint,
+.idleNotes .sampleLead {
+  color: var(--color-text-primary);
+}
+
+@media (max-width: 600px) {
+  .dropZoneInline .idleContent {
+    justify-content: flex-start;
+  }
+
+  .dropZoneInline .dropText {
+    text-align: start;
+  }
+
+  .dropZoneInline .chooseButton {
+    order: -1;
+  }
+}
+
 /* ── Locked PDF state ── */
 
 .dropZoneLocked {

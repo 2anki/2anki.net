@@ -68,46 +68,36 @@ function CopyConnectorUrl() {
 
 export function HomeElsewhere() {
   const { t } = useTranslation(['homepage', 'marketing']);
+
   return (
     <section className={styles.section} aria-labelledby="home-elsewhere-title">
-      <div className={styles.container}>
-        <h2 id="home-elsewhere-title" className={styles.sectionTitle}>
-          {t('elsewhere.heading')}
-        </h2>
-        <div className={styles.elsewhere}>
-          <div className={styles.elsewhereBlock}>
-            <h3 className={styles.blockTitle}>{t('elsewhere.appTitle')}</h3>
-            <p className={styles.blockBody}>
-              {t('marketing:nativeApp.feature1Body')}
-            </p>
-            <p className={styles.blockBody}>{t('marketing:nativeApp.faq1A')}</p>
-            <Link
-              to="/app/"
-              className={styles.textLink}
-              onClick={() =>
-                track('home_native_app_link_clicked', {
-                  placement: APP_LINK_PLACEMENT,
-                })
-              }
-            >
-              {t('elsewhere.appLink')}
-            </Link>
-          </div>
-          <div className={styles.elsewhereBlock}>
-            <h3 className={styles.blockTitle}>
-              {t('elsewhere.connectorTitle')}
-            </h3>
-            <p className={styles.blockBody}>{t('elsewhere.connectorBody')}</p>
-            <CopyConnectorUrl />
-            <a
-              href="/documentation/start-here/use-in-claude/"
-              className={styles.textLink}
-            >
-              {t('elsewhere.connectorLink')}
-            </a>
-          </div>
-        </div>
+      <h2 id="home-elsewhere-title" className={styles.sectionTitle}>
+        {t('elsewhere.heading')}
+      </h2>
+      <p className={styles.blockBody}>
+        {t('marketing:nativeApp.feature1Body')}
+      </p>
+      <p className={styles.blockBody}>{t('elsewhere.connectorBody')}</p>
+      <div className={styles.actions}>
+        <Link
+          to="/app/"
+          className={styles.textLink}
+          onClick={() =>
+            track('home_native_app_link_clicked', {
+              placement: APP_LINK_PLACEMENT,
+            })
+          }
+        >
+          {t('elsewhere.appLink')}
+        </Link>
+        <a
+          href="/documentation/start-here/use-in-claude/"
+          className={styles.textLink}
+        >
+          {t('elsewhere.connectorLink')}
+        </a>
       </div>
+      <CopyConnectorUrl />
     </section>
   );
 }

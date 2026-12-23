@@ -1,89 +1,76 @@
 {
-  "hero": {
-    "headlineNotes": "ノートを入れると、",
-    "headlineDeck": "Anki デッキが出てきます。"
-  },
   "example": {
-    "label": "Notion のトグルが Anki のカードになる例",
-    "notesStep": "Notion のノート",
-    "pageTitle": "上肢：神経",
     "firstQuestion": "三角筋を支配する神経は？",
-    "firstAnswer": "腋窩神経、C5 と C6 の神経根。上腕骨外科頸骨折で損傷のおそれがあります。",
     "secondQuestion": "上腕骨骨幹部骨折で損傷のおそれがある神経は？",
     "thirdQuestion": "筋皮神経が支配するのは？",
-    "readStep": "2anki は各トグルを読み取ります。タイトルが表面、中身が裏面です。",
     "cardStep": "Anki のカード",
-    "deckName": "解剖学::上肢",
+    "deckName": "上肢の神経",
     "answer": "腋窩神経",
     "answerDetail": "C5 と C6 の神経根。上腕骨外科頸骨折で損傷のおそれがあります。",
-    "fileName": "上肢の神経",
-    "fileLine_other": "{{name}}.apkg · {{count}} 枚のカード"
+    "front": "表面",
+    "back": "裏面",
+    "secondAnswer": "橈骨神経",
+    "thirdAnswer": "上腕の屈筋群",
+    "heading": "ノートからカードができるまで",
+    "previous": "前のカード",
+    "next": "次のカード",
+    "notionHint": "トグルを選ぶと、対応するカードが表示されます。",
+    "position": "{{count}}枚中{{current}}枚目のカード",
+    "notionPage": "Notionページ",
+    "ankiDeck": "Ankiデッキ",
+    "toggleCount_one": "トグル{{count}}個",
+    "toggleCount_few": "トグル{{count}}個",
+    "toggleCount_many": "トグル{{count}}個",
+    "toggleCount_other": "トグル{{count}}個",
+    "cardCount_one": "カード{{count}}枚",
+    "cardCount_few": "カード{{count}}枚",
+    "cardCount_many": "カード{{count}}枚",
+    "cardCount_other": "カード{{count}}枚",
+    "showAnswer": "答えを表示",
+    "hideAnswer": "答えを隠す"
   },
   "formats": {
     "heading": "アップロードできるもの",
-    "intro": "ファイルを 1 つ、または Notion のエクスポート全体を .zip でアップロードできます。{{free}} までのファイルは無料で、有料プランでは約 {{paid}} までアップロードできます。",
-    "notionDetail": "ページを HTML でエクスポートし、.zip か展開したフォルダーをドロップしてください。",
+    "intro": "Notionのエクスポート、講義資料、自分のノートのファイルから始められます。",
+    "notionDetail": "エクスポートした<extension>.zip</extension>ファイルか、解凍したフォルダをドロップします。",
     "documents": "文書",
-    "slides": "スライド",
-    "spreadsheets": "スプレッドシート",
+    "slides": "スライドと表",
     "outlines": "アウトライン",
     "photos": "ノートの写真",
-    "photosDetail": "<page>写真からデッキ</page>が AI で読み取ります。",
+    "photosDetail": "<page>写真からデッキ</page>でAIを使ってカードを作れます。",
     "deck": "すでにデッキのもの",
-    "deckDetail": ".apkg はすでにデッキなので、変換するものはありません。Anki で開くか、<page>PDF として印刷</page>してください。"
-  },
-  "steps": {
-    "heading": "ページがデッキになるまで",
-    "drop": {
-      "title": "ノートをアップロード",
-      "body": "パソコンやスマートフォンのファイルを使えます。トグル、見出し、質問と答えのペアが、各カードの始まりを 2anki に伝えます。"
-    },
-    "build": {
-      "title": "2anki がカードを作成",
-      "body": "トグルのタイトルが表面に、中身が裏面になります。画像、音声、コードブロックもそのまま入り、穴埋め、入力式、多肢選択にも対応しています。"
-    },
-    "open": {
-      "title": "Anki でデッキを開く",
-      "body": ".apkg をダウンロードして、Anki、AnkiDroid、または任意の Anki クライアントで開いてください。すぐに復習を始められます。"
-    }
+    "deckDetail": ".apkg はすでにデッキなので、変換するものはありません。Anki で開くか、<page>PDF として印刷</page>してください。",
+    "uploadLimits": "{{free}}までのファイルは無料です。有料プランでは約{{paid}}までアップロードできます。",
+    "documentsDetail": "PDF、Word、Markdown、HTML、EPUB、プレーンテキスト。",
+    "slidesDetail": "PowerPoint、Excel、CSV。"
   },
   "plans": {
-    "heading": "無料でできること、有料で増えること",
-    "intro": "変換は無料です。有料にすると、1 日、1 週間、1 学期、または毎月の単位でカードの上限がなくなります。",
-    "seePlans": "プランと料金を見る",
-    "noAccount": "アカウントなし",
-    "freeAccount": "無料アカウント",
+    "heading": "無料で何枚作れますか？",
+    "seePlans": "プランを比較",
     "passes": "Day、Week、Semester Pass",
     "passPrices": "{{day}} · {{week}} · {{semester}}、買い切り",
     "proMonthly": "月 {{monthly}}",
     "proMonthlyOrYearly": "月 {{monthly}} または年 {{annual}}",
-    "cards": "カード",
-    "perConversion": "1 回の変換につき {{cards}} 枚",
-    "perMonth": "月 {{cards}} 枚",
-    "whilePassLasts": "パスの期間中は無制限",
-    "uploadSize": "アップロードサイズ",
-    "aboutSize": "約 {{size}}",
-    "aiCredits": "AI クレジット",
-    "howYouPay": "支払い方法",
-    "payNothing": "なし",
-    "payOnce": "1 回のみ、サブスクリプションなし",
-    "paySubscription": "いつでも解約できるサブスクリプション",
-    "currencyNote": "価格は USD です。決済では現地通貨で請求される場合があります。"
+    "currencyNote": "価格は USD です。決済では現地通貨で請求される場合があります。",
+    "paid": "Day、Week、Semester Passのいずれか、またはProのサブスクリプションを選べます。",
+    "allowance": "アカウントなしで1回の変換につき最大<number>{{anonymous}}</number>枚のカードを作れます。無料アカウントでは月に<number>{{monthly}}</number>枚作れます。",
+    "limitSummary": "アップロードとAIクレジットの上限",
+    "freeLimits": "アカウントなし、または無料アカウントのアップロード上限は{{size}}です。AIクレジット：{{credits}}。",
+    "passLimits": "Day、Week、Semester Pass：有効期間中はカード枚数無制限。アップロードは約{{size}}まで。AIクレジット：{{credits}}。",
+    "proLimits": "Pro：{{cards}}。アップロードは約{{size}}まで。AIクレジット：{{credits}}。"
   },
   "elsewhere": {
-    "heading": "スマートフォンで、または AI チャットの中で",
-    "appTitle": "iPhone、iPad、Mac で",
+    "heading": "デッキを作るほかの方法",
     "appLink": "アプリを入手",
-    "connectorTitle": "Claude や ChatGPT で",
     "connectorBody": "2anki をコネクターとして追加すると、どの会話でもフラッシュカードを頼めます。返信に .apkg のダウンロードリンクが付きます。2anki アカウントが必要で、無料アカウントは月ごとのカード上限が適用されます。",
     "connectorUrl": "コネクター URL",
     "copy": "コピー",
     "copied": "コピーしました",
     "copyFailed": "コピーできませんでした。アドレスを選択してコピーしてください。",
-    "connectorLink": "Claude や ChatGPT で設定する"
+    "connectorLink": "コネクタを設定"
   },
   "faq": {
-    "heading": "よくある質問",
+    "heading": "始める前に",
     "accountQuestion": "アカウントは必要ですか？",
     "accountAnonymous_other": "いいえ。ファイルをアップロードしてデッキをダウンロードできます。1 回の変換につき {{count}} 枚までです。",
     "accountFree_other": "無料アカウントでは月 {{count}} 枚まで作れます。",
@@ -95,9 +82,10 @@
     "typesAnswer": "はい。2anki は基本、穴埋め、入力式、多肢選択のカードを作れます。表面と裏面の見た目は<page>カードのオプション</page>で選べます。",
     "cancelAnswer": "はい、アカウントからワンクリックで解約できます。パスは 1 回払いなので、解約するものはありません。"
   },
-  "final": {
-    "heading": "次の講義からデッキを作りましょう",
-    "body_other": "アカウントなしでも、1 回の変換につき {{count}} 枚まで作れます。",
-    "cta": "ファイルを変換"
+  "hero": {
+    "title": "ノートを<accent>Ankiカード</accent>に変換"
+  },
+  "links": {
+    "convert": "ファイルを変換"
   }
 }

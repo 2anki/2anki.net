@@ -47,7 +47,10 @@ export type HoldChosenFiles = (files: File[]) => boolean;
 interface Props {
   // undefined while the session is still loading: the offer waits for it.
   signedIn: boolean | undefined;
-  children: (holdChosenFiles: HoldChosenFiles | undefined) => ReactNode;
+  children: (
+    holdChosenFiles: HoldChosenFiles | undefined,
+    formHidden: boolean
+  ) => ReactNode;
   heldFiles?: HeldGiftFileStore;
   // The page's own Claude choice for a signed-out visitor: the card follows
   // it, and keeps its switch and footnote for signed-in accounts only.
@@ -302,6 +305,7 @@ export function AiGiftUploadCard({
   const pastWall = !atCardLimit || usable;
   const formShown =
     !holding && (mode === 'notion' || zone === 'busy' || !pastWall);
+  const formHidden = active && !formShown;
   const dropzoneShown =
     active && !holding && mode === 'ai' && zone !== 'busy' && pastWall;
 
@@ -355,9 +359,9 @@ export function AiGiftUploadCard({
         )}
         <div
           className={active ? undefined : styles.passThrough}
-          hidden={active && !formShown}
+          hidden={formHidden}
         >
-          {children(active ? holdChosenFiles : undefined)}
+          {children(active ? holdChosenFiles : undefined, formHidden)}
         </div>
       </div>
       {offer != null && signedIn && (

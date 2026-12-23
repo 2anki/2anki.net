@@ -1,92 +1,76 @@
 {
-  "hero": {
-    "headlineNotes": "Wrzucasz notatki.",
-    "headlineDeck": "Dostajesz talię Anki."
-  },
   "example": {
-    "label": "Toggle z Notion zamieniony w fiszkę Anki",
-    "notesStep": "Twoje notatki w Notion",
-    "pageTitle": "Kończyna górna: nerwy",
     "firstQuestion": "Który nerw unerwia mięsień naramienny?",
-    "firstAnswer": "Nerw pachowy, korzenie C5 i C6. Zagrożony przy złamaniu szyjki chirurgicznej kości ramiennej.",
     "secondQuestion": "Który nerw jest zagrożony przy złamaniu trzonu kości ramiennej?",
     "thirdQuestion": "Co unerwia nerw mięśniowo-skórny?",
-    "readStep": "2anki czyta każdy toggle: tytuł to przód, a zawartość to tył.",
     "cardStep": "Fiszka w Anki",
-    "deckName": "Anatomia::Kończyna górna",
+    "deckName": "Kończyna górna: nerwy",
     "answer": "Nerw pachowy",
     "answerDetail": "Korzenie C5 i C6. Zagrożony przy złamaniu szyjki chirurgicznej kości ramiennej.",
-    "fileName": "Nerwy kończyny górnej",
-    "fileLine_one": "{{name}}.apkg · {{count}} fiszka",
-    "fileLine_few": "{{name}}.apkg · {{count}} fiszki",
-    "fileLine_many": "{{name}}.apkg · {{count}} fiszek",
-    "fileLine_other": "{{name}}.apkg · {{count}} fiszki"
+    "front": "Przód",
+    "back": "Tył",
+    "secondAnswer": "Nerw promieniowy",
+    "thirdAnswer": "Mięśnie zginacze ramienia",
+    "heading": "Jak z notatek powstają fiszki",
+    "previous": "Poprzednia fiszka",
+    "next": "Następna fiszka",
+    "notionHint": "Wybierz rozwijany blok, żeby zobaczyć jego fiszkę.",
+    "position": "Fiszka {{current}} z {{count}}",
+    "notionPage": "Strona w Notion",
+    "ankiDeck": "Talia Anki",
+    "toggleCount_one": "{{count}} rozwijany blok",
+    "toggleCount_few": "{{count}} rozwijane bloki",
+    "toggleCount_many": "{{count}} rozwijanych bloków",
+    "toggleCount_other": "{{count}} rozwijanego bloku",
+    "cardCount_one": "{{count}} fiszka",
+    "cardCount_few": "{{count}} fiszki",
+    "cardCount_many": "{{count}} fiszek",
+    "cardCount_other": "{{count}} fiszki",
+    "showAnswer": "Pokaż odpowiedź",
+    "hideAnswer": "Ukryj odpowiedź"
   },
   "formats": {
     "heading": "Co możesz wgrać",
-    "intro": "Wgraj jeden plik albo cały eksport z Notion jako .zip. Pliki do {{free}} są darmowe, a płatny plan przyjmuje pliki do około {{paid}}.",
-    "notionDetail": "Wyeksportuj stronę jako HTML i upuść plik .zip lub rozpakowany folder.",
+    "intro": "Zacznij od eksportu z Notion, materiałów z wykładu lub pliku z własnymi notatkami.",
+    "notionDetail": "Upuść wyeksportowany plik <extension>.zip</extension> lub rozpakowany folder.",
     "documents": "Dokumenty",
-    "slides": "Slajdy",
-    "spreadsheets": "Arkusze kalkulacyjne",
+    "slides": "Slajdy i tabele",
     "outlines": "Konspekty",
     "photos": "Zdjęcia notatek",
-    "photosDetail": "<page>Zdjęcie w talię</page> odczytuje je za pomocą AI.",
+    "photosDetail": "Użyj funkcji <page>Zdjęcie na talię</page>, żeby tworzyć fiszki za pomocą AI.",
     "deck": "To już talia",
-    "deckDetail": "Plik .apkg to już talia, więc nie ma czego konwertować. Otwórz go w Anki albo <page>wydrukuj jako PDF</page>."
-  },
-  "steps": {
-    "heading": "Jak strona staje się talią",
-    "drop": {
-      "title": "Wgraj notatki",
-      "body": "Plik z komputera lub telefonu. Toggle, nagłówki oraz pary pytanie i odpowiedź pokazują 2anki, gdzie zaczyna się każda fiszka."
-    },
-    "build": {
-      "title": "2anki tworzy fiszki",
-      "body": "Tytuł toggle staje się przodem, a jego zawartość tyłem. Obrazy, dźwięk i bloki kodu przechodzą razem z nimi, a luki, wpisywane odpowiedzi i pytania wielokrotnego wyboru też działają."
-    },
-    "open": {
-      "title": "Otwórz talię w Anki",
-      "body": "Pobierz plik .apkg i otwórz go w Anki, AnkiDroid lub dowolnym kliencie Anki. Fiszki są gotowe do powtórek."
-    }
+    "deckDetail": "Plik .apkg to już talia, więc nie ma czego konwertować. Otwórz go w Anki albo <page>wydrukuj jako PDF</page>.",
+    "uploadLimits": "Pliki do {{free}} są bezpłatne. W płatnym planie możesz przesyłać pliki do około {{paid}}.",
+    "documentsDetail": "PDF, Word, Markdown, HTML, EPUB i zwykły tekst.",
+    "slidesDetail": "PowerPoint, Excel i CSV."
   },
   "plans": {
-    "heading": "Co jest darmowe, a co daje płatny plan",
-    "intro": "Konwersja jest darmowa. Płatność znosi limit fiszek na dzień, tydzień, semestr lub co miesiąc.",
-    "seePlans": "Zobacz plany i ceny",
-    "noAccount": "Bez konta",
-    "freeAccount": "Darmowe konto",
+    "heading": "Ile fiszek jest bezpłatnych?",
+    "seePlans": "Porównaj plany",
     "passes": "Day, Week lub Semester Pass",
     "passPrices": "{{day}} · {{week}} · {{semester}}, jednorazowo",
     "proMonthly": "{{monthly}} miesięcznie",
     "proMonthlyOrYearly": "{{monthly}} miesięcznie lub {{annual}} rocznie",
-    "cards": "Fiszki",
-    "perConversion": "{{cards}} na konwersję",
-    "perMonth": "{{cards}} miesięcznie",
-    "whilePassLasts": "Bez limitu, dopóki trwa pass",
-    "uploadSize": "Rozmiar pliku",
-    "aboutSize": "Około {{size}}",
-    "aiCredits": "Kredyty AI",
-    "howYouPay": "Jak płacisz",
-    "payNothing": "Nic",
-    "payOnce": "Raz, bez subskrypcji",
-    "paySubscription": "Subskrypcja, którą anulujesz w każdej chwili",
-    "currencyNote": "Ceny w USD. Płatność może zostać pobrana w twojej lokalnej walucie."
+    "currencyNote": "Ceny w USD. Płatność może zostać pobrana w twojej lokalnej walucie.",
+    "paid": "Wybierz Day, Week lub Semester Pass albo subskrypcję Pro.",
+    "allowance": "Bez konta możesz utworzyć do <number>{{anonymous}}</number> fiszek na konwersję. Bezpłatne konto daje ci <number>{{monthly}}</number> fiszek miesięcznie.",
+    "limitSummary": "Limity przesyłania i kredytów AI",
+    "freeLimits": "Bez konta lub z bezpłatnym kontem możesz przesyłać pliki do {{size}}. Kredyty AI: {{credits}}.",
+    "passLimits": "Day, Week lub Semester Pass: bez limitu fiszek przez okres ważności przepustki. Pliki do około {{size}}. Kredyty AI: {{credits}}.",
+    "proLimits": "Pro: {{cards}}. Pliki do około {{size}}. Kredyty AI: {{credits}}."
   },
   "elsewhere": {
-    "heading": "Na telefonie albo w czacie z AI",
-    "appTitle": "Na iPhonie, iPadzie i Macu",
+    "heading": "Inne sposoby tworzenia talii",
     "appLink": "Pobierz aplikację",
-    "connectorTitle": "W Claude lub ChatGPT",
     "connectorBody": "Dodaj 2anki jako konektor i proś o fiszki w dowolnej rozmowie. Odpowiedź zawiera link do pobrania pliku .apkg. Potrzebujesz konta 2anki, a darmowe konta zachowują swój miesięczny limit fiszek.",
     "connectorUrl": "URL konektora",
     "copy": "Kopiuj",
     "copied": "Skopiowano",
     "copyFailed": "Nie udało się skopiować. Zaznacz adres i skopiuj go samodzielnie.",
-    "connectorLink": "Skonfiguruj w Claude lub ChatGPT"
+    "connectorLink": "Skonfiguruj łącznik"
   },
   "faq": {
-    "heading": "O co ludzie pytają najpierw",
+    "heading": "Zanim zaczniesz",
     "accountQuestion": "Czy potrzebuję konta?",
     "accountAnonymous_one": "Nie. Wgraj plik i pobierz talię, do {{count}} fiszki na konwersję.",
     "accountAnonymous_few": "Nie. Wgraj plik i pobierz talię, do {{count}} fiszek na konwersję.",
@@ -104,12 +88,10 @@
     "typesAnswer": "Tak. 2anki tworzy fiszki podstawowe, z lukami, z wpisywaną odpowiedzią i wielokrotnego wyboru, a w <page>opcjach kart</page> wybierasz wygląd przodu i tyłu.",
     "cancelAnswer": "Tak, jednym kliknięciem na koncie. Passy to jednorazowa płatność, więc nie ma czego anulować."
   },
-  "final": {
-    "heading": "Zrób talię z następnego wykładu",
-    "body_one": "Bez konta do {{count}} fiszki na konwersję.",
-    "body_few": "Bez konta do {{count}} fiszek na konwersję.",
-    "body_many": "Bez konta do {{count}} fiszek na konwersję.",
-    "body_other": "Bez konta do {{count}} fiszki na konwersję.",
-    "cta": "Konwertuj plik"
+  "hero": {
+    "title": "Zamień notatki w <accent>fiszki Anki</accent>"
+  },
+  "links": {
+    "convert": "Konwertuj plik"
   }
 }

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { useTranslation } from 'react-i18next';
+import { Trans, useTranslation } from 'react-i18next';
 import { Navigate } from 'react-router-dom';
 import UploadForm from '../UploadPage/components/UploadForm/UploadForm';
 import { AiGiftUploadCard } from '../UploadPage/components/AiGiftUploadCard/AiGiftUploadCard';
@@ -15,9 +15,7 @@ import { hasSessionHint } from '../../lib/sessionHint';
 import { saveValueInLocalStorage } from '../../lib/data_layer/saveValueInLocalStorage';
 import { AiChoice } from '../../components/AiChoice/AiChoice';
 import { useSignedOutGiftHelp } from '../../components/AiChoice/useSignedOutGiftHelp';
-import { IosAppLink } from '../../components/IosAppLink/IosAppLink';
-import { ANONYMOUS_CARD_CAP } from '../LimitPage/LimitWall';
-import { HomeExample } from './HomeExample';
+import { HomeDemo } from './HomeDemo';
 import { HomeFormats } from './HomeFormats';
 import { HomePlans } from './HomePlans';
 import { HomeElsewhere } from './HomeElsewhere';
@@ -34,69 +32,20 @@ interface HomePageProps {
   isLoggedIn: boolean;
 }
 
-const STEPS = ['drop', 'build', 'open'] as const;
-
-function HomeSteps() {
-  const { t } = useTranslation('homepage');
-  return (
-    <section className={styles.section} aria-labelledby="home-steps-title">
-      <div className={styles.container}>
-        <h2 id="home-steps-title" className={styles.sectionTitle}>
-          {t('steps.heading')}
-        </h2>
-        <ol className={styles.steps}>
-          {STEPS.map((step, index) => (
-            <li key={step} className={styles.step}>
-              <span className={styles.stepNumber} aria-hidden="true">
-                {index + 1}
-              </span>
-              <h3 className={styles.stepTitle}>{t(`steps.${step}.title`)}</h3>
-              <p className={styles.stepBody}>{t(`steps.${step}.body`)}</p>
-              {step === 'open' && (
-                <IosAppLink placement="home_study_step" copy="study" />
-              )}
-            </li>
-          ))}
-        </ol>
-      </div>
-    </section>
-  );
-}
-
-function HomeFinal() {
-  const { t } = useTranslation('homepage');
-  return (
-    <section className={styles.section} aria-labelledby="home-final-title">
-      <div className={`${styles.container} ${styles.final}`}>
-        <div className={styles.finalText}>
-          <h2 id="home-final-title" className={styles.sectionTitle}>
-            {t('final.heading')}
-          </h2>
-          <p className={styles.sectionIntro}>
-            {t('final.body', { count: ANONYMOUS_CARD_CAP })}
-          </p>
-        </div>
-        <a href={`#${DROP_PANEL_ID}`} className={styles.primaryLink}>
-          {t('final.cta')}
-        </a>
-      </div>
-    </section>
-  );
-}
-
 export function HomePage({
   setErrorMessage,
   isLoggedIn,
 }: Readonly<HomePageProps>) {
   useSettingsCardsOptions(null);
   useCanonicalLink(canonicalUrl('/'));
-  const { t } = useTranslation(['homepage', 'common']);
+  const { t } = useTranslation('homepage');
   const landingViewedRef = useRef(false);
   const giftModeTracked = useRef(false);
   const { data: userLocals, isLoading: userLocalsLoading } = useUserLocals();
   const localsLoaded = userLocals != null;
   const signedOutKnown = localsLoaded && userLocals.user?.id == null;
   const gift = useAiGift(false);
+  const [notesTarget, setNotesTarget] = useState<HTMLElement | null>(null);
   const [aiFlag, setAiFlag] = useState(
     () => globalThis.localStorage?.getItem(AI_FLAG_KEY) === 'true'
   );
@@ -129,46 +78,53 @@ export function HomePage({
 
   return (
     <div className={styles.page}>
-      <section className={styles.hero} aria-labelledby="home-hero-title">
-        <div className={styles.heroMain}>
-          <h1 id="home-hero-title" className={styles.heroTitle}>
-            <span className={styles.heroLine}>{t('hero.headlineNotes')}</span>{' '}
-            <span className={styles.heroLine}>{t('hero.headlineDeck')}</span>
-          </h1>
-          <p className={styles.heroSubtitle}>
-            {t('common:home.hero.subtitle')}
-          </p>
-          <div id={DROP_PANEL_ID} className={styles.dropPanel} tabIndex={-1}>
-            <AiGiftUploadCard signedIn={false} aiChosen={aiOn} frame="host">
-              {(holdChosenFiles) => (
-                <UploadForm
-                  setErrorMessage={setErrorMessage}
-                  aiOn={aiOn}
-                  sample
-                  holdChosenFiles={holdChosenFiles}
-                />
-              )}
-            </AiGiftUploadCard>
-            {aiChoiceShown && (
-              <div className={styles.claudeChoice}>
+      <div className={styles.hero}>
+        <div className={`${styles.container} ${styles.heroInner}`}>
+          <div className={styles.top}>
+            <h1 id="home-hero-title" className={styles.heroTitle}>
+              <Trans
+                t={t}
+                i18nKey="hero.title"
+                components={{ accent: <span className={styles.accent} /> }}
+              />
+            </h1>
+            <div id={DROP_PANEL_ID} className={styles.dropPanel} tabIndex={-1}>
+              <AiGiftUploadCard signedIn={false} aiChosen={aiOn} frame="host">
+                {(holdChosenFiles, formHidden) => (
+                  <UploadForm
+                    setErrorMessage={setErrorMessage}
+                    aiOn={aiOn}
+                    sample
+                    holdChosenFiles={holdChosenFiles}
+                    idleNotesTarget={formHidden ? null : notesTarget}
+                  />
+                )}
+              </AiGiftUploadCard>
+            </div>
+          </div>
+          <HomeDemo />
+          <div className={styles.strip} data-testid="home-strip">
+            <div ref={setNotesTarget} className={styles.notes} />
+            <div className={styles.claudeChoice}>
+              {aiChoiceShown && (
                 <AiChoice
                   aiOn={aiChoiceOn}
                   onChange={setAi}
                   giftHelp={giftHelp}
                 />
-              </div>
-            )}
+              )}
+            </div>
           </div>
         </div>
-        <HomeExample />
-      </section>
-
-      <HomeFormats />
-      <HomeSteps />
-      <HomePlans pricesEnabled={signedOutKnown} />
-      <HomeElsewhere />
-      <HomeFaq />
-      <HomeFinal />
+      </div>
+      <div className={`${styles.container} ${styles.below}`}>
+        <HomeFormats />
+        <div className={styles.information}>
+          <HomePlans pricesEnabled={signedOutKnown} />
+          <HomeElsewhere />
+        </div>
+        <HomeFaq />
+      </div>
       <HomeLinks />
     </div>
   );

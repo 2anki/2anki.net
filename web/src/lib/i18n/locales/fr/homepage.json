@@ -1,90 +1,76 @@
 {
-  "hero": {
-    "headlineNotes": "Tes notes en entrée.",
-    "headlineDeck": "Un paquet Anki en sortie."
-  },
   "example": {
-    "label": "Un toggle Notion qui devient une carte Anki",
-    "notesStep": "Tes notes dans Notion",
-    "pageTitle": "Membre supérieur : nerfs",
     "firstQuestion": "Quel nerf innerve le deltoïde ?",
-    "firstAnswer": "Nerf axillaire, racines C5 et C6. Menacé en cas de fracture du col chirurgical de l'humérus.",
     "secondQuestion": "Quel nerf est menacé en cas de fracture de la diaphyse humérale ?",
     "thirdQuestion": "Qu'innerve le nerf musculo-cutané ?",
-    "readStep": "2anki lit chaque toggle : le titre est le recto, le contenu est le verso.",
     "cardStep": "La carte dans Anki",
-    "deckName": "Anatomie::Membre supérieur",
+    "deckName": "Membre supérieur : nerfs",
     "answer": "Nerf axillaire",
     "answerDetail": "Racines C5 et C6. Menacé en cas de fracture du col chirurgical de l'humérus.",
-    "fileName": "Nerfs du membre supérieur",
-    "fileLine_one": "{{name}}.apkg · {{count}} carte",
-    "fileLine_other": "{{name}}.apkg · {{count}} cartes"
+    "front": "Recto",
+    "back": "Verso",
+    "secondAnswer": "Nerf radial",
+    "thirdAnswer": "Les muscles fléchisseurs du bras",
+    "heading": "Comment tes notes deviennent des cartes",
+    "previous": "Carte précédente",
+    "next": "Carte suivante",
+    "notionHint": "Sélectionne un bloc dépliant pour voir sa carte.",
+    "position": "Carte {{current}} sur {{count}}",
+    "notionPage": "Page Notion",
+    "ankiDeck": "Paquet Anki",
+    "toggleCount_one": "{{count}} bloc dépliant",
+    "toggleCount_few": "{{count}} blocs dépliants",
+    "toggleCount_many": "{{count}} blocs dépliants",
+    "toggleCount_other": "{{count}} blocs dépliants",
+    "cardCount_one": "{{count}} carte",
+    "cardCount_few": "{{count}} cartes",
+    "cardCount_many": "{{count}} cartes",
+    "cardCount_other": "{{count}} cartes",
+    "showAnswer": "Afficher la réponse",
+    "hideAnswer": "Masquer la réponse"
   },
   "formats": {
     "heading": "Ce que tu peux déposer",
-    "intro": "Dépose un fichier, ou tout un export Notion en .zip. Les fichiers jusqu'à {{free}} sont gratuits, et une offre payante accepte des envois jusqu'à environ {{paid}}.",
-    "notionDetail": "Exporte la page en HTML et dépose le .zip ou le dossier décompressé.",
+    "intro": "Commence avec un export Notion, un cours ou un fichier contenant tes propres notes.",
+    "notionDetail": "Dépose l’export <extension>.zip</extension> ou le dossier décompressé.",
     "documents": "Documents",
-    "slides": "Diapositives",
-    "spreadsheets": "Tableurs",
+    "slides": "Diapositives et tableaux",
     "outlines": "Plans",
     "photos": "Photos de notes",
-    "photosDetail": "<page>Photo vers paquet</page> les lit avec l'IA.",
+    "photosDetail": "Utilise <page>Photo vers paquet</page> pour créer des cartes avec l’IA.",
     "deck": "Déjà un paquet",
-    "deckDetail": "Un .apkg est déjà un paquet, il n'y a donc rien à convertir. Ouvre-le dans Anki, ou <page>imprime-le en PDF</page>."
-  },
-  "steps": {
-    "heading": "Comment une page devient un paquet",
-    "drop": {
-      "title": "Dépose tes notes",
-      "body": "Un fichier de ton ordinateur ou de ton téléphone. Les toggles, les titres et les paires question et réponse indiquent à 2anki où commence chaque carte."
-    },
-    "build": {
-      "title": "2anki crée les cartes",
-      "body": "Le titre d'un toggle devient le recto et son contenu le verso. Les images, l'audio et les blocs de code suivent, et les cartes à trous, à réponse tapée et à choix multiple fonctionnent aussi."
-    },
-    "open": {
-      "title": "Ouvre le paquet dans Anki",
-      "body": "Télécharge le .apkg et ouvre-le dans Anki, AnkiDroid ou n'importe quel client Anki. Les cartes sont prêtes à réviser."
-    }
+    "deckDetail": "Un .apkg est déjà un paquet, il n'y a donc rien à convertir. Ouvre-le dans Anki, ou <page>imprime-le en PDF</page>.",
+    "uploadLimits": "Les fichiers jusqu’à {{free}} sont gratuits. Avec une formule payante, tu peux importer jusqu’à environ {{paid}}.",
+    "documentsDetail": "PDF, Word, Markdown, HTML, EPUB et texte brut.",
+    "slidesDetail": "PowerPoint, Excel et CSV."
   },
   "plans": {
-    "heading": "Ce qui est gratuit, et ce que payer ajoute",
-    "intro": "Convertir est gratuit. Payer lève la limite de cartes pour un jour, une semaine, un semestre ou au mois.",
-    "seePlans": "Voir les offres et les prix",
-    "noAccount": "Sans compte",
-    "freeAccount": "Compte gratuit",
+    "heading": "Combien de cartes sont gratuites ?",
+    "seePlans": "Comparer les offres",
     "passes": "Day, Week ou Semester Pass",
     "passPrices": "{{day}} · {{week}} · {{semester}}, en une fois",
     "proMonthly": "{{monthly}} par mois",
     "proMonthlyOrYearly": "{{monthly}} par mois ou {{annual}} par an",
-    "cards": "Cartes",
-    "perConversion": "{{cards}} par conversion",
-    "perMonth": "{{cards}} par mois",
-    "whilePassLasts": "Illimitées tant que le pass dure",
-    "uploadSize": "Taille d'envoi",
-    "aboutSize": "Environ {{size}}",
-    "aiCredits": "Crédits IA",
-    "howYouPay": "Comment tu paies",
-    "payNothing": "Rien",
-    "payOnce": "Une fois, sans abonnement",
-    "paySubscription": "Un abonnement résiliable à tout moment",
-    "currencyNote": "Prix en USD. Le paiement peut être débité dans ta devise locale."
+    "currencyNote": "Prix en USD. Le paiement peut être débité dans ta devise locale.",
+    "paid": "Choisis un Day, Week ou Semester Pass, ou abonne-toi à Pro.",
+    "allowance": "Crée jusqu’à <number>{{anonymous}}</number> cartes par conversion sans compte. Un compte gratuit te donne droit à <number>{{monthly}}</number> cartes par mois.",
+    "limitSummary": "Limites d’importation et crédits IA",
+    "freeLimits": "Sans compte ou avec un compte gratuit, tu peux importer jusqu’à {{size}}. Crédits IA : {{credits}}.",
+    "passLimits": "Day, Week ou Semester Pass : cartes illimitées pendant la validité du pass. Imports jusqu’à environ {{size}}. Crédits IA : {{credits}}.",
+    "proLimits": "Pro : {{cards}}. Imports jusqu’à environ {{size}}. Crédits IA : {{credits}}."
   },
   "elsewhere": {
-    "heading": "Sur ton téléphone, ou dans ton chat IA",
-    "appTitle": "Sur iPhone, iPad et Mac",
+    "heading": "D’autres façons de créer un paquet",
     "appLink": "Obtenir l'app",
-    "connectorTitle": "Dans Claude ou ChatGPT",
     "connectorBody": "Ajoute 2anki comme connecteur, puis demande des cartes dans n'importe quelle conversation. La réponse contient un lien de téléchargement du .apkg. Il faut un compte 2anki, et les comptes gratuits gardent leur limite mensuelle de cartes.",
     "connectorUrl": "URL du connecteur",
     "copy": "Copier",
     "copied": "Copié",
     "copyFailed": "Copie impossible. Sélectionne l'adresse et copie-la toi-même.",
-    "connectorLink": "Le configurer dans Claude ou ChatGPT"
+    "connectorLink": "Configurer le connecteur"
   },
   "faq": {
-    "heading": "Les premières questions qu'on nous pose",
+    "heading": "Avant de commencer",
     "accountQuestion": "Ai-je besoin d'un compte ?",
     "accountAnonymous_one": "Non. Dépose un fichier et télécharge le paquet, avec jusqu'à {{count}} carte par conversion.",
     "accountAnonymous_other": "Non. Dépose un fichier et télécharge le paquet, avec jusqu'à {{count}} cartes par conversion.",
@@ -98,10 +84,10 @@
     "typesAnswer": "Oui. 2anki crée des cartes simples, à trous, à réponse tapée et à choix multiple, et tu choisis l'apparence du recto et du verso dans les <page>options de carte</page>.",
     "cancelAnswer": "Oui, en un clic depuis ton compte. Les pass sont un paiement unique, il n'y a donc rien à résilier."
   },
-  "final": {
-    "heading": "Fais un paquet de ton prochain cours",
-    "body_one": "Sans compte, jusqu'à {{count}} carte par conversion.",
-    "body_other": "Sans compte, jusqu'à {{count}} cartes par conversion.",
-    "cta": "Convertir un fichier"
+  "hero": {
+    "title": "Transforme tes notes en <accent>cartes Anki</accent>"
+  },
+  "links": {
+    "convert": "Convertir un fichier"
   }
 }

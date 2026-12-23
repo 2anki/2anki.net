@@ -1,90 +1,76 @@
 {
-  "hero": {
-    "headlineNotes": "Entran tus apuntes.",
-    "headlineDeck": "Sale un mazo de Anki."
-  },
   "example": {
-    "label": "Un toggle de Notion que se convierte en una tarjeta de Anki",
-    "notesStep": "Tus apuntes en Notion",
-    "pageTitle": "Miembro superior: nervios",
     "firstQuestion": "¿Qué nervio inerva el deltoides?",
-    "firstAnswer": "Nervio axilar, raíces C5 y C6. En riesgo en una fractura del cuello quirúrgico del húmero.",
     "secondQuestion": "¿Qué nervio está en riesgo en una fractura de la diáfisis humeral?",
     "thirdQuestion": "¿Qué inerva el nervio musculocutáneo?",
-    "readStep": "2anki lee cada toggle: el título es el anverso y lo que hay dentro es el reverso.",
     "cardStep": "La tarjeta en Anki",
-    "deckName": "Anatomía::Miembro superior",
+    "deckName": "Miembro superior: nervios",
     "answer": "Nervio axilar",
     "answerDetail": "Raíces C5 y C6. En riesgo en una fractura del cuello quirúrgico del húmero.",
-    "fileName": "Nervios del miembro superior",
-    "fileLine_one": "{{name}}.apkg · {{count}} tarjeta",
-    "fileLine_other": "{{name}}.apkg · {{count}} tarjetas"
+    "front": "Anverso",
+    "back": "Reverso",
+    "secondAnswer": "Nervio radial",
+    "thirdAnswer": "Los músculos flexores del brazo",
+    "heading": "Cómo se convierten tus apuntes en tarjetas",
+    "previous": "Tarjeta anterior",
+    "next": "Tarjeta siguiente",
+    "notionHint": "Selecciona un desplegable para ver su tarjeta.",
+    "position": "Tarjeta {{current}} de {{count}}",
+    "notionPage": "Página de Notion",
+    "ankiDeck": "Mazo de Anki",
+    "toggleCount_one": "{{count}} desplegable",
+    "toggleCount_few": "{{count}} desplegables",
+    "toggleCount_many": "{{count}} desplegables",
+    "toggleCount_other": "{{count}} desplegables",
+    "cardCount_one": "{{count}} tarjeta",
+    "cardCount_few": "{{count}} tarjetas",
+    "cardCount_many": "{{count}} tarjetas",
+    "cardCount_other": "{{count}} tarjetas",
+    "showAnswer": "Mostrar respuesta",
+    "hideAnswer": "Ocultar respuesta"
   },
   "formats": {
     "heading": "Lo que puedes subir",
-    "intro": "Sube un archivo o una exportación completa de Notion en .zip. Los archivos de hasta {{free}} son gratis, y un plan de pago acepta subidas de hasta unos {{paid}}.",
-    "notionDetail": "Exporta la página como HTML y suelta el .zip o la carpeta descomprimida.",
+    "intro": "Empieza con una exportación de Notion, una clase o un archivo con tus apuntes.",
+    "notionDetail": "Suelta la exportación <extension>.zip</extension> o la carpeta descomprimida.",
     "documents": "Documentos",
-    "slides": "Diapositivas",
-    "spreadsheets": "Hojas de cálculo",
+    "slides": "Diapositivas y tablas",
     "outlines": "Esquemas",
     "photos": "Fotos de apuntes",
-    "photosDetail": "<page>Foto a mazo</page> las lee con IA.",
+    "photosDetail": "Usa <page>Foto a mazo</page> para crear tarjetas con IA.",
     "deck": "Ya es un mazo",
-    "deckDetail": "Un .apkg ya es un mazo, así que no hay nada que convertir. Ábrelo en Anki o <page>imprímelo como PDF</page>."
-  },
-  "steps": {
-    "heading": "Cómo una página se convierte en un mazo",
-    "drop": {
-      "title": "Sube tus apuntes",
-      "body": "Un archivo de tu ordenador o tu móvil. Los toggles, los encabezados y los pares de pregunta y respuesta le indican a 2anki dónde empieza cada tarjeta."
-    },
-    "build": {
-      "title": "2anki crea las tarjetas",
-      "body": "El título de un toggle se convierte en el anverso y lo de dentro en el reverso. Las imágenes, el audio y los bloques de código se conservan, y también funcionan cloze, respuestas escritas y opción múltiple."
-    },
-    "open": {
-      "title": "Abre el mazo en Anki",
-      "body": "Descarga el .apkg y ábrelo en Anki, AnkiDroid o cualquier cliente de Anki. Las tarjetas están listas para repasar."
-    }
+    "deckDetail": "Un .apkg ya es un mazo, así que no hay nada que convertir. Ábrelo en Anki o <page>imprímelo como PDF</page>.",
+    "uploadLimits": "Los archivos de hasta {{free}} son gratis. Con un plan de pago puedes subir hasta unos {{paid}}.",
+    "documentsDetail": "PDF, Word, Markdown, HTML, EPUB y texto sin formato.",
+    "slidesDetail": "PowerPoint, Excel y CSV."
   },
   "plans": {
-    "heading": "Qué es gratis y qué añade pagar",
-    "intro": "Convertir es gratis. Pagar quita el límite de tarjetas por un día, una semana, un semestre o cada mes.",
-    "seePlans": "Ver planes y precios",
-    "noAccount": "Sin cuenta",
-    "freeAccount": "Cuenta gratuita",
+    "heading": "¿Cuántas tarjetas son gratis?",
+    "seePlans": "Comparar planes",
     "passes": "Day, Week o Semester Pass",
     "passPrices": "{{day}} · {{week}} · {{semester}}, un solo pago",
     "proMonthly": "{{monthly}} al mes",
     "proMonthlyOrYearly": "{{monthly}} al mes o {{annual}} al año",
-    "cards": "Tarjetas",
-    "perConversion": "{{cards}} por conversión",
-    "perMonth": "{{cards}} al mes",
-    "whilePassLasts": "Ilimitadas mientras dure el pase",
-    "uploadSize": "Tamaño de subida",
-    "aboutSize": "Unos {{size}}",
-    "aiCredits": "Créditos de IA",
-    "howYouPay": "Cómo pagas",
-    "payNothing": "Nada",
-    "payOnce": "Una vez, sin suscripción",
-    "paySubscription": "Una suscripción que puedes cancelar cuando quieras",
-    "currencyNote": "Precios en USD. El pago puede cobrarse en tu moneda local."
+    "currencyNote": "Precios en USD. El pago puede cobrarse en tu moneda local.",
+    "paid": "Elige un Day, Week o Semester Pass, o suscríbete a Pro.",
+    "allowance": "Crea hasta <number>{{anonymous}}</number> tarjetas por conversión sin cuenta. Con una cuenta gratuita tienes <number>{{monthly}}</number> tarjetas al mes.",
+    "limitSummary": "Límites de archivos y créditos de IA",
+    "freeLimits": "Sin cuenta o con una cuenta gratuita puedes subir hasta {{size}}. Créditos de IA: {{credits}}.",
+    "passLimits": "Day, Week o Semester Pass: tarjetas ilimitadas mientras dure el pase. Archivos de hasta unos {{size}}. Créditos de IA: {{credits}}.",
+    "proLimits": "Pro: {{cards}}. Archivos de hasta unos {{size}}. Créditos de IA: {{credits}}."
   },
   "elsewhere": {
-    "heading": "En tu móvil o dentro de tu chat de IA",
-    "appTitle": "En iPhone, iPad y Mac",
+    "heading": "Otras formas de crear un mazo",
     "appLink": "Consigue la app",
-    "connectorTitle": "En Claude o ChatGPT",
     "connectorBody": "Añade 2anki como conector y pide tarjetas en cualquier conversación. La respuesta trae un enlace de descarga del .apkg. Necesitas una cuenta de 2anki, y las cuentas gratuitas mantienen su límite mensual de tarjetas.",
     "connectorUrl": "URL del conector",
     "copy": "Copiar",
     "copied": "Copiado",
     "copyFailed": "No se pudo copiar. Selecciona la dirección y cópiala tú.",
-    "connectorLink": "Configúralo en Claude o ChatGPT"
+    "connectorLink": "Configurar el conector"
   },
   "faq": {
-    "heading": "Lo primero que pregunta la gente",
+    "heading": "Antes de empezar",
     "accountQuestion": "¿Necesito una cuenta?",
     "accountAnonymous_one": "No. Sube un archivo y descarga el mazo, con hasta {{count}} tarjeta por conversión.",
     "accountAnonymous_other": "No. Sube un archivo y descarga el mazo, con hasta {{count}} tarjetas por conversión.",
@@ -98,10 +84,10 @@
     "typesAnswer": "Sí. 2anki crea tarjetas básicas, cloze, de respuesta escrita y de opción múltiple, y en las <page>opciones de tarjeta</page> eliges cómo se ven el anverso y el reverso.",
     "cancelAnswer": "Sí, con un clic desde tu cuenta. Los pases son un solo pago, así que no hay nada que cancelar."
   },
-  "final": {
-    "heading": "Haz un mazo con tu próxima clase",
-    "body_one": "Sin cuenta, hasta {{count}} tarjeta por conversión.",
-    "body_other": "Sin cuenta, hasta {{count}} tarjetas por conversión.",
-    "cta": "Convertir un archivo"
+  "hero": {
+    "title": "Convierte tus apuntes en <accent>tarjetas de Anki</accent>"
+  },
+  "links": {
+    "convert": "Convertir un archivo"
   }
 }

@@ -1,152 +1,79 @@
-.head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: var(--space-4) var(--space-10);
-  margin-bottom: var(--space-8);
+.number,
+.price {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
 }
 
-.headText {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  max-width: 640px;
+.number {
+  font-size: var(--text-base);
+  font-weight: var(--font-bold);
 }
 
-.tableWrap {
-  overflow-x: auto;
-  background: var(--color-bg-primary);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
-}
-
-.table {
-  width: 100%;
-  min-width: 760px;
-  border-collapse: separate;
-  border-spacing: 0;
-  font-size: 0.9375rem;
+.prices {
+  padding-top: var(--space-2);
+  font-size: var(--text-sm);
   line-height: var(--leading-normal);
-  text-align: left;
 }
 
-.table th,
-.table td {
-  padding: var(--space-4) var(--space-5);
-  border-bottom: 1px solid var(--color-border);
-  vertical-align: top;
-  color: var(--color-text-secondary);
+.prices p,
+.limits p {
+  margin: 0;
 }
 
-.table tbody tr:last-child th,
-.table tbody tr:last-child td {
-  border-bottom: none;
+.prices p + p {
+  margin-top: var(--space-1);
 }
 
-.table tbody th {
-  width: 20%;
+.price {
   font-weight: var(--font-medium);
-  color: var(--color-text-primary);
-}
-
-.table thead th,
-.table thead td {
-  vertical-align: bottom;
-}
-
-.corner {
-  width: 20%;
-}
-
-.planHead {
-  width: 20%;
-}
-
-.planName {
-  display: block;
-  font-weight: var(--font-semibold);
-  color: var(--color-text-primary);
-}
-
-.planPrice {
-  display: block;
-  font-family: var(--font-mono);
-  font-variant-numeric: tabular-nums;
-  font-size: 0.8125rem;
-  font-weight: var(--font-normal);
-  color: var(--color-text-secondary);
-}
-
-.figure {
-  font-family: var(--font-mono);
-  font-size: 0.875em;
-  font-variant-numeric: tabular-nums;
-  color: var(--color-text-primary);
+  overflow-wrap: anywhere;
 }
 
 .note {
-  margin: var(--space-4) 0 0;
-  font-size: var(--text-sm);
-  color: var(--color-text-tertiary-accessible);
+  color: var(--color-text-secondary);
+  font-size: var(--text-xs);
 }
 
-@media (max-width: 640px) {
-  .table {
-    min-width: 0;
-  }
+.limits {
+  margin-top: var(--space-1);
+  font-size: var(--text-sm);
+  line-height: var(--leading-relaxed);
+}
 
-  .table thead,
-  .table tbody {
-    display: block;
-  }
+.limits summary {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 44px;
+  color: var(--color-text-primary);
+  font-weight: var(--font-medium);
+  cursor: pointer;
+  list-style: none;
+}
 
-  .table thead tr {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--space-3) var(--space-4);
-  }
+.limits summary::-webkit-details-marker {
+  display: none;
+}
 
-  .table thead .corner {
-    display: none;
-  }
+.limits summary::after {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  background:
+    linear-gradient(currentColor, currentColor) center / 12px 1px no-repeat,
+    linear-gradient(currentColor, currentColor) center / 1px 12px no-repeat;
+  content: '';
+}
 
-  .planHead,
-  .corner {
-    width: auto;
-  }
+.limits[open] summary::after {
+  background-size:
+    12px 1px,
+    0 0;
+}
 
-  .table tr {
-    display: block;
-    padding: var(--space-3) var(--space-4);
-    border-bottom: 1px solid var(--color-border);
-  }
+.limits p + p {
+  margin-top: var(--space-2);
+}
 
-  .table tbody tr:last-child {
-    border-bottom: none;
-  }
-
-  .table th,
-  .table td {
-    display: block;
-    padding: var(--space-1) 0;
-    border-bottom: none;
-  }
-
-  .table tbody th {
-    width: auto;
-    padding-bottom: var(--space-2);
-  }
-
-  .table td {
-    display: grid;
-    grid-template-columns: minmax(0, 9rem) minmax(0, 1fr);
-    gap: var(--space-3);
-  }
-
-  .table td::before {
-    content: attr(data-plan);
-    font-weight: var(--font-medium);
-    color: var(--color-text-primary);
-  }
+@media (max-width: 740px) {
 }

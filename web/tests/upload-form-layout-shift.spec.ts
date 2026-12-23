@@ -1,6 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 
 const VIEWPORTS = [
+  { width: 375, height: 812 },
   { width: 1280, height: 800 },
   { width: 1440, height: 900 },
 ];
