@@ -1,6 +1,6 @@
 import { spawnSync, type ChildProcess } from 'node:child_process';
 
-// The conversion pool stops an upload only after 20 minutes and a background
+// The conversion pool stops an upload only after 14 minutes and a background
 // conversion never, so a tool that never exits could hold a background worker
 // until the server restarts (2026-11-14: 18 hours). Across 3,298
 // conversions on prod (2026-11-05..16) the whole tool phase of one upload, every

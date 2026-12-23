@@ -1,3 +1,6 @@
+import fs from 'node:fs';
+import path from 'node:path';
+
 import { vi } from 'vitest';
 import { EventEmitter } from 'node:events';
 import {
@@ -773,11 +776,25 @@ describe('ConversionProcessPool upload run limit', () => {
     return { ...ctx, clock };
   }
 
-  it('is 20 minutes', () => {
-    expect(UPLOAD_RUN_LIMIT_MS).toBe(20 * 60 * 1000);
+  it('is 14 minutes', () => {
+    expect(UPLOAD_RUN_LIMIT_MS).toBe(14 * 60 * 1000);
   });
 
-  it('kills the process group of an upload that has run for 20 minutes and fails it', async () => {
+  it('stops an upload before the proxy gives up on the browser waiting for it', () => {
+    const script = fs.readFileSync(
+      path.join(__dirname, '../../scripts/deploy-blue-green.sh'),
+      'utf8'
+    );
+    const proxySeconds =
+      /UPLOAD_PROXY_TIMEOUT_SECONDS="\$\{UPLOAD_PROXY_TIMEOUT_SECONDS:-(\d+)\}"/.exec(
+        script
+      )?.[1];
+
+    expect(proxySeconds).toBe('900');
+    expect(UPLOAD_RUN_LIMIT_MS).toBeLessThan(Number(proxySeconds) * 1000);
+  });
+
+  it('kills the process group of an upload that has run for 14 minutes and fails it', async () => {
     const { pool, created, timers, warns, logs, killGroupFn, clock } =
       clockedPool();
     const task = pool.runTask('upload-1');
@@ -793,10 +810,10 @@ describe('ConversionProcessPool upload run limit', () => {
     expect(killGroupFn).toHaveBeenCalledWith(created[0].pid, 'SIGKILL');
     expect(created[0].killed).toBe('SIGKILL');
     expect(warns).toEqual([
-      `[conversion-pool] run-limit pid=${created[0].pid} lane=upload run_ms=1200000 limit_ms=1200000, killing it`,
+      `[conversion-pool] run-limit pid=${created[0].pid} lane=upload run_ms=840000 limit_ms=840000, killing it`,
     ]);
     expect(taskLines(logs)).toEqual([
-      '[conversion-pool] task lane=upload outcome=terminated run_ms=1200000 wait_ms=0',
+      '[conversion-pool] task lane=upload outcome=terminated run_ms=840000 wait_ms=0',
     ]);
   });
 
