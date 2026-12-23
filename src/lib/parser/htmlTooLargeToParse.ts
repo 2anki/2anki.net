@@ -17,6 +17,13 @@ export const HEAP_BYTES_PER_SHORT_RUN = 24;
 export const HEAP_BYTES_PER_LONG_RUN_CHARACTER = 30;
 export const HEAP_BYTES_PER_WIDE_LONG_RUN_CHARACTER = 28;
 export const HEAP_BYTES_PER_TAG_BYTE = 2;
+// A reopened or cloned formatting element copies every attribute into three
+// fresh dictionaries (attribs and the two namespace maps). 20 bold tags of 1
+// to 301 attributes, reopened 20,000 and 40,000 times: two attributes a copy
+// cost nothing past HEAP_BYTES_PER_ELEMENT, and each one past those held at
+// most 220 bytes a copy, just past a dictionary doubling.
+export const HEAP_BYTES_PER_COPIED_ATTRIBUTE = 240;
+export const ATTRIBUTES_A_COPY_HOLDS_FREE = 2;
 export const MAX_PARSE_HEAP_BYTES = 960_000_000;
 export const MAX_PARSABLE_ELEMENTS = 900_000;
 export const LONG_RUN_LENGTH = 13;
@@ -47,6 +54,7 @@ export interface MarkupTally {
   longRunCharacters: number;
   wideLongRunCharacters: number;
   tagBytes: number;
+  copiedAttributes: number;
 }
 
 export function heapBytesOf(tally: MarkupTally): number {
@@ -58,7 +66,8 @@ export function heapBytesOf(tally: MarkupTally): number {
     tally.shortRuns * HEAP_BYTES_PER_SHORT_RUN +
     tally.longRunCharacters * HEAP_BYTES_PER_LONG_RUN_CHARACTER +
     tally.wideLongRunCharacters * HEAP_BYTES_PER_WIDE_LONG_RUN_CHARACTER +
-    tally.tagBytes * HEAP_BYTES_PER_TAG_BYTE
+    tally.tagBytes * HEAP_BYTES_PER_TAG_BYTE +
+    tally.copiedAttributes * HEAP_BYTES_PER_COPIED_ATTRIBUTE
   );
 }
 
@@ -243,6 +252,7 @@ function tallyComment(
 }
 
 const LESS_THAN = '<';
+const LESS_THAN_CODE = 60;
 
 // Inside a script, style or textarea parse5 does not read comments or quoted
 // values, so a stretch read here as one can hold tags parse5 builds. Each
@@ -364,7 +374,7 @@ const PHRASING_ELEMENTS_THAT_CLOSE_NOTHING = new Set([
   'var',
   'wbr',
 ]);
-const LONGEST_LISTED_NAME = 10;
+const LONGEST_LISTED_NAME = 14;
 
 function endsTagName(code: number): boolean {
   return (
@@ -488,6 +498,7 @@ interface StartedBlock {
 
 interface OpenFormattingElement {
   tag: string;
+  attributes: number;
   openBefore: number;
   blocksBefore: number;
   reopeningsBefore: number;
@@ -520,10 +531,20 @@ class FormattingReopenings {
   private evictions = 0;
   private readonly startedByKind = new Map<string, StartedBlock[]>();
   private readonly openDrops: { order: number; open: number }[] = [];
+  private openAttributes = 0;
+  private mostAttributesOnOne = 0;
+
+  // The reopened elements are some of the open ones, so their attributes are
+  // at most all the open ones carry and at most the most any one has, times
+  // how many are reopened.
+  private attributesOnLastOpen(count: number): number {
+    return Math.min(count * this.mostAttributesOnOne, this.openAttributes);
+  }
 
   chargeBefore(tally: MarkupTally): void {
     if (this.toReopen === 0) return;
     tally.elements += this.toReopen + ELEMENTS_PER_IRREGULARITY;
+    tally.copiedAttributes += this.attributesOnLastOpen(this.toReopen);
     this.reopenings++;
     this.onStackWhenLastReopened = this.open - this.toReopen;
     this.blocksWhenLastReopened = this.blocks;
@@ -534,6 +555,7 @@ class FormattingReopenings {
     html: string,
     tagStart: number,
     tagEnd: number,
+    attributes: number,
     tally: MarkupTally
   ): void {
     const next = html.charCodeAt(tagStart + 1);
@@ -545,7 +567,7 @@ class FormattingReopenings {
           tally.elements += ELEMENTS_PER_IRREGULARITY;
       }
       if (formatting) {
-        this.opened(name, html.slice(tagStart, tagEnd + 1), tally);
+        this.opened(name, html.slice(tagStart, tagEnd + 1), attributes, tally);
       } else if (PHRASING_ELEMENTS_THAT_CLOSE_NOTHING.has(name)) {
         this.chargeBefore(tally);
       } else {
@@ -671,21 +693,35 @@ class FormattingReopenings {
     this.toReopen = Math.max(this.toReopen, this.open - openWhenStarted);
   }
 
-  private opened(name: string, tag: string, tally: MarkupTally): void {
+  private opened(
+    name: string,
+    tag: string,
+    attributes: number,
+    tally: MarkupTally
+  ): void {
     if (CLOSES_ITS_OWN_KIND.has(name) && this.isFormattingOpen(name)) {
       tally.elements += ELEMENTS_PER_IRREGULARITY;
       this.closed(name, tally);
     }
     this.chargeBefore(tally);
     const elements = this.openByName.get(name) ?? [];
+    const chargedAttributes = Math.max(
+      0,
+      attributes - ATTRIBUTES_A_COPY_HOLDS_FREE
+    );
     elements.push({
       tag,
+      attributes: chargedAttributes,
       openBefore: this.open,
       blocksBefore: this.blocks,
       reopeningsBefore: this.reopenings,
     });
     this.openByName.set(name, elements);
-    this.countOpen(tag, 1);
+    this.mostAttributesOnOne = Math.max(
+      this.mostAttributesOnOne,
+      chargedAttributes
+    );
+    this.countOpen(tag, chargedAttributes, 1);
   }
 
   private isFormattingOpen(name: string): boolean {
@@ -698,7 +734,7 @@ class FormattingReopenings {
       tally.elements += ELEMENTS_PER_IRREGULARITY;
       return;
     }
-    this.countOpen(element.tag, -1);
+    this.countOpen(element.tag, element.attributes, -1);
     const reopenedSince = this.reopenings > element.reopeningsBefore;
     const openBefore = reopenedSince
       ? Math.min(element.openBefore, this.onStackWhenLastReopened)
@@ -719,24 +755,328 @@ class FormattingReopenings {
       this.blocks - blocksBefore,
       MAX_ADOPTION_ROUNDS
     );
-    tally.elements +=
+    const clonedBetween = Math.min(openedInside, CLONED_BETWEEN_PER_ADOPTION);
+    tally.elements += adoptionRounds * (1 + clonedBetween);
+    tally.copiedAttributes +=
       adoptionRounds *
-      (1 + Math.min(openedInside, CLONED_BETWEEN_PER_ADOPTION));
+      (element.attributes + this.attributesOnLastOpen(clonedBetween));
     this.toReopen = Math.max(this.toReopen, this.open);
   }
 
-  private countOpen(tag: string, change: number): void {
+  private countOpen(tag: string, attributes: number, change: number): void {
     const before = this.openByTag.get(tag) ?? 0;
     const after = before + change;
     this.openByTag.set(tag, after);
     if (after > IDENTICAL_FORMATTING_ELEMENTS_KEPT && change > 0) {
       this.evictions++;
     }
-    this.open +=
+    const keptChange =
       Math.min(after, IDENTICAL_FORMATTING_ELEMENTS_KEPT) -
       Math.min(before, IDENTICAL_FORMATTING_ELEMENTS_KEPT);
+    this.open += keptChange;
+    this.openAttributes += keptChange * attributes;
     if (change < 0) this.recordOpenDrop();
   }
+}
+
+const RAW_TEXT_ELEMENTS = new Set([
+  'iframe',
+  'noembed',
+  'noframes',
+  'noscript',
+  'plaintext',
+  'script',
+  'style',
+  'textarea',
+  'title',
+  'xmp',
+]);
+const FOREIGN_ROOTS = new Set(['math', 'svg']);
+const HTML_INTEGRATION_POINTS = new Map([
+  ['svg', new Set(['desc', 'foreignobject', 'title'])],
+  ['math', new Set(['mi', 'mn', 'mo', 'ms', 'mtext'])],
+]);
+const BREAKS_OUT_OF_FOREIGN_CONTENT = new Set([
+  'b',
+  'big',
+  'blockquote',
+  'body',
+  'br',
+  'center',
+  'code',
+  'dd',
+  'div',
+  'dl',
+  'dt',
+  'em',
+  'embed',
+  'h1',
+  'h2',
+  'h3',
+  'h4',
+  'h5',
+  'h6',
+  'head',
+  'hr',
+  'i',
+  'img',
+  'li',
+  'listing',
+  'menu',
+  'meta',
+  'nobr',
+  'ol',
+  'p',
+  'pre',
+  'ruby',
+  's',
+  'small',
+  'span',
+  'strike',
+  'strong',
+  'sub',
+  'sup',
+  'table',
+  'tt',
+  'u',
+  'ul',
+  'var',
+]);
+const FONT_ATTRIBUTE_THAT_BREAKS_OUT = /[\s/](?:color|face|size)[\s/=>]/i;
+const HTML_ANNOTATION =
+  /[\s/]encoding\s*=\s*["']?(?:text\/html|application\/xhtml\+xml)/i;
+const END_TAG_OPEN = '</';
+
+function isEndTagOf(html: string, at: number, name: string): boolean {
+  const nameStart = at + END_TAG_OPEN.length;
+  return (
+    html.startsWith(END_TAG_OPEN, at) &&
+    html.slice(nameStart, nameStart + name.length).toLowerCase() === name &&
+    endsTagName(html.charCodeAt(nameStart + name.length)) &&
+    !Number.isNaN(html.charCodeAt(nameStart + name.length))
+  );
+}
+
+function isStartTagOf(html: string, at: number, name: string): boolean {
+  const nameStart = at + 1;
+  const after = html.charCodeAt(nameStart + name.length);
+  return (
+    html.slice(nameStart, nameStart + name.length).toLowerCase() === name &&
+    !Number.isNaN(after) &&
+    endsTagName(after)
+  );
+}
+
+function endOfPlainRawText(html: string, from: number, name: string): number {
+  for (
+    let index = html.indexOf(END_TAG_OPEN, from);
+    index !== -1;
+    index = html.indexOf(END_TAG_OPEN, index + 1)
+  ) {
+    if (isEndTagOf(html, index, name)) return index;
+  }
+  return html.length;
+}
+
+const enum ScriptState {
+  Data,
+  Escaped,
+  DoubleEscaped,
+}
+
+// A script ends at its first end tag, except inside '<!--' where a nested
+// '<script' hides end tags until '-->' or the next '</script'.
+function endOfScript(html: string, from: number): number {
+  let state = ScriptState.Data;
+  let index = from;
+  while (index < html.length) {
+    if (state === ScriptState.Data) {
+      const lessThan = html.indexOf(LESS_THAN, index);
+      if (lessThan === -1) return html.length;
+      if (html.startsWith(COMMENT_OPEN, lessThan)) {
+        state = ScriptState.Escaped;
+        index = lessThan + 2;
+        continue;
+      }
+      if (isEndTagOf(html, lessThan, 'script')) return lessThan;
+      index = lessThan + 1;
+      continue;
+    }
+    if (html.startsWith('-->', index)) {
+      state = ScriptState.Data;
+      index += 3;
+      continue;
+    }
+    if (html.charCodeAt(index) === LESS_THAN_CODE) {
+      if (isEndTagOf(html, index, 'script')) {
+        if (state === ScriptState.Escaped) return index;
+        state = ScriptState.Escaped;
+      } else if (
+        state === ScriptState.Escaped &&
+        isStartTagOf(html, index, 'script')
+      ) {
+        state = ScriptState.DoubleEscaped;
+      }
+    }
+    index++;
+  }
+  return html.length;
+}
+
+function endOfRawText(html: string, from: number, name: string): number {
+  if (name === 'plaintext') return html.length;
+  if (name === 'script') return endOfScript(html, from);
+  return endOfPlainRawText(html, from, name);
+}
+
+function holdsTags(html: string, from: number, to: number): boolean {
+  for (
+    let index = html.indexOf(LESS_THAN, from);
+    index !== -1 && index < to;
+    index = html.indexOf(LESS_THAN, index + 1)
+  ) {
+    const next = html.charCodeAt(index + 1);
+    if (isAsciiLetter(next)) return true;
+    if (next === SLASH && isAsciiLetter(html.charCodeAt(index + 2))) {
+      return true;
+    }
+  }
+  return false;
+}
+
+type ForeignScope = { root: string } | { integrationPoint: string };
+
+// parse5 reads script, style, title, textarea and the rest as raw text up to
+// their end tag, except inside svg or math, where they are ordinary elements
+// and a comment or quote in them hides what follows. This follows when
+// parse5 is inside svg or math closely enough for well-formed pages; where it
+// cannot tell, an element holding no tags is read as raw text, which charges
+// at least what parse5 builds either way.
+class ForeignContent {
+  private readonly scopes: ForeignScope[] = [];
+
+  rawTextEndAfter(
+    html: string,
+    tagStart: number,
+    tagEnd: number
+  ): number | null {
+    const next = html.charCodeAt(tagStart + 1);
+    if (isAsciiLetter(next)) {
+      return this.startTag(html, tagStart, tagEnd);
+    }
+    if (next === SLASH && isAsciiLetter(html.charCodeAt(tagStart + 2))) {
+      this.endTag(tagNameAt(html, tagStart + 2));
+    }
+    return null;
+  }
+
+  private foreignRoot(): string | null {
+    const top = this.scopes[this.scopes.length - 1];
+    return top !== undefined && 'root' in top ? top.root : null;
+  }
+
+  private startTag(
+    html: string,
+    tagStart: number,
+    tagEnd: number
+  ): number | null {
+    const name = tagNameAt(html, tagStart + 1);
+    const selfClosing = html.charCodeAt(tagEnd - 1) === SLASH;
+    const root = this.foreignRoot();
+    if (root !== null && this.breaksOut(name, html, tagStart, tagEnd)) {
+      this.leaveForeignContent();
+    }
+    const stillForeign = this.foreignRoot();
+    if (stillForeign !== null) {
+      if (
+        this.opensIntegrationPoint(stillForeign, name, html, tagStart, tagEnd)
+      ) {
+        if (!selfClosing) this.scopes.push({ integrationPoint: name });
+        return null;
+      }
+      if (FOREIGN_ROOTS.has(name)) {
+        if (!selfClosing) this.scopes.push({ root: name });
+        return null;
+      }
+      if (!RAW_TEXT_ELEMENTS.has(name) || selfClosing) return null;
+      const end = endOfRawText(html, tagEnd + 1, name);
+      return holdsTags(html, tagEnd + 1, end) ? null : end;
+    }
+    if (FOREIGN_ROOTS.has(name)) {
+      if (!selfClosing) this.scopes.push({ root: name });
+      return null;
+    }
+    if (!RAW_TEXT_ELEMENTS.has(name)) return null;
+    return endOfRawText(html, tagEnd + 1, name);
+  }
+
+  private breaksOut(
+    name: string,
+    html: string,
+    tagStart: number,
+    tagEnd: number
+  ): boolean {
+    if (BREAKS_OUT_OF_FOREIGN_CONTENT.has(name)) return true;
+    return (
+      name === 'font' &&
+      FONT_ATTRIBUTE_THAT_BREAKS_OUT.test(html.slice(tagStart, tagEnd + 1))
+    );
+  }
+
+  private opensIntegrationPoint(
+    root: string,
+    name: string,
+    html: string,
+    tagStart: number,
+    tagEnd: number
+  ): boolean {
+    if (HTML_INTEGRATION_POINTS.get(root)?.has(name)) return true;
+    return (
+      root === 'math' &&
+      name === 'annotation-xml' &&
+      HTML_ANNOTATION.test(html.slice(tagStart, tagEnd + 1))
+    );
+  }
+
+  private leaveForeignContent(): void {
+    while (this.foreignRoot() !== null) this.scopes.pop();
+  }
+
+  private endTag(name: string): void {
+    const top = this.scopes[this.scopes.length - 1];
+    if (top === undefined) return;
+    if ('integrationPoint' in top) {
+      if (top.integrationPoint === name) this.scopes.pop();
+      return;
+    }
+    if (top.root === name) {
+      this.scopes.pop();
+      return;
+    }
+    if (isHtmlElementName(name)) this.leaveForeignContent();
+  }
+}
+
+function isHtmlElementName(name: string): boolean {
+  return (
+    BREAKS_OUT_OF_FOREIGN_CONTENT.has(name) ||
+    CLOSES_AN_OPEN_PARAGRAPH.has(name) ||
+    FORMATTING_ELEMENTS.has(name) ||
+    PHRASING_ELEMENTS_THAT_CLOSE_NOTHING.has(name) ||
+    STARTS_TABLE_STRUCTURE.has(name) ||
+    SAME_KIND.has(name) ||
+    name === 'html'
+  );
+}
+
+function tallyRawText(
+  html: string,
+  from: number,
+  to: number,
+  tally: MarkupTally
+): void {
+  tallyText(html, from, to, tally);
+  tallyTagOpeningsWithin(html, from, to, tally);
 }
 
 export function tallyMarkupUpToLimit(html: string): MarkupTally {
@@ -749,13 +1089,16 @@ export function tallyMarkupUpToLimit(html: string): MarkupTally {
     longRunCharacters: 0,
     wideLongRunCharacters: 0,
     tagBytes: 0,
+    copiedAttributes: 0,
   };
   const reopenings = new FormattingReopenings();
+  const foreignContent = new ForeignContent();
   let textStart = 0;
   let searchFrom = 0;
   while (textStart < html.length && !isOverTheLimit(tally)) {
     const tagStart = html.indexOf(LESS_THAN, searchFrom);
     if (tagStart === -1) break;
+    const attributesBefore = tally.attributes;
     const tagEnd = tallyMarkup(html, tagStart, tally);
     if (tagEnd === null) {
       searchFrom = tagStart + 1;
@@ -763,8 +1106,19 @@ export function tallyMarkupUpToLimit(html: string): MarkupTally {
     }
     if (tagStart > textStart) reopenings.chargeBefore(tally);
     tallyText(html, textStart, tagStart, tally);
-    reopenings.markup(html, tagStart, tagEnd, tally);
+    reopenings.markup(
+      html,
+      tagStart,
+      tagEnd,
+      tally.attributes - attributesBefore,
+      tally
+    );
     textStart = tagEnd + 1;
+    const rawTextEnd = foreignContent.rawTextEndAfter(html, tagStart, tagEnd);
+    if (rawTextEnd !== null) {
+      tallyRawText(html, textStart, rawTextEnd, tally);
+      textStart = rawTextEnd;
+    }
     searchFrom = textStart;
   }
   if (!isOverTheLimit(tally)) {

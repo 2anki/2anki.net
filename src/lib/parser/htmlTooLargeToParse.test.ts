@@ -1,6 +1,7 @@
 import * as cheerio from 'cheerio';
 
 import {
+  ATTRIBUTES_A_COPY_HOLDS_FREE,
   HEAP_BYTES_PER_SHORT_RUN_CHARACTER,
   HtmlTooLargeToParseError,
   MAX_PARSABLE_ELEMENTS,
@@ -51,6 +52,54 @@ function styledLines(count: number): string {
     (_, n) =>
       `<p><span style="${style}" class="highlight-teal">Short line ${n}</span> of <mark class="highlight-red_background">notes</mark></p>`
   ).join('');
+}
+
+function distinctBoldOpenings(count: number): string {
+  return Array.from({ length: count }, (_, n) => `<b id=${n}>`).join('');
+}
+
+function boldsReopenedByParagraphs(paragraphs: number): string {
+  return `<div>${distinctBoldOpenings(300)}</div>${'<p>x</p>'.repeat(paragraphs)}`;
+}
+
+const rawTextHidings: [string, (payload: string) => string][] = [
+  ['a script', (payload) => `<script><!--</script>${payload}-->`],
+  ['a style', (payload) => `<style><!--</style>${payload}-->`],
+  ['a title', (payload) => `<title><!--</title>${payload}-->`],
+  ['an xmp', (payload) => `<xmp><!--</xmp>${payload}-->`],
+  ['an iframe', (payload) => `<iframe><!--</iframe>${payload}-->`],
+  ['a noembed', (payload) => `<noembed><!--</noembed>${payload}-->`],
+  ['a noframes', (payload) => `<noframes><!--</noframes>${payload}-->`],
+  ['a noscript', (payload) => `<noscript><!--</noscript>${payload}-->`],
+  ['an upper-case script', (payload) => `<SCRIPT><!--</ScRiPt >${payload}-->`],
+  ['a textarea', (payload) => `<textarea><x title="</textarea>${payload}">`],
+  [
+    'a title holding a quote',
+    (payload) => `<title><x title='</title>${payload}'>`,
+  ],
+];
+
+function boldsWithAttributes(attributes: number, paragraphs: number): string {
+  const names = Array.from({ length: attributes }, (_, n) => `a${n}`).join(' ');
+  const bolds = Array.from(
+    { length: 20 },
+    (_, n) => `<b id=${n} ${names}>`
+  ).join('');
+  return `<div>${bolds}</div>${'<p>x</p>'.repeat(paragraphs)}`;
+}
+
+function attributesCheerioBuildsOnBolds(html: string): {
+  bolds: number;
+  attributes: number;
+} {
+  const bolds = cheerio.load(html)('b').toArray();
+  return {
+    bolds: bolds.length,
+    attributes: bolds.reduce(
+      (sum, bold) => sum + Object.keys(bold.attribs).length,
+      0
+    ),
+  };
 }
 
 function refusalOf(html: string): unknown {
@@ -104,6 +153,7 @@ describe('tallyMarkupUpToLimit', () => {
       longRunCharacters,
       wideLongRunCharacters,
       tagBytes,
+      copiedAttributes: 0,
     });
   });
 
@@ -180,6 +230,98 @@ describe('tallyMarkupUpToLimit', () => {
   ])('counts exactly the elements cheerio builds for %s', (_shape, html) => {
     expect(tallyMarkupUpToLimit(html).elements).toBe(
       elementsCheerioBuilds(html)
+    );
+  });
+
+  it.each(rawTextHidings)(
+    'counts the tags after %s that reads like an unclosed comment or quote',
+    (_element, wrap) => {
+      const page = wrap(boldsReopenedByParagraphs(200));
+      const built = elementsCheerioBuilds(page);
+
+      const counted = tallyMarkupUpToLimit(page).elements;
+
+      expect(counted).toBeGreaterThanOrEqual(built);
+      expect(counted).toBeLessThan(built * 1.2);
+    }
+  );
+
+  it.each([
+    ['an svg style', '<svg><style><!--</style><b>x</b>--></style></svg>'],
+    [
+      'an svg style holding tags',
+      `<svg><style>${'<b>x</b><p>y</p>'.repeat(50)}</style></svg>`,
+    ],
+    [
+      'a style in an svg foreignObject',
+      `<svg><foreignObject><style><!--</style>${boldsReopenedByParagraphs(50)}--></foreignObject></svg>`,
+    ],
+    [
+      'a style after an svg a div closed',
+      `<div><svg></div><style><!--</style>${boldsReopenedByParagraphs(50)}-->`,
+    ],
+    [
+      'a style after an svg a paragraph broke out of',
+      `<svg><p><style><!--</style>${boldsReopenedByParagraphs(50)}-->`,
+    ],
+    [
+      'a math text with a script',
+      `<math><mi><script><!--</script>${boldsReopenedByParagraphs(50)}--></mi></math>`,
+    ],
+  ])('counts at least the elements cheerio builds for %s', (_shape, html) => {
+    expect(tallyMarkupUpToLimit(html).elements).toBeGreaterThanOrEqual(
+      elementsCheerioBuilds(html)
+    );
+  });
+
+  it('counts a Notion style header and its paragraphs exactly', () => {
+    const page = `<style>
+html { -webkit-print-color-adjust: exact; }
+* { box-sizing: border-box; }
+.page-body > * { margin: 2em 0; }
+.toggle > li > details > summary { content: ""; }
+a[href^="http"] { color: inherit; }
+</style>${'<p><strong>a</strong> b <em>c</em></p>'.repeat(200)}`;
+
+    expect(tallyMarkupUpToLimit(page).elements).toBe(
+      elementsCheerioBuilds(page)
+    );
+  });
+
+  it('counts a script that compares with less-than signs close to what cheerio builds', () => {
+    const page = `<script>for (var i = 0; i<n; i++) { if (a<b) { s = "<p>"; } }</script>${'<p>x</p>'.repeat(200)}`;
+    const built = elementsCheerioBuilds(page);
+
+    const counted = tallyMarkupUpToLimit(page).elements;
+
+    expect(counted).toBeGreaterThanOrEqual(built);
+    expect(counted).toBeLessThanOrEqual(built + 3);
+  });
+
+  it('charges the attributes every reopened formatting element copies', () => {
+    const page = boldsWithAttributes(100, 500);
+    const built = attributesCheerioBuildsOnBolds(page);
+    const copies = built.bolds - 20;
+    const copiedPastTheFreeOnes =
+      built.attributes - 20 * 101 - copies * ATTRIBUTES_A_COPY_HOLDS_FREE;
+
+    expect(tallyMarkupUpToLimit(page).copiedAttributes).toBeGreaterThanOrEqual(
+      copiedPastTheFreeOnes
+    );
+  });
+
+  it('charges nothing for copies of bolds with only an id', () => {
+    expect(
+      tallyMarkupUpToLimit(boldsWithAttributes(0, 500)).copiedAttributes
+    ).toBe(0);
+  });
+
+  it('charges the attributes the adoption agency clones', () => {
+    const names = Array.from({ length: 100 }, (_, n) => `a${n}`).join(' ');
+    const page = `<a href=1 ${names}><div><p>x</a>`.repeat(50);
+
+    expect(tallyMarkupUpToLimit(page).copiedAttributes).toBeGreaterThanOrEqual(
+      50 * (101 - ATTRIBUTES_A_COPY_HOLDS_FREE)
     );
   });
 
@@ -266,6 +408,23 @@ describe('refuseHtmlTooLargeToParse', () => {
   it('refuses a small page whose closed paragraphs reopen fifty formatting elements', () => {
     const page = `<p>${fiftyBoldOpenings}</p>${'<p>x</p>'.repeat(18_000)}`;
     expect(page.length).toBeLessThan(200_000);
+
+    expect(refusalOf(page)).toBeInstanceOf(HtmlTooLargeToParseError);
+  });
+
+  it.each(rawTextHidings)(
+    'refuses a small page whose reopened bolds sit after %s',
+    (_element, wrap) => {
+      const page = wrap(boldsReopenedByParagraphs(3_100));
+      expect(page.length).toBeLessThan(30_000);
+
+      expect(refusalOf(page)).toBeInstanceOf(HtmlTooLargeToParseError);
+    }
+  );
+
+  it('refuses a small page whose reopened bolds copy a hundred attributes each', () => {
+    const page = boldsWithAttributes(100, 2_600);
+    expect(page.length).toBeLessThan(30_000);
 
     expect(refusalOf(page)).toBeInstanceOf(HtmlTooLargeToParseError);
   });
