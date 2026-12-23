@@ -1,0 +1,6 @@
+{
+  "id": "2026-12-23-notion-busy-missing-answers",
+  "date": "2026-12-23",
+  "type": "fix",
+  "title": "When Notion is busy, conversions wait longer and no longer finish with answers missing"
+}
