@@ -3,24 +3,28 @@ import CardOption from './Settings/CardOption';
 import { DeckParser } from './DeckParser';
 import Workspace from './WorkSpace';
 import {
-  HEAP_BYTES_PER_ELEMENT,
-  HEAP_BYTES_PER_TEXT_CHARACTER,
   HtmlTooLargeToParseError,
+  MAX_PARSABLE_ELEMENTS,
   MAX_PARSE_HEAP_BYTES,
-  estimateParseHeapBytes,
+  heapBytesOf,
+  refuseHtmlTooLargeToParse,
+  tallyMarkupUpToLimit,
 } from './htmlTooLargeToParse';
 import { SPLIT_HTML_ABOVE_BYTES } from './splitLargeHtml';
 
 vi.mock('cheerio', async (importOriginal) => {
   const actual = await importOriginal<typeof import('cheerio')>();
-  const { MAX_PARSE_HEAP_BYTES: limit, estimateParseHeapBytes: estimate } =
-    await import('./htmlTooLargeToParse');
+  const { refuseHtmlTooLargeToParse } = await import('./htmlTooLargeToParse');
   return {
     ...actual,
     load: (...args: Parameters<typeof actual.load>) => {
       const [content] = args;
-      if (typeof content === 'string' && estimate(content, limit) > limit) {
-        throw new Error('cheerio was handed a tree too large for the heap');
+      if (typeof content === 'string') {
+        try {
+          refuseHtmlTooLargeToParse(content);
+        } catch {
+          throw new Error('cheerio was handed a tree too large for the heap');
+        }
       }
       return actual.load(...args);
     },
@@ -29,11 +33,7 @@ vi.mock('cheerio', async (importOriginal) => {
 
 beforeEach(() => setupTests());
 
-const OVER_THE_LIMIT =
-  Math.ceil(
-    MAX_PARSE_HEAP_BYTES /
-      (HEAP_BYTES_PER_ELEMENT + HEAP_BYTES_PER_TEXT_CHARACTER)
-  ) + 10_000;
+const OVER_THE_LIMIT = MAX_PARSABLE_ELEMENTS + 10_000;
 
 function denseNotes(elements: number): string {
   return '<b>x</b>'.repeat(elements);
@@ -117,6 +117,24 @@ describe(
       );
     });
 
+    it('refuses a toggle of few elements whose styles outgrow the heap', () => {
+      const style = 'color:rgba(68,131,97,1);font-weight:600;'.repeat(25);
+      const lines = Array.from(
+        { length: 35_000 },
+        (_, n) =>
+          `<p><span style="${style}" class="highlight-teal">Line ${n}</span></p>`
+      ).join('');
+      const html = page(toggle(1, lines));
+      const tally = tallyMarkupUpToLimit(html);
+      expect(tally.elements).toBeLessThan(MAX_PARSABLE_ELEMENTS / 10);
+      expect(heapBytesOf(tally)).toBeGreaterThan(MAX_PARSE_HEAP_BYTES);
+      expect(html.length).toBeGreaterThan(SPLIT_HTML_ABOVE_BYTES);
+
+      expect(() => parse([{ name: 'notes.html', contents: html }])).toThrow(
+        HtmlTooLargeToParseError
+      );
+    });
+
     it('refuses a sub page that holds too many elements', () => {
       const main = page(
         `${toggle(1, 'Answer')}<figure class="link-to-page"><a href="Chapter%20one.html">Chapter one</a></figure>`
@@ -138,8 +156,8 @@ describe(
         toggle(i, back)
       ).join(prose(400_000));
       const html = page(body);
-      expect(estimateParseHeapBytes(html, Infinity)).toBeGreaterThan(
-        MAX_PARSE_HEAP_BYTES
+      expect(() => refuseHtmlTooLargeToParse(html)).toThrow(
+        HtmlTooLargeToParseError
       );
       expect(html.length).toBeGreaterThan(SPLIT_HTML_ABOVE_BYTES);
 

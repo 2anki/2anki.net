@@ -913,7 +913,7 @@ describe('a Word file too long to convert', () => {
 describe('an HTML page too large to parse', () => {
   const refusal = Object.assign(
     new Error(
-      'html_too_large_to_parse: estimated parse heap over 960000000 bytes'
+      'html_too_large_to_parse: over 960000000 bytes of estimated parse heap or 900000 elements'
     ),
     { name: 'HtmlTooLargeToParseError' }
   );
