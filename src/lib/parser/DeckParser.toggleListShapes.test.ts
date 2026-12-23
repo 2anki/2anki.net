@@ -317,4 +317,40 @@ describe('one list holding several toggles, other shapes', () => {
       /start="3".*start="4"/
     );
   });
+
+  it('does not spread a section marker that shares an item with a plain toggle', async () => {
+    const tagged = (tag: string, n: number) =>
+      `<li><p><del>${tag}</del></p><details><summary>🍒 Q${n}</summary><p>Answer ${n}</p></details></li>`;
+    const cards = await cardsFor(
+      page(`<ul class="toggle">${tagged('bio', 1)}${tagged('chem', 2)}</ul>`),
+      sectionTags
+    );
+
+    expect(cards.map((card) => card.tags)).toEqual([[], []]);
+  });
+
+  it('gives a stored guid to the toggle that carries the block id', async () => {
+    const workspace = new Workspace(true, 'fs');
+    const parser = new DeckParser({
+      name: 'toggle.html',
+      settings: new CardOption({ cherry: 'false', all: 'true' }),
+      files: [
+        {
+          name: 'toggle.html',
+          contents: page(
+            `<ul class="toggle"><li><div><details><summary>Q1</summary><p>Answer 1</p></details></div></li><li><details id="${ID(2)}"><summary>Q2</summary><p>Answer 2</p></details></li></ul>`
+          ),
+        },
+      ],
+      noLimits: true,
+      workspace,
+      knownGuids: { [ID(2)]: 'stored-guid' },
+    });
+    await parser.build(workspace);
+
+    const cards = parser.payload.flatMap((deck) => deck.cards);
+    expect(titles(cards)).toEqual(['Q1', 'Q2']);
+    expect(cards[0].guid).not.toBe('stored-guid');
+    expect(cards[1].guid).toBe('stored-guid');
+  });
 });

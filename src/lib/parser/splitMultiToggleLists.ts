@@ -107,7 +107,7 @@ function splitToggleList(list: Element, holdsToggle: HoldsToggle): Element[] {
     const newList = list.cloneNode(false);
     if (list.name === 'ol' && list.attribs.reversed == null) {
       // A split list inside an answer is still shown there, so it keeps counting.
-      const start = Number.parseInt(list.attribs.start ?? '1', 10) || 1;
+      const start = listStart(list);
       newList.attribs.start = String(start + itemsBefore);
     }
     itemsBefore += itemsToMove.length;
@@ -116,6 +116,11 @@ function splitToggleList(list: Element, holdsToggle: HoldsToggle): Element[] {
     setChildren(newList, itemsToMove);
     return newList;
   });
+}
+
+function listStart(list: Element): number {
+  const start = Number.parseInt(list.attribs.start ?? '1', 10);
+  return Number.isNaN(start) ? 1 : start;
 }
 
 function setChildren(parent: ParentNode, children: AnyNode[]): void {

@@ -3,6 +3,8 @@ import type { Element } from 'domhandler';
 
 import sanitizeTags from '../anki/sanitizeTags';
 import type { SplitOrigins } from './splitMultiToggleLists';
+import { firstDescendantTag } from './helpers/firstDescendantTag';
+import { TOGGLE_TAGS } from './oneListPerToggle';
 
 export type SectionTagMap = Map<Element, string[]>;
 
@@ -83,6 +85,7 @@ export function ancestorSectionTags(
 
 // A marker that sits beside the toggles of a list, not inside one, belongs to
 // every toggle of that list, also after the list was split into one per toggle.
+// One that shares its item with a plain toggle is not spread to the others.
 export function collectMarkersBesideToggles(
   dom: CheerioAPI,
   origins: SplitOrigins
@@ -91,6 +94,9 @@ export function collectMarkersBesideToggles(
   dom('ul.toggle del').each((_i: number, elem: Element) => {
     const list = nearestToggleOwner(dom, elem);
     if (!list || dom(elem).parentsUntil(list).filter('details').length > 0) {
+      return;
+    }
+    if (sharesItemWithPlainToggle(dom, elem, list)) {
       return;
     }
     const origin = origins.get(list) ?? list;
@@ -109,4 +115,14 @@ export function collectMarkersBesideToggles(
     }
   });
   return tagsByList;
+}
+
+function sharesItemWithPlainToggle(
+  dom: CheerioAPI,
+  marker: Element,
+  list: Element
+): boolean {
+  const item = dom(marker).parentsUntil(list).last().get(0);
+  const toggle = item && firstDescendantTag(item, TOGGLE_TAGS);
+  return toggle != null && !dom(toggle).hasClass('toggle');
 }
