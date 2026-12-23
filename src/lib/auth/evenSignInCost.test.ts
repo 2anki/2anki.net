@@ -35,7 +35,7 @@ describe('failedSignInComparesAStoredHash', () => {
     [
       'a retired password with an earlier hash',
       retiredPassword(earlierHash),
-      true,
+      false,
     ],
     ['a retired password with nothing before it', retiredPassword(null), false],
     ['a legacy Google placeholder', 'google-account-without-a-password', false],

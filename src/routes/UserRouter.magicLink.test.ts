@@ -1283,7 +1283,7 @@ describe('the address check on a sign-in link request', () => {
       const [mixedId] = await holder.db!('users').insert({
         name: 'Mixed',
         email: 'Mixed.Case@Example.com',
-        password: 'hash',
+        password: '$2b$12$stored',
         email_verified: true,
       });
       const before = await userCount();
@@ -1296,6 +1296,7 @@ describe('the address check on a sign-in link request', () => {
         'mixed.case@example.com',
         expect.any(String),
         'login',
+        undefined,
         undefined
       );
       expect(await userCount()).toBe(before);
@@ -1313,6 +1314,7 @@ describe('the address check on a sign-in link request', () => {
       'newcomer@example.com',
       expect.any(String),
       'login',
+      undefined,
       undefined
     );
     const emails = await holder.db!('users').pluck('email');
@@ -1328,6 +1330,7 @@ describe('the address check on a sign-in link request', () => {
       'lærer@exämple.com',
       expect.any(String),
       'login',
+      undefined,
       undefined
     );
   });

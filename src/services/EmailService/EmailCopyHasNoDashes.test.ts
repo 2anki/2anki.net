@@ -77,6 +77,28 @@ const sends: Array<[string, (service: EmailService) => Promise<unknown>]> = [
     (s) => s.sendMagicLinkEmail('a@example.com', 'tok', 'login'),
   ],
   [
+    'magic link, login, Google account',
+    (s) =>
+      s.sendMagicLinkEmail(
+        'a@example.com',
+        'tok',
+        'login',
+        undefined,
+        'google'
+      ),
+  ],
+  [
+    'magic link, login, retired password',
+    (s) =>
+      s.sendMagicLinkEmail(
+        'a@example.com',
+        'tok',
+        'login',
+        undefined,
+        'passwordRetired'
+      ),
+  ],
+  [
     'magic link, password reset',
     (s) => s.sendMagicLinkEmail('a@example.com', 'tok', 'password_reset'),
   ],

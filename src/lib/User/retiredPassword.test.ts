@@ -2,13 +2,12 @@ import bcrypt from 'bcryptjs';
 
 import {
   isRetiredPassword,
-  loginFailureHint,
   retiredPassword,
+  signInNoteFor,
 } from './retiredPassword';
 
 const EARLIER_SECRET = 'the earlier password';
 const earlierHash = bcrypt.hashSync(EARLIER_SECRET, 4);
-const compare = (plain: string, hash: string) => bcrypt.compare(plain, hash);
 
 describe('retiredPassword', () => {
   it('never matches a password compare, the earlier password included', () => {
@@ -36,44 +35,24 @@ describe('retiredPassword', () => {
   });
 });
 
-describe('loginFailureHint', () => {
-  it('points someone who typed the retired password at a reset or a login link', async () => {
-    expect(
-      await loginFailureHint(
-        retiredPassword(earlierHash),
-        EARLIER_SECRET,
-        compare
-      )
-    ).toBe('password_retired');
-  });
-
-  it('gives no hint to someone who typed any other password for an account with a retired one', async () => {
-    expect(
-      await loginFailureHint(retiredPassword(earlierHash), 'a guess', compare)
-    ).toBeUndefined();
-  });
-
-  it('gives no hint for a retired value with no earlier password', async () => {
-    expect(
-      await loginFailureHint(retiredPassword(null), EARLIER_SECRET, compare)
-    ).toBeUndefined();
-  });
-
-  it('keeps the Google hint for a password that is not a bcrypt hash', async () => {
-    expect(
-      await loginFailureHint('legacy-google-password', 'a guess', compare)
-    ).toBe('google');
-  });
-
-  it('gives no hint for a bcrypt hash', async () => {
-    expect(
-      await loginFailureHint(earlierHash, 'a guess', compare)
-    ).toBeUndefined();
-  });
-
-  it('gives no hint when nothing is stored', async () => {
-    expect(
-      await loginFailureHint(undefined, 'a guess', compare)
-    ).toBeUndefined();
+describe('signInNoteFor', () => {
+  it.each([
+    ['a bcrypt hash', earlierHash, undefined],
+    ['a retired password', retiredPassword(earlierHash), 'passwordRetired'],
+    [
+      'a retired value with nothing before it',
+      retiredPassword(null),
+      undefined,
+    ],
+    ['a legacy Google placeholder', 'legacy-google-password', 'google'],
+    [
+      'a retired legacy Google placeholder',
+      retiredPassword('legacy-google-password'),
+      'google',
+    ],
+    ['an empty password', '', undefined],
+    ['a missing password', undefined, undefined],
+  ])('reads %s', (_label, stored, expected) => {
+    expect(signInNoteFor(stored)).toBe(expected);
   });
 });

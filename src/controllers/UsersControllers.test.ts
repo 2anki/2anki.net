@@ -2475,12 +2475,11 @@ describe('UsersController.login — Notion-aware redirect', () => {
     expect(res.status).toHaveBeenCalledWith(401);
     expect(res.json).toHaveBeenCalledWith({
       message: 'Wrong email or password.',
-      hint: 'password_retired',
     });
     expect(res.cookie).not.toHaveBeenCalled();
   });
 
-  it('tells someone who typed the password that confirmation retired how to get back in', async () => {
+  it('refuses the password that confirmation retired with the same body as any other', async () => {
     const { controller } = buildLoginController({
       comparePasswordYielding: matchesEarlierPassword(),
       storedPassword: retiredPassword(EARLIER_HASH),
@@ -2492,7 +2491,6 @@ describe('UsersController.login — Notion-aware redirect', () => {
     expect(res.status).toHaveBeenCalledWith(401);
     expect(res.json).toHaveBeenCalledWith({
       message: 'Wrong email or password.',
-      hint: 'password_retired',
     });
     expect(res.cookie).not.toHaveBeenCalled();
   });
@@ -2533,7 +2531,7 @@ describe('UsersController.login — Notion-aware redirect', () => {
     );
   });
 
-  it('keeps the Google hint for a stored password that is not a bcrypt hash', async () => {
+  it('gives no hint for a stored password that is not a bcrypt hash', async () => {
     const { controller } = buildLoginController({
       comparePasswordYielding: vi.fn().mockResolvedValue(false),
       storedPassword: 'legacy-google-password',
@@ -2544,7 +2542,6 @@ describe('UsersController.login — Notion-aware redirect', () => {
 
     expect(res.json).toHaveBeenCalledWith({
       message: 'Wrong email or password.',
-      hint: 'google',
     });
   });
 
