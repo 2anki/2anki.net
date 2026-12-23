@@ -1,0 +1,184 @@
+import { setupTests } from '../../test/configure-jest';
+import CardOption from './Settings/CardOption';
+import { DeckParser } from './DeckParser';
+import Workspace from './WorkSpace';
+
+beforeEach(() => setupTests());
+
+async function cardsFor(html: string, options: Record<string, string> = {}) {
+  const workspace = new Workspace(true, 'fs');
+  const parser = new DeckParser({
+    name: 'toggle.html',
+    settings: new CardOption({ cherry: 'false', ...options }),
+    files: [{ name: 'toggle.html', contents: html }],
+    noLimits: true,
+    workspace,
+  });
+  await parser.build(workspace);
+  return parser.payload.flatMap((d) => d.cards);
+}
+
+const titles = (cards: { name: string }[]) =>
+  cards.map((card) => /Q\d/.exec(card.name)?.[0]);
+
+const item = (n: number, body = `<p>Answer ${n}</p>`) =>
+  `<li><details><summary>Q${n}</summary>${body}</details></li>`;
+
+const page = (body: string) =>
+  `<html><head><title>T</title></head><body><article class="page sans"><header><h1 class="page-title">T</h1></header><div class="page-body">${body}</div></article></body></html>`;
+
+type Toggles = (n: number) => string;
+
+const ID = (n: number) =>
+  `3e432d87-07b3-8057-a7da-${String(n).padStart(12, '0')}`;
+
+describe('one list holding several toggles, other shapes', () => {
+  it.each([
+    ['toggle class, all toggles', 'class="toggle"', { all: 'true' }],
+    ['toggle class, page toggles', 'class="toggle"', { all: 'false' }],
+    ['no class, all toggles', '', { all: 'true' }],
+    ['no class, page toggles', '', { all: 'false' }],
+  ])(
+    'makes one card per item in a page body with %s',
+    async (_, attrs, options) => {
+      const cards = await cardsFor(
+        page(`<ul ${attrs}>${item(1)}${item(2)}${item(3)}</ul>`),
+        options
+      );
+
+      expect(titles(cards)).toEqual(['Q1', 'Q2', 'Q3']);
+    }
+  );
+
+  it.each([
+    ['all toggles', { all: 'true' }],
+    ['page toggles', { all: 'false' }],
+    ['cherry-pick', { cherry: 'true' }],
+    ['one toggle per card', { all: 'true', 'max-one-toggle-per-card': 'true' }],
+  ])(
+    'makes one card per item when each details carries the toggle class, with %s',
+    async (_, options) => {
+      const bare = (n: number) =>
+        `<li><details class="toggle"><summary>🍒 Q${n}</summary><div class="indented"><p>Answer ${n}</p></div></details></li>`;
+      const cards = await cardsFor(
+        page(`<ul class="toggle">${bare(1)}${bare(2)}${bare(3)}</ul>`),
+        options
+      );
+
+      expect(titles(cards)).toEqual(['Q1', 'Q2', 'Q3']);
+      expect(cards[2].back).toContain('Answer 3');
+    }
+  );
+
+  it.each([
+    ['a numbered list', (n: number) => item(n), 'ol'],
+    [
+      'items that wrap the toggle in a div',
+      (n: number) =>
+        item(n).replace('<li>', '<li><div>').replace('</li>', '</div></li>'),
+      'ul',
+    ],
+  ])('makes one card per item in %s', async (_, build, tag) => {
+    const cards = await cardsFor(
+      page(`<${tag} class="toggle">${build(1)}${build(2)}</${tag}>`),
+      { all: 'true' }
+    );
+
+    expect(titles(cards)).toEqual(['Q1', 'Q2']);
+  });
+
+  it.each([
+    ['two in one item', (d: Toggles) => `<li>${d(1)}${d(2)}</li>`, 2],
+    [
+      'the first in a div',
+      (d: Toggles) => `<li><div>${d(1)}</div>${d(2)}</li>`,
+      2,
+    ],
+    [
+      'a div item before a plain item',
+      (d: Toggles) => `<li><div>${d(1)}</div></li><li>${d(2)}</li>`,
+      2,
+    ],
+    [
+      'a nested list before a toggle',
+      (d: Toggles) =>
+        `<li><ul class="toggle"><li>${d(1)}</li></ul>${d(2)}</li>`,
+      2,
+    ],
+    [
+      'a div item with a second toggle after it',
+      (d: Toggles) => `<li>${d(1)}</li><li><div>${d(2)}</div>${d(3)}</li>`,
+      3,
+    ],
+  ])(
+    'lists every class toggle once under cherry-pick: %s',
+    async (_, items, count) => {
+      const classToggle = (n: number) =>
+        `<details class="toggle"><summary>🍒 Q${n}</summary><div class="indented"><p>Answer ${n}</p></div></details>`;
+      const cards = await cardsFor(
+        page(`<ul class="toggle">${items(classToggle)}</ul>`),
+        { cherry: 'true' }
+      );
+
+      expect(titles(cards)).toEqual(['Q1', 'Q2', 'Q3'].slice(0, count));
+    }
+  );
+
+  it('keeps one card for two plain toggles in one item under cherry-pick', async () => {
+    const plain = (n: number) =>
+      `<details><summary>🍒 Q${n}</summary><p>Answer ${n}</p></details>`;
+    const cards = await cardsFor(
+      page(
+        `<ul class="toggle"><li>${plain(1)}</li><li>${plain(2)}${plain(3)}</li></ul>`
+      ),
+      { cherry: 'true' }
+    );
+
+    expect(titles(cards)).toEqual(['Q1', 'Q2']);
+  });
+
+  it('keeps the block id when a class toggle sits in a shared list under cherry-pick', async () => {
+    const cards = await cardsFor(
+      page(
+        `<ul class="toggle"><li><details class="toggle" id="${ID(1)}"><summary>🍒 Q1</summary><div class="indented"><p>Answer 1</p></div></details></li></ul>`
+      ),
+      { cherry: 'true' }
+    );
+
+    expect(cards.map((card) => card.notionId)).toEqual([ID(1)]);
+  });
+
+  it('keeps every item when the shared ul has an id, and gives the id to the first only', async () => {
+    const cards = await cardsFor(
+      page(`<ul class="toggle" id="${ID(9)}">${item(1)}${item(2)}</ul>`),
+      { all: 'true' }
+    );
+
+    expect(titles(cards)).toEqual(['Q1', 'Q2']);
+    expect(cards.map((card) => card.notionId)).toEqual([ID(9), undefined]);
+  });
+
+  it('lists nested items in reading order under cherry-pick', async () => {
+    const nested = `<p>Answer 1</p><ul class="toggle">${item(2).replace('Q2', '🍒 Q2')}${item(3)}</ul>`;
+    const cards = await cardsFor(
+      page(
+        `<ul class="toggle">${item(1, nested).replace('Q1', '🍒 Q1')}${item(4).replace('Q4', '🍒 Q4')}</ul>`
+      ),
+      { cherry: 'true' }
+    );
+
+    expect(titles(cards)).toEqual(['Q1', 'Q2', 'Q4']);
+  });
+
+  it('keeps nested items inside the back of their parent', async () => {
+    const nested = `<ul class="toggle">${item(2)}${item(3)}</ul>`;
+    const cards = await cardsFor(
+      page(`<ul class="toggle">${item(1, nested)}${item(4)}</ul>`),
+      { all: 'true', 'max-one-toggle-per-card': 'false' }
+    );
+
+    expect(titles(cards)).toEqual(['Q1', 'Q4']);
+    expect(cards[0].back).toContain('Answer 2');
+    expect(cards[0].back).toContain('Answer 3');
+  });
+});

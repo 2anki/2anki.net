@@ -97,7 +97,11 @@ import { highlightCode } from '../notion-render/highlightCode';
 import { transformDetailsTagToNotionToggleList } from './transformDetailsTagToNotionToggleList';
 import { findNotionToggleLists, isMCQ } from './findNotionToggleLists';
 import { detachedOutermostToggles } from './detachedOutermostToggles';
-import { splitMultiToggleLists } from './splitMultiToggleLists';
+import { oneListPerToggle } from './oneListPerToggle';
+import {
+  splitListedToggleLists,
+  splitMultiToggleLists,
+} from './splitMultiToggleLists';
 import {
   ancestorSectionTags,
   collectAndStripSectionMarkers,
@@ -2488,11 +2492,13 @@ export class DeckParser {
   }
 
   private extractToggleLists(dom: cheerio.CheerioAPI): Element[] {
-    const foundToggleLists = findNotionToggleLists(dom, {
-      isCherry: this.settings.isCherry,
-      isAll: this.settings.isAll,
-      disableIndentedBulletPoints: this.settings.disableIndentedBulletPoints,
-    });
+    const listedToggles = findNotionToggleLists(dom, this.settings);
+    const foundToggleLists = oneListPerToggle(
+      splitListedToggleLists(listedToggles)
+        ? findNotionToggleLists(dom, this.settings)
+        : listedToggles,
+      (list) => this.resolveToggleBlockId(dom(list)) != null
+    );
 
     // Only outermost toggles. transformDetailsTagToNotionToggleList moves each
     // <details> it is handed into a fresh wrapper, so passing a nested toggle

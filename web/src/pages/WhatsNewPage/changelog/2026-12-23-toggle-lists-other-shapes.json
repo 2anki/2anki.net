@@ -1,0 +1,6 @@
+{
+  "id": "2026-12-23-toggle-lists-other-shapes",
+  "date": "2026-12-23",
+  "type": "fix",
+  "title": "HTML files with several toggles in a numbered list, or with Cherry-pick on, give one card per toggle"
+}
