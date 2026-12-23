@@ -343,8 +343,8 @@ function countingTreeAdapter(
 
 // parse5's tokenizer builds each piece whole before the tree builder sees
 // it, so the counter's own parse would hold every rope the real parse holds.
-// The ropes are read first in one pass that allocates nothing, and a page
-// whose ropes alone pass the limit never reaches parse5.
+// An upper bound on the ropes is read first in one pass that allocates
+// nothing, and a page whose bound alone passes the limit never reaches parse5.
 export function longRunHeapFloor(html: string): number {
   const runs = tallyTokenizerLongRuns(html);
   return (
