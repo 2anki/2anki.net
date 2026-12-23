@@ -251,6 +251,35 @@ const emojiRunToggle = (paragraphs: number) =>
     ).join('')
   );
 
+const linesOf =
+  (line: (n: number) => string) =>
+  (lines: number): string =>
+    Array.from({ length: lines }, (_, n) => line(n)).join('');
+
+const nbspIndentedCodeBlock = (lines: number) =>
+  inOneToggle(
+    `<pre class="code"><code>${linesOf(
+      (n) =>
+        `&nbsp;&nbsp;&nbsp;&nbsp;if&nbsp;(x${n}&nbsp;&gt;&nbsp;0)&nbsp;{&nbsp;return&nbsp;y;&nbsp;}<br/>`
+    )(lines)}</code></pre>`
+  );
+
+const escapedMarkupCodeBlock = (lines: number) =>
+  inOneToggle(
+    `<pre class="code"><code class="language-JavaScript">${linesOf(
+      (n) =>
+        `    &lt;li className=&quot;item-${n}&quot;&gt;&lt;span&gt;{item.name}&lt;/span&gt;&lt;/li&gt;\n`
+    )(lines)}</code></pre>`
+  );
+
+const nbspProse = (paragraphs: number) =>
+  inOneToggle(
+    linesOf(
+      (n) =>
+        `<p>The&nbsp;mitochondria&nbsp;is&nbsp;the&nbsp;powerhouse&nbsp;of&nbsp;the&nbsp;cell,&nbsp;and&nbsp;it&nbsp;produces&nbsp;energy&nbsp;${n}</p>`
+    )(paragraphs)
+  );
+
 const pagesTheChildConverts: [string, (size: number) => string, number][] = [
   ['a toggle of 16.9 million CJK characters', cjkToggle, 8_000],
   ['a toggle of 49 million Russian characters', russianToggle, 20_000],
@@ -259,6 +288,9 @@ const pagesTheChildConverts: [string, (size: number) => string, number][] = [
   ['a 25.7 MB page of long links', longLinks, 120_000],
   ['a 26 MB base64 code block', base64CodeBlock, 26_000_000],
   ['a 26 MB inline data URI image', inlineDataUriImage, 26_000_000],
+  ['a 29 MB &nbsp;-indented code block', nbspIndentedCodeBlock, 300_000],
+  ['a 38 MB escaped-markup code block', escapedMarkupCodeBlock, 400_000],
+  ['a 30 MB page of &nbsp; prose', nbspProse, 210_000],
 ];
 
 const pagesTheChildCannotHold: [string, (size: number) => string, number][] = [

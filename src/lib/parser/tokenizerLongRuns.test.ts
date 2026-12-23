@@ -8,6 +8,9 @@ import { LONG_RUN_LENGTH, tallyTokenizerLongRuns } from './tokenizerLongRuns';
 
 const twelve = 'aaaaaaaaaaaa';
 const spacedWords = 'a '.repeat(2_000);
+const latin1References =
+  '&nbsp;&lt;&gt;&amp;&quot;&apos;&LT;&GT;&AMP;&QUOT;'.repeat(20);
+const legacyReferences = '&nbsp&lt&gt&amp&quot&LT&GT&AMP&QUOT&'.repeat(20);
 
 function charactersParse5Builds(html: string): number {
   return tallyMarkupUpToLimit(html).longRunCharacters;
@@ -97,6 +100,64 @@ describe('tallyTokenizerLongRuns', () => {
       'text holding characters outside Latin-1',
       '<p>学学学学学学学学学学学学学</p>',
     ],
+    [
+      'a code block indented with &nbsp;',
+      `<pre><code>${'&nbsp;&nbsp;if&nbsp;(x&nbsp;&gt;&nbsp;0)&nbsp;{&nbsp;return&nbsp;y;&nbsp;}<br>'.repeat(20)}</code></pre>`,
+    ],
+    [
+      'escaped markup in a code block',
+      `<pre><code>${'&lt;li className=&quot;item&quot;&gt;&lt;/li&gt;'.repeat(20)}</code></pre>`,
+    ],
+    ['Latin-1 named references in text', `<p>${latin1References}</p>`],
+    [
+      'Latin-1 named references without a semicolon in text',
+      `<p>${legacyReferences}</p>`,
+    ],
+    [
+      'Latin-1 named references in an attribute value',
+      `<a title="${latin1References}">x</a>`,
+    ],
+    [
+      'references without a semicolon before letters in an attribute value',
+      `<a title="${'&ampx&nbspy&lt='.repeat(20)}">x</a>`,
+    ],
+    ...[
+      'script',
+      'style',
+      'xmp',
+      'iframe',
+      'noembed',
+      'noframes',
+      'noscript',
+      'textarea',
+      'title',
+    ].map((element): [string, string] => [
+      `Latin-1 named references in ${element}`,
+      `<${element}>${latin1References}</${element}>`,
+    ]),
+    [
+      'Latin-1 named references in an upper-case script',
+      `<SCRIPT>${latin1References}</SCRIPT>`,
+    ],
+    ['Latin-1 named references in plaintext', `<plaintext>${latin1References}`],
+    ['Latin-1 named references in a comment', `<!--${latin1References}-->`],
+    ['Latin-1 named references in a bogus comment', `<?${latin1References}>`],
+    [
+      'Latin-1 named references in svg CDATA holding a greater-than',
+      `<svg><![CDATA[ > ${latin1References}]]></svg>`,
+    ],
+    [
+      'Latin-1 named references in an escaped script past an inner end tag',
+      `<script><!--<script></script>${latin1References}--></script>`,
+    ],
+    [
+      'Latin-1 named references in a script past a double-escaped comment',
+      `<script><!--<script></script>-->${latin1References}</script>`,
+    ],
+    [
+      'Latin-1 named references in an attribute name after a value holding a greater-than',
+      `<a title=">" b${latin1References}=1>x</a>`,
+    ],
   ])('charges at least what parse5 builds for %s', (_shape, html) => {
     const built = charactersParse5Builds(html);
     expect(built).toBeGreaterThan(0);
@@ -125,6 +186,28 @@ describe('tallyTokenizerLongRuns', () => {
       );
     }
   );
+
+  it.each([
+    ['with a semicolon', '&nbsp;'.repeat(40)],
+    ['without a semicolon', '&nbsp'.repeat(40)],
+  ])(
+    'charges &nbsp; %s in text as the one narrow character it decodes to',
+    (_shape, html) => {
+      expect(tallyTokenizerLongRuns(html)).toEqual({
+        characters: cellsPastTheFlatPiece(40),
+        wideCharacters: 0,
+      });
+      expect(charactersParse5Builds(html)).toBe(cellsPastTheFlatPiece(40));
+    }
+  );
+
+  it('charges a named reference in a tag name as the characters it is written in', () => {
+    const html = `<a${'&nbsp;'.repeat(20)}>x</a>`;
+
+    expect(tallyTokenizerLongRuns(html).characters).toBeGreaterThanOrEqual(
+      cellsPastTheFlatPiece(1 + 6 * 20)
+    );
+  });
 
   it('charges an unknown named reference as the characters it is written in', () => {
     const html = `&${'z'.repeat(20)};`;
@@ -244,6 +327,10 @@ describe('tallyTokenizerLongRuns', () => {
     ['single-quoted value', "<a b='"],
     ['spaced value', '<a b=    '],
     ['numeric reference', `&#x${'f'.repeat(20)}`],
+    ['script', '<script'],
+    ['CDATA', '<![CDATA['],
+    ['comment in a script', '<script><!--'],
+    ['named reference', '&nbsp'],
   ])(
     'reads a page of 50,000 unclosed %s openers in linear work',
     (_shape, opener) => {
