@@ -1134,9 +1134,27 @@
 }
 
 .dropZoneInline .dropText {
+  display: inline-flex;
+  flex-direction: column;
   font-size: var(--text-sm);
   font-weight: var(--font-medium);
   color: var(--color-text-secondary);
+  text-align: end;
+}
+
+.dropZoneInline .dropText::before,
+.dropZoneInline .dropText::after {
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
+}
+
+.dropZoneInline .dropText::before {
+  content: attr(data-reserve-idle);
+}
+
+.dropZoneInline .dropText::after {
+  content: attr(data-reserve-active);
 }
 
 .dropZoneInline .chooseButton {
@@ -1166,6 +1184,10 @@
 @media (max-width: 600px) {
   .dropZoneInline .idleContent {
     justify-content: flex-start;
+  }
+
+  .dropZoneInline .dropText {
+    text-align: start;
   }
 
   .dropZoneInline .chooseButton {

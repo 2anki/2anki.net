@@ -4668,6 +4668,8 @@ function UploadForm({
       <span
         id={dropzoneIds.prompt}
         className={`${formStyles.dropText} ${formStyles.pointerOnly}`}
+        data-reserve-idle={t('upload.dropzone.dropIdle')}
+        data-reserve-active={t('upload.dropzone.dropActive')}
       >
         {dropHover
           ? t('upload.dropzone.dropActive')
