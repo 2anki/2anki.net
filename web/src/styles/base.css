@@ -487,8 +487,9 @@ button {
   --xy-background-pattern-lines-color: var(--color-border);
   --xy-background-pattern-cross-color: var(--color-border);
 
-  --xy-edge-stroke: var(--color-border);
+  --xy-edge-stroke: var(--color-text-tertiary);
   --xy-edge-stroke-selected: var(--color-primary);
+  --xy-connectionline-stroke: var(--color-text-tertiary);
 
   --xy-minimap-background-color: var(--color-bg-secondary);
   --xy-minimap-mask-background-color: color-mix(

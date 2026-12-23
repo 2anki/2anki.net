@@ -54,7 +54,7 @@ function canvasColorModeFor(theme: Theme): ColorMode {
 }
 const NODE_STYLE = {
   borderRadius: 'var(--radius-md)',
-  border: '1px solid var(--color-border)',
+  border: '1px solid var(--color-text-tertiary)',
   background: 'var(--color-bg-primary)',
   boxShadow: 'var(--shadow-sm)',
   padding: '0.5rem 1rem',
@@ -404,7 +404,6 @@ export function MindmapEditor() {
       id: `${e.source}-${e.target}`,
       source: e.source,
       target: e.target,
-      style: { stroke: 'var(--color-border)' },
     }));
 
     const initialNodes = someHasPosition
@@ -725,7 +724,6 @@ export function MindmapEditor() {
       id: `${parentId}-${newId}`,
       source: parentId,
       target: newId,
-      style: { stroke: 'var(--color-border)' },
     };
     const updatedNodes = [...nodes, newNode];
     const updatedEdges = [...edges, newEdge];
@@ -765,7 +763,6 @@ export function MindmapEditor() {
               id: `${parentId}-${newId}`,
               source: parentId,
               target: newId,
-              style: { stroke: 'var(--color-border)' },
             },
           ];
 
@@ -857,7 +854,6 @@ export function MindmapEditor() {
               id: `${parentId}-${newId}`,
               source: parentId,
               target: newId,
-              style: { stroke: 'var(--color-border)' },
             },
           ];
     setNodes(updatedNodes);

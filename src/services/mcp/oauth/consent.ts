@@ -202,6 +202,7 @@ const CONSENT_STYLES = `
     .consent-redirect {
       margin: 0 0 12px;
       font-size: 14px;
+      text-align: center;
       color: #6b7280;
       overflow-wrap: anywhere;
     }
@@ -291,7 +292,10 @@ export function renderConsentPage(input: ConsentPageInput): string {
   </head>
   <body>
     <main class="consent-card">
-      <img class="consent-logo" src="https://2anki.net/mascot/navbar-logo.png" alt="2anki" width="96" />
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="https://2anki.net/mascot/navbar-logo-dark.png" />
+        <img class="consent-logo" src="https://2anki.net/mascot/navbar-logo.png" alt="2anki" width="96" />
+      </picture>
       <h1 class="consent-title">Connect ${clientName} to 2anki</h1>
       ${redirectLine}
       ${unverifiedNotice}
