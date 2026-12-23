@@ -88,9 +88,10 @@ describe('splitLargeHtml limits', () => {
       const html = `${prefix}${a}text ${b}${c}${d}${a} tail${suffix}`;
 
       expect(splitLargeHtml(html, { aboveBytes: 50, chunkBytes: 60 })).toEqual([
-        `${prefix}${a}text ${b}${suffix}`,
-        `${prefix}${c}${d}${a}${suffix}`,
-        `${prefix} tail${suffix}`,
+        `${prefix}${a}${suffix}`,
+        `${prefix}text ${b}${c}${suffix}`,
+        `${prefix}${d}${suffix}`,
+        `${prefix}${a} tail${suffix}`,
       ]);
     });
   });

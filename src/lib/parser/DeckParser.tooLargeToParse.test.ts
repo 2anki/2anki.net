@@ -10,7 +10,10 @@ import {
   refuseHtmlTooLargeToParse,
   tallyMarkupUpToLimit,
 } from './htmlTooLargeToParse';
-import { SPLIT_HTML_ABOVE_BYTES } from './splitLargeHtml';
+import {
+  SPLIT_HTML_ABOVE_BYTES,
+  SPLIT_HTML_CHUNK_BYTES,
+} from './splitLargeHtml';
 
 vi.mock('cheerio', async (importOriginal) => {
   const actual = await importOriginal<typeof import('cheerio')>();
@@ -147,6 +150,29 @@ describe(
           { name: 'Chapter one.html', contents: chapter },
         ])
       ).toThrow(HtmlTooLargeToParseError);
+    });
+
+    it('converts a page whose large toggle follows smaller ones', () => {
+      const smallCount = 72;
+      const smalls = Array.from({ length: smallCount }, (_, i) =>
+        toggle(i, denseNotes(10_000))
+      ).join('');
+      const large = toggle(smallCount, denseNotes(800_000));
+      const html = page(`${smalls}${large}`);
+      expect(html.length).toBeGreaterThan(SPLIT_HTML_ABOVE_BYTES);
+      expect(smalls.length).toBeLessThan(SPLIT_HTML_CHUNK_BYTES);
+      expect(() => refuseHtmlTooLargeToParse(large)).not.toThrow();
+      expect(() => refuseHtmlTooLargeToParse(html)).toThrow(
+        HtmlTooLargeToParseError
+      );
+
+      const fronts = parse([
+        { name: 'notes.html', contents: html },
+      ]).payload[0].cards.map((card) => card.name);
+
+      expect(fronts).toHaveLength(smallCount + 1);
+      expect(fronts[0]).toContain('Question 0');
+      expect(fronts[smallCount]).toContain(`Question ${smallCount}`);
     });
 
     it('still converts a page whose toggles each fit, split across slices', () => {

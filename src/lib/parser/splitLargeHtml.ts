@@ -302,8 +302,14 @@ export function splitLargeHtml(
   let slice: Piece[] = [];
   let sliceBytes = 0;
   for (const piece of pieces) {
+    const pieceBytes = piece.end - piece.start;
+    if (slice.length > 0 && sliceBytes + pieceBytes > chunkBytes) {
+      slices.push(slice);
+      slice = [];
+      sliceBytes = 0;
+    }
     slice.push(piece);
-    sliceBytes += piece.end - piece.start;
+    sliceBytes += pieceBytes;
     if (sliceBytes >= chunkBytes) {
       slices.push(slice);
       slice = [];
