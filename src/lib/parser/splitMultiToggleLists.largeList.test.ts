@@ -1,8 +1,8 @@
 import * as cheerio from 'cheerio';
-import type { AnyNode, ParentNode } from 'domhandler';
+import type { AnyNode, Element, ParentNode } from 'domhandler';
 import { splitMultiToggleLists } from './splitMultiToggleLists';
 
-const SPLIT_TIME_LIMIT_MS = 2000;
+const READS_PER_ITEM_LIMIT = 20;
 const LARGE_TEST_TIMEOUT_MS = 120_000;
 
 function toggleItem(index: number): string {
@@ -32,10 +32,26 @@ function findLinkProblems(parent: ParentNode): string[] {
   return problems;
 }
 
-function timeSplit(dom: cheerio.CheerioAPI): number {
-  const startedAt = performance.now();
+function countChildReads(parents: ParentNode[]): () => number {
+  let reads = 0;
+  for (const parent of parents) {
+    parent.children = new Proxy(parent.children, {
+      get(target, key, receiver) {
+        if (typeof key === 'string' && /^\d+$/.test(key)) reads += 1;
+        return Reflect.get(target, key, receiver);
+      },
+    });
+  }
+  return () => reads;
+}
+
+function splitCountingReads(
+  dom: cheerio.CheerioAPI,
+  parents: ParentNode[]
+): number {
+  const reads = countChildReads(parents);
   splitMultiToggleLists(dom);
-  return performance.now() - startedAt;
+  return reads();
 }
 
 describe('splitMultiToggleLists on large inputs', () => {
@@ -47,7 +63,8 @@ describe('splitMultiToggleLists on large inputs', () => {
         `<ul id="questions" class="toggle" data-topic="biology">${range(count).map(toggleItem).join('')}</ul>`
       );
 
-      const elapsed = timeSplit(dom);
+      const list = dom('ul.toggle').get(0) as Element;
+      const reads = splitCountingReads(dom, [list, list.parent as ParentNode]);
 
       const lists = dom('ul.toggle').toArray();
       expect(lists.length).toBe(count);
@@ -67,7 +84,7 @@ describe('splitMultiToggleLists on large inputs', () => {
           .join('')
       );
       expect(findLinkProblems(dom.root().get(0) as ParentNode)).toEqual([]);
-      expect(elapsed).toBeLessThan(SPLIT_TIME_LIMIT_MS);
+      expect(reads).toBeLessThan(READS_PER_ITEM_LIMIT * count);
     },
     LARGE_TEST_TIMEOUT_MS
   );
@@ -85,7 +102,7 @@ describe('splitMultiToggleLists on large inputs', () => {
           .join('')
       );
 
-      const elapsed = timeSplit(dom);
+      const reads = splitCountingReads(dom, [dom('body').get(0) as ParentNode]);
 
       expect(dom('body').html()).toBe(
         range(2 * count)
@@ -93,7 +110,7 @@ describe('splitMultiToggleLists on large inputs', () => {
           .join('')
       );
       expect(findLinkProblems(dom.root().get(0) as ParentNode)).toEqual([]);
-      expect(elapsed).toBeLessThan(SPLIT_TIME_LIMIT_MS);
+      expect(reads).toBeLessThan(READS_PER_ITEM_LIMIT * 2 * count);
     },
     LARGE_TEST_TIMEOUT_MS
   );
