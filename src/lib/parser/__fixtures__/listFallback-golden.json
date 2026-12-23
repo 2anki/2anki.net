@@ -1,0 +1,110 @@
+{
+  "toggle chain of depth 1, cherry pick with no cherry": {
+    "cardCount": 2,
+    "deckInfoSha256": "a46aef6e9ae58c5ddd57ae10e3c0649da6a726e1cf696f2cd01eccb96be01711"
+  },
+  "bullet chain of depth 1": {
+    "cardCount": 1,
+    "deckInfoSha256": "dde35a78e701782432cace646f54edfaeef9bc6b6252783f349b490901ea6085"
+  },
+  "toggle chain of depth 2, cherry pick with no cherry": {
+    "cardCount": 4,
+    "deckInfoSha256": "2d2e9a2b0e05cecae6435b220381a908cd05dc5d11e93fe6faa5d20db2892a65"
+  },
+  "bullet chain of depth 2": {
+    "cardCount": 3,
+    "deckInfoSha256": "41f7de163f58a8f03c23e883aade28da3ddacc3c10a23e2d13d65e55b9370e67"
+  },
+  "toggle chain of depth 3, cherry pick with no cherry": {
+    "cardCount": 7,
+    "deckInfoSha256": "d9ea226686c92a59e39753d10a7efb303686adf3828a74701101cb16d99d3a95"
+  },
+  "bullet chain of depth 3": {
+    "cardCount": 6,
+    "deckInfoSha256": "12c5ec5895f7edf02ae958848376b2a79f2dbc64bd7937ac5905f09d3d56aaa3"
+  },
+  "toggle chain of depth 4, cherry pick with no cherry": {
+    "cardCount": 11,
+    "deckInfoSha256": "bf9e3f8830cf50f1ac0dc601cb19823ecee8ce66769b54b5ae5d69b0064ed6ae"
+  },
+  "bullet chain of depth 4": {
+    "cardCount": 3,
+    "deckInfoSha256": "212eb0c905060fcb7f1bcf4a289017e55e69c557f5dfde6bc30cb28c4a9ab0a1"
+  },
+  "toggle chain of depth 5, cherry pick with no cherry": {
+    "cardCount": 16,
+    "deckInfoSha256": "11d6343ded955d57a2b3f49793946dc5fa87a1e83595d12b3c56f4225ddafb29"
+  },
+  "bullet chain of depth 5": {
+    "cardCount": 4,
+    "deckInfoSha256": "f8f31dc8eaa3a94de2e5ab9ee6f43a26df6bb186f3d4d000bea4aa8a85d64822"
+  },
+  "toggle chain of depth 6, cherry pick with no cherry": {
+    "cardCount": 22,
+    "deckInfoSha256": "f8aa5d9b0b50178400c8319d3cf73abaef2fa0bff0f2347866ab554ee526cc58"
+  },
+  "bullet chain of depth 6": {
+    "cardCount": 5,
+    "deckInfoSha256": "87ba32920524772e6629467b86a4aa40b2a32722fe0f95d4db351a218b561b33"
+  },
+  "toggle chain of depth 32, cherry pick with no cherry": {
+    "cardCount": 529,
+    "deckInfoSha256": "d369e09735f67a1f80788e0c0b4e49124ad7f5a9841cb6cd79aa2366533d2262"
+  },
+  "bullet chain of depth 32": {
+    "cardCount": 31,
+    "deckInfoSha256": "9428f32a63002c278e83285c151d9fd34f4454830331e467f311fdcc8f68fbc0"
+  },
+  "branched bullet and numbered lists of depth 2": {
+    "cardCount": 10,
+    "deckInfoSha256": "fb127ef76fc9dde2cf5d04c0c2de74913b7541477e490bdb7454426a0e650a60"
+  },
+  "branched bullet and numbered lists of depth 4": {
+    "cardCount": 10,
+    "deckInfoSha256": "92873b29885374c3343e7c0723578ad1669997198e27c5da963b33b4047689dd"
+  },
+  "branched bullet and numbered lists of depth 6": {
+    "cardCount": 42,
+    "deckInfoSha256": "a383e3ed6e99d5b2e2fce717df84b8fd25b4c2f1bf681a2a4de7479b0c4c2d76"
+  },
+  "alternating bullet and numbered chain of depth 6": {
+    "cardCount": 3,
+    "deckInfoSha256": "9f1102ccf9cb362de24cd4de1991f5f537be6b58f94402f3bfbc97275fc4c9f3"
+  },
+  "alternating bullet and numbered chain of depth 32": {
+    "cardCount": 15,
+    "deckInfoSha256": "2b6f0b53ec040166e54b7c317d9af81939d935085b00cfbd0cdb1cdf1d6fac20"
+  },
+  "menu chain of depth 6": {
+    "cardCount": 6,
+    "deckInfoSha256": "692cdba0e675233421671f84a0e81868dbdef1f7608c2e937926fc60d6170e0d"
+  },
+  "items outside a list or behind a wrapper": {
+    "cardCount": 6,
+    "deckInfoSha256": "3663ef519cbc2d99d3c7330e2db5d6df352199834c0da38ced79df7cada366b9"
+  },
+  "cloze toggle chain of depth 4 with cloze mode off": {
+    "cardCount": 0,
+    "deckInfoSha256": "e79a5b3f314ecea0ac12513d2cb73356758afc99a9a911a4dd5c72dceed1721a"
+  },
+  "bullet chain of depth 3 with indented bullets off": {
+    "cardCount": 1,
+    "deckInfoSha256": "eab89483d52515e15f08c4432d6d0f85d8a809f1b59915e1fd48866e85882c20"
+  },
+  "branched lists of depth 4 with indented bullets off": {
+    "cardCount": 10,
+    "deckInfoSha256": "d561fa6554d87c2e42107f7e2a10a4dcaa3d2269f1e9e59e60109be48985bfba"
+  },
+  "toggle chain of depth 4 with images, cherry pick with no cherry": {
+    "cardCount": 11,
+    "deckInfoSha256": "d120c5c31488c49f0dce2110d6136b4bca1a4262936cacb4d1aa9d90194ec5ca"
+  },
+  "toggle chain of depth 32 with images, cherry pick with no cherry": {
+    "cardCount": 529,
+    "deckInfoSha256": "9629ec3072631e382d0c12686552d70d8c0e6b6ba8307a7f24c78a5278015a4b"
+  },
+  "branched lists of depth 4 with images": {
+    "cardCount": 4,
+    "deckInfoSha256": "ef24a7fd10a50be19f1456ffd7464d1a0820023a8b11db99e908b02c6d7ed358"
+  }
+}

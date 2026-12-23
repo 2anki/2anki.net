@@ -4,7 +4,7 @@ import {
   toRescueSample,
   type RescueCandidate,
 } from '../../types/RescueCandidate';
-import type { Element } from 'domhandler';
+import { isTag, type AnyNode, type Element } from 'domhandler';
 
 import preserveNewlinesIfApplicable from '../../services/NotionService/helpers/preserveNewlinesIfApplicable';
 import {
@@ -158,6 +158,43 @@ function sectionTagsOfElement(
 }
 
 type CardFilterOutcome = 'kept' | 'cherry_skipped' | 'avocado_skipped';
+
+const MAX_LIST_FALLBACK_DEPTH = 32;
+
+function isListElement(node: AnyNode): boolean {
+  return isTag(node) && (node.name === 'ul' || node.name === 'ol');
+}
+
+function isListItem(node: AnyNode): boolean {
+  return isTag(node) && node.name === 'li';
+}
+
+function createNestingCounter(
+  counts: (node: AnyNode) => boolean
+): (node: AnyNode) => number {
+  const depths = new Map<AnyNode, number>();
+  return (node) => {
+    const unresolved: AnyNode[] = [];
+    let current: AnyNode | null = node;
+    let depth = 0;
+    while (current != null) {
+      const known = depths.get(current);
+      if (known != null) {
+        depth = known;
+        break;
+      }
+      unresolved.push(current);
+      current = current.parent;
+    }
+    for (let index = unresolved.length - 1; index >= 0; index--) {
+      if (counts(unresolved[index])) {
+        depth += 1;
+      }
+      depths.set(unresolved[index], depth);
+    }
+    return depth;
+  };
+}
 
 const MARKDOWN_SOURCE_RATIO_THRESHOLD = 0.8;
 
@@ -3011,12 +3048,35 @@ export class DeckParser {
       ? [...dom('.page-body > .bulleted-list').toArray()]
       : [...dom('ul').toArray(), ...dom('ol').toArray()];
 
+    const listDepth = createNestingCounter(isListElement);
+    const itemDepth = createNestingCounter(
+      (node) => isListItem(node) && listDepth(node) > 0
+    );
+    const itemHtml = new Map<Element, string>();
+    const htmlOfItem = (item: Element): string => {
+      const known = itemHtml.get(item);
+      if (known != null) {
+        return known;
+      }
+      const html = dom(item).html() ?? '';
+      itemHtml.set(item, html);
+      return html;
+    };
+    const makesCardPerList = (item: Element): boolean =>
+      listDepth(item) <= MAX_LIST_FALLBACK_DEPTH &&
+      itemDepth(item) <= MAX_LIST_FALLBACK_DEPTH;
+    const isTopItemPastCap = (item: Element, list: Element): boolean =>
+      itemDepth(item) === 1 &&
+      listDepth(item) > MAX_LIST_FALLBACK_DEPTH &&
+      listDepth(list) === MAX_LIST_FALLBACK_DEPTH;
     lists.forEach((list) => {
       if (disableIndentedBullets) {
         cards.push(new Note(dom(list).html() ?? '', ''));
-      } else {
+      } else if (listDepth(list) <= MAX_LIST_FALLBACK_DEPTH) {
         for (const child of dom(list).find('li')) {
-          cards.push(new Note(dom(child).html() ?? '', ''));
+          if (makesCardPerList(child) || isTopItemPastCap(child, list)) {
+            cards.push(new Note(htmlOfItem(child), ''));
+          }
         }
       }
     });
