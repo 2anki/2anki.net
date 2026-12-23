@@ -1336,6 +1336,7 @@ class BlockHandler implements IBlockRenderer {
     this.chosenRescueRule = locator.rescueRule;
     this.deferredChosen = [];
     this.api.inConversion = true;
+    this.api.beforeRetryWait = () => this.sendHeartbeat();
     try {
       const decks = await this.findDecks(locator);
       await this.confirmPageAccessAfterUnconfirmedFailure();
@@ -1343,6 +1344,7 @@ class BlockHandler implements IBlockRenderer {
       return decks;
     } finally {
       this.api.inConversion = false;
+      this.api.beforeRetryWait = undefined;
       this.rootPageId = null;
     }
   }
@@ -1655,7 +1657,7 @@ class BlockHandler implements IBlockRenderer {
             stop = true;
           }
         } finally {
-          const active = await this.safeRowWalkHeartbeat();
+          const active = await this.sendHeartbeat();
           if (active === false) {
             stop = true;
           }
@@ -1688,7 +1690,7 @@ class BlockHandler implements IBlockRenderer {
   // Fire the job heartbeat without letting a transient DB error there fail the
   // conversion. Returns false only when the heartbeat reports the job is gone
   // (cancelled or reclaimed), so the walk can stop; undefined otherwise.
-  private async safeRowWalkHeartbeat(): Promise<boolean | undefined> {
+  private async sendHeartbeat(): Promise<boolean | undefined> {
     if (!this.heartbeat) {
       return undefined;
     }
@@ -1696,7 +1698,7 @@ class BlockHandler implements IBlockRenderer {
       const result = await this.heartbeat();
       return result === false ? false : undefined;
     } catch (error) {
-      console.error('[notion] row-page walk heartbeat failed', error);
+      console.error('[notion] job heartbeat failed', error);
       return undefined;
     }
   }

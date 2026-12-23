@@ -1,4 +1,8 @@
-import { APIResponseError, APIErrorCode } from '@notionhq/client';
+import {
+  APIResponseError,
+  APIErrorCode,
+  UnknownHTTPResponseError,
+} from '@notionhq/client';
 import { buildPythonExitError } from '../../lib/anki/buildPythonExitError';
 import { PYTHON_ZERO_CARDS_MESSAGE } from '../../lib/anki/PythonZeroCardsError';
 import {
@@ -53,6 +57,15 @@ function makeUnauthorizedError(): APIResponseError {
     status: 401,
   });
   return err;
+}
+
+function makeUnknownHttpError(status: number): UnknownHTTPResponseError {
+  return Object.assign(Object.create(UnknownHTTPResponseError.prototype), {
+    name: 'UnknownHTTPResponseError',
+    message: 'error code: 1015',
+    code: 'notionhq_client_response_error',
+    status,
+  });
 }
 
 function makeAPIResponseError(code: string, status: number): APIResponseError {
@@ -417,6 +430,12 @@ describe('jobFailureReasonFromError', () => {
     expect(reason).toContain('Wait a minute');
   });
 
+  it('gives a 429 without a Notion error body the rate limit message', () => {
+    expect(jobFailureReasonFromError(makeUnknownHttpError(429), 'job-rl')).toBe(
+      'Notion is rate-limiting us right now. Wait a minute and convert again.'
+    );
+  });
+
   it('classifies APIResponseError object_not_found as page not found message', () => {
     const err = makeAPIResponseError(APIErrorCode.ObjectNotFound, 404);
     const reason = jobFailureReasonFromError(err, 'job-nf');
@@ -539,6 +558,13 @@ describe('jobFailureReasonCode', () => {
     expect(
       jobFailureReasonCode(makeAPIResponseError(APIErrorCode.RateLimited, 429))
     ).toBe('notion_rate_limited');
+  });
+
+  it.each([
+    [429, 'notion_rate_limited'],
+    [502, 'unknown'],
+  ])('maps a %i without a Notion error body to %s', (status, expected) => {
+    expect(jobFailureReasonCode(makeUnknownHttpError(status))).toBe(expected);
   });
 
   it('maps a Notion object-not-found error to notion_not_found', () => {

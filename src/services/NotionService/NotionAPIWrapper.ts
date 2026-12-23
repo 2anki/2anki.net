@@ -95,6 +95,8 @@ class NotionAPIWrapper {
 
   inConversion = false;
 
+  beforeRetryWait?: () => Promise<unknown>;
+
   constructor(
     key: string,
     owner: string,
@@ -149,6 +151,7 @@ class NotionAPIWrapper {
     this.notionRequestCount += 1;
     return withRetry(operation, {
       ...(this.inConversion ? CONVERSION_RATE_LIMIT_RETRY : {}),
+      beforeWait: async () => this.beforeRetryWait?.(),
       ...options,
     });
   }

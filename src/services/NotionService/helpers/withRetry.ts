@@ -15,6 +15,7 @@ export interface WithRetryOptions {
   baseDelayMs?: number;
   label?: string;
   sleepFn?: (ms: number) => Promise<void>;
+  beforeWait?: () => Promise<unknown>;
 }
 
 const RETRY_AFTER_MAX_MS = 30_000;
@@ -113,7 +114,7 @@ function readRetryAfterHeader(headers: unknown): string | undefined {
 }
 
 function parseRetryAfterMs(error: unknown, maxMs: number): number | null {
-  if (!(error instanceof APIResponseError)) {
+  if (!(error instanceof APIResponseError || isRateLimited(error))) {
     return null;
   }
   const raw = readRetryAfterHeader(error.headers);
@@ -157,6 +158,7 @@ export async function withRetry<T>(
       console.warn(
         `[withRetry${labelSuffix}] attempt ${attempt}/${maxAttempts} failed (${describeFailure(error)}); retrying in ${delay}ms`
       );
+      await options.beforeWait?.();
       await doSleep(delay);
     }
   }

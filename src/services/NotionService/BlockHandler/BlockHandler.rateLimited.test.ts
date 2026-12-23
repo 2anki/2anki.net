@@ -9,6 +9,7 @@ import Workspace from '../../../lib/parser/WorkSpace';
 import CardOption from '../../../lib/parser/Settings/CardOption';
 import BlockHandler from './BlockHandler';
 import NotionAPIWrapper from '../NotionAPIWrapper';
+import { NOTION_JOB_STALE_MS } from '../../../usecases/jobs/ClaimJobForRestartUseCase';
 
 const ROOT_ID = '0f3c2b1a-9d8e-4f7a-8b6c-5d4e3f2a1b0c';
 const READABLE_ID = '11111111-1111-4111-8111-111111111111';
@@ -17,6 +18,7 @@ const WRAPPER_ID = '33333333-3333-4333-8333-333333333333';
 const DATABASE_ID = '55555555-5555-4555-8555-555555555555';
 const DATA_SOURCE_ID = '66666666-6666-4666-8666-666666666666';
 const TEN_MINUTES_MS = 600_000;
+const ONE_HOUR_MS = 3_600_000;
 
 function richText(text: string) {
   return [
@@ -105,15 +107,23 @@ function rateLimited(retryAfterSeconds: number): Response {
   );
 }
 
+function rateLimitedByEdge(retryAfterSeconds: number): Response {
+  return new Response('error code: 1015', {
+    status: 429,
+    headers: { 'retry-after': String(retryAfterSeconds) },
+  });
+}
+
 function compact(id: string): string {
   return id.replaceAll('-', '');
 }
 
 function stubNotion(
   children: Children,
-  limited: (requestsSoFar: number) => Response | null
+  limited: (requestsSoFar: number) => Response | null,
+  limitedIds = [LIMITED_ID]
 ) {
-  let limitedRequests = 0;
+  const requestsById = new Map(limitedIds.map((id) => [compact(id), 0]));
   const byId = new Map(
     Object.entries(children).map(([id, blocks]) => [compact(id), blocks])
   );
@@ -149,9 +159,10 @@ function stubNotion(
     if (id === '') {
       return json({ object: 'page', id: ROOT_ID, properties: {} });
     }
-    if (id === compact(LIMITED_ID)) {
-      const refusal = limited(limitedRequests);
-      limitedRequests += 1;
+    const requestsSoFar = requestsById.get(id);
+    if (requestsSoFar != null) {
+      const refusal = limited(requestsSoFar);
+      requestsById.set(id, requestsSoFar + 1);
       if (refusal != null) {
         return refusal;
       }
@@ -166,21 +177,25 @@ function stubNotion(
     });
   });
   vi.stubGlobal('fetch', fetchMock);
-  return { limitedRequestCount: () => limitedRequests };
+  return {
+    limitedRequestCount: () =>
+      [...requestsById.values()].reduce((sum, count) => sum + count, 0),
+  };
 }
 
-function newHandler(): BlockHandler {
+function newHandler(settings: Record<string, string> = {}): BlockHandler {
   return new BlockHandler(
     new CustomExporter('', new Workspace(true, 'fs').location),
     new NotionAPIWrapper('test-token', '1'),
-    new CardOption({})
+    new CardOption(settings)
   );
 }
 
 async function convert(
   handler = newHandler(),
   parentType = 'page',
-  topLevelId = ROOT_ID
+  topLevelId = ROOT_ID,
+  elapsedMs = TEN_MINUTES_MS
 ) {
   const settled = Promise.allSettled([
     handler.findFlashcards({
@@ -191,9 +206,15 @@ async function convert(
       parentName: '',
     }),
   ]);
-  await vi.advanceTimersByTimeAsync(TEN_MINUTES_MS);
+  await vi.advanceTimersByTimeAsync(elapsedMs);
   const [result] = await settled;
   return result;
+}
+
+function backsOf(result: Awaited<ReturnType<typeof convert>>): string[] {
+  return result.status === 'fulfilled'
+    ? result.value.flatMap((deck) => deck.cards.map((card) => card.back))
+    : [];
 }
 
 const rateLimitFailure = {
@@ -226,11 +247,7 @@ describe('BlockHandler when Notion rate-limits a conversion', () => {
     const result = await convert();
 
     expect(result.status).toBe('fulfilled');
-    const cards =
-      result.status === 'fulfilled'
-        ? result.value.flatMap((deck) => deck.cards)
-        : [];
-    expect(cards.map((card) => card.back)).toEqual([
+    expect(backsOf(result)).toEqual([
       expect.stringContaining('Retrieving from memory'),
       expect.stringContaining('Retrieving from memory'),
     ]);
@@ -245,7 +262,102 @@ describe('BlockHandler when Notion rate-limits a conversion', () => {
     const result = await convert();
 
     expect(result.status).toBe('fulfilled');
+    expect(backsOf(result)).toEqual([
+      expect.stringContaining('Retrieving from memory'),
+      expect.stringContaining('Retrieving from memory'),
+    ]);
     expect(notion.limitedRequestCount()).toBe(5);
+  });
+
+  it('waits out a 429 that is not Notion JSON and keeps the answer', async () => {
+    const start = Date.now();
+    const notion = stubNotion(twoToggles, () =>
+      Date.now() - start < 45_000 ? rateLimitedByEdge(45) : null
+    );
+
+    const result = await convert();
+
+    expect(backsOf(result)).toEqual([
+      expect.stringContaining('Retrieving from memory'),
+      expect.stringContaining('Retrieving from memory'),
+    ]);
+    expect(notion.limitedRequestCount()).toBe(2);
+  });
+
+  it('fails after five requests when a 429 that is not Notion JSON never clears', async () => {
+    const notion = stubNotion(twoToggles, () => rateLimitedByEdge(45));
+
+    expect(await convert()).toMatchObject({
+      status: 'rejected',
+      reason: { status: 429 },
+    });
+    expect(notion.limitedRequestCount()).toBe(5);
+  });
+
+  it('keeps the job fresh while several answers each recover late', async () => {
+    const toggleIds = Array.from(
+      { length: 8 },
+      (_, index) => `7777777${index}-7777-4777-8777-777777777777`
+    );
+    const children: Children = {
+      [ROOT_ID]: toggleIds.map((id) => textBlock(id, 'toggle', `Card ${id}`)),
+      ...Object.fromEntries(toggleIds.map((id) => [id, [answer]])),
+    };
+    stubNotion(
+      children,
+      (requests) => (requests < 4 ? rateLimited(45) : null),
+      toggleIds
+    );
+    const start = Date.now();
+    const beats = [start];
+    const handler = newHandler();
+    handler.heartbeat = async () => {
+      beats.push(Date.now());
+      return true;
+    };
+
+    const result = await convert(handler, 'page', ROOT_ID, ONE_HOUR_MS);
+
+    expect(backsOf(result)).toHaveLength(8);
+    const gaps = beats.slice(1).map((beat, index) => beat - beats[index]);
+    expect(beats[beats.length - 1] - start).toBeGreaterThan(
+      NOTION_JOB_STALE_MS
+    );
+    expect(Math.max(...gaps)).toBeLessThanOrEqual(60_000);
+  });
+
+  it('stops sending job heartbeats once the conversion has ended', async () => {
+    stubNotion(twoToggles, () => rateLimited(45));
+    const handler = newHandler();
+    const heartbeat = vi.fn(async () => true);
+    handler.heartbeat = heartbeat;
+    await convert(handler);
+    const beatsInConversion = heartbeat.mock.calls.length;
+
+    const preview = handler.getBackSide(
+      twoToggles[ROOT_ID][1] as unknown as BlockObjectResponse,
+      false
+    );
+    await vi.advanceTimersByTimeAsync(60_000);
+    await preview;
+
+    expect(beatsInConversion).toBe(4);
+    expect(heartbeat).toHaveBeenCalledTimes(beatsInConversion);
+  });
+
+  it('fails when Notion refuses the read that promotes nested toggles', async () => {
+    const notion = stubNotion(
+      {
+        [ROOT_ID]: [textBlock(LIMITED_ID, 'toggle', 'What is recall?')],
+        [LIMITED_ID]: [answer],
+      },
+      (requests) => (requests === 0 ? null : rateLimited(45))
+    );
+
+    expect(
+      await convert(newHandler({ 'promote-nested-toggles': 'true' }))
+    ).toMatchObject(rateLimitFailure);
+    expect(notion.limitedRequestCount()).toBe(6);
   });
 
   it('fails with the rate-limit error instead of shipping a card without its answer', async () => {

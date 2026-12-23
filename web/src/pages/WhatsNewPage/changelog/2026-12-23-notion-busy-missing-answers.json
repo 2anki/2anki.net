@@ -2,5 +2,5 @@
   "id": "2026-12-23-notion-busy-missing-answers",
   "date": "2026-12-23",
   "type": "fix",
-  "title": "When Notion is busy, conversions wait longer and no longer finish with answers missing"
+  "title": "Notion conversions wait when Notion is busy, and ask you to try again if answers still can't be read"
 }
