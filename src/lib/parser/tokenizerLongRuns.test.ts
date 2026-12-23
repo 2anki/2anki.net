@@ -1,5 +1,10 @@
-import { tallyMarkupUpToLimit } from './htmlTooLargeToParse';
-import { tallyTokenizerLongRuns } from './tokenizerLongRuns';
+import {
+  HEAP_BYTES_PER_LONG_RUN_CHARACTER,
+  HEAP_BYTES_PER_WIDE_LONG_RUN_CHARACTER,
+  longRunHeapFloor,
+  tallyMarkupUpToLimit,
+} from './htmlTooLargeToParse';
+import { LONG_RUN_LENGTH, tallyTokenizerLongRuns } from './tokenizerLongRuns';
 
 const twelve = 'aaaaaaaaaaaa';
 const spacedWords = 'a '.repeat(2_000);
@@ -7,6 +12,17 @@ const spacedWords = 'a '.repeat(2_000);
 function charactersParse5Builds(html: string): number {
   return tallyMarkupUpToLimit(html).longRunCharacters;
 }
+
+function ropeHeapParse5Builds(html: string): number {
+  const tally = tallyMarkupUpToLimit(html);
+  return (
+    tally.longRunCharacters * HEAP_BYTES_PER_LONG_RUN_CHARACTER +
+    tally.wideLongRunCharacters * HEAP_BYTES_PER_WIDE_LONG_RUN_CHARACTER
+  );
+}
+
+const cellsPastTheFlatPiece = (characters: number) =>
+  characters - (LONG_RUN_LENGTH - 1);
 
 interface CharactersRead {
   read: number;
@@ -94,12 +110,12 @@ describe('tallyTokenizerLongRuns', () => {
     [
       'a tag name that grows through less-than signs',
       `<${twelve}<${twelve}>`,
-      25,
+      cellsPastTheFlatPiece(25),
     ],
     [
       'a doctype identifier',
       `<!DOCTYPE html PUBLIC "${spacedWords}">`,
-      spacedWords.length,
+      cellsPastTheFlatPiece(spacedWords.length),
     ],
   ])(
     'charges %s, which the tree counter reads as tag bytes',
@@ -134,10 +150,62 @@ describe('tallyTokenizerLongRuns', () => {
   );
 
   it('charges a NUL as wide, since parse5 builds it as a replacement character', () => {
-    expect(
-      tallyTokenizerLongRuns(`<!--${'\u0000'.repeat(20)}-->`).wideCharacters
-    ).toBe(20);
+    const html = `<!--${'\u0000'.repeat(20)}-->`;
+    const built = tallyMarkupUpToLimit(html).wideLongRunCharacters;
+    expect(built).toBeGreaterThan(0);
+
+    expect(tallyTokenizerLongRuns(html).wideCharacters).toBeGreaterThanOrEqual(
+      built
+    );
   });
+
+  it.each([
+    ['text', (references: string) => `<p>${references}</p>`],
+    [
+      'an attribute value',
+      (references: string) => `<a title="${references}">x</a>`,
+    ],
+    [
+      'text after twelve letters',
+      (references: string) => `<p>${twelve}${references}</p>`,
+    ],
+  ])(
+    'charges at least the heap parse5 builds for Windows-1252 references in %s',
+    (_shape, wrap) => {
+      const references = Array.from(
+        { length: 32 },
+        (_, n) => `&#x${(0x80 + n).toString(16)};`
+      ).join('');
+      const html = wrap(references);
+      expect(tallyMarkupUpToLimit(html).wideLongRunCharacters).toBeGreaterThan(
+        0
+      );
+
+      expect(longRunHeapFloor(html)).toBeGreaterThanOrEqual(
+        ropeHeapParse5Builds(html)
+      );
+    }
+  );
+
+  it('charges a surrogate pair as one wide character', () => {
+    expect(tallyTokenizerLongRuns('🎉'.repeat(20))).toEqual({
+      characters: 14,
+      wideCharacters: 14,
+    });
+  });
+
+  it.each([
+    ['text', `<p>${'🎉'.repeat(20)}</p>`],
+    ['an attribute value', `<a title="${'🎉'.repeat(20)}">x</a>`],
+    ['text mixing emoji and letters', `<p>${'a🎉'.repeat(20)}</p>`],
+  ])(
+    'charges at least the heap parse5 builds for emoji in %s',
+    (_shape, html) => {
+      expect(longRunHeapFloor(html)).toBeGreaterThanOrEqual(
+        ropeHeapParse5Builds(html)
+      );
+    }
+  );
 
   it.each([
     ['whitespace', `${twelve} ${twelve}`],

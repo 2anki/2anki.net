@@ -225,8 +225,37 @@ const inlineDataUriImage = (characters: number) =>
     `<figure class="image"><img src="data:image/png;base64,${base64Of(characters)}"/></figure><p>Answer</p>`
   );
 
+const paragraphsOf =
+  (sentence: string) =>
+  (paragraphs: number): string =>
+    inOneToggle(
+      Array.from(
+        { length: paragraphs },
+        (_, n) => `<p>${sentence.repeat(20)}${n}</p>`
+      ).join('')
+    );
+
+const russianToggle = paragraphsOf(
+  'Митохондрии являются энергетическими станциями клетки и производят энергию посредством окислительного фосфорилирования. '
+);
+
+const germanToggle = paragraphsOf(
+  'Die Donaudampfschifffahrtsgesellschaft veröffentlichte Rechtsschutzversicherungsbedingungen für Krankenversicherungsbeiträge. '
+);
+
+const emojiRunToggle = (paragraphs: number) =>
+  inOneToggle(
+    Array.from(
+      { length: paragraphs },
+      (_, n) => `<p>${'✅🎉🔥📚🧠💡⭐🚀'.repeat(100)} ${n}</p>`
+    ).join('')
+  );
+
 const pagesTheChildConverts: [string, (size: number) => string, number][] = [
   ['a toggle of 16.9 million CJK characters', cjkToggle, 8_000],
+  ['a toggle of 49 million Russian characters', russianToggle, 20_000],
+  ['a toggle of 32.2 million German characters', germanToggle, 12_500],
+  ['a toggle of 25.4 million code units of emoji runs', emojiRunToggle, 18_000],
   ['a 25.7 MB page of long links', longLinks, 120_000],
   ['a 26 MB base64 code block', base64CodeBlock, 26_000_000],
   ['a 26 MB inline data URI image', inlineDataUriImage, 26_000_000],
@@ -351,25 +380,32 @@ a[href^="http"] { color: inherit; }
       }
     );
 
-    it('charges a text run of 13 characters or more as a long run', () => {
-      expect(tallyMarkupUpToLimit('<p>aaaaaaaaaaaaa b</p>')).toMatchObject({
+    it('charges a rope cell for each character of a text run past its first twelve', () => {
+      expect(tallyMarkupUpToLimit('<p>aaaaaaaaaaaaaaa b</p>')).toMatchObject({
         textNodes: 1,
-        longRunCharacters: 13,
-        shortRuns: 2,
-        shortRunCharacters: 2,
+        longRunCharacters: 3,
+        shortRuns: 3,
+        shortRunCharacters: 14,
       });
     });
 
-    it('charges each character outside Latin-1 in a long run again', () => {
+    it('charges each character outside Latin-1 past the first twelve again', () => {
       expect(
-        tallyMarkupUpToLimit('<p>学学学学学学学学学学学学学</p>')
-      ).toMatchObject({ longRunCharacters: 13, wideLongRunCharacters: 13 });
+        tallyMarkupUpToLimit('<p>学学学学学学学学学学学学学学学</p>')
+      ).toMatchObject({ longRunCharacters: 3, wideLongRunCharacters: 3 });
     });
 
-    it('charges a long attribute value as a long run', () => {
+    it('charges a surrogate pair as one wide character, as parse5 appends one code point', () => {
+      expect(tallyMarkupUpToLimit(`<p>${'🎉'.repeat(20)}</p>`)).toMatchObject({
+        longRunCharacters: 14,
+        wideLongRunCharacters: 14,
+      });
+    });
+
+    it('charges a long attribute value past its first twelve characters', () => {
       expect(
         tallyMarkupUpToLimit('<b title="aaaaaaaaaaaaaaaaaaaa">x</b>')
-      ).toMatchObject({ attributes: 1, longRunCharacters: 20 });
+      ).toMatchObject({ attributes: 1, longRunCharacters: 8 });
     });
 
     it('charges the attributes every reopened formatting element copies', () => {

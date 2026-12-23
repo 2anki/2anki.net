@@ -1,15 +1,19 @@
 // parse5's tokenizer grows every text token, tag name, attribute name and
-// value, and comment one character at a time, so V8 holds each piece of 13
-// characters or more as a rope of one cell per character until the tree is
-// built. Which of those a character lands in depends on tokenizer state the
-// tree builder sets, so this pass does not follow it. It reads an upper bound
-// in one pass that allocates nothing: outside a comment or a quoted attribute
-// value, parse5 never keeps whitespace and other characters in one piece, so
-// a run ends only where the page turns between the two; anything that could
-// open a comment or a quoted value joins everything up to the sequence that
-// would close it. A reference decodes to fewer characters than it is written
-// in, and a NUL decodes to a replacement character outside Latin-1, so every
-// written character is charged and a NUL is charged as wide.
+// value, and comment one code point at a time. V8 copies a piece flat while
+// it is shorter than 13 code units, then adds one rope cell for every code
+// point appended after that, and a code point outside Latin-1 adds a string
+// of its own to its cell. Which piece a character lands in depends on
+// tokenizer state the tree builder sets, so this pass does not follow it. It
+// reads an upper bound in one pass that allocates nothing: outside a comment
+// or a quoted attribute value, parse5 never keeps whitespace and other
+// characters in one piece, so a run ends only where the page turns between
+// the two; anything that could open a comment or a quoted value joins
+// everything up to the sequence that would close it. Joining two pieces into
+// one run never charges fewer cells than the two hold. A reference decodes
+// to fewer code units than it is written in, so every written character is
+// charged, and its ampersand is charged as wide, since it may decode outside
+// Latin-1 (&#x80; to &#x9F; decode to Windows-1252 characters there). A NUL
+// decodes to a replacement character, so it is charged as wide.
 
 export interface LongRunTally {
   characters: number;
@@ -18,7 +22,39 @@ export interface LongRunTally {
 
 export const LONG_RUN_LENGTH = 13;
 
+export class GrowingRope {
+  cells = 0;
+  wideCells = 0;
+  private units = 0;
+
+  append(units: number, wide: boolean): void {
+    this.units += units;
+    if (this.units < LONG_RUN_LENGTH) return;
+    this.cells++;
+    if (wide) this.wideCells++;
+  }
+
+  get flatUnits(): number {
+    return Math.min(this.units, LONG_RUN_LENGTH - 1);
+  }
+
+  reset(): void {
+    this.cells = 0;
+    this.wideCells = 0;
+    this.units = 0;
+  }
+}
+
+export function isHighSurrogate(code: number): boolean {
+  return code >= 0xd800 && code <= 0xdbff;
+}
+
+export function isLowSurrogate(code: number): boolean {
+  return code >= 0xdc00 && code <= 0xdfff;
+}
+
 const NUL = 0;
+const AMPERSAND = 38;
 const TAB = 9;
 const LINE_FEED = 10;
 const FORM_FEED = 12;
@@ -79,8 +115,8 @@ class LongRunBound {
   private readonly singleQuote: NextOccurrence;
 
   private coveredUntil = 0;
-  private runLength = 0;
-  private runWide = 0;
+  private readonly run = new GrowingRope();
+  private runAmpersands = 0;
 
   constructor(private readonly html: string) {
     this.commentEnd = new NextOccurrence(html, '-->');
@@ -101,8 +137,16 @@ class LongRunBound {
       if (splits && previousSplits && whitespace !== previousWhitespace) {
         this.endRun();
       }
-      this.runLength++;
-      if (code > LAST_ONE_BYTE_CHARACTER || code === NUL) this.runWide++;
+      if (
+        isHighSurrogate(code) &&
+        isLowSurrogate(this.html.charCodeAt(index + 1))
+      ) {
+        this.run.append(2, true);
+        index++;
+      } else {
+        this.run.append(1, code > LAST_ONE_BYTE_CHARACTER || code === NUL);
+      }
+      if (code === AMPERSAND) this.runAmpersands++;
       previousSplits = splits;
       previousWhitespace = whitespace;
     }
@@ -111,12 +155,12 @@ class LongRunBound {
   }
 
   private endRun(): void {
-    if (this.runLength >= LONG_RUN_LENGTH) {
-      this.tally.characters += this.runLength;
-      this.tally.wideCharacters += this.runWide;
+    if (this.run.cells > 0) {
+      this.tally.characters += this.run.cells;
+      this.tally.wideCharacters += this.run.wideCells + this.runAmpersands;
     }
-    this.runLength = 0;
-    this.runWide = 0;
+    this.run.reset();
+    this.runAmpersands = 0;
   }
 
   private cover(until: number): void {

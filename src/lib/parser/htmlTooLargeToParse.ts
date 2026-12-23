@@ -1,7 +1,13 @@
 import { html as parse5Html, parse } from 'parse5';
 import type { Token, TreeAdapter, TreeAdapterTypeMap } from 'parse5';
 
-import { LONG_RUN_LENGTH, tallyTokenizerLongRuns } from './tokenizerLongRuns';
+import {
+  GrowingRope,
+  LONG_RUN_LENGTH,
+  isHighSurrogate,
+  isLowSurrogate,
+  tallyTokenizerLongRuns,
+} from './tokenizerLongRuns';
 
 // Fitted to the heap cheerio.load held for 22 synthetic pages (Node 22, a
 // 4 GB heap, two full GCs before and after). The estimate is within 3% of
@@ -104,31 +110,38 @@ function isWhitespace(code: number): boolean {
 }
 
 // parse5 grows text, comments, tag names and attribute names and values one
-// character at a time. V8 copies a piece shorter than 13 characters flat but
-// keeps a longer one as a rope of one cell per character, and a character
-// outside Latin-1 adds a string of its own to each cell. Returns the length
-// charged as a long run, or 0 for a short piece.
+// code point at a time. V8 keeps the first 12 code units of a piece flat and
+// adds a rope cell for each code point after them, and a code point outside
+// Latin-1 adds a string of its own to its cell. Charges the cells as long-run
+// characters and returns the code units kept flat.
 function tallyPiece(
   text: string,
   from: number,
   to: number,
   tally: MarkupTally
 ): number {
-  const length = to - from;
-  if (length < LONG_RUN_LENGTH) return 0;
-  tally.longRunCharacters += length;
+  if (to - from < LONG_RUN_LENGTH) return to - from;
+  const rope = new GrowingRope();
   for (let index = from; index < to; index++) {
-    if (text.charCodeAt(index) > LAST_ONE_BYTE_CHARACTER) {
-      tally.wideLongRunCharacters++;
+    const code = text.charCodeAt(index);
+    if (
+      isHighSurrogate(code) &&
+      index + 1 < to &&
+      isLowSurrogate(text.charCodeAt(index + 1))
+    ) {
+      rope.append(2, true);
+      index++;
+    } else {
+      rope.append(1, code > LAST_ONE_BYTE_CHARACTER);
     }
   }
-  return length;
+  tally.longRunCharacters += rope.cells;
+  tally.wideLongRunCharacters += rope.wideCells;
+  return rope.flatUnits;
 }
 
 function tallyTagPiece(text: string, tally: MarkupTally): void {
-  if (tallyPiece(text, 0, text.length, tally) === 0) {
-    tally.tagBytes += text.length;
-  }
+  tally.tagBytes += tallyPiece(text, 0, text.length, tally);
 }
 
 // parse5 starts a new text token where text turns to whitespace or back.
@@ -139,10 +152,8 @@ function tallyTextRuns(text: string, tally: MarkupTally): void {
     const whitespace =
       index < text.length && isWhitespace(text.charCodeAt(index));
     if (index === text.length || whitespace !== runIsWhitespace) {
-      if (tallyPiece(text, runStart, index, tally) === 0) {
-        tally.shortRuns++;
-        tally.shortRunCharacters += index - runStart;
-      }
+      tally.shortRuns++;
+      tally.shortRunCharacters += tallyPiece(text, runStart, index, tally);
       runStart = index;
       runIsWhitespace = whitespace;
     }
@@ -250,9 +261,8 @@ class ParseCounter {
 
   comment(data: string): void {
     this.tally.textNodes++;
-    if (tallyPiece(data, 0, data.length, this.tally) === 0) {
-      this.tally.tagBytes += data.length + COMMENT_PUNCTUATION;
-    }
+    this.tally.tagBytes +=
+      tallyPiece(data, 0, data.length, this.tally) + COMMENT_PUNCTUATION;
     this.stopPastTheLimit();
   }
 
