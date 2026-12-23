@@ -2,5 +2,5 @@
   "id": "2026-12-23-connector-styled-html",
   "date": "2026-12-23",
   "type": "fix",
-  "title": "Cards made in Claude or ChatGPT and from Markdown files keep inline HTML styling like colors and font sizes"
+  "title": "Decks made in Claude or ChatGPT through the 2anki connector keep inline styling like colors and font sizes instead of showing the HTML as text"
 }

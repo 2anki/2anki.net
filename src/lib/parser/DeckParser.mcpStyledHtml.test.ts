@@ -63,4 +63,19 @@ describe('styled HTML in cards an MCP create_deck call sends (#5812)', () => {
     expect(card.back).not.toContain('<script');
     expect(card.back).toContain('&lt;script&gt;');
   });
+
+  it('keeps stray closing tags as text and keeps quoted font names', async () => {
+    const [card] = await parseCreateDeckCards([
+      {
+        front: 'Question',
+        back: '<span style="font-family:&quot;Arial&quot;; color:red">t</span> done</div></div>',
+      },
+    ]);
+
+    expect(card.back).toContain(
+      '<span style="font-family:&quot;Arial&quot;;color:red">t</span>'
+    );
+    expect(card.back).toContain('done&lt;/div&gt;&lt;/div&gt;');
+    expect(card.back).not.toContain('</div>');
+  });
 });

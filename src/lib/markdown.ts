@@ -2,6 +2,7 @@ import * as cheerio from 'cheerio';
 import { isTag } from 'domhandler';
 import MarkdownIt from 'markdown-it';
 import { sanitizeCardHtml } from '../services/ApkgPreviewService/sanitize';
+import connectorStyledTagsPlugin from './markdown/connectorStyledTags';
 import taskListsPlugin from './markdown/taskLists';
 import { isolateTablesFromText } from './markdown/isolateTables';
 
@@ -10,7 +11,9 @@ const md = new MarkdownIt({
   breaks: true,
   linkify: false,
   xhtmlOut: true,
-}).use(taskListsPlugin);
+})
+  .use(taskListsPlugin)
+  .use(connectorStyledTagsPlugin);
 
 const ASIDE_TAG_RE = /^<\/?aside[^>]*>\s*$/gim;
 
@@ -34,11 +37,13 @@ const CARD_SAFE_TAGS = new Set([
   'mark',
   'small',
 ]);
-const STYLED_TAGS = new Set(['div', 'p', 'span', 'pre']);
 
 const RENDERED_ELEMENTS = new Set([
   ...CARD_SAFE_TAGS,
-  ...STYLED_TAGS,
+  'div',
+  'p',
+  'span',
+  'pre',
   'a',
   'blockquote',
   'h1',
@@ -75,7 +80,7 @@ const attributeValue = (attributes: string, re: RegExp): string | null => {
 };
 
 const quoteAttribute = (value: string): string =>
-  `"${value.replaceAll('"', '&quot;')}"`;
+  `"${value.replaceAll('&', '&amp;').replaceAll('"', '&quot;')}"`;
 
 // markdown-it runs with html:false, so a raw <img> in a document arrives as
 // text and Anki shows the base64 of an inline image as a wall of characters
@@ -88,25 +93,12 @@ const rebuildImage = (attributes: string): string | null => {
   return `<img src=${quoteAttribute(src)}${altAttribute}>`;
 };
 
-const rebuildStyledTag = (
-  closing: boolean,
-  tag: string,
-  attributes: string
-): string | null => {
-  if (closing) return attributes.trim() ? null : `</${tag}>`;
-  if (attributes && !/^\s/.test(attributes)) return null;
-  const sanitized = sanitizeCardHtml(`<${tag}${attributes}></${tag}>`);
-  const openingTag = new RegExp(`^<${tag}(?:\\s[^>]*)?>`);
-  return openingTag.exec(sanitized)?.[0] ?? null;
-};
-
 const rebuildAllowedTag = (match: RegExpExecArray): string | null => {
   const [whole, closingSlash, rawName, attributes] = match;
   const closing = closingSlash === '/';
   const tag = rawName.toLowerCase();
   if (MARKUP_IN_ATTRIBUTE_RE.test(attributes)) return null;
   if (CARD_SAFE_TAGS.has(tag) && attributes === '') return whole;
-  if (STYLED_TAGS.has(tag)) return rebuildStyledTag(closing, tag, attributes);
   if (tag === 'img' && !closing) {
     return rebuildImage(attributes.replace(/\/$/, ''));
   }

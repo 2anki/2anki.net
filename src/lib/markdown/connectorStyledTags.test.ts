@@ -1,0 +1,151 @@
+import * as cheerio from 'cheerio';
+import { isTag } from 'domhandler';
+import { markdownToHTML, markdownToInlineHTML } from '../markdown';
+import { markConnectorStyledTags } from './connectorStyledTags';
+
+const connectorBlock = (input: string) =>
+  markdownToHTML(markConnectorStyledTags(input));
+const connectorInline = (input: string) =>
+  markdownToInlineHTML(markConnectorStyledTags(input));
+
+const elementNames = (html: string): string[] =>
+  cheerio
+    .load(
+      html,
+      null,
+      false
+    )('*')
+    .toArray()
+    .filter(isTag)
+    .map((element) => element.tagName.toLowerCase());
+
+const visibleText = (html: string): string =>
+  cheerio.load(html, null, false).root().text().trim();
+
+describe('styled tags a connector card sends (#5812)', () => {
+  it.each(['div', 'p', 'span', 'pre'])(
+    'restores a styled %s instead of escaping it into text',
+    (tag) => {
+      const result = connectorBlock(
+        `<${tag} style='color:red'>styled</${tag}>`
+      );
+      expect(result).toContain(`<${tag} style="color:red">styled</${tag}>`);
+      expect(result).not.toContain(`&lt;${tag}`);
+      expect(result).not.toContain(`&lt;/${tag}`);
+    }
+  );
+
+  it('restores a bare tag with no attributes', () => {
+    expect(connectorBlock('<div>plain</div>')).toBe('<div>plain</div>');
+  });
+
+  it('keeps class, dir and lang and drops event handlers and other attributes', () => {
+    const result = connectorBlock(
+      '<span class="hint" dir="rtl" lang="ar" id="x" onmouseover="alert(1)" style="color:red">t</span>'
+    );
+    expect(result).toContain(
+      '<span class="hint" dir="rtl" lang="ar" style="color:red">t</span>'
+    );
+    expect(result).not.toContain('onmouseover');
+    expect(result).not.toContain('id="x"');
+  });
+
+  it('drops an unquoted event handler', () => {
+    const result = connectorBlock('<div onclick=alert(1)>t</div>');
+    expect(result).toBe('<div>t</div>');
+  });
+
+  it('cannot break out of the style value into a new attribute', () => {
+    const result = connectorBlock(
+      '<span style=\'color:red" onclick="alert(1)\'>t</span>'
+    );
+    expect(result).toContain(
+      '<span style="color:red&quot; onclick=&quot;alert(1)">t</span>'
+    );
+    expect(result).not.toContain('onclick="');
+  });
+
+  it('keeps a quoted font name and the declarations after it', () => {
+    const result = connectorBlock(
+      '<span style="font-family:&quot;Arial&quot;; color:red">t</span>'
+    );
+    const span = cheerio.load(result, null, false)('span');
+    expect(span.attr('style')).toBe('font-family:"Arial";color:red');
+    expect(span.text()).toBe('t');
+  });
+
+  it('still escapes a script next to a styled tag', () => {
+    const result = connectorBlock(
+      '<div style="color:red">a</div><script>alert(1)</script>'
+    );
+    expect(result).toContain('<div style="color:red">a</div>');
+    expect(result).not.toContain('<script');
+    expect(result).toContain('&lt;script&gt;');
+  });
+
+  it('does not restore a tag that merely starts with an allowed name', () => {
+    const result = connectorBlock(
+      '<divider>a</divider><preview>b</preview><spanner>c</spanner>'
+    );
+    expect(result).not.toMatch(/<(divider|preview|spanner)/);
+    expect(result).toContain('&lt;divider&gt;');
+  });
+
+  it('keeps markup written inside inline code as text', () => {
+    const result = connectorBlock('Use `<div style="color:red">` here');
+    expect(result).toBe(
+      '<p>Use <code>&lt;div style=&quot;color:red&quot;&gt;</code> here</p>\n'
+    );
+  });
+
+  it('keeps markup written inside a fenced code block as text', () => {
+    const result = connectorBlock('```\n<span>x</span>\n```');
+    expect(result).toContain('&lt;span&gt;x&lt;/span&gt;');
+    expect(elementNames(result)).toEqual(['pre', 'code']);
+  });
+
+  it('restores styled tags in the inline (front) render too', () => {
+    expect(connectorInline('<span style="color:red">t</span>')).toBe(
+      '<span style="color:red">t</span>'
+    );
+  });
+
+  it('pairs tags across markdown emphasis in the same paragraph', () => {
+    const result = connectorBlock('<span style="color:red">**bold**</span>');
+    expect(result).toBe(
+      '<p><span style="color:red"><strong>bold</strong></span></p>\n'
+    );
+  });
+
+  it('unwraps a paragraph that only holds a styled block tag', () => {
+    const result = connectorBlock("<p style='font-size:22px'><b>Hi</b></p>");
+    expect(result).toBe('<p style="font-size:22px"><b>Hi</b></p>');
+  });
+});
+
+describe('unbalanced styled tags a connector card sends', () => {
+  it('keeps stray closing tags as text so they cannot close the card template', () => {
+    const result = connectorBlock('answer</div></div>');
+    expect(elementNames(result)).toEqual(['p']);
+    expect(visibleText(result)).toBe('answer</div></div>');
+  });
+
+  it('keeps an opening tag with no closing tag as text', () => {
+    const result = connectorBlock('<div style="color:red">open');
+    expect(elementNames(result)).toEqual(['p']);
+    expect(visibleText(result)).toBe('<div style="color:red">open');
+  });
+
+  it('keeps a misnested inner tag as text and restores the outer pair', () => {
+    const result = connectorBlock('<div><span>a</div>');
+    const $ = cheerio.load(result, null, false);
+    expect(elementNames(result)).toEqual(['div']);
+    expect($('div').text()).toBe('<span>a');
+  });
+
+  it('does not pair tags across paragraphs', () => {
+    const result = connectorBlock('<div>a\n\nb</div>');
+    expect(elementNames(result)).toEqual(['p', 'p']);
+    expect(visibleText(result)).toContain('<div>a');
+  });
+});
