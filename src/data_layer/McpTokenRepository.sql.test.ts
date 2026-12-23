@@ -62,16 +62,16 @@ describe('McpTokenRepository generated SQL', () => {
   });
 
   it.each(['mcp_access_tokens', 'mcp_refresh_tokens'] as const)(
-    'revokes only the unrevoked %s of one user and token family',
+    'revokes the unrevoked %s of one user in the token family or familyless on its client',
     (table) => {
       const { sql, bindings } = repository
-        .buildRevokeFamilyQuery(pg, table, 42, 'family-1', now)
+        .buildRevokeFamilyQuery(pg, table, 42, 'client-1', 'family-1', now)
         .toSQL();
 
       expect(sql).toBe(
-        `update "${table}" set "revoked_at" = ? where "user_id" = ? and "family_id" = ? and "revoked_at" is null`
+        `update "${table}" set "revoked_at" = ? where "user_id" = ? and ("family_id" = ? or ("family_id" is null and "client_id" = ?)) and "revoked_at" is null`
       );
-      expect(bindings).toEqual([now, 42, 'family-1']);
+      expect(bindings).toEqual([now, 42, 'family-1', 'client-1']);
     }
   );
 

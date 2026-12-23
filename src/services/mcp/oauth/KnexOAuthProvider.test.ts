@@ -129,7 +129,7 @@ class FakeTokenRepo implements IMcpTokenRepository {
   private id = 1;
   constructor(private readonly codeRepo: FakeCodeRepo) {}
   seedRefreshToken(
-    input: Omit<CreateTokenInput, 'family_id'> & { family_id?: string }
+    input: Omit<CreateTokenInput, 'family_id'> & { family_id?: string | null }
   ): void {
     this.refresh.set(input.token_hash, {
       id: this.id++,
@@ -207,13 +207,16 @@ class FakeTokenRepo implements IMcpTokenRepository {
       }
     }
   }
-  async revokeFamily(userId: number, familyId: string): Promise<void> {
+  async revokeFamily(
+    userId: number,
+    clientId: string,
+    familyId: string
+  ): Promise<void> {
     for (const token of [...this.access.values(), ...this.refresh.values()]) {
-      if (
-        token.user_id === userId &&
-        token.family_id === familyId &&
-        token.revoked_at == null
-      ) {
+      const inFamily =
+        token.family_id === familyId ||
+        (token.family_id == null && token.client_id === clientId);
+      if (token.user_id === userId && inFamily && token.revoked_at == null) {
         token.revoked_at = new Date();
       }
     }

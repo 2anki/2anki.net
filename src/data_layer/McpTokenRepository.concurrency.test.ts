@@ -229,7 +229,7 @@ const FAMILY = '6f1c2b8e-3d4a-4f5b-9c6d-7e8f9a0b1c2d';
       const outcome = await mintHeldBehind(
         (pair) =>
           tokens.rotateRefreshToken(previous.refresh.token_hash, pair, NOW),
-        () => tokens.revokeFamily(userId, FAMILY)
+        () => tokens.revokeFamily(userId, clientId, FAMILY)
       );
 
       expect(outcome.issued).toBe(true);
@@ -247,7 +247,7 @@ const FAMILY = '6f1c2b8e-3d4a-4f5b-9c6d-7e8f9a0b1c2d';
         },
       });
 
-      await tokens.revokeFamily(userId, FAMILY);
+      await tokens.revokeFamily(userId, clientId, FAMILY);
 
       expect(await liveTokenCount()).toBe(1);
       expect(
@@ -259,7 +259,7 @@ const FAMILY = '6f1c2b8e-3d4a-4f5b-9c6d-7e8f9a0b1c2d';
     it('a family revocation leaves the outstanding codes of that client redeemable', async () => {
       const codeId = await seedCode();
 
-      await tokens.revokeFamily(userId, FAMILY);
+      await tokens.revokeFamily(userId, clientId, FAMILY);
 
       expect(
         await tokens.redeemAuthorizationCode(codeId, pairFor('late'), NOW)

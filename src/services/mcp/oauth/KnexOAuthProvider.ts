@@ -581,7 +581,7 @@ export class KnexOAuthProvider implements OAuthServerProvider {
       stored.client_id,
       stored.user_id,
       nextScopes,
-      stored.family_id ?? crypto.randomUUID()
+      stored.family_id
     );
     const issued = await this.deps.tokenRepo.rotateRefreshToken(
       hashSecret(refreshToken),
@@ -601,8 +601,11 @@ export class KnexOAuthProvider implements OAuthServerProvider {
   // parties hold it, so the grant is revoked. A retry or a parallel refresh
   // from the same client lands within the grace window and is only refused,
   // which leaves the pair the first request received working. The grant is the
-  // token's family, every pair issued from one authorization code; a token
-  // issued before families existed has none, so its user and client stand in.
+  // token's family, every pair issued from one authorization code. A token
+  // with no family was issued before families existed, or rotated by a build
+  // that did not carry them, so its user and client stand in; a family's
+  // revocation also takes that client's familyless tokens, which may descend
+  // from it.
   private async answerRevokedRefreshToken(
     stored: StoredToken,
     revokedAt: Date
@@ -623,7 +626,11 @@ export class KnexOAuthProvider implements OAuthServerProvider {
         { grantType: 'refresh_token', revoked: 'user_client' }
       );
     } else {
-      await this.deps.tokenRepo.revokeFamily(stored.user_id, stored.family_id);
+      await this.deps.tokenRepo.revokeFamily(
+        stored.user_id,
+        stored.client_id,
+        stored.family_id
+      );
       console.warn(
         '[mcp-oauth] revoked refresh token presented again; revoked the grant',
         { grantType: 'refresh_token', revoked: 'family' }
@@ -731,7 +738,7 @@ export class KnexOAuthProvider implements OAuthServerProvider {
     clientId: string,
     userId: number,
     scopes: string[],
-    familyId: string
+    familyId: string | null
   ): { rows: NewTokenPair; tokens: OAuthTokens } {
     const accessToken = generateAccessToken();
     const refreshToken = generateRefreshToken();

@@ -20,10 +20,10 @@ exports.up = async (knex) => {
 // is the behaviour before this migration.
 exports.down = async (knex) => {
   await knex.raw("SET LOCAL lock_timeout = '3s'");
-  await knex.schema.alterTable('mcp_refresh_tokens', (table) => {
+  await knex.schema.alterTable('mcp_access_tokens', (table) => {
     table.dropColumn('family_id');
   });
-  await knex.schema.alterTable('mcp_access_tokens', (table) => {
+  await knex.schema.alterTable('mcp_refresh_tokens', (table) => {
     table.dropColumn('family_id');
   });
 };

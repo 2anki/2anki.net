@@ -9,7 +9,7 @@ export interface CreateTokenInput {
   scopes: string[];
   resource: string | null;
   expires_at: Date;
-  family_id: string;
+  family_id: string | null;
 }
 
 export interface NewTokenPair {
@@ -46,7 +46,11 @@ export interface IMcpTokenRepository {
   revokeAccessTokenByHash(tokenHash: string): Promise<void>;
   revokeRefreshTokenByHash(tokenHash: string): Promise<void>;
   revokeAllForUserClient(userId: number, clientId: string): Promise<void>;
-  revokeFamily(userId: number, familyId: string): Promise<void>;
+  revokeFamily(
+    userId: number,
+    clientId: string,
+    familyId: string
+  ): Promise<void>;
   deleteExpiredAccessTokens(now: Date): Promise<number>;
   deleteExpiredRefreshTokens(now: Date): Promise<number>;
 }
@@ -214,21 +218,40 @@ export class McpTokenRepository implements IMcpTokenRepository {
     queryable: Knex | Knex.Transaction,
     table: TokenTable,
     userId: number,
+    clientId: string,
     familyId: string,
     now: Date
   ) {
     return queryable(table)
-      .where({ user_id: userId, family_id: familyId })
+      .where({ user_id: userId })
+      .where((family) =>
+        family
+          .where({ family_id: familyId })
+          .orWhere((written) =>
+            written.whereNull('family_id').where({ client_id: clientId })
+          )
+      )
       .whereNull('revoked_at')
       .update({ revoked_at: now });
   }
 
-  revokeFamily(userId: number, familyId: string): Promise<void> {
+  revokeFamily(
+    userId: number,
+    clientId: string,
+    familyId: string
+  ): Promise<void> {
     return this.database.transaction(async (trx) => {
       await this.buildLockOwnerForRevocationQuery(trx, userId);
       const now = new Date();
       for (const table of [this.accessTable, this.refreshTable]) {
-        await this.buildRevokeFamilyQuery(trx, table, userId, familyId, now);
+        await this.buildRevokeFamilyQuery(
+          trx,
+          table,
+          userId,
+          clientId,
+          familyId,
+          now
+        );
       }
     });
   }
