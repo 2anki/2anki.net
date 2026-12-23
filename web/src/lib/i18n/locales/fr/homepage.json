@@ -1,22 +1,45 @@
 {
   "example": {
-    "label": "Un toggle Notion qui devient une carte Anki",
-    "pageTitle": "Membre supérieur : nerfs",
     "firstQuestion": "Quel nerf innerve le deltoïde ?",
     "secondQuestion": "Quel nerf est menacé en cas de fracture de la diaphyse humérale ?",
     "thirdQuestion": "Qu'innerve le nerf musculo-cutané ?",
-    "readStep": "2anki lit chaque toggle : le titre est le recto, le contenu est le verso.",
     "cardStep": "La carte dans Anki",
-    "deckName": "Anatomie::Membre supérieur",
+    "deckName": "Membre supérieur : nerfs",
     "answer": "Nerf axillaire",
     "answerDetail": "Racines C5 et C6. Menacé en cas de fracture du col chirurgical de l'humérus.",
-    "fileName": "Nerfs du membre supérieur",
     "fileLine_one": "{{name}}.apkg · {{count}} carte",
     "fileLine_other": "{{name}}.apkg · {{count}} cartes",
     "front": "Recto",
     "back": "Verso",
     "secondAnswer": "Nerf radial",
-    "thirdAnswer": "Les muscles fléchisseurs du bras"
+    "thirdAnswer": "Les muscles fléchisseurs du bras",
+    "heading": "Comment tes notes deviennent des cartes",
+    "tabs": "Exemples de notes",
+    "previous": "Carte précédente",
+    "next": "Carte suivante",
+    "notionHint": "Chaque bloc dépliant devient une carte. Le titre va au recto et le contenu au verso.",
+    "pdf": {
+      "name": "Physiologie cardiovasculaire",
+      "title": "Le cycle cardiaque",
+      "diastole": "Diastole",
+      "diastoleText": "Pendant la diastole ventriculaire, les ventricules se relâchent et se remplissent. Les valves mitrale et tricuspide sont ouvertes.",
+      "systole": "Systole",
+      "systoleText": "Pendant la systole ventriculaire, les ventricules se contractent. Les valves aortique et pulmonaire s’ouvrent dès que la pression ventriculaire dépasse la pression artérielle.",
+      "sounds": "Bruits du cœur",
+      "soundsText": "Le premier bruit du cœur correspond à la fermeture des valves mitrale et tricuspide. Le second correspond à la fermeture des valves aortique et pulmonaire.",
+      "hint": "Chaque titre devient une carte avec le texte qui le suit au verso."
+    },
+    "markdown": {
+      "name": "Conduction cardiaque",
+      "rate": "Qu’est-ce qui détermine la fréquence cardiaque ?",
+      "rateAnswer": "Le nœud sinusal.",
+      "delay": "Qu’est-ce qui ralentit l’influx entre les oreillettes et les ventricules ?",
+      "delayAnswer": "Le nœud atrioventriculaire.",
+      "spread": "Qu’est-ce qui propage l’influx dans les ventricules ?",
+      "spreadAnswer": "Les fibres de Purkinje.",
+      "hint": "Chaque titre ## devient une carte avec la ligne suivante au verso."
+    },
+    "position": "Carte {{current}} sur {{count}}"
   },
   "formats": {
     "heading": "Ce que tu peux déposer",
@@ -31,22 +54,9 @@
     "deck": "Déjà un paquet",
     "deckDetail": "Un .apkg est déjà un paquet, il n'y a donc rien à convertir. Ouvre-le dans Anki, ou <page>imprime-le en PDF</page>."
   },
-  "steps": {
-    "heading": "Comment une page devient un paquet",
-    "drop": {
-      "title": "Dépose tes notes"
-    },
-    "build": {
-      "title": "2anki crée les cartes"
-    },
-    "open": {
-      "title": "Ouvre le paquet dans Anki"
-    }
-  },
   "plans": {
-    "heading": "Ce qui est gratuit, et ce que payer ajoute",
-    "intro": "Convertir est gratuit. Payer lève la limite de cartes pour un jour, une semaine, un semestre ou au mois.",
-    "seePlans": "Voir les offres et les prix",
+    "heading": "Qu’est-ce qui est gratuit ?",
+    "seePlans": "Comparer les offres",
     "noAccount": "Sans compte",
     "freeAccount": "Compte gratuit",
     "passes": "Day, Week ou Semester Pass",
@@ -60,14 +70,15 @@
     "uploadSize": "Taille d'envoi",
     "aboutSize": "Environ {{size}}",
     "aiCredits": "Crédits IA",
-    "howYouPay": "Comment tu paies",
-    "payNothing": "Rien",
-    "payOnce": "Une fois, sans abonnement",
-    "paySubscription": "Un abonnement résiliable à tout moment",
-    "currencyNote": "Prix en USD. Le paiement peut être débité dans ta devise locale."
+    "currencyNote": "Prix en USD. Le paiement peut être débité dans ta devise locale.",
+    "conversionLabel": "cartes par conversion",
+    "monthLabel": "cartes par mois",
+    "more": "Besoin de plus de cartes ?",
+    "paid": "Choisis un Day, Week ou Semester Pass, ou abonne-toi à Pro au mois.",
+    "details": "Limites de cartes, de fichiers et de crédits IA"
   },
   "elsewhere": {
-    "heading": "Sur ton téléphone, ou dans ton chat IA",
+    "heading": "D’autres façons de créer des cartes",
     "appTitle": "Sur iPhone, iPad et Mac",
     "appLink": "Obtenir l'app",
     "connectorTitle": "Dans Claude ou ChatGPT",
@@ -79,7 +90,7 @@
     "connectorLink": "Le configurer dans Claude ou ChatGPT"
   },
   "faq": {
-    "heading": "Les premières questions qu'on nous pose",
+    "heading": "Avant de commencer",
     "accountQuestion": "Ai-je besoin d'un compte ?",
     "accountAnonymous_one": "Non. Dépose un fichier et télécharge le paquet, avec jusqu'à {{count}} carte par conversion.",
     "accountAnonymous_other": "Non. Dépose un fichier et télécharge le paquet, avec jusqu'à {{count}} cartes par conversion.",
@@ -93,12 +104,10 @@
     "typesAnswer": "Oui. 2anki crée des cartes simples, à trous, à réponse tapée et à choix multiple, et tu choisis l'apparence du recto et du verso dans les <page>options de carte</page>.",
     "cancelAnswer": "Oui, en un clic depuis ton compte. Les pass sont un paiement unique, il n'y a donc rien à résilier."
   },
-  "final": {
-    "body_one": "Sans compte, jusqu'à {{count}} carte par conversion.",
-    "body_other": "Sans compte, jusqu'à {{count}} cartes par conversion.",
-    "cta": "Convertir un fichier"
-  },
   "hero": {
-    "heading": "Crée des cartes Anki à partir de tes notes"
+    "title": "<notes>Tes notes</notes> <arrow>deviennent des</arrow> <result>cartes Anki</result>"
+  },
+  "links": {
+    "convert": "Convertir un fichier"
   }
 }

@@ -130,11 +130,19 @@ function stubPriceEndpoints(): Mock {
   return fetchMock;
 }
 
+function plansSection(): HTMLElement {
+  return screen.getByRole('region', { name: "What's free?" });
+}
+
 function plansTable(): HTMLElement {
-  const section = screen
-    .getByRole('heading', { name: 'What is free, and what paying adds' })
-    .closest('section');
-  if (section == null) throw new Error('plans section not rendered');
+  const section = plansSection();
+  const details = within(section)
+    .getByText('Card, upload, and AI credit limits')
+    .closest('details');
+  if (details == null) throw new Error('plan details not rendered');
+  act(() => {
+    details.open = true;
+  });
   return within(section).getByRole('table');
 }
 
@@ -177,7 +185,9 @@ describe('HomePage (anonymous)', () => {
 
   it('does not fire landing_page_viewed for a logged-in visitor', () => {
     renderHome(true);
-    expect(trackMock).not.toHaveBeenCalledWith('landing_page_viewed');
+    expect(
+      trackMock.mock.calls.filter(([name]) => name === 'landing_page_viewed')
+    ).toEqual([]);
   });
 
   it('gives a logged-in visitor no sample run on the home page', () => {
@@ -196,12 +206,18 @@ describe('HomePage (anonymous)', () => {
   it('renders one h1 that says what goes in and what comes out', () => {
     renderHome();
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
-    expect(
-      screen.getByRole('heading', {
-        level: 1,
-        name: 'Make Anki cards from your notes',
-      })
-    ).toBeInTheDocument();
+    const heading = screen.getByRole('heading', {
+      level: 1,
+      name: 'Your notes become Anki cards',
+    });
+    expect(heading).toBeInTheDocument();
+    expect(heading.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
+    expect(within(heading).getByText('become')).toBeInTheDocument();
+    expect(Array.from(heading.children, (child) => child.textContent)).toEqual([
+      'Your notes',
+      'become',
+      'Anki cards',
+    ]);
   });
 
   it('shows no decorative image and loads nothing from YouTube', () => {
@@ -211,9 +227,23 @@ describe('HomePage (anonymous)', () => {
     expect(container.innerHTML).not.toMatch(/youtube/i);
   });
 
-  it('renders the upload form drop zone', () => {
-    renderHome();
+  it('renders the upload form drop zone in the bar layout before the demo', () => {
+    const { container } = renderHome();
     expect(screen.getByText(/drop your files here/i)).toBeInTheDocument();
+
+    const panel = container.querySelector<HTMLElement>('#upload-panel-local');
+    const drop = container.querySelector<HTMLElement>('#home-drop');
+    if (panel == null || drop == null) {
+      throw new Error('drop panel not rendered');
+    }
+
+    expect(panel.className).toMatch(/dropZoneBar/);
+    expect(drop).toHaveAttribute('tabindex', '-1');
+    expect(drop).toContainElement(panel);
+    expect(
+      drop.compareDocumentPosition(screen.getByRole('tablist')) &
+        Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
   });
 
   it('offers a Try a sample action in the hero for visitors with no file', () => {
@@ -291,17 +321,21 @@ describe('HomePage (anonymous)', () => {
 
   it('draws the notes to card example without loading anything', () => {
     renderHome();
-    const figure = screen.getByRole('figure', {
-      name: 'A Notion toggle turning into an Anki card',
+    const demo = screen.getByRole('region', {
+      name: 'How your notes become cards',
+    });
+    const figure = within(demo).getByRole('figure', {
+      name: 'The card in Anki',
     });
 
-    expect(within(figure).getByText('The card in Anki')).toBeInTheDocument();
+    expect(figure).toBeInTheDocument();
     expect(
-      within(figure).getAllByText('Which nerve supplies the deltoid?')
+      within(demo).getAllByText('Which nerve supplies the deltoid?')
     ).toHaveLength(2);
     expect(
-      within(figure).getByText('Upper limb nerves.apkg · 3 cards')
+      within(demo).getByText('Upper limb: nerves.apkg · 3 cards')
     ).toBeInTheDocument();
+    expect(within(figure).getByText('Axillary nerve')).toBeInTheDocument();
   });
 
   it('records a card options click from the FAQ answer', () => {
@@ -348,7 +382,7 @@ describe('HomePage (anonymous)', () => {
       name: 'Made for what you study',
     });
     const faq = screen.getByRole('heading', {
-      name: 'Questions people ask first',
+      name: 'Before you start',
     });
 
     expect(
@@ -411,25 +445,22 @@ describe('HomePage (anonymous)', () => {
     ).toHaveAttribute('href', '/print/');
   });
 
-  it('renders the three how a page becomes a deck steps', () => {
+  it('shows three conversion examples and no study line under the preview', () => {
     renderHome();
-    const steps = screen
-      .getByRole('heading', { name: 'How a page becomes a deck' })
-      .closest('section');
-    if (steps == null) throw new Error('steps not rendered');
+    const demo = screen.getByRole('region', {
+      name: 'How your notes become cards',
+    });
 
     expect(
-      within(steps)
-        .getAllByRole('heading', { level: 3 })
-        .map((heading) => heading.textContent)
-    ).toEqual([
-      'Drop your notes',
-      '2anki builds the cards',
-      'Open the deck in Anki',
-    ]);
+      within(demo)
+        .getAllByRole('tab')
+        .map((button) => button.textContent)
+    ).toEqual(['Notion', 'PDF', 'Markdown']);
+
+    expect(within(demo).queryByText('Study the cards in Anki.')).toBeNull();
   });
 
-  it('points an iPhone visitor at the app under the open-the-deck step', () => {
+  it('points an iPhone visitor at the app under the demo', () => {
     const restoreDevice = mockDevice('iphone');
     try {
       renderHome();
@@ -437,6 +468,10 @@ describe('HomePage (anonymous)', () => {
         name: 'On iPhone or iPad? Build decks on your device with the 2anki app',
       });
       expect(link).toHaveAttribute('href', '/app/');
+      expect(
+        screen.getByRole('tabpanel').compareDocumentPosition(link) &
+          Node.DOCUMENT_POSITION_FOLLOWING
+      ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
       fireEvent.click(link);
       expect(trackMock).toHaveBeenCalledWith('home_native_app_link_clicked', {
         placement: 'home_study_step',
@@ -446,11 +481,10 @@ describe('HomePage (anonymous)', () => {
     }
   });
 
-  it('shows no app line under the steps on a Mac', () => {
+  it('shows no iOS app line under the demo on a Mac', () => {
     const restoreDevice = mockDevice('mac');
     try {
       renderHome();
-      expect(screen.getByText('Open the deck in Anki')).toBeInTheDocument();
       expect(screen.queryByText(/On iPhone or iPad\?/)).toBeNull();
     } finally {
       restoreDevice();
@@ -482,6 +516,13 @@ describe('HomePage (anonymous)', () => {
     ).toBeInTheDocument();
     expect(within(block).queryByText(/nothing is uploaded/i)).toBeNull();
     expect(within(block).queryByText(/free on the App Store/)).toBeNull();
+  });
+
+  it('links the connector setup instructions', () => {
+    renderHome();
+    expect(
+      screen.getByRole('link', { name: 'Set it up in Claude or ChatGPT' })
+    ).toHaveAttribute('href', '/documentation/start-here/use-in-claude/');
   });
 
   it('copies the connector URL', async () => {
@@ -526,7 +567,26 @@ describe('HomePage (anonymous)', () => {
     }
   });
 
-  it('fills the plans table from the card limits, the upload limits and the credit cells', () => {
+  it('shows both free card limits before opening the detailed comparison', () => {
+    renderHome();
+    const section = plansSection();
+    const anonymous = within(section).getByText(String(ANONYMOUS_CARD_CAP));
+    const free = within(section).getByText(String(FREE_MONTHLY_CARDS));
+
+    expect(anonymous).toBeVisible();
+    expect(free).toBeVisible();
+    expect(anonymous.parentElement).toHaveTextContent('cards per conversion');
+    expect(anonymous.parentElement).toHaveTextContent('No account');
+    expect(free.parentElement).toHaveTextContent('cards per month');
+    expect(free.parentElement).toHaveTextContent('Free account');
+    expect(
+      within(section).getByText(
+        'Choose a Day, Week, or Semester Pass, or subscribe to Pro by the month.'
+      )
+    ).toBeVisible();
+  });
+
+  it('fills plan details from the card limits, upload limits and credit cells', () => {
     renderHome();
     const table = plansTable();
     const row = (label: string) =>
@@ -565,11 +625,13 @@ describe('HomePage (anonymous)', () => {
         .getAllByRole('columnheader')
         .map((header) => header.textContent)
     ).toEqual([
-      'No account$0',
-      'Free account$0',
+      'No account',
+      'Free account',
       'Day, Week, or Semester Pass',
       'Pro',
     ]);
+
+    expect(plansSection()).not.toHaveTextContent(/\$\d/);
     expect(screen.queryByText(/^Prices in USD/)).toBeNull();
   });
 
@@ -585,6 +647,7 @@ describe('HomePage (anonymous)', () => {
       ).toEqual([]);
       expect(screen.queryByText('$8.99 a month or $72 a year')).toBeNull();
       expect(screen.queryByText('$6.10 · $12.10 · $29.10, once')).toBeNull();
+      expect(plansSection()).not.toHaveTextContent(/\$\d/);
       expect(
         trackMock.mock.calls.filter(([name]) => name === 'landing_page_viewed')
       ).toEqual([['landing_page_viewed', { path: '/' }]]);
@@ -615,6 +678,7 @@ describe('HomePage (anonymous)', () => {
         fetchMock.mock.calls.filter(([url]) => url === '/api/checkout/prices')
       ).toEqual([]);
       expect(screen.queryByText('$8.99 a month or $72 a year')).toBeNull();
+      expect(screen.queryByText('$6.10 · $12.10 · $29.10, once')).toBeNull();
     } finally {
       vi.mocked(getUserLocals).mockImplementation(
         async () => SIGNED_OUT_LOCALS
@@ -625,13 +689,13 @@ describe('HomePage (anonymous)', () => {
   it('shows the live pass and Pro prices once they arrive', async () => {
     stubPriceEndpoints();
     renderHome();
-    const table = plansTable();
+    const section = plansSection();
 
     expect(
-      await within(table).findByText('$6.10 · $12.10 · $29.10, once')
+      await within(section).findByText('$6.10 · $12.10 · $29.10, once')
     ).toBeInTheDocument();
     expect(
-      await within(table).findByText('$8.99 a month or $72 a year')
+      await within(section).findByText('$8.99 a month or $72 a year')
     ).toBeInTheDocument();
     expect(
       screen.getByText(
@@ -640,11 +704,12 @@ describe('HomePage (anonymous)', () => {
     ).toBeInTheDocument();
   });
 
-  it('links the plans table to the pricing page', () => {
+  it('links the plans section to the pricing page', () => {
     renderHome();
-    expect(
-      screen.getByRole('link', { name: 'See plans and prices' })
-    ).toHaveAttribute('href', '/pricing/');
+    expect(screen.getByRole('link', { name: 'Compare plans' })).toHaveAttribute(
+      'href',
+      '/pricing/'
+    );
   });
 
   it('answers the account question with the card limits', () => {
@@ -656,7 +721,7 @@ describe('HomePage (anonymous)', () => {
     ).toBeInTheDocument();
   });
 
-  it('sends the final call to action back to the drop panel', () => {
+  it('keeps the conversion link pointing back to the drop panel', () => {
     const { container } = renderHome();
     const cta = screen.getByRole('link', { name: 'Convert a file' });
 
@@ -769,7 +834,7 @@ describe('HomePage signed-out Claude checkbox', () => {
       expect(card).not.toHaveClass(giftCardStyles.card);
     });
 
-    it('puts the checkbox inside the drop panel, after the drop zone', async () => {
+    it('puts the checkbox inside the drop panel, after the drop zone and before the demo', async () => {
       const { container } = renderHome();
       const box = await findBox();
       const panel = container.querySelector('#home-drop');
@@ -781,6 +846,10 @@ describe('HomePage signed-out Claude checkbox', () => {
       expect(panel).toContainElement(box);
       expect(
         dropZone.compareDocumentPosition(box) & Node.DOCUMENT_POSITION_FOLLOWING
+      ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+      expect(
+        box.compareDocumentPosition(screen.getByRole('tablist')) &
+          Node.DOCUMENT_POSITION_FOLLOWING
       ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
     });
 
@@ -987,13 +1056,14 @@ describe('the home page drop zone', () => {
   });
 });
 
-describe('the home hero beside the one-column upload page', () => {
-  it('keeps the shared drop zone in its idle box with the sample row and the deletion line', () => {
+describe('the home hero and the shared upload page', () => {
+  it('keeps the shared drop zone in its idle bar with the sample row and deletion line', () => {
     const { container } = renderHome();
     const panel = container.querySelector<HTMLElement>('#upload-panel-local');
     if (panel == null) throw new Error('drop zone not rendered');
 
     expect(panel.className).toMatch(/dropZoneIdle/);
+    expect(panel.className).toMatch(/dropZoneBar/);
     expect(
       within(panel).getByRole('button', { name: 'Try a sample' })
     ).toBeInTheDocument();

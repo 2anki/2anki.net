@@ -1,16 +1,12 @@
 {
   "example": {
-    "label": "Toggle z Notion zamieniony w fiszkę Anki",
-    "pageTitle": "Kończyna górna: nerwy",
     "firstQuestion": "Który nerw unerwia mięsień naramienny?",
     "secondQuestion": "Który nerw jest zagrożony przy złamaniu trzonu kości ramiennej?",
     "thirdQuestion": "Co unerwia nerw mięśniowo-skórny?",
-    "readStep": "2anki czyta każdy toggle: tytuł to przód, a zawartość to tył.",
     "cardStep": "Fiszka w Anki",
-    "deckName": "Anatomia::Kończyna górna",
+    "deckName": "Kończyna górna: nerwy",
     "answer": "Nerw pachowy",
     "answerDetail": "Korzenie C5 i C6. Zagrożony przy złamaniu szyjki chirurgicznej kości ramiennej.",
-    "fileName": "Nerwy kończyny górnej",
     "fileLine_one": "{{name}}.apkg · {{count}} fiszka",
     "fileLine_few": "{{name}}.apkg · {{count}} fiszki",
     "fileLine_many": "{{name}}.apkg · {{count}} fiszek",
@@ -18,7 +14,34 @@
     "front": "Przód",
     "back": "Tył",
     "secondAnswer": "Nerw promieniowy",
-    "thirdAnswer": "Mięśnie zginacze ramienia"
+    "thirdAnswer": "Mięśnie zginacze ramienia",
+    "heading": "Jak z notatek powstają fiszki",
+    "tabs": "Przykładowe notatki",
+    "previous": "Poprzednia fiszka",
+    "next": "Następna fiszka",
+    "notionHint": "Z każdego rozwijanego bloku powstaje fiszka. Tytuł trafia na przód, a treść na tył.",
+    "pdf": {
+      "name": "Fizjologia układu krążenia",
+      "title": "Cykl pracy serca",
+      "diastole": "Rozkurcz",
+      "diastoleText": "Podczas rozkurczu komory serca rozluźniają się i wypełniają krwią. Zastawki mitralna i trójdzielna są otwarte.",
+      "systole": "Skurcz",
+      "systoleText": "Podczas skurczu komory serca kurczą się. Zastawki aortalna i płucna otwierają się, gdy ciśnienie w komorach przekracza ciśnienie w tętnicach.",
+      "sounds": "Tony serca",
+      "soundsText": "Pierwszy ton serca powstaje podczas zamykania zastawek mitralnej i trójdzielnej. Drugi powstaje podczas zamykania zastawek aortalnej i płucnej.",
+      "hint": "Z każdego nagłówka powstaje fiszka z tekstem spod nagłówka na odwrocie."
+    },
+    "markdown": {
+      "name": "Przewodzenie impulsów w sercu",
+      "rate": "Co wyznacza częstość pracy serca?",
+      "rateAnswer": "Węzeł zatokowo-przedsionkowy.",
+      "delay": "Co opóźnia przewodzenie impulsu między przedsionkami a komorami?",
+      "delayAnswer": "Węzeł przedsionkowo-komorowy.",
+      "spread": "Co rozprowadza impuls po komorach serca?",
+      "spreadAnswer": "Włókna Purkinjego.",
+      "hint": "Z każdego nagłówka ## powstaje fiszka z kolejnym wierszem na odwrocie."
+    },
+    "position": "Fiszka {{current}} z {{count}}"
   },
   "formats": {
     "heading": "Co możesz wgrać",
@@ -33,22 +56,9 @@
     "deck": "To już talia",
     "deckDetail": "Plik .apkg to już talia, więc nie ma czego konwertować. Otwórz go w Anki albo <page>wydrukuj jako PDF</page>."
   },
-  "steps": {
-    "heading": "Jak strona staje się talią",
-    "drop": {
-      "title": "Wgraj notatki"
-    },
-    "build": {
-      "title": "2anki tworzy fiszki"
-    },
-    "open": {
-      "title": "Otwórz talię w Anki"
-    }
-  },
   "plans": {
-    "heading": "Co jest darmowe, a co daje płatny plan",
-    "intro": "Konwersja jest darmowa. Płatność znosi limit fiszek na dzień, tydzień, semestr lub co miesiąc.",
-    "seePlans": "Zobacz plany i ceny",
+    "heading": "Co jest bezpłatne?",
+    "seePlans": "Porównaj plany",
     "noAccount": "Bez konta",
     "freeAccount": "Darmowe konto",
     "passes": "Day, Week lub Semester Pass",
@@ -62,14 +72,15 @@
     "uploadSize": "Rozmiar pliku",
     "aboutSize": "Około {{size}}",
     "aiCredits": "Kredyty AI",
-    "howYouPay": "Jak płacisz",
-    "payNothing": "Nic",
-    "payOnce": "Raz, bez subskrypcji",
-    "paySubscription": "Subskrypcja, którą anulujesz w każdej chwili",
-    "currencyNote": "Ceny w USD. Płatność może zostać pobrana w twojej lokalnej walucie."
+    "currencyNote": "Ceny w USD. Płatność może zostać pobrana w twojej lokalnej walucie.",
+    "conversionLabel": "fiszek na konwersję",
+    "monthLabel": "fiszek miesięcznie",
+    "more": "Potrzebujesz więcej fiszek?",
+    "paid": "Wybierz Day, Week lub Semester Pass albo miesięczną subskrypcję Pro.",
+    "details": "Limity fiszek, plików i kredytów AI"
   },
   "elsewhere": {
-    "heading": "Na telefonie albo w czacie z AI",
+    "heading": "Inne sposoby tworzenia fiszek",
     "appTitle": "Na iPhonie, iPadzie i Macu",
     "appLink": "Pobierz aplikację",
     "connectorTitle": "W Claude lub ChatGPT",
@@ -81,7 +92,7 @@
     "connectorLink": "Skonfiguruj w Claude lub ChatGPT"
   },
   "faq": {
-    "heading": "O co ludzie pytają najpierw",
+    "heading": "Zanim zaczniesz",
     "accountQuestion": "Czy potrzebuję konta?",
     "accountAnonymous_one": "Nie. Wgraj plik i pobierz talię, do {{count}} fiszki na konwersję.",
     "accountAnonymous_few": "Nie. Wgraj plik i pobierz talię, do {{count}} fiszek na konwersję.",
@@ -99,14 +110,10 @@
     "typesAnswer": "Tak. 2anki tworzy fiszki podstawowe, z lukami, z wpisywaną odpowiedzią i wielokrotnego wyboru, a w <page>opcjach kart</page> wybierasz wygląd przodu i tyłu.",
     "cancelAnswer": "Tak, jednym kliknięciem na koncie. Passy to jednorazowa płatność, więc nie ma czego anulować."
   },
-  "final": {
-    "body_one": "Bez konta do {{count}} fiszki na konwersję.",
-    "body_few": "Bez konta do {{count}} fiszek na konwersję.",
-    "body_many": "Bez konta do {{count}} fiszek na konwersję.",
-    "body_other": "Bez konta do {{count}} fiszki na konwersję.",
-    "cta": "Konwertuj plik"
-  },
   "hero": {
-    "heading": "Twórz fiszki Anki ze swoich notatek"
+    "title": "<notes>Twoje notatki</notes> <arrow>zmieniają się w</arrow> <result>fiszki Anki</result>"
+  },
+  "links": {
+    "convert": "Konwertuj plik"
   }
 }

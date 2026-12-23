@@ -236,6 +236,7 @@ interface UploadFormProps {
   onPassDeckStarted?: () => void;
   holdChosenFiles?: (files: File[]) => boolean;
   deckHeadingLevel?: 2 | 3;
+  zoneLayout?: 'panel' | 'bar';
 }
 
 const REJECTED_FALLBACK =
@@ -855,6 +856,7 @@ function UploadForm({
   onPassDeckStarted,
   holdChosenFiles,
   deckHeadingLevel = 2,
+  zoneLayout = 'panel',
 }: Readonly<UploadFormProps>) {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
@@ -3155,6 +3157,7 @@ function UploadForm({
   const zoneClassName = [
     formStyles.dropZone,
     idleDropZoneShown ? formStyles.dropZoneIdle : '',
+    idleDropZoneShown && zoneLayout === 'bar' ? formStyles.dropZoneBar : '',
     dropHover && zoneState === 'idle' ? formStyles.dropZoneActive : '',
     zoneState === 'converting' ? formStyles.dropZoneConverting : '',
     zoneState === 'success' ||

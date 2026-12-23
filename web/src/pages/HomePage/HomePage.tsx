@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
-import { useTranslation } from 'react-i18next';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { Trans, useTranslation } from 'react-i18next';
 import { Navigate } from 'react-router-dom';
 import UploadForm from '../UploadPage/components/UploadForm/UploadForm';
 import { AiGiftUploadCard } from '../UploadPage/components/AiGiftUploadCard/AiGiftUploadCard';
@@ -15,8 +15,7 @@ import { hasSessionHint } from '../../lib/sessionHint';
 import { saveValueInLocalStorage } from '../../lib/data_layer/saveValueInLocalStorage';
 import { AiChoice } from '../../components/AiChoice/AiChoice';
 import { useSignedOutGiftHelp } from '../../components/AiChoice/useSignedOutGiftHelp';
-import { ANONYMOUS_CARD_CAP } from '../LimitPage/LimitWall';
-import { HomeExample } from './HomeExample';
+import { HomeDemo } from './HomeDemo';
 import { HomeFormats } from './HomeFormats';
 import { HomePlans } from './HomePlans';
 import { HomeElsewhere } from './HomeElsewhere';
@@ -31,6 +30,27 @@ const DROP_PANEL_ID = 'home-drop';
 interface HomePageProps {
   setErrorMessage: ErrorHandlerType;
   isLoggedIn: boolean;
+}
+
+function HeroArrow({ children }: Readonly<{ children?: ReactNode }>) {
+  return (
+    <span className={styles.heroArrow}>
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 180 48"
+        fill="none"
+        focusable="false"
+      >
+        <path
+          d="M2 24h171M151 3l22 21-22 21"
+          stroke="currentColor"
+          strokeWidth="5"
+          strokeLinejoin="round"
+        />
+      </svg>
+      <span className={styles.srOnly}>{children}</span>
+    </span>
+  );
 }
 
 export function HomePage({
@@ -79,50 +99,55 @@ export function HomePage({
   return (
     <div className={styles.page}>
       <section className={styles.hero} aria-labelledby="home-hero-title">
-        <header className={styles.heroHeader}>
+        <div className={styles.heroHeader}>
           <h1 id="home-hero-title" className={styles.heroTitle}>
-            {t('hero.heading')}
+            <Trans
+              t={t}
+              i18nKey="hero.title"
+              components={{
+                notes: <span />,
+                arrow: <HeroArrow />,
+                result: <span />,
+              }}
+            />
           </h1>
           <p className={styles.heroSubtitle}>
             {t('common:home.hero.subtitle')}
           </p>
-        </header>
-        <div className={styles.heroGrid}>
-          <div id={DROP_PANEL_ID} className={styles.dropPanel} tabIndex={-1}>
-            <AiGiftUploadCard signedIn={false} aiChosen={aiOn} frame="host">
-              {(holdChosenFiles) => (
-                <UploadForm
-                  setErrorMessage={setErrorMessage}
-                  aiOn={aiOn}
-                  sample
-                  holdChosenFiles={holdChosenFiles}
-                />
-              )}
-            </AiGiftUploadCard>
-            <div className={styles.claudeChoice}>
-              {aiChoiceShown && (
-                <AiChoice
-                  aiOn={aiChoiceOn}
-                  onChange={setAi}
-                  giftHelp={giftHelp}
-                />
-              )}
-            </div>
-          </div>
-          <HomeExample />
         </div>
+        <div id={DROP_PANEL_ID} className={styles.dropPanel} tabIndex={-1}>
+          <AiGiftUploadCard signedIn={false} aiChosen={aiOn} frame="host">
+            {(holdChosenFiles) => (
+              <UploadForm
+                setErrorMessage={setErrorMessage}
+                aiOn={aiOn}
+                sample
+                holdChosenFiles={holdChosenFiles}
+                zoneLayout="bar"
+              />
+            )}
+          </AiGiftUploadCard>
+          <div className={styles.claudeChoice}>
+            {aiChoiceShown && (
+              <AiChoice
+                aiOn={aiChoiceOn}
+                onChange={setAi}
+                giftHelp={giftHelp}
+              />
+            )}
+          </div>
+        </div>
+        <HomeDemo />
       </section>
-      <HomeFormats />
-      <HomePlans pricesEnabled={signedOutKnown} />
-      <HomeElsewhere />
-      <HomeFaq />
-      <div className={`${styles.container} ${styles.returnRow}`}>
-        <a href={`#${DROP_PANEL_ID}`} className={styles.textLink}>
-          {t('final.cta')}
-        </a>
-        <p className={styles.returnNote}>
-          {t('final.body', { count: ANONYMOUS_CARD_CAP })}
-        </p>
+      <div className={styles.reference}>
+        <div className={`${styles.container} ${styles.referenceGrid}`}>
+          <HomeFormats />
+          <HomePlans pricesEnabled={signedOutKnown} />
+        </div>
+      </div>
+      <div className={`${styles.container} ${styles.more}`}>
+        <HomeElsewhere />
+        <HomeFaq />
       </div>
       <HomeLinks />
     </div>

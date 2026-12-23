@@ -1,4 +1,4 @@
-import { act, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import '@testing-library/jest-dom';
@@ -47,7 +47,7 @@ describe('HomePage in German', () => {
     expect(
       screen.getByRole('heading', {
         level: 1,
-        name: 'Anki-Karten aus deinen Notizen erstellen',
+        name: 'Deine Notizen werden zu Anki-Karten',
       })
     ).toBeInTheDocument();
   });
@@ -82,34 +82,83 @@ describe('HomePage in German', () => {
         .getAllByRole('heading', { level: 2 })
         .map((heading) => heading.textContent)
     ).toEqual([
-      'Wie aus einer Seite ein Stapel wird',
+      'Wie aus deinen Notizen Karten werden',
       'Was du hochladen kannst',
-      'Was kostenlos ist und was Bezahlen dazugibt',
-      'Auf dem Handy oder in deinem KI-Chat',
-      'Was Leute zuerst fragen',
+      'Was ist kostenlos?',
+      'Weitere Möglichkeiten, Karten zu erstellen',
+      'Bevor du anfängst',
       'Beliebte Konvertierungen',
       'Für dein Studium gemacht',
     ]);
   });
 
-  it('translates the plural file line in the drawn example', () => {
+  it('translates the plural file line and reuses the page title', () => {
     renderHome();
     expect(
-      screen.getByText('Nerven obere Extremität.apkg · 3 Karten')
+      screen.getByText('Obere Extremität: Nerven.apkg · 3 Karten')
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { name: 'Obere Extremität: Nerven' })
     ).toBeInTheDocument();
   });
 
-  it('translates the example table and its answers', () => {
+  it('translates the example card sides and every Notion answer', () => {
     renderHome();
+    const card = screen.getByRole('figure', { name: 'Die Karte in Anki' });
+    expect(within(card).getByText('Vorderseite')).toBeInTheDocument();
+    expect(within(card).getByText('Rückseite')).toBeInTheDocument();
+    expect(within(card).getByText('N. axillaris')).toBeInTheDocument();
+
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: 'Welcher Nerv ist bei einer Humerusschaftfraktur gefährdet?',
+      })
+    );
+    expect(within(card).getByText('Nervus radialis')).toBeInTheDocument();
+
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: 'Was versorgt der N. musculocutaneus?',
+      })
+    );
     expect(
-      screen.getByRole('columnheader', { name: 'Vorderseite' })
+      within(card).getByText('Die Beugemuskeln des Oberarms')
+    ).toBeInTheDocument();
+  });
+
+  it('translates the document examples and card navigation', () => {
+    renderHome();
+
+    expect(
+      screen.getByRole('tablist', { name: 'Beispielnotizen' })
+    ).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('tab', { name: 'PDF' }));
+    expect(
+      screen.getByText('Herz-Kreislauf-Physiologie.pdf')
     ).toBeInTheDocument();
     expect(
-      screen.getByRole('columnheader', { name: 'Rückseite' })
+      screen.getByText('Herz-Kreislauf-Physiologie.apkg · 3 Karten')
     ).toBeInTheDocument();
-    expect(screen.getByText('Nervus radialis')).toBeInTheDocument();
     expect(
-      screen.getByText('Die Beugemuskeln des Oberarms')
+      screen.getByRole('heading', { name: 'Der Herzzyklus' })
     ).toBeInTheDocument();
+    expect(screen.getByRole('figure')).toHaveTextContent('Diastole');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Nächste Karte' }));
+    expect(screen.getByRole('figure')).toHaveTextContent('Systole');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Vorherige Karte' }));
+    expect(screen.getByRole('figure')).toHaveTextContent('Diastole');
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Markdown' }));
+    expect(
+      screen.getByText('Erregungsleitung im Herzen.md')
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText('Erregungsleitung im Herzen.apkg · 3 Karten')
+    ).toBeInTheDocument();
+    expect(screen.getByRole('figure')).toHaveTextContent('Der Sinusknoten.');
+    expect(screen.getByText('Basic')).toBeInTheDocument();
   });
 });

@@ -255,6 +255,61 @@ describe('the idle drop zone', () => {
   );
 });
 
+describe('the bar layout of the idle drop zone', () => {
+  function renderBar() {
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    return render(
+      <MemoryRouter>
+        <QueryClientProvider client={queryClient}>
+          <UploadForm setErrorMessage={vi.fn()} zoneLayout="bar" />
+        </QueryClientProvider>
+      </MemoryRouter>
+    );
+  }
+
+  beforeEach(() => {
+    setLocals(null);
+  });
+
+  afterEach(() => {
+    vi.mocked(useUserLocals).mockReset();
+  });
+
+  it('keeps the panel layout when no layout is asked for', () => {
+    const { container } = renderUploadForm();
+
+    expect(localPanel(container).className).not.toMatch(/dropZoneBar/);
+  });
+
+  it('lays the idle zone out as a bar when asked', () => {
+    const { container } = renderBar();
+
+    expect(localPanel(container).className).toMatch(/dropZoneBar/);
+  });
+
+  it('keeps the input name, description and every idle line in the bar', () => {
+    const { container } = renderBar();
+    const panel = within(localPanel(container));
+
+    expect(fileInput(container)).toHaveAccessibleName(
+      'Drop your files here or Choose files'
+    );
+    expect(fileInput(container)).toHaveAccessibleDescription(FORMATS);
+    for (const line of [FORMATS, ALLOWANCE, FILES_DELETED, 'Choose files']) {
+      expect(panel.getByText(line)).toBeVisible();
+    }
+  });
+
+  it('lets the bar drop the panel height', () => {
+    const css = readFileSync(join(__dirname, 'UploadForm.module.css'), 'utf8');
+    const rule = /\.dropZoneBar\s*\{([^}]*)\}/.exec(css);
+
+    expect(rule?.[1]).toMatch(/min-height:\s*auto/);
+  });
+});
+
 describe('the drop zone strings in every locale', () => {
   const LOCALES = ['en', 'de', 'es', 'fr', 'it', 'ja', 'nl', 'pl', 'pt', 'ru'];
 

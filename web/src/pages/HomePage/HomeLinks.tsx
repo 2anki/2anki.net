@@ -23,6 +23,7 @@ const STUDY_LINKS = [
 
 export function HomeLinks() {
   const { t } = useTranslation();
+  const { t: tHome } = useTranslation('homepage');
   const popularHeading = t('home.popularConversions.heading');
   const studyHeading = t('home.studyLinks.heading');
 
@@ -31,9 +32,14 @@ export function HomeLinks() {
       <div className={`${styles.container} ${styles.links}`}>
         <div className={styles.linksTrust}>
           <TrustNote />
+          <a href="#home-drop" className={styles.textLink}>
+            {tHome('links.convert')}
+          </a>
         </div>
-        <nav className={styles.linkGroup} aria-label={popularHeading}>
-          <h2 className={styles.linkGroupTitle}>{popularHeading}</h2>
+        <nav className={styles.linkGroup} aria-labelledby="home-popular-title">
+          <h2 id="home-popular-title" className={styles.linkGroupTitle}>
+            {popularHeading}
+          </h2>
           <ul className={styles.linkList}>
             {POPULAR_CONVERSIONS.map((link) => (
               <li key={link.href}>
@@ -42,8 +48,10 @@ export function HomeLinks() {
             ))}
           </ul>
         </nav>
-        <nav className={styles.linkGroup} aria-label={studyHeading}>
-          <h2 className={styles.linkGroupTitle}>{studyHeading}</h2>
+        <nav className={styles.linkGroup} aria-labelledby="home-study-title">
+          <h2 id="home-study-title" className={styles.linkGroupTitle}>
+            {studyHeading}
+          </h2>
           <ul className={styles.linkList}>
             {STUDY_LINKS.map((link) => (
               <li key={link.href}>

@@ -1,22 +1,45 @@
 {
   "example": {
-    "label": "Un toggle di Notion che diventa una carta Anki",
-    "pageTitle": "Arto superiore: nervi",
     "firstQuestion": "Quale nervo innerva il deltoide?",
     "secondQuestion": "Quale nervo è a rischio in una frattura della diafisi omerale?",
     "thirdQuestion": "Cosa innerva il nervo muscolocutaneo?",
-    "readStep": "2anki legge ogni toggle: il titolo è il fronte, il contenuto è il retro.",
     "cardStep": "La carta in Anki",
-    "deckName": "Anatomia::Arto superiore",
+    "deckName": "Arto superiore: nervi",
     "answer": "Nervo ascellare",
     "answerDetail": "Radici C5 e C6. A rischio in una frattura del collo chirurgico dell'omero.",
-    "fileName": "Nervi dell'arto superiore",
     "fileLine_one": "{{name}}.apkg · {{count}} carta",
     "fileLine_other": "{{name}}.apkg · {{count}} carte",
     "front": "Fronte",
     "back": "Retro",
     "secondAnswer": "Nervo radiale",
-    "thirdAnswer": "I muscoli flessori del braccio"
+    "thirdAnswer": "I muscoli flessori del braccio",
+    "heading": "Come i tuoi appunti diventano schede",
+    "tabs": "Appunti di esempio",
+    "previous": "Scheda precedente",
+    "next": "Scheda successiva",
+    "notionHint": "Ogni blocco a scomparsa diventa una scheda. Il titolo va sul fronte e il contenuto sul retro.",
+    "pdf": {
+      "name": "Fisiologia cardiovascolare",
+      "title": "Il ciclo cardiaco",
+      "diastole": "Diastole",
+      "diastoleText": "Durante la diastole ventricolare, i ventricoli si rilassano e si riempiono. Le valvole mitrale e tricuspide sono aperte.",
+      "systole": "Sistole",
+      "systoleText": "Durante la sistole ventricolare, i ventricoli si contraggono. Le valvole aortica e polmonare si aprono quando la pressione ventricolare supera quella arteriosa.",
+      "sounds": "Toni cardiaci",
+      "soundsText": "Il primo tono cardiaco corrisponde alla chiusura delle valvole mitrale e tricuspide. Il secondo corrisponde alla chiusura delle valvole aortica e polmonare.",
+      "hint": "Ogni titolo diventa una scheda con il testo sottostante sul retro."
+    },
+    "markdown": {
+      "name": "Conduzione cardiaca",
+      "rate": "Che cosa determina la frequenza cardiaca?",
+      "rateAnswer": "Il nodo senoatriale.",
+      "delay": "Che cosa ritarda l’impulso tra gli atri e i ventricoli?",
+      "delayAnswer": "Il nodo atrioventricolare.",
+      "spread": "Che cosa diffonde l’impulso nei ventricoli?",
+      "spreadAnswer": "Le fibre di Purkinje.",
+      "hint": "Ogni titolo ## diventa una scheda con la riga sottostante sul retro."
+    },
+    "position": "Scheda {{current}} di {{count}}"
   },
   "formats": {
     "heading": "Cosa puoi caricare",
@@ -31,22 +54,9 @@
     "deck": "Già un mazzo",
     "deckDetail": "Un .apkg è già un mazzo, quindi non c'è niente da convertire. Aprilo in Anki, oppure <page>stampalo come PDF</page>."
   },
-  "steps": {
-    "heading": "Come una pagina diventa un mazzo",
-    "drop": {
-      "title": "Carica i tuoi appunti"
-    },
-    "build": {
-      "title": "2anki crea le carte"
-    },
-    "open": {
-      "title": "Apri il mazzo in Anki"
-    }
-  },
   "plans": {
-    "heading": "Cosa è gratis e cosa aggiunge pagare",
-    "intro": "Convertire è gratis. Pagare toglie il limite di carte per un giorno, una settimana, un semestre o ogni mese.",
-    "seePlans": "Vedi piani e prezzi",
+    "heading": "Cosa è gratis?",
+    "seePlans": "Confronta i piani",
     "noAccount": "Senza account",
     "freeAccount": "Account gratuito",
     "passes": "Day, Week o Semester Pass",
@@ -60,14 +70,15 @@
     "uploadSize": "Dimensione caricamento",
     "aboutSize": "Circa {{size}}",
     "aiCredits": "Crediti IA",
-    "howYouPay": "Come paghi",
-    "payNothing": "Niente",
-    "payOnce": "Una volta, nessun abbonamento",
-    "paySubscription": "Un abbonamento che puoi annullare quando vuoi",
-    "currencyNote": "Prezzi in USD. Il pagamento può essere addebitato nella tua valuta locale."
+    "currencyNote": "Prezzi in USD. Il pagamento può essere addebitato nella tua valuta locale.",
+    "conversionLabel": "schede per conversione",
+    "monthLabel": "schede al mese",
+    "more": "Ti servono più schede?",
+    "paid": "Scegli un Day, Week o Semester Pass oppure abbonati a Pro con pagamento mensile.",
+    "details": "Limiti per schede, caricamenti e crediti IA"
   },
   "elsewhere": {
-    "heading": "Sul telefono, o dentro la tua chat IA",
+    "heading": "Altri modi per creare schede",
     "appTitle": "Su iPhone, iPad e Mac",
     "appLink": "Scarica l'app",
     "connectorTitle": "In Claude o ChatGPT",
@@ -79,7 +90,7 @@
     "connectorLink": "Configuralo in Claude o ChatGPT"
   },
   "faq": {
-    "heading": "Le prime cose che ci chiedono",
+    "heading": "Prima di iniziare",
     "accountQuestion": "Mi serve un account?",
     "accountAnonymous_one": "No. Carica un file e scarica il mazzo, con fino a {{count}} carta per conversione.",
     "accountAnonymous_other": "No. Carica un file e scarica il mazzo, con fino a {{count}} carte per conversione.",
@@ -93,12 +104,10 @@
     "typesAnswer": "Sì. 2anki crea carte base, cloze, a risposta digitata e a scelta multipla, e nelle <page>opzioni carta</page> scegli come appaiono fronte e retro.",
     "cancelAnswer": "Sì, con un clic dal tuo account. I pass sono un pagamento unico, quindi non c'è niente da annullare."
   },
-  "final": {
-    "body_one": "Senza account, fino a {{count}} carta per conversione.",
-    "body_other": "Senza account, fino a {{count}} carte per conversione.",
-    "cta": "Converti un file"
-  },
   "hero": {
-    "heading": "Crea carte Anki dai tuoi appunti"
+    "title": "<notes>I tuoi appunti</notes> <arrow>diventano</arrow> <result>schede Anki</result>"
+  },
+  "links": {
+    "convert": "Converti un file"
   }
 }

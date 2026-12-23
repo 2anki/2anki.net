@@ -1,22 +1,45 @@
 {
   "example": {
-    "label": "Een Notion-toggle die een Anki-kaart wordt",
-    "pageTitle": "Bovenste extremiteit: zenuwen",
     "firstQuestion": "Welke zenuw innerveert de deltaspier?",
     "secondQuestion": "Welke zenuw is kwetsbaar bij een humerusschachtfractuur?",
     "thirdQuestion": "Wat innerveert de nervus musculocutaneus?",
-    "readStep": "2anki leest elke toggle: de titel is de voorkant, de inhoud de achterkant.",
     "cardStep": "De kaart in Anki",
-    "deckName": "Anatomie::Bovenste extremiteit",
+    "deckName": "Bovenste extremiteit: zenuwen",
     "answer": "Nervus axillaris",
     "answerDetail": "Wortels C5 en C6. Kwetsbaar bij een fractuur van het collum chirurgicum van de humerus.",
-    "fileName": "Zenuwen bovenste extremiteit",
     "fileLine_one": "{{name}}.apkg · {{count}} kaart",
     "fileLine_other": "{{name}}.apkg · {{count}} kaarten",
     "front": "Voorkant",
     "back": "Achterkant",
     "secondAnswer": "Nervus radialis",
-    "thirdAnswer": "De buigspieren van de bovenarm"
+    "thirdAnswer": "De buigspieren van de bovenarm",
+    "heading": "Hoe je notities kaarten worden",
+    "tabs": "Voorbeeldnotities",
+    "previous": "Vorige kaart",
+    "next": "Volgende kaart",
+    "notionHint": "Elk uitklapblok wordt een kaart. De titel komt op de voorkant en de inhoud op de achterkant.",
+    "pdf": {
+      "name": "Cardiovasculaire fysiologie",
+      "title": "De hartcyclus",
+      "diastole": "Diastole",
+      "diastoleText": "Tijdens de ventriculaire diastole ontspannen de kamers zich en vullen ze zich met bloed. De mitralisklep en de tricuspidalisklep staan open.",
+      "systole": "Systole",
+      "systoleText": "Tijdens de ventriculaire systole trekken de kamers samen. De aortaklep en de pulmonalisklep gaan open zodra de kamerdruk hoger is dan de arteriële druk.",
+      "sounds": "Harttonen",
+      "soundsText": "De eerste harttoon ontstaat door het sluiten van de mitralisklep en de tricuspidalisklep. De tweede ontstaat door het sluiten van de aortaklep en de pulmonalisklep.",
+      "hint": "Elke kop wordt een kaart met de tekst eronder op de achterkant."
+    },
+    "markdown": {
+      "name": "Prikkelgeleiding in het hart",
+      "rate": "Wat bepaalt de hartfrequentie?",
+      "rateAnswer": "De sinusknoop.",
+      "delay": "Wat vertraagt de prikkel tussen de boezems en de kamers?",
+      "delayAnswer": "De AV-knoop.",
+      "spread": "Wat verspreidt de prikkel door de kamers?",
+      "spreadAnswer": "De purkinjevezels.",
+      "hint": "Elke kop met ## wordt een kaart met de regel eronder op de achterkant."
+    },
+    "position": "Kaart {{current}} van {{count}}"
   },
   "formats": {
     "heading": "Wat je kunt uploaden",
@@ -31,22 +54,9 @@
     "deck": "Al een deck",
     "deckDetail": "Een .apkg is al een deck, dus er is niets om te converteren. Open het in Anki, of <page>druk het af als PDF</page>."
   },
-  "steps": {
-    "heading": "Hoe een pagina een deck wordt",
-    "drop": {
-      "title": "Upload je aantekeningen"
-    },
-    "build": {
-      "title": "2anki maakt de kaarten"
-    },
-    "open": {
-      "title": "Open het deck in Anki"
-    }
-  },
   "plans": {
-    "heading": "Wat gratis is, en wat betalen toevoegt",
-    "intro": "Converteren is gratis. Betalen heft de kaartlimiet op voor een dag, een week, een semester of per maand.",
-    "seePlans": "Bekijk abonnementen en prijzen",
+    "heading": "Wat is gratis?",
+    "seePlans": "Abonnementen vergelijken",
     "noAccount": "Zonder account",
     "freeAccount": "Gratis account",
     "passes": "Day, Week of Semester Pass",
@@ -60,14 +70,15 @@
     "uploadSize": "Uploadgrootte",
     "aboutSize": "Ongeveer {{size}}",
     "aiCredits": "AI-credits",
-    "howYouPay": "Hoe je betaalt",
-    "payNothing": "Niets",
-    "payOnce": "Eenmalig, geen abonnement",
-    "paySubscription": "Een abonnement dat je altijd kunt opzeggen",
-    "currencyNote": "Prijzen in USD. Bij het afrekenen kan in je lokale valuta worden betaald."
+    "currencyNote": "Prijzen in USD. Bij het afrekenen kan in je lokale valuta worden betaald.",
+    "conversionLabel": "kaarten per conversie",
+    "monthLabel": "kaarten per maand",
+    "more": "Meer kaarten nodig?",
+    "paid": "Kies een Day, Week of Semester Pass of neem een maandabonnement op Pro.",
+    "details": "Limieten voor kaarten, uploads en AI-tegoed"
   },
   "elsewhere": {
-    "heading": "Op je telefoon, of in je AI-chat",
+    "heading": "Andere manieren om kaarten te maken",
     "appTitle": "Op iPhone, iPad en Mac",
     "appLink": "Download de app",
     "connectorTitle": "In Claude of ChatGPT",
@@ -79,7 +90,7 @@
     "connectorLink": "Stel het in voor Claude of ChatGPT"
   },
   "faq": {
-    "heading": "Wat mensen eerst vragen",
+    "heading": "Voordat je begint",
     "accountQuestion": "Heb ik een account nodig?",
     "accountAnonymous_one": "Nee. Upload een bestand en download het deck, met tot {{count}} kaart per conversie.",
     "accountAnonymous_other": "Nee. Upload een bestand en download het deck, met tot {{count}} kaarten per conversie.",
@@ -93,12 +104,10 @@
     "typesAnswer": "Ja. 2anki maakt basis-, cloze-, typ-het-antwoord- en meerkeuzekaarten, en in de <page>kaartopties</page> kies je hoe de voor- en achterkant eruitzien.",
     "cancelAnswer": "Ja, met één klik vanuit je account. Passes zijn een eenmalige betaling, dus er valt niets op te zeggen."
   },
-  "final": {
-    "body_one": "Zonder account tot {{count}} kaart per conversie.",
-    "body_other": "Zonder account tot {{count}} kaarten per conversie.",
-    "cta": "Bestand converteren"
-  },
   "hero": {
-    "heading": "Maak Anki-kaarten van je aantekeningen"
+    "title": "<notes>Je notities</notes> <arrow>worden</arrow> <result>Anki-kaarten</result>"
+  },
+  "links": {
+    "convert": "Bestand converteren"
   }
 }

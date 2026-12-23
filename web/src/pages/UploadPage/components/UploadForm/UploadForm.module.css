@@ -1102,6 +1102,62 @@
   }
 }
 
+.dropZoneBar {
+  border-style: solid;
+  border-width: 1px;
+  min-height: auto;
+  max-width: none;
+  padding: 1.25rem 1.5rem;
+  border-radius: var(--radius-md);
+  box-shadow: none;
+}
+
+.dropZoneBar .iconTile {
+  display: none;
+}
+
+.dropZoneBar .idleContent {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 1rem;
+  row-gap: 0.5rem;
+}
+
+.dropZoneBar .dropText {
+  order: 1;
+  font-size: var(--text-base);
+  font-weight: var(--font-medium);
+  color: var(--color-text-secondary);
+}
+
+.dropZoneBar .formatsLine,
+.dropZoneBar .finePrint,
+.dropZoneBar .sampleRow {
+  order: 2;
+  flex-basis: 100%;
+}
+
+.dropZoneBar .sampleRow,
+.dropZoneBar .sampleRow ~ .finePrint {
+  order: 3;
+  flex-basis: auto;
+}
+
+.dropZoneBar .sampleButton {
+  padding-inline: 0;
+}
+
+@media (max-width: 600px) {
+  .dropZoneBar .chooseButton {
+    flex-basis: 100%;
+  }
+
+  .dropZoneBar {
+    padding: 1rem;
+  }
+}
+
 /* ── Locked PDF state ── */
 
 .dropZoneLocked {

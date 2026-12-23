@@ -1,22 +1,45 @@
 {
   "example": {
-    "label": "A Notion toggle turning into an Anki card",
-    "pageTitle": "Upper limb: nerves",
     "firstQuestion": "Which nerve supplies the deltoid?",
     "secondQuestion": "Which nerve is at risk in a midshaft humerus fracture?",
     "thirdQuestion": "What does the musculocutaneous nerve supply?",
-    "readStep": "2anki reads each toggle: the title is the front, what is inside is the back.",
     "cardStep": "The card in Anki",
-    "deckName": "Anatomy::Upper limb",
+    "deckName": "Upper limb: nerves",
     "answer": "Axillary nerve",
     "answerDetail": "Roots C5 and C6. At risk in a fracture of the surgical neck of the humerus.",
-    "fileName": "Upper limb nerves",
     "fileLine_one": "{{name}}.apkg · {{count}} card",
     "fileLine_other": "{{name}}.apkg · {{count}} cards",
     "front": "Front",
     "back": "Back",
     "secondAnswer": "Radial nerve",
-    "thirdAnswer": "The flexor muscles of the upper arm"
+    "thirdAnswer": "The flexor muscles of the upper arm",
+    "heading": "How your notes become cards",
+    "tabs": "Example notes",
+    "previous": "Previous card",
+    "next": "Next card",
+    "notionHint": "Each toggle becomes a card: the title is the front, what is inside is the back.",
+    "pdf": {
+      "name": "Cardiovascular physiology",
+      "title": "The cardiac cycle",
+      "diastole": "Diastole",
+      "diastoleText": "During ventricular diastole the ventricles relax and fill. The mitral and tricuspid valves are open.",
+      "systole": "Systole",
+      "systoleText": "During ventricular systole the ventricles contract. The aortic and pulmonary valves open once ventricular pressure exceeds arterial pressure.",
+      "sounds": "Heart sounds",
+      "soundsText": "The first heart sound is the closure of the mitral and tricuspid valves. The second is the closure of the aortic and pulmonary valves.",
+      "hint": "Each heading becomes a card, with the text under it on the back."
+    },
+    "markdown": {
+      "name": "Cardiac conduction",
+      "rate": "What sets the heart rate?",
+      "rateAnswer": "The SA node.",
+      "delay": "What delays the impulse between atria and ventricles?",
+      "delayAnswer": "The AV node.",
+      "spread": "What spreads the impulse through the ventricles?",
+      "spreadAnswer": "The Purkinje fibres.",
+      "hint": "Each ## heading becomes a card, with the line under it on the back."
+    },
+    "position": "Card {{current}} of {{count}}"
   },
   "formats": {
     "heading": "What you can drop in",
@@ -31,22 +54,9 @@
     "deck": "Already a deck",
     "deckDetail": "An .apkg is already a deck, so there is nothing to convert. Open it in Anki, or <page>print it as a PDF</page>."
   },
-  "steps": {
-    "heading": "How a page becomes a deck",
-    "drop": {
-      "title": "Drop your notes"
-    },
-    "build": {
-      "title": "2anki builds the cards"
-    },
-    "open": {
-      "title": "Open the deck in Anki"
-    }
-  },
   "plans": {
-    "heading": "What is free, and what paying adds",
-    "intro": "Converting is free. Paying lifts the card limit for a day, a week, a semester, or by the month.",
-    "seePlans": "See plans and prices",
+    "heading": "What's free?",
+    "seePlans": "Compare plans",
     "noAccount": "No account",
     "freeAccount": "Free account",
     "passes": "Day, Week, or Semester Pass",
@@ -60,14 +70,15 @@
     "uploadSize": "Upload size",
     "aboutSize": "About {{size}}",
     "aiCredits": "AI credits",
-    "howYouPay": "How you pay",
-    "payNothing": "Nothing",
-    "payOnce": "Once, no subscription",
-    "paySubscription": "A subscription you can cancel anytime",
-    "currencyNote": "Prices in USD. Checkout can charge in your local currency."
+    "currencyNote": "Prices in USD. Checkout can charge in your local currency.",
+    "conversionLabel": "cards per conversion",
+    "monthLabel": "cards per month",
+    "more": "Need more cards?",
+    "paid": "Choose a Day, Week, or Semester Pass, or subscribe to Pro by the month.",
+    "details": "Card, upload, and AI credit limits"
   },
   "elsewhere": {
-    "heading": "On your phone, or inside your AI chat",
+    "heading": "Other ways to make cards",
     "appTitle": "On iPhone, iPad, and Mac",
     "appLink": "Get the app",
     "connectorTitle": "In Claude or ChatGPT",
@@ -79,7 +90,7 @@
     "connectorLink": "Set it up in Claude or ChatGPT"
   },
   "faq": {
-    "heading": "Questions people ask first",
+    "heading": "Before you start",
     "accountQuestion": "Do I need an account?",
     "accountAnonymous_one": "No. Drop a file and download the deck, with up to {{count}} card per conversion.",
     "accountAnonymous_other": "No. Drop a file and download the deck, with up to {{count}} cards per conversion.",
@@ -93,12 +104,10 @@
     "typesAnswer": "Yes. 2anki makes basic, cloze, typed answer, and multiple choice cards, and you can pick how the front and back look in <page>card options</page>.",
     "cancelAnswer": "Yes, in one click from your account. Passes are one payment, so there is nothing to cancel."
   },
-  "final": {
-    "body_one": "No account needed for up to {{count}} card per conversion.",
-    "body_other": "No account needed for up to {{count}} cards per conversion.",
-    "cta": "Convert a file"
-  },
   "hero": {
-    "heading": "Make Anki cards from your notes"
+    "title": "<notes>Your notes</notes> <arrow>become</arrow> <result>Anki cards</result>"
+  },
+  "links": {
+    "convert": "Convert a file"
   }
 }

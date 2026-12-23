@@ -1,22 +1,45 @@
 {
   "example": {
-    "label": "Ein Notion-Toggle wird zu einer Anki-Karte",
-    "pageTitle": "Obere Extremität: Nerven",
     "firstQuestion": "Welcher Nerv versorgt den M. deltoideus?",
     "secondQuestion": "Welcher Nerv ist bei einer Humerusschaftfraktur gefährdet?",
     "thirdQuestion": "Was versorgt der N. musculocutaneus?",
-    "readStep": "2anki liest jedes Toggle: Der Titel ist die Vorderseite, der Inhalt die Rückseite.",
     "cardStep": "Die Karte in Anki",
-    "deckName": "Anatomie::Obere Extremität",
+    "deckName": "Obere Extremität: Nerven",
     "answer": "N. axillaris",
     "answerDetail": "Wurzeln C5 und C6. Gefährdet bei einer Fraktur des Collum chirurgicum des Humerus.",
-    "fileName": "Nerven obere Extremität",
     "fileLine_one": "{{name}}.apkg · {{count}} Karte",
     "fileLine_other": "{{name}}.apkg · {{count}} Karten",
     "front": "Vorderseite",
     "back": "Rückseite",
     "secondAnswer": "Nervus radialis",
-    "thirdAnswer": "Die Beugemuskeln des Oberarms"
+    "thirdAnswer": "Die Beugemuskeln des Oberarms",
+    "heading": "Wie aus deinen Notizen Karten werden",
+    "tabs": "Beispielnotizen",
+    "previous": "Vorherige Karte",
+    "next": "Nächste Karte",
+    "notionHint": "Jedes Toggle wird zu einer Karte. Der Titel steht vorne, der Inhalt hinten.",
+    "pdf": {
+      "name": "Herz-Kreislauf-Physiologie",
+      "title": "Der Herzzyklus",
+      "diastole": "Diastole",
+      "diastoleText": "Während der Ventrikeldiastole entspannen sich die Herzkammern und füllen sich mit Blut. Mitral- und Trikuspidalklappe sind geöffnet.",
+      "systole": "Systole",
+      "systoleText": "Während der Ventrikelsystole ziehen sich die Herzkammern zusammen. Aorten- und Pulmonalklappe öffnen sich, sobald der Kammerdruck den jeweiligen Arteriendruck übersteigt.",
+      "sounds": "Herztöne",
+      "soundsText": "Der erste Herzton entsteht beim Schließen der Mitral- und Trikuspidalklappe. Der zweite entsteht beim Schließen der Aorten- und Pulmonalklappe.",
+      "hint": "Jede Überschrift wird zu einer Karte. Der Text darunter steht auf der Rückseite."
+    },
+    "markdown": {
+      "name": "Erregungsleitung im Herzen",
+      "rate": "Was bestimmt die Herzfrequenz?",
+      "rateAnswer": "Der Sinusknoten.",
+      "delay": "Was verzögert die Erregung zwischen Vorhöfen und Herzkammern?",
+      "delayAnswer": "Der AV-Knoten.",
+      "spread": "Was verteilt die Erregung in den Herzkammern?",
+      "spreadAnswer": "Die Purkinje-Fasern.",
+      "hint": "Jede ##-Überschrift wird zu einer Karte. Die Zeile darunter steht auf der Rückseite."
+    },
+    "position": "Karte {{current}} von {{count}}"
   },
   "formats": {
     "heading": "Was du hochladen kannst",
@@ -31,22 +54,9 @@
     "deck": "Schon ein Stapel",
     "deckDetail": "Eine .apkg ist schon ein Stapel, es gibt also nichts umzuwandeln. Öffne sie in Anki oder <page>druck sie als PDF</page>."
   },
-  "steps": {
-    "heading": "Wie aus einer Seite ein Stapel wird",
-    "drop": {
-      "title": "Notizen hochladen"
-    },
-    "build": {
-      "title": "2anki baut die Karten"
-    },
-    "open": {
-      "title": "Stapel in Anki öffnen"
-    }
-  },
   "plans": {
-    "heading": "Was kostenlos ist und was Bezahlen dazugibt",
-    "intro": "Umwandeln ist kostenlos. Bezahlen hebt das Kartenlimit auf, für einen Tag, eine Woche, ein Semester oder monatlich.",
-    "seePlans": "Pläne und Preise ansehen",
+    "heading": "Was ist kostenlos?",
+    "seePlans": "Pläne vergleichen",
     "noAccount": "Ohne Konto",
     "freeAccount": "Kostenloses Konto",
     "passes": "Day, Week oder Semester Pass",
@@ -60,14 +70,15 @@
     "uploadSize": "Upload-Größe",
     "aboutSize": "Etwa {{size}}",
     "aiCredits": "KI-Credits",
-    "howYouPay": "Wie du zahlst",
-    "payNothing": "Gar nicht",
-    "payOnce": "Einmal, kein Abo",
-    "paySubscription": "Ein Abo, jederzeit kündbar",
-    "currencyNote": "Preise in USD. Beim Bezahlen kann in deiner Landeswährung abgerechnet werden."
+    "currencyNote": "Preise in USD. Beim Bezahlen kann in deiner Landeswährung abgerechnet werden.",
+    "conversionLabel": "Karten pro Umwandlung",
+    "monthLabel": "Karten pro Monat",
+    "more": "Brauchst du mehr Karten?",
+    "paid": "Wähle einen Day, Week oder Semester Pass oder schließe ein monatliches Pro-Abo ab.",
+    "details": "Limits für Karten, Uploads und KI-Credits"
   },
   "elsewhere": {
-    "heading": "Auf dem Handy oder in deinem KI-Chat",
+    "heading": "Weitere Möglichkeiten, Karten zu erstellen",
     "appTitle": "Auf iPhone, iPad und Mac",
     "appLink": "App holen",
     "connectorTitle": "In Claude oder ChatGPT",
@@ -79,7 +90,7 @@
     "connectorLink": "In Claude oder ChatGPT einrichten"
   },
   "faq": {
-    "heading": "Was Leute zuerst fragen",
+    "heading": "Bevor du anfängst",
     "accountQuestion": "Brauche ich ein Konto?",
     "accountAnonymous_one": "Nein. Lade eine Datei hoch und den Stapel herunter, mit bis zu {{count}} Karte pro Umwandlung.",
     "accountAnonymous_other": "Nein. Lade eine Datei hoch und den Stapel herunter, mit bis zu {{count}} Karten pro Umwandlung.",
@@ -93,12 +104,10 @@
     "typesAnswer": "Ja. 2anki macht Basis-, Lückentext-, Eingabe- und Multiple-Choice-Karten, und in den <page>Kartenoptionen</page> legst du fest, wie Vorder- und Rückseite aussehen.",
     "cancelAnswer": "Ja, mit einem Klick in deinem Konto. Pässe sind eine einmalige Zahlung, da gibt es nichts zu kündigen."
   },
-  "final": {
-    "body_one": "Ohne Konto bis zu {{count}} Karte pro Umwandlung.",
-    "body_other": "Ohne Konto bis zu {{count}} Karten pro Umwandlung.",
-    "cta": "Datei umwandeln"
-  },
   "hero": {
-    "heading": "Anki-Karten aus deinen Notizen erstellen"
+    "title": "<notes>Deine Notizen</notes> <arrow>werden zu</arrow> <result>Anki-Karten</result>"
+  },
+  "links": {
+    "convert": "Datei umwandeln"
   }
 }

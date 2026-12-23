@@ -1,21 +1,44 @@
 {
   "example": {
-    "label": "Notion のトグルが Anki のカードになる例",
-    "pageTitle": "上肢：神経",
     "firstQuestion": "三角筋を支配する神経は？",
     "secondQuestion": "上腕骨骨幹部骨折で損傷のおそれがある神経は？",
     "thirdQuestion": "筋皮神経が支配するのは？",
-    "readStep": "2anki は各トグルを読み取ります。タイトルが表面、中身が裏面です。",
     "cardStep": "Anki のカード",
-    "deckName": "解剖学::上肢",
+    "deckName": "上肢の神経",
     "answer": "腋窩神経",
     "answerDetail": "C5 と C6 の神経根。上腕骨外科頸骨折で損傷のおそれがあります。",
-    "fileName": "上肢の神経",
     "fileLine_other": "{{name}}.apkg · {{count}} 枚のカード",
     "front": "表面",
     "back": "裏面",
     "secondAnswer": "橈骨神経",
-    "thirdAnswer": "上腕の屈筋群"
+    "thirdAnswer": "上腕の屈筋群",
+    "heading": "ノートからカードができるまで",
+    "tabs": "ノートの例",
+    "previous": "前のカード",
+    "next": "次のカード",
+    "notionHint": "各トグルがカードになります。タイトルが表面、中身が裏面です。",
+    "pdf": {
+      "name": "心血管生理学",
+      "title": "心周期",
+      "diastole": "拡張期",
+      "diastoleText": "心室拡張期には心室が弛緩し、血液で満たされる。僧帽弁と三尖弁は開いている。",
+      "systole": "収縮期",
+      "systoleText": "心室収縮期には心室が収縮する。心室内圧が動脈圧を上回ると、大動脈弁と肺動脈弁が開く。",
+      "sounds": "心音",
+      "soundsText": "第1心音は僧帽弁と三尖弁の閉鎖によって生じる。第2心音は大動脈弁と肺動脈弁の閉鎖によって生じる。",
+      "hint": "各見出しがカードになり、その下の文章が裏面に入ります。"
+    },
+    "markdown": {
+      "name": "心臓の刺激伝導",
+      "rate": "心拍数を決めるのは何か？",
+      "rateAnswer": "洞房結節。",
+      "delay": "心房と心室の間で刺激の伝導を遅らせるのは何か？",
+      "delayAnswer": "房室結節。",
+      "spread": "心室全体に刺激を伝えるのは何か？",
+      "spreadAnswer": "プルキンエ線維。",
+      "hint": "各 ## 見出しがカードになり、その下の行が裏面に入ります。"
+    },
+    "position": "{{count}}枚中{{current}}枚目のカード"
   },
   "formats": {
     "heading": "アップロードできるもの",
@@ -30,22 +53,9 @@
     "deck": "すでにデッキのもの",
     "deckDetail": ".apkg はすでにデッキなので、変換するものはありません。Anki で開くか、<page>PDF として印刷</page>してください。"
   },
-  "steps": {
-    "heading": "ページがデッキになるまで",
-    "drop": {
-      "title": "ノートをアップロード"
-    },
-    "build": {
-      "title": "2anki がカードを作成"
-    },
-    "open": {
-      "title": "Anki でデッキを開く"
-    }
-  },
   "plans": {
-    "heading": "無料でできること、有料で増えること",
-    "intro": "変換は無料です。有料にすると、1 日、1 週間、1 学期、または毎月の単位でカードの上限がなくなります。",
-    "seePlans": "プランと料金を見る",
+    "heading": "無料でできること",
+    "seePlans": "プランを比較",
     "noAccount": "アカウントなし",
     "freeAccount": "無料アカウント",
     "passes": "Day、Week、Semester Pass",
@@ -59,14 +69,15 @@
     "uploadSize": "アップロードサイズ",
     "aboutSize": "約 {{size}}",
     "aiCredits": "AI クレジット",
-    "howYouPay": "支払い方法",
-    "payNothing": "なし",
-    "payOnce": "1 回のみ、サブスクリプションなし",
-    "paySubscription": "いつでも解約できるサブスクリプション",
-    "currencyNote": "価格は USD です。決済では現地通貨で請求される場合があります。"
+    "currencyNote": "価格は USD です。決済では現地通貨で請求される場合があります。",
+    "conversionLabel": "枚まで、1回の変換につき",
+    "monthLabel": "枚まで、月あたり",
+    "more": "もっとカードを作りたい場合",
+    "paid": "Day、Week、Semester Passのいずれか、または月払いのProを選べます。",
+    "details": "カード枚数、ファイル容量、AIクレジットの上限"
   },
   "elsewhere": {
-    "heading": "スマートフォンで、または AI チャットの中で",
+    "heading": "ほかのカード作成方法",
     "appTitle": "iPhone、iPad、Mac で",
     "appLink": "アプリを入手",
     "connectorTitle": "Claude や ChatGPT で",
@@ -78,7 +89,7 @@
     "connectorLink": "Claude や ChatGPT で設定する"
   },
   "faq": {
-    "heading": "よくある質問",
+    "heading": "始める前に",
     "accountQuestion": "アカウントは必要ですか？",
     "accountAnonymous_other": "いいえ。ファイルをアップロードしてデッキをダウンロードできます。1 回の変換につき {{count}} 枚までです。",
     "accountFree_other": "無料アカウントでは月 {{count}} 枚まで作れます。",
@@ -90,11 +101,10 @@
     "typesAnswer": "はい。2anki は基本、穴埋め、入力式、多肢選択のカードを作れます。表面と裏面の見た目は<page>カードのオプション</page>で選べます。",
     "cancelAnswer": "はい、アカウントからワンクリックで解約できます。パスは 1 回払いなので、解約するものはありません。"
   },
-  "final": {
-    "body_other": "アカウントなしでも、1 回の変換につき {{count}} 枚まで作れます。",
-    "cta": "ファイルを変換"
-  },
   "hero": {
-    "heading": "ノートから Anki カードを作成"
+    "title": "<notes>ノート</notes><arrow>から作る</arrow><result>Ankiカード</result>"
+  },
+  "links": {
+    "convert": "ファイルを変換"
   }
 }
