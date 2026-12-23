@@ -2,6 +2,7 @@ import { vi } from 'vitest';
 
 import NotionAPIWrapper from './NotionAPIWrapper';
 import { notionBlockChildrenFetcherFactory } from '../ankify/notionBlockChildrenFetcher';
+import { notionTokenCooldowns } from './helpers/notionTokenCooldown';
 
 const PAGE_IDS = Array.from(
   { length: 6 },
@@ -81,6 +82,7 @@ describe('NotionAPIWrapper shares a 429 cooldown across calls on one token', () 
   it('sends no request while the cooldown runs, so one 429 stays one 429 for N later calls', async () => {
     const notion = stubNotionThatRateLimitsOnce(30);
     const api = new NotionAPIWrapper('shared-token', '1');
+    api.inConversion = true;
     const first = api.getPage(PAGE_IDS[0]);
     await vi.advanceTimersByTimeAsync(10);
 
@@ -95,14 +97,16 @@ describe('NotionAPIWrapper shares a 429 cooldown across calls on one token', () 
     expect(notion.refusalsFor('shared-token')).toBe(1);
   });
 
-  it('holds a second wrapper built from the same token', async () => {
+  it('holds a second conversion wrapper built from the same token', async () => {
     const notion = stubNotionThatRateLimitsOnce(30);
     const conversion = new NotionAPIWrapper('shared-token', '1');
-    const preview = new NotionAPIWrapper('shared-token', '1');
+    const second = new NotionAPIWrapper('shared-token', '1');
+    conversion.inConversion = true;
+    second.inConversion = true;
     const first = conversion.getPage(PAGE_IDS[0]);
     await vi.advanceTimersByTimeAsync(10);
 
-    const settled = Promise.allSettled([first, preview.getPage(PAGE_IDS[1])]);
+    const settled = Promise.allSettled([first, second.getPage(PAGE_IDS[1])]);
     await vi.advanceTimersByTimeAsync(120_000);
     const results = await settled;
 
@@ -113,9 +117,33 @@ describe('NotionAPIWrapper shares a 429 cooldown across calls on one token', () 
     expect(notion.refusalsFor('shared-token')).toBe(1);
   });
 
-  it('holds the Auto Sync block fetcher on the token a conversion was refused on', async () => {
-    const notion = stubNotionThatRateLimitsOnce(30);
+  it('holds a picker read on a held token for at most 5 seconds before it sends', async () => {
+    stubNotionThatRateLimitsOnce(30);
     const conversion = new NotionAPIWrapper('shared-token', '1');
+    conversion.inConversion = true;
+    const first = conversion.getPage(PAGE_IDS[0]);
+    await vi.advanceTimersByTimeAsync(10);
+    const fetchMock = vi.mocked(fetch);
+    const callsBefore = fetchMock.mock.calls.length;
+
+    const picker = new NotionAPIWrapper('shared-token', '1');
+    const read = picker.getPage(PAGE_IDS[1]);
+    const settled = Promise.allSettled([first, read]);
+    await vi.advanceTimersByTimeAsync(4_999);
+    const callsAt4999 = fetchMock.mock.calls.length;
+    await vi.advanceTimersByTimeAsync(1);
+    const callsAt5000 = fetchMock.mock.calls.length;
+    await vi.advanceTimersByTimeAsync(120_000);
+    await settled;
+
+    expect(callsAt4999).toBe(callsBefore);
+    expect(callsAt5000).toBe(callsBefore + 1);
+  });
+
+  it('holds the Auto Sync block fetcher on the token a conversion was refused on', async () => {
+    const notion = stubNotionThatRateLimitsOnce(4);
+    const conversion = new NotionAPIWrapper('shared-token', '1');
+    conversion.inConversion = true;
     const first = conversion.getPage(PAGE_IDS[0]);
     await vi.advanceTimersByTimeAsync(10);
 
@@ -129,6 +157,37 @@ describe('NotionAPIWrapper shares a 429 cooldown across calls on one token', () 
       'fulfilled',
     ]);
     expect(notion.refusalsFor('shared-token')).toBe(1);
+  });
+
+  it('bounds the Auto Sync block fetch on a held token at 5 seconds, so the next subscription in the tick is not stuck behind it', async () => {
+    stubNotionThatRateLimitsOnce(30, 'nobody');
+    const fetchMock = vi.mocked(fetch);
+    notionTokenCooldowns.forToken('hot-token').holdFor(60_000, '[conversion]');
+    const start = Date.now();
+    const sentAt: Array<[string, number]> = [];
+    fetchMock.mockImplementation(async (_input, init) => {
+      sentAt.push([authorizationOf(init), Date.now() - start]);
+      return json({
+        object: 'list',
+        results: [],
+        next_cursor: null,
+        has_more: false,
+        type: 'block',
+        block: {},
+      });
+    });
+
+    const tick = (async () => {
+      await notionBlockChildrenFetcherFactory('hot-token')(PAGE_IDS[0]);
+      await notionBlockChildrenFetcherFactory('next-token')(PAGE_IDS[1]);
+    })();
+    await vi.advanceTimersByTimeAsync(120_000);
+    await tick;
+
+    expect(sentAt).toEqual([
+      ['Bearer hot-token', 5_000],
+      ['Bearer next-token', 5_000],
+    ]);
   });
 
   it('does not hold calls made with another token', async () => {

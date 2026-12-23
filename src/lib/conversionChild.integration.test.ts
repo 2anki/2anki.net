@@ -13,6 +13,7 @@ import {
   ConversionTimedOutError,
   isConversionOutOfMemoryError,
 } from './workerTermination';
+import { NotionTokenCooldowns } from '../services/NotionService/helpers/notionTokenCooldown';
 
 vi.setConfig({ testTimeout: 60_000 });
 
@@ -184,5 +185,62 @@ describe('conversion child process-group kill', () => {
 
     const reaped = await waitUntil(() => !isAlive(grandchildPid), 8_000);
     expect(reaped).toBe(true);
+  });
+});
+
+describe('Notion 429 holds across conversion children (real fork)', () => {
+  let pool: ConversionProcessPool;
+  let parentCooldowns: NotionTokenCooldowns;
+
+  beforeAll(() => {
+    parentCooldowns = new NotionTokenCooldowns();
+    pool = makeRealPool(2, [], { notionCooldowns: parentCooldowns });
+    pool.start();
+  });
+
+  afterAll(async () => {
+    await pool.shutdown(5_000);
+  });
+
+  async function remainingInEachChild(token: string) {
+    const answers = (await Promise.all([
+      pool.runTask({ type: 'notion-remaining', token }),
+      pool.runTask({ type: 'notion-remaining', token }),
+    ])) as Array<{ pid: number; remainingMs: number }>;
+    return answers;
+  }
+
+  it('holds the parent and every other child when one child meets a 429', async () => {
+    await Promise.all([
+      pool.runTask({ type: 'notion-hold', token: 'child-token', ms: 30_000 }),
+      pool.runTask({ type: 'echo', value: 'keeps a second child up' }),
+    ]);
+
+    const answers = await remainingInEachChild('child-token');
+
+    expect(
+      parentCooldowns.forToken('child-token').remainingMs()
+    ).toBeGreaterThan(20_000);
+    expect(new Set(answers.map((answer) => answer.pid)).size).toBe(2);
+    for (const answer of answers) {
+      expect(answer.remainingMs).toBeGreaterThan(20_000);
+    }
+  });
+
+  it('holds every child when a read in the parent meets a 429', async () => {
+    parentCooldowns.forToken('parent-token').holdFor(30_000, '[test]');
+
+    const answers = await remainingInEachChild('parent-token');
+
+    expect(new Set(answers.map((answer) => answer.pid)).size).toBe(2);
+    for (const answer of answers) {
+      expect(answer.remainingMs).toBeGreaterThan(20_000);
+    }
+  });
+
+  it('leaves other tokens free in every child', async () => {
+    const answers = await remainingInEachChild('untouched-token');
+
+    expect(answers.map((answer) => answer.remainingMs)).toEqual([0, 0]);
   });
 });

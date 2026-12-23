@@ -1,5 +1,6 @@
 import { spawn } from 'node:child_process';
 import { startChild } from '../../lib/conversionChildRuntime';
+import { notionTokenCooldowns } from '../../services/NotionService/helpers/notionTokenCooldown';
 
 // A real forked child used by conversionChild.integration.test.ts to exercise
 // the scheduler's handling of actual processes — serialization round-trips,
@@ -12,6 +13,8 @@ interface FixturePayload {
   value?: unknown;
   steps?: string[];
   bytes?: number;
+  token?: string;
+  ms?: number;
 }
 
 async function handle(
@@ -51,9 +54,19 @@ async function handle(
       grandchild.unref();
       return grandchild.pid;
     }
+    case 'notion-hold':
+      notionTokenCooldowns
+        .forToken(task.token)
+        .holdFor(task.ms ?? 0, '[fixture]');
+      return undefined;
+    case 'notion-remaining':
+      return {
+        pid: process.pid,
+        remainingMs: notionTokenCooldowns.forToken(task.token).remainingMs(),
+      };
     default:
       throw new Error(`fixture: unknown task type ${task.type}`);
   }
 }
 
-startChild({ handle });
+startChild({ handle, notionCooldowns: notionTokenCooldowns });

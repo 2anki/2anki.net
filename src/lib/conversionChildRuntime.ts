@@ -4,6 +4,7 @@ import {
   ParentToChildMessage,
   serializeTaskError,
 } from './conversionChildProtocol';
+import type { NotionTokenCooldowns } from '../services/NotionService/helpers/notionTokenCooldown';
 
 export const CHILD_HEARTBEAT_INTERVAL_MS = 15_000;
 
@@ -22,6 +23,7 @@ export interface ChildRuntimeDeps {
   // Drains the events sink and destroys the DB pool before the child exits, so a
   // billable usage row is never lost and no connection is stranded.
   onRetire?: () => Promise<void>;
+  notionCooldowns?: NotionTokenCooldowns;
   proc?: NodeJS.Process;
   heartbeatIntervalMs?: number;
   setIntervalFn?: (cb: () => void, ms: number) => IntervalHandle;
@@ -110,8 +112,16 @@ export function startChild(deps: ChildRuntimeDeps): void {
     }
   };
 
+  deps.notionCooldowns?.onHold((hold) => {
+    send({ kind: 'notion-hold', key: hold.key, deadline: hold.deadline });
+  });
+
   proc.on('message', (raw: unknown) => {
     const message = raw as ParentToChildMessage;
+    if (message?.kind === 'notion-hold') {
+      deps.notionCooldowns?.applyRelayedHold(message);
+      return;
+    }
     if (message?.kind === 'retire') {
       void gracefulExit(0);
       return;

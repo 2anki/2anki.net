@@ -76,6 +76,7 @@ export interface GetBlockParams {
 const CONVERSION_RATE_LIMIT_RETRY: WithRetryOptions = {
   rateLimitMaxAttempts: 5,
   retryAfterMaxMs: 60_000,
+  cooldownMaxWaitMs: 60_000,
 };
 
 class NotionAPIWrapper {
