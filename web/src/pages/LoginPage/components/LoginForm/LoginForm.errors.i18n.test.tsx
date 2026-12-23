@@ -16,7 +16,7 @@ vi.mock('../../../../lib/backend/get2ankiApi', () => ({
 }));
 
 const WRONG_CREDENTIALS = {
-  en: 'Wrong email or password. Try again, reset your password or send a login link.',
+  en: 'Wrong email or password. Try again, reset your password, or send a login link.',
   de: 'Falsche E-Mail oder falsches Passwort. Versuch es erneut, setz dein Passwort zurück oder lass dir einen Anmeldelink senden.',
   ja: 'メールアドレスまたはパスワードが正しくありません。もう一度お試しいただくか、パスワードをリセットするか、ログインリンクを送信してください。',
 };

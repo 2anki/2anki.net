@@ -561,7 +561,7 @@ describe('LoginForm', () => {
 
     const alert = await screen.findByRole('alert');
     expect(alert).toHaveTextContent(
-      'Wrong email or password. Try again, reset your password or send a login link.'
+      'Wrong email or password. Try again, reset your password, or send a login link.'
     );
     expect(alert).toHaveAttribute('id', 'login-error');
     expect(screen.getByRole('button', { name: 'Log in' })).toHaveAttribute(

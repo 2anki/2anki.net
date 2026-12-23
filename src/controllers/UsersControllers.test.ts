@@ -2465,7 +2465,6 @@ describe('UsersController.login — Notion-aware redirect', () => {
       comparePasswordYielding: matchesEarlierPassword(),
       confirmSessionPassword: vi.fn().mockResolvedValue({
         kept: false,
-        currentPassword: retiredPassword('$2b$12$stored'),
       }),
     });
     const res = buildLoginRes();

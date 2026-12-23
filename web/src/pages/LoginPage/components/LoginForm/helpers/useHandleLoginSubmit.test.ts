@@ -222,14 +222,14 @@ describe('useHandleLoginSubmit wrong-password hints', () => {
     'says only wrong email or password when an older server sends the hint %s',
     async (hint) => {
       await expect(submitWithHint(hint)).resolves.toBe(
-        'Wrong email or password. Try again, reset your password or send a login link.'
+        'Wrong email or password. Try again, reset your password, or send a login link.'
       );
     }
   );
 
   it('says only wrong email or password without a hint', async () => {
     await expect(submitWithHint()).resolves.toBe(
-      'Wrong email or password. Try again, reset your password or send a login link.'
+      'Wrong email or password. Try again, reset your password, or send a login link.'
     );
   });
 });

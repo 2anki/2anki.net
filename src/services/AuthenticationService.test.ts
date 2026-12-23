@@ -2069,7 +2069,7 @@ describe('confirmSessionPassword', () => {
 
     await expect(
       service.confirmSessionPassword('just-created', '7', 'compared-hash')
-    ).resolves.toEqual({ kept: false, currentPassword: 'replaced-hash' });
+    ).resolves.toEqual({ kept: false });
 
     await expect(tokens()).resolves.toEqual(['other-device']);
   });
@@ -2079,7 +2079,7 @@ describe('confirmSessionPassword', () => {
 
     await expect(
       service.confirmSessionPassword('just-created', '7', 'compared-hash')
-    ).resolves.toEqual({ kept: false, currentPassword: undefined });
+    ).resolves.toEqual({ kept: false });
 
     await expect(tokens()).resolves.toEqual(['other-device']);
   });

@@ -22,9 +22,9 @@ export const en: EmailStrings = {
   },
   magicLinkSignInNotes: {
     google:
-      'This account was created with Google and has no password. Next time, choose Sign in with Google or ask for another link.',
+      'This account was created with Google and has no password. Next time, choose "Sign in with Google" or ask for another link.',
     passwordRetired:
-      'If you had set a password, it stopped working when this email address was confirmed. To use a password again, choose Forgot your password? on the login page.',
+      'If you had set a password, it stopped working when this email address was confirmed. To use a password again, choose "Forgot your password?" on the login page.',
   },
   deckReady: {
     subject: 'Your «{{filename}}» deck is ready',

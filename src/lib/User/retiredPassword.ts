@@ -1,5 +1,8 @@
 const RETIRED_PASSWORD_PREFIX = 'retired:';
 
+// Passwords set before bcryptjs 3 (May 2026) are stored as $2a$ and still work.
+const BCRYPT_HASH = /^\$2[aby]\$/;
+
 export type SignInNote = 'passwordRetired' | 'google';
 
 export function retiredPassword(
@@ -14,7 +17,7 @@ export function isRetiredPassword(stored: unknown): stored is string {
   );
 }
 
-export function earlierHashOf(retired: string): string {
+function earlierHashOf(retired: string): string {
   return retired.slice(RETIRED_PASSWORD_PREFIX.length);
 }
 
@@ -25,7 +28,7 @@ export function signInNoteFor(stored: unknown): SignInNote | undefined {
   if (typeof set !== 'string' || set.length === 0) {
     return undefined;
   }
-  if (!set.startsWith('$2b$')) {
+  if (!BCRYPT_HASH.test(set)) {
     return 'google';
   }
   return isRetiredPassword(stored) ? 'passwordRetired' : undefined;

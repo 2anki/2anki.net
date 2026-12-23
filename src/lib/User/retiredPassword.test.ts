@@ -38,7 +38,13 @@ describe('retiredPassword', () => {
 describe('signInNoteFor', () => {
   it.each([
     ['a bcrypt hash', earlierHash, undefined],
+    ['a bcrypt hash from before May 2026', '$2a$12$stored', undefined],
     ['a retired password', retiredPassword(earlierHash), 'passwordRetired'],
+    [
+      'a retired password from before May 2026',
+      retiredPassword('$2a$12$earlier'),
+      'passwordRetired',
+    ],
     [
       'a retired value with nothing before it',
       retiredPassword(null),

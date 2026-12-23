@@ -18,6 +18,12 @@ describe('requestMagicLink passes on why the account has no working password', (
       'passwordRetired',
     ],
     ['a working password', '$2b$12$stored', undefined],
+    ['a working password from before May 2026', '$2a$12$stored', undefined],
+    [
+      'a retired password from before May 2026',
+      retiredPassword('$2a$12$earlier'),
+      'passwordRetired',
+    ],
   ])('%s', async (_label, password, note) => {
     const sendMagicLinkEmail = vi.fn().mockResolvedValue({ suppressed: false });
     const service = new UsersService(
