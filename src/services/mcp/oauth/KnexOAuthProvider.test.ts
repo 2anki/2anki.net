@@ -128,11 +128,14 @@ class FakeTokenRepo implements IMcpTokenRepository {
   refresh = new Map<string, StoredToken>();
   private id = 1;
   constructor(private readonly codeRepo: FakeCodeRepo) {}
-  seedRefreshToken(input: CreateTokenInput): void {
+  seedRefreshToken(
+    input: Omit<CreateTokenInput, 'family_id'> & { family_id?: string }
+  ): void {
     this.refresh.set(input.token_hash, {
       id: this.id++,
       revoked_at: null,
       ...input,
+      family_id: input.family_id ?? null,
     });
   }
   private store(pair: NewTokenPair): void {
@@ -201,6 +204,17 @@ class FakeTokenRepo implements IMcpTokenRepository {
         code.consumed_at == null
       ) {
         code.consumed_at = new Date();
+      }
+    }
+  }
+  async revokeFamily(userId: number, familyId: string): Promise<void> {
+    for (const token of [...this.access.values(), ...this.refresh.values()]) {
+      if (
+        token.user_id === userId &&
+        token.family_id === familyId &&
+        token.revoked_at == null
+      ) {
+        token.revoked_at = new Date();
       }
     }
   }
@@ -1048,13 +1062,22 @@ describe('KnexOAuthProvider refresh + verify + revoke', () => {
       ).rejects.toBeInstanceOf(InvalidGrantError);
       expect(warn).toHaveBeenCalledWith(
         '[mcp-oauth] revoked refresh token presented again; revoked the grant',
-        { grantType: 'refresh_token' }
+        { grantType: 'refresh_token', revoked: 'family' }
       );
     });
 
-    it('after the grace window revokes every later token of the same user and client, and no other', async () => {
+    it('after the grace window revokes its family and no token of another family, client or user', async () => {
       const { provider, clock, tokenRepo, first, second } = await rotateOnce();
       vi.spyOn(console, 'warn').mockImplementation(() => {});
+      tokenRepo.seedRefreshToken({
+        token_hash: hashSecret('other-family'),
+        client_id: 'client-1',
+        user_id: 42,
+        scopes: ['mcp'],
+        resource: RESOURCE,
+        expires_at: new Date('2026-08-18T00:00:00.000Z'),
+        family_id: 'another-family',
+      });
       tokenRepo.seedRefreshToken({
         token_hash: hashSecret('other-client'),
         client_id: 'client-2',
@@ -1081,6 +1104,9 @@ describe('KnexOAuthProvider refresh + verify + revoke', () => {
         tokenRepo.refresh.get(hashSecret(second.refresh_token!))?.revoked_at
       ).toBeInstanceOf(Date);
       expect(
+        tokenRepo.refresh.get(hashSecret('other-family'))?.revoked_at
+      ).toBeNull();
+      expect(
         tokenRepo.refresh.get(hashSecret('other-client'))?.revoked_at
       ).toBeNull();
       expect(
@@ -1104,7 +1130,7 @@ describe('KnexOAuthProvider refresh + verify + revoke', () => {
       ).resolves.toMatchObject({ clientId: 'client-1' });
     });
 
-    it('a token the client revoked itself, presented after the grace window, revokes the grant too', async () => {
+    it('a token the client revoked itself, presented after the grace window, revokes its family and leaves another connection live', async () => {
       const { provider, clock, codeRepo, tokenRepo } = providerWithClock();
       vi.spyOn(console, 'warn').mockImplementation(() => {});
       const tokens = await issue(provider, codeRepo);
@@ -1115,6 +1141,7 @@ describe('KnexOAuthProvider refresh + verify + revoke', () => {
         scopes: ['mcp'],
         resource: RESOURCE,
         expires_at: new Date('2026-08-18T00:00:00.000Z'),
+        family_id: 'second-device-family',
       });
       vi.useFakeTimers({ toFake: ['Date'] });
       vi.setSystemTime(ROTATED_AT);
@@ -1126,9 +1153,41 @@ describe('KnexOAuthProvider refresh + verify + revoke', () => {
         provider.exchangeRefreshToken(CLIENT, tokens.refresh_token!)
       ).rejects.toBeInstanceOf(InvalidGrantError);
 
+      await expect(
+        provider.verifyAccessToken(tokens.access_token)
+      ).rejects.toBeInstanceOf(InvalidTokenError);
+      expect(
+        tokenRepo.refresh.get(hashSecret('second-device'))?.revoked_at
+      ).toBeNull();
+    });
+
+    it('a token with no family, presented after the grace window, revokes every token of the same user and client', async () => {
+      const { provider, clock, tokenRepo } = providerWithClock();
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      for (const label of ['issued-before-families', 'second-device']) {
+        tokenRepo.seedRefreshToken({
+          token_hash: hashSecret(label),
+          client_id: 'client-1',
+          user_id: 42,
+          scopes: ['mcp'],
+          resource: RESOURCE,
+          expires_at: new Date('2026-08-18T00:00:00.000Z'),
+        });
+      }
+      await provider.exchangeRefreshToken(CLIENT, 'issued-before-families');
+      clock.now = at(REFRESH_TOKEN_REUSE_GRACE_SECONDS + 1);
+
+      await expect(
+        provider.exchangeRefreshToken(CLIENT, 'issued-before-families')
+      ).rejects.toBeInstanceOf(InvalidGrantError);
+
       expect(
         tokenRepo.refresh.get(hashSecret('second-device'))?.revoked_at
       ).toBeInstanceOf(Date);
+      expect(warn).toHaveBeenCalledWith(
+        '[mcp-oauth] revoked refresh token presented again; revoked the grant',
+        { grantType: 'refresh_token', revoked: 'user_client' }
+      );
     });
   });
 

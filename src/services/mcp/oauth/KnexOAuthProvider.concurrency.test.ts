@@ -1,7 +1,10 @@
 import Knex from 'knex';
 import { vi } from 'vitest';
 import type { OAuthClientInformationFull } from '@modelcontextprotocol/sdk/shared/auth.js';
-import { InvalidGrantError } from '@modelcontextprotocol/sdk/server/auth/errors.js';
+import {
+  InvalidGrantError,
+  InvalidTokenError,
+} from '@modelcontextprotocol/sdk/server/auth/errors.js';
 
 import KnexConfig from '../../../KnexConfig';
 import UsersRepository from '../../../data_layer/UsersRepository';
@@ -294,6 +297,175 @@ function barrier(parties: number): () => Promise<void> {
       ).rejects.toBeInstanceOf(InvalidGrantError);
 
       expect(await liveTokenCount()).toBe(1);
+    });
+
+    async function connect(code: string) {
+      await seedCode(code);
+      return providerWith({}).exchangeAuthorizationCode(
+        client,
+        code,
+        undefined,
+        REDIRECT_URI
+      );
+    }
+
+    const afterGrace = (seconds = 0) =>
+      providerWith({
+        now: new Date(
+          NOW.getTime() + (REFRESH_TOKEN_REUSE_GRACE_SECONDS + seconds) * 1000
+        ),
+      });
+
+    describe('with two connections of one user and client', () => {
+      it('a duplicate refresh inside the grace window revokes nothing', async () => {
+        const first = await connect('connection-a');
+        const other = await connect('connection-b');
+        const rotated = await providerWith({}).exchangeRefreshToken(
+          client,
+          first.refresh_token!
+        );
+        vi.spyOn(console, 'info').mockImplementation(() => {});
+
+        await expect(
+          providerWith({
+            now: new Date(NOW.getTime() + 30 * 1000),
+          }).exchangeRefreshToken(client, first.refresh_token!)
+        ).rejects.toBeInstanceOf(InvalidGrantError);
+
+        expect(await liveTokenCount()).toBe(5);
+        await expect(
+          providerWith({}).exchangeRefreshToken(client, rotated.refresh_token!)
+        ).resolves.toMatchObject({ token_type: 'bearer' });
+        await expect(
+          providerWith({}).exchangeRefreshToken(client, other.refresh_token!)
+        ).resolves.toMatchObject({ token_type: 'bearer' });
+      });
+
+      it('a rotated token replayed after the grace window revokes its own family and leaves the other connection refreshing', async () => {
+        const first = await connect('connection-a');
+        const other = await connect('connection-b');
+        const rotated = await providerWith({}).exchangeRefreshToken(
+          client,
+          first.refresh_token!
+        );
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        const later = afterGrace();
+
+        await expect(
+          later.exchangeRefreshToken(client, first.refresh_token!)
+        ).rejects.toBeInstanceOf(InvalidGrantError);
+
+        await expect(
+          later.verifyAccessToken(rotated.access_token)
+        ).rejects.toBeInstanceOf(InvalidTokenError);
+        await expect(
+          later.exchangeRefreshToken(client, rotated.refresh_token!)
+        ).rejects.toBeInstanceOf(InvalidGrantError);
+        await expect(
+          later.verifyAccessToken(other.access_token)
+        ).resolves.toMatchObject({ clientId: client.client_id });
+        await expect(
+          later.exchangeRefreshToken(client, other.refresh_token!)
+        ).resolves.toMatchObject({ token_type: 'bearer' });
+        expect(warn).toHaveBeenCalledWith(
+          '[mcp-oauth] revoked refresh token presented again; revoked the grant',
+          { grantType: 'refresh_token', revoked: 'family' }
+        );
+      });
+
+      it('an older ancestor replayed after the grace window revokes the latest pair of its family', async () => {
+        const first = await connect('connection-a');
+        const other = await connect('connection-b');
+        const second = await providerWith({}).exchangeRefreshToken(
+          client,
+          first.refresh_token!
+        );
+        const third = await providerWith({}).exchangeRefreshToken(
+          client,
+          second.refresh_token!
+        );
+        vi.spyOn(console, 'warn').mockImplementation(() => {});
+        const later = afterGrace(3600);
+
+        await expect(
+          later.exchangeRefreshToken(client, first.refresh_token!)
+        ).rejects.toBeInstanceOf(InvalidGrantError);
+
+        await expect(
+          later.exchangeRefreshToken(client, third.refresh_token!)
+        ).rejects.toBeInstanceOf(InvalidGrantError);
+        await expect(
+          later.verifyAccessToken(third.access_token)
+        ).rejects.toBeInstanceOf(InvalidTokenError);
+        await expect(
+          later.exchangeRefreshToken(client, other.refresh_token!)
+        ).resolves.toMatchObject({ token_type: 'bearer' });
+      });
+
+      it('a token issued before token families, replayed after the grace window, still revokes every token of that user and client', async () => {
+        await seedRefreshToken('issued-before-families');
+        await providerWith({}).exchangeRefreshToken(
+          client,
+          'issued-before-families'
+        );
+        await connect('connection-b');
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+        await expect(
+          afterGrace().exchangeRefreshToken(client, 'issued-before-families')
+        ).rejects.toBeInstanceOf(InvalidGrantError);
+
+        expect(await liveTokenCount()).toBe(0);
+        expect(warn).toHaveBeenCalledWith(
+          '[mcp-oauth] revoked refresh token presented again; revoked the grant',
+          { grantType: 'refresh_token', revoked: 'user_client' }
+        );
+      });
+    });
+
+    it('a rotation keeps the family of the token it replaces', async () => {
+      const first = await connect('connection-a');
+      const rotated = await providerWith({}).exchangeRefreshToken(
+        client,
+        first.refresh_token!
+      );
+
+      const families = await db('mcp_refresh_tokens')
+        .whereIn('token_hash', [
+          hashSecret(first.refresh_token!),
+          hashSecret(rotated.refresh_token!),
+        ])
+        .pluck('family_id');
+      const accessFamily = await db('mcp_access_tokens')
+        .where({ token_hash: hashSecret(rotated.access_token) })
+        .first('family_id');
+
+      expect(families).toHaveLength(2);
+      expect(families[0]).toMatch(/^[0-9a-f-]{36}$/);
+      expect(families[1]).toBe(families[0]);
+      expect(accessFamily.family_id).toBe(families[0]);
+    });
+
+    it('a token family revoked by a first email confirmation, replayed after the grace window, leaves a connection made since live', async () => {
+      const before = await connect('before-confirmation');
+      await confirmEmail();
+      const reconnected = await connect('reconnected');
+      const revokedAt = await confirmationRevokedAt(before.refresh_token!);
+      vi.spyOn(console, 'warn').mockImplementation(() => {});
+      const later = providerWith({
+        now: new Date(
+          revokedAt.getTime() + REFRESH_TOKEN_REUSE_GRACE_SECONDS * 1000
+        ),
+      });
+
+      await expect(
+        later.exchangeRefreshToken(client, before.refresh_token!)
+      ).rejects.toBeInstanceOf(InvalidGrantError);
+
+      expect(await liveTokenCount()).toBe(2);
+      await expect(
+        later.exchangeRefreshToken(client, reconnected.refresh_token!)
+      ).resolves.toMatchObject({ token_type: 'bearer' });
     });
 
     it('a code exchange issues a pair that verifies', async () => {

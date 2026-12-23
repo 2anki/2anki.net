@@ -26,6 +26,8 @@ export default interface McpRefreshTokens {
   revoked_at: Date | null;
 
   created_at: Date;
+
+  family_id: string | null;
 }
 
 /** Represents the initializer for the table public.mcp_refresh_tokens */
@@ -49,6 +51,8 @@ export interface McpRefreshTokensInitializer {
 
   /** Default value: CURRENT_TIMESTAMP */
   created_at?: Date;
+
+  family_id?: string | null;
 }
 
 /** Represents the mutator for the table public.mcp_refresh_tokens */
@@ -70,4 +74,6 @@ export interface McpRefreshTokensMutator {
   revoked_at?: Date | null;
 
   created_at?: Date;
+
+  family_id?: string | null;
 }

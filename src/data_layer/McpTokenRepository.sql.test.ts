@@ -61,6 +61,20 @@ describe('McpTokenRepository generated SQL', () => {
     expect(bindings).toEqual([now, 42, 'client-1']);
   });
 
+  it.each(['mcp_access_tokens', 'mcp_refresh_tokens'] as const)(
+    'revokes only the unrevoked %s of one user and token family',
+    (table) => {
+      const { sql, bindings } = repository
+        .buildRevokeFamilyQuery(pg, table, 42, 'family-1', now)
+        .toSQL();
+
+      expect(sql).toBe(
+        `update "${table}" set "revoked_at" = ? where "user_id" = ? and "family_id" = ? and "revoked_at" is null`
+      );
+      expect(bindings).toEqual([now, 42, 'family-1']);
+    }
+  );
+
   it('claims a refresh token only while it is unrevoked', () => {
     const { sql, bindings } = repository
       .buildClaimRefreshTokenQuery(pg, 'hash', now)
