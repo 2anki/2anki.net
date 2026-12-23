@@ -84,7 +84,7 @@ describe('ExportMindmapUseCase markmap card front', () => {
             id: 'a',
             label: "Tom's & co",
             image: {
-              url: '/api/mindmaps/images/42/map-1/heart.png',
+              url: 'mindmaps/2/1/heart.png',
               width: 10,
               height: 10,
             },
