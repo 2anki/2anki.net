@@ -1283,8 +1283,10 @@ export class DeckParser {
       });
     }
 
+    const known = new Set(card.tags);
     for (const sectionTag of card.sectionTags) {
-      if (!card.tags.includes(sectionTag)) {
+      if (!known.has(sectionTag)) {
+        known.add(sectionTag);
         card.tags.push(sectionTag);
       }
     }

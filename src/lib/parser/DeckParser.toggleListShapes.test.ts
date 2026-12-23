@@ -1,6 +1,7 @@
 import { setupTests } from '../../test/configure-jest';
 import CardOption from './Settings/CardOption';
 import { DeckParser } from './DeckParser';
+import Note from './Note';
 import Workspace from './WorkSpace';
 
 beforeEach(() => setupTests());
@@ -416,5 +417,34 @@ describe('one list holding several toggles, other shapes', () => {
 
     expect(cards[0].name).toContain('Q1');
     expect(cards[0].notionId).toBe(ID(2));
+  });
+
+  it('gives a class toggle the id of a plain one in the same item without cherry-pick, as before', async () => {
+    const cards = await cardsFor(
+      page(
+        `<ul class="toggle"><li>${classToggleWithId(1)}<details id="${ID(2)}"><summary>Q2</summary><p>Answer 2</p></details></li></ul>`
+      ),
+      { all: 'true' }
+    );
+
+    expect(cards[0].name).toContain('Q1');
+    expect(cards[0].notionId).toBe(ID(2));
+  });
+
+  it('merges many section tags into a card in linear time', () => {
+    const parser = new DeckParser({
+      name: 'toggle.html',
+      settings: new CardOption(sectionTags),
+      files: [{ name: 'toggle.html', contents: page('') }],
+      noLimits: true,
+      workspace: new Workspace(true, 'fs'),
+    });
+    const card = new Note('Q', 'A');
+    card.sectionTags = Array.from({ length: 60_000 }, (_, n) => `m${n}`);
+    const started = performance.now();
+    parser.locateTags(card, []);
+
+    expect(performance.now() - started).toBeLessThan(500);
+    expect(card.tags).toEqual(card.sectionTags);
   });
 });
