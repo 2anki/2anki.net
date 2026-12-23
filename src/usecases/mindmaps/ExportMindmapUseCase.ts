@@ -80,6 +80,7 @@ export class ExportMindmapUseCase {
     const collectedImages = await collectMindmapImages(
       mapData,
       this.storage,
+      { userId, mapId: map.id },
       mediaEligibleNodeIds(mapData, cardType)
     );
 

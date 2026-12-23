@@ -133,4 +133,28 @@ describe('ExportMindmapUseCase media bundling', () => {
     expect(payload).toContain('heart.png');
     expect(payload).toContain('aorta.png');
   });
+
+  it('does not fetch or bundle an image key from another user', async () => {
+    const data: MindmapData = {
+      nodes: [
+        {
+          id: 'a',
+          label: 'Mine',
+          image: { url: 'mindmaps/2/1/mine.png', width: 10, height: 10 },
+        },
+        {
+          id: 'b',
+          label: 'Theirs',
+          image: { url: 'mindmaps/99/7/theirs.png', width: 10, height: 10 },
+        },
+      ],
+      edges: [{ source: 'a', target: 'b' }],
+    };
+
+    const { result, storage } = await runExport(data, 'basic');
+
+    const fetchedKeys = storage.getFileContents.mock.calls.map((c) => c[0]);
+    expect(fetchedKeys).toEqual(['mindmaps/2/1/mine.png']);
+    expect(result.buffer.toString()).not.toContain('theirs.png');
+  });
 });

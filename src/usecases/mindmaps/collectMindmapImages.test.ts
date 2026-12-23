@@ -2,6 +2,10 @@ import { vi, type Mock } from 'vitest';
 import { collectMindmapImages } from './collectMindmapImages';
 import { MindmapData } from './MindmapData';
 import StorageHandler from '../../lib/storage/StorageHandler';
+import { MindmapsId } from '../../data_layer/public/Mindmaps';
+import { UsersId } from '../../data_layer/public/Users';
+
+const OWNER = { userId: 1 as UsersId, mapId: 'map-1' as MindmapsId };
 
 function makeStorage(files: Record<string, Buffer> = {}): StorageHandler {
   return {
@@ -31,7 +35,7 @@ describe('collectMindmapImages', () => {
       nodes: [{ id: 'a', label: 'plain' }],
       edges: [],
     };
-    const result = await collectMindmapImages(data, makeStorage());
+    const result = await collectMindmapImages(data, makeStorage(), OWNER);
     expect(result).toEqual([]);
   });
 
@@ -43,7 +47,7 @@ describe('collectMindmapImages', () => {
       edges: [],
     };
 
-    const result = await collectMindmapImages(data, storage);
+    const result = await collectMindmapImages(data, storage, OWNER);
     expect(result).toHaveLength(1);
     expect(result[0].filename).toBe('foo.png');
     expect(result[0].buffer).toEqual(fakePng);
@@ -58,7 +62,7 @@ describe('collectMindmapImages', () => {
       edges: [],
     };
 
-    const result = await collectMindmapImages(data, storage);
+    const result = await collectMindmapImages(data, storage, OWNER);
     expect(result).toHaveLength(1);
   });
 
@@ -74,7 +78,7 @@ describe('collectMindmapImages', () => {
       edges: [],
     };
 
-    const result = await collectMindmapImages(data, makeStorage());
+    const result = await collectMindmapImages(data, makeStorage(), OWNER);
     expect(result).toEqual([]);
   });
 
@@ -85,7 +89,7 @@ describe('collectMindmapImages', () => {
       edges: [],
     };
 
-    const result = await collectMindmapImages(data, storage);
+    const result = await collectMindmapImages(data, storage, OWNER);
     expect(result).toEqual([]);
   });
 
@@ -97,7 +101,36 @@ describe('collectMindmapImages', () => {
       edges: [],
     };
 
-    const result = await collectMindmapImages(data, storage);
+    const result = await collectMindmapImages(data, storage, OWNER);
     expect(result).toEqual([]);
+  });
+
+  it.each([
+    ['another user', 'mindmaps/99/other-map/uuid.png'],
+    ['another map of the same user', 'mindmaps/1/other-map/uuid.png'],
+    ['dot segments', 'mindmaps/1/map-1/../../99/other-map/uuid.png'],
+    ['a single dot segment', 'mindmaps/1/map-1/./uuid.png'],
+    [
+      'encoded dot segments',
+      'mindmaps/1/map-1/%2e%2e/%2e%2e/99/other-map/uuid.png',
+    ],
+    [
+      'an encoded slash',
+      'mindmaps/1/map-1/..%2F..%2F99%2Fother-map%2Fuuid.png',
+    ],
+    ['a backslash', 'mindmaps/1/map-1/..\\..\\99\\uuid.png'],
+    ['an absolute path', '/mindmaps/99/other-map/uuid.png'],
+    ['a full URL', 'https://bucket.example.com/mindmaps/99/other-map/uuid.png'],
+  ])('does not download or bundle a key naming %s', async (_label, key) => {
+    const storage = makeStorage({ [key]: Buffer.from('someone-elses-png') });
+    const data: MindmapData = {
+      nodes: [nodeWithImage('a', key)],
+      edges: [],
+    };
+
+    const result = await collectMindmapImages(data, storage, OWNER);
+
+    expect(result).toEqual([]);
+    expect(storage.getFileContents).not.toHaveBeenCalled();
   });
 });

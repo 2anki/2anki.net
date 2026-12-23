@@ -6,6 +6,7 @@ import {
 import { MindmapRepositoryInterface } from '../../data_layer/MindmapRepository';
 import Mindmaps, { MindmapsId } from '../../data_layer/public/Mindmaps';
 import { MindmapData, MindmapImageMeta } from './MindmapData';
+import { isOwnedMindmapImageKey } from './mindmapImageKey';
 import { UsersId } from '../../data_layer/public/Users';
 
 import { MindmapLimitError } from './CreateMindmapUseCase';
@@ -43,9 +44,9 @@ function sanitizeImageUrl(
       missing: true,
     };
   }
-  const expectedPrefix = `${S3_KEY_PREFIX}${userId}/${mapId}/`;
+  const owner = { userId, mapId };
   if (url.startsWith(S3_KEY_PREFIX)) {
-    if (!url.startsWith(expectedPrefix)) {
+    if (!isOwnedMindmapImageKey(url, owner)) {
       return {
         url: null,
         width: image.width,
@@ -60,7 +61,7 @@ function sanitizeImageUrl(
   const keyStart = rawPath.indexOf(S3_KEY_PREFIX);
   if (keyStart !== -1) {
     const s3Key = rawPath.slice(keyStart);
-    if (!s3Key.startsWith(expectedPrefix)) {
+    if (!isOwnedMindmapImageKey(s3Key, owner)) {
       return {
         url: null,
         width: image.width,

@@ -3,6 +3,7 @@ import { MindmapRepositoryInterface } from '../../data_layer/MindmapRepository';
 import Mindmaps, { MindmapsId } from '../../data_layer/public/Mindmaps';
 import { UsersId } from '../../data_layer/public/Users';
 import { MindmapData, MindmapImageMeta } from './MindmapData';
+import { isOwnedMindmapImageKey } from './mindmapImageKey';
 
 const LEGACY_PREFIX = '/api/mindmaps/images/';
 const S3_KEY_PREFIX = 'mindmaps/';
@@ -34,8 +35,7 @@ async function resolveImage(
     };
   }
   if (isS3Key(url)) {
-    const expectedPrefix = `${S3_KEY_PREFIX}${userId}/${mapId}/`;
-    if (!url.startsWith(expectedPrefix)) {
+    if (!isOwnedMindmapImageKey(url, { userId, mapId })) {
       return {
         url: null,
         width: image.width,

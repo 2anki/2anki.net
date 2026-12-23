@@ -1,5 +1,6 @@
 import StorageHandler from '../../lib/storage/StorageHandler';
 import { MindmapData } from './MindmapData';
+import { isOwnedMindmapImageKey, MindmapImageOwner } from './mindmapImageKey';
 
 export interface CollectedImage {
   filename: string;
@@ -9,6 +10,7 @@ export interface CollectedImage {
 export async function collectMindmapImages(
   data: MindmapData,
   storage: StorageHandler,
+  owner: MindmapImageOwner,
   eligibleNodeIds: Set<string> | null = null
 ): Promise<CollectedImage[]> {
   const seen = new Set<string>();
@@ -21,6 +23,7 @@ export async function collectMindmapImages(
     if (image.url == null || image.missing === true) continue;
 
     const s3Key = image.url;
+    if (!isOwnedMindmapImageKey(s3Key, owner)) continue;
     if (seen.has(s3Key)) continue;
     seen.add(s3Key);
 

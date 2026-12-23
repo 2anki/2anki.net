@@ -383,4 +383,41 @@ describe('UpdateMindmapUseCase', () => {
     expect(savedImage.url).toBeNull();
     expect(savedImage.missing).toBe(true);
   });
+
+  it.each([
+    ['dot segments', 'mindmaps/1/map-1/../../99/other-map/uuid.png'],
+    [
+      'encoded dot segments',
+      'mindmaps/1/map-1/%2e%2e/%2e%2e/99/other-map/uuid.png',
+    ],
+    [
+      'dot segments in a presigned URL',
+      'https://bucket.spaces.digitaloceanspaces.com/mindmaps/1/map-1/../../99/other-map/uuid.png?X-Amz-Signature=abc',
+    ],
+  ])('marks a key with %s as missing', async (_label, url) => {
+    const repo = makeRepo(makeMap(1));
+    const useCase = new UpdateMindmapUseCase(repo);
+
+    await useCase.execute({
+      id: 'map-1' as MindmapsId,
+      userId: 1 as UsersId,
+      data: {
+        nodes: [{ id: 'a', label: 'n', image: { url, width: 10, height: 10 } }],
+        edges: [],
+      },
+      user: FREE_USER,
+      subscriptions: [],
+      isPaying: false,
+    });
+
+    const saved = (repo.update as Mock).mock.calls[0][2] as {
+      data: MindmapData;
+    };
+    expect(saved.data.nodes[0].image).toEqual({
+      url: null,
+      width: 10,
+      height: 10,
+      missing: true,
+    });
+  });
 });
