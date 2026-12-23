@@ -294,4 +294,99 @@ describe('withRetry', () => {
       expect(sleepFn).toHaveBeenCalledWith(30000);
     });
   });
+
+  describe('retry outcome log', () => {
+    let warn: ReturnType<typeof vi.spyOn>;
+    let info: ReturnType<typeof vi.spyOn>;
+    const sleepFn = () => Promise.resolve();
+
+    beforeEach(() => {
+      warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+      info = vi.spyOn(console, 'info').mockImplementation(() => undefined);
+    });
+
+    afterEach(() => {
+      vi.restoreAllMocks();
+    });
+
+    function rateLimitedAfter(seconds: string): APIResponseError {
+      return makeApiError(APIErrorCode.RateLimited, 429, {
+        'retry-after': seconds,
+      });
+    }
+
+    it('logs the Retry-After Notion sent and the attempt that recovered', async () => {
+      const fn = vi
+        .fn()
+        .mockRejectedValueOnce(rateLimitedAfter('60'))
+        .mockResolvedValueOnce('ok');
+
+      await withRetry(fn, {
+        rateLimitMaxAttempts: 5,
+        retryAfterMaxMs: 60_000,
+        label: 'blocks.children.list',
+        logPrefix: '[conversion] job=42 request=r1',
+        sleepFn,
+      });
+
+      expect(warn).toHaveBeenCalledWith(
+        '[conversion] job=42 request=r1 [withRetry:blocks.children.list] attempt 1/5 failed (APIResponseError rate_limited, retry-after 60); retrying in 60000ms'
+      );
+      expect(info).toHaveBeenCalledWith(
+        '[conversion] job=42 request=r1 [withRetry:blocks.children.list] recovered on attempt 2/5'
+      );
+    });
+
+    it('logs exhausted with the last Retry-After when every attempt is refused', async () => {
+      const fn = vi.fn().mockRejectedValue(rateLimitedAfter('45'));
+
+      await expect(
+        withRetry(fn, { label: 'blocks.children.list', sleepFn })
+      ).rejects.toMatchObject({ code: APIErrorCode.RateLimited });
+
+      expect(warn).toHaveBeenLastCalledWith(
+        '[withRetry:blocks.children.list] exhausted 3/3 (APIResponseError rate_limited, retry-after 45)'
+      );
+      expect(info).not.toHaveBeenCalled();
+    });
+
+    it('logs only the status for an exhausted sign-in token exchange, never the request body', async () => {
+      const axiosError = Object.assign(
+        new Error('Request failed with status code 503'),
+        {
+          isAxiosError: true,
+          config: { data: 'client_secret=not-for-logs' },
+          response: { status: 503 },
+        }
+      );
+      const fn = vi.fn().mockRejectedValue(axiosError);
+
+      await expect(
+        withRetry(fn, { label: 'google:token', sleepFn })
+      ).rejects.toBe(axiosError);
+
+      expect(warn).toHaveBeenLastCalledWith(
+        '[withRetry:google:token] exhausted 3/3 (status 503)'
+      );
+    });
+
+    it('logs no outcome when the first attempt succeeds', async () => {
+      await withRetry(() => Promise.resolve('ok'), { label: 'x', sleepFn });
+
+      expect(info).not.toHaveBeenCalled();
+      expect(warn).not.toHaveBeenCalled();
+    });
+
+    it('logs no exhausted line for an error it never retries', async () => {
+      const fn = vi
+        .fn()
+        .mockRejectedValue(makeApiError(APIErrorCode.ObjectNotFound, 404));
+
+      await expect(
+        withRetry(fn, { label: 'x', sleepFn })
+      ).rejects.toMatchObject({ code: APIErrorCode.ObjectNotFound });
+
+      expect(warn).not.toHaveBeenCalled();
+    });
+  });
 });

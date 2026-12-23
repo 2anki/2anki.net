@@ -14,6 +14,7 @@ export interface WithRetryOptions {
   retryAfterMaxMs?: number;
   baseDelayMs?: number;
   label?: string;
+  logPrefix?: string;
   sleepFn?: (ms: number) => Promise<void>;
   beforeWait?: () => Promise<unknown>;
 }
@@ -96,6 +97,9 @@ function describeFailure(error: unknown): string {
     }
     return 'network error';
   }
+  if (error instanceof APIResponseError) {
+    return `${error.constructor.name} ${error.code}`;
+  }
   if (error instanceof Error) {
     return error.constructor.name;
   }
@@ -113,11 +117,21 @@ function readRetryAfterHeader(headers: unknown): string | undefined {
   return (headers as Record<string, string> | undefined)?.['retry-after'];
 }
 
-function parseRetryAfterMs(error: unknown, maxMs: number): number | null {
+function readRetryAfter(error: unknown): string | undefined {
   if (!(error instanceof APIResponseError || isRateLimited(error))) {
-    return null;
+    return undefined;
   }
-  const raw = readRetryAfterHeader(error.headers);
+  return readRetryAfterHeader(error.headers);
+}
+
+function describeAttemptFailure(error: unknown): string {
+  const retryAfter = readRetryAfter(error);
+  const retryAfterSuffix = retryAfter ? `, retry-after ${retryAfter}` : '';
+  return `${describeFailure(error)}${retryAfterSuffix}`;
+}
+
+function parseRetryAfterMs(error: unknown, maxMs: number): number | null {
+  const raw = readRetryAfter(error);
   if (!raw) {
     return null;
   }
@@ -137,26 +151,38 @@ export async function withRetry<T>(
     options.rateLimitMaxAttempts ?? defaultMaxAttempts;
   const retryAfterMaxMs = options.retryAfterMaxMs ?? RETRY_AFTER_MAX_MS;
   const baseDelayMs = options.baseDelayMs ?? 500;
-  const label = options.label;
   const doSleep = options.sleepFn ?? sleep;
+  const labelSuffix = options.label ? `:${options.label}` : '';
+  const prefix = options.logPrefix ? `${options.logPrefix} ` : '';
+  const tag = `${prefix}[withRetry${labelSuffix}]`;
+  let maxAttempts = defaultMaxAttempts;
 
   for (let attempt = 1; ; attempt++) {
     try {
-      return await operation();
+      const result = await operation();
+      if (attempt > 1) {
+        console.info(`${tag} recovered on attempt ${attempt}/${maxAttempts}`);
+      }
+      return result;
     } catch (error) {
-      const maxAttempts = isRateLimited(error)
+      maxAttempts = isRateLimited(error)
         ? rateLimitMaxAttempts
         : defaultMaxAttempts;
-      if (attempt >= maxAttempts || !isRetryable(error)) {
+      if (!isRetryable(error)) {
+        throw error;
+      }
+      if (attempt >= maxAttempts) {
+        console.warn(
+          `${tag} exhausted ${attempt}/${maxAttempts} (${describeAttemptFailure(error)})`
+        );
         throw error;
       }
       const retryAfterMs = parseRetryAfterMs(error, retryAfterMaxMs);
       const jitter = 0.5 + Math.random();
       const delay =
         retryAfterMs ?? Math.floor(baseDelayMs * 2 ** (attempt - 1) * jitter);
-      const labelSuffix = label ? `:${label}` : '';
       console.warn(
-        `[withRetry${labelSuffix}] attempt ${attempt}/${maxAttempts} failed (${describeFailure(error)}); retrying in ${delay}ms`
+        `${tag} attempt ${attempt}/${maxAttempts} failed (${describeAttemptFailure(error)}); retrying in ${delay}ms`
       );
       await options.beforeWait?.();
       await doSleep(delay);

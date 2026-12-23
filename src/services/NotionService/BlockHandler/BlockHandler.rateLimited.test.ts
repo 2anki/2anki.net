@@ -254,6 +254,39 @@ describe('BlockHandler when Notion rate-limits a conversion', () => {
     expect(notion.limitedRequestCount()).toBe(2);
   });
 
+  it('waits the 60 seconds Notion asks for on an answer and logs the recovery under the job', async () => {
+    const start = Date.now();
+    stubNotion(twoToggles, () =>
+      Date.now() - start < 60_000 ? rateLimited(60) : null
+    );
+    const handler = newHandler();
+    handler.api.logPrefix = '[conversion] job=42 request=r1';
+
+    const result = await convert(handler);
+
+    expect(backsOf(result)).toEqual([
+      expect.stringContaining('Retrieving from memory'),
+      expect.stringContaining('Retrieving from memory'),
+    ]);
+    expect(console.warn).toHaveBeenCalledWith(
+      '[conversion] job=42 request=r1 [withRetry:blocks.children.list] attempt 1/5 failed (APIResponseError rate_limited, retry-after 60); retrying in 60000ms'
+    );
+    expect(console.info).toHaveBeenCalledWith(
+      '[conversion] job=42 request=r1 [withRetry:blocks.children.list] recovered on attempt 2/5'
+    );
+  });
+
+  it('logs the answer fetch as exhausted under the job when Notion never stops refusing', async () => {
+    stubNotion(twoToggles, () => rateLimited(60));
+    const handler = newHandler();
+    handler.api.logPrefix = '[conversion] job=42 request=r1';
+
+    expect(await convert(handler)).toMatchObject(rateLimitFailure);
+    expect(console.warn).toHaveBeenCalledWith(
+      '[conversion] job=42 request=r1 [withRetry:blocks.children.list] exhausted 5/5 (APIResponseError rate_limited, retry-after 60)'
+    );
+  });
+
   it('keeps the answer when Notion refuses the first four requests', async () => {
     const notion = stubNotion(twoToggles, (requests) =>
       requests < 4 ? rateLimited(20) : null
