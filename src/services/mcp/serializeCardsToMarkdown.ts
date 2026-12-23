@@ -1,3 +1,5 @@
+import { markConnectorStyledTags } from '../../lib/markdown/connectorStyledTags';
+
 export interface McpCard {
   front: string;
   back: string;
@@ -13,15 +15,17 @@ function escapeLeadingHeadings(text: string): string {
 }
 
 function flattenFront(front: string): string {
-  const oneLine = front
+  const oneLine = markConnectorStyledTags(escapeDetailsTags(front))
     .replace(/[\r\n]+/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
-  return escapeLeadingHeadings(escapeDetailsTags(oneLine));
+  return escapeLeadingHeadings(oneLine);
 }
 
 function guardBack(back: string): string {
-  return escapeLeadingHeadings(escapeDetailsTags(back.trim()));
+  return escapeLeadingHeadings(
+    markConnectorStyledTags(escapeDetailsTags(back.trim()))
+  );
 }
 
 export function serializeCardsToMarkdown(cards: McpCard[]): string {

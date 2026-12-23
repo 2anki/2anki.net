@@ -1302,6 +1302,50 @@ describe('McpToolsService.createDeck', () => {
     );
   });
 
+  it('refuses cards under 5 MB whose pre content is over the limit once marked', async () => {
+    const { entry } = captureUpload();
+    const { service, persist } = makeService({ uploadEntry: entry });
+    const preContent = 'x'.repeat(3 * 1024 * 1024);
+    const back = `<pre>${preContent}</pre>`;
+    expect(Buffer.byteLength(back, 'utf-8')).toBeLessThan(5 * 1024 * 1024);
+
+    const result = await service.createDeck(
+      [{ front: 'What prints?', back }],
+      'Code',
+      undefined,
+      'owner-9',
+      {}
+    );
+
+    expect(result).toEqual({
+      kind: 'error',
+      message: 'These cards are over the 5 MB limit. Split into smaller decks.',
+    });
+    expect(persist).not.toHaveBeenCalled();
+  });
+
+  it('refuses subdeck cards under 5 MB whose pre content is over the limit once marked', async () => {
+    const { entry } = captureUpload();
+    const { service, persist } = makeService({ uploadEntry: entry });
+    const preContent = 'x'.repeat(3 * 1024 * 1024);
+    const back = `<pre>${preContent}</pre>`;
+    expect(Buffer.byteLength(back, 'utf-8')).toBeLessThan(5 * 1024 * 1024);
+
+    const result = await service.createDeck(
+      [{ front: 'What prints?', back, deck: 'Code::Sub' }],
+      'Code',
+      undefined,
+      'owner-9',
+      {}
+    );
+
+    expect(result).toEqual({
+      kind: 'error',
+      message: 'These cards are over the 5 MB limit. Split into smaller decks.',
+    });
+    expect(persist).not.toHaveBeenCalled();
+  });
+
   it('keys the preview cache by the jobId, not the deck name, so a reused name does not return stale cards (regression: #3744)', async () => {
     const { entry } = captureUpload();
     const { service, previewService } = makeService({ uploadEntry: entry });
