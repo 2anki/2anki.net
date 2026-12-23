@@ -11,6 +11,7 @@ import {
   MindmapCardType,
 } from '../usecases/mindmaps/ExportMindmapUseCase';
 import { UploadMindmapImageUseCase } from '../usecases/mindmaps/UploadMindmapImageUseCase';
+import { isOwnedMindmapImageKey } from '../usecases/mindmaps/mindmapImageKey';
 import { MindmapsId } from '../data_layer/public/Mindmaps';
 import { UsersId } from '../data_layer/public/Users';
 import {
@@ -186,12 +187,15 @@ export class MindmapController {
     const { userId, mapId, file } = req.params;
     const authenticatedUserId = res.locals.owner as number;
 
-    if (Number(userId) !== authenticatedUserId) {
+    const s3Key = `mindmaps/${userId}/${mapId}/${file}`;
+    const isOwnKey = isOwnedMindmapImageKey(s3Key, {
+      userId: authenticatedUserId as UsersId,
+      mapId: mapId as MindmapsId,
+    });
+    if (!isOwnKey) {
       res.status(403).json({ message: 'Forbidden' });
       return;
     }
-
-    const s3Key = `mindmaps/${userId}/${mapId}/${file}`;
 
     const exists = await this.storage.objectExists(s3Key);
     if (exists) {

@@ -448,5 +448,21 @@ describe('MindmapRouter', () => {
       expect(mockObjectExists).not.toHaveBeenCalled();
       expect(mockGetPresignedUrl).not.toHaveBeenCalled();
     });
+
+    it.each([
+      ['an encoded parent segment', '42/map-1/..%2F..%2F7%2Fmap-1%2Fimg.png'],
+      ['an encoded backslash', '42/map-1/..%5Cimg.png'],
+      ['a zero-padded user id', '042/map-1/img.png'],
+    ])('returns 403 without touching storage for %s', async (_label, path) => {
+      mockObjectExists.mockResolvedValue(true);
+
+      const res = await fetch(`${url}/api/mindmaps/images/${path}`, {
+        redirect: 'manual',
+      });
+
+      expect(res.status).toBe(403);
+      expect(mockObjectExists).not.toHaveBeenCalled();
+      expect(mockGetPresignedUrl).not.toHaveBeenCalled();
+    });
   });
 });
