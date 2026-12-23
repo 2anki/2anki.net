@@ -87,6 +87,7 @@ export const KNOWN_EVENTS = new Set([
   'home_ai_anon_badge_viewed',
   'home_card_options_link_clicked',
   'home_native_app_link_clicked',
+  'home_demo_note_type_selected',
   'tts_lang_injected',
   'paywall_dismissed',
   'pricing_left',

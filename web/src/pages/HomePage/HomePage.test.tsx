@@ -498,14 +498,26 @@ describe('HomePage (anonymous)', () => {
     ).toHaveAttribute('href', '/print/');
   });
 
-  it('shows a Notion example with three toggles and no generic study line', () => {
+  it('shows a Notion example with three toggles, note type tabs and no generic study line', () => {
     renderHome();
     const demo = demoSection();
     const source = within(demo).getByRole('group', { name: 'Notion page' });
 
     expect(within(source).getAllByRole('button')).toHaveLength(3);
     expect(within(demo).getByText('3 toggles')).toBeVisible();
-    expect(within(demo).queryByRole('tablist')).toBeNull();
+    expect(
+      within(within(demo).getByRole('tablist', { name: 'Note types' }))
+        .getAllByRole('tab')
+        .map((tab) => tab.textContent)
+    ).toEqual([
+      'Basic',
+      'Basic and reversed',
+      'Cloze',
+      'Overlapping cloze',
+      'Type the answer',
+      'Multiple choice',
+      'Image occlusion',
+    ]);
     expect(within(demo).queryByText('Study the cards in Anki.')).toBeNull();
   });
 
