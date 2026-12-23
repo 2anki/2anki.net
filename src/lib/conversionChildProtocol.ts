@@ -30,9 +30,16 @@ export type ConversionChildTaskPayload =
   | { type: 'conversion'; request: ConversionWorkerRequest }
   | { type: 'upload'; task: UploadGenerationTask };
 
+export interface NotionHoldMessage {
+  kind: 'notion-hold';
+  key: string;
+  deadline: number;
+}
+
 export type ParentToChildMessage =
   | { kind: 'task'; taskId: number; payload: unknown }
-  | { kind: 'retire' };
+  | { kind: 'retire' }
+  | NotionHoldMessage;
 
 export type ChildToParentMessage =
   | { kind: 'ready' }
@@ -44,7 +51,8 @@ export type ChildToParentMessage =
       rssBytes: number;
       error: SerializedTaskError;
     }
-  | { kind: 'heartbeat'; memory: ChildMemorySample };
+  | { kind: 'heartbeat'; memory: ChildMemorySample }
+  | NotionHoldMessage;
 
 export function serializeTaskError(err: unknown): SerializedTaskError {
   if (err instanceof Error) {

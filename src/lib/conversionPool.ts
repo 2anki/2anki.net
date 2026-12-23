@@ -22,6 +22,7 @@ import {
 } from './conversionProcessPool';
 import { pinConversionTaskInput } from './conversionTaskInput';
 import { createWorkerTerminationError } from './workerTermination';
+import { notionTokenCooldowns } from '../services/NotionService/helpers/notionTokenCooldown';
 import type { ConversionWorkerRequest } from './conversionRequestTypes';
 
 export { resolveConversionWorkers } from './pythonWorkerBudget';
@@ -64,6 +65,7 @@ export function initConversionPool(): ConversionProcessPool {
     recycleTasks: resolveConversionWorkerRecycleTasks(),
     retireRssBytes: CONVERSION_CHILD_RETIRE_RSS_MB * BYTES_PER_MB,
     guardRssBytes: CONVERSION_CHILD_GUARD_RSS_MB * BYTES_PER_MB,
+    notionCooldowns: notionTokenCooldowns,
   });
   pool.start();
   return pool;

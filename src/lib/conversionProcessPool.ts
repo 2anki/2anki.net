@@ -6,6 +6,10 @@ import {
   ParentToChildMessage,
   rebuildTaskError,
 } from './conversionChildProtocol';
+import type {
+  NotionHold,
+  NotionTokenCooldowns,
+} from '../services/NotionService/helpers/notionTokenCooldown';
 import { CONVERSION_CHILD_MAX_OLD_SPACE_ARG } from './conversionMemoryLimits';
 import {
   ConversionChildCrashedError,
@@ -67,6 +71,7 @@ export interface ProcessPoolDeps extends Partial<TimerApi> {
   log?: (line: string) => void;
   warn?: (line: string) => void;
   now?: () => number;
+  notionCooldowns?: NotionTokenCooldowns;
 }
 
 // Background work (a Notion conversion nobody is waiting on in the browser) may
@@ -167,6 +172,8 @@ export class ConversionProcessPool {
 
   private ticksSinceMemoryLog = 0;
 
+  private stopRelayingNotionHolds: (() => void) | null = null;
+
   private readonly timers: TimerApi;
 
   private readonly killGraceMs: number;
@@ -223,7 +230,40 @@ export class ConversionProcessPool {
         this.rssPollMs
       );
     }
+    if (this.stopRelayingNotionHolds == null && this.deps.notionCooldowns) {
+      this.stopRelayingNotionHolds = this.deps.notionCooldowns.onHold((hold) =>
+        this.sendNotionHold(hold, null)
+      );
+    }
     this.maybeDispatch();
+  }
+
+  private sendNotionHold(hold: NotionHold, from: ChildRecord | null): void {
+    for (const record of this.children) {
+      if (record === from) continue;
+      this.sendNotionHoldTo(record, hold);
+    }
+  }
+
+  private sendNotionHoldTo(record: ChildRecord, hold: NotionHold): void {
+    if (record.status === 'retiring' || !record.child.connected) return;
+    try {
+      record.child.send({
+        kind: 'notion-hold',
+        key: hold.key,
+        deadline: hold.deadline,
+      });
+    } catch (error) {
+      this.warn(
+        `[conversion-pool] notion-hold relay failed pid=${record.pid ?? 'unknown'}: ${error instanceof Error ? error.message : String(error)}`
+      );
+    }
+  }
+
+  private relayNotionHold(record: ChildRecord, message: unknown): void {
+    const hold = this.deps.notionCooldowns?.applyRelayedHold(message);
+    if (hold == null) return;
+    this.sendNotionHold(hold, record);
   }
 
   runTask(
@@ -423,6 +463,9 @@ export class ConversionProcessPool {
       case 'ready':
         if (record.status === 'starting') {
           record.status = 'idle';
+          for (const hold of this.deps.notionCooldowns?.liveHolds() ?? []) {
+            this.sendNotionHoldTo(record, hold);
+          }
           if (this.draining && this.queue.length === 0) {
             this.retire(record);
             this.checkDrainDone();
@@ -433,6 +476,9 @@ export class ConversionProcessPool {
         return;
       case 'heartbeat':
         record.lastMemory = message.memory;
+        return;
+      case 'notion-hold':
+        this.relayNotionHold(record, message);
         return;
       case 'progress':
         if (record.current?.taskId === message.taskId) {
@@ -692,6 +738,8 @@ export class ConversionProcessPool {
   }
 
   private finishDrain(): void {
+    this.stopRelayingNotionHolds?.();
+    this.stopRelayingNotionHolds = null;
     if (this.drainTimer != null) {
       this.timers.clearTimeoutFn(this.drainTimer);
       this.drainTimer = null;

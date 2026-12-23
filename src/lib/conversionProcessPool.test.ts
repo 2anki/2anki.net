@@ -21,6 +21,7 @@ import {
   ConversionChildCrashedError,
   ConversionTimedOutError,
 } from './workerTermination';
+import { NotionTokenCooldowns } from '../services/NotionService/helpers/notionTokenCooldown';
 
 class FakeChild extends EventEmitter {
   pid: number;
@@ -870,5 +871,137 @@ describe('ConversionProcessPool upload run limit', () => {
 
     expect(killGroupFn).not.toHaveBeenCalled();
     expect(pool.describe().backgroundRuns).toHaveLength(1);
+  });
+});
+
+describe('ConversionProcessPool Notion hold relay', () => {
+  const KEY = 'c'.repeat(64);
+
+  function relayPool() {
+    const notionCooldowns = new NotionTokenCooldowns();
+    const made = makePool({ maxChildren: 3, notionCooldowns });
+    made.pool.start();
+    made.pool.runTask('a');
+    made.pool.runTask('b');
+    made.pool.runTask('c');
+    made.created.forEach((child) => child.ready());
+    return { ...made, notionCooldowns };
+  }
+
+  const holdsSentTo = (child: FakeChild) =>
+    child.sent.filter((message) => message.kind === 'notion-hold');
+
+  it('applies a child hold in the parent and forwards it to every other child', () => {
+    const { created, notionCooldowns } = relayPool();
+    const deadline = Date.now() + 20_000;
+
+    created[0].emit('message', { kind: 'notion-hold', key: KEY, deadline });
+
+    expect(notionCooldowns.liveHolds()).toEqual([{ key: KEY, deadline }]);
+    expect(holdsSentTo(created[0])).toEqual([]);
+    expect(holdsSentTo(created[1])).toEqual([
+      { kind: 'notion-hold', key: KEY, deadline },
+    ]);
+    expect(holdsSentTo(created[2])).toEqual([
+      { kind: 'notion-hold', key: KEY, deadline },
+    ]);
+  });
+
+  it('sends a hold set in the parent to every child, hashed', () => {
+    vi.spyOn(console, 'info').mockImplementation(() => undefined);
+    const { created, notionCooldowns } = relayPool();
+
+    notionCooldowns.forToken('secret_abc123').holdFor(20_000, '[test]');
+
+    for (const child of created) {
+      expect(holdsSentTo(child)).toEqual([
+        {
+          kind: 'notion-hold',
+          key: expect.stringMatching(/^[0-9a-f]{64}$/),
+          deadline: expect.any(Number),
+        },
+      ]);
+    }
+    expect(JSON.stringify(created.map((child) => child.sent))).not.toContain(
+      'secret_abc123'
+    );
+    vi.restoreAllMocks();
+  });
+
+  it.each([
+    [
+      'a raw token as key',
+      { kind: 'notion-hold', key: 'secret_abc', deadline: Date.now() + 5_000 },
+    ],
+    ['a NaN deadline', { kind: 'notion-hold', key: KEY, deadline: Number.NaN }],
+    ['a past deadline', { kind: 'notion-hold', key: KEY, deadline: 1 }],
+    ['no deadline', { kind: 'notion-hold', key: KEY }],
+  ])('drops a hold with %s and forwards nothing', (_label, message) => {
+    const { created, notionCooldowns } = relayPool();
+
+    created[0].emit('message', message);
+
+    expect(notionCooldowns.size).toBe(0);
+    expect(created.flatMap(holdsSentTo)).toEqual([]);
+  });
+
+  it('caps a forwarded deadline at one minute', () => {
+    const { created } = relayPool();
+    const now = Date.now();
+
+    created[0].emit('message', {
+      kind: 'notion-hold',
+      key: KEY,
+      deadline: now + 3_600_000,
+    });
+
+    const [forwarded] = holdsSentTo(created[1]) as Array<{ deadline: number }>;
+    expect(forwarded.deadline - now).toBeLessThanOrEqual(60_000);
+    expect(forwarded.deadline - now).toBeGreaterThan(59_000);
+  });
+
+  it('does not forward a hold that is no later than the one the parent has', () => {
+    const { created } = relayPool();
+    const deadline = Date.now() + 20_000;
+    created[0].emit('message', { kind: 'notion-hold', key: KEY, deadline });
+
+    created[1].emit('message', {
+      kind: 'notion-hold',
+      key: KEY,
+      deadline: deadline - 1_000,
+    });
+
+    expect(holdsSentTo(created[0])).toEqual([]);
+    expect(holdsSentTo(created[2])).toHaveLength(1);
+  });
+
+  it('gives a child that starts during a hold the holds still running', () => {
+    const notionCooldowns = new NotionTokenCooldowns();
+    const deadline = Date.now() + 20_000;
+    notionCooldowns.applyRelayedHold({ key: KEY, deadline });
+    const { pool, created } = makePool({ notionCooldowns });
+
+    pool.start();
+    created[0].ready();
+
+    expect(holdsSentTo(created[0])).toEqual([
+      { kind: 'notion-hold', key: KEY, deadline },
+    ]);
+  });
+
+  it('relays nothing when the pool has no cooldown registry', () => {
+    const { pool, created } = makePool({ maxChildren: 2 });
+    pool.start();
+    pool.runTask('a');
+    pool.runTask('b');
+    created.forEach((child) => child.ready());
+
+    created[0].emit('message', {
+      kind: 'notion-hold',
+      key: KEY,
+      deadline: Date.now() + 5_000,
+    });
+
+    expect(holdsSentTo(created[1])).toEqual([]);
   });
 });

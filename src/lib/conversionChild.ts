@@ -4,6 +4,7 @@ import { runUploadGenerationInWorker } from '../usecases/uploads/worker';
 import { createConversionChildHandler } from './conversionChildHandler';
 import { getEventsSink } from '../services/events/eventsSinkInstance';
 import { getDatabase } from '../data_layer';
+import { notionTokenCooldowns } from '../services/NotionService/helpers/notionTokenCooldown';
 
 const handle = createConversionChildHandler({
   runConversion: runConversionInWorker,
@@ -18,4 +19,4 @@ async function onRetire(): Promise<void> {
   }
 }
 
-startChild({ handle, onRetire });
+startChild({ handle, onRetire, notionCooldowns: notionTokenCooldowns });

@@ -6,6 +6,7 @@ import {
   UnknownHTTPResponseError,
 } from '@notionhq/client';
 import { withRetry } from './withRetry';
+import { NotionTokenCooldowns } from './notionTokenCooldown';
 
 function makeApiError(
   code: APIErrorCode,
@@ -387,6 +388,147 @@ describe('withRetry', () => {
       ).rejects.toMatchObject({ code: APIErrorCode.ObjectNotFound });
 
       expect(warn).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('shared token cooldown', () => {
+    beforeEach(() => {
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
+      vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+      vi.spyOn(console, 'info').mockImplementation(() => undefined);
+    });
+
+    afterEach(() => {
+      vi.useRealTimers();
+      vi.restoreAllMocks();
+    });
+
+    async function callAfterFailure(error: unknown) {
+      const cooldowns = new NotionTokenCooldowns();
+      const cooldown = cooldowns.forToken('token');
+      const failing = withRetry(
+        vi.fn().mockRejectedValueOnce(error).mockResolvedValueOnce('ok'),
+        { cooldown, baseDelayMs: 1 }
+      );
+      await vi.advanceTimersByTimeAsync(5);
+      const start = Date.now();
+      let laterSentAt = -1;
+      const later = withRetry(
+        async () => {
+          laterSentAt = Date.now();
+          return 'later';
+        },
+        { cooldown, cooldownMaxWaitMs: 60_000 }
+      );
+      await vi.advanceTimersByTimeAsync(60_000);
+      await Promise.all([failing, later]);
+      return laterSentAt - start;
+    }
+
+    it('holds the next call on the token until the Retry-After of a 429', async () => {
+      const waited = await callAfterFailure(
+        makeApiError(APIErrorCode.RateLimited, 429, { 'retry-after': '20' })
+      );
+
+      expect(waited).toBe(20_000 - 5);
+    });
+
+    it.each([
+      [
+        'a 429 without Retry-After',
+        makeApiError(APIErrorCode.RateLimited, 429),
+      ],
+      [
+        'a 503 with Retry-After',
+        makeApiError(APIErrorCode.ServiceUnavailable, 503, {
+          'retry-after': '20',
+        }),
+      ],
+    ])('does not hold the token for %s', async (_label, error) => {
+      expect(await callAfterFailure(error)).toBe(0);
+    });
+
+    it('holds the token when the last allowed attempt hits a 429', async () => {
+      const cooldowns = new NotionTokenCooldowns();
+      const cooldown = cooldowns.forToken('token');
+      const failing = withRetry(
+        vi
+          .fn()
+          .mockRejectedValue(
+            makeApiError(APIErrorCode.RateLimited, 429, { 'retry-after': '20' })
+          ),
+        { cooldown, maxAttempts: 1 }
+      );
+      await expect(failing).rejects.toBeInstanceOf(APIResponseError);
+      const start = Date.now();
+      let laterSentAt = -1;
+      const later = withRetry(
+        async () => {
+          laterSentAt = Date.now();
+          return 'later';
+        },
+        { cooldown, cooldownMaxWaitMs: 60_000 }
+      );
+      await vi.advanceTimersByTimeAsync(60_000);
+      await later;
+
+      expect(laterSentAt - start).toBe(20_000);
+    });
+
+    it('waits at most 5 seconds for a held token by default, then sends', async () => {
+      const cooldowns = new NotionTokenCooldowns();
+      const cooldown = cooldowns.forToken('token');
+      cooldown.holdFor(60_000, '[withRetry:test]');
+      const start = Date.now();
+      let sentAt = -1;
+      const call = withRetry(
+        async () => {
+          sentAt = Date.now();
+          return 'ok';
+        },
+        { cooldown }
+      );
+      await vi.advanceTimersByTimeAsync(60_000);
+
+      expect(await call).toBe('ok');
+      expect(sentAt - start).toBe(5_000);
+    });
+
+    it('spends one cooldown budget across all attempts of a call', async () => {
+      const cooldowns = new NotionTokenCooldowns();
+      const cooldown = cooldowns.forToken('token');
+      cooldown.holdFor(3_000, '[withRetry:test]');
+      const sentAt: number[] = [];
+      const start = Date.now();
+      const call = withRetry(
+        async () => {
+          sentAt.push(Date.now() - start);
+          if (sentAt.length === 1) {
+            throw makeApiError(APIErrorCode.RateLimited, 429, {
+              'retry-after': '1',
+            });
+          }
+          return 'ok';
+        },
+        { cooldown, cooldownMaxWaitMs: 4_000 }
+      );
+      cooldown.holdFor(30_000, '[withRetry:test]');
+      await vi.advanceTimersByTimeAsync(120_000);
+
+      expect(await call).toBe('ok');
+      expect(sentAt).toEqual([4_000, 5_000]);
+    });
+
+    it('sends the heartbeat before waiting on a held token', async () => {
+      const cooldowns = new NotionTokenCooldowns();
+      const cooldown = cooldowns.forToken('token');
+      cooldown.holdFor(2_000, '[withRetry:test]');
+      const beforeWait = vi.fn().mockResolvedValue(undefined);
+      const call = withRetry(async () => 'ok', { cooldown, beforeWait });
+      await vi.advanceTimersByTimeAsync(5_000);
+      await call;
+
+      expect(beforeWait).toHaveBeenCalledTimes(1);
     });
   });
 });

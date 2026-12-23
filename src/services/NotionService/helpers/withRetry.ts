@@ -7,6 +7,7 @@ import {
 import axios from 'axios';
 
 import { isRateLimited } from './isRateLimited';
+import type { NotionRateLimitCooldown } from './notionTokenCooldown';
 
 export interface WithRetryOptions {
   maxAttempts?: number;
@@ -17,9 +18,13 @@ export interface WithRetryOptions {
   logPrefix?: string;
   sleepFn?: (ms: number) => Promise<void>;
   beforeWait?: () => Promise<unknown>;
+  cooldown?: NotionRateLimitCooldown;
+  cooldownMaxWaitMs?: number;
 }
 
 const RETRY_AFTER_MAX_MS = 30_000;
+
+export const DEFAULT_COOLDOWN_MAX_WAIT_MS = 5_000;
 
 const RETRYABLE_NOTION_CODES = new Set<string>([
   APIErrorCode.RateLimited,
@@ -156,8 +161,19 @@ export async function withRetry<T>(
   const prefix = options.logPrefix ? `${options.logPrefix} ` : '';
   const tag = `${prefix}[withRetry${labelSuffix}]`;
   let maxAttempts = defaultMaxAttempts;
+  let cooldownBudgetMs =
+    options.cooldownMaxWaitMs ?? DEFAULT_COOLDOWN_MAX_WAIT_MS;
 
   for (let attempt = 1; ; attempt++) {
+    const { cooldown } = options;
+    if (
+      cooldown != null &&
+      cooldownBudgetMs > 0 &&
+      cooldown.remainingMs() > 0
+    ) {
+      await options.beforeWait?.();
+      cooldownBudgetMs -= await cooldown.waitUntilClear(cooldownBudgetMs);
+    }
     try {
       const result = await operation();
       if (attempt > 1) {
@@ -171,13 +187,16 @@ export async function withRetry<T>(
       if (!isRetryable(error)) {
         throw error;
       }
+      const retryAfterMs = parseRetryAfterMs(error, retryAfterMaxMs);
+      if (retryAfterMs != null && isRateLimited(error)) {
+        options.cooldown?.holdFor(retryAfterMs, tag);
+      }
       if (attempt >= maxAttempts) {
         console.warn(
           `${tag} exhausted ${attempt}/${maxAttempts} (${describeAttemptFailure(error)})`
         );
         throw error;
       }
-      const retryAfterMs = parseRetryAfterMs(error, retryAfterMaxMs);
       const jitter = 0.5 + Math.random();
       const delay =
         retryAfterMs ?? Math.floor(baseDelayMs * 2 ** (attempt - 1) * jitter);
