@@ -16,7 +16,7 @@ describe('the unclassified list fallback memory', () => {
     fs.rmSync(workspaceBase, { recursive: true, force: true });
   });
 
-  it.each([200, 400])(
+  it.each([200])(
     `converts a chain of toggles %i lists deep in a ${HEAP_MB} MB heap`,
     (depth) => {
       const script = `

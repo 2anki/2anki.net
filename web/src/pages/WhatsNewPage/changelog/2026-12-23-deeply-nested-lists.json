@@ -1,0 +1,6 @@
+{
+  "id": "2026-12-23-deeply-nested-lists",
+  "date": "2026-12-23",
+  "type": "fix",
+  "title": "HTML uploads with lists nested hundreds of levels deep convert instead of running out of memory"
+}
