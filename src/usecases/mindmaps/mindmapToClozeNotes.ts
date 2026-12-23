@@ -1,5 +1,6 @@
 import Note from '../../lib/parser/Note';
 import { markdownToInlineHTML } from '../../lib/markdown';
+import { escapeAttribute } from '../../lib/notion-render/escape';
 import { MindmapData } from './MindmapData';
 import { buildChildMap, findRootIds } from './mindmapGraph';
 
@@ -19,21 +20,42 @@ function collectPaths(
   return children.flatMap((childId) => collectPaths(childId, childMap, path));
 }
 
+// guidHtml is the front as decks exported before attribute escaping built it;
+// create_deck keys the note id on it so re-imports update instead of duplicate.
+interface NodeLabel {
+  html: string;
+  guidHtml: string;
+}
+
 function nodeLabel(
   id: string,
   labelMap: Map<string, string>,
   imageUrlMap: Map<string, string | undefined>,
   filenameMap: Record<string, string>
-): string {
+): NodeLabel {
   const label = labelMap.get(id) ?? id;
   const labelHtml = markdownToInlineHTML(label);
   const imageUrl = imageUrlMap.get(id);
-  if (imageUrl == null) return labelHtml;
+  if (imageUrl == null) return { html: labelHtml, guidHtml: labelHtml };
   const filename = imageUrl.split('/').pop() ?? '';
   const mapped = filenameMap[filename];
-  if (mapped == null) return labelHtml;
+  if (mapped == null) return { html: labelHtml, guidHtml: labelHtml };
   const labelSuffix = labelHtml.length > 0 ? `<br>${labelHtml}` : '';
-  return `<img src="${mapped}" alt="${label}" style="max-width:100%;height:auto;">${labelSuffix}`;
+  const style = 'style="max-width:100%;height:auto;"';
+  return {
+    html: `<img src="${escapeAttribute(mapped)}" alt="${escapeAttribute(label)}" ${style}>${labelSuffix}`,
+    guidHtml: `<img src="${mapped}" alt="${label}" ${style}>${labelSuffix}`,
+  };
+}
+
+function clozeFront(labels: string[]): string {
+  return labels
+    .map((label, index) => {
+      const isLeaf = index === labels.length - 1;
+      const clozed = !isLeaf || labels.length === 1;
+      return clozed ? `{{c${index + 1}::${label}}}` : label;
+    })
+    .join(' → ');
 }
 
 export function mindmapToClozeNotes(
@@ -56,14 +78,14 @@ export function mindmapToClozeNotes(
   const allPaths = roots.flatMap((root) => collectPaths(root, childMap, []));
 
   return allPaths.map((path) => {
-    const parts = path.map((id, index) => {
-      const label = nodeLabel(id, labelMap, imageUrlMap, filenameMap);
-      const isLeaf = index === path.length - 1;
-      const clozed = !isLeaf || path.length === 1;
-      return clozed ? `{{c${index + 1}::${label}}}` : label;
-    });
-    const note = new Note(parts.join(' → '), '');
+    const labels = path.map((id) =>
+      nodeLabel(id, labelMap, imageUrlMap, filenameMap)
+    );
+    const front = clozeFront(labels.map((label) => label.html));
+    const guidFront = clozeFront(labels.map((label) => label.guidHtml));
+    const note = new Note(front, '');
     note.cloze = true;
+    if (guidFront !== front) note.guidFront = guidFront;
     const media = path
       .map((id) => imageUrlMap.get(id))
       .map((url) =>

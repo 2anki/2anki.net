@@ -20,6 +20,7 @@ import { MindmapData } from './MindmapData';
 import { buildMindmapDeckInfo } from './buildMindmapDeckInfo';
 import CustomExporter from '../../lib/parser/exporters/CustomExporter';
 import Note from '../../lib/parser/Note';
+import { escapeHtml } from '../../lib/notion-render/escape';
 
 export class MindmapNotFoundError extends HttpCodedError {
   constructor() {
@@ -57,7 +58,8 @@ export class ExportMindmapUseCase {
   ): Note[] {
     if (cardType === 'markmap') {
       const html = mindmapToMarkmapHtml(data, deckName, filenameMap);
-      const note = new Note(deckName, html);
+      const note = new Note(escapeHtml(deckName), html);
+      note.frontEscaped = true;
       if (allMediaFilenames.length > 0) note.media = allMediaFilenames;
       return [note];
     }

@@ -154,4 +154,30 @@ describe('mindmapToMarkmapTree', () => {
     expect(result?.content).not.toContain('<script>');
     expect(result?.content).toContain('&lt;');
   });
+
+  it('escapes the label and filename inside the img attributes', () => {
+    const escapedLabel =
+      'x&quot; onerror=&quot;alert(1) &lt;b&gt; &amp; &#39;q&#39;';
+    const result = mindmapToMarkmapTree(
+      {
+        nodes: [
+          {
+            id: '1',
+            label: `x" onerror="alert(1) <b> & 'q'`,
+            image: {
+              url: '/api/mindmaps/images/42/map-1/a"b.png',
+              width: 100,
+              height: 80,
+            },
+          },
+        ],
+        edges: [],
+      },
+      { 'a"b.png': 'a"b.png' }
+    );
+
+    expect(result?.content).toBe(
+      `<img src="a&quot;b.png" alt="${escapedLabel}" style="max-width:100%;height:auto;"><br>${escapedLabel}`
+    );
+  });
 });
