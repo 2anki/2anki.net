@@ -19,12 +19,15 @@ const data: MindmapData = {
 async function exportMarkmap(
   deckName: string | undefined,
   title: string,
-  cardType: MindmapCardType = 'markmap'
+  cardType: MindmapCardType = 'markmap',
+  mapData: MindmapData = data
 ) {
   const repo = {
-    findById: vi.fn().mockResolvedValue({ id: 1, title, data }),
+    findById: vi.fn().mockResolvedValue({ id: 1, title, data: mapData }),
   };
-  const storage = { getFileContents: vi.fn() };
+  const storage = {
+    getFileContents: vi.fn().mockResolvedValue({ Body: Buffer.from('png') }),
+  };
   const useCase = new ExportMindmapUseCase(
     repo as unknown as MindmapRepositoryInterface,
     storage as unknown as StorageHandler
@@ -69,6 +72,36 @@ describe('ExportMindmapUseCase markmap card front', () => {
     async (cardType) => {
       const payload = await exportMarkmap(undefined, "Tom's map", cardType);
       expect(payload[0].cards[0]).not.toHaveProperty('frontEscaped');
+    }
+  );
+
+  it.each<MindmapCardType>(['basic', 'cloze'])(
+    'keys an exported %s card with an image node on its pre-escaping front',
+    async (cardType) => {
+      const imageData: MindmapData = {
+        nodes: [
+          {
+            id: 'a',
+            label: "Tom's & co",
+            image: {
+              url: '/api/mindmaps/images/42/map-1/heart.png',
+              width: 10,
+              height: 10,
+            },
+          },
+          { id: 'b', label: 'Aorta' },
+        ],
+        edges: [{ source: 'a', target: 'b' }],
+      };
+      const payload = await exportMarkmap(
+        'Anatomy',
+        'Anatomy',
+        cardType,
+        imageData
+      );
+      const card = payload[0].cards[0];
+      expect(card.name).toContain('alt="Tom&#39;s &amp; co"');
+      expect(card.guidFront).toContain(`alt="Tom's & co"`);
     }
   );
 });

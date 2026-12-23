@@ -4,6 +4,7 @@ import path from 'node:path';
 
 import { MindmapData } from './MindmapData';
 import { mindmapToClozeNotes } from './mindmapToClozeNotes';
+import { mindmapToNotes } from './mindmapToNotes';
 import { buildMindmapDeckInfo } from './buildMindmapDeckInfo';
 import Note from '../../lib/parser/Note';
 import { convertAnkiAppExportToApkg } from '../uploads/ConvertAnkiAppExportUseCase';
@@ -25,6 +26,27 @@ function imageMap(label: string, filename: string): MindmapData {
     edges: [{ source: '1', target: '2' }],
   };
 }
+
+describe('basic card ids across the attribute escaping change', () => {
+  it('keys the note id on the front decks exported before escaping produced', () => {
+    const [note] = mindmapToNotes(imageMap("Tom's & co", 'heart.png'), {
+      'heart.png': 'heart.png',
+    });
+
+    expect(note.name).toContain('alt="Tom&#39;s &amp; co"');
+    expect(note.guidFront).toBe(
+      `<img src="heart.png" alt="Tom's & co" style="max-width:100%;height:auto;"><br>Tom's &amp; co`
+    );
+  });
+
+  it('sets no guidFront when escaping leaves the front unchanged', () => {
+    const [note] = mindmapToNotes(imageMap('Heart', 'heart.png'), {
+      'heart.png': 'heart.png',
+    });
+
+    expect(note.guidFront).toBeUndefined();
+  });
+});
 
 describe('cloze card ids across the attribute escaping change', () => {
   it('keys the note id on the front decks exported before escaping produced', () => {
