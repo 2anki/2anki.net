@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 import { Navigate } from 'react-router-dom';
 import UploadForm from '../UploadPage/components/UploadForm/UploadForm';
@@ -32,40 +32,20 @@ interface HomePageProps {
   isLoggedIn: boolean;
 }
 
-function HeroArrow({ children }: Readonly<{ children?: ReactNode }>) {
-  return (
-    <span className={styles.heroArrow}>
-      <svg
-        aria-hidden="true"
-        viewBox="0 0 180 48"
-        fill="none"
-        focusable="false"
-      >
-        <path
-          d="M2 24h171M151 3l22 21-22 21"
-          stroke="currentColor"
-          strokeWidth="5"
-          strokeLinejoin="round"
-        />
-      </svg>
-      <span className={styles.srOnly}>{children}</span>
-    </span>
-  );
-}
-
 export function HomePage({
   setErrorMessage,
   isLoggedIn,
 }: Readonly<HomePageProps>) {
   useSettingsCardsOptions(null);
   useCanonicalLink(canonicalUrl('/'));
-  const { t } = useTranslation(['homepage', 'common']);
+  const { t } = useTranslation('homepage');
   const landingViewedRef = useRef(false);
   const giftModeTracked = useRef(false);
   const { data: userLocals, isLoading: userLocalsLoading } = useUserLocals();
   const localsLoaded = userLocals != null;
   const signedOutKnown = localsLoaded && userLocals.user?.id == null;
   const gift = useAiGift(false);
+  const [notesTarget, setNotesTarget] = useState<HTMLElement | null>(null);
   const [aiFlag, setAiFlag] = useState(
     () => globalThis.localStorage?.getItem(AI_FLAG_KEY) === 'true'
   );
@@ -98,55 +78,51 @@ export function HomePage({
 
   return (
     <div className={styles.page}>
-      <section className={styles.hero} aria-labelledby="home-hero-title">
-        <div className={styles.heroHeader}>
-          <h1 id="home-hero-title" className={styles.heroTitle}>
-            <Trans
-              t={t}
-              i18nKey="hero.title"
-              components={{
-                notes: <span />,
-                arrow: <HeroArrow />,
-                result: <span />,
-              }}
-            />
-          </h1>
-          <p className={styles.heroSubtitle}>
-            {t('common:home.hero.subtitle')}
-          </p>
-        </div>
-        <div id={DROP_PANEL_ID} className={styles.dropPanel} tabIndex={-1}>
-          <AiGiftUploadCard signedIn={false} aiChosen={aiOn} frame="host">
-            {(holdChosenFiles) => (
-              <UploadForm
-                setErrorMessage={setErrorMessage}
-                aiOn={aiOn}
-                sample
-                holdChosenFiles={holdChosenFiles}
-                zoneLayout="bar"
+      <div className={styles.hero}>
+        <div className={`${styles.container} ${styles.heroInner}`}>
+          <div className={styles.top}>
+            <h1 id="home-hero-title" className={styles.heroTitle}>
+              <Trans
+                t={t}
+                i18nKey="hero.title"
+                components={{ accent: <span className={styles.accent} /> }}
               />
-            )}
-          </AiGiftUploadCard>
-          <div className={styles.claudeChoice}>
-            {aiChoiceShown && (
-              <AiChoice
-                aiOn={aiChoiceOn}
-                onChange={setAi}
-                giftHelp={giftHelp}
-              />
-            )}
+            </h1>
+            <div id={DROP_PANEL_ID} className={styles.dropPanel} tabIndex={-1}>
+              <AiGiftUploadCard signedIn={false} aiChosen={aiOn} frame="host">
+                {(holdChosenFiles) => (
+                  <UploadForm
+                    setErrorMessage={setErrorMessage}
+                    aiOn={aiOn}
+                    sample
+                    holdChosenFiles={holdChosenFiles}
+                    idleNotesTarget={notesTarget}
+                  />
+                )}
+              </AiGiftUploadCard>
+            </div>
+          </div>
+          <HomeDemo />
+          <div className={styles.strip} data-testid="home-strip">
+            <div ref={setNotesTarget} className={styles.notes} />
+            <div className={styles.claudeChoice}>
+              {aiChoiceShown && (
+                <AiChoice
+                  aiOn={aiChoiceOn}
+                  onChange={setAi}
+                  giftHelp={giftHelp}
+                />
+              )}
+            </div>
           </div>
         </div>
-        <HomeDemo />
-      </section>
-      <div className={styles.reference}>
-        <div className={`${styles.container} ${styles.referenceGrid}`}>
-          <HomeFormats />
-          <HomePlans pricesEnabled={signedOutKnown} />
-        </div>
       </div>
-      <div className={`${styles.container} ${styles.more}`}>
-        <HomeElsewhere />
+      <div className={`${styles.container} ${styles.below}`}>
+        <HomeFormats />
+        <div className={styles.information}>
+          <HomePlans pricesEnabled={signedOutKnown} />
+          <HomeElsewhere />
+        </div>
         <HomeFaq />
       </div>
       <HomeLinks />

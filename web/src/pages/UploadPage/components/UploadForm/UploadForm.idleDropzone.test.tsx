@@ -255,18 +255,28 @@ describe('the idle drop zone', () => {
   );
 });
 
-describe('the bar layout of the idle drop zone', () => {
-  function renderBar() {
+describe('the inline layout of the idle drop zone', () => {
+  function renderInline(target: HTMLElement | null) {
     const queryClient = new QueryClient({
       defaultOptions: { queries: { retry: false } },
     });
     return render(
       <MemoryRouter>
         <QueryClientProvider client={queryClient}>
-          <UploadForm setErrorMessage={vi.fn()} zoneLayout="bar" />
+          <UploadForm
+            setErrorMessage={vi.fn()}
+            sample
+            idleNotesTarget={target}
+          />
         </QueryClientProvider>
       </MemoryRouter>
     );
+  }
+
+  function notesTarget(): HTMLElement {
+    const target = document.createElement('div');
+    document.body.appendChild(target);
+    return target;
   }
 
   beforeEach(() => {
@@ -275,36 +285,64 @@ describe('the bar layout of the idle drop zone', () => {
 
   afterEach(() => {
     vi.mocked(useUserLocals).mockReset();
+    document.body.innerHTML = '';
   });
 
-  it('keeps the panel layout when no layout is asked for', () => {
+  it('keeps the panel layout and its notes when no notes target is given', () => {
     const { container } = renderUploadForm();
+    const panel = localPanel(container);
 
-    expect(localPanel(container).className).not.toMatch(/dropZoneBar/);
+    expect(panel.className).not.toMatch(/dropZoneInline/);
+    expect(panel).not.toHaveAttribute('data-layout');
+    expect(within(panel).getByText(ALLOWANCE)).toBeVisible();
+    expect(within(panel).getByText(FILES_DELETED)).toBeVisible();
   });
 
-  it('lays the idle zone out as a bar when asked', () => {
-    const { container } = renderBar();
+  it('lays the idle zone out inline and marks it for the host page', () => {
+    const { container } = renderInline(notesTarget());
+    const panel = localPanel(container);
 
-    expect(localPanel(container).className).toMatch(/dropZoneBar/);
+    expect(panel.className).toMatch(/dropZoneInline/);
+    expect(panel).toHaveAttribute('data-layout', 'inline');
   });
 
-  it('keeps the input name, description and every idle line in the bar', () => {
-    const { container } = renderBar();
+  it('moves the allowance, the sample line and the deletion note to the target', () => {
+    const target = notesTarget();
+    const { container } = renderInline(target);
     const panel = within(localPanel(container));
+    const notes = within(target);
+
+    for (const line of [ALLOWANCE, FILES_DELETED]) {
+      expect(notes.getByText(line)).toBeVisible();
+      expect(panel.queryByText(line)).toBeNull();
+    }
+    expect(notes.getByRole('button', { name: 'Try a sample' })).toBeVisible();
+    expect(panel.queryByRole('button', { name: 'Try a sample' })).toBeNull();
+  });
+
+  it('keeps the input name and the formats description on the inline zone', () => {
+    const { container } = renderInline(notesTarget());
 
     expect(fileInput(container)).toHaveAccessibleName(
       'Drop your files here or Choose files'
     );
     expect(fileInput(container)).toHaveAccessibleDescription(FORMATS);
-    for (const line of [FORMATS, ALLOWANCE, FILES_DELETED, 'Choose files']) {
-      expect(panel.getByText(line)).toBeVisible();
-    }
+    expect(
+      within(localPanel(container)).getByText('Choose files')
+    ).toBeVisible();
   });
 
-  it('lets the bar drop the panel height', () => {
+  it('renders no notes anywhere while the target is not mounted yet', () => {
+    const { container } = renderInline(null);
+
+    expect(within(document.body).queryByText(ALLOWANCE)).toBeNull();
+    expect(within(document.body).queryByText(FILES_DELETED)).toBeNull();
+    expect(localPanel(container).className).toMatch(/dropZoneInline/);
+  });
+
+  it('lets the inline zone drop the panel height', () => {
     const css = readFileSync(join(__dirname, 'UploadForm.module.css'), 'utf8');
-    const rule = /\.dropZoneBar\s*\{([^}]*)\}/.exec(css);
+    const rule = /\.dropZoneInline\s*\{([^}]*)\}/.exec(css);
 
     expect(rule?.[1]).toMatch(/min-height:\s*auto/);
   });

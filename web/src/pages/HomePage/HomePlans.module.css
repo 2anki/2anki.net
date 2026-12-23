@@ -1,172 +1,79 @@
-.figures {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-5);
-  padding-block: var(--space-4) var(--space-6);
-  border-block: 1px solid var(--color-border);
-  color: var(--color-text-primary);
-  font-size: var(--text-sm);
-  line-height: var(--leading-normal);
-}
-
-.figures span,
-.figures strong {
-  display: block;
-}
-
-.figures strong {
-  margin-top: var(--space-2);
-  font-weight: var(--font-semibold);
-}
-
-.figure,
-.table td {
+.number,
+.price {
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
 }
 
-.figure {
-  margin-bottom: var(--space-1);
-  font-size: var(--text-5xl);
-  font-weight: var(--font-medium);
-  line-height: var(--leading-tight);
-  letter-spacing: var(--tracking-tight);
-}
-
-.paid {
-  padding-top: var(--space-4);
-  font-size: var(--text-sm);
-  line-height: var(--leading-relaxed);
-}
-
-.paid h3 {
-  margin: 0;
+.number {
   font-size: var(--text-base);
-  font-weight: var(--font-semibold);
-}
-
-.paid p {
-  margin: var(--space-2) 0 0;
+  font-weight: var(--font-bold);
 }
 
 .prices {
-  min-height: 7.5em;
+  padding-top: var(--space-2);
+  font-size: var(--text-sm);
+  line-height: var(--leading-normal);
+}
+
+.prices p,
+.limits p {
+  margin: 0;
+}
+
+.prices p + p {
+  margin-top: var(--space-1);
 }
 
 .price {
-  font-size: var(--text-sm);
   font-weight: var(--font-medium);
   overflow-wrap: anywhere;
 }
 
 .note {
-  color: var(--color-text-primary);
+  color: var(--color-text-secondary);
   font-size: var(--text-xs);
 }
 
-.details {
-  margin-top: var(--space-2);
-  border-top: 1px solid var(--color-border);
+.limits {
+  margin-top: var(--space-1);
   font-size: var(--text-sm);
+  line-height: var(--leading-relaxed);
 }
 
-.details summary {
+.limits summary {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
+  gap: var(--space-2);
   min-height: 44px;
-  padding-block: var(--space-3);
+  color: var(--color-text-primary);
   font-weight: var(--font-medium);
   cursor: pointer;
   list-style: none;
 }
 
-.details summary::-webkit-details-marker {
+.limits summary::-webkit-details-marker {
   display: none;
 }
 
-.details summary::after {
+.limits summary::after {
   flex: none;
-  font-family: var(--font-mono);
-  font-size: var(--text-xl);
-  line-height: 1;
-  content: '+';
+  width: 12px;
+  height: 12px;
+  background:
+    linear-gradient(currentColor, currentColor) center / 12px 1px no-repeat,
+    linear-gradient(currentColor, currentColor) center / 1px 12px no-repeat;
+  content: '';
 }
 
-.details[open] summary::after {
-  content: '−';
+.limits[open] summary::after {
+  background-size:
+    12px 1px,
+    0 0;
 }
 
-.table {
-  width: 100%;
-  table-layout: fixed;
-  border-collapse: collapse;
-  color: var(--color-text-primary);
-  font-size: var(--text-sm);
-  line-height: var(--leading-normal);
-  text-align: left;
+.limits p + p {
+  margin-top: var(--space-2);
 }
 
-.table thead {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  margin: -1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-
-.table,
-.table tbody,
-.table tbody tr,
-.table tbody th {
-  display: block;
-}
-
-.table tbody tr {
-  padding-block: var(--space-3);
-  border-top: 1px solid var(--color-border);
-}
-
-.table tbody th {
-  margin-bottom: var(--space-2);
-  font-weight: var(--font-semibold);
-}
-
-.table tbody td {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: var(--space-3);
-  align-items: baseline;
-  padding-block: var(--space-2);
-  text-align: right;
-  overflow-wrap: anywhere;
-}
-
-.table tbody td + td {
-  border-top: 1px solid var(--color-border);
-}
-
-.table tbody td::before {
-  color: var(--color-text-primary);
-  font-family: var(--font-sans);
-  font-weight: var(--font-medium);
-  text-align: left;
-  content: attr(data-plan);
-}
-
-@media (max-width: 650px) {
-  .figures {
-    gap: var(--space-3);
-  }
-
-  .figure {
-    font-size: var(--text-4xl);
-  }
-
-  .prices {
-    min-height: 9em;
-  }
+@media (max-width: 740px) {
 }

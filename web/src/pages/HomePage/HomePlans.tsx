@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { useTranslation } from 'react-i18next';
+import { Trans, useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { get2ankiApi } from '../../lib/backend/get2ankiApi';
 import { useLivePassPrices } from '../../lib/hooks/usePassPrices';
@@ -42,74 +42,32 @@ function useLivePassPriceLine(enabled: boolean): string | null {
   return t('plans.passPrices', { day, week, semester });
 }
 
-function PlanDetails() {
+function PlanLimits() {
   const { t } = useTranslation('homepage');
   const { t: tTable } = useTranslation('pricingtable');
-  const names = [
-    t('plans.noAccount'),
-    t('plans.freeAccount'),
-    t('plans.passes'),
-    'Pro',
-  ];
-  const rows = [
-    {
-      label: t('plans.cards'),
-      values: [
-        t('plans.perConversion', { cards: ANONYMOUS_CARD_CAP }),
-        t('plans.perMonth', { cards: FREE_MONTHLY_CARDS }),
-        t('plans.whilePassLasts'),
-        tTable('cells.unlimited'),
-      ],
-    },
-    {
-      label: t('plans.uploadSize'),
-      values: [
-        FREE_UPLOAD_LABEL,
-        FREE_UPLOAD_LABEL,
-        t('plans.aboutSize', { size: PAID_UPLOAD_LABEL }),
-        t('plans.aboutSize', { size: PAID_UPLOAD_LABEL }),
-      ],
-    },
-    {
-      label: t('plans.aiCredits'),
-      values: [
-        tTable('notIncluded'),
-        tTable('notIncluded'),
-        tTable('included'),
-        tTable('cells.creditsMonth'),
-      ],
-    },
-  ];
 
   return (
-    <details className={styles.details}>
-      <summary>{t('plans.details')}</summary>
-      <table className={styles.table} role="table">
-        <thead role="rowgroup">
-          <tr role="row">
-            <td />
-            {names.map((name) => (
-              <th key={name} scope="col" role="columnheader">
-                {name}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody role="rowgroup">
-          {rows.map((row) => (
-            <tr key={row.label} role="row">
-              <th scope="row" role="rowheader">
-                {row.label}
-              </th>
-              {row.values.map((value, index) => (
-                <td key={names[index]} data-plan={names[index]} role="cell">
-                  {value}
-                </td>
-              ))}
-            </tr>
-          ))}
-        </tbody>
-      </table>
+    <details className={styles.limits}>
+      <summary>{t('plans.limitSummary')}</summary>
+      <p>
+        {t('plans.freeLimits', {
+          size: FREE_UPLOAD_LABEL,
+          credits: tTable('notIncluded'),
+        })}
+      </p>
+      <p>
+        {t('plans.passLimits', {
+          size: PAID_UPLOAD_LABEL,
+          credits: tTable('included'),
+        })}
+      </p>
+      <p>
+        {t('plans.proLimits', {
+          size: PAID_UPLOAD_LABEL,
+          cards: tTable('cells.unlimited'),
+          credits: tTable('cells.creditsMonth'),
+        })}
+      </p>
     </details>
   );
 }
@@ -126,42 +84,40 @@ export function HomePlans({
       <h2 id="home-plans-title" className={pageStyles.sectionTitle}>
         {t('plans.heading')}
       </h2>
-      <div className={styles.figures}>
-        <div>
-          <span className={styles.figure}>{ANONYMOUS_CARD_CAP}</span>
-          <span>{t('plans.conversionLabel')}</span>
-          <strong>{t('plans.noAccount')}</strong>
-        </div>
-        <div>
-          <span className={styles.figure}>{FREE_MONTHLY_CARDS}</span>
-          <span>{t('plans.monthLabel')}</span>
-          <strong>{t('plans.freeAccount')}</strong>
-        </div>
+      <p className={pageStyles.blockBody}>
+        <Trans
+          t={t}
+          i18nKey="plans.allowance"
+          values={{
+            anonymous: ANONYMOUS_CARD_CAP,
+            monthly: FREE_MONTHLY_CARDS,
+          }}
+          components={{ number: <strong className={styles.number} /> }}
+        />
+      </p>
+      <p className={pageStyles.blockBody}>{t('plans.paid')}</p>
+      <div className={styles.prices}>
+        {passPrice != null && (
+          <p>
+            {t('plans.passes')}{' '}
+            <span className={styles.price}>{passPrice}</span>
+          </p>
+        )}
+        {proPrice != null && (
+          <p>
+            Pro <span className={styles.price}>{proPrice}</span>
+          </p>
+        )}
+        {(proPrice != null || passPrice != null) && (
+          <p className={styles.note}>{t('plans.currencyNote')}</p>
+        )}
       </div>
-      <div className={styles.paid}>
-        <h3>{t('plans.more')}</h3>
-        <p>{t('plans.paid')}</p>
-        <div className={styles.prices}>
-          {passPrice != null && (
-            <p>
-              {t('plans.passes')}{' '}
-              <span className={styles.price}>{passPrice}</span>
-            </p>
-          )}
-          {proPrice != null && (
-            <p>
-              Pro <span className={styles.price}>{proPrice}</span>
-            </p>
-          )}
-          {(proPrice != null || passPrice != null) && (
-            <p className={styles.note}>{t('plans.currencyNote')}</p>
-          )}
-        </div>
-        <Link to="/pricing/" className={pageStyles.secondaryLink}>
+      <div className={pageStyles.actions}>
+        <Link to="/pricing/" className={pageStyles.textLink}>
           {t('plans.seePlans')}
         </Link>
       </div>
-      <PlanDetails />
+      <PlanLimits />
     </section>
   );
 }

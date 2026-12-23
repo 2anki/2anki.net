@@ -9,7 +9,7 @@ import {
 import ArrowLeftIcon from '../../../../components/icons/ArrowLeftIcon';
 import { appendSavedCardSettings } from '../../../../lib/upload/savedCardSettings';
 import { purchaseConflictMessage } from '../../../../lib/checkout/purchaseConflictMessage';
-import { flushSync } from 'react-dom';
+import { createPortal, flushSync } from 'react-dom';
 import { Trans, useTranslation } from 'react-i18next';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -236,7 +236,7 @@ interface UploadFormProps {
   onPassDeckStarted?: () => void;
   holdChosenFiles?: (files: File[]) => boolean;
   deckHeadingLevel?: 2 | 3;
-  zoneLayout?: 'panel' | 'bar';
+  idleNotesTarget?: HTMLElement | null;
 }
 
 const REJECTED_FALLBACK =
@@ -856,7 +856,7 @@ function UploadForm({
   onPassDeckStarted,
   holdChosenFiles,
   deckHeadingLevel = 2,
-  zoneLayout = 'panel',
+  idleNotesTarget,
 }: Readonly<UploadFormProps>) {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
@@ -3154,10 +3154,11 @@ function UploadForm({
 
   const idleDropZoneShown =
     zoneState === 'idle' && !validation && !isUploadLocked;
+  const inlineZone = idleNotesTarget !== undefined;
   const zoneClassName = [
     formStyles.dropZone,
     idleDropZoneShown ? formStyles.dropZoneIdle : '',
-    idleDropZoneShown && zoneLayout === 'bar' ? formStyles.dropZoneBar : '',
+    idleDropZoneShown && inlineZone ? formStyles.dropZoneInline : '',
     dropHover && zoneState === 'idle' ? formStyles.dropZoneActive : '',
     zoneState === 'converting' ? formStyles.dropZoneConverting : '',
     zoneState === 'success' ||
@@ -4625,6 +4626,40 @@ function UploadForm({
     );
   };
 
+  const renderIdleNotes = () => (
+    <>
+      {showAnonCapHint && (
+        <span className={formStyles.finePrint}>
+          {t('upload.dropzone.anonCapHint', {
+            cap: ANONYMOUS_CARD_CAP,
+            monthly: FREE_MONTHLY_CARDS,
+          })}
+        </span>
+      )}
+      {sample && (
+        <div className={formStyles.sampleRow}>
+          <span className={formStyles.sampleLead}>
+            {t('home.hero.sampleLead')}
+          </span>
+          <button
+            type="button"
+            className={formStyles.sampleButton}
+            onClick={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              void handleTrySample();
+            }}
+          >
+            {t('home.hero.sampleButton')}
+          </button>
+        </div>
+      )}
+      <span className={formStyles.finePrint}>
+        {t('upload.page.filesDeleted')}
+      </span>
+    </>
+  );
+
   const renderIdleState = () => (
     <div className={`${formStyles.stateContent} ${formStyles.idleContent}`}>
       <span className={formStyles.iconTile} aria-hidden="true">
@@ -4656,36 +4691,14 @@ function UploadForm({
         <span id={dropzoneIds.formats} className={formStyles.formatsLine}>
           {t('upload.dropzone.formats')}
         </span>
-        {showAnonCapHint && (
-          <span className={formStyles.finePrint}>
-            {t('upload.dropzone.anonCapHint', {
-              cap: ANONYMOUS_CARD_CAP,
-              monthly: FREE_MONTHLY_CARDS,
-            })}
-          </span>
-        )}
-        {sample && (
-          <div className={formStyles.sampleRow}>
-            <span className={formStyles.sampleLead}>
-              {t('home.hero.sampleLead')}
-            </span>
-            <button
-              type="button"
-              className={formStyles.sampleButton}
-              onClick={(e) => {
-                e.preventDefault();
-                e.stopPropagation();
-                void handleTrySample();
-              }}
-            >
-              {t('home.hero.sampleButton')}
-            </button>
-          </div>
-        )}
-        <span className={formStyles.finePrint}>
-          {t('upload.page.filesDeleted')}
-        </span>
+        {inlineZone ? null : renderIdleNotes()}
       </div>
+      {inlineZone && idleNotesTarget != null && showLocalPanel && !gateVisible
+        ? createPortal(
+            <div className={formStyles.idleNotes}>{renderIdleNotes()}</div>,
+            idleNotesTarget
+          )
+        : null}
     </div>
   );
 
@@ -5648,6 +5661,7 @@ function UploadForm({
           htmlFor="pakker"
           id="upload-panel-local"
           translate="no"
+          data-layout={idleDropZoneShown && inlineZone ? 'inline' : undefined}
           className={`${zoneClassName} ${showLocalPanel && !gateVisible ? '' : formStyles.panelHidden}`}
           aria-hidden={!showLocalPanel || gateVisible}
         >

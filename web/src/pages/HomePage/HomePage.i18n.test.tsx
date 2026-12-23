@@ -41,27 +41,26 @@ describe('HomePage in German', () => {
     await i18n.changeLanguage('en');
   });
 
-  it('renders the hero headline in German', () => {
+  it('renders one German headline with Anki-Karten accented', () => {
     renderHome();
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
+    const heading = screen.getByRole('heading', {
+      level: 1,
+      name: 'Mach aus deinen Notizen Anki-Karten',
+    });
+
+    expect(heading).toBeInTheDocument();
     expect(
-      screen.getByRole('heading', {
-        level: 1,
-        name: 'Deine Notizen werden zu Anki-Karten',
-      })
+      within(heading).getByText('Anki-Karten', { selector: 'span' })
     ).toBeInTheDocument();
+    expect(heading.querySelectorAll('span')).toHaveLength(1);
   });
 
-  it('translates the hero line once, with no create-account link after it', () => {
+  it('omits the old subtitle and create-account link', () => {
     renderHome();
     const subtitle = i18n.t('common:home.hero.subtitle', { lng: 'de' });
-    expect(subtitle).not.toBe(
-      i18n.t('common:home.hero.subtitle', { lng: 'en' })
-    );
-    expect(screen.getAllByText(subtitle)).toHaveLength(1);
-    expect(
-      screen.getByRole('heading', { level: 1 }).nextElementSibling
-    ).toHaveTextContent(subtitle);
+
+    expect(screen.queryByText(subtitle)).not.toBeInTheDocument();
     expect(
       screen.queryByRole('link', { name: 'Konto erstellen' })
     ).not.toBeInTheDocument();
@@ -72,7 +71,7 @@ describe('HomePage in German', () => {
     openQuestion('Kann es Lückentext- und Multiple-Choice-Karten machen?');
     expect(
       screen.getByRole('link', { name: 'Kartenoptionen' })
-    ).toBeInTheDocument();
+    ).toHaveAttribute('href', '/card-options');
   });
 
   it('translates every section heading', () => {
@@ -84,81 +83,104 @@ describe('HomePage in German', () => {
     ).toEqual([
       'Wie aus deinen Notizen Karten werden',
       'Was du hochladen kannst',
-      'Was ist kostenlos?',
-      'Weitere Möglichkeiten, Karten zu erstellen',
+      'Wie viele Karten sind kostenlos?',
+      'Weitere Möglichkeiten, einen Stapel zu erstellen',
       'Bevor du anfängst',
       'Beliebte Konvertierungen',
       'Für dein Studium gemacht',
     ]);
   });
 
-  it('translates the plural file line and reuses the page title', () => {
+  it('translates the separate counts and reuses the verified page title', () => {
     renderHome();
-    expect(
-      screen.getByText('Obere Extremität: Nerven.apkg · 3 Karten')
-    ).toBeInTheDocument();
+
+    expect(screen.getByText('Obere Extremität: Nerven.apkg')).toBeVisible();
+    expect(screen.getByText('3 Karten')).toBeVisible();
+    expect(screen.getByText('3 Toggles')).toBeVisible();
     expect(
       screen.getByRole('heading', { name: 'Obere Extremität: Nerven' })
+    ).toBeVisible();
+    expect(
+      screen.getByRole('group', { name: 'Notion-Seite' })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('group', { name: 'Anki-Stapel' })
     ).toBeInTheDocument();
   });
 
-  it('translates the example card sides and every Notion answer', () => {
+  it('translates the card sides, answer controls and every Notion answer', () => {
     renderHome();
     const card = screen.getByRole('figure', { name: 'Die Karte in Anki' });
-    expect(within(card).getByText('Vorderseite')).toBeInTheDocument();
-    expect(within(card).getByText('Rückseite')).toBeInTheDocument();
-    expect(within(card).getByText('N. axillaris')).toBeInTheDocument();
+    const answers = [
+      {
+        front: 'Welcher Nerv versorgt den M. deltoideus?',
+        back: 'N. axillaris',
+      },
+      {
+        front: 'Welcher Nerv ist bei einer Humerusschaftfraktur gefährdet?',
+        back: 'Nervus radialis',
+      },
+      {
+        front: 'Was versorgt der N. musculocutaneus?',
+        back: 'Die Beugemuskeln des Oberarms',
+      },
+    ];
 
-    fireEvent.click(
-      screen.getByRole('button', {
-        name: 'Welcher Nerv ist bei einer Humerusschaftfraktur gefährdet?',
-      })
-    );
-    expect(within(card).getByText('Nervus radialis')).toBeInTheDocument();
+    for (const { front, back } of answers) {
+      fireEvent.click(screen.getByRole('button', { name: front }));
+      expect(within(card).getByText('Vorderseite')).toBeInTheDocument();
+      expect(within(card).getByText(front)).toBeVisible();
 
-    fireEvent.click(
-      screen.getByRole('button', {
-        name: 'Was versorgt der N. musculocutaneus?',
-      })
-    );
-    expect(
-      within(card).getByText('Die Beugemuskeln des Oberarms')
-    ).toBeInTheDocument();
+      const show = within(card).getByRole('button', {
+        name: 'Antwort anzeigen',
+      });
+      expect(show).not.toHaveAttribute('aria-expanded');
+      expect(within(card).getByText(back)).not.toBeVisible();
+
+      fireEvent.click(show);
+      expect(within(card).getByText('Rückseite')).toBeInTheDocument();
+      expect(within(card).getByText(back)).toBeVisible();
+      expect(
+        within(card).getByRole('button', { name: 'Antwort ausblenden' })
+      ).toBeVisible();
+    }
   });
 
-  it('translates the document examples and card navigation', () => {
+  it('translates the Notion hint and card navigation', () => {
     renderHome();
 
     expect(
-      screen.getByRole('tablist', { name: 'Beispielnotizen' })
-    ).toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole('tab', { name: 'PDF' }));
-    expect(
-      screen.getByText('Herz-Kreislauf-Physiologie.pdf')
-    ).toBeInTheDocument();
-    expect(
-      screen.getByText('Herz-Kreislauf-Physiologie.apkg · 3 Karten')
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole('heading', { name: 'Der Herzzyklus' })
-    ).toBeInTheDocument();
-    expect(screen.getByRole('figure')).toHaveTextContent('Diastole');
+      screen.getByText('Wähle ein Toggle aus, um die Karte zu sehen.')
+    ).toBeVisible();
+    expect(screen.getByText('Basic')).toBeVisible();
 
     fireEvent.click(screen.getByRole('button', { name: 'Nächste Karte' }));
-    expect(screen.getByRole('figure')).toHaveTextContent('Systole');
+    expect(screen.getByRole('figure')).toHaveTextContent(
+      'Welcher Nerv ist bei einer Humerusschaftfraktur gefährdet?'
+    );
+    expect(screen.getByText('Karte 2 von 3')).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Vorherige Karte' }));
-    expect(screen.getByRole('figure')).toHaveTextContent('Diastole');
+    expect(screen.getByRole('figure')).toHaveTextContent(
+      'Welcher Nerv versorgt den M. deltoideus?'
+    );
+    expect(screen.getByText('Karte 1 von 3')).toBeInTheDocument();
+  });
 
-    fireEvent.click(screen.getByRole('tab', { name: 'Markdown' }));
+  it('renders translated plan allowances and the connector link', () => {
+    renderHome();
+    const plans = screen.getByRole('region', {
+      name: 'Wie viele Karten sind kostenlos?',
+    });
+
+    expect(plans).toHaveTextContent(
+      'Ohne Konto kannst du bis zu 21 Karten pro Umwandlung erstellen.'
+    );
+    expect(plans).toHaveTextContent(
+      'Mit einem kostenlosen Konto bekommst du 100 Karten im Monat.'
+    );
     expect(
-      screen.getByText('Erregungsleitung im Herzen.md')
-    ).toBeInTheDocument();
-    expect(
-      screen.getByText('Erregungsleitung im Herzen.apkg · 3 Karten')
-    ).toBeInTheDocument();
-    expect(screen.getByRole('figure')).toHaveTextContent('Der Sinusknoten.');
-    expect(screen.getByText('Basic')).toBeInTheDocument();
+      screen.getByRole('link', { name: 'Connector einrichten' })
+    ).toHaveAttribute('href', '/documentation/start-here/use-in-claude/');
   });
 });

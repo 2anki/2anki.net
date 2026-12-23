@@ -5,62 +5,20 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import i18n from '../../lib/i18n';
 import { HomeDemo } from './HomeDemo';
 
-const EXAMPLES = [
+const CARDS = [
   {
-    format: 'Notion',
-    deck: 'Upper limb: nerves',
-    cards: [
-      {
-        front: 'Which nerve supplies the deltoid?',
-        back: 'Axillary nerve',
-        detail:
-          'Roots C5 and C6. At risk in a fracture of the surgical neck of the humerus.',
-      },
-      {
-        front: 'Which nerve is at risk in a midshaft humerus fracture?',
-        back: 'Radial nerve',
-      },
-      {
-        front: 'What does the musculocutaneous nerve supply?',
-        back: 'The flexor muscles of the upper arm',
-      },
-    ],
+    front: 'Which nerve supplies the deltoid?',
+    back: 'Axillary nerve',
+    detail:
+      'Roots C5 and C6. At risk in a fracture of the surgical neck of the humerus.',
   },
   {
-    format: 'PDF',
-    deck: 'Cardiovascular physiology',
-    cards: [
-      {
-        front: 'Diastole',
-        back: 'During ventricular diastole the ventricles relax and fill. The mitral and tricuspid valves are open.',
-      },
-      {
-        front: 'Systole',
-        back: 'During ventricular systole the ventricles contract. The aortic and pulmonary valves open once ventricular pressure exceeds arterial pressure.',
-      },
-      {
-        front: 'Heart sounds',
-        back: 'The first heart sound is the closure of the mitral and tricuspid valves. The second is the closure of the aortic and pulmonary valves.',
-      },
-    ],
+    front: 'Which nerve is at risk in a midshaft humerus fracture?',
+    back: 'Radial nerve',
   },
   {
-    format: 'Markdown',
-    deck: 'Cardiac conduction',
-    cards: [
-      {
-        front: 'What sets the heart rate?',
-        back: 'The SA node.',
-      },
-      {
-        front: 'What delays the impulse between atria and ventricles?',
-        back: 'The AV node.',
-      },
-      {
-        front: 'What spreads the impulse through the ventricles?',
-        back: 'The Purkinje fibres.',
-      },
-    ],
+    front: 'What does the musculocutaneous nerve supply?',
+    back: 'The flexor muscles of the upper arm',
   },
 ] as const;
 
@@ -72,44 +30,62 @@ function renderDemo() {
   );
 }
 
-function tab(name: string) {
-  return screen.getByRole('tab', { name });
-}
-
-function panel() {
-  return screen.getByRole('tabpanel');
+function source() {
+  return screen.getByRole('group', { name: 'Notion page' });
 }
 
 function preview() {
-  return within(panel()).getByRole('figure', {
-    name: 'The card in Anki',
+  return screen.getByRole('figure', { name: 'The card in Anki' });
+}
+
+function toggle(index: number) {
+  return within(source()).getByRole('button', {
+    name: CARDS[index].front,
   });
 }
 
-function sourceItem(front: string, scope = screen.getByRole('tabpanel')) {
-  return within(scope).getByRole('button', {
-    name: (accessibleName) => accessibleName.includes(front),
-  });
+function controlledElement(button: HTMLElement) {
+  const id = button.getAttribute('aria-controls');
+  if (id == null) throw new Error('missing aria-controls');
+  const element = document.getElementById(id);
+  if (element == null) throw new Error(`missing controlled element ${id}`);
+  return element;
 }
 
-function selectionState(format: string) {
-  return format === 'Notion' ? 'aria-expanded' : 'aria-current';
+function showAnswer() {
+  return within(preview()).getByRole('button', { name: 'Show answer' });
 }
 
-function expectActive(name: string) {
-  const selected = tab(name);
-  expect(selected).toHaveAttribute('aria-selected', 'true');
-  expect(selected).toHaveAttribute('tabindex', '0');
-  expect(selected).toHaveFocus();
+function expectSelection(index: number) {
+  const buttons = within(source()).getAllByRole('button');
+  expect(buttons).toHaveLength(3);
+  expect(
+    buttons.filter((button) => button.getAttribute('aria-current') === 'true')
+  ).toHaveLength(1);
 
-  for (const other of screen.getAllByRole('tab')) {
-    if (other === selected) continue;
-    expect(other).toHaveAttribute('aria-selected', 'false');
-    expect(other).toHaveAttribute('tabindex', '-1');
+  for (const [position, card] of CARDS.entries()) {
+    const button = toggle(position);
+    const body = controlledElement(button);
+    if (position === index) {
+      expect(button).toHaveAttribute('aria-current', 'true');
+    } else {
+      expect(button).not.toHaveAttribute('aria-current');
+    }
+    expect(body).toHaveTextContent(card.back);
+    if (position === index) {
+      expect(body).toBeVisible();
+    } else {
+      expect(body).not.toBeVisible();
+    }
   }
 
-  expect(panel()).toHaveAttribute('aria-labelledby', selected.id);
-  expect(panel().id).toBe(selected.getAttribute('aria-controls'));
+  expect(within(preview()).getByText(CARDS[index].front)).toBeVisible();
+  const status = screen.getByRole('status');
+  expect(status).toHaveTextContent(`Card ${index + 1} of 3`);
+  expect(within(status).getByText(`${index + 1} / 3`)).toHaveAttribute(
+    'aria-hidden',
+    'true'
+  );
 }
 
 describe('HomeDemo', () => {
@@ -117,221 +93,133 @@ describe('HomeDemo', () => {
     await i18n.changeLanguage('en');
   });
 
-  it('renders a named tablist with one selected tab and three paired panels', () => {
+  it('shows the verified Notion page, deck, file and counts', () => {
     renderDemo();
 
-    const list = screen.getByRole('tablist', { name: 'Example notes' });
-    const tabs = within(list).getAllByRole('tab');
-    const panels = screen.getAllByRole('tabpanel', { hidden: true });
+    expect(
+      screen.getByRole('region', { name: 'How your notes become cards' })
+    ).toBeInTheDocument();
+    expect(
+      within(source()).getByRole('heading', { name: 'Upper limb: nerves' })
+    ).toBeVisible();
+    expect(within(preview()).getByText('Upper limb: nerves')).toBeVisible();
+    expect(within(preview()).getByText('Basic')).toBeVisible();
+    expect(screen.getByText('Upper limb: nerves.apkg')).toBeVisible();
+    expect(screen.getByText('3 cards')).toBeVisible();
+    expect(screen.getByText('3 toggles')).toBeVisible();
+    expect(screen.getByText('Select a toggle to see its card.')).toBeVisible();
+    expect(screen.queryByRole('tablist')).toBeNull();
+    expectSelection(0);
+  });
 
-    expect(tabs.map((item) => item.textContent)).toEqual([
-      'Notion',
-      'PDF',
-      'Markdown',
-    ]);
-    expect(panels).toHaveLength(3);
-    expect(screen.getAllByRole('tabpanel')).toHaveLength(1);
-    expect(tab('Notion')).toHaveAttribute('aria-selected', 'true');
-    expect(tab('Notion')).toHaveAttribute('tabindex', '0');
-    expect(tab('PDF')).toHaveAttribute('tabindex', '-1');
-    expect(tab('Markdown')).toHaveAttribute('tabindex', '-1');
+  it('pairs every toggle with a distinct body and keeps one open', () => {
+    renderDemo();
+    const buttons = within(source()).getAllByRole('button');
+    const bodies = buttons.map(controlledElement);
 
-    for (const item of tabs) {
-      const controlled = item.getAttribute('aria-controls');
-      expect(controlled).toBeTruthy();
-      const linked = panels.find((element) => element.id === controlled);
-      expect(linked).toHaveAttribute('aria-labelledby', item.id);
-      if (item === tab('Notion')) {
-        expect(linked).not.toHaveAttribute('hidden');
-      } else {
-        expect(linked).toHaveAttribute('hidden');
-      }
+    expect(new Set(bodies).size).toBe(3);
+    for (const button of buttons) {
+      expect(button).toHaveAttribute('type', 'button');
+      expect(source()).toContainElement(controlledElement(button));
+    }
+
+    for (const index of [1, 1, 2, 0, 0]) {
+      fireEvent.click(toggle(index));
+      expectSelection(index);
+      expect(showAnswer()).not.toHaveAttribute('aria-expanded');
+      expect(controlledElement(showAnswer())).not.toBeVisible();
     }
   });
 
-  it('moves focus and selection with wrapping arrows, Home, and End', () => {
+  it('reveals and hides each verified answer and its detail', () => {
     renderDemo();
-    tab('Notion').focus();
-    expectActive('Notion');
 
-    fireEvent.keyDown(tab('Notion'), { key: 'ArrowRight' });
-    expectActive('PDF');
+    for (const [index, card] of CARDS.entries()) {
+      fireEvent.click(toggle(index));
+      const button = showAnswer();
+      const answer = controlledElement(button);
 
-    fireEvent.keyDown(tab('PDF'), { key: 'ArrowRight' });
-    expectActive('Markdown');
+      expect(button).not.toHaveAttribute('aria-expanded');
+      expect(answer).not.toBeVisible();
+      expect(within(preview()).getByText('Front')).toBeInTheDocument();
+      expect(within(preview()).getByText(card.front)).toBeVisible();
 
-    fireEvent.keyDown(tab('Markdown'), { key: 'ArrowRight' });
-    expectActive('Notion');
+      fireEvent.click(button);
 
-    fireEvent.keyDown(tab('Notion'), { key: 'ArrowLeft' });
-    expectActive('Markdown');
-
-    fireEvent.keyDown(tab('Markdown'), { key: 'Home' });
-    expectActive('Notion');
-
-    fireEvent.keyDown(tab('Notion'), { key: 'End' });
-    expectActive('Markdown');
-
-    fireEvent.keyDown(tab('Markdown'), { key: 'ArrowLeft' });
-    expectActive('PDF');
-  });
-
-  it.each(EXAMPLES)(
-    'shows the verified $format deck and every Basic card',
-    ({ format, deck, cards }) => {
-      renderDemo();
-      fireEvent.click(tab(format));
-
-      expect(screen.getByText(`${deck}.apkg · 3 cards`)).toBeInTheDocument();
-      expect(within(panel()).getByText('Basic')).toBeInTheDocument();
+      const hide = within(preview()).getByRole('button', {
+        name: 'Hide answer',
+      });
+      expect(hide).not.toHaveAttribute('aria-expanded');
+      expect(controlledElement(hide)).toBe(answer);
+      expect(answer).toBeVisible();
+      expect(within(answer).getByText('Back')).toBeInTheDocument();
+      expect(within(answer).getByText(card.back)).toBeVisible();
       expect(
-        within(panel()).getByText(deck, { selector: 'span' })
-      ).toBeInTheDocument();
+        within(controlledElement(toggle(index))).getByText(card.back)
+      ).toBeVisible();
 
-      for (const [index, card] of cards.entries()) {
-        const item = sourceItem(card.front, panel());
-        fireEvent.click(item);
-
-        expect(item).toHaveAttribute(selectionState(format), 'true');
+      if ('detail' in card) {
+        expect(within(answer).getByText(card.detail)).toBeVisible();
         expect(
-          within(panel())
-            .getAllByRole('button')
-            .filter(
-              (button) => button.getAttribute(selectionState(format)) === 'true'
-            )
-        ).toHaveLength(1);
-        expect(within(preview()).getByText(card.front)).toBeInTheDocument();
-        expect(within(preview()).getByText(card.back)).toBeInTheDocument();
-        expect(within(preview()).getByText('Front')).toBeInTheDocument();
-        expect(within(preview()).getByText('Back')).toBeInTheDocument();
-        if ('detail' in card) {
-          expect(within(preview()).getByText(card.detail)).toBeInTheDocument();
-        }
-        expect(screen.getByRole('status')).toHaveTextContent(
-          `${index + 1} / 3`
-        );
+          within(controlledElement(toggle(index))).getByText(card.detail)
+        ).toBeVisible();
+      } else {
+        expect(answer.querySelector('p')).toBeNull();
       }
+
+      fireEvent.click(hide);
+      expect(showAnswer()).not.toHaveAttribute('aria-expanded');
+      expect(answer).not.toBeVisible();
     }
-  );
-
-  it('shows the PDF filename, page title, headings, and paragraphs', () => {
-    renderDemo();
-    fireEvent.click(tab('PDF'));
-
-    expect(
-      screen.getByText('Cardiovascular physiology.pdf')
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole('heading', { name: 'The cardiac cycle' })
-    ).toBeInTheDocument();
-
-    for (const card of EXAMPLES[1].cards) {
-      const heading = sourceItem(card.front);
-      expect(heading).toHaveTextContent(card.front);
-      expect(heading).toHaveTextContent(card.back);
-    }
-
-    expect(
-      screen.getByText(
-        'Each heading becomes a card, with the text under it on the back.'
-      )
-    ).toBeInTheDocument();
   });
 
-  it('shows Markdown source syntax without putting it on the card', () => {
+  it('clears the answer when a different toggle or pager button is used', () => {
     renderDemo();
-    fireEvent.click(tab('Markdown'));
 
-    expect(screen.getByText('Cardiac conduction.md')).toBeInTheDocument();
-    expect(
-      screen.getByRole('heading', { name: '# Cardiac conduction' })
-    ).toBeInTheDocument();
+    fireEvent.click(showAnswer());
+    fireEvent.click(toggle(1));
+    expectSelection(1);
+    expect(controlledElement(showAnswer())).not.toBeVisible();
 
-    for (const card of EXAMPLES[2].cards) {
-      const item = sourceItem(card.front);
-      expect(item).toHaveTextContent(`## ${card.front}`);
-      expect(item).toHaveTextContent(card.back);
-    }
+    fireEvent.click(showAnswer());
+    fireEvent.click(screen.getByRole('button', { name: 'Next card' }));
+    expectSelection(2);
+    expect(controlledElement(showAnswer())).not.toBeVisible();
 
-    expect(preview()).not.toHaveTextContent('##');
-    expect(
-      screen.getByText(
-        'Each ## heading becomes a card, with the line under it on the back.'
-      )
-    ).toBeInTheDocument();
+    fireEvent.click(showAnswer());
+    fireEvent.click(screen.getByRole('button', { name: 'Previous card' }));
+    expectSelection(1);
+    expect(controlledElement(showAnswer())).not.toBeVisible();
   });
 
-  it('opens only the selected Notion toggle', () => {
+  it('wraps both directions and synchronizes the status and open toggle', () => {
     renderDemo();
 
-    const first = sourceItem(EXAMPLES[0].cards[0].front);
-    const second = sourceItem(EXAMPLES[0].cards[1].front);
-
-    expect(first).toHaveAttribute('aria-expanded', 'true');
-    expect(first).toHaveTextContent('Axillary nerve');
-    expect(second).not.toHaveTextContent('Radial nerve');
-
-    fireEvent.click(second);
-
-    expect(first).toHaveAttribute('aria-expanded', 'false');
-    expect(first).not.toHaveTextContent('Axillary nerve');
-    expect(second).toHaveAttribute('aria-expanded', 'true');
-    expect(second).toHaveTextContent('Radial nerve');
-    expect(preview()).toHaveTextContent('Radial nerve');
-  });
-
-  it('moves both panes with the navigator and announces the current card', () => {
-    renderDemo();
     const next = screen.getByRole('button', { name: 'Next card' });
     const previous = screen.getByRole('button', { name: 'Previous card' });
-    const status = screen.getByRole('status');
 
-    expect(status).toHaveTextContent('Card 1 of 3');
-    expect(status).toHaveTextContent('1 / 3');
+    expectSelection(0);
 
-    fireEvent.click(next);
-    expect(status).toHaveTextContent('2 / 3');
-    expect(preview()).toHaveTextContent('Radial nerve');
-    expect(sourceItem(EXAMPLES[0].cards[1].front)).toHaveAttribute(
-      'aria-expanded',
-      'true'
-    );
+    for (const index of [1, 2, 0]) {
+      fireEvent.click(next);
+      expectSelection(index);
+    }
 
-    fireEvent.click(next);
-    expect(status).toHaveTextContent('3 / 3');
-    expect(preview()).toHaveTextContent('The flexor muscles of the upper arm');
-
-    fireEvent.click(next);
-    expect(status).toHaveTextContent('1 / 3');
-    expect(preview()).toHaveTextContent('Axillary nerve');
-
-    fireEvent.click(previous);
-    expect(status).toHaveTextContent('3 / 3');
-
-    fireEvent.click(previous);
-    expect(status).toHaveTextContent('2 / 3');
+    for (const index of [2, 1, 0]) {
+      fireEvent.click(previous);
+      expectSelection(index);
+    }
   });
 
-  it('resets to the first card whenever the selected format changes', () => {
+  it('keeps both connector drawings decorative', () => {
     renderDemo();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Next card' }));
-    expect(screen.getByRole('status')).toHaveTextContent('2 / 3');
-
-    fireEvent.click(tab('PDF'));
-    expect(screen.getByRole('status')).toHaveTextContent('1 / 3');
-    expect(preview()).toHaveTextContent('Diastole');
-
-    fireEvent.click(sourceItem('Heart sounds'));
-    expect(screen.getByRole('status')).toHaveTextContent('3 / 3');
-
-    fireEvent.click(tab('Markdown'));
-    expect(screen.getByRole('status')).toHaveTextContent('1 / 3');
-    expect(preview()).toHaveTextContent('The SA node.');
-
-    fireEvent.click(tab('Notion'));
-    expect(screen.getByRole('status')).toHaveTextContent('1 / 3');
-    expect(preview()).toHaveTextContent('Axillary nerve');
+    for (const direction of ['horizontal', 'vertical']) {
+      const connector = screen.getByTestId(`home-connector-${direction}`);
+      expect(connector.tagName.toLowerCase()).toBe('svg');
+      expect(connector).toHaveAttribute('aria-hidden', 'true');
+      expect(connector).toHaveAttribute('focusable', 'false');
+    }
   });
 
   it('has no inert review controls or external media', () => {
