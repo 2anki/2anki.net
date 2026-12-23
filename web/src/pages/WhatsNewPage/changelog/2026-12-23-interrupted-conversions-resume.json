@@ -1,0 +1,6 @@
+{
+  "id": "2026-12-23-interrupted-conversions-resume",
+  "date": "2026-12-23",
+  "type": "fix",
+  "title": "A Notion conversion cut off by a server update no longer gets stuck as running"
+}

@@ -23,6 +23,7 @@ import { FindOrCreateJobUseCase } from '../usecases/jobs/FindOrCreateJobUseCase'
 import { ClaimJobForRestartUseCase } from '../usecases/jobs/ClaimJobForRestartUseCase';
 import { CheckJobLimitUseCase } from '../usecases/jobs/CheckJobLimitUseCase';
 import { CancelJobUseCase } from '../usecases/jobs/CancelJobUseCase';
+import { trackJobOutcome } from '../usecases/jobs/jobOutcomes';
 import CardOption from '../lib/parser/Settings';
 import BlockHandler from '../services/NotionService/BlockHandler/BlockHandler';
 import CustomExporter from '../lib/parser/exporters/CustomExporter';
@@ -529,7 +530,8 @@ class NotionController {
         ...(wallSplitArm === 'off' ? {} : { wallSplitArm }),
         ...(req.body.source === 'app' ? { client: 'app' as const } : {}),
       };
-      runConversion(conversionRequest).catch(async (err: unknown) => {
+      const conversion = runConversion(conversionRequest);
+      const outcome = conversion.catch(async (err: unknown) => {
         if (isWorkerTerminationError(err)) {
           const resumable = isResumableNotionRequest(conversionRequest);
           console.info('[notion/convert] worker interrupted by pool drain', {
@@ -599,6 +601,7 @@ class NotionController {
           },
         });
       });
+      trackJobOutcome(outcome);
 
       return res.status(202).json({ jobId: job.id, restarted });
     } catch (err) {

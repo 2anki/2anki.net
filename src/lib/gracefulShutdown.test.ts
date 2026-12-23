@@ -468,6 +468,7 @@ describe('gracefulShutdown', () => {
       expect.stringMatching(/^HTTP server drained in \d+ms$/),
     ]);
     expect(phases.slice(2)).toEqual([
+      expect.stringMatching(/^Job outcomes drained in \d+ms$/),
       expect.stringMatching(/^Magic-link deliveries drained in \d+ms$/),
       expect.stringMatching(/^Events sink drained in \d+ms$/),
       expect.stringMatching(/^In-process jobs drained in \d+ms$/),

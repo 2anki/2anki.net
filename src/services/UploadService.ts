@@ -58,6 +58,7 @@ import {
 } from '../lib/upload/decksToStore';
 import { runCancellableConversion } from '../lib/claude/conversionCancel';
 import { runInProcessJob } from '../usecases/jobs/inProcessJobs';
+import { trackJobOutcome } from '../usecases/jobs/jobOutcomes';
 import type Package from '../lib/parser/Package';
 import {
   DUPLICATE_GUID_WARNING_RE,
@@ -2418,7 +2419,7 @@ class UploadService {
     const funding = creditFundingOf(res);
     const admittedOnCredits = paidWithCredits(funding);
     const creditMarker = handOffCreditMarker(res);
-    useCase
+    const conversion = useCase
       .execute(
         paying,
         req.files as UploadedFile[],
@@ -2627,6 +2628,7 @@ class UploadService {
           this.inFlightConversions.delete(fingerprint);
         }
       });
+    trackJobOutcome(conversion);
 
     return true;
   }
