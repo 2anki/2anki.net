@@ -29,6 +29,8 @@ import {
   toUploadErrorCode,
 } from '../../lib/anki/buildPythonExitError';
 import { toNotionUploadError } from '../../lib/notion/toNotionUploadError';
+import { isConversionTimedOutError } from '../../lib/workerTermination';
+import { jobFailureReasonFromError } from '../../usecases/jobs/jobFailureReason';
 import { zipErrorCode } from '../../lib/zip/damagedZipMessage';
 import type {
   UploadErrorBody,
@@ -166,6 +168,16 @@ export function sendErrorResponse(res: express.Response, err: Error): void {
 
   if (err instanceof HttpCodedError) {
     res.status(err.status).json({ code: err.code, message: err.message });
+    return;
+  }
+
+  // Its own message is the pool's log wording, not something to show a visitor.
+  if (isConversionTimedOutError(err)) {
+    const body: UploadErrorBody = {
+      code: 'worker_timeout',
+      message: jobFailureReasonFromError(err),
+    };
+    res.status(400).json(body);
     return;
   }
 

@@ -85,12 +85,12 @@ export const BACKGROUND_TASKS_PER_OWNER = 3;
 // does not eat into it. It has to end before Apache does: a browser waiting on
 // /api/upload gets a 502 after 900 s (UPLOAD_PROXY_TIMEOUT_SECONDS in
 // scripts/deploy-blue-green.sh), and a stop at 14 minutes leaves a minute to
-// answer with the time-budget message instead. Time spent sending the file is
-// over by then, but time in the queue counts for Apache and not here, so an
-// upload that queued for a minute or more still gets the 502. The longest
-// healthy upload measured on prod ran 564 s (week of 2026-12-02). Background
-// work has no limit: healthy Notion conversions run far longer and their
-// maximum is still rising.
+// answer with the time-budget message instead. Apache also counts the time in
+// the queue, a Drive or Dropbox download, and each deck of a claim that builds
+// several, so those can still end in the 502. The longest healthy upload
+// measured on prod ran 564 s (week of 2026-12-02). Background work has no
+// limit: healthy Notion conversions run far longer and their maximum is still
+// rising.
 export const UPLOAD_RUN_LIMIT_MS = 14 * 60 * 1000;
 
 export interface BackgroundLane {

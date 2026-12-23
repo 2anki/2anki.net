@@ -791,7 +791,10 @@ describe('ConversionProcessPool upload run limit', () => {
       )?.[1];
 
     expect(proxySeconds).toBe('900');
-    expect(UPLOAD_RUN_LIMIT_MS).toBeLessThan(Number(proxySeconds) * 1000);
+    const timeToAnswerMs = 30_000;
+    expect(UPLOAD_RUN_LIMIT_MS + timeToAnswerMs).toBeLessThan(
+      Number(proxySeconds) * 1000
+    );
   });
 
   it('kills the process group of an upload that has run for 14 minutes and fails it', async () => {
