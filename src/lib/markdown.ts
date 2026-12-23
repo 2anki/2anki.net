@@ -61,7 +61,7 @@ const RENDERED_ELEMENTS = new Set([
   'ul',
 ]);
 
-const TAG_IN_TEXT_RE = /<(\/?)([a-z][a-z0-9]*)([^<>]*)>/gi;
+const TAG_IN_TEXT_RE = /<(\/?)([a-z][a-z0-9]*)(?![a-z0-9])([^<>]*)>/gi;
 const MARKUP_IN_ATTRIBUTE_RE = /[<>]|&(?:lt|gt|#0*6[02]|#x0*3[ce])/i;
 
 const IMAGE_SRC_SCHEME_RE = /^(?:data:image\/|https?:\/\/|[^:]*$)/i;
