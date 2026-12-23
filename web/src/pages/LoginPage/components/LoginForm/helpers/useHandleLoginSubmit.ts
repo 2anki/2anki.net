@@ -26,20 +26,6 @@ interface LoginState {
   setPassword: React.Dispatch<SetStateAction<string>>;
 }
 
-const wrongPasswordMessage = (
-  hint: string | undefined,
-  t: (key: string) => string
-): string => {
-  const wrongCredentials = t('auth.login.wrongCredentials');
-  if (hint === 'password_retired') {
-    return t('auth.login.passwordRetiredHint');
-  }
-  if (hint === 'google') {
-    return `${wrongCredentials} ${t('auth.login.googleAccountHint')}`;
-  }
-  return wrongCredentials;
-};
-
 const getUrlRedirect = (): string | undefined => {
   const params = new URLSearchParams(globalThis.location.search);
   return sanitizeRelativeRedirect(params.get('redirect'));
@@ -64,12 +50,6 @@ export const useHandleLoginSubmit = (onError: ErrorHandlerType): LoginState => {
         await migrateToServer();
         await hydrateFromServer();
         globalThis.location.href = redirect ?? getUrlRedirect() ?? '/search';
-      } else if (res.status === 401) {
-        const data = (await res.json().catch(() => ({}))) as {
-          message?: string;
-          hint?: string;
-        };
-        onError(new Error(wrongPasswordMessage(data.hint, t)));
       } else if (res.status === 429) {
         onError(new Error(t('auth.login.tooManyAttempts')));
       } else {

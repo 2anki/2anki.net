@@ -544,6 +544,7 @@ describe('UsersService.requestMagicLink', () => {
       'al@example.com',
       expect.any(String),
       'login',
+      undefined,
       undefined
     );
     const sentToken = (emailService.sendMagicLinkEmail as Mock).mock
@@ -584,6 +585,7 @@ describe('UsersService.requestMagicLink', () => {
       'newcomer@example.com',
       expect.any(String),
       'login',
+      undefined,
       undefined
     );
   });
@@ -748,6 +750,7 @@ describe('UsersService.startMagicLink', () => {
         'al@example.com',
         started.token,
         'password_reset',
+        undefined,
         undefined
       )
     );

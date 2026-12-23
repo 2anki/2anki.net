@@ -235,12 +235,7 @@ describe('POST /api/users/login costs one full password compare whether or not t
   it.each([
     ['an unknown address', UNKNOWN_PLAIN, WRONG_PW, refused],
     ['a known account, wrong password', KNOWN_PLAIN, WRONG_PW, refused],
-    [
-      'a legacy Google account',
-      LEGACY_GOOGLE,
-      WRONG_PW,
-      { ...refused, hint: 'google' },
-    ],
+    ['a legacy Google account', LEGACY_GOOGLE, WRONG_PW, refused],
     [
       'an account that signs in only with Google or Apple',
       OAUTH_ONLY,
@@ -251,7 +246,7 @@ describe('POST /api/users/login costs one full password compare whether or not t
       'a retired password, typed again',
       RETIRED_WITH_EARLIER,
       SAMPLE_PW,
-      { ...refused, hint: 'password_retired' },
+      refused,
     ],
     [
       'a retired password, something else typed',

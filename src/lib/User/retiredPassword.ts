@@ -1,6 +1,9 @@
 const RETIRED_PASSWORD_PREFIX = 'retired:';
 
-export type LoginFailureHint = 'password_retired' | 'google';
+// Passwords set before bcryptjs 3 (May 2026) are stored as $2a$ and still work.
+const BCRYPT_HASH = /^\$2[aby]\$/;
+
+export type SignInNote = 'passwordRetired' | 'google';
 
 export function retiredPassword(
   earlierHash: string | null | undefined
@@ -14,31 +17,19 @@ export function isRetiredPassword(stored: unknown): stored is string {
   );
 }
 
-export function earlierHashOf(retired: string): string {
+function earlierHashOf(retired: string): string {
   return retired.slice(RETIRED_PASSWORD_PREFIX.length);
 }
 
-async function typedTheRetiredPassword(
-  stored: string,
-  attempted: string,
-  compare: (plain: string, hash: string) => Promise<boolean>
-): Promise<boolean> {
-  const earlierHash = earlierHashOf(stored);
-  return earlierHash.length > 0 && (await compare(attempted, earlierHash));
-}
-
-export async function loginFailureHint(
-  stored: unknown,
-  attempted: string,
-  compare: (plain: string, hash: string) => Promise<boolean>
-): Promise<LoginFailureHint | undefined> {
-  if (isRetiredPassword(stored)) {
-    return (await typedTheRetiredPassword(stored, attempted, compare))
-      ? 'password_retired'
-      : undefined;
+// Why no password signs this account in, told only to its mailbox: the sign-in
+// response is the same for every address (#5816).
+export function signInNoteFor(stored: unknown): SignInNote | undefined {
+  const set = isRetiredPassword(stored) ? earlierHashOf(stored) : stored;
+  if (typeof set !== 'string' || set.length === 0) {
+    return undefined;
   }
-  if (typeof stored === 'string' && !stored.startsWith('$2b$')) {
+  if (!BCRYPT_HASH.test(set)) {
     return 'google';
   }
-  return undefined;
+  return isRetiredPassword(stored) ? 'passwordRetired' : undefined;
 }

@@ -424,16 +424,14 @@ class AuthenticationService {
     token: string,
     userId: string,
     comparedPassword: string
-  ): Promise<
-    { kept: true } | { kept: false; currentPassword: string | undefined }
-  > {
+  ): Promise<{ kept: boolean }> {
     const currentPassword =
       await this.usersRepository.currentPasswordOf(userId);
     if (currentPassword === comparedPassword) {
       return { kept: true };
     }
     await this.tokenRepository.deleteAccessToken(token);
-    return { kept: false, currentPassword };
+    return { kept: false };
   }
 
   async getIsSubscriber(db: Knex, email: string): Promise<boolean> {

@@ -1,3 +1,4 @@
+import type { SignInNote } from '../../lib/User/retiredPassword';
 import sgMail from '@sendgrid/mail';
 import * as fs from 'fs';
 import * as path from 'path';
@@ -124,7 +125,8 @@ export interface IEmailService {
     email: string,
     token: string,
     purpose: 'login' | 'password_reset',
-    redirect?: string
+    redirect?: string,
+    signInNote?: SignInNote
   ): Promise<MagicLinkSendResult>;
   sendInactivityWarningEmail(
     to: string,
@@ -597,7 +599,8 @@ export class EmailService implements IEmailService, AiGiftReminderMailer {
     email: string,
     token: string,
     purpose: 'login' | 'password_reset',
-    redirect?: string
+    redirect?: string,
+    signInNote?: SignInNote
   ): Promise<MagicLinkSendResult> {
     const isLogin = purpose === 'login';
     const redirectSuffix =
@@ -609,15 +612,26 @@ export class EmailService implements IEmailService, AiGiftReminderMailer {
     const variant = isLogin ? strings.magicLinkLogin : strings.magicLinkReset;
     const shared = strings.magicLinkShared;
 
+    const note =
+      isLogin && signInNote != null
+        ? strings.magicLinkSignInNotes[signInNote]
+        : null;
+
     const markup = MAGIC_LINK_TEMPLATE.replace('{{title}}', variant.heading)
       .replace('{{heading}}', variant.heading)
       .replace('{{description}}', variant.description)
       .replace('{{link}}', link)
       .replace('{{buttonText}}', variant.cta)
+      .replace('{{note}}', () =>
+        note == null ? '' : `<p style="margin: 0 0 16px;">${note}</p>`
+      )
       .replace('{{expiry}}', shared.expiry)
       .replace('{{disclaimer}}', shared.disclaimer);
 
-    const plainText = variant.text.replace('{{link}}', link);
+    const plainText = [
+      variant.text.replace('{{link}}', link),
+      ...(note == null ? [] : [note]),
+    ].join('\n\n');
 
     const msg = {
       to: email,
@@ -1569,7 +1583,8 @@ export class UnimplementedEmailService
     email: string,
     token: string,
     purpose: 'login' | 'password_reset',
-    redirect?: string
+    redirect?: string,
+    signInNote?: SignInNote
   ): Promise<MagicLinkSendResult> {
     console.info('sendMagicLinkEmail not handled');
     return { suppressed: false };

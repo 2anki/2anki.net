@@ -53,7 +53,6 @@ import {
 import { readAdClickCookie } from '../lib/attribution/adClick';
 import { readGaMeasurement } from '../usecases/checkout/gaClientId';
 import { sessionCookieOptions } from '../shared/session';
-import { loginFailureHint } from '../lib/User/retiredPassword';
 import {
   DUMMY_PASSWORD_HASH,
   failedSignInComparesAStoredHash,
@@ -282,18 +281,10 @@ class UsersController {
     }
   }
 
-  private async refuseLogin(
-    res: express.Response,
-    storedPassword: unknown,
-    attemptedPassword: string
-  ) {
-    const message = 'Wrong email or password.';
-    const hint = await loginFailureHint(
-      storedPassword,
-      attemptedPassword,
-      (plain, hash) => this.authService.comparePasswordYielding(plain, hash)
-    );
-    return res.status(401).json(hint == null ? { message } : { message, hint });
+  // One answer for every refused password, so it never says whether the address
+  // has an account. What an owner needs to know is in the sign-in link email.
+  private refuseLogin(res: express.Response) {
+    return res.status(401).json({ message: 'Wrong email or password.' });
   }
 
   async login(
@@ -331,7 +322,7 @@ class UsersController {
           password,
           DUMMY_PASSWORD_HASH
         );
-        return res.status(401).json({ message: 'Wrong email or password.' });
+        return this.refuseLogin(res);
       }
 
       const isMatch = await this.authService.comparePasswordYielding(
@@ -345,7 +336,7 @@ class UsersController {
             DUMMY_PASSWORD_HASH
           );
         }
-        return this.refuseLogin(res, user.password, password);
+        return this.refuseLogin(res);
       }
 
       const token = await this.authService.newJWTToken(user.id);
@@ -357,7 +348,7 @@ class UsersController {
           user.password
         );
         if (!session.kept) {
-          return this.refuseLogin(res, session.currentPassword, password);
+          return this.refuseLogin(res);
         }
         this.#passwordLoginThrottle.recordSuccess(attempt);
         await this.userService.updateLastLoginAt(user.id.toString());

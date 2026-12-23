@@ -1,0 +1,6 @@
+{
+  "id": "2026-12-23-sign-in-same-answer",
+  "date": "2026-12-23",
+  "type": "fix",
+  "title": "Failed password sign-ins no longer show whether an address has an account; the login link email explains what to do"
+}

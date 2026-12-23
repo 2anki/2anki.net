@@ -22,6 +22,7 @@ import { sendSignUpEvent } from './GA4Service';
 import { errorName } from '../lib/log/errorName';
 import { normalizeEmail } from '../lib/email/isValidEmailShape';
 import { queueMagicLinkDelivery } from './magicLinkDeliveries';
+import { signInNoteFor } from '../lib/User/retiredPassword';
 import {
   isDisposableEmail,
   isDisposableEmailDomain,
@@ -429,7 +430,8 @@ class UsersService {
         address,
         token,
         purpose,
-        redirect
+        redirect,
+        signInNoteFor(user.password)
       );
     } catch (error) {
       console.info('password_reset.magic_link', {

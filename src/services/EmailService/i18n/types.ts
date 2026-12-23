@@ -11,6 +11,12 @@ export interface MagicLinkSharedStrings {
   disclaimer: string;
 }
 
+// Told only in the sign-in link email, to the owner of the address.
+export interface MagicLinkSignInNoteStrings {
+  google: string;
+  passwordRetired: string;
+}
+
 export interface DeckReadyStrings {
   subject: string;
   subjectUntitled: string;
@@ -102,6 +108,7 @@ export interface EmailStrings {
   magicLinkLogin: MagicLinkVariantStrings;
   magicLinkReset: MagicLinkVariantStrings;
   magicLinkShared: MagicLinkSharedStrings;
+  magicLinkSignInNotes: MagicLinkSignInNoteStrings;
   deckReady: DeckReadyStrings;
   inactivityWarning: InactivityWarningStrings;
   passEnding: PassEndingStrings;

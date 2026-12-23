@@ -16,15 +16,9 @@ vi.mock('../../../../lib/backend/get2ankiApi', () => ({
 }));
 
 const WRONG_CREDENTIALS = {
-  en: 'Wrong email or password. Try again or reset your password.',
-  de: 'Falsche E-Mail oder falsches Passwort. Versuch es erneut oder setz dein Passwort zurück.',
-  ja: 'メールアドレスまたはパスワードが正しくありません。もう一度お試しいただくか、パスワードをリセットしてください。',
-};
-
-const GOOGLE_HINT = {
-  en: 'This account uses Google sign-in — use "Sign in with Google" or send a login link.',
-  de: 'Dieses Konto nutzt die Anmeldung mit Google — verwende „Sign in with Google“ oder lass dir einen Anmeldelink senden.',
-  ja: 'このアカウントは Google でのサインインを使用しています — 「Sign in with Google」をご利用いただくか、ログインリンクを送信してください。',
+  en: 'Wrong email or password. Try again, reset your password, or send a login link.',
+  de: 'Falsche E-Mail oder falsches Passwort. Versuch es erneut, setz dein Passwort zurück oder lass dir einen Anmeldelink senden.',
+  ja: 'メールアドレスまたはパスワードが正しくありません。もう一度お試しいただくか、パスワードをリセットするか、ログインリンクを送信してください。',
 };
 
 type Lang = keyof typeof WRONG_CREDENTIALS;
@@ -72,7 +66,7 @@ describe.each<Lang>(['en', 'de', 'ja'])(
       expect(alert.textContent).toBe(WRONG_CREDENTIALS[lang]);
     });
 
-    it('adds the Google sign-in hint when the server sends hint google', async () => {
+    it('shows the same message when an older server still sends a hint', async () => {
       mockLogin.mockResolvedValue({
         status: 401,
         json: () =>
@@ -82,9 +76,7 @@ describe.each<Lang>(['en', 'de', 'ja'])(
           }),
       });
       const alert = await submitPassword();
-      expect(alert.textContent).toBe(
-        `${WRONG_CREDENTIALS[lang]} ${GOOGLE_HINT[lang]}`
-      );
+      expect(alert.textContent).toBe(WRONG_CREDENTIALS[lang]);
     });
 
     it('shows the wrong-credentials message on any other failed status', async () => {

@@ -22,6 +22,12 @@ export const de: DeepPartial<EmailStrings> = {
     disclaimer:
       'Nicht angefordert? Ignoriere diese Nachricht. An deinem Konto wird nichts geändert.',
   },
+  magicLinkSignInNotes: {
+    google:
+      'Dieses Konto wurde mit Google erstellt und hat kein Passwort. Wähle beim nächsten Mal „Sign in with Google“ oder lass dir einen neuen Link senden.',
+    passwordRetired:
+      'Falls du ein Passwort festgelegt hattest, gilt es nicht mehr, seit diese E-Mail-Adresse bestätigt wurde. Wenn du wieder ein Passwort nutzen möchtest, wähle auf der Anmeldeseite „Passwort vergessen?“.',
+  },
   deckReady: {
     subject: 'Dein Stapel «{{filename}}» ist fertig',
     subjectUntitled: 'Dein Stapel ist fertig',
