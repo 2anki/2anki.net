@@ -14,6 +14,7 @@ import {
   CONVERSION_PROCESS_CRASHED_REASON,
   jobFailureReasonFromError,
 } from './jobFailureReason';
+import { trackJobOutcome } from './jobOutcomes';
 import type { ResolveOwnerPayingUseCase } from './ResolveOwnerPayingUseCase';
 
 export const RESUME_WINDOW_MS = 2 * 60 * 60 * 1000;
@@ -93,13 +94,15 @@ export class ResumeInterruptedNotionJobsUseCase {
         owner: job.owner,
         pageId: job.object_id,
       });
-      this.deps.dispatch(request).catch((err: unknown) =>
-        this.endResumedRun(job, err).catch((writeError: unknown) => {
-          console.error(`${LOG_PREFIX} could not record the resumed run`, {
-            jobId: job.id,
-            error: writeError,
-          });
-        })
+      trackJobOutcome(
+        this.deps.dispatch(request).catch((err: unknown) =>
+          this.endResumedRun(job, err).catch((writeError: unknown) => {
+            console.error(`${LOG_PREFIX} could not record the resumed run`, {
+              jobId: job.id,
+              error: writeError,
+            });
+          })
+        )
       );
       return true;
     } catch (error) {

@@ -10,6 +10,7 @@ import { getEventsSink } from '../services/events/eventsSinkInstance';
 import { drainMagicLinkDeliveries } from '../services/magicLinkDeliveries';
 import JobRepository from '../data_layer/JobRepository';
 import { failInProcessJobs } from '../usecases/jobs/inProcessJobs';
+import { drainJobOutcomes } from '../usecases/jobs/jobOutcomes';
 
 // pm2 sends SIGINT then escalates to SIGKILL after kill_timeout
 // (ecosystem.blue-green.config.js). Blue-green puts the new color live before
@@ -41,6 +42,12 @@ export const HTTP_CLOSE_DEADLINE_MS = SHUTDOWN_TIMEOUT_MS - 2_000;
 // deliveries ran alongside the HTTP and pool drains, so whatever is left is a
 // slow send; this bounds the wait so it cannot eat the events sink's slice.
 export const MAGIC_LINK_DRAIN_TIMEOUT_MS = 5_000;
+// The pool drain rejects its stragglers, and their callers then write the job
+// status. A drain that ran to its own timeout leaves nothing before the
+// deadline, and that is when there are stragglers, so these writes always get
+// at least the minimum, taken from the reserve under the hard exit.
+export const JOB_OUTCOME_DRAIN_TIMEOUT_MS = 5_000;
+export const JOB_OUTCOME_DRAIN_MIN_MS = 1_000;
 
 let shuttingDown = false;
 
@@ -51,6 +58,7 @@ export function resetGracefulShutdownStateForTesting(): void {
 type DrainPhase =
   | 'HTTP server and conversion pool'
   | 'HTTP server'
+  | 'Job outcomes'
   | 'Magic-link deliveries'
   | 'Events sink'
   | 'In-process jobs'
@@ -175,6 +183,20 @@ export async function gracefulShutdown(
 
   phase = 'Conversion pool';
   await poolDrained;
+
+  phase = 'Job outcomes';
+  await timedPhase('Job outcomes', async () => {
+    const untilDeadline = startedAt + HTTP_CLOSE_DEADLINE_MS - Date.now();
+    const unrecorded = await drainJobOutcomes(
+      Math.max(
+        JOB_OUTCOME_DRAIN_MIN_MS,
+        Math.min(JOB_OUTCOME_DRAIN_TIMEOUT_MS, untilDeadline)
+      )
+    );
+    if (unrecorded > 0) {
+      console.warn(`[shutdown] ${unrecorded} job outcome(s) still unrecorded`);
+    }
+  });
 
   phase = 'Magic-link deliveries';
   await timedPhase('Magic-link deliveries', async () => {
