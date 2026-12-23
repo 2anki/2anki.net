@@ -190,4 +190,29 @@ describe('mindmapToClozeNotes', () => {
     expect(names.some((n) => n.includes('C'))).toBe(true);
     expect(names.some((n) => n.includes('B'))).toBe(true);
   });
+
+  it('escapes the label and filename inside the img attributes', () => {
+    const result = mindmapToClozeNotes(
+      {
+        nodes: [
+          {
+            id: '1',
+            label: `x" onerror="alert(1) <b> & 'q'`,
+            image: {
+              url: '/api/mindmaps/images/42/map-1/a"b.png',
+              width: 100,
+              height: 80,
+            },
+          },
+        ],
+        edges: [],
+      },
+      { 'a"b.png': 'a"b.png' }
+    );
+
+    expect(result[0].name).toContain(
+      '<img src="a&quot;b.png" alt="x&quot; onerror=&quot;alert(1) &lt;b&gt; &amp; &#39;q&#39;" style="max-width:100%;height:auto;">'
+    );
+    expect(result[0].name).not.toContain('" onerror="');
+  });
 });

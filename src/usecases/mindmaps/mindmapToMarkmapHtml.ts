@@ -2,8 +2,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 import { serializeJsonForScript } from '../../lib/html/serializeJsonForScript';
+import { escapeHtml } from '../../lib/notion-render/escape';
 import { MindmapData } from './MindmapData';
-import { escapeHtml } from './escapeHtml';
 import { mindmapToMarkmapTree } from './mindmapToMarkmapTree';
 
 let d3BundleCache: string | null = null;

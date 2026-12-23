@@ -124,7 +124,7 @@ describe('mindmapToMarkmapHtml', () => {
     expect(dataScript).toContain('markmap.Markmap.create');
     const treeJson = /var data = (.*);\n/.exec(dataScript)?.[1] ?? '';
     expect(JSON.parse(treeJson)).toEqual({
-      content: `<img src="${filename}" alt="Root" style="max-width:100%;height:auto;"><br>Root`,
+      content: `<img src="figure&lt;!--&lt;script&gt;.png" alt="Root" style="max-width:100%;height:auto;"><br>Root`,
       children: [],
     });
   });

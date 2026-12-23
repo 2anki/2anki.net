@@ -1,5 +1,5 @@
 import { MindmapData } from './MindmapData';
-import { escapeHtml } from './escapeHtml';
+import { escapeAttribute, escapeHtml } from '../../lib/notion-render/escape';
 import { buildChildMap, findRootIds } from './mindmapGraph';
 
 export interface MarkmapTreeNode {
@@ -22,7 +22,7 @@ function buildNodeContent(
   const mapped = filenameMap[filename];
   if (mapped == null) return escapeHtml(label);
 
-  const imgTag = `<img src="${mapped}" alt="${escapeHtml(label)}" style="max-width:100%;height:auto;">`;
+  const imgTag = `<img src="${escapeAttribute(mapped)}" alt="${escapeAttribute(label)}" style="max-width:100%;height:auto;">`;
   return label.length > 0 ? `${imgTag}<br>${escapeHtml(label)}` : imgTag;
 }
 

@@ -139,4 +139,30 @@ describe('mindmapToNotes', () => {
     });
     expect(result[0].back).toBe('No map');
   });
+
+  it('escapes the label and filename inside the img attributes', () => {
+    const result = mindmapToNotes(
+      {
+        nodes: [
+          { id: '1', label: 'Parent' },
+          {
+            id: '2',
+            label: `x" onerror="alert(1) <b> & 'q'`,
+            image: {
+              url: '/api/mindmaps/images/42/map-1/a"b.png',
+              width: 100,
+              height: 80,
+            },
+          },
+        ],
+        edges: [{ source: '1', target: '2' }],
+      },
+      { 'a"b.png': 'a"b.png' }
+    );
+
+    expect(result[0].back).toContain(
+      '<img src="a&quot;b.png" alt="x&quot; onerror=&quot;alert(1) &lt;b&gt; &amp; &#39;q&#39;" style="max-width:100%;height:auto;">'
+    );
+    expect(result[0].back).not.toContain('" onerror="');
+  });
 });

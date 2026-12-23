@@ -1,5 +1,6 @@
 import Note from '../../lib/parser/Note';
 import { markdownToInlineHTML } from '../../lib/markdown';
+import { escapeAttribute } from '../../lib/notion-render/escape';
 import { MindmapData } from './MindmapData';
 import { buildChildMap, findRootIds } from './mindmapGraph';
 
@@ -33,7 +34,7 @@ function nodeLabel(
   const mapped = filenameMap[filename];
   if (mapped == null) return labelHtml;
   const labelSuffix = labelHtml.length > 0 ? `<br>${labelHtml}` : '';
-  return `<img src="${mapped}" alt="${label}" style="max-width:100%;height:auto;">${labelSuffix}`;
+  return `<img src="${escapeAttribute(mapped)}" alt="${escapeAttribute(label)}" style="max-width:100%;height:auto;">${labelSuffix}`;
 }
 
 export function mindmapToClozeNotes(
