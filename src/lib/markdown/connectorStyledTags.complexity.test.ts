@@ -86,3 +86,42 @@ describe('connector subdeck build with many unpaired tags', () => {
     30_000
   );
 });
+
+const deepPreBodies = [
+  ['nested divs', (size: number) => `<pre>${'<div>'.repeat(size)}</pre>`],
+  [
+    'nested pre and p openers',
+    (size: number) => `${'<pre><p>'.repeat(size)}</pre>`,
+  ],
+] as const;
+
+describe.each(deepPreBodies)('connector pre block with %s', (_, build) => {
+  it.each([SUBDECK_SIZE, LARGE])(
+    'keeps a pre of %i nested tags as text in block render',
+    (size) => {
+      const input = build(size);
+      const { output, elapsedMs } = timed(() =>
+        markdownToHTML(markConnectorStyledTags(input))
+      );
+
+      expect(countElements(output, 'div, pre')).toBe(0);
+      expect(visibleText(output)).toBe(input);
+      expect(elapsedMs).toBeLessThan(GENEROUS_BOUND_MS);
+    },
+    60_000
+  );
+
+  it('keeps it as text on a subdeck back', () => {
+    const back = build(SUBDECK_SIZE);
+    const started = performance.now();
+    const [deck] = buildSubdeckDecks([
+      { deck: 'Big', cards: [{ front: 'Question', back }] },
+    ]);
+    const elapsedMs = performance.now() - started;
+
+    const [note] = deck.cards;
+    expect(countElements(note.back, 'div, pre')).toBe(0);
+    expect(visibleText(note.back)).toBe(back);
+    expect(elapsedMs).toBeLessThan(GENEROUS_BOUND_MS);
+  }, 60_000);
+});

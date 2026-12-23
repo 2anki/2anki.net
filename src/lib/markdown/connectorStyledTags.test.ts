@@ -163,10 +163,23 @@ describe('multi-line pre a connector card sends', () => {
     expect(elementNames(result)[0]).toBe('pre');
   });
 
-  it('keeps an unclosed pre and the tags after it as text', () => {
+  it('keeps an unclosed pre as text and restores the span after it', () => {
     const result = connectorBlock('<pre>a\n\n<span>b</span>');
     expect(elementNames(result)).toEqual(['p', 'p', 'span']);
     expect(visibleText(result)).toContain('<pre>a');
+  });
+
+  it('restores styled spans inside a pre up to 256 tags', () => {
+    const body = '<span style="color:red">x</span>'.repeat(128);
+    const result = connectorBlock(`<pre>${body}</pre>`);
+    expect(elementNames(result)).toEqual(['pre', ...Array(128).fill('span')]);
+  });
+
+  it('keeps a pre with more than 256 tags inside as text', () => {
+    const input = `<pre>${'<span>x</span>'.repeat(129)}</pre>`;
+    const result = connectorBlock(input);
+    expect(elementNames(result)).toEqual(['p']);
+    expect(visibleText(result)).toBe(input);
   });
 });
 

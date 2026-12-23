@@ -16,6 +16,11 @@ const MARKED_TAG_RE = /\uE000((?:[0-9a-f]{2})+)\uE001/g;
 const MARKUP_IN_ATTRIBUTE_RE = /[<>]|&(?:lt|gt|#0*6[02]|#x0*3[ce])/i;
 const BLOCK_TAGS = new Set(['div', 'p', 'pre']);
 const MAX_RESTORED_PER_INLINE = 256;
+const MAX_TAGS_IN_PRE_BODY = 256;
+const TAG_START_RE = /<\/?[a-z]/gi;
+
+const exceedsPreBodyTagLimit = (body: string): boolean =>
+  (body.match(TAG_START_RE)?.length ?? 0) > MAX_TAGS_IN_PRE_BODY;
 
 const mark = (raw: string): string =>
   `${MARK_START}${Buffer.from(raw, 'utf8').toString('hex')}${MARK_END}`;
@@ -99,6 +104,7 @@ const renderPreBlock = (raw: string): string | null => {
   const rebuiltOpening = rebuildStyledTag(false, 'pre', opening[1]);
   if (rebuiltOpening == null) return null;
   const body = raw.slice(opening[0].length, closingAt);
+  if (exceedsPreBodyTagLimit(body)) return null;
   const sanitized = sanitizeCardHtml(`<pre>${body}</pre>`);
   if (!sanitized.startsWith('<pre>') || !sanitized.endsWith('</pre>')) {
     return null;

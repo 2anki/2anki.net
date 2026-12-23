@@ -55,6 +55,20 @@ describe('a connector deck held for a plan and claimed later', () => {
     expect(card.back).toContain('<pre>a\n\n  b</pre>');
     expect(card.back).not.toContain('\uE000');
   });
+
+  it('keeps styled tags as text in markdown stored before the deploy, which has no marks', async () => {
+    const stored = Buffer.from(
+      '## Question\n\n<span style="color:red">red</span>\n\n',
+      'utf8'
+    );
+
+    const [card] = await parseMarkdownFile(stored);
+
+    expect(card.back).toContain(
+      '&lt;span style="color:red"&gt;red&lt;/span&gt;'
+    );
+    expect(card.back).not.toContain('<span');
+  });
 });
 
 describe('note identity of connector cards with styled tags', () => {
