@@ -700,13 +700,17 @@ describe(
 );
 
 describe('isHtmlTooLargeToParseError', () => {
-  it('matches the refusal by name, as the worker passes it to the parent', () => {
-    const rebuilt = Object.assign(new Error('html_too_large_to_parse'), {
-      name: 'HtmlTooLargeToParseError',
-    });
-
-    expect(isHtmlTooLargeToParseError(rebuilt)).toBe(true);
-    expect(isHtmlTooLargeToParseError(new Error('other'))).toBe(false);
-    expect(isHtmlTooLargeToParseError('HtmlTooLargeToParseError')).toBe(false);
+  it.each([
+    [
+      'the refusal rebuilt by name, as the worker passes it to the parent',
+      Object.assign(new Error('html_too_large_to_parse'), {
+        name: 'HtmlTooLargeToParseError',
+      }),
+      true,
+    ],
+    ['an unrelated error', new Error('other'), false],
+    ['a bare string holding the name', 'HtmlTooLargeToParseError', false],
+  ])('classifies %s', (_shape, value, expected) => {
+    expect(isHtmlTooLargeToParseError(value)).toBe(expected);
   });
 });

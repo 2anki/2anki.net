@@ -37,6 +37,9 @@ export const HEAP_BYTES_PER_TAG_BYTE = 2;
 export const HEAP_BYTES_PER_DICTIONARY_ATTRIBUTE = 240;
 export const ATTRIBUTES_AN_ELEMENT_HOLDS_FREE = 2;
 export const MAX_PARSE_HEAP_BYTES = 960_000_000;
+// A backstop for element shapes the per-element rates misjudge: above the
+// 500,000 element toggle that converts in the 1 GB child, below the 1.35
+// million reopened bolds a 45 KB page can build.
 export const MAX_PARSABLE_ELEMENTS = 900_000;
 
 const HTML_TOO_LARGE_TO_PARSE = 'HtmlTooLargeToParseError';
