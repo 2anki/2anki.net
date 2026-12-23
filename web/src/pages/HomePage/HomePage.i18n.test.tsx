@@ -118,7 +118,7 @@ describe('HomePage in German', () => {
       },
       {
         front: 'Welcher Nerv ist bei einer Humerusschaftfraktur gefährdet?',
-        back: 'Nervus radialis',
+        back: 'N. radialis',
       },
       {
         front: 'Was versorgt der N. musculocutaneus?',
@@ -152,7 +152,7 @@ describe('HomePage in German', () => {
     expect(
       screen.getByText('Wähle ein Toggle aus, um die Karte zu sehen.')
     ).toBeVisible();
-    expect(screen.getByText('Basic')).toBeVisible();
+    expect(within(screen.getByRole('figure')).getByText('Basic')).toBeVisible();
 
     fireEvent.click(screen.getByRole('button', { name: 'Nächste Karte' }));
     expect(screen.getByRole('figure')).toHaveTextContent(
