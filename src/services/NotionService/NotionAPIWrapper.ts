@@ -67,6 +67,13 @@ export interface GetBlockParams {
   all?: boolean;
 }
 
+// Notion asks for more than 30 seconds when several conversions share one
+// connection. Retrying sooner spends an attempt on a request it will refuse.
+const CONVERSION_RATE_LIMIT_RETRY: WithRetryOptions = {
+  rateLimitMaxAttempts: 5,
+  retryAfterMaxMs: 60_000,
+};
+
 class NotionAPIWrapper {
   private notion: Client;
 
@@ -85,6 +92,10 @@ class NotionAPIWrapper {
   // pagination pages, database queries, searches, and single-block refreshes.
   // The database row-page walk reads it to enforce its per-conversion budget.
   notionRequestCount = 0;
+
+  inConversion = false;
+
+  beforeRetryWait?: () => Promise<unknown>;
 
   constructor(
     key: string,
@@ -138,7 +149,11 @@ class NotionAPIWrapper {
     options?: WithRetryOptions
   ): Promise<T> {
     this.notionRequestCount += 1;
-    return withRetry(operation, options);
+    return withRetry(operation, {
+      ...(this.inConversion ? CONVERSION_RATE_LIMIT_RETRY : {}),
+      beforeWait: async () => this.beforeRetryWait?.(),
+      ...options,
+    });
   }
 
   getPage(id: string): Promise<GetPageResponse | null> {

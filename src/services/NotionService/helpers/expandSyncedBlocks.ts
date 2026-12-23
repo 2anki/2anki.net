@@ -6,6 +6,7 @@ import {
   SyncedBlockBlockObjectResponse,
 } from '@notionhq/client/build/src/api-endpoints';
 import NotionAPIWrapper from '../NotionAPIWrapper';
+import { stopsConversion } from './stopsConversion';
 
 type AnyBlock = GetBlockResponse | PartialBlockObjectResponse;
 
@@ -52,6 +53,9 @@ async function resolveSyncedBlockChildren(
     });
     return await expandInternal(response.results, api, useAll, seen, depth + 1);
   } catch (e: unknown) {
+    if (stopsConversion(e, api)) {
+      throw e;
+    }
     // Expected when the user hasn't shared the synced block's source with the
     // integration — we recover by returning no children, not an error. The
     // expected shape logs one line; the ~60-line raw dump (stack + response

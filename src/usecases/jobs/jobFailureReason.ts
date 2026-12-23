@@ -15,6 +15,7 @@ import { EmptyDeckError, EmptyDeckReason } from './EmptyDeckError';
 import { inferColumnMapping } from '../../lib/notionDatabase/inferColumnMapping';
 import { isPdfPasswordSentinel } from '../../lib/pdf/pdfPasswordSentinel';
 import { isNotionDatabaseNotPageError } from '../../services/NotionService/helpers/isNotionDatabaseNotPageError';
+import { isRateLimited } from '../../services/NotionService/helpers/isRateLimited';
 import {
   isConversionChildCrashedError,
   isConversionOutOfMemoryError,
@@ -299,10 +300,7 @@ export function jobFailureReasonCode(error: unknown): JobFailureReasonCode {
   if (hasCode(error, 'WORKER_TIMEOUT')) {
     return 'worker_timeout';
   }
-  if (
-    error instanceof APIResponseError &&
-    error.code === APIErrorCode.RateLimited
-  ) {
+  if (isRateLimited(error)) {
     return 'notion_rate_limited';
   }
   if (
@@ -423,10 +421,7 @@ export function jobFailureReasonFromError(
   if (hasCode(error, 'WORKER_TIMEOUT')) {
     return 'This conversion took longer than the time budget. Try splitting the file into smaller pieces, or remove very large embedded images.';
   }
-  if (
-    error instanceof APIResponseError &&
-    error.code === APIErrorCode.RateLimited
-  ) {
+  if (isRateLimited(error)) {
     return 'Notion is rate-limiting us right now. Wait a minute and convert again.';
   }
   if (

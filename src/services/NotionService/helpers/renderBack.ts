@@ -6,7 +6,7 @@ import {
 } from '@notionhq/client/build/src/api-endpoints';
 import type { IBlockRenderer } from '../BlockHandler/types';
 import { blockToStaticMarkup } from './blockToStaticMarkup';
-import { isPageAccessLost } from './pageAccessLost';
+import { stopsConversion } from './stopsConversion';
 
 export const MISSING_MEDIA_PLACEHOLDER =
   '<aside class="notion-media-unavailable">This embedded media couldn\'t be loaded.</aside>';
@@ -98,7 +98,7 @@ export const renderBackResilient = async (
         groupedListItems
       );
     } catch (error) {
-      if (isPageAccessLost(error)) {
+      if (stopsConversion(error, handler.api)) {
         throw error;
       }
       console.warn(

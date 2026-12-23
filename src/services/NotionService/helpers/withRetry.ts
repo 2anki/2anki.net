@@ -6,11 +6,16 @@ import {
 } from '@notionhq/client';
 import axios from 'axios';
 
+import { isRateLimited } from './isRateLimited';
+
 export interface WithRetryOptions {
   maxAttempts?: number;
+  rateLimitMaxAttempts?: number;
+  retryAfterMaxMs?: number;
   baseDelayMs?: number;
   label?: string;
   sleepFn?: (ms: number) => Promise<void>;
+  beforeWait?: () => Promise<unknown>;
 }
 
 const RETRY_AFTER_MAX_MS = 30_000;
@@ -108,8 +113,8 @@ function readRetryAfterHeader(headers: unknown): string | undefined {
   return (headers as Record<string, string> | undefined)?.['retry-after'];
 }
 
-function parseRetryAfterMs(error: unknown): number | null {
-  if (!(error instanceof APIResponseError)) {
+function parseRetryAfterMs(error: unknown, maxMs: number): number | null {
+  if (!(error instanceof APIResponseError || isRateLimited(error))) {
     return null;
   }
   const raw = readRetryAfterHeader(error.headers);
@@ -120,28 +125,32 @@ function parseRetryAfterMs(error: unknown): number | null {
   if (!Number.isFinite(seconds) || seconds <= 0) {
     return null;
   }
-  return Math.min(seconds * 1000, RETRY_AFTER_MAX_MS);
+  return Math.min(seconds * 1000, maxMs);
 }
 
 export async function withRetry<T>(
   operation: () => Promise<T>,
   options: WithRetryOptions = {}
 ): Promise<T> {
-  const maxAttempts = options.maxAttempts ?? 3;
+  const defaultMaxAttempts = options.maxAttempts ?? 3;
+  const rateLimitMaxAttempts =
+    options.rateLimitMaxAttempts ?? defaultMaxAttempts;
+  const retryAfterMaxMs = options.retryAfterMaxMs ?? RETRY_AFTER_MAX_MS;
   const baseDelayMs = options.baseDelayMs ?? 500;
   const label = options.label;
   const doSleep = options.sleepFn ?? sleep;
 
-  let lastError: unknown;
-  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+  for (let attempt = 1; ; attempt++) {
     try {
       return await operation();
     } catch (error) {
-      lastError = error;
-      if (attempt === maxAttempts || !isRetryable(error)) {
+      const maxAttempts = isRateLimited(error)
+        ? rateLimitMaxAttempts
+        : defaultMaxAttempts;
+      if (attempt >= maxAttempts || !isRetryable(error)) {
         throw error;
       }
-      const retryAfterMs = parseRetryAfterMs(error);
+      const retryAfterMs = parseRetryAfterMs(error, retryAfterMaxMs);
       const jitter = 0.5 + Math.random();
       const delay =
         retryAfterMs ?? Math.floor(baseDelayMs * 2 ** (attempt - 1) * jitter);
@@ -149,8 +158,8 @@ export async function withRetry<T>(
       console.warn(
         `[withRetry${labelSuffix}] attempt ${attempt}/${maxAttempts} failed (${describeFailure(error)}); retrying in ${delay}ms`
       );
+      await options.beforeWait?.();
       await doSleep(delay);
     }
   }
-  throw lastError;
 }

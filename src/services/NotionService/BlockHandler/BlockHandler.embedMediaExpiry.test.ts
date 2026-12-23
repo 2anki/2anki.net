@@ -1,4 +1,5 @@
 import { vi, type MockedFunction, type MockInstance } from 'vitest';
+import { APIErrorCode, APIResponseError } from '@notionhq/client';
 import {
   AudioBlockObjectResponse,
   FileBlockObjectResponse,
@@ -270,6 +271,27 @@ describe('BlockHandler media expiry recovery', () => {
     expect(handler.droppedAssetCount).toBe(1);
     expect(handler.droppedImageAssetCount).toBe(1);
     expect(handler.oversizedAssetCount).toBe(0);
+  });
+
+  test('embedImage skips and counts the image when Notion rate-limits the request for a fresh link', async () => {
+    mockedDownload.mockResolvedValue(null);
+    const rateLimited = Object.assign(
+      Object.create(APIResponseError.prototype),
+      { code: APIErrorCode.RateLimited, status: 429 }
+    );
+    const api = {
+      inConversion: true,
+      getBlock: vi.fn().mockRejectedValue(rateLimited),
+    } as unknown as NotionAPIWrapper;
+    const handler = new BlockHandler(exporter, api, new CardOption({}));
+
+    const result = await handler.embedImage(
+      makeFileImageBlock('https://notion.s3/img-expired.png')
+    );
+
+    expect(result).toBe('');
+    expect(mockedDownload).toHaveBeenCalledTimes(1);
+    expect(handler.droppedImageAssetCount).toBe(1);
   });
 
   test('does not count a dropped asset when the download recovers', async () => {

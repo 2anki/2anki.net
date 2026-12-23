@@ -122,6 +122,7 @@ import {
   isPageAccessLost,
   markPageAccessLost,
 } from '../helpers/pageAccessLost';
+import { stopsConversion } from '../helpers/stopsConversion';
 import renderTextChildren from '../helpers/renderTextChildren';
 import { toText } from './helpers/deckNameToText';
 import getSubDeckName from './helpers/getSubDeckName';
@@ -788,7 +789,10 @@ class BlockHandler implements IBlockRenderer {
     let children: Awaited<ReturnType<typeof this.fetchBackSideChildren>>;
     try {
       children = await this.fetchBackSideChildren(parent);
-    } catch {
+    } catch (error: unknown) {
+      if (stopsConversion(error, this.api)) {
+        throw error;
+      }
       return [];
     }
     const promoted: PromotedToggleCard[] = [];
@@ -924,6 +928,9 @@ class BlockHandler implements IBlockRenderer {
       children = await this.fetchBackSideChildren(block);
     } catch (fetchError: unknown) {
       await this.throwIfPageAccessLost(fetchError);
+      if (stopsConversion(fetchError, this.api)) {
+        throw fetchError;
+      }
       if (isNotionClientError(fetchError)) {
         console.warn('[notion] back side fetch failed', {
           blockId: block.id,
@@ -950,7 +957,7 @@ class BlockHandler implements IBlockRenderer {
       );
       return { html, emptyInNotion };
     } catch (renderError: unknown) {
-      if (isPageAccessLost(renderError)) {
+      if (stopsConversion(renderError, this.api)) {
         throw renderError;
       }
       console.info(
@@ -966,7 +973,7 @@ class BlockHandler implements IBlockRenderer {
         );
         return { html, emptyInNotion: false };
       } catch (retryError: unknown) {
-        if (isPageAccessLost(retryError)) {
+        if (stopsConversion(retryError, this.api)) {
           throw retryError;
         }
         console.warn(
@@ -1328,12 +1335,16 @@ class BlockHandler implements IBlockRenderer {
     this.headingTags = locator.rules.TAGS === 'heading';
     this.chosenRescueRule = locator.rescueRule;
     this.deferredChosen = [];
+    this.api.inConversion = true;
+    this.api.beforeRetryWait = () => this.sendHeartbeat();
     try {
       const decks = await this.findDecks(locator);
       await this.confirmPageAccessAfterUnconfirmedFailure();
       this.applyChosenRescue(decks);
       return decks;
     } finally {
+      this.api.inConversion = false;
+      this.api.beforeRetryWait = undefined;
       this.rootPageId = null;
     }
   }
@@ -1646,7 +1657,7 @@ class BlockHandler implements IBlockRenderer {
             stop = true;
           }
         } finally {
-          const active = await this.safeRowWalkHeartbeat();
+          const active = await this.sendHeartbeat();
           if (active === false) {
             stop = true;
           }
@@ -1679,7 +1690,7 @@ class BlockHandler implements IBlockRenderer {
   // Fire the job heartbeat without letting a transient DB error there fail the
   // conversion. Returns false only when the heartbeat reports the job is gone
   // (cancelled or reclaimed), so the walk can stop; undefined otherwise.
-  private async safeRowWalkHeartbeat(): Promise<boolean | undefined> {
+  private async sendHeartbeat(): Promise<boolean | undefined> {
     if (!this.heartbeat) {
       return undefined;
     }
@@ -1687,7 +1698,7 @@ class BlockHandler implements IBlockRenderer {
       const result = await this.heartbeat();
       return result === false ? false : undefined;
     } catch (error) {
-      console.error('[notion] row-page walk heartbeat failed', error);
+      console.error('[notion] job heartbeat failed', error);
       return undefined;
     }
   }
@@ -1759,6 +1770,9 @@ class BlockHandler implements IBlockRenderer {
       try {
         content = await this.fetchColumnListContent(block.id);
       } catch (error) {
+        if (stopsConversion(error, this.api)) {
+          throw error;
+        }
         console.info(
           '[column-list] flatten fetch failed, keeping column layout as-is'
         );
@@ -1873,6 +1887,9 @@ class BlockHandler implements IBlockRenderer {
           this.useAll
         );
       } catch (error) {
+        if (stopsConversion(error, this.api)) {
+          throw error;
+        }
         console.info(
           '[nested-toggle] container fetch failed, keeping block as-is'
         );
@@ -1934,6 +1951,9 @@ class BlockHandler implements IBlockRenderer {
           this.useAll
         );
       } catch (error) {
+        if (stopsConversion(error, this.api)) {
+          throw error;
+        }
         console.info(
           '[toggle-heading] section fetch failed, keeping heading as card'
         );
