@@ -7,6 +7,7 @@ import {
 import axios from 'axios';
 
 import { isRateLimited } from './isRateLimited';
+import type { NotionRateLimitCooldown } from './notionTokenCooldown';
 
 export interface WithRetryOptions {
   maxAttempts?: number;
@@ -17,6 +18,7 @@ export interface WithRetryOptions {
   logPrefix?: string;
   sleepFn?: (ms: number) => Promise<void>;
   beforeWait?: () => Promise<unknown>;
+  cooldown?: NotionRateLimitCooldown;
 }
 
 const RETRY_AFTER_MAX_MS = 30_000;
@@ -159,6 +161,7 @@ export async function withRetry<T>(
 
   for (let attempt = 1; ; attempt++) {
     try {
+      await options.cooldown?.waitUntilClear();
       const result = await operation();
       if (attempt > 1) {
         console.info(`${tag} recovered on attempt ${attempt}/${maxAttempts}`);
@@ -178,6 +181,9 @@ export async function withRetry<T>(
         throw error;
       }
       const retryAfterMs = parseRetryAfterMs(error, retryAfterMaxMs);
+      if (retryAfterMs != null && isRateLimited(error)) {
+        options.cooldown?.holdFor(retryAfterMs, tag);
+      }
       const jitter = 0.5 + Math.random();
       const delay =
         retryAfterMs ?? Math.floor(baseDelayMs * 2 ** (attempt - 1) * jitter);

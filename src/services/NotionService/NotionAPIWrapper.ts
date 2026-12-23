@@ -27,6 +27,10 @@ import getBlockIcon, { WithIcon } from './blocks/getBlockIcon';
 import { isCheaperToRefetchMedia } from './helpers/isCheaperToRefetchMedia';
 import { uniqueTimerLabel } from './helpers/uniqueTimerLabel';
 import { withRetry, WithRetryOptions } from './helpers/withRetry';
+import {
+  NotionRateLimitCooldown,
+  notionTokenCooldowns,
+} from './helpers/notionTokenCooldown';
 import { fetchPageOrStopOnCursorInvalidation } from './helpers/tolerateCursorInvalidation';
 import { collapseDataSourcesToDatabases } from './helpers/collapseDataSourcesToDatabases';
 import type { IBlocksCacheRepository } from '../../data_layer/BlocksCacheRepository';
@@ -79,6 +83,8 @@ class NotionAPIWrapper {
 
   private notionWithSdkRetry: Client;
 
+  private rateLimitCooldown: NotionRateLimitCooldown;
+
   page?: GetPageResponse;
 
   private owner: string;
@@ -113,6 +119,7 @@ class NotionAPIWrapper {
       auth: key,
       logger: makeNotionClientLogger(),
     });
+    this.rateLimitCooldown = notionTokenCooldowns.forToken(key);
     this.owner = owner;
     this.blocksCache = blocksCache;
   }
@@ -155,6 +162,7 @@ class NotionAPIWrapper {
       ...(this.inConversion ? CONVERSION_RATE_LIMIT_RETRY : {}),
       beforeWait: async () => this.beforeRetryWait?.(),
       logPrefix: this.logPrefix,
+      cooldown: this.rateLimitCooldown,
       ...options,
     });
   }

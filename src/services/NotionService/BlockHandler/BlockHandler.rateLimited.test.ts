@@ -482,6 +482,48 @@ describe('BlockHandler when Notion rate-limits a conversion', () => {
     expect(notion.limitedRequestCount() - requestsInConversion).toBe(3);
   });
 
+  it('holds a second conversion on the same connection through the first one’s 429, so Notion refuses once and both keep every answer', async () => {
+    let blockedUntil: number | null = null;
+    let refusals = 0;
+    stubNotion(twoToggles, () => {
+      const now = Date.now();
+      if (blockedUntil == null) {
+        blockedUntil = now + 30_000;
+      } else if (now >= blockedUntil) {
+        return null;
+      }
+      refusals += 1;
+      return rateLimited(Math.ceil((blockedUntil - now) / 1000));
+    }, [LIMITED_ID, READABLE_ID, ROOT_ID]);
+    const rules = new ParserRules();
+    const run = (handler: BlockHandler) =>
+      handler.findFlashcards({
+        parentType: 'page',
+        topLevelId: ROOT_ID,
+        rules,
+        decks: [],
+        parentName: '',
+      });
+    const first = run(newHandler());
+    await vi.advanceTimersByTimeAsync(10);
+
+    const settled = Promise.allSettled([first, run(newHandler())]);
+    await vi.advanceTimersByTimeAsync(TEN_MINUTES_MS);
+    const results = await settled;
+
+    expect(results.map((result) => backsOf(result))).toEqual([
+      [
+        expect.stringContaining('Retrieving from memory'),
+        expect.stringContaining('Retrieving from memory'),
+      ],
+      [
+        expect.stringContaining('Retrieving from memory'),
+        expect.stringContaining('Retrieving from memory'),
+      ],
+    ]);
+    expect(refusals).toBe(1);
+  });
+
   it('returns no back after three requests for a block preview outside a conversion', async () => {
     const notion = stubNotion(twoToggles, () => rateLimited(45));
     const preview = newHandler().getBackSide(

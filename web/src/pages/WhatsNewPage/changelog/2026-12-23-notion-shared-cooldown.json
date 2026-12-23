@@ -1,0 +1,6 @@
+{
+  "id": "2026-12-23-notion-shared-cooldown",
+  "date": "2026-12-23",
+  "type": "fix",
+  "title": "Notion conversions and Auto Sync on one connection pause together when Notion is busy, so fewer run out of retries"
+}
