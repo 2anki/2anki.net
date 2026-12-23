@@ -125,3 +125,148 @@ describe.each(deepPreBodies)('connector pre block with %s', (_, build) => {
     expect(elapsedMs).toBeLessThan(GENEROUS_BOUND_MS);
   }, 60_000);
 });
+
+const countMatches = (html: string, pattern: RegExp): number =>
+  html.match(pattern)?.length ?? 0;
+
+const NESTED_SIZE = 40_000;
+const TYPED_TAG_BUDGET = 512;
+
+const openerBacks = [
+  'details',
+  'summary',
+  'rt',
+  'rp',
+  'rb',
+  'b',
+  'ruby',
+  'code',
+] as const;
+
+describe('card-safe tags typed in text in linear time', () => {
+  it.each(openerBacks)(
+    'renders nested <%s> openers with no marks',
+    (tag) => {
+      const input = `<${tag}>`.repeat(NESTED_SIZE);
+      const { output, elapsedMs } = timed(() => markdownToHTML(input));
+
+      expect(countMatches(output, new RegExp(`<${tag}>`, 'g'))).toBe(
+        TYPED_TAG_BUDGET
+      );
+      expect(countMatches(output, new RegExp(`&lt;${tag}&gt;`, 'g'))).toBe(
+        NESTED_SIZE - TYPED_TAG_BUDGET
+      );
+      expect(elapsedMs).toBeLessThan(GENEROUS_BOUND_MS);
+    },
+    60_000
+  );
+
+  it('renders nested <details> openers inline', () => {
+    const input = '<details>'.repeat(NESTED_SIZE);
+    const { output, elapsedMs } = timed(() => markdownToInlineHTML(input));
+
+    expect(countMatches(output, /<details>/g)).toBe(TYPED_TAG_BUDGET);
+    expect(elapsedMs).toBeLessThan(GENEROUS_BOUND_MS);
+  }, 60_000);
+
+  it('renders <details> openers spread over many paragraphs', () => {
+    const paragraph = `${'<details>'.repeat(200)}\n\n`;
+    const input = paragraph.repeat(NESTED_SIZE / 200);
+    const { output, elapsedMs } = timed(() => markdownToHTML(input));
+
+    expect(countMatches(output, /<details>/g)).toBe(TYPED_TAG_BUDGET);
+    expect(elapsedMs).toBeLessThan(GENEROUS_BOUND_MS);
+  }, 60_000);
+
+  it('keeps the subdeck back of nested <details> openers in linear time', () => {
+    const back = '<details>'.repeat(NESTED_SIZE);
+    const started = performance.now();
+    const [deck] = buildSubdeckDecks([
+      { deck: 'Big', cards: [{ front: 'Question', back }] },
+    ]);
+    const elapsedMs = performance.now() - started;
+
+    const [note] = deck.cards;
+    expect(countMatches(note.back, /<details>/g)).toBe(TYPED_TAG_BUDGET);
+    expect(countMatches(note.back, /&lt;details&gt;/g)).toBe(
+      NESTED_SIZE - TYPED_TAG_BUDGET
+    );
+    expect(elapsedMs).toBeLessThan(GENEROUS_BOUND_MS);
+  }, 60_000);
+
+  it('keeps 600 pre blocks in one paragraph in linear time', () => {
+    const body = '<b><i><u><s>x'.repeat(65);
+    const back = `<pre>${body}</pre>`.repeat(600);
+    const started = performance.now();
+    const [deck] = buildSubdeckDecks([
+      { deck: 'Big', cards: [{ front: 'Question', back }] },
+    ]);
+    const elapsedMs = performance.now() - started;
+
+    const [note] = deck.cards;
+    expect(countMatches(note.back, /x/g)).toBe(600 * 65);
+    expect(elapsedMs).toBeLessThan(GENEROUS_BOUND_MS);
+  }, 60_000);
+});
+
+const flatDocuments = [
+  ['paragraphs', 'x\n\n', /<p>x<\/p>/g],
+  ['list items', '- x\n', /<li>x<\/li>/g],
+] as const;
+
+describe.each(flatDocuments)(
+  'markdown upload of %s with no HTML in linear time',
+  (_, line, rendered) => {
+    it('renders every block', () => {
+      const { output, elapsedMs } = timed(() =>
+        markdownToHTML(line.repeat(NESTED_SIZE))
+      );
+
+      expect(countMatches(output, rendered)).toBe(NESTED_SIZE);
+      expect(elapsedMs).toBeLessThan(GENEROUS_BOUND_MS);
+    }, 60_000);
+  }
+);
+
+describe('typed tags past the open-element limit', () => {
+  const rubyWord = '<ruby>漢<rt>かん</rt></ruby>';
+  const wordsWithinBudget = TYPED_TAG_BUDGET / 2;
+
+  it('keeps every ruby word within the limit live', () => {
+    const output = markdownToHTML(rubyWord.repeat(wordsWithinBudget));
+
+    expect(countMatches(output, /<ruby>漢<rt>かん<\/rt><\/ruby>/g)).toBe(
+      wordsWithinBudget
+    );
+    expect(countMatches(output, /&lt;/g)).toBe(0);
+  });
+
+  it('keeps ruby words past the limit as text', () => {
+    const output = markdownToHTML(rubyWord.repeat(wordsWithinBudget + 44));
+
+    expect(countMatches(output, /<ruby>漢<rt>かん<\/rt><\/ruby>/g)).toBe(
+      wordsWithinBudget
+    );
+    expect(
+      countMatches(
+        output,
+        /&lt;ruby&gt;漢&lt;rt&gt;かん&lt;\/rt&gt;&lt;\/ruby&gt;/g
+      )
+    ).toBe(44);
+  });
+
+  it('keeps line breaks past the limit live', () => {
+    const output = markdownToHTML(`${'<b>x</b>'.repeat(600)}a<br>b`);
+
+    expect(output).toContain('a<br>b');
+  });
+
+  it('keeps event handlers out past the limit', () => {
+    const output = markdownToHTML(
+      `${rubyWord.repeat(300)}<span class="x" onclick="alert(1)">t</span>`
+    );
+
+    expect(load(output)('[onclick]').length).toBe(0);
+    expect(visibleText(output)).toContain('onclick="alert(1)"');
+  });
+});

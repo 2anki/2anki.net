@@ -1,6 +1,6 @@
 import * as cheerio from 'cheerio';
-import { isTag } from 'domhandler';
-import MarkdownIt from 'markdown-it';
+import { type AnyNode, type Element, isTag } from 'domhandler';
+import MarkdownIt, { type Env } from 'markdown-it';
 import { sanitizeCardHtml } from '../services/ApkgPreviewService/sanitize';
 import connectorStyledTagsPlugin from './markdown/connectorStyledTags';
 import taskListsPlugin from './markdown/taskLists';
@@ -105,12 +105,47 @@ const rebuildAllowedTag = (match: RegExpExecArray): string | null => {
   return null;
 };
 
-const renderTextWithAllowedTags = (text: string): string => {
+const MAX_ELEMENTS_OPENED_FROM_TEXT = 512;
+const VOID_TAGS = new Set(['br', 'img']);
+const TYPED_TAG_BUDGET = Symbol('typedTagBudget');
+
+class TypedTagBudget {
+  private elementsOpened = 0;
+  private spent = false;
+
+  allows(match: RegExpExecArray): boolean {
+    if (VOID_TAGS.has(match[2].toLowerCase())) return true;
+    if (this.spent) return false;
+    if (match[1] === '/') return true;
+    if (this.elementsOpened >= MAX_ELEMENTS_OPENED_FROM_TEXT) {
+      this.spent = true;
+      return false;
+    }
+    this.elementsOpened += 1;
+    return true;
+  }
+}
+
+const newRenderEnv = (): Env => ({
+  [TYPED_TAG_BUDGET]: new TypedTagBudget(),
+});
+
+const typedTagBudgetOf = (env: Env | undefined): TypedTagBudget => {
+  const budget = env?.[TYPED_TAG_BUDGET];
+  return budget instanceof TypedTagBudget ? budget : new TypedTagBudget();
+};
+
+const renderTextWithAllowedTags = (
+  text: string,
+  budget: TypedTagBudget
+): string => {
   const { escapeHtml } = md.utils;
   let html = '';
   let cursor = 0;
   for (const match of text.matchAll(TAG_IN_TEXT_RE)) {
-    const rebuilt = rebuildAllowedTag(match);
+    const allowedTag = rebuildAllowedTag(match);
+    const rebuilt =
+      allowedTag != null && budget.allows(match) ? allowedTag : null;
     html += escapeHtml(text.slice(cursor, match.index));
     html += rebuilt ?? escapeHtml(match[0]);
     cursor = match.index + match[0].length;
@@ -118,21 +153,32 @@ const renderTextWithAllowedTags = (text: string): string => {
   return html + escapeHtml(text.slice(cursor));
 };
 
-md.renderer.rules.text = (tokens, index) =>
-  renderTextWithAllowedTags(tokens[index].content);
+md.renderer.rules.text = (tokens, index, _options, env) =>
+  renderTextWithAllowedTags(tokens[index].content, typedTagBudgetOf(env));
+
+const PARSER_WRAPPERS = new Set(['html', 'head', 'body']);
+
+const isUnexpectedElement = (element: Element): boolean => {
+  const name = element.tagName.toLowerCase();
+  const attributes = Object.keys(element.attribs);
+  if (PARSER_WRAPPERS.has(name)) return attributes.length > 0;
+  return (
+    !RENDERED_ELEMENTS.has(name) ||
+    attributes.some((attribute) => attribute.toLowerCase().startsWith('on'))
+  );
+};
 
 const hasUnexpectedMarkup = (html: string): boolean => {
-  const $ = cheerio.load(html, null, false);
-  return $('*')
-    .toArray()
-    .filter(isTag)
-    .some(
-      (element) =>
-        !RENDERED_ELEMENTS.has(element.tagName.toLowerCase()) ||
-        Object.keys(element.attribs).some((name) =>
-          name.toLowerCase().startsWith('on')
-        )
-    );
+  const pending: AnyNode[] = [cheerio.load(html).root()[0]];
+  let node = pending.pop();
+  while (node != null) {
+    if (isTag(node) && isUnexpectedElement(node)) return true;
+    if ('children' in node) {
+      for (const child of node.children) pending.push(child);
+    }
+    node = pending.pop();
+  }
+  return false;
 };
 
 const enforceCardSafeOutput = (html: string): string =>
@@ -144,8 +190,11 @@ export const markdownToHTML = (
 ) => {
   const stripped = html.replace(ASIDE_TAG_RE, '');
   const input = trimWhitespace ? stripped.trim() : stripped;
-  return enforceCardSafeOutput(md.render(isolateTablesFromText(input)));
+  const env = newRenderEnv();
+  return enforceCardSafeOutput(md.render(isolateTablesFromText(input), env));
 };
 
-export const markdownToInlineHTML = (text: string) =>
-  enforceCardSafeOutput(md.renderInline(text));
+export const markdownToInlineHTML = (text: string) => {
+  const env = newRenderEnv();
+  return enforceCardSafeOutput(md.renderInline(text, env));
+};
