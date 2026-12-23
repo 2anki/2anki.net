@@ -448,6 +448,12 @@
   color: var(--color-text-link);
 }
 
+@media (forced-colors: active) {
+  .demo .tab[aria-selected='true'] {
+    border-bottom: 2px solid Highlight;
+  }
+}
+
 .demo .tab:focus-visible {
   outline-offset: -2px;
 }

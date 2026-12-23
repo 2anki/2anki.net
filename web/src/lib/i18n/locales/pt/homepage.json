@@ -35,7 +35,7 @@
       "cloze": "Cloze",
       "overlappingCloze": "Cloze sobreposto",
       "input": "Digitar a resposta",
-      "mcq": "Escolha múltipla",
+      "mcq": "Múltipla escolha",
       "occlusion": "Oclusão de imagem"
     },
     "hints": {
@@ -58,7 +58,7 @@
       "plexusBranches": "Ramos",
       "inputPrompt": "Nervo que inerva o deltoide:",
       "inputAnswer": "axilar",
-      "inputField": "A sua resposta",
+      "inputField": "Sua resposta",
       "medianNerve": "Nervo mediano",
       "ulnarNerve": "Nervo ulnar",
       "checked": "Marcada",

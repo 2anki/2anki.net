@@ -118,7 +118,7 @@ describe('HomePage in German', () => {
       },
       {
         front: 'Welcher Nerv ist bei einer Humerusschaftfraktur gefährdet?',
-        back: 'Nervus radialis',
+        back: 'N. radialis',
       },
       {
         front: 'Was versorgt der N. musculocutaneus?',
