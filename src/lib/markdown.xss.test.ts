@@ -152,5 +152,11 @@ describe.each(renderers)(
       expect(elementNames(html)).toEqual(['code']);
       expect(html).toContain('<code>&lt;b&gt;</code>');
     });
+
+    it('keeps a card-safe tag written inside a fenced code block as text', () => {
+      const html = render('```\n<b>x</b>\n```');
+      expect(elementNames(html)).not.toContain('b');
+      expect(html).toContain('&lt;b&gt;x&lt;/b&gt;');
+    });
   }
 );

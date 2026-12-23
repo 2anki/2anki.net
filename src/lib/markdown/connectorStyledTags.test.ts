@@ -1,6 +1,7 @@
 import * as cheerio from 'cheerio';
 import { isTag } from 'domhandler';
 import { markdownToHTML, markdownToInlineHTML } from '../markdown';
+import { serializeCardsToMarkdown } from '../../services/mcp/serializeCardsToMarkdown';
 import { markConnectorStyledTags } from './connectorStyledTags';
 
 const connectorBlock = (input: string) =>
@@ -120,6 +121,99 @@ describe('styled tags a connector card sends (#5812)', () => {
   it('unwraps a paragraph that only holds a styled block tag', () => {
     const result = connectorBlock("<p style='font-size:22px'><b>Hi</b></p>");
     expect(result).toBe('<p style="font-size:22px"><b>Hi</b></p>');
+  });
+});
+
+describe('multi-line pre a connector card sends', () => {
+  it('keeps blank lines and indentation inside one pre', () => {
+    const code = 'def f():\n    return 1\n\nprint(f())';
+    expect(connectorBlock(`<pre>${code}</pre>`)).toBe(`<pre>${code}</pre>`);
+  });
+
+  it('adds no line break tags inside the pre', () => {
+    expect(connectorBlock('<pre>a\nb</pre>')).toBe('<pre>a\nb</pre>');
+  });
+
+  it('keeps a line that starts with a hash inside the pre', () => {
+    const [, back] = serializeCardsToMarkdown([
+      { front: 'Q', back: '<pre style="color:red"># comment\nx = 1</pre>' },
+    ]).split('\n\n');
+    expect(markdownToHTML(back)).toBe(
+      '<pre style="color:red"># comment\nx = 1</pre>'
+    );
+  });
+
+  it('keeps the newlines of a pre on the front', () => {
+    const [heading] = serializeCardsToMarkdown([
+      { front: 'What prints?\n<pre>a\n  b</pre>', back: 'A' },
+    ]).split('\n\n');
+    expect(markdownToInlineHTML(heading.replace(/^## /, ''))).toBe(
+      'What prints? <pre>a\n  b</pre>'
+    );
+  });
+
+  it('sanitizes what the pre holds', () => {
+    const result = connectorBlock(
+      '<pre><span style="color:red">x</span>\n<script>alert(1)</script></div>\n<img src=x onerror=alert(1)></pre>'
+    );
+    expect(result).not.toContain('<script');
+    expect(result).not.toContain('onerror');
+    expect(result).not.toContain('</div>');
+    expect(result).toContain('<span style="color:red">x</span>');
+    expect(elementNames(result)[0]).toBe('pre');
+  });
+
+  it('keeps an unclosed pre and the tags after it as text', () => {
+    const result = connectorBlock('<pre>a\n\n<span>b</span>');
+    expect(elementNames(result)).toEqual(['p', 'p', 'span']);
+    expect(visibleText(result)).toContain('<pre>a');
+  });
+});
+
+describe('styled tags in link and image targets', () => {
+  const hrefOf = (html: string, selector: string, name: string) =>
+    cheerio.load(html, null, false)(selector).attr(name);
+
+  it('encodes a tag in a link target the way an upload does', () => {
+    const input = '[l](https://x.com/<span>a</span>)';
+    expect(hrefOf(connectorBlock(input), 'a', 'href')).toBe(
+      hrefOf(markdownToHTML(input), 'a', 'href')
+    );
+    expect(hrefOf(connectorBlock(input), 'a', 'href')).toBe(
+      'https://x.com/%3Cspan%3Ea%3C/span%3E'
+    );
+  });
+
+  it('encodes a tag in an image source the way an upload does', () => {
+    const input = '![a](https://x.com/<span>.png)';
+    expect(hrefOf(connectorBlock(input), 'img', 'src')).toBe(
+      'https://x.com/%3Cspan%3E.png'
+    );
+  });
+
+  it('keeps the marker out of an autolink', () => {
+    const result = connectorBlock('<https://x.com/<span>>');
+    expect(hrefOf(result, 'a', 'href')).toBe('https://x.com/%3Cspan%3E');
+    expect(visibleText(result)).toBe('https://x.com/<span>');
+    expect(result).not.toContain('%EE%80');
+  });
+});
+
+describe('a paragraph of several styled blocks', () => {
+  it('unwraps adjacent paragraph pairs', () => {
+    expect(connectorBlock('<p>a</p><p>b</p>')).toBe('<p>a</p><p>b</p>');
+  });
+
+  it('unwraps blocks on separate lines without adding line breaks', () => {
+    expect(connectorBlock('<div>A</div>\n<div>B</div>')).toBe(
+      '<div>A</div>\n<div>B</div>'
+    );
+  });
+
+  it('keeps the paragraph when text sits between the blocks', () => {
+    expect(connectorBlock('<div>A</div> and <div>B</div>')).toBe(
+      '<p><div>A</div> and <div>B</div></p>\n'
+    );
   });
 });
 

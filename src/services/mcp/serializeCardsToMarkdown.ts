@@ -15,18 +15,16 @@ function escapeLeadingHeadings(text: string): string {
 }
 
 function flattenFront(front: string): string {
-  const oneLine = front
+  const oneLine = markConnectorStyledTags(escapeDetailsTags(front))
     .replace(/[\r\n]+/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
-  return markConnectorStyledTags(
-    escapeLeadingHeadings(escapeDetailsTags(oneLine))
-  );
+  return escapeLeadingHeadings(oneLine);
 }
 
 function guardBack(back: string): string {
-  return markConnectorStyledTags(
-    escapeLeadingHeadings(escapeDetailsTags(back.trim()))
+  return escapeLeadingHeadings(
+    markConnectorStyledTags(escapeDetailsTags(back.trim()))
   );
 }
 
