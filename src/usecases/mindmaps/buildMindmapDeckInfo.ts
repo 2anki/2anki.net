@@ -33,6 +33,7 @@ export function buildMindmapDeckInfo(deckName: string, notes: Note[]) {
         answer: note.answer,
         media: note.media,
         frontEscaped: note.frontEscaped,
+        guidFront: note.guidFront,
       })),
     },
   ];
