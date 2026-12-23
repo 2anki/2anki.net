@@ -8,7 +8,7 @@ import {
   MAX_PARSE_HEAP_BYTES,
   heapBytesOf,
   isHtmlTooLargeToParseError,
-  longRunHeapFloor,
+  pieceHeapCeiling,
   refuseHtmlTooLargeToParse,
   tallyMarkupUpToLimit,
 } from './htmlTooLargeToParse';
@@ -282,15 +282,30 @@ const nbspProse = (paragraphs: number) =>
 
 const pagesTheChildConverts: [string, (size: number) => string, number][] = [
   ['a toggle of 16.9 million CJK characters', cjkToggle, 8_000],
-  ['a toggle of 49 million Russian characters', russianToggle, 20_000],
-  ['a toggle of 32.2 million German characters', germanToggle, 12_500],
+  ['a toggle of 15.9 million Russian characters', russianToggle, 6_500],
+  ['a toggle of 28.3 million German characters', germanToggle, 11_000],
   ['a toggle of 25.4 million code units of emoji runs', emojiRunToggle, 18_000],
   ['a 25.7 MB page of long links', longLinks, 120_000],
   ['a 26 MB base64 code block', base64CodeBlock, 26_000_000],
   ['a 26 MB inline data URI image', inlineDataUriImage, 26_000_000],
   ['a 29 MB &nbsp;-indented code block', nbspIndentedCodeBlock, 300_000],
-  ['a 38 MB escaped-markup code block', escapedMarkupCodeBlock, 400_000],
-  ['a 30 MB page of &nbsp; prose', nbspProse, 210_000],
+  ['a 28.5 MB escaped-markup code block', escapedMarkupCodeBlock, 300_000],
+  ['a 28.6 MB page of &nbsp; prose', nbspProse, 200_000],
+];
+
+const piecesPastTheCeiling: [string, () => string][] = [
+  ['a toggle of 49 million Russian characters', () => russianToggle(20_000)],
+  ['a toggle of 32.2 million German characters', () => germanToggle(12_500)],
+  ['a 38 MB escaped-markup code block', () => escapedMarkupCodeBlock(400_000)],
+  ['a 30 MB page of &nbsp; prose', () => nbspProse(210_000)],
+  [
+    'a 36 MB table',
+    () => `<table><tbody>${tableRows(142_000)}</tbody></table>`,
+  ],
+  [
+    'a 39 MB paragraph of prose',
+    () => `<p>${'plain prose. '.repeat(3_000_000)}</p>`,
+  ],
 ];
 
 const pagesTheChildCannotHold: [string, (size: number) => string, number][] = [
@@ -525,9 +540,9 @@ describe(
       expect(refusalOf(table)).toBeInstanceOf(HtmlTooLargeToParseError);
     });
 
-    it('lets through a 36 MB table that converts in the 1 GB child', () => {
-      const table = `<table><tbody>${tableRows(142_000)}</tbody></table>`;
-      expect(table.length).toBeGreaterThan(34_000_000);
+    it('lets through a 28 MB table that converts in the 1 GB child', () => {
+      const table = `<table><tbody>${tableRows(115_000)}</tbody></table>`;
+      expect(table.length).toBeGreaterThan(28_000_000);
 
       expect(refusalOf(table)).toBeNull();
     });
@@ -597,7 +612,7 @@ describe(
       'refuses a page of %s before parse5 builds it',
       (_shape, page) => {
         const html = page(3_000_000);
-        expect(longRunHeapFloor(html)).toBeGreaterThan(MAX_PARSE_HEAP_BYTES);
+        expect(pieceHeapCeiling(html)).toBeGreaterThan(MAX_PARSE_HEAP_BYTES);
 
         expect(refusalOf(html)).toBeInstanceOf(HtmlTooLargeToParseError);
       }
@@ -608,7 +623,7 @@ describe(
       (_shape, page, fullSize) => {
         const tenth = page(fullSize / 10);
 
-        expect(longRunHeapFloor(page(fullSize))).toBeLessThan(
+        expect(pieceHeapCeiling(page(fullSize))).toBeLessThan(
           MAX_PARSE_HEAP_BYTES
         );
         expect(heapBytesOf(tallyMarkupUpToLimit(tenth)) * 10).toBeLessThan(
@@ -629,10 +644,20 @@ describe(
     );
 
     it('lets a long page of text with few tags through', () => {
-      const prose = `<p>${'plain prose. '.repeat(3_000_000)}</p>`;
+      const prose = `<p>${'plain prose. '.repeat(2_200_000)}</p>`;
 
       expect(refusalOf(prose)).toBeNull();
     });
+
+    it.each(piecesPastTheCeiling)(
+      'refuses %s, one piece past the per-character ceiling',
+      (_shape, page) => {
+        const html = page();
+        expect(pieceHeapCeiling(html)).toBeGreaterThan(MAX_PARSE_HEAP_BYTES);
+
+        expect(refusalOf(html)).toBeInstanceOf(HtmlTooLargeToParseError);
+      }
+    );
   }
 );
 

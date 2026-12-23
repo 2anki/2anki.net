@@ -1,14 +1,6 @@
 import { html as parse5Html, parse } from 'parse5';
 import type { Token, TreeAdapter, TreeAdapterTypeMap } from 'parse5';
 
-import {
-  GrowingRope,
-  LONG_RUN_LENGTH,
-  isHighSurrogate,
-  isLowSurrogate,
-  tallyTokenizerLongRuns,
-} from './tokenizerLongRuns';
-
 // Fitted to the heap cheerio.load held for 22 synthetic pages (Node 22, a
 // 4 GB heap, two full GCs before and after). The estimate is within 3% of
 // held heap on Notion toggle and table pages (0.98 to 1.03), over it on
@@ -31,6 +23,8 @@ export const HEAP_BYTES_PER_SHORT_RUN = 24;
 // Latin-1 run and 56 of one long CJK run.
 export const HEAP_BYTES_PER_LONG_RUN_CHARACTER = 32;
 export const HEAP_BYTES_PER_WIDE_LONG_RUN_CHARACTER = 24;
+export const HEAP_BYTES_PER_WIDE_PIECE_CHARACTER =
+  HEAP_BYTES_PER_LONG_RUN_CHARACTER + HEAP_BYTES_PER_WIDE_LONG_RUN_CHARACTER;
 export const HEAP_BYTES_PER_TAG_BYTE = 2;
 // A reopened or cloned formatting element copies every attribute into three
 // fresh dictionaries (attribs and the two namespace maps). 20 bold tags of 1
@@ -92,12 +86,39 @@ function isOverTheLimit(tally: MarkupTally): boolean {
   );
 }
 
+const NUL = 0;
 const TAB = 9;
 const LINE_FEED = 10;
 const FORM_FEED = 12;
 const CARRIAGE_RETURN = 13;
 const SPACE = 32;
 const LAST_ONE_BYTE_CHARACTER = 255;
+const LONG_RUN_LENGTH = 13;
+
+class GrowingRope {
+  cells = 0;
+  wideCells = 0;
+  private units = 0;
+
+  append(units: number, wide: boolean): void {
+    this.units += units;
+    if (this.units < LONG_RUN_LENGTH) return;
+    this.cells++;
+    if (wide) this.wideCells++;
+  }
+
+  get flatUnits(): number {
+    return Math.min(this.units, LONG_RUN_LENGTH - 1);
+  }
+}
+
+function isHighSurrogate(code: number): boolean {
+  return code >= 0xd800 && code <= 0xdbff;
+}
+
+function isLowSurrogate(code: number): boolean {
+  return code >= 0xdc00 && code <= 0xdfff;
+}
 
 function isWhitespace(code: number): boolean {
   return (
@@ -352,15 +373,26 @@ function countingTreeAdapter(
 }
 
 // parse5's tokenizer builds each piece whole before the tree builder sees
-// it, so the counter's own parse would hold every rope the real parse holds.
-// An upper bound on the ropes is read first in one pass that allocates
-// nothing, and a page whose bound alone passes the limit never reaches parse5.
-export function longRunHeapFloor(html: string): number {
-  const runs = tallyTokenizerLongRuns(html);
-  return (
-    runs.characters * HEAP_BYTES_PER_LONG_RUN_CHARACTER +
-    runs.wideCharacters * HEAP_BYTES_PER_WIDE_LONG_RUN_CHARACTER
-  );
+// it, so a page whose pieces outgrow the heap would stop the counter's own
+// parse. Which piece a character lands in depends on tokenizer state, so this
+// ceiling follows none: it charges every code unit as a rope cell, and every
+// NUL or code point outside Latin-1 as a wide one. No character builds more:
+// a reference decodes to at most two code points from at least three
+// written characters, a NUL to one replacement character, and text merged
+// into a text node adds at most one cell a token.
+export function pieceHeapCeiling(html: string): number {
+  let bytes = 0;
+  for (let index = 0; index < html.length; index++) {
+    const code = html.charCodeAt(index);
+    if (code === NUL || code > LAST_ONE_BYTE_CHARACTER) {
+      bytes += HEAP_BYTES_PER_WIDE_PIECE_CHARACTER;
+      if (isHighSurrogate(code) && isLowSurrogate(html.charCodeAt(index + 1)))
+        index++;
+    } else {
+      bytes += HEAP_BYTES_PER_LONG_RUN_CHARACTER;
+    }
+  }
+  return bytes;
 }
 
 // Runs parse5's own tree builder, the one cheerio.load runs, so every
@@ -382,7 +414,7 @@ export function tallyMarkupUpToLimit(html: string): MarkupTally {
 
 function isTooLargeToParse(html: string): boolean {
   return (
-    longRunHeapFloor(html) > MAX_PARSE_HEAP_BYTES ||
+    pieceHeapCeiling(html) > MAX_PARSE_HEAP_BYTES ||
     isOverTheLimit(tallyMarkupUpToLimit(html))
   );
 }
