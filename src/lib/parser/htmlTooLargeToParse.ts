@@ -1,24 +1,24 @@
-// cheerio's tree costs heap per element far more than per byte of text, so
-// a page is measured by its opening tags. Largest count that converted and
-// smallest that crashed, one page parsed whole by DeckParser.handleHTML under
-// the 1 GB conversion child limit, synthetic pages (2026-12-23):
-//   table rows          426,524 converted   about 474,000 crashed
-//   toggles             560,728 converted   about 623,000 crashed
-//   toggle of toggles   560,732 converted   about 623,000 did not finish
-//   short styled lines  310,745 converted   about 466,000 did not finish
-// The limit sits under the lowest crash. An unsplittable toggle page between
-// it and 560,000 elements is refused though it would have converted, the price
-// of never crashing a worker on a table.
-// A page or slice above this is refused before cheerio builds its tree, so
-// the visitor gets the split-it message instead of a crashed worker.
-export const MAX_PARSABLE_HTML_ELEMENTS = 450_000;
+// cheerio's parse5 load is the peak for one page: about 880 bytes of heap per
+// element and 16 per character of text, since parse5 grows each text node one
+// token at a time. Heap held after the load, synthetic pages (2026-12-23):
+//   page                         elements   text chars   held     1 GB child
+//   table rows, 36 MB             426,524   32,161,495   885 MB   converted
+//   one toggle of toggles, 36 MB  560,732   27,253,073   925 MB   converted
+//   table rows, 40 MB             473,768   35,736,291   982 MB   crashed
+//   one toggle of toggles, 40 MB  622,647   30,286,908  1028 MB   did not finish
+// The limit sits between the largest page that converted and the smallest
+// that did not. A page or slice above it is refused before cheerio builds its
+// tree, so the visitor gets the split-it message instead of a crashed worker.
+export const HEAP_BYTES_PER_ELEMENT = 880;
+export const HEAP_BYTES_PER_TEXT_CHARACTER = 16;
+export const MAX_PARSE_HEAP_BYTES = 960_000_000;
 
 const HTML_TOO_LARGE_TO_PARSE = 'HtmlTooLargeToParseError';
 
 export class HtmlTooLargeToParseError extends Error {
   constructor() {
     super(
-      `html_too_large_to_parse: over ${MAX_PARSABLE_HTML_ELEMENTS} elements`
+      `html_too_large_to_parse: estimated parse heap over ${MAX_PARSE_HEAP_BYTES} bytes`
     );
     this.name = HTML_TOO_LARGE_TO_PARSE;
   }
@@ -35,25 +35,38 @@ function isAsciiLetter(code: number): boolean {
 }
 
 const LESS_THAN = '<';
+const GREATER_THAN = '>';
 
-export function countOpeningTags(html: string, stopAbove: number): number {
-  let count = 0;
-  let cursor = html.indexOf(LESS_THAN);
-  while (cursor !== -1 && count <= stopAbove) {
-    if (isAsciiLetter(html.charCodeAt(cursor + 1))) {
-      count++;
+export function estimateParseHeapBytes(
+  html: string,
+  stopAbove: number
+): number {
+  let estimate = 0;
+  let textStart = 0;
+  while (textStart < html.length && estimate <= stopAbove) {
+    const tagStart = html.indexOf(LESS_THAN, textStart);
+    const tagEnd =
+      tagStart === -1 ? -1 : html.indexOf(GREATER_THAN, tagStart + 1);
+    if (tagEnd === -1) {
+      return (
+        estimate + (html.length - textStart) * HEAP_BYTES_PER_TEXT_CHARACTER
+      );
     }
-    cursor = html.indexOf(LESS_THAN, cursor + 1);
+    estimate += (tagStart - textStart) * HEAP_BYTES_PER_TEXT_CHARACTER;
+    if (isAsciiLetter(html.charCodeAt(tagStart + 1))) {
+      estimate += HEAP_BYTES_PER_ELEMENT;
+    }
+    textStart = tagEnd + 1;
   }
-  return count;
+  return estimate;
 }
 
 export function refuseHtmlTooLargeToParse(html: string): void {
-  const elements = countOpeningTags(html, MAX_PARSABLE_HTML_ELEMENTS);
-  if (elements <= MAX_PARSABLE_HTML_ELEMENTS) return;
+  const estimate = estimateParseHeapBytes(html, MAX_PARSE_HEAP_BYTES);
+  if (estimate <= MAX_PARSE_HEAP_BYTES) return;
   console.info('[DeckParser] page too large to parse, refused', {
     bytes: html.length,
-    thresholdElements: MAX_PARSABLE_HTML_ELEMENTS,
+    thresholdHeapBytes: MAX_PARSE_HEAP_BYTES,
   });
   throw new HtmlTooLargeToParseError();
 }

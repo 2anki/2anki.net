@@ -2259,7 +2259,8 @@ describe('UploadService.handleUpload — error paths', () => {
     },
     {
       file: 'HTML page',
-      message: 'html_too_large_to_parse: over 450000 elements',
+      message:
+        'html_too_large_to_parse: estimated parse heap over 960000000 bytes',
       name: 'HtmlTooLargeToParseError',
       reason: 'html_too_large_to_parse',
     },
@@ -6083,7 +6084,8 @@ describe('UploadService.promoteClaudeJobToUpload — async fs reads', () => {
     },
     {
       file: 'HTML page',
-      message: 'html_too_large_to_parse: over 450000 elements',
+      message:
+        'html_too_large_to_parse: estimated parse heap over 960000000 bytes',
       name: 'HtmlTooLargeToParseError',
       reason: 'html_too_large_to_parse',
     },

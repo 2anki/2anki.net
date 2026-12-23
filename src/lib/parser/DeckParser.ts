@@ -58,6 +58,7 @@ import { embedFile } from './exporters/embedFile';
 import { EmbedFileSession } from './exporters/EmbedFileSession';
 import { extractDataUriImages } from './extractDataUriImages';
 import { SPLIT_HTML_ABOVE_BYTES, splitLargeHtml } from './splitLargeHtml';
+import { flattenTextRopes } from './flattenTextRopes';
 import { refuseHtmlTooLargeToParse } from './htmlTooLargeToParse';
 import {
   resolveNotionS3ImageFromZip,
@@ -2388,13 +2389,15 @@ export class DeckParser {
   }
 
   private loadDOM(contents: string) {
-    return cheerio.load(
+    const dom = cheerio.load(
       this.removeNewlinesInSVGPathAttributeD(
         this.settings.noUnderline
           ? contents.replace(/border-bottom:0.05em solid/g, '')
           : contents
       )
     );
+    flattenTextRopes(dom.root()[0]);
+    return dom;
   }
 
   private loadAndNormalizeDOM(contents: string): {
