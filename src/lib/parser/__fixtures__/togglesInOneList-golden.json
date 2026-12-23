@@ -1,0 +1,321 @@
+{
+  "recordedFrom": "5a3edf3a0aa390b4e10329b210ddb1674591807f",
+  "unchanged": {
+    "one toggle per list :: defaults": {
+      "count": 3,
+      "sha256": "b966fc3b7c8c32e17dfccbf87d94a763ce8416d3c640d5ccfa28136f310b61f1"
+    },
+    "one toggle holding a list of toggles and nested bullets :: defaults": {
+      "count": 1,
+      "sha256": "674005185990b23dd1fc88819f0bd771faf867bc500a72646e0d3dcdaa804097"
+    },
+    "nested bulleted lists beside a toggle :: defaults": {
+      "count": 1,
+      "sha256": "fc6a171ca40be7dfa4a28633a11ab8d4ef64413129b91768ad441a0b235dd77d"
+    },
+    "src/test/fixtures/Toggles test 2cd7ab29a11e80bea100ed002a880884.html :: defaults": {
+      "count": 2,
+      "sha256": "5616f00e01b724452311b940f5404eaf9d76630019e4d3fc0b12eb93fa2cd27a"
+    },
+    "src/test/fixtures/Nested Toggles.html :: defaults": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "src/test/fixtures/nested-toggle-test.html :: defaults": {
+      "count": 1,
+      "sha256": "a6473074b19d0687a3f391d8007ec46827011a70ba1db27a0eaa463663ad98cb"
+    },
+    "src/test/fixtures/notion-new-export-nested.html :: defaults": {
+      "count": 1,
+      "sha256": "4bc56ce5d0b407dada2b7529e23378eff961a1299670d0ded3bdec9706350086"
+    },
+    "src/test/fixtures/notion-toggle-under-bullet.html :: defaults": {
+      "count": 2,
+      "sha256": "05f7dcd98dbca38c583b28cd8e0b418c269563721a4bbf15e4f7bc005cb49f06"
+    },
+    "src/test/fixtures/toggle-with-bullets-and-nested-toggle.html :: defaults": {
+      "count": 1,
+      "sha256": "ae6f48aa12234901f7e29a44ca3b46283a7a1c165fd3a8b098f4d216476b47dc"
+    },
+    "src/lib/parser/__fixtures__/notion-details-toggle-2026.html :: defaults": {
+      "count": 1,
+      "sha256": "6c283a5f3c19dff96502870634de79cad8c903a5932213835fe765cc3c535223"
+    },
+    "src/lib/parser/__fixtures__/notion-nested-toggle-2026-capitals.html :: defaults": {
+      "count": 1,
+      "sha256": "38468c50376272255ccb278cd1481eb31ccb2e969a5b88338422de05f2351d40"
+    },
+    "src/lib/parser/__fixtures__/notion-html-2024/index.html :: defaults": {
+      "count": 3,
+      "sha256": "cdc34a8cc352820f6334e3cc11a1c87aa0ddcf0ba56045f71ce4cd22d2ecb2d6"
+    },
+    "one toggle per list :: all off": {
+      "count": 3,
+      "sha256": "b966fc3b7c8c32e17dfccbf87d94a763ce8416d3c640d5ccfa28136f310b61f1"
+    },
+    "one toggle holding a list of toggles and nested bullets :: all off": {
+      "count": 1,
+      "sha256": "674005185990b23dd1fc88819f0bd771faf867bc500a72646e0d3dcdaa804097"
+    },
+    "nested bulleted lists beside a toggle :: all off": {
+      "count": 1,
+      "sha256": "fc6a171ca40be7dfa4a28633a11ab8d4ef64413129b91768ad441a0b235dd77d"
+    },
+    "src/test/fixtures/Toggles test 2cd7ab29a11e80bea100ed002a880884.html :: all off": {
+      "count": 2,
+      "sha256": "5616f00e01b724452311b940f5404eaf9d76630019e4d3fc0b12eb93fa2cd27a"
+    },
+    "src/test/fixtures/Nested Toggles.html :: all off": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "src/test/fixtures/nested-toggle-test.html :: all off": {
+      "count": 1,
+      "sha256": "a6473074b19d0687a3f391d8007ec46827011a70ba1db27a0eaa463663ad98cb"
+    },
+    "src/test/fixtures/notion-new-export-nested.html :: all off": {
+      "count": 1,
+      "sha256": "4bc56ce5d0b407dada2b7529e23378eff961a1299670d0ded3bdec9706350086"
+    },
+    "src/test/fixtures/notion-toggle-under-bullet.html :: all off": {
+      "count": 2,
+      "sha256": "374d69b81bf067369a0f6226488fa964ff5cf15cbf4684bafde4e182eadc0dcf"
+    },
+    "src/test/fixtures/toggle-with-bullets-and-nested-toggle.html :: all off": {
+      "count": 1,
+      "sha256": "ae6f48aa12234901f7e29a44ca3b46283a7a1c165fd3a8b098f4d216476b47dc"
+    },
+    "src/lib/parser/__fixtures__/notion-details-toggle-2026.html :: all off": {
+      "count": 1,
+      "sha256": "6c283a5f3c19dff96502870634de79cad8c903a5932213835fe765cc3c535223"
+    },
+    "src/lib/parser/__fixtures__/notion-nested-toggle-2026-capitals.html :: all off": {
+      "count": 1,
+      "sha256": "38468c50376272255ccb278cd1481eb31ccb2e969a5b88338422de05f2351d40"
+    },
+    "src/lib/parser/__fixtures__/notion-html-2024/index.html :: all off": {
+      "count": 3,
+      "sha256": "cdc34a8cc352820f6334e3cc11a1c87aa0ddcf0ba56045f71ce4cd22d2ecb2d6"
+    },
+    "one toggle per list :: max one toggle per card off": {
+      "count": 3,
+      "sha256": "b966fc3b7c8c32e17dfccbf87d94a763ce8416d3c640d5ccfa28136f310b61f1"
+    },
+    "one toggle holding a list of toggles and nested bullets :: max one toggle per card off": {
+      "count": 1,
+      "sha256": "e8d77b8b121fcbc537b98856e0439ddc6f91a73446ba5a42560f7b06c921459a"
+    },
+    "nested bulleted lists beside a toggle :: max one toggle per card off": {
+      "count": 1,
+      "sha256": "fc6a171ca40be7dfa4a28633a11ab8d4ef64413129b91768ad441a0b235dd77d"
+    },
+    "src/test/fixtures/Toggles test 2cd7ab29a11e80bea100ed002a880884.html :: max one toggle per card off": {
+      "count": 2,
+      "sha256": "c71b0bb68a5462de87a66d3dbc4f5cf97599b1e987edafa95ee8c7bd235b70aa"
+    },
+    "src/test/fixtures/Nested Toggles.html :: max one toggle per card off": {
+      "count": 1,
+      "sha256": "6ce797318f893fccc6800d10a994ce7577b88168983883fe3a7361083e86bf8b"
+    },
+    "src/test/fixtures/nested-toggle-test.html :: max one toggle per card off": {
+      "count": 1,
+      "sha256": "290a840045abec17fb466973c53a0cb5a92d0c5afa28509ce1d614afb48c3042"
+    },
+    "src/test/fixtures/notion-new-export-nested.html :: max one toggle per card off": {
+      "count": 1,
+      "sha256": "52bd9d64baa237be351a65b0934c6c1e5621ac501fbc3a489538458ae368ccde"
+    },
+    "src/test/fixtures/notion-toggle-under-bullet.html :: max one toggle per card off": {
+      "count": 2,
+      "sha256": "05f7dcd98dbca38c583b28cd8e0b418c269563721a4bbf15e4f7bc005cb49f06"
+    },
+    "src/test/fixtures/toggle-with-bullets-and-nested-toggle.html :: max one toggle per card off": {
+      "count": 1,
+      "sha256": "c35c1e8d44c47ea5d68dc7521f69bd66989c3256f467f0c14f0003580d93a43d"
+    },
+    "src/lib/parser/__fixtures__/notion-details-toggle-2026.html :: max one toggle per card off": {
+      "count": 1,
+      "sha256": "6c283a5f3c19dff96502870634de79cad8c903a5932213835fe765cc3c535223"
+    },
+    "src/lib/parser/__fixtures__/notion-nested-toggle-2026-capitals.html :: max one toggle per card off": {
+      "count": 1,
+      "sha256": "e3be7ece2f003a3ba2e4aaa38359d04245a267a60507d4481919240b4777d2f6"
+    },
+    "src/lib/parser/__fixtures__/notion-html-2024/index.html :: max one toggle per card off": {
+      "count": 3,
+      "sha256": "8f95f2ef71fd7247355812a3f7f7b127d49410d2672e0fde35c09e3a2498b504"
+    },
+    "one toggle per list :: cloze off": {
+      "count": 3,
+      "sha256": "7865c3d2f971956efa17f6e6e0e82791d0cf4be953885d26bd6169243a57f91a"
+    },
+    "one toggle holding a list of toggles and nested bullets :: cloze off": {
+      "count": 1,
+      "sha256": "471fc0dd52029f2ad7f53c782454f774b70cb4c81cebb8b13645a5d19d598383"
+    },
+    "nested bulleted lists beside a toggle :: cloze off": {
+      "count": 1,
+      "sha256": "8c812d1fc42bc26a8de519e5208384fbd38e0dc90d9b455c313b77fa4bb85f1b"
+    },
+    "src/test/fixtures/Toggles test 2cd7ab29a11e80bea100ed002a880884.html :: cloze off": {
+      "count": 2,
+      "sha256": "5616f00e01b724452311b940f5404eaf9d76630019e4d3fc0b12eb93fa2cd27a"
+    },
+    "src/test/fixtures/Nested Toggles.html :: cloze off": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "src/test/fixtures/nested-toggle-test.html :: cloze off": {
+      "count": 1,
+      "sha256": "a6473074b19d0687a3f391d8007ec46827011a70ba1db27a0eaa463663ad98cb"
+    },
+    "src/test/fixtures/notion-new-export-nested.html :: cloze off": {
+      "count": 1,
+      "sha256": "4bc56ce5d0b407dada2b7529e23378eff961a1299670d0ded3bdec9706350086"
+    },
+    "src/test/fixtures/notion-toggle-under-bullet.html :: cloze off": {
+      "count": 2,
+      "sha256": "05f7dcd98dbca38c583b28cd8e0b418c269563721a4bbf15e4f7bc005cb49f06"
+    },
+    "src/test/fixtures/toggle-with-bullets-and-nested-toggle.html :: cloze off": {
+      "count": 1,
+      "sha256": "ae6f48aa12234901f7e29a44ca3b46283a7a1c165fd3a8b098f4d216476b47dc"
+    },
+    "src/lib/parser/__fixtures__/notion-details-toggle-2026.html :: cloze off": {
+      "count": 1,
+      "sha256": "6c283a5f3c19dff96502870634de79cad8c903a5932213835fe765cc3c535223"
+    },
+    "src/lib/parser/__fixtures__/notion-nested-toggle-2026-capitals.html :: cloze off": {
+      "count": 1,
+      "sha256": "38468c50376272255ccb278cd1481eb31ccb2e969a5b88338422de05f2351d40"
+    },
+    "src/lib/parser/__fixtures__/notion-html-2024/index.html :: cloze off": {
+      "count": 2,
+      "sha256": "0d1dc0eaa99ddec404cba989fd427fd337651d185ab5fcc57db0ef21a0f21511"
+    }
+  },
+  "mainMultiToggleCards": {
+    "bare ul.toggle :: defaults": [
+      {
+        "name": "<div class='toggle'>Question one</div>",
+        "back": "<p>Answer one</p>",
+        "guid": "E{6I)0=tv*"
+      }
+    ],
+    "ul.toggle in a page body :: defaults": [
+      {
+        "name": "<div class='toggle'>Question one</div>",
+        "back": "<p>Answer one</p>",
+        "guid": "E{6I)0=tv*"
+      }
+    ],
+    "ul.toggle with a list id :: defaults": [
+      {
+        "name": "<div class='toggle'>Question one</div>",
+        "back": "<p>Answer one</p>",
+        "notionId": "11111111-2222-4333-8444-555555555555"
+      }
+    ],
+    "ul.toggle with a plain item between toggles :: defaults": [
+      {
+        "name": "<div class='toggle'>Question one</div>",
+        "back": "<p>Answer one</p>",
+        "guid": "E{6I)0=tv*"
+      }
+    ],
+    "bare ul.toggle :: all off": [
+      {
+        "name": "<div class='toggle'>Question one</div>",
+        "back": "<p>Answer one</p>",
+        "guid": "E{6I)0=tv*"
+      },
+      {
+        "name": "<div class='toggle'>Question two</div>",
+        "back": "<p>Answer two</p>",
+        "guid": "z&/:n)2)Ja"
+      },
+      {
+        "name": "<div class='toggle'>Question three</div>",
+        "back": "<p>Answer three</p>",
+        "guid": "ccjx3;91hM"
+      }
+    ],
+    "ul.toggle in a page body :: all off": [
+      {
+        "name": "<div class='toggle'>Question one</div>",
+        "back": "<p>Answer one</p>",
+        "guid": "E{6I)0=tv*"
+      }
+    ],
+    "ul.toggle with a list id :: all off": [
+      {
+        "name": "<div class='toggle'>Question one</div>",
+        "back": "<p>Answer one</p>",
+        "notionId": "11111111-2222-4333-8444-555555555555"
+      }
+    ],
+    "ul.toggle with a plain item between toggles :: all off": [
+      {
+        "name": "<div class='toggle'>Question one</div>",
+        "back": "<p>Answer one</p>",
+        "guid": "E{6I)0=tv*"
+      }
+    ],
+    "bare ul.toggle :: max one toggle per card off": [
+      {
+        "name": "<div class='toggle'>Question one</div>",
+        "back": "<p>Answer one</p>",
+        "guid": "E{6I)0=tv*"
+      }
+    ],
+    "ul.toggle in a page body :: max one toggle per card off": [
+      {
+        "name": "<div class='toggle'>Question one</div>",
+        "back": "<p>Answer one</p>",
+        "guid": "E{6I)0=tv*"
+      }
+    ],
+    "ul.toggle with a list id :: max one toggle per card off": [
+      {
+        "name": "<div class='toggle'>Question one</div>",
+        "back": "<p>Answer one</p>",
+        "notionId": "11111111-2222-4333-8444-555555555555"
+      }
+    ],
+    "ul.toggle with a plain item between toggles :: max one toggle per card off": [
+      {
+        "name": "<div class='toggle'>Question one</div>",
+        "back": "<p>Answer one</p>",
+        "guid": "E{6I)0=tv*"
+      }
+    ],
+    "bare ul.toggle :: cloze off": [
+      {
+        "name": "<div class='toggle'>Question one</div>",
+        "back": "<p>Answer one</p>",
+        "guid": "ODWF2}gBX#"
+      }
+    ],
+    "ul.toggle in a page body :: cloze off": [
+      {
+        "name": "<div class='toggle'>Question one</div>",
+        "back": "<p>Answer one</p>",
+        "guid": "ODWF2}gBX#"
+      }
+    ],
+    "ul.toggle with a list id :: cloze off": [
+      {
+        "name": "<div class='toggle'>Question one</div>",
+        "back": "<p>Answer one</p>",
+        "notionId": "11111111-2222-4333-8444-555555555555"
+      }
+    ],
+    "ul.toggle with a plain item between toggles :: cloze off": [
+      {
+        "name": "<div class='toggle'>Question one</div>",
+        "back": "<p>Answer one</p>",
+        "guid": "ODWF2}gBX#"
+      }
+    ]
+  }
+}

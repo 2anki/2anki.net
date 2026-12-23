@@ -1,0 +1,6 @@
+{
+  "id": "2026-12-23-html-upload-every-toggle-in-a-list",
+  "date": "2026-12-23",
+  "type": "fix",
+  "title": "HTML uploads with several toggles in one list give a card for every toggle"
+}
