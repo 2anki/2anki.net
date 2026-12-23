@@ -7,8 +7,10 @@
 // reads an upper bound in one pass that allocates nothing: outside a comment
 // or a quoted attribute value, parse5 never keeps whitespace and other
 // characters in one piece, so a run ends only where the page turns between
-// the two; anything that could open a comment or a quoted value joins
-// everything up to the sequence that would close it. Joining two pieces into
+// the two; a reference can decode to whitespace (&#9, &#32;, &Tab;,
+// &NewLine;), so every numeric reference and those two named ones join the
+// runs on both sides of them, and anything that could open a comment or a
+// quoted value joins everything up to the sequence that would close it. Joining two pieces into
 // one run never charges fewer cells than the two hold. A reference decodes
 // to fewer code units than it is written in, so every written character is
 // charged, and its ampersand is charged as wide, since it may decode outside
@@ -68,6 +70,15 @@ const LESS_THAN = 60;
 const EQUALS = 61;
 const QUESTION_MARK = 63;
 const LAST_ONE_BYTE_CHARACTER = 255;
+const HASH = 35;
+const SEMICOLON = 59;
+const LOWER_X = 120;
+const WHITESPACE_NAMED_REFERENCES = ['&Tab;', '&NewLine;'];
+
+function isHexDigit(code: number): boolean {
+  const lower = code | 0x20;
+  return (code >= 48 && code <= 57) || (lower >= 97 && lower <= 102);
+}
 
 function isWhitespace(code: number): boolean {
   return (
@@ -172,7 +183,33 @@ class LongRunBound {
       this.coverMarkupAt(index);
     } else if (code === EQUALS) {
       this.coverQuotedValueAfter(index);
+    } else if (code === AMPERSAND) {
+      this.coverReferenceAt(index);
     }
+  }
+
+  private coverReferenceAt(index: number): void {
+    if (this.html.charCodeAt(index + 1) === HASH) {
+      this.cover(this.numericReferenceEnd(index + 2));
+      return;
+    }
+    for (const reference of WHITESPACE_NAMED_REFERENCES) {
+      if (this.html.startsWith(reference, index)) {
+        this.cover(index + reference.length);
+        return;
+      }
+    }
+  }
+
+  private numericReferenceEnd(afterHash: number): number {
+    let at = afterHash;
+    const marker = this.html.charCodeAt(at) | 0x20;
+    if (marker === LOWER_X) at++;
+    while (at < this.html.length && isHexDigit(this.html.charCodeAt(at))) {
+      at++;
+    }
+    if (this.html.charCodeAt(at) === SEMICOLON) at++;
+    return at;
   }
 
   private coverMarkupAt(index: number): void {

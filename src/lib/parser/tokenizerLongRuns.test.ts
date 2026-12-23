@@ -208,6 +208,25 @@ describe('tallyTokenizerLongRuns', () => {
   );
 
   it.each([
+    ['&#9 and a space', '&#9 '],
+    ['&#32; and a space', '&#32; '],
+    ['&#x20; and a line feed', '&#x20;\n'],
+    ['&Tab; and a space', '&Tab; '],
+    ['&NewLine; and a tab', '&NewLine;\t'],
+  ])(
+    'charges at least what parse5 builds for %s repeated between long text',
+    (_shape, reference) => {
+      const html = `<p>${'x'.repeat(40)}${reference.repeat(200)}${'y'.repeat(40)}</p>`;
+      const built = charactersParse5Builds(html);
+      expect(built).toBeGreaterThan(0);
+
+      expect(tallyTokenizerLongRuns(html).characters).toBeGreaterThanOrEqual(
+        built
+      );
+    }
+  );
+
+  it.each([
     ['whitespace', `${twelve} ${twelve}`],
     ['prose of short words', `<p>${'plain prose. '.repeat(1_000)}</p>`],
   ])(
@@ -224,6 +243,7 @@ describe('tallyTokenizerLongRuns', () => {
     ['double-quoted value', '<a b="'],
     ['single-quoted value', "<a b='"],
     ['spaced value', '<a b=    '],
+    ['numeric reference', `&#x${'f'.repeat(20)}`],
   ])(
     'reads a page of 50,000 unclosed %s openers in linear work',
     (_shape, opener) => {
