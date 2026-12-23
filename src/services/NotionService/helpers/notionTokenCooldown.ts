@@ -128,12 +128,7 @@ export class NotionTokenCooldowns {
     let deadline = this.liveDeadline(key);
     while (deadline != null && Date.now() < waitEndsAt) {
       await sleep(Math.min(deadline, waitEndsAt) - Date.now());
-      const next = this.liveDeadline(key);
-      if (next === deadline) {
-        this.deadlines.delete(key);
-        break;
-      }
-      deadline = next;
+      deadline = this.liveDeadline(key);
     }
     return Date.now() - startedAt;
   }
