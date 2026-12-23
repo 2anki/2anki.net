@@ -628,6 +628,14 @@ class FormattingReopenings {
     );
   }
 
+  hasOpen(name: string): boolean {
+    return (
+      PHRASING_ELEMENTS_THAT_CLOSE_NOTHING.has(name) ||
+      this.isFormattingOpen(name) ||
+      this.isOpen(blockKindOf(name))
+    );
+  }
+
   private isOpen(kind: string): boolean {
     return (this.startedByKind.get(kind)?.length ?? 0) > 0;
   }
@@ -929,50 +937,115 @@ function endOfRawText(html: string, from: number, name: string): number {
   return endOfPlainRawText(html, from, name);
 }
 
-function holdsTags(html: string, from: number, to: number): boolean {
+function nextTagAt(html: string, from: number): number {
   for (
     let index = html.indexOf(LESS_THAN, from);
-    index !== -1 && index < to;
+    index !== -1;
     index = html.indexOf(LESS_THAN, index + 1)
   ) {
     const next = html.charCodeAt(index + 1);
-    if (isAsciiLetter(next)) return true;
+    if (isAsciiLetter(next)) return index;
     if (next === SLASH && isAsciiLetter(html.charCodeAt(index + 2))) {
-      return true;
+      return index;
     }
   }
-  return false;
+  return html.length;
 }
 
-type ForeignScope = { root: string } | { integrationPoint: string };
+// Reads an element as raw text only when no tag comes before its end tag.
+// The search stops at the next tag, so a page of unclosed openers is read
+// once, not once an opener.
+function endOfTaglessRawText(
+  html: string,
+  from: number,
+  name: string
+): number | null {
+  const nextTag = nextTagAt(html, from);
+  if (nextTag === html.length) return html.length;
+  if (name === 'plaintext') return null;
+  return isEndTagOf(html, nextTag, name) ? nextTag : null;
+}
+
+class ForeignElements {
+  private readonly names: string[] = [];
+  private readonly positionsByName = new Map<string, number[]>();
+
+  constructor(readonly root: string) {
+    this.push(root);
+  }
+
+  push(name: string): void {
+    const positions = this.positionsByName.get(name) ?? [];
+    positions.push(this.names.length);
+    this.positionsByName.set(name, positions);
+    this.names.push(name);
+  }
+
+  // Returns how many elements stay open, or null when none has this name.
+  closeTo(name: string): number | null {
+    const positions = this.positionsByName.get(name) ?? [];
+    const position = positions[positions.length - 1];
+    if (position === undefined) return null;
+    while (this.names.length > position) {
+      const closed = this.names.pop() ?? '';
+      this.positionsByName.get(closed)?.pop();
+    }
+    return position;
+  }
+}
+
+type ForeignScope = { foreign: ForeignElements } | { integrationPoint: string };
+
+interface OpenHtmlElements {
+  hasOpen(name: string): boolean;
+}
+
+const CLOSES_A_SELECT = new Set(['input', 'keygen', 'select', 'textarea']);
+const CLOSES_A_SELECT_IN_A_TABLE = new Set([
+  'caption',
+  'table',
+  'tbody',
+  'td',
+  'tfoot',
+  'th',
+  'thead',
+  'tr',
+]);
 
 // parse5 reads script, style, title, textarea and the rest as raw text up to
 // their end tag, except inside svg or math, where they are ordinary elements
-// and a comment or quote in them hides what follows. This follows when
-// parse5 is inside svg or math closely enough for well-formed pages; where it
-// cannot tell, an element holding no tags is read as raw text, which charges
-// at least what parse5 builds either way.
-class ForeignContent {
+// and a comment or quote in them hides what follows, and inside a select,
+// which ignores all of them but script. This follows when parse5 is inside
+// svg, math or a select closely enough for well-formed pages; where it cannot
+// tell, an element holding no tags is read as raw text, which charges at
+// least what parse5 builds either way.
+class RawTextContext {
   private readonly scopes: ForeignScope[] = [];
+  private select: { inTable: boolean } | null = null;
+
+  constructor(private readonly openHtml: OpenHtmlElements) {}
+
+  endTagBefore(html: string, tagStart: number): void {
+    if (
+      html.charCodeAt(tagStart + 1) === SLASH &&
+      isAsciiLetter(html.charCodeAt(tagStart + 2))
+    ) {
+      this.endTag(tagNameAt(html, tagStart + 2));
+    }
+  }
 
   rawTextEndAfter(
     html: string,
     tagStart: number,
     tagEnd: number
   ): number | null {
-    const next = html.charCodeAt(tagStart + 1);
-    if (isAsciiLetter(next)) {
-      return this.startTag(html, tagStart, tagEnd);
-    }
-    if (next === SLASH && isAsciiLetter(html.charCodeAt(tagStart + 2))) {
-      this.endTag(tagNameAt(html, tagStart + 2));
-    }
-    return null;
+    if (!isAsciiLetter(html.charCodeAt(tagStart + 1))) return null;
+    return this.startTag(html, tagStart, tagEnd);
   }
 
-  private foreignRoot(): string | null {
+  private foreignElements(): ForeignElements | null {
     const top = this.scopes[this.scopes.length - 1];
-    return top !== undefined && 'root' in top ? top.root : null;
+    return top !== undefined && 'foreign' in top ? top.foreign : null;
   }
 
   private startTag(
@@ -982,32 +1055,72 @@ class ForeignContent {
   ): number | null {
     const name = tagNameAt(html, tagStart + 1);
     const selfClosing = html.charCodeAt(tagEnd - 1) === SLASH;
-    const root = this.foreignRoot();
-    if (root !== null && this.breaksOut(name, html, tagStart, tagEnd)) {
+    if (
+      this.foreignElements() !== null &&
+      this.breaksOut(name, html, tagStart, tagEnd)
+    ) {
       this.leaveForeignContent();
     }
-    const stillForeign = this.foreignRoot();
-    if (stillForeign !== null) {
-      if (
-        this.opensIntegrationPoint(stillForeign, name, html, tagStart, tagEnd)
-      ) {
-        if (!selfClosing) this.scopes.push({ integrationPoint: name });
-        return null;
-      }
-      if (FOREIGN_ROOTS.has(name)) {
-        if (!selfClosing) this.scopes.push({ root: name });
-        return null;
-      }
-      if (!RAW_TEXT_ELEMENTS.has(name) || selfClosing) return null;
-      const end = endOfRawText(html, tagEnd + 1, name);
-      return holdsTags(html, tagEnd + 1, end) ? null : end;
+    const foreign = this.foreignElements();
+    if (foreign !== null) {
+      return this.foreignStartTag(
+        foreign,
+        name,
+        selfClosing,
+        html,
+        tagStart,
+        tagEnd
+      );
+    }
+    if (this.select !== null) {
+      this.selectStartTag(name);
+      if (name === 'select') return null;
+      if (this.select !== null && name !== 'script') return null;
+    }
+    if (name === 'select') {
+      this.select = { inTable: this.openHtml.hasOpen('table') };
+      return null;
     }
     if (FOREIGN_ROOTS.has(name)) {
-      if (!selfClosing) this.scopes.push({ root: name });
+      if (!selfClosing)
+        this.scopes.push({ foreign: new ForeignElements(name) });
       return null;
     }
     if (!RAW_TEXT_ELEMENTS.has(name)) return null;
     return endOfRawText(html, tagEnd + 1, name);
+  }
+
+  private foreignStartTag(
+    foreign: ForeignElements,
+    name: string,
+    selfClosing: boolean,
+    html: string,
+    tagStart: number,
+    tagEnd: number
+  ): number | null {
+    if (selfClosing) return null;
+    if (
+      this.opensIntegrationPoint(foreign.root, name, html, tagStart, tagEnd)
+    ) {
+      this.scopes.push({ integrationPoint: name });
+      return null;
+    }
+    if (FOREIGN_ROOTS.has(name)) {
+      this.scopes.push({ foreign: new ForeignElements(name) });
+      return null;
+    }
+    foreign.push(name);
+    if (!RAW_TEXT_ELEMENTS.has(name)) return null;
+    return endOfTaglessRawText(html, tagEnd + 1, name);
+  }
+
+  private selectStartTag(name: string): void {
+    if (
+      CLOSES_A_SELECT.has(name) ||
+      (this.select?.inTable === true && CLOSES_A_SELECT_IN_A_TABLE.has(name))
+    ) {
+      this.select = null;
+    }
   }
 
   private breaksOut(
@@ -1039,34 +1152,42 @@ class ForeignContent {
   }
 
   private leaveForeignContent(): void {
-    while (this.foreignRoot() !== null) this.scopes.pop();
+    while (this.foreignElements() !== null) this.scopes.pop();
   }
 
+  // An end tag in svg or math closes the nearest svg or math element of its
+  // name. With none open, parse5 hands it to the HTML rules, which close an
+  // open HTML element of that name and everything inside it.
   private endTag(name: string): void {
     const top = this.scopes[this.scopes.length - 1];
-    if (top === undefined) return;
+    if (top === undefined) {
+      this.selectEndTag(name);
+      return;
+    }
     if ('integrationPoint' in top) {
       if (top.integrationPoint === name) this.scopes.pop();
       return;
     }
-    if (top.root === name) {
-      this.scopes.pop();
+    if (name === 'p' || name === 'br') {
+      this.leaveForeignContent();
       return;
     }
-    if (isHtmlElementName(name)) this.leaveForeignContent();
+    const stillOpen = top.foreign.closeTo(name);
+    if (stillOpen === 0) {
+      this.scopes.pop();
+    } else if (stillOpen === null && this.openHtml.hasOpen(name)) {
+      this.leaveForeignContent();
+    }
   }
-}
 
-function isHtmlElementName(name: string): boolean {
-  return (
-    BREAKS_OUT_OF_FOREIGN_CONTENT.has(name) ||
-    CLOSES_AN_OPEN_PARAGRAPH.has(name) ||
-    FORMATTING_ELEMENTS.has(name) ||
-    PHRASING_ELEMENTS_THAT_CLOSE_NOTHING.has(name) ||
-    STARTS_TABLE_STRUCTURE.has(name) ||
-    SAME_KIND.has(name) ||
-    name === 'html'
-  );
+  private selectEndTag(name: string): void {
+    if (
+      name === 'select' ||
+      (this.select?.inTable === true && CLOSES_A_SELECT_IN_A_TABLE.has(name))
+    ) {
+      this.select = null;
+    }
+  }
 }
 
 function tallyRawText(
@@ -1092,7 +1213,7 @@ export function tallyMarkupUpToLimit(html: string): MarkupTally {
     copiedAttributes: 0,
   };
   const reopenings = new FormattingReopenings();
-  const foreignContent = new ForeignContent();
+  const rawTextContext = new RawTextContext(reopenings);
   let textStart = 0;
   let searchFrom = 0;
   while (textStart < html.length && !isOverTheLimit(tally)) {
@@ -1106,6 +1227,7 @@ export function tallyMarkupUpToLimit(html: string): MarkupTally {
     }
     if (tagStart > textStart) reopenings.chargeBefore(tally);
     tallyText(html, textStart, tagStart, tally);
+    rawTextContext.endTagBefore(html, tagStart);
     reopenings.markup(
       html,
       tagStart,
@@ -1114,7 +1236,7 @@ export function tallyMarkupUpToLimit(html: string): MarkupTally {
       tally
     );
     textStart = tagEnd + 1;
-    const rawTextEnd = foreignContent.rawTextEndAfter(html, tagStart, tagEnd);
+    const rawTextEnd = rawTextContext.rawTextEndAfter(html, tagStart, tagEnd);
     if (rawTextEnd !== null) {
       tallyRawText(html, textStart, rawTextEnd, tally);
       textStart = rawTextEnd;

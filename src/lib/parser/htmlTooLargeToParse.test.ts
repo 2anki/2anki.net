@@ -102,6 +102,34 @@ function attributesCheerioBuildsOnBolds(html: string): {
   };
 }
 
+function charactersScannedBy(page: string): {
+  html: string;
+  count: () => number;
+} {
+  let scanned = 0;
+  const counted = Object.assign(Object(page) as object, {
+    charCodeAt(index: number) {
+      scanned++;
+      return page.charCodeAt(index);
+    },
+    indexOf(search: string, from = 0) {
+      const found = page.indexOf(search, from);
+      scanned += (found === -1 ? page.length : found) - from + 1;
+      return found;
+    },
+    startsWith(search: string, at = 0) {
+      scanned += search.length;
+      return page.startsWith(search, at);
+    },
+    slice(start?: number, end?: number) {
+      const sliced = page.slice(start, end);
+      scanned += sliced.length;
+      return sliced;
+    },
+  });
+  return { html: counted as unknown as string, count: () => scanned };
+}
+
 function refusalOf(html: string): unknown {
   try {
     refuseHtmlTooLargeToParse(html);
@@ -273,6 +301,83 @@ describe('tallyMarkupUpToLimit', () => {
       elementsCheerioBuilds(html)
     );
   });
+
+  it.each([
+    ['an xmp', (payload: string) => `<select><xmp></select>${payload}`],
+    ['a style', (payload: string) => `<select><style></select>${payload}`],
+    [
+      'a style hiding a comment',
+      (payload: string) => `<select><style><!--</style></select>${payload}-->`,
+    ],
+    [
+      'a noscript',
+      (payload: string) => `<select><noscript></select>${payload}`,
+    ],
+    ['a title', (payload: string) => `<select><title></select>${payload}`],
+    [
+      'a plaintext',
+      (payload: string) => `<select><plaintext></select>${payload}`,
+    ],
+    [
+      'an iframe in a select in a table',
+      (payload: string) =>
+        `<table><tr><td><select><iframe></select>${payload}</td></tr></table>`,
+    ],
+    [
+      'a select a table cell closes',
+      (payload: string) =>
+        `<table><tr><td><select><xmp></td></tr></table>${payload}`,
+    ],
+  ])('counts the tags after %s a select ignores', (_element, wrap) => {
+    const page = wrap(boldsReopenedByParagraphs(200));
+
+    expect(tallyMarkupUpToLimit(page).elements).toBeGreaterThanOrEqual(
+      elementsCheerioBuilds(page)
+    );
+  });
+
+  it.each([
+    ['a custom element', 'x-note'],
+    ['an object', 'object'],
+    ['a legend', 'legend'],
+    ['a data element', 'data'],
+  ])(
+    'counts the tags after an svg the end of %s around it closed',
+    (_element, name) => {
+      const page = `<${name}><svg></${name}><style><i></i><!--</style>${boldsReopenedByParagraphs(200)}-->`;
+
+      expect(tallyMarkupUpToLimit(page).elements).toBeGreaterThanOrEqual(
+        elementsCheerioBuilds(page)
+      );
+    }
+  );
+
+  it('keeps an svg open past the end of an svg element named like an open one', () => {
+    const page = `<x-note><svg><x-note></x-note><style><!--</style>${boldsReopenedByParagraphs(200)}--></style></svg></x-note>`;
+
+    expect(tallyMarkupUpToLimit(page).elements).toBeGreaterThanOrEqual(
+      elementsCheerioBuilds(page)
+    );
+  });
+
+  it.each([
+    ['xmp', '<xmp>'],
+    ['noscript', '<noscript>'],
+    ['svg style', '<svg><style>'],
+    ['svg xmp', '<svg><xmp>'],
+    ['svg script', '<svg><script>'],
+    ['svg textarea after a tag', '<svg><b></b><textarea>'],
+  ])(
+    'scans a page of 50,000 unclosed %s openers in linear work',
+    (_shape, opener) => {
+      const page = opener.repeat(50_000);
+      const scanned = charactersScannedBy(page);
+
+      tallyMarkupUpToLimit(scanned.html);
+
+      expect(scanned.count()).toBeLessThan(page.length * 20);
+    }
+  );
 
   it('counts a Notion style header and its paragraphs exactly', () => {
     const page = `<style>
