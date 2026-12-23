@@ -203,11 +203,20 @@ describe('Notion 429 holds across conversion children (real fork)', () => {
   });
 
   async function remainingInEachChild(token: string) {
-    const answers = (await Promise.all([
-      pool.runTask({ type: 'notion-remaining', token }),
-      pool.runTask({ type: 'notion-remaining', token }),
-    ])) as Array<{ pid: number; remainingMs: number }>;
-    return answers;
+    const remainingByPid = new Map<number, number>();
+    for (let round = 0; round < 20 && remainingByPid.size < 2; round++) {
+      const answers = (await Promise.all([
+        pool.runTask({ type: 'notion-remaining', token, ms: 200 }),
+        pool.runTask({ type: 'notion-remaining', token, ms: 200 }),
+      ])) as Array<{ pid: number; remainingMs: number }>;
+      for (const answer of answers) {
+        remainingByPid.set(answer.pid, answer.remainingMs);
+      }
+    }
+    return [...remainingByPid].map(([pid, remainingMs]) => ({
+      pid,
+      remainingMs,
+    }));
   }
 
   it('holds the parent and every other child when one child meets a 429', async () => {

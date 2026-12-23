@@ -59,11 +59,13 @@ async function handle(
         .forToken(task.token)
         .holdFor(task.ms ?? 0, '[fixture]');
       return undefined;
-    case 'notion-remaining':
-      return {
-        pid: process.pid,
-        remainingMs: notionTokenCooldowns.forToken(task.token).remainingMs(),
-      };
+    case 'notion-remaining': {
+      const remainingMs = notionTokenCooldowns
+        .forToken(task.token)
+        .remainingMs();
+      await new Promise<void>((resolve) => setTimeout(resolve, task.ms ?? 0));
+      return { pid: process.pid, remainingMs };
+    }
     default:
       throw new Error(`fixture: unknown task type ${task.type}`);
   }
