@@ -106,7 +106,7 @@ import {
 import {
   ancestorSectionTags,
   collectAndStripSectionMarkers,
-  collectMarkersBesideToggles,
+  collectMarkersOfSplitLists,
   collectSectionMarkers,
   enclosingToggleSectionTags,
 } from './collectSectionTags';
@@ -2814,15 +2814,19 @@ export class DeckParser {
       return noSectionTags;
     }
     if (this.settings.isCherry) {
-      const besideToggles = collectMarkersBesideToggles(dom, this.splitOrigins);
+      const markers = collectMarkersOfSplitLists(dom, this.splitOrigins);
       const owners = collectAndStripSectionMarkers(dom);
-      return (element) => [
-        ...new Set([
+      return (element) => {
+        const inOwnItem = markers.inOwnItem.get(element) ?? [];
+        const fromAncestors = [
           ...ancestorSectionTags(dom, element, owners),
-          ...ancestorSectionTags(dom, element, besideToggles.all),
-          ...(besideToggles.inOwnItem.get(element) ?? []),
-        ]),
-      ];
+          ...ancestorSectionTags(dom, element, markers.all),
+        ];
+        // The list's own array, so many toggles with many tags share one.
+        return fromAncestors.length === 0
+          ? inOwnItem
+          : [...new Set([...fromAncestors, ...inOwnItem])];
+      };
     }
     if (this.settings.promoteNestedToggles) {
       const owners = collectSectionMarkers(dom);

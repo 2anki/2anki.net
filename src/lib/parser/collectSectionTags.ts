@@ -83,7 +83,7 @@ export function ancestorSectionTags(
   return [...new Set(collected)];
 }
 
-export interface MarkersBesideToggles {
+export interface SplitListMarkers {
   // For toggles deeper in the list, which its markers always reached.
   all: SectionTagMap;
   // For the toggle a list holds directly: a marker that shares an item with a
@@ -91,19 +91,19 @@ export interface MarkersBesideToggles {
   inOwnItem: SectionTagMap;
 }
 
-// A marker that sits beside the toggles of a list, not inside one, belongs to
-// the toggles of that list, also after it was split into one list per toggle.
-export function collectMarkersBesideToggles(
+// A marker in a list belongs to the toggles of that list, also after it was
+// split into one list per toggle.
+export function collectMarkersOfSplitLists(
   dom: CheerioAPI,
   origins: SplitOrigins
-): MarkersBesideToggles {
+): SplitListMarkers {
   const allByOrigin: SectionTagMap = new Map();
   const inOwnItemByOrigin: SectionTagMap = new Map();
   const itemHoldsToggle = new Map<Element, boolean>();
 
   dom('ul.toggle del').each((_i: number, elem: Element) => {
     const list = nearestToggleOwner(dom, elem);
-    if (!list || dom(elem).parentsUntil(list).filter('details').length > 0) {
+    if (!list) {
       return;
     }
     const origin = origins.get(list) ?? list;
@@ -114,6 +114,7 @@ export function collectMarkersBesideToggles(
     if (item == null) {
       return;
     }
+    // A marker inside a toggle is in an item that holds one, so it stops here.
     if (!itemHoldsToggle.has(item)) {
       itemHoldsToggle.set(item, firstDescendantTag(item, TOGGLE_TAGS) != null);
     }

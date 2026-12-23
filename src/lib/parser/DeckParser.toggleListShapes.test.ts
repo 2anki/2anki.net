@@ -359,6 +359,7 @@ describe('one list holding several toggles, other shapes', () => {
     `<details class="toggle"><summary>🍒 Q${n}</summary><p>Answer ${n}</p></details>`;
   const P = (n: number) =>
     `<details><summary>🍒 Q${n}</summary><p>Answer ${n}</p></details>`;
+  const PM = (n: number) => P(n).replace('</details>', () => `${M}</details>`);
   const listed = (n: number) => `<ul class="toggle"><li>${P(n)}</li></ul>`;
 
   it.each([
@@ -366,8 +367,11 @@ describe('one list holding several toggles, other shapes', () => {
     ['nested lists', [M + listed(1), listed(2)], [['bio'], ['bio']]],
     ['plain, then class', [M + P(1), C(2)], [[], ['bio']]],
     ['plain, then a nested list', [M + P(1), listed(2)], [[], ['bio']]],
+    ['inside a plain toggle, then class', [PM(1), C(2)], [[], ['bio']]],
+    ['inside a plain toggle, then a list', [PM(1), listed(2)], [[], ['bio']]],
+    ['inside a plain toggle, then plain', [PM(1), P(2)], [[], []]],
   ])(
-    'gives a marker that shares the first item to the toggles main gave it to: %s',
+    'gives a marker in the first item to the toggles main gave it to: %s',
     async (_, items, tags) => {
       const list = items.map((html) => `<li>${html}</li>`).join('');
       const cards = await cardsFor(
@@ -400,5 +404,17 @@ describe('one list holding several toggles, other shapes', () => {
     );
 
     expect(performance.now() - started).toBeLessThan(8_000);
+  });
+
+  it('gives the first of two plain toggles in one item the id of the second, as before', async () => {
+    const cards = await cardsFor(
+      page(
+        `<ul class="toggle"><li><div>${P(1)}</div><details id="${ID(2)}"><summary>🍒 Q2</summary><p>Answer 2</p></details></li></ul>`
+      ),
+      { all: 'true' }
+    );
+
+    expect(cards[0].name).toContain('Q1');
+    expect(cards[0].notionId).toBe(ID(2));
   });
 });
