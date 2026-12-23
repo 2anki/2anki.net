@@ -21,6 +21,7 @@ import {
   isConversionOutOfMemoryError,
 } from '../../lib/workerTermination';
 import { isWordDocumentTooLongError } from '../../infrastracture/adapters/fileConversion/wordDocumentTooLong';
+import { isHtmlTooLargeToParseError } from '../../lib/parser/htmlTooLargeToParse';
 import { PDF_EXCEEDS_MAX_PAGE_LIMIT } from '../../infrastracture/adapters/fileConversion/convertPDFToImages';
 
 export const NOTION_DATABASE_NOT_PAGE_REASON =
@@ -223,6 +224,7 @@ export type JobFailureReasonCode =
   | 'conversion_process_crashed'
   | 'conversion_out_of_memory'
   | 'word_document_too_long'
+  | 'html_too_large_to_parse'
   | 'unknown';
 
 export function jobFailureReasonCode(error: unknown): JobFailureReasonCode {
@@ -231,6 +233,9 @@ export function jobFailureReasonCode(error: unknown): JobFailureReasonCode {
   }
   if (isWordDocumentTooLongError(error)) {
     return 'word_document_too_long';
+  }
+  if (isHtmlTooLargeToParseError(error)) {
+    return 'html_too_large_to_parse';
   }
   if (isConversionChildCrashedError(error)) {
     return 'conversion_process_crashed';
@@ -339,7 +344,8 @@ export function jobFailureReasonFromError(
 ): string {
   if (
     isConversionOutOfMemoryError(error) ||
-    isWordDocumentTooLongError(error)
+    isWordDocumentTooLongError(error) ||
+    isHtmlTooLargeToParseError(error)
   ) {
     return CONVERSION_OUT_OF_MEMORY_REASON;
   }

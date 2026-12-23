@@ -22,6 +22,7 @@ import {
 import CardGenerator from '../../lib/anki/CardGenerator';
 import { ZipHandler } from '../../lib/zip/zip';
 import { WordDocumentTooLongError } from '../../infrastracture/adapters/fileConversion/wordDocumentTooLong';
+import { HtmlTooLargeToParseError } from '../../lib/parser/htmlTooLargeToParse';
 
 const mockPrepareDeck = PrepareDeck as unknown as Mock;
 const mockPrepareDeckInfoOnly = prepareDeckInfoOnly as unknown as Mock;
@@ -1185,6 +1186,42 @@ describe('getPackagesFromZip — encrypted PDFs', () => {
     expect(result.warnings).toContain(
       'broken.pdf could not be converted and was skipped. The rest of your upload converted — try uploading that file on its own.'
     );
+  });
+
+  it('fails the whole zip when one HTML page is too large to parse', async () => {
+    const fileNames = ['notes.html', 'Huge page.html'];
+    process.env.MAX_PYTHON_WORKERS = '8';
+    process.env.CONVERSION_WORKERS = '1';
+    mockZipHandlerClass.mockImplementation(function () {
+      return {
+        build: vi.fn().mockResolvedValue(undefined),
+        getFileNames: vi.fn().mockReturnValue(fileNames),
+        files: fileNames.map((name) => ({
+          name,
+          contents: Buffer.from(name),
+        })),
+      };
+    });
+    mockPrepareDeck.mockImplementation(({ name }: { name: string }) => {
+      if (name === 'Huge page.html') {
+        return Promise.reject(new HtmlTooLargeToParseError());
+      }
+      return Promise.resolve({
+        name,
+        apkg: Buffer.from(''),
+        deck: [],
+        cardCount: 1,
+      });
+    });
+
+    await expect(
+      getPackagesFromZip(
+        Buffer.from('fake-zip') as unknown as Uint8Array,
+        false,
+        new CardOption({}),
+        { location: FAKE_WORKSPACE_LOCATION } as Workspace
+      )
+    ).rejects.toBeInstanceOf(HtmlTooLargeToParseError);
   });
 
   describe('a Word file too long to convert', () => {

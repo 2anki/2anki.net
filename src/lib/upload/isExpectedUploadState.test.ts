@@ -21,6 +21,7 @@ describe('isExpectedUploadState', () => {
     'EpubTooLargeError',
     'NotionDatabaseColumnsError',
     'InvalidPDFException',
+    'HtmlTooLargeToParseError',
   ])(
     'treats %s as a user input state even after the worker rebuilds it',
     (name) => {

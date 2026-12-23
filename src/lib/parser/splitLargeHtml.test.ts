@@ -37,6 +37,29 @@ describe('splitLargeHtml', () => {
     }
   });
 
+  it('gives a toggle too big for a slice its own slice after smaller ones', () => {
+    const big = `<ul class="toggle"><li><details><summary>Front big</summary><p>${'y'.repeat(500)}</p></details></li></ul>`;
+    const children = `${toggle(1)}${big}`;
+    const parts = splitLargeHtml(page(children), small);
+
+    expect(parts).not.toBeNull();
+    expect(parts!).toHaveLength(2);
+    expect(parts![0]).toContain('Front 1<');
+    expect(parts![0]).not.toContain('Front big<');
+    expect(parts![1]).toContain(big);
+    expect(parts![1]).not.toContain('Front 1<');
+  });
+
+  it('keeps slices under the chunk size unless one element is bigger', () => {
+    const children = Array.from({ length: 12 }, (_, i) => toggle(i)).join('');
+    const parts = splitLargeHtml(page(children), small)!;
+    const shell = page('').length;
+
+    for (const part of parts) {
+      expect(part.length - shell).toBeLessThanOrEqual(small.chunkBytes);
+    }
+  });
+
   it('does not cut inside a nested element', () => {
     const nested = `<ul class="toggle"><li><details><summary>Outer</summary>${toggle(1).repeat(8)}</details></li></ul>`;
     const parts = splitLargeHtml(page(nested + toggle(2)), small);
@@ -91,7 +114,7 @@ describe('splitLargeHtml', () => {
   });
 
   it('gives up at once on an unterminated tag instead of rescanning the page', () => {
-    const children = `${toggle(1)}${'<a href="x '.repeat(100000)}`;
+    const children = `${toggle(1)}${'<a href="x '.repeat(100001)}`;
     const started = Date.now();
 
     expect(splitLargeHtml(page(children), small)).toBeNull();

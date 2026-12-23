@@ -1,0 +1,435 @@
+import { html as parse5Html, parse } from 'parse5';
+import type { Token, TreeAdapter, TreeAdapterTypeMap } from 'parse5';
+
+// Fitted to the heap cheerio.load held for 22 synthetic pages (Node 22, a
+// 4 GB heap, two full GCs before and after). The estimate is within 3% of
+// held heap on Notion toggle and table pages (0.98 to 1.03), over it on
+// styled lines (1.21), and at least 0.94 of it on crafted ones (bare and
+// nested tags, one long word, long attribute values, CJK, comments, ten
+// attributes a tag).
+// Under the 1 GB conversion child, single-toggle and table pages that held
+// up to 925 MB converted and ones that held 982 MB or more ran out of heap,
+// so a page whose estimate passes 960 MB is refused up front. A page the
+// estimate misses still stops at the child heap, which reports the same
+// split-it message.
+export const HEAP_BYTES_PER_ELEMENT = 790;
+export const HEAP_BYTES_PER_TEXT_NODE = 70;
+export const HEAP_BYTES_PER_ATTRIBUTE = 70;
+export const HEAP_BYTES_PER_SHORT_RUN_CHARACTER = 7;
+export const HEAP_BYTES_PER_SHORT_RUN = 24;
+// A rope cell is a 32-byte ConsString and a character outside Latin-1 adds
+// its own 24-byte one-character string (Node 22 x64, no pointer
+// compression). cheerio.load held 32 to 33 bytes a character of one long
+// Latin-1 run and 56 of one long CJK run.
+export const HEAP_BYTES_PER_LONG_RUN_CHARACTER = 32;
+export const HEAP_BYTES_PER_WIDE_LONG_RUN_CHARACTER = 24;
+export const HEAP_BYTES_PER_WIDE_PIECE_CHARACTER =
+  HEAP_BYTES_PER_LONG_RUN_CHARACTER + HEAP_BYTES_PER_WIDE_LONG_RUN_CHARACTER;
+export const HEAP_BYTES_PER_TAG_BYTE = 2;
+// Every element cheerio builds, a new one or a reopened or cloned formatting
+// element, puts its attributes into three dictionaries (attribs and the two
+// namespace maps). 20 bold tags of 1 to 301 attributes, reopened 20,000 and
+// 40,000 times: two attributes a copy cost nothing past
+// HEAP_BYTES_PER_ELEMENT, and each one past those held at most 220 bytes a
+// copy, just past a dictionary doubling. New elements of 702 one- and
+// two-letter names held 210 bytes an attribute, of 1,500 names 196, so a new
+// element pays this rate past the free ones on top of its attribute tokens.
+export const HEAP_BYTES_PER_DICTIONARY_ATTRIBUTE = 240;
+export const ATTRIBUTES_AN_ELEMENT_HOLDS_FREE = 2;
+export const MAX_PARSE_HEAP_BYTES = 960_000_000;
+// A backstop for element shapes the per-element rates misjudge: above the
+// 500,000 element toggle that converts in the 1 GB child, below the 1.35
+// million reopened bolds a 45 KB page can build.
+export const MAX_PARSABLE_ELEMENTS = 900_000;
+
+const HTML_TOO_LARGE_TO_PARSE = 'HtmlTooLargeToParseError';
+
+export class HtmlTooLargeToParseError extends Error {
+  constructor() {
+    super(
+      `html_too_large_to_parse: over ${MAX_PARSE_HEAP_BYTES} bytes of estimated parse heap or ${MAX_PARSABLE_ELEMENTS} elements`
+    );
+    this.name = HTML_TOO_LARGE_TO_PARSE;
+  }
+}
+
+// The worker serialises errors down to { message, name }, so the parent
+// matches the refusal by name.
+export function isHtmlTooLargeToParseError(err: unknown): err is Error {
+  return err instanceof Error && err.name === HTML_TOO_LARGE_TO_PARSE;
+}
+
+export interface MarkupTally {
+  elements: number;
+  textNodes: number;
+  attributes: number;
+  shortRunCharacters: number;
+  shortRuns: number;
+  longRunCharacters: number;
+  wideLongRunCharacters: number;
+  tagBytes: number;
+  dictionaryAttributes: number;
+}
+
+export function heapBytesOf(tally: MarkupTally): number {
+  return (
+    tally.elements * HEAP_BYTES_PER_ELEMENT +
+    tally.textNodes * HEAP_BYTES_PER_TEXT_NODE +
+    tally.attributes * HEAP_BYTES_PER_ATTRIBUTE +
+    tally.shortRunCharacters * HEAP_BYTES_PER_SHORT_RUN_CHARACTER +
+    tally.shortRuns * HEAP_BYTES_PER_SHORT_RUN +
+    tally.longRunCharacters * HEAP_BYTES_PER_LONG_RUN_CHARACTER +
+    tally.wideLongRunCharacters * HEAP_BYTES_PER_WIDE_LONG_RUN_CHARACTER +
+    tally.tagBytes * HEAP_BYTES_PER_TAG_BYTE +
+    tally.dictionaryAttributes * HEAP_BYTES_PER_DICTIONARY_ATTRIBUTE
+  );
+}
+
+function isOverTheLimit(tally: MarkupTally): boolean {
+  return (
+    tally.elements > MAX_PARSABLE_ELEMENTS ||
+    heapBytesOf(tally) > MAX_PARSE_HEAP_BYTES
+  );
+}
+
+const NUL = 0;
+const TAB = 9;
+const LINE_FEED = 10;
+const FORM_FEED = 12;
+const CARRIAGE_RETURN = 13;
+const SPACE = 32;
+const LAST_ONE_BYTE_CHARACTER = 255;
+const LONG_RUN_LENGTH = 13;
+
+class GrowingRope {
+  cells = 0;
+  wideCells = 0;
+  private units = 0;
+
+  append(units: number, wide: boolean): void {
+    this.units += units;
+    if (this.units < LONG_RUN_LENGTH) return;
+    this.cells++;
+    if (wide) this.wideCells++;
+  }
+
+  get flatUnits(): number {
+    return Math.min(this.units, LONG_RUN_LENGTH - 1);
+  }
+}
+
+function isHighSurrogate(code: number): boolean {
+  return code >= 0xd800 && code <= 0xdbff;
+}
+
+function isLowSurrogate(code: number): boolean {
+  return code >= 0xdc00 && code <= 0xdfff;
+}
+
+function isWhitespace(code: number): boolean {
+  return (
+    code === SPACE ||
+    code === LINE_FEED ||
+    code === TAB ||
+    code === FORM_FEED ||
+    code === CARRIAGE_RETURN
+  );
+}
+
+// parse5 grows text, comments, tag names and attribute names and values one
+// code point at a time. V8 keeps the first 12 code units of a piece flat and
+// adds a rope cell for each code point after them, and a code point outside
+// Latin-1 adds a string of its own to its cell. Charges the cells as long-run
+// characters and returns the code units kept flat.
+function tallyPiece(
+  text: string,
+  from: number,
+  to: number,
+  tally: MarkupTally
+): number {
+  if (to - from < LONG_RUN_LENGTH) return to - from;
+  const rope = new GrowingRope();
+  for (let index = from; index < to; index++) {
+    const code = text.charCodeAt(index);
+    if (
+      isHighSurrogate(code) &&
+      index + 1 < to &&
+      isLowSurrogate(text.charCodeAt(index + 1))
+    ) {
+      rope.append(2, true);
+      index++;
+    } else {
+      rope.append(1, code > LAST_ONE_BYTE_CHARACTER);
+    }
+  }
+  tally.longRunCharacters += rope.cells;
+  tally.wideLongRunCharacters += rope.wideCells;
+  return rope.flatUnits;
+}
+
+function tallyTagPiece(text: string, tally: MarkupTally): void {
+  tally.tagBytes += tallyPiece(text, 0, text.length, tally);
+}
+
+// parse5 starts a new text token where text turns to whitespace or back.
+function tallyTextRuns(text: string, tally: MarkupTally): void {
+  let runStart = 0;
+  let runIsWhitespace = isWhitespace(text.charCodeAt(0));
+  for (let index = 1; index <= text.length; index++) {
+    const whitespace =
+      index < text.length && isWhitespace(text.charCodeAt(index));
+    if (index === text.length || whitespace !== runIsWhitespace) {
+      tally.shortRuns++;
+      tally.shortRunCharacters += tallyPiece(text, runStart, index, tally);
+      runStart = index;
+      runIsWhitespace = whitespace;
+    }
+  }
+}
+
+const START_AND_END_TAG_PUNCTUATION = 5;
+const ATTRIBUTE_PUNCTUATION = 4;
+const COMMENT_PUNCTUATION = 7;
+
+// The counter's nodes keep only what parse5's tree builder reads back: the
+// name, namespace and attributes of an open element, its parent, and whether
+// text would merge into the text node before the insertion point. No node
+// keeps its children or any text, so a closed subtree is garbage at once.
+interface CountedNode {
+  tagName: string;
+  namespaceURI: parse5Html.NS;
+  attrs: Token.Attribute[];
+  parent: CountedNode | null;
+  lastChildIsText: boolean;
+  textBefore: boolean;
+  templateContent: CountedNode | null;
+  documentMode: parse5Html.DOCUMENT_MODE;
+}
+
+interface CountedTreeMap extends TreeAdapterTypeMap {
+  node: CountedNode;
+  parentNode: CountedNode;
+  childNode: CountedNode;
+  document: CountedNode;
+  documentFragment: CountedNode;
+  element: CountedNode;
+  commentNode: CountedNode;
+  textNode: CountedNode;
+  template: CountedNode;
+  documentType: CountedNode;
+}
+
+const NO_ATTRIBUTES: Token.Attribute[] = [];
+
+function countedNode(
+  tagName: string,
+  namespaceURI: parse5Html.NS,
+  attrs: Token.Attribute[]
+): CountedNode {
+  return {
+    tagName,
+    namespaceURI,
+    attrs,
+    parent: null,
+    lastChildIsText: false,
+    textBefore: false,
+    templateContent: null,
+    documentMode: parse5Html.DOCUMENT_MODE.NO_QUIRKS,
+  };
+}
+
+class ParseLimitReached extends Error {}
+
+class ParseCounter {
+  readonly tally: MarkupTally = {
+    elements: 0,
+    textNodes: 0,
+    attributes: 0,
+    shortRunCharacters: 0,
+    shortRuns: 0,
+    longRunCharacters: 0,
+    wideLongRunCharacters: 0,
+    tagBytes: 0,
+    dictionaryAttributes: 0,
+  };
+
+  private readonly attributeListsSeen = new WeakSet<Token.Attribute[]>();
+
+  element(tagName: string, attrs: Token.Attribute[]): void {
+    this.tally.elements++;
+    this.tally.dictionaryAttributes += Math.max(
+      0,
+      attrs.length - ATTRIBUTES_AN_ELEMENT_HOLDS_FREE
+    );
+    if (attrs.length === 0 || !this.attributeListsSeen.has(attrs)) {
+      if (attrs.length > 0) this.attributeListsSeen.add(attrs);
+      this.tally.tagBytes += 2 * tagName.length + START_AND_END_TAG_PUNCTUATION;
+      this.attributes(attrs);
+    }
+    this.stopPastTheLimit();
+  }
+
+  attributes(attrs: Token.Attribute[]): void {
+    this.tally.attributes += attrs.length;
+    for (const attribute of attrs) {
+      this.tally.tagBytes += ATTRIBUTE_PUNCTUATION;
+      tallyTagPiece(attribute.name, this.tally);
+      tallyTagPiece(attribute.value, this.tally);
+    }
+  }
+
+  text(text: string, startsANode: boolean): void {
+    if (text.length === 0) return;
+    if (startsANode) this.tally.textNodes++;
+    tallyTextRuns(text, this.tally);
+    this.stopPastTheLimit();
+  }
+
+  comment(data: string): void {
+    this.tally.textNodes++;
+    this.tally.tagBytes +=
+      tallyPiece(data, 0, data.length, this.tally) + COMMENT_PUNCTUATION;
+    this.stopPastTheLimit();
+  }
+
+  private stopPastTheLimit(): void {
+    if (isOverTheLimit(this.tally)) throw new ParseLimitReached();
+  }
+}
+
+function attach(parent: CountedNode, node: CountedNode): void {
+  node.parent = parent;
+}
+
+function countingTreeAdapter(
+  counter: ParseCounter
+): TreeAdapter<CountedTreeMap> {
+  return {
+    createDocument: () => countedNode('#document', parse5Html.NS.HTML, []),
+    createDocumentFragment: () =>
+      countedNode('#document-fragment', parse5Html.NS.HTML, []),
+    createElement(tagName, namespaceURI, attrs) {
+      counter.element(tagName, attrs);
+      return countedNode(tagName, namespaceURI, attrs);
+    },
+    createCommentNode(data) {
+      counter.comment(data);
+      return countedNode('#comment', parse5Html.NS.HTML, NO_ATTRIBUTES);
+    },
+    createTextNode: () => countedNode('#text', parse5Html.NS.HTML, []),
+    appendChild(parentNode, newNode) {
+      attach(parentNode, newNode);
+      parentNode.lastChildIsText = false;
+    },
+    insertBefore(parentNode, newNode, referenceNode) {
+      attach(parentNode, newNode);
+      referenceNode.textBefore = false;
+    },
+    setTemplateContent(templateElement, contentElement) {
+      templateElement.templateContent = contentElement;
+    },
+    getTemplateContent(templateElement) {
+      templateElement.templateContent ??= countedNode(
+        '#document-fragment',
+        parse5Html.NS.HTML,
+        []
+      );
+      return templateElement.templateContent;
+    },
+    setDocumentType() {},
+    setDocumentMode(document, mode) {
+      document.documentMode = mode;
+    },
+    getDocumentMode: (document) => document.documentMode,
+    detachNode(node) {
+      node.parent = null;
+    },
+    insertText(parentNode, text) {
+      counter.text(text, !parentNode.lastChildIsText);
+      parentNode.lastChildIsText = true;
+    },
+    insertTextBefore(_parentNode, text, referenceNode) {
+      counter.text(text, !referenceNode.textBefore);
+      referenceNode.textBefore = true;
+    },
+    adoptAttributes(_recipient, attrs) {
+      counter.attributes(attrs);
+    },
+    getFirstChild: () => null,
+    getChildNodes: () => [],
+    getParentNode: (node) => node.parent,
+    getAttrList: (element) => element.attrs,
+    getTagName: (element) => element.tagName,
+    getNamespaceURI: (element) => element.namespaceURI,
+    getTextNodeContent: () => '',
+    getCommentNodeContent: () => '',
+    getDocumentTypeNodeName: () => '',
+    getDocumentTypeNodePublicId: () => '',
+    getDocumentTypeNodeSystemId: () => '',
+    isTextNode: (node): node is CountedNode => node.tagName === '#text',
+    isCommentNode: (node): node is CountedNode => node.tagName === '#comment',
+    isDocumentTypeNode: (node): node is CountedNode =>
+      node.tagName === '#doctype',
+    isElementNode: (node): node is CountedNode => !node.tagName.startsWith('#'),
+    setNodeSourceCodeLocation() {},
+    getNodeSourceCodeLocation: () => undefined,
+    updateNodeSourceCodeLocation() {},
+  };
+}
+
+// parse5's tokenizer builds each piece whole before the tree builder sees
+// it, so a page whose pieces outgrow the heap would stop the counter's own
+// parse. Which piece a character lands in depends on tokenizer state, so this
+// ceiling follows none: it charges every code unit as a rope cell, and every
+// NUL or code point outside Latin-1 as a wide one. No character builds more:
+// a reference decodes to at most two code points from at least three
+// written characters, a NUL to one replacement character, and text merged
+// into a text node adds at most one cell a token.
+export function pieceHeapCeiling(html: string): number {
+  let bytes = 0;
+  for (let index = 0; index < html.length; index++) {
+    const code = html.charCodeAt(index);
+    if (code === NUL || code > LAST_ONE_BYTE_CHARACTER) {
+      bytes += HEAP_BYTES_PER_WIDE_PIECE_CHARACTER;
+      if (isHighSurrogate(code) && isLowSurrogate(html.charCodeAt(index + 1)))
+        index++;
+    } else {
+      bytes += HEAP_BYTES_PER_LONG_RUN_CHARACTER;
+    }
+  }
+  return bytes;
+}
+
+// Runs parse5's own tree builder, the one cheerio.load runs, so every
+// element it creates is counted, repairs, reopened formatting and
+// adoption-agency clones included, with the same scripting setting cheerio
+// passes. Parsing stops as soon as the tally passes the limit.
+export function tallyMarkupUpToLimit(html: string): MarkupTally {
+  const counter = new ParseCounter();
+  try {
+    parse(html, {
+      treeAdapter: countingTreeAdapter(counter),
+      scriptingEnabled: true,
+    });
+  } catch (error) {
+    if (!(error instanceof ParseLimitReached)) throw error;
+  }
+  return counter.tally;
+}
+
+function isTooLargeToParse(html: string): boolean {
+  return (
+    pieceHeapCeiling(html) > MAX_PARSE_HEAP_BYTES ||
+    isOverTheLimit(tallyMarkupUpToLimit(html))
+  );
+}
+
+export function refuseHtmlTooLargeToParse(html: string): void {
+  if (!isTooLargeToParse(html)) return;
+  console.info('[DeckParser] page too large to parse, refused', {
+    bytes: html.length,
+    thresholdHeapBytes: MAX_PARSE_HEAP_BYTES,
+    thresholdElements: MAX_PARSABLE_ELEMENTS,
+  });
+  throw new HtmlTooLargeToParseError();
+}

@@ -1,0 +1,6 @@
+{
+  "id": "2026-12-23-html-page-too-large-message",
+  "date": "2026-12-23",
+  "type": "fix",
+  "title": "An HTML page too large to convert in one go asks you to split it right away instead of after a long wait"
+}

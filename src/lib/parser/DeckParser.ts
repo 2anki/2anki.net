@@ -58,6 +58,8 @@ import { embedFile } from './exporters/embedFile';
 import { EmbedFileSession } from './exporters/EmbedFileSession';
 import { extractDataUriImages } from './extractDataUriImages';
 import { SPLIT_HTML_ABOVE_BYTES, splitLargeHtml } from './splitLargeHtml';
+import { flattenTextRopes } from './flattenTextRopes';
+import { refuseHtmlTooLargeToParse } from './htmlTooLargeToParse';
 import {
   resolveNotionS3ImageFromZip,
   isNotionSignedFileUrl,
@@ -885,9 +887,9 @@ export class DeckParser {
     decks: Deck[],
     inheritedGlobalTags: string[] = []
   ) {
-    const { dom, isNewFormat } = this.loadAndNormalizeDOM(
-      this.unpackDataUriImages(contents)
-    );
+    const html = this.unpackDataUriImages(contents);
+    refuseHtmlTooLargeToParse(html);
+    const { dom, isNewFormat } = this.loadAndNormalizeDOM(html);
 
     const style = buildDeckStyle(this.settings);
     let image: string | undefined = this.extractCoverImage(dom);
@@ -2387,13 +2389,15 @@ export class DeckParser {
   }
 
   private loadDOM(contents: string) {
-    return cheerio.load(
+    const dom = cheerio.load(
       this.removeNewlinesInSVGPathAttributeD(
         this.settings.noUnderline
           ? contents.replace(/border-bottom:0.05em solid/g, '')
           : contents
       )
     );
+    flattenTextRopes(dom.root()[0]);
+    return dom;
   }
 
   private loadAndNormalizeDOM(contents: string): {
