@@ -2,6 +2,9 @@ import type { CheerioAPI } from 'cheerio';
 import type { Element } from 'domhandler';
 
 import sanitizeTags from '../anki/sanitizeTags';
+import type { SplitOrigins } from './splitMultiToggleLists';
+import { firstDescendantTag } from './helpers/firstDescendantTag';
+import { TOGGLE_TAGS } from './oneListPerToggle';
 
 export type SectionTagMap = Map<Element, string[]>;
 
@@ -78,4 +81,80 @@ export function ancestorSectionTags(
       }
     });
   return [...new Set(collected)];
+}
+
+export interface SplitListMarkers {
+  // For toggles deeper in the list, which its markers always reached.
+  all: SectionTagMap;
+  // For the toggle a list holds directly: a marker that shares an item with a
+  // toggle is not about the other items.
+  inOwnItem: SectionTagMap;
+}
+
+// A marker in a list belongs to the toggles of that list, also after it was
+// split into one list per toggle.
+export function collectMarkersOfSplitLists(
+  dom: CheerioAPI,
+  origins: SplitOrigins
+): SplitListMarkers {
+  const allByOrigin: SectionTagMap = new Map();
+  const inOwnItemByOrigin: SectionTagMap = new Map();
+  const itemHoldsToggle = new Map<Element, boolean>();
+
+  dom('ul.toggle del').each((_i: number, elem: Element) => {
+    const list = nearestToggleOwner(dom, elem);
+    if (!list) {
+      return;
+    }
+    const origin = origins.get(list) ?? list;
+    const tags = sanitizeTags(dom(elem).text().split(','));
+    addTags(allByOrigin, origin, tags);
+
+    const item = dom(elem).parentsUntil(list).last().get(0);
+    if (item == null) {
+      return;
+    }
+    // A marker inside a toggle is in an item that holds one, so it stops here.
+    if (!itemHoldsToggle.has(item)) {
+      itemHoldsToggle.set(item, firstDescendantTag(item, TOGGLE_TAGS) != null);
+    }
+    if (!itemHoldsToggle.get(item)) {
+      addTags(inOwnItemByOrigin, origin, tags);
+    }
+  });
+
+  return {
+    all: tagsPerList(dom, origins, allByOrigin),
+    inOwnItem: tagsPerList(dom, origins, inOwnItemByOrigin),
+  };
+}
+
+function addTags(map: SectionTagMap, key: Element, tags: string[]): void {
+  const known = map.get(key);
+  if (known == null) {
+    map.set(key, [...tags]);
+    return;
+  }
+  known.push(...tags);
+}
+
+function tagsPerList(
+  dom: CheerioAPI,
+  origins: SplitOrigins,
+  tagsByOrigin: SectionTagMap
+): SectionTagMap {
+  const tagsByList: SectionTagMap = new Map();
+  if (tagsByOrigin.size === 0) {
+    return tagsByList;
+  }
+  const uniqueByOrigin = new Map(
+    [...tagsByOrigin].map(([origin, tags]) => [origin, [...new Set(tags)]])
+  );
+  dom('ul.toggle').each((_i: number, list: Element) => {
+    const tags = uniqueByOrigin.get(origins.get(list) ?? list);
+    if (tags != null) {
+      tagsByList.set(list, tags);
+    }
+  });
+  return tagsByList;
 }
