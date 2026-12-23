@@ -1,3 +1,6 @@
+import fs from 'node:fs';
+import path from 'node:path';
+
 import {
   computeConsentToken,
   consentTokenMatches,
@@ -130,6 +133,42 @@ describe('renderConsentPage', () => {
     });
     expect(html).toContain('src="https://2anki.net/mascot/navbar-logo.png"');
     expect(html).toContain('<style>');
+  });
+
+  it('swaps in the logo with a light word on a dark screen', () => {
+    const html = renderConsentPage({
+      actionPath: '/authorize',
+      clientName: 'Claude',
+      redirectUri: 'https://claude.ai/api/mcp/auth_callback',
+      scopes: ['mcp'],
+      csrf: 'x',
+      fields: {},
+    });
+
+    expect(html).toContain(
+      '<source media="(prefers-color-scheme: dark)" srcset="https://2anki.net/mascot/navbar-logo-dark.png" />'
+    );
+    expect(
+      fs.existsSync(
+        path.join(
+          __dirname,
+          '../../../../web/public/mascot/navbar-logo-dark.png'
+        )
+      )
+    ).toBe(true);
+  });
+
+  it('centres the line that says where you go back to', () => {
+    const html = renderConsentPage({
+      actionPath: '/authorize',
+      clientName: 'Claude',
+      redirectUri: 'https://claude.ai/api/mcp/auth_callback',
+      scopes: ['mcp'],
+      csrf: 'x',
+      fields: {},
+    });
+
+    expect(html).toMatch(/\.consent-redirect \{[^}]*text-align: center;/);
   });
 
   it('renders both buttons with the new labels while keeping approve/deny values', () => {
