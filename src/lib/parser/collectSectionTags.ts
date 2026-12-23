@@ -83,46 +83,77 @@ export function ancestorSectionTags(
   return [...new Set(collected)];
 }
 
+export interface MarkersBesideToggles {
+  // For toggles deeper in the list, which its markers always reached.
+  all: SectionTagMap;
+  // For the toggle a list holds directly: a marker that shares an item with a
+  // toggle is not about the other items.
+  inOwnItem: SectionTagMap;
+}
+
 // A marker that sits beside the toggles of a list, not inside one, belongs to
-// every toggle of that list, also after the list was split into one per toggle.
-// One that shares its item with a plain toggle is not spread to the others.
+// the toggles of that list, also after it was split into one list per toggle.
 export function collectMarkersBesideToggles(
   dom: CheerioAPI,
   origins: SplitOrigins
-): SectionTagMap {
-  const tagsByOrigin: SectionTagMap = new Map();
+): MarkersBesideToggles {
+  const allByOrigin: SectionTagMap = new Map();
+  const inOwnItemByOrigin: SectionTagMap = new Map();
+  const itemHoldsToggle = new Map<Element, boolean>();
+
   dom('ul.toggle del').each((_i: number, elem: Element) => {
     const list = nearestToggleOwner(dom, elem);
     if (!list || dom(elem).parentsUntil(list).filter('details').length > 0) {
       return;
     }
-    if (sharesItemWithPlainToggle(dom, elem, list)) {
-      return;
-    }
     const origin = origins.get(list) ?? list;
     const tags = sanitizeTags(dom(elem).text().split(','));
-    tagsByOrigin.set(origin, [...(tagsByOrigin.get(origin) ?? []), ...tags]);
+    addTags(allByOrigin, origin, tags);
+
+    const item = dom(elem).parentsUntil(list).last().get(0);
+    if (item == null) {
+      return;
+    }
+    if (!itemHoldsToggle.has(item)) {
+      itemHoldsToggle.set(item, firstDescendantTag(item, TOGGLE_TAGS) != null);
+    }
+    if (!itemHoldsToggle.get(item)) {
+      addTags(inOwnItemByOrigin, origin, tags);
+    }
   });
 
+  return {
+    all: tagsPerList(dom, origins, allByOrigin),
+    inOwnItem: tagsPerList(dom, origins, inOwnItemByOrigin),
+  };
+}
+
+function addTags(map: SectionTagMap, key: Element, tags: string[]): void {
+  const known = map.get(key);
+  if (known == null) {
+    map.set(key, [...tags]);
+    return;
+  }
+  known.push(...tags);
+}
+
+function tagsPerList(
+  dom: CheerioAPI,
+  origins: SplitOrigins,
+  tagsByOrigin: SectionTagMap
+): SectionTagMap {
   const tagsByList: SectionTagMap = new Map();
   if (tagsByOrigin.size === 0) {
     return tagsByList;
   }
+  const uniqueByOrigin = new Map(
+    [...tagsByOrigin].map(([origin, tags]) => [origin, [...new Set(tags)]])
+  );
   dom('ul.toggle').each((_i: number, list: Element) => {
-    const tags = tagsByOrigin.get(origins.get(list) ?? list);
+    const tags = uniqueByOrigin.get(origins.get(list) ?? list);
     if (tags != null) {
       tagsByList.set(list, tags);
     }
   });
   return tagsByList;
-}
-
-function sharesItemWithPlainToggle(
-  dom: CheerioAPI,
-  marker: Element,
-  list: Element
-): boolean {
-  const item = dom(marker).parentsUntil(list).last().get(0);
-  const toggle = item && firstDescendantTag(item, TOGGLE_TAGS);
-  return toggle != null && !dom(toggle).hasClass('toggle');
 }

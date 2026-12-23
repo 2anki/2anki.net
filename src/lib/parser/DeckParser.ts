@@ -2819,8 +2819,8 @@ export class DeckParser {
       return (element) => [
         ...new Set([
           ...ancestorSectionTags(dom, element, owners),
-          ...ancestorSectionTags(dom, element, besideToggles),
-          ...(besideToggles.get(element) ?? []),
+          ...ancestorSectionTags(dom, element, besideToggles.all),
+          ...(besideToggles.inOwnItem.get(element) ?? []),
         ]),
       ];
     }

@@ -353,4 +353,52 @@ describe('one list holding several toggles, other shapes', () => {
     expect(cards[0].guid).not.toBe('stored-guid');
     expect(cards[1].guid).toBe('stored-guid');
   });
+
+  const M = '<p><del>bio</del></p>';
+  const C = (n: number) =>
+    `<details class="toggle"><summary>🍒 Q${n}</summary><p>Answer ${n}</p></details>`;
+  const P = (n: number) =>
+    `<details><summary>🍒 Q${n}</summary><p>Answer ${n}</p></details>`;
+  const listed = (n: number) => `<ul class="toggle"><li>${P(n)}</li></ul>`;
+
+  it.each([
+    ['class toggles', [M + C(1), C(2), C(3)], [['bio'], ['bio'], ['bio']]],
+    ['nested lists', [M + listed(1), listed(2)], [['bio'], ['bio']]],
+    ['plain, then class', [M + P(1), C(2)], [[], ['bio']]],
+    ['plain, then a nested list', [M + P(1), listed(2)], [[], ['bio']]],
+  ])(
+    'gives a marker that shares the first item to the toggles main gave it to: %s',
+    async (_, items, tags) => {
+      const list = items.map((html) => `<li>${html}</li>`).join('');
+      const cards = await cardsFor(
+        page(`<ul class="toggle">${list}</ul>`),
+        sectionTags
+      );
+
+      expect(cards.map((card) => card.tags)).toEqual(tags);
+    }
+  );
+
+  it('counts on from zero when a numbered list starts there', async () => {
+    const nested = `<ol class="toggle" start="0">${item(2)}${item(3)}</ol>`;
+    const cards = await cardsFor(
+      page(`<ul class="toggle">${item(1, nested).replace('Q1', '🍒 Q1')}</ul>`),
+      { cherry: 'true', 'max-one-toggle-per-card': 'false' }
+    );
+
+    expect(cards[0].back).toMatch(/start="0"[\s\S]*start="1"/);
+  });
+
+  it('reads many markers in one item in linear time', async () => {
+    const markers = '<del>a</del>'.repeat(16_000);
+    const started = performance.now();
+    await cardsFor(
+      page(
+        `<ul class="toggle"><li>${markers}${P(1)}</li><li>${P(2)}</li></ul>`
+      ),
+      sectionTags
+    );
+
+    expect(performance.now() - started).toBeLessThan(8_000);
+  });
 });
