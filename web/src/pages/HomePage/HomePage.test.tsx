@@ -34,7 +34,7 @@ import { canonicalUrl } from '../../lib/seo/canonicalUrl';
 import { useCanonicalLink } from '../../lib/seo/useCanonicalLink';
 import { ACCEPTED_EXTENSIONS } from '../UploadPage/helpers/getAcceptedContentTypes';
 import { ANONYMOUS_CARD_CAP, FREE_MONTHLY_CARDS } from '../LimitPage/LimitWall';
-import { FORMAT_GROUPS } from './homeFigures';
+import enHome from '../../lib/i18n/locales/en/homepage.json';
 import giftCardStyles from '../UploadPage/components/AiGiftUploadCard/AiGiftUploadCard.module.css';
 
 const { SIGNED_OUT_LOCALS } = vi.hoisted(() => ({
@@ -144,6 +144,16 @@ function heroElement(): HTMLElement {
   const hero = heading.parentElement?.parentElement;
   if (hero == null) throw new Error('hero not rendered');
   return hero;
+}
+
+const ALLOWANCE_LINE = new RegExp(`\\b${ANONYMOUS_CARD_CAP}\\s+cards?\\b`, 'i');
+
+function expectStripWithoutFormNotes() {
+  const strip = screen.getByTestId('home-strip');
+  expect(
+    within(strip).queryByRole('button', { name: 'Try a sample' })
+  ).toBeNull();
+  expect(within(strip).queryByText(ALLOWANCE_LINE)).toBeNull();
 }
 
 function expectBefore(first: Element, second: Element) {
@@ -426,11 +436,31 @@ describe('HomePage (anonymous)', () => {
     const section = screen.getByRole('region', {
       name: 'What you can drop in',
     });
-    const listed = FORMAT_GROUPS.flatMap((group) => [...group.extensions]);
+    const extensionFor = new Map([
+      ['PDF', '.pdf'],
+      ['Word', '.docx'],
+      ['Markdown', '.md'],
+      ['HTML', '.html'],
+      ['EPUB', '.epub'],
+      ['plain text', '.txt'],
+      ['PowerPoint', '.pptx'],
+      ['Excel', '.xlsx'],
+      ['CSV', '.csv'],
+    ]);
+    const named = [
+      enHome.formats.documentsDetail,
+      enHome.formats.slidesDetail,
+    ].flatMap((line) => {
+      expect(section).toHaveTextContent(line);
+      return line
+        .replace(/\.$/, '')
+        .split(/,\s*(?:and\s+)?/)
+        .map((name) => name.trim());
+    });
 
-    expect(listed.length).toBeGreaterThan(10);
-    for (const extension of listed) {
-      expect(ACCEPTED_EXTENSIONS).toContain(extension);
+    expect(named).toHaveLength(extensionFor.size);
+    for (const name of named) {
+      expect(ACCEPTED_EXTENSIONS).toContain(extensionFor.get(name));
     }
 
     expect(section).toHaveTextContent(
@@ -624,7 +654,7 @@ describe('HomePage (anonymous)', () => {
       'Without an account or with a free account, uploads are limited to 100 MB. AI credits: Not included.'
     );
     expect(details).toHaveTextContent(
-      'Day, Week, or Semester Pass: Unlimited while the pass lasts. Uploads up to about 10 GB. AI credits: Included.'
+      'Day, Week, or Semester Pass: unlimited cards while the pass lasts. Uploads up to about 10 GB. AI credits: Included.'
     );
     expect(details).toHaveTextContent(
       'Pro: Unlimited. Uploads up to about 10 GB. AI credits: 300 / mo.'
@@ -645,6 +675,7 @@ describe('HomePage (anonymous)', () => {
 
   it('reads no checkout price and shows no price while the session is still loading', async () => {
     vi.mocked(getUserLocals).mockImplementation(() => new Promise(() => {}));
+    document.documentElement.dataset.auth = '1';
     const fetchMock = stubPriceEndpoints();
     try {
       renderHome();
@@ -657,9 +688,13 @@ describe('HomePage (anonymous)', () => {
       expect(screen.queryByText('$6.10 · $12.10 · $29.10, once')).toBeNull();
       expect(plansSection()).not.toHaveTextContent(/\$\d/);
       expect(
+        within(screen.getByTestId('home-strip')).queryByText(ALLOWANCE_LINE)
+      ).toBeNull();
+      expect(
         trackMock.mock.calls.filter(([name]) => name === 'landing_page_viewed')
       ).toEqual([['landing_page_viewed', { path: '/' }]]);
     } finally {
+      delete document.documentElement.dataset.auth;
       vi.mocked(getUserLocals).mockImplementation(
         async () => SIGNED_OUT_LOCALS
       );
@@ -869,6 +904,7 @@ describe('HomePage signed-out Claude checkbox', () => {
 
       fireEvent.click(box);
       expect(screen.getByTestId('ai-notes-dropzone')).toBeInTheDocument();
+      expectStripWithoutFormNotes();
       expect(
         screen.getByText(
           /Claude \(Anthropic\) reads the text in your file to write the cards\./
@@ -917,6 +953,7 @@ describe('HomePage signed-out Claude checkbox', () => {
       expect(screen.getByTestId('upload-card')).toHaveClass(
         giftCardStyles.inPanel
       );
+      expectStripWithoutFormNotes();
       expect(eventCalls('ai_mode_selected')).toEqual([]);
       expect(eventCalls('upload_ai_turned_on')).toEqual([]);
     });

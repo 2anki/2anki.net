@@ -4693,7 +4693,11 @@ function UploadForm({
         </span>
         {inlineZone ? null : renderIdleNotes()}
       </div>
-      {inlineZone && idleNotesTarget != null && showLocalPanel && !gateVisible
+      {idleDropZoneShown &&
+      inlineZone &&
+      idleNotesTarget != null &&
+      showLocalPanel &&
+      !gateVisible
         ? createPortal(
             <div className={formStyles.idleNotes}>{renderIdleNotes()}</div>,
             idleNotesTarget

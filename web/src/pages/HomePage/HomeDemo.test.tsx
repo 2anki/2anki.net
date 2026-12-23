@@ -60,17 +60,17 @@ function expectSelection(index: number) {
   const buttons = within(source()).getAllByRole('button');
   expect(buttons).toHaveLength(3);
   expect(
-    buttons.filter((button) => button.getAttribute('aria-current') === 'true')
+    buttons.filter((button) => button.getAttribute('aria-expanded') === 'true')
   ).toHaveLength(1);
 
   for (const [position, card] of CARDS.entries()) {
     const button = toggle(position);
     const body = controlledElement(button);
-    if (position === index) {
-      expect(button).toHaveAttribute('aria-current', 'true');
-    } else {
-      expect(button).not.toHaveAttribute('aria-current');
-    }
+    expect(button).not.toHaveAttribute('aria-current');
+    expect(button).toHaveAttribute(
+      'aria-expanded',
+      position === index ? 'true' : 'false'
+    );
     expect(body).toHaveTextContent(card.back);
     if (position === index) {
       expect(body).toBeVisible();

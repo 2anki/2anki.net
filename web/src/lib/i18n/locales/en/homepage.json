@@ -56,7 +56,7 @@
     "allowance": "Make up to <number>{{anonymous}}</number> cards per conversion without an account. A free account gives you <number>{{monthly}}</number> cards a month.",
     "limitSummary": "Upload and AI credit limits",
     "freeLimits": "Without an account or with a free account, uploads are limited to {{size}}. AI credits: {{credits}}.",
-    "passLimits": "Day, Week, or Semester Pass: Unlimited while the pass lasts. Uploads up to about {{size}}. AI credits: {{credits}}.",
+    "passLimits": "Day, Week, or Semester Pass: unlimited cards while the pass lasts. Uploads up to about {{size}}. AI credits: {{credits}}.",
     "proLimits": "Pro: {{cards}}. Uploads up to about {{size}}. AI credits: {{credits}}."
   },
   "elsewhere": {

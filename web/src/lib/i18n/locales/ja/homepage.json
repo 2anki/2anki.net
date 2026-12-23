@@ -37,7 +37,7 @@
     "slides": "スライドと表",
     "outlines": "アウトライン",
     "photos": "ノートの写真",
-    "photosDetail": "<page>写真からデッキを作成</page>でAIを使ってカードを作れます。",
+    "photosDetail": "<page>写真からデッキ</page>でAIを使ってカードを作れます。",
     "deck": "すでにデッキのもの",
     "deckDetail": ".apkg はすでにデッキなので、変換するものはありません。Anki で開くか、<page>PDF として印刷</page>してください。",
     "uploadLimits": "{{free}}までのファイルは無料です。有料プランでは約{{paid}}までアップロードできます。",

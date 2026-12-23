@@ -37,7 +37,7 @@
     "slides": "Diapositivas y tablas",
     "outlines": "Esquemas",
     "photos": "Fotos de apuntes",
-    "photosDetail": "Usa <page>De foto a mazo</page> para crear tarjetas con IA.",
+    "photosDetail": "Usa <page>Foto a mazo</page> para crear tarjetas con IA.",
     "deck": "Ya es un mazo",
     "deckDetail": "Un .apkg ya es un mazo, así que no hay nada que convertir. Ábrelo en Anki o <page>imprímelo como PDF</page>.",
     "uploadLimits": "Los archivos de hasta {{free}} son gratis. Con un plan de pago puedes subir hasta unos {{paid}}.",

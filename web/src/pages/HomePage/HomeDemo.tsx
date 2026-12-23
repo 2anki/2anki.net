@@ -200,7 +200,7 @@ function Source({ id, deck, cards, current, onSelect }: Readonly<PanelProps>) {
               >
                 <button
                   type="button"
-                  aria-current={selected ? 'true' : undefined}
+                  aria-expanded={selected}
                   aria-controls={bodyId}
                   onClick={() => onSelect(index)}
                 >

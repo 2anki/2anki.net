@@ -37,7 +37,7 @@
     "slides": "Diapositives et tableaux",
     "outlines": "Plans",
     "photos": "Photos de notes",
-    "photosDetail": "Utilise <page>Photo en paquet</page> pour créer des cartes avec l’IA.",
+    "photosDetail": "Utilise <page>Photo vers paquet</page> pour créer des cartes avec l’IA.",
     "deck": "Déjà un paquet",
     "deckDetail": "Un .apkg est déjà un paquet, il n'y a donc rien à convertir. Ouvre-le dans Anki, ou <page>imprime-le en PDF</page>.",
     "uploadLimits": "Les fichiers jusqu’à {{free}} sont gratuits. Avec une formule payante, tu peux importer jusqu’à environ {{paid}}.",

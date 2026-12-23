@@ -37,7 +37,7 @@
     "slides": "Slajdy i tabele",
     "outlines": "Konspekty",
     "photos": "Zdjęcia notatek",
-    "photosDetail": "Użyj funkcji <page>Ze zdjęcia do talii</page>, żeby tworzyć fiszki za pomocą AI.",
+    "photosDetail": "Użyj funkcji <page>Zdjęcie na talię</page>, żeby tworzyć fiszki za pomocą AI.",
     "deck": "To już talia",
     "deckDetail": "Plik .apkg to już talia, więc nie ma czego konwertować. Otwórz go w Anki albo <page>wydrukuj jako PDF</page>.",
     "uploadLimits": "Pliki do {{free}} są bezpłatne. W płatnym planie możesz przesyłać pliki do około {{paid}}.",

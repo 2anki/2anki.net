@@ -90,13 +90,13 @@ export function HomePage({
             </h1>
             <div id={DROP_PANEL_ID} className={styles.dropPanel} tabIndex={-1}>
               <AiGiftUploadCard signedIn={false} aiChosen={aiOn} frame="host">
-                {(holdChosenFiles) => (
+                {(holdChosenFiles, formHidden) => (
                   <UploadForm
                     setErrorMessage={setErrorMessage}
                     aiOn={aiOn}
                     sample
                     holdChosenFiles={holdChosenFiles}
-                    idleNotesTarget={notesTarget}
+                    idleNotesTarget={formHidden ? null : notesTarget}
                   />
                 )}
               </AiGiftUploadCard>
