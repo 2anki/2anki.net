@@ -47,6 +47,18 @@ describe('notionBlockChildrenFetcherFactory retry ownership', () => {
     expect(fetchMock).toHaveBeenCalledTimes(3);
   });
 
+  it('logs the sync fetch as exhausted with the Retry-After Notion sent', async () => {
+    const fetchChildren = notionBlockChildrenFetcherFactory('token');
+
+    const settled = Promise.allSettled([fetchChildren('block-1')]);
+    await vi.advanceTimersByTimeAsync(120_000);
+    await settled;
+
+    expect(warn).toHaveBeenCalledWith(
+      '[withRetry:ankify:blocks.children.list] exhausted 3/3 (APIResponseError rate_limited, retry-after 1)'
+    );
+  });
+
   it('logs the rate_limited request failure at debug, since withRetry warns per retry', async () => {
     const fetchChildren = notionBlockChildrenFetcherFactory('token');
 

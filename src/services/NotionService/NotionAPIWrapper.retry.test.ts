@@ -70,7 +70,7 @@ describe('NotionAPIWrapper retry ownership', () => {
     });
     expect(fetchMock).toHaveBeenCalledTimes(2);
     expect(warn).toHaveBeenCalledWith(
-      '[withRetry:pages.retrieve] attempt 1/3 failed (APIResponseError); retrying in 2000ms'
+      '[withRetry:pages.retrieve] attempt 1/3 failed (APIResponseError rate_limited, retry-after 2); retrying in 2000ms'
     );
   });
 

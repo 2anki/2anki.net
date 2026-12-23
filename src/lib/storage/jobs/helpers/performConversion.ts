@@ -343,6 +343,7 @@ export default async function performConversion(
 ) {
   const wallSplitArm: SignedInWallArm = queuedWallSplitArm ?? 'off';
   const logPrefix = conversionLogPrefix({ jobDbId, requestId });
+  api.logPrefix = logPrefix;
   const startedAt = Date.now();
   console.info(`${logPrefix} started`, { pageId: id });
   const resolvedSignupOrigin = signupOrigin ?? null;

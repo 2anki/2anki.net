@@ -201,6 +201,23 @@ describe('performConversion — heavy pipeline', () => {
     );
   });
 
+  it('tags the Notion retry log lines with the job and request', async () => {
+    const api = {} as NotionAPIWrapper;
+    (CreateJobWorkSpaceUseCase as Mock).mockImplementation(function () {
+      return {
+        execute: vi.fn().mockRejectedValue(new Error('workspace exploded')),
+      };
+    });
+
+    await performConversion(mockDatabase, {
+      ...baseRequest,
+      api,
+      requestId: 'r1',
+    });
+
+    expect(api.logPrefix).toBe('[conversion] job=42 request=r1');
+  });
+
   it('marks job as failed when no decks are created', async () => {
     (CreateJobWorkSpaceUseCase as Mock).mockImplementation(function () {
       return {
