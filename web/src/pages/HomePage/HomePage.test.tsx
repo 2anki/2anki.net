@@ -521,6 +521,12 @@ describe('HomePage (anonymous)', () => {
     expect(within(demo).queryByText('Study the cards in Anki.')).toBeNull();
   });
 
+  it('renders no note type demo for a signed-in visitor', () => {
+    renderHome(true);
+
+    expect(screen.queryByRole('tablist', { name: 'Note types' })).toBeNull();
+  });
+
   it('points an iPhone visitor at the app under the demo', () => {
     const restoreDevice = mockDevice('iphone');
     try {
