@@ -14,22 +14,26 @@ export function isRetiredPassword(stored: unknown): stored is string {
   );
 }
 
-function typedTheRetiredPassword(
-  stored: string,
-  attempted: string,
-  compare: (plain: string, hash: string) => boolean
-): boolean {
-  const earlierHash = stored.slice(RETIRED_PASSWORD_PREFIX.length);
-  return earlierHash.length > 0 && compare(attempted, earlierHash);
+export function earlierHashOf(retired: string): string {
+  return retired.slice(RETIRED_PASSWORD_PREFIX.length);
 }
 
-export function loginFailureHint(
+async function typedTheRetiredPassword(
+  stored: string,
+  attempted: string,
+  compare: (plain: string, hash: string) => Promise<boolean>
+): Promise<boolean> {
+  const earlierHash = earlierHashOf(stored);
+  return earlierHash.length > 0 && (await compare(attempted, earlierHash));
+}
+
+export async function loginFailureHint(
   stored: unknown,
   attempted: string,
-  compare: (plain: string, hash: string) => boolean
-): LoginFailureHint | undefined {
+  compare: (plain: string, hash: string) => Promise<boolean>
+): Promise<LoginFailureHint | undefined> {
   if (isRetiredPassword(stored)) {
-    return typedTheRetiredPassword(stored, attempted, compare)
+    return (await typedTheRetiredPassword(stored, attempted, compare))
       ? 'password_retired'
       : undefined;
   }

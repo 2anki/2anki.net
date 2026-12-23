@@ -8,8 +8,7 @@ import {
 
 const EARLIER_SECRET = 'the earlier password';
 const earlierHash = bcrypt.hashSync(EARLIER_SECRET, 4);
-const compare = (plain: string, hash: string) =>
-  bcrypt.compareSync(plain, hash);
+const compare = (plain: string, hash: string) => bcrypt.compare(plain, hash);
 
 describe('retiredPassword', () => {
   it('never matches a password compare, the earlier password included', () => {
@@ -38,35 +37,43 @@ describe('retiredPassword', () => {
 });
 
 describe('loginFailureHint', () => {
-  it('points someone who typed the retired password at a reset or a login link', () => {
+  it('points someone who typed the retired password at a reset or a login link', async () => {
     expect(
-      loginFailureHint(retiredPassword(earlierHash), EARLIER_SECRET, compare)
+      await loginFailureHint(
+        retiredPassword(earlierHash),
+        EARLIER_SECRET,
+        compare
+      )
     ).toBe('password_retired');
   });
 
-  it('gives no hint to someone who typed any other password for an account with a retired one', () => {
+  it('gives no hint to someone who typed any other password for an account with a retired one', async () => {
     expect(
-      loginFailureHint(retiredPassword(earlierHash), 'a guess', compare)
+      await loginFailureHint(retiredPassword(earlierHash), 'a guess', compare)
     ).toBeUndefined();
   });
 
-  it('gives no hint for a retired value with no earlier password', () => {
+  it('gives no hint for a retired value with no earlier password', async () => {
     expect(
-      loginFailureHint(retiredPassword(null), EARLIER_SECRET, compare)
+      await loginFailureHint(retiredPassword(null), EARLIER_SECRET, compare)
     ).toBeUndefined();
   });
 
-  it('keeps the Google hint for a password that is not a bcrypt hash', () => {
-    expect(loginFailureHint('legacy-google-password', 'a guess', compare)).toBe(
-      'google'
-    );
+  it('keeps the Google hint for a password that is not a bcrypt hash', async () => {
+    expect(
+      await loginFailureHint('legacy-google-password', 'a guess', compare)
+    ).toBe('google');
   });
 
-  it('gives no hint for a bcrypt hash', () => {
-    expect(loginFailureHint(earlierHash, 'a guess', compare)).toBeUndefined();
+  it('gives no hint for a bcrypt hash', async () => {
+    expect(
+      await loginFailureHint(earlierHash, 'a guess', compare)
+    ).toBeUndefined();
   });
 
-  it('gives no hint when nothing is stored', () => {
-    expect(loginFailureHint(undefined, 'a guess', compare)).toBeUndefined();
+  it('gives no hint when nothing is stored', async () => {
+    expect(
+      await loginFailureHint(undefined, 'a guess', compare)
+    ).toBeUndefined();
   });
 });

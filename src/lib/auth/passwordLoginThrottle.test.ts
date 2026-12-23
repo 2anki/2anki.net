@@ -72,6 +72,22 @@ describe('PasswordLoginThrottle', () => {
     });
   });
 
+  it('takes back the charge a successful sign-in paid up front from its network', () => {
+    const throttle = new PasswordLoginThrottle(() => 0);
+    for (let account = 0; account < 20; account += 1) {
+      failAccount(throttle, `student${account}@example.com`, '203.0.113.7');
+    }
+    const signedIn = knownAccountLoginAttempt(7, '203.0.113.7');
+
+    throttle.recordSuccess(signedIn);
+
+    expect(
+      throttle.verdict(
+        unknownAccountLoginAttempt('new@example.com', '203.0.113.7')
+      )
+    ).toEqual({ allowed: true });
+  });
+
   it('names the network as the reason when only the network limit is hit', () => {
     const throttle = new PasswordLoginThrottle(() => 0);
     for (let account = 0; account < 20; account += 1) {

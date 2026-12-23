@@ -91,6 +91,17 @@ export class FailureCounter {
     bucket.count += 1;
   }
 
+  forgiveOne(key: string): void {
+    const bucket = this.liveBucket(key, this.now());
+    if (bucket == null) {
+      return;
+    }
+    bucket.count -= 1;
+    if (bucket.count <= 0) {
+      this.buckets.delete(key);
+    }
+  }
+
   clear(key: string): void {
     this.buckets.delete(key);
   }

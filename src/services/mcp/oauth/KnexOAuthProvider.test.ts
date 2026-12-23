@@ -1304,7 +1304,7 @@ describe('signed-out connect: authorize -> sign in -> back to authorize', () => 
       } as unknown as UsersService,
       {
         isValidLogin: vi.fn().mockReturnValue(true),
-        comparePassword: vi.fn().mockReturnValue(true),
+        comparePasswordYielding: vi.fn().mockResolvedValue(true),
         // The provider's fake auth service accepts this session token.
         newJWTToken: vi.fn().mockResolvedValue('valid-session'),
         persistToken: vi.fn().mockResolvedValue(undefined),

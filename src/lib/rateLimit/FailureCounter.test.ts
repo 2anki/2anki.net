@@ -52,6 +52,27 @@ describe('FailureCounter', () => {
     expect(counter.msUntilAllowed('a')).toBe(0);
   });
 
+  it('takes back one failure from a key', () => {
+    const counter = counterAt({ now: 0 });
+    for (let i = 0; i < 3; i += 1) counter.recordFailure('a');
+
+    counter.forgiveOne('a');
+
+    expect(counter.msUntilAllowed('a')).toBe(0);
+    counter.recordFailure('a');
+    expect(counter.msUntilAllowed('a')).toBe(WINDOW_MS);
+  });
+
+  it('stops tracking a key once its last failure is taken back', () => {
+    const counter = counterAt({ now: 0 });
+    counter.recordFailure('a');
+
+    counter.forgiveOne('a');
+    counter.forgiveOne('a');
+
+    expect(counter.trackedKeys()).toBe(0);
+  });
+
   it('forgets a cleared key', () => {
     const counter = counterAt({ now: 0 });
     for (let i = 0; i < 3; i += 1) counter.recordFailure('a');

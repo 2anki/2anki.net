@@ -89,5 +89,6 @@ export class PasswordLoginThrottle {
 
   recordSuccess(attempt: PasswordLoginAttempt): void {
     this.accounts.clear(attempt.accountKey);
+    this.networks.forgiveOne(attempt.networkKey);
   }
 }

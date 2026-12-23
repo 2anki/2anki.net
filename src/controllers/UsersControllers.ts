@@ -55,6 +55,10 @@ import { readGaMeasurement } from '../usecases/checkout/gaClientId';
 import { sessionCookieOptions } from '../shared/session';
 import { loginFailureHint } from '../lib/User/retiredPassword';
 import {
+  DUMMY_PASSWORD_HASH,
+  failedSignInComparesAStoredHash,
+} from '../lib/auth/evenSignInCost';
+import {
   PasswordLoginThrottle,
   knownAccountLoginAttempt,
   unknownAccountLoginAttempt,
@@ -278,16 +282,16 @@ class UsersController {
     }
   }
 
-  private refuseLogin(
+  private async refuseLogin(
     res: express.Response,
     storedPassword: unknown,
     attemptedPassword: string
   ) {
     const message = 'Wrong email or password.';
-    const hint = loginFailureHint(
+    const hint = await loginFailureHint(
       storedPassword,
       attemptedPassword,
-      (plain, hash) => this.authService.comparePassword(plain, hash)
+      (plain, hash) => this.authService.comparePasswordYielding(plain, hash)
     );
     return res.status(401).json(hint == null ? { message } : { message, hint });
   }
@@ -320,15 +324,27 @@ class UsersController {
         res.set('Retry-After', String(verdict.retryAfterSeconds));
         return res.status(429).json(PASSWORD_LOGIN_THROTTLED);
       }
+      this.#passwordLoginThrottle.recordFailure(attempt);
 
       if (!user) {
-        this.#passwordLoginThrottle.recordFailure(attempt);
+        await this.authService.comparePasswordYielding(
+          password,
+          DUMMY_PASSWORD_HASH
+        );
         return res.status(401).json({ message: 'Wrong email or password.' });
       }
 
-      const isMatch = this.authService.comparePassword(password, user.password);
+      const isMatch = await this.authService.comparePasswordYielding(
+        password,
+        user.password
+      );
       if (!isMatch) {
-        this.#passwordLoginThrottle.recordFailure(attempt);
+        if (!failedSignInComparesAStoredHash(user.password)) {
+          await this.authService.comparePasswordYielding(
+            password,
+            DUMMY_PASSWORD_HASH
+          );
+        }
         return this.refuseLogin(res, user.password, password);
       }
 
@@ -341,7 +357,6 @@ class UsersController {
           user.password
         );
         if (!session.kept) {
-          this.#passwordLoginThrottle.recordFailure(attempt);
           return this.refuseLogin(res, session.currentPassword, password);
         }
         this.#passwordLoginThrottle.recordSuccess(attempt);
