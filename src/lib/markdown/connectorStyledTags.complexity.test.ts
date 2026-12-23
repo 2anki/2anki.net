@@ -274,6 +274,17 @@ describe('typed tags past the open-element limit', () => {
     expect($('p').last().text()).toBe('after');
   });
 
+  it('closes a details nested in a details at the limit', () => {
+    const output = markdownToHTML(
+      `${'<b>x</b>'.repeat(TYPED_TAG_BUDGET - 3)}<details><details>a</details>b</details>\n\nafter`
+    );
+    const $ = load(output);
+
+    expect($('details details').length).toBe(1);
+    expect($('details:contains("after")').length).toBe(0);
+    expect($('p').last().text()).toBe('after');
+  });
+
   it('keeps details and summary live when both fit the limit', () => {
     const output = markdownToHTML(
       `${'<b>x</b>'.repeat(TYPED_TAG_BUDGET - 2)}<details><summary>S</summary>body</details>\n\nafter`

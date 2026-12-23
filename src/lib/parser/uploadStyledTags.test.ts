@@ -122,6 +122,49 @@ describe('a markdown front with more typed openers than the limit', () => {
   });
 });
 
+describe('a Q:/A: back with more typed openers than the limit', () => {
+  const rubyWord = '<ruby>漢<rt>かん</rt></ruby>';
+  const words = 300;
+  const note = () =>
+    guessMarkdownCards(`Q: Read it\nA: ${rubyWord.repeat(words)}\n`)?.notes[0];
+  const mainEraBack = `<p>${rubyWord.repeat(words)}</p>\n`;
+
+  it('gets a new fingerprint, so its first re-upload updates the note', () => {
+    const rendered = note();
+
+    expect(rendered?.back).toContain('&lt;ruby&gt;');
+    expect(
+      uploadIdentityFingerprint({
+        name: rendered?.name ?? '',
+        back: rendered?.back,
+      })
+    ).not.toBe(
+      uploadIdentityFingerprint({
+        name: rendered?.name ?? '',
+        back: mainEraBack,
+      })
+    );
+  });
+});
+
+describe('a markdown front with more stray closers than the limit', () => {
+  const closers = 600;
+  const front = () =>
+    guessMarkdownCards(`## ${'x</b>'.repeat(closers)}\n\nAnswer\n`)?.notes[0]
+      .name ?? '';
+  const mainEraFront = `<p>${'x</b>'.repeat(closers)}</p>\n`;
+
+  it('keeps the closers past the limit as text', () => {
+    expect(front()).toContain('x&lt;/b&gt;');
+  });
+
+  it('gets a new identity key, so its first re-upload adds a new card', () => {
+    expect(uploadIdentityKey({ name: front(), back: '' })).not.toBe(
+      uploadIdentityKey({ name: mainEraFront, back: '' })
+    );
+  });
+});
+
 describe('card-safe tags inside backticks on a markdown front', () => {
   it('render as escaped code, which gives the card a new identity key', () => {
     const result = guessMarkdownCards('## Use `<b>` for bold\n\nIt bolds.\n');
