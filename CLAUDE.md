@@ -98,7 +98,7 @@ Load on demand — read these when the task touches the named surface (kept out 
 - **SonarCloud is not a merge gate** (removed 2026-10-01). Its PR comments are worth reading; do not add a Sonar step back without the measurement that justifies it.
 - The merge gate (`check-merge-status.py`): every `statusCheckRollup` entry COMPLETED and non-FAILURE, every `test*` check actually RAN (a stale SKIPPED test check is how the markdown-it 15 bump took prod down on 2026-08-06), dependency changes need a SUCCESS test run, and a `ship-review` marker for the head SHA. A hard-rail path adds `/ship`'s rail verification; it does not block. `/ship` satisfies all of it in order; don't hand-roll the sequence.
 - **`gh pr ready` gets the same green gate as merge**: flip only when every `statusCheckRollup` entry is COMPLETED and non-FAILURE.
-- Implementing a GitHub issue? Put `Closes #NNNN` in the PR body so the merge auto-closes it — #3908 needed a manual `gh issue close` because the link was missing.
+- Implementing a GitHub issue? First check for its card in `In Progress` and for open PRs on it, since sessions run on two machines; one card per piece of work (`.claude/docs/follow-ups-project.md`). Put `Closes #NNNN` in the PR body so the merge auto-closes it — #3908 needed a manual `gh issue close` because the link was missing.
 - **Label started work `in-progress`**: add it to the PR and to its issue when the PR opens (`gh pr edit <n> --repo 2anki/server --add-label in-progress`, the same with `gh issue edit`). A PR that ships part of an issue says `Refs #NNNN`, not `Closes`, and the issue keeps the label. Remove it when a PR closes unmerged and nobody else is on the issue.
 - Run the browser-attestation `gh pr edit --body-file` (ticking the boxes) and the `gh pr merge` as **two separate Bash calls**: the merge hooks accept only `gh pr merge <n> --repo 2anki/server --squash`, alone in the call. Every other Bash refusal, with the accepted form, is in `.claude/docs/shell-hooks.md`; in short, write values literally, pass PR bodies with `--body-file` and commit messages with `git commit -F <file>`.
 - First push of a new branch: if the `pre-push` hook blocks with a WIP/false-positive warning on an otherwise-clean branch, re-run with `git push -u origin <branch> --no-verify` (the hook false-positives on a new branch's first push; only bypass when the branch is genuinely clean).
@@ -106,7 +106,7 @@ Load on demand — read these when the task touches the named surface (kept out 
 - After a merge outside `/ship`, clean up the local branch and worktrees: recipe in `.claude/docs/local-dev.md` ("Working from a git worktree").
 - **When Alexander asks to check out a PR, run `gh pr checkout <n>` yourself.** If the branch is held by an `agent-*` worktree, `git worktree unlock <path> && git worktree remove <path>` and retry.
 - GitHub issues for work follow-ups that need cross-cutting visibility, labels, or contributor pickup. Commit bodies for inline scope notes that travel with the change.
-- **Except: adoption reviews, metric reads, other dated look-it-up checks and owner-only steps are never GitHub issues** (no `Needs you` issues either). The repo is public and they carry business numbers; they go in the private Follow-ups project as draft items with Status, Area, Owner and (when dated) Due set. Recipe: `.claude/docs/follow-ups-project.md`.
+- **Except: adoption reviews, metric reads, other dated look-it-up checks and owner-only steps are never issues in this repo** (no `Needs you` issues either). It is public and they carry business numbers; they are issues in the private repo `Laer-Smart/follow-ups`, added to the Follow-ups project (never drafts) with Status, Area, Owner and (when dated) Due set. Recipe: `.claude/docs/follow-ups-project.md`.
 
 ## Working speed
 
@@ -177,7 +177,7 @@ Specs live in `Documentation/specs/` only while a feature is in flight: `/spec-d
 
 ## Surface lifecycle
 
-A new `feat:` surface (a distinct user-facing capability) ships with two things in the same PR: a usage analytics event that fires when the surface is used, and a T+30d adoption-review draft item in the private Follow-ups project, created at merge with the review date in the title, never a public issue (`.claude/docs/follow-ups-project.md`). At that review the verdict is binary: **keep or remove**. Silence is removal.
+A new `feat:` surface (a distinct user-facing capability) ships with two things in the same PR: a usage analytics event that fires when the surface is used, and a T+30d adoption-review issue in the private repo `Laer-Smart/follow-ups`, on the Follow-ups project, created at merge with the review date in the title, never a public issue (`.claude/docs/follow-ups-project.md`). At that review the verdict is binary: **keep or remove**. Silence is removal.
 
 **A T+30 threshold is only as good as its denominator, and a wrong one does not fail loudly.** Before a keep/kill rule is written down, the review item states the reachable population and its query, a power check on any support- or email-volume condition, and whether the usage event can see passive use: `.claude/docs/follow-ups-project.md`. Silence is removal, so a denominator that is too wide deletes working surfaces on the strength of a confident wrong number.
 

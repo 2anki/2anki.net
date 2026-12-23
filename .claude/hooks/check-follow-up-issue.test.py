@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
 import importlib.util
+import json
 import pathlib
+import subprocess
+import sys
 import unittest
 
 spec = importlib.util.spec_from_file_location(
@@ -78,6 +81,55 @@ class TestTitleExtraction(unittest.TestCase):
         ]:
             with self.subTest(command=command):
                 self.assertIsNone(follow_up.title_from(command))
+
+
+
+TITLE = '--title "Adoption review (by 2027-01-20): x, keep or remove"'
+PRIVATE = "--repo Laer-Smart/follow-ups"
+
+
+class TestPrivateRepo(unittest.TestCase):
+    def exit_code(self, command):
+        return subprocess.run(
+            [sys.executable, follow_up.__file__],
+            input=json.dumps({"tool_input": {"command": command}}),
+            capture_output=True,
+            text=True,
+        ).returncode
+
+    def test_a_read_in_the_private_repo_passes(self):
+        for command in [
+            f"gh issue create {PRIVATE} {TITLE} --body-file b.md",
+            f"gh issue create {TITLE} --repo=Laer-Smart/follow-ups --body-file b.md",
+            f'gh issue create -R "laer-smart/Follow-Ups" {TITLE}',
+            f"gh issue create --repo https://github.com/Laer-Smart/follow-ups {TITLE}",
+            f"gh issue create \\\n  {PRIVATE} \\\n  {TITLE}",
+            f"cd /tmp && gh issue create {PRIVATE} {TITLE}",
+            "gh api repos/Laer-Smart/follow-ups/issues -f title='Needs you: x' -f body=y",
+        ]:
+            with self.subTest(command=command):
+                self.assertEqual(self.exit_code(command), 0)
+
+    def test_a_read_anywhere_else_is_blocked(self):
+        for command in [
+            f"gh issue create {TITLE}",
+            f"gh issue create --repo 2anki/server {TITLE}",
+            f"gh issue create --repo 2anki/2anki.net {TITLE}",
+            f"gh issue create --repo Laer-Smart/follow-ups-public {TITLE}",
+            f"gh issue create {PRIVATE} --repo 2anki/server {TITLE}",
+            f'gh issue create {TITLE} --body "see {PRIVATE}"',
+            f"gh issue create {TITLE} --body x{PRIVATE}",
+            f"gh issue create {TITLE} && gh issue list {PRIVATE}",
+            f"gh issue create {TITLE}\ngh issue list {PRIVATE}",
+            f"gh issue create {TITLE} && gh issue create {PRIVATE} --title y",
+            f"gh issue create {TITLE} && gh api repos/Laer-Smart/follow-ups/issues",
+            f"bash -c 'gh issue create {TITLE}' {PRIVATE}",
+            f"gh issue create {TITLE} --body 'unclosed {PRIVATE}",
+            "gh api repos/2anki/server/issues -f title='Needs you: x'",
+            "gh api repos/2anki/server/issues -f title='Needs you: x' -f body=repos/Laer-Smart/follow-ups/issues",
+        ]:
+            with self.subTest(command=command):
+                self.assertEqual(self.exit_code(command), 2)
 
 
 if __name__ == "__main__":
