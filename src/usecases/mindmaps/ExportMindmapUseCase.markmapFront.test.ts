@@ -1,7 +1,7 @@
 import { vi } from 'vitest';
 process.env.SKIP_CREATE_DECK = '1';
 
-import { ExportMindmapUseCase } from './ExportMindmapUseCase';
+import { ExportMindmapUseCase, MindmapCardType } from './ExportMindmapUseCase';
 import { MindmapData } from './MindmapData';
 import { MindmapRepositoryInterface } from '../../data_layer/MindmapRepository';
 import StorageHandler from '../../lib/storage/StorageHandler';
@@ -9,11 +9,18 @@ import { MindmapsId } from '../../data_layer/public/Mindmaps';
 import { UsersId } from '../../data_layer/public/Users';
 
 const data: MindmapData = {
-  nodes: [{ id: 'a', label: 'Heart' }],
-  edges: [],
+  nodes: [
+    { id: 'a', label: 'Heart' },
+    { id: 'b', label: 'Aorta' },
+  ],
+  edges: [{ source: 'a', target: 'b' }],
 };
 
-async function exportMarkmap(deckName: string | undefined, title: string) {
+async function exportMarkmap(
+  deckName: string | undefined,
+  title: string,
+  cardType: MindmapCardType = 'markmap'
+) {
   const repo = {
     findById: vi.fn().mockResolvedValue({ id: 1, title, data }),
   };
@@ -26,7 +33,7 @@ async function exportMarkmap(deckName: string | undefined, title: string) {
     id: 'map-1' as MindmapsId,
     userId: 2 as UsersId,
     deckName,
-    cardType: 'markmap',
+    cardType,
     isPaying: false,
   });
   return JSON.parse(result.buffer.toString());
@@ -47,8 +54,21 @@ describe('ExportMindmapUseCase markmap card front', () => {
     expect(payload[0].cards[0].name).toBe('Tom&#39;s &lt;i&gt;map&lt;/i&gt;');
   });
 
+  it('flags the escaped front so the card id matches decks exported before', async () => {
+    const payload = await exportMarkmap(undefined, "Tom's <i>map</i>");
+    expect(payload[0].cards[0].frontEscaped).toBe(true);
+  });
+
   it('keeps a plain deck name unchanged on the card front', async () => {
     const payload = await exportMarkmap('Anatomy', 'Anatomy');
     expect(payload[0].cards[0].name).toBe('Anatomy');
   });
+
+  it.each<MindmapCardType>(['basic', 'cloze'])(
+    'leaves %s cards unflagged, since their fronts are not escaped here',
+    async (cardType) => {
+      const payload = await exportMarkmap(undefined, "Tom's map", cardType);
+      expect(payload[0].cards[0]).not.toHaveProperty('frontEscaped');
+    }
+  );
 });

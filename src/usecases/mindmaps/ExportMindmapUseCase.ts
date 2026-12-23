@@ -59,6 +59,7 @@ export class ExportMindmapUseCase {
     if (cardType === 'markmap') {
       const html = mindmapToMarkmapHtml(data, deckName, filenameMap);
       const note = new Note(escapeHtml(deckName), html);
+      note.frontEscaped = true;
       if (allMediaFilenames.length > 0) note.media = allMediaFilenames;
       return [note];
     }
