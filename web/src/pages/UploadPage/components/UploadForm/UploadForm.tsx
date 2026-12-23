@@ -449,6 +449,10 @@ function buildFormData(form: HTMLFormElement): FormData {
   return formData;
 }
 
+function buildTooSlowNotice(t: (key: string) => string): string {
+  return `${t('errors:upload.worker_timeout.title')} ${t('errors:upload.worker_timeout.detail')}`;
+}
+
 // The next step to show when an AI-preview resume did not return a deck. A pass
 // is active either way, so the message always points somewhere useful.
 function resumeNoticeFor(
@@ -465,13 +469,16 @@ function resumeNoticeFor(
   if (status === 400 && code === 'claude_refusal') {
     return t('aiPreview:resumeDeclined');
   }
+  if (status === 400 && code === 'worker_timeout') {
+    return buildTooSlowNotice(t);
+  }
   if (status === 400) {
     return t('aiPreview:resumeEmpty');
   }
   return t('aiPreview:resumeError');
 }
 
-async function resumeErrorCode(
+async function passDeckErrorCode(
   response: Response | null
 ): Promise<string | null> {
   try {
@@ -494,6 +501,7 @@ function resumeStatusLine(
 
 function heldClaimNoticeFor(
   status: number,
+  code: string | null,
   t: (key: string) => string
 ): string {
   if (status === 403) {
@@ -501,6 +509,9 @@ function heldClaimNoticeFor(
   }
   if (status === 404 || status === 410) {
     return t('anonymousPass:activeDropAgain');
+  }
+  if (status === 400 && code === 'worker_timeout') {
+    return buildTooSlowNotice(t);
   }
   if (status === 400) {
     return t('aiPreview:resumeEmpty');
@@ -1341,12 +1352,11 @@ function UploadForm({
           );
           return;
         }
-        const code =
-          result.phase === 'ai' ? await resumeErrorCode(result.response) : null;
+        const code = await passDeckErrorCode(result.response);
         if (cancelled) return;
         setPassResumeNotice(
           result.phase === 'held'
-            ? heldClaimNoticeFor(result.status, t)
+            ? heldClaimNoticeFor(result.status, code, t)
             : resumeNoticeFor(result.status, code, t)
         );
         setZoneState('idle');

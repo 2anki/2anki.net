@@ -892,6 +892,44 @@ describe('UploadForm', () => {
     }
   });
 
+  test.each([
+    [
+      'held deck',
+      (timedOut: Response) =>
+        installResumeApi(vi.fn(), vi.fn().mockResolvedValue(timedOut)),
+    ],
+    [
+      'AI deck',
+      (timedOut: Response) =>
+        installResumeApi(vi.fn().mockResolvedValue(timedOut)),
+    ],
+  ])(
+    'tells a pass buyer to split the file when building the %s takes too long',
+    async (_label, install) => {
+      stubPassReturn('cs_too_slow');
+      const restore = install({
+        status: 400,
+        redirected: false,
+        headers: new Headers(),
+        json: () => Promise.resolve({ code: 'worker_timeout' }),
+      } as unknown as Response);
+
+      try {
+        renderUploadForm(<UploadForm setErrorMessage={vi.fn()} />);
+        expect(
+          await screen.findByText(
+            'This conversion took longer than the time budget. Try splitting the file into smaller pieces, or remove very large embedded images.'
+          )
+        ).toBeInTheDocument();
+        expect(
+          screen.queryByText(/We couldn't find cards in that file/)
+        ).not.toBeInTheDocument();
+      } finally {
+        restore();
+      }
+    }
+  );
+
   test('says no cards were found when the resume builds an empty deck', async () => {
     stubPassReturn('cs_resume_empty');
     const resumeAiPreview = vi.fn().mockResolvedValue({
