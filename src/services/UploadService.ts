@@ -1547,6 +1547,12 @@ class UploadService {
       return;
     }
 
+    const releaseRestartHold = () => {
+      releaseCreditMarker(creditMarker);
+      // A restart that stopped without reading the flag (nothing built, an
+      // error) must not tell the account's next restart it took too long.
+      takeCreditPaidStop(restartUserId);
+    };
     runInProcessJob(
       {
         objectId: job.object_id,
@@ -1570,35 +1576,42 @@ class UploadService {
             );
           }
         )
-    )
-      .catch(async (err: Error) => {
-        if (isWorkerTerminationError(err)) {
-          console.info('[UploadService] restart interrupted by pool drain', {
-            jobId: job.object_id,
-          });
-          await this.jobRepository.updateJobStatus(
-            job.object_id,
-            owner,
-            'interrupted',
-            WORKER_INTERRUPTED_REASON
-          );
-          return;
-        }
-        await this.jobRepository.updateJobStatus(
-          job.object_id,
-          owner,
-          'failed',
-          resolveAsyncFailureReason(err, job.object_id)
-        );
-      })
-      .finally(() => {
-        releaseCreditMarker(creditMarker);
-        // A restart that stopped without reading the flag (nothing built, an
-        // error) must not tell the account's next restart it took too long.
-        takeCreditPaidStop(restartUserId);
-      });
+    ).then(releaseRestartHold, (err: unknown) => {
+      // Only the write is tracked: shutdown waits for it, not for a restart
+      // still running, which failInProcessJobs ends.
+      trackJobOutcome(
+        this.recordRestartEnd(job.object_id, owner, err).finally(
+          releaseRestartHold
+        )
+      );
+    });
 
     res.status(202).json({ jobId: job.object_id });
+  }
+
+  private async recordRestartEnd(
+    objectId: string,
+    owner: string,
+    err: unknown
+  ): Promise<void> {
+    if (isWorkerTerminationError(err)) {
+      console.info('[UploadService] restart interrupted by pool drain', {
+        jobId: objectId,
+      });
+      await this.jobRepository.updateJobStatus(
+        objectId,
+        owner,
+        'interrupted',
+        WORKER_INTERRUPTED_REASON
+      );
+      return;
+    }
+    await this.jobRepository.updateJobStatus(
+      objectId,
+      owner,
+      'failed',
+      resolveAsyncFailureReason(err, objectId)
+    );
   }
 
   // A restart of an account with no plan draws on bought credits while they

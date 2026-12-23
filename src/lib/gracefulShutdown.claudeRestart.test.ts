@@ -52,6 +52,8 @@ import type UsersRepository from '../data_layer/UsersRepository';
 import UploadService from '../services/UploadService';
 import { fakeUploadServiceDeps } from '../test/fakes/uploadServiceDeps';
 import { resetInProcessJobsForTesting } from '../usecases/jobs/inProcessJobs';
+import { resetJobOutcomesForTesting } from '../usecases/jobs/jobOutcomes';
+import { shutdownConversionPool } from './conversionPool';
 import { WORKER_INTERRUPTED_REASON } from './workerTermination';
 import {
   gracefulShutdown,
@@ -91,6 +93,7 @@ describe('gracefulShutdown with a Claude restart running in this process', () =>
   beforeEach(async () => {
     resetGracefulShutdownStateForTesting();
     resetInProcessJobsForTesting();
+    resetJobOutcomesForTesting();
     mockGenerateDeckInfo.mockReset();
     workspaceBase = fs.mkdtempSync(
       path.join(os.tmpdir(), 'shutdown-claude-restart-')
@@ -191,6 +194,88 @@ describe('gracefulShutdown with a Claude restart running in this process', () =>
     });
     expect(await jobRepository.restartJob('job-restart', '42')).toMatchObject({
       status: 'started',
+    });
+  });
+
+  describe('when the restart fails during the shutdown', () => {
+    let databaseClosed: boolean;
+    let unhandled: unknown[];
+    const noteUnhandled = (reason: unknown) => {
+      unhandled.push(reason);
+    };
+
+    beforeEach(() => {
+      databaseClosed = false;
+      unhandled = [];
+      process.on('unhandledRejection', noteUnhandled);
+      const write = JobRepository.prototype.updateJobStatus;
+      vi.spyOn(JobRepository.prototype, 'updateJobStatus').mockImplementation(
+        async function (this: JobRepository, ...args) {
+          await new Promise((resolve) => setTimeout(resolve, 20));
+          if (databaseClosed) throw new Error('aborted');
+          return write.apply(this, args);
+        }
+      );
+      vi.mocked(db.destroy).mockImplementation(async () => {
+        databaseClosed = true;
+      });
+    });
+
+    afterEach(() => {
+      process.off('unhandledRejection', noteUnhandled);
+    });
+
+    async function startFailableRestart() {
+      let fail: (error: Error) => void = () => {};
+      await startRestart(async (onProgress) => {
+        await onProgress('step2_creating_flashcards');
+        return new Promise((_, reject) => {
+          fail = reject;
+        });
+      });
+      await vi.waitFor(async () => {
+        expect((await rowOf('job-restart')).status).toBe(
+          'step2_creating_flashcards'
+        );
+      });
+      return (error: Error) => fail(error);
+    }
+
+    it('records a restart that fails while the pool drains before the database closes', async () => {
+      const fail = await startFailableRestart();
+      vi.mocked(shutdownConversionPool).mockImplementationOnce(async () => {
+        fail(new Error('Claude made nothing'));
+        await new Promise((resolve) => setImmediate(resolve));
+      });
+
+      await gracefulShutdown('SIGINT', fakeServer, db);
+
+      expect((await rowOf('job-restart')).status).toBe('failed');
+      expect(unhandled).toEqual([]);
+      expect(process.exit).toHaveBeenCalledExactlyOnceWith(0);
+    });
+
+    it('logs a failure write the closed database refuses instead of leaving the rejection unhandled', async () => {
+      const fail = await startFailableRestart();
+      vi.mocked(db.destroy).mockImplementation(async () => {
+        databaseClosed = true;
+        fail(new Error('Claude made nothing'));
+      });
+
+      await gracefulShutdown('SIGINT', fakeServer, db);
+
+      await vi.waitFor(() =>
+        expect(console.error).toHaveBeenCalledWith(
+          '[jobs/outcome] could not record how a job ended',
+          { error: 'Error' }
+        )
+      );
+      expect(unhandled).toEqual([]);
+      expect(process.exit).toHaveBeenCalledExactlyOnceWith(0);
+      expect(await rowOf('job-restart')).toMatchObject({
+        status: 'interrupted',
+        job_reason_failure: WORKER_INTERRUPTED_REASON,
+      });
     });
   });
 
