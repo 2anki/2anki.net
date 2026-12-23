@@ -3731,20 +3731,6 @@
   {
     "type": "dependency",
     "from": "src/routes/WebhookRouter.ts",
-    "to": "src/data_layer/AbandonedCheckoutRecoveryRepository.ts",
-    "unresolvedTo": "../data_layer/AbandonedCheckoutRecoveryRepository",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "warn",
-      "name": "no-layer-skip-to-data-layer"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/routes/WebhookRouter.ts",
     "to": "src/data_layer/AiCreditGrantsRepository.ts",
     "unresolvedTo": "../data_layer/AiCreditGrantsRepository",
     "dependencyTypes": [

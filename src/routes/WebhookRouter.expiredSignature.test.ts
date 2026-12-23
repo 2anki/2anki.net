@@ -3,16 +3,13 @@ import type { Knex } from 'knex';
 
 const holder = vi.hoisted(() => ({ db: null as Knex | null }));
 const sinkRecord = vi.hoisted(() => vi.fn());
-const sendRecoveryEmail = vi.hoisted(() => vi.fn());
 
 vi.mock('../data_layer', () => ({
   getDatabase: vi.fn(() => holder.db),
 }));
 
 vi.mock('../services/EmailService/EmailService', () => ({
-  getDefaultEmailService: vi.fn(() => ({
-    sendAbandonedCheckoutRecoveryEmail: sendRecoveryEmail,
-  })),
+  getDefaultEmailService: vi.fn(() => ({})),
 }));
 
 vi.mock('../services/events/eventsSinkInstance', () => ({
@@ -98,7 +95,6 @@ describe('checkout.session.expired with an invalid Stripe signature', () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
     vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     sinkRecord.mockClear();
-    sendRecoveryEmail.mockClear();
     holder.db = await makeDatabase();
     const app = express();
     app.use(WebhooksRouter());
@@ -131,7 +127,7 @@ describe('checkout.session.expired with an invalid Stripe signature', () => {
       signature: () => null,
     },
   ])(
-    'rejects $name without recording checkout_expired or sending email',
+    'rejects $name without recording checkout_expired',
     async ({ body, signature }) => {
       const headers: Record<string, string> = {
         'content-type': 'application/json',
@@ -150,7 +146,6 @@ describe('checkout.session.expired with an invalid Stripe signature', () => {
       expect(response.status).toBeGreaterThanOrEqual(400);
       expect(response.status).toBeLessThan(500);
       expect(recordedEventNames()).not.toContain('checkout_expired');
-      expect(sendRecoveryEmail).not.toHaveBeenCalled();
     }
   );
 });

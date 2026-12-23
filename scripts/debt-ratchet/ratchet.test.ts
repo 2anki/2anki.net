@@ -26,14 +26,14 @@ import type { DebtCounts, OxlintDiagnostic } from './ratchet';
 
 const repoRoot = path.resolve(__dirname, '../..');
 
-const KNOWN_LAYER_SKIP_CEILING = 277;
+const KNOWN_LAYER_SKIP_CEILING = 276;
 const DEBT_CEILINGS = {
   'console-log': 98,
   debugger: 0,
   'explicit-any': 239,
   'ts-ignore': 4,
   'disable-directive': 12,
-  'string-replacement': 94,
+  'string-replacement': 87,
 };
 
 function counts(partial: Partial<DebtCounts>): DebtCounts {

@@ -50,11 +50,6 @@ export const INACTIVITY_WARNING_TEMPLATE = fs.readFileSync(
   'utf8'
 );
 
-export const ABANDONED_CHECKOUT_RECOVERY_TEMPLATE = fs.readFileSync(
-  path.join(EMAIL_TEMPLATES_DIRECTORY, 'abandoned-checkout-recovery.html'),
-  'utf8'
-);
-
 export const PASS_ENDING_TEMPLATE = fs.readFileSync(
   path.join(EMAIL_TEMPLATES_DIRECTORY, 'pass-ending.html'),
   'utf8'
@@ -119,6 +114,7 @@ export const EMAIL_CATEGORIES = {
   // Retired sender: kept so late SendGrid bounce and spam events for day-three emails already delivered still reach suppression.
   reEngagement: 're-engagement',
   inactivityWarning: 'inactivity-warning',
+  // Retired sender: kept for late bounce and spam events, as above.
   abandonedCheckoutRecovery: 'abandoned-checkout-recovery',
   passEnding: 'pass-ending',
   semesterRenewal: 'semester-renewal',

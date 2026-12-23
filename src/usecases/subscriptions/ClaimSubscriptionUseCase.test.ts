@@ -55,7 +55,6 @@ const makeEmailService = (
   sendSubscriptionResumingSoonEmail: vi.fn().mockResolvedValue(undefined),
   sendMagicLinkEmail: vi.fn(),
   sendInactivityWarningEmail: vi.fn(),
-  sendAbandonedCheckoutRecoveryEmail: vi.fn(),
   sendPassEndingEmail: vi.fn(),
   sendSemesterPassEndingEmail: vi.fn(),
   sendSemesterRenewalEmail: vi.fn(),

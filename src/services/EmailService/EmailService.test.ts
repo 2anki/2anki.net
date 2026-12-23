@@ -87,58 +87,6 @@ describe('EmailService.sendNotionReconnectEmail', () => {
   });
 });
 
-describe('EmailService.sendAbandonedCheckoutRecoveryEmail', () => {
-  const originalEnv = { ...process.env };
-
-  beforeEach(() => {
-    vi.clearAllMocks();
-    process.env.SENDGRID_API_KEY = 'test-key';
-    process.env.DOMAIN = 'https://2anki.net';
-  });
-
-  afterEach(() => {
-    process.env = { ...originalEnv };
-  });
-
-  function lastMessage() {
-    const calls = send.mock.calls;
-    return calls[calls.length - 1][0] as {
-      to: string;
-      subject: string;
-      html: string;
-      text: string;
-    };
-  }
-
-  it('links the CTA to the checkout resume endpoint with the token', async () => {
-    const service = getDefaultEmailService();
-
-    await service.sendAbandonedCheckoutRecoveryEmail(
-      'buyer@example.com',
-      'tok-abc-123'
-    );
-
-    const msg = lastMessage();
-    expect(msg.html).toContain(
-      'https://2anki.net/checkout/resume?token=tok-abc-123'
-    );
-    expect(msg.html).not.toContain('{{link}}');
-  });
-
-  it('keeps the unsubscribe link', async () => {
-    const service = getDefaultEmailService();
-
-    await service.sendAbandonedCheckoutRecoveryEmail(
-      'buyer@example.com',
-      'tok-abc-123'
-    );
-
-    const msg = lastMessage();
-    expect(msg.html).toContain('https://2anki.net/unsubscribe?uid=tok-abc-123');
-    expect(msg.html).not.toContain('{{unsubscribeUrl}}');
-  });
-});
-
 describe('EmailService conversion emails name the deck and count', () => {
   const originalEnv = { ...process.env };
 
@@ -464,10 +412,6 @@ describe('UnimplementedEmailService logs', () => {
         service.sendInactivityWarningEmail('a@example.com', SECRET, deletesOn),
     ],
     [
-      'sendAbandonedCheckoutRecoveryEmail',
-      () => service.sendAbandonedCheckoutRecoveryEmail('a@example.com', SECRET),
-    ],
-    [
       'sendPassEndingEmail',
       () => service.sendPassEndingEmail('a@example.com', SECRET, 'Week pass'),
     ],
@@ -611,11 +555,6 @@ describe('EmailService tags every outgoing send with a template category', () =>
           'tok',
           new Date('2026-12-27T10:00:00Z')
         ),
-    },
-    {
-      category: EMAIL_CATEGORIES.abandonedCheckoutRecovery,
-      run: (s) =>
-        s.sendAbandonedCheckoutRecoveryEmail('user@example.com', 'tok'),
     },
     {
       category: EMAIL_CATEGORIES.passEnding,

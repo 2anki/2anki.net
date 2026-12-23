@@ -68,14 +68,6 @@ describe('getDefaultEmailService suppression wiring', () => {
           null
         ),
     ],
-    [
-      'abandoned checkout recovery',
-      (to: string) =>
-        getDefaultEmailService().sendAbandonedCheckoutRecoveryEmail(
-          to,
-          'tok-3'
-        ),
-    ],
   ])(
     'keeps the %s from an address on the stored suppression list',
     async (_name, run) => {
@@ -93,14 +85,16 @@ describe('getDefaultEmailService suppression wiring', () => {
   it('logs the category of a skipped send so each campaign can be counted', async () => {
     const info = vi.spyOn(console, 'info').mockImplementation(() => {});
 
-    await getDefaultEmailService().sendAbandonedCheckoutRecoveryEmail(
+    await getDefaultEmailService().sendInactivityWarningEmail(
       'gone@example.com',
-      'tok-4'
+      'tok-4',
+      new Date('2026-12-27T10:00:00Z'),
+      null
     );
 
     expect(info).toHaveBeenCalledWith('email.send.suppressed', {
       recipient_hash: emailHash('gone@example.com'),
-      category: 'abandoned-checkout-recovery',
+      category: 'inactivity-warning',
     });
     info.mockRestore();
   });

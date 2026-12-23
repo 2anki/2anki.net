@@ -53,16 +53,6 @@ export const en: EmailStrings = {
       "If you don't need the account anymore, there's nothing to do. Reply to this email with any questions.",
     signoff: 'The 2anki Team',
   },
-  abandonedCheckout: {
-    subject: "You didn't finish checking out on 2anki",
-    title: "You didn't finish checking out",
-    bodyStarted:
-      "You started checking out on 2anki and didn't finish. You weren't charged for this checkout, and it didn't start a subscription or a pass.",
-    bodySnag:
-      'Most people who stop here hit a snag at payment, not a change of mind. If something broke or you have a question, reply to this email. Alexander reads every one.',
-    cta: 'Return to checkout',
-    signoff: 'The 2anki Team',
-  },
   passEnding: {
     subject: 'Your {{passLabel}} ends tomorrow',
     title: 'Your {{passLabel}} ends tomorrow',

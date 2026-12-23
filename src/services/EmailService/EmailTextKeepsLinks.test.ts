@@ -55,11 +55,6 @@ const sends: Array<[string, string, Send]> = [
     (s) => s.sendInactivityWarningEmail('a@example.com', 'tok', expiresAt),
   ],
   [
-    'abandoned-checkout-recovery.html',
-    'abandoned checkout',
-    (s) => s.sendAbandonedCheckoutRecoveryEmail('a@example.com', 'tok'),
-  ],
-  [
     'pass-ending.html',
     'pass ending',
     (s) => s.sendPassEndingEmail('a@example.com', 'tok', 'Week Pass'),

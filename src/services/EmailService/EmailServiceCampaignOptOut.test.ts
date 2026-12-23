@@ -28,10 +28,6 @@ const INACTIVITY_WARNING: CampaignSend = (s) =>
   s.sendInactivityWarningEmail(TO, TOKEN, ENDS_AT);
 
 const CAMPAIGN_SENDS: Array<[string, CampaignSend]> = [
-  [
-    'abandoned checkout',
-    (s) => s.sendAbandonedCheckoutRecoveryEmail(TO, TOKEN),
-  ],
   ['pass ending', (s) => s.sendPassEndingEmail(TO, TOKEN, 'Week Pass')],
   [
     'semester pass ending',
@@ -122,7 +118,7 @@ describe('campaign email opt-out and one-click unsubscribe', () => {
     expect((send.mock.calls[0][0] as SentMessage).headers).toBeUndefined();
   });
 
-  describe('a guest who unsubscribed from the abandoned-checkout email', () => {
+  describe('a guest who unsubscribes from an old abandoned-checkout email', () => {
     let database: Knex;
 
     beforeEach(async () => {
@@ -138,7 +134,7 @@ describe('campaign email opt-out and one-click unsubscribe', () => {
       await database.destroy();
     });
 
-    it('gets no second abandoned-checkout email', async () => {
+    it('gets no campaign email afterwards', async () => {
       vi.spyOn(console, 'info').mockImplementation(() => undefined);
       vi.spyOn(console, 'error').mockImplementation(() => undefined);
       await new UnsubscribeByTokenUseCase(
@@ -147,21 +143,23 @@ describe('campaign email opt-out and one-click unsubscribe', () => {
         new EmailPreferencesRepository(database)
       ).execute('guest-tok');
 
-      await createEmailService(
-        'test-key',
-        database
-      ).sendAbandonedCheckoutRecoveryEmail('guest@example.com', 'second-tok');
+      await createEmailService('test-key', database).sendPassEndingEmail(
+        'guest@example.com',
+        'second-tok',
+        'Week Pass'
+      );
 
       expect(send).not.toHaveBeenCalled();
     });
 
-    it('still gets the email at an address that never unsubscribed', async () => {
+    it('still gets a campaign email at an address that never unsubscribed', async () => {
       vi.spyOn(console, 'error').mockImplementation(() => undefined);
 
-      await createEmailService(
-        'test-key',
-        database
-      ).sendAbandonedCheckoutRecoveryEmail('guest@example.com', 'first-tok');
+      await createEmailService('test-key', database).sendPassEndingEmail(
+        'guest@example.com',
+        'first-tok',
+        'Week Pass'
+      );
 
       expect(send).toHaveBeenCalledTimes(1);
     });

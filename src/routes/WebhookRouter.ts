@@ -55,8 +55,6 @@ import { errorName } from '../lib/log/errorName';
 import { emailHash } from '../lib/emailHash';
 import { track } from '../services/events/track';
 import { getEventsSink } from '../services/events/eventsSinkInstance';
-import AbandonedCheckoutRecoveryRepository from '../data_layer/AbandonedCheckoutRecoveryRepository';
-import { SendAbandonedCheckoutRecoveryOnExpiryUseCase } from '../usecases/ops/SendAbandonedCheckoutRecoveryOnExpiryUseCase';
 import { RecordCheckoutExpiredUseCase } from '../usecases/checkout/RecordCheckoutExpiredUseCase';
 import { UserVisibleErrorsRepository } from '../data_layer/UserVisibleErrorsRepository';
 import { RecordUserVisibleErrorUseCase } from '../usecases/observability/RecordUserVisibleErrorUseCase';
@@ -94,13 +92,6 @@ const WebhooksRouter = () => {
     persistStripeSessionUseCase,
     new UserPassRepository(database)
   );
-  const abandonedCheckoutRecoveryUseCase =
-    new SendAbandonedCheckoutRecoveryOnExpiryUseCase(
-      new AbandonedCheckoutRecoveryRepository(database),
-      getDefaultEmailService(),
-      getEventsSink(),
-      { users: usersRepository, passes: new UserPassRepository(database) }
-    );
   const recordCheckoutExpiredUseCase = new RecordCheckoutExpiredUseCase(
     getEventsSink()
   );
@@ -858,43 +849,12 @@ const WebhooksRouter = () => {
         }
         case 'checkout.session.expired': {
           const expiredSession = event.data.object as {
-            id: string;
             mode?: string | null;
-            customer_details?: { email?: string | null } | null;
-            customer_email?: string | null;
             metadata?: Record<string, string> | null;
-            after_expiration?: {
-              recovery?: {
-                url?: string | null;
-                expires_at?: number | null;
-              } | null;
-            } | null;
           };
-          const sessionEmail =
-            expiredSession.customer_details?.email ??
-            expiredSession.customer_email ??
-            null;
-          const recoveryUrl =
-            expiredSession.after_expiration?.recovery?.url ?? null;
-          const recoveryExpiresAtSeconds =
-            expiredSession.after_expiration?.recovery?.expires_at;
-          const recoveryExpiresAt =
-            recoveryExpiresAtSeconds == null
-              ? null
-              : new Date(recoveryExpiresAtSeconds * 1000);
-          const recoveryOutcome =
-            await abandonedCheckoutRecoveryUseCase.execute(
-              expiredSession.id,
-              sessionEmail,
-              recoveryUrl == null
-                ? null
-                : { url: recoveryUrl, expiresAt: recoveryExpiresAt },
-              expiredSession.metadata ?? null
-            );
           recordCheckoutExpiredUseCase.execute({
             metadata: expiredSession.metadata ?? null,
             mode: expiredSession.mode ?? null,
-            outcome: recoveryOutcome,
           });
           break;
         }

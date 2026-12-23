@@ -103,10 +103,6 @@ const sends: Array<[string, (service: EmailService) => Promise<unknown>]> = [
       ),
   ],
   [
-    'abandoned checkout',
-    (s) => s.sendAbandonedCheckoutRecoveryEmail('a@example.com', 'tok'),
-  ],
-  [
     'pass ending',
     (s) => s.sendPassEndingEmail('a@example.com', 'tok', 'Week Pass'),
   ],

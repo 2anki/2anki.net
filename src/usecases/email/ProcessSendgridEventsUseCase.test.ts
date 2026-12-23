@@ -91,24 +91,27 @@ describe('ProcessSendgridEventsUseCase', () => {
     expect(await repo.isSuppressed(emailHash(address))).toBe(true);
   });
 
-  it('records a late spam report for a retired re-engagement email', async () => {
-    const repo = new InMemorySuppressionEventsRepository();
-    const useCase = new ProcessSendgridEventsUseCase(repo);
+  it.each(['re-engagement', 'abandoned-checkout-recovery'])(
+    'records a late spam report for a retired %s email',
+    async (category) => {
+      const repo = new InMemorySuppressionEventsRepository();
+      const useCase = new ProcessSendgridEventsUseCase(repo);
 
-    const result = await useCase.execute([
-      {
-        email: 'late@x.com',
-        event: 'spamreport',
-        sg_event_id: 'e-retired',
-        timestamp: 1,
-        category: ['re-engagement'],
-      },
-    ]);
+      const result = await useCase.execute([
+        {
+          email: 'late@x.com',
+          event: 'spamreport',
+          sg_event_id: 'e-retired',
+          timestamp: 1,
+          category: [category],
+        },
+      ]);
 
-    expect(result.recorded).toBe(1);
-    expect(result.skipped).toBe(0);
-    expect(await repo.isSuppressed(emailHash('late@x.com'))).toBe(true);
-  });
+      expect(result.recorded).toBe(1);
+      expect(result.skipped).toBe(0);
+      expect(await repo.isSuppressed(emailHash('late@x.com'))).toBe(true);
+    }
+  );
 
   it('suppresses on each of the three hard event types', async () => {
     const repo = new InMemorySuppressionEventsRepository();

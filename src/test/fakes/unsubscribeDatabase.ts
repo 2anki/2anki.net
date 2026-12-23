@@ -37,6 +37,8 @@ export async function createUnsubscribeDatabase(): Promise<Knex> {
       t.text('session_id').primary();
       t.text('user_email').notNullable();
       t.string('token', 128).nullable().unique();
+      t.text('recovery_url').nullable();
+      t.timestamp('recovery_url_expires_at').nullable();
     }
   );
   await database.schema.createTable('email_preferences', (t) => {
