@@ -8,6 +8,7 @@ import {
   MAX_PARSE_HEAP_BYTES,
   heapBytesOf,
   isHtmlTooLargeToParseError,
+  longRunHeapFloor,
   refuseHtmlTooLargeToParse,
   tallyMarkupUpToLimit,
 } from './htmlTooLargeToParse';
@@ -162,6 +163,81 @@ function refusalOf(html: string): unknown {
   }
   return null;
 }
+
+const twelveLetters = 'aaaaaaaaaaaa';
+
+function joinedBy(separator: string): (repeats: number) => string {
+  return (repeats) => (twelveLetters + separator).repeat(repeats);
+}
+
+const ropesTheTokenizerBuilds: [string, (repeats: number) => string][] = [
+  ['text joined by character references', joinedBy('&amp;')],
+  ['text joined by less-than signs', joinedBy('<')],
+  ['a comment holding less-than signs', (n) => `<!--${joinedBy('<')(n)}-->`],
+  [
+    'an attribute value joined by character references',
+    (n) => `<a title="${joinedBy('&amp;')(n)}">x</a>`,
+  ],
+  [
+    'an attribute value joined by apostrophes',
+    (n) => `<a title="${joinedBy("'")(n)}">x</a>`,
+  ],
+  [
+    'script text holding less-than signs',
+    (n) => `<script>${joinedBy('<')(n)}</script>`,
+  ],
+];
+
+function inOneToggle(body: string): string {
+  return `<ul class="toggle"><li><details open=""><summary>Question</summary>${body}</details></li></ul>`;
+}
+
+function base64Of(characters: number): string {
+  const alphabet =
+    'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+  return alphabet
+    .repeat(Math.ceil(characters / alphabet.length))
+    .slice(0, characters);
+}
+
+const cjkToggle = (paragraphs: number) =>
+  inOneToggle(
+    Array.from(
+      { length: paragraphs },
+      (_, n) =>
+        `<p>${'学习日本語の文法と漢字を毎日少しずつ覚える'.repeat(100)}${n}</p>`
+    ).join('')
+  );
+
+const longLinks = (links: number) =>
+  inOneToggle(
+    Array.from({ length: links }, (_, n) => {
+      const url = `https://www.example.com/articles/2024/very-long-article-slug-about-topic-${n}?utm_source=notion`;
+      return `<p><a href="${url}">${url}</a></p>`;
+    }).join('')
+  );
+
+const base64CodeBlock = (characters: number) =>
+  inOneToggle(`<pre class="code"><code>${base64Of(characters)}</code></pre>`);
+
+const inlineDataUriImage = (characters: number) =>
+  inOneToggle(
+    `<figure class="image"><img src="data:image/png;base64,${base64Of(characters)}"/></figure><p>Answer</p>`
+  );
+
+const pagesTheChildConverts: [string, (size: number) => string, number][] = [
+  ['a toggle of 16.9 million CJK characters', cjkToggle, 8_000],
+  ['a 25.7 MB page of long links', longLinks, 120_000],
+  ['a 26 MB base64 code block', base64CodeBlock, 26_000_000],
+  ['a 26 MB inline data URI image', inlineDataUriImage, 26_000_000],
+];
+
+const pagesTheChildCannotHold: [string, (size: number) => string, number][] = [
+  ['a toggle of 21 million CJK characters', cjkToggle, 10_000],
+  ['a 32 MB page of long links', longLinks, 150_000],
+  ['a 31.5 MB base64 code block', base64CodeBlock, 31_500_000],
+  ['a 33 MB inline data URI image', inlineDataUriImage, 33_000_000],
+];
 
 describe(
   'tallyMarkupUpToLimit',
@@ -448,6 +524,41 @@ describe(
         HtmlTooLargeToParseError
       );
     });
+
+    it.each(ropesTheTokenizerBuilds)(
+      'refuses a page of %s before parse5 builds it',
+      (_shape, page) => {
+        const html = page(3_000_000);
+        expect(longRunHeapFloor(html)).toBeGreaterThan(MAX_PARSE_HEAP_BYTES);
+
+        expect(refusalOf(html)).toBeInstanceOf(HtmlTooLargeToParseError);
+      }
+    );
+
+    it.each(pagesTheChildConverts)(
+      'estimates %s under the limit',
+      (_shape, page, fullSize) => {
+        const tenth = page(fullSize / 10);
+
+        expect(longRunHeapFloor(page(fullSize))).toBeLessThan(
+          MAX_PARSE_HEAP_BYTES
+        );
+        expect(heapBytesOf(tallyMarkupUpToLimit(tenth)) * 10).toBeLessThan(
+          MAX_PARSE_HEAP_BYTES
+        );
+      }
+    );
+
+    it.each(pagesTheChildCannotHold)(
+      'estimates %s over the limit',
+      (_shape, page, fullSize) => {
+        const tenth = page(fullSize / 10);
+
+        expect(heapBytesOf(tallyMarkupUpToLimit(tenth)) * 10).toBeGreaterThan(
+          MAX_PARSE_HEAP_BYTES
+        );
+      }
+    );
 
     it('lets a long page of text with few tags through', () => {
       const prose = `<p>${'plain prose. '.repeat(3_000_000)}</p>`;

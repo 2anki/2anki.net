@@ -1,6 +1,8 @@
 import { html as parse5Html, parse } from 'parse5';
 import type { Token, TreeAdapter, TreeAdapterTypeMap } from 'parse5';
 
+import { LONG_RUN_LENGTH, tallyTokenizerLongRuns } from './tokenizerLongRuns';
+
 // Fitted to the heap cheerio.load held for 22 synthetic pages (Node 22, a
 // 4 GB heap, two full GCs before and after). The estimate is within 3% of
 // held heap on Notion toggle and table pages (0.98 to 1.03), over it on
@@ -17,8 +19,12 @@ export const HEAP_BYTES_PER_TEXT_NODE = 70;
 export const HEAP_BYTES_PER_ATTRIBUTE = 70;
 export const HEAP_BYTES_PER_SHORT_RUN_CHARACTER = 7;
 export const HEAP_BYTES_PER_SHORT_RUN = 24;
-export const HEAP_BYTES_PER_LONG_RUN_CHARACTER = 30;
-export const HEAP_BYTES_PER_WIDE_LONG_RUN_CHARACTER = 28;
+// A rope cell is a 32-byte ConsString and a character outside Latin-1 adds
+// its own 24-byte one-character string (Node 22 x64, no pointer
+// compression). cheerio.load held 32 to 33 bytes a character of one long
+// Latin-1 run and 56 of one long CJK run.
+export const HEAP_BYTES_PER_LONG_RUN_CHARACTER = 32;
+export const HEAP_BYTES_PER_WIDE_LONG_RUN_CHARACTER = 24;
 export const HEAP_BYTES_PER_TAG_BYTE = 2;
 // A reopened or cloned formatting element copies every attribute into three
 // fresh dictionaries (attribs and the two namespace maps). 20 bold tags of 1
@@ -29,7 +35,6 @@ export const HEAP_BYTES_PER_COPIED_ATTRIBUTE = 240;
 export const ATTRIBUTES_A_COPY_HOLDS_FREE = 2;
 export const MAX_PARSE_HEAP_BYTES = 960_000_000;
 export const MAX_PARSABLE_ELEMENTS = 900_000;
-export const LONG_RUN_LENGTH = 13;
 
 const HTML_TOO_LARGE_TO_PARSE = 'HtmlTooLargeToParseError';
 
@@ -336,34 +341,16 @@ function countingTreeAdapter(
   };
 }
 
-const MARKUP_PUNCTUATION = new Set(
-  ['<', '>', '=', '"', "'", '&'].map((mark) => mark.charCodeAt(0))
-);
-const END_OF_PAGE_BREAK = '<'.charCodeAt(0);
-
-// parse5's tokenizer builds a whole text token, comment or attribute value
-// as one rope before the tree builder sees it, so on a page of one long run
-// the counter would allocate that rope itself. A stretch with no markup
-// punctuation and no switch between whitespace and text lies inside one
-// such piece, so its long stretches are a floor on the parse heap, read in
-// one pass without allocating.
-function longRunHeapFloor(html: string): number {
-  let longRunCharacters = 0;
-  let runStart = 0;
-  let runIsWhitespace = isWhitespace(html.charCodeAt(0));
-  for (let index = 0; index <= html.length; index++) {
-    const code =
-      index < html.length ? html.charCodeAt(index) : END_OF_PAGE_BREAK;
-    const breaksTheRun = MARKUP_PUNCTUATION.has(code);
-    const whitespace = isWhitespace(code);
-    if (breaksTheRun || whitespace !== runIsWhitespace) {
-      const length = index - runStart;
-      if (length >= LONG_RUN_LENGTH) longRunCharacters += length;
-      runStart = breaksTheRun ? index + 1 : index;
-      runIsWhitespace = whitespace;
-    }
-  }
-  return longRunCharacters * HEAP_BYTES_PER_LONG_RUN_CHARACTER;
+// parse5's tokenizer builds each piece whole before the tree builder sees
+// it, so the counter's own parse would hold every rope the real parse holds.
+// The ropes are read first in one pass that allocates nothing, and a page
+// whose ropes alone pass the limit never reaches parse5.
+export function longRunHeapFloor(html: string): number {
+  const runs = tallyTokenizerLongRuns(html);
+  return (
+    runs.characters * HEAP_BYTES_PER_LONG_RUN_CHARACTER +
+    runs.wideCharacters * HEAP_BYTES_PER_WIDE_LONG_RUN_CHARACTER
+  );
 }
 
 // Runs parse5's own tree builder, the one cheerio.load runs, so every
