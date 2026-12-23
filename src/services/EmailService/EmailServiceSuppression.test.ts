@@ -97,10 +97,6 @@ describe('EmailService suppression gate', () => {
           null
         ),
     ],
-    [
-      'abandoned checkout recovery',
-      (service, to) => service.sendAbandonedCheckoutRecoveryEmail(to, 'tok-7'),
-    ],
   ];
 
   it.each(campaignSends)(

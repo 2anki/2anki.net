@@ -31,10 +31,7 @@ function isStripeCheckoutUrl(value: string): boolean {
 
 export class ResumeAbandonedCheckoutUseCase {
   constructor(
-    private readonly repository: Pick<
-      IAbandonedCheckoutRecoveryRepository,
-      'getRecoveryByToken'
-    >
+    private readonly repository: IAbandonedCheckoutRecoveryRepository
   ) {}
 
   async execute(

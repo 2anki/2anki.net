@@ -40,15 +40,6 @@ export interface InactivityWarningStrings {
   signoff: string;
 }
 
-export interface AbandonedCheckoutStrings {
-  subject: string;
-  title: string;
-  bodyStarted: string;
-  bodySnag: string;
-  cta: string;
-  signoff: string;
-}
-
 export interface PassEndingStrings {
   subject: string;
   title: string;
@@ -113,7 +104,6 @@ export interface EmailStrings {
   magicLinkShared: MagicLinkSharedStrings;
   deckReady: DeckReadyStrings;
   inactivityWarning: InactivityWarningStrings;
-  abandonedCheckout: AbandonedCheckoutStrings;
   passEnding: PassEndingStrings;
   semesterPassEnding: PassEndingStrings;
   semesterRenewal: SemesterRenewalStrings;

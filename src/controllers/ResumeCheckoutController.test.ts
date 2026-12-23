@@ -2,7 +2,9 @@ import { vi, type Mocked } from 'vitest';
 import type { Request, Response } from 'express';
 import ResumeCheckoutController from './ResumeCheckoutController';
 import { ResumeAbandonedCheckoutUseCase } from '../usecases/checkout/ResumeAbandonedCheckoutUseCase';
-import { InMemoryAbandonedCheckoutRecoveryRepository } from '../data_layer/AbandonedCheckoutRecoveryRepository';
+import type { Knex } from 'knex';
+import { createUnsubscribeDatabase } from '../test/fakes/unsubscribeDatabase';
+import { AbandonedCheckoutRecoveryRepository } from '../data_layer/AbandonedCheckoutRecoveryRepository';
 import type { EventsSink } from '../services/events/EventsSink';
 
 const TOKEN = 'f4b3a070-1f2e-4c3d-9a8b-7c6d5e4f3a2b';
@@ -18,24 +20,36 @@ function makeReq(token?: unknown): Request {
 }
 
 describe('ResumeCheckoutController', () => {
-  let repo: InMemoryAbandonedCheckoutRecoveryRepository;
+  let database: Knex;
   let controller: ResumeCheckoutController;
   let eventsSink: Mocked<Pick<EventsSink, 'record'>>;
 
-  beforeEach(() => {
-    repo = new InMemoryAbandonedCheckoutRecoveryRepository();
+  const storeRecovery = (url: string | null, expiresAt: Date | null) =>
+    database('abandoned_checkout_recovery_emails').insert({
+      session_id: 'cs_1',
+      user_email: 'alice@example.com',
+      token: TOKEN,
+      recovery_url: url,
+      recovery_url_expires_at: expiresAt,
+    });
+
+  beforeEach(async () => {
+    database = await createUnsubscribeDatabase();
     eventsSink = { record: vi.fn() };
     controller = new ResumeCheckoutController(
-      new ResumeAbandonedCheckoutUseCase(repo),
+      new ResumeAbandonedCheckoutUseCase(
+        new AbandonedCheckoutRecoveryRepository(database)
+      ),
       eventsSink
     );
   });
 
+  afterEach(async () => {
+    await database.destroy();
+  });
+
   it('302s to the Stripe recovery URL for a valid token', async () => {
-    await repo.claimSession('cs_1', 'alice@example.com', TOKEN, {
-      url: STRIPE_URL,
-      expiresAt: FUTURE,
-    });
+    await storeRecovery(STRIPE_URL, FUTURE);
     const res = makeRes();
 
     await controller.resume(makeReq(TOKEN), res as unknown as Response);
@@ -60,10 +74,7 @@ describe('ResumeCheckoutController', () => {
   });
 
   it('records an email_clicked event with resumed true on success', async () => {
-    await repo.claimSession('cs_1', 'alice@example.com', TOKEN, {
-      url: STRIPE_URL,
-      expiresAt: FUTURE,
-    });
+    await storeRecovery(STRIPE_URL, FUTURE);
 
     await controller.resume(makeReq(TOKEN), makeRes() as unknown as Response);
 

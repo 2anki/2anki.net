@@ -83,31 +83,9 @@ vi.mock('../data_layer/DeveloperSubscriptionsRepository', () => ({
   }),
 }));
 
-const mockClaimSession = vi.fn().mockResolvedValue(true);
-const mockIsMarketingOptedOut = vi.fn().mockResolvedValue(false);
-const mockHasLifetimeOrActiveSubscription = vi.fn().mockResolvedValue(false);
-const mockHasSendSince = vi.fn().mockResolvedValue(false);
-const mockReleaseSession = vi.fn().mockResolvedValue(undefined);
-vi.mock('../data_layer/AbandonedCheckoutRecoveryRepository', () => ({
-  __esModule: true,
-  default: vi.fn().mockImplementation(function () {
-    return {
-      claimSession: mockClaimSession,
-      isMarketingOptedOut: mockIsMarketingOptedOut,
-      hasLifetimeOrActiveSubscription: mockHasLifetimeOrActiveSubscription,
-      hasSendSince: mockHasSendSince,
-      releaseSession: mockReleaseSession,
-    };
-  }),
-}));
-
-const mockSendAbandonedCheckoutRecoveryEmail = vi
-  .fn()
-  .mockResolvedValue({ suppressed: false });
 const mockSendAnonymousPassClaimEmail = vi.fn().mockResolvedValue(undefined);
 vi.mock('../services/EmailService/EmailService', () => ({
   getDefaultEmailService: vi.fn().mockReturnValue({
-    sendAbandonedCheckoutRecoveryEmail: mockSendAbandonedCheckoutRecoveryEmail,
     sendConversionEmail: vi.fn(),
     sendConversionLinkEmail: vi.fn(),
     sendContactEmail: vi.fn(),
@@ -2012,7 +1990,6 @@ describe('WebhookRouter — checkout.session.expired', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
-    mockClaimSession.mockResolvedValue(true);
   });
 
   function postWebhook() {
@@ -2026,220 +2003,15 @@ describe('WebhookRouter — checkout.session.expired', () => {
     });
   }
 
-  it('sends recovery email when session has customer_details.email and claim wins', async () => {
+  it('acknowledges an expired session with a buyer address and a recovery link, and only records it', async () => {
     mockWebhookEvent = {
       type: 'checkout.session.expired',
       data: {
         object: {
           id: 'cs_expired_abc',
+          mode: 'payment',
           customer_details: { email: 'buyer@example.com' },
-        },
-      },
-    };
-
-    const res = await postWebhook();
-    expect(res.status).toBe(200);
-    expect(mockClaimSession).toHaveBeenCalledWith(
-      'cs_expired_abc',
-      'buyer@example.com',
-      expect.any(String),
-      null
-    );
-    expect(mockSendAbandonedCheckoutRecoveryEmail).toHaveBeenCalledWith(
-      'buyer@example.com',
-      expect.any(String)
-    );
-  });
-
-  it.each<[string, Record<string, string> | null]>([
-    ['a subscription checkout', { plan: 'unlimited', interval: 'month' }],
-    ['a credit pack', { credit_pack: '1', user_id: '42' }],
-    ['an anonymous pass', { pass_kind: '24h', pass_anonymous: '1' }],
-    ['a Day Pass', { pass_kind: '24h', user_id: '42' }],
-    ['a Week Pass', { pass_kind: '7d', user_id: '42' }],
-    [
-      'a leftover Day Pass credit',
-      { pass_kind: '120d', user_id: '42', day_pass_credit: '1' },
-    ],
-    ['no metadata at all', null],
-  ])(
-    'still sends the recovery email when %s checkout expires',
-    async (_label, metadata) => {
-      mockWebhookEvent = {
-        type: 'checkout.session.expired',
-        data: {
-          object: {
-            id: 'cs_expired_other',
-            customer_details: { email: 'buyer@example.com' },
-            metadata,
-          },
-        },
-      };
-
-      const res = await postWebhook();
-
-      expect(res.status).toBe(200);
-      expect(mockClaimSession).toHaveBeenCalledWith(
-        'cs_expired_other',
-        'buyer@example.com',
-        expect.any(String),
-        null
-      );
-      expect(mockSendAbandonedCheckoutRecoveryEmail).toHaveBeenCalledWith(
-        'buyer@example.com',
-        expect.any(String)
-      );
-    }
-  );
-
-  it('still sends the recovery email when an ordinary pass checkout expires', async () => {
-    mockWebhookEvent = {
-      type: 'checkout.session.expired',
-      data: {
-        object: {
-          id: 'cs_expired_pass',
-          customer_details: { email: 'buyer@example.com' },
-          metadata: { pass_kind: '120d', user_id: '42' },
-        },
-      },
-    };
-
-    const res = await postWebhook();
-
-    expect(res.status).toBe(200);
-    expect(mockSendAbandonedCheckoutRecoveryEmail).toHaveBeenCalledWith(
-      'buyer@example.com',
-      expect.any(String)
-    );
-  });
-
-  describe('a signed-in buyer who already holds a pass', () => {
-    const markedPassCheckout = {
-      pass_kind: '7d',
-      user_id: '42',
-      pass_buyer_authenticated: '1',
-    };
-
-    beforeEach(() => {
-      inMemoryRepo.clear();
-      inMemoryRepo.seed({
-        user_id: 42,
-        kind: '7d',
-        expires_at: new Date(Date.now() + 48 * 60 * 60 * 1000),
-        stripe_payment_intent_id: 'pi_active_holder',
-      });
-      mockGetById.mockImplementation(async (id: string) =>
-        id === '42' ? { id: 42, email: 'holder@example.com' } : undefined
-      );
-    });
-
-    afterEach(() => {
-      inMemoryRepo.clear();
-      mockGetById.mockReset();
-      mockGetById.mockResolvedValue(undefined);
-    });
-
-    function expire(
-      metadata: Record<string, string> | null,
-      email = 'holder@example.com'
-    ) {
-      mockWebhookEvent = {
-        type: 'checkout.session.expired',
-        data: {
-          object: {
-            id: 'cs_expired_holder',
-            customer_details: { email },
-            metadata,
-          },
-        },
-      };
-      return postWebhook();
-    }
-
-    it('does not send the recovery email for a marked pass checkout whose account holds an active pass', async () => {
-      const res = await expire(markedPassCheckout);
-
-      expect(res.status).toBe(200);
-      expect(mockGetById).toHaveBeenCalledWith('42');
-      expect(mockClaimSession).not.toHaveBeenCalled();
-      expect(mockSendAbandonedCheckoutRecoveryEmail).not.toHaveBeenCalled();
-    });
-
-    it('records the skipped recovery email for the active pass holder', async () => {
-      await expire(markedPassCheckout);
-
-      expect(checkoutExpiredProps()).toEqual([
-        {
-          kind: 'pass',
-          pass_kind: '7d',
-          buyer_signed_in: true,
-          recovery: 'skipped',
-          skip_reason: 'active_pass',
-        },
-      ]);
-    });
-
-    it.each<[string, Record<string, string> | null]>([
-      ['the session is unmarked', { pass_kind: '7d', user_id: '42' }],
-      ['the session is anonymous', { pass_kind: '24h', pass_anonymous: '1' }],
-      [
-        'the session is a credit pack',
-        { credit_pack: '1', user_id: '42', pass_buyer_authenticated: '1' },
-      ],
-      ['the session has no metadata', null],
-    ])('still sends when %s', async (_label, metadata) => {
-      const res = await expire(metadata);
-
-      expect(res.status).toBe(200);
-      expect(mockSendAbandonedCheckoutRecoveryEmail).toHaveBeenCalledWith(
-        'holder@example.com',
-        expect.any(String)
-      );
-    });
-
-    it('still sends when the recipient is not the account email', async () => {
-      const res = await expire(markedPassCheckout, 'other@example.com');
-
-      expect(res.status).toBe(200);
-      expect(mockSendAbandonedCheckoutRecoveryEmail).toHaveBeenCalledWith(
-        'other@example.com',
-        expect.any(String)
-      );
-    });
-
-    it('still sends when the pass was refunded', async () => {
-      await inMemoryRepo.endByPaymentIntentId('pi_active_holder', new Date());
-
-      const res = await expire(markedPassCheckout);
-
-      expect(res.status).toBe(200);
-      expect(mockSendAbandonedCheckoutRecoveryEmail).toHaveBeenCalledWith(
-        'holder@example.com',
-        expect.any(String)
-      );
-    });
-
-    it('still sends when the account lookup fails', async () => {
-      vi.spyOn(console, 'warn').mockImplementation(() => {});
-      mockGetById.mockRejectedValueOnce(new Error('db down'));
-
-      const res = await expire(markedPassCheckout);
-
-      expect(res.status).toBe(200);
-      expect(mockSendAbandonedCheckoutRecoveryEmail).toHaveBeenCalledWith(
-        'holder@example.com',
-        expect.any(String)
-      );
-    });
-  });
-
-  it('passes the Stripe recovery URL and expiry through to the claim', async () => {
-    mockWebhookEvent = {
-      type: 'checkout.session.expired',
-      data: {
-        object: {
-          id: 'cs_expired_recovery',
-          customer_details: { email: 'buyer@example.com' },
+          metadata: { pass_kind: '7d', user_id: '42' },
           after_expiration: {
             recovery: {
               enabled: true,
@@ -2252,87 +2024,15 @@ describe('WebhookRouter — checkout.session.expired', () => {
     };
 
     const res = await postWebhook();
+
     expect(res.status).toBe(200);
-    expect(mockClaimSession).toHaveBeenCalledWith(
-      'cs_expired_recovery',
-      'buyer@example.com',
-      expect.any(String),
+    expect(mockSinkRecord.mock.calls.map(([row]) => row)).toEqual([
       {
-        url: 'https://buy.stripe.com/r/live_abc123',
-        expiresAt: new Date(1781913600 * 1000),
-      }
-    );
-  });
-
-  it('passes a null recovery when Stripe omits the recovery URL', async () => {
-    mockWebhookEvent = {
-      type: 'checkout.session.expired',
-      data: {
-        object: {
-          id: 'cs_expired_no_url',
-          customer_details: { email: 'buyer@example.com' },
-          after_expiration: {
-            recovery: { enabled: true, url: null, expires_at: null },
-          },
-        },
+        name: 'checkout_expired',
+        props: { kind: 'pass', pass_kind: '7d', buyer_signed_in: false },
       },
-    };
-
-    const res = await postWebhook();
-    expect(res.status).toBe(200);
-    expect(mockClaimSession).toHaveBeenCalledWith(
-      'cs_expired_no_url',
-      'buyer@example.com',
-      expect.any(String),
-      null
-    );
-  });
-
-  it('does not send email when claim is a no-op (duplicate delivery)', async () => {
-    mockClaimSession.mockResolvedValue(false);
-    mockWebhookEvent = {
-      type: 'checkout.session.expired',
-      data: {
-        object: {
-          id: 'cs_expired_dup',
-          customer_details: { email: 'buyer@example.com' },
-        },
-      },
-    };
-
-    const res = await postWebhook();
-    expect(res.status).toBe(200);
-    expect(mockClaimSession).toHaveBeenCalledWith(
-      'cs_expired_dup',
-      'buyer@example.com',
-      expect.any(String),
-      null
-    );
-    expect(mockSendAbandonedCheckoutRecoveryEmail).not.toHaveBeenCalled();
-  });
-
-  it('skips with warn log when session has no email', async () => {
-    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
-    mockWebhookEvent = {
-      type: 'checkout.session.expired',
-      data: {
-        object: {
-          id: 'cs_expired_noemail',
-          customer_details: null,
-          customer_email: null,
-        },
-      },
-    };
-
-    const res = await postWebhook();
-    expect(res.status).toBe(200);
-    expect(mockClaimSession).not.toHaveBeenCalled();
-    expect(mockSendAbandonedCheckoutRecoveryEmail).not.toHaveBeenCalled();
-    expect(warnSpy).toHaveBeenCalledWith(
-      'checkout.session.expired.no_email',
-      expect.objectContaining({ session_id_hash: expect.any(String) })
-    );
-    warnSpy.mockRestore();
+    ]);
+    expect(mockGetById).not.toHaveBeenCalled();
   });
 
   it('returns 401 when Stripe signature verification fails', async () => {
@@ -2351,8 +2051,7 @@ describe('WebhookRouter — checkout.session.expired', () => {
 
     const res = await postWebhook();
     expect(res.status).toBe(401);
-    expect(mockClaimSession).not.toHaveBeenCalled();
-    expect(mockSendAbandonedCheckoutRecoveryEmail).not.toHaveBeenCalled();
+    expect(checkoutExpiredProps()).toEqual([]);
   });
 
   describe('the checkout_expired event', () => {
@@ -2416,96 +2115,14 @@ describe('WebhookRouter — checkout.session.expired', () => {
         { mode: 'payment', metadata: null },
         { kind: 'unknown', pass_kind: null, buyer_signed_in: false },
       ],
-    ])(
-      'records one event for %s whose recovery email sent',
-      async (_label, object, expected) => {
-        const res = await expireSession(object);
-
-        expect(res.status).toBe(200);
-        expect(checkoutExpiredProps()).toEqual([
-          { ...expected, recovery: 'sent', skip_reason: null },
-        ]);
-      }
-    );
-
-    it('records the skip when the claim was already taken', async () => {
-      mockClaimSession.mockResolvedValue(false);
-
-      const res = await expireSession({
-        mode: 'payment',
-        metadata: { pass_kind: '24h', pass_anonymous: '1' },
-      });
+    ])('records one event for %s', async (_label, object, expected) => {
+      const res = await expireSession(object);
 
       expect(res.status).toBe(200);
-      expect(checkoutExpiredProps()).toEqual([
-        {
-          kind: 'pass',
-          pass_kind: '24h',
-          buyer_signed_in: false,
-          recovery: 'skipped',
-          skip_reason: 'already_claimed',
-        },
-      ]);
+      expect(checkoutExpiredProps()).toEqual([expected]);
     });
 
-    it('records a Stripe redelivery after a sent email as recently_sent and sends once', async () => {
-      mockSendAbandonedCheckoutRecoveryEmail.mockClear();
-      const session = {
-        mode: 'payment',
-        metadata: { pass_kind: '24h', pass_anonymous: '1' },
-      };
-
-      const first = await expireSession(session);
-      mockHasSendSince.mockResolvedValueOnce(true);
-      const redelivered = await expireSession(session);
-
-      expect([first.status, redelivered.status]).toEqual([200, 200]);
-      expect(mockSendAbandonedCheckoutRecoveryEmail).toHaveBeenCalledTimes(1);
-      expect(checkoutExpiredProps()).toEqual([
-        {
-          kind: 'pass',
-          pass_kind: '24h',
-          buyer_signed_in: false,
-          recovery: 'sent',
-          skip_reason: null,
-        },
-        {
-          kind: 'pass',
-          pass_kind: '24h',
-          buyer_signed_in: false,
-          recovery: 'skipped',
-          skip_reason: 'recently_sent',
-        },
-      ]);
-    });
-
-    it('records the skip when the recovery email is suppressed', async () => {
-      vi.spyOn(console, 'info').mockImplementation(() => {});
-      mockSendAbandonedCheckoutRecoveryEmail.mockResolvedValueOnce({
-        suppressed: true,
-      });
-
-      const res = await expireSession({
-        mode: 'subscription',
-        metadata: { user_id: '42', interval: 'month' },
-      });
-
-      expect(res.status).toBe(200);
-      expect(mockReleaseSession).toHaveBeenCalledWith('cs_expired_event');
-      expect(checkoutExpiredProps()).toEqual([
-        {
-          kind: 'subscription',
-          pass_kind: null,
-          buyer_signed_in: true,
-          recovery: 'skipped',
-          skip_reason: 'suppressed',
-        },
-      ]);
-    });
-
-    it('records the skip when the session has no email', async () => {
-      vi.spyOn(console, 'warn').mockImplementation(() => {});
-
+    it('records a session that has no email', async () => {
       const res = await expireSession({
         mode: 'subscription',
         customer_details: null,
@@ -2515,17 +2132,11 @@ describe('WebhookRouter — checkout.session.expired', () => {
 
       expect(res.status).toBe(200);
       expect(checkoutExpiredProps()).toEqual([
-        {
-          kind: 'subscription',
-          pass_kind: null,
-          buyer_signed_in: true,
-          recovery: 'skipped',
-          skip_reason: 'no_email',
-        },
+        { kind: 'subscription', pass_kind: null, buyer_signed_in: true },
       ]);
     });
 
-    it('still answers 200 and sends the recovery email when the event write throws', async () => {
+    it('still answers 200 when the event write throws', async () => {
       const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
       mockSinkRecord.mockImplementation((row: { name: string }) => {
         if (row.name === 'checkout_expired') {
@@ -2539,51 +2150,11 @@ describe('WebhookRouter — checkout.session.expired', () => {
       });
 
       expect(res.status).toBe(200);
-      expect(mockSendAbandonedCheckoutRecoveryEmail).toHaveBeenCalledWith(
-        'buyer@example.com',
-        expect.any(String)
-      );
       expect(warn).toHaveBeenCalledWith(
         'checkout.session.expired.event_failed',
         { error: 'TypeError' }
       );
     });
-
-    it('records no event when the recovery step fails, so the Stripe retry records it', async () => {
-      vi.spyOn(console, 'error').mockImplementation(() => {});
-      mockIsMarketingOptedOut.mockRejectedValueOnce(new Error('db down'));
-
-      const res = await expireSession({ mode: 'payment', metadata: null });
-
-      expect(res.status).toBe(500);
-      expect(checkoutExpiredProps()).toEqual([]);
-    });
-  });
-
-  it('uses customer_email as fallback when customer_details.email is absent', async () => {
-    mockWebhookEvent = {
-      type: 'checkout.session.expired',
-      data: {
-        object: {
-          id: 'cs_expired_fallback',
-          customer_details: null,
-          customer_email: 'fallback@example.com',
-        },
-      },
-    };
-
-    const res = await postWebhook();
-    expect(res.status).toBe(200);
-    expect(mockClaimSession).toHaveBeenCalledWith(
-      'cs_expired_fallback',
-      'fallback@example.com',
-      expect.any(String),
-      null
-    );
-    expect(mockSendAbandonedCheckoutRecoveryEmail).toHaveBeenCalledWith(
-      'fallback@example.com',
-      expect.any(String)
-    );
   });
 });
 

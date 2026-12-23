@@ -38,9 +38,6 @@ function makeEmailService(
     sendInactivityWarningEmail: vi
       .fn()
       .mockResolvedValue({ suppressed: false }),
-    sendAbandonedCheckoutRecoveryEmail: vi
-      .fn()
-      .mockResolvedValue({ suppressed: false }),
     sendPassEndingEmail: vi.fn().mockResolvedValue(undefined),
     sendSemesterPassEndingEmail: vi.fn().mockResolvedValue(undefined),
     sendSemesterRenewalEmail: vi.fn().mockResolvedValue(undefined),

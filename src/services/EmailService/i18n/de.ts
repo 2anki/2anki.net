@@ -56,16 +56,6 @@ export const de: DeepPartial<EmailStrings> = {
       'Wenn du das Konto nicht mehr brauchst, musst du nichts tun. Bei Fragen antworte einfach auf diese E-Mail.',
     signoff: 'Das 2anki-Team',
   },
-  abandonedCheckout: {
-    subject: 'Dein Bezahlvorgang bei 2anki ist nicht abgeschlossen',
-    title: 'Dein Bezahlvorgang ist nicht abgeschlossen',
-    bodyStarted:
-      'Du hast den Bezahlvorgang bei 2anki begonnen, aber nicht abgeschlossen. Dafür wurde dir nichts berechnet, und es wurde weder ein Abo noch ein Pass gestartet.',
-    bodySnag:
-      'Die meisten, die hier aufhören, sind beim Bezahlen auf ein Problem gestoßen, nicht auf einen Sinneswandel. Wenn etwas nicht funktioniert hat oder du eine Frage hast, antworte auf diese E-Mail. Alexander liest jede einzelne.',
-    cta: 'Zurück zum Bezahlvorgang',
-    signoff: 'Das 2anki-Team',
-  },
   passEnding: {
     subject: 'Dein {{passLabel}} endet morgen',
     title: 'Dein {{passLabel}} endet morgen',

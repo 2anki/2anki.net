@@ -1,5 +1,4 @@
 import type { EventsSink } from '../../services/events/EventsSink';
-import type { CheckoutRecoveryOutcome } from '../ops/SendAbandonedCheckoutRecoveryOnExpiryUseCase';
 import { errorName } from '../../lib/log/errorName';
 
 type CheckoutExpiredKind = 'pass' | 'subscription' | 'credit_pack' | 'unknown';
@@ -36,9 +35,8 @@ export class RecordCheckoutExpiredUseCase {
   execute(input: {
     metadata: Record<string, string> | null;
     mode: string | null;
-    outcome: CheckoutRecoveryOutcome;
   }): void {
-    const { metadata, mode, outcome } = input;
+    const { metadata, mode } = input;
     const kind = kindOf(metadata, mode);
     const passKind =
       kind === 'pass' && metadata?.pass_kind != null
@@ -51,9 +49,6 @@ export class RecordCheckoutExpiredUseCase {
           kind,
           pass_kind: passKind,
           buyer_signed_in: buyerSignedIn(kind, metadata),
-          recovery: outcome.recovery,
-          skip_reason:
-            outcome.recovery === 'skipped' ? outcome.skipReason : null,
         },
       });
     } catch (error) {

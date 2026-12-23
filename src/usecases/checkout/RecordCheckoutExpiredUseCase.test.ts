@@ -6,8 +6,6 @@ function makeEventsSink(): Mocked<Pick<EventsSink, 'record'>> {
   return { record: vi.fn() };
 }
 
-const SENT = { recovery: 'sent' } as const;
-
 describe('RecordCheckoutExpiredUseCase', () => {
   afterEach(() => {
     vi.restoreAllMocks();
@@ -74,7 +72,6 @@ describe('RecordCheckoutExpiredUseCase', () => {
       new RecordCheckoutExpiredUseCase(eventsSink).execute({
         metadata,
         mode,
-        outcome: SENT,
       });
 
       expect(eventsSink.record).toHaveBeenCalledTimes(1);
@@ -123,7 +120,6 @@ describe('RecordCheckoutExpiredUseCase', () => {
     new RecordCheckoutExpiredUseCase(eventsSink).execute({
       metadata,
       mode,
-      outcome: SENT,
     });
 
     expect(eventsSink.record).toHaveBeenCalledWith({
@@ -132,13 +128,12 @@ describe('RecordCheckoutExpiredUseCase', () => {
     });
   });
 
-  it('records a sent recovery email with no skip reason', () => {
+  it('records only the checkout kind and whether the buyer was signed in', () => {
     const eventsSink = makeEventsSink();
 
     new RecordCheckoutExpiredUseCase(eventsSink).execute({
       metadata: { pass_kind: '24h', pass_anonymous: '1' },
       mode: 'payment',
-      outcome: SENT,
     });
 
     expect(eventsSink.record).toHaveBeenCalledWith({
@@ -147,33 +142,6 @@ describe('RecordCheckoutExpiredUseCase', () => {
         kind: 'pass',
         pass_kind: '24h',
         buyer_signed_in: false,
-        recovery: 'sent',
-        skip_reason: null,
-      },
-    });
-  });
-
-  it('records a skipped recovery email with its reason', () => {
-    const eventsSink = makeEventsSink();
-
-    new RecordCheckoutExpiredUseCase(eventsSink).execute({
-      metadata: {
-        pass_kind: '7d',
-        user_id: '42',
-        pass_buyer_authenticated: '1',
-      },
-      mode: 'payment',
-      outcome: { recovery: 'skipped', skipReason: 'active_pass' },
-    });
-
-    expect(eventsSink.record).toHaveBeenCalledWith({
-      name: 'checkout_expired',
-      props: {
-        kind: 'pass',
-        pass_kind: '7d',
-        buyer_signed_in: true,
-        recovery: 'skipped',
-        skip_reason: 'active_pass',
       },
     });
   });
@@ -191,7 +159,6 @@ describe('RecordCheckoutExpiredUseCase', () => {
         gclid: 'click-abc',
       },
       mode: 'payment',
-      outcome: SENT,
     });
 
     const [row] = eventsSink.record.mock.calls[0];
@@ -200,8 +167,6 @@ describe('RecordCheckoutExpiredUseCase', () => {
       'buyer_signed_in',
       'kind',
       'pass_kind',
-      'recovery',
-      'skip_reason',
     ]);
   });
 
@@ -216,7 +181,6 @@ describe('RecordCheckoutExpiredUseCase', () => {
       new RecordCheckoutExpiredUseCase(eventsSink).execute({
         metadata: { pass_kind: '24h', user_id: '42' },
         mode: 'payment',
-        outcome: SENT,
       })
     ).not.toThrow();
     expect(warn).toHaveBeenCalledWith('checkout.session.expired.event_failed', {

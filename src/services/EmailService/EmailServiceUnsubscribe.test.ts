@@ -95,19 +95,4 @@ describe('commercial email unsubscribe links', () => {
     expect(html).not.toContain('{{');
     expect(html).toContain("Don't want emails like this? Unsubscribe");
   });
-
-  it('abandoned-checkout-recovery email contains a resolved unsubscribe URL', async () => {
-    const service = getDefaultEmailService();
-    await service.sendAbandonedCheckoutRecoveryEmail(
-      'carol@example.com',
-      'tok-checkout'
-    );
-
-    const { html } = lastMessage();
-    expect(html).toContain(
-      'href="https://2anki.net/unsubscribe?uid=tok-checkout"'
-    );
-    expect(html).not.toContain('{{unsubscribeUrl}}');
-    expect(html).toContain("Don't want emails like this? Unsubscribe");
-  });
 });

@@ -1,6 +1,8 @@
 import { vi } from 'vitest';
 import { ResumeAbandonedCheckoutUseCase } from './ResumeAbandonedCheckoutUseCase';
-import { InMemoryAbandonedCheckoutRecoveryRepository } from '../../data_layer/AbandonedCheckoutRecoveryRepository';
+import type { Knex } from 'knex';
+import { createUnsubscribeDatabase } from '../../test/fakes/unsubscribeDatabase';
+import { AbandonedCheckoutRecoveryRepository } from '../../data_layer/AbandonedCheckoutRecoveryRepository';
 
 const TOKEN = 'f4b3a070-1f2e-4c3d-9a8b-7c6d5e4f3a2b';
 const STRIPE_URL = 'https://buy.stripe.com/r/live_abc123';
@@ -9,19 +11,31 @@ const FUTURE = new Date('2026-07-05T12:00:00Z');
 const PAST = new Date('2026-06-01T12:00:00Z');
 
 describe('ResumeAbandonedCheckoutUseCase', () => {
-  let repo: InMemoryAbandonedCheckoutRecoveryRepository;
+  let database: Knex;
+  let repo: AbandonedCheckoutRecoveryRepository;
   let useCase: ResumeAbandonedCheckoutUseCase;
 
-  beforeEach(() => {
-    repo = new InMemoryAbandonedCheckoutRecoveryRepository();
+  const storeRecovery = (url: string | null, expiresAt: Date | null) =>
+    database('abandoned_checkout_recovery_emails').insert({
+      session_id: 'cs_1',
+      user_email: 'alice@example.com',
+      token: TOKEN,
+      recovery_url: url,
+      recovery_url_expires_at: expiresAt,
+    });
+
+  beforeEach(async () => {
+    database = await createUnsubscribeDatabase();
+    repo = new AbandonedCheckoutRecoveryRepository(database);
     useCase = new ResumeAbandonedCheckoutUseCase(repo);
   });
 
+  afterEach(async () => {
+    await database.destroy();
+  });
+
   it('returns the Stripe recovery URL for a valid unexpired token', async () => {
-    await repo.claimSession('cs_1', 'alice@example.com', TOKEN, {
-      url: STRIPE_URL,
-      expiresAt: FUTURE,
-    });
+    await storeRecovery(STRIPE_URL, FUTURE);
 
     const result = await useCase.execute(TOKEN, NOW);
 
@@ -29,10 +43,7 @@ describe('ResumeAbandonedCheckoutUseCase', () => {
   });
 
   it('falls back to pricing when the recovery URL has expired', async () => {
-    await repo.claimSession('cs_1', 'alice@example.com', TOKEN, {
-      url: STRIPE_URL,
-      expiresAt: PAST,
-    });
+    await storeRecovery(STRIPE_URL, PAST);
 
     const result = await useCase.execute(TOKEN, NOW);
 
@@ -40,10 +51,7 @@ describe('ResumeAbandonedCheckoutUseCase', () => {
   });
 
   it('treats a missing expiry as still valid', async () => {
-    await repo.claimSession('cs_1', 'alice@example.com', TOKEN, {
-      url: STRIPE_URL,
-      expiresAt: null,
-    });
+    await storeRecovery(STRIPE_URL, null);
 
     const result = await useCase.execute(TOKEN, NOW);
 
@@ -57,7 +65,7 @@ describe('ResumeAbandonedCheckoutUseCase', () => {
   });
 
   it('falls back when the token row has no recovery URL (bulk send)', async () => {
-    await repo.recordEmailSend('alice@example.com', TOKEN);
+    await storeRecovery(null, null);
 
     const result = await useCase.execute(TOKEN, NOW);
 
@@ -89,10 +97,7 @@ describe('ResumeAbandonedCheckoutUseCase', () => {
     ['stripe.com in path only', 'https://evil.example.com/stripe.com'],
     ['not a URL', 'javascript:alert(1)'],
   ])('falls back when the stored URL is %s', async (_label, url) => {
-    await repo.claimSession('cs_1', 'alice@example.com', TOKEN, {
-      url,
-      expiresAt: FUTURE,
-    });
+    await storeRecovery(url, FUTURE);
 
     const result = await useCase.execute(TOKEN, NOW);
 
@@ -100,10 +105,10 @@ describe('ResumeAbandonedCheckoutUseCase', () => {
   });
 
   it('accepts checkout.stripe.com as a recovery host', async () => {
-    await repo.claimSession('cs_1', 'alice@example.com', TOKEN, {
-      url: 'https://checkout.stripe.com/c/pay/recovered_abc',
-      expiresAt: FUTURE,
-    });
+    await storeRecovery(
+      'https://checkout.stripe.com/c/pay/recovered_abc',
+      FUTURE
+    );
 
     const result = await useCase.execute(TOKEN, NOW);
 

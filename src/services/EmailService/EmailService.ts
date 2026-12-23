@@ -4,7 +4,6 @@ import * as path from 'path';
 import type { Knex } from 'knex';
 
 import {
-  ABANDONED_CHECKOUT_RECOVERY_TEMPLATE,
   AI_GIFT_REMINDER_TEMPLATE,
   CONVERT_LINK_TEMPLATE,
   CONVERT_TEMPLATE,
@@ -132,10 +131,6 @@ export interface IEmailService {
     token: string,
     deletesOn: Date,
     lastConversion?: { deckName: string } | null
-  ): Promise<CampaignSendResult>;
-  sendAbandonedCheckoutRecoveryEmail(
-    to: string,
-    token: string
   ): Promise<CampaignSendResult>;
   sendPassEndingEmail(
     to: string,
@@ -706,59 +701,6 @@ export class EmailService implements IEmailService, AiGiftReminderMailer {
     } catch (error) {
       console.error(
         `Failed to send inactivity warning to ${emailHash(to)}:`,
-        error
-      );
-      throw error;
-    }
-  }
-
-  async sendAbandonedCheckoutRecoveryEmail(
-    to: string,
-    token: string
-  ): Promise<CampaignSendResult> {
-    const domain = process.env.DOMAIN ?? 'https://2anki.net';
-    const link = `${domain}/checkout/resume?token=${encodeURIComponent(token)}`;
-    const unsubscribeUrl = `${domain}/unsubscribe?uid=${token}`;
-    if (
-      await this.optedOutOfCampaigns(
-        to,
-        EMAIL_CATEGORIES.abandonedCheckoutRecovery
-      )
-    ) {
-      return { suppressed: true };
-    }
-    const strings = getEmailStrings(await this.resolveLanguage(to));
-    const copy = strings.abandonedCheckout;
-    const markup = ABANDONED_CHECKOUT_RECOVERY_TEMPLATE.replace(
-      '{{title}}',
-      copy.title
-    )
-      .replace('{{bodyStarted}}', copy.bodyStarted)
-      .replace('{{bodySnag}}', copy.bodySnag)
-      .replace('{{cta}}', copy.cta)
-      .replace('{{signoff}}', copy.signoff)
-      .replace('{{unsubscribe}}', strings.commercialShared.unsubscribe)
-      .replace('{{link}}', () => link)
-      .replace('{{unsubscribeUrl}}', unsubscribeUrl);
-    const text = htmlToPlainText(markup);
-    const msg = {
-      to,
-      headers: oneClickUnsubscribeHeaders(unsubscribeUrl),
-      from: this.defaultSender,
-      subject: copy.subject,
-      text,
-      html: markup,
-      replyTo: 'support@2anki.net',
-    };
-    try {
-      const delivered = await this.deliver(
-        msg,
-        EMAIL_CATEGORIES.abandonedCheckoutRecovery
-      );
-      return { suppressed: delivered == null };
-    } catch (error) {
-      console.error(
-        `Failed to send abandoned-checkout recovery to ${emailHash(to)}:`,
         error
       );
       throw error;
@@ -1640,14 +1582,6 @@ export class UnimplementedEmailService
     lastConversion?: { deckName: string } | null
   ): Promise<CampaignSendResult> {
     console.info('sendInactivityWarningEmail not handled');
-    return { suppressed: false };
-  }
-
-  async sendAbandonedCheckoutRecoveryEmail(
-    to: string,
-    token: string
-  ): Promise<CampaignSendResult> {
-    console.info('sendAbandonedCheckoutRecoveryEmail not handled');
     return { suppressed: false };
   }
 

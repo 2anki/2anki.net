@@ -247,60 +247,6 @@ describe('EmailService renders copy in the recipient language', () => {
     });
   });
 
-  describe('abandoned checkout recovery', () => {
-    it('renders German copy and keeps the unsubscribe footer for a de recipient', async () => {
-      await serviceFor('de').sendAbandonedCheckoutRecoveryEmail(
-        'de-user@example.com',
-        'tok-checkout'
-      );
-
-      const msg = lastMessage();
-      expect(msg.subject).toBe(
-        'Dein Bezahlvorgang bei 2anki ist nicht abgeschlossen'
-      );
-      expect(msg.html).toContain('Dafür wurde dir nichts berechnet');
-      expect(msg.html).toContain('weder ein Abo noch ein Pass gestartet');
-      expect(msg.html).toContain('Zurück zum Bezahlvorgang');
-      expect(msg.html).not.toContain('Pro-Abo');
-      expect(msg.html).toContain('Das 2anki-Team');
-      expect(msg.html).toContain('Keine E-Mails wie diese? Abmelden');
-      expect(msg.html).toContain(
-        'href="https://2anki.net/unsubscribe?uid=tok-checkout"'
-      );
-      expect(msg.html).toContain(
-        'https://2anki.net/checkout/resume?token=tok-checkout'
-      );
-      expect(msg.html).not.toContain('{{unsubscribeUrl}}');
-      expect(msg.html).not.toContain('{{link}}');
-    });
-
-    it('renders English copy for an unknown recipient', async () => {
-      await serviceFor(null).sendAbandonedCheckoutRecoveryEmail(
-        'unknown@example.com',
-        'tok-checkout2'
-      );
-
-      const msg = lastMessage();
-      expect(msg.subject).toBe("You didn't finish checking out on 2anki");
-      expect(msg.html).toContain("You weren't charged for this checkout");
-      expect(msg.html).toContain("it didn't start a subscription or a pass");
-      expect(msg.html).toContain('Return to checkout');
-      expect(msg.html).not.toContain('Pro subscription');
-      expect(msg.html).toContain("Don't want emails like this? Unsubscribe");
-    });
-
-    it('renders English copy for a recipient in a locale without email strings', async () => {
-      await serviceFor('fr').sendAbandonedCheckoutRecoveryEmail(
-        'fr-user@example.com',
-        'tok-checkout3'
-      );
-
-      const msg = lastMessage();
-      expect(msg.subject).toBe("You didn't finish checking out on 2anki");
-      expect(msg.html).toContain("You weren't charged for this checkout");
-    });
-  });
-
   describe('semester renewal', () => {
     it('renders German copy with the German end date and unsubscribe footer', async () => {
       await serviceFor('de').sendSemesterRenewalEmail(
