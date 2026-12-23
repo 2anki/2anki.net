@@ -2,6 +2,7 @@ import type { CheerioAPI } from 'cheerio';
 import type { Element } from 'domhandler';
 
 import sanitizeTags from '../anki/sanitizeTags';
+import type { SplitOrigins } from './splitMultiToggleLists';
 
 export type SectionTagMap = Map<Element, string[]>;
 
@@ -78,4 +79,34 @@ export function ancestorSectionTags(
       }
     });
   return [...new Set(collected)];
+}
+
+// A marker that sits beside the toggles of a list, not inside one, belongs to
+// every toggle of that list, also after the list was split into one per toggle.
+export function collectMarkersBesideToggles(
+  dom: CheerioAPI,
+  origins: SplitOrigins
+): SectionTagMap {
+  const tagsByOrigin: SectionTagMap = new Map();
+  dom('ul.toggle del').each((_i: number, elem: Element) => {
+    const list = nearestToggleOwner(dom, elem);
+    if (!list || dom(elem).parentsUntil(list).filter('details').length > 0) {
+      return;
+    }
+    const origin = origins.get(list) ?? list;
+    const tags = sanitizeTags(dom(elem).text().split(','));
+    tagsByOrigin.set(origin, [...(tagsByOrigin.get(origin) ?? []), ...tags]);
+  });
+
+  const tagsByList: SectionTagMap = new Map();
+  if (tagsByOrigin.size === 0) {
+    return tagsByList;
+  }
+  dom('ul.toggle').each((_i: number, list: Element) => {
+    const tags = tagsByOrigin.get(origins.get(list) ?? list);
+    if (tags != null) {
+      tagsByList.set(list, tags);
+    }
+  });
+  return tagsByList;
 }

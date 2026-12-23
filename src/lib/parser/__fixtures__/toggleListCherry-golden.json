@@ -1,0 +1,46 @@
+{
+  "one toggle per list": {
+    "count": 3,
+    "sha256": "8f9270d96c8e620f22de8295af6f0c56326def9ab397986e8838ed6a184930b7"
+  },
+  "nested bulleted lists beside a toggle": {
+    "count": 1,
+    "sha256": "187382fdf339a4b72dabe0d72c9b060372760d9b6c5b454c4140981d5cca361d"
+  },
+  "src/test/fixtures/Toggles test 2cd7ab29a11e80bea100ed002a880884.html": {
+    "count": 2,
+    "sha256": "af97390aa8d118720b3623e531339cc0dd172f587d69dcc03ea059ef81b2450d"
+  },
+  "src/test/fixtures/Nested Toggles.html": {
+    "count": 4,
+    "sha256": "34e779afbf55ef2df5a0994b047d1e7a4f18c2ef3738c50c93ff19074a519512"
+  },
+  "src/test/fixtures/nested-toggle-test.html": {
+    "count": 1,
+    "sha256": "3184cfaa78ca42ddfa48e5eea5ae2796993552ebea9c29ebe4bfe8b5a4a4ffa8"
+  },
+  "src/test/fixtures/notion-new-export-nested.html": {
+    "count": 1,
+    "sha256": "12c37a0123384ecbd504089bb9dddd96ce17a01f515f6bb02fee470aa7037711"
+  },
+  "src/test/fixtures/notion-toggle-under-bullet.html": {
+    "count": 2,
+    "sha256": "33ff247b1cfe85417e3543dd247beaed421760e67058efe3f9f209798afe379f"
+  },
+  "src/test/fixtures/toggle-with-bullets-and-nested-toggle.html": {
+    "count": 2,
+    "sha256": "0319e2d8700a3174faa70e1bd76e22093d29192e9c76d9dd035753975628074d"
+  },
+  "src/lib/parser/__fixtures__/notion-details-toggle-2026.html": {
+    "count": 1,
+    "sha256": "80afb6aa5eafacee1d41207beecc4f7df65ed71e80a8d08c109ac7c140c1ecbe"
+  },
+  "src/lib/parser/__fixtures__/notion-nested-toggle-2026-capitals.html": {
+    "count": 1,
+    "sha256": "862d60266a8878ff4e42eee3bc3a0c20e2dd4f5c9db0b28d1f384ac83b80880c"
+  },
+  "src/lib/parser/__fixtures__/notion-html-2024/index.html": {
+    "count": 3,
+    "sha256": "d313a5d50c7eefac188e2a4f6eb15794f3194695f8ece1bc19a3125e8eeba44d"
+  }
+}

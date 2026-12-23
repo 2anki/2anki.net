@@ -5,11 +5,18 @@ import { TOGGLE_TAGS } from './oneListPerToggle';
 
 type HoldsToggle = (item: Element) => boolean;
 
-export function splitMultiToggleLists(dom: CheerioAPI): void {
+// Each list a split made, and the list it came out of. A section marker in the
+// original applies to all of them.
+export type SplitOrigins = WeakMap<Element, Element>;
+
+export function splitMultiToggleLists(
+  dom: CheerioAPI,
+  origins: SplitOrigins = new WeakMap()
+): void {
   const outermostLists = dom('ul.toggle')
     .toArray()
     .filter((list) => dom(list).parents('details').length === 0);
-  splitLists(outermostLists, (item) =>
+  splitLists(outermostLists, origins, (item) =>
     item.children.some((child) => isElementNamed(child, 'details'))
   );
 }
@@ -17,16 +24,24 @@ export function splitMultiToggleLists(dom: CheerioAPI): void {
 // The first pass leaves the shapes that only show up once the toggles are
 // listed: numbered lists, lists with no toggle class, and items that keep
 // their toggle inside a div or another list. Returns whether it split any.
-export function splitListedToggleLists(lists: Element[]): boolean {
+export function splitListedToggleLists(
+  lists: Element[],
+  origins: SplitOrigins
+): boolean {
   return splitLists(
     lists.filter(
       (list) => isElementNamed(list, 'ul') || isElementNamed(list, 'ol')
     ),
+    origins,
     (item) => firstDescendantTag(item, TOGGLE_TAGS) != null
   );
 }
 
-function splitLists(lists: Element[], holdsToggle: HoldsToggle): boolean {
+function splitLists(
+  lists: Element[],
+  origins: SplitOrigins,
+  holdsToggle: HoldsToggle
+): boolean {
   const listsAfter = new Map<AnyNode, Element[]>();
   const parentsToRelink = new Set<ParentNode>();
 
@@ -35,6 +50,8 @@ function splitLists(lists: Element[], holdsToggle: HoldsToggle): boolean {
     if (newLists.length > 0 && list.parent != null) {
       listsAfter.set(list, newLists);
       parentsToRelink.add(list.parent);
+      const origin = origins.get(list) ?? list;
+      newLists.forEach((newList) => origins.set(newList, origin));
     }
   }
 
@@ -85,8 +102,15 @@ function splitToggleList(list: Element, holdsToggle: HoldsToggle): Element[] {
     list.children.filter((child) => !movedItems.has(child))
   );
 
+  let itemsBefore = groups[0].length;
   return groups.slice(1).map((itemsToMove) => {
     const newList = list.cloneNode(false);
+    if (list.name === 'ol' && list.attribs.reversed == null) {
+      // A split list inside an answer is still shown there, so it keeps counting.
+      const start = Number.parseInt(list.attribs.start ?? '1', 10) || 1;
+      newList.attribs.start = String(start + itemsBefore);
+    }
+    itemsBefore += itemsToMove.length;
     // Keeping the id would let the seenIds dedup in DeckParser drop the new cards.
     delete newList.attribs.id;
     setChildren(newList, itemsToMove);

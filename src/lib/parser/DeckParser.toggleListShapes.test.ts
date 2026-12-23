@@ -181,4 +181,140 @@ describe('one list holding several toggles, other shapes', () => {
     expect(cards[0].back).toContain('Answer 2');
     expect(cards[0].back).toContain('Answer 3');
   });
+
+  const marker = '<li><p><del>bio</del></p></li>';
+  const classItem = (n: number, body = '') =>
+    `<li><details class="toggle"><summary>🍒 Q${n}</summary><div class="indented"><p>Answer ${n}</p>${body}</div></details></li>`;
+  const sectionTags = { cherry: 'true', 'section-tags': 'true' };
+
+  it.each([
+    ['class toggles', marker + classItem(1) + classItem(2)],
+    [
+      'plain toggles',
+      marker + item(1).replace('Q1', '🍒 Q1') + item(2).replace('Q2', '🍒 Q2'),
+    ],
+    ['a marker between them', classItem(1) + marker + classItem(2)],
+  ])(
+    'gives a section marker beside the toggles to every card: %s',
+    async (_, items) => {
+      const cards = await cardsFor(
+        page(`<ul class="toggle">${items}</ul>`),
+        sectionTags
+      );
+
+      expect(titles(cards)).toEqual(['Q1', 'Q2']);
+      expect(cards.map((card) => card.tags)).toEqual([['bio'], ['bio']]);
+    }
+  );
+
+  it('does not spread a section marker inside one toggle to the others', async () => {
+    const cards = await cardsFor(
+      page(
+        `<ul class="toggle">${classItem(1, '<p><del>bio</del></p>')}${classItem(2)}</ul>`
+      ),
+      sectionTags
+    );
+
+    expect(cards.map((card) => card.tags)).toEqual([[], []]);
+  });
+
+  it('makes a card for the toggle under each bullet with page toggles', async () => {
+    const bullet = (n: number) =>
+      `<li>Point ${n}<ul class="toggle">${item(n)}</ul></li>`;
+    const cards = await cardsFor(
+      page(`<ul class="bulleted-list">${bullet(1)}${bullet(2)}</ul>`),
+      { all: 'false' }
+    );
+
+    expect(titles(cards)).toEqual(['Q1', 'Q2']);
+  });
+
+  it('gives a block id to the toggle that carries it, not to the first in the list', async () => {
+    const cards = await cardsFor(
+      page(
+        `<ul class="toggle"><li><div><details><summary>Q1</summary><p>Answer 1</p></details></div></li><li><details id="${ID(2)}"><summary>Q2</summary><p>Answer 2</p></details></li></ul>`
+      ),
+      { all: 'true' }
+    );
+
+    expect(titles(cards)).toEqual(['Q1', 'Q2']);
+    expect(cards.map((card) => card.notionId)).toEqual([undefined, ID(2)]);
+  });
+
+  it('counts every toggle of a numbered list toward the card limit', async () => {
+    const workspace = new Workspace(true, 'fs');
+    const parser = new DeckParser({
+      name: 'toggle.html',
+      settings: new CardOption({ cherry: 'false', all: 'true' }),
+      files: [
+        {
+          name: 'toggle.html',
+          contents: page(`<ol>${item(1)}${item(2)}${item(3)}</ol>`),
+        },
+      ],
+      noLimits: false,
+      cardLimit: 2,
+      workspace,
+    });
+    await parser.build(workspace);
+
+    expect(titles(parser.payload.flatMap((d) => d.cards))).toEqual([
+      'Q1',
+      'Q2',
+    ]);
+    expect(parser.cardsHeldBack).toBe(1);
+  });
+
+  const classToggleWithId = (n: number) =>
+    `<details class="toggle" id="${ID(n)}"><summary>🍒 Q${n}</summary><div class="indented"><p>Answer ${n}</p></div></details>`;
+
+  it.each([
+    [
+      'a second toggle in the same item',
+      `<ul class="toggle"><li>${classToggleWithId(1)}<details id="${ID(2)}"><summary>🍒 Q2</summary><p>Answer 2</p></details></li></ul>`,
+    ],
+    [
+      'the list around it',
+      `<ul class="toggle" id="${ID(9)}"><li>${classToggleWithId(1)}</li></ul>`,
+    ],
+  ])(
+    'gives a cherry-picked toggle its own block id, not the id of %s',
+    async (_, html) => {
+      const cards = await cardsFor(page(html), { cherry: 'true' });
+
+      expect(titles(cards)[0]).toBe('Q1');
+      expect(cards[0].notionId).toBe(ID(1));
+      expect(titles(cards).filter((title) => title === 'Q1')).toHaveLength(1);
+    }
+  );
+
+  it('gives a cherry-picked toggle with a toggle in its answer one card each, with their own answers', async () => {
+    const inner = classToggleWithId(2);
+    const cards = await cardsFor(
+      page(
+        `<ul class="toggle"><li>${classToggleWithId(1).replace('</p></div>', () => `</p>${inner}</div>`)}</li></ul>`
+      ),
+      { cherry: 'true' }
+    );
+
+    expect(titles(cards)).toEqual(['Q1', 'Q2']);
+    expect(cards.map((card) => card.notionId)).toEqual([ID(1), ID(2)]);
+    expect(cards[0].back).toContain('Answer 1');
+    expect(cards[1].back).toContain('Answer 2');
+  });
+
+  it('keeps the numbers of a numbered toggle list inside an answer under cherry-pick', async () => {
+    const nested = `<ol start="3">${item(2)}${item(3)}</ol>`;
+    const cards = await cardsFor(
+      page(
+        `<ul class="toggle">${item(1, nested).replace('Q1', '🍒 Q1')}</ul>`
+      ).replace('<ol', '<ol class="toggle"'),
+      { cherry: 'true', 'max-one-toggle-per-card': 'false' }
+    );
+
+    const back = cards[0].back;
+    expect(back.match(/<ol[^>]*start="(\d+)"/g)?.join(' ')).toMatch(
+      /start="3".*start="4"/
+    );
+  });
 });

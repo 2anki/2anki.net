@@ -101,10 +101,12 @@ import { oneListPerToggle } from './oneListPerToggle';
 import {
   splitListedToggleLists,
   splitMultiToggleLists,
+  type SplitOrigins,
 } from './splitMultiToggleLists';
 import {
   ancestorSectionTags,
   collectAndStripSectionMarkers,
+  collectMarkersBesideToggles,
   collectSectionMarkers,
   enclosingToggleSectionTags,
 } from './collectSectionTags';
@@ -329,6 +331,13 @@ export class DeckParser {
   private parsingInParts = false;
 
   private readonly classifiedCardCounts = new WeakMap<Deck, number>();
+
+  private readonly splitOrigins: SplitOrigins = new WeakMap();
+
+  private readonly sharedToggleBlockIds = new WeakMap<
+    Element,
+    string | undefined
+  >();
 
   private readonly embedSession = new EmbedFileSession();
 
@@ -2076,9 +2085,26 @@ export class DeckParser {
   // inside the synthetic wrapper. Only a Notion-shaped UUID may become card
   // identity: a user-authored id ("faq-1") repeated across toggles or uploads
   // would collide collection-wide in Anki and silently overwrite notes.
+  // Several listed elements can show one toggle. The id on the toggle itself
+  // wins, because an id around it can belong to the list or to a sibling toggle.
+  private blockIdAmong(
+    candidates: Element[],
+    toggle: Element
+  ): string | undefined {
+    const ownId = toggle.attribs.id;
+    if (ownId && DeckParser.NOTION_BLOCK_ID_PATTERN.test(ownId)) {
+      return ownId;
+    }
+    return candidates.map((list) => list.attribs.id).find(Boolean);
+  }
+
   private resolveToggleBlockId(
     parentUL: cheerio.Cheerio<Element>
   ): string | undefined {
+    const list = parentUL.get(0);
+    if (list != null && this.sharedToggleBlockIds.has(list)) {
+      return this.sharedToggleBlockIds.get(list);
+    }
     const wrapperId = parentUL.attr('id');
     if (wrapperId) {
       return wrapperId;
@@ -2340,7 +2366,7 @@ export class DeckParser {
     fillCalloutIcons(dom);
     unwrapNotionDefaultHighlights(dom);
     this.reshapeBareToggleDetails(dom);
-    splitMultiToggleLists(dom);
+    splitMultiToggleLists(dom, this.splitOrigins);
     const isNewFormat = this.hasNotionNewExportFormat(dom);
     this.normalizeNotionNewExportFormat(dom);
     this.expandToggleHeadingSections(dom);
@@ -2493,12 +2519,20 @@ export class DeckParser {
 
   private extractToggleLists(dom: cheerio.CheerioAPI): Element[] {
     const listedToggles = findNotionToggleLists(dom, this.settings);
-    const foundToggleLists = oneListPerToggle(
-      splitListedToggleLists(listedToggles)
+    const listed = oneListPerToggle(
+      splitListedToggleLists(listedToggles, this.splitOrigins)
         ? findNotionToggleLists(dom, this.settings)
-        : listedToggles,
-      (list) => this.resolveToggleBlockId(dom(list)) != null
+        : listedToggles
     );
+    for (const { list, candidates, toggle } of listed) {
+      if (candidates.length > 1) {
+        this.sharedToggleBlockIds.set(
+          list,
+          this.blockIdAmong(candidates, toggle)
+        );
+      }
+    }
+    const foundToggleLists = listed.map(({ list }) => list);
 
     // Only outermost toggles. transformDetailsTagToNotionToggleList moves each
     // <details> it is handed into a fresh wrapper, so passing a nested toggle
@@ -2780,8 +2814,15 @@ export class DeckParser {
       return noSectionTags;
     }
     if (this.settings.isCherry) {
+      const besideToggles = collectMarkersBesideToggles(dom, this.splitOrigins);
       const owners = collectAndStripSectionMarkers(dom);
-      return (element) => ancestorSectionTags(dom, element, owners);
+      return (element) => [
+        ...new Set([
+          ...ancestorSectionTags(dom, element, owners),
+          ...ancestorSectionTags(dom, element, besideToggles),
+          ...(besideToggles.get(element) ?? []),
+        ]),
+      ];
     }
     if (this.settings.promoteNestedToggles) {
       const owners = collectSectionMarkers(dom);
