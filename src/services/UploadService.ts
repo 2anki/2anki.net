@@ -147,6 +147,7 @@ import {
 } from '../lib/zip/damagedZipMessage';
 import { censusUploadedFile } from '../infrastracture/adapters/fileConversion/documentStructureCensus';
 import { isWordDocumentTooLongError } from '../infrastracture/adapters/fileConversion/wordDocumentTooLong';
+import { isHtmlTooLargeToParseError } from '../lib/parser/htmlTooLargeToParse';
 import { formatDeckName } from '../lib/formatDeckName';
 import {
   DECK_CARD_CAP_HEADER,
@@ -2261,7 +2262,10 @@ class UploadService {
           code: 'unknown',
           message: CONVERSION_PROCESS_CRASHED_REASON,
         });
-      } else if (isWordDocumentTooLongError(err)) {
+      } else if (
+        isWordDocumentTooLongError(err) ||
+        isHtmlTooLargeToParseError(err)
+      ) {
         this.trackUploadFailed(req, res, uploadFailureReason(err));
         return res.status(400).json({
           code: 'too_large',
@@ -2611,7 +2615,10 @@ class UploadService {
           });
           // Expected, so nothing alerts, but the refusal is still counted
           // apart from a real out-of-memory crash.
-          if (isWordDocumentTooLongError(err)) {
+          if (
+            isWordDocumentTooLongError(err) ||
+            isHtmlTooLargeToParseError(err)
+          ) {
             this.trackUploadFailed(req, res, uploadFailureReason(err));
           }
         } else {

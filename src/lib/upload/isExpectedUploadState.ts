@@ -23,6 +23,7 @@ export const EXPECTED_ERROR_NAMES = new Set([
   'NotionDatabaseColumnsError',
   'InvalidPDFException',
   'WordDocumentTooLongError',
+  'HtmlTooLargeToParseError',
 ]);
 
 export const EXPECTED_MESSAGE_PATTERNS = [

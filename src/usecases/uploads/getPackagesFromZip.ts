@@ -39,6 +39,7 @@ import {
 import { buildLockedPdfWarning } from '../../lib/pdf/lockedPdfWarning';
 import { buildConversionFailureWarning } from './conversionFailureWarning';
 import { isWordDocumentTooLongError } from '../../infrastracture/adapters/fileConversion/wordDocumentTooLong';
+import { isHtmlTooLargeToParseError } from '../../lib/parser/htmlTooLargeToParse';
 import {
   EmptyDeckError,
   EmptyDeckReason,
@@ -119,14 +120,16 @@ interface BatchOutcome {
 // from being flattened to unknown when the whole upload comes out empty.
 // The upload page asks what a PDF with no readable text should become; that
 // question belongs to the whole upload, so it is never recorded as one file's
-// failure. A Word file too long to convert fails the whole upload too: the
+// failure. A Word file or HTML page too long to convert fails the whole upload too: the
 // skipped-file notice never reaches the visitor, so skipping it would ship a
 // deck with a document silently missing.
 function rethrowWholeUploadFailure(error: unknown): void {
   if (error instanceof Error && isPdfFallbackChoiceSentinel(error.message)) {
     throw error;
   }
-  if (isWordDocumentTooLongError(error)) throw error;
+  if (isWordDocumentTooLongError(error) || isHtmlTooLargeToParseError(error)) {
+    throw error;
+  }
 }
 
 function reasonFromRejection(error: unknown): EmptyDeckReason | undefined {

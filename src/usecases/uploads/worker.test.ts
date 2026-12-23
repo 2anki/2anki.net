@@ -22,6 +22,7 @@ import {
 } from '../../lib/claude/ClaudeService';
 import { PrepareDeck } from '../../infrastracture/adapters/fileConversion/PrepareDeck';
 import { WordDocumentTooLongError } from '../../infrastracture/adapters/fileConversion/wordDocumentTooLong';
+import { HtmlTooLargeToParseError } from '../../lib/parser/htmlTooLargeToParse';
 import { getPackagesFromZip } from './getPackagesFromZip';
 import { getEventsSink } from '../../services/events/eventsSinkInstance';
 import { createWorkerTerminationError } from '../../lib/workerTermination';
@@ -757,6 +758,23 @@ describe('runUploadGenerationInWorker — files converted in parallel', () => {
 
     expect(result.ok ? null : result.error.name).toBe(
       'WordDocumentTooLongError'
+    );
+  });
+
+  it('fails an upload of several files when one HTML page is too large to parse', async () => {
+    mockPrepareDeck.mockImplementation(async (input) => {
+      if (input.name === 'Huge page.html') {
+        throw new HtmlTooLargeToParseError();
+      }
+      return deckFor(input.name) as never;
+    });
+
+    const result = await runUploadGenerationInWorker(
+      task([makeHtml('a.html'), makeHtml('Huge page.html')])
+    );
+
+    expect(result.ok ? null : result.error.name).toBe(
+      'HtmlTooLargeToParseError'
     );
   });
 
