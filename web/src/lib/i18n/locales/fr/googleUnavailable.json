@@ -1,5 +1,0 @@
-{
-  "signIn": "La connexion avec Google ne fonctionne pas pour le moment. Utilise « {{button}} » avec la même adresse e-mail.",
-  "signUp": "La connexion avec Google ne fonctionne pas pour le moment. Inscris-toi avec ton e-mail ci-dessous, ou connecte-toi avec « {{button}} » si tu as déjà un compte.",
-  "drive": "L’import depuis Google Drive ne fonctionne pas pour le moment. Importe plutôt le fichier depuis ton appareil."
-}
