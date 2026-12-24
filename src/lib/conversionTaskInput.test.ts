@@ -67,6 +67,26 @@ describe('pinConversionTaskInput', () => {
     expect(fs.existsSync(file.path)).toBe(false);
   });
 
+  it('pins a disk-backed upload named over 255 bytes and keeps its original name', async () => {
+    const longName = `${'第三回講義ノート'.repeat(13).slice(0, 100)}.pdf`;
+    const src = path.join(scratch, 'upload');
+    await fsp.writeFile(src, '%PDF-1.4');
+    const pinned = await pinConversionTaskInput(
+      taskWith([makeFile({ path: src, originalname: longName })])
+    );
+
+    const file = pinned.task.files[0];
+    expect(Buffer.byteLength(longName, 'utf8')).toBeGreaterThan(255);
+    expect(file.originalname).toBe(longName);
+    expect(path.extname(file.path)).toBe('.pdf');
+    expect(
+      Buffer.byteLength(path.basename(file.path), 'utf8')
+    ).toBeLessThanOrEqual(200);
+    expect(fs.readFileSync(file.path, 'utf8')).toBe('%PDF-1.4');
+
+    await pinned.cleanup();
+  });
+
   it('falls back to copy when linking throws (cross-device)', async () => {
     const src = path.join(scratch, 'xdev.html');
     await fsp.writeFile(src, '<html>xdev</html>');
