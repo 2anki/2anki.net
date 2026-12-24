@@ -11,7 +11,10 @@ import {
   MAX_OLD_GENERATION_SIZE_MB,
   type ConversionWorkerRequest,
 } from './conversionPool';
-import { ConversionProcessPool } from './conversionProcessPool';
+import {
+  CHAT_DOCX_QUEUE_WAIT_LIMIT_MS,
+  ConversionProcessPool,
+} from './conversionProcessPool';
 import type { UploadGenerationTask } from '../usecases/uploads/uploadGenerationTypes';
 import { WORKER_TERMINATION_MESSAGE } from './workerTermination';
 
@@ -120,6 +123,9 @@ describe('conversion pool public API', () => {
         '<p>converted</p>'
       );
       expect(CHAT_DOCX_RUN_LIMIT_MS).toBe(30_000);
+      expect(CHAT_DOCX_QUEUE_WAIT_LIMIT_MS).toBeGreaterThan(
+        CHAT_DOCX_RUN_LIMIT_MS
+      );
       expect(runTask.mock.calls).toEqual([
         [
           {

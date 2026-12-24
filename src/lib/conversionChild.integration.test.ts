@@ -274,15 +274,23 @@ describe('chat Word conversion in the real conversion child entry', () => {
   const entry = resolveConversionChildEntry(
     path.join(__dirname, 'conversionPool.ts')
   );
-  const pool = makeRealPool(1, [], {
+  const realChildEntry = {
     childModulePath: entry.filename,
     childExecArgv: entry.execArgv,
     childEnv: buildChildEnv(process.env),
+  };
+  const pool = makeRealPool(1, [], realChildEntry);
+  const tightHeadroomPool = makeRealPool(1, [], {
+    ...realChildEntry,
     chatDocxRssHeadroomBytes: 64 * MB,
   });
 
-  const convert = (data: Buffer) =>
-    pool.runTask(
+  const convertIn = (
+    target: ConversionProcessPool,
+    data: Buffer,
+    runLimitMs = CHAT_DOCX_RUN_LIMIT_MS
+  ) =>
+    target.runTask(
       {
         type: 'docx-html',
         data,
@@ -290,11 +298,18 @@ describe('chat Word conversion in the real conversion child entry', () => {
       },
       undefined,
       chatLane,
-      CHAT_DOCX_RUN_LIMIT_MS
+      runLimitMs
     );
 
-  beforeAll(() => pool.start());
-  afterAll(() => pool.shutdown(5_000));
+  const convert = (data: Buffer) => convertIn(pool, data);
+
+  beforeAll(() => {
+    pool.start();
+    tightHeadroomPool.start();
+  });
+  afterAll(() =>
+    Promise.all([pool.shutdown(5_000), tightHeadroomPool.shutdown(5_000)])
+  );
 
   it('answers the HTML of a Word document from the child the pool forks in production', async () => {
     const html = await convert(wordDocumentWithPicture(1024 * 1024));
@@ -310,13 +325,22 @@ describe('chat Word conversion in the real conversion child entry', () => {
     expect(html).toBe('<p>Text beside the odd entry</p>');
   });
 
-  it('kills the child from the parent when a Word body inflates past its headroom, then converts the next document in a fresh child', async () => {
+  it('kills the child from the parent when a Word body inflates past its headroom', async () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {});
     const bomb = wordDocumentInflatingPastItsDeclaredSize(256 * MB);
     expect(bomb.length).toBeLessThan(2 * MB);
 
-    await expect(convert(bomb)).rejects.toBeInstanceOf(
+    await expect(convertIn(tightHeadroomPool, bomb)).rejects.toBeInstanceOf(
       ConversionChildCrashedError
+    );
+  });
+
+  it('converts the next Word document in a fresh child after the parent killed the last one', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const stillInflating = wordDocumentInflatingPastItsDeclaredSize(256 * MB);
+
+    await expect(convertIn(pool, stillInflating, 50)).rejects.toBeInstanceOf(
+      ConversionTimedOutError
     );
 
     await expect(convert(wordDocumentWithText('Kinetics notes'))).resolves.toBe(

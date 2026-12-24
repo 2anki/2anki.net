@@ -13,6 +13,7 @@ import type {
 import { CONVERSION_CHILD_MAX_OLD_SPACE_ARG } from './conversionMemoryLimits';
 import {
   ConversionChildCrashedError,
+  ConversionQueueRefusedError,
   ConversionTimedOutError,
   createWorkerTerminationError,
 } from './workerTermination';
@@ -117,6 +118,14 @@ export interface BackgroundLane {
 export const CHAT_DOCX_RSS_HEADROOM_BYTES = 512 * 1024 * 1024;
 const CHAT_DOCX_RSS_POLL_MS = 200;
 
+// The one chat Word child is shared by every account, so the next task goes to
+// the owner served longest ago, and one owner may have at most
+// CHAT_DOCX_TASKS_PER_OWNER tasks in flight (one running, one waiting). A
+// queued task waits longer than the 30 s run limit before it is refused, so a
+// fair turn behind other owners' tasks still runs.
+export const CHAT_DOCX_TASKS_PER_OWNER = 2;
+export const CHAT_DOCX_QUEUE_WAIT_LIMIT_MS = 60_000;
+
 export interface ChatDocxLane {
   kind: 'chat-docx';
   owner: string;
@@ -128,8 +137,12 @@ function isBackground(lane: TaskLane): lane is BackgroundLane {
   return lane.kind === 'background';
 }
 
+function isChatDocxLane(lane: TaskLane | undefined): lane is ChatDocxLane {
+  return lane?.kind === 'chat-docx';
+}
+
 function isChatDocxTask(task: QueuedTask): boolean {
-  return task.lane?.kind === 'chat-docx';
+  return isChatDocxLane(task.lane);
 }
 
 function laneName(lane: TaskLane | undefined): string {
@@ -227,7 +240,9 @@ export class ConversionProcessPool {
 
   private readonly chatDocxRssPollMs: number;
 
-  private lastChatDocxOwner: string | null = null;
+  private readonly chatDocxServedAt = new Map<string, number>();
+
+  private chatDocxServeCount = 0;
 
   private readonly killGroup: (pid: number, signal: NodeJS.Signals) => void;
 
@@ -321,6 +336,13 @@ export class ConversionProcessPool {
     runLimitMs?: number
   ): Promise<unknown> {
     return new Promise<unknown>((resolve, reject) => {
+      if (isChatDocxLane(lane) && this.chatDocxOwnerIsFull(lane.owner)) {
+        this.warn(
+          `[conversion-pool] queue-full lane=chat-docx per_owner=${CHAT_DOCX_TASKS_PER_OWNER}, refused before it ran`
+        );
+        reject(new ConversionQueueRefusedError('owner_queue_full', 0));
+        return;
+      }
       this.queue.push({
         taskId: this.nextTaskId++,
         payload,
@@ -363,8 +385,7 @@ export class ConversionProcessPool {
       children: live,
       childrenRssMb: Math.round(childrenRssBytes / BYTES_PER_MB),
       busyBackground: this.busyLanes().filter(isBackground).length,
-      busyChatDocx: this.busyLanes().filter((lane) => !isBackground(lane))
-        .length,
+      busyChatDocx: this.busyLanes().filter(isChatDocxLane).length,
       queuedInteractive: this.queue.filter((t) => t.lane == null).length,
       oldestInteractiveWaitMs: this.oldestInteractiveWaitMs(),
       uploadRuns: this.runningTasks((task) => task.lane == null),
@@ -426,6 +447,7 @@ export class ConversionProcessPool {
       if (next == null) continue;
       this.dispatchTo(record, next);
     }
+    this.retireIdleChatDocxChild();
     // Spawn only enough new children to cover the still-queued tasks, counting
     // children that are already starting as pending capacity so a single task
     // does not spin up the whole pool. Retiring children still count toward the
@@ -449,6 +471,15 @@ export class ConversionProcessPool {
     // Keep one child warm so the first request after an idle spell is fast.
     if (!this.draining && sharedCount === 0) {
       this.spawnChild('shared');
+    }
+  }
+
+  private retireIdleChatDocxChild(): void {
+    if (this.queue.some(isChatDocxTask)) return;
+    for (const record of this.children) {
+      if (record.slot === 'chat-docx' && record.status === 'idle') {
+        this.retire(record);
+      }
     }
   }
 
@@ -490,24 +521,56 @@ export class ConversionProcessPool {
     return this.takeTaskAt(index);
   }
 
+  private chatDocxOwnerIsFull(owner: string): boolean {
+    const inFlight = [
+      ...this.queue.map((task) => task.lane),
+      ...this.busyLanes(),
+    ].filter((lane) => isChatDocxLane(lane) && lane.owner === owner).length;
+    return inFlight >= CHAT_DOCX_TASKS_PER_OWNER;
+  }
+
   private takeNextChatDocxTask(): QueuedTask | null {
-    const fromAnotherOwner = this.queue.findIndex(
-      (task) =>
-        isChatDocxTask(task) && task.lane?.owner !== this.lastChatDocxOwner
-    );
-    const index =
-      fromAnotherOwner >= 0
-        ? fromAnotherOwner
-        : this.queue.findIndex(isChatDocxTask);
+    let index = -1;
+    let earliestServed = Infinity;
+    this.queue.forEach((task, at) => {
+      if (!isChatDocxLane(task.lane)) return;
+      const served = this.chatDocxServedAt.get(task.lane.owner) ?? -1;
+      if (served < earliestServed) {
+        earliestServed = served;
+        index = at;
+      }
+    });
     const task = this.takeTaskAt(index);
-    if (task?.lane != null) this.lastChatDocxOwner = task.lane.owner;
+    if (isChatDocxLane(task?.lane)) this.markChatDocxServed(task.lane.owner);
     return task;
+  }
+
+  // An owner served before every owner still waiting sorts first whether it is
+  // remembered or not, so it is forgotten and the map stays as small as the
+  // queue.
+  private markChatDocxServed(owner: string): void {
+    this.chatDocxServedAt.set(owner, this.chatDocxServeCount++);
+    const waitingOwners = new Set(
+      this.queue.flatMap((task) =>
+        isChatDocxLane(task.lane) ? [task.lane.owner] : []
+      )
+    );
+    const earliestWaiting = Math.min(
+      ...[...waitingOwners].map(
+        (waiting) => this.chatDocxServedAt.get(waiting) ?? Infinity
+      )
+    );
+    for (const [known, served] of this.chatDocxServedAt) {
+      if (known === owner || waitingOwners.has(known)) continue;
+      if (served < earliestWaiting) this.chatDocxServedAt.delete(known);
+    }
   }
 
   private dispatchTo(record: ChildRecord, task: QueuedTask): void {
     record.status = 'busy';
     record.current = task;
     task.startedAt = this.now();
+    if (isChatDocxTask(task) && !this.watchChatDocxRss(record, task)) return;
     if (task.runLimitMs != null) {
       const limitMs = task.runLimitMs;
       record.taskTimeouts.push(
@@ -517,7 +580,6 @@ export class ConversionProcessPool {
         )
       );
     }
-    if (isChatDocxTask(task)) this.watchChatDocxRss(record, task);
     record.child.send({
       kind: 'task',
       taskId: task.taskId,
@@ -525,17 +587,31 @@ export class ConversionProcessPool {
     });
   }
 
-  private watchChatDocxRss(record: ChildRecord, task: QueuedTask): void {
+  private readChatDocxRss(pid: number): number | null {
+    const rss = this.readChildRss(pid);
+    return rss != null && Number.isFinite(rss) ? rss : null;
+  }
+
+  // The headroom is the only bound on a chat Word child, so a child the parent
+  // cannot measure does not run: no pid, no starting RSS, or a poll that reads
+  // nothing all kill it.
+  private watchChatDocxRss(record: ChildRecord, task: QueuedTask): boolean {
     const pid = record.pid;
-    if (pid == null) return;
-    let startRss = this.readChildRss(pid);
+    const startRss = pid == null ? null : this.readChatDocxRss(pid);
+    if (pid == null || startRss == null) {
+      this.killUnmeasuredChatDocxChild(record, task);
+      return false;
+    }
+    record.lastProcRssBytes = startRss;
     record.taskIntervals.push(
       this.timers.setIntervalFn(() => {
         if (record.current !== task) return;
-        const rss = this.readChildRss(pid);
-        if (rss == null) return;
+        const rss = this.readChatDocxRss(pid);
+        if (rss == null) {
+          this.killUnmeasuredChatDocxChild(record, task);
+          return;
+        }
         record.lastProcRssBytes = rss;
-        startRss ??= rss;
         if (rss - startRss <= this.chatDocxRssHeadroomBytes) return;
         this.warn(
           `[conversion-pool] rss-headroom pid=${pid} lane=chat-docx rss_mb=${Math.round(rss / BYTES_PER_MB)} start_rss_mb=${Math.round(startRss / BYTES_PER_MB)} headroom_mb=${Math.round(this.chatDocxRssHeadroomBytes / BYTES_PER_MB)}, killing it`
@@ -545,6 +621,31 @@ export class ConversionProcessPool {
         this.forceKill(record);
       }, this.chatDocxRssPollMs)
     );
+    return true;
+  }
+
+  private killUnmeasuredChatDocxChild(
+    record: ChildRecord,
+    task: QueuedTask
+  ): void {
+    this.warn(
+      `[conversion-pool] rss-unreadable pid=${record.pid ?? 'unknown'} lane=chat-docx, killing it`
+    );
+    this.logTaskEnd(task, 'crashed');
+    this.settle(
+      task,
+      'reject',
+      new ConversionChildCrashedError({
+        exitCode: null,
+        signal: null,
+        lastRssBytes: record.lastProcRssBytes,
+        reason: 'conversion_rss_unreadable',
+      })
+    );
+    this.clearTaskTimers(record);
+    record.current = null;
+    record.status = 'retiring';
+    this.forceKill(record);
   }
 
   private clearTaskTimers(record: ChildRecord): void {
@@ -675,6 +776,15 @@ export class ConversionProcessPool {
   }
 
   private afterTask(record: ChildRecord, rssBytes: number): void {
+    if (record.slot === 'chat-docx') {
+      this.retire(record);
+      if (this.draining) {
+        this.checkDrainDone();
+      } else {
+        this.maybeDispatch();
+      }
+      return;
+    }
     if (this.draining) {
       const next = this.takeNextTask(record);
       if (next == null) {
@@ -683,11 +793,6 @@ export class ConversionProcessPool {
       } else {
         this.dispatchTo(record, next);
       }
-      return;
-    }
-    if (record.slot === 'chat-docx') {
-      this.retire(record);
-      this.maybeDispatch();
       return;
     }
     const overTaskBudget = record.tasksCompleted >= this.deps.recycleTasks;
@@ -791,16 +896,26 @@ export class ConversionProcessPool {
     return Math.min(task.runLimitMs ?? Infinity, this.uploadRunLimitMs);
   }
 
+  private queueWaitLimitOf(task: QueuedTask): number | null {
+    if (isChatDocxTask(task)) return CHAT_DOCX_QUEUE_WAIT_LIMIT_MS;
+    return task.runLimitMs ?? null;
+  }
+
   private refuseOverdueQueuedTasks(at: number): void {
     for (const task of [...this.queue]) {
-      if (task.runLimitMs == null) continue;
+      const limitMs = this.queueWaitLimitOf(task);
+      if (limitMs == null) continue;
       const waitMs = at - task.enqueuedAt;
-      if (waitMs < task.runLimitMs) continue;
+      if (waitMs < limitMs) continue;
       this.queue.splice(this.queue.indexOf(task), 1);
       this.warn(
-        `[conversion-pool] run-limit lane=${laneName(task.lane)} wait_ms=${waitMs} limit_ms=${task.runLimitMs}, refused before it ran`
+        `[conversion-pool] queue-wait lane=${laneName(task.lane)} wait_ms=${waitMs} limit_ms=${limitMs}, refused before it ran`
       );
-      this.settle(task, 'reject', new ConversionTimedOutError(0));
+      this.settle(
+        task,
+        'reject',
+        new ConversionQueueRefusedError('queue_wait', waitMs)
+      );
     }
   }
 
@@ -895,7 +1010,7 @@ export class ConversionProcessPool {
     for (const task of this.queue.splice(0)) {
       this.settle(task, 'reject', termination);
     }
-    for (const record of this.children) {
+    for (const record of [...this.children]) {
       if (record.current != null) {
         this.logTaskEnd(record.current, 'terminated');
       }

@@ -16,6 +16,7 @@ import {
 import { runDocxToHtml } from '../../lib/conversionPool';
 import {
   isConversionChildCrashedError,
+  isConversionQueueRefusedError,
   isConversionTimedOutError,
   isWorkerTerminationError,
 } from '../../lib/workerTermination';
@@ -237,6 +238,7 @@ export class ChatAttachmentUnreadableError extends Error {
 function conversionFailureReason(err: unknown): string {
   if (isConversionChildCrashedError(err)) return 'crashed';
   if (isConversionTimedOutError(err)) return 'timed_out';
+  if (isConversionQueueRefusedError(err)) return err.reason;
   return 'failed';
 }
 

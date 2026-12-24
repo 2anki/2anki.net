@@ -28,6 +28,7 @@ import {
 import { rebuildTaskError } from '../../lib/conversionChildProtocol';
 import {
   ConversionChildCrashedError,
+  ConversionQueueRefusedError,
   ConversionTimedOutError,
   createWorkerTerminationError,
 } from '../../lib/workerTermination';
@@ -407,6 +408,16 @@ describe('extractAttachmentText', () => {
       'it ran past the chat run limit',
       'timed_out',
       () => new ConversionTimedOutError(CHAT_DOCX_RUN_LIMIT_MS),
+    ],
+    [
+      'it waited past the queue limit',
+      'queue_wait',
+      () => new ConversionQueueRefusedError('queue_wait', 60_000),
+    ],
+    [
+      'its owner already had a chat Word task running and one waiting',
+      'owner_queue_full',
+      () => new ConversionQueueRefusedError('owner_queue_full', 0),
     ],
     [
       'the converter failed inside the child',
