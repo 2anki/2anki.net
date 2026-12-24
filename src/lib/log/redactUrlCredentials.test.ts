@@ -96,6 +96,17 @@ describe('redactUrlCredentials', () => {
       '/api/shares/<redacted>/media/image.png',
     ],
     ['the Ankify session link', `/v/${FAKE_TOKEN}/`, '/v/<redacted>/'],
+    ['a deck download page', `/download/${FAKE_TOKEN}`, '/download/<redacted>'],
+    [
+      'a deck download file',
+      `/download/${FAKE_TOKEN}/deck.apkg`,
+      '/download/<redacted>/deck.apkg',
+    ],
+    [
+      'a bulk deck download',
+      `/download/${FAKE_TOKEN}/bulk`,
+      '/download/<redacted>/bulk',
+    ],
   ])('removes the bearer token from %s', (_shape, url, redacted) => {
     expect(redactUrlCredentials(url)).toBe(redacted);
   });
@@ -117,9 +128,36 @@ describe('redactUrlCredentials', () => {
     '/api/notion/v/page-1',
     '/api/shares-stats/today',
     '/static/js/s/main.js',
+    '/api/upload/jobs/42/download',
   ])('leaves the lookalike path %s as it is', (url) => {
     expect(redactUrlCredentials(url)).toBe(url);
   });
+
+  it.each([
+    [
+      `/download/${FAKE_TOKEN}/deck.apkg`,
+      `https://2anki.net/download/${FAKE_TOKEN}`,
+      '"GET /download/<redacted>/deck.apkg HTTP/1.1" 200',
+      '"https://2anki.net/download/<redacted>"',
+    ],
+    [
+      `/api/download/recover/${FAKE_TOKEN}`,
+      `https://2anki.net/checkout/resume?token=${FAKE_TOKEN}`,
+      '"GET /api/download/recover/<redacted> HTTP/1.1" 200',
+      '"https://2anki.net/checkout/resume?token=<redacted>"',
+    ],
+  ])(
+    'removes the token from the request line %s and the referrer %s',
+    (path, referrer, requestLine, referrerField) => {
+      const line = `127.0.0.1 - - [24/Dec/2026:10:00:00 +0000] "GET ${path} HTTP/1.1" 200 12 "${referrer}" "Mozilla/5.0"`;
+
+      const redacted = redactUrlCredentials(line);
+
+      expect(redacted).not.toContain(FAKE_TOKEN);
+      expect(redacted).toContain(requestLine);
+      expect(redacted).toContain(referrerField);
+    }
+  );
 
   it('finishes a 256 KB header with no slash in linear time', () => {
     const header = 'a'.repeat(256 * 1024);
