@@ -18,6 +18,7 @@ import { isStripeAccessError } from '../../lib/misc/isStripeAccessError';
 import { redactConnectorDeckIds } from '../../lib/log/redactConnectorDeckIds';
 import { redactNotionConnectSecrets } from '../../lib/log/redactNotionConnectSecrets';
 import { redactStripeIds } from '../../lib/log/redactStripeIds';
+import { redactUrlCredentials } from '../../lib/log/redactUrlCredentials';
 import {
   makeStripeAccessErrorReporter,
   StripeAccessErrorReporter,
@@ -87,8 +88,10 @@ export const makeServerErrorRecorder = (
           url:
             req.originalUrl == null
               ? null
-              : redactConnectorDeckIds(
-                  redactNotionConnectSecrets(redactStripeIds(req.originalUrl))
+              : redactUrlCredentials(
+                  redactConnectorDeckIds(
+                    redactNotionConnectSecrets(redactStripeIds(req.originalUrl))
+                  )
                 ),
           release,
           ip_hash: ipHash,

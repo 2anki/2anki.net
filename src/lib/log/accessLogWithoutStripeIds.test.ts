@@ -93,9 +93,33 @@ describe('accessLogWithoutStripeIds', () => {
     );
 
     expect(line).toContain(
-      '"GET /api/notion/connect?code=abc&state=native%3A<redacted> HTTP/1.1"'
+      '"GET /api/notion/connect?code=<redacted>&state=native%3A<redacted> HTTP/1.1"'
     );
     expect(line).not.toContain(state);
+  });
+
+  it('writes a magic link sign-in without its token in the path or the referrer', async () => {
+    const token = 'fAkE0tOkEn1aB2cD3eF4gH5iJ6kL7mN8oP9qR0sT';
+
+    const line = await logRequest(
+      `/api/users/magic/${token}`,
+      `https://2anki.net/auth/magic?token=${token}&redirect=%2Fupload`
+    );
+
+    expect(line).toContain('"GET /api/users/magic/<redacted> HTTP/1.1"');
+    expect(line).toContain(
+      '"https://2anki.net/auth/magic?token=<redacted>&redirect=%2Fupload"'
+    );
+    expect(line).not.toContain(token);
+  });
+
+  it('writes a password reset page without its token', async () => {
+    const token = 'fAkE0tOkEn1aB2cD3eF4gH5iJ6kL7mN8oP9qR0sT';
+
+    const line = await logRequest(`/users/r/${token}`, 'https://mail.example/');
+
+    expect(line).toContain('"GET /users/r/<redacted> HTTP/1.1"');
+    expect(line).not.toContain(token);
   });
 
   it("writes a connector deck download without the deck's id", async () => {

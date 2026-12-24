@@ -1,0 +1,99 @@
+import { redactUrlCredentials } from './redactUrlCredentials';
+
+const FAKE_TOKEN = 'fAkE0tOkEn1aB2cD3eF4gH5iJ6kL7mN8oP9qR0sT';
+
+describe('redactUrlCredentials', () => {
+  it.each([
+    [
+      'the magic link page',
+      `/auth/magic?token=${FAKE_TOKEN}&redirect=%2Fupload`,
+      '/auth/magic?token=<redacted>&redirect=%2Fupload',
+    ],
+    [
+      'the magic link lookup',
+      `/api/users/magic/${FAKE_TOKEN}?redirect=%2Fupload`,
+      '/api/users/magic/<redacted>?redirect=%2Fupload',
+    ],
+    [
+      'the password reset page',
+      `/users/r/${FAKE_TOKEN}`,
+      '/users/r/<redacted>',
+    ],
+    [
+      'the password reset check',
+      `/api/users/r/${FAKE_TOKEN}`,
+      '/api/users/r/<redacted>',
+    ],
+    [
+      'the email verification link',
+      `/api/users/verify/${FAKE_TOKEN}`,
+      '/api/users/verify/<redacted>',
+    ],
+    [
+      'the anonymous deck recovery link',
+      `/api/download/recover/${FAKE_TOKEN}`,
+      '/api/download/recover/<redacted>',
+    ],
+    [
+      'the subscription claim link',
+      `/account/claim?token=${FAKE_TOKEN}&kind=pass`,
+      '/account/claim?token=<redacted>&kind=pass',
+    ],
+    [
+      'the email change confirmation',
+      `/account/email-change?token=${FAKE_TOKEN}`,
+      '/account/email-change?token=<redacted>',
+    ],
+    [
+      'an email click-through',
+      `/r/email?t=${FAKE_TOKEN}&c=inactivity&to=/login`,
+      '/r/email?t=<redacted>&c=inactivity&to=/login',
+    ],
+    [
+      'the unsubscribe link',
+      `/unsubscribe?uid=${FAKE_TOKEN}`,
+      '/unsubscribe?uid=<redacted>',
+    ],
+    [
+      'an OAuth callback',
+      `/api/users/auth/google/callback?state=login&code=${FAKE_TOKEN}`,
+      '/api/users/auth/google/callback?state=login&code=<redacted>',
+    ],
+    [
+      'a sign-in link nested in an encoded return address',
+      `/login?redirect=%2Fauth%2Fmagic%3Ftoken%3D${FAKE_TOKEN}%26redirect%3D%252Fupload`,
+      '/login?redirect=%2Fauth%2Fmagic%3Ftoken%3D<redacted>%26redirect%3D%252Fupload',
+    ],
+  ])('removes the credential from %s', (_shape, url, redacted) => {
+    expect(redactUrlCredentials(url)).toBe(redacted);
+  });
+
+  it('keeps the confirm step of the magic link, which carries no token in its path', () => {
+    expect(redactUrlCredentials('/api/users/magic/confirm')).toBe(
+      '/api/users/magic/confirm'
+    );
+  });
+
+  it.each([
+    '/api/upload/jobs?status=done',
+    '/api/users/magic-link',
+    '/pricing?ref=mcp&k=pass&a=control',
+    '/api/notion/pages?start=10&dt=2',
+  ])('leaves %s as it is', (url) => {
+    expect(redactUrlCredentials(url)).toBe(url);
+  });
+
+  it('removes every credential in a whole access log line', () => {
+    const line = `127.0.0.1 - - [24/Dec/2026:10:00:00 +0000] "GET /api/users/magic/${FAKE_TOKEN} HTTP/1.1" 200 12 "https://2anki.net/auth/magic?token=${FAKE_TOKEN}" "Mozilla/5.0"`;
+
+    const redacted = redactUrlCredentials(line);
+
+    expect(redacted).not.toContain(FAKE_TOKEN);
+    expect(redacted).toContain(
+      '"GET /api/users/magic/<redacted> HTTP/1.1" 200'
+    );
+    expect(redacted).toContain(
+      '"https://2anki.net/auth/magic?token=<redacted>"'
+    );
+  });
+});

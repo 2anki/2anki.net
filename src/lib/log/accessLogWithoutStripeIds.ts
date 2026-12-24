@@ -4,6 +4,7 @@ import morgan from 'morgan';
 import { redactConnectorDeckIds } from './redactConnectorDeckIds';
 import { redactNotionConnectSecrets } from './redactNotionConnectSecrets';
 import { redactStripeIds } from './redactStripeIds';
+import { redactUrlCredentials } from './redactUrlCredentials';
 
 const COMBINED_FORMAT =
   ':remote-addr - :remote-user [:date[clf]] ":method :url HTTP/:http-version" :status :res[content-length] ":referrer" ":user-agent"';
@@ -18,5 +19,9 @@ export function accessLogWithoutStripeIds(
   const line = combined(tokens, req, res);
   return line == null
     ? null
-    : redactConnectorDeckIds(redactNotionConnectSecrets(redactStripeIds(line)));
+    : redactUrlCredentials(
+        redactConnectorDeckIds(
+          redactNotionConnectSecrets(redactStripeIds(line))
+        )
+      );
 }
