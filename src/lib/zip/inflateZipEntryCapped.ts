@@ -1,4 +1,4 @@
-import { Inflate } from 'fflate';
+import zlib from 'zlib';
 
 import { readZipDirectory, type ZipDirectoryRecord } from './walkZipDirectory';
 
@@ -6,100 +6,99 @@ const STORED = 0;
 const DEFLATED = 8;
 const LOCAL_HEADER_BYTES = 30;
 
-// DEFLATE expands at most about 1032:1, so one pushed chunk of this size
-// produces at most about 1 MB: the cap is overshot by at most that much, and
-// each synchronous step stays short.
-export const INFLATE_INPUT_CHUNK_BYTES = 1024;
+export const MAX_UNDECODABLE_ENTRIES = 3;
 
 export type CappedZipEntryRead =
-  | { outcome: 'read'; bytes: Uint8Array; producedBytes: number }
-  | { outcome: 'over_cap'; producedBytes: number }
-  | { outcome: 'unreadable'; producedBytes: number };
+  | { outcome: 'read'; bytes: Uint8Array; cost: number }
+  | { outcome: 'over_cap'; cost: number }
+  | { outcome: 'unreadable'; cost: number };
 
-function entryData(
+interface LocatedEntry {
+  record: ZipDirectoryRecord;
+  start: number;
+  end: number;
+  compressed: Uint8Array;
+}
+
+function locate(
   contents: Uint8Array,
   record: ZipDirectoryRecord
-): Uint8Array | null {
-  const header = record.localHeaderOffset;
-  if (header + LOCAL_HEADER_BYTES > contents.length) return null;
+): LocatedEntry | null {
+  const start = record.localHeaderOffset;
+  if (start + LOCAL_HEADER_BYTES > contents.length) return null;
   const local = Buffer.from(
     contents.buffer,
-    contents.byteOffset + header,
+    contents.byteOffset + start,
     LOCAL_HEADER_BYTES
   );
-  const start =
-    header +
+  const dataStart =
+    start +
     LOCAL_HEADER_BYTES +
     local.readUInt16LE(26) +
     local.readUInt16LE(28);
-  if (start > contents.length) return null;
-  return contents.subarray(start, start + record.compressedSize);
+  if (dataStart > contents.length) return null;
+  const compressed = contents.subarray(
+    dataStart,
+    dataStart + record.compressedSize
+  );
+  return { record, start, end: dataStart + compressed.length, compressed };
 }
 
-function joined(chunks: Uint8Array[], length: number): Uint8Array {
-  const bytes = new Uint8Array(length);
-  let at = 0;
-  for (const chunk of chunks) {
-    bytes.set(chunk, at);
-    at += chunk.length;
-  }
-  return bytes;
+function isOverOutputLimit(err: unknown): boolean {
+  return (
+    err instanceof RangeError &&
+    (err as NodeJS.ErrnoException).code === 'ERR_BUFFER_TOO_LARGE'
+  );
 }
 
-function inflateCapped(
-  compressed: Uint8Array,
+function readLocated(
+  entry: LocatedEntry,
   maxBytes: number
 ): CappedZipEntryRead {
-  const chunks: Uint8Array[] = [];
-  let producedBytes = 0;
-  const inflater = new Inflate((chunk) => {
-    producedBytes += chunk.length;
-    if (producedBytes <= maxBytes) chunks.push(chunk);
-  });
-  try {
-    let at = 0;
-    do {
-      const end = Math.min(at + INFLATE_INPUT_CHUNK_BYTES, compressed.length);
-      inflater.push(compressed.subarray(at, end), end === compressed.length);
-      if (producedBytes > maxBytes)
-        return { outcome: 'over_cap', producedBytes };
-      at = end;
-    } while (at < compressed.length);
-  } catch {
-    return { outcome: 'unreadable', producedBytes };
+  const { compressed } = entry;
+  const worstCost = Math.max(compressed.length, maxBytes);
+  if (compressed.length > maxBytes) {
+    return { outcome: 'over_cap', cost: compressed.length };
   }
-  return {
-    outcome: 'read',
-    bytes: joined(chunks, producedBytes),
-    producedBytes,
-  };
+  if (entry.record.compression === STORED) {
+    return { outcome: 'read', bytes: compressed, cost: compressed.length };
+  }
+  if (entry.record.compression !== DEFLATED) {
+    return { outcome: 'unreadable', cost: 0 };
+  }
+  try {
+    const bytes = zlib.inflateRawSync(compressed, {
+      maxOutputLength: maxBytes,
+    });
+    return {
+      outcome: 'read',
+      bytes,
+      cost: Math.max(compressed.length, bytes.length),
+    };
+  } catch (err) {
+    if (isOverOutputLimit(err)) return { outcome: 'over_cap', cost: worstCost };
+    return { outcome: 'unreadable', cost: worstCost };
+  }
 }
 
-// Inflates one entry from the compressed bytes its directory record points
-// at, stopping as soon as the output passes `maxBytes`, whatever the entry
-// declares. A stored entry is copied by its compressed size, as fflate does.
+// Inflates one entry, stopping once its output passes `maxBytes` or its
+// deflate stream ends, whatever the entry declares. An entry costs the larger
+// of its compressed and produced bytes, and a failed inflate costs the whole
+// limit. A stored entry is copied by its compressed size, as fflate does.
 export function inflateZipEntryCapped(
   contents: Uint8Array,
   record: ZipDirectoryRecord,
   maxBytes: number
 ): CappedZipEntryRead {
-  const compressed = entryData(contents, record);
-  if (compressed == null) return { outcome: 'unreadable', producedBytes: 0 };
-  if (record.compression === STORED) {
-    const producedBytes = compressed.length;
-    if (producedBytes > maxBytes) return { outcome: 'over_cap', producedBytes };
-    return { outcome: 'read', bytes: compressed, producedBytes };
-  }
-  if (record.compression === DEFLATED) {
-    return inflateCapped(compressed, maxBytes);
-  }
-  return { outcome: 'unreadable', producedBytes: 0 };
+  const entry = locate(contents, record);
+  if (entry == null) return { outcome: 'unreadable', cost: 0 };
+  return readLocated(entry, maxBytes);
 }
 
 export interface InflateAllowance {
   readonly spent: boolean;
   readonly entryLimit: number;
-  charge(producedBytes: number): void;
+  charge(cost: number): void;
 }
 
 export interface CappedZipEntries {
@@ -108,9 +107,24 @@ export interface CappedZipEntries {
   unreadable: number;
 }
 
-// Every wanted entry, inflated one at a time under `allowance`: an entry is
-// charged what it actually produced, kept or not, and once the allowance is
-// spent no further entry is inflated.
+function overlapping(entries: LocatedEntry[]): Set<LocatedEntry> {
+  const byStart = entries
+    .map((entry, index) => ({ entry, index }))
+    .sort((a, b) => a.entry.start - b.entry.start || a.index - b.index);
+  const overlaps = new Set<LocatedEntry>();
+  let reachedEnd = 0;
+  for (const { entry } of byStart) {
+    if (entry.start < reachedEnd) overlaps.add(entry);
+    reachedEnd = Math.max(reachedEnd, entry.end);
+  }
+  return overlaps;
+}
+
+// Every wanted entry, inflated one at a time under `allowance`. Entries whose
+// bytes overlap an earlier entry's are refused, so one stretch of the file is
+// never inflated twice; after MAX_UNDECODABLE_ENTRIES refusals or failures
+// the rest of the archive is not read, and once the allowance is spent no
+// further entry is inflated.
 export function inflateZipEntriesCapped(
   contents: Uint8Array,
   wanted: (name: string) => boolean,
@@ -119,17 +133,27 @@ export function inflateZipEntriesCapped(
   const records = readZipDirectory(contents);
   if (records === 'unreadable') return 'unreadable';
   const read: CappedZipEntries = { entries: {}, overCap: 0, unreadable: 0 };
-  for (const record of records) {
-    if (!wanted(record.name)) continue;
+  const located: (LocatedEntry | null)[] = records
+    .filter((record) => wanted(record.name))
+    .map((record) => locate(contents, record));
+  const overlaps = overlapping(
+    located.filter((entry): entry is LocatedEntry => entry != null)
+  );
+  for (const entry of located) {
+    if (read.unreadable >= MAX_UNDECODABLE_ENTRIES) break;
+    if (entry == null || overlaps.has(entry)) {
+      read.unreadable += 1;
+      continue;
+    }
     if (allowance.spent) {
       read.overCap += 1;
       continue;
     }
-    const entry = inflateZipEntryCapped(contents, record, allowance.entryLimit);
-    allowance.charge(entry.producedBytes);
-    if (entry.outcome === 'read') {
-      read.entries[record.name] = entry.bytes;
-    } else if (entry.outcome === 'over_cap') {
+    const result = readLocated(entry, allowance.entryLimit);
+    allowance.charge(result.cost);
+    if (result.outcome === 'read') {
+      read.entries[entry.record.name] = result.bytes;
+    } else if (result.outcome === 'over_cap') {
       read.overCap += 1;
     } else {
       read.unreadable += 1;

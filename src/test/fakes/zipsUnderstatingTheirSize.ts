@@ -32,3 +32,34 @@ export function zipDeclaringInflatedSize(
   }
   return zip;
 }
+
+// A copy of `zip` with the data of every entry named in `names` overwritten
+// by bytes that do not decode as DEFLATE.
+export function zipWithUndecodableEntries(
+  zip: Buffer,
+  names: string[]
+): Buffer {
+  const copy = Buffer.from(zip);
+  const end = endRecordOffset(copy);
+  const count = copy.readUInt16LE(end + 10);
+  let at = copy.readUInt32LE(end + 16);
+  for (let index = 0; index < count; index++) {
+    const nameLength = copy.readUInt16LE(at + 28);
+    const name = copy.toString('utf8', at + 46, at + 46 + nameLength);
+    const localHeader = copy.readUInt32LE(at + 42);
+    const dataStart =
+      localHeader +
+      30 +
+      copy.readUInt16LE(localHeader + 26) +
+      copy.readUInt16LE(localHeader + 28);
+    if (names.includes(name)) {
+      copy.fill(0xff, dataStart, dataStart + copy.readUInt32LE(at + 20));
+    }
+    at +=
+      DIRECTORY_ENTRY_BYTES +
+      nameLength +
+      copy.readUInt16LE(at + 30) +
+      copy.readUInt16LE(at + 32);
+  }
+  return copy;
+}

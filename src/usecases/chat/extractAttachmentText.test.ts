@@ -281,7 +281,7 @@ describe('extractAttachmentText', () => {
     expect(result[0].text).toBe('notes after the photo');
   });
 
-  it('charges stored zip entries their copied size when they declare an inflated size of 0', async () => {
+  it('reads only the first of stored zip entries that share their bytes, though they declare an inflated size of 0', async () => {
     const page = Buffer.from(
       `<p>page</p><script>${'x'.repeat(5 * 1024 * 1024)}</script>`
     );
@@ -304,9 +304,7 @@ describe('extractAttachmentText', () => {
 
     const result = await extractAttachmentText([attachment]);
 
-    expect(result[0].text.split('page')).toHaveLength(
-      Math.floor(MAX_REQUEST_INFLATED_BYTES / page.length) + 1
-    );
+    expect(result[0].text).toBe('page');
   });
 
   it('reads nothing from a zip with more entries than the archive ceiling', async () => {

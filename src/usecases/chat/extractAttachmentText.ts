@@ -27,8 +27,8 @@ export const TEXT_EXTRACTABLE_MIMES = new Set<string>([
 export const MAX_TEXT_PER_FILE = 50_000;
 export const MAX_TEXT_TOTAL = 200_000;
 
-// Zip entries are inflated in the server process as a stream that stops once
-// an entry passes MAX_ZIP_TEXT_ENTRY_BYTES or the request passes this cap,
+// Zip entries are inflated in the server process with an output limit, so one
+// stops once it passes MAX_ZIP_TEXT_ENTRY_BYTES or the request passes this cap,
 // whatever size the entry declares. One budget covers every
 // zip in a request: a zip is charged for the HTML and Markdown entries it
 // reads.
@@ -80,8 +80,8 @@ class InflateBudget {
     return Math.min(MAX_ZIP_TEXT_ENTRY_BYTES, this.remaining);
   }
 
-  charge(producedBytes: number): void {
-    this.remaining -= producedBytes;
+  charge(cost: number): void {
+    this.remaining -= cost;
   }
 }
 

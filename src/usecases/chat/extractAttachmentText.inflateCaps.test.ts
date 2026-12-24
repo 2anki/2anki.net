@@ -1,18 +1,6 @@
 import { vi, type MockInstance } from 'vitest';
+import zlib from 'zlib';
 import { strToU8 } from 'fflate';
-
-const inflaters = vi.hoisted(() => ({ created: 0 }));
-
-vi.mock('fflate', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('fflate')>();
-  class CountedInflate extends actual.Inflate {
-    constructor(...args: ConstructorParameters<typeof actual.Inflate>) {
-      super(...args);
-      inflaters.created += 1;
-    }
-  }
-  return { ...actual, Inflate: CountedInflate };
-});
 
 import {
   extractAttachmentText,
@@ -21,7 +9,10 @@ import {
   ZIP_MIME,
 } from './extractAttachmentText';
 import type { ChatAttachment } from './buildAttachmentBlocks';
-import { zipDeclaringInflatedSize } from '../../test/fakes/zipsUnderstatingTheirSize';
+import {
+  zipDeclaringInflatedSize,
+  zipWithUndecodableEntries,
+} from '../../test/fakes/zipsUnderstatingTheirSize';
 import { storedZipOfSharedRecord } from '../../test/fakes/unusualZips';
 
 const TINY_DECLARED_SIZE = 10;
@@ -38,13 +29,15 @@ function pageOfBytes(label: string, bytes: number): Uint8Array {
 
 describe('extractAttachmentText inflated byte caps', () => {
   let warn: MockInstance<typeof console.warn>;
+  let inflateRaw: MockInstance<typeof zlib.inflateRawSync>;
 
   beforeEach(() => {
     warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    inflateRaw = vi.spyOn(zlib, 'inflateRawSync');
   });
 
   afterEach(() => {
-    warn.mockRestore();
+    vi.restoreAllMocks();
   });
 
   it('drops an entry that inflates past the entry cap while declaring a tiny size, and keeps the normal ones', async () => {
@@ -133,7 +126,6 @@ describe('extractAttachmentText inflated byte caps', () => {
       ),
       TINY_DECLARED_SIZE
     );
-    inflaters.created = 0;
 
     const result = await extractAttachmentText([
       zipAttachment(spender),
@@ -141,7 +133,7 @@ describe('extractAttachmentText inflated byte caps', () => {
     ]);
 
     expect(result.map((file) => file.fileName)).toEqual(['export.zip']);
-    expect(inflaters.created).toBe(2);
+    expect(inflateRaw).toHaveBeenCalledTimes(2);
   });
 
   it('drops a stored entry whose copied bytes pass the entry cap though it declares a tiny size', async () => {
@@ -184,19 +176,10 @@ describe('extractAttachmentText inflated byte caps', () => {
       },
       TINY_DECLARED_SIZE
     );
-    const broken = corruptFirstEntryData(zip);
+    const broken = zipWithUndecodableEntries(zip, ['broken.html']);
 
     const result = await extractAttachmentText([zipAttachment(broken)]);
 
     expect(result[0].text).toBe('whole notes');
   });
 });
-
-function corruptFirstEntryData(zip: Buffer): Buffer {
-  const copy = Buffer.from(zip);
-  const nameLength = copy.readUInt16LE(26);
-  const dataStart = 30 + nameLength + copy.readUInt16LE(28);
-  const compressedSize = copy.readUInt32LE(18);
-  copy.fill(0xff, dataStart, dataStart + compressedSize);
-  return copy;
-}
