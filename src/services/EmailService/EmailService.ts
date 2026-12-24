@@ -1509,13 +1509,7 @@ export class UnimplementedEmailService
     contents: Buffer,
     cardCount?: number
   ): void {
-    console.info(
-      'sendConversionEmail not handled',
-      email,
-      filename,
-      contents,
-      cardCount
-    );
+    console.info('sendConversionEmail not handled');
   }
 
   async sendConversionLinkEmail(
@@ -1542,12 +1536,7 @@ export class UnimplementedEmailService
     name: string,
     subscriptionId: string
   ): Promise<void> {
-    console.info(
-      'sendSubscriptionCancelledEmail not handled',
-      email,
-      name,
-      subscriptionId
-    );
+    console.info('sendSubscriptionCancelledEmail not handled');
     return Promise.resolve();
   }
 
@@ -1556,12 +1545,7 @@ export class UnimplementedEmailService
     name: string,
     cancelDate: Date
   ): Promise<void> {
-    console.info(
-      'sendSubscriptionScheduledCancellationEmail not handled',
-      email,
-      name,
-      cancelDate
-    );
+    console.info('sendSubscriptionScheduledCancellationEmail not handled');
     return Promise.resolve();
   }
 
@@ -1570,12 +1554,7 @@ export class UnimplementedEmailService
     resumeDate: Date,
     price: ResumePrice | null
   ): Promise<void> {
-    console.info(
-      'sendSubscriptionResumingSoonEmail not handled',
-      email,
-      resumeDate,
-      price
-    );
+    console.info('sendSubscriptionResumingSoonEmail not handled');
     return Promise.resolve();
   }
 

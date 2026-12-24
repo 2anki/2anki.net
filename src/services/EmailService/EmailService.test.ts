@@ -438,6 +438,51 @@ describe('UnimplementedEmailService logs', () => {
     expect(JSON.stringify(info.mock.calls)).not.toContain(SECRET);
     info.mockRestore();
   });
+
+  const ADDRESS = 'learner@example.com';
+  const NAME = 'Ada Learner';
+  const FILENAME = 'week-18-notes.html';
+
+  it.each([
+    [
+      'sendConversionEmail',
+      () =>
+        service.sendConversionEmail(
+          ADDRESS,
+          FILENAME,
+          Buffer.from('deck bytes'),
+          3
+        ),
+    ],
+    [
+      'sendSubscriptionCancelledEmail',
+      () => service.sendSubscriptionCancelledEmail(ADDRESS, NAME, 'sub_9'),
+    ],
+    [
+      'sendSubscriptionScheduledCancellationEmail',
+      () =>
+        service.sendSubscriptionScheduledCancellationEmail(
+          ADDRESS,
+          NAME,
+          deletesOn
+        ),
+    ],
+    [
+      'sendSubscriptionResumingSoonEmail',
+      () => service.sendSubscriptionResumingSoonEmail(ADDRESS, deletesOn, null),
+    ],
+  ])('%s logs no address, name or file', async (method, call) => {
+    const info = vi.spyOn(console, 'info').mockImplementation(() => {});
+
+    await call();
+
+    expect(info).toHaveBeenCalledWith(`${method} not handled`);
+    const logged = JSON.stringify(info.mock.calls);
+    for (const personal of [ADDRESS, NAME, FILENAME, 'sub_9']) {
+      expect(logged).not.toContain(personal);
+    }
+    info.mockRestore();
+  });
 });
 
 describe('EmailService.isRecipientSuppressed', () => {
