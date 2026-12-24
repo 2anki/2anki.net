@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 
 test.describe('login-loop prevention', () => {
-  test('clears a stale token cookie and renders the login form without looping', async ({
+  test('renders the login form for a stale HttpOnly token cookie without looping', async ({
     page,
     context,
   }) => {
@@ -11,7 +11,7 @@ test.describe('login-loop prevention', () => {
         value: 'stale-jwt-token',
         domain: 'localhost',
         path: '/',
-        httpOnly: false,
+        httpOnly: true,
         secure: false,
         sameSite: 'Lax',
       },
@@ -23,14 +23,8 @@ test.describe('login-loop prevention', () => {
       timeout: 10_000,
     });
 
-    await expect
-      .poll(
-        async () => {
-          const cookies = await context.cookies();
-          return cookies.find((c) => c.name === 'token');
-        },
-        { timeout: 15_000, intervals: [500] }
-      )
-      .toBeUndefined();
+    await page.waitForLoadState('networkidle');
+    await expect(page).toHaveURL(/\/login$/);
+    await expect(page.locator('h1')).toContainText('Log in');
   });
 });

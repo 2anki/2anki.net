@@ -464,6 +464,23 @@ describe('MagicLinkPage', () => {
     });
   });
 
+  it('leaves the session to the HttpOnly cookie the server set, never copying the token into a page-readable one', async () => {
+    vi.stubGlobal('location', { href: '' });
+    mockValidateMagicToken.mockResolvedValue(
+      answer(200, { token: 'jwt-tok', redirect: '/upload' })
+    );
+    try {
+      renderMagicLinkPage('?token=abc123');
+
+      await waitFor(() => {
+        expect(globalThis.location.href).toBe('/upload');
+      });
+      expect(document.cookie).not.toContain('token=');
+    } finally {
+      document.cookie = 'token=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT';
+    }
+  });
+
   it('forwards the redirect to the verify endpoint and navigates to the returned redirect', async () => {
     vi.stubGlobal('location', { href: '' });
     mockValidateMagicToken.mockResolvedValue({

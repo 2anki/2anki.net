@@ -59,7 +59,7 @@ test.describe('Notion sign-in', () => {
           value: MOCK_SESSION_TOKEN,
           domain: 'localhost',
           path: '/',
-          httpOnly: false,
+          httpOnly: true,
           secure: false,
           sameSite: 'Lax',
         },

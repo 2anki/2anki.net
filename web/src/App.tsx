@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { lazy, ReactElement, useEffect, useState } from 'react';
-import { CookiesProvider, useCookies } from 'react-cookie';
+import { CookiesProvider } from 'react-cookie';
 import { HelmetProvider } from 'react-helmet-async';
 import { I18nextProvider } from 'react-i18next';
 import {
@@ -33,7 +33,6 @@ import {
 import { CONSENT_CHANGE_EVENT } from './lib/consent/consent';
 import i18n from './lib/i18n';
 import { useUserLocals } from './lib/hooks/useUserLocals';
-import isOfflineMode from './lib/isOfflineMode';
 import { reportClientError } from './lib/reportClientError';
 import { useReleasePrerenderedCanonical } from './lib/seo/useCanonicalLink';
 import AboutPage from './pages/AboutPage/AboutPage';
@@ -830,7 +829,6 @@ function AppContent({
 }
 
 function AppWithCookies() {
-  const [cookies, setCookie] = useCookies(['token']);
   const [showReloadOverlay, setShowReloadOverlay] = useState<boolean>(() =>
     isReloadingForFreshChunks()
   );
@@ -860,10 +858,6 @@ function AppWithCookies() {
     const id = window.setTimeout(() => setShowReloadOverlay(false), 600);
     return () => window.clearTimeout(id);
   }, [showReloadOverlay]);
-
-  if (isOfflineMode() && !cookies.token) {
-    setCookie('token', '?');
-  }
 
   const [apiError, setApiError] = useState<unknown>(null);
   /**

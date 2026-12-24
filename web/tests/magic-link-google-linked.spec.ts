@@ -85,7 +85,7 @@ test.describe('Magic link for a Google-linked account', () => {
           value: MOCK_SESSION_TOKEN,
           domain: 'localhost',
           path: '/',
-          httpOnly: false,
+          httpOnly: true,
           secure: false,
           sameSite: 'Lax',
         },

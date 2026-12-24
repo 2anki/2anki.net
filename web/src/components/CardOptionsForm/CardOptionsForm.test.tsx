@@ -1681,14 +1681,7 @@ describe('CardOptionsForm records when a card style option changes', () => {
 
   it('does not re-send the cleared account options after a signed-in reset', async () => {
     cancelPendingSync();
-    const cookie = Object.getOwnPropertyDescriptor(
-      Document.prototype,
-      'cookie'
-    );
-    Object.defineProperty(document, 'cookie', {
-      configurable: true,
-      get: () => 'token=abc',
-    });
+    document.documentElement.dataset.auth = '1';
     const fetchSpy = vi
       .spyOn(globalThis, 'fetch')
       .mockResolvedValue(new Response('{}', { status: 200 }));
@@ -1711,8 +1704,7 @@ describe('CardOptionsForm records when a card style option changes', () => {
       );
     } finally {
       fetchSpy.mockRestore();
-      delete (document as { cookie?: string }).cookie;
-      if (cookie) Object.defineProperty(Document.prototype, 'cookie', cookie);
+      delete document.documentElement.dataset.auth;
     }
   });
 

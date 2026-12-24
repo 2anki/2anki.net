@@ -62,6 +62,20 @@ describe('DeleteAccountPage', () => {
     expect(new Cookies().get('token')).toBe('kept');
   });
 
+  it('leaves clearing the HttpOnly session cookie to the server that deleted the account', async () => {
+    new Cookies().set('token', 'page-set', { path: '/' });
+    try {
+      render(<DeleteAccountPage setError={vi.fn()} />);
+
+      confirmDeletion();
+
+      await waitFor(() => expect(location.href).toBe('/'));
+      expect(new Cookies().get('token')).toBe('page-set');
+    } finally {
+      new Cookies().remove('token', { path: '/' });
+    }
+  });
+
   it('forgets the deck a signed-out pass bought on this device', async () => {
     vi.stubGlobal('indexedDB', undefined);
     await getLastDeckStore().save(keptDeck);

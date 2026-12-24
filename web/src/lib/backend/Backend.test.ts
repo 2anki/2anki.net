@@ -884,6 +884,37 @@ describe('Backend', () => {
     });
 
     it.each([
+      ['logout', () => backend.logout(), 'users/logout'],
+      [
+        'logoutEverywhere',
+        () => backend.logoutEverywhere(),
+        'users/logout-everywhere',
+      ],
+    ])(
+      'asks the server to clear the HttpOnly session cookie instead of clearing it in the page (%s)',
+      async (_label, signOut, endpoint) => {
+        vi.stubGlobal('indexedDB', undefined);
+        vi.stubGlobal('location', { href: '' });
+        vi.stubGlobal('localStorage', {
+          clear: vi.fn(),
+          getItem: vi.fn(() => null),
+        });
+        vi.stubGlobal('sessionStorage', { clear: vi.fn() });
+        vi.mocked(api.post).mockResolvedValue(createMockResponse(200, true));
+        const page = { cookie: 'token=page-set' };
+        vi.stubGlobal('document', page);
+
+        await signOut();
+
+        expect(api.post).toHaveBeenCalledWith(
+          expect.stringContaining(endpoint),
+          {}
+        );
+        expect(page.cookie).toBe('token=page-set');
+      }
+    );
+
+    it.each([
       ['logout', () => backend.logout()],
       ['logoutEverywhere', () => backend.logoutEverywhere()],
     ])(

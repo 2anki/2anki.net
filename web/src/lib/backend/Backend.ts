@@ -1,5 +1,4 @@
 import { getNotionObjectTitle } from 'get-notion-object-title';
-import Cookies from 'universal-cookie';
 import { forgetPendingUpload } from '../upload/pendingUpload';
 import { forgetLastDeck } from '../upload/lastDeck';
 import { NotionResource } from '../interfaces/NotionResource';
@@ -194,8 +193,6 @@ export class Backend {
       const endpoint = `${this.baseURL}users/logout`;
       await post(endpoint, {});
     }
-    const cookies = new Cookies();
-    cookies.remove('token');
     globalThis.location.href = '/';
   }
 
@@ -206,8 +203,6 @@ export class Backend {
     sessionStorage.clear();
     await forgetPendingUpload();
     await forgetLastDeck();
-    const cookies = new Cookies();
-    cookies.remove('token');
     globalThis.location.href = '/login';
   }
 

@@ -25,12 +25,12 @@ function preferencesServer(stored: Record<string, string> | null) {
 
 describe('WordLayoutField', () => {
   beforeEach(() => {
-    document.cookie = 'token=signed-in';
+    document.documentElement.dataset.auth = '1';
     localStorage.clear();
   });
 
   afterEach(() => {
-    document.cookie = 'token=; expires=Thu, 01 Jan 1970 00:00:00 GMT';
+    delete document.documentElement.dataset.auth;
     vi.unstubAllGlobals();
   });
 

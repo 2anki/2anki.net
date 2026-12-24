@@ -760,6 +760,7 @@ class UsersController {
       await this.#revokeAppleTokenForOwner(user.id);
 
       await this.userService.deleteUser(owner);
+      res.clearCookie('token');
       res.status(200).json({});
     } catch (error) {
       console.info('Delete account failed');
@@ -843,6 +844,9 @@ class UsersController {
     if (user) {
       res.redirect(getRedirect(req));
     } else {
+      if (hasSessionCookie(req)) {
+        res.clearCookie('token');
+      }
       rememberLoginReturn(req, res);
       sendIndex(res, '', consentRegionForRequest(req));
     }
