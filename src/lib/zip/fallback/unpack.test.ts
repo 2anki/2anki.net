@@ -117,6 +117,42 @@ describe('unpack', () => {
     expect(fs.existsSync(workspace)).toBe(false);
   });
 
+  it('stops the tool once it has written more symlinks than the cap', async () => {
+    const tarPath = fakeTar(
+      'for n in 1 2 3 4 5 6; do ln -s /nowhere link$n; done\nexec sleep 30'
+    );
+
+    await expect(
+      unpack(
+        archive,
+        workspace,
+        limits({ tarPath, maxEntries: 5, timeoutMs: 60_000 })
+      )
+    ).rejects.toThrow(RECOVERY_TOO_LARGE_MESSAGE);
+
+    expect(fs.existsSync(workspace)).toBe(false);
+  });
+
+  it.each([
+    ['symlinks', 'for n in 1 2 3 4; do ln -s /nowhere link$n; done'],
+    ['empty directories', 'for n in 1 2 3 4; do mkdir dir$n; done'],
+  ])(
+    'rejects more extracted %s than the cap that finish between checks',
+    async (_label, script) => {
+      const tarPath = fakeTar(script);
+
+      await expect(
+        unpack(
+          archive,
+          workspace,
+          limits({ tarPath, maxEntries: 3, checkIntervalMs: 60_000 })
+        )
+      ).rejects.toThrow(RECOVERY_TOO_LARGE_MESSAGE);
+
+      expect(fs.existsSync(workspace)).toBe(false);
+    }
+  );
+
   it('keeps an extraction at the entry cap, not counting its own logs', async () => {
     const tarPath = fakeTar(
       'for n in 1 2 3; do printf x > page$n.html; done\nsleep 0.2'

@@ -42,6 +42,11 @@ interface File {
 // a batch plus the compressed input plus text comfortably fit.
 const MAX_BATCH_EXTRACT_BYTES = 128 * 1024 * 1024;
 
+// A damaged archive is counted twice, once by its census and once by its
+// recovery, and a damaged part inside it twice more; anything past that is
+// a failed pass being repeated to write files the rewound count forgets.
+const ENTRIES_SEEN_PER_ENTRY_ALLOWED = 4;
+
 function formatGigabytes(bytes: number): string {
   return `${(bytes / (1024 * 1024 * 1024)).toFixed(1)} GB`;
 }
@@ -129,6 +134,7 @@ class ZipHandler {
   maxDecompressedBytes: number;
   maxBatchBytes: number;
   entryCount = 0;
+  entriesSeen = 0;
   maxEntries: number;
   spillLocation?: string;
   recoveredBytes = 0;
@@ -180,9 +186,17 @@ class ZipHandler {
     }
   }
 
+  private get maxEntriesSeen(): number {
+    return this.maxEntries * ENTRIES_SEEN_PER_ENTRY_ALLOWED;
+  }
+
   private trackEntry() {
     this.entryCount += 1;
-    if (this.entryCount > this.maxEntries) {
+    this.entriesSeen += 1;
+    if (
+      this.entryCount > this.maxEntries ||
+      this.entriesSeen > this.maxEntriesSeen
+    ) {
       console.warn('[zip] refused an upload over the entry ceiling', {
         maxEntries: this.maxEntries,
       });
@@ -451,7 +465,7 @@ ${this.combinedHTML}
     // An inflate error can land after earlier passes kept some entries; the
     // fallback reads this archive again, so drop them, the memory they held
     // and this archive's census entries, which recovery counts again from
-    // what it extracts. The nested-zip count and the decompressed budget never rewind:
+    // what it extracts. The nested-zip count, entriesSeen and the decompressed budget never rewind:
     // they are what bound the total work a crafted upload can cause. Photo
     // text already read stays: build() writes it once the whole upload is
     // read, since the fallback does not read photos again.
@@ -491,7 +505,10 @@ ${this.combinedHTML}
     const budget = {
       maxBytes: this.maxDecompressedBytes - this.recoveredBytes,
       maxTextBytes: this.maxInMemoryBytes - this.inMemoryBytes,
-      maxEntries: this.maxEntries - this.entryCount,
+      maxEntries: Math.min(
+        this.maxEntries - this.entryCount,
+        this.maxEntriesSeen - this.entriesSeen
+      ),
       timeoutMs: MAX_RECOVERY_MS - (Date.now() - this.recoveryStartedAt),
     };
     if (
@@ -529,6 +546,7 @@ ${this.combinedHTML}
   // Charged before any nested zip opens, so it sees what is really left.
   private chargeRecoveredFiles(files: { size?: number; contents?: unknown }[]) {
     this.entryCount += files.length;
+    this.entriesSeen += files.length;
     for (const file of files) {
       // A file with a size is still on disk; reading it here would load it.
       const contents = file.size == null ? file.contents : undefined;
@@ -539,7 +557,8 @@ ${this.combinedHTML}
     if (
       this.recoveredBytes > this.maxDecompressedBytes ||
       this.inMemoryBytes > this.maxInMemoryBytes ||
-      this.entryCount > this.maxEntries
+      this.entryCount > this.maxEntries ||
+      this.entriesSeen > this.maxEntriesSeen
     ) {
       throw this.refuseRecovery();
     }

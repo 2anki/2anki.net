@@ -917,6 +917,48 @@ describe('ZipHandler damaged archives', () => {
     expect(handler.getFileNames()).toEqual(['page.html', 'picture.png']);
   });
 
+  it('keeps counting files a failed pass spilled, so damaged nested zips cannot each spill up to the cap', async () => {
+    const maxEntries = 40;
+    const damagedPart = (part: number) => {
+      const pictures: Record<string, Uint8Array> = {};
+      for (let n = 0; n < 19; n++) {
+        pictures[`part-${part}/picture-${n}.png`] = strToU8(`png ${n}`);
+      }
+      pictures['last.png'] = strToU8(longPage);
+      return damaged(zipSync(pictures, { level: 9 }), 'last.png', 0, 0xff);
+    };
+    const parts = Array.from({ length: 19 }, (_, part) => ({
+      name: `Part-${part}.zip`,
+      contents: damagedPart(part),
+    }));
+    mockedFallback
+      .mockResolvedValueOnce([
+        ...parts,
+        { name: 'page.html', contents: '<p>kept</p>' },
+      ])
+      .mockResolvedValue([]);
+    const spillDir = makeSpillDir();
+    const handler = new ZipHandler(
+      100,
+      MAX_IN_MEMORY_BYTES,
+      MAX_EXTRACTED_BYTES,
+      1,
+      maxEntries
+    );
+
+    await handler.build(
+      zipSync({ 'page.html': strToU8('<p>hi</p>') }).slice(0, -30),
+      false,
+      new CardOption({}),
+      spillDir
+    );
+
+    const spilled = fs
+      .readdirSync(spillDir, { recursive: true, withFileTypes: true })
+      .filter((entry) => entry.isFile());
+    expect(spilled.length).toBeLessThanOrEqual(4 * maxEntries);
+  });
+
   it('marks the upload as partly recovered for damaged data and for a cut-off zip', async () => {
     const zip = zipSync(
       {

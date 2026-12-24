@@ -54,11 +54,10 @@ async function addExtracted(
     if (totals.entries > maxEntries) return;
     const entryPath = join(directory, entry.name);
     if (ownFiles.has(entryPath)) continue;
+    totals.entries += 1;
     if (entry.isDirectory()) {
-      totals.entries += 1;
       await addExtracted(entryPath, ownFiles, totals, maxEntries);
     } else if (entry.isFile()) {
-      totals.entries += 1;
       // bsdtar can replace an entry between readdir and lstat.
       const stats = await fsPromises.lstat(entryPath).catch(() => null);
       totals.bytes += stats?.size ?? 0;
@@ -193,15 +192,17 @@ export function unpack(
       clearInterval(sizeCheck);
       clearTimeout(deadline);
       // We are not reading the status code because we support partial extraction
-      listFiles(workspace)
-        .then((files) => {
-          const extracted = excludeExtractionArtifacts(files, [...ownFiles]);
-          const total = extracted.reduce((sum, f) => sum + (f.size ?? 0), 0);
-          if (total > limits.maxBytes || extracted.length > limits.maxEntries) {
+      extractedTotals(workspace, ownFiles, limits.maxEntries)
+        .then(async (totals) => {
+          if (
+            totals.bytes > limits.maxBytes ||
+            totals.entries > limits.maxEntries
+          ) {
             rejectAndClean();
             return;
           }
-          resolve(extracted);
+          const files = await listFiles(workspace);
+          resolve(excludeExtractionArtifacts(files, [...ownFiles]));
         })
         .catch(reject);
     });
