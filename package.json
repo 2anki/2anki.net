@@ -167,7 +167,9 @@
       "@hono/node-server@2": "^2.1.6",
       "cross-spawn@7": "^7.1.1",
       "@grpc/grpc-js@1": "^1.14.5",
-      "browserslist@4": "^4.28.7"
+      "browserslist@4": "^4.28.7",
+      "minimatch@<11.0.8": "^11.0.8",
+      "glob@<13.0.7": "^13.0.7"
     },
     "packageExtensions": {
       "dependency-cruiser@18": {
