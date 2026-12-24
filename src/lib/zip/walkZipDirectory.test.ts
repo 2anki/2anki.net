@@ -1,8 +1,13 @@
 import { strToU8, zipSync } from 'fflate';
 
-import { lastZipEntryNamed, walkZipDirectory } from './walkZipDirectory';
+import {
+  lastZipEntryNamed,
+  readZipDirectory,
+  walkZipDirectory,
+} from './walkZipDirectory';
 import {
   noiseWithZipEnd,
+  storedZipOfSharedRecord,
   zipDeclaringMoreEntriesThanItHolds,
   zipOfMembers,
 } from '../../test/fakes/unusualZips';
@@ -98,5 +103,80 @@ describe('lastZipEntryNamed', () => {
     ],
   ])('calls %s unreadable', (_kind, build) => {
     expect(lastZipEntryNamed(build(), 'word/document.xml')).toBe('unreadable');
+  });
+});
+
+describe('readZipDirectory', () => {
+  it('lists every entry with its compression and local header, in directory order', () => {
+    const zip = Buffer.from(
+      zipSync({
+        'a.txt': strToU8('first'),
+        'b.txt': [strToU8('stored'), { level: 0 }],
+      })
+    );
+
+    const records = readZipDirectory(zip);
+
+    expect(records).toEqual([
+      expect.objectContaining({
+        name: 'a.txt',
+        originalSize: 5,
+        compression: 8,
+        localHeaderOffset: 0,
+      }),
+      expect.objectContaining({
+        name: 'b.txt',
+        compressedSize: 6,
+        originalSize: 6,
+        compression: 0,
+      }),
+    ]);
+  });
+
+  it('reads a zip64 directory', () => {
+    const page = Buffer.from('<p>page</p>');
+    const entries = Array.from({ length: 0x10000 + 1 }, (_, index) => ({
+      name: `page-${index}.html`,
+      size: page.length,
+      originalSize: page.length,
+    }));
+
+    const records = readZipDirectory(storedZipOfSharedRecord(page, entries));
+
+    expect(records !== 'unreadable' && records.length).toBe(0x10000 + 1);
+    expect(
+      records !== 'unreadable' && records[records.length - 1]
+    ).toMatchObject({
+      name: 'page-65536.html',
+      compressedSize: page.length,
+      localHeaderOffset: 0,
+    });
+  });
+
+  it('reads a view of a slice without copying the rest of its buffer', () => {
+    const padded = Buffer.concat([Buffer.alloc(7), sampleZip()]).subarray(7);
+
+    const records = readZipDirectory(padded);
+
+    expect(records !== 'unreadable' && records.map((r) => r.name)).toEqual([
+      'a.txt',
+      'b.txt',
+      'c.txt',
+    ]);
+  });
+
+  it('has no entries for an empty zip', () => {
+    expect(readZipDirectory(Buffer.from(zipSync({})))).toEqual([]);
+  });
+
+  it.each([
+    ['bytes that are not a zip', () => Buffer.from('not a zip')],
+    ['noise ending in a zip end record', () => noiseWithZipEnd(1_000_000)],
+    [
+      'an end record declaring far more entries than the file holds',
+      () => zipDeclaringMoreEntriesThanItHolds(4_000_000_000),
+    ],
+  ])('calls %s unreadable', (_kind, build) => {
+    expect(readZipDirectory(build())).toBe('unreadable');
   });
 });
