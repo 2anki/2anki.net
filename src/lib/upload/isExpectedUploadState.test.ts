@@ -22,6 +22,7 @@ describe('isExpectedUploadState', () => {
     'NotionDatabaseColumnsError',
     'InvalidPDFException',
     'HtmlTooLargeToParseError',
+    'NotAPowerPointFileError',
   ])(
     'treats %s as a user input state even after the worker rebuilds it',
     (name) => {

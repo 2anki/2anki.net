@@ -166,6 +166,7 @@ const MESSAGE_IS_REASON_NAMES = [
   'ZipRecoveryTooLargeError',
   'NotionDatabaseColumnsError',
   'ClaudeRefusalError',
+  'NotAPowerPointFileError',
 ] as const;
 
 const carriesItsOwnReason = (error: unknown): error is Error =>
@@ -215,6 +216,7 @@ export type JobFailureReasonCode =
   | 'docx_unreadable'
   | 'no_highlights'
   | 'epub_too_large'
+  | 'not_a_powerpoint'
   | 'image_only'
   | 'deck_too_large'
   | 'claude_parse_failed'
@@ -280,6 +282,9 @@ export function jobFailureReasonCode(error: unknown): JobFailureReasonCode {
   }
   if (hasName(error, 'EpubTooLargeError')) {
     return 'epub_too_large';
+  }
+  if (hasName(error, 'NotAPowerPointFileError')) {
+    return 'not_a_powerpoint';
   }
   if (hasName(error, 'ZipRecoveryTooLargeError')) {
     return 'zip_recovery_too_large';

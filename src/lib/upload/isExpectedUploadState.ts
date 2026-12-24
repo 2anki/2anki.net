@@ -24,6 +24,7 @@ export const EXPECTED_ERROR_NAMES = new Set([
   'InvalidPDFException',
   'WordDocumentTooLongError',
   'HtmlTooLargeToParseError',
+  'NotAPowerPointFileError',
 ]);
 
 export const EXPECTED_MESSAGE_PATTERNS = [

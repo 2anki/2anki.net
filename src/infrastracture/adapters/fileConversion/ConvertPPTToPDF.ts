@@ -7,6 +7,7 @@ import { getRandomUUID } from '../../../shared/helpers/getRandomUUID';
 import { createWorkerTerminationError } from '../../../lib/workerTermination';
 import { killTreeOnTimeout } from '../../../lib/subprocess/killOnTimeout';
 import { logToolDuration } from '../../../lib/subprocess/logToolDuration';
+import { walkZipDirectory } from '../../../lib/zip/walkZipDirectory';
 
 // A deploy's graceful shutdown reaches LibreOffice through pm2's tree kill, so
 // it dies with SIGINT/SIGTERM mid-conversion. That is a restart, not a bad file:
@@ -16,6 +17,71 @@ const RESTART_SIGNALS: ReadonlySet<NodeJS.Signals> = new Set([
   'SIGINT',
   'SIGTERM',
 ]);
+
+// Uploaded slides can link images and objects to any URL or local path, and
+// LibreOffice fetches them while it renders: a linked picture made the server
+// GET a loopback address and embed a local file in the PDF. This profile
+// setting blocks linked pictures in the PowerPoint import filters for a
+// document outside LibreOffice's trusted locations, which an upload never is.
+// Other filters (OpenDocument) still fetch with it set, which is why the input
+// filter is pinned below. Embedded media still renders.
+const LINK_BLOCKING_PROFILE_SETTINGS = `<?xml version="1.0" encoding="UTF-8"?>
+<oor:items xmlns:oor="http://openoffice.org/2001/registry" xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+<item oor:path="/org.openoffice.Office.Common/Security/Scripting"><prop oor:name="BlockUntrustedRefererLinks" oor:op="fuse"><value>true</value></prop></item>
+</oor:items>
+`;
+
+async function writeLinkBlockingProfile(profileDir: string): Promise<void> {
+  const userDir = path.join(profileDir, 'user');
+  await fs.mkdir(userDir, { recursive: true });
+  await fs.writeFile(
+    path.join(userDir, 'registrymodifications.xcu'),
+    LINK_BLOCKING_PROFILE_SETTINGS,
+    'utf8'
+  );
+}
+
+// LibreOffice picks its import filter from the bytes, not the name, so an
+// HTML or OpenDocument file renamed to .pptx would load through a filter that
+// fetches what it references. Only real PowerPoint bytes are converted, and
+// the filter is named so content sniffing never chooses another one.
+const OLE2_MAGIC = Buffer.from([
+  0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1,
+]);
+const ZIP_MAGIC = Buffer.from([0x50, 0x4b, 0x03, 0x04]);
+const PRESENTATION_PART = 'ppt/presentation.xml';
+const BINARY_POWERPOINT_FILTER = 'MS PowerPoint 97';
+const OOXML_POWERPOINT_FILTER = 'Impress MS PowerPoint 2007 XML';
+const NOT_A_POWERPOINT_FILE = 'NotAPowerPointFileError';
+
+export class NotAPowerPointFileError extends Error {
+  constructor() {
+    super(
+      "This file isn't a PowerPoint presentation. Export it as .pptx from PowerPoint, Keynote, or Google Slides, then upload it again."
+    );
+    this.name = NOT_A_POWERPOINT_FILE;
+  }
+}
+
+function hasPresentationPart(bytes: Buffer): boolean {
+  const walk = walkZipDirectory(bytes, (entry) =>
+    entry.name === PRESENTATION_PART ? 'stop' : 'continue'
+  );
+  return walk === 'stopped';
+}
+
+function powerPointInputFilter(bytes: Buffer): string | null {
+  if (bytes.subarray(0, OLE2_MAGIC.length).equals(OLE2_MAGIC)) {
+    return BINARY_POWERPOINT_FILTER;
+  }
+  if (
+    bytes.subarray(0, ZIP_MAGIC.length).equals(ZIP_MAGIC) &&
+    hasPresentationPart(bytes)
+  ) {
+    return OOXML_POWERPOINT_FILTER;
+  }
+  return null;
+}
 
 export function convertPPTToPDF(
   name: string,
@@ -37,7 +103,15 @@ export function convertPPTToPDF(
       `soffice-profile-${getRandomUUID()}`
     );
 
-    fs.writeFile(tempFile, Buffer.from(contents as Buffer))
+    const bytes = Buffer.from(contents as Buffer);
+    const inputFilter = powerPointInputFilter(bytes);
+    if (inputFilter == null) {
+      reject(new NotAPowerPointFileError());
+      return;
+    }
+
+    fs.writeFile(tempFile, bytes)
+      .then(() => writeLinkBlockingProfile(profileDir))
       .then(() => {
         const pdfFile = path.join(
           workspace.location,
@@ -48,6 +122,7 @@ export function convertPPTToPDF(
           sofficeBin,
           [
             `-env:UserInstallation=${pathToFileURL(profileDir)}`,
+            `--infilter=${inputFilter}`,
             '--headless',
             '--norestore',
             '--convert-to',
