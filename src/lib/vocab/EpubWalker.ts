@@ -17,6 +17,12 @@ import { isSafeEntryName } from './safeEntryPath';
  */
 export const MAX_EPUB_BYTES = 20 * 1024 * 1024;
 
+// The compressed cap does not bound what the archive inflates to: fflate
+// allocates each entry's declared size up front, so a 20 MB EPUB of zeros
+// would ask for gigabytes. Only the entries the walker reads count, and an
+// honest 20 MB of XHTML inflates to well under this.
+export const MAX_EPUB_DECOMPRESSED_BYTES = 128 * 1024 * 1024;
+
 export interface EpubHighlight {
   readonly book: string;
   readonly author: string;
@@ -31,9 +37,9 @@ export interface EpubWalkResult {
 class EpubError extends Error {}
 
 export class EpubTooLargeError extends EpubError {
-  constructor(actualBytes: number) {
+  constructor(actualBytes: number, maxBytes: number = MAX_EPUB_BYTES) {
     super(
-      `EPUB is too large (${actualBytes} bytes, max ${MAX_EPUB_BYTES}). ` +
+      `EPUB is too large (${actualBytes} bytes, max ${maxBytes}). ` +
         'Try a smaller EPUB or contact support for an exemption.'
     );
     this.name = 'EpubTooLargeError';
@@ -154,6 +160,47 @@ function extractAnnotationsFromXhtml(xhtml: string): string[] {
 
 export interface WalkOptions {
   readonly maxBytes?: number;
+  readonly maxDecompressedBytes?: number;
+}
+
+const CONTAINER_PATH = 'META-INF/container.xml';
+const EXTRACTION_BASE_DIR = '/extracted';
+
+function isPackageOrChapter(name: string): boolean {
+  const lower = name.toLowerCase();
+  return (
+    lower.endsWith('.opf') ||
+    lower.endsWith('.xhtml') ||
+    lower.endsWith('.html') ||
+    lower.endsWith('.htm')
+  );
+}
+
+type EntryReader = (
+  wanted: (name: string) => boolean
+) => Record<string, Uint8Array>;
+
+function createEntryReader(
+  zipData: Uint8Array,
+  maxDecompressedBytes: number
+): EntryReader {
+  let declaredBytes = 0;
+  return (wanted) =>
+    unzipSync(zipData, {
+      filter: (file) => {
+        if (
+          !isSafeEntryName(file.name, EXTRACTION_BASE_DIR) ||
+          !wanted(file.name)
+        ) {
+          return false;
+        }
+        declaredBytes += file.originalSize;
+        if (declaredBytes > maxDecompressedBytes) {
+          throw new EpubTooLargeError(declaredBytes, maxDecompressedBytes);
+        }
+        return true;
+      },
+    });
 }
 
 /**
@@ -172,16 +219,24 @@ export function walkEpub(
     throw new EpubTooLargeError(size);
   }
 
-  const baseDir = '/extracted';
-  const entries = unzipSync(zipData, {
-    filter: (file) => isSafeEntryName(file.name, baseDir),
-  });
+  const readEntries = createEntryReader(
+    zipData,
+    options.maxDecompressedBytes ?? MAX_EPUB_DECOMPRESSED_BYTES
+  );
 
-  const containerEntry = entries['META-INF/container.xml'];
+  const containerEntry = readEntries((name) => name === CONTAINER_PATH)[
+    CONTAINER_PATH
+  ];
   let opfPath: string | null = null;
   if (containerEntry !== undefined) {
     opfPath = findContainerOpfPath(decode(containerEntry));
   }
+  const containerOpfPath = opfPath;
+  const entries = readEntries(
+    (name) =>
+      name !== CONTAINER_PATH &&
+      (name === containerOpfPath || isPackageOrChapter(name))
+  );
   if (opfPath == null) {
     opfPath =
       Object.keys(entries).find((name) =>

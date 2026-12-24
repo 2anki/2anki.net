@@ -13,7 +13,8 @@ import {
   MAX_BATCH_EXTRACT_BYTES,
 } from './zip';
 import { MAX_OLD_GENERATION_SIZE_MB } from '../conversionMemoryLimits';
-import { MAX_RECOVERY_MS } from './zipLimits';
+import { MAX_ARCHIVE_ENTRIES, MAX_RECOVERY_MS } from './zipLimits';
+import { MAX_ZIP_DIRECTORY_ENTRIES } from './walkZipDirectory';
 import { ZipRecoveryTooLargeError } from './fallback/ZipRecoveryTooLargeError';
 import CardOption from '../parser/Settings';
 import { processAndPrepareArchiveData } from './fallback/processAndPrepareArchiveData';
@@ -177,6 +178,67 @@ describe('ZipHandler decompressed-size ceiling', () => {
     await expect(
       handler.build(outer, true, new CardOption({}))
     ).rejects.toThrow(/decompresses to over/);
+  });
+});
+
+describe('ZipHandler entry-count ceiling', () => {
+  const maxEntries = 3;
+
+  function buildManyEntryZip(count: number): Uint8Array {
+    const files: Record<string, string> = {};
+    for (let index = 0; index < count; index++) {
+      files[`page-${index}.html`] = `<p>${index}</p>`;
+    }
+    return buildZip(files);
+  }
+
+  function handlerWithEntryCap(): ZipHandler {
+    return new ZipHandler(
+      10,
+      MAX_IN_MEMORY_BYTES,
+      MAX_EXTRACTED_BYTES,
+      MAX_BATCH_EXTRACT_BYTES,
+      maxEntries
+    );
+  }
+
+  it('rejects an archive with more entries than the cap before inflating any', async () => {
+    const handler = handlerWithEntryCap();
+
+    await expect(
+      handler.build(
+        buildManyEntryZip(maxEntries + 1),
+        false,
+        new CardOption({})
+      )
+    ).rejects.toThrow(/holds over 3 files/);
+    expect(handler.files).toHaveLength(0);
+  });
+
+  it('accepts an archive at the entry cap', async () => {
+    const handler = handlerWithEntryCap();
+
+    await handler.build(
+      buildManyEntryZip(maxEntries),
+      false,
+      new CardOption({})
+    );
+
+    expect(handler.getFileNames()).toHaveLength(maxEntries);
+  });
+
+  it('counts entries across nested zips with one shared counter', async () => {
+    const inner = buildManyEntryZip(maxEntries);
+    const outer = zipSync({ 'nested.zip': inner }, { level: 0 });
+    const handler = handlerWithEntryCap();
+
+    await expect(
+      handler.build(outer, false, new CardOption({}))
+    ).rejects.toThrow(/holds over 3 files/);
+  });
+
+  it('defaults to the same entry ceiling the zip directory walker uses', () => {
+    expect(MAX_ARCHIVE_ENTRIES).toBe(MAX_ZIP_DIRECTORY_ENTRIES);
   });
 });
 
@@ -379,6 +441,37 @@ describe('ZipHandler incomplete archives (#4028)', () => {
     );
 
     expect(handler.getFileNames()).toContain('Recovered Page.html');
+  });
+
+  it('skips a recovered nested zip that holds more entries than the cap', async () => {
+    const crowded = buildZip({
+      'page-0.html': '<p>0</p>',
+      'page-1.html': '<p>1</p>',
+      'page-2.html': '<p>2</p>',
+    });
+    mockedFallback.mockResolvedValue([
+      {
+        name: '/tmp/workspaces/x/ExportBlock-abc-Part-1.zip',
+        contents: crowded,
+      },
+      { name: '/tmp/workspaces/x/Top Page.html', contents: '<p>top</p>' },
+    ]);
+    const handler = new ZipHandler(
+      10,
+      MAX_IN_MEMORY_BYTES,
+      MAX_EXTRACTED_BYTES,
+      MAX_BATCH_EXTRACT_BYTES,
+      2
+    );
+
+    await handler.build(
+      truncated(buildZip({ 'page.html': '<p>hi</p>' })),
+      false,
+      new CardOption({}),
+      makeSpillDir()
+    );
+
+    expect(handler.getFileNames()).toEqual(['/tmp/workspaces/x/Top Page.html']);
   });
 
   it('counts recovered text against the upload memory budget', async () => {

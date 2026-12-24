@@ -27,6 +27,11 @@ export const MAX_IN_MEMORY_BYTES = Math.floor(WORKER_OLD_GEN_BYTES * 0.5);
 // the friendly error at the census, before a single byte inflates (#3717).
 export const MAX_EXTRACTED_BYTES = 4 * 1024 * 1024 * 1024;
 
+// Entries across one uploaded file and every archive nested in it. A tiny
+// entry costs under 100 compressed bytes, so the byte budget alone lets a
+// 100 MB upload create a million files on disk.
+export const MAX_ARCHIVE_ENTRIES = 200_000;
+
 // One uploaded file's total time in the bsdtar recovery step, across every
 // archive inside it: the extraction budget above at about 14 MB/s.
 export const MAX_RECOVERY_MS = 300_000;

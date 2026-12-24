@@ -3,6 +3,8 @@ import { strToU8, zipSync } from 'fflate';
 import {
   EpubNoAnnotationsError,
   EpubTooLargeError,
+  MAX_EPUB_BYTES,
+  MAX_EPUB_DECOMPRESSED_BYTES,
   walkEpub,
 } from './EpubWalker';
 
@@ -97,6 +99,40 @@ describe('walkEpub', () => {
       xhtml: { 'OEBPS/Text/chapter1.xhtml': ANNOTATED_XHTML },
     });
     expect(() => walkEpub(epub, { maxBytes: 100 })).toThrow(EpubTooLargeError);
+  });
+
+  it('throws EpubTooLargeError when its chapters decompress past the cap', () => {
+    const padded = ANNOTATED_XHTML.replace(
+      '<body>',
+      () => `<body><p>${'a'.repeat(64 * 1024)}</p>`
+    );
+    const epub = buildEpub({
+      xhtml: { 'OEBPS/Text/chapter1.xhtml': padded },
+    });
+    expect(epub.byteLength).toBeLessThan(4 * 1024);
+
+    expect(() => walkEpub(epub, { maxDecompressedBytes: 16 * 1024 })).toThrow(
+      EpubTooLargeError
+    );
+  });
+
+  it('does not count images toward the decompressed cap', () => {
+    const epub = buildEpub({
+      xhtml: { 'OEBPS/Text/chapter1.xhtml': ANNOTATED_XHTML },
+      extraFiles: { 'OEBPS/Images/cover.jpg': 'x'.repeat(64 * 1024) },
+    });
+
+    const result = walkEpub(epub, { maxDecompressedBytes: 16 * 1024 });
+
+    expect(result.highlights.map((entry) => entry.highlight)).toEqual([
+      'cogito ergo sum',
+      'a second highlighted aside',
+    ]);
+  });
+
+  it('defaults the decompressed cap to a bound above the compressed cap', () => {
+    expect(MAX_EPUB_DECOMPRESSED_BYTES).toBeGreaterThan(MAX_EPUB_BYTES);
+    expect(MAX_EPUB_DECOMPRESSED_BYTES).toBe(128 * 1024 * 1024);
   });
 
   it('strips HTML entities and inner markup from annotation text', () => {

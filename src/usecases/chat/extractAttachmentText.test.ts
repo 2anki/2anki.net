@@ -10,6 +10,8 @@ import {
   MARKDOWN_MIME,
   PLAIN_TEXT_MIME,
   MAX_TEXT_PER_FILE,
+  MAX_ZIP_TEXT_ENTRY_BYTES,
+  MAX_ZIP_TEXT_TOTAL_BYTES,
 } from './extractAttachmentText';
 import type { ChatAttachment } from './buildAttachmentBlocks';
 
@@ -132,6 +134,58 @@ describe('extractAttachmentText', () => {
 
     expect(result[0].text).toContain('safe content');
     expect(result[0].text).not.toContain('escaped');
+  });
+
+  it('skips a zip entry that decompresses past the per-entry cap', async () => {
+    const attachment: ChatAttachment = {
+      mimeType: ZIP_MIME,
+      data: notionZip({
+        'small.html': '<p>small page</p>',
+        'huge.html': `<p>huge page ${'a'.repeat(MAX_ZIP_TEXT_ENTRY_BYTES)}</p>`,
+      }),
+      fileName: 'export.zip',
+    };
+
+    const result = await extractAttachmentText([attachment]);
+
+    expect(result[0].text).toBe('small page');
+  });
+
+  it('stops reading zip entries once their decompressed total passes the budget', async () => {
+    const scriptBytes = MAX_ZIP_TEXT_ENTRY_BYTES - 1024;
+    const pages: Record<string, string> = {};
+    const pageCount = Math.ceil(MAX_ZIP_TEXT_TOTAL_BYTES / scriptBytes);
+    for (let index = 0; index < pageCount; index++) {
+      pages[`page-${index}.html`] =
+        `<script>${'x'.repeat(scriptBytes)}</script><p>page ${index}</p>`;
+    }
+    const attachment: ChatAttachment = {
+      mimeType: ZIP_MIME,
+      data: notionZip(pages),
+      fileName: 'export.zip',
+    };
+
+    const result = await extractAttachmentText([attachment]);
+
+    expect(result[0].text).toContain('page 0');
+    expect(result[0].text).not.toContain(`page ${pageCount - 1}`);
+  });
+
+  it('does not count non-text zip entries toward the budget', async () => {
+    const attachment: ChatAttachment = {
+      mimeType: ZIP_MIME,
+      data: Buffer.from(
+        zipSync({
+          'photo.png': new Uint8Array(MAX_ZIP_TEXT_TOTAL_BYTES + 1),
+          'notes.html': strToU8('<p>notes after the photo</p>'),
+        })
+      ),
+      fileName: 'export.zip',
+    };
+
+    const result = await extractAttachmentText([attachment]);
+
+    expect(result[0].text).toBe('notes after the photo');
   });
 
   it('extracts text from a .docx via the conversion adapter', async () => {

@@ -24,6 +24,13 @@ export const TEXT_EXTRACTABLE_MIMES = new Set<string>([
 
 export const MAX_TEXT_PER_FILE = 50_000;
 export const MAX_TEXT_TOTAL = 200_000;
+
+// This runs in the server process, and fflate allocates each entry's declared
+// size before inflating it, so a small zip that declares gigabytes would ask
+// the server for gigabytes. Only HTML and Markdown entries are read, and only
+// within these bounds; the text kept is a few hundred kilobytes at most.
+export const MAX_ZIP_TEXT_ENTRY_BYTES = 4 * 1024 * 1024;
+export const MAX_ZIP_TEXT_TOTAL_BYTES = 16 * 1024 * 1024;
 const TRUNCATION_MARKER = '\n[…truncated]';
 
 export interface ExtractedAttachmentText {
@@ -58,10 +65,26 @@ function readZipEntryText(name: string, bytes: Uint8Array): string | null {
   return null;
 }
 
+function isReadableZipTextEntry(name: string): boolean {
+  return (
+    !isHiddenFileOrDirectory(name) &&
+    !isUnsafeZipEntryName(name) &&
+    Boolean(isHTMLFile(name) || isMarkdownFile(name))
+  );
+}
+
 function extractZipText(data: Buffer): string {
+  let declaredBytes = 0;
   const loadedZip = unzipSync(new Uint8Array(data), {
-    filter: (file) =>
-      !isHiddenFileOrDirectory(file.name) && !isUnsafeZipEntryName(file.name),
+    filter: (file) => {
+      if (!isReadableZipTextEntry(file.name)) return false;
+      if (file.originalSize > MAX_ZIP_TEXT_ENTRY_BYTES) return false;
+      if (declaredBytes + file.originalSize > MAX_ZIP_TEXT_TOTAL_BYTES) {
+        return false;
+      }
+      declaredBytes += file.originalSize;
+      return true;
+    },
   });
 
   const parts: string[] = [];

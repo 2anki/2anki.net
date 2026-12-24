@@ -20,6 +20,7 @@ import CardOption from '../parser/Settings';
 import { getRandomUUID } from '../../shared/helpers/getRandomUUID';
 import { convertImageToHTML } from '../../infrastracture/adapters/fileConversion/convertImageToHTML';
 import {
+  MAX_ARCHIVE_ENTRIES,
   MAX_EXTRACTED_BYTES,
   MAX_IN_MEMORY_BYTES,
   MAX_RECOVERY_MS,
@@ -126,6 +127,8 @@ class ZipHandler {
   decompressedBytes: number;
   maxDecompressedBytes: number;
   maxBatchBytes: number;
+  entryCount = 0;
+  maxEntries: number;
   spillLocation?: string;
   recoveredBytes = 0;
   recoveredBrokenArchive = false;
@@ -135,7 +138,8 @@ class ZipHandler {
     maxNestedZipFiles: number,
     maxInMemoryBytes: number = MAX_IN_MEMORY_BYTES,
     maxDecompressedBytes: number = MAX_EXTRACTED_BYTES,
-    maxBatchBytes: number = MAX_BATCH_EXTRACT_BYTES
+    maxBatchBytes: number = MAX_BATCH_EXTRACT_BYTES,
+    maxEntries: number = MAX_ARCHIVE_ENTRIES
   ) {
     this.files = [];
     this.zipFileCount = 0;
@@ -147,6 +151,7 @@ class ZipHandler {
     this.decompressedBytes = 0;
     this.maxDecompressedBytes = maxDecompressedBytes;
     this.maxBatchBytes = maxBatchBytes;
+    this.maxEntries = maxEntries;
   }
 
   private trackInMemoryBytes(byteLength: number) {
@@ -170,6 +175,20 @@ class ZipHandler {
         `This upload is too large to process — it decompresses to over ${formatGigabytes(
           this.maxDecompressedBytes
         )}. Split it into smaller uploads and try again.`
+      );
+    }
+  }
+
+  private trackEntry() {
+    this.entryCount += 1;
+    if (this.entryCount > this.maxEntries) {
+      console.warn('[zip] refused an upload over the entry ceiling', {
+        maxEntries: this.maxEntries,
+      });
+      throw new Error(
+        `This upload is too large to process — it holds over ${this.maxEntries.toLocaleString(
+          'en-US'
+        )} files. Split it into smaller uploads and try again.`
       );
     }
   }
@@ -256,6 +275,7 @@ class ZipHandler {
       const census: { name: string; size: number }[] = [];
       unzipSync(zipData, {
         filter: (file) => {
+          this.trackEntry();
           if (!isHiddenFileOrDirectory(file.name)) {
             this.trackDecompressedBytes(file.originalSize);
             census.push({ name: file.name, size: file.originalSize });
