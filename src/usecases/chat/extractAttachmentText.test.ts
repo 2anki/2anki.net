@@ -332,6 +332,25 @@ describe('extractAttachmentText', () => {
     expect(result).toEqual([]);
   });
 
+  it('drops spaces and tabs before line ends in .docx text', async () => {
+    mockedConvertDocx.mockResolvedValue(
+      '<p>first line \t\nsecond line  \nthird</p>'
+    );
+    const attachment: ChatAttachment = {
+      mimeType: DOCX_MIME,
+      data: Buffer.from([0x50, 0x4b, 0x03, 0x04]),
+      fileName: 'essay.docx',
+    };
+
+    const result = await extractAttachmentText([attachment]);
+
+    expect(result[0].text.split('\n').filter((line) => line !== '')).toEqual([
+      'first line',
+      'second line',
+      'third',
+    ]);
+  });
+
   it('extracts text from a .docx via the conversion adapter', async () => {
     mockedConvertDocx.mockResolvedValue(
       '<h2>Heading</h2><p>Docx body text</p>'
