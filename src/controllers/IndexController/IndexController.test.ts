@@ -27,8 +27,11 @@ vi.mock('../../data_layer', () => ({
 }));
 
 import IndexController from './IndexController';
+import { ReissueSessionCookieUseCase } from '../../usecases/users/ReissueSessionCookieUseCase';
 
-const noSessionLookup = () => ({ getSessionExpiry: async () => null });
+const noSessionLookup = new ReissueSessionCookieUseCase(() => ({
+  getSessionExpiry: async () => null,
+}));
 
 const VALID_MESSAGE = 'My deck came back empty after converting a Notion page.';
 

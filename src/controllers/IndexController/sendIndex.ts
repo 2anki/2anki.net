@@ -46,9 +46,10 @@ export const sendIndex = (
   response: express.Response,
   requestPath = '',
   consentRegion: ConsentRegion = 'eea',
-  hasSession = false
+  hasSession = false,
+  cacheControl = INDEX_HTML_CACHE_CONTROL
 ) => {
-  response.set('Cache-Control', INDEX_HTML_CACHE_CONTROL);
+  response.set('Cache-Control', cacheControl);
   const html = getPrerenderedPage(requestPath) ?? getIndexFileContents();
   if (html == null) {
     response.set('Retry-After', '5');

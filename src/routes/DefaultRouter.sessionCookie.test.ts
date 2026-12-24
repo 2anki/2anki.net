@@ -1,4 +1,4 @@
-import { vi } from 'vitest';
+import { vi, type Mock } from 'vitest';
 import type { Knex } from 'knex';
 
 const holder = vi.hoisted(() => ({ db: null as Knex | null }));
@@ -7,8 +7,14 @@ vi.mock('../data_layer', () => ({
   getDatabase: vi.fn(() => holder.db),
 }));
 
+vi.mock('../services/events/track', () => ({ track: vi.fn() }));
+
 vi.mock('../controllers/IndexController/getIndexFileContents', () => ({
   getIndexFileContents: () => '<html><head></head><body>shell</body></html>',
+}));
+
+vi.mock('../controllers/IndexController/getPrerenderedPage', () => ({
+  getPrerenderedPage: () => null,
 }));
 
 import http from 'node:http';
@@ -19,6 +25,8 @@ import jwt from 'jsonwebtoken';
 import knex from 'knex';
 
 import DefaultRouter from './DefaultRouter';
+import VersionRouter from './VersionRouter';
+import { track } from '../services/events/track';
 
 const SECRET = 'session-cookie-test-secret';
 const NOW = new Date('2026-12-24T12:00:00.000Z');
@@ -47,6 +55,10 @@ async function makeDatabase(storedTokens: string[]): Promise<Knex> {
     connection: { filename: ':memory:' },
     useNullAsDefault: true,
   });
+  await db.schema.createTable('users', (t) => {
+    t.integer('id').primary();
+  });
+  await db('users').insert({ id: OWNER });
   await db.schema.createTable('access_tokens', (t) => {
     t.increments('id');
     t.string('token', 1024);
@@ -66,6 +78,7 @@ beforeAll(async () => {
   process.env.SECRET = SECRET;
   const app = express();
   app.use(cookieParser());
+  app.use(VersionRouter());
   app.use(DefaultRouter());
   server = http.createServer(app);
   await new Promise<void>((resolve) => server.listen(0, resolve));
@@ -79,6 +92,7 @@ afterAll(() => {
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'] });
   vi.setSystemTime(NOW);
+  (track as Mock).mockReset();
 });
 
 afterEach(async () => {
@@ -88,14 +102,16 @@ afterEach(async () => {
   holder.db = null;
 });
 
-async function loadApp(cookie?: string) {
-  const response = await fetch(`${base}/upload`, {
+async function loadApp(cookie?: string, pathAndQuery = '/upload') {
+  const response = await fetch(`${base}${pathAndQuery}`, {
     headers: cookie == null ? {} : { cookie },
+    redirect: 'manual',
   });
   return {
     status: response.status,
     body: await response.text(),
     setCookies: response.headers.getSetCookie(),
+    cacheControl: response.headers.get('cache-control'),
   };
 }
 
@@ -104,21 +120,72 @@ function attributesOf(setCookie: string): string[] {
 }
 
 describe('loading the app re-issues the session cookie', () => {
-  it('re-sends a live session as HttpOnly with the expiry the token already had', async () => {
+  it.each([
+    ['/upload', 200],
+    ['/notion', 200],
+    ['/index.html', 200],
+    ['/no-such-page', 404],
+  ])(
+    're-sends a live session on %s as HttpOnly with the expiry the token already had',
+    async (pathAndQuery, status) => {
+      holder.db = await makeDatabase([LIVE_SESSION]);
+
+      const page = await loadApp(`token=${LIVE_SESSION}`, pathAndQuery);
+
+      expect(page.status).toBe(status);
+      expect(page.body).toContain('shell');
+      expect(page.setCookies).toHaveLength(1);
+      expect(attributesOf(page.setCookies[0])).toEqual([
+        `token=${LIVE_SESSION}`,
+        'Path=/',
+        `Expires=${new Date(ORIGINAL_EXPIRY_SECONDS * 1000).toUTCString()}`,
+        'HttpOnly',
+        'SameSite=Lax',
+      ]);
+    }
+  );
+
+  it('marks the page private when it carries the re-issued cookie', async () => {
     holder.db = await makeDatabase([LIVE_SESSION]);
 
     const page = await loadApp(`token=${LIVE_SESSION}`);
 
-    expect(page.status).toBe(200);
-    expect(page.body).toContain('shell');
-    expect(page.setCookies).toHaveLength(1);
-    expect(attributesOf(page.setCookies[0])).toEqual([
+    expect(page.cacheControl).toBe('private, no-cache, must-revalidate');
+  });
+
+  it('keeps the shared shell caching for a signed-out load', async () => {
+    holder.db = await makeDatabase([]);
+
+    const page = await loadApp();
+
+    expect(page.cacheControl).toBe('no-cache, must-revalidate');
+  });
+
+  it('re-issues the cookie once and still records the connector arrival on /pricing', async () => {
+    holder.db = await makeDatabase([LIVE_SESSION]);
+
+    const page = await loadApp(
       `token=${LIVE_SESSION}`,
-      'Path=/',
-      `Expires=${new Date(ORIGINAL_EXPIRY_SECONDS * 1000).toUTCString()}`,
-      'HttpOnly',
-      'SameSite=Lax',
-    ]);
+      '/pricing?ref=mcp&k=limit&a=a'
+    );
+
+    expect(page.status).toBe(200);
+    expect(page.setCookies).toHaveLength(1);
+    expect(attributesOf(page.setCookies[0])).toEqual(
+      expect.arrayContaining([`token=${LIVE_SESSION}`, 'HttpOnly'])
+    );
+    await vi.waitFor(() => expect(track).toHaveBeenCalledTimes(1));
+    expect(track).toHaveBeenCalledWith(
+      'connector_link_arrived',
+      expect.objectContaining({
+        userId: OWNER,
+        props: expect.objectContaining({
+          limit_kind: 'limit',
+          arm: 'a',
+          signed_in: true,
+        }),
+      })
+    );
   });
 
   it('marks the re-issued cookie Secure in production', async () => {
@@ -163,10 +230,12 @@ describe('loading the app re-issues the session cookie', () => {
   it('leaves API responses alone, so native and MCP API callers get no cookie', async () => {
     holder.db = await makeDatabase([LIVE_SESSION]);
 
-    const response = await fetch(`${base}/api/users/debug/locals`, {
+    const response = await fetch(`${base}/api/version`, {
       headers: { cookie: `token=${LIVE_SESSION}` },
     });
 
+    expect(response.status).toBe(200);
+    await expect(response.json()).resolves.toHaveProperty('version');
     expect(response.headers.getSetCookie()).toEqual([]);
   });
 

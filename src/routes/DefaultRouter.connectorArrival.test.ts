@@ -8,9 +8,11 @@ import type { AddressInfo } from 'node:net';
 
 import { mountWebBuild } from '../lib/mountWebBuild';
 import { isKnownAppRoute } from './knownRoutes';
-import IndexController, {
+import IndexController from '../controllers/IndexController/IndexController';
+import {
+  ReissueSessionCookieUseCase,
   type SessionExpiryResolver,
-} from '../controllers/IndexController/IndexController';
+} from '../usecases/users/ReissueSessionCookieUseCase';
 import { track } from '../services/events/track';
 import type { SessionResolver } from '../usecases/mcp/RecordConnectorArrivalUseCase';
 
@@ -70,7 +72,9 @@ const sessions: SessionResolver & SessionExpiryResolver = {
 };
 
 function mainCatchAll(): express.Router {
-  const controller = new IndexController(() => sessions);
+  const controller = new IndexController(
+    new ReissueSessionCookieUseCase(() => sessions)
+  );
   const router = express.Router();
   router.get(/^\/(?!api).*/, (req, res) => {
     if (!isKnownAppRoute(req.path)) {

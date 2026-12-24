@@ -1,9 +1,7 @@
 import express from 'express';
 import multer from 'multer';
 
-import IndexController, {
-  type SessionExpiryResolver,
-} from '../controllers/IndexController/IndexController';
+import IndexController from '../controllers/IndexController/IndexController';
 import { ensureIsLoggedIn } from './middleware/ensureIsLoggedIn';
 import { isKnownAppRoute } from './knownRoutes';
 import { normalizeUploadFilenames } from './middleware/normalizeUploadFilenames';
@@ -13,6 +11,10 @@ import {
   RecordConnectorArrivalUseCase,
   type SessionResolver,
 } from '../usecases/mcp/RecordConnectorArrivalUseCase';
+import {
+  ReissueSessionCookieUseCase,
+  type SessionExpiryResolver,
+} from '../usecases/users/ReissueSessionCookieUseCase';
 
 const upload = multer({
   limits: { fileSize: 25 * 1024 * 1024 },
@@ -27,7 +29,9 @@ const contactUpload = multer({
 const DefaultRouter = (
   sessions: () => SessionResolver & SessionExpiryResolver = sessionAuthService
 ) => {
-  const controller = new IndexController(sessions);
+  const controller = new IndexController(
+    new ReissueSessionCookieUseCase(sessions)
+  );
   const connectorArrival = new ConnectorArrivalController(
     () => new RecordConnectorArrivalUseCase(sessions())
   );

@@ -4,7 +4,11 @@ import { sendIndex } from './sendIndex';
 import { consentRegionForRequest } from '../../lib/http/consentRegion';
 import { hasSessionCookie } from '../../lib/http/sessionHint';
 import { reissuedSessionCookieOptions } from '../../shared/session';
-import type AuthenticationService from '../../services/AuthenticationService';
+import type { ReissueSessionCookieUseCase } from '../../usecases/users/ReissueSessionCookieUseCase';
+import {
+  INDEX_HTML_CACHE_CONTROL,
+  PRIVATE_INDEX_HTML_CACHE_CONTROL,
+} from '../../lib/mountWebBuild';
 import { getDefaultEmailService } from '../../services/EmailService/EmailService';
 import {
   shouldSendContactAck,
@@ -16,43 +20,34 @@ import {
   isHoneypotTripped,
 } from '../../lib/email/isHoneypotTripped';
 
-export type SessionExpiryResolver = Pick<
-  AuthenticationService,
-  'getSessionExpiry'
->;
-
 class IndexController {
-  constructor(private readonly sessions: () => SessionExpiryResolver) {}
+  constructor(private readonly sessionCookie: ReissueSessionCookieUseCase) {}
 
   public async getIndex(request: express.Request, response: express.Response) {
-    await this.reissueSessionCookie(request, response);
+    const reissued = await this.reissueSessionCookie(request, response);
     sendIndex(
       response,
       request.path,
       consentRegionForRequest(request),
-      hasSessionCookie(request)
+      hasSessionCookie(request),
+      reissued ? PRIVATE_INDEX_HTML_CACHE_CONTROL : INDEX_HTML_CACHE_CONTROL
     );
   }
 
   private async reissueSessionCookie(
     request: express.Request,
     response: express.Response
-  ) {
+  ): Promise<boolean> {
     if (!hasSessionCookie(request)) {
-      return;
+      return false;
     }
     const token: string = request.cookies.token;
-    try {
-      const expires = await this.sessions().getSessionExpiry(token);
-      if (expires != null) {
-        response.cookie('token', token, reissuedSessionCookieOptions(expires));
-      }
-    } catch (error) {
-      console.warn('[session-cookie] not re-issued', {
-        errorClass:
-          error instanceof Error ? error.constructor.name : typeof error,
-      });
+    const expires = await this.sessionCookie.execute(token);
+    if (expires == null) {
+      return false;
     }
+    response.cookie('token', token, reissuedSessionCookieOptions(expires));
+    return true;
   }
 
   async contactUs(req: express.Request, res: express.Response) {
