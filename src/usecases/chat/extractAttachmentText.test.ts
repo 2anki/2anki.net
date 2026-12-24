@@ -14,6 +14,8 @@ import {
   MAX_ZIP_TEXT_TOTAL_BYTES,
 } from './extractAttachmentText';
 import type { ChatAttachment } from './buildAttachmentBlocks';
+import { MAX_ARCHIVE_ENTRIES } from '../../lib/zip/zipLimits';
+import { storedZipOfSharedRecord } from '../../test/fakes/unusualZips';
 
 vi.mock(
   '../../infrastracture/adapters/fileConversion/convertDocxToHTML',
@@ -186,6 +188,54 @@ describe('extractAttachmentText', () => {
     const result = await extractAttachmentText([attachment]);
 
     expect(result[0].text).toBe('notes after the photo');
+  });
+
+  it('charges stored zip entries their copied size when they declare an inflated size of 0', async () => {
+    const page = Buffer.from(
+      `<script>${'x'.repeat(2 * 1024 * 1024)}</script><p>page</p>`
+    );
+    const entryCount = 20;
+    const attachment: ChatAttachment = {
+      mimeType: ZIP_MIME,
+      data: storedZipOfSharedRecord(
+        page,
+        Array.from({ length: entryCount }, (_, index) => ({
+          name: `page-${index}.html`,
+          size: page.length,
+          originalSize: 0,
+        }))
+      ),
+      fileName: 'export.zip',
+    };
+
+    const result = await extractAttachmentText([attachment]);
+
+    expect(result[0].text.split('page')).toHaveLength(
+      Math.floor(MAX_ZIP_TEXT_TOTAL_BYTES / page.length) + 1
+    );
+  });
+
+  it('reads nothing from a zip with more entries than the archive ceiling', async () => {
+    const page = Buffer.from('<p>notes past the ceiling</p>');
+    const entries = Array.from({ length: MAX_ARCHIVE_ENTRIES }, () => ({
+      name: 'photo.png',
+      size: page.length,
+      originalSize: page.length,
+    }));
+    entries.push({
+      name: 'notes.html',
+      size: page.length,
+      originalSize: page.length,
+    });
+    const attachment: ChatAttachment = {
+      mimeType: ZIP_MIME,
+      data: storedZipOfSharedRecord(page, entries),
+      fileName: 'export.zip',
+    };
+
+    const result = await extractAttachmentText([attachment]);
+
+    expect(result).toEqual([]);
   });
 
   it('extracts text from a .docx via the conversion adapter', async () => {

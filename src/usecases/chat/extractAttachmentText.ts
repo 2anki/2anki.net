@@ -8,6 +8,7 @@ import {
   isHTMLFile,
   isMarkdownFile,
 } from '../../lib/storage/checks';
+import { MAX_ARCHIVE_ENTRIES } from '../../lib/zip/zipLimits';
 
 export const ZIP_MIME = 'application/zip';
 export const DOCX_MIME =
@@ -73,19 +74,43 @@ function isReadableZipTextEntry(name: string): boolean {
   );
 }
 
-function extractZipText(data: Buffer): string {
-  let declaredBytes = 0;
-  const loadedZip = unzipSync(new Uint8Array(data), {
+class TooManyZipEntries extends Error {}
+
+function readZipTextEntries(data: Buffer): Record<string, Uint8Array> {
+  let entriesSeen = 0;
+  let chargedBytes = 0;
+  return unzipSync(new Uint8Array(data), {
     filter: (file) => {
+      entriesSeen += 1;
+      if (entriesSeen > MAX_ARCHIVE_ENTRIES) throw new TooManyZipEntries();
       if (!isReadableZipTextEntry(file.name)) return false;
-      if (file.originalSize > MAX_ZIP_TEXT_ENTRY_BYTES) return false;
-      if (declaredBytes + file.originalSize > MAX_ZIP_TEXT_TOTAL_BYTES) {
+      const allocatedBytes = Math.max(file.size, file.originalSize);
+      if (allocatedBytes > MAX_ZIP_TEXT_ENTRY_BYTES) return false;
+      if (chargedBytes + allocatedBytes > MAX_ZIP_TEXT_TOTAL_BYTES) {
         return false;
       }
-      declaredBytes += file.originalSize;
+      chargedBytes += allocatedBytes;
       return true;
     },
   });
+}
+
+function readZipTextEntriesWithinCeiling(
+  data: Buffer
+): Record<string, Uint8Array> {
+  try {
+    return readZipTextEntries(data);
+  } catch (error: unknown) {
+    if (!(error instanceof TooManyZipEntries)) throw error;
+    console.warn('[chat] skipped a zip attachment over the entry ceiling', {
+      maxEntries: MAX_ARCHIVE_ENTRIES,
+    });
+    return {};
+  }
+}
+
+function extractZipText(data: Buffer): string {
+  const loadedZip = readZipTextEntriesWithinCeiling(data);
 
   const parts: string[] = [];
   let collected = 0;

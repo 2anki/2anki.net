@@ -67,6 +67,7 @@ const DAMAGED_DATA_CODES = new Set([
 ]);
 
 interface ArchiveStart {
+  entryCount: number;
   fileCount: number;
   inMemoryBytes: number;
   photoCount: number;
@@ -259,6 +260,7 @@ class ZipHandler {
     }
 
     const before: ArchiveStart = {
+      entryCount: this.entryCount,
       fileCount: this.files.length,
       inMemoryBytes: this.inMemoryBytes,
       photoCount: this.photoTexts.length,
@@ -443,13 +445,15 @@ ${this.combinedHTML}
     }
 
     // An inflate error can land after earlier passes kept some entries; the
-    // fallback reads this archive again, so drop them and the memory they
-    // held. The nested-zip count and the decompressed budget never rewind:
+    // fallback reads this archive again, so drop them, the memory they held
+    // and this archive's census entries, which recovery counts again from
+    // what it extracts. The nested-zip count and the decompressed budget never rewind:
     // they are what bound the total work a crafted upload can cause. Photo
     // text already read stays: build() writes it once the whole upload is
     // read, since the fallback does not read photos again.
     this.files.length = before.fileCount;
     this.inMemoryBytes = before.inMemoryBytes;
+    this.entryCount = before.entryCount;
 
     const skipStart = this.photosToSkipOnReopen.length;
     this.photosToSkipOnReopen.push(
@@ -483,11 +487,13 @@ ${this.combinedHTML}
     const budget = {
       maxBytes: this.maxDecompressedBytes - this.recoveredBytes,
       maxTextBytes: this.maxInMemoryBytes - this.inMemoryBytes,
+      maxEntries: this.maxEntries - this.entryCount,
       timeoutMs: MAX_RECOVERY_MS - (Date.now() - this.recoveryStartedAt),
     };
     if (
       budget.maxBytes <= 0 ||
       budget.maxTextBytes <= 0 ||
+      budget.maxEntries <= 0 ||
       budget.timeoutMs <= 0
     ) {
       throw new ZipRecoveryTooLargeError();
@@ -518,6 +524,7 @@ ${this.combinedHTML}
 
   // Charged before any nested zip opens, so it sees what is really left.
   private chargeRecoveredFiles(files: { size?: number; contents?: unknown }[]) {
+    this.entryCount += files.length;
     for (const file of files) {
       // A file with a size is still on disk; reading it here would load it.
       const contents = file.size == null ? file.contents : undefined;
@@ -527,7 +534,8 @@ ${this.combinedHTML}
     }
     if (
       this.recoveredBytes > this.maxDecompressedBytes ||
-      this.inMemoryBytes > this.maxInMemoryBytes
+      this.inMemoryBytes > this.maxInMemoryBytes ||
+      this.entryCount > this.maxEntries
     ) {
       throw this.refuseRecovery();
     }

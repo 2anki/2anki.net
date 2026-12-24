@@ -551,6 +551,57 @@ describe('ZipHandler incomplete archives (#4028)', () => {
     expect(mockedFallback.mock.calls[1][2].maxBytes).toBe(4000);
   });
 
+  it('hands the entries left in the upload to each recovery', async () => {
+    const part = truncated(buildZip({ 'Part.html': '<p>part</p>' }));
+    mockedFallback
+      .mockResolvedValueOnce([
+        { name: 'Part-1.zip', contents: part },
+        { name: 'page.html', contents: '<p>kept</p>' },
+      ])
+      .mockResolvedValueOnce([{ name: 'kept.html', contents: '<p>kept</p>' }]);
+    const handler = new ZipHandler(
+      10,
+      MAX_IN_MEMORY_BYTES,
+      MAX_EXTRACTED_BYTES,
+      MAX_BATCH_EXTRACT_BYTES,
+      5
+    );
+
+    await handler.build(
+      truncated(buildZip({ 'page.html': '<p>hi</p>' })),
+      false,
+      new CardOption({}),
+      makeSpillDir()
+    );
+
+    expect(mockedFallback.mock.calls[0][2].maxEntries).toBe(5);
+    expect(mockedFallback.mock.calls[1][2].maxEntries).toBe(3);
+  });
+
+  it('refuses a recovery that finds more files than the entry cap', async () => {
+    mockedFallback.mockResolvedValue([
+      { name: 'a.html', contents: '<p>a</p>' },
+      { name: 'b.html', contents: '<p>b</p>' },
+      { name: 'c.html', contents: '<p>c</p>' },
+    ]);
+    const handler = new ZipHandler(
+      10,
+      MAX_IN_MEMORY_BYTES,
+      MAX_EXTRACTED_BYTES,
+      MAX_BATCH_EXTRACT_BYTES,
+      2
+    );
+
+    await expect(
+      handler.build(
+        truncated(buildZip({ 'page.html': '<p>hi</p>' })),
+        false,
+        new CardOption({}),
+        makeSpillDir()
+      )
+    ).rejects.toMatchObject({ name: 'ZipRecoveryTooLargeError' });
+  });
+
   it('does not repeat a recovery after one is refused', async () => {
     const part = truncated(buildZip({ 'Part.html': '<p>part</p>' }));
     mockedFallback
@@ -751,6 +802,37 @@ describe('ZipHandler damaged archives', () => {
 
     expect(mockedFallback).toHaveBeenCalledTimes(1);
     expect(handler.getFileNames()).toEqual(['page.html']);
+  });
+
+  it('recounts a damaged archive from what recovery finds, so an archive at the entry cap still recovers', async () => {
+    const zip = zipSync(
+      {
+        'page.html': strToU8('<p>intact</p>'),
+        'picture.png': strToU8(longPage),
+      },
+      { level: 9 }
+    );
+    mockedFallback.mockResolvedValue([
+      { name: 'page.html', contents: '<p>intact</p>' },
+      { name: 'picture.png', size: longPage.length },
+    ]);
+    const handler = new ZipHandler(
+      10,
+      MAX_IN_MEMORY_BYTES,
+      MAX_EXTRACTED_BYTES,
+      MAX_BATCH_EXTRACT_BYTES,
+      2
+    );
+
+    await handler.build(
+      damaged(zip, 'picture.png', 0, 0xff),
+      false,
+      new CardOption({}),
+      makeSpillDir()
+    );
+
+    expect(mockedFallback.mock.calls[0][2].maxEntries).toBe(2);
+    expect(handler.getFileNames()).toEqual(['page.html', 'picture.png']);
   });
 
   it('marks the upload as partly recovered for damaged data and for a cut-off zip', async () => {

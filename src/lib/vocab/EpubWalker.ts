@@ -1,5 +1,6 @@
 import { strFromU8, unzipSync } from 'fflate';
 
+import { MAX_ARCHIVE_ENTRIES } from '../zip/zipLimits';
 import { isSafeEntryName } from './safeEntryPath';
 
 /**
@@ -43,6 +44,15 @@ export class EpubTooLargeError extends EpubError {
         'Try a smaller EPUB or contact support for an exemption.'
     );
     this.name = 'EpubTooLargeError';
+  }
+}
+
+export class EpubTooManyEntriesError extends EpubTooLargeError {
+  constructor(maxEntries: number) {
+    super(0);
+    this.message =
+      `EPUB holds too many files (over ${maxEntries}). ` +
+      'Try a smaller EPUB or contact support for an exemption.';
   }
 }
 
@@ -184,23 +194,29 @@ function createEntryReader(
   zipData: Uint8Array,
   maxDecompressedBytes: number
 ): EntryReader {
-  let declaredBytes = 0;
-  return (wanted) =>
-    unzipSync(zipData, {
+  let chargedBytes = 0;
+  return (wanted) => {
+    let entriesSeen = 0;
+    return unzipSync(zipData, {
       filter: (file) => {
+        entriesSeen += 1;
+        if (entriesSeen > MAX_ARCHIVE_ENTRIES) {
+          throw new EpubTooManyEntriesError(MAX_ARCHIVE_ENTRIES);
+        }
         if (
           !isSafeEntryName(file.name, EXTRACTION_BASE_DIR) ||
           !wanted(file.name)
         ) {
           return false;
         }
-        declaredBytes += file.originalSize;
-        if (declaredBytes > maxDecompressedBytes) {
-          throw new EpubTooLargeError(declaredBytes, maxDecompressedBytes);
+        chargedBytes += Math.max(file.size, file.originalSize);
+        if (chargedBytes > maxDecompressedBytes) {
+          throw new EpubTooLargeError(chargedBytes, maxDecompressedBytes);
         }
         return true;
       },
     });
+  };
 }
 
 /**

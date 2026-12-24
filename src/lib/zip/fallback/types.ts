@@ -8,5 +8,6 @@ export interface File {
 export interface RecoveryBudget {
   maxBytes: number;
   maxTextBytes: number;
+  maxEntries: number;
   timeoutMs: number;
 }

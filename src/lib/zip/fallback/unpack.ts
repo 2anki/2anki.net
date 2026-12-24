@@ -8,7 +8,11 @@ import { join } from 'node:path';
 
 import { markTimedOut } from '../../subprocess/killOnTimeout';
 import { logToolDuration } from '../../subprocess/logToolDuration';
-import { MAX_EXTRACTED_BYTES, MAX_RECOVERY_MS } from '../zipLimits';
+import {
+  MAX_ARCHIVE_ENTRIES,
+  MAX_EXTRACTED_BYTES,
+  MAX_RECOVERY_MS,
+} from '../zipLimits';
 import { excludeExtractionArtifacts } from './excludeExtractionArtifacts';
 import { listFiles } from './listFiles';
 import { File } from './types';
@@ -17,6 +21,7 @@ import { ZipRecoveryTooLargeError } from './ZipRecoveryTooLargeError';
 export interface UnpackLimits {
   tarPath: string;
   maxBytes: number;
+  maxEntries: number;
   timeoutMs: number;
   checkIntervalMs: number;
   killGraceMs: number;
@@ -25,30 +30,50 @@ export interface UnpackLimits {
 const DEFAULT_LIMITS: UnpackLimits = {
   tarPath: '/usr/bin/bsdtar',
   maxBytes: MAX_EXTRACTED_BYTES,
+  maxEntries: MAX_ARCHIVE_ENTRIES,
   timeoutMs: MAX_RECOVERY_MS,
   checkIntervalMs: 250,
   killGraceMs: 5000,
 };
 
-async function extractedBytes(
+interface ExtractedTotals {
+  bytes: number;
+  entries: number;
+}
+
+async function addExtracted(
   directory: string,
-  archivePath: string
-): Promise<number> {
+  ownFiles: ReadonlySet<string>,
+  totals: ExtractedTotals,
+  maxEntries: number
+): Promise<void> {
   const entries = await fsPromises
     .readdir(directory, { withFileTypes: true })
     .catch(() => []);
-  let total = 0;
   for (const entry of entries) {
+    if (totals.entries > maxEntries) return;
     const entryPath = join(directory, entry.name);
+    if (ownFiles.has(entryPath)) continue;
     if (entry.isDirectory()) {
-      total += await extractedBytes(entryPath, archivePath);
-    } else if (entry.isFile() && entryPath !== archivePath) {
+      totals.entries += 1;
+      await addExtracted(entryPath, ownFiles, totals, maxEntries);
+    } else if (entry.isFile()) {
+      totals.entries += 1;
       // bsdtar can replace an entry between readdir and lstat.
       const stats = await fsPromises.lstat(entryPath).catch(() => null);
-      total += stats?.size ?? 0;
+      totals.bytes += stats?.size ?? 0;
     }
   }
-  return total;
+}
+
+async function extractedTotals(
+  directory: string,
+  ownFiles: ReadonlySet<string>,
+  maxEntries: number
+): Promise<ExtractedTotals> {
+  const totals = { bytes: 0, entries: 0 };
+  await addExtracted(directory, ownFiles, totals, maxEntries);
+  return totals;
 }
 
 function openLog(logPath: string) {
@@ -78,6 +103,7 @@ export function unpack(
   return new Promise((resolve, reject) => {
     const stdoutLogPath = join(workspace, 'tar_stdout.log');
     const stderrLogPath = join(workspace, 'tar_stderr.log');
+    const ownFiles = new Set([filePath, stdoutLogPath, stderrLogPath]);
 
     const stdoutStream = openLog(stdoutLogPath);
     const stderrStream = openLog(stderrLogPath);
@@ -128,8 +154,16 @@ export function unpack(
 
     const abortIfTooLarge = async () => {
       try {
-        const bytes = await extractedBytes(workspace, filePath);
-        if (bytes > limits.maxBytes) abort('size');
+        const totals = await extractedTotals(
+          workspace,
+          ownFiles,
+          limits.maxEntries
+        );
+        if (
+          totals.bytes > limits.maxBytes ||
+          totals.entries > limits.maxEntries
+        )
+          abort('size');
       } finally {
         checking = false;
       }
@@ -161,13 +195,9 @@ export function unpack(
       // We are not reading the status code because we support partial extraction
       listFiles(workspace)
         .then((files) => {
-          const extracted = excludeExtractionArtifacts(files, [
-            filePath,
-            stdoutLogPath,
-            stderrLogPath,
-          ]);
+          const extracted = excludeExtractionArtifacts(files, [...ownFiles]);
           const total = extracted.reduce((sum, f) => sum + (f.size ?? 0), 0);
-          if (total > limits.maxBytes) {
+          if (total > limits.maxBytes || extracted.length > limits.maxEntries) {
             rejectAndClean();
             return;
           }

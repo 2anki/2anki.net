@@ -7,6 +7,8 @@ import {
   MAX_EPUB_DECOMPRESSED_BYTES,
   walkEpub,
 } from './EpubWalker';
+import { MAX_ARCHIVE_ENTRIES } from '../zip/zipLimits';
+import { storedZipOfSharedRecord } from '../../test/fakes/unusualZips';
 
 interface EpubFixture {
   title?: string;
@@ -112,6 +114,41 @@ describe('walkEpub', () => {
     expect(epub.byteLength).toBeLessThan(4 * 1024);
 
     expect(() => walkEpub(epub, { maxDecompressedBytes: 16 * 1024 })).toThrow(
+      EpubTooLargeError
+    );
+  });
+
+  it('charges stored chapters their copied size when they declare an inflated size of 0', () => {
+    const chapter = Buffer.from(ANNOTATED_XHTML);
+    const epub = storedZipOfSharedRecord(
+      chapter,
+      Array.from({ length: 8 }, (_, index) => ({
+        name: `OEBPS/Text/chapter${index}.xhtml`,
+        size: chapter.length,
+        originalSize: 0,
+      }))
+    );
+
+    expect(() =>
+      walkEpub(epub, { maxDecompressedBytes: chapter.length * 4 })
+    ).toThrow(EpubTooLargeError);
+  });
+
+  it('refuses an EPUB with more entries than the archive ceiling', () => {
+    const chapter = Buffer.from(ANNOTATED_XHTML);
+    const entries = Array.from({ length: MAX_ARCHIVE_ENTRIES }, () => ({
+      name: 'OEBPS/Images/cover.jpg',
+      size: chapter.length,
+      originalSize: chapter.length,
+    }));
+    entries.push({
+      name: 'OEBPS/Text/chapter1.xhtml',
+      size: chapter.length,
+      originalSize: chapter.length,
+    });
+    const epub = storedZipOfSharedRecord(chapter, entries);
+
+    expect(() => walkEpub(epub, { maxBytes: epub.length })).toThrow(
       EpubTooLargeError
     );
   });

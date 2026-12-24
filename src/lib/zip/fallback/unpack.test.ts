@@ -20,6 +20,7 @@ describe('unpack', () => {
     return {
       tarPath: '/bin/false',
       maxBytes: 1_000_000,
+      maxEntries: 1000,
       timeoutMs: 20_000,
       checkIntervalMs: 10,
       killGraceMs: 5000,
@@ -86,6 +87,48 @@ describe('unpack', () => {
     );
 
     expect(files.map((f) => path.basename(f.name))).toEqual(['page.html']);
+  });
+
+  it('stops the tool once it has written more entries than the cap', async () => {
+    const tarPath = fakeTar(
+      'for n in 1 2 3 4 5 6; do mkdir d$n; printf x > d$n/page.html; done\nexec sleep 30'
+    );
+
+    await expect(
+      unpack(archive, workspace, limits({ tarPath, maxEntries: 5 }))
+    ).rejects.toThrow(RECOVERY_TOO_LARGE_MESSAGE);
+
+    expect(fs.existsSync(workspace)).toBe(false);
+  });
+
+  it('rejects more extracted files than the cap that finish between checks', async () => {
+    const tarPath = fakeTar(
+      'for n in 1 2 3 4; do printf x > page$n.html; done'
+    );
+
+    await expect(
+      unpack(
+        archive,
+        workspace,
+        limits({ tarPath, maxEntries: 3, checkIntervalMs: 60_000 })
+      )
+    ).rejects.toThrow(RECOVERY_TOO_LARGE_MESSAGE);
+
+    expect(fs.existsSync(workspace)).toBe(false);
+  });
+
+  it('keeps an extraction at the entry cap, not counting its own logs', async () => {
+    const tarPath = fakeTar(
+      'for n in 1 2 3; do printf x > page$n.html; done\nsleep 0.2'
+    );
+
+    const files = await unpack(
+      archive,
+      workspace,
+      limits({ tarPath, maxEntries: 3 })
+    );
+
+    expect(files).toHaveLength(3);
   });
 
   it('stops a tool that runs past the deadline', async () => {

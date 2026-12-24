@@ -10,7 +10,12 @@ vi.mock('./decompress');
 
 const mockedDecompress = decompress as MockedFunction<typeof decompress>;
 const archive = strToU8('archive bytes');
-const budget = { maxBytes: 1000, maxTextBytes: 1000, timeoutMs: 1000 };
+const budget = {
+  maxBytes: 1000,
+  maxTextBytes: 1000,
+  maxEntries: 1000,
+  timeoutMs: 1000,
+};
 
 function fileOnDisk(
   name: string,
