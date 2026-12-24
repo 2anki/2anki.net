@@ -556,3 +556,39 @@ describe('handleGoogleDrive — size cap on the bytes Google actually sends', ()
     }
   });
 });
+
+describe('handleGoogleDrive — a files field that is not a list of picks', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it.each([
+    ['malformed JSON', '[{"name":'],
+    ['an object', '{"name":"lecture.pdf"}'],
+    ['a list holding null', '[null]'],
+    ['a list holding a number', '[7]'],
+    ['an own __proto__ key', '{"__proto__":[{"name":"lecture.pdf"}]}'],
+  ])(
+    'answers %s with the no-files 400 and fetches nothing',
+    async (_label, files) => {
+      const req = {
+        body: { files, googleDriveAuth: 'valid-token' },
+      } as unknown as express.Request;
+      const res = makeRes();
+      const handleUpload = vi.fn();
+
+      await handleGoogleDrive(
+        req,
+        res as unknown as express.Response,
+        handleUpload
+      );
+
+      expect(res.statusCode).toBe(400);
+      expect(res.sentBody).toBe(
+        'No Google Drive files selected, one is required.'
+      );
+      expect(mockedAxios.get).not.toHaveBeenCalled();
+      expect(handleUpload).not.toHaveBeenCalled();
+    }
+  );
+});

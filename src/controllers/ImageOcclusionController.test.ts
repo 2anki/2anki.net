@@ -190,6 +190,104 @@ describe('ImageOcclusionController.create', () => {
     );
   });
 
+  describe('data field shape', () => {
+    function requestWithData(data: string): express.Request {
+      return { body: { data }, files: [] } as unknown as express.Request;
+    }
+
+    it.each(['null', '[]', '"Anatomy"', '42', '{not json'])(
+      'answers %s with the invalid-data 400 and never builds',
+      async (data) => {
+        const execute = vi.fn();
+        const controller = new ImageOcclusionController({
+          execute,
+        } as unknown as CreateImageOcclusionDeckUseCase);
+        const { res, status, json } = buildResponse();
+
+        await controller.create(requestWithData(data), res);
+
+        expect(status).toHaveBeenCalledWith(400);
+        expect(json).toHaveBeenCalledWith({
+          message: 'Invalid JSON in data field.',
+        });
+        expect(execute).not.toHaveBeenCalled();
+      }
+    );
+
+    it('skips image, rect and point entries that are not objects', async () => {
+      const execute = vi.fn().mockRejectedValue(new ImageLimitError(3));
+      const controller = new ImageOcclusionController({
+        execute,
+      } as unknown as CreateImageOcclusionDeckUseCase);
+      const { res } = buildResponse();
+      const data = JSON.stringify({
+        deckName: 'Anatomy',
+        images: [
+          null,
+          'img.jpg',
+          {
+            imageName: 'img0.jpg',
+            rects: [
+              null,
+              7,
+              {
+                x: 1,
+                y: 2,
+                w: 3,
+                h: 4,
+                shape: 'polygon',
+                points: [null, { x: 5, y: 6 }],
+              },
+            ],
+          },
+        ],
+      });
+
+      await controller.create(requestWithData(data), res);
+
+      expect(execute).toHaveBeenCalledWith(
+        expect.objectContaining({
+          images: [
+            {
+              imageName: 'img0.jpg',
+              header: '',
+              s3Key: undefined,
+              rects: [
+                {
+                  x: 1,
+                  y: 2,
+                  w: 3,
+                  h: 4,
+                  label: '',
+                  shape: 'polygon',
+                  points: [{ x: 5, y: 6 }],
+                },
+              ],
+            },
+          ],
+        })
+      );
+    });
+
+    it('reads a __proto__ key as data, not as the images list', async () => {
+      const execute = vi.fn();
+      const controller = new ImageOcclusionController({
+        execute,
+      } as unknown as CreateImageOcclusionDeckUseCase);
+      const { res, status, json } = buildResponse();
+      const data =
+        '{"__proto__":{"images":[{"imageName":"img0.jpg","rects":[]}]}}';
+
+      await controller.create(requestWithData(data), res);
+
+      expect(status).toHaveBeenCalledWith(400);
+      expect(json).toHaveBeenCalledWith({
+        message: 'At least one image is required.',
+      });
+      expect(execute).not.toHaveBeenCalled();
+    });
+  });
+
   describe('usage event', () => {
     function recordedEvents(): Array<Record<string, unknown>> {
       return (

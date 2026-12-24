@@ -255,6 +255,51 @@ describe(`POST ${ENDPOINT}`, () => {
     expect(res.status).toBe(400);
   });
 
+  it.each([
+    ['an object', '{"event":"bounce"}'],
+    ['a list holding null', '[null]'],
+    ['a list holding a string', '["bounce"]'],
+    ['a list holding a nested list', '[[]]'],
+  ])('returns 400 when the signed body is %s', async (_label, payload) => {
+    const timestamp = freshTimestamp();
+    const signature = sign(keyPair.privateKey, timestamp, payload);
+
+    const res = await fetch(`${url}${ENDPOINT}`, {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        'X-Twilio-Email-Event-Webhook-Signature': signature,
+        'X-Twilio-Email-Event-Webhook-Timestamp': timestamp,
+      },
+      body: payload,
+    });
+
+    expect(res.status).toBe(400);
+    expect(await res.json()).toEqual({ message: 'invalid event payload' });
+  });
+
+  it('reads an own __proto__ key as event data, not as an inherited field', async () => {
+    const timestamp = freshTimestamp();
+    const payload =
+      '[{"__proto__":{"email":"bounced@example.com","event":"bounce","sg_event_id":"evt-proto","category":["magic-link-login"]}}]';
+    const signature = sign(keyPair.privateKey, timestamp, payload);
+
+    const res = await fetch(`${url}${ENDPOINT}`, {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        'X-Twilio-Email-Event-Webhook-Signature': signature,
+        'X-Twilio-Email-Event-Webhook-Timestamp': timestamp,
+      },
+      body: payload,
+    });
+
+    expect(res.status).toBe(200);
+    expect(await repo.isSuppressed(emailHash('bounced@example.com'))).toBe(
+      false
+    );
+  });
+
   it('returns 500 and logs the partial result when recording fails mid-batch', async () => {
     class FailAfterFirstRepository implements ISuppressionEventsRepository {
       readonly recorded: RecordSuppressionEvent[] = [];

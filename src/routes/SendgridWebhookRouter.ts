@@ -12,6 +12,10 @@ import { verifySendgridEventWebhookSignature } from '../lib/sendgrid/sendgridEve
 const SIGNATURE_HEADER = 'x-twilio-email-event-webhook-signature';
 const TIMESTAMP_HEADER = 'x-twilio-email-event-webhook-timestamp';
 
+function isEventObject(value: unknown): boolean {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
 function parseEvents(rawBody: string): SendgridEvent[] | null {
   let parsed: unknown;
   try {
@@ -19,7 +23,7 @@ function parseEvents(rawBody: string): SendgridEvent[] | null {
   } catch {
     return null;
   }
-  if (!Array.isArray(parsed)) {
+  if (!Array.isArray(parsed) || !parsed.every(isEventObject)) {
     return null;
   }
   return parsed as SendgridEvent[];

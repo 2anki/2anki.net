@@ -260,6 +260,27 @@ describe('parseMediaManifest', () => {
     );
   });
 
+  it('keeps only entries whose original name is a string', () => {
+    const raw = Buffer.from(
+      JSON.stringify({
+        '0': 'picture.png',
+        '1': 5,
+        '2': null,
+        '3': { name: 'nested.png' },
+        '4': ['list.png'],
+      })
+    );
+
+    expect(parseMediaManifest(raw)).toEqual(new Map([['picture.png', '0']]));
+  });
+
+  it.each(['null', '"picture.png"', '42'])(
+    'reads a JSON %s media list as no media',
+    (text) => {
+      expect(parseMediaManifest(Buffer.from(text))).toEqual(new Map());
+    }
+  );
+
   it('refuses a zstd media list that unpacks past its cap, soon after the cap', () => {
     unpackedByZstd.bytes = 0;
     const raw = zlib.zstdCompressSync(

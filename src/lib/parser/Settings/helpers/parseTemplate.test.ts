@@ -8,7 +8,7 @@ test('loads valid JSON', () => {
     .readFileSync(path.join(__dirname, '../../../../templates/n2a-basic.json'))
     .toString();
   const template = parseTemplate(input);
-  expect(template.name).toBe('n2a-basic');
+  expect(template?.name).toBe('n2a-basic');
 });
 
 test('return undefined', () => {

@@ -12,14 +12,14 @@ import { getEventsSink } from '../services/events/eventsSinkInstance';
 import { getOwnerId } from '../lib/User/getOwner';
 
 interface RawPoint {
-  x: unknown;
-  y: unknown;
+  x?: unknown;
+  y?: unknown;
 }
 interface RawRect {
-  x: unknown;
-  y: unknown;
-  w: unknown;
-  h: unknown;
+  x?: unknown;
+  y?: unknown;
+  w?: unknown;
+  h?: unknown;
   label?: unknown;
   shape?: unknown;
   points?: unknown;
@@ -37,6 +37,10 @@ interface RawData {
   images?: unknown;
 }
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
 function parseRect(r: RawRect): OcclusionRect {
   const base: OcclusionRect = {
     x: Number(r.x),
@@ -49,7 +53,7 @@ function parseRect(r: RawRect): OcclusionRect {
     base.shape = r.shape;
   }
   if (r.shape === 'polygon' && Array.isArray(r.points)) {
-    base.points = (r.points as RawPoint[]).map((p) => ({
+    base.points = r.points.filter(isRecord).map((p: RawPoint) => ({
       x: Number(p.x),
       y: Number(p.y),
     }));
@@ -63,7 +67,9 @@ function parseImageEntry(e: RawImageEntry): ImageOcclusionImage {
   return {
     imageName: typeof e.imageName === 'string' ? e.imageName : '',
     header: typeof e.header === 'string' ? e.header : '',
-    rects: Array.isArray(e.rects) ? (e.rects as RawRect[]).map(parseRect) : [],
+    rects: Array.isArray(e.rects)
+      ? e.rects.filter(isRecord).map(parseRect)
+      : [],
     s3Key: typeof e.s3Key === 'string' ? e.s3Key : undefined,
   };
 }
@@ -72,22 +78,26 @@ class ImageOcclusionController {
   constructor(private readonly useCase: CreateImageOcclusionDeckUseCase) {}
 
   async create(req: express.Request, res: express.Response): Promise<void> {
-    let rawData: RawData;
+    let parsedData: unknown;
     try {
-      rawData = JSON.parse(
+      parsedData = JSON.parse(
         typeof req.body?.data === 'string' ? req.body.data : '{}'
-      ) as RawData;
+      );
     } catch {
+      parsedData = null;
+    }
+    if (!isRecord(parsedData)) {
       res.status(400).json({ message: 'Invalid JSON in data field.' });
       return;
     }
+    const rawData: RawData = parsedData;
     const deckName =
       typeof rawData.deckName === 'string' && rawData.deckName.trim()
         ? rawData.deckName.trim()
         : 'Image Occlusion';
     const mode = rawData.mode === 'hide_one' ? 'hide_one' : 'hide_all';
     const images: ImageOcclusionImage[] = Array.isArray(rawData.images)
-      ? (rawData.images as RawImageEntry[]).map(parseImageEntry)
+      ? rawData.images.filter(isRecord).map(parseImageEntry)
       : [];
     if (images.length === 0) {
       res.status(400).json({ message: 'At least one image is required.' });

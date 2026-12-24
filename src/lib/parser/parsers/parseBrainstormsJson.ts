@@ -15,6 +15,10 @@ interface RawGraph {
   edges: RawEdge[];
 }
 
+function isObject(value: unknown): boolean {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
 function assertShape(value: unknown): asserts value is RawGraph {
   if (typeof value !== 'object' || value === null) {
     throw new Error('Brainstorms JSON must be an object');
@@ -25,6 +29,12 @@ function assertShape(value: unknown): asserts value is RawGraph {
   }
   if (!Array.isArray(v['edges'])) {
     throw new Error('Brainstorms JSON missing "edges" array');
+  }
+  if (!v['nodes'].every(isObject)) {
+    throw new Error('Brainstorms JSON nodes must be objects');
+  }
+  if (!v['edges'].every(isObject)) {
+    throw new Error('Brainstorms JSON edges must be objects');
   }
 }
 

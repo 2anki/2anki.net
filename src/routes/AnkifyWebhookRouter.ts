@@ -20,6 +20,17 @@ import { makeAnkifyTemplateOverridesProvider } from '../services/ankify/template
 import SettingsRepository from '../data_layer/SettingsRepository';
 import { UnsupportedNotionBlockRepository } from '../data_layer/UnsupportedNotionBlockRepository';
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function readPageId(payload: unknown): string | null {
+  if (!isRecord(payload)) return null;
+  if (typeof payload.page_id === 'string') return payload.page_id;
+  const entity = payload.entity;
+  return isRecord(entity) && typeof entity.id === 'string' ? entity.id : null;
+}
+
 const AnkifyWebhookRouter = () => {
   const router = express.Router();
   const db = getDatabase();
@@ -70,11 +81,7 @@ const AnkifyWebhookRouter = () => {
         return;
       }
 
-      let payload: {
-        page_id?: string;
-        type?: string;
-        entity?: { id?: string };
-      };
+      let payload: unknown;
       try {
         payload = JSON.parse(rawBody);
       } catch {
@@ -82,7 +89,7 @@ const AnkifyWebhookRouter = () => {
         return;
       }
 
-      const pageId = payload.page_id ?? payload.entity?.id;
+      const pageId = readPageId(payload);
       if (pageId == null) {
         res.status(200).json({ message: 'no actionable page_id' });
         return;

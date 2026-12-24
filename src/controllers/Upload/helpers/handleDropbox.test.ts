@@ -264,3 +264,44 @@ describe('handleDropbox — size cap on the bytes Dropbox actually sends', () =>
     vi.useRealTimers();
   });
 });
+
+describe('handleDropbox — a files field that is not a list of picks', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    savedRows.length = 0;
+  });
+
+  it.each([
+    ['malformed JSON', '[{"name":'],
+    ['an object', '{"name":"lecture.pptx"}'],
+    ['a list holding null', '[null]'],
+    ['a list holding a string', '["lecture.pptx"]'],
+    ['a list holding a nested list', '[[]]'],
+    ['an own __proto__ key', '{"__proto__":[{"name":"lecture.pptx"}]}'],
+  ])(
+    'answers %s with the no-files 400 and fetches nothing',
+    async (_label, files) => {
+      const req = { body: { files } } as unknown as express.Request;
+      const res = {
+        locals: { owner: 42 },
+        status: vi.fn().mockReturnThis(),
+        json: vi.fn(),
+      };
+      const handleUpload = vi.fn();
+
+      await handleDropbox(
+        req,
+        res as unknown as express.Response,
+        handleUpload
+      );
+
+      expect(res.status).toHaveBeenCalledWith(400);
+      expect(res.json).toHaveBeenCalledWith({
+        error: 'No dropbox files selected, one is required.',
+      });
+      expect(mockedAxios.get).not.toHaveBeenCalled();
+      expect(savedRows).toEqual([]);
+      expect(handleUpload).not.toHaveBeenCalled();
+    }
+  );
+});
