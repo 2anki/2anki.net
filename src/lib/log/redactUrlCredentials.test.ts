@@ -83,6 +83,44 @@ describe('redactUrlCredentials', () => {
     expect(redactUrlCredentials(url)).toBe(url);
   });
 
+  it.each([
+    ['the share page', `/s/${FAKE_TOKEN}`, '/s/<redacted>'],
+    [
+      'the share cards lookup',
+      `/api/shares/${FAKE_TOKEN}/cards`,
+      '/api/shares/<redacted>/cards',
+    ],
+    [
+      'a share media file',
+      `/api/shares/${FAKE_TOKEN}/media/image.png`,
+      '/api/shares/<redacted>/media/image.png',
+    ],
+    ['the Ankify session link', `/v/${FAKE_TOKEN}/`, '/v/<redacted>/'],
+  ])('removes the bearer token from %s', (_shape, url, redacted) => {
+    expect(redactUrlCredentials(url)).toBe(redacted);
+  });
+
+  it('removes a share token from the request line and the referrer', () => {
+    const line = `127.0.0.1 - - [24/Dec/2026:10:00:00 +0000] "GET /api/shares/${FAKE_TOKEN}/cards HTTP/1.1" 200 12 "https://2anki.net/s/${FAKE_TOKEN}" "Mozilla/5.0"`;
+
+    const redacted = redactUrlCredentials(line);
+
+    expect(redacted).not.toContain(FAKE_TOKEN);
+    expect(redacted).toContain(
+      '"GET /api/shares/<redacted>/cards HTTP/1.1" 200'
+    );
+    expect(redacted).toContain('"https://2anki.net/s/<redacted>"');
+  });
+
+  it.each([
+    '/docs/s/getting-started',
+    '/api/notion/v/page-1',
+    '/api/shares',
+    '/static/js/s/main.js',
+  ])('leaves the lookalike path %s as it is', (url) => {
+    expect(redactUrlCredentials(url)).toBe(url);
+  });
+
   it('removes every credential in a whole access log line', () => {
     const line = `127.0.0.1 - - [24/Dec/2026:10:00:00 +0000] "GET /api/users/magic/${FAKE_TOKEN} HTTP/1.1" 200 12 "https://2anki.net/auth/magic?token=${FAKE_TOKEN}" "Mozilla/5.0"`;
 
