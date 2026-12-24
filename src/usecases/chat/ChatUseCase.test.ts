@@ -1,4 +1,4 @@
-import { vi, type Mock, type MockedFunction } from 'vitest';
+import { onTestFinished, vi, type Mock } from 'vitest';
 import { zipSync, strToU8 } from 'fflate';
 import {
   ChatUseCase,
@@ -13,13 +13,6 @@ import { InMemoryChatMessagesRepository } from '../../data_layer/ChatMessagesRep
 import { InMemoryConversationsRepository } from '../../data_layer/ConversationsRepository';
 import { InMemoryChatAttachmentsRepository } from '../../data_layer/ChatAttachmentsRepository';
 
-vi.mock(
-  '../../infrastracture/adapters/fileConversion/convertDocxToHTML',
-  () => ({
-    convertDocxToHTML: vi.fn(),
-  })
-);
-
 vi.mock('../../lib/claude/aiSpendGuard', async () => {
   const actual = await vi.importActual<
     typeof import('../../lib/claude/aiSpendGuard')
@@ -32,7 +25,8 @@ vi.mock('../../lib/claude/aiSpendGuard', async () => {
   };
 });
 
-import { convertDocxToHTML } from '../../infrastracture/adapters/fileConversion/convertDocxToHTML';
+import { ConversionProcessPool } from '../../lib/conversionProcessPool';
+import { resetConversionPoolForTesting } from '../../lib/conversionPool';
 import {
   withAiBudget,
   AiCreditsExhaustedError,
@@ -43,10 +37,6 @@ const runCallbackImpl = (
   _userId: number | null | undefined,
   run: () => Promise<unknown>
 ) => run();
-
-const mockedConvertDocx = convertDocxToHTML as MockedFunction<
-  typeof convertDocxToHTML
->;
 
 const ZIP_MIME = 'application/zip';
 const DOCX_MIME =
@@ -664,10 +654,6 @@ describe('ChatUseCase', () => {
   });
 
   describe('text-extractable attachments', () => {
-    beforeEach(() => {
-      mockedConvertDocx.mockReset();
-    });
-
     it('injects markdown attachment text into the prompt', async () => {
       const { anthropic, useCase } = buildUseCase('answer');
 
@@ -740,9 +726,16 @@ describe('ChatUseCase', () => {
     });
 
     it('injects .docx attachment text into the prompt', async () => {
-      mockedConvertDocx.mockResolvedValue(
+      vi.spyOn(ConversionProcessPool.prototype, 'start').mockImplementation(
+        () => undefined
+      );
+      vi.spyOn(ConversionProcessPool.prototype, 'runTask').mockResolvedValue(
         '<h1>Kinetics</h1><p>Rate of reaction.</p>'
       );
+      onTestFinished(() => {
+        vi.restoreAllMocks();
+        resetConversionPoolForTesting();
+      });
       const { anthropic, useCase } = buildUseCase('answer');
 
       await useCase.execute({

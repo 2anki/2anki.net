@@ -874,6 +874,102 @@ describe('ConversionProcessPool upload run limit', () => {
   });
 });
 
+describe('ConversionProcessPool run limit of its own for one task', () => {
+  const OWN_LIMIT_MS = 30_000;
+
+  function clockedPool(maxChildren = 1) {
+    const clock = { at: 1_000 };
+    const ctx = makePool({ maxChildren, now: () => clock.at });
+    ctx.pool.start();
+    return { ...ctx, clock };
+  }
+
+  it('kills the process group of a task that has run for its own limit and fails it as timed out', async () => {
+    const { pool, created, timers, warns, killGroupFn, clock } = clockedPool();
+    const failure = pool
+      .runTask('chat-1', undefined, undefined, OWN_LIMIT_MS)
+      .catch((error: unknown) => error);
+    created[0].ready();
+
+    clock.at += OWN_LIMIT_MS;
+    timers.tickIntervals();
+
+    const error = await failure;
+    expect(error).toBeInstanceOf(ConversionTimedOutError);
+    expect(killGroupFn).toHaveBeenCalledWith(created[0].pid, 'SIGKILL');
+    expect(warns).toEqual([
+      `[conversion-pool] run-limit pid=${created[0].pid} lane=upload run_ms=30000 limit_ms=30000, killing it`,
+    ]);
+  });
+
+  it('leaves a task running just under its own limit', () => {
+    const { pool, created, timers, killGroupFn, clock } = clockedPool();
+    pool.runTask('chat-1', undefined, undefined, OWN_LIMIT_MS);
+    created[0].ready();
+
+    clock.at += OWN_LIMIT_MS - 1;
+    timers.tickIntervals();
+
+    expect(killGroupFn).not.toHaveBeenCalled();
+    expect(pool.describe().uploadRuns).toHaveLength(1);
+  });
+
+  it('keeps the 14-minute limit for an upload running beside a task with its own limit', async () => {
+    const { pool, created, timers, killGroupFn, clock } = clockedPool(2);
+    const upload = pool.runTask('upload-1').catch((error: unknown) => error);
+    pool.runTask('chat-1', undefined, undefined, OWN_LIMIT_MS).catch(() => {});
+    created[0].ready();
+    created[1].ready();
+
+    clock.at += OWN_LIMIT_MS;
+    timers.tickIntervals();
+
+    expect(killGroupFn.mock.calls).toEqual([[created[1].pid, 'SIGKILL']]);
+    expect(pool.describe().uploadRuns).toHaveLength(1);
+
+    clock.at += UPLOAD_RUN_LIMIT_MS - OWN_LIMIT_MS - 1;
+    timers.tickIntervals();
+    expect(killGroupFn).toHaveBeenCalledTimes(1);
+
+    clock.at += 1;
+    timers.tickIntervals();
+    expect(await upload).toBeInstanceOf(ConversionTimedOutError);
+    expect(killGroupFn).toHaveBeenLastCalledWith(created[0].pid, 'SIGKILL');
+  });
+
+  it('fails a task with its own limit that waited that long in the queue, without killing a child', async () => {
+    const { pool, created, timers, warns, killGroupFn, clock } = clockedPool();
+    pool.runTask('upload-1');
+    const queued = pool
+      .runTask('chat-1', undefined, undefined, OWN_LIMIT_MS)
+      .catch((error: unknown) => error);
+    created[0].ready();
+
+    clock.at += OWN_LIMIT_MS;
+    timers.tickIntervals();
+
+    expect(await queued).toBeInstanceOf(ConversionTimedOutError);
+    expect(killGroupFn).not.toHaveBeenCalled();
+    expect(pool.describe()).toMatchObject({ queueSize: 0 });
+    expect(pool.describe().uploadRuns).toHaveLength(1);
+    expect(warns).toEqual([
+      '[conversion-pool] run-limit lane=upload wait_ms=30000 limit_ms=30000, refused before it ran',
+    ]);
+  });
+
+  it('leaves a queued upload without a limit of its own waiting', () => {
+    const { pool, created, timers, clock } = clockedPool();
+    pool.runTask('upload-1');
+    pool.runTask('upload-2');
+    created[0].ready();
+
+    clock.at += UPLOAD_RUN_LIMIT_MS - 1;
+    timers.tickIntervals();
+
+    expect(pool.describe()).toMatchObject({ queueSize: 1 });
+  });
+});
+
 describe('ConversionProcessPool Notion hold relay', () => {
   const KEY = 'c'.repeat(64);
 

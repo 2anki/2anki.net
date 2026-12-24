@@ -1,5 +1,5 @@
-import { vi, type MockedFunction } from 'vitest';
-import { zipSync, strToU8, unzipSync } from 'fflate';
+import { vi, type MockedFunction, type MockInstance } from 'vitest';
+import { zipSync, strToU8 } from 'fflate';
 import * as cheerio from 'cheerio';
 
 import {
@@ -18,31 +18,28 @@ import {
 } from './extractAttachmentText';
 import type { ChatAttachment } from './buildAttachmentBlocks';
 import { MAX_ARCHIVE_ENTRIES } from '../../lib/zip/zipLimits';
+import { storedZipOfSharedRecord } from '../../test/fakes/unusualZips';
+import { ConversionProcessPool } from '../../lib/conversionProcessPool';
 import {
-  storedZipOfSharedRecord,
-  zipOfMembers,
-} from '../../test/fakes/unusualZips';
-import { zipDirectoryRecords } from '../../lib/zip/walkZipDirectory';
+  CHAT_DOCX_RUN_LIMIT_MS,
+  resetConversionPoolForTesting,
+  shutdownConversionPool,
+} from '../../lib/conversionPool';
+import { rebuildTaskError } from '../../lib/conversionChildProtocol';
+import {
+  ConversionChildCrashedError,
+  ConversionTimedOutError,
+  createWorkerTerminationError,
+} from '../../lib/workerTermination';
 
 vi.mock('cheerio', async (importOriginal) => {
   const actual = await importOriginal<typeof import('cheerio')>();
   return { ...actual, load: vi.fn(actual.load) };
 });
 
-vi.mock(
-  '../../infrastracture/adapters/fileConversion/convertDocxToHTML',
-  () => ({
-    convertDocxToHTML: vi.fn(),
-  })
-);
-
-import { convertDocxToHTML } from '../../infrastracture/adapters/fileConversion/convertDocxToHTML';
-
 const loadSpy = cheerio.load as MockedFunction<typeof cheerio.load>;
 
-const mockedConvertDocx = convertDocxToHTML as MockedFunction<
-  typeof convertDocxToHTML
->;
+let runTask: MockInstance<ConversionProcessPool['runTask']>;
 
 function notionZip(files: Record<string, string>): Buffer {
   const entries: Record<string, Uint8Array> = {};
@@ -117,8 +114,16 @@ describe('isTextExtractableMime', () => {
 
 describe('extractAttachmentText', () => {
   beforeEach(() => {
-    mockedConvertDocx.mockReset();
+    vi.spyOn(ConversionProcessPool.prototype, 'start').mockImplementation(
+      () => undefined
+    );
+    runTask = vi.spyOn(ConversionProcessPool.prototype, 'runTask');
     loadSpy.mockClear();
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    resetConversionPoolForTesting();
   });
 
   it('reads markdown attachments as UTF-8', async () => {
@@ -365,56 +370,26 @@ describe('extractAttachmentText', () => {
     expect(result).toEqual([]);
   });
 
-  it('extracts text from a .docx via the conversion adapter', async () => {
-    mockedConvertDocx.mockResolvedValue(
-      '<h2>Heading</h2><p>Docx body text</p>'
-    );
+  it('extracts text from a .docx converted in the conversion child under the chat run limit', async () => {
+    runTask.mockResolvedValue('<h2>Heading</h2><p>Docx body text</p>');
     const attachment = docxAttachment();
 
     const result = await extractAttachmentText([attachment]);
 
-    expect(mockedConvertDocx).toHaveBeenCalledTimes(1);
-    const converted = mockedConvertDocx.mock.calls[0][0];
-    expect(unzipSync(new Uint8Array(converted))).toEqual(
-      unzipSync(new Uint8Array(attachment.data))
+    expect(runTask).toHaveBeenCalledTimes(1);
+    expect(runTask).toHaveBeenCalledWith(
+      { type: 'docx-html', data: attachment.data },
+      undefined,
+      undefined,
+      CHAT_DOCX_RUN_LIMIT_MS
     );
     expect(result[0].fileName).toBe('essay.docx');
     expect(result[0].text).toContain('Heading');
     expect(result[0].text).toContain('Docx body text');
   });
 
-  it('hands the converter a stored copy, so it inflates nothing itself', async () => {
-    mockedConvertDocx.mockResolvedValue('<p>Docx body text</p>');
-
-    await extractAttachmentText([docxAttachment()]);
-
-    const records = zipDirectoryRecords(mockedConvertDocx.mock.calls[0][0]);
-    expect(records).not.toBe('unreadable');
-    expect(
-      (records as { method: number }[]).every((record) => record.method === 0)
-    ).toBe(true);
-  });
-
-  it('refuses a docx whose Word body inflates past its declared size without converting it', async () => {
-    mockedConvertDocx.mockResolvedValue('<p>converted</p>');
-    const attachment = docxAttachment(
-      zipOfMembers([
-        {
-          name: 'word/document.xml',
-          data: Buffer.alloc(8 * 1024 * 1024, 0x20),
-          declaredOriginalSize: 1024,
-        },
-      ])
-    );
-
-    const result = await extractAttachmentText([attachment]);
-
-    expect(mockedConvertDocx).not.toHaveBeenCalled();
-    expect(result).toEqual([]);
-  });
-
-  it('refuses a docx whose Word body is declared past the chat ceiling without converting it', async () => {
-    mockedConvertDocx.mockResolvedValue('<p>converted</p>');
+  it('rejects early, before the isolated conversion, a docx whose directory declares a Word body past the chat ceiling', async () => {
+    runTask.mockResolvedValue('<p>converted</p>');
     expect(MAX_CHAT_WORD_BODY_BYTES).toBeLessThan(MAX_REQUEST_INFLATED_BYTES);
     const attachment = docxAttachment(
       docxDeclaringPartSizes([], MAX_CHAT_WORD_BODY_BYTES + 1)
@@ -422,12 +397,12 @@ describe('extractAttachmentText', () => {
 
     const result = await extractAttachmentText([attachment]);
 
-    expect(mockedConvertDocx).not.toHaveBeenCalled();
+    expect(runTask).not.toHaveBeenCalled();
     expect(result).toEqual([]);
   });
 
-  it('converts a docx whose Word body is declared at the chat ceiling', async () => {
-    mockedConvertDocx.mockResolvedValue('<p>Docx body text</p>');
+  it('converts a docx whose directory declares a Word body at the chat ceiling', async () => {
+    runTask.mockResolvedValue('<p>Docx body text</p>');
     const attachment = docxAttachment(
       docxDeclaringPartSizes([], MAX_CHAT_WORD_BODY_BYTES)
     );
@@ -443,34 +418,34 @@ describe('extractAttachmentText', () => {
     ['0', 0],
     ['0xFFFFFFFF', 0xffffffff],
   ])(
-    'refuses a docx whose Word body declares the unknown size %s without converting it',
+    'rejects early, before the isolated conversion, a docx whose directory declares the unknown Word body size %s',
     async (_case, bodyOriginalSize) => {
-      mockedConvertDocx.mockResolvedValue('<p>converted</p>');
+      runTask.mockResolvedValue('<p>converted</p>');
       const attachment = docxAttachment(
         docxDeclaringPartSizes([], bodyOriginalSize)
       );
 
       const result = await extractAttachmentText([attachment]);
 
-      expect(mockedConvertDocx).not.toHaveBeenCalled();
+      expect(runTask).not.toHaveBeenCalled();
       expect(result).toEqual([]);
     }
   );
 
-  it('refuses a docx with no Word body without converting it', async () => {
-    mockedConvertDocx.mockResolvedValue('<p>converted</p>');
+  it('rejects early, before the isolated conversion, a docx whose directory has no Word body', async () => {
+    runTask.mockResolvedValue('<p>converted</p>');
     const attachment = docxAttachment(
       notionZip({ '[Content_Types].xml': '<Types/>' })
     );
 
     const result = await extractAttachmentText([attachment]);
 
-    expect(mockedConvertDocx).not.toHaveBeenCalled();
+    expect(runTask).not.toHaveBeenCalled();
     expect(result).toEqual([]);
   });
 
-  it('refuses a docx with more entries than the archive ceiling without converting it', async () => {
-    mockedConvertDocx.mockResolvedValue('<p>converted</p>');
+  it('rejects early, before the isolated conversion, a docx whose directory declares more entries than the archive ceiling', async () => {
+    runTask.mockResolvedValue('<p>converted</p>');
     const attachment = docxAttachment(
       docxDeclaringPartSizes(
         Array.from({ length: MAX_ARCHIVE_ENTRIES + 1 }, () => 13)
@@ -479,23 +454,23 @@ describe('extractAttachmentText', () => {
 
     const result = await extractAttachmentText([attachment]);
 
-    expect(mockedConvertDocx.mock.calls.length).toBe(0);
+    expect(runTask.mock.calls.length).toBe(0);
     expect(result).toEqual([]);
   });
 
-  it('refuses a docx whose declared inflated size passes the budget without converting it', async () => {
-    mockedConvertDocx.mockResolvedValue('<p>converted</p>');
+  it('rejects early, before the isolated conversion, a docx whose directory declares an inflated size past the request budget', async () => {
+    runTask.mockResolvedValue('<p>converted</p>');
     const half = MAX_REQUEST_INFLATED_BYTES / 2;
     const attachment = docxAttachment(docxDeclaringPartSizes([half, half + 1]));
 
     const result = await extractAttachmentText([attachment]);
 
-    expect(mockedConvertDocx).not.toHaveBeenCalled();
+    expect(runTask).not.toHaveBeenCalled();
     expect(result).toEqual([]);
   });
 
   it('charges a docx its declared inflated size against a later zip', async () => {
-    mockedConvertDocx.mockResolvedValue('<p>Docx body text</p>');
+    runTask.mockResolvedValue('<p>Docx body text</p>');
     const page = '<p>notes after the docx</p>';
     const attachments: ChatAttachment[] = [
       docxAttachment(
@@ -515,8 +490,8 @@ describe('extractAttachmentText', () => {
     ]);
   });
 
-  it('refuses a docx once earlier zip entries spent the inflated budget', async () => {
-    mockedConvertDocx.mockResolvedValue('<p>Docx body text</p>');
+  it('rejects early, before the isolated conversion, a docx once earlier zip entries spent the inflated budget', async () => {
+    runTask.mockResolvedValue('<p>Docx body text</p>');
     const page = Buffer.from('<p>first export</p>');
     const attachments: ChatAttachment[] = [
       {
@@ -535,8 +510,77 @@ describe('extractAttachmentText', () => {
 
     const result = await extractAttachmentText(attachments);
 
-    expect(mockedConvertDocx).not.toHaveBeenCalled();
+    expect(runTask).not.toHaveBeenCalled();
     expect(result.map((file) => file.fileName)).toEqual(['first.zip']);
+  });
+
+  it.each([
+    [
+      'its child crashed',
+      'crashed',
+      () =>
+        new ConversionChildCrashedError({
+          exitCode: null,
+          signal: 'SIGKILL',
+          lastRssBytes: null,
+          reason: 'conversion_process_crashed',
+        }),
+    ],
+    [
+      'it ran past the chat run limit',
+      'timed_out',
+      () => new ConversionTimedOutError(CHAT_DOCX_RUN_LIMIT_MS),
+    ],
+    [
+      'the server is shutting down',
+      'shutdown',
+      () => createWorkerTerminationError(),
+    ],
+    [
+      'the converter failed inside the child',
+      'failed',
+      () =>
+        rebuildTaskError({
+          name: 'Error',
+          message: 'docx_parse_failed: detail from inside the document',
+        }),
+    ],
+  ])(
+    'skips a docx whose isolated conversion failed because %s and still reads the next attachment',
+    async (_case, reason, failure) => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      runTask.mockRejectedValueOnce(failure());
+
+      const result = await extractAttachmentText([
+        docxAttachment(),
+        {
+          mimeType: PLAIN_TEXT_MIME,
+          data: Buffer.from('notes after the essay', 'utf8'),
+          fileName: 'notes.txt',
+        },
+      ]);
+
+      expect(result).toEqual([
+        { fileName: 'notes.txt', text: 'notes after the essay' },
+      ]);
+      expect(warn).toHaveBeenCalledWith(
+        '[chat] skipped a docx attachment the conversion child did not convert',
+        { reason }
+      );
+      expect(JSON.stringify(warn.mock.calls)).not.toContain(
+        'detail from inside the document'
+      );
+    }
+  );
+
+  it('skips a docx without reaching the pool once the server has begun shutting down', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    await shutdownConversionPool();
+
+    const result = await extractAttachmentText([docxAttachment()]);
+
+    expect(runTask).not.toHaveBeenCalled();
+    expect(result).toEqual([]);
   });
 
   const longBlankRun = ' \t'.repeat(100_000);
@@ -563,7 +607,7 @@ describe('extractAttachmentText', () => {
       'a\nb',
     ],
   ])('trims line ends in html text: %s', async (_case, html, expected) => {
-    mockedConvertDocx.mockResolvedValue(html);
+    runTask.mockResolvedValue(html);
 
     const result = await extractAttachmentText([docxAttachment()]);
 
@@ -587,7 +631,7 @@ describe('extractAttachmentText', () => {
   });
 
   it('does not parse a later attachment once the request parse budget is spent', async () => {
-    mockedConvertDocx.mockResolvedValue('<p>Docx body text</p>');
+    runTask.mockResolvedValue('<p>Docx body text</p>');
     const attachments: ChatAttachment[] = [
       {
         mimeType: ZIP_MIME,
@@ -606,7 +650,7 @@ describe('extractAttachmentText', () => {
 
     expect(result.map((file) => file.fileName)).toEqual(['first.zip']);
     expect(loadSpy).toHaveBeenCalledTimes(ENTRIES_PER_REQUEST_BUDGET);
-    expect(mockedConvertDocx).not.toHaveBeenCalled();
+    expect(runTask).not.toHaveBeenCalled();
   });
 
   it('still reads a plain text attachment after the request parse budget is spent', async () => {

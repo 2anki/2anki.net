@@ -107,6 +107,7 @@ interface QueuedTask {
   taskId: number;
   payload: unknown;
   lane?: BackgroundLane;
+  runLimitMs?: number;
   enqueuedAt: number;
   startedAt: number | null;
   onProgress?: (step: string) => void;
@@ -269,13 +270,15 @@ export class ConversionProcessPool {
   runTask(
     payload: unknown,
     onProgress?: (step: string) => void,
-    lane?: BackgroundLane
+    lane?: BackgroundLane,
+    runLimitMs?: number
   ): Promise<unknown> {
     return new Promise<unknown>((resolve, reject) => {
       this.queue.push({
         taskId: this.nextTaskId++,
         payload,
         lane,
+        runLimitMs,
         enqueuedAt: this.now(),
         startedAt: null,
         onProgress,
@@ -645,15 +648,36 @@ export class ConversionProcessPool {
     }
   }
 
-  private stopOverdueUploads(): void {
+  private runLimitOf(task: QueuedTask): number | null {
+    if (task.lane != null) return task.runLimitMs ?? null;
+    return Math.min(task.runLimitMs ?? Infinity, this.uploadRunLimitMs);
+  }
+
+  private refuseOverdueQueuedTasks(at: number): void {
+    for (const task of [...this.queue]) {
+      if (task.runLimitMs == null) continue;
+      const waitMs = at - task.enqueuedAt;
+      if (waitMs < task.runLimitMs) continue;
+      this.queue.splice(this.queue.indexOf(task), 1);
+      this.warn(
+        `[conversion-pool] run-limit lane=${task.lane == null ? 'upload' : 'background'} wait_ms=${waitMs} limit_ms=${task.runLimitMs}, refused before it ran`
+      );
+      this.settle(task, 'reject', new ConversionTimedOutError(0));
+    }
+  }
+
+  private stopOverdueTasks(): void {
     const at = this.now();
+    this.refuseOverdueQueuedTasks(at);
     for (const record of [...this.children]) {
       const task = record.current;
-      if (task?.startedAt == null || task.lane != null) continue;
+      if (task?.startedAt == null) continue;
+      const limitMs = this.runLimitOf(task);
+      if (limitMs == null) continue;
       const runMs = at - task.startedAt;
-      if (runMs < this.uploadRunLimitMs) continue;
+      if (runMs < limitMs) continue;
       this.warn(
-        `[conversion-pool] run-limit pid=${record.pid ?? 'unknown'} lane=upload run_ms=${runMs} limit_ms=${this.uploadRunLimitMs}, killing it`
+        `[conversion-pool] run-limit pid=${record.pid ?? 'unknown'} lane=${task.lane == null ? 'upload' : 'background'} run_ms=${runMs} limit_ms=${limitMs}, killing it`
       );
       this.logTaskEnd(task, 'terminated');
       this.settle(task, 'reject', new ConversionTimedOutError(runMs));
@@ -664,7 +688,7 @@ export class ConversionProcessPool {
   }
 
   private maintenanceTick(): void {
-    this.stopOverdueUploads();
+    this.stopOverdueTasks();
     for (const record of this.children) {
       if (record.pid == null) continue;
       const rss = this.readChildRss(record.pid);

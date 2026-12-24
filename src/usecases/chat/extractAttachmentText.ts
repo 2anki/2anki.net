@@ -2,8 +2,6 @@ import { unzipSync } from 'fflate';
 import * as cheerio from 'cheerio';
 
 import type { ChatAttachment } from './buildAttachmentBlocks';
-import { convertDocxToHTML } from '../../infrastracture/adapters/fileConversion/convertDocxToHTML';
-import type { DocxImageMediaSink } from '../../infrastracture/adapters/fileConversion/docxImageMediaSink';
 import { declaredWordBodyBytes } from '../../infrastracture/adapters/fileConversion/wordDocumentTooLong';
 import {
   isHiddenFileOrDirectory,
@@ -12,7 +10,12 @@ import {
 } from '../../lib/storage/checks';
 import { MAX_ARCHIVE_ENTRIES } from '../../lib/zip/zipLimits';
 import { walkZipDirectory } from '../../lib/zip/walkZipDirectory';
-import { storedCopyWithinDeclaredSizes } from './storedCopyWithinDeclaredSizes';
+import { runDocxToHtml } from '../../lib/conversionPool';
+import {
+  isConversionChildCrashedError,
+  isConversionTimedOutError,
+  isWorkerTerminationError,
+} from '../../lib/workerTermination';
 
 export const ZIP_MIME = 'application/zip';
 export const DOCX_MIME =
@@ -30,20 +33,19 @@ export const TEXT_EXTRACTABLE_MIMES = new Set<string>([
 export const MAX_TEXT_PER_FILE = 50_000;
 export const MAX_TEXT_TOTAL = 200_000;
 
-// This runs in the server process, and fflate allocates each entry's declared
-// size before inflating it, so a small zip that declares gigabytes would ask
-// the server for gigabytes. One budget covers every archive in a request: a
-// zip is charged for the HTML and Markdown entries it reads, a docx for every
-// entry, since the converter is handed a copy of all of them. Chat files are
-// capped at 10 MB and images inflate to about their stored size, so a Word
-// document at that cap fits; the text kept is a few hundred kilobytes at most.
+// Zip entries are inflated in the server process, and fflate allocates each
+// entry's declared size before inflating it, so a small zip that declares
+// gigabytes would ask the server for gigabytes. One budget covers every
+// archive in a request: a zip is charged for the HTML and Markdown entries it
+// reads, a docx for every entry it declares. A Word document is converted in
+// a conversion child, so its charge only refuses an oversized one early.
 export const MAX_REQUEST_INFLATED_BYTES = 16 * 1024 * 1024;
 export const MAX_ZIP_ENTRY_PARSE_CHARS = 512 * 1024;
 export const MAX_REQUEST_PARSE_CHARS = 4 * MAX_ZIP_ENTRY_PARSE_CHARS;
 // mammoth holds about 40 bytes of heap per byte of word/document.xml (see
-// wordDocumentTooLong.ts), and here it runs in the server process rather than
-// the upload path's 1 GB child, so a body over 4 MB (about 160 MB of heap) is
-// refused. That is still hundreds of pages of ordinary Word text.
+// wordDocumentTooLong.ts); a body declared over 4 MB is refused before the
+// conversion child is asked, so a chat request is not held for its run limit.
+// That is still hundreds of pages of ordinary Word text.
 export const MAX_CHAT_WORD_BODY_BYTES = 4 * 1024 * 1024;
 const TRUNCATION_MARKER = '\n[…truncated]';
 
@@ -198,9 +200,7 @@ function extractZipText(data: Buffer, budgets: RequestBudgets): string {
   return parts.join('\n\n').trim();
 }
 
-const discardDocxImages: DocxImageMediaSink = { write: () => '' };
-
-function wordBodyFitsTheServerProcess(data: Buffer): boolean {
+function wordBodyFitsTheChatLimit(data: Buffer): boolean {
   const bodyBytes = declaredWordBodyBytes(data);
   if (bodyBytes != null && bodyBytes <= MAX_CHAT_WORD_BODY_BYTES) return true;
   console.warn('[chat] skipped a docx attachment with an unbounded Word body', {
@@ -210,6 +210,27 @@ function wordBodyFitsTheServerProcess(data: Buffer): boolean {
   return false;
 }
 
+function conversionFailureReason(err: unknown): string {
+  if (isConversionChildCrashedError(err)) return 'crashed';
+  if (isConversionTimedOutError(err)) return 'timed_out';
+  if (isWorkerTerminationError(err)) return 'shutdown';
+  return 'failed';
+}
+
+async function convertedInTheConversionChild(
+  data: Buffer
+): Promise<string | null> {
+  try {
+    return await runDocxToHtml(data);
+  } catch (err) {
+    console.warn(
+      '[chat] skipped a docx attachment the conversion child did not convert',
+      { reason: conversionFailureReason(err) }
+    );
+    return null;
+  }
+}
+
 async function extractDocxText(
   data: Buffer,
   budgets: RequestBudgets
@@ -217,7 +238,7 @@ async function extractDocxText(
   if (budgets.parse.spent) return '';
   const inflatedBytes = declaredArchiveInflatedBytes(data);
   if (inflatedBytes == null) return '';
-  if (!wordBodyFitsTheServerProcess(data)) return '';
+  if (!wordBodyFitsTheChatLimit(data)) return '';
   if (!budgets.inflate.tryCharge(inflatedBytes)) {
     console.warn('[chat] skipped a docx attachment over the inflated budget', {
       declaredInflatedBytes: inflatedBytes,
@@ -225,14 +246,8 @@ async function extractDocxText(
     });
     return '';
   }
-  const verifiedCopy = storedCopyWithinDeclaredSizes(data);
-  if (verifiedCopy == null) {
-    console.warn(
-      '[chat] skipped a docx attachment that inflates past its sizes'
-    );
-    return '';
-  }
-  const html = await convertDocxToHTML(verifiedCopy, discardDocxImages);
+  const html = await convertedInTheConversionChild(data);
+  if (html == null) return '';
   return htmlToText(budgets.parse.takePrefix(html, MAX_REQUEST_PARSE_CHARS));
 }
 

@@ -7,6 +7,8 @@ import {
   ForkFn,
   PooledChild,
   ProcessPoolDeps,
+  buildChildEnv,
+  resolveConversionChildEntry,
 } from './conversionProcessPool';
 import {
   ConversionChildCrashedError,
@@ -14,6 +16,11 @@ import {
   isConversionOutOfMemoryError,
 } from './workerTermination';
 import { NotionTokenCooldowns } from '../services/NotionService/helpers/notionTokenCooldown';
+import { CHAT_DOCX_RUN_LIMIT_MS } from './conversionPool';
+import {
+  TEXT_AFTER_THE_PICTURE,
+  wordDocumentWithPicture,
+} from '../test/fakes/wordDocumentWithPicture';
 
 vi.setConfig({ testTimeout: 60_000 });
 
@@ -251,5 +258,33 @@ describe('Notion 429 holds across conversion children (real fork)', () => {
     const answers = await remainingInEachChild('untouched-token');
 
     expect(answers.map((answer) => answer.remainingMs)).toEqual([0, 0]);
+  });
+});
+
+describe('chat Word conversion in the real conversion child entry', () => {
+  it('answers the HTML of a Word document from the child the pool forks in production', async () => {
+    const entry = resolveConversionChildEntry(
+      path.join(__dirname, 'conversionPool.ts')
+    );
+    const pool = makeRealPool(1, [], {
+      childModulePath: entry.filename,
+      childExecArgv: entry.execArgv,
+      childEnv: buildChildEnv(process.env),
+    });
+    pool.start();
+    try {
+      const html = await pool.runTask(
+        { type: 'docx-html', data: wordDocumentWithPicture(1024 * 1024) },
+        undefined,
+        undefined,
+        CHAT_DOCX_RUN_LIMIT_MS
+      );
+
+      expect(html).toBe(
+        `<p><img src="" /></p><p>${TEXT_AFTER_THE_PICTURE}</p>`
+      );
+    } finally {
+      await pool.shutdown(5_000);
+    }
   });
 });

@@ -1,3 +1,4 @@
+import { vi } from 'vitest';
 import { strToU8, zipSync } from 'fflate';
 
 import {
@@ -6,48 +7,41 @@ import {
   ZIP_MIME,
   extractAttachmentText,
 } from './extractAttachmentText';
+import { ConversionProcessPool } from '../../lib/conversionProcessPool';
+import { resetConversionPoolForTesting } from '../../lib/conversionPool';
+import { createConversionChildHandler } from '../../lib/conversionChildHandler';
+import { convertDocxToHTMLWithoutImages } from '../../infrastracture/adapters/fileConversion/convertDocxToHTML';
+import {
+  PICTURE_ENTRY,
+  TEXT_AFTER_THE_PICTURE,
+  wordDocumentWithPicture,
+} from '../../test/fakes/wordDocumentWithPicture';
+import { recordZipEntryReads } from '../../test/fakes/recordZipEntryReads';
 
-const CONTENT_TYPES = `<?xml version="1.0" encoding="UTF-8"?>
-<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
-<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
-<Default Extension="xml" ContentType="application/xml"/>
-<Default Extension="png" ContentType="image/png"/>
-<Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>
-</Types>`;
+const notInChat = () => Promise.reject(new Error('not a chat task'));
 
-const PACKAGE_RELS = `<?xml version="1.0" encoding="UTF-8"?>
-<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
-<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/>
-</Relationships>`;
-
-const DOCUMENT_RELS = `<?xml version="1.0" encoding="UTF-8"?>
-<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
-<Relationship Id="rIdCover" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/cover.png"/>
-</Relationships>`;
-
-const COVER_PICTURE = `<w:p><w:r><w:drawing><wp:inline><wp:extent cx="100" cy="100"/><wp:docPr id="1" name="Cover"/>
-<a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic>
-<pic:nvPicPr><pic:cNvPr id="1" name="cover.png"/><pic:cNvPicPr/></pic:nvPicPr>
-<pic:blipFill><a:blip r:embed="rIdCover"/></pic:blipFill><pic:spPr/>
-</pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>`;
-
-function wordDocumentWithCoverPicture(coverBytes: number): Buffer {
-  const document = `<?xml version="1.0" encoding="UTF-8"?>
-<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture">
-<w:body>${COVER_PICTURE}<w:p><w:r><w:t>Body after the cover</w:t></w:r></w:p></w:body></w:document>`;
-  return Buffer.from(
-    zipSync({
-      '[Content_Types].xml': strToU8(CONTENT_TYPES),
-      '_rels/.rels': strToU8(PACKAGE_RELS),
-      'word/_rels/document.xml.rels': strToU8(DOCUMENT_RELS),
-      'word/document.xml': strToU8(document),
-      'word/media/cover.png': new Uint8Array(coverBytes),
-    })
-  );
-}
+const childHandler = createConversionChildHandler({
+  runConversion: notInChat,
+  runUpload: notInChat,
+  runDocxToHtml: convertDocxToHTMLWithoutImages,
+});
 
 describe('extractAttachmentText with a Word document holding a picture', () => {
   const coverBytes = MAX_REQUEST_PARSE_CHARS;
+
+  beforeEach(() => {
+    vi.spyOn(ConversionProcessPool.prototype, 'start').mockImplementation(
+      () => undefined
+    );
+    vi.spyOn(ConversionProcessPool.prototype, 'runTask').mockImplementation(
+      (payload) => childHandler(payload, () => {})
+    );
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    resetConversionPoolForTesting();
+  });
 
   it('reads the body after a cover picture whose base64 alone would fill the parse budget', async () => {
     expect(Math.ceil(coverBytes / 3) * 4).toBeGreaterThan(
@@ -57,21 +51,37 @@ describe('extractAttachmentText with a Word document holding a picture', () => {
     const result = await extractAttachmentText([
       {
         mimeType: DOCX_MIME,
-        data: wordDocumentWithCoverPicture(coverBytes),
+        data: wordDocumentWithPicture(coverBytes),
         fileName: 'essay.docx',
       },
     ]);
 
     expect(result).toEqual([
-      { fileName: 'essay.docx', text: 'Body after the cover' },
+      { fileName: 'essay.docx', text: TEXT_AFTER_THE_PICTURE },
     ]);
+  });
+
+  it('never reads the picture entry of a Word document', async () => {
+    const read = recordZipEntryReads();
+
+    const result = await extractAttachmentText([
+      {
+        mimeType: DOCX_MIME,
+        data: wordDocumentWithPicture(coverBytes),
+        fileName: 'essay.docx',
+      },
+    ]);
+
+    expect(result.map((file) => file.text)).toEqual([TEXT_AFTER_THE_PICTURE]);
+    expect(read).toContain('word/document.xml');
+    expect(read).not.toContain(PICTURE_ENTRY);
   });
 
   it('still reads a later attachment after a Word document with a large picture', async () => {
     const result = await extractAttachmentText([
       {
         mimeType: DOCX_MIME,
-        data: wordDocumentWithCoverPicture(coverBytes),
+        data: wordDocumentWithPicture(coverBytes),
         fileName: 'essay.docx',
       },
       {
@@ -84,7 +94,7 @@ describe('extractAttachmentText with a Word document holding a picture', () => {
     ]);
 
     expect(result.map((file) => file.text)).toEqual([
-      'Body after the cover',
+      TEXT_AFTER_THE_PICTURE,
       'notes after the essay',
     ]);
   });

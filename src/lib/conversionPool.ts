@@ -125,6 +125,21 @@ export async function runUploadGeneration(
   }
 }
 
+export const CHAT_DOCX_RUN_LIMIT_MS = 30_000;
+
+export async function runDocxToHtml(data: Buffer): Promise<string> {
+  const html = await getConversionPool().runTask(
+    { type: 'docx-html', data },
+    undefined,
+    undefined,
+    CHAT_DOCX_RUN_LIMIT_MS
+  );
+  if (typeof html !== 'string') {
+    throw new TypeError('[conversion-pool] docx-html answered without HTML');
+  }
+  return html;
+}
+
 export async function shutdownConversionPool(
   options: { timeoutMs?: number } = {}
 ): Promise<void> {
