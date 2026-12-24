@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { getUploadLimits } from '../../misc/getUploadLimits';
 import { decompress } from './decompress';
-import { File, RecoveryBudget } from './types';
+import { File, RecoveredArchive, RecoveryBudget } from './types';
 import { ZipRecoveryTooLargeError } from './ZipRecoveryTooLargeError';
 import { isZipContentFileSupported } from '../../../usecases/uploads/isZipContentFileSupported';
 
@@ -9,7 +9,7 @@ export const processAndPrepareArchiveData = async (
   byteArray: Uint8Array,
   isPatron: boolean,
   budget: RecoveryBudget
-) => {
+): Promise<RecoveredArchive> => {
   const size = Buffer.byteLength(byteArray);
   const limits = getUploadLimits(isPatron);
 
@@ -26,11 +26,11 @@ export const processAndPrepareArchiveData = async (
     );
   }
 
-  const decompressedData = await decompress(byteArray, budget);
+  const extracted = await decompress(byteArray, budget);
   const files: File[] = [];
   let textBytes = 0;
 
-  for (const file of decompressedData) {
+  for (const file of extracted.files) {
     if (isZipContentFileSupported(file.name)) {
       textBytes += file.size ?? 0;
       if (textBytes > budget.maxTextBytes) {
@@ -43,5 +43,9 @@ export const processAndPrepareArchiveData = async (
     }
   }
 
-  return files;
+  return {
+    files,
+    entries: extracted.entries,
+    directories: extracted.directories,
+  };
 };

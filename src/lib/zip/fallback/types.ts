@@ -8,5 +8,15 @@ export interface File {
 export interface RecoveryBudget {
   maxBytes: number;
   maxTextBytes: number;
+  maxEntries: number;
+  maxTotalEntries: number;
   timeoutMs: number;
+}
+
+// Entries counts every non-directory the extraction wrote, links included;
+// directories are counted apart.
+export interface RecoveredArchive {
+  files: File[];
+  entries: number;
+  directories: number;
 }

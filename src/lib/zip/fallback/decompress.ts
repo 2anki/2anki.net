@@ -1,11 +1,14 @@
+import { RecoveredArchive } from './types';
 import { unpack, UnpackLimits } from './unpack';
-import { File } from './types';
 import { writeFile } from './writeFile';
 
 export function decompress(
   byteArray: Uint8Array,
-  limits: Pick<UnpackLimits, 'maxBytes' | 'timeoutMs'>
-): Promise<File[]> {
+  limits: Pick<
+    UnpackLimits,
+    'maxBytes' | 'maxEntries' | 'maxTotalEntries' | 'timeoutMs'
+  >
+): Promise<RecoveredArchive> {
   const { workspace, filePath } = writeFile(byteArray);
   return unpack(filePath, workspace.location, limits);
 }

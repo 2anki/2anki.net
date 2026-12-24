@@ -12,6 +12,11 @@ import { DAMAGED_ZIP_MESSAGE } from '../../lib/zip/damagedZipMessage';
 import { INCOMPLETE_ZIP_MESSAGE } from '../../lib/zip/zip';
 import { RECOVERY_TOO_LARGE_MESSAGE } from '../../lib/zip/fallback/ZipRecoveryTooLargeError';
 import {
+  ZipDecompressedTooLargeError,
+  ZipTextTooLargeError,
+  ZipTooManyEntriesError,
+} from '../../lib/zip/zipTooLargeErrors';
+import {
   InvalidApkgError,
   UNREADABLE_APKG_MESSAGE,
 } from '../../services/ApkgPreviewService/extractApkg';
@@ -1004,6 +1009,28 @@ describe('sendErrorResponse', () => {
       message: RECOVERY_TOO_LARGE_MESSAGE,
     });
   });
+
+  test.each([
+    new ZipTooManyEntriesError(200_000),
+    new ZipDecompressedTooLargeError(4 * 1024 * 1024 * 1024),
+    new ZipTextTooLargeError(1024 * 1024 * 1024),
+  ])(
+    'answers a zip over a ceiling, rebuilt across the upload worker, as too large: %s',
+    (error) => {
+      const res = makeResponse(false);
+      const rebuilt = Object.assign(new Error(error.message), {
+        name: error.name,
+      });
+
+      sendErrorResponse(res as unknown as express.Response, rebuilt);
+
+      expect(res.statusCode).toBe(400);
+      expect(res.body).toEqual({
+        code: 'zip_too_large',
+        message: error.message,
+      });
+    }
+  );
 
   test('keeps the generic 500 for an internal fault', () => {
     const res = makeResponse(false);

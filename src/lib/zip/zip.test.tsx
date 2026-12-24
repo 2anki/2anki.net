@@ -13,13 +13,53 @@ import {
   MAX_BATCH_EXTRACT_BYTES,
 } from './zip';
 import { MAX_OLD_GENERATION_SIZE_MB } from '../conversionMemoryLimits';
-import { MAX_RECOVERY_MS } from './zipLimits';
+import { MAX_ARCHIVE_ENTRIES, MAX_RECOVERY_MS } from './zipLimits';
+import { MAX_ZIP_DIRECTORY_ENTRIES } from './walkZipDirectory';
 import { ZipRecoveryTooLargeError } from './fallback/ZipRecoveryTooLargeError';
 import CardOption from '../parser/Settings';
 import { processAndPrepareArchiveData } from './fallback/processAndPrepareArchiveData';
 import { convertImageToHTML } from '../../infrastracture/adapters/fileConversion/convertImageToHTML';
+import { storedZipOfSharedRecord } from '../../test/fakes/unusualZips';
 
-vi.mock('./fallback/processAndPrepareArchiveData');
+const fflateReads = vi.hoisted(() => ({
+  acceptedBytes: [] as number[],
+}));
+
+vi.mock('fflate', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('fflate')>();
+  return {
+    ...actual,
+    unzipSync: (data: Uint8Array, opts?: import('fflate').UnzipOptions) => {
+      const filter = opts?.filter;
+      if (filter == null) return actual.unzipSync(data, opts);
+      let accepted = 0;
+      const files = actual.unzipSync(data, {
+        ...opts,
+        filter: (file) => {
+          const keep = filter(file);
+          if (keep) accepted += Math.max(file.size, file.originalSize);
+          return keep;
+        },
+      });
+      if (accepted > 0) fflateReads.acceptedBytes.push(accepted);
+      return files;
+    },
+  };
+});
+
+type RecoveredFiles = Awaited<ReturnType<typeof processAndPrepareArchiveData>>;
+const recoveredFiles = vi.hoisted(() => vi.fn());
+
+// A test hands back the files bsdtar recovered; one that cares how many other
+// entries it wrote returns the whole { files, entries } result instead.
+vi.mock('./fallback/processAndPrepareArchiveData', () => ({
+  processAndPrepareArchiveData: async (...args: unknown[]) => {
+    const found = await recoveredFiles(...args);
+    return Array.isArray(found)
+      ? { files: found, entries: found.length, directories: 0 }
+      : found;
+  },
+}));
 vi.mock(
   '../../infrastracture/adapters/fileConversion/convertImageToHTML',
   () => ({
@@ -27,8 +67,10 @@ vi.mock(
   })
 );
 
-const mockedFallback = processAndPrepareArchiveData as MockedFunction<
-  typeof processAndPrepareArchiveData
+const mockedFallback = recoveredFiles as MockedFunction<
+  (
+    ...args: Parameters<typeof processAndPrepareArchiveData>
+  ) => Promise<RecoveredFiles['files'] | RecoveredFiles>
 >;
 
 function makeSpillDir(): string {
@@ -124,6 +166,38 @@ describe('ZipHandler in-memory text guard', () => {
     );
   });
 
+  it('refuses text over the cap before inflating any of it', async () => {
+    const pages: Record<string, string> = {};
+    for (let index = 0; index < 4; index++) {
+      pages[`page-${index}.html`] = 'x'.repeat(4 * 1024);
+    }
+    fflateReads.acceptedBytes.length = 0;
+    const handler = new ZipHandler(10, 8 * 1024);
+
+    await expect(
+      handler.build(buildZip(pages), true, new CardOption({}))
+    ).rejects.toMatchObject({
+      name: 'ZipTextTooLargeError',
+      message: expect.stringMatching(/of text in memory/),
+    });
+    expect(fflateReads.acceptedBytes).toEqual([]);
+  });
+
+  it('inflates text that fills the cap exactly', async () => {
+    const handler = new ZipHandler(10, 8 * 1024);
+
+    await handler.build(
+      buildZip({
+        'a.html': 'x'.repeat(4 * 1024),
+        'b.md': 'y'.repeat(4 * 1024),
+      }),
+      true,
+      new CardOption({})
+    );
+
+    expect(handler.getFileNames().sort()).toEqual(['a.html', 'b.md']);
+  });
+
   it('accepts a zip whose text stays under the cap', async () => {
     const zip = buildZip({ 'a.html': 'x'.repeat(1024) });
 
@@ -153,9 +227,12 @@ describe('ZipHandler decompressed-size ceiling', () => {
     expect(zip.length).toBeLessThan(highlyCompressible.length / 10);
 
     const handler = new ZipHandler(10, 8 * 1024 * 1024, 16 * 1024);
-    await expect(handler.build(zip, true, new CardOption({}))).rejects.toThrow(
-      /decompresses to over/
-    );
+    await expect(
+      handler.build(zip, true, new CardOption({}))
+    ).rejects.toMatchObject({
+      name: 'ZipDecompressedTooLargeError',
+      message: expect.stringMatching(/decompresses to over/),
+    });
     // Aborted in the filter before any entry was inflated into memory.
     expect(handler.files).toHaveLength(0);
   });
@@ -169,6 +246,24 @@ describe('ZipHandler decompressed-size ceiling', () => {
     expect(handler.getFileNames()).toEqual(['a.html']);
   });
 
+  it('charges stored entries their copied size when they declare an inflated size of 0', async () => {
+    const image = Buffer.alloc(4096, 1);
+    const zip = storedZipOfSharedRecord(
+      image,
+      Array.from({ length: 8 }, (_, index) => ({
+        name: `img-${index}.png`,
+        size: image.length,
+        originalSize: 0,
+      }))
+    );
+
+    const handler = new ZipHandler(10, 1024 * 1024, image.length * 4);
+    await expect(
+      handler.build(zip, true, new CardOption({}), makeSpillDir())
+    ).rejects.toThrow(/decompresses to over/);
+    expect(handler.files).toHaveLength(0);
+  });
+
   it('enforces the decompressed ceiling across nested zips via a shared counter', async () => {
     const inner = buildZip({ 'big.html': 'a'.repeat(32 * 1024) });
     const outer = zipSync({ 'nested.zip': inner }, { level: 0 });
@@ -177,6 +272,70 @@ describe('ZipHandler decompressed-size ceiling', () => {
     await expect(
       handler.build(outer, true, new CardOption({}))
     ).rejects.toThrow(/decompresses to over/);
+  });
+});
+
+describe('ZipHandler entry-count ceiling', () => {
+  const maxEntries = 3;
+
+  function buildManyEntryZip(count: number): Uint8Array {
+    const files: Record<string, string> = {};
+    for (let index = 0; index < count; index++) {
+      files[`page-${index}.html`] = `<p>${index}</p>`;
+    }
+    return buildZip(files);
+  }
+
+  function handlerWithEntryCap(): ZipHandler {
+    return new ZipHandler(
+      10,
+      MAX_IN_MEMORY_BYTES,
+      MAX_EXTRACTED_BYTES,
+      MAX_BATCH_EXTRACT_BYTES,
+      maxEntries
+    );
+  }
+
+  it('rejects an archive with more entries than the cap before inflating any', async () => {
+    const handler = handlerWithEntryCap();
+
+    await expect(
+      handler.build(
+        buildManyEntryZip(maxEntries + 1),
+        false,
+        new CardOption({})
+      )
+    ).rejects.toMatchObject({
+      name: 'ZipTooManyEntriesError',
+      message: expect.stringMatching(/holds over 3 files/),
+    });
+    expect(handler.files).toHaveLength(0);
+  });
+
+  it('accepts an archive at the entry cap', async () => {
+    const handler = handlerWithEntryCap();
+
+    await handler.build(
+      buildManyEntryZip(maxEntries),
+      false,
+      new CardOption({})
+    );
+
+    expect(handler.getFileNames()).toHaveLength(maxEntries);
+  });
+
+  it('counts entries across nested zips with one shared counter', async () => {
+    const inner = buildManyEntryZip(maxEntries);
+    const outer = zipSync({ 'nested.zip': inner }, { level: 0 });
+    const handler = handlerWithEntryCap();
+
+    await expect(
+      handler.build(outer, false, new CardOption({}))
+    ).rejects.toThrow(/holds over 3 files/);
+  });
+
+  it('defaults to the same entry ceiling the zip directory walker uses', () => {
+    expect(MAX_ARCHIVE_ENTRIES).toBe(MAX_ZIP_DIRECTORY_ENTRIES);
   });
 });
 
@@ -229,6 +388,43 @@ describe('ZipHandler batched extraction', () => {
         Buffer.alloc(4096, 1)
       );
     }
+  });
+
+  it('batches stored entries that declare an inflated size of 0 by their copied size', async () => {
+    const image = Buffer.alloc(4096, 1);
+    const zip = storedZipOfSharedRecord(
+      image,
+      Array.from({ length: 4 }, (_, index) => ({
+        name: `img-${index}.png`,
+        size: image.length,
+        originalSize: 0,
+      }))
+    );
+    fflateReads.acceptedBytes.length = 0;
+
+    const handler = new ZipHandler(10, 1024, 1024 * 1024, 5 * 1024);
+    await handler.build(zip, true, new CardOption({}), makeSpillDir());
+
+    expect(handler.getFileNames()).toHaveLength(4);
+    expect(fflateReads.acceptedBytes).toEqual([4096, 4096, 4096, 4096]);
+  });
+
+  it('inflates each entry once when entries share a name across batches', async () => {
+    const image = Buffer.alloc(4096, 1);
+    const zip = storedZipOfSharedRecord(
+      image,
+      Array.from({ length: 4 }, () => ({
+        name: 'img.png',
+        size: image.length,
+        originalSize: image.length,
+      }))
+    );
+    fflateReads.acceptedBytes.length = 0;
+
+    const handler = new ZipHandler(10, 1024, 1024 * 1024, 5 * 1024);
+    await handler.build(zip, true, new CardOption({}), makeSpillDir());
+
+    expect(fflateReads.acceptedBytes).toEqual([4096, 4096, 4096, 4096]);
   });
 
   it('records the declared size on spilled entries so length reads need no disk hit', async () => {
@@ -381,6 +577,37 @@ describe('ZipHandler incomplete archives (#4028)', () => {
     expect(handler.getFileNames()).toContain('Recovered Page.html');
   });
 
+  it('skips a recovered nested zip that holds more entries than the cap', async () => {
+    const crowded = buildZip({
+      'page-0.html': '<p>0</p>',
+      'page-1.html': '<p>1</p>',
+      'page-2.html': '<p>2</p>',
+    });
+    mockedFallback.mockResolvedValue([
+      {
+        name: '/tmp/workspaces/x/ExportBlock-abc-Part-1.zip',
+        contents: crowded,
+      },
+      { name: '/tmp/workspaces/x/Top Page.html', contents: '<p>top</p>' },
+    ]);
+    const handler = new ZipHandler(
+      10,
+      MAX_IN_MEMORY_BYTES,
+      MAX_EXTRACTED_BYTES,
+      MAX_BATCH_EXTRACT_BYTES,
+      2
+    );
+
+    await handler.build(
+      truncated(buildZip({ 'page.html': '<p>hi</p>' })),
+      false,
+      new CardOption({}),
+      makeSpillDir()
+    );
+
+    expect(handler.getFileNames()).toEqual(['/tmp/workspaces/x/Top Page.html']);
+  });
+
   it('counts recovered text against the upload memory budget', async () => {
     mockedFallback.mockResolvedValue([
       { name: 'page.html', contents: 'x'.repeat(4096) },
@@ -456,6 +683,92 @@ describe('ZipHandler incomplete archives (#4028)', () => {
 
     expect(mockedFallback.mock.calls[0][2].maxBytes).toBe(5000);
     expect(mockedFallback.mock.calls[1][2].maxBytes).toBe(4000);
+  });
+
+  it('hands the entries left in the upload to each recovery', async () => {
+    const part = truncated(buildZip({ 'Part.html': '<p>part</p>' }));
+    mockedFallback
+      .mockResolvedValueOnce([
+        { name: 'Part-1.zip', contents: part },
+        { name: 'page.html', contents: '<p>kept</p>' },
+      ])
+      .mockResolvedValueOnce([{ name: 'kept.html', contents: '<p>kept</p>' }]);
+    const handler = new ZipHandler(
+      10,
+      MAX_IN_MEMORY_BYTES,
+      MAX_EXTRACTED_BYTES,
+      MAX_BATCH_EXTRACT_BYTES,
+      5
+    );
+
+    await handler.build(
+      truncated(buildZip({ 'page.html': '<p>hi</p>' })),
+      false,
+      new CardOption({}),
+      makeSpillDir()
+    );
+
+    expect(mockedFallback.mock.calls[0][2].maxEntries).toBe(5);
+    expect(mockedFallback.mock.calls[1][2].maxEntries).toBe(3);
+  });
+
+  it('charges the folders a recovery wrote to the entries seen, not to the file cap', async () => {
+    mockedFallback.mockResolvedValue({
+      files: [
+        { name: 'a/page.html', contents: '<p>a</p>' },
+        { name: 'b/page.html', contents: '<p>b</p>' },
+      ],
+      entries: 2,
+      directories: 2,
+    });
+    const handler = new ZipHandler(
+      10,
+      MAX_IN_MEMORY_BYTES,
+      MAX_EXTRACTED_BYTES,
+      MAX_BATCH_EXTRACT_BYTES,
+      2
+    );
+
+    await handler.build(
+      truncated(buildZip({ 'page.html': '<p>hi</p>' })),
+      false,
+      new CardOption({}),
+      makeSpillDir()
+    );
+
+    expect(mockedFallback.mock.calls[0][2]).toMatchObject({
+      maxEntries: 2,
+      maxTotalEntries: 4,
+    });
+    expect(handler.getFileNames()).toEqual(['a/page.html', 'b/page.html']);
+    expect({
+      entryCount: handler.entryCount,
+      entriesSeen: handler.entriesSeen,
+    }).toEqual({ entryCount: 2, entriesSeen: 4 });
+  });
+
+  it('refuses a recovery that finds more files than the entry cap', async () => {
+    mockedFallback.mockResolvedValue([
+      { name: 'a.html', contents: '<p>a</p>' },
+      { name: 'b.html', contents: '<p>b</p>' },
+      { name: 'c.html', contents: '<p>c</p>' },
+    ]);
+    const handler = new ZipHandler(
+      10,
+      MAX_IN_MEMORY_BYTES,
+      MAX_EXTRACTED_BYTES,
+      MAX_BATCH_EXTRACT_BYTES,
+      2
+    );
+
+    await expect(
+      handler.build(
+        truncated(buildZip({ 'page.html': '<p>hi</p>' })),
+        false,
+        new CardOption({}),
+        makeSpillDir()
+      )
+    ).rejects.toMatchObject({ name: 'ZipRecoveryTooLargeError' });
   });
 
   it('does not repeat a recovery after one is refused', async () => {
@@ -545,6 +858,114 @@ describe('ZipHandler incomplete archives (#4028)', () => {
       )
     ).rejects.toMatchObject({ name: 'ZipRecoveryTooLargeError' });
     expect(mockedFallback).not.toHaveBeenCalled();
+  });
+
+  it('charges every entry a recovery wrote, so nested parts of bare links run out of budget', async () => {
+    const part = truncated(buildZip({ 'Part.html': '<p>part</p>' }));
+    mockedFallback
+      .mockResolvedValueOnce([
+        { name: 'page.html', contents: '<p>kept</p>' },
+        { name: 'Part-1.zip', contents: part },
+        { name: 'Part-2.zip', contents: part },
+        { name: 'Part-3.zip', contents: part },
+      ])
+      .mockResolvedValue({ files: [], entries: 8, directories: 0 });
+    const handler = new ZipHandler(
+      10,
+      MAX_IN_MEMORY_BYTES,
+      MAX_EXTRACTED_BYTES,
+      MAX_BATCH_EXTRACT_BYTES,
+      12
+    );
+
+    await handler.build(
+      truncated(buildZip({ 'page.html': '<p>hi</p>' })),
+      false,
+      new CardOption({}),
+      makeSpillDir()
+    );
+
+    expect(mockedFallback).toHaveBeenCalledTimes(2);
+    expect(handler.entryCount).toBe(12);
+    expect(handler.getFileNames()).toEqual(['page.html']);
+  });
+
+  it('charges every folder a recovery wrote, so nested parts of bare folders run out of budget', async () => {
+    const part = truncated(buildZip({ 'Part.html': '<p>part</p>' }));
+    mockedFallback
+      .mockResolvedValueOnce([
+        { name: 'page.html', contents: '<p>kept</p>' },
+        { name: 'Part-1.zip', contents: part },
+        { name: 'Part-2.zip', contents: part },
+        { name: 'Part-3.zip', contents: part },
+      ])
+      .mockResolvedValue({ files: [], entries: 0, directories: 44 });
+    const handler = new ZipHandler(
+      10,
+      MAX_IN_MEMORY_BYTES,
+      MAX_EXTRACTED_BYTES,
+      MAX_BATCH_EXTRACT_BYTES,
+      12
+    );
+
+    await handler.build(
+      truncated(buildZip({ 'page.html': '<p>hi</p>' })),
+      false,
+      new CardOption({}),
+      makeSpillDir()
+    );
+
+    expect(mockedFallback).toHaveBeenCalledTimes(2);
+    expect(handler.entryCount).toBe(4);
+    expect(handler.entriesSeen).toBe(48);
+    expect(handler.getFileNames()).toEqual(['page.html']);
+  });
+
+  it('charges at least one entry per recovered file when the entry count reports fewer', async () => {
+    mockedFallback.mockResolvedValue({
+      files: [
+        { name: 'a.html', contents: '<p>a</p>' },
+        { name: 'b.html', contents: '<p>b</p>' },
+        { name: 'c.html', contents: '<p>c</p>' },
+      ],
+      entries: 1,
+      directories: 0,
+    });
+    const handler = new ZipHandler(10);
+
+    await handler.build(
+      truncated(buildZip({ 'page.html': '<p>hi</p>' })),
+      false,
+      new CardOption({}),
+      makeSpillDir()
+    );
+
+    expect(handler.entryCount).toBe(3);
+  });
+
+  it('spends the recovery budget when an extraction fails for any reason', async () => {
+    const part = truncated(buildZip({ 'Part.html': '<p>part</p>' }));
+    mockedFallback
+      .mockResolvedValueOnce([
+        { name: 'page.html', contents: '<p>kept</p>' },
+        { name: 'Part-1.zip', contents: part },
+        { name: 'Part-2.zip', contents: part },
+      ])
+      .mockRejectedValueOnce(
+        Object.assign(new Error('scandir failed'), { code: 'EACCES' })
+      )
+      .mockResolvedValue([{ name: 'late.html', contents: '<p>late</p>' }]);
+    const handler = new ZipHandler(10);
+
+    await handler.build(
+      truncated(buildZip({ 'page.html': '<p>hi</p>' })),
+      false,
+      new CardOption({}),
+      makeSpillDir()
+    );
+
+    expect(mockedFallback).toHaveBeenCalledTimes(2);
+    expect(handler.getFileNames()).toEqual(['page.html']);
   });
 
   it('keeps directly recovered supported files without throwing', async () => {
@@ -658,6 +1079,79 @@ describe('ZipHandler damaged archives', () => {
 
     expect(mockedFallback).toHaveBeenCalledTimes(1);
     expect(handler.getFileNames()).toEqual(['page.html']);
+  });
+
+  it('recounts a damaged archive from what recovery finds, so an archive at the entry cap still recovers', async () => {
+    const zip = zipSync(
+      {
+        'page.html': strToU8('<p>intact</p>'),
+        'picture.png': strToU8(longPage),
+      },
+      { level: 9 }
+    );
+    mockedFallback.mockResolvedValue([
+      { name: 'page.html', contents: '<p>intact</p>' },
+      { name: 'picture.png', size: longPage.length },
+    ]);
+    const handler = new ZipHandler(
+      10,
+      MAX_IN_MEMORY_BYTES,
+      MAX_EXTRACTED_BYTES,
+      MAX_BATCH_EXTRACT_BYTES,
+      2
+    );
+
+    await handler.build(
+      damaged(zip, 'picture.png', 0, 0xff),
+      false,
+      new CardOption({}),
+      makeSpillDir()
+    );
+
+    expect(mockedFallback.mock.calls[0][2].maxEntries).toBe(2);
+    expect(handler.getFileNames()).toEqual(['page.html', 'picture.png']);
+  });
+
+  it('keeps counting files a failed pass spilled, so damaged nested zips cannot each spill up to the cap', async () => {
+    const maxEntries = 40;
+    const damagedPart = (part: number) => {
+      const pictures: Record<string, Uint8Array> = {};
+      for (let n = 0; n < 19; n++) {
+        pictures[`part-${part}/picture-${n}.png`] = strToU8(`png ${n}`);
+      }
+      pictures['last.png'] = strToU8(longPage);
+      return damaged(zipSync(pictures, { level: 9 }), 'last.png', 0, 0xff);
+    };
+    const parts = Array.from({ length: 19 }, (_, part) => ({
+      name: `Part-${part}.zip`,
+      contents: damagedPart(part),
+    }));
+    mockedFallback
+      .mockResolvedValueOnce([
+        ...parts,
+        { name: 'page.html', contents: '<p>kept</p>' },
+      ])
+      .mockResolvedValue([]);
+    const spillDir = makeSpillDir();
+    const handler = new ZipHandler(
+      100,
+      MAX_IN_MEMORY_BYTES,
+      MAX_EXTRACTED_BYTES,
+      1,
+      maxEntries
+    );
+
+    await handler.build(
+      zipSync({ 'page.html': strToU8('<p>hi</p>') }).slice(0, -30),
+      false,
+      new CardOption({}),
+      spillDir
+    );
+
+    const spilled = fs
+      .readdirSync(spillDir, { recursive: true, withFileTypes: true })
+      .filter((entry) => entry.isFile());
+    expect(spilled.length).toBeLessThanOrEqual(4 * maxEntries);
   });
 
   it('marks the upload as partly recovered for damaged data and for a cut-off zip', async () => {

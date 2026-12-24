@@ -1,5 +1,6 @@
 import { strFromU8, unzipSync } from 'fflate';
 
+import { MAX_ARCHIVE_ENTRIES } from '../zip/zipLimits';
 import { isSafeEntryName } from './safeEntryPath';
 
 /**
@@ -17,6 +18,15 @@ import { isSafeEntryName } from './safeEntryPath';
  */
 export const MAX_EPUB_BYTES = 20 * 1024 * 1024;
 
+// The compressed cap does not bound what the archive inflates to: fflate
+// allocates each entry's declared size up front, so a 20 MB EPUB of zeros
+// would ask for gigabytes. Only the entries the walker reads count. Prose
+// XHTML deflates about 5 to 8 times, so a full-size text EPUB at 8x passes
+// with room to spare.
+const PROSE_INFLATION_ALLOWED = 10;
+export const MAX_EPUB_DECOMPRESSED_BYTES =
+  PROSE_INFLATION_ALLOWED * MAX_EPUB_BYTES;
+
 export interface EpubHighlight {
   readonly book: string;
   readonly author: string;
@@ -31,12 +41,21 @@ export interface EpubWalkResult {
 class EpubError extends Error {}
 
 export class EpubTooLargeError extends EpubError {
-  constructor(actualBytes: number) {
+  constructor(actualBytes: number, maxBytes: number = MAX_EPUB_BYTES) {
     super(
-      `EPUB is too large (${actualBytes} bytes, max ${MAX_EPUB_BYTES}). ` +
+      `EPUB is too large (${actualBytes} bytes, max ${maxBytes}). ` +
         'Try a smaller EPUB or contact support for an exemption.'
     );
     this.name = 'EpubTooLargeError';
+  }
+}
+
+export class EpubTooManyEntriesError extends EpubTooLargeError {
+  constructor(maxEntries: number) {
+    super(0);
+    this.message =
+      `EPUB holds too many files (over ${maxEntries}). ` +
+      'Try a smaller EPUB or contact support for an exemption.';
   }
 }
 
@@ -154,6 +173,53 @@ function extractAnnotationsFromXhtml(xhtml: string): string[] {
 
 export interface WalkOptions {
   readonly maxBytes?: number;
+  readonly maxDecompressedBytes?: number;
+}
+
+const CONTAINER_PATH = 'META-INF/container.xml';
+const EXTRACTION_BASE_DIR = '/extracted';
+
+function isPackageOrChapter(name: string): boolean {
+  const lower = name.toLowerCase();
+  return (
+    lower.endsWith('.opf') ||
+    lower.endsWith('.xhtml') ||
+    lower.endsWith('.html') ||
+    lower.endsWith('.htm')
+  );
+}
+
+type EntryReader = (
+  wanted: (name: string) => boolean
+) => Record<string, Uint8Array>;
+
+function createEntryReader(
+  zipData: Uint8Array,
+  maxDecompressedBytes: number
+): EntryReader {
+  let chargedBytes = 0;
+  return (wanted) => {
+    let entriesSeen = 0;
+    return unzipSync(zipData, {
+      filter: (file) => {
+        entriesSeen += 1;
+        if (entriesSeen > MAX_ARCHIVE_ENTRIES) {
+          throw new EpubTooManyEntriesError(MAX_ARCHIVE_ENTRIES);
+        }
+        if (
+          !isSafeEntryName(file.name, EXTRACTION_BASE_DIR) ||
+          !wanted(file.name)
+        ) {
+          return false;
+        }
+        chargedBytes += Math.max(file.size, file.originalSize);
+        if (chargedBytes > maxDecompressedBytes) {
+          throw new EpubTooLargeError(chargedBytes, maxDecompressedBytes);
+        }
+        return true;
+      },
+    });
+  };
 }
 
 /**
@@ -172,16 +238,24 @@ export function walkEpub(
     throw new EpubTooLargeError(size);
   }
 
-  const baseDir = '/extracted';
-  const entries = unzipSync(zipData, {
-    filter: (file) => isSafeEntryName(file.name, baseDir),
-  });
+  const readEntries = createEntryReader(
+    zipData,
+    options.maxDecompressedBytes ?? MAX_EPUB_DECOMPRESSED_BYTES
+  );
 
-  const containerEntry = entries['META-INF/container.xml'];
+  const containerEntry = readEntries((name) => name === CONTAINER_PATH)[
+    CONTAINER_PATH
+  ];
   let opfPath: string | null = null;
   if (containerEntry !== undefined) {
     opfPath = findContainerOpfPath(decode(containerEntry));
   }
+  const containerOpfPath = opfPath;
+  const entries = readEntries(
+    (name) =>
+      name !== CONTAINER_PATH &&
+      (name === containerOpfPath || isPackageOrChapter(name))
+  );
   if (opfPath == null) {
     opfPath =
       Object.keys(entries).find((name) =>

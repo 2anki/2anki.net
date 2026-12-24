@@ -20,13 +20,19 @@ import CardOption from '../parser/Settings';
 import { getRandomUUID } from '../../shared/helpers/getRandomUUID';
 import { convertImageToHTML } from '../../infrastracture/adapters/fileConversion/convertImageToHTML';
 import {
+  MAX_ARCHIVE_ENTRIES,
   MAX_EXTRACTED_BYTES,
   MAX_IN_MEMORY_BYTES,
   MAX_RECOVERY_MS,
 } from './zipLimits';
-import { RecoveryBudget } from './fallback/types';
+import { RecoveredArchive, RecoveryBudget } from './fallback/types';
 import { ZipRecoveryTooLargeError } from './fallback/ZipRecoveryTooLargeError';
 import { DAMAGED_ZIP_MESSAGE } from './damagedZipMessage';
+import {
+  ZipDecompressedTooLargeError,
+  ZipTextTooLargeError,
+  ZipTooManyEntriesError,
+} from './zipTooLargeErrors';
 
 interface File {
   name: string;
@@ -41,9 +47,14 @@ interface File {
 // a batch plus the compressed input plus text comfortably fit.
 const MAX_BATCH_EXTRACT_BYTES = 128 * 1024 * 1024;
 
-function formatGigabytes(bytes: number): string {
-  return `${(bytes / (1024 * 1024 * 1024)).toFixed(1)} GB`;
-}
+// A damaged archive is counted twice, once by its census and once by its
+// recovery, and a damaged part inside it twice more; anything past that is
+// a failed pass being repeated to write files the rewound count forgets.
+const ENTRIES_SEEN_PER_ENTRY_ALLOWED = 4;
+// A Notion export stores folders implicitly, so its central directory counts
+// only files while recovery also sees each folder bsdtar creates. Folders are
+// bounded by this multiple of the file cap instead of by the file cap itself.
+const RECOVERED_ENTRIES_PER_FILE_ALLOWED = 2;
 
 // Real prod failures (#4028) were zips that end mid-entry with no central
 // directory — files grabbed while the export was still downloading or a cloud
@@ -66,6 +77,7 @@ const DAMAGED_DATA_CODES = new Set([
 ]);
 
 interface ArchiveStart {
+  entryCount: number;
   fileCount: number;
   inMemoryBytes: number;
   photoCount: number;
@@ -126,6 +138,9 @@ class ZipHandler {
   decompressedBytes: number;
   maxDecompressedBytes: number;
   maxBatchBytes: number;
+  entryCount = 0;
+  entriesSeen = 0;
+  maxEntries: number;
   spillLocation?: string;
   recoveredBytes = 0;
   recoveredBrokenArchive = false;
@@ -135,7 +150,8 @@ class ZipHandler {
     maxNestedZipFiles: number,
     maxInMemoryBytes: number = MAX_IN_MEMORY_BYTES,
     maxDecompressedBytes: number = MAX_EXTRACTED_BYTES,
-    maxBatchBytes: number = MAX_BATCH_EXTRACT_BYTES
+    maxBatchBytes: number = MAX_BATCH_EXTRACT_BYTES,
+    maxEntries: number = MAX_ARCHIVE_ENTRIES
   ) {
     this.files = [];
     this.zipFileCount = 0;
@@ -147,16 +163,13 @@ class ZipHandler {
     this.decompressedBytes = 0;
     this.maxDecompressedBytes = maxDecompressedBytes;
     this.maxBatchBytes = maxBatchBytes;
+    this.maxEntries = maxEntries;
   }
 
   private trackInMemoryBytes(byteLength: number) {
     this.inMemoryBytes += byteLength;
     if (this.inMemoryBytes > this.maxInMemoryBytes) {
-      throw new Error(
-        `This upload is too large to process — it holds over ${formatGigabytes(
-          this.maxInMemoryBytes
-        )} of text in memory. Split it into smaller uploads and try again.`
-      );
+      throw new ZipTextTooLargeError(this.maxInMemoryBytes);
     }
   }
 
@@ -166,11 +179,25 @@ class ZipHandler {
   private trackDecompressedBytes(originalSize: number) {
     this.decompressedBytes += originalSize;
     if (this.decompressedBytes > this.maxDecompressedBytes) {
-      throw new Error(
-        `This upload is too large to process — it decompresses to over ${formatGigabytes(
-          this.maxDecompressedBytes
-        )}. Split it into smaller uploads and try again.`
-      );
+      throw new ZipDecompressedTooLargeError(this.maxDecompressedBytes);
+    }
+  }
+
+  private get maxEntriesSeen(): number {
+    return this.maxEntries * ENTRIES_SEEN_PER_ENTRY_ALLOWED;
+  }
+
+  private trackEntry() {
+    this.entryCount += 1;
+    this.entriesSeen += 1;
+    if (
+      this.entryCount > this.maxEntries ||
+      this.entriesSeen > this.maxEntriesSeen
+    ) {
+      console.warn('[zip] refused an upload over the entry ceiling', {
+        maxEntries: this.maxEntries,
+      });
+      throw new ZipTooManyEntriesError(this.maxEntries);
     }
   }
 
@@ -240,6 +267,7 @@ class ZipHandler {
     }
 
     const before: ArchiveStart = {
+      entryCount: this.entryCount,
       fileCount: this.files.length,
       inMemoryBytes: this.inMemoryBytes,
       photoCount: this.photoTexts.length,
@@ -253,12 +281,16 @@ class ZipHandler {
       // from the central directory without inflating anything. The cumulative
       // disk budget (shared across nested archives) trips HERE, so a zip bomb
       // aborts before a single byte inflates.
-      const census: { name: string; size: number }[] = [];
+      const census: { index: number; name: string; size: number }[] = [];
+      let directoryIndex = 0;
       unzipSync(zipData, {
         filter: (file) => {
+          const index = directoryIndex++;
+          this.trackEntry();
           if (!isHiddenFileOrDirectory(file.name)) {
-            this.trackDecompressedBytes(file.originalSize);
-            census.push({ name: file.name, size: file.originalSize });
+            const copiedSize = Math.max(file.size, file.originalSize);
+            this.trackDecompressedBytes(copiedSize);
+            census.push({ index, name: file.name, size: copiedSize });
           }
           return false;
         },
@@ -266,13 +298,19 @@ class ZipHandler {
 
       const noSuffixCount = census.filter((c) => !c.name.includes('.')).length;
 
-      // Text pass: inflate only the memory-bound entries in one go; the
-      // existing in-memory text guard bounds them.
-      const memoryBound = new Set(
-        census
-          .filter((c) => this.isMemoryBoundEntry(c.name, paying, settings))
-          .map((c) => c.name)
+      // Text pass: inflate only the memory-bound entries in one go, once
+      // their declared sizes fit what is left of the in-memory text budget.
+      const memoryBoundEntries = census.filter((c) =>
+        this.isMemoryBoundEntry(c.name, paying, settings)
       );
+      const memoryBoundBytes = memoryBoundEntries.reduce(
+        (total, c) => total + c.size,
+        0
+      );
+      if (this.inMemoryBytes + memoryBoundBytes > this.maxInMemoryBytes) {
+        throw new ZipTextTooLargeError(this.maxInMemoryBytes);
+      }
+      const memoryBound = new Set(memoryBoundEntries.map((c) => c.name));
       if (memoryBound.size > 0) {
         const textMap = unzipSync(zipData, {
           filter: (file) => memoryBound.has(file.name),
@@ -292,12 +330,13 @@ class ZipHandler {
       // spilling each batch to disk before the next inflates, so peak resident
       // decompressed bytes are one batch — never the archive total.
       const remaining = census.filter((c) => !memoryBound.has(c.name));
-      let batch = new Set<string>();
+      let batch = new Set<number>();
       let batchBytes = 0;
       const flushBatch = async () => {
         if (batch.size === 0) return;
+        let batchIndex = 0;
         const batchMap = unzipSync(zipData, {
-          filter: (file) => batch.has(file.name),
+          filter: () => batch.has(batchIndex++),
         });
         for (const name in batchMap) {
           await this.handleFile(
@@ -308,14 +347,14 @@ class ZipHandler {
             archiveKey
           );
         }
-        batch = new Set<string>();
+        batch = new Set<number>();
         batchBytes = 0;
       };
       for (const entry of remaining) {
         if (batchBytes + entry.size > this.maxBatchBytes && batch.size > 0) {
           await flushBatch();
         }
-        batch.add(entry.name);
+        batch.add(entry.index);
         batchBytes += entry.size;
       }
       await flushBatch();
@@ -423,13 +462,16 @@ ${this.combinedHTML}
     }
 
     // An inflate error can land after earlier passes kept some entries; the
-    // fallback reads this archive again, so drop them and the memory they
-    // held. The nested-zip count and the decompressed budget never rewind:
-    // they are what bound the total work a crafted upload can cause. Photo
+    // fallback reads this archive again, so drop them, the memory they held
+    // and this archive's census entries, which recovery counts again from
+    // what it extracts. The nested-zip count, entriesSeen and the
+    // decompressed budget never rewind: they are what bound the total work a
+    // crafted upload can cause. Photo
     // text already read stays: build() writes it once the whole upload is
     // read, since the fallback does not read photos again.
     this.files.length = before.fileCount;
     this.inMemoryBytes = before.inMemoryBytes;
+    this.entryCount = before.entryCount;
 
     const skipStart = this.photosToSkipOnReopen.length;
     this.photosToSkipOnReopen.push(
@@ -460,14 +502,25 @@ ${this.combinedHTML}
   // archive being recovered, and would refuse a legitimate large export.
   private remainingRecoveryBudget(): RecoveryBudget {
     this.recoveryStartedAt ??= Date.now();
+    const entriesSeenLeft = this.maxEntriesSeen - this.entriesSeen;
+    const maxEntries = Math.min(
+      this.maxEntries - this.entryCount,
+      entriesSeenLeft
+    );
     const budget = {
       maxBytes: this.maxDecompressedBytes - this.recoveredBytes,
       maxTextBytes: this.maxInMemoryBytes - this.inMemoryBytes,
+      maxEntries,
+      maxTotalEntries: Math.min(
+        maxEntries * RECOVERED_ENTRIES_PER_FILE_ALLOWED,
+        entriesSeenLeft
+      ),
       timeoutMs: MAX_RECOVERY_MS - (Date.now() - this.recoveryStartedAt),
     };
     if (
       budget.maxBytes <= 0 ||
       budget.maxTextBytes <= 0 ||
+      budget.maxEntries <= 0 ||
       budget.timeoutMs <= 0
     ) {
       throw new ZipRecoveryTooLargeError();
@@ -482,22 +535,30 @@ ${this.combinedHTML}
     return new ZipRecoveryTooLargeError();
   }
 
-  private async readRecoveredArchive(zipData: Uint8Array, paying: boolean) {
+  // Any failed extraction spends the budget: what it wrote before failing is
+  // not counted, so letting the next archive try again would not be bounded.
+  private async readRecoveredArchive(
+    zipData: Uint8Array,
+    paying: boolean
+  ): Promise<RecoveredArchive> {
+    const budget = this.remainingRecoveryBudget();
     try {
-      return await processAndPrepareArchiveData(
-        zipData,
-        paying,
-        this.remainingRecoveryBudget()
-      );
+      return await processAndPrepareArchiveData(zipData, paying, budget);
     } catch (error: unknown) {
-      if (error instanceof ZipRecoveryTooLargeError)
-        throw this.refuseRecovery();
-      throw error;
+      const refused = this.refuseRecovery();
+      throw error instanceof ZipRecoveryTooLargeError ? refused : error;
     }
   }
 
   // Charged before any nested zip opens, so it sees what is really left.
-  private chargeRecoveredFiles(files: { size?: number; contents?: unknown }[]) {
+  private chargeRecoveredArchive({
+    files,
+    entries,
+    directories,
+  }: RecoveredArchive) {
+    const charged = Math.max(entries, files.length);
+    this.entryCount += charged;
+    this.entriesSeen += charged + directories;
     for (const file of files) {
       // A file with a size is still on disk; reading it here would load it.
       const contents = file.size == null ? file.contents : undefined;
@@ -507,7 +568,9 @@ ${this.combinedHTML}
     }
     if (
       this.recoveredBytes > this.maxDecompressedBytes ||
-      this.inMemoryBytes > this.maxInMemoryBytes
+      this.inMemoryBytes > this.maxInMemoryBytes ||
+      this.entryCount > this.maxEntries ||
+      this.entriesSeen > this.maxEntriesSeen
     ) {
       throw this.refuseRecovery();
     }
@@ -518,10 +581,10 @@ ${this.combinedHTML}
     paying: boolean,
     settings: CardOption
   ) {
-    const foundFiles = await this.readRecoveredArchive(zipData, paying);
-    this.chargeRecoveredFiles(foundFiles);
+    const recovered = await this.readRecoveredArchive(zipData, paying);
+    this.chargeRecoveredArchive(recovered);
     console.log('Processed files using fallback method:');
-    for (const file of foundFiles) {
+    for (const file of recovered.files) {
       const nestedZip =
         /\.zip$/i.test(file.name) && this.zipFileCount < this.maxZipFiles
           ? file.contents

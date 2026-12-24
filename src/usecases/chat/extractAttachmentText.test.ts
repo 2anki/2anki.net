@@ -1,5 +1,6 @@
 import { vi, type MockedFunction } from 'vitest';
 import { zipSync, strToU8 } from 'fflate';
+import * as cheerio from 'cheerio';
 
 import {
   extractAttachmentText,
@@ -10,9 +11,13 @@ import {
   MARKDOWN_MIME,
   PLAIN_TEXT_MIME,
   MAX_TEXT_PER_FILE,
+  MAX_REQUEST_INFLATED_BYTES,
+  MAX_ZIP_ENTRY_PARSE_CHARS,
+  MAX_REQUEST_PARSE_CHARS,
 } from './extractAttachmentText';
 import type { ChatAttachment } from './buildAttachmentBlocks';
-
+import { MAX_ARCHIVE_ENTRIES } from '../../lib/zip/zipLimits';
+import { storedZipOfSharedRecord } from '../../test/fakes/unusualZips';
 vi.mock(
   '../../infrastracture/adapters/fileConversion/convertDocxToHTML',
   () => ({
@@ -20,11 +25,18 @@ vi.mock(
   })
 );
 
+vi.mock('cheerio', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('cheerio')>();
+  return { ...actual, load: vi.fn(actual.load) };
+});
+
 import { convertDocxToHTML } from '../../infrastracture/adapters/fileConversion/convertDocxToHTML';
 
 const mockedConvertDocx = convertDocxToHTML as MockedFunction<
   typeof convertDocxToHTML
 >;
+
+const loadSpy = cheerio.load as MockedFunction<typeof cheerio.load>;
 
 function notionZip(files: Record<string, string>): Buffer {
   const entries: Record<string, Uint8Array> = {};
@@ -32,6 +44,26 @@ function notionZip(files: Record<string, string>): Buffer {
     entries[name] = strToU8(contents);
   }
   return Buffer.from(zipSync(entries));
+}
+
+const ENTRIES_PER_REQUEST_BUDGET =
+  MAX_REQUEST_PARSE_CHARS / MAX_ZIP_ENTRY_PARSE_CHARS;
+
+function parseHeavyPages(count: number): Record<string, string> {
+  const pages: Record<string, string> = {};
+  for (let n = 1; n <= count; n += 1) {
+    pages[`page-${n}.html`] =
+      `<p>page ${n}</p><!--${'x'.repeat(MAX_ZIP_ENTRY_PARSE_CHARS)}-->`;
+  }
+  return pages;
+}
+
+function docxAttachment(): ChatAttachment {
+  return {
+    mimeType: DOCX_MIME,
+    data: Buffer.from([0x50, 0x4b, 0x03, 0x04]),
+    fileName: 'essay.docx',
+  };
 }
 
 describe('isTextExtractableMime', () => {
@@ -53,6 +85,7 @@ describe('isTextExtractableMime', () => {
 describe('extractAttachmentText', () => {
   beforeEach(() => {
     mockedConvertDocx.mockReset();
+    loadSpy.mockClear();
   });
 
   it('reads markdown attachments as UTF-8', async () => {
@@ -134,6 +167,190 @@ describe('extractAttachmentText', () => {
     expect(result[0].text).not.toContain('escaped');
   });
 
+  it('reads the start of a single page of several megabytes', async () => {
+    const attachment: ChatAttachment = {
+      mimeType: ZIP_MIME,
+      data: notionZip({
+        'big.html': `<p>big page ${'a'.repeat(5 * 1024 * 1024)}</p>`,
+      }),
+      fileName: 'export.zip',
+    };
+
+    const result = await extractAttachmentText([attachment]);
+
+    expect(result[0].text.startsWith('big page aaa')).toBe(true);
+    expect(result[0].text.length).toBe(
+      MAX_TEXT_PER_FILE + '\n[…truncated]'.length
+    );
+  });
+
+  it('hands cheerio only a bounded prefix of a large html entry', async () => {
+    const attachment: ChatAttachment = {
+      mimeType: ZIP_MIME,
+      data: notionZip({
+        'big.html': `<p>big page ${'a'.repeat(5 * 1024 * 1024)}</p>`,
+      }),
+      fileName: 'export.zip',
+    };
+
+    await extractAttachmentText([attachment]);
+
+    expect(loadSpy).toHaveBeenCalledTimes(1);
+    const parsedHtml = loadSpy.mock.calls[0][0];
+    expect(typeof parsedHtml).toBe('string');
+    expect((parsedHtml as string).length).toBe(MAX_ZIP_ENTRY_PARSE_CHARS);
+  });
+
+  it('hands cheerio a whole-character prefix of an html entry of multi-byte text', async () => {
+    const attachment: ChatAttachment = {
+      mimeType: ZIP_MIME,
+      data: notionZip({
+        'big.html': `<p>${'€😀'.repeat(MAX_ZIP_ENTRY_PARSE_CHARS)}</p>`,
+      }),
+      fileName: 'export.zip',
+    };
+
+    await extractAttachmentText([attachment]);
+
+    const parsedHtml = loadSpy.mock.calls[0][0] as string;
+    expect(parsedHtml).toBe(
+      `<p>${'€😀'.repeat(MAX_ZIP_ENTRY_PARSE_CHARS)}`.slice(
+        0,
+        MAX_ZIP_ENTRY_PARSE_CHARS
+      )
+    );
+  });
+
+  it('skips a zip entry larger than the whole decompressed budget', async () => {
+    const attachment: ChatAttachment = {
+      mimeType: ZIP_MIME,
+      data: notionZip({
+        'small.html': '<p>small page</p>',
+        'huge.html': `<p>huge page ${'a'.repeat(MAX_REQUEST_INFLATED_BYTES)}</p>`,
+      }),
+      fileName: 'export.zip',
+    };
+
+    const result = await extractAttachmentText([attachment]);
+
+    expect(result[0].text).toBe('small page');
+  });
+
+  it('stops reading zip entries once their decompressed total passes the budget', async () => {
+    const scriptBytes = 6 * 1024 * 1024;
+    const pagesTheByteCeilingAdmits = Math.floor(
+      MAX_REQUEST_INFLATED_BYTES / scriptBytes
+    );
+    expect(pagesTheByteCeilingAdmits).toBeLessThan(ENTRIES_PER_REQUEST_BUDGET);
+    const pages: Record<string, string> = {};
+    const pageCount = pagesTheByteCeilingAdmits + 1;
+    for (let index = 0; index < pageCount; index++) {
+      pages[`page-${index}.html`] =
+        `<p>page ${index}</p><script>${'x'.repeat(scriptBytes)}</script>`;
+    }
+    const attachment: ChatAttachment = {
+      mimeType: ZIP_MIME,
+      data: notionZip(pages),
+      fileName: 'export.zip',
+    };
+
+    const result = await extractAttachmentText([attachment]);
+
+    expect(result[0].text).toBe(
+      Array.from(
+        { length: pagesTheByteCeilingAdmits },
+        (_, index) => `page ${index}`
+      ).join('\n\n')
+    );
+  });
+
+  it('does not count non-text zip entries toward the budget', async () => {
+    const attachment: ChatAttachment = {
+      mimeType: ZIP_MIME,
+      data: Buffer.from(
+        zipSync({
+          'photo.png': new Uint8Array(MAX_REQUEST_INFLATED_BYTES + 1),
+          'notes.html': strToU8('<p>notes after the photo</p>'),
+        })
+      ),
+      fileName: 'export.zip',
+    };
+
+    const result = await extractAttachmentText([attachment]);
+
+    expect(result[0].text).toBe('notes after the photo');
+  });
+
+  it('charges stored zip entries their copied size when they declare an inflated size of 0', async () => {
+    const page = Buffer.from(
+      `<p>page</p><script>${'x'.repeat(5 * 1024 * 1024)}</script>`
+    );
+    expect(Math.floor(MAX_REQUEST_INFLATED_BYTES / page.length)).toBeLessThan(
+      ENTRIES_PER_REQUEST_BUDGET
+    );
+    const entryCount = 20;
+    const attachment: ChatAttachment = {
+      mimeType: ZIP_MIME,
+      data: storedZipOfSharedRecord(
+        page,
+        Array.from({ length: entryCount }, (_, index) => ({
+          name: `page-${index}.html`,
+          size: page.length,
+          originalSize: 0,
+        }))
+      ),
+      fileName: 'export.zip',
+    };
+
+    const result = await extractAttachmentText([attachment]);
+
+    expect(result[0].text.split('page')).toHaveLength(
+      Math.floor(MAX_REQUEST_INFLATED_BYTES / page.length) + 1
+    );
+  });
+
+  it('reads nothing from a zip with more entries than the archive ceiling', async () => {
+    const page = Buffer.from('<p>notes past the ceiling</p>');
+    const entries = Array.from({ length: MAX_ARCHIVE_ENTRIES }, () => ({
+      name: 'photo.png',
+      size: page.length,
+      originalSize: page.length,
+    }));
+    entries.push({
+      name: 'notes.html',
+      size: page.length,
+      originalSize: page.length,
+    });
+    const attachment: ChatAttachment = {
+      mimeType: ZIP_MIME,
+      data: storedZipOfSharedRecord(page, entries),
+      fileName: 'export.zip',
+    };
+
+    const result = await extractAttachmentText([attachment]);
+
+    expect(result).toEqual([]);
+  });
+
+  it('drops spaces and tabs before line ends in .docx text', async () => {
+    mockedConvertDocx.mockResolvedValue(
+      '<p>first line \t\nsecond line  \nthird</p>'
+    );
+    const attachment: ChatAttachment = {
+      mimeType: DOCX_MIME,
+      data: Buffer.from([0x50, 0x4b, 0x03, 0x04]),
+      fileName: 'essay.docx',
+    };
+
+    const result = await extractAttachmentText([attachment]);
+
+    expect(result[0].text.split('\n').filter((line) => line !== '')).toEqual([
+      'first line',
+      'second line',
+      'third',
+    ]);
+  });
+
   it('extracts text from a .docx via the conversion adapter', async () => {
     mockedConvertDocx.mockResolvedValue(
       '<h2>Heading</h2><p>Docx body text</p>'
@@ -149,6 +366,150 @@ describe('extractAttachmentText', () => {
     expect(result[0].fileName).toBe('essay.docx');
     expect(result[0].text).toContain('Heading');
     expect(result[0].text).toContain('Docx body text');
+  });
+
+  const longBlankRun = ' \t'.repeat(100_000);
+
+  it.each([
+    [
+      'spaces and tabs before line breaks',
+      '<p>line one \t\nline two  \n\n\n\nline three</p>',
+      'line one\nline two\n\nline three',
+    ],
+    [
+      'a non-breaking space before a line break',
+      '<p>a\u00a0\nb</p>',
+      'a\u00a0\nb',
+    ],
+    [
+      'a long blank run that never reaches a line break',
+      `<p>a${longBlankRun}b</p>`,
+      `a${longBlankRun}b`.slice(0, MAX_TEXT_PER_FILE) + '\n[…truncated]',
+    ],
+    [
+      'a long blank run that ends in a line break',
+      `<p>a${longBlankRun}\nb</p>`,
+      'a\nb',
+    ],
+  ])('trims line ends in html text: %s', async (_case, html, expected) => {
+    const attachment: ChatAttachment = {
+      mimeType: ZIP_MIME,
+      data: notionZip({ 'page.html': html }),
+      fileName: 'export.zip',
+    };
+
+    const result = await extractAttachmentText([attachment]);
+
+    expect(result[0].text).toBe(expected);
+  });
+
+  it('stops parsing entries of one zip once the request parse budget is spent', async () => {
+    const attachment: ChatAttachment = {
+      mimeType: ZIP_MIME,
+      data: notionZip(parseHeavyPages(ENTRIES_PER_REQUEST_BUDGET + 1)),
+      fileName: 'export.zip',
+    };
+
+    const result = await extractAttachmentText([attachment]);
+
+    expect(loadSpy).toHaveBeenCalledTimes(ENTRIES_PER_REQUEST_BUDGET);
+    expect(result[0].text).toContain(`page ${ENTRIES_PER_REQUEST_BUDGET}`);
+    expect(result[0].text).not.toContain(
+      `page ${ENTRIES_PER_REQUEST_BUDGET + 1}`
+    );
+  });
+
+  it('does not parse a later zip once the request parse budget is spent', async () => {
+    const attachments: ChatAttachment[] = [
+      {
+        mimeType: ZIP_MIME,
+        data: notionZip(parseHeavyPages(ENTRIES_PER_REQUEST_BUDGET)),
+        fileName: 'first.zip',
+      },
+      {
+        mimeType: ZIP_MIME,
+        data: notionZip({ 'second.html': '<p>second export</p>' }),
+        fileName: 'second.zip',
+      },
+    ];
+
+    const result = await extractAttachmentText(attachments);
+
+    expect(result.map((file) => file.fileName)).toEqual(['first.zip']);
+    expect(loadSpy).toHaveBeenCalledTimes(ENTRIES_PER_REQUEST_BUDGET);
+  });
+
+  it('still converts a Word attachment after the request parse budget is spent', async () => {
+    mockedConvertDocx.mockResolvedValue('<p>Docx body text</p>');
+    const attachments: ChatAttachment[] = [
+      {
+        mimeType: ZIP_MIME,
+        data: notionZip(parseHeavyPages(ENTRIES_PER_REQUEST_BUDGET)),
+        fileName: 'first.zip',
+      },
+      docxAttachment(),
+    ];
+
+    const result = await extractAttachmentText(attachments);
+
+    expect(mockedConvertDocx).toHaveBeenCalledTimes(1);
+    expect(result.map((file) => file.fileName)).toEqual([
+      'first.zip',
+      'essay.docx',
+    ]);
+    expect(result[1].text).toBe('Docx body text');
+  });
+
+  it('still converts a Word attachment after zip entries spent the inflated budget', async () => {
+    mockedConvertDocx.mockResolvedValue('<p>Docx body text</p>');
+    const page = Buffer.from('<p>first export</p>');
+    const attachments: ChatAttachment[] = [
+      {
+        mimeType: ZIP_MIME,
+        data: storedZipOfSharedRecord(page, [
+          {
+            name: 'page.html',
+            size: page.length,
+            originalSize: MAX_REQUEST_INFLATED_BYTES,
+          },
+        ]),
+        fileName: 'first.zip',
+      },
+      docxAttachment(),
+    ];
+
+    const result = await extractAttachmentText(attachments);
+
+    expect(mockedConvertDocx).toHaveBeenCalledTimes(1);
+    expect(result).toEqual([
+      { fileName: 'first.zip', text: 'first export' },
+      { fileName: 'essay.docx', text: 'Docx body text' },
+    ]);
+  });
+
+  it('still reads a plain text attachment after the request parse budget is spent', async () => {
+    const attachments: ChatAttachment[] = [
+      {
+        mimeType: ZIP_MIME,
+        data: notionZip(parseHeavyPages(ENTRIES_PER_REQUEST_BUDGET)),
+        fileName: 'first.zip',
+      },
+      {
+        mimeType: PLAIN_TEXT_MIME,
+        data: Buffer.from('plain notes', 'utf8'),
+        fileName: 'notes.txt',
+      },
+    ];
+
+    const result = await extractAttachmentText(attachments);
+
+    expect(result.map((file) => file.text)).toEqual([
+      Array.from(
+        { length: ENTRIES_PER_REQUEST_BUDGET },
+        (_, index) => `page ${index + 1}`
+      ).join('\n\n'),
+      'plain notes',
+    ]);
   });
 
   it('skips image and pdf attachments', async () => {

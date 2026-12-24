@@ -23,6 +23,7 @@ import {
 import { isWordDocumentTooLongError } from '../../infrastracture/adapters/fileConversion/wordDocumentTooLong';
 import { isHtmlTooLargeToParseError } from '../../lib/parser/htmlTooLargeToParse';
 import { PDF_EXCEEDS_MAX_PAGE_LIMIT } from '../../infrastracture/adapters/fileConversion/convertPDFToImages';
+import { ZIP_TOO_LARGE_ERROR_NAMES } from '../../lib/zip/zipTooLargeErrors';
 
 export const NOTION_DATABASE_NOT_PAGE_REASON =
   'This Notion link points to a database. We read the database rows as cards — share the database with the 2anki integration in Notion, then convert again.';
@@ -164,6 +165,7 @@ const MESSAGE_IS_REASON_NAMES = [
   'ImageOnlyContentError',
   'EpubTooLargeError',
   'ZipRecoveryTooLargeError',
+  ...ZIP_TOO_LARGE_ERROR_NAMES,
   'NotionDatabaseColumnsError',
   'ClaudeRefusalError',
   'NotAPowerPointFileError',
@@ -286,7 +288,10 @@ export function jobFailureReasonCode(error: unknown): JobFailureReasonCode {
   if (hasName(error, 'NotAPowerPointFileError')) {
     return 'not_a_powerpoint';
   }
-  if (hasName(error, 'ZipRecoveryTooLargeError')) {
+  if (
+    hasName(error, 'ZipRecoveryTooLargeError') ||
+    ZIP_TOO_LARGE_ERROR_NAMES.some((name) => hasName(error, name))
+  ) {
     return 'zip_recovery_too_large';
   }
   if (hasName(error, 'NotionDatabaseColumnsError')) {
