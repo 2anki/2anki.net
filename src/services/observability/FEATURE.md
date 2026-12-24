@@ -61,6 +61,7 @@ A Monday email to `SUPPORT_CC_ADDRESS` (`sendOpsAlertEmail('weekly-ops', …)`) 
 
 ## Things to know before editing
 
+- Every request sets `proxy: false`, overriding any `proxy` the caller passes. Without it axios reads `HTTP_PROXY`/`HTTPS_PROXY` from the environment, connects to the proxy instead of the pinned address, and the host check guards the proxy connection rather than the destination. The "environment proxies" tests in `instrumentedAxios.test.ts` cover each method and redirect hops.
 - The DNS pin is what stops a TOCTOU SSRF (validate hostname → connect happens later → DNS answer changed). Don't "simplify" it back to axios's default lookup.
 - The IPv4-mapped IPv6 rejection (`::ffff:127.0.0.1`) was a real bypass — keep both the textual check and the resolved-IP check. The same holds for every embedding prefix in the ranges above; the table-driven tests in `instrumentedAxios.test.ts` ("non-public address ranges") cover each range as a URL host and as a DNS answer.
 - SonarCloud has historical taint findings on this file marked false-positive via the API (dispositions live in the SonarCloud UI; the waiver context lives beside the `tssecurity` FP notes in `sonar-project.properties`). If a new taint warning shows up here, audit before silencing.
