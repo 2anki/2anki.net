@@ -22,7 +22,6 @@ import { storedZipOfSharedRecord } from '../../test/fakes/unusualZips';
 import { wordDocumentWithText } from '../../test/fakes/chatWordDocuments';
 import { ConversionProcessPool } from '../../lib/conversionProcessPool';
 import {
-  CHAT_DOCX_RSS_HEADROOM_BYTES,
   CHAT_DOCX_RUN_LIMIT_MS,
   resetConversionPoolForTesting,
 } from '../../lib/conversionPool';
@@ -367,7 +366,6 @@ describe('extractAttachmentText', () => {
           type: 'docx-html',
           data: attachment.data,
           maxHtmlChars: MAX_REQUEST_PARSE_CHARS,
-          rssHeadroomBytes: CHAT_DOCX_RSS_HEADROOM_BYTES,
         },
         undefined,
         { kind: 'chat-docx', owner: String(OWNER) },
@@ -518,7 +516,7 @@ describe('extractAttachmentText', () => {
     expect(loadSpy).toHaveBeenCalledTimes(ENTRIES_PER_REQUEST_BUDGET);
   });
 
-  it('still converts a Word attachment after the request parse budget is spent', async () => {
+  it('does not convert a Word attachment once the request parse budget is spent', async () => {
     runTask.mockResolvedValue('<p>Docx body text</p>');
     const attachments: ChatAttachment[] = [
       {
@@ -531,12 +529,42 @@ describe('extractAttachmentText', () => {
 
     const result = await extractAttachmentText(attachments, OWNER);
 
+    expect(runTask).not.toHaveBeenCalled();
+    expect(result.map((file) => file.fileName)).toEqual(['first.zip']);
+  });
+
+  it('parses no more HTML across several Word attachments than the request parse budget', async () => {
+    runTask.mockResolvedValue(`<p>${'w'.repeat(MAX_REQUEST_PARSE_CHARS)}</p>`);
+
+    await extractAttachmentText(
+      [docxAttachment(), docxAttachment(), docxAttachment()],
+      OWNER
+    );
+
+    const parsedChars = loadSpy.mock.calls.reduce(
+      (sum, [html]) => sum + String(html).length,
+      0
+    );
+    expect(parsedChars).toBe(MAX_REQUEST_PARSE_CHARS);
     expect(runTask).toHaveBeenCalledTimes(1);
-    expect(result.map((file) => file.fileName)).toEqual([
-      'first.zip',
-      'essay.docx',
+  });
+
+  it('asks the child for no more HTML than the request parse budget has left', async () => {
+    const firstHtml = '<p>first</p>';
+    runTask
+      .mockResolvedValueOnce(firstHtml)
+      .mockResolvedValueOnce('<p>second</p>');
+
+    await extractAttachmentText([docxAttachment(), docxAttachment()], OWNER);
+
+    expect(
+      runTask.mock.calls.map(
+        ([payload]) => (payload as { maxHtmlChars: number }).maxHtmlChars
+      )
+    ).toEqual([
+      MAX_REQUEST_PARSE_CHARS,
+      MAX_REQUEST_PARSE_CHARS - firstHtml.length,
     ]);
-    expect(result[1].text).toBe('Docx body text');
   });
 
   it('still converts a Word attachment after zip entries spent the inflated budget', async () => {

@@ -87,6 +87,7 @@ export function describeConversionPool(): {
   children: number;
   childrenRssMb: number;
   busyBackground: number;
+  busyChatDocx: number;
   queuedInteractive: number;
   oldestInteractiveWaitMs: number;
   uploadRuns: RunningTask[];
@@ -126,7 +127,6 @@ export async function runUploadGeneration(
 }
 
 export const CHAT_DOCX_RUN_LIMIT_MS = 30_000;
-export const CHAT_DOCX_RSS_HEADROOM_BYTES = 512 * 1024 * 1024;
 
 export async function runDocxToHtml(
   data: Buffer,
@@ -138,7 +138,6 @@ export async function runDocxToHtml(
       type: 'docx-html',
       data,
       maxHtmlChars,
-      rssHeadroomBytes: CHAT_DOCX_RSS_HEADROOM_BYTES,
     },
     undefined,
     { kind: 'chat-docx', owner: String(owner) },

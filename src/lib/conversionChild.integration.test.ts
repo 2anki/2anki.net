@@ -27,6 +27,7 @@ import {
   wordDocumentWithText,
 } from '../test/fakes/chatWordDocuments';
 import { MAX_REQUEST_PARSE_CHARS } from '../usecases/chat/chatAttachmentLimits';
+import { MAX_DOCX_DECLARED_INFLATED_BYTES } from '../infrastracture/adapters/fileConversion/docxArchiveLimits';
 
 vi.setConfig({ testTimeout: 60_000 });
 
@@ -277,15 +278,15 @@ describe('chat Word conversion in the real conversion child entry', () => {
     childModulePath: entry.filename,
     childExecArgv: entry.execArgv,
     childEnv: buildChildEnv(process.env),
+    chatDocxRssHeadroomBytes: 64 * MB,
   });
 
-  const convert = (data: Buffer, rssHeadroomBytes = 512 * MB) =>
+  const convert = (data: Buffer) =>
     pool.runTask(
       {
         type: 'docx-html',
         data,
         maxHtmlChars: MAX_REQUEST_PARSE_CHARS,
-        rssHeadroomBytes,
       },
       undefined,
       chatLane,
@@ -309,14 +310,27 @@ describe('chat Word conversion in the real conversion child entry', () => {
     expect(html).toBe('<p>Text beside the odd entry</p>');
   });
 
-  it('kills the child when a Word body inflates past its declared size and the headroom', async () => {
+  it('kills the child from the parent when a Word body inflates past its headroom, then converts the next document in a fresh child', async () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {});
     const bomb = wordDocumentInflatingPastItsDeclaredSize(256 * MB);
     expect(bomb.length).toBeLessThan(2 * MB);
 
-    await expect(convert(bomb, 32 * MB)).rejects.toBeInstanceOf(
+    await expect(convert(bomb)).rejects.toBeInstanceOf(
       ConversionChildCrashedError
     );
+
+    await expect(convert(wordDocumentWithText('Kinetics notes'))).resolves.toBe(
+      '<p>Kinetics notes</p>'
+    );
+  });
+
+  it('refuses a Word document that declares more text than the ceiling before inflating it', async () => {
+    const declaresTooMuch = wordDocumentInflatingPastItsDeclaredSize(
+      1024,
+      MAX_DOCX_DECLARED_INFLATED_BYTES + 1
+    );
+
+    await expect(convert(declaresTooMuch)).rejects.toThrow(/^docx_too_large: /);
   });
 
   it('sends back no more HTML than the request parse cap', async () => {
@@ -325,11 +339,5 @@ describe('chat Word conversion in the real conversion child entry', () => {
     );
 
     expect(html).toHaveLength(MAX_REQUEST_PARSE_CHARS);
-  });
-
-  it('converts a normal Word document again after a child was killed', async () => {
-    const html = await convert(wordDocumentWithText('Kinetics notes'));
-
-    expect(html).toBe('<p>Kinetics notes</p>');
   });
 });

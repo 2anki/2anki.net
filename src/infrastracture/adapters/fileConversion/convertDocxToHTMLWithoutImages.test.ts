@@ -11,6 +11,12 @@ import {
   wordDocumentWithPicture,
 } from '../../../test/fakes/wordDocumentWithPicture';
 import { recordZipEntryReads } from '../../../test/fakes/recordZipEntryReads';
+import { wordDocumentInflatingPastItsDeclaredSize } from '../../../test/fakes/chatWordDocuments';
+import {
+  MAX_DOCX_DECLARED_INFLATED_BYTES,
+  MAX_DOCX_ENTRIES,
+} from './docxArchiveLimits';
+import { zipSync } from 'fflate';
 
 const LARGE_PICTURE_BYTES = 8 * 1024 * 1024;
 
@@ -61,6 +67,40 @@ describe('convertDocxToHTMLWithoutImages', () => {
     expect(picture.readAsArrayBuffer).not.toHaveBeenCalled();
     expect(picture.readAsBase64String).not.toHaveBeenCalled();
     expect(picture.readAsBuffer).not.toHaveBeenCalled();
+  });
+
+  it('refuses a Word document with more entries than the ceiling before mammoth reads it', async () => {
+    const convert = vi.spyOn(mammoth, 'convertToHtml');
+    const entries: Record<string, Uint8Array> = {};
+    for (let n = 0; n <= MAX_DOCX_ENTRIES; n += 1) {
+      entries[`word/part-${n}.xml`] = new Uint8Array(0);
+    }
+
+    await expect(
+      convertDocxToHTMLWithoutImages(Buffer.from(zipSync(entries)))
+    ).rejects.toThrow(/^docx_too_large: /);
+    expect(convert).not.toHaveBeenCalled();
+  });
+
+  it('refuses a Word document that declares more inflated text than the ceiling before mammoth reads it', async () => {
+    const convert = vi.spyOn(mammoth, 'convertToHtml');
+    const declaresTooMuch = wordDocumentInflatingPastItsDeclaredSize(
+      1024,
+      MAX_DOCX_DECLARED_INFLATED_BYTES + 1
+    );
+
+    await expect(
+      convertDocxToHTMLWithoutImages(declaresTooMuch)
+    ).rejects.toThrow(/^docx_too_large: /);
+    expect(convert).not.toHaveBeenCalled();
+  });
+
+  it('does not count the pictures of a Word document toward the declared text ceiling', async () => {
+    const html = await convertDocxToHTMLWithoutImages(
+      wordDocumentWithPicture(MAX_DOCX_DECLARED_INFLATED_BYTES + 1)
+    );
+
+    expect(html).toContain(TEXT_AFTER_THE_PICTURE);
   });
 
   it('rejects a file that is not a Word document as docx_parse_failed', async () => {

@@ -11,6 +11,7 @@ export const CONVERSION_STALL_WATCH_INTERVAL_MS = 60 * 1000;
 interface StallSample {
   queueSize: number;
   busyBackground: number;
+  busyChatDocx: number;
   oldestInteractiveWaitMs: number;
 }
 
@@ -39,7 +40,8 @@ export function createConversionStallWatch(deps: ConversionStallWatchDeps) {
         `[2anki] Uploads waiting ${waitSeconds}s in the conversion queue`,
         `The oldest queued upload has waited ${waitSeconds}s. ` +
           `Queue: ${sample.queueSize} task(s); background (Notion) tasks ` +
-          `running: ${sample.busyBackground}. Read the [memory] and ` +
+          `running: ${sample.busyBackground}; chat Word tasks running: ` +
+          `${sample.busyChatDocx}. Read the [memory] and ` +
           `[conversion-pool] lines in the pm2 log for the lane split.`
       );
     } catch (error) {
@@ -63,7 +65,7 @@ export function createConversionStallWatch(deps: ConversionStallWatchDeps) {
     stalledSince ??= at;
     const waitSeconds = Math.round(sample.oldestInteractiveWaitMs / 1000);
     log(
-      `[conversion-pool] stall oldest_wait_s=${waitSeconds} queue=${sample.queueSize} busy_background=${sample.busyBackground}`
+      `[conversion-pool] stall oldest_wait_s=${waitSeconds} queue=${sample.queueSize} busy_background=${sample.busyBackground} busy_chat_docx=${sample.busyChatDocx}`
     );
     if (
       lastAlertAt == null ||

@@ -86,6 +86,7 @@ class FakeChild extends EventEmitter {
 interface FakeTimer {
   id: number;
   cb: () => void;
+  ms: number;
 }
 
 function makeTimers() {
@@ -93,8 +94,8 @@ function makeTimers() {
   const intervals: FakeTimer[] = [];
   let nextId = 1;
   const api = {
-    setTimeoutFn: (cb: () => void) => {
-      const handle = { id: nextId++, cb };
+    setTimeoutFn: (cb: () => void, ms: number) => {
+      const handle = { id: nextId++, cb, ms };
       timeouts.push(handle);
       return handle;
     },
@@ -102,8 +103,8 @@ function makeTimers() {
       const i = timeouts.indexOf(handle as FakeTimer);
       if (i >= 0) timeouts.splice(i, 1);
     },
-    setIntervalFn: (cb: () => void) => {
-      const handle = { id: nextId++, cb };
+    setIntervalFn: (cb: () => void, ms: number) => {
+      const handle = { id: nextId++, cb, ms };
       intervals.push(handle);
       return handle;
     },
@@ -121,6 +122,8 @@ function makeTimers() {
     tickIntervals: () => {
       [...intervals].forEach((t) => t.cb());
     },
+    timeoutMs: () => timeouts.map((t) => t.ms),
+    intervalMs: () => intervals.map((t) => t.ms),
   };
 }
 
@@ -970,13 +973,19 @@ describe('ConversionProcessPool run limit of its own for one task', () => {
   });
 });
 
-describe('ConversionProcessPool chat Word lane', () => {
-  const dispatchedIds = (children: FakeChild[]) =>
-    children
-      .flatMap((child) => child.sent)
+describe('ConversionProcessPool chat Word slot', () => {
+  const MB = 1024 * 1024;
+
+  const tasksSentTo = (child: FakeChild) =>
+    child.sent
       .filter((m) => m.kind === 'task')
-      .map((m) => (m as { taskId: number }).taskId)
-      .sort((a, b) => a - b);
+      .map((m) => (m as { taskId: number }).taskId);
+
+  const childOf = (children: FakeChild[], taskId: number) =>
+    children.find((child) => tasksSentTo(child).includes(taskId));
+
+  const dispatchedIds = (children: FakeChild[]) =>
+    children.flatMap(tasksSentTo).sort((a, b) => a - b);
 
   const chatDocx = (owner: string) => ({
     kind: 'chat-docx' as const,
@@ -988,102 +997,237 @@ describe('ConversionProcessPool chat Word lane', () => {
     owner,
   });
 
-  it('runs one chat Word task per owner at a time', () => {
-    const { pool, created } = makePool({ maxChildren: 4 });
+  const readyAll = (children: FakeChild[]) =>
+    children.forEach((child) => child.ready());
+
+  it('dispatches every upload to the shared children while a chat Word task runs', () => {
+    const { pool, created } = makePool({ maxChildren: 6 });
     pool.start();
-    pool.runTask('chat-a-1', undefined, chatDocx('a'));
-    pool.runTask('chat-a-2', undefined, chatDocx('a'));
-    created.forEach((child) => child.ready());
+    pool.runTask('chat-a', undefined, chatDocx('a'));
+    for (let n = 1; n <= 6; n += 1) pool.runTask(`upload-${n}`);
+    readyAll(created);
 
-    expect(dispatchedIds(created)).toEqual([1]);
-    expect(pool.describe()).toMatchObject({ queueSize: 1 });
-  });
-
-  it('starts the next chat Word task of an owner once its first one finishes', async () => {
-    const { pool, created } = makePool({ maxChildren: 4 });
-    pool.start();
-    const first = pool.runTask('chat-a-1', undefined, chatDocx('a'));
-    pool.runTask('chat-a-2', undefined, chatDocx('a'));
-    created.forEach((child) => child.ready());
-    const holder = created.find((child) => child.sent.length > 0)!;
-
-    holder.result(1, '<p>one</p>');
-    await first;
-
-    expect(dispatchedIds(created)).toEqual([1, 2]);
-  });
-
-  it('keeps a child free for an upload while chat Word tasks from several owners wait', () => {
-    const { pool, created } = makePool({ maxChildren: 3 });
-    pool.start();
-    ['a', 'b', 'c'].forEach((owner) =>
-      pool.runTask(`chat-${owner}`, undefined, chatDocx(owner))
-    );
-    pool.runTask('upload');
-    created.forEach((child) => child.ready());
-
-    expect(dispatchedIds(created)).toEqual([1, 2, 4]);
+    expect(created).toHaveLength(7);
+    expect(dispatchedIds(created)).toEqual([1, 2, 3, 4, 5, 6, 7]);
     expect(pool.describe()).toMatchObject({
-      queueSize: 1,
+      queueSize: 0,
       queuedInteractive: 0,
+      busyChatDocx: 1,
     });
   });
 
-  it('does not take the last free child while uploads hold the others', () => {
-    const { pool, created } = makePool({ maxChildren: 3 });
-    pool.start();
-    pool.runTask('upload-1');
-    pool.runTask('upload-2');
-    pool.runTask('chat-a', undefined, chatDocx('a'));
-    created.forEach((child) => child.ready());
-
-    expect(dispatchedIds(created)).toEqual([1, 2]);
-    expect(pool.describe()).toMatchObject({ queueSize: 1 });
-  });
-
-  it('runs a chat Word task on a pool of one child', () => {
+  it('never queues an upload behind a chat Word task on a pool of one child', () => {
     const { pool, created } = makePool({ maxChildren: 1 });
     pool.start();
     pool.runTask('chat-a', undefined, chatDocx('a'));
-    created.forEach((child) => child.ready());
-
-    expect(dispatchedIds(created)).toEqual([1]);
-  });
-
-  it('leaves the last child idle when only chat Word tasks wait', () => {
-    const { pool, created } = makePool({ maxChildren: 3 });
-    pool.start();
-    ['a', 'b', 'c'].forEach((owner) =>
-      pool.runTask(`chat-${owner}`, undefined, chatDocx(owner))
-    );
-    created.forEach((child) => child.ready());
+    pool.runTask('upload');
+    readyAll(created);
 
     expect(dispatchedIds(created)).toEqual([1, 2]);
+    expect(childOf(created, 1)).not.toBe(childOf(created, 2));
+    expect(pool.describe()).toMatchObject({ queuedInteractive: 0 });
   });
 
-  it('counts chat Word and background tasks together against the child kept for uploads', () => {
-    const { pool, created } = makePool({ maxChildren: 3 });
+  it('leaves the only warm child to the upload that queued after a chat Word task', () => {
+    const { pool, created } = makePool({ maxChildren: 2 });
     pool.start();
-    pool.runTask('notion-a', undefined, background('a'));
-    pool.runTask('chat-b', undefined, chatDocx('b'));
-    pool.runTask('notion-c', undefined, background('c'));
-    pool.runTask('upload');
-    created.forEach((child) => child.ready());
+    const warm = created[0];
+    warm.ready();
 
-    expect(dispatchedIds(created)).toEqual([1, 2, 4]);
+    pool.runTask('chat-a', undefined, chatDocx('a'));
+    pool.runTask('upload');
+
+    expect(tasksSentTo(warm)).toEqual([2]);
+    expect(created).toHaveLength(2);
+    created[1].ready();
+    expect(tasksSentTo(created[1])).toEqual([1]);
+  });
+
+  it('runs a chat Word task at once while one owner fills every shared child with background work', () => {
+    const { pool, created } = makePool({ maxChildren: 1 });
+    pool.start();
+    for (let n = 1; n <= 4; n += 1) {
+      pool.runTask(`notion-${n}`, undefined, background('a'));
+    }
+    pool.runTask('chat-b', undefined, chatDocx('b'));
+    readyAll(created);
+
+    expect(childOf(created, 5)).toBeDefined();
+    expect(pool.describe()).toMatchObject({ busyBackground: 1 });
+  });
+
+  it('never hands the chat Word child a background task', async () => {
+    const { pool, created } = makePool({ maxChildren: 2 });
+    pool.start();
+    const chat = pool.runTask('chat-a', undefined, chatDocx('a'));
+    pool.runTask('notion-1', undefined, background('a'));
+    pool.runTask('notion-2', undefined, background('a'));
+    readyAll(created);
+    const chatChild = childOf(created, 1)!;
+
+    chatChild.result(1, '<p>done</p>');
+    await chat;
+
+    expect(tasksSentTo(chatChild)).toEqual([1]);
+    expect(chatChild.sentKinds()).toEqual(['task', 'retire']);
+  });
+
+  it('gives an upload a shared child while a chat Word task runs', () => {
+    const { pool, created } = makePool({ maxChildren: 2 });
+    pool.start();
+    pool.runTask('chat-a', undefined, chatDocx('a'));
+    readyAll(created);
+
+    pool.runTask('upload');
+
+    expect(childOf(created, 2)).toBe(created[0]);
+  });
+
+  it('runs one chat Word task at a time across every owner', () => {
+    const { pool, created } = makePool({ maxChildren: 4 });
+    pool.start();
+    pool.runTask('chat-a', undefined, chatDocx('a'));
+    pool.runTask('chat-b', undefined, chatDocx('b'));
+    readyAll(created);
+
+    expect(dispatchedIds(created)).toEqual([1]);
+    expect(pool.describe()).toMatchObject({ queueSize: 1, busyChatDocx: 1 });
+  });
+
+  it('starts the next chat Word task in a fresh child once the last one has exited', async () => {
+    const { pool, created } = makePool({ maxChildren: 2 });
+    pool.start();
+    const first = pool.runTask('chat-a', undefined, chatDocx('a'));
+    pool.runTask('chat-b', undefined, chatDocx('b'));
+    readyAll(created);
+    const firstChild = childOf(created, 1)!;
+
+    firstChild.result(1, '<p>one</p>');
+    await first;
+    expect(created).toHaveLength(2);
+
+    firstChild.crash(0);
+    expect(created).toHaveLength(3);
+    created[2].ready();
+    expect(tasksSentTo(created[2])).toEqual([2]);
+  });
+
+  it('runs the queued chat Word task of another owner before a second one of the same owner', async () => {
+    const { pool, created } = makePool({ maxChildren: 2 });
+    pool.start();
+    const first = pool.runTask('chat-a-1', undefined, chatDocx('a'));
+    pool.runTask('chat-a-2', undefined, chatDocx('a'));
+    pool.runTask('chat-b-1', undefined, chatDocx('b'));
+    readyAll(created);
+    const firstChild = childOf(created, 1)!;
+
+    firstChild.result(1, '<p>one</p>');
+    await first;
+    firstChild.crash(0);
+    created[2].ready();
+
+    expect(tasksSentTo(created[2])).toEqual([3]);
+  });
+
+  it('refuses a chat Word task that waited 30 seconds behind another one', async () => {
+    const clock = { at: 1_000 };
+    const { pool, created, timers } = makePool({
+      maxChildren: 2,
+      now: () => clock.at,
+    });
+    pool.start();
+    pool.runTask('chat-a', undefined, chatDocx('a'), 60_000).catch(() => {});
+    const queued = pool
+      .runTask('chat-b', undefined, chatDocx('b'), 30_000)
+      .catch((error: unknown) => error);
+    readyAll(created);
+
+    clock.at += 30_000;
+    timers.tickIntervals();
+
+    expect(await queued).toBeInstanceOf(ConversionTimedOutError);
   });
 
   it('logs a chat Word task under its own lane', async () => {
     const { pool, created, logs } = makePool({ maxChildren: 2 });
     pool.start();
     const task = pool.runTask('chat-a', undefined, chatDocx('a'));
-    created[0].ready();
-    created[0].result(1, '<p>done</p>');
+    readyAll(created);
+    childOf(created, 1)!.result(1, '<p>done</p>');
     await task;
 
     expect(taskLines(logs)).toEqual([
       '[conversion-pool] task lane=chat-docx outcome=ok run_ms=0 wait_ms=0',
     ]);
+  });
+
+  it('kills the chat Word child from the parent once its RSS passes the headroom', async () => {
+    const rss = new Map<number, number>();
+    const { pool, created, timers, warns, killGroupFn } = makePool({
+      maxChildren: 1,
+      chatDocxRssHeadroomBytes: 64 * MB,
+      readChildRss: (pid) => rss.get(pid) ?? null,
+    });
+    pool.start();
+    const task = pool
+      .runTask('chat-a', undefined, chatDocx('a'))
+      .catch((error: unknown) => error);
+    const chatChild = created[1];
+    rss.set(chatChild.pid, 200 * MB);
+    readyAll(created);
+
+    rss.set(chatChild.pid, 200 * MB + 64 * MB);
+    timers.tickIntervals();
+    expect(killGroupFn).not.toHaveBeenCalled();
+
+    rss.set(chatChild.pid, 200 * MB + 64 * MB + 1);
+    timers.tickIntervals();
+
+    expect(killGroupFn).toHaveBeenCalledWith(chatChild.pid, 'SIGKILL');
+    expect(await task).toBeInstanceOf(ConversionChildCrashedError);
+    expect(warns).toContain(
+      `[conversion-pool] rss-headroom pid=${chatChild.pid} lane=chat-docx rss_mb=264 start_rss_mb=200 headroom_mb=64, killing it`
+    );
+  });
+
+  it('polls the chat Word child every 200 ms', () => {
+    const { pool, created, timers } = makePool({ maxChildren: 1 });
+    pool.start();
+    pool.runTask('chat-a', undefined, chatDocx('a'));
+    readyAll(created);
+
+    expect(timers.intervalMs()).toContain(200);
+  });
+
+  it('stops polling the chat Word child once its task has finished', async () => {
+    const { pool, created, timers } = makePool({
+      maxChildren: 1,
+      readChildRss: () => 0,
+    });
+    pool.start();
+    const task = pool.runTask('chat-a', undefined, chatDocx('a'));
+    readyAll(created);
+    created[1].result(1, '<p>done</p>');
+    await task;
+
+    expect(timers.intervalMs()).not.toContain(200);
+  });
+
+  it('kills a chat Word child at its run limit from a timer of its own, between maintenance ticks', async () => {
+    const { pool, created, timers, killGroupFn } = makePool({
+      maxChildren: 1,
+    });
+    pool.start();
+    const task = pool
+      .runTask('chat-a', undefined, chatDocx('a'), 30_000)
+      .catch((error: unknown) => error);
+    readyAll(created);
+
+    expect(timers.timeoutMs()).toEqual([30_000]);
+    timers.fireTimeouts();
+
+    expect(await task).toBeInstanceOf(ConversionTimedOutError);
+    expect(killGroupFn).toHaveBeenCalledWith(created[1].pid, 'SIGKILL');
   });
 });
 

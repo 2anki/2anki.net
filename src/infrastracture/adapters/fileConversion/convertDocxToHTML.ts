@@ -6,6 +6,7 @@ import {
 } from './preprocessDocxHTML';
 import { DocxImageMediaSink } from './docxImageMediaSink';
 import { readMammothXmlWithoutDom } from './officeXmlTreeReader';
+import { refuseOversizedDocx } from './docxArchiveLimits';
 
 const STRIKETHROUGH_TO_TAG_STYLE_MAP = ['strike => del'];
 
@@ -61,6 +62,7 @@ function buildUnreadImageDiscarder() {
 export async function convertDocxToHTMLWithoutImages(
   contents: Buffer
 ): Promise<string> {
+  refuseOversizedDocx(contents);
   return convertWithMammoth(
     contents,
     {

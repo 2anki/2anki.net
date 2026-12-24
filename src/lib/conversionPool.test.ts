@@ -7,7 +7,6 @@ import {
   runUploadGeneration,
   runDocxToHtml,
   CHAT_DOCX_RUN_LIMIT_MS,
-  CHAT_DOCX_RSS_HEADROOM_BYTES,
   POOL_CLOSE_TIMEOUT_MS,
   MAX_OLD_GENERATION_SIZE_MB,
   type ConversionWorkerRequest,
@@ -121,14 +120,12 @@ describe('conversion pool public API', () => {
         '<p>converted</p>'
       );
       expect(CHAT_DOCX_RUN_LIMIT_MS).toBe(30_000);
-      expect(CHAT_DOCX_RSS_HEADROOM_BYTES).toBe(512 * 1024 * 1024);
       expect(runTask.mock.calls).toEqual([
         [
           {
             type: 'docx-html',
             data,
             maxHtmlChars: 1_000,
-            rssHeadroomBytes: CHAT_DOCX_RSS_HEADROOM_BYTES,
           },
           undefined,
           { kind: 'chat-docx', owner: '7' },

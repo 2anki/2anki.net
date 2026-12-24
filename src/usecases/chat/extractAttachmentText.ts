@@ -71,6 +71,10 @@ class ParseBudget {
     return this.remaining <= 0;
   }
 
+  get left(): number {
+    return Math.max(0, this.remaining);
+  }
+
   takePrefix(text: string, maxChars: number): string {
     const prefix = text.slice(0, Math.min(maxChars, this.remaining));
     this.remaining -= prefix.length;
@@ -236,10 +240,15 @@ function conversionFailureReason(err: unknown): string {
   return 'failed';
 }
 
-async function extractDocxText(data: Buffer, owner: number): Promise<string> {
+async function extractDocxText(
+  data: Buffer,
+  owner: number,
+  budget: ParseBudget
+): Promise<string> {
+  if (budget.spent) return '';
   let html: string;
   try {
-    html = await runDocxToHtml(data, owner, MAX_REQUEST_PARSE_CHARS);
+    html = await runDocxToHtml(data, owner, budget.left);
   } catch (err) {
     if (isWorkerTerminationError(err)) throw err;
     console.warn(
@@ -248,7 +257,7 @@ async function extractDocxText(data: Buffer, owner: number): Promise<string> {
     );
     throw new ChatAttachmentUnreadableError();
   }
-  return htmlToText(html.slice(0, MAX_REQUEST_PARSE_CHARS));
+  return htmlToText(budget.takePrefix(html, MAX_REQUEST_PARSE_CHARS));
 }
 
 async function extractOne(
@@ -260,7 +269,7 @@ async function extractOne(
     case ZIP_MIME:
       return extractZipText(attachment.data, budgets);
     case DOCX_MIME:
-      return extractDocxText(attachment.data, owner);
+      return extractDocxText(attachment.data, owner, budgets.parse);
     case MARKDOWN_MIME:
     case PLAIN_TEXT_MIME:
       return attachment.data.toString('utf8');

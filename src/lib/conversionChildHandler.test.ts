@@ -14,10 +14,10 @@ function handlerRecordingLanes() {
       lanes.push(currentToolLane());
       return { ok: true };
     },
-    runDocxToHtml: async (data, rssHeadroomBytes) => {
+    runDocxToHtml: async (data) => {
       await Promise.resolve();
       lanes.push(currentToolLane());
-      return `<p>${data.toString('utf8')} ${rssHeadroomBytes}</p>`;
+      return `<p>${data.toString('utf8')}</p>`;
     },
   });
   return { handle, lanes };
@@ -37,7 +37,6 @@ const docxHtmlPayload: ConversionChildTaskPayload = {
   type: 'docx-html',
   data: Buffer.from('chat word bytes'),
   maxHtmlChars: 1_000,
-  rssHeadroomBytes: 64,
 };
 
 describe('createConversionChildHandler', () => {
@@ -45,7 +44,7 @@ describe('createConversionChildHandler', () => {
     const { handle, lanes } = handlerRecordingLanes();
 
     await expect(handle(docxHtmlPayload, () => {})).resolves.toBe(
-      '<p>chat word bytes 64</p>'
+      '<p>chat word bytes</p>'
     );
     expect(lanes).toEqual(['none']);
   });
