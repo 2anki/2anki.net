@@ -19,6 +19,33 @@ import { ZipRecoveryTooLargeError } from './fallback/ZipRecoveryTooLargeError';
 import CardOption from '../parser/Settings';
 import { processAndPrepareArchiveData } from './fallback/processAndPrepareArchiveData';
 import { convertImageToHTML } from '../../infrastracture/adapters/fileConversion/convertImageToHTML';
+import { storedZipOfSharedRecord } from '../../test/fakes/unusualZips';
+
+const fflateReads = vi.hoisted(() => ({
+  acceptedBytes: [] as number[],
+}));
+
+vi.mock('fflate', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('fflate')>();
+  return {
+    ...actual,
+    unzipSync: (data: Uint8Array, opts?: import('fflate').UnzipOptions) => {
+      const filter = opts?.filter;
+      if (filter == null) return actual.unzipSync(data, opts);
+      let accepted = 0;
+      const files = actual.unzipSync(data, {
+        ...opts,
+        filter: (file) => {
+          const keep = filter(file);
+          if (keep) accepted += Math.max(file.size, file.originalSize);
+          return keep;
+        },
+      });
+      if (accepted > 0) fflateReads.acceptedBytes.push(accepted);
+      return files;
+    },
+  };
+});
 
 vi.mock('./fallback/processAndPrepareArchiveData');
 vi.mock(
@@ -170,6 +197,24 @@ describe('ZipHandler decompressed-size ceiling', () => {
     expect(handler.getFileNames()).toEqual(['a.html']);
   });
 
+  it('charges stored entries their copied size when they declare an inflated size of 0', async () => {
+    const image = Buffer.alloc(4096, 1);
+    const zip = storedZipOfSharedRecord(
+      image,
+      Array.from({ length: 8 }, (_, index) => ({
+        name: `img-${index}.png`,
+        size: image.length,
+        originalSize: 0,
+      }))
+    );
+
+    const handler = new ZipHandler(10, 1024 * 1024, image.length * 4);
+    await expect(
+      handler.build(zip, true, new CardOption({}), makeSpillDir())
+    ).rejects.toThrow(/decompresses to over/);
+    expect(handler.files).toHaveLength(0);
+  });
+
   it('enforces the decompressed ceiling across nested zips via a shared counter', async () => {
     const inner = buildZip({ 'big.html': 'a'.repeat(32 * 1024) });
     const outer = zipSync({ 'nested.zip': inner }, { level: 0 });
@@ -291,6 +336,43 @@ describe('ZipHandler batched extraction', () => {
         Buffer.alloc(4096, 1)
       );
     }
+  });
+
+  it('batches stored entries that declare an inflated size of 0 by their copied size', async () => {
+    const image = Buffer.alloc(4096, 1);
+    const zip = storedZipOfSharedRecord(
+      image,
+      Array.from({ length: 4 }, (_, index) => ({
+        name: `img-${index}.png`,
+        size: image.length,
+        originalSize: 0,
+      }))
+    );
+    fflateReads.acceptedBytes.length = 0;
+
+    const handler = new ZipHandler(10, 1024, 1024 * 1024, 5 * 1024);
+    await handler.build(zip, true, new CardOption({}), makeSpillDir());
+
+    expect(handler.getFileNames()).toHaveLength(4);
+    expect(fflateReads.acceptedBytes).toEqual([4096, 4096, 4096, 4096]);
+  });
+
+  it('inflates each entry once when entries share a name across batches', async () => {
+    const image = Buffer.alloc(4096, 1);
+    const zip = storedZipOfSharedRecord(
+      image,
+      Array.from({ length: 4 }, () => ({
+        name: 'img.png',
+        size: image.length,
+        originalSize: image.length,
+      }))
+    );
+    fflateReads.acceptedBytes.length = 0;
+
+    const handler = new ZipHandler(10, 1024, 1024 * 1024, 5 * 1024);
+    await handler.build(zip, true, new CardOption({}), makeSpillDir());
+
+    expect(fflateReads.acceptedBytes).toEqual([4096, 4096, 4096, 4096]);
   });
 
   it('records the declared size on spilled entries so length reads need no disk hit', async () => {

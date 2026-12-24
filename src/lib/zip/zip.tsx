@@ -274,13 +274,16 @@ class ZipHandler {
       // from the central directory without inflating anything. The cumulative
       // disk budget (shared across nested archives) trips HERE, so a zip bomb
       // aborts before a single byte inflates.
-      const census: { name: string; size: number }[] = [];
+      const census: { index: number; name: string; size: number }[] = [];
+      let directoryIndex = 0;
       unzipSync(zipData, {
         filter: (file) => {
+          const index = directoryIndex++;
           this.trackEntry();
           if (!isHiddenFileOrDirectory(file.name)) {
-            this.trackDecompressedBytes(file.originalSize);
-            census.push({ name: file.name, size: file.originalSize });
+            const copiedSize = Math.max(file.size, file.originalSize);
+            this.trackDecompressedBytes(copiedSize);
+            census.push({ index, name: file.name, size: copiedSize });
           }
           return false;
         },
@@ -314,12 +317,13 @@ class ZipHandler {
       // spilling each batch to disk before the next inflates, so peak resident
       // decompressed bytes are one batch — never the archive total.
       const remaining = census.filter((c) => !memoryBound.has(c.name));
-      let batch = new Set<string>();
+      let batch = new Set<number>();
       let batchBytes = 0;
       const flushBatch = async () => {
         if (batch.size === 0) return;
+        let batchIndex = 0;
         const batchMap = unzipSync(zipData, {
-          filter: (file) => batch.has(file.name),
+          filter: () => batch.has(batchIndex++),
         });
         for (const name in batchMap) {
           await this.handleFile(
@@ -330,14 +334,14 @@ class ZipHandler {
             archiveKey
           );
         }
-        batch = new Set<string>();
+        batch = new Set<number>();
         batchBytes = 0;
       };
       for (const entry of remaining) {
         if (batchBytes + entry.size > this.maxBatchBytes && batch.size > 0) {
           await flushBatch();
         }
-        batch.add(entry.name);
+        batch.add(entry.index);
         batchBytes += entry.size;
       }
       await flushBatch();
