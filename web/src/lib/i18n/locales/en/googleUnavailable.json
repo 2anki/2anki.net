@@ -1,0 +1,5 @@
+{
+  "signIn": "Google sign-in isn’t working right now. Use “{{button}}” with the same email address.",
+  "signUp": "Google sign-in isn’t working right now. Sign up with your email below, or log in with “{{button}}” if you already have an account.",
+  "drive": "Google Drive import isn’t working right now. Upload the file from your device instead."
+}

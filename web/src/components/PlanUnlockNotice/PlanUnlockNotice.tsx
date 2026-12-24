@@ -12,6 +12,7 @@ import {
 import { WithAppleLink } from '../forms/WithAppleLink';
 import { WithGoogleLink } from '../forms/WithGoogleLink';
 import { InAppBrowserNotice } from '../InAppBrowserNotice/InAppBrowserNotice';
+import { GoogleUnavailableNotice } from '../GoogleUnavailableNotice/GoogleUnavailableNotice';
 import { WithMicrosoftLink } from '../forms/WithMicrosoftLink';
 import sharedStyles from '../../styles/shared.module.css';
 import styles from './PlanUnlockNotice.module.css';
@@ -125,7 +126,13 @@ export function PlanUnlockNotice() {
             {t('orProvider', { email })}
           </p>
           {providers.includes('google') && (
-            <InAppBrowserNotice surface="plan_unlock" />
+            <>
+              <InAppBrowserNotice surface="plan_unlock" />
+              <GoogleUnavailableNotice
+                kind="signIn"
+                emailLinkLabel={t('sendLink')}
+              />
+            </>
           )}
           <div className={styles.providers}>
             {providers.includes('google') && (

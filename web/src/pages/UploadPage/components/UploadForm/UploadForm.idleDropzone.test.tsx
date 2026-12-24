@@ -415,4 +415,32 @@ describe('the drop zone strings in every locale', () => {
       expect(Object.keys(dropzone)).not.toContain('folderHint');
     }
   );
+  it('says Google Drive import is unavailable in the Drive panel, which keeps its button', () => {
+    const previousClient = process.env.REACT_APP_GOOGLE_CLIENT_ID;
+    const previousKey = process.env.REACT_APP_GOOGLE_API_KEY;
+    process.env.REACT_APP_GOOGLE_CLIENT_ID = 'test-client';
+    process.env.REACT_APP_GOOGLE_API_KEY = 'AIza' + 'fake-test-key';
+    try {
+      const { container } = renderUploadForm();
+      const panel = container.querySelector<HTMLElement>(
+        '#upload-panel-google-drive'
+      );
+      if (panel == null) throw new Error('Drive panel not rendered');
+
+      expect(
+        within(panel).getByText(
+          'Google Drive import isn’t working right now. Upload the file from your device instead.'
+        )
+      ).toBeInTheDocument();
+      expect(
+        within(panel).getByRole('button', {
+          name: 'Choose from Google Drive',
+          hidden: true,
+        })
+      ).toBeInTheDocument();
+    } finally {
+      process.env.REACT_APP_GOOGLE_CLIENT_ID = previousClient;
+      process.env.REACT_APP_GOOGLE_API_KEY = previousKey;
+    }
+  });
 });

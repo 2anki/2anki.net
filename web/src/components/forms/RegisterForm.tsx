@@ -13,6 +13,7 @@ import { ErrorHandlerType } from '../errors/helpers/getErrorMessage';
 import { get2ankiApi } from '../../lib/backend/get2ankiApi';
 import { WithGoogleLink } from './WithGoogleLink';
 import { InAppBrowserNotice } from '../InAppBrowserNotice/InAppBrowserNotice';
+import { GoogleUnavailableNotice } from '../GoogleUnavailableNotice/GoogleUnavailableNotice';
 import { WithNotionLink } from './WithNotionLink';
 import { WithAppleLink } from './WithAppleLink';
 import { WithMicrosoftLink } from './WithMicrosoftLink';
@@ -298,6 +299,10 @@ function RegisterForm({
         </>
       )}
       <InAppBrowserNotice surface="register" />
+      <GoogleUnavailableNotice
+        kind="signUp"
+        emailLinkLabel={t('auth.login.emailLink')}
+      />
       <div className={inline ? styles.oauthGrid : pageStyles.providers}>
         <WithGoogleLink
           variant="card"
