@@ -20,6 +20,9 @@ import { CreateImageOcclusionDeckUseCase } from '../usecases/imageOcclusion/Crea
 import { ImageLimitError } from '../usecases/imageOcclusion/ImageLimitError';
 import * as eventsSinkInstanceMock from '../services/events/eventsSinkInstance';
 
+const INVALID_IMAGE_NAME_MESSAGE =
+  "One of these images has a name we can't use as a file name. Rename the image and add it again.";
+
 function buildRequest(imageCount: number): express.Request {
   const images = Array.from({ length: imageCount }, (_, i) => ({
     imageName: `img${i}.jpg`,
@@ -112,6 +115,79 @@ describe('ImageOcclusionController.create', () => {
       'python exploded'
     );
     expect(status).not.toHaveBeenCalledWith(403);
+  });
+
+  describe('an image whose name cannot be a file name', () => {
+    const DEGENERATE_NAMES = [
+      ['two dots', '..'],
+      ['one dot', '.'],
+      ['an empty name', ''],
+      ['a path ending in two dots', 'scans/..'],
+      ['a NUL character', 'heart\0.png'],
+    ];
+
+    function requestWithUpload(
+      imageName: string,
+      uploadName: string
+    ): express.Request {
+      const uploadPath = path.join(
+        fs.mkdtempSync(path.join(os.tmpdir(), 'io-name-')),
+        'upload'
+      );
+      fs.writeFileSync(uploadPath, 'png bytes');
+      return {
+        body: {
+          data: JSON.stringify({
+            deckName: 'Anatomy',
+            mode: 'hide_all',
+            images: [
+              {
+                imageName,
+                header: '',
+                rects: [{ x: 0, y: 0, w: 10, h: 10, label: '' }],
+              },
+            ],
+          }),
+        },
+        files: [{ originalname: uploadName, path: uploadPath }],
+      } as unknown as express.Request;
+    }
+
+    it.each(DEGENERATE_NAMES)(
+      'answers 400 for an uploaded file named with %s',
+      async (_label, name) => {
+        const controller = new ImageOcclusionController(
+          new CreateImageOcclusionDeckUseCase()
+        );
+        const { res, status, json } = buildResponse();
+
+        await controller.create(requestWithUpload('heart.png', name), res);
+
+        expect(status).toHaveBeenCalledWith(400);
+        expect(json).toHaveBeenCalledWith({
+          code: 'invalid_image_name',
+          message: INVALID_IMAGE_NAME_MESSAGE,
+        });
+      }
+    );
+
+    it.each(DEGENERATE_NAMES)(
+      'answers 400 for an image entry named with %s',
+      async (_label, name) => {
+        const controller = new ImageOcclusionController(
+          new CreateImageOcclusionDeckUseCase()
+        );
+        const { res, status, json } = buildResponse();
+
+        await controller.create(requestWithUpload(name, 'heart.png'), res);
+
+        expect(status).toHaveBeenCalledWith(400);
+        expect(json).toHaveBeenCalledWith({
+          code: 'invalid_image_name',
+          message: INVALID_IMAGE_NAME_MESSAGE,
+        });
+      }
+    );
   });
 
   describe('usage event', () => {
