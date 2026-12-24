@@ -430,7 +430,7 @@ describe('the Google Drive panel', () => {
     ['a signed-out visitor', null],
     ['a signed-in user', { id: 7 }],
   ])(
-    'tells %s that Google Drive import is unavailable and keeps its button',
+    'shows %s the Google Drive picker entry with no outage notice',
     (_who, user) => {
       const previousClient = process.env.REACT_APP_GOOGLE_CLIENT_ID;
       const previousKey = process.env.REACT_APP_GOOGLE_API_KEY;
@@ -445,16 +445,14 @@ describe('the Google Drive panel', () => {
         if (panel == null) throw new Error('Drive panel not rendered');
 
         expect(
-          within(panel).getByText(
-            'Google Drive import isn’t working right now. Upload the file from your device instead.'
-          )
-        ).toBeInTheDocument();
-        expect(
           within(panel).getByRole('button', {
             name: 'Choose from Google Drive',
             hidden: true,
           })
-        ).toBeInTheDocument();
+        ).toBeEnabled();
+        expect(
+          within(panel).queryByText(/Google Drive import isn’t working/)
+        ).not.toBeInTheDocument();
       } finally {
         restoreEnv('REACT_APP_GOOGLE_CLIENT_ID', previousClient);
         restoreEnv('REACT_APP_GOOGLE_API_KEY', previousKey);
