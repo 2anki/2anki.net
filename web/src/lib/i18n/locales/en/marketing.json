@@ -33,7 +33,8 @@
     "rewardsBody": "No monetary bounty. If you would like to be credited, say so in your report and we will add your name to the acknowledgements below once the issue is resolved.",
     "ackTitle": "Acknowledgements",
     "ackItem1": ": server-side request forgery in the Notion bookmark and media fetch. Fixed May 2026.",
-    "ackItem2": ": cross-site scripting in how uploaded files were served. Fixed December 2026."
+    "ackItem2": ": cross-site scripting in how uploaded files were served. Fixed December 2026.",
+    "ackItem3": ": stored cross-site scripting through SVG images in shared decks. Fixed December 2026."
   },
   "status": {
     "title": "Status",

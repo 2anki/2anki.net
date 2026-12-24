@@ -33,7 +33,19 @@ describe('SecurityPage in German', () => {
     expect(
       screen.getByRole('link', { name: 'Ugur Celik (ucsurf)' })
     ).toHaveAttribute('href', 'https://uc.surf');
-    expect(screen.getByText(/Behoben im Dezember 2026/i)).toBeInTheDocument();
+    expect(
+      screen.getByText(/hochgeladener Dateien. Behoben im Dezember 2026/i)
+    ).toBeInTheDocument();
+  });
+
+  it('credits the shared deck SVG reporter by name and GitHub profile', () => {
+    render(<SecurityPage />);
+    expect(
+      screen.getByRole('link', { name: 'Efe Çam (the-arma-of-owl)' })
+    ).toHaveAttribute('href', 'https://github.com/the-arma-of-owl');
+    expect(
+      screen.getByText(/geteilten Decks. Behoben im Dezember 2026/i)
+    ).toBeInTheDocument();
   });
 
   it('keeps the acknowledgement contributor link', () => {

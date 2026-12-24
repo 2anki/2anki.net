@@ -57,6 +57,16 @@ export default function SecurityPage() {
             </a>
             {t('security.ackItem2')}
           </li>
+          <li>
+            <a
+              href="https://github.com/the-arma-of-owl"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Efe Çam (the-arma-of-owl)
+            </a>
+            {t('security.ackItem3')}
+          </li>
         </ul>
       </section>
     </div>
