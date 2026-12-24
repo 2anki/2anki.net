@@ -17,6 +17,27 @@ const RESTART_SIGNALS: ReadonlySet<NodeJS.Signals> = new Set([
   'SIGTERM',
 ]);
 
+// Uploaded slides can link images and objects to any URL or local path, and
+// LibreOffice fetches them while it renders: a linked picture made the server
+// GET a loopback address and embed a local file in the PDF. This profile
+// setting refuses every link from a document outside LibreOffice's trusted
+// locations, which an upload never is. Embedded media still renders.
+const LINK_BLOCKING_PROFILE_SETTINGS = `<?xml version="1.0" encoding="UTF-8"?>
+<oor:items xmlns:oor="http://openoffice.org/2001/registry" xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+<item oor:path="/org.openoffice.Office.Common/Security/Scripting"><prop oor:name="BlockUntrustedRefererLinks" oor:op="fuse"><value>true</value></prop></item>
+</oor:items>
+`;
+
+async function writeLinkBlockingProfile(profileDir: string): Promise<void> {
+  const userDir = path.join(profileDir, 'user');
+  await fs.mkdir(userDir, { recursive: true });
+  await fs.writeFile(
+    path.join(userDir, 'registrymodifications.xcu'),
+    LINK_BLOCKING_PROFILE_SETTINGS,
+    'utf8'
+  );
+}
+
 export function convertPPTToPDF(
   name: string,
   contents: Buffer | Uint8Array | string,
@@ -38,6 +59,7 @@ export function convertPPTToPDF(
     );
 
     fs.writeFile(tempFile, Buffer.from(contents as Buffer))
+      .then(() => writeLinkBlockingProfile(profileDir))
       .then(() => {
         const pdfFile = path.join(
           workspace.location,

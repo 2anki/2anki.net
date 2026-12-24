@@ -3,6 +3,8 @@ import { EventEmitter } from 'node:events';
 import { PassThrough } from 'node:stream';
 import * as childProcess from 'child_process';
 import fsPromises from 'fs/promises';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { convertPPTToPDF } from './ConvertPPTToPDF';
 import Workspace from '../../../lib/parser/WorkSpace';
 import { isWorkerTerminationError } from '../../../lib/workerTermination';
@@ -19,7 +21,8 @@ vi.mock('fs/promises', async () => {
     await vi.importActual<typeof import('fs/promises')>('fs/promises');
   const writeFile = vi.fn().mockResolvedValue(undefined);
   const readFile = vi.fn().mockResolvedValue(Buffer.from('pdf-bytes'));
-  const mocked = { ...actual, writeFile, readFile };
+  const mkdir = vi.fn().mockResolvedValue(undefined);
+  const mocked = { ...actual, writeFile, readFile, mkdir };
   return { ...mocked, default: mocked };
 });
 
@@ -55,6 +58,14 @@ const makeFailingProcess = makeProcess;
 function spawnedArgs(callIndex: number): string[] {
   return mockedSpawn.mock.calls[callIndex][1] as string[];
 }
+
+function profileDirOf(args: string[]): string {
+  const arg = args.find((a) => a.startsWith('-env:UserInstallation='));
+  if (arg == null) throw new Error('no UserInstallation argument');
+  return fileURLToPath(arg.slice('-env:UserInstallation='.length));
+}
+
+const mockedWriteFile = fsPromises.writeFile as unknown as Mock;
 
 describe('convertPPTToPDF', () => {
   const workspace = { location: '/tmp/test-ws' } as Workspace;
@@ -197,6 +208,47 @@ describe('convertPPTToPDF', () => {
     expect(first).toBeDefined();
     expect(second).toBeDefined();
     expect(first).not.toEqual(second);
+  });
+
+  it('blocks links to content outside the upload before LibreOffice starts', async () => {
+    mockedSpawn.mockReturnValue(makeProcess('', 0));
+
+    await convertPPTToPDF('slides.pptx', Buffer.from('fake'), workspace);
+
+    const settingsPath = path.join(
+      profileDirOf(spawnedArgs(0)),
+      'user',
+      'registrymodifications.xcu'
+    );
+    const settingsWrite = mockedWriteFile.mock.calls.findIndex(
+      ([target]) => target === settingsPath
+    );
+    expect(settingsWrite).toBeGreaterThanOrEqual(0);
+    expect(String(mockedWriteFile.mock.calls[settingsWrite][1])).toMatch(
+      /<item oor:path="\/org\.openoffice\.Office\.Common\/Security\/Scripting">\s*<prop oor:name="BlockUntrustedRefererLinks" oor:op="fuse">\s*<value>true<\/value>/
+    );
+    expect(
+      mockedWriteFile.mock.invocationCallOrder[settingsWrite]
+    ).toBeLessThan(mockedSpawn.mock.invocationCallOrder[0]);
+  });
+
+  it('does not start LibreOffice when the link block cannot be written', async () => {
+    mockedWriteFile.mockImplementation(async (target: unknown) => {
+      if (String(target).endsWith('registrymodifications.xcu')) {
+        throw new Error('EACCES');
+      }
+    });
+    mockedSpawn.mockReturnValue(makeProcess('', 0));
+
+    try {
+      await expect(
+        convertPPTToPDF('slides.pptx', Buffer.from('fake'), workspace)
+      ).rejects.toThrow(/EACCES/);
+      expect(mockedSpawn).not.toHaveBeenCalled();
+    } finally {
+      mockedWriteFile.mockReset();
+      mockedWriteFile.mockResolvedValue(undefined);
+    }
   });
 
   it('rejects instead of hanging when exit 0 produced no PDF', async () => {
