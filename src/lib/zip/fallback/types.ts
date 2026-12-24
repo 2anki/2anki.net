@@ -11,3 +11,10 @@ export interface RecoveryBudget {
   maxEntries: number;
   timeoutMs: number;
 }
+
+// Entries counts everything the extraction wrote, directories and links
+// included, which is more than the files it returns.
+export interface RecoveredArchive {
+  files: File[];
+  entries: number;
+}

@@ -15,7 +15,7 @@ import {
 } from '../zipLimits';
 import { excludeExtractionArtifacts } from './excludeExtractionArtifacts';
 import { listFiles } from './listFiles';
-import { File } from './types';
+import { File, RecoveredArchive } from './types';
 import { ZipRecoveryTooLargeError } from './ZipRecoveryTooLargeError';
 
 export interface UnpackLimits {
@@ -41,15 +41,17 @@ interface ExtractedTotals {
   entries: number;
 }
 
+function isMissing(error: unknown): boolean {
+  return (error as { code?: unknown } | null)?.code === 'ENOENT';
+}
+
 async function addExtracted(
   directory: string,
   ownFiles: ReadonlySet<string>,
   totals: ExtractedTotals,
   maxEntries: number
 ): Promise<void> {
-  const entries = await fsPromises
-    .readdir(directory, { withFileTypes: true })
-    .catch(() => []);
+  const entries = await fsPromises.readdir(directory, { withFileTypes: true });
   for (const entry of entries) {
     if (totals.entries > maxEntries) return;
     const entryPath = join(directory, entry.name);
@@ -57,22 +59,56 @@ async function addExtracted(
     totals.entries += 1;
     if (entry.isDirectory()) {
       await addExtracted(entryPath, ownFiles, totals, maxEntries);
-    } else if (entry.isFile()) {
-      // bsdtar can replace an entry between readdir and lstat.
-      const stats = await fsPromises.lstat(entryPath).catch(() => null);
-      totals.bytes += stats?.size ?? 0;
+    } else {
+      totals.bytes += (await fsPromises.lstat(entryPath)).size;
     }
   }
 }
 
+// Every entry of any type counts, and a walk that cannot finish rejects, so
+// what it could not see is never treated as nothing.
 async function extractedTotals(
-  directory: string,
+  workspace: string,
   ownFiles: ReadonlySet<string>,
   maxEntries: number
 ): Promise<ExtractedTotals> {
   const totals = { bytes: 0, entries: 0 };
-  await addExtracted(directory, ownFiles, totals, maxEntries);
+  try {
+    await addExtracted(workspace, ownFiles, totals, maxEntries);
+  } catch (error: unknown) {
+    if (!isMissing(error) || (await workspaceExists(workspace))) throw error;
+  }
   return totals;
+}
+
+// An archive can write a directory without read or search permission; rm
+// cannot descend into it until that is restored.
+async function restoreDirectoryAccess(directory: string): Promise<void> {
+  await fsPromises.chmod(directory, 0o700).catch(() => undefined);
+  const entries = await fsPromises
+    .readdir(directory, { withFileTypes: true })
+    .catch(() => []);
+  for (const entry of entries) {
+    if (entry.isDirectory()) {
+      await restoreDirectoryAccess(join(directory, entry.name));
+    }
+  }
+}
+
+function workspaceExists(workspace: string): Promise<boolean> {
+  return fsPromises.stat(workspace).then(
+    () => true,
+    () => false
+  );
+}
+
+async function removeWorkspace(workspace: string): Promise<void> {
+  try {
+    await restoreDirectoryAccess(workspace);
+    await fsPromises.rm(workspace, { recursive: true, force: true });
+  } catch {
+    console.warn('[zip] could not remove a refused recovery workspace');
+  }
 }
 
 function openLog(logPath: string) {
@@ -97,7 +133,7 @@ export function unpack(
   filePath: string,
   workspace: string,
   overrides: Partial<UnpackLimits> = {}
-): Promise<File[]> {
+): Promise<RecoveredArchive> {
   const limits = { ...DEFAULT_LIMITS, ...overrides };
   return new Promise((resolve, reject) => {
     const stdoutLogPath = join(workspace, 'tar_stdout.log');
@@ -119,11 +155,13 @@ export function unpack(
     let checking = false;
 
     const rejectAndClean = () => {
-      const fail = () => reject(new ZipRecoveryTooLargeError());
-      fsPromises
-        .rm(workspace, { recursive: true, force: true })
-        .then(fail, fail);
+      void Promise.all([closeLog(stdoutStream), closeLog(stderrStream)])
+        .then(() => removeWorkspace(workspace))
+        .then(() => reject(new ZipRecoveryTooLargeError()));
     };
+
+    const isOverLimit = (totals: ExtractedTotals) =>
+      totals.bytes > limits.maxBytes || totals.entries > limits.maxEntries;
 
     const abort = (reason: 'size' | 'deadline') => {
       if (settled) return;
@@ -151,6 +189,8 @@ export function unpack(
       decompressProcess.kill('SIGKILL');
     };
 
+    // An early stop only: while the tool runs, an entry can vanish between
+    // readdir and lstat, so a walk error here waits for the check after close.
     const abortIfTooLarge = async () => {
       try {
         const totals = await extractedTotals(
@@ -158,16 +198,37 @@ export function unpack(
           ownFiles,
           limits.maxEntries
         );
-        if (
-          totals.bytes > limits.maxBytes ||
-          totals.entries > limits.maxEntries
-        )
-          abort('size');
+        if (isOverLimit(totals)) abort('size');
+      } catch {
+        return;
       } finally {
         checking = false;
       }
     };
 
+    const settleExtraction = async () => {
+      let totals: ExtractedTotals;
+      let files: File[];
+      try {
+        totals = await extractedTotals(workspace, ownFiles, limits.maxEntries);
+        if (isOverLimit(totals)) {
+          rejectAndClean();
+          return;
+        }
+        files = await listFiles(workspace);
+      } catch (error: unknown) {
+        if (isMissing(error) && !(await workspaceExists(workspace))) {
+          reject(error);
+          return;
+        }
+        rejectAndClean();
+        return;
+      }
+      resolve({
+        files: excludeExtractionArtifacts(files, [...ownFiles]),
+        entries: totals.entries,
+      });
+    };
     const sizeCheck = setInterval(() => {
       if (checking) return;
       checking = true;
@@ -192,19 +253,7 @@ export function unpack(
       clearInterval(sizeCheck);
       clearTimeout(deadline);
       // We are not reading the status code because we support partial extraction
-      extractedTotals(workspace, ownFiles, limits.maxEntries)
-        .then(async (totals) => {
-          if (
-            totals.bytes > limits.maxBytes ||
-            totals.entries > limits.maxEntries
-          ) {
-            rejectAndClean();
-            return;
-          }
-          const files = await listFiles(workspace);
-          resolve(excludeExtractionArtifacts(files, [...ownFiles]));
-        })
-        .catch(reject);
+      void settleExtraction();
     });
   });
 }

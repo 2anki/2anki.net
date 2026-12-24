@@ -46,6 +46,12 @@ import {
 } from './jobFailureReason';
 import { DAMAGED_ZIP_MESSAGE } from '../../lib/zip/damagedZipMessage';
 import { RECOVERY_TOO_LARGE_MESSAGE } from '../../lib/zip/fallback/ZipRecoveryTooLargeError';
+import {
+  ZipDecompressedTooLargeError,
+  ZipTextTooLargeError,
+  ZipTooManyEntriesError,
+} from '../../lib/zip/zipTooLargeErrors';
+import { EpubTooManyEntriesError } from '../../lib/vocab/EpubWalker';
 import { ConversionChildCrashedError } from '../../lib/workerTermination';
 import { PDF_EXCEEDS_MAX_PAGE_LIMIT } from '../../infrastracture/adapters/fileConversion/convertPDFToImages';
 
@@ -147,6 +153,35 @@ describe('jobFailureReasonFromError', () => {
     expect(jobFailureReasonCode(rebuilt)).toBe('zip_recovery_too_large');
     expect(jobFailureReasonFromError(rebuilt, 'job-1')).toBe(
       RECOVERY_TOO_LARGE_MESSAGE
+    );
+  });
+
+  it.each([
+    new ZipTooManyEntriesError(200_000),
+    new ZipDecompressedTooLargeError(4 * 1024 * 1024 * 1024),
+    new ZipTextTooLargeError(1024 * 1024 * 1024),
+  ])(
+    'stores the too-large sentence for a zip over a ceiling, rebuilt from the upload worker: %s',
+    (error) => {
+      const rebuilt = Object.assign(new Error(error.message), {
+        name: error.name,
+      });
+
+      expect(jobFailureReasonCode(rebuilt)).toBe('zip_recovery_too_large');
+      expect(jobFailureReasonFromError(rebuilt, 'job-1')).toBe(error.message);
+    }
+  );
+
+  it('stores the too-many-files sentence for an EPUB over the entry ceiling', () => {
+    const error = new EpubTooManyEntriesError(200_000);
+    const rebuilt = Object.assign(new Error(error.message), {
+      name: error.name,
+    });
+
+    expect(jobFailureReasonCode(error)).toBe('epub_too_large');
+    expect(jobFailureReasonCode(rebuilt)).toBe('epub_too_large');
+    expect(jobFailureReasonFromError(rebuilt, 'job-1')).toBe(
+      'EPUB holds too many files (over 200000). Try a smaller EPUB or contact support for an exemption.'
     );
   });
 

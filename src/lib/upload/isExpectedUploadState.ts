@@ -2,6 +2,7 @@ import { CONVERSION_TRUNCATED_MESSAGE } from '../../infrastracture/adapters/file
 import { isExpectedClientFault } from '../misc/isExpectedClientFault';
 import { isPdfFallbackChoiceSentinel } from '../pdf/pdfFallbackChoice';
 import { isPdfPasswordSentinel } from '../pdf/pdfPasswordSentinel';
+import { ZIP_TOO_LARGE_ERROR_NAMES } from '../zip/zipTooLargeErrors';
 
 // Uploads convert in a worker that serialises an error down to { message, name },
 // so these states are matched by name and message and never by instanceof.
@@ -18,6 +19,7 @@ export const EXPECTED_ERROR_NAMES = new Set([
   'DeckTooLargeError',
   'IncompleteZipError',
   'ZipRecoveryTooLargeError',
+  ...ZIP_TOO_LARGE_ERROR_NAMES,
   'EpubNoAnnotationsError',
   'EpubTooLargeError',
   'NotionDatabaseColumnsError',

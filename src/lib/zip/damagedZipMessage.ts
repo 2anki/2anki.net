@@ -1,3 +1,5 @@
+import { ZIP_TOO_LARGE_ERROR_NAMES } from './zipTooLargeErrors';
+
 // An intact index over compressed data that does not inflate: a copy damaged
 // in transit or by the tool that made it. The web matches this sentence on
 // My decks; damagedZip.parity.test.ts fails if the two drift apart.
@@ -13,7 +15,14 @@ export const ZIP_PARTLY_RECOVERED_WARNING_TEXT =
 export function zipErrorCode(
   err: Error
 ): 'zip_damaged' | 'zip_incomplete' | 'zip_too_large' | null {
-  if (err.name === 'ZipRecoveryTooLargeError') return 'zip_too_large';
+  if (isZipTooLargeError(err)) return 'zip_too_large';
   if (err.name !== 'IncompleteZipError') return null;
   return err.message === DAMAGED_ZIP_MESSAGE ? 'zip_damaged' : 'zip_incomplete';
+}
+
+function isZipTooLargeError(err: Error): boolean {
+  return (
+    err.name === 'ZipRecoveryTooLargeError' ||
+    (ZIP_TOO_LARGE_ERROR_NAMES as readonly string[]).includes(err.name)
+  );
 }

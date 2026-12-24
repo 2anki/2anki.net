@@ -43,7 +43,7 @@ describe('unpack', () => {
   it('returns what was extracted, without its own temp files, even when the tool exits with an error', async () => {
     const tarPath = fakeTar('printf hello > page.html\nexit 1');
 
-    const files = await unpack(archive, workspace, limits({ tarPath }));
+    const { files } = await unpack(archive, workspace, limits({ tarPath }));
 
     expect(files.map((f) => path.basename(f.name))).toEqual(['page.html']);
     expect(files[0].size).toBe(5);
@@ -80,7 +80,7 @@ describe('unpack', () => {
     const tarPath = fakeTar('printf hi > page.html');
     fs.writeFileSync(archive, Buffer.alloc(5000));
 
-    const files = await unpack(
+    const { files } = await unpack(
       archive,
       workspace,
       limits({ tarPath, maxBytes: 1000 })
@@ -158,13 +158,41 @@ describe('unpack', () => {
       'for n in 1 2 3; do printf x > page$n.html; done\nsleep 0.2'
     );
 
-    const files = await unpack(
+    const { files, entries } = await unpack(
       archive,
       workspace,
       limits({ tarPath, maxEntries: 3 })
     );
 
     expect(files).toHaveLength(3);
+    expect(entries).toBe(3);
+  });
+
+  it('reports every entry it wrote, empty directories and symlinks included', async () => {
+    const tarPath = fakeTar(
+      'mkdir empty pages\nln -s /nowhere link\nprintf x > pages/page.html'
+    );
+
+    const { files, entries } = await unpack(
+      archive,
+      workspace,
+      limits({ tarPath })
+    );
+
+    expect(files.map((f) => path.basename(f.name))).toEqual(['page.html']);
+    expect(entries).toBe(4);
+  });
+
+  it('removes the output and refuses it when a directory it wrote cannot be read', async () => {
+    const tarPath = fakeTar(
+      'mkdir -p locked/inner\nprintf x > locked/inner/page.html\nchmod 000 locked'
+    );
+
+    await expect(
+      unpack(archive, workspace, limits({ tarPath, checkIntervalMs: 60_000 }))
+    ).rejects.toThrow(RECOVERY_TOO_LARGE_MESSAGE);
+
+    expect(fs.existsSync(workspace)).toBe(false);
   });
 
   it('stops a tool that runs past the deadline', async () => {

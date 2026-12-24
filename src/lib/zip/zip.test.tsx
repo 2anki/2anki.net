@@ -47,7 +47,19 @@ vi.mock('fflate', async (importOriginal) => {
   };
 });
 
-vi.mock('./fallback/processAndPrepareArchiveData');
+type RecoveredFiles = Awaited<ReturnType<typeof processAndPrepareArchiveData>>;
+const recoveredFiles = vi.hoisted(() => vi.fn());
+
+// A test hands back the files bsdtar recovered; one that cares how many other
+// entries it wrote returns the whole { files, entries } result instead.
+vi.mock('./fallback/processAndPrepareArchiveData', () => ({
+  processAndPrepareArchiveData: async (...args: unknown[]) => {
+    const found = await recoveredFiles(...args);
+    return Array.isArray(found)
+      ? { files: found, entries: found.length }
+      : found;
+  },
+}));
 vi.mock(
   '../../infrastracture/adapters/fileConversion/convertImageToHTML',
   () => ({
@@ -55,8 +67,10 @@ vi.mock(
   })
 );
 
-const mockedFallback = processAndPrepareArchiveData as MockedFunction<
-  typeof processAndPrepareArchiveData
+const mockedFallback = recoveredFiles as MockedFunction<
+  (
+    ...args: Parameters<typeof processAndPrepareArchiveData>
+  ) => Promise<RecoveredFiles['files'] | RecoveredFiles>
 >;
 
 function makeSpillDir(): string {
@@ -152,6 +166,38 @@ describe('ZipHandler in-memory text guard', () => {
     );
   });
 
+  it('refuses text over the cap before inflating any of it', async () => {
+    const pages: Record<string, string> = {};
+    for (let index = 0; index < 4; index++) {
+      pages[`page-${index}.html`] = 'x'.repeat(4 * 1024);
+    }
+    fflateReads.acceptedBytes.length = 0;
+    const handler = new ZipHandler(10, 8 * 1024);
+
+    await expect(
+      handler.build(buildZip(pages), true, new CardOption({}))
+    ).rejects.toMatchObject({
+      name: 'ZipTextTooLargeError',
+      message: expect.stringMatching(/of text in memory/),
+    });
+    expect(fflateReads.acceptedBytes).toEqual([]);
+  });
+
+  it('inflates text that fills the cap exactly', async () => {
+    const handler = new ZipHandler(10, 8 * 1024);
+
+    await handler.build(
+      buildZip({
+        'a.html': 'x'.repeat(4 * 1024),
+        'b.md': 'y'.repeat(4 * 1024),
+      }),
+      true,
+      new CardOption({})
+    );
+
+    expect(handler.getFileNames().sort()).toEqual(['a.html', 'b.md']);
+  });
+
   it('accepts a zip whose text stays under the cap', async () => {
     const zip = buildZip({ 'a.html': 'x'.repeat(1024) });
 
@@ -181,9 +227,12 @@ describe('ZipHandler decompressed-size ceiling', () => {
     expect(zip.length).toBeLessThan(highlyCompressible.length / 10);
 
     const handler = new ZipHandler(10, 8 * 1024 * 1024, 16 * 1024);
-    await expect(handler.build(zip, true, new CardOption({}))).rejects.toThrow(
-      /decompresses to over/
-    );
+    await expect(
+      handler.build(zip, true, new CardOption({}))
+    ).rejects.toMatchObject({
+      name: 'ZipDecompressedTooLargeError',
+      message: expect.stringMatching(/decompresses to over/),
+    });
     // Aborted in the filter before any entry was inflated into memory.
     expect(handler.files).toHaveLength(0);
   });
@@ -256,7 +305,10 @@ describe('ZipHandler entry-count ceiling', () => {
         false,
         new CardOption({})
       )
-    ).rejects.toThrow(/holds over 3 files/);
+    ).rejects.toMatchObject({
+      name: 'ZipTooManyEntriesError',
+      message: expect.stringMatching(/holds over 3 files/),
+    });
     expect(handler.files).toHaveLength(0);
   });
 
@@ -771,6 +823,61 @@ describe('ZipHandler incomplete archives (#4028)', () => {
       )
     ).rejects.toMatchObject({ name: 'ZipRecoveryTooLargeError' });
     expect(mockedFallback).not.toHaveBeenCalled();
+  });
+
+  it('charges every entry a recovery wrote, so nested parts of empty directories run out of budget', async () => {
+    const part = truncated(buildZip({ 'Part.html': '<p>part</p>' }));
+    mockedFallback
+      .mockResolvedValueOnce([
+        { name: 'page.html', contents: '<p>kept</p>' },
+        { name: 'Part-1.zip', contents: part },
+        { name: 'Part-2.zip', contents: part },
+        { name: 'Part-3.zip', contents: part },
+      ])
+      .mockResolvedValue({ files: [], entries: 8 });
+    const handler = new ZipHandler(
+      10,
+      MAX_IN_MEMORY_BYTES,
+      MAX_EXTRACTED_BYTES,
+      MAX_BATCH_EXTRACT_BYTES,
+      12
+    );
+
+    await handler.build(
+      truncated(buildZip({ 'page.html': '<p>hi</p>' })),
+      false,
+      new CardOption({}),
+      makeSpillDir()
+    );
+
+    expect(mockedFallback).toHaveBeenCalledTimes(2);
+    expect(handler.entryCount).toBe(12);
+    expect(handler.getFileNames()).toEqual(['page.html']);
+  });
+
+  it('spends the recovery budget when an extraction fails for any reason', async () => {
+    const part = truncated(buildZip({ 'Part.html': '<p>part</p>' }));
+    mockedFallback
+      .mockResolvedValueOnce([
+        { name: 'page.html', contents: '<p>kept</p>' },
+        { name: 'Part-1.zip', contents: part },
+        { name: 'Part-2.zip', contents: part },
+      ])
+      .mockRejectedValueOnce(
+        Object.assign(new Error('scandir failed'), { code: 'EACCES' })
+      )
+      .mockResolvedValue([{ name: 'late.html', contents: '<p>late</p>' }]);
+    const handler = new ZipHandler(10);
+
+    await handler.build(
+      truncated(buildZip({ 'page.html': '<p>hi</p>' })),
+      false,
+      new CardOption({}),
+      makeSpillDir()
+    );
+
+    expect(mockedFallback).toHaveBeenCalledTimes(2);
+    expect(handler.getFileNames()).toEqual(['page.html']);
   });
 
   it('keeps directly recovered supported files without throwing', async () => {

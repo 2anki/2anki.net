@@ -4,7 +4,6 @@ import {
   EpubNoAnnotationsError,
   EpubTooLargeError,
   MAX_EPUB_BYTES,
-  MAX_EPUB_DECOMPRESSED_BYTES,
   walkEpub,
 } from './EpubWalker';
 import { MAX_ARCHIVE_ENTRIES } from '../zip/zipLimits';
@@ -167,9 +166,31 @@ describe('walkEpub', () => {
     ]);
   });
 
-  it('defaults the decompressed cap to a bound above the compressed cap', () => {
-    expect(MAX_EPUB_DECOMPRESSED_BYTES).toBeGreaterThan(MAX_EPUB_BYTES);
-    expect(MAX_EPUB_DECOMPRESSED_BYTES).toBe(128 * 1024 * 1024);
+  it('walks a text EPUB near the upload cap under the default limits', () => {
+    const paragraph = '<p>A long chapter of plain prose for the reader.</p>';
+    const chapterBody = paragraph.repeat(
+      Math.floor((512 * 1024) / paragraph.length)
+    );
+    const chapters: Record<string, Uint8Array> = {
+      'META-INF/container.xml': strToU8(
+        '<container><rootfiles><rootfile full-path="OEBPS/content.opf" /></rootfiles></container>'
+      ),
+      'OEBPS/content.opf': strToU8(
+        '<package><metadata><dc:title>Long Book</dc:title></metadata></package>'
+      ),
+    };
+    for (let index = 0; index < 38; index++) {
+      chapters[`OEBPS/Text/chapter${index}.xhtml`] = strToU8(
+        `<html xmlns:epub="http://www.idpf.org/2007/ops"><body>${chapterBody}<span epub:type="annotation">note ${index}</span></body></html>`
+      );
+    }
+    const epub = zipSync(chapters, { level: 0 });
+    expect(epub.byteLength).toBeGreaterThan(19 * 1024 * 1024);
+    expect(epub.byteLength).toBeLessThan(MAX_EPUB_BYTES);
+
+    const result = walkEpub(epub);
+
+    expect(result.highlights).toHaveLength(38);
   });
 
   it('strips HTML entities and inner markup from annotation text', () => {
