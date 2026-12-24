@@ -5381,6 +5381,7 @@ describe('UploadService.handleSyncUpload — zero-card Claude fallback', () => {
         }),
       findJobById: vi.fn().mockResolvedValue({ id: 7 }),
       deleteJob: vi.fn().mockResolvedValue(undefined),
+      deleteRunningJob: vi.fn().mockResolvedValue(1),
     } as unknown as JobRepository;
   }
 
@@ -5664,7 +5665,10 @@ describe('UploadService.handleSyncUpload — zero-card Claude fallback', () => {
       'claude'
     );
     expect(jobRepository.create).toHaveBeenCalledTimes(2);
-    expect(jobRepository.deleteJob).toHaveBeenCalledTimes(1);
+    expect(jobRepository.deleteRunningJob).toHaveBeenCalledWith(
+      'fallback-ws-id',
+      '42'
+    );
     expect(trackMock).toHaveBeenCalledWith(
       'ai_fallback_triggered',
       expect.objectContaining({

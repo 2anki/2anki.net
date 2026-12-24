@@ -207,7 +207,7 @@ import {
   createGoogleDriveExportLink,
 } from '../controllers/Upload/helpers/createGoogleDriveDownloadLink';
 import { ASYNC_PDF_MIN_BYTES } from '../lib/upload/asyncSlowUploads';
-import type JobRepository from '../data_layer/JobRepository';
+import JobRepository from '../data_layer/JobRepository';
 import type UsersRepository from '../data_layer/UsersRepository';
 import type { IUploadRepository } from '../data_layer/UploadRespository';
 import type Uploads from '../data_layer/public/Uploads';
@@ -217,6 +217,7 @@ import {
   __setFeatureFlagDependencies,
 } from '../lib/featureFlags/getFeatureFlag';
 import { fakeUploadServiceDeps } from '../test/fakes/uploadServiceDeps';
+import { renderPdfPageImages } from '../infrastracture/adapters/fileConversion/convertPDFToImages';
 
 const NAMESPACES =
   'xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main"';
@@ -1078,5 +1079,197 @@ describe('a PowerPoint reaching the background path from another entry point', (
       'upload'
     );
     expect(outcome).toBe('stored in My Decks');
+  }, 20_000);
+});
+
+describe('a paying account outside the web page sends a PowerPoint the parser makes no cards from', () => {
+  const originalWorkspaceBase = process.env.WORKSPACE_BASE;
+  let workspaceBase: string;
+  let db: Knex;
+
+  const notesOnlyLecture = Buffer.from(
+    zipSync({
+      'ppt/slides/slide1.xml': slide([]),
+      'ppt/notesSlides/notesSlide1.xml': slide([
+        textShape('<p:ph type="body" idx="1"/>', 'Exocytosis needs calcium'),
+      ]),
+    })
+  );
+
+  beforeAll(() => applyEnv(ENV));
+
+  afterAll(() => applyEnv(originalEnv));
+
+  beforeEach(async () => {
+    workspaceBase = fs.mkdtempSync(path.join(os.tmpdir(), 'pptx-retry-'));
+    process.env.WORKSPACE_BASE = workspaceBase;
+    db = knex({
+      client: 'better-sqlite3',
+      connection: { filename: ':memory:' },
+      useNullAsDefault: true,
+    });
+    await db.schema.createTable('jobs', (t) => {
+      t.increments('id');
+      t.string('owner').notNullable();
+      t.string('object_id').notNullable();
+      t.string('title');
+      t.string('type');
+      t.string('status');
+      t.timestamp('created_at').defaultTo(db.fn.now());
+      t.timestamp('last_edited_time');
+      t.timestamp('started_at');
+      t.string('job_reason_failure');
+      t.integer('card_count');
+      t.text('conversion_report');
+      t.unique(['object_id', 'owner']);
+    });
+  });
+
+  afterEach(async () => {
+    __resetFeatureFlagModuleForTests();
+    builtCards.length = 0;
+    storedKeys.length = 0;
+    claudeInputs.length = 0;
+    remoteFiles.clear();
+    process.env.WORKSPACE_BASE = originalWorkspaceBase;
+    fs.rmSync(workspaceBase, { recursive: true, force: true });
+    await db.destroy();
+  });
+
+  function serviceOnJobsTable(storedCardOptions: unknown = null) {
+    __setFeatureFlagDependencies({ repository: noFlagsSet() });
+    const uploads = recordingUploads();
+    const jobs = new JobRepository(db);
+    const createdTypes: (string | undefined)[] = [];
+    const createJob = jobs.create.bind(jobs);
+    vi.spyOn(jobs, 'create').mockImplementation(
+      async (id, owner, title, type) => {
+        createdTypes.push(type);
+        return createJob(id, owner, title, type);
+      }
+    );
+    let settle!: (outcome: string) => void;
+    const settled = new Promise<string>((resolve) => {
+      settle = resolve;
+    });
+    uploads.update.mockImplementation(async () => {
+      settle('stored in My Decks');
+      return [] as Uploads[];
+    });
+    const recordStatus = jobs.updateJobStatus.bind(jobs);
+    vi.spyOn(jobs, 'updateJobStatus').mockImplementation(
+      async (id, owner, status, reason, ...rest) => {
+        const row = await recordStatus(id, owner, status, reason, ...rest);
+        if (status === 'failed') settle(`failed: ${reason}`);
+        return row;
+      }
+    );
+    const service = new UploadService(
+      uploads,
+      jobs,
+      {
+        getCardOptions: vi.fn().mockResolvedValue(storedCardOptions),
+        latestAiToggleEventName: vi.fn().mockResolvedValue(null),
+        getCardUsage: vi.fn().mockResolvedValue({
+          cards_used: 0,
+          month_started_at: new Date('2026-10-01T00:00:00Z'),
+        }),
+        incrementCardUsage: vi.fn().mockResolvedValue(1),
+      } as unknown as UsersRepository,
+      ...fakeUploadServiceDeps()
+    );
+    return { service, settled, createdTypes };
+  }
+
+  async function sendFromTheApp(
+    service: UploadService,
+    locals: Record<string, unknown> = SUBSCRIBER_LOCALS
+  ) {
+    const req = {
+      files: [
+        {
+          originalname: 'lecture.pptx',
+          mimetype: PPTX_MIMETYPE,
+          buffer: notesOnlyLecture,
+          size: notesOnlyLecture.length,
+        },
+      ],
+      body: { source: 'app' },
+      headers: {},
+      cookies: {},
+      path: '/api/upload/file',
+    } as unknown as express.Request;
+    await service.handleUpload(req, responseWith(locals).res);
+  }
+
+  function sendFromTheAppAs(
+    buildLocals: () => Promise<Record<string, unknown>>
+  ) {
+    return async (service: UploadService) =>
+      sendFromTheApp(service, await buildLocals());
+  }
+
+  async function sendOverMcp(service: UploadService) {
+    remoteFiles.set(lectureLink, notesOnlyLecture);
+    await mcpTools(service).convertToDeck(
+      { url: lectureLink },
+      String(OWNER),
+      SUBSCRIBER_LOCALS
+    );
+  }
+
+  it.each([
+    ['the iOS app', sendFromTheApp],
+    [
+      'the iOS app on a Stripe day pass',
+      sendFromTheAppAs(() => passHolderLocals(STRIPE_DAY_PASS)),
+    ],
+    [
+      'the iOS app on an Apple in-app pass',
+      sendFromTheAppAs(() => passHolderLocals(APPLE_PASS)),
+    ],
+    [
+      'the iOS app with Patreon lifetime access',
+      sendFromTheAppAs(patreonLocals),
+    ],
+    ['the iOS app on Auto Sync', sendFromTheAppAs(autoSyncSubscriberLocals)],
+    ['an MCP link', sendOverMcp],
+  ])(
+    'retries it with AI from %s and leaves no started job behind',
+    async (_entry, send: (service: UploadService) => Promise<void>) => {
+      vi.mocked(renderPdfPageImages).mockResolvedValueOnce({
+        imagePaths: [],
+        title: 'lecture.pptx',
+      });
+      const { service, settled, createdTypes } = serviceOnJobsTable();
+
+      await send(service);
+      const outcome = await settled;
+
+      expect(outcome).toBe('stored in My Decks');
+      expect(createdTypes).toEqual(['upload', 'claude']);
+      expect(claudeInputs).toHaveLength(1);
+      await vi.waitFor(async () => {
+        expect(await db('jobs').select('type', 'status')).toEqual([]);
+      });
+    },
+    20_000
+  );
+
+  it('starts no AI retry for an account that turned AI off', async () => {
+    vi.mocked(renderPdfPageImages).mockResolvedValueOnce({
+      imagePaths: [],
+      title: 'lecture.pptx',
+    });
+    const { service, settled, createdTypes } = serviceOnJobsTable({
+      'claude-ai-flashcards': 'false',
+    });
+
+    await sendFromTheApp(service);
+    const outcome = await settled;
+
+    expect(outcome).toMatch(/^failed: /);
+    expect(createdTypes).toEqual(['upload']);
+    expect(claudeInputs).toEqual([]);
   }, 20_000);
 });

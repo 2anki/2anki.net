@@ -2557,7 +2557,7 @@ class UploadService {
             },
           });
           jobRowRemovedHere = true;
-          await this.jobRepository.deleteJob(ws.id, owner);
+          await this.jobRepository.deleteRunningJob(ws.id, owner);
           this.inFlightConversions.delete(fingerprint);
           retriedWithAi = true;
           try {

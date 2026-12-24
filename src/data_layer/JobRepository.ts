@@ -55,6 +55,12 @@ class JobRepository {
     });
   }
 
+  deleteRunningJob(objectId: string, owner: string) {
+    return this.database(this.tableName)
+      .where({ object_id: objectId, owner: owner })
+      .delete();
+  }
+
   deleteJobByObjectId(objectId: string, owner: string): Promise<number> {
     return this.database(this.tableName)
       .where({ object_id: objectId, owner: owner })
