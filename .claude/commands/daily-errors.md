@@ -139,7 +139,8 @@ do or know. Two cases get their own email at once, with a push notification (the
 `PushNotification` tool; when the run does not have it, the email alone): a process that is
 down, and a secret exposure or auth bypass.
 
-1. For each item, a draft card on the private Follow-ups board with Status `Needs you`, Area
+1. For each item, an issue in the private repo `Laer-Smart/follow-ups`, added to the Follow-ups
+   board (never a draft) with Status `Needs you`, Area
    `2anki web`, Owner `Alexander`, Priority, and Due set to the run date (fields, option ids
    and recipe: `.claude/docs/follow-ups-project.md`). The card holds the evidence: the
    signature, the counts, since when, what you tried, and the one thing he has to do.
