@@ -22,6 +22,7 @@ describe('unpack', () => {
       tarPath: '/bin/false',
       maxBytes: 1_000_000,
       maxEntries: 1000,
+      maxTotalEntries: 2000,
       timeoutMs: 20_000,
       checkIntervalMs: 10,
       killGraceMs: 5000,
@@ -142,18 +143,23 @@ describe('unpack', () => {
   });
 
   it.each([
-    ['symlinks', 'for n in 1 2 3 4; do ln -s /nowhere link$n; done'],
-    ['empty directories', 'for n in 1 2 3 4; do mkdir dir$n; done'],
+    ['symlinks', 'for n in 1 2 3 4; do ln -s /nowhere link$n; done', 1000],
+    ['empty directories', 'for n in 1 2 3 4; do mkdir dir$n; done', 3],
   ])(
     'rejects more extracted %s than the cap that finish between checks',
-    async (_label, script) => {
+    async (_label, script, maxTotalEntries) => {
       const tarPath = fakeTar(script);
 
       await expect(
         unpack(
           archive,
           workspace,
-          limits({ tarPath, maxEntries: 3, checkIntervalMs: 60_000 })
+          limits({
+            tarPath,
+            maxEntries: 3,
+            maxTotalEntries,
+            checkIntervalMs: 60_000,
+          })
         )
       ).rejects.toThrow(RECOVERY_TOO_LARGE_MESSAGE);
 
@@ -242,19 +248,84 @@ describe('unpack', () => {
     expect(entries).toBe(3);
   });
 
-  it('reports every entry it wrote, empty directories and symlinks included', async () => {
+  it('reports every entry it wrote, directories apart from the rest', async () => {
     const tarPath = fakeTar(
       'mkdir empty pages\nln -s /nowhere link\nprintf x > pages/page.html'
     );
 
-    const { files, entries } = await unpack(
+    const { files, entries, directories } = await unpack(
       archive,
       workspace,
       limits({ tarPath })
     );
 
     expect(files.map((f) => path.basename(f.name))).toEqual(['page.html']);
-    expect(entries).toBe(4);
+    expect({ entries, directories }).toEqual({ entries: 2, directories: 2 });
+  });
+
+  it('keeps an extraction of as many files as the cap spread over nested folders', async () => {
+    const tarPath = fakeTar(
+      'mkdir -p a/b c\nprintf x > a/b/page1.html\nprintf x > a/page2.html\nprintf x > c/page3.html'
+    );
+
+    const { files, entries, directories } = await unpack(
+      archive,
+      workspace,
+      limits({ tarPath, maxEntries: 3, maxTotalEntries: 6 })
+    );
+
+    expect(files).toHaveLength(3);
+    expect({ entries, directories }).toEqual({ entries: 3, directories: 3 });
+  });
+
+  it.each([
+    ['while it runs', 10, 'exec sleep 30'],
+    ['between checks', 60_000, ''],
+  ])(
+    'refuses a flood of directories %s',
+    async (_label, checkIntervalMs, tail) => {
+      const tarPath = fakeTar(
+        `for n in 1 2 3 4 5 6 7; do mkdir dir$n; done\nprintf x > page.html\n${tail}`
+      );
+
+      await expect(
+        unpack(
+          archive,
+          workspace,
+          limits({
+            tarPath,
+            maxEntries: 3,
+            maxTotalEntries: 6,
+            checkIntervalMs,
+            timeoutMs: 60_000,
+          })
+        )
+      ).rejects.toThrow(RECOVERY_TOO_LARGE_MESSAGE);
+
+      expect(fs.existsSync(workspace)).toBe(false);
+    }
+  );
+
+  it('passes on a failure to list what it extracted, and still removes the output', async () => {
+    const tarPath = fakeTar('printf x > page.html');
+    const ioFault = Object.assign(new Error('i/o fault'), { code: 'EIO' });
+    const readdir = fs.promises.readdir;
+    const spy = vi
+      .spyOn(fs.promises, 'readdir')
+      .mockImplementation(((...args: Parameters<typeof readdir>) =>
+        args[1] == null
+          ? Promise.reject(ioFault)
+          : readdir(...args)) as typeof readdir);
+
+    try {
+      await expect(
+        unpack(archive, workspace, limits({ tarPath }))
+      ).rejects.toBe(ioFault);
+    } finally {
+      spy.mockRestore();
+    }
+
+    expect(fs.existsSync(workspace)).toBe(false);
   });
 
   it('removes the output and refuses it when a directory it wrote cannot be read', async () => {

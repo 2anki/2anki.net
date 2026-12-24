@@ -10,7 +10,6 @@ import {
   MARKDOWN_MIME,
   PLAIN_TEXT_MIME,
   MAX_TEXT_PER_FILE,
-  MAX_ZIP_TEXT_ENTRY_BYTES,
   MAX_ZIP_TEXT_TOTAL_BYTES,
 } from './extractAttachmentText';
 import type { ChatAttachment } from './buildAttachmentBlocks';
@@ -138,12 +137,29 @@ describe('extractAttachmentText', () => {
     expect(result[0].text).not.toContain('escaped');
   });
 
-  it('skips a zip entry that decompresses past the per-entry cap', async () => {
+  it('reads the start of a single page of several megabytes', async () => {
+    const attachment: ChatAttachment = {
+      mimeType: ZIP_MIME,
+      data: notionZip({
+        'big.html': `<p>big page ${'a'.repeat(5 * 1024 * 1024)}</p>`,
+      }),
+      fileName: 'export.zip',
+    };
+
+    const result = await extractAttachmentText([attachment]);
+
+    expect(result[0].text.startsWith('big page aaa')).toBe(true);
+    expect(result[0].text.length).toBe(
+      MAX_TEXT_PER_FILE + '\n[…truncated]'.length
+    );
+  });
+
+  it('skips a zip entry larger than the whole decompressed budget', async () => {
     const attachment: ChatAttachment = {
       mimeType: ZIP_MIME,
       data: notionZip({
         'small.html': '<p>small page</p>',
-        'huge.html': `<p>huge page ${'a'.repeat(MAX_ZIP_TEXT_ENTRY_BYTES)}</p>`,
+        'huge.html': `<p>huge page ${'a'.repeat(MAX_ZIP_TEXT_TOTAL_BYTES)}</p>`,
       }),
       fileName: 'export.zip',
     };
@@ -154,7 +170,7 @@ describe('extractAttachmentText', () => {
   });
 
   it('stops reading zip entries once their decompressed total passes the budget', async () => {
-    const scriptBytes = MAX_ZIP_TEXT_ENTRY_BYTES - 1024;
+    const scriptBytes = 4 * 1024 * 1024 - 1024;
     const pages: Record<string, string> = {};
     const pageCount = Math.ceil(MAX_ZIP_TEXT_TOTAL_BYTES / scriptBytes);
     for (let index = 0; index < pageCount; index++) {

@@ -15,13 +15,14 @@ import {
 } from '../zipLimits';
 import { listFiles } from './listFiles';
 import { File, RecoveredArchive } from './types';
-import { ExtractedWalk, walkExtracted } from './walkExtracted';
+import { ExtractedWalk, isOverLimits, walkExtracted } from './walkExtracted';
 import { ZipRecoveryTooLargeError } from './ZipRecoveryTooLargeError';
 
 export interface UnpackLimits {
   tarPath: string;
   maxBytes: number;
   maxEntries: number;
+  maxTotalEntries: number;
   timeoutMs: number;
   checkIntervalMs: number;
   killGraceMs: number;
@@ -31,6 +32,7 @@ const DEFAULT_LIMITS: UnpackLimits = {
   tarPath: '/usr/bin/bsdtar',
   maxBytes: MAX_EXTRACTED_BYTES,
   maxEntries: MAX_ARCHIVE_ENTRIES,
+  maxTotalEntries: 2 * MAX_ARCHIVE_ENTRIES,
   timeoutMs: MAX_RECOVERY_MS,
   checkIntervalMs: 250,
   killGraceMs: 5000,
@@ -101,16 +103,16 @@ export async function unpack(
     let settled = false;
     let checking = false;
 
-    const rejectAndClean = () => {
+    const rejectAndClean = (
+      error: unknown = new ZipRecoveryTooLargeError()
+    ) => {
       void Promise.all([closeLog(stdoutStream), closeLog(stderrStream)])
         .then(() => removeWorkspace(workspace))
-        .then(() => reject(new ZipRecoveryTooLargeError()));
+        .then(() => reject(error));
     };
 
     const isRefused = ({ totals, failed }: ExtractedWalk) =>
-      failed ||
-      totals.bytes > limits.maxBytes ||
-      totals.entries > limits.maxEntries;
+      failed || isOverLimits(totals, limits);
 
     const abort = (reason: 'size' | 'deadline') => {
       if (settled) return;
@@ -130,7 +132,7 @@ export async function unpack(
       clearTimeout(deadline);
       // A killed tool normally closes at once. The grace period covers one
       // whose output pipes are held open, so the upload cannot hang on it.
-      const grace = setTimeout(rejectAndClean, limits.killGraceMs);
+      const grace = setTimeout(() => rejectAndClean(), limits.killGraceMs);
       decompressProcess.once('close', () => {
         clearTimeout(grace);
         rejectAndClean();
@@ -157,11 +159,15 @@ export async function unpack(
       let files: File[];
       try {
         files = await listFiles(outputDirectory);
-      } catch {
-        rejectAndClean();
+      } catch (error: unknown) {
+        rejectAndClean(error);
         return;
       }
-      resolve({ files, entries: walk.totals.entries });
+      resolve({
+        files,
+        entries: walk.totals.entries,
+        directories: walk.totals.directories,
+      });
     };
     const sizeCheck = setInterval(() => {
       if (checking) return;

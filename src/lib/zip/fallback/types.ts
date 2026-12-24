@@ -9,12 +9,14 @@ export interface RecoveryBudget {
   maxBytes: number;
   maxTextBytes: number;
   maxEntries: number;
+  maxTotalEntries: number;
   timeoutMs: number;
 }
 
-// Entries counts everything the extraction wrote, directories and links
+// Entries counts everything the extraction wrote except directories, links
 // included, which is more than the files it returns.
 export interface RecoveredArchive {
   files: File[];
   entries: number;
+  directories: number;
 }

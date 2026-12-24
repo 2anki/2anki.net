@@ -7,7 +7,10 @@ import {
   walkEpub,
 } from './EpubWalker';
 import { MAX_ARCHIVE_ENTRIES } from '../zip/zipLimits';
-import { storedZipOfSharedRecord } from '../../test/fakes/unusualZips';
+import {
+  storedZipOfSharedRecord,
+  zipOfMembers,
+} from '../../test/fakes/unusualZips';
 
 interface EpubFixture {
   title?: string;
@@ -192,6 +195,58 @@ describe('walkEpub', () => {
 
     expect(result.highlights).toHaveLength(38);
   });
+
+  it('walks a deflated text EPUB near the upload cap at a prose compression ratio', () => {
+    const words =
+      'the reader turned each page slowly while river light fell'.split(' ');
+    let seed = 7;
+    const sentences: string[] = [];
+    let length = 0;
+    while (length < 2 * 1024 * 1024) {
+      const sentence: string[] = [];
+      for (let index = 0; index < 12; index++) {
+        seed = (seed * 1103515245 + 12345) & 0x7fffffff;
+        sentence.push(words[(seed >>> 16) % words.length]);
+      }
+      const paragraph = `<p>${sentence.join(' ')}.</p>`;
+      sentences.push(paragraph);
+      length += paragraph.length;
+    }
+    const chapter = Buffer.from(
+      `<html xmlns:epub="http://www.idpf.org/2007/ops"><body>${sentences.join('')}<span epub:type="annotation">kept note</span></body></html>`
+    );
+    const members = [
+      {
+        name: 'META-INF/container.xml',
+        data: Buffer.from(
+          '<container><rootfiles><rootfile full-path="OEBPS/content.opf" /></rootfiles></container>'
+        ),
+      },
+      {
+        name: 'OEBPS/content.opf',
+        data: Buffer.from(
+          '<package><metadata><dc:title>Long Book</dc:title></metadata></package>'
+        ),
+      },
+    ];
+    const chapterOnly = zipOfMembers([{ name: 'c.xhtml', data: chapter }]);
+    const chapterCount = Math.floor(
+      (MAX_EPUB_BYTES - 64 * 1024) / chapterOnly.length
+    );
+    for (let index = 0; index < chapterCount; index++) {
+      members.push({ name: `OEBPS/Text/chapter${index}.xhtml`, data: chapter });
+    }
+    const epub = zipOfMembers(members);
+    const ratio = (chapter.length * chapterCount) / epub.byteLength;
+    expect(epub.byteLength).toBeGreaterThan(19 * 1024 * 1024);
+    expect(epub.byteLength).toBeLessThan(MAX_EPUB_BYTES);
+    expect(ratio).toBeGreaterThan(7);
+    expect(ratio).toBeLessThan(8);
+
+    const result = walkEpub(epub);
+
+    expect(result.highlights).toHaveLength(chapterCount);
+  }, 60_000);
 
   it('strips HTML entities and inner markup from annotation text', () => {
     const xhtml = `<?xml version="1.0"?>

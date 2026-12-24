@@ -20,9 +20,12 @@ export const MAX_EPUB_BYTES = 20 * 1024 * 1024;
 
 // The compressed cap does not bound what the archive inflates to: fflate
 // allocates each entry's declared size up front, so a 20 MB EPUB of zeros
-// would ask for gigabytes. Only the entries the walker reads count, and an
-// honest 20 MB of XHTML inflates to well under this.
-export const MAX_EPUB_DECOMPRESSED_BYTES = 128 * 1024 * 1024;
+// would ask for gigabytes. Only the entries the walker reads count. Prose
+// XHTML deflates about 5 to 8 times, so a full-size text EPUB at 8x passes
+// with room to spare.
+const PROSE_INFLATION_ALLOWED = 10;
+export const MAX_EPUB_DECOMPRESSED_BYTES =
+  PROSE_INFLATION_ALLOWED * MAX_EPUB_BYTES;
 
 export interface EpubHighlight {
   readonly book: string;

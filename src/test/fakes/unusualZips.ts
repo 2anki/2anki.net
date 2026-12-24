@@ -51,13 +51,17 @@ export interface ZipMember {
 }
 
 // A deflated zip written member by member, so two members may share a name.
+// Members passing the same buffer are deflated once.
 export function zipOfMembers(members: ZipMember[]): Buffer {
   const records: Buffer[] = [];
   const directory: Buffer[] = [];
+  const deflated = new Map<Buffer, Buffer>();
   let offset = 0;
   for (const member of members) {
     const name = Buffer.from(member.name);
-    const compressed = zlib.deflateRawSync(member.data);
+    const compressed =
+      deflated.get(member.data) ?? zlib.deflateRawSync(member.data);
+    deflated.set(member.data, compressed);
     const crc = zlib.crc32(member.data);
     const local = Buffer.alloc(30);
     local.writeUInt32LE(0x04034b50, 0);

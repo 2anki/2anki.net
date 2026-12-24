@@ -43,5 +43,9 @@ export const processAndPrepareArchiveData = async (
     }
   }
 
-  return { files, entries: extracted.entries };
+  return {
+    files,
+    entries: extracted.entries,
+    directories: extracted.directories,
+  };
 };

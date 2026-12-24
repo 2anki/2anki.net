@@ -29,8 +29,7 @@ export const MAX_TEXT_TOTAL = 200_000;
 // This runs in the server process, and fflate allocates each entry's declared
 // size before inflating it, so a small zip that declares gigabytes would ask
 // the server for gigabytes. Only HTML and Markdown entries are read, and only
-// within these bounds; the text kept is a few hundred kilobytes at most.
-export const MAX_ZIP_TEXT_ENTRY_BYTES = 4 * 1024 * 1024;
+// within this budget; the text kept is a few hundred kilobytes at most.
 export const MAX_ZIP_TEXT_TOTAL_BYTES = 16 * 1024 * 1024;
 const TRUNCATION_MARKER = '\n[…truncated]';
 
@@ -85,7 +84,6 @@ function readZipTextEntries(data: Buffer): Record<string, Uint8Array> {
       if (entriesSeen > MAX_ARCHIVE_ENTRIES) throw new TooManyZipEntries();
       if (!isReadableZipTextEntry(file.name)) return false;
       const allocatedBytes = Math.max(file.size, file.originalSize);
-      if (allocatedBytes > MAX_ZIP_TEXT_ENTRY_BYTES) return false;
       if (chargedBytes + allocatedBytes > MAX_ZIP_TEXT_TOTAL_BYTES) {
         return false;
       }

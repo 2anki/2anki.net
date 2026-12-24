@@ -51,6 +51,10 @@ const MAX_BATCH_EXTRACT_BYTES = 128 * 1024 * 1024;
 // recovery, and a damaged part inside it twice more; anything past that is
 // a failed pass being repeated to write files the rewound count forgets.
 const ENTRIES_SEEN_PER_ENTRY_ALLOWED = 4;
+// A Notion export stores folders implicitly, so its central directory counts
+// only files while recovery also sees each folder bsdtar creates. Folders are
+// bounded by this multiple of the file cap instead of by the file cap itself.
+const RECOVERED_ENTRIES_PER_FILE_ALLOWED = 2;
 
 // Real prod failures (#4028) were zips that end mid-entry with no central
 // directory — files grabbed while the export was still downloading or a cloud
@@ -460,8 +464,9 @@ ${this.combinedHTML}
     // An inflate error can land after earlier passes kept some entries; the
     // fallback reads this archive again, so drop them, the memory they held
     // and this archive's census entries, which recovery counts again from
-    // what it extracts. The nested-zip count, entriesSeen and the decompressed budget never rewind:
-    // they are what bound the total work a crafted upload can cause. Photo
+    // what it extracts. The nested-zip count, entriesSeen and the
+    // decompressed budget never rewind: they are what bound the total work a
+    // crafted upload can cause. Photo
     // text already read stays: build() writes it once the whole upload is
     // read, since the fallback does not read photos again.
     this.files.length = before.fileCount;
@@ -497,12 +502,18 @@ ${this.combinedHTML}
   // archive being recovered, and would refuse a legitimate large export.
   private remainingRecoveryBudget(): RecoveryBudget {
     this.recoveryStartedAt ??= Date.now();
+    const entriesSeenLeft = this.maxEntriesSeen - this.entriesSeen;
+    const maxEntries = Math.min(
+      this.maxEntries - this.entryCount,
+      entriesSeenLeft
+    );
     const budget = {
       maxBytes: this.maxDecompressedBytes - this.recoveredBytes,
       maxTextBytes: this.maxInMemoryBytes - this.inMemoryBytes,
-      maxEntries: Math.min(
-        this.maxEntries - this.entryCount,
-        this.maxEntriesSeen - this.entriesSeen
+      maxEntries,
+      maxTotalEntries: Math.min(
+        maxEntries * RECOVERED_ENTRIES_PER_FILE_ALLOWED,
+        entriesSeenLeft
       ),
       timeoutMs: MAX_RECOVERY_MS - (Date.now() - this.recoveryStartedAt),
     };
@@ -540,10 +551,14 @@ ${this.combinedHTML}
   }
 
   // Charged before any nested zip opens, so it sees what is really left.
-  private chargeRecoveredArchive({ files, entries }: RecoveredArchive) {
+  private chargeRecoveredArchive({
+    files,
+    entries,
+    directories,
+  }: RecoveredArchive) {
     const charged = Math.max(entries, files.length);
     this.entryCount += charged;
-    this.entriesSeen += charged;
+    this.entriesSeen += charged + directories;
     for (const file of files) {
       // A file with a size is still on disk; reading it here would load it.
       const contents = file.size == null ? file.contents : undefined;

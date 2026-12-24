@@ -4,6 +4,7 @@ import { join } from 'node:path';
 export interface ExtractedTotals {
   bytes: number;
   entries: number;
+  directories: number;
 }
 
 export interface ExtractedWalk {
@@ -14,20 +15,30 @@ export interface ExtractedWalk {
 interface WalkLimits {
   maxBytes: number;
   maxEntries: number;
+  maxTotalEntries: number;
 }
 
 function isMissing(error: unknown): boolean {
   return (error as { code?: unknown } | null)?.code === 'ENOENT';
 }
 
+export function isOverLimits(
+  totals: ExtractedTotals,
+  limits: WalkLimits
+): boolean {
+  return (
+    totals.bytes > limits.maxBytes ||
+    totals.entries > limits.maxEntries ||
+    totals.entries + totals.directories > limits.maxTotalEntries
+  );
+}
+
 export async function walkExtracted(
   root: string,
   limits: WalkLimits
 ): Promise<ExtractedWalk> {
-  const totals: ExtractedTotals = { bytes: 0, entries: 0 };
+  const totals: ExtractedTotals = { bytes: 0, entries: 0, directories: 0 };
   let failed = false;
-  const isOver = () =>
-    totals.bytes > limits.maxBytes || totals.entries > limits.maxEntries;
 
   async function readEntries(directory: string): Promise<Dirent[]> {
     try {
@@ -48,12 +59,13 @@ export async function walkExtracted(
 
   async function visit(directory: string): Promise<void> {
     for (const entry of await readEntries(directory)) {
-      if (isOver()) return;
-      totals.entries += 1;
+      if (isOverLimits(totals, limits)) return;
       const entryPath = join(directory, entry.name);
       if (entry.isDirectory()) {
+        totals.directories += 1;
         await visit(entryPath);
       } else {
+        totals.entries += 1;
         await addSize(entryPath);
       }
     }

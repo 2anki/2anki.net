@@ -14,6 +14,7 @@ const budget = {
   maxBytes: 1000,
   maxTextBytes: 1000,
   maxEntries: 1000,
+  maxTotalEntries: 2000,
   timeoutMs: 1000,
 };
 
@@ -44,6 +45,7 @@ describe('processAndPrepareArchiveData', () => {
     mockedDecompress.mockResolvedValue({
       files: [page.file, photo.file],
       entries: 2,
+      directories: 0,
     });
 
     const { files } = await processAndPrepareArchiveData(
@@ -58,7 +60,11 @@ describe('processAndPrepareArchiveData', () => {
   });
 
   it("hands the upload's remaining size and time to the extraction", async () => {
-    mockedDecompress.mockResolvedValue({ files: [], entries: 0 });
+    mockedDecompress.mockResolvedValue({
+      files: [],
+      entries: 0,
+      directories: 0,
+    });
 
     await processAndPrepareArchiveData(archive, false, budget);
 
@@ -71,6 +77,7 @@ describe('processAndPrepareArchiveData', () => {
     mockedDecompress.mockResolvedValue({
       files: [small.file, large.file],
       entries: 2,
+      directories: 0,
     });
 
     await expect(
@@ -82,9 +89,13 @@ describe('processAndPrepareArchiveData', () => {
     expect(large.reads()).toBe(0);
   });
 
-  it('passes on every entry the extraction wrote, not only its files', async () => {
+  it('passes on every entry and folder the extraction wrote, not only its files', async () => {
     const page = fileOnDisk('/w/pages/page.html', '<p>hi</p>');
-    mockedDecompress.mockResolvedValue({ files: [page.file], entries: 7 });
+    mockedDecompress.mockResolvedValue({
+      files: [page.file],
+      entries: 7,
+      directories: 3,
+    });
 
     const recovered = await processAndPrepareArchiveData(
       archive,
@@ -92,7 +103,7 @@ describe('processAndPrepareArchiveData', () => {
       budget
     );
 
-    expect(recovered.entries).toBe(7);
+    expect(recovered).toMatchObject({ entries: 7, directories: 3 });
     expect(recovered.files.map((file) => file.name)).toEqual([
       '/w/pages/page.html',
     ]);

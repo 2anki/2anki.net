@@ -56,7 +56,7 @@ vi.mock('./fallback/processAndPrepareArchiveData', () => ({
   processAndPrepareArchiveData: async (...args: unknown[]) => {
     const found = await recoveredFiles(...args);
     return Array.isArray(found)
-      ? { files: found, entries: found.length }
+      ? { files: found, entries: found.length, directories: 0 }
       : found;
   },
 }));
@@ -712,6 +712,41 @@ describe('ZipHandler incomplete archives (#4028)', () => {
     expect(mockedFallback.mock.calls[1][2].maxEntries).toBe(3);
   });
 
+  it('charges the folders a recovery wrote to the entries seen, not to the file cap', async () => {
+    mockedFallback.mockResolvedValue({
+      files: [
+        { name: 'a/page.html', contents: '<p>a</p>' },
+        { name: 'b/page.html', contents: '<p>b</p>' },
+      ],
+      entries: 2,
+      directories: 2,
+    });
+    const handler = new ZipHandler(
+      10,
+      MAX_IN_MEMORY_BYTES,
+      MAX_EXTRACTED_BYTES,
+      MAX_BATCH_EXTRACT_BYTES,
+      2
+    );
+
+    await handler.build(
+      truncated(buildZip({ 'page.html': '<p>hi</p>' })),
+      false,
+      new CardOption({}),
+      makeSpillDir()
+    );
+
+    expect(mockedFallback.mock.calls[0][2]).toMatchObject({
+      maxEntries: 2,
+      maxTotalEntries: 4,
+    });
+    expect(handler.getFileNames()).toEqual(['a/page.html', 'b/page.html']);
+    expect({
+      entryCount: handler.entryCount,
+      entriesSeen: handler.entriesSeen,
+    }).toEqual({ entryCount: 2, entriesSeen: 4 });
+  });
+
   it('refuses a recovery that finds more files than the entry cap', async () => {
     mockedFallback.mockResolvedValue([
       { name: 'a.html', contents: '<p>a</p>' },
@@ -825,7 +860,7 @@ describe('ZipHandler incomplete archives (#4028)', () => {
     expect(mockedFallback).not.toHaveBeenCalled();
   });
 
-  it('charges every entry a recovery wrote, so nested parts of empty directories run out of budget', async () => {
+  it('charges every entry a recovery wrote, so nested parts of bare links run out of budget', async () => {
     const part = truncated(buildZip({ 'Part.html': '<p>part</p>' }));
     mockedFallback
       .mockResolvedValueOnce([
@@ -834,7 +869,7 @@ describe('ZipHandler incomplete archives (#4028)', () => {
         { name: 'Part-2.zip', contents: part },
         { name: 'Part-3.zip', contents: part },
       ])
-      .mockResolvedValue({ files: [], entries: 8 });
+      .mockResolvedValue({ files: [], entries: 8, directories: 0 });
     const handler = new ZipHandler(
       10,
       MAX_IN_MEMORY_BYTES,
@@ -863,6 +898,7 @@ describe('ZipHandler incomplete archives (#4028)', () => {
         { name: 'c.html', contents: '<p>c</p>' },
       ],
       entries: 1,
+      directories: 0,
     });
     const handler = new ZipHandler(10);
 
