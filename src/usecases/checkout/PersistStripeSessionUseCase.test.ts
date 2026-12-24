@@ -7,6 +7,7 @@ import { getStripe } from '../../lib/integrations/stripe';
 import { PersistStripeSessionUseCase } from './PersistStripeSessionUseCase';
 
 const PAYER = 'payer@example.com';
+const BUYER_ID = 5;
 const AUTO_SYNC = 'prod_auto_sync';
 
 const plan = (id: string, productId: string) => ({
@@ -36,7 +37,7 @@ describe('PersistStripeSessionUseCase', () => {
         },
       } as never,
       db
-    ).execute('cs_1');
+    ).execute('cs_1', BUYER_ID);
 
   beforeEach(async () => {
     process.env.AUTO_SYNC_PRODUCT_ID = AUTO_SYNC;
@@ -76,7 +77,11 @@ describe('PersistStripeSessionUseCase', () => {
 
   it('saves a paid session plan', async () => {
     const saved = await persist(
-      { payment_status: 'paid', subscription: 'sub_new' },
+      {
+        payment_status: 'paid',
+        subscription: 'sub_new',
+        metadata: { user_id: String(BUYER_ID) },
+      },
       plan('sub_new', 'prod_pro')
     );
 
@@ -87,7 +92,25 @@ describe('PersistStripeSessionUseCase', () => {
 
   it('saves nothing for an unpaid session', async () => {
     const saved = await persist(
-      { payment_status: 'unpaid', subscription: 'sub_new' },
+      {
+        payment_status: 'unpaid',
+        subscription: 'sub_new',
+        metadata: { user_id: String(BUYER_ID) },
+      },
+      plan('sub_new', 'prod_pro')
+    );
+
+    expect(saved).toBe(false);
+    expect(await db('subscriptions').where({ email: PAYER })).toEqual([]);
+  });
+
+  it("saves nothing for a paid session stamped with another account's id", async () => {
+    const saved = await persist(
+      {
+        payment_status: 'paid',
+        subscription: 'sub_new',
+        metadata: { user_id: String(BUYER_ID + 1) },
+      },
       plan('sub_new', 'prod_pro')
     );
 
@@ -105,7 +128,11 @@ describe('PersistStripeSessionUseCase', () => {
     retrieveHeld.mockResolvedValue(plan('sub_auto_sync', AUTO_SYNC) as never);
 
     await persist(
-      { payment_status: 'paid', subscription: 'sub_new' },
+      {
+        payment_status: 'paid',
+        subscription: 'sub_new',
+        metadata: { user_id: String(BUYER_ID) },
+      },
       plan('sub_new', 'prod_pro')
     );
 

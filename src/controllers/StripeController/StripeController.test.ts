@@ -172,7 +172,8 @@ describe('StripeController', () => {
       await h.controller.checkSubscriptionStatus(req, res);
 
       expect(h.persistStripeSessionUseCase.execute).toHaveBeenCalledWith(
-        'cs_test_123'
+        'cs_test_123',
+        1
       );
       expect(res.json).toHaveBeenCalledWith(
         expect.objectContaining({ hasActiveSubscription: true })

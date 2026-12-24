@@ -14,8 +14,14 @@ export class PersistStripeSessionUseCase {
     private readonly database: Knex
   ) {}
 
-  async execute(sessionId: string): Promise<boolean> {
+  async execute(sessionId: string, callerId: number): Promise<boolean> {
     const session = await this.stripe.checkout.sessions.retrieve(sessionId);
+    if (session.metadata?.user_id !== String(callerId)) {
+      console.info('checkout.session_status.not_owned', {
+        user_id: callerId,
+      });
+      return false;
+    }
     if (session.payment_status !== 'paid') {
       return false;
     }

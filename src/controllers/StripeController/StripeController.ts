@@ -36,10 +36,10 @@ export class StripeController {
       }
 
       if (!hasActiveSubscription) {
-        const sessionId = req.query.session_id as string;
-        if (sessionId) {
+        const sessionId = req.query.session_id;
+        if (typeof sessionId === 'string' && sessionId.length > 0) {
           hasActiveSubscription =
-            await this.persistStripeSessionUseCase.execute(sessionId);
+            await this.persistStripeSessionUseCase.execute(sessionId, user.id);
         }
       }
 
