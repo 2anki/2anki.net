@@ -48,10 +48,12 @@ export function noiseWithZipEnd(bytes: number): Buffer {
 export interface ZipMember {
   name: string;
   data: Buffer;
+  declaredOriginalSize?: number;
 }
 
 // A deflated zip written member by member, so two members may share a name.
-// Members passing the same buffer are deflated once.
+// Members passing the same buffer are deflated once. A member may declare an
+// inflated size other than its real one.
 export function zipOfMembers(members: ZipMember[]): Buffer {
   const records: Buffer[] = [];
   const directory: Buffer[] = [];
@@ -69,7 +71,9 @@ export function zipOfMembers(members: ZipMember[]): Buffer {
     local.writeUInt16LE(8, 8);
     local.writeUInt32LE(crc, 14);
     local.writeUInt32LE(compressed.length, 18);
-    local.writeUInt32LE(member.data.length, 22);
+    const declaredOriginalSize =
+      member.declaredOriginalSize ?? member.data.length;
+    local.writeUInt32LE(declaredOriginalSize, 22);
     local.writeUInt16LE(name.length, 26);
     const central = Buffer.alloc(46);
     central.writeUInt32LE(0x02014b50, 0);
@@ -78,7 +82,7 @@ export function zipOfMembers(members: ZipMember[]): Buffer {
     central.writeUInt16LE(8, 10);
     central.writeUInt32LE(crc, 16);
     central.writeUInt32LE(compressed.length, 20);
-    central.writeUInt32LE(member.data.length, 24);
+    central.writeUInt32LE(declaredOriginalSize, 24);
     central.writeUInt16LE(name.length, 28);
     central.writeUInt32LE(offset, 42);
     records.push(local, name, compressed);

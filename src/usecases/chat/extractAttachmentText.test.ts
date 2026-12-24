@@ -1,5 +1,5 @@
 import { vi, type MockedFunction } from 'vitest';
-import { zipSync, strToU8 } from 'fflate';
+import { zipSync, strToU8, unzipSync } from 'fflate';
 import * as cheerio from 'cheerio';
 
 import {
@@ -14,10 +14,15 @@ import {
   MAX_REQUEST_INFLATED_BYTES,
   MAX_ZIP_ENTRY_PARSE_CHARS,
   MAX_REQUEST_PARSE_CHARS,
+  MAX_CHAT_WORD_BODY_BYTES,
 } from './extractAttachmentText';
 import type { ChatAttachment } from './buildAttachmentBlocks';
 import { MAX_ARCHIVE_ENTRIES } from '../../lib/zip/zipLimits';
-import { storedZipOfSharedRecord } from '../../test/fakes/unusualZips';
+import {
+  storedZipOfSharedRecord,
+  zipOfMembers,
+} from '../../test/fakes/unusualZips';
+import { zipDirectoryRecords } from '../../lib/zip/walkZipDirectory';
 
 vi.mock('cheerio', async (importOriginal) => {
   const actual = await importOriginal<typeof import('cheerio')>();
@@ -75,16 +80,23 @@ function docxAttachment(data: Buffer = wordDocumentZip()): ChatAttachment {
   return { mimeType: DOCX_MIME, data, fileName: 'essay.docx' };
 }
 
-function docxDeclaringPartSizes(originalSizes: number[]): Buffer {
+function docxDeclaringPartSizes(
+  originalSizes: number[],
+  bodyOriginalSize?: number
+): Buffer {
   const part = Buffer.from('<w:document/>');
-  return storedZipOfSharedRecord(
-    part,
-    originalSizes.map((originalSize, index) => ({
+  return storedZipOfSharedRecord(part, [
+    {
+      name: 'word/document.xml',
+      size: part.length,
+      originalSize: bodyOriginalSize ?? part.length,
+    },
+    ...originalSizes.map((originalSize, index) => ({
       name: `word/part-${index}.xml`,
       size: part.length,
       originalSize,
-    }))
-  );
+    })),
+  ]);
 }
 
 describe('isTextExtractableMime', () => {
@@ -222,6 +234,26 @@ describe('extractAttachmentText', () => {
     expect((parsedHtml as string).length).toBe(MAX_ZIP_ENTRY_PARSE_CHARS);
   });
 
+  it('hands cheerio a whole-character prefix of an html entry of multi-byte text', async () => {
+    const attachment: ChatAttachment = {
+      mimeType: ZIP_MIME,
+      data: notionZip({
+        'big.html': `<p>${'€😀'.repeat(MAX_ZIP_ENTRY_PARSE_CHARS)}</p>`,
+      }),
+      fileName: 'export.zip',
+    };
+
+    await extractAttachmentText([attachment]);
+
+    const parsedHtml = loadSpy.mock.calls[0][0] as string;
+    expect(parsedHtml).toBe(
+      `<p>${'€😀'.repeat(MAX_ZIP_ENTRY_PARSE_CHARS)}`.slice(
+        0,
+        MAX_ZIP_ENTRY_PARSE_CHARS
+      )
+    );
+  });
+
   it('skips a zip entry larger than the whole decompressed budget', async () => {
     const attachment: ChatAttachment = {
       mimeType: ZIP_MIME,
@@ -238,9 +270,13 @@ describe('extractAttachmentText', () => {
   });
 
   it('stops reading zip entries once their decompressed total passes the budget', async () => {
-    const scriptBytes = 4 * 1024 * 1024 - 1024;
+    const scriptBytes = 6 * 1024 * 1024;
+    const pagesTheByteCeilingAdmits = Math.floor(
+      MAX_REQUEST_INFLATED_BYTES / scriptBytes
+    );
+    expect(pagesTheByteCeilingAdmits).toBeLessThan(ENTRIES_PER_REQUEST_BUDGET);
     const pages: Record<string, string> = {};
-    const pageCount = Math.ceil(MAX_REQUEST_INFLATED_BYTES / scriptBytes);
+    const pageCount = pagesTheByteCeilingAdmits + 1;
     for (let index = 0; index < pageCount; index++) {
       pages[`page-${index}.html`] =
         `<p>page ${index}</p><script>${'x'.repeat(scriptBytes)}</script>`;
@@ -253,8 +289,12 @@ describe('extractAttachmentText', () => {
 
     const result = await extractAttachmentText([attachment]);
 
-    expect(result[0].text).toContain('page 0');
-    expect(result[0].text).not.toContain(`page ${pageCount - 1}`);
+    expect(result[0].text).toBe(
+      Array.from(
+        { length: pagesTheByteCeilingAdmits },
+        (_, index) => `page ${index}`
+      ).join('\n\n')
+    );
   });
 
   it('does not count non-text zip entries toward the budget', async () => {
@@ -333,10 +373,100 @@ describe('extractAttachmentText', () => {
 
     const result = await extractAttachmentText([attachment]);
 
-    expect(mockedConvertDocx).toHaveBeenCalledWith(attachment.data);
+    expect(mockedConvertDocx).toHaveBeenCalledTimes(1);
+    const converted = mockedConvertDocx.mock.calls[0][0];
+    expect(unzipSync(new Uint8Array(converted))).toEqual(
+      unzipSync(new Uint8Array(attachment.data))
+    );
     expect(result[0].fileName).toBe('essay.docx');
     expect(result[0].text).toContain('Heading');
     expect(result[0].text).toContain('Docx body text');
+  });
+
+  it('hands the converter a stored copy, so it inflates nothing itself', async () => {
+    mockedConvertDocx.mockResolvedValue('<p>Docx body text</p>');
+
+    await extractAttachmentText([docxAttachment()]);
+
+    const records = zipDirectoryRecords(mockedConvertDocx.mock.calls[0][0]);
+    expect(records).not.toBe('unreadable');
+    expect(
+      (records as { method: number }[]).every((record) => record.method === 0)
+    ).toBe(true);
+  });
+
+  it('refuses a docx whose Word body inflates past its declared size without converting it', async () => {
+    mockedConvertDocx.mockResolvedValue('<p>converted</p>');
+    const attachment = docxAttachment(
+      zipOfMembers([
+        {
+          name: 'word/document.xml',
+          data: Buffer.alloc(8 * 1024 * 1024, 0x20),
+          declaredOriginalSize: 1024,
+        },
+      ])
+    );
+
+    const result = await extractAttachmentText([attachment]);
+
+    expect(mockedConvertDocx).not.toHaveBeenCalled();
+    expect(result).toEqual([]);
+  });
+
+  it('refuses a docx whose Word body is declared past the chat ceiling without converting it', async () => {
+    mockedConvertDocx.mockResolvedValue('<p>converted</p>');
+    expect(MAX_CHAT_WORD_BODY_BYTES).toBeLessThan(MAX_REQUEST_INFLATED_BYTES);
+    const attachment = docxAttachment(
+      docxDeclaringPartSizes([], MAX_CHAT_WORD_BODY_BYTES + 1)
+    );
+
+    const result = await extractAttachmentText([attachment]);
+
+    expect(mockedConvertDocx).not.toHaveBeenCalled();
+    expect(result).toEqual([]);
+  });
+
+  it('converts a docx whose Word body is declared at the chat ceiling', async () => {
+    mockedConvertDocx.mockResolvedValue('<p>Docx body text</p>');
+    const attachment = docxAttachment(
+      docxDeclaringPartSizes([], MAX_CHAT_WORD_BODY_BYTES)
+    );
+
+    const result = await extractAttachmentText([attachment]);
+
+    expect(result).toEqual([
+      { fileName: 'essay.docx', text: 'Docx body text' },
+    ]);
+  });
+
+  it.each([
+    ['0', 0],
+    ['0xFFFFFFFF', 0xffffffff],
+  ])(
+    'refuses a docx whose Word body declares the unknown size %s without converting it',
+    async (_case, bodyOriginalSize) => {
+      mockedConvertDocx.mockResolvedValue('<p>converted</p>');
+      const attachment = docxAttachment(
+        docxDeclaringPartSizes([], bodyOriginalSize)
+      );
+
+      const result = await extractAttachmentText([attachment]);
+
+      expect(mockedConvertDocx).not.toHaveBeenCalled();
+      expect(result).toEqual([]);
+    }
+  );
+
+  it('refuses a docx with no Word body without converting it', async () => {
+    mockedConvertDocx.mockResolvedValue('<p>converted</p>');
+    const attachment = docxAttachment(
+      notionZip({ '[Content_Types].xml': '<Types/>' })
+    );
+
+    const result = await extractAttachmentText([attachment]);
+
+    expect(mockedConvertDocx).not.toHaveBeenCalled();
+    expect(result).toEqual([]);
   });
 
   it('refuses a docx with more entries than the archive ceiling without converting it', async () => {

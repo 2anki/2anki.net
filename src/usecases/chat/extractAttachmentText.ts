@@ -1,8 +1,10 @@
-import { strFromU8, unzipSync } from 'fflate';
+import { unzipSync } from 'fflate';
 import * as cheerio from 'cheerio';
 
 import type { ChatAttachment } from './buildAttachmentBlocks';
 import { convertDocxToHTML } from '../../infrastracture/adapters/fileConversion/convertDocxToHTML';
+import type { DocxImageMediaSink } from '../../infrastracture/adapters/fileConversion/docxImageMediaSink';
+import { declaredWordBodyBytes } from '../../infrastracture/adapters/fileConversion/wordDocumentTooLong';
 import {
   isHiddenFileOrDirectory,
   isHTMLFile,
@@ -10,6 +12,7 @@ import {
 } from '../../lib/storage/checks';
 import { MAX_ARCHIVE_ENTRIES } from '../../lib/zip/zipLimits';
 import { walkZipDirectory } from '../../lib/zip/walkZipDirectory';
+import { storedCopyWithinDeclaredSizes } from './storedCopyWithinDeclaredSizes';
 
 export const ZIP_MIME = 'application/zip';
 export const DOCX_MIME =
@@ -31,12 +34,17 @@ export const MAX_TEXT_TOTAL = 200_000;
 // size before inflating it, so a small zip that declares gigabytes would ask
 // the server for gigabytes. One budget covers every archive in a request: a
 // zip is charged for the HTML and Markdown entries it reads, a docx for every
-// entry, since the converter reads the body and inlines its images. Chat files
-// are capped at 10 MB and images inflate to about their stored size, so a Word
+// entry, since the converter is handed a copy of all of them. Chat files are
+// capped at 10 MB and images inflate to about their stored size, so a Word
 // document at that cap fits; the text kept is a few hundred kilobytes at most.
 export const MAX_REQUEST_INFLATED_BYTES = 16 * 1024 * 1024;
 export const MAX_ZIP_ENTRY_PARSE_CHARS = 512 * 1024;
 export const MAX_REQUEST_PARSE_CHARS = 4 * MAX_ZIP_ENTRY_PARSE_CHARS;
+// mammoth holds about 40 bytes of heap per byte of word/document.xml (see
+// wordDocumentTooLong.ts), and here it runs in the server process rather than
+// the upload path's 1 GB child, so a body over 4 MB (about 160 MB of heap) is
+// refused. That is still hundreds of pages of ordinary Word text.
+export const MAX_CHAT_WORD_BODY_BYTES = 4 * 1024 * 1024;
 const TRUNCATION_MARKER = '\n[…truncated]';
 
 export interface ExtractedAttachmentText {
@@ -128,6 +136,15 @@ function htmlToText(html: string): string {
     .trim();
 }
 
+const MAX_UTF8_BYTES_PER_UTF16_UNIT = 3;
+
+function decodeLeadingBytes(bytes: Uint8Array, chars: number): string {
+  const leading = bytes.subarray(0, chars * MAX_UTF8_BYTES_PER_UTF16_UNIT);
+  return new TextDecoder().decode(leading, {
+    stream: leading.length < bytes.length,
+  });
+}
+
 function readZipEntryText(
   name: string,
   bytes: Uint8Array,
@@ -135,7 +152,10 @@ function readZipEntryText(
 ): string | null {
   if (budget.spent) return null;
   const decodePrefix = () =>
-    budget.takePrefix(strFromU8(bytes), MAX_ZIP_ENTRY_PARSE_CHARS);
+    budget.takePrefix(
+      decodeLeadingBytes(bytes, MAX_ZIP_ENTRY_PARSE_CHARS),
+      MAX_ZIP_ENTRY_PARSE_CHARS
+    );
   if (isHTMLFile(name)) return htmlToText(decodePrefix());
   if (isMarkdownFile(name)) return decodePrefix();
   return null;
@@ -178,6 +198,18 @@ function extractZipText(data: Buffer, budgets: RequestBudgets): string {
   return parts.join('\n\n').trim();
 }
 
+const discardDocxImages: DocxImageMediaSink = { write: () => '' };
+
+function wordBodyFitsTheServerProcess(data: Buffer): boolean {
+  const bodyBytes = declaredWordBodyBytes(data);
+  if (bodyBytes != null && bodyBytes <= MAX_CHAT_WORD_BODY_BYTES) return true;
+  console.warn('[chat] skipped a docx attachment with an unbounded Word body', {
+    declaredBodyBytes: bodyBytes,
+    maxBytes: MAX_CHAT_WORD_BODY_BYTES,
+  });
+  return false;
+}
+
 async function extractDocxText(
   data: Buffer,
   budgets: RequestBudgets
@@ -185,6 +217,7 @@ async function extractDocxText(
   if (budgets.parse.spent) return '';
   const inflatedBytes = declaredArchiveInflatedBytes(data);
   if (inflatedBytes == null) return '';
+  if (!wordBodyFitsTheServerProcess(data)) return '';
   if (!budgets.inflate.tryCharge(inflatedBytes)) {
     console.warn('[chat] skipped a docx attachment over the inflated budget', {
       declaredInflatedBytes: inflatedBytes,
@@ -192,7 +225,14 @@ async function extractDocxText(
     });
     return '';
   }
-  const html = await convertDocxToHTML(data);
+  const verifiedCopy = storedCopyWithinDeclaredSizes(data);
+  if (verifiedCopy == null) {
+    console.warn(
+      '[chat] skipped a docx attachment that inflates past its sizes'
+    );
+    return '';
+  }
+  const html = await convertDocxToHTML(verifiedCopy, discardDocxImages);
   return htmlToText(budgets.parse.takePrefix(html, MAX_REQUEST_PARSE_CHARS));
 }
 

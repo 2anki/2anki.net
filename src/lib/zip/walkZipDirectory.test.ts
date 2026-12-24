@@ -1,8 +1,15 @@
+import zlib from 'zlib';
 import { strToU8, zipSync } from 'fflate';
 
-import { lastZipEntryNamed, walkZipDirectory } from './walkZipDirectory';
+import {
+  lastZipEntryNamed,
+  walkZipDirectory,
+  zipDirectoryRecords,
+  type ZipDirectoryRecord,
+} from './walkZipDirectory';
 import {
   noiseWithZipEnd,
+  storedZipOfSharedRecord,
   zipDeclaringMoreEntriesThanItHolds,
   zipOfMembers,
 } from '../../test/fakes/unusualZips';
@@ -98,5 +105,55 @@ describe('lastZipEntryNamed', () => {
     ],
   ])('calls %s unreadable', (_kind, build) => {
     expect(lastZipEntryNamed(build(), 'word/document.xml')).toBe('unreadable');
+  });
+});
+
+describe('zipDirectoryRecords', () => {
+  it('gives each entry its method and where its data starts', () => {
+    const zip = zipOfMembers([
+      { name: 'a.txt', data: Buffer.from('first') },
+      { name: 'b.txt', data: Buffer.from('second entry') },
+    ]);
+
+    const records = zipDirectoryRecords(zip);
+
+    expect(records).not.toBe('unreadable');
+    const [first, second] = records as ZipDirectoryRecord[];
+    expect(first).toMatchObject({
+      name: 'a.txt',
+      method: 8,
+      encrypted: false,
+      originalSize: 5,
+    });
+    expect(second.name).toBe('b.txt');
+    expect(
+      zlib
+        .inflateRawSync(
+          zip.subarray(
+            second.dataStart,
+            second.dataStart + second.compressedSize
+          )
+        )
+        .toString()
+    ).toBe('second entry');
+  });
+
+  it('calls an entry whose data runs past the end of the file unreadable', () => {
+    const page = Buffer.from('page');
+    const zip = storedZipOfSharedRecord(page, [
+      { name: 'a.txt', size: 1_000_000, originalSize: 1_000_000 },
+    ]);
+
+    expect(zipDirectoryRecords(zip)).toBe('unreadable');
+  });
+
+  it.each([
+    ['noise ending in a zip end record', () => noiseWithZipEnd(1_000_000)],
+    [
+      'an end record declaring far more entries than the file holds',
+      () => zipDeclaringMoreEntriesThanItHolds(4_000_000_000),
+    ],
+  ])('calls %s unreadable', (_kind, build) => {
+    expect(zipDirectoryRecords(build())).toBe('unreadable');
   });
 });
