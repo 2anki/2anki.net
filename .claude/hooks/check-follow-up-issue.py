@@ -15,9 +15,10 @@ any title with a code-work prefix (`fix:`, `docs:`, ...), so an issue about
 the review rules themselves can still be filed. `chore:` gets no pass: an
 agent once filed "chore: run the pause-offer adoption review" as a chore.
 
-An issue for the private repo passes with any title, but only when it is the one
-issue the command creates and its own arguments name that repo. The name in a
-title, a body or a second command does not count.
+An issue for the private repo passes with any title, but only as one
+`gh issue create` alone in the call whose own repo flag names that repo, read
+the way gh parses flags. The name in a title, a body or a second command does
+not count. The pass relies on Laer-Smart/follow-ups staying private.
 """
 import json
 import re
@@ -76,15 +77,56 @@ def simple_commands(command):
     yield words
 
 
+LONG_VALUE_FLAGS = {"--repo", "--title", "--body", "--body-file", "--label", "--assignee", "--milestone", "--project", "--template", "--recover"}
+LONG_SWITCHES = {"--web", "--editor"}
+SHORT_VALUE_FLAGS = {"R": "--repo", "t": "--title", "b": "--body", "F": "--body-file", "l": "--label", "a": "--assignee", "m": "--milestone", "p": "--project", "T": "--template"}
+SHORT_SWITCHES = {"w", "e"}
+
+
+def parsed_flags(words):
+    flags = []
+    index = 0
+    while index < len(words):
+        word = words[index]
+        index += 1
+        if word.startswith("--"):
+            name, has_value, value = word.partition("=")
+            if name in LONG_SWITCHES and not has_value:
+                continue
+            if name not in LONG_VALUE_FLAGS:
+                return None
+            if not has_value:
+                if index >= len(words):
+                    return None
+                value = words[index]
+                index += 1
+            flags.append((name, value))
+        elif word.startswith("-") and len(word) > 1:
+            letters = word[1:]
+            while letters:
+                letter, letters = letters[0], letters[1:]
+                if letter in SHORT_SWITCHES:
+                    continue
+                if letter not in SHORT_VALUE_FLAGS:
+                    return None
+                value = letters.removeprefix("=")
+                if not letters:
+                    if index >= len(words):
+                        return None
+                    value = words[index]
+                    index += 1
+                flags.append((SHORT_VALUE_FLAGS[letter], value))
+                break
+        else:
+            return None
+    return flags
+
+
 def repos_named(words):
-    repos = []
-    for index, word in enumerate(words):
-        if word in ("--repo", "-R"):
-            repos.append(words[index + 1] if index + 1 < len(words) else "")
-        elif word.startswith("--repo="):
-            repos.append(word[len("--repo="):])
-        elif word.startswith("-R"):
-            repos.append(word[2:].lstrip("="))
+    flags = parsed_flags(words)
+    if flags is None:
+        return None
+    repos = [value for name, value in flags if name == "--repo"]
     return [repo.lower().removeprefix("https://").removeprefix("github.com/") for repo in repos]
 
 
@@ -92,17 +134,13 @@ def only_creates_private_issue(command):
     if len(ISSUE_CREATION.findall(command)) != 1:
         return False
     try:
-        commands = list(simple_commands(command))
+        commands = [words for words in simple_commands(command) if words]
     except ValueError:
         return False
-    for words in commands:
-        if words[:3] == ["gh", "issue", "create"]:
-            repos = repos_named(words[3:])
-            return bool(repos) and all(repo == PRIVATE_REPO for repo in repos)
-        if words[:2] == ["gh", "api"]:
-            paths = [word for word in words[2:] if word.endswith("/issues")]
-            return [path.lower().lstrip("/") for path in paths] == [f"repos/{PRIVATE_REPO}/issues"]
-    return False
+    if len(commands) != 1 or commands[0][:3] != ["gh", "issue", "create"]:
+        return False
+    repos = repos_named(commands[0][3:])
+    return bool(repos) and all(repo == PRIVATE_REPO for repo in repos)
 
 
 def blocked_reason(title):

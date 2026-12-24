@@ -104,8 +104,8 @@ class TestPrivateRepo(unittest.TestCase):
             f'gh issue create -R "laer-smart/Follow-Ups" {TITLE}',
             f"gh issue create --repo https://github.com/Laer-Smart/follow-ups {TITLE}",
             f"gh issue create \\\n  {PRIVATE} \\\n  {TITLE}",
-            f"cd /tmp && gh issue create {PRIVATE} {TITLE}",
-            "gh api repos/Laer-Smart/follow-ups/issues -f title='Needs you: x' -f body=y",
+            f"gh issue create -wRLaer-Smart/follow-ups {TITLE}",
+            f"gh issue create {TITLE} -l review -b x {PRIVATE}",
         ]:
             with self.subTest(command=command):
                 self.assertEqual(self.exit_code(command), 0)
@@ -127,6 +127,19 @@ class TestPrivateRepo(unittest.TestCase):
             f"gh issue create {TITLE} --body 'unclosed {PRIVATE}",
             "gh api repos/2anki/server/issues -f title='Needs you: x'",
             "gh api repos/2anki/server/issues -f title='Needs you: x' -f body=repos/Laer-Smart/follow-ups/issues",
+            'gh issue create --title "Needs you: x" --body "-RLaer-Smart/follow-ups"',
+            'gh issue create --title "Needs you: x" --body --repo=Laer-Smart/follow-ups',
+            'gh issue create --title "Needs you: x" -b -RLaer-Smart/follow-ups',
+            'gh issue create --title "Needs you: x" -l -R Laer-Smart/follow-ups',
+            'gh issue create --title "Needs you: see Laer-Smart/follow-ups"',
+            f"gh issue create {TITLE} Laer-Smart/follow-ups",
+            f"gh issue create {TITLE} -R",
+            f"gh issue create {PRIVATE} -wR2anki/server {TITLE}",
+            f"cd /tmp && gh issue create {PRIVATE} {TITLE}",
+            f"gh issue create {PRIVATE} --title y && gh issue new {TITLE}",
+            f'gh issue create {PRIVATE} --title y | gh issue "create" {TITLE}',
+            "gh api repos/Laer-Smart/follow-ups/issues -f title='Needs you: x' -f body=y",
+            "gh api repos/2anki/server/issues?x=1 -f title='Needs you: x' -t repos/Laer-Smart/follow-ups/issues",
         ]:
             with self.subTest(command=command):
                 self.assertEqual(self.exit_code(command), 2)
