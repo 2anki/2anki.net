@@ -1,0 +1,187 @@
+import { redactUrlCredentials } from './redactUrlCredentials';
+
+const FAKE_TOKEN = 'fAkE0tOkEn1aB2cD3eF4gH5iJ6kL7mN8oP9qR0sT';
+
+describe('redactUrlCredentials', () => {
+  it.each([
+    [
+      'the magic link page',
+      `/auth/magic?token=${FAKE_TOKEN}&redirect=%2Fupload`,
+      '/auth/magic?token=<redacted>&redirect=%2Fupload',
+    ],
+    [
+      'the magic link lookup',
+      `/api/users/magic/${FAKE_TOKEN}?redirect=%2Fupload`,
+      '/api/users/magic/<redacted>?redirect=%2Fupload',
+    ],
+    [
+      'the password reset page',
+      `/users/r/${FAKE_TOKEN}`,
+      '/users/r/<redacted>',
+    ],
+    [
+      'the password reset check',
+      `/api/users/r/${FAKE_TOKEN}`,
+      '/api/users/r/<redacted>',
+    ],
+    [
+      'the email verification link',
+      `/api/users/verify/${FAKE_TOKEN}`,
+      '/api/users/verify/<redacted>',
+    ],
+    [
+      'the anonymous deck recovery link',
+      `/api/download/recover/${FAKE_TOKEN}`,
+      '/api/download/recover/<redacted>',
+    ],
+    [
+      'the subscription claim link',
+      `/account/claim?token=${FAKE_TOKEN}&kind=pass`,
+      '/account/claim?token=<redacted>&kind=pass',
+    ],
+    [
+      'the email change confirmation',
+      `/account/email-change?token=${FAKE_TOKEN}`,
+      '/account/email-change?token=<redacted>',
+    ],
+    [
+      'an email click-through',
+      `/r/email?t=${FAKE_TOKEN}&c=inactivity&to=/login`,
+      '/r/email?t=<redacted>&c=inactivity&to=/login',
+    ],
+    [
+      'the unsubscribe link',
+      `/unsubscribe?uid=${FAKE_TOKEN}`,
+      '/unsubscribe?uid=<redacted>',
+    ],
+    [
+      'an OAuth callback',
+      `/api/users/auth/google/callback?state=login&code=${FAKE_TOKEN}`,
+      '/api/users/auth/google/callback?state=login&code=<redacted>',
+    ],
+    [
+      'a sign-in link nested in an encoded return address',
+      `/login?redirect=%2Fauth%2Fmagic%3Ftoken%3D${FAKE_TOKEN}%26redirect%3D%252Fupload`,
+      '/login?redirect=%2Fauth%2Fmagic%3Ftoken%3D<redacted>%26redirect%3D%252Fupload',
+    ],
+  ])('removes the credential from %s', (_shape, url, redacted) => {
+    expect(redactUrlCredentials(url)).toBe(redacted);
+  });
+
+  it('keeps the confirm step of the magic link, which carries no token in its path', () => {
+    expect(redactUrlCredentials('/api/users/magic/confirm')).toBe(
+      '/api/users/magic/confirm'
+    );
+  });
+
+  it.each([
+    '/api/upload/jobs?status=done',
+    '/api/users/magic-link',
+    '/pricing?ref=mcp&k=pass&a=control',
+    '/api/notion/pages?start=10&dt=2',
+  ])('leaves %s as it is', (url) => {
+    expect(redactUrlCredentials(url)).toBe(url);
+  });
+
+  it.each([
+    ['the share page', `/s/${FAKE_TOKEN}`, '/s/<redacted>'],
+    [
+      'the share cards lookup',
+      `/api/shares/${FAKE_TOKEN}/cards`,
+      '/api/shares/<redacted>/cards',
+    ],
+    [
+      'a share media file',
+      `/api/shares/${FAKE_TOKEN}/media/image.png`,
+      '/api/shares/<redacted>/media/image.png',
+    ],
+    ['the Ankify session link', `/v/${FAKE_TOKEN}/`, '/v/<redacted>/'],
+    ['a deck download page', `/download/${FAKE_TOKEN}`, '/download/<redacted>'],
+    [
+      'a deck download file',
+      `/download/${FAKE_TOKEN}/deck.apkg`,
+      '/download/<redacted>/deck.apkg',
+    ],
+    [
+      'a bulk deck download',
+      `/download/${FAKE_TOKEN}/bulk`,
+      '/download/<redacted>/bulk',
+    ],
+  ])('removes the bearer token from %s', (_shape, url, redacted) => {
+    expect(redactUrlCredentials(url)).toBe(redacted);
+  });
+
+  it('removes a share token from the request line and the referrer', () => {
+    const line = `127.0.0.1 - - [24/Dec/2026:10:00:00 +0000] "GET /api/shares/${FAKE_TOKEN}/cards HTTP/1.1" 200 12 "https://2anki.net/s/${FAKE_TOKEN}" "Mozilla/5.0"`;
+
+    const redacted = redactUrlCredentials(line);
+
+    expect(redacted).not.toContain(FAKE_TOKEN);
+    expect(redacted).toContain(
+      '"GET /api/shares/<redacted>/cards HTTP/1.1" 200'
+    );
+    expect(redacted).toContain('"https://2anki.net/s/<redacted>"');
+  });
+
+  it.each([
+    '/docs/s/getting-started',
+    '/api/notion/v/page-1',
+    '/api/shares-stats/today',
+    '/static/js/s/main.js',
+    '/api/upload/jobs/42/download',
+  ])('leaves the lookalike path %s as it is', (url) => {
+    expect(redactUrlCredentials(url)).toBe(url);
+  });
+
+  it.each([
+    [
+      `/download/${FAKE_TOKEN}/deck.apkg`,
+      `https://2anki.net/download/${FAKE_TOKEN}`,
+      '"GET /download/<redacted>/deck.apkg HTTP/1.1" 200',
+      '"https://2anki.net/download/<redacted>"',
+    ],
+    [
+      `/api/download/recover/${FAKE_TOKEN}`,
+      `https://2anki.net/checkout/resume?token=${FAKE_TOKEN}`,
+      '"GET /api/download/recover/<redacted> HTTP/1.1" 200',
+      '"https://2anki.net/checkout/resume?token=<redacted>"',
+    ],
+  ])(
+    'removes the token from the request line %s and the referrer %s',
+    (path, referrer, requestLine, referrerField) => {
+      const line = `127.0.0.1 - - [24/Dec/2026:10:00:00 +0000] "GET ${path} HTTP/1.1" 200 12 "${referrer}" "Mozilla/5.0"`;
+
+      const redacted = redactUrlCredentials(line);
+
+      expect(redacted).not.toContain(FAKE_TOKEN);
+      expect(redacted).toContain(requestLine);
+      expect(redacted).toContain(referrerField);
+    }
+  );
+
+  it('finishes a 256 KB header with no slash in linear time', () => {
+    const header = 'a'.repeat(256 * 1024);
+    const line = `127.0.0.1 - - [24/Dec/2026:10:00:00 +0000] "GET /x?q=${header} HTTP/1.1" 200 1 "-" "${header}"`;
+
+    const started = performance.now();
+    const redacted = redactUrlCredentials(line);
+    const elapsedMs = performance.now() - started;
+
+    expect(redacted).toBe(line);
+    expect(elapsedMs).toBeLessThan(2000);
+  });
+
+  it('removes every credential in a whole access log line', () => {
+    const line = `127.0.0.1 - - [24/Dec/2026:10:00:00 +0000] "GET /api/users/magic/${FAKE_TOKEN} HTTP/1.1" 200 12 "https://2anki.net/auth/magic?token=${FAKE_TOKEN}" "Mozilla/5.0"`;
+
+    const redacted = redactUrlCredentials(line);
+
+    expect(redacted).not.toContain(FAKE_TOKEN);
+    expect(redacted).toContain(
+      '"GET /api/users/magic/<redacted> HTTP/1.1" 200'
+    );
+    expect(redacted).toContain(
+      '"https://2anki.net/auth/magic?token=<redacted>"'
+    );
+  });
+});

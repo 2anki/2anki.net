@@ -56,7 +56,22 @@ describe('makeErrorCaptureMiddleware on the native Notion connect URLs', () => {
     [
       'the Notion callback with a native state',
       `/api/notion/connect?code=abc&state=native:${NATIVE_SECRET}`,
-      '/api/notion/connect?code=abc&state=native:<redacted>',
+      '/api/notion/connect?code=<redacted>&state=native:<redacted>',
+    ],
+    [
+      'a magic link lookup',
+      `/api/users/magic/${NATIVE_SECRET}`,
+      '/api/users/magic/<redacted>',
+    ],
+    [
+      'a subscription claim link',
+      `/account/claim?token=${NATIVE_SECRET}&kind=pass`,
+      '/account/claim?token=<redacted>&kind=pass',
+    ],
+    [
+      'a shared deck lookup',
+      `/api/shares/${NATIVE_SECRET}/cards`,
+      '/api/shares/<redacted>/cards',
     ],
     [
       'the app asking for the link with its challenge',

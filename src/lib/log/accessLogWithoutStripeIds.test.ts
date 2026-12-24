@@ -2,9 +2,16 @@ import type { AddressInfo } from 'node:net';
 import express from 'express';
 import morgan from 'morgan';
 
-import { accessLogWithoutStripeIds } from './accessLogWithoutStripeIds';
+import {
+  accessLogWithoutStripeIds,
+  LOGGED_HEADER_MAX_LENGTH,
+} from './accessLogWithoutStripeIds';
 
-async function logRequest(path: string, referer: string): Promise<string> {
+async function logRequest(
+  path: string,
+  referer: string,
+  userAgent = 'vitest'
+): Promise<string> {
   const lines: string[] = [];
   const app = express();
   app.use(
@@ -20,7 +27,7 @@ async function logRequest(path: string, referer: string): Promise<string> {
   try {
     const { port } = server.address() as AddressInfo;
     const response = await fetch(`http://127.0.0.1:${port}${path}`, {
-      headers: { referer },
+      headers: { referer, 'user-agent': userAgent },
     });
     await response.text();
     await vi.waitFor(() => expect(lines).toHaveLength(1));
@@ -31,6 +38,19 @@ async function logRequest(path: string, referer: string): Promise<string> {
 }
 
 describe('accessLogWithoutStripeIds', () => {
+  it('caps a long referrer and user agent before writing the line', async () => {
+    const referer = `https://example.com/${'r'.repeat(6000)}`;
+    const userAgent = 'u'.repeat(6000);
+
+    const line = await logRequest('/api/upload/jobs', referer, userAgent);
+
+    expect(line).toContain(
+      `"${referer.slice(0, LOGGED_HEADER_MAX_LENGTH)}" "${userAgent.slice(0, LOGGED_HEADER_MAX_LENGTH)}"`
+    );
+    expect(line).not.toContain('r'.repeat(LOGGED_HEADER_MAX_LENGTH));
+    expect(line).toContain('"GET /api/upload/jobs HTTP/1.1" 404');
+  });
+
   it('writes the request line and referrer without the Checkout Session id', async () => {
     const line = await logRequest(
       '/api/checkout/receipt?session_id=cs_live_a1B2c3D4e5F6g7',
@@ -93,9 +113,33 @@ describe('accessLogWithoutStripeIds', () => {
     );
 
     expect(line).toContain(
-      '"GET /api/notion/connect?code=abc&state=native%3A<redacted> HTTP/1.1"'
+      '"GET /api/notion/connect?code=<redacted>&state=native%3A<redacted> HTTP/1.1"'
     );
     expect(line).not.toContain(state);
+  });
+
+  it('writes a magic link sign-in without its token in the path or the referrer', async () => {
+    const token = 'fAkE0tOkEn1aB2cD3eF4gH5iJ6kL7mN8oP9qR0sT';
+
+    const line = await logRequest(
+      `/api/users/magic/${token}`,
+      `https://2anki.net/auth/magic?token=${token}&redirect=%2Fupload`
+    );
+
+    expect(line).toContain('"GET /api/users/magic/<redacted> HTTP/1.1"');
+    expect(line).toContain(
+      '"https://2anki.net/auth/magic?token=<redacted>&redirect=%2Fupload"'
+    );
+    expect(line).not.toContain(token);
+  });
+
+  it('writes a password reset page without its token', async () => {
+    const token = 'fAkE0tOkEn1aB2cD3eF4gH5iJ6kL7mN8oP9qR0sT';
+
+    const line = await logRequest(`/users/r/${token}`, 'https://mail.example/');
+
+    expect(line).toContain('"GET /users/r/<redacted> HTTP/1.1"');
+    expect(line).not.toContain(token);
   });
 
   it("writes a connector deck download without the deck's id", async () => {
