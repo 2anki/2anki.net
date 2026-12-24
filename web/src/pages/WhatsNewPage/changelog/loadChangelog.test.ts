@@ -27,6 +27,18 @@ describe('changelog loader', () => {
     }
   });
 
+  it('lists the Google recoveries above the Google outage notice from the same day', () => {
+    const googleIds = changelog
+      .map((entry) => entry.id)
+      .filter((id) => id.startsWith('2026-12-24-google-'));
+
+    expect(googleIds).toEqual([
+      '2026-12-24-google-3-drive-back',
+      '2026-12-24-google-2-signin-back',
+      '2026-12-24-google-1-outage-notice',
+    ]);
+  });
+
   it('every entry has a valid date and type', () => {
     const validTypes = new Set(['feature', 'fix', 'style']);
     for (const entry of changelog) {
