@@ -11,6 +11,10 @@ import {
   RecordConnectorArrivalUseCase,
   type SessionResolver,
 } from '../usecases/mcp/RecordConnectorArrivalUseCase';
+import {
+  ReissueSessionCookieUseCase,
+  type SessionExpiryResolver,
+} from '../usecases/users/ReissueSessionCookieUseCase';
 
 const upload = multer({
   limits: { fileSize: 25 * 1024 * 1024 },
@@ -23,9 +27,11 @@ const contactUpload = multer({
 });
 
 const DefaultRouter = (
-  sessions: () => SessionResolver = sessionAuthService
+  sessions: () => SessionResolver & SessionExpiryResolver = sessionAuthService
 ) => {
-  const controller = new IndexController();
+  const controller = new IndexController(
+    new ReissueSessionCookieUseCase(sessions)
+  );
   const connectorArrival = new ConnectorArrivalController(
     () => new RecordConnectorArrivalUseCase(sessions())
   );
@@ -79,7 +85,7 @@ const DefaultRouter = (
     if (!isLoggedIn) {
       return;
     }
-    controller.getIndex(req, res);
+    return controller.getIndex(req, res);
   });
 
   /**
@@ -161,7 +167,7 @@ const DefaultRouter = (
     if (!isKnownAppRoute(req.path)) {
       res.status(404);
     }
-    controller.getIndex(req, res);
+    return controller.getIndex(req, res);
   });
 
   /**

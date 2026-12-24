@@ -27,6 +27,11 @@ vi.mock('../../data_layer', () => ({
 }));
 
 import IndexController from './IndexController';
+import { ReissueSessionCookieUseCase } from '../../usecases/users/ReissueSessionCookieUseCase';
+
+const noSessionLookup = new ReissueSessionCookieUseCase(() => ({
+  getSessionExpiry: async () => null,
+}));
 
 const VALID_MESSAGE = 'My deck came back empty after converting a Notion page.';
 
@@ -55,7 +60,7 @@ describe('IndexController.contactUs', () => {
   });
 
   it('sends a confirmation to the submitter on a valid submission', async () => {
-    const controller = new IndexController();
+    const controller = new IndexController(noSessionLookup);
     const res = buildRes();
 
     await controller.contactUs(
@@ -75,7 +80,7 @@ describe('IndexController.contactUs', () => {
   });
 
   it('skips the confirmation for an invalid email shape but still saves and returns 200', async () => {
-    const controller = new IndexController();
+    const controller = new IndexController(noSessionLookup);
     const res = buildRes();
 
     await controller.contactUs(
@@ -92,7 +97,7 @@ describe('IndexController.contactUs', () => {
 
   it('skips the confirmation when the same email submitted within the cooldown', async () => {
     mockCount.mockResolvedValue([{ count: 2 }]);
-    const controller = new IndexController();
+    const controller = new IndexController(noSessionLookup);
     const res = buildRes();
 
     await controller.contactUs(
@@ -106,7 +111,7 @@ describe('IndexController.contactUs', () => {
   });
 
   it('normalizes the recipient and the cooldown key to the same address', async () => {
-    const controller = new IndexController();
+    const controller = new IndexController(noSessionLookup);
     const res = buildRes();
 
     await controller.contactUs(
@@ -122,7 +127,7 @@ describe('IndexController.contactUs', () => {
   });
 
   it('skips the confirmation for an angle-bracket address SendGrid would re-parse', async () => {
-    const controller = new IndexController();
+    const controller = new IndexController(noSessionLookup);
     const res = buildRes();
 
     await controller.contactUs(
@@ -136,7 +141,7 @@ describe('IndexController.contactUs', () => {
   });
 
   it('skips the confirmation for a trivial message', async () => {
-    const controller = new IndexController();
+    const controller = new IndexController(noSessionLookup);
     const res = buildRes();
 
     await controller.contactUs(
@@ -153,7 +158,7 @@ describe('IndexController.contactUs', () => {
     mockSendContactConfirmationEmail.mockRejectedValue(
       new Error('sendgrid down')
     );
-    const controller = new IndexController();
+    const controller = new IndexController(noSessionLookup);
     const res = buildRes();
 
     await controller.contactUs(
@@ -167,7 +172,7 @@ describe('IndexController.contactUs', () => {
   });
 
   it('rejects a submission missing email or message with 400', async () => {
-    const controller = new IndexController();
+    const controller = new IndexController(noSessionLookup);
     const res = buildRes();
 
     await controller.contactUs(buildReq({ email: 'user@example.com' }), res);
@@ -177,7 +182,7 @@ describe('IndexController.contactUs', () => {
   });
 
   it('drops a submission with a filled honeypot: 200, no row, no email', async () => {
-    const controller = new IndexController();
+    const controller = new IndexController(noSessionLookup);
     const res = buildRes();
 
     await controller.contactUs(
@@ -198,7 +203,7 @@ describe('IndexController.contactUs', () => {
   });
 
   it('treats an empty honeypot field as human and saves the submission', async () => {
-    const controller = new IndexController();
+    const controller = new IndexController(noSessionLookup);
     const res = buildRes();
 
     await controller.contactUs(

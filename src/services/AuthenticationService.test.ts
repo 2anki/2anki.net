@@ -2101,3 +2101,63 @@ describe('isValidLogin', () => {
     expect(createService().isValidLogin(email, password)).toBe(expected);
   });
 });
+
+describe('getSessionExpiry', () => {
+  const OWNER = 7;
+  let database: Knex;
+  let service: AuthenticationService;
+
+  async function storeSession(token: string) {
+    await database('access_tokens').insert({ owner: OWNER, token });
+  }
+
+  beforeEach(async () => {
+    database = knex({
+      client: 'better-sqlite3',
+      connection: { filename: ':memory:' },
+      useNullAsDefault: true,
+    });
+    await database.schema.createTable('access_tokens', (t) => {
+      t.integer('owner').notNullable().index();
+      t.text('token').notNullable().index();
+      t.timestamp('created_at').defaultTo(database.fn.now());
+    });
+    service = new AuthenticationService(
+      new TokenRepository(database),
+      new UsersRepository(database)
+    );
+  });
+
+  afterEach(async () => {
+    await database.destroy();
+  });
+
+  it('returns the expiry the live token already carries', async () => {
+    const exp = Math.floor(Date.now() / 1000) + 3600;
+    const token = jwt.sign({ userId: OWNER, exp }, SECRET);
+    await storeSession(token);
+
+    await expect(service.getSessionExpiry(token)).resolves.toEqual(
+      new Date(exp * 1000)
+    );
+  });
+
+  it('returns null for a stored token with no numeric expiry', async () => {
+    const token = jwt.sign({ userId: OWNER }, SECRET);
+    await storeSession(token);
+
+    await expect(service.getSessionExpiry(token)).resolves.toBeNull();
+  });
+
+  it('returns null for an invalid token', async () => {
+    await storeSession('not-a-jwt');
+
+    await expect(service.getSessionExpiry('not-a-jwt')).resolves.toBeNull();
+  });
+
+  it('returns null for a valid token whose session was signed out', async () => {
+    const token = jwt.sign({ userId: OWNER }, SECRET, { expiresIn: '1h' });
+
+    await expect(service.getSessionExpiry(token)).resolves.toBeNull();
+  });
+});

@@ -3,6 +3,12 @@ import { getDatabase } from '../../data_layer';
 import { sendIndex } from './sendIndex';
 import { consentRegionForRequest } from '../../lib/http/consentRegion';
 import { hasSessionCookie } from '../../lib/http/sessionHint';
+import { reissuedSessionCookieOptions } from '../../shared/session';
+import type { ReissueSessionCookieUseCase } from '../../usecases/users/ReissueSessionCookieUseCase';
+import {
+  INDEX_HTML_CACHE_CONTROL,
+  PRIVATE_INDEX_HTML_CACHE_CONTROL,
+} from '../../lib/mountWebBuild';
 import { getDefaultEmailService } from '../../services/EmailService/EmailService';
 import {
   shouldSendContactAck,
@@ -15,13 +21,33 @@ import {
 } from '../../lib/email/isHoneypotTripped';
 
 class IndexController {
-  public getIndex(request: express.Request, response: express.Response) {
+  constructor(private readonly sessionCookie: ReissueSessionCookieUseCase) {}
+
+  public async getIndex(request: express.Request, response: express.Response) {
+    const reissued = await this.reissueSessionCookie(request, response);
     sendIndex(
       response,
       request.path,
       consentRegionForRequest(request),
-      hasSessionCookie(request)
+      hasSessionCookie(request),
+      reissued ? PRIVATE_INDEX_HTML_CACHE_CONTROL : INDEX_HTML_CACHE_CONTROL
     );
+  }
+
+  private async reissueSessionCookie(
+    request: express.Request,
+    response: express.Response
+  ): Promise<boolean> {
+    if (!hasSessionCookie(request)) {
+      return false;
+    }
+    const token: string = request.cookies.token;
+    const expires = await this.sessionCookie.execute(token);
+    if (expires == null) {
+      return false;
+    }
+    response.cookie('token', token, reissuedSessionCookieOptions(expires));
+    return true;
   }
 
   async contactUs(req: express.Request, res: express.Response) {

@@ -9,6 +9,10 @@ import type { AddressInfo } from 'node:net';
 import { mountWebBuild } from '../lib/mountWebBuild';
 import { isKnownAppRoute } from './knownRoutes';
 import IndexController from '../controllers/IndexController/IndexController';
+import {
+  ReissueSessionCookieUseCase,
+  type SessionExpiryResolver,
+} from '../usecases/users/ReissueSessionCookieUseCase';
 import { track } from '../services/events/track';
 import type { SessionResolver } from '../usecases/mcp/RecordConnectorArrivalUseCase';
 
@@ -56,7 +60,8 @@ const BROWSER_NAVIGATION = {
 const BROWSER =
   'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36';
 
-const sessions: SessionResolver = {
+const sessions: SessionResolver & SessionExpiryResolver = {
+  getSessionExpiry: vi.fn(async () => null),
   getUserFrom: vi.fn(async (token: string) =>
     token === VALID_SESSION
       ? ({ id: 42, owner: 42 } as Awaited<
@@ -67,7 +72,9 @@ const sessions: SessionResolver = {
 };
 
 function mainCatchAll(): express.Router {
-  const controller = new IndexController();
+  const controller = new IndexController(
+    new ReissueSessionCookieUseCase(() => sessions)
+  );
   const router = express.Router();
   router.get(/^\/(?!api).*/, (req, res) => {
     if (!isKnownAppRoute(req.path)) {

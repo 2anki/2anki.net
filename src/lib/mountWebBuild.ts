@@ -2,6 +2,7 @@ import express from 'express';
 import path from 'path';
 
 export const INDEX_HTML_CACHE_CONTROL = 'no-cache, must-revalidate';
+export const PRIVATE_INDEX_HTML_CACHE_CONTROL = `private, ${INDEX_HTML_CACHE_CONTROL}`;
 
 const SHELL_PATHS = new Set(['/', '/index.html']);
 

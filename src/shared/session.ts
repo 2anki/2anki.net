@@ -22,3 +22,8 @@ export function clearSessionCookieOptions(): CookieOptions {
   const { maxAge: _maxAge, ...options } = sessionCookieOptions();
   return options;
 }
+
+export function reissuedSessionCookieOptions(expires: Date): CookieOptions {
+  const { maxAge: _maxAge, ...options } = sessionCookieOptions();
+  return { ...options, expires };
+}
