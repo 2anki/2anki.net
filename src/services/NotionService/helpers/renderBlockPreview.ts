@@ -96,6 +96,13 @@ function fileOrExternalUrl(
   return block.external.url;
 }
 
+function blockLink(label: string, url: string): string {
+  const text = `${label}${escapeHtml(url)}`;
+  const href = safeLinkHref(url);
+  if (href == null) return `<p>${text}</p>`;
+  return `<p><a href="${escapeHtml(href)}" target="_blank" rel="noreferrer">${text}</a></p>`;
+}
+
 export function renderBlockPreview(block: BlockObjectResponse): string {
   if (isExpandable(block)) return '';
   switch (block.type) {
@@ -139,7 +146,7 @@ export function renderBlockPreview(block: BlockObjectResponse): string {
       }</figure>`;
     }
     case 'bookmark':
-      return `<p><a href="${escapeHtml(block.bookmark.url)}" target="_blank" rel="noreferrer">${escapeHtml(block.bookmark.url)}</a></p>`;
+      return blockLink('', block.bookmark.url);
     case 'equation':
       return `<p><code>${escapeHtml(block.equation.expression)}</code></p>`;
     case 'child_page':
@@ -155,27 +162,27 @@ export function renderBlockPreview(block: BlockObjectResponse): string {
     case 'embed': {
       const url = block.embed.url;
       if (!url) return '';
-      return `<p><a href="${escapeHtml(url)}" target="_blank" rel="noreferrer">Embed: ${escapeHtml(url)}</a></p>`;
+      return blockLink('Embed: ', url);
     }
     case 'video': {
       const url = fileOrExternalUrl(block.video);
       if (!url) return '';
-      return `<p><a href="${escapeHtml(url)}" target="_blank" rel="noreferrer">Video: ${escapeHtml(url)}</a></p>`;
+      return blockLink('Video: ', url);
     }
     case 'pdf': {
       const url = fileOrExternalUrl(block.pdf);
       if (!url) return '';
-      return `<p><a href="${escapeHtml(url)}" target="_blank" rel="noreferrer">PDF: ${escapeHtml(url)}</a></p>`;
+      return blockLink('PDF: ', url);
     }
     case 'audio': {
       const url = fileOrExternalUrl(block.audio);
       if (!url) return '';
-      return `<p><a href="${escapeHtml(url)}" target="_blank" rel="noreferrer">Audio: ${escapeHtml(url)}</a></p>`;
+      return blockLink('Audio: ', url);
     }
     case 'file': {
       const url = fileOrExternalUrl(block.file);
       if (!url) return '';
-      return `<p><a href="${escapeHtml(url)}" target="_blank" rel="noreferrer">File: ${escapeHtml(url)}</a></p>`;
+      return blockLink('File: ', url);
     }
     case 'link_to_page': {
       const linked = block.link_to_page;
@@ -188,7 +195,7 @@ export function renderBlockPreview(block: BlockObjectResponse): string {
     case 'link_preview': {
       const url = block.link_preview.url;
       if (!url) return '';
-      return `<p><a href="${escapeHtml(url)}" target="_blank" rel="noreferrer">Link preview: ${escapeHtml(url)}</a></p>`;
+      return blockLink('Link preview: ', url);
     }
     case 'breadcrumb':
       return '<p><em>(breadcrumb)</em></p>';
