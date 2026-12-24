@@ -150,7 +150,7 @@ describe('MagicLinkPage', () => {
       vi.stubGlobal('location', { href: '' });
       mockValidateMagicToken.mockResolvedValue(answer(428, CONFIRM_LOGIN));
       mockConfirmMagicLink.mockResolvedValue(
-        answer(200, { token: 'jwt-tok', redirect: '/upload' })
+        answer(200, { redirect: '/upload' })
       );
       renderMagicLinkPage('?token=abc123&redirect=/upload');
 
@@ -235,7 +235,7 @@ describe('MagicLinkPage', () => {
       mockValidateMagicToken.mockResolvedValue(answer(428, CONFIRM_LOGIN));
       mockConfirmMagicLink
         .mockResolvedValueOnce(answer(429, {}))
-        .mockResolvedValueOnce(answer(200, { token: 'jwt-tok' }));
+        .mockResolvedValueOnce(answer(200, {}));
       renderMagicLinkPage('?token=abc123');
 
       fireEvent.click(await screen.findByRole('button', { name: 'Sign in' }));
@@ -448,7 +448,7 @@ describe('MagicLinkPage', () => {
       vi.stubGlobal('location', { href: '' });
       mockValidateMagicToken
         .mockResolvedValueOnce(answer(500, {}))
-        .mockResolvedValueOnce(answer(200, { token: 'jwt-tok' }));
+        .mockResolvedValueOnce(answer(200, {}));
       renderMagicLinkPage('?token=abc123');
 
       fireEvent.click(await screen.findByRole('button', { name: 'Try again' }));
@@ -467,7 +467,7 @@ describe('MagicLinkPage', () => {
   it('leaves the session to the HttpOnly cookie the server set, never copying the token into a page-readable one', async () => {
     vi.stubGlobal('location', { href: '' });
     mockValidateMagicToken.mockResolvedValue(
-      answer(200, { token: 'jwt-tok', redirect: '/upload' })
+      answer(200, { redirect: '/upload' })
     );
     try {
       renderMagicLinkPage('?token=abc123');
@@ -485,7 +485,7 @@ describe('MagicLinkPage', () => {
     vi.stubGlobal('location', { href: '' });
     mockValidateMagicToken.mockResolvedValue({
       ok: true,
-      json: () => Promise.resolve({ token: 'jwt-tok', redirect: '/upload' }),
+      json: () => Promise.resolve({ redirect: '/upload' }),
     });
     renderMagicLinkPage('?token=abc123&redirect=/upload');
 
@@ -499,7 +499,7 @@ describe('MagicLinkPage', () => {
     vi.stubGlobal('location', { href: '' });
     mockValidateMagicToken.mockResolvedValue({
       ok: true,
-      json: () => Promise.resolve({ token: 'jwt-tok' }),
+      json: () => Promise.resolve({}),
     });
     renderMagicLinkPage('?token=abc123');
 
@@ -512,8 +512,7 @@ describe('MagicLinkPage', () => {
     vi.stubGlobal('location', { href: '' });
     mockValidateMagicToken.mockResolvedValue({
       ok: true,
-      json: () =>
-        Promise.resolve({ token: 'jwt-tok', redirect: 'https://evil.example' }),
+      json: () => Promise.resolve({ redirect: 'https://evil.example' }),
     });
     renderMagicLinkPage('?token=abc123&redirect=https://evil.example');
 
@@ -526,7 +525,7 @@ describe('MagicLinkPage', () => {
     vi.stubGlobal('location', { href: '' });
     mockValidateMagicToken.mockResolvedValue({
       ok: true,
-      json: () => Promise.resolve({ token: 'jwt-tok' }),
+      json: () => Promise.resolve({}),
     });
     renderMagicLinkPage('?token=abc123&redirect=//evil.example');
 
@@ -537,7 +536,7 @@ describe('MagicLinkPage', () => {
 
   it('opens the link once even when effects run twice in strict mode', async () => {
     vi.stubGlobal('location', { href: '' });
-    mockValidateMagicToken.mockResolvedValue(answer(200, { token: 'jwt-tok' }));
+    mockValidateMagicToken.mockResolvedValue(answer(200, {}));
     render(
       <StrictMode>
         <CookiesProvider>

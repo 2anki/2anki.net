@@ -158,9 +158,9 @@ describe('AppShell logout', () => {
     fireEvent.click(screen.getByRole('button', { name: /^Account menu/ }));
     fireEvent.click(screen.getByRole('link', { name: /log out/i }));
 
-    expect(
-      await screen.findByText("Couldn't log you out.")
-    ).toBeInTheDocument();
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      "Couldn't log you out."
+    );
   });
 });
 

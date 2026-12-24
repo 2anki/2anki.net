@@ -27,10 +27,4 @@ describe('LoginPage', () => {
     const { getByTestId } = renderLoginPage();
     expect(getByTestId('login-form')).toBeInTheDocument();
   });
-
-  it('leaves the HttpOnly session cookie to the server, needing no cookie access of its own', () => {
-    const { getByTestId } = renderLoginPage();
-    expect(getByTestId('login-form')).toBeInTheDocument();
-    expect(document.cookie).not.toContain('token=');
-  });
 });

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { get2ankiApi } from '../../../lib/backend/get2ankiApi';
 import { ErrorPresenter } from '../../../components/errors/ErrorPresenter';
@@ -9,6 +9,13 @@ export function LogOutEverywhere() {
   const [isConfirming, setIsConfirming] = useState(false);
   const [isWorking, setIsWorking] = useState(false);
   const [failure, setFailure] = useState<unknown>(null);
+  const confirmButton = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (failure != null && !isWorking) {
+      confirmButton.current?.focus();
+    }
+  }, [failure, isWorking]);
 
   const revokeAll = async () => {
     setIsWorking(true);
@@ -31,6 +38,7 @@ export function LogOutEverywhere() {
       {isConfirming ? (
         <div className={styles.buttonRow}>
           <button
+            ref={confirmButton}
             type="button"
             className={styles.sessionsButton}
             onClick={revokeAll}

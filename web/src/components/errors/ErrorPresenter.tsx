@@ -23,7 +23,7 @@ export function ErrorPresenter({
   const { title, detail, actionLink } = classifyError(error);
 
   return (
-    <article className={styles.alertInfo}>
+    <article className={styles.alertInfo} role="alert">
       <div className={styles.modalBody}>
         <p>
           <strong>{title}</strong>

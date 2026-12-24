@@ -1,5 +1,7 @@
 import { vi, type Mock } from 'vitest';
 import express from 'express';
+import cookieParser from 'cookie-parser';
+import type { AddressInfo } from 'node:net';
 
 import RequireAuthentication, {
   RequireAuthenticationOrLogin,
@@ -150,5 +152,51 @@ describe('RequireAuthentication', () => {
     expect(res.redirect).not.toHaveBeenCalled();
     expect(res.statusCode).toBe(401);
     expect(res.body).toEqual({ message: 'Authentication required' });
+  });
+});
+
+describe('RequireAuthentication over HTTP', () => {
+  const requestProtected = async (headers: Record<string, string>) => {
+    const app = express();
+    app.use(cookieParser());
+    app.get('/protected', RequireAuthentication, (_req, res) => {
+      res.status(200).json({ ok: true });
+    });
+    const server = app.listen(0);
+    await new Promise<void>((resolve) => server.once('listening', resolve));
+    try {
+      const { port } = server.address() as AddressInfo;
+      return await fetch(`http://127.0.0.1:${port}/protected`, { headers });
+    } finally {
+      await new Promise<void>((resolve) => server.close(() => resolve()));
+    }
+  };
+
+  it('clears a session cookie that no longer signs anyone in', async () => {
+    const response = await requestProtected({ cookie: 'token=revoked-jwt' });
+
+    expect(response.status).toBe(401);
+    const setCookie = response.headers.get('set-cookie') ?? '';
+    expect(setCookie).toMatch(/^token=;/);
+    expect(setCookie).toMatch(/HttpOnly/i);
+    expect(setCookie).toMatch(/SameSite=Lax/i);
+    expect(setCookie).toMatch(/Expires=Thu, 01 Jan 1970/);
+  });
+
+  it('sets no cookie on a 401 for a Bearer-token caller', async () => {
+    const response = await requestProtected({
+      authorization: 'Bearer some-api-token',
+    });
+
+    expect(response.status).toBe(401);
+    expect(response.headers.get('set-cookie')).toBeNull();
+  });
+
+  it('keeps the cookie of a signed-in request', async () => {
+    signIn(42);
+    const response = await requestProtected({ cookie: 'token=live-jwt' });
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get('set-cookie')).toBeNull();
   });
 });

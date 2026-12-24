@@ -601,9 +601,9 @@ describe('opening a magic link in the browser that requested it', () => {
     const body = await res.json();
 
     expect(res.status).toBe(200);
-    expect(body).toEqual({ token: expect.any(String) });
+    expect(body).toEqual({});
     expect(cookieNames(res).sort()).toEqual([BINDING, 'token']);
-    expect(browser.get('token')).toBe(body.token);
+    expect(browser.get('token')).toEqual(expect.any(String));
     expect(browser.get(BINDING)).toBeUndefined();
     expect(await usedAt(token)).not.toBeNull();
     expect(await sessionRows(userId)).toBe(1);
@@ -619,7 +619,7 @@ describe('opening a magic link in the browser that requested it', () => {
     const res = await openLink(browser, token);
 
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ token: expect.any(String) });
+    expect(await res.json()).toEqual({});
     expect(await sessionRows(newUser.id)).toBe(1);
   });
 
@@ -632,7 +632,6 @@ describe('opening a magic link in the browser that requested it', () => {
     const res = await openLink(browser, token);
 
     expect(await res.json()).toEqual({
-      token: expect.any(String),
       redirect: AUTHORIZE_URL,
     });
   });
@@ -646,7 +645,6 @@ describe('opening a magic link in the browser that requested it', () => {
     });
 
     expect(await res.json()).toEqual({
-      token: expect.any(String),
       redirect: '/pricing?ref=mcp',
     });
   });
@@ -704,7 +702,7 @@ describe('in production', () => {
     const res = await openLink(browser, token);
 
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ token: expect.any(String) });
+    expect(await res.json()).toEqual({});
     expect(browser.get(HOST_BINDING)).toBeUndefined();
   });
 
@@ -801,7 +799,7 @@ describe('confirming a magic link', () => {
     const firstBody = await first.json();
 
     expect(first.status).toBe(200);
-    expect(firstBody).toEqual({ token: expect.any(String) });
+    expect(firstBody).toEqual({});
     expect(cookieNames(first)).toEqual(['token']);
     expect(await usedAt(token)).not.toBeNull();
 
@@ -820,7 +818,6 @@ describe('confirming a magic link', () => {
     const res = await confirm(new Browser(), { token, redirect: '/upload' });
 
     expect(await res.json()).toEqual({
-      token: expect.any(String),
       redirect: '/upload',
     });
   });
@@ -834,7 +831,6 @@ describe('confirming a magic link', () => {
     const res = await confirm(connector, { token });
 
     expect(await res.json()).toEqual({
-      token: expect.any(String),
       redirect: AUTHORIZE_URL,
     });
     expect(connector.get('mcp_login_return')).toBeUndefined();
@@ -981,7 +977,7 @@ describe('HEAD requests and prefetches', () => {
 
     const res = await openLink(requester, token);
 
-    expect(await res.json()).toEqual({ token: expect.any(String) });
+    expect(await res.json()).toEqual({});
   });
 });
 
@@ -1170,9 +1166,9 @@ describe('what the magic-link log records', () => {
     const confirmed = await confirm(new Browser(), { token: other });
 
     expect(opened.status).toBe(200);
-    expect(await opened.json()).toEqual({ token: expect.any(String) });
+    expect(await opened.json()).toEqual({});
     expect(confirmed.status).toBe(200);
-    expect(await confirmed.json()).toEqual({ token: expect.any(String) });
+    expect(await confirmed.json()).toEqual({});
     expect(await sessionRows(userId)).toBe(2);
   });
 

@@ -45,6 +45,7 @@ vi.mock('../data_layer/EmailChangeTokenRepository', () => ({
 
 import UsersController from './UsersControllers';
 import hmacToken from '../lib/misc/hmacToken';
+import { clearSessionCookieOptions } from '../shared/session';
 import type AuthenticationService from '../services/AuthenticationService';
 import type UsersService from '../services/UsersService';
 import type { IEmailService } from '../services/EmailService/EmailService';
@@ -204,7 +205,10 @@ describe('UsersController.confirmEmailChange', () => {
     const res = buildRes();
     await controller.confirmEmailChange(asReq({ token: 'good-token' }), res);
     expect(res.status).toHaveBeenCalledWith(200);
-    expect(res.clearCookie).toHaveBeenCalledWith('token');
+    expect(res.clearCookie).toHaveBeenCalledWith(
+      'token',
+      clearSessionCookieOptions()
+    );
     expect(authService.logOutEverywhere).toHaveBeenCalledWith(7);
   });
 

@@ -58,9 +58,9 @@ describe('LogOutEverywhere', () => {
       );
       fireEvent.click(screen.getByRole('button', { name: 'Confirm' }));
 
-      expect(
-        await screen.findByText("Couldn't log out your other sessions.")
-      ).toBeInTheDocument();
+      expect(await screen.findByRole('alert')).toHaveTextContent(
+        "Couldn't log out your other sessions."
+      );
       expect(
         screen.getByText(
           'Other devices may still be signed in. Sign in again, then repeat Log out everywhere.'
@@ -69,4 +69,15 @@ describe('LogOutEverywhere', () => {
       expect(screen.getByRole('button', { name: 'Confirm' })).toBeEnabled();
     }
   );
+
+  it('moves focus back to Confirm after a failed attempt', async () => {
+    logoutEverywhere.mockRejectedValue(new SignOutEverywhereFailedError(500));
+    render(<LogOutEverywhere />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Log out everywhere' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm' }));
+
+    await screen.findByRole('alert');
+    expect(screen.getByRole('button', { name: 'Confirm' })).toHaveFocus();
+  });
 });

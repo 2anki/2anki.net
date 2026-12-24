@@ -94,7 +94,6 @@ test.describe('Magic link for a Google-linked account', () => {
         status: 200,
         contentType: 'application/json',
         body: JSON.stringify({
-          token: MOCK_SESSION_TOKEN,
           purpose: 'login',
           redirect: '/notion',
         }),

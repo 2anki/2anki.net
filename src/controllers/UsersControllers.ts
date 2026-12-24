@@ -255,6 +255,7 @@ class UsersController {
       return;
     }
 
+    // Cleared before the delete on purpose: the browser ends signed out even if the delete fails.
     res.clearCookie('token', clearSessionCookieOptions());
     try {
       await this.authService.logOut(token);
@@ -439,7 +440,7 @@ class UsersController {
           await this.authService.persistToken(token, newUser.id.toString());
           await this.userService.updateLastLoginAt(newUser.id.toString());
           res.cookie('token', token, sessionCookieOptions());
-          return res.status(200).json({ token });
+          return res.status(200).json({ message: 'ok' });
         }
       }
       res.status(200).json({ message: 'ok' });
@@ -691,7 +692,7 @@ class UsersController {
     const outcome = await useCase.execute(rawToken);
 
     if (outcome.ok) {
-      res.clearCookie('token');
+      res.clearCookie('token', clearSessionCookieOptions());
       return res.status(200).json({ message: 'Email updated.' });
     }
 
@@ -763,7 +764,7 @@ class UsersController {
       await this.#revokeAppleTokenForOwner(user.id);
 
       await this.userService.deleteUser(owner);
-      res.clearCookie('token');
+      res.clearCookie('token', clearSessionCookieOptions());
       res.status(200).json({});
     } catch (error) {
       console.info('Delete account failed');
@@ -848,7 +849,7 @@ class UsersController {
       res.redirect(getRedirect(req));
     } else {
       if (hasSessionCookie(req)) {
-        res.clearCookie('token');
+        res.clearCookie('token', clearSessionCookieOptions());
       }
       rememberLoginReturn(req, res);
       sendIndex(res, '', consentRegionForRequest(req));
@@ -1877,10 +1878,7 @@ class UsersController {
       res.cookie('token', jwtToken, sessionCookieOptions());
       const mcpReturn = takeMcpLoginReturn(req, res);
       const redirect = sanitizeRelativeRedirect(options.redirect) ?? mcpReturn;
-      if (redirect != null) {
-        return res.status(200).json({ token: jwtToken, redirect });
-      }
-      return res.status(200).json({ token: jwtToken });
+      return res.status(200).json(redirect == null ? {} : { redirect });
     }
 
     if (result.purpose === 'password_reset') {
