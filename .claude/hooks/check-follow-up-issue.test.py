@@ -103,8 +103,9 @@ class TestPrivateRepo(unittest.TestCase):
             f"gh issue create {TITLE} --repo=Laer-Smart/follow-ups --body-file b.md",
             f'gh issue create -R "laer-smart/Follow-Ups" {TITLE}',
             f"gh issue create --repo https://github.com/Laer-Smart/follow-ups {TITLE}",
-            f"gh issue create \\\n  {PRIVATE} \\\n  {TITLE}",
             f"gh issue create -wRLaer-Smart/follow-ups {TITLE}",
+            f"gh issue create {PRIVATE} --title 'Needs you: x' --body 'line one\nline two'",
+            f"gh issue create {PRIVATE} --title 'Needs you: Ankify — oppfølging' --body-file b.md",
             f"gh issue create {TITLE} -l review -b x {PRIVATE}",
         ]:
             with self.subTest(command=command):
@@ -144,6 +145,13 @@ class TestPrivateRepo(unittest.TestCase):
             f"gh issue create {PRIVATE} -t 'Needs you: x' -b *",
             f"gh issue create {PRIVATE} -t 'Needs you: x' -b ~/-R2anki",
             f"gh issue create {PRIVATE} -t 'Needs you: x' -b \"`gh issue new -R 2anki/server -t 'Needs you: y'`\"",
+            f"gh issue create {PRIVATE} -t 'Needs you: x' -by\\\n-b -R2anki/server",
+            f"gh issue create {PRIVATE} -t 'Needs you: x' -b y -l a\\\n-b -R2anki/server",
+            f"gh issue create {PRIVATE} -t 'Needs you: x' -by\r-b -R2anki/server",
+            f"gh issue create {PRIVATE} -t 'Needs you: x' -by\t-b -R2anki/server",
+            f"gh issue create {PRIVATE} -t 'Needs you: x' -b y #-R2anki/server",
+            f"gh issue create \\\n  {PRIVATE} \\\n  {TITLE}",
+            f"gh issue create {PRIVATE} --title 'Needs you: approve plan?' --body-file b.md",
             "gh api repos/2anki/server/issues?x=1 -f title='Needs you: x' -t repos/Laer-Smart/follow-ups/issues",
         ]:
             with self.subTest(command=command):
