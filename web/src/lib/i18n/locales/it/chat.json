@@ -56,6 +56,7 @@
     "totalSize": "In totale sono {{size}}. Un messaggio può contenere fino a 25 MB tra tutti i file.",
     "send": "Non siamo riusciti a inviare questo messaggio. Riprova.",
     "conversationGone": "Questa conversazione non c'è più. Iniziane una nuova.",
+    "attachmentUnreadable": "Impossibile leggere un file Word allegato. Riprova, oppure allegalo come PDF.",
     "rebuild": "Non siamo riusciti a ricreare le tue carte. Riprova.",
     "regenerateAttachments": "La rigenerazione non può riutilizzare i file allegati: gli allegati vengono conservati per 90 giorni. Allega di nuovo il file e invia un nuovo messaggio.",
     "addTags": "Non siamo riusciti ad aggiungere i tag. Riprova.",

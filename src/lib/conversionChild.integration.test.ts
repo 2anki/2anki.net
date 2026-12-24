@@ -7,6 +7,8 @@ import {
   ForkFn,
   PooledChild,
   ProcessPoolDeps,
+  buildChildEnv,
+  resolveConversionChildEntry,
 } from './conversionProcessPool';
 import {
   ConversionChildCrashedError,
@@ -14,6 +16,17 @@ import {
   isConversionOutOfMemoryError,
 } from './workerTermination';
 import { NotionTokenCooldowns } from '../services/NotionService/helpers/notionTokenCooldown';
+import { CHAT_DOCX_RUN_LIMIT_MS } from './conversionPool';
+import {
+  TEXT_AFTER_THE_PICTURE,
+  wordDocumentWithPicture,
+} from '../test/fakes/wordDocumentWithPicture';
+import {
+  wordDocumentInflatingPastItsDeclaredSize,
+  wordDocumentWithEntryNamed,
+  wordDocumentWithText,
+} from '../test/fakes/chatWordDocuments';
+import { MAX_REQUEST_PARSE_CHARS } from '../usecases/chat/chatAttachmentLimits';
 
 vi.setConfig({ testTimeout: 60_000 });
 
@@ -251,5 +264,72 @@ describe('Notion 429 holds across conversion children (real fork)', () => {
     const answers = await remainingInEachChild('untouched-token');
 
     expect(answers.map((answer) => answer.remainingMs)).toEqual([0, 0]);
+  });
+});
+
+describe('chat Word conversion in the real conversion child entry', () => {
+  const MB = 1024 * 1024;
+  const chatLane = { kind: 'chat-docx' as const, owner: 'owner-a' };
+  const entry = resolveConversionChildEntry(
+    path.join(__dirname, 'conversionPool.ts')
+  );
+  const pool = makeRealPool(1, [], {
+    childModulePath: entry.filename,
+    childExecArgv: entry.execArgv,
+    childEnv: buildChildEnv(process.env),
+  });
+
+  const convert = (data: Buffer, rssHeadroomBytes = 512 * MB) =>
+    pool.runTask(
+      {
+        type: 'docx-html',
+        data,
+        maxHtmlChars: MAX_REQUEST_PARSE_CHARS,
+        rssHeadroomBytes,
+      },
+      undefined,
+      chatLane,
+      CHAT_DOCX_RUN_LIMIT_MS
+    );
+
+  beforeAll(() => pool.start());
+  afterAll(() => pool.shutdown(5_000));
+
+  it('answers the HTML of a Word document from the child the pool forks in production', async () => {
+    const html = await convert(wordDocumentWithPicture(1024 * 1024));
+
+    expect(html).toBe(`<p><img src="" /></p><p>${TEXT_AFTER_THE_PICTURE}</p>`);
+  });
+
+  it('reads a Word document that holds an entry named __proto__', async () => {
+    const html = await convert(
+      wordDocumentWithEntryNamed('__proto__', 'Text beside the odd entry')
+    );
+
+    expect(html).toBe('<p>Text beside the odd entry</p>');
+  });
+
+  it('kills the child when a Word body inflates past its declared size and the headroom', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const bomb = wordDocumentInflatingPastItsDeclaredSize(256 * MB);
+    expect(bomb.length).toBeLessThan(2 * MB);
+
+    await expect(convert(bomb, 32 * MB)).rejects.toBeInstanceOf(
+      ConversionChildCrashedError
+    );
+  });
+
+  it('sends back no more HTML than the request parse cap', async () => {
+    const html = await convert(
+      wordDocumentWithText('b'.repeat(MAX_REQUEST_PARSE_CHARS + 1_000))
+    );
+
+    expect(html).toHaveLength(MAX_REQUEST_PARSE_CHARS);
+  });
+
+  it('converts a normal Word document again after a child was killed', async () => {
+    const html = await convert(wordDocumentWithText('Kinetics notes'));
+
+    expect(html).toBe('<p>Kinetics notes</p>');
   });
 });

@@ -56,6 +56,7 @@
     "totalSize": "That's {{size}} total. A message can carry up to 25 MB across all files.",
     "send": "Couldn't send this message. Try again.",
     "conversationGone": "This conversation is gone. Start a new one.",
+    "attachmentUnreadable": "Couldn't read an attached Word file. Try again, or attach it as a PDF.",
     "rebuild": "Couldn't rebuild your cards. Try again.",
     "regenerateAttachments": "Regenerate can't reuse attached files: attachments are kept for 90 days. Re-attach the file and send a new message.",
     "addTags": "Couldn't add tags. Try again.",

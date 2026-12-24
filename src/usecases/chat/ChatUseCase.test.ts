@@ -1,4 +1,4 @@
-import { vi, type Mock, type MockedFunction } from 'vitest';
+import { onTestFinished, vi, type Mock } from 'vitest';
 import { zipSync, strToU8 } from 'fflate';
 import {
   ChatUseCase,
@@ -13,13 +13,6 @@ import { InMemoryChatMessagesRepository } from '../../data_layer/ChatMessagesRep
 import { InMemoryConversationsRepository } from '../../data_layer/ConversationsRepository';
 import { InMemoryChatAttachmentsRepository } from '../../data_layer/ChatAttachmentsRepository';
 
-vi.mock(
-  '../../infrastracture/adapters/fileConversion/convertDocxToHTML',
-  () => ({
-    convertDocxToHTML: vi.fn(),
-  })
-);
-
 vi.mock('../../lib/claude/aiSpendGuard', async () => {
   const actual = await vi.importActual<
     typeof import('../../lib/claude/aiSpendGuard')
@@ -32,7 +25,10 @@ vi.mock('../../lib/claude/aiSpendGuard', async () => {
   };
 });
 
-import { convertDocxToHTML } from '../../infrastracture/adapters/fileConversion/convertDocxToHTML';
+import { ConversionProcessPool } from '../../lib/conversionProcessPool';
+import { resetConversionPoolForTesting } from '../../lib/conversionPool';
+import { ConversionChildCrashedError } from '../../lib/workerTermination';
+import { ChatAttachmentUnreadableError } from './extractAttachmentText';
 import {
   withAiBudget,
   AiCreditsExhaustedError,
@@ -43,10 +39,6 @@ const runCallbackImpl = (
   _userId: number | null | undefined,
   run: () => Promise<unknown>
 ) => run();
-
-const mockedConvertDocx = convertDocxToHTML as MockedFunction<
-  typeof convertDocxToHTML
->;
 
 const ZIP_MIME = 'application/zip';
 const DOCX_MIME =
@@ -664,10 +656,6 @@ describe('ChatUseCase', () => {
   });
 
   describe('text-extractable attachments', () => {
-    beforeEach(() => {
-      mockedConvertDocx.mockReset();
-    });
-
     it('injects markdown attachment text into the prompt', async () => {
       const { anthropic, useCase } = buildUseCase('answer');
 
@@ -740,9 +728,16 @@ describe('ChatUseCase', () => {
     });
 
     it('injects .docx attachment text into the prompt', async () => {
-      mockedConvertDocx.mockResolvedValue(
+      vi.spyOn(ConversionProcessPool.prototype, 'start').mockImplementation(
+        () => undefined
+      );
+      vi.spyOn(ConversionProcessPool.prototype, 'runTask').mockResolvedValue(
         '<h1>Kinetics</h1><p>Rate of reaction.</p>'
       );
+      onTestFinished(() => {
+        vi.restoreAllMocks();
+        resetConversionPoolForTesting();
+      });
       const { anthropic, useCase } = buildUseCase('answer');
 
       await useCase.execute({
@@ -752,7 +747,7 @@ describe('ChatUseCase', () => {
         attachments: [
           {
             mimeType: DOCX_MIME,
-            data: Buffer.from([0x50, 0x4b, 0x03, 0x04]),
+            data: notionZip({ 'word/document.xml': '<w:document/>' }),
             fileName: 'chem.docx',
           },
         ],
@@ -761,6 +756,50 @@ describe('ChatUseCase', () => {
       const prompt = lastUserText(anthropic.messages.stream);
       expect(prompt).toContain('<file name="chem.docx">');
       expect(prompt).toContain('Rate of reaction.');
+    });
+
+    it('refuses the message, before starting a conversation, when a .docx cannot be read', async () => {
+      vi.spyOn(console, 'warn').mockImplementation(() => {});
+      vi.spyOn(ConversionProcessPool.prototype, 'start').mockImplementation(
+        () => undefined
+      );
+      vi.spyOn(ConversionProcessPool.prototype, 'runTask').mockRejectedValue(
+        new ConversionChildCrashedError({
+          exitCode: null,
+          signal: 'SIGKILL',
+          lastRssBytes: null,
+          reason: 'conversion_process_crashed',
+        })
+      );
+      onTestFinished(() => {
+        vi.restoreAllMocks();
+        resetConversionPoolForTesting();
+      });
+      const { anthropic, conversationsRepo, messagesRepo, useCase } =
+        buildUseCase('answer');
+
+      await expect(
+        useCase.execute({
+          user: FREE_USER,
+          content: 'Explain',
+          conversationHistory: [],
+          attachments: [
+            {
+              mimeType: DOCX_MIME,
+              data: notionZip({ 'word/document.xml': '<w:document/>' }),
+              fileName: 'chem.docx',
+            },
+          ],
+        })
+      ).rejects.toBeInstanceOf(ChatAttachmentUnreadableError);
+      expect(await conversationsRepo.listForUser(FREE_USER.owner)).toEqual([]);
+      expect(
+        await messagesRepo.listForConversation({
+          userId: FREE_USER.owner,
+          conversationId: 1,
+        })
+      ).toEqual([]);
+      expect(anthropic.messages.stream).not.toHaveBeenCalled();
     });
 
     it('keeps a PDF as a native block while injecting a sibling .md as text', async () => {

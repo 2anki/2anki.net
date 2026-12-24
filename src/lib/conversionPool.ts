@@ -125,6 +125,31 @@ export async function runUploadGeneration(
   }
 }
 
+export const CHAT_DOCX_RUN_LIMIT_MS = 30_000;
+export const CHAT_DOCX_RSS_HEADROOM_BYTES = 512 * 1024 * 1024;
+
+export async function runDocxToHtml(
+  data: Buffer,
+  owner: number,
+  maxHtmlChars: number
+): Promise<string> {
+  const html = await getConversionPool().runTask(
+    {
+      type: 'docx-html',
+      data,
+      maxHtmlChars,
+      rssHeadroomBytes: CHAT_DOCX_RSS_HEADROOM_BYTES,
+    },
+    undefined,
+    { kind: 'chat-docx', owner: String(owner) },
+    CHAT_DOCX_RUN_LIMIT_MS
+  );
+  if (typeof html !== 'string') {
+    throw new TypeError('[conversion-pool] docx-html answered without HTML');
+  }
+  return html;
+}
+
 export async function shutdownConversionPool(
   options: { timeoutMs?: number } = {}
 ): Promise<void> {

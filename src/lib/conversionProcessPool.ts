@@ -103,10 +103,31 @@ export interface BackgroundLane {
   owner: string;
 }
 
+// A chat Word conversion is a short task a person is waiting on, but its
+// bytes are untrusted: one owner runs one at a time, and it never takes the
+// last child that is not busy, so an upload always finds one.
+export const CHAT_DOCX_TASKS_PER_OWNER = 1;
+
+export interface ChatDocxLane {
+  kind: 'chat-docx';
+  owner: string;
+}
+
+export type TaskLane = BackgroundLane | ChatDocxLane;
+
+function isBackground(lane: TaskLane): lane is BackgroundLane {
+  return lane.kind === 'background';
+}
+
+function laneName(lane: TaskLane | undefined): string {
+  return lane == null ? 'upload' : lane.kind;
+}
+
 interface QueuedTask {
   taskId: number;
   payload: unknown;
-  lane?: BackgroundLane;
+  lane?: TaskLane;
+  runLimitMs?: number;
   enqueuedAt: number;
   startedAt: number | null;
   onProgress?: (step: string) => void;
@@ -269,13 +290,15 @@ export class ConversionProcessPool {
   runTask(
     payload: unknown,
     onProgress?: (step: string) => void,
-    lane?: BackgroundLane
+    lane?: TaskLane,
+    runLimitMs?: number
   ): Promise<unknown> {
     return new Promise<unknown>((resolve, reject) => {
       this.queue.push({
         taskId: this.nextTaskId++,
         payload,
         lane,
+        runLimitMs,
         enqueuedAt: this.now(),
         startedAt: null,
         onProgress,
@@ -311,11 +334,13 @@ export class ConversionProcessPool {
       utilization: live === 0 ? 0 : Number((busy / live).toFixed(2)),
       children: live,
       childrenRssMb: Math.round(childrenRssBytes / BYTES_PER_MB),
-      busyBackground: this.busyBackgroundOwners().length,
+      busyBackground: this.busyLanes().filter(isBackground).length,
       queuedInteractive: this.queue.filter((t) => t.lane == null).length,
       oldestInteractiveWaitMs: this.oldestInteractiveWaitMs(),
       uploadRuns: this.runningTasks((task) => task.lane == null),
-      backgroundRuns: this.runningTasks((task) => task.lane != null),
+      backgroundRuns: this.runningTasks(
+        (task) => task.lane != null && isBackground(task.lane)
+      ),
     };
   }
 
@@ -389,27 +414,40 @@ export class ConversionProcessPool {
     }
   }
 
-  private busyBackgroundOwners(): string[] {
-    return this.children
-      .filter((c) => c.status === 'busy' && c.current?.lane != null)
-      .map((c) => c.current!.lane!.owner);
+  private busyLanes(): TaskLane[] {
+    return this.children.flatMap((c) =>
+      c.status === 'busy' && c.current?.lane != null ? [c.current.lane] : []
+    );
   }
 
   private takeNextTask(): QueuedTask | null {
     // A drain has a deadline; every child takes work so the queue clears fastest.
     if (this.draining) return this.queue.shift() ?? null;
-    const busyOwners = this.busyBackgroundOwners();
-    const backgroundCap = Math.max(1, this.deps.maxChildren - 1);
-    const backgroundHasRoom = busyOwners.length < backgroundCap;
-    const ownerHasRoom = (owner: string) =>
-      busyOwners.filter((busy) => busy === owner).length <
-      BACKGROUND_TASKS_PER_OWNER;
+    const busyLanes = this.busyLanes();
+    const busyChildren = this.children.filter(
+      (c) => c.status === 'busy'
+    ).length;
+    const childrenBesidesOne = Math.max(1, this.deps.maxChildren - 1);
+    const runningInLane = (lane: TaskLane) =>
+      busyLanes.filter(
+        (busy) => busy.kind === lane.kind && busy.owner === lane.owner
+      ).length;
+    const laneHasRoom = (lane: TaskLane) => {
+      if (busyLanes.length >= childrenBesidesOne) return false;
+      if (lane.kind === 'chat-docx') {
+        return (
+          busyChildren < childrenBesidesOne &&
+          runningInLane(lane) < CHAT_DOCX_TASKS_PER_OWNER
+        );
+      }
+      return runningInLane(lane) < BACKGROUND_TASKS_PER_OWNER;
+    };
     const isRunnable = (task: QueuedTask) =>
-      task.lane == null || (backgroundHasRoom && ownerHasRoom(task.lane.owner));
+      task.lane == null || laneHasRoom(task.lane);
     let index = this.queue.findIndex(
       (task) =>
         isRunnable(task) &&
-        (task.lane == null || !busyOwners.includes(task.lane.owner))
+        (task.lane == null || runningInLane(task.lane) === 0)
     );
     if (index < 0) index = this.queue.findIndex(isRunnable);
     if (index < 0) return null;
@@ -534,7 +572,7 @@ export class ConversionProcessPool {
     outcome: 'ok' | 'error' | 'crashed' | 'terminated'
   ): void {
     if (task.startedAt == null || task.settled) return;
-    const lane = task.lane == null ? 'upload' : 'background';
+    const lane = laneName(task.lane);
     const at = this.now();
     this.log(
       `[conversion-pool] task lane=${lane} outcome=${outcome} run_ms=${at - task.startedAt} wait_ms=${task.startedAt - task.enqueuedAt}`
@@ -645,15 +683,36 @@ export class ConversionProcessPool {
     }
   }
 
-  private stopOverdueUploads(): void {
+  private runLimitOf(task: QueuedTask): number | null {
+    if (task.lane != null) return task.runLimitMs ?? null;
+    return Math.min(task.runLimitMs ?? Infinity, this.uploadRunLimitMs);
+  }
+
+  private refuseOverdueQueuedTasks(at: number): void {
+    for (const task of [...this.queue]) {
+      if (task.runLimitMs == null) continue;
+      const waitMs = at - task.enqueuedAt;
+      if (waitMs < task.runLimitMs) continue;
+      this.queue.splice(this.queue.indexOf(task), 1);
+      this.warn(
+        `[conversion-pool] run-limit lane=${laneName(task.lane)} wait_ms=${waitMs} limit_ms=${task.runLimitMs}, refused before it ran`
+      );
+      this.settle(task, 'reject', new ConversionTimedOutError(0));
+    }
+  }
+
+  private stopOverdueTasks(): void {
     const at = this.now();
+    this.refuseOverdueQueuedTasks(at);
     for (const record of [...this.children]) {
       const task = record.current;
-      if (task?.startedAt == null || task.lane != null) continue;
+      if (task?.startedAt == null) continue;
+      const limitMs = this.runLimitOf(task);
+      if (limitMs == null) continue;
       const runMs = at - task.startedAt;
-      if (runMs < this.uploadRunLimitMs) continue;
+      if (runMs < limitMs) continue;
       this.warn(
-        `[conversion-pool] run-limit pid=${record.pid ?? 'unknown'} lane=upload run_ms=${runMs} limit_ms=${this.uploadRunLimitMs}, killing it`
+        `[conversion-pool] run-limit pid=${record.pid ?? 'unknown'} lane=${laneName(task.lane)} run_ms=${runMs} limit_ms=${limitMs}, killing it`
       );
       this.logTaskEnd(task, 'terminated');
       this.settle(task, 'reject', new ConversionTimedOutError(runMs));
@@ -664,7 +723,7 @@ export class ConversionProcessPool {
   }
 
   private maintenanceTick(): void {
-    this.stopOverdueUploads();
+    this.stopOverdueTasks();
     for (const record of this.children) {
       if (record.pid == null) continue;
       const rss = this.readChildRss(record.pid);

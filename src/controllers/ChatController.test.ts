@@ -7,6 +7,7 @@ import {
   McqExtractionFailedError,
 } from '../usecases/chat/ChatUseCase';
 import { AiCreditsExhaustedError } from '../lib/claude/aiSpendGuard';
+import { ChatAttachmentUnreadableError } from '../usecases/chat/extractAttachmentText';
 
 function buildRes(
   owner = 42,
@@ -235,6 +236,21 @@ describe('ChatController.sendMessage', () => {
       event: 'error',
       data: { type: 'conversation_not_found' },
     });
+  });
+
+  it('tells the caller in plain words when an attached Word file could not be read', async () => {
+    const { execute, controller, res } = buildMocks();
+    execute.mockRejectedValueOnce(new ChatAttachmentUnreadableError());
+    await controller.sendMessage(buildReq({ content: 'Hi' }), res);
+    expect(writtenEvents(res)).toContainEqual({
+      event: 'error',
+      data: {
+        type: 'attachment_unreadable',
+        message:
+          "Couldn't read an attached Word file. Try again, or attach it as a PDF.",
+      },
+    });
+    expect(res.end).toHaveBeenCalled();
   });
 
   it('sends ai_credits_exhausted error event when the budget is spent', async () => {

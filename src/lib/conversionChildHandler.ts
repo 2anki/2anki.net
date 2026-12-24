@@ -6,6 +6,10 @@ type ConversionPayload = Extract<
   { type: 'conversion' }
 >;
 type UploadPayload = Extract<ConversionChildTaskPayload, { type: 'upload' }>;
+type DocxHtmlPayload = Extract<
+  ConversionChildTaskPayload,
+  { type: 'docx-html' }
+>;
 
 export interface ConversionChildRunners {
   runConversion: (request: ConversionPayload['request']) => Promise<void>;
@@ -13,6 +17,10 @@ export interface ConversionChildRunners {
     task: UploadPayload['task'],
     onProgress: (step: string) => void
   ) => Promise<unknown>;
+  runDocxToHtml: (
+    data: DocxHtmlPayload['data'],
+    rssHeadroomBytes: DocxHtmlPayload['rssHeadroomBytes']
+  ) => Promise<string>;
 }
 
 // A 'conversion' payload only comes from runConversion, which the pool runs in
@@ -35,6 +43,13 @@ export function createConversionChildHandler(runners: ConversionChildRunners) {
       return runInToolLane('upload', () =>
         runners.runUpload(task.task, onProgress)
       );
+    }
+    if (task.type === 'docx-html') {
+      const html = await runners.runDocxToHtml(
+        task.data,
+        task.rssHeadroomBytes
+      );
+      return html.slice(0, task.maxHtmlChars);
     }
     throw new Error('[conversion-child] unknown task payload type');
   };

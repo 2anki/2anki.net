@@ -62,6 +62,7 @@ interface ApiErrorPayload {
     | 'conversation_not_found'
     | 'consent_required'
     | 'attachments_not_replayable'
+    | 'attachment_unreadable'
     | 'ai_credits_exhausted';
 }
 
@@ -941,6 +942,10 @@ export default function ChatPanel({
       }
       if (err.type === 'consent_required') {
         setShowConsentModal(true);
+        return;
+      }
+      if (err.type === 'attachment_unreadable') {
+        setNetworkError(t('errors.attachmentUnreadable'));
         return;
       }
       setNetworkError(t('errors.send'));
