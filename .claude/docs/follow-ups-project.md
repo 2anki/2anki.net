@@ -7,7 +7,7 @@ Two kinds of follow-up are **issues in the private repo `Laer-Smart/follow-ups`,
 
 Why: the repo is public. Reads carry business numbers, baselines, funnel rates and keep/kill reasoning, and "Memory & sensitive data" in `CLAUDE.md` keeps those out of the repo. Both kinds also crowded the issue list: on 2026-10-27, 18 of 33 open issues were reads or owner steps, not work, and all were moved to the project.
 
-`.claude/hooks/check-follow-up-issue.py` blocks `gh issue create` (and `gh api …/issues`) when the title reads as an adoption review, a `T+N` or `Review:` read, a dated read, a keep-or-remove verdict, `Needs you` or `Decide:`. A title with a code-work prefix (`fix:`, `feat:`, `docs:`, …) passes; `chore:` does not. An issue whose only target is `--repo Laer-Smart/follow-ups` passes with any title.
+`.claude/hooks/check-follow-up-issue.py` blocks `gh issue create` (and `gh api …/issues`) when the title reads as an adoption review, a `T+N` or `Review:` read, a dated read, a keep-or-remove verdict, `Needs you` or `Decide:`. A title with a code-work prefix (`fix:`, `feat:`, `docs:`, …) passes; `chore:` does not. A single `gh issue create --repo Laer-Smart/follow-ups ...`, alone in the call, passes with any title, unless it holds a character bash expands (`{`, `}`, `*`, `?`, `[`, `~`, `$`, a backtick); `gh api` to that repo does not pass.
 
 Real work (a bug, a feature, a code change a read decided on) still gets a GitHub issue. A read whose verdict needs a code change (a removal, a revert, a fix) files a GitHub issue for that work, without the private numbers.
 

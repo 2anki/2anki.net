@@ -18,7 +18,9 @@ agent once filed "chore: run the pause-offer adoption review" as a chore.
 An issue for the private repo passes with any title, but only as one
 `gh issue create` alone in the call whose own repo flag names that repo, read
 the way gh parses flags. The name in a title, a body or a second command does
-not count. The pass relies on Laer-Smart/follow-ups staying private.
+not count, and neither does a command holding a character bash expands before gh
+reads it (braces, globs, `~`, `$`, a backtick). The pass relies on
+Laer-Smart/follow-ups staying private.
 """
 import json
 import re
@@ -130,8 +132,11 @@ def repos_named(words):
     return [repo.lower().removeprefix("https://").removeprefix("github.com/") for repo in repos]
 
 
+SHELL_EXPANSION = re.compile(r"[{}*?\[~$`]")
+
+
 def only_creates_private_issue(command):
-    if len(ISSUE_CREATION.findall(command)) != 1:
+    if SHELL_EXPANSION.search(command) or len(ISSUE_CREATION.findall(command)) != 1:
         return False
     try:
         commands = [words for words in simple_commands(command) if words]

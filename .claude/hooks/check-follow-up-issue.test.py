@@ -139,6 +139,11 @@ class TestPrivateRepo(unittest.TestCase):
             f"gh issue create {PRIVATE} --title y && gh issue new {TITLE}",
             f'gh issue create {PRIVATE} --title y | gh issue "create" {TITLE}',
             "gh api repos/Laer-Smart/follow-ups/issues -f title='Needs you: x' -f body=y",
+            f"gh issue create {PRIVATE} -t 'Needs you: x' -b {{x,-R2anki/server}}",
+            f"gh issue create {PRIVATE} -t 'Needs you: x' -l {{review,--repo=2anki/server}}",
+            f"gh issue create {PRIVATE} -t 'Needs you: x' -b *",
+            f"gh issue create {PRIVATE} -t 'Needs you: x' -b ~/-R2anki",
+            f"gh issue create {PRIVATE} -t 'Needs you: x' -b \"`gh issue new -R 2anki/server -t 'Needs you: y'`\"",
             "gh api repos/2anki/server/issues?x=1 -f title='Needs you: x' -t repos/Laer-Smart/follow-ups/issues",
         ]:
             with self.subTest(command=command):
