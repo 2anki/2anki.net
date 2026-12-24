@@ -62,6 +62,10 @@
     "uploadFallback": {
       "title": "Une erreur est survenue lors de la lecture de ce fichier.",
       "detail": "Réessaie, ou envoie le fichier à support@2anki.net pour qu'on corrige l'analyseur."
+    },
+    "signOutFailed": {
+      "title": "Impossible de te déconnecter.",
+      "detail": "Tu es toujours connecté sur cet appareil. Réessaie dans un instant."
     }
   },
   "upload": {

@@ -1,16 +1,24 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { get2ankiApi } from '../../../lib/backend/get2ankiApi';
+import { ErrorPresenter } from '../../../components/errors/ErrorPresenter';
 import styles from '../AccountPage.module.css';
 
 export function LogOutEverywhere() {
   const { t } = useTranslation('account');
   const [isConfirming, setIsConfirming] = useState(false);
   const [isWorking, setIsWorking] = useState(false);
+  const [failure, setFailure] = useState<unknown>(null);
 
   const revokeAll = async () => {
     setIsWorking(true);
-    await get2ankiApi().logoutEverywhere();
+    setFailure(null);
+    try {
+      await get2ankiApi().logoutEverywhere();
+    } catch (error) {
+      setFailure(error);
+      setIsWorking(false);
+    }
   };
 
   return (
@@ -19,6 +27,7 @@ export function LogOutEverywhere() {
       <div className={styles.sessionsNotice}>
         {t('logOutEverywhere.notice')}
       </div>
+      {failure != null && <ErrorPresenter error={failure} />}
       {isConfirming ? (
         <div className={styles.buttonRow}>
           <button

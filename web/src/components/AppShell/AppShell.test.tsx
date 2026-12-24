@@ -6,6 +6,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import * as get2ankiApiModule from '../../lib/backend/get2ankiApi';
 import { AppShell } from './AppShell';
+import { SignOutFailedError } from '../../lib/errors/SignOutFailedError';
 
 function withClient(ui: ReactNode) {
   const queryClient = new QueryClient({
@@ -136,6 +137,30 @@ describe('AppShell logout', () => {
     const logoutLink = screen.getByRole('link', { name: /log out/i });
     fireEvent.click(logoutLink);
     expect(confirmSpy).not.toHaveBeenCalled();
+  });
+
+  it('shows that the user is still signed in when the server refuses to log out', async () => {
+    logoutSpy.mockRejectedValue(new SignOutFailedError(500));
+    render(
+      withClient(
+        <MemoryRouter initialEntries={['/upload']}>
+          <AppShell
+            isLoggedIn={true}
+            email="test@example.com"
+            locals={{ patreon: false, subscriber: false }}
+            features={{ kiUI: false, ops: false }}
+          >
+            <div>page</div>
+          </AppShell>
+        </MemoryRouter>
+      )
+    );
+    fireEvent.click(screen.getByRole('button', { name: /^Account menu/ }));
+    fireEvent.click(screen.getByRole('link', { name: /log out/i }));
+
+    expect(
+      await screen.findByText("Couldn't log you out.")
+    ).toBeInTheDocument();
   });
 });
 

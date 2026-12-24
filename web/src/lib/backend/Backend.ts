@@ -23,6 +23,7 @@ import isOfflineMode from '../isOfflineMode';
 import getObjectIcon, { ObjectIcon } from '../notion/getObjectIcon';
 import { Rules, Settings } from '../types';
 import { UserNotice, isIntentionalBackendNotice } from '../errors/UserNotice';
+import { SignOutFailedError } from '../errors/SignOutFailedError';
 import {
   isUploadErrorCode,
   type UploadErrorBody,
@@ -183,27 +184,33 @@ export class Backend {
   public baseURL = '/api/';
 
   async logout() {
-    const isOffline = isOfflineMode();
+    if (!isOfflineMode()) {
+      await this.endServerSession('users/logout');
+    }
     cancelPendingSync();
     localStorage.clear();
     sessionStorage.clear();
     await forgetPendingUpload();
     await forgetLastDeck();
-    if (!isOffline) {
-      const endpoint = `${this.baseURL}users/logout`;
-      await post(endpoint, {});
-    }
     globalThis.location.href = '/';
   }
 
   async logoutEverywhere() {
+    await this.endServerSession('users/logout-everywhere');
     cancelPendingSync();
-    await post(`${this.baseURL}users/logout-everywhere`, {});
     localStorage.clear();
     sessionStorage.clear();
     await forgetPendingUpload();
     await forgetLastDeck();
     globalThis.location.href = '/login';
+  }
+
+  private async endServerSession(path: string) {
+    const response = await post(`${this.baseURL}${path}`, {});
+    const alreadySignedOut = response.status === 401;
+    if (!response.ok && !alreadySignedOut) {
+      throw new SignOutFailedError(response.status);
+    }
   }
 
   async getNotionConnectionInfo(): Promise<ConnectionInfo> {

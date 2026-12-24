@@ -62,6 +62,10 @@
     "uploadFallback": {
       "title": "Er ging iets mis bij het lezen van dit bestand.",
       "detail": "Probeer het opnieuw, of stuur het bestand naar support@2anki.net zodat we de parser kunnen fixen."
+    },
+    "signOutFailed": {
+      "title": "Uitloggen is niet gelukt.",
+      "detail": "Je bent op dit apparaat nog ingelogd. Probeer het zo opnieuw."
     }
   },
   "upload": {

@@ -7,6 +7,7 @@ import {
   RecoveryUnavailableError,
 } from './Backend';
 import { UserNotice } from '../errors/UserNotice';
+import { SignOutFailedError } from '../errors/SignOutFailedError';
 import {
   getPendingUploadStore,
   resetPendingUploadStoreForTests,
@@ -941,5 +942,51 @@ describe('Backend', () => {
         resetLastDeckStoreForTests();
       }
     );
+
+    describe.each([
+      ['logout', () => backend.logout(), '/'],
+      ['logoutEverywhere', () => backend.logoutEverywhere(), '/login'],
+    ])('%s fails closed', (_label, signOut, destination) => {
+      beforeEach(() => {
+        vi.stubGlobal('indexedDB', undefined);
+        vi.stubGlobal('location', { href: '' });
+        vi.stubGlobal('localStorage', {
+          clear: vi.fn(),
+          getItem: vi.fn(() => null),
+        });
+        vi.stubGlobal('sessionStorage', { clear: vi.fn() });
+      });
+
+      it('leaves the page once the server signs the session out', async () => {
+        vi.mocked(api.post).mockResolvedValue(createMockResponse(200, true));
+
+        await signOut();
+
+        expect(globalThis.location.href).toBe(destination);
+      });
+
+      it('leaves the page when the session was already signed out (401)', async () => {
+        vi.mocked(api.post).mockResolvedValue(createMockResponse(401, false));
+
+        await signOut();
+
+        expect(globalThis.location.href).toBe(destination);
+      });
+
+      it('stays on the page and reports the failure when the server errors', async () => {
+        vi.mocked(api.post).mockResolvedValue(createMockResponse(500, false));
+
+        await expect(signOut()).rejects.toBeInstanceOf(SignOutFailedError);
+        expect(globalThis.location.href).toBe('');
+        expect(localStorage.clear).not.toHaveBeenCalled();
+      });
+
+      it('stays on the page when the request never reaches the server', async () => {
+        vi.mocked(api.post).mockRejectedValue(new TypeError('Failed to fetch'));
+
+        await expect(signOut()).rejects.toBeInstanceOf(TypeError);
+        expect(globalThis.location.href).toBe('');
+      });
+    });
   });
 });

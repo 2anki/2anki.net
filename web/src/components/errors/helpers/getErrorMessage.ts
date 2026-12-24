@@ -2,6 +2,7 @@ import i18n from '../../../lib/i18n';
 import { stripHtmlTags } from '../../../lib/text/stripHtmlTags';
 import type { UploadErrorBody } from '../../../types/UploadErrorBody';
 import { formatAcceptedFormats } from '../../../pages/UploadPage/helpers/getAcceptedContentTypes';
+import { SignOutFailedError } from '../../../lib/errors/SignOutFailedError';
 
 export type ErrorHandlerType = (error: unknown) => void;
 
@@ -82,8 +83,17 @@ export function isNotionUnauthorized(error: unknown): boolean {
   return raw.includes('api token is invalid');
 }
 
+const SIGN_OUT_FAILED = (): FriendlyError => ({
+  title: tr('messages.signOutFailed.title', "Couldn't log you out."),
+  detail: tr(
+    'messages.signOutFailed.detail',
+    "You're still signed in on this device. Try again in a moment."
+  ),
+});
+
 export function classifyError(error: unknown): FriendlyError {
   if (isNotionUnauthorized(error)) return NOTION_UNAUTHORIZED();
+  if (error instanceof SignOutFailedError) return SIGN_OUT_FAILED();
 
   const raw = toText(error);
 

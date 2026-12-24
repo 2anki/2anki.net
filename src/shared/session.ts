@@ -17,3 +17,8 @@ export function sessionCookieOptions(): CookieOptions {
     secure: process.env.NODE_ENV === 'production',
   };
 }
+
+export function clearSessionCookieOptions(): CookieOptions {
+  const { maxAge: _maxAge, ...options } = sessionCookieOptions();
+  return options;
+}

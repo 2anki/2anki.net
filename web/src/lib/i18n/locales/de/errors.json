@@ -62,6 +62,10 @@
     "uploadFallback": {
       "title": "Beim Lesen dieser Datei ist etwas schiefgelaufen.",
       "detail": "Versuch es erneut oder sende die Datei an support@2anki.net, damit wir den Parser reparieren können."
+    },
+    "signOutFailed": {
+      "title": "Abmelden hat nicht geklappt.",
+      "detail": "Du bist auf diesem Gerät noch angemeldet. Versuch es gleich noch einmal."
     }
   },
   "upload": {

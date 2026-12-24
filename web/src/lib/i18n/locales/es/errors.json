@@ -62,6 +62,10 @@
     "uploadFallback": {
       "title": "Algo falló al leer este archivo.",
       "detail": "Inténtalo de nuevo o envía el archivo a support@2anki.net para que podamos arreglar el analizador."
+    },
+    "signOutFailed": {
+      "title": "No se pudo cerrar la sesión.",
+      "detail": "Sigues con la sesión iniciada en este dispositivo. Vuelve a intentarlo en un momento."
     }
   },
   "upload": {

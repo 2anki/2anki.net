@@ -112,7 +112,10 @@ import AuthenticationService from '../services/AuthenticationService';
 import SubscriptionService from '../services/SubscriptionService';
 import OauthIdentitiesRepository from '../data_layer/OauthIdentitiesRepository';
 import NotionRepository from '../data_layer/NotionRespository';
-import { SESSION_MAX_AGE_MS } from '../shared/session';
+import {
+  SESSION_MAX_AGE_MS,
+  clearSessionCookieOptions,
+} from '../shared/session';
 import { track } from '../services/events/track';
 import { getFeatureFlag } from '../lib/featureFlags/getFeatureFlag';
 import { retiredPassword } from '../lib/User/retiredPassword';
@@ -4545,7 +4548,10 @@ describe('UsersController.logOutEverywhere', () => {
 
     expect(logOutEverywhere).toHaveBeenCalledWith(7);
     expect(logOutEverywhere).not.toHaveBeenCalledWith(999);
-    expect(res.clearCookie).toHaveBeenCalledWith('token');
+    expect(res.clearCookie).toHaveBeenCalledWith(
+      'token',
+      clearSessionCookieOptions()
+    );
     expect(res.status).toHaveBeenCalledWith(200);
     expect(next).not.toHaveBeenCalled();
   });

@@ -1,4 +1,4 @@
-import React, { ReactNode } from 'react';
+import React, { ReactNode, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { get2ankiApi } from '../../lib/backend/get2ankiApi';
 import { PageLayout } from '../Layout/PageLayout';
@@ -34,10 +34,21 @@ export function AppShell({
   children,
 }: Readonly<AppShellProps>) {
   const { pathname } = useLocation();
+  const [logOutError, setLogOutError] = useState<Error | null>(null);
+  const shownError = error ?? logOutError;
 
-  const onLogOut = (event: React.MouseEvent<HTMLAnchorElement, MouseEvent>) => {
+  const onLogOut = async (
+    event: React.MouseEvent<HTMLAnchorElement, MouseEvent>
+  ) => {
     event.preventDefault();
-    get2ankiApi().logout();
+    setLogOutError(null);
+    try {
+      await get2ankiApi().logout();
+    } catch (failure) {
+      setLogOutError(
+        failure instanceof Error ? failure : new Error(String(failure))
+      );
+    }
   };
 
   const useSidebar = isLoggedIn === true && !shouldForceTopBar(pathname);
@@ -50,7 +61,7 @@ export function AppShell({
         locals={locals}
         features={features}
         onLogOut={onLogOut}
-        error={error}
+        error={shownError}
       >
         <CookieBanner />
         {children}
@@ -59,7 +70,7 @@ export function AppShell({
   }
 
   return (
-    <PageLayout error={error} isLoggedIn={isLoggedIn}>
+    <PageLayout error={shownError} isLoggedIn={isLoggedIn}>
       <CookieBanner />
       {children}
     </PageLayout>

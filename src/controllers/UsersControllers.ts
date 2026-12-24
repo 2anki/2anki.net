@@ -52,7 +52,10 @@ import {
 } from './helpers/parseFirstTouch';
 import { readAdClickCookie } from '../lib/attribution/adClick';
 import { readGaMeasurement } from '../usecases/checkout/gaClientId';
-import { sessionCookieOptions } from '../shared/session';
+import {
+  clearSessionCookieOptions,
+  sessionCookieOptions,
+} from '../shared/session';
 import {
   DUMMY_PASSWORD_HASH,
   failedSignInComparesAStoredHash,
@@ -252,9 +255,9 @@ class UsersController {
       return;
     }
 
+    res.clearCookie('token', clearSessionCookieOptions());
     try {
       await this.authService.logOut(token);
-      res.clearCookie('token');
       res.redirect('/');
     } catch (error) {
       next(error);
@@ -272,9 +275,9 @@ class UsersController {
       return res.status(401).json({ message: 'Authentication required' });
     }
 
+    res.clearCookie('token', clearSessionCookieOptions());
     try {
       await this.authService.logOutEverywhere(owner);
-      res.clearCookie('token');
       return res.status(200).json({ message: 'ok' });
     } catch (error) {
       return next(error);

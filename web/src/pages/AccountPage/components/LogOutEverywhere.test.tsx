@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { LogOutEverywhere } from './LogOutEverywhere';
+import { SignOutFailedError } from '../../../lib/errors/SignOutFailedError';
 
 const logoutEverywhere = vi.fn();
 
@@ -42,5 +43,18 @@ describe('LogOutEverywhere', () => {
     expect(
       screen.getByRole('button', { name: 'Log out everywhere' })
     ).toBeInTheDocument();
+  });
+
+  it('tells the user they are still signed in when the server refuses', async () => {
+    logoutEverywhere.mockRejectedValue(new SignOutFailedError(500));
+    render(<LogOutEverywhere />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Log out everywhere' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm' }));
+
+    expect(
+      await screen.findByText("Couldn't log you out.")
+    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Confirm' })).toBeEnabled();
   });
 });
