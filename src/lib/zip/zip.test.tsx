@@ -855,6 +855,27 @@ describe('ZipHandler incomplete archives (#4028)', () => {
     expect(handler.getFileNames()).toEqual(['page.html']);
   });
 
+  it('charges at least one entry per recovered file when the entry count reports fewer', async () => {
+    mockedFallback.mockResolvedValue({
+      files: [
+        { name: 'a.html', contents: '<p>a</p>' },
+        { name: 'b.html', contents: '<p>b</p>' },
+        { name: 'c.html', contents: '<p>c</p>' },
+      ],
+      entries: 1,
+    });
+    const handler = new ZipHandler(10);
+
+    await handler.build(
+      truncated(buildZip({ 'page.html': '<p>hi</p>' })),
+      false,
+      new CardOption({}),
+      makeSpillDir()
+    );
+
+    expect(handler.entryCount).toBe(3);
+  });
+
   it('spends the recovery budget when an extraction fails for any reason', async () => {
     const part = truncated(buildZip({ 'Part.html': '<p>part</p>' }));
     mockedFallback

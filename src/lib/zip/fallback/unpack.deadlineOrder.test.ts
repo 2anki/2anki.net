@@ -83,7 +83,7 @@ describe('unpack duration label around its deadline', () => {
     fs.rmSync(workspace, { recursive: true, force: true });
   });
 
-  function start() {
+  async function start() {
     const done = unpack(path.join(workspace, 'upload-copy'), workspace, {
       tarPath: 'fake-tar-for-deadline-order',
       maxBytes: 1_000_000,
@@ -92,7 +92,8 @@ describe('unpack duration label around its deadline', () => {
       killGraceMs: 1_000_000,
     });
     done.catch(() => undefined);
-    return done;
+    await vi.waitFor(() => expect(fakes).toHaveLength(1));
+    return { done };
   }
 
   function toolLines(): string[] {
@@ -102,7 +103,7 @@ describe('unpack duration label around its deadline', () => {
   }
 
   it('labels a tool the deadline kills while it is still running as a timeout', async () => {
-    const done = start();
+    const { done } = await start();
     const child = fakes[0];
 
     fireDeadline();
@@ -120,7 +121,7 @@ describe('unpack duration label around its deadline', () => {
   });
 
   it('does not label a tool as a timeout when it exited before the deadline but had not closed yet', async () => {
-    const done = start();
+    const { done } = await start();
     const child = fakes[0];
 
     child.exit(0, null);

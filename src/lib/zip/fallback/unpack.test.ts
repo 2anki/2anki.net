@@ -1,3 +1,4 @@
+import { execFileSync } from 'child_process';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
@@ -35,9 +36,16 @@ describe('unpack', () => {
     fs.writeFileSync(archive, 'the uploaded archive');
   });
 
+  function removeDeepTree(tree: string) {
+    if (!fs.existsSync(tree)) return;
+    const options = { cwd: path.dirname(tree) };
+    execFileSync('chmod', ['-R', 'u+rwx', '--', path.basename(tree)], options);
+    execFileSync('rm', ['-rf', '--', path.basename(tree)], options);
+  }
+
   afterEach(() => {
     fs.rmSync(scripts, { recursive: true, force: true });
-    fs.rmSync(workspace, { recursive: true, force: true });
+    removeDeepTree(workspace);
   });
 
   it('returns what was extracted, without its own temp files, even when the tool exits with an error', async () => {
@@ -153,6 +161,72 @@ describe('unpack', () => {
     }
   );
 
+  it('counts and returns archive entries named like its logs or the archive copy', async () => {
+    const tarPath = fakeTar(
+      'for name in tar_stdout.log tar_stderr.log upload-copy; do printf x > $name; done'
+    );
+
+    const { files, entries } = await unpack(
+      archive,
+      workspace,
+      limits({ tarPath })
+    );
+
+    expect(files.map((f) => path.basename(f.name)).sort()).toEqual([
+      'tar_stderr.log',
+      'tar_stdout.log',
+      'upload-copy',
+    ]);
+    expect(entries).toBe(3);
+  });
+
+  it('stops the tool once a directory it wrote cannot be read while it runs', async () => {
+    const tarPath = fakeTar('mkdir locked\nchmod 000 locked\nexec sleep 30');
+
+    await expect(
+      unpack(archive, workspace, limits({ tarPath, timeoutMs: 60_000 }))
+    ).rejects.toThrow(RECOVERY_TOO_LARGE_MESSAGE);
+
+    expect(fs.existsSync(workspace)).toBe(false);
+  });
+
+  it('stops the tool once output past the budget sits beside an unreadable directory', async () => {
+    const tarPath = fakeTar(
+      'head -c 5000 /dev/zero > big.bin\nmkdir -p a/locked\nchmod 000 a/locked\nexec sleep 30'
+    );
+
+    await expect(
+      unpack(
+        archive,
+        workspace,
+        limits({ tarPath, maxBytes: 1000, timeoutMs: 60_000 })
+      )
+    ).rejects.toThrow(RECOVERY_TOO_LARGE_MESSAGE);
+
+    expect(fs.existsSync(workspace)).toBe(false);
+  });
+
+  it('removes a refused output nested deeper than the longest path the system accepts', async () => {
+    const tarPath = fakeTar(
+      [
+        'i=0',
+        'while [ $i -lt 300 ]; do',
+        '  mkdir nested-directory-name || exit 1',
+        '  cd nested-directory-name || exit 1',
+        '  i=$((i + 1))',
+        'done',
+        'printf x > page.html',
+        'chmod 000 .',
+      ].join('\n')
+    );
+
+    await expect(
+      unpack(archive, workspace, limits({ tarPath, checkIntervalMs: 60_000 }))
+    ).rejects.toThrow(RECOVERY_TOO_LARGE_MESSAGE);
+
+    expect(fs.existsSync(workspace)).toBe(false);
+  });
+
   it('keeps an extraction at the entry cap, not counting its own logs', async () => {
     const tarPath = fakeTar(
       'for n in 1 2 3; do printf x > page$n.html; done\nsleep 0.2'
@@ -248,6 +322,7 @@ describe('unpack', () => {
       ).rejects.toMatchObject({ code: 'ENOENT' });
 
       expect(fs.readdirSync(attemptWorkspace).sort()).toEqual([
+        'extracted',
         'tar_stderr.log',
         'tar_stdout.log',
         'upload-copy',

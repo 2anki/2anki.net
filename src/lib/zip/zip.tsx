@@ -541,8 +541,9 @@ ${this.combinedHTML}
 
   // Charged before any nested zip opens, so it sees what is really left.
   private chargeRecoveredArchive({ files, entries }: RecoveredArchive) {
-    this.entryCount += entries;
-    this.entriesSeen += entries;
+    const charged = Math.max(entries, files.length);
+    this.entryCount += charged;
+    this.entriesSeen += charged;
     for (const file of files) {
       // A file with a size is still on disk; reading it here would load it.
       const contents = file.size == null ? file.contents : undefined;
