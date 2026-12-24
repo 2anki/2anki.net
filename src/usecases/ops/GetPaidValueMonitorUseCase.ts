@@ -2,6 +2,7 @@ import {
   PaidValueMonitorResponse,
   PaidValueMonitorService,
 } from '../../services/ops/PaidValueMonitorService';
+import { ownValue } from '../../lib/misc/ownValue';
 
 const SECONDS_PER_DAY = 24 * 60 * 60;
 
@@ -19,7 +20,9 @@ export class GetPaidValueMonitorUseCase {
 
   execute(window: string | undefined): Promise<PaidValueMonitorResponse> {
     const key =
-      window != null && WINDOW_DAYS[window] != null ? window : DEFAULT_WINDOW;
+      window != null && ownValue(WINDOW_DAYS, window) != null
+        ? window
+        : DEFAULT_WINDOW;
     const days = WINDOW_DAYS[key];
     const now = new Date();
     const since = new Date(now.getTime() - days * SECONDS_PER_DAY * 1000);

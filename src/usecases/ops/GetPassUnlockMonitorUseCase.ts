@@ -2,6 +2,7 @@ import {
   PassUnlockMonitorResponse,
   PassUnlockMonitorService,
 } from '../../services/ops/PassUnlockMonitorService';
+import { ownValue } from '../../lib/misc/ownValue';
 
 const SECONDS_PER_DAY = 24 * 60 * 60;
 
@@ -19,7 +20,9 @@ export class GetPassUnlockMonitorUseCase {
 
   execute(window: string | undefined): Promise<PassUnlockMonitorResponse> {
     const key =
-      window != null && WINDOW_DAYS[window] != null ? window : DEFAULT_WINDOW;
+      window != null && ownValue(WINDOW_DAYS, window) != null
+        ? window
+        : DEFAULT_WINDOW;
     const days = WINDOW_DAYS[key];
     const now = new Date();
     const since = new Date(now.getTime() - days * SECONDS_PER_DAY * 1000);

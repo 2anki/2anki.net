@@ -56,11 +56,14 @@ describe('GetEmailDeliveryMetricsUseCase', () => {
     expect(sinceDates[0]).toEqual(new Date('2026-08-31T12:00:00.000Z'));
   });
 
-  it('falls back to 30d for an unknown window', async () => {
-    const { useCase } = makeUseCase();
+  it.each(['1y', 'toString', 'constructor', '__proto__', 'hasOwnProperty'])(
+    'falls back to 30d for an unknown window: %s',
+    async (window) => {
+      const { useCase } = makeUseCase();
 
-    const result = await useCase.execute('1y');
+      const result = await useCase.execute(window);
 
-    expect(result.window).toBe('30d');
-  });
+      expect(result.window).toBe('30d');
+    }
+  );
 });

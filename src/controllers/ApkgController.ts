@@ -53,6 +53,7 @@ import {
   DeckUploadError,
   resolveDeckUpload,
 } from '../lib/anki/resolveDeckUpload';
+import { ownValue } from '../lib/misc/ownValue';
 
 type DeckTool = 'print' | 'print_preview' | 'csv';
 
@@ -150,7 +151,7 @@ const MEDIA_CONTENT_TYPES: Record<string, string> = {
 
 function guessContentType(name: string): string {
   const ext = path.extname(name).replace(/^\./, '').toLowerCase();
-  return MEDIA_CONTENT_TYPES[ext] ?? 'application/octet-stream';
+  return ownValue(MEDIA_CONTENT_TYPES, ext) ?? 'application/octet-stream';
 }
 
 const DEFAULT_PAGE_SIZE = 20;

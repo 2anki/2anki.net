@@ -103,6 +103,15 @@ describe('normalizeStoredTemplates', () => {
     expect(normalizeStoredTemplates({ templates: [noTmpls] })).toEqual([]);
   });
 
+  it.each(['toString', 'constructor', '__proto__', 'hasOwnProperty'])(
+    'drops an entry whose base type is %s instead of reading Object.prototype',
+    (baseType) => {
+      const entry = { ...SAVED_NOTE_TYPE_ENTRY, baseType };
+
+      expect(normalizeStoredTemplates({ templates: [entry] })).toEqual([]);
+    }
+  );
+
   it('returns an empty list for null, strings, and shapeless objects', () => {
     expect(normalizeStoredTemplates(null)).toEqual([]);
     expect(normalizeStoredTemplates('nope')).toEqual([]);

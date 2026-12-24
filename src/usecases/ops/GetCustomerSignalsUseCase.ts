@@ -2,6 +2,7 @@ import {
   CustomerSignalsResponse,
   CustomerSignalsService,
 } from '../../services/ops/CustomerSignalsService';
+import { ownValue } from '../../lib/misc/ownValue';
 
 const SECONDS_PER_DAY = 24 * 60 * 60;
 
@@ -20,7 +21,9 @@ export class GetCustomerSignalsUseCase {
 
   execute(window: string | undefined): Promise<CustomerSignalsResponse> {
     const key =
-      window != null && WINDOW_DAYS[window] != null ? window : DEFAULT_WINDOW;
+      window != null && ownValue(WINDOW_DAYS, window) != null
+        ? window
+        : DEFAULT_WINDOW;
     const days = WINDOW_DAYS[key];
     const since = new Date(Date.now() - days * SECONDS_PER_DAY * 1000);
     return this.service.getSignals(since);

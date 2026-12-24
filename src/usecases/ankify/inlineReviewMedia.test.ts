@@ -226,4 +226,20 @@ describe('inlineReviewMedia', () => {
 
     expect(out).toBe('<p>Just text</p>');
   });
+
+  it.each(['toString', 'constructor', '__proto__', 'hasOwnProperty'])(
+    'leaves an image named a.%s alone instead of reading Object.prototype',
+    async (extension) => {
+      const fetchMedia = vi.fn(async () => base64Of('X'));
+
+      const out = await inlineReviewMedia(
+        `<p><img src="a.${extension}"></p>`,
+        fetchMedia,
+        new Map<string, string | null>()
+      );
+
+      expect(fetchMedia).not.toHaveBeenCalled();
+      expect(out).not.toContain('data:');
+    }
+  );
 });

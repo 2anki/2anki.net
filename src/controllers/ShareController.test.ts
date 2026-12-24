@@ -231,6 +231,29 @@ describe('ShareController - a shared deck whose note types are damaged', () => {
   });
 });
 
+describe('ShareController - GET /api/shares/:token/media/:name', () => {
+  it.each(['toString', 'constructor', '__proto__', 'hasOwnProperty'])(
+    'serves a file named a.%s as octet-stream instead of reading Object.prototype',
+    async (extension) => {
+      const controller = buildController();
+      const res = mockResponse();
+
+      await controller.getMedia(
+        {
+          params: { token: 'abc-token', name: `a.${extension}` },
+          query: {},
+        } as unknown as Request,
+        res
+      );
+
+      expect(res.setHeader).toHaveBeenCalledWith(
+        'Content-Type',
+        'application/octet-stream'
+      );
+    }
+  );
+});
+
 describe('ShareController - GET /api/shares/:token/download', () => {
   it('returns 404 on missing or revoked token', async () => {
     const controller = buildController({

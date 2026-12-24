@@ -268,6 +268,20 @@ describe('ApkgToNotionBlocksService', () => {
       }
     });
 
+    it.each(['toString', 'constructor', '__proto__', 'hasOwnProperty'])(
+      'keeps &%s; as written instead of reading Object.prototype',
+      (name) => {
+        const notes = new Map<number, Note>([
+          [100, { id: 100, mid: 1, tags: '', fields: [`a &${name}; b`, 'B'] }],
+        ]);
+        const collection = buildCollection({ notes });
+        const result = service.transform(collection, new Map(), 10000);
+
+        const toggle = getToggle(result.deckPages[0].children);
+        expect(toggle.heading_3.rich_text[0].plain_text).toBe(`a &${name}; b`);
+      }
+    );
+
     it('strips media refs from text in text-heavy front fields', () => {
       const notes = new Map<number, Note>([
         [

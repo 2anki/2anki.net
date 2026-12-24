@@ -1,4 +1,5 @@
 import crypto from 'crypto';
+import { ownValue } from '../../../lib/misc/ownValue';
 
 const CONSENT_TOKEN_CONTEXT = 'mcp-consent:v1:';
 
@@ -93,7 +94,7 @@ const FALLBACK_SCOPE_LINE = 'Access your 2anki decks and conversions';
 
 function scopeLinesFor(scopes: string[]): string[] {
   const lines = scopes.flatMap(
-    (scope) => SCOPE_LINES[scope] ?? [FALLBACK_SCOPE_LINE]
+    (scope) => ownValue(SCOPE_LINES, scope) ?? [FALLBACK_SCOPE_LINE]
   );
   return lines.length > 0 ? lines : [FALLBACK_SCOPE_LINE];
 }

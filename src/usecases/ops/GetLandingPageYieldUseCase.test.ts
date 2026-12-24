@@ -38,14 +38,17 @@ describe('GetLandingPageYieldUseCase', () => {
     expect(Math.round(days)).toBe(7);
   });
 
-  it('falls back to 30 days for an unknown window', async () => {
-    const { useCase, getMetrics } = buildUseCase();
-    const before = Date.now();
+  it.each(['999d', 'toString', 'constructor', '__proto__', 'hasOwnProperty'])(
+    'falls back to 30 days for an unknown window: %s',
+    async (window) => {
+      const { useCase, getMetrics } = buildUseCase();
+      const before = Date.now();
 
-    await useCase.execute('999d');
+      await useCase.execute(window);
 
-    const since = sinceArg(getMetrics);
-    const days = (before - since.getTime()) / (24 * 60 * 60 * 1000);
-    expect(Math.round(days)).toBe(30);
-  });
+      const since = sinceArg(getMetrics);
+      const days = (before - since.getTime()) / (24 * 60 * 60 * 1000);
+      expect(Math.round(days)).toBe(30);
+    }
+  );
 });
