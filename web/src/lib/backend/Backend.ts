@@ -24,6 +24,7 @@ import getObjectIcon, { ObjectIcon } from '../notion/getObjectIcon';
 import { Rules, Settings } from '../types';
 import { UserNotice, isIntentionalBackendNotice } from '../errors/UserNotice';
 import { SignOutFailedError } from '../errors/SignOutFailedError';
+import { SignOutEverywhereFailedError } from '../errors/SignOutEverywhereFailedError';
 import {
   isUploadErrorCode,
   type UploadErrorBody,
@@ -184,33 +185,51 @@ export class Backend {
   public baseURL = '/api/';
 
   async logout() {
-    if (!isOfflineMode()) {
-      await this.endServerSession('users/logout');
+    const signOut = isOfflineMode()
+      ? { ok: true as const }
+      : await this.endServerSession('users/logout');
+    await this.forgetLocalData();
+    if (!signOut.ok) {
+      throw new SignOutFailedError(signOut.status);
     }
-    cancelPendingSync();
-    localStorage.clear();
-    sessionStorage.clear();
-    await forgetPendingUpload();
-    await forgetLastDeck();
     globalThis.location.href = '/';
   }
 
   async logoutEverywhere() {
-    await this.endServerSession('users/logout-everywhere');
+    const signOut = await this.endServerSession('users/logout-everywhere');
+    if (!signOut.ok) {
+      throw new SignOutEverywhereFailedError(signOut.status);
+    }
+    if (signOut.alreadySignedOut) {
+      throw new SignOutEverywhereFailedError(401);
+    }
+    await this.forgetLocalData();
+    globalThis.location.href = '/login';
+  }
+
+  private async forgetLocalData() {
     cancelPendingSync();
     localStorage.clear();
     sessionStorage.clear();
     await forgetPendingUpload();
     await forgetLastDeck();
-    globalThis.location.href = '/login';
   }
 
-  private async endServerSession(path: string) {
-    const response = await post(`${this.baseURL}${path}`, {});
-    const alreadySignedOut = response.status === 401;
-    if (!response.ok && !alreadySignedOut) {
-      throw new SignOutFailedError(response.status);
+  private async endServerSession(
+    path: string
+  ): Promise<
+    | { ok: true; alreadySignedOut: boolean }
+    | { ok: false; status: number | null }
+  > {
+    let response: Response;
+    try {
+      response = await post(`${this.baseURL}${path}`, {});
+    } catch {
+      return { ok: false, status: null };
     }
+    if (response.ok) return { ok: true, alreadySignedOut: false };
+    if (response.status === 401) return { ok: true, alreadySignedOut: true };
+    return { ok: false, status: response.status };
   }
 
   async getNotionConnectionInfo(): Promise<ConnectionInfo> {

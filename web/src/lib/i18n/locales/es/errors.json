@@ -66,6 +66,10 @@
     "signOutFailed": {
       "title": "No se pudo cerrar la sesión.",
       "detail": "Sigues con la sesión iniciada en este dispositivo. Vuelve a intentarlo en un momento."
+    },
+    "signOutEverywhereFailed": {
+      "title": "No se pudieron cerrar tus otras sesiones.",
+      "detail": "Puede que otros dispositivos sigan con la sesión iniciada. Vuelve a iniciar sesión y repite Cerrar sesión en todas partes."
     }
   },
   "upload": {

@@ -8,10 +8,13 @@ import type UsersService from '../services/UsersService';
 import type TokenRepository from '../data_layer/TokenRepository';
 import type UsersRepository from '../data_layer/UsersRepository';
 
-function buildApp() {
+function buildApp(
+  deleteAllForOwner: () => Promise<number> = () =>
+    Promise.reject(new Error('db down'))
+) {
   const tokenRepository = {
     deleteAccessToken: () => Promise.reject(new Error('db down')),
-    deleteAllForOwner: () => Promise.reject(new Error('db down')),
+    deleteAllForOwner,
   } as unknown as TokenRepository;
   const authService = new AuthenticationService(
     tokenRepository,
@@ -44,8 +47,8 @@ function buildApp() {
   return app;
 }
 
-async function postTo(path: string) {
-  const server = http.createServer(buildApp());
+async function postTo(path: string, app = buildApp()) {
+  const server = http.createServer(app);
   await new Promise<void>((resolve) => server.listen(0, resolve));
   const { port } = server.address() as AddressInfo;
   try {
@@ -60,19 +63,37 @@ async function postTo(path: string) {
 }
 
 describe('sign-out when the session delete fails', () => {
-  it.each([
-    ['logOut', '/logout'],
-    ['logOutEverywhere', '/logout/all'],
-  ] as const)(
-    '%s still clears the HttpOnly token cookie and reports the error',
-    async (_name, path) => {
-      const { status, setCookie } = await postTo(path);
+  it('logOut still clears the HttpOnly token cookie and reports the error', async () => {
+    const { status, setCookie } = await postTo('/logout');
 
-      expect(status).toBe(500);
-      expect(setCookie).toMatch(/^token=;/);
-      expect(setCookie).toMatch(/Expires=Thu, 01 Jan 1970 00:00:00 GMT/);
-      expect(setCookie).toMatch(/HttpOnly/);
-      expect(setCookie).toMatch(/SameSite=Lax/);
-    }
-  );
+    expect(status).toBe(500);
+    expect(setCookie).toMatch(/^token=;/);
+    expect(setCookie).toMatch(/Expires=Thu, 01 Jan 1970 00:00:00 GMT/);
+    expect(setCookie).toMatch(/HttpOnly/);
+    expect(setCookie).toMatch(/SameSite=Lax/);
+  });
+
+  it('logOutEverywhere keeps the cookie so the user can retry while signed in', async () => {
+    const { status, setCookie } = await postTo('/logout/all');
+
+    expect(status).toBe(500);
+    expect(setCookie).toBeNull();
+  });
+
+  it('logOutEverywhere clears the cookie once a retry deletes every session', async () => {
+    const deleteAllForOwner = vi
+      .fn<() => Promise<number>>()
+      .mockRejectedValueOnce(new Error('db down'))
+      .mockResolvedValueOnce(3);
+    const app = buildApp(deleteAllForOwner);
+
+    const first = await postTo('/logout/all', app);
+    const retry = await postTo('/logout/all', app);
+
+    expect(first).toEqual({ status: 500, setCookie: null });
+    expect(retry.status).toBe(200);
+    expect(retry.setCookie).toMatch(/^token=;/);
+    expect(retry.setCookie).toMatch(/HttpOnly/);
+    expect(deleteAllForOwner).toHaveBeenCalledTimes(2);
+  });
 });

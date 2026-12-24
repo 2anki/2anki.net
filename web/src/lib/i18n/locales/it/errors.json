@@ -66,6 +66,10 @@
     "signOutFailed": {
       "title": "Non è stato possibile disconnetterti.",
       "detail": "Sei ancora connesso su questo dispositivo. Riprova tra un momento."
+    },
+    "signOutEverywhereFailed": {
+      "title": "Non è stato possibile chiudere le altre sessioni.",
+      "detail": "Altri dispositivi potrebbero essere ancora connessi. Accedi di nuovo, poi ripeti Esci ovunque."
     }
   },
   "upload": {

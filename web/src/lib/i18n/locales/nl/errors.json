@@ -66,6 +66,10 @@
     "signOutFailed": {
       "title": "Uitloggen is niet gelukt.",
       "detail": "Je bent op dit apparaat nog ingelogd. Probeer het zo opnieuw."
+    },
+    "signOutEverywhereFailed": {
+      "title": "Je andere sessies konden niet worden uitgelogd.",
+      "detail": "Andere apparaten zijn mogelijk nog ingelogd. Log opnieuw in en kies nog een keer Overal uitloggen."
     }
   },
   "upload": {

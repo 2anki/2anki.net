@@ -275,9 +275,9 @@ class UsersController {
       return res.status(401).json({ message: 'Authentication required' });
     }
 
-    res.clearCookie('token', clearSessionCookieOptions());
     try {
       await this.authService.logOutEverywhere(owner);
+      res.clearCookie('token', clearSessionCookieOptions());
       return res.status(200).json({ message: 'ok' });
     } catch (error) {
       return next(error);

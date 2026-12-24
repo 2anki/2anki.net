@@ -66,6 +66,10 @@
     "signOutFailed": {
       "title": "Não foi possível sair da sua conta.",
       "detail": "Você ainda está conectado neste dispositivo. Tente de novo em instantes."
+    },
+    "signOutEverywhereFailed": {
+      "title": "Não foi possível encerrar suas outras sessões.",
+      "detail": "Outros dispositivos ainda podem estar conectados. Entre de novo e repita Sair de todos os lugares."
     }
   },
   "upload": {

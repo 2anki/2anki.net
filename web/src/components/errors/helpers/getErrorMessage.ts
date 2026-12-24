@@ -3,6 +3,7 @@ import { stripHtmlTags } from '../../../lib/text/stripHtmlTags';
 import type { UploadErrorBody } from '../../../types/UploadErrorBody';
 import { formatAcceptedFormats } from '../../../pages/UploadPage/helpers/getAcceptedContentTypes';
 import { SignOutFailedError } from '../../../lib/errors/SignOutFailedError';
+import { SignOutEverywhereFailedError } from '../../../lib/errors/SignOutEverywhereFailedError';
 
 export type ErrorHandlerType = (error: unknown) => void;
 
@@ -91,9 +92,22 @@ const SIGN_OUT_FAILED = (): FriendlyError => ({
   ),
 });
 
+const SIGN_OUT_EVERYWHERE_FAILED = (): FriendlyError => ({
+  title: tr(
+    'messages.signOutEverywhereFailed.title',
+    "Couldn't log out your other sessions."
+  ),
+  detail: tr(
+    'messages.signOutEverywhereFailed.detail',
+    'Other devices may still be signed in. Sign in again, then repeat Log out everywhere.'
+  ),
+});
+
 export function classifyError(error: unknown): FriendlyError {
   if (isNotionUnauthorized(error)) return NOTION_UNAUTHORIZED();
   if (error instanceof SignOutFailedError) return SIGN_OUT_FAILED();
+  if (error instanceof SignOutEverywhereFailedError)
+    return SIGN_OUT_EVERYWHERE_FAILED();
 
   const raw = toText(error);
 

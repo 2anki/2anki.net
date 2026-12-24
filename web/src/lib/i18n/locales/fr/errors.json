@@ -66,6 +66,10 @@
     "signOutFailed": {
       "title": "Impossible de te déconnecter.",
       "detail": "Tu es toujours connecté sur cet appareil. Réessaie dans un instant."
+    },
+    "signOutEverywhereFailed": {
+      "title": "Impossible de déconnecter tes autres sessions.",
+      "detail": "D'autres appareils sont peut-être encore connectés. Reconnecte-toi, puis refais Se déconnecter partout."
     }
   },
   "upload": {

@@ -66,6 +66,10 @@
     "signOutFailed": {
       "title": "Abmelden hat nicht geklappt.",
       "detail": "Du bist auf diesem Gerät noch angemeldet. Versuch es gleich noch einmal."
+    },
+    "signOutEverywhereFailed": {
+      "title": "Andere Sitzungen konnten nicht abgemeldet werden.",
+      "detail": "Andere Geräte sind möglicherweise noch angemeldet. Melde dich erneut an und wiederhole Überall abmelden."
     }
   },
   "upload": {
