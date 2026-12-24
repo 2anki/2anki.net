@@ -184,34 +184,31 @@ function warnSkippedEntries(overCap: number, unreadable: number): void {
   }
 }
 
-function readZipTextEntries(
-  data: Buffer,
-  inflate: InflateBudget
-): Record<string, Uint8Array> {
-  const read = inflateZipEntriesCapped(data, isReadableZipTextEntry, inflate);
-  if (read === 'unreadable') {
-    warnSkippedEntries(0, 1);
-    return {};
-  }
-  warnSkippedEntries(read.overCap, read.unreadable);
-  return read.entries;
-}
-
 function extractZipText(data: Buffer, budgets: RequestBudgets): string {
   if (budgets.parse.spent) return '';
   if (declaredArchiveInflatedBytes(data) == null) return '';
-  const loadedZip = readZipTextEntries(data, budgets.inflate);
 
   const parts: string[] = [];
   let collected = 0;
-  for (const name of Object.keys(loadedZip)) {
-    if (collected >= MAX_TEXT_PER_FILE) break;
-    if (isUnsafeZipEntryName(name) || name.includes('__MACOSX/')) continue;
-    const text = readZipEntryText(name, loadedZip[name], budgets.parse);
-    if (text == null) continue;
-    parts.push(text);
-    collected += text.length;
+  const read = inflateZipEntriesCapped(
+    data,
+    isReadableZipTextEntry,
+    budgets.inflate,
+    (name, bytes) => {
+      if (name.includes('__MACOSX/')) return 'continue';
+      const text = readZipEntryText(name, bytes, budgets.parse);
+      if (text == null) return 'continue';
+      parts.push(text);
+      collected += text.length;
+      const enough = collected >= MAX_TEXT_PER_FILE || budgets.parse.spent;
+      return enough ? 'stop' : 'continue';
+    }
+  );
+  if (read === 'unreadable') {
+    warnSkippedEntries(0, 1);
+    return '';
   }
+  warnSkippedEntries(read.overCap, read.unreadable);
   return parts.join('\n\n').trim();
 }
 

@@ -4,6 +4,7 @@ import { vi } from 'vitest';
 
 import {
   MAX_UNDECODABLE_ENTRIES,
+  MIN_INFLATED_ENTRY_COST,
   inflateZipEntriesCapped,
   inflateZipEntryCapped,
   type InflateAllowance,
@@ -51,6 +52,25 @@ class RecordingAllowance implements InflateAllowance {
 
 const isAnyName = () => true;
 
+function readAll(
+  zip: Buffer,
+  wanted: (name: string) => boolean,
+  allowance: InflateAllowance,
+  stopAfter = Infinity
+) {
+  const entries: [string, Uint8Array][] = [];
+  const read = inflateZipEntriesCapped(
+    zip,
+    wanted,
+    allowance,
+    (name, bytes) => {
+      entries.push([name, bytes]);
+      return entries.length >= stopAfter ? 'stop' : 'continue';
+    }
+  );
+  return { read, entries };
+}
+
 afterEach(() => {
   vi.restoreAllMocks();
 });
@@ -62,6 +82,15 @@ describe('inflateZipEntryCapped', () => {
     const read = inflateZipEntryCapped(zip, onlyRecord(zip), CAP);
 
     expect(read.outcome === 'read' && asText(read.bytes)).toBe('hello notes');
+    expect(read.cost).toBe(MIN_INFLATED_ENTRY_COST);
+  });
+
+  it('copies a small result out of the inflate buffer', () => {
+    const zip = Buffer.from(zipSync({ 'a.md': strToU8('x') }));
+
+    const read = inflateZipEntryCapped(zip, onlyRecord(zip), CAP);
+
+    expect(read.outcome === 'read' && read.bytes.buffer.byteLength).toBe(1);
   });
 
   it('stops at the cap and charges it, whatever size the entry declares', () => {
@@ -77,7 +106,12 @@ describe('inflateZipEntryCapped', () => {
   });
 
   it('stops at the end of the deflate stream and charges input that runs past it', () => {
-    const zip = Buffer.from(zipSync({ 'a.md': strToU8('hello notes') }));
+    const zip = Buffer.from(
+      zipSync({
+        'a.md': strToU8('hello notes'),
+        'pad.bin': [new Uint8Array(4 * MIN_INFLATED_ENTRY_COST), { level: 0 }],
+      })
+    );
     const record = { ...onlyRecord(zip), compressedSize: zip.length };
 
     const read = inflateZipEntryCapped(zip, record, CAP);
@@ -154,20 +188,14 @@ describe('inflateZipEntriesCapped', () => {
     );
     const allowance = new RecordingAllowance(CAP, CAP);
 
-    const read = inflateZipEntriesCapped(
+    const { read, entries } = readAll(
       zip,
       (name) => name.endsWith('.md'),
       allowance
     );
 
-    expect(read !== 'unreadable' && read.unreadable).toBe(0);
-    expect(
-      read !== 'unreadable' &&
-        Object.entries(read.entries).map(([name, bytes]) => [
-          name,
-          asText(bytes),
-        ])
-    ).toEqual([
+    expect(read).toEqual({ overCap: 0, unreadable: 0 });
+    expect(entries.map(([name, bytes]) => [name, asText(bytes)])).toEqual([
       ['a.md', 'first'],
       ['b.md', 'second'],
     ]);
@@ -186,12 +214,10 @@ describe('inflateZipEntriesCapped', () => {
     );
     const allowance = new RecordingAllowance(CAP, CAP);
 
-    const read = inflateZipEntriesCapped(zip, isAnyName, allowance);
+    const { read, entries } = readAll(zip, isAnyName, allowance);
 
-    expect(read !== 'unreadable' && Object.keys(read.entries)).toEqual([
-      'a.md',
-    ]);
-    expect(read !== 'unreadable' && read.unreadable).toBe(2);
+    expect(entries.map(([name]) => name)).toEqual(['a.md']);
+    expect(read).toEqual({ overCap: 0, unreadable: 2 });
     expect(allowance.charges).toEqual([page.length]);
   });
 
@@ -207,10 +233,10 @@ describe('inflateZipEntriesCapped', () => {
     const zip = zipWithUndecodableEntries(Buffer.from(zipSync(files)), broken);
     const allowance = new RecordingAllowance(100 * CAP, CAP);
 
-    const read = inflateZipEntriesCapped(zip, isAnyName, allowance);
+    const { read, entries } = readAll(zip, isAnyName, allowance);
 
+    expect(entries).toEqual([]);
     expect(read).toEqual({
-      entries: {},
       overCap: 0,
       unreadable: MAX_UNDECODABLE_ENTRIES,
     });
@@ -224,13 +250,53 @@ describe('inflateZipEntriesCapped', () => {
     const inflateRaw = vi.spyOn(zlib, 'inflateRawSync');
     const zip = Buffer.from(zipSync({ 'a.md': strToU8('notes') }));
 
-    const read = inflateZipEntriesCapped(
+    const { read, entries } = readAll(
       zip,
       isAnyName,
       new RecordingAllowance(0, CAP)
     );
 
-    expect(read).toEqual({ entries: {}, overCap: 1, unreadable: 0 });
+    expect(entries).toEqual([]);
+    expect(read).toEqual({ overCap: 1, unreadable: 0 });
     expect(inflateRaw).not.toHaveBeenCalled();
+  });
+
+  it('charges many one-byte entries the minimum cost each until the allowance runs out, keeping only their own bytes', () => {
+    const files: Record<string, Uint8Array> = {};
+    for (let index = 0; index < 100; index++) {
+      files[`tiny-${index}.md`] = strToU8('x');
+    }
+    const zip = Buffer.from(zipSync(files));
+    const allowance = new RecordingAllowance(10 * MIN_INFLATED_ENTRY_COST, CAP);
+
+    const { read, entries } = readAll(zip, isAnyName, allowance);
+
+    expect(entries).toHaveLength(10);
+    expect(entries.map(([, bytes]) => bytes.buffer.byteLength)).toEqual(
+      Array.from({ length: 10 }, () => 1)
+    );
+    expect(read).toEqual({ overCap: 90, unreadable: 0 });
+    expect(allowance.spent).toBe(true);
+  });
+
+  it('stops inflating once the visitor has enough', () => {
+    const inflateRaw = vi.spyOn(zlib, 'inflateRawSync');
+    const zip = Buffer.from(
+      zipSync({
+        'a.md': strToU8('first'),
+        'b.md': strToU8('second'),
+        'c.md': strToU8('third'),
+      })
+    );
+
+    const { entries } = readAll(
+      zip,
+      isAnyName,
+      new RecordingAllowance(CAP, CAP),
+      1
+    );
+
+    expect(entries.map(([name]) => name)).toEqual(['a.md']);
+    expect(inflateRaw).toHaveBeenCalledTimes(1);
   });
 });

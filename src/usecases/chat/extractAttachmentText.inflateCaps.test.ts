@@ -1,10 +1,11 @@
 import { vi, type MockInstance } from 'vitest';
 import zlib from 'zlib';
-import { strToU8 } from 'fflate';
+import { strToU8, zipSync } from 'fflate';
 
 import {
   extractAttachmentText,
   MAX_REQUEST_INFLATED_BYTES,
+  MAX_TEXT_PER_FILE,
   MAX_ZIP_TEXT_ENTRY_BYTES,
   ZIP_MIME,
 } from './extractAttachmentText';
@@ -181,5 +182,21 @@ describe('extractAttachmentText inflated byte caps', () => {
     const result = await extractAttachmentText([zipAttachment(broken)]);
 
     expect(result[0].text).toBe('whole notes');
+  });
+
+  it('inflates no further entry once a zip has given enough text for one file', async () => {
+    const chapter = 'y'.repeat(MAX_TEXT_PER_FILE / 2 + 1);
+    const zip = Buffer.from(
+      zipSync({
+        'one.md': strToU8(chapter),
+        'two.md': strToU8(chapter),
+        'three.md': strToU8(chapter),
+      })
+    );
+
+    const [result] = await extractAttachmentText([zipAttachment(zip)]);
+
+    expect(inflateRaw).toHaveBeenCalledTimes(2);
+    expect(result.text.slice(0, chapter.length)).toBe(chapter);
   });
 });

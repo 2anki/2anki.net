@@ -7,6 +7,7 @@ const DEFLATED = 8;
 const LOCAL_HEADER_BYTES = 30;
 
 export const MAX_UNDECODABLE_ENTRIES = 3;
+export const MIN_INFLATED_ENTRY_COST = 16 * 1024;
 
 export type CappedZipEntryRead =
   | { outcome: 'read'; bytes: Uint8Array; cost: number }
@@ -67,13 +68,17 @@ function readLocated(
     return { outcome: 'unreadable', cost: 0 };
   }
   try {
-    const bytes = zlib.inflateRawSync(compressed, {
+    const inflated = zlib.inflateRawSync(compressed, {
       maxOutputLength: maxBytes,
     });
     return {
       outcome: 'read',
-      bytes,
-      cost: Math.max(compressed.length, bytes.length),
+      bytes: Uint8Array.from(inflated),
+      cost: Math.max(
+        MIN_INFLATED_ENTRY_COST,
+        compressed.length,
+        inflated.length
+      ),
     };
   } catch (err) {
     if (isOverOutputLimit(err)) return { outcome: 'over_cap', cost: worstCost };
@@ -82,9 +87,10 @@ function readLocated(
 }
 
 // Inflates one entry, stopping once its output passes `maxBytes` or its
-// deflate stream ends, whatever the entry declares. An entry costs the larger
-// of its compressed and produced bytes, and a failed inflate costs the whole
-// limit. A stored entry is copied by its compressed size, as fflate does.
+// deflate stream ends, whatever the entry declares. An inflated entry is
+// copied out of zlib's chunk buffer and costs the largest of its compressed
+// bytes, its produced bytes and MIN_INFLATED_ENTRY_COST; a failed inflate
+// costs the whole limit. A stored entry is copied by its compressed size, as fflate does.
 export function inflateZipEntryCapped(
   contents: Uint8Array,
   record: ZipDirectoryRecord,
@@ -102,10 +108,14 @@ export interface InflateAllowance {
 }
 
 export interface CappedZipEntries {
-  entries: Record<string, Uint8Array>;
   overCap: number;
   unreadable: number;
 }
+
+export type ZipEntryVisitor = (
+  name: string,
+  bytes: Uint8Array
+) => 'continue' | 'stop';
 
 function overlapping(entries: LocatedEntry[]): Set<LocatedEntry> {
   const byStart = entries
@@ -120,7 +130,8 @@ function overlapping(entries: LocatedEntry[]): Set<LocatedEntry> {
   return overlaps;
 }
 
-// Every wanted entry, inflated one at a time under `allowance`. Entries whose
+// Hands every wanted entry to `visit`, inflated one at a time under
+// `allowance`, until `visit` returns 'stop'. Entries whose
 // bytes overlap an earlier entry's are refused, so one stretch of the file is
 // never inflated twice; after MAX_UNDECODABLE_ENTRIES refusals or failures
 // the rest of the archive is not read, and once the allowance is spent no
@@ -128,11 +139,12 @@ function overlapping(entries: LocatedEntry[]): Set<LocatedEntry> {
 export function inflateZipEntriesCapped(
   contents: Uint8Array,
   wanted: (name: string) => boolean,
-  allowance: InflateAllowance
+  allowance: InflateAllowance,
+  visit: ZipEntryVisitor
 ): CappedZipEntries | 'unreadable' {
   const records = readZipDirectory(contents);
   if (records === 'unreadable') return 'unreadable';
-  const read: CappedZipEntries = { entries: {}, overCap: 0, unreadable: 0 };
+  const read: CappedZipEntries = { overCap: 0, unreadable: 0 };
   const located: (LocatedEntry | null)[] = records
     .filter((record) => wanted(record.name))
     .map((record) => locate(contents, record));
@@ -152,7 +164,7 @@ export function inflateZipEntriesCapped(
     const result = readLocated(entry, allowance.entryLimit);
     allowance.charge(result.cost);
     if (result.outcome === 'read') {
-      read.entries[entry.record.name] = result.bytes;
+      if (visit(entry.record.name, result.bytes) === 'stop') break;
     } else if (result.outcome === 'over_cap') {
       read.overCap += 1;
     } else {
