@@ -31,6 +31,7 @@ export const MAX_TEXT_TOTAL = 200_000;
 // the server for gigabytes. Only HTML and Markdown entries are read, and only
 // within this budget; the text kept is a few hundred kilobytes at most.
 export const MAX_ZIP_TEXT_TOTAL_BYTES = 16 * 1024 * 1024;
+export const MAX_ZIP_ENTRY_PARSE_CHARS = 2 * 1024 * 1024;
 const TRUNCATION_MARKER = '\n[…truncated]';
 
 export interface ExtractedAttachmentText {
@@ -59,9 +60,13 @@ function htmlToText(html: string): string {
     .trim();
 }
 
+function decodeZipEntryPrefix(bytes: Uint8Array): string {
+  return strFromU8(bytes).slice(0, MAX_ZIP_ENTRY_PARSE_CHARS);
+}
+
 function readZipEntryText(name: string, bytes: Uint8Array): string | null {
-  if (isHTMLFile(name)) return htmlToText(strFromU8(bytes));
-  if (isMarkdownFile(name)) return strFromU8(bytes);
+  if (isHTMLFile(name)) return htmlToText(decodeZipEntryPrefix(bytes));
+  if (isMarkdownFile(name)) return decodeZipEntryPrefix(bytes);
   return null;
 }
 

@@ -1,5 +1,6 @@
 import { vi, type MockedFunction } from 'vitest';
 import { zipSync, strToU8 } from 'fflate';
+import * as cheerio from 'cheerio';
 
 import {
   extractAttachmentText,
@@ -11,10 +12,16 @@ import {
   PLAIN_TEXT_MIME,
   MAX_TEXT_PER_FILE,
   MAX_ZIP_TEXT_TOTAL_BYTES,
+  MAX_ZIP_ENTRY_PARSE_CHARS,
 } from './extractAttachmentText';
 import type { ChatAttachment } from './buildAttachmentBlocks';
 import { MAX_ARCHIVE_ENTRIES } from '../../lib/zip/zipLimits';
 import { storedZipOfSharedRecord } from '../../test/fakes/unusualZips';
+
+vi.mock('cheerio', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('cheerio')>();
+  return { ...actual, load: vi.fn(actual.load) };
+});
 
 vi.mock(
   '../../infrastracture/adapters/fileConversion/convertDocxToHTML',
@@ -24,6 +31,8 @@ vi.mock(
 );
 
 import { convertDocxToHTML } from '../../infrastracture/adapters/fileConversion/convertDocxToHTML';
+
+const loadSpy = cheerio.load as MockedFunction<typeof cheerio.load>;
 
 const mockedConvertDocx = convertDocxToHTML as MockedFunction<
   typeof convertDocxToHTML
@@ -56,6 +65,7 @@ describe('isTextExtractableMime', () => {
 describe('extractAttachmentText', () => {
   beforeEach(() => {
     mockedConvertDocx.mockReset();
+    loadSpy.mockClear();
   });
 
   it('reads markdown attachments as UTF-8', async () => {
@@ -154,6 +164,23 @@ describe('extractAttachmentText', () => {
     );
   });
 
+  it('hands cheerio only a bounded prefix of a large html entry', async () => {
+    const attachment: ChatAttachment = {
+      mimeType: ZIP_MIME,
+      data: notionZip({
+        'big.html': `<p>big page ${'a'.repeat(5 * 1024 * 1024)}</p>`,
+      }),
+      fileName: 'export.zip',
+    };
+
+    await extractAttachmentText([attachment]);
+
+    expect(loadSpy).toHaveBeenCalledTimes(1);
+    const parsedHtml = loadSpy.mock.calls[0][0];
+    expect(typeof parsedHtml).toBe('string');
+    expect((parsedHtml as string).length).toBe(MAX_ZIP_ENTRY_PARSE_CHARS);
+  });
+
   it('skips a zip entry larger than the whole decompressed budget', async () => {
     const attachment: ChatAttachment = {
       mimeType: ZIP_MIME,
@@ -175,7 +202,7 @@ describe('extractAttachmentText', () => {
     const pageCount = Math.ceil(MAX_ZIP_TEXT_TOTAL_BYTES / scriptBytes);
     for (let index = 0; index < pageCount; index++) {
       pages[`page-${index}.html`] =
-        `<script>${'x'.repeat(scriptBytes)}</script><p>page ${index}</p>`;
+        `<p>page ${index}</p><script>${'x'.repeat(scriptBytes)}</script>`;
     }
     const attachment: ChatAttachment = {
       mimeType: ZIP_MIME,
@@ -208,7 +235,7 @@ describe('extractAttachmentText', () => {
 
   it('charges stored zip entries their copied size when they declare an inflated size of 0', async () => {
     const page = Buffer.from(
-      `<script>${'x'.repeat(2 * 1024 * 1024)}</script><p>page</p>`
+      `<p>page</p><script>${'x'.repeat(2 * 1024 * 1024)}</script>`
     );
     const entryCount = 20;
     const attachment: ChatAttachment = {
