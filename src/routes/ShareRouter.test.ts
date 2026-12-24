@@ -3,6 +3,7 @@ import express from 'express';
 import http from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { GetObjectCommand, HeadObjectCommand } from '@aws-sdk/client-s3';
+import { strToU8 } from 'fflate';
 
 import { buildTinyApkg } from '../test/fixtures/apkg/buildTinyApkg';
 import { BUFFERED_COPY_MAX_BYTES } from '../services/DownloadService';
@@ -57,6 +58,11 @@ import {
 } from '../services/ApkgPreviewService/previewMemoryLimits';
 
 const MIB = 1024 * 1024;
+const SANDBOXED_MEDIA_CSP =
+  "default-src 'none'; style-src 'unsafe-inline'; sandbox; frame-ancestors 'none'";
+const SVG_WITH_SCRIPT = strToU8(
+  '<svg xmlns="http://www.w3.org/2000/svg"><script>document.title="ran"</script></svg>'
+);
 
 beforeEach(() => {
   resetPreviewMemoryLimitsForTesting();
@@ -64,8 +70,7 @@ beforeEach(() => {
 
 const bodyRead = vi.fn();
 
-function storageReports(size: number) {
-  const bytes = buildTinyApkg();
+function storageReports(size: number, bytes = buildTinyApkg()) {
   send.mockImplementation(async (command: unknown) => {
     if (command instanceof HeadObjectCommand) {
       return { ContentLength: size };
@@ -290,6 +295,51 @@ describe('ShareRouter shared deck preview, signed out', () => {
     expect(res.headers.get('content-disposition')).toContain('attachment');
     expect(pinSharedNoteTypes).toHaveBeenCalledTimes(1);
   });
+});
+
+describe('ShareRouter shared deck media headers', () => {
+  let token = 0;
+  const nextToken = () => `media-token-${(token += 1)}`;
+
+  beforeEach(() => {
+    process.env.SPACES_DEFAULT_BUCKET_NAME = 'test-bucket';
+    process.env.SPACES_ENDPOINT = 'https://test.spaces.example.com';
+    send.mockReset();
+    bodyRead.mockReset();
+    findByToken.mockReset().mockResolvedValue({
+      id: 1,
+      owner: 42,
+      upload_key: 'stored/42/deck.apkg',
+      revoked_at: null,
+    });
+  });
+
+  it.each([
+    ['diagram.svg', 'image/svg+xml', SVG_WITH_SCRIPT],
+    ['picture.png', 'image/png', strToU8('png bytes')],
+    ['clip.mp3', 'audio/mpeg', strToU8('mp3 bytes')],
+  ])(
+    'sends %s with a sandboxing Content-Security-Policy and nosniff',
+    async (name, contentType, bytes) => {
+      storageReports(
+        4096,
+        buildTinyApkg(undefined, undefined, { name, bytes })
+      );
+      const shared = nextToken();
+
+      const res = await withServer((base) =>
+        fetch(`${base}/api/shares/${shared}/media/${name}`)
+      );
+
+      expect(res.status).toBe(200);
+      expect(res.headers.get('content-type')).toBe(contentType);
+      expect(res.headers.get('content-security-policy')).toBe(
+        SANDBOXED_MEDIA_CSP
+      );
+      expect(res.headers.get('x-content-type-options')).toBe('nosniff');
+      expect(Buffer.from(await res.arrayBuffer())).toEqual(Buffer.from(bytes));
+    }
+  );
 });
 
 describe('ShareRouter shared deck download, by stored size', () => {
