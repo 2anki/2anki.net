@@ -294,7 +294,7 @@ describe('UploadForm: how a Word file is written', () => {
   });
 
   it('sends the same file again with the picked layout, without asking, and says how it was made', async () => {
-    document.cookie = 'token=signed-in';
+    document.documentElement.dataset.auth = '1';
     const fetchMock = stubServer([wordQuestion, deckResponse(3)]);
     const { container } = renderForm();
     await submitFiles(container, ['notes.docx']);
@@ -320,7 +320,7 @@ describe('UploadForm: how a Word file is written', () => {
       preferenceSave.map(([, init]) => JSON.parse(String(init.body)))
     ).toContainEqual({ cardOptions: { 'word-layout': 'line-break' } });
     expect(localStorage.getItem('word-layout')).toBeNull();
-    document.cookie = 'token=; expires=Thu, 01 Jan 1970 00:00:00 GMT';
+    delete document.documentElement.dataset.auth;
   });
 
   it('makes a glossary with term and definition on one line and says so', async () => {
@@ -417,7 +417,7 @@ describe('UploadForm: how a Word file is written', () => {
   ])(
     'does not remember the layout when the second conversion is %s',
     async (_label, second) => {
-      document.cookie = 'token=signed-in';
+      document.documentElement.dataset.auth = '1';
       const fetchMock = stubServer([wordQuestion, second()]);
       const { container } = renderForm();
       await submitFiles(container, ['notes.docx']);
@@ -433,12 +433,12 @@ describe('UploadForm: how a Word file is written', () => {
       });
       expect(callsTo(fetchMock, '/api/users/me/preferences')).toEqual([]);
       expect(screen.queryByText(/Saved for your Word files/)).toBeNull();
-      document.cookie = 'token=; expires=Thu, 01 Jan 1970 00:00:00 GMT';
+      delete document.documentElement.dataset.auth;
     }
   );
 
   it('does not remember the layout when the deck is only found again in My decks', async () => {
-    document.cookie = 'token=signed-in';
+    document.documentElement.dataset.auth = '1';
     vi.mocked(get2ankiApi).mockReturnValue({
       startPassCheckout: vi.fn().mockResolvedValue({ status: 'error' }),
       getCheckoutPrices: vi.fn().mockResolvedValue(null),
@@ -471,7 +471,7 @@ describe('UploadForm: how a Word file is written', () => {
     expect(callsTo(fetchMock, '/api/users/me/preferences')).toEqual([]);
     expect(screen.queryByText(/Made using/)).toBeNull();
     expect(screen.queryByText(/Saved for your Word files/)).toBeNull();
-    document.cookie = 'token=; expires=Thu, 01 Jan 1970 00:00:00 GMT';
+    delete document.documentElement.dataset.auth;
   });
 
   it('goes back to the drop zone for a different file', async () => {

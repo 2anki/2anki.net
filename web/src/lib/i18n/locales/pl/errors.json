@@ -68,6 +68,14 @@
     "uploadFallback": {
       "title": "Coś się zepsuło przy odczycie tego pliku.",
       "detail": "Spróbuj ponownie albo wyślij plik na support@2anki.net, żebyśmy mogli naprawić parser."
+    },
+    "signOutFailed": {
+      "title": "Nie udało się wylogować.",
+      "detail": "Nadal jesteś zalogowany na tym urządzeniu. Spróbuj ponownie za chwilę."
+    },
+    "signOutEverywhereFailed": {
+      "title": "Nie udało się wylogować innych sesji.",
+      "detail": "Inne urządzenia mogą być nadal zalogowane. Zaloguj się ponownie i powtórz Wyloguj się wszędzie."
     }
   },
   "upload": {

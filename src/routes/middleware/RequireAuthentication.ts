@@ -6,6 +6,7 @@ import { getDatabase } from '../../data_layer';
 import { configureUserLocal } from './configureUserLocal';
 import { prefersHtml } from '../../lib/http/prefersHtml';
 import { sanitizeRelativeRedirect } from '../../controllers/helpers/sanitizeRelativeRedirect';
+import { clearSessionCookieOptions } from '../../shared/session';
 
 const buildLoginRedirect = (req: express.Request): string => {
   const target = sanitizeRelativeRedirect(req.originalUrl);
@@ -37,6 +38,9 @@ const RequireAuthentication = async (
 ) => {
   await attachUserLocals(req, res);
   if (!res.locals.owner) {
+    if (req.cookies?.token != null) {
+      res.clearCookie('token', clearSessionCookieOptions());
+    }
     return res.status(401).json({ message: 'Authentication required' });
   }
   return next();

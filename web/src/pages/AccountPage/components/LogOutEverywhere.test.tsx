@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { LogOutEverywhere } from './LogOutEverywhere';
+import { SignOutEverywhereFailedError } from '../../../lib/errors/SignOutEverywhereFailedError';
 
 const logoutEverywhere = vi.fn();
 
@@ -42,5 +43,41 @@ describe('LogOutEverywhere', () => {
     expect(
       screen.getByRole('button', { name: 'Log out everywhere' })
     ).toBeInTheDocument();
+  });
+
+  it.each([401, 500])(
+    'tells the user other sessions may still be signed in when the server answers %s',
+    async (status) => {
+      logoutEverywhere.mockRejectedValue(
+        new SignOutEverywhereFailedError(status)
+      );
+      render(<LogOutEverywhere />);
+
+      fireEvent.click(
+        screen.getByRole('button', { name: 'Log out everywhere' })
+      );
+      fireEvent.click(screen.getByRole('button', { name: 'Confirm' }));
+
+      expect(await screen.findByRole('alert')).toHaveTextContent(
+        "Couldn't log out your other sessions."
+      );
+      expect(
+        screen.getByText(
+          'Other devices may still be signed in. Sign in again, then repeat Log out everywhere.'
+        )
+      ).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Confirm' })).toBeEnabled();
+    }
+  );
+
+  it('moves focus back to Confirm after a failed attempt', async () => {
+    logoutEverywhere.mockRejectedValue(new SignOutEverywhereFailedError(500));
+    render(<LogOutEverywhere />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Log out everywhere' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm' }));
+
+    await screen.findByRole('alert');
+    expect(screen.getByRole('button', { name: 'Confirm' })).toHaveFocus();
   });
 });

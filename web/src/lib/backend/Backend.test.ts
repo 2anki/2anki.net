@@ -7,6 +7,8 @@ import {
   RecoveryUnavailableError,
 } from './Backend';
 import { UserNotice } from '../errors/UserNotice';
+import { SignOutFailedError } from '../errors/SignOutFailedError';
+import { SignOutEverywhereFailedError } from '../errors/SignOutEverywhereFailedError';
 import {
   getPendingUploadStore,
   resetPendingUploadStoreForTests,
@@ -884,6 +886,37 @@ describe('Backend', () => {
     });
 
     it.each([
+      ['logout', () => backend.logout(), 'users/logout'],
+      [
+        'logoutEverywhere',
+        () => backend.logoutEverywhere(),
+        'users/logout-everywhere',
+      ],
+    ])(
+      'asks the server to clear the HttpOnly session cookie instead of clearing it in the page (%s)',
+      async (_label, signOut, endpoint) => {
+        vi.stubGlobal('indexedDB', undefined);
+        vi.stubGlobal('location', { href: '' });
+        vi.stubGlobal('localStorage', {
+          clear: vi.fn(),
+          getItem: vi.fn(() => null),
+        });
+        vi.stubGlobal('sessionStorage', { clear: vi.fn() });
+        vi.mocked(api.post).mockResolvedValue(createMockResponse(200, true));
+        const page = { cookie: 'token=page-set' };
+        vi.stubGlobal('document', page);
+
+        await signOut();
+
+        expect(api.post).toHaveBeenCalledWith(
+          expect.stringContaining(endpoint),
+          {}
+        );
+        expect(page.cookie).toBe('token=page-set');
+      }
+    );
+
+    it.each([
       ['logout', () => backend.logout()],
       ['logoutEverywhere', () => backend.logoutEverywhere()],
     ])(
@@ -910,5 +943,105 @@ describe('Backend', () => {
         resetLastDeckStoreForTests();
       }
     );
+
+    describe('sign-out failures', () => {
+      beforeEach(() => {
+        resetLastDeckStoreForTests();
+        vi.stubGlobal('indexedDB', undefined);
+        vi.stubGlobal('location', { href: '' });
+        vi.stubGlobal('localStorage', {
+          clear: vi.fn(),
+          getItem: vi.fn(() => null),
+        });
+        vi.stubGlobal('sessionStorage', { clear: vi.fn() });
+      });
+
+      afterEach(() => {
+        resetLastDeckStoreForTests();
+      });
+
+      const saveLastDeck = () =>
+        getLastDeckStore().save({
+          recoveryToken: '0b6f2c1e-3a4d-4e5f-8a9b-1c2d3e4f5a6b',
+          deckName: 'Biology.apkg',
+          savedAt: Date.now(),
+        });
+
+      const expectLocalDataCleared = async () => {
+        expect(localStorage.clear).toHaveBeenCalledTimes(1);
+        expect(sessionStorage.clear).toHaveBeenCalledTimes(1);
+        expect(await getLastDeckStore().load()).toBeNull();
+      };
+
+      it.each([
+        ['ok', 200, true],
+        ['already signed out', 401, false],
+      ])(
+        'logout clears local data and leaves the page when the server answers %s',
+        async (_label, status, ok) => {
+          vi.mocked(api.post).mockResolvedValue(createMockResponse(status, ok));
+          await saveLastDeck();
+
+          await backend.logout();
+
+          await expectLocalDataCleared();
+          expect(globalThis.location.href).toBe('/');
+        }
+      );
+
+      it('logout clears local data but stays on the page when the server errors', async () => {
+        vi.mocked(api.post).mockResolvedValue(createMockResponse(500, false));
+        await saveLastDeck();
+
+        await expect(backend.logout()).rejects.toBeInstanceOf(
+          SignOutFailedError
+        );
+        await expectLocalDataCleared();
+        expect(globalThis.location.href).toBe('');
+      });
+
+      it('logout clears local data but stays on the page when the request never reaches the server', async () => {
+        vi.mocked(api.post).mockRejectedValue(new TypeError('Failed to fetch'));
+        await saveLastDeck();
+
+        await expect(backend.logout()).rejects.toBeInstanceOf(
+          SignOutFailedError
+        );
+        await expectLocalDataCleared();
+        expect(globalThis.location.href).toBe('');
+      });
+
+      it('logoutEverywhere leaves for the login page once every session is gone', async () => {
+        vi.mocked(api.post).mockResolvedValue(createMockResponse(200, true));
+
+        await backend.logoutEverywhere();
+
+        expect(globalThis.location.href).toBe('/login');
+      });
+
+      it.each([
+        ['401', () => createMockResponse(401, false)],
+        ['500', () => createMockResponse(500, false)],
+      ])(
+        'logoutEverywhere reports that other sessions may remain on %s and stays on the page',
+        async (_label, response) => {
+          vi.mocked(api.post).mockResolvedValue(response());
+
+          await expect(backend.logoutEverywhere()).rejects.toBeInstanceOf(
+            SignOutEverywhereFailedError
+          );
+          expect(globalThis.location.href).toBe('');
+        }
+      );
+
+      it('logoutEverywhere reports that other sessions may remain when the request never reaches the server', async () => {
+        vi.mocked(api.post).mockRejectedValue(new TypeError('Failed to fetch'));
+
+        await expect(backend.logoutEverywhere()).rejects.toBeInstanceOf(
+          SignOutEverywhereFailedError
+        );
+        expect(globalThis.location.href).toBe('');
+      });
+    });
   });
 });

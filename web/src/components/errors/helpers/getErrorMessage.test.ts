@@ -6,8 +6,26 @@ import {
 } from './getErrorMessage';
 import type { UploadErrorBody } from '../../../types/UploadErrorBody';
 import i18n from '../../../lib/i18n';
+import { SignOutFailedError } from '../../../lib/errors/SignOutFailedError';
+import { SignOutEverywhereFailedError } from '../../../lib/errors/SignOutEverywhereFailedError';
 
 describe('classifyError', () => {
+  test('a failed sign-out says the user is still signed in', () => {
+    const result = classifyError(new SignOutFailedError(500));
+    expect(result.title).toBe("Couldn't log you out.");
+    expect(result.detail).toBe(
+      "You're still signed in on this device. Try again in a moment."
+    );
+  });
+
+  test('a failed log out everywhere says other sessions may still be signed in', () => {
+    const result = classifyError(new SignOutEverywhereFailedError(401));
+    expect(result.title).toBe("Couldn't log out your other sessions.");
+    expect(result.detail).toBe(
+      'Other devices may still be signed in. Sign in again, then repeat Log out everywhere.'
+    );
+  });
+
   test('TypeError: Failed to fetch is a network error', () => {
     const err = new TypeError('Failed to fetch');
     expect(classifyError(err).title).toMatch(/couldn't reach 2anki/i);

@@ -18,17 +18,26 @@ const setCookie = (value: string) => {
   });
 };
 
+const setSessionHint = (signedIn: boolean) => {
+  if (signedIn) {
+    document.documentElement.dataset.auth = '1';
+  } else {
+    delete document.documentElement.dataset.auth;
+  }
+};
+
 const flushDebounce = async () => {
   vi.advanceTimersByTime(600);
   await Promise.resolve();
   await Promise.resolve();
 };
 
-describe('userPreferencesSync — anonymous user (no token cookie)', () => {
+describe('userPreferencesSync — signed-out page (no session hint)', () => {
   let fetchSpy: ReturnType<typeof vi.spyOn>;
 
   beforeEach(() => {
     vi.useFakeTimers();
+    setSessionHint(false);
     setCookie('');
     localStorage.clear();
     localStorage.setItem('2anki-theme', 'dark');
@@ -50,19 +59,16 @@ describe('userPreferencesSync — anonymous user (no token cookie)', () => {
     expect(fetchSpy).not.toHaveBeenCalled();
   });
 
+  it('scheduleSync ignores a script-readable token cookie the server did not vouch for', async () => {
+    setCookie('token=abc123');
+    scheduleSync();
+    await flushDebounce();
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
   it('fetchUserPreferences returns null without calling fetch', async () => {
     const result = await fetchUserPreferences();
     expect(result).toBeNull();
-    expect(fetchSpy).not.toHaveBeenCalled();
-  });
-
-  it('hydrateFromServer is a no-op', async () => {
-    await hydrateFromServer();
-    expect(fetchSpy).not.toHaveBeenCalled();
-  });
-
-  it('migrateToServer is a no-op', async () => {
-    await migrateToServer();
     expect(fetchSpy).not.toHaveBeenCalled();
   });
 
@@ -73,12 +79,48 @@ describe('userPreferencesSync — anonymous user (no token cookie)', () => {
   });
 });
 
-describe('userPreferencesSync — authenticated user (token cookie present)', () => {
+describe('userPreferencesSync — right after a password sign-in', () => {
+  let fetchSpy: ReturnType<typeof vi.spyOn>;
+
+  beforeEach(() => {
+    setSessionHint(false);
+    setCookie('');
+    localStorage.clear();
+    localStorage.setItem('2anki-theme', 'dark');
+    fetchSpy = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValue(new Response('{}', { status: 200 }));
+  });
+
+  afterEach(() => {
+    fetchSpy.mockRestore();
+    localStorage.clear();
+  });
+
+  it("migrateToServer posts this browser's settings although the session cookie is unreadable", async () => {
+    await migrateToServer();
+    expect(fetchSpy).toHaveBeenCalledWith(
+      '/api/users/me/preferences/migrate',
+      expect.objectContaining({ method: 'POST', credentials: 'include' })
+    );
+  });
+
+  it('hydrateFromServer reads the account settings although the session cookie is unreadable', async () => {
+    await hydrateFromServer();
+    expect(fetchSpy).toHaveBeenCalledWith(
+      '/api/users/me/preferences',
+      expect.objectContaining({ credentials: 'include' })
+    );
+  });
+});
+
+describe('userPreferencesSync — signed-in page (server session hint)', () => {
   let fetchSpy: ReturnType<typeof vi.spyOn>;
 
   beforeEach(() => {
     vi.useFakeTimers();
-    setCookie('token=abc123; other=value');
+    setSessionHint(true);
+    setCookie('other=value');
     localStorage.clear();
     localStorage.setItem('2anki-theme', 'dark');
     fetchSpy = vi
@@ -193,7 +235,8 @@ describe('userPreferencesSync — hydrate (authenticated)', () => {
   let fetchSpy: ReturnType<typeof vi.spyOn>;
 
   beforeEach(() => {
-    setCookie('token=abc123');
+    setSessionHint(true);
+    setCookie('');
     localStorage.clear();
   });
 

@@ -17,10 +17,6 @@ vi.mock('../../../../../lib/data_layer/userPreferencesSync', () => ({
   hydrateFromServer: vi.fn().mockResolvedValue(undefined),
 }));
 
-vi.mock('react-cookie', () => ({
-  useCookies: () => [undefined, vi.fn()],
-}));
-
 const originalLocation = globalThis.location;
 
 function setSearchParams(search: string) {
@@ -50,6 +46,28 @@ afterEach(() => {
     value: originalLocation,
     writable: true,
     configurable: true,
+  });
+});
+
+describe('useHandleLoginSubmit session cookie', () => {
+  afterEach(() => {
+    document.cookie = 'token=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT';
+  });
+
+  it('leaves the session to the HttpOnly cookie the server set, never copying the token into a page-readable one', async () => {
+    mockLogin.mockResolvedValue({
+      status: 200,
+      json: () => Promise.resolve({ token: 'tok', redirect: '/notion' }),
+    });
+
+    const { result } = renderHook(() => useHandleLoginSubmit(vi.fn()));
+
+    await act(async () => {
+      await result.current.onSubmit(fakeSubmitEvent);
+    });
+
+    expect(document.cookie).not.toContain('token=');
+    expect(globalThis.location.href).toBe('/notion');
   });
 });
 

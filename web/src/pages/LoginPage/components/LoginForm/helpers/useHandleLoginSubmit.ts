@@ -4,7 +4,6 @@ import React, {
   SyntheticEvent,
   useState,
 } from 'react';
-import { useCookies } from 'react-cookie';
 import { useTranslation } from 'react-i18next';
 import {
   ErrorHandlerType,
@@ -34,7 +33,6 @@ const getUrlRedirect = (): string | undefined => {
 export const useHandleLoginSubmit = (onError: ErrorHandlerType): LoginState => {
   const { t } = useTranslation();
   const [loading, setLoading] = useState(false);
-  const [, setCookie] = useCookies(['token']);
   const [email, setEmail] = useState(localStorage.getItem('email') ?? '');
   const [password, setPassword] = useState('');
 
@@ -45,8 +43,7 @@ export const useHandleLoginSubmit = (onError: ErrorHandlerType): LoginState => {
     try {
       const res = await get2ankiApi().login(email, password);
       if (res.status === 200) {
-        const { token, redirect } = await res.json();
-        setCookie('token', token);
+        const { redirect } = await res.json();
         await migrateToServer();
         await hydrateFromServer();
         globalThis.location.href = redirect ?? getUrlRedirect() ?? '/search';

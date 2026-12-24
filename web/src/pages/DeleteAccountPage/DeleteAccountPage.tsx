@@ -1,7 +1,6 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 
-import Cookies from 'universal-cookie';
 import { forgetPendingUpload } from '../../lib/upload/pendingUpload';
 import { forgetLastDeck } from '../../lib/upload/lastDeck';
 import { redirectToFrontPage } from '../../lib/redirects';
@@ -44,7 +43,6 @@ export function DeleteAccountPage({ setError }: Readonly<Prop>) {
       sessionStorage.clear();
       await forgetPendingUpload();
       await forgetLastDeck();
-      new Cookies().remove('token');
       redirectToFrontPage();
     } catch (error) {
       setError(error);

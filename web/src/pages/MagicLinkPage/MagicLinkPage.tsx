@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router-dom';
-import { useCookies } from 'react-cookie';
 import { get2ankiApi } from '../../lib/backend/get2ankiApi';
 import { sanitizeRelativeRedirect } from '../../lib/auth/sanitizeRelativeRedirect';
 import { stripUrlParam } from '../../lib/stripUrlParam';
@@ -26,7 +25,6 @@ type MagicLinkState =
   | { status: 'success' };
 
 interface MagicLinkAnswer {
-  token?: string;
   redirect?: string;
   purpose?: string;
   reset_token?: string;
@@ -61,7 +59,6 @@ async function readReply(request: Promise<Response>): Promise<MagicLinkReply> {
 function MagicLinkVerification() {
   const { t } = useTranslation('accountx');
   const [searchParams] = useSearchParams();
-  const [, setCookie] = useCookies(['token']);
   const [state, setState] = useState<MagicLinkState>({ status: 'loading' });
   const [retryEmail, setRetryEmail] = useState(() => {
     try {
@@ -130,14 +127,11 @@ function MagicLinkVerification() {
         globalThis.location.href = `/users/r/${data.reset_token}`;
         return;
       }
-      if (data.token != null) {
-        setCookie('token', data.token);
-      }
       setState({ status: 'success' });
       globalThis.location.href =
         sanitizeRelativeRedirect(data.redirect) ?? '/search';
     },
-    [setCookie, t]
+    [t]
   );
 
   useEffect(() => {

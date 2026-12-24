@@ -131,7 +131,8 @@ describe('POST /api/users/register', () => {
     const res = await register('  Learner.New@Example.COM ');
 
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ token: expect.any(String) });
+    expect(await res.json()).toEqual({ message: 'ok' });
+    expect(res.headers.get('set-cookie')).toMatch(/^token=[^;]+;/);
     expect(await storedEmails()).toEqual(['learner.new@example.com']);
   });
 

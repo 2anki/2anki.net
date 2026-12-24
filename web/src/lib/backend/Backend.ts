@@ -1,5 +1,4 @@
 import { getNotionObjectTitle } from 'get-notion-object-title';
-import Cookies from 'universal-cookie';
 import { forgetPendingUpload } from '../upload/pendingUpload';
 import { forgetLastDeck } from '../upload/lastDeck';
 import { NotionResource } from '../interfaces/NotionResource';
@@ -24,6 +23,8 @@ import isOfflineMode from '../isOfflineMode';
 import getObjectIcon, { ObjectIcon } from '../notion/getObjectIcon';
 import { Rules, Settings } from '../types';
 import { UserNotice, isIntentionalBackendNotice } from '../errors/UserNotice';
+import { SignOutFailedError } from '../errors/SignOutFailedError';
+import { SignOutEverywhereFailedError } from '../errors/SignOutEverywhereFailedError';
 import {
   isUploadErrorCode,
   type UploadErrorBody,
@@ -184,31 +185,51 @@ export class Backend {
   public baseURL = '/api/';
 
   async logout() {
-    const isOffline = isOfflineMode();
-    cancelPendingSync();
-    localStorage.clear();
-    sessionStorage.clear();
-    await forgetPendingUpload();
-    await forgetLastDeck();
-    if (!isOffline) {
-      const endpoint = `${this.baseURL}users/logout`;
-      await post(endpoint, {});
+    const signOut = isOfflineMode()
+      ? { ok: true as const }
+      : await this.endServerSession('users/logout');
+    await this.forgetLocalData();
+    if (!signOut.ok) {
+      throw new SignOutFailedError(signOut.status);
     }
-    const cookies = new Cookies();
-    cookies.remove('token');
     globalThis.location.href = '/';
   }
 
   async logoutEverywhere() {
+    const signOut = await this.endServerSession('users/logout-everywhere');
+    if (!signOut.ok) {
+      throw new SignOutEverywhereFailedError(signOut.status);
+    }
+    if (signOut.alreadySignedOut) {
+      throw new SignOutEverywhereFailedError(401);
+    }
+    await this.forgetLocalData();
+    globalThis.location.href = '/login';
+  }
+
+  private async forgetLocalData() {
     cancelPendingSync();
-    await post(`${this.baseURL}users/logout-everywhere`, {});
     localStorage.clear();
     sessionStorage.clear();
     await forgetPendingUpload();
     await forgetLastDeck();
-    const cookies = new Cookies();
-    cookies.remove('token');
-    globalThis.location.href = '/login';
+  }
+
+  private async endServerSession(
+    path: string
+  ): Promise<
+    | { ok: true; alreadySignedOut: boolean }
+    | { ok: false; status: number | null }
+  > {
+    let response: Response;
+    try {
+      response = await post(`${this.baseURL}${path}`, {});
+    } catch {
+      return { ok: false, status: null };
+    }
+    if (response.ok) return { ok: true, alreadySignedOut: false };
+    if (response.status === 401) return { ok: true, alreadySignedOut: true };
+    return { ok: false, status: response.status };
   }
 
   async getNotionConnectionInfo(): Promise<ConnectionInfo> {

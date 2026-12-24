@@ -112,7 +112,10 @@ import AuthenticationService from '../services/AuthenticationService';
 import SubscriptionService from '../services/SubscriptionService';
 import OauthIdentitiesRepository from '../data_layer/OauthIdentitiesRepository';
 import NotionRepository from '../data_layer/NotionRespository';
-import { SESSION_MAX_AGE_MS } from '../shared/session';
+import {
+  SESSION_MAX_AGE_MS,
+  clearSessionCookieOptions,
+} from '../shared/session';
 import { track } from '../services/events/track';
 import { getFeatureFlag } from '../lib/featureFlags/getFeatureFlag';
 import { retiredPassword } from '../lib/User/retiredPassword';
@@ -425,14 +428,13 @@ describe('UsersController.register', () => {
       'jwt-reg-tok',
       expect.objectContaining({
         maxAge: SESSION_MAX_AGE_MS,
-        httpOnly: false,
+        httpOnly: true,
         sameSite: 'lax',
       })
     );
     expect(res.status).toHaveBeenCalledWith(200);
-    expect(res.json).toHaveBeenCalledWith(
-      expect.objectContaining({ token: 'jwt-reg-tok' })
-    );
+    expect(res.json).toHaveBeenCalledWith({ message: 'ok' });
+    expect(res.json.mock.calls[0][0]).not.toHaveProperty('token');
     expect(next).not.toHaveBeenCalled();
   });
 
@@ -1030,7 +1032,7 @@ describe('UsersController.verifyMagicLink', () => {
     });
   });
 
-  it('sets a JWT cookie and returns the token for a login purpose', async () => {
+  it('sets a JWT cookie and keeps the token out of the body for a login purpose', async () => {
     const verifyMagicToken = vi
       .fn()
       .mockResolvedValue({ userId: 5, purpose: 'login' });
@@ -1061,12 +1063,12 @@ describe('UsersController.verifyMagicLink', () => {
       'jwt-login-tok',
       expect.objectContaining({
         maxAge: SESSION_MAX_AGE_MS,
-        httpOnly: false,
+        httpOnly: true,
         sameSite: 'lax',
       })
     );
     expect(res.status).toHaveBeenCalledWith(200);
-    expect(res.json).toHaveBeenCalledWith({ token: 'jwt-login-tok' });
+    expect(res.json).toHaveBeenCalledWith({});
     expect(persistToken).toHaveBeenCalledWith('jwt-login-tok', '5');
     expect(updateLastLoginAt).toHaveBeenCalledWith('5');
   });
@@ -1172,7 +1174,7 @@ describe('UsersController.verifyMagicLink', () => {
       expect.objectContaining({ sameSite: 'lax' })
     );
     expect(res.status).toHaveBeenCalledWith(200);
-    expect(res.json).toHaveBeenCalledWith({ token: 'fresh-session-tok' });
+    expect(res.json).toHaveBeenCalledWith({});
     expect(next).not.toHaveBeenCalled();
   });
 
@@ -1235,14 +1237,11 @@ describe('UsersController.verifyMagicLink', () => {
 
     await controller.verifyMagicLink(req, res, next);
 
-    expect(res.json).toHaveBeenCalledWith({
-      token: 'jwt-login-tok',
-      redirect: '/upload',
-    });
+    expect(res.json).toHaveBeenCalledWith({ redirect: '/upload' });
   });
 
   it.each(['https://evil.example', '//evil.example', '/\\evil'])(
-    'drops the unsafe redirect %s and returns only the token',
+    'drops the unsafe redirect %s and returns an empty body',
     async (unsafe) => {
       const verifyMagicToken = vi
         .fn()
@@ -1265,7 +1264,7 @@ describe('UsersController.verifyMagicLink', () => {
 
       await controller.verifyMagicLink(req, res, next);
 
-      expect(res.json).toHaveBeenCalledWith({ token: 'jwt-login-tok' });
+      expect(res.json).toHaveBeenCalledWith({});
     }
   );
 });
@@ -2189,11 +2188,47 @@ describe('UsersController.deleteAccount — Apple token revocation', () => {
   const buildDeleteRes = () => {
     const json = vi.fn();
     const status = vi.fn().mockReturnValue({ json });
-    return { json, status } as unknown as express.Response & {
+    const clearCookie = vi.fn();
+    return { json, status, clearCookie } as unknown as express.Response & {
       json: Mock;
       status: Mock;
+      clearCookie: Mock;
     };
   };
+
+  it('clears the session cookie once the account is deleted', async () => {
+    const { controller } = buildDeleteController();
+    const res = buildDeleteRes();
+
+    await controller.deleteAccount(
+      buildDeleteReq(),
+      Object.assign(res, {
+        locals: { owner: '42' },
+      }) as unknown as express.Response
+    );
+
+    expect(res.status).toHaveBeenCalledWith(200);
+    expect(res.clearCookie).toHaveBeenCalledWith(
+      'token',
+      clearSessionCookieOptions()
+    );
+  });
+
+  it('keeps the session cookie when the deletion is refused', async () => {
+    SubscriptionServiceMock.hasPlanOutOfReach.mockResolvedValue(true);
+    const { controller } = buildDeleteController();
+    const res = buildDeleteRes();
+
+    await controller.deleteAccount(
+      buildDeleteReq(),
+      Object.assign(res, {
+        locals: { owner: '42' },
+      }) as unknown as express.Response
+    );
+
+    expect(res.status).toHaveBeenCalledWith(409);
+    expect(res.clearCookie).not.toHaveBeenCalled();
+  });
 
   it('revokes the stored Apple refresh token before deleting the user', async () => {
     const revokeAppleToken = vi.fn().mockResolvedValue(true);
@@ -2438,6 +2473,16 @@ describe('UsersController.login — Notion-aware redirect', () => {
       body: { email: 'u@example.com', password: SAMPLE_PW },
       query: {},
     }) as unknown as express.Request;
+
+  it('returns the session token in the password login body for the native app', async () => {
+    const { controller } = buildLoginController();
+    const res = buildLoginRes();
+
+    await controller.login(passwordLoginReq(), res, vi.fn());
+
+    expect(res.status).toHaveBeenCalledWith(200);
+    expect(res.json.mock.calls[0][0]).toMatchObject({ token: 'login-jwt' });
+  });
 
   it('checks the password it compared against the stored one after it saves the session', async () => {
     const confirmSessionPassword = vi.fn().mockResolvedValue({ kept: true });
@@ -3057,7 +3102,7 @@ describe('UsersController.loginWithNotion', () => {
 describe('UsersController cookie options — 30-day persistent session', () => {
   const EXPECTED_COOKIE_OPTIONS = {
     maxAge: SESSION_MAX_AGE_MS,
-    httpOnly: false,
+    httpOnly: true,
     sameSite: 'lax',
   };
 
@@ -4252,7 +4297,7 @@ describe('UsersController.loginWithAppleNative', () => {
     expect(res.cookie).toHaveBeenCalledWith(
       'token',
       'native-apple-jwt',
-      expect.objectContaining({ httpOnly: false, sameSite: 'lax' })
+      expect.objectContaining({ httpOnly: true, sameSite: 'lax' })
     );
     expect(res.status).toHaveBeenCalledWith(200);
     expect(res.json).toHaveBeenCalledWith({ ok: true });
@@ -4512,7 +4557,10 @@ describe('UsersController.logOutEverywhere', () => {
 
     expect(logOutEverywhere).toHaveBeenCalledWith(7);
     expect(logOutEverywhere).not.toHaveBeenCalledWith(999);
-    expect(res.clearCookie).toHaveBeenCalledWith('token');
+    expect(res.clearCookie).toHaveBeenCalledWith(
+      'token',
+      clearSessionCookieOptions()
+    );
     expect(res.status).toHaveBeenCalledWith(200);
     expect(next).not.toHaveBeenCalled();
   });
@@ -4981,10 +5029,7 @@ describe('UsersController — sign-in returns a connector to the authorize scree
       vi.fn()
     );
 
-    expect(res.json).toHaveBeenCalledWith({
-      token: 'session-jwt',
-      redirect: AUTHORIZE_URL,
-    });
+    expect(res.json).toHaveBeenCalledWith({ redirect: AUTHORIZE_URL });
   });
 
   it('GET /login with no redirect sends a signed-in user to /upload', async () => {
@@ -5007,6 +5052,7 @@ describe('UsersController — sign-in returns a connector to the authorize scree
     );
 
     expect(res.redirect).toHaveBeenCalledWith('/upload');
+    expect(res.clearCookie).not.toHaveBeenCalled();
   });
 
   it.each([
@@ -5175,10 +5221,7 @@ describe('UsersController — sign-in returns a connector to the authorize scree
       vi.fn()
     );
 
-    expect(res.json).toHaveBeenCalledWith({
-      token: 'session-jwt',
-      redirect: '/pricing?ref=mcp',
-    });
+    expect(res.json).toHaveBeenCalledWith({ redirect: '/pricing?ref=mcp' });
   });
 
   describe('a provider sign-in returns to the page that sent the visitor to /login', () => {
@@ -5186,7 +5229,10 @@ describe('UsersController — sign-in returns a connector to the authorize scree
     const PRICING = '/pricing?ref=mcp';
     const PRICING_RETURN = '/pricing?ref=mcp&r=1';
 
-    const signedOutLoginPage = async (redirect?: string) => {
+    const signedOutLoginPage = async (
+      redirect?: string,
+      cookies: Record<string, string> = {}
+    ) => {
       const res = buildSigninRes();
       const controller = new UsersController(
         {} as UsersService,
@@ -5200,7 +5246,7 @@ describe('UsersController — sign-in returns a connector to the authorize scree
         {
           query: { redirect },
           body: {},
-          cookies: {},
+          cookies,
           headers: {},
         } as unknown as express.Request,
         res
@@ -5216,6 +5262,24 @@ describe('UsersController — sign-in returns a connector to the authorize scree
 
       expect(res.send).toHaveBeenCalledTimes(1);
       expect(res.redirect).not.toHaveBeenCalled();
+    });
+
+    it('GET /login with no session cookie leaves cookies alone', async () => {
+      const res = await signedOutLoginPage(undefined);
+
+      expect(res.clearCookie).not.toHaveBeenCalled();
+    });
+
+    it('GET /login clears a session cookie that no longer signs anyone in', async () => {
+      const res = await signedOutLoginPage(undefined, {
+        token: 'expired-jwt',
+      });
+
+      expect(res.clearCookie).toHaveBeenCalledWith(
+        'token',
+        clearSessionCookieOptions()
+      );
+      expect(res.send).toHaveBeenCalledTimes(1);
     });
 
     it('GET /login with a redirect remembers it in a short-lived httpOnly cookie', async () => {
@@ -5633,7 +5697,7 @@ describe('UsersController — sign-in returns a connector to the authorize scree
         vi.fn()
       );
 
-      expect(res.json).toHaveBeenCalledWith({ token: 'session-jwt' });
+      expect(res.json).toHaveBeenCalledWith({});
       expect(res.clearCookie).not.toHaveBeenCalledWith(
         LOGIN_RETURN,
         expect.anything()

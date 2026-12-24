@@ -62,6 +62,14 @@
     "uploadFallback": {
       "title": "Something broke while reading this file.",
       "detail": "Try again, or send the file to support@2anki.net so we can fix the parser."
+    },
+    "signOutFailed": {
+      "title": "Couldn't log you out.",
+      "detail": "You're still signed in on this device. Try again in a moment."
+    },
+    "signOutEverywhereFailed": {
+      "title": "Couldn't log out your other sessions.",
+      "detail": "Other devices may still be signed in. Sign in again, then repeat Log out everywhere."
     }
   },
   "upload": {

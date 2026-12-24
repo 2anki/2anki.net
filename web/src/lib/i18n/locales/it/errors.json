@@ -62,6 +62,14 @@
     "uploadFallback": {
       "title": "Qualcosa si è rotto durante la lettura di questo file.",
       "detail": "Riprova, oppure invia il file a support@2anki.net così sistemiamo il parser."
+    },
+    "signOutFailed": {
+      "title": "Non è stato possibile disconnetterti.",
+      "detail": "Sei ancora connesso su questo dispositivo. Riprova tra un momento."
+    },
+    "signOutEverywhereFailed": {
+      "title": "Non è stato possibile chiudere le altre sessioni.",
+      "detail": "Altri dispositivi potrebbero essere ancora connessi. Accedi di nuovo, poi ripeti Esci ovunque."
     }
   },
   "upload": {
