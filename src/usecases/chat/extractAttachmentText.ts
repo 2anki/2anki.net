@@ -31,7 +31,8 @@ export const MAX_TEXT_TOTAL = 200_000;
 // the server for gigabytes. Only HTML and Markdown entries are read, and only
 // within this budget; the text kept is a few hundred kilobytes at most.
 export const MAX_ZIP_TEXT_TOTAL_BYTES = 16 * 1024 * 1024;
-export const MAX_ZIP_ENTRY_PARSE_CHARS = 2 * 1024 * 1024;
+export const MAX_ZIP_ENTRY_PARSE_CHARS = 512 * 1024;
+export const MAX_REQUEST_PARSE_CHARS = 4 * MAX_ZIP_ENTRY_PARSE_CHARS;
 const TRUNCATION_MARKER = '\n[…truncated]';
 
 export interface ExtractedAttachmentText {
@@ -50,23 +51,50 @@ function isUnsafeZipEntryName(name: string): boolean {
   return segments.includes('..');
 }
 
+class ParseBudget {
+  private remaining = MAX_REQUEST_PARSE_CHARS;
+
+  get spent(): boolean {
+    return this.remaining <= 0;
+  }
+
+  takePrefix(text: string, maxChars: number): string {
+    const prefix = text.slice(0, Math.min(maxChars, this.remaining));
+    this.remaining -= prefix.length;
+    return prefix;
+  }
+}
+
+function trimTrailingSpacesAndTabs(line: string): string {
+  let end = line.length;
+  while (end > 0 && (line[end - 1] === ' ' || line[end - 1] === '\t')) {
+    end -= 1;
+  }
+  return line.slice(0, end);
+}
+
+function trimLineEnds(text: string): string {
+  return text.split('\n').map(trimTrailingSpacesAndTabs).join('\n');
+}
+
 function htmlToText(html: string): string {
   const $ = cheerio.load(html);
   $('script, style').remove();
-  return $.root()
-    .text()
-    .replace(/[ \t]+\n/g, '\n')
+  return trimLineEnds($.root().text())
     .replace(/\n{3,}/g, '\n\n')
     .trim();
 }
 
-function decodeZipEntryPrefix(bytes: Uint8Array): string {
-  return strFromU8(bytes).slice(0, MAX_ZIP_ENTRY_PARSE_CHARS);
-}
-
-function readZipEntryText(name: string, bytes: Uint8Array): string | null {
-  if (isHTMLFile(name)) return htmlToText(decodeZipEntryPrefix(bytes));
-  if (isMarkdownFile(name)) return decodeZipEntryPrefix(bytes);
+function readZipEntryText(
+  name: string,
+  bytes: Uint8Array,
+  budget: ParseBudget
+): string | null {
+  if (budget.spent) return null;
+  const decodePrefix = () =>
+    budget.takePrefix(strFromU8(bytes), MAX_ZIP_ENTRY_PARSE_CHARS);
+  if (isHTMLFile(name)) return htmlToText(decodePrefix());
+  if (isMarkdownFile(name)) return decodePrefix();
   return null;
 }
 
@@ -112,7 +140,8 @@ function readZipTextEntriesWithinCeiling(
   }
 }
 
-function extractZipText(data: Buffer): string {
+function extractZipText(data: Buffer, budget: ParseBudget): string {
+  if (budget.spent) return '';
   const loadedZip = readZipTextEntriesWithinCeiling(data);
 
   const parts: string[] = [];
@@ -120,7 +149,7 @@ function extractZipText(data: Buffer): string {
   for (const name of Object.keys(loadedZip)) {
     if (collected >= MAX_TEXT_PER_FILE) break;
     if (isUnsafeZipEntryName(name) || name.includes('__MACOSX/')) continue;
-    const text = readZipEntryText(name, loadedZip[name]);
+    const text = readZipEntryText(name, loadedZip[name], budget);
     if (text == null) continue;
     parts.push(text);
     collected += text.length;
@@ -128,12 +157,24 @@ function extractZipText(data: Buffer): string {
   return parts.join('\n\n').trim();
 }
 
-async function extractOne(attachment: ChatAttachment): Promise<string> {
+async function extractDocxText(
+  data: Buffer,
+  budget: ParseBudget
+): Promise<string> {
+  if (budget.spent) return '';
+  const html = await convertDocxToHTML(data);
+  return htmlToText(budget.takePrefix(html, MAX_REQUEST_PARSE_CHARS));
+}
+
+async function extractOne(
+  attachment: ChatAttachment,
+  budget: ParseBudget
+): Promise<string> {
   switch (attachment.mimeType) {
     case ZIP_MIME:
-      return extractZipText(attachment.data);
+      return extractZipText(attachment.data, budget);
     case DOCX_MIME:
-      return htmlToText(await convertDocxToHTML(attachment.data));
+      return extractDocxText(attachment.data, budget);
     case MARKDOWN_MIME:
     case PLAIN_TEXT_MIME:
       return attachment.data.toString('utf8');
@@ -152,12 +193,13 @@ export async function extractAttachmentText(
 ): Promise<ExtractedAttachmentText[]> {
   const out: ExtractedAttachmentText[] = [];
   let totalBudget = MAX_TEXT_TOTAL;
+  const parseBudget = new ParseBudget();
 
   for (const attachment of attachments) {
     if (!isTextExtractableMime(attachment.mimeType)) continue;
     if (totalBudget <= 0) break;
 
-    const raw = (await extractOne(attachment)).trim();
+    const raw = (await extractOne(attachment, parseBudget)).trim();
     if (raw.length === 0) continue;
 
     const perFileCap = Math.min(MAX_TEXT_PER_FILE, totalBudget);
