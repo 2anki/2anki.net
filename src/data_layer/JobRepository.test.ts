@@ -298,6 +298,62 @@ describe('JobRepository.deleteJobByObjectId', () => {
   );
 });
 
+describe('JobRepository.deleteRunningJob', () => {
+  let db: Knex;
+
+  beforeEach(async () => {
+    db = await makeDb();
+  });
+
+  afterEach(async () => {
+    await db.destroy();
+  });
+
+  it('deletes the started job for the workspace and owner', async () => {
+    await insertJob(db, {
+      owner: '1',
+      object_id: 'workspace-a',
+      status: 'started',
+      type: 'upload',
+    });
+    const repo = new JobRepository(db);
+
+    const deleted = await repo.deleteRunningJob('workspace-a', '1');
+
+    expect(deleted).toBe(1);
+    expect(await db('jobs').where({ object_id: 'workspace-a' })).toEqual([]);
+  });
+
+  it("leaves another owner's job for the same workspace id", async () => {
+    await insertJob(db, {
+      owner: '2',
+      object_id: 'workspace-a',
+      status: 'started',
+    });
+    const repo = new JobRepository(db);
+
+    const deleted = await repo.deleteRunningJob('workspace-a', '1');
+
+    expect(deleted).toBe(0);
+    expect(await db('jobs').where({ object_id: 'workspace-a' })).toHaveLength(
+      1
+    );
+  });
+
+  it('filters the PG delete on object_id and owner, not the integer id', () => {
+    const pgKnex = knex({ client: 'pg' });
+
+    const sql = new JobRepository(pgKnex)
+      .deleteRunningJob('1c6f0d2e-workspace', '42')
+      .toString();
+
+    expect(sql).toBe(
+      'delete from "jobs" where "object_id" = \'1c6f0d2e-workspace\' and "owner" = \'42\''
+    );
+    pgKnex.destroy();
+  });
+});
+
 describe('JobRepository.create — atomic insert-if-absent', () => {
   let db: Knex;
 

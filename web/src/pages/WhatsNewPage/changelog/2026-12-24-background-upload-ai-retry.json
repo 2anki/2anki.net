@@ -1,0 +1,6 @@
+{
+  "id": "2026-12-24-background-upload-ai-retry",
+  "date": "2026-12-24",
+  "type": "fix",
+  "title": "PowerPoints and large PDFs that build no cards in the background are tried again with AI on paid plans"
+}
