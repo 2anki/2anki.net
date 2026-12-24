@@ -890,6 +890,37 @@ describe('ZipHandler incomplete archives (#4028)', () => {
     expect(handler.getFileNames()).toEqual(['page.html']);
   });
 
+  it('charges every folder a recovery wrote, so nested parts of bare folders run out of budget', async () => {
+    const part = truncated(buildZip({ 'Part.html': '<p>part</p>' }));
+    mockedFallback
+      .mockResolvedValueOnce([
+        { name: 'page.html', contents: '<p>kept</p>' },
+        { name: 'Part-1.zip', contents: part },
+        { name: 'Part-2.zip', contents: part },
+        { name: 'Part-3.zip', contents: part },
+      ])
+      .mockResolvedValue({ files: [], entries: 0, directories: 44 });
+    const handler = new ZipHandler(
+      10,
+      MAX_IN_MEMORY_BYTES,
+      MAX_EXTRACTED_BYTES,
+      MAX_BATCH_EXTRACT_BYTES,
+      12
+    );
+
+    await handler.build(
+      truncated(buildZip({ 'page.html': '<p>hi</p>' })),
+      false,
+      new CardOption({}),
+      makeSpillDir()
+    );
+
+    expect(mockedFallback).toHaveBeenCalledTimes(2);
+    expect(handler.entryCount).toBe(4);
+    expect(handler.entriesSeen).toBe(48);
+    expect(handler.getFileNames()).toEqual(['page.html']);
+  });
+
   it('charges at least one entry per recovered file when the entry count reports fewer', async () => {
     mockedFallback.mockResolvedValue({
       files: [

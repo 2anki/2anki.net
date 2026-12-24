@@ -13,8 +13,8 @@ export interface RecoveryBudget {
   timeoutMs: number;
 }
 
-// Entries counts everything the extraction wrote except directories, links
-// included, which is more than the files it returns.
+// Entries counts every non-directory the extraction wrote, links included;
+// directories are counted apart.
 export interface RecoveredArchive {
   files: File[];
   entries: number;
