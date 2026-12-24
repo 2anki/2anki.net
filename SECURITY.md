@@ -38,5 +38,7 @@ we will add your name to the acknowledgements once the issue is resolved.
 
 - [endscene665](https://github.com/endscene665) — server-side request forgery in
   the Notion bookmark and media fetch. Fixed May 2026.
-- [the-arma-of-owl](https://github.com/the-arma-of-owl) — stored cross-site
-  scripting through SVG media in shared decks. Fixed December 2026.
+- [Ugur Celik (ucsurf)](https://uc.surf) — cross-site scripting in how uploaded
+  files were served. Fixed December 2026.
+- [Efe Çam (the-arma-of-owl)](https://github.com/the-arma-of-owl) — stored
+  cross-site scripting through SVG media in shared decks. Fixed December 2026.

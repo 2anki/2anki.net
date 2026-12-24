@@ -33,7 +33,8 @@
     "rewardsBody": "Nessun compenso in denaro. Se desideri essere accreditato, dillo nella tua segnalazione e aggiungeremo il tuo nome ai ringraziamenti qui sotto una volta risolto il problema.",
     "ackTitle": "Ringraziamenti",
     "ackItem1": ": server-side request forgery nel recupero dei segnalibri e dei media di Notion. Risolto a maggio 2026.",
-    "ackItem2": ": cross-site scripting nel modo in cui venivano serviti i file caricati. Risolto a dicembre 2026."
+    "ackItem2": ": cross-site scripting nel modo in cui venivano serviti i file caricati. Risolto a dicembre 2026.",
+    "ackItem3": ": cross-site scripting memorizzato tramite immagini SVG nei mazzi condivisi. Risolto a dicembre 2026."
   },
   "status": {
     "title": "Stato",
