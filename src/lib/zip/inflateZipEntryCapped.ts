@@ -62,7 +62,11 @@ function readLocated(
     return { outcome: 'over_cap', cost: compressed.length };
   }
   if (entry.record.compression === STORED) {
-    return { outcome: 'read', bytes: compressed, cost: compressed.length };
+    return {
+      outcome: 'read',
+      bytes: compressed,
+      cost: Math.max(MIN_INFLATED_ENTRY_COST, compressed.length),
+    };
   }
   if (entry.record.compression !== DEFLATED) {
     return { outcome: 'unreadable', cost: 0 };
@@ -90,7 +94,9 @@ function readLocated(
 // deflate stream ends, whatever the entry declares. An inflated entry is
 // copied out of zlib's chunk buffer and costs the largest of its compressed
 // bytes, its produced bytes and MIN_INFLATED_ENTRY_COST; a failed inflate
-// costs the whole limit. A stored entry is copied by its compressed size, as fflate does.
+// costs the whole limit. A stored entry is copied by its compressed size, as
+// fflate does, and costs at least MIN_INFLATED_ENTRY_COST too, so empty
+// entries cannot be visited for free.
 export function inflateZipEntryCapped(
   contents: Uint8Array,
   record: ZipDirectoryRecord,

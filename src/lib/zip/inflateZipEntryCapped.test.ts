@@ -154,6 +154,17 @@ describe('inflateZipEntryCapped', () => {
     expect(read.outcome === 'read' && asText(read.bytes)).toBe('stored notes');
   });
 
+  it('charges an empty stored entry the minimum cost', () => {
+    const zip = Buffer.from(
+      zipSync({ 'a.html': [new Uint8Array(0), { level: 0 }] })
+    );
+
+    const read = inflateZipEntryCapped(zip, onlyRecord(zip), CAP);
+
+    expect(read.outcome === 'read' && read.bytes.length).toBe(0);
+    expect(read.cost).toBe(MIN_INFLATED_ENTRY_COST);
+  });
+
   it('charges the whole cap for an entry whose deflate data does not decode', () => {
     const zip = zipWithUndecodableEntries(
       Buffer.from(zipSync({ 'a.md': strToU8('x'.repeat(4096)) })),
@@ -218,7 +229,7 @@ describe('inflateZipEntriesCapped', () => {
 
     expect(entries.map(([name]) => name)).toEqual(['a.md']);
     expect(read).toEqual({ overCap: 0, unreadable: 2 });
-    expect(allowance.charges).toEqual([page.length]);
+    expect(allowance.charges).toEqual([MIN_INFLATED_ENTRY_COST]);
   });
 
   it('stops reading the archive after repeated undecodable entries, each charged the cap', () => {
@@ -275,6 +286,21 @@ describe('inflateZipEntriesCapped', () => {
     expect(entries.map(([, bytes]) => bytes.buffer.byteLength)).toEqual(
       Array.from({ length: 10 }, () => 1)
     );
+    expect(read).toEqual({ overCap: 90, unreadable: 0 });
+    expect(allowance.spent).toBe(true);
+  });
+
+  it('charges many empty stored entries the minimum cost each until the allowance runs out', () => {
+    const files: Record<string, [Uint8Array, { level: 0 }]> = {};
+    for (let index = 0; index < 100; index++) {
+      files[`empty-${index}.html`] = [new Uint8Array(0), { level: 0 }];
+    }
+    const zip = Buffer.from(zipSync(files));
+    const allowance = new RecordingAllowance(10 * MIN_INFLATED_ENTRY_COST, CAP);
+
+    const { read, entries } = readAll(zip, isAnyName, allowance);
+
+    expect(entries).toHaveLength(10);
     expect(read).toEqual({ overCap: 90, unreadable: 0 });
     expect(allowance.spent).toBe(true);
   });

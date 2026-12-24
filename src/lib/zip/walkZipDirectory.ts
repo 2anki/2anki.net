@@ -167,13 +167,53 @@ export function lastZipEntryNamed(
 }
 
 const UTF8_NAMES = 0x0800;
+const ZIP64_EXTRA = 0x0001;
+const UNSET_32 = 0xffffffff;
+
+interface EntrySizes {
+  originalSize: number;
+  compressedSize: number;
+  localHeaderOffset: number;
+}
+
+// Replaces each 32-bit field set to 0xFFFFFFFF with its value from the zip64
+// extra field, which lists them in this order and only when unset.
+function withZip64Sizes(
+  bytes: Buffer,
+  extraStart: number,
+  extraEnd: number,
+  sizes: EntrySizes
+): EntrySizes {
+  let at = extraStart;
+  while (at + 4 <= extraEnd) {
+    const id = bytes.readUInt16LE(at);
+    const dataEnd = at + 4 + bytes.readUInt16LE(at + 2);
+    if (dataEnd > extraEnd) break;
+    if (id === ZIP64_EXTRA) {
+      const resolved = { ...sizes };
+      let field = at + 4;
+      for (const key of [
+        'originalSize',
+        'compressedSize',
+        'localHeaderOffset',
+      ] as const) {
+        if (resolved[key] !== UNSET_32) continue;
+        if (field + 8 > dataEnd) break;
+        resolved[key] = Number(bytes.readBigUInt64LE(field));
+        field += 8;
+      }
+      return resolved;
+    }
+    at = dataEnd;
+  }
+  return sizes;
+}
 
 // Every directory entry in order, with what an inflater needs to find its
 // data, names decoded the way fflate's unzipSync decodes them. Each entry
 // must fit inside the directory the end record names, so the work never
-// exceeds the directory's real length. Zip64 extra fields are not read: an
-// entry past 4 GB keeps its unset 32-bit size or offset, which reads as
-// pointing past the end of the file.
+// exceeds the directory's real length. Sizes and offsets left unset for a
+// zip64 extra field are read from it, as fflate does.
 export function readZipDirectory(
   contents: Uint8Array
 ): ZipDirectoryRecord[] | 'unreadable' {
@@ -198,9 +238,11 @@ export function readZipDirectory(
     records.push({
       name: strFromU8(bytes.subarray(nameStart, nameEnd), latin1),
       compression: bytes.readUInt16LE(at + 10),
-      compressedSize: bytes.readUInt32LE(at + 20),
-      originalSize: bytes.readUInt32LE(at + 24),
-      localHeaderOffset: bytes.readUInt32LE(at + 42),
+      ...withZip64Sizes(bytes, nameEnd, nameEnd + extraLength, {
+        compressedSize: bytes.readUInt32LE(at + 20),
+        originalSize: bytes.readUInt32LE(at + 24),
+        localHeaderOffset: bytes.readUInt32LE(at + 42),
+      }),
     });
     at = next;
   }
