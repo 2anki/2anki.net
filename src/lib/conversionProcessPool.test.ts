@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 import { vi } from 'vitest';
+import { execFileSync } from 'node:child_process';
 import { EventEmitter } from 'node:events';
 import {
   ConversionProcessPool,
@@ -12,6 +13,9 @@ import {
   CHAT_DOCX_QUEUE_WAIT_LIMIT_MS,
   resolveConversionChildEntry,
   UPLOAD_RUN_LIMIT_MS,
+  defaultRssReader,
+  readProcRss,
+  readPsRss,
 } from './conversionProcessPool';
 import {
   ChildMemorySample,
@@ -1610,5 +1614,51 @@ describe('ConversionProcessPool Notion hold relay', () => {
     });
 
     expect(holdsSentTo(created[1])).toEqual([]);
+  });
+});
+
+vi.mock('node:child_process', () => ({ execFileSync: vi.fn() }));
+
+describe('default chat RSS reader', () => {
+  const execMock = vi.mocked(execFileSync);
+
+  beforeEach(() => {
+    execMock.mockReset();
+  });
+
+  it('is readProcRss on linux', () => {
+    expect(defaultRssReader('linux')).toBe(readProcRss);
+  });
+
+  it('is the ps reader off linux', () => {
+    expect(defaultRssReader('darwin')).toBe(readPsRss);
+  });
+
+  it('turns ps kilobytes into bytes with an argv array and a timeout', () => {
+    execMock.mockReturnValue('  2048\n');
+    expect(readPsRss(4321)).toBe(2048 * 1024);
+    expect(execMock).toHaveBeenCalledWith(
+      'ps',
+      ['-o', 'rss=', '-p', '4321'],
+      expect.objectContaining({ timeout: expect.any(Number) })
+    );
+  });
+
+  it('returns null on non-numeric ps output', () => {
+    execMock.mockReturnValue('garbage');
+    expect(readPsRss(4321)).toBeNull();
+  });
+
+  it('returns null when ps throws', () => {
+    execMock.mockImplementation(() => {
+      throw new Error('ps failed');
+    });
+    expect(readPsRss(4321)).toBeNull();
+  });
+
+  it('returns null for an invalid pid without running ps', () => {
+    expect(readPsRss(-1)).toBeNull();
+    expect(readPsRss(1.5)).toBeNull();
+    expect(execMock).not.toHaveBeenCalled();
   });
 });

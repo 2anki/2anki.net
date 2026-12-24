@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import {
@@ -199,6 +200,28 @@ export function readProcRss(pid: number): number | null {
   }
 }
 
+const PS_RSS_TIMEOUT_MS = 1_000;
+
+export function readPsRss(pid: number): number | null {
+  if (!Number.isSafeInteger(pid) || pid <= 0) return null;
+  try {
+    const output = execFileSync('ps', ['-o', 'rss=', '-p', String(pid)], {
+      encoding: 'utf8',
+      timeout: PS_RSS_TIMEOUT_MS,
+      stdio: ['ignore', 'pipe', 'ignore'],
+    }).trim();
+    return /^\d+$/.test(output) ? Number(output) * 1024 : null;
+  } catch {
+    return null;
+  }
+}
+
+export function defaultRssReader(
+  platform: NodeJS.Platform = process.platform
+): (pid: number) => number | null {
+  return platform === 'linux' ? readProcRss : readPsRss;
+}
+
 function defaultKillGroup(pid: number, signal: NodeJS.Signals): void {
   try {
     process.kill(-pid, signal);
@@ -276,7 +299,7 @@ export class ConversionProcessPool {
     this.killGraceMs = deps.killGraceMs ?? DEFAULT_KILL_GRACE_MS;
     this.rssPollMs = deps.rssPollMs ?? DEFAULT_RSS_POLL_MS;
     this.uploadRunLimitMs = deps.uploadRunLimitMs ?? UPLOAD_RUN_LIMIT_MS;
-    this.readChildRss = deps.readChildRss ?? readProcRss;
+    this.readChildRss = deps.readChildRss ?? defaultRssReader();
     this.chatDocxRssHeadroomBytes =
       deps.chatDocxRssHeadroomBytes ?? CHAT_DOCX_RSS_HEADROOM_BYTES;
     this.chatDocxRssPollMs = deps.chatDocxRssPollMs ?? CHAT_DOCX_RSS_POLL_MS;
@@ -896,6 +919,8 @@ export class ConversionProcessPool {
     return Math.min(task.runLimitMs ?? Infinity, this.uploadRunLimitMs);
   }
 
+  // An upload given a runLimitMs would be refused here with
+  // ConversionQueueRefusedError instead of reaching the worker_timeout path.
   private queueWaitLimitOf(task: QueuedTask): number | null {
     if (isChatDocxTask(task)) return CHAT_DOCX_QUEUE_WAIT_LIMIT_MS;
     return task.runLimitMs ?? null;
