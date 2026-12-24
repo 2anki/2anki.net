@@ -1,4 +1,5 @@
 import { TemplateFile } from '../types';
+import { ownValue } from '../../../misc/ownValue';
 
 const STORAGE_KEY_BY_BASE_TYPE: Record<string, string> = {
   basic: 'n2a-basic',
@@ -41,7 +42,7 @@ function fromSavedNoteType(entry: unknown): TemplateFile | null {
   const candidate = entry as SavedNoteTypeEntry;
   const storageKey =
     typeof candidate.baseType === 'string'
-      ? STORAGE_KEY_BY_BASE_TYPE[candidate.baseType]
+      ? ownValue(STORAGE_KEY_BY_BASE_TYPE, candidate.baseType)
       : undefined;
   if (storageKey == null) {
     return null;

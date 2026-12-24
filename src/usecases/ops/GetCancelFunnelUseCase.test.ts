@@ -39,11 +39,20 @@ describe('GetCancelFunnelUseCase', () => {
     expect(daysAgo(getMetrics)).toBe(7);
   });
 
-  it('falls back to the default window for an unrecognised value', async () => {
-    const { service, getMetrics } = buildService();
+  it.each([
+    'nonsense',
+    'toString',
+    'constructor',
+    '__proto__',
+    'hasOwnProperty',
+  ])(
+    'falls back to the default window for an unrecognised value: %s',
+    async (window) => {
+      const { service, getMetrics } = buildService();
 
-    await new GetCancelFunnelUseCase(service).execute('nonsense');
+      await new GetCancelFunnelUseCase(service).execute(window);
 
-    expect(daysAgo(getMetrics)).toBe(30);
-  });
+      expect(daysAgo(getMetrics)).toBe(30);
+    }
+  );
 });

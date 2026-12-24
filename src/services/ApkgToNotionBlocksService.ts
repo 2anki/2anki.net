@@ -3,6 +3,7 @@ import {
   Note,
   NoteType,
 } from './ApkgPreviewService/types';
+import { ownValue } from '../lib/misc/ownValue';
 
 const CLOZE_REGEX = /\{\{c\d+::([^}]*?)(?:::[^}]*)?\}\}/g;
 const SOUND_TAG_REGEX = /\[sound:([^\]]+)\]/g;
@@ -131,7 +132,7 @@ function decodeHtmlEntities(text: string): string {
   return text.replace(HTML_ENTITY_REGEX, (_, _full, decimal, hex, named) => {
     if (decimal) return String.fromCodePoint(parseInt(decimal, 10));
     if (hex) return String.fromCodePoint(parseInt(hex, 16));
-    if (named) return NAMED_ENTITIES[named] ?? `&${named};`;
+    if (named) return ownValue(NAMED_ENTITIES, named) ?? `&${named};`;
     return _;
   });
 }

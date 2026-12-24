@@ -414,4 +414,21 @@ describe('renderConsentPage', () => {
     });
     expect(html).not.toContain('is identified by');
   });
+
+  it.each(['toString', 'constructor', '__proto__', 'hasOwnProperty'])(
+    'shows the fallback line for a client asking for the scope %s',
+    (scope) => {
+      const html = renderConsentPage({
+        actionPath: '/authorize',
+        clientName: 'Claude',
+        redirectUri: 'https://claude.ai/api/mcp/auth_callback',
+        scopes: [scope],
+        csrf: 'csrf',
+        fields: {},
+      });
+
+      expect(html).toContain('Access your 2anki decks and conversions');
+      expect(html).not.toContain('native code');
+    }
+  );
 });

@@ -1,5 +1,6 @@
 import { AiUsageMetricsService } from '../../services/ops/AiUsageMetricsService';
 import type { AiUsageMetricsPayload } from '../../types/ops/AiUsage';
+import { ownValue } from '../../lib/misc/ownValue';
 
 export type { AiUsageMetricsPayload };
 
@@ -20,7 +21,9 @@ export class GetAiUsageMetricsUseCase {
 
   async execute(window: string | undefined): Promise<AiUsageMetricsPayload> {
     const key =
-      window != null && WINDOW_DAYS[window] != null ? window : DEFAULT_WINDOW;
+      window != null && ownValue(WINDOW_DAYS, window) != null
+        ? window
+        : DEFAULT_WINDOW;
     const days = WINDOW_DAYS[key];
     const since = new Date(Date.now() - days * SECONDS_PER_DAY * 1000);
     const metrics = await this.service.getMetrics(since);

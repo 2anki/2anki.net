@@ -2,6 +2,7 @@ import fs from 'fs';
 
 import getUniqueFileName from '../../../lib/misc/getUniqueFileName';
 import { resolveSafeEntryPath } from '../../../lib/vocab/safeEntryPath';
+import { ownValue } from '../../../lib/misc/ownValue';
 
 const MAX_DOCX_IMAGE_BYTES = 25 * 1024 * 1024;
 
@@ -20,7 +21,7 @@ const EXTENSION_BY_CONTENT_TYPE: Record<string, string> = {
 
 export function extensionForContentType(contentType: string): string {
   const normalized = contentType.trim().toLowerCase();
-  return EXTENSION_BY_CONTENT_TYPE[normalized] ?? 'png';
+  return ownValue(EXTENSION_BY_CONTENT_TYPE, normalized) ?? 'png';
 }
 
 export interface DocxImageMediaSink {

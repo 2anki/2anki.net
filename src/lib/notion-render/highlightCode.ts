@@ -1,6 +1,7 @@
 import hljs from 'highlight.js';
 
 import { escapeHtml } from './escape';
+import { ownValue } from '../misc/ownValue';
 
 const NOTION_LANGUAGE_ALIASES: Record<string, string> = {
   'c++': 'cpp',
@@ -17,7 +18,7 @@ const NOTION_LANGUAGE_ALIASES: Record<string, string> = {
 
 const normalizeLanguage = (language: string): string => {
   const lower = language.trim().toLowerCase();
-  return NOTION_LANGUAGE_ALIASES[lower] ?? lower;
+  return ownValue(NOTION_LANGUAGE_ALIASES, lower) ?? lower;
 };
 
 export const highlightCode = (code: string, language?: string): string => {

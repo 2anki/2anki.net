@@ -26,7 +26,10 @@ import {
   InvalidApkgError,
   UNREADABLE_APKG_MESSAGE,
 } from '../services/ApkgPreviewService/extractApkg';
-import { buildLegacyApkg } from '../test/fixtures/apkg/buildLegacyCollection';
+import {
+  buildLegacyApkg,
+  buildLegacyCollection,
+} from '../test/fixtures/apkg/buildLegacyCollection';
 import { ConcurrencyLimiter } from '../lib/rateLimit/ConcurrencyLimiter';
 import {
   resetPreviewMemoryLimitsForTesting,
@@ -397,6 +400,38 @@ describe('ApkgController preview of a deck whose note types are damaged', () => 
         message: UNREADABLE_APKG_MESSAGE,
       });
       expect(logged).toBe(0);
+    }
+  );
+});
+
+describe('ApkgController.getMedia', () => {
+  beforeEach(() => {
+    resetPreviewMemoryLimitsForTesting();
+  });
+
+  it.each(['toString', 'constructor', '__proto__', 'hasOwnProperty'])(
+    'serves a file named a.%s as octet-stream instead of reading Object.prototype',
+    async (extension) => {
+      const name = `a.${extension}`;
+      const apkg = Buffer.from(
+        zipSync({
+          'collection.anki2': new Uint8Array(buildLegacyCollection()),
+          media: strToU8(JSON.stringify({ '0': name })),
+          '0': strToU8('bytes'),
+        })
+      );
+      const { controller } = makeEditedDownloadController(apkg);
+      const res = makeSendableRes();
+
+      await controller.getMedia(
+        makeReq({ params: { key: 'deck.apkg', name } }) as Request,
+        res
+      );
+
+      expect(res.setHeader).toHaveBeenCalledWith(
+        'Content-Type',
+        'application/octet-stream'
+      );
     }
   );
 });

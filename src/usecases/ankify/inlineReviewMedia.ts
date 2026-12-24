@@ -1,3 +1,5 @@
+import { ownValue } from '../../lib/misc/ownValue';
+
 type MediaFetcher = (filename: string) => Promise<string | false>;
 
 const MAX_INLINE_MEDIA_FILES = 200;
@@ -31,7 +33,7 @@ const mimeFor = (filename: string): string | null => {
     return null;
   }
   const ext = filename.slice(dot + 1).toLowerCase();
-  return MIME_BY_EXTENSION[ext] ?? null;
+  return ownValue(MIME_BY_EXTENSION, ext) ?? null;
 };
 
 const isOversized = (base64: string): boolean =>

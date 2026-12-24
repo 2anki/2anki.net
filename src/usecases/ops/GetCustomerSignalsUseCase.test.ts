@@ -38,10 +38,16 @@ describe('GetCustomerSignalsUseCase', () => {
     expect(daysAgo(getSignals.mock.calls[0][0] as Date)).toBe(7);
   });
 
-  it('falls back to 30 days for an unknown window', async () => {
+  it.each([
+    'all-time',
+    'toString',
+    'constructor',
+    '__proto__',
+    'hasOwnProperty',
+  ])('falls back to 30 days for an unknown window: %s', async (window) => {
     const { useCase, getSignals } = buildUseCase();
 
-    await useCase.execute('all-time');
+    await useCase.execute(window);
 
     expect(daysAgo(getSignals.mock.calls[0][0] as Date)).toBe(30);
   });

@@ -57,10 +57,16 @@ describe('GetPaidValueMonitorUseCase', () => {
     expect(daysBetween(since, now)).toBe(30);
   });
 
-  it('falls back to the default for an unknown window', async () => {
+  it.each([
+    'all-time',
+    'toString',
+    'constructor',
+    '__proto__',
+    'hasOwnProperty',
+  ])('falls back to the default for an unknown window: %s', async (window) => {
     const { useCase, getStatus } = buildUseCase();
 
-    await useCase.execute('all-time');
+    await useCase.execute(window);
 
     const [since, now] = getStatus.mock.calls[0];
     expect(daysBetween(since, now)).toBe(7);
