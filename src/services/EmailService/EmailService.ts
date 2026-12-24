@@ -1629,8 +1629,8 @@ export class UnimplementedEmailService
     console.info('sendAiGiftReminderEmail not handled', credits);
   }
 
-  async sendNotionReconnectEmail(email: string): Promise<void> {
-    console.info('sendNotionReconnectEmail not handled', email);
+  async sendNotionReconnectEmail(_email: string): Promise<void> {
+    console.info('sendNotionReconnectEmail not handled');
   }
 
   async sendAiSpendAlertEmail(
@@ -1678,14 +1678,14 @@ export class UnimplementedEmailService
   }
 
   async sendSubscriptionRecoveryEmail(
-    to: string,
-    paidEmail: string
+    _to: string,
+    _paidEmail: string
   ): Promise<void> {
-    console.info('sendSubscriptionRecoveryEmail not handled', to, paidEmail);
+    console.info('sendSubscriptionRecoveryEmail not handled');
   }
 
-  async sendConfirmEmailNotice(to: string): Promise<boolean> {
-    console.info('sendConfirmEmailNotice not handled', to);
+  async sendConfirmEmailNotice(_to: string): Promise<boolean> {
+    console.info('sendConfirmEmailNotice not handled');
     return false;
   }
 

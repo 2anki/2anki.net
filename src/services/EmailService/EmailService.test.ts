@@ -471,6 +471,15 @@ describe('UnimplementedEmailService logs', () => {
       'sendSubscriptionResumingSoonEmail',
       () => service.sendSubscriptionResumingSoonEmail(ADDRESS, deletesOn, null),
     ],
+    [
+      'sendNotionReconnectEmail',
+      () => service.sendNotionReconnectEmail(ADDRESS),
+    ],
+    [
+      'sendSubscriptionRecoveryEmail',
+      () => service.sendSubscriptionRecoveryEmail(ADDRESS, ADDRESS),
+    ],
+    ['sendConfirmEmailNotice', () => service.sendConfirmEmailNotice(ADDRESS)],
   ])('%s logs no address, name or file', async (method, call) => {
     const info = vi.spyOn(console, 'info').mockImplementation(() => {});
 
