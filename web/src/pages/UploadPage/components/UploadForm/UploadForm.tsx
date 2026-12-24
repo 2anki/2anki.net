@@ -5884,7 +5884,7 @@ function UploadForm({
               <span className={formStyles.shapeHint}>
                 {t('upload.form.driveHint')}
               </span>
-              <GoogleUnavailableNotice kind="drive" />
+              <GoogleUnavailableNotice />
               <button
                 ref={driveButtonRef}
                 type="button"

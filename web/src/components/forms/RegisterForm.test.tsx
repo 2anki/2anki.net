@@ -706,7 +706,7 @@ describe('RegisterForm', () => {
     });
   });
   it.each(['page', 'inline'] as const)(
-    'says Google sign-in is unavailable beside the Google button on the %s sign-up, which stays',
+    'shows the Google button with no outage notice on the %s sign-up',
     (variant) => {
       render(
         <MemoryRouter initialEntries={['/register']}>
@@ -718,11 +718,7 @@ describe('RegisterForm', () => {
         </MemoryRouter>
       );
 
-      expect(
-        screen.getByText(
-          'Google sign-in isn’t working right now. Sign up with your email below, or log in with “Email me a sign-in link” if you already have an account.'
-        )
-      ).toBeInTheDocument();
+      expect(screen.queryByText(/isn’t working right now/)).toBeNull();
       expect(screen.getByText('Google').closest('a')).toHaveAttribute(
         'href',
         '/api/users/auth/google/init'

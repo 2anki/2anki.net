@@ -1,5 +1,3 @@
 {
-  "signIn": "O login com Google não está funcionando agora. Use “{{button}}” com o mesmo endereço de e-mail.",
-  "signUp": "O login com Google não está funcionando agora. Cadastre-se com seu e-mail abaixo, ou entre com “{{button}}” se você já tem uma conta.",
   "drive": "A importação do Google Drive não está funcionando agora. Envie o arquivo do seu dispositivo."
 }

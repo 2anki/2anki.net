@@ -9,7 +9,6 @@ import { getVisibleText } from '../../../../lib/text/getVisibleText';
 import { STRIPE_CUSTOMER_PORTAL_URL } from '../../../../lib/stripePortal';
 import { WithGoogleLink } from '../../../../components/forms/WithGoogleLink';
 import { InAppBrowserNotice } from '../../../../components/InAppBrowserNotice/InAppBrowserNotice';
-import { GoogleUnavailableNotice } from '../../../../components/GoogleUnavailableNotice/GoogleUnavailableNotice';
 import { WithNotionLink } from '../../../../components/forms/WithNotionLink';
 import { WithAppleLink } from '../../../../components/forms/WithAppleLink';
 import { WithMicrosoftLink } from '../../../../components/forms/WithMicrosoftLink';
@@ -186,10 +185,6 @@ function LoginForm() {
             </span>
           </div>
           <InAppBrowserNotice surface="login" />
-          <GoogleUnavailableNotice
-            kind="signIn"
-            emailLinkLabel={t('auth.login.emailLink')}
-          />
           <div className={pageStyles.providers}>
             <WithGoogleLink
               variant="card"

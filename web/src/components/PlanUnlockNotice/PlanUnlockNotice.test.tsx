@@ -255,23 +255,13 @@ describe('PlanUnlockNotice', () => {
       expect(screen.queryByText(NOTICE)).toBeNull();
     });
   });
-  test('says Google sign-in is unavailable beside the Google button, which stays', async () => {
+  test('shows the Google button with no outage notice when Google is offered', async () => {
     mockServer(locked(['email', 'google']));
     renderNotice();
 
     expect(
-      await screen.findByText(
-        'Google sign-in isn’t working right now. Use “Email me a sign-in link” with the same email address.'
-      )
+      await screen.findByRole('link', { name: /Google/ })
     ).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /Google/ })).toBeInTheDocument();
-  });
-
-  test('shows no Google notice when Google is not offered', async () => {
-    mockServer(locked(['email', 'apple']));
-    renderNotice();
-
-    await screen.findByText(TITLE);
-    expect(screen.queryByText(/Google sign-in/)).toBeNull();
+    expect(screen.queryByText(/isn’t working right now/)).toBeNull();
   });
 });
