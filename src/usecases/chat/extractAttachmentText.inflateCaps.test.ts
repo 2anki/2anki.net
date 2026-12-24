@@ -16,6 +16,7 @@ import {
 } from '../../test/fakes/zipsUnderstatingTheirSize';
 import { storedZipOfSharedRecord } from '../../test/fakes/unusualZips';
 
+const OWNER = 4242;
 const TINY_DECLARED_SIZE = 10;
 
 function zipAttachment(data: Buffer): ChatAttachment {
@@ -51,7 +52,7 @@ describe('extractAttachmentText inflated byte caps', () => {
       TINY_DECLARED_SIZE
     );
 
-    const result = await extractAttachmentText([zipAttachment(zip)]);
+    const result = await extractAttachmentText([zipAttachment(zip)], OWNER);
 
     expect(result).toEqual([
       { fileName: 'export.zip', text: 'notes before\n\nnotes after' },
@@ -75,7 +76,7 @@ describe('extractAttachmentText inflated byte caps', () => {
     }
     const zip = zipDeclaringInflatedSize(pages, TINY_DECLARED_SIZE);
 
-    const result = await extractAttachmentText([zipAttachment(zip)]);
+    const result = await extractAttachmentText([zipAttachment(zip)], OWNER);
 
     expect(result[0].text).toBe(
       Array.from(
@@ -102,7 +103,7 @@ describe('extractAttachmentText inflated byte caps', () => {
       })
     );
 
-    const result = await extractAttachmentText(attachments);
+    const result = await extractAttachmentText(attachments, OWNER);
 
     expect(result.map((file) => file.text)).toEqual(
       Array.from({ length: zipsTheRequestCapAdmits }, (_, i) => `zip ${i}`)
@@ -128,10 +129,13 @@ describe('extractAttachmentText inflated byte caps', () => {
       TINY_DECLARED_SIZE
     );
 
-    const result = await extractAttachmentText([
-      zipAttachment(spender),
-      { ...zipAttachment(later), fileName: 'later.zip' },
-    ]);
+    const result = await extractAttachmentText(
+      [
+        zipAttachment(spender),
+        { ...zipAttachment(later), fileName: 'later.zip' },
+      ],
+      OWNER
+    );
 
     expect(result.map((file) => file.fileName)).toEqual(['export.zip']);
     expect(inflateRaw).toHaveBeenCalledTimes(2);
@@ -149,7 +153,7 @@ describe('extractAttachmentText inflated byte caps', () => {
       TINY_DECLARED_SIZE
     );
 
-    const result = await extractAttachmentText([zipAttachment(zip)]);
+    const result = await extractAttachmentText([zipAttachment(zip)], OWNER);
 
     expect(result[0].text).toBe('small stored page');
   });
@@ -164,7 +168,7 @@ describe('extractAttachmentText inflated byte caps', () => {
       },
     ]);
 
-    const result = await extractAttachmentText([zipAttachment(zip)]);
+    const result = await extractAttachmentText([zipAttachment(zip)], OWNER);
 
     expect(result[0].text).toBe('stored page');
   });
@@ -179,7 +183,7 @@ describe('extractAttachmentText inflated byte caps', () => {
     );
     const broken = zipWithUndecodableEntries(zip, ['broken.html']);
 
-    const result = await extractAttachmentText([zipAttachment(broken)]);
+    const result = await extractAttachmentText([zipAttachment(broken)], OWNER);
 
     expect(result[0].text).toBe('whole notes');
   });
@@ -194,7 +198,7 @@ describe('extractAttachmentText inflated byte caps', () => {
       })
     );
 
-    const [result] = await extractAttachmentText([zipAttachment(zip)]);
+    const [result] = await extractAttachmentText([zipAttachment(zip)], OWNER);
 
     expect(inflateRaw).toHaveBeenCalledTimes(2);
     expect(result.text.slice(0, chapter.length)).toBe(chapter);

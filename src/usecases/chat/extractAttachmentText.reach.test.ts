@@ -9,6 +9,8 @@ import {
 import type { ChatAttachment } from './buildAttachmentBlocks';
 import { zipOfMembers } from '../../test/fakes/unusualZips';
 
+const OWNER = 4242;
+
 function zipAttachment(data: Buffer): ChatAttachment {
   return { mimeType: ZIP_MIME, data, fileName: 'export.zip' };
 }
@@ -28,7 +30,7 @@ describe('extractAttachmentText zip entries the hardening changed', () => {
       { name: 'page.md', data: Buffer.from('second copy') },
     ]);
 
-    const result = await extractAttachmentText([zipAttachment(zip)]);
+    const result = await extractAttachmentText([zipAttachment(zip)], OWNER);
 
     expect(result).toEqual([
       { fileName: 'export.zip', text: 'first copy\n\nsecond copy' },
@@ -43,7 +45,7 @@ describe('extractAttachmentText zip entries the hardening changed', () => {
       })
     );
 
-    const result = await extractAttachmentText([zipAttachment(zip)]);
+    const result = await extractAttachmentText([zipAttachment(zip)], OWNER);
 
     expect(result).toEqual([{ fileName: 'export.zip', text: 'small notes' }]);
   });
