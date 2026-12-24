@@ -5,7 +5,8 @@ import * as childProcess from 'child_process';
 import fsPromises from 'fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { convertPPTToPDF } from './ConvertPPTToPDF';
+import { zipSync, strToU8 } from 'fflate';
+import { convertPPTToPDF, NotAPowerPointFileError } from './ConvertPPTToPDF';
 import Workspace from '../../../lib/parser/WorkSpace';
 import { isWorkerTerminationError } from '../../../lib/workerTermination';
 import { TOOL_TIMEOUT_MS } from '../../../lib/subprocess/killOnTimeout';
@@ -67,6 +68,32 @@ function profileDirOf(args: string[]): string {
 
 const mockedWriteFile = fsPromises.writeFile as unknown as Mock;
 
+const pptxBytes = Buffer.from(
+  zipSync({
+    '[Content_Types].xml': strToU8('<Types/>'),
+    'ppt/presentation.xml': strToU8('<p:presentation/>'),
+  })
+);
+const binaryPptBytes = Buffer.concat([
+  Buffer.from([0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1]),
+  Buffer.alloc(504),
+]);
+const htmlBytes = Buffer.from(
+  '<!doctype html><html><body><img src="http://127.0.0.1/x.png"></body></html>'
+);
+const odpBytes = Buffer.from(
+  zipSync({
+    mimetype: strToU8('application/vnd.oasis.opendocument.presentation'),
+    'content.xml': strToU8('<office:document-content/>'),
+  })
+);
+const decoyZipBytes = Buffer.from(
+  zipSync({
+    'x/ppt/presentation.xml': strToU8('<p:presentation/>'),
+    'content.xml': strToU8('<office:document-content/>'),
+  })
+);
+
 describe('convertPPTToPDF', () => {
   const workspace = { location: '/tmp/test-ws' } as Workspace;
 
@@ -80,7 +107,7 @@ describe('convertPPTToPDF', () => {
 
     const result = await convertPPTToPDF(
       'slides.pptx',
-      Buffer.from('fake'),
+      pptxBytes,
       workspace
     ).then(
       () => ({ rejected: false, message: '' }),
@@ -100,7 +127,7 @@ describe('convertPPTToPDF', () => {
 
       const err = await convertPPTToPDF(
         'slides.pptx',
-        Buffer.from('fake'),
+        pptxBytes,
         workspace
       ).catch((e: unknown) => e);
 
@@ -122,11 +149,9 @@ describe('convertPPTToPDF', () => {
     proc.kill = (signal) => proc.emit('close', null, signal);
     mockedSpawn.mockReturnValue(proc);
     try {
-      const result = convertPPTToPDF(
-        'slides.pptx',
-        Buffer.from('fake'),
-        workspace
-      ).catch((e: unknown) => e);
+      const result = convertPPTToPDF('slides.pptx', pptxBytes, workspace).catch(
+        (e: unknown) => e
+      );
       await vi.advanceTimersByTimeAsync(0);
       await vi.advanceTimersByTimeAsync(TOOL_TIMEOUT_MS);
 
@@ -149,7 +174,7 @@ describe('convertPPTToPDF', () => {
 
     const err = await convertPPTToPDF(
       'slides.pptx',
-      Buffer.from('fake'),
+      pptxBytes,
       workspace
     ).catch((e: unknown) => e);
 
@@ -162,7 +187,7 @@ describe('convertPPTToPDF', () => {
     const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
     mockedSpawn.mockReturnValue(makeFailingProcess(stderr, 251));
 
-    await convertPPTToPDF('slides.pptx', Buffer.from('fake'), workspace).catch(
+    await convertPPTToPDF('slides.pptx', pptxBytes, workspace).catch(
       () => undefined
     );
 
@@ -176,11 +201,7 @@ describe('convertPPTToPDF', () => {
   it('converts headlessly with an isolated profile per invocation', async () => {
     mockedSpawn.mockReturnValue(makeProcess('', 0));
 
-    const result = await convertPPTToPDF(
-      'slides.pptx',
-      Buffer.from('fake'),
-      workspace
-    );
+    const result = await convertPPTToPDF('slides.pptx', pptxBytes, workspace);
 
     expect(result).toEqual(Buffer.from('pdf-bytes'));
     const [bin] = mockedSpawn.mock.calls[0];
@@ -198,8 +219,8 @@ describe('convertPPTToPDF', () => {
     mockedSpawn.mockReturnValueOnce(makeProcess('', 0));
     mockedSpawn.mockReturnValueOnce(makeProcess('', 0));
 
-    await convertPPTToPDF('a.pptx', Buffer.from('fake'), workspace);
-    await convertPPTToPDF('b.pptx', Buffer.from('fake'), workspace);
+    await convertPPTToPDF('a.pptx', pptxBytes, workspace);
+    await convertPPTToPDF('b.pptx', pptxBytes, workspace);
 
     const profileOf = (args: string[]) =>
       args.find((a) => a.startsWith('-env:UserInstallation='));
@@ -210,10 +231,49 @@ describe('convertPPTToPDF', () => {
     expect(first).not.toEqual(second);
   });
 
+  it.each([
+    ['renamed HTML as .pptx', 'slides.pptx', htmlBytes],
+    ['renamed HTML as .ppt', 'slides.ppt', htmlBytes],
+    ['renamed OpenDocument presentation', 'slides.pptx', odpBytes],
+    [
+      'zip naming the presentation part only inside a folder',
+      'slides.pptx',
+      decoyZipBytes,
+    ],
+  ])('refuses a %s before LibreOffice starts', async (_label, name, bytes) => {
+    mockedSpawn.mockReturnValue(makeProcess('', 0));
+
+    await expect(
+      convertPPTToPDF(name, bytes, workspace)
+    ).rejects.toBeInstanceOf(NotAPowerPointFileError);
+    expect(mockedSpawn).not.toHaveBeenCalled();
+    expect(mockedWriteFile).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['a .pptx', 'slides.pptx', pptxBytes, 'Impress MS PowerPoint 2007 XML'],
+    ['a .ppt', 'slides.ppt', binaryPptBytes, 'MS PowerPoint 97'],
+    [
+      'a .pptx saved under a .ppt name',
+      'slides.ppt',
+      pptxBytes,
+      'Impress MS PowerPoint 2007 XML',
+    ],
+  ])(
+    'names the PowerPoint import filter for %s',
+    async (_label, name, bytes, filter) => {
+      mockedSpawn.mockReturnValue(makeProcess('', 0));
+
+      await convertPPTToPDF(name, bytes, workspace);
+
+      expect(spawnedArgs(0)).toContain(`--infilter=${filter}`);
+    }
+  );
+
   it('blocks links to content outside the upload before LibreOffice starts', async () => {
     mockedSpawn.mockReturnValue(makeProcess('', 0));
 
-    await convertPPTToPDF('slides.pptx', Buffer.from('fake'), workspace);
+    await convertPPTToPDF('slides.pptx', pptxBytes, workspace);
 
     const settingsPath = path.join(
       profileDirOf(spawnedArgs(0)),
@@ -242,7 +302,7 @@ describe('convertPPTToPDF', () => {
 
     try {
       await expect(
-        convertPPTToPDF('slides.pptx', Buffer.from('fake'), workspace)
+        convertPPTToPDF('slides.pptx', pptxBytes, workspace)
       ).rejects.toThrow(/EACCES/);
       expect(mockedSpawn).not.toHaveBeenCalled();
     } finally {
@@ -258,7 +318,7 @@ describe('convertPPTToPDF', () => {
     mockedSpawn.mockReturnValue(makeProcess('', 0));
 
     await expect(
-      convertPPTToPDF('slides.pptx', Buffer.from('fake'), workspace)
+      convertPPTToPDF('slides.pptx', pptxBytes, workspace)
     ).rejects.toThrow(/no PDF/i);
   });
 });

@@ -1,3 +1,4 @@
+import { NotAPowerPointFileError } from '../../infrastracture/adapters/fileConversion/ConvertPPTToPDF';
 import {
   APIResponseError,
   APIErrorCode,
@@ -733,6 +734,7 @@ function rehydrated(name: string, message: string): Error {
 
 const GENERIC_FALLBACK = 'Something went wrong on our end';
 
+const NOT_A_POWERPOINT_MESSAGE = new NotAPowerPointFileError().message;
 const EPUB_TOO_LARGE_MESSAGE =
   'EPUB is too large (30000000 bytes, max 20971520). Try a smaller EPUB or contact support for an exemption.';
 const EPUB_NO_HIGHLIGHTS_MESSAGE =
@@ -789,6 +791,12 @@ describe('jobFailureReason — expected upload states on the async path', () => 
       CLAUDE_REFUSAL_USER_MESSAGE,
       CLAUDE_REFUSAL_USER_MESSAGE,
       'claude_refusal',
+    ],
+    [
+      'NotAPowerPointFileError',
+      NOT_A_POWERPOINT_MESSAGE,
+      NOT_A_POWERPOINT_MESSAGE,
+      'not_a_powerpoint',
     ],
     ['EmptyDeckError', 'No cards', EMPTY_DECK_FAILURE_REASON, 'empty_deck'],
     [
