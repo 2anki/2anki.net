@@ -218,6 +218,46 @@ describe('NotionController', () => {
     expect(res.status).not.toHaveBeenCalledWith(500);
   });
 
+  it('previews a bookmark with a javascript: URL as text and keeps an https bookmark a link', async () => {
+    const bookmark = (id: string, url: string) => ({
+      object: 'block',
+      id,
+      type: 'bookmark',
+      has_children: false,
+      bookmark: { url, caption: [] },
+    });
+    const api = buildApi({
+      listBlocksPage: vi.fn().mockResolvedValue({
+        results: [
+          bookmark('unsafe', "javascript:alert('preview')"),
+          bookmark('safe', 'https://example.com/'),
+        ],
+        next_cursor: null,
+        has_more: false,
+      }),
+    });
+    (service.getNotionAPI as Mock).mockResolvedValue(api);
+
+    await controller.previewPage(
+      req as express.Request,
+      res as express.Response
+    );
+
+    const payload = (res.json as Mock).mock.calls[0][0];
+    expect(
+      payload.blocks.map((block: { id: string; html: string }) => [
+        block.id,
+        block.html,
+      ])
+    ).toEqual([
+      ['unsafe', '<p>javascript:alert(&#39;preview&#39;)</p>'],
+      [
+        'safe',
+        '<p><a href="https://example.com/" target="_blank" rel="noreferrer">https://example.com/</a></p>',
+      ],
+    ]);
+  });
+
   it('flags the connection and answers reconnect when Notion rejects the token on preview', async () => {
     const unauthorized = new APIResponseError({
       code: APIErrorCode.Unauthorized,

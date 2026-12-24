@@ -357,3 +357,97 @@ describe('renderBlockPreview — static placeholders', () => {
     );
   });
 });
+
+describe('renderBlockPreview — block URL scheme check', () => {
+  const urlBlocks: Array<
+    [string, (url: string) => BlockObjectResponse, string]
+  > = [
+    ['bookmark', (url) => makeBlock('bookmark', { url, caption: [] }), ''],
+    ['embed', (url) => makeBlock('embed', { url }), 'Embed: '],
+    [
+      'link_preview',
+      (url) => makeBlock('link_preview', { url }),
+      'Link preview: ',
+    ],
+    [
+      'external video',
+      (url) => makeBlock('video', { type: 'external', external: { url } }),
+      'Video: ',
+    ],
+    [
+      'file video',
+      (url) =>
+        makeBlock('video', { type: 'file', file: { url, expiry_time: '' } }),
+      'Video: ',
+    ],
+    [
+      'external audio',
+      (url) => makeBlock('audio', { type: 'external', external: { url } }),
+      'Audio: ',
+    ],
+    [
+      'external pdf',
+      (url) => makeBlock('pdf', { type: 'external', external: { url } }),
+      'PDF: ',
+    ],
+    [
+      'file pdf',
+      (url) =>
+        makeBlock('pdf', { type: 'file', file: { url, expiry_time: '' } }),
+      'PDF: ',
+    ],
+    [
+      'external file',
+      (url) => makeBlock('file', { type: 'external', external: { url } }),
+      'File: ',
+    ],
+  ];
+
+  const unsafeUrls = [
+    "javascript:alert('preview')",
+    "JaVaScRiPt:alert('preview')",
+    "java\tscript:alert('preview')",
+    "data:text/html,<script>alert('preview')</script>",
+    'vbscript:msgbox',
+  ];
+
+  const unsafeCases = urlBlocks.flatMap(([name, build, label]) =>
+    unsafeUrls.map((url) => [name, build, label, url] as const)
+  );
+
+  it.each(unsafeCases)(
+    '%s with an unsafe URL renders the label as plain text with no link',
+    (_name, build, label, url) => {
+      const html = renderBlockPreview(build(url));
+      expect(html).not.toContain('<a');
+      expect(html).not.toContain('href=');
+      expect(html).toBe(
+        `<p>${label}${url
+          .replaceAll('&', '&amp;')
+          .replaceAll('<', '&lt;')
+          .replaceAll('>', '&gt;')
+          .replaceAll("'", '&#39;')}</p>`
+      );
+    }
+  );
+
+  it.each(urlBlocks)(
+    '%s with an https URL renders the same anchor markup as before',
+    (_name, build, label) => {
+      const url = 'https://example.com/a?b=1&c=2';
+      expect(renderBlockPreview(build(url))).toBe(
+        `<p><a href="https://example.com/a?b=1&amp;c=2" target="_blank" rel="noreferrer">${label}https://example.com/a?b=1&amp;c=2</a></p>`
+      );
+    }
+  );
+
+  it.each(urlBlocks)(
+    '%s with an http URL renders the same anchor markup as before',
+    (_name, build, label) => {
+      const url = 'http://example.com/doc';
+      expect(renderBlockPreview(build(url))).toBe(
+        `<p><a href="http://example.com/doc" target="_blank" rel="noreferrer">${label}http://example.com/doc</a></p>`
+      );
+    }
+  );
+});

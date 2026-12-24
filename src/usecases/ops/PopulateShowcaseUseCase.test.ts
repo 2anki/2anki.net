@@ -169,6 +169,46 @@ describe('PopulateShowcaseUseCase', () => {
     expect(storedObject.getFileContents).not.toHaveBeenCalled();
   });
 
+  it('stores a javascript: bookmark inside a toggle as text, not a link', async () => {
+    const listBlocks = vi
+      .fn()
+      .mockResolvedValueOnce({
+        results: [
+          {
+            object: 'block',
+            id: 'toggle-1',
+            type: 'toggle',
+            has_children: true,
+            toggle: { rich_text: [], color: 'default' },
+          },
+        ],
+        next_cursor: null,
+        has_more: false,
+      })
+      .mockResolvedValueOnce({
+        results: [
+          {
+            object: 'block',
+            id: 'bookmark-1',
+            type: 'bookmark',
+            has_children: false,
+            bookmark: { url: "javascript:alert('preview')", caption: [] },
+          },
+        ],
+        next_cursor: null,
+        has_more: false,
+      });
+    const { useCase, repo } = buildUseCase({ listBlocks });
+
+    await useCase.execute('owner-1', 'page-id', 'file.apkg');
+
+    const stored = await repo.get();
+    expect(stored!.notionBlocks[0]).toMatchObject({
+      id: 'toggle-1',
+      childrenHtml: '<p>javascript:alert(&#39;preview&#39;)</p>',
+    });
+  });
+
   it('stores empty blocks when page has no content', async () => {
     const { useCase, repo } = buildUseCase({
       listBlocks: vi.fn().mockResolvedValue({
