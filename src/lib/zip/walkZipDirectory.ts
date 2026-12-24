@@ -1,4 +1,4 @@
-import { unzipSync } from 'fflate';
+import { strFromU8, unzipSync } from 'fflate';
 
 // A zip's end record says where its directory starts and how many entries it
 // holds, and fflate walks that many from there without checking that each is
@@ -21,6 +21,11 @@ export interface ZipDirectoryEntry {
   name: string;
   compressedSize: number;
   originalSize: number;
+}
+
+export interface ZipDirectoryRecord extends ZipDirectoryEntry {
+  compression: number;
+  localHeaderOffset: number;
 }
 
 export type ZipDirectoryWalk = 'complete' | 'stopped' | 'unreadable';
@@ -159,4 +164,45 @@ export function lastZipEntryNamed(
     at = next;
   }
   return found;
+}
+
+const UTF8_NAMES = 0x0800;
+
+// Every directory entry in order, with what an inflater needs to find its
+// data, names decoded the way fflate's unzipSync decodes them. Each entry
+// must fit inside the directory the end record names, so the work never
+// exceeds the directory's real length. Zip64 extra fields are not read: an
+// entry past 4 GB keeps its unset 32-bit size or offset, which reads as
+// pointing past the end of the file.
+export function readZipDirectory(
+  contents: Uint8Array
+): ZipDirectoryRecord[] | 'unreadable' {
+  const bytes = view(contents);
+  const location = directoryLocation(bytes);
+  if (location == null) return 'unreadable';
+  if (location.count === 0) return [];
+  if (!directoryIsInFile(bytes, location)) return 'unreadable';
+  const directoryEnd = location.offset + location.size;
+  const records: ZipDirectoryRecord[] = [];
+  let at = location.offset;
+  for (let index = 0; index < location.count; index++) {
+    if (at + SMALLEST_DIRECTORY_ENTRY_BYTES > directoryEnd) return 'unreadable';
+    if (bytes.readUInt32LE(at) !== DIRECTORY_ENTRY) return 'unreadable';
+    const nameLength = bytes.readUInt16LE(at + 28);
+    const extraLength = bytes.readUInt16LE(at + 30);
+    const nameStart = at + SMALLEST_DIRECTORY_ENTRY_BYTES;
+    const nameEnd = nameStart + nameLength;
+    const next = nameEnd + extraLength + bytes.readUInt16LE(at + 32);
+    if (next > directoryEnd) return 'unreadable';
+    const latin1 = (bytes.readUInt16LE(at + 8) & UTF8_NAMES) === 0;
+    records.push({
+      name: strFromU8(bytes.subarray(nameStart, nameEnd), latin1),
+      compression: bytes.readUInt16LE(at + 10),
+      compressedSize: bytes.readUInt32LE(at + 20),
+      originalSize: bytes.readUInt32LE(at + 24),
+      localHeaderOffset: bytes.readUInt32LE(at + 42),
+    });
+    at = next;
+  }
+  return records;
 }

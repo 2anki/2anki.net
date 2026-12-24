@@ -1,4 +1,4 @@
-import { unzipSync } from 'fflate';
+import { inflateZipEntriesCapped } from '../../lib/zip/inflateZipEntryCapped';
 import * as cheerio from 'cheerio';
 
 import type { ChatAttachment } from './buildAttachmentBlocks';
@@ -27,9 +27,9 @@ export const TEXT_EXTRACTABLE_MIMES = new Set<string>([
 export const MAX_TEXT_PER_FILE = 50_000;
 export const MAX_TEXT_TOTAL = 200_000;
 
-// Zip entries are inflated in the server process, and fflate allocates each
-// entry's declared size before inflating it, so a small zip that declares
-// gigabytes would ask the server for gigabytes. One budget covers every
+// Zip entries are inflated in the server process as a stream that stops once
+// an entry passes MAX_ZIP_TEXT_ENTRY_BYTES or the request passes this cap,
+// whatever size the entry declares. One budget covers every
 // zip in a request: a zip is charged for the HTML and Markdown entries it
 // reads.
 export const MAX_REQUEST_INFLATED_BYTES = 16 * 1024 * 1024;
@@ -67,13 +67,21 @@ class ParseBudget {
   }
 }
 
+export const MAX_ZIP_TEXT_ENTRY_BYTES = MAX_REQUEST_INFLATED_BYTES / 2;
+
 class InflateBudget {
   private remaining = MAX_REQUEST_INFLATED_BYTES;
 
-  tryCharge(bytes: number): boolean {
-    if (bytes > this.remaining) return false;
-    this.remaining -= bytes;
-    return true;
+  get spent(): boolean {
+    return this.remaining <= 0;
+  }
+
+  get entryLimit(): number {
+    return Math.min(MAX_ZIP_TEXT_ENTRY_BYTES, this.remaining);
+  }
+
+  charge(producedBytes: number): void {
+    this.remaining -= producedBytes;
   }
 }
 
@@ -159,15 +167,34 @@ function isReadableZipTextEntry(name: string): boolean {
   );
 }
 
+function warnSkippedEntries(overCap: number, unreadable: number): void {
+  if (overCap > 0) {
+    console.warn('[chat] skipped an archive attachment', {
+      reason: 'entries over the inflated byte cap',
+      skippedEntries: overCap,
+      maxEntryBytes: MAX_ZIP_TEXT_ENTRY_BYTES,
+      maxRequestBytes: MAX_REQUEST_INFLATED_BYTES,
+    });
+  }
+  if (unreadable > 0) {
+    console.warn('[chat] skipped an archive attachment', {
+      reason: 'entries that do not inflate',
+      skippedEntries: unreadable,
+    });
+  }
+}
+
 function readZipTextEntries(
   data: Buffer,
   inflate: InflateBudget
 ): Record<string, Uint8Array> {
-  return unzipSync(new Uint8Array(data), {
-    filter: (file) =>
-      isReadableZipTextEntry(file.name) &&
-      inflate.tryCharge(allocatedBytes(file)),
-  });
+  const read = inflateZipEntriesCapped(data, isReadableZipTextEntry, inflate);
+  if (read === 'unreadable') {
+    warnSkippedEntries(0, 1);
+    return {};
+  }
+  warnSkippedEntries(read.overCap, read.unreadable);
+  return read.entries;
 }
 
 function extractZipText(data: Buffer, budgets: RequestBudgets): string {
