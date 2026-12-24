@@ -7,9 +7,10 @@ const TOKEN_IN_PATH =
 // Share links (/s/, /api/shares/) and Ankify session links (/v/) are bearer
 // access to a deck. The one-letter prefixes count only at the start of a path
 // (line start, after a space or quote, or right after a host) so a path that
-// merely contains an /s/ segment is left alone.
+// merely contains an /s/ segment is left alone. The host is matched forward
+// and bounded, never in a lookbehind, so a long header stays linear (CWE-1333).
 const BEARER_TOKEN_IN_PATH =
-  /(\/api\/shares\/|(?:(?<=^|[\s"])|(?<=\/\/[^/?#\s"]+))\/[sv]\/)[^/?#\s"]+/gi;
+  /(\/api\/shares\/|(?:^|[\s"]|:\/\/[^/?#\s"]{1,255})\/[sv]\/)[^/?#\s"]+/gi;
 const TOKEN_IN_QUERY =
   /((?:[?&]|%3F|%26)(?:token|t|uid|code)(?:=|%3D))(?:(?!%26)[^&#\s"])+/gi;
 

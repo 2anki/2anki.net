@@ -69,6 +69,11 @@ describe('makeErrorCaptureMiddleware on the native Notion connect URLs', () => {
       '/account/claim?token=<redacted>&kind=pass',
     ],
     [
+      'a shared deck lookup',
+      `/api/shares/${NATIVE_SECRET}/cards`,
+      '/api/shares/<redacted>/cards',
+    ],
+    [
       'the app asking for the link with its challenge',
       `/api/notion/get-notion-link?client=native&challenge=${NATIVE_SECRET}`,
       '/api/notion/get-notion-link?client=native&challenge=<redacted>',

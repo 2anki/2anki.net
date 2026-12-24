@@ -115,10 +115,22 @@ describe('redactUrlCredentials', () => {
   it.each([
     '/docs/s/getting-started',
     '/api/notion/v/page-1',
-    '/api/shares',
+    '/api/shares-stats/today',
     '/static/js/s/main.js',
   ])('leaves the lookalike path %s as it is', (url) => {
     expect(redactUrlCredentials(url)).toBe(url);
+  });
+
+  it('finishes a 256 KB header with no slash in linear time', () => {
+    const header = 'a'.repeat(256 * 1024);
+    const line = `127.0.0.1 - - [24/Dec/2026:10:00:00 +0000] "GET /x?q=${header} HTTP/1.1" 200 1 "-" "${header}"`;
+
+    const started = performance.now();
+    const redacted = redactUrlCredentials(line);
+    const elapsedMs = performance.now() - started;
+
+    expect(redacted).toBe(line);
+    expect(elapsedMs).toBeLessThan(2000);
   });
 
   it('removes every credential in a whole access log line', () => {
