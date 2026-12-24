@@ -113,6 +113,7 @@ import {
   summarizeFileNames,
 } from '../../../lib/logging/logFileLabel';
 import { writeWorkspaceFile } from './writeWorkspaceFile';
+import { capFileNameBytes } from '../../../lib/getSafeFilename';
 import { writePdfImageFallbackMarker } from './pdfImageFallbackMarker';
 import { mediaFilesForHtmlFile } from './mediaFilesForHtmlFile';
 import { isResourceForkEntry } from './documentStructureCensus';
@@ -1364,6 +1365,29 @@ function isClaudeTextInput(name: string): boolean {
   return Boolean(isHTMLFile(name) || isMarkdownFile(name) || isPlainText(name));
 }
 
+// Each segment of an upload path is capped on disk so a name over 255 bytes
+// can be written; cards keep the full name and are pointed at the disk path.
+function workspacePathFor(name: string): string {
+  return name.split('/').map(capFileNameBytes).join('/');
+}
+
+function withWorkspaceMediaPaths(
+  decks: DeckInfo[],
+  workspacePaths: ReadonlyMap<string, string>
+): DeckInfo[] {
+  if (workspacePaths.size === 0) return decks;
+  return decks.map((deck) => ({
+    ...deck,
+    cards: deck.cards.map((card) => ({
+      ...card,
+      media: card.media.map((entry) => ({
+        ...entry,
+        path: workspacePaths.get(entry.path) ?? entry.path,
+      })),
+    })),
+  }));
+}
+
 async function buildClaudeDeck(
   input: DeckParserInput,
   allFiles: DeckParserInput['files'],
@@ -1396,10 +1420,18 @@ async function buildClaudeDeck(
       .map((f) => [f.name, f.extraFiles!.map((image) => image.name)])
   );
 
+  const workspacePaths = new Map(
+    allFiles
+      .map((file) => [file.name, workspacePathFor(file.name)] as const)
+      .filter(([name, diskPath]) => name !== diskPath)
+  );
   const tWrite = Date.now();
   await Promise.all(
     allFiles
-      .map((file) => ({ name: file.name, contents: file.contents }))
+      .map((file) => ({
+        name: workspacePaths.get(file.name) ?? file.name,
+        contents: file.contents,
+      }))
       .filter((file) => file.contents)
       .map((file) => writeWorkspaceFile(input.workspace.location, file))
   );
@@ -1486,7 +1518,7 @@ async function buildClaudeDeck(
 
   const aiDecks = deckInfoArrays.flatMap((decks, i) => {
     const prefix = deckPrefixFromFilePath(htmlFiles[i].name);
-    return decks
+    return withWorkspaceMediaPaths(decks, workspacePaths)
       .filter((d) => d.cards.length > 0)
       .map((d) => ({
         ...d,
