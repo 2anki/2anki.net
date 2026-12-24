@@ -14,11 +14,6 @@ function handlerRecordingLanes() {
       lanes.push(currentToolLane());
       return { ok: true };
     },
-    runDocxToHtml: async (data) => {
-      await Promise.resolve();
-      lanes.push(currentToolLane());
-      return `<p>${data.toString('utf8')}</p>`;
-    },
   });
   return { handle, lanes };
 }
@@ -33,21 +28,7 @@ const uploadPayload = {
   task: {},
 } as unknown as ConversionChildTaskPayload;
 
-const docxHtmlPayload: ConversionChildTaskPayload = {
-  type: 'docx-html',
-  data: Buffer.from('chat word bytes'),
-};
-
 describe('createConversionChildHandler', () => {
-  it('converts a chat Word document outside any tool lane and returns its HTML', async () => {
-    const { handle, lanes } = handlerRecordingLanes();
-
-    await expect(handle(docxHtmlPayload, () => {})).resolves.toBe(
-      '<p>chat word bytes</p>'
-    );
-    expect(lanes).toEqual(['none']);
-  });
-
   it('runs a Notion conversion in the background lane and returns nothing', async () => {
     const { handle, lanes } = handlerRecordingLanes();
 
@@ -72,7 +53,6 @@ describe('createConversionChildHandler', () => {
         onProgress('building');
         return null;
       },
-      runDocxToHtml: async () => '',
     });
 
     await handle(uploadPayload, (step) => steps.push(step));

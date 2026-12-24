@@ -17,16 +17,20 @@ function buildImgElementConverter(mediaSink: DocxImageMediaSink) {
   });
 }
 
-type MammothOptions = Parameters<typeof mammoth.convertToHtml>[1];
-
-async function convertWithMammoth(
+export async function convertDocxToHTML(
   contents: Buffer,
-  options: MammothOptions,
-  preprocessOptions: PreprocessDocxOptions
+  mediaSink?: DocxImageMediaSink,
+  preprocessOptions: PreprocessDocxOptions = {}
 ): Promise<string> {
   let result;
   readMammothXmlWithoutDom();
   try {
+    const options = mediaSink
+      ? {
+          styleMap: STRIKETHROUGH_TO_TAG_STYLE_MAP,
+          convertImage: buildImgElementConverter(mediaSink),
+        }
+      : { styleMap: STRIKETHROUGH_TO_TAG_STYLE_MAP };
     result = await mammoth.convertToHtml({ buffer: contents }, options);
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);
@@ -38,35 +42,4 @@ async function convertWithMammoth(
     const msg = err instanceof Error ? err.message : String(err);
     throw new Error(`docx_parse_failed: ${msg}`);
   }
-}
-
-export async function convertDocxToHTML(
-  contents: Buffer,
-  mediaSink?: DocxImageMediaSink,
-  preprocessOptions: PreprocessDocxOptions = {}
-): Promise<string> {
-  const options = mediaSink
-    ? {
-        styleMap: STRIKETHROUGH_TO_TAG_STYLE_MAP,
-        convertImage: buildImgElementConverter(mediaSink),
-      }
-    : { styleMap: STRIKETHROUGH_TO_TAG_STYLE_MAP };
-  return convertWithMammoth(contents, options, preprocessOptions);
-}
-
-function buildUnreadImageDiscarder() {
-  return mammoth.images.imgElement(() => Promise.resolve({ src: '' }));
-}
-
-export async function convertDocxToHTMLWithoutImages(
-  contents: Buffer
-): Promise<string> {
-  return convertWithMammoth(
-    contents,
-    {
-      styleMap: STRIKETHROUGH_TO_TAG_STYLE_MAP,
-      convertImage: buildUnreadImageDiscarder(),
-    },
-    {}
-  );
 }

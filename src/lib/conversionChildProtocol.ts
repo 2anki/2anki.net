@@ -28,8 +28,7 @@ export interface SerializedTaskError {
 // whatever the child returns. Only the child runtime reads the discriminant.
 export type ConversionChildTaskPayload =
   | { type: 'conversion'; request: ConversionWorkerRequest }
-  | { type: 'upload'; task: UploadGenerationTask }
-  | { type: 'docx-html'; data: Buffer };
+  | { type: 'upload'; task: UploadGenerationTask };
 
 export interface NotionHoldMessage {
   kind: 'notion-hold';

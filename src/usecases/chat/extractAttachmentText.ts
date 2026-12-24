@@ -2,7 +2,7 @@ import { unzipSync } from 'fflate';
 import * as cheerio from 'cheerio';
 
 import type { ChatAttachment } from './buildAttachmentBlocks';
-import { declaredWordBodyBytes } from '../../infrastracture/adapters/fileConversion/wordDocumentTooLong';
+import { convertDocxToHTML } from '../../infrastracture/adapters/fileConversion/convertDocxToHTML';
 import {
   isHiddenFileOrDirectory,
   isHTMLFile,
@@ -10,12 +10,6 @@ import {
 } from '../../lib/storage/checks';
 import { MAX_ARCHIVE_ENTRIES } from '../../lib/zip/zipLimits';
 import { walkZipDirectory } from '../../lib/zip/walkZipDirectory';
-import { runDocxToHtml } from '../../lib/conversionPool';
-import {
-  isConversionChildCrashedError,
-  isConversionTimedOutError,
-  isWorkerTerminationError,
-} from '../../lib/workerTermination';
 
 export const ZIP_MIME = 'application/zip';
 export const DOCX_MIME =
@@ -36,17 +30,11 @@ export const MAX_TEXT_TOTAL = 200_000;
 // Zip entries are inflated in the server process, and fflate allocates each
 // entry's declared size before inflating it, so a small zip that declares
 // gigabytes would ask the server for gigabytes. One budget covers every
-// archive in a request: a zip is charged for the HTML and Markdown entries it
-// reads, a docx for every entry it declares. A Word document is converted in
-// a conversion child, so its charge only refuses an oversized one early.
+// zip in a request: a zip is charged for the HTML and Markdown entries it
+// reads.
 export const MAX_REQUEST_INFLATED_BYTES = 16 * 1024 * 1024;
 export const MAX_ZIP_ENTRY_PARSE_CHARS = 512 * 1024;
 export const MAX_REQUEST_PARSE_CHARS = 4 * MAX_ZIP_ENTRY_PARSE_CHARS;
-// mammoth holds about 40 bytes of heap per byte of word/document.xml (see
-// wordDocumentTooLong.ts); a body declared over 4 MB is refused before the
-// conversion child is asked, so a chat request is not held for its run limit.
-// That is still hundreds of pages of ordinary Word text.
-export const MAX_CHAT_WORD_BODY_BYTES = 4 * 1024 * 1024;
 const TRUNCATION_MARKER = '\n[…truncated]';
 
 export interface ExtractedAttachmentText {
@@ -200,57 +188,6 @@ function extractZipText(data: Buffer, budgets: RequestBudgets): string {
   return parts.join('\n\n').trim();
 }
 
-function wordBodyFitsTheChatLimit(data: Buffer): boolean {
-  const bodyBytes = declaredWordBodyBytes(data);
-  if (bodyBytes != null && bodyBytes <= MAX_CHAT_WORD_BODY_BYTES) return true;
-  console.warn('[chat] skipped a docx attachment with an unbounded Word body', {
-    declaredBodyBytes: bodyBytes,
-    maxBytes: MAX_CHAT_WORD_BODY_BYTES,
-  });
-  return false;
-}
-
-function conversionFailureReason(err: unknown): string {
-  if (isConversionChildCrashedError(err)) return 'crashed';
-  if (isConversionTimedOutError(err)) return 'timed_out';
-  if (isWorkerTerminationError(err)) return 'shutdown';
-  return 'failed';
-}
-
-async function convertedInTheConversionChild(
-  data: Buffer
-): Promise<string | null> {
-  try {
-    return await runDocxToHtml(data);
-  } catch (err) {
-    console.warn(
-      '[chat] skipped a docx attachment the conversion child did not convert',
-      { reason: conversionFailureReason(err) }
-    );
-    return null;
-  }
-}
-
-async function extractDocxText(
-  data: Buffer,
-  budgets: RequestBudgets
-): Promise<string> {
-  if (budgets.parse.spent) return '';
-  const inflatedBytes = declaredArchiveInflatedBytes(data);
-  if (inflatedBytes == null) return '';
-  if (!wordBodyFitsTheChatLimit(data)) return '';
-  if (!budgets.inflate.tryCharge(inflatedBytes)) {
-    console.warn('[chat] skipped a docx attachment over the inflated budget', {
-      declaredInflatedBytes: inflatedBytes,
-      maxBytes: MAX_REQUEST_INFLATED_BYTES,
-    });
-    return '';
-  }
-  const html = await convertedInTheConversionChild(data);
-  if (html == null) return '';
-  return htmlToText(budgets.parse.takePrefix(html, MAX_REQUEST_PARSE_CHARS));
-}
-
 async function extractOne(
   attachment: ChatAttachment,
   budgets: RequestBudgets
@@ -259,7 +196,7 @@ async function extractOne(
     case ZIP_MIME:
       return extractZipText(attachment.data, budgets);
     case DOCX_MIME:
-      return extractDocxText(attachment.data, budgets);
+      return htmlToText(await convertDocxToHTML(attachment.data));
     case MARKDOWN_MIME:
     case PLAIN_TEXT_MIME:
       return attachment.data.toString('utf8');

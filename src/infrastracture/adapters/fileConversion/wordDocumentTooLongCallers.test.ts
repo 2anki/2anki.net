@@ -1,4 +1,4 @@
-import { onTestFinished, vi, type Mock } from 'vitest';
+import { vi, type Mock } from 'vitest';
 
 vi.mock('./wordDocumentTooLong', async (importOriginal) => {
   const actual = await importOriginal<typeof import('./wordDocumentTooLong')>();
@@ -10,23 +10,17 @@ vi.mock('./wordDocumentTooLong', async (importOriginal) => {
 
 vi.mock('./convertDocxToHTML', async (importOriginal) => {
   const actual = await importOriginal<typeof import('./convertDocxToHTML')>();
-  return { ...actual, convertDocxToHTML: vi.fn(actual.convertDocxToHTML) };
+  return { convertDocxToHTML: vi.fn(actual.convertDocxToHTML) };
 });
 
 import { refuseWordDocumentTooLong } from './wordDocumentTooLong';
-import {
-  convertDocxToHTML,
-  convertDocxToHTMLWithoutImages,
-} from './convertDocxToHTML';
+import { convertDocxToHTML } from './convertDocxToHTML';
 import { censusFromHtml, censusUploadedFile } from './documentStructureCensus';
 import { prepareDeckInfoOnly } from './PrepareDeck';
 import {
   DOCX_MIME,
   extractAttachmentText,
 } from '../../../usecases/chat/extractAttachmentText';
-import { ConversionProcessPool } from '../../../lib/conversionProcessPool';
-import { resetConversionPoolForTesting } from '../../../lib/conversionPool';
-import { createConversionChildHandler } from '../../../lib/conversionChildHandler';
 import CardOption from '../../../lib/parser/Settings';
 import Workspace from '../../../lib/parser/WorkSpace';
 import { setupTests } from '../../../test/configure-jest';
@@ -51,9 +45,8 @@ const notes = buildDocx({
   ].join(''),
 });
 
-// The upload census runs in the web process and chat attachments in a
-// conversion child under a short run limit; both only read text, so the
-// length check belongs to the upload conversion alone.
+// The upload census and chat attachments run in the web process and only
+// read text; the length check belongs to the conversion worker alone.
 describe('callers of the Word converter', () => {
   beforeEach(() => {
     setupTests();
@@ -71,24 +64,7 @@ describe('callers of the Word converter', () => {
     expect(refuse).not.toHaveBeenCalled();
   });
 
-  it('reads a Word chat attachment in the conversion child without the length check', async () => {
-    const notInChat = () => Promise.reject(new Error('not a chat task'));
-    const childHandler = createConversionChildHandler({
-      runConversion: notInChat,
-      runUpload: notInChat,
-      runDocxToHtml: convertDocxToHTMLWithoutImages,
-    });
-    vi.spyOn(ConversionProcessPool.prototype, 'start').mockImplementation(
-      () => undefined
-    );
-    vi.spyOn(ConversionProcessPool.prototype, 'runTask').mockImplementation(
-      (payload) => childHandler(payload, () => {})
-    );
-    onTestFinished(() => {
-      vi.restoreAllMocks();
-      resetConversionPoolForTesting();
-    });
-
+  it('reads a Word chat attachment without the length check', async () => {
     const [extracted] = await extractAttachmentText([
       { mimeType: DOCX_MIME, data: notes, fileName: 'notes.docx' },
     ]);

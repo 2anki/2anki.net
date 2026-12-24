@@ -5,8 +5,6 @@ import {
   resetConversionPoolForTesting,
   runConversion,
   runUploadGeneration,
-  runDocxToHtml,
-  CHAT_DOCX_RUN_LIMIT_MS,
   POOL_CLOSE_TIMEOUT_MS,
   MAX_OLD_GENERATION_SIZE_MB,
   type ConversionWorkerRequest,
@@ -102,44 +100,6 @@ describe('conversion pool public API', () => {
       } as unknown as UploadGenerationTask);
       expect(runTask).toHaveBeenCalledTimes(1);
       expect(runTask.mock.calls[0][2]).toBeUndefined();
-    } finally {
-      vi.restoreAllMocks();
-    }
-  });
-
-  it('runs a chat Word conversion in the upload lane under its own 30-second limit', async () => {
-    vi.spyOn(ConversionProcessPool.prototype, 'start').mockImplementation(
-      () => undefined
-    );
-    const runTask = vi
-      .spyOn(ConversionProcessPool.prototype, 'runTask')
-      .mockResolvedValue('<p>converted</p>');
-    const data = Buffer.from('word bytes');
-    try {
-      await expect(runDocxToHtml(data)).resolves.toBe('<p>converted</p>');
-      expect(CHAT_DOCX_RUN_LIMIT_MS).toBe(30_000);
-      expect(runTask).toHaveBeenCalledWith(
-        { type: 'docx-html', data },
-        undefined,
-        undefined,
-        CHAT_DOCX_RUN_LIMIT_MS
-      );
-    } finally {
-      vi.restoreAllMocks();
-    }
-  });
-
-  it('rejects a chat Word conversion whose child answers with something other than HTML text', async () => {
-    vi.spyOn(ConversionProcessPool.prototype, 'start').mockImplementation(
-      () => undefined
-    );
-    vi.spyOn(ConversionProcessPool.prototype, 'runTask').mockResolvedValue({
-      not: 'html',
-    });
-    try {
-      await expect(runDocxToHtml(Buffer.from('word bytes'))).rejects.toThrow(
-        TypeError
-      );
     } finally {
       vi.restoreAllMocks();
     }
