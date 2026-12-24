@@ -21,8 +21,10 @@ const RESTART_SIGNALS: ReadonlySet<NodeJS.Signals> = new Set([
 // Uploaded slides can link images and objects to any URL or local path, and
 // LibreOffice fetches them while it renders: a linked picture made the server
 // GET a loopback address and embed a local file in the PDF. This profile
-// setting refuses every link from a document outside LibreOffice's trusted
-// locations, which an upload never is. Embedded media still renders.
+// setting blocks linked pictures in the PowerPoint import filters for a
+// document outside LibreOffice's trusted locations, which an upload never is.
+// Other filters (OpenDocument) still fetch with it set, which is why the input
+// filter is pinned below. Embedded media still renders.
 const LINK_BLOCKING_PROFILE_SETTINGS = `<?xml version="1.0" encoding="UTF-8"?>
 <oor:items xmlns:oor="http://openoffice.org/2001/registry" xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
 <item oor:path="/org.openoffice.Office.Common/Security/Scripting"><prop oor:name="BlockUntrustedRefererLinks" oor:op="fuse"><value>true</value></prop></item>
@@ -55,7 +57,7 @@ const NOT_A_POWERPOINT_FILE = 'NotAPowerPointFileError';
 export class NotAPowerPointFileError extends Error {
   constructor() {
     super(
-      'This file is not a PowerPoint presentation. Open it in PowerPoint, save it as .pptx and upload it again.'
+      "This file isn't a PowerPoint presentation. Export it as .pptx from PowerPoint, Keynote, or Google Slides, then upload it again."
     );
     this.name = NOT_A_POWERPOINT_FILE;
   }
