@@ -2,7 +2,16 @@ import { strToU8, zipSync } from 'fflate';
 
 import { buildModernCollection } from './buildModernCollection';
 
-export function buildTinyApkg(front = 'What is 2 + 2?', back = '4'): Buffer {
+export interface TinyApkgMedia {
+  name: string;
+  bytes: Uint8Array;
+}
+
+export function buildTinyApkg(
+  front = 'What is 2 + 2?',
+  back = '4',
+  media: TinyApkgMedia = { name: 'picture.png', bytes: strToU8('png bytes') }
+): Buffer {
   const collection = buildModernCollection({
     noteType: {
       id: 1,
@@ -19,8 +28,8 @@ export function buildTinyApkg(front = 'What is 2 + 2?', back = '4'): Buffer {
   return Buffer.from(
     zipSync({
       'collection.anki21': new Uint8Array(collection),
-      media: strToU8('{"0": "picture.png"}'),
-      '0': strToU8('png bytes'),
+      media: strToU8(JSON.stringify({ '0': media.name })),
+      '0': media.bytes,
     })
   );
 }

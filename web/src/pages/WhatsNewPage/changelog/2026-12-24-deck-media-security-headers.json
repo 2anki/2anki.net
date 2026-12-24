@@ -1,0 +1,6 @@
+{
+  "id": "2026-12-24-deck-media-security-headers",
+  "date": "2026-12-24",
+  "type": "fix",
+  "title": "Deck images in previews and shared links are served with stricter security headers"
+}

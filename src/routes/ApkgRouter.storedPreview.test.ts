@@ -7,6 +7,7 @@ import path from 'node:path';
 import { Readable } from 'node:stream';
 import type { AddressInfo } from 'node:net';
 import { GetObjectCommand, HeadObjectCommand } from '@aws-sdk/client-s3';
+import { strToU8 } from 'fflate';
 
 import { buildTinyApkg } from '../test/fixtures/apkg/buildTinyApkg';
 
@@ -69,6 +70,11 @@ import {
 } from '../services/ApkgPreviewService/previewMemoryLimits';
 
 const MIB = 1024 * 1024;
+const SANDBOXED_MEDIA_CSP =
+  "default-src 'none'; style-src 'unsafe-inline'; sandbox; frame-ancestors 'none'";
+const SVG_WITH_SCRIPT = strToU8(
+  '<svg xmlns="http://www.w3.org/2000/svg"><script>document.title="ran"</script></svg>'
+);
 const STORED_KEY = 'stored/7/deck.apkg';
 
 let spoolBase: string;
@@ -93,8 +99,7 @@ function storedBody(bytes: Buffer) {
   });
 }
 
-function storageReports(size: number) {
-  const bytes = buildTinyApkg();
+function storageReports(size: number, bytes = buildTinyApkg()) {
   send.mockImplementation(async (command: unknown) => {
     if (command instanceof HeadObjectCommand) {
       return { ContentLength: size };
@@ -234,6 +239,32 @@ describe('ApkgRouter stored deck preview', () => {
     expect(storageCalls(HeadObjectCommand)).toBe(1);
     expect(storageCalls(GetObjectCommand)).toBe(1);
   });
+
+  it.each([
+    ['diagram.svg', 'image/svg+xml', SVG_WITH_SCRIPT],
+    ['picture.png', 'image/png', strToU8('png bytes')],
+    ['clip.mp3', 'audio/mpeg', strToU8('mp3 bytes')],
+  ])(
+    'sends %s with a sandboxing Content-Security-Policy and nosniff',
+    async (name, contentType, bytes) => {
+      storageReports(
+        4096,
+        buildTinyApkg(undefined, undefined, { name, bytes })
+      );
+
+      const res = await withServer((base) =>
+        fetch(`${base}/api/apkg/deck.apkg/media/${name}`)
+      );
+
+      expect(res.status).toBe(200);
+      expect(res.headers.get('content-type')).toBe(contentType);
+      expect(res.headers.get('content-security-policy')).toBe(
+        SANDBOXED_MEDIA_CSP
+      );
+      expect(res.headers.get('x-content-type-options')).toBe('nosniff');
+      expect(Buffer.from(await res.arrayBuffer())).toEqual(Buffer.from(bytes));
+    }
+  );
 
   it('reads the deck once for eight concurrent previews of it', async () => {
     storageReports(4096);

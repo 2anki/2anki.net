@@ -39,6 +39,7 @@ import { NotionService } from '../services/NotionService/NotionService';
 import { ConcurrencyLimiter } from '../lib/rateLimit/ConcurrencyLimiter';
 import { WaitAbandonedError } from '../lib/rateLimit/WeightedSemaphore';
 import { clientGoneSignal } from '../lib/http/clientGoneSignal';
+import { setSandboxedMediaHeaders } from '../lib/http/sandboxedMediaHeaders';
 import JobRepository from '../data_layer/JobRepository';
 import sendErrorResponse from '../lib/sendErrorResponse';
 import { isPaying } from '../lib/isPaying';
@@ -320,6 +321,7 @@ class ApkgController {
         return;
       }
       res.setHeader('Content-Type', guessContentType(name));
+      setSandboxedMediaHeaders(res);
       res.setHeader('Cache-Control', 'private, max-age=300');
       res.send(buffer);
     } catch (error) {

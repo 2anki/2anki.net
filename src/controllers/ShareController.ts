@@ -17,6 +17,7 @@ import {
 } from '../services/ApkgPreviewService/extractApkg';
 import { WaitAbandonedError } from '../lib/rateLimit/WeightedSemaphore';
 import { clientGoneSignal } from '../lib/http/clientGoneSignal';
+import { setSandboxedMediaHeaders } from '../lib/http/sandboxedMediaHeaders';
 
 const NOINDEX = 'noindex';
 const STORED_COPY_LINK_TTL_SECONDS = 300;
@@ -257,6 +258,7 @@ class ShareController {
         return;
       }
       res.setHeader('Content-Type', guessContentType(name));
+      setSandboxedMediaHeaders(res);
       res.setHeader('Cache-Control', 'public, max-age=3600');
       res.send(buffer);
     } catch (error) {
