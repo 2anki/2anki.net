@@ -1,7 +1,9 @@
 import express from 'express';
 import multer from 'multer';
 
-import IndexController from '../controllers/IndexController/IndexController';
+import IndexController, {
+  type SessionExpiryResolver,
+} from '../controllers/IndexController/IndexController';
 import { ensureIsLoggedIn } from './middleware/ensureIsLoggedIn';
 import { isKnownAppRoute } from './knownRoutes';
 import { normalizeUploadFilenames } from './middleware/normalizeUploadFilenames';
@@ -23,9 +25,9 @@ const contactUpload = multer({
 });
 
 const DefaultRouter = (
-  sessions: () => SessionResolver = sessionAuthService
+  sessions: () => SessionResolver & SessionExpiryResolver = sessionAuthService
 ) => {
-  const controller = new IndexController();
+  const controller = new IndexController(sessions);
   const connectorArrival = new ConnectorArrivalController(
     () => new RecordConnectorArrivalUseCase(sessions())
   );
@@ -79,7 +81,7 @@ const DefaultRouter = (
     if (!isLoggedIn) {
       return;
     }
-    controller.getIndex(req, res);
+    return controller.getIndex(req, res);
   });
 
   /**
@@ -161,7 +163,7 @@ const DefaultRouter = (
     if (!isKnownAppRoute(req.path)) {
       res.status(404);
     }
-    controller.getIndex(req, res);
+    return controller.getIndex(req, res);
   });
 
   /**

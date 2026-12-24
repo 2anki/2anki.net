@@ -370,6 +370,27 @@ class AuthenticationService {
     return { ...user, owner: user.id };
   }
 
+  async getSessionExpiry(token: string): Promise<Date | null> {
+    const isValid = await this.isValidToken(token);
+    if (!isValid) {
+      return null;
+    }
+    const payload = jwt.decode(token);
+    if (
+      payload == null ||
+      typeof payload === 'string' ||
+      typeof payload.exp !== 'number'
+    ) {
+      return null;
+    }
+    const accessToken =
+      await this.tokenRepository.getAccessTokenFromString(token);
+    if (!accessToken) {
+      return null;
+    }
+    return new Date(payload.exp * 1000);
+  }
+
   isNewPasswordValid(resetToken: unknown, password: unknown) {
     return (
       typeof resetToken !== 'string' ||

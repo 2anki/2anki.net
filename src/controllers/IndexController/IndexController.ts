@@ -3,6 +3,8 @@ import { getDatabase } from '../../data_layer';
 import { sendIndex } from './sendIndex';
 import { consentRegionForRequest } from '../../lib/http/consentRegion';
 import { hasSessionCookie } from '../../lib/http/sessionHint';
+import { reissuedSessionCookieOptions } from '../../shared/session';
+import type AuthenticationService from '../../services/AuthenticationService';
 import { getDefaultEmailService } from '../../services/EmailService/EmailService';
 import {
   shouldSendContactAck,
@@ -14,14 +16,43 @@ import {
   isHoneypotTripped,
 } from '../../lib/email/isHoneypotTripped';
 
+export type SessionExpiryResolver = Pick<
+  AuthenticationService,
+  'getSessionExpiry'
+>;
+
 class IndexController {
-  public getIndex(request: express.Request, response: express.Response) {
+  constructor(private readonly sessions: () => SessionExpiryResolver) {}
+
+  public async getIndex(request: express.Request, response: express.Response) {
+    await this.reissueSessionCookie(request, response);
     sendIndex(
       response,
       request.path,
       consentRegionForRequest(request),
       hasSessionCookie(request)
     );
+  }
+
+  private async reissueSessionCookie(
+    request: express.Request,
+    response: express.Response
+  ) {
+    if (!hasSessionCookie(request)) {
+      return;
+    }
+    const token: string = request.cookies.token;
+    try {
+      const expires = await this.sessions().getSessionExpiry(token);
+      if (expires != null) {
+        response.cookie('token', token, reissuedSessionCookieOptions(expires));
+      }
+    } catch (error) {
+      console.warn('[session-cookie] not re-issued', {
+        errorClass:
+          error instanceof Error ? error.constructor.name : typeof error,
+      });
+    }
   }
 
   async contactUs(req: express.Request, res: express.Response) {
