@@ -11,7 +11,7 @@ import {
   MARKDOWN_MIME,
   PLAIN_TEXT_MIME,
   MAX_TEXT_PER_FILE,
-  MAX_ZIP_TEXT_TOTAL_BYTES,
+  MAX_REQUEST_INFLATED_BYTES,
   MAX_ZIP_ENTRY_PARSE_CHARS,
   MAX_REQUEST_PARSE_CHARS,
 } from './extractAttachmentText';
@@ -59,12 +59,32 @@ function parseHeavyPages(count: number): Record<string, string> {
   return pages;
 }
 
-function docxAttachment(): ChatAttachment {
-  return {
-    mimeType: DOCX_MIME,
-    data: Buffer.from([0x50, 0x4b, 0x03, 0x04]),
-    fileName: 'essay.docx',
-  };
+function wordDocumentZip(): Buffer {
+  return Buffer.from(
+    zipSync({
+      '[Content_Types].xml': strToU8('<Types/>'),
+      '_rels/.rels': strToU8('<Relationships/>'),
+      'word/document.xml': strToU8(
+        '<w:document><w:body><w:p><w:r><w:t>Docx body text</w:t></w:r></w:p></w:body></w:document>'
+      ),
+    })
+  );
+}
+
+function docxAttachment(data: Buffer = wordDocumentZip()): ChatAttachment {
+  return { mimeType: DOCX_MIME, data, fileName: 'essay.docx' };
+}
+
+function docxDeclaringPartSizes(originalSizes: number[]): Buffer {
+  const part = Buffer.from('<w:document/>');
+  return storedZipOfSharedRecord(
+    part,
+    originalSizes.map((originalSize, index) => ({
+      name: `word/part-${index}.xml`,
+      size: part.length,
+      originalSize,
+    }))
+  );
 }
 
 describe('isTextExtractableMime', () => {
@@ -207,7 +227,7 @@ describe('extractAttachmentText', () => {
       mimeType: ZIP_MIME,
       data: notionZip({
         'small.html': '<p>small page</p>',
-        'huge.html': `<p>huge page ${'a'.repeat(MAX_ZIP_TEXT_TOTAL_BYTES)}</p>`,
+        'huge.html': `<p>huge page ${'a'.repeat(MAX_REQUEST_INFLATED_BYTES)}</p>`,
       }),
       fileName: 'export.zip',
     };
@@ -220,7 +240,7 @@ describe('extractAttachmentText', () => {
   it('stops reading zip entries once their decompressed total passes the budget', async () => {
     const scriptBytes = 4 * 1024 * 1024 - 1024;
     const pages: Record<string, string> = {};
-    const pageCount = Math.ceil(MAX_ZIP_TEXT_TOTAL_BYTES / scriptBytes);
+    const pageCount = Math.ceil(MAX_REQUEST_INFLATED_BYTES / scriptBytes);
     for (let index = 0; index < pageCount; index++) {
       pages[`page-${index}.html`] =
         `<p>page ${index}</p><script>${'x'.repeat(scriptBytes)}</script>`;
@@ -242,7 +262,7 @@ describe('extractAttachmentText', () => {
       mimeType: ZIP_MIME,
       data: Buffer.from(
         zipSync({
-          'photo.png': new Uint8Array(MAX_ZIP_TEXT_TOTAL_BYTES + 1),
+          'photo.png': new Uint8Array(MAX_REQUEST_INFLATED_BYTES + 1),
           'notes.html': strToU8('<p>notes after the photo</p>'),
         })
       ),
@@ -258,7 +278,7 @@ describe('extractAttachmentText', () => {
     const page = Buffer.from(
       `<p>page</p><script>${'x'.repeat(5 * 1024 * 1024)}</script>`
     );
-    expect(Math.floor(MAX_ZIP_TEXT_TOTAL_BYTES / page.length)).toBeLessThan(
+    expect(Math.floor(MAX_REQUEST_INFLATED_BYTES / page.length)).toBeLessThan(
       ENTRIES_PER_REQUEST_BUDGET
     );
     const entryCount = 20;
@@ -278,7 +298,7 @@ describe('extractAttachmentText', () => {
     const result = await extractAttachmentText([attachment]);
 
     expect(result[0].text.split('page')).toHaveLength(
-      Math.floor(MAX_ZIP_TEXT_TOTAL_BYTES / page.length) + 1
+      Math.floor(MAX_REQUEST_INFLATED_BYTES / page.length) + 1
     );
   });
 
@@ -309,17 +329,84 @@ describe('extractAttachmentText', () => {
     mockedConvertDocx.mockResolvedValue(
       '<h2>Heading</h2><p>Docx body text</p>'
     );
-    const attachment: ChatAttachment = {
-      mimeType: DOCX_MIME,
-      data: Buffer.from([0x50, 0x4b, 0x03, 0x04]),
-      fileName: 'essay.docx',
-    };
+    const attachment = docxAttachment();
 
     const result = await extractAttachmentText([attachment]);
 
+    expect(mockedConvertDocx).toHaveBeenCalledWith(attachment.data);
     expect(result[0].fileName).toBe('essay.docx');
     expect(result[0].text).toContain('Heading');
     expect(result[0].text).toContain('Docx body text');
+  });
+
+  it('refuses a docx with more entries than the archive ceiling without converting it', async () => {
+    mockedConvertDocx.mockResolvedValue('<p>converted</p>');
+    const attachment = docxAttachment(
+      docxDeclaringPartSizes(
+        Array.from({ length: MAX_ARCHIVE_ENTRIES + 1 }, () => 13)
+      )
+    );
+
+    const result = await extractAttachmentText([attachment]);
+
+    expect(mockedConvertDocx.mock.calls.length).toBe(0);
+    expect(result).toEqual([]);
+  });
+
+  it('refuses a docx whose declared inflated size passes the budget without converting it', async () => {
+    mockedConvertDocx.mockResolvedValue('<p>converted</p>');
+    const half = MAX_REQUEST_INFLATED_BYTES / 2;
+    const attachment = docxAttachment(docxDeclaringPartSizes([half, half + 1]));
+
+    const result = await extractAttachmentText([attachment]);
+
+    expect(mockedConvertDocx).not.toHaveBeenCalled();
+    expect(result).toEqual([]);
+  });
+
+  it('charges a docx its declared inflated size against a later zip', async () => {
+    mockedConvertDocx.mockResolvedValue('<p>Docx body text</p>');
+    const page = '<p>notes after the docx</p>';
+    const attachments: ChatAttachment[] = [
+      docxAttachment(
+        docxDeclaringPartSizes([MAX_REQUEST_INFLATED_BYTES - page.length + 1])
+      ),
+      {
+        mimeType: ZIP_MIME,
+        data: notionZip({ 'notes.html': page }),
+        fileName: 'later.zip',
+      },
+    ];
+
+    const result = await extractAttachmentText(attachments);
+
+    expect(result).toEqual([
+      { fileName: 'essay.docx', text: 'Docx body text' },
+    ]);
+  });
+
+  it('refuses a docx once earlier zip entries spent the inflated budget', async () => {
+    mockedConvertDocx.mockResolvedValue('<p>Docx body text</p>');
+    const page = Buffer.from('<p>first export</p>');
+    const attachments: ChatAttachment[] = [
+      {
+        mimeType: ZIP_MIME,
+        data: storedZipOfSharedRecord(page, [
+          {
+            name: 'page.html',
+            size: page.length,
+            originalSize: MAX_REQUEST_INFLATED_BYTES,
+          },
+        ]),
+        fileName: 'first.zip',
+      },
+      docxAttachment(),
+    ];
+
+    const result = await extractAttachmentText(attachments);
+
+    expect(mockedConvertDocx).not.toHaveBeenCalled();
+    expect(result.map((file) => file.fileName)).toEqual(['first.zip']);
   });
 
   const longBlankRun = ' \t'.repeat(100_000);

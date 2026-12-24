@@ -752,7 +752,7 @@ describe('ChatUseCase', () => {
         attachments: [
           {
             mimeType: DOCX_MIME,
-            data: Buffer.from([0x50, 0x4b, 0x03, 0x04]),
+            data: notionZip({ 'word/document.xml': '<w:document/>' }),
             fileName: 'chem.docx',
           },
         ],

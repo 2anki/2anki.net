@@ -9,6 +9,7 @@ import {
   isMarkdownFile,
 } from '../../lib/storage/checks';
 import { MAX_ARCHIVE_ENTRIES } from '../../lib/zip/zipLimits';
+import { walkZipDirectory } from '../../lib/zip/walkZipDirectory';
 
 export const ZIP_MIME = 'application/zip';
 export const DOCX_MIME =
@@ -28,9 +29,12 @@ export const MAX_TEXT_TOTAL = 200_000;
 
 // This runs in the server process, and fflate allocates each entry's declared
 // size before inflating it, so a small zip that declares gigabytes would ask
-// the server for gigabytes. Only HTML and Markdown entries are read, and only
-// within this budget; the text kept is a few hundred kilobytes at most.
-export const MAX_ZIP_TEXT_TOTAL_BYTES = 16 * 1024 * 1024;
+// the server for gigabytes. One budget covers every archive in a request: a
+// zip is charged for the HTML and Markdown entries it reads, a docx for every
+// entry, since the converter reads the body and inlines its images. Chat files
+// are capped at 10 MB and images inflate to about their stored size, so a Word
+// document at that cap fits; the text kept is a few hundred kilobytes at most.
+export const MAX_REQUEST_INFLATED_BYTES = 16 * 1024 * 1024;
 export const MAX_ZIP_ENTRY_PARSE_CHARS = 512 * 1024;
 export const MAX_REQUEST_PARSE_CHARS = 4 * MAX_ZIP_ENTRY_PARSE_CHARS;
 const TRUNCATION_MARKER = '\n[…truncated]';
@@ -63,6 +67,45 @@ class ParseBudget {
     this.remaining -= prefix.length;
     return prefix;
   }
+}
+
+class InflateBudget {
+  private remaining = MAX_REQUEST_INFLATED_BYTES;
+
+  tryCharge(bytes: number): boolean {
+    if (bytes > this.remaining) return false;
+    this.remaining -= bytes;
+    return true;
+  }
+}
+
+interface RequestBudgets {
+  parse: ParseBudget;
+  inflate: InflateBudget;
+}
+
+function allocatedBytes(sizes: { size: number; originalSize: number }) {
+  return Math.max(sizes.size, sizes.originalSize);
+}
+
+function declaredArchiveInflatedBytes(data: Buffer): number | null {
+  let entries = 0;
+  let inflatedBytes = 0;
+  const walk = walkZipDirectory(data, (entry) => {
+    entries += 1;
+    if (entries > MAX_ARCHIVE_ENTRIES) return 'stop';
+    inflatedBytes += allocatedBytes({
+      size: entry.compressedSize,
+      originalSize: entry.originalSize,
+    });
+    return 'continue';
+  });
+  if (walk === 'complete') return inflatedBytes;
+  console.warn('[chat] skipped an archive attachment', {
+    reason: 'unreadable or over the entry ceiling',
+    maxEntries: MAX_ARCHIVE_ENTRIES,
+  });
+  return null;
 }
 
 function trimTrailingSpacesAndTabs(line: string): string {
@@ -106,50 +149,28 @@ function isReadableZipTextEntry(name: string): boolean {
   );
 }
 
-class TooManyZipEntries extends Error {}
-
-function readZipTextEntries(data: Buffer): Record<string, Uint8Array> {
-  let entriesSeen = 0;
-  let chargedBytes = 0;
+function readZipTextEntries(
+  data: Buffer,
+  inflate: InflateBudget
+): Record<string, Uint8Array> {
   return unzipSync(new Uint8Array(data), {
-    filter: (file) => {
-      entriesSeen += 1;
-      if (entriesSeen > MAX_ARCHIVE_ENTRIES) throw new TooManyZipEntries();
-      if (!isReadableZipTextEntry(file.name)) return false;
-      const allocatedBytes = Math.max(file.size, file.originalSize);
-      if (chargedBytes + allocatedBytes > MAX_ZIP_TEXT_TOTAL_BYTES) {
-        return false;
-      }
-      chargedBytes += allocatedBytes;
-      return true;
-    },
+    filter: (file) =>
+      isReadableZipTextEntry(file.name) &&
+      inflate.tryCharge(allocatedBytes(file)),
   });
 }
 
-function readZipTextEntriesWithinCeiling(
-  data: Buffer
-): Record<string, Uint8Array> {
-  try {
-    return readZipTextEntries(data);
-  } catch (error: unknown) {
-    if (!(error instanceof TooManyZipEntries)) throw error;
-    console.warn('[chat] skipped a zip attachment over the entry ceiling', {
-      maxEntries: MAX_ARCHIVE_ENTRIES,
-    });
-    return {};
-  }
-}
-
-function extractZipText(data: Buffer, budget: ParseBudget): string {
-  if (budget.spent) return '';
-  const loadedZip = readZipTextEntriesWithinCeiling(data);
+function extractZipText(data: Buffer, budgets: RequestBudgets): string {
+  if (budgets.parse.spent) return '';
+  if (declaredArchiveInflatedBytes(data) == null) return '';
+  const loadedZip = readZipTextEntries(data, budgets.inflate);
 
   const parts: string[] = [];
   let collected = 0;
   for (const name of Object.keys(loadedZip)) {
     if (collected >= MAX_TEXT_PER_FILE) break;
     if (isUnsafeZipEntryName(name) || name.includes('__MACOSX/')) continue;
-    const text = readZipEntryText(name, loadedZip[name], budget);
+    const text = readZipEntryText(name, loadedZip[name], budgets.parse);
     if (text == null) continue;
     parts.push(text);
     collected += text.length;
@@ -159,22 +180,31 @@ function extractZipText(data: Buffer, budget: ParseBudget): string {
 
 async function extractDocxText(
   data: Buffer,
-  budget: ParseBudget
+  budgets: RequestBudgets
 ): Promise<string> {
-  if (budget.spent) return '';
+  if (budgets.parse.spent) return '';
+  const inflatedBytes = declaredArchiveInflatedBytes(data);
+  if (inflatedBytes == null) return '';
+  if (!budgets.inflate.tryCharge(inflatedBytes)) {
+    console.warn('[chat] skipped a docx attachment over the inflated budget', {
+      declaredInflatedBytes: inflatedBytes,
+      maxBytes: MAX_REQUEST_INFLATED_BYTES,
+    });
+    return '';
+  }
   const html = await convertDocxToHTML(data);
-  return htmlToText(budget.takePrefix(html, MAX_REQUEST_PARSE_CHARS));
+  return htmlToText(budgets.parse.takePrefix(html, MAX_REQUEST_PARSE_CHARS));
 }
 
 async function extractOne(
   attachment: ChatAttachment,
-  budget: ParseBudget
+  budgets: RequestBudgets
 ): Promise<string> {
   switch (attachment.mimeType) {
     case ZIP_MIME:
-      return extractZipText(attachment.data, budget);
+      return extractZipText(attachment.data, budgets);
     case DOCX_MIME:
-      return extractDocxText(attachment.data, budget);
+      return extractDocxText(attachment.data, budgets);
     case MARKDOWN_MIME:
     case PLAIN_TEXT_MIME:
       return attachment.data.toString('utf8');
@@ -193,13 +223,16 @@ export async function extractAttachmentText(
 ): Promise<ExtractedAttachmentText[]> {
   const out: ExtractedAttachmentText[] = [];
   let totalBudget = MAX_TEXT_TOTAL;
-  const parseBudget = new ParseBudget();
+  const budgets: RequestBudgets = {
+    parse: new ParseBudget(),
+    inflate: new InflateBudget(),
+  };
 
   for (const attachment of attachments) {
     if (!isTextExtractableMime(attachment.mimeType)) continue;
     if (totalBudget <= 0) break;
 
-    const raw = (await extractOne(attachment, parseBudget)).trim();
+    const raw = (await extractOne(attachment, budgets)).trim();
     if (raw.length === 0) continue;
 
     const perFileCap = Math.min(MAX_TEXT_PER_FILE, totalBudget);
