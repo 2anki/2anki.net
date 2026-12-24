@@ -1256,3 +1256,91 @@ describe('instrumentedAxios error redaction', () => {
     });
   });
 });
+
+describe('instrumentedAxios environment proxies', () => {
+  beforeEach(() => {
+    vi.resetAllMocks();
+    mockPublicLookup();
+    vi.stubEnv('HTTPS_PROXY', 'http://proxy.example.com:3128');
+    vi.stubEnv('HTTP_PROXY', 'http://proxy.example.com:3128');
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  const url = 'https://api.notion.com/v1/pages/abc';
+
+  const sentConfig = (
+    method: 'get' | 'post' | 'put' | 'delete',
+    call = 0
+  ): AxiosRequestConfig => {
+    const configIndex = method === 'get' || method === 'delete' ? 1 : 2;
+    return mockedAxios[method].mock.calls[call][
+      configIndex
+    ] as AxiosRequestConfig;
+  };
+
+  it.each([
+    [
+      'get',
+      (client: ReturnType<typeof makeInstrumentedAxios>) =>
+        client.get('notion', url),
+    ],
+    [
+      'post',
+      (client: ReturnType<typeof makeInstrumentedAxios>) =>
+        client.post('notion', url, { a: 1 }),
+    ],
+    [
+      'put',
+      (client: ReturnType<typeof makeInstrumentedAxios>) =>
+        client.put('notion', url, { a: 1 }),
+    ],
+    [
+      'delete',
+      (client: ReturnType<typeof makeInstrumentedAxios>) =>
+        client.delete('notion', url),
+    ],
+  ] as const)(
+    'sends %s directly to the pinned host, not through the env proxy',
+    async (method, send) => {
+      const client = makeInstrumentedAxios(
+        new ObservabilitySink(new FakeRepo())
+      );
+      mockedAxios[method].mockResolvedValueOnce({ status: 200, data: 'ok' });
+
+      await send(client);
+
+      expect(sentConfig(method)).toMatchObject({ proxy: false });
+    }
+  );
+
+  it('ignores a proxy the caller passes in its own config', async () => {
+    const client = makeInstrumentedAxios(new ObservabilitySink(new FakeRepo()));
+    mockedAxios.get.mockResolvedValueOnce({ status: 200, data: 'ok' });
+
+    await client.get('notion', url, {
+      proxy: { protocol: 'http', host: 'proxy.example.com', port: 3128 },
+    });
+
+    expect(sentConfig('get')).toMatchObject({ proxy: false });
+  });
+
+  it('keeps every redirect hop off the env proxy', async () => {
+    const client = makeInstrumentedAxios(new ObservabilitySink(new FakeRepo()));
+    mockedAxios.get
+      .mockResolvedValueOnce({
+        status: 302,
+        headers: { location: 'https://files.notion.com/next' },
+        data: null,
+      })
+      .mockResolvedValueOnce({ status: 200, data: 'ok' });
+
+    await client.get('notion', url);
+
+    expect(mockedAxios.get).toHaveBeenCalledTimes(2);
+    expect(sentConfig('get', 0)).toMatchObject({ proxy: false });
+    expect(sentConfig('get', 1)).toMatchObject({ proxy: false });
+  });
+});

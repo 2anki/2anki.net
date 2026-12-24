@@ -329,6 +329,7 @@ const mergeRequestOptions = (
   ...config,
   lookup,
   maxRedirects: 0,
+  proxy: false,
 });
 
 const isRedirectStatus = (status: number): boolean =>
