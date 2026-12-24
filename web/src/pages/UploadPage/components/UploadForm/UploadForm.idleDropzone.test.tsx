@@ -187,8 +187,8 @@ describe('the idle drop zone', () => {
       ).not.toBeInTheDocument();
       expect(within(panel).queryByText('.csv')).not.toBeInTheDocument();
     } finally {
-      process.env.REACT_APP_GOOGLE_CLIENT_ID = previousClient;
-      process.env.REACT_APP_GOOGLE_API_KEY = previousKey;
+      restoreEnv('REACT_APP_GOOGLE_CLIENT_ID', previousClient);
+      restoreEnv('REACT_APP_GOOGLE_API_KEY', previousKey);
     }
   });
 
@@ -413,6 +413,52 @@ describe('the drop zone strings in every locale', () => {
 
       expect(Object.keys(dropzone)).not.toContain('csvHint');
       expect(Object.keys(dropzone)).not.toContain('folderHint');
+    }
+  );
+});
+
+function restoreEnv(name: string, previous: string | undefined) {
+  if (previous === undefined) {
+    delete process.env[name];
+  } else {
+    process.env[name] = previous;
+  }
+}
+
+describe('the Google Drive panel', () => {
+  it.each([
+    ['a signed-out visitor', null],
+    ['a signed-in user', { id: 7 }],
+  ])(
+    'tells %s that Google Drive import is unavailable and keeps its button',
+    (_who, user) => {
+      const previousClient = process.env.REACT_APP_GOOGLE_CLIENT_ID;
+      const previousKey = process.env.REACT_APP_GOOGLE_API_KEY;
+      process.env.REACT_APP_GOOGLE_CLIENT_ID = 'test-client';
+      process.env.REACT_APP_GOOGLE_API_KEY = 'AIza' + 'fake-test-key';
+      setLocals(user);
+      try {
+        const { container } = renderUploadForm();
+        const panel = container.querySelector<HTMLElement>(
+          '#upload-panel-google-drive'
+        );
+        if (panel == null) throw new Error('Drive panel not rendered');
+
+        expect(
+          within(panel).getByText(
+            'Google Drive import isn’t working right now. Upload the file from your device instead.'
+          )
+        ).toBeInTheDocument();
+        expect(
+          within(panel).getByRole('button', {
+            name: 'Choose from Google Drive',
+            hidden: true,
+          })
+        ).toBeInTheDocument();
+      } finally {
+        restoreEnv('REACT_APP_GOOGLE_CLIENT_ID', previousClient);
+        restoreEnv('REACT_APP_GOOGLE_API_KEY', previousKey);
+      }
     }
   );
 });

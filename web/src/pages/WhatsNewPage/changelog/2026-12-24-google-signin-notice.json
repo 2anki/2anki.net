@@ -1,0 +1,6 @@
+{
+  "id": "2026-12-24-google-signin-notice",
+  "date": "2026-12-24",
+  "type": "fix",
+  "title": "Sign-in and upload pages say when Google sign-in or Google Drive import isn't working, and what to use instead"
+}

@@ -705,4 +705,28 @@ describe('RegisterForm', () => {
       expect(screen.queryByText(NOTICE)).toBeNull();
     });
   });
+  it.each(['page', 'inline'] as const)(
+    'says Google sign-in is unavailable beside the Google button on the %s sign-up, which stays',
+    (variant) => {
+      render(
+        <MemoryRouter initialEntries={['/register']}>
+          <RegisterForm
+            setErrorMessage={vi.fn()}
+            redirect={null}
+            variant={variant}
+          />
+        </MemoryRouter>
+      );
+
+      expect(
+        screen.getByText(
+          'Google sign-in isn’t working right now. Sign up with your email below, or log in with “Email me a sign-in link” if you already have an account.'
+        )
+      ).toBeInTheDocument();
+      expect(screen.getByText('Google').closest('a')).toHaveAttribute(
+        'href',
+        '/api/users/auth/google/init'
+      );
+    }
+  );
 });

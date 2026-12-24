@@ -97,6 +97,7 @@ import {
 import { useDropboxChooser, type DropboxFile } from './hooks/useDropboxChooser';
 import { useGooglePicker, type GoogleDriveFile } from './hooks/useGooglePicker';
 import { UploadSourceChips, type UploadSource } from './UploadSourceChips';
+import { GoogleUnavailableNotice } from '../../../../components/GoogleUnavailableNotice/GoogleUnavailableNotice';
 import { getStaleSourceState } from './helpers/getStaleSourceState';
 import { FeedbackWidget } from '../../../../components/FeedbackWidget/FeedbackWidget';
 import { isPayingUser } from '../../../../components/NavigationBar/helpers/getPlanLabel';
@@ -5883,6 +5884,7 @@ function UploadForm({
               <span className={formStyles.shapeHint}>
                 {t('upload.form.driveHint')}
               </span>
+              <GoogleUnavailableNotice kind="drive" />
               <button
                 ref={driveButtonRef}
                 type="button"

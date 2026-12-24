@@ -601,4 +601,16 @@ describe('LoginForm', () => {
       expect(screen.queryByText(NOTICE)).toBeNull();
     });
   });
+  it('says Google sign-in is unavailable beside the Google button, which stays', () => {
+    renderLoginForm();
+
+    expect(
+      screen.getByText(
+        'Google sign-in isn’t working right now. Use “Email me a sign-in link” with the same email address.'
+      )
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('link', { name: 'Sign in with Google' })
+    ).toHaveAttribute('href', '/api/users/auth/google/init');
+  });
 });
