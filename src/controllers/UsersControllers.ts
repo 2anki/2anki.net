@@ -259,7 +259,7 @@ class UsersController {
     res.clearCookie('token', clearSessionCookieOptions());
     try {
       await this.authService.logOut(token);
-      res.redirect('/');
+      res.status(200).json({ message: 'ok' });
     } catch (error) {
       next(error);
     }
