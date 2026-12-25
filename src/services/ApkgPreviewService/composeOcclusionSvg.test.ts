@@ -1,5 +1,6 @@
 import { composeOcclusionSvg } from './composeOcclusionSvg';
 import { sanitizeCardHtml } from './sanitize';
+import { OcclusionShape } from './parseOcclusionField';
 
 describe('composeOcclusionSvg', () => {
   const imageRef = '<img src="brain.png">';
@@ -65,6 +66,48 @@ describe('composeOcclusionSvg', () => {
       { kind: 'rect', left: 0.5, top: 0.6, width: 0.1, height: 0.1, oi: 2 },
     ]);
     expect(svg.match(/<rect/g)).toHaveLength(2);
+  });
+
+  const mask: OcclusionShape = {
+    kind: 'rect',
+    left: 0.1,
+    top: 0.2,
+    width: 0.3,
+    height: 0.4,
+    oi: 1,
+  };
+
+  it.each([
+    ['<img src="brain.png">', 'brain.png'],
+    ['<div><IMG alt="x" SRC="brain.png" /></div>', 'brain.png'],
+    ['<img src="first.png" src="second.png">', 'second.png'],
+    ['<img src="first.png" src="">', 'first.png'],
+    ['<img src="a>b.png">', 'a&gt;b.png'],
+    ['<img alt=x><img src="second.png">', 'second.png'],
+    ['<img src="first.png"><img src="second.png">', 'first.png'],
+    ['<img src="brain.png"', 'brain.png'],
+  ])('takes the image source of %j', (imageField, href) => {
+    expect(composeOcclusionSvg(imageField, [mask])).toContain(`href="${href}"`);
+  });
+
+  it.each([
+    "<img src='brain.png'>",
+    '<img src=brain.png>',
+    '<img src="">',
+    '<imgx src="brain.png">',
+  ])('finds no image source in %j', (imageField) => {
+    expect(composeOcclusionSvg(imageField, [mask])).toBe('');
+  });
+
+  it('reads a field of unclosed img tags in linear time', () => {
+    const hostileField = '<img'.repeat(40_000);
+
+    const started = performance.now();
+    const svg = composeOcclusionSvg(hostileField, [mask]);
+    const elapsedMs = performance.now() - started;
+
+    expect(svg).toBe('');
+    expect(elapsedMs).toBeLessThan(1_000);
   });
 
   it('returns an empty string when there is no image reference', () => {

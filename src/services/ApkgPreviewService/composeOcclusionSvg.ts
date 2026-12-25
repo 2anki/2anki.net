@@ -1,3 +1,4 @@
+import { findImgTagClose, findImgTagStart } from '../../lib/anki/imgTags';
 import {
   OcclusionEllipse,
   OcclusionPolygon,
@@ -8,9 +9,42 @@ import {
 const MASK_FILL = '#ffeba2';
 const MASK_STROKE = '#e6a900';
 
+function lastQuotedSourceIn(
+  imageField: string,
+  tagStart: number,
+  tagEnd: number
+): string | null {
+  const sourceAttribute = /\bsrc="/gi;
+  const tagText = imageField.slice(tagStart, tagEnd);
+  const valueStarts: number[] = [];
+  for (
+    let attribute = sourceAttribute.exec(tagText);
+    attribute !== null;
+    attribute = sourceAttribute.exec(tagText)
+  ) {
+    valueStarts.push(tagStart + attribute.index + attribute[0].length);
+  }
+  for (const valueStart of valueStarts.reverse()) {
+    const valueEnd = imageField.indexOf('"', valueStart);
+    if (valueEnd > valueStart) {
+      return imageField.slice(valueStart, valueEnd);
+    }
+  }
+  return null;
+}
+
 function extractImageSource(imageField: string): string | null {
-  const match = /<img\b[^>]*\bsrc="([^"]+)"/i.exec(imageField);
-  return match ? match[1] : null;
+  let tagStart = findImgTagStart(imageField, 0);
+  while (tagStart !== -1) {
+    const close = findImgTagClose(imageField, tagStart);
+    const tagEnd = close === -1 ? imageField.length : close;
+    const source = lastQuotedSourceIn(imageField, tagStart, tagEnd);
+    if (source !== null || close === -1) {
+      return source;
+    }
+    tagStart = findImgTagStart(imageField, close + 1);
+  }
+  return null;
 }
 
 function escapeAttr(value: string): string {
