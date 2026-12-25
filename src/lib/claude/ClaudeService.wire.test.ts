@@ -5,19 +5,41 @@ import path from 'node:path';
 
 vi.mock('../../services/events/track', () => ({ track: vi.fn() }));
 
-vi.mock('./aiSpendGuard', async () => {
-  const actual =
-    await vi.importActual<typeof import('./aiSpendGuard')>('./aiSpendGuard');
-  return {
-    ...actual,
-    assertAiBudget: vi.fn(async () => undefined),
-    withAiBudget: vi.fn((_subject: unknown, run: () => Promise<unknown>) =>
-      run()
-    ),
-  };
-});
+vi.mock('../../data_layer', async () =>
+  (await import('../../test/fakes/aiBudgetEdge')).unreachableDatabaseModule()
+);
 
-import { generateDeckInfo, getAnthropicClient } from './ClaudeService';
+vi.mock('../../data_layer/createAiCreditReaders', async () =>
+  (await import('../../test/fakes/aiBudgetEdge')).fakeAiCreditReadersModule()
+);
+
+vi.mock('../../data_layer/createAnonymousPassCreditReaders', async () =>
+  (
+    await import('../../test/fakes/aiBudgetEdge')
+  ).fakeAnonymousPassCreditReadersModule()
+);
+
+vi.mock('../../data_layer/AiUsageMetricsRepository', async (importActual) =>
+  (await import('../../test/fakes/aiBudgetEdge')).quietAiUsageMetricsModule(
+    await importActual()
+  )
+);
+
+vi.mock('../../services/events/eventsSinkInstance', async () =>
+  (await import('../../test/fakes/aiBudgetEdge')).quietEventsSinkModule()
+);
+
+import {
+  generateDeckInfo,
+  getAnthropicClient,
+  type GenerateDeckInfoOptions,
+} from './ClaudeService';
+import { AiCreditsExhaustedError } from './aiSpendGuard';
+import {
+  aiBudgetEdge,
+  resetAiBudgetEdge,
+  spendEveryCredit,
+} from '../../test/fakes/aiBudgetEdge';
 import { generateDeckInfoFromPdfImages } from './generateDeckInfoFromPdfImages';
 import { generateAiPreview } from './aiPreview';
 import { convertImageToHTML } from '../../infrastracture/adapters/fileConversion/convertImageToHTML';
@@ -172,23 +194,109 @@ const sampleStarter = {
 
 let pdfBaseDir: string;
 
+interface BudgetReads {
+  userIds: number[];
+  passIds: number[];
+}
+
+const NO_READS: BudgetReads = { userIds: [], passIds: [] };
+
+interface BilledRun {
+  run: () => Promise<unknown>;
+  reads: BudgetReads;
+}
+
 interface Surface {
   name: string;
   reply: string;
   run: () => Promise<unknown>;
+  reads: BudgetReads;
+  billed: BilledRun | null;
   cacheMarkers: CacheMarker[];
   outputConfig?: unknown;
 }
+
+const LEAF_HTML =
+  '<h1>Leaves</h1><p>A leaf turns light, water and carbon dioxide into sugar.</p>';
+
+function convertLeaves(options?: GenerateDeckInfoOptions) {
+  return generateDeckInfo(
+    LEAF_HTML,
+    [],
+    undefined,
+    undefined,
+    undefined,
+    undefined,
+    undefined,
+    options
+  );
+}
+
+function convertPdfPages(anonymousPassId?: number) {
+  return generateDeckInfoFromPdfImages(
+    '<html><body><img src="pdf-wire/page-1.png"/></body></html>',
+    { mediaBaseDir: pdfBaseDir },
+    undefined,
+    undefined,
+    null,
+    undefined,
+    anonymousPassId
+  );
+}
+
+function convertImage(userId?: number) {
+  return convertImageToHTML(
+    Buffer.from('fake image bytes').toString('base64'),
+    userId
+  );
+}
+
+function askChat(owner: number) {
+  return new ChatUseCase(
+    new InMemoryChatMessagesRepository(),
+    new InMemoryConversationsRepository(),
+    getAnthropicClient()
+  ).execute({
+    user: { owner },
+    content: 'Explain photosynthesis',
+    conversationHistory: [],
+  });
+}
+
+function tagCards(userId?: number) {
+  return new TagCardsUseCase(getAnthropicClient()).execute({
+    cards: [{ front: 'What does a leaf make?', back: 'Sugar' }],
+    userId,
+  });
+}
+
+function generateNoteType(userId?: number) {
+  return new AINoteTypeUseCase().generate('a clean basic card', userId);
+}
+
+function photoToDeck(owner: string) {
+  return new PhotoToFlashcardsUseCase().generateCards({
+    imageBase64: Buffer.from('fake photo bytes').toString('base64'),
+    mediaType: 'image/png',
+    deckName: 'Photo',
+    owner,
+    isPaying: true,
+    imageDimensions: { width: 200, height: 200 },
+  });
+}
+
+const CHAT_OWNER = 1;
 
 const surfaces: Surface[] = [
   {
     name: 'conversion',
     reply: COMPACT_DECK_REPLY,
-    run: () =>
-      generateDeckInfo(
-        '<h1>Leaves</h1><p>A leaf turns light, water and carbon dioxide into sugar.</p>',
-        []
-      ),
+    run: () => convertLeaves(),
+    reads: NO_READS,
+    billed: {
+      run: () => convertLeaves({ userId: 41 }),
+      reads: { userIds: [41], passIds: [] },
+    },
     cacheMarkers: [
       { path: 'messages[0].content[0]', cache_control: EPHEMERAL },
     ],
@@ -197,11 +305,12 @@ const surfaces: Surface[] = [
   {
     name: 'PDF page vision',
     reply: COMPACT_DECK_REPLY,
-    run: () =>
-      generateDeckInfoFromPdfImages(
-        '<html><body><img src="pdf-wire/page-1.png"/></body></html>',
-        { mediaBaseDir: pdfBaseDir }
-      ),
+    run: () => convertPdfPages(),
+    reads: NO_READS,
+    billed: {
+      run: () => convertPdfPages(7),
+      reads: { userIds: [], passIds: [7] },
+    },
     cacheMarkers: [
       { path: 'messages[0].content[1]', cache_control: EPHEMERAL },
     ],
@@ -209,61 +318,80 @@ const surfaces: Surface[] = [
   {
     name: 'file conversion',
     reply: '```html\n<ul class="toggle"><li>Q</li></ul>\n```',
-    run: () =>
-      convertImageToHTML(Buffer.from('fake image bytes').toString('base64')),
+    run: () => convertImage(),
+    reads: NO_READS,
+    billed: {
+      run: () => convertImage(42),
+      reads: { userIds: [42], passIds: [] },
+    },
     cacheMarkers: [{ path: 'system[0]', cache_control: EPHEMERAL }],
   },
   {
     name: 'chat',
     reply: 'Here is an answer.',
-    run: () =>
-      new ChatUseCase(
-        new InMemoryChatMessagesRepository(),
-        new InMemoryConversationsRepository(),
-        getAnthropicClient()
-      ).execute({
-        user: { owner: 1 },
-        content: 'Explain photosynthesis',
-        conversationHistory: [],
-      }),
+    run: () => askChat(CHAT_OWNER),
+    reads: { userIds: [CHAT_OWNER], passIds: [] },
+    billed: {
+      run: () => askChat(CHAT_OWNER),
+      reads: { userIds: [CHAT_OWNER], passIds: [] },
+    },
     cacheMarkers: [{ path: 'system[0]', cache_control: EPHEMERAL }],
   },
   {
     name: 'chat tagging',
     reply: '[["biology"]]',
-    run: () =>
-      new TagCardsUseCase(getAnthropicClient()).execute({
-        cards: [{ front: 'What does a leaf make?', back: 'Sugar' }],
-      }),
+    run: () => tagCards(),
+    reads: NO_READS,
+    billed: {
+      run: () => tagCards(43),
+      reads: { userIds: [43], passIds: [] },
+    },
     cacheMarkers: [{ path: 'system[0]', cache_control: EPHEMERAL }],
   },
   {
     name: 'note type AI',
     reply: `\`\`\`json\n${JSON.stringify({ reply: 'Done.', starter: sampleStarter })}\n\`\`\``,
-    run: () => new AINoteTypeUseCase().generate('a clean basic card'),
+    run: () => generateNoteType(),
+    reads: NO_READS,
+    billed: {
+      run: () => generateNoteType(44),
+      reads: { userIds: [44], passIds: [] },
+    },
     cacheMarkers: [{ path: 'system[0]', cache_control: EPHEMERAL }],
   },
   {
     name: 'AI preview',
     reply: JSON.stringify([{ front: 'What does a leaf make?', back: 'Sugar' }]),
     run: () => generateAiPreview('A leaf turns light into sugar.'),
+    reads: NO_READS,
+    billed: null,
     cacheMarkers: [],
   },
   {
     name: 'photo to deck',
     reply: COMPACT_DECK_REPLY,
-    run: () =>
-      new PhotoToFlashcardsUseCase().generateCards({
-        imageBase64: Buffer.from('fake photo bytes').toString('base64'),
-        mediaType: 'image/png',
-        deckName: 'Photo',
-        owner: 'anonymous-visitor',
-        isPaying: true,
-        imageDimensions: { width: 200, height: 200 },
-      }),
+    run: () => photoToDeck('anonymous-visitor'),
+    reads: NO_READS,
+    billed: {
+      run: () => photoToDeck('45'),
+      reads: { userIds: [45], passIds: [] },
+    },
     cacheMarkers: [],
   },
 ];
+
+const billedSurfaces = surfaces.flatMap((surface) =>
+  surface.billed == null
+    ? []
+    : [{ name: surface.name, reply: surface.reply, ...surface.billed }]
+);
+
+function distinctReads(): BudgetReads {
+  return {
+    userIds: [...new Set(aiBudgetEdge.readUserIds)],
+    passIds: [...new Set(aiBudgetEdge.readPassIds)],
+  };
+}
 
 async function firstRequestOf(surface: Surface): Promise<CapturedRequest> {
   captured.length = 0;
@@ -286,6 +414,10 @@ describe('Anthropic client requests at the HTTP edge', () => {
       path.join(pdfBaseDir, 'pdf-wire', 'page-1.png'),
       Buffer.from('fake page bytes')
     );
+  });
+
+  beforeEach(() => {
+    resetAiBudgetEdge();
   });
 
   afterAll(() => {
@@ -325,6 +457,44 @@ describe('Anthropic client requests at the HTTP edge', () => {
       const request = await firstRequestOf(surface);
 
       expect(request.body.output_config).toEqual(surface.outputConfig);
+    }
+  );
+
+  it.each(surfaces)(
+    '$name passes the real budget guard and reads only its own subject',
+    async (surface) => {
+      await firstRequestOf(surface);
+
+      expect(distinctReads()).toEqual(surface.reads);
+    }
+  );
+
+  it.each(billedSurfaces)(
+    '$name reads the balance of the subject it bills',
+    async (surface) => {
+      captured.length = 0;
+      replyText = surface.reply;
+
+      await surface.run();
+
+      expect(captured.length).toBeGreaterThan(0);
+      expect(distinctReads()).toEqual(surface.reads);
+    }
+  );
+
+  it.each(billedSurfaces)(
+    '$name makes no Anthropic call once every credit is spent',
+    async (surface) => {
+      captured.length = 0;
+      replyText = surface.reply;
+      spendEveryCredit();
+
+      await expect(surface.run()).rejects.toBeInstanceOf(
+        AiCreditsExhaustedError
+      );
+
+      expect(captured).toEqual([]);
+      expect(distinctReads()).toEqual(surface.reads);
     }
   );
 });
