@@ -10,6 +10,7 @@ import { HttpCodedError } from '../lib/errors/HttpCodedError';
 import { buildContentDisposition } from '../lib/buildContentDisposition';
 import { getEventsSink } from '../services/events/eventsSinkInstance';
 import { getOwnerId } from '../lib/User/getOwner';
+import { isRecord } from '../lib/misc/isRecord';
 
 interface RawPoint {
   x?: unknown;
@@ -35,10 +36,6 @@ interface RawData {
   deckName?: unknown;
   mode?: unknown;
   images?: unknown;
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
 function requireEntry(
