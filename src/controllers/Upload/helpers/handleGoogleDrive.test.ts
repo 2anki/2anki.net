@@ -382,8 +382,18 @@ describe('handleGoogleDrive — size cap on the bytes Google actually sends', ()
     expect(handleUpload).not.toHaveBeenCalled();
   });
 
+  it('refuses an over-cap body when the declared size is missing', async () => {
+    driveServesBodiesOf([overFreeCap]);
+    const { res, handleUpload } = await importDrive(
+      [{ ...basePdfFile, sizeBytes: undefined }],
+      {}
+    );
+    expect(res.statusCode).toBe(413);
+    expect(res.jsonBody).toEqual(MULTER_TOO_LARGE_BODY);
+    expect(handleUpload).not.toHaveBeenCalled();
+  });
+
   it.each([
-    ['missing', undefined],
     ['null, as JSON sends NaN', null],
     ['not a number', 'lots'],
   ])(
@@ -716,6 +726,29 @@ describe('handleGoogleDrive — the picked file id and size', () => {
       );
       expect(mockedAxios.get).not.toHaveBeenCalled();
       expect(handleUpload).not.toHaveBeenCalled();
+    }
+  );
+
+  it.each([
+    ['with no size', undefined],
+    ['with size 0', 0],
+  ])(
+    'exports a native Google Doc picked %s and hands it to the upload path',
+    async (_label, sizeBytes) => {
+      const { res, handleUpload } = await importPicks([
+        { ...baseDocFile, id: realDriveId, sizeBytes },
+      ]);
+
+      expect(res.statusCode).toBe(200);
+      expect(mockedAxios.get).toHaveBeenCalledWith(
+        'google_drive',
+        `https://www.googleapis.com/drive/v3/files/${realDriveId}/export?mimeType=` +
+          encodeURIComponent(
+            'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+          ),
+        expect.anything()
+      );
+      expect(handleUpload).toHaveBeenCalled();
     }
   );
 

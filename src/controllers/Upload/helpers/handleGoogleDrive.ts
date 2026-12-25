@@ -41,7 +41,7 @@ function isGoogleDrivePick(value: unknown): value is GoogleDriveFile {
     DRIVE_FILE_ID.test(value.id) &&
     typeof value.name === 'string' &&
     typeof value.mimeType === 'string' &&
-    isPickedByteCount(value.sizeBytes)
+    (value.sizeBytes === undefined || isPickedByteCount(value.sizeBytes))
   );
 }
 
@@ -63,8 +63,13 @@ function resolveUrlAndName(file: GoogleDriveFile): {
   };
 }
 
+function declaredSizeOf(file: GoogleDriveFile): number {
+  const declared: unknown = file.sizeBytes;
+  return typeof declared === 'number' ? declared : 0;
+}
+
 function declaredTotal(files: GoogleDriveFile[]): number {
-  return files.reduce((total, file) => total + file.sizeBytes, 0);
+  return files.reduce((total, file) => total + declaredSizeOf(file), 0);
 }
 
 function isOverMaxContentLength(error: unknown): boolean {
