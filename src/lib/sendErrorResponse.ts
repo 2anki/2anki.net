@@ -2,7 +2,10 @@ import { Response } from 'express';
 
 import { APIErrorCode, APIResponseError } from '@notionhq/client';
 
-import { toNotionUploadError } from './notion/toNotionUploadError';
+import {
+  toNotionUploadError,
+  UNMAPPED_NOTION_ERROR_MESSAGE,
+} from './notion/toNotionUploadError';
 import { NotionNotConnectedError } from './notion/NotionNotConnectedError';
 import type { UploadErrorBody } from '../types/UploadErrorBody';
 
@@ -29,8 +32,9 @@ export default function sendErrorResponse(
     status = notionError.status;
     body = notionError.body;
   } else if (error instanceof APIResponseError) {
+    // Deliberately Notion-specific copy, not clientSafeMessage's generic fallback.
     status = error.status;
-    body = { message: error.message };
+    body = { message: UNMAPPED_NOTION_ERROR_MESSAGE };
   }
 
   if (isExpectedUserError(error)) {

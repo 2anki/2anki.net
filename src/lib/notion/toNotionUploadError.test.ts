@@ -124,12 +124,11 @@ describe('toNotionUploadError', () => {
     expect(toNotionUploadError(makeUnknownHttpError(400))).toBeNull();
   });
 
-  it('returns null for other Notion API error codes', () => {
-    expect(
-      toNotionUploadError(
-        makeAPIResponseError(APIErrorCode.ValidationError, 400)
-      )
-    ).toBeNull();
+  it.each([
+    [APIErrorCode.ValidationError, 400],
+    [APIErrorCode.RestrictedResource, 403],
+  ] as const)('returns null for Notion %s', (code, status) => {
+    expect(toNotionUploadError(makeAPIResponseError(code, status))).toBeNull();
   });
 
   it('returns null for non-Notion errors', () => {

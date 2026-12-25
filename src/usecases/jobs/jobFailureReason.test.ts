@@ -136,6 +136,32 @@ describe('jobFailureReasonFromError', () => {
     );
   });
 
+  it.each([
+    [
+      'Error',
+      'insert into "jobs" ("owner") values ($1) - duplicate key value violates unique constraint "jobs_pkey"',
+    ],
+    ['Error', 'connect ECONNREFUSED 10.0.0.7:5432'],
+    ['Error', "ENOENT: no such file or directory, open '/tmp/ws-91/deck.apkg'"],
+    [
+      'APIError',
+      '529 {"type":"error","error":{"type":"overloaded_error"},"request_id":"req_internal_1"}',
+    ],
+    ['Error', 'Traceback (most recent call last):\n  File "create_deck.py"'],
+  ])(
+    'stores the generic reason, not the text, for a raw %s: %s',
+    (name, message) => {
+      const reason = jobFailureReasonFromError(
+        rehydrated(name, message),
+        'job-1'
+      );
+
+      expect(reason).toBe(
+        "Something went wrong on our end converting this file. Job ID job-1. Check status at 2anki.net/status — if everything's green, email support@2anki.net with the job ID."
+      );
+    }
+  );
+
   it('stores the damaged-zip sentence for a damaged zip rebuilt from the upload worker', () => {
     const rebuilt = Object.assign(new Error(DAMAGED_ZIP_MESSAGE), {
       name: 'IncompleteZipError',

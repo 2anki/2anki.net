@@ -1,3 +1,5 @@
+import { APIResponseError } from '@notionhq/client';
+
 import { EmailSendError } from '../../services/EmailService/sendMail';
 import { isDatabaseConnectionFault } from '../misc/isDatabaseConnectionFault';
 import { isStripeAccessError } from '../misc/isStripeAccessError';
@@ -76,6 +78,7 @@ export function isProviderFault(err: Error): boolean {
     isClaudeApiError(err) ||
     isAwsServiceError(err) ||
     isStripeAccessError(err) ||
+    APIResponseError.isAPIResponseError(err) ||
     isSqliteError(err)
   );
 }
