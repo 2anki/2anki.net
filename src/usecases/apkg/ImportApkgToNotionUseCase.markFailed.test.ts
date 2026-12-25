@@ -11,7 +11,11 @@ import ApkgPreviewService, {
 import ApkgToNotionBlocksService from '../../services/ApkgToNotionBlocksService';
 import DownloadService from '../../services/DownloadService';
 import NotionAPIWrapper from '../../services/NotionService/NotionAPIWrapper';
-import { resetInProcessJobsForTesting } from '../jobs/inProcessJobs';
+import {
+  failInProcessJobs,
+  resetInProcessJobsForTesting,
+  RESTARTED_DURING_IMPORT_REASON,
+} from '../jobs/inProcessJobs';
 
 const GENERIC_IMPORT_FAILURE =
   'Import failed. Please try again or contact support.';
@@ -179,13 +183,63 @@ describe('ImportApkgToNotionUseCase when an import step rejects', () => {
     expect(JSON.stringify(body)).not.toContain('ECONNREFUSED');
   });
 
-  it('reports failed to a status poll when the failure write lands first time', async () => {
-    await runImportThatRejects('import-direct');
-    const body = await pollStatus('import-direct');
+  it('keeps the job failed when shutdown lands during the retry wait', async () => {
+    failTheFirstFailedWriteWithAConnectionBlip();
+    let reachedRetryWait!: () => void;
+    const retryWaitReached = new Promise<void>((resolve) => {
+      reachedRetryWait = resolve;
+    });
+    let releaseRetryWait!: () => void;
+    const retryWaitReleased = new Promise<void>((resolve) => {
+      releaseRetryWait = resolve;
+    });
+    const delayThatHoldsTheRetry = (ms: number) => {
+      if (ms < 5000) return Promise.resolve();
+      reachedRetryWait();
+      return retryWaitReleased;
+    };
+    await repo.create('import-shutdown', '1', 'Deck', 'apkg_import');
+    const useCase = new ImportApkgToNotionUseCase(
+      {
+        parse: vi.fn().mockResolvedValue(parsedDeck()),
+      } as unknown as Mocked<ApkgPreviewService>,
+      new ApkgToNotionBlocksService(),
+      repo,
+      delayThatHoldsTheRetry
+    );
+    const notionApi = {
+      createPage: vi.fn().mockRejectedValue(new Error(INTERNAL_ERROR_TEXT)),
+      appendBlocks: vi.fn(),
+      getPage: vi.fn(),
+      uploadFile: vi.fn(),
+    } as unknown as Mocked<NotionAPIWrapper>;
 
-    expect(body).toMatchObject({
+    const importRun = useCase.execute(
+      Buffer.from('apkg'),
+      'parent',
+      '1',
+      notionApi,
+      'import-shutdown',
+      { maxNotes: 100 }
+    );
+    await retryWaitReached;
+    await failInProcessJobs(repo);
+    const atShutdown = await db('jobs')
+      .where({ object_id: 'import-shutdown' })
+      .first();
+    releaseRetryWait();
+    await importRun;
+    const afterRetry = await db('jobs')
+      .where({ object_id: 'import-shutdown' })
+      .first();
+
+    expect(atShutdown).toMatchObject({
       status: 'failed',
-      error: GENERIC_IMPORT_FAILURE,
+      job_reason_failure: RESTARTED_DURING_IMPORT_REASON,
+    });
+    expect(afterRetry).toMatchObject({
+      status: 'failed',
+      job_reason_failure: GENERIC_IMPORT_FAILURE,
     });
   });
 });
