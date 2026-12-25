@@ -137,6 +137,9 @@ describe('preserveFilesForDebugging saved request', () => {
     'user_pwd',
     'userPwd',
     'db.pwd',
+    'user[sid]',
+    'sid[]',
+    'user[pwd]',
   ])('masks the %s xsrf, session id or password value', (key) => {
     const value = 'fAkExSrFsIdSaVeD8w9x0y';
 

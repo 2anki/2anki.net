@@ -9,7 +9,7 @@ const SECRET_FIELD =
 
 const SECRET_FIELD_WORDS = new Set(['sid', 'pwd']);
 
-const FIELD_WORD_BOUNDARY = /[._-]|(?<=[a-z\d])(?=[A-Z])/;
+const FIELD_WORD_BOUNDARY = /[._\-[\]\s:]|(?<=[a-z\d])(?=[A-Z])/;
 
 function isSecretField(key: string): boolean {
   return (

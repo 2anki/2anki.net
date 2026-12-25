@@ -66,6 +66,9 @@ const XSRF_SID_PWD_KEYS = [
   'user_pwd',
   'userPwd',
   'db.pwd',
+  'user[sid]',
+  'sid[]',
+  'user[pwd]',
 ];
 
 const SID_PWD_LOOKALIKE_KEYS = [
