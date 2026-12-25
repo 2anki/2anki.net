@@ -11,6 +11,7 @@ import { ListMindmapsUseCase } from '../usecases/mindmaps/ListMindmapsUseCase';
 import { GetMindmapUseCase } from '../usecases/mindmaps/GetMindmapUseCase';
 import { ExportMindmapUseCase } from '../usecases/mindmaps/ExportMindmapUseCase';
 import StorageHandler from '../lib/storage/StorageHandler';
+import { multipartCountLimits } from '../lib/misc/multipartCountLimits';
 import RequireAuthentication from './middleware/RequireAuthentication';
 
 const ALLOWED_IMAGE_TYPES = new Set([
@@ -41,7 +42,7 @@ const MindmapRouter = () => {
     fileFilter: (_req, file, cb) => {
       cb(null, ALLOWED_IMAGE_TYPES.has(file.mimetype));
     },
-    limits: { fileSize: 5 * 1024 * 1024 },
+    limits: { fileSize: 5 * 1024 * 1024, ...multipartCountLimits(1) },
   });
 
   /**

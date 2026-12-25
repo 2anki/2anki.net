@@ -5,6 +5,7 @@ import IndexController from '../controllers/IndexController/IndexController';
 import { ensureIsLoggedIn } from './middleware/ensureIsLoggedIn';
 import { isKnownAppRoute } from './knownRoutes';
 import { normalizeUploadFilenames } from './middleware/normalizeUploadFilenames';
+import { multipartCountLimits } from '../lib/misc/multipartCountLimits';
 import { sessionAuthService } from './middleware/optionalAuthMiddleware';
 import { ConnectorArrivalController } from '../controllers/ConnectorArrivalController';
 import {
@@ -21,9 +22,14 @@ const upload = multer({
   dest: process.env.FEEDBACK_DIR || '~/',
 });
 
+export const CONTACT_MAX_ATTACHMENTS = 10;
+
 const contactUpload = multer({
   storage: multer.memoryStorage(),
-  limits: { fileSize: 10 * 1024 * 1024 },
+  limits: {
+    fileSize: 10 * 1024 * 1024,
+    ...multipartCountLimits(CONTACT_MAX_ATTACHMENTS),
+  },
 });
 
 const DefaultRouter = (

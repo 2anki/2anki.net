@@ -86,6 +86,7 @@
     "attachments": "Bijlagen",
     "optional": "(optioneel)",
     "removeFile": "{{name}} verwijderen",
+    "attachmentCap": "Je kunt maximaal {{max}} bestanden bijvoegen, dus alleen de eerste {{max}} zijn toegevoegd.",
     "sending": "Verzenden…",
     "sendMessage": "Bericht versturen",
     "emailDirectTitle": "Mail ons rechtstreeks",

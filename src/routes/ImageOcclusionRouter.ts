@@ -13,6 +13,7 @@ import { IoDraftRepository } from '../data_layer/IoDraftRepository';
 import NotionRepository from '../data_layer/NotionRespository';
 import { getDatabase } from '../data_layer';
 import StorageHandler from '../lib/storage/StorageHandler';
+import { multipartCountLimits } from '../lib/misc/multipartCountLimits';
 import { PHOTO_TO_DECK_PATH, routeJsonBody } from './middleware/jsonBodyLimits';
 
 export const IMAGE_UPLOAD_DIR = '/tmp';
@@ -25,7 +26,7 @@ const ImageOcclusionRouter = () => {
     fileFilter: (_req, file, cb) => {
       cb(null, ALLOWED.includes(file.mimetype));
     },
-    limits: { fileSize: 10 * 1024 * 1024 },
+    limits: { fileSize: 10 * 1024 * 1024, ...multipartCountLimits(20) },
   });
   const oc = new ImageOcclusionController(
     new CreateImageOcclusionDeckUseCase()

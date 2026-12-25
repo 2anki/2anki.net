@@ -1,0 +1,1 @@
+export const CONTACT_MAX_ATTACHMENTS = 10;

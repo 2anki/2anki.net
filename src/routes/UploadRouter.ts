@@ -13,6 +13,7 @@ import { tellUploadOwner } from './middleware/tellUploadOwner';
 import RequirePayingJson from './middleware/RequirePayingJson';
 import { normalizeUploadFilenames } from './middleware/normalizeUploadFilenames';
 import { removeUnclaimedUploads } from './middleware/removeUnclaimedUploads';
+import { multipartCountLimits } from '../lib/misc/multipartCountLimits';
 import UploadController from '../controllers/Upload/UploadController';
 import { SaveNativeDeckController } from '../controllers/Upload/SaveNativeDeckController';
 import { SaveNativeDeckUseCase } from '../usecases/uploads/SaveNativeDeckUseCase';
@@ -437,7 +438,7 @@ const UploadRouter = () => {
     RequirePayingJson,
     multer({
       storage: multer.memoryStorage(),
-      limits: { fileSize: 100 * 1024 * 1024 },
+      limits: { fileSize: 100 * 1024 * 1024, ...multipartCountLimits(1) },
       fileFilter: (_req, file, cb) => {
         cb(null, path.extname(file.originalname).toLowerCase() === '.apkg');
       },
@@ -457,6 +458,7 @@ const UploadRouter = () => {
         limits: {
           fileSize: PDF_UNLOCK_MAX_UPLOAD_BYTES,
           fieldSize: fieldSizeForPlan(res),
+          ...multipartCountLimits(1),
         },
         fileFilter: (_req, file, cb) => {
           cb(null, path.extname(file.originalname).toLowerCase() === '.pdf');

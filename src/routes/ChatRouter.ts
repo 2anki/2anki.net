@@ -18,6 +18,7 @@ import UsersRepository from '../data_layer/UsersRepository';
 import { getDatabase } from '../data_layer';
 import { getAnthropicClient } from '../lib/claude/ClaudeService';
 import StorageHandler from '../lib/storage/StorageHandler';
+import { multipartCountLimits } from '../lib/misc/multipartCountLimits';
 import RequireAuthentication from './middleware/RequireAuthentication';
 import RequirePayingJson from './middleware/RequirePayingJson';
 import { CHAT_MESSAGE_PATH, routeJsonBody } from './middleware/jsonBodyLimits';
@@ -26,7 +27,11 @@ const chatUpload = multer({
   storage: multer.memoryStorage(),
   // fieldSize codifies multer's default: a text field (the chat message)
   // caps at 1 MB and overflow maps to a clean 413 in ErrorHandler (#4209).
-  limits: { fileSize: 10 * 1024 * 1024, files: 5, fieldSize: 1024 * 1024 },
+  limits: {
+    fileSize: 10 * 1024 * 1024,
+    fieldSize: 1024 * 1024,
+    ...multipartCountLimits(5),
+  },
 });
 
 const ChatRouter = () => {

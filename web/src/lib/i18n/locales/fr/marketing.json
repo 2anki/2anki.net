@@ -86,6 +86,7 @@
     "attachments": "Pièces jointes",
     "optional": "(facultatif)",
     "removeFile": "Retirer {{name}}",
+    "attachmentCap": "Tu peux joindre jusqu'à {{max}} fichiers, donc seuls les {{max}} premiers ont été ajoutés.",
     "sending": "Envoi…",
     "sendMessage": "Envoyer le message",
     "emailDirectTitle": "Écris-nous directement",
