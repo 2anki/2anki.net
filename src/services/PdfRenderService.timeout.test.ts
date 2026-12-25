@@ -149,7 +149,8 @@ describe('PdfRenderService browser crashes', () => {
       message: PDF_TOO_BIG_MESSAGE,
       cause,
     });
-    expect(close).toHaveBeenCalledTimes(1);
+    expect(launchMock).toHaveBeenCalledTimes(2);
+    expect(close).toHaveBeenCalledTimes(2);
   });
 
   it('maps a closed connection during printing to PdfRenderCrashedError', async () => {
@@ -162,6 +163,61 @@ describe('PdfRenderService browser crashes', () => {
     expect(await renderError()).toBeInstanceOf(PdfRenderCrashedError);
   });
 
+  it('does not retry a page crash once printing has started', async () => {
+    stubBrowser(
+      stubPage({ pdf: vi.fn().mockRejectedValue(new Error('Page crashed!')) })
+    );
+
+    expect(await renderError()).toBeInstanceOf(PdfRenderCrashedError);
+    expect(launchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('retries once on a fresh browser when goto hits a detached frame', async () => {
+    const detached = stubPage({
+      goto: vi
+        .fn()
+        .mockRejectedValue(
+          new Error("Attempted to use detached Frame 'F00D'.")
+        ),
+    });
+    const healthy = stubPage();
+    const firstClose = vi.fn().mockResolvedValue(undefined);
+    launchMock
+      .mockResolvedValueOnce({
+        newPage: vi.fn().mockResolvedValue(detached),
+        close: firstClose,
+      })
+      .mockResolvedValueOnce({
+        newPage: vi.fn().mockResolvedValue(healthy),
+        close: vi.fn().mockResolvedValue(undefined),
+      });
+
+    const pdf = await new PdfRenderService().renderHtml('<p>x</p>');
+
+    expect(pdf).toEqual(Buffer.from([37, 80, 68, 70]));
+    expect(firstClose).toHaveBeenCalledTimes(1);
+    expect(launchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it('does not retry a render timeout', async () => {
+    stubBrowser(
+      stubPage({ goto: vi.fn().mockRejectedValue(new TimeoutError('30000ms')) })
+    );
+
+    expect(await renderError()).toBeInstanceOf(PdfRenderTimeoutError);
+    expect(launchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not retry a failure that is not a lost browser', async () => {
+    stubBrowser(
+      stubPage({ goto: vi.fn().mockRejectedValue(new Error('boom')) })
+    );
+
+    await renderError();
+
+    expect(launchMock).toHaveBeenCalledTimes(1);
+  });
+
   it.each([
     ['a ProtocolError', new ProtocolError('Protocol error (X): boom')],
     [
@@ -170,6 +226,8 @@ describe('PdfRenderService browser crashes', () => {
     ],
     ['a page crash', new Error('Page crashed!')],
     ['a disconnected browser', new Error('Browser has disconnected!')],
+    ['a detached frame', new Error("Attempted to use detached Frame 'F00D'.")],
+    ['a detached navigating frame', new Error('Navigating frame was detached')],
   ])('isBrowserGoneError recognises %s', (_label, error) => {
     expect(isBrowserGoneError(error)).toBe(true);
   });

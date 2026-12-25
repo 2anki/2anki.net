@@ -1,0 +1,6 @@
+{
+  "id": "2026-12-25-print-preview-retry",
+  "date": "2026-12-25",
+  "type": "fix",
+  "title": "Print previews and PDF downloads try again on their own when printing is interrupted before your deck loads"
+}
