@@ -1,4 +1,6 @@
 import fs from 'node:fs';
+import http from 'node:http';
+import type { AddressInfo } from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 import { vi, type Mock } from 'vitest';
@@ -32,6 +34,7 @@ import UploadService from '../../services/UploadService';
 import JobRepository from '../../data_layer/JobRepository';
 import UsersRepository from '../../data_layer/UsersRepository';
 import UploadController from './UploadController';
+import ErrorHandler from '../../routes/middleware/ErrorHandler';
 import { fakeUploadServiceDeps } from '../../test/fakes/uploadServiceDeps';
 
 function buildUsersRepo(): UsersRepository {
@@ -44,7 +47,7 @@ function buildUsersRepo(): UsersRepository {
 }
 
 describe('Upload file', () => {
-  test('upload failed is caught', () => {
+  test('upload failed is caught', async () => {
     // Arrange
     const repository: IUploadRepository = {
       deleteUpload: function (owner: number, _key: string): Promise<number> {
@@ -142,7 +145,7 @@ describe('Upload file', () => {
     let capturedStatus = 0;
 
     // Assert
-    uploadController.file(
+    await uploadController.file(
       {} as express.Request,
       {
         status: (code: number) => {
@@ -816,5 +819,77 @@ describe('UploadController.getUploads', () => {
       }),
       expect.objectContaining({ id: 10, skipped_ai_files: [] }),
     ]);
+  });
+});
+
+describe('Upload file — a rejection after multer finishes', () => {
+  const unhandled: unknown[] = [];
+  const recordUnhandled = (reason: unknown) => unhandled.push(reason);
+
+  beforeEach(() => {
+    unhandled.length = 0;
+    process.on('unhandledRejection', recordUnhandled);
+  });
+
+  afterEach(() => {
+    process.off('unhandledRejection', recordUnhandled);
+  });
+
+  test('answers through ErrorHandler instead of leaving the request open', async () => {
+    (getUploadHandler as Mock).mockImplementation(
+      () =>
+        (
+          req: express.Request,
+          _res: express.Response,
+          cb: (err?: unknown) => void
+        ) => {
+          req.files = [];
+          cb();
+        }
+    );
+    const uploadService = new UploadService(
+      {} as IUploadRepository,
+      {} as JobRepository,
+      buildUsersRepo(),
+      ...fakeUploadServiceDeps()
+    );
+    vi.spyOn(uploadService, 'handleUpload').mockRejectedValue(
+      new Error('the conversion store went away')
+    );
+    const controller = new UploadController(
+      uploadService,
+      new NotionService({} as INotionRepository)
+    );
+    const app = express();
+    app.post('/api/upload/file', (req, res) => controller.file(req, res));
+    app.use(
+      (
+        err: Error,
+        req: express.Request,
+        res: express.Response,
+        _next: express.NextFunction
+      ) => {
+        void ErrorHandler(res, req, err);
+      }
+    );
+    const server = http.createServer(app);
+    await new Promise<void>((resolve) => server.listen(0, resolve));
+    const { port } = server.address() as AddressInfo;
+
+    try {
+      const response = await fetch(`http://127.0.0.1:${port}/api/upload/file`, {
+        method: 'POST',
+        signal: AbortSignal.timeout(2000),
+      });
+
+      expect(response.status).toBe(400);
+      expect(await response.json()).toEqual({
+        code: 'unknown',
+        message: 'the conversion store went away',
+      });
+      expect(unhandled).toEqual([]);
+    } finally {
+      await new Promise((resolve) => server.close(resolve));
+    }
   });
 });
