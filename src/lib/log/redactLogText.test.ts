@@ -18,6 +18,16 @@ describe('redactLogText', () => {
       'fAkEsTaTe4gH5iJ6kL7mN8',
     ],
     [
+      'a Notion connect challenge encoded twice',
+      'Connect failed for /login?redirect=%252Fapi%252Fnotion%252Fget-notion-link%253Fchallenge%253DfAkEcHaLlEnGe0aB1cD2eF3',
+      'fAkEcHaLlEnGe0aB1cD2eF3',
+    ],
+    [
+      'a connector deck id encoded twice',
+      'Download failed for /login?redirect=%252Fapi%252Fmcp%252Fdecks%252FfAkEdEcK0aB1cD2eF3%252Fdownload',
+      'fAkEdEcK0aB1cD2eF3',
+    ],
+    [
       'a password reset token',
       '/users/r/fAkE0tOkEn1aB2cD3eF4gH5iJ6kL7mN8oP9qR0sT',
       'fAkE0tOkEn1aB2cD3eF4gH5iJ6kL7mN8oP9qR0sT',

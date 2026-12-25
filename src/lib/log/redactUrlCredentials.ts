@@ -1,17 +1,16 @@
+import {
+  COLON,
+  EQUALS,
+  QUERY_START,
+  QUERY_VALUE_CHAR,
+  SEGMENT_CHAR,
+  SLASH,
+} from './encodedUrlSeparators';
+
 // Sign-in, password reset, claim, email-change and unsubscribe links carry
 // their one-time token in the address, and so do OAuth callbacks. The access
 // log and stored error events write every address (request line and
 // referrer), so without this a log reader holds working tokens (CWE-532).
-// A link nested in a return address arrives percent-encoded once, twice or
-// more, so every separator also matches its escape at any depth (%2F, %252F,
-// …). Nothing is decoded, so a malformed escape cannot let a token through.
-const anyDepthEscape = (hex: string): string => `%(?:25)*${hex}`;
-const SLASH = `(?:/|${anyDepthEscape('2F')})`;
-const EQUALS = `(?:=|${anyDepthEscape('3D')})`;
-const COLON = `(?::|${anyDepthEscape('3A')})`;
-const QUERY_START = `(?:[?&]|${anyDepthEscape('(?:3F|26)')})`;
-const SEGMENT_CHAR = `(?!${anyDepthEscape('(?:2F|3F|23|26)')})[^/?#&\\s"]`;
-const QUERY_VALUE_CHAR = `(?!${anyDepthEscape('26')})[^&#\\s"]`;
 const TOKEN_SEGMENT = `(?:${SEGMENT_CHAR})+`;
 
 const TOKEN_IN_PATH = new RegExp(
