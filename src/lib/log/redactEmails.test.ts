@@ -19,4 +19,10 @@ describe('redactEmails', () => {
   ])('keeps %s', (input) => {
     expect(redactEmails(input)).toBe(input);
   });
+
+  it('only starts a local part at the start of a run, so long blobs are scanned once', () => {
+    const input = `${'x'.repeat(100)}@example.com`;
+
+    expect(redactEmails(input)).toBe(input);
+  });
 });
