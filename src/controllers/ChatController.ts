@@ -6,7 +6,10 @@ import {
   McqExtractionFailedError,
 } from '../usecases/chat/ChatUseCase';
 import type { ChatAttachment } from '../usecases/chat/buildAttachmentBlocks';
-import { ChatAttachmentUnreadableError } from '../usecases/chat/extractAttachmentText';
+import {
+  ChatAttachmentBusyError,
+  ChatAttachmentUnreadableError,
+} from '../usecases/chat/extractAttachmentText';
 import { detectFileMime } from '../lib/detectFileMime';
 import { getSafeFilename } from '../lib/getSafeFilename';
 import { AiCreditsExhaustedError } from '../lib/claude/aiSpendGuard';
@@ -14,6 +17,8 @@ import { AiCreditsExhaustedError } from '../lib/claude/aiSpendGuard';
 const MAX_CONTENT_LENGTH = 100_000;
 const ATTACHMENT_UNREADABLE_MESSAGE =
   "Couldn't read an attached Word file. Try again, or attach it as a PDF.";
+const ATTACHMENT_BUSY_MESSAGE =
+  "We're busy and couldn't read your Word file in time. Send your message again in a moment.";
 const MAX_FILE_COUNT = 5;
 const MAX_FILE_SIZE = 10 * 1024 * 1024;
 const MAX_TOTAL_SIZE = 25 * 1024 * 1024;
@@ -186,6 +191,11 @@ function emitChatError(res: Response, err: unknown): void {
     sseWrite(res, 'error', {
       type: 'attachment_unreadable',
       message: ATTACHMENT_UNREADABLE_MESSAGE,
+    });
+  } else if (err instanceof ChatAttachmentBusyError) {
+    sseWrite(res, 'error', {
+      type: 'attachment_busy',
+      message: ATTACHMENT_BUSY_MESSAGE,
     });
   } else {
     sseWrite(res, 'error', { type: 'server_error' });

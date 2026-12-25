@@ -738,6 +738,30 @@ describe('ChatPanel', () => {
     ).toBeInTheDocument();
   });
 
+  it('says the server is busy, not that the file is unreadable, on attachment_busy', async () => {
+    mockPost.mockResolvedValueOnce(
+      makeSseResponse([{ event: 'error', data: { type: 'attachment_busy' } }])
+    );
+
+    renderChatPanel();
+
+    fireEvent.change(screen.getByRole('textbox', { name: 'Message input' }), {
+      target: { value: 'Help me' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Send message' }));
+
+    expect(
+      await screen.findByText(
+        "We're busy and couldn't read your Word file in time. Send your message again in a moment."
+      )
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText(
+        "Couldn't read an attached Word file. Try again, or attach it as a PDF."
+      )
+    ).not.toBeInTheDocument();
+  });
+
   it('shows a calm notice and refetches locals on ai_credits_exhausted', async () => {
     mockPost.mockResolvedValueOnce(
       makeSseResponse([

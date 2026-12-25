@@ -6,6 +6,7 @@ import {
   extractAttachmentText,
   buildAttachmentTextBlock,
   isTextExtractableMime,
+  ChatAttachmentBusyError,
   ChatAttachmentUnreadableError,
   ZIP_MIME,
   DOCX_MIME,
@@ -396,6 +397,7 @@ describe('extractAttachmentText', () => {
     [
       'its child was killed',
       'crashed',
+      ChatAttachmentUnreadableError,
       () =>
         new ConversionChildCrashedError({
           exitCode: null,
@@ -407,21 +409,25 @@ describe('extractAttachmentText', () => {
     [
       'it ran past the chat run limit',
       'timed_out',
+      ChatAttachmentBusyError,
       () => new ConversionTimedOutError(CHAT_DOCX_RUN_LIMIT_MS),
     ],
     [
       'it waited past the queue limit',
       'queue_wait',
+      ChatAttachmentBusyError,
       () => new ConversionQueueRefusedError('queue_wait', 60_000),
     ],
     [
       'its owner already had a chat Word task running and one waiting',
       'owner_queue_full',
+      ChatAttachmentBusyError,
       () => new ConversionQueueRefusedError('owner_queue_full', 0),
     ],
     [
       'the converter failed inside the child',
       'failed',
+      ChatAttachmentUnreadableError,
       () =>
         rebuildTaskError({
           name: 'Error',
@@ -430,16 +436,20 @@ describe('extractAttachmentText', () => {
     ],
   ])(
     'refuses the message with a clean error when the Word conversion failed because %s',
-    async (_case, reason, failure) => {
+    async (_case, reason, expectedError, failure) => {
       const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
       runTask.mockRejectedValueOnce(failure());
 
       await expect(
         extractAttachmentText([docxAttachment()], OWNER)
-      ).rejects.toBeInstanceOf(ChatAttachmentUnreadableError);
+      ).rejects.toBeInstanceOf(expectedError);
       expect(warn).toHaveBeenCalledWith(
         '[chat] could not read a docx attachment in the conversion child',
-        { reason }
+        {
+          reason,
+          outcome:
+            expectedError === ChatAttachmentBusyError ? 'busy' : 'unreadable',
+        }
       );
       expect(JSON.stringify(warn.mock.calls)).not.toContain(
         'detail from inside the document'

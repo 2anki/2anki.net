@@ -1,0 +1,6 @@
+{
+  "id": "2026-12-25-chat-word-busy",
+  "date": "2026-12-25",
+  "type": "fix",
+  "title": "Chat says when it is too busy to read an attached Word file, instead of calling the file unreadable"
+}

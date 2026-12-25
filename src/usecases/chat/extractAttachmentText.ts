@@ -235,6 +235,17 @@ export class ChatAttachmentUnreadableError extends Error {
   }
 }
 
+export class ChatAttachmentBusyError extends Error {
+  constructor() {
+    super('The conversion lane could not read a chat attachment in time');
+    this.name = 'ChatAttachmentBusyError';
+  }
+}
+
+function isLaneBusyOutcome(err: unknown): boolean {
+  return isConversionQueueRefusedError(err) || isConversionTimedOutError(err);
+}
+
 function conversionFailureReason(err: unknown): string {
   if (isConversionChildCrashedError(err)) return 'crashed';
   if (isConversionTimedOutError(err)) return 'timed_out';
@@ -253,10 +264,15 @@ async function extractDocxText(
     html = await runDocxToHtml(data, owner, budget.left);
   } catch (err) {
     if (isWorkerTerminationError(err)) throw err;
+    const busy = isLaneBusyOutcome(err);
     console.warn(
       '[chat] could not read a docx attachment in the conversion child',
-      { reason: conversionFailureReason(err) }
+      {
+        reason: conversionFailureReason(err),
+        outcome: busy ? 'busy' : 'unreadable',
+      }
     );
+    if (busy) throw new ChatAttachmentBusyError();
     throw new ChatAttachmentUnreadableError();
   }
   return htmlToText(budget.takePrefix(html, MAX_REQUEST_PARSE_CHARS));

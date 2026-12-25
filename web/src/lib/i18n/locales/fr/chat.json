@@ -57,6 +57,7 @@
     "send": "Impossible d'envoyer ce message. Réessaie.",
     "conversationGone": "Cette conversation n'existe plus. Commences-en une nouvelle.",
     "attachmentUnreadable": "Impossible de lire un fichier Word joint. Réessaie, ou joins-le en PDF.",
+    "attachmentBusy": "Nous sommes très sollicités et n'avons pas pu lire ton fichier Word à temps. Renvoie ton message dans un instant.",
     "rebuild": "Impossible de reconstruire tes cartes. Réessaie.",
     "regenerateAttachments": "La régénération ne peut pas réutiliser les fichiers joints : les pièces jointes sont conservées 90 jours. Joins à nouveau le fichier et envoie un nouveau message.",
     "addTags": "Impossible d'ajouter les étiquettes. Réessaie.",
