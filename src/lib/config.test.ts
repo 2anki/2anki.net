@@ -8,6 +8,7 @@ describe('inspectConfig', () => {
   it('reports nothing missing when every variable is set', () => {
     expect(inspectConfig(fullEnv())).toEqual({
       missingFatal: [],
+      missingProductionFatal: [],
       missingWarn: [],
     });
   });
@@ -20,6 +21,7 @@ describe('inspectConfig', () => {
     const report = inspectConfig(env);
 
     expect(report.missingFatal).toEqual(['SECRET']);
+    expect(report.missingProductionFatal).toEqual([]);
     expect(report.missingWarn).toEqual(['STRIPE_KEY']);
   });
 });
@@ -59,6 +61,43 @@ describe('assertBootConfig', () => {
     expect(message).toContain('STRIPE_KEY');
     expect(message).toContain('ANTHROPIC_API_KEY');
     errorSpy.mockRestore();
+  });
+
+  it.each([
+    ['unset', undefined],
+    ['empty', ''],
+  ])(
+    'refuses to boot in production when THE_HASHING_SECRET is %s',
+    (_label, value) => {
+      const env = fullEnv();
+      env.NODE_ENV = 'production';
+      if (value == null) {
+        delete env.THE_HASHING_SECRET;
+      } else {
+        env.THE_HASHING_SECRET = value;
+      }
+
+      expect(() => assertBootConfig(env)).toThrow(/THE_HASHING_SECRET/);
+    }
+  );
+
+  it('boots outside production when THE_HASHING_SECRET is unset', () => {
+    const env = fullEnv();
+    env.NODE_ENV = 'development';
+    delete env.THE_HASHING_SECRET;
+
+    expect(() => assertBootConfig(env)).not.toThrow();
+  });
+
+  it('refuses to boot in production naming SECRET and THE_HASHING_SECRET together', () => {
+    const env = fullEnv();
+    env.NODE_ENV = 'production';
+    delete env.SECRET;
+    delete env.THE_HASHING_SECRET;
+
+    expect(() => assertBootConfig(env)).toThrow(
+      'unset: SECRET, THE_HASHING_SECRET'
+    );
   });
 
   it('keeps every inventoried variable documented in env.example', async () => {

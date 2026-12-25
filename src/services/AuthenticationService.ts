@@ -22,6 +22,8 @@ import {
 // blips, provider 5xx). withRetry only re-attempts the transient class
 // (ECONNRESET/ETIMEDOUT/5xx/no-response); a 4xx (invalid_grant = the code was
 // consumed or is invalid) is never retried, so we don't replay a spent code.
+const SESSION_JWT_ALGORITHM = 'HS256';
+
 const OAUTH_TOKEN_EXCHANGE_RETRY: WithRetryOptions = {
   maxAttempts: 3,
   baseDelayMs: 300,
@@ -308,9 +310,14 @@ class AuthenticationService {
         return;
       }
       try {
-        jwt.verify(token, process.env.SECRET!, (error) => {
-          resolve(!error);
-        });
+        jwt.verify(
+          token,
+          process.env.SECRET!,
+          { algorithms: [SESSION_JWT_ALGORITHM] },
+          (error) => {
+            resolve(!error);
+          }
+        );
       } catch {
         resolve(false);
       }
@@ -335,7 +342,11 @@ class AuthenticationService {
       jwt.sign(
         { userId },
         process.env.SECRET!,
-        { expiresIn: SESSION_JWT_EXPIRY, jwtid: crypto.randomUUID() },
+        {
+          algorithm: SESSION_JWT_ALGORITHM,
+          expiresIn: SESSION_JWT_EXPIRY,
+          jwtid: crypto.randomUUID(),
+        },
         (error: Error | null, token: string | undefined) => {
           if (error) {
             reject(error);
