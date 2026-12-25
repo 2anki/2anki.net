@@ -15,17 +15,28 @@ const photoTerms = vi.hoisted(() => ({
   creditsSpent: 0,
   creditReadFails: false,
   ankifyComp: false,
+  boughtCreditReads: 0,
+  creditReadUserIds: [] as number[],
   apkgDir: '',
 }));
 
 const mockMessageCreate = vi.hoisted(() => vi.fn());
 const mockGetCardUsage = vi.hoisted(() => vi.fn());
 const mockCountByNameForUser = vi.hoisted(() => vi.fn());
-const mockGetPlanInputs = vi.hoisted(() => vi.fn());
 
-vi.mock('../data_layer', () => ({
-  getDatabase: vi.fn().mockReturnValue({}),
-}));
+vi.mock('../data_layer', async () =>
+  (await import('../test/fakes/aiBudgetEdge')).unreachableDatabaseModule()
+);
+
+vi.mock('../data_layer/AiUsageMetricsRepository', async (importActual) =>
+  (await import('../test/fakes/aiBudgetEdge')).quietAiUsageMetricsModule(
+    await importActual()
+  )
+);
+
+vi.mock('../services/events/eventsSinkInstance', async () =>
+  (await import('../test/fakes/aiBudgetEdge')).quietEventsSinkModule()
+);
 
 vi.mock('../lib/storage/StorageHandler', () => ({
   __esModule: true,
@@ -62,12 +73,7 @@ vi.mock('../data_layer/UsersRepository', () => ({
 
 vi.mock('../data_layer/createAiCreditReaders', async () => {
   const { fakeCreditReaders } = await import('../test/fakes/photoTermsAccount');
-  return {
-    createAiCreditReaders: () => ({
-      ...fakeCreditReaders(photoTerms),
-      getPlanInputs: mockGetPlanInputs,
-    }),
-  };
+  return { createAiCreditReaders: () => fakeCreditReaders(photoTerms) };
 });
 
 vi.mock('../services/events/track', () => ({
@@ -77,11 +83,6 @@ vi.mock('../services/events/track', () => ({
 vi.mock('../lib/claude/ClaudeService', async (importActual) => ({
   ...(await importActual<typeof import('../lib/claude/ClaudeService')>()),
   getAnthropicClient: () => ({ messages: { create: mockMessageCreate } }),
-}));
-
-vi.mock('../lib/claude/aiSpendGuard', async (importActual) => ({
-  ...(await importActual<typeof import('../lib/claude/aiSpendGuard')>()),
-  withAiBudget: (_subject: unknown, run: () => Promise<unknown>) => run(),
 }));
 
 vi.mock('node:child_process', async (importActual) => {
@@ -149,9 +150,10 @@ vi.mock('./middleware/RequireAuthentication', () => {
 
 import ImageOcclusionRouter from './ImageOcclusionRouter';
 import { defaultJsonBody } from './middleware/jsonBodyLimits';
+import ErrorHandler from './middleware/ErrorHandler';
 import { track } from '../services/events/track';
 import {
-  fakeCreditReaders,
+  creditReaderUserIds,
   readCardUsage,
 } from '../test/fakes/photoTermsAccount';
 
@@ -182,6 +184,20 @@ describe('POST /api/image-occlusion/photo-to-deck — free photo terms', () => {
     const app = express();
     app.use(defaultJsonBody());
     app.use(ImageOcclusionRouter());
+    app.use(
+      (
+        err: Error,
+        req: express.Request,
+        res: express.Response,
+        next: express.NextFunction
+      ) => {
+        if (!err) {
+          next();
+          return;
+        }
+        void ErrorHandler(res, req, err);
+      }
+    );
     await new Promise<void>((resolve) => {
       server = app.listen(0, () => {
         const { port } = server.address() as AddressInfo;
@@ -207,14 +223,13 @@ describe('POST /api/image-occlusion/photo-to-deck — free photo terms', () => {
     photoTerms.creditsSpent = 0;
     photoTerms.creditReadFails = false;
     photoTerms.ankifyComp = false;
+    photoTerms.boughtCreditReads = 0;
+    photoTerms.creditReadUserIds = [];
     photoTerms.apkgDir = fs.mkdtempSync(path.join(os.tmpdir(), 'photo-terms-'));
     mockCountByNameForUser.mockImplementation(async () =>
       Promise.resolve(photoTerms.photosThisMonth)
     );
     mockGetCardUsage.mockImplementation(async () => readCardUsage(photoTerms));
-    mockGetPlanInputs.mockImplementation(
-      fakeCreditReaders(photoTerms).getPlanInputs
-    );
     mockMessageCreate.mockResolvedValue({
       model: 'claude-sonnet-5',
       stop_reason: 'end_turn',
@@ -307,6 +322,7 @@ describe('POST /api/image-occlusion/photo-to-deck — free photo terms', () => {
 
       expect(status).toBe(200);
       expect(mockMessageCreate).toHaveBeenCalledTimes(1);
+      expect(photoTerms.boughtCreditReads).toBeGreaterThan(0);
     });
 
     it('keeps the 5-a-month quota for a throwaway-email account paying with bought credits', async () => {
@@ -326,7 +342,7 @@ describe('POST /api/image-occlusion/photo-to-deck — free photo terms', () => {
       const { status } = await postPhoto(source);
 
       expect(status).toBe(200);
-      expect(mockGetPlanInputs).not.toHaveBeenCalled();
+      expect(photoTerms.boughtCreditReads).toBe(0);
       expect(track).toHaveBeenCalledWith(
         'vision_photo_converted',
         expect.objectContaining({
@@ -501,10 +517,23 @@ describe('POST /api/image-occlusion/photo-to-deck — free photo terms', () => {
     });
   });
 
+  it('refuses a subscriber whose AI credits are spent before reading the photo', async () => {
+    mockLocals = SUBSCRIBER;
+    photoTerms.boughtCredits = 250;
+    photoTerms.creditsSpent = 250;
+
+    const { status, body } = await postPhoto('web');
+
+    expect(status).toBe(402);
+    expect(body).toMatchObject({ code: 'ai_credits_exhausted' });
+    expect(creditReaderUserIds(photoTerms)).toEqual([42]);
+    expect(mockMessageCreate).not.toHaveBeenCalled();
+  });
+
   it('reads the flag of an ordinary free account and skips the bought-credit read', async () => {
     await postPhoto('web');
 
     expect(mockGetCardUsage).toHaveBeenCalledWith(42);
-    expect(mockGetPlanInputs).not.toHaveBeenCalled();
+    expect(photoTerms.boughtCreditReads).toBe(0);
   });
 });

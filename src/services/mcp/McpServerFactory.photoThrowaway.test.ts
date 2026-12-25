@@ -7,12 +7,16 @@ import type UsersRepository from '../../data_layer/UsersRepository';
 import type ApkgPreviewService from '../ApkgPreviewService/ApkgPreviewService';
 import type DownloadService from '../DownloadService';
 import type StorageHandler from '../../lib/storage/StorageHandler';
+import { AiCreditsExhaustedError } from '../../lib/claude/aiSpendGuard';
 import {
   makeFreeQuotaReachedError,
   makeThrowawayEmailPhotoError,
 } from '../../usecases/imageOcclusion/PhotoToFlashcardsUseCase';
 import { buildPhotoToFlashcardsUseCase } from '../../usecases/imageOcclusion/buildPhotoToFlashcardsUseCase';
-import { freshPhotoTermsAccount } from '../../test/fakes/photoTermsAccount';
+import {
+  creditReaderUserIds,
+  freshPhotoTermsAccount,
+} from '../../test/fakes/photoTermsAccount';
 import type { DeckPersistence } from './McpDeckPersistence';
 import { buildMcpServer } from './McpServerFactory';
 import { McpToolsService, type UploadEntrypoint } from './McpToolsService';
@@ -34,7 +38,23 @@ const account = vi.hoisted(() => ({
   creditsSpent: 0,
   creditReadFails: false,
   ankifyComp: false,
+  boughtCreditReads: 0,
+  creditReadUserIds: [] as number[],
 }));
+
+vi.mock('../../data_layer', async () =>
+  (await import('../../test/fakes/aiBudgetEdge')).unreachableDatabaseModule()
+);
+
+vi.mock('../../data_layer/AiUsageMetricsRepository', async (importActual) =>
+  (await import('../../test/fakes/aiBudgetEdge')).quietAiUsageMetricsModule(
+    await importActual()
+  )
+);
+
+vi.mock('../events/eventsSinkInstance', async () =>
+  (await import('../../test/fakes/aiBudgetEdge')).quietEventsSinkModule()
+);
 
 vi.mock('../../data_layer/EventsRepository', () => ({
   EventsRepository: vi.fn().mockImplementation(function () {
@@ -56,11 +76,6 @@ vi.mock('../../data_layer/createAiCreditReaders', async () => {
   const fakes = await import('../../test/fakes/photoTermsAccount');
   return { createAiCreditReaders: () => fakes.fakeCreditReaders(account) };
 });
-
-vi.mock('../../lib/claude/aiSpendGuard', async (importActual) => ({
-  ...(await importActual<typeof import('../../lib/claude/aiSpendGuard')>()),
-  withAiBudget: (_subject: unknown, run: () => Promise<unknown>) => run(),
-}));
 
 const ONE_PIXEL_PNG_BASE64 =
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==';
@@ -274,6 +289,25 @@ describe('photo_to_deck for a throwaway-email account', () => {
       /^You've used all 5 free photos for this month\./
     );
     expect(results[0]).toMatchObject({ errorCode: 'monthly_photo_limit' });
+  });
+
+  it('makes no model call for a subscriber whose AI credits are spent', async () => {
+    account.boughtCredits = 250;
+    account.creditsSpent = 250;
+    const { client, results } = await connect({
+      locals: { subscriber: true },
+    });
+
+    const result = await callPhotoToDeck(client);
+
+    expect(result.content[0].text).toBe(new AiCreditsExhaustedError().message);
+    expect(results[0]).toMatchObject({
+      tool: 'photo_to_deck',
+      success: false,
+      errorCode: 'photo_failed',
+    });
+    expect(creditReaderUserIds(account)).toEqual([7]);
+    expect(anthropicCreate).not.toHaveBeenCalled();
   });
 
   it('reads the photo for an ordinary free account under the quota', async () => {

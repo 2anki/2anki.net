@@ -30,6 +30,8 @@ vi.mock('@anthropic-ai/sdk', async () => {
 vi.mock('./aiSpendGuard', async () => {
   const actual =
     await vi.importActual<typeof import('./aiSpendGuard')>('./aiSpendGuard');
+  assertAiBudgetSpy.mockImplementation(actual.assertAiBudget);
+  withAiBudgetSpy.mockImplementation(actual.withAiBudget);
   return {
     ...actual,
     assertAiBudget: assertAiBudgetSpy,
@@ -37,7 +39,37 @@ vi.mock('./aiSpendGuard', async () => {
   };
 });
 
+vi.mock('../../data_layer', async () =>
+  (await import('../../test/fakes/aiBudgetEdge')).unreachableDatabaseModule()
+);
+
+vi.mock('../../data_layer/createAiCreditReaders', async () =>
+  (await import('../../test/fakes/aiBudgetEdge')).fakeAiCreditReadersModule()
+);
+
+vi.mock('../../data_layer/createAnonymousPassCreditReaders', async () =>
+  (
+    await import('../../test/fakes/aiBudgetEdge')
+  ).fakeAnonymousPassCreditReadersModule()
+);
+
+vi.mock('../../data_layer/AiUsageMetricsRepository', async (importActual) =>
+  (await import('../../test/fakes/aiBudgetEdge')).quietAiUsageMetricsModule(
+    await importActual()
+  )
+);
+
+vi.mock('../../services/events/eventsSinkInstance', async () =>
+  (await import('../../test/fakes/aiBudgetEdge')).quietEventsSinkModule()
+);
+
 import { CHUNK_SIZE, generateDeckInfo } from './ClaudeService';
+import { AiCreditsExhaustedError } from './aiSpendGuard';
+import {
+  aiBudgetEdge,
+  resetAiBudgetEdge,
+  spendEveryCredit,
+} from '../../test/fakes/aiBudgetEdge';
 
 const PASS_SUBJECT = { userId: null, anonymousPassId: 7 };
 
@@ -58,12 +90,9 @@ describe('generateDeckInfo — anonymous pass metering (floor v1 top-up)', () =>
 
   beforeEach(() => {
     vi.clearAllMocks();
+    resetAiBudgetEdge();
     mockStreamFn.mockReturnValue(mockStream);
     mockStream.on.mockReturnThis();
-    assertAiBudgetSpy.mockResolvedValue(undefined);
-    withAiBudgetSpy.mockImplementation(
-      (_subject: unknown, run: () => Promise<unknown>) => run()
-    );
     let call = 0;
     mockStream.finalMessage.mockImplementation(async () =>
       deckResponse(2, `C${call++}`)
@@ -89,5 +118,25 @@ describe('generateDeckInfo — anonymous pass metering (floor v1 top-up)', () =>
     for (const [subject] of calls) {
       expect(subject).toEqual(PASS_SUBJECT);
     }
+  });
+
+  it('makes no Claude call once the pass has spent its credits', async () => {
+    spendEveryCredit();
+
+    await expect(
+      generateDeckInfo(
+        sixChunkHtml,
+        [],
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        { isPaying: true, comprehensive: true, anonymousPassId: 7 }
+      )
+    ).rejects.toBeInstanceOf(AiCreditsExhaustedError);
+    expect(aiBudgetEdge.readPassIds).toEqual(expect.arrayContaining([7]));
+    expect(mockStreamFn).not.toHaveBeenCalled();
+    expect(mockCreateFn).not.toHaveBeenCalled();
   });
 });
