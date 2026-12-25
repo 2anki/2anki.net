@@ -12,6 +12,7 @@ import RequireAuthentication from './middleware/RequireAuthentication';
 import { tellUploadOwner } from './middleware/tellUploadOwner';
 import RequirePayingJson from './middleware/RequirePayingJson';
 import { normalizeUploadFilenames } from './middleware/normalizeUploadFilenames';
+import { removeUploadsOnRefusal } from './middleware/removeUploadsOnRefusal';
 import UploadController from '../controllers/Upload/UploadController';
 import { SaveNativeDeckController } from '../controllers/Upload/SaveNativeDeckController';
 import { SaveNativeDeckUseCase } from '../usecases/uploads/SaveNativeDeckUseCase';
@@ -62,6 +63,8 @@ import { SampleUploadController } from '../controllers/Upload/SampleUploadContro
 import { ConvertSampleDeckUseCase } from '../usecases/uploads/ConvertSampleDeckUseCase';
 import { getAiBudgetStatus } from '../lib/claude/aiSpendGuard';
 import { PDF_UNLOCK_MAX_UPLOAD_BYTES } from '../lib/upload/uploadSizeLimits';
+
+const PDF_RETRY_UPLOAD_DIR = '/tmp';
 
 const UploadRouter = () => {
   const router = express.Router();
@@ -224,6 +227,7 @@ const UploadRouter = () => {
     '/api/upload/file',
     RequireAllowedOrigin,
     tellUploadOwner,
+    removeUploadsOnRefusal(process.env.UPLOAD_BASE),
     (req, res) => uploadController.file(req, res)
   );
 
@@ -446,9 +450,10 @@ const UploadRouter = () => {
     '/api/upload/retry-with-credential',
     RequireAllowedOrigin,
     tellUploadOwner,
+    removeUploadsOnRefusal(PDF_RETRY_UPLOAD_DIR),
     (req: express.Request, res: express.Response, next: express.NextFunction) =>
       multer({
-        dest: '/tmp',
+        dest: PDF_RETRY_UPLOAD_DIR,
         limits: {
           fileSize: PDF_UNLOCK_MAX_UPLOAD_BYTES,
           fieldSize: fieldSizeForPlan(res),
