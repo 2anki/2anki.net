@@ -7,6 +7,7 @@ import express from 'express';
 import { getRandomUUID } from '../../shared/helpers/getRandomUUID';
 import { UploadedFile } from '../storage/types';
 import { sanitizeForLog } from '../../lib/log/sanitizeForLog';
+import { redactLogText } from '../log/redactLogText';
 import { redactRequestBody } from './redactRequestBody';
 
 export function preserveFilesForDebugging(
@@ -30,7 +31,9 @@ export function preserveFilesForDebugging(
     );
 
     const timestamp = new Date().toISOString();
-    const errorMessage = `${timestamp} - ${err.name}: \n${err.message}\n${err.stack}`;
+    const errorMessage = redactLogText(
+      `${timestamp} - ${err.name}: \n${err.message}\n${err.stack}`
+    );
     console.info(errorMessage);
     fs.writeFileSync(`${debugDirectory}/error.txt`, errorMessage);
 

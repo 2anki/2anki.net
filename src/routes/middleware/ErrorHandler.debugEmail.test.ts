@@ -135,14 +135,15 @@ describe('ErrorHandler debug email', () => {
       )
     );
 
+    const readErrorFile = (name: string) => {
+      const file = path.join(debugBase, name, 'error.txt');
+      return fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : '';
+    };
     const created = fs
       .readdirSync(debugBase)
-      .filter((name) => !before.includes(name));
-    const saved = created
-      .map((name) =>
-        fs.readFileSync(path.join(debugBase, name, 'error.txt'), 'utf8')
-      )
-      .join('\n');
+      .filter((name) => !before.includes(name))
+      .filter((name) => readErrorFile(name).includes('write ECONNRESET'));
+    const saved = created.map(readErrorFile).join('\n');
     created.forEach((name) =>
       fs.rmSync(path.join(debugBase, name), { recursive: true, force: true })
     );
