@@ -374,7 +374,7 @@ describe('refuseOversizedWorkbookArchive with a part that declares size 0', () =
 
   it.each([
     ['a small part', 16, SHEETJS_FIRST_BUFFER],
-    ['a large part', 200 * KB, 2 * 200 * KB + SHEETJS_WINDOW],
+    ['a large part', 200 * KB, 2 * (200 * KB + SHEETJS_WINDOW)],
   ])(
     'charges %s the buffer SheetJS grows while inflating it',
     (_case, contentBytes, charge) => {

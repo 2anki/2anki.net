@@ -153,8 +153,9 @@ function inflate(data: Buffer, outputLimit: number): Inflation | null {
 
 // inflate() in SheetJS: an entry declaring a size gets a buffer of exactly
 // that size; one declaring 0, as entries whose sizes follow in a data
-// descriptor do, starts at 256 KB and doubles while keeping a 32 KB window
-// free, unless its stream is the two-byte empty stream SheetJS skips.
+// descriptor do, starts at 256 KB and doubles whenever less than a 32 KB
+// window is free, so it can end at twice the written bytes plus two windows,
+// unless its stream is the two-byte empty stream SheetJS skips.
 function sheetjsBufferFor(
   declaredSize: number,
   data: Buffer,
@@ -164,7 +165,7 @@ function sheetjsBufferFor(
   if (data[0] === 3 && (data[1] & 3) === 0) return 0;
   return Math.max(
     SHEETJS_FIRST_GROWING_BUFFER,
-    2 * inflated + SHEETJS_INFLATE_WINDOW
+    2 * (inflated + SHEETJS_INFLATE_WINDOW)
   );
 }
 
