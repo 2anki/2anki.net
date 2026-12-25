@@ -39,7 +39,9 @@ describe('DeleteInactiveUsersUseCase', () => {
   });
 
   function makeUseCase(deleter: IInactiveUserDeleter) {
-    return new DeleteInactiveUsersUseCase(repo, deleter, suppression);
+    return new DeleteInactiveUsersUseCase(repo, deleter, suppression, {
+      revokeForUser: vi.fn().mockResolvedValue(undefined),
+    });
   }
 
   describe('dry run', () => {
