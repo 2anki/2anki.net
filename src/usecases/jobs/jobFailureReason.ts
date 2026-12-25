@@ -221,6 +221,7 @@ export type JobFailureReasonCode =
   | 'no_highlights'
   | 'epub_too_large'
   | 'not_a_powerpoint'
+  | 'mindmap_unreadable'
   | 'image_only'
   | 'deck_too_large'
   | 'claude_parse_failed'
@@ -289,6 +290,9 @@ export function jobFailureReasonCode(error: unknown): JobFailureReasonCode {
   }
   if (hasName(error, 'NotAPowerPointFileError')) {
     return 'not_a_powerpoint';
+  }
+  if (hasName(error, MINDMAP_FILE_UNREADABLE)) {
+    return 'mindmap_unreadable';
   }
   if (
     hasName(error, 'ZipRecoveryTooLargeError') ||

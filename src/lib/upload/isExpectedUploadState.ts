@@ -1,5 +1,6 @@
 import { CONVERSION_TRUNCATED_MESSAGE } from '../../infrastracture/adapters/fileConversion/claudeFileConversion';
 import { isExpectedClientFault } from '../misc/isExpectedClientFault';
+import { MINDMAP_FILE_UNREADABLE } from '../parser/parsers/MindmapFileUnreadableError';
 import { isPdfFallbackChoiceSentinel } from '../pdf/pdfFallbackChoice';
 import { isPdfPasswordSentinel } from '../pdf/pdfPasswordSentinel';
 import { ZIP_TOO_LARGE_ERROR_NAMES } from '../zip/zipTooLargeErrors';
@@ -27,6 +28,7 @@ export const EXPECTED_ERROR_NAMES = new Set([
   'WordDocumentTooLongError',
   'HtmlTooLargeToParseError',
   'NotAPowerPointFileError',
+  MINDMAP_FILE_UNREADABLE,
 ]);
 
 export const EXPECTED_MESSAGE_PATTERNS = [
