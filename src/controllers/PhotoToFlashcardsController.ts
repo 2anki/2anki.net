@@ -23,6 +23,8 @@ import type { VisionMediaType } from '../lib/claude/countVisionTokens';
 import { buildContentDisposition } from '../lib/buildContentDisposition';
 import { detectFileMime } from '../lib/detectFileMime';
 import { isPaying } from '../lib/isPaying';
+import { clientSafeMessage } from '../lib/errors/internalFault';
+import { sanitizeForLog } from '../lib/log/sanitizeForLog';
 
 const ALLOWED_MEDIA_TYPES: VisionMediaType[] = [
   'image/jpeg',
@@ -167,6 +169,16 @@ function parseClientSurface(value: unknown): string {
   return PHOTO_CLIENT_SURFACE.get(value) ?? UNATTRIBUTED_SURFACE;
 }
 
+function refusalMessage(error: Error & { status?: number }): string {
+  const message = clientSafeMessage(error);
+  if (message !== error.message) {
+    console.error(
+      `[photo-to-deck] provider error hidden from client status=${String(error.status)}: ${sanitizeForLog(error.message)}`
+    );
+  }
+  return message;
+}
+
 export class PhotoToFlashcardsController {
   constructor(private readonly useCase: PhotoToFlashcardsUseCase) {}
 
@@ -263,20 +275,20 @@ export class PhotoToFlashcardsController {
         code?: string;
       };
       if (e.status === 403) {
-        res.status(403).json({ message: e.message });
+        res.status(403).json({ message: refusalMessage(e) });
         return;
       }
       if (e.status === 413) {
-        res.status(413).json({ message: e.message });
+        res.status(413).json({ message: refusalMessage(e) });
         return;
       }
       if (e.status === 422) {
-        res.status(422).json({ message: e.message, code: e.code });
+        res.status(422).json({ message: refusalMessage(e), code: e.code });
         return;
       }
       if (e.status === 429) {
         res.status(429).json({
-          message: e.message,
+          message: refusalMessage(e),
           code: e.code,
           used: e.used,
           limit: e.limit,

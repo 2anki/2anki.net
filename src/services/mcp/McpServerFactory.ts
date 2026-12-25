@@ -27,6 +27,7 @@ import {
 import { sanitizeForLog } from '../../lib/log/sanitizeForLog';
 import { connectorArmForOwner } from '../../lib/mcp/connectorLink';
 import { MAX_CREATE_DECK_CARDS } from './createDeckCardLimit';
+import { clientSafeMessage } from '../../lib/errors/internalFault';
 import {
   deckViewerToolMeta,
   registerDeckViewerResource,
@@ -416,7 +417,10 @@ export function buildMcpServer(context: McpRequestContext): McpServer {
     console.error(`[mcp] ${toolName} failed: ${sanitizeForLog(message)}`);
     return finish(
       toolName,
-      { content: [{ type: 'text', text: message }], isError: true },
+      {
+        content: [{ type: 'text', text: clientSafeMessage(error) }],
+        isError: true,
+      },
       false,
       errorCode,
       props
@@ -584,14 +588,17 @@ export function buildMcpServer(context: McpRequestContext): McpServer {
             'no_apkg_yet'
           );
         }
-        const message =
-          error instanceof Error ? error.message : 'Could not load the deck.';
+        const rawMessage =
+          error instanceof Error ? error.message : String(error);
         console.error(
-          `[mcp] get_deck_preview failed for ${sanitizeForLog(identifier)}: ${message}`
+          `[mcp] get_deck_preview failed for ${sanitizeForLog(identifier)}: ${sanitizeForLog(rawMessage)}`
         );
         return finish(
           'get_deck_preview',
-          errorResult(message, 'preview_failed'),
+          errorResult(
+            clientSafeMessage(error, 'Could not load the deck.'),
+            'preview_failed'
+          ),
           false,
           'preview_failed'
         );
@@ -974,12 +981,13 @@ export function buildMcpServer(context: McpRequestContext): McpServer {
             THROWAWAY_EMAIL_PHOTO_CODE
           );
         }
+        console.error(
+          `[mcp] photo_to_deck failed: ${sanitizeForLog(error instanceof Error ? error.message : String(error))}`
+        );
         return finish(
           'photo_to_deck',
           errorResult(
-            error instanceof Error
-              ? error.message
-              : 'Could not read cards from this photo.',
+            clientSafeMessage(error, 'Could not read cards from this photo.'),
             'photo_failed'
           ),
           false,
