@@ -198,3 +198,100 @@ describe('TagCardsUseCase', () => {
     expect(create).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('parseTagsResponse guard for malformed and wrong-shaped output', () => {
+  it.each([
+    ['empty string', ''],
+    ['truncated array', '[["geography","nor'],
+    ['prose around the array', 'Here: [["a"]]'],
+    ['unterminated fence', '```json\n[["a"'],
+  ])('returns empty lists for malformed JSON: %s', (_name, text) => {
+    expect(parseTagsResponse(text, 2)).toEqual([[], []]);
+  });
+
+  it.each([
+    ['object', '{"tags":[["a"]]}'],
+    ['object keyed by index', '{"0":["a"],"1":["b"]}'],
+    ['null', 'null'],
+    ['number', '42'],
+    ['string', '"geography"'],
+    ['boolean', 'true'],
+  ])('returns empty lists when the top level is a %s', (_name, text) => {
+    expect(parseTagsResponse(text, 2)).toEqual([[], []]);
+  });
+
+  it.each([
+    ['strings instead of arrays', '["geography","math"]'],
+    ['objects instead of arrays', '[{"tags":["a"]},{"tags":["b"]}]'],
+    ['nulls', '[null,null]'],
+    ['numbers', '[1,2]'],
+  ])('returns empty lists when each entry is %s', (_name, text) => {
+    expect(parseTagsResponse(text, 2)).toEqual([[], []]);
+  });
+
+  it.each([
+    ['numbers', '[[1,2,3]]', []],
+    ['null and booleans', '[[null,true,false]]', []],
+    ['nested arrays and objects', '[[["a"],{"a":"b"}]]', []],
+    ['mixed with a valid string', '[[1,null,"valid",{}]]', ['valid']],
+  ])('drops non-string tags: %s', (_name, text, expected) => {
+    expect(parseTagsResponse(text, 1)).toEqual([expected]);
+  });
+
+  it('applies the fallback per entry and keeps valid neighbours', () => {
+    expect(parseTagsResponse('[["a"],"bad",["b"]]', 3)).toEqual([
+      ['a'],
+      [],
+      ['b'],
+    ]);
+  });
+
+  it('ignores entries beyond expectedLength', () => {
+    expect(parseTagsResponse('[["a"],["b"],["c"]]', 2)).toEqual([['a'], ['b']]);
+  });
+
+  it('returns an empty result when expectedLength is zero', () => {
+    expect(parseTagsResponse('not json', 0)).toEqual([]);
+  });
+});
+
+describe('TagCardsUseCase with bad model output', () => {
+  function makeAnthropic(text: string) {
+    return {
+      messages: {
+        create: vi.fn().mockResolvedValue({
+          content: [{ type: 'text', text }],
+          usage: { input_tokens: 5, output_tokens: 5 },
+        }),
+      },
+    } as unknown as ConstructorParameters<typeof TagCardsUseCase>[0];
+  }
+
+  const cards = [
+    { front: 'q1', back: 'a1' },
+    { front: 'q2', back: 'a2' },
+  ];
+
+  it.each([
+    ['malformed JSON', 'sorry, I cannot do that'],
+    ['an object', '{"tags":[["a"],["b"]]}'],
+    ['an array of strings', '["a","b"]'],
+  ])('returns empty tags per card for %s', async (_name, text) => {
+    const useCase = new TagCardsUseCase(makeAnthropic(text));
+    const result = await useCase.execute({ cards });
+    expect(result).toEqual({ tags: [[], []] });
+  });
+
+  it('returns empty tags when the response has no text block', async () => {
+    const anthropic = {
+      messages: {
+        create: vi.fn().mockResolvedValue({
+          content: [{ type: 'tool_use', id: 't', name: 'n', input: {} }],
+          usage: { input_tokens: 5, output_tokens: 5 },
+        }),
+      },
+    } as unknown as ConstructorParameters<typeof TagCardsUseCase>[0];
+    const result = await new TagCardsUseCase(anthropic).execute({ cards });
+    expect(result).toEqual({ tags: [[], []] });
+  });
+});
