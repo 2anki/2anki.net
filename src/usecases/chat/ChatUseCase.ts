@@ -552,7 +552,7 @@ export class ChatUseCase {
     const attachments = input.attachments ?? [];
 
     return withAiBudget(user.owner, async () => {
-      let conversationId: number;
+      let existingConversationId: number | null = null;
       if (input.conversationId != null) {
         const existing = await this.conversationsRepo.findForUser({
           userId: user.owner,
@@ -561,16 +561,20 @@ export class ChatUseCase {
         if (existing == null) {
           throw new ChatConversationNotFoundError();
         }
-        conversationId = existing.id;
-      } else {
-        conversationId = await this.conversationsRepo.create({
-          userId: user.owner,
-          title: buildAutoTitle(content),
-        });
+        existingConversationId = existing.id;
       }
 
       const attachmentBlocks = buildAttachmentBlocks(attachments);
-      const extractedText = await extractAttachmentText(attachments);
+      const extractedText = await extractAttachmentText(
+        attachments,
+        user.owner
+      );
+      const conversationId =
+        existingConversationId ??
+        (await this.conversationsRepo.create({
+          userId: user.owner,
+          title: buildAutoTitle(content),
+        }));
       const attachmentTextBlock = buildAttachmentTextBlock(extractedText);
       const promptText =
         attachmentTextBlock.length > 0

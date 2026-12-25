@@ -58,6 +58,7 @@
     "totalSize": "To razem {{size}}. Wiadomość może przenieść do 25 MB we wszystkich plikach.",
     "send": "Nie udało się wysłać tej wiadomości. Spróbuj ponownie.",
     "conversationGone": "Ta rozmowa zniknęła. Zacznij nową.",
+    "attachmentUnreadable": "Nie udało się odczytać załączonego pliku Word. Spróbuj ponownie albo załącz go jako PDF.",
     "rebuild": "Nie udało się przebudować Twoich kart. Spróbuj ponownie.",
     "regenerateAttachments": "Ponowne generowanie nie może użyć załączonych plików: załączniki są przechowywane przez 90 dni. Załącz plik ponownie i wyślij nową wiadomość.",
     "addTags": "Nie udało się dodać tagów. Spróbuj ponownie.",

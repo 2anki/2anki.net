@@ -66,6 +66,21 @@ describe('formatMemoryUsageLine', () => {
       '[memory] rss_mb=1200 heap_total_mb=300 heap_used_mb=250 external_mb=700 array_buffers_mb=650 pool_threads=4 pool_queue=5 pool_utilization=1 pool_busy_background=3 pool_queue_interactive=2'
     );
   });
+
+  it('adds the running chat Word tasks so their child shows beside the upload ones', () => {
+    expect(
+      formatMemoryUsageLine(memory, {
+        queueSize: 0,
+        threads: 6,
+        utilization: 0.5,
+        busyBackground: 1,
+        busyChatDocx: 1,
+        queuedInteractive: 0,
+      })
+    ).toBe(
+      '[memory] rss_mb=1200 heap_total_mb=300 heap_used_mb=250 external_mb=700 array_buffers_mb=650 pool_threads=6 pool_queue=0 pool_utilization=0.5 pool_busy_background=1 pool_busy_chat_docx=1 pool_queue_interactive=0'
+    );
+  });
 });
 
 describe('scheduleMemoryUsageLog', () => {

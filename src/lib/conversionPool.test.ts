@@ -5,11 +5,16 @@ import {
   resetConversionPoolForTesting,
   runConversion,
   runUploadGeneration,
+  runDocxToHtml,
+  CHAT_DOCX_RUN_LIMIT_MS,
   POOL_CLOSE_TIMEOUT_MS,
   MAX_OLD_GENERATION_SIZE_MB,
   type ConversionWorkerRequest,
 } from './conversionPool';
-import { ConversionProcessPool } from './conversionProcessPool';
+import {
+  CHAT_DOCX_QUEUE_WAIT_LIMIT_MS,
+  ConversionProcessPool,
+} from './conversionProcessPool';
 import type { UploadGenerationTask } from '../usecases/uploads/uploadGenerationTypes';
 import { WORKER_TERMINATION_MESSAGE } from './workerTermination';
 
@@ -100,6 +105,55 @@ describe('conversion pool public API', () => {
       } as unknown as UploadGenerationTask);
       expect(runTask).toHaveBeenCalledTimes(1);
       expect(runTask.mock.calls[0][2]).toBeUndefined();
+    } finally {
+      vi.restoreAllMocks();
+    }
+  });
+
+  it('runs a chat Word conversion in the chat lane of its owner under its own limits', async () => {
+    vi.spyOn(ConversionProcessPool.prototype, 'start').mockImplementation(
+      () => undefined
+    );
+    const runTask = vi
+      .spyOn(ConversionProcessPool.prototype, 'runTask')
+      .mockResolvedValue('<p>converted</p>');
+    const data = Buffer.from('word bytes');
+    try {
+      await expect(runDocxToHtml(data, 7, 1_000)).resolves.toBe(
+        '<p>converted</p>'
+      );
+      expect(CHAT_DOCX_RUN_LIMIT_MS).toBe(30_000);
+      expect(CHAT_DOCX_QUEUE_WAIT_LIMIT_MS).toBeGreaterThan(
+        CHAT_DOCX_RUN_LIMIT_MS
+      );
+      expect(runTask.mock.calls).toEqual([
+        [
+          {
+            type: 'docx-html',
+            data,
+            maxHtmlChars: 1_000,
+          },
+          undefined,
+          { kind: 'chat-docx', owner: '7' },
+          CHAT_DOCX_RUN_LIMIT_MS,
+        ],
+      ]);
+    } finally {
+      vi.restoreAllMocks();
+    }
+  });
+
+  it('rejects a chat Word conversion whose child answers with something other than HTML text', async () => {
+    vi.spyOn(ConversionProcessPool.prototype, 'start').mockImplementation(
+      () => undefined
+    );
+    vi.spyOn(ConversionProcessPool.prototype, 'runTask').mockResolvedValue({
+      not: 'html',
+    });
+    try {
+      await expect(
+        runDocxToHtml(Buffer.from('word bytes'), 7, 1_000)
+      ).rejects.toThrow(TypeError);
     } finally {
       vi.restoreAllMocks();
     }

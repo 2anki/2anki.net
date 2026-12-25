@@ -28,7 +28,12 @@ export interface SerializedTaskError {
 // whatever the child returns. Only the child runtime reads the discriminant.
 export type ConversionChildTaskPayload =
   | { type: 'conversion'; request: ConversionWorkerRequest }
-  | { type: 'upload'; task: UploadGenerationTask };
+  | { type: 'upload'; task: UploadGenerationTask }
+  | {
+      type: 'docx-html';
+      data: Buffer;
+      maxHtmlChars: number;
+    };
 
 export interface NotionHoldMessage {
   kind: 'notion-hold';
@@ -54,6 +59,12 @@ export type ChildToParentMessage =
   | { kind: 'heartbeat'; memory: ChildMemorySample }
   | NotionHoldMessage;
 
+export const MAX_SERIALIZED_ERROR_MESSAGE_CHARS = 1_000;
+
+function cappedMessage(message: string): string {
+  return message.slice(0, MAX_SERIALIZED_ERROR_MESSAGE_CHARS);
+}
+
 export function serializeTaskError(err: unknown): SerializedTaskError {
   if (err instanceof Error) {
     const withCode = err as Error & {
@@ -61,14 +72,14 @@ export function serializeTaskError(err: unknown): SerializedTaskError {
       sourceFormat?: unknown;
     };
     return {
-      message: err.message,
+      message: cappedMessage(err.message),
       name: err.name,
       code: typeof withCode.code === 'string' ? withCode.code : undefined,
       sourceFormat:
         withCode.sourceFormat === 'markdown' ? 'markdown' : undefined,
     };
   }
-  return { message: String(err) };
+  return { message: cappedMessage(String(err)) };
 }
 
 export function rebuildTaskError(error: SerializedTaskError): Error {

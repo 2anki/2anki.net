@@ -2,7 +2,6 @@ import { inflateZipEntriesCapped } from '../../lib/zip/inflateZipEntryCapped';
 import * as cheerio from 'cheerio';
 
 import type { ChatAttachment } from './buildAttachmentBlocks';
-import { convertDocxToHTML } from '../../infrastracture/adapters/fileConversion/convertDocxToHTML';
 import {
   isHiddenFileOrDirectory,
   isHTMLFile,
@@ -10,6 +9,17 @@ import {
 } from '../../lib/storage/checks';
 import { MAX_ARCHIVE_ENTRIES } from '../../lib/zip/zipLimits';
 import { walkZipDirectory } from '../../lib/zip/walkZipDirectory';
+import {
+  MAX_REQUEST_PARSE_CHARS,
+  MAX_ZIP_ENTRY_PARSE_CHARS,
+} from './chatAttachmentLimits';
+import { runDocxToHtml } from '../../lib/conversionPool';
+import {
+  isConversionChildCrashedError,
+  isConversionQueueRefusedError,
+  isConversionTimedOutError,
+  isWorkerTerminationError,
+} from '../../lib/workerTermination';
 
 export const ZIP_MIME = 'application/zip';
 export const DOCX_MIME =
@@ -33,8 +43,10 @@ export const MAX_TEXT_TOTAL = 200_000;
 // zip in a request: a zip is charged for the HTML and Markdown entries it
 // reads.
 export const MAX_REQUEST_INFLATED_BYTES = 16 * 1024 * 1024;
-export const MAX_ZIP_ENTRY_PARSE_CHARS = 512 * 1024;
-export const MAX_REQUEST_PARSE_CHARS = 4 * MAX_ZIP_ENTRY_PARSE_CHARS;
+export {
+  MAX_ZIP_ENTRY_PARSE_CHARS,
+  MAX_REQUEST_PARSE_CHARS,
+} from './chatAttachmentLimits';
 const TRUNCATION_MARKER = '\n[…truncated]';
 
 export interface ExtractedAttachmentText {
@@ -58,6 +70,10 @@ class ParseBudget {
 
   get spent(): boolean {
     return this.remaining <= 0;
+  }
+
+  get left(): number {
+    return Math.max(0, this.remaining);
   }
 
   takePrefix(text: string, maxChars: number): string {
@@ -212,15 +228,50 @@ function extractZipText(data: Buffer, budgets: RequestBudgets): string {
   return parts.join('\n\n').trim();
 }
 
+export class ChatAttachmentUnreadableError extends Error {
+  constructor() {
+    super('A chat attachment could not be read');
+    this.name = 'ChatAttachmentUnreadableError';
+  }
+}
+
+function conversionFailureReason(err: unknown): string {
+  if (isConversionChildCrashedError(err)) return 'crashed';
+  if (isConversionTimedOutError(err)) return 'timed_out';
+  if (isConversionQueueRefusedError(err)) return err.reason;
+  return 'failed';
+}
+
+async function extractDocxText(
+  data: Buffer,
+  owner: number,
+  budget: ParseBudget
+): Promise<string> {
+  if (budget.spent) return '';
+  let html: string;
+  try {
+    html = await runDocxToHtml(data, owner, budget.left);
+  } catch (err) {
+    if (isWorkerTerminationError(err)) throw err;
+    console.warn(
+      '[chat] could not read a docx attachment in the conversion child',
+      { reason: conversionFailureReason(err) }
+    );
+    throw new ChatAttachmentUnreadableError();
+  }
+  return htmlToText(budget.takePrefix(html, MAX_REQUEST_PARSE_CHARS));
+}
+
 async function extractOne(
   attachment: ChatAttachment,
-  budgets: RequestBudgets
+  budgets: RequestBudgets,
+  owner: number
 ): Promise<string> {
   switch (attachment.mimeType) {
     case ZIP_MIME:
       return extractZipText(attachment.data, budgets);
     case DOCX_MIME:
-      return htmlToText(await convertDocxToHTML(attachment.data));
+      return extractDocxText(attachment.data, owner, budgets.parse);
     case MARKDOWN_MIME:
     case PLAIN_TEXT_MIME:
       return attachment.data.toString('utf8');
@@ -235,7 +286,8 @@ function capText(text: string, max: number): string {
 }
 
 export async function extractAttachmentText(
-  attachments: ChatAttachment[]
+  attachments: ChatAttachment[],
+  owner: number
 ): Promise<ExtractedAttachmentText[]> {
   const out: ExtractedAttachmentText[] = [];
   let totalBudget = MAX_TEXT_TOTAL;
@@ -248,7 +300,7 @@ export async function extractAttachmentText(
     if (!isTextExtractableMime(attachment.mimeType)) continue;
     if (totalBudget <= 0) break;
 
-    const raw = (await extractOne(attachment, budgets)).trim();
+    const raw = (await extractOne(attachment, budgets, owner)).trim();
     if (raw.length === 0) continue;
 
     const perFileCap = Math.min(MAX_TEXT_PER_FILE, totalBudget);

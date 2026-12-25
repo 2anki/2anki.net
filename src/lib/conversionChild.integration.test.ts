@@ -7,6 +7,8 @@ import {
   ForkFn,
   PooledChild,
   ProcessPoolDeps,
+  buildChildEnv,
+  resolveConversionChildEntry,
 } from './conversionProcessPool';
 import {
   ConversionChildCrashedError,
@@ -14,6 +16,18 @@ import {
   isConversionOutOfMemoryError,
 } from './workerTermination';
 import { NotionTokenCooldowns } from '../services/NotionService/helpers/notionTokenCooldown';
+import { CHAT_DOCX_RUN_LIMIT_MS } from './conversionPool';
+import {
+  TEXT_AFTER_THE_PICTURE,
+  wordDocumentWithPicture,
+} from '../test/fakes/wordDocumentWithPicture';
+import {
+  wordDocumentInflatingPastItsDeclaredSize,
+  wordDocumentWithEntryNamed,
+  wordDocumentWithText,
+} from '../test/fakes/chatWordDocuments';
+import { MAX_REQUEST_PARSE_CHARS } from '../usecases/chat/chatAttachmentLimits';
+import { MAX_DOCX_DECLARED_INFLATED_BYTES } from '../infrastracture/adapters/fileConversion/docxArchiveLimits';
 
 vi.setConfig({ testTimeout: 60_000 });
 
@@ -251,5 +265,103 @@ describe('Notion 429 holds across conversion children (real fork)', () => {
     const answers = await remainingInEachChild('untouched-token');
 
     expect(answers.map((answer) => answer.remainingMs)).toEqual([0, 0]);
+  });
+});
+
+describe('chat Word conversion in the real conversion child entry', () => {
+  const MB = 1024 * 1024;
+  const chatLane = { kind: 'chat-docx' as const, owner: 'owner-a' };
+  const entry = resolveConversionChildEntry(
+    path.join(__dirname, 'conversionPool.ts')
+  );
+  const realChildEntry = {
+    childModulePath: entry.filename,
+    childExecArgv: entry.execArgv,
+    childEnv: buildChildEnv(process.env),
+  };
+  const pool = makeRealPool(1, [], realChildEntry);
+  const tightHeadroomPool = makeRealPool(1, [], {
+    ...realChildEntry,
+    chatDocxRssHeadroomBytes: 64 * MB,
+  });
+
+  const convertIn = (
+    target: ConversionProcessPool,
+    data: Buffer,
+    runLimitMs = CHAT_DOCX_RUN_LIMIT_MS
+  ) =>
+    target.runTask(
+      {
+        type: 'docx-html',
+        data,
+        maxHtmlChars: MAX_REQUEST_PARSE_CHARS,
+      },
+      undefined,
+      chatLane,
+      runLimitMs
+    );
+
+  const convert = (data: Buffer) => convertIn(pool, data);
+
+  beforeAll(() => {
+    pool.start();
+    tightHeadroomPool.start();
+  });
+  afterAll(() =>
+    Promise.all([pool.shutdown(5_000), tightHeadroomPool.shutdown(5_000)])
+  );
+
+  it('answers the HTML of a Word document from the child the pool forks in production', async () => {
+    const html = await convert(wordDocumentWithPicture(1024 * 1024));
+
+    expect(html).toBe(`<p><img src="" /></p><p>${TEXT_AFTER_THE_PICTURE}</p>`);
+  });
+
+  it('reads a Word document that holds an entry named __proto__', async () => {
+    const html = await convert(
+      wordDocumentWithEntryNamed('__proto__', 'Text beside the odd entry')
+    );
+
+    expect(html).toBe('<p>Text beside the odd entry</p>');
+  });
+
+  it('kills the child from the parent when a Word body inflates past its headroom', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const bomb = wordDocumentInflatingPastItsDeclaredSize(256 * MB);
+    expect(bomb.length).toBeLessThan(2 * MB);
+
+    await expect(convertIn(tightHeadroomPool, bomb)).rejects.toBeInstanceOf(
+      ConversionChildCrashedError
+    );
+  });
+
+  it('converts the next Word document in a fresh child after the parent killed the last one', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const stillInflating = wordDocumentInflatingPastItsDeclaredSize(256 * MB);
+
+    await expect(convertIn(pool, stillInflating, 50)).rejects.toBeInstanceOf(
+      ConversionTimedOutError
+    );
+
+    await expect(convert(wordDocumentWithText('Kinetics notes'))).resolves.toBe(
+      '<p>Kinetics notes</p>'
+    );
+  });
+
+  it('refuses a Word document that declares more text than the ceiling before inflating it', async () => {
+    const declaresTooMuch = wordDocumentInflatingPastItsDeclaredSize(
+      1024,
+      MAX_DOCX_DECLARED_INFLATED_BYTES + 1
+    );
+
+    await expect(convert(declaresTooMuch)).rejects.toThrow(/^docx_too_large: /);
+  });
+
+  it('sends back no more HTML than the request parse cap', async () => {
+    const html = await convert(
+      wordDocumentWithText('b'.repeat(MAX_REQUEST_PARSE_CHARS + 1_000))
+    );
+
+    expect(html).toHaveLength(MAX_REQUEST_PARSE_CHARS);
   });
 });

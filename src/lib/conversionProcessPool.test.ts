@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 import { vi } from 'vitest';
+import { execFileSync } from 'node:child_process';
 import { EventEmitter } from 'node:events';
 import {
   ConversionProcessPool,
@@ -9,8 +10,12 @@ import {
   PooledChild,
   ProcessPoolDeps,
   buildChildEnv,
+  CHAT_DOCX_QUEUE_WAIT_LIMIT_MS,
   resolveConversionChildEntry,
   UPLOAD_RUN_LIMIT_MS,
+  defaultRssReader,
+  readProcRss,
+  readPsRss,
 } from './conversionProcessPool';
 import {
   ChildMemorySample,
@@ -19,7 +24,9 @@ import {
 } from './conversionChildProtocol';
 import {
   ConversionChildCrashedError,
+  ConversionQueueRefusedError,
   ConversionTimedOutError,
+  isWorkerTerminationError,
 } from './workerTermination';
 import { NotionTokenCooldowns } from '../services/NotionService/helpers/notionTokenCooldown';
 
@@ -86,6 +93,7 @@ class FakeChild extends EventEmitter {
 interface FakeTimer {
   id: number;
   cb: () => void;
+  ms: number;
 }
 
 function makeTimers() {
@@ -93,8 +101,8 @@ function makeTimers() {
   const intervals: FakeTimer[] = [];
   let nextId = 1;
   const api = {
-    setTimeoutFn: (cb: () => void) => {
-      const handle = { id: nextId++, cb };
+    setTimeoutFn: (cb: () => void, ms: number) => {
+      const handle = { id: nextId++, cb, ms };
       timeouts.push(handle);
       return handle;
     },
@@ -102,8 +110,8 @@ function makeTimers() {
       const i = timeouts.indexOf(handle as FakeTimer);
       if (i >= 0) timeouts.splice(i, 1);
     },
-    setIntervalFn: (cb: () => void) => {
-      const handle = { id: nextId++, cb };
+    setIntervalFn: (cb: () => void, ms: number) => {
+      const handle = { id: nextId++, cb, ms };
       intervals.push(handle);
       return handle;
     },
@@ -118,9 +126,16 @@ function makeTimers() {
       const due = timeouts.splice(0);
       due.forEach((t) => t.cb());
     },
+    fireTimeoutsOf: (ms: number) => {
+      const due = timeouts.filter((t) => t.ms === ms);
+      due.forEach((t) => timeouts.splice(timeouts.indexOf(t), 1));
+      due.forEach((t) => t.cb());
+    },
     tickIntervals: () => {
       [...intervals].forEach((t) => t.cb());
     },
+    timeoutMs: () => timeouts.map((t) => t.ms),
+    intervalMs: () => intervals.map((t) => t.ms),
   };
 }
 
@@ -874,6 +889,602 @@ describe('ConversionProcessPool upload run limit', () => {
   });
 });
 
+describe('ConversionProcessPool run limit of its own for one task', () => {
+  const OWN_LIMIT_MS = 30_000;
+
+  function clockedPool(maxChildren = 1) {
+    const clock = { at: 1_000 };
+    const ctx = makePool({ maxChildren, now: () => clock.at });
+    ctx.pool.start();
+    return { ...ctx, clock };
+  }
+
+  it('kills the process group of a task that has run for its own limit and fails it as timed out', async () => {
+    const { pool, created, timers, warns, killGroupFn, clock } = clockedPool();
+    const failure = pool
+      .runTask('chat-1', undefined, undefined, OWN_LIMIT_MS)
+      .catch((error: unknown) => error);
+    created[0].ready();
+
+    clock.at += OWN_LIMIT_MS;
+    timers.tickIntervals();
+
+    const error = await failure;
+    expect(error).toBeInstanceOf(ConversionTimedOutError);
+    expect(killGroupFn).toHaveBeenCalledWith(created[0].pid, 'SIGKILL');
+    expect(warns).toEqual([
+      `[conversion-pool] run-limit pid=${created[0].pid} lane=upload run_ms=30000 limit_ms=30000, killing it`,
+    ]);
+  });
+
+  it('leaves a task running just under its own limit', () => {
+    const { pool, created, timers, killGroupFn, clock } = clockedPool();
+    pool.runTask('chat-1', undefined, undefined, OWN_LIMIT_MS);
+    created[0].ready();
+
+    clock.at += OWN_LIMIT_MS - 1;
+    timers.tickIntervals();
+
+    expect(killGroupFn).not.toHaveBeenCalled();
+    expect(pool.describe().uploadRuns).toHaveLength(1);
+  });
+
+  it('keeps the 14-minute limit for an upload running beside a task with its own limit', async () => {
+    const { pool, created, timers, killGroupFn, clock } = clockedPool(2);
+    const upload = pool.runTask('upload-1').catch((error: unknown) => error);
+    pool.runTask('chat-1', undefined, undefined, OWN_LIMIT_MS).catch(() => {});
+    created[0].ready();
+    created[1].ready();
+
+    clock.at += OWN_LIMIT_MS;
+    timers.tickIntervals();
+
+    expect(killGroupFn.mock.calls).toEqual([[created[1].pid, 'SIGKILL']]);
+    expect(pool.describe().uploadRuns).toHaveLength(1);
+
+    clock.at += UPLOAD_RUN_LIMIT_MS - OWN_LIMIT_MS - 1;
+    timers.tickIntervals();
+    expect(killGroupFn).toHaveBeenCalledTimes(1);
+
+    clock.at += 1;
+    timers.tickIntervals();
+    expect(await upload).toBeInstanceOf(ConversionTimedOutError);
+    expect(killGroupFn).toHaveBeenLastCalledWith(created[0].pid, 'SIGKILL');
+  });
+
+  it('fails a task with its own limit that waited that long in the queue, without killing a child', async () => {
+    const { pool, created, timers, warns, killGroupFn, clock } = clockedPool();
+    pool.runTask('upload-1');
+    const queued = pool
+      .runTask('chat-1', undefined, undefined, OWN_LIMIT_MS)
+      .catch((error: unknown) => error);
+    created[0].ready();
+
+    clock.at += OWN_LIMIT_MS;
+    timers.tickIntervals();
+
+    expect(await queued).toMatchObject(
+      new ConversionQueueRefusedError('queue_wait', OWN_LIMIT_MS)
+    );
+    expect(killGroupFn).not.toHaveBeenCalled();
+    expect(pool.describe()).toMatchObject({ queueSize: 0 });
+    expect(pool.describe().uploadRuns).toHaveLength(1);
+    expect(warns).toEqual([
+      '[conversion-pool] queue-wait lane=upload wait_ms=30000 limit_ms=30000, refused before it ran',
+    ]);
+  });
+
+  it('leaves a queued upload without a limit of its own waiting', () => {
+    const { pool, created, timers, clock } = clockedPool();
+    pool.runTask('upload-1');
+    pool.runTask('upload-2');
+    created[0].ready();
+
+    clock.at += UPLOAD_RUN_LIMIT_MS - 1;
+    timers.tickIntervals();
+
+    expect(pool.describe()).toMatchObject({ queueSize: 1 });
+  });
+});
+
+describe('ConversionProcessPool chat Word slot', () => {
+  const MB = 1024 * 1024;
+
+  const tasksSentTo = (child: FakeChild) =>
+    child.sent
+      .filter((m) => m.kind === 'task')
+      .map((m) => (m as { taskId: number }).taskId);
+
+  const childOf = (children: FakeChild[], taskId: number) =>
+    children.find((child) => tasksSentTo(child).includes(taskId));
+
+  const dispatchedIds = (children: FakeChild[]) =>
+    children.flatMap(tasksSentTo).sort((a, b) => a - b);
+
+  const chatDocx = (owner: string) => ({
+    kind: 'chat-docx' as const,
+    owner,
+  });
+
+  const background = (owner: string) => ({
+    kind: 'background' as const,
+    owner,
+  });
+
+  const readyAll = (children: FakeChild[]) =>
+    children.forEach((child) => child.ready());
+
+  const chatPool = (overrides: Partial<ProcessPoolDeps> = {}) =>
+    makePool({ readChildRss: () => 200 * MB, ...overrides });
+
+  const clockedChatPool = (overrides: Partial<ProcessPoolDeps> = {}) => {
+    const clock = { at: 1_000 };
+    const ctx = chatPool({ now: () => clock.at, ...overrides });
+    ctx.pool.start();
+    return { ...ctx, clock };
+  };
+
+  const lastOf = (children: FakeChild[]) => children[children.length - 1];
+
+  const finishChatTask = (children: FakeChild[], taskId: number) => {
+    const child = childOf(children, taskId)!;
+    child.result(taskId, '<p>done</p>');
+    child.crash(0);
+    lastOf(children).ready();
+  };
+
+  it('dispatches every upload to the shared children while a chat Word task runs', () => {
+    const { pool, created } = chatPool({ maxChildren: 6 });
+    pool.start();
+    pool.runTask('chat-a', undefined, chatDocx('a'));
+    for (let n = 1; n <= 6; n += 1) pool.runTask(`upload-${n}`);
+    readyAll(created);
+
+    expect(created).toHaveLength(7);
+    expect(dispatchedIds(created)).toEqual([1, 2, 3, 4, 5, 6, 7]);
+    expect(pool.describe()).toMatchObject({
+      queueSize: 0,
+      queuedInteractive: 0,
+      busyChatDocx: 1,
+    });
+  });
+
+  it('never queues an upload behind a chat Word task on a pool of one child', () => {
+    const { pool, created } = chatPool({ maxChildren: 1 });
+    pool.start();
+    pool.runTask('chat-a', undefined, chatDocx('a'));
+    pool.runTask('upload');
+    readyAll(created);
+
+    expect(dispatchedIds(created)).toEqual([1, 2]);
+    expect(childOf(created, 1)).not.toBe(childOf(created, 2));
+    expect(pool.describe()).toMatchObject({ queuedInteractive: 0 });
+  });
+
+  it('leaves the only warm child to the upload that queued after a chat Word task', () => {
+    const { pool, created } = chatPool({ maxChildren: 2 });
+    pool.start();
+    const warm = created[0];
+    warm.ready();
+
+    pool.runTask('chat-a', undefined, chatDocx('a'));
+    pool.runTask('upload');
+
+    expect(tasksSentTo(warm)).toEqual([2]);
+    expect(created).toHaveLength(2);
+    created[1].ready();
+    expect(tasksSentTo(created[1])).toEqual([1]);
+  });
+
+  it('runs a chat Word task at once while one owner fills every shared child with background work', () => {
+    const { pool, created } = chatPool({ maxChildren: 1 });
+    pool.start();
+    for (let n = 1; n <= 4; n += 1) {
+      pool.runTask(`notion-${n}`, undefined, background('a'));
+    }
+    pool.runTask('chat-b', undefined, chatDocx('b'));
+    readyAll(created);
+
+    expect(childOf(created, 5)).toBeDefined();
+    expect(pool.describe()).toMatchObject({ busyBackground: 1 });
+  });
+
+  it('never hands the chat Word child a background task', async () => {
+    const { pool, created } = chatPool({ maxChildren: 2 });
+    pool.start();
+    const chat = pool.runTask('chat-a', undefined, chatDocx('a'));
+    pool.runTask('notion-1', undefined, background('a'));
+    pool.runTask('notion-2', undefined, background('a'));
+    readyAll(created);
+    const chatChild = childOf(created, 1)!;
+
+    chatChild.result(1, '<p>done</p>');
+    await chat;
+
+    expect(tasksSentTo(chatChild)).toEqual([1]);
+    expect(chatChild.sentKinds()).toEqual(['task', 'retire']);
+  });
+
+  it('gives an upload a shared child while a chat Word task runs', () => {
+    const { pool, created } = chatPool({ maxChildren: 2 });
+    pool.start();
+    pool.runTask('chat-a', undefined, chatDocx('a'));
+    readyAll(created);
+
+    pool.runTask('upload');
+
+    expect(childOf(created, 2)).toBe(created[0]);
+  });
+
+  it('runs one chat Word task at a time across every owner', () => {
+    const { pool, created } = chatPool({ maxChildren: 4 });
+    pool.start();
+    pool.runTask('chat-a', undefined, chatDocx('a'));
+    pool.runTask('chat-b', undefined, chatDocx('b'));
+    readyAll(created);
+
+    expect(dispatchedIds(created)).toEqual([1]);
+    expect(pool.describe()).toMatchObject({ queueSize: 1, busyChatDocx: 1 });
+  });
+
+  it('starts the next chat Word task in a fresh child once the last one has exited', async () => {
+    const { pool, created } = chatPool({ maxChildren: 2 });
+    pool.start();
+    const first = pool.runTask('chat-a', undefined, chatDocx('a'));
+    pool.runTask('chat-b', undefined, chatDocx('b'));
+    readyAll(created);
+    const firstChild = childOf(created, 1)!;
+
+    firstChild.result(1, '<p>one</p>');
+    await first;
+    expect(created).toHaveLength(2);
+
+    firstChild.crash(0);
+    expect(created).toHaveLength(3);
+    created[2].ready();
+    expect(tasksSentTo(created[2])).toEqual([2]);
+  });
+
+  it('runs the queued chat Word task of another owner before a second one of the same owner', async () => {
+    const { pool, created } = chatPool({ maxChildren: 2 });
+    pool.start();
+    const first = pool.runTask('chat-a-1', undefined, chatDocx('a'));
+    pool.runTask('chat-a-2', undefined, chatDocx('a'));
+    pool.runTask('chat-b-1', undefined, chatDocx('b'));
+    readyAll(created);
+    const firstChild = childOf(created, 1)!;
+
+    firstChild.result(1, '<p>one</p>');
+    await first;
+    firstChild.crash(0);
+    created[2].ready();
+
+    expect(tasksSentTo(created[2])).toEqual([3]);
+  });
+
+  it('serves the owner served longest ago next, not only an owner other than the last', () => {
+    const { pool, created } = chatPool({ maxChildren: 1 });
+    pool.start();
+    pool.runTask('chat-a-1', undefined, chatDocx('a'));
+    pool.runTask('chat-a-2', undefined, chatDocx('a'));
+    pool.runTask('chat-b-1', undefined, chatDocx('b'));
+    pool.runTask('chat-c-1', undefined, chatDocx('c'));
+    readyAll(created);
+
+    finishChatTask(created, 1);
+    finishChatTask(created, 3);
+    finishChatTask(created, 4);
+
+    expect(created.slice(1).flatMap(tasksSentTo)).toEqual([1, 3, 4, 2]);
+  });
+
+  it('lets an owner sending chat Word tasks back to back delay another owner by one task at most', () => {
+    const { pool, created } = chatPool({ maxChildren: 1 });
+    pool.start();
+    pool.runTask('chat-a-1', undefined, chatDocx('a'));
+    pool.runTask('chat-a-2', undefined, chatDocx('a'));
+    pool.runTask('chat-b-1', undefined, chatDocx('b'));
+    readyAll(created);
+
+    finishChatTask(created, 1);
+    pool.runTask('chat-a-3', undefined, chatDocx('a')).catch(() => {});
+
+    expect(tasksSentTo(lastOf(created))).toEqual([3]);
+  });
+
+  it('refuses at once a chat Word task of an owner that already has one running and one waiting', async () => {
+    const { pool, created, warns } = chatPool({ maxChildren: 1 });
+    pool.start();
+    pool.runTask('chat-a-1', undefined, chatDocx('a'));
+    pool.runTask('chat-a-2', undefined, chatDocx('a'));
+    readyAll(created);
+
+    const third = pool
+      .runTask('chat-a-3', undefined, chatDocx('a'))
+      .catch((error: unknown) => error);
+    pool.runTask('chat-b-1', undefined, chatDocx('b'));
+
+    expect(await third).toMatchObject(
+      new ConversionQueueRefusedError('owner_queue_full', 0)
+    );
+    expect(pool.describe()).toMatchObject({ queueSize: 2, busyChatDocx: 1 });
+    expect(warns).toContain(
+      '[conversion-pool] queue-full lane=chat-docx per_owner=2, refused before it ran'
+    );
+  });
+
+  it('runs a chat Word task that waited longer than the 30 s run limit, but under the queue limit, behind other owners', async () => {
+    const { pool, created, timers, clock } = clockedChatPool({
+      maxChildren: 1,
+    });
+    pool.runTask('chat-a', undefined, chatDocx('a'), 30_000);
+    pool.runTask('chat-b', undefined, chatDocx('b'), 30_000);
+    const third = pool.runTask('chat-c', undefined, chatDocx('c'), 30_000);
+    readyAll(created);
+
+    clock.at += 29_000;
+    timers.tickIntervals();
+    finishChatTask(created, 1);
+    clock.at += 16_000;
+    timers.tickIntervals();
+    clock.at += 13_000;
+    finishChatTask(created, 2);
+    timers.tickIntervals();
+
+    expect(tasksSentTo(lastOf(created))).toEqual([3]);
+    lastOf(created).result(3, '<p>c</p>');
+    await expect(third).resolves.toBe('<p>c</p>');
+  });
+
+  it('refuses a chat Word task still waiting at the queue limit as a queue-wait refusal, not a run', async () => {
+    const { pool, created, timers, clock, warns, logs } = clockedChatPool({
+      maxChildren: 1,
+    });
+    pool.runTask('chat-a', undefined, chatDocx('a')).catch(() => {});
+    const queued = pool
+      .runTask('chat-b', undefined, chatDocx('b'), 30_000)
+      .catch((error: unknown) => error);
+    readyAll(created);
+
+    clock.at += CHAT_DOCX_QUEUE_WAIT_LIMIT_MS - 1;
+    timers.tickIntervals();
+    expect(pool.describe()).toMatchObject({ queueSize: 1 });
+
+    clock.at += 1;
+    timers.tickIntervals();
+
+    expect(await queued).toMatchObject(
+      new ConversionQueueRefusedError(
+        'queue_wait',
+        CHAT_DOCX_QUEUE_WAIT_LIMIT_MS
+      )
+    );
+    expect(warns).toContain(
+      `[conversion-pool] queue-wait lane=chat-docx wait_ms=${CHAT_DOCX_QUEUE_WAIT_LIMIT_MS} limit_ms=${CHAT_DOCX_QUEUE_WAIT_LIMIT_MS}, refused before it ran`
+    );
+    expect(taskLines(logs)).toEqual([]);
+  });
+
+  it('kills the chat Word child without sending the task when its starting RSS cannot be read', async () => {
+    const { pool, created, killGroupFn } = chatPool({
+      maxChildren: 1,
+      readChildRss: () => null,
+    });
+    pool.start();
+    const task = pool
+      .runTask('chat-a', undefined, chatDocx('a'))
+      .catch((error: unknown) => error);
+    const chatChild = created[1];
+    readyAll(created);
+
+    expect(await task).toBeInstanceOf(ConversionChildCrashedError);
+    expect(tasksSentTo(chatChild)).toEqual([]);
+    expect(killGroupFn).toHaveBeenCalledWith(chatChild.pid, 'SIGKILL');
+  });
+
+  it.each([
+    ['reads nothing', null],
+    ['does not parse', Number.NaN],
+  ])(
+    'kills the chat Word child when an RSS poll %s',
+    async (_case, unreadable) => {
+      let reading: number | null = 200 * MB;
+      const { pool, created, timers, killGroupFn } = chatPool({
+        maxChildren: 1,
+        readChildRss: () => reading,
+      });
+      pool.start();
+      const task = pool
+        .runTask('chat-a', undefined, chatDocx('a'))
+        .catch((error: unknown) => error);
+      const chatChild = created[1];
+      readyAll(created);
+
+      reading = unreadable;
+      timers.tickIntervals();
+
+      expect(await task).toBeInstanceOf(ConversionChildCrashedError);
+      expect(killGroupFn).toHaveBeenCalledWith(chatChild.pid, 'SIGKILL');
+    }
+  );
+
+  it('refuses a chat Word task forked into a child with no pid', async () => {
+    let forks = 0;
+    const pidless: FakeChild[] = [];
+    const { pool } = chatPool({
+      maxChildren: 1,
+      forkFn: () => {
+        forks += 1;
+        const child = new FakeChild(5000 + forks);
+        if (forks === 2) {
+          Object.defineProperty(child, 'pid', { value: undefined });
+          pidless.push(child);
+        }
+        return child as unknown as PooledChild;
+      },
+    });
+    pool.start();
+    const task = pool
+      .runTask('chat-a', undefined, chatDocx('a'))
+      .catch((error: unknown) => error);
+    pidless[0].ready();
+
+    expect(await task).toBeInstanceOf(ConversionChildCrashedError);
+    expect(tasksSentTo(pidless[0])).toEqual([]);
+    expect(pidless[0].killed).toBe('SIGKILL');
+  });
+
+  it('forks a fresh chat Word child when the last one exits before it is ready, and refuses the task once its queue wait passes', async () => {
+    const { pool, created, timers, clock } = clockedChatPool({
+      maxChildren: 1,
+    });
+    const task = pool
+      .runTask('chat-a', undefined, chatDocx('a'), 30_000)
+      .catch((error: unknown) => error);
+    created[1].crash(1);
+
+    expect(created).toHaveLength(3);
+
+    clock.at += CHAT_DOCX_QUEUE_WAIT_LIMIT_MS;
+    timers.tickIntervals();
+    expect(await task).toBeInstanceOf(ConversionQueueRefusedError);
+
+    created[2].ready();
+    expect(created[2].sentKinds()).toEqual(['retire']);
+  });
+
+  it('waits for a running chat Word task during a drain, then retires its child instead of handing it the next chat task', async () => {
+    const { pool, created } = chatPool({ maxChildren: 1 });
+    pool.start();
+    const first = pool.runTask('chat-a', undefined, chatDocx('a'));
+    const second = pool.runTask('chat-b', undefined, chatDocx('b'));
+    readyAll(created);
+    const chatChild = created[1];
+    let drained = false;
+    const drain = pool.shutdown().then(() => {
+      drained = true;
+    });
+    await Promise.resolve();
+
+    expect(drained).toBe(false);
+    expect(chatChild.sentKinds()).toEqual(['task']);
+
+    chatChild.result(1, '<p>a</p>');
+    await first;
+    expect(chatChild.sentKinds()).toEqual(['task', 'retire']);
+    expect(drained).toBe(false);
+
+    chatChild.crash(0);
+    lastOf(created).ready();
+    lastOf(created).result(2, '<p>b</p>');
+    await second;
+    await drain;
+
+    expect(drained).toBe(true);
+    expect(lastOf(created).sentKinds()).toEqual(['task', 'retire']);
+  });
+
+  it('rejects the running chat Word task on a drain timeout and stops its run limit and RSS poll', async () => {
+    const { pool, created, timers } = chatPool({ maxChildren: 1 });
+    pool.start();
+    const task = pool
+      .runTask('chat-a', undefined, chatDocx('a'), 30_000)
+      .catch((error: unknown) => error);
+    readyAll(created);
+    expect(timers.intervalMs()).toContain(200);
+
+    const drain = pool.shutdown(5_000);
+    timers.fireTimeoutsOf(5_000);
+    await drain;
+
+    expect(isWorkerTerminationError(await task)).toBe(true);
+    expect(timers.intervalMs()).not.toContain(200);
+    expect(timers.timeoutMs()).not.toContain(30_000);
+  });
+
+  it('logs a chat Word task under its own lane', async () => {
+    const { pool, created, logs } = chatPool({ maxChildren: 2 });
+    pool.start();
+    const task = pool.runTask('chat-a', undefined, chatDocx('a'));
+    readyAll(created);
+    childOf(created, 1)!.result(1, '<p>done</p>');
+    await task;
+
+    expect(taskLines(logs)).toEqual([
+      '[conversion-pool] task lane=chat-docx outcome=ok run_ms=0 wait_ms=0',
+    ]);
+  });
+
+  it('kills the chat Word child from the parent once its RSS passes the headroom', async () => {
+    const rss = new Map<number, number>();
+    const { pool, created, timers, warns, killGroupFn } = makePool({
+      maxChildren: 1,
+      chatDocxRssHeadroomBytes: 64 * MB,
+      readChildRss: (pid) => rss.get(pid) ?? null,
+    });
+    pool.start();
+    const task = pool
+      .runTask('chat-a', undefined, chatDocx('a'))
+      .catch((error: unknown) => error);
+    const chatChild = created[1];
+    rss.set(chatChild.pid, 200 * MB);
+    readyAll(created);
+
+    rss.set(chatChild.pid, 200 * MB + 64 * MB);
+    timers.tickIntervals();
+    expect(killGroupFn).not.toHaveBeenCalled();
+
+    rss.set(chatChild.pid, 200 * MB + 64 * MB + 1);
+    timers.tickIntervals();
+
+    expect(killGroupFn).toHaveBeenCalledWith(chatChild.pid, 'SIGKILL');
+    expect(await task).toBeInstanceOf(ConversionChildCrashedError);
+    expect(warns).toContain(
+      `[conversion-pool] rss-headroom pid=${chatChild.pid} lane=chat-docx rss_mb=264 start_rss_mb=200 headroom_mb=64, killing it`
+    );
+  });
+
+  it('polls the chat Word child every 200 ms', () => {
+    const { pool, created, timers } = chatPool({ maxChildren: 1 });
+    pool.start();
+    pool.runTask('chat-a', undefined, chatDocx('a'));
+    readyAll(created);
+
+    expect(timers.intervalMs()).toContain(200);
+  });
+
+  it('stops polling the chat Word child once its task has finished', async () => {
+    const { pool, created, timers } = makePool({
+      maxChildren: 1,
+      readChildRss: () => 0,
+    });
+    pool.start();
+    const task = pool.runTask('chat-a', undefined, chatDocx('a'));
+    readyAll(created);
+    created[1].result(1, '<p>done</p>');
+    await task;
+
+    expect(timers.intervalMs()).not.toContain(200);
+  });
+
+  it('kills a chat Word child at its run limit from a timer of its own, between maintenance ticks', async () => {
+    const { pool, created, timers, killGroupFn } = chatPool({
+      maxChildren: 1,
+    });
+    pool.start();
+    const task = pool
+      .runTask('chat-a', undefined, chatDocx('a'), 30_000)
+      .catch((error: unknown) => error);
+    readyAll(created);
+
+    expect(timers.timeoutMs()).toEqual([30_000]);
+    timers.fireTimeouts();
+
+    expect(await task).toBeInstanceOf(ConversionTimedOutError);
+    expect(killGroupFn).toHaveBeenCalledWith(created[1].pid, 'SIGKILL');
+  });
+});
+
 describe('ConversionProcessPool Notion hold relay', () => {
   const KEY = 'c'.repeat(64);
 
@@ -1003,5 +1614,51 @@ describe('ConversionProcessPool Notion hold relay', () => {
     });
 
     expect(holdsSentTo(created[1])).toEqual([]);
+  });
+});
+
+vi.mock('node:child_process', () => ({ execFileSync: vi.fn() }));
+
+describe('default chat RSS reader', () => {
+  const execMock = vi.mocked(execFileSync);
+
+  beforeEach(() => {
+    execMock.mockReset();
+  });
+
+  it('is readProcRss on linux', () => {
+    expect(defaultRssReader('linux')).toBe(readProcRss);
+  });
+
+  it('is the ps reader off linux', () => {
+    expect(defaultRssReader('darwin')).toBe(readPsRss);
+  });
+
+  it('turns ps kilobytes into bytes with an argv array and a timeout', () => {
+    execMock.mockReturnValue('  2048\n');
+    expect(readPsRss(4321)).toBe(2048 * 1024);
+    expect(execMock).toHaveBeenCalledWith(
+      'ps',
+      ['-o', 'rss=', '-p', '4321'],
+      expect.objectContaining({ timeout: expect.any(Number) })
+    );
+  });
+
+  it('returns null on non-numeric ps output', () => {
+    execMock.mockReturnValue('garbage');
+    expect(readPsRss(4321)).toBeNull();
+  });
+
+  it('returns null when ps throws', () => {
+    execMock.mockImplementation(() => {
+      throw new Error('ps failed');
+    });
+    expect(readPsRss(4321)).toBeNull();
+  });
+
+  it('returns null for an invalid pid without running ps', () => {
+    expect(readPsRss(-1)).toBeNull();
+    expect(readPsRss(1.5)).toBeNull();
+    expect(execMock).not.toHaveBeenCalled();
   });
 });

@@ -10,6 +10,7 @@ import {
 interface Sample {
   queueSize: number;
   busyBackground: number;
+  busyChatDocx: number;
   oldestInteractiveWaitMs: number;
 }
 
@@ -43,12 +44,14 @@ function setup(initial: Sample | null) {
 const stalled: Sample = {
   queueSize: 12,
   busyBackground: 3,
+  busyChatDocx: 1,
   oldestInteractiveWaitMs: CONVERSION_STALL_THRESHOLD_MS + 30_000,
 };
 
 const healthy: Sample = {
   queueSize: 0,
   busyBackground: 1,
+  busyChatDocx: 0,
   oldestInteractiveWaitMs: 0,
 };
 
@@ -70,13 +73,22 @@ describe('conversion stall watch', () => {
     await ctx.watch.tick();
 
     expect(ctx.logs).toEqual([
-      '[conversion-pool] stall oldest_wait_s=150 queue=12 busy_background=3',
+      '[conversion-pool] stall oldest_wait_s=150 queue=12 busy_background=3 busy_chat_docx=1',
     ]);
     expect(ctx.sendAlert).toHaveBeenCalledTimes(1);
     expect(ctx.sendAlert.mock.calls[0][0]).toBe(
       '[2anki] Uploads waiting 150s in the conversion queue'
     );
     expect(ctx.recordAlert).toHaveBeenCalledTimes(1);
+  });
+
+  it('names the running chat Word tasks in the alert email', async () => {
+    const ctx = setup(stalled);
+    await ctx.watch.tick();
+
+    expect(ctx.sendAlert.mock.calls[0][1]).toContain(
+      'chat Word tasks running: 1'
+    );
   });
 
   it('does not email again within the cooldown while the stall persists', async () => {

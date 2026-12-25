@@ -35,6 +35,31 @@ export function isConversionTimedOutError(
   return err instanceof ConversionTimedOutError;
 }
 
+// A task the pool turned away before any child ran it: it waited in the queue
+// past its limit, or its owner already had as many chat Word tasks in flight as
+// one owner may.
+export type QueueRefusalReason = 'queue_wait' | 'owner_queue_full';
+
+export class ConversionQueueRefusedError extends Error {
+  readonly code = 'QUEUE_REFUSED';
+
+  constructor(
+    readonly reason: QueueRefusalReason,
+    readonly waitMs: number
+  ) {
+    super(
+      `Conversion refused before it ran (reason=${reason} wait_ms=${waitMs})`
+    );
+    this.name = 'ConversionQueueRefusedError';
+  }
+}
+
+export function isConversionQueueRefusedError(
+  err: unknown
+): err is ConversionQueueRefusedError {
+  return err instanceof ConversionQueueRefusedError;
+}
+
 // A conversion child that dies mid-task (OOM kill, segfault in Python/Chromium,
 // an uncaught exception that exits the process) rejects its task with this so
 // the pool can spawn a replacement and the caller can mark the job failed with a

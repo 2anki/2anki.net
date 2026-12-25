@@ -717,6 +717,27 @@ describe('ChatPanel', () => {
     });
   });
 
+  it('says the attached Word file could not be read on attachment_unreadable', async () => {
+    mockPost.mockResolvedValueOnce(
+      makeSseResponse([
+        { event: 'error', data: { type: 'attachment_unreadable' } },
+      ])
+    );
+
+    renderChatPanel();
+
+    fireEvent.change(screen.getByRole('textbox', { name: 'Message input' }), {
+      target: { value: 'Help me' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Send message' }));
+
+    expect(
+      await screen.findByText(
+        "Couldn't read an attached Word file. Try again, or attach it as a PDF."
+      )
+    ).toBeInTheDocument();
+  });
+
   it('shows a calm notice and refetches locals on ai_credits_exhausted', async () => {
     mockPost.mockResolvedValueOnce(
       makeSseResponse([

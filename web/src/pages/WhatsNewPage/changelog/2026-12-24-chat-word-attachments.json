@@ -1,0 +1,6 @@
+{
+  "id": "2026-12-24-chat-word-attachments",
+  "date": "2026-12-24",
+  "type": "fix",
+  "title": "Chat tells you when it can't read an attached Word file, and suggests attaching it as a PDF"
+}

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  MAX_SERIALIZED_ERROR_MESSAGE_CHARS,
   rebuildTaskError,
   serializeTaskError,
 } from './conversionChildProtocol';
@@ -39,5 +40,14 @@ describe('task errors across the conversion child', () => {
 
     expect(rebuilt).toMatchObject({ message: 'disk full', name: 'Error' });
     expect(rebuilt).not.toHaveProperty('code');
+  });
+
+  it.each([
+    ['an error', new Error('x'.repeat(5_000_000))],
+    ['a thrown string', 'x'.repeat(5_000_000)],
+  ])('caps the message of %s it sends to the parent', (_case, thrown) => {
+    expect(serializeTaskError(thrown).message).toHaveLength(
+      MAX_SERIALIZED_ERROR_MESSAGE_CHARS
+    );
   });
 });

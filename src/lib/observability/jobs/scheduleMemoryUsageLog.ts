@@ -14,6 +14,7 @@ interface PoolSample {
   children?: number;
   childrenRssMb?: number;
   busyBackground?: number;
+  busyChatDocx?: number;
   queuedInteractive?: number;
 }
 
@@ -58,6 +59,9 @@ export function formatMemoryUsageLine(
     }
     if (pool.busyBackground != null) {
       fields.push(`pool_busy_background=${pool.busyBackground}`);
+    }
+    if (pool.busyChatDocx != null) {
+      fields.push(`pool_busy_chat_docx=${pool.busyChatDocx}`);
     }
     if (pool.queuedInteractive != null) {
       fields.push(`pool_queue_interactive=${pool.queuedInteractive}`);

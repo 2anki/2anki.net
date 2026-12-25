@@ -87,6 +87,7 @@ export function describeConversionPool(): {
   children: number;
   childrenRssMb: number;
   busyBackground: number;
+  busyChatDocx: number;
   queuedInteractive: number;
   oldestInteractiveWaitMs: number;
   uploadRuns: RunningTask[];
@@ -123,6 +124,29 @@ export async function runUploadGeneration(
   } finally {
     await pinned.cleanup();
   }
+}
+
+export const CHAT_DOCX_RUN_LIMIT_MS = 30_000;
+
+export async function runDocxToHtml(
+  data: Buffer,
+  owner: number,
+  maxHtmlChars: number
+): Promise<string> {
+  const html = await getConversionPool().runTask(
+    {
+      type: 'docx-html',
+      data,
+      maxHtmlChars,
+    },
+    undefined,
+    { kind: 'chat-docx', owner: String(owner) },
+    CHAT_DOCX_RUN_LIMIT_MS
+  );
+  if (typeof html !== 'string') {
+    throw new TypeError('[conversion-pool] docx-html answered without HTML');
+  }
+  return html;
 }
 
 export async function shutdownConversionPool(
