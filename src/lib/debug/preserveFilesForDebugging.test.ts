@@ -27,8 +27,16 @@ const makeFile = (overrides: Partial<UploadedFile>): UploadedFile =>
   }) as UploadedFile;
 
 const findDebugDir = (before: string[]): string | undefined => {
-  const entries = fs.readdirSync(path.join(os.tmpdir(), 'debug'));
-  return entries.find((name) => !before.includes(name));
+  const debugBase = path.join(os.tmpdir(), 'debug');
+  const errorFile = (name: string) => path.join(debugBase, name, 'error.txt');
+  return fs
+    .readdirSync(debugBase)
+    .filter((name) => !before.includes(name))
+    .find(
+      (name) =>
+        fs.existsSync(errorFile(name)) &&
+        fs.readFileSync(errorFile(name), 'utf8').includes('simulated failure')
+    );
 };
 
 describe('preserveFilesForDebugging', () => {
