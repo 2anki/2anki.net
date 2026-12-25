@@ -2140,3 +2140,227 @@ function storageSeed(
 ): void {
   storage.store.set(key, data);
 }
+
+const FOUR_OPTIONS = '["Oslo","Bergen","Trondheim","Stavanger"]';
+
+const WRONG_MCQ_SHAPES: [string, string][] = [
+  ['options as a string', `"options":"Oslo, Bergen","correct_index":0`],
+  [
+    'options as an object',
+    `"options":{"0":"Oslo","1":"Bergen","2":"Trondheim","3":"Stavanger"},"correct_index":0`,
+  ],
+  ['options null', `"options":null,"correct_index":0`],
+  ['options empty', `"options":[],"correct_index":0`],
+  [
+    'a number among the options',
+    `"options":["Oslo",2,"Trondheim","Stavanger"],"correct_index":0`,
+  ],
+  [
+    'null among the options',
+    `"options":["Oslo",null,"Trondheim","Stavanger"],"correct_index":0`,
+  ],
+  [
+    'an object among the options',
+    `"options":["Oslo",{"text":"Bergen"},"Trondheim","Stavanger"],"correct_index":0`,
+  ],
+  [
+    'a blank option',
+    `"options":["Oslo","  ","Trondheim","Stavanger"],"correct_index":0`,
+  ],
+  [
+    'a nested list as an option',
+    `"options":[["Oslo"],"Bergen","Trondheim","Stavanger"],"correct_index":0`,
+  ],
+  [
+    'correct_index past the last option',
+    `"options":${FOUR_OPTIONS},"correct_index":4`,
+  ],
+  ['a negative correct_index', `"options":${FOUR_OPTIONS},"correct_index":-1`],
+  [
+    'a fractional correct_index',
+    `"options":${FOUR_OPTIONS},"correct_index":1.5`,
+  ],
+  [
+    'correct_index overflowing to Infinity',
+    `"options":${FOUR_OPTIONS},"correct_index":1e400`,
+  ],
+  [
+    'correct_index as a digit string',
+    `"options":${FOUR_OPTIONS},"correct_index":"1"`,
+  ],
+  [
+    'correct_index as a letter key',
+    `"options":${FOUR_OPTIONS},"correct_index":"B"`,
+  ],
+  [
+    'correct_index as a boolean',
+    `"options":${FOUR_OPTIONS},"correct_index":true`,
+  ],
+  ['correct_index null', `"options":${FOUR_OPTIONS},"correct_index":null`],
+  ['no correct_index', `"options":${FOUR_OPTIONS}`],
+  ['correct_index with no options', `"correct_index":0`],
+  [
+    'an answer key not among the options',
+    `"options":${FOUR_OPTIONS},"answer":"E"`,
+  ],
+  [
+    'an answer text not among the options',
+    `"options":${FOUR_OPTIONS},"correct_answer":"Copenhagen"`,
+  ],
+  [
+    'correct_index only under an own __proto__ key',
+    `"options":${FOUR_OPTIONS},"__proto__":{"correct_index":0}`,
+  ],
+  [
+    'options only under an own __proto__ key',
+    `"options":{"__proto__":${FOUR_OPTIONS}},"correct_index":0`,
+  ],
+];
+
+const VALID_MCQ_JSON = `{"front":"Capital of Norway?","options":${FOUR_OPTIONS},"correct_index":0}`;
+
+function wrongMcqJson(fields: string): string {
+  return `{"front":"Capital of Norway?",${fields}}`;
+}
+
+function expectPrototypeUntouched(): void {
+  const probe: Record<string, unknown> = {};
+  expect(probe.correct_index).toBeUndefined();
+  expect(probe.options).toBeUndefined();
+}
+
+describe('multiple-choice cards with a wrong shape', () => {
+  it.each(WRONG_MCQ_SHAPES)(
+    'drops a JSON-block MCQ with %s and keeps the valid cards beside it',
+    async (_label, fields) => {
+      const { useCase } = buildUseCase(`Deck: Capitals
+\`\`\`json
+[{"front":"valid q","back":"valid a"},${wrongMcqJson(fields)},${VALID_MCQ_JSON}]
+\`\`\``);
+
+      const result = await useCase.execute({
+        user: FREE_USER,
+        content: 'quiz me',
+        conversationHistory: [],
+      });
+
+      expect(result.cards).toEqual([
+        { front: 'valid q', back: 'valid a' },
+        {
+          front: 'Capital of Norway?',
+          back: '',
+          options: ['Oslo', 'Bergen', 'Trondheim', 'Stavanger'],
+          correctIndex: 0,
+        },
+      ]);
+      expect(result.deckName).toBe('Capitals');
+      expectPrototypeUntouched();
+    }
+  );
+
+  it.each(WRONG_MCQ_SHAPES)(
+    'answers a JSON block whose only card is an MCQ with %s as prose with no cards',
+    async (_label, fields) => {
+      const reply = `Here you go:
+\`\`\`json
+[${wrongMcqJson(fields)}]
+\`\`\``;
+      const { useCase } = buildUseCase(reply);
+
+      const result = await useCase.execute({
+        user: FREE_USER,
+        content: 'quiz me',
+        conversationHistory: [],
+      });
+
+      expect(result.cards).toBeUndefined();
+      expect(result.content).toBe(reply);
+    }
+  );
+
+  it.each(WRONG_MCQ_SHAPES)(
+    'drops a stored MCQ with %s when the conversation is reopened',
+    async (_label, fields) => {
+      const conversationsRepo = new InMemoryConversationsRepository();
+      const conversationId = await conversationsRepo.create({
+        userId: FREE_USER.owner,
+        title: 'Capitals',
+      });
+      conversationsRepo.recordMessage({
+        userId: FREE_USER.owner,
+        conversationId,
+        role: 'assistant',
+        content: `\`\`\`json\n[${wrongMcqJson(fields)},${VALID_MCQ_JSON}]\n\`\`\``,
+      });
+
+      const view = await new ConversationsUseCase(conversationsRepo).get({
+        userId: FREE_USER.owner,
+        conversationId,
+      });
+
+      const assistant = view?.messages.find((m) => m.role === 'assistant');
+      expect(assistant?.cards).toEqual([
+        {
+          front: 'Capital of Norway?',
+          back: '',
+          options: ['Oslo', 'Bergen', 'Trondheim', 'Stavanger'],
+          correctIndex: 0,
+        },
+      ]);
+    }
+  );
+
+  it.each(WRONG_MCQ_SHAPES)(
+    'drops a tool-call MCQ with %s and keeps the valid card beside it',
+    async (_label, fields) => {
+      const { useCase } = buildUseCaseWithBlocks([
+        {
+          type: 'tool_use',
+          name: 'emit_mcq_cards',
+          input: JSON.parse(
+            `{"cards":[${wrongMcqJson(fields)},${VALID_MCQ_JSON}]}`
+          ),
+        },
+      ]);
+
+      const result = await useCase.execute({
+        user: FREE_USER,
+        content: 'quiz me',
+        conversationHistory: [],
+        templateSlug: 'mcq',
+      });
+
+      expect(result.cards).toEqual([
+        {
+          front: 'Capital of Norway?',
+          back: '',
+          options: ['Oslo', 'Bergen', 'Trondheim', 'Stavanger'],
+          correctIndex: 0,
+        },
+      ]);
+      expectPrototypeUntouched();
+    }
+  );
+
+  it.each(WRONG_MCQ_SHAPES)(
+    'refuses a tool call whose only MCQ has %s with McqExtractionFailedError',
+    async (_label, fields) => {
+      const { useCase } = buildUseCaseWithBlocks([
+        {
+          type: 'tool_use',
+          name: 'emit_mcq_cards',
+          input: JSON.parse(`{"cards":[${wrongMcqJson(fields)}]}`),
+        },
+      ]);
+
+      await expect(
+        useCase.execute({
+          user: FREE_USER,
+          content: 'quiz me',
+          conversationHistory: [],
+          templateSlug: 'mcq',
+        })
+      ).rejects.toBeInstanceOf(McqExtractionFailedError);
+    }
+  );
+});
