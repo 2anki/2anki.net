@@ -211,11 +211,9 @@ class UsersController {
 
     try {
       // Resolve the owner before redeeming, because redeeming clears the
-      // token. Sessions are revoked only after the redeem succeeds — doing it
-      // first would let a stale token log the owner out on every attempt even
-      // though the password change is refused.
+      // token.
       const owner = await this.userService.getUserByLiveResetToken(resetToken);
-      const updated = await this.userService.updatePassword(
+      const updated = await this.userService.resetPasswordEndingAccess(
         this.authService.getHashPassword(password),
         resetToken
       );
@@ -225,7 +223,6 @@ class UsersController {
       if (updated === 0 || owner?.id == null) {
         return res.status(400).send({ message: 'invalid' });
       }
-      await this.authService.logOutEverywhere(owner.id);
       try {
         await this.userService.markEmailVerified(
           owner.id.toString(),

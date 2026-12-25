@@ -419,14 +419,6 @@ class AuthenticationService {
     return this.usersRepository.endEveryAccessOf(owner.toString());
   }
 
-  async revokeSessionsByResetToken(resetToken: string): Promise<number> {
-    const user = await this.usersRepository.getByResetToken(resetToken);
-    if (user?.id == null) {
-      return 0;
-    }
-    return this.tokenRepository.deleteAllForOwner(user.id.toString());
-  }
-
   isValidLogin(email: unknown, password: unknown): boolean {
     return (
       typeof email === 'string' &&

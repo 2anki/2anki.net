@@ -4622,35 +4622,31 @@ describe('UsersController.newPassword', () => {
   const buildNewPasswordController = (
     overrides: {
       getUserByLiveResetToken?: Mock;
-      updatePassword?: Mock;
-      logOutEverywhere?: Mock;
+      resetPasswordEndingAccess?: Mock;
       markEmailVerified?: Mock;
     } = {}
   ) => {
     const getUserByLiveResetToken =
       overrides.getUserByLiveResetToken ?? vi.fn().mockResolvedValue({ id: 7 });
-    const updatePassword =
-      overrides.updatePassword ?? vi.fn().mockResolvedValue(1);
-    const logOutEverywhere =
-      overrides.logOutEverywhere ?? vi.fn().mockResolvedValue(1);
+    const resetPasswordEndingAccess =
+      overrides.resetPasswordEndingAccess ?? vi.fn().mockResolvedValue(1);
     const markEmailVerified =
       overrides.markEmailVerified ?? vi.fn().mockResolvedValue(undefined);
     const userService = {
       getUserByLiveResetToken,
-      updatePassword,
+      resetPasswordEndingAccess,
       markEmailVerified,
     } as unknown as UsersService;
     const authService = {
       isNewPasswordValid: vi.fn().mockReturnValue(false),
       getHashPassword: vi.fn().mockReturnValue('hashed'),
-      logOutEverywhere,
     } as unknown as AuthenticationService;
     const controller = new UsersController(
       userService,
       authService,
       {} as ReturnType<typeof import('../data_layer').getDatabase>
     );
-    return { controller, updatePassword, logOutEverywhere, markEmailVerified };
+    return { controller, resetPasswordEndingAccess, markEmailVerified };
   };
 
   const buildReq = () =>
@@ -4666,13 +4662,14 @@ describe('UsersController.newPassword', () => {
       send: vi.fn().mockReturnThis(),
     }) as unknown as express.Response;
 
-  it('revokes sessions only after the token is successfully redeemed', async () => {
-    const { controller, logOutEverywhere } = buildNewPasswordController();
+  it('redeems the token and ends access in one step', async () => {
+    const { controller, resetPasswordEndingAccess } =
+      buildNewPasswordController();
     const res = buildRes();
 
     await controller.newPassword(buildReq(), res, vi.fn());
 
-    expect(logOutEverywhere).toHaveBeenCalledWith(7);
+    expect(resetPasswordEndingAccess).toHaveBeenCalledWith('hashed', 'a-token');
     expect(res.status).toHaveBeenCalledWith(200);
   });
 
@@ -4703,7 +4700,7 @@ describe('UsersController.newPassword', () => {
   it('does not mark the email verified when the token no longer redeems', async () => {
     const { controller, markEmailVerified } = buildNewPasswordController({
       getUserByLiveResetToken: vi.fn().mockResolvedValue(null),
-      updatePassword: vi.fn().mockResolvedValue(0),
+      resetPasswordEndingAccess: vi.fn().mockResolvedValue(0),
     });
 
     await controller.newPassword(buildReq(), buildRes(), vi.fn());
@@ -4711,29 +4708,27 @@ describe('UsersController.newPassword', () => {
     expect(markEmailVerified).not.toHaveBeenCalled();
   });
 
-  // A stale token must not stay usable as a way to force the owner out.
-  it('never revokes sessions when the token no longer redeems', async () => {
-    const { controller, logOutEverywhere } = buildNewPasswordController({
+  it('answers invalid when the token no longer redeems', async () => {
+    const { controller } = buildNewPasswordController({
       getUserByLiveResetToken: vi.fn().mockResolvedValue(null),
-      updatePassword: vi.fn().mockResolvedValue(0),
+      resetPasswordEndingAccess: vi.fn().mockResolvedValue(0),
     });
     const res = buildRes();
 
     await controller.newPassword(buildReq(), res, vi.fn());
 
-    expect(logOutEverywhere).not.toHaveBeenCalled();
     expect(res.status).toHaveBeenCalledWith(400);
   });
 
-  it('does not revoke when the row is gone even if a redeem is reported', async () => {
-    const { controller, logOutEverywhere } = buildNewPasswordController({
+  it('answers invalid when the row is gone even if a redeem is reported', async () => {
+    const { controller, markEmailVerified } = buildNewPasswordController({
       getUserByLiveResetToken: vi.fn().mockResolvedValue(null),
     });
     const res = buildRes();
 
     await controller.newPassword(buildReq(), res, vi.fn());
 
-    expect(logOutEverywhere).not.toHaveBeenCalled();
+    expect(markEmailVerified).not.toHaveBeenCalled();
     expect(res.status).toHaveBeenCalledWith(400);
   });
 });
