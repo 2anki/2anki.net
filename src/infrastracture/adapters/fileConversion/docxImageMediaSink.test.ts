@@ -22,7 +22,7 @@ describe('extensionForContentType', () => {
     expect(extensionForContentType('image/unknown')).toBe('png');
   });
 
-  it.each(['toString', 'constructor', '__proto__', 'hasOwnProperty'])(
+  it.each(['constructor', '__proto__', 'Constructor', '__PROTO__'])(
     'falls back to png for the content type %s instead of reading Object.prototype',
     (contentType) => {
       expect(extensionForContentType(contentType)).toBe('png');

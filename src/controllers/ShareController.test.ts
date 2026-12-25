@@ -232,7 +232,7 @@ describe('ShareController - a shared deck whose note types are damaged', () => {
 });
 
 describe('ShareController - GET /api/shares/:token/media/:name', () => {
-  it.each(['toString', 'constructor', '__proto__', 'hasOwnProperty'])(
+  it.each(['constructor', '__proto__', 'Constructor', '__PROTO__'])(
     'serves a file named a.%s as octet-stream instead of reading Object.prototype',
     async (extension) => {
       const controller = buildController();

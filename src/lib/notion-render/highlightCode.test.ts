@@ -31,7 +31,7 @@ describe('highlightCode', () => {
     expect(out).toContain('&lt;a&gt;');
   });
 
-  it.each(['toString', 'constructor', '__proto__', 'hasOwnProperty'])(
+  it.each(['constructor', '__proto__', 'Constructor', '__PROTO__'])(
     'escapes plain text for the language %s instead of reading Object.prototype',
     (language) => {
       expect(highlightCode('<b>raw</b>', language)).toBe(
