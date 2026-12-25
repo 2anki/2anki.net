@@ -34,28 +34,34 @@ vi.mock('../../services/events/track', () => ({
   track: vi.fn(),
 }));
 
-vi.mock('../../lib/claude/aiSpendGuard', async () => {
-  const actual = await vi.importActual<
-    typeof import('../../lib/claude/aiSpendGuard')
-  >('../../lib/claude/aiSpendGuard');
-  return {
-    ...actual,
-    withAiBudget: vi.fn(
-      (_userId: number | null | undefined, run: () => Promise<unknown>) => run()
-    ),
-  };
-});
+vi.mock('../../data_layer', async () =>
+  (await import('../../test/fakes/aiBudgetEdge')).unreachableDatabaseModule()
+);
+
+vi.mock('../../data_layer/createAiCreditReaders', async () =>
+  (await import('../../test/fakes/aiBudgetEdge')).fakeAiCreditReadersModule()
+);
+
+vi.mock('../../data_layer/AiUsageMetricsRepository', async (importActual) =>
+  (await import('../../test/fakes/aiBudgetEdge')).quietAiUsageMetricsModule(
+    await importActual()
+  )
+);
+
+vi.mock('../../services/events/eventsSinkInstance', async () =>
+  (await import('../../test/fakes/aiBudgetEdge')).quietEventsSinkModule()
+);
 
 import {
-  withAiBudget,
   AiCreditsExhaustedError,
+  resetAiSpendClaims,
 } from '../../lib/claude/aiSpendGuard';
-
-const withAiBudgetMock = withAiBudget as Mock;
-const runCallbackImpl = (
-  _userId: number | null | undefined,
-  run: () => Promise<unknown>
-) => run();
+import { resetInflightReservations } from '../../lib/claude/aiCredits/inflightReservations';
+import {
+  aiBudgetEdge,
+  resetAiBudgetEdge,
+  spendEveryCredit,
+} from '../../test/fakes/aiBudgetEdge';
 
 function setupFsMocks() {
   (mockFs.mkdirSync as Mock).mockImplementation(() => undefined);
@@ -118,6 +124,9 @@ describe('PhotoToFlashcardsUseCase', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    resetAiSpendClaims();
+    resetInflightReservations();
+    resetAiBudgetEdge();
     (getAnthropicClient as unknown as Mock).mockReturnValue({
       messages: { create: mockMessageCreate },
     });
@@ -130,16 +139,30 @@ describe('PhotoToFlashcardsUseCase', () => {
   });
 
   describe('AI budget reservation guard', () => {
-    it('refuses the vision call when the reservation guard is exhausted', async () => {
+    it('refuses the vision call for a user with no credits left', async () => {
       const events = makeEventsStub(0);
-      withAiBudgetMock.mockRejectedValueOnce(new AiCreditsExhaustedError());
+      spendEveryCredit();
       const useCase = new PhotoToFlashcardsUseCase(events);
 
       await expect(
         useCase.execute({ ...BASE_INPUT, owner: '7', isPaying: true })
       ).rejects.toBeInstanceOf(AiCreditsExhaustedError);
       expect(mockMessageCreate).not.toHaveBeenCalled();
-      withAiBudgetMock.mockImplementation(runCallbackImpl);
+      expect(aiBudgetEdge.balanceReads).toBe(1);
+    });
+
+    it('reads the balance and runs the vision call for a user with credits left', async () => {
+      const useCase = new PhotoToFlashcardsUseCase(makeEventsStub(0));
+
+      const result = await useCase.execute({
+        ...BASE_INPUT,
+        owner: '7',
+        isPaying: true,
+      });
+
+      expect(result.cardCount).toBe(2);
+      expect(mockMessageCreate).toHaveBeenCalledTimes(1);
+      expect(aiBudgetEdge.balanceReads).toBe(1);
     });
   });
 

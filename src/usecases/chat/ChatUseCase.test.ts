@@ -138,7 +138,7 @@ describe('ChatUseCase', () => {
   });
 
   describe('AI budget reservation guard', () => {
-    it('refuses execute through withAiBudget without inserting a user message', async () => {
+    it('refuses a user with no credits left without inserting a user message', async () => {
       const { anthropic, messagesRepo, useCase } = buildUseCase('unused');
       spendEveryCredit();
 

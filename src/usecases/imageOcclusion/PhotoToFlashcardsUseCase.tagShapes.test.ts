@@ -23,18 +23,6 @@ vi.mock('../../services/events/track', () => ({
   track: vi.fn(),
 }));
 
-vi.mock('../../lib/claude/aiSpendGuard', async () => {
-  const actual = await vi.importActual<
-    typeof import('../../lib/claude/aiSpendGuard')
-  >('../../lib/claude/aiSpendGuard');
-  return {
-    ...actual,
-    withAiBudget: vi.fn(
-      (_userId: number | null | undefined, run: () => Promise<unknown>) => run()
-    ),
-  };
-});
-
 function setupFsMocks() {
   (mockFs.mkdirSync as Mock).mockImplementation(() => undefined);
   (mockFs.existsSync as Mock).mockReturnValue(false);
