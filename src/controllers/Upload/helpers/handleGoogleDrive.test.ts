@@ -387,15 +387,15 @@ describe('handleGoogleDrive — size cap on the bytes Google actually sends', ()
     ['null, as JSON sends NaN', null],
     ['not a number', 'lots'],
   ])(
-    'refuses an over-cap body when the declared size is %s',
+    'refuses a pick before downloading when the declared size is %s',
     async (_label, sizeBytes) => {
       driveServesBodiesOf([overFreeCap]);
       const { res, handleUpload } = await importDrive(
         [{ ...basePdfFile, sizeBytes }],
         {}
       );
-      expect(res.statusCode).toBe(413);
-      expect(res.jsonBody).toEqual(MULTER_TOO_LARGE_BODY);
+      expect(res.statusCode).toBe(400);
+      expect(mockedAxios.get).not.toHaveBeenCalled();
       expect(handleUpload).not.toHaveBeenCalled();
     }
   );
@@ -622,4 +622,110 @@ describe('handleGoogleDrive — a files field that is not a list of picks', () =
       expect(handleUpload).not.toHaveBeenCalled();
     }
   );
+});
+
+describe('handleGoogleDrive — the picked file id and size', () => {
+  const realDriveId = '1aB2cD3eF4gH5iJ6kL7mN8oP9qR0sT_uV-wXyZ';
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockedAxios.get.mockResolvedValue({
+      data: Buffer.from('fake content'),
+    } as never);
+  });
+
+  async function importPicks(picks: object[]) {
+    const req = makeReq(picks);
+    const res = makeRes();
+    const handleUpload = vi.fn();
+    await handleGoogleDrive(
+      req,
+      res as unknown as express.Response,
+      handleUpload
+    );
+    return { res, handleUpload };
+  }
+
+  it('downloads a real Drive id from exactly the files/<id> media URL', async () => {
+    const { handleUpload } = await importPicks([
+      { ...basePdfFile, id: realDriveId },
+    ]);
+
+    expect(mockedAxios.get).toHaveBeenCalledWith(
+      'google_drive',
+      `https://www.googleapis.com/drive/v3/files/${realDriveId}?alt=media`,
+      expect.anything()
+    );
+    expect(handleUpload).toHaveBeenCalled();
+  });
+
+  it('exports a real Drive id from exactly the files/<id>/export URL', async () => {
+    const { handleUpload } = await importPicks([
+      { ...baseDocFile, id: realDriveId, sizeBytes: 0 },
+    ]);
+
+    expect(mockedAxios.get).toHaveBeenCalledWith(
+      'google_drive',
+      `https://www.googleapis.com/drive/v3/files/${realDriveId}/export?mimeType=` +
+        encodeURIComponent(
+          'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+        ),
+      expect.anything()
+    );
+    expect(handleUpload).toHaveBeenCalled();
+  });
+
+  it.each([
+    ['a parent path segment', '../about'],
+    ['a slash', 'abc/permissions'],
+    ['a query', 'abc?alt=json'],
+    ['a fragment', 'abc#x'],
+    ['an encoded dot', '%2e%2e'],
+    ['a space', 'abc def'],
+    ['a non-ASCII letter', 'abcé'],
+    ['an empty string', ''],
+  ])(
+    'answers an id holding %s with the no-files 400 and fetches nothing',
+    async (_label, id) => {
+      const { res, handleUpload } = await importPicks([{ ...basePdfFile, id }]);
+
+      expect(res.statusCode).toBe(400);
+      expect(res.sentBody).toBe(
+        'No Google Drive files selected, one is required.'
+      );
+      expect(mockedAxios.get).not.toHaveBeenCalled();
+      expect(handleUpload).not.toHaveBeenCalled();
+    }
+  );
+
+  it.each([
+    ['negative', -1],
+    ['NaN, which JSON sends as null', Number.NaN],
+    ['not a whole number', 1.5],
+    ['absurdly large', 1e300],
+  ])(
+    'answers a sizeBytes that is %s with the no-files 400 and fetches nothing',
+    async (_label, sizeBytes) => {
+      const { res, handleUpload } = await importPicks([
+        { ...basePdfFile, sizeBytes },
+      ]);
+
+      expect(res.statusCode).toBe(400);
+      expect(res.sentBody).toBe(
+        'No Google Drive files selected, one is required.'
+      );
+      expect(mockedAxios.get).not.toHaveBeenCalled();
+      expect(handleUpload).not.toHaveBeenCalled();
+    }
+  );
+
+  it('refuses the whole request when one of several picks has a crafted id', async () => {
+    const { res } = await importPicks([
+      basePdfFile,
+      { ...basePdfFile, id: '../about' },
+    ]);
+
+    expect(res.statusCode).toBe(400);
+    expect(mockedAxios.get).not.toHaveBeenCalled();
+  });
 });

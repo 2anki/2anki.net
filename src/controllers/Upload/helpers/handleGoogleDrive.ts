@@ -13,7 +13,7 @@ import {
 } from '../../../data_layer/GoogleDriveRepository';
 import { isEmptyUpload } from './isEmptyUpload';
 import { getFilesOrEmpty } from './getFilesOrEmpty';
-import { isPlainRecord } from './pickShape';
+import { isPickedByteCount, isPlainRecord } from './pickShape';
 import { ownValue } from '../../../lib/misc/ownValue';
 import {
   createGoogleDriveDownloadLink,
@@ -32,12 +32,16 @@ interface DownloadedDriveFile {
 
 class DriveDownloadTooLargeError extends Error {}
 
+const DRIVE_FILE_ID = /^[A-Za-z0-9_-]+$/;
+
 function isGoogleDrivePick(value: unknown): value is GoogleDriveFile {
   return (
     isPlainRecord(value) &&
     typeof value.id === 'string' &&
+    DRIVE_FILE_ID.test(value.id) &&
     typeof value.name === 'string' &&
-    typeof value.mimeType === 'string'
+    typeof value.mimeType === 'string' &&
+    isPickedByteCount(value.sizeBytes)
   );
 }
 
@@ -59,16 +63,8 @@ function resolveUrlAndName(file: GoogleDriveFile): {
   };
 }
 
-function declaredSizeOf(file: GoogleDriveFile): number | null {
-  const declared: unknown = file.sizeBytes;
-  if (typeof declared === 'number' && Number.isFinite(declared)) {
-    return declared;
-  }
-  return null;
-}
-
-function declaredKnownTotal(files: GoogleDriveFile[]): number {
-  return files.reduce((total, file) => total + (declaredSizeOf(file) ?? 0), 0);
+function declaredTotal(files: GoogleDriveFile[]): number {
+  return files.reduce((total, file) => total + file.sizeBytes, 0);
 }
 
 function isOverMaxContentLength(error: unknown): boolean {
@@ -152,7 +148,7 @@ export async function handleGoogleDrive(
 
     const paying = isPaying(res.locals);
     const limits = getUploadLimits(paying);
-    if (!paying && declaredKnownTotal(files) > limits.fileSize) {
+    if (!paying && declaredTotal(files) > limits.fileSize) {
       handleUploadLimitError(req, res, new Error('File too large'));
       return;
     }

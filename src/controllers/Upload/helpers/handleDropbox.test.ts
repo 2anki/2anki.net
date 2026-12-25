@@ -288,6 +288,24 @@ describe('handleDropbox — a files field that is not a list of picks', () => {
       'a pick whose bytes is not finite',
       '[{"name":"a.pptx","link":"https://x","bytes":1e999}]',
     ],
+    [
+      'a pick whose bytes is negative',
+      '[{"name":"a.pptx","link":"https://x","bytes":-1}]',
+    ],
+    [
+      'a pick whose bytes is NaN, which JSON sends as null',
+      JSON.stringify([
+        { name: 'a.pptx', link: 'https://x', bytes: Number.NaN },
+      ]),
+    ],
+    [
+      'a pick whose bytes is not a whole number',
+      '[{"name":"a.pptx","link":"https://x","bytes":1.5}]',
+    ],
+    [
+      'a pick whose bytes is absurdly large',
+      '[{"name":"a.pptx","link":"https://x","bytes":1e300}]',
+    ],
   ])(
     'answers %s with the no-files 400 and fetches nothing',
     async (_label, files) => {
