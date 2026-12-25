@@ -19,7 +19,7 @@ import { redactLogText } from '../../lib/log/redactLogText';
 import { isStripeAccessError } from '../../lib/misc/isStripeAccessError';
 import { preserveFilesForDebugging } from '../../lib/debug/preserveFilesForDebugging';
 import {
-  redactRequestBody,
+  redactEmailRequestBody,
   redactRequestQuery,
 } from '../../lib/debug/redactRequestBody';
 import { shouldShareFilesForDebugging } from './shouldShareFilesForDebugging';
@@ -93,7 +93,7 @@ ${stack}
 Request path: ${requestPath}
 Method: ${req.method}
 Query: ${redactRequestQuery(req.query)}
-Body: ${JSON.stringify(redactRequestBody(req.body))}
+Body: ${redactEmailRequestBody(req.body)}
 ${buildFileSnippets(uploadedFiles)}`,
     attachments: buildAttachments(uploadedFiles),
   };

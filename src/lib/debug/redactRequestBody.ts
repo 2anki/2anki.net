@@ -8,8 +8,20 @@ const SECRET_FIELD = /credential|pass|token|secret|auth|key|session/i;
 
 // The keys the access log already hides in a URL, so a query value that log
 // would not write does not reach a debug copy either.
-const ONE_TIME_QUERY_KEYS = new Set(
-  [...URL_CREDENTIAL_QUERY_KEYS, ...NOTION_CONNECT_QUERY_KEYS].map((key) =>
+const ONE_TIME_QUERY_KEYS = [
+  ...URL_CREDENTIAL_QUERY_KEYS,
+  ...NOTION_CONNECT_QUERY_KEYS,
+];
+
+const NATIVE_CONNECT_BODY_KEYS = [
+  'handoff',
+  'verifier',
+  'code_verifier',
+  'claim_uid',
+];
+
+const ONE_TIME_KEYS = new Set(
+  [...ONE_TIME_QUERY_KEYS, ...NATIVE_CONNECT_BODY_KEYS].map((key) =>
     key.toLowerCase()
   )
 );
@@ -33,23 +45,36 @@ export function redactRequestBody(body: unknown): unknown {
   );
 }
 
-function withoutOneTimeQueryValues(query: unknown): unknown {
-  if (query == null || typeof query !== 'object' || Array.isArray(query)) {
-    return query;
+function withoutOneTimeValues(fields: unknown): unknown {
+  if (Array.isArray(fields)) {
+    return fields.map(withoutOneTimeValues);
+  }
+  if (fields == null || typeof fields !== 'object') {
+    return fields;
   }
   return Object.fromEntries(
-    Object.entries(query).map(([key, value]) => [
+    Object.entries(fields).map(([key, value]) => [
       key,
-      ONE_TIME_QUERY_KEYS.has(key.toLowerCase()) ? REDACTED : value,
+      ONE_TIME_KEYS.has(key.toLowerCase())
+        ? REDACTED
+        : withoutOneTimeValues(value),
     ])
   );
+}
+
+function redactedJson(fields: unknown): string {
+  const json: string | undefined = JSON.stringify(
+    redactRequestBody(withoutOneTimeValues(fields))
+  );
+  return json == null ? String(json) : redactLogText(json);
+}
+
+export function redactEmailRequestBody(body: unknown): string {
+  return redactedJson(body);
 }
 
 // A query also carries sign-in codes, OAuth state and return addresses that
 // hold a token, none of which a secret-sounding key name gives away.
 export function redactRequestQuery(query: unknown): string {
-  const json: string | undefined = JSON.stringify(
-    redactRequestBody(withoutOneTimeQueryValues(query))
-  );
-  return json == null ? String(json) : redactLogText(json);
+  return redactedJson(query);
 }
