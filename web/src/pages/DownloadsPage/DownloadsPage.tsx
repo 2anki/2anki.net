@@ -33,7 +33,6 @@ import SendToAnkifyButton from './components/SendToAnkifyButton';
 import { parseMonthlyLimitPartialPayload } from './helpers/parseMonthlyLimitPartialPayload';
 import {
   DeckFeedbackPrompt,
-  isDeckFeedbackSuppressed,
   type DeckFeedbackContext,
 } from './components/DeckFeedbackPrompt';
 import { useActiveShares } from './hooks/useActiveShares';
@@ -153,6 +152,11 @@ function feedbackContextForRow(row: DeckRow): DeckFeedbackContext {
     };
   }
   return { inputFormat: row.source };
+}
+
+function feedbackKeyForRow(row: DeckRow): string {
+  if (row.kind === 'job') return `job-${row.job.id}`;
+  return `${row.kind}-${row.upload.id}`;
 }
 
 function getSourceLabel(source: DeckRow['source'], t: TFunction): string {
@@ -424,8 +428,8 @@ export function DownloadsPage({ setError }: Readonly<DownloadsPageProps>) {
   } | null>(null);
   const [hasDownloaded, setHasDownloaded] = useState(false);
   const [downloadedCutDeck, setDownloadedCutDeck] = useState(false);
-  const [ratedContext, setRatedContext] = useState<
-    DeckFeedbackContext | undefined
+  const [ratedDeck, setRatedDeck] = useState<
+    { key: string; context: DeckFeedbackContext } | undefined
   >(undefined);
   const pageViewTracked = useRef(false);
   const navigate = useNavigate();
@@ -555,13 +559,15 @@ export function DownloadsPage({ setError }: Readonly<DownloadsPageProps>) {
   const activeJobs = jobs.filter((j) => isActiveJob(j.status));
   const askAfterDownload = hasDownloaded && !downloadedCutDeck;
   const showHeardAbout = askAfterDownload && heardAboutAsk === 'ask';
-  const showDeckFeedback =
-    askAfterDownload && heardAboutAsk === 'skip' && !isDeckFeedbackSuppressed();
+  const showDeckFeedback = askAfterDownload && heardAboutAsk === 'skip';
 
   const markDownloaded = (row: DeckRow) => {
     setHasDownloaded(true);
     setDownloadedCutDeck(isCutDeckRow(row));
-    setRatedContext(feedbackContextForRow(row));
+    setRatedDeck({
+      key: feedbackKeyForRow(row),
+      context: feedbackContextForRow(row),
+    });
   };
 
   const handleDeleteJob = async (id: Parameters<typeof deleteJob>[0]) => {
@@ -1361,7 +1367,10 @@ export function DownloadsPage({ setError }: Readonly<DownloadsPageProps>) {
               {showHeardAbout && <HeardAboutPrompt />}
 
               {showDeckFeedback && (
-                <DeckFeedbackPrompt context={ratedContext} />
+                <DeckFeedbackPrompt
+                  key={ratedDeck?.key}
+                  context={ratedDeck?.context}
+                />
               )}
 
               <ProducerPrompt uploads={uploads ?? []} />

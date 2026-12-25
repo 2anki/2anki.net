@@ -82,6 +82,7 @@ export function DeckFeedbackPrompt({
   const [comment, setComment] = useState('');
   const [email, setEmail] = useState('');
   const [reason, setReason] = useState<ReasonTag | null>(null);
+  const [suppressedWhenOpened] = useState(isDeckFeedbackSuppressed);
   const [dismissed, setDismissed] = useState(false);
   const tapSave = useRef<Promise<EmojiFeedbackReceipt | null> | null>(null);
   const recordedReasons = useRef(new Set<ReasonTag>());
@@ -89,11 +90,12 @@ export function DeckFeedbackPrompt({
   const askedJobId = context?.jobId ?? null;
   const askedUploadId = context?.uploadId ?? null;
   useEffect(() => {
+    if (suppressedWhenOpened) return;
     track(HAPPY_SCORE_ASK_EVENT, {
       job_id: askedJobId,
       upload_id: askedUploadId,
     });
-  }, [askedJobId, askedUploadId]);
+  }, [suppressedWhenOpened, askedJobId, askedUploadId]);
 
   useEffect(() => {
     if (userEmail) {
@@ -101,7 +103,7 @@ export function DeckFeedbackPrompt({
     }
   }, [userEmail]);
 
-  if (dismissed) return null;
+  if (suppressedWhenOpened || dismissed) return null;
 
   const handleDismiss = () => {
     suppressFor(DISMISSED_SUPPRESSION_MS);
