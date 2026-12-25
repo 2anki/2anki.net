@@ -9,17 +9,15 @@ import type TokenRepository from '../data_layer/TokenRepository';
 import type UsersRepository from '../data_layer/UsersRepository';
 
 function buildApp(
-  deleteAllForOwner: () => Promise<number> = () =>
+  endEveryAccessOf: () => Promise<void> = () =>
     Promise.reject(new Error('db down'))
 ) {
   const tokenRepository = {
     deleteAccessToken: () => Promise.reject(new Error('db down')),
-    deleteAllForOwner,
   } as unknown as TokenRepository;
-  const authService = new AuthenticationService(
-    tokenRepository,
-    {} as UsersRepository
-  );
+  const authService = new AuthenticationService(tokenRepository, {
+    endEveryAccessOf,
+  } as unknown as UsersRepository);
   const controller = new UsersController(
     {} as UsersService,
     authService,
@@ -116,11 +114,11 @@ describe('sign-out when the session delete fails', () => {
   });
 
   it('logOutEverywhere clears the cookie once a retry deletes every session', async () => {
-    const deleteAllForOwner = vi
-      .fn<() => Promise<number>>()
+    const endEveryAccessOf = vi
+      .fn<() => Promise<void>>()
       .mockRejectedValueOnce(new Error('db down'))
-      .mockResolvedValueOnce(3);
-    const app = buildApp(deleteAllForOwner);
+      .mockResolvedValueOnce(undefined);
+    const app = buildApp(endEveryAccessOf);
 
     const first = await postTo('/logout/all', app);
     const retry = await postTo('/logout/all', app);
@@ -129,6 +127,6 @@ describe('sign-out when the session delete fails', () => {
     expect(retry.status).toBe(200);
     expect(retry.setCookie).toMatch(/^token=;/);
     expect(retry.setCookie).toMatch(/HttpOnly/);
-    expect(deleteAllForOwner).toHaveBeenCalledTimes(2);
+    expect(endEveryAccessOf).toHaveBeenCalledTimes(2);
   });
 });

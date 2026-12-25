@@ -1766,6 +1766,20 @@ describe('logOutEverywhere', () => {
       t.text('token').notNullable().index();
       t.timestamp('created_at').defaultTo(database.fn.now());
     });
+    for (const [table, ownerColumn, closedColumn] of [
+      ['mcp_access_tokens', 'user_id', 'revoked_at'],
+      ['mcp_refresh_tokens', 'user_id', 'revoked_at'],
+      ['mcp_authorization_codes', 'user_id', 'consumed_at'],
+      ['email_change_tokens', 'user_id', 'consumed_at'],
+      ['ankify_session_tokens', 'owner', 'revoked_at'],
+      ['api_keys', 'user_id', 'revoked_at'],
+    ]) {
+      await database.schema.createTable(table, (t) => {
+        t.increments('id');
+        t.integer(ownerColumn);
+        t.timestamp(closedColumn);
+      });
+    }
     service = new AuthenticationService(
       new TokenRepository(database),
       new UsersRepository(database)
@@ -1783,9 +1797,8 @@ describe('logOutEverywhere', () => {
       { token: 'other', owner: 8 },
     ]);
 
-    const deleted = await service.logOutEverywhere(7);
+    await service.logOutEverywhere(7);
 
-    expect(deleted).toBe(2);
     const tokens = (await database('access_tokens').select('token')).map(
       (row) => row.token
     );
@@ -1795,9 +1808,23 @@ describe('logOutEverywhere', () => {
   it('accepts a numeric owner and coerces it for the lookup', async () => {
     await database('access_tokens').insert({ token: 'web', owner: 7 });
 
-    const deleted = await service.logOutEverywhere(7);
+    await service.logOutEverywhere(7);
 
-    expect(deleted).toBe(1);
+    expect(await database('access_tokens').where({ owner: 7 })).toEqual([]);
+  });
+
+  it('revokes the connector grants of the given owner only', async () => {
+    await database('mcp_refresh_tokens').insert([
+      { user_id: 7 },
+      { user_id: 8 },
+    ]);
+
+    await service.logOutEverywhere(7);
+
+    const open = await database('mcp_refresh_tokens')
+      .whereNull('revoked_at')
+      .select('user_id');
+    expect(open).toEqual([{ user_id: 8 }]);
   });
 });
 

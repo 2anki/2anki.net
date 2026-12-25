@@ -415,8 +415,8 @@ class AuthenticationService {
     return this.tokenRepository.deleteAccessToken(token);
   }
 
-  logOutEverywhere(owner: string | number): Promise<number> {
-    return this.tokenRepository.deleteAllForOwner(owner.toString());
+  logOutEverywhere(owner: string | number): Promise<void> {
+    return this.usersRepository.endEveryAccessOf(owner.toString());
   }
 
   async revokeSessionsByResetToken(resetToken: string): Promise<number> {

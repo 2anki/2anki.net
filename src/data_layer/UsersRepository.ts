@@ -774,6 +774,10 @@ class UsersRepository {
       .update({ password: retiredPassword(account.password) });
   }
 
+  endEveryAccessOf(userId: string): Promise<void> {
+    return this.database.transaction((trx) => this.endAccessOf(trx, userId));
+  }
+
   private async endAccessOf(
     trx: Knex.Transaction,
     userId: string
