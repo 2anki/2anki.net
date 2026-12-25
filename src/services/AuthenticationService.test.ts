@@ -1773,6 +1773,7 @@ describe('logOutEverywhere', () => {
       ['email_change_tokens', 'user_id', 'consumed_at'],
       ['ankify_session_tokens', 'owner', 'revoked_at'],
       ['api_keys', 'user_id', 'revoked_at'],
+      ['magic_tokens', 'owner', 'used_at'],
     ]) {
       await database.schema.createTable(table, (t) => {
         t.increments('id');
@@ -1780,6 +1781,15 @@ describe('logOutEverywhere', () => {
         t.timestamp(closedColumn);
       });
     }
+    await database.schema.createTable('users', (t) => {
+      t.increments('id');
+      t.string('reset_token');
+      t.timestamp('reset_token_expires_at');
+    });
+    await database('users').insert([
+      { id: 7, reset_token: 'pending-7' },
+      { id: 8, reset_token: 'pending-8' },
+    ]);
     service = new AuthenticationService(
       new TokenRepository(database),
       new UsersRepository(database)
@@ -1825,6 +1835,15 @@ describe('logOutEverywhere', () => {
       .whereNull('revoked_at')
       .select('user_id');
     expect(open).toEqual([{ user_id: 8 }]);
+  });
+
+  it('ends the pending reset of the given owner only', async () => {
+    await service.logOutEverywhere(7);
+
+    const pending = await database('users')
+      .whereNotNull('reset_token')
+      .select('id');
+    expect(pending).toEqual([{ id: 8 }]);
   });
 });
 

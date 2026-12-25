@@ -775,15 +775,20 @@ class UsersRepository {
   }
 
   endEveryAccessOf(userId: string): Promise<void> {
-    return this.database.transaction((trx) => this.endAccessOf(trx, userId));
+    return this.database.transaction(async (trx) => {
+      await this.endAccessOf(trx, userId);
+      await trx(this.table).where({ id: userId }).update(CLEARED_RESET_TOKEN);
+    });
   }
 
   private async endAccessOf(
     trx: Knex.Transaction,
     userId: string
   ): Promise<void> {
+    await trx(this.table).where({ id: userId }).forUpdate().first('id');
     const now = trx.fn.now();
     await trx('access_tokens').where({ owner: userId }).del();
+    await this.spendUnusedMagicTokensQuery(trx, [Number(userId)]);
     await trx('mcp_access_tokens')
       .where({ user_id: userId })
       .whereNull('revoked_at')

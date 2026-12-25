@@ -16,6 +16,7 @@ const OPEN_ACCESS_TABLES = [
   ['mcp_authorization_codes', 'user_id', 'consumed_at'],
   ['ankify_session_tokens', 'owner', 'revoked_at'],
   ['api_keys', 'user_id', 'revoked_at'],
+  ['magic_tokens', 'owner', 'used_at'],
 ] as const;
 
 describe('UsersRepository email confirmation', () => {
