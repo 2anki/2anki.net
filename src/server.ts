@@ -86,6 +86,7 @@ import { getEventsSink } from './services/events/eventsSinkInstance';
 
 import { getDatabase, setupDatabase } from './data_layer';
 import { bootstrapBackgroundJobs } from './app/bootstrapBackgroundJobs';
+import { cleanUpExpiredTokens } from './app/cleanUpExpiredTokens';
 import { applyHttpServerTimeouts } from './lib/httpServerTimeouts';
 import JobRepository from './data_layer/JobRepository';
 import { MagicTokenRepository } from './data_layer/MagicTokenRepository';
@@ -324,17 +325,15 @@ const serve = async () => {
     );
   }
 
-  new MagicTokenRepository(database).deleteExpired().then((count) => {
-    if (count > 0) {
-      console.info(`Cleaned up ${count} expired magic token(s)`);
-    }
-  });
-
-  new TokenRepository(database).deleteExpired().then((count) => {
-    if (count > 0) {
-      console.info(`Cleaned up ${count} expired access token(s)`);
-    }
-  });
+  const magicTokens = new MagicTokenRepository(database);
+  const accessTokens = new TokenRepository(database);
+  void cleanUpExpiredTokens([
+    { label: 'magic token', deleteExpired: () => magicTokens.deleteExpired() },
+    {
+      label: 'access token',
+      deleteExpired: () => accessTokens.deleteExpired(),
+    },
+  ]);
 
   new NotionNativeConnectRepository(database)
     .deleteExpired(new Date())
