@@ -382,13 +382,14 @@ const MAX_FILENAME_CHARS = 255;
 const MAX_URL_CHARS = 8192;
 const MAX_VOICE_LANGUAGE_CHARS = 35;
 const MAX_DECK_IDENTIFIER_CHARS = 512;
+const DECK_NESTING_MESSAGE = `This deck name has more than ${MAX_DECK_NESTING} levels of :: nesting. Use ${MAX_DECK_NESTING} or fewer.`;
 
 function deckNameSchema() {
   return z
     .string()
-    .max(MAX_DECK_NAME_CHARS)
+    .max(MAX_DECK_NAME_CHARS, { abort: true })
     .refine((name) => name.split('::').length <= MAX_DECK_NESTING, {
-      message: `Use at most ${MAX_DECK_NESTING} levels of :: nesting.`,
+      message: DECK_NESTING_MESSAGE,
     });
 }
 

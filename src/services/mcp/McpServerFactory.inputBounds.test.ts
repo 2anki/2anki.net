@@ -1,3 +1,7 @@
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import type express from 'express';
@@ -44,6 +48,13 @@ function pendingJob(): JobWithDownloadKey {
 async function connect() {
   const uploads: UploadCall[] = [];
   const lookups: string[] = [];
+  const persist = vi.fn(async () => 'owner-7-123-deck.apkg');
+  const usersRepository = {
+    getCardUsage: async () => ({ cards_used: 0 }),
+    incrementCardUsage: async () => undefined,
+    addCardUsageWithinLimit: async () => true,
+    giveBackCardUsage: async () => undefined,
+  } as unknown as UsersRepository;
   const jobLister: JobLister = {
     getJobsByOwner: async (owner) => {
       lookups.push(owner);
@@ -63,9 +74,9 @@ async function connect() {
       res.status(202).json({ jobId: 'job-1' });
     },
     {} as StorageHandler,
-    { persist: vi.fn() } as unknown as DeckPersistence,
+    { persist } as unknown as DeckPersistence,
     buildPhotoToFlashcardsUseCase({} as Knex),
-    {} as UsersRepository,
+    usersRepository,
     {
       holdForPlan: async () => null,
       hasWaitingHold: async () => false,
@@ -89,7 +100,7 @@ async function connect() {
   ]);
   const call = async (name: string, args: Record<string, unknown>) =>
     (await client.callTool({ name, arguments: args })) as CallResult;
-  return { call, uploads, lookups };
+  return { call, uploads, lookups, persist };
 }
 
 const longName = (length: number) => 'a'.repeat(length);
@@ -202,29 +213,95 @@ describe('MCP tool inputs are bounded before any work starts', () => {
     });
   });
 
-  it.each([
-    ['512 characters', longName(512)],
-    ['20 levels of nesting', nestedName(20)],
-  ])('accepts a card subdeck of %s', (_label, deck) => {
-    const server = buildMcpServer({
-      owner: OWNER,
-      locals: {},
-      toolsService: {} as McpToolsService,
-      recordToolCall: () => {},
-      recordToolResult: () => {},
-    });
-    const schema = (
-      server as unknown as {
-        _registeredTools: Record<
-          string,
-          { inputSchema: { safeParse(value: unknown): { success: boolean } } }
-        >;
-      }
-    )._registeredTools.create_deck.inputSchema;
+  describe('with the deck writer skipped', () => {
+    let priorWorkspaceBase: string | undefined;
+    let priorSkip: string | undefined;
+    let workspaceBase: string;
 
-    expect(
-      schema.safeParse({ cards: [{ ...cards[0], deck }], deckName: 'Spanish' })
-    ).toMatchObject({ success: true });
+    beforeAll(() => {
+      priorWorkspaceBase = process.env.WORKSPACE_BASE;
+      priorSkip = process.env.SKIP_CREATE_DECK;
+      workspaceBase = fs.mkdtempSync(path.join(os.tmpdir(), 'mcp-bounds-'));
+      process.env.WORKSPACE_BASE = workspaceBase;
+      process.env.SKIP_CREATE_DECK = '1';
+    });
+
+    afterAll(() => {
+      if (priorWorkspaceBase == null) {
+        delete process.env.WORKSPACE_BASE;
+      } else {
+        process.env.WORKSPACE_BASE = priorWorkspaceBase;
+      }
+      if (priorSkip == null) {
+        delete process.env.SKIP_CREATE_DECK;
+      } else {
+        process.env.SKIP_CREATE_DECK = priorSkip;
+      }
+      fs.rmSync(workspaceBase, { recursive: true, force: true });
+    });
+
+    it.each([
+      ['512 characters', longName(512)],
+      ['20 levels of nesting', nestedName(20)],
+    ])('builds create_deck with a card subdeck of %s', async (_label, deck) => {
+      const { call, persist } = await connect();
+
+      const result = await call('create_deck', {
+        cards: [{ ...cards[0], deck }],
+        deckName: 'Spanish',
+      });
+
+      expect(result.isError).toBeUndefined();
+      expect(persist).toHaveBeenCalledTimes(1);
+      const persisted = persist.mock.calls[0] as unknown as [
+        string,
+        string,
+        string,
+        Buffer,
+      ];
+      const decks = JSON.parse(persisted[3].toString('utf-8')) as {
+        name: string;
+      }[];
+      expect(decks.map((entry) => entry.name)).toEqual([`Spanish::${deck}`]);
+    });
+  });
+
+  it('refuses a deck name of 1000 :: separators on length alone', async () => {
+    const { call, uploads } = await connect();
+
+    const result = await call('create_deck', {
+      cards,
+      deckName: '::'.repeat(1000),
+    });
+
+    expect(result.isError).toBe(true);
+    expect(result.content[0].text).toMatch(/512/);
+    expect(result.content[0].text).not.toContain('levels of :: nesting');
+    expect(uploads).toEqual([]);
+  });
+
+  it('tells the caller how to fix a deck name nested too deep', async () => {
+    const { call } = await connect();
+
+    const result = await call('create_deck', {
+      cards,
+      deckName: nestedName(21),
+    });
+
+    expect(result.isError).toBe(true);
+    expect(result.content[0].text).toContain(
+      'This deck name has more than 20 levels of :: nesting. Use 20 or fewer.'
+    );
+  });
+
+  it('passes a server-made deck key of about 200 characters to the owner lookup', async () => {
+    const { call, lookups } = await connect();
+    const key = `${OWNER}-1766671250000-${'a'.repeat(180)}.apkg`;
+
+    const result = await call('get_deck_preview', { key });
+
+    expect(result.content[0].text).not.toMatch(/Input validation error/);
+    expect(lookups).toEqual([OWNER]);
   });
 
   it('passes an ordinary convert_to_deck call through unchanged', async () => {
