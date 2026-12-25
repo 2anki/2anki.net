@@ -2152,6 +2152,10 @@ const WRONG_MCQ_SHAPES: [string, string][] = [
   ['options null', `"options":null,"correct_index":0`],
   ['options empty', `"options":[],"correct_index":0`],
   [
+    'five options',
+    `"options":["Oslo","Bergen","Trondheim","Stavanger","Bodo"],"correct_index":0`,
+  ],
+  [
     'a number among the options',
     `"options":["Oslo",2,"Trondheim","Stavanger"],"correct_index":0`,
   ],
