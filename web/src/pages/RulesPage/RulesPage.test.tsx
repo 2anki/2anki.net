@@ -6,7 +6,7 @@ import {
   within,
 } from '@testing-library/react';
 import '@testing-library/jest-dom';
-import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { HelmetProvider } from 'react-helmet-async';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -72,6 +72,69 @@ describe('RulesPage meta', () => {
     expect(meta).not.toBeNull();
     expect(meta?.getAttribute('content')).toBe('noindex, nofollow');
   });
+});
+
+function LandingProbe() {
+  const location = useLocation();
+  return (
+    <div data-testid="landing">{`${location.pathname}${location.search}`}</div>
+  );
+}
+
+describe('RulesPage back target', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockApi.getRules.mockResolvedValue(null);
+    mockApi.getFavorites.mockResolvedValue([]);
+  });
+
+  function renderWithLanding(returnTo: string) {
+    const search = new URLSearchParams({ returnTo }).toString();
+    return render(
+      <HelmetProvider>
+        <MemoryRouter initialEntries={[`/rules/page-abc?${search}`]}>
+          <Routes>
+            <Route
+              path="/rules/:id"
+              element={<RulesPage setErrorMessage={vi.fn()} />}
+            />
+            <Route path="*" element={<LandingProbe />} />
+          </Routes>
+        </MemoryRouter>
+      </HelmetProvider>
+    );
+  }
+
+  it.each(['/preview/deck-1', '/notion?q=Biology+101', '/card-options'])(
+    'goes back to the in-app returnTo path %j',
+    async (returnTo) => {
+      renderWithLanding(returnTo);
+      fireEvent.click(await screen.findByRole('button', { name: /back/i }));
+      expect(await screen.findByTestId('landing')).toHaveTextContent(returnTo);
+    }
+  );
+
+  it.each([
+    '//evil.example',
+    '/\\evil.example',
+    '\\\\evil.example',
+    'https:evil.example',
+    'javascript:alert(1)',
+    '%2F%2Fevil.example',
+    '/\t/evil.example',
+    ' /preview/deck-1',
+    '/preview/deck-1 ',
+    'https://2anki.net@evil.example',
+  ])(
+    'goes back to /notion instead of an off-site returnTo %j',
+    async (hostile) => {
+      renderWithLanding(hostile);
+      fireEvent.click(await screen.findByRole('button', { name: /back/i }));
+      expect(await screen.findByTestId('landing')).toHaveTextContent(
+        /^\/notion$/
+      );
+    }
+  );
 });
 
 describe('RulesPage page title handoff', () => {

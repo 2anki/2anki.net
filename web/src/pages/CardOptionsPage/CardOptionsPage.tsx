@@ -13,6 +13,7 @@ import { ErrorHandlerType } from '../../components/errors/helpers/getErrorMessag
 import { get2ankiApi } from '../../lib/backend/get2ankiApi';
 import { useDialog } from '../../lib/hooks/useDialog';
 import { useUserLocals } from '../../lib/hooks/useUserLocals';
+import { sanitizeRelativeRedirect } from '../../lib/auth/sanitizeRelativeRedirect';
 import sharedStyles from '../../styles/shared.module.css';
 import styles from './CardOptionsPage.module.css';
 
@@ -82,9 +83,10 @@ export default function CardOptionsPage({ setErrorMessage }: Readonly<Props>) {
 
   const pageId = params.get('pageId');
   const pageTitle = params.get('title');
-  const returnToParam = params.get('returnTo');
+  const rawReturnTo = params.get('returnTo');
+  const returnToParam = sanitizeRelativeRedirect(rawReturnTo);
   const returnTo = returnToParam ?? '/upload/';
-  const shouldReturnAfterSave = pageId != null || returnToParam != null;
+  const shouldReturnAfterSave = pageId != null || rawReturnTo != null;
   const cameFromNotion = returnToParam?.startsWith('/notion') === true;
   const showPagesSection = cameFromNotion || perPageItems.length > 0;
 

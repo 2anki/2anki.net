@@ -392,6 +392,43 @@ describe('CardOptionsPage per-page list', () => {
     expect(mockNavigate).toHaveBeenCalledWith('/upload');
   });
 
+  it.each([
+    '//evil.example',
+    '/\\evil.example',
+    '\\\\evil.example',
+    'https:evil.example',
+    'javascript:alert(1)',
+    '%2F%2Fevil.example',
+    '/\t/evil.example',
+    ' /upload',
+    '/upload ',
+    'https://2anki.net@evil.example',
+  ])(
+    'returns to /upload/ instead of an off-site returnTo %j',
+    async (hostile) => {
+      renderPage(`?${new URLSearchParams({ returnTo: hostile }).toString()}`);
+      await screen.findByTestId('card-options-form');
+      const props = cardOptionsFormProps.mock.calls.at(-1)?.[0] as {
+        onSaved?: () => void;
+      };
+      props.onSaved!();
+      expect(mockNavigate).toHaveBeenCalledWith('/upload/');
+    }
+  );
+
+  it.each(['/downloads', '/notion?q=Biology+101', '/search?q=a%20b'])(
+    'returns to the in-app returnTo path %j after saving',
+    async (returnTo) => {
+      renderPage(`?${new URLSearchParams({ returnTo }).toString()}`);
+      await screen.findByTestId('card-options-form');
+      const props = cardOptionsFormProps.mock.calls.at(-1)?.[0] as {
+        onSaved?: () => void;
+      };
+      props.onSaved!();
+      expect(mockNavigate).toHaveBeenCalledWith(returnTo);
+    }
+  );
+
   it('leaves onSaved undefined for direct nav to /card-options', async () => {
     renderPage();
     await screen.findByTestId('card-options-form');
