@@ -158,12 +158,13 @@ export const stripCssComments = (css: string): string =>
   css.replace(CSS_COMMENT, () => '');
 
 const isScriptableStyle = (style: string): boolean => {
-  const decoded = stripCssComments(
-    style
-      .replace(CSS_HEX_ESCAPE, decodeCssHexEscape)
-      .replace(CSS_CHARACTER_ESCAPE, (_escape, character: string) => character)
+  const decoded = style
+    .replace(CSS_HEX_ESCAPE, decodeCssHexEscape)
+    .replace(CSS_CHARACTER_ESCAPE, (_escape, character: string) => character);
+  return (
+    SCRIPTABLE_CSS.test(decoded) ||
+    SCRIPTABLE_CSS.test(stripCssComments(decoded))
   );
-  return SCRIPTABLE_CSS.test(decoded);
 };
 
 const isUnsafeAttribute = (
