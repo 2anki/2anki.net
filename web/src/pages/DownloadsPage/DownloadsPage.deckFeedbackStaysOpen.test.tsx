@@ -291,6 +291,27 @@ describe.each([
     expect(askEvents()).toHaveLength(0);
   });
 
+  it('keeps the draft and records one ask when another deck is downloaded mid-answer', async () => {
+    const client = queryClient();
+    const { rerender } = render(pageTree(client));
+    fireEvent.click(screen.getByLabelText(jobArm.deckA));
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Yes, it worked' })
+    );
+    fireEvent.change(screen.getByLabelText(FOLLOW_UP), {
+      target: { value: DRAFT },
+    });
+    await waitFor(() =>
+      expect(localStorage.getItem(SUPPRESSED_UNTIL_KEY)).not.toBeNull()
+    );
+
+    fireEvent.click(screen.getByLabelText(jobArm.deckB));
+    rerender(pageTree(client));
+
+    expect(screen.getByLabelText(FOLLOW_UP)).toHaveValue(DRAFT);
+    expect(askEvents()).toEqual([[HAPPY_SCORE_ASK_EVENT, jobArm.askForA]]);
+  });
+
   it('hides the rating at once when it is dismissed', async () => {
     const client = queryClient();
     const { rerender } = render(pageTree(client));
