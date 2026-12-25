@@ -2,6 +2,7 @@ import * as cheerio from 'cheerio';
 import { Element } from 'domhandler';
 import { randomUUID } from 'node:crypto';
 import { MindmapData } from '../../../usecases/mindmaps/MindmapData';
+import { MindmapFileUnreadableError } from './MindmapFileUnreadableError';
 
 function labelOf(el: Element): string {
   const text = el.attribs['text'];
@@ -16,7 +17,7 @@ export function parseOpml(xml: string): MindmapData {
 
   const body = $('body');
   if (body.length === 0) {
-    throw new Error(
+    throw new MindmapFileUnreadableError(
       "Couldn't find an outline in this OPML file. Export the mind map again as OPML and upload the new file."
     );
   }

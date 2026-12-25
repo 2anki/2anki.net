@@ -990,12 +990,18 @@ describe('a mind map file 2anki cannot read, on the async path', () => {
     ['no nodes', () => parseBrainstormsJson('{"edges":[]}')],
     ['no connections', () => parseBrainstormsJson('{"nodes":[]}')],
     ['an OPML file with no body', () => parseOpml('<opml></opml>')],
-  ])('keeps the generic job reason and code for %s', (_label, parse) => {
-    const rebuilt = new Error(thrownBy(parse).message);
+  ])(
+    'gives the parser message as the job reason and keeps code unknown for %s',
+    (_label, parse) => {
+      const thrown = thrownBy(parse);
+      const rebuilt = Object.assign(new Error(thrown.message), {
+        name: thrown.name,
+      });
 
-    expect(jobFailureReasonFromError(rebuilt, 'job-mindmap')).toContain(
-      GENERIC_FALLBACK
-    );
-    expect(jobFailureReasonCode(rebuilt)).toBe('unknown');
-  });
+      expect(jobFailureReasonFromError(rebuilt, 'job-mindmap')).toBe(
+        thrown.message
+      );
+      expect(jobFailureReasonCode(rebuilt)).toBe('unknown');
+    }
+  );
 });

@@ -31,7 +31,7 @@ describe('convertMindmapFileToApkg with a Brainstorms JSON upload', () => {
     'refuses %s with a re-export hint for the node and writes no deck',
     async (_label, content) => {
       await expect(convertBrainstorms(content)).rejects.toThrow(
-        "This Brainstorms file has a node 2anki can't read. Export the map again from Brainstorms and upload the new file."
+        "This Brainstorms file has a node 2anki can't read. Export the map again from Brainstorms using the JSON export option, then upload the new file."
       );
       expect(fs.readdirSync(outputDir)).toEqual([]);
     }
@@ -44,7 +44,7 @@ describe('convertMindmapFileToApkg with a Brainstorms JSON upload', () => {
     'refuses %s with a re-export hint for the connection and writes no deck',
     async (_label, content) => {
       await expect(convertBrainstorms(content)).rejects.toThrow(
-        "This Brainstorms file has a connection 2anki can't read. Export the map again from Brainstorms and upload the new file."
+        "This Brainstorms file has a connection 2anki can't read. Export the map again from Brainstorms using the JSON export option, then upload the new file."
       );
       expect(fs.readdirSync(outputDir)).toEqual([]);
     }
@@ -54,14 +54,14 @@ describe('convertMindmapFileToApkg with a Brainstorms JSON upload', () => {
     await expect(
       convertBrainstorms('{"__proto__":{"nodes":[],"edges":[]}}')
     ).rejects.toThrow(
-      'This Brainstorms file is missing its nodes. Export the map again from Brainstorms and upload the new file.'
+      'This Brainstorms file is missing its nodes. Export the map again from Brainstorms using the JSON export option, then upload the new file.'
     );
     expect(fs.readdirSync(outputDir)).toEqual([]);
   });
 
   it('refuses a top-level list as not a Brainstorms map and writes no deck', async () => {
     await expect(convertBrainstorms('[]')).rejects.toThrow(
-      "This file isn't a Brainstorms map. Export the map again from Brainstorms and upload the new file."
+      "This file isn't a Brainstorms map. Export the map again from Brainstorms using the JSON export option, then upload the new file."
     );
     expect(fs.readdirSync(outputDir)).toEqual([]);
   });

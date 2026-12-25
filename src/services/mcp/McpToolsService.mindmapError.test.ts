@@ -170,7 +170,7 @@ describe('McpToolsService.convertToDeck with an unreadable mind map', () => {
       kind: 'error',
       code: 'unknown',
       message:
-        'This Brainstorms file is missing its nodes. Export the map again from Brainstorms and upload the new file.',
+        'This Brainstorms file is missing its nodes. Export the map again from Brainstorms using the JSON export option, then upload the new file.',
     });
   }, 20_000);
 });
