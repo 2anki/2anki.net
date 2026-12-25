@@ -18,7 +18,10 @@ import {
 import { redactLogText } from '../../lib/log/redactLogText';
 import { isStripeAccessError } from '../../lib/misc/isStripeAccessError';
 import { preserveFilesForDebugging } from '../../lib/debug/preserveFilesForDebugging';
-import { redactRequestBody } from '../../lib/debug/redactRequestBody';
+import {
+  redactRequestBody,
+  redactRequestQuery,
+} from '../../lib/debug/redactRequestBody';
 import { shouldShareFilesForDebugging } from './shouldShareFilesForDebugging';
 import * as cheerio from 'cheerio';
 import { HttpCodedError } from '../../lib/errors/HttpCodedError';
@@ -89,7 +92,7 @@ ${stack}
 
 Request path: ${requestPath}
 Method: ${req.method}
-Query: ${JSON.stringify(redactRequestBody(req.query))}
+Query: ${redactRequestQuery(req.query)}
 Body: ${JSON.stringify(redactRequestBody(req.body))}
 ${buildFileSnippets(uploadedFiles)}`,
     attachments: buildAttachments(uploadedFiles),

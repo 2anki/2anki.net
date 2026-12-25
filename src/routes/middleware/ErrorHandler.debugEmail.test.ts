@@ -83,6 +83,7 @@ describe('ErrorHandler debug email', () => {
 
     const message = sendMail.mock.calls[0][0] as { text: string };
     expect(message.text).not.toContain('stored-opt-in-secret');
+    expect(message.text).toContain('\nQuery: undefined\n');
   });
 
   it('keeps the query and its bound values out of a database fault email', async () => {
@@ -232,6 +233,79 @@ describe('ErrorHandler debug email', () => {
     );
     expect(message.subject).toBe(
       '[ERROR] [2anki.net] - conversion broke at /api/upload/file'
+    );
+  });
+
+  const queryLine = (text: string) =>
+    text.split('\n').find((line) => line.startsWith('Query: ')) ?? '';
+
+  it.each([
+    'challenge',
+    'state',
+    'code',
+    't',
+    'uid',
+    'token',
+    'Challenge',
+    'STATE',
+    'Code',
+    'T',
+    'UID',
+  ])('masks the %s query value in the email', async (key) => {
+    const value = 'fAkEqUeRyVaLuE7h6g5f4e3d';
+    const request = req({ 'share-files-for-debugging': 'true' });
+    Object.assign(request, { query: { page: '2', [key]: value } });
+
+    await ErrorHandler(res(), request, new Error('conversion broke'));
+
+    const message = sendMail.mock.calls[0][0] as { text: string };
+    expect(message.text).not.toContain(value);
+    expect(queryLine(message.text)).toBe(
+      `Query: ${JSON.stringify({ page: '2', [key]: '[redacted]' })}`
+    );
+  });
+
+  it('masks every value of a repeated secret query key', async () => {
+    const request = req({ 'share-files-for-debugging': 'true' });
+    Object.assign(request, {
+      query: { code: ['fAkEfIrStCoDe1a2b', 'fAkEsEcOnDcOdE3c4d'] },
+    });
+
+    await ErrorHandler(res(), request, new Error('conversion broke'));
+
+    const message = sendMail.mock.calls[0][0] as { text: string };
+    expect(message.text).not.toContain('fAkEfIrStCoDe1a2b');
+    expect(message.text).not.toContain('fAkEsEcOnDcOdE3c4d');
+    expect(queryLine(message.text)).toBe('Query: {"code":"[redacted]"}');
+  });
+
+  it('masks a one-time token inside a return address in the query', async () => {
+    const token = 'fAkE0tOkEn1aB2cD3eF4gH5iJ6kL7mN8oP9qR0sT';
+    const request = req({ 'share-files-for-debugging': 'true' });
+    Object.assign(request, {
+      query: { redirect: `/users/r/${token}`, to: `/login?t=${token}` },
+    });
+
+    await ErrorHandler(res(), request, new Error('conversion broke'));
+
+    const message = sendMail.mock.calls[0][0] as { text: string };
+    expect(message.text).not.toContain(token);
+    expect(queryLine(message.text)).toBe(
+      'Query: {"redirect":"/users/r/<redacted>","to":"/login?t=<redacted>"}'
+    );
+  });
+
+  it('keeps ordinary query params readable in the email', async () => {
+    const request = req({ 'share-files-for-debugging': 'true' });
+    Object.assign(request, {
+      query: { page: '3', lang: 'de', source: 'upload' },
+    });
+
+    await ErrorHandler(res(), request, new Error('conversion broke'));
+
+    const message = sendMail.mock.calls[0][0] as { text: string };
+    expect(queryLine(message.text)).toBe(
+      'Query: {"page":"3","lang":"de","source":"upload"}'
     );
   });
 
