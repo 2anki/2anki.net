@@ -39,6 +39,17 @@ vi.mock('../../lib/conversionPool', async (importActual) => {
   };
 });
 
+vi.mock('../../lib/claude/aiSpendGuard', async (importActual) => {
+  const actual =
+    await importActual<typeof import('../../lib/claude/aiSpendGuard')>();
+  return {
+    ...actual,
+    getAiBudgetStatus: vi
+      .fn()
+      .mockResolvedValue({ exhausted: false, balance: null }),
+  };
+});
+
 vi.mock('../../services/events/eventsSinkInstance', () => ({
   getEventsSink: () => ({
     record: () => undefined,
@@ -61,7 +72,7 @@ import {
 import { fakeUploadServiceDeps } from '../../test/fakes/uploadServiceDeps';
 
 const EXPORT_AGAIN =
-  'Export the map again from Brainstorms and upload the new file.';
+  'Export the map again from Brainstorms using the JSON export option, then upload the new file.';
 
 let server: http.Server;
 let baseUrl: string;
@@ -125,6 +136,41 @@ function inMemoryJobs(): JobRepository {
   } as unknown as JobRepository;
 }
 
+type JobEnd = { status: string; reason?: string };
+
+const jobEnds = new Map<string, (end: JobEnd) => void>();
+const endedJobs = new Map<string, JobEnd>();
+
+function jobEnded(jobId: string): Promise<JobEnd> {
+  const ended = endedJobs.get(jobId);
+  if (ended != null) return Promise.resolve(ended);
+  return new Promise((resolve) => jobEnds.set(jobId, resolve));
+}
+
+function recordingJobs(): JobRepository {
+  return {
+    create: () => Promise.resolve(),
+    findJobById: (jobId: string) => Promise.resolve({ id: jobId }),
+    updateJobStatus: (
+      jobId: string,
+      _owner: string,
+      status: string,
+      reason?: string
+    ) => {
+      if (status === 'failed') {
+        endedJobs.set(jobId, { status, reason });
+        jobEnds.get(jobId)?.({ status, reason });
+      }
+      return Promise.resolve();
+    },
+    deleteJob: (jobId: string) => {
+      endedJobs.set(jobId, { status: 'stored' });
+      jobEnds.get(jobId)?.({ status: 'stored' });
+      return Promise.resolve();
+    },
+  } as unknown as JobRepository;
+}
+
 beforeAll(async () => {
   uploadBase = fs.mkdtempSync(path.join(os.tmpdir(), 'upload-mindmap-'));
   workspaceBase = fs.mkdtempSync(path.join(os.tmpdir(), 'workspace-mindmap-'));
@@ -146,6 +192,26 @@ beforeAll(async () => {
       const service = new UploadService(
         inMemoryUploads(),
         inMemoryJobs(),
+        inMemoryUsers(),
+        ...fakeUploadServiceDeps()
+      );
+      new UploadController(service, {} as unknown as NotionService).file(
+        req,
+        res
+      );
+    }
+  );
+  app.post(
+    '/api/upload/file/as-subscriber',
+    (_req, res, next) => {
+      res.locals.requestId = 'mindmap-background-request';
+      Object.assign(res.locals, { owner: 4344, subscriber: true });
+      next();
+    },
+    (req, res) => {
+      const service = new UploadService(
+        inMemoryUploads(),
+        recordingJobs(),
         inMemoryUsers(),
         ...fakeUploadServiceDeps()
       );
@@ -183,15 +249,19 @@ afterEach(() => {
 
 async function postMindmap(
   filename: string,
-  content: string
+  content: string,
+  { route = '/api/upload/file', aiCards = false } = {}
 ): Promise<{ status: number; body: unknown }> {
   const form = new FormData();
+  if (aiCards) {
+    form.append('claude-ai-flashcards', 'true');
+  }
   form.append(
     'pakker',
     new Blob([content], { type: 'application/octet-stream' }),
     filename
   );
-  const response = await fetch(`${baseUrl}/api/upload/file`, {
+  const response = await fetch(`${baseUrl}${route}`, {
     method: 'POST',
     body: form,
     redirect: 'manual',
@@ -289,5 +359,89 @@ describe('an OPML file with no outline, uploaded to /api/upload/file', () => {
     );
 
     expect(result).toEqual({ status: 200, body: 'mindmap-apkg' });
+  });
+});
+
+const OPML_EXPORT_AGAIN =
+  "Couldn't find an outline in this OPML file. Export the mind map again as OPML and upload the new file.";
+
+describe('a mind map file 2anki cannot read, converted as a background job for a subscriber with AI cards on', () => {
+  async function failureReasonOfBackgroundJob(
+    filename: string,
+    content: string
+  ): Promise<JobEnd> {
+    const started = await postMindmap(filename, content, {
+      route: '/api/upload/file/as-subscriber',
+      aiCards: true,
+    });
+    expect(started.status).toBe(202);
+    return jobEnded((started.body as { jobId: string }).jobId);
+  }
+
+  it.each([
+    [
+      'Brainstorms text that is not JSON',
+      'Map.brainstorms.json',
+      '{not json',
+      `Couldn't read this Brainstorms file. ${EXPORT_AGAIN}`,
+    ],
+    [
+      'a Brainstorms top-level list',
+      'Map.brainstorms.json',
+      '[]',
+      `This file isn't a Brainstorms map. ${EXPORT_AGAIN}`,
+    ],
+    [
+      'a Brainstorms file with no nodes',
+      'Map.brainstorms.json',
+      '{"edges":[]}',
+      `This Brainstorms file is missing its nodes. ${EXPORT_AGAIN}`,
+    ],
+    [
+      'a Brainstorms file with no connections',
+      'Map.brainstorms.json',
+      '{"nodes":[]}',
+      `This Brainstorms file is missing its connections. ${EXPORT_AGAIN}`,
+    ],
+    [
+      'a Brainstorms node that is not an object',
+      'Map.brainstorms.json',
+      '{"nodes":["Root"],"edges":[]}',
+      `This Brainstorms file has a node 2anki can't read. ${EXPORT_AGAIN}`,
+    ],
+    [
+      'a Brainstorms connection that is not an object',
+      'Map.brainstorms.json',
+      '{"nodes":[],"edges":[7]}',
+      `This Brainstorms file has a connection 2anki can't read. ${EXPORT_AGAIN}`,
+    ],
+    [
+      'an OPML file with no body',
+      'Map.opml',
+      '<opml version="2.0"><head></head></opml>',
+      OPML_EXPORT_AGAIN,
+    ],
+    [
+      'an OPML file that is not XML',
+      'Map.opml',
+      '<not valid xml<<',
+      OPML_EXPORT_AGAIN,
+    ],
+  ])(
+    'fails the job for %s with the reason that says how to fix it',
+    async (_label, filename, content, reason) => {
+      const ended = await failureReasonOfBackgroundJob(filename, content);
+
+      expect(ended).toEqual({ status: 'failed', reason });
+    }
+  );
+
+  it('still stores the deck from a readable OPML file', async () => {
+    const ended = await failureReasonOfBackgroundJob(
+      'Map.opml',
+      '<opml version="2.0"><body><outline text="Root"><outline text="Child"/></outline></body></opml>'
+    );
+
+    expect(ended).toEqual({ status: 'stored' });
   });
 });

@@ -24,6 +24,7 @@ import { isWordDocumentTooLongError } from '../../infrastracture/adapters/fileCo
 import { isHtmlTooLargeToParseError } from '../../lib/parser/htmlTooLargeToParse';
 import { PDF_EXCEEDS_MAX_PAGE_LIMIT } from '../../infrastracture/adapters/fileConversion/convertPDFToImages';
 import { ZIP_TOO_LARGE_ERROR_NAMES } from '../../lib/zip/zipTooLargeErrors';
+import { MINDMAP_FILE_UNREADABLE } from '../../lib/parser/parsers/MindmapFileUnreadableError';
 
 export const NOTION_DATABASE_NOT_PAGE_REASON =
   'This Notion link points to a database. We read the database rows as cards — share the database with the 2anki integration in Notion, then convert again.';
@@ -169,6 +170,7 @@ const MESSAGE_IS_REASON_NAMES = [
   'NotionDatabaseColumnsError',
   'ClaudeRefusalError',
   'NotAPowerPointFileError',
+  MINDMAP_FILE_UNREADABLE,
 ] as const;
 
 const carriesItsOwnReason = (error: unknown): error is Error =>
