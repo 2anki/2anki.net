@@ -102,6 +102,15 @@ describe('sanitizeCss', () => {
       '.highlight-yellow_background { background: rgb(251,243,219); }';
     expect(sanitizeCss(css)).toBe(css);
   });
+
+  it.each([
+    '.card { color: #222; & .front { font-family: "Noto Serif", serif; } }',
+    '.card::before { content: "→ ✓ é 日本語 😀"; }',
+    '@media (prefers-color-scheme: dark) { .night_mode .card { color: white; } }',
+    'html { scroll-behavior: smooth; }',
+  ])('keeps an ordinary card style %s', (css) => {
+    expect(sanitizeCss(css)).toBe(css);
+  });
 });
 
 describe('sanitizeCardHtml — print option', () => {
@@ -289,6 +298,45 @@ describe('sanitizeCardHtml — inline style', () => {
     '<div style="background:url(https://example.com/bg.png)">a</div>',
     '<div style="scroll-behavior:smooth">a</div>',
     `<span style="font-family:'Fira Code', monospace">a</span>`,
+  ])('keeps an ordinary style in %s', (html) => {
+    expect(sanitizeCardHtml(html)).toBe(html);
+  });
+});
+
+describe('sanitizeCardHtml — confusable and legacy scriptable styles', () => {
+  it.each([
+    '<div style="width: ｅｘｐｒｅｓｓｉｏｎ(mk)">a</div>',
+    '<div style="width: expression（mk)">a</div>',
+    '<div style="width: 𝐞𝐱𝐩𝐫𝐞𝐬𝐬𝐢𝐨𝐧(mk)">a</div>',
+    '<div style="background: url(ｊａｖａｓｃｒｉｐｔ:void(0))">a</div>',
+    '<div style="background: url(javascript：void(0))">a</div>',
+    String.raw`<div style="background: url(\ff4a avascript:void(0))">a</div>`,
+    '<div style="-ｍｏｚ-ｂｉｎｄｉｎｇ: url(https://example.com/mk.xml)">a</div>',
+    '<div style="-MOZ-BINDING:url(https://example.com/mk.xml)">a</div>',
+    String.raw`<div style="-moz-b\69nding: url(https://example.com/mk.xml)">a</div>`,
+    '<div style="behavior: url(mk.htc)">a</div>',
+    '<div style="BEHAVIOR:url(mk.htc)">a</div>',
+    '<div style="color:red;behavior:url(mk.htc)">a</div>',
+    '<div style="-ms-behavior: url(mk.htc)">a</div>',
+    '<div style="color:red; behavior :url(mk.htc)">a</div>',
+    String.raw`<div style="beh\61vior: url(mk.htc)">a</div>`,
+    String.raw`<div style="\62 ehavior: url(mk.htc)">a</div>`,
+    '<div style="ｂｅｈａｖｉｏｒ: url(mk.htc)">a</div>',
+    '<div style="-o-link: javascript:void(0)">a</div>',
+    '<div style="@import url(javascript:void(0))">a</div>',
+  ])('drops a scriptable style in %s', (html) => {
+    expect(sanitizeCardHtml(html)).toBe('<div>a</div>');
+  });
+
+  it.each([
+    '<div style="width:50%;color:#ff0000">a</div>',
+    `<span style="font-family:'ＭＳ Ｐゴシック', 'Noto Sans CJK JP'">a</span>`,
+    '<span style="font-family:微软雅黑, 맑은 고딕">a</span>',
+    '<div style="scroll-behavior:smooth;overscroll-behavior:contain">a</div>',
+    '<div style="font-size:１２px">a</div>',
+    `<span style="font-family:'Helvetica Neue', Arial, sans-serif;font-size:1.2em;color:rgb(51, 51, 51)">a</span>`,
+    '<span style="color:hsl(210 50% 40%);background-color:#fffbe6">a</span>',
+    `<span style="content:'→ ✓ é 日本語 😀'">a</span>`,
   ])('keeps an ordinary style in %s', (html) => {
     expect(sanitizeCardHtml(html)).toBe(html);
   });
