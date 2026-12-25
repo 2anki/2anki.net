@@ -125,6 +125,7 @@ beforeEach(async () => {
 afterEach(async () => {
   await new Promise<void>((resolve) => server.close(() => resolve()));
   await holder.db?.destroy();
+  vi.useRealTimers();
   vi.unstubAllEnvs();
   vi.restoreAllMocks();
 });
@@ -166,6 +167,8 @@ describe('a rate-limited password reset', () => {
   });
 
   it('answers exactly like a reset for an unknown address', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-25T10:00:00.999Z'));
     const allowed: number[] = [];
     for (let attempt = 0; attempt < 5; attempt += 1) {
       allowed.push((await requestReset(EMAIL, attempt)).status);
