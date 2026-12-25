@@ -295,6 +295,24 @@ describe('ErrorHandler debug email', () => {
     );
   });
 
+  it('masks a secret query value nested by bracket params and a handoff', async () => {
+    const request = req({ 'share-files-for-debugging': 'true' });
+    Object.assign(request, {
+      query: {
+        page: '2',
+        filter: { Code: 'fAkEnEsTeDqUeRy1q2r', lang: 'de' },
+        handoff: 'fAkEhAnDoFfQuErY3s4t',
+      },
+    });
+
+    await ErrorHandler(res(), request, new Error('conversion broke'));
+
+    const message = sendMail.mock.calls[0][0] as { text: string };
+    expect(queryLine(message.text)).toBe(
+      'Query: {"page":"2","filter":{"Code":"[redacted]","lang":"de"},"handoff":"[redacted]"}'
+    );
+  });
+
   it('keeps ordinary query params readable in the email', async () => {
     const request = req({ 'share-files-for-debugging': 'true' });
     Object.assign(request, {
@@ -307,6 +325,99 @@ describe('ErrorHandler debug email', () => {
     expect(queryLine(message.text)).toBe(
       'Query: {"page":"3","lang":"de","source":"upload"}'
     );
+  });
+
+  const bodyLine = (text: string) =>
+    text.split('\n').find((line) => line.startsWith('Body: ')) ?? '';
+
+  const SECRET_BODY_KEYS = [
+    'code',
+    'state',
+    'handoff',
+    'verifier',
+    'code_verifier',
+    'challenge',
+    't',
+    'uid',
+    'claim_uid',
+    'password',
+    'token',
+    'secret',
+    'Code',
+    'STATE',
+    'Handoff',
+    'VERIFIER',
+    'Code_Verifier',
+    'Claim_UID',
+  ];
+
+  it.each(SECRET_BODY_KEYS)(
+    'masks the %s body value in the email',
+    async (key) => {
+      const value = 'fAkEbOdYvAlUe9j8k7l6m5';
+
+      await ErrorHandler(
+        res(),
+        req({
+          'share-files-for-debugging': 'true',
+          deck: 'Biology',
+          [key]: value,
+        }),
+        new Error('conversion broke')
+      );
+
+      const message = sendMail.mock.calls[0][0] as { text: string };
+      expect(message.text).not.toContain(value);
+      expect(bodyLine(message.text)).toBe(
+        `Body: ${JSON.stringify({
+          'share-files-for-debugging': 'true',
+          deck: 'Biology',
+          [key]: '[redacted]',
+        })}`
+      );
+    }
+  );
+
+  it.each(SECRET_BODY_KEYS)(
+    'masks the %s body value nested in an object and an array',
+    async (key) => {
+      const value = 'fAkEnEsTeDvAlUe4n3o2p1';
+
+      await ErrorHandler(
+        res(),
+        req({
+          'share-files-for-debugging': 'true',
+          grant: { app: { [key]: value, deck: 'Biology' } },
+          items: [{ [key]: value, page: 2 }],
+        }),
+        new Error('conversion broke')
+      );
+
+      const message = sendMail.mock.calls[0][0] as { text: string };
+      expect(message.text).not.toContain(value);
+      expect(bodyLine(message.text)).toBe(
+        `Body: ${JSON.stringify({
+          'share-files-for-debugging': 'true',
+          grant: { app: { [key]: '[redacted]', deck: 'Biology' } },
+          items: [{ [key]: '[redacted]', page: 2 }],
+        })}`
+      );
+    }
+  );
+
+  it('keeps ordinary body keys readable in the email', async () => {
+    const body = {
+      'share-files-for-debugging': 'true',
+      deck_name: 'Biology',
+      source: 'upload',
+      settings: { 'cloze-model-name': 'Cloze', tags: ['cell', 'dna'] },
+      pages: [{ title: 'Week 1', count: 3 }],
+    };
+
+    await ErrorHandler(res(), req(body), new Error('conversion broke'));
+
+    const message = sendMail.mock.calls[0][0] as { text: string };
+    expect(bodyLine(message.text)).toBe(`Body: ${JSON.stringify(body)}`);
   });
 
   it('sends nothing without the debugging opt-in', async () => {
