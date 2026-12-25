@@ -80,6 +80,17 @@ const XSRF_SID_PWD_KEYS = [
   'user[sid2]',
   'user[SIDs]',
   'user[pwd1]',
+  'SIDHash',
+  'SIDValue',
+  'PWDHash',
+  'userSId',
+  'PWd',
+  'sidToken',
+  'pwdHash',
+  'xsrfValue',
+  'sessionIdHash',
+  'sid2hash',
+  '\uff33\uff29\uff24\uff28\uff41\uff53\uff48',
 ];
 
 const SID_PWD_LOOKALIKE_KEYS = [
@@ -96,6 +107,11 @@ const SID_PWD_LOOKALIKE_KEYS = [
   'sides',
   'subsidy',
   'insider',
+  'considered',
+  'Considered',
+  'INSIDE',
+  'side2',
+  '\uff53\uff49\uff44\uff45',
 ];
 
 const OPT_IN = { 'share-files-for-debugging': 'true' };

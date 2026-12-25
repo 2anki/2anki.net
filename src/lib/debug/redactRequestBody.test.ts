@@ -90,6 +90,61 @@ describe('redactRequestBody', () => {
     expect(redactRequestBody(body)).toEqual(body);
   });
 
+  it.each([
+    'SIDHash',
+    'SIDValue',
+    'PWDHash',
+    'sidToken',
+    'pwdHash',
+    'pwdLength',
+    'xsrfValue',
+    'sessionIdHash',
+    'sid2hash',
+    'password_hint_shown',
+    '\uff53\uff49\uff44',
+    '\uff33\uff29\uff24\uff28\uff41\uff53\uff48',
+    '\uff50\uff41\uff53\uff53word',
+    'user[SIDHash]',
+    'SIDsHash',
+    'SIDId',
+    'SId',
+    'userSId',
+    'SIds',
+    'SIdHash',
+    'PWd',
+    'userPWd',
+    'PWdHash',
+    'token\u0301',
+    'key\u0301',
+    'secret\u030C',
+    'cookie\u0301',
+    'pass\u0323word',
+    'SIDEbar',
+  ])('hides the compound or lookalike key %s', (field) => {
+    expect(redactRequestBody({ [field]: SAMPLE, deck: 'Biology' })).toEqual({
+      [field]: '[redacted]',
+      deck: 'Biology',
+    });
+  });
+
+  it.each([
+    'side',
+    'inside',
+    'considered',
+    'consider',
+    'residence',
+    'sidebar',
+    'Considered',
+    'INSIDE',
+    'RESIDENCE',
+    'side2',
+    '\uff53\uff49\uff44\uff45',
+  ])('keeps the compound-split near miss %s readable', (field) => {
+    const body = { [field]: 'left', settings: { [field]: 'left' } };
+
+    expect(redactRequestBody(body)).toEqual(body);
+  });
+
   it('leaves the original body alone', () => {
     const body = { credential: SAMPLE };
 
