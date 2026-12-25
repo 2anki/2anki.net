@@ -6,6 +6,7 @@ import {
 } from 'fs/promises';
 import {
   convertPDFToImages,
+  renderPdfPageImages,
   PDF_EXCEEDS_MAX_PAGE_LIMIT,
 } from './convertPDFToImages';
 import CardOption from '../../../lib/parser/Settings/CardOption';
@@ -21,6 +22,10 @@ vi.mock('fs/promises', () => ({
 vi.mock('../../../lib/pdf/getPageCount', () => ({
   getPageCount: vi.fn().mockResolvedValue(2),
 }));
+
+function pageImageName(pdfPath: string, pageNumber: number): string {
+  return `${pdfPath}-page${pageNumber}-${pageNumber}.png`;
+}
 
 vi.mock('../../../lib/pdf/convertPage', () => ({
   convertPage: vi
@@ -182,5 +187,105 @@ describe('convertPDFToImages — free page limit', () => {
       settings: makeSettings(),
     });
     expect(convertPage).toHaveBeenCalledTimes(101);
+  });
+});
+
+describe('renderPdfPageImages — bounded pdftoppm concurrency', () => {
+  const PAGE_COUNT = 50;
+  const MAX_CONCURRENT_RENDERS = 4;
+
+  function nextTurn(): Promise<void> {
+    return new Promise((resolve) => setImmediate(resolve));
+  }
+
+  function trackRenders(failingPage?: { page: number; error: Error }) {
+    const renders = { inFlight: 0, maxInFlight: 0, started: 0 };
+    convertPage.mockImplementation(
+      async (pdfPath: string, pageNumber: number) => {
+        renders.inFlight += 1;
+        renders.started += 1;
+        renders.maxInFlight = Math.max(renders.maxInFlight, renders.inFlight);
+        const turnsUntilDone = (PAGE_COUNT - pageNumber) % 3;
+        for (let turn = 0; turn <= turnsUntilDone; turn += 1) {
+          await nextTurn();
+        }
+        renders.inFlight -= 1;
+        if (failingPage?.page === pageNumber) {
+          throw failingPage.error;
+        }
+        return pageImageName(pdfPath, pageNumber);
+      }
+    );
+    return renders;
+  }
+
+  function renderFiftyPages() {
+    return renderPdfPageImages({
+      name: 'scans.pdf',
+      workspace: makeWorkspace(),
+      noLimits: true,
+      contents: Buffer.from('%PDF-1.4'),
+      settings: makeSettings(),
+    });
+  }
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    getPageCount.mockResolvedValueOnce(PAGE_COUNT);
+  });
+
+  afterEach(() => {
+    convertPage.mockImplementation((pdfPath: string, pageNumber: number) =>
+      Promise.resolve(pageImageName(pdfPath, pageNumber))
+    );
+  });
+
+  it('runs at most four pdftoppm renders at a time for a 50-page PDF', async () => {
+    const renders = trackRenders();
+
+    await renderFiftyPages();
+
+    expect(renders.started).toBe(PAGE_COUNT);
+    expect(renders.maxInFlight).toBeGreaterThanOrEqual(1);
+    expect(renders.maxInFlight).toBeLessThanOrEqual(MAX_CONCURRENT_RENDERS);
+  });
+
+  it('returns the page images in page order when pages finish out of order', async () => {
+    trackRenders();
+
+    const { imagePaths } = await renderFiftyPages();
+
+    const pdfPath = convertPage.mock.calls[0][0] as string;
+    expect(imagePaths).toEqual(
+      Array.from({ length: PAGE_COUNT }, (_, i) =>
+        pageImageName(pdfPath, i + 1)
+      )
+    );
+  });
+
+  it('rejects with the render error only after in-flight renders settle, and starts no more', async () => {
+    const renderError = new Error('pdftoppm failed on page 3');
+    const renders = trackRenders({ page: 3, error: renderError });
+
+    const outcome = await renderFiftyPages().then(
+      () => ({ rejected: false, error: undefined, inFlight: renders.inFlight }),
+      (error: unknown) => ({
+        rejected: true,
+        error,
+        inFlight: renders.inFlight,
+      })
+    );
+    const startedAtRejection = renders.started;
+    for (let turn = 0; turn < 10; turn += 1) {
+      await nextTurn();
+    }
+
+    expect(outcome).toEqual({
+      rejected: true,
+      error: renderError,
+      inFlight: 0,
+    });
+    expect(renders.started).toBe(startedAtRejection);
+    expect(renders.started).toBeLessThan(PAGE_COUNT);
   });
 });
