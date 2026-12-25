@@ -240,6 +240,65 @@ describe('ChatUseCase', () => {
       expect(result.cards).toBeUndefined();
     });
 
+    it.each([
+      ['truncated JSON', '[{"front":"Q1","back":'],
+      ['null', 'null'],
+      ['a string', '"Q1"'],
+      ['a number', '42'],
+      ['an own __proto__ key', '{"__proto__":[{"front":"Q1","back":"A1"}]}'],
+    ])(
+      'answers a JSON block holding %s as prose with no cards',
+      async (_label, block) => {
+        const responseText = `Here:\n\`\`\`json\n${block}\n\`\`\``;
+        const { useCase } = buildUseCase(responseText);
+
+        const result = await useCase.execute({
+          user: FREE_USER,
+          content: 'Make cards',
+          conversationHistory: [],
+        });
+
+        expect(result.cards).toBeUndefined();
+        expect(result.content).toBe(responseText);
+      }
+    );
+
+    it('keeps only the card entries that are objects with a string front and back', async () => {
+      const block = JSON.stringify([
+        null,
+        7,
+        'Q0',
+        [],
+        [{ front: 'nested', back: 'nested' }],
+        { front: 1, back: 'A' },
+        { front: 'Q1', back: 'A1', extra: { admin: true } },
+      ]);
+      const { useCase } = buildUseCase(`Here:\n\`\`\`json\n${block}\n\`\`\``);
+
+      const result = await useCase.execute({
+        user: FREE_USER,
+        content: 'Make cards',
+        conversationHistory: [],
+      });
+
+      expect(result.cards).toEqual([{ front: 'Q1', back: 'A1' }]);
+    });
+
+    it('reads a __proto__ key inside a card as data, not as its front and back', async () => {
+      const block =
+        '[{"__proto__":{"front":"injected","back":"injected"}},{"front":"Q1","back":"A1"}]';
+      const { useCase } = buildUseCase(`Here:\n\`\`\`json\n${block}\n\`\`\``);
+
+      const result = await useCase.execute({
+        user: FREE_USER,
+        content: 'Make cards',
+        conversationHistory: [],
+      });
+
+      expect(result.cards).toEqual([{ front: 'Q1', back: 'A1' }]);
+      expect(({} as Record<string, unknown>).front).toBeUndefined();
+    });
+
     it('returns contentBefore and contentAfter when JSON block is surrounded by prose', async () => {
       const cards = [{ front: 'Q1', back: 'A1' }];
       const responseText = `Here are your cards:\n\`\`\`json\n${JSON.stringify(cards)}\n\`\`\`\nHope that helps!`;
