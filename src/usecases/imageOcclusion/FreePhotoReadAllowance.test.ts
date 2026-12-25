@@ -2,7 +2,7 @@ import { FreePhotoReadAllowance } from './FreePhotoReadAllowance';
 
 function reserve(
   allowance: FreePhotoReadAllowance,
-  subject: string,
+  subject: string | number,
   persisted = 0
 ) {
   return allowance.tryReserve(subject, () => Promise.resolve(persisted));
@@ -10,7 +10,7 @@ function reserve(
 
 async function granted(
   allowance: FreePhotoReadAllowance,
-  subject: string,
+  subject: string | number,
   persisted = 0
 ): Promise<boolean> {
   return (await reserve(allowance, subject, persisted)) != null;
@@ -102,6 +102,33 @@ describe('FreePhotoReadAllowance', () => {
     const allowance = new FreePhotoReadAllowance(1, () => now);
     expect(await granted(allowance, '42')).toBe(true);
     now = new Date(2027, 0, 1, 0, 30);
+    expect(await granted(allowance, '42')).toBe(true);
+  });
+
+  it('counts a numeric owner and its string form as one account', async () => {
+    const allowance = new FreePhotoReadAllowance(2);
+    expect(await granted(allowance, 42)).toBe(true);
+    expect(await granted(allowance, 42)).toBe(true);
+
+    expect(await granted(allowance, '42')).toBe(false);
+  });
+
+  it('serializes a numeric owner and its string form behind one lock', async () => {
+    const allowance = new FreePhotoReadAllowance(1);
+    const results = await Promise.all([
+      granted(allowance, 42),
+      granted(allowance, '42'),
+      granted(allowance, 42),
+    ]);
+
+    expect(results.filter(Boolean)).toHaveLength(1);
+  });
+
+  it('frees the shared slot when a numeric owner releases', async () => {
+    const allowance = new FreePhotoReadAllowance(1);
+    const reservation = await reserve(allowance, 42);
+    reservation?.release();
+
     expect(await granted(allowance, '42')).toBe(true);
   });
 
