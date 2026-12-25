@@ -21,7 +21,7 @@ import { ImageLimitError } from '../usecases/imageOcclusion/ImageLimitError';
 import * as eventsSinkInstanceMock from '../services/events/eventsSinkInstance';
 
 const INVALID_IMAGE_NAME_MESSAGE =
-  "One of these images has a name we can't use as a file name. Rename the image and add it again.";
+  "One of these images has a name we can't use as a file name, so rename it first.";
 
 function buildRequest(imageCount: number): express.Request {
   const images = Array.from({ length: imageCount }, (_, i) => ({

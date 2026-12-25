@@ -68,7 +68,7 @@ function workspaceImageName(name: string): string {
   const basename = path.basename(name);
   if (UNUSABLE_BASENAMES.has(basename) || name.includes('\0')) {
     throw new HttpCodedError(
-      "One of these images has a name we can't use as a file name. Rename the image and add it again.",
+      "One of these images has a name we can't use as a file name, so rename it first.",
       400,
       'invalid_image_name'
     );
