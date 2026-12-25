@@ -1,7 +1,3 @@
-function isPick(value: unknown): boolean {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
 function parsePicks(raw: string): unknown {
   try {
     return JSON.parse(raw);
@@ -10,7 +6,10 @@ function parsePicks(raw: string): unknown {
   }
 }
 
-export function getFilesOrEmpty<T>(body: Record<string, string>): T[] {
+export function getFilesOrEmpty<T>(
+  body: Record<string, string>,
+  isPick: (value: unknown) => value is T
+): T[] {
   if (body === undefined || body === null || !body.files) {
     return [];
   }
@@ -18,5 +17,5 @@ export function getFilesOrEmpty<T>(body: Record<string, string>): T[] {
   if (!Array.isArray(picks) || !picks.every(isPick)) {
     return [];
   }
-  return picks as T[];
+  return picks;
 }

@@ -167,6 +167,25 @@ describe('handleGoogleDrive — native Google Apps mime types', () => {
     expect(reqFiles[0].originalname).toBe('lecture.pdf');
   });
 
+  it('downloads a file whose mimeType names an Object prototype key as a plain file', async () => {
+    const req = makeReq([{ ...basePdfFile, mimeType: 'constructor' }]);
+    const res = makeRes();
+    const handleUpload = vi.fn();
+    await handleGoogleDrive(
+      req,
+      res as unknown as express.Response,
+      handleUpload
+    );
+    expect(mockedAxios.get).toHaveBeenCalledWith(
+      'google_drive',
+      'https://www.googleapis.com/drive/v3/files/pdf-file-id?alt=media',
+      expect.anything()
+    );
+    const reqFiles = (req as unknown as { files: { originalname: string }[] })
+      .files;
+    expect(reqFiles[0].originalname).toBe('lecture.pdf');
+  });
+
   it('uses export URL for Google Docs and sets .docx extension', async () => {
     const req = makeReq([baseDocFile]);
     const res = makeRes();
@@ -568,6 +587,18 @@ describe('handleGoogleDrive — a files field that is not a list of picks', () =
     ['a list holding null', '[null]'],
     ['a list holding a number', '[7]'],
     ['an own __proto__ key', '{"__proto__":[{"name":"lecture.pdf"}]}'],
+    [
+      'a pick with no id',
+      '[{"name":"lecture.pdf","mimeType":"application/pdf"}]',
+    ],
+    [
+      'a pick whose mimeType is a number',
+      '[{"id":"f","name":"lecture.pdf","mimeType":7}]',
+    ],
+    [
+      'a pick whose name is null',
+      '[{"id":"f","name":null,"mimeType":"application/pdf"}]',
+    ],
   ])(
     'answers %s with the no-files 400 and fetches nothing',
     async (_label, files) => {

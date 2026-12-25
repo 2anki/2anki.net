@@ -146,11 +146,7 @@ describe('handleDropbox — size cap on the bytes Dropbox actually sends', () =>
     savedRows.length = 0;
   });
 
-  it.each([
-    ['0', 0],
-    ['missing', undefined],
-    ['not a number', 'lots'],
-  ])(
+  it.each([['0', 0]])(
     'refuses an over-cap body when the declared size is %s',
     async (_label, bytes) => {
       dropboxServesBodiesOf([overFreeCap]);
@@ -278,6 +274,20 @@ describe('handleDropbox — a files field that is not a list of picks', () => {
     ['a list holding a string', '["lecture.pptx"]'],
     ['a list holding a nested list', '[[]]'],
     ['an own __proto__ key', '{"__proto__":[{"name":"lecture.pptx"}]}'],
+    [
+      'a pick whose bytes is a string',
+      '[{"name":"a.pptx","link":"https://x","bytes":"9"}]',
+    ],
+    ['a pick with no link', '[{"name":"a.pptx","bytes":9}]'],
+    ['a pick with no bytes', '[{"name":"a.pptx","link":"https://x"}]'],
+    [
+      'a pick whose name is a number',
+      '[{"name":7,"link":"https://x","bytes":9}]',
+    ],
+    [
+      'a pick whose bytes is not finite',
+      '[{"name":"a.pptx","link":"https://x","bytes":1e999}]',
+    ],
   ])(
     'answers %s with the no-files 400 and fetches nothing',
     async (_label, files) => {

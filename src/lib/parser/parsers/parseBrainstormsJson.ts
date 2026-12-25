@@ -31,10 +31,14 @@ function assertShape(value: unknown): asserts value is RawGraph {
     throw new Error('Brainstorms JSON missing "edges" array');
   }
   if (!v['nodes'].every(isObject)) {
-    throw new Error('Brainstorms JSON nodes must be objects');
+    throw new Error(
+      "This Brainstorms file has a node 2anki can't read. Export it again from Brainstorms using the JSON export option."
+    );
   }
   if (!v['edges'].every(isObject)) {
-    throw new Error('Brainstorms JSON edges must be objects');
+    throw new Error(
+      "This Brainstorms file has a connection 2anki can't read. Export it again from Brainstorms using the JSON export option."
+    );
   }
 }
 

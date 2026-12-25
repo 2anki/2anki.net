@@ -27,8 +27,10 @@ describe(`POST ${ENDPOINT}`, () => {
     url = `http://127.0.0.1:${port}`;
   });
 
-  afterEach(() => {
-    server.close();
+  afterEach(async () => {
+    await new Promise<void>((resolve, reject) =>
+      server.close((error) => (error ? reject(error) : resolve()))
+    );
     if (originalSecret === undefined) {
       delete process.env.NOTION_WEBHOOK_SECRET;
     } else {
@@ -67,5 +69,15 @@ describe(`POST ${ENDPOINT}`, () => {
 
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ message: 'no actionable page_id' });
+  });
+
+  it.each([
+    ['an entity page id', '{"entity":{"id":"page-1","type":"page"}}'],
+    ['a top-level page_id', '{"page_id":"page-1"}'],
+  ])('accepts a signed body naming %s', async (_label, body) => {
+    const res = await post(body);
+
+    expect(res.status).toBe(202);
+    expect(await res.json()).toEqual({ message: 'accepted' });
   });
 });

@@ -14,6 +14,7 @@ import { getDatabase } from '../../../data_layer';
 import { getOwner } from '../../../lib/User/getOwner';
 import { isEmptyUpload } from './isEmptyUpload';
 import { getFilesOrEmpty } from './getFilesOrEmpty';
+import { isPlainRecord } from './pickShape';
 
 import { TOO_LARGE_UPLOAD_BODY } from '../tooLargeUploadBody';
 
@@ -24,6 +25,16 @@ interface DownloadedDropboxFile {
 }
 
 class DropboxDownloadTooLargeError extends Error {}
+
+function isDropboxPick(value: unknown): value is DropboxFile {
+  return (
+    isPlainRecord(value) &&
+    typeof value.link === 'string' &&
+    typeof value.name === 'string' &&
+    typeof value.bytes === 'number' &&
+    Number.isFinite(value.bytes)
+  );
+}
 
 function isOverMaxContentLength(error: unknown): boolean {
   return (
@@ -82,7 +93,7 @@ export async function handleDropbox(
   const deadline = new AbortController();
   const deadlineTimer = setTimeout(() => deadline.abort(), REQUEST_TIMEOUT_MS);
   try {
-    const files = getFilesOrEmpty<DropboxFile>(req.body);
+    const files = getFilesOrEmpty(req.body, isDropboxPick);
     if (isEmptyUpload(files)) {
       console.debug('No dropbox files selected.');
       res
