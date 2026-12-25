@@ -33,7 +33,6 @@ import SendToAnkifyButton from './components/SendToAnkifyButton';
 import { parseMonthlyLimitPartialPayload } from './helpers/parseMonthlyLimitPartialPayload';
 import {
   DeckFeedbackPrompt,
-  isDeckFeedbackSuppressed,
   type DeckFeedbackContext,
 } from './components/DeckFeedbackPrompt';
 import { useActiveShares } from './hooks/useActiveShares';
@@ -555,8 +554,7 @@ export function DownloadsPage({ setError }: Readonly<DownloadsPageProps>) {
   const activeJobs = jobs.filter((j) => isActiveJob(j.status));
   const askAfterDownload = hasDownloaded && !downloadedCutDeck;
   const showHeardAbout = askAfterDownload && heardAboutAsk === 'ask';
-  const showDeckFeedback =
-    askAfterDownload && heardAboutAsk === 'skip' && !isDeckFeedbackSuppressed();
+  const showDeckFeedback = askAfterDownload && heardAboutAsk === 'skip';
 
   const markDownloaded = (row: DeckRow) => {
     setHasDownloaded(true);

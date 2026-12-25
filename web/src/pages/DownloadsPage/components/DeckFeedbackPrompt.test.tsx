@@ -30,6 +30,7 @@ import {
   ANSWERED_SUPPRESSION_MS,
   DeckFeedbackPrompt,
   DISMISSED_SUPPRESSION_MS,
+  HAPPY_SCORE_ASK_EVENT,
   isDeckFeedbackSuppressed,
   NEGATIVE_REASONS,
   tagComment,
@@ -286,6 +287,27 @@ describe('DeckFeedbackPrompt', () => {
     expect(
       screen.getByRole('button', { name: 'Try again' })
     ).toBeInTheDocument();
+  });
+
+  it('renders nothing and records no ask when suppression exists as it opens', () => {
+    localStorage.setItem(SUPPRESSED_UNTIL_KEY, String(Date.now() + 60_000));
+    render(<DeckFeedbackPrompt context={{ jobId: 4 }} />);
+    expect(screen.queryByText('Did this deck come out right?')).toBeNull();
+    expect(mockTrack).not.toHaveBeenCalledWith(
+      HAPPY_SCORE_ASK_EVENT,
+      expect.anything()
+    );
+  });
+
+  it('stays hidden on the next visit after an answer', async () => {
+    const { unmount } = render(<DeckFeedbackPrompt />);
+    fireEvent.click(screen.getByRole('button', { name: 'Yes, it worked' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Skip' }));
+    expect(await screen.findByText('Feedback received.')).toBeInTheDocument();
+    unmount();
+
+    render(<DeckFeedbackPrompt />);
+    expect(screen.queryByText('Did this deck come out right?')).toBeNull();
   });
 
   it('isDeckFeedbackSuppressed returns false when no timestamp is stored', () => {
