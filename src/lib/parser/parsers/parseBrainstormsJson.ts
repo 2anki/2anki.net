@@ -1,5 +1,6 @@
 import { MindmapData } from '../../../usecases/mindmaps/MindmapData';
 import { MindmapFileUnreadableError } from './MindmapFileUnreadableError';
+import { isRecord } from '../../misc/isRecord';
 
 interface RawNode {
   id: string;
@@ -16,15 +17,11 @@ interface RawGraph {
   edges: RawEdge[];
 }
 
-function isObject(value: unknown): boolean {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
 const EXPORT_AGAIN =
   'Export the map again from Brainstorms using the JSON export option, then upload the new file.';
 
 function assertShape(value: unknown): asserts value is RawGraph {
-  if (!isObject(value)) {
+  if (!isRecord(value)) {
     throw new MindmapFileUnreadableError(
       `This file isn't a Brainstorms map. ${EXPORT_AGAIN}`
     );
@@ -40,12 +37,12 @@ function assertShape(value: unknown): asserts value is RawGraph {
       `This Brainstorms file is missing its connections. ${EXPORT_AGAIN}`
     );
   }
-  if (!v['nodes'].every(isObject)) {
+  if (!v['nodes'].every(isRecord)) {
     throw new MindmapFileUnreadableError(
       `This Brainstorms file has a node 2anki can't read. ${EXPORT_AGAIN}`
     );
   }
-  if (!v['edges'].every(isObject)) {
+  if (!v['edges'].every(isRecord)) {
     throw new MindmapFileUnreadableError(
       `This Brainstorms file has a connection 2anki can't read. ${EXPORT_AGAIN}`
     );

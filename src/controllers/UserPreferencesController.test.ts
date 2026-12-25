@@ -81,6 +81,18 @@ describe('UserPreferencesController.patch', () => {
     expect(res.status).toHaveBeenCalledWith(400);
   });
 
+  it.each([
+    ['a list', [{ deckName: 'My Deck' }]],
+    ['null', null],
+  ])('returns 400 when cardOptions is %s', async (_label, cardOptions) => {
+    const { controller, res } = buildMocks(1);
+    const req = { body: { cardOptions } } as unknown as Request;
+
+    await controller.patch(req, res);
+
+    expect(res.status).toHaveBeenCalledWith(400);
+  });
+
   it('returns 400 when theme is not a string', async () => {
     const { controller, res } = buildMocks(1);
     const req = { body: { theme: 42 } } as unknown as Request;

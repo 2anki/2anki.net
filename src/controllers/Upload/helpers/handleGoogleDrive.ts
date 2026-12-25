@@ -13,7 +13,8 @@ import {
 } from '../../../data_layer/GoogleDriveRepository';
 import { isEmptyUpload } from './isEmptyUpload';
 import { getFilesOrEmpty } from './getFilesOrEmpty';
-import { isBoundedText, isPickedByteCount, isPlainRecord } from './pickShape';
+import { isBoundedText, isPickedByteCount } from './pickShape';
+import { isRecord } from '../../../lib/misc/isRecord';
 import { ownValue } from '../../../lib/misc/ownValue';
 import {
   createGoogleDriveDownloadLink,
@@ -38,7 +39,7 @@ const LONGEST_DRIVE_ACCESS_TOKEN = 4096;
 
 function isGoogleDrivePick(value: unknown): value is GoogleDriveFile {
   return (
-    isPlainRecord(value) &&
+    isRecord(value) &&
     isBoundedText(value.id, LONGEST_DRIVE_FILE_ID) &&
     DRIVE_FILE_ID.test(value.id) &&
     typeof value.name === 'string' &&

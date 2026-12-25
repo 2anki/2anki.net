@@ -1,3 +1,5 @@
+import { isRecord } from '../../lib/misc/isRecord';
+
 export const PHOTO_OPTION_IDS = [
   'sentence',
   'vocabulary',
@@ -173,10 +175,6 @@ export function buildPhotoDirectionPrompt(
     'Answer with the JSON array in the format above and nothing else.'
   );
   return parts.join('\n');
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
 function clip(value: unknown, maxChars: number): string {

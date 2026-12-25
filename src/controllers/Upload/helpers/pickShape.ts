@@ -1,9 +1,3 @@
-export function isPlainRecord(
-  value: unknown
-): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
 const LARGEST_CLOUD_FILE_BYTES = 10 * 1024 ** 4;
 
 export function isPickedByteCount(value: unknown): value is number {

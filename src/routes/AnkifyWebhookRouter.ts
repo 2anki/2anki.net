@@ -19,10 +19,7 @@ import { MarkNotionTokenInvalidUseCase } from '../usecases/notion/MarkNotionToke
 import { makeAnkifyTemplateOverridesProvider } from '../services/ankify/templateOverrides';
 import SettingsRepository from '../data_layer/SettingsRepository';
 import { UnsupportedNotionBlockRepository } from '../data_layer/UnsupportedNotionBlockRepository';
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
+import { isRecord } from '../lib/misc/isRecord';
 
 function readPageId(payload: unknown): string | null {
   if (!isRecord(payload)) return null;

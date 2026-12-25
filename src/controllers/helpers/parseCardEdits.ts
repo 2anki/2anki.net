@@ -3,6 +3,7 @@ import {
   type FieldEdit,
   hasFieldBreakingCharacter,
 } from '../../usecases/apkg/PackEditedApkgUseCase';
+import { isRecord } from '../../lib/misc/isRecord';
 
 export const STALE_PREVIEW_MESSAGE =
   'This preview is out of date. Reload the page and make your edits again.';
@@ -32,10 +33,6 @@ function isRefusal(value: unknown): value is Refusal {
 }
 
 const INVALID: Refusal = { refused: INVALID_EDITS_MESSAGE };
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return value != null && typeof value === 'object' && !Array.isArray(value);
-}
 
 function isOptionalBoolean(value: unknown): value is boolean | undefined {
   return value === undefined || typeof value === 'boolean';

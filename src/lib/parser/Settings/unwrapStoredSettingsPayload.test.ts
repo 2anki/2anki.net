@@ -46,6 +46,19 @@ describe('unwrapStoredSettingsPayload', () => {
     expect(unwrapStoredSettingsPayload(null)).toEqual({});
   });
 
+  it.each([
+    ['a list value', [{ deckName: 'My Deck' }]],
+    ['a JSON list string', '[{"deckName":"My Deck"}]'],
+  ])('returns an empty object for %s', (_label, stored) => {
+    expect(unwrapStoredSettingsPayload(stored)).toEqual({});
+  });
+
+  it('treats a list payload as flat options rather than unwrapping it', () => {
+    const stored = { deckName: 'My Deck', payload: ['show-all'] };
+
+    expect(unwrapStoredSettingsPayload(stored)).toEqual(stored);
+  });
+
   it('returns an empty object for unparseable strings', () => {
     expect(unwrapStoredSettingsPayload('not json')).toEqual({});
   });
