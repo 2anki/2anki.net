@@ -409,7 +409,7 @@ describe('extractAttachmentText', () => {
     [
       'it ran past the chat run limit',
       'timed_out',
-      ChatAttachmentBusyError,
+      ChatAttachmentUnreadableError,
       () => new ConversionTimedOutError(CHAT_DOCX_RUN_LIMIT_MS),
     ],
     [

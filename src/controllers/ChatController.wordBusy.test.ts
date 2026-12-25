@@ -231,7 +231,7 @@ describe('ChatController.sendMessage with a Word attachment', () => {
     ]);
   });
 
-  it('says the server is busy when reading the Word file runs past its time limit', async () => {
+  it('says the Word file could not be read when the child started it and it ran past the time limit', async () => {
     useFakeClock();
     const neverFinishes = gate();
     onTestFinished(neverFinishes.open);
@@ -252,7 +252,7 @@ describe('ChatController.sendMessage with a Word attachment', () => {
     expect(writtenEvents(res)).toEqual([
       {
         event: 'error',
-        data: { type: 'attachment_busy', message: BUSY_MESSAGE },
+        data: { type: 'attachment_unreadable', message: UNREADABLE_MESSAGE },
       },
     ]);
     expect(anthropic.messages.stream).not.toHaveBeenCalled();

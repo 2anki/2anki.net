@@ -243,7 +243,7 @@ export class ChatAttachmentBusyError extends Error {
 }
 
 function isLaneBusyOutcome(err: unknown): boolean {
-  return isConversionQueueRefusedError(err) || isConversionTimedOutError(err);
+  return isConversionQueueRefusedError(err);
 }
 
 function conversionFailureReason(err: unknown): string {
