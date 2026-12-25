@@ -9,6 +9,7 @@ import ApkgPreviewService from '../ApkgPreviewService/ApkgPreviewService';
 import DownloadService from '../DownloadService';
 import StorageHandler from '../../lib/storage/StorageHandler';
 import instrumentedAxios from '../observability/instrumentedAxios';
+import { withDeadline } from '../NotionService/blocks/media/BlockBookmark/hooks/withDeadline';
 import { getSafeFilename } from '../../lib/getSafeFilename';
 import getDeckFilename from '../../lib/anki/getDeckFilename';
 import { isTypableAnswer } from '../../lib/parser/isTypableAnswer';
@@ -87,6 +88,7 @@ import {
 const APKG_KEY_PATTERN = /\.apkg$/i;
 const MAX_TEXT_BYTES = 5 * 1024 * 1024;
 const MAX_URL_BYTES = 100 * 1024 * 1024;
+export const MCP_URL_FETCH_DEADLINE_MS = 120_000;
 const MAX_PHOTO_BYTES = 10 * 1024 * 1024;
 const PREVIEW_CARD_LIMIT = 20;
 const DEFAULT_DECK_NAME = 'MCP deck';
@@ -1529,10 +1531,13 @@ export class McpToolsService {
       return { originalname: name, size: buffer.byteLength, buffer };
     }
     if (typeof input.url === 'string' && input.url.length > 0) {
-      const response = await instrumentedAxios.get<ArrayBuffer>(
-        'mcp',
-        input.url,
-        { responseType: 'arraybuffer', maxContentLength: MAX_URL_BYTES }
+      const url = input.url;
+      const response = await withDeadline(MCP_URL_FETCH_DEADLINE_MS, (signal) =>
+        instrumentedAxios.get<ArrayBuffer>('mcp', url, {
+          responseType: 'arraybuffer',
+          maxContentLength: MAX_URL_BYTES,
+          signal,
+        })
       );
       const buffer = Buffer.from(response.data);
       const name = getSafeFilename(

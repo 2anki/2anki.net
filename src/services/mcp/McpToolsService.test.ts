@@ -19,12 +19,15 @@ import {
   createJobCompletionDatabase,
 } from '../../test/fakes/jobCompletionDatabase';
 import { MONTHLY_CARD_LIMIT } from '../../usecases/users/CheckMonthlyCardLimitUseCase';
+import axios from 'axios';
 import {
+  MCP_URL_FETCH_DEADLINE_MS,
   McpToolsService,
   PhotoLimitReachedError,
   UploadEntrypoint,
   type McpNextStep,
 } from './McpToolsService';
+import { DeadlineExceededError } from '../NotionService/blocks/media/BlockBookmark/hooks/withDeadline';
 import {
   makeFreeQuotaReachedError,
   makePhotoAttemptsLimitedError,
@@ -796,6 +799,57 @@ describe('McpToolsService.convertToDeck', () => {
     );
     expect(download).toHaveBeenCalledTimes(1);
     expect(capturedFiles?.[0].originalname).toBe('zorbs.txt');
+  });
+
+  it.each([
+    'https://[::ffff:127.0.0.1]/notes.md',
+    'https://2130706433/notes.md',
+    'https://169.254.169.254/latest/meta-data',
+    'http://example.com/notes.md',
+    'file:///etc/passwd',
+  ])('opens no connection for the url %s', async (url) => {
+    const socket = vi.spyOn(axios, 'get');
+    onTestFinished(() => socket.mockRestore());
+    const uploadEntry = vi.fn();
+    const { service } = makeService({ uploadEntry });
+
+    await expect(service.convertToDeck({ url }, 'owner', {})).rejects.toThrow(
+      /observability/
+    );
+
+    expect(socket).not.toHaveBeenCalled();
+    expect(uploadEntry).not.toHaveBeenCalled();
+  });
+
+  it('gives up on a url host that never answers before building a deck', async () => {
+    vi.useFakeTimers();
+    onTestFinished(() => {
+      vi.useRealTimers();
+    });
+    const download = vi
+      .spyOn(instrumentedAxios, 'get')
+      .mockReturnValue(new Promise(() => {}));
+    onTestFinished(() => download.mockRestore());
+    const uploadEntry = vi.fn();
+    const { service } = makeService({ uploadEntry });
+
+    const outcome = service.convertToDeck(
+      { url: 'https://slow.example.com/notes.md' },
+      'owner',
+      {}
+    );
+    const settled = expect(outcome).rejects.toBeInstanceOf(
+      DeadlineExceededError
+    );
+    await vi.advanceTimersByTimeAsync(MCP_URL_FETCH_DEADLINE_MS);
+
+    await settled;
+    expect(download).toHaveBeenCalledWith(
+      'mcp',
+      'https://slow.example.com/notes.md',
+      expect.objectContaining({ signal: expect.any(AbortSignal) })
+    );
+    expect(uploadEntry).not.toHaveBeenCalled();
   });
 
   it('sends an empty body when no options are given', async () => {
